@@ -1,0 +1,15 @@
+import { openSession } from './lib.mjs';
+const APP = 'https://inspire-kinds-rc7-3642885996758754.14.azure.databricksapps.com/';
+const out = '<MAC_HOME>/claude/inspire/kwalk/runs/happy_path';
+const s = await openSession({ appUrl: APP, profile: 'my-uae', readonly: true, outDir: out });
+const p = s.page;
+await p.goto(APP, { waitUntil: 'networkidle' });
+await p.waitForTimeout(4000);
+await p.getByRole('button', { name: 'Get Started' }).first().click();
+await p.waitForTimeout(5000);
+const buttons = await p.locator('button, a, input, [role=checkbox], [role=radio]').evaluateAll(els => els.map(e => ({ tag: e.tagName, text: (e.innerText || e.value || e.placeholder || e.getAttribute('aria-label') || '').trim().slice(0, 60), type: e.type || '', role: e.getAttribute('role') || '' })).filter(x => x.text));
+console.log('CONTROLS', JSON.stringify(buttons.slice(0, 120)));
+console.log('BODY', (await p.locator('body').innerText()).slice(0, 2500));
+console.log('PAGEERRORS', JSON.stringify(s.pageErrors));
+await p.screenshot({ path: `${out}/01_probe_getstarted.png`, fullPage: false });
+await s.close();

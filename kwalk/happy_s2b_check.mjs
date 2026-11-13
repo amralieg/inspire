@@ -1,0 +1,14 @@
+import { openSession } from './lib.mjs';
+const APP = 'https://inspire-kinds-rc7-3642885996758754.14.azure.databricksapps.com/';
+const s = await openSession({ appUrl: APP, profile: 'my-uae', readonly: true, outDir: '/tmp/rc7_peek' });
+const p = s.page;
+await p.goto(APP, { waitUntil: 'networkidle', timeout: 60000 }); await p.waitForTimeout(3000);
+await p.getByRole('button', { name: 'Get Started' }).first().click(); await p.waitForTimeout(3000);
+await p.getByRole('button', { name: /I have data in Unity Catalog/ }).first().click(); await p.waitForTimeout(3000);
+const b = await p.locator('body').innerText();
+const i = b.indexOf('Enter a Business Name');
+console.log('TAIL', b.slice(Math.max(0, b.length - 900)).replace(/\n+/g, ' | '));
+console.log('NOTE', i);
+const gs = await p.getByRole('button', { name: 'Get Started' }).evaluateAll(els => els.map(e => ({ t: e.innerText.slice(0, 30), dis: e.disabled })));
+console.log('GETSTARTED', JSON.stringify(gs));
+await s.close();

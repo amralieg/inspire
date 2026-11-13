@@ -1,0 +1,16 @@
+import { openSession } from './lib.mjs';
+const APP = 'https://inspire-kinds-rc7-3642885996758754.14.azure.databricksapps.com/';
+const out = '<MAC_HOME>/claude/inspire/kwalk/runs/happy_path';
+const s = await openSession({ appUrl: APP, profile: 'my-uae', readonly: true, outDir: out });
+const p = s.page;
+await p.goto(APP, { waitUntil: 'networkidle' });
+await p.waitForTimeout(4000);
+await p.getByRole('button', { name: 'Get Started' }).first().click(); await p.waitForTimeout(4000);
+await p.getByRole('button', { name: /04\s*Review/ }).filter({ visible: true }).first().click(); await p.waitForTimeout(6000);
+await p.getByRole('button', { name: 'Start use case MVP' }).filter({ visible: true }).first().click(); await p.waitForTimeout(5000);
+const ctl = await p.locator('button, input, textarea, [role=checkbox], [role=radio], [role=switch]').evaluateAll(els => els.map(e => ({ t: e.tagName, x: (e.innerText || e.value || e.placeholder || e.getAttribute('aria-label') || '').trim().slice(0, 45), c: e.getAttribute('aria-checked') || '' })).filter(x => x.x));
+console.log('CONTROLS', JSON.stringify(ctl.slice(0, 90)));
+console.log('BODY', (await p.locator('body').innerText()).slice(0, 1500).replace(/\n+/g, ' | '));
+await p.screenshot({ path: `${out}/s3_01_wizard_probe.png` });
+console.log('PAGEERRORS', JSON.stringify(s.pageErrors), 'BLOCKED', JSON.stringify(s.blocked));
+await s.close();

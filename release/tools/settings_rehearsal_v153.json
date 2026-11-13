@@ -1,0 +1,132 @@
+{
+ "profile": "my-uae",
+ "warehouse": "0ece1cdc84e98661",
+ "catalog": "inspire_01",
+ "scratch_app": "inspire-cust-rehearsal",
+ "protected_apps": [
+  "inspire-ai",
+  "inspire-ai-cicd",
+  "inspire-ai-implement",
+  "inspire-ai-v130",
+  "inspire-ai-v43",
+  "inspire-kinds",
+  "inspire-kinds-rc7",
+  "inspire-rc0",
+  "inspire-rc1",
+  "inspire-rc2",
+  "inspire-rc3",
+  "inspire-rc4",
+  "inspire-rc5",
+  "inspire-rc6",
+  "inspire-rc7",
+  "inspire-rc8",
+  "inspire-rc9"
+ ],
+ "watched_service_principals": [
+  "2c092a21-4a57-4f5d-9ce8-5b03fcaaaa5a"
+ ],
+ "workspace_folder": "inspire_cust_rehearsal",
+ "work": "/tmp/rc10c_build/work",
+ "net_wait": [
+  "/opt/homebrew/bin/python3",
+  "<MAC_HOME>/.claude/inspire-ai/release/net_wait.py"
+ ],
+ "leak_scan": "<MAC_HOME>/.claude/inspire-ai/release/leak_scan.py",
+ "extra_leak_pattern": "/private/tmp|/tmp/inspire|my-uae|my-gcp|my-adp|fe-aws|semtel_semunity|amrali_semunity|inspire-inst-test|inspire-rc[0-9]|inspire-kinds|(?<!_)inspire_kinds\\.",
+ "repo_dir": "<MAC_HOME>/Documents/projects/inspire",
+ "reviewed_leak_lines": [
+  "adb-123456789.0.azuredatabricks.net",
+  "adb-1234567890123456.7.azuredatabricks.net",
+  "example.workspace.azuredatabricks.net",
+  "/tmp/inspire_ws_zip_stage",
+  "www.databricks.com/legal/mcsa",
+  "software developed at Databricks (https://www.databricks.com/)",
+  "Databricks (DB) License (https://www.databricks.com/legal/db-license)",
+  "belleve@typeof.net",
+  "chalkerx@gmail.com",
+  "dave@cheney.net",
+  "doug@somethingdoug.com",
+  "hello@blakeembrey.com",
+  "impallari@gmail.com",
+  "inexorabletash@gmail.com",
+  "jed.watson@me.com",
+  "jmcnamara@cpan.org",
+  "key_1234@dotenvx.com",
+  "mattn.jp@gmail.com",
+  "me@jongleberry.com",
+  "nathan@tootallnate.net",
+  "shtylman+expressjs@gmail.com",
+  "shtylman@gmail.com",
+  "sindresorhus@gmail.com",
+  "tj@learnboost.com",
+  "tj@vision-media.ca",
+  "troygoode@gmail.com",
+  "whitequark@whitequark.org",
+  "United Arab Emirates"
+ ],
+ "reviewed_long_numbers": {
+  "9007199254740991": "JS MAX_SAFE_INTEGER",
+  "9223372036854775807": "int64 max",
+  "8041728042000030": "public sample session id, shipped in v1.4.0",
+  "8042073003073003": "public sample session id, shipped in v1.4.0",
+  "5097991259831051": "shipped in v1.4.0"
+ },
+ "branch": "dev",
+ "latest_tag": "v1.4.0",
+ "compare_to": "v1.5.2-rc.9",
+ "probe": "/private/tmp/inspire_rc1_build/probe.json",
+ "assets_cache": "/private/tmp/inspire_rc1_build/cache",
+ "isolation": {
+  "watched_apps": [
+   "afc-suite",
+   "careem-concierge",
+   "dd-department-of-finan-3875be",
+   "event-lead-generation",
+   "genie-one-demo-factory",
+   "huda-beauty-advisor",
+   "inspire-ai",
+   "inspire-ai-cicd",
+   "inspire-ai-v43",
+   "inspire-kinds",
+   "kabi-taxi-intelligence",
+   "link-catalog",
+   "mcp-careem-sandbox",
+   "orbit-ai",
+   "rfp-analyzer",
+   "sa-showcase",
+   "sa-showcase-mea",
+   "skillgenie-one-builder",
+   "travel-planner"
+  ],
+  "lakebase_project": "inspire-apps",
+  "lakebase_catalog": "inspire_lakebase",
+  "catalogs": [
+   "inspire_kinds",
+   "amrali_semunity"
+  ],
+  "schemas": [
+   "inspire_kinds._inspire",
+   "inspire_kinds.walk_rc7",
+   "inspire_kinds.walk_rc7_access"
+  ],
+  "folders": [
+   "/Shared/inspire-kinds",
+   "/Shared/inspire-ai/apps/inspire-kinds",
+   "/Users/<AMR_EMAIL>/inspire_kinds"
+  ],
+  "trees": [
+   "/Shared/inspire-ai/apps/inspire-kinds",
+   "/Shared/inspire-kinds"
+  ],
+  "acl_folders": [
+   "/Shared/inspire-ai",
+   "/Shared/inspire-kinds"
+  ],
+  "own_paths": [
+   "/Users/<AMR_EMAIL>/inspire_kinds_rc7",
+   "/Shared/inspire-kinds-rc7",
+   "/Shared/inspire-ai/apps/inspire-kinds-rc7",
+   "inspire_kinds_rc7"
+  ]
+ }
+}

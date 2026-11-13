@@ -1,0 +1,15 @@
+import { openSession } from './lib.mjs';
+const APP = 'https://inspire-kinds-rc7-3642885996758754.14.azure.databricksapps.com/';
+const out = '<MAC_HOME>/claude/inspire/kwalk/runs/happy_path';
+const s = await openSession({ appUrl: APP, profile: 'my-uae', readonly: true, outDir: out });
+const p = s.page;
+await p.goto(APP, { waitUntil: 'networkidle', timeout: 60000 }); await p.waitForTimeout(3000);
+await p.getByRole('button', { name: 'Get Started' }).first().click(); await p.waitForTimeout(3000);
+await p.getByRole('button', { name: /04\s*Review/ }).filter({ visible: true }).first().click(); await p.waitForTimeout(8000);
+const rb = await p.locator('body').innerText();
+console.log('RUN-HEADER', JSON.stringify(rb.slice(rb.indexOf('THIS RUN'), rb.indexOf('THIS RUN') + 160)));
+console.log('AT-STAKE', JSON.stringify(rb.slice(rb.indexOf('AT STAKE') - 80, rb.indexOf('AT STAKE') + 60)));
+console.log('MONEY', JSON.stringify((rb.match(/\$[\d,.]+[KMB]?|AED\s?[\d,.]+[KMB]?|USD\s?[\d,.]+/g) || []).slice(0, 10)));
+console.log('CARDS', JSON.stringify((rb.match(/Value not measured yet[^\n]{0,20}|\bat stake\b[^\n]{0,40}/gi) || []).slice(0, 10)));
+await p.screenshot({ path: `${out}/s2b_20_review.png` });
+await s.close();

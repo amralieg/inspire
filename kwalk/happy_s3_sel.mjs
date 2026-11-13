@@ -1,0 +1,17 @@
+import { openSession } from './lib.mjs';
+const APP = 'https://inspire-kinds-rc7-3642885996758754.14.azure.databricksapps.com/';
+const s = await openSession({ appUrl: APP, profile: 'my-uae', readonly: true, outDir: '/tmp/rc7_peek' });
+const p = s.page;
+await p.goto(APP, { waitUntil: 'networkidle', timeout: 60000 }); await p.waitForTimeout(3000);
+await p.getByRole('button', { name: 'Get Started' }).first().click(); await p.waitForTimeout(3000);
+await p.getByRole('button', { name: /04\s*Review/ }).filter({ visible: true }).first().click(); await p.waitForTimeout(6000);
+await p.getByRole('button', { name: 'Start use case MVP' }).filter({ visible: true }).first().click(); await p.waitForTimeout(6000);
+const txt = await p.locator('body').innerText(); const i = txt.indexOf('Review & build'); console.log('BODY-AROUND', i, JSON.stringify(txt.slice(Math.max(0,i-300), i+200)));
+const allb = await p.getByRole('button').evaluateAll(els => els.map(e => e.innerText.trim().replace(/\n/g,' / ').slice(0,50)).filter(t => /\d\.|Details|Close|Build|Review/.test(t)));
+console.log('BTNS', JSON.stringify(allb.slice(0,40)));
+const info = await p.locator('button').evaluateAll(els => els.filter(e => /Review & build|Data & results/.test(e.innerText)).map(e => { const r = e.getBoundingClientRect(); return { text: JSON.stringify(e.innerText), role: e.getAttribute('role'), type: e.type, vis: r.width > 0 && r.height > 0, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), disabled: e.disabled }; }));
+console.log('STEPS', JSON.stringify(info, null, 1));
+const found = await p.getByRole('button', { name: /9\. Review & build/ }).count();
+const byText = await p.getByText('9. Review & build', { exact: false }).count();
+console.log('COUNT role=', found, 'text=', byText);
+await s.close();

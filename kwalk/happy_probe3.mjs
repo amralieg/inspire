@@ -1,0 +1,15 @@
+import { openSession } from './lib.mjs';
+const APP = 'https://inspire-kinds-rc7-3642885996758754.14.azure.databricksapps.com/';
+const out = '<MAC_HOME>/claude/inspire/kwalk/runs/happy_path';
+const s = await openSession({ appUrl: APP, profile: 'my-uae', readonly: true, outDir: out });
+const p = s.page;
+await p.goto(APP, { waitUntil: 'networkidle' });
+await p.waitForTimeout(4000);
+await p.getByRole('button', { name: 'Get Started' }).first().click(); await p.waitForTimeout(4000); await p.getByRole('button', { name: /I have data in Unity Catalog/ }).first().click();
+await p.waitForTimeout(5000);
+const ctl = await p.locator('button, input, textarea, select').evaluateAll(els => els.map(e => ({ tag: e.tagName, text: (e.innerText || e.value || e.placeholder || e.getAttribute('aria-label') || '').trim().slice(0, 50), type: e.type || '' })).filter(x => x.text));
+console.log('CONTROLS', JSON.stringify(ctl.slice(0, 140)));
+console.log('BODY', (await p.locator('body').innerText()).slice(0, 3000));
+console.log('PAGEERRORS', JSON.stringify(s.pageErrors), 'BLOCKED', JSON.stringify(s.blocked));
+await p.screenshot({ path: `${out}/02_probe_unity_form.png` });
+await s.close();

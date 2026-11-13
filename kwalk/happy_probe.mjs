@@ -1,0 +1,14 @@
+import { openSession } from './lib.mjs';
+const APP = 'https://inspire-kinds-rc7-3642885996758754.14.azure.databricksapps.com/';
+const out = '<MAC_HOME>/claude/inspire/kwalk/runs/happy_path';
+const s = await openSession({ appUrl: APP, profile: 'my-uae', readonly: true, outDir: out });
+const p = s.page;
+await p.goto(APP, { waitUntil: 'networkidle' });
+await p.waitForTimeout(6000);
+const buttons = await p.locator('button, a').allInnerTexts();
+console.log('TITLE', await p.title());
+console.log('BUTTONS', JSON.stringify([...new Set(buttons.map(t => t.trim()).filter(Boolean))].slice(0, 80)));
+console.log('BODY', (await p.locator('body').innerText()).slice(0, 1500));
+console.log('PAGEERRORS', JSON.stringify(s.pageErrors));
+await p.screenshot({ path: `${out}/00_probe_start.png` });
+await s.close();

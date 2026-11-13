@@ -1,0 +1,17 @@
+import { openSession } from './lib.mjs';
+const APP = 'https://inspire-kinds-rc7-3642885996758754.14.azure.databricksapps.com';
+const OUT = '<MAC_HOME>/claude/inspire/kwalk/runs/rc10a_mvp';
+const s = await openSession({ appUrl: APP, profile: 'my-uae', readonly: true, outDir: OUT });
+const { page } = s;
+await page.goto(`${APP}/#/build/5199055717730997259/N06-U06`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+await page.waitForTimeout(12000);
+await page.getByPlaceholder(/Search by name/i).fill('Set hourly vehicle counts');
+await page.waitForTimeout(2500);
+await page.getByRole('button', { name: /Set hourly vehicle counts/i }).filter({ visible: true }).first().click({ timeout: 30000 });
+await page.waitForTimeout(4000);
+const body = await page.locator('body').innerText();
+const i = body.indexOf('Build progress');
+console.log(body.slice(i >= 0 ? i : body.indexOf('Versions'), (i>=0?i:0)+1800));
+const j = body.indexOf('Let Inspire');
+console.log('LET-INSPIRE idx', j);
+await s.close();

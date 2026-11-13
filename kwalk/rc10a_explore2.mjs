@@ -1,0 +1,18 @@
+import { openSession } from './lib.mjs';
+const APP = 'https://inspire-kinds-rc7-3642885996758754.14.azure.databricksapps.com';
+const UC = process.argv[2] || 'N06-U06';
+const OUT = '<MAC_HOME>/claude/inspire/kwalk/runs/rc10a_mvp';
+const s = await openSession({ appUrl: APP, profile: 'my-uae', readonly: false, outDir: OUT });
+const { page } = s;
+await page.goto(`${APP}/#/build/5199055717730997259/${UC}`, { waitUntil: 'networkidle' });
+await page.waitForTimeout(5000);
+await page.getByRole('button', { name: /Start Use Case MVP with Genie/ }).first().click();
+await page.waitForTimeout(8000);
+const body = await page.locator('body').innerText();
+const i = body.search(/What to deliver|Start use case|Wizard|Step 1/i);
+console.log('idx', i, 'len', body.length);
+console.log(body.slice(Math.max(0, i - 200), Math.max(0, i - 200) + 2500));
+const tail = body.slice(-1500);
+console.log('--- TAIL ---\n' + tail);
+await page.screenshot({ path: `${OUT}/explore2_${UC}.png` });
+await s.close();

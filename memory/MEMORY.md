@@ -1,0 +1,3 @@
+- [Logfood centralized system tables](logfood-centralized-system-tables.md) — billing/query history for my-uae via logfood main.centralized_system_tables
+- [Installer pins its own release](installer-pins-own-release.md) — each release's installer installs its own files, never latest (Amr 2026-11-12)
+- [Cancel blocking jobs authorized](cancel-jobs-authorized.md) — Amr 2026-11-12: cancel any Inspire test job that blocks an install or demo

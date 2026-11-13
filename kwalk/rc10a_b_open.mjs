@@ -1,0 +1,17 @@
+import { openSession } from './lib.mjs';
+const APP = 'https://inspire-kinds-rc7-3642885996758754.14.azure.databricksapps.com';
+const OUT = '<MAC_HOME>/claude/inspire/kwalk/runs/rc10a_mvp';
+const s = await openSession({ appUrl: APP, profile: 'my-uae', readonly: false, outDir: OUT });
+const { page } = s;
+await page.goto(`${APP}/#/build/5199055717730997259/N01-U01`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+await page.waitForTimeout(12000);
+await page.getByPlaceholder(/Search by name/i).fill('Merge passenger profiles');
+await page.waitForTimeout(2500);
+await page.getByRole('button', { name: /Merge passenger profiles/i }).filter({ visible: true }).first().click({ timeout: 30000 });
+await page.waitForTimeout(4000);
+const heading = await page.getByRole('heading', { level: 2 }).filter({ visible: true }).first().innerText().catch(() => '?');
+console.log('detail heading:', heading);
+const start = page.getByRole('button', { name: /Start use case MVP/i }).filter({ visible: true });
+console.log('start buttons visible', await start.count());
+await page.screenshot({ path: `${OUT}/b_select.png` });
+await s.close();

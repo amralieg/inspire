@@ -1,0 +1,10 @@
+import { openSession } from './lib.mjs';
+const APP = 'https://inspire-kinds-rc7-3642885996758754.14.azure.databricksapps.com';
+const s = await openSession({ appUrl: APP, profile: 'my-uae', readonly: true, outDir: '/tmp/rc7_peek' });
+const q = 'inspire_database=inspire_kinds_rc7._inspire&warehouse_id=0ece1cdc84e98661';
+const r = await s.page.request.get(`${APP}/api/inspire/sessions?${q}`);
+const j = await r.json();
+const rows = Array.isArray(j) ? j : (j.sessions || j.items || j.data || []);
+console.log('N', rows.length, 'keys', rows[0] ? Object.keys(rows[0]).join(',') : '-');
+for (const x of rows.slice(0, 6)) console.log(JSON.stringify({ session_id: x.session_id, run_id: x.run_id, business: x.business_name, pct: x.completed_percent, starting: x.starting }));
+await s.close();

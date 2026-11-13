@@ -1,0 +1,12 @@
+import { openSession } from './lib.mjs';
+const APP = 'https://inspire-kinds-rc7-3642885996758754.14.azure.databricksapps.com';
+const OUT = '<MAC_HOME>/claude/inspire/kwalk/runs/rc10a_mvp';
+const s = await openSession({ appUrl: APP, profile: 'my-uae', readonly: true, outDir: OUT });
+const { page } = s;
+await page.goto(`${APP}/#/build/5199055717730997259/N01-U01`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+await page.waitForTimeout(12000);
+await page.screenshot({ path: `${OUT}/b_page.png` });
+const body = await page.locator('body').innerText();
+const i = body.indexOf('Use case details');
+console.log(body.slice(Math.max(0, i - 600), i + 500));
+await s.close();

@@ -1,0 +1,16 @@
+import { openSession } from './lib.mjs';
+const APP = 'https://inspire-kinds-rc7-3642885996758754.14.azure.databricksapps.com/';
+const s = await openSession({ appUrl: APP, profile: 'my-uae', readonly: true, outDir: '/tmp/rc7_peek' });
+const p = s.page;
+await p.goto(APP, { waitUntil: 'networkidle', timeout: 60000 }); await p.waitForTimeout(3000);
+await p.getByRole('button', { name: 'Get Started' }).first().click(); await p.waitForTimeout(3000);
+await p.getByRole('button', { name: /04\s*Review/ }).filter({ visible: true }).first().click(); await p.waitForTimeout(6000);
+await p.getByRole('button', { name: 'Start use case MVP' }).filter({ visible: true }).first().click(); await p.waitForTimeout(6000);
+await p.getByRole('button', { name: 'Start Use Case MVP with Genie' }).filter({ visible: true }).first().click(); await p.waitForTimeout(6000);
+const steps = await p.getByRole('button').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return { t: e.innerText.trim().replace(/\n/g, ' / ').slice(0, 60), dis: e.disabled, aria: e.getAttribute('aria-disabled'), vis: r.width > 0 && r.height > 0, y: Math.round(r.y) }; }).filter(x => /^\d+\. /.test(x.t)));
+console.log('STEPS', JSON.stringify(steps));
+const rb = p.getByRole('button', { name: /10\. Review & build/ });
+console.log('ROLE-COUNT', await rb.count());
+const tenCount = await rb.count(); console.log('TEN', tenCount, tenCount ? await rb.first().isEnabled() : null);
+await p.screenshot({ path: '<MAC_HOME>/claude/inspire/kwalk/runs/happy_path/s3_00_wizard_steps_probe.png' });
+await s.close();
