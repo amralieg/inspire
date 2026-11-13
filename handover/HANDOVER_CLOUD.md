@@ -1,4 +1,4 @@
-# Inspire handover for a cloud agent, 2026-11-13 09:05 GMT
+# Inspire handover for a cloud agent, 2026-11-13 (updated 11:35 GMT)
 
 You are the new Inspire coordinator. Assume nothing exists on any local machine. Everything you need is in two GitHub repos:
 
@@ -33,6 +33,62 @@ The previous coordinator ran on Amr's Mac and stopped every agent at Amr's reque
 | Ledger | features 22 of 115 DONE (DEV 50, BUILDING 33, OPEN 4, BLOCKED 5, VERIFY 1); bugs 1 of 38 DONE (DEV 24, BUILDING 6, OPEN 6, BLOCKED 1). |
 
 Amr's goal, verbatim: "I want an rc that runs without a blocker on customer environments". He met a customer at 09:00 GMT on 2026-11-13; rc.1 was not installed before it.
+
+## 1a. Exactly where the previous coordinator left off
+
+Timeline of the last steps, all GMT on 2026-11-13:
+
+| Time | What happened |
+|---|---|
+| 08:45 to 08:48 | Final regression on the integration head `f6d9ed597` came back green (numbers in section 3). |
+| 08:49 | The coordinator sent the release agent "PUBLISH". |
+| about 08:50 | The release agent pushed the squash commit `1a6a6e12f` to `amralieg/inspire` dev (fast-forward from `44e1a77bc`). |
+| 08:52:36 | The release agent published `v1.5.3-rc.1` as a pre-release targeting `1a6a6e12f`. |
+| 08:53 | Amr said "stop everything". The coordinator stopped every agent, including the release agent, before its post-publish checks and before any install. |
+| 08:55 | State verified: 0 active jobs on my-uae; both test Apps still on rc.0 (last deployments 2026-11-12 23:35 and 23:54). |
+| 09:00 to 11:30 | Only handover work after that: this repo, the archive, and the messages to Semunity. No product code, release or workspace change was made after 08:53. |
+
+**The very next action is section 2, step 1: verify the published `v1.5.3-rc.1` release.** Nothing after the publish has been done.
+
+## 1b. Everything that was pushed to GitHub, and what each item does
+
+### In `amralieg/inspire` (public)
+
+| Item | What it is | What it does |
+|---|---|---|
+| Branch `dev` at `1a6a6e12f` | One squash commit on top of `44e1a77bc` (rc.0): 165 files changed, +4,904 / -912. Its tree equals the tested integration head `f6d9ed597`. | The whole of v1.5.3-rc.1: every REQ in section 3 (REQ-128, 129, 131, 137 to 150, 152). The message lists the REQs and ends with the Isaac co-author line. Leak scan 0. |
+| Release `v1.5.3-rc.1` | Pre-release, published 08:52:36, targets `1a6a6e12f`. Not marked latest: latest is still `v1.4.0`. `main` is untouched. | The customer install package for rc.1. Its 4 files are described below. |
+| `inspire_installer.py` (31,347 bytes) | The single file a customer imports into a workspace folder and runs | Stamped with `RELEASE_TAG` (expected `v1.5.3-rc.1`, not verified yet). It downloads only this release's files from `releases/download/v1.5.3-rc.1/`, checks each sha256 against `manifest.json`, grants the App's service principal read on the chosen catalogs, installs the App and the agent, and writes the env that skips the setup wizard. It refuses files from any other version (memory: installer pins its own release). |
+| `inspire-app.zip` (9,078,160 bytes) | The Databricks App bundle with the agent notebooks inside | Deployed by the installer as the Inspire App |
+| `inspire-assets.tar` (414,668,800 bytes) | Pinned run-time assets: Python wheels and both CPU builds (aarch64, x86_64) of every command-line tool, plus the app_shell build | Installed under `/Workspace/Shared/inspire-ai/assets/<version>/`, so runs need no pip or npm. Built through the pip index mirror, because pypi.org answered 503 at 07:50. |
+| `manifest.json` (9,844 bytes) | Version, size and sha256 of every file and of each file's parts | The installer and `release.py check` verify against it |
+
+### In `amralieg/inspire-ops` (private, this repo)
+
+| Commit or release | What it adds |
+|---|---|
+| `024fb3cc2` (first commit) | `README.md` (folder map, placeholder legend); `handover/` (this file, `STARTER_PROMPT.md`, the original Mac handover); `ledger/` (`requirements_ledger.md`, `inbox.jsonl` with the 177 prompts Amr typed in Inspire sessions, `heartbeat_counts.py`, `log_prompt.py`); `rules/` (both CLAUDE.md files); `memory/`; `release/tools/` (`leak_scan.py`, `local_check.py`, `net_wait.py`, `net_watch.py`, install settings `settings_*.json`); `release/notes/` (`release_notes_v153rc1.md`, `release_rc1_plan.md`, earlier notes, `landings.log`, `rc11_lanes.md`); `slots/` (the Mac's test-slot wrappers, reference only); `kwalk/` (walk scripts and notes). Real emails, workspace hosts and Mac paths are replaced by placeholders (see README). |
+| `3f1948c` | `archive/README.md` (what the archive holds and how to restore it) and `archive/branches_table.md` (every archived branch with tip SHA, unpushed commit count, date, subject); this file's archive row in section 1 |
+| Release `archive-2026-11-13` | `inspire-unpushed-branches.bundle` (171,162,455 bytes): a git bundle of the 89 local branches of `amralieg/inspire` that had commits on no remote, 236 commits, secret-scanned with the Databricks gitleaks config, 0 leaks. `worktree-patches.tgz` (6,939,400 bytes): the uncommitted changes of 15 local worktrees, one `git diff --binary HEAD` patch each, named `<worktree>__on_<base sha>.patch`. `stash0.patch`: the one git stash (WIP on `b2/combo-local`). All secret-scanned: 0 leaks. |
+| This commit | Sections 1a and 1b of this file |
+
+Archive notes:
+- You do not need the archive for rc.1; its rc13/* branches are already in dev.
+- Check the older branches before rebuilding features the ledger calls "not on dev" (REQ-006, 069, 080 to 083).
+- `rc13/run-as-person` is the per-person jobs design Amr rejected (REQ-127, OUT). Do not land it.
+- Never push archived branches to the public repo without a per-branch leak scan.
+
+### Outside GitHub (Databricks workspace my-uae), done by hand
+
+| What | Where |
+|---|---|
+| 6 grants (07:31, at Amr's request) | Listed in section 1. They let 2 rc.0-built MVP Apps read their Data Filters scope view. rc.1 makes builds grant this access themselves (REQ-150). |
+
+### Not uploaded anywhere (Mac only, not needed)
+
+- Walk screenshots under the Mac's `kwalk/runs/`, and the 131 MB local audit folder.
+- Scratch files in the Mac clone: `app_mvp_logs.txt`, `ub.json`, empty `rc7_fix-*` files, `.isaac/config.json`.
+- The worktree `base-hb`: a broken sparse checkout, deletions only.
 
 ## 2. Next steps, in order
 
