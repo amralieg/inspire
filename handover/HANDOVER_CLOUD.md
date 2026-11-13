@@ -29,6 +29,7 @@ The previous coordinator ran on Amr's Mac and stopped every agent at Amr's reque
 | Protected | `inspire-kinds` is Amr's demo App (v1.5.1), listed in `protected_apps`. Never install on it, never edit `protected_apps`. |
 | Jobs | 0 active Databricks jobs at 08:55. |
 | Grants run at 07:31 (Amr asked) | MVP App `inspire-customer-fraud-v2` (principal `b936cd52-d653-4ed4-9f3a-1038ef438c5b`) and `inspire-customer-fraud` (principal `712d7c96-6ab6-4b0c-ac4e-575f9ba253d8`): USE CATALOG `inspire_01`, USE SCHEMA `inspire_01._inspire`, SELECT on `inspire_01._inspire.inspire_kinds_rc7__inspire_sales_transactions__n01_u02__implement_scope`. All succeeded. |
+| Local work not on GitHub | Archived in this repo: release `archive-2026-11-13` (git bundle of 89 local branches, 236 commits, plus uncommitted patches of 15 worktrees); see `archive/README.md`. All rc.1 work is already on dev. |
 | Ledger | features 22 of 115 DONE (DEV 50, BUILDING 33, OPEN 4, BLOCKED 5, VERIFY 1); bugs 1 of 38 DONE (DEV 24, BUILDING 6, OPEN 6, BLOCKED 1). |
 
 Amr's goal, verbatim: "I want an rc that runs without a blocker on customer environments". He met a customer at 09:00 GMT on 2026-11-13; rc.1 was not installed before it.
