@@ -47,6 +47,8 @@ const IMPLEMENT_INSPIRE_CLIENT_PARAM = 'inspire_app_client_id';
 // REQ-113: '1' tells the notebook the job runs as the signed-in person, so it grants the App's principal nothing.
 const INSPIRE_JOB_ONLY_PARAM_KEYS = [IMPLEMENT_RUN_ID_PARAM, IMPLEMENT_INSPIRE_CLIENT_PARAM];
 const INSPIRE_ASSETS_PARAM = 'inspire_assets_path';
+// FX-56: the App's own address, so the agent's Excel can link each use case ID to its review page; empty when unknown.
+const INSPIRE_APP_URL_PARAM = 'inspire_app_url';
 const INSPIRE_TEST_TAG = 'dbx_inspire_ai_test';
 
 const USE_CASES_QUALITY_VALID = ['Good', 'High', 'Ultra High'];
@@ -274,8 +276,17 @@ function inspireTestTag() {
   return inspireTagValue(String(process.env.INSPIRE_TEST_TAG || '').trim());
 }
 
+function inspireAppUrl() {
+  const text = String(process.env.DATABRICKS_APP_URL || '').trim().replace(/\/+$/, '');
+  if (!text) return '';
+  return text.includes('://') ? text : `https://${text}`;
+}
+
 function withInspireInstallParams(params) {
   delete params[INSPIRE_ASSETS_PARAM];
+  delete params[INSPIRE_APP_URL_PARAM];
+  const appUrl = inspireAppUrl();
+  if (appUrl) params[INSPIRE_APP_URL_PARAM] = appUrl;
   delete params[INSPIRE_TEST_TAG];
   const assets = String(process.env.INSPIRE_ASSETS_PATH || '').trim();
   if (assets) params[INSPIRE_ASSETS_PARAM] = assets;
@@ -561,6 +572,7 @@ module.exports = {
   IMPLEMENT_RUN_ID_PARAM,
   INSPIRE_JOB_ONLY_PARAM_KEYS,
   INSPIRE_ASSETS_PARAM,
+  INSPIRE_APP_URL_PARAM,
   USE_CASES_QUALITY_VALID,
   USE_CASES_QUALITY_DEFAULT,
   USE_CASES_QUALITY_ALIASES,
