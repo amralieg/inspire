@@ -533,6 +533,7 @@ def before_scan(executed):
 
 
 CASES = json.loads((pathlib.Path(__file__).resolve().parents[2] / "backend" / "test" / "fixtures" / "catalog_access_cases.json").read_text())
+BILLING = json.loads((pathlib.Path(__file__).resolve().parents[2] / "backend" / "test" / "fixtures" / "billing_grants.json").read_text())
 
 
 class CatalogAccessTest(unittest.TestCase):
@@ -811,6 +812,22 @@ class GrantPlanTest(unittest.TestCase):
             self.grant(["sales"], fail={"ON CATALOG `sales` TO `account users`": RuntimeError("PERMISSION_DENIED: not the owner")})
         self.assertIn("GRANT USE CATALOG ON CATALOG `sales` TO `account users`", str(raised.exception))
         self.assertIn("before it deploys", str(raised.exception))
+
+    def test_the_installer_grants_the_app_service_principal_every_billing_statement_of_the_shared_list(self):
+        """REQ-456 (FX-36): the App reads system.billing.usage after every install; the list is the one the App names (billing_grants.json)."""
+        for schema_mode in (False, True):
+            _, _, executed, _ = self.grant(["sales"], schema_mode=schema_mode, notebook="/Users/someone@example.com/inspire-ai/inspire-ai/x" if schema_mode else "/Shared/inspire-ai/dbx_inspire_ai_agent")
+            sql = [text for text, _ in executed]
+            for statement in BILLING["statements"]:
+                self.assertIn(statement.replace(BILLING["principal_placeholder"], "SP"), sql)
+
+    def test_a_refused_billing_grant_stops_the_install_before_the_deploy_with_the_exact_grant(self):
+        with self.assertRaises(RuntimeError) as raised:
+            self.grant(["sales"], fail={"ON TABLE `system`.`billing`.`usage`": RuntimeError("PERMISSION_DENIED: only a metastore admin can grant")})
+        message = str(raised.exception)
+        self.assertIn("GRANT SELECT ON TABLE `system`.`billing`.`usage` TO `SP`", message)
+        self.assertIn("metastore admin", message)
+        self.assertIn("before it deploys", message)
 
     def test_a_failed_value_ledger_grant_blocks_the_install_and_names_the_table_and_the_principal(self):
         with self.assertRaises(RuntimeError) as raised:

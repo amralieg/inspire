@@ -1,0 +1,9 @@
+{
+  "note": "REQ-456: what the App's service principal needs to read system.billing.usage. The App (billingGrants in lib/useCaseAssets.js) and the installer (BILLING_GRANTS in inspire_setup.py) both read this list in their tests.",
+  "principal_placeholder": "{principal}",
+  "statements": [
+    "GRANT USE CATALOG ON CATALOG `system` TO `{principal}`",
+    "GRANT USE SCHEMA ON SCHEMA `system`.`billing` TO `{principal}`",
+    "GRANT SELECT ON TABLE `system`.`billing`.`usage` TO `{principal}`"
+  ]
+}
