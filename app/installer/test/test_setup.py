@@ -749,8 +749,8 @@ class GrantPlanTest(unittest.TestCase):
         with contextlib.redirect_stdout(out), mock.patch.object(setup, "LAKEBASE_POLL_S", 0):
             setup.step_grant_permissions(ctx)
         self.ctx = ctx
-        # REQ-456: the account users grants have their own tests; the plan lists below are the App principal's
-        grants = [s for s, _ in executed if s.startswith("GRANT ") and not s.endswith("TO `account users`")]
+        # REQ-456: the account users grants and the billing grants (FX-36) have their own tests; the plan lists below are the App principal's
+        grants = [s for s, _ in executed if s.startswith("GRANT ") and not s.endswith("TO `account users`") and " `system`" not in s]
         grants = essentials(grants) + sorted(g for g in grants if g.startswith(SCAN_PREFIX))
         printed = [line.strip() for line in out.getvalue().splitlines() if line.startswith("  GRANT ")]
         return grants, printed, executed, out.getvalue()

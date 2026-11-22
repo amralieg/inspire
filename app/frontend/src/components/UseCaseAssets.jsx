@@ -1,5 +1,4 @@
 import React from 'react';
-import { raisePermissions } from '../lib/permissionBus';
 import { assetCells, dbuCell } from '../lib/useCaseAssets';
 
 /** REQ-427: App / Dashboard / Lakebase / Genie as Yes or No, then the DBUs this use case consumed. */
@@ -13,13 +12,7 @@ export default function UseCaseAssets({ useCaseId, flags, dbus }) {
           {cell.label}: <span className={cell.value === 'Yes' ? 'font-medium text-text-primary' : ''}>{cell.value}</span>
         </span>
       ))}
-      <span data-asset="dbus">{dbu.text}</span>
-      {dbu.permissions.length > 0 && (
-        <button type="button" data-see-grant="" className="text-db-red-fg hover:underline font-medium"
-          onClick={() => raisePermissions(dbu.permissions, {}, { explicit: true })}>
-          Show the grant
-        </button>
-      )}
+      {!dbu.hidden && <span data-asset="dbus">{dbu.text}</span>}
     </div>
   );
 }

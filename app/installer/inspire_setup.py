@@ -1584,6 +1584,31 @@ def _stop_on_refused_account_grants(failed, ctx=None):
                            "Then run this installer again.")
 
 
+def _billing_grants(sp):
+    """REQ-456 (FX-36): what the App's service principal needs to total the DBUs of each use case. The same list as billingGrants in the App
+    (backend/lib/useCaseAssets.js); both are tested against backend/test/fixtures/billing_grants.json."""
+    return [f"GRANT USE CATALOG ON CATALOG `system` TO `{sp}`",
+            f"GRANT USE SCHEMA ON SCHEMA `system`.`billing` TO `{sp}`",
+            f"GRANT SELECT ON TABLE `system`.`billing`.`usage` TO `{sp}`"]
+
+
+def _grant_billing_access(ctx, sp):
+    """The App reads system.billing.usage after every install. Returns the refusals; _stop_on_refused_billing stops the install on them."""
+    grants = _billing_grants(sp)
+    failed = {sql: error for sql in grants if (error := _grant_error(ctx["w"], ctx["WAREHOUSE_ID"], sql))}
+    print(f"  The App's service principal reads `system`.`billing`.`usage` to total each use case's DBUs: "
+          f"{len(grants) - len(failed)} of {len(grants)} grants ran {'✅' if not failed else '⚠️'}")
+    return failed
+
+
+def _stop_on_refused_billing(failed, sp):
+    """A refused billing grant stops the install before the deploy and names the exact GRANTs a metastore admin runs."""
+    if failed:
+        raise RuntimeError(f"The App cannot read billing until {sp} holds: {'; '.join(failed)} (first reason: {str(next(iter(failed.values())))[:160]}). "
+                           f"A metastore admin runs {' and '.join(failed)}. Inspire stopped before it deploys the new App version, "
+                           "so the App keeps its last working version. Then run this installer again.")
+
+
 LAKEBASE_DELTA = "until then the Apps that Implement builds read Delta tables"
 LAKEBASE_POLLS = 90
 LAKEBASE_POLL_S = 10
@@ -1919,6 +1944,7 @@ def _schema_mode_access(ctx):
     if sp:
         # REQ-456, REQ-458: the same new-App access as every install (overrides REQ-113's no-stop contract for these grants)
         print(f"  {_catalog_access_for_new_apps(ctx, sp)}")
+        billing_failed = _grant_billing_access(ctx, sp)
         account_failed = _grant_account_users(ctx)
     ctx["LAKEBASE_NOTE"] = "an install into a chosen schema does not grant Lakebase to the App's principal, so Lakebase is not wired for Apps that Implement builds"
     ctx["LAKEBASE_SUMMARY"] = f"⚠️ {ctx['LAKEBASE_NOTE']}"
@@ -1930,6 +1956,7 @@ def _schema_mode_access(ctx):
     if sp:
         _new_apps_access_check(ctx, sp)
         _stop_on_refused_account_grants(account_failed, ctx)
+        _stop_on_refused_billing(billing_failed, sp)
 
 
 # REQ-405: the App's service principal runs Discover, so it must be able to query the chat model the agent would pick. The installer
@@ -2120,6 +2147,7 @@ def step_grant_permissions(ctx):
             print(line)
         shared_ok, shared_said = _shared_output_access(api, ctx["NOTEBOOK_PATH"], sp)
         print(f"  {'' if shared_ok else '⚠️ '}{shared_said}")
+        billing_failed = _grant_billing_access(ctx, sp)
         account_failed = _grant_account_users(ctx)
         _grant_data_catalogs(ctx, sp)
         blocking = _blocking_read_grants(failed)
@@ -2134,6 +2162,7 @@ def step_grant_permissions(ctx):
                                "Then run this installer again.")
         _new_apps_access_check(ctx, sp)
         _stop_on_refused_account_grants(account_failed, ctx)
+        _stop_on_refused_billing(billing_failed, sp)
     elif not new_sp_app_id:
         print("⚠️ Skipped: SP not found. Grant manually after checking /api/health.")
     elif not warehouse_id:

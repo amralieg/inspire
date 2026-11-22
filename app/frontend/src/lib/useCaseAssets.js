@@ -14,7 +14,8 @@ const DBU_FORMAT = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 export function dbuCell(read, useCaseId) {
   if (!read) return { text: 'DBUs loading', permissions: [] };
   const total = read.use_cases ? read.use_cases[useCaseId] : null;
-  if (read.state === 'denied') return { text: 'DBUs: the App cannot read billing', permissions: Array.isArray(read.permissions) ? read.permissions : [] };
+  // REQ-456: a denied read is said once, in the list notice (ResultsPage), never on every card.
+  if (read.state === 'denied') return { text: '', hidden: true, permissions: [] };
   if (read.state === 'error') return { text: 'DBUs unavailable', permissions: [] };
   if (read.state === 'unscoped') return { text: 'DBUs unavailable: workspace unknown', permissions: [] };
   if (typeof total !== 'number' || !Number.isFinite(total)) return { text: 'DBUs: none billed yet', permissions: [] };

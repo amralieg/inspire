@@ -146,6 +146,7 @@ const PIPELINE_STAGES = [
 ];
 
 import { BuildNextPanel } from '../components/BuildNext';
+import BillingNotice from '../components/BillingNotice';
 
 export default function ResultsPage({
   settings,
@@ -2028,6 +2029,7 @@ export default function ResultsPage({
               )}
 
               {/* Use case cards — only this region scrolls; sidebar + filter bar stay visible */}
+              <BillingNotice read={dbuRead} />
               <div
                 className={`overflow-y-auto pe-0.5 [-webkit-overflow-scrolling:touch] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border-strong/70 [&::-webkit-scrollbar-track]:bg-transparent ${
                   embedded
