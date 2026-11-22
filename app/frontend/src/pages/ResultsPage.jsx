@@ -99,7 +99,7 @@ import { generationFolder, workspaceNotebookUrl } from '../lib/workspaceLinks';
 import ImplementWizard from './ImplementWizard';
 import CalculateValueDialog from '../components/CalculateValueDialog';
 import { rememberCard, returnToCard } from '../lib/cardReturn';
-import ValueBulkPanel, { ValueBulkBar, ValueBulkProgress } from '../components/ValueBulkPanel';
+import ValueBulkPanel, { ValueBulkBar, ValueBulkProgress, ValueBulkTopBar } from '../components/ValueBulkPanel';
 import { useValueBulkRun } from '../lib/valueBulkRun';
 import { SKIP_CALCULATED, SKIP_NO_TABLE, isCalculated, valueWorker } from '../lib/valueBulk';
 import { saveAnswers, tableOfUseCase, useCalculatedValues } from '../lib/calculatedValue';
@@ -637,6 +637,7 @@ export default function ResultsPage({
     }
     if (any) setValueTick((n) => n + 1);
   }, [bulkHere, calculated.absorb]); // eslint-disable-line react-hooks/exhaustive-deps
+  const bulkWorking = useMemo(() => new Set((bulkHere?.rows || []).filter((r) => r.state === 'working').map((r) => r.id)), [bulkHere]);
   const { hide: hideBulk } = bulkRun;
   useEffect(() => () => hideBulk(), [hideBulk]);
   const scrollToCard = useCallback((id) => {
@@ -1460,6 +1461,8 @@ export default function ResultsPage({
 
 
 
+          {bulkOn && bulkHere && <ValueBulkTopBar />}
+
           {/* ═══ Two-Column: sticky sidebar rail; use-case list scrolls independently in the right column ═══ */}
           <div data-browse={view === 'usecases' ? '' : undefined} className="flex flex-col md:flex-row md:items-stretch gap-5 min-h-0">
             {/* ── Left Sidebar: stays fixed in viewport while the card list scrolls (sticky + max height) ── */}
@@ -2063,6 +2066,7 @@ export default function ResultsPage({
                         canCalculate={Boolean(runValueUrl && tid)}
                         onCalculate={() => openCalc(uc)}
                         onEdit={runValueUrl && tid ? () => openCalc(uc) : undefined}
+                        calculating={Boolean(tid && bulkWorking.has(tid))}
                         onSetRule={canImplement ? () => startImplement(uc) : undefined}
                         onUndoRefine={tid ? () => undoRefinedCard(tid) : undefined}
                         implementStatus={tid ? implementState(implementLatestById[tid] || null, notebookStatus(uc, implementView.notebook_run)) : null}

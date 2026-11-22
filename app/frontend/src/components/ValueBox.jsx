@@ -62,7 +62,8 @@ const TAGS = {
   stale: ['DATA CHANGED', 'border-warning/40 bg-warning-bg text-warning-fg'],
 };
 
-export default function ValueBox({ yearly = null, summary = null, status = '', canCalculate = false, onCalculate, onEdit, readOnly = false }) {
+export default function ValueBox({ yearly = null, summary = null, status = '', canCalculate = false, onCalculate, onEdit, readOnly = false, calculating = false }) {
+  const glow = calculating ? { 'data-value-calculating': 'on' } : {};
   const m = boxModel({ yearly, summary, status });
   const amount = useCountUp(m.amount ?? 0);
   const last = useRef(m.amount);
@@ -81,7 +82,7 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
       return <div data-value-box="" data-value-box-state="not_estimated" title={why} className={`${BOX} border-border bg-bg-subtle text-text-secondary`}><span className="px-2 text-[11px]">Not estimated</span></div>;
     }
     return (
-      <button type="button" data-value-box="" data-value-box-state="not_estimated" data-value-calculate="" title={why} onClick={(e) => { e.stopPropagation(); onCalculate?.(); }} onKeyDown={stop}
+      <button type="button" data-value-box="" data-value-box-state="not_estimated" data-value-calculate="" {...glow} title={why} onClick={(e) => { e.stopPropagation(); onCalculate?.(); }} onKeyDown={stop}
         className={`${BOX} cursor-pointer border-dashed border-warning/60 bg-surface hover:bg-warning-bg`}>
         <span className="text-[11px] font-semibold text-text-primary">Not estimated</span>
         <span className="text-[11px] font-semibold text-db-red-fg">Calculate again</span>
@@ -91,7 +92,7 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
   if (m.state === 'none') {
     if (!canCalculate || readOnly) return null;
     return (
-      <button type="button" data-value-box="" data-value-box-state="none" data-value-calculate="" onClick={(e) => { e.stopPropagation(); onCalculate?.(); }} onKeyDown={stop}
+      <button type="button" data-value-box="" data-value-box-state="none" data-value-calculate="" {...glow} onClick={(e) => { e.stopPropagation(); onCalculate?.(); }} onKeyDown={stop}
         className={`${BOX} cursor-pointer border-dashed border-db-red/40 bg-surface hover:bg-db-red-50`}>
         <span className="text-[22px] leading-none text-db-red-fg">+</span>
         <span className="text-[11px] font-semibold text-db-red-fg">Calculate value</span>
@@ -106,7 +107,7 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
   const text = moneyText(m.unit, amount);
   const note = <ValueCheckNote check={yearly?.check} notCounted={!m.calculated && m.state !== 'measured'} />;
   const box = (
-    <div data-value-box="" data-value-box-state={m.state} data-value-yearly="" title={VALUE_DISCLAIMER} onClick={stop} onKeyDown={stop}
+    <div data-value-box="" data-value-box-state={m.state} data-value-yearly="" {...glow} title={VALUE_DISCLAIMER} onClick={stop} onKeyDown={stop}
       className={`${BOX} ${edge} bg-surface ${pulse ? 'animate-pulse' : ''}`}>
       <span data-value-verb="" className="text-[11px] tracking-wide text-text-primary">{m.verb}</span>
       <span data-value-amount="" className={`text-[22px] font-extrabold tabular-nums ${amt}`}>{text}</span>

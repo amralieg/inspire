@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import ModalDialog from './ModalDialog';
 import { PlainMessage } from './TechnicalDetails';
 import { bulkCounts, useValueBulkRun } from '../lib/valueBulkRun';
@@ -90,6 +91,39 @@ export function ValueBulkProgress() {
       </div>
       <button type="button" onClick={show} className={btn}>Open</button>
       {run.running ? <button type="button" onClick={stop} className={btn}>Stop</button> : <button type="button" onClick={dismiss} className={btn}>Dismiss</button>}
+    </div>
+  );
+}
+
+// FX-57 (REQ-464): the bar at the top of the Results page for as long as a run exists, whether its dialog is shown or hidden. Counts every row of the run, filtered-out cards included.
+// When the run ends it keeps the result for a few seconds, then goes; Close removes it at once.
+const TOP_BAR_SECONDS = 8;
+export function ValueBulkTopBar() {
+  const { run, stop, show, dismiss } = useValueBulkRun();
+  const [goneRun, setGoneRun] = useState(null);
+  const running = Boolean(run?.running);
+  useEffect(() => {
+    if (running || !run) return undefined;
+    const t = setTimeout(() => setGoneRun(run), TOP_BAR_SECONDS * 1000);
+    return () => clearTimeout(t);
+  }, [running, run]);
+  if (!run || (!running && goneRun === run)) return null;
+  const { done, total } = bulkCounts(run);
+  const working = run.rows.filter((r) => r.state === 'working').length;
+  const check = run.rows.filter((r) => r.state === 'failed' || (r.state === 'done' && r.check)).length;
+  const text = running
+    ? `Calculating value: ${done} of ${total} done${working ? ` \u00b7 ${working} working` : ''}`
+    : `Value calculated for ${done} of ${total}${check ? ` \u00b7 ${check} needs a check` : ''}`;
+  return (
+    <div data-bulk-top="" className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-border bg-surface px-3 py-2 text-xs text-text-secondary">
+      <span data-bulk-top-text="" aria-live="polite" className="min-w-0 break-words font-semibold text-text-primary">{text}</span>
+      <div role="progressbar" aria-label="Value calculation progress overall" aria-valuemin={0} aria-valuenow={done} aria-valuemax={total}
+        className="h-2 min-w-24 flex-1 basis-24 overflow-hidden rounded-full bg-bg-subtle">
+        <div className="h-full bg-db-red-solid" style={{ width: `${total ? Math.round((done / total) * 100) : 0}%` }} />
+      </div>
+      <button type="button" onClick={show} className={btn}>Show details</button>
+      {running && <button type="button" onClick={stop} className={btn}>Stop</button>}
+      <button type="button" onClick={dismiss} className={btn}>Close</button>
     </div>
   );
 }
