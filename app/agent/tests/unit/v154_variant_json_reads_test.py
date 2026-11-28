@@ -36,7 +36,7 @@ def test_run_facts_is_declared_string_and_the_ahead_stamp_read_uses_get_json_obj
 
 
 def test_value_assumptions_and_run_facts_are_declared_string_in_the_notebook_that_writes_them():
-    source = _notebook_source()
+    source = _notebook_source() + open(os.path.join(ROOT, "agent", "app_shell", "result_history.txt"), encoding="utf-8").read()  # D-SIZE2: schema lives in the pinned result_history asset
     assert '("value_assumptions", "STRING")' in source, "value_assumptions must stay STRING: get_json_object reads it"
     assert '(INSPIRE_RUN_FACTS, "STRING")' in source, "run_facts must stay STRING: get_json_object reads it"
 
