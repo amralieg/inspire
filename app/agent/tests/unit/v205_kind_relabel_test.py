@@ -238,7 +238,8 @@ def test_baselines_on_empty_tables_stay_unmeasured_and_are_logged_once(ns):
         if spec["query"] != "SELECT 3":
             raise ns["DeepEvidenceNoRows"]("main.s.orders holds no rows")
         return 0.0
-    inst.deep_evidence = types.SimpleNamespace(max_kpi_baselines=10, measure_kpi=measure)
+    inst.deep_evidence = types.SimpleNamespace(max_kpi_baselines=10, measure_kpi=measure,
+                                       measure_kpi_guards=lambda spec: {})
     ucs = [{"KPIs": [{"name": f"K{i}", "computable": True, "query": f"SELECT {i}"}]} for i in (1, 2, 3)]
     stats = inst._measure_kpi_baselines(ucs)
     assert stats == {"computable": 3, "measured": 1, "unmeasured": 2, "skipped": 0}
