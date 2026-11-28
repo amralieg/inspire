@@ -214,6 +214,7 @@ TECHNICAL_CONTEXT = {
         {"prompt_name": "canonicalize_sponsor_beneficiary_roles", "model_type": "worker", "model_size": "large", "temperature": 0.3, "stage_name": "Review", "step_name": "Sponsor Canonicalization", "progress_increment": 0.0},
         {"prompt_name": "q3_r13_invented_columns", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Review", "step_name": "Invented Column Check", "progress_increment": 0.0},
         {"prompt_name": "PlaceholderDomainRename", "model_type": "worker", "model_size": "large", "temperature": 0.3, "stage_name": "Business Domains Clustering", "step_name": "Placeholder Domain Rename", "progress_increment": 0.0},
+        {"prompt_name": "value_proposal", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Use Cases Generation", "step_name": "Value Proposal", "progress_increment": 0.0},
         {"prompt_name": "ENDPOINT_PROBE", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Initialization", "step_name": "Endpoint Probe", "progress_increment": 0.0},
         {"prompt_name": "label_column_roles", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Use Cases Generation", "step_name": "Column Roles", "progress_increment": 0.0},
           {"prompt_name": "name_table_domains", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Use Cases Generation", "step_name": "Domain Naming", "progress_increment": 0.0},
@@ -367,7 +368,7 @@ BEST_OF_BEST_STORY_STARTED = "Inspire has started checking which use cases pass 
 
 INLINE_PROMPT_NAMES = frozenset({"Assign_User_Domains", "canonicalize_sponsor_beneficiary_roles",
                                  "PlaceholderDomainRename", "ENDPOINT_PROBE", "label_column_roles", "q3_r13_invented_columns",
-                                   "name_table_domains"})
+                                   "name_table_domains", "value_proposal"})
 
 ULTRA_HIGH_DIMENSIONS = ("business_value", "evidence_strength", "implementability", "actionability")
 ULTRA_HIGH_VALUE_TIERS = ("Transformational", "Material", "Incremental", "Marginal")
@@ -528,7 +529,7 @@ def _validate_runtime_config():
         raise TypeError("TECHNICAL_CONTEXT.runtime['discover_domain_steps'] must be a list of domain step names")
     _bad_steps = [s for s in _domain_steps if s not in DISCOVER_DOMAIN_STEPS]
     if _bad_steps:
-        raise ValueError(f"TECHNICAL_CONTEXT.runtime['discover_domain_steps'] has unknown step(s) {_bad_steps}; "
+        raise ValueError(f"TECHNICAL_CONTEXT.runtime['discover_domain_steps'] lists these unknown steps: {_bad_steps}; "
                          f"allowed: {list(DISCOVER_DOMAIN_STEPS)}")
     _tiers = _rt.get("ultra_high_allowed_value_tiers")
     if not isinstance(_tiers, list) or not _tiers:
@@ -16025,10 +16026,10 @@ def _inspire_value_guard_card(base: dict, spec: dict, baseline: dict, window: in
             notes.append(f"this looks like development data ({', '.join(held.get('dev_data') or []) or 'unverified'})")
         elif flag == "refunds_netted" and isinstance(held.get("refunds"), dict):
             refunds = held["refunds"]
-            notes.append(f"{refunds.get('rows')} refund rows are netted ({DatabricksInspire._format_baseline(refunds.get('amount') or 0)} "
+            notes.append(f"Netted {inspire_plural(refunds.get('rows'), 'refund row')} ({DatabricksInspire._format_baseline(refunds.get('amount') or 0)} "
                          f"against {DatabricksInspire._format_baseline(refunds.get('gross') or 0)} gross)")
         elif flag == "periods_missing":
-            notes.append(f"{inspire_plural(held.get('missing_months') or 0, 'month')} in the window have no rows")
+            notes.append(f"No rows in {inspire_plural(held.get('missing_months') or 0, 'month')} of the window")
         else:
             notes.append(_INSPIRE_VALUE_GUARD_FLAGS.get(flag, flag.replace("_", " ")))
     if flags:
@@ -35338,7 +35339,7 @@ def inspire_coverage_ledger(scope: dict, selected, candidates=None, merged=None,
     counts = Counter(row["disposition"].split(":")[0] for row in rows)
     parts = ", ".join(f"{counts[d]} {d.replace('_', ' ')}" for d in INSPIRE_COVERAGE_DISPOSITIONS if counts[d])
     percent = ledger["check"]["percent"]
-    ledger["summary"] = (f"Coverage: {100 if ledger['check']['complete'] else percent}% of {len(expected)} dispositions recorded ({parts})"
+    ledger["summary"] = (f"Coverage: {100 if ledger['check']['complete'] else percent}% of {inspire_plural(len(expected), 'disposition')} recorded ({parts})"
                          + (f"; the run is partial, so {counts['not_reached']} items were not reached" if partial else ""))
     return ledger
 
@@ -42706,9 +42707,9 @@ Start your response with the CSV header line: use_case_id,domain
         if not writer or not getattr(writer, "session_table", None):
             return None
         try:
-            rows = self.spark.sql(f"SELECT to_json(results_json) AS results_json FROM {writer.session_table} "
+            rows = self.spark.sql(f"SELECT to_json(results_json) AS saved_results FROM {writer.session_table} "
                                   f"WHERE session_id = {inspire_session_number(self.session_id)} LIMIT 1").collect()
-            raw = rows[0]["results_json"] if rows else None
+            raw = rows[0]["saved_results"] if rows else None
             results = json.loads(raw) if isinstance(raw, str) else (raw or {})
             executive = str(results.get("executive_summary") or "").strip()
             if not executive:
@@ -46692,9 +46693,9 @@ Start your response with the CSV header line: use_case_id,domain
                     all_use_cases = list(all_use_cases) + _pool_use_cases
                     if _pools["status"] != "off":
                         _reasons = Counter(row["reason"] for row in _pool_coverage if row["reason"])
-                        log_print(f"[LOSS-POOLS FIRED] {_pools['status']}: {len(_pools['pools'])} pools, "
+                        log_print(f"[LOSS-POOLS FIRED] {_pools['status']}: {inspire_plural(len(_pools['pools']), 'pool')}, "
                                   f"{sum(1 for p in _pools['pools'] if p.get('material') is not False)} material, "
-                                  f"{sum(1 for row in _pool_coverage if row['candidates'])} covered ({len(_pool_use_cases)} new use cases), "
+                                  f"{sum(1 for row in _pool_coverage if row['candidates'])} covered ({inspire_plural(len(_pool_use_cases), 'new use case')}), "
                                   f"reasons {dict(_reasons)}, {len(_pools['skipped'])} skipped")
                     self._rank_domains(_pools["status"])
                 except SparkWorkCancelled:
@@ -49449,7 +49450,7 @@ Only include entries for subdomains that need renaming. Start your response with
             for item in out.get("skipped") or []:
                 counts[item["reason"]] = counts.get(item["reason"], 0) + 1
             ok = sum(1 for card in out.get("cards") or [] if card.get("status") == "ok")
-            self.logger.info(f"[DEEP-CALC FIRED] {len(planned['plans'])} tables, {len(planned['plans'])} scans, {ok} cards ok, "
+            self.logger.info(f"[DEEP-CALC FIRED] {inspire_plural(len(planned['plans']), 'table')}, {inspire_plural(len(planned['plans']), 'scan')}, {ok} cards ok, "
                              f"{len(planned['unplanned'])} without a pool KPI, skipped by reason {counts or 'none'}")
         except SparkWorkCancelled:
             raise
@@ -49512,8 +49513,8 @@ Only include entries for subdomains that need renaming. Start your response with
                                              getattr(self, "domain_choices", None) or {}, loss_status)
             self.domain_ranking = ranking
             self.logger.info(
-                f"[DOMAIN-RANK FIRED] {len(ranking['domains'])} domains, deepened {ranking['deepened']}, suggested {ranking['suggested']}, "
-                f"{len(ranking['pairs'])} pairs, excluded {ranking['excluded']}, ranking currency {ranking['ranking_currency']}, "
+                f"[DOMAIN-RANK FIRED] {inspire_plural(len(ranking['domains']), 'domain')}, deepened {ranking['deepened']}, suggested {ranking['suggested']}, "
+                f"{inspire_plural(len(ranking['pairs']), 'pair')}, excluded {ranking['excluded']}, ranking currency {ranking['ranking_currency']}, "
                 f"{sum(1 for d in ranking['domains'] if d['score'] is None)} unknown")
             return ranking
         except Exception as error:
@@ -57195,7 +57196,7 @@ Only include entries for subdomains that need renaming. Start your response with
                          f"{implement_number_text(len(result['challenger_dropped']))} dropped (cap {INSPIRE_DOMAIN_MAX_CHALLENGERS}); "
                          f"{inspire_plural(len(result['edges']), 'edge')} (" + ", ".join(
                              f"{by_source.get(s, 0)} {s}" for s in INSPIRE_DOMAIN_EDGE_WEIGHTS) + f"); "
-                         f"{inspire_plural(len(result['unattached']), 'table')} with no join; "
+                         f"{inspire_plural(len(result['unattached']), 'table')} unattached; "
                          f"skip the domain step: {result['skip_domain_step']}")
         return batches
 
@@ -61747,7 +61748,7 @@ class JobLauncher:
         base = len(PROMPT_TEMPLATES["MATCH_PIECES_PROMPT"]) + longest + 5000
         groups = [columns] if len(self._match_markdown(columns)) + base <= limit else self._split_columns_to_fit_context(columns, base, limit)
         if len(groups) > 1:
-            log_print(f"🔎 [MATCH-CONTEXT] The metadata does not fit one prompt; each use case is matched against {len(groups)} batches of it")
+            log_print(f"🔎 [MATCH-CONTEXT] The metadata does not fit one prompt; each use case is matched against {inspire_plural(len(groups), 'batch', 'batches')} of it")
         batches = []
         for group in groups:
             by_table = {}
