@@ -243,7 +243,9 @@ function ChooseHarness() {
 
 // c33 (REQ-577, REQ-578, REQ-579): one lane B or C wizard step alone. The draft starts from window.__WIZ_DRAFT__ (a test init script);
 // "Wizard draft" shows it as JSON, "Step ready" shows the last onReady value, "Harness start" runs the registered start.
-const WIZ_STEPS = { find: FindDataStep, plan: PlanStep, usecases: MatchUseCasesStep, matchReview: MatchReviewStep };
+// d2 (REQ-587 W4): the classification tree step is opened by id when its file exists (a glob never fails on a missing file).
+const TREE_STEP = Object.values(import.meta.glob('../../src/components/startWizard/ClassifyTreeStep.jsx', { eager: true }))[0]?.default;
+const WIZ_STEPS = { find: FindDataStep, plan: PlanStep, usecases: MatchUseCasesStep, matchReview: MatchReviewStep, ...(TREE_STEP ? { tree: TREE_STEP } : {}) };
 export const WIZ_HARNESS_PARAMS = { '00_business_name': 'Example Co', '01_uc_metadata': 'main', '04_table_election': 'All Tables', '02_operation_hint': '', '05_discovery_type': 'Standard', '06_use_cases_quality': 'Standard',
   '14_session_id': '', '15_operation': 'Discover Use Cases' };
 
