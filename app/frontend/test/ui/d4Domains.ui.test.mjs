@@ -1,0 +1,126 @@
+// T-587-UI-06 (REQ-587 W6): domains and subdomains follow the shared rules. "Customers" is refused as a domain (singular), "Billing" as a
+// subdomain (2 words), each with the rule shown; a manual domain regroups the tables; moved tables update both counts; a domain under 8
+// tables is offered for merge. The names are checked by the shared validator (app/shared/domainRules.mjs). Locked: do not weaken.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { closeBrowser, openUi, until } from './uiSupport.mjs';
+
+test.after(closeBrowser);
+
+const ROUTE = '/api/inspire/domains/propose';
+const tbl = (from, n) => Array.from({ length: n }, (_, i) => `main.sales.t${String(from + i).padStart(2, '0')}`);
+const CUSTOMER = tbl(1, 12);
+const ORDER = tbl(13, 10);
+const ASSET = tbl(23, 6);
+const SHIPMENT = tbl(29, 9);
+const ALL = [...CUSTOMER, ...ORDER, ...ASSET, ...SHIPMENT];
+const half = (list) => [list.slice(0, Math.ceil(list.length / 2)), list.slice(Math.ceil(list.length / 2))];
+const dom = (name, tables, subs) => ({ name, tables, subdomains: subs.map((s, i) => ({ name: s, tables: half(tables)[i] })) });
+const PROPOSAL = { domains: [dom('Customer', CUSTOMER, ['Customer Profile', 'Customer Service']), dom('Order', ORDER, ['Order Capture', 'Order Fulfilment']),
+  dom('Asset', ASSET, ['Asset Register', 'Asset Repair'])] };
+const REGROUPED = { domains: [PROPOSAL.domains[0], PROPOSAL.domains[1], PROPOSAL.domains[2], dom('Shipment', SHIPMENT, ['Shipment Route', 'Shipment Tracking'])] };
+const DRAFT = { businessName: 'Example Co', dataChoice: 'find', tables: ALL.slice(0, 28).map((name) => ({ name })) };
+
+const errors = (ui) => ui.pageErrors.filter((line) => !/status of 40[13]/.test(line));
+const draftOf = async (page) => JSON.parse(await page.locator('output[aria-label="Wizard draft"]').innerText());
+const ready = (page) => page.locator('output[aria-label="Step ready"]').innerText();
+const open = (mount) => openUi('wizStep', {}, '&step=domains', { mount, init: (page) => page.addInitScript((d) => { window.__WIZ_DRAFT__ = d; }, DRAFT) });
+const counts = async (page) => Object.fromEntries(await page.locator('[data-domain]').evaluateAll((els) => els.map((el) => [el.getAttribute('data-domain'), el.querySelector('[data-domain-count]').textContent.trim()])));
+
+test('T-587-UI-06: Customers is refused as a domain and Billing as a subdomain, each with its rule; a valid name is accepted', async () => {
+  const ui = await open((app) => app.post(ROUTE, (_req, res) => res.json(PROPOSAL)));
+  const { page } = ui;
+  try {
+    const step = page.locator('[data-wiz-step="domains"]');
+    await step.locator('[data-domain="Customer"]').waitFor({ timeout: 15000 });
+    const customer = step.locator('[data-domain="Customer"]');
+    await customer.getByRole('button', { name: 'Rename domain' }).click();
+    await customer.getByLabel('Domain name').fill('Customers');
+    await customer.getByRole('button', { name: 'Save name' }).click();
+    await customer.getByRole('alert').waitFor();
+    assert.match(await customer.getByRole('alert').innerText(), /singular/i, 'the rule is shown');
+    assert.equal((await draftOf(page)).domains[0].name, 'Customer', 'the refused name is not saved');
+    await customer.getByLabel('Domain name').fill('Client');
+    await customer.getByRole('button', { name: 'Save name' }).click();
+    await step.locator('[data-domain="Client"]').waitFor();
+    assert.equal((await draftOf(page)).domains[0].name, 'Client');
+
+    const sub = step.locator('[data-domain="Order"] [data-subdomain="Order Capture"]');
+    await sub.getByRole('button', { name: 'Rename subdomain' }).click();
+    await sub.getByLabel('Subdomain name').fill('Billing');
+    await sub.getByRole('button', { name: 'Save name' }).click();
+    await sub.getByRole('alert').waitFor();
+    assert.match(await sub.getByRole('alert').innerText(), /2 words/i, 'the rule is shown');
+    assert.deepEqual((await draftOf(page)).domains[1].subdomains.map((s) => s.name), ['Order Capture', 'Order Fulfilment']);
+    assert.deepEqual(errors(ui), []);
+  } finally { await ui.close(); }
+});
+
+test('T-587-UI-06: a manual domain asks Inspire to regroup the tables and shows the suggested subdomains', async () => {
+  const asked = [];
+  const ui = await open((app) => app.post(ROUTE, (req, res) => { asked.push(req.body); res.json(asked.length === 1 ? PROPOSAL : REGROUPED); }));
+  const { page } = ui;
+  try {
+    const step = page.locator('[data-wiz-step="domains"]');
+    await step.locator('[data-domain="Customer"]').waitFor({ timeout: 15000 });
+    await step.getByRole('button', { name: 'Add domain' }).click();
+    await step.getByLabel('New domain name').fill('Shipments');
+    await step.getByRole('button', { name: 'Add', exact: true }).click();
+    await step.getByRole('alert').waitFor();
+    assert.match(await step.getByRole('alert').innerText(), /singular/i);
+    assert.equal(asked.length, 1, 'a refused name asks nothing');
+    await step.getByLabel('New domain name').fill('Shipment');
+    await step.getByRole('button', { name: 'Add', exact: true }).click();
+    await step.locator('[data-domain="Shipment"] [data-subdomain="Shipment Route"]').waitFor({ timeout: 15000 });
+    assert.equal(asked.length, 2);
+    assert.deepEqual(asked[1].add, ['Shipment'], 'the manual domain is sent');
+    assert.ok(asked[1].tables.length >= 28, 'the tables are sent');
+    assert.match((await counts(page)).Shipment, /9 tables/);
+    const mine = (await draftOf(page)).domains.find((d) => d.name === 'Shipment');
+    assert.equal(mine.userNamed, true, 'a manual domain is the user\'s name');
+    assert.deepEqual(errors(ui), []);
+  } finally { await ui.close(); }
+});
+
+test('T-587-UI-06: moving 3 tables between domains updates both counts', async () => {
+  const ui = await open((app) => app.post(ROUTE, (_req, res) => res.json(PROPOSAL)));
+  const { page } = ui;
+  try {
+    const step = page.locator('[data-wiz-step="domains"]');
+    await step.locator('[data-domain="Customer"]').waitFor({ timeout: 15000 });
+    assert.match((await counts(page)).Customer, /12 tables/);
+    assert.match((await counts(page)).Order, /10 tables/);
+    const from = step.locator('[data-domain="Customer"]');
+    await from.getByRole('button', { name: 'Move tables' }).click();
+    for (const t of CUSTOMER.slice(0, 3)) await from.getByLabel(t, { exact: true }).check();
+    await from.getByLabel('Move to').selectOption('Order');
+    await from.getByRole('button', { name: 'Move', exact: true }).click();
+    await until(async () => /9 tables/.test((await counts(page)).Customer), 'Customer shows 9');
+    assert.match((await counts(page)).Order, /13 tables/);
+    const d = (await draftOf(page)).domains;
+    assert.equal(d[0].tables.length, 9);
+    assert.equal(d[1].tables.length, 13);
+    assert.equal(d[0].subdomains.reduce((n, s) => n + s.tables.length, 0), 9, 'the subdomains follow');
+    assert.equal(d[1].subdomains.reduce((n, s) => n + s.tables.length, 0), 13);
+    assert.deepEqual(errors(ui), []);
+  } finally { await ui.close(); }
+});
+
+test('T-587-UI-06: a domain under 8 tables is offered for merge, and merging moves its tables', async () => {
+  const ui = await open((app) => app.post(ROUTE, (_req, res) => res.json(PROPOSAL)));
+  const { page } = ui;
+  try {
+    const step = page.locator('[data-wiz-step="domains"]');
+    await step.locator('[data-domain="Asset"]').waitFor({ timeout: 15000 });
+    assert.equal(await step.locator('[data-domain="Customer"]').getByRole('button', { name: /^Merge into/ }).count(), 0, 'a domain of 8 or more is not offered');
+    const small = step.locator('[data-domain="Asset"]');
+    await small.getByText(/small/i).waitFor();
+    await until(async () => (await ready(page)) === 'yes', 'ready with 3 valid domains');
+    await small.getByRole('button', { name: /^Merge into/ }).click();
+    await until(async () => (await draftOf(page)).domains.length === 2, 'Asset merged away');
+    const d = (await draftOf(page)).domains;
+    assert.equal(d.reduce((n, x) => n + x.tables.length, 0), 28, 'no table lost');
+    await until(async () => (await ready(page)) === 'no', 'two domains are under the minimum of 3');
+    assert.deepEqual(errors(ui), []);
+  } finally { await ui.close(); }
+});
