@@ -3715,6 +3715,9 @@ GENERATION_DIRECTIVE_CATEGORIES_BY_PROMPT = {
     "SUMMARY_GEN_PROMPT": ("goal_setting",),
     "THEME_ASSIGNMENT_PROMPT": (),
     "SIGNAL_CHECK_PROMPT": ("goal_setting", "data_characteristics"),
+    "LOSS_POOL_CANDIDATE_PROMPT": ("goal_setting", "table_joins", "forced_techniques", "construct_exclusions", "change_management_posture", "data_characteristics"),
+    "MATCH_PIECES_PROMPT": ("goal_setting", "table_joins", "construct_exclusions", "data_characteristics"),
+    "USE_CASE_FULL_TEXT_PROMPT": ("goal_setting", "forced_techniques", "construct_exclusions", "change_management_posture", "data_characteristics"),
 }
 
 USE_CASE_NAME_VERBS = ("Call", "Catch", "Set", "Test", "Rebalance", "Staff", "Serve", "Pick", "Explain", "Bring", "Keep", "Cut", "Choose",
@@ -8033,10 +8036,10 @@ class DeepEvidence:
                 except Exception as error:
                     self.logger.warning(f"[DEEP-CALC] delivering the card of {card['No']} failed: {redact_error(error, max_chars=200)}")
 
-        with ThreadPoolExecutor(max_workers=workers) as pool:
+        with _SafeExecutorContext(max_workers=workers, thread_name_prefix="DeepScan", logger=self.logger, name="DeepCalculate") as pool:
             futures = {pool.submit(scan, plan): plan for plan in plans}
             try:
-                for future in concurrent.futures.as_completed(futures):
+                for future in pool.completed(futures):
                     status, found = future.result()
                     deliver(futures[future], status, found)
             except BaseException:
@@ -12570,12 +12573,61 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "d0ef26e00e3315d966685d78e7323065c0d5628522f20239c0dacbc7e65df411", "size": 2040316}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "bc026444b4621f6a7e15d1f52618e6eea0623388ed8e217fa5741b76cc311322", "size": 1251}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "fe176e8f58702433fc4aab28731fccafa067239d8daac60099ccf3ed1f8a8213", "size": 262016}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b34a548ea75122a67c719adb2b6d90f60dfcc32e2358dabef860660759cf8dca", "size": 309648}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "d0ef26e00e3315d966685d78e7323065c0d5628522f20239c0dacbc7e65df411", "size": 2040316}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "bc026444b4621f6a7e15d1f52618e6eea0623388ed8e217fa5741b76cc311322", "size": 1251}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "b56525aa9d8ea059d9125d624247bdf93afcc889c195a285c32a190add7609c5", "size": 263074}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b34a548ea75122a67c719adb2b6d90f60dfcc32e2358dabef860660759cf8dca", "size": 309648}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
 IMPLEMENT_RESULT_HISTORY_SOURCE = inspire_notebook_asset("result_history")
 exec(compile(IMPLEMENT_RESULT_HISTORY_SOURCE, "<inspire_result_history>", "exec"), globals())
+
+
+# REQ-587 G1 (T-587-A-01): the domain-name limits are the pinned shared asset (app/shared/domain_rules.json), the same file the App reads.
+INSPIRE_DOMAIN_RULES = json.loads(inspire_notebook_asset("domain_rules"))
+INSPIRE_DOMAIN_KINDS = ("domain", "subdomain")
+
+
+def inspire_domain_name_check(name, kind, user_named=False) -> dict:
+    """Check a domain or subdomain name against INSPIRE_DOMAIN_RULES. Codes: empty, spacing, characters, case, word_count, plural,
+    user_kept. A user-named name is kept verbatim (valid, repaired None) and carries user_kept when it breaks any other code."""
+    if kind not in INSPIRE_DOMAIN_KINDS:
+        raise ValueError(f"unknown name kind {kind!r}, expected one of {INSPIRE_DOMAIN_KINDS}")
+    rules = INSPIRE_DOMAIN_RULES[kind]
+    text = str(name or "")
+    if not text.strip():
+        return {"valid": False, "repaired": None, "problems": ["empty"]}
+    found = set()
+    if text != " ".join(text.split()):
+        found.add("spacing")
+    chars = []
+    for i, ch in enumerate(text):
+        if ch.isalnum() or ch.isspace():
+            chars.append(ch)
+        elif ch == "&" and 0 < i < len(text) - 1 and text[i - 1].isalpha() and text[i + 1].isalpha():
+            chars.append(ch)
+        else:
+            found.add("characters")
+            chars.append(" ")
+    words = "".join(chars).split()
+    if any(w != w.capitalize() and not w.isupper() for w in words):
+        found.add("case")
+        words = [w if w.isupper() else w.capitalize() for w in words]
+    if len(words) != rules["words"]:
+        found.add("word_count")
+    elif kind == "domain" and rules.get("singular") and len(words) == 1:
+        word = words[0]
+        keep = {k.lower() for k in rules.get("keep_as_is", ())}
+        singular = _singular_token(word)
+        if word.lower() not in keep and singular != word.lower():
+            found.add("plural")
+            words = [singular.upper() if word.isupper() else singular.capitalize()]
+    repaired = " ".join(words)
+    if "word_count" in found or user_named or repaired == text:
+        repaired = None
+    order = ("spacing", "characters", "case", "word_count", "plural")
+    problems = [c for c in order if c in found]
+    if user_named:
+        return {"valid": True, "repaired": None, "problems": problems + (["user_kept"] if problems else [])}
+    return {"valid": not problems, "repaired": repaired, "problems": problems}
 
 
 # REQ-573 R13.1, R13.2: deep calculation on the shortlist. It names the agent (DeepEvidence, DatabricksInspire), so it lives here,
@@ -16263,13 +16315,175 @@ def _inspire_value_measured(base: dict, spec: dict, value: float, baseline: dict
         text += "; the range in the instructions was not used because it is outside the allowed bounds"
     net = calculated["scenarios"]["base"]["net"]
     return {**base, **guard["fields"], "status": "measured", "value_low": round(value_low, 2), "value_high": round(value_high, 2),
-            "net": dict(net) if net else None, "net_negative": "net_negative" in calculated["flags"], "cost": calculated["cost"],
+            "net": dict(net) if net else None, "net_low": dict(calculated["scenarios"]["low"]["net"] or {}) or None, "net_negative": "net_negative" in calculated["flags"], "cost": calculated["cost"],
             "assumption_flags": list(resolved["flags"]), "benefit_status": inspire_value_benefit_status(built),
             **({"value_proposal_problems": proposal_problems} if proposal_problems else {}),
             "confidence": calculated["confidence"], "gate": calculated["gate"],
             "currency": currency, "currency_source": currency_source, "period": "year" if window > 0 else "data period",
             "kpi": name, "assumption": assumption, "short": shown, "text": text, "measured_from": measured_from,
             "value_spec": built}
+
+
+INSPIRE_SELECTION_CAP = 20
+INSPIRE_SELECTION_STOP_SHARE = 0.02
+INSPIRE_SELECTION_REASONS = ("merged", "overlapping", "lacking_evidence", "lower_marginal_value")
+INSPIRE_SELECTION_SECTIONS = ("must_have", "selected", "strategic", "left_out")
+
+
+def _inspire_selection_card(uc: dict) -> dict:
+    card = (uc or {}).get("Value Estimate")
+    return card if isinstance(card, dict) and card.get("status") == "measured" else {}
+
+
+def inspire_selection_fingerprints(uc: dict) -> list:
+    """(entity, outcome, period) per measured table and column of the card, plus the per-unit one."""
+    card = _inspire_selection_card(uc)
+    source = card.get("measured_from")
+    if not isinstance(source, dict):
+        return []
+    period = str(card.get("period") or "")
+    entity = lambda value: str(value or "").replace("`", "").replace(" ", "").lower()
+    out = [(entity(source.get("table")), str(source.get("column") or "").lower(), period)]
+    unit = source.get("per_unit")
+    if isinstance(unit, dict):
+        out.append((entity(unit.get("table")), str(unit.get("column") or "").lower(), period))
+    return out
+
+
+def inspire_value_selection(use_cases, cap=INSPIRE_SELECTION_CAP, stop_share=INSPIRE_SELECTION_STOP_SHARE) -> dict:
+    """R14.1-R14.3: deterministic greedy pick by conservative marginal net value. Pure, JSON-safe, never mutates its input."""
+    def number(value):
+        return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) and value == value and abs(value) != float("inf") else None
+
+    def conservative_of(card):
+        net_low = card.get("net_low")
+        values = [number(v) for v in net_low.values()] if isinstance(net_low, dict) else []
+        return min(values) if values and None not in values else None
+
+    items = []
+    for uc in use_cases or []:
+        card = _inspire_selection_card(uc)
+        currency = card.get("currency")
+        items.append({"uc": uc, "card": card, "key": str(uc.get("use_case_key") or use_case_key(uc)), "no": str(uc.get("No", "")),
+                      "currency": currency if isinstance(currency, str) and currency in INSPIRE_CURRENCY_CODES else None,
+                      "must": bool(uc.get("user_named")) or uc.get("owner_must_have") is True})
+    for item in items:
+        item["sort"] = (item["key"], item["no"])
+        item["fps"] = [list(fp) for fp in inspire_selection_fingerprints(item["uc"])]
+        item["conservative"] = conservative_of(item["card"]) if item["card"] else None
+    held = Counter(item["currency"] for item in items
+                   if item["card"] and item["currency"] and isinstance(item["card"].get("net_low"), dict))
+    currency = sorted(held.items(), key=lambda pair: (-pair[1], pair[0]))[0][0] if held else None
+    cap = int(cap)
+
+    def row(item, section, **fields):
+        base = {"No": item["no"], "Name": str(item["uc"].get("Name", "")), "use_case_key": item["key"], "section": section,
+                "rank": None, "label": None, "conservative": None, "marginal": None, "currency": None, "gate": None,
+                "fingerprints": [], "reason": None, "merged_into": None, "overlaps_with": [], "note": None}
+        base.update(fields)
+        return base
+
+    musts = [i for i in items if i["must"]]
+    rest = [i for i in items if not i["must"]]
+    candidates, strategic_items, lacking = [], [], []
+    for item in rest:
+        card = item["card"]
+        if not card or not item["currency"]:
+            item["note"] = "currency_unknown" if card else None
+            strategic_items.append(item)
+        elif item["currency"] != currency:
+            item["note"] = "currency_not_comparable"
+            strategic_items.append(item)
+        elif item["conservative"] is None or (card.get("confidence") or {}).get("baseline") == "low":
+            lacking.append(item)
+        else:
+            candidates.append(item)
+    musts.sort(key=lambda i: ((0, -i["conservative"]) if i["conservative"] is not None and i["currency"] == currency else (1, 0), i["sort"]))
+    money = lambda item: item["conservative"] is not None and item["currency"] == currency and bool(item["card"])
+    claims, picks, rows_by_id = {}, [], {}
+
+    def unclaimed_share(item):
+        fps = [tuple(fp) for fp in item["fps"]]
+        return 1.0 if not fps else sum(1 for fp in fps if fp not in claims) / len(fps)
+
+    def pick(item, section, marginal, label=None):
+        picks.append(item)
+        for fp in item["fps"]:
+            claims.setdefault(tuple(fp), item)
+        gate = item["card"].get("gate") if money(item) else None
+        rows_by_id[id(item)] = row(item, section, rank=len(picks), label=label,
+                                   conservative=item["conservative"] if money(item) else None,
+                                   marginal=marginal if money(item) else None, currency=currency if money(item) else None,
+                                   gate=dict(gate) if isinstance(gate, dict) else None, fingerprints=item["fps"])
+
+    for item in musts:
+        pick(item, "must_have", item["conservative"], "Owner must-have" if item["uc"].get("owner_must_have") is True
+             else "Named in the instructions")
+    first_value = floor = None
+    stop = None
+    remaining = list(candidates)
+    while True:
+        if len(picks) >= cap:
+            stop = "cap"
+            break
+        if not remaining:
+            stop = "exhausted"
+            break
+        scored = sorted(((item["conservative"] * unclaimed_share(item), item) for item in remaining),
+                        key=lambda pair: (-pair[0], pair[1]["sort"]))
+        value, best = scored[0]
+        if value <= 0 or (floor is not None and value < floor):
+            stop = "marginal_floor"
+            break
+        if first_value is None:
+            first_value, floor = value, stop_share * value
+        remaining.remove(best)
+        pick(best, "selected", value)
+    for position, item in enumerate(picks):
+        rows_by_id[id(item)]["rank"] = position + 1
+    holder_order = {id(item): position for position, item in enumerate(picks)}
+    left_rows, overlaps = [], []
+    picked = {id(item) for item in picks}
+    as_set = lambda item: {tuple(fp) for fp in item["fps"]}
+    for item in sorted(candidates, key=lambda i: i["sort"]):
+        fps = [tuple(fp) for fp in item["fps"]]
+        for other in picks:
+            if other is item or (id(item) in picked and holder_order[id(other)] > holder_order[id(item)]):
+                continue
+            shared = [list(fp) for fp in fps if fp in as_set(other)]
+            if shared:
+                overlaps.append({"use_case": item["no"], "with": other["no"], "fingerprints": shared, "share": len(shared) / len(fps)})
+        if id(item) in picked:
+            continue
+        holders = [claims[fp] for fp in fps if fp in claims]
+        marginal = item["conservative"] * unclaimed_share(item)
+        gate = item["card"].get("gate")
+        fields = {"conservative": item["conservative"], "currency": currency, "fingerprints": item["fps"],
+                  "gate": dict(gate) if isinstance(gate, dict) else None}
+        if holders and len(holders) == len(fps):
+            left_rows.append(row(item, "left_out", reason="merged", marginal=0.0, **fields,
+                                 merged_into=min(holders, key=lambda h: holder_order[id(h)])["no"]))
+        elif holders:
+            unique = sorted({id(h): h for h in holders}.values(), key=lambda h: holder_order[id(h)])
+            left_rows.append(row(item, "left_out", reason="overlapping", marginal=marginal, overlaps_with=[h["no"] for h in unique], **fields))
+        else:
+            left_rows.append(row(item, "left_out", reason="lower_marginal_value", marginal=marginal, **fields))
+    gaps = []
+    for item in sorted(lacking, key=lambda i: i["sort"]):
+        card = item["card"]
+        why = ("no low-scenario net: the value could not be priced conservatively" if item["conservative"] is None
+               else "the baseline behind the money figure has low confidence")
+        left_rows.append(row(item, "left_out", reason="lacking_evidence", note=why))
+        gaps.append({"No": item["no"], "Name": str(item["uc"].get("Name", "")), "reason": why,
+                     "measure": str(card.get("kpi") or card.get("measure") or "")})
+    strategic_items.sort(key=lambda i: (-(number(i["uc"].get("Inspire Score")) or 0.0), i["key"], i["no"]))
+    strategic_rows = [row(item, "strategic", note=item.get("note")) for item in strategic_items]
+    selected_rows = [rows_by_id[id(item)] for item in picks]
+    left_rows.sort(key=lambda r: (-(r["marginal"] if r["marginal"] is not None else float("-inf")), r["use_case_key"], r["No"]))
+    overlaps.sort(key=lambda o: (o["use_case"], o["with"]))
+    return {"selected": selected_rows, "strategic": strategic_rows, "left_out": left_rows,
+            "long_list": selected_rows + strategic_rows + left_rows, "overlaps": overlaps, "gaps": gaps,
+            "stop": {"reason": stop, "cap": cap, "floor": floor, "first_value": first_value}, "currency": currency}
 
 
 def _inspire_uc_tables(uc: dict) -> set:
@@ -19972,7 +20186,7 @@ def implement_asset_entries(asset_status) -> list:
 
 
 def implement_notebook_only_spec(stored) -> bool:
-    # REQ-578: a version whose only output is the Genie code notebook builds nothing else, so it is no built version to diff against.
+    # REQ-578: a version whose only output is the Databricks AI notebook builds nothing else, so it is no built version to diff against.
     outputs = (implement_stored_spec(stored) or {}).get("outputs") if stored else None
     return isinstance(outputs, dict) and outputs.get("notebook") is True
 
@@ -38823,6 +39037,8 @@ class DatabricksInspire:
             out["excluded_by_feedback"] = list(self.excluded_by_feedback)
         if getattr(self, "value_tracking", None) is not None:
             out["value_tracking"] = list(self.value_tracking)
+        if getattr(self, "value_selection", None) is not None:
+            out["value_selection"] = self.value_selection
         if getattr(self, "ailogs_check", None) is not None:
             out["ailogs_check"] = dict(self.ailogs_check)
         if getattr(self, "best_of_best_outcome", None) is not None:
@@ -38839,7 +39055,7 @@ class DatabricksInspire:
         return out
 
     _V130_CATALOG_KEYS = ("discovery_type", "data_access", "usage_signals", "strategic_context", "strategy_coverage",
-                          "foundations", "delivery_order", "best_of_best", "quality_bar", "coverage_ledger")
+                          "foundations", "delivery_order", "best_of_best", "quality_bar", "coverage_ledger", "value_selection")
 
     def _doc_data_access(self) -> tuple:
         """(discovery type of the run, tables read). The type is "" for a catalog written before v1.3.0."""
@@ -40739,6 +40955,29 @@ class DatabricksInspire:
         remaining = [uc for uc in use_cases if id(uc) not in dropped]
         self.logger.info(text + (f"; the final selection holds {inspire_plural(len(remaining), 'use case')}" if dropped else ""))
         return remaining
+
+    def _apply_value_selection(self, use_cases: list) -> list:
+        """R14: keep the must-haves and the greedy picks (pick order), then the strategic use cases; left-out ones leave the catalog."""
+        try:
+            result = inspire_value_selection(use_cases)
+            index = {(str(uc.get("use_case_key") or use_case_key(uc)), str(uc.get("No", ""))): uc for uc in use_cases}
+            for row in result["selected"] + result["strategic"] + result["left_out"]:
+                uc = index.get((row["use_case_key"], row["No"]))
+                if uc is not None:
+                    uc.update({"selection_section": row["section"], "selection_rank": row["rank"],
+                               "selection_label": row["label"], "selection_reason": row["reason"]})
+            kept = [index[(row["use_case_key"], row["No"])] for row in result["selected"] + result["strategic"]]
+            self.value_selection = result
+            reasons = Counter(row["reason"] for row in result["left_out"])
+            self.logger.info(f"[VALUE-SELECTION FIRED] must_have={sum(1 for r in result['selected'] if r['section'] == 'must_have')}, "
+                             f"selected={sum(1 for r in result['selected'] if r['section'] == 'selected')}, "
+                             f"strategic={len(result['strategic'])}, left_out={len(result['left_out'])}, "
+                             f"reasons={dict(reasons)}, stop={result['stop']['reason']}")
+            return kept
+        except Exception as selection_err:
+            self.logger.warning(f"Value selection unavailable: {redact_error(selection_err)}")
+            self.value_selection = None
+            return use_cases
 
     def _apply_value_estimates(self, use_cases: list) -> None:
         user_text = " ".join((str(getattr(self, "user_generation_instructions", "") or ""),
@@ -46831,7 +47070,14 @@ Start your response with the CSV header line: use_case_id,domain
             final_consolidated_use_cases = self._drop_unmeasurable_use_cases(final_consolidated_use_cases)
             self._apply_measure_swap_text(final_consolidated_use_cases)
             self._pin_user_named_use_cases(final_consolidated_use_cases)
+            self._apply_value_estimates(final_consolidated_use_cases)
+            final_consolidated_use_cases = self._apply_value_selection(final_consolidated_use_cases)
             final_consolidated_use_cases = self._finalize_portfolio_order(final_consolidated_use_cases)
+            if getattr(self, "value_selection", None):
+                _final_no = {use_case_key(uc): uc.get("No") for uc in final_consolidated_use_cases}
+                for _row in self.value_selection["long_list"]:
+                    if _row["use_case_key"] in _final_no and _row["section"] != "left_out":
+                        _row["No"] = _final_no[_row["use_case_key"]]
             self._plan_progress_use_cases(final_consolidated_use_cases)
             for uc in final_consolidated_use_cases:
                 uc.setdefault("use_case_key", use_case_key(uc))
@@ -46870,7 +47116,6 @@ Start your response with the CSV header line: use_case_id,domain
                         tables_involved, inspire_database=self.inspire_database, session_id=self.session_id
                     )
             self.logger.info(f"✅ Pre-computed Primary Table and Result Database for {inspire_plural(len(final_consolidated_use_cases), 'use case')}")
-            self._apply_value_estimates(final_consolidated_use_cases)
             kinded = [uc for uc in final_consolidated_use_cases if inspire_apply_use_case_kind(uc)]
             self.logger.info(f"[KIND-LINES FIRED] a kind and its 3 lines set on {implement_number_text(len(kinded))} of {inspire_plural(len(final_consolidated_use_cases), 'use case')}; "
                              f"kinds={dict(Counter(uc['use_case_kind'] for uc in kinded).most_common(10))}, "
@@ -47308,11 +47553,16 @@ Start your response with the CSV header line: use_case_id,domain
             hard_violations.append(f"Only {inspire_plural(total_domains, 'domain')}, minimum required: {min(3, total_use_cases)}")
         if total_domains > 25:
             hard_violations.append(f"🚨 CRITICAL: the domain count ({total_domains}) exceeds MAXIMUM 25 (HARD LIMIT) - THIS IS UNACCEPTABLE")
-        for domain in domain_usecases.keys():
-            word_count = len(str(domain).split())
-            if word_count != 1:
-                hard_violations.append(f"Domain '{domain}' has {inspire_plural(word_count, 'word')}, must be exactly 1 word")
         protected = self._protected_domains()
+        for domain in domain_usecases.keys():
+            if str(domain).strip().lower() in protected:
+                continue
+            problems = inspire_domain_name_check(str(domain), "domain")["problems"]
+            if "word_count" in problems or "empty" in problems:
+                word_count = len(str(domain).split())
+                hard_violations.append(f"Domain '{domain}' has {inspire_plural(word_count, 'word')}, must be exactly {inspire_plural(INSPIRE_DOMAIN_RULES['domain']['words'], 'word')}")
+            if "plural" in problems:
+                hard_violations.append(f"Domain '{domain}' is plural, must be singular")
         for domain, ucs in domain_usecases.items():
             count = len(ucs)
             if count < 4:
@@ -47962,8 +48212,8 @@ Only include entries for subdomains that need renaming. Start your response with
             for k, v in rename_mapping.items():
                 if isinstance(k, str) and isinstance(v, str) and ':::' in k:
                     new_name = " ".join(v.split())
-                    if len(new_name.split()) != 2:
-                        self.logger.warning(f"Subdomain merger: rejecting rename '{k}' → '{v}' (must be exactly 2 words)")
+                    if {"word_count", "empty"} & set(inspire_domain_name_check(new_name, "subdomain")["problems"]):
+                        self.logger.warning(f"Subdomain merger: rejecting rename '{k}' → '{v}' (must be exactly {inspire_plural(INSPIRE_DOMAIN_RULES['subdomain']['words'], 'word')})")
                         continue
                     sanitized[k] = new_name
                 else:
@@ -52439,9 +52689,9 @@ Only include entries for subdomains that need renaming. Start your response with
 
                     # Validate subdomain naming (must be 2 words)
                     for subdomain in subdomain_usecases.keys():
-                        word_count = len(subdomain.split())
-                        if word_count != 2:
-                            violations.append(f"Subdomain '{subdomain}' has {inspire_plural(word_count, 'word')}, must be exactly 2 words")
+                        if {"word_count", "empty"} & set(inspire_domain_name_check(subdomain, "subdomain")["problems"]):
+                            word_count = len(subdomain.split())
+                            violations.append(f"Subdomain '{subdomain}' has {inspire_plural(word_count, 'word')}, must be exactly {inspire_plural(INSPIRE_DOMAIN_RULES['subdomain']['words'], 'word')}")
 
                     # Validate use cases per subdomain (minimum 2)
                     for subdomain, ucs in subdomain_usecases.items():
@@ -71162,21 +71412,21 @@ class JobLauncher:
         return warnings, notes
 
     def _implement_genie_notebook_only(self, key: tuple, carried: dict, asset_status: dict) -> str:
-        # REQ-578: the per-use-case Genie code notebook, written by the writer Generate Use Cases used, for this use case only.
+        # REQ-578: the per-use-case Databricks AI notebook, written by the writer Generate Use Cases used, for this use case only.
         uc_id = key[1]
-        self._implement_update(key, status="filling", status_message="writing the Genie code notebook of this use case",
+        self._implement_update(key, status="filling", status_message="writing the Databricks AI notebook of this use case",
                                asset_status=asset_status, **carried)
         row = self._implement_use_case_row(key[0], uc_id)
         if row is None:
             raise ImplementBlocked("this use case is not in the tracking table of its session, so there is no notebook to write")
-        step = self._implement_emit(uc_id, "Notebook", "writing the Genie code notebook of this use case", "started")
+        step = self._implement_emit(uc_id, "Notebook", "writing the Databricks AI notebook of this use case", "started")
         regenerated = self._regenerate_genie_for_flagged_rows([row], "Implement", notebook_root=self._implement_notebooks_dir(key[0]))
         if not regenerated:
-            raise RuntimeError("the Genie code notebook could not be written")
+            raise RuntimeError("the Databricks AI notebook could not be written")
         self._merge_regenerated_ucs_into_tracking(regenerated)
-        self._implement_emit(uc_id, "Notebook", "Genie code notebook written", "ended_success", step_id=step)
-        self._implement_update(key, status="ready", status_message="the Genie code notebook is written", asset_status=asset_status, **carried)
-        self._implement_emit(uc_id, "Done", "the Genie code notebook is written", "ended_success", {"spec_version": key[2], "assets": asset_status})
+        self._implement_emit(uc_id, "Notebook", "Databricks AI notebook written", "ended_success", step_id=step)
+        self._implement_update(key, status="ready", status_message="the Databricks AI notebook is written", asset_status=asset_status, **carried)
+        self._implement_emit(uc_id, "Done", "the Databricks AI notebook is written", "ended_success", {"spec_version": key[2], "assets": asset_status})
         return "ready"
 
     def _implement_uninstall(self, key: tuple, carried: dict, asset_status: dict) -> str:
