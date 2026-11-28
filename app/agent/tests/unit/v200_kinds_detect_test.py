@@ -218,7 +218,7 @@ def test_the_run_step_reads_columns_and_foreign_keys_from_the_loader(agent_ns):
                ("C", "S", "orders", "net_amount", "DOUBLE", "order value"), ("C", "S", "customers", "customer_id", "BIGINT", "")]
     found = obj._detect_kinds_for_generation(details)
     assert obj.detected_kinds is found
-    assert obj._kind_fk_graph == {"c.s.orders": [("customer_id", "c.s.customers", "customer_id")]}
+    assert obj._kind_fk_graph == {"c.s.orders": [("customer_id", "c.s.customers", "customer_id", "declared")]}
     assert obj._kind_metadata["c.s.orders"]["columns"]["net_amount"]["comment"] == "order value"
     assert "segmentation" in {k["kind"] for k in found}
 
