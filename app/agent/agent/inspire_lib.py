@@ -12958,7 +12958,7 @@ def inspire_deep_scan_parse(plan: dict, rows, today) -> dict:
             "overlap": overlap,
             "readiness": {"history_months": len({m["month"] for block in blocks for m in block["by_month"]}), "first_day": first,
                           "last_day": last,
-                          "freshness_days": (today - _inspire_datetime.date.fromisoformat(last)).days if last else None,
+                          "freshness_days": (today - inspire_parse_time(last).date()).days if last else None,
                           "key_column_nulls": nulls},
             "sensitivity": inspire_deep_sensitivity(item.get("value_spec")), "segment_columns": list(plan.get("segment_columns") or [])}
     return cards
@@ -15920,7 +15920,7 @@ def _inspire_value_rate_wanted(spec: dict) -> bool:
 
 def _inspire_value_guard_day(text):
     try:
-        return datetime.date.fromisoformat(str(text)[:10])
+        return inspire_parse_time(str(text)[:10]).date()
     except ValueError:
         return None
 
