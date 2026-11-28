@@ -134,7 +134,7 @@ def test_a_docs_only_run_completes_with_its_catalog_and_its_refreshed_summary(fr
 
 def test_a_regeneration_attached_to_its_session_never_writes_results(agent_ns, tmp_path, monkeypatch):
     spark = FakeSpark(responder=lambda s: [{"session_id": 5150}] if s.startswith("SELECT session_id FROM") else [])
-    writer = _atomic_writer(agent_ns, spark, tmp_path, monkeypatch, operation="Generate Use Cases", business="Acme")
+    writer = _atomic_writer(agent_ns, spark, tmp_path, monkeypatch, operation="Match Use Cases", business="Acme")
     try:
         writer.initialize_session()
         assert writer.attached_to_existing_session is True
