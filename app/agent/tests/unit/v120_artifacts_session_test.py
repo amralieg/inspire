@@ -100,7 +100,7 @@ def _session_writes(spark):
 
 def test_a_generate_run_on_an_existing_session_keeps_its_row(agent_ns, tmp_path, monkeypatch):
     spark = FakeSpark(responder=lambda s: [{"session_id": 5150}] if s.startswith("SELECT session_id FROM") else [])
-    writer = _atomic_writer(agent_ns, spark, tmp_path, monkeypatch, operation="Generate Use Cases", business="Acme")
+    writer = _atomic_writer(agent_ns, spark, tmp_path, monkeypatch, operation="Match Use Cases", business="Acme")
     try:
         writer.initialize_session()
         assert writer.attached_to_existing_session is True
@@ -138,7 +138,7 @@ def test_a_generate_run_that_cannot_read_its_session_keeps_the_row(agent_ns, tmp
             raise RuntimeError("TEMPORARILY_UNAVAILABLE")
         return []
     spark = FakeSpark(responder=responder)
-    writer = _atomic_writer(agent_ns, spark, tmp_path, monkeypatch, operation="Generate Use Cases", business="Acme")
+    writer = _atomic_writer(agent_ns, spark, tmp_path, monkeypatch, operation="Match Use Cases", business="Acme")
     try:
         writer.initialize_session()
     finally:
@@ -155,7 +155,7 @@ def test_an_attached_regeneration_never_fails_on_its_last_updated_write(agent_ns
         if statement.startswith("UPDATE") and "SET last_updated" in statement:
             raise RuntimeError("PERMISSION_DENIED: MODIFY on __inspire_session")
         return []
-    writer = _atomic_writer(agent_ns, FakeSpark(responder=responder), tmp_path, monkeypatch, operation="Generate Use Cases")
+    writer = _atomic_writer(agent_ns, FakeSpark(responder=responder), tmp_path, monkeypatch, operation="Match Use Cases")
     writer._consume_pending_events_stream = lambda ts, chunk_size=300: (0, 0, 0.0)
     writer.initialize_session()
     writer.finalize_pipeline(final_results_json={"ailogs_check": {}})
