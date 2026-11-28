@@ -172,7 +172,7 @@ def test_ultra_high_run_end_to_end(agent_ns, tmp_path, quiet_root_logger):
     below = [u for u in final if u["meets_quality_bar"] == "N"]
     assert [u["Name"] for u in below] == ["Forecast items demand 2"] and below[0]["elite_status"] == "FALLBACK_BELOW_BAR"
     final = [u for u in final if u["meets_quality_bar"] == "Y"]
-    assert [u["No"] for u in final] == ["N01-U01", "N02-U01", "N02-U02"]
+    assert [u["No"] for u in final] == ["AI01-UC01", "AI02-UC01", "AI02-UC02"]
     assert [u["Name"] for u in final][0] == "Forecast items demand 1"
     assert [u["Business Domain"] for u in final] == ["Operations", "Sales", "Sales"]
     for uc in final:
@@ -243,7 +243,7 @@ def test_ultra_high_run_with_user_domains_keeps_them_and_never_reclusters(agent_
     assert [u["elite_status"] for u in by_domain["Operations"]] == ["DOMAIN_COVERAGE_PICK", "FALLBACK_BELOW_BAR"]
     assert [u["meets_quality_bar"] for u in by_domain["Operations"]] == ["N", "N"]
     assert all(u["elite_status"] == "ELITE" and u["meets_quality_bar"] == "Y" for u in by_domain["Sales"])
-    assert [u["No"] for u in final] == ["N01-U01", "N01-U02", "N02-U01", "N02-U02"]
+    assert [u["No"] for u in final] == ["AI01-UC01", "AI01-UC02", "AI02-UC01", "AI02-UC02"]
     assert final[-1]["Business Domain"] == "Operations", "coverage picks rank after every elite"
     ledger = {e["stage"]: e for e in obj.final_inspire_results_json["funnel_ledger"]}
     assert ledger["domain_clustering"]["in"] == ledger["domain_clustering"]["out"] == 4
@@ -342,4 +342,4 @@ def test_good_and_high_keep_the_base_use_cases_and_renumber_them_in_final_rank_o
     assert [u["No"] for u in reordered] == [u["No"] for u in final], "the final list is already in final-rank order"
     assert [u["Name"] for u in reordered] == [u["Name"] for u in final]
     numbers = [u["No"] for u in final]
-    assert numbers[0] == "N01-U01" and len(set(numbers)) == len(numbers)
+    assert numbers[0] == "AI01-UC01" and len(set(numbers)) == len(numbers)
