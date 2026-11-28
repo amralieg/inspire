@@ -12570,12 +12570,220 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "9514259d19ce4befbb44773e96a26507c199b1c6924103cf780033654b054e59", "size": 2040320}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "bc026444b4621f6a7e15d1f52618e6eea0623388ed8e217fa5741b76cc311322", "size": 1251}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "fe176e8f58702433fc4aab28731fccafa067239d8daac60099ccf3ed1f8a8213", "size": 262016}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b34a548ea75122a67c719adb2b6d90f60dfcc32e2358dabef860660759cf8dca", "size": 309648}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "9514259d19ce4befbb44773e96a26507c199b1c6924103cf780033654b054e59", "size": 2040320}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "bc026444b4621f6a7e15d1f52618e6eea0623388ed8e217fa5741b76cc311322", "size": 1251}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "fe176e8f58702433fc4aab28731fccafa067239d8daac60099ccf3ed1f8a8213", "size": 262016}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "3532135e69b0dc66b795a256455291ea16be8925612e01f521f267a624565524", "size": 298578}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
 IMPLEMENT_RESULT_HISTORY_SOURCE = inspire_notebook_asset("result_history")
 exec(compile(IMPLEMENT_RESULT_HISTORY_SOURCE, "<inspire_result_history>", "exec"), globals())
+
+
+# Match Use Cases (the agent reads and writes these tables; no generated notebook runs them, so they stay out of the pinned result_history asset).
+MATCH_INPUT_TABLE = "__inspire_match_input"
+MATCH_TABLE = "__inspire_match"
+MATCH_DECISION_TABLE = "__inspire_match_decision"
+MATCH_MATCHED_CONFIDENCE = 80
+MATCH_STAGE = "Match Use Cases"
+MATCH_TABLE_COLUMNS = {
+    MATCH_INPUT_TABLE: (("session_id", "STRING"), ("input_no", "INT"), ("name", "STRING"), ("description", "STRING"), ("event_at", "TIMESTAMP")),
+    MATCH_TABLE: (("session_id", "STRING"), ("input_no", "INT"), ("verdict", "STRING"), ("confidence", "INT"), ("report_json", "STRING"),
+                  ("event_at", "TIMESTAMP")),
+    MATCH_DECISION_TABLE: (("session_id", "STRING"), ("input_no", "INT"), ("piece_no", "INT"), ("decision", "STRING"), ("event_at", "TIMESTAMP")),
+}
+MATCH_TABLE_COMMENTS = {
+    MATCH_INPUT_TABLE: "The use cases a person typed for Match Use Cases: one row per use case, written by the Inspire App.",
+    MATCH_TABLE: "The Match Use Cases report of each typed use case: its pieces, the tables and columns that answer each, the gap, a "
+                 "confidence and the verdict (full, partial or none).",
+    MATCH_DECISION_TABLE: "What the person chose for each piece of a match report: keep, drop or use_known_data. The latest row wins.",
+}
+
+
+def match_table_ref(database, table) -> str:
+    return f"{inspire_quote_qualified_name(database)}.{table}" if database else ""
+
+
+def match_table_create_sql(database, table) -> str:
+    columns = ", ".join(f"`{name}` {kind}" for name, kind in MATCH_TABLE_COLUMNS[table])
+    return (f"CREATE TABLE IF NOT EXISTS {match_table_ref(database, table)} ({columns}) USING DELTA "
+            f"{inspire_row_concurrency_sql(['`session_id`', '`input_no`'])} COMMENT {inspire_sql_literal(MATCH_TABLE_COMMENTS[table])}")
+
+
+def _match_index(columns_by_table) -> dict:
+    return {str(table).lower(): (str(table), {str(col).lower(): str(col) for col in columns or ()})
+            for table, columns in (columns_by_table or {}).items()}
+
+
+def _match_evidence(entry, index):
+    """One evidence entry kept only when its table and every column exist in the scanned metadata (their spelling). None otherwise."""
+    if not isinstance(entry, dict):
+        return None
+    table = index.get(str(entry.get("table") or "").strip().lower())
+    columns = entry.get("columns")
+    if table is None or not isinstance(columns, (list, tuple)) or not columns:
+        return None
+    kept = []
+    for column in columns:
+        real = table[1].get(str(column).strip().lower())
+        if real is None:
+            return None
+        if real not in kept:
+            kept.append(real)
+    return {"table": table[0], "columns": kept, "why": " ".join(str(entry.get("why") or "").split())}
+
+
+def _match_confidence(value) -> int:
+    try:
+        return max(0, min(100, int(float(value) + 0.5)))
+    except (TypeError, ValueError, OverflowError):
+        return 0
+
+
+def _match_int(value, default=None):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def inspire_match_validate(report, columns_by_table) -> dict:
+    """The Match report as the contract states it. Code, never the model, decides what is real: evidence naming a table or column that
+    the scan did not list is dropped; a piece is 'matched' only with confidence >= 80 and evidence, 'partial' with evidence below that,
+    'missing' without evidence (confidence 0). The verdict is 'full' when every piece is matched, 'none' when none is matched or partial,
+    else 'partial'; the confidence is the rounded mean of the pieces'."""
+    report = report if isinstance(report, dict) else {}
+    index = _match_index(columns_by_table)
+    pieces = []
+    for number, raw in enumerate(report.get("pieces") or [], 1):
+        if not isinstance(raw, dict):
+            continue
+        evidence = [item for item in (_match_evidence(entry, index) for entry in raw.get("evidence") or []) if item]
+        confidence = _match_confidence(raw.get("confidence"))
+        gap = " ".join(str(raw.get("gap") or "").split())
+        if not evidence:
+            status, confidence = "missing", 0
+            gap = gap or "No table in the scanned metadata answers this piece."
+        elif confidence >= MATCH_MATCHED_CONFIDENCE:
+            status = "matched"
+        else:
+            status = "partial"
+            gap = gap or "The columns found answer this piece only in part."
+        pieces.append({"piece_no": _match_int(raw.get("piece_no"), number), "requirement": " ".join(str(raw.get("requirement") or "").split()),
+                       "status": status, "confidence": confidence, "evidence": evidence, "gap": gap,
+                       "known_data_option": _match_evidence(raw.get("known_data_option"), index)})
+    matched = sum(1 for piece in pieces if piece["status"] == "matched")
+    answered = sum(1 for piece in pieces if piece["status"] != "missing")
+    verdict = "full" if pieces and matched == len(pieces) else ("partial" if answered else "none")
+    overall = int(sum(piece["confidence"] for piece in pieces) / len(pieces) + 0.5) if pieces else 0
+    return {"input_no": _match_int(report.get("input_no"), report.get("input_no")), "name": str(report.get("name") or ""),
+            "verdict": verdict, "confidence": overall, "pieces": pieces}
+
+
+def inspire_match_breakdown(parsed) -> list:
+    """The pieces of a breakdown answer as [{piece_no, requirement}]: numbered from 1 when the model gave no number, an empty
+    requirement or a repeated number dropped."""
+    pieces, seen = [], set()
+    for number, raw in enumerate((parsed.get("pieces") if isinstance(parsed, dict) else None) or [], 1):
+        if not isinstance(raw, dict):
+            continue
+        requirement = " ".join(str(raw.get("requirement") or "").split())
+        piece_no = _match_int(raw.get("piece_no"), number)
+        if requirement and piece_no not in seen:
+            seen.add(piece_no)
+            pieces.append({"piece_no": piece_no, "requirement": requirement})
+    return pieces
+
+
+def inspire_match_merge(breakdown, validated_batches) -> list:
+    """One piece per breakdown piece: the highest-confidence validated answer over all metadata batches (the earlier batch on a tie), so
+    its evidence comes from that batch only. The requirement stays the breakdown's. A piece no batch answered is missing."""
+    merged = []
+    for piece in breakdown:
+        best = None
+        for batch in validated_batches:
+            for found in batch:
+                if found["piece_no"] == piece["piece_no"] and (best is None or found["confidence"] > best["confidence"]):
+                    best = found
+        merged.append(dict(best or {"status": "missing", "confidence": 0, "evidence": [], "gap": "", "known_data_option": None},
+                           piece_no=piece["piece_no"], requirement=piece["requirement"]))
+    return merged
+
+
+def _match_at(row):
+    try:
+        return row["event_at"]
+    except (KeyError, IndexError, TypeError, ValueError):
+        return None
+
+
+def inspire_match_latest_rows(rows, key) -> list:
+    """For each key(row) the row with the latest event_at (the later row of a tie), in key order."""
+    best = {}
+    for row in rows or []:
+        found = key(row)
+        current = best.get(found)
+        mark = (_match_at(row) is not None, _match_at(row))
+        if current is None or mark >= current[0]:
+            best[found] = (mark, row)
+    return [best[found][1] for found in sorted(best)]
+
+
+def _match_names_columns(item):
+    return isinstance(item, dict) and bool(item.get("table")) and bool(item.get("columns"))
+
+
+def inspire_match_verdict(raw_pieces, chosen):
+    """The accept step's verdict over the pieces the person kept, re-checked from the fields (the stored status is not trusted):
+    supported = matched at MATCH_MATCHED_CONFIDENCE or more with a table and columns of evidence, or use_known_data on an option that
+    names a table and columns. full when every kept piece is supported; none when no kept piece is supported or has evidence; else
+    partial. The confidence is the rounded mean over the kept pieces (dropped never counted), 0 for none."""
+    kept = [raw for raw in raw_pieces if chosen.get(_match_int(raw.get("piece_no")), "keep") != "drop"]
+    supported, scored, scores = 0, False, []
+    for raw in kept:
+        decision = chosen.get(_match_int(raw.get("piece_no")), "keep")
+        evidence = [item for item in raw.get("evidence") or [] if _match_names_columns(item)]
+        confidence = _match_int(raw.get("confidence")) or 0
+        known = decision == "use_known_data" and _match_names_columns(raw.get("known_data_option"))
+        ok = known or (raw.get("status") == "matched" and confidence >= MATCH_MATCHED_CONFIDENCE and bool(evidence))
+        supported += 1 if ok else 0
+        if ok or raw.get("evidence"):
+            scored = True
+        scores.append(confidence)
+    if not kept or not scored:
+        return "none", 0
+    return ("full" if supported == len(kept) else "partial"), int(sum(scores) / len(scores) + 0.5)
+
+
+def inspire_match_accept(report, decisions):
+    """Apply the person's decisions to one stored report: drop leaves a piece out, use_known_data rewrites it to its known-data option
+    (a piece without one is kept as it is), keep or no decision keeps it; the latest event_at wins. The name stays verbatim. None when
+    no piece is left."""
+    report = report if isinstance(report, dict) else {}
+    input_no = _match_int(report.get("input_no"))
+    mine = [row for row in decisions or []
+            if _match_int(row["input_no"]) == input_no and _match_int(row["piece_no"]) is not None]
+    chosen = {}
+    for row in inspire_match_latest_rows(mine, lambda r: _match_int(r["piece_no"])):
+        chosen[_match_int(row["piece_no"])] = str(row["decision"] or "").strip().lower()
+    pieces = []
+    for raw in report.get("pieces") or []:
+        decision = chosen.get(_match_int(raw.get("piece_no")), "keep")
+        if decision == "drop":
+            continue
+        piece = {"piece_no": raw.get("piece_no"), "requirement": raw.get("requirement", ""), "status": raw.get("status", ""),
+                 "confidence": raw.get("confidence", 0), "evidence": list(raw.get("evidence") or []), "gap": raw.get("gap", ""),
+                 "decision": "keep"}
+        known = raw.get("known_data_option")
+        if decision == "use_known_data" and isinstance(known, dict):
+            piece.update(evidence=[dict(known)], status="matched", gap="", decision="use_known_data")
+        pieces.append(piece)
+    if not pieces:
+        return None
+    tables = sorted({item["table"] for piece in pieces for item in piece["evidence"]})
+    dropped = [{"piece_no": raw.get("piece_no"), "requirement": raw.get("requirement", "")} for raw in report.get("pieces") or []
+               if chosen.get(_match_int(raw.get("piece_no")), "keep") == "drop"]
+    verdict, confidence = inspire_match_verdict(report.get("pieces") or [], chosen)
+    return {"input_no": report.get("input_no"), "name": str(report.get("name") or ""), "pieces": pieces, "tables": tables,
+            "dropped": dropped, "verdict": verdict, "confidence": confidence}
 
 
 # REQ-587 G1 (T-587-A-01): the domain-name limits are the pinned shared asset (app/shared/domain_rules.json), the same file the App reads.
@@ -24662,15 +24870,20 @@ def implement_result_repeats_sql(result_table: str, columns, suffix: str = "") -
     return f"SELECT 1 AS repeated FROM {inspire_table_name(result_table, suffix)} WHERE {present} GROUP BY {keys} HAVING COUNT(*) > 1"
 
 
-def implement_genie_space_checks(space: dict, aliases: dict, result_table: str, parts=None) -> list:
-    """The checks of a space. `parts`, when given, is filled in step with the checks: the part (benchmark, snippet, join spec) a check
-    stands for and that can be left out when its SQL cannot run, else None."""
-    checks = []
-    parts = parts if parts is not None else []
+class _ImplementGenieChecks(list):
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.parts = []
+
+
+def implement_genie_space_checks(space: dict, aliases: dict, result_table: str) -> list:
+    """The checks of a space. The list's `.parts`, in step with the checks, is the part (benchmark, snippet, join spec) a check stands for
+    and that can be left out when its SQL cannot run, else None; a plain list of checks stands for no part."""
+    checks = _ImplementGenieChecks()
 
     def add(check, drop=None):
         checks.append(check)
-        parts.append(drop)
+        checks.parts.append(drop)
 
     instructions = space.get("instructions") or {}
     for example in instructions.get("example_question_sqls") or []:
@@ -66477,8 +66690,8 @@ class JobLauncher:
         tables = [_implement_plain_table(t.get("identifier")) for t in (space.get("data_sources") or {}).get("tables") or []]
         aliases = implement_genie_aliases(list(allowed or ()) + tables)
         problems, failed, ran_ok = [], [], 0
-        parts = []
-        checks = implement_genie_space_checks(space, {t.lower(): aliases[t.lower()] for t in tables}, result_table, parts)
+        checks = implement_genie_space_checks(space, {t.lower(): aliases[t.lower()] for t in tables}, result_table)
+        parts = list(getattr(checks, "parts", ())) + [None] * len(checks)
         for check, part in zip(checks, parts):
             try:
                 rows = self._implement_ran_query(ran, check["sql"], check.get("limit", 1 if check.get("expect") else 20), fill=False)
