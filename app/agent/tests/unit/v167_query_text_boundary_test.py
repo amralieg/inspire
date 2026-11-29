@@ -48,9 +48,16 @@ def test_a_dashboard_query_error_reaches_genie_without_the_value_it_quotes(agent
 
     inst._implement_run_query_check = query
     runner = _dash_runner(*[_churn_page(agent_ns)] * 3)
-    with pytest.raises(RuntimeError) as raised:
-        inst._implement_dashboard(context, runner)
-    texts = _texts(inst, raised.value, *runner.prompts)
+    if marker == "AS y0":
+        with pytest.raises(RuntimeError) as raised:
+            inst._implement_dashboard(context, runner)
+        texts = _texts(inst, raised.value, *runner.prompts)
+    else:
+        # REQ-585 (c29_partial2): a dataset that cannot run is left out and the rest is built, with a warning
+        fields = inst._implement_dashboard(context, runner)
+        warnings = fields.get("_warnings") or []
+        assert any("records" in w and "left out" in w for w in warnings), warnings
+        texts = _texts(inst, *warnings, *runner.prompts)
     assert any(needle in t and "a data value" in t for t in texts), [t for t in texts if needle in t][:2]
     assert "Inspire tried to use what you wrote and it failed" in runner.prompts[1]
     assert _leaks(*texts) == []

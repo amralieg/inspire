@@ -229,7 +229,7 @@ def test_every_session_id_the_agent_puts_in_its_json_goes_through_the_one_helper
     assert src.count("def inspire_session_id(") == 1 and src.count("def inspire_session_number(") == 1
     use_case_sites = [node for node in ast.walk(tree) if isinstance(node, ast.Assign)
                       and any(isinstance(t, ast.Subscript) and getattr(t.slice, "value", None) == "_source_session_id" for t in node.targets)]
-    assert len(use_case_sites) == 3 and all(_helper_call(node.value) for node in use_case_sites)
+    assert len(use_case_sites) == 4 and all(_helper_call(node.value) for node in use_case_sites)
     step_sites = [value for node in ast.walk(tree) if isinstance(node, ast.keyword) and node.arg == "result_json"
                   and isinstance(node.value, ast.Dict)
                   for key, value in zip(node.value.keys, node.value.values) if getattr(key, "value", None) == "session_id"]

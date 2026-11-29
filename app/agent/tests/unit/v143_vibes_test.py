@@ -112,7 +112,7 @@ def test_vibes_hold_2000_characters_and_longer_or_non_text_vibes_are_errors_neve
     assert spec["outputs"][f"{name}_vibes"] == "v" * 2001
     for bad, shown in ((5, "5"), (["a"], '["a"]'), ({"a": 1}, '{"a":1}'), (True, "true")):
         assert _vibed(agent_ns, **{f"{name}_vibes": bad})[1] == [f"outputs.{name}_vibes must be text, not {shown}"], bad
-    assert agent_ns["IMPLEMENT_OUTPUT_LABELS"] == LABELS
+    assert agent_ns["IMPLEMENT_OUTPUT_LABELS"] == {**LABELS, "notebook": "Notebook"}
 
 
 def test_rollback_outputs_become_whole_versions_and_every_bad_one_is_named(agent_ns):
