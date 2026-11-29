@@ -335,7 +335,7 @@ def test_24_results_json_carries_the_domain_ranking(agent_ns):
 
 def test_25_the_run_ranks_after_the_pools_are_collected_and_before_the_ledger_proposes():
     source = "\n".join(code_cells(AGENT_NB))
-    body = next(chunk for chunk in source.split("\n    def run(self):")[1:] if "PASS 1: Generating initial use cases" in chunk)
+    body = next(chunk for chunk in source.split("\n    def _run_core(self):")[1:] if "PASS 1: Generating initial use cases" in chunk)  # REQ-587 G5: the stages run in _run_core
     body = body.split("\n    def ")[0]
     collect, rank = body.find("_loss_pools_collect("), body.find("_rank_domains(")
     propose = body.find('InspireCandidateLedger.at(self, "propose"')

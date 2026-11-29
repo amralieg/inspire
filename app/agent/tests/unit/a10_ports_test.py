@@ -21,7 +21,7 @@ FIXED = ["ID", "Rank", "Business Domain", "Subdomain", "Use Case", "Subtitle", "
 DROPPED = ["Quality", "Meets your quality bar", "Elite Score", "Quality Score", "Best-of-Best Score", "Priority", "Value", "Feasibility",
            "What we serve", "How it works", "Where the value comes from", "Business Priority Alignment", "Strategic Goals Alignment",
            "Tables Involved", "Data Foundations", "Primary Table", "Suggested Grouping", "Record Level", "Result Database",
-           "Priority Reasons", "Quality Reasons", "Below Bar Reason", "Coverage Pick Reason", "Has Genie Code", "Best of Best",
+           "Priority Reasons", "Quality Reasons", "Below Bar Reason", "Coverage Pick Reason", "Has Databricks AI", "Best of Best",
            "Best of Best Reason", "Key Measure", "Elite Status", "Verdict", "Decision", "Decision Owner", "Decision Cadence", "KPI",
            "Value Driver", "Evidence Columns", "Join Path", "Build Path", "Red-Team Note", "Notebook"]
 
