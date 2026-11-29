@@ -85,3 +85,55 @@ test('(g) an uploaded logo appears in the PDF cover SVG and the agent model; no 
   const plain = agentPdfPages(ARGS)[0];
   assert.ok(!plain.svg.includes('data-doc-logo'));
 });
+
+// REQ-593 L5b (D8-D11, W1): the wizard opened from one use case, a layout step per document type, "Recommended", the file name, icons on every choice.
+const ONE = [uc('AI3-U7', 'Calculate Price Elasticity')];
+const fnBody = (src, name) => { const i = src.indexOf(`export function ${name}(`); const j = src.indexOf('\nexport function ', i + 1); return src.slice(i, j < 0 ? undefined : j); };
+
+test('(h) D8: opened for one use case, the wizard starts per use case and skips "Documents for" and "how many files"', () => {
+  assert.equal(O.defaultDocOptions('English', ONE.length).layout, 'each', 'one use case means one file per type');
+  assert.equal(O.defaultDocOptions('English', 2).layout, 'one');
+  const dlg = read('../src/components/GenerateDocsDialog.jsx');
+  const pages = read('../src/components/GenerateDocsPages.jsx');
+  assert.match(fnBody(pages, 'DocumentsPage'), /single/, 'the Documents page hides the "Documents for" row for one use case');
+  assert.match(fnBody(pages, 'LayoutPage'), /single/, 'the language page hides "How many files" for one use case');
+  assert.match(dlg, /single/);
+});
+
+test('(i) D9: one wizard step per selected document type, to pick its layout', () => {
+  const one = (kinds) => O.docPages({ ...O.defaultDocOptions('English', 1), kinds }, true);
+  const p = one(['pptx', 'pdf']);
+  assert.ok(p.includes('lay_pptx') && p.includes('lay_pdf') && !p.includes('lay_docx'));
+  assert.ok(p.indexOf('lay_pptx') > p.indexOf('documents') && p.indexOf('lay_pdf') < p.indexOf('review'));
+  assert.ok(one(['xlsx']).every((id) => !id.startsWith('lay_')), 'Excel has its columns step instead');
+  assert.deepEqual(O.docPages({ ...O.defaultDocOptions('English', 2), kinds: ['pptx'] }, false).filter((id) => id.startsWith('lay_')), [], 'several use cases keep the old steps');
+});
+
+test('(j) D10: each layout step marks the most suitable choice Recommended and preselects it (infographic for PowerPoint and PDF)', () => {
+  assert.equal(O.recommendedLayout('pptx'), 'infographic');
+  assert.equal(O.recommendedLayout('pdf'), 'infographic');
+  assert.notEqual(O.recommendedLayout('docx'), 'infographic');
+  const d = O.defaultDocOptions('English', 1);
+  assert.equal(O.layoutOf(d, 'pptx'), 'infographic', 'preselected');
+  assert.equal(O.layoutOf({ ...d, layouts: { pptx: 'standard' } }, 'pptx'), 'standard', 'a pick wins');
+  const pages = read('../src/components/GenerateDocsPages.jsx');
+  assert.match(fnBody(pages, 'LayoutStepPage'), /Recommended/);
+  assert.match(fnBody(pages, 'LayoutStepPage'), /INFOGRAPHIC_STYLES|InfographicPicker/, 'the step offers the infographic styles');
+});
+
+test('(k) D11: a per use case file is "<AI id>-<UC id> <Use Case Name>_<lang>.<ext>", no run name, invalid characters removed', () => {
+  const d = { ...O.defaultDocOptions('English', 1), layout: 'each', kinds: ['pptx', 'pdf'], businessName: 'Acme Run' };
+  const names = O.planFiles(d, ONE).map((f) => f.name);
+  assert.deepEqual(names, ['AI3-U7 Calculate Price Elasticity_en.pptx', 'AI3-U7 Calculate Price Elasticity_en.pdf']);
+  const odd = O.planFiles({ ...d, kinds: ['pptx'], languages: ['German'] }, [uc('AI3-U7', 'Cut: "cost" / risk? <fast>*|')]).map((f) => f.name);
+  assert.deepEqual(odd, ['AI3-U7 Cut cost risk fast_de.pptx']);
+  assert.ok(names.every((n) => !/Acme/.test(n)));
+});
+
+test('(l) W1: every choice in the wizard shows an icon', () => {
+  const pages = read('../src/components/GenerateDocsPages.jsx');
+  for (const fn of ['DocumentsPage', 'LayoutPage', 'IncludePage', 'LayoutStepPage', 'StylePage']) assert.match(fnBody(pages, fn), /<\w*Icon\b|<(Sun|Moon|Layers|Smartphone|Monitor|Sparkles|Wand2|LayoutTemplate)\b/, `${fn} shows icons`);
+  assert.match(fnBody(pages, 'IncludePage'), /Icon/, 'each block card has its icon');
+  assert.match(fnBody(pages, 'LayoutPage'), /Icon/, 'each language-page choice has an icon');
+  assert.match(fnBody(pages, 'DocumentsPage'), /Icon[\s\S]*data-doc-scope|data-doc-scope[\s\S]*Icon/, 'the scope choices have icons');
+});
