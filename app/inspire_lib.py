@@ -35823,7 +35823,7 @@ class StepLedger:
                                f"{inspire_sql_literal('One row per step of a Discover run: time, AI calls, tokens, retries and candidate counts.')}")
                 try:  # a ledger table made before the cache columns gains them; never a drop
                     existing = {str(getattr(row, "col_name", None) or row[0]).lower() for row in (self.spark.sql(f"DESCRIBE TABLE {self.ledger_table}").collect() or [])}
-                    failed = inspire_add_missing_columns(self.spark, self.ledger_table, STEP_LEDGER_COLUMNS, existing=existing)[1] if existing else []
+                    failed = AtomicWriter.add_missing_columns(self.spark, self.ledger_table, STEP_LEDGER_COLUMNS, existing=existing, quote=True)[1] if existing else []
                     if failed:
                         self.logger.warning(f"Step ledger {self.ledger_table} could not gain the cache columns ({failed})")
                 except Exception as alter_error:
