@@ -12651,7 +12651,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "e501f5adf44de5a195f2f4b98603dea6c0149f5ddf05a850c4bcb4744eb900ae", "size": 2040320}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "bc026444b4621f6a7e15d1f52618e6eea0623388ed8e217fa5741b76cc311322", "size": 1251}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "b56525aa9d8ea059d9125d624247bdf93afcc889c195a285c32a190add7609c5", "size": 263074}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "3532135e69b0dc66b795a256455291ea16be8925612e01f521f267a624565524", "size": 298578}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "e501f5adf44de5a195f2f4b98603dea6c0149f5ddf05a850c4bcb4744eb900ae", "size": 2040320}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "bc026444b4621f6a7e15d1f52618e6eea0623388ed8e217fa5741b76cc311322", "size": 1251}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "b56525aa9d8ea059d9125d624247bdf93afcc889c195a285c32a190add7609c5", "size": 263074}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "4aed84d0152123a7feb6cd56b323cffd101573a46e8822640bb04a6d4f1a9827", "size": 298611}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -54412,17 +54412,6 @@ Only include entries for subdomains that need renaming. Start your response with
         "Below Bar Reason": "doc_below_bar_reason", "Suggested Grouping": "doc_suggested_group_by", "Record Level": "doc_record_level",
     }
     _EXPORT_YES_NO_KEYS = {"Y": "value_yes", "N": "value_no"}
-    _EXPORT_VALUE_DERIVED_FIELDS = ("KPI Names", "Proposed Key Results")
-
-    @classmethod
-    def _export_absent_translation_fields(cls, show_elite: bool, show_value: bool) -> frozenset:
-        absent = set()
-        if not show_elite:
-            absent.update(column for column, _key in TranslationService._ELITE_OPTIONAL_TRANSLATION_FIELDS
-                          + (TranslationService._COVERAGE_TRANSLATION_FIELD, TranslationService._FALLBACK_TRANSLATION_FIELD))
-        if not show_value:
-            absent.update(TranslationService._TRANSLATION_LIST_FIELDS + cls._EXPORT_VALUE_DERIVED_FIELDS)
-        return frozenset(absent)
 
     def _export_columns(self, show_elite: bool, show_value: bool = False, t: dict = None, language: str = "English",
                         show_grouping: bool = False, data_filter_columns: tuple = ()) -> list:
@@ -54561,16 +54550,19 @@ Only include entries for subdomains that need renaming. Start your response with
             unique.append((header if count == 1 else f"{header} ({count})", get, numeric))
         return unique
 
+    # FX-56 (REQ-466): the CSV carries these columns, in this order, for every run; Markdown, JSON and the App keep their own fields.
+    _EXPORT_FIXED_HEADERS = (
+        "ID", "Rank", "Business Domain", "Subdomain", "Use Case", "Subtitle", "Inspire Score", "Statement", "Solution", "Business Value",
+        "Use Case Kind", "Kind Family", "Sponsor", "Beneficiary", "Analytics Technique", "Type", "Value estimate", "KPIs",
+        "Expected Key Results", "Measures of Success", "Financial Benefits", "Non-Financial Benefits", "Strategic Alignment", "ROI",
+        "Reusability", "Time to Value", "Data Availability", "Data Accessibility", "Architecture Fitness", "Team Skills",
+        "Domain Knowledge", "People Allocation", "Budget Allocation", "Time to Production")
+
     def _catalog_export_table(self, grouped_data: dict, t: dict = None, language: str = "English") -> tuple:
         use_cases = self._ranked_use_cases(grouped_data)
-        show_elite = any(self._has_elite_fields(uc) for uc in use_cases)
-        show_value = any(self._has_value_fields(uc) for uc in use_cases)
-        columns = self._export_columns(show_elite, show_value, t, language, show_grouping=any(uc.get("suggested_group_by") for uc in use_cases),
-                                       data_filter_columns=self._data_filter_columns(use_cases))
-        absent = self._export_absent_translation_fields(show_elite, show_value)
-        notice = lambda uc, _rank: self._untranslated_notice(uc, t or {}, language, export=True, absent=absent)
-        if language != "English" and any(notice(uc, None) for uc in use_cases):
-            columns = self._unique_headers(columns + [(self._doc_text(t or {}, "untranslated_notice", language), notice, False)])
+        build = lambda lang: self._export_columns(True, True, t if lang != "English" else {}, lang)
+        keep = set(self._EXPORT_FIXED_HEADERS)
+        columns = [column for (english, _g, _n), column in zip(build("English"), build(language)) if english in keep]
         headers = [header for header, _get, _numeric in columns]
         numeric_cols = {i for i, (_header, _get, numeric) in enumerate(columns) if numeric}
         rows = [[get(uc, rank) for _header, get, _numeric in columns] for rank, uc in enumerate(use_cases, start=1)]
@@ -54579,10 +54571,6 @@ Only include entries for subdomains that need renaming. Start your response with
     def _data_filter_words(self, t: dict, language: str) -> dict:
         """The connector words of a Data Filters cell in this language, from the document's own translated labels."""
         return {"except": self._doc_text(t, "doc_filter_all_except", language), "more": self._doc_text(t, "doc_filter_and_more", language)}
-
-    def _data_filter_columns(self, use_cases: list) -> tuple:
-        """One Excel and CSV column per filtered column of any use case, headed by the column name; none when no use case is filtered."""
-        return tuple(data_filter_names([f for uc in use_cases for f in use_case_data_filters(self._stamp_data_filter_scopes(uc))]))
 
     @staticmethod
     def _stamp_data_filter_scopes(uc: dict) -> dict:
