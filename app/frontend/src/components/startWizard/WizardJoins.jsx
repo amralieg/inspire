@@ -33,7 +33,7 @@ export const mergeSuggestions = (joins, suggestions) => {
 export default function WizardJoins({ tables, groups, joins, setJoins, settings, inspireDatabase }) {
   // The wizard's apiFetch reads only; the joins route is a POST, sent as the plan routes are. RelationshipsSection gets the same call in its own shape.
   const warehouseId = settings?.warehouseId || '';
-  const apiFetch = useMemo(() => {
+  const postText = useMemo(() => {
     return makeApiPostText({ token: settings?.token, databricksHost: settings?.databricksHost });
   }, [settings?.token, settings?.databricksHost]);
   const [state, setState] = useState({ status: 'idle', error: '' });
@@ -46,8 +46,8 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
     if (tables.length < 2) { setState({ status: 'idle', error: '' }); return undefined; }
     let cancelled = false;
     setState({ status: 'loading', error: '' });
-    apiFetch(`/api/relationships?warehouse_id=${encodeURIComponent(warehouseId || '')}`, {
-      method: 'POST', body: JSON.stringify({ tables, inspire_database: inspireDatabase || undefined }),
+    postText(`/api/relationships?warehouse_id=${encodeURIComponent(warehouseId || '')}`, {
+      body: JSON.stringify({ tables, inspire_database: inspireDatabase || undefined }),
     }).then((d) => {
       if (cancelled) return;
       const found = (d.suggestions || []).filter((s) => together(s.from.table, s.to.table));
@@ -56,7 +56,7 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
     }).catch((e) => { if (!cancelled) setState({ status: 'error', error: e.message || 'The joins could not be read.' }); });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tablesKey, warehouseId, inspireDatabase, attempt, apiFetch]);
+  }, [tablesKey, warehouseId, inspireDatabase, attempt, postText]);
 
   if (tables.length < 2) return null;
   const inScope = joinsInScope(joins, tables);
@@ -114,7 +114,7 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
       {(adding || kept.length > 0) && (
         <div data-wiz-joins-list="">
           {adding
-            ? <RelationshipsSection tables={tables} relationships={kept} onRelationships={onRelationships} apiFetch={apiFetch} warehouseId={warehouseId} />
+            ? <RelationshipsSection tables={tables} relationships={kept} onRelationships={onRelationships} apiFetch={postText} warehouseId={warehouseId} />
             : (
               <ul aria-label="Joins kept" className="grid gap-2">
                 {kept.map((j) => (
