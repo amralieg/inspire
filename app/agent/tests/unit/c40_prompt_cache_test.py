@@ -138,3 +138,52 @@ def test_step_ledger_records_cache_tokens(agent_ns):
     assert "cache_read_tokens" in names and "cache_write_tokens" in names
     assert "cache_read" in agent_ns["StepLedger"].record_call.__code__.co_varnames
     assert "cache_write" in agent_ns["StepLedger"].record_call.__code__.co_varnames
+
+
+def test_chat_client_sets_timeouts_on_the_sdk_config_not_the_constructor(agent_ns, monkeypatch):
+    """databricks-sdk WorkspaceClient takes no timeout kwargs; they are Config attributes."""
+    made = []
+
+    class Recorder:
+        def __init__(self, **kwargs):
+            made.append((type(self).__name__, kwargs))
+
+    monkeypatch.setitem(agent_ns, "WorkspaceClient", type("WorkspaceClient", (Recorder,), {}))
+    monkeypatch.setitem(agent_ns, "Config", type("Config", (Recorder,), {}))
+    monkeypatch.setitem(agent_ns, "_LLM_CHAT_CLIENTS", {})
+    agent_ns["_llm_chat_client"](120)
+    assert [name for name, _ in made] == ["Config", "WorkspaceClient"], made
+    assert made[0][1] == {"http_timeout_seconds": 120, "retry_timeout_seconds": 1}
+    assert set(made[1][1]) == {"config"} and type(made[1][1]["config"]).__name__ == "Config"
+
+
+@pytest.mark.parametrize("endpoint, path, model", [
+    ("system.ai.claude-sonnet-4-6", "/ai-gateway/mlflow/v1/chat/completions", "system.ai.claude-sonnet-4-6"),
+    ("databricks-claude-sonnet-4-6", "/serving-endpoints/databricks-claude-sonnet-4-6/invocations", None),
+])
+def test_chat_invoke_routes_system_ai_models_through_unity_gateway(agent_ns, monkeypatch, endpoint, path, model):
+    """REQ-422 names (system.ai.<model>) are Unity Gateway model services; serving endpoints keep /invocations."""
+    sent = []
+    api = types.SimpleNamespace(do=lambda method, url, body=None, headers=None: sent.append((method, url, body)) or {})
+    monkeypatch.setitem(agent_ns, "_llm_chat_client", lambda timeout_seconds: types.SimpleNamespace(api_client=api))
+    body = {"messages": [{"role": "user", "content": [{"type": "text", "text": "hi"}]}], "max_tokens": 8}
+    agent_ns["_llm_chat_invoke"](endpoint, body)
+    method, url, sent_body = sent[0]
+    assert method == "POST" and url == path and sent_body.get("model") == model
+    assert not model or path == agent_ns["UNITY_GATEWAY_MLFLOW_PATH"] + "/chat/completions"
+    assert "model" not in body
+
+
+def test_picture_check_calls_a_system_ai_model_through_unity_gateway(agent_ns, monkeypatch):
+    """The vision call sends to the same route as _llm_chat_invoke: a system.ai roster name is never an /invocations path."""
+    from v120_artifacts_support import FakeSpark
+    from v140_implement_test import _inspire
+    from v165_vibe_audit_gaps_test import ASSET, YES, _image_round, _roster
+    import json
+    _roster(agent_ns, monkeypatch, [{"name": "a", "llm_endpoint_name": "system.ai.claude-sonnet-4-6", "type": "thinker",
+                                     "size": "large", "order": 1, "enabled": True}])
+    inst, sent = _inspire(agent_ns, FakeSpark()), []
+    inst._implement_api = lambda method, path, body=None, query=None: sent.append((path, body)) or {
+        "choices": [{"message": {"content": json.dumps(YES)}}]}
+    assert _image_round(inst)["checks"][ASSET][0]["status"] == "done"
+    assert [(path, body.get("model")) for path, body in sent] == [("/ai-gateway/mlflow/v1/chat/completions", "system.ai.claude-sonnet-4-6")]
