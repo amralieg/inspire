@@ -221,3 +221,31 @@ def test_stream_worker_records_the_final_chunk_usage_in_the_step_ledger(agent_ns
     monkeypatch.setitem(agent_ns, "step_ledger_call", lambda *a, **k: seen.append(k.get("usage")))
     agent.stream_worker("S", "P", {})
     assert seen and seen[0]["cache_read_input_tokens"] == 7
+
+
+def _stream_ledger_row(agent_ns, monkeypatch, usage_chunk):
+    import json
+    from g591_stream_worker_test import _agent, _sse
+    raw = _sse(["hello ", "world\n"])
+    if usage_chunk is not None:
+        raw = raw[:-len(b"data: [DONE]\n\n")] + b"data: " + json.dumps({"choices": [], "usage": usage_chunk}).encode() + b"\n\ndata: [DONE]\n\n"
+    ledger = agent_ns["StepLedger"](None, logging.getLogger("c40"), "db", 1)
+    monkeypatch.setattr(agent_ns["StepLedger"], "active", ledger)
+    agent = _agent(agent_ns, monkeypatch, [raw], [])
+    agent._load_and_format_prompt = lambda path_, vars_: "STABLE" + agent_ns["PROMPT_CACHE_BREAK"] + "TAIL"
+    agent.stream_worker("S", "P", {})
+    entry = next(iter(ledger._entries.values()))
+    return ledger._row(entry, 0.0)
+
+
+def test_stream_without_a_usage_chunk_falls_back_to_the_char_estimate(agent_ns, monkeypatch):
+    row = _stream_ledger_row(agent_ns, monkeypatch, None)
+    assert row["tokens_estimated"] is True
+    assert row["tokens_out"] == (len("hello world\n") + 3) // 4 and row["tokens_in"] > 1
+
+
+def test_stream_usage_counts_uncached_input_and_estimates_missing_output(agent_ns, monkeypatch):
+    usage = {"prompt_tokens": 10965, "cache_read_input_tokens": 10950, "completion_tokens": None}
+    row = _stream_ledger_row(agent_ns, monkeypatch, usage)
+    assert row["tokens_in"] == 15 and row["tokens_out"] == (len("hello world\n") + 3) // 4
+    assert row["tokens_estimated"] is True and row["cache_read_tokens"] == 10950
