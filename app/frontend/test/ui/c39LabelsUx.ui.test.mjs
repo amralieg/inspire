@@ -65,21 +65,37 @@ test('REQ-585 8: choose myself, a picked dev-looking catalog shows the warning a
   } finally { await ui.close(); }
 });
 
-test('REQ-585 8 / REQ-583: Find suitable data, a ticked demo-looking catalog shows the warning and still goes to the plan sort (must-fail on the base)', async () => {
-  const sorts = [];
-  const mount = (app) => app.post(ROUTES.planSort, (req, res) => { sorts.push(req.body); res.json(PLAN); });
-  const { ui, dialog } = await openWizard({ ...EMPTY, catalogs: ['main', 'demo_retail'] }, mount);
+test('REQ-585 8 / REQ-583: Find suitable data, a ticked demo-looking catalog shows the warning and still goes to the scope classify (must-fail on the base)', async () => {
+  const classifies = [];
+  const mount = (app) => {
+    app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'main', schemas: 1, tables: 3 }, { name: 'demo_retail', schemas: 1, tables: 2 }, { name: 'other', schemas: 1, tables: 1 }] }));
+    app.post('/api/inspire/scope/classify', (req, res) => { classifies.push(req.body); res.json({ partial: false, catalogs: [] }); });
+  };
+  const ui = await openUi('choose', { ...EMPTY, catalogs: ['main', 'demo_retail', 'other'] }, '', { mount });
   try {
-    const find = dialog.locator('[data-wiz-step="find"]');
-    await find.getByRole('checkbox', { name: 'main', exact: true }).check();
+    await ui.page.locator('[data-start-new]').first().click();
+    const dialog = ui.page.getByRole('dialog', { name: WIZ_TITLE });
+    await dialog.waitFor({ timeout: 15000 });
+    await dialog.locator('[data-wiz-path="discover"]').click();
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-kind="find"]').click();
+    await next(dialog).click();
+    const scope = dialog.locator('[data-wiz-step="scope"]');
+    await scope.getByPlaceholder(BUSINESS).fill('Example Co');
+    await scope.getByText('Advanced: choose catalogs').click();
+    const box = (name) => scope.getByRole('checkbox', { name, exact: true });
+    await box('main').waitFor({ timeout: 10000 });
+    // leave only main ticked: no dev-looking name is in scope, so no warning (must-keep)
+    await box('demo_retail').uncheck();
+    await box('other').uncheck();
     assert.equal(await dialog.locator('[data-wiz-dev-warning]').count(), 0, 'a production name shows no warning (must-keep)');
-    await find.getByRole('checkbox', { name: 'demo_retail', exact: true }).check();
+    await box('demo_retail').check();
     const warning = dialog.locator('[data-wiz-dev-warning]');
     await until(async () => (await warning.count()) > 0, 'the dev warning shows', 10000);
     assert.ok((await warning.first().innerText()).includes(WARNING('demo_retail')));
-    await nextWhenReady(dialog, 'Data');
-    await until(() => sorts.length >= 1, 'the plan sort was asked', 15000);
-    assert.deepEqual([...sorts[0].catalogs].sort(), ['demo_retail', 'main'], 'the ticked demo catalog is kept');
+    await nextWhenReady(dialog, 'Scope');
+    await until(() => classifies.length >= 1, 'the scope classify was asked', 15000);
+    assert.deepEqual([...classifies[0].catalogs].sort(), ['demo_retail', 'main'], 'the ticked demo catalog is kept');
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });
