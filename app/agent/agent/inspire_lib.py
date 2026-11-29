@@ -4468,11 +4468,11 @@ def load_and_format_prompt(prompt_key: str, prompt_vars: dict, logger: logging.L
 
 class CsvRecordSplitter:
     """Incremental CSV record splitter for a streamed reply. A record closes at a newline outside double quotes
-    (a doubled quote is an escaped quote). Code fence lines and blank lines are not records. A closed record is released
-    when the next one closes, or at the end of the stream, so the last record is never released before the stream ends."""
+    (a doubled quote is an escaped quote) and is released at that newline. Code fence lines and blank lines are not
+    records. At the end of the stream finish() returns the trailing record only if it is complete (no quote left open)."""
 
     def __init__(self):
-        self._buf, self._in_quote, self.cut, self._held = [], False, False, None
+        self._buf, self._in_quote, self.cut = [], False, False
 
     def _take(self):
         line = "".join(self._buf)
@@ -4487,22 +4487,18 @@ class CsvRecordSplitter:
             if ch == "\n" and not self._in_quote:
                 rec = self._take()
                 if rec is not None:
-                    if self._held is not None:
-                        out.append(self._held)
-                    self._held = rec
+                    out.append(rec)
             else:
                 self._buf.append(ch)
         return out
 
     def finish(self) -> list:
-        """The held record and the last one, the last only if it is complete (no quote left open)."""
-        out = [self._held] if self._held is not None else []
-        self._held = None
+        """The trailing record, only if it is complete (no quote left open)."""
         if self._in_quote:
             self._buf, self._in_quote, self.cut = [], False, True
-            return out
+            return []
         rec = self._take()
-        return out + [rec] if rec is not None else out
+        return [rec] if rec is not None else []
 
 
 def clean_csv_response(raw_string: str, strip_preamble: bool = True) -> str:
@@ -15295,11 +15291,12 @@ class AIAgent:
         start_message, start_payload = self._build_started_status(worker_prompt_path, step_name, prompt_vars)
         self._emit_status(prompt_name=worker_prompt_path, step_name=step_name, status="started",
                           message=start_message, result_json=start_payload)
+        ailog = None
         try:
             worker_prompt = self._load_and_format_prompt(worker_prompt_path, prompt_vars)
             if not worker_prompt:
                 raise ValueError(f"Failed to load prompt: {worker_prompt_path}")
-            prompt, _withheld = self._gate().mask(with_user_directive_preamble(worker_prompt))
+            prompt, withheld = self._gate().mask(with_user_directive_preamble(worker_prompt))
             cascade = self._manager.build_full_cascade(worker_prompt_path)
             if not cascade:
                 raise LLMEndpointUnusableError(f"No usable model for {worker_prompt_path}")
@@ -15309,6 +15306,8 @@ class AIAgent:
             body = {"messages": [{"role": "user", "content": prompt}], "max_tokens": max_tokens, "stream": True}
             if temperature is not None:
                 body["temperature"] = temperature
+            ailog = AILogAttempt(ailog_new_request(worker_prompt_path), endpoint, prompt, max_tokens, temperature)
+            self._manager.record_call(endpoint)
             from databricks.sdk import WorkspaceClient
             reply = WorkspaceClient().api_client.do(
                 "POST", f"/serving-endpoints/{endpoint}/invocations", body=body,
@@ -15329,16 +15328,20 @@ class AIAgent:
                     if delta:
                         parts.append(delta)
                         if on_chunk:
-                            on_chunk(delta, clean_csv_response)
+                            on_chunk(delta, lambda t: InspireAIGate.unmask(t, withheld))
             text = "".join(parts)
             if not text.strip():
                 raise ValueError(f"{worker_prompt_path} streamed an empty reply")
+            ailog.settle("success", text)
+            text = InspireAIGate.unmask(text, withheld)
             _score, _why, text = extract_honesty_score(text, self.logger)
             end_message, end_payload = self._build_success_status(worker_prompt_path, step_name, text, None)
             self._emit_status(prompt_name=worker_prompt_path, step_name=step_name, status="ended_success",
                               message=end_message, result_json=end_payload)
             return text
         except Exception as e:
+            if ailog is not None:
+                ailog.settle(ailog_status_for_error(e), redact_error(e, max_chars=300))
             self._end_attempt(worker_prompt_path, step_name, "ended_warning", f"{worker_prompt_path} stream failed; standard call follows",
                               {"step_name": step_name, "error": redact_error(e, max_chars=300)})
             raise
@@ -57998,7 +58001,7 @@ Only include entries for subdomains that need renaming. Start your response with
 
         def on_chunk(chunk, clean):
             for record in splitter.feed(chunk):
-                on_record(record)
+                on_record(clean(record))
 
         try:
             text = self.ai_agent.stream_worker(step_name, prompt_path, prompt_vars,
