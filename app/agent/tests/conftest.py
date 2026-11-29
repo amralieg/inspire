@@ -82,10 +82,13 @@ def release_tool(tmp_path, monkeypatch):
         sys.modules.pop(tool, None)
 
 
+REAL_SDK_MODULES = {"c35_loadtests_test", "req515_no_credentials_preload_test"}  # test modules that import the real SDK, not the loader's stubs
+
+
 @pytest.fixture(autouse=True)
-def _restore_sdk_modules():
+def _restore_sdk_modules(request):
     """No test leaves a databricks.* stub (or a real-SDK import) in sys.modules for the next one."""
-    with _nbload.sdk_modules_restored():
+    with _nbload.sdk_modules_restored(real=request.module.__name__ in REAL_SDK_MODULES):
         yield
 
 

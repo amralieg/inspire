@@ -96,13 +96,17 @@ def _is_sdk_name(name):
 
 
 @contextlib.contextmanager
-def sdk_modules_restored():
-    """Put every `databricks*` entry of sys.modules back as it was on entry.
+def sdk_modules_restored(real=False):
+    """Put every `databricks*` entry of sys.modules back as it was on entry. `real=True` lets the test import the real SDK:
+    the loader's stubs are taken out for its duration (a stub is a plain module with no `errors`, a client that never raises).
 
     Entries a test added or replaced are undone; the loader's own stubs (see `ensure_loader_module`) stay
     while they are still the registered object. This is the one place that writes those names back.
     """
     before = {name: mod for name, mod in sys.modules.items() if _is_sdk_name(name)}
+    if real:
+        for name in before:
+            del sys.modules[name]
     try:
         yield
     finally:
