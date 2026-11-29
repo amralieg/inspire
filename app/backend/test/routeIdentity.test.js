@@ -102,3 +102,12 @@ test('the person routes the owner setup wizard calls are covered by the App scop
   assert.deepEqual(wizardPerson, ['GET /api/catalogs', 'GET /api/catalogs/:catalog/schemas']);
   for (const key of wizardPerson) for (const scope of P.ROUTE_POLICY[key].scopes) assert.ok(P.scopeCovers(P.appUserScopes(), scope), `${key}: ${scope}`);
 });
+
+// REQ-593a/b (D-593-C1, reverses REQ-418 D-SL-10B for data reads): the App's service principal only runs jobs; every data read or discovery
+// check runs with the signed-in person's own token. The launch read check reads the picked tables, so it is a person route.
+test('T-593C1-01: the launch read check reads the picked tables with the person, never the App (fail before: identity app)', () => {
+  assert.equal(P.identityFor('POST /api/run/check'), 'person');
+  assert.ok(P.scopeCovers(P.appUserScopes(), 'sql'), 'the App user scopes cover the person read check');
+  // The job launch itself stays the App's: Databricks Apps has no user scope for the Jobs API (docs: dev-tools/databricks-apps/auth).
+  assert.equal(P.identityFor('POST /api/run'), 'app');
+});
