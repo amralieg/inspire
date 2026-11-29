@@ -105,7 +105,7 @@ test('(i) D9: one wizard step per selected document type, to pick its layout', (
   assert.ok(p.includes('lay_pptx') && p.includes('lay_pdf') && !p.includes('lay_docx'));
   assert.ok(p.indexOf('lay_pptx') > p.indexOf('documents') && p.indexOf('lay_pdf') < p.indexOf('review'));
   assert.ok(one(['xlsx']).every((id) => !id.startsWith('lay_')), 'Excel has its columns step instead');
-  assert.deepEqual(O.docPages({ ...O.defaultDocOptions('English', 2), kinds: ['pptx'] }, false).filter((id) => id.startsWith('lay_')), [], 'several use cases keep the old steps');
+  assert.deepEqual(O.docPages({ ...O.defaultDocOptions('English', 2), kinds: ['pptx', 'pdf', 'xlsx'] }, false).filter((id) => id.startsWith('lay_')), ['lay_pptx', 'lay_pdf'], 'several use cases get one layout step per selected type too');
 });
 
 test('(j) D10: each layout step marks the most suitable choice Recommended and preselects it (infographic for PowerPoint and PDF)', () => {
@@ -149,4 +149,17 @@ test('(m) D14: the PDF layout step has an "Include infographic page" switch, on 
   assert.match(fnBody(pages, 'LayoutStepPage'), /includeInfographic/);
   const gen = read('../src/lib/generateDocs.js');
   assert.match(gen, /includeInfographic/, 'generateDocs hands the option to the PDF build');
+});
+
+test('(n) D9: the chosen layout (the recommended one by default) reaches the agent handed to the PDF and PPTX builders', async () => {
+  const run = async (layouts) => {
+    const seen = {};
+    const plan = ['pdf', 'pptx'].map((kind) => ({ name: `a.${kind}`, kind, language: 'English', useCaseIds: ['P01-U01'] }));
+    await G.generateDocs({ plan, options: { languages: ['English'], columns: [], style: 'clean', palette: 'default', layouts }, useCases: [{ ...uc('P01-U01', 'Predict late deliveries'), id: 'P01-U01', 'Tracking ID': 'P01-U01' }], values: {}, businessName: 'Acme',
+      folder: '/x', post: async () => ({}), inspireDatabase: 'd', warehouseId: 'w', sessionId: 1, onFile: () => {},
+      build: async (file, m, theme, options, agent) => { seen[file.kind] = agent.layout; return new Uint8Array([1]); } });
+    return seen;
+  };
+  assert.deepEqual(await run({}), { pdf: 'infographic', pptx: 'infographic' }, 'the recommended layout by default');
+  assert.deepEqual(await run({ pdf: 'standard' }), { pdf: 'standard', pptx: 'infographic' }, 'a pick wins, per type');
 });
