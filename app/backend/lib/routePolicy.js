@@ -188,6 +188,11 @@ const ROUTE_POLICY = {
   'POST /api/inspire/plan/sort': personReads('sort the tables of the picked catalogs into runs, from their names, columns and comments only', ['sql']),
   'POST /api/inspire/plan/start': tracked('save a plan of runs and launch its first run', 'launches the run as the App, which owns the job and its tracking tables, like POST /api/run'),
   'POST /api/inspire/plan/advance': tracked('launch the next waiting run of a plan once the run before it ended', 'launches only runs a saved plan already lists, as the App, like POST /api/run'),
+  'GET /api/inspire/runplans': tracked('read the runs of a session plan with their state and progress'),
+  'POST /api/inspire/runplans/launch': tracked('save the runs of a session plan and launch the selected ones', 'launches only runs it stores from a schema-checked plan, as the App, like POST /api/run'),
+  'POST /api/inspire/runplans/start': tracked('start a deferred run of your session plan', 'starts or queues only a run the caller stored, as the App, like POST /api/run'),
+  'POST /api/inspire/runplans/cancel': tracked('cancel a deferred, queued or running run of your session plan', 'cancels only a run the caller stored'),
+  'POST /api/inspire/runplans/tick': tracked('advance the run queue now', 'launches only runs already queued by their owners, as the App, like POST /api/run'),
   // c39 (REQ-585): the labelling progress n of N of a launch; the route answers only the person who launched.
   'GET /api/inspire/labels/progress': anyone('read how many tables the launch has labelled so far, for the person who launched it', 'reads one in-memory counter and answers only the launcher of that session, anyone else gets 0 of 0; no Databricks call'),
   // c33 (REQ-578, REQ-579): Match existing use cases to data. start launches like POST /api/run; result reads like GET /api/inspire/results;
