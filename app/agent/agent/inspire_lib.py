@@ -2584,9 +2584,12 @@ INSPIRE_OPERATIONS = ("Discover Use Cases", MATCH_OPERATION, IMPLEMENT_OPERATION
 INSPIRE_RUN_TYPE_DISCOVER = "Discover Run"
 INSPIRE_RUN_TYPE_MATCH = "Match Run"
 INSPIRE_RUN_TYPES = (INSPIRE_RUN_TYPE_DISCOVER, INSPIRE_RUN_TYPE_MATCH)
-INSPIRE_CANDIDATE_STAGES = ("_phaseG_run_quality_gates", "_phaseQ_run_integrity_gates", "_measure_scheduled",
-                            "_score_combined_value_and_quality", "_apply_inspire_scores", "_select_scored_use_cases",
-                            "_apply_value_estimates", "_apply_value_selection")
+# Discover runs the gate stages inside its generation guard and the value stages after its final shaping; both go through
+# _run_candidate_stages, so the one order is this tuple.
+INSPIRE_CANDIDATE_GATE_STAGES = ("_phaseG_run_quality_gates", "_phaseQ_run_integrity_gates", "_measure_scheduled",
+                                 "_score_combined_value_and_quality", "_apply_inspire_scores", "_select_scored_use_cases")
+INSPIRE_CANDIDATE_VALUE_STAGES = ("_apply_value_estimates", "_apply_value_selection")
+INSPIRE_CANDIDATE_STAGES = INSPIRE_CANDIDATE_GATE_STAGES + INSPIRE_CANDIDATE_VALUE_STAGES
 INSPIRE_NO_SUPPORTING_DATA = "no supporting data"
 INSPIRE_ASSIGNED = "assigned"
 # REQ-586: a thin notebook (inspire_discover, inspire_generate) binds the operations it owns before it loads this library;
@@ -3104,8 +3107,13 @@ def inspire_run_type_check(run_type) -> str:
 
 
 def inspire_run_type_facts(run_type, use_cases) -> dict:
-    """REQ-587 G3: the run facts every run states, with the one run type label."""
-    return {"run_type": inspire_run_type_check(run_type), "use_cases": len(use_cases or [])}
+    """REQ-587 G3: the run facts every run states, with the one run type label (persisted in results_json and the closing step)."""
+    return {"run_type": inspire_run_type_check(run_type), "run_use_case_count": len(use_cases or [])}
+
+
+def inspire_operation_run_type(operation) -> str:
+    """The run type of an operation: Discover and Match runs have one, Implement has none."""
+    return {INSPIRE_OPERATIONS[0]: INSPIRE_RUN_TYPE_DISCOVER, MATCH_OPERATION: INSPIRE_RUN_TYPE_MATCH}.get(operation, "")
 
 
 def inspire_candidate(text, source, ref="", tables=(), domain="") -> dict:
@@ -3129,12 +3137,15 @@ def _assign_tokens(text) -> set:
 
 def inspire_assign_user_use_cases(plan: dict, columns: list) -> list:
     """REQ-587 G4: a domain and tables for each user use case of the parsed run plan, checked against the scan's own columns
-    (catalog, schema, table, column, kind, comment). The plan's tables are kept when they exist and carry a supporting column;
-    otherwise the best-supported core tables are picked. No supporting column in scope: status "no supporting data", no tables."""
-    evidence = {}
+    (catalog, schema, table, column, kind, comment). Words match on their stems (customers~customer, order amount~order_amount).
+    A planned table is kept when it exists and the text names it (a word of its table name) or its columns and comments support the
+    text as well as half the best-supported table does; otherwise the best-supported core tables are picked. No word of the text tied
+    to any table in scope: status "no supporting data", no tables."""
+    evidence, named = {}, {}
     for catalog, schema, table, column, _kind, comment in columns or []:
-        evidence.setdefault(f"{catalog}.{schema}.{table}".lower(), set()).update(
-            _assign_tokens(f"{table} {column} {comment or ''}"))
+        key = f"{catalog}.{schema}.{table}".lower()
+        evidence.setdefault(key, set()).update(_assign_tokens(f"{table} {column} {comment or ''}"))
+        named.setdefault(key, _assign_tokens(table))
     core = [str(t).lower() for t in plan.get("core_tables") or []]
     scope = [t for t in core if t in evidence]
     out = []
@@ -3144,7 +3155,7 @@ def inspire_assign_user_use_cases(plan: dict, columns: list) -> list:
         best = max([score(t) for t in scope] + [0])
         floor = max(1, best / 2)
         given = [str(t) for t in item.get("tables") or []]
-        kept = [t for t in given if t.lower() in evidence and score(t.lower()) >= floor] if best else []
+        kept = [t for t in given if t.lower() in evidence and (score(t.lower()) >= floor or words & named[t.lower()])] if best else []
         dropped = [t for t in given if t not in kept]
         if best and not kept:
             ranked = sorted((t for t in scope if score(t) >= floor), key=lambda t: -score(t))
@@ -61935,28 +61946,42 @@ class JobLauncher:
         self._match_step("Value estimate", self._apply_value_estimates, use_cases)
         return use_cases
 
-    def _run_candidate_stages(self, use_cases: list, schema: list, context: dict, run_type: str) -> list:
-        """REQ-587 G3: the stages every candidate goes through (INSPIRE_CANDIDATE_STAGES), whatever its source. A user use case that
-        dedup or selection drops comes back marked (selection_mark), and one that a stage renames gets its name back."""
+    _CANDIDATE_IN_PLACE_STAGES = ("_apply_inspire_scores", "_apply_value_estimates")
+
+    def _candidate_stage_call(self, name: str, use_cases: list, schema: list, context: dict):
+        """One stage of INSPIRE_CANDIDATE_STAGES with the arguments every caller gives it; returns the stage's own result."""
+        stage = getattr(self, name)
+        if name in ("_phaseG_run_quality_gates", "_phaseQ_run_integrity_gates"):
+            return stage(use_cases, schema)
+        if name == "_score_combined_value_and_quality":
+            return stage(use_cases=use_cases, full_schema_details=schema, **self._grading_context(context))
+        if name == "_select_scored_use_cases":
+            return stage(use_cases, schema, context)
+        return stage(use_cases)
+
+    def _run_candidate_stages(self, use_cases: list, schema: list, context: dict, run_type: str, hooks: dict = None,
+                              stages: tuple = INSPIRE_CANDIDATE_STAGES) -> list:
+        """REQ-587 G3: the stages every candidate goes through (INSPIRE_CANDIDATE_STAGES, in that order), whatever its source; the one
+        owner of the order. hooks maps a stage name to fn(call, use_cases) -> use_cases for what a caller does around that stage
+        (caches, ledgers, logs, a flag that skips it); call(use_cases) runs the stage and returns its own result. stages is a slice of
+        the tuple (Discover runs INSPIRE_CANDIDATE_GATE_STAGES, then INSPIRE_CANDIDATE_VALUE_STAGES). A user use case that dedup or
+        selection drops comes back marked (selection_mark), and one that a stage renames gets its name back."""
         run_type = inspire_run_type_check(run_type)
+        hooks = hooks or {}
         out = list(use_cases or [])
-        for index, uc in enumerate(out):
-            uc["candidate_key"] = f"c{index}"
-        users = {uc["candidate_key"]: dict(uc) for uc in out if uc.get("source") == "user"}
-        for name in INSPIRE_CANDIDATE_STAGES:
-            stage = getattr(self, name)
-            if name in ("_phaseG_run_quality_gates", "_phaseQ_run_integrity_gates"):
-                out = stage(out, schema)
-            elif name == "_measure_scheduled":
-                out = stage(out)[0]
-            elif name == "_score_combined_value_and_quality":
-                out = stage(use_cases=out, full_schema_details=schema, **self._grading_context(context))
-            elif name == "_select_scored_use_cases":
-                out = stage(out, schema, context)[0]
-            elif name == "_apply_value_selection":
-                out = stage(out)
-            else:
-                stage(out)
+        users = {}
+        if any(uc.get("source") == "user" for uc in out):
+            for index, uc in enumerate(out):
+                uc["candidate_key"] = f"c{index}"
+            users = {uc["candidate_key"]: dict(uc) for uc in out if uc.get("source") == "user"}
+        for name in stages:
+            call = lambda ucs, _name=name: self._candidate_stage_call(_name, ucs, schema, context)  # noqa: E731
+            if name in hooks:
+                out = hooks[name](call, out)
+                continue
+            result = call(out)
+            if name not in self._CANDIDATE_IN_PLACE_STAGES:
+                out = result[0] if isinstance(result, tuple) else result
         by_key = {uc.get("candidate_key"): uc for uc in out}
         for key, original in users.items():
             if key not in by_key:
@@ -61965,6 +61990,7 @@ class JobLauncher:
                 by_key[key]["Name"] = original["Name"]
                 by_key[key]["selection_mark"] = "name restored: kept as you typed it"
         for uc in out:
+            uc.pop("candidate_key", None)
             uc["run_type"] = run_type
         return out
 
