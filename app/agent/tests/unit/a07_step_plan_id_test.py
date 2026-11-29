@@ -34,11 +34,13 @@ def _writer(ns, plan):
     writer = ns["AtomicWriter"](spark=object(), logger=_Logger(), inspire_database="cat.inspire", session_id=SESSION,
                                 widget_values={}, **({"run_plan": plan} if plan is not None else {}))
     writer._request_flush = lambda: None
+    writer._start = os.path.getsize(writer._spool_path)  # the spool file persists across runs: read only this writer's rows
     return writer
 
 
 def _rows(writer):
     with open(writer._spool_path, encoding="utf-8") as f:
+        f.seek(writer._start)
         return [json.loads(line) for line in f if line.strip()]
 
 
