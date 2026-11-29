@@ -224,8 +224,8 @@ export function agentText(labels, key, values = {}) {
 // The agent constants (6a7361a39, 54489-54546).
 export const DOC_COLORS = {
   ink: '1F2A33', teal: '0F5E5A', teal_dark: '0B4642', teal_mid: '13746E', mint: 'DCEFEC', mint2: 'BFE3DF', mint3: 'CFE8E4', sand: 'F6F0E4',
-  sand2: 'EFE7D6', sand3: 'FAF7F0', coral: 'E2725B', coral_soft: 'F3C9BD', gold: 'C9A24B', gold_ink: '3A2B06', gold_dark: '8A6A1F', muted: '6A7681',
-  grey: '9AA4AC', line: 'E4DCCB', green: '1F9D55', amber: 'D9922E', red: 'D1495B', wine: '9B2C3B', white: 'FFFFFF', night: '102A2A', body: '3A454E',
+  sand2: 'EFE7D6', sand3: 'FAF7F0', coral: 'B83E27', coral_soft: 'F3C9BD', gold: 'C9A24B', gold_ink: '3A2B06', gold_dark: '8A6A1F', gold_text: 'E9CF8C', muted: '56616B',
+  grey: '5A656F', line: 'E4DCCB', green: '167A42', amber: '9A5F0C', red: 'D1495B', wine: '9B2C3B', white: 'FFFFFF', night: '102A2A', body: '3A454E',
   body2: '2B353F', body3: '4A5560', ice: 'EEF6F4', note: 'FFF4EC', note_line: 'F6D6C6', note_ink: '8A3D26', note_dark: '6E2D18',
 };
 export const DOC_BRAND = { wordmark: 'Databricks Inspire AI', maker: 'Databricks', product: 'Inspire AI' };

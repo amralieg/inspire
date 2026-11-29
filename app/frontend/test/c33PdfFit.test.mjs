@@ -94,3 +94,49 @@ test('C33 D5 (must-fail before): the recorded NYC Taxi strategy PDF, drawn by th
     for (const u of args.useCases.slice(0, 3)) assert.ok(text.includes(String(u.name || u.Name).slice(0, 18)), `the use case "${String(u.name || u.Name)}" is text in the PDF`);
   } finally { await browser.close(); }
 });
+
+// REQ-593 D1 + D2: drawn in a browser, every PDF page is A4 at scale 1 (794 x 1123 CSS px), its text has contrast 4.5:1 against the fill it sits on,
+// its body text is 10-12 pt (no zoom past that) and no element, or the page's own content, spills past the page box.
+test('REQ-593 D1 D2: each PDF page is A4, every text run has contrast >= 4.5:1, body text is 10-12 pt, nothing outside the page', { timeout: 300000 }, async () => {
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 794, height: 1123 } });
+    const probe = () => {
+      const chan = (v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
+      const lum = (c) => 0.2126 * chan(c[0]) + 0.7152 * chan(c[1]) + 0.0722 * chan(c[2]);
+      const rgb = (s) => { const m = s.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).map(Number); return { c: p.slice(0, 3), a: p.length > 3 ? p[3] : 1 }; };
+      const bgOf = (el) => {
+        for (let e = el; e; e = e.parentElement) {
+          const cs = getComputedStyle(e); const p = rgb(cs.backgroundColor); if (p && p.a > 0.5) return p.c;
+          const g = cs.backgroundImage.match(/rgb\((\d+), (\d+), (\d+)/); if (g) return [+g[1], +g[2], +g[3]];
+        }
+        return [255, 255, 255];
+      };
+      const root = document.querySelector('[data-kind]'); const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const low = []; const sizes = {}; let n;
+      while ((n = w.nextNode())) {
+        const t = n.textContent.trim(); const el = n.parentElement; if (!t || el.closest('style')) continue;
+        const cs = getComputedStyle(el); const fg = rgb(cs.color); if (!fg) continue;
+        const bg = bgOf(el); const hi = Math.max(lum(fg.c), lum(bg)); const lo = Math.min(lum(fg.c), lum(bg));
+        if ((hi + 0.05) / (lo + 0.05) < 4.5) low.push(`${t.slice(0, 18)} ${cs.color} on ${bg}`);
+        let z = 1; for (let e = el; e; e = e.parentElement) z *= parseFloat(getComputedStyle(e).zoom) || 1;
+        const pt = (parseFloat(cs.fontSize) * 0.75 * z).toFixed(1); sizes[pt] = (sizes[pt] || 0) + t.length;
+      }
+      const mode = Number(Object.entries(sizes).sort((a, b) => b[1] - a[1])[0][0]);
+      const ct = document.querySelector('.content'); let out = ct && ct.scrollHeight > ct.clientHeight + 2 ? 1 : 0;
+      for (const e of document.querySelectorAll('.content *:not(svg *):not(svg)')) { const b = e.getBoundingClientRect(); if (b.width && (b.right > 795 || b.bottom > 1124 || b.left < -1 || b.top < -1)) out += 1; }
+      return { kind: root.dataset.kind, low, mode, out };
+    };
+    const pages = agentPdf.agentPdfPages(ARGS);
+    for (const p of pages) {
+      assert.match(p.svg, /width="794" height="1123" viewBox="0 0 794 1123"/, 'A4 at scale 1');
+      await page.setContent(`<html><body style="margin:0">${p.svg}</body></html>`);
+      await page.evaluate(() => { const d = document.querySelector('foreignObject').firstElementChild; document.body.innerHTML = ''; document.body.appendChild(d); });
+      const r = await page.evaluate(probe);
+      assert.deepEqual(r.low, [], `${r.kind} page: text under 4.5:1`);
+      assert.ok(r.mode >= 10 && r.mode <= 12, `${r.kind} page: body text is ${r.mode} pt`);
+      assert.equal(r.out, 0, `${r.kind} page: ${r.out} elements outside the page box`);
+    }
+  } finally { await browser.close(); }
+});

@@ -80,7 +80,7 @@ table.stats.big .v { font-size: __F_title__; }
 .cover .kick { letter-spacing: 3px; text-transform: uppercase; font-size: __F_label__; font-weight: 700; color: #__C_mint2__; margin-top: 16mm; }
 .cover h1 { font-size: __F_hero__; color: #__C_white__; margin: 13px 0 0; max-width: 146mm; }
 .cover .for { font-size: __F_lead__; color: #__C_mint2__; margin-top: 20px; }
-.cover .biz { font-family: __DISPLAY__; font-size: __F_display__; color: #__C_gold__; font-weight: 700; margin-top: 2px; }
+.cover .biz { font-family: __DISPLAY__; font-size: __F_display__; color: #__C_gold_text__; font-weight: 700; margin-top: 2px; }
 .cover .modepill { display: inline-block; margin-top: 14px; background: #__C_gold__; color: #__C_gold_ink__; border-radius: 20px; padding: 4px 13px; font-weight: 700; font-size: __F_small__; }
 .cover table.glass { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 11px 0; margin: 22px -11px 0; }
 .cover table.glass td { background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.26); border-radius: 14px; padding: 12px 14px; vertical-align: top; }
@@ -219,7 +219,7 @@ table.road p { font-size: __F_small__; color: #__C_body__; margin: 0; }
 .closing .in { position: relative; padding-top: 80mm; }
 .closing .kick { letter-spacing: 3px; text-transform: uppercase; font-size: __F_label__; font-weight: 700; color: #__C_mint2__; }
 .closing h2 { font-size: __F_display__; color: #__C_white__; margin-top: 12px; }
-.closing .gold { font-family: __DISPLAY__; font-size: __F_title__; color: #__C_gold__; font-weight: 700; margin-top: 4px; }
+.closing .gold { font-family: __DISPLAY__; font-size: __F_title__; color: #__C_gold_text__; font-weight: 700; margin-top: 4px; }
 .closing .sum { font-size: __F_lead__; color: #__C_mint__; margin-top: 16px; }
 .closing .wordmark { display: block; margin-top: 30px; }
 .closing .meta { margin-top: 6px; font-size: __F_small__; color: #__C_mint2__; }
@@ -393,11 +393,11 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .uc.roomy .blk li { font-size: 13.5px; }
 .uc.roomy table.kv td { padding: 8px 0; font-size: 13.5px; }
 .uc.roomy .sub { font-size: 14.5px; }
-.uc.tight .blk p { font-size: 12.5px; line-height: 1.4; }
-.uc.tight .blk ul { font-size: 12px; }
+.uc.tight .blk p { font-size: 13.4px; line-height: 1.4; }
+.uc.tight .blk ul { font-size: 13.4px; }
 .uc.tight .blk li { margin-bottom: 2px; line-height: 1.35; }
 .uc.tight .blk { margin-bottom: 8px; }
-.uc.tight .sub { font-size: 12.5px; margin-top: 4px; }
+.uc.tight .sub { font-size: 13.4px; margin-top: 4px; }
 .uc.tight .band { margin: 8px 0; }
 .uc.tight table.kv td { padding: 3px 0; }
 .uc.tight .stake .money { font-size: 32px; }
@@ -415,7 +415,7 @@ const H = 1123;
 const ROOM = 979; // A4 less the 19 mm top and bottom margins, in CSS px
 const CW = 680; // A4 less the 15 mm side margins
 // C26 (REQ-563): the PDF's own type scale in CSS px, set for an executive reading a laptop at 100%: nothing under 11 px.
-const F = { numeral: 64, hero: 48, display: 38, title: 28, card_title: 38, card_name: 25, heading: 19, lead: 15, body: 13, small: 12, label: 11, micro: 11 };
+const F = { numeral: 64, hero: 48, display: 38, title: 28, card_title: 38, card_name: 25, heading: 19, lead: 15, body: 14, small: 13.4, label: 12, micro: 12 };
 
 // _pdf_css: the agent's sheet with its tokens filled in for one direction.
 export function agentPdfCss(m) {
@@ -486,7 +486,7 @@ const charWidth = (ch) => {
   return 0.56;
 };
 const SAFETY = 1.06;
-const ZOOM_MAX = 1.3;
+const ZOOM_MAX = 1.06;
 // Lines one text takes in a box of `width` px at `size` px (bold and capitals are wider; letter spacing adds per character).
 export function linesOf(text, size, width, { bold = false, upper = false, spacing = 0 } = {}) {
   const s = String(text ?? '').replace(/\s+/g, ' ').trim();
@@ -513,8 +513,8 @@ const CARD_CAL = 0.84;
 const logoImg = (m) => (m.logo?.dataUrl ? `<img data-doc-logo="" class="clogo" alt="" src="${esc(m.logo.dataUrl)}"/>` : '');
 const wordmark = (extra = '') => `<span class="wordmark ${extra}" dir="ltr"><i class="mark"></i>${esc(DOC_BRAND.maker)} <b>${esc(DOC_BRAND.product)}</b></span>`;
 // C27 (REQ-564): each section header carries its own deck colour: the eyebrow as a coloured pill and a two-colour rule under the title.
-const SECTION_TONES = { contents: ['teal', 'gold'], executive: ['coral', 'gold'], purpose: ['teal_mid', 'green'], domainslist: ['gold', 'coral'], guide: ['green', 'teal_mid'],
-  portfolio: ['amber', 'coral'], value: ['green', 'gold'], index: ['teal', 'teal_mid'], methodology: ['teal_mid', 'gold'], foundations: ['amber', 'teal'], roadmap: ['coral', 'amber'], disclaimer: ['teal', 'coral'] };
+const SECTION_TONES = { contents: ['teal', 'gold_dark'], executive: ['coral', 'gold_dark'], purpose: ['teal_mid', 'green'], domainslist: ['gold_dark', 'coral'], guide: ['green', 'teal_mid'],
+  portfolio: ['amber', 'coral'], value: ['green', 'gold_dark'], index: ['teal', 'teal_mid'], methodology: ['teal_mid', 'gold_dark'], foundations: ['amber', 'teal'], roadmap: ['coral', 'amber'], disclaimer: ['teal', 'coral'] };
 const toneOf = (section) => (SECTION_TONES[section] || ['teal', 'gold']).map((k) => `#${DOC_COLORS[k].toLowerCase()}`);
 const heading = (section, eyebrow, title) => {
   const [c1, c2] = toneOf(section);
@@ -759,7 +759,7 @@ function storyPage(out, v, m, b, domain) {
 }
 
 // ---- the sections, in the order of _catalog_pdf_html, plus the value page after the last domain ----
-const ACCENTS = ['teal', 'coral', 'gold', 'teal_mid', 'green', 'amber'].map((k) => DOC_COLORS[k].toLowerCase());
+const ACCENTS = ['teal', 'coral', 'gold_dark', 'teal_mid', 'green', 'amber'].map((k) => DOC_COLORS[k].toLowerCase());
 const MIN_SHARE = 1.5;
 function shares(counts) {
   const c = counts.map((n) => Math.max(0, Math.trunc(n || 0)));
@@ -1070,7 +1070,7 @@ function pagesIn(m) {
     // C26: a text or table page that is short is drawn larger (the reader sees bigger type, not a half-empty page); height grows about with the square of the zoom.
     let page = body; let usedNow = p.used;
     if (!p.bleed && !p.grow && !['domain', 'cards', 'story'].includes(p.kind) && p.used < ROOM * 0.9) {
-      const z = Math.min(p.kind === 'exec' ? 1.6 : ZOOM_MAX, Math.sqrt((ROOM * 0.94) / Math.max(p.used, 1)));
+      const z = Math.min(ZOOM_MAX, Math.sqrt((ROOM * 0.94) / Math.max(p.used, 1)));
       page = `<div class="zoomed" style="zoom:${z.toFixed(3)}">${body}</div>`; usedNow = Math.min(ROOM, p.used * z * z);
     }
     const hdr = p.bleed || p.noHeader ? '' : `<div class="hdr">${wordmark()}<span${bidiFor(m).dir(m.businessName)}>${esc(m.businessName)}</span></div>`;
