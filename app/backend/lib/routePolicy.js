@@ -186,6 +186,8 @@ const ROUTE_POLICY = {
     'fetches from a fixed host allowlist and caches in the Inspire database with the signed-in person\'s token'),
   // c33 (REQ-577): Find suitable data for me. sort reads catalog metadata only; start and advance launch runs like POST /api/run.
   'POST /api/inspire/plan/sort': personReads('sort the tables of the picked catalogs into runs, from their names, columns and comments only', ['sql']),
+  // d2 (REQ-587 W4): the classification tree reads catalog, schema and table names and comments only, as the signed-in person.
+  'POST /api/inspire/scope/classify': personReads('classify the catalogs, schemas and tables of the scope as in or out, from their names and comments only', ['sql']),
   'POST /api/inspire/plan/start': tracked('save a plan of runs and launch its first run', 'launches the run as the App, which owns the job and its tracking tables, like POST /api/run'),
   'POST /api/inspire/plan/advance': tracked('launch the next waiting run of a plan once the run before it ended', 'launches only runs a saved plan already lists, as the App, like POST /api/run'),
   // c39 (REQ-585): the labelling progress n of N of a launch; the route answers only the person who launched.
