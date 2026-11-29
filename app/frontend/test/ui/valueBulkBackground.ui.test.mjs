@@ -218,3 +218,18 @@ test('6: finished in the background, the bar says Value calculated: 4 of 4 done;
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
+
+test('C4 B4: opening a board whose use cases have no saved value starts the bulk run with no click, and no card keeps the Calculate value placeholder', async () => {
+  const state = { noSaved: true, plans: [], puts: [] };
+  const { ui, page } = await openBulk(state);
+  try {
+    const ids = ['N01-U01', 'N01-U02', 'N01-U03', 'N01-U04', 'N02-U01'];
+    await poll(() => ids.every((id) => state.started.includes(id)), 'all five use cases are queued without a click');
+    assert.equal(state.started.length, 5);
+    for (const id of ids) {
+      await poll(async () => (await page.locator(`[data-use-case-no="${id}"] [data-value-calculate]`).count()) === 0, `card ${id} has no Calculate value placeholder`);
+      await page.locator(`[data-use-case-no="${id}"] [data-value-amount]`).waitFor();
+    }
+    assert.deepEqual(ui.pageErrors, []);
+  } finally { await ui.close(); }
+});

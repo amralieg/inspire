@@ -51,7 +51,10 @@ test('a run that has not written its log yet answers found false, and an unknown
   assert.equal(waiting.status, 200, waiting.text);
   assert.deepEqual(waiting.data, { log_path: LOG, found: false, text: '', truncated: false, size: 0 });
   const unknown = await S.request('GET', path('1002'), { person: ME });
-  assert.equal(unknown.status, 404);
+  // REQ-593 C6: the person launched it but the job has not written its session row yet: a starting answer, not a 404.
+  assert.equal(unknown.status, 200, unknown.text);
+  assert.equal(unknown.data.starting, true);
+  assert.equal(unknown.data.found, false);
 });
 
 test('a session id that is not a number is refused before any read', async () => {
