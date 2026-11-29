@@ -117,8 +117,8 @@ async function propose(deps, req) {
   return { domains: settle(parts, real, keepNames) };
 }
 
-function registerScopeDomainsRoute(app, deps) {
-  app.post('/api/inspire/domains/propose', deps.requireToken, async (req, res) => {
+function registerScopeDomainsRoute(app, deps, { requireToken } = deps) {
+  app.post('/api/inspire/domains/propose', requireToken, async (req, res) => {
     try { res.json(await propose(deps, req)); } catch (err) { res.status(err.status || 500).json({ error: err.status ? err.message : 'The domains could not be proposed.' }); }
   });
 }

@@ -22,16 +22,16 @@ export function liveUseCasesOf(steps) {
   const keyOfId = new Map();
   const keyOfName = new Map();
   const idToDomain = {};
-  // REQ-591: a card is keyed by its use-case id (ids differ across concurrent plans); a name only keys id-less rows.
+  // REQ-591: a card is keyed by its use-case id and name together (two plans, or two batches, may number their rows the same or name two rows alike); a row with one of them keys by it.
   const put = (name, id, fields) => {
     const label = String(name ?? '').trim();
     const ident = String(id ?? '').trim();
     const named = label ? `n:${nameKey(label)}` : '';
-    let key = ident ? `#${ident}` : named || '';
-    if (ident && !byKey.has(key) && named && byKey.has(named) && !byKey.get(named).No) {
+    let key = ident && named ? `#${ident}|${named}` : ident ? keyOfId.get(ident) || `#${ident}` : named ? keyOfName.get(nameKey(label)) || named : '';
+    if (ident && named && !byKey.has(key) && byKey.has(named) && !byKey.get(named).No) {
       byKey.set(key, byKey.get(named));
       byKey.delete(named);
-    } else if (!ident && named && !byKey.has(named) && keyOfName.has(nameKey(label))) key = keyOfName.get(nameKey(label));
+    }
     if (!key) return;
     const existing = byKey.get(key) || {};
     byKey.set(key, { ...existing, ...fields(existing), Name: existing.Name || label, No: existing.No || ident });

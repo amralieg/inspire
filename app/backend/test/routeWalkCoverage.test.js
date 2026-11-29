@@ -65,6 +65,15 @@ const NOT_WALKED = {
   'POST /api/inspire/plan/sort': 'reads table names, columns and comments only (never a data row) and changes nothing; no non-owner harness row walks it yet, and c33WizB.test.js:72 proves the no-catalog refusal',
   'POST /api/inspire/plan/start': 'any person who can use the App saves their own plan, stamped with their name, and launches run 1 only; no non-owner harness row walks it yet, and c33WizB.test.js:105 proves the run over 25 tables is refused and launches nothing',
   'POST /api/inspire/plan/advance': 'launches only the caller\u2019s own waiting runs, from the stored launch settings; no non-owner harness row walks it yet, and c33WizB2.test.js:109 proves another person\u2019s waiting run is never launched or touched',
+  'GET /api/inspire/scope/counts': 'reads the schema and table counts of the catalogs the person can read, from information_schema names only with the person\u2019s own sign-in; no non-owner harness row walks it yet, and d1ScopeCounts.test.js proves the 400 and the counts',
+  'POST /api/inspire/scope/classify': 'classifies the catalogs, schemas and tables of the scope from names and comments only with the person\u2019s own sign-in and changes nothing; no non-owner harness row walks it yet, and d2ScopeClassify.test.js drives it',
+  'POST /api/inspire/domains/propose': 'proposes domain names for the plan tables from their names and comments only with the person\u2019s own sign-in and changes nothing; no non-owner harness row walks it yet, and scopeDomains.test.js drives the proposal',
+  'POST /api/inspire/usecases/assign': 'matches use cases to the plan tables from their names only with the person\u2019s own sign-in and changes nothing; no non-owner harness row walks it yet, and d7Assign.test.js drives the match',
+  'GET /api/inspire/runplans': 'reads the caller\u2019s own runs of a session plan with their state and progress and changes nothing; no non-owner harness row walks it yet, and d6RunPlans.test.js proves the list of a session\u2019s runs with state and progress',
+  'POST /api/inspire/runplans/launch': 'stores the runs of a schema-checked plan stamped with the caller\u2019s name and launches the selected ones; no non-owner harness row walks it yet, and d6RunPlans.test.js proves the schema refusal that stores and launches nothing',
+  'POST /api/inspire/runplans/start': 'starts a deferred run only when the caller stored it; no non-owner harness row walks it yet, and d6RunPlans.test.js proves Start refuses a run of someone else',
+  'POST /api/inspire/runplans/cancel': 'cancels a run only when the caller stored it; no non-owner harness row walks it yet, and d6RunPlans.test.js proves a deferred, queued or running run is cancelled',
+  'POST /api/inspire/runplans/tick': 'advances the queue of runs their owners already queued and stores nothing new; no non-owner harness row walks it yet, and d6RunPlans.test.js proves the launch order and the slot limit',
 };
 const LITERAL = /\bapp\.(get|post|put|patch|delete|all)\(\s*(['"`])(.*?)\2([^\n]*)/g;
 const ANY = /\bapp\.(get|post|put|patch|delete|all)\(/g;
@@ -111,7 +120,7 @@ function missingFromWalk(routes, walked, excluded) {
 
 test('the route list comes from the source of server.js and every route file it mounts', () => {
   const files = mountedFiles(SERVER).map((f) => path.relative(BACKEND, f));
-  assert.deepEqual(files, ['server.js', 'implementRoutes.js', path.join('lib', 'showcase.js'), 'macroRoutes.js', path.join('lib', 'wizPlanRoutes.js'), path.join('lib', 'matchRoutes.js'), path.join('lib', 'candidateRoutes.js'), path.join('lib', 'labelProgress.js')]);
+  assert.deepEqual(files, ['server.js', 'implementRoutes.js', path.join('lib', 'showcase.js'), 'macroRoutes.js', path.join('lib', 'wizPlanRoutes.js'), path.join('lib', 'scopeCounts.js'), path.join('lib', 'matchRoutes.js'), path.join('lib', 'runPlans.js'), path.join('lib', 'scopeDomains.js'), path.join('lib', 'scopeAssign.js'), path.join('lib', 'scopeClassify.js'), path.join('lib', 'candidateRoutes.js'), path.join('lib', 'labelProgress.js')]);
   const routes = registeredRoutes(mountedFiles(SERVER));
   for (const key of ['GET /api/run/:runId/cancel', 'POST /api/inspire/implement/rerun', 'ALL /showcase/:id/mvp/:mvp/api/*rest', 'GET {*path}']) {
     assert.ok(routes.has(key), key);
@@ -177,10 +186,10 @@ test('every person route takes its token through requireToken, so its declared i
   // person route, beside the who-did-what routes.
   assert.deepEqual(person.sort(), [
     'GET /api/catalogs', 'GET /api/catalogs/:catalog/schemas', 'GET /api/inspire/implement/columns', 'GET /api/inspire/implement/principals',
-    'GET /api/inspire/implement/table-lookup', 'GET /api/inspire/implement/values', 'GET /api/inspire/value/answers', 'GET /api/tables/:catalog/:schema',
+    'GET /api/inspire/implement/table-lookup', 'GET /api/inspire/implement/values', 'GET /api/inspire/scope/counts', 'GET /api/inspire/value/answers', 'GET /api/tables/:catalog/:schema',
     'GET /api/workspace/export', 'GET /api/workspace/list', 'GET /api/workspace/status', 'POST /api/access-request', 'POST /api/access-request/check',
-    'POST /api/data-management/columns', 'POST /api/grouping/profile', 'POST /api/inspire/implement/create-schema', 'POST /api/inspire/implement/grant-access', 'POST /api/inspire/implement/group-counts',
-    'POST /api/inspire/implement/readiness', 'POST /api/inspire/implement/swaps', 'POST /api/inspire/plan/sort', 'POST /api/inspire/value/case-plan', 'POST /api/inspire/value/estimate',
+    'POST /api/data-management/columns', 'POST /api/grouping/profile', 'POST /api/inspire/domains/propose', 'POST /api/inspire/implement/create-schema', 'POST /api/inspire/implement/grant-access', 'POST /api/inspire/implement/group-counts',
+    'POST /api/inspire/implement/readiness', 'POST /api/inspire/implement/swaps', 'POST /api/inspire/plan/sort', 'POST /api/inspire/scope/classify', 'POST /api/inspire/usecases/assign', 'POST /api/inspire/value/case-plan', 'POST /api/inspire/value/estimate',
     'POST /api/inspire/value/filter', 'POST /api/inspire/value/scope', 'POST /api/money/currency-rates', 'POST /api/money/rate-sample',
     'POST /api/money/value-preview', 'POST /api/relationships', 'PUT /api/inspire/value/answers'], 'the person routes');
   assert.deepEqual(person.filter((key) => !/^\s*,\s*(rejectUnsafeQueryPath\s*,\s*)?requireToken\b/.test(tails.get(key))), []);

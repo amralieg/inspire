@@ -11,6 +11,7 @@ const schema = require('../../shared/run_plan.schema.json');
 const { INSPIRE_NOTEBOOK_WIDGET_KEYS } = require('./inspireJobParams');
 const { isMissingColumnError } = require('./inspireImplement');
 const { parseExactJson } = require('./exactJson');
+const { plural } = require('./plural');
 const { runProgressOf } = require('../../shared/stageProgress.mjs');
 
 const MAX_RUNNING = 2;
@@ -46,7 +47,7 @@ function check(node, value, at, problems) {
   }
   if (kind === 'number' && node.minimum != null && value < node.minimum) problems.push(`${at} must be at least ${node.minimum}`);
   if (kind === 'array') {
-    if (node.minItems && value.length < node.minItems) problems.push(`${at} needs at least ${node.minItems} item(s)`);
+    if (node.minItems && value.length < node.minItems) problems.push(`${at} needs at least ${plural(node.minItems, 'item')}`);
     if (node.uniqueItems && new Set(value.map((v) => JSON.stringify(v))).size !== value.length) problems.push(`${at} must not repeat an item`);
     if (node.items) value.forEach((v, i) => check(node.items, v, `${at}[${i}]`, problems));
   }

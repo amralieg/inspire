@@ -172,8 +172,8 @@ async function classifyScope(deps, { catalogs: only = [], budgetMs = DEFAULT_BUD
 
 const fail = (status, message) => Object.assign(new Error(message), { statusCode: status });
 
-function registerScopeClassifyRoute(app, deps) {
-  app.post('/api/inspire/scope/classify', deps.requireToken, async (req, res) => {
+function registerScopeClassifyRoute(app, deps, { requireToken } = deps) {
+  app.post('/api/inspire/scope/classify', requireToken, async (req, res) => {
     try {
       const body = req.body || {};
       const warehouseId = text(body.warehouse_id);
