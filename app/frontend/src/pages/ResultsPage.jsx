@@ -1271,6 +1271,7 @@ export default function ResultsPage({
       index: idx,
       isFavorite: !!(favKey && favorites[favKey]),
       onToggleFavorite: () => toggleFavorite(uc),
+      onReadOnly: showcase ? () => setDemoRefusal(readOnlyReason(true)) : undefined,
       onRename: inspireDb && warehouseId && selectedSessionId ? (name) => (showcase ? Promise.reject(new Error(readOnlyReason(true))) : renameUseCase(uc, name)) : undefined,
       liveAppStale: liveAppRenameStale(implementLatestById[tid], nameOfUseCase(uc)) && cardAssetLinks(implementLatestById[tid]).some((l) => l.id === 'app'),
       onUpdateLiveApp: inspireDb && warehouseId && selectedSessionId ? () => (showcase ? setDemoRefusal(readOnlyReason(true)) : updateLiveApp(uc)) : undefined,

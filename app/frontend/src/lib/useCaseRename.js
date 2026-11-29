@@ -4,7 +4,7 @@ export const NAME_TEXT_CLASS = 'text-lg sm:text-xl font-bold text-text-primary l
 const tidy = (value) => String(value ?? '').replace(/\s+/g, ' ').trim();
 const USE_CASE_NAME_EMPTY = 'A use case needs a name. Type one, or press Esc to keep the current name.';
 
-export function useUseCaseRename(value, onSave) {
+export function useUseCaseRename(value, onSave, onReadOnly) {
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -17,7 +17,7 @@ export function useUseCaseRename(value, onSave) {
   useEffect(() => { if (editing) { field.current?.focus(); field.current?.select(); } }, [editing]);
 
   const leave = () => { skipBlur.current = true; setEditing(false); };
-  const start = () => { skipBlur.current = false; setError(''); setEditing(true); };
+  const start = () => { onReadOnly?.(); skipBlur.current = false; setError(''); setEditing(true); };
   const commit = async (draft) => {
     if (inFlight.current) return;
     const next = tidy(draft);
