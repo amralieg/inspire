@@ -40,7 +40,7 @@ export const PATH_DISCOVER = 'discover';
 export const PATH_MATCH = 'match';
 export const PATH_TEXT = {
   [PATH_DISCOVER]: 'Discover use cases from data',
-  [PATH_MATCH]: 'Match existing use cases to data',
+  [PATH_MATCH]: 'Match use cases to existing data',
 };
 
 export const DATA_FIND = 'find';
@@ -64,14 +64,54 @@ export const STEP = {
   review: { id: 'review', label: 'Review' },
   usecases: { id: 'usecases', label: 'Your use cases' },
   matchReview: { id: 'matchReview', label: 'Review' },
+  // REQ-587: the guided steps W2-W8.
+  kind: { id: 'kind', label: 'Which data?' },
+  scope: { id: 'scope', label: 'Scope' },
+  tree: { id: 'tree', label: 'Classify' },
+  links: { id: 'links', label: 'Links' },
+  domains: { id: 'domains', label: 'Domains' },
+  runs: { id: 'runs', label: 'Runs' },
+  advanced: { id: 'advanced', label: 'Advanced' },
 };
 
+// REQ-587 W2: the two ways to get data. DATA_FIND leads to the guided steps, DATA_CHOOSE is the earlier picker flow.
+export const KIND_TEXT = { [DATA_FIND]: 'Let Inspire find suitable data', [DATA_CHOOSE]: 'Let me choose' };
+export const KIND_HINT = {
+  [DATA_FIND]: 'Inspire starts from your whole Unity Catalog, classifies it and plans the runs.',
+  [DATA_CHOOSE]: 'Pick the catalogs, schemas or tables yourself.',
+};
+export const SCOPE_NOTE = 'Inspire reads names and comments only, not data rows.';
+// W3: the counts line of the scope, "3 catalogs, 33 schemas, 2,130 tables". `included` is null for the whole Unity Catalog.
+export function scopeCountsText(catalogs, included) {
+  const rows = (catalogs || []).filter((c) => !included || included.includes(c.name));
+  const sum = (key) => rows.reduce((n, c) => n + (Number(c[key]) || 0), 0).toLocaleString('en-US');
+  return `${rows.length} ${rows.length === 1 ? 'catalog' : 'catalogs'}, ${sum('schemas')} schemas, ${sum('tables')} tables`;
+}
+// W5/W6 input: the tables the W4 tree leaves in. `result` is the classifier answer (POST scope/classify, catalogs > schemas > tables, each node
+// { fqn, level, children }); `tree` is draft.tree, the G2 exclusions [{ node }]. A table is out when its node or any parent above it is excluded.
+export function tablesIn(result, tree) {
+  const out = new Set((Array.isArray(tree) ? tree : []).map((x) => x && x.node).filter(Boolean));
+  const tables = [];
+  const go = (list, parentOut) => (list || []).forEach((n) => {
+    const gone = parentOut || out.has(n.fqn);
+    if (n.level === 'table') { if (!gone) tables.push({ name: n.fqn, comment: n.comment || '' }); return; }
+    go(n.children, gone);
+  });
+  go(result && result.catalogs, false);
+  return tables;
+}
+// W4-W7 steps are loaded by name; a missing file shows this line and never blocks Next.
+export const COMING_TEXT = 'This step is coming in this build.';
+
 // The step pills. Before a path is picked only Start shows, so the count never changes once it shows (Build wizard rule).
-// The Plan step shows only on the find path of Discover.
-export function stepsOf(path, dataChoice = DATA_FIND) {
-  if (path === PATH_MATCH) return [STEP.start, STEP.usecases, STEP.data, STEP.matchReview];
+// REQ-587: Discover asks find or choose (W2) first. Find and Match share the guided steps W3-W8; choose keeps the earlier flow.
+const GUIDED = [STEP.scope, STEP.tree, STEP.links, STEP.domains, STEP.runs, STEP.advanced];
+export function stepsOf(path, dataChoice = '') {
+  if (path === PATH_MATCH) return [STEP.start, STEP.usecases, ...GUIDED];
   if (path !== PATH_DISCOVER) return [STEP.start];
-  return [STEP.start, STEP.business, STEP.data, ...(dataChoice === DATA_FIND ? [STEP.plan] : []), STEP.goals, STEP.settings, STEP.review];
+  if (dataChoice === DATA_FIND) return [STEP.start, STEP.kind, ...GUIDED];
+  if (dataChoice === DATA_CHOOSE) return [STEP.start, STEP.kind, STEP.business, STEP.data, STEP.goals, STEP.settings, STEP.review];
+  return [STEP.start, STEP.kind];
 }
 
 // Runs hold at most 25 tables each (LaunchPage TABLE_SELECTION_IDEAL_MAX); more tables mean more runs.

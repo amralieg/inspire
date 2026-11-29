@@ -185,6 +185,7 @@ const ROUTE_POLICY = {
   'POST /api/inspire/macro/series': tracked('read a public economic series, from the 7-day cache in the Inspire database or fetched from an allowed host, with its citation and optional factor',
     'fetches from a fixed host allowlist and caches in the Inspire database with the signed-in person\'s token'),
   // c33 (REQ-577): Find suitable data for me. sort reads catalog metadata only; start and advance launch runs like POST /api/run.
+  'GET /api/inspire/scope/counts': personReads('count the schemas and tables of the catalogs you can read, from their names only', ['sql']),
   'POST /api/inspire/plan/sort': personReads('sort the tables of the picked catalogs into runs, from their names, columns and comments only', ['sql']),
   // d2 (REQ-587 W4): the classification tree reads catalog, schema and table names and comments only, as the signed-in person.
   'POST /api/inspire/scope/classify': personReads('classify the catalogs, schemas and tables of the scope as in or out, from their names and comments only', ['sql']),

@@ -25,7 +25,7 @@ test('REQ-578: pasted use cases are numbered from 1, the text after a colon is t
     assert.equal(await step.getAttribute('data-wiz-stub'), null, 'the step is built, not the base stub');
     const box = step.getByRole('textbox', { name: 'Your use cases' });
     await box.fill('Forecast weekly demand: Predict units per store and week\n\n  Reduce customer churn  \nPlan staff rosters: Match staff to expected visits\n');
-    await step.getByText('3 use cases found').waitFor({ timeout: 5000 });
+    await step.getByText('3 use cases read').waitFor({ timeout: 5000 });
     assert.equal(await ready(page), 'no', 'not ready without a business name');
     await step.getByPlaceholder(BUSINESS).fill('Example Co');
     await until(async () => (await ready(page)) === 'yes', 'ready with a business and use cases');
@@ -50,7 +50,7 @@ test(`REQ-578: more than ${MATCH_INPUT_MAX} use cases are cut to ${MATCH_INPUT_M
     const step = page.locator('[data-wiz-step="usecases"]');
     await step.getByPlaceholder(BUSINESS).fill('Example Co');
     await step.getByRole('textbox', { name: 'Your use cases' }).fill(Array.from({ length: MATCH_INPUT_MAX + 5 }, (_, i) => `Use case ${i + 1}`).join('\n'));
-    await step.getByText(`${MATCH_INPUT_MAX} use cases found`).waitFor({ timeout: 5000 });
+    await step.getByText(`${MATCH_INPUT_MAX} use cases read`).waitFor({ timeout: 5000 });
     assert.match(await step.innerText(), new RegExp(`only the first ${MATCH_INPUT_MAX}`, 'i'));
     const draft = await draftOf(page);
     assert.equal(draft.useCases.length, MATCH_INPUT_MAX);
@@ -68,18 +68,18 @@ test('REQ-578: CSV, XLSX and TXT uploads fill the same list (must-fail on the ba
     const input = step.locator('input[type="file"]');
     assert.match(String(await input.getAttribute('accept')), /\.csv[\s\S]*\.xlsx[\s\S]*\.txt|\.csv|\.xlsx|\.txt/);
     await input.setInputFiles({ name: 'cases.csv', mimeType: 'text/csv', buffer: Buffer.from('name,description\n"Forecast weekly demand","Predict units, per store"\nReduce customer churn,Find customers likely to leave\n') });
-    await step.getByText('2 use cases found').waitFor({ timeout: 5000 });
+    await step.getByText('2 use cases read').waitFor({ timeout: 5000 });
     let draft = await draftOf(page);
     assert.equal(draft.useCaseSource, 'upload');
     assert.deepEqual(draft.useCases[0], { input_no: 1, name: 'Forecast weekly demand', description: 'Predict units, per store' }, 'a quoted CSV comma stays in the text');
     await input.setInputFiles({ name: 'cases.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       buffer: xlsxOf([['Name', 'Description'], ['Score supplier risk', 'Rate suppliers by late deliveries'], ['Plan staff rosters', 'Match staff to visits'], ['Route vans', 'Shorter routes']]) });
-    await step.getByText('3 use cases found').waitFor({ timeout: 5000 });
+    await step.getByText('3 use cases read').waitFor({ timeout: 5000 });
     draft = await draftOf(page);
     assert.deepEqual(draft.useCases.map((u) => u.name), ['Score supplier risk', 'Plan staff rosters', 'Route vans']);
     assert.equal(draft.useCases[0].description, 'Rate suppliers by late deliveries');
     await input.setInputFiles({ name: 'cases.txt', mimeType: 'text/plain', buffer: Buffer.from('Forecast weekly demand: Predict units\nReduce customer churn\n') });
-    await step.getByText('2 use cases found').waitFor({ timeout: 5000 });
+    await step.getByText('2 use cases read').waitFor({ timeout: 5000 });
     draft = await draftOf(page);
     assert.deepEqual(draft.useCases.map((u) => [u.input_no, u.name, u.description]), [[1, 'Forecast weekly demand', 'Predict units'], [2, 'Reduce customer churn', '']]);
     assert.deepEqual(errors(ui), []);
@@ -99,7 +99,7 @@ test('REQ-578: use cases can be copied from a previous run (must-fail on the bas
     const step = page.locator('[data-wiz-step="usecases"]');
     await step.getByRole('button', { name: /From a previous run/ }).click();
     await step.getByRole('button', { name: /Delta Run/ }).click();
-    await step.getByText('2 use cases found').waitFor({ timeout: 15000 });
+    await step.getByText('2 use cases read').waitFor({ timeout: 15000 });
     const draft = await draftOf(page);
     assert.equal(draft.useCaseSource, 'run');
     assert.deepEqual(draft.useCases.map((u) => [u.input_no, u.name, u.description]),
