@@ -166,11 +166,11 @@
   --t-primary-hover: #FF6A55;
   --t-primary-subtle: rgba(255, 74, 51, 0.12);
 
-  --t-success-fg: #22C55E;
+  --t-success-fg: #3DD16F;
   --t-warning-fg: #EAB308;
-  --t-danger-fg: #F87171;
-  --t-info-fg: #60A5FA;
-  --t-db-red-fg: #FF6B57;
+  --t-danger-fg: #FA9090;
+  --t-info-fg: #7DB5FB;
+  --t-db-red-fg: #FF7D69;
 
   --t-scrollbar-thumb: rgba(255, 255, 255, 0.1);
   --t-scrollbar-hover: rgba(255, 255, 255, 0.2);
