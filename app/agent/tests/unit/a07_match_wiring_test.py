@@ -22,7 +22,7 @@ def _discover_run_body():
     with open(LIB, encoding="utf-8") as handle:
         source = handle.read()
     cls = source.split("\nclass DatabricksInspire", 1)[1]
-    return cls.split("\n    def run(self):\n", 1)[1].split("\n    def ", 1)[0]
+    return "".join(cls.split(f"\n    def {name}(self):\n", 1)[1].split("\n    def ", 1)[0] for name in ("run", "_run_core"))
 
 
 # F1. one call path for the candidate stages
