@@ -6011,7 +6011,7 @@ def apply_chosen_table_scope(data, database="") -> None:
     INSPIRE_TABLE_SCOPES.update(parse_table_scopes(json.dumps(chosen), database or ""))
 
 
-TABLE_SCOPE_DIRECTIVE_PREFIXES = ("- TABLE SCOPE of ", "- USE CASE LABEL (the user ticked", "- DOMAIN PIN: ", "- DOMAIN EXCLUDE: ", "- DOMAIN LAUNCH: ")
+TABLE_SCOPE_DIRECTIVE_PREFIXES = ("- TABLE SCOPE of ", "- USE CASE LABEL (the user ticked", "- DOMAIN PIN: ", "- DOMAIN EXCLUDE: ", "- DOMAIN LAUNCH: ", "- RUN PLAN: ")
 STRUCTURED_DIRECTIVES_HEADING = "**Structured user directives (parsed from the user's Generation Instructions):**"
 
 
@@ -9389,6 +9389,7 @@ class DataLoader:
         self._person_relations = []  # REQ-373: the joins the person drew, each an 8-tuple as foreign_key_graph holds it
         self._removed_relations = set()  # REQ-584: joins the person removed; never put back by inference or declared keys
         self._person_fk = set()  # the same 8-tuples once they sit in foreign_key_graph (neither inferred nor declared)
+        self._link_sources = {}  # REQ-587 G2: run-plan join -> its source (declared | name | user)
         self._join_inferred_schemas = set()
         self._join_inference_lock = threading.Lock()
         self.sampled_tables = {}
@@ -10235,6 +10236,19 @@ class DataLoader:
             self._person_relations = [tuple(str(part).lower() for part in join) for join in (joins or [])]
             self._removed_relations = {tuple(str(part).lower() for part in join) for join in (removed or [])}
             self._apply_person_relationships()
+
+    def set_plan_relationships(self, links, removed=()):
+        """REQ-587 G2: seeds the graph with the run plan's links, keeping each link's source (declared | name | user), and keeps the plan's
+        removed pairs out of the graph. Rides the person-join path, which already survives every constraint load and skips inference."""
+        def join(link):
+            return tuple(str(part).lower() for part in (*str(link["from"]).split(".")[:4], *str(link["to"]).split(".")[:4]))
+        joins = [join(link) for link in links or []]
+        self._link_sources = {join(link): link.get("source") for link in links or []}
+        self.set_person_relationships(joins, [join(link) for link in removed or []])
+
+    def link_source(self, rel):
+        """REQ-587 G2: the plan source (declared | name | user) of a join the run plan seeded, else None."""
+        return (getattr(self, "_link_sources", None) or {}).get(tuple(str(part).lower() for part in rel))
 
     @staticmethod
     def _is_removed_relation(rel, removed):
@@ -35865,6 +35879,51 @@ def inspire_session_state_from_plans(statuses) -> tuple:
     return ("failed" if all(s == "failed" for s in live) else "done"), percent
 
 
+INSPIRE_RUN_PLAN_LINE = "- RUN PLAN: "
+INSPIRE_RUN_PLAN_KEYS = ("plan_version", "plan_id", "session_id", "run_type", "order", "domain", "subdomains", "core_tables", "context_tables",
+                         "links", "removed_links", "user_use_cases", "exclusions", "advanced", "planned_at")
+INSPIRE_RUN_PLAN_REQUIRED = ("plan_version", "plan_id", "session_id", "run_type", "domain", "core_tables", "planned_at")
+INSPIRE_RUN_PLAN_TYPES = ("Discover", "Match")
+
+
+def inspire_run_plan_id(generation_instructions):
+    """REQ-587 G2: the plan id of the one "- RUN PLAN: <plan_id>" line the wizard puts in the generation instructions, else None."""
+    for line in str(generation_instructions or "").split("\n"):
+        if line.startswith(INSPIRE_RUN_PLAN_LINE):
+            return line[len(INSPIRE_RUN_PLAN_LINE):].strip() or None
+    return None
+
+
+def inspire_run_plan_problems(plan, plan_id, session_id) -> list:
+    """REQ-587 G2: why a loaded plan is unusable (empty list = valid). Mirrors app/shared/run_plan.schema.json (required fields, closed key
+    set, run_type enum, id and table shapes) and checks the plan is this run's own (plan_id and session_id)."""
+    if not isinstance(plan, dict):
+        return ["the plan is not a JSON object"]
+    problems = [f"missing required field {k}" for k in INSPIRE_RUN_PLAN_REQUIRED if k not in plan]
+    problems += [f"unknown field {k}" for k in plan if k not in INSPIRE_RUN_PLAN_KEYS]
+    if "plan_version" in plan and plan["plan_version"] != 1:
+        problems.append("plan_version must be 1")
+    for key, want in (("plan_id", plan_id), ("session_id", str(session_id))):
+        if key in plan and (not isinstance(plan[key], str) or not plan[key] or plan[key] != want):
+            problems.append(f"{key} is not this run's {key}")
+    if "run_type" in plan and plan["run_type"] not in INSPIRE_RUN_PLAN_TYPES:
+        problems.append(f"run_type must be one of {', '.join(INSPIRE_RUN_PLAN_TYPES)}")
+    if "order" in plan and (not isinstance(plan["order"], int) or isinstance(plan["order"], bool) or plan["order"] < 1):
+        problems.append("order must be an integer of 1 or more")
+    if "domain" in plan and not (isinstance(plan["domain"], str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9&]*", plan["domain"])):
+        problems.append("domain must be one word")
+    fqn = re.compile(r"[^.\s]+\.[^.\s]+\.[^.\s]+")
+    for key, minimum in (("core_tables", 1), ("context_tables", 0)):
+        if key in plan:
+            tables = plan[key]
+            if not (isinstance(tables, list) and len(tables) >= minimum and len(set(map(str, tables))) == len(tables)
+                    and all(isinstance(t, str) and fqn.fullmatch(t) for t in tables)):
+                problems.append(f"{key} must be a list of unique catalog.schema.table names" + (" (at least one)" if minimum else ""))
+    if "planned_at" in plan and not isinstance(plan["planned_at"], str):
+        problems.append("planned_at must be a string")
+    return problems
+
+
 class AtomicWriter:
     def __init__(self, spark, logger, inspire_database: str, session_id: int, widget_values: dict = None, run_plan: dict = None):
         import os
@@ -38386,6 +38445,7 @@ class DatabricksInspire:
         # --- Generation Instructions (user-provided, free-text) ---
         generation_instructions_raw = kwargs.get("generation_instructions", "")
         self.domain_choices = inspire_domain_choices(generation_instructions_raw, TECHNICAL_CONTEXT["runtime"]["domain_choices"])
+        self.run_plan_id = inspire_run_plan_id(generation_instructions_raw)
         self.user_generation_instructions = without_table_scope_directives(generation_instructions_raw.strip() if generation_instructions_raw else "")
         _generation_instructions_original_length = len(self.user_generation_instructions)
         if _generation_instructions_original_length > 2000:
@@ -38507,6 +38567,7 @@ class DatabricksInspire:
         self._prompt_entities_seen = {}
         self._prompt_progress_emitted = {}
 
+        self._load_run_plan()
         self.atomic_writer = AtomicWriter(
             spark=self.spark,
             logger=logging.getLogger("AtomicWriterBootstrap"),
@@ -42142,6 +42203,8 @@ class DatabricksInspire:
 
         if not use_cases or not user_domains:
             return use_cases
+        if self._plan_tables("core_tables") and str((self.run_plan or {}).get("domain") or "").strip():
+            return self._assign_to_plan_domain(use_cases, language)
 
         domain_lookup = {}
         for d in user_domains:
@@ -46146,7 +46209,143 @@ Start your response with the CSV header line: use_case_id,domain
         raise NoUsableModelError(message)
 
     @step_ledger_run
+    def _load_run_plan(self):
+        """REQ-587 G2: read the plan the "- RUN PLAN: <plan_id>" line names from <inspire_db>.__inspire_run_plans (plan_id and session_id
+        bound, never interpolated) and keep it as self.run_plan. A plan handed in as run_plan wins. An unusable plan sets run_plan_error and
+        leaves a stub (ids only) so the plan row can still be marked failed. Without the line nothing happens."""
+        if getattr(self, "_run_plan_loaded", False):
+            return
+        self._run_plan_loaded = True
+        self.run_plan_error = ""
+        plan_id = getattr(self, "run_plan_id", None)
+        if not plan_id or isinstance(getattr(self, "run_plan", None), dict):
+            self.__dict__.setdefault("run_plan", None)
+            return
+        self.run_plan = {"plan_id": plan_id, "session_id": str(self.session_id)}
+        try:
+            database = (getattr(self, "inspire_database", "") or "").strip()
+            if not database:
+                raise ValueError("there is no Inspire database to read the run plan from")
+            table = inspire_quote_qualified_name(f"{database}.__inspire_run_plans")
+            rows = self.spark.sql(f"SELECT plan_json FROM {table} WHERE plan_id = :plan_id AND session_id = :session_id",
+                                  args={"plan_id": plan_id, "session_id": str(self.session_id)}).collect()
+            if not rows:
+                raise ValueError(f"no run plan {plan_id} for this session")
+            row = rows[0]
+            plan = json.loads((row.asDict() if hasattr(row, "asDict") else dict(row))["plan_json"])
+            problems = inspire_run_plan_problems(plan, plan_id, self.session_id)
+            if problems:
+                raise ValueError("; ".join(problems))
+            self.run_plan = plan
+        except Exception as error:
+            self.run_plan_error = f"The run plan {plan_id} cannot be used: {redact_error(error)}"
+
     def run(self):
+        """REQ-587 G2: load and check the run plan before anything else (an unusable one fails before any LLM call), and mark the plan
+        row failed on any unhandled exit. running and done are written by the AtomicWriter (G5)."""
+        self._load_run_plan()
+        try:
+            if getattr(self, "run_plan_error", ""):
+                raise ValueError(self.run_plan_error)
+            return self._run_core()
+        except BaseException:
+            writer = getattr(self, "atomic_writer", None)
+            if getattr(self, "run_plan", None) and writer is not None and hasattr(writer, "set_run_plan_status"):
+                try:
+                    writer.set_run_plan_status("failed")
+                except Exception:
+                    pass
+            raise
+
+    def _plan_tables(self, key: str) -> list:
+        return [str(t).strip() for t in ((getattr(self, "run_plan", None) or {}).get(key) or []) if str(t).strip()]
+
+    def _apply_run_plan(self):
+        """REQ-587 G2b: a valid run plan fixes the run's scope. Its domain becomes the one user domain (verbatim), the table election
+        trusts the plan's tables (no classifier), and its links and removed links seed the FK graph before any inference."""
+        plan = getattr(self, "run_plan", None)
+        if not plan or not self._plan_tables("core_tables"):
+            return
+        domain = str(plan.get("domain") or "").strip()
+        if domain:
+            self.user_business_domains = [domain]
+        self.table_election_mode = "All Tables"
+        loader = getattr(self, "data_loader", None)
+        if loader is not None and hasattr(loader, "set_plan_relationships") and (plan.get("links") or plan.get("removed_links")):
+            loader.set_plan_relationships(plan.get("links") or [], plan.get("removed_links") or [])
+        self.logger.info(f"[RUN-PLAN] scope: {inspire_plural(len(self._plan_tables('core_tables')), 'core table')}, "
+                         f"{inspire_plural(len(self._plan_tables('context_tables')), 'context table')}, domain {domain or '(none)'}")
+
+    def _plan_scope(self, db_details: list) -> tuple:
+        """REQ-587 G2b: the plan's tables as the 9-tuple of `_all_tables_scope`, with context tables kept as REFERENCE (joinable, shown to
+        the model, never a generation subject). A table outside the plan is left out of the run altogether."""
+        core = {t.lower() for t in self._plan_tables("core_tables")}
+        context = {t.lower() for t in self._plan_tables("context_tables")} - core
+        scoped = [d for d in db_details if f"{d[0]}.{d[1]}.{d[2]}".lower() in core | context]
+        found = {f"{d[0]}.{d[1]}.{d[2]}".lower() for d in scoped}
+        if not core & found:
+            raise ValueError("The run plan's core tables were not found in the run's metadata: check the plan and the catalogs it names")
+        result = list(self._all_tables_scope(scoped))
+        (business_details, technical_details, business, technical, scores, categories, master, transactional, reference) = result
+        moved = {t for t in business if t.lower() in context}
+        reference = set(reference) | moved
+        for table in moved:
+            categories[table] = "REFERENCE"
+        self._reference_details_last = [d for d in business_details if f"{d[0]}.{d[1]}.{d[2]}" in moved]
+        result[0] = [d for d in business_details if f"{d[0]}.{d[1]}.{d[2]}" not in moved]
+        result[2], result[6], result[7], result[8] = business - moved, master - moved, transactional - moved, reference
+        missing = sorted((core | context) - found)
+        if missing:
+            self.logger.warning(f"[RUN-PLAN] {inspire_plural(len(missing), 'planned table')} not found in the metadata: {', '.join(missing[:10])}")
+        return tuple(result)
+
+    def _assign_to_plan_domain(self, use_cases: list, language: str) -> list:
+        """REQ-587 G2b: every use case takes the plan's domain verbatim (no domain model call). With plan subdomains each use case gets one of
+        them, spelled as planned, from one model call; without them the subdomain is the domain."""
+        domain = str((self.run_plan or {}).get("domain") or "").strip()
+        subs = [str(s).strip() for s in (self.run_plan or {}).get("subdomains") or [] if str(s).strip()]
+        for uc in use_cases:
+            uc["Business Domain"] = domain
+            uc["Subdomain"] = domain if not subs else uc.get("Subdomain", "")
+        if not subs or not use_cases:
+            return use_cases
+        lookup = {s.lower(): s for s in subs}
+
+        def csv_of(ucs):
+            import io, csv
+            out = io.StringIO()
+            writer = csv.DictWriter(out, fieldnames=["No", "Name", "Statement", "Tables Involved"], extrasaction="ignore")
+            writer.writeheader()
+            writer.writerows(ucs)
+            return out.getvalue()
+
+        def prompt_of(ucs):
+            return ("Assign each use case to ONE of these EXACT subdomains of the domain "
+                    f"\"{domain}\": {', '.join(chr(34) + s + chr(34) for s in subs)}.\nUse the names exactly as given; never invent one.\n\n"
+                    f"USE CASES:\n{csv_of(ucs)}\nOUTPUT (CSV only): use_case_id,subdomain\nStart with the header line: use_case_id,subdomain\n")
+
+        def assign(label, batch, skip_cache):
+            raw = self.ai_agent._call_ai_query(prompt=prompt_of(batch), prompt_name="Assign_Plan_Subdomains", response_schema=None,
+                                               display_name=f"Assign_Plan_Subdomains_{language}_{label}", skip_cache=skip_cache)
+            text = clean_csv_response(inspire_llm_answer(raw, f"Plan subdomain assignment {label}"))
+            ids = {str(uc.get("No", "")) for uc in batch}
+            rows, _ = CSVParser.aligned_rows(
+                CSVParser.parse_csv_string(text, logger=self.logger, context="Plan subdomain assignment"),
+                self.logger, f"Plan subdomain assignment {label}", required=("use_case_id", "subdomain"),
+                anchors={"use_case_id": CSVParser.one_of(ids), "subdomain": CSVParser.one_of(lookup.values())}, text=text)
+            return {str(r.get("use_case_id", "")).strip(): lookup[str(r.get("subdomain", "")).strip().lower()]
+                    for r in rows if str(r.get("use_case_id", "")).strip() in ids and str(r.get("subdomain", "")).strip().lower() in lookup}
+
+        limit = get_max_context_chars("English", "Assign_Plan_Subdomains")
+        avg_row = max(1, len(csv_of(use_cases)) // len(use_cases))
+        batch_size = max(1, int((limit * 0.8 - len(prompt_of([]))) / avg_row))
+        timeout = self._scoring_task_timeout(self.llm_timeout_seconds, len(prompt_of([])) + avg_row * min(batch_size, len(use_cases)))
+        mapping, _ = self._score_with_split_retry(use_cases, assign, batch_size, "PlanSubdomainAssign", timeout)
+        for uc in use_cases:
+            uc["Subdomain"] = mapping.get(str(uc.get("No", "")), subs[0])
+        return use_cases
+
+    def _run_core(self):
         import time
         self._run_start_time = time.time()
         self._run_started_at = time.time()
@@ -46156,7 +46355,8 @@ Start your response with the CSV header line: use_case_id,domain
         self.failed_steps = []
         self.translation_gaps = {}
         self.run_failure = None
-        if getattr(self, "user_business_domains", None) and not discover_step_on("Assign_User_Domains"):
+        self._apply_run_plan()
+        if getattr(self, "user_business_domains", None) and not self.run_plan and not discover_step_on("Assign_User_Domains"):
             raise ValueError("TECHNICAL_CONTEXT.runtime['discover_domain_steps'] leaves out Assign_User_Domains, but business domains were given; "
                              "add Assign_User_Domains to the list or clear the business domains")
         self.logger.info(f"Starting tasks: {self.generate_choices}, Operation Mode: {self.operation_mode}")
@@ -72589,6 +72789,8 @@ class JobLauncher:
 
     def _resolve_table_scope(self, db_details: list, business_context: str = "", industry: str = "", exclusion_strategy=None) -> tuple:
         """The one entry the Discover run uses to split its scope into business / technical tables (REQ-580)."""
+        if self._plan_tables("core_tables"):
+            return self._plan_scope(db_details)
         if self.table_election_mode == "All Tables":
             if not db_details:
                 raise ValueError("Table Election 'All Tables' found no tables in scope: check the catalogs, schemas and tables in "
