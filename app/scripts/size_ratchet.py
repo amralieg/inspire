@@ -12,7 +12,7 @@ import sys
 SRC_EXT = (".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx")
 # Generated or non-src paths (regex on the repo-relative path); the agent's hand-written source is app/agent/agent/inspire_lib.py.
 EXCLUDE = re.compile(
-    r"(^|/)(tests?|__tests__|node_modules|dist)/|(^|/)test_[^/]*\.py$|_test\.py$|\.test\.|\.min\.|^app/agent/demos/|^app/backend/notebook_bundle\.js$"
+    r"(^|/)(tests?|__tests__|node_modules|dist)/|(^|/)test_[^/]*\.py$|_test\.py$|\.test\.|\.min\.|^app/agent/demos/|^app/backend/notebook_bundle\.js$|^app/inspire_lib\.py$"
 )
 BIG = 2000
 BASELINE = pathlib.Path(__file__).resolve().parent / "size_baseline.json"
