@@ -1847,7 +1847,7 @@ export default function ImplementWizard({
                     aria-pressed={freshness === option.id}
                     disabled={option.id === 'custom'}
                     onClick={() => setSpec((prev) => withFreshness(prev, option.id))}
-                    className={`px-4 py-1.5 text-xs font-medium border-e border-border last:border-e-0 ${freshness === option.id ? 'bg-primary-subtle text-primary' : 'bg-surface text-text-secondary hover:text-text-primary'}`}
+                    className={`px-4 py-1.5 text-xs font-medium border-e border-border last:border-e-0 ${freshness === option.id ? 'bg-primary-subtle text-db-red-fg' : 'bg-surface text-text-secondary hover:text-text-primary'}`}
                   >
                     {option.label}
                   </button>
@@ -2551,7 +2551,7 @@ function SegmentButton({ on, disabled = false, onClick, option, children }) {
       aria-pressed={on}
       disabled={disabled}
       onClick={onClick}
-      className={`px-3 py-1 text-xs font-medium border-e border-border last:border-e-0 disabled:cursor-not-allowed ${on ? 'bg-primary-subtle text-primary' : 'bg-surface text-text-secondary hover:text-text-primary'}`}
+      className={`px-3 py-1 text-xs font-medium border-e border-border last:border-e-0 disabled:cursor-not-allowed ${on ? 'bg-primary-subtle text-db-red-fg' : 'bg-surface text-text-secondary hover:text-text-primary'}`}
     >
       {children}
     </button>
@@ -3488,7 +3488,7 @@ function AppLookStep({ spec, look, lookError, onLookRetry, palette, title, stake
                   data-option={t.id}
                   aria-pressed={chosen.theme === t.id}
                   onClick={() => onLook('theme', t.id)}
-                  className={`px-4 py-1.5 text-xs font-medium border-e border-border last:border-e-0 ${chosen.theme === t.id ? 'bg-primary-subtle text-primary' : 'bg-surface text-text-secondary hover:text-text-primary'}`}
+                  className={`px-4 py-1.5 text-xs font-medium border-e border-border last:border-e-0 ${chosen.theme === t.id ? 'bg-primary-subtle text-db-red-fg' : 'bg-surface text-text-secondary hover:text-text-primary'}`}
                 >
                   {t.label}
                 </button>

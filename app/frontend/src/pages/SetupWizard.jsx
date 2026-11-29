@@ -295,7 +295,7 @@ export default function SetupWizard({ settings, update, onComplete }) {
               <button
                 onClick={() => s.index < step && setStep(s.index)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-transparent text-xs font-medium transition-colors ${
-                  s.index === step ? 'border-primary bg-primary-subtle text-primary' :
+                  s.index === step ? 'border-primary bg-primary-subtle text-db-red-fg' :
                   s.index < step ? 'bg-success/10 text-success-fg cursor-pointer hover:bg-success/20' :
                   'bg-bg-subtle text-text-tertiary'
                 }`}

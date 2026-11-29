@@ -171,6 +171,7 @@
   --t-danger-fg: #FA9090;
   --t-info-fg: #7DB5FB;
   --t-db-red-fg: #FF7D69;
+  --t-focus-inset: var(--t-text-primary);
 
   --t-scrollbar-thumb: rgba(255, 255, 255, 0.1);
   --t-scrollbar-hover: rgba(255, 255, 255, 0.2);
@@ -204,11 +205,11 @@ body {
     outline-style: solid;
   }
   :is(.overflow-hidden, .overflow-auto, .overflow-x-auto, .overflow-y-auto, .overflow-x-hidden, .overflow-y-hidden, .overflow-clip) :not([type=checkbox], [type=radio], a, button) {
-    outline-color: currentColor;
+    outline-color: var(--t-focus-inset, currentColor);
     outline-offset: -4px;
   }
   :is(.overflow-hidden, .overflow-auto, .overflow-x-auto, .overflow-y-auto, .overflow-x-hidden, .overflow-y-hidden, .overflow-clip) :is(a, button) {
-    outline-color: currentColor;
+    outline-color: var(--t-focus-inset, currentColor);
     outline-offset: -2px;
   }
   :where(p, li, dt, dd, h1, h2, h3, h4, h5, h6, caption, figcaption, blockquote, summary, legend, textarea) {
