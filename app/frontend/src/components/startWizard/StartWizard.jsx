@@ -45,7 +45,8 @@ function GuidedStep({ id, props }) {
     if (load) load().then((mod) => { if (live && mod.default) setLoaded(() => mod.default); }).catch(() => {});
     return () => { live = false; };
   }, [load]);
-  if (Loaded) return <Loaded {...props} />;
+  // RunsPlanStep marks itself runsPlan; the shell keeps the step id (runs) on a wrapper so both names find it.
+  if (Loaded) return id === 'runs' ? <div data-wiz-step="runs"><Loaded {...props} /></div> : <Loaded {...props} />;
   return (
     <section data-wiz-step={id} className="space-y-4">
       <h3 className="text-base font-bold text-text-primary">{GUIDED_TITLE[id]}</h3>
