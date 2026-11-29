@@ -29,6 +29,8 @@ async function openWizard(state, mount) {
   await dialog.waitFor({ timeout: 15000 });
   await dialog.locator('[data-wiz-path="discover"]').click();
   await next(dialog).click();
+  await dialog.locator('[data-wiz-kind="choose"]').click();
+  await next(dialog).click();
   await dialog.locator('[data-wiz-step="business"]').getByPlaceholder(BUSINESS).fill('Example Co');
   await next(dialog).click();
   await dialog.locator('[data-wiz-step="data"]').waitFor({ timeout: 10000 });
@@ -46,7 +48,6 @@ test('REQ-585 8: choose myself, a picked dev-looking catalog shows the warning a
   const { made } = ui;
   try {
     const data = dialog.locator('[data-wiz-step="data"]');
-    await data.locator('[data-wiz-data-choice="choose"]').click();
     await data.locator('button[title="main"]').click();
     await until(async () => !(await next(dialog).isDisabled()), 'a catalog is picked', 15000);
     assert.equal(await dialog.locator('[data-wiz-dev-warning]').count(), 0, 'a production name shows no warning (must-keep)');
@@ -95,7 +96,6 @@ test('REQ-585 9: while a Let Inspire Decides launch labels the tables, the wizar
   const { ui, dialog } = await openWizard(EMPTY, mount);
   try {
     const data = dialog.locator('[data-wiz-step="data"]');
-    await data.locator('[data-wiz-data-choice="choose"]').click();
     await data.locator('button[title="main"]').click();
     await toReview(dialog);
     await dialog.locator('[data-wiz-start]').click();
