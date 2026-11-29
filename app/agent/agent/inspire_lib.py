@@ -39397,6 +39397,11 @@ class DatabricksInspire:
             unserved = list(getattr(self, "unserved_use_case_requests", None) or [])
             if unserved:
                 results["unserved_use_case_requests"] = unserved
+            planned_missing = list(getattr(self, "run_plan_missing_tables", None) or [])
+            if planned_missing:
+                results["missing_tables"] = planned_missing
+            if getattr(self, "run_plan_end_reason", ""):
+                results["run_end_reason"] = self.run_plan_end_reason
             results["metadata_unavailable"] = metadata_report
             results["llm_endpoint_health"] = endpoint_health
             gate_drops = self._quality_gate_drop_list(results)
@@ -39547,6 +39552,8 @@ class DatabricksInspire:
     def raise_if_empty_discovery(self):
         """A Discover run that ends with no use case failed, unless use cases were found and only the user's quality bar
         kept them out."""
+        if getattr(self, "run_plan_end_reason", ""):
+            return
         if self.operation != "Discover Use Cases" or self.json_file_path or self.discovered_use_case_count():
             return
         if int((getattr(self, "quality_bar_outcome", None) or {}).get("found") or 0):
@@ -39729,6 +39736,9 @@ class DatabricksInspire:
             check = inspire_coverage_check(coverage_ledger)
             if not check["complete"]:
                 warnings.append(f"the coverage ledger is missing {check['expected'] - check['recorded']} of {check['expected']} dispositions")
+        planned_missing = list(getattr(self, "run_plan_missing_tables", None) or [])
+        if planned_missing:
+            warnings.append(f"missing tables: {', '.join(planned_missing)}")
         if lost:
             warnings.append(f"{inspire_plural(len(lost), 'table')} without metadata stayed out of the analysis: "
                             + self._metadata_unavailable_listing(lost))
@@ -46345,6 +46355,81 @@ Start your response with the CSV header line: use_case_id,domain
             uc["Subdomain"] = mapping.get(str(uc.get("No", "")), subs[0])
         return use_cases
 
+    def _planned_tables_missing(self) -> list:
+        """REQ-587 G6: the planned tables (core and context, plan order) that no longer exist. One information_schema query per catalog
+        covers all its planned tables; a catalog that cannot be read leaves its tables unchecked, never missing."""
+        plan = self.run_plan or {}
+        planned = []
+        for fqn in list(plan.get("core_tables") or []) + list(plan.get("context_tables") or []):
+            parts = parse_three_level_name(str(fqn or ""))
+            if all(parts):
+                planned.append((str(fqn), tuple(inspire_normalize_identifier(str(part)).lower() for part in parts)))
+        by_catalog = defaultdict(list)
+        for fqn, key in planned:
+            by_catalog[key[0]].append(key)
+        existing = set()
+        unchecked = set()
+        for catalog, keys in by_catalog.items():
+            schema_sql, params = _sql_in_list_params(sorted({k[1] for k in keys}), "s")
+            table_sql, table_params = _sql_in_list_params(sorted({k[2] for k in keys}), "t")
+            params.update(table_params)
+            try:
+                rows = _metadata_rows(
+                    self.spark,
+                    f"SELECT DISTINCT table_schema, table_name FROM {inspire_quote_identifier(catalog)}.`information_schema`.`tables` "
+                    f"WHERE lower(table_schema) IN ({schema_sql}) AND lower(table_name) IN ({table_sql})",
+                    args=params, logger=self.logger, context=f"run plan table check {catalog}")
+                found = {(catalog, str(r.table_schema).lower(), str(r.table_name).lower()) for r in rows}
+            except SparkWorkCancelled:
+                raise
+            except Exception as e:
+                self.logger.warning(f"[RUN-PLAN] cannot check which tables of catalog {catalog} exist ({redact_error(e)}); "
+                                    f"its planned tables are scanned as planned")
+                unchecked.add(catalog)
+                continue
+            existing.update(found)
+        return [fqn for fqn, key in planned if key[0] not in unchecked and key not in existing]
+
+    def _start_run_plan(self) -> bool:
+        """REQ-587 G6: before any LLM call or scan, list the planned tables that were dropped or renamed. The run goes on with the rest.
+        With no core table left it ends clean (plan done, no use case); returns True then."""
+        if not getattr(self, "run_plan", None):
+            return False
+        missing = self._planned_tables_missing()
+        self.run_plan_missing_tables = missing
+        if not missing:
+            return False
+        listing = ", ".join(missing)
+        self.logger.warning(f"[RUN-PLAN FIRED] missing tables: {listing}; the run goes on without them")
+        log_print(f"missing tables: {listing}", level="WARNING")
+        core = [str(t) for t in self.run_plan.get("core_tables") or []]
+        if any(t not in missing for t in core):
+            return False
+        reason = f"none of the planned tables exist any more: {', '.join(core)}"
+        self.run_plan_end_reason = reason
+        self.logger.warning(f"[RUN-PLAN FIRED] {reason}")
+        log_print(reason, level="WARNING")
+        self._emit_pipeline_status(stage_name="Initialization", step_name="Run Plan", sub_step_name="Planned tables", message=reason,
+                                   status="ended_warning", progress_increment=1.0, result_json={"missing_tables": missing})
+        self._merge_run_outcome_into_results()
+        writer = getattr(self, "atomic_writer", None)
+        if writer is not None and hasattr(writer, "set_run_plan_status"):
+            writer.set_run_plan_status("done")
+        try:
+            self._upload_log_file()
+        except Exception as e:
+            self.logger.warning(f"The run log could not be uploaded: {redact_error(e)}")
+        return True
+
+    def _without_missing_plan_tables(self, columns):
+        """REQ-587 G6: a scanned batch minus the planned tables found missing at the start."""
+        missing = {tuple(inspire_normalize_identifier(str(p)).lower() for p in parse_three_level_name(t))
+                   for t in getattr(self, "run_plan_missing_tables", None) or []}
+        if not missing or not columns:
+            return columns
+        return [c for c in columns
+                if tuple(inspire_normalize_identifier(str(p)).lower() for p in c[:3]) not in missing]
+
     def _run_core(self):
         import time
         self._run_start_time = time.time()
@@ -46523,6 +46608,9 @@ Start your response with the CSV header line: use_case_id,domain
 
         # === NORMAL PATH: Generate use cases from metadata ===
 
+        if self._start_run_plan():
+            return
+
         # === NEW: Call Business Context Worker first ===
         self.logger.info("=" * 80)
         self.logger.info("🚀 STEP 1: EXTRACTING BUSINESS CONTEXT, STRATEGIC GOALS, AND PRIORITIES")
@@ -46666,6 +46754,10 @@ Start your response with the CSV header line: use_case_id,domain
                         if batch_columns is None:
                             # No more tables available
                             break
+
+                        batch_columns = self._without_missing_plan_tables(batch_columns)
+                        if not batch_columns:
+                            continue
 
                         batch_columns = self._augment_columns_with_foreign_keys(batch_columns)
 
@@ -62271,7 +62363,7 @@ class JobLauncher:
             batch = self.data_loader.getNextTables(self.scan_parallelism)
             if batch is None:
                 break
-            columns.extend(self._augment_columns_with_foreign_keys(batch))
+            columns.extend(self._without_missing_plan_tables(self._augment_columns_with_foreign_keys(batch)))
         self._report_metadata_unavailable()
         return columns
 
@@ -62324,6 +62416,8 @@ class JobLauncher:
                                            lambda row: int(row["input_no"]))
         if not inputs:
             raise RuntimeError(f"No typed use cases for session {self.session_id} in {self._match_ref(MATCH_INPUT_TABLE)}; add them first.")
+        if self._start_run_plan():
+            return
         columns = self._match_scan()
         if not columns:
             raise RuntimeError("Match Use Cases found no tables to match against: check the UC Metadata widget")
