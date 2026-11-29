@@ -140,12 +140,12 @@ test('4: the row Build MVP opens the Genie MVP wizard and the row Generate docs 
   } finally { await ui.close(); }
 });
 
-test('5: a use case with no value shows the dashed Calculate value box, and it opens the calculator for that use case', async () => {
+test('5: a use case with no value shows the solid red Calculate value box (REQ-593 B1), and it opens the calculator for that use case', async () => {
   const { ui, page, row } = await openReview();
   try {
     const calc = row('N01-U04').locator('[data-value-calculate]');
     await calc.waitFor({ timeout: 10000 });
-    assert.equal(await calc.evaluate((e) => getComputedStyle(e).borderTopStyle), 'dashed');
+    assert.equal(await calc.evaluate((e) => getComputedStyle(e).borderTopStyle), 'solid');
     assert.match(await calc.innerText(), /Calculate value/i);
     assert.equal(await row('N01-U01').locator('[data-value-calculate]').count(), 0, 'a valued use case shows its amount, not Calculate');
     await calc.click();

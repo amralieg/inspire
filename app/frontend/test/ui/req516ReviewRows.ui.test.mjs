@@ -68,7 +68,7 @@ test('1: a row with a 2-line statement is 140-180px tall at 1440', async () => {
   } finally { await ui.close(); }
 });
 
-test('2: the score box is uncoloured, the value box is a neutral card (REQ-576), value text >= 4.5:1 in light and dark', async () => {
+test('2: the score box is uncoloured, the value box is solid red (REQ-593 B1), white text >= 4.5:1 in light and dark', async () => {
   const { ui, page, row } = await openReview();
   try {
     for (const dark of [false, true]) {
@@ -76,9 +76,9 @@ test('2: the score box is uncoloured, the value box is a neutral card (REQ-576),
       const score = await paints(row('N01-U01').locator('[data-score-box]'));
       const value = await paints(row('N01-U01').locator('[data-value-box]'));
       assert.notEqual(score.bg, score.primary, `score box is not the primary colour (dark=${dark})`);
-      // REQ-576 (supersedes the REQ-516 red fill): the value box is a neutral card like the score box, never the primary token, with a strong-ink amount.
-      assert.notEqual(value.bg, value.primary, `value box is not the primary token (dark=${dark})`);
-      assert.notDeepEqual(rgb(value.text), [255, 255, 255], `value amount is ink, not white (dark=${dark})`);
+      // REQ-593 B1 (supersedes REQ-576): the value box is solid brand red with a white amount.
+      assert.ok(rgb(value.bg)[0] > rgb(value.bg)[1] + 60, `value box is red (dark=${dark})`);
+      assert.deepEqual(rgb(value.text), [255, 255, 255], `value amount is white (dark=${dark})`);
       const c = contrast(rgb(value.text), rgb(value.bg));
       assert.ok(c >= 4.5, `ink on the value box ${c.toFixed(2)}:1 >= 4.5 (dark=${dark})`);
     }
