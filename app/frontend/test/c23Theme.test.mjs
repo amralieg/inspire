@@ -50,15 +50,16 @@ test('app dark body and secondary text meet AA on every solid surface', () => {
   }
 });
 
-test('shell dark palettes use the Omnigent surfaces and keep AA text', () => {
+test('shell dark palettes use the D-UI10-DARK grey surfaces and keep AA text', () => {
   for (const [name, p] of Object.entries(PALETTES)) {
     const b = p.dark.base;
-    assert.equal(b.bg, '#0f0c19', `${name} bg`);
+    assert.equal(b.bg, '#232327', `${name} bg`);
     if (name === 'mono') continue;
-    assert.equal(b.card, '#1a1724', `${name} card`);
-    assert.equal(b.well, '#25232e', `${name} well`);
-    assert.equal(b.panel, '#13101d', `${name} panel`);
-    assert.equal(b.line, '#27292b', `${name} line`);
+    assert.equal(b.card, '#2a2a2f', `${name} card`);
+    assert.equal(b.well, '#313137', `${name} well`);
+    assert.equal(b.panel, '#1e1e22', `${name} panel`);
+    assert.equal(b.line, '#707078', `${name} line`);
+    assert.ok(ratio(b['line-strong'], b.bg) >= ratio(b.line, b.bg), `${name} line-strong is fainter than line`);
     for (const s of ['bg', 'card', 'well', 'panel']) {
       for (const f of ['ink', 'muted']) {
         const r = ratio(b[f], b[s]);
