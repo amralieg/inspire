@@ -75,3 +75,12 @@ test('AT2 CUJ2 control: a colleague who can read every table of the scope opens 
   const got = await S.request('GET', one('/api/inspire/session'), { person: W.COLLEAGUE });
   assert.equal(got.status, 200, got.text.slice(0, 240));
 });
+
+test('a first-run database with no use case table answers genie-progress as 0 of 0, with no SQL text (RC9-A-05)', async () => {
+  S.reset({ sessionLaunchers: { 123: W.LAUNCHER }, sqlHook: (sql) => (/selected_total/.test(sql)
+    ? { statement_id: 's1', status: { state: 'FAILED', error: { message: `[TABLE_OR_VIEW_NOT_FOUND] The table or view cat.sch.__inspire_usecases cannot be found. ${sql}` } } } : null) });
+  const got = await S.request('GET', `/api/inspire/genie-progress?${W.DB}&session_id=123&use_case_ids=N01-U01`, { person: W.LAUNCHER });
+  assert.equal(got.status, 200, got.text);
+  assert.equal(got.data.selected_total, 0);
+  assert.doesNotMatch(got.text, /TABLE_OR_VIEW_NOT_FOUND|SELECT/);
+});
