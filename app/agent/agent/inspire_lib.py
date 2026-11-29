@@ -2962,6 +2962,7 @@ NUMERIC_CLAIM_RE = re.compile(
 
 # --- Databricks SDK Imports for Notebook Creation ---
 from databricks.sdk import WorkspaceClient
+from databricks.sdk.config import Config
 from databricks.sdk.service import workspace
 
 # --- Global Configuration ---
@@ -4331,14 +4332,21 @@ def _llm_chat_client(timeout_seconds):
     with _LLM_CHAT_CLIENTS_LOCK:
         client = _LLM_CHAT_CLIENTS.get(seconds)
         if client is None:
-            client = _LLM_CHAT_CLIENTS[seconds] = WorkspaceClient(http_timeout_seconds=seconds, retry_timeout_seconds=1)
+            client = _LLM_CHAT_CLIENTS[seconds] = WorkspaceClient(config=Config(http_timeout_seconds=seconds, retry_timeout_seconds=1))
     return client
 
 
+def _llm_chat_route(endpoint, body) -> tuple:
+    """(path, body) of a chat call: a system.ai model service (REQ-422) is Unity Gateway chat completions by model name."""
+    if str(endpoint).startswith(UNITY_GATEWAY_MODEL_SERVICE_SCHEMA):
+        return UNITY_GATEWAY_MLFLOW_PATH + "/chat/completions", {**body, "model": endpoint}
+    return f"/serving-endpoints/{endpoint}/invocations", body
+
+
 def _llm_chat_invoke(endpoint, body, timeout_seconds=None) -> dict:
-    """POST /serving-endpoints/<endpoint>/invocations with the default workspace auth; the HTTP call has its own timeout."""
+    path, body = _llm_chat_route(endpoint, body)
     return _llm_chat_client(timeout_seconds).api_client.do(
-        "POST", f"/serving-endpoints/{endpoint}/invocations", body=body,
+        "POST", path, body=body,
         headers={"Accept": "application/json", "Content-Type": "application/json"})
 
 
@@ -65242,7 +65250,7 @@ class JobLauncher:
         endpoints = implement_vision_endpoints()
         for endpoint in [e for e in endpoints if e not in refused] + [e for e in endpoints if e in refused]:
             try:
-                verdict = implement_vision_verdict(self._implement_api("POST", f"/serving-endpoints/{endpoint}/invocations", body=body))
+                verdict = implement_vision_verdict(self._implement_api("POST", *_llm_chat_route(endpoint, body)))
             except Exception as error:
                 reason = redact_error(error)[:200]
                 if implement_vision_refused(error):
