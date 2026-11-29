@@ -37,6 +37,7 @@ const ResultsPage = lazy(LATER_PAGES.results);
 const ImplementPage = lazy(LATER_PAGES.implement);
 const BareBuildPage = lazy(() => import('./pages/BareBuildPage'));
 const RunPage = lazy(LATER_PAGES.run);
+const RunsPage = lazy(() => import('./pages/RunsPage'));
 
 function preloadLaterPages() {
   Object.values(LATER_PAGES).forEach((load) => load().catch(noop));
@@ -672,6 +673,12 @@ export default function App() {
         {page === 'implement' && !implementSessionId && (
           <ErrorBoundary key="implement-bare">
             <BareBuildPage settings={pageSettings} onPick={pickBuildRun} onReview={() => nav(REVIEW_TAB)} />
+          </ErrorBoundary>
+        )}
+
+        {page === 'runs' && (
+          <ErrorBoundary key="runs">
+            <RunsPage settings={settings} sessionId={sessionId ? String(sessionId) : ''} onOpen={(run) => { setSessionId(run.session_id); setRunId(run.job_run_id || null); nav('monitor'); }} />
           </ErrorBoundary>
         )}
 

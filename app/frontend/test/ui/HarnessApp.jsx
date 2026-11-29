@@ -103,6 +103,7 @@ function HarnessContent({ open, discoveryType, step, run }) {
   if (open === 'app') return <App />;
   if (open === 'card') return <CardHarness />;
   if (open === 'run') return <RunHarness />;
+  if (open === 'runs') return <RunsHarness step={step} />;
   if (open === 'results') return <ResultsHarness />;
   if (open === 'landing') return <LandingHarness />;
   if (open === 'choose') return <ChooseHarness />;
@@ -130,6 +131,28 @@ function HarnessContent({ open, discoveryType, step, run }) {
   }
   if (open === 'showcaseBar') return <ShowcaseBar showcase={{ title: 'Demo title', summary: 'A summary.' }} onGetStarted={() => {}} onLeave={() => {}} />;
   return <PageHarness open={open} discoveryType={discoveryType} step={step} />;
+}
+
+// The glob keeps the harness bundle building before RunsPage.jsx exists (its tests then fail on the missing page, not on the bundle).
+const RUNS_MODULE = Object.values(import.meta.glob('../../src/pages/RunsPage.jsx', { eager: true }))[0] || {};
+const RunsPage = RUNS_MODULE.default || (() => <p>RunsPage.jsx is missing</p>);
+const SharedFindingNote = RUNS_MODULE.SharedFindingNote || (() => null);
+// d6b (REQ-587): the Runs page, and the shared-finding notes a session card carries.
+function RunsHarness({ step }) {
+  const [opened, setOpened] = useState('');
+  const cards = [
+    { id: 'uc-1', name: 'One' },
+    { id: 'uc-2', name: 'Two', merged_into: 'uc-1' },
+    { id: 'uc-3', name: 'Three', cross_domain: true },
+  ];
+  return (
+    <ThemeProvider>
+      {step === 'cards'
+        ? cards.map((c) => <div key={c.id} data-card={c.id}><SharedFindingNote card={c} cards={cards} onOpenCard={(id) => setOpened(id)} /></div>)
+        : <RunsPage settings={SETTINGS} sessionId="5001" onOpen={(run) => setOpened(run.plan_id)} />}
+      <output aria-label="Opened">{opened}</output>
+    </ThemeProvider>
+  );
 }
 
 function RunHarness() {
