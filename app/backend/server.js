@@ -66,6 +66,7 @@ const { registerMacroRoutes } = require('./macroRoutes');
 const { registerWizPlanRoutes } = require('./lib/wizPlanRoutes');
 const { registerMatchRoutes } = require('./lib/matchRoutes');
 const { registerRunPlanRoutes } = require('./lib/runPlans');
+const { registerScopeDomainsRoute } = require('./lib/scopeDomains');
 const { registerCandidateRoutes } = require('./lib/candidateRoutes');
 const { createLabelProgress, registerLabelProgressRoute } = require('./lib/labelProgress');
 const { loadSessionList, loadSessionOverviews, sessionListCap, SESSION_LIST_CAP } = require('./lib/reviewFigures');
@@ -3675,6 +3676,7 @@ async function wizReadRun(req, runId) {
 const wizDeps = { requireToken, executeSql, ensureTableColumns, sqlResultToObjects, chatModel: wizChatModel, launchRun: wizLaunchRun, readRun: wizReadRun, now: () => new Date() };
 registerWizPlanRoutes(app, wizDeps);
 registerMatchRoutes(app, wizDeps);
+registerScopeDomainsRoute(app, wizDeps);
 registerCandidateRoutes(app, wizDeps);
 // d6 (REQ-587): the run plan store and launcher queue. The timer, and a run of someone else, use a request of the App's own that names the owner as the launcher.
 async function wizCancelRun(req, runId) {

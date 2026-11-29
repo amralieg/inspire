@@ -268,6 +268,9 @@ function ChooseHarness() {
 // c33 (REQ-577, REQ-578, REQ-579): one lane B or C wizard step alone. The draft starts from window.__WIZ_DRAFT__ (a test init script);
 // "Wizard draft" shows it as JSON, "Step ready" shows the last onReady value, "Harness start" runs the registered start.
 const WIZ_STEPS = { links: LinksStep, find: FindDataStep, plan: PlanStep, usecases: MatchUseCasesStep, matchReview: MatchReviewStep };
+// REQ-587 W6: the glob keeps the bundle building before DomainsStep.jsx exists (the test then fails on the missing step).
+const DOMAINS_STEP = Object.values(import.meta.glob('../../src/components/startWizard/DomainsStep.jsx', { eager: true }))[0]?.default || null;
+if (DOMAINS_STEP) WIZ_STEPS.domains = DOMAINS_STEP;
 export const WIZ_HARNESS_PARAMS = { '00_business_name': 'Example Co', '01_uc_metadata': 'main', '04_table_election': 'All Tables', '02_operation_hint': '', '05_discovery_type': 'Standard', '06_use_cases_quality': 'Standard',
   '14_session_id': '', '15_operation': 'Discover Use Cases' };
 
