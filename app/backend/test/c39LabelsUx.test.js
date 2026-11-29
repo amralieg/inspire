@@ -21,14 +21,14 @@ const ME = 'launcher@example.com';
 const tablesIn = (schema, n) => Array.from({ length: n }, (_, i) => ({ fqn: `main.${schema}.t${String(i + 1).padStart(3, '0')}`, comment: '', columns: [{ name: 'id', type: 'bigint' }] }));
 const FAST = tablesIn('fast', 300);
 const SLOW = tablesIn('slow', 300);
-// A table prompt whose first table is in main.slow never answers; every other prompt answers at once.
+// A table prompt whose first schema header is main.slow never answers; every other prompt answers at once.
 function callModel({ prompt }) {
   if (/Classify each database (catalog|schema)/.test(prompt)) {
     const n = (prompt.match(/^\d+\. /gm) || []).length;
     return Promise.resolve(Array.from({ length: n }, (_, i) => `${i + 1}|p`).join('\n'));
   }
-  const lines = prompt.match(/^\d+\. main\.\w+\.\w+/gm) || [];
-  if (lines.length && /^\d+\. main\.slow\./.test(lines[0])) return new Promise(() => {});
+  const lines = prompt.match(/^\d+\. \w+/gm) || [];
+  if (lines.length && /^Schema main\.slow /m.test(prompt.slice(0, prompt.search(/^1\. /m)))) return new Promise(() => {});
   return Promise.resolve(lines.map((_l, i) => `${i + 1}|p|t`).join('\n'));
 }
 function deps(written) {
