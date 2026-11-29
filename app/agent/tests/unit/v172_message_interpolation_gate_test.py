@@ -32,6 +32,9 @@ CATEGORIES = {
 }
 REVIEWED = {
     'count': {
+        # REQ-591: use cases closed so far in a streamed reply and the parsed total, both counts Inspire computes.
+        ('_generate_use_case_reply', 'len(full)'),
+        ('_generate_use_case_reply', "state['rows']"),
         ('_call_ai_query_impl', '_attempt_timeout'),
         # REQ-181: the Genie round number of the App page check, an integer the loop counts.
         ('_implement_page_file', "turn.get('round')"),
@@ -114,6 +117,8 @@ REVIEWED = {
         ('online', 'state'),
     },
     'config': {
+        # REQ-591: the prompt template key Inspire passes to the streamed call (stream_worker callers pass PROMPT_TEMPLATES keys).
+        ('stream_worker', 'worker_prompt_path'),
         # REQ-587: the run type is one of INSPIRE_RUN_TYPES (inspire_lib.py:3103, callers 38653 and 62979 pass constants).
         ('inspire_run_type_check', 'run_type'),
         # REQ-587: the candidate source is the literal "generated" or "user" (inspire_lib.py:3123, caller 63012).
