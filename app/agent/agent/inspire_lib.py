@@ -4385,7 +4385,7 @@ def _ai_query_rows(spark_session, endpoint, prompt_text, max_output_tokens, temp
         pass
     if log_attempt is not None:
         log_attempt.settle("success", text)
-    return [types.SimpleNamespace(ai_response=text, usage=usage)]
+    return [types.SimpleNamespace(ai_response=text, usage=usage if isinstance(response, dict) and response.get("usage") else None)]
 
 
 _AILOG_CALL = threading.local()
