@@ -8,7 +8,8 @@ from v130_theme_assignment_test import grouped, inst_with, logged, portfolio
 
 def test_the_prompt_sizes_the_themes_to_the_portfolio(agent_ns):
     template = agent_ns["PROMPT_TEMPLATES"]["THEME_ASSIGNMENT_PROMPT"]
-    assert "Name {theme_budget}, so most themes hold 2 to 6 use cases" in template
+    assert "Name [theme_budget], so most themes hold 2 to 6 use cases" in template
+    assert "[theme_budget]: {theme_budget}" in template
     assert "merge the closest questions of one kind of method into one theme" in template
     budget = agent_ns["DatabricksInspire"]._theme_budget
     assert [budget(n) for n in (12, 24, 29, 32, 100, 177)] == [3, 6, 8, 8, 25, 45]

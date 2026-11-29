@@ -109,7 +109,8 @@ def test_generation_sends_the_checklist_for_the_batch_tables_after_the_preamble(
     agent.prompt_templates = dict(agent_ns["PROMPT_TEMPLATES"])
     rendered = agent._load_and_format_prompt("BASE_USE_CASE_GEN_PROMPT", obj.ai_agent.calls[0]["vars"])
     assert rendered.startswith(agent_ns["USER_DIRECTIVE_SUPREMACY_PREAMBLE"])
-    assert rendered.index("##### 1b.") < rendered.index("##### 1c. Kinds this data supports") < rendered.index("### 4. CSV ROW PATTERN")
+    assert rendered.index("### 4. CSV ROW PATTERN") < rendered.index("##### 1b.") < rendered.index("##### 1c. Kinds this data supports")
+    assert rendered.index("<<<INSPIRE_CACHE_BREAK>>>") < rendered.index("##### 1c.")
 
 
 def test_the_size_check_counts_the_checklist():
