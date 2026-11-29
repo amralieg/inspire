@@ -27,6 +27,9 @@ ARABIC_TITLE = "توقع الطلب اليومي لتقليل نفاد المخ�
 BUILT_IN_ENGLISH_HEADERS = ("ID", "Business Domain", "Subdomain", "Use Case", "Subtitle", "Primary Table",
                             "Priority Reasons", "Quality Reasons", "Result Database", "Has Databricks AI",
                             "Best of Best Reason", "Elite Status", "Coverage Pick Reason", "Below Bar Reason")
+# REQ-466: the CSV carries the fixed columns only; these built-in headers are no longer exported.
+DROPPED_FROM_EXPORT = ("Primary Table", "Priority Reasons", "Quality Reasons", "Result Database", "Has Databricks AI",
+                       "Best of Best Reason", "Elite Status", "Coverage Pick Reason", "Below Bar Reason")
 
 
 @pytest.fixture
@@ -86,17 +89,10 @@ def test_arabic_csv_reason_columns_headers_and_values_are_arabic(ns):
     header, rows = csv_rows(obj)
     for english in BUILT_IN_ENGLISH_HEADERS:
         assert english not in header, english
-    by_id = {row[labels["sum_id"]]: row for row in rows}
-    elite, pick = by_id["N01-U01"], by_id["N01-U02"]
-    assert elite[labels["priority_reasons"]] == ARABIC_REASONS["Justification"]
-    assert elite[labels["quality_reasons"]] == ARABIC_REASONS["Quality Summary"]
-    assert elite[labels["doc_best_of_best_reason"]] == ARABIC_REASONS["best_of_best_reason"]
-    assert elite[labels["doc_has_genie_code"]] == labels["value_yes"] != "Y"
-    assert pick[labels["doc_has_genie_code"]] == labels["value_no"] != "N"
-    assert elite[labels["doc_elite_status"]] == labels["doc_elite_status_elite"] != "ELITE"
-    assert pick[labels["doc_elite_status"]] == labels["elite_coverage_pick"]
-    assert pick[labels["doc_coverage_pick_reason"]] == "اختيار لتغطية المجال يبقي المبيعات ممثلة"
-    assert elite[labels["doc_result_database"]] == "main.s.r_N01-U01"
+    for key in ("priority_reasons", "quality_reasons", "doc_best_of_best_reason", "doc_has_genie_code", "doc_elite_status",
+                "doc_coverage_pick_reason", "doc_result_database"):
+        assert labels[key] not in header, key
+    assert {row[labels["sum_id"]] for row in rows} == {"N01-U01", "N01-U02"}
 
 
 def test_arabic_csv_below_bar_status_reads_the_arabic_label_with_its_bar(ns):
@@ -106,11 +102,8 @@ def test_arabic_csv_below_bar_status_reads_the_arabic_label_with_its_bar(ns):
     below = portfolio["المبيعات"][1]
     below.update(elite_status="FALLBACK_BELOW_BAR", fallback_kind="tier", fallback_bar="High", fallback_reason="أقرب حالة للمعيار")
     obj._generate_csv_catalog("Arabic", "ar", portfolio, translations=labels)
-    _header, rows = csv_rows(obj)
-    row = {r[labels["sum_id"]]: r for r in rows}["N01-U02"]
-    expected = labels["elite_fallback_pick"].replace("{mode}", labels["value_mode_high"])
-    assert row[labels["doc_elite_status"]] == expected and "{mode}" not in expected
-    assert row[labels["doc_below_bar_reason"]] == "أقرب حالة للمعيار"
+    header, _rows = csv_rows(obj)
+    assert labels["doc_elite_status"] not in header and labels["doc_below_bar_reason"] not in header
 
 
 def test_english_csv_keeps_its_headers_and_status_codes(ns):
@@ -119,11 +112,8 @@ def test_english_csv_keeps_its_headers_and_status_codes(ns):
     obj._generate_csv_catalog("English", "en", {"Sales": english_portfolio()})
     header, rows = csv_rows(obj)
     for english in BUILT_IN_ENGLISH_HEADERS:
-        assert english in header, english
-    by_id = {row["ID"]: row for row in rows}
-    assert by_id["N01-U01"]["Has Databricks AI"] == "Y" and by_id["N01-U02"]["Has Databricks AI"] == "N"
-    assert by_id["N01-U01"]["Elite Status"] == "ELITE" and by_id["N01-U02"]["Elite Status"] == "DOMAIN_COVERAGE_PICK"
-    assert by_id["N01-U01"]["Priority Reasons"] == ENGLISH_REASONS["Justification"]
+        assert (english in header) == (english not in DROPPED_FROM_EXPORT), english
+    assert {row["ID"] for row in rows} == {"N01-U01", "N01-U02"}
 
 
 def test_every_built_in_export_header_has_a_translated_label(ns):
@@ -460,14 +450,10 @@ def test_arabic_csv_elite_columns_and_cadence_are_arabic(ns):
     obj = bilingual(ns)
     labels = arabic_labels(ns)
     obj._generate_csv_catalog("Arabic", "ar", arabic_elite_portfolio(ns), translations=labels)
-    _header, rows = csv_rows(obj)
-    row = {r[labels["sum_id"]]: r for r in rows}["N01-U01"]
-    for key, field in (("elite_verdict", "verdict_reason"), ("elite_decision", "decision"), ("elite_decision_owner", "decision_owner"),
-                       ("elite_kpi", "kpi"), ("elite_value_driver", "value_driver"), ("elite_build_path", "build_path"),
-                       ("elite_red_team_note", "red_team")):
-        assert row[labels[key]].startswith(f"نص عربي {field}"), key
-    assert row[labels["elite_cadence"]] == labels["value_cadence_weekly"] != "Weekly"
-    assert row[labels["elite_evidence_columns"]] == "main.s.sales.units_sold, main.s.sales.sale_date"
+    header, _rows = csv_rows(obj)
+    for key in ("elite_verdict", "elite_decision", "elite_decision_owner", "elite_kpi", "elite_value_driver", "elite_build_path",
+                "elite_red_team_note", "elite_cadence", "elite_evidence_columns"):
+        assert labels[key] not in header, key
 
 
 def test_english_csv_elite_columns_keep_the_english_assessment(ns):
@@ -475,8 +461,8 @@ def test_english_csv_elite_columns_keep_the_english_assessment(ns):
     obj._normalize_usecase = lambda usecase, name: usecase
     uc = make_uc("N01-U01", elite_status="ELITE", elite_assessment=elite_assessment(), _elite_decision_translated="ignored")
     obj._generate_csv_catalog("English", "en", {"Sales": [uc]})
-    _header, rows = csv_rows(obj)
-    assert rows[0]["Decision"] == "Reorder stock for each store every Monday" and rows[0]["Decision Cadence"] == "Weekly"
+    header, _rows = csv_rows(obj)
+    assert "Decision" not in header and "Decision Cadence" not in header
 
 
 def test_arabic_csv_rows_name_a_reason_left_in_english(ns):
@@ -484,11 +470,10 @@ def test_arabic_csv_rows_name_a_reason_left_in_english(ns):
     portfolio = arabic_portfolio()
     uc = portfolio["المبيعات"][0]
     uc["_translation_status"], uc["_untranslated_fields"] = "partial", ["Priority Reasons", "Elite Decision"]
-    expected = f"{labels['untranslated_notice']}: {labels['priority_reasons']}, {labels['elite_decision']}"
     obj = bilingual(ns)
     obj._generate_csv_catalog("Arabic", "ar", portfolio, translations=labels)
-    _header, rows = csv_rows(obj)
-    assert {r[labels["sum_id"]]: r for r in rows}["N01-U01"][labels["untranslated_notice"]] == expected
+    header, _rows = csv_rows(obj)
+    assert labels["untranslated_notice"] not in header  # both fields are dropped export columns, so nothing is left to name
 
 
 def test_the_arabic_json_carries_the_translated_elite_assessment(ns):
@@ -573,8 +558,8 @@ def test_a_translated_non_standard_cadence_reaches_the_arabic_csv_and_json(ns):
         return result
     obj = bilingual(ns)
     obj._generate_csv_catalog("Arabic", "ar", portfolio(), translations=labels)
-    _header, rows = csv_rows(obj)
-    assert {r[labels["sum_id"]]: r for r in rows}["N01-U01"][labels["elite_cadence"]] == "كل وردية"
+    header, _rows = csv_rows(obj)
+    assert labels["elite_cadence"] not in header
     obj = catalog_obj(ns, generate_choices=[])
 
     def pack(*a, **k):
@@ -606,12 +591,10 @@ def test_a_cadence_left_in_english_is_named_on_the_arabic_export_row_and_not_in_
     uc = portfolio["المبيعات"][0]
     uc["elite_assessment"] = dict(elite_assessment(), cadence=NON_STANDARD_CADENCE)
     uc["_translation_status"], uc["_untranslated_fields"] = "partial", ["Elite Decision Cadence"]
-    expected = f"{labels['untranslated_notice']}: {labels['elite_cadence']}"
     obj = bilingual(ns)
     obj._generate_csv_catalog("Arabic", "ar", portfolio, translations=labels)
-    _header, rows = csv_rows(obj)
-    row = {r[labels["sum_id"]]: r for r in rows}["N01-U01"]
-    assert row[labels["untranslated_notice"]] == expected and row[labels["elite_cadence"]] == NON_STANDARD_CADENCE
+    header, _rows = csv_rows(obj)
+    assert labels["untranslated_notice"] not in header and labels["elite_cadence"] not in header
     assert make_inspire(ns)._untranslated_notice(uc, labels, "Arabic") == ""
 
 

@@ -151,18 +151,13 @@ def written(obj, suffix):
     return data.decode("utf-8") if isinstance(data, bytes) else str(data)
 
 
-def test_csv_names_one_column_per_customer_level(docs):
+def test_csv_has_no_column_per_customer_level(docs):
     obj = level_obj(docs)
     headers, rows, _numeric = obj._catalog_export_table(portfolio())
-    at = headers.index("Strategic Goals Alignment")
-    assert headers[at + 1:at + 5] == ["Theme", "Ambition", "Outcome", "Focus Area"]
-    first, second = dict(zip(headers, rows[0])), dict(zip(headers, rows[1]))
-    assert (first["Theme"], first["Focus Area"]) == ("Customer", "Repeat buyers")
-    assert (second["Outcome"], second["Focus Area"]) == ("Cut stockouts", "")
+    assert not {"Theme", "Ambition", "Outcome", "Focus Area"} & set(headers)  # REQ-466: no customer level columns in the export
     obj._generate_csv_catalog("English", "en", portfolio())
     table = list(csv.reader(io.StringIO(written(obj, ".csv").lstrip("\ufeff"))))
-    assert {"Theme", "Ambition", "Outcome", "Focus Area"} <= set(table[0])
-    assert dict(zip(table[0], table[1]))["Ambition"] == "Win loyalty"
+    assert table[0] == headers
 
 
 def test_markdown_view_carry_each_customer_level(docs):
@@ -235,18 +230,15 @@ def test_the_app_kpi_check_fixture_matches_the_agent_and_covers_negated_sign_wor
     assert named["a positive word kept: positive amounts filtered with >= 0"]["problem"], "a bare positive still compares (must-exclude)"
 
 
-def test_a_level_named_like_a_built_in_column_keeps_its_name_and_the_built_in_takes_a_number(docs):
+def test_a_level_named_like_a_built_in_column_adds_no_export_column(docs):
     obj = level_obj(docs)
     obj.strategy_tree = docs["parse_strategic_context"](json.dumps(
         dict(FOUR_LEVELS, levels=["Theme", "Ambition", "Outcome", "Priority"], labels={})))
     headers, _rows, _numeric = obj._catalog_export_table(portfolio())
-    at = headers.index("Strategic Goals Alignment")
-    assert headers[at + 1:at + 5] == ["Theme", "Ambition", "Outcome", "Priority"], headers
-    assert headers.count("Priority") == 1 and "Priority (2)" in headers
+    assert not {"Theme", "Ambition", "Outcome", "Priority"} & set(headers), headers
     obj._generate_csv_catalog("English", "en", portfolio())
     table = list(csv.reader(io.StringIO(written(obj, ".csv").lstrip("\ufeff"))))
-    assert table[0][at + 1:at + 5] == ["Theme", "Ambition", "Outcome", "Priority"]
-    assert dict(zip(table[0], table[1]))["Priority"] == "Repeat buyers"
+    assert table[0] == headers
 
 
 def test_a_strategy_typed_in_and_a_strategy_file_give_the_same_user_levels(agent_ns):

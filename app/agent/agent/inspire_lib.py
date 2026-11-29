@@ -53501,13 +53501,15 @@ Only include entries for subdomains that need renaming. Start your response with
             return bool(str(t.get(self._DISPLAY_VALUE_KEYS[value]) or "").strip())
         return all(str(t.get(self._ALIGNMENT_VALUE_KEYS[part]) or "").strip() for part in (p.strip() for p in value.split(",")) if part)
 
-    def _untranslated_notice(self, uc: dict, t: dict, language: str, export: bool = False, absent: frozenset = frozenset()) -> str:
+    def _untranslated_notice(self, uc: dict, t: dict, language: str, export: bool = False) -> str:
         if language == "English":
             return ""
-        export_only = set() if export else {column for column, _key in (TranslationService._EXPORT_REASON_TRANSLATION_FIELDS
-                                                                         + TranslationService._ELITE_OPTIONAL_TRANSLATION_FIELDS)}
+        # The CSV (export) has no column for the Below Bar and Coverage Pick reasons; the documents show them.
+        export_only = {column for column, _key in (TranslationService._EXPORT_REASON_TRANSLATION_FIELDS
+                                                   + TranslationService._ELITE_OPTIONAL_TRANSLATION_FIELDS
+                                                   + (TranslationService._BELOW_BAR_TRANSLATION_FIELDS if export else ()))}
         fields = [f for f in (uc.get("_untranslated_fields") or [])
-                  if f and f not in export_only and f not in absent and not self._shown_through_labels(uc, f, t)]
+                  if f and f not in export_only and not self._shown_through_labels(uc, f, t)]
         if not fields:
             return ""
         notice = t.get("untranslated_notice", TranslationService.ENGLISH_TRANSLATIONS["untranslated_notice"])
@@ -54414,11 +54416,11 @@ Only include entries for subdomains that need renaming. Start your response with
     _EXPORT_YES_NO_KEYS = {"Y": "value_yes", "N": "value_no"}
 
     def _export_columns(self, show_elite: bool, show_value: bool = False, t: dict = None, language: str = "English",
-                        show_grouping: bool = False, data_filter_columns: tuple = ()) -> list:
+                        show_grouping: bool = False, data_filter_columns: tuple = (), terms: bool = True, levels: bool = True) -> list:
         english = language == "English"
         t = {} if english else (t or {})
         label = lambda key: self._doc_text(t, key, language)
-        labels = self._strategy_fact_labels(label, path_fact=False)
+        labels = self._strategy_fact_labels(label, path_fact=False) if terms else {}
         not_scored = self.NOT_SCORED_LABEL if english else label("doc_not_scored")
         missing = "N/A" if english else label("doc_not_provided")
         words = self._doc_words(t, language)
@@ -54505,7 +54507,7 @@ Only include entries for subdomains that need renaming. Start your response with
                 columns.append((header, text(source, translate=self._translate_display_value), False))
             else:
                 columns.append((header, text(source), False))
-            if key == "strategic_goals_alignment":
+            if key == "strategic_goals_alignment" and levels:
                 level_columns = self._strategy_level_columns()
                 level_getters += [get for _header, get, _numeric in level_columns]
                 columns += level_columns
@@ -54560,9 +54562,13 @@ Only include entries for subdomains that need renaming. Start your response with
 
     def _catalog_export_table(self, grouped_data: dict, t: dict = None, language: str = "English") -> tuple:
         use_cases = self._ranked_use_cases(grouped_data)
-        build = lambda lang: self._export_columns(True, True, t if lang != "English" else {}, lang)
+        # The built-in names pick the fixed columns; the customer's own terms (KPIs as Measures) still head them. No level columns.
+        build = lambda lang, terms: self._export_columns(True, True, t if lang != "English" else {}, lang, terms=terms, levels=False)
         keep = set(self._EXPORT_FIXED_HEADERS)
-        columns = [column for (english, _g, _n), column in zip(build("English"), build(language)) if english in keep]
+        columns = [column for (english, _g, _n), column in zip(build("English", False), build(language, True)) if english in keep]
+        notice = lambda uc, _rank: self._untranslated_notice(uc, t or {}, language, export=True)
+        if language != "English" and any(notice(uc, None) for uc in use_cases):
+            columns = self._unique_headers(columns + [(self._doc_text(t or {}, "untranslated_notice", language), notice, False)])
         headers = [header for header, _get, _numeric in columns]
         numeric_cols = {i for i, (_header, _get, numeric) in enumerate(columns) if numeric}
         rows = [[get(uc, rank) for _header, get, _numeric in columns] for rank, uc in enumerate(use_cases, start=1)]

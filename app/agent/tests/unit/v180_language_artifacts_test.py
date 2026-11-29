@@ -59,7 +59,7 @@ def test_arabic_csv_has_a_byte_order_mark_and_arabic_headers(ns):
     header, body = rows[0], rows[1]
     assert header[0] == labels["sum_id"] and labels["usecase"] in header
     assert body[header.index(labels["usecase"])] == ARABIC_NAME
-    assert body[header.index(labels["quality_score_header"])] == labels["doc_not_scored"]
+    assert labels["quality_score_header"] not in header  # REQ-466: Quality Score is no longer exported
 
 
 def test_english_csv_keeps_its_headers_and_gains_the_byte_order_mark(ns):
@@ -69,7 +69,7 @@ def test_english_csv_keeps_its_headers_and_gains_the_byte_order_mark(ns):
     _path, data = written(obj, ".csv")
     assert data.startswith(b"\xef\xbb\xbf")
     header = next(csv.reader(io.StringIO(data.decode("utf-8-sig"))))
-    assert header == [h for h, _get, _numeric in obj._export_columns(False)]
+    assert header == list(obj._EXPORT_FIXED_HEADERS)
     assert header[:6] == ["ID", "Rank", "Business Domain", "Subdomain", "Use Case", "Subtitle"]
 
 
