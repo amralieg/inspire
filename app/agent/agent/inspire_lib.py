@@ -7865,15 +7865,25 @@ class InspireSessionScan:
         self.session_id = int(session_id)
         self._log = log or (lambda message: None)
 
-    def session_scan(self, harvest):
-        cached = self.backend.cache_get(self.session_id, "__session_scan__", "v1")
-        if cached is not None:
-            self._log("[SCAN-CACHE] hit session scan")
-            return cached
-        self._log("[SCAN] session scan")
-        value = harvest()
-        self.backend.cache_put(self.session_id, "__session_scan__", "v1", value)
-        return value
+    def scan_tables(self, fqns, fingerprint, fetch):
+        """The metadata of exactly these tables, cached per table (session_id + fqn + fingerprint(fqn)): a table an earlier run of
+        the session scanned is read from the cache, fetch(missing) -> {fqn: entry} scans the rest once. A table fetch returns no
+        entry for (no metadata) is never stored, so the next run tries again. Returns {fqn: entry} for the tables that have one."""
+        out, missing = {}, []
+        for fqn in fqns:
+            cached = self.backend.cache_get(self.session_id, "__meta__:" + fqn, fingerprint(fqn))
+            if cached is not None:
+                self._log(f"[SCAN-CACHE] hit {fqn}")
+                out[fqn] = cached
+            else:
+                missing.append(fqn)
+        if missing:
+            self._log(f"[SCAN] {', '.join(missing)}")
+            for fqn, entry in (fetch(missing) or {}).items():
+                if entry is not None and fqn in missing:
+                    self.backend.cache_put(self.session_id, "__meta__:" + fqn, fingerprint(fqn), entry)
+                    out[fqn] = entry
+        return {fqn: out[fqn] for fqn in fqns if fqn in out}
 
     def measure_table(self, fqn, fingerprint, measure):
         cached = self.backend.cache_get(self.session_id, fqn, fingerprint)
