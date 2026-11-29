@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser, openUi, until } from './uiSupport.mjs';
-import { DATA_TEXT, PRODUCTION_CATALOG_ADVICE, ROUTES, TABLE_ELECTION_BY_PLAN, WIZ_TITLE, WIZ_TITLE_MATCH } from '../../src/lib/startWizard.js';
+import { KIND_TEXT, PRODUCTION_CATALOG_ADVICE, ROUTES, TABLE_ELECTION_BY_PLAN, WIZ_TITLE, WIZ_TITLE_MATCH } from '../../src/lib/startWizard.js';
 import { PLAN } from './c33WizFixtures.mjs';
 
 test.after(closeBrowser);
@@ -18,7 +18,10 @@ const current = (dialog) => dialog.locator('ol[aria-label="Steps"] [aria-current
 const next = (dialog) => dialog.getByRole('button', { name: 'Next', exact: true });
 
 // The lane B and C steps are stubs on the base and real after the merge; these tests drive both (a real step's controls are used when present).
-const planMount = (app) => app.post(ROUTES.planSort, (_req, res) => res.json(PLAN));
+const planMount = (app) => {
+  app.post(ROUTES.planSort, (_req, res) => res.json(PLAN));
+  app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'main', schemas: 10, tables: 100 }] }));
+};
 async function openWizard(state = EMPTY) {
   const ui = await openUi('choose', state, '', { mount: planMount });
   await ui.page.locator('[data-start-new]').first().click();
@@ -27,19 +30,29 @@ async function openWizard(state = EMPTY) {
   return { ui, dialog };
 }
 
-async function toData(dialog) {
+// REQ-587 W1 -> W2: pick Discover, then Let me choose (today's flow); lands on Business.
+async function toChoose(dialog) {
   await dialog.locator('[data-wiz-path="discover"]').click();
   await next(dialog).click();
+  await dialog.locator('[data-wiz-step="kind"] [data-wiz-kind="choose"]').click();
+  await next(dialog).click();
+}
+
+async function toData(dialog) {
+  await toChoose(dialog);
   await dialog.locator('[data-wiz-step="business"]').getByPlaceholder(BUSINESS).fill('Example Co');
   await next(dialog).click();
   await dialog.locator('[data-wiz-step="data"]').waitFor({ timeout: 10000 });
 }
 
-test('REQ-577 3-4: Discover shows Start, Business, Data, Plan, Goals, Settings, Review; Business needs a name and keeps it (must-fail on the base)', async () => {
+test('REQ-577 3-4: Discover (Let me choose) shows Start, Which data?, Business, Data, Goals, Settings, Review; Business needs a name and keeps it (must-fail on the base)', async () => {
   const { ui, dialog } = await openWizard();
   try {
     await dialog.locator('[data-wiz-path="discover"]').click();
-    assert.deepEqual(await pillsOf(dialog), ['Start', 'Business', 'Data', 'Plan', 'Goals', 'Settings', 'Review']);
+    assert.deepEqual(await pillsOf(dialog), ['Start', 'Which data?'], 'W2 asks find or choose first');
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-step="kind"] [data-wiz-kind="choose"]').click();
+    assert.deepEqual(await pillsOf(dialog), ['Start', 'Which data?', 'Business', 'Data', 'Goals', 'Settings', 'Review']);
     await next(dialog).click();
     const business = dialog.locator('[data-wiz-step="business"]');
     await business.getByText('Which business is this for?').waitFor();
@@ -55,21 +68,30 @@ test('REQ-577 3-4: Discover shows Start, Business, Data, Plan, Goals, Settings, 
   } finally { await ui.close(); }
 });
 
-test('REQ-577 5 / REQ-578: the Data step offers Find suitable data for me (default) or choose myself, and advises production catalogs only (must-fail on the base)', async () => {
+test('REQ-577 5 / REQ-578: W2 offers Let Inspire find suitable data or Let me choose; choosing myself shows the Data step with the production-catalog advice (must-fail on the base)', async () => {
   const { ui, dialog } = await openWizard();
   try {
-    await toData(dialog);
-    const data = dialog.locator('[data-wiz-step="data"]');
-    await data.getByText('Which data should Inspire use?').waitFor();
-    assert.equal((await data.locator('[data-production-advice]').innerText()).trim(), PRODUCTION_CATALOG_ADVICE);
-    const find = data.locator('[data-wiz-data-choice="find"]');
-    const choose = data.locator('[data-wiz-data-choice="choose"]');
-    assert.ok((await find.innerText()).includes(DATA_TEXT.find));
-    assert.ok((await choose.innerText()).includes(DATA_TEXT.choose));
-    assert.equal(await find.getAttribute('aria-pressed'), 'true', 'Find suitable data for me is the default');
-    assert.equal(await data.locator('[data-wiz-step="find"]').count(), 1, 'the find choice shows the lane B step');
+    await dialog.locator('[data-wiz-path="discover"]').click();
+    await next(dialog).click();
+    const kind = dialog.locator('[data-wiz-step="kind"]');
+    await kind.getByText('Which data should Inspire use?').waitFor();
+    const find = kind.locator('[data-wiz-kind="find"]');
+    const choose = kind.locator('[data-wiz-kind="choose"]');
+    assert.ok((await find.innerText()).includes(KIND_TEXT.find));
+    assert.ok((await choose.innerText()).includes(KIND_TEXT.choose));
+    assert.equal(await next(dialog).isDisabled(), true, 'Next waits for a pick');
+    await find.click();
+    assert.equal(await find.getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(await pillsOf(dialog), ['Start', 'Which data?', 'Scope', 'Classify', 'Links', 'Domains', 'Runs', 'Advanced'], 'the find choice shows the guided steps');
     await choose.click();
-    assert.deepEqual(await pillsOf(dialog), ['Start', 'Business', 'Data', 'Goals', 'Settings', 'Review'], 'no Plan step when choosing myself');
+    assert.equal(await choose.getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(await pillsOf(dialog), ['Start', 'Which data?', 'Business', 'Data', 'Goals', 'Settings', 'Review'], 'no Plan step when choosing myself');
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-step="business"]').getByPlaceholder(BUSINESS).fill('Example Co');
+    await next(dialog).click();
+    const data = dialog.locator('[data-wiz-step="data"]');
+    await data.waitFor({ timeout: 10000 });
+    assert.equal((await data.locator('[data-production-advice]').innerText()).trim(), PRODUCTION_CATALOG_ADVICE);
     await data.locator('button[title="main"]').waitFor({ timeout: 15000 });
     assert.equal(await data.locator('[data-wiz-step="find"]').count(), 0);
     assert.deepEqual(errors(ui), []);
@@ -82,7 +104,6 @@ test('REQ-577 6-8 / REQ-578: choose myself, Goals, Settings without Operation, R
   try {
     await toData(dialog);
     const data = dialog.locator('[data-wiz-step="data"]');
-    await data.locator('[data-wiz-data-choice="choose"]').click();
     await data.locator('button[title="main"]').click();
     await until(async () => !(await next(dialog).isDisabled()), 'Next is on once a catalog is picked', 15000);
     await next(dialog).click();
@@ -119,19 +140,22 @@ test('REQ-577 6-8 / REQ-578: choose myself, Goals, Settings without Operation, R
 test('REQ-577 6: on the find path the table election is set by the plan (must-fail on the base)', async () => {
   const { ui, dialog } = await openWizard();
   try {
-    await toData(dialog);
-    const mainBox = dialog.locator('[data-wiz-step="find"]').getByRole('checkbox', { name: 'main', exact: true });
-    if (await mainBox.count()) await mainBox.check();
-    await until(async () => !(await next(dialog).isDisabled()), 'the find step reports ready', 10000);
+    await dialog.locator('[data-wiz-path="discover"]').click();
     await next(dialog).click();
-    await dialog.locator('[data-wiz-step="plan"]').waitFor();
-    await until(async () => !(await next(dialog).isDisabled()), 'the plan step reports ready', 15000);
+    await dialog.locator('[data-wiz-step="kind"] [data-wiz-kind="find"]').click();
     await next(dialog).click();
-    await dialog.locator('[data-wiz-step="goals"]').waitFor();
+    await dialog.locator('[data-wiz-step="scope"]').getByPlaceholder(BUSINESS).fill('Example Co');
+    for (const id of ['tree', 'links', 'domains', 'runs']) {
+      await next(dialog).click();
+      await dialog.locator(`[data-wiz-step="${id}"]`).waitFor({ timeout: 10000 });
+    }
     await next(dialog).click();
-    const settings = dialog.locator('[data-wiz-step="settings"]');
-    await settings.getByRole('button', { name: /More settings/ }).click();
-    await settings.getByText(TABLE_ELECTION_BY_PLAN).waitFor({ timeout: 5000 });
+    const advanced = dialog.locator('[data-wiz-step="advanced"]');
+    await advanced.waitFor();
+    await advanced.locator('summary').click();
+    await advanced.getByRole('button', { name: 'Settings', exact: true }).click();
+    await advanced.getByRole('button', { name: /More settings/ }).click();
+    await advanced.getByText(TABLE_ELECTION_BY_PLAN).waitFor({ timeout: 5000 });
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });
@@ -142,7 +166,7 @@ test('REQ-578 / REQ-579: the Match path is Start, Your use cases, Data, Review a
     await first.locator('[data-wiz-path="match"]').click();
     const dialog = ui.page.getByRole('dialog', { name: WIZ_TITLE_MATCH });
     await dialog.waitFor({ timeout: 5000 });
-    assert.deepEqual(await pillsOf(dialog), ['Start', 'Your use cases', 'Data', 'Review']);
+    assert.deepEqual(await pillsOf(dialog), ['Start', 'Your use cases', 'Scope', 'Classify', 'Links', 'Domains', 'Runs', 'Advanced']);
     await next(dialog).click();
     const usecases = dialog.locator('[data-wiz-step="usecases"]');
     await usecases.waitFor();
@@ -153,15 +177,14 @@ test('REQ-578 / REQ-579: the Match path is Start, Your use cases, Data, Review a
     }
     await until(async () => !(await next(dialog).isDisabled()), 'the use cases step reports ready', 10000);
     await next(dialog).click();
-    const data = dialog.locator('[data-wiz-step="data"]');
-    await data.waitFor();
-    assert.equal((await data.locator('[data-production-advice]').innerText()).trim(), PRODUCTION_CATALOG_ADVICE, 'the match Data step gives the same advice');
-    assert.equal(await data.locator('[data-wiz-data-choice]').count(), 0, 'the match path picks catalogs and tables itself (no find choice)');
-    await data.locator('button[title="main"]').click();
-    await until(async () => !(await next(dialog).isDisabled()), 'Next is on once a catalog is picked', 15000);
-    await next(dialog).click();
-    await dialog.locator('[data-wiz-step="matchReview"]').waitFor();
+    const scope = dialog.locator('[data-wiz-step="scope"]');
+    await scope.waitFor();
     assert.equal(await dialog.locator('[data-wiz-step="match"]').count(), 0, 'no Match result screen in the wizard (REQ-579)');
+    assert.equal(await dialog.locator('[data-wiz-data-choice]').count(), 0, 'the match path has no find choice');
+    for (const id of ['tree', 'links', 'domains', 'runs', 'advanced']) {
+      await next(dialog).click();
+      await dialog.locator(`[data-wiz-step="${id}"]`).waitFor({ timeout: 10000 });
+    }
     assert.equal(await dialog.locator('[data-wiz-start]').count(), 1, 'the last step has the start button');
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
