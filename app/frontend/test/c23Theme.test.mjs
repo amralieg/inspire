@@ -59,6 +59,7 @@ test('shell dark palettes use the D-UI10-DARK grey surfaces and keep AA text', (
     assert.equal(b.well, '#313137', `${name} well`);
     assert.equal(b.panel, '#1e1e22', `${name} panel`);
     assert.equal(b.line, '#707078', `${name} line`);
+    assert.ok(ratio(b['line-strong'], b.bg) >= ratio(b.line, b.bg), `${name} line-strong is fainter than line`);
     for (const s of ['bg', 'card', 'well', 'panel']) {
       for (const f of ['ink', 'muted']) {
         const r = ratio(b[f], b[s]);
