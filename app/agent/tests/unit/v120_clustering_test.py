@@ -532,7 +532,7 @@ class TestParallelBatchedPathAndCost:
 class TestDomainSizeIsOwnedByTheMerge:
     def test_small_non_user_domain_on_a_large_corpus_is_soft_not_hard(self, ns):
         o = make(ns, None)
-        du = {"Returns": list(range(30)), "Customers": list(range(27)), "Compliance": [1, 2, 3]}
+        du = {"Return": list(range(30)), "Customer": list(range(27)), "Compliance": [1, 2, 3]}
         hard, soft, small = o._classify_domain_structure(du, 60)
         assert not any("Compliance" in h for h in hard)
         assert small == [("Compliance", 3)]
@@ -540,7 +540,7 @@ class TestDomainSizeIsOwnedByTheMerge:
 
     def test_user_named_small_domain_is_never_flagged(self, ns):
         o = make(ns, None, user_business_domains=["Compliance"])
-        du = {"Returns": list(range(30)), "Customers": list(range(27)), "Compliance": [1, 2, 3]}
+        du = {"Return": list(range(30)), "Customer": list(range(27)), "Compliance": [1, 2, 3]}
         hard, soft, small = o._classify_domain_structure(du, 60)
         assert hard == [] and small == [] and not any("Compliance" in s for s in soft)
 

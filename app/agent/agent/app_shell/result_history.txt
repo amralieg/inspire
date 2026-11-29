@@ -2554,7 +2554,7 @@ def inspire_app_feedback_key(app_name, uc_id) -> str:
     return _inspire_re.sub(r"[^a-z0-9]+", "_", str(app_name or uc_id or "").lower()).strip("_")
 
 
-INSPIRE_OWNED_NAME_BUILDERS = ("inspire_owned_table", "inspire_app_feedback_table", "ledger_table", "inspire_lakebase_view_ref", "tracking_table", "session_table", "steps_table", "step_table", "lock_table", "feedback_table", "ailogs_table", "implement_table", "owned_table", "view_name", "temp_view", "tmp_view", "_view")
+INSPIRE_OWNED_NAME_BUILDERS = ("inspire_owned_table", "inspire_app_feedback_table", "ledger_table", "inspire_lakebase_view_ref", "match_table_ref", "_match_ref", "tracking_table", "session_table", "steps_table", "step_table", "lock_table", "feedback_table", "ailogs_table", "implement_table", "owned_table", "view_name", "temp_view", "tmp_view", "_view")
 def inspire_owned_table(name: str) -> str:
     return inspire_quote_qualified_name(name)
 
