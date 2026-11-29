@@ -21,8 +21,8 @@ async function counts(deps, req) {
   };
 }
 
-function registerScopeCountsRoutes(app, deps) {
-  app.get('/api/inspire/scope/counts', deps.requireToken, async (req, res) => {
+function registerScopeCountsRoutes(app, deps, { requireToken } = deps) {
+  app.get('/api/inspire/scope/counts', requireToken, async (req, res) => {
     try {
       res.json(await counts(deps, req));
     } catch (err) {

@@ -64,8 +64,8 @@ async function assign(deps, req) {
   };
 }
 
-function registerScopeAssignRoute(app, deps) {
-  app.post('/api/inspire/usecases/assign', deps.requireToken, async (req, res) => {
+function registerScopeAssignRoute(app, deps, { requireToken } = deps) {
+  app.post('/api/inspire/usecases/assign', requireToken, async (req, res) => {
     try { res.json(await assign(deps, req)); } catch (err) { res.status(err.status || 500).json({ error: err.status ? err.message : 'The use cases could not be matched.' }); }
   });
 }
