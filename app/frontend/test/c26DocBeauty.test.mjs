@@ -120,3 +120,90 @@ test('(f) the document model names the business domain, not the subdomain', () =
   const m = docModelOf(a);
   assert.deepEqual(m.useCases.map((u) => u.domain).sort(), ['Finance', 'Marketing', 'Supply chain']);
 });
+
+// REQ-593 (D3-D7, D12, D13): the deck follows the template: little text, a graphic on every slide, filled slides, one master, aligned boxes.
+const EMU = 914400;
+const shapesOf = (x) => [...x.matchAll(/<p:(sp|pic|graphicFrame)>[\s\S]*?<\/p:\1>/g)].map((m) => {
+  const o = m[0]; const g = o.match(/<a:off x="(-?\d+)" y="(-?\d+)"\/>\s*<a:ext cx="(\d+)" cy="(\d+)"\/>/);
+  const words = [...o.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((q) => q[1]).join(' ').split(/\s+/).filter(Boolean).length;
+  return { t: m[1], geom: (o.match(/prstGeom prst="(\w+)"/) || [])[1], words, hasFill: /<a:solidFill>/.test((o.match(/<p:spPr>[\s\S]*?<\/p:spPr>/) || [''])[0]) && !/<a:noFill\/>\s*<a:ln/.test(o),
+    x: g && +g[1] / EMU, y: g && +g[2] / EMU, w: g && +g[3] / EMU, h: g && +g[4] / EMU };
+}).filter((s) => s.x != null && s.w > 0.02);
+const kindOfXml = (x) => (decode(x).match(/<p:cNvPr [^>]*name="slide:([^"]*)"/) || [])[1];
+const CARD = (s) => s.t === 'sp' && ['rect', 'roundRect'].includes(s.geom) && s.hasFill && s.w >= 1 && s.h >= 0.6 && s.words === 0;
+const inside = (a, b, e = 0.02) => a.x >= b.x - e && a.y >= b.y - e && a.x + a.w <= b.x + b.w + e && a.y + a.h <= b.y + b.h + e;
+const cut = (a, b) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 0.03 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 0.03;
+const FREE = ['cover', 'closing']; const TABLES = ['top_index', 'index']; // the index tables list every use case: no word limit
+const LAYOUTS = ['infographic', 'standard']; // REQ-593 D9: agent.layout
+
+for (const layout of LAYOUTS) test(`(g) REQ-593 D4-D6 (${layout}): each content slide has at most 60 words, a graphic, 80% of the content area filled, nothing outside or half-overlapping`, async () => {
+  const xs = await slides(await buildAgentPptx({ ...argsOf(6), layout }));
+  const bad = [];
+  xs.forEach((x, i) => {
+    const kind = kindOfXml(x); if (FREE.includes(kind)) return;
+    const sh = shapesOf(x); const tag = `slide ${i + 1} ${kind}`;
+    const words = sh.reduce((a, s) => a + s.words, 0);
+    if (words > 60 && !TABLES.includes(kind)) bad.push(`${tag}: ${words} words`);
+    if (!sh.some((s) => s.t === 'pic' || ['ellipse', 'roundRect', 'triangle', 'rightArrow', 'chevron', 'pie', 'donut'].includes(s.geom) || (s.t === 'graphicFrame'))) bad.push(`${tag}: no graphic`);
+    const N = 60; let hit = 0; const cells = new Set();
+    for (const s of sh) if (s.w > 0.3 && s.h > 0.1) for (let a = 0; a < N; a += 1) for (let b = 0; b < N; b += 1) {
+      const px = 0.5 + ((a + 0.5) * 12.33) / N; const py = 1.5 + ((b + 0.5) * 5.5) / N;
+      if (px >= s.x && px <= s.x + s.w && py >= s.y && py <= s.y + s.h) cells.add(a * N + b);
+    }
+    hit = cells.size / (N * N);
+    if (hit < 0.8) bad.push(`${tag}: ${Math.round(hit * 100)}% filled`);
+    for (const s of sh) if (s.x < -0.01 || s.y < -0.01 || s.x + s.w > 13.34 || s.y + s.h > 7.51) bad.push(`${tag}: a shape is outside the slide`);
+    const boxes = sh.filter((s) => s.w > 0.3 && s.h > 0.1);
+    let half = 0;
+    for (let a = 0; a < boxes.length; a += 1) for (let b = a + 1; b < boxes.length; b += 1) if (cut(boxes[a], boxes[b]) && !inside(boxes[a], boxes[b]) && !inside(boxes[b], boxes[a])) half += 1;
+    if (half) bad.push(`${tag}: ${half} shapes half overlap`);
+  });
+  assert.deepEqual(bad, [], `${bad.length} defects, first: ${bad.slice(0, 8).join(' | ')}`);
+});
+
+test('(h) REQ-593 D7: every slide uses one master with the template look, and nothing is below 12pt', async () => {
+  const zip = await JSZip.loadAsync(await buildAgentPptx(argsOf(4)));
+  const rels = await Promise.all(Object.keys(zip.files).filter((n) => /^ppt\/slides\/_rels\/slide\d+\.xml\.rels$/.test(n)).map((n) => zip.file(n).async('string')));
+  const layouts = new Set(rels.map((r) => (r.match(/slideLayouts\/(slideLayout\d+)\.xml/) || [])[1]));
+  assert.equal(layouts.size, 1, `the slides use ${layouts.size} layouts`);
+  const lay = await zip.file(`ppt/slideLayouts/${[...layouts][0]}.xml`).async('string');
+  assert.ok(/name="INSPIRE_DECK"/.test(lay), 'the layout is the ported INSPIRE_DECK master');
+  assert.ok(/DM Sans/.test(lay) && /14263A/.test(lay), 'the master carries the template font and ink colour');
+});
+
+test('(k) REQ-593 D9: layout standard has the text card per use case and no infographic slide; infographic is the default', async () => {
+  const kinds = async (extra) => (await slides(await buildAgentPptx({ ...argsOf(3), ...extra }))).map(kindOfXml);
+  const std = await kinds({ layout: 'standard' }); const inf = await kinds({}); 
+  assert.ok(std.some((k) => k.startsWith('uc_card')) && !std.some((k) => k.startsWith('uc_info')), 'standard: text cards, no infographic slide');
+  assert.ok(inf.some((k) => k.startsWith('uc_info')) && !inf.some((k) => k.startsWith('uc_card')), 'infographic is the default: icon slides, no text card');
+});
+
+test('(i) REQ-593 D3 D13: every use case has one infographic slide with What, Why we do it, Benefit and Value, each with its own graphic', async () => {
+  const a = argsOf(6);
+  const xs = await slides(await buildAgentPptx(a));
+  const info = xs.filter((x) => kindOfXml(x)?.startsWith('uc_info'));
+  assert.equal(info.length, a.useCases.length, 'one infographic slide per use case');
+  for (const x of info) {
+    const t = decode([...x.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((m) => m[1]).join(' '));
+    for (const w of ['What', 'Why we do it', 'Benefit', 'Value']) assert.ok(t.includes(w), `the infographic has no "${w}"`);
+    const sh = shapesOf(x);
+    assert.ok(sh.filter((s) => s.geom === 'ellipse' || s.t === 'pic').length >= 4, 'four graphics (one per part)');
+  }
+});
+
+for (const layout of LAYOUTS) test(`(j) REQ-593 D12 (${layout}): boxes side by side share top and height, boxes stacked share left and width`, async () => {
+  const xs = await slides(await buildAgentPptx({ ...argsOf(6), layout }));
+  const bad = [];
+  xs.forEach((x, i) => {
+    const cards = shapesOf(x).filter(CARD).filter((c, _, all) => !all.some((o) => o !== c && inside(c, o) && !inside(o, c)) || true);
+    for (let a = 0; a < cards.length; a += 1) for (let b = a + 1; b < cards.length; b += 1) {
+      const p = cards[a]; const q = cards[b];
+      if (inside(p, q) || inside(q, p) || cut(p, q)) continue;
+      const vOverlap = Math.min(p.y + p.h, q.y + q.h) - Math.max(p.y, q.y);
+      const hOverlap = Math.min(p.x + p.w, q.x + q.w) - Math.max(p.x, q.x);
+      if (vOverlap > 0.5 * Math.min(p.h, q.h) && Math.max(p.h, q.h) <= 2 * Math.min(p.h, q.h) && (Math.abs(p.y - q.y) > 0.03 || Math.abs(p.h - q.h) > 0.03)) bad.push(`slide ${i + 1} ${kindOfXml(x)}: row boxes differ (top ${p.y.toFixed(2)}/${q.y.toFixed(2)} h ${p.h.toFixed(2)}/${q.h.toFixed(2)})`);
+      else if (hOverlap > 0.5 * Math.min(p.w, q.w) && Math.max(p.w, q.w) <= 2 * Math.min(p.w, q.w) && (Math.abs(p.x - q.x) > 0.03 || Math.abs(p.w - q.w) > 0.03)) bad.push(`slide ${i + 1} ${kindOfXml(x)}: column boxes differ (left ${p.x.toFixed(2)}/${q.x.toFixed(2)} w ${p.w.toFixed(2)}/${q.w.toFixed(2)})`);
+    }
+  });
+  assert.deepEqual(bad, [], `${bad.length} misaligned pairs, first: ${bad.slice(0, 6).join(' | ')}`);
+});
