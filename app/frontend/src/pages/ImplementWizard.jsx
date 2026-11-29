@@ -7,12 +7,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { moneyPartsOf } from '../lib/moneyParts.js';
 import { measureAnswersOf, measureRows, specWithMeasure } from '../lib/measureSettings.js';
 import BuildChoice from '../components/BuildChoice';
+import RequestAccessBar from '../components/RequestAccessBar';
 import { fetchSavedAnswers } from '../lib/calculatedValue';
 import { copyText } from '../lib/clipboard';
 import { displayId } from '../../../shared/useCaseId.mjs';
 import { defaultMoneyRule, moneySummaryOf } from '../lib/moneyDefaults.js';
 import { valueEstimateOf } from '../lib/v130UseCase.js';
-import { Check, Loader2, NotebookPen, X, ChevronLeft, ChevronRight, LayoutDashboard, Sparkles, AppWindow, Bell, Lock, UserRound, KeyRound } from 'lucide-react';
+import { Check, Layers, PlusCircle, Database, Table2, Pencil, Zap, Settings2, Archive, Loader2, NotebookPen, X, ChevronLeft, ChevronRight, LayoutDashboard, Sparkles, AppWindow, Bell, Lock, UserRound, KeyRound } from 'lucide-react';
 import ModalDialog from '../components/ModalDialog';
 import DrawerShell from '../components/DrawerShell';
 import VibesEditor, { VibePrevious } from '../components/VibesEditor';
@@ -100,6 +101,7 @@ import {
   lostTablesText,
   missingSourcePick,
   SOURCE_REFUSED_REASON,
+  sourceRequestObjects,
   ACCESS_CHECKING,
   accessCheckingText, buildNowDefaultsText, dataCheckingText,
   ACCESS_UNKNOWN,
@@ -2494,7 +2496,7 @@ export default function ImplementWizard({
               </p>
             )}
             {mode === 'mvp' && stepId !== 'how' && !lastStep && sourceAccessRefused && (
-              <p data-source-refused="" className="text-xs text-warning-fg">{SOURCE_REFUSED_REASON}</p>
+              <SourceRefusal unread={appUnreadable} />
             )}
             {mode === 'mvp' && !standard && stepIndex > 1 && !lastStep && !sourceAccessRefused && defaultsLine && (
               <p data-build-defaults="" className="text-xs text-text-secondary">{defaultsLine}</p>
@@ -2522,7 +2524,7 @@ export default function ImplementWizard({
                 {busy ? 'Starting…' : 'Generate notebook'}
               </Button>
             ) : sourceAccessRefused ? (
-              <p data-source-refused="" className="text-xs text-warning-fg">{SOURCE_REFUSED_REASON}</p>
+              <SourceRefusal unread={appUnreadable} />
             ) : (
               <Button
                 type="button"
@@ -2642,6 +2644,7 @@ function InsideInspireCard({ spec, on, lakebase, warehouses, warehousesError, on
         <input type="radio" name="app-place" value={APP_INSIDE} className="mt-0.5" checked={on} onChange={onPick} />
         <span className="space-y-0.5">
           <span className="flex flex-wrap items-center gap-2">
+            <AppWindow data-choice-icon="" size={14} className="shrink-0 text-db-red" aria-hidden="true" />
             <span className="text-sm font-semibold text-text-primary">{APP_INSIDE_PLACEMENT.label}</span>
             <span className="text-xs text-text-tertiary">{APP_INSIDE_PLACEMENT.note}</span>
           </span>
@@ -2691,7 +2694,7 @@ function AppPlacementStep({ spec, targets, targetsError, onTargetsRetry, heldApp
             <label className="flex items-start gap-2.5 cursor-pointer">
               <input type="radio" name="app-place" value="held" className="mt-0.5" checked={!inside} onChange={onKeep} />
               <span className="space-y-0.5">
-                <span className="block text-sm font-semibold text-text-primary">Keep it in {heldApp}</span>
+                <span className="flex items-center gap-1.5 text-sm font-semibold text-text-primary"><Archive data-choice-icon="" size={14} className="shrink-0 text-db-red" aria-hidden="true" />Keep it in {heldApp}</span>
                 <Recommended best={best?.held} id="held" />
               </span>
             </label>
@@ -2717,7 +2720,7 @@ function AppPlacementStep({ spec, targets, targetsError, onTargetsRetry, heldApp
             <input type="radio" name="app-place" value="join" className="mt-0.5" checked={Boolean(joined)} disabled={!joined && !open.length}
               onChange={() => onJoin(open[0].target)} />
             <span>
-              <span className="block text-sm font-semibold text-text-primary">Add to an existing App</span>
+              <span className="flex items-center gap-1.5 text-sm font-semibold text-text-primary"><Layers data-choice-icon="" size={14} className="shrink-0 text-db-red" aria-hidden="true" />Add to an existing App</span>
               <span className="block text-xs text-text-secondary">
                 {targets === null && !targetsError && <Loader2 size={14} className="inline animate-spin me-1" aria-hidden="true" />}
                 {!targetsError && joinListText(targets, choices, open)}
@@ -2738,6 +2741,7 @@ function AppPlacementStep({ spec, targets, targetsError, onTargetsRetry, heldApp
                       disabled={Boolean(c.block) && joined !== c.target.id} onChange={() => onJoin(c.target)} />
                     <span className="space-y-0.5">
                       <span className="flex flex-wrap items-center gap-2">
+                        <AppWindow data-choice-icon="" size={14} className="shrink-0 text-db-red" aria-hidden="true" />
                         <span data-fit={c.fit} className="text-[12px] font-medium text-text-primary">{c.target.name}</span>
                         <Recommended best={best?.target} id={c.target.id} />
                       </span>
@@ -2763,7 +2767,7 @@ function AppPlacementStep({ spec, targets, targetsError, onTargetsRetry, heldApp
             <input type="radio" name="app-place" value="new" className="mt-0.5" checked={fresh}
               onChange={() => onNew(inside ? APP_PLACEMENT_DEFAULT : placement)} />
             <span className="space-y-0.5">
-              <span className="block text-sm font-semibold text-text-primary">Create a new App</span>
+              <span className="flex items-center gap-1.5 text-sm font-semibold text-text-primary"><PlusCircle data-choice-icon="" size={14} className="shrink-0 text-db-red" aria-hidden="true" />Create a new App</span>
             </span>
           </label>
           {fresh && listing && (
@@ -2782,7 +2786,7 @@ function AppPlacementStep({ spec, targets, targetsError, onTargetsRetry, heldApp
                       <input type="radio" name="app-policy" value={p.id} className="mt-0.5" checked={placement === p.id} disabled={Boolean(off)}
                         onChange={() => onNew(p.id)} />
                       <span className="text-xs text-text-secondary">
-                        <span className="text-[12px] font-medium text-text-primary">{p.label}</span>{placement === p.id && `. ${p.blurb}`}
+                        <span className="inline-flex items-center gap-1 text-[12px] font-medium text-text-primary"><Settings2 data-choice-icon="" size={14} className="shrink-0 text-db-red" aria-hidden="true" />{p.label}</span>{placement === p.id && `. ${p.blurb}`}
                         <span className="block"><Recommended best={best?.policy} id={p.id} /></span>
                         {off && <span data-placement-off={p.id} className="block">{off}</span>}
                       </span>
@@ -2937,6 +2941,7 @@ function ResultTableStep({ table, ownTable, inspireTable, place, note = '', outp
             <label className="flex items-baseline gap-x-1.5 text-[12px] text-text-primary">
               <input type="radio" name="result-place" value={option.id} checked={place === option.id}
                 onChange={() => onChange(named[option.id] ? resultTableParts(named[option.id]) : { ...resultTableParts(table), schema: '' })} />
+              {option.id === 'pick' ? <Table2 data-choice-icon="" size={14} className="shrink-0 text-db-red" aria-hidden="true" /> : <Database data-choice-icon="" size={14} className="shrink-0 text-db-red" aria-hidden="true" />}
               <span className="font-medium">{option.label}</span>
               <Recommended best={best} id={option.id} />
             </label>
@@ -3220,7 +3225,7 @@ function AppFeaturesStep({ spec, onOption, best = {} }) {
                     <label key={String(c.id)} className="flex items-start gap-2 text-xs cursor-pointer">
                       <input type="radio" name="replace-edits" value={String(c.id)} className="mt-0.5" checked={Boolean(options.replace_edits) === c.id} onChange={() => onOption('replace_edits', c.id)} />
                       <span>
-                        <span className="font-medium text-text-primary">{c.label}</span>
+                        <span className="inline-flex items-center gap-1 font-medium text-text-primary"><Pencil data-choice-icon="" size={14} className="shrink-0 text-db-red" aria-hidden="true" />{c.label}</span>
                         <span className="text-text-secondary">: {c.blurb}</span> <Recommended best={best.replace} id={c.id} />
                       </span>
                     </label>
@@ -3253,7 +3258,7 @@ function AppExperienceStep({ spec, onOption }) {
           <label key={c.id} className="flex items-start gap-2 text-xs cursor-pointer">
             <input type="radio" name="app-experience" value={c.id} className="mt-0.5" checked={(options.experience || experienceDefault(spec)) === c.id} onChange={() => onOption('experience', c.id)} />
             <span>
-              <span className="font-medium text-text-primary">{c.label}</span>
+              <span className="inline-flex items-center gap-1 font-medium text-text-primary"><Zap data-choice-icon="" size={14} className="shrink-0 text-db-red" aria-hidden="true" />{c.label}</span>
               <span className="text-text-secondary">: {c.blurb}</span>
             </span>
           </label>
@@ -3356,6 +3361,16 @@ function LayoutPreview({ layout, palette, theme }) {
         <span className="flex flex-1 gap-1">{[0, 1].map(card)}</span>
       </span>
     </span>
+  );
+}
+
+// REQ-593 C2: the plain reason with the Request Access button for the tables the App cannot read.
+function SourceRefusal({ unread }) {
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <p data-source-refused="" className="text-xs text-warning-fg">{SOURCE_REFUSED_REASON}</p>
+      {sourceRequestObjects(unread).length > 0 && <RequestAccessBar objects={sourceRequestObjects(unread)} onSent={() => {}} />}
+    </div>
   );
 }
 

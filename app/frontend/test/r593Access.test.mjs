@@ -21,7 +21,7 @@ test('every place the wizard shows the source refusal puts the Request Access bu
 
 // REQ-593 W1: every choice of the Implement wizard shows an icon.
 test('every radio choice of the Implement wizard carries an icon', () => {
-  const skip = ['app-palette', 'app-look', 'app-access'];
+  const skip = ['name', 'app-palette', 'app-look', 'app-access']; // `name`: LookCard, whose choice is a drawn preview
   const files = { wizard: WIZARD, build: read('components/BuildChoice.jsx') };
   const bare = [];
   for (const [name, src] of Object.entries(files)) {
