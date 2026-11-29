@@ -184,10 +184,10 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
     const refOf = (u) => String(u.ref ?? u.input_no);
     const sent = (d.useCases || []).map((u) => ({ ref: refOf(u), text: [u.name, u.description].filter(Boolean).join(': ') }));
     load().then((mod) => (mod.assignUseCases || mod.default)({ draft: { use_cases: sent, domains: d.domains }, settings })).then((out) => {
-      if (!live || !Array.isArray(out)) return;
-      const byRef = new Map(out.map((u) => [u.ref, u]));
-      setDraft((cur) => ({ useCases: (cur.useCases || []).map((u) => { const a = byRef.get(refOf(u)); return a ? { ...u, domain: a.domain, tables: a.tables, reason: a.reason } : u; }) }));
-    }).catch(() => {});
+      if (!live) return;
+      const byRef = new Map((Array.isArray(out) ? out : []).map((u) => [u.ref, u]));
+      setDraft((cur) => ({ useCases: (cur.useCases || []).map((u) => { const a = byRef.get(refOf(u)); return a ? { ...u, domain: a.domain, tables: a.tables, reason: a.reason } : { ...u, tables: u.tables || [] }; }) })); // an unassigned case gets tables [] so the Runs step stops waiting
+    }).catch(() => { if (live) setDraft((cur) => ({ useCases: (cur.useCases || []).map((u) => ({ ...u, tables: u.tables || [] })) })); });
     return () => { live = false; };
   }, [atRuns, setDraft]);
 

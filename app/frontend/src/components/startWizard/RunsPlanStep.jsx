@@ -4,6 +4,7 @@
 import { Clock, Play } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { footerText, mergeDomains, moveTable, planRuns, reorderRuns, toPlanObjects, toggleRun } from '../../lib/runPlanner';
+import BusyNote from '../BusyNote';
 import RunTables from './RunTables';
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -43,6 +44,8 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
   const comments = useMemo(() => new Map((Array.isArray(draft?.tables) ? draft.tables : []).map((t) => [t.name, t.comment || ''])), [draft?.tables]);
   const rowsOf = (names) => names.map((name) => ({ name, comment: comments.get(name) || '' }));
   const toggleMode = (id) => change(toggleRun(state, id));
+
+  if (draft?.path === 'match' && (draft.useCases || []).some((u) => !Array.isArray(u.tables))) return <BusyNote text="Loading this step" className="text-sm text-text-secondary" />; // Match: wait for assignUseCases
 
   return (
     <section data-wiz-step="runsPlan" className="space-y-4">
