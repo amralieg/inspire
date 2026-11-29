@@ -48,6 +48,7 @@ function UseCaseCardBody({
   assetFlags = null,
   isArchived = false,
   onRename,
+  onReadOnly,
   liveAppStale = false,
   onUpdateLiveApp,
   onToggleArchive,
@@ -76,7 +77,7 @@ function UseCaseCardBody({
   const inspireScoreNum = inspireScoreFromUc(u);
   const showPriorityPill = !!(priority && inspireScoreNum == null && !isNumericPriorityString(priority));
   const kind = v130?.kind || null;
-  const rename = useUseCaseRename(titlePlain, onRename);
+  const rename = useUseCaseRename(titlePlain, onRename, onReadOnly);
   // FX-38b (REQ-453, W16 D24): once a value is saved the box is the only value on the card; the older estimate text goes.
   // FX-87 (REQ-485): one value call to action: with the Calculate box on the card, the "Set a money rule" line goes.
   const showsCalculate = canCalculate && ['none', 'not_estimated'].includes(boxModel({ yearly, summary: valueSummary }).state);

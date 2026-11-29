@@ -115,3 +115,59 @@ test('demo session: no Calculate, Edit value or bulk calculate control is offere
     assert.equal(await page.getByRole('button', { name: /^Calculate/ }).count(), 0);
   } finally { await ui.close(); }
 });
+
+// d27 (RC9-A-03): every write action in a demo session shows the demo wording on the click itself, and sends no write request.
+test('demo session: clicking Rename, then Archive, each shows the read-only message and sends no write (RC9-A-03)', async () => {
+  const { ui } = await open('&showcase=acme');
+  const { page } = ui;
+  const writes = [];
+  page.on('request', (r) => { if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(r.method())) writes.push(`${r.method()} ${r.url()}`); });
+  const note = () => page.locator('[data-demo-note]').filter({ hasText: REASON });
+  try {
+    const name = await cardOf(page, 'N01-U01').locator('h3').innerText();
+    await page.getByRole('button', { name: `Rename ${name}` }).click();
+    await note().first().waitFor({ timeout: 3000 });
+    assert.deepEqual(writes, [], 'Rename sent no write');
+    await page.reload();
+    await cardOf(page, 'N01-U01').waitFor();
+    await idle(page);
+    assert.equal(await note().count(), 0, 'the reload cleared the message');
+    await cardOf(page, 'N01-U01').locator('[data-row-archive]').click();
+    await note().first().waitFor({ timeout: 3000 });
+    assert.deepEqual(writes, [], 'Archive sent no write');
+  } finally { await ui.close(); }
+});
+
+// d27 follow-up (RC9-A-03): the message is where the user is looking. The reader card covers the page, so a note placed in the page list is behind it.
+test('demo session: Archive in the open reader shows the read-only message on top, inside the viewport (RC9-A-03)', async () => {
+  const { ui } = await open('&showcase=acme');
+  const { page } = ui;
+  try {
+    const reader = await openReader(page, cardOf(page, 'N01-U01'));
+    await reader.getByRole('button', { name: 'Archive use case' }).click();
+    const note = page.locator('[data-demo-note]').filter({ hasText: REASON }).first();
+    await note.waitFor();
+    const box = await note.boundingBox();
+    const vp = page.viewportSize();
+    assert.ok(box && box.y >= 0 && box.y + box.height <= vp.height && box.x >= 0 && box.x + box.width <= vp.width, `inside the viewport (${JSON.stringify(box)})`);
+    assert.ok(await note.evaluate((el) => { const r = el.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return el.contains(top); }), 'nothing covers the note');
+  } finally { await ui.close(); }
+});
+
+// The Generate docs wizard opens in the demo (REQ-560), but its final Generate button is refused with the demo wording and starts no save.
+test('demo session: the wizard Generate button shows the read-only message and sends no docs save (RC9-A-03)', async () => {
+  const { ui } = await open('&showcase=acme');
+  const { page } = ui;
+  const saves = [];
+  page.on('request', (r) => { if (r.method() !== 'GET' && /\/docs\/save/.test(r.url())) saves.push(r.url()); });
+  try {
+    await cardOf(page, 'N01-U02').getByRole('button', { name: /generate docs/i }).click();
+    const dialog = page.getByRole('dialog', { name: /Generate documents/ });
+    await dialog.waitFor();
+    for (let i = 0; i < 6 && (await dialog.locator('[data-docs-page]:visible').first().getAttribute('data-docs-page')) !== 'review'; i += 1) await dialog.getByRole('button', { name: /^Next/ }).click();
+    await dialog.getByRole('button', { name: /^✦?\s*Generate \d+ files?$/ }).click();
+    await page.locator('[data-demo-note]').filter({ hasText: REASON }).first().waitFor({ timeout: 3000 });
+    await idle(page);
+    assert.deepEqual(saves, [], 'no document save was sent');
+  } finally { await ui.close(); }
+});

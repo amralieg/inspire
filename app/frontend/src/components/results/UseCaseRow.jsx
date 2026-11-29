@@ -34,7 +34,7 @@ export function buildCell(status, { onImplement, onOpenMvp }) {
 }
 
 export default function UseCaseRow({
-  uc, index, selection = null, isFavorite = false, onToggleFavorite, onRename, implementStatus = null, onImplement, onOpenMvp,
+  uc, index, selection = null, isFavorite = false, onToggleFavorite, onRename, onReadOnly, implementStatus = null, onImplement, onOpenMvp,
   onGenerateDocs, docsMade = false, pendingKinds = [], assetLinks = [], yearly = null, valueSummary = null, canCalculate = false, calculating = false, onCalculate, onEdit, onOpen, open = false, rowAttrs = {}, isArchived = false, onToggleArchive,
 }) {
   const { title: titleProp, subtitle } = cardTitlesOfUseCase(uc, index);
@@ -42,7 +42,7 @@ export default function UseCaseRow({
   const [saved, setSaved] = useState(null);
   useEffect(() => { setSaved(null); }, [titleProp]);
   const title = saved ?? titleProp;
-  const rename = useUseCaseRename(title, onRename ? async (name) => { await onRename(name); setSaved(name); } : undefined);
+  const rename = useUseCaseRename(title, onRename ? async (name) => { await onRename(name); setSaved(name); } : undefined, onReadOnly);
   const v130 = uc._v130 || null;
   const str = (v) => (v == null ? '' : String(v).trim());
   const domainParts = [str(uc._domain || uc['Business Domain'] || uc.domain), str(uc.Subdomain)].filter(Boolean);

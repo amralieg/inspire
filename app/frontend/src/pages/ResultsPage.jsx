@@ -1271,6 +1271,7 @@ export default function ResultsPage({
       index: idx,
       isFavorite: !!(favKey && favorites[favKey]),
       onToggleFavorite: () => toggleFavorite(uc),
+      onReadOnly: showcase ? () => setDemoRefusal(readOnlyReason(true)) : undefined,
       onRename: inspireDb && warehouseId && selectedSessionId ? (name) => (showcase ? Promise.reject(new Error(readOnlyReason(true))) : renameUseCase(uc, name)) : undefined,
       liveAppStale: liveAppRenameStale(implementLatestById[tid], nameOfUseCase(uc)) && cardAssetLinks(implementLatestById[tid]).some((l) => l.id === 'app'),
       onUpdateLiveApp: inspireDb && warehouseId && selectedSessionId ? () => (showcase ? setDemoRefusal(readOnlyReason(true)) : updateLiveApp(uc)) : undefined,
@@ -2198,7 +2199,7 @@ export default function ResultsPage({
                   onSelectAll={(on) => setBulkPicked(on ? new Set(filteredUseCases.map((uc) => trackingIdOf(uc)).filter(Boolean)) : new Set())} />
               )}
 
-              {demoRefusal && <DemoNote text={demoRefusal} className="mb-2" />}
+              {demoRefusal && <DemoNote text={demoRefusal} className="fixed bottom-4 inset-x-4 z-50 mx-auto max-w-xl shadow-lg" />}
 
               {/* Use case cards — only this region scrolls; sidebar + filter bar stay visible */}
               <div
@@ -2360,6 +2361,7 @@ export default function ResultsPage({
           values={docValuesOf({ byId: calculated.byId, totals: valueTotals })}
           businessName={runBusiness(selectedSession)} language={docLanguageOf(selectedSession)} folder={generationPath} summary={summaryParagraphs} foundations={foundationsList}
           apiPostJson={apiPostJson} inspireDatabase={inspireDb} warehouseId={warehouseId} sessionId={selectedSessionId}
+          onReadOnly={showcase ? () => setDemoRefusal(readOnlyReason(true)) : undefined}
           onSaved={() => { setDocsMadeIds((prev) => new Set([...prev, ...docsUcs.map(trackingIdOf)])); loadArtifacts(generationPath); refreshUsecasesForSession(selectedSessionId); }}
           onClose={() => setDocsUcs(null)} />
       )}
