@@ -536,6 +536,15 @@ export async function closeValueDialog(page) {
   await dialog.waitFor({ state: 'detached', timeout: 15000 });
 }
 
+// Permission Required opens by itself over the wizard when a step's check meets a grant the person must see (REQ-041, REQ-131); a walk that
+// moves on closes it first (Escape), as a person would, so Next is never clicked under the full-page dialog.
+export async function closePermissionDialog(page) {
+  const dialog = page.locator('[data-permission-dialog=""]');
+  if (!(await dialog.count())) return;
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'detached', timeout: 15000 });
+}
+
 // The last step is Review & build in Advanced and Build in Standard (REQ-457a).
 export async function toSummary(page) {
   await closeValueDialog(page);
@@ -586,6 +595,7 @@ export async function nextUntil(page, part) {
     const was = `${from}|${await page.evaluate(sections)}`;
     // Next reads 'Checking the data…' while a step's check runs; wait for that check to finish before the next click.
     await page.getByRole('button', { name: /Checking/ }).waitFor({ state: 'detached', timeout: 30000 }).catch(() => {});
+    await closePermissionDialog(page);
     await page.getByRole('button', { name: 'Next' }).click({ timeout: 15000 });
     try {
       await page.waitForFunction(([name, folded]) => `${document.querySelector('[aria-current="step"]')?.innerText}|${[...document.querySelectorAll('[data-fold-line]')].map((e) => e.dataset.foldLine).join(',')}` !== `${name}|${folded}`,

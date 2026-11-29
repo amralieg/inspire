@@ -1,7 +1,7 @@
 // REQ-240: a blocked Start MVP preview names the missing source table and offers the Data step's picker; a pick sends the preview again.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { closeBrowser, goToStep, idle, onStep, openUi, profileAt } from './uiSupport.mjs';
+import { closeBrowser, goToStep, idle, onStep, openUi, profileAt, until } from './uiSupport.mjs';
 import { GROUPING_INSTRUCTION, GROUPING_PROFILE, HARNESS_USE_CASE, OWNER } from './implementFixtures.js';
 
 test.after(closeBrowser);
@@ -43,8 +43,11 @@ test('a blocked preview offers Choose a replacement table, the Data step picker 
     const probesBefore = made.sqlCalls.filter((c) => /LIMIT 0$/.test(String(c.sql))).length;
     await select.selectOption(replacement);
 
-    await goToStep(page, 'Review & build');
+    // was: await goToStep(page, 'Review & build'); the picker opens from Summary, where Back to Summary replaces Next (implementSteps.ui.test.mjs:113)
+    await page.getByRole('button', { name: 'Back to Summary', exact: true }).click();
     await idle(page);
+    // the preview is debounced (400 ms) and runs after the click; wait for its probe of the replacement instead of reading the calls at once
+    await until(async () => made.sqlCalls.filter((c) => /LIMIT 0$/.test(String(c.sql))).length > probesBefore, 'the preview probes again', 20000);
     const probesAfter = made.sqlCalls.filter((c) => /LIMIT 0$/.test(String(c.sql)));
     assert.ok(probesAfter.length > probesBefore, 'the preview runs again after the pick');
     assert.ok(probesAfter.some((c) => String(c.sql).includes(replacement.replace(/\./g, '`.`'))), `the preview probes ${replacement}`);
