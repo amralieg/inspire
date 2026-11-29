@@ -30,7 +30,7 @@ DEFAULT_MODEL_SIZE_BY_TYPE = {
     "thinker": "large",
 }
 
-__AGENT_VERSION__ = "v1.6.1"
+__AGENT_VERSION__ = "v1.6.2"
 INSPIRE_VERSION_TAGS = {"inspire_version": __AGENT_VERSION__, "dbx_inspire_ai_version": __AGENT_VERSION__}
 INSPIRE_TEST_TAG = "dbx_inspire_ai_test"
 
