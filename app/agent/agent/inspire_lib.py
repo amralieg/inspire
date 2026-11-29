@@ -38667,7 +38667,9 @@ class DatabricksInspire:
                     elite_score DOUBLE,
                     elite_assessment STRING,
                     selection_flags STRING,
-                    {', '.join(f'{column} STRING' for column, _key, _kind in self._V130_TRACKING_FIELDS)}
+                    {', '.join(f'{column} STRING' for column, _key, _kind in self._V130_TRACKING_FIELDS)},
+                    merged_into STRING,
+                    cross_domain BOOLEAN
                 ) USING DELTA {inspire_row_concurrency_sql(["session_id"])}
                 """
                 self.spark.sql(create_sql)
@@ -38737,6 +38739,8 @@ class DatabricksInspire:
 
     _TRACKING_MIGRATION_COLUMNS = _TRACKING_MIGRATION_COLUMNS + tuple(
         (column, "STRING") for column, _key, _kind in _V130_TRACKING_FIELDS)
+    # REQ-587 G7e: the two columns the App passes through (merged_into: id of the card a duplicate was merged into)
+    _TRACKING_MIGRATION_COLUMNS = _TRACKING_MIGRATION_COLUMNS + (("merged_into", "STRING"), ("cross_domain", "BOOLEAN"))
 
     @staticmethod
     def _v130_tracking_value(uc: dict, key: str, kind: str):
@@ -38879,14 +38883,15 @@ class DatabricksInspire:
             DatabricksInspire._tracking_json(uc.get('elite_assessment')),
             DatabricksInspire._tracking_json(DatabricksInspire._selection_flags(uc)),
         ) + tuple(DatabricksInspire._v130_tracking_value(uc, key, kind)
-                  for _column, key, kind in DatabricksInspire._V130_TRACKING_FIELDS)
+                  for _column, key, kind in DatabricksInspire._V130_TRACKING_FIELDS) + (
+            _ss(uc.get('merged_into')) or None, bool(uc.get('cross_domain')))
 
     _TRACKING_FULL_SCHEMA = None
 
     @classmethod
     def _get_tracking_full_schema(cls):
         if cls._TRACKING_FULL_SCHEMA is None:
-            from pyspark.sql.types import StructType, StructField, LongType, StringType, DoubleType
+            from pyspark.sql.types import StructType, StructField, LongType, StringType, DoubleType, BooleanType
             cls._TRACKING_FULL_SCHEMA = StructType([
                 StructField("session_id", LongType(), False),
                 StructField("id", StringType(), True),
@@ -38947,7 +38952,8 @@ class DatabricksInspire:
                 StructField("elite_score", DoubleType(), True),
                 StructField("elite_assessment", StringType(), True),
                 StructField("selection_flags", StringType(), True),
-            ] + [StructField(column, StringType(), True) for column, _key, _kind in cls._V130_TRACKING_FIELDS])
+            ] + [StructField(column, StringType(), True) for column, _key, _kind in cls._V130_TRACKING_FIELDS]
+              + [StructField("merged_into", StringType(), True), StructField("cross_domain", BooleanType(), True)])
         return cls._TRACKING_FULL_SCHEMA
 
     def _use_case_table_joins(self, uc: dict) -> list:
@@ -39033,6 +39039,8 @@ class DatabricksInspire:
         tracking_table = inspire_quote_qualified_name(self._tracking_table_name)
         stage_tracking_table = inspire_quote_qualified_name(f"{self._tracking_table_name.replace('`', '')}_stage_{int(self.session_id)}{self._tracking_stage_suffix()}")
         schema = self._get_tracking_full_schema()
+        shown = {str(uc.get("No")) for uc in use_cases}
+        use_cases = list(use_cases) + [uc for no, uc in (getattr(self, "_g7_merged_cards", None) or {}).items() if no not in shown]
         self.carry_user_use_case_names(use_cases, self._existing_user_use_case_names())
         with self._tracking_lock:
             try:
@@ -39564,6 +39572,7 @@ class DatabricksInspire:
                                                uc.get("KPI") or uc.get("Primary KPI") or "", uc.get("Business Domain") or uc.get("Domain") or "")
                 if got["merged_into"]:
                     uc["merged_into"] = got["merged_into"]
+                    self.__dict__.setdefault("_g7_merged_cards", {})[str(uc.get("No"))] = uc  # written as a merged row, never a second card
                     continue
             except Exception as error:
                 self.logger.warning(f"[SCAN] candidate ledger skipped for one candidate: {redact_error(error, max_chars=200)}")
@@ -43063,7 +43072,7 @@ Start your response with the CSV header line: use_case_id,domain
             pending = [item for item in (json.loads(raw) if raw else []) if isinstance(item, dict) and item.get("kind")]
             if not pending:
                 return [], []
-            tracked = self.spark.sql(f"SELECT * FROM {self._tracking_table_name} WHERE session_id = {session_number}").collect()
+            tracked = self.spark.sql(f"SELECT * FROM {self._tracking_table_name} WHERE session_id = {session_number} AND COALESCE(merged_into, '') = ''").collect()
             return pending, [self._row_to_uc(row) for row in tracked]
         except Exception as error:
             self.logger.warning(f"The pending artifacts of session {self.session_id} could not be read: {redact_error(error)}")
@@ -47111,7 +47120,7 @@ Start your response with the CSV header line: use_case_id,domain
                                   f"{sum(1 for p in _pools['pools'] if p.get('material') is not False)} material, "
                                   f"{sum(1 for row in _pool_coverage if row['candidates'])} covered ({inspire_plural(len(_pool_use_cases), 'new use case')}), "
                                   f"reasons {dict(_reasons)}, {len(_pools['skipped'])} skipped")
-                    self._rank_domains(_pools["status"])
+                    self._rank_domains(_pools["status"], all_use_cases)
                 except SparkWorkCancelled:
                     raise
                 except Exception as _pool_error:
@@ -49915,7 +49924,7 @@ Only include entries for subdomains that need renaming. Start your response with
             state["status"] = "failed"
             self.logger.warning(f"[LOSS-POOLS] the enumerator could not start: {redact_error(error, max_chars=200)}")
 
-    def _rank_domains(self, loss_status):
+    def _rank_domains(self, loss_status, use_cases=None):
         """REQ-573 R9.2: ranks the table domains by the measured loss pools and stores self.domain_ranking (results_json.domain_ranking).
         No domain graph or any error: no ranking, a warning, never a raise."""
         self.domain_ranking = None
@@ -49928,6 +49937,10 @@ Only include entries for subdomains that need renaming. Start your response with
             store = self._scan_store()
             if store is not None:  # REQ-587 G7: cross-domain combinations come from the ledger and the cache, never a new scan
                 ranking["cross_domain_candidates"] = store.cross_domain()
+                crossing = {str(no) for combo in ranking["cross_domain_candidates"] for no in combo["candidates"]}
+                for uc in use_cases or ():
+                    if str(uc.get("No")) in crossing:
+                        uc["cross_domain"] = True
             self.domain_ranking = ranking
             self.logger.info(
                 f"[DOMAIN-RANK FIRED] {inspire_plural(len(ranking['domains']), 'domain')}, deepened {ranking['deepened']}, suggested {ranking['suggested']}, "
