@@ -365,7 +365,9 @@ async function stubFetch(url, opts = {}) {
   }
   if (u.pathname === '/api/2.1/jobs/run-now') {
     state.runJobs[String(state.nextRunId)] = state.createdJob;
-    return json({ run_id: state.nextRunId });
+    const runId = state.nextRunId;
+    state.nextRunId += 1;
+    return json({ run_id: runId });
   }
   if (u.pathname === '/api/2.1/jobs/runs/get' && state.runStates) {
     const id = u.searchParams.get('run_id');
