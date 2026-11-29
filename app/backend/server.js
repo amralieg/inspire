@@ -39,7 +39,7 @@ const {
 } = require('./lib/inspireJobParams');
 const JC = require('./lib/jobCurrency');
 const { notebookParamsFromSessionForGenerateRun } = require('./lib/inspireSessionParams');
-const { INSPIRE_DB_SHAPE, USE_CASE_ID_SHAPE, splitInspireDatabase, isTimestampText, stepsStatement } = require('./lib/sqlInputs');
+const { INSPIRE_DB_SHAPE, USE_CASE_ID_SHAPE, splitInspireDatabase, isTimestampText, queryStepRows } = require('./lib/sqlInputs');
 const { valueLedgerTable, valueSessionSql, valueOfSession, qualified: qualifiedInspireTable } = require('./lib/inspireValue');
 const VE = require('./lib/valueEstimate');
 const VT = require('./lib/valueTotals');
@@ -3284,8 +3284,7 @@ app.get('/api/inspire/steps', requireToken, async (req, res) => {
       return res.status(400).json({ error: 'since must be a timestamp such as 2026-01-31T12:00:00.000Z.' });
     }
     if (await refuseHiddenSession(req, res, session_id)) return;
-    const statement = stepsStatement(table, session_id, since);
-    const result = await executeSql(req.dbHost, req.dbToken, warehouse_id, statement.sql, statement.parameters);
+    const result = await queryStepRows((sql, parameters) => executeSql(req.dbHost, req.dbToken, warehouse_id, sql, parameters), table, session_id, since);
     const steps = sqlResultToObjects(result);
 
     // Parse result_json and progress_increment for each step
