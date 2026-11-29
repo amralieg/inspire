@@ -5,8 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser, openUi, until } from './uiSupport.mjs';
-import { ROUTES, WIZ_TITLE, WIZ_TITLE_MATCH } from '../../src/lib/startWizard.js';
-import { PLAN } from './c33WizFixtures.mjs';
+import { WIZ_TITLE, WIZ_TITLE_MATCH } from '../../src/lib/startWizard.js';
 
 test.after(closeBrowser);
 
@@ -19,22 +18,43 @@ const nextWhenReady = async (dialog, what) => {
   await next(dialog).click();
 };
 
+const CLASSIFY = { partial: false, catalogs: [{ level: 'catalog', name: 'main', fqn: 'main', env: 'prod', kind: 'business', in: true, reason: 'Production business catalog', tables: 2, children: [
+  { level: 'schema', name: 'sales', fqn: 'main.sales', kind: 'business', in: true, reason: 'Business schema', tables: 2, children: [
+    { level: 'table', name: 'orders', fqn: 'main.sales.orders', in: true, reason: 'Business table', tables: 1 },
+    { level: 'table', name: 'invoices', fqn: 'main.sales.invoices', in: true, reason: 'Business table', tables: 1 },
+  ] },
+] }] };
+const IN_TABLES = ['main.sales.orders', 'main.sales.invoices'];
+const DOMAINS = { domains: [{ name: 'Order', tables: IN_TABLES, subdomains: [{ name: 'Order Capture', tables: IN_TABLES.slice(0, 1) }, { name: 'Order Billing', tables: IN_TABLES.slice(1) }] }] };
+
 function mounts() {
-  const planStarts = [];
-  const matchStarts = [];
+  const launches = [];
   const mount = (app) => {
-    app.post(ROUTES.planSort, (_req, res) => res.json(PLAN));
-    app.post(ROUTES.planStart, (req, res) => {
-      planStarts.push(req.body);
-      res.json({ plan_id: 'p1', runs: PLAN.runs.map((r, i) => ({ run_no: r.run_no, name: `Example Co: ${r.name}`, session_id: i ? null : '9101', run_id: i ? null : 99, status: i ? 'waiting' : 'running' })) });
+    app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'main', schemas: 1, tables: 2 }] }));
+    app.post('/api/inspire/scope/classify', (_req, res) => res.json(CLASSIFY));
+    app.post('/api/relationships', (_req, res) => res.json({ suggestions: [] }));
+    app.post('/api/inspire/domains/propose', (_req, res) => res.json(DOMAINS));
+    app.post('/api/inspire/usecases/assign', (req, res) => res.json({ use_cases: (req.body.use_cases || []).map((u) => ({ ref: u.ref, domain: 'Order', tables: IN_TABLES, reason: 'Uses orders' })) }));
+    app.post('/api/inspire/runplans/launch', (req, res) => {
+      launches.push(req.body);
+      res.json({ runs: (req.body.runs || []).map((r, i) => ({ session_id: i ? null : '9101', run_id: i ? null : 99, status: i ? 'waiting' : 'running' })) });
     });
-    app.post(ROUTES.planAdvance, (_req, res) => res.json({ started: [] }));
-    app.post(ROUTES.matchStart, (req, res) => { matchStarts.push(req.body); res.json({ session_id: '7001', run_id: 88 }); });
   };
-  return { planStarts, matchStarts, mount };
+  return { launches, mount };
 }
 
-test('REQ-577: the find path sorts the data into a plan and starts it through plan/start (integration)', async () => {
+async function toRuns(dialog, ids) {
+  for (const id of ids) {
+    await next(dialog).click();
+    const step = dialog.locator(`[data-wiz-step="${id === 'runs' ? 'runsPlan' : id}"]`);
+    await step.waitFor({ timeout: 15000 });
+    if (id === 'tree') await step.locator('[data-tree-totals]').waitFor({ timeout: 15000 });
+    if (id === 'domains') await step.locator('[data-domain="Order"]').waitFor({ timeout: 15000 });
+    await until(async () => !/Loading this step/.test(await step.innerText()), `${id} loaded`, 20000);
+  }
+}
+
+test('REQ-577: the find path sorts the data into a plan and starts it through the run-plan launch (integration)', async () => {
   const m = mounts();
   const ui = await openUi('choose', EMPTY, '', { mount: m.mount });
   const { page, made } = ui;
@@ -43,21 +63,19 @@ test('REQ-577: the find path sorts the data into a plan and starts it through pl
     const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
     await dialog.locator('[data-wiz-path="discover"]').click();
     await next(dialog).click();
-    await dialog.locator('[data-wiz-step="business"]').getByPlaceholder(BUSINESS).fill('Example Co');
+    await dialog.locator('[data-wiz-step="kind"] [data-wiz-kind="find"]').click();
     await next(dialog).click();
-    await dialog.locator('[data-wiz-step="find"]').getByRole('checkbox', { name: 'main', exact: true }).check();
-    await nextWhenReady(dialog, 'Data');
-    await dialog.locator('[data-wiz-step="plan"]').getByText('Your plan: 3 runs').waitFor({ timeout: 15000 });
-    await nextWhenReady(dialog, 'Plan');
-    await nextWhenReady(dialog, 'Goals');
-    await nextWhenReady(dialog, 'Settings');
-    await dialog.locator('[data-wiz-step="review"]').waitFor();
-    assert.match(await dialog.locator('[data-wiz-step="review"]').innerText(), /3 runs/, 'the review shows the plan');
+    await dialog.locator('[data-wiz-step="scope"]').getByPlaceholder(BUSINESS).fill('Example Co');
+    await toRuns(dialog, ['tree', 'links', 'domains', 'runs']);
+    assert.match(await dialog.locator('[data-runs-footer]').innerText(), /1 selected run/, 'the Runs step shows the plan (was: the review shows 3 runs)');
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-step="advanced"]').waitFor();
     await dialog.locator('[data-wiz-start]').click();
-    await until(() => m.planStarts.length === 1, 'one plan/start', 20000);
-    const body = m.planStarts[0];
-    assert.equal(body.business_name, 'Example Co');
-    assert.deepEqual(body.plan.runs.map((r) => r.name), PLAN.runs.map((r) => r.name));
+    await until(() => m.launches.length === 1, 'one run-plan launch', 20000);
+    const body = m.launches[0];
+    assert.equal(body.params['00_business_name'], 'Example Co');
+    assert.deepEqual(body.runs.map((r) => r.domain), ['Order'], 'the launched plan holds the domain of the tree result (was: plan.runs names equal the sorted plan)');
+    assert.deepEqual(body.runs[0].core_tables, IN_TABLES);
     assert.equal(body.params['15_operation'], 'Discover Use Cases');
     await until(async () => (await page.locator('output[aria-label="Launched"]').innerText()) === '9101:99', 'the Start page hears run 1');
     assert.equal(made.launches.length, 0, 'no direct POST /api/run: the plan route launches run 1');
@@ -65,7 +83,7 @@ test('REQ-577: the find path sorts the data into a plan and starts it through pl
   } finally { await ui.close(); }
 });
 
-test('REQ-578 / REQ-579: the match path takes the use cases and data and starts a Match run through match/start (integration)', async () => {
+test('REQ-578 / REQ-579: the match path takes the use cases and data and starts a Match run through the run-plan launch (integration)', async () => {
   const m = mounts();
   const ui = await openUi('choose', EMPTY, '', { mount: m.mount });
   const { page, made } = ui;
@@ -78,17 +96,19 @@ test('REQ-578 / REQ-579: the match path takes the use cases and data and starts 
     await usecases.getByPlaceholder(BUSINESS).fill('Example Co');
     await usecases.getByRole('textbox', { name: 'Your use cases' }).fill('Forecast weekly demand: Predict units per store and week\nReduce customer churn');
     await nextWhenReady(dialog, 'Your use cases');
-    await dialog.locator('[data-wiz-step="data"]').locator('button[title="main"]').click();
-    await nextWhenReady(dialog, 'Data');
-    const review = dialog.locator('[data-wiz-step="matchReview"]');
-    await review.waitFor();
-    assert.match(await review.innerText(), /2 use cases/);
+    await dialog.locator('[data-wiz-step="scope"]').waitFor();
+    await toRuns(dialog, ['tree', 'links', 'domains', 'runs']);
+    assert.match(await dialog.locator('[data-runs-footer]').innerText(), /2 of 2 use cases placed/, 'the Runs step places both use cases (was: the review shows 2 use cases)');
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-step="advanced"]').waitFor();
     await dialog.locator('[data-wiz-start]').click();
-    await until(() => m.matchStarts.length === 1, 'one match/start', 20000);
-    assert.deepEqual(m.matchStarts[0].use_cases.map((u) => [u.input_no, u.name]), [[1, 'Forecast weekly demand'], [2, 'Reduce customer churn']]);
-    assert.match(String(m.matchStarts[0].params['01_uc_metadata']), /^main/);
-    await until(async () => (await page.locator('output[aria-label="Launched"]').innerText()) === '7001:88', 'the Start page hears the Match run');
-    assert.equal(made.launches.length, 0, 'no direct POST /api/run: the match route launches');
+    await until(() => m.launches.length === 1, 'one run-plan launch', 20000);
+    const body = m.launches[0];
+    assert.deepEqual(body.runs[0].user_use_cases.map((u) => [u.ref, u.text]), [['1', 'Forecast weekly demand'], ['2', 'Reduce customer churn']], 'the launched run carries the use cases (was: match/start use_cases input_no and name)');
+    assert.match(String(body.runs[0].core_tables[0]), /^main/, 'the data is the picked catalog (was: 01_uc_metadata starts with main)');
+    assert.equal(body.params['15_operation'], 'Match Use Cases');
+    await until(async () => (await page.locator('output[aria-label="Launched"]').innerText()) === '9101:99', 'the Start page hears the Match run');
+    assert.equal(made.launches.length, 0, 'no direct POST /api/run: the plan route launches');
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });

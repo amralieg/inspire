@@ -17,10 +17,20 @@ const pillsOf = async (dialog) => (await dialog.locator('ol[aria-label="Steps"] 
 const current = (dialog) => dialog.locator('ol[aria-label="Steps"] [aria-current="step"]').innerText();
 const next = (dialog) => dialog.getByRole('button', { name: 'Next', exact: true });
 
+const CLASSIFY = { partial: false, catalogs: [{ level: 'catalog', name: 'main', fqn: 'main', env: 'prod', kind: 'business', in: true, reason: 'Production business catalog', tables: 1, children: [
+  { level: 'schema', name: 'sales', fqn: 'main.sales', kind: 'business', in: true, reason: 'Business schema', tables: 1, children: [{ level: 'table', name: 'orders', fqn: 'main.sales.orders', in: true, reason: 'Business table', tables: 1 }] },
+] }] };
+const DOMAINS = { domains: [{ name: 'Order', tables: ['main.sales.orders'], subdomains: [{ name: 'Order Capture', tables: ['main.sales.orders'] }] }] };
+
 // The lane B and C steps are stubs on the base and real after the merge; these tests drive both (a real step's controls are used when present).
 const planMount = (app) => {
   app.post(ROUTES.planSort, (_req, res) => res.json(PLAN));
   app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'main', schemas: 10, tables: 100 }] }));
+  // REQ-587: the real W4 (Classify) and W6 (Domains) steps call these two routes; the shapes are those of the d2ClassifyTreeStep and d4Domains mounts.
+  app.post('/api/inspire/scope/classify', (_req, res) => res.json(CLASSIFY));
+  app.post('/api/inspire/domains/propose', (_req, res) => res.json(DOMAINS));
+  // the Match path assigns its use cases before the Runs step (d8b mount shape)
+  app.post('/api/inspire/usecases/assign', (req, res) => res.json({ use_cases: (req.body.use_cases || []).map((u) => ({ ref: u.ref, domain: 'Order', tables: ['main.sales.orders'], reason: 'Uses orders' })) }));
 };
 async function openWizard(state = EMPTY) {
   const ui = await openUi('choose', state, '', { mount: planMount });
