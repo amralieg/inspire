@@ -167,7 +167,7 @@ const DRAFTS = [
     how: 'Simulation: a driver model fitted on 3 years of sales links margin to each lever. 2,400 Monte Carlo scenarios give every lever combination a range instead of one number.',
     value: 'A better plan of record: the margin difference between the chosen plan and the base case, from net_paid, unit_cost, quantity and promotion cost.',
     story: 'At today\'s levers, margin lands at $4.20M with an 82% chance of the $4.0M target. Unit cost is the riskiest assumption.',
-    stake: 'base $4.20M a quarter', tables: ['store_sales', 'item', 'promotion', 'date_dim'], result: 'margin_scenarios', app: 'margin-lab', title: 'Margin scenario lab',
+    stake: 'base $4.20M a quarter', yearly: 800000, tables: ['store_sales', 'item', 'promotion', 'date_dim'], result: 'margin_scenarios', app: 'margin-lab', title: 'Margin scenario lab',
     genie: [
       g('What has to be true to hit the $4.0M target?', 'From the 2,400 simulated scenarios: with price up 2% and unit cost flat, the chance is 95%. Volume matters less: each 1% adds about $40K.', 'SELECT price_pct, cost_pct, p50, prob_target FROM margin_scenarios__scenarios WHERE prob_target >= 0.9 ORDER BY ABS(price_pct) + ABS(cost_pct) LIMIT 5'),
       g('Which assumption is the riskiest?', 'Unit cost: it swung 5% a quarter over the last 3 years, and that swing moves margin by plus or minus $0.35M, more than any other lever.', 'SELECT lever, low, high, delta FROM margin_scenarios__sensitivity ORDER BY delta DESC'),
@@ -463,7 +463,7 @@ const DRAFTS = [
     how: 'Genie answers from a room built on the sales and stock tables, with checked example questions. ai_query writes the short summaries.',
     value: 'Hours saved on ad hoc requests: questions answered times analyst time per request, from the room\'s question log.',
     story: '312 questions answered this week. 18 of 20 benchmark questions answered right.',
-    stake: '18 of 20 benchmark answers right', tables: ['store_sales', 'web_sales', 'inventory', 'item', 'store'], result: 'data_questions', app: 'data-questions', title: 'Sales and stock questions',
+    stake: '18 of 20 benchmark answers right', yearly: 240000, tables: ['store_sales', 'web_sales', 'inventory', 'item', 'store'], result: 'data_questions', app: 'data-questions', title: 'Sales and stock questions',
     genie: [
       g('Which 5 items lost the most margin last month?', 'Item 7781 ($41K less), Item 3306 ($28K less), Item 1209 ($22K less), Item 5120 ($19K less) and Item 2290 ($12K less). All 5 had markdowns over 30%.', "SELECT i_item_id, SUM(ss_net_profit) AS margin FROM store_sales JOIN item USING (i_item_sk) WHERE d_month = '2026-10' GROUP BY 1 ORDER BY 2 LIMIT 5"),
       g('How much stock is older than 90 days?', '$3.4M at cost, 11% of stock. Camping holds 38% of it.', 'SELECT category, SUM(cost) FROM inventory WHERE age_days > 90 GROUP BY category'),

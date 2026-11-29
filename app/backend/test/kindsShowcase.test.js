@@ -670,3 +670,24 @@ test('every alert rule the kinds demo shows puts a plural count with are, never 
   assert.deepEqual(found.filter((t) => / is /.test(t)), []);
   assert.deepEqual(['Act now rows is at least 5'].filter((t) => !t.match(plural) || / is /.test(t)), ['Act now rows is at least 5']);
 });
+
+test('every recorded demo: every MVP App header has a value to show, and every kinds use case has a yearly value (RC9-A-04)', () => {
+  const answer = (a, prefix) => a[Object.keys(a).find((k) => k.startsWith(prefix))];
+  for (const [id, b] of Object.entries(S.loadShowcases())) {
+    for (const [no, mvp] of Object.entries(b.mvps)) {
+      const c = answer(mvp.api, 'GET /api/value/counter');
+      assert.equal(c && c.status, 200, `${id} ${no} records the value counter`);
+      assert.equal(c.body.shown, true, `${id} ${no} counter is shown`);
+      assert.ok(Number.isFinite(c.body.amount) && c.body.amount > 0, `${id} ${no} counter amount`);
+    }
+  }
+  const kb = bundle();
+  const yearly = kb.inspire[`GET /api/inspire/value/yearly?session_id=${kb.session_id}`].body.use_cases;
+  const totals = kb.inspire[`GET /api/inspire/value/totals?session_id=${kb.session_id}`].body.use_cases;
+  for (const u of useCases(kb)) {
+    const y = yearly[u.id];
+    assert.equal(y && y.period, 'Per Year', `${u.id} has a yearly value`);
+    assert.ok(y.entries.every((e) => Number.isFinite(e.amount) && e.amount > 0), `${u.id} yearly amount`);
+    assert.ok(totals[u.id] && totals[u.id].amount > 0, `${u.id} total amount`);
+  }
+});
