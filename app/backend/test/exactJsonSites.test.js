@@ -37,6 +37,7 @@ const ALLOWED = [
   ['lib/hostedRun.js', 'JSON.parse(text)', 'answers of the hosted App process the App starts'],
   ['lib/showcaseRecord.js', 'JSON.parse(postData)', 'request bodies the recorder sees'],
   ['lib/inspireImplement.js', 'JSON.parse(`"${body}"`)', 'one JSON string literal'],
+  ['lib/agentPublish.js', 'JSON.parse(notebookBuf.toString', 'the cells of a split agent notebook (.ipynb), code text only, read to check its INSPIRE_LIB_SHA256 pin (REQ-586)'],
   ['lib/appShell.js', 'JSON.parse(literal.replace(', 'the App shell catalog literal'],
   ['lib/inspireJobParams.js', 'JSON.parse(source)', 'the table scope the person picked in Data selection, read once at launch'],
   ['lib/exactJson.js', 'JSON.parse(', 'the exact reader itself'],
@@ -60,7 +61,7 @@ const BROWSER_ALLOWED = [
   ['lib/useCaseArchive.js', 'JSON.parse(storage.getItem(ARCHIVE_STORAGE_KEY)', 'the use cases this browser archived itself, keyed by text (run id and use case id), so no id passes through a number'],
   ['lib/wizardDraft.js', "JSON.parse(raw || 'null')", 'the wizard draft this browser stored itself from the spec it holds, so every id in it reads back as the wizard wrote it'],
   ['lib/generateDocs.js', "JSON.parse(sessionStorage.getItem(key)", 'the paths of the documents this browser just saved, kept by this browser itself as text in sessionStorage (REQ-511), so no id passes through a number'],
-  ['components/results/ResultsAssets.jsx', "JSON.parse(window.sessionStorage.getItem(newDocsKey(sessionId))", 'the same saved document paths, read back as text from this browser\'s sessionStorage (REQ-511), so no id passes through a number'],
+  ['components/results/ResultsOverview.jsx', "JSON.parse(window.sessionStorage.getItem(newDocsKey(sessionId))", 'the same saved document paths, read back as text from this browser\'s sessionStorage (REQ-511), so no id passes through a number'],
   ['lib/permissionBus.js', 'JSON.parse(storage.getItem(SHOWN_KEY)', 'the GRANT statements the Permission Required dialog showed in this tab (text, keyed by statement; lines 21 and 31), so no id passes through a number'],
 ];
 

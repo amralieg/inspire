@@ -124,12 +124,15 @@ import { readOnlyReason } from '../lib/showcase';
 import { ARCHIVE_VIEWS, archiveKeyOf, inArchiveView, loadArchiveMap, toggledArchive } from '../lib/useCaseArchive';
 import QualityGateDrops from '../components/QualityGateDrops';
 import { makeApiFetch, makeApiPostJson, makeApiPutJson, requestHeaders, responseError } from '../lib/apiClient';
+import MatchResultsPanel from '../components/match/MatchResultsPanel';
 import { INSPIRE_ENTRY, RESULTS_PENDING_TEXT, noResultsText, resultsReadFailure, reviewLinkText } from '../lib/runPages';
 import ResultsNav, { resultsPanel } from '../components/results/ResultsNav';
 import { DEFAULT_RESULTS_VIEW, searchWithView, viewOfSearch } from '../lib/resultsView';
 import ResultsBusiness from '../components/results/ResultsBusiness';
 import RunStepper from '../components/RunStepper';
-import ResultsAssets from '../components/results/ResultsAssets';
+import ResultsOverview from '../components/results/ResultsOverview';
+import { pendingKindsFor } from '../lib/candidates';
+import RunOutcomeBar from '../components/results/RunOutcomeBar';
 import DocViewer from '../components/DocViewer';
 import { sessionFailed, sessionFinished, sessionSucceeded } from '../lib/monitorState';
 import { useStrategyDocument } from '../lib/strategyDoc';
@@ -154,6 +157,7 @@ const PIPELINE_STAGES = ['Setup', 'Business Understanding', 'Use Case Design', '
 import ValueDisclaimer from '../components/ValueDisclaimer';
 import { FRAME } from '../lib/layout';
 import { anyValued } from '../lib/valueFooter';
+import { displayId } from '../../../shared/useCaseId.mjs';
 
 export default function ResultsPage({
   settings,
@@ -194,6 +198,7 @@ export default function ResultsPage({
   const [selectedSessionId, setSelectedSessionId] = useState(null);
   const latestId = useMemo(() => latestRunId(sessions), [sessions]);
   const [results, setResults] = useState(null);
+  const [pendingArtifacts, setPendingArtifacts] = useState([]);
   // REQ-126: the steps the run recorded, the same rows the Monitor reads; the Review step bar is built from them.
   const [runSteps, setRunSteps] = useState({ session: '', steps: [] });
   const [loading, setLoading] = useState(false);
@@ -286,7 +291,7 @@ export default function ResultsPage({
   const [fileProblem, setFileProblem] = useState('');
   // REQ-444: the Domains tree is open by default, on a narrow screen too (there it is a fold above the list).
   const [domainPanelOpen, setDomainPanelOpen] = useState(true);
-  // The view (Use cases, Business, Assets) lives in the URL query, so Back, a reload and a shared link land on the same view.
+  // The view (Use cases, Overview) lives in the URL query, so Back, a reload and a shared link land on the same view.
   const [view, setView] = useState(() => viewOfSearch(typeof window !== 'undefined' ? window.location.search : ''));
   const showView = useCallback((next) => {
     setView(next);
@@ -454,6 +459,7 @@ export default function ResultsPage({
         const data = await apiFetch(`/api/inspire/results?${q}`);
         if (!data?.results || typeof data.results !== 'object') return;
         setResults(data.results);
+        setPendingArtifacts(Array.isArray(data.pending_artifacts) ? data.pending_artifacts : []);
       } catch {
         /* ignore */
       }
@@ -609,6 +615,7 @@ export default function ResultsPage({
           if (ucData.usecases?.length > 0) loadedUsecases = ucData.usecases;
         } catch { /* silent */ }
         setResults(data.results);
+        setPendingArtifacts(Array.isArray(data.pending_artifacts) ? data.pending_artifacts : []);
         setUsecases(loadedUsecases);
         return 'found';
       }
@@ -912,7 +919,7 @@ export default function ResultsPage({
   const describeUseCase = (id) => {
     const uc = useCaseById.get(String(id ?? '').trim());
     return uc
-      ? { name: nameOfUseCase(uc) || id, domain: String(uc._domain || ''), score: inspireScoreFromUc(uc), useCase: uc.No ? uc : null }
+      ? { name: nameOfUseCase(uc) || displayId(id), domain: String(uc._domain || ''), score: inspireScoreFromUc(uc), useCase: uc.No ? uc : null }
       : null;
   };
   const feedbackLatest = useMemo(() => latestFeedbackMap(feedbackState.latest), [feedbackState.latest]);
@@ -1040,7 +1047,6 @@ export default function ResultsPage({
   const loadArtifacts = useCallback(async (genPath) => {
     if (!genPath) return;
     setArtifactsLoading(true);
-    setArtifactsRootFiles(null);
     const headers = artifactHeaders();
 
     for (const path of expandWorkspaceListCandidates(genPath)) {
@@ -1110,11 +1116,12 @@ export default function ResultsPage({
     if (blob) saveBlob(blob, fileName);
   }, [exportedFile]);
 
-  // C25 (REQ-559): View opens a document in a modal over the page (DocViewer); Go to asset marks a file in Assets and switches to it.
+  // C25 (REQ-559): View opens a document in a modal over the page (DocViewer); Go to asset marks a file in Overview > Documents and switches to it.
   const [docView, setDocView] = useState(null);
   const [assetFocus, setAssetFocus] = useState('');
   const viewFile = useCallback((path, name) => setDocView({ path, name }), []);
-  const goToAsset = useCallback((path) => { setAssetFocus(typeof path === 'string' ? path : ''); showView('assets'); }, [showView]);
+  const [overviewPanel, setOverviewPanel] = useState('story'); // C28 (REQ-568): the left panel of Overview, Story or Documents
+  const goToAsset = useCallback((path) => { setAssetFocus(typeof path === 'string' ? path : ''); setOverviewPanel('documents'); showView('overview'); }, [showView]);
 
   const openFileInTab = useCallback(async (filePath, fileName) => {
     const tab = window.open('', '_blank');
@@ -1269,6 +1276,11 @@ export default function ResultsPage({
       onUpdateLiveApp: inspireDb && warehouseId && selectedSessionId ? () => (showcase ? setDemoRefusal(readOnlyReason(true)) : updateLiveApp(uc)) : undefined,
       v130: uc._v130,
       feedbackCurrent: feedbackCurrentFor(uc),
+      pendingKinds: pendingKindsFor(pendingArtifacts, tid, {
+        docs: Boolean(uc.docs_generated_at) || docsMadeIds.has(tid),
+        notebook: Boolean(uc.notebook_path),
+        genie_instructions: Boolean(String(uc.genie_instruction || '').trim()),
+      }),
       useCaseValue: runValue?.use_cases?.[tid] ?? null,
       estimate: estimates?.use_cases?.[tid] ?? null,
       yearly: calculated.byId[tid]?.yearly || measuredYearly?.use_cases?.[tid] || null,
@@ -1290,6 +1302,14 @@ export default function ResultsPage({
       onToggleArchive: selectedSessionId && archiveKeyOf(selectedSessionId, uc) ? () => toggleArchive(archiveKeyOf(selectedSessionId, uc)) : undefined,
       ...detailPropsFor(uc),
     };
+  };
+  // REQ-587 D587-2: a card merged into another names it and opens it; the names come from every card of the session, not only the filtered ones.
+  const sharedCards = useMemo(() => builtUseCases.map((uc) => ({ id: trackingIdOf(uc), name: cardTitlesOfUseCase(uc).title })), [builtUseCases]);
+  const openSharedCard = (id) => {
+    const target = filteredUseCases.find((uc) => trackingIdOf(uc) === String(id));
+    if (!target) return;
+    setExpandedUseCase(cardKeys.get(target));
+    requestAnimationFrame(() => document.querySelector(`[data-use-case-id="${String(id).replace(/"/g, '')}"]`)?.scrollIntoView?.({ block: 'center' }));
   };
   const readerIndex = expandedUseCase ? filteredUseCases.findIndex((uc) => cardKeys.get(uc) === expandedUseCase) : -1;
 
@@ -1318,6 +1338,9 @@ export default function ResultsPage({
           {linkNote && <p role="alert" data-review-link-note="" className="rounded-lg border border-warning/30 bg-warning-bg px-3 py-2 text-[12px] font-medium text-warning-fg">{linkNote}</p>}
         </div>
       )}
+      {(valueTotals?.run?.totals?.length > 0 || anyValued(valueTotals?.use_cases)) && <ValueDisclaimer className="mb-3" />}
+      {/* c33 (REQ-578, REQ-579): the per-piece review and Accept of a Match session; lane C owns the component. */}
+      {!embedded && !showcase && selectedSessionId && <MatchResultsPanel settings={settings} sessionId={String(selectedSessionId)} apiFetch={apiFetch} />}
       {!embedded && results && (
         <section aria-label="This run" data-run-box="" className="mb-3 mt-4 flex flex-wrap items-center gap-x-7 gap-y-3 rounded-2xl border border-db-red/20 bg-linear-to-r from-db-red-50 to-surface px-5 py-3.5">
           <div data-run-heading="" className="min-w-0">
@@ -1547,7 +1570,7 @@ export default function ResultsPage({
               <Loader2 size={14} className="animate-spin text-warning-fg shrink-0" />
               <div className="flex-1">
                 <span className="text-sm font-semibold text-warning-fg">Live Preview</span>
-                <span className="text-xs text-text-secondary ms-2">
+                <span className="text-xs text-text-primary ms-2">
                   <span data-testid="live-use-case-count">{liveCountText(builtUseCases.length)}</span>, the same count as Monitor.
                   The final catalog keeps the ones that pass every check. Results will be enriched as the pipeline progresses. {START_MVP_LABEL} opens on each use case once the run has saved it.
                 </span>
@@ -2233,6 +2256,9 @@ export default function ResultsPage({
                         uc={uc}
                         index={idx}
                         open={expandedUseCase === key}
+                        sharedCards={sharedCards}
+                        sessionId={selectedSessionId ? String(selectedSessionId) : ''}
+                        onOpenCard={openSharedCard}
                         onOpen={() => setExpandedUseCase(expandedUseCase === key ? null : key)}
                         selection={bulkOn && tid ? { checked: bulkPicked.has(tid), onChange: (on) => setBulkPick(tid, on) } : null}
                         onGenerateDocs={tid ? () => setDocsUcs([uc]) : undefined}
@@ -2269,86 +2295,57 @@ export default function ResultsPage({
               <QualityGateDrops results={results} />
             </div>
             )}
-            {view === 'business' && (
-              <div {...resultsPanel('business', view)} className="tab-panel-enter min-w-0 flex-1">
-              <ResultsBusiness
+            {view === 'overview' && (
+              <div {...resultsPanel('overview', view)} className="tab-panel-enter min-w-0 flex-1">
+              <ResultsOverview
+                panel={overviewPanel}
+                onPanel={setOverviewPanel}
+                outcomeBar={<RunOutcomeBar isProgressive={isProgressive} runOutcome={runOutcome} qualityBarCounts={qualityBarCounts} noneMeetsBar={noneMeetsBar} reviewBarStages={reviewBarStages} />}
                 allUseCases={builtUseCases}
-                avgInspireScore={avgInspireScore}
-                describeUseCase={describeUseCase}
-                domains={domains}
-                domainsSummary={domainsSummary}
-                feedbackState={feedbackState}
-                filterMvp={filterMvp}
-                hasMvpData={hasMvpData}
-                highPriorityCount={highPriorityCount}
-                mvpStateOf={mvpStateOf}
-                noneMeetsBar={noneMeetsBar}
-                onRunValueRow={onRunValueRow}
-                onShowUseCases={() => showView('usecases')}
-                openUseCase={openUseCase}
-                results={results}
-                selectedFigures={selectedFigures}
-                setFilterMvp={setFilterMvp}
-                showRunValue={!embedded}
-                starredCount={starredCount}
-                summaryParagraphs={summaryParagraphs}
-                techniqueCount={techniqueCount}
-                uniqueSubdomainCount={uniqueSubdomainCount}
-                v130Session={v130Session}
-                valueTotals={valueTotals}
-              />
-              </div>
-            )}
-            {view === 'assets' && (
-              <div {...resultsPanel('assets', view)} className="tab-panel-enter min-w-0 flex-1">
-              {strategyDoc.state === 'building' && <p data-strategy-doc-building="" role="status" className="mb-2 text-caption text-text-secondary">Building the strategy document...</p>}
-              {strategyDoc.state === 'failed' && (
-                <p data-strategy-doc-failed="" className="mb-2 text-caption text-text-secondary">
-                  The strategy document could not be saved.{' '}
-                  <button type="button" onClick={strategyDoc.retry} className="font-medium text-db-red-fg hover:underline">Retry</button>
-                </p>
-              )}
-              <ResultsAssets
-                allUseCases={builtUseCases}
-                apiFetch={apiFetch}
-                apiPostJson={apiPostJson}
-                artifactTree={artifactTree}
-                artifactsExpanded={artifactsExpanded}
-                artifactsLoading={artifactsLoading}
+                pendingArtifacts={pendingArtifacts}
+                docsMadeIds={docsMadeIds}
                 artifactsRootFiles={artifactsRootFiles}
-                databricksHost={databricksHost}
-                downloadFile={downloadFile}
-                viewFile={viewFile}
-                assetFocus={assetFocus}
-                goToAsset={goToAsset}
-                error={error}
-                expandedFolders={expandedFolders}
+                artifactTree={artifactTree}
+                artifactsLoading={artifactsLoading}
                 generationPath={generationPath}
-                genieQuickAccessExpanded={genieQuickAccessExpanded}
-                inspireDb={inspireDb}
-                isProgressive={isProgressive}
-                lastArtifactsLoadKeyRef={lastArtifactsLoadKeyRef}
+                selectedSessionId={selectedSessionId}
                 loadArtifacts={loadArtifacts}
                 loadFolder={loadFolder}
-                loading={loading}
-                noneMeetsBar={noneMeetsBar}
+                assetFocus={assetFocus}
+                viewFile={viewFile}
                 openFileInTab={openFileInTab}
-                previewData={previewData}
-                previewFile={previewFile}
-                previewFrom={previewFrom}
-                previewLoading={previewLoading}
-                qualityBarCounts={qualityBarCounts}
-                reviewBarStages={reviewBarStages}
-                runOutcome={runOutcome}
-                selectedSession={selectedSession}
-                selectedSessionId={selectedSessionId}
-                setArtifactsExpanded={setArtifactsExpanded}
-                setGenieQuickAccessExpanded={setGenieQuickAccessExpanded}
-                settings={settings}
-                settingsNotebookPath={settingsNotebookPath}
-                toggleFolder={toggleFolder}
-                togglePreview={togglePreview}
-              />
+                downloadFile={downloadFile}
+                onGenerateAll={() => setDocsUcs(builtUseCases)}
+                openUseCase={openUseCase}
+                strategyDoc={strategyDoc}
+              >
+                <ResultsBusiness
+                  allUseCases={builtUseCases}
+                  avgInspireScore={avgInspireScore}
+                  describeUseCase={describeUseCase}
+                  domains={domains}
+                  domainsSummary={domainsSummary}
+                  feedbackState={feedbackState}
+                  filterMvp={filterMvp}
+                  hasMvpData={hasMvpData}
+                  highPriorityCount={highPriorityCount}
+                  mvpStateOf={mvpStateOf}
+                  noneMeetsBar={noneMeetsBar}
+                  onRunValueRow={onRunValueRow}
+                  onShowUseCases={() => showView('usecases')}
+                  openUseCase={openUseCase}
+                  results={results}
+                  selectedFigures={selectedFigures}
+                  setFilterMvp={setFilterMvp}
+                  showRunValue={!embedded}
+                  starredCount={starredCount}
+                  summaryParagraphs={summaryParagraphs}
+                  techniqueCount={techniqueCount}
+                  uniqueSubdomainCount={uniqueSubdomainCount}
+                  v130Session={v130Session}
+                  valueTotals={valueTotals}
+                />
+              </ResultsOverview>
               </div>
             )}
           </div>
@@ -2414,7 +2411,6 @@ export default function ResultsPage({
           } : null}
         />
       )}
-      {(valueTotals?.run?.totals?.length > 0 || anyValued(valueTotals?.use_cases)) && <ValueDisclaimer footer />}
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { measureAnswersOf, measureRows, specWithMeasure } from '../lib/measureSe
 import BuildChoice from '../components/BuildChoice';
 import { fetchSavedAnswers } from '../lib/calculatedValue';
 import { copyText } from '../lib/clipboard';
+import { displayId } from '../../../shared/useCaseId.mjs';
 import { defaultMoneyRule, moneySummaryOf } from '../lib/moneyDefaults.js';
 import { valueEstimateOf } from '../lib/v130UseCase.js';
 import { Check, Loader2, NotebookPen, X, ChevronLeft, ChevronRight, LayoutDashboard, Sparkles, AppWindow, Bell, Lock, UserRound, KeyRound } from 'lucide-react';
@@ -1435,7 +1436,7 @@ export default function ImplementWizard({
     return () => clearTimeout(t);
   }, [principalQ, apiFetch, q]);
 
-  const title = nameOfUseCase(ucRow) || spec.use_case_name || spec.use_case_id;
+  const title = nameOfUseCase(ucRow) || spec.use_case_name || displayId(spec.use_case_id);
   const genieOff = genieCodeOff(features);
   const unavailable = Object.keys(blocks);
   const unavailableKey = unavailable.join(',');
@@ -1524,7 +1525,8 @@ export default function ImplementWizard({
   // SEC-01 W1: Inspire never grants on the person's behalf, so a source the new App cannot read always shows the table-level request.
   const appReadsBlocked = appReadsOthers;
   const sourceRefused = accessVerdict === 'refused';
-  const sourceAccessRefused = sourceRefused && !preflight?.checks?.sources?.missing;
+  // REQ-042: an App that cannot read a source is always an access refusal, even when the preflight also lists the table as missing for the App.
+  const sourceAccessRefused = sourceRefused && (Boolean(appUnreadable) || !preflight?.checks?.sources?.missing);
   const storagePending = storageChecking(spec, lakebase);
   const implementBlocked = busy || checksBusy || storagePending || !placeSettled || dataMinimumBlocks(readCounted) || schemaJob?.state === 'running' || schemaJob?.state === 'failed' || rebuildNeedsChoice(plan, rebuildAsIs) || sourceRefused
     || (!ownErrors.length && (!preflight || !checkEntries.every(([, c]) => c.ok) || (lastStep && (!plan || Boolean(planError)))))
@@ -1598,8 +1600,8 @@ export default function ImplementWizard({
             {genieOff && (
               <div role="note" aria-label={GENIE_CODE_OFF_TITLE} className="rounded-lg border border-warning/30 bg-warning-bg px-3 py-2 text-[12px] space-y-1">
                 <p className="font-semibold text-text-primary">{GENIE_CODE_OFF_TITLE}</p>
-                <p className="text-text-secondary">{genieOff.reason}</p>
-                {genieOff.fix && <p className="text-text-secondary">Admin fix: {genieOff.fix}</p>}
+                <p className="text-text-primary">{genieOff.reason}</p>
+                {genieOff.fix && <p className="text-text-primary">Admin fix: {genieOff.fix}</p>}
               </div>
             )}
           </>
@@ -1629,7 +1631,7 @@ export default function ImplementWizard({
           <section className="space-y-3 text-[12px] text-text-secondary" aria-label="Notebook">
             <h3 className="text-sm font-semibold text-text-primary">Write the Databricks AI notebook</h3>
             <p>
-              Inspire runs Generate Use Cases for this session with only {spec.use_case_id} selected. It writes the Databricks AI instruction for this use case
+              Inspire runs Implement Use Cases for this session with only {displayId(spec.use_case_id)} selected. It writes the Databricks AI instruction for this use case
               and saves it as the use case notebook{notebookFolder ? ` under ${notebookFolder}` : ''}. Nothing else is built, and no other use case changes.
             </p>
             {ucRow.notebook_path && (
@@ -2618,7 +2620,7 @@ function JoinedWarehouse({ target, warehouses }) {
         </select>
       </Field>
       <p className="text-xs text-text-tertiary">{joinedWarehouseText(target)}</p>
-      <TechnicalDetails items={target.built_by?.use_case_id ? `Built by use case ${target.built_by.use_case_id}` : ''} />
+      <TechnicalDetails items={target.built_by?.use_case_id ? `Built by use case ${displayId(target.built_by.use_case_id)}` : ''} />
     </div>
   );
 }

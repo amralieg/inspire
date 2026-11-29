@@ -1,0 +1,110 @@
+// d2 acceptance (REQ-587 W4, T-587-UI-04): the classification tree step. Expand catalog -> schema -> table, every node shows in/out and a
+// reason, every excluded node its table count, an override updates "N in, M out, Overrides: K" at once, a 0-table business catalog warns,
+// and the export lands in draft.tree. Written by the d2 planner; the d2 builder may not edit this file.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { closeBrowser, openUi, until } from './uiSupport.mjs';
+
+test.after(closeBrowser);
+
+const t = (schema, name, inn, reason = 'Business table', extra = {}) => ({ level: 'table', name, fqn: `${schema}.${name}`, in: inn, reason, tables: 1, ...extra });
+const RESULT = {
+  partial: false,
+  catalogs: [
+    { level: 'catalog', name: 'main', fqn: 'main', env: 'prod', kind: 'business', in: true, reason: 'Production business catalog', tables: 4, children: [
+      { level: 'schema', name: 'sales', fqn: 'main.sales', kind: 'business', in: true, reason: 'Business schema', tables: 3, children: [
+        t('main.sales', 'orders', true), t('main.sales', 'order_copy', false, 'Dev or test copy'), t('main.sales', 'mystery', true, 'unsure, kept', { unsure: true }),
+      ] },
+      { level: 'schema', name: 'audit', fqn: 'main.audit', kind: 'technical', in: false, reason: 'Technical schema', tables: 1, children: [
+        t('main.audit', 'a1', false, 'Schema left out', { inherited: true }),
+      ] },
+    ] },
+    { level: 'catalog', name: 'solo', fqn: 'solo', env: 'prod', kind: 'business', in: true, reason: 'Production business catalog', tables: 1, children: [
+      { level: 'schema', name: 'logs', fqn: 'solo.logs', kind: 'technical', in: false, reason: 'Technical schema', tables: 1, children: [
+        t('solo.logs', 'l1', false, 'Schema left out', { inherited: true }),
+      ] },
+    ] },
+  ],
+};
+const mountOf = (result, seen = []) => (app) => app.post('/api/inspire/scope/classify', (req, res) => { seen.push(req.body); res.json(result); });
+const draftOf = async (page) => JSON.parse(await page.locator('output[aria-label="Wizard draft"]').innerText());
+const errors = (ui) => ui.pageErrors.filter((line) => !/status of 40[13]/.test(line));
+
+async function open(result = RESULT, seen = []) {
+  const ui = await openUi('wizStep', {}, '&step=tree', { mount: mountOf(result, seen) });
+  const step = ui.page.locator('[data-wiz-step="tree"]');
+  await step.locator('[data-tree-totals]').waitFor({ timeout: 15000 });
+  return { ui, step };
+}
+const node = (step, fqn) => step.locator(`[data-tree-node="${fqn}"]`);
+const expand = (step, fqn) => step.locator(`[data-tree-expand="${fqn}"]`).click();
+
+test('T-587-UI-04: the tree shows catalogs, then schemas, then tables, each with in/out and a reason; excluded nodes show their table count (must-fail on the base)', async () => {
+  const seen = [];
+  const { ui, step } = await open(RESULT, seen);
+  try {
+    assert.equal(seen.length, 1, 'one classify request');
+    assert.ok(seen[0].warehouse_id, 'the request names the warehouse');
+    assert.equal(await node(step, 'main').count(), 1);
+    assert.equal(await node(step, 'main.sales').count(), 0, 'schemas show after the catalog is expanded');
+    await expand(step, 'main');
+    await expand(step, 'main.sales');
+    for (const fqn of ['main', 'main.sales', 'main.audit', 'main.sales.orders', 'main.sales.order_copy', 'main.sales.mystery']) {
+      const n = node(step, fqn);
+      assert.equal(await n.count(), 1, `${fqn} is shown`);
+      assert.ok((await n.locator('[data-tree-reason]').first().innerText()).trim().length > 0, `${fqn} shows a reason`);
+    }
+    assert.equal(await node(step, 'main.sales.orders').getByRole('checkbox').isChecked(), true);
+    assert.equal(await node(step, 'main.sales.order_copy').getByRole('checkbox').isChecked(), false);
+    assert.match(await node(step, 'main.audit').locator('[data-tree-count]').innerText(), /1 table/);
+    assert.match(await node(step, 'main.audit').locator('[data-tree-reason]').first().innerText(), /Technical schema/);
+    assert.match(await node(step, 'main.sales.mystery').locator('[data-tree-reason]').first().innerText(), /unsure, kept/);
+    assert.equal(await node(step, 'main.sales.mystery').getByRole('checkbox').isChecked(), true, 'an unsure node is included');
+    assert.deepEqual(errors(ui), []);
+  } finally { await ui.close(); }
+});
+
+test('T-587-UI-04: an override updates the totals line at once and the draft holds the exclusions (must-fail on the base)', async () => {
+  const { ui, step } = await open();
+  try {
+    const totals = step.locator('[data-tree-totals]');
+    assert.equal((await totals.innerText()).trim(), '2 in, 3 out, Overrides: 0');
+    await expand(step, 'main');
+    await expand(step, 'main.sales');
+    await node(step, 'main.sales.order_copy').getByRole('checkbox').check();
+    assert.equal((await totals.innerText()).trim(), '3 in, 2 out, Overrides: 1');
+    await node(step, 'main.sales.orders').getByRole('checkbox').uncheck();
+    assert.equal((await totals.innerText()).trim(), '2 in, 3 out, Overrides: 2');
+    const draft = await draftOf(ui.page);
+    const nodes = (draft.tree || []).map((e) => e.node).sort();
+    assert.deepEqual(nodes, ['main.audit', 'main.sales.orders', 'solo.logs']);
+    assert.equal(draft.tree.find((e) => e.node === 'main.sales.orders').overridden_by_user, true);
+    assert.equal(await ui.page.locator('output[aria-label="Step ready"]').innerText(), 'yes');
+  } finally { await ui.close(); }
+});
+
+test('T-587-UI-04: a business catalog left with 0 tables shows a warning that clears when a table is switched in (must-fail on the base)', async () => {
+  const { ui, step } = await open();
+  try {
+    const warn = step.locator('[data-tree-warning]');
+    assert.equal(await warn.count(), 1);
+    assert.match(await warn.innerText(), /solo/);
+    await expand(step, 'solo');
+    await expand(step, 'solo.logs');
+    await node(step, 'solo.logs.l1').getByRole('checkbox').check();
+    assert.equal(await step.locator('[data-tree-warning]').count(), 0);
+  } finally { await ui.close(); }
+});
+
+test('T-587-UI-04: a partial answer is labelled, and a failed request shows a plain message with Try again (must-fail on the base)', async () => {
+  const { ui, step } = await open({ ...RESULT, partial: true, partial_note: 'Stopped after 90 seconds; 3 schemas are not classified yet.' });
+  try {
+    assert.match(await step.locator('[data-tree-partial]').innerText(), /Stopped after 90 seconds/);
+  } finally { await ui.close(); }
+  const bad = await openUi('wizStep', {}, '&step=tree', { mount: (app) => app.post('/api/inspire/scope/classify', (_req, res) => res.status(502).json({ error: 'The model did not answer. Try again.' })) });
+  try {
+    const s = bad.page.locator('[data-wiz-step="tree"]');
+    await s.getByRole('button', { name: 'Try again' }).waitFor({ timeout: 15000 });
+    assert.match(await s.getByRole('alert').innerText(), /did not answer/);
+  } finally { await bad.close(); }
+});

@@ -1,0 +1,227 @@
+// REQ-587 W6: domains and subdomains. POST /api/inspire/domains/propose groups the tables; the person renames, adds manual domains, moves tables
+// and merges small domains. Every name goes through the shared validator (app/shared/domainRules.mjs); there is no other one.
+// Props (lib/startWizard.js): draft, setDraft, settings, apiFetch, onReady. Reads draft.tables ([{ name, comment? }] or names) or the tables of
+// draft.plan.runs; writes draft.domains = [{ name, userNamed, tables: [name], subdomains: [{ name, tables: [name] }], closest? }].
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { makeApiPostJson } from '../../lib/apiClient';
+import { DOMAIN_RULES, MERGE_BELOW_TABLES, domainCountProblem, problemText, validateName } from '../../../../shared/domainRules.mjs';
+import { PlainMessage } from '../TechnicalDetails';
+
+export const DOMAINS_ROUTE = '/api/inspire/domains/propose';
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const BTN = 'rounded-lg border border-border px-3 py-1.5 text-sm';
+const SOFT = new Set(['word_count', 'plural']);
+
+export function tablesOf(draft) {
+  const own = Array.isArray(draft?.tables) ? draft.tables : null;
+  const list = own || (draft?.plan?.runs || []).flatMap((r) => r.tables || []);
+  return list.map((t) => (typeof t === 'string' ? { name: t } : { name: String(t.name || t.table || ''), comment: t.comment || '' })).filter((t) => t.name);
+}
+
+// The tables a subdomain list holds; a domain's own tables win when the two differ (a moved table lands in one subdomain).
+const smallest = (subs) => subs.reduce((best, s) => (!best || s.tables.length < best.tables.length ? s : best), null);
+const dropEmpty = (subs) => subs.filter((s) => s.tables.length);
+
+export function moveTables(domains, from, to, names) {
+  const moving = new Set(names);
+  return domains.map((d) => {
+    if (d.name === from) return { ...d, tables: d.tables.filter((t) => !moving.has(t)), subdomains: dropEmpty(d.subdomains.map((s) => ({ ...s, tables: s.tables.filter((t) => !moving.has(t)) }))) };
+    if (d.name !== to) return d;
+    const taken = names.filter((t) => !d.tables.includes(t));
+    const home = smallest(d.subdomains);
+    return { ...d, tables: [...d.tables, ...taken], subdomains: home ? d.subdomains.map((s) => (s === home ? { ...s, tables: [...s.tables, ...taken] } : s)) : d.subdomains };
+  });
+}
+
+export function closestOf(domain, domains) {
+  const others = domains.filter((d) => d.name !== domain.name);
+  return (others.find((d) => d.name === domain.closest) || others.reduce((best, d) => (!best || d.tables.length > best.tables.length ? d : best), null))?.name || '';
+}
+
+export function mergeDomain(domains, name, into) {
+  const small = domains.find((d) => d.name === name);
+  if (!small || !domains.some((d) => d.name === into)) return domains;
+  return moveTables(domains, name, into, small.tables).filter((d) => d.name !== name);
+}
+
+const asDomain = (d) => ({ userNamed: false, ...d, tables: d.tables || [], subdomains: (d.subdomains || []).map((s) => ({ ...s, tables: s.tables || [] })) });
+
+function NameEditor({ label, initial, kind, onSave, onCancel }) {
+  const [value, setValue] = useState(initial);
+  const [error, setError] = useState('');
+  const [offer, setOffer] = useState(null);
+  const save = (userNamed) => {
+    const verdict = validateName(value, kind, userNamed);
+    if (verdict.valid) { onSave(verdict.repaired || value.trim(), userNamed); return; }
+    setError(problemText(verdict.problems[0], kind));
+    const soft = verdict.problems.every((p) => SOFT.has(p));
+    setOffer({ repaired: verdict.repaired, keep: soft });
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <input dir="auto" aria-label={label} value={value} onChange={(e) => { setValue(e.target.value); setError(''); setOffer(null); }} className="rounded-lg border border-border px-2 py-1 text-sm" />
+      <button type="button" className={BTN} onClick={() => save(false)}>Save name</button>
+      <button type="button" className={BTN} onClick={onCancel}>Cancel</button>
+      {error && (
+        <div role="alert" className="w-full text-sm text-error-fg">
+          <PlainMessage text={error} className="text-sm text-error-fg" />
+          {offer?.repaired && <button type="button" className={`${BTN} me-2`} onClick={() => onSave(offer.repaired, false)}>Use {offer.repaired}</button>}
+          {offer?.keep && <button type="button" className={BTN} onClick={() => save(true)}>Keep my name</button>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Subdomain({ sub, onRename }) {
+  const [editing, setEditing] = useState(false);
+  return (
+    <li data-subdomain={sub.name} className="text-sm">
+      {editing
+        ? <NameEditor label="Subdomain name" initial={sub.name} kind="subdomain" onSave={(name) => { onRename(name); setEditing(false); }} onCancel={() => setEditing(false)} />
+        : (
+          <span>{sub.name} <span className="text-text-secondary">({sub.tables.length})</span>{' '}
+            <button type="button" className="underline" onClick={() => setEditing(true)}>Rename subdomain</button></span>
+        )}
+    </li>
+  );
+}
+
+function Domain({ domain, domains, onChange }) {
+  const [renaming, setRenaming] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const [picked, setPicked] = useState([]);
+  const others = domains.filter((d) => d.name !== domain.name);
+  const [target, setTarget] = useState('');
+  const small = domain.tables.length < MERGE_BELOW_TABLES;
+  const into = small ? closestOf(domain, domains) : '';
+  const rename = (name, userNamed) => onChange(domains.map((d) => (d.name === domain.name ? { ...d, name, userNamed } : d)));
+  const renameSub = (sub, name) => onChange(domains.map((d) => (d.name === domain.name ? { ...d, subdomains: d.subdomains.map((s) => (s === sub ? { ...s, name } : s)) } : d)));
+  const move = () => {
+    const to = target || others[0]?.name;
+    if (!to || !picked.length) return;
+    onChange(moveTables(domains, domain.name, to, picked));
+    setPicked([]);
+    setMoving(false);
+  };
+  return (
+    <li data-domain={domain.name} className="rounded-xl border border-border p-4 space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        {renaming
+          ? <NameEditor label="Domain name" initial={domain.name} kind="domain" onSave={(name, userNamed) => { rename(name, userNamed); setRenaming(false); }} onCancel={() => setRenaming(false)} />
+          : <b className="text-text-primary">{domain.name}</b>}
+        <span data-domain-count className="text-sm text-text-secondary">{plural(domain.tables.length, 'table')}</span>
+        {!renaming && <button type="button" className={BTN} onClick={() => setRenaming(true)}>Rename domain</button>}
+        <button type="button" className={BTN} disabled={!others.length} onClick={() => setMoving((on) => !on)}>Move tables</button>
+      </div>
+      {domain.subdomains.length > 0 && (
+        <ul className="space-y-1 ps-4">{domain.subdomains.map((s) => <Subdomain key={s.name} sub={s} onRename={(name) => renameSub(s, name)} />)}</ul>
+      )}
+      {small && into && (
+        <p className="text-sm text-text-secondary">Small: under {MERGE_BELOW_TABLES} tables.{' '}
+          <button type="button" className={BTN} onClick={() => onChange(mergeDomain(domains, domain.name, into))}>Merge into {into}</button></p>
+      )}
+      {moving && (
+        <div className="space-y-2 rounded-lg border border-border p-3">
+          <ul className="max-h-48 overflow-auto text-sm">
+            {domain.tables.map((t) => (
+              <li key={t}><label><input type="checkbox" aria-label={t} checked={picked.includes(t)}
+                onChange={(e) => setPicked((list) => (e.target.checked ? [...list, t] : list.filter((x) => x !== t)))} /> {t}</label></li>
+            ))}
+          </ul>
+          <label className="text-sm">Move to{' '}
+            <select aria-label="Move to" value={target || others[0]?.name || ''} onChange={(e) => setTarget(e.target.value)} className="rounded-lg border border-border px-2 py-1">
+              {others.map((d) => <option key={d.name} value={d.name}>{d.name}</option>)}
+            </select></label>{' '}
+          <button type="button" className={BTN} disabled={!picked.length} onClick={move}>Move</button>
+        </div>
+      )}
+    </li>
+  );
+}
+
+export default function DomainsStep({ draft, setDraft, settings, onReady }) {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [addError, setAddError] = useState('');
+  const [newName, setNewName] = useState('');
+  const asked = useRef(0);
+  const started = useRef(false);
+  const domains = Array.isArray(draft?.domains) ? draft.domains : [];
+  const tables = tablesOf(draft);
+  const business = draft?.businessName || '';
+
+  const propose = useCallback(async (extra = {}) => {
+    const manual = new Set(extra.add || []);
+    const mine = ++asked.current;
+    setLoading(true);
+    setError('');
+    try {
+      const post = makeApiPostJson({ token: settings?.token, databricksHost: settings?.databricksHost });
+      const got = await post(DOMAINS_ROUTE, { business_name: business, tables, ...extra });
+      if (mine !== asked.current) return false;
+      setDraft({ domains: (got.domains || []).map(asDomain).map((d) => (manual.has(d.name) ? { ...d, userNamed: true } : d)) });
+      return true;
+    } catch (err) {
+      if (mine !== asked.current) return false;
+      setError(err.message || 'The domains could not be proposed. Try again.');
+      return false;
+    } finally {
+      if (mine === asked.current) setLoading(false);
+    }
+  }, [settings, business, tables.map((t) => t.name).join('\u0000'), setDraft]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    if (!domains.length) propose();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const namesOk = domains.every((d) => validateName(d.name, 'domain', d.userNamed).valid && d.subdomains.every((s) => validateName(s.name, 'subdomain', d.userNamed).valid || d.userNamed));
+  const countProblem = domainCountProblem(domains.length);
+  useEffect(() => { onReady?.(!loading && !error && domains.length > 0 && namesOk && !countProblem); }, [onReady, loading, error, domains.length, namesOk, countProblem]);
+
+  const add = async (name) => {
+    const ok = await propose({ add: [name], domains: domains.map((d) => ({ name: d.name, user_named: d.userNamed, tables: d.tables })) });
+    if (ok) { setAdding(false); setNewName(''); }
+  };
+  const tryAdd = () => {
+    const verdict = validateName(newName, 'domain', false);
+    if (!verdict.valid) { setAddError(problemText(verdict.problems[0], 'domain')); return; }
+    if (domains.some((d) => d.name.toLowerCase() === newName.trim().toLowerCase())) { setAddError('That domain is already in the list.'); return; }
+    setAddError('');
+    add(newName.trim());
+  };
+
+  const subCount = domains.reduce((n, d) => n + d.subdomains.length, 0);
+  const total = domains.reduce((n, d) => n + d.tables.length, 0);
+  return (
+    <section data-wiz-step="domains" className="space-y-4">
+      {loading && <p role="status" className="text-sm text-text-primary">Grouping {plural(tables.length, 'table')} into domains</p>}
+      {!loading && error && (
+        <div role="alert" className="space-y-2">
+          <PlainMessage text={error} className="text-sm text-error-fg" />
+          <button type="button" className={BTN} onClick={() => propose()}>Try again</button>
+        </div>
+      )}
+      {!error && domains.length > 0 && (
+        <>
+          <h2 className="text-lg font-semibold text-text-primary">Proposed domains</h2>
+          <p className="text-sm text-text-secondary">{problemText('word_count', 'domain')} {problemText('word_count', 'subdomain')}</p>
+          <ul className="space-y-3">{domains.map((d) => <Domain key={d.name} domain={d} domains={domains} onChange={(next) => setDraft({ domains: next })} />)}</ul>
+          {countProblem && <p role="alert" className="text-sm text-error-fg">{countProblem} Between {DOMAIN_RULES.domain_count.min} and {DOMAIN_RULES.domain_count.max}.</p>}
+          {adding ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <input dir="auto" aria-label="New domain name" value={newName} onChange={(e) => { setNewName(e.target.value); setAddError(''); }} className="rounded-lg border border-border px-2 py-1 text-sm" />
+              <button type="button" className={BTN} onClick={tryAdd}>Add</button>
+              <button type="button" className={BTN} onClick={() => { setAdding(false); setAddError(''); }}>Cancel</button>
+              {addError && <PlainMessage role="alert" text={addError} className="w-full text-sm text-error-fg" />}
+            </div>
+          ) : <button type="button" className={BTN} onClick={() => setAdding(true)}>Add domain</button>}
+          <p className="text-sm text-text-primary">{plural(domains.length, 'domain')}, {plural(subCount, 'subdomain')}, {plural(total, 'table')}</p>
+        </>
+      )}
+    </section>
+  );
+}

@@ -277,7 +277,7 @@ components:
             operation_mode:
               type: string
               description: Notebook operation (`15_operation`)
-              enum: [Discover Use Cases, Generate Use Cases]
+              enum: [Discover Use Cases, Match Use Cases]
               default: Discover Use Cases
             table_election_mode:
               type: string
@@ -773,6 +773,15 @@ components:
               type: array
               items:
                 type: object
+            use_case_titles:
+              type: array
+              description: The names of the first 30 use cases, in preview order, for the run search
+              items:
+                type: string
+            avg_inspire_score:
+              type: number
+              nullable: true
+              description: The average Inspire Score of the run's use cases, on the 0 to 10 scale the pages show
             unread:
               type: object
               description: For each of high, quality and domains that cannot be counted, the reason
@@ -1035,6 +1044,118 @@ paths:
   #  Launch
   # ════════════════════════════════════════════════════
 
+  /api/inspire/plan/sort:
+    post:
+      tags: [Launch]
+      summary: Sort catalog tables into runs (REQ-577)
+      description: Reads, as the signed-in person, the table names, columns and comments of the picked catalogs (no data rows) and asks the model to group them into ordered runs of at most 25 tables.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: OK }
+        '401':
+          $ref: '#/components/responses/PersonSignInRequired'
+        '403': { description: Refused by the route policy }
+  /api/inspire/labels/progress:
+    get:
+      tags: [Launch]
+      summary: Labelling progress of a launch (REQ-585)
+      description: How many tables the launch has labelled so far out of the tables sent to the classifier, for the person who launched it; anyone else gets 0 of 0.
+      parameters:
+        - { name: session_id, in: query, required: true, schema: { type: string } }
+      responses:
+        '200': { description: OK }
+        '400': { description: session_id is missing }
+  /api/inspire/plan/start:
+    post:
+      tags: [Launch]
+      summary: Save a plan and launch its first run (REQ-577)
+      description: Stores every run of the plan and launches run 1 only; the next runs start one at a time.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: OK }
+        '403': { description: Refused by the route policy }
+  /api/inspire/plan/advance:
+    post:
+      tags: [Launch]
+      summary: Launch the next waiting run of a plan (REQ-577)
+      description: Starts the next waiting run once the run before it ended. Safe to call again.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: OK }
+        '403': { description: Refused by the route policy }
+  /api/inspire/match/start:
+    post:
+      tags: [Launch]
+      summary: Launch a match of your use cases to data (REQ-578)
+      description: Saves the use cases to the match input table and launches the Match Use Cases operation, phase match.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: OK }
+        '403': { description: Refused by the route policy }
+  /api/inspire/match/result:
+    get:
+      tags: [Launch]
+      summary: Read how each use case matches the data (REQ-578)
+      parameters:
+        - { name: inspire_database, in: query, required: true, schema: { type: string } }
+        - { name: warehouse_id, in: query, required: true, schema: { type: string } }
+        - { name: session_id, in: query, required: true, schema: { type: string } }
+      responses:
+        '200': { description: The run state, one report per use case, the latest choice per piece and, after Accept, the final verdict, confidence and dropped pieces per use case (accepted) }
+        '403': { description: Refused by the route policy }
+  /api/inspire/candidates:
+    get:
+      tags: [Launch]
+      summary: Read the provisional use case candidates of a run (REQ-581)
+      parameters:
+        - { name: inspire_database, in: query, required: true, schema: { type: string } }
+        - { name: warehouse_id, in: query, required: true, schema: { type: string } }
+        - { name: session_id, in: query, required: true, schema: { type: string } }
+      responses:
+        '200': { description: One row per candidate, ranked first, with its latest state }
+        '403': { description: Refused by the route policy }
+  /api/inspire/match/decision:
+    post:
+      tags: [Launch]
+      summary: Save a choice for one piece of a matched use case (REQ-578)
+      description: keep, drop or use_known_data; the latest choice per piece wins.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: OK }
+        '403': { description: Refused by the route policy }
+  /api/inspire/match/accept:
+    post:
+      tags: [Launch]
+      summary: Accept the match and launch the use case run (REQ-578)
+      description: Launches the Match Use Cases operation, phase accept, in the same session.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: OK }
+        '403': { description: Refused by the route policy }
   /api/run:
     post:
       tags: [Launch]
@@ -2251,7 +2372,7 @@ paths:
                 inspire_database: {type: string, example: workspace._inspire}
                 warehouse_id: {type: string}
                 session_id: {type: string, description: Numeric session id, example: '3333333333333333333'}
-                use_case_id: {type: string, example: N01-U03}
+                use_case_id: {type: string, example: AI01-UC03}
                 use_case_key: {type: string, description: Copied from the use case row, maxLength: 300}
                 use_case_title: {type: string}
                 status: {type: string, enum: [accepted, rejected, planned, implemented]}

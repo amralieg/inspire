@@ -33,6 +33,7 @@ const INSPIRE_NOTEBOOK_WIDGET_KEYS = [
   '14_session_id',
   '17_table_scope',
   '18_table_relationships',
+  '19_match_phase',
   'currency',
   'currency_rates',
   'currency_default',
@@ -239,7 +240,23 @@ function tableIsPicked(table, metadata) {
 
 const DEFAULT_GENERATION_PATH = './../demos/';
 
+const MATCH_PHASE_VALID = ['match', 'accept'];
+
+// REQ-578: Generate Use Cases is no longer a launch operation; Match Use Cases takes 19_match_phase match (default) or accept.
+function validateOperationParams(params) {
+  const operation = String(params['15_operation'] ?? '').trim();
+  if (operation === 'Generate Use Cases') throw paramError('Generate Use Cases is no longer a launch operation. Use Discover Use Cases or Match Use Cases.');
+  const phase = String(params['19_match_phase'] ?? '').trim();
+  if (operation === 'Match Use Cases') {
+    if (phase && !MATCH_PHASE_VALID.includes(phase)) throw paramError(`19_match_phase must be one of: ${MATCH_PHASE_VALID.join(', ')}.`);
+    params['19_match_phase'] = phase || 'match';
+  } else if (phase) {
+    throw paramError('19_match_phase applies to Match Use Cases only.');
+  }
+}
+
 function sanitizeInspireNotebookJobParams(params, { scopePicks } = {}) {
+  validateOperationParams(params);
   normalizeUseCasesQualityParams(params);
   normalizeDiscoveryTypeParams(params);
   validateStrategicContextParams(params);
@@ -539,7 +556,28 @@ function normalizeV130UseCaseFields(row) {
   return row;
 }
 
+// The two agent notebooks. Discover and Match run on the discover notebook; Implement and Genie regeneration on the generate notebook.
+const AGENT_NOTEBOOKS = Object.freeze({ discover: 'inspire_discover', generate: 'inspire_generate' });
+
+/** The pre-split notebook, still shipped and still a name the installer may have written. */
+const LEGACY_AGENT_NOTEBOOK = 'dbx_inspire_ai_agent';
+
+/** True when the last segment of a notebook path is one of Inspire's own names; any other name was picked by a person. */
+function isInspireDefaultNotebook(notebookPath) {
+  const base = String(notebookPath || '').replace(/\/+$/, '').split('/').pop();
+  return base === LEGACY_AGENT_NOTEBOOK || base === AGENT_NOTEBOOKS.discover || base === AGENT_NOTEBOOKS.generate;
+}
+
+function agentNotebookFor({ jobType, operation } = {}) {
+  if (jobType === 'discovery') return AGENT_NOTEBOOKS.discover;
+  if (jobType === 'implement' || jobType === 'genie_regen') return AGENT_NOTEBOOKS.generate;
+  throw new Error(`No agent notebook for jobType "${jobType}"`);
+}
+
 module.exports = {
+  AGENT_NOTEBOOKS,
+  agentNotebookFor,
+  isInspireDefaultNotebook,
   INSPIRE_AGENT_VERSION,
   inspireReleaseLabel,
   parseTableScopeText,

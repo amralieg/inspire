@@ -28,7 +28,7 @@ const HOSTED_URLS = ['app_url', 'dashboard_url', 'genie_space_url'];
 const isObject = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const isTime = (key, v) => TIME_KEY_RE.test(key) && TIME_VALUE_RE.test(String(v));
 
-const spellings = (s) => [...new Set([s, s.replace(/_/g, ' ')])];
+const spellings = (s) => [...new Set([s, s.replace(/[_-]/g, ' ')])];
 
 function wallClock(recordedAt) {
   if (!recordedAt) return (v) => v;
@@ -45,8 +45,8 @@ function wallClock(recordedAt) {
 function makeSanitizer({ replace = {}, sessionId = '', mvpUrls = {}, hostedPaths = {}, recordedAt = null } = {}) {
   const pinned = wallClock(recordedAt);
   const pairs = Object.entries(replace).filter(([from]) => from)
-    .flatMap(([from, to]) => spellings(from).map((f, i) => [f, i ? String(to).replace(/_/g, ' ') : to]))
-    .sort(([a], [b]) => b.length - a.length);
+    .flatMap(([from, to]) => spellings(from).map((f, i) => [new RegExp(escaped(f), 'gi'), i ? String(to).replace(/_/g, ' ') : to, f.length]))
+    .sort(([, , a], [, , b]) => b - a);
   const fakes = new Map();
   const counts = {};
   const fake = (kind, raw, make) => {
@@ -70,7 +70,7 @@ function makeSanitizer({ replace = {}, sessionId = '', mvpUrls = {}, hostedPaths
   const text = (input) => {
     let s = String(input);
     for (const [origin, to] of origins) s = s.split(`${origin}/`).join(to).split(origin).join(to);
-    for (const [from, to] of pairs) s = s.split(from).join(to);
+    for (const [from, to] of pairs) s = s.replace(from, () => to);
     return s.replace(PRIVATE_RE, (m, host, email, uuid, hex, long, app, warehouse) => {
       if (host) return DEMO_HOST;
       if (email) return email.toLowerCase().endsWith('@example.com') ? email : fake('e', email, (n) => `person${n}@example.com`);
@@ -318,17 +318,31 @@ function inflated(buf) {
   try { return zlib.inflateSync(buf).toString('latin1'); } catch { return ''; }
 }
 
+// C33 (REQ-560): an image is pixels, not text a viewer shows, so a PDF image stream (/Subtype /Image) and the colour table of an indexed image
+// (/Indexed /DeviceRGB n <hex>) are left out of the scanned text. Read as text they matched the 12-digit, object id and warehouse id patterns by
+// chance and kept every raster PDF out of the demo. The dictionaries and every other stream (page text, metadata) are still read.
+const INDEXED_PALETTE = /(\/Indexed\s*\/\w+\s+\d+\s*)<[0-9A-Fa-f\s]*>/g;
+
 function documentText(bytes) {
-  const out = [bytes.toString('latin1')];
+  const out = [];
   if (bytes.subarray(0, 4).toString('latin1') === '%PDF') {
     const text = bytes.toString('latin1');
+    const kept = [];
+    let last = 0;
     for (let at = text.indexOf('stream'); at >= 0; at = text.indexOf('stream', at + 6)) {
       const start = text.startsWith('\r\n', at + 6) ? at + 8 : at + 7;
       const end = text.indexOf('endstream', start);
       if (end < 0) break;
-      out.push(inflated(bytes.subarray(start, end)));
+      const image = /\/Subtype\s*\/Image\b/.test(text.slice(text.lastIndexOf(' obj', at), at));
+      kept.push(text.slice(last, start));
+      last = end;
+      if (!image) out.push(text.slice(start, end), inflated(bytes.subarray(start, end)));
+      at = end + 3;
     }
+    kept.push(text.slice(last));
+    out.unshift(kept.join('').replace(INDEXED_PALETTE, '$1<>'));
   } else if (bytes.subarray(0, 2).toString('latin1') === 'PK') {
+    out.push(bytes.toString('latin1'));
     for (let at = bytes.indexOf('PK\x03\x04', 0, 'latin1'); at >= 0 && at + 30 <= bytes.length; at = bytes.indexOf('PK\x03\x04', at + 4, 'latin1')) {
       const method = bytes.readUInt16LE(at + 8);
       const size = bytes.readUInt32LE(at + 18);
@@ -336,6 +350,8 @@ function documentText(bytes) {
       if (!size || method !== 8) continue;
       try { out.push(zlib.inflateRawSync(bytes.subarray(start, start + size)).toString('utf8')); } catch { /* a stored or spanned entry: the raw text above covers it */ }
     }
+  } else {
+    out.push(bytes.toString('latin1'));
   }
   return out.join('\n');
 }
@@ -378,16 +394,33 @@ function showcaseText(bundle) {
   return `${JSON.stringify(bundle, null, 1)}\n`;
 }
 
+// C33 (REQ-560): the App a demo was recorded from is a scratch or test install (its name is in the Build notes, notebook paths and failure
+// text: "/Workspace/Shared/<app name>/..."). The recorder replaces it with the neutral folder every install shows.
+const DEMO_INSTALL = 'inspire';
+function installReplace(inspireUrl) {
+  const name = new URL(inspireUrl).hostname.split('.')[0].replace(/-\d+$/, '');
+  return name && name !== DEMO_INSTALL ? { [name]: DEMO_INSTALL } : {};
+}
+
+// The tester also names runs after the install ("W11 rc2g AWS Walk"): its tag after "inspire-" goes too (the sanitizer matches any case, dashes as spaces).
+function installTagReplace(inspireUrl) {
+  const [name] = Object.keys(installReplace(inspireUrl));
+  const tag = name ? name.replace(/^inspire-/, '') : '';
+  return tag && tag !== name ? { [tag]: 'demo' } : {};
+}
+
 function showcaseFile(bundle) {
-  return zlib.gzipSync(Buffer.from(showcaseText(bundle), 'utf8'), { level: 9 });
+  const text = Buffer.from(showcaseText(bundle), 'utf8');
+  // Brotli with a 16 MB window sees the repeats between the use cases, results and MVP answers that gzip's 32 KB window misses.
+  return zlib.brotliCompressSync(text, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11, [zlib.constants.BROTLI_PARAM_LGWIN]: 24, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: text.length } });
 }
 
 function showcaseSizes(bundle) {
-  return { json: Buffer.byteLength(showcaseText(bundle)), gzip: showcaseFile(bundle).length };
+  return { json: Buffer.byteLength(showcaseText(bundle)), packed: showcaseFile(bundle).length };
 }
 
 function showcaseSizeProblem(bundle, max = SHOWCASE_MAX_BYTES) {
-  const { json, gzip: size } = showcaseSizes(bundle);
+  const { json, packed: size } = showcaseSizes(bundle);
   if (size <= max) return '';
   const answers = [
     ...Object.entries(bundle.inspire || {}),
@@ -398,5 +431,5 @@ function showcaseSizeProblem(bundle, max = SHOWCASE_MAX_BYTES) {
 
 module.exports = {
   DEMO_HOST, SHOWCASE_FILE_ROUTES, SHOWCASE_MAX_BYTES, UNREAD_USE_CASE_FIELDS, demoView, makeSanitizer, makeRecorder, monitorStep, mvpUrlsFrom, onlySession,
-  documentText, showcaseFile, showcaseLeaks, showcaseSizeProblem, showcaseSizes, showcaseText,
+  documentText, installReplace, installTagReplace, showcaseFile, showcaseLeaks, showcaseSizeProblem, showcaseSizes, showcaseText,
 };

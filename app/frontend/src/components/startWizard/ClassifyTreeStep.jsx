@@ -1,0 +1,105 @@
+// d2 (REQ-587 W4, REQ-589): the classification tree step. The App classifies the catalogs, their schemas and their tables from names and
+// comments only; every node shows in or out, its reason and (when out) its table count. A checkbox overrides one node. The totals line
+// reads "N in, M out, Overrides: K" and the exclusions go to draft.tree (G2 plan shape). Logic: lib/classifyTree.js.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { evaluateTree, exportExclusions, setNode, totalsLine } from '../../lib/classifyTree';
+import { postOf } from '../../lib/matchClient';
+import BusyNote from '../BusyNote';
+import { PlainMessage } from '../TechnicalDetails';
+
+const plural = (n) => `${n} table${n === 1 ? '' : 's'}`;
+const INDENT = { catalog: 'ps-0', schema: 'ps-6', table: 'ps-12' };
+
+export default function ClassifyTreeStep({ draft, setDraft, settings, onReady }) {
+  const warehouseId = settings?.warehouseId || '';
+  const scope = Array.isArray(draft?.catalogs) ? draft.catalogs : [];
+  const scopeKey = scope.join('\n');
+  // The answer and the overrides live in the draft (draft.treeResult, draft.treeOverrides, draft.treeScope), so coming back to this step for the same scope
+  // shows them again and asks nothing; the shell reads the tables from them.
+  const treeScope = `${warehouseId}\n${scopeKey}`;
+  const kept = draft?.treeScope === treeScope && draft.treeResult ? draft : null;
+  const [result, setResult] = useState(kept ? kept.treeResult : null);
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const [overrides, setOverrides] = useState(kept?.treeOverrides || {});
+  const [open, setOpen] = useState({});
+  const asked = useRef({ key: '', promise: null });
+  const fromDraft = useRef(Boolean(kept));
+
+  useEffect(() => {
+    let cancelled = false;
+    if (fromDraft.current && attempt === 0) return undefined;
+    setError('');
+    // apiFetch is GET only; the classification is a POST (lib/matchClient postOf, the wizard's JSON POST). One request per key, so a
+    // remount of the same step (React StrictMode) reuses the call in flight instead of classifying twice.
+    const key = `${warehouseId}\n${scopeKey}\n${attempt}`;
+    if (asked.current.key !== key) {
+      asked.current = { key, promise: postOf(settings)('/api/inspire/scope/classify', { warehouse_id: warehouseId, ...(scope.length ? { catalogs: scope } : {}) }) };
+    }
+    asked.current.promise
+      .then((data) => { if (!cancelled) { fromDraft.current = false; setResult(data); setOverrides({}); } })
+      .catch((err) => { if (!cancelled) setError(err.message || 'The catalogs could not be classified.'); });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings?.token, settings?.databricksHost, warehouseId, scopeKey, attempt]);
+
+  const evaluated = useMemo(() => (result ? evaluateTree(result, overrides) : null), [result, overrides]);
+
+  // The draft is written in the same event as the click (never one render later), and once when the classification arrives.
+  useEffect(() => {
+    if (result && !fromDraft.current) setDraft({ tree: exportExclusions(result, {}), treeResult: result, treeOverrides: {}, treeScope });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result]);
+  useEffect(() => { onReady?.(Boolean(result)); }, [onReady, result]);
+
+  const toggle = (n) => {
+    const next = setNode(result, overrides, n.fqn, !n.in);
+    setOverrides(next);
+    setDraft({ tree: exportExclusions(result, next), treeOverrides: next });
+  };
+  const rows = [];
+  const flatten = (list) => list.forEach((n) => {
+    rows.push(n);
+    if (open[n.fqn]) flatten(n.children);
+  });
+  if (evaluated) flatten(evaluated.nodes);
+
+  return (
+    <section data-wiz-step="tree" className="space-y-4">
+      <div>
+        <h2 className="text-lg font-semibold text-text-primary">What should Inspire leave out?</h2>
+        <p className="mt-1 text-sm text-text-secondary">Inspire sorted your catalogs, schemas and tables from their names and comments. Tick what should be in and untick what should be out. A node it was unsure about is kept.</p>
+      </div>
+      {!result && !error && <BusyNote text="Classifying your catalogs" className="text-sm text-text-secondary" />}
+      {error && (
+        <div role="alert" className="text-sm text-error-fg">
+          <PlainMessage as="span" text={error} />{' '}
+          <button type="button" className="underline" onClick={() => { setResult(null); setAttempt((n) => n + 1); }}>Try again</button>
+        </div>
+      )}
+      {result && result.partial && <p data-tree-partial className="text-sm text-text-secondary">{result.partial_note || 'Some nodes are not classified yet and are kept.'}</p>}
+      {evaluated && (
+        <>
+          <p data-tree-totals aria-live="polite" className="text-sm font-medium text-text-primary">{totalsLine(evaluated.totals)}</p>
+          {evaluated.warnings.map((w) => <p key={w.fqn} data-tree-warning role="status" className="text-sm text-warning-fg">{w.text}</p>)}
+          {rows.length === 0 && <p className="text-sm text-text-secondary">No catalogs found. Check that the App can read your catalogs.</p>}
+          <ul className="space-y-1">
+            {rows.map((n) => (
+              <li key={n.fqn} data-tree-node={n.fqn} className={`flex flex-wrap items-center gap-2 rounded border border-border px-2 py-1 text-sm ${INDENT[n.level] || ''}`}>
+                {n.children.length > 0
+                  ? <button type="button" data-tree-expand={n.fqn} aria-expanded={Boolean(open[n.fqn])} aria-label={`${open[n.fqn] ? 'Collapse' : 'Expand'} ${n.fqn}`} className="w-5 text-text-secondary"
+                    onClick={() => setOpen((prev) => ({ ...prev, [n.fqn]: !prev[n.fqn] }))}>{open[n.fqn] ? '▾' : '▸'}</button>
+                  : <span className="w-5" />}
+                <input type="checkbox" aria-label={`Include ${n.fqn}`} checked={n.in} onChange={() => toggle(n)} />
+                <span className="font-medium text-text-primary">{n.name}</span>
+                <span data-tree-state>{n.in ? 'In' : 'Out'}</span>
+                {n.level !== 'table' && <span data-tree-count className="text-text-secondary">{plural(n.tables)}</span>}
+                <span data-tree-reason className="text-text-secondary">{n.reason}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}

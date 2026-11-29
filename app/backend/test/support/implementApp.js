@@ -248,8 +248,9 @@ function makeApp(overrides = {}, { mount } = {}) {
       }
       if (sql.includes('u.business_domain AS domain')) return { rows: state.useCaseScope || [] };
       if (sql.includes('__inspire_usecases')) {
-        const asked = ((parameters || []).find((p) => p.name === 'uc') || {}).value;
-        const listed = (state.useCases || []).find((row) => asked !== undefined && String(row.id) === String(asked));
+        // REQ-569 (e80ada8d6 ids): the row read asks for every stored form of the id (:uc0, :uc1), the older reads for :uc.
+        const asked = (parameters || []).filter((p) => /^uc\d*$/.test(p.name)).map((p) => String(p.value));
+        const listed = (state.useCases || []).find((row) => asked.includes(String(row.id)));
         return { rows: listed ? [listed] : (state.useCase ? [state.useCase] : []) };
       }
       // The run summary of every use case is one batched statement (REQ-323): each row carries the use_case_id of the parameter it answers.
@@ -326,7 +327,7 @@ function makeApp(overrides = {}, { mount } = {}) {
     dbFetch: dbFetchImpl,
     fetchInspireSessionWidgetRow: async () => state.session,
     notebookParamsFromSessionForGenerateRun: (session, sid) => ({
-      '15_operation': 'Generate Use Cases',
+      '15_operation': 'Implement Use Cases',
       '00_business_name': session.business_name,
       '01_uc_metadata': state.ucMetadata === undefined ? 'main.s.orders' : state.ucMetadata,
       '02_inspire_database': 'main.inspire',
@@ -465,6 +466,12 @@ function makeApp(overrides = {}, { mount } = {}) {
   app.get('/api/inspire/feedback', (_req, res) => res.json(state.feedback || { available: false, latest: [], message: '' }));
   app.get('/api/inspire/session', (_req, res) => res.json({ session: state.inspireSession || null }));
   app.get('/api/inspire/steps', (_req, res) => res.json({ steps: state.runSteps || [], count: (state.runSteps || []).length }));
+  // c33 (REQ-578, REQ-579): every Monitor and Results page asks whether its session is a Match run; a test's own mount answers first.
+  app.get('/api/inspire/match/result', (_req, res) => res.json(state.matchResult || { state: 'none', inputs: [], reports: [], decisions: [] }));
+  // c36 (REQ-581): a live Use Cases stage on the Monitor reads the provisional candidates; a test's own mount answers first.
+  app.get('/api/inspire/candidates', (_req, res) => res.json(state.candidates || { candidates: [] }));
+  // c33 (REQ-577): the Start page advances the person's waiting plan runs on every visit; a test's own mount answers first.
+  app.post('/api/inspire/plan/advance', (_req, res) => res.json(state.planAdvance || { started: [] }));
   app.get('/api/workspace/export', (req, res) => {
     const text = (state.notebooks || {})[req.query.path];
     if (text === undefined) return res.status(404).json({ error: 'not found', tried: [req.query.path] });

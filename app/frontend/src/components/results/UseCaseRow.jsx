@@ -9,7 +9,9 @@ import { UseCaseNameTitle, UseCaseRenameButton } from '../UseCaseNameEditor';
 import { useUseCaseRename, NAME_TEXT_CLASS } from '../../lib/useCaseRename';
 import { bestOfBestLabel } from '../../lib/v130UseCase';
 import { KIND_INFORMATIONAL_LABEL, kindChipStyle } from '../../lib/useCaseKind';
-import { cardTitlesOfUseCase, fieldOf, inspireScoreFromUc } from '../../lib/useCaseFields';
+import PendingChips from './PendingChips';
+import { SharedFindingNote } from '../../pages/RunsPage';
+import { cardTitlesOfUseCase, fieldOf, inspireScoreFromUc, trackingIdOf } from '../../lib/useCaseFields';
 
 // REQ-511 / REQ-512 / REQ-516 (wireframe A7): the Review list row, a compact old card. One grid shared with the header in ResultsPage (ROW_GRID), so the columns line up:
 // tick | # | favourite | card (name, badges, statement, chips, domain) | Build MVP over Generate docs (two header columns) | score box | value box | archive.
@@ -34,7 +36,7 @@ export function buildCell(status, { onImplement, onOpenMvp }) {
 
 export default function UseCaseRow({
   uc, index, selection = null, isFavorite = false, onToggleFavorite, onRename, implementStatus = null, onImplement, onOpenMvp,
-  onGenerateDocs, docsMade = false, assetLinks = [], yearly = null, valueSummary = null, canCalculate = false, calculating = false, onCalculate, onEdit, onOpen, open = false, rowAttrs = {}, isArchived = false, onToggleArchive,
+  onGenerateDocs, docsMade = false, pendingKinds = [], assetLinks = [], yearly = null, valueSummary = null, canCalculate = false, calculating = false, onCalculate, onEdit, onOpen, open = false, rowAttrs = {}, isArchived = false, onToggleArchive, sharedCards = [], sessionId = '', onOpenCard,
 }) {
   const { title: titleProp, subtitle } = cardTitlesOfUseCase(uc, index);
   // The saved name shows at once; a refreshed use case takes over when its own name changes.
@@ -104,6 +106,10 @@ export default function UseCaseRow({
           {kind?.informational && <span data-kind-informational="" className={`${CHIP} border-border bg-bg-subtle text-text-secondary`}>{KIND_INFORMATIONAL_LABEL}</span>}
           {kind && technique && <span data-technique-chip={technique} dir="auto" className={`${CHIP} border-border text-text-secondary`} style={kindChipStyle(kind.color)}>{technique}</span>}
         </div>
+        <PendingChips kinds={pendingKinds} />
+        {(uc.merged_into || uc.cross_domain) && (
+          <div className="mt-1"><SharedFindingNote card={{ id: trackingIdOf(uc), merged_into: uc.merged_into, cross_domain: uc.cross_domain }} cards={sharedCards} sessionId={sessionId} onOpenCard={onOpenCard} /></div>
+        )}
         {domainParts.length > 0 && (
           <p data-row-domain="" className="mt-1 truncate text-xs leading-4 text-text-tertiary">
             {domainParts.map((part, i) => <span key={i}>{i > 0 && ' · '}<bdi>{part}</bdi></span>)}

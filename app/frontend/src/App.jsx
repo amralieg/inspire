@@ -37,6 +37,7 @@ const ResultsPage = lazy(LATER_PAGES.results);
 const ImplementPage = lazy(LATER_PAGES.implement);
 const BareBuildPage = lazy(() => import('./pages/BareBuildPage'));
 const RunPage = lazy(LATER_PAGES.run);
+const RunsPage = lazy(() => import('./pages/RunsPage'));
 
 function preloadLaterPages() {
   Object.values(LATER_PAGES).forEach((load) => load().catch(noop));
@@ -54,7 +55,7 @@ function PageSpinner({ text }) {
 }
 
 /** Legacy Configure default pointed at a user folder that often does not exist; use shared publish path. */
-const WORKSPACE_NOTEBOOK_SHARED = '/Shared/inspire-ai/dbx_inspire_ai_agent';
+const WORKSPACE_NOTEBOOK_SHARED = '/Shared/inspire-ai/inspire_discover';
 function migrateLegacyUserHomeInspirePath(nb) {
   const s = String(nb || '').trim();
   if (!s) return '';
@@ -389,11 +390,13 @@ export default function App() {
   }, [page]);
   const inDemo = !!demo.showcase;
   const demoScope = inDemo ? `demo-${demo.showcase.id}` : '';
+  const navTimer = useRef(0);
   const nav = useCallback((p, { leaveDemo = false, push = true } = {}) => {
     const leaving = inDemo && (leaveDemo || !staysInShowcase(p));
-    if (p === page && !leaving) return;
+    clearTimeout(navTimer.current); // the latest target wins: a Back during the exit fade must not be overwritten by the stale one
+    if (p === page && !leaving) { setTransitioning(false); return; }
     setTransitioning(true);
-    setTimeout(() => {
+    navTimer.current = setTimeout(() => {
       if (leaving) setDemo({ showcase: null, focus: null });
       if (p !== 'run') {
         setRunLink((prev) => (prev.notice ? { ...prev, notice: '' } : prev));
@@ -572,8 +575,10 @@ export default function App() {
           <ChoosePage
             key={demoScope || 'workspace'}
             settings={pageSettings}
-            onNewExperiment={() => nav('launch')}
+            update={update}
+            onLaunched={onLaunched}
             onNoData={() => nav('generate-data')}
+            demo={showcases.length && !inDemo ? showcases[0] : null}
             onDemo={showcases.length && !inDemo ? () => openDemo(showcases[0]) : undefined}
             onViewResults={(sid, rid) => {
               if (sid && !inDemo) setSessionId(sid);
@@ -670,6 +675,12 @@ export default function App() {
         {page === 'implement' && !implementSessionId && (
           <ErrorBoundary key="implement-bare">
             <BareBuildPage settings={pageSettings} onPick={pickBuildRun} onReview={() => nav(REVIEW_TAB)} />
+          </ErrorBoundary>
+        )}
+
+        {page === 'runs' && (
+          <ErrorBoundary key="runs">
+            <RunsPage settings={settings} sessionId={sessionId ? String(sessionId) : ''} onOpen={(run) => { setSessionId(run.session_id); setRunId(run.job_run_id || null); nav('monitor'); }} />
           </ErrorBoundary>
         )}
 

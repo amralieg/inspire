@@ -6,12 +6,13 @@ const { assetType, encodedCache, sendAsset } = require('./assetTypes');
 const { parseExactJson } = require('./exactJson');
 const { sameOriginCsp } = require('./hostedRun');
 const { BACKEND_DIR } = require('./appPaths');
+const { displayText } = require('../../shared/useCaseId.mjs');
 
 const SHOWCASE_VERSION = 1;
 const SHOWCASE_HEADER = 'x-inspire-showcase';
 const SHOWCASE_DIR = path.join(BACKEND_DIR, 'showcase');
 const SHOWCASE_ID_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
-const SHOWCASE_FILE_RE = /\.json(\.gz)?$/;
+const SHOWCASE_FILE_RE = /\.json(\.gz|\.br)?$/;
 const SHOWCASE_IGNORED = new Set(['inspire_database', 'warehouse_id', 'conversation_id', 'time_zone']);
 const SHOWCASE_READ_ONLY = 'This is the demo, so nothing in it changes. Choose Get Started to find use cases and build MVPs on your own data.';
 const SHOWCASE_MISSING = 'Not part of this demo.';
@@ -96,7 +97,7 @@ function showcaseProblem(bundle, file) {
   if (!isObject(bundle)) return `${file} is not a JSON object`;
   if (bundle.version !== SHOWCASE_VERSION) return `${file} is not version ${SHOWCASE_VERSION}`;
   if (!SHOWCASE_ID_RE.test(String(bundle.id || ''))) return `${file} has no valid id`;
-  if (![`${bundle.id}.json`, `${bundle.id}.json.gz`].includes(path.basename(file))) return `${file} must be named ${bundle.id}.json or ${bundle.id}.json.gz`;
+  if (![`${bundle.id}.json`, `${bundle.id}.json.gz`, `${bundle.id}.json.br`].includes(path.basename(file))) return `${file} must be named ${bundle.id}.json, ${bundle.id}.json.gz or ${bundle.id}.json.br`;
   for (const field of ['title', 'business', 'session_id']) {
     if (typeof bundle[field] !== 'string' || !bundle[field].trim()) return `${file} has no ${field}`;
   }
@@ -115,19 +116,22 @@ function showcaseProblem(bundle, file) {
 
 function loadShowcases(dir = SHOWCASE_DIR) {
   const found = {};
+  const names = {};
   if (!fs.existsSync(dir)) return found;
   for (const name of fs.readdirSync(dir).filter((n) => SHOWCASE_FILE_RE.test(n)).sort()) {
     const file = path.join(dir, name);
     let bundle;
     try {
       const bytes = fs.readFileSync(file);
-      bundle = parseExactJson((name.endsWith('.gz') ? zlib.gunzipSync(bytes) : bytes).toString('utf8'));
+      const plain = name.endsWith('.br') ? zlib.brotliDecompressSync(bytes) : name.endsWith('.gz') ? zlib.gunzipSync(bytes) : bytes;
+      bundle = parseExactJson(plain.toString('utf8'));
     } catch (e) {
-      throw new Error(`the demo ${name} is not ${name.endsWith('.gz') ? 'gzip-compressed JSON' : 'valid JSON'}: ${e.message}`);
+      throw new Error(`the demo ${name} is not ${name.endsWith('.br') ? 'brotli-compressed JSON' : name.endsWith('.gz') ? 'gzip-compressed JSON' : 'valid JSON'}: ${e.message}`);
     }
     const problem = showcaseProblem(bundle, file);
     if (problem) throw new Error(`the demo ${problem}`);
-    if (found[bundle.id]) throw new Error(`the demo ${bundle.id} is saved twice, as ${bundle.id}.json and ${bundle.id}.json.gz; keep one`);
+    if (found[bundle.id]) throw new Error(`the demo ${bundle.id} is saved twice, as ${names[bundle.id]} and ${name}; keep one`);
+    names[bundle.id] = name;
     found[bundle.id] = bundle;
   }
   return found;
@@ -225,6 +229,17 @@ function recordedList(answers, body) {
   return same.length ? answers[same[0].k] : undefined;
 }
 
+// REQ-569: the demo files keep the ids as recorded (Nx-Ux) and are never rewritten; a sentence a person reads prints AIx-UCx. An id on its
+// own and a URL or path holding one stay as recorded, because the shell sends them back as lookups.
+const STORED_ID_ONLY = /^N\d+-U\d+$/;
+const ID_IN_PATH = /\/N\d+-U\d+(\/|$)/;
+function showcaseDisplay(value) {
+  if (typeof value === 'string') return STORED_ID_ONLY.test(value) || ID_IN_PATH.test(value) ? value : displayText(value);
+  if (Array.isArray(value)) return value.map(showcaseDisplay);
+  if (isObject(value)) return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, showcaseDisplay(v)]));
+  return value;
+}
+
 function replay(res, answers, method, pathname, query, body) {
   const key = showcaseKey(method, pathname, query, body);
   const recorded = answers[key];
@@ -234,8 +249,8 @@ function replay(res, answers, method, pathname, query, body) {
   const answer = found && key === 'GET /api/app' && isObject(found.body) ? { ...found, body: gatedApp(found.body, answers) } : found;
   res.set('Cache-Control', 'no-store');
   if (answer && answer.base64) return res.status(answer.status).set('X-Content-Type-Options', 'nosniff').type(answer.type).send(Buffer.from(answer.body, 'base64'));
-  if (answer && answer.text) return res.status(answer.status).set('X-Content-Type-Options', 'nosniff').type('text/plain; charset=utf-8').send(answer.body);
-  if (answer) return res.status(answer.status).json(answer.body);
+  if (answer && answer.text) return res.status(answer.status).set('X-Content-Type-Options', 'nosniff').type('text/plain; charset=utf-8').send(showcaseDisplay(answer.body));
+  if (answer) return res.status(answer.status).json(showcaseDisplay(answer.body));
   const miss = showcaseMiss(method, pathname);
   return res.status(miss.status).json({ error: miss.error, showcase: true });
 }
@@ -334,6 +349,7 @@ function registerShowcaseRoutes(app, { dir = SHOWCASE_DIR, shellFiles, log = con
 }
 
 module.exports = {
+  showcaseDisplay,
   SHOWCASE_GENIE_ASK,
   SHOWCASE_PLAN_DECIDE,
   SHOWCASE_PLAN_NOTE,

@@ -1,0 +1,183 @@
+// d1 (REQ-587 W1-W3, W8 entry, Match entry): the guided wizard shell. T-587-UI-01, 02, 03, 08 (UI half), 11 (entry half).
+// Written by the d1 builder before the code; never edited after the test commit. Steps W4-W7 are loaded by name from
+// components/startWizard/{ClassifyTreeStep,LinksStep,DomainsStep,RunsPlanStep}.jsx and show "coming in this build" while a file is missing.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { closeBrowser, openUi, until } from './uiSupport.mjs';
+import { WIZ_TITLE } from '../../src/lib/startWizard.js';
+
+test.after(closeBrowser);
+
+const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'src');
+const BUSINESS = 'e.g. Contoso, Acme Corp, Retail Division';
+const EMPTY = { sessions: [], portfolioRuns: [{ runs: '0', businesses: '0' }], portfolioUseCases: [], portfolioMvps: [], catalogs: ['main', 'sales', 'sandbox'] };
+const COUNTS = { main: { schemas: 10, tables: 100 }, sales: { schemas: 20, tables: 2000 }, sandbox: { schemas: 3, tables: 30 } };
+const errors = (ui) => ui.pageErrors.filter((line) => !/status of 40[13]|status of 404/.test(line));
+const next = (dialog) => dialog.getByRole('button', { name: 'Next', exact: true });
+const calls = [];
+const mount = (app) => app.get('/api/inspire/scope/counts', (req, res) => {
+  calls.push(req.query);
+  res.json({ catalogs: Object.entries(COUNTS).map(([name, c]) => ({ name, ...c })) });
+});
+// The run plan client is d6's file; the page reads a test double from window while that file is missing or to observe the call.
+const init = (page) => page.addInitScript(() => {
+  window.__launchCalls = [];
+  window.__INSPIRE_RUN_PLAN_CLIENT__ = { launchPlan: async (runs, options) => { window.__launchCalls.push({ runs, options }); return { runs: [{ session_id: '7', run_id: '99' }] }; } };
+});
+async function openWizard() {
+  const ui = await openUi('choose', EMPTY, '', { mount, init });
+  await ui.page.locator('[data-start-new]').first().click();
+  const dialog = ui.page.getByRole('dialog', { name: WIZ_TITLE });
+  await dialog.waitFor({ timeout: 15000 });
+  return { ui, dialog };
+}
+const pillsOf = async (dialog) => (await dialog.locator('ol[aria-label="Steps"] li').allInnerTexts()).map((t) => t.replace(/^\s*\d+\.\s*/, '').replace(/\s+/g, ' ').trim());
+
+test('T-587-UI-01: W1 asks one question with two options; Next waits for a pick; Cancel closes', async () => {
+  const { ui, dialog } = await openWizard();
+  try {
+    const step = dialog.locator('[data-wiz-step="start"]');
+    const options = await step.locator('[data-wiz-path]').allInnerTexts();
+    assert.equal(options.length, 2);
+    assert.match(options[0], /Discover use cases from data/);
+    assert.match(options[1], /Match use cases to existing data/);
+    assert.equal(await step.locator('input, select, textarea').count(), 0, 'nothing else is asked on this screen');
+    assert.equal(await next(dialog).isDisabled(), true, 'Next is off with no pick');
+    await step.locator('[data-wiz-path="discover"]').click();
+    assert.equal(await next(dialog).isDisabled(), false);
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await dialog.waitFor({ state: 'detached', timeout: 5000 });
+    assert.deepEqual(errors(ui), []);
+  } finally { await ui.close(); }
+});
+
+test('T-587-UI-02: W2 offers find or choose; Let me choose is today\'s flow; find goes to W3', async () => {
+  const { ui, dialog } = await openWizard();
+  try {
+    await dialog.locator('[data-wiz-path="discover"]').click();
+    await next(dialog).click();
+    const kind = dialog.locator('[data-wiz-step="kind"]');
+    await kind.waitFor();
+    assert.match(await kind.locator('[data-wiz-kind="find"]').innerText(), /Let Inspire find suitable data/);
+    assert.match(await kind.locator('[data-wiz-kind="choose"]').innerText(), /Let me choose/);
+    await kind.locator('[data-wiz-kind="choose"]').click();
+    assert.deepEqual(await pillsOf(dialog), ['Start', 'Which data?', 'Business', 'Data', 'Goals', 'Settings', 'Review']);
+    await next(dialog).click();
+    const business = dialog.locator('[data-wiz-step="business"]');
+    await business.getByPlaceholder(BUSINESS).fill('Example Co');
+    await next(dialog).click();
+    const data = dialog.locator('[data-wiz-step="data"]');
+    await data.locator('button[title="main"]').waitFor({ timeout: 15000 });
+    assert.equal(await data.locator('[data-wiz-step="find"]').count(), 0, 'the choose flow shows the picker, not the find step');
+    await dialog.getByRole('button', { name: 'Back', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Back', exact: true }).click();
+    await kind.locator('[data-wiz-kind="find"]').click();
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-step="scope"]').waitFor();
+    assert.deepEqual(errors(ui), []);
+  } finally { await ui.close(); }
+});
+
+test('T-587-UI-03: W3 defaults to the whole Unity Catalog with live counts; Advanced is closed and lists the catalogs; untick one', async () => {
+  calls.length = 0;
+  const { ui, dialog } = await openWizard();
+  try {
+    await dialog.locator('[data-wiz-path="discover"]').click();
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-kind="find"]').click();
+    await next(dialog).click();
+    const scope = dialog.locator('[data-wiz-step="scope"]');
+    await scope.getByText('The whole Unity Catalog').waitFor();
+    await until(async () => /3 catalogs, 33 schemas, 2,130 tables/.test(await scope.innerText()), 'the live counts show');
+    assert.match(await scope.innerText(), /names and comments only, not data rows/i);
+    assert.equal(await scope.locator('[data-wiz-scope-catalog]').count(), 0, 'no catalog list before Advanced');
+    const adv = scope.locator('details[data-wiz-scope-advanced]');
+    assert.equal(await adv.evaluate((el) => el.open), false, 'Advanced is closed by default');
+    await adv.locator('summary').click();
+    const names = await scope.locator('[data-wiz-scope-catalog]').evaluateAll((els) => els.map((el) => el.getAttribute('data-wiz-scope-catalog')));
+    assert.deepEqual(names, ['main', 'sales', 'sandbox'], 'every readable catalog is listed');
+    await scope.locator('[data-wiz-scope-catalog="sandbox"] input').uncheck();
+    await until(async () => /2 catalogs, 30 schemas, 2,100 tables/.test(await scope.innerText()), 'the counts follow the unticked catalog');
+    assert.equal(await next(dialog).innerText(), 'Classify', 'the scope step ends with Classify');
+    assert.equal(await next(dialog).isDisabled(), true, 'Classify waits for a business name');
+    await scope.getByPlaceholder(BUSINESS).fill('Example Co');
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-step="tree"]').waitFor();
+    assert.deepEqual(errors(ui), []);
+  } finally { await ui.close(); }
+});
+
+test('T-587-UI-08 (UI half): W4-W7 placeholders by name, W8 advanced collapsed holds every launch option, Start calls launchPlan', async () => {
+  const wizard = fs.readFileSync(path.join(SRC, 'components', 'startWizard', 'StartWizard.jsx'), 'utf8');
+  for (const name of ['ClassifyTreeStep', 'LinksStep', 'DomainsStep', 'RunsPlanStep']) assert.match(wizard, new RegExp(`\\b${name}\\.jsx`), `${name} is loaded by name`);
+  // the set of launch options today: what the choose flow sends, minus the two data keys the guided steps replace
+  const choose = await (async () => {
+    const { ui, dialog } = await openWizard();
+    try {
+      await dialog.locator('[data-wiz-path="discover"]').click();
+      await next(dialog).click();
+      await dialog.locator('[data-wiz-kind="choose"]').click();
+      await next(dialog).click();
+      await dialog.locator('[data-wiz-step="business"]').getByPlaceholder(BUSINESS).fill('Example Co');
+      await next(dialog).click();
+      await dialog.locator('[data-wiz-step="data"] button[title="main"]').click();
+      await until(async () => !(await next(dialog).isDisabled()), 'Next on', 15000);
+      for (let i = 0; i < 3; i += 1) await next(dialog).click();
+      await dialog.locator('[data-wiz-start]').click();
+      await until(() => ui.made.launches.length === 1, 'the choose flow launched');
+      return Object.keys(ui.made.launches[0].params);
+    } finally { await ui.close(); }
+  })();
+  const { ui, dialog } = await openWizard();
+  try {
+    await dialog.locator('[data-wiz-path="discover"]').click();
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-kind="find"]').click();
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-step="scope"]').getByPlaceholder(BUSINESS).fill('Example Co');
+    for (const id of ['tree', 'links', 'domains', 'runs']) {
+      await next(dialog).click();
+      const step = dialog.locator(`[data-wiz-step="${id}"]`);
+      await step.waitFor();
+      if (await step.getByText('coming in this build').count()) assert.equal(await next(dialog).isDisabled(), false, 'a placeholder never blocks Next');
+    }
+    await next(dialog).click();
+    const w8 = dialog.locator('[data-wiz-step="advanced"]');
+    await w8.waitFor();
+    const adv = w8.locator('details[data-wiz-advanced]');
+    assert.equal(await adv.evaluate((el) => el.open), false, 'Advanced is collapsed');
+    await adv.locator('summary').click();
+    await adv.getByText('Generation instructions', { exact: false }).first().waitFor({ timeout: 10000 });
+    await adv.getByRole('button', { name: 'Settings', exact: true }).click();
+    await adv.getByText('Discovery type', { exact: false }).first().waitFor();
+    await adv.getByRole('button', { name: /More settings/ }).click();
+    await dialog.locator('[data-wiz-start]').click();
+    await until(async () => (await ui.page.evaluate(() => window.__launchCalls.length)) === 1, 'Start calls launchPlan once');
+    const call = await ui.page.evaluate(() => window.__launchCalls[0]);
+    const sent = Object.keys(call.options.params).sort();
+    const today = choose.filter((k) => !['01_uc_metadata', '04_table_election'].includes(k)).sort();
+    assert.deepEqual(sent, today, 'the launch options reachable from W8 equal today\'s set (none lost, none added)');
+    assert.equal(call.options.businessName, 'Example Co');
+    assert.deepEqual(errors(ui), []);
+  } finally { await ui.close(); }
+});
+
+test('T-587-UI-11 (entry half): Match goes to Your use cases (paste, "N use cases read"), then the same W3-W8 steps', async () => {
+  const { ui, dialog } = await openWizard();
+  try {
+    await dialog.locator('[data-wiz-path="match"]').click();
+    assert.deepEqual(await pillsOf(dialog), ['Start', 'Your use cases', 'Scope', 'Classify', 'Links', 'Domains', 'Runs', 'Advanced']);
+    await next(dialog).click();
+    const step = dialog.locator('[data-wiz-step="usecases"]');
+    await step.waitFor();
+    await step.getByPlaceholder(BUSINESS).fill('Example Co');
+    await step.locator('textarea').fill('Cut late deliveries: shorten last mile\nSpot duplicate invoices: flag repeats\nPredict churn: find who will leave');
+    await until(async () => /3 use cases read/.test(await step.innerText()), '"3 use cases read" shows');
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-step="scope"]').waitFor();
+    assert.deepEqual(errors(ui), []);
+  } finally { await ui.close(); }
+});

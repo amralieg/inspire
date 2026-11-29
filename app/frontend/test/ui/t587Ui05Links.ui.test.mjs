@@ -1,0 +1,96 @@
+// T-587-UI-05 (REQ-587 W5): the Links step shows From, To and Found by per link (4-part names), declared keys first; a removed link stays
+// removed across Back/Next and is written to draft.removed_links; an added link has source user. Written before the build; the builder
+// may not edit this file. Neutral names only.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { closeBrowser, openUi, until } from './uiSupport.mjs';
+
+test.after(closeBrowser);
+
+const errors = (ui) => ui.pageErrors.filter((line) => !/status of 40[13]/.test(line));
+const draftOf = async (page) => JSON.parse(await page.locator('output[aria-label="Wizard draft"]').innerText());
+const side = (table, column) => ({ table: `main.s.${table}`, column });
+const SUGGESTED = [
+  { from: side('line', 'order_id'), to: side('orders', 'order_id'), source: 'matching column name' },
+  { from: side('orders', 'customer_id'), to: side('customers', 'customer_id'), source: 'declared key' },
+  { from: side('refunds', 'order_id'), to: side('orders', 'order_id'), source: 'matching column name' },
+];
+const COLUMNS = {
+  'main.s.orders': ['order_id', 'customer_id'], 'main.s.customers': ['customer_id', 'name'],
+  'main.s.line': ['line_id', 'order_id'], 'main.s.refunds': ['refund_id', 'order_id', 'customer_id'],
+};
+const TABLES = Object.keys(COLUMNS);
+const mount = (asked) => (app) => app.post('/api/relationships', (req, res) => {
+  asked.push(req.body);
+  if (req.body.table) return res.json({ tables: Object.fromEntries(Object.entries(COLUMNS).map(([t, columns]) => [t, { columns }])), suggestions: [], metric_views: [] });
+  return res.json({ suggestions: SUGGESTED, labels: {}, metric_views: [] });
+});
+const open = (draft, asked = []) => openUi('wizStep', {}, '&step=links', { mount: mount(asked), init: (page) => page.addInitScript((d) => { window.__WIZ_DRAFT__ = d; }, draft) });
+
+test('T-587-UI-05: each link shows From, To and Found by in 4-part names; declared first', async () => {
+  const ui = await open({ tables: TABLES });
+  const { page } = ui;
+  try {
+    const step = page.locator('[data-wiz-step="links"]');
+    await until(async () => (await step.locator('[data-wiz-link]').count()) === 3, 'three links show', 15000);
+    const rows = await step.locator('[data-wiz-link]').evaluateAll((els) => els.map((el) => ({ from: el.getAttribute('data-link-from'), to: el.getAttribute('data-link-to'), by: el.getAttribute('data-link-by'), text: el.textContent })));
+    assert.equal(rows[0].by, 'declared FK', 'the declared key is first');
+    assert.equal(rows[0].from, 'main.s.orders.customer_id');
+    assert.equal(rows[0].to, 'main.s.customers.customer_id');
+    assert.ok(rows.slice(1).every((r) => r.by === 'name match'));
+    for (const r of rows) assert.equal(r.from.split('.').length, 4, '4-part from');
+    for (const h of ['From', 'To', 'Found by']) assert.ok((await step.innerText()).includes(h), `header ${h}`);
+    assert.match(rows[0].text, /declared FK/);
+    assert.deepEqual(errors(ui), []);
+  } finally { await ui.close(); }
+});
+
+test('T-587-UI-05: a removed link goes to draft.removed_links, and stays removed when the step is opened again (Back/Next)', async () => {
+  const ui = await open({ tables: TABLES });
+  const { page } = ui;
+  try {
+    const step = page.locator('[data-wiz-step="links"]');
+    await until(async () => (await step.locator('[data-wiz-link]').count()) === 3, 'three links show', 15000);
+    await step.locator('[data-wiz-link][data-link-from="main.s.refunds.order_id"]').getByRole('button', { name: /Remove/ }).click();
+    await until(async () => (await step.locator('[data-wiz-link]').count()) === 2, 'the removed link leaves the list');
+    const draft = await draftOf(page);
+    assert.deepEqual(draft.removed_links.map((l) => `${l.from}>${l.to}`), ['main.s.refunds.order_id>main.s.orders.order_id']);
+    assert.deepEqual(errors(ui), []);
+  } finally { await ui.close(); }
+  // Back/Next: the step opens again with the saved draft; the backend suggests the same link again.
+  const again = await open({ tables: TABLES, removed_links: [{ from: 'main.s.refunds.order_id', to: 'main.s.orders.order_id' }] });
+  try {
+    const step = again.page.locator('[data-wiz-step="links"]');
+    await until(async () => (await step.locator('[data-wiz-link]').count()) === 2, 'two links show', 15000);
+    assert.equal(await step.locator('[data-wiz-link][data-link-from="main.s.refunds.order_id"]').count(), 0, 'the removed link is not back');
+    const draft = await draftOf(again.page);
+    assert.equal(draft.removed_links.length, 1, 'still recorded as removed');
+  } finally { await again.close(); }
+});
+
+test('T-587-UI-05: an added link has source user and 4-part names', async () => {
+  const ui = await open({ tables: TABLES });
+  const { page } = ui;
+  try {
+    const step = page.locator('[data-wiz-step="links"]');
+    await until(async () => (await step.locator('[data-wiz-link]').count()) === 3, 'three links show', 15000);
+    const joins = step.locator('[data-wiz-joins]');
+    await joins.locator('[data-wiz-join-add]').click();
+    await joins.locator('[data-list="source"]').getByRole('button', { name: 'refunds', exact: true }).click();
+    await joins.locator('[data-list="target"]').getByRole('button', { name: 'customers', exact: true }).click();
+    await joins.locator('[data-link-open]').click();
+    const link = page.getByRole('dialog', { name: 'Link refunds to customers' });
+    await link.locator('ul[aria-label="Columns of refunds"]').getByRole('button', { name: 'customer_id', exact: true }).click();
+    await link.locator('ul[aria-label="Columns of customers"]').getByRole('button', { name: 'customer_id', exact: true }).click();
+    await link.getByRole('button', { name: 'Link', exact: true }).click();
+    await link.getByRole('button', { name: 'Close', exact: true }).click();
+    await joins.locator('[data-wiz-join-add]').click();
+    await until(async () => (await step.locator('[data-wiz-link]').count()) === 4, 'the added link is listed');
+    const row = step.locator('[data-wiz-link][data-link-from="main.s.refunds.customer_id"]');
+    assert.equal(await row.getAttribute('data-link-to'), 'main.s.customers.customer_id');
+    assert.equal(await row.getAttribute('data-link-by'), 'added by you');
+    const added = (await draftOf(page)).joins.find((j) => j.from.table === 'main.s.refunds' && j.from.column === 'customer_id');
+    assert.equal(added.source, 'user');
+    assert.deepEqual(errors(ui), []);
+  } finally { await ui.close(); }
+});

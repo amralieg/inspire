@@ -1,0 +1,133 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ListChecks } from 'lucide-react';
+import { cancelRun, listRuns, promptCacheText, startRun } from '../lib/runPlanClient';
+import Button from '../components/ui/Button';
+import UiPageHeader from '../components/ui/PageHeader';
+import { PlainMessage } from '../components/TechnicalDetails';
+import { FRAME } from '../lib/layout';
+
+// REQ-587 G5/G6: the runs of a session. The queue (at most 2 running, a failed or cancelled run frees its slot) lives in the backend; this page shows states.
+const POLL_MS = 5000;
+const STATE_LABEL = { running: 'Running', queued: 'Queued', deferred: 'Deferred', done: 'Done', failed: 'Failed', cancelled: 'Cancelled', planned: 'Planned' };
+const SECTIONS = [
+  { id: 'running', title: 'Running', states: ['running'] },
+  { id: 'queued', title: 'Queued', states: ['queued', 'planned'] },
+  { id: 'deferred', title: 'Deferred', states: ['deferred'] },
+  { id: 'finished', title: 'Finished', states: ['done', 'failed', 'cancelled'] },
+];
+const STATE_TONE = { failed: 'text-error-fg', cancelled: 'text-text-secondary', done: 'text-success-fg' };
+
+function progressOf(run) {
+  const p = run.progress || {};
+  const total = Number(p.total) || 0;
+  const done = Number(p.done) || 0;
+  const pct = Number.isFinite(Number(p.percent)) ? Number(p.percent) : total ? Math.round((done / total) * 100) : 0;
+  return { done, total, pct: Math.max(0, Math.min(100, pct)) };
+}
+
+function RunRow({ run, busy, onOpen, onStart, onCancel }) {
+  const { done, total, pct } = progressOf(run);
+  const missing = Array.isArray(run.missing_tables) ? run.missing_tables : [];
+  const state = run.status;
+  const live = state === 'running' || state === 'queued' || state === 'deferred' || state === 'planned';
+  return (
+    <li data-run-row={run.plan_id} className="flex flex-wrap items-center gap-3 rounded-lg border border-border px-3 py-2 text-[12px]">
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold text-text-primary">{run.domain || run.plan_id}</span>
+        <span className={`block ${STATE_TONE[state] || 'text-text-secondary'}`}>{STATE_LABEL[state] || state}</span>
+        {run.cache && <span data-prompt-cache="" className="block text-text-secondary">{promptCacheText(run.cache)}</span>}
+        {missing.length > 0 && (
+          <span data-run-missing="" className="block text-warning-fg">
+            Missing tables: {missing.map((t) => <code key={t} className="me-1">{t}</code>)}
+          </span>
+        )}
+      </span>
+      <span className="flex w-40 flex-col gap-1">
+        <span
+          role="progressbar" aria-label={`Progress of ${run.domain || run.plan_id}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}
+          className="h-1.5 w-full overflow-hidden rounded-full bg-bg-subtle"
+        >
+          <span className="block h-full bg-primary-solid" style={{ width: `${pct}%` }} />
+        </span>
+        <span className="text-text-secondary">{total ? `${done} of ${total}` : 'No progress yet'}</span>
+      </span>
+      <Button variant="secondary" size="sm" onClick={() => onOpen?.(run)}>Open</Button>
+      {state === 'deferred' && <Button size="sm" disabled={busy} onClick={() => onStart(run)}>Start</Button>}
+      {live && <Button variant="secondary" size="sm" disabled={busy} onClick={() => onCancel(run)}>Cancel</Button>}
+    </li>
+  );
+}
+
+export default function RunsPage({ settings, sessionId = '', onOpen }) {
+  const [runs, setRuns] = useState([]);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState('');
+  const [loaded, setLoaded] = useState(false);
+  const ctx = useMemo(() => ({
+    token: settings?.token, databricksHost: settings?.databricksHost, inspireDatabase: settings?.inspireDatabase, warehouseId: settings?.warehouseId,
+  }), [settings?.token, settings?.databricksHost, settings?.inspireDatabase, settings?.warehouseId]);
+
+  const refresh = useCallback(async () => {
+    try { setRuns(await listRuns(sessionId, ctx)); setError(''); } catch (e) { setError(e?.message || 'The runs could not be read.'); }
+    setLoaded(true);
+  }, [sessionId, ctx]);
+  useEffect(() => {
+    refresh();
+    const timer = setInterval(refresh, POLL_MS);
+    return () => clearInterval(timer);
+  }, [refresh]);
+
+  const act = (call) => async (run) => {
+    setBusy(run.plan_id);
+    try {
+      const answer = await call(run.plan_id, ctx);
+      // The answer carries the new state: a Start while 2 run says Queued.
+      if (answer?.status) setRuns((list) => list.map((r) => (r.plan_id === run.plan_id ? { ...r, status: answer.status } : r)));
+      await refresh();
+    } catch (e) { setError(e?.message || 'That did not work.'); }
+    setBusy('');
+  };
+  const start = act(startRun);
+  const cancel = act(cancelRun);
+
+  return (
+    <div className={`${FRAME} space-y-4`}>
+      <UiPageHeader icon={ListChecks} title="Runs" subtitle="At most two run at a time; the rest wait their turn." />
+      {error && <PlainMessage role="alert" text={error} className="text-[12px] text-error-fg" />}
+      {loaded && !runs.length && !error && <p className="text-[12px] text-text-secondary">No runs yet.</p>}
+      {SECTIONS.map((section) => {
+        const rows = runs.filter((r) => section.states.includes(r.status));
+        if (!rows.length) return null;
+        return (
+          <section key={section.id} data-run-section={section.id} className="space-y-2">
+            <h2 className="text-sm font-semibold text-text-primary">{section.title} ({rows.length})</h2>
+            <ul className="space-y-2">
+              {rows.map((run) => <RunRow key={run.plan_id} run={run} busy={busy === run.plan_id} onOpen={onOpen} onStart={start} onCancel={cancel} />)}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+// REQ-587 D587-2 G7: what a session card says about a shared finding. A card merged into another links to it; a cross-domain card is marked.
+// The link is the card's route (#/review/<session>/<card>), so it works with no handler; with onOpenCard the page opens the card in place instead.
+export function SharedFindingNote({ card, cards = [], onOpenCard, sessionId = '' }) {
+  const target = card?.merged_into ? cards.find((c) => String(c.id) === String(card.merged_into)) : null;
+  if (!card?.merged_into && !card?.cross_domain) return null;
+  const route = `#/review/${sessionId ? `${encodeURIComponent(sessionId)}/` : ''}${encodeURIComponent(card.merged_into || '')}`;
+  return (
+    <span data-shared-note="" className="inline-flex flex-wrap items-center gap-2 text-[12px] text-text-secondary">
+      {card.merged_into && (
+        <span>
+          merged into{' '}
+          <a href={route} onClick={onOpenCard ? (e) => { e.preventDefault(); onOpenCard(card.merged_into); } : undefined} className="font-semibold text-primary underline">
+            {target?.name || card.merged_into}
+          </a>
+        </span>
+      )}
+      {card.cross_domain && <span className="rounded bg-info-bg px-1.5 py-0.5 font-medium text-info-fg">Cross-domain</span>}
+    </span>
+  );
+}

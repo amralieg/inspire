@@ -137,8 +137,11 @@ function sharedServers() {
 // REQ-150 / R27: innerText of a closed disclosure is '', and the SQL sits under Advanced, so a dialog's statements are read with textContent and split on the ';' that ends each one.
 export const sqlStatementsOf = (text) => String(text ?? '').split(';').map((s) => s.trim()).filter(Boolean);
 
-// REQ-444: the Results page shows one of three views (Use cases, Business, Assets); a test opens the view that holds the block it reads.
+// REQ-444: the Results page shows one of two views (Use cases, Overview; Overview has the Story and Documents panels, see toDocuments); a test opens the view that holds the block it reads.
 export const toView = (page, name) => page.locator('nav[aria-label="Results sections"] [data-results-nav-item]').filter({ hasText: new RegExp(`^${name}`) }).click();
+
+// C28 (REQ-568): the Documents panel of Overview (it holds what the Assets view held).
+export const toDocuments = async (page) => { await toView(page, 'Overview'); await page.locator('[data-overview-panel="documents"]').click(); };
 
 export async function closeBrowser() {
   const started = servers;
@@ -210,6 +213,10 @@ export async function openUi(open, overrides = {}, query = '', { mount, init, bu
     app.post('/api/setup/create-database', (_req, res) => res.json({ ok: true }));
     app.get('/api/notebook', (_req, res) => res.json({ path: '' }));
     app.get('/api/dbc/info', (_req, res) => res.json({}));
+    // REQ-585 9: a launch polls the labelling progress; a test that does not mount it gets none.
+    app.get('/api/inspire/labels/progress', (_req, res) => res.json({ done: 0, total: 0, state: 'none' }));
+    // REQ-587: the Monitor page reads the run plans of its session; a test that does not mount them gets none (its own mount wins, it runs first).
+    app.get('/api/inspire/runplans', (_req, res) => res.json({ runs: [] }));
     app.get('/api/inspire/value/answers', (_req, res) => res.json({ answers: {} }));
     app.get('/api/inspire/value/answers/history', (_req, res) => res.json({ history: [] }));
     // REQ-436/438: the harness warehouse has no dated table, so a test that does not mount them gets the server's fallback case plan over
@@ -531,6 +538,15 @@ export async function closeValueDialog(page) {
   await dialog.waitFor({ state: 'detached', timeout: 15000 });
 }
 
+// Permission Required opens by itself over the wizard when a step's check meets a grant the person must see (REQ-041, REQ-131); a walk that
+// moves on closes it first (Escape), as a person would, so Next is never clicked under the full-page dialog.
+export async function closePermissionDialog(page) {
+  const dialog = page.locator('[data-permission-dialog=""]');
+  if (!(await dialog.count())) return;
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'detached', timeout: 15000 });
+}
+
 // The last step is Review & build in Advanced and Build in Standard (REQ-457a).
 export async function toSummary(page) {
   await closeValueDialog(page);
@@ -581,6 +597,7 @@ export async function nextUntil(page, part) {
     const was = `${from}|${await page.evaluate(sections)}`;
     // Next reads 'Checking the data…' while a step's check runs; wait for that check to finish before the next click.
     await page.getByRole('button', { name: /Checking/ }).waitFor({ state: 'detached', timeout: 30000 }).catch(() => {});
+    await closePermissionDialog(page);
     await page.getByRole('button', { name: 'Next' }).click({ timeout: 15000 });
     try {
       await page.waitForFunction(([name, folded]) => `${document.querySelector('[aria-current="step"]')?.innerText}|${[...document.querySelectorAll('[data-fold-line]')].map((e) => e.dataset.foldLine).join(',')}` !== `${name}|${folded}`,

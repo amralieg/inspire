@@ -54,8 +54,16 @@ const listOf = (panel, name) => panel.getByRole('list', { name, exact: true }).l
 // REQ-041: the grant SQL sits under Details. Ran and failed grants are lines there, prefixed Ran: or Failed:.
 const detailLines = async (panel) => (await panel.locator('[data-technical-details] pre').allTextContents()).join('\n').split('\n').filter(Boolean);
 // a Permission Required modal that is open covers the panel's button: Escape closes it (ModalDialog) before the press
+// The panel raises its statements to Permission Required after the action shows, so the dialog is closed only once the bus has shown them.
+// was: if (await page.locator('[data-permission-dialog]').count()) await page.keyboard.press('Escape'); (counted at once, before the dialog opened)
 const dismissDialog = async (page) => {
-  if (await page.locator('[data-permission-dialog]').count()) await page.keyboard.press('Escape');
+  await until(async () => (await page.evaluate(() => JSON.parse(sessionStorage.getItem('inspire.permissionStatementsShown') || '[]')))
+    .some((g) => /^GRANT /.test(g)), 'the grant SQL reaches Permission Required before the dialog is closed');
+  const dialog = page.locator('[data-permission-dialog]');
+  if (await dialog.count()) {
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached', timeout: 15000 });
+  }
 };
 // REQ-131, REQ-260: the statements the panel raises reach the Permission Required channel for this session (permissionBus keeps
 // the shown list in sessionStorage, REQ-138: a reload does not reopen a list the person already saw). The prose never carries them.
@@ -120,7 +128,9 @@ test('a person who cannot grant sees the named reason and the statements with no
     const panel = panelOf(ui2.page);
     const action = panel.getByRole('button', { name: APP_READ_ACTION, exact: true });
     await action.waitFor({ timeout: 15000 });
-    later.rows = READS;
+    // was: later.rows = READS; (flipped at once, so a preflight still running after load read the new rights and hid the action before the click)
+    // the person loses the right at the click itself: the rights flip when the grant request is sent
+    await ui2.page.route('**/api/inspire/implement/grant-access*', async (route) => { later.rows = READS; await route.continue(); });
     await dismissDialog(ui2.page); await action.click();
     const result = panel.getByRole('status', { name: 'Grant result' });
     await result.getByText(/^Your grant was refused: the build cannot read a source table: builds run as the App inspire-manual, and the App cannot read this table/).waitFor({ timeout: 15000 });

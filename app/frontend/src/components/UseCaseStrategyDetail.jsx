@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { plural } from '../lib/plural.js';
+import { displayId } from '../../../shared/useCaseId.mjs';
 import {
   bestOfBestLabel,
   dataSignalLine,
@@ -127,7 +128,7 @@ export function BestOfBestDetail({ info }) {
   return (
     <div className={`rounded-lg border p-4 ${star ? 'border-warning/30 bg-warning-bg' : 'border-border bg-bg'}`}>
       <Section title={star ? bestOfBestLabel(star) : 'Not starred as Best of Best'} tone={star ? 'text-warning-fg' : 'text-text-tertiary'}>
-        <p className="text-sm text-text-secondary leading-relaxed">{star ? star.reason || 'Passed every Best of Best check.' : info.notStarredReason}</p>
+        <p className="text-sm text-text-primary leading-relaxed">{star ? star.reason || 'Passed every Best of Best check.' : info.notStarredReason}</p>
       </Section>
     </div>
   );
@@ -245,7 +246,7 @@ export function UseCaseStrategyDetail({ info, knownPriorities, foundationsById, 
               const f = foundationsById?.get(id);
               return (
                 <span key={id} title={(f?.tables || []).join(', ')} className="rounded-full border border-border bg-surface px-2 py-0.5 text-caption text-text-secondary">
-                  {id}{f?.name ? ` · ${f.name}` : ''}
+                  {displayId(id)}{f?.name ? ` · ${f.name}` : ''}
                 </span>
               );
             })}

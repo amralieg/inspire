@@ -34,10 +34,12 @@ const {
   normalizeUseCasesQualityParams,
   sanitizeInspireNotebookJobParams,
   normalizeV130UseCaseFields,
+  agentNotebookFor,
+  isInspireDefaultNotebook,
 } = require('./lib/inspireJobParams');
 const JC = require('./lib/jobCurrency');
 const { notebookParamsFromSessionForGenerateRun } = require('./lib/inspireSessionParams');
-const { INSPIRE_DB_SHAPE, USE_CASE_ID_SHAPE, splitInspireDatabase, isTimestampText, stepsStatement } = require('./lib/sqlInputs');
+const { INSPIRE_DB_SHAPE, USE_CASE_ID_SHAPE, splitInspireDatabase, isTimestampText, queryStepRows } = require('./lib/sqlInputs');
 const { valueLedgerTable, valueSessionSql, valueOfSession, qualified: qualifiedInspireTable } = require('./lib/inspireValue');
 const VE = require('./lib/valueEstimate');
 const VT = require('./lib/valueTotals');
@@ -61,13 +63,24 @@ const { createSourceAccess } = require('./lib/sourceAccess');
 const { withBusyRetry } = require('./lib/busyRetry');
 const { registerShowcaseRoutes, showcaseWriteGuard } = require('./lib/showcase');
 const { registerMacroRoutes } = require('./macroRoutes');
+const { registerWizPlanRoutes } = require('./lib/wizPlanRoutes');
+const { registerScopeCountsRoutes } = require('./lib/scopeCounts');
+const { registerMatchRoutes } = require('./lib/matchRoutes');
+const { registerRunPlanRoutes } = require('./lib/runPlans');
+const { registerScopeDomainsRoute } = require('./lib/scopeDomains');
+const { registerScopeAssignRoute } = require('./lib/scopeAssign');
+const { registerScopeClassifyRoute } = require('./lib/scopeClassify');
+const { registerCandidateRoutes } = require('./lib/candidateRoutes');
+const { createLabelProgress, registerLabelProgressRoute } = require('./lib/labelProgress');
 const { loadSessionList, loadSessionOverviews, sessionListCap, SESSION_LIST_CAP } = require('./lib/reviewFigures');
 const { LIVE_STEP_STATUSES, liveDomainsOf, liveUseCasesOf } = require('../frontend/src/lib/liveUseCases.js');
 const { isInspireOwnName, isInspireOwnSchema } = require('../frontend/src/lib/inspireOwnObjects.js');
 const { executiveSummaryOf, parseResultsJson, runResultsStatement } = require('./lib/runSummary');
 const { appReadPermissions, permissionRequired, readStatementsFor } = require('./lib/permissions');
 const { spGrantedCatalogs, grantedCatalogList, inspireStateOf, schemaInspireStates, PICKER_PROBE_CAP, partialPermission, droppedCatalogs, pickableRows, heldWrites } = require('./lib/spCatalogs');
-const { planModelAccess, selfCheckRecord, MODEL_CHECK_ROUTE } = require('./lib/modelAccess');
+const { planModelAccess, selfCheckRecord, MODEL_CHECK_ROUTE, invokeChatModel, appChatModels, gatewayModels } = require('./lib/modelAccess');
+const TL = require('./lib/appTableLabels');
+const { replyContent } = require('./lib/appFeedback');
 const PM_ERROR = require('./lib/permissionError');
 const { apiRefusalText, logApiBody } = require('./lib/apiRefusal');
 const { tableProbeStatement, tableAccessReason, isReadDenied, liveLogPath, implementTableName, parseImplementRow, builtTableScopeOf, builtFramingOf, builtTextOf, latestBuiltRowsSql, resultTableNameError, quoteTable } = require('./lib/inspireImplement');
@@ -187,22 +200,13 @@ function hasDatabricksPlatformAuth() {
 
 // Path to the bundled notebook file — try several candidate locations
 // v47: switched from DBC archive to direct JUPYTER (.ipynb) format
-const { NOTEBOOK_BUNDLE_FILE, NOTEBOOK_CANDIDATES } = require('./lib/appShell');
-let BUNDLED_NOTEBOOK_PATH = NOTEBOOK_CANDIDATES.find(p => fs.existsSync(p)) || '';
-const IS_IPYNB = BUNDLED_NOTEBOOK_PATH.endsWith('.ipynb');
-
-// If no physical notebook found, try to materialize from embedded base64 bundle
-if (!BUNDLED_NOTEBOOK_PATH) {
-  try {
-    const b64 = require(NOTEBOOK_BUNDLE_FILE);
-    const materializedPath = path.join(BACKEND_DIR, 'dbx_inspire_ai_agent.ipynb');
-    fs.writeFileSync(materializedPath, Buffer.from(b64, 'base64'));
-    BUNDLED_NOTEBOOK_PATH = materializedPath;
-    console.log('Notebook materialized from embedded bundle.');
-  } catch (_) {
-    BUNDLED_NOTEBOOK_PATH = NOTEBOOK_CANDIDATES[0]; // fallback path (will show "not found")
-  }
-}
+const { NOTEBOOK_CANDIDATES } = require('./lib/appShell');
+const { publishAgent, agentFingerprint, agentFolderOf } = require('./lib/agentPublish');
+const { AGENT_NOTEBOOKS } = require('./lib/inspireJobParams');
+// The App ships the split agent itself (no embedded copy); the preview routes read the Discover notebook. When it is missing they answer "not found" and name the path.
+const BUNDLED_NOTEBOOK_FILE = 'inspire_discover.ipynb';
+const BUNDLED_NOTEBOOK_PATH = path.join(APP_DIR, BUNDLED_NOTEBOOK_FILE);
+const IS_IPYNB = true;
 
 // ═══════════════════════════════════════════════════
 //  Middleware
@@ -1073,6 +1077,9 @@ async function triggerInspireNotebookJob(host, token, { params, notebook_path, c
     }
   }
 
+  // One notebook per agent: keep the folder of the chosen notebook, swap its name for the one this job type runs.
+  // A notebook the person or installer named explicitly (not an Inspire default name) is never rewritten.
+  if (isInspireDefaultNotebook(resolvedPath)) resolvedPath = `${resolvedPath.split('/').slice(0, -1).join('/')}/${agentNotebookFor({ jobType, operation: params['15_operation'] })}`;
   try {
     const verified = await resolveWorkspaceNotebookObjectPath(host, token, resolvedPath);
     if (verified) resolvedPath = verified;
@@ -1206,17 +1213,16 @@ async function attachSessionUsecaseOverviews(host, token, warehouseId, catalog, 
 //  Auto-publish — seamless notebook deployment
 // ═══════════════════════════════════════════════════
 
-const NOTEBOOK_DEST = (process.env.NOTEBOOK_PATH || '/Shared/inspire-ai/dbx_inspire_ai_agent').trim();
+const NOTEBOOK_DEST = (process.env.NOTEBOOK_PATH || `/Shared/inspire-ai/${AGENT_NOTEBOOKS.discover}`).trim();
+/** The folder the split agent (both notebooks and inspire_lib.py) is published into. */
+const NOTEBOOK_FOLDER = path.posix.dirname(NOTEBOOK_DEST);
 /** SHA-256 of last successfully imported bundled notebook — triggers re-import when the file on disk changes. */
 const NOTEBOOK_PUBLISH_SIG_FILE = path.join(BACKEND_DIR, '.notebook_publish_sig');
 let cachedNotebookPath = DEFAULT_NOTEBOOK_PATH || '';
 
 function getBundledNotebookFingerprint() {
   try {
-    if (!BUNDLED_NOTEBOOK_PATH || !fs.existsSync(BUNDLED_NOTEBOOK_PATH)) return '';
-    const h = crypto.createHash('sha256');
-    h.update(fs.readFileSync(BUNDLED_NOTEBOOK_PATH));
-    return h.digest('hex');
+    return agentFingerprint(APP_DIR);
   } catch {
     return '';
   }
@@ -1262,7 +1268,7 @@ async function findPublishedNotebook(host, token) {
 
 /**
  * Ensure the workspace has the bundled notebook. Re-imports automatically when the local
- * `dbx_inspire_ai_agent.ipynb` bytes change (signature in `.notebook_publish_sig`).
+ * agent files (two notebooks and inspire_lib.py) change (signature in `.notebook_publish_sig`).
  * @returns {{ path: string, republished: boolean }}
  */
 async function ensureNotebookPublished(host, token, force = false) {
@@ -1291,57 +1297,10 @@ async function ensureNotebookPublished(host, token, force = false) {
     console.log('🔄 Re-publishing notebook, overwriting workspace path...');
   }
 
-  // 3. Publish the bundled notebook
-  if (!BUNDLED_NOTEBOOK_PATH || !fs.existsSync(BUNDLED_NOTEBOOK_PATH)) {
-    throw new Error('No bundled notebook file available to publish.');
-  }
-
-  const isIpynb = BUNDLED_NOTEBOOK_PATH.endsWith('.ipynb');
-  const importFormat = isIpynb ? 'JUPYTER' : 'DBC';
-  console.log(`📦 Auto-publishing notebook (${importFormat}) to ${NOTEBOOK_DEST}...`);
-  const fileBuffer = fs.readFileSync(BUNDLED_NOTEBOOK_PATH);
-  const base64Content = fileBuffer.toString('base64');
-
-  // Delete old if exists
-  try {
-    await dbFetch(host, token, '/api/2.0/workspace/delete', {
-      method: 'POST',
-      body: JSON.stringify({ path: NOTEBOOK_DEST, recursive: true }),
-    });
-  } catch (_) {}
-
-  const importPath = isIpynb ? NOTEBOOK_DEST : NOTEBOOK_DEST;
-  const resp = await dbFetch(host, token, '/api/2.0/workspace/import', {
-    method: 'POST',
-    body: JSON.stringify({
-      path: importPath,
-      format: importFormat,
-      content: base64Content,
-      language: isIpynb ? 'PYTHON' : undefined,
-      overwrite: true,
-    }),
-  });
-
-  if (!resp.ok) {
-    const err = await resp.text();
-    throw new Error(`Publish failed: ${err}`);
-  }
-
-  if (isIpynb) {
-    // JUPYTER import creates the notebook directly at the path
-    cachedNotebookPath = NOTEBOOK_DEST;
-  } else {
-    // DBC imports as a folder — find the actual notebook inside
-    cachedNotebookPath = NOTEBOOK_DEST;
-    try {
-      const listResp = await dbFetch(host, token, `/api/2.0/workspace/list?path=${encodeURIComponent(NOTEBOOK_DEST)}`);
-      if (listResp.ok) {
-        const listData = await listResp.json();
-        const nb = (listData.objects || []).find(o => o.object_type === 'NOTEBOOK');
-        if (nb) cachedNotebookPath = nb.path;
-      }
-    } catch (_) {}
-  }
+  // 3. Publish the split agent (checks the lib against the pin both notebooks carry)
+  console.log(`📦 Auto-publishing the agent to ${NOTEBOOK_FOLDER}...`);
+  const published = await publishAgent({ dbFetch, host, token, folder: NOTEBOOK_FOLDER, dir: APP_DIR });
+  cachedNotebookPath = published.path;
 
   const newFp = getBundledNotebookFingerprint();
   if (newFp) {
@@ -2089,56 +2048,19 @@ app.post('/api/publish', requireToken, async (req, res) => {
     const problem = workspacePathProblem('destination_path', destination_path);
     if (problem) return res.status(400).json({ error: problem });
 
-    if (!fs.existsSync(BUNDLED_NOTEBOOK_PATH)) {
-      return res.status(404).json({ error: 'Bundled notebook file not found on server.' });
-    }
-
-    const fileBuffer = fs.readFileSync(BUNDLED_NOTEBOOK_PATH);
-    const base64Content = fileBuffer.toString('base64');
-    const isIpynb = BUNDLED_NOTEBOOK_PATH.endsWith('.ipynb');
-    const importFormat = isIpynb ? 'JUPYTER' : 'DBC';
-
-    // Delete old if exists
+    // destination_path is the folder the split agent is published into (both notebooks and inspire_lib.py)
+    let notebookPath;
     try {
-      await dbFetch(req.dbHost, req.dbToken, '/api/2.0/workspace/delete', {
-        method: 'POST',
-        body: JSON.stringify({ path: destination_path, recursive: true }),
-      });
-    } catch (_) {}
-
-    const response = await dbFetch(req.dbHost, req.dbToken, '/api/2.0/workspace/import', {
-      method: 'POST',
-      body: JSON.stringify({
-        path: destination_path,
-        format: importFormat,
-        content: base64Content,
-        language: isIpynb ? 'PYTHON' : undefined,
-        overwrite: true,
-      }),
-    });
-
-    if (!response.ok) {
+      ({ path: notebookPath } = await publishAgent({ dbFetch, host: req.dbHost, token: req.dbToken, folder: agentFolderOf(destination_path), dir: APP_DIR }));
+    } catch (e) {
+      if (e.code === 'ENOENT') return res.status(404).json({ error: 'Bundled notebook file not found on server.' });
       const action = 'publish the notebook';
-      const refusalBody = await response.text();
-      logApiBody(action, response.status, refusalBody);
-      return PM_ERROR.sendFailure(res, response.status, apiRefusalText(action, response.status, refusalBody));
-    }
-
-    let notebookPath = destination_path;
-    if (!isIpynb) {
-      // DBC imports as a folder — find the actual notebook inside
-      try {
-        const listResp = await dbFetch(req.dbHost, req.dbToken, `/api/2.0/workspace/list?path=${encodeURIComponent(destination_path)}`);
-        if (listResp.ok) {
-          const listData = await listResp.json();
-          const notebook = (listData.objects || []).find(o => o.object_type === 'NOTEBOOK');
-          if (notebook) notebookPath = notebook.path;
-        }
-      } catch (_) {}
+      logApiBody(action, 500, e.message);
+      return PM_ERROR.sendFailure(res, 500, apiRefusalText(action, 500, e.message));
     }
 
     console.log(`✅ Published notebook to: ${destination_path}, notebook: ${notebookPath}`);
-    res.json({ success: true, path: notebookPath, folder_path: destination_path });
+    res.json({ success: true, path: notebookPath, folder_path: agentFolderOf(destination_path) });
   } catch (err) {
     PM_ERROR.sendFailure(res, 500, err.message);
   }
@@ -2814,6 +2736,65 @@ function answeredWithin(work, ms, late) {
   return Promise.race([work, wait]).finally(() => clearTimeout(timer));
 }
 
+// c37 (REQ-582 REQ-583): before a Let Inspire Decides run is submitted, the App labels the scope (dev|prod, then the table role) with the cheapest
+// gateway Claude model and writes <inspire_db>.__inspire_table_labels. It never blocks a launch (see appTableLabels.labelBeforeLaunch).
+const labelProgress = createLabelProgress();
+async function labelTablesBeforeLaunch(req, params) {
+  const sessionId = String(params['14_session_id'] || '');
+  labelProgress.begin(sessionId, RP.forwardedPerson(req.headers));
+  try {
+    return await labelTablesNow(req, params, (p) => labelProgress.update(sessionId, p));
+  } finally { labelProgress.finish(sessionId); }
+}
+async function labelTablesNow(req, params, onProgress) {
+  const token = (await appOwnToken()) || req.dbToken;
+  const call = (method, apiPath, body) => jsonOf(dbFetch, req.dbHost, token, apiPath, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const tableOf = (cat, sch) => (t) => ({ fqn: String(t.full_name || `${cat}.${sch}.${t.name}`), comment: String(t.comment || ''),
+    columns: (t.columns || []).map((c) => ({ name: c.name, type: c.type_text || c.type_name || 'string' })) });
+  return TL.labelBeforeLaunch(params, {
+    log: (line) => console.warn(line),
+    modelNames: async () => (await gatewayModels(call)).names,
+    callModel: async ({ model, prompt }) => {
+      const got = await invokeChatModel(call, model, { messages: [{ role: 'user', content: prompt }], max_tokens: 8000 });
+      if (!got.ok) throw new Error(`${model} answered HTTP ${got.status || 'error'}`);
+      return replyContent(got.data);
+    },
+    run: async (sql, parameters) => executeSql(req.dbHost, token, DEFAULT_WAREHOUSE_ID, sql, parameters),
+    listScope: async () => {
+      const { path, catalogs, schemas, tables } = ucMetadataParts(params['01_uc_metadata']);
+      if (path) return null;
+      const named = { catalogs: [...catalogs], schemas: [] };
+      const schemaNames = {};
+      const tableNames = {};
+      const catNames = new Set(catalogs);
+      const addSchema = (cat, sch) => { (schemaNames[cat] = schemaNames[cat] || new Set()).add(sch); };
+      for (const s of schemas) { const [c, sch] = s.split('.'); catNames.add(c); named.catalogs.push(c); named.schemas.push(s); addSchema(c, sch); }
+      for (const t of tables) { const [c, sch] = t.split('.'); catNames.add(c); named.catalogs.push(c); named.schemas.push(`${c}.${sch}`); addSchema(c, sch); (tableNames[`${c}.${sch}`] = tableNames[`${c}.${sch}`] || []).push(t); }
+      named.catalogs = [...new Set(named.catalogs)];
+      named.schemas = [...new Set(named.schemas)];
+      const wholeCat = new Set(catalogs);
+      const catInfo = Object.fromEntries(((await listCatalogs(dbFetch, req.dbHost, token)).items || []).map((c) => [c.name, String(c.comment || '')]));
+      return {
+        userNamed: named,
+        catalogs: [...catNames].map((name) => ({ name, comment: catInfo[name] || '' })),
+        schemasOf: async (cat) => {
+          if (!wholeCat.has(cat)) return [...(schemaNames[cat] || [])].map((name) => ({ name }));
+          return (await listSchemas(dbFetch, req.dbHost, token, cat)).items.filter((s) => s.name && String(s.name).toLowerCase() !== 'information_schema')
+            .map((s) => ({ name: s.name, comment: String(s.comment || '') }));
+        },
+        tablesOf: async (cat, sch) => {
+          const picked = tableNames[`${cat}.${sch}`];
+          if (picked && !wholeCat.has(cat) && !schemas.includes(`${cat}.${sch}`)) {
+            const got = await Promise.all(picked.map((fqn) => call('GET', `/api/2.1/unity-catalog/tables/${encodeURIComponent(fqn)}`)));
+            return got.filter((g) => g.ok).map((g) => tableOf(cat, sch)(g.data));
+          }
+          return (await listTables(dbFetch, req.dbHost, token, cat, sch)).items.map(tableOf(cat, sch));
+        },
+      };
+    },
+  }, { onProgress });
+}
+
 async function launchDiscover(req, res, { params, notebook_path, cluster_id, profileId = '' }) {
   try {
     const refused = LC.launchParamsProblem(params) || await launchSessionProblem(req, params);
@@ -2822,6 +2803,7 @@ async function launchDiscover(req, res, { params, notebook_path, cluster_id, pro
     if (reads.refusal) return PM_ERROR.sendFailure(res, reads.refusal.status, reads.refusal.message, refusalExtra(reads.refusal));
     if (model.length) return PM_ERROR.sendFailure(res, 403, MODEL_ACCESS_BLOCK, { permissions: model });
     if (reads.scope) params['01_uc_metadata'] = reads.scope;
+    await labelTablesBeforeLaunch(req, params).catch((err) => console.warn(`table labels: skipped (${err && err.message})`));
     const out = await triggerInspireNotebookJob(req.dbHost, req.dbToken, {
       params,
       notebook_path,
@@ -3302,8 +3284,7 @@ app.get('/api/inspire/steps', requireToken, async (req, res) => {
       return res.status(400).json({ error: 'since must be a timestamp such as 2026-01-31T12:00:00.000Z.' });
     }
     if (await refuseHiddenSession(req, res, session_id)) return;
-    const statement = stepsStatement(table, session_id, since);
-    const result = await executeSql(req.dbHost, req.dbToken, warehouse_id, statement.sql, statement.parameters);
+    const result = await queryStepRows((sql, parameters) => executeSql(req.dbHost, req.dbToken, warehouse_id, sql, parameters), table, session_id, since);
     const steps = sqlResultToObjects(result);
 
     // Parse result_json and progress_increment for each step
@@ -3504,6 +3485,9 @@ app.get('/api/inspire/usecases', requireToken, async (req, res) => {
       row.elite_assessment = row.elite_assessment ?? null;
       row.selection_flags = row.selection_flags ?? null;
       normalizeV130UseCaseFields(row);
+      // REQ-587 D587-2: the card a use case was merged into, and the cross-domain mark, for the "merged into X" note and the marker.
+      row.merged_into = row.merged_into ? String(row.merged_into) : null;
+      row.cross_domain = row.cross_domain === true || /^(true|y|yes|1)$/i.test(String(row.cross_domain ?? '').trim());
     }
     console.log(
       listAll
@@ -3659,6 +3643,66 @@ const implementApi = registerImplementRoutes(app, {
 
 registerMacroRoutes(app, { requireToken, executeSql, sqlResultToObjects, fetchImpl: fetch, now: () => new Date() });
 
+// c33 (REQ-577, REQ-578): the adapters the wizard route modules use (lib/wizPlanRoutes.js lane B, lib/matchRoutes.js lane C). Base-owned.
+// launchRun: one POST /api/run launch (the same checks and job as the launch form) for a body { params, notebook_path, cluster_id, profile_id };
+// answers { status, body } instead of writing the response, so a route can launch and then record what it launched.
+async function wizLaunchRun(req, body = {}) {
+  let status = 200;
+  let sent = null;
+  const res = { status(code) { status = code; return res; }, json(data) { sent = data; return res; } };
+  const params = { ...(body.params || {}) };
+  await launchDiscover(req, res, { params, notebook_path: body.notebook_path, cluster_id: body.cluster_id, profileId: String(body.profile_id || '') });
+  return { status, body: sent, params };
+}
+// chatModel: the first chat model the App can call, at most WIZ_MODEL_TRIES tried in order. { endpoint, got } or { reason }.
+// The same loop as askChatModel in implementRoutes.js (owned by the agent lane, so it is not shared from there).
+const WIZ_MODEL_TRIES = 3;
+async function wizChatModel(req, messages, maxTokens) {
+  try {
+    const token = (await appOwnToken()) || req.dbToken;
+    const call = (method, apiPath, body) => jsonOf(dbFetch, req.dbHost, token, apiPath, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const { names, listed, reason } = await appChatModels(call, {});
+    if (!names.length) return { reason: listed.ok ? reason : `The list of model endpoints answered HTTP ${listed.status || 'error'}.` };
+    let first = '';
+    for (const name of names.slice(0, WIZ_MODEL_TRIES)) {
+      const tried = await invokeChatModel(call, name, { messages, max_tokens: maxTokens });
+      if (tried.ok) return { endpoint: name, got: tried };
+      first = first || `${name} answered HTTP ${tried.status || 'error'}.`;
+    }
+    return { reason: first };
+  } catch (err) {
+    return { reason: 'The model could not be reached.' };
+  }
+}
+// readRun: the job run as the App reads it (life_cycle_state, result_state). { ok, status, data }.
+async function wizReadRun(req, runId) {
+  return jsonOf(dbFetch, req.dbHost, (await appOwnToken()) || req.dbToken, `/api/2.1/jobs/runs/get?run_id=${encodeURIComponent(String(runId))}`);
+}
+const wizDeps = { requireToken, executeSql, ensureTableColumns, sqlResultToObjects, chatModel: wizChatModel, launchRun: wizLaunchRun, readRun: wizReadRun, now: () => new Date() };
+registerWizPlanRoutes(app, wizDeps);
+registerScopeCountsRoutes(app, wizDeps);
+registerMatchRoutes(app, wizDeps);
+registerScopeDomainsRoute(app, wizDeps);
+registerScopeAssignRoute(app, wizDeps);
+registerScopeClassifyRoute(app, wizDeps);
+registerCandidateRoutes(app, wizDeps);
+// d6 (REQ-587): the run plan store and launcher queue. The timer, and a run of someone else, use a request of the App's own that names the owner as the launcher.
+async function wizCancelRun(req, runId) {
+  const response = await dbFetch(req.dbHost, (await appOwnToken()) || req.dbToken, '/api/2.1/jobs/runs/cancel', { method: 'POST', body: jsonWithInt64Ids({ run_id: runId }, ['run_id']) });
+  return { ok: response.ok };
+}
+const runPlanApi = registerRunPlanRoutes(app, { ...wizDeps, cancelRun: wizCancelRun }, {
+  requireToken,
+  appReqFor: async () => {
+    const dbToken = (await appOwnToken()) || '';
+    const dbHost = resolveHost({ headers: {} });
+    return (owner) => ({ headers: owner ? { 'x-forwarded-email': owner } : {}, dbHost, dbToken, policyKey: 'POST /api/inspire/runplans/launch', body: {}, query: {} });
+  },
+  person: (req) => RP.forwardedPerson((req && req.headers) || {}),
+  defaults: () => ({ inspireDatabase: DEFAULT_INSPIRE_DB, warehouseId: DEFAULT_WAREHOUSE_ID }),
+});
+registerLabelProgressRoute(app, { requireToken, progress: labelProgress });
+
 /**
  * Sync Route 1 flags to Delta while selecting (debounced in UI). Same SQL as generate-genie minus the job.
  * use_case_ids may be empty → only clears generate_genie_code_instruction to 'No' for the session.
@@ -3781,6 +3825,21 @@ app.get('/api/inspire/genie-progress', requireToken, async (req, res) => {
 });
 
 // Get results_json for completed session
+// REQ-581 U4: the artifacts a Discover run left for Implement, from the session row. Any failure (older database without the column,
+// bad JSON) answers [].
+const PENDING_KINDS = ['docs', 'genie_instructions', 'notebook', 'translation'];
+async function readPendingArtifacts(req, warehouseId, table, sessionId) {
+  try {
+    const id = String(sessionId == null ? '' : sessionId).replace(/\D/g, '');
+    if (!id) return [];
+    const got = sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, warehouseId, `SELECT pending_artifacts FROM ${table} WHERE session_id = ${id} LIMIT 1`));
+    const raw = got[0] && got[0].pending_artifacts;
+    const list = typeof raw === 'string' ? parseExactJson(raw) : raw;
+    if (!Array.isArray(list)) return [];
+    return list.filter((e) => e && typeof e === 'object' && PENDING_KINDS.includes(e.kind))
+      .map((e) => ({ kind: e.kind, use_case_id: e.use_case_id == null || e.use_case_id === '' ? null : String(e.use_case_id) }));
+  } catch { return []; }
+}
 app.get('/api/inspire/results', requireToken, async (req, res) => {
   try {
     const { inspire_database, warehouse_id, session_id } = req.query;
@@ -3828,11 +3887,13 @@ app.get('/api/inspire/results', requireToken, async (req, res) => {
       results = { ...cleaned, executive_summary: executiveSummaryOf(cleaned) };
     }
 
+    const pending_artifacts = await readPendingArtifacts(req, warehouse_id, table, rows[0].session_id);
     res.json({
       results,
       found: true,
       session_id: rows[0].session_id,
       completed_on: rows[0].completed_on,
+      pending_artifacts,
     });
   } catch (err) {
     if (isMissingTableError(err)) {
@@ -4204,6 +4265,7 @@ if (require.main === module) (async () => {
   await loadInspireTagCloud(DATABRICKS_HOST);
 
   hostedRun.installLifecycle();
+  runPlanApi.startTimer();
   const server = app.listen(PORT, (err) => {
     if (err) {
       console.error(`Inspire AI cannot listen on port ${PORT}: ${err.message}`);

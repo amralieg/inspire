@@ -90,8 +90,9 @@ test('1: a calculated card shows two boxes of the same size, the score box solid
     assert.notEqual(got.bg, probe, 'the score box is not the solid red token');
     assert.notEqual(got.fg, 'rgb(255, 255, 255)');
     const vgot = await value.evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, fg: getComputedStyle(el.querySelector('[data-value-amount]')).color }));
-    assert.equal(vgot.bg, probe, 'the value box is the solid red token');
-    assert.equal(vgot.fg, 'rgb(255, 255, 255)');
+    // REQ-576 (supersedes REQ-516 A7): the value box is a neutral card, not the red token; its amount is strong ink.
+    assert.notEqual(vgot.bg, probe, 'the value box is not the solid red token');
+    assert.notEqual(vgot.fg, 'rgb(255, 255, 255)');
     assert.match(await text(score), /INSPIRE\s*7\.4\s*score/i);
     assert.equal((await text(value.locator('[data-value-verb]'))).toUpperCase(), 'REDUCE COST');
     assert.equal(await text(value.locator('[data-value-amount]')), '$2.39M');
@@ -115,9 +116,10 @@ test('2: estimated, out of date, GROW REVENUE, none and no data each read as the
         assert.equal((await text(v.locator('[data-value-verb]'))).toUpperCase(), 'GROW REVENUE');
         // REQ-516 (A7): every value box in the row is filled with the primary token and the figure is white, GROW REVENUE included.
         const colors = await v.evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, amount: getComputedStyle(el.querySelector('[data-value-amount]')).color }));
-        assert.equal(colors.amount, 'rgb(255, 255, 255)', `white amount: ${colors.amount}`);
+        // REQ-576 (supersedes the REQ-516 red fill): a neutral card with a dark-ink amount, never a red fill.
+        assert.notEqual(colors.amount, 'rgb(255, 255, 255)', `ink amount: ${colors.amount}`);
         const [r, g, b] = colors.bg.match(/\d+/g).map(Number);
-        assert.ok(r > g && r > b, `red fill: ${colors.bg}`);
+        assert.ok(!(r > g + 60 && r > b + 60), `no red fill: ${colors.bg}`);
       }],
     ['none', { answers: {}, totals: withTotals('N01-U01', useCaseEntry('none')) },
       async (card) => {
@@ -171,7 +173,7 @@ test('3: How we got this number lists each part with data and estimate chips and
 test('4: the run panel shows $6.7M, 1 calculated / 2 estimated, four rows and the run total, and a row click scrolls to its card', async () => {
   const { ui, page } = await openCard({ answers: {}, totals: RUN_TOTALS });
   try {
-    await toView(page, 'Business');
+    await toView(page, 'Overview');
     const panel = page.locator('[data-value-run-panel]');
     await panel.waitFor({ timeout: 15000 });
     assert.equal(await text(panel.locator('[data-value-total] [data-total-amount]')), '$6.7M');
@@ -242,7 +244,7 @@ test('6: after a PUT answers succeeds, the card amount and the run total change 
     const amount = card.locator('[data-value-box] [data-value-amount]');
     await amount.waitFor({ timeout: 15000 });
     assert.equal(await text(amount), '$2.39M');
-    await toView(page, 'Business');
+    await toView(page, 'Overview');
     assert.equal(await text(page.locator('[data-value-run-panel] [data-value-total] [data-total-amount]')), '$5M');
     await toView(page, 'Use cases');
     await card.getByRole('button', { name: 'Edit value' }).click();
@@ -255,7 +257,7 @@ test('6: after a PUT answers succeeds, the card amount and the run total change 
     await page.waitForFunction(() => document.querySelector('[data-use-case-no="N01-U01"] [data-value-amount]')?.textContent.trim() === '$3M', null, { timeout: 15000 });
     assert.equal(state.puts.length, 1);
     await page.keyboard.press('Escape');
-    await toView(page, 'Business');
+    await toView(page, 'Overview');
     await page.waitForFunction(() => document.querySelector('[data-value-run-panel] [data-value-total] [data-total-amount]')?.textContent.trim() === '$5.61M', null, { timeout: 15000 });
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }

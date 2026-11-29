@@ -1,0 +1,341 @@
+// REQ-577, REQ-578: the Start New Discovery wizard shell. A modal with step pills, Next and Back, and the steps of lib/startWizard.js stepsOf().
+// One LaunchPage stays mounted for the whole wizard and draws the form part of each step (business, picker, goals, settings) into the
+// step's slot, so what the person typed survives Back and Next. Lane B (Find, Plan) and lane C (Match) steps are separate components.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Loader2, Play } from 'lucide-react';
+import ModalDialog from '../ModalDialog';
+import BusyNote from '../BusyNote';
+import Button from '../ui/Button';
+import LaunchPage from '../../pages/LaunchPage';
+import DataStep from './DataStep';
+import DiscoverKindStep from './DiscoverKindStep';
+import ScopeStep from './ScopeStep';
+import AdvancedStep from './AdvancedStep';
+import MatchUseCasesStep from './MatchUseCasesStep';
+import WizardJoins, { joinText, keptJoins, joinsInScope } from './WizardJoins';
+import { parseApiErrorMessage } from '../../lib/ucPermissionErrors';
+import {
+  COMING_TEXT, DATA_CHOOSE, DATA_FIND, DATA_TEXT, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn,
+} from '../../lib/startWizard';
+import { PlainMessage } from '../TechnicalDetails';
+
+const EMPTY_DRAFT = { path: '', businessName: '', profileId: '', dataChoice: '', catalogs: [], scopeCatalogs: null, advancedTab: 'goals', plan: null, joins: [], useCases: [], useCaseSource: 'paste' };
+const FORM_STEPS = ['business', 'goals', 'settings'];
+
+// REQ-587 W4-W7 are other lanes' components, loaded by these exact names. A glob only lists the files that exist, so a missing one shows
+// "coming in this build" and the build still runs. The props are { draft, setDraft } plus the shell's step props.
+const GUIDED_FILES = import.meta.glob(['./ClassifyTreeStep.jsx', './LinksStep.jsx', './DomainsStep.jsx', './RunsPlanStep.jsx']);
+const GUIDED_FILE = { tree: './ClassifyTreeStep.jsx', links: './LinksStep.jsx', domains: './DomainsStep.jsx', runs: './RunsPlanStep.jsx' };
+const GUIDED_TITLE = { tree: 'Classify your data', links: 'Links between tables', domains: 'Domains', runs: 'Runs' };
+// The run plan client is d6's file; the page reads a test double from window first.
+const RUN_PLAN_CLIENT = import.meta.glob('../../lib/runPlanClient.js');
+// Lane d7: assigns the tables and the domain to each use case the person brought (Match). Skipped while the file is missing.
+const ASSIGN_USE_CASES = import.meta.glob('../../lib/assignUseCases.js');
+async function planClient() {
+  if (typeof window !== 'undefined' && window.__INSPIRE_RUN_PLAN_CLIENT__) return window.__INSPIRE_RUN_PLAN_CLIENT__;
+  const load = Object.values(RUN_PLAN_CLIENT)[0];
+  if (!load) throw new Error('This build cannot start a plan yet.');
+  return load();
+}
+
+function GuidedStep({ id, props }) {
+  const load = GUIDED_FILES[GUIDED_FILE[id]];
+  const [Loaded, setLoaded] = useState(null);
+  useEffect(() => {
+    let live = true;
+    if (load) load().then((mod) => { if (live && mod.default) setLoaded(() => mod.default); }).catch(() => {});
+    return () => { live = false; };
+  }, [load]);
+  // RunsPlanStep marks itself runsPlan; the shell keeps the step id (runs) on a wrapper so both names find it.
+  if (Loaded) return id === 'runs' ? <div data-wiz-step="runs"><Loaded {...props} /></div> : <Loaded {...props} />;
+  return (
+    <section data-wiz-step={id} className="space-y-4">
+      <h3 className="text-base font-bold text-text-primary">{GUIDED_TITLE[id]}</h3>
+      {load ? <BusyNote text="Loading this step" className="text-sm text-text-secondary" /> : <p className="text-sm text-text-secondary">{COMING_TEXT}</p>}
+    </section>
+  );
+}
+
+function Pills({ steps, index }) {
+  return (
+    <ol aria-label="Steps" className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs">
+      {steps.map((item, i) => (
+        <li key={item.id} aria-current={i === index ? 'step' : undefined}
+          className={`shrink-0 whitespace-nowrap rounded-full ${i === index ? 'bg-db-red-50 text-db-red-fg font-semibold' : i < index ? 'text-text-primary' : 'text-text-tertiary'}`}>
+          <span className="inline-flex items-center gap-1 px-1 py-1">{i + 1}. {item.label}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function StartStep({ draft, setDraft, onNoData }) {
+  return (
+    <section data-wiz-step="start" className="space-y-4">
+      <h3 className="text-base font-bold text-text-primary">What would you like to do?</h3>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {[PATH_DISCOVER, PATH_MATCH].map((id) => (
+          <button key={id} type="button" data-wiz-path={id} aria-pressed={draft.path === id} onClick={() => setDraft({ path: id })}
+            className={`rounded-lg border p-4 text-start transition-smooth glow-focus ${draft.path === id ? 'border-db-red/40 bg-db-red-50' : 'border-border bg-surface hover:border-border-strong'}`}>
+            <span className="block text-sm font-semibold text-text-primary">{PATH_TEXT[id]}</span>
+            <span className="mt-1 block text-xs text-text-secondary">
+              {id === PATH_DISCOVER ? 'Inspire reads your data and proposes the use cases it supports.' : 'Bring the use cases you have and see how well your data supports each one.'}
+            </span>
+          </button>
+        ))}
+      </div>
+      {onNoData && (
+        <p className="text-xs text-text-secondary">
+          No data to point at yet?{' '}
+          <button type="button" data-wiz-no-data="" onClick={onNoData} className="font-semibold text-primary-fg hover:underline">Try it on sample tables</button>
+        </p>
+      )}
+    </section>
+  );
+}
+
+function SlotStep({ id, title, hint, setSlot }) {
+  return (
+    <section data-wiz-step={id} className="space-y-4">
+      <h3 className="text-base font-bold text-text-primary">{title}</h3>
+      {hint && <p className="text-sm text-text-secondary">{hint}</p>}
+      <div ref={setSlot} />
+    </section>
+  );
+}
+
+// c33 integration (REQ-577): the review names the plan the Find step made, so the person sees how many runs Start launches.
+const findText = (plan) => {
+  const n = plan && Array.isArray(plan.runs) ? plan.runs.length : 0;
+  return n ? `${DATA_TEXT[DATA_FIND]}: plan of ${n} run${n === 1 ? '' : 's'}` : DATA_TEXT[DATA_FIND];
+};
+
+// REQ-584: the joins kept, named, and how many were taken out.
+const joinsText = (joins, tables) => {
+  const kept = keptJoins(joins, tables);
+  const out = joinsInScope(joins, tables).length - kept.length;
+  if (!kept.length && !out) return 'No joins';
+  return `${kept.length ? kept.map(joinText).join(', ') : 'No joins kept'}${out ? ` (${out} removed)` : ''}`;
+};
+
+function ReviewStep({ draft, lp, tables, findPath, onEditStep }) {
+  const rows = [
+    ['business', 'Business', draft.businessName || lp.business || 'Not set'],
+    ['data', 'Data', draft.dataChoice === DATA_FIND ? findText(draft.plan) : (lp.summary.scope || 'Not set')],
+    ...(tables.length > 1 ? [['joins', 'Joins', joinsText(draft.joins, tables)]] : []),
+    ['goals', 'Goals', 'Instructions, priorities and domains'],
+    ['settings', 'Settings', [lp.summary.discovery, lp.summary.quality].filter(Boolean).join(', ') || 'Default settings'],
+  ];
+  return (
+    <section data-wiz-step="review" className="space-y-4">
+      <h3 className="text-base font-bold text-text-primary">Check and start</h3>
+      <dl className="divide-y divide-border rounded-lg border border-border">
+        {rows.map(([id, label, value]) => (
+          <div key={id} className="flex items-start gap-3 px-4 py-3">
+            <dt className="w-24 shrink-0 text-xs font-semibold text-text-secondary">{label}</dt>
+            <dd className="min-w-0 flex-1 break-words text-sm text-text-primary">{value}</dd>
+            <button type="button" data-wiz-edit={id} onClick={() => onEditStep(id === 'joins' ? (findPath ? 'plan' : 'data') : id)} className="shrink-0 text-xs font-semibold text-primary-fg hover:underline">Edit</button>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+function SideCard({ draft, lp }) {
+  return (
+    <aside data-wiz-side="" className="rounded-lg border border-border bg-bg-subtle/50 p-4 text-sm">
+      <h4 className="text-xs font-bold text-text-secondary">Your discovery so far</h4>
+      <p className="mt-2 break-words text-text-primary">{draft.businessName || lp.business || 'No business yet'}</p>
+      <p className="mt-1 text-xs text-text-secondary">{PATH_TEXT[draft.path]}</p>
+    </aside>
+  );
+}
+
+export default function StartWizard({ settings, update, apiFetch, onClose, onNoData, onLaunched }) {
+  const [draft, setDraftState] = useState(EMPTY_DRAFT);
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
+  const setDraft = useCallback((patch) => setDraftState((d) => ({ ...d, ...(typeof patch === 'function' ? patch(d) : patch) })), []);
+  const [index, setIndex] = useState(0);
+  const [ready, setReady] = useState({});
+  const [lp, setLp] = useState({ business: '', hasData: false, profileId: '', launching: false, launchError: '', summary: {} });
+  const [slot, setSlot] = useState(null);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState('');
+  const api = useRef({});
+  const startFn = useRef(null);
+  const lpBusiness = useRef('');
+  const readyFns = useRef({});
+
+  const steps = stepsOf(draft.path, draft.dataChoice);
+  const step = steps[Math.min(index, steps.length - 1)];
+  // REQ-587: the guided steps W3-W8 run on the find path of Discover and on Match; the launch options then leave out the two data keys they replace.
+  const findPath = draft.path === PATH_MATCH || (draft.path === PATH_DISCOVER && draft.dataChoice === DATA_FIND);
+  // Match: the use cases get their tables and domain when the person reaches the runs step. assignUseCases reads { ref, text } use cases and the
+  // domains; the draft's use cases are numbered { input_no, name, description }, so each is sent under its number and the answer is merged back.
+  const atRuns = draft.path === PATH_MATCH && index === steps.findIndex((x) => x.id === 'runs');
+  useEffect(() => {
+    const load = atRuns && Object.values(ASSIGN_USE_CASES)[0];
+    if (!load) return undefined;
+    let live = true;
+    const d = draftRef.current;
+    const refOf = (u) => String(u.ref ?? u.input_no);
+    const sent = (d.useCases || []).map((u) => ({ ref: refOf(u), text: [u.name, u.description].filter(Boolean).join(': ') }));
+    load().then((mod) => (mod.assignUseCases || mod.default)({ draft: { use_cases: sent, domains: d.domains }, settings })).then((out) => {
+      if (!live || !Array.isArray(out)) return;
+      const byRef = new Map(out.map((u) => [u.ref, u]));
+      setDraft((cur) => ({ useCases: (cur.useCases || []).map((u) => { const a = byRef.get(refOf(u)); return a ? { ...u, domain: a.domain, tables: a.tables, reason: a.reason } : u; }) }));
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [atRuns, setDraft]);
+
+  // W5 and W6 read draft.tables: the tables the W4 tree leaves in, taken from the tree step's own classifier answer (no second request).
+  useEffect(() => { if (draft.treeResult && Array.isArray(draft.tree)) setDraft({ tables: tablesIn(draft.treeResult, draft.tree) }); }, [draft.treeResult, draft.tree, setDraft]);
+
+  // REQ-584: the tables the joins are about. The find path reads them from the plan (a join counts inside one run), the choose path from the picker.
+  const planGroups = useMemo(() => (draft.plan && Array.isArray(draft.plan.runs) ? draft.plan.runs.map((r) => (r.tables || []).map((t) => t.table)) : []), [draft.plan]);
+  const joinTables = useMemo(() => (draft.path !== PATH_DISCOVER ? [] : findPath ? [...new Set(planGroups.flat())] : (lp.tables || [])), [draft.path, findPath, planGroups, lp.tables]);
+  useEffect(() => { if (!findPath) api.current.setRelationships?.(draft.joins || []); }, [draft.joins, findPath, lp.tables]);
+
+  const readyFor = useCallback((id) => {
+    if (!readyFns.current[id]) {
+      readyFns.current[id] = (value) => setReady((m) => (m[id] === Boolean(value) ? m : { ...m, [id]: Boolean(value) }));
+    }
+    return readyFns.current[id];
+  }, []);
+  const registerStart = useCallback((fn) => { startFn.current = fn; }, []);
+  const onEditStep = useCallback((id) => {
+    const at = stepsOf(draft.path, draft.dataChoice).findIndex((s) => s.id === id);
+    if (at >= 0) setIndex(at);
+  }, [draft.path, draft.dataChoice]);
+
+  const onState = useCallback((s) => {
+    setLp((prev) => (JSON.stringify(prev) === JSON.stringify(s) ? prev : s));
+    if (s.business !== lpBusiness.current) {
+      lpBusiness.current = s.business;
+      setDraft({ businessName: s.business });
+    }
+    setDraft((d) => (d.profileId === s.profileId ? {} : { profileId: s.profileId }));
+  }, [setDraft]);
+  useEffect(() => {
+    if (draft.businessName !== lpBusiness.current) api.current.setBusinessName?.(draft.businessName);
+  }, [draft.businessName]);
+
+  const launchParams = useCallback(() => (api.current.launchParams ? api.current.launchParams() : {}), []);
+  const wiz = { slot, findPath, api: api.current, onState };
+  const lpStep = step.id === 'scope' ? 'business' : step.id === 'advanced' ? (draft.advancedTab === 'settings' ? 'settings' : 'goals')
+    : FORM_STEPS.includes(step.id) || step.id === 'data' ? step.id : 'hold';
+
+  const canNext = (() => {
+    switch (step.id) {
+      case 'start': return Boolean(draft.path);
+      case 'kind': return Boolean(draft.dataChoice);
+      case 'scope': return Boolean((draft.businessName || '').trim()) && ready.scope !== false;
+      case 'tree': case 'links': case 'domains': case 'runs': return true;
+      case 'business': return Boolean((draft.businessName || '').trim());
+      case 'data': return lp.hasData;
+      case 'usecases': return ready.usecases === true;
+      case 'goals': case 'settings': return true;
+      default: return false;
+    }
+  })();
+  const last = index === steps.length - 1 && steps.length > 1 && step.id !== 'kind';
+
+  const start = async () => {
+    setStarting(true);
+    setStartError('');
+    try {
+      if (findPath) {
+        const p = launchParams();
+        if (draft.path === PATH_MATCH) p['15_operation'] = OPERATION_MATCH;
+        // The launch body of today's flow also holds the business name and a session id; launchPlan gives each planned run its own session id.
+        p['00_business_name'] = draft.businessName;
+        p['14_session_id'] = '';
+        const client = await planClient();
+        // W7 (RunsPlanStep) writes draft.runPlan.runs[i] { plan, selected }: the ticked plans launch, the unticked ones are deferred.
+        const planned = draft.runPlan && Array.isArray(draft.runPlan.runs) ? draft.runPlan.runs : null;
+        const runs = planned ? planned.filter((x) => x.selected !== false).map((x) => x.plan) : draft.runs || [];
+        const deferred = planned ? planned.filter((x) => x.selected === false).map((x) => x.plan) : [];
+        const r = await client.launchPlan(runs, {
+          deferred, joins: draft.joins, removedLinks: draft.removed_links, params: p, businessName: draft.businessName, path: draft.path, catalogs: draft.scopeCatalogs, useCases: draft.useCases, tree: draft.tree, domains: draft.domains,
+          profileId: api.current.profileId || draft.profileId, inspireDatabase: p['02_inspire_database'], warehouseId: settings.warehouseId,
+        });
+        const first = (r.runs || [])[0] || {};
+        api.current.finish?.();
+        onLaunched?.(first.session_id, first.run_id, r.warnings || [], []);
+      } else {
+        await api.current.start();
+      }
+    } catch (err) {
+      setStartError(parseApiErrorMessage(err.message));
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  // W4 and W6 take the scope as draft.catalogs (names); the shell keeps it as scopeCatalogs (null is the whole Unity Catalog).
+  const guidedDraft = useMemo(() => ({ ...draft, catalogs: Array.isArray(draft.scopeCatalogs) ? draft.scopeCatalogs : [] }), [draft]);
+  // The Links step reads table names; draft.tables holds { name, comment }.
+  const linksDraft = useMemo(() => ({ ...guidedDraft, tables: Array.isArray(draft.tables) ? draft.tables.map((t) => t.name) : draft.tables }), [guidedDraft, draft.tables]);
+  const stepProps = { draft, setDraft, settings, apiFetch, registerStart, launchParams, onEditStep };
+  const body = (() => {
+    switch (step.id) {
+      case 'start': return <StartStep draft={draft} setDraft={setDraft} onNoData={onNoData} />;
+      case 'kind': return <DiscoverKindStep draft={draft} setDraft={setDraft} />;
+      case 'scope': return <ScopeStep {...stepProps} onReady={readyFor('scope')} setSlot={setSlot} />;
+      case 'tree': case 'links': case 'domains': case 'runs': return <GuidedStep key={step.id} id={step.id} props={{ ...stepProps, draft: step.id === 'links' ? linksDraft : guidedDraft, onReady: readyFor(step.id) }} />;
+      case 'advanced': return <AdvancedStep draft={draft} setDraft={setDraft} setSlot={setSlot} />;
+      case 'business': return <SlotStep id="business" title="Which business is this for?" hint="Name the company or business unit. Load a saved profile to reuse earlier settings." setSlot={setSlot} />;
+      case 'data': return (
+        <>
+          <DataStep launchParams={launchParams} setSlot={setSlot} />
+          {draft.path === PATH_DISCOVER && <div className="mt-5"><WizardJoins tables={joinTables} joins={draft.joins} setJoins={setDraft} settings={settings} inspireDatabase={launchParams()['02_inspire_database']} /></div>}
+        </>
+      );
+      case 'goals': return <SlotStep id="goals" title="What should the use cases aim for?" setSlot={setSlot} />;
+      case 'settings': return <SlotStep id="settings" title="How should Inspire run?" setSlot={setSlot} />;
+      case 'review': return <ReviewStep draft={draft} lp={lp} tables={joinTables} findPath={findPath} onEditStep={onEditStep} />;
+      case 'usecases': return <MatchUseCasesStep {...stepProps} onReady={readyFor('usecases')} />;
+      default: return null;
+    }
+  })();
+  const error = startError || lp.launchError;
+  const busy = starting || lp.launching;
+  const startable = Boolean(draft.businessName) && (findPath ? true : lp.hasData);
+
+  const footer = (
+    <>
+      {error && <PlainMessage text={error} role="alert" data-wiz-error="" className="me-auto text-xs text-error-fg" />}
+      {busy && lp.labelProgress?.total > 0 && (
+        <span data-wiz-label-progress="" role="status" className="text-xs text-text-secondary">Labelling tables: {lp.labelProgress.done} of {lp.labelProgress.total} tables</span>
+      )}
+      <Button variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
+      <Button variant="secondary" onClick={() => setIndex((i) => Math.max(0, i - 1))} disabled={index === 0 || busy}>Back</Button>
+      {last ? (
+        <Button data-wiz-start="" onClick={start} disabled={busy || !startable}>
+          {busy ? <><Loader2 size={14} className="animate-spin" aria-hidden /> Starting the run...</> : <><Play size={14} aria-hidden /> {draft.path === PATH_MATCH ? 'Start matching' : 'Start discovery'}</>}
+        </Button>
+      ) : (
+        <Button aria-label="Next" onClick={() => setIndex((i) => Math.min(steps.length - 1, i + 1))} disabled={!canNext}>{step.id === 'scope' ? 'Classify' : 'Next'}</Button>
+      )}
+    </>
+  );
+
+  const showSide = draft.path === PATH_DISCOVER && step.id !== 'start';
+  return (
+    <>
+      <ModalDialog titleId="start-wizard-title" title={draft.path === PATH_MATCH ? WIZ_TITLE_MATCH : WIZ_TITLE} onClose={onClose} widthClass="max-w-4xl" footer={footer}
+        dialogAttrs={{ 'data-start-wizard': '' }}>
+        <Pills steps={steps} index={index} />
+        <div className={showSide ? 'grid grid-cols-1 gap-5 md:grid-cols-[1fr_14rem]' : ''}>
+          <div className="min-w-0">{body}</div>
+          {showSide && <SideCard draft={draft} lp={lp} />}
+        </div>
+      </ModalDialog>
+      <div hidden>
+        <LaunchPage settings={settings} update={update} onLaunched={onLaunched} step={lpStep} wiz={wiz} />
+      </div>
+    </>
+  );
+}

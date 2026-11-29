@@ -1,0 +1,198 @@
+'use strict';
+// d2 (REQ-587 W4, REQ-589): the classification tree. U8 v2 extended up two levels: L1 catalogs (prod or dev, business or technical),
+// L2 schemas of the catalogs kept (business or technical), L3 tables of the schemas kept (the existing table classifier in appTableLabels.js).
+//   POST /api/inspire/scope/classify { warehouse_id, catalogs?: [], budget_ms? }
+//   -> { partial, partial_note?, catalogs: [node] }, node = { level, name, fqn, in, reason, unsure?, pending?, inherited?, tables, env?, kind?, children }
+// Rules (D587-4): names and comments only (information_schema, never a column list or a data row); an unsure node is kept with the reason
+// "unsure, kept"; every node has a reason; every node has its table count; tables are classified one batch per schema; past the budget
+// (default 90 s) no new model call starts and the result is labelled partial. A failed model call leaves its nodes unsure, never an error.
+const { tablePrompt, parseTables } = require('./appTableLabels');
+const { replyContent } = require('./appFeedback');
+
+const UNSURE = 'unsure, kept';
+const PENDING = 'Not classified yet (time budget), kept';
+const DEFAULT_BUDGET_MS = 90000;
+const BATCH = 300;
+const AT_ONCE = 4;
+const MODEL_TOKENS = 4000;
+const bt = (name) => `\`${String(name).replace(/`/g, '``')}\``;
+const text = (v) => String(v == null ? '' : v).trim();
+const sameLine = (v) => text(v).replace(/\s+/g, ' ').slice(0, 200);
+
+// The tree has no user-named tables, so the U8 v2 sentence about them is dropped (it is also noise for a model that reads names only).
+const treePrompt = (batch) => tablePrompt(batch, { named: false });
+const SENSE = 'Decide from the names and comments only. This prompt is industry-agnostic. When you cannot tell, answer ?.';
+function catalogPrompt(items) {
+  return 'Classify each Unity Catalog catalog. First its environment: p = prod (the real production data of the business), d = dev (development, test, sandbox, staging, scratch, personal or demo copies). '
+    + 'Then its kind: b = business (data about the business itself), t = technical (platform, system, logs, audit, billing or usage metering, lineage, monitoring, internal tooling). '
+    + `${SENSE}\n\nCATALOGS:\n${items.map((it, i) => `${i + 1}. ${it.name}${it.comment ? ` | comment: ${it.comment}` : ''}`).join('\n')}\n\n`
+    + 'Output ONLY one line per catalog: <number>|<p|d|?>|<b|t|?>. No other text.';
+}
+function schemaPrompt(catalog, items) {
+  return `Classify each schema of one catalog. Kind: b = business (data about the business itself), t = technical (platform, logs, audit, metering, staging, internal tooling). ${SENSE}\n\n`
+    + `SCHEMAS of ${catalog}:\n${items.map((it, i) => `${i + 1}. ${it.name}${it.comment ? ` | comment: ${it.comment}` : ''}`).join('\n')}\n\n`
+    + 'Output ONLY one line per schema: <number>|<b|t|?>. No other text.';
+}
+function parseCatalogs(reply, items) {
+  const out = {};
+  for (const line of String(reply || '').split('\n')) {
+    const m = /^\s*(\d+)\s*\|\s*([pd?])\s*\|\s*([bt?])/.exec(line.toLowerCase());
+    const it = m && items[Number(m[1]) - 1];
+    if (it && !out[it.name]) out[it.name] = { env: m[2], kind: m[3] };
+  }
+  return out;
+}
+function parseSchemas(reply, items) {
+  const out = {};
+  for (const line of String(reply || '').split('\n')) {
+    const m = /^\s*(\d+)\s*\|\s*([bt?])/.exec(line.toLowerCase());
+    const it = m && items[Number(m[1]) - 1];
+    if (it && !out[it.name]) out[it.name] = m[2];
+  }
+  return out;
+}
+
+const ENV_WORD = { p: 'prod', d: 'dev' };
+const KIND_WORD = { b: 'business', t: 'technical' };
+function catalogVerdict(v) {
+  if (v && v.env === 'd') return { in: false, reason: 'Dev, test or sandbox catalog', env: 'dev', kind: KIND_WORD[v.kind] || null };
+  if (v && v.kind === 't') return { in: false, reason: 'Technical catalog (platform, logs or system)', env: ENV_WORD[v.env] || null, kind: 'technical' };
+  if (v && v.env === 'p' && v.kind === 'b') return { in: true, reason: 'Production business catalog', env: 'prod', kind: 'business' };
+  return { in: true, reason: UNSURE, unsure: true, env: v ? ENV_WORD[v.env] || null : null, kind: v ? KIND_WORD[v.kind] || null : null };
+}
+function schemaVerdict(v) {
+  if (v === 't') return { in: false, reason: 'Technical schema (platform, logs or audit)', kind: 'technical' };
+  if (v === 'b') return { in: true, reason: 'Business schema', kind: 'business' };
+  return { in: true, reason: UNSURE, unsure: true };
+}
+function tableVerdict(v) {
+  if (!v) return { in: true, reason: UNSURE, unsure: true };
+  if (v.env === 'dev') return { in: false, reason: 'Dev, test or sandbox copy' };
+  if (v.label === 'technical') return { in: false, reason: 'Technical table (platform, logs or audit)' };
+  return { in: true, reason: `Business table (${v.label})` };
+}
+
+// deps: { query(sql) -> rows[], ask(prompt) -> text (may throw), now() -> ms }.
+async function classifyScope(deps, { catalogs: only = [], budgetMs = DEFAULT_BUDGET_MS } = {}) {
+  const startedAt = deps.now();
+  const budget = Number(budgetMs) > 0 ? Number(budgetMs) : DEFAULT_BUDGET_MS;
+  const over = () => deps.now() - startedAt >= budget;
+  let skipped = { schemas: 0, tables: 0, reads: 0 };
+  // One model call; null when the budget is spent or the call failed (its nodes stay unsure or pending).
+  const ask = async (prompt) => {
+    if (over()) return { late: true };
+    try { return { reply: await deps.ask(prompt) }; } catch (err) { return { failed: true }; }
+  };
+  const pool = async (items, run) => {
+    let next = 0;
+    const worker = async () => { while (next < items.length) { const i = next; next += 1; await run(items[i]); } };
+    await Promise.all(Array.from({ length: Math.min(AT_ONCE, items.length) }, worker));
+  };
+
+  const listed = await deps.query('SELECT catalog_name, comment FROM system.information_schema.catalogs');
+  const wanted = new Set((only || []).map(text).filter(Boolean));
+  const cats = listed.map((r) => ({ name: text(r.catalog_name), comment: sameLine(r.comment) })).filter((c) => c.name && (!wanted.size || wanted.has(c.name)));
+
+  // names and comments of schemas and tables, per catalog (information_schema only)
+  const data = {};
+  await pool(cats, async (c) => {
+    const schemas = [];
+    const tables = {};
+    try {
+      // the budget also bounds these reads: past it, no new read starts and the catalog stays in the tree unread
+      if (over()) { skipped.reads += 1; throw new Error('budget'); }
+      for (const r of await deps.query(`SELECT catalog_name, schema_name, comment FROM ${bt(c.name)}.information_schema.schemata WHERE schema_name <> 'information_schema'`)) {
+        schemas.push({ name: text(r.schema_name), comment: sameLine(r.comment) });
+      }
+      if (over()) { skipped.reads += 1; throw new Error('budget'); }
+      for (const r of await deps.query(`SELECT table_catalog, table_schema, table_name, table_type, comment FROM ${bt(c.name)}.information_schema.tables WHERE table_schema <> 'information_schema'`)) {
+        (tables[text(r.table_schema)] ||= []).push({ name: text(r.table_name), comment: sameLine(r.comment) });
+      }
+    } catch (err) { /* a catalog the App cannot read stays in the tree with what was read */ }
+    for (const name of Object.keys(tables)) if (!schemas.some((s) => s.name === name)) schemas.push({ name, comment: '' });
+    data[c.name] = { schemas: schemas.filter((s) => s.name), tables };
+  });
+
+  // L1
+  const l1 = await ask(catalogPrompt(cats));
+  const catVerdicts = l1.reply != null ? parseCatalogs(l1.reply, cats) : {};
+  const nodes = cats.map((c) => {
+    const d = data[c.name];
+    const verdict = l1.late ? { in: true, reason: PENDING, pending: true, env: null, kind: null } : catalogVerdict(catVerdicts[c.name]);
+    const schemas = d.schemas.map((s) => ({
+      level: 'schema', name: s.name, fqn: `${c.name}.${s.name}`, in: false, reason: '', tables: (d.tables[s.name] || []).length, comment: s.comment,
+      children: (d.tables[s.name] || []).map((t) => ({ level: 'table', name: t.name, fqn: `${c.name}.${s.name}.${t.name}`, in: false, reason: '', tables: 1, comment: t.comment })),
+    }));
+    return { level: 'catalog', name: c.name, fqn: c.name, ...verdict, tables: schemas.reduce((n, s) => n + s.tables, 0), children: schemas };
+  });
+  const clean = (n) => { delete n.comment; (n.children || []).forEach(clean); };
+
+  const leftOut = (parent, label) => (parent.children || []).forEach((child) => {
+    Object.assign(child, { in: false, reason: `${label} left out`, inherited: true });
+    leftOut(child, child.level === 'schema' ? 'Schema' : 'Table');
+  });
+
+  // L2: the schemas of every catalog kept
+  const kept = nodes.filter((n) => n.in);
+  nodes.filter((n) => !n.in).forEach((n) => leftOut(n, 'Catalog'));
+  await pool(kept, async (cat) => {
+    if (!cat.children.length) return;
+    const got = await ask(schemaPrompt(cat.name, cat.children.map((s) => ({ name: s.name, comment: s.comment }))));
+    const verdicts = got.reply != null ? parseSchemas(got.reply, cat.children) : {};
+    cat.children.forEach((s) => {
+      if (got.late) { Object.assign(s, { in: true, reason: PENDING, pending: true }); skipped.schemas += 1; } else Object.assign(s, schemaVerdict(verdicts[s.name]));
+      if (!s.in) leftOut(s, 'Schema');
+    });
+  });
+
+  // L3: one batch per schema kept (a schema over BATCH tables is sent in several)
+  const jobs = [];
+  kept.forEach((cat) => cat.children.filter((s) => s.in).forEach((s) => jobs.push(s)));
+  await pool(jobs, async (s) => {
+    if (s.pending) { s.children.forEach((t) => Object.assign(t, { in: true, reason: PENDING, pending: true })); skipped.tables += s.children.length; return; }
+    for (let i = 0; i < s.children.length; i += BATCH) {
+      const slice = s.children.slice(i, i + BATCH);
+      const batch = slice.map((t) => ({ fqn: t.fqn, comment: t.comment, columns: [] }));
+      const got = await ask(treePrompt(batch));
+      const labels = got.reply != null ? parseTables(got.reply, batch) : {};
+      slice.forEach((t) => {
+        if (got.late) { Object.assign(t, { in: true, reason: PENDING, pending: true }); skipped.tables += 1; } else Object.assign(t, tableVerdict(labels[t.fqn]));
+      });
+    }
+  });
+
+  nodes.forEach(clean);
+  const partial = skipped.schemas + skipped.tables + skipped.reads > 0 || l1.late === true;
+  const out = { partial, catalogs: nodes };
+  if (partial) {
+    out.partial_note = `Stopped at the time budget (${Math.round(budget / 1000)} s). ${skipped.schemas} schemas and ${skipped.tables} tables are not classified yet and are kept.${skipped.reads ? ` ${skipped.reads} catalog reads were skipped.` : ''}`;
+  }
+  return out;
+}
+
+const fail = (status, message) => Object.assign(new Error(message), { statusCode: status });
+
+function registerScopeClassifyRoute(app, deps, { requireToken } = deps) {
+  app.post('/api/inspire/scope/classify', requireToken, async (req, res) => {
+    try {
+      const body = req.body || {};
+      const warehouseId = text(body.warehouse_id);
+      if (!warehouseId) throw fail(400, 'warehouse_id is required.');
+      const query = async (sql) => deps.sqlResultToObjects(await deps.executeSql(req.dbHost, req.dbToken, warehouseId, sql));
+      const ask = async (prompt) => {
+        const answer = await deps.chatModel(req, [{ role: 'user', content: prompt }], MODEL_TOKENS);
+        if (!answer || !answer.got || answer.got.ok === false) throw new Error('the model did not answer');
+        return replyContent(answer.got.data);
+      };
+      let result;
+      try {
+        result = await classifyScope({ query, ask, now: deps.now ? () => deps.now().getTime() : Date.now }, { catalogs: body.catalogs, budgetMs: body.budget_ms });
+      } catch (err) { throw fail(502, 'The catalogs could not be read. Try again.'); }
+      res.json(result);
+    } catch (err) {
+      res.status(err.statusCode || 500).json({ error: err.statusCode ? err.message : 'The catalogs could not be classified. Try again.' });
+    }
+  });
+}
+
+module.exports = { classifyScope, registerScopeClassifyRoute, UNSURE, PENDING };

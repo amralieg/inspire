@@ -98,7 +98,7 @@ test('a run the App launches passes the assets path the installer wrote to app.y
   const run = await launchRun();
   assert.equal(run.status, 200, run.text);
   const [task] = run.created[0].body.tasks;
-  assert.equal(task.notebook_task.notebook_path, NOTEBOOK);
+  assert.equal(task.notebook_task.notebook_path, NOTEBOOK.replace('dbx_inspire_ai_agent', 'inspire_discover'));
   assert.equal(task.notebook_task.base_parameters.inspire_assets_path, ASSETS);
 });
 
@@ -118,7 +118,7 @@ test('the agent notebook path comes from NOTEBOOK_PATH, which the installer writ
     const echo = async (host, token, path) => path;
     assert.equal(await resolveInspireNotebookPath('host', 'token', { resolveWorkspaceNotebookObjectPath: echo }), '/Users/someone@example.com/inspire-ai/inspire-ai/dbx_inspire_ai_agent');
     delete process.env.NOTEBOOK_PATH;
-    assert.equal(await resolveInspireNotebookPath('host', 'token', { resolveWorkspaceNotebookObjectPath: echo }), '/Shared/inspire-ai/dbx_inspire_ai_agent');
+    assert.equal(await resolveInspireNotebookPath('host', 'token', { resolveWorkspaceNotebookObjectPath: echo }), '/Shared/inspire-ai/inspire_discover');
   } finally {
     if (saved === undefined) delete process.env.NOTEBOOK_PATH;
     else process.env.NOTEBOOK_PATH = saved;

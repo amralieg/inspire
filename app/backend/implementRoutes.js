@@ -6,6 +6,7 @@ const RL = require('./lib/relationships');
 const { createGenieJobGuard } = require('./lib/genieJobGuard');
 const { invokeChatModel, appChatModels } = require('./lib/modelAccess');
 const { mapLimit } = require('./lib/mapLimit');
+const { calculateValue } = require('../frontend/src/lib/valueFormula.js');
 
 // REQ-323: how many history rows are enriched at once.
 const HISTORY_ROW_CONCURRENCY = 50;
@@ -45,6 +46,9 @@ const { fsApiPath } = require('./lib/workspacePaths');
 const { int64Id, isInt64Id, requireInt64Id, jsonWithInt64Ids } = require('./lib/int64Id');
 const { parseExactJson } = require('./lib/exactJson');
 const DT = require('./lib/docTranslate');
+// C28: the shared ES module of the infographic pick (also imported by the browser), loaded on first use.
+let infographicPickModule = null;
+const infographicPick = () => { infographicPickModule = infographicPickModule || import('./lib/infographicPick.mjs'); return infographicPickModule; };
 const { grantJobViewer, rememberViewer } = require('./lib/jobViewer');
 const PM = require('./lib/permissions');
 const UA = require('./lib/useCaseAssets');
@@ -651,7 +655,7 @@ function registerImplementRoutes(app, deps) {
       const refused = await U.runReadRefusal(dbFetch, req, { tables: await useCasesTables(req, warehouse_id, catalog, schema, sidStr, safeIds) });
       if (refused) return PM_ERROR.sendFailure(res, refused.status, refused.message, { unreadable: refused.unreadable });
 
-      // REQ-578: the Genie code notebook is the Implement output "notebook": one Implement version per use case, built by the Implement job.
+      // REQ-578: the Databricks AI notebook is the Implement output "notebook": one Implement version per use case, built by the Implement job.
       const person = await personOf(req);
       const started = [];
       for (const useCaseId of safeIds) {
@@ -907,11 +911,38 @@ function registerImplementRoutes(app, deps) {
     }
   });
 
+  // REQ-584: the suggested joins across every pair of the picked tables, by name and declared key; the label rows of the Inspire database
+  // (when it names them and they read) skip dev and technical tables and make reference tables targets only. No labels read is no labels.
+  async function relationshipsAcross(req, res, warehouseId) {
+    const scope = RL.pickedTablesOf(req.body.tables);
+    const token = appReadToken(req);
+    const byCatalog = new Map();
+    for (const name of scope) {
+      const catalog = name.split('.')[0];
+      byCatalog.set(catalog, [...(byCatalog.get(catalog) || []), name]);
+    }
+    const catalogs = [...byCatalog.keys()];
+    const per = (statement) => Promise.all(catalogs.map((catalog) => sqlRows(req.dbHost, token, warehouseId, statement(catalog, byCatalog.get(catalog)))));
+    const [catalogRows, keyRows, declaredRows] = await Promise.all([per(RL.scopeColumnsStatement), per(RL.scopeKeysStatement), per(RL.scopeDeclaredStatement)]);
+    const named = (rows, i) => rows.filter((r) => r.table_schema).map((r) => ({ ...r, table: `${catalogs[i]}.${r.table_schema}.${r.table_name}` }));
+    const columns = catalogRows.flatMap(named);
+    const keys = keyRows.flatMap(named);
+    const declared = declaredRows.flatMap(named);
+    const labelStatement = RL.tableLabelsStatement(req.body.inspire_database, catalogs);
+    let labels = {};
+    if (labelStatement) {
+      try { labels = RL.labelsOfRows(await sqlRows(req.dbHost, token, warehouseId, labelStatement), scope); } catch { labels = {}; }
+    }
+    res.json({ ...RL.relationshipsAcross({ columns, keys, declared, labels }), labels, metric_views: [] });
+  }
+
   // The relationships of one picked table (REQ-362, REQ-370): its declared keys in both directions, and the name matches across the
   // picked scope (one information_schema.columns query per catalog of the scope). A metric view is named back and read no further.
   app.post('/api/relationships', requireToken, async (req, res) => {
     try {
       const warehouseId = warehouseOf(req);
+      // REQ-584: with no `table`, the answer is the joins across every pair of `tables` (the wizard's suggested joins).
+      if (req.body?.table == null && Array.isArray(req.body?.tables)) return await relationshipsAcross(req, res, warehouseId);
       const table = RL.pickedTableOf(req.body?.table);
       const scope = RL.pickedTablesOf(req.body?.tables || []);
       if (!scope.some((t) => t.toLowerCase() === table.toLowerCase())) scope.push(table);
@@ -2939,6 +2970,9 @@ function registerImplementRoutes(app, deps) {
 
   app.post('/api/inspire/value/preview', requireToken, (req, res) => {
     try {
+      // REQ-586a: a value spec is priced by the one engine (valueFormula.js calculateValue), refused specs included; no SQL.
+      const spec = req.body?.spec;
+      if (spec && typeof spec === 'object' && !Array.isArray(spec)) return res.json({ value: calculateValue(spec) });
       return res.json({ yearly: shape2Yearly(req.body?.plan, req.body?.answers) });
     } catch (err) {
       return sendShape2Error(res, err);
@@ -3670,8 +3704,12 @@ function registerImplementRoutes(app, deps) {
       if (keys.length > DOC_TEXT_KEYS) throw I.badRequest(`texts has more than ${DOC_TEXT_KEYS} entries.`);
       if (keys.some((k) => typeof texts[k] !== 'string')) throw I.badRequest('every text must be a string.');
       if (keys.some((k) => texts[k].length > DOC_TEXT_CHARS)) throw I.badRequest(`a text is over ${DOC_TEXT_CHARS} characters.`, 413);
-      if (/^english$/i.test(language)) return res.json({ language, texts });
-      const system = `You translate short business texts into ${language}. Reply with one JSON object that has exactly the same keys as the input, each value the translation of that text. Keep names, numbers, product names and acronyms as they are. If the user's input names a wording or term to use, that explicit input wins. Reply with JSON only.`;
+      // C28 (REQ-572): English with no vibe is the source as it is; English with a vibe is one rewrite in the person's voice, like any other language.
+      const english = /^english$/i.test(language);
+      const vibe = DT.vibeLine(req.body?.vibe);
+      if (english && !vibe) return res.json({ language, texts });
+      const system = `${english ? 'You rewrite short business texts in English, following the direction below. Reply with one JSON object that has exactly the same keys as the input, each value the rewritten text. Keep every number, name, product name, acronym and {0}-style placeholder exactly as it is.'
+        : `You translate short business texts into ${language}. Reply with one JSON object that has exactly the same keys as the input, each value the translation of that text. Keep names, numbers, product names and acronyms as they are.`} If the user's input names a wording or term to use, that explicit input wins.${vibe} Reply with JSON only.`;
       // RC7-B-09: the texts go in chunks; a chunk whose reply holds nothing usable is asked once more; a key still without a translation keeps
       // its source text and is named in `untranslated`, so one bad reply never fails the file.
       const out = {};
@@ -3687,8 +3725,8 @@ function registerImplementRoutes(app, deps) {
         for (let attempt = 0; attempt < 2 && !Object.keys(got).length; attempt += 1) {
           const asked = await askChatModel(req, messages, FB.JSON_ANSWER_MAX_TOKENS);
           if (!asked.got) {
-            if (!reached) throw I.badRequest(`No model could translate: ${asked.reason}`, 503);
-            continue;
+            if (!reached && !english) throw I.badRequest(`No model could translate: ${asked.reason}`, 503);
+            continue; // English keeps its deterministic text when the model cannot be reached
           }
           reached = true;
           const reply = asked.got.data && asked.got.data.choices && asked.got.data.choices[0] && asked.got.data.choices[0].message;
@@ -3700,6 +3738,44 @@ function registerImplementRoutes(app, deps) {
         }
       }
       return res.json({ language, texts: out, ...(untranslated.length ? { untranslated } : {}) });
+    } catch (err) {
+      return sendError(res, err);
+    }
+  });
+
+  // C28 (REQ-571): the story of one use case as an infographic. The model picks the scenario and writes the slot text; the reply is validated
+  // (lib/infographicPick.mjs, shared with the browser), junk is asked once more, then refused with 502 and the browser draws its own fallback.
+  app.post('/api/inspire/docs/infographic-pick', requireToken, async (req, res) => {
+    try {
+      appReadToken(req);
+      sessionIdOf(req);
+      const IG = await infographicPick();
+      const useCase = req.body?.use_case;
+      if (!useCase || typeof useCase !== 'object' || Array.isArray(useCase)) throw I.badRequest('use_case must be an object.');
+      if (typeof useCase.Name !== 'string' || !useCase.Name.trim()) throw I.badRequest('use_case needs a Name.');
+      if (IG.STORY_FIELDS.some((k) => useCase[k] != null && (typeof useCase[k] !== 'string' || useCase[k].length > DOC_TEXT_CHARS))) throw I.badRequest('use_case fields must be short texts.');
+      const vibe = req.body?.vibe;
+      if (vibe != null && (typeof vibe !== 'string' || vibe.length > 2000)) throw I.badRequest('vibe must be text of at most 2000 characters.');
+      const scenario = req.body?.scenario || '';
+      if (scenario && !IG.SCENARIO_IDS.includes(scenario)) throw I.badRequest(`scenario must be one of ${IG.SCENARIO_IDS.join(', ')}.`);
+      const orientation = req.body?.orientation || '';
+      if (orientation && !['landscape', 'portrait'].includes(orientation)) throw I.badRequest('orientation must be landscape or portrait.');
+      const messages = IG.buildMessages({ useCase, vibe: (vibe || '').trim(), scenario, orientation });
+      let reached = false;
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const asked = await askChatModel(req, messages, FB.JSON_ANSWER_MAX_TOKENS);
+        if (!asked.got) {
+          if (!reached) throw I.badRequest(`No model could design the infographic: ${asked.reason}`, 503);
+          continue;
+        }
+        reached = true;
+        const reply = asked.got.data && asked.got.data.choices && asked.got.data.choices[0] && asked.got.data.choices[0].message;
+        for (const obj of DT.objectsIn((reply && reply.content) || '')) {
+          const pick = IG.validatePick(obj, scenario);
+          if (pick) return res.json({ pick });
+        }
+      }
+      throw I.badRequest('The model did not return a usable infographic.', 502);
     } catch (err) {
       return sendError(res, err);
     }

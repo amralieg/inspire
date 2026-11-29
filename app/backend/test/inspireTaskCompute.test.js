@@ -68,7 +68,7 @@ test('the demo job plants the kind tables unless the caller switches them off, a
 
 test('the demo job keeps the person\u2019s discovery choice, schema name and output folder, and its generator sits next to the agent notebook', async () => {
   const published = [];
-  const resolve = async (host, token, p) => (p.endsWith('/dbx_inspire_ai_agent') ? '/Shared/acme-inspire/dbx_inspire_ai_agent' : (published.push(p), p));
+  const resolve = async (host, token, p) => (p.endsWith('/inspire_discover') ? '/Shared/acme-inspire/inspire_discover' : (published.push(p), p));
   const chosen = await demoRun('', { discoveryType: 'Standard Discovery', demoSchema: 'retail_demo', generationPath: '/Workspace/Users/pat/out',
     resolveWorkspaceNotebookObjectPath: resolve });
   const [generate, discover] = chosen.payload.tasks;
@@ -149,8 +149,6 @@ test('an existing job changes only the version of each environment it has, keeps
 });
 
 test('the App runs jobs on the serverless environment version the bundled agent notebook is pinned to', () => {
-  const bundled = Buffer.from(require('../notebook_bundle.js'), 'base64').toString('utf8');
-  assert.equal(notebookEnvironmentVersion(bundled), INSPIRE_ENVIRONMENT_VERSION, 'notebook_bundle.js');
   const notebook = path.join(BACKEND, '..', 'dbx_inspire_ai_agent.ipynb');
   assert.equal(notebookEnvironmentVersion(fs.readFileSync(notebook, 'utf8')), INSPIRE_ENVIRONMENT_VERSION, notebook);
   const other = JSON.stringify({ metadata: { 'application/vnd.databricks.v1+notebook': { environmentMetadata: { environment_version: '3' } } } });

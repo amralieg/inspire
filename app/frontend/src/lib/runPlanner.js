@@ -1,0 +1,158 @@
+// REQ-587 W7: the run planner. Pure and deterministic: the same input gives the same runs, no clock, no random, no I/O.
+// Input: { domains: [{ name, tables?, subdomains?: [{ name, tables, signal?, signalText? }], signal?, signalText? }], hubs: [fqn],
+//          links?: [{ from, to }], userUseCases?: [{ ref?, text, tables?, domain? }], runType?: 'Discover' | 'Match' }.
+// Output (the plan state): { runType, runs, unmapped, mergeOffers, useCaseTotal }. toPlanObjects turns it into G2 plan objects (plan_version 1).
+export const SOFT_RUN_TABLES = 25; // D587-1: about 25 core tables per run
+export const SPLIT_ABOVE = 40; // split into subdomain runs only above about 40 core tables
+export const PACK_MAX = 32; // subdomains share a run while the run stays within about 25 + a third
+export const MERGE_BELOW = 8; // a domain under about 8 core tables is offered for merge
+export const PRESELECTED = 2; // D587-3: the top 2 (= the 2 concurrent jobs) are selected, the rest deferred
+
+const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+const uniq = (list) => [...new Set(list)];
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const tableOf = (col) => String(col).split('.').slice(0, 3).join('.');
+
+// One domain's parts, hubs taken out: [{ name, tables, signal, signalText }]; a domain without subdomains is one part named after itself.
+function partsOf(domain, hubs) {
+  const core = (list) => uniq((list || []).filter((t) => !hubs.has(t)));
+  const subs = Array.isArray(domain.subdomains) ? domain.subdomains : [];
+  if (!subs.length) return { subs: [], tables: core(domain.tables), parts: [] };
+  const parts = subs.map((s) => ({ name: s.name, tables: core(s.tables), signal: s.signal, signalText: s.signalText || '' }));
+  const total = parts.reduce((n, p) => n + p.tables.length, 0) || 1;
+  // A subdomain without its own signal takes its table share of the domain's.
+  for (const p of parts) if (!Number.isFinite(Number(p.signal))) p.signal = num(domain.signal) * (p.tables.length / total);
+  return { subs, tables: uniq(parts.flatMap((p) => p.tables)), parts };
+}
+
+// Subdomains kept whole, strongest signal first, and packed into runs of about 25 tables. A single subdomain over the cap stays one run.
+function packParts(parts) {
+  const sorted = [...parts].sort((a, b) => num(b.signal) - num(a.signal) || String(a.name).localeCompare(String(b.name)));
+  const groups = [];
+  for (const p of sorted) {
+    const cur = groups[groups.length - 1];
+    if (cur && cur.tables + p.tables.length <= PACK_MAX) { cur.parts.push(p); cur.tables += p.tables.length; } else groups.push({ parts: [p], tables: p.tables.length });
+  }
+  return groups.map((g) => g.parts);
+}
+
+function runOf(domain, hubList, parts, tables, signal, signalText, subdomains) {
+  const id = slug([domain.name, ...subdomains].join(' '));
+  return { id, domain: domain.name, subdomains, coreTables: tables, contextTables: hubList.filter((h) => !tables.includes(h)), signal, signalText, selected: false, useCases: [], order: 0 };
+}
+
+function domainRuns(domain, hubList, hubs) {
+  const { tables, parts } = partsOf(domain, hubs);
+  const text = domain.signalText || '';
+  if (parts.length && tables.length > SPLIT_ABOVE) {
+    return packParts(parts).map((group) => runOf(domain, hubList, group, uniq(group.flatMap((p) => p.tables)),
+      group.reduce((n, p) => n + num(p.signal), 0), group.map((p) => p.signalText).filter(Boolean).join(', ') || text, group.map((p) => p.name)));
+  }
+  const signal = Number.isFinite(Number(domain.signal)) ? Number(domain.signal) : parts.reduce((n, p) => n + num(p.signal), 0);
+  return [runOf(domain, hubList, parts, tables, signal, text, parts.map((p) => p.name))];
+}
+
+// Offer a merge for each domain under about 8 core tables; the target is the domain it links to most, else the strongest signal.
+function offersOf(domains, hubs, links) {
+  const owner = new Map();
+  const sizes = domains.map((d) => {
+    const { tables } = partsOf(d, hubs);
+    tables.forEach((t) => owner.set(t, d.name));
+    return { name: d.name, count: tables.length, signal: num(d.signal) || (d.subdomains || []).reduce((n, s) => n + num(s.signal), 0) };
+  });
+  return sizes.filter((d) => d.count < MERGE_BELOW).map((small) => {
+    const tally = new Map();
+    for (const l of links || []) {
+      const a = owner.get(tableOf(l.from)); const b = owner.get(tableOf(l.to));
+      const other = a === small.name ? b : b === small.name ? a : null;
+      if (other && other !== small.name) tally.set(other, (tally.get(other) || 0) + 1);
+    }
+    const linked = [...tally.entries()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]))[0];
+    const others = sizes.filter((d) => d.name !== small.name).sort((x, y) => y.signal - x.signal || x.name.localeCompare(y.name));
+    return { domain: small.name, tableCount: small.count, into: linked ? linked[0] : others[0] ? others[0].name : '' };
+  }).filter((o) => o.into);
+}
+
+const renumber = (runs) => runs.map((r, i) => ({ ...r, order: i + 1 }));
+
+export function planRuns(input) {
+  const { domains = [], hubs: hubList = [], links = [], userUseCases = [], runType = 'Discover' } = input || {};
+  const hubs = new Set(hubList);
+  const sorted = domains.flatMap((d) => domainRuns(d, hubList, hubs))
+    .sort((a, b) => b.signal - a.signal || a.id.localeCompare(b.id));
+  const seen = new Map();
+  let runs = renumber(sorted.map((r) => {
+    const n = (seen.get(r.id) || 0) + 1;
+    seen.set(r.id, n);
+    return n > 1 ? { ...r, id: `${r.id}-${n}` } : r;
+  }));
+  const unmapped = [];
+  const cases = userUseCases.map((u, i) => ({ ref: String(u.ref ?? `uc${i + 1}`), text: String(u.text || ''), tables: uniq(u.tables || []), domain: u.domain ? String(u.domain) : '' }));
+  if (runType === 'Match') {
+    const placed = runs.map(() => []);
+    for (const u of cases) {
+      let best = -1; let bestN = 0;
+      runs.forEach((r, i) => {
+        const n = u.tables.filter((t) => r.coreTables.includes(t)).length;
+        if (n > bestN) { best = i; bestN = n; }
+      });
+      if (best < 0 && u.domain) best = runs.findIndex((r) => r.domain.toLowerCase() === u.domain.toLowerCase());
+      if (best < 0) unmapped.push(u); else placed[best].push(u);
+    }
+    runs = renumber(runs.map((r, i) => ({ ...r, useCases: placed[i], selected: true })).filter((r) => r.useCases.length));
+  } else {
+    runs = runs.map((r, i) => ({ ...r, selected: i < PRESELECTED }));
+  }
+  return { runType, runs, unmapped, mergeOffers: offersOf(domains, hubs, links), useCaseTotal: cases.length };
+}
+
+// The user merges a small domain into another one: one input in, one input out (the planner is re-run on it).
+export function mergeDomains(input, from, into) {
+  const src = input.domains.find((d) => d.name === from);
+  const dst = input.domains.find((d) => d.name === into);
+  if (!src || !dst || src === dst) return input;
+  const signal = num(src.signal) + num(dst.signal);
+  const merged = Array.isArray(dst.subdomains) && dst.subdomains.length
+    ? { ...dst, signal, subdomains: [...dst.subdomains, { name: src.name, tables: src.tables || (src.subdomains || []).flatMap((s) => s.tables), signal: num(src.signal), signalText: src.signalText || '' }] }
+    : { ...dst, signal, tables: uniq([...(dst.tables || []), ...(src.tables || (src.subdomains || []).flatMap((s) => s.tables))]) };
+  return { ...input, domains: input.domains.filter((d) => d !== src).map((d) => (d === dst ? merged : d)) };
+}
+
+export function reorderRuns(state, from, to) {
+  const runs = [...state.runs];
+  if (from === to || from < 0 || to < 0 || from >= runs.length || to >= runs.length) return state;
+  const [moved] = runs.splice(from, 1);
+  runs.splice(to, 0, moved);
+  return { ...state, runs: renumber(runs) };
+}
+
+export const toggleRun = (state, id) => ({ ...state, runs: state.runs.map((r) => (r.id === id ? { ...r, selected: !r.selected } : r)) });
+
+export function footerText(state, runType) {
+  const n = state.runs.length;
+  if ((runType || state.runType) === 'Match') {
+    const placed = state.runs.reduce((sum, r) => sum + r.useCases.length, 0);
+    return `${plural(n, 'run')}, ${placed} of ${state.useCaseTotal} use cases placed`;
+  }
+  const sel = state.runs.filter((r) => r.selected).length;
+  return `${sel} selected run now, ${n - sel} deferred`;
+}
+
+// G2 plan objects (plan_version 1), one per run, in run order. The caller supplies the clock and the session.
+export function toPlanObjects(state, { sessionId, runType, plannedAt }) {
+  const type = runType || state.runType || 'Discover';
+  return state.runs.map((r, i) => ({
+    plan_version: 1,
+    plan_id: `${sessionId}-${r.id}`,
+    session_id: String(sessionId),
+    run_type: type,
+    order: i + 1,
+    domain: r.domain,
+    ...(r.subdomains.length ? { subdomains: r.subdomains } : {}),
+    core_tables: r.coreTables,
+    context_tables: r.contextTables,
+    ...(type === 'Match' ? { user_use_cases: r.useCases.map((u) => ({ ref: u.ref, text: u.text, ...(u.tables.length ? { tables: u.tables } : {}) })) } : {}),
+    planned_at: plannedAt,
+  }));
+}

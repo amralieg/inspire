@@ -1,0 +1,126 @@
+// REQ-587 W6: the domain proposal.
+//   POST /api/inspire/domains/propose { business_name, tables: [{ name, comment? }], add?: [domain name], domains?: [{ name, user_named, tables }] }
+//        Asks the model to group the tables into one-word domains with two-word subdomains, from names and comments only (never data rows).
+//        `add` are the person's manual domains (they must pass the shared rules; the model regroups the tables so each gets its tables and
+//        subdomains); `domains` are the domains already on screen, kept by name. Answers { domains: [{ name, closest, tables, subdomains: [{ name, tables }] }] }.
+//        Every name is checked by app/shared/domainRules.mjs (the ONE validator) and repaired in code; a table the model invented is dropped and
+//        every real table is placed once.
+// deps: { requireToken, chatModel(req, messages, maxTokens) -> { endpoint, got } | { reason } }
+const { replyContent } = require('./appFeedback');
+const { parseExactJson } = require('./exactJson');
+const { validateName, ruleText, DOMAIN_RULES } = require('../../shared/domainRules.mjs');
+
+const TABLES_MAX = 3000;
+const PROMPT_TABLE_MAX = 300;
+const MODEL_TOKENS = 8000;
+const COMMENT_MAX = 160;
+
+const text = (v) => (v == null ? '' : String(v).trim());
+const failure = (status, error) => Object.assign(new Error(error), { status });
+
+function messages(business, chunk, keep, add) {
+  const { domain_count: count, subdomains_per_domain: perDomain } = DOMAIN_RULES;
+  const system = [
+    'You group Unity Catalog tables into business domains and subdomains. You see table names and comments only, never data rows.',
+    `Rules: ${ruleText('domain')} ${ruleText('subdomain')} Between ${count.min} and ${count.max} domains, at most ${perDomain.max} subdomains per domain.`,
+    'Name domains and subdomains with business terms, never technical ones. Put each table in exactly one subdomain. Use only table names from the list.',
+    keep.length ? `Keep these domains and use them when a table fits: ${keep.join(', ')}.` : '',
+    add.length ? `The person asked for these domains. Each must appear and receive the tables that belong to it: ${add.join(', ')}.` : '',
+    'Answer with JSON only, no other text, in this shape:',
+    '{"domains":[{"name":"Domain","closest":"another domain it is most related to","subdomains":[{"name":"Two Words","tables":["catalog.schema.table"]}]}]}',
+  ].filter(Boolean).join('\n');
+  const lines = chunk.map((t) => `${t.name} | ${t.comment.slice(0, COMMENT_MAX)}`);
+  return [{ role: 'system', content: system }, { role: 'user', content: `Business: ${business}\n\nTables (name | comment):\n${lines.join('\n')}` }];
+}
+
+// The ONE model call of the scope routes (domains/propose and usecases/assign): asks the model, parses the JSON object it answers with.
+// `key` names the array the answer must carry; `what` is the plain word in the 502 text.
+async function askJson(deps, req, msgs, maxTokens, key, what) {
+  const answer = await deps.chatModel(req, msgs, maxTokens);
+  if (!answer || !answer.got || answer.got.ok === false) throw failure(502, 'The model did not answer. Try again.');
+  const body = text(replyContent(answer.got.data)).replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  const start = body.indexOf('{');
+  const end = body.lastIndexOf('}');
+  let got = null;
+  if (start >= 0 && end > start) { try { got = parseExactJson(body.slice(start, end + 1)); } catch { got = null; } }
+  if (!got || !Array.isArray(got[key])) throw failure(502, `The model did not return ${what}. Try again.`);
+  return got;
+}
+
+// A name the model got wrong is repaired in code: the repaired form, else its first word(s).
+function fitName(raw, kind, fallback) {
+  const words = text(raw).replace(/[^\p{L}\p{M}\p{N}& ]/gu, ' ').split(/\s+/).filter(Boolean);
+  const want = kind === 'subdomain' ? DOMAIN_RULES.subdomain.words : DOMAIN_RULES.domain.words;
+  const sized = words.slice(0, want);
+  while (kind === 'subdomain' && sized.length < want && fallback) sized.unshift(fallback);
+  const attempt = sized.join(' ');
+  const verdict = validateName(attempt, kind, false);
+  if (verdict.valid) return attempt;
+  const repaired = verdict.repaired && validateName(verdict.repaired, kind, false).valid ? verdict.repaired : '';
+  return repaired || '';
+}
+
+// Merge the model's chunks and settle names and tables: only real tables, each once, valid names, no empty domain.
+function settle(parts, real, keepNames) {
+  const byName = new Map();
+  const placed = new Set();
+  const kept = new Set(keepNames);
+  for (const part of parts) {
+    for (const d of part.domains) {
+      const name = kept.has(text(d && d.name)) ? text(d.name) : fitName(d && d.name, 'domain');
+      if (!name) continue;
+      const dom = byName.get(name) || { name, closest: '', subdomains: new Map() };
+      byName.set(name, dom);
+      dom.closest = dom.closest || text(d.closest);
+      for (const s of Array.isArray(d.subdomains) ? d.subdomains : []) {
+        const sub = fitName(s && s.name, 'subdomain', name);
+        if (!sub) continue;
+        const list = dom.subdomains.get(sub) || [];
+        for (const t of Array.isArray(s.tables) ? s.tables : []) {
+          const table = text(t);
+          if (real.has(table) && !placed.has(table)) { placed.add(table); list.push(table); }
+        }
+        dom.subdomains.set(sub, list);
+      }
+    }
+  }
+  const domains = [...byName.values()].map((d) => ({ name: d.name, closest: d.closest,
+    subdomains: [...d.subdomains].filter(([, tables]) => tables.length).map(([name, tables]) => ({ name, tables })) })).filter((d) => d.subdomains.length);
+  const left = [...real].filter((t) => !placed.has(t));
+  if (left.length) {
+    const home = domains.reduce((best, d) => (!best || d.subdomains.length > best.subdomains.length ? d : best), null);
+    if (!home) throw failure(502, 'The model did not place any table. Try again.');
+    home.subdomains[0].tables.push(...left);
+  }
+  return domains.map((d) => ({ ...d, tables: d.subdomains.flatMap((s) => s.tables) }));
+}
+
+async function propose(deps, req) {
+  const body = req.body || {};
+  const business = text(body.business_name);
+  const tables = (Array.isArray(body.tables) ? body.tables : []).map((t) => ({ name: text(t && t.name), comment: text(t && t.comment) })).filter((t) => t.name);
+  if (!tables.length) throw failure(400, 'tables are required.');
+  if (tables.length > TABLES_MAX) throw failure(400, `At most ${TABLES_MAX} tables per request.`);
+  const add = (Array.isArray(body.add) ? body.add : []).map(text).filter(Boolean);
+  for (const name of add) {
+    const verdict = validateName(name, 'domain', false);
+    if (!verdict.valid) throw failure(400, `"${name}" is not a valid domain name (${ruleText('domain')}).`);
+  }
+  const keep = (Array.isArray(body.domains) ? body.domains : []).map((d) => text(d && d.name)).filter(Boolean);
+  const keepNames = [...keep, ...add];
+  const real = new Set(tables.map((t) => t.name));
+  const parts = [];
+  for (let i = 0; i < tables.length; i += PROMPT_TABLE_MAX) {
+    const seen = new Set([...keepNames, ...parts.flatMap((p) => p.domains.map((d) => text(d && d.name)))].filter(Boolean));
+    parts.push(await askJson(deps, req, messages(business, tables.slice(i, i + PROMPT_TABLE_MAX), [...seen].filter((n) => !add.includes(n)), add), MODEL_TOKENS, 'domains', 'domains'));
+  }
+  return { domains: settle(parts, real, keepNames) };
+}
+
+function registerScopeDomainsRoute(app, deps, { requireToken } = deps) {
+  app.post('/api/inspire/domains/propose', requireToken, async (req, res) => {
+    try { res.json(await propose(deps, req)); } catch (err) { res.status(err.status || 500).json({ error: err.status ? err.message : 'The domains could not be proposed.' }); }
+  });
+}
+
+module.exports = { registerScopeDomainsRoute, propose, settle, fitName, askJson, failure, text };

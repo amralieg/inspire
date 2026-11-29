@@ -36,11 +36,14 @@ import { nextStepOf, runOutcomeOf } from '../lib/runOutcome';
 import { qualityBarCountText } from '../lib/qualityBarWording';
 import { newSessionId, runResultText, runStateText } from '../lib/runState';
 import { liveUseCasesOf } from '../lib/liveUseCases';
+import { candidatesDropped, candidatesWanted, fetchCandidates } from '../lib/candidates';
+import MatchMonitorBoxes from '../components/match/MatchMonitorBoxes';
 import { useFollowEnd } from '../lib/followEnd';
 import TechnicalDetails, { PlainMessage } from '../components/TechnicalDetails';
 import BusyNote from '../components/BusyNote';
 import { withStartDeadline } from '../lib/startDeadline';
 import { aiWording } from '../lib/aiWording';
+import { promptCacheText, sessionCache } from '../lib/runPlanClient';
 
 // Run lifecycle phases
 const PHASE_PENDING = 'PENDING';
@@ -60,6 +63,16 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   const [recordWaiting, setRecordWaiting] = useState(false);
   const [runUnrecorded, setRunUnrecorded] = useState(false);
   const unrecordedSinceRef = useRef(null);
+  // REQ-592: the prompt-cache line of this session (null: no ledger rows, no line); a failed read leaves the line off.
+  const [promptCache, setPromptCache] = useState(null);
+  useEffect(() => {
+    if (!sessionId || showcase || !inspireDatabase || !warehouseId) { setPromptCache(null); return undefined; }
+    let alive = true;
+    const read = () => sessionCache(sessionId, { token, databricksHost, inspireDatabase, warehouseId }).then((c) => { if (alive) setPromptCache(c); }).catch(() => {});
+    read();
+    const timer = setInterval(read, 30000);
+    return () => { alive = false; clearInterval(timer); };
+  }, [sessionId, showcase, inspireDatabase, warehouseId, token, databricksHost]);
   const [sent, setSent] = useState('');
   const [again, setAgain] = useState({ busy: false, error: '' });
   const [runPhase, setRunPhase] = useState(PHASE_PENDING);
@@ -89,6 +102,9 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
 
   // Live use case preview (extracted from steps during the run)
   const [liveUseCases, setLiveUseCases] = useState([]);
+  const [candidates, setCandidates] = useState([]);
+  const stepsRef = useRef([]);
+  stepsRef.current = steps;
 
   const apiFetch = useCallback(
     async (url, opts = {}) => {
@@ -186,6 +202,12 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
                 lastPollRef.current = stepData.steps[stepData.steps.length - 1].last_updated;
               }
             } catch { /* steps table might not exist */ }
+
+            // REQ-581 U3: provisional cards for the candidates the run has made eligible; only while the run is live.
+            const candidateState = { runFailed: runEndedBadly(currentRunInfo), finished: sessionFinished(sess) };
+            if (!showcase && !candidateState.finished && candidatesWanted(stepsRef.current, candidateState)) {
+              try { setCandidates(await fetchCandidates(apiFetch, { inspireDatabase, warehouseId, sessionId: sid })); } catch { /* no candidate table or route yet */ }
+            } else if (candidatesDropped(stepsRef.current, candidateState)) setCandidates([]);
 
             if (sess.processing_status === 'ready' && !showcase) {
               try {
@@ -315,7 +337,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   // Group steps by stage, applying filters
   const { stages, stageNames, filteredCount, totalCount, statusCounts } = useMemo(() => {
     const stageMap = {};
-    const counts = { all: 0, running: 0, success: 0, warning: 0, error: 0, open: 0 };
+    const counts = { all: 0, running: 0, success: 0, warning: 0, error: 0, skipped: 0, open: 0 };
     let filtered = 0;
 
     const visibleSteps = isStaleSession ? [] : steps;
@@ -396,6 +418,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   return (
     <div className="w-full">
       <MonitorHero state={heroState} subtitle="Follow Inspire as it reads your data and writes your use cases." primary={heroPrimary} menuItems={menuItems}>
+      {promptCache && <p data-prompt-cache="" className="mb-3 text-caption text-text-secondary">{promptCacheText(promptCache)}</p>}
       {launchNotes.length > 0 && (
         <ul role="note" aria-label="What Inspire changed to start this run" data-testid="launch-notes"
           className="mb-6 rounded-xl border border-warning/30 bg-warning-bg px-4 py-3 space-y-1 text-sm text-warning-fg">
@@ -588,9 +611,11 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
         </div>
       )}
 
+      {/* c33 (REQ-579): a Match run shows its input use cases and their match status; lane C owns the component. */}
+      {sessionId && !showcase && <MatchMonitorBoxes settings={settings} sessionId={sessionId} runId={runId} apiFetch={apiFetch} steps={steps} />}
       {(totalCount > 0 || isRunning || isPending) && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <ArrivingNow useCases={liveUseCases} live={isRunning}
+          <ArrivingNow useCases={liveUseCases} live={isRunning} candidates={candidates}
             empty={<BusyNote inline text={isPending && sessionOnly ? 'No step yet. Use cases show here as Inspire writes them.' : isPending ? 'Waiting for the run to start. Use cases show here as Inspire writes them.' : 'Waiting for the first step. Use cases show here as Inspire writes them.'} />} />
           <aside className="min-w-0 space-y-4">
             <ActivityFeed steps={isStaleSession ? [] : steps} live={stepsLive} />

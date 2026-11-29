@@ -1,11 +1,8 @@
 import { formatClockUtc, formatWhen, utcDate } from './formatWhen.js';
+import { ENDED_CATEGORY, stageProgressOf, stepCategory } from '../../../shared/stageProgress.mjs';
 import { COPY_SEND_LABEL, failureCauseOf, sendText, splitTechnical } from './plainText.js';
 
 export const SESSION_QUIET_AFTER_MS = 30 * 60 * 1000;
-
-const ENDED_CATEGORY = {
-  ended_success: 'success', completed: 'success', ended_warning: 'warning', ended_error: 'error', failed: 'error', error: 'error',
-};
 
 export function sessionFinished(session) {
   return Boolean(session) && (Boolean(session.completed_on) || Number(session.completed_percent) >= 100);
@@ -69,9 +66,7 @@ export function runTitle(runInfo, businessName) {
   return started ? `${business}, started ${started}` : business;
 }
 
-export function stepCategory(status, live) {
-  return ENDED_CATEGORY[String(status || '')] || (live ? 'running' : 'open');
-}
+export { stageProgressOf, stepCategory };
 
 const stepEnded = (step) => Object.hasOwn(ENDED_CATEGORY, String(step?.status || ''));
 
@@ -88,10 +83,17 @@ function replaces(held, next) {
   return stepEnded(next) || !stepEnded(held);
 }
 
+// Row identity across concurrent plans of one session: event_id column, else step_id + plan_id, else step_id.
+function rowKey(step) {
+  if (step?.event_id) return `e:${step.event_id}`;
+  const plan = step?.result_json && typeof step.result_json === 'object' ? step.result_json.plan_id : null;
+  return plan ? `p:${plan}:${step.step_id}` : `s:${step.step_id}`;
+}
+
 export function mergeSteps(previous, incoming) {
-  const byId = new Map((previous || []).map((step) => [String(step.step_id), step]));
+  const byId = new Map((previous || []).map((step) => [rowKey(step), step]));
   for (const step of incoming || []) {
-    const id = String(step.step_id);
+    const id = rowKey(step);
     const held = byId.get(id);
     if (!held || replaces(held, step)) byId.set(id, step);
   }

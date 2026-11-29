@@ -1,5 +1,5 @@
-import { Fragment, useState, useEffect, useCallback, useMemo, useId } from 'react';
-import { Rocket, BarChart3, Loader2, AlertCircle, Clock, CheckCircle2, ArrowRight, ChevronRight, ChevronDown, ChevronUp, Eye, Target, FileText, Sparkles, X } from 'lucide-react';
+import { Fragment, Suspense, lazy, useState, useEffect, useCallback, useMemo } from 'react';
+import { Rocket, BarChart3, Loader2, AlertCircle, Clock, CheckCircle2, ArrowRight, ChevronRight, ChevronDown, ChevronUp, Eye, Target, FileText, Sparkles, X, Search } from 'lucide-react';
 import PageHeader from '../components/ui/PageHeader';
 import MoreMenu from '../components/ui/MoreMenu';
 import Button from '../components/ui/Button';
@@ -16,11 +16,17 @@ import { useValueRead } from '../lib/useValueLedger';
 import { makeApiFetch, requestHeaders, responseError } from '../lib/apiClient';
 import { saveBlob } from '../lib/download';
 import { profileFileName, profileFileText } from '../lib/businessProfiles';
-import { buildFilterOf, portfolioCard, runCounts, runLabel, runFilterText, runsOfCard } from '../lib/reviewFigures';
+import { buildFilterOf, portfolioCard, runAverageScore, runCounts, runLabel, runFilterText, runSearchHit, runsOfCard } from '../lib/reviewFigures';
 import { sessionCountsLine, sessionStatus } from '../lib/monitorState';
-import { SHOWCASE_BUTTON } from '../lib/showcase';
 import { compareUseCaseRank, computeHighPriorityCount, nameOfUseCase, qualityBarCountsOf } from '../lib/useCaseFields';
 import { PlainMessage } from '../components/TechnicalDetails';
+import InspireScoreBadge from '../components/InspireScoreBadge';
+import RunCountChips from '../components/RunCountChips';
+import { usePlanAdvance } from '../lib/wizPlanClient';
+import { START_NEW_DISCOVERY } from '../lib/startWizard';
+
+// The wizard (and LaunchPage under it) loads when the person opens it, not with the main App file.
+const StartWizard = lazy(() => import('../components/startWizard/StartWizard'));
 
 const RUNS_ERROR_TEXT = 'Inspire could not load your runs, and you can still start a new one';
 
@@ -81,40 +87,19 @@ function getSessionSummary(session) {
   return { total: useCases.length, high: computeHighPriorityCount(useCases), meets, below, domains: domains.size, domainNames: [...domains], useCases };
 }
 
-const CHOICE = 'group flex w-full items-start gap-4 rounded-2xl border px-5 py-4 text-start transition-colors';
-
-function StartChoice({ choice, icon: Icon, title, text, onClick, strong = false }) {
-  const textId = useId();
+function DemoRow({ demo, onDemo }) {
+  const name = demo.title || demo.business || 'Demo';
   return (
-    <button type="button" data-start-choice={choice} data-variant={strong ? 'primary' : undefined} onClick={onClick} aria-label={title} aria-describedby={textId}
-      className={`${CHOICE} ${strong ? 'border-db-red/30 bg-linear-to-r from-db-red/[0.06] to-transparent hover:from-db-red/[0.12]' : 'border-border bg-surface hover:border-border-strong'}`}>
-      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${strong ? 'bg-db-red/10' : 'bg-bg-subtle'}`}>
-        <Icon size={20} aria-hidden className="text-db-red-fg" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold text-text-primary">{title}</span>
-        <span id={textId} className="mt-1 block text-[12px] leading-snug text-text-secondary">{text}</span>
-      </span>
-      <ArrowRight size={16} aria-hidden className="mt-2.5 shrink-0 text-text-tertiary group-hover:text-db-red-fg" />
-    </button>
-  );
-}
-
-function StartChoices({ onNewExperiment, onNoData, onDemo }) {
-  return (
-    <section aria-label="How do you want to start?" data-start-choices="" className="space-y-3">
-      <h2 className="text-center text-xs font-semibold uppercase tracking-[0.1em] text-text-secondary">How do you want to start?</h2>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <StartChoice choice="data" icon={Rocket} strong onClick={onNewExperiment} title="I have data in Unity Catalog"
-          text="Pick the catalogs, schemas or tables Inspire reads. Inspire finds use cases in your own data." />
-        <StartChoice choice="no-data" icon={Sparkles} onClick={onNoData} title="No data yet"
-          text="Describe your business. Inspire creates sample tables for it and simulates a full run on them, so you see what Inspire does without your own data." />
+    <div data-run="demo" className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-dashed border-border bg-bg-subtle/40 px-5 py-4">
+      <div className="min-w-0 flex-1 space-y-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span data-run-demo-badge="" className="rounded-full border border-border bg-surface px-2 py-0.5 text-xs font-semibold text-text-secondary">Demo</span>
+          <span className="truncate text-sm font-semibold text-text-primary">{name}</span>
+        </div>
+        {demo.summary && <p className="text-xs text-text-secondary">{demo.summary}</p>}
       </div>
-      {onDemo && (
-        <StartChoice choice="demo" icon={Eye} onClick={onDemo} title={SHOWCASE_BUTTON}
-          text="Open a finished run: its use cases and the MVPs built for them. Nothing in your workspace changes." />
-      )}
-    </section>
+      {onDemo && <Button variant="secondary" size="sm" onClick={onDemo}><Eye size={14} aria-hidden /> Open the demo</Button>}
+    </div>
   );
 }
 
@@ -156,6 +141,8 @@ function getListRowOverview(session) {
       domains: api.domains == null ? null : Number(api.domains) || 0,
       unread: api.unread && typeof api.unread === 'object' ? api.unread : {},
       previewTitles: Array.isArray(api.preview_use_cases) ? api.preview_use_cases.map(nameOfUseCase).filter(Boolean) : [],
+      avgScore: runAverageScore(api),
+      searchTitles: Array.isArray(api.use_case_titles) ? api.use_case_titles : [],
     };
   }
   const legacy = getSessionSummary(session);
@@ -173,13 +160,16 @@ function getListRowOverview(session) {
       domains: legacy.domains,
       unread: {},
       previewTitles,
+      avgScore: runAverageScore(null, legacy.useCases),
+      searchTitles: legacy.useCases.map((uc) => nameOfUseCase(uc) || uc.usecase || '').filter(Boolean),
     };
   }
   if (fromApi) return { total: 0, unread: {}, previewTitles: [] };
   return null;
 }
 
-export default function ChoosePage({ settings, onNewExperiment, onNoData, onDemo, onViewResults, onOpenBuild }) {
+export default function ChoosePage({ settings, update, onNoData, onDemo, demo = null, onLaunched, onViewResults, onOpenBuild }) {
+  const [wizardOpen, setWizardOpen] = useState(false);
   const { token, databricksHost, warehouseId, inspireDatabase, showcase = '' } = settings;
   const [loading, setLoading] = useState(true);
   const [sessions, setSessions] = useState([]);
@@ -188,8 +178,10 @@ export default function ChoosePage({ settings, onNewExperiment, onNoData, onDemo
   const [error, setError] = useState('');
   const [showAll, setShowAll] = useState(false);
   const [runFilter, setRunFilter] = useState('');
+  const [query, setQuery] = useState('');
   const [showValue, setShowValue] = useState(false);
   const apiFetch = useMemo(() => makeApiFetch({ token, databricksHost, showcase }), [token, databricksHost, showcase]);
+  usePlanAdvance(apiFetch, { inspireDatabase, warehouseId, showcase });
   const { portfolio, error: portfolioError } = usePortfolio(apiFetch, inspireDatabase, warehouseId);
   const valueReady = Boolean(inspireDatabase && warehouseId);
   // FX-34 (REQ-448, W16 D2/D3): one read, the run value of every run and of all runs; the panel, its bars and the run cards render it.
@@ -307,8 +299,16 @@ export default function ChoosePage({ settings, onNewExperiment, onNoData, onDemo
     }
   };
 
-  const filtered = runFilter ? runsOfCard(runFilter, sessions, portfolio) : sessions;
-  const listed = runFilter || showAll ? filtered : filtered.slice(0, 5);
+  const byFilter = runFilter ? runsOfCard(runFilter, sessions, portfolio) : sessions;
+  // REQ-575: the search reads the run name and every use case title the list carries; each hit keeps the titles it matched.
+  const hits = new Map();
+  const filtered = query.trim() ? byFilter.filter((session) => {
+    const overview = getListRowOverview(session);
+    const hit = runSearchHit(runLabel(session), [...(overview?.searchTitles || []), ...(overview?.previewTitles || [])], query);
+    if (hit.match) hits.set(String(session.session_id), hit.titles);
+    return hit.match;
+  }) : byFilter;
+  const listed = runFilter || query.trim() || showAll ? filtered : filtered.slice(0, 5);
 
   if (loading) {
     return (
@@ -328,21 +328,47 @@ export default function ChoosePage({ settings, onNewExperiment, onNoData, onDemo
     );
   }
 
+  const startButton = (
+    <Button data-start-new="" data-variant="primary" onClick={() => setWizardOpen(true)}>
+      <Rocket size={16} aria-hidden /> {START_NEW_DISCOVERY}
+    </Button>
+  );
+  const wizard = wizardOpen && (
+    <Suspense fallback={null}>
+      <StartWizard settings={settings} apiFetch={apiFetch} onClose={() => setWizardOpen(false)}
+        onNoData={onNoData ? () => { setWizardOpen(false); onNoData(); } : undefined}
+        onLaunched={(...args) => { setWizardOpen(false); onLaunched?.(...args); }} update={update} />
+    </Suspense>
+  );
+
   if (sessions.length === 0 && !error) {
     return (
+      <>
       <div className="min-h-[calc(100vh-64px)] flex items-start justify-center pt-12 pb-16 px-6">
         <div className="mx-auto w-full max-w-[1440px] space-y-6">
-          <PageHeader icon={Rocket} title="Get started with Inspire AI" subtitle="No runs yet. Start your first run to see your use cases here." />
+          <PageHeader icon={Rocket} title="Get started with Inspire AI" subtitle="Start your first discovery to see your use cases here." actions={startButton} />
           <div className="w-full space-y-6">
             <p className="max-w-[75ch] text-sm text-text-secondary">
-              Start from your own Unity Catalog data, or let Inspire make sample data for you.
+              Start from your own Unity Catalog data, or look at the demo first.
             </p>
-            <StartChoices onNewExperiment={onNewExperiment} onNoData={onNoData} onDemo={onDemo} />
+            {demo && (
+              <div className="space-y-3">
+                <h2 className="px-1 text-xs font-semibold uppercase tracking-[0.1em] text-text-secondary">Previous runs</h2>
+                <DemoRow demo={demo} onDemo={onDemo} />
+              </div>
+            )}
+            <div data-runs-none="" className="rounded-xl border border-dashed border-border px-5 py-6 text-center">
+              <p className="text-sm font-semibold text-text-primary">No runs of your own yet</p>
+              <p className="mt-1 text-xs text-text-secondary">Start a discovery on your data. Your runs show up here.</p>
+              <div className="mt-4 flex justify-center">{startButton}</div>
+            </div>
           </div>
         </div>
       </div>
-    );
-  }
+      {wizard}
+    </>
+  );
+}
 
   const openCard = (key) => {
     if (portfolioCard(key)?.opens === 'build') {
@@ -354,6 +380,7 @@ export default function ChoosePage({ settings, onNewExperiment, onNoData, onDemo
   };
 
   return (
+    <>
     <div className="min-h-[calc(100vh-64px)] flex items-start justify-center pt-12 pb-16 px-6 relative overflow-hidden">
       {/* Ambient background glows */}
       <div className="absolute top-[-15%] start-[-5%] w-[40%] h-[40%] rounded-full bg-db-red/[0.03] blur-[120px] pointer-events-none" />
@@ -367,7 +394,6 @@ export default function ChoosePage({ settings, onNewExperiment, onNoData, onDemo
             actions={<MoreMenu items={[
               { label: 'View all runs', onSelect: () => onViewResults(null) },
               ...(allTotals?.all ? [{ label: 'Value across all runs', onSelect: () => setShowValue(true) }] : []),
-              ...(onDemo ? [{ label: 'Open the demo', onSelect: onDemo }] : []),
             ]} />} />
           {!error && <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-bg-subtle border border-border rounded-full">
             <BarChart3 size={14} className="text-db-red-fg" />
@@ -377,8 +403,9 @@ export default function ChoosePage({ settings, onNewExperiment, onNoData, onDemo
           </div>}
         </div>
 
-        <StartChoices onNewExperiment={onNewExperiment} onNoData={onNoData} onDemo={onDemo} />
+        <div className="flex justify-start">{startButton}</div>
 
+        {anyRunValue(allTotals) && <ValueDisclaimer />}
         {allTotals?.all && showValue && <AllRunsValuePanel reply={allTotals} />}
         {inspireDatabase && warehouseId && (
           <PortfolioCards portfolio={portfolio} error={portfolioError} sessions={sessions} active={runFilter} onCard={openCard} />
@@ -390,6 +417,12 @@ export default function ChoosePage({ settings, onNewExperiment, onNoData, onDemo
             <h2 className="text-xs font-semibold text-text-secondary uppercase tracking-[0.1em]">Previous runs</h2>
           </div>
 
+          <div className="relative">
+            <Search size={14} aria-hidden className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-text-tertiary" />
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search runs and use cases" placeholder="Search runs and use cases" dir="auto"
+              className="w-full max-w-[1040px] rounded-lg border border-border bg-surface py-2 ps-9 pe-3 text-sm text-text-primary placeholder:text-text-tertiary focus-visible:outline-2 focus-visible:outline-offset-2" />
+          </div>
+
           {runFilter && (
             <div role="status" data-run-filter={runFilter} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-db-red/30 bg-db-red-50 px-3 py-2">
               <p className="min-w-0 text-[12px] font-medium text-db-red-fg">{runFilterText(runFilter, filtered.length, truncated)}</p>
@@ -398,12 +431,22 @@ export default function ChoosePage({ settings, onNewExperiment, onNoData, onDemo
                 onClick={() => setRunFilter('')}
                 className="inline-flex shrink-0 items-center gap-1 rounded-md border border-db-red/30 bg-surface px-2 py-1 text-xs font-semibold text-db-red-fg hover:bg-db-red-50"
               >
-                <X size={14} aria-hidden /> Clear
+                <X size={14} aria-hidden /> Clear filter
               </button>
             </div>
           )}
 
+          {listed.length === 0 && (query.trim() || runFilter) && (
+            <div data-runs-empty="" role="status" className="rounded-xl border border-dashed border-border px-5 py-6 text-center text-sm text-text-secondary">
+              <p>{query.trim() ? `No run or use case matches "${query.trim()}".` : 'No run has this.'}</p>
+              {query.trim() && (
+                <button type="button" onClick={() => setQuery('')} className="mt-2 rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-text-primary hover:bg-bg-subtle">Clear search</button>
+              )}
+            </div>
+          )}
+
           <div className="space-y-2">
+            {demo && !query.trim() && !runFilter && <DemoRow demo={demo} onDemo={onDemo} />}
             {listed.map((session) => {
               const status = sessionStatus(session, loadedAt);
               const cfg = session.starting && status === 'running' ? STATUS_CONFIG.starting : STATUS_CONFIG[status];
@@ -457,11 +500,11 @@ export default function ChoosePage({ settings, onNewExperiment, onNoData, onDemo
                   className={`rounded-xl bg-surface/50 border transition-colors duration-200 ${isQuickOpen ? 'border-border-strong' : 'border-border hover:border-border-strong'}`}
                 >
                   {/* Main clickable row */}
-                  <div data-run={sidStr} className="group relative flex w-full items-center gap-4 px-5 py-4 rounded-xl hover:bg-surface transition-colors duration-200">
+                  <div data-run={sidStr} className="group relative flex w-full flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4 rounded-xl hover:bg-surface transition-colors duration-200">
                   <button
                     type="button"
                     onClick={() => onViewResults(session.session_id, session.starting ? session.run_id : null)}
-                    className="flex min-w-0 flex-1 items-center gap-4 text-start before:absolute before:inset-0 before:rounded-xl before:content-['']"
+                    className="flex w-full min-w-0 items-center gap-4 text-start before:absolute before:inset-0 before:rounded-xl before:content-['']"
                   >
                     {/* Status indicator */}
                     <div className="flex-shrink-0 relative">
@@ -499,7 +542,7 @@ export default function ChoosePage({ settings, onNewExperiment, onNoData, onDemo
                             {mode}
                           </span>
                         )}
-                        <span className={`text-xs px-1.5 py-0.5 rounded font-medium ${cfg.bg} ${cfg.text}`}>
+                        <span title={isCompleted && session.completed_on ? `Completed ${formatCompletedDate(session.completed_on)}` : undefined} className={`text-xs px-1.5 py-0.5 rounded font-medium ${cfg.bg} ${cfg.text}`}>
                           {cfg.label}
                         </span>
                         {session.profile_id && (
@@ -512,19 +555,11 @@ export default function ChoosePage({ settings, onNewExperiment, onNoData, onDemo
                         <PlainMessage as="p" text={profileError.message} role="alert" data-run-profile-error="" className="mt-1 text-xs text-error-fg" />
                       )}
                       <>
-                          {counts.items.length > 0 && (
-                            <ul data-run-counts="" aria-label="Counts for this run" className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-xs text-text-secondary">
-                              {counts.items.map((item) => (
-                                <li key={item.key} data-run-count={item.key} data-count-off={item.n == null ? '' : undefined}>
-                                  {item.n == null ? `${item.label} not counted` : item.text ? item.text : (
-                                    <><span className="font-semibold tabular-nums text-text-primary">{item.n.toLocaleString('en-US')}</span> {item.label}</>
-                                  )}
-                                </li>
-                              ))}
-                              {isCompleted && session.completed_on && <li className="text-text-tertiary">Completed {formatCompletedDate(session.completed_on)}</li>}
-                            </ul>
+                          {hits.get(sidStr)?.length > 0 && (
+                            <p data-run-match="" className="mt-1.5 text-xs text-text-secondary">
+                              Matches: {hits.get(sidStr).slice(0, 3).map((title, i) => <Fragment key={title}>{i ? ', ' : ''}<bdi className="font-medium text-text-primary">{title}</bdi></Fragment>)}
+                            </p>
                           )}
-                          {allTotals && <RunValueLine value={runValueOf(sidStr)} className="mt-3" />}
                           {counts.note && <p data-run-counts-note="" className="mt-1.5 text-xs text-text-secondary">{counts.note}</p>}
                           {counts.why.map((line) => (
                             <p key={line} data-run-counts-why="" className="mt-0.5 text-xs leading-snug text-text-secondary">{line}</p>
@@ -543,9 +578,15 @@ export default function ChoosePage({ settings, onNewExperiment, onNoData, onDemo
                       </>
                     </div>
 
+                    <div data-run-aside="" className="flex shrink-0 items-start gap-3">
+                      <InspireScoreBadge row score={listOverview?.avgScore ?? null} />
+                      {allTotals && <div className="w-60 min-w-0"><RunValueLine value={runValueOf(sidStr)} compact /></div>}
+                    </div>
                   </button>
 
-                    <div className="flex-shrink-0 flex items-center gap-2">
+                  <RunCountChips items={counts.items} active={runFilter}
+                    onToggle={(key) => setRunFilter((prev) => (prev === key ? '' : key))} />
+                    <div className="relative z-10 ms-auto flex flex-shrink-0 items-center gap-2">
                       <div className="relative z-10">
                         <MoreMenu label={`More for ${name}`} items={[
                           { label: 'Download profile', disabled: !session.profile_id, onSelect: () => downloadProfile(session.profile_id, sidStr) },
@@ -714,8 +755,9 @@ export default function ChoosePage({ settings, onNewExperiment, onNoData, onDemo
             </div>
           </div>
         )}
-        {anyRunValue(allTotals) && <ValueDisclaimer footer />}
       </div>
     </div>
+    {wizard}
+    </>
   );
 }

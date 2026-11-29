@@ -20,17 +20,28 @@ const nameKey = (name) => String(name ?? '').replace(/\s+/g, ' ').trim().toLower
 export function liveUseCasesOf(steps) {
   const byKey = new Map();
   const keyOfId = new Map();
+  const keyOfName = new Map();
   const idToDomain = {};
+  // REQ-591: a card is keyed by its use-case id and name together (two plans, or two batches, may number their rows the same or name two rows alike); a row with one of them keys by it.
   const put = (name, id, fields) => {
     const label = String(name ?? '').trim();
     const ident = String(id ?? '').trim();
-    const key = label ? nameKey(label) : ident ? keyOfId.get(ident) || `#${ident}` : '';
+    const named = label ? `n:${nameKey(label)}` : '';
+    let key = ident && named ? `#${ident}|${named}` : ident ? keyOfId.get(ident) || `#${ident}` : named ? keyOfName.get(nameKey(label)) || named : '';
+    if (ident && named && !byKey.has(key) && byKey.has(named) && !byKey.get(named).No) {
+      byKey.set(key, byKey.get(named));
+      byKey.delete(named);
+    }
     if (!key) return;
     const existing = byKey.get(key) || {};
     byKey.set(key, { ...existing, ...fields(existing), Name: existing.Name || label, No: existing.No || ident });
     if (ident && !keyOfId.has(ident)) keyOfId.set(ident, key);
+    if (label && !keyOfName.has(nameKey(label))) keyOfName.set(nameKey(label), key);
   };
-  for (const step of Array.isArray(steps) ? steps : []) {
+  // Order by result_json.event_at (step_id is a per-run counter and overlaps across plans); stable for ties and rows without it.
+  const eventAt = (step) => String(step?.result_json?.event_at || step?.last_updated || '');
+  const ordered = (Array.isArray(steps) ? steps : []).map((step, i) => [step, i]).sort((a, b) => eventAt(a[0]).localeCompare(eventAt(b[0])) || a[1] - b[1]).map(([step]) => step);
+  for (const step of ordered) {
     const rj = step?.result_json;
     if (!rj || typeof rj !== 'object') continue;
     const prompt = rj.prompt_name || '';

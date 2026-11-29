@@ -1,0 +1,154 @@
+'use strict';
+// d2 acceptance (REQ-587 W4, T-587-UI-04): the L1 catalog and L2 schema classification on top of the U8 v2 table classifier
+// (lib/scopeClassify.js). Names and comments only, an unsure node is kept with the reason "unsure, kept", every node has a reason,
+// every excluded node has its table count, tables are classified in one batch per schema, and past the budget the result is labelled partial.
+// Written by the d2 planner; the d2 builder may not edit this file.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const S = require('./support/serverApp');
+
+test.after(() => S.stopServer());
+
+const load = () => {
+  try { return require('../lib/scopeClassify'); } catch (err) { assert.fail(`lib/scopeClassify.js is missing or broken: ${err.message}`); return null; }
+};
+
+const CATALOGS = [
+  { catalog_name: 'main', comment: 'Core business data' },
+  { catalog_name: 'sandbox', comment: 'Scratch copies' },
+  { catalog_name: 'sys_ops', comment: 'Platform logs' },
+  { catalog_name: 'misc', comment: '' },
+];
+const SCHEMAS = {
+  main: ['sales', 'audit', 'stuff'], sandbox: ['dev1'], sys_ops: ['s1'], misc: ['x'],
+};
+const TABLES = {
+  main: { sales: ['orders', 'order_copy', 'job_log', 'mystery'], audit: ['a1', 'a2'], stuff: ['thing'] },
+  sandbox: { dev1: ['d1', 'd2', 'd3', 'd4'] },
+  sys_ops: { s1: ['l1', 'l2', 'l3'] },
+  misc: { x: ['m1'] },
+};
+const CATALOG_VERDICT = { main: 'p|b', sandbox: 'd|b', sys_ops: 'p|t', misc: '?|?' };
+const SCHEMA_VERDICT = { sales: 'b', audit: 't', stuff: '?', x: '?' };
+const TABLE_VERDICT = { orders: 'p|t', order_copy: 'd|t', job_log: 'p|x', thing: 'p|m', m1: 'p|r' }; // mystery has no row: unsure
+
+function rowsFor(sql) {
+  if (/information_schema\.catalogs/i.test(sql)) return CATALOGS;
+  const cat = (/`?(\w+)`?\.information_schema\.(schemata|tables)/i.exec(sql) || [])[1];
+  if (/information_schema\.schemata/i.test(sql)) return (SCHEMAS[cat] || []).map((s) => ({ catalog_name: cat, schema_name: s, comment: '' }));
+  if (/information_schema\.tables/i.test(sql)) {
+    return Object.entries(TABLES[cat] || {}).flatMap(([s, names]) => names.map((n) => ({ table_catalog: cat, table_schema: s, table_name: n, table_type: 'MANAGED', comment: '' })));
+  }
+  return [];
+}
+
+// The model answers from the numbered lines of the prompt: "N. name ..." with a verdict looked up by name.
+function answer(prompt) {
+  const lines = [...String(prompt).matchAll(/^(\d+)\. (?:\S+\.)*([A-Za-z0-9_]+)/gm)];
+  const table = /TABLES:/.test(prompt);
+  const pick = (name) => (/CATALOGS:/.test(prompt) ? CATALOG_VERDICT[name] : table ? TABLE_VERDICT[name] : SCHEMA_VERDICT[name]);
+  return lines.map(([, n, name]) => (pick(name) ? `${n}|${pick(name)}` : '')).filter(Boolean).join('\n');
+}
+
+function world({ clockStep = 0, fail = false } = {}) {
+  const w = { sql: [], asks: [], t: 0 };
+  w.deps = {
+    query: async (sql) => { w.sql.push(sql); return rowsFor(sql); },
+    ask: async (prompt) => { w.asks.push(prompt); w.t += clockStep; if (fail) throw new Error('model down'); return answer(prompt); },
+    now: () => w.t,
+  };
+  return w;
+}
+const walk = (nodes, fn) => nodes.forEach((n) => { fn(n); walk(n.children || [], fn); });
+const find = (nodes, fqn) => { let hit = null; walk(nodes, (n) => { if (n.fqn === fqn) hit = n; }); return hit; };
+
+test('T-587-UI-04: three levels, a reason on every node, a table count on every excluded node, unsure kept (must-fail on the base)', async () => {
+  const { classifyScope } = load();
+  const w = world();
+  const out = await classifyScope(w.deps, { warehouseId: 'wh', budgetMs: 90000 });
+  assert.equal(out.partial, false);
+  walk(out.catalogs, (n) => {
+    assert.ok(typeof n.reason === 'string' && n.reason.length > 0, `node ${n.fqn} has a reason`);
+    assert.equal(typeof n.in, 'boolean', `node ${n.fqn} is in or out`);
+    if (!n.in) assert.equal(typeof n.tables, 'number', `excluded node ${n.fqn} shows its table count`);
+  });
+  const by = (f) => find(out.catalogs, f);
+  assert.equal(by('main').in, true);
+  assert.equal(by('main').tables, 7);
+  assert.equal(by('sandbox').in, false);
+  assert.equal(by('sandbox').tables, 4);
+  assert.equal(by('sys_ops').in, false);
+  assert.equal(by('sys_ops').tables, 3);
+  assert.equal(by('misc').in, true, 'an unsure catalog is kept');
+  assert.equal(by('misc').reason, 'unsure, kept');
+  assert.equal(by('misc').unsure, true);
+  assert.equal(by('main.sales').in, true);
+  assert.equal(by('main.audit').in, false);
+  assert.equal(by('main.audit').tables, 2);
+  assert.equal(by('main.stuff').in, true, 'an unsure schema is kept');
+  assert.equal(by('main.stuff').reason, 'unsure, kept');
+  assert.equal(by('main.sales.orders').in, true);
+  assert.equal(by('main.sales.order_copy').in, false);
+  assert.equal(by('main.sales.job_log').in, false);
+  assert.equal(by('main.sales.mystery').in, true, 'a table the model gave no verdict for is kept');
+  assert.equal(by('main.sales.mystery').reason, 'unsure, kept');
+  assert.equal(by('main.sales').level, 'schema');
+  assert.equal(by('main.sales.orders').level, 'table');
+});
+
+test('T-587-UI-04: names and comments only, and one model call per schema for its tables (must-fail on the base)', async () => {
+  const { classifyScope } = load();
+  const w = world();
+  await classifyScope(w.deps, { warehouseId: 'wh', budgetMs: 90000 });
+  assert.ok(w.sql.length > 0);
+  for (const sql of w.sql) {
+    assert.match(sql, /information_schema/i, `only information_schema is read: ${sql.slice(0, 100)}`);
+    assert.doesNotMatch(sql, /information_schema\.columns/i, 'no column list is read');
+  }
+  const tableAsks = w.asks.filter((p) => /TABLES:/.test(p));
+  assert.equal(tableAsks.length, 3, 'main.sales, main.stuff and misc.x: one batch each');
+  assert.ok(tableAsks.every((p) => !(/orders/.test(p) && /thing/.test(p))), 'a batch holds one schema');
+  assert.ok(w.asks.every((p) => !/dev1|\bd1\b|\ba1\b|\bl1\b/.test(p)), 'tables under an excluded catalog or schema are not sent');
+});
+
+test('T-587-UI-04: past the budget the result is labelled partial and the rest is kept, labelled not classified (must-fail on the base)', async () => {
+  const { classifyScope } = load();
+  const w = world({ clockStep: 60000 });
+  const out = await classifyScope(w.deps, { warehouseId: 'wh', budgetMs: 90000 });
+  assert.equal(out.partial, true);
+  assert.equal(typeof out.partial_note, 'string');
+  assert.equal(w.asks.length, 2, 'catalogs, then the schemas of one catalog; no call starts after the budget');
+  const pending = [];
+  walk(out.catalogs, (n) => { if (n.pending) pending.push(n); });
+  assert.ok(pending.length > 0, 'unclassified nodes are labelled pending');
+  for (const n of pending) {
+    assert.equal(n.in, true, `a pending node is kept: ${n.fqn}`);
+    assert.match(n.reason, /not classified/i);
+  }
+});
+
+test('T-587-UI-04: a model failure never throws; every node is kept as unsure (must-fail on the base)', async () => {
+  const { classifyScope } = load();
+  const w = world({ fail: true });
+  const out = await classifyScope(w.deps, { warehouseId: 'wh', budgetMs: 90000 });
+  assert.equal(out.catalogs.length, 4);
+  for (const c of out.catalogs) { assert.equal(c.in, true); assert.equal(c.reason, 'unsure, kept'); }
+});
+
+test('T-587-UI-04: POST /api/inspire/scope/classify answers the tree and reads information_schema only (must-fail on the base)', async () => {
+  S.reset();
+  S.state.sqlHook = (sql) => {
+    if (!/information_schema/i.test(sql)) return null;
+    const rows = rowsFor(sql);
+    const cols = rows.length ? Object.keys(rows[0]) : ['catalog_name'];
+    return S.sqlResult(cols, rows.map((r) => cols.map((c) => r[c])));
+  };
+  S.state.modelReply = (body) => answer((body.messages || []).map((m) => (typeof m.content === 'string' ? m.content : '')).join('\n'));
+  const got = await S.request('POST', '/api/inspire/scope/classify', { person: 'l@example.com', body: { warehouse_id: S.APP_WAREHOUSE } });
+  assert.equal(got.status, 200, got.text);
+  assert.deepEqual(got.data.catalogs.map((c) => c.name), ['main', 'misc', 'sandbox', 'sys_ops'].sort((a, b) => CATALOGS.findIndex((c) => c.catalog_name === a) - CATALOGS.findIndex((c) => c.catalog_name === b)));
+  assert.equal(find(got.data.catalogs, 'main.sales.job_log').in, false);
+  assert.equal(got.data.partial, false);
+  const none = await S.request('POST', '/api/inspire/scope/classify', { person: 'l@example.com', body: {} });
+  assert.equal(none.status, 400, none.text);
+});
