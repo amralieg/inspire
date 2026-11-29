@@ -448,7 +448,9 @@ def test_judge_prompt_requires_every_assessment_field_and_metadata_only_evidence
     assert "only from the use case's own Tables Involved" in text
     for tier in ns["ULTRA_HIGH_VALUE_TIERS"]:
         assert f'"{tier}"' in text, tier
-    assert 'every dimension scores at least 8, `value_tier` is "Transformational" or "Material"' in text
+    # REQ-592: the cached prefix names the values as [name]; they are bound once at the prompt tail.
+    assert 'every dimension scores at least [min_dimension_score], `value_tier` is [allowed_value_tiers]' in text
+    assert '[min_dimension_score]: 8' in text and '[allowed_value_tiers]: "Transformational" or "Material"' in text
 
 
 def test_judge_prompt_example_parses_into_a_valid_assessment(ns):
