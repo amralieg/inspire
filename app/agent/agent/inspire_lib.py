@@ -12651,7 +12651,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "e501f5adf44de5a195f2f4b98603dea6c0149f5ddf05a850c4bcb4744eb900ae", "size": 2040320}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "bc026444b4621f6a7e15d1f52618e6eea0623388ed8e217fa5741b76cc311322", "size": 1251}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "b56525aa9d8ea059d9125d624247bdf93afcc889c195a285c32a190add7609c5", "size": 263074}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "3532135e69b0dc66b795a256455291ea16be8925612e01f521f267a624565524", "size": 298578}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "e501f5adf44de5a195f2f4b98603dea6c0149f5ddf05a850c4bcb4744eb900ae", "size": 2040320}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "bc026444b4621f6a7e15d1f52618e6eea0623388ed8e217fa5741b76cc311322", "size": 1251}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "b56525aa9d8ea059d9125d624247bdf93afcc889c195a285c32a190add7609c5", "size": 263074}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "4aed84d0152123a7feb6cd56b323cffd101573a46e8822640bb04a6d4f1a9827", "size": 298611}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -12998,9 +12998,6 @@ def inspire_deep_scan_plan(use_cases, metadata) -> dict:
                     "time_column": time_column, "currency_column": currency_column, "entity_column": entity_column,
                     "segment_columns": segments, "window_days": 730, "use_cases": items})
     return {"plans": out, "unplanned": unplanned}
-
-
-inspire_deep_scan_sql = DeepEvidence.deep_scan_sql
 
 
 def inspire_deep_sensitivity(value_spec):
@@ -47191,14 +47188,9 @@ Start your response with the CSV header line: use_case_id,domain
                 final_consolidated_use_cases = self._inject_unserved_named_requests(
                     final_consolidated_use_cases, _schema_for_quality, scoring_context
                 )
-                final_consolidated_use_cases, _selection_rejects = self._select_scored_use_cases(
-                    final_consolidated_use_cases, _schema_for_quality, scoring_context
-                )
+                final_consolidated_use_cases, _selection_rejects = self._select_scored_use_cases(final_consolidated_use_cases, _schema_for_quality, scoring_context)
+                self._advance_eligible(final_consolidated_use_cases)
                 self._regroup_themes_after_drops(final_consolidated_use_cases)
-                InspireCandidateLedger.at(self, "advance", "Selection", final_consolidated_use_cases, state="eligible",
-                                          drop=lambda uc: "unmeasured" if str(uc.get("selection_drop_reason") or "").startswith("unscored")
-                                          else ("blocked" if uc.get("below_bar_gate") else "lower_marginal"),
-                                          ranks=list(range(1, len(final_consolidated_use_cases) + 1)))
                 self._deep_calculate_shortlist(final_consolidated_use_cases, _schema_for_quality)
                 del _schema_for_quality
                 if not final_consolidated_use_cases:
@@ -55667,6 +55659,11 @@ Only include entries for subdomains that need renaming. Start your response with
             self.logger.warning(f"[THEME-ASSIGN] {report['singletons']} of {report['themes']} themes hold one use case; "
                                 f"the portfolio may be over-fragmented")
         return report
+
+    def _advance_eligible(self, use_cases: list) -> None:
+        InspireCandidateLedger.at(self, "advance", "Selection", use_cases, state="eligible", ranks=list(range(1, len(use_cases) + 1)),
+                                  drop=lambda uc: "unmeasured" if str(uc.get("selection_drop_reason") or "").startswith("unscored")
+                                  else ("blocked" if uc.get("below_bar_gate") else "lower_marginal"))
 
     def _regroup_themes_after_drops(self, use_cases: list) -> None:
         themed = [uc for uc in use_cases if uc.get("idea_theme")]
