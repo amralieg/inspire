@@ -19,7 +19,8 @@ const DESCR = {
 };
 const LABEL_OF = { t: 'transactional', m: 'master', r: 'reference', x: 'technical' };
 const ENV_OF = { p: 'prod', d: 'dev' };
-const ENV_RULE = 'prod = the real production data of the business; dev = development, test, sandbox, staging, scratch, personal or demo copies. Decide from the names and comments. This prompt is industry-agnostic. The user\'s explicit input wins over any guess, so anything the user named is already decided and is not listed here.';
+const ENV_RULE = 'prod = the real production data of the business; dev = development, test, sandbox, staging, scratch, personal or demo copies. Decide from the names and comments. This prompt is industry-agnostic. The user\'s explicit input wins over any guess';
+const NAMED_RULE = ', so anything the user named is already decided and is not listed here';
 
 const versionOf = (id) => (id.match(/\d+/g) || []).map(Number);
 function newer(a, b) {
@@ -45,8 +46,9 @@ function tableLine(t) {
   return `${t.fqn}${t.comment ? ` | comment: ${t.comment}` : ''} | columns (${cols.length}): ${shown}${more > 0 ? ` +${more} more` : ''}`;
 }
 
-function tablePrompt(batch) {
-  return `Classify each database table. First its environment: p = prod, d = dev. ${ENV_RULE}\n`
+// named:false drops the sentence about tables the user named (the classification tree has none).
+function tablePrompt(batch, { named = true } = {}) {
+  return `Classify each database table. First its environment: p = prod, d = dev. ${ENV_RULE}${named ? NAMED_RULE : ''}.\n`
     + `Then its class: ${Object.entries(DESCR).map(([k, v]) => `${k} = ${v}`).join('; ')}\n\n`
     + 'Use the comment and columns as primary evidence, the name as secondary. This prompt is industry-agnostic; the user\'s explicit input wins over any guess.\n\nTABLES:\n'
     + `${batch.map((t, i) => `${i + 1}. ${tableLine(t)}`).join('\n')}\n\n`
@@ -64,7 +66,7 @@ function parseTables(text, batch) {
 }
 
 function envPrompt(kind, items) {
-  return `Classify each database ${kind} as p (prod) or d (dev). ${ENV_RULE}\n\n${kind.toUpperCase()}S:\n`
+  return `Classify each database ${kind} as p (prod) or d (dev). ${ENV_RULE}${NAMED_RULE}.\n\n${kind.toUpperCase()}S:\n`
     + `${items.map((it, i) => `${i + 1}. ${it.name}${it.comment ? ` | comment: ${it.comment}` : ''}`).join('\n')}\n\n`
     + 'Output ONLY one line per item: <number>|<p|d>. No other text.';
 }

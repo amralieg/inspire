@@ -20,7 +20,7 @@ const text = (v) => String(v == null ? '' : v).trim();
 const sameLine = (v) => text(v).replace(/\s+/g, ' ').slice(0, 200);
 
 // The tree has no user-named tables, so the U8 v2 sentence about them is dropped (it is also noise for a model that reads names only).
-const treePrompt = (batch) => tablePrompt(batch).replace(/, so anything the user named is already decided and is not listed here/, '');
+const treePrompt = (batch) => tablePrompt(batch, { named: false });
 const SENSE = 'Decide from the names and comments only. This prompt is industry-agnostic. When you cannot tell, answer ?.';
 function catalogPrompt(items) {
   return 'Classify each Unity Catalog catalog. First its environment: p = prod (the real production data of the business), d = dev (development, test, sandbox, staging, scratch, personal or demo copies). '
@@ -77,7 +77,7 @@ async function classifyScope(deps, { catalogs: only = [], budgetMs = DEFAULT_BUD
   const startedAt = deps.now();
   const budget = Number(budgetMs) > 0 ? Number(budgetMs) : DEFAULT_BUDGET_MS;
   const over = () => deps.now() - startedAt >= budget;
-  let skipped = { schemas: 0, tables: 0 };
+  let skipped = { schemas: 0, tables: 0, reads: 0 };
   // One model call; null when the budget is spent or the call failed (its nodes stay unsure or pending).
   const ask = async (prompt) => {
     if (over()) return { late: true };
@@ -99,9 +99,12 @@ async function classifyScope(deps, { catalogs: only = [], budgetMs = DEFAULT_BUD
     const schemas = [];
     const tables = {};
     try {
+      // the budget also bounds these reads: past it, no new read starts and the catalog stays in the tree unread
+      if (over()) { skipped.reads += 1; throw new Error('budget'); }
       for (const r of await deps.query(`SELECT catalog_name, schema_name, comment FROM ${bt(c.name)}.information_schema.schemata WHERE schema_name <> 'information_schema'`)) {
         schemas.push({ name: text(r.schema_name), comment: sameLine(r.comment) });
       }
+      if (over()) { skipped.reads += 1; throw new Error('budget'); }
       for (const r of await deps.query(`SELECT table_catalog, table_schema, table_name, table_type, comment FROM ${bt(c.name)}.information_schema.tables WHERE table_schema <> 'information_schema'`)) {
         (tables[text(r.table_schema)] ||= []).push({ name: text(r.table_name), comment: sameLine(r.comment) });
       }
@@ -159,10 +162,10 @@ async function classifyScope(deps, { catalogs: only = [], budgetMs = DEFAULT_BUD
   });
 
   nodes.forEach(clean);
-  const partial = skipped.schemas + skipped.tables > 0 || l1.late === true;
+  const partial = skipped.schemas + skipped.tables + skipped.reads > 0 || l1.late === true;
   const out = { partial, catalogs: nodes };
   if (partial) {
-    out.partial_note = `Stopped at the time budget (${Math.round(budget / 1000)} s). ${skipped.schemas} schemas and ${skipped.tables} tables are not classified yet and are kept.`;
+    out.partial_note = `Stopped at the time budget (${Math.round(budget / 1000)} s). ${skipped.schemas} schemas and ${skipped.tables} tables are not classified yet and are kept.${skipped.reads ? ` ${skipped.reads} catalog reads were skipped.` : ''}`;
   }
   return out;
 }
