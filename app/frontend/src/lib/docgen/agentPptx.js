@@ -8,6 +8,10 @@ import { buildAgentModel, agentOutline, DOC_COLORS as C, DOC_INDEX_COLUMNS, DOC_
 
 const W = 13.333;
 const S = { numeral: 60, hero: 44, display: 32, title: 28, card_title: 28, heading: 16, lead: 16, body: 14 }; // C26: titles 28-32, labels 14, body 14-16, hero 40-60; nothing below 14 pt
+const CT = 1.5; const CB = 6.95; // content area top and bottom (the master keeps the footer below CB)
+const FONT = 'DM Sans'; const INK = '14263A'; // the template master (~/claude/template DECK_DESIGN_RULES.md, deck_helpers FONT)
+const ICONS = ['gear6', 'lightningBolt', 'upArrow', 'diamond', 'star5', 'cloud', 'heart', 'sun'];
+const W_ = (t, n) => { const w = String(t ?? '').trim().split(/\s+/).filter(Boolean); return w.length > n ? `${w.slice(0, n).join(' ')}…` : w.join(' '); }; // at most n words: little text per slide
 const INDEX_ROWS = 12; // _DOC_PPTX_INDEX_ROWS
 const FOUNDATION_ROWS = 6; // _DOC_PPTX_FOUNDATION_ROWS
 const DECK_ALL = 15; // _DOC_TOP_LIMIT["deck_all"]: up to this many use cases, every one gets its slides
@@ -27,6 +31,10 @@ class Deck {
     this.m = m; this.T = m.T; this.rtl = m.rtl;
     this.pptx = new PptxGenJS();
     this.pptx.layout = 'LAYOUT_WIDE';
+    this.pptx.defineSlideMaster({ title: 'INSPIRE_DECK', background: { color: C.white },
+      objects: [{ rect: { x: 0, y: 7.05, w: W, h: 0.02, fill: { color: C.line } } },
+        { text: { text: DOC_BRAND.wordmark, options: { x: 0.5, y: 7.1, w: 5, h: 0.3, fontFace: FONT, fontSize: 12, color: INK } } }],
+      slideNumber: { x: 12.3, y: 7.1, w: 0.55, h: 0.3, fontFace: FONT, fontSize: 12, color: INK } });
     if (m.rtl) this.pptx.rtlMode = true;
     this.slides = [];
   }
@@ -35,9 +43,10 @@ class Deck {
   ltr(v) { return this.rtl ? `‎${v}‎` : String(v); }
   align(a = 'start') { return a === 'center' ? 'center' : (a === 'start') !== this.rtl ? 'left' : 'right'; }
   new(kind, title, { key = '', background = C.white, dark = false } = {}) {
-    const s = this.pptx.addSlide();
-    s.background = { color: dark ? C.teal_dark : background };
+    const s = this.pptx.addSlide({ masterName: 'INSPIRE_DECK' });
+    s.background = { color: background };
     s.addShape('rect', { x: 0, y: 0, w: 0.01, h: 0.01, fill: { color: C.white, transparency: 100 }, line: { type: 'none' }, objectName: `slide:${kind}${key === '' ? '' : `:${key}`}` });
+    if (dark) s.addShape('rect', { x: 0, y: 0, w: W, h: 7.5, fill: { color: C.teal_dark }, line: { type: 'none' } });
     if (dark) s.addShape('rect', { x: 0, y: 3.75, w: W, h: 3.75, fill: { color: C.teal_mid, transparency: 70 }, line: { type: 'none' } });
     this.slides.push({ kind, ...(key === '' ? {} : { key: String(key) }), title: String(title ?? '') });
     return s;
@@ -62,15 +71,26 @@ class Deck {
     this.rect(s, x, y + h / 2 - 0.07, 0.14, 0.14, C.gold, { oval: true });
     this.text(s, x + 0.22, y, 4.0, h, [[[`${DOC_BRAND.maker} `, { color: light ? C.mint2 : C.muted }], [DOC_BRAND.product, { color: light ? C.white : C.teal, bold: true }]]], { size: S.heading, anchor: 'middle' });
   }
-  header(s, kicker, title) {
-    this.text(s, 0.6, 0.5, 9.0, 0.3, this.kicker(kicker), { color: C.coral, bold: true });
-    this.text(s, 0.6, 0.8, 12.13, 0.66, title, { size: S.title, color: C.ink, bold: true });
-    this.rect(s, 0.6, 1.5, 0.6, 0.06, C.gold);
+  header(s, title) {
+    this.text(s, 0.6, 0.4, 12.13, 0.7, title, { size: S.title, color: C.ink, bold: true, anchor: 'middle' });
+    this.rect(s, 0.6, 1.15, 0.6, 0.06, C.gold);
+  }
+  // cells of a box [x, y, w, h]: n cells in cols columns, each handed to fn(i, x, y, w, h).
+  grid([x, y, w, h], n, cols, gap, fn) {
+    const rows = Math.max(1, Math.ceil(n / cols)); const cw = (w - gap * (cols - 1)) / cols; const ch = (h - gap * (rows - 1)) / rows;
+    for (let i = 0; i < n; i += 1) fn(i, x + (i % cols) * (cw + gap), y + Math.floor(i / cols) * (ch + gap), cw, ch);
+  }
+  // a filled circle with a white icon shape, or a short label (a rank, a step number) inside.
+  badge(s, x, y, size, fill, icon) {
+    this.rect(s, x, y, size, size, fill, { oval: true });
+    if (/^\d{1,3}$/.test(icon)) { this.text(s, x, y, size, size, icon, { size: size >= 0.8 ? S.heading : S.body, color: C.white, bold: true, align: 'center', anchor: 'middle' }); return; }
+    const g = size * 0.46;
+    s.addShape(icon, { x: this.mx(x + (size - g) / 2, g), y: y + (size - g) / 2, w: g, h: g, fill: { color: C.white }, line: { type: 'none' } });
   }
   lead(s, text, italic = false) {
-    if (!text) return 1.75;
-    this.text(s, 0.6, 1.62, 12.13, 0.4, text, { color: C.muted, italic });
-    return 2.08;
+    if (!text) return CT;
+    this.text(s, 0.6, 1.3, 12.13, 0.4, text, { color: C.muted, italic });
+    return 1.8;
   }
   tile(s, x, y, w, h, value, label, { fill = C.sand, valueSize = 24, name } = {}) {
     this.rect(s, x, y, w, h, fill, { radius: 0.12, name });
@@ -174,7 +194,7 @@ function guide(d, m) {
 function portfolio(d, m) {
   const T = m.T;
   const s = d.new('portfolio', T('doc_portfolio_glance'));
-  d.header(s, T('doc_portfolio_kicker'), T('doc_portfolio_glance'));
+  d.header(s, T('doc_portfolio_glance'));
   d.rect(s, 0.6, 1.8, 7.0, 4.95, C.white, { radius: 0.14, line: [C.line, 1] });
   d.text(s, 0.85, 1.95, 6.5, 0.36, T('doc_per_domain'), { size: S.heading, color: C.ink, bold: true });
   const limit = 11;
@@ -373,7 +393,7 @@ function glossary(d, m) {
 function foundationsSlide(d, m) {
   const T = m.T;
   const s = d.new('foundations', T('doc_foundations_title'));
-  d.header(s, T('doc_next_steps'), T('doc_foundations_title'));
+  d.header(s, T('doc_foundations_title'));
   const top = d.lead(s, T('doc_foundations_lead')) + 0.1;
   const rows = m.foundations.slice(0, FOUNDATION_ROWS);
   const h = Math.min(1.1, (6.9 - top - 0.1 * (rows.length - 1)) / Math.max(1, rows.length));
@@ -444,8 +464,8 @@ export function buildAgentDeck(m) {
   for (const dom of m.domains) {
     domainSlide(d, m, dom);
     for (const v of dom.useCases.filter(inDeck)) {
-      const spill = useCaseCard(d, m, v);
-      if (v.value.amount !== null) useCaseStory(d, m, v, spill); else if (spill.length) useCaseValue(d, m, v, spill);
+      useCaseInfo(d, m, v);
+      if (v.value.amount !== null) useCaseStory(d, m, v);
     }
   }
   valueSlide(d, m);
@@ -459,11 +479,12 @@ export function buildAgentDeck(m) {
 }
 
 // The slides of the deck with a title each, for the in-App View.
-export const agentPptxSlides = (args) => buildAgentDeck(args.model || buildAgentModel(args)).slides;
+const modelOf = (args) => ({ ...(args.model || buildAgentModel(args)), layout: args.layout }); // agent.layout: 'infographic' (default) or 'standard'
+export const agentPptxSlides = (args) => buildAgentDeck(modelOf(args)).slides;
 
 // The PPTX file. In the browser a blob is the one output pptxgenjs compresses; Node has no zip blob.
 export async function buildAgentPptx(args) {
-  const { pptx } = buildAgentDeck(args.model || buildAgentModel(args));
+  const { pptx } = buildAgentDeck(modelOf(args));
   if (typeof window !== 'undefined') return new Uint8Array(await (await pptx.exportPresentation({ compression: true })).arrayBuffer());
   return new Uint8Array(await pptx.write({ outputType: 'uint8array' }));
 }
