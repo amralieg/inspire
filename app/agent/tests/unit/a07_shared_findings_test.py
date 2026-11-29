@@ -3,7 +3,7 @@
 API under test (inspire_lib.py, top level):
   InspireScanMemoryBackend()                   in-memory backend (tests; the Delta backend has the same methods)
   InspireSessionScan(backend, session_id, log) one object per run
-    .session_scan(harvest)                     harvest() builds {harvest, classification, links, domains}; runs once per session
+    .scan_tables(fqns, fingerprint, fetch)     fetch(missing) -> {fqn: entry}; each table is scanned once per session (per-table key)
     .measure_table(fqn, fingerprint, measure)  cache key = session_id + fqn + fingerprint; logs "[SCAN] <fqn>" / "[SCAN-CACHE] hit <fqn>"
     .register_candidate(run_id, card_id, statement, tables, kpi, domain="") -> {"fingerprint", "card_id", "merged_into"}
     .ledger()                                  every ledger row of the session (dicts)
@@ -28,19 +28,19 @@ def test_api_exists(agent_ns):
         assert name in agent_ns, name
 
 
-def test_session_scan_runs_once_across_two_runs(agent_ns):
+def test_scan_tables_runs_once_per_table_across_two_runs(agent_ns):
     calls = {"harvest": 0}
 
-    def harvest():
+    def harvest(missing):
         calls["harvest"] += 1
-        return {"harvest": ["t1", "t2"], "classification": {"t1": "fact"}, "links": [["t1", "t2"]], "domains": ["Alpha", "Beta"]}
+        return {fqn: {"rows": [[fqn, "id"]], "classification": "fact"} for fqn in missing}
 
     run1, backend, _ = _mk(agent_ns)
     run2, _, _ = _mk(agent_ns, backend)
-    first = run1.session_scan(harvest)
-    second = run2.session_scan(harvest)
+    first = run1.scan_tables(["c.s.t1", "c.s.t2"], lambda fqn: "f", harvest)
+    second = run2.scan_tables(["c.s.t1", "c.s.t2"], lambda fqn: "f", harvest)
     assert calls["harvest"] == 1
-    assert first == second and second["domains"] == ["Alpha", "Beta"]
+    assert first == second and sorted(second) == ["c.s.t1", "c.s.t2"]
 
 
 def test_hub_table_measured_once_with_logs(agent_ns):
@@ -121,7 +121,7 @@ def test_two_writers_merge_never_delete(agent_ns):
 def test_single_run_without_prior_state_is_unchanged(agent_ns):
     run, _, logs = _mk(agent_ns)
     calls = []
-    run.session_scan(lambda: calls.append(1) or {"harvest": [], "classification": {}, "links": [], "domains": []})
+    run.scan_tables(["c.s.t0"], lambda fqn: "f", lambda missing: calls.append(1) or {"c.s.t0": {"rows": []}})
     run.measure_table("c.s.t", "f", lambda: calls.append(2) or {})
     r = run.register_candidate("r1", "UC-1", "solo idea", ["c.s.t"], "k", "Alpha")
     assert calls == [1, 2] and r["merged_into"] is None

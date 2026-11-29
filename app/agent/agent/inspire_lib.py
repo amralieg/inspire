@@ -7885,6 +7885,18 @@ class InspireSessionScan:
                     out[fqn] = entry
         return {fqn: out[fqn] for fqn in fqns if fqn in out}
 
+    def scope_tables(self, fingerprint, harvest):
+        """The table list of the session's own scope (01_uc_metadata, for a plan that names no tables), kept once per session:
+        harvest() -> [fqn] reads it the first time, every later run replays it ([SCAN-CACHE] hit session scan)."""
+        cached = self.backend.cache_get(self.session_id, "__scope__", fingerprint)
+        if cached is not None:
+            self._log("[SCAN-CACHE] hit session scan")
+            return list(cached)
+        tables = list(harvest() or [])
+        if tables:
+            self.backend.cache_put(self.session_id, "__scope__", fingerprint, tables)
+        return tables
+
     def measure_table(self, fqn, fingerprint, measure):
         cached = self.backend.cache_get(self.session_id, fqn, fingerprint)
         if cached is not None:
@@ -7949,6 +7961,7 @@ class DeepEvidence:
         self.signal_spent_seconds = 0.0
         self.spent_seconds = 0.0
         self.statements = []
+        self.cached_reads = set()  # REQ-587 G7: tables whose profile an earlier run of the session read (source "cache")
         self.skipped_tables = {}
         self.identity = identity
         self._who = None
@@ -8760,10 +8773,16 @@ class DeepEvidence:
             out["permissions"] = [implement_permission_entry(who, grants, "Discover reads these tables with your own access.")]
         return out
 
+    def record_cached_read(self, table):
+        """REQ-587 G7: a table served from the session cache counts as read, with source "cache", and runs no statement."""
+        self.cached_reads.add(str(table))
+
     def summary(self) -> dict:
+        cached = set(getattr(self, "cached_reads", ()) or ())
         tables = sorted({t for s in self.statements if s["status"] == "ok" for t in s["tables"]
-                         if t != "system.query.history"})
+                         if t != "system.query.history"} | cached)
         return {"discovery_type": self.discovery_type, "tables_read": tables, "tables_read_count": len(tables),
+                **({"tables_read_from_cache": sorted(cached)} if cached else {}),
                 "statements": len(self.statements),
                 "statements_by_status": dict(Counter(s["status"] for s in self.statements)),
                 "tables_skipped": dict(self.skipped_tables),
@@ -39415,22 +39434,85 @@ class DatabricksInspire:
         return str((plan or {}).get("plan_id") or getattr(self, "run_id", "") or getattr(self, "job_run_id", "") or "")
 
     def _scan_next_tables(self):
-        """REQ-587 G7: the metadata scan entry (getNextTables). A planned run reads the session scan once: the first run drains the
-        loader into the session store, every later run of the session replays it ([SCAN-CACHE] hit session scan). Else the loader."""
+        """REQ-587 G7: the metadata scan entry (getNextTables). A planned run scans exactly its scope, cached per table in the
+        session store: a table an earlier run of the session scanned is replayed with its foreign keys, primary key and table
+        metadata ([SCAN-CACHE] hit <fqn>), the rest is read once through the loader. The scope is the plan's core + context tables;
+        a plan that names none takes the loader's scope (01_uc_metadata), whose table list is kept once per session
+        ([SCAN-CACHE] hit session scan). An unplanned run uses the loader as it always did."""
         store = self._scan_store()
         if store is None:
             return self.data_loader.getNextTables(self.scan_parallelism)
         batches = getattr(self, "_g7_scan_batches", None)
         if batches is None:
-            def harvest():
-                drained = []
-                while True:
-                    batch = self.data_loader.getNextTables(self.scan_parallelism)
-                    if batch is None:
-                        return {"harvest": drained}
-                    drained.append([list(row) for row in batch])
-            batches = self._g7_scan_batches = [[tuple(row) for row in batch] for batch in store.session_scan(harvest)["harvest"]]
+            sampling = bool(getattr(self.data_loader, "enable_column_sampling", False))
+            fingerprint = lambda fqn: hashlib.sha256(json.dumps(["meta", 1, sampling]).encode("utf-8")).hexdigest()[:16]
+            drained = {}
+            scope = self._g7_scan_scope() or store.scope_tables(fingerprint("__scope__"), lambda: self._g7_drain_loader(drained))
+            entries = store.scan_tables(scope, fingerprint, lambda missing: self._g7_fetch_tables(missing, drained))
+            for fqn, entry in entries.items():
+                self._g7_restore_table(fqn, entry)
+            rows = [tuple(row) for fqn in scope for row in (entries.get(fqn) or {}).get("rows", [])]
+            batches = self._g7_scan_batches = [rows] if rows else []
         return batches.pop(0) if batches else None
+
+    def _g7_scan_scope(self) -> list:
+        """REQ-587 G7: this planned run's tables, core then context, lower-cased and de-duplicated in order."""
+        plan = self._g7_run_plan() or {}
+        scope = []
+        for fqn in list(plan.get("core_tables") or []) + list(plan.get("context_tables") or []):
+            name = str(fqn or "").replace("`", "").strip().lower()
+            if name.count(".") == 2 and name not in scope:
+                scope.append(name)
+        return scope
+
+    def _g7_drain_loader(self, drained) -> list:
+        """REQ-587 G7: read the loader's whole scope once; fills drained {fqn: [rows]} and returns the table names in order."""
+        while True:
+            batch = self.data_loader.getNextTables(self.scan_parallelism)
+            if batch is None:
+                return list(drained)
+            for row in batch:
+                drained.setdefault(f"{row[0]}.{row[1]}.{row[2]}".lower(), []).append(list(row))
+
+    def _g7_fetch_tables(self, fqns, drained) -> dict:
+        """REQ-587 G7: read exactly these tables' metadata through the loader, as cacheable entries {fqn: {rows, fks, pk, meta}}.
+        A loader with no per-table read (getNextTables only) is drained once and filtered to these tables."""
+        loader = self.data_loader
+        tuples = [tuple(fqn.split(".")) for fqn in fqns]
+        if not drained and hasattr(loader, "_fetch_batch_details"):
+            for row in loader._fetch_batch_details(tuples, max(1, int(getattr(loader, "max_parallelism", 1) or 1)),
+                                                   "TableDetailsPlan", f"Plan tables ({len(tuples)})") or []:
+                drained.setdefault(f"{row[0]}.{row[1]}.{row[2]}".lower(), []).append(list(row))
+        elif not drained:
+            self._g7_drain_loader(drained)
+        if hasattr(loader, "_ensure_constraints"):
+            loader._ensure_constraints(tuples)
+        graph = getattr(loader, "foreign_key_graph", None) or {}
+        pks, metas = getattr(loader, "primary_keys", None) or {}, getattr(loader, "table_metadata", None) or {}
+        loaded = getattr(loader, "_constraints_loaded", set())
+        out = {}
+        for fqn, key in zip(fqns, tuples):
+            if drained.get(fqn):  # a table with no metadata is never cached: the next run tries again
+                out[fqn] = {"rows": drained[fqn], "fks": [list(rel) for rel in graph.get(key, [])], "pk": pks.get(key),
+                            "meta": metas.get(key), "constraints_loaded": key in loaded}
+        return out
+
+    def _g7_restore_table(self, fqn, entry):
+        """REQ-587 G7: put a scanned table's foreign keys, primary key and metadata on the loader, so the FK graph readers
+        (_augment_columns_with_foreign_keys, related-table context, join evidence) see what an uncached run of the scope sees."""
+        loader = self.data_loader
+        key = tuple(fqn.split("."))
+        graph = getattr(loader, "foreign_key_graph", None)
+        edges = [tuple(rel) for rel in entry.get("fks") or []]
+        if edges and graph is not None:
+            known = list(graph.get(key, []))
+            graph[key] = known + [rel for rel in edges if rel not in known]
+        if entry.get("pk") is not None and isinstance(getattr(loader, "primary_keys", None), dict):
+            loader.primary_keys[key] = entry["pk"]
+        if entry.get("meta") is not None and isinstance(getattr(loader, "table_metadata", None), dict):
+            loader.table_metadata[key] = entry["meta"]
+        if entry.get("constraints_loaded") and hasattr(loader, "_constraints_loaded"):
+            loader._constraints_loaded.add(key)
 
     def _scan_store(self):
         """REQ-587 G7: the session scan store (Delta backend in <inspire_db>, in-memory when none); None when it cannot start."""
@@ -39451,14 +39533,19 @@ class DatabricksInspire:
             self._g7_scan_store = False
         return self._g7_scan_store or None
 
-    def _measure_table_once(self, fqn, columns, measure):
+    def _measure_table_once(self, fqn, columns, measure, on_cache_hit=None):
         """REQ-587 G7: the per-table data read (profile_table). A planned run reads a table once per session and column set; a later
-        run takes the stored profile. A table that could not be read (None) is never stored, so the next run tries again."""
+        run takes the stored profile and calls on_cache_hit(), so the table still counts as read. A table that could not be read
+        (None) is never stored, so the next run tries again."""
         store = self._scan_store()
         if store is None:
             return measure()
         fingerprint = hashlib.sha256(json.dumps(sorted([str(n), str(d)] for n, d in columns)).encode("utf-8")).hexdigest()[:16]
-        return store.measure_table(fqn.lower(), fingerprint, measure)
+        measured = []
+        value = store.measure_table(fqn.lower(), fingerprint, lambda: measured.append(True) or measure())
+        if value is not None and not measured and on_cache_hit is not None:
+            on_cache_hit()
+        return value
 
     def _register_scan_ledger(self, batch: list) -> list:
         """REQ-587 G7: enter the batch in the session candidate ledger; a candidate an earlier run of the session already produced
@@ -40403,7 +40490,8 @@ class DatabricksInspire:
                         if loader is not None:
                             tags = getattr(loader, "_column_tags", {}).get(loader._lkey(c, s, t), {}) or {}
                         profile = self._measure_table_once(f"{c}.{s}.{t}", columns_by_table[(c, s, t)], lambda: deep.profile_table(
-                            scoped_source(c, s, t), f"{c}.{s}.{t}", columns_by_table[(c, s, t)], tags))
+                            scoped_source(c, s, t), f"{c}.{s}.{t}", columns_by_table[(c, s, t)], tags),
+                            on_cache_hit=lambda: getattr(deep, "record_cached_read", lambda table: None)(f"{c}.{s}.{t}"))
                         if profile is not None:
                             evidence["profiles"][f"{c}.{s}.{t}".lower()] = profile
                     if index % DEEP_EVIDENCE_PROGRESS_TABLES == 0 or index == len(profiled):
