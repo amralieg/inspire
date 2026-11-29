@@ -96,9 +96,10 @@ class _FakeSpark:
             return _Rows()
         if SESSION_TABLE in sql and re.match(r"\s*SELECT", sql) and "to_json(results_json)" in sql:
             hook, self.before_read = self.before_read, None
+            stale = self.row["results_json"]
             if hook:
-                hook()
-            return _Rows([{"saved_results": self.row["results_json"]}])
+                hook()  # another run writes after this read: the read is stale when the caller writes back
+            return _Rows([{"saved_results": stale}])
         if SESSION_TABLE in sql and re.match(r"\s*UPDATE", sql) and (
                 "processing_status" in sql or "results_json = parse_json(" in sql):
             if self.raise_once and "results_json = parse_json(" in sql:

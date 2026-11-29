@@ -35605,6 +35605,45 @@ def inspire_run_scoped_folder(base: str, plan) -> str:
     return os.path.join(base, f"plan_{token}") if token else base
 
 
+def inspire_merge_plan_results(saved, fresh, order) -> dict:
+    """REQ-587 G5b: the session results after a planned run published: every entry of another run kept, the entries whose id starts
+    with this run's AI number replaced by the run's own, run-level keys taken from the latest publisher."""
+    prefix = f"AI{int(order):02d}-"
+    merged = {key: value for key, value in (saved if isinstance(saved, dict) else {}).items() if key != "domains"}
+    merged.update({key: value for key, value in (fresh or {}).items() if key != "domains"})
+    domains = []
+    for domain in (saved.get("domains") if isinstance(saved, dict) else None) or []:
+        kept = [u for u in domain.get("use_cases") or [] if not str(u.get("No") or u.get("id") or "").startswith(prefix)]
+        if kept:
+            domains.append(dict(domain, use_cases=kept))
+    for domain in (fresh or {}).get("domains") or []:
+        same = next((d for d in domains if d.get("domain_name") == domain.get("domain_name")), None)
+        if same is None:
+            domains.append(dict(domain, use_cases=list(domain.get("use_cases") or [])))
+        else:
+            same["use_cases"] = list(same["use_cases"]) + list(domain.get("use_cases") or [])
+            same["summary"] = domain.get("summary") or same.get("summary")
+    merged["domains"] = domains
+    return merged
+
+
+INSPIRE_PLAN_MERGE_ATTEMPTS = 5
+INSPIRE_PLAN_TERMINAL = ("done", "failed")
+INSPIRE_PLAN_IN_FLIGHT = ("queued", "running")
+
+
+def inspire_session_state_from_plans(statuses) -> tuple:
+    """REQ-587 G5b: (processing_status, completed_percent) of a session from the statuses of its plans; planned, deferred and
+    cancelled plans are not in flight and do not count."""
+    live = [str(s or "").lower() for s in statuses if str(s or "").lower() in INSPIRE_PLAN_TERMINAL + INSPIRE_PLAN_IN_FLIGHT]
+    if not live:
+        return "running", 0.0
+    percent = 100.0 * sum(1 for s in live if s in INSPIRE_PLAN_TERMINAL) / len(live)
+    if any(s in INSPIRE_PLAN_IN_FLIGHT for s in live):
+        return "running", percent
+    return ("failed" if all(s == "failed" for s in live) else "done"), percent
+
+
 class AtomicWriter:
     def __init__(self, spark, logger, inspire_database: str, session_id: int, widget_values: dict = None, run_plan: dict = None):
         import os
@@ -36045,6 +36084,62 @@ class AtomicWriter:
             f"AND session_id = {inspire_sql_literal(str(self.run_plan.get('session_id') or self.session_id))}",
             tag=f"run_plan_{status}", wait=True)
 
+    def sync_planned_session(self, ts: str, results=None) -> bool:
+        """REQ-587 G5b: a planned run publishes to the shared session row: its results appended per AI number (compare-and-set,
+        retried), and processing_status, completed_percent and completed_on derived from the session's plan rows in the same write."""
+        if not self.enabled or not self.run_plan:
+            return True
+        order = inspire_run_plan_order(self.run_plan)
+        session_lit = inspire_sql_literal(str(self.run_plan.get("session_id") or self.session_id))
+        for attempt in range(1, INSPIRE_PLAN_MERGE_ATTEMPTS + 1):
+            try:
+                statuses = [r.get("status") for r in inspire_rows(self.spark.sql(
+                    f"SELECT status FROM {self.run_plans_table} WHERE session_id = {session_lit}"))]
+                status, percent = inspire_session_state_from_plans(statuses)
+                sets = [f"processing_status = '{status}'", f"completed_percent = {percent}", f"last_updated = TIMESTAMP('{ts}')",
+                        f"completed_on = TIMESTAMP('{ts}')" if status != "running" else "completed_on = CAST(NULL AS TIMESTAMP)"]
+                where = f"session_id = {self.session_id}"
+                if results is not None and order:
+                    saved_rows = inspire_rows(self.spark.sql(
+                        f"SELECT to_json(results_json) AS saved_results FROM {self.session_table} WHERE session_id = {self.session_id}"))
+                    saved_text = str((saved_rows[0].get("saved_results") if saved_rows else "") or "")
+                    try:
+                        saved = json.loads(saved_text) if saved_text else {}
+                    except ValueError:
+                        saved = {}
+                    merged = inspire_merge_plan_results(saved, results, order)
+                    sets.append(f"results_json = parse_json({inspire_sql_literal(self._safe_json_str(merged))})")
+                    where += f" AND COALESCE(to_json(results_json), '') = {inspire_sql_literal(saved_text)}"
+                written = self._execute_session_write(f"UPDATE {self.session_table} SET {', '.join(sets)} WHERE {where}",
+                                                      tag="plan_merge", wait=True, timeout=300.0)
+                if not written:
+                    raise RuntimeError(self.session_write_failure("plan_merge"))
+                if results is None or not order:
+                    return True
+                # the compare-and-set matches no row when another run wrote first: read back and retry unless every merged id is there
+                landed = inspire_rows(self.spark.sql(
+                    f"SELECT to_json(results_json) AS saved_results FROM {self.session_table} WHERE session_id = {self.session_id}"))
+                try:
+                    now = json.loads(str((landed[0].get("saved_results") if landed else "") or "") or "{}")
+                except ValueError:
+                    now = {}
+                wanted = {str(u.get("No") or u.get("id")) for d in merged.get("domains") or [] for u in d.get("use_cases") or []}
+                present = {str(u.get("No") or u.get("id")) for d in now.get("domains") or [] for u in d.get("use_cases") or []}
+                if wanted <= present:
+                    return True
+                error = "another planned run changed results_json first"
+            except Exception as write_error:
+                if not inspire_is_write_conflict(write_error):
+                    self.logger.warning(f"AtomicWriter: the planned run {self.run_plan.get('plan_id')} could not publish to session "
+                                        f"{self.session_id}: {redact_error(write_error)}")
+                    return False
+                error = redact_error(write_error)
+            time.sleep(min(10.0, 0.5 * 2 ** (attempt - 1)) * (0.5 + random.random() / 2))
+            self.logger.info(f"[G587 PLAN-MERGE RETRY] plan={self.run_plan.get('plan_id')} attempt={attempt}: {error}")
+        self.logger.error(f"AtomicWriter: planned run {self.run_plan.get('plan_id')} could not merge into session {self.session_id} "
+                          f"after {INSPIRE_PLAN_MERGE_ATTEMPTS} tries; its results stay in its own plan folder")
+        return False
+
     def initialize_session(self):
         if not self.enabled:
             self._console_log("inspire_database not provided; running in console-only mode")
@@ -36062,6 +36157,7 @@ class AtomicWriter:
                              "its results, settings, creation time and completion; this run only updates last_updated")
             self._session_ready = True
             self.set_run_plan_status("running")
+            self.sync_planned_session(ts)
             return
         missing_columns = getattr(self, "_session_missing_columns", None) or set()
         missing = [k for k in col_map if k.lower() in missing_columns]
@@ -36516,11 +36612,11 @@ class AtomicWriter:
 
     def _finalize_session(self, ts: str, final_results_json=None, failed: bool = False):
         if self.run_plan:
-            # REQ-587 G5: a planned run leaves the shared session row alone; its own outcome is its plan row.
-            self._execute_session_write(
-                f"UPDATE {self.session_table} SET last_updated = TIMESTAMP('{ts}') WHERE session_id = {self.session_id}",
-                tag="finalize", wait=True, timeout=300.0)
-            self.session_finalized = self.set_run_plan_status("failed" if failed else "done")
+            # REQ-587 G5/G5b: a planned run never overwrites the session row; it merges its own AI-numbered results into it and
+            # the session status follows the plan rows. Its own outcome is its plan row.
+            status_written = self.set_run_plan_status("failed" if failed else "done")
+            published = self.sync_planned_session(ts, results=final_results_json if final_results_json is not None else {})
+            self.session_finalized = bool(status_written and published)
             return self.session_finalized
         if self.attached_to_existing_session:
             if not self._execute_session_write(
