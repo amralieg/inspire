@@ -337,7 +337,7 @@ def test_14_a_failing_enumerator_never_raises_into_generation(ns, monkeypatch):
 
 def test_15_the_run_starts_the_enumerator_before_pass_1_and_joins_it_only_after_generation(ns):
     source = "\n".join(code_cells(AGENT_NB))
-    body = next(chunk for chunk in source.split("\n    def run(self):")[1:] if "PASS 1: Generating initial use cases" in chunk)
+    body = next(chunk for chunk in source.split("\n    def _run_core(self):")[1:] if "PASS 1: Generating initial use cases" in chunk)  # REQ-587 G5: the stages run in _run_core
     body = body.split("\n    def ")[0]
     start, pass1 = body.find("_start_loss_pools("), body.find("PASS 1: Generating initial use cases")
     loaded, collect = body.find("load_all_use_cases()"), body.find("_loss_pools_collect(")
