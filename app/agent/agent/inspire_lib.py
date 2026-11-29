@@ -7126,6 +7126,11 @@ def split_unit_by_weight(unit, max_weight):
     return chunks
 
 
+def inspire_deep_scan_sql(plan: dict, scopes=None) -> str:
+    """The pure deep-scan statement builder; the SQL itself lives in DeepEvidence (the one data-reader class)."""
+    return DeepEvidence.deep_scan_sql(plan, scopes)
+
+
 class DeepEvidenceBudgetSpent(RuntimeError):
     pass
 
@@ -8083,6 +8088,78 @@ class DeepEvidence:
             return DeepEvidence._kpi_rated_sql(spec, table_sql, conditions, scopes)
         where = f" WHERE {' AND '.join(conditions)}" if conditions else ""
         return f"SELECT {expression} AS v FROM {table_sql}{where}"
+
+    @staticmethod
+    def deep_scan_sql(plan: dict, scopes=None) -> str:
+        """ONE read-only statement for a pool table: its rows are read once into a CTE; the totals, months and segments of every
+        use case come from one GROUPING SETS aggregate, the deciles from NTILE(10) over per-entity pools, the pair overlaps from
+        one more aggregate. Never a LIMIT or a sample (R12.8)."""
+        quote, literal = inspire_quote_identifier, inspire_sql_literal
+        items = plan["use_cases"]
+        time_column, currency, entity = plan.get("time_column"), plan.get("currency_column"), plan.get("entity_column")
+        segments = list(plan.get("segment_columns") or [])[:3]
+        assert_scope_columns(plan["table"], [time_column, currency, entity, *segments,
+                                             *(name for item in items for name in (item["kpi"].get("column"), item["kpi"].get("filter_column")))], scopes)
+        source = inspire_scoped_read_source(plan["table"], scopes)
+        window = DeepEvidence._kpi_window_conditions({"time_column": time_column, "window_days": plan.get("window_days") or 730}, source) \
+            if time_column else []
+        base = [f"CAST({quote(currency)} AS STRING) AS ds_ccy" if currency else "CAST(NULL AS STRING) AS ds_ccy",
+                f"CAST({quote(time_column)} AS DATE) AS ds_day" if time_column else "CAST(NULL AS DATE) AS ds_day",
+                f"CAST(DATE_TRUNC('MONTH', {quote(time_column)}) AS DATE) AS ds_mo" if time_column else "CAST(NULL AS DATE) AS ds_mo",
+                f"CAST({quote(entity)} AS STRING) AS ds_ent" if entity else "CAST(NULL AS STRING) AS ds_ent"]
+        base += [f"CAST({quote(name)} AS STRING) AS ds_s{index}" for index, name in enumerate(segments)]
+        stack = []
+        for index, item in enumerate(items):
+            kpi = item["kpi"]
+            condition = kpi_filter_sql(kpi)
+            measure = quote(kpi["column"])
+            value = f"CAST({measure} AS DOUBLE)" if DeepEvidence.canonical_aggregate(kpi.get("aggregation")) == "SUM" \
+                else f"CASE WHEN {measure} IS NOT NULL THEN 1.0 END"
+            base += [f"COALESCE(({condition}), FALSE) AS ds_h{index}" if condition else f"TRUE AS ds_h{index}", f"{value} AS ds_m{index}"]
+            stack += [literal(item["No"]), f"ds_h{index}", f"ds_m{index}"]
+        where = f" WHERE {' AND '.join(window)}" if window else ""
+        keep = ", ".join(["ds_ccy", "ds_day", "ds_mo", "ds_ent", *(f"ds_s{index}" for index in range(len(segments)))])
+        ctes = [f"base AS (SELECT {', '.join(base)} FROM {source}{where})",
+                f"e AS (SELECT {keep}, x.ds_uc, x.ds_hit, x.ds_val FROM base LATERAL VIEW STACK({len(items)}, {', '.join(stack)}) x "
+                f"AS ds_uc, ds_hit, ds_val)"]
+
+        def select(overrides: dict, source_sql: str, tail: str = "") -> str:
+            cells = [f"{overrides.get(name) or 'CAST(NULL AS ' + _DEEP_SCAN_TYPES.get(name, 'STRING') + ')'} AS `{name}`"
+                     for name in _DEEP_SCAN_COLUMNS]
+            return f"SELECT {', '.join(cells)} FROM {source_sql}{tail}"
+
+        seg_group = [f"g{index} = 0" for index in range(len(segments))]
+        sets = ["(ds_uc, ds_ccy)", "(ds_uc, ds_ccy, ds_mo)"] + [f"(ds_uc, ds_ccy, ds_s{index})" for index in range(len(segments))]
+        grouping = ", ".join(["GROUPING(ds_mo) AS g_mo"] + [f"GROUPING(ds_s{index}) AS g{index}" for index in range(len(segments))])
+        ctes.append(
+            f"agg AS (SELECT ds_uc, ds_ccy, ds_mo, {', '.join(f'ds_s{index}' for index in range(len(segments)))}{', ' if segments else ''}{grouping}, "
+            "COUNT(*) AS n_rows, SUM(CASE WHEN ds_hit THEN 1 ELSE 0 END) AS n_hit, "
+            "SUM(CASE WHEN ds_hit AND ds_val IS NOT NULL THEN 1 ELSE 0 END) AS n_measured, SUM(CASE WHEN ds_hit THEN ds_val END) AS v_pool, "
+            "COUNT(DISTINCT CASE WHEN ds_hit THEN ds_ent END) AS n_ent, CAST(MIN(CASE WHEN ds_hit THEN ds_day END) AS STRING) AS d_first, "
+            "CAST(MAX(CASE WHEN ds_hit THEN ds_day END) AS STRING) AS d_last, "
+            "SUM(CASE WHEN ds_hit AND ds_ent IS NULL THEN 1 ELSE 0 END) AS n_null_ent "
+            f"FROM e GROUP BY GROUPING SETS ({', '.join(sets)}))")
+        segment_label = "CASE " + " ".join(f"WHEN g{index} = 0 THEN {literal(name)}" for index, name in enumerate(segments)) + " END" if segments else None
+        segment_value = "CASE " + " ".join(f"WHEN g{index} = 0 THEN ds_s{index}" for index in range(len(segments))) + " END" if segments else None
+        kind = ("CASE WHEN g_mo = 0 THEN 'month' " + (f"WHEN {' OR '.join(seg_group)} THEN 'segment' " if segments else "") + "ELSE 'total' END")
+        selects = [select({"grouping_set": kind, "uc": "ds_uc", "currency": "ds_ccy", "month": "CAST(ds_mo AS STRING)",
+                           "segment_column": segment_label, "segment_value": segment_value, "rows": "n_rows", "outcome_rows": "n_hit",
+                           "measured_rows": "n_measured", "pool": "CASE WHEN n_measured > 0 THEN v_pool END", "entities": "n_ent",
+                           "first_day": "d_first", "last_day": "d_last", "null_entity": "n_null_ent"}, "agg")]
+        if entity:
+            ctes.append("ep AS (SELECT ds_uc, ds_ccy, ds_ent, SUM(ds_val) AS v_pool FROM e WHERE ds_hit AND ds_ent IS NOT NULL "
+                        "GROUP BY ds_uc, ds_ccy, ds_ent)")
+            ctes.append("dc AS (SELECT ds_uc, ds_ccy, v_pool, NTILE(10) OVER (PARTITION BY ds_uc, ds_ccy ORDER BY v_pool DESC NULLS LAST) "
+                        "AS ds_dec FROM ep)")
+            selects.append(select({"grouping_set": "'decile'", "uc": "ds_uc", "currency": "ds_ccy", "decile": "ds_dec", "pool": "SUM(v_pool)",
+                                   "entities": "COUNT(*)"}, "dc", " GROUP BY ds_uc, ds_ccy, ds_dec"))
+        if len(items) > 1:
+            pairs = [(a, b) for a in range(len(items)) for b in range(a + 1, len(items))]
+            ctes.append(f"ov AS (SELECT {', '.join(f'SUM(CASE WHEN ds_h{a} AND ds_h{b} THEN 1 ELSE 0 END) AS p{k}' for k, (a, b) in enumerate(pairs))} FROM base)")
+            flat = ", ".join(f"{literal(items[a]['No'])}, {literal(items[b]['No'])}, p{k}" for k, (a, b) in enumerate(pairs))
+            selects.append(select({"grouping_set": "'overlap'", "uc": "o.ds_a", "other_uc": "o.ds_b", "outcome_rows": "o.ds_n"},
+                                  f"ov LATERAL VIEW STACK({len(pairs)}, {flat}) o AS ds_a, ds_b, ds_n"))
+        return "WITH " + ", ".join(ctes) + " " + " UNION ALL ".join(selects)
 
     @staticmethod
     def _kpi_window_conditions(spec: dict, table_sql: str) -> list:
@@ -12923,76 +13000,7 @@ def inspire_deep_scan_plan(use_cases, metadata) -> dict:
     return {"plans": out, "unplanned": unplanned}
 
 
-def inspire_deep_scan_sql(plan: dict, scopes=None) -> str:
-    """ONE read-only statement for a pool table: its rows are read once into a CTE; the totals, months and segments of every
-    use case come from one GROUPING SETS aggregate, the deciles from NTILE(10) over per-entity pools, the pair overlaps from
-    one more aggregate. Never a LIMIT or a sample (R12.8)."""
-    quote, literal = inspire_quote_identifier, inspire_sql_literal
-    items = plan["use_cases"]
-    time_column, currency, entity = plan.get("time_column"), plan.get("currency_column"), plan.get("entity_column")
-    segments = list(plan.get("segment_columns") or [])[:3]
-    assert_scope_columns(plan["table"], [time_column, currency, entity, *segments,
-                                         *(name for item in items for name in (item["kpi"].get("column"), item["kpi"].get("filter_column")))], scopes)
-    source = inspire_scoped_read_source(plan["table"], scopes)
-    window = DeepEvidence._kpi_window_conditions({"time_column": time_column, "window_days": plan.get("window_days") or 730}, source) \
-        if time_column else []
-    base = [f"CAST({quote(currency)} AS STRING) AS ds_ccy" if currency else "CAST(NULL AS STRING) AS ds_ccy",
-            f"CAST({quote(time_column)} AS DATE) AS ds_day" if time_column else "CAST(NULL AS DATE) AS ds_day",
-            f"CAST(DATE_TRUNC('MONTH', {quote(time_column)}) AS DATE) AS ds_mo" if time_column else "CAST(NULL AS DATE) AS ds_mo",
-            f"CAST({quote(entity)} AS STRING) AS ds_ent" if entity else "CAST(NULL AS STRING) AS ds_ent"]
-    base += [f"CAST({quote(name)} AS STRING) AS ds_s{index}" for index, name in enumerate(segments)]
-    stack = []
-    for index, item in enumerate(items):
-        kpi = item["kpi"]
-        condition = kpi_filter_sql(kpi)
-        measure = quote(kpi["column"])
-        value = f"CAST({measure} AS DOUBLE)" if DeepEvidence.canonical_aggregate(kpi.get("aggregation")) == "SUM" \
-            else f"CASE WHEN {measure} IS NOT NULL THEN 1.0 END"
-        base += [f"COALESCE(({condition}), FALSE) AS ds_h{index}" if condition else f"TRUE AS ds_h{index}", f"{value} AS ds_m{index}"]
-        stack += [literal(item["No"]), f"ds_h{index}", f"ds_m{index}"]
-    where = f" WHERE {' AND '.join(window)}" if window else ""
-    keep = ", ".join(["ds_ccy", "ds_day", "ds_mo", "ds_ent", *(f"ds_s{index}" for index in range(len(segments)))])
-    ctes = [f"base AS (SELECT {', '.join(base)} FROM {source}{where})",
-            f"e AS (SELECT {keep}, x.ds_uc, x.ds_hit, x.ds_val FROM base LATERAL VIEW STACK({len(items)}, {', '.join(stack)}) x "
-            f"AS ds_uc, ds_hit, ds_val)"]
-
-    def select(overrides: dict, source_sql: str, tail: str = "") -> str:
-        cells = [f"{overrides.get(name) or 'CAST(NULL AS ' + _DEEP_SCAN_TYPES.get(name, 'STRING') + ')'} AS `{name}`"
-                 for name in _DEEP_SCAN_COLUMNS]
-        return f"SELECT {', '.join(cells)} FROM {source_sql}{tail}"
-
-    seg_group = [f"g{index} = 0" for index in range(len(segments))]
-    sets = ["(ds_uc, ds_ccy)", "(ds_uc, ds_ccy, ds_mo)"] + [f"(ds_uc, ds_ccy, ds_s{index})" for index in range(len(segments))]
-    grouping = ", ".join(["GROUPING(ds_mo) AS g_mo"] + [f"GROUPING(ds_s{index}) AS g{index}" for index in range(len(segments))])
-    ctes.append(
-        f"agg AS (SELECT ds_uc, ds_ccy, ds_mo, {', '.join(f'ds_s{index}' for index in range(len(segments)))}{', ' if segments else ''}{grouping}, "
-        "COUNT(*) AS n_rows, SUM(CASE WHEN ds_hit THEN 1 ELSE 0 END) AS n_hit, "
-        "SUM(CASE WHEN ds_hit AND ds_val IS NOT NULL THEN 1 ELSE 0 END) AS n_measured, SUM(CASE WHEN ds_hit THEN ds_val END) AS v_pool, "
-        "COUNT(DISTINCT CASE WHEN ds_hit THEN ds_ent END) AS n_ent, CAST(MIN(CASE WHEN ds_hit THEN ds_day END) AS STRING) AS d_first, "
-        "CAST(MAX(CASE WHEN ds_hit THEN ds_day END) AS STRING) AS d_last, "
-        "SUM(CASE WHEN ds_hit AND ds_ent IS NULL THEN 1 ELSE 0 END) AS n_null_ent "
-        f"FROM e GROUP BY GROUPING SETS ({', '.join(sets)}))")
-    segment_label = "CASE " + " ".join(f"WHEN g{index} = 0 THEN {literal(name)}" for index, name in enumerate(segments)) + " END" if segments else None
-    segment_value = "CASE " + " ".join(f"WHEN g{index} = 0 THEN ds_s{index}" for index in range(len(segments))) + " END" if segments else None
-    kind = ("CASE WHEN g_mo = 0 THEN 'month' " + (f"WHEN {' OR '.join(seg_group)} THEN 'segment' " if segments else "") + "ELSE 'total' END")
-    selects = [select({"grouping_set": kind, "uc": "ds_uc", "currency": "ds_ccy", "month": "CAST(ds_mo AS STRING)",
-                       "segment_column": segment_label, "segment_value": segment_value, "rows": "n_rows", "outcome_rows": "n_hit",
-                       "measured_rows": "n_measured", "pool": "CASE WHEN n_measured > 0 THEN v_pool END", "entities": "n_ent",
-                       "first_day": "d_first", "last_day": "d_last", "null_entity": "n_null_ent"}, "agg")]
-    if entity:
-        ctes.append("ep AS (SELECT ds_uc, ds_ccy, ds_ent, SUM(ds_val) AS v_pool FROM e WHERE ds_hit AND ds_ent IS NOT NULL "
-                    "GROUP BY ds_uc, ds_ccy, ds_ent)")
-        ctes.append("dc AS (SELECT ds_uc, ds_ccy, v_pool, NTILE(10) OVER (PARTITION BY ds_uc, ds_ccy ORDER BY v_pool DESC NULLS LAST) "
-                    "AS ds_dec FROM ep)")
-        selects.append(select({"grouping_set": "'decile'", "uc": "ds_uc", "currency": "ds_ccy", "decile": "ds_dec", "pool": "SUM(v_pool)",
-                               "entities": "COUNT(*)"}, "dc", " GROUP BY ds_uc, ds_ccy, ds_dec"))
-    if len(items) > 1:
-        pairs = [(a, b) for a in range(len(items)) for b in range(a + 1, len(items))]
-        ctes.append(f"ov AS (SELECT {', '.join(f'SUM(CASE WHEN ds_h{a} AND ds_h{b} THEN 1 ELSE 0 END) AS p{k}' for k, (a, b) in enumerate(pairs))} FROM base)")
-        flat = ", ".join(f"{literal(items[a]['No'])}, {literal(items[b]['No'])}, p{k}" for k, (a, b) in enumerate(pairs))
-        selects.append(select({"grouping_set": "'overlap'", "uc": "o.ds_a", "other_uc": "o.ds_b", "outcome_rows": "o.ds_n"},
-                              f"ov LATERAL VIEW STACK({len(pairs)}, {flat}) o AS ds_a, ds_b, ds_n"))
-    return "WITH " + ", ".join(ctes) + " " + " UNION ALL ".join(selects)
+inspire_deep_scan_sql = DeepEvidence.deep_scan_sql
 
 
 def inspire_deep_sensitivity(value_spec):
@@ -35118,7 +35126,7 @@ class StepLedger:
 
     def __init__(self, spark, logger, database, session_id):
         self.spark, self.logger, self.session_id = spark, logger, int(session_id)
-        self.table = f"{inspire_quote_qualified_name(database)}.{STEP_LEDGER_TABLE}"
+        self.ledger_table = f"{inspire_quote_qualified_name(database)}.{STEP_LEDGER_TABLE}"
         self.job_run_id = current_job_run_id()
         self.written = []
         self._entries = {}
@@ -35287,13 +35295,13 @@ class StepLedger:
         try:
             if not self._table_ready:
                 columns = ", ".join(f"`{name}` {kind}" for name, kind in STEP_LEDGER_COLUMNS)
-                self.spark.sql(f"CREATE TABLE IF NOT EXISTS {self.table} ({columns}) USING DELTA "
+                self.spark.sql(f"CREATE TABLE IF NOT EXISTS {self.ledger_table} ({columns}) USING DELTA "
                                f"{inspire_row_concurrency_sql(['`session_id`'])} COMMENT "
                                f"{inspire_sql_literal('One row per step of a Discover run: time, AI calls, tokens, retries and candidate counts.')}")
                 self._table_ready = True
             names = ", ".join(f"`{name}`" for name, _kind in STEP_LEDGER_COLUMNS)
             values = ", ".join("(" + ", ".join(self._literal(row[name], kind) for name, kind in STEP_LEDGER_COLUMNS) + ")" for row in rows)
-            inspire_retry_write_conflicts(lambda: self.spark.sql(f"INSERT INTO {self.table} ({names}) VALUES {values}"),
+            inspire_retry_write_conflicts(lambda: self.spark.sql(f"INSERT INTO {self.ledger_table} ({names}) VALUES {values}"),
                                           f"the step ledger rows of session {self.session_id}")
         except Exception as error:
             with self._lock:
@@ -35307,7 +35315,7 @@ class StepLedger:
                     later["models"] |= entry["models"]
                     later["started"] = min(later["started"] or entry["started"], entry["started"] or later["started"] or 0.0)
             try:
-                self.logger.warning(f"Step ledger {self.table} could not be written ({redact_error(error)}); rows stay buffered")
+                self.logger.warning(f"Step ledger {self.ledger_table} could not be written ({redact_error(error)}); rows stay buffered")
             except Exception:
                 pass
             return 0
@@ -35568,7 +35576,7 @@ class InspireCandidateLedger:
     def __init__(self, owner, spark, database):
         self.owner, self.spark = owner, spark
         self.session_id = int(owner.session_id)
-        self.table = f"{inspire_quote_qualified_name(database)}.{INSPIRE_CANDIDATE_TABLE}"
+        self.ledger_table = f"{inspire_quote_qualified_name(database)}.{INSPIRE_CANDIDATE_TABLE}"
         self.cands = []
         self._pending = {}
         self._last = None
@@ -35719,7 +35727,7 @@ class InspireCandidateLedger:
         try:
             if not self._table_ready:
                 columns = ", ".join(f"`{name}` {kind}" for name, kind in INSPIRE_CANDIDATE_COLUMNS)
-                self.spark.sql(f"CREATE TABLE IF NOT EXISTS {self.table} ({columns}) USING DELTA "
+                self.spark.sql(f"CREATE TABLE IF NOT EXISTS {self.ledger_table} ({columns}) USING DELTA "
                                f"{inspire_row_concurrency_sql(['`session_id`'])} COMMENT "
                                f"{inspire_sql_literal('One row per Discover candidate: its state, the history of its states, and the candidate it was merged into.')}")
                 self._table_ready = True
@@ -35729,7 +35737,7 @@ class InspireCandidateLedger:
                 values = ", ".join("(" + ", ".join(StepLedger._literal(row[name], kind) for name, kind in INSPIRE_CANDIDATE_COLUMNS) + ")" for row in chunk)
                 inspire_retry_write_conflicts(
                     lambda values=values: self.spark.sql(
-                        f"MERGE INTO {self.table} AS t USING (VALUES {values}) AS s({names}) "
+                        f"MERGE INTO {self.ledger_table} AS t USING (VALUES {values}) AS s({names}) "
                         f"ON t.session_id = s.session_id AND t.candidate_id = s.candidate_id "
                         f"WHEN MATCHED THEN UPDATE SET * WHEN NOT MATCHED THEN INSERT *"),
                     f"the candidate rows of session {self.session_id}")
@@ -35737,7 +35745,7 @@ class InspireCandidateLedger:
         except Exception as error:
             self._pending = batch
             try:
-                self.owner.logger.warning(f"Candidate table {self.table} could not be written ({redact_error(error)}); rows stay buffered")
+                self.owner.logger.warning(f"Candidate table {self.ledger_table} could not be written ({redact_error(error)}); rows stay buffered")
             except Exception:
                 pass
 
@@ -47186,11 +47194,11 @@ Start your response with the CSV header line: use_case_id,domain
                 final_consolidated_use_cases, _selection_rejects = self._select_scored_use_cases(
                     final_consolidated_use_cases, _schema_for_quality, scoring_context
                 )
+                self._regroup_themes_after_drops(final_consolidated_use_cases)
                 InspireCandidateLedger.at(self, "advance", "Selection", final_consolidated_use_cases, state="eligible",
                                           drop=lambda uc: "unmeasured" if str(uc.get("selection_drop_reason") or "").startswith("unscored")
                                           else ("blocked" if uc.get("below_bar_gate") else "lower_marginal"),
                                           ranks=list(range(1, len(final_consolidated_use_cases) + 1)))
-                self._regroup_themes_after_drops(final_consolidated_use_cases)
                 self._deep_calculate_shortlist(final_consolidated_use_cases, _schema_for_quality)
                 del _schema_for_quality
                 if not final_consolidated_use_cases:
