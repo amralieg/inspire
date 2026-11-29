@@ -4549,6 +4549,41 @@ def load_and_format_prompt(prompt_key: str, prompt_vars: dict, logger: logging.L
         logger.error(f"Failed to load or format prompt for '{prompt_key}': {redact_error(e)}")
         raise
 
+class CsvRecordSplitter:
+    """Incremental CSV record splitter for a streamed reply. A record closes at a newline outside double quotes
+    (a doubled quote is an escaped quote) and is released at that newline. Code fence lines and blank lines are not
+    records. At the end of the stream finish() returns the trailing record only if it is complete (no quote left open)."""
+
+    def __init__(self):
+        self._buf, self._in_quote, self.cut = [], False, False
+
+    def _take(self):
+        line = "".join(self._buf)
+        self._buf = []
+        return None if (not line.strip() or line.strip().startswith("```")) else line
+
+    def feed(self, text: str) -> list:
+        out = []
+        for ch in text:
+            if ch == '"':
+                self._in_quote = not self._in_quote
+            if ch == "\n" and not self._in_quote:
+                rec = self._take()
+                if rec is not None:
+                    out.append(rec)
+            else:
+                self._buf.append(ch)
+        return out
+
+    def finish(self) -> list:
+        """The trailing record, only if it is complete (no quote left open)."""
+        if self._in_quote:
+            self._buf, self._in_quote, self.cut = [], False, True
+            return []
+        rec = self._take()
+        return [rec] if rec is not None else []
+
+
 def clean_csv_response(raw_string: str, strip_preamble: bool = True) -> str:
     """
     Removes markdown code fences AND strips prose preamble from a CSV response.
@@ -15758,6 +15793,66 @@ class AIAgent:
                                     f"{redact_error(e)}")
             else:
                 self.logger.warning(f"AI Worker process failed for {step_name}: {redact_error(e)}")
+            raise
+
+    def stream_worker(self, step_name, worker_prompt_path, prompt_vars, temperature_override=None, on_chunk=None) -> str:
+        """run_worker for a plain-text reply, read as a stream: on_chunk(delta, clean) fires per delta. Any error raises."""
+        start_message, start_payload = self._build_started_status(worker_prompt_path, step_name, prompt_vars)
+        self._emit_status(prompt_name=worker_prompt_path, step_name=step_name, status="started",
+                          message=start_message, result_json=start_payload)
+        ailog = None
+        try:
+            worker_prompt = self._load_and_format_prompt(worker_prompt_path, prompt_vars)
+            if not worker_prompt:
+                raise ValueError(f"Failed to load prompt: {worker_prompt_path}")
+            prompt, withheld = self._gate().mask(with_user_directive_preamble(worker_prompt))
+            cascade = self._manager.build_full_cascade(worker_prompt_path)
+            if not cascade:
+                raise LLMEndpointUnusableError(f"No usable model for {worker_prompt_path}")
+            model_config = cascade[0]
+            endpoint = model_config["llm_endpoint_name"]
+            max_tokens, temperature, _fmt, _cp = self._llm_request_params(model_config, worker_prompt_path, None, temperature_override)
+            body = {"messages": [{"role": "user", "content": prompt}], "max_tokens": max_tokens, "stream": True}
+            if temperature is not None:
+                body["temperature"] = temperature
+            ailog = AILogAttempt(ailog_new_request(worker_prompt_path), endpoint, prompt, max_tokens, temperature)
+            self._manager.record_call(endpoint)
+            from databricks.sdk import WorkspaceClient
+            reply = WorkspaceClient().api_client.do(
+                "POST", f"/serving-endpoints/{endpoint}/invocations", body=body,
+                headers={"Accept": "text/event-stream", "Content-Type": "application/json"}, raw=True)["contents"]
+            deadline = time.monotonic() + float(getattr(self, "default_timeout_seconds", None) or 600)
+            parts, pending = [], b""
+            for block in reply.iter_content(chunk_size=None):
+                if _is_thread_cancelled() or time.monotonic() > deadline:
+                    raise Exception(f"[{worker_prompt_path}] stream cancelled or timed out")
+                pending += block
+                *lines, pending = pending.split(b"\n")
+                for line in lines:
+                    line = line.decode("utf-8", "replace").strip()
+                    if not line.startswith("data:") or line[5:].strip() == "[DONE]":
+                        continue
+                    choices = json.loads(line[5:]).get("choices") or [{}]
+                    delta = (choices[0].get("delta") or {}).get("content") or ""
+                    if delta:
+                        parts.append(delta)
+                        if on_chunk:
+                            on_chunk(delta, lambda t: InspireAIGate.unmask(t, withheld))
+            text = "".join(parts)
+            if not text.strip():
+                raise ValueError(f"{worker_prompt_path} streamed an empty reply")
+            ailog.settle("success", text)
+            text = InspireAIGate.unmask(text, withheld)
+            _score, _why, text = extract_honesty_score(text, self.logger)
+            end_message, end_payload = self._build_success_status(worker_prompt_path, step_name, text, None)
+            self._emit_status(prompt_name=worker_prompt_path, step_name=step_name, status="ended_success",
+                              message=end_message, result_json=end_payload)
+            return text
+        except Exception as e:
+            if ailog is not None:
+                ailog.settle(ailog_status_for_error(e), redact_error(e, max_chars=300))
+            self._end_attempt(worker_prompt_path, step_name, "ended_warning", f"{worker_prompt_path} stream failed; standard call follows",
+                              {"step_name": step_name, "error": redact_error(e, max_chars=300)})
             raise
 
     # --- START OF MODIFICATIONS ---
@@ -38183,6 +38278,7 @@ class DatabricksInspire:
         assessment = uc.get('elite_assessment')
         return {
             "use_case_id": _s('No'),
+            "stream_id": _s('stream_id') or _s('No'),
             "business_domain": _s('Business Domain'),
             "subdomain": _s('Subdomain'),
             "usecase": self._shown_title(uc),
@@ -58820,6 +58916,89 @@ Only include entries for subdomains that need renaming. Start your response with
         return (self._prompt_overhead_chars("BASE_USE_CASE_GEN_PROMPT") + len(QUALITY_GATE_HIGH)
                 + sum(len(str(text or "")) for text in context_texts))
 
+    @staticmethod
+    def _stable_use_case_id(row: dict, batch_prefix: str, used_ids: set) -> str:
+        """AI-<batch_prefix>-U<n> from the model's own number; a repeat gets _2, _3 ... (one rule for stream and renumber)."""
+        use_case_num = str(row['No']).split('-')[-1]
+        new_id, suffix = f"AI-{batch_prefix}-U{use_case_num}", 2
+        while new_id in used_ids:
+            new_id, suffix = f"AI-{batch_prefix}-U{use_case_num}_{suffix}", suffix + 1
+        used_ids.add(new_id)
+        return new_id
+
+    def _emit_use_case_card(self, row: dict):
+        self._emit_pipeline_status(
+            stage_name="Use Case Generation",
+            step_name=f"Use case {row.get('No', 'UNKNOWN')}",
+            sub_step_name=str(row.get('Name', ''))[:120],
+            message=f"Use case discovered: {row.get('No', 'UNKNOWN')}",
+            status="ended_success",
+            result_json={"use_cases": [self._build_use_case_step_payload(row)]})
+
+    def _renumber_batch_rows(self, parsed_rows: list, batch_num, batch_prefix: str, emitted_ids: set) -> list:
+        """Give each row its stable batch id (stream_id is set once) and show a card for every row not streamed yet."""
+        used_ids = set()
+        _text_detail = "compact" if discover_flag_on("discover_full_text_selected_only") else "full"
+        for row in parsed_rows:
+            row['text_detail'] = _text_detail
+            try:
+                new_id = self._stable_use_case_id(row, batch_prefix, used_ids)
+                row['No'] = new_id
+                row.setdefault('stream_id', new_id)
+                row['batch'] = batch_num
+            except Exception as e:
+                self.logger.warning(f"Failed to re-number row: {redact_error(e)}")
+                row['batch'] = batch_num
+            if row.get('No') not in emitted_ids:
+                try:
+                    self._emit_use_case_card(row)
+                except Exception as e:
+                    self.logger.warning(f"Could not show use case {row.get('No')}: {redact_error(e)}")
+        return parsed_rows
+
+    def _generate_use_case_reply(self, prompt_vars: dict, batch_num, batch_prefix: str, validation_schema: list, log_prefix: str,
+                                 emitted_ids: set, temperature_override=None, skip_cache=False) -> str:
+        """The use case generation reply. It is read as a stream and every use case is shown the moment its CSV record closes;
+        a stream error or a reply cut inside a record falls back to the standard call, which completes the batch."""
+        step_name, prompt_path = f"Batch_{batch_num}", "BASE_USE_CASE_GEN_PROMPT"
+        splitter, state, used_ids = CsvRecordSplitter(), {"header": None, "rows": 0}, set()
+
+        def on_record(record):
+            if state["header"] is None:
+                if re.match(r'^\s*"?No"?\s*,', record, re.IGNORECASE):
+                    state["header"] = record
+                return
+            rows = self._parse_llm_csv_response(f"{state['header']}\n{record}", log_prefix)
+            if len(rows) != 1:
+                return
+            row = rows[0]
+            state["rows"] += 1
+            row['No'] = row['stream_id'] = self._stable_use_case_id(row, batch_prefix, used_ids)
+            row['batch'] = batch_num
+            if not self._validate_use_case_tables([row], validation_schema, log_prefix)[2]:
+                return
+            self._emit_use_case_card(row)
+            emitted_ids.add(row['No'])
+
+        def on_chunk(chunk, clean):
+            for record in splitter.feed(chunk):
+                on_record(clean(record))
+
+        try:
+            text = self.ai_agent.stream_worker(step_name, prompt_path, prompt_vars,
+                                               temperature_override=temperature_override, on_chunk=on_chunk)
+            for record in splitter.finish():
+                on_record(record)
+            full = self._parse_llm_csv_response(clean_csv_response(text), log_prefix) if text else []
+            if splitter.cut or state["rows"] < len(full):
+                raise ValueError(f"streamed reply is cut ({state['rows']} of {len(full)} use cases closed)")
+            return text
+        except Exception as e:
+            self.logger.warning(f"{log_prefix} Streaming the use case reply did not complete ({redact_error(e)}); using the standard call")
+            return self.ai_agent.run_worker(
+                step_name=step_name, worker_prompt_path=prompt_path, prompt_vars=prompt_vars,
+                response_schema=None, temperature_override=temperature_override, skip_cache=skip_cache)
+
     def _process_batch_with_retry(self, column_details: list, batch_num, business_context: str = "", strategic_initiative: str = "", value_chain: str = "", revenue_model: str = "", max_attempts: int = 3, previous_use_cases_feedback: str = "", temperature_override: float = None, industry: str = "", skip_cache: bool = False) -> list:
         """
         Process a batch of column details to generate use cases with retry logic.
@@ -59172,14 +59351,14 @@ The user's Generation Instructions set this goal as the scope of the portfolio. 
 
                 self.logger.info(f"⏳ {log_prefix} Sending batch to use case generation prompt...")
                 self.logger.info(f"⏳ {log_prefix} Waiting for LLM response (may take 3-5 min)...")
-                response_raw = self.ai_agent.run_worker(
-                    step_name=f"Batch_{batch_num}",
-                    worker_prompt_path="BASE_USE_CASE_GEN_PROMPT",
-                    prompt_vars=prompt_vars,
-                    response_schema=None,
-                    temperature_override=temperature_override,
-                    skip_cache=(attempt > 1 or skip_cache)
-                )
+                batch_prefix = f"{batch_num:02d}" if isinstance(batch_num, int) else str(batch_num)
+                validation_schema = list(getattr(self, "_business_column_details_global", None) or []) + list(current_column_details)
+                if additional_related_columns:
+                    validation_schema = validation_schema + additional_related_columns
+                emitted_ids = set()
+                response_raw = self._generate_use_case_reply(
+                    prompt_vars, batch_num, batch_prefix, validation_schema, log_prefix, emitted_ids,
+                    temperature_override=temperature_override, skip_cache=(attempt > 1 or skip_cache))
                 inspire_llm_answer(response_raw, f"Use case generation {log_prefix}")
                 self.logger.info(f"✅ {log_prefix} Received LLM response, parsing CSV...")
 
@@ -59199,9 +59378,6 @@ The user's Generation Instructions set this goal as the scope of the portfolio. 
                                         f"no table was rejected, so the batch adds no use case")
                     return sub_batch_results
 
-                validation_schema = list(getattr(self, "_business_column_details_global", None) or []) + list(current_column_details)
-                if additional_related_columns:
-                    validation_schema = validation_schema + additional_related_columns
                 is_tables_valid, hallucinated_use_cases, valid_use_cases = self._validate_use_case_tables(
                     parsed_rows, validation_schema, log_prefix
                 )
@@ -59230,29 +59406,7 @@ The user's Generation Instructions set this goal as the scope of the portfolio. 
                     self._record_hallucinated_tables(self._hallucinated_table_names(hallucinated_use_cases))
                     parsed_rows = valid_use_cases
 
-                # Re-number use cases with batch prefix
-                # Handle both int and string batch_num (for retry batches)
-                if isinstance(batch_num, int):
-                    batch_prefix = f"{batch_num:02d}"  # Changed from B{batch_num:03d} to just 2-digit number
-                else:
-                    batch_prefix = str(batch_num)  # Already formatted (e.g., "RETRY_1")
-
-                used_ids = set()
-                _text_detail = "compact" if discover_flag_on("discover_full_text_selected_only") else "full"
-                for row in parsed_rows:
-                    row['text_detail'] = _text_detail
-                    try:
-                        original_id = row['No']
-                        use_case_num = original_id.split('-')[-1]
-                        new_id, suffix = f"AI-{batch_prefix}-U{use_case_num}", 2
-                        while new_id in used_ids:
-                            new_id, suffix = f"AI-{batch_prefix}-U{use_case_num}_{suffix}", suffix + 1
-                        used_ids.add(new_id)
-                        row['No'] = new_id
-                        row['batch'] = batch_num
-                    except Exception as e:
-                        self.logger.warning(f"{log_prefix} Failed to re-number row: {redact_error(e)}")
-                        row['batch'] = batch_num
+                parsed_rows = self._renumber_batch_rows(parsed_rows, batch_num, batch_prefix, emitted_ids)
 
                 self.logger.debug(f"{log_prefix} Successfully processed {inspire_plural(len(parsed_rows), 'use case')} on attempt {attempt}")
 
