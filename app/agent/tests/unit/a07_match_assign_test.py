@@ -90,3 +90,19 @@ def test_the_existing_match_phase_one_is_untouched(agent_ns):
     cls = agent_ns["DatabricksInspire"]
     for name in ("_run_match_phase_one", "_run_match_accept", "_match_normal_steps"):
         assert callable(getattr(cls, name))
+
+
+# F4 (review of 1102a6ea9): the support rule stems words on table, column and comment names
+def test_the_original_text_is_supported_by_both_planned_tables(agent_ns):
+    from a07_match_parity_test import TABLES, TEXT
+    got = assign(agent_ns, {"ref": "r1", "text": TEXT, "tables": list(TABLES)})["r1"]
+    assert got["status"] == "assigned"
+    assert got["tables"] == TABLES, "customers~customer and order amount~order_amount support both planned tables"
+    assert got["dropped_tables"] == []
+
+
+def test_must_fail_text_with_no_word_tied_to_any_planned_table_has_no_supporting_data(agent_ns):
+    from a07_match_parity_test import TABLES
+    got = assign(agent_ns, {"ref": "r9", "text": "Forecast satellite orbit telemetry drift next quarter", "tables": list(TABLES)})["r9"]
+    assert got["status"] == "no supporting data"
+    assert got["tables"] == []

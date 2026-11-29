@@ -17,7 +17,7 @@ import pytest
 
 LIB = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "agent", "inspire_lib.py")
 
-TEXT = "Predict which customers in each region reduce their order amount"
+TEXT = "Predict which customers will reduce their order amount next quarter"
 TABLES = ["main.sales.orders", "main.sales.customers"]
 COLUMNS = [("main", "sales", "orders", "order_id", "bigint", ""), ("main", "sales", "orders", "amount", "double", "order amount"),
            ("main", "sales", "orders", "customer_id", "bigint", ""), ("main", "sales", "customers", "customer_id", "bigint", ""),
