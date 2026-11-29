@@ -297,17 +297,18 @@ def _notice_of(labels, row):
 def test_a_good_quality_export_names_only_untranslated_fields_it_has_a_column_for(export_ns):
     labels, headers, row = _notice_rows(export_ns)
     assert labels["elite_cadence"] not in headers
-    assert _notice_of(labels, row) == f"{labels['untranslated_notice']}: {labels['statement']}"
+    assert _notice_of(labels, row) == f"{labels['untranslated_notice']}: {labels['statement']}, {labels['measures_of_success']}, {labels['kpis']}"
 
 
-def test_an_ultra_high_export_names_every_untranslated_field_it_shows(export_ns):
+def test_an_ultra_high_export_does_not_name_dropped_elite_fields(export_ns):
     from v120_artifacts_support import elite_assessment
     labels, headers, row = _notice_rows(export_ns, elite_status="ELITE", elite_score=8.8, elite_assessment=elite_assessment(),
                                         measures_of_success=["Stockouts fall"], kpis=["Stockout rate"])
-    assert labels["elite_cadence"] in headers
+    assert labels["elite_cadence"] not in headers
     notice = _notice_of(labels, row)
-    for key in ("statement", "elite_cadence", "elite_decision"):
-        assert labels[key] in notice, key
+    assert labels["statement"] in notice
+    for key in ("elite_cadence", "elite_decision"):
+        assert labels[key] not in notice, key
 
 
 def test_a_good_quality_csv_file_does_not_name_ultra_high_fields(export_ns):

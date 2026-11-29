@@ -71,10 +71,9 @@ def test_a_data_filter_reads_its_own_use_case_scope_even_when_the_run_global_is_
 
 
 
-def test_the_excel_carries_the_picked_filter_column_from_the_use_cases_own_scope_when_the_run_global_is_empty(scoped):
+def test_the_export_carries_no_filter_column_even_when_the_use_cases_own_scope_has_one(scoped):
     own = scoped["parse_table_scopes"](json.dumps(scope(SALES, ["sku", "product"], [{"column": "product", "op": "=", "values": ["Tokyo Tidbits"]}])))
     assert scoped["INSPIRE_TABLE_SCOPES"] == {}, "the run's Table Scope is empty"
     uc = use_case("N01-U01", [SALES], _data_filter_scopes=own)
     headers, rows, _numeric = make_inspire(scoped)._catalog_export_table({"Sales": [uc]}, {}, "English")
-    assert "product" in headers, headers
-    assert rows and rows[0][headers.index("product")] == "Tokyo Tidbits", rows[0]
+    assert "product" not in headers and rows, headers  # REQ-466: the export carries no filter column

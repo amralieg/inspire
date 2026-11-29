@@ -54514,13 +54514,15 @@ Only include entries for subdomains that need renaming. Start your response with
             return bool(str(t.get(self._DISPLAY_VALUE_KEYS[value]) or "").strip())
         return all(str(t.get(self._ALIGNMENT_VALUE_KEYS[part]) or "").strip() for part in (p.strip() for p in value.split(",")) if part)
 
-    def _untranslated_notice(self, uc: dict, t: dict, language: str, export: bool = False, absent: frozenset = frozenset()) -> str:
+    def _untranslated_notice(self, uc: dict, t: dict, language: str, export: bool = False) -> str:
         if language == "English":
             return ""
-        export_only = set() if export else {column for column, _key in (TranslationService._EXPORT_REASON_TRANSLATION_FIELDS
-                                                                         + TranslationService._ELITE_OPTIONAL_TRANSLATION_FIELDS)}
+        # The CSV (export) has no column for the Below Bar and Coverage Pick reasons; the documents show them.
+        export_only = {column for column, _key in (TranslationService._EXPORT_REASON_TRANSLATION_FIELDS
+                                                   + TranslationService._ELITE_OPTIONAL_TRANSLATION_FIELDS
+                                                   + (TranslationService._BELOW_BAR_TRANSLATION_FIELDS if export else ()))}
         fields = [f for f in (uc.get("_untranslated_fields") or [])
-                  if f and f not in export_only and f not in absent and not self._shown_through_labels(uc, f, t)]
+                  if f and f not in export_only and not self._shown_through_labels(uc, f, t)]
         if not fields:
             return ""
         notice = t.get("untranslated_notice", TranslationService.ENGLISH_TRANSLATIONS["untranslated_notice"])
@@ -55425,24 +55427,13 @@ Only include entries for subdomains that need renaming. Start your response with
         "Below Bar Reason": "doc_below_bar_reason", "Suggested Grouping": "doc_suggested_group_by", "Record Level": "doc_record_level",
     }
     _EXPORT_YES_NO_KEYS = {"Y": "value_yes", "N": "value_no"}
-    _EXPORT_VALUE_DERIVED_FIELDS = ("KPI Names", "Proposed Key Results")
-
-    @classmethod
-    def _export_absent_translation_fields(cls, show_elite: bool, show_value: bool) -> frozenset:
-        absent = set()
-        if not show_elite:
-            absent.update(column for column, _key in TranslationService._ELITE_OPTIONAL_TRANSLATION_FIELDS
-                          + (TranslationService._COVERAGE_TRANSLATION_FIELD, TranslationService._FALLBACK_TRANSLATION_FIELD))
-        if not show_value:
-            absent.update(TranslationService._TRANSLATION_LIST_FIELDS + cls._EXPORT_VALUE_DERIVED_FIELDS)
-        return frozenset(absent)
 
     def _export_columns(self, show_elite: bool, show_value: bool = False, t: dict = None, language: str = "English",
-                        show_grouping: bool = False, data_filter_columns: tuple = ()) -> list:
+                        show_grouping: bool = False, data_filter_columns: tuple = (), terms: bool = True, levels: bool = True) -> list:
         english = language == "English"
         t = {} if english else (t or {})
         label = lambda key: self._doc_text(t, key, language)
-        labels = self._strategy_fact_labels(label, path_fact=False)
+        labels = self._strategy_fact_labels(label, path_fact=False) if terms else {}
         not_scored = self.NOT_SCORED_LABEL if english else label("doc_not_scored")
         missing = "N/A" if english else label("doc_not_provided")
         words = self._doc_words(t, language)
@@ -55529,7 +55520,7 @@ Only include entries for subdomains that need renaming. Start your response with
                 columns.append((header, text(source, translate=self._translate_display_value), False))
             else:
                 columns.append((header, text(source), False))
-            if key == "strategic_goals_alignment":
+            if key == "strategic_goals_alignment" and levels:
                 level_columns = self._strategy_level_columns()
                 level_getters += [get for _header, get, _numeric in level_columns]
                 columns += level_columns
@@ -55574,14 +55565,21 @@ Only include entries for subdomains that need renaming. Start your response with
             unique.append((header if count == 1 else f"{header} ({count})", get, numeric))
         return unique
 
+    # FX-56 (REQ-466): the CSV carries these columns, in this order, for every run; Markdown, JSON and the App keep their own fields.
+    _EXPORT_FIXED_HEADERS = (
+        "ID", "Rank", "Business Domain", "Subdomain", "Use Case", "Subtitle", "Inspire Score", "Statement", "Solution", "Business Value",
+        "Use Case Kind", "Kind Family", "Sponsor", "Beneficiary", "Analytics Technique", "Type", "Value estimate", "KPIs",
+        "Expected Key Results", "Measures of Success", "Financial Benefits", "Non-Financial Benefits", "Strategic Alignment", "ROI",
+        "Reusability", "Time to Value", "Data Availability", "Data Accessibility", "Architecture Fitness", "Team Skills",
+        "Domain Knowledge", "People Allocation", "Budget Allocation", "Time to Production")
+
     def _catalog_export_table(self, grouped_data: dict, t: dict = None, language: str = "English") -> tuple:
         use_cases = self._ranked_use_cases(grouped_data)
-        show_elite = any(self._has_elite_fields(uc) for uc in use_cases)
-        show_value = any(self._has_value_fields(uc) for uc in use_cases)
-        columns = self._export_columns(show_elite, show_value, t, language, show_grouping=any(uc.get("suggested_group_by") for uc in use_cases),
-                                       data_filter_columns=self._data_filter_columns(use_cases))
-        absent = self._export_absent_translation_fields(show_elite, show_value)
-        notice = lambda uc, _rank: self._untranslated_notice(uc, t or {}, language, export=True, absent=absent)
+        # The built-in names pick the fixed columns; the customer's own terms (KPIs as Measures) still head them. No level columns.
+        build = lambda lang, terms: self._export_columns(True, True, t if lang != "English" else {}, lang, terms=terms, levels=False)
+        keep = set(self._EXPORT_FIXED_HEADERS)
+        columns = [column for (english, _g, _n), column in zip(build("English", False), build(language, True)) if english in keep]
+        notice = lambda uc, _rank: self._untranslated_notice(uc, t or {}, language, export=True)
         if language != "English" and any(notice(uc, None) for uc in use_cases):
             columns = self._unique_headers(columns + [(self._doc_text(t or {}, "untranslated_notice", language), notice, False)])
         headers = [header for header, _get, _numeric in columns]
@@ -55592,10 +55590,6 @@ Only include entries for subdomains that need renaming. Start your response with
     def _data_filter_words(self, t: dict, language: str) -> dict:
         """The connector words of a Data Filters cell in this language, from the document's own translated labels."""
         return {"except": self._doc_text(t, "doc_filter_all_except", language), "more": self._doc_text(t, "doc_filter_and_more", language)}
-
-    def _data_filter_columns(self, use_cases: list) -> tuple:
-        """One Excel and CSV column per filtered column of any use case, headed by the column name; none when no use case is filtered."""
-        return tuple(data_filter_names([f for uc in use_cases for f in use_case_data_filters(self._stamp_data_filter_scopes(uc))]))
 
     @staticmethod
     def _stamp_data_filter_scopes(uc: dict) -> dict:

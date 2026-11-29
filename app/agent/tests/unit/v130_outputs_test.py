@@ -297,18 +297,14 @@ def test_the_widest_translation_header_survives_preamble_stripping(agent_ns):
 def test_export_adds_level_and_value_columns_with_customer_terms(agent_ns):
     obj = v130_obj(agent_ns)
     headers, rows, _numeric = obj._catalog_export_table(v130_portfolio())
-    at = headers.index("Strategic Goals Alignment")
-    assert headers[at + 1:at + 3] == ["Strategic Pillar", "Business Objective"]
+    for dropped in ("Strategic Goals Alignment", "Strategic Pillar", "Business Objective", "Data Foundations"):  # REQ-466
+        assert dropped not in headers, dropped
     first = dict(zip(headers, rows[0]))
-    assert first["Strategic Pillar"] == "Customer" and first["Business Objective"] == "Grow repeat purchases"
-    second = dict(zip(headers, rows[1]))
-    assert second["Strategic Pillar"] == "Operations" and second["Business Objective"] == "Cut stockouts"
     assert "Measures" in headers and "KPIs" not in headers, "the customer's KPI label renames the column"
     assert "Executive Owner" in headers and "Sponsor" not in headers
     assert first["Measures"].startswith("Repeat purchase rate (\u2191 %): baseline 23.40") and "; Basket size" in first["Measures"]
     assert first["Expected Key Results"] == "Raise repeat purchase rate from 18% to 24%; Lift basket size on repeat visits"
     assert first["Financial Benefits"] == "Margin from repeat orders driven by `units_sold`"
-    assert first["Data Foundations"] == "F1"
     assert len(headers) == len(set(h.casefold() for h in headers))
 
 
@@ -316,8 +312,8 @@ def test_export_without_v130_fields_or_customer_tree_is_unchanged(agent_ns):
     obj = make_inspire(agent_ns)
     legacy = {"Sales": [make_uc("N01-U01"), make_uc("N01-U02")]}
     headers, _rows, _numeric = obj._catalog_export_table(legacy)
-    assert headers == [h for h, _get, _numeric in obj._export_columns(False)]
-    for header in ("KPIs", "Expected Key Results", "Measures of Success", "Data Foundations", "Strategic Pillar"):
+    assert headers == list(obj._EXPORT_FIXED_HEADERS)
+    for header in ("Data Foundations", "Strategic Pillar"):
         assert header not in headers, header
     builtin = v130_obj(agent_ns, tree=False)
     builtin.strategy_tree = agent_ns["build_builtin_strategy"]("Reduce Cost, Increase Revenue")

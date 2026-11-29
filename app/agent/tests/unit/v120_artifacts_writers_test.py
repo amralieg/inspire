@@ -108,24 +108,14 @@ def test_csv_ranks_globally_and_marks_missing_scores_not_scored(ranked):
     roi = header.index("ROI")
     assert all(r[roi] == "Not scored" for r in body)
     assert body[0][header.index("Inspire Score")] == "9.0"
-    assert header[-13:] == ["Elite Status", "Verdict", "Decision", "Decision Owner", "Decision Cadence", "KPI", "Value Driver",
-                            "Evidence Columns", "Join Path", "Build Path", "Red-Team Note", "Coverage Pick Reason", "Below Bar Reason"]
-    assert header[:15] == ["ID", "Rank", "Business Domain", "Subdomain", "Use Case", "Subtitle", "Quality",
-                           "Meets your quality bar", "Inspire Score", "Elite Score", "Quality Score", "Best-of-Best Score",
-                           "Priority", "Value", "Feasibility"]
+    assert header == list(make_inspire(ranked)._EXPORT_FIXED_HEADERS)  # REQ-466: fixed columns, no elite columns
     assert [r[1] for r in body] == ["1", "2", "3", "4", "5", "6", "7", "8"]
-    pick = body[-1]
-    assert pick[header.index("Elite Status")] == "DOMAIN_COVERAGE_PICK"
-    assert pick[header.index("Elite Score")] == "Not scored"
-    assert pick[header.index("Coverage Pick Reason")].startswith("Domain coverage pick, below bar")
-    assert pick[header.index("Meets your quality bar")] == "N" and body[0][header.index("Meets your quality bar")] == "Y"
-    assert body[0][header.index("Business Priority Alignment")] == "N/A"
 
 
 def test_csv_without_elite_fields_keeps_the_base_columns(ranked):
     header = _csv_rows(ranked, {"Sales": [make_uc("N01-U01")]})[0]
     obj = make_inspire(ranked)
-    assert header == [h for h, _getter, _numeric in obj._export_columns(False)]
+    assert header == list(obj._EXPORT_FIXED_HEADERS)
     assert "Elite Score" not in header and "Elite Status" not in header and "Sponsor" in header and "Beneficiary" in header
 
 

@@ -276,8 +276,8 @@ def test_the_arabic_csv_has_arabic_headers_and_the_translated_lines(ns):
         assert english not in header
     row = rows[0]
     assert row[labels["doc_kind"]] == "توقع" and row[labels["doc_kind_family"]] == "تنبؤ"
-    assert row[labels["doc_what_we_serve"]] == "ما نقدمه بالعربية"
-    assert row[labels["doc_value_source"]] == "مصدر القيمة بالعربية"
+    for key in ("doc_what_we_serve", "doc_how_it_works", "doc_value_source"):  # REQ-466: no longer exported
+        assert labels[key] not in header, key
 
 
 def _labels(ns, language="English"):
