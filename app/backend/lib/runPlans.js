@@ -201,8 +201,27 @@ function createRunPlans(deps) {
     return { session_id: runs[0].plan.session_id, runs: after.filter((r) => seen.has(r.plan_id)).map((r) => ({ plan_id: r.plan_id, status: r.status, job_run_id: r.job_run_id ?? null })) };
   });
 
+  // The plan tables of the deferred runs that no longer exist, one information_schema read per catalog. A failed check lists none (never a guess).
+  async function missingOf(ctx, deferred) {
+    const wanted = new Map();
+    for (const r of deferred) for (const t of [...(r.plan.core_tables || []), ...(r.plan.context_tables || [])]) {
+      const [catalog, schema, name] = String(t).split('.');
+      if (catalog && schema && name) wanted.set(t, { catalog, schema, name });
+    }
+    const present = new Set();
+    const failed = new Set();
+    for (const catalog of new Set([...wanted.values()].map((w) => w.catalog))) {
+      try {
+        const got = deps.sqlResultToObjects(await sql(ctx, ctx.owner, `SELECT table_schema, table_name FROM \`${catalog.replace(/`/g, '')}\`.information_schema.tables WHERE table_schema IN (${[...new Set([...wanted.values()].filter((w) => w.catalog === catalog).map((w) => `'${w.schema.replace(/'/g, "''")}'`))].join(', ')})`));
+        for (const g of got) present.add(`${catalog}.${g.table_schema}.${g.table_name}`);
+      } catch (_) { failed.add(catalog); }
+    }
+    return (r) => [...(r.plan.core_tables || []), ...(r.plan.context_tables || [])].filter((t) => wanted.has(t) && !failed.has(wanted.get(t).catalog) && !present.has(t));
+  }
+
   async function list(ctx) {
     const mineRows = (await rows(ctx)).filter((r) => lower(r.owner) === lower(ctx.owner) && (!ctx.sessionId || r.session_id === ctx.sessionId)).sort(byPlan);
+    const missing = await missingOf(ctx, mineRows.filter((r) => r.status === 'deferred'));
     return Promise.all(mineRows.map(async (r) => {
       let progress = null;
       if (r.status === 'running' && r.job_run_id != null) {
@@ -211,7 +230,7 @@ function createRunPlans(deps) {
         progress = { life_cycle_state: state.life_cycle_state || 'UNKNOWN', result_state: state.result_state || null, state_message: state.state_message || '' };
       }
       return { plan_id: r.plan_id, session_id: r.session_id, status: r.status, job_run_id: r.job_run_id == null ? null : String(r.job_run_id), run_type: r.plan.run_type || null,
-        order: Number.isFinite(r.order) ? r.order : null, domain: r.plan.domain || '', core_tables: r.plan.core_tables || [], updated_at: r.updated_at || null, progress };
+        order: Number.isFinite(r.order) ? r.order : null, domain: r.plan.domain || '', core_tables: r.plan.core_tables || [], updated_at: r.updated_at || null, progress, missing_tables: r.status === 'deferred' ? missing(r) : [] };
     }));
   }
 

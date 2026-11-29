@@ -3485,6 +3485,9 @@ app.get('/api/inspire/usecases', requireToken, async (req, res) => {
       row.elite_assessment = row.elite_assessment ?? null;
       row.selection_flags = row.selection_flags ?? null;
       normalizeV130UseCaseFields(row);
+      // REQ-587 D587-2: the card a use case was merged into, and the cross-domain mark, for the "merged into X" note and the marker.
+      row.merged_into = row.merged_into ? String(row.merged_into) : null;
+      row.cross_domain = row.cross_domain === true || /^(true|y|yes|1)$/i.test(String(row.cross_domain ?? '').trim());
     }
     console.log(
       listAll
