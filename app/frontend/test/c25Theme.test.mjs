@@ -19,7 +19,7 @@ const OMNIGENT = {
   't-text-secondary': '#908f95',// secondary text ("Ran 1 shell command")
 };
 // Same measurement mapped to the generated-App shell palette keys.
-const SHELL = { bg: '#0f0c19', panel: '#13101d', card: '#1a1724', line: '#27292b', ink: '#f5f5f4', muted: '#908f95' };
+const SHELL = { bg: '#232327', panel: '#1e1e22', card: '#2a2a2f', line: '#707078', ink: '#f5f5f4', muted: '#a3a2a8' };
 
 const lin = (c) => { const s = c / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
