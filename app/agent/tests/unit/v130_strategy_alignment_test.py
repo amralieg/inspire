@@ -280,7 +280,7 @@ def test_standard_emits_the_kpi_query_and_deep_measures_the_baseline(agent_ns):
     assert ucs[0]["KPIs"][0]["baseline"]["value"] == 4200.0 and ucs[0]["KPIs"][0]["baseline"]["window_days"] == 90
     assert ucs[0]["KPIs"][0]["baseline"]["window_anchor"] == "newest data", "a new baseline says its window ends at the newest data"
     assert "LEAST(current_date(), (SELECT CAST(MAX(`order_date`) AS DATE) FROM `c`.`s`.`orders`)) - INTERVAL 90 DAYS" in spark.statements[0]
-    assert len(spark.statements) == 1, "identical KPI queries are measured once"
+    assert len(spark.statements) == 2, "identical KPI queries are measured once: one baseline read plus one value-guard read (a04)"
     assert re.search(r"from 4,200 \(Repeat purchase rate, last 90 days to the newest data, measured \d{4}-\d{2}-\d{2}\)",
                      ucs[0]["Financial Benefits"][0])
     assert "[TARGET]" in ucs[0]["Expected Key Results"][1]["statement"]
@@ -646,7 +646,8 @@ def test_kpi_baselines_are_measured_round_robin_and_a_capped_skip_is_logged(agen
     obj = harness(agent_ns, answers={})
     obj.discovery_type = "AI Enhanced Discovery"
     calls = []
-    obj.deep_evidence = types.SimpleNamespace(max_kpi_baselines=3, measure_kpi=lambda spec: calls.append(spec["query"]) or 7.0)
+    obj.deep_evidence = types.SimpleNamespace(max_kpi_baselines=3, measure_kpi=lambda spec: calls.append(spec["query"]) or 7.0,
+                                              measure_kpi_guards=lambda spec, scopes=None: {"status": "ok"})
     obj.logger = MagicMock()
     ucs = [{"KPIs": [{"name": f"K{i}{j}", "computable": True, "query": f"SELECT {i}{j}"} for j in (1, 2)]} for i in (1, 2, 3)]
     stats = obj._measure_kpi_baselines(ucs)
@@ -658,7 +659,8 @@ def test_kpi_baselines_are_measured_round_robin_and_a_capped_skip_is_logged(agen
     assert "3 KPI baselines were not measured: the cap on distinct KPI queries (3) was reached" in warnings
     roomy = harness(agent_ns, answers={})
     roomy.discovery_type = "AI Enhanced Discovery"
-    roomy.deep_evidence = types.SimpleNamespace(max_kpi_baselines=10, measure_kpi=lambda spec: 1.0)
+    roomy.deep_evidence = types.SimpleNamespace(max_kpi_baselines=10, measure_kpi=lambda spec: 1.0,
+                                               measure_kpi_guards=lambda spec, scopes=None: {"status": "ok"})
     roomy.logger = MagicMock()
     assert roomy._measure_kpi_baselines([{"KPIs": [{"name": "A", "computable": True, "query": "SELECT 1"}]}])["skipped"] == 0
     assert not roomy.logger.warning.call_args_list

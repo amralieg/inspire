@@ -7996,7 +7996,7 @@ class DeepEvidence:
             if self.is_policied(plan["table"]):
                 return "policied", None
             try:
-                found = self._read("deep_scan", plan["table"], inspire_deep_scan_sql(plan, scopes), scopes=scopes)
+                found = self._read("deep_scan", plan["table"], self.deep_scan_sql(plan, scopes), scopes=scopes)
                 return "ok", [row.asDict() if hasattr(row, "asDict") else dict(row) for row in found or []]
             except DeepEvidenceBudgetSpent:
                 spent.set()
@@ -8079,6 +8079,78 @@ class DeepEvidence:
             return DeepEvidence._kpi_rated_sql(spec, table_sql, conditions, scopes)
         where = f" WHERE {' AND '.join(conditions)}" if conditions else ""
         return f"SELECT {expression} AS v FROM {table_sql}{where}"
+
+    @staticmethod
+    def deep_scan_sql(plan: dict, scopes=None) -> str:
+        """ONE read-only statement for a pool table: its rows are read once into a CTE; the totals, months and segments of every
+        use case come from one GROUPING SETS aggregate, the deciles from NTILE(10) over per-entity pools, the pair overlaps from
+        one more aggregate. Never a LIMIT or a sample (R12.8)."""
+        quote, literal = inspire_quote_identifier, inspire_sql_literal
+        items = plan["use_cases"]
+        time_column, currency, entity = plan.get("time_column"), plan.get("currency_column"), plan.get("entity_column")
+        segments = list(plan.get("segment_columns") or [])[:3]
+        assert_scope_columns(plan["table"], [time_column, currency, entity, *segments,
+                                             *(name for item in items for name in (item["kpi"].get("column"), item["kpi"].get("filter_column")))], scopes)
+        source = inspire_scoped_read_source(plan["table"], scopes)
+        window = DeepEvidence._kpi_window_conditions({"time_column": time_column, "window_days": plan.get("window_days") or 730}, source) \
+            if time_column else []
+        base = [f"CAST({quote(currency)} AS STRING) AS ds_ccy" if currency else "CAST(NULL AS STRING) AS ds_ccy",
+                f"CAST({quote(time_column)} AS DATE) AS ds_day" if time_column else "CAST(NULL AS DATE) AS ds_day",
+                f"CAST(DATE_TRUNC('MONTH', {quote(time_column)}) AS DATE) AS ds_mo" if time_column else "CAST(NULL AS DATE) AS ds_mo",
+                f"CAST({quote(entity)} AS STRING) AS ds_ent" if entity else "CAST(NULL AS STRING) AS ds_ent"]
+        base += [f"CAST({quote(name)} AS STRING) AS ds_s{index}" for index, name in enumerate(segments)]
+        stack = []
+        for index, item in enumerate(items):
+            kpi = item["kpi"]
+            condition = kpi_filter_sql(kpi)
+            measure = quote(kpi["column"])
+            value = f"CAST({measure} AS DOUBLE)" if DeepEvidence.canonical_aggregate(kpi.get("aggregation")) == "SUM" \
+                else f"CASE WHEN {measure} IS NOT NULL THEN 1.0 END"
+            base += [f"COALESCE(({condition}), FALSE) AS ds_h{index}" if condition else f"TRUE AS ds_h{index}", f"{value} AS ds_m{index}"]
+            stack += [literal(item["No"]), f"ds_h{index}", f"ds_m{index}"]
+        where = f" WHERE {' AND '.join(window)}" if window else ""
+        keep = ", ".join(["ds_ccy", "ds_day", "ds_mo", "ds_ent", *(f"ds_s{index}" for index in range(len(segments)))])
+        ctes = [f"base AS (SELECT {', '.join(base)} FROM {source}{where})",
+                f"e AS (SELECT {keep}, x.ds_uc, x.ds_hit, x.ds_val FROM base LATERAL VIEW STACK({len(items)}, {', '.join(stack)}) x "
+                f"AS ds_uc, ds_hit, ds_val)"]
+
+        def select(overrides: dict, source_sql: str, tail: str = "") -> str:
+            cells = [f"{overrides.get(name) or 'CAST(NULL AS ' + _DEEP_SCAN_TYPES.get(name, 'STRING') + ')'} AS `{name}`"
+                     for name in _DEEP_SCAN_COLUMNS]
+            return f"SELECT {', '.join(cells)} FROM {source_sql}{tail}"
+
+        seg_group = [f"g{index} = 0" for index in range(len(segments))]
+        sets = ["(ds_uc, ds_ccy)", "(ds_uc, ds_ccy, ds_mo)"] + [f"(ds_uc, ds_ccy, ds_s{index})" for index in range(len(segments))]
+        grouping = ", ".join(["GROUPING(ds_mo) AS g_mo"] + [f"GROUPING(ds_s{index}) AS g{index}" for index in range(len(segments))])
+        ctes.append(
+            f"agg AS (SELECT ds_uc, ds_ccy, ds_mo, {', '.join(f'ds_s{index}' for index in range(len(segments)))}{', ' if segments else ''}{grouping}, "
+            "COUNT(*) AS n_rows, SUM(CASE WHEN ds_hit THEN 1 ELSE 0 END) AS n_hit, "
+            "SUM(CASE WHEN ds_hit AND ds_val IS NOT NULL THEN 1 ELSE 0 END) AS n_measured, SUM(CASE WHEN ds_hit THEN ds_val END) AS v_pool, "
+            "COUNT(DISTINCT CASE WHEN ds_hit THEN ds_ent END) AS n_ent, CAST(MIN(CASE WHEN ds_hit THEN ds_day END) AS STRING) AS d_first, "
+            "CAST(MAX(CASE WHEN ds_hit THEN ds_day END) AS STRING) AS d_last, "
+            "SUM(CASE WHEN ds_hit AND ds_ent IS NULL THEN 1 ELSE 0 END) AS n_null_ent "
+            f"FROM e GROUP BY GROUPING SETS ({', '.join(sets)}))")
+        segment_label = "CASE " + " ".join(f"WHEN g{index} = 0 THEN {literal(name)}" for index, name in enumerate(segments)) + " END" if segments else None
+        segment_value = "CASE " + " ".join(f"WHEN g{index} = 0 THEN ds_s{index}" for index in range(len(segments))) + " END" if segments else None
+        kind = ("CASE WHEN g_mo = 0 THEN 'month' " + (f"WHEN {' OR '.join(seg_group)} THEN 'segment' " if segments else "") + "ELSE 'total' END")
+        selects = [select({"grouping_set": kind, "uc": "ds_uc", "currency": "ds_ccy", "month": "CAST(ds_mo AS STRING)",
+                           "segment_column": segment_label, "segment_value": segment_value, "rows": "n_rows", "outcome_rows": "n_hit",
+                           "measured_rows": "n_measured", "pool": "CASE WHEN n_measured > 0 THEN v_pool END", "entities": "n_ent",
+                           "first_day": "d_first", "last_day": "d_last", "null_entity": "n_null_ent"}, "agg")]
+        if entity:
+            ctes.append("ep AS (SELECT ds_uc, ds_ccy, ds_ent, SUM(ds_val) AS v_pool FROM e WHERE ds_hit AND ds_ent IS NOT NULL "
+                        "GROUP BY ds_uc, ds_ccy, ds_ent)")
+            ctes.append("dc AS (SELECT ds_uc, ds_ccy, v_pool, NTILE(10) OVER (PARTITION BY ds_uc, ds_ccy ORDER BY v_pool DESC NULLS LAST) "
+                        "AS ds_dec FROM ep)")
+            selects.append(select({"grouping_set": "'decile'", "uc": "ds_uc", "currency": "ds_ccy", "decile": "ds_dec", "pool": "SUM(v_pool)",
+                                   "entities": "COUNT(*)"}, "dc", " GROUP BY ds_uc, ds_ccy, ds_dec"))
+        if len(items) > 1:
+            pairs = [(a, b) for a in range(len(items)) for b in range(a + 1, len(items))]
+            ctes.append(f"ov AS (SELECT {', '.join(f'SUM(CASE WHEN ds_h{a} AND ds_h{b} THEN 1 ELSE 0 END) AS p{k}' for k, (a, b) in enumerate(pairs))} FROM base)")
+            flat = ", ".join(f"{literal(items[a]['No'])}, {literal(items[b]['No'])}, p{k}" for k, (a, b) in enumerate(pairs))
+            selects.append(select({"grouping_set": "'overlap'", "uc": "o.ds_a", "other_uc": "o.ds_b", "outcome_rows": "o.ds_n"},
+                                  f"ov LATERAL VIEW STACK({len(pairs)}, {flat}) o AS ds_a, ds_b, ds_n"))
+        return "WITH " + ", ".join(ctes) + " " + " UNION ALL ".join(selects)
 
     @staticmethod
     def _kpi_window_conditions(spec: dict, table_sql: str) -> list:
@@ -12570,7 +12642,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "9514259d19ce4befbb44773e96a26507c199b1c6924103cf780033654b054e59", "size": 2040320}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "bc026444b4621f6a7e15d1f52618e6eea0623388ed8e217fa5741b76cc311322", "size": 1251}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "fe176e8f58702433fc4aab28731fccafa067239d8daac60099ccf3ed1f8a8213", "size": 262016}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b34a548ea75122a67c719adb2b6d90f60dfcc32e2358dabef860660759cf8dca", "size": 309648}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "9514259d19ce4befbb44773e96a26507c199b1c6924103cf780033654b054e59", "size": 2040320}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "bc026444b4621f6a7e15d1f52618e6eea0623388ed8e217fa5741b76cc311322", "size": 1251}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "fe176e8f58702433fc4aab28731fccafa067239d8daac60099ccf3ed1f8a8213", "size": 262016}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "a9f808d338f7ddc1d06e134bed6443163617fa4be2f4572f89351c378d018f17", "size": 309652}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -12711,76 +12783,7 @@ def inspire_deep_scan_plan(use_cases, metadata) -> dict:
     return {"plans": out, "unplanned": unplanned}
 
 
-def inspire_deep_scan_sql(plan: dict, scopes=None) -> str:
-    """ONE read-only statement for a pool table: its rows are read once into a CTE; the totals, months and segments of every
-    use case come from one GROUPING SETS aggregate, the deciles from NTILE(10) over per-entity pools, the pair overlaps from
-    one more aggregate. Never a LIMIT or a sample (R12.8)."""
-    quote, literal = inspire_quote_identifier, inspire_sql_literal
-    items = plan["use_cases"]
-    time_column, currency, entity = plan.get("time_column"), plan.get("currency_column"), plan.get("entity_column")
-    segments = list(plan.get("segment_columns") or [])[:3]
-    assert_scope_columns(plan["table"], [time_column, currency, entity, *segments,
-                                         *(name for item in items for name in (item["kpi"].get("column"), item["kpi"].get("filter_column")))], scopes)
-    source = inspire_scoped_read_source(plan["table"], scopes)
-    window = DeepEvidence._kpi_window_conditions({"time_column": time_column, "window_days": plan.get("window_days") or 730}, source) \
-        if time_column else []
-    base = [f"CAST({quote(currency)} AS STRING) AS ds_ccy" if currency else "CAST(NULL AS STRING) AS ds_ccy",
-            f"CAST({quote(time_column)} AS DATE) AS ds_day" if time_column else "CAST(NULL AS DATE) AS ds_day",
-            f"CAST(DATE_TRUNC('MONTH', {quote(time_column)}) AS DATE) AS ds_mo" if time_column else "CAST(NULL AS DATE) AS ds_mo",
-            f"CAST({quote(entity)} AS STRING) AS ds_ent" if entity else "CAST(NULL AS STRING) AS ds_ent"]
-    base += [f"CAST({quote(name)} AS STRING) AS ds_s{index}" for index, name in enumerate(segments)]
-    stack = []
-    for index, item in enumerate(items):
-        kpi = item["kpi"]
-        condition = kpi_filter_sql(kpi)
-        measure = quote(kpi["column"])
-        value = f"CAST({measure} AS DOUBLE)" if DeepEvidence.canonical_aggregate(kpi.get("aggregation")) == "SUM" \
-            else f"CASE WHEN {measure} IS NOT NULL THEN 1.0 END"
-        base += [f"COALESCE(({condition}), FALSE) AS ds_h{index}" if condition else f"TRUE AS ds_h{index}", f"{value} AS ds_m{index}"]
-        stack += [literal(item["No"]), f"ds_h{index}", f"ds_m{index}"]
-    where = f" WHERE {' AND '.join(window)}" if window else ""
-    keep = ", ".join(["ds_ccy", "ds_day", "ds_mo", "ds_ent", *(f"ds_s{index}" for index in range(len(segments)))])
-    ctes = [f"base AS (SELECT {', '.join(base)} FROM {source}{where})",
-            f"e AS (SELECT {keep}, x.ds_uc, x.ds_hit, x.ds_val FROM base LATERAL VIEW STACK({len(items)}, {', '.join(stack)}) x "
-            f"AS ds_uc, ds_hit, ds_val)"]
-
-    def select(overrides: dict, source_sql: str, tail: str = "") -> str:
-        cells = [f"{overrides.get(name) or 'CAST(NULL AS ' + _DEEP_SCAN_TYPES.get(name, 'STRING') + ')'} AS `{name}`"
-                 for name in _DEEP_SCAN_COLUMNS]
-        return f"SELECT {', '.join(cells)} FROM {source_sql}{tail}"
-
-    seg_group = [f"g{index} = 0" for index in range(len(segments))]
-    sets = ["(ds_uc, ds_ccy)", "(ds_uc, ds_ccy, ds_mo)"] + [f"(ds_uc, ds_ccy, ds_s{index})" for index in range(len(segments))]
-    grouping = ", ".join(["GROUPING(ds_mo) AS g_mo"] + [f"GROUPING(ds_s{index}) AS g{index}" for index in range(len(segments))])
-    ctes.append(
-        f"agg AS (SELECT ds_uc, ds_ccy, ds_mo, {', '.join(f'ds_s{index}' for index in range(len(segments)))}{', ' if segments else ''}{grouping}, "
-        "COUNT(*) AS n_rows, SUM(CASE WHEN ds_hit THEN 1 ELSE 0 END) AS n_hit, "
-        "SUM(CASE WHEN ds_hit AND ds_val IS NOT NULL THEN 1 ELSE 0 END) AS n_measured, SUM(CASE WHEN ds_hit THEN ds_val END) AS v_pool, "
-        "COUNT(DISTINCT CASE WHEN ds_hit THEN ds_ent END) AS n_ent, CAST(MIN(CASE WHEN ds_hit THEN ds_day END) AS STRING) AS d_first, "
-        "CAST(MAX(CASE WHEN ds_hit THEN ds_day END) AS STRING) AS d_last, "
-        "SUM(CASE WHEN ds_hit AND ds_ent IS NULL THEN 1 ELSE 0 END) AS n_null_ent "
-        f"FROM e GROUP BY GROUPING SETS ({', '.join(sets)}))")
-    segment_label = "CASE " + " ".join(f"WHEN g{index} = 0 THEN {literal(name)}" for index, name in enumerate(segments)) + " END" if segments else None
-    segment_value = "CASE " + " ".join(f"WHEN g{index} = 0 THEN ds_s{index}" for index in range(len(segments))) + " END" if segments else None
-    kind = ("CASE WHEN g_mo = 0 THEN 'month' " + (f"WHEN {' OR '.join(seg_group)} THEN 'segment' " if segments else "") + "ELSE 'total' END")
-    selects = [select({"grouping_set": kind, "uc": "ds_uc", "currency": "ds_ccy", "month": "CAST(ds_mo AS STRING)",
-                       "segment_column": segment_label, "segment_value": segment_value, "rows": "n_rows", "outcome_rows": "n_hit",
-                       "measured_rows": "n_measured", "pool": "CASE WHEN n_measured > 0 THEN v_pool END", "entities": "n_ent",
-                       "first_day": "d_first", "last_day": "d_last", "null_entity": "n_null_ent"}, "agg")]
-    if entity:
-        ctes.append("ep AS (SELECT ds_uc, ds_ccy, ds_ent, SUM(ds_val) AS v_pool FROM e WHERE ds_hit AND ds_ent IS NOT NULL "
-                    "GROUP BY ds_uc, ds_ccy, ds_ent)")
-        ctes.append("dc AS (SELECT ds_uc, ds_ccy, v_pool, NTILE(10) OVER (PARTITION BY ds_uc, ds_ccy ORDER BY v_pool DESC NULLS LAST) "
-                    "AS ds_dec FROM ep)")
-        selects.append(select({"grouping_set": "'decile'", "uc": "ds_uc", "currency": "ds_ccy", "decile": "ds_dec", "pool": "SUM(v_pool)",
-                               "entities": "COUNT(*)"}, "dc", " GROUP BY ds_uc, ds_ccy, ds_dec"))
-    if len(items) > 1:
-        pairs = [(a, b) for a in range(len(items)) for b in range(a + 1, len(items))]
-        ctes.append(f"ov AS (SELECT {', '.join(f'SUM(CASE WHEN ds_h{a} AND ds_h{b} THEN 1 ELSE 0 END) AS p{k}' for k, (a, b) in enumerate(pairs))} FROM base)")
-        flat = ", ".join(f"{literal(items[a]['No'])}, {literal(items[b]['No'])}, p{k}" for k, (a, b) in enumerate(pairs))
-        selects.append(select({"grouping_set": "'overlap'", "uc": "o.ds_a", "other_uc": "o.ds_b", "outcome_rows": "o.ds_n"},
-                              f"ov LATERAL VIEW STACK({len(pairs)}, {flat}) o AS ds_a, ds_b, ds_n"))
-    return "WITH " + ", ".join(ctes) + " " + " UNION ALL ".join(selects)
+inspire_deep_scan_sql = DeepEvidence.deep_scan_sql
 
 
 def inspire_deep_sensitivity(value_spec):
@@ -34901,7 +34904,7 @@ class StepLedger:
 
     def __init__(self, spark, logger, database, session_id):
         self.spark, self.logger, self.session_id = spark, logger, int(session_id)
-        self.table = f"{inspire_quote_qualified_name(database)}.{STEP_LEDGER_TABLE}"
+        self.ledger_table = f"{inspire_quote_qualified_name(database)}.{STEP_LEDGER_TABLE}"
         self.job_run_id = current_job_run_id()
         self.written = []
         self._entries = {}
@@ -35070,13 +35073,13 @@ class StepLedger:
         try:
             if not self._table_ready:
                 columns = ", ".join(f"`{name}` {kind}" for name, kind in STEP_LEDGER_COLUMNS)
-                self.spark.sql(f"CREATE TABLE IF NOT EXISTS {self.table} ({columns}) USING DELTA "
+                self.spark.sql(f"CREATE TABLE IF NOT EXISTS {self.ledger_table} ({columns}) USING DELTA "
                                f"{inspire_row_concurrency_sql(['`session_id`'])} COMMENT "
                                f"{inspire_sql_literal('One row per step of a Discover run: time, AI calls, tokens, retries and candidate counts.')}")
                 self._table_ready = True
             names = ", ".join(f"`{name}`" for name, _kind in STEP_LEDGER_COLUMNS)
             values = ", ".join("(" + ", ".join(self._literal(row[name], kind) for name, kind in STEP_LEDGER_COLUMNS) + ")" for row in rows)
-            inspire_retry_write_conflicts(lambda: self.spark.sql(f"INSERT INTO {self.table} ({names}) VALUES {values}"),
+            inspire_retry_write_conflicts(lambda: self.spark.sql(f"INSERT INTO {self.ledger_table} ({names}) VALUES {values}"),
                                           f"the step ledger rows of session {self.session_id}")
         except Exception as error:
             with self._lock:
@@ -35090,7 +35093,7 @@ class StepLedger:
                     later["models"] |= entry["models"]
                     later["started"] = min(later["started"] or entry["started"], entry["started"] or later["started"] or 0.0)
             try:
-                self.logger.warning(f"Step ledger {self.table} could not be written ({redact_error(error)}); rows stay buffered")
+                self.logger.warning(f"Step ledger {self.ledger_table} could not be written ({redact_error(error)}); rows stay buffered")
             except Exception:
                 pass
             return 0
@@ -35351,7 +35354,7 @@ class InspireCandidateLedger:
     def __init__(self, owner, spark, database):
         self.owner, self.spark = owner, spark
         self.session_id = int(owner.session_id)
-        self.table = f"{inspire_quote_qualified_name(database)}.{INSPIRE_CANDIDATE_TABLE}"
+        self.ledger_table = f"{inspire_quote_qualified_name(database)}.{INSPIRE_CANDIDATE_TABLE}"
         self.cands = []
         self._pending = {}
         self._last = None
@@ -35502,7 +35505,7 @@ class InspireCandidateLedger:
         try:
             if not self._table_ready:
                 columns = ", ".join(f"`{name}` {kind}" for name, kind in INSPIRE_CANDIDATE_COLUMNS)
-                self.spark.sql(f"CREATE TABLE IF NOT EXISTS {self.table} ({columns}) USING DELTA "
+                self.spark.sql(f"CREATE TABLE IF NOT EXISTS {self.ledger_table} ({columns}) USING DELTA "
                                f"{inspire_row_concurrency_sql(['`session_id`'])} COMMENT "
                                f"{inspire_sql_literal('One row per Discover candidate: its state, the history of its states, and the candidate it was merged into.')}")
                 self._table_ready = True
@@ -35512,7 +35515,7 @@ class InspireCandidateLedger:
                 values = ", ".join("(" + ", ".join(StepLedger._literal(row[name], kind) for name, kind in INSPIRE_CANDIDATE_COLUMNS) + ")" for row in chunk)
                 inspire_retry_write_conflicts(
                     lambda values=values: self.spark.sql(
-                        f"MERGE INTO {self.table} AS t USING (VALUES {values}) AS s({names}) "
+                        f"MERGE INTO {self.ledger_table} AS t USING (VALUES {values}) AS s({names}) "
                         f"ON t.session_id = s.session_id AND t.candidate_id = s.candidate_id "
                         f"WHEN MATCHED THEN UPDATE SET * WHEN NOT MATCHED THEN INSERT *"),
                     f"the candidate rows of session {self.session_id}")
@@ -35520,7 +35523,7 @@ class InspireCandidateLedger:
         except Exception as error:
             self._pending = batch
             try:
-                self.owner.logger.warning(f"Candidate table {self.table} could not be written ({redact_error(error)}); rows stay buffered")
+                self.owner.logger.warning(f"Candidate table {self.ledger_table} could not be written ({redact_error(error)}); rows stay buffered")
             except Exception:
                 pass
 
@@ -61655,11 +61658,11 @@ class JobLauncher:
         return rows[0] if rows else None
 
     # ==== Match Use Cases mode ====
-    def _match_ref(self, table: str) -> str:
-        return match_table_ref(self.inspire_database, table)
+    def _match_owned_table(self, table: str) -> str:
+        return match_owned_table(self.inspire_database, table)
 
     def _match_read(self, table: str, columns: str) -> list:
-        return self.spark.sql(f"SELECT {columns} FROM {self._match_ref(table)} WHERE session_id = :sid",
+        return self.spark.sql(f"SELECT {columns} FROM {self._match_owned_table(table)} WHERE session_id = :sid",
                               args={"sid": str(self.session_id)}).collect()
 
     def _run_match_mode(self):
@@ -61735,7 +61738,7 @@ class JobLauncher:
         inputs = inspire_match_latest_rows(self._match_read(MATCH_INPUT_TABLE, "input_no, name, description, event_at"),
                                            lambda row: int(row["input_no"]))
         if not inputs:
-            raise RuntimeError(f"No typed use cases for session {self.session_id} in {self._match_ref(MATCH_INPUT_TABLE)}; add them first.")
+            raise RuntimeError(f"No typed use cases for session {self.session_id} in {self._match_owned_table(MATCH_INPUT_TABLE)}; add them first.")
         columns = self._match_scan()
         if not columns:
             raise RuntimeError("Match Use Cases found no tables to match against: check the UC Metadata widget")
@@ -61752,7 +61755,7 @@ class JobLauncher:
                 by_table.setdefault(f"{catalog}.{schema}.{table}", []).append(column)
             batches.append((self._match_markdown(group), by_table))
         instructions = self._get_generation_instruction_for_prompt("MATCH_PIECES_PROMPT") if hasattr(self, "parsed_generation_instructions") else ""
-        insert = (f"INSERT INTO {self._match_ref(MATCH_TABLE)} (session_id, input_no, verdict, confidence, report_json, event_at) "
+        insert = (f"INSERT INTO {self._match_owned_table(MATCH_TABLE)} (session_id, input_no, verdict, confidence, report_json, event_at) "
                   "VALUES (:sid, :n, :verdict, :conf, :report, current_timestamp())")
         for row in inputs:
             number, name, description = int(row["input_no"]), str(row["name"] or ""), str(row["description"] or "")
@@ -61768,7 +61771,7 @@ class JobLauncher:
                     message = redact_error(error, max_chars=300)
                     report = {"input_no": number, "name": name, "verdict": "none", "confidence": 0, "pieces": [], "error": message}
                     step.finish("ended_error", message, dict(self._match_summary(report), error=message))
-            self.spark.sql(f"DELETE FROM {self._match_ref(MATCH_TABLE)} WHERE session_id = :sid AND input_no = :n",
+            self.spark.sql(f"DELETE FROM {self._match_owned_table(MATCH_TABLE)} WHERE session_id = :sid AND input_no = :n",
                            args={"sid": str(self.session_id), "n": number})
             self.spark.sql(insert, args={"sid": str(self.session_id), "n": number, "verdict": report["verdict"],
                                          "conf": report["confidence"], "report": json.dumps(report, ensure_ascii=False)})

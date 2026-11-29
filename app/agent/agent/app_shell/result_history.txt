@@ -476,13 +476,13 @@ MATCH_TABLE_COMMENTS = {
 }
 
 
-def match_table_ref(database, table) -> str:
+def match_owned_table(database, table) -> str:
     return f"{inspire_quote_qualified_name(database)}.{table}" if database else ""
 
 
 def match_table_create_sql(database, table) -> str:
     columns = ", ".join(f"`{name}` {kind}" for name, kind in MATCH_TABLE_COLUMNS[table])
-    return (f"CREATE TABLE IF NOT EXISTS {match_table_ref(database, table)} ({columns}) USING DELTA "
+    return (f"CREATE TABLE IF NOT EXISTS {match_owned_table(database, table)} ({columns}) USING DELTA "
             f"{inspire_row_concurrency_sql(['`session_id`', '`input_no`'])} COMMENT {inspire_sql_literal(MATCH_TABLE_COMMENTS[table])}")
 
 
