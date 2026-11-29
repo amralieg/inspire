@@ -216,7 +216,7 @@ export default function DomainsStep({ draft, setDraft, settings, onReady }) {
               <input aria-label="New domain name" value={newName} onChange={(e) => { setNewName(e.target.value); setAddError(''); }} className="rounded-lg border border-border px-2 py-1 text-sm" />
               <button type="button" className={BTN} onClick={tryAdd}>Add</button>
               <button type="button" className={BTN} onClick={() => { setAdding(false); setAddError(''); }}>Cancel</button>
-              {addError && <p role="alert" className="w-full text-sm text-error-fg">{addError}</p>}
+              {addError && <PlainMessage role="alert" text={addError} className="w-full text-sm text-error-fg" />}
             </div>
           ) : <button type="button" className={BTN} onClick={() => setAdding(true)}>Add domain</button>}
           <p className="text-sm text-text-primary">{plural(domains.length, 'domain')}, {plural(subCount, 'subdomain')}, {plural(total, 'table')}</p>

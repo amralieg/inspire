@@ -3,6 +3,7 @@ import { ListChecks } from 'lucide-react';
 import { cancelRun, listRuns, promptCacheText, startRun } from '../lib/runPlanClient';
 import Button from '../components/ui/Button';
 import UiPageHeader from '../components/ui/PageHeader';
+import { PlainMessage } from '../components/TechnicalDetails';
 import { FRAME } from '../lib/layout';
 
 // REQ-587 G5/G6: the runs of a session. The queue (at most 2 running, a failed or cancelled run frees its slot) lives in the backend; this page shows states.
@@ -92,7 +93,7 @@ export default function RunsPage({ settings, sessionId = '', onOpen }) {
   return (
     <div className={`${FRAME} space-y-4`}>
       <UiPageHeader icon={ListChecks} title="Runs" subtitle="At most two run at a time; the rest wait their turn." />
-      {error && <p role="alert" className="text-[12px] text-error-fg">{error}</p>}
+      {error && <PlainMessage role="alert" text={error} className="text-[12px] text-error-fg" />}
       {loaded && !runs.length && !error && <p className="text-[12px] text-text-secondary">No runs yet.</p>}
       {SECTIONS.map((section) => {
         const rows = runs.filter((r) => section.states.includes(r.status));
