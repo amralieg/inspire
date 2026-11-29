@@ -73,15 +73,24 @@ const CTX = (extra = {}) => ({ inspireDatabase: S.APP_DB, warehouseId: S.APP_WAR
 const queued = (n, session = '5001', extra = {}) => ({ plan_id: `p-${n}`, session_id: session, plan_json: JSON.stringify(planOf(n, session, extra)), status: 'queued', owner: PERSON, launch_json: '{}', job_run_id: null, updated_at: '2026-11-28T10:00:00Z' });
 const seed = (db, rows, key = S.APP_DB) => { db.dbs[key] = rows; };
 
-test('T-587-UI-09 d9-1: list() gives a running run done and total next to its state, read from "n of N" (must-fail on the base)', async () => {
+test('T-587-UI-09 d9-1: list() gives a running run done and total next to its state, read from its step rows (synced by d13 from the "n of N" state_message)', async () => {
   const db = stores();
   seed(db, [{ ...queued(1), status: 'running', job_run_id: '801' }, { ...queued(2), status: 'running', job_run_id: '802' }]);
-  const f = fakeDeps(db, { runStates: { 801: { life_cycle_state: 'RUNNING', state_message: 'Labelling 3 of 10 tables' }, 802: { life_cycle_state: 'RUNNING', state_message: 'In run' } } });
+  const f = fakeDeps(db, { runStates: { 801: { life_cycle_state: 'RUNNING' }, 802: { life_cycle_state: 'RUNNING' } } });
+  const run = f.deps.executeSql;
+  f.deps.executeSql = async (h, t, w, statement, parameters) => {
+    if (/__inspire_step/.test(statement)) {
+      const cols = ['step_id', 'session_id', 'stage_name', 'status', 'plan_id', 'last_updated'];
+      const rows = [['a', '5001', 'Discover', 'ended_success', 'p-1', '2026-11-28T10:01:00Z'], ['b', '5001', 'Score', 'running', 'p-1', '2026-11-28T10:02:00Z']];
+      return S.sqlResult(cols, rows);
+    }
+    return run(h, t, w, statement, parameters);
+  };
   const got = await mod().createRunPlans(f.deps).list(CTX());
   assert.equal(got[0].progress.life_cycle_state, 'RUNNING');
-  assert.equal(got[0].progress.done, 3, 'done');
-  assert.equal(got[0].progress.total, 10, 'total');
-  assert.equal(got[1].progress.done, 0, 'no "n of N" means 0 of 0');
+  assert.equal(got[0].progress.done, 1, 'done');
+  assert.equal(got[0].progress.total, 2, 'total');
+  assert.equal(got[1].progress.done, 0, 'no step rows means 0 of 0');
   assert.equal(got[1].progress.total, 0);
 });
 
