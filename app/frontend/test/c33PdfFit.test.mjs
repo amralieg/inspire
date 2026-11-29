@@ -140,3 +140,56 @@ test('REQ-593 D1 D2: each PDF page is A4, every text run has contrast >= 4.5:1, 
     }
   } finally { await browser.close(); }
 });
+
+// REQ-593 D3 D13 D14: the PDF ends with an infographic page of four labelled parts, each with its own graphic, unless args.includeInfographic is false.
+const IG_PARTS = ['what', 'why', 'benefit', 'value'];
+test('REQ-593 D3 D13 D14: the PDF has an infographic page (What, Why we do it, Benefit, Value; each with a graphic) by default, and not when switched off', () => {
+  const pages = agentPdf.agentPdfPages(ARGS);
+  const ig = pages.filter((p) => p.kind === 'infographic');
+  assert.equal(ig.length, 1, 'one infographic page by default');
+  assert.equal(pages.at(-1).kind, 'infographic', 'appended last');
+  const svg = ig[0].svg;
+  for (const k of IG_PARTS) assert.match(svg, new RegExp(`data-ig="${k}"`), `part ${k}`);
+  for (const label of ['What', 'Why we do it', 'Benefit', 'Value']) assert.ok(svg.includes(`>${label}<`), `label ${label}`);
+  for (const k of IG_PARTS) {
+    const part = new RegExp(`<div class="igbox" data-ig="${k}">([\\s\\S]*?)<!--/ig-->`).exec(svg)?.[1] || '';
+    assert.match(part, /class="iggfx"/, `part ${k} has its graphic`);
+    assert.match(part, /<svg|class="igbar"|class="igflow"/, `part ${k} graphic is an icon, bar or flow`);
+  }
+  assert.match(svg, /class="igtile"/, 'icon + number tiles');
+  assert.match(svg, /class="igflow"/, 'a flow');
+  assert.ok(/data-ig="value"[\s\S]*?Not calculated yet/.test(svg), 'no value: "Not calculated yet"');
+  const off = agentPdf.agentPdfPages({ ...ARGS, includeInfographic: false });
+  assert.equal(off.filter((p) => p.kind === 'infographic').length, 0, 'switched off');
+  assert.equal(agentPdf.agentPdfPages({ ...ARGS, includeInfographic: true }).at(-1).kind, 'infographic');
+});
+
+// REQ-593 D12: in the browser, boxes in one row share top and height, boxes in one column share left and width (infographic boxes and every stat tile row).
+test('REQ-593 D12: PDF boxes in one row share top and height; boxes in one column share left and width', { timeout: 300000 }, async () => {
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 794, height: 1123 } });
+    const all = agentPdf.agentPdfPages(ARGS);
+    assert.ok(all.some((p) => p.kind === 'infographic'), 'the infographic page exists');
+    for (const p of all) {
+      await page.setContent(`<html><body style="margin:0">${p.svg}</body></html>`);
+      await page.evaluate(() => { const d = document.querySelector('foreignObject').firstElementChild; document.body.innerHTML = ''; document.body.appendChild(d); });
+      const bad = await page.evaluate(() => {
+        const groups = [...document.querySelectorAll('.igbox, table.stats tr')].map((el) => [...(el.matches('tr') ? el.children : [el])]);
+        const boxes = [...document.querySelectorAll('.igbox')].map((e) => e.getBoundingClientRect());
+        const rows = []; const cols = [];
+        for (const g of groups.filter((x) => x.length > 1)) { const r = g.map((e) => e.getBoundingClientRect()); rows.push(r); }
+        const by = (key, list) => { const o = {}; for (const r of list) (o[Math.round(r[key])] ||= []).push(r); return Object.values(o); };
+        const out = [];
+        for (const r of rows) if (new Set(r.map((b) => Math.round(b.top))).size > 1 || new Set(r.map((b) => Math.round(b.height))).size > 1) out.push('row top/height');
+        for (const g of by('top', boxes)) if (new Set(g.map((b) => Math.round(b.height))).size > 1) out.push('igbox row height');
+        for (const g of by('left', boxes)) if (new Set(g.map((b) => Math.round(b.width))).size > 1) out.push('igbox column width');
+        cols.length = 0;
+        return out;
+      });
+      assert.deepEqual(bad, [], `${p.kind} page`);
+      if (p.kind === 'infographic') assert.equal(await page.evaluate(() => document.querySelectorAll('.igbox').length), 4);
+    }
+  } finally { await browser.close(); }
+});
