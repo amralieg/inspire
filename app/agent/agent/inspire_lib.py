@@ -9312,6 +9312,7 @@ class DataLoader:
         self._person_relations = []  # REQ-373: the joins the person drew, each an 8-tuple as foreign_key_graph holds it
         self._removed_relations = set()  # REQ-584: joins the person removed; never put back by inference or declared keys
         self._person_fk = set()  # the same 8-tuples once they sit in foreign_key_graph (neither inferred nor declared)
+        self._link_sources = {}  # REQ-587 G2: run-plan join -> its source (declared | name | user)
         self._join_inferred_schemas = set()
         self._join_inference_lock = threading.Lock()
         self.sampled_tables = {}
@@ -10158,6 +10159,19 @@ class DataLoader:
             self._person_relations = [tuple(str(part).lower() for part in join) for join in (joins or [])]
             self._removed_relations = {tuple(str(part).lower() for part in join) for join in (removed or [])}
             self._apply_person_relationships()
+
+    def set_plan_relationships(self, links, removed=()):
+        """REQ-587 G2: seeds the graph with the run plan's links, keeping each link's source (declared | name | user), and keeps the plan's
+        removed pairs out of the graph. Rides the person-join path, which already survives every constraint load and skips inference."""
+        def join(link):
+            return tuple(str(part).lower() for part in (*str(link["from"]).split(".")[:4], *str(link["to"]).split(".")[:4]))
+        joins = [join(link) for link in links or []]
+        self._link_sources = {join(link): link.get("source") for link in links or []}
+        self.set_person_relationships(joins, [join(link) for link in removed or []])
+
+    def link_source(self, rel):
+        """REQ-587 G2: the plan source (declared | name | user) of a join the run plan seeded, else None."""
+        return (getattr(self, "_link_sources", None) or {}).get(tuple(str(part).lower() for part in rel))
 
     @staticmethod
     def _is_removed_relation(rel, removed):
