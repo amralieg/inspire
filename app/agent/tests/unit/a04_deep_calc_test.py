@@ -518,9 +518,9 @@ def test_20_the_shortlist_step_attaches_each_card_logs_and_never_raises(ns):
 
 def test_21_the_run_calculates_the_shortlist_right_after_selection(ns):
     source = "\n".join(code_cells(AGENT_NB))
-    body = next(chunk for chunk in source.split("\n    def run(self):")[1:] if "PASS 1: Generating initial use cases" in chunk)
+    body = next(chunk for chunk in source.split("\n    def _run_core(self):")[1:] if "PASS 1: Generating initial use cases" in chunk)  # REQ-587 G5: the stages run in _run_core
     body = body.split("\n    def ")[0]
-    selection = body.find('InspireCandidateLedger.at(self, "advance", "Selection"')
-    deep = body.find("self._deep_calculate_shortlist(final_consolidated_use_cases, _schema_for_quality)")
-    dropped = body.find("del _schema_for_quality")
+    selection = body.find("self._advance_eligible(ucs)")  # 447cc85a5 + G5: the Selection ledger step runs in _advance_eligible inside the _select hook
+    deep = body.find("self._deep_calculate_shortlist(final_consolidated_use_cases, _stage_schema)")
+    dropped = body.find("del _stage_schema")
     assert 0 <= selection < deep < dropped, "the shortlist is known after Selection; the deep step runs there, before the schema is freed"
