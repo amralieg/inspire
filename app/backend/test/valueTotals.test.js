@@ -62,8 +62,11 @@ function fakeWarehouse(state) {
       const sent = body ? JSON.parse(body) : {};
       const parameters = (sent.parameters || []).map((p) => ({ name: p.name, value: p.value }));
       state.sent.push({ sql: String(sent.statement || ''), parameters });
-      const { columns, rows } = answer(String(sent.statement || ''), parameters);
       res.setHeader('Content-Type', 'application/json');
+      if (state.missing && /__inspire_session\b/.test(String(sent.statement || ''))) {
+        return res.end(JSON.stringify({ statement_id: 's', status: { state: 'FAILED', error: { message: '[TABLE_OR_VIEW_NOT_FOUND] The table or view c.s.__inspire_session cannot be found.' } } }));
+      }
+      const { columns, rows } = answer(String(sent.statement || ''), parameters);
       res.end(JSON.stringify({ statement_id: 's', status: { state: 'SUCCEEDED' }, manifest: { schema: { columns: columns.map((name) => ({ name })) }, total_chunk_count: 1 }, result: { data_array: rows } }));
     });
   });
@@ -85,7 +88,7 @@ const get = async (route) => {
   const resp = await fetch(`${inspire.url}${route}`, { headers: { 'x-forwarded-email': 'person@example.com', 'x-forwarded-access-token': 'person-token' } });
   return { status: resp.status, body: await resp.json() };
 };
-const set = (patch) => Object.assign(state, { answersBySession: {}, sessions: [], useCases: [], noTable: [] }, patch);
+const set = (patch) => Object.assign(state, { answersBySession: {}, sessions: [], useCases: [], noTable: [], missing: false }, patch);
 const usd = (totals) => totals.find((t) => t.currency === 'USD');
 
 test('a run of 4 use cases: calculated, saved-not-calculated, rule estimate, nothing', async () => {
@@ -135,6 +138,22 @@ test('more sessions than the cap sets truncated and reads only the cap', async (
   const { body } = await get(`/api/inspire/value/totals?${QUERY}`);
   assert.equal(body.truncated, true);
   assert.equal(body.runs.length, CAP);
+});
+
+test('a first-run database (no session table) answers 200 with no runs and first_run, never the SQL error', async () => {
+  set({ missing: true });
+  const res = await fetch(`${inspire.url}/api/inspire/value/totals?${QUERY}`, { headers: { 'x-forwarded-email': 'person@example.com', 'x-forwarded-access-token': 'person-token' } });
+  const text = await res.text();
+  const body = JSON.parse(text);
+  assert.equal(res.status, 200, text);
+  assert.deepEqual(body.runs, []);
+  assert.equal(body.first_run, true);
+  assert.deepEqual(body.all, VT.mergedRunValueOf([]));
+  assert.ok(!body.truncated);
+  assert.ok(!text.includes('TABLE_OR_VIEW_NOT_FOUND'), text);
+  const est = await get(`/api/inspire/value/estimates?${QUERY}`);
+  assert.equal(est.status, 200, JSON.stringify(est.body));
+  assert.equal(est.body.first_run, true);
 });
 
 test('by_verb sums per currency and verb', async () => {
