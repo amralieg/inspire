@@ -23,15 +23,15 @@ function darkBlock() {
 }
 
 const TARGET = {
-  't-bg': '#0f0c19',
-  't-surface': '#1a1724',
-  't-bg-subtle': '#25232e',
-  't-panel': '#13101d',
-  't-border': '#27292b',
+  't-bg': '#232327',
+  't-surface': '#2a2a2f',
+  't-bg-subtle': '#313137',
+  't-panel': '#1e1e22',
+  't-border': '#707078',
   't-input-bg': '#ffffff26',
 };
 
-test('app dark surface tokens equal the Omnigent dark values', () => {
+test('app dark surface tokens equal the D-UI10-DARK grey palette', () => {
   const t = darkBlock();
   for (const [k, v] of Object.entries(TARGET)) assert.equal(t[k], v, k);
 });

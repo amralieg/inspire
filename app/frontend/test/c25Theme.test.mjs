@@ -10,13 +10,14 @@ const PALETTES = JSON.parse(readFileSync(join(HERE, '..', '..', 'agent', 'agent'
 
 // Source: pixels sampled from the running Omnigent window, 26 Nov 2026
 // (screencapture -l, see results/c25_theme_omnigent.md). Token name -> measured hex.
+// App tokens moved to the lighter D-UI10-DARK grey palette (d26, T-G-08); the shell palettes below still pin the Omnigent samples.
 const OMNIGENT = {
-  't-bg': '#0f0c19',            // main page background
-  't-panel': '#13101d',         // sidebar / side panel
-  't-surface': '#1a1724',       // composer and raised cards
-  't-border': '#27292b',        // card and table border
-  't-text-primary': '#f5f5f4',  // body text
-  't-text-secondary': '#908f95',// secondary text ("Ran 1 shell command")
+  't-bg': '#232327',
+  't-panel': '#1e1e22',
+  't-surface': '#2a2a2f',
+  't-border': '#707078',
+  't-text-primary': '#f5f5f4',
+  't-text-secondary': '#a3a2a8',
 };
 // Same measurement mapped to the generated-App shell palette keys.
 const SHELL = { bg: '#0f0c19', panel: '#13101d', card: '#1a1724', line: '#27292b', ink: '#f5f5f4', muted: '#908f95' };
