@@ -43,13 +43,13 @@ def _planned(agent_ns, tmp_path, plan, existing):
     obj = _obj(agent_ns, tmp_path, _row(plan))
     obj.spark = _CatalogSpark(_row(plan), existing)
     seen = []
-    inner = obj._filter_business_tables
+    inner = obj._plan_scope
 
     def spy(cols, **kw):
         seen.append({c[2] for c in cols})
         return inner(cols, **kw)
 
-    obj._filter_business_tables = spy
+    obj._plan_scope = spy
     obj.scanned = seen
     handler = _Capture()
     obj.logger.addHandler(handler)
