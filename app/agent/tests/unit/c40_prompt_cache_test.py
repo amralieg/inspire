@@ -187,3 +187,26 @@ def test_picture_check_calls_a_system_ai_model_through_unity_gateway(agent_ns, m
         "choices": [{"message": {"content": json.dumps(YES)}}]}
     assert _image_round(inst)["checks"][ASSET][0]["status"] == "done"
     assert [(path, body.get("model")) for path, body in sent] == [("/ai-gateway/mlflow/v1/chat/completions", "system.ai.claude-sonnet-4-6")]
+
+
+@pytest.mark.parametrize("endpoint, path, model", [
+    ("system.ai.claude-sonnet-4-6", "/ai-gateway/mlflow/v1/chat/completions", "system.ai.claude-sonnet-4-6"),
+    ("databricks-claude-sonnet-4-6", "/serving-endpoints/databricks-claude-sonnet-4-6/invocations", None),
+])
+def test_stream_worker_sends_cacheable_messages_through_the_chat_route(agent_ns, monkeypatch, endpoint, path, model):
+    """REQ-591 stream: same prompt shape (cache_control, no literal break marker) and same route as _llm_chat_invoke."""
+    from g591_stream_worker_test import _agent, _sse, _split_mid_line
+    agent = _agent(agent_ns, monkeypatch, _split_mid_line(_sse(["hello ", "world\n"])), [])
+    agent._manager.build_full_cascade = lambda prompt_name: [{"llm_endpoint_name": endpoint}]
+    agent._load_and_format_prompt = lambda path_, vars_: "STABLE" + agent_ns["PROMPT_CACHE_BREAK"] + "TAIL"
+    sent = []
+    inner = agent_ns["_llm_chat_client"](30).api_client.do
+    api = types.SimpleNamespace(do=lambda method, url, body=None, headers=None, raw=False: sent.append((method, url, body, headers)) or inner())
+    monkeypatch.setitem(agent_ns, "_llm_chat_client", lambda timeout_seconds: types.SimpleNamespace(api_client=api))
+    agent.stream_worker("S", "P", {})
+    method, url, body, headers = sent[0]
+    assert method == "POST" and url == path and body.get("model") == model
+    assert body["stream"] is True and headers["Accept"] == "text/event-stream"
+    blocks = body["messages"][-1]["content"]
+    assert blocks[0]["cache_control"] == {"type": "ephemeral"}
+    assert not any(agent_ns["PROMPT_CACHE_BREAK"] in b["text"] for b in blocks)

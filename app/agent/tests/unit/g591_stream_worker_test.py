@@ -72,6 +72,7 @@ def _agent(ns, monkeypatch, blocks, rows):
     sdk = types.ModuleType("databricks.sdk")
     sdk.WorkspaceClient = _WS
     monkeypatch.setitem(sys.modules, "databricks.sdk", sdk)
+    monkeypatch.setitem(ns, "_llm_chat_client", lambda timeout_seconds: _WS)
     return agent
 
 
