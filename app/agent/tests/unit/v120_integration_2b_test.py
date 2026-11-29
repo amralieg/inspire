@@ -125,6 +125,35 @@ def test_signature_dedup_ranks_by_inspire_score_and_never_by_a_priority_without_
     assert [u["No"] for u in kept] == ["B"]
 
 
+def _pricing_fixture():
+    base = {"Analytics Technique": "Optimization", "Tables Involved": "main.s.listings",
+            "Solution": "Optimizer over `nightly_rate` by `market`."}
+    return [dict(base, No="P1", Name="Optimize Property Base Pricing", **{"Inspire Score": 6.0}),
+            dict(base, No="P2", Name="Optimize Property Base Price by Market", **{"Inspire Score": 8.0}),
+            dict(base, No="P3", Name="Optimize Base Price by Destination Tier", **{"Inspire Score": 7.0}),
+            {"No": "S1", "Name": "Segment Properties by Guest Capacity Profile", "Analytics Technique": "Optimization",
+             "Tables Involved": "main.s.listings", "Solution": "Clusters on `max_guests`.", "Inspire Score": 5.0}]
+
+
+def test_signature_dedup_collapses_near_duplicate_variants_of_one_lever_and_keeps_the_distinct_one(ns):
+    """REQ-593 C5: same lever + same objective + overlapping tables is one use case, whatever the title wording."""
+    obj = make_inspire(ns)
+    kept, merge_log = obj._dedup_by_signature(_pricing_fixture(), "duplicate decision")
+    assert sorted(u["No"] for u in kept) == ["P2", "S1"] and len(merge_log) == 2
+
+
+def test_streamed_card_that_duplicates_an_emitted_card_is_not_emitted(ns):
+    """REQ-593 C5/M3: dedup runs per streamed card against the cards already emitted."""
+    obj = make_inspire(ns)
+    shown = []
+    obj._emit_pipeline_status = lambda **kw: shown.append(kw)
+    obj._build_use_case_step_payload = lambda row: {"name": row["Name"]}
+    for row in _pricing_fixture():
+        obj._emit_use_case_card(row)
+    assert [c["result_json"]["use_cases"][0]["name"] for c in shown] == [
+        "Optimize Property Base Pricing", "Segment Properties by Guest Capacity Profile"]
+
+
 class _SummaryAgent:
     def __init__(self):
         self.vars = None
