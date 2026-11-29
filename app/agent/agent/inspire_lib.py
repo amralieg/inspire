@@ -7746,6 +7746,172 @@ def deep_grouping_suggestion(technique, table, profiles, join_matches=(), person
             "joins": [links[name.lower()] for name in group_by if name.lower() in links]}
 
 
+INSPIRE_SCAN_CACHE_TABLE = "__inspire_scan_cache"
+INSPIRE_SCAN_LEDGER_TABLE = "__inspire_candidate_ledger"
+
+
+def inspire_candidate_fingerprint(statement, tables, kpi):
+    """REQ-587 G7: one fingerprint per candidate = normalised statement + sorted tables + kpi."""
+    import hashlib
+
+    def norm(text):
+        return " ".join(re.sub(r"[^a-z0-9]+", " ", str(text or "").lower()).split())
+    parts = [norm(statement), "|".join(sorted({str(t).replace("`", "").strip().lower() for t in tables or () if str(t).strip()})), norm(kpi)]
+    return hashlib.sha256("\x1f".join(parts).encode("utf-8")).hexdigest()[:32]
+
+
+class InspireScanMemoryBackend:
+    """In-memory scan cache and candidate ledger (tests, and the fallback when no <inspire_db> is set).
+    Same methods as InspireScanDeltaBackend; writers merge by key and never delete."""
+
+    def __init__(self):
+        import threading
+        self._lock = threading.Lock()
+        self._cache = {}
+        self._ledger = {}
+
+    def cache_get(self, session_id, fqn, fingerprint):
+        with self._lock:
+            return self._cache.get((int(session_id), str(fqn), str(fingerprint)))
+
+    def cache_put(self, session_id, fqn, fingerprint, payload):
+        with self._lock:
+            self._cache[(int(session_id), str(fqn), str(fingerprint))] = payload
+
+    def cache_tables(self, session_id):
+        with self._lock:
+            return {k[1]: v for k, v in self._cache.items() if k[0] == int(session_id) and not k[1].startswith("__")}
+
+    def ledger_claim(self, session_id, row):
+        """Insert the row unless its fingerprint exists. Returns the row that owns the fingerprint (the first card)."""
+        with self._lock:
+            key = (int(session_id), row["fingerprint"])
+            if key not in self._ledger:
+                self._ledger[key] = dict(row, merged_into=None)
+            return dict(self._ledger[key])
+
+    def ledger_add_merged(self, session_id, row):
+        with self._lock:
+            self._ledger[(int(session_id), "merged:" + row["run_id"] + ":" + row["card_id"])] = dict(row)
+
+    def ledger_rows(self, session_id):
+        with self._lock:
+            return [dict(v) for k, v in self._ledger.items() if k[0] == int(session_id)]
+
+
+class InspireScanDeltaBackend:
+    """Delta backend: <inspire_db>.__inspire_scan_cache (cache and session scan) and <inspire_db>.__inspire_candidate_ledger.
+    Every write is a MERGE keyed by its key; rows of another run are never removed."""
+
+    def __init__(self, spark, inspire_db):
+        self.spark = spark
+        self.cache_fqn = f"{inspire_db}.{INSPIRE_SCAN_CACHE_TABLE}"
+        self.ledger_fqn = f"{inspire_db}.{INSPIRE_SCAN_LEDGER_TABLE}"
+        self.spark.sql(f"CREATE TABLE IF NOT EXISTS {self.cache_fqn} (session_id BIGINT, table_fqn STRING, fingerprint STRING, payload STRING, updated_at TIMESTAMP)")
+        self.spark.sql(f"CREATE TABLE IF NOT EXISTS {self.ledger_fqn} (session_id BIGINT, row_key STRING, fingerprint STRING, run_id STRING, card_id STRING, "
+                       f"domain STRING, tables STRING, merged_into STRING, updated_at TIMESTAMP)")
+
+    @staticmethod
+    def _lit(value):
+        return "'" + str(value).replace("\\", "\\\\").replace("'", "''") + "'"
+
+    def cache_get(self, session_id, fqn, fingerprint):
+        rows = self.spark.sql(f"SELECT payload FROM {self.cache_fqn} WHERE session_id = {int(session_id)} AND table_fqn = {self._lit(fqn)} "
+                              f"AND fingerprint = {self._lit(fingerprint)}").collect()
+        return json.loads(rows[0][0]) if rows else None
+
+    def cache_put(self, session_id, fqn, fingerprint, payload):
+        self.spark.sql(f"MERGE INTO {self.cache_fqn} t USING (SELECT {int(session_id)} AS session_id, {self._lit(fqn)} AS table_fqn, "
+                       f"{self._lit(fingerprint)} AS fingerprint, {self._lit(json.dumps(payload, default=str))} AS payload) s "
+                       f"ON t.session_id = s.session_id AND t.table_fqn = s.table_fqn AND t.fingerprint = s.fingerprint "
+                       f"WHEN MATCHED THEN UPDATE SET t.payload = s.payload, t.updated_at = current_timestamp() "
+                       f"WHEN NOT MATCHED THEN INSERT (session_id, table_fqn, fingerprint, payload, updated_at) "
+                       f"VALUES (s.session_id, s.table_fqn, s.fingerprint, s.payload, current_timestamp())")
+
+    def cache_tables(self, session_id):
+        rows = self.spark.sql(f"SELECT table_fqn, payload FROM {self.cache_fqn} WHERE session_id = {int(session_id)} AND NOT table_fqn LIKE '\\\\_\\\\_%'").collect()
+        return {r[0]: json.loads(r[1]) for r in rows}
+
+    def _merge_ledger(self, session_id, key, row):
+        self.spark.sql(f"MERGE INTO {self.ledger_fqn} t USING (SELECT {int(session_id)} AS session_id, {self._lit(key)} AS row_key, "
+                       f"{self._lit(row['fingerprint'])} AS fingerprint, {self._lit(row['run_id'])} AS run_id, {self._lit(row['card_id'])} AS card_id, "
+                       f"{self._lit(row.get('domain', ''))} AS domain, {self._lit(json.dumps(row.get('tables', [])))} AS tables, "
+                       f"{self._lit(row.get('merged_into') or '')} AS merged_into) s ON t.session_id = s.session_id AND t.row_key = s.row_key "
+                       f"WHEN NOT MATCHED THEN INSERT (session_id, row_key, fingerprint, run_id, card_id, domain, tables, merged_into, updated_at) "
+                       f"VALUES (s.session_id, s.row_key, s.fingerprint, s.run_id, s.card_id, s.domain, s.tables, s.merged_into, current_timestamp())")
+
+    def ledger_claim(self, session_id, row):
+        self._merge_ledger(session_id, row["fingerprint"], dict(row, merged_into=None))
+        owner = self.spark.sql(f"SELECT card_id, run_id, domain, tables FROM {self.ledger_fqn} WHERE session_id = {int(session_id)} "
+                               f"AND row_key = {self._lit(row['fingerprint'])}").collect()[0]
+        return {"fingerprint": row["fingerprint"], "card_id": owner[0], "run_id": owner[1], "domain": owner[2],
+                "tables": json.loads(owner[3] or "[]"), "merged_into": None}
+
+    def ledger_add_merged(self, session_id, row):
+        self._merge_ledger(session_id, "merged:" + row["run_id"] + ":" + row["card_id"], row)
+
+    def ledger_rows(self, session_id):
+        rows = self.spark.sql(f"SELECT fingerprint, run_id, card_id, domain, tables, merged_into FROM {self.ledger_fqn} "
+                              f"WHERE session_id = {int(session_id)}").collect()
+        return [{"fingerprint": r[0], "run_id": r[1], "card_id": r[2], "domain": r[3], "tables": json.loads(r[4] or "[]"),
+                 "merged_into": r[5] or None} for r in rows]
+
+
+class InspireSessionScan:
+    """REQ-587 G7: what one run finds, every later run of the session reuses (session scan, table measurements, candidate ledger)."""
+
+    def __init__(self, backend, session_id, log=None):
+        self.backend = backend
+        self.session_id = int(session_id)
+        self._log = log or (lambda message: None)
+
+    def session_scan(self, harvest):
+        cached = self.backend.cache_get(self.session_id, "__session_scan__", "v1")
+        if cached is not None:
+            self._log("[SCAN-CACHE] hit session scan")
+            return cached
+        self._log("[SCAN] session scan")
+        value = harvest()
+        self.backend.cache_put(self.session_id, "__session_scan__", "v1", value)
+        return value
+
+    def measure_table(self, fqn, fingerprint, measure):
+        cached = self.backend.cache_get(self.session_id, fqn, fingerprint)
+        if cached is not None:
+            self._log(f"[SCAN-CACHE] hit {fqn}")
+            return cached
+        self._log(f"[SCAN] {fqn}")
+        value = measure()
+        self.backend.cache_put(self.session_id, fqn, fingerprint, value)
+        return value
+
+    def register_candidate(self, run_id, card_id, statement, tables, kpi, domain=""):
+        fingerprint = inspire_candidate_fingerprint(statement, tables, kpi)
+        row = {"fingerprint": fingerprint, "run_id": str(run_id), "card_id": str(card_id), "domain": str(domain or ""),
+               "tables": sorted({str(t).replace("`", "").strip().lower() for t in tables or ()})}
+        owner = self.backend.ledger_claim(self.session_id, row)
+        if owner["run_id"] == row["run_id"]:  # a repeat inside one run is the run's own dedup, not a cross-run merge
+            return {"fingerprint": fingerprint, "card_id": row["card_id"], "merged_into": None}
+        self.backend.ledger_add_merged(self.session_id, dict(row, merged_into=owner["card_id"]))
+        self._log(f"[SCAN-LEDGER] {row['card_id']} merged into {owner['card_id']}")
+        return {"fingerprint": fingerprint, "card_id": owner["card_id"], "merged_into": owner["card_id"]}
+
+    def ledger(self):
+        return self.backend.ledger_rows(self.session_id)
+
+    def cross_domain(self):
+        """Pairs of first-card candidates from different domains that share a measured table. Reads the ledger and the cache only."""
+        measured = {m.lower() for m in self.backend.cache_tables(self.session_id)}
+        rows = sorted((r for r in self.ledger() if not r.get("merged_into")), key=lambda r: r["card_id"])
+        combos = []
+        for i, a in enumerate(rows):
+            for b in rows[i + 1:]:
+                shared = sorted(set(a["tables"]) & set(b["tables"]) & measured)
+                if shared and a.get("domain") != b.get("domain"):
+                    combos.append({"candidates": [a["card_id"], b["card_id"]], "domains": [a.get("domain"), b.get("domain")], "tables": shared})
+        return combos
+
+
 class DeepEvidence:
     """The only code that reads customer data: aggregates only, every statement logged and counted
     for data_access. Whether the AI may read what it measures is decided by discovery_ai_sees_aggregates."""
@@ -39165,6 +39331,46 @@ class DatabricksInspire:
         computes the value estimates, which the later _apply_value_estimates call recomputes to the same result."""
         self._apply_value_estimates(use_cases)
 
+    def _scan_store(self):
+        """REQ-587 G7: the session scan store (Delta backend in <inspire_db>, in-memory when none); None when it cannot start."""
+        store = getattr(self, "_g7_scan_store", None)
+        if store is not None:
+            return store or None
+        try:
+            writer = getattr(self, "atomic_writer", None)
+            database = str(getattr(writer, "inspire_database", "") or "").strip()
+            spark = getattr(writer, "spark", None)
+            backend = (InspireScanDeltaBackend(spark, inspire_quote_qualified_name(database))
+                       if database and spark is not None and getattr(writer, "enabled", True) else InspireScanMemoryBackend())
+            self._g7_scan_store = InspireSessionScan(backend, int(self.session_id), self.logger.info)
+        except Exception as error:
+            self.logger.warning(f"[SCAN] the session scan store could not start and the run goes on without it: {redact_error(error, max_chars=200)}")
+            self._g7_scan_store = False
+        return self._g7_scan_store or None
+
+    def _register_scan_ledger(self, batch: list) -> list:
+        """REQ-587 G7: enter the batch in the session candidate ledger; a candidate an earlier run of the session already produced
+        gets merged_into = that card and is left out (no second card). A single run with no prior state keeps every candidate."""
+        store = self._scan_store()
+        if store is None:
+            return batch
+        kept = []
+        run_id = str(getattr(self, "run_id", "") or getattr(self, "job_run_id", "") or id(self))
+        for uc in batch:
+            try:
+                tables = uc.get("Tables Involved") or uc.get("tables") or []
+                if isinstance(tables, str):
+                    tables = [t for t in re.split(r"[,;\s]+", tables) if t]
+                got = store.register_candidate(run_id, uc.get("No"), uc.get("Statement") or uc.get("Name") or "", tables,
+                                               uc.get("KPI") or uc.get("Primary KPI") or "", uc.get("Business Domain") or uc.get("Domain") or "")
+                if got["merged_into"]:
+                    uc["merged_into"] = got["merged_into"]
+                    continue
+            except Exception as error:
+                self.logger.warning(f"[SCAN] candidate ledger skipped for one candidate: {redact_error(error, max_chars=200)}")
+            kept.append(uc)
+        return kept
+
     def _measure_scheduled(self, use_cases: list) -> tuple:
         """R10.7: measure the candidates in schedule order, batch by batch, before any LLM ranking. The first batch always runs; the
         run time budget stops the later ones. Returns (measured, not_reached) and marks each use case with schedule_rank, schedule_slot
@@ -39190,6 +39396,7 @@ class DatabricksInspire:
             if stopped:
                 not_reached.extend(batch)
             else:
+                batch = self._register_scan_ledger(batch)
                 self._measure_candidates(batch)
                 measured.extend(batch)
         return measured, not_reached

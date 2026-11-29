@@ -129,9 +129,12 @@ def test_single_run_without_prior_state_is_unchanged(agent_ns):
 
 
 def test_delta_backend_uses_merge_and_never_delete(agent_ns):
-    import inspect
-    assert "InspireScanDeltaBackend" in agent_ns
-    src = inspect.getsource(agent_ns["InspireScanDeltaBackend"])
+    import ast
+    import os
+    lib = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "agent", "inspire_lib.py")
+    text = open(lib, encoding="utf-8").read()
+    node = next(n for n in ast.parse(text).body if isinstance(n, ast.ClassDef) and n.name == "InspireScanDeltaBackend")
+    src = ast.get_source_segment(text, node)
     assert "MERGE INTO" in src and "__inspire_scan_cache" in src
     assert "DELETE" not in src.upper()
     assert ".cache(" not in src and ".persist(" not in src and "sparkContext" not in src
