@@ -2647,9 +2647,14 @@ async function visibleSessionsOf(req, sessions) {
 // SEC-02 (F4): the newest sessions (the list the Start page shows) that this person may see. Cross-session reads start from this list.
 async function visibleSessionList(req, warehouse_id, parsedDb, cap = SESSION_LIST_CAP) {
   const table = qualifiedInspireTable(parsedDb, '__inspire_session');
-  const { sessions, truncated } = await loadSessionList(
-    async (statement) => sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, warehouse_id, statement.sql, statement.parameters)), table, cap);
-  return { rows: await visibleSessionsOf(req, sessions), truncated };
+  try {
+    const { sessions, truncated } = await loadSessionList(
+      async (statement) => sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, warehouse_id, statement.sql, statement.parameters)), table, cap);
+    return { rows: await visibleSessionsOf(req, sessions), truncated };
+  } catch (err) {
+    if (isMissingTableError(err)) return { rows: [], truncated: false, first_run: true };  // a fresh database has no runs yet: the normal first-run state
+    throw err;
+  }
 }
 
 const SESSION_REFUSAL = 'You cannot open this session: you did not launch it and you cannot read every table it covers. Ask for access to the tables below.';
@@ -3168,12 +3173,12 @@ app.get('/api/inspire/value/estimates', requireToken, async (req, res) => {
     if (!parsedDb) return res.status(400).json({ error: INSPIRE_DB_SHAPE });
     if (session_id === undefined || session_id === '') {
       // The same runs the Start list shows: the latest SESSION_LIST_CAP, newest first.
-      const { rows, truncated } = await visibleSessionList(req, warehouse_id, parsedDb);
+      const { rows, truncated, first_run } = await visibleSessionList(req, warehouse_id, parsedDb);
       const sids = rows.slice(0, SESSION_LIST_CAP).map((row) => String(row.session_id)).filter((sid) => !invalidSessionId(sid));
       const answers = await Promise.all(sids.map((sid) => estimatesOfSession(req, warehouse_id, parsedDb, sid)));
       const runs = Object.fromEntries(sids.map((sid, i) => [sid, answers[i]]));
       const { all, byRun } = await runValuesOf(req, warehouse_id, parsedDb);
-      return res.json({ runs, totals: VE.mergeTotals(answers.map((answer) => answer.totals)), run_value: all, run_values: byRun, truncated, cap: SESSION_LIST_CAP, disclaimer: VALUE_DISCLAIMER.full });
+      return res.json({ runs, totals: VE.mergeTotals(answers.map((answer) => answer.totals)), run_value: all, run_values: byRun, truncated, first_run, cap: SESSION_LIST_CAP, disclaimer: VALUE_DISCLAIMER.full });
     }
     if (invalidSessionId(session_id)) return res.status(400).json({ error: 'session_id must be numeric.' });
     if (await refuseHiddenSession(req, res, session_id)) return;
@@ -3233,7 +3238,7 @@ async function totalsOfSession(req, warehouse_id, parsedDb, sid, rows = null) {
 // FX-34 (W16 D2/D3/D9): the run value of every run the Start list shows and of all of them, computed once by valueTotals. /value/totals,
 // /value/estimates answers from here too, so the Start banner, bars and cards never disagree.
 async function runValuesOf(req, warehouse_id, parsedDb) {
-  const { rows, truncated } = await visibleSessionList(req, warehouse_id, parsedDb);
+  const { rows, truncated, first_run } = await visibleSessionList(req, warehouse_id, parsedDb);
   const sessions = rows.slice(0, SESSION_LIST_CAP).filter((row) => !invalidSessionId(row.session_id));
   const sids = sessions.map((row) => String(row.session_id));
   const read = sids.length ? await valueRowsOf(req, warehouse_id, parsedDb, sids) : null;
@@ -3241,7 +3246,7 @@ async function runValuesOf(req, warehouse_id, parsedDb) {
   const values = answers.map((a) => VT.runValueOf(a.use_cases, a.review));
   const runs = sessions.map((row, i) => ({ session_id: String(row.session_id), name: row.business_name || '', created_at: row.create_at ?? null,
     ...values[i], run_value: values[i] }));
-  return { runs, all: VT.mergedRunValueOf(answers.map((a) => a.use_cases)), truncated, byRun: Object.fromEntries(sids.map((sid, i) => [sid, values[i]])), answers, sids };
+  return { runs, all: VT.mergedRunValueOf(answers.map((a) => a.use_cases)), truncated, first_run, byRun: Object.fromEntries(sids.map((sid, i) => [sid, values[i]])), answers, sids };
 }
 
 app.get('/api/inspire/value/totals', requireToken, async (req, res) => {
@@ -3253,8 +3258,8 @@ app.get('/api/inspire/value/totals', requireToken, async (req, res) => {
     const parsedDb = splitInspireDatabase(inspire_database);
     if (!parsedDb) return res.status(400).json({ error: INSPIRE_DB_SHAPE });
     if (session_id === undefined || session_id === '') {
-      const { runs, all, truncated } = await runValuesOf(req, warehouse_id, parsedDb);
-      return res.json({ runs, all, truncated, cap: SESSION_LIST_CAP, disclaimer: VALUE_DISCLAIMER.full });
+      const { runs, all, truncated, first_run } = await runValuesOf(req, warehouse_id, parsedDb);
+      return res.json({ runs, all, truncated, first_run, cap: SESSION_LIST_CAP, disclaimer: VALUE_DISCLAIMER.full });
     }
     if (invalidSessionId(session_id)) return res.status(400).json({ error: 'session_id must be numeric.' });
     if (await refuseHiddenSession(req, res, session_id)) return;
