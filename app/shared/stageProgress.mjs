@@ -1,5 +1,5 @@
-// The stage math of the Monitor, shared with the App backend (REQ-587 d13). monitorState.js holds the same functions until it imports this file.
-const ENDED_CATEGORY = {
+// The stage math of the Monitor, shared with the App backend (REQ-587 d13); the Monitor's monitorState.js imports it.
+export const ENDED_CATEGORY = {
   ended_success: 'success', completed: 'success', ended_warning: 'warning', ended_error: 'error', failed: 'error', error: 'error',
   skipped: 'skipped',
 };
@@ -22,12 +22,19 @@ export function stageProgressOf(steps, live) {
   return { state, settled, total, percent: total ? Math.round((settled / total) * 100) : 0 };
 }
 
+// event_at decides; last_updated alone is unreliable, so it only breaks the tie or stands in when event_at is missing.
+function newerRow(a, b) {
+  const ea = String(a.event_at || ''); const eb = String(b.event_at || '');
+  if (ea && eb && ea !== eb) return ea > eb;
+  return String(a.last_updated || '') >= String(b.last_updated || '');
+}
+
 /** A run's progress from its step rows: the latest row per step_id, grouped by stage; done counts stages that are done or skipped. No rows is 0 of 0. */
 export function runProgressOf(stepRows, live) {
   const latest = new Map();
   for (const r of stepRows || []) {
     const held = latest.get(String(r.step_id));
-    if (!held || String(r.last_updated || '') >= String(held.last_updated || '')) latest.set(String(r.step_id), r);
+    if (!held || newerRow(r, held)) latest.set(String(r.step_id), r);
   }
   const stages = new Map();
   for (const r of latest.values()) {

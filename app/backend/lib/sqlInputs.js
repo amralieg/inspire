@@ -40,15 +40,20 @@ function stepsStatement(table, sessionId, since, columns = STEP_COLUMNS) {
 
 const isMissingEventIdColumn = (err) => /event_id/i.test(String(err?.message || '')) && /UNRESOLVED_COLUMN|cannot be resolved|not found|does not exist/i.test(String(err?.message || ''));
 
+// Tables known to lack event_id: the failing call happens once per table per process, not on every poll.
+const tablesWithoutEventId = new Set();
+
 async function queryStepRows(execute, table, sessionId, since) {
   const run = (columns) => {
     const statement = stepsStatement(table, sessionId, since, columns);
     return execute(statement.sql, statement.parameters);
   };
+  if (tablesWithoutEventId.has(table)) return run(OLD_STEP_COLUMNS);
   try {
     return await run(STEP_COLUMNS);
   } catch (err) {
     if (!isMissingEventIdColumn(err)) throw err;
+    tablesWithoutEventId.add(table);
     return run(OLD_STEP_COLUMNS);
   }
 }

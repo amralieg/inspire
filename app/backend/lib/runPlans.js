@@ -262,7 +262,7 @@ function createRunPlans(deps) {
     if (!sessionIds.length) return byPlan;
     const ids = sessionIds.map((s) => `'${String(s).replace(/'/g, "''")}'`).join(', ');
     try {
-      const got = deps.sqlResultToObjects(await sql(ctx, null, `SELECT step_id, session_id, stage_name, status, result_json:plan_id AS plan_id, last_updated FROM ${tableOf(ctx.inspireDatabase, STEP_TABLE)} WHERE session_id IN (${ids}) AND result_json:plan_id IS NOT NULL`));
+      const got = deps.sqlResultToObjects(await sql(ctx, null, `SELECT step_id, session_id, stage_name, status, result_json:plan_id AS plan_id, result_json:event_at AS event_at, last_updated FROM ${tableOf(ctx.inspireDatabase, STEP_TABLE)} WHERE session_id IN (${ids}) AND result_json:plan_id IS NOT NULL`));
       for (const r of got) { const k = text(r.plan_id); if (!byPlan.has(k)) byPlan.set(k, []); byPlan.get(k).push(r); }
     } catch (_) { /* no step table yet, or a failed read: every run shows 0 of 0 */ }
     return byPlan;
