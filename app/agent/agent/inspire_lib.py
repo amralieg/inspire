@@ -7122,6 +7122,11 @@ def split_unit_by_weight(unit, max_weight):
     return chunks
 
 
+def inspire_deep_scan_sql(plan: dict, scopes=None) -> str:
+    """The pure deep-scan statement builder; the SQL itself lives in DeepEvidence (the one data-reader class)."""
+    return DeepEvidence.deep_scan_sql(plan, scopes)
+
+
 class DeepEvidenceBudgetSpent(RuntimeError):
     pass
 
@@ -7996,7 +8001,7 @@ class DeepEvidence:
             if self.is_policied(plan["table"]):
                 return "policied", None
             try:
-                found = self._read("deep_scan", plan["table"], self.deep_scan_sql(plan, scopes), scopes=scopes)
+                found = self._read("deep_scan", plan["table"], inspire_deep_scan_sql(plan, scopes), scopes=scopes)
                 return "ok", [row.asDict() if hasattr(row, "asDict") else dict(row) for row in found or []]
             except DeepEvidenceBudgetSpent:
                 spent.set()
@@ -46972,11 +46977,11 @@ Start your response with the CSV header line: use_case_id,domain
                 final_consolidated_use_cases, _selection_rejects = self._select_scored_use_cases(
                     final_consolidated_use_cases, _schema_for_quality, scoring_context
                 )
+                self._regroup_themes_after_drops(final_consolidated_use_cases)
                 InspireCandidateLedger.at(self, "advance", "Selection", final_consolidated_use_cases, state="eligible",
                                           drop=lambda uc: "unmeasured" if str(uc.get("selection_drop_reason") or "").startswith("unscored")
                                           else ("blocked" if uc.get("below_bar_gate") else "lower_marginal"),
                                           ranks=list(range(1, len(final_consolidated_use_cases) + 1)))
-                self._regroup_themes_after_drops(final_consolidated_use_cases)
                 self._deep_calculate_shortlist(final_consolidated_use_cases, _schema_for_quality)
                 del _schema_for_quality
                 if not final_consolidated_use_cases:
