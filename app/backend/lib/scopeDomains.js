@@ -33,13 +33,17 @@ function messages(business, chunk, keep, add) {
   return [{ role: 'system', content: system }, { role: 'user', content: `Business: ${business}\n\nTables (name | comment):\n${lines.join('\n')}` }];
 }
 
-function parseReply(raw) {
-  const body = text(raw).replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+// The ONE model call of the scope routes (domains/propose and usecases/assign): asks the model, parses the JSON object it answers with.
+// `key` names the array the answer must carry; `what` is the plain word in the 502 text.
+async function askJson(deps, req, msgs, maxTokens, key, what) {
+  const answer = await deps.chatModel(req, msgs, maxTokens);
+  if (!answer || !answer.got || answer.got.ok === false) throw failure(502, 'The model did not answer. Try again.');
+  const body = text(replyContent(answer.got.data)).replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
   const start = body.indexOf('{');
   const end = body.lastIndexOf('}');
   let got = null;
   if (start >= 0 && end > start) { try { got = parseExactJson(body.slice(start, end + 1)); } catch { got = null; } }
-  if (!got || !Array.isArray(got.domains)) throw failure(502, 'The model did not return domains. Try again.');
+  if (!got || !Array.isArray(got[key])) throw failure(502, `The model did not return ${what}. Try again.`);
   return got;
 }
 
@@ -108,9 +112,7 @@ async function propose(deps, req) {
   const parts = [];
   for (let i = 0; i < tables.length; i += PROMPT_TABLE_MAX) {
     const seen = new Set([...keepNames, ...parts.flatMap((p) => p.domains.map((d) => text(d && d.name)))].filter(Boolean));
-    const answer = await deps.chatModel(req, messages(business, tables.slice(i, i + PROMPT_TABLE_MAX), [...seen].filter((n) => !add.includes(n)), add), MODEL_TOKENS);
-    if (!answer || !answer.got || answer.got.ok === false) throw failure(502, 'The model did not answer. Try again.');
-    parts.push(parseReply(replyContent(answer.got.data)));
+    parts.push(await askJson(deps, req, messages(business, tables.slice(i, i + PROMPT_TABLE_MAX), [...seen].filter((n) => !add.includes(n)), add), MODEL_TOKENS, 'domains', 'domains'));
   }
   return { domains: settle(parts, real, keepNames) };
 }
@@ -121,4 +123,4 @@ function registerScopeDomainsRoute(app, deps) {
   });
 }
 
-module.exports = { registerScopeDomainsRoute, propose, settle, fitName };
+module.exports = { registerScopeDomainsRoute, propose, settle, fitName, askJson, failure, text };
