@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import ModalDialog from './ModalDialog';
-import { ColumnsPage, DocsHeader, DocumentsPage, IncludePage, LayoutPage, ReviewPage, StylePage, TITLES, VibePage } from './GenerateDocsPages.jsx';
+import { ColumnsPage, DocsHeader, DocumentsPage, IncludePage, LayoutPage, LayoutStepPage, ReviewPage, StylePage, TITLES, VibePage } from './GenerateDocsPages.jsx';
 import { infographicFor } from '../lib/docgen/infographicApi.js';
-import { defaultDocOptions, planFiles } from '../lib/docgen/docOptions.js';
+import { defaultDocOptions, docPages, planFiles } from '../lib/docgen/docOptions.js';
 import { buildDocModel } from '../lib/docgen/docModel.js';
 import { infographicSvg } from '../lib/docgen/docSvg.js';
 import { buildAgentModel } from '../lib/docgen/agentModel.js';
@@ -12,6 +12,7 @@ import { useDocsRun } from '../lib/docsRun.jsx';
 import { trackingIdOf } from '../lib/useCaseFields.js';
 
 const SUBTITLES = {
+  lay_pptx: 'Pick how the slides look.', lay_pdf: 'Pick how the PDF looks.', lay_docx: 'Pick how the Word file looks.', lay_infographic: 'Pick an infographic style.',
   documents: 'Which documents do you want?', layout: 'One file or one per use case, and in which languages.', include: 'Pick what each use case shows.',
   style: 'Pick a look. The picture on the right is your real infographic.', columns: 'Pick the columns of the Excel sheet.', vibe: 'Add your own words and your logo, if you like.', review: 'These files will be made and saved to Assets.',
 };
@@ -20,12 +21,13 @@ const primary = 'inline-flex items-center gap-1.5 rounded-md bg-linear-to-r from
 
 // REQ-503: the Generate docs wizard. Pages: documents, layout, include, style, columns (Excel only), review; then the files are made and saved.
 export default function GenerateDocsDialog({ useCases, values, businessName, summary, foundations, language, folder, apiPostJson, inspireDatabase, warehouseId, sessionId, onSaved, onReadOnly, onClose }) {
-  const [options, setOptions] = useState(() => defaultDocOptions(language));
+  const single = useCases.length === 1; // D8: opened for one use case: its documents are implied, so "Documents for" and "how many files" are skipped
+  const [options, setOptions] = useState(() => defaultDocOptions(language, useCases.length));
   const [pageId, setPageId] = useState('documents');
   const docsRun = useDocsRun();
   const set = (patch) => setOptions((o) => ({ ...o, ...patch }));
 
-  const pages = options.kinds.includes('xlsx') ? ['documents', 'layout', 'include', 'style', 'columns', 'vibe', 'review'] : ['documents', 'layout', 'include', 'style', 'vibe', 'review'];
+  const pages = docPages(options, single);
   const withInfographic = options.layout === 'each' && options.kinds.includes('infographic'); // C28 (REQ-570): the infographic is per use case only
   const at = Math.max(0, pages.indexOf(pageId));
   const planOptions = { ...options, businessName };
@@ -70,10 +72,11 @@ export default function GenerateDocsDialog({ useCases, values, businessName, sum
       <DocsHeader names={names} pages={pages} pageId={pageId} />
       <section key={pageId} data-docs-page={pageId} aria-label={TITLES[pageId]} className="tab-panel-enter space-y-3">
         <div><h3 className="text-sm font-bold text-text-primary">{TITLES[pageId]}</h3><p className="text-xs text-text-secondary">{SUBTITLES[pageId]}</p></div>
-        {pageId === 'documents' && <DocumentsPage options={options} set={set} />}
-        {pageId === 'layout' && <LayoutPage options={options} set={set} count={useCases.length} eachApplies={options.kinds.some((k) => k === 'pptx' || k === 'pdf' || k === 'docx')} />}
+        {pageId === 'documents' && <DocumentsPage options={options} set={set} single={single} />}
+        {pageId.startsWith('lay_') && <LayoutStepPage kind={pageId.slice(4)} options={options} set={set} />}
+        {pageId === 'layout' && <LayoutPage options={options} set={set} count={useCases.length} single={single} eachApplies={options.kinds.some((k) => k === 'pptx' || k === 'pdf' || k === 'docx')} />}
         {pageId === 'include' && <IncludePage options={options} set={set} />}
-        {pageId === 'style' && <StylePage options={options} set={set} svg={svg} thumbs={thumbs} infographic={withInfographic} />}
+        {pageId === 'style' && <StylePage options={options} set={set} svg={svg} thumbs={thumbs} infographic={withInfographic && !single} />}
         {pageId === 'vibe' && <VibePage options={options} set={set} />}
         {pageId === 'columns' && <ColumnsPage options={options} set={set} />}
         {pageId === 'review' && <ReviewPage plan={plan} count={useCases.length} options={options} />}
