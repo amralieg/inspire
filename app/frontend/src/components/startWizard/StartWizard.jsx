@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, Play } from 'lucide-react';
 import ModalDialog from '../ModalDialog';
+import BusyNote from '../BusyNote';
 import Button from '../ui/Button';
 import LaunchPage from '../../pages/LaunchPage';
 import DataStep from './DataStep';
@@ -33,7 +34,7 @@ const ASSIGN_USE_CASES = import.meta.glob('../../lib/assignUseCases.js');
 async function planClient() {
   if (typeof window !== 'undefined' && window.__INSPIRE_RUN_PLAN_CLIENT__) return window.__INSPIRE_RUN_PLAN_CLIENT__;
   const load = Object.values(RUN_PLAN_CLIENT)[0];
-  if (!load) throw new Error('Starting a plan is not available in this build yet.');
+  if (!load) throw new Error('This build cannot start a plan yet.');
   return load();
 }
 
@@ -50,7 +51,7 @@ function GuidedStep({ id, props }) {
   return (
     <section data-wiz-step={id} className="space-y-4">
       <h3 className="text-base font-bold text-text-primary">{GUIDED_TITLE[id]}</h3>
-      <p className="text-sm text-text-secondary">{load ? 'Loading this step.' : COMING_TEXT}</p>
+      {load ? <BusyNote text="Loading this step" className="text-sm text-text-secondary" /> : <p className="text-sm text-text-secondary">{COMING_TEXT}</p>}
     </section>
   );
 }

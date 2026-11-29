@@ -10,6 +10,7 @@
 const schema = require('../../shared/run_plan.schema.json');
 const { INSPIRE_NOTEBOOK_WIDGET_KEYS } = require('./inspireJobParams');
 const { isMissingColumnError } = require('./inspireImplement');
+const { parseExactJson } = require('./exactJson');
 const { runProgressOf } = require('../../shared/stageProgress.mjs');
 
 const MAX_RUNNING = 2;
@@ -115,7 +116,7 @@ function createRunPlans(deps) {
       const got = deps.sqlResultToObjects(await sql(ctx, null, `SELECT plan_id, session_id, plan_json, status, job_run_id, updated_at, owner, launch_json FROM ${tableOf(ctx.inspireDatabase)}`));
       return got.map((r) => {
         let plan = {};
-        try { plan = JSON.parse(r.plan_json); } catch (_) { /* a row whose plan cannot be read keeps its status and is sorted last */ }
+        try { plan = parseExactJson(r.plan_json); } catch (_) { /* a row whose plan cannot be read keeps its status and is sorted last */ }
         return { ...r, plan, order: Number.isInteger(plan.order) ? plan.order : Infinity };
       });
     } catch (err) {
@@ -135,7 +136,7 @@ function createRunPlans(deps) {
   // The launch body of one stored run: the settings saved with the launch, this run's tables and Advanced values, and the RUN PLAN line.
   function bodyOf(row) {
     let saved = {};
-    try { saved = JSON.parse(row.launch_json || '{}') || {}; } catch (_) { /* no saved settings */ }
+    try { saved = parseExactJson(row.launch_json || '{}') || {}; } catch (_) { /* no saved settings */ }
     const plan = row.plan;
     const params = { ...(saved.params || {}), ...advancedOf(plan.advanced), '14_session_id': text(row.session_id) };
     const own = text(params['08_generation_instructions']).split('\n').filter((l) => !l.startsWith(LINE)).join('\n').trim();
