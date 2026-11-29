@@ -16,7 +16,6 @@ import { parseApiErrorMessage } from '../../lib/ucPermissionErrors';
 import {
   COMING_TEXT, DATA_CHOOSE, DATA_FIND, DATA_TEXT, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn,
 } from '../../lib/startWizard';
-import { postOf } from '../../lib/matchClient';
 import { PlainMessage } from '../TechnicalDetails';
 
 const EMPTY_DRAFT = { path: '', businessName: '', profileId: '', dataChoice: '', catalogs: [], scopeCatalogs: null, advancedTab: 'goals', plan: null, joins: [], useCases: [], useCaseSource: 'paste' };
@@ -36,22 +35,6 @@ async function planClient() {
   const load = Object.values(RUN_PLAN_CLIENT)[0];
   if (!load) throw new Error('Starting a plan is not available in this build yet.');
   return load();
-}
-
-// W6 reads draft.tables: the tables the W4 tree leaves in. The classifier answer is asked once per scope and shared with the tree step's call.
-const classified = new Map();
-function useDomainTables(on, draft, setDraft, settings) {
-  const scope = Array.isArray(draft.scopeCatalogs) ? draft.scopeCatalogs : [];
-  const warehouseId = settings?.warehouseId || '';
-  const key = `${warehouseId}\n${scope.join('\n')}`;
-  useEffect(() => {
-    if (!on || !Array.isArray(draft.tree)) return undefined;
-    let live = true;
-    if (!classified.has(key)) classified.set(key, postOf(settings)('/api/inspire/scope/classify', { warehouse_id: warehouseId, ...(scope.length ? { catalogs: scope } : {}) }).catch((e) => { classified.delete(key); throw e; }));
-    classified.get(key).then((result) => { if (live) setDraft({ tables: tablesIn(result, draft.tree) }); }).catch(() => {});
-    return () => { live = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [on, key, draft.tree]);
 }
 
 function GuidedStep({ id, props }) {
@@ -187,19 +170,26 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const step = steps[Math.min(index, steps.length - 1)];
   // REQ-587: the guided steps W3-W8 run on the find path of Discover and on Match; the launch options then leave out the two data keys they replace.
   const findPath = draft.path === PATH_MATCH || (draft.path === PATH_DISCOVER && draft.dataChoice === DATA_FIND);
-  const treeTables = draft.tree && Array.isArray(draft.tree.tables) ? draft.tree.tables : null;
-  // Match: the use cases get their tables and domain when the person reaches the runs step.
+  // Match: the use cases get their tables and domain when the person reaches the runs step. assignUseCases reads { ref, text } use cases and the
+  // domains; the draft's use cases are numbered { input_no, name, description }, so each is sent under its number and the answer is merged back.
   const atRuns = draft.path === PATH_MATCH && index === steps.findIndex((x) => x.id === 'runs');
   useEffect(() => {
     const load = atRuns && Object.values(ASSIGN_USE_CASES)[0];
-    if (!load) return;
-    load().then((mod) => {
-      const assign = mod.assignUseCases || mod.default;
-      const out = typeof assign === 'function' ? assign(draftRef.current) : null;
-      if (Array.isArray(out)) setDraft({ useCases: out });
+    if (!load) return undefined;
+    let live = true;
+    const d = draftRef.current;
+    const refOf = (u) => String(u.ref ?? u.input_no);
+    const sent = (d.useCases || []).map((u) => ({ ref: refOf(u), text: [u.name, u.description].filter(Boolean).join(': ') }));
+    load().then((mod) => (mod.assignUseCases || mod.default)({ draft: { use_cases: sent, domains: d.domains }, settings })).then((out) => {
+      if (!live || !Array.isArray(out)) return;
+      const byRef = new Map(out.map((u) => [u.ref, u]));
+      setDraft((cur) => ({ useCases: (cur.useCases || []).map((u) => { const a = byRef.get(refOf(u)); return a ? { ...u, domain: a.domain, tables: a.tables, reason: a.reason } : u; }) }));
     }).catch(() => {});
+    return () => { live = false; };
   }, [atRuns, setDraft]);
-  useEffect(() => { if (treeTables) setDraft({ tables: treeTables }); }, [treeTables, setDraft]);
+
+  // W5 and W6 read draft.tables: the tables the W4 tree leaves in, taken from the tree step's own classifier answer (no second request).
+  useEffect(() => { if (draft.treeResult && Array.isArray(draft.tree)) setDraft({ tables: tablesIn(draft.treeResult, draft.tree) }); }, [draft.treeResult, draft.tree, setDraft]);
 
   // REQ-584: the tables the joins are about. The find path reads them from the plan (a join counts inside one run), the choose path from the picker.
   const planGroups = useMemo(() => (draft.plan && Array.isArray(draft.plan.runs) ? draft.plan.runs.map((r) => (r.tables || []).map((t) => t.table)) : []), [draft.plan]);
@@ -282,16 +272,17 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
     }
   };
 
-  useDomainTables(step.id === 'domains', draft, setDraft, settings);
   // W4 and W6 take the scope as draft.catalogs (names); the shell keeps it as scopeCatalogs (null is the whole Unity Catalog).
   const guidedDraft = useMemo(() => ({ ...draft, catalogs: Array.isArray(draft.scopeCatalogs) ? draft.scopeCatalogs : [] }), [draft]);
+  // The Links step reads table names; draft.tables holds { name, comment }.
+  const linksDraft = useMemo(() => ({ ...guidedDraft, tables: Array.isArray(draft.tables) ? draft.tables.map((t) => t.name) : draft.tables }), [guidedDraft, draft.tables]);
   const stepProps = { draft, setDraft, settings, apiFetch, registerStart, launchParams, onEditStep };
   const body = (() => {
     switch (step.id) {
       case 'start': return <StartStep draft={draft} setDraft={setDraft} onNoData={onNoData} />;
       case 'kind': return <DiscoverKindStep draft={draft} setDraft={setDraft} />;
       case 'scope': return <ScopeStep {...stepProps} onReady={readyFor('scope')} setSlot={setSlot} />;
-      case 'tree': case 'links': case 'domains': case 'runs': return <GuidedStep id={step.id} props={{ ...stepProps, draft: guidedDraft, onReady: readyFor(step.id) }} />;
+      case 'tree': case 'links': case 'domains': case 'runs': return <GuidedStep key={step.id} id={step.id} props={{ ...stepProps, draft: step.id === 'links' ? linksDraft : guidedDraft, onReady: readyFor(step.id) }} />;
       case 'advanced': return <AdvancedStep draft={draft} setDraft={setDraft} setSlot={setSlot} />;
       case 'business': return <SlotStep id="business" title="Which business is this for?" hint="Name the company or business unit. Load a saved profile to reuse earlier settings." setSlot={setSlot} />;
       case 'data': return (

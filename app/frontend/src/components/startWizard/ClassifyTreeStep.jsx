@@ -11,18 +11,24 @@ const plural = (n) => `${n} table${n === 1 ? '' : 's'}`;
 const INDENT = { catalog: 'pl-0', schema: 'pl-6', table: 'pl-12' };
 
 export default function ClassifyTreeStep({ draft, setDraft, settings, onReady }) {
-  const [result, setResult] = useState(null);
-  const [error, setError] = useState('');
-  const [attempt, setAttempt] = useState(0);
-  const [overrides, setOverrides] = useState({});
-  const [open, setOpen] = useState({});
-  const asked = useRef({ key: '', promise: null });
   const warehouseId = settings?.warehouseId || '';
   const scope = Array.isArray(draft?.catalogs) ? draft.catalogs : [];
   const scopeKey = scope.join('\n');
+  // The answer and the overrides live in the draft (draft.treeResult, draft.treeOverrides, draft.treeScope), so coming back to this step for the same scope
+  // shows them again and asks nothing; the shell reads the tables from them.
+  const treeScope = `${warehouseId}\n${scopeKey}`;
+  const kept = draft?.treeScope === treeScope && draft.treeResult ? draft : null;
+  const [result, setResult] = useState(kept ? kept.treeResult : null);
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const [overrides, setOverrides] = useState(kept?.treeOverrides || {});
+  const [open, setOpen] = useState({});
+  const asked = useRef({ key: '', promise: null });
+  const fromDraft = useRef(Boolean(kept));
 
   useEffect(() => {
     let cancelled = false;
+    if (fromDraft.current && attempt === 0) return undefined;
     setError('');
     // apiFetch is GET only; the classification is a POST (lib/matchClient postOf, the wizard's JSON POST). One request per key, so a
     // remount of the same step (React StrictMode) reuses the call in flight instead of classifying twice.
@@ -31,7 +37,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
       asked.current = { key, promise: postOf(settings)('/api/inspire/scope/classify', { warehouse_id: warehouseId, ...(scope.length ? { catalogs: scope } : {}) }) };
     }
     asked.current.promise
-      .then((data) => { if (!cancelled) { setResult(data); setOverrides({}); } })
+      .then((data) => { if (!cancelled) { fromDraft.current = false; setResult(data); setOverrides({}); } })
       .catch((err) => { if (!cancelled) setError(err.message || 'The catalogs could not be classified.'); });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -41,7 +47,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
 
   // The draft is written in the same event as the click (never one render later), and once when the classification arrives.
   useEffect(() => {
-    if (result) setDraft({ tree: exportExclusions(result, {}) });
+    if (result && !fromDraft.current) setDraft({ tree: exportExclusions(result, {}), treeResult: result, treeOverrides: {}, treeScope });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result]);
   useEffect(() => { onReady?.(Boolean(result)); }, [onReady, result]);
@@ -49,7 +55,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
   const toggle = (n) => {
     const next = setNode(result, overrides, n.fqn, !n.in);
     setOverrides(next);
-    setDraft({ tree: exportExclusions(result, next) });
+    setDraft({ tree: exportExclusions(result, next), treeOverrides: next });
   };
   const rows = [];
   const flatten = (list) => list.forEach((n) => {

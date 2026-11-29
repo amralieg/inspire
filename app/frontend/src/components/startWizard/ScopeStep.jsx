@@ -2,7 +2,7 @@
 // catalogs to untick. Writes draft.scopeCatalogs: null = the whole Unity Catalog, else the names left in. The business name is the shell's
 // form part, drawn into the slot. Props: draft, setDraft, settings, apiFetch, onReady, setSlot.
 import { useEffect, useState } from 'react';
-import { SCOPE_NOTE, scopeCountsText } from '../../lib/startWizard';
+import { PRODUCTION_CATALOG_ADVICE, SCOPE_NOTE, scopeCountsText } from '../../lib/startWizard';
 import BusyNote from '../BusyNote';
 import { PlainMessage } from '../TechnicalDetails';
 
@@ -49,6 +49,7 @@ export default function ScopeStep({ draft, setDraft, settings, apiFetch, onReady
       </div>
       <details data-wiz-scope-advanced="" open={open} className="rounded-lg border border-border px-4 py-2">
         <summary onClick={(e) => { e.preventDefault(); setOpen((v) => !v); }} className="cursor-pointer text-sm font-semibold text-text-primary">Advanced: choose catalogs</summary>
+        {open && <p data-production-advice="" className="mt-3 text-sm text-text-secondary">{PRODUCTION_CATALOG_ADVICE}</p>}
         {open && (
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             {(catalogs || []).map((c) => (
