@@ -19,6 +19,8 @@ const bt = (name) => `\`${String(name).replace(/`/g, '``')}\``;
 const text = (v) => String(v == null ? '' : v).trim();
 const sameLine = (v) => text(v).replace(/\s+/g, ' ').slice(0, 200);
 
+// The tree has no user-named tables, so the U8 v2 sentence about them is dropped (it is also noise for a model that reads names only).
+const treePrompt = (batch) => tablePrompt(batch).replace(/, so anything the user named is already decided and is not listed here/, '');
 const SENSE = 'Decide from the names and comments only. This prompt is industry-agnostic. When you cannot tell, answer ?.';
 function catalogPrompt(items) {
   return 'Classify each Unity Catalog catalog. First its environment: p = prod (the real production data of the business), d = dev (development, test, sandbox, staging, scratch, personal or demo copies). '
@@ -148,7 +150,7 @@ async function classifyScope(deps, { catalogs: only = [], budgetMs = DEFAULT_BUD
     for (let i = 0; i < s.children.length; i += BATCH) {
       const slice = s.children.slice(i, i + BATCH);
       const batch = slice.map((t) => ({ fqn: t.fqn, comment: t.comment, columns: [] }));
-      const got = await ask(tablePrompt(batch));
+      const got = await ask(treePrompt(batch));
       const labels = got.reply != null ? parseTables(got.reply, batch) : {};
       slice.forEach((t) => {
         if (got.late) { Object.assign(t, { in: true, reason: PENDING, pending: true }); skipped.tables += 1; } else Object.assign(t, tableVerdict(labels[t.fqn]));

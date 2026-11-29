@@ -1,0 +1,102 @@
+// d2 (REQ-587 W4, REQ-589): the pure logic of the classification tree step. The classifier answer (POST /api/inspire/scope/classify) is
+// never changed; the user's choices are an overrides map { fqn: boolean } holding only the nodes whose state the user changed.
+// A node is in only when it and every parent above it is in. Totals count tables. The export is the G2 plan "exclusions" shape.
+
+const isOverride = (overrides, fqn) => Object.prototype.hasOwnProperty.call(overrides || {}, fqn);
+
+function pathTo(nodes, fqn, trail = []) {
+  for (const n of nodes || []) {
+    if (n.fqn === fqn) return [...trail, n];
+    const hit = pathTo(n.children, fqn, [...trail, n]);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+// Own state: the user's override, else the classifier's. A node the classifier only left out because its parent was (inherited)
+// follows its parent until the user touches it.
+function walk(nodes, overrides, parentIn, fn) {
+  return (nodes || []).map((n) => {
+    const overridden = isOverride(overrides, n.fqn);
+    const own = overridden ? Boolean(overrides[n.fqn]) : (n.inherited ? true : n.in);
+    const eff = own && parentIn;
+    let reason = n.reason;
+    if (overridden) reason = own ? 'Switched in by you' : 'Switched out by you';
+    else if (own && !parentIn) reason = n.level === 'table' ? 'Schema left out' : 'Parent left out';
+    const out = { ...n, in: eff, reason, overridden, children: [] };
+    out.children = walk(n.children, overrides, eff, fn);
+    if (fn) fn(out);
+    return out;
+  });
+}
+
+export function evaluateTree(result, overrides = {}) {
+  const nodes = walk(result?.catalogs, overrides, true, null);
+  const totals = { in: 0, out: 0, overrides: 0 };
+  const warnings = [];
+  const visit = (list) => list.forEach((n) => {
+    if (n.level === 'table') { if (n.in) totals.in += 1; else totals.out += 1; }
+    visit(n.children);
+  });
+  visit(nodes);
+  const known = new Set();
+  const collect = (list) => list.forEach((n) => { known.add(n.fqn); collect(n.children); });
+  collect(nodes);
+  totals.overrides = Object.keys(overrides || {}).filter((k) => known.has(k)).length;
+  const kept = (list) => list.reduce((sum, n) => sum + (n.level === 'table' ? (n.in ? 1 : 0) : kept(n.children)), 0);
+  nodes.forEach((c) => {
+    if (c.kind === 'business' && c.env !== 'dev' && kept([c]) === 0) {
+      warnings.push({ fqn: c.fqn, text: `Catalog ${c.name} is a business catalog with 0 tables left in. Switch a table in, or leave the catalog out on purpose.` });
+    }
+  });
+  return { nodes, totals, warnings };
+}
+
+export function totalsLine(totals) {
+  return `${totals.in} in, ${totals.out} out, Overrides: ${totals.overrides}`;
+}
+
+// Set one node in or out. Including a node includes every parent above it; excluding it leaves its children as they are (they go out with it).
+export function setNode(result, overrides, fqn, inn) {
+  const trail = pathTo(result?.catalogs, fqn);
+  if (!trail) return { ...(overrides || {}) };
+  const next = { ...(overrides || {}) };
+  const put = (n, value, parentIn) => {
+    // an override equal to the classifier state is dropped, unless the node only follows an excluded-by-parent state and would change
+    const follows = n.inherited && !(n.in);
+    const sameAsClassifier = value === n.in && !(follows && parentIn === true && value === false);
+    if (sameAsClassifier) delete next[n.fqn]; else next[n.fqn] = value;
+  };
+  if (inn) {
+    let parentIn = true;
+    trail.forEach((n) => {
+      put(n, true, parentIn);
+      parentIn = true;
+    });
+  } else {
+    const idx = trail.length - 1;
+    const parent = trail[idx - 1];
+    const parentIn = parent ? evaluateOne(result, next, parent.fqn) : true;
+    put(trail[idx], false, parentIn);
+  }
+  return next;
+}
+
+function evaluateOne(result, overrides, fqn) {
+  let found = false;
+  walk(result?.catalogs, overrides, true, (n) => { if (n.fqn === fqn) found = n.in; });
+  return found;
+}
+
+// The G2 exclusions: the topmost excluded nodes only. A node the user switched out is flagged overridden_by_user.
+export function exportExclusions(result, overrides = {}) {
+  const out = [];
+  const go = (list) => list.forEach((n) => {
+    if (n.in) { go(n.children); return; }
+    const entry = { node: n.fqn, level: n.level, reason: n.reason };
+    if (n.overridden) entry.overridden_by_user = true;
+    out.push(entry);
+  });
+  go(evaluateTree(result, overrides).nodes);
+  return out;
+}
