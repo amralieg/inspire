@@ -206,6 +206,9 @@ jobs:
           printf '%s' "$LEAK_SCAN_PY" | base64 -d > "$scan"
           python "$scan" "$GITHUB_WORKSPACE" origin/main
       - if: ${{ !cancelled() }}
+        name: size ratchet
+        run: python3 app/scripts/size_ratchet.py
+      - if: ${{ !cancelled() }}
         name: notebook parses and both copies are identical
         working-directory: app/agent/tests
         run: |

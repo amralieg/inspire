@@ -1,0 +1,25 @@
+{
+  "measured_at": "ed8be5281 fix/c41_size_ratchet",
+  "total": 205567,
+  "files": {
+    "app/agent/agent/app_shell/server/shell_agent.py": 2349,
+    "app/agent/agent/app_shell/server/shell_core.py": 6442,
+    "app/agent/agent/app_shell/server/shell_sql.py": 7734,
+    "app/agent/agent/inspire_lib.py": 74947,
+    "app/backend/implementRoutes.js": 3711,
+    "app/backend/lib/inspireImplement.js": 4514,
+    "app/backend/server.js": 4225,
+    "app/frontend/src/lib/implementWizard.js": 3448,
+    "app/frontend/src/pages/ImplementPage.jsx": 2114,
+    "app/frontend/src/pages/ImplementWizard.jsx": 3730,
+    "app/frontend/src/pages/LaunchPage.jsx": 2368,
+    "app/frontend/src/pages/ResultsPage.jsx": 2427,
+    "app/installer/inspire_setup.py": 2630
+  },
+  "reference_main": {
+    "sha": "a329323ca",
+    "total": 195457,
+    "note": "main counted the agent as notebook code (76,853 lines); dev grew ~11.5k before the rule; baseline set at the lane base per Amr 29 Nov 2026"
+  },
+  "approvals": []
+}
