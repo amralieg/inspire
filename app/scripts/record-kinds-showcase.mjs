@@ -185,6 +185,7 @@ function serveMvp(u, info, shell) {
   app.all('/api/*rest', (req, res) => {
     const route = `${req.method} ${req.params.rest.join('/')}`;
     const handler = routes[route];
+    if (route === 'GET value/counter') return res.json(counterOf(u));
     if (!handler) return res.status(404).json({ error: `the demo MVP has no ${route}` });
     const answer = handler(req.body, new URLSearchParams(req.originalUrl.split('?')[1] || ''));
     return Array.isArray(answer) ? res.status(answer[0]).json(answer[1]) : res.json(answer);
@@ -219,10 +220,13 @@ const moneyOf = (stake) => {
   const m = /^\$([\d.]+)([KM])?/.exec(String(stake));
   return m ? Math.round(Number(m[1]) * (m[2] === 'M' ? 1e6 : m[2] === 'K' ? 1e3 : 1)) : null;
 };
-const VALUES = Object.fromEntries(USE_CASES.map((u) => [u.no, moneyOf(u.stake)]).filter(([, amount]) => amount));
+const VALUES = Object.fromEntries(USE_CASES.map((u) => [u.no, u.yearly || moneyOf(u.stake)]).filter(([, amount]) => amount));
 const valueOf = (amount, n) => ({ totals: [{ currency: 'USD', amount, calculated: 0, estimated: amount }], n, n_calculated: 0, n_estimated: n, n_measured: 0, n_none: 0, n_shared: 0 });
 const RUN_VALUE = valueOf(Object.values(VALUES).reduce((a, b) => a + b, 0), Object.keys(VALUES).length);
 const yearlyOf = (amount) => ({ verb: 'INCREASE REVENUE', period: 'Per Year', estimated: true, entries: [{ kind: 'money', unit: 'USD', amount }], basis: { sampled_records: 1200, eligible_records: 48000, days: 90 } });
+const counterOf = (u) => ({ shown: true, case_noun: 'case', per_case: VALUES[u.no] / 1000, amount: VALUES[u.no], cases_per_year: 1000, currency: 'USD', status: 'estimated', cases_from: 'your data', saved_at: '2026-11-02 06:00:00',
+  mine: { cases: 0, value: 0 }, team: { cases: 0, value: 0 }, streak_weeks: 0, badges: [], next_badge: { key: 'first', label: 'First case', remaining: 1, unit: 'case' },
+  disclaimer: { short: 'Estimated, not promised. Validate with your business value team.', full: 'Estimated or calculated value, not a promised value. Databricks does not promise or guarantee this number. Specialist business value teams in your organization must validate every number before it is shared or used in a decision.' } });
 const zipBytes = async (files) => {
   const zip = new JSZip();
   for (const [name, text] of Object.entries(files)) zip.file(name, text);
