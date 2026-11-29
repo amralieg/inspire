@@ -35822,9 +35822,9 @@ class StepLedger:
                                f"{inspire_sql_literal('One row per step of a Discover run: time, AI calls, tokens, retries and candidate counts.')}")
                 try:  # a ledger table made before the cache columns gains them; never a drop
                     existing = {str(getattr(row, "col_name", None) or row[0]).lower() for row in (self.spark.sql(f"DESCRIBE TABLE {self.ledger_table}").collect() or [])}
-                    missing = [(name, kind) for name, kind in STEP_LEDGER_COLUMNS if name.lower() not in existing] if existing else []
+                    missing = ", ".join(f"`{name}` {kind}" for name, kind in STEP_LEDGER_COLUMNS if name.lower() not in existing) if existing else ""
                     if missing:
-                        self.spark.sql(f"ALTER TABLE {self.ledger_table} ADD COLUMNS (" + ", ".join(f"`{name}` {kind}" for name, kind in missing) + ")")
+                        self.spark.sql(f"ALTER TABLE {self.ledger_table} ADD COLUMNS ({missing})")
                 except Exception as alter_error:
                     self.logger.warning(f"Step ledger {self.ledger_table} could not gain the cache columns ({redact_error(alter_error)})")
                 self._table_ready = True
