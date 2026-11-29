@@ -36179,7 +36179,7 @@ def inspire_run_plan_problems(plan, plan_id, session_id) -> list:
     if not isinstance(plan, dict):
         return ["the plan is not a JSON object"]
     problems = [f"missing required field {k}" for k in INSPIRE_RUN_PLAN_REQUIRED if k not in plan]
-    problems += [f"unknown field {k}" for k in plan if k not in INSPIRE_RUN_PLAN_KEYS]
+    problems += ["the plan has a field the plan schema does not know" for k in plan if k not in INSPIRE_RUN_PLAN_KEYS]
     if "plan_version" in plan and plan["plan_version"] != 1:
         problems.append("plan_version must be 1")
     for key, want in (("plan_id", plan_id), ("session_id", str(session_id))):
