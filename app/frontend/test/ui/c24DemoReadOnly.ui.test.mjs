@@ -115,3 +115,25 @@ test('demo session: no Calculate, Edit value or bulk calculate control is offere
     assert.equal(await page.getByRole('button', { name: /^Calculate/ }).count(), 0);
   } finally { await ui.close(); }
 });
+
+// d27 (RC9-A-03): every write action in a demo session shows the demo wording on the click itself, and sends no write request.
+test('demo session: clicking Rename, then Archive, each shows the read-only message and sends no write (RC9-A-03)', async () => {
+  const { ui } = await open('&showcase=acme');
+  const { page } = ui;
+  const writes = [];
+  page.on('request', (r) => { if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(r.method())) writes.push(`${r.method()} ${r.url()}`); });
+  const note = () => page.locator('[data-demo-note]').filter({ hasText: REASON });
+  try {
+    const name = await cardOf(page, 'N01-U01').locator('h3').innerText();
+    await page.getByRole('button', { name: `Rename ${name}` }).click();
+    await note().first().waitFor({ timeout: 3000 });
+    assert.deepEqual(writes, [], 'Rename sent no write');
+    await page.reload();
+    await cardOf(page, 'N01-U01').waitFor();
+    await idle(page);
+    assert.equal(await note().count(), 0, 'the reload cleared the message');
+    await cardOf(page, 'N01-U01').locator('[data-row-archive]').click();
+    await note().first().waitFor({ timeout: 3000 });
+    assert.deepEqual(writes, [], 'Archive sent no write');
+  } finally { await ui.close(); }
+});
