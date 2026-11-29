@@ -14,8 +14,9 @@ import MatchUseCasesStep from './MatchUseCasesStep';
 import WizardJoins, { joinText, keptJoins, joinsInScope } from './WizardJoins';
 import { parseApiErrorMessage } from '../../lib/ucPermissionErrors';
 import {
-  COMING_TEXT, DATA_CHOOSE, DATA_FIND, DATA_TEXT, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf,
+  COMING_TEXT, DATA_CHOOSE, DATA_FIND, DATA_TEXT, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn,
 } from '../../lib/startWizard';
+import { postOf } from '../../lib/matchClient';
 import { PlainMessage } from '../TechnicalDetails';
 
 const EMPTY_DRAFT = { path: '', businessName: '', profileId: '', dataChoice: '', catalogs: [], scopeCatalogs: null, advancedTab: 'goals', plan: null, joins: [], useCases: [], useCaseSource: 'paste' };
@@ -35,6 +36,22 @@ async function planClient() {
   const load = Object.values(RUN_PLAN_CLIENT)[0];
   if (!load) throw new Error('Starting a plan is not available in this build yet.');
   return load();
+}
+
+// W6 reads draft.tables: the tables the W4 tree leaves in. The classifier answer is asked once per scope and shared with the tree step's call.
+const classified = new Map();
+function useDomainTables(on, draft, setDraft, settings) {
+  const scope = Array.isArray(draft.scopeCatalogs) ? draft.scopeCatalogs : [];
+  const warehouseId = settings?.warehouseId || '';
+  const key = `${warehouseId}\n${scope.join('\n')}`;
+  useEffect(() => {
+    if (!on || !Array.isArray(draft.tree)) return undefined;
+    let live = true;
+    if (!classified.has(key)) classified.set(key, postOf(settings)('/api/inspire/scope/classify', { warehouse_id: warehouseId, ...(scope.length ? { catalogs: scope } : {}) }).catch((e) => { classified.delete(key); throw e; }));
+    classified.get(key).then((result) => { if (live) setDraft({ tables: tablesIn(result, draft.tree) }); }).catch(() => {});
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [on, key, draft.tree]);
 }
 
 function GuidedStep({ id, props }) {
@@ -231,7 +248,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
       default: return false;
     }
   })();
-  const last = index === steps.length - 1 && steps.length > 1;
+  const last = index === steps.length - 1 && steps.length > 1 && step.id !== 'kind';
 
   const start = async () => {
     setStarting(true);
@@ -265,13 +282,16 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
     }
   };
 
+  useDomainTables(step.id === 'domains', draft, setDraft, settings);
+  // W4 and W6 take the scope as draft.catalogs (names); the shell keeps it as scopeCatalogs (null is the whole Unity Catalog).
+  const guidedDraft = useMemo(() => ({ ...draft, catalogs: Array.isArray(draft.scopeCatalogs) ? draft.scopeCatalogs : [] }), [draft]);
   const stepProps = { draft, setDraft, settings, apiFetch, registerStart, launchParams, onEditStep };
   const body = (() => {
     switch (step.id) {
       case 'start': return <StartStep draft={draft} setDraft={setDraft} onNoData={onNoData} />;
       case 'kind': return <DiscoverKindStep draft={draft} setDraft={setDraft} />;
       case 'scope': return <ScopeStep {...stepProps} onReady={readyFor('scope')} setSlot={setSlot} />;
-      case 'tree': case 'links': case 'domains': case 'runs': return <GuidedStep id={step.id} props={{ ...stepProps, onReady: readyFor(step.id) }} />;
+      case 'tree': case 'links': case 'domains': case 'runs': return <GuidedStep id={step.id} props={{ ...stepProps, draft: guidedDraft, onReady: readyFor(step.id) }} />;
       case 'advanced': return <AdvancedStep draft={draft} setDraft={setDraft} setSlot={setSlot} />;
       case 'business': return <SlotStep id="business" title="Which business is this for?" hint="Name the company or business unit. Load a saved profile to reuse earlier settings." setSlot={setSlot} />;
       case 'data': return (

@@ -87,6 +87,19 @@ export function scopeCountsText(catalogs, included) {
   const sum = (key) => rows.reduce((n, c) => n + (Number(c[key]) || 0), 0).toLocaleString('en-US');
   return `${rows.length} ${rows.length === 1 ? 'catalog' : 'catalogs'}, ${sum('schemas')} schemas, ${sum('tables')} tables`;
 }
+// W5/W6 input: the tables the W4 tree leaves in. `result` is the classifier answer (POST scope/classify, catalogs > schemas > tables, each node
+// { fqn, level, children }); `tree` is draft.tree, the G2 exclusions [{ node }]. A table is out when its node or any parent above it is excluded.
+export function tablesIn(result, tree) {
+  const out = new Set((Array.isArray(tree) ? tree : []).map((x) => x && x.node).filter(Boolean));
+  const tables = [];
+  const go = (list, parentOut) => (list || []).forEach((n) => {
+    const gone = parentOut || out.has(n.fqn);
+    if (n.level === 'table') { if (!gone) tables.push({ name: n.fqn, comment: n.comment || '' }); return; }
+    go(n.children, gone);
+  });
+  go(result && result.catalogs, false);
+  return tables;
+}
 // W4-W7 steps are loaded by name; a missing file shows this line and never blocks Next.
 export const COMING_TEXT = 'This step is coming in this build.';
 
