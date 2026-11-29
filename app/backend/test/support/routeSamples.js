@@ -100,6 +100,10 @@ const SAMPLES = [
   { key: 'PUT /api/inspire/value/answers', rule: 'owners', method: 'PUT', path: '/api/inspire/value/answers', body: { ...UC, answers: { drivers: { cost_cut: { spend_per_year: 1000, cut_pct: 10 } }, currency: 'USD' } } },
   { key: 'POST /api/inspire/value/answers/undo', rule: 'owners', method: 'POST', path: '/api/inspire/value/answers/undo', body: { ...UC } },
   { key: 'POST /api/money/rate-sample', rule: 'any', method: 'POST', path: '/api/money/rate-sample', body: { ...UC, base: 'USD' } },
+  { key: 'POST /api/inspire/runplans/launch', rule: 'any', method: 'POST', path: '/api/inspire/runplans/launch', body: { inspire_database: DB, warehouse_id: WH, runs: [] } },
+  { key: 'POST /api/inspire/runplans/start', rule: 'any', method: 'POST', path: '/api/inspire/runplans/start', body: { inspire_database: DB, warehouse_id: WH, plan_id: 'p-missing' } },
+  { key: 'POST /api/inspire/runplans/cancel', rule: 'any', method: 'POST', path: '/api/inspire/runplans/cancel', body: { inspire_database: DB, warehouse_id: WH, plan_id: 'p-missing' } },
+  { key: 'POST /api/inspire/runplans/tick', rule: 'any', method: 'POST', path: '/api/inspire/runplans/tick', body: { inspire_database: DB, warehouse_id: WH } },
   { key: 'ALL /run/:id/{*rest}', rule: 'delegated', method: 'POST', path: '/run/missing-page/api/refresh', body: {} },
   { key: 'ALL /showcase/:id/mvp/:mvp/api/*rest', rule: 'any', method: 'POST', path: '/showcase/missing/mvp/missing/api/page', body: {} },
 ];

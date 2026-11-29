@@ -65,6 +65,7 @@ const { registerShowcaseRoutes, showcaseWriteGuard } = require('./lib/showcase')
 const { registerMacroRoutes } = require('./macroRoutes');
 const { registerWizPlanRoutes } = require('./lib/wizPlanRoutes');
 const { registerMatchRoutes } = require('./lib/matchRoutes');
+const { registerRunPlanRoutes } = require('./lib/runPlans');
 const { registerCandidateRoutes } = require('./lib/candidateRoutes');
 const { createLabelProgress, registerLabelProgressRoute } = require('./lib/labelProgress');
 const { loadSessionList, loadSessionOverviews, sessionListCap, SESSION_LIST_CAP } = require('./lib/reviewFigures');
@@ -3675,6 +3676,21 @@ const wizDeps = { requireToken, executeSql, ensureTableColumns, sqlResultToObjec
 registerWizPlanRoutes(app, wizDeps);
 registerMatchRoutes(app, wizDeps);
 registerCandidateRoutes(app, wizDeps);
+// d6 (REQ-587): the run plan store and launcher queue. The timer, and a run of someone else, use a request of the App's own that names the owner as the launcher.
+async function wizCancelRun(req, runId) {
+  const response = await dbFetch(req.dbHost, (await appOwnToken()) || req.dbToken, '/api/2.1/jobs/runs/cancel', { method: 'POST', body: jsonWithInt64Ids({ run_id: runId }, ['run_id']) });
+  return { ok: response.ok };
+}
+const runPlanApi = registerRunPlanRoutes(app, { ...wizDeps, cancelRun: wizCancelRun }, {
+  requireToken,
+  appReqFor: async () => {
+    const dbToken = (await appOwnToken()) || '';
+    const dbHost = resolveHost({ headers: {} });
+    return (owner) => ({ headers: owner ? { 'x-forwarded-email': owner } : {}, dbHost, dbToken, policyKey: 'POST /api/inspire/runplans/launch', body: {}, query: {} });
+  },
+  person: (req) => RP.forwardedPerson((req && req.headers) || {}),
+  defaults: () => ({ inspireDatabase: DEFAULT_INSPIRE_DB, warehouseId: DEFAULT_WAREHOUSE_ID }),
+});
 registerLabelProgressRoute(app, { requireToken, progress: labelProgress });
 
 /**
@@ -4239,6 +4255,7 @@ if (require.main === module) (async () => {
   await loadInspireTagCloud(DATABRICKS_HOST);
 
   hostedRun.installLifecycle();
+  runPlanApi.startTimer();
   const server = app.listen(PORT, (err) => {
     if (err) {
       console.error(`Inspire AI cannot listen on port ${PORT}: ${err.message}`);
