@@ -46759,7 +46759,6 @@ Start your response with the CSV header line: use_case_id,domain
             result_json={"llm_endpoint_health": LLM_ENDPOINT_HEALTH.snapshot()})
         raise NoUsableModelError(message)
 
-    @step_ledger_run
     def _load_run_plan(self):
         """REQ-587 G2: read the plan the "- RUN PLAN: <plan_id>" line names from <inspire_db>.__inspire_run_plans (plan_id and session_id
         bound, never interpolated) and keep it as self.run_plan. A plan handed in as run_plan wins. An unusable plan sets run_plan_error and
@@ -46791,6 +46790,7 @@ Start your response with the CSV header line: use_case_id,domain
         except Exception as error:
             self.run_plan_error = f"The run plan {plan_id} cannot be used: {redact_error(error)}"
 
+    @step_ledger_run
     def run(self):
         """REQ-587 G2: load and check the run plan before anything else (an unusable one fails before any LLM call), and mark the plan
         row failed on any unhandled exit. running and done are written by the AtomicWriter (G5)."""
@@ -58990,7 +58990,7 @@ Only include entries for subdomains that need renaming. Start your response with
                 on_record(record)
             full = self._parse_llm_csv_response(clean_csv_response(text), log_prefix) if text else []
             if splitter.cut or state["rows"] < len(full):
-                raise ValueError(f"streamed reply is cut ({state['rows']} of {len(full)} use cases closed)")
+                raise ValueError(f"streamed reply is cut ({state['rows']} of {implement_number_text(len(full))} use cases closed)")
             return text
         except Exception as e:
             self.logger.warning(f"{log_prefix} Streaming the use case reply did not complete ({redact_error(e)}); using the standard call")
