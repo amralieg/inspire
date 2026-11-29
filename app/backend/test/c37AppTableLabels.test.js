@@ -19,9 +19,9 @@ test('the cheapest gateway Claude model is chosen from the listed models, newest
 
 test('the table prompt numbers every table, caps columns at 40, is industry-agnostic and says the user input wins', () => {
   const p = L.tablePrompt([table('main.sales.orders', 45, 'one row per order'), table('main.sales.status_codes', 2)]);
-  assert.match(p, /^1\. main\.sales\.orders \| comment: one row per order \| columns \(45\): c0 string, .*c39 string \+5 more$/m);
+  assert.match(p, /^1\. orders \| comment: one row per order \| columns \(45\): c0 string, .*c39 string \+5 more$/m);
   assert.doesNotMatch(p, /c40 string/);
-  assert.match(p, /^2\. main\.sales\.status_codes \| columns \(2\): c0 string, c1 string$/m);
+  assert.match(p, /^2\. status_codes \| columns \(2\): c0 string, c1 string$/m);
   assert.match(p, /<number>\|<p\|d>\|<t\|m\|r\|x>/);
   assert.match(p, /industry-agnostic/i);
   assert.match(p, /user's explicit input wins/i);
@@ -123,4 +123,30 @@ test('the labels table has the U8 v2 columns and every insert binds session_id a
   }
   assert.throws(() => L.labelsTableStatements('main.inspire', '42; DROP', rows), /numeric Inspire session id/);
   assert.throws(() => L.labelsTableStatements('bad name', '42', rows), /catalog\.schema/);
+});
+
+test('T-LBL-02: a table of a prod schema is judged on its own name; the schema name never reaches a table line', async () => {
+  const prompts = [];
+  const callModel = async ({ prompt }) => {
+    prompts.push(prompt);
+    const lines = [...prompt.matchAll(/^(\d+)\. (.*)$/gm)];
+    if (/<p\|d>\|<t\|m\|r\|x>/.test(prompt)) return lines.map(([, n, text]) => `${n}|${/_t1_|test/.test(text) ? 'd' : 'p'}|m`).join('\n');
+    return lines.map(([, n]) => `${n}|p`).join('\n');
+  };
+  const scope = {
+    catalogs: [{ name: 'acme_cat' }],
+    schemasOf: async () => [{ name: 'inspire_t1_sales' }],
+    tablesOf: async (cat, sch) => ['orders', 'customers', 'orders_test_copy'].map((n) => table(`${cat}.${sch}.${n}`)),
+  };
+  const out = await L.labelScope({ ...scope, userNamed: { catalogs: ['acme_cat'], schemas: ['acme_cat.inspire_t1_sales'] }, model: 'system.ai.claude-haiku-4-5', callModel });
+  const rows = Object.fromEntries(out.rows.filter((r) => r.level === 'table').map((r) => [r.object_fqn, r.env]));
+  assert.deepEqual(rows, {
+    'acme_cat.inspire_t1_sales.orders': 'prod',
+    'acme_cat.inspire_t1_sales.customers': 'prod',
+    'acme_cat.inspire_t1_sales.orders_test_copy': 'dev',
+  });
+  const tableCall = prompts.find((p) => /<p\|d>\|<t\|m\|r\|x>/.test(p));
+  const numbered = tableCall.split('\n').filter((l) => /^\d+\. /.test(l));
+  assert.equal(numbered.length, 3);
+  assert.ok(numbered.every((l) => !l.includes('inspire_t1_sales')), 'no numbered table line carries the schema name');
 });

@@ -43,15 +43,22 @@ function tableLine(t) {
   const cols = t.columns || [];
   const shown = cols.slice(0, MAX_COLUMNS).map((c) => `${c.name} ${c.type || c.type_text || 'string'}`).join(', ');
   const more = cols.length - MAX_COLUMNS;
-  return `${t.fqn}${t.comment ? ` | comment: ${t.comment}` : ''} | columns (${cols.length}): ${shown}${more > 0 ? ` +${more} more` : ''}`;
+  return `${t.fqn.split('.').pop()}${t.comment ? ` | comment: ${t.comment}` : ''} | columns (${cols.length}): ${shown}${more > 0 ? ` +${more} more` : ''}`;
 }
+
+const schemaOf = (fqn) => fqn.slice(0, fqn.lastIndexOf('.'));
 
 // named:false drops the sentence about tables the user named (the classification tree has none).
 function tablePrompt(batch, { named = true } = {}) {
-  return `Classify each database table. First its environment: p = prod, d = dev. ${ENV_RULE}${named ? NAMED_RULE : ''}.\n`
+  let last;
+  const lines = batch.map((t, i) => {
+    const head = schemaOf(t.fqn) !== last ? `${last === undefined ? '' : '\n'}Schema ${last = schemaOf(t.fqn)} is production; the tables below belong to it.\n` : '';
+    return `${head}${i + 1}. ${tableLine(t)}`;
+  });
+  return `Classify each database table. First its environment: p = prod, d = dev. ${ENV_RULE}${named ? NAMED_RULE : ''}. Every schema below is production, so judge each table on its own name, comment and columns: d only when the table itself is a dev, test, backup, temp or scratch copy.\n`
     + `Then its class: ${Object.entries(DESCR).map(([k, v]) => `${k} = ${v}`).join('; ')}\n\n`
     + 'Use the comment and columns as primary evidence, the name as secondary. This prompt is industry-agnostic; the user\'s explicit input wins over any guess.\n\nTABLES:\n'
-    + `${batch.map((t, i) => `${i + 1}. ${tableLine(t)}`).join('\n')}\n\n`
+    + `${lines.join('\n')}\n\n`
     + 'Output ONLY one line per table: <number>|<p|d>|<t|m|r|x> (t=transactional, m=master, r=reference, x=technical). No other text.';
 }
 
