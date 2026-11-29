@@ -8,12 +8,25 @@
 // A run is launched through deps.launchRun (the launch form's own checks and job). The job gets 14_session_id and one "- RUN PLAN: <plan_id>" line
 // in 08_generation_instructions; the plan itself stays in the store and is never sent inline. At most MAX_RUNNING runs run per session.
 const schema = require('../../shared/run_plan.schema.json');
+const { INSPIRE_NOTEBOOK_WIDGET_KEYS } = require('./inspireJobParams');
 
 const MAX_RUNNING = 2;
 const TABLE = '__inspire_run_plans';
 const LINE = '- RUN PLAN: ';
 const ENDED_STATE = { SUCCESS: 'done', CANCELED: 'cancelled', CANCELLED: 'cancelled' };
 const ENDED = new Set(['TERMINATED', 'INTERNAL_ERROR', 'SKIPPED']);
+// A launch answered with one of these is a busy platform, not a bad request: the run stays queued and the next tick launches it again.
+const TRANSIENT_LAUNCH = new Set([429, 502, 503, 504]);
+const MISSING_TTL_MS = 60 * 1000;
+// plan.advanced carries W8 values with the same keys as the notebook widgets. The run owns its session, database, operation and implement keys.
+const RUN_OWNED_KEYS = new Set(['14_session_id', '02_inspire_database', '15_operation', 'inspire_implement_use_case', 'inspire_implement_spec_version']);
+const ADVANCED_KEYS = new Set(INSPIRE_NOTEBOOK_WIDGET_KEYS.filter((k) => !RUN_OWNED_KEYS.has(k)));
+const advancedOf = (advanced) => Object.fromEntries(Object.entries(advanced && typeof advanced === 'object' ? advanced : {}).filter(([k]) => ADVANCED_KEYS.has(k)));
+// "n of N" in the run's state message (the labelling and generation steps report it); 0 of 0 when it says nothing.
+const progressOfMessage = (message) => {
+  const m = /(\d+)\s+of\s+(\d+)/i.exec(String(message || ''));
+  return m ? { done: Number(m[1]), total: Number(m[2]) } : { done: 0, total: 0 };
+};
 
 const text = (v) => (v == null ? '' : String(v).trim());
 const fail = (status, message) => Object.assign(new Error(message), { statusCode: status });
@@ -63,6 +76,10 @@ function createRunPlans(deps) {
   let chain = Promise.resolve();
   const serial = (work) => { const run = chain.then(work, work); chain = run.catch(() => {}); return run; };
   const now = () => (deps.now ? deps.now() : new Date());
+  // Every (inspire_database, warehouse_id) a request or launch has named: the timer ticks all of them, not only the App's defaults.
+  const known = new Map();
+  const remember = (ctx) => { if (ctx && ctx.inspireDatabase && ctx.warehouseId) known.set(`${ctx.inspireDatabase}\u0000${ctx.warehouseId}`, { inspireDatabase: ctx.inspireDatabase, warehouseId: ctx.warehouseId }); };
+  const missingCache = new Map();
 
   const sql = async (ctx, owner, statement, parameters) => {
     const req = ctx.reqFor(owner || null);
@@ -101,11 +118,11 @@ function createRunPlans(deps) {
     let saved = {};
     try { saved = JSON.parse(row.launch_json || '{}') || {}; } catch (_) { /* no saved settings */ }
     const plan = row.plan;
-    const params = { ...(saved.params || {}), ...(plan.advanced || {}), '14_session_id': text(row.session_id) };
+    const params = { ...(saved.params || {}), ...advancedOf(plan.advanced), '14_session_id': text(row.session_id) };
     const own = text(params['08_generation_instructions']).split('\n').filter((l) => !l.startsWith(LINE)).join('\n').trim();
     params['08_generation_instructions'] = `${own ? `${own}\n` : ''}${LINE}${row.plan_id}`;
     const tables = [...(plan.core_tables || []), ...(plan.context_tables || [])];
-    if (tables.length && !text(params['01_uc_metadata'])) params['01_uc_metadata'] = tables.join(',');
+    if (tables.length) params['01_uc_metadata'] = tables.join(',');
     if (plan.domain && !text(params['00_business_name'])) params['00_business_name'] = plan.domain;
     return { params, notebook_path: saved.notebook_path, cluster_id: saved.cluster_id, profile_id: saved.profile_id };
   }
@@ -115,10 +132,15 @@ function createRunPlans(deps) {
     try {
       got = await deps.launchRun(ctx.reqFor(lower(row.owner) || null), bodyOf(row));
     } catch (err) {
-      got = { status: err.statusCode || 500, body: { error: err.message } };
+      got = { status: err.statusCode || 503, body: { error: err.message } };
     }
     if (got && got.status < 400 && got.body && got.body.run_id != null) return setStatus(ctx, row, 'running', got.body.run_id);
-    console.warn(`run plan ${row.plan_id}: the launch failed (${text(got && got.body && got.body.error).slice(0, 200) || `HTTP ${got && got.status}`})`);
+    const why = text(got && got.body && got.body.error).slice(0, 200) || `HTTP ${got && got.status}`;
+    if (got && TRANSIENT_LAUNCH.has(got.status)) {
+      console.warn(`run plan ${row.plan_id}: the launch is busy (${why}), it stays queued`);
+      return 'busy';
+    }
+    console.warn(`run plan ${row.plan_id}: the launch failed (${why})`);
     return setStatus(ctx, row, 'failed');
   }
 
@@ -137,13 +159,18 @@ function createRunPlans(deps) {
       let free = MAX_RUNNING - mine.filter((r) => r.status === 'running').length;
       for (const row of mine.filter((r) => r.status === 'queued')) {
         if (free <= 0) break;
-        await launchOne(ctx, row);
+        if (await launchOne(ctx, row) === 'busy') break;
         if (row.status === 'running') free -= 1;
       }
     }
     return all;
   }
-  const tick = (ctx) => serial(async () => { await advance(ctx); });
+  const tick = (ctx) => serial(async () => { remember(ctx); await advance(ctx); });
+  // The timer's pass: the App's defaults plus every database and warehouse a launch or request named. One failing database never stops the others.
+  const tickAll = async ({ reqFor, defaults = [] }) => {
+    for (const d of defaults) remember(d);
+    for (const target of [...known.values()]) await tick({ ...target, reqFor }).catch((err) => console.warn(`run plan tick: ${String(err && err.message).slice(0, 200)}`));
+  };
 
   async function mine(ctx, planId, owner) {
     const row = (await rows(ctx)).find((r) => r.plan_id === planId);
@@ -191,6 +218,7 @@ function createRunPlans(deps) {
     }
     if (new Set(runs.map((r) => r.plan.session_id)).size !== 1) throw fail(400, 'All runs of one launch belong to one session.');
     const table = await ensure(ctx);
+    remember(ctx);
     const saved = JSON.stringify({ params: ctx.params || {}, notebook_path: ctx.notebookPath, cluster_id: ctx.clusterId, profile_id: ctx.profileId });
     for (const run of runs) {
       await sql(ctx, null, `INSERT INTO ${table} (plan_id, session_id, plan_json, status, job_run_id, updated_at, owner, launch_json) VALUES (:plan_id, :session_id, :plan_json, :status, CAST(NULL AS BIGINT), current_timestamp(), :owner, :launch_json)`,
@@ -201,40 +229,53 @@ function createRunPlans(deps) {
     return { session_id: runs[0].plan.session_id, runs: after.filter((r) => seen.has(r.plan_id)).map((r) => ({ plan_id: r.plan_id, status: r.status, job_run_id: r.job_run_id ?? null })) };
   });
 
-  // The plan tables of the deferred runs that no longer exist, one information_schema read per catalog. A failed check lists none (never a guess).
+  // The plan tables of the deferred runs that no longer exist, one information_schema read per catalog. Names compare in lower case (Unity Catalog
+  // keeps them lower case; a plan may not). A read is kept MISSING_TTL_MS per (owner, catalog, schemas) so a polling page costs one read a minute.
+  // A failed check lists none (never a guess).
   async function missingOf(ctx, deferred) {
     const wanted = new Map();
     for (const r of deferred) for (const t of [...(r.plan.core_tables || []), ...(r.plan.context_tables || [])]) {
-      const [catalog, schema, name] = String(t).split('.');
-      if (catalog && schema && name) wanted.set(t, { catalog, schema, name });
+      const [catalog, schema, name] = String(t).toLowerCase().split('.');
+      if (catalog && schema && name) wanted.set(String(t).toLowerCase(), { catalog, schema, name });
     }
     const present = new Set();
     const failed = new Set();
     for (const catalog of new Set([...wanted.values()].map((w) => w.catalog))) {
+      const schemas = [...new Set([...wanted.values()].filter((w) => w.catalog === catalog).map((w) => w.schema))].sort();
+      const key = JSON.stringify([lower(ctx.owner), catalog, schemas]);
+      const hit = missingCache.get(key);
+      if (hit && now().getTime() - hit.at < MISSING_TTL_MS) {
+        if (hit.failed) failed.add(catalog); else hit.present.forEach((p) => present.add(p));
+        continue;
+      }
       try {
-        const got = deps.sqlResultToObjects(await sql(ctx, ctx.owner, `SELECT table_schema, table_name FROM \`${catalog.replace(/`/g, '')}\`.information_schema.tables WHERE table_schema IN (${[...new Set([...wanted.values()].filter((w) => w.catalog === catalog).map((w) => `'${w.schema.replace(/'/g, "''")}'`))].join(', ')})`));
-        for (const g of got) present.add(`${catalog}.${g.table_schema}.${g.table_name}`);
-      } catch (_) { failed.add(catalog); }
+        const got = deps.sqlResultToObjects(await sql(ctx, ctx.owner, `SELECT table_schema, table_name FROM \`${catalog.replace(/`/g, '')}\`.information_schema.tables WHERE lower(table_schema) IN (${schemas.map((s) => `'${s.replace(/'/g, "''")}'`).join(', ')})`));
+        const names = got.map((g) => `${catalog}.${lower(g.table_schema)}.${lower(g.table_name)}`);
+        missingCache.set(key, { at: now().getTime(), present: names, failed: false });
+        names.forEach((n) => present.add(n));
+      } catch (_) { failed.add(catalog); missingCache.set(key, { at: now().getTime(), present: [], failed: true }); }
     }
-    return (r) => [...(r.plan.core_tables || []), ...(r.plan.context_tables || [])].filter((t) => wanted.has(t) && !failed.has(wanted.get(t).catalog) && !present.has(t));
+    return (r) => [...(r.plan.core_tables || []), ...(r.plan.context_tables || [])]
+      .filter((t) => { const w = wanted.get(String(t).toLowerCase()); return w && !failed.has(w.catalog) && !present.has(String(t).toLowerCase()); });
   }
 
   async function list(ctx) {
     const mineRows = (await rows(ctx)).filter((r) => lower(r.owner) === lower(ctx.owner) && (!ctx.sessionId || r.session_id === ctx.sessionId)).sort(byPlan);
     const missing = await missingOf(ctx, mineRows.filter((r) => r.status === 'deferred'));
+    remember(ctx);
     return Promise.all(mineRows.map(async (r) => {
       let progress = null;
       if (r.status === 'running' && r.job_run_id != null) {
         const got = await deps.readRun(ctx.reqFor(lower(r.owner) || null), r.job_run_id).catch(() => null);
         const state = (got && got.ok && got.data && got.data.state) || {};
-        progress = { life_cycle_state: state.life_cycle_state || 'UNKNOWN', result_state: state.result_state || null, state_message: state.state_message || '' };
+        progress = { life_cycle_state: state.life_cycle_state || 'UNKNOWN', result_state: state.result_state || null, state_message: state.state_message || '', ...progressOfMessage(state.state_message) };
       }
       return { plan_id: r.plan_id, session_id: r.session_id, status: r.status, job_run_id: r.job_run_id == null ? null : String(r.job_run_id), run_type: r.plan.run_type || null,
         order: Number.isFinite(r.order) ? r.order : null, domain: r.plan.domain || '', core_tables: r.plan.core_tables || [], updated_at: r.updated_at || null, progress, missing_tables: r.status === 'deferred' ? missing(r) : [] };
     }));
   }
 
-  return { tick, start, cancel, launch, list, validatePlan };
+  return { tick, tickAll, start, cancel, launch, list, validatePlan };
 }
 
 // ---- routes ---------------------------------------------------------------------------------------------------------------------------
@@ -270,7 +311,7 @@ function registerRunPlanRoutes(app, deps, { requireToken, appReqFor, person, def
   const startTimer = (everyMs = 30000) => {
     const timer = setInterval(async () => {
       const { inspireDatabase, warehouseId } = defaults();
-      if (inspireDatabase && warehouseId) await plans.tick({ inspireDatabase, warehouseId, reqFor: await appReqFor() }).catch((err) => console.warn(`run plan tick: ${String(err.message).slice(0, 200)}`));
+      await plans.tickAll({ reqFor: await appReqFor(), defaults: inspireDatabase && warehouseId ? [{ inspireDatabase, warehouseId }] : [] }).catch((err) => console.warn(`run plan tick: ${String(err.message).slice(0, 200)}`));
     }, everyMs);
     if (timer.unref) timer.unref();
     return timer;

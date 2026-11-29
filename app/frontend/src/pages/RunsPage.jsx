@@ -110,15 +110,17 @@ export default function RunsPage({ settings, sessionId = '', onOpen }) {
 }
 
 // REQ-587 D587-2 G7: what a session card says about a shared finding. A card merged into another links to it; a cross-domain card is marked.
-export function SharedFindingNote({ card, cards = [], onOpenCard }) {
+// The link is the card's route (#/review/<session>/<card>), so it works with no handler; with onOpenCard the page opens the card in place instead.
+export function SharedFindingNote({ card, cards = [], onOpenCard, sessionId = '' }) {
   const target = card?.merged_into ? cards.find((c) => String(c.id) === String(card.merged_into)) : null;
   if (!card?.merged_into && !card?.cross_domain) return null;
+  const route = `#/review/${sessionId ? `${encodeURIComponent(sessionId)}/` : ''}${encodeURIComponent(card.merged_into || '')}`;
   return (
     <span data-shared-note="" className="inline-flex flex-wrap items-center gap-2 text-[12px] text-text-secondary">
       {card.merged_into && (
         <span>
           merged into{' '}
-          <a href={`#use-case-${encodeURIComponent(card.merged_into)}`} onClick={(e) => { e.preventDefault(); onOpenCard?.(card.merged_into); }} className="font-semibold text-primary underline">
+          <a href={route} onClick={onOpenCard ? (e) => { e.preventDefault(); onOpenCard(card.merged_into); } : undefined} className="font-semibold text-primary underline">
             {target?.name || card.merged_into}
           </a>
         </span>

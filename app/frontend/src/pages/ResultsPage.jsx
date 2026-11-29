@@ -1304,6 +1304,14 @@ export default function ResultsPage({
       ...detailPropsFor(uc),
     };
   };
+  // REQ-587 D587-2: a card merged into another names it and opens it; the names come from every card of the session, not only the filtered ones.
+  const sharedCards = useMemo(() => builtUseCases.map((uc) => ({ id: trackingIdOf(uc), name: cardTitlesOfUseCase(uc).title })), [builtUseCases]);
+  const openSharedCard = (id) => {
+    const target = filteredUseCases.find((uc) => trackingIdOf(uc) === String(id));
+    if (!target) return;
+    setExpandedUseCase(cardKeys.get(target));
+    requestAnimationFrame(() => document.querySelector(`[data-use-case-id="${String(id).replace(/"/g, '')}"]`)?.scrollIntoView?.({ block: 'center' }));
+  };
   const readerIndex = expandedUseCase ? filteredUseCases.findIndex((uc) => cardKeys.get(uc) === expandedUseCase) : -1;
 
   return (
@@ -2249,6 +2257,9 @@ export default function ResultsPage({
                         uc={uc}
                         index={idx}
                         open={expandedUseCase === key}
+                        sharedCards={sharedCards}
+                        sessionId={selectedSessionId ? String(selectedSessionId) : ''}
+                        onOpenCard={openSharedCard}
                         onOpen={() => setExpandedUseCase(expandedUseCase === key ? null : key)}
                         selection={bulkOn && tid ? { checked: bulkPicked.has(tid), onChange: (on) => setBulkPick(tid, on) } : null}
                         onGenerateDocs={tid ? () => setDocsUcs([uc]) : undefined}
