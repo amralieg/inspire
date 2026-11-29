@@ -44,7 +44,7 @@ export const MONITOR_TAB = 'monitor';
 export const HOME_PAGE = HOME_TAB.id;
 export const START_PAGE = 'choose';
 
-const PAGE_HASHES = { [HOME_PAGE]: 'home', [START_PAGE]: 'start', launch: 'launch', 'generate-data': 'generate-data' };
+const PAGE_HASHES = { [HOME_PAGE]: 'home', [START_PAGE]: 'start', launch: 'launch', 'generate-data': 'generate-data', runs: 'runs' };
 const PAGE_OF_HASH = Object.fromEntries(Object.entries(PAGE_HASHES).map(([page, word]) => [word, page]));
 const DEMO_HASHES = { [START_PAGE]: 'start', [MONITOR_TAB]: 'monitor', [REVIEW_TAB]: 'review', [BUILD_TAB]: 'build', [RUN_TAB]: 'run' };
 const DEMO_PAGE_OF_HASH = Object.fromEntries(Object.entries(DEMO_HASHES).map(([page, word]) => [word, page]));
