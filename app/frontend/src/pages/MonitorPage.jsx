@@ -35,7 +35,7 @@ import { nameOfUseCase } from '../lib/useCaseFields';
 import { nextStepOf, runOutcomeOf } from '../lib/runOutcome';
 import { qualityBarCountText } from '../lib/qualityBarWording';
 import { newSessionId, runResultText, runStateText } from '../lib/runState';
-import { liveUseCasesOf } from '../lib/liveUseCases';
+import { dedupFinished, liveUseCasesOf } from '../lib/liveUseCases';
 import { candidatesDropped, candidatesWanted, fetchCandidates } from '../lib/candidates';
 import MatchMonitorBoxes from '../components/match/MatchMonitorBoxes';
 import { useFollowEnd } from '../lib/followEnd';
@@ -614,7 +614,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
       {sessionId && !showcase && <MatchMonitorBoxes settings={settings} sessionId={sessionId} runId={runId} apiFetch={apiFetch} steps={steps} />}
       {(totalCount > 0 || isRunning || isPending) && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <ArrivingNow useCases={liveUseCases} live={isRunning} candidates={candidates}
+          <ArrivingNow useCases={liveUseCases} live={isRunning} deduped={dedupFinished(steps, isComplete)} candidates={candidates}
             empty={<BusyNote inline text={isPending && sessionOnly ? 'No step yet. Use cases show here as Inspire writes them.' : isPending ? 'Waiting for the run to start. Use cases show here as Inspire writes them.' : 'Waiting for the first step. Use cases show here as Inspire writes them.'} />} />
           <aside className="min-w-0 space-y-4">
             <ActivityFeed steps={isStaleSession ? [] : steps} live={stepsLive} />
