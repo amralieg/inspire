@@ -7882,7 +7882,8 @@ class InspireSessionScan:
             return cached
         self._log(f"[SCAN] {fqn}")
         value = measure()
-        self.backend.cache_put(self.session_id, fqn, fingerprint, value)
+        if value is not None:  # an unreadable table is never stored: the next run tries again
+            self.backend.cache_put(self.session_id, fqn, fingerprint, value)
         return value
 
     def register_candidate(self, run_id, card_id, statement, tables, kpi, domain=""):
@@ -39393,11 +39394,41 @@ class DatabricksInspire:
         computes the value estimates, which the later _apply_value_estimates call recomputes to the same result."""
         self._apply_value_estimates(use_cases)
 
+    def _g7_run_plan(self):
+        """REQ-587 G7: the run plan of a planned run (REQ-587 G5 puts it on the writer), else None."""
+        plan = getattr(self, "run_plan", None) or getattr(getattr(self, "atomic_writer", None), "run_plan", None)
+        return plan if isinstance(plan, dict) and plan.get("plan_id") else None
+
+    def _g7_run_id(self) -> str:
+        """REQ-587 G7 run identity: plan_id when planned, else run_id, else job_run_id. Never id(self): two processes are two runs."""
+        plan = self._g7_run_plan()
+        return str((plan or {}).get("plan_id") or getattr(self, "run_id", "") or getattr(self, "job_run_id", "") or "")
+
+    def _scan_next_tables(self):
+        """REQ-587 G7: the metadata scan entry (getNextTables). A planned run reads the session scan once: the first run drains the
+        loader into the session store, every later run of the session replays it ([SCAN-CACHE] hit session scan). Else the loader."""
+        store = self._scan_store()
+        if store is None:
+            return self.data_loader.getNextTables(self.scan_parallelism)
+        batches = getattr(self, "_g7_scan_batches", None)
+        if batches is None:
+            def harvest():
+                drained = []
+                while True:
+                    batch = self.data_loader.getNextTables(self.scan_parallelism)
+                    if batch is None:
+                        return {"harvest": drained}
+                    drained.append([list(row) for row in batch])
+            batches = self._g7_scan_batches = [[tuple(row) for row in batch] for batch in store.session_scan(harvest)["harvest"]]
+        return batches.pop(0) if batches else None
+
     def _scan_store(self):
         """REQ-587 G7: the session scan store (Delta backend in <inspire_db>, in-memory when none); None when it cannot start."""
         store = getattr(self, "_g7_scan_store", None)
         if store is not None:
             return store or None
+        if not self._g7_run_plan():
+            return None  # an unplanned run shares nothing and behaves as it always did
         try:
             writer = getattr(self, "atomic_writer", None)
             database = str(getattr(writer, "inspire_database", "") or "").strip()
@@ -39410,6 +39441,15 @@ class DatabricksInspire:
             self._g7_scan_store = False
         return self._g7_scan_store or None
 
+    def _measure_table_once(self, fqn, columns, measure):
+        """REQ-587 G7: the per-table data read (profile_table). A planned run reads a table once per session and column set; a later
+        run takes the stored profile. A table that could not be read (None) is never stored, so the next run tries again."""
+        store = self._scan_store()
+        if store is None:
+            return measure()
+        fingerprint = hashlib.sha256(json.dumps(sorted([str(n), str(d)] for n, d in columns)).encode("utf-8")).hexdigest()[:16]
+        return store.measure_table(fqn.lower(), fingerprint, measure)
+
     def _register_scan_ledger(self, batch: list) -> list:
         """REQ-587 G7: enter the batch in the session candidate ledger; a candidate an earlier run of the session already produced
         gets merged_into = that card and is left out (no second card). A single run with no prior state keeps every candidate."""
@@ -39417,7 +39457,7 @@ class DatabricksInspire:
         if store is None:
             return batch
         kept = []
-        run_id = str(getattr(self, "run_id", "") or getattr(self, "job_run_id", "") or id(self))
+        run_id = self._g7_run_id()
         for uc in batch:
             try:
                 tables = uc.get("Tables Involved") or uc.get("tables") or []
@@ -40352,7 +40392,8 @@ class DatabricksInspire:
                         tags = {}
                         if loader is not None:
                             tags = getattr(loader, "_column_tags", {}).get(loader._lkey(c, s, t), {}) or {}
-                        profile = deep.profile_table(scoped_source(c, s, t), f"{c}.{s}.{t}", columns_by_table[(c, s, t)], tags)
+                        profile = self._measure_table_once(f"{c}.{s}.{t}", columns_by_table[(c, s, t)], lambda: deep.profile_table(
+                            scoped_source(c, s, t), f"{c}.{s}.{t}", columns_by_table[(c, s, t)], tags))
                         if profile is not None:
                             evidence["profiles"][f"{c}.{s}.{t}".lower()] = profile
                     if index % DEEP_EVIDENCE_PROGRESS_TABLES == 0 or index == len(profiled):
@@ -42459,6 +42500,7 @@ Start your response with the CSV header line: use_case_id,domain
         - Context window overflow (too many use cases for one prompt)
         - Any LLM or parsing failure
         """
+        all_use_cases = self._register_scan_ledger(all_use_cases)  # REQ-587 G7: a duplicate of an earlier run's card is merged, not kept
         if not discover_flag_on("discover_review_dedup"):
             self.logger.info("[FLAGS] discover_review_dedup is off: the review dedup is skipped; the signature dedup elsewhere stays on")
             return all_use_cases
@@ -46351,7 +46393,7 @@ Start your response with the CSV header line: use_case_id,domain
                 while True:
                     # Keep pulling table batches until we hit the context limit
                     while True:
-                        batch_columns = self.data_loader.getNextTables(self.scan_parallelism)
+                        batch_columns = self._scan_next_tables()
 
                         if batch_columns is None:
                             # No more tables available
@@ -49785,6 +49827,9 @@ Only include entries for subdomains that need renaming. Start your response with
                 return None
             ranking = inspire_domain_ranking(table_domains, getattr(self, "loss_pools", None) or [],
                                              getattr(self, "domain_choices", None) or {}, loss_status)
+            store = self._scan_store()
+            if store is not None:  # REQ-587 G7: cross-domain combinations come from the ledger and the cache, never a new scan
+                ranking["cross_domain_candidates"] = store.cross_domain()
             self.domain_ranking = ranking
             self.logger.info(
                 f"[DOMAIN-RANK FIRED] {inspire_plural(len(ranking['domains']), 'domain')}, deepened {ranking['deepened']}, suggested {ranking['suggested']}, "
@@ -61958,7 +62003,7 @@ class JobLauncher:
         """The Discover metadata scan (the same loader and foreign-key step), as {catalog.schema.table: [columns]} and the tuples."""
         columns = []
         while True:
-            batch = self.data_loader.getNextTables(self.scan_parallelism)
+            batch = self._scan_next_tables()
             if batch is None:
                 break
             columns.extend(self._augment_columns_with_foreign_keys(batch))
