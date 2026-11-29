@@ -36816,6 +36816,8 @@ class AtomicWriter:
         payload = result_json if isinstance(result_json, dict) else {}
         payload.setdefault("event_at", datetime.now(timezone.utc).isoformat())
         payload.setdefault("entity_id", f"{self.session_id}:{stage_name}:{step_name}:{sub_step_name}")
+        if self.run_plan:
+            payload.setdefault("plan_id", str(self.run_plan["plan_id"]))  # REQ-587 G5c: the App splits one session's runs by plan_id
         normalized_increment = self._normalize_progress_increment(progress_increment)
         with self._progress_lock:
             self.progress_plan.observe(stage_name, status, effective_step_id, payload)
