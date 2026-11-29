@@ -5,7 +5,7 @@ import LandingPage from './pages/LandingPage';
 import SetupWizard from './pages/SetupWizard';
 import ChoosePage from './pages/ChoosePage';
 import {
-  BUILD_TAB, HOME_PAGE, INSPIRE_ENTRY, MONITOR_TAB, REVIEW_LEFT_DEMO, REVIEW_TAB, RUN_LEFT_DEMO, RUN_TAB, demoRunPages, hashLink, pageHash, queryLink,
+  BUILD_TAB, HOME_PAGE, opensMonitor, INSPIRE_ENTRY, MONITOR_TAB, REVIEW_LEFT_DEMO, REVIEW_TAB, RUN_LEFT_DEMO, RUN_TAB, demoRunPages, hashLink, pageHash, queryLink,
 } from './lib/runPages';
 import ScrollProgressRing from './components/ScrollProgressRing';
 import ParticleField from './components/ParticleField';
@@ -582,10 +582,11 @@ export default function App() {
             onNoData={() => nav('generate-data')}
             demo={showcases.length && !inDemo ? showcases[0] : null}
             onDemo={showcases.length && !inDemo ? () => openDemo(showcases[0]) : undefined}
-            onViewResults={(sid, rid) => {
+            onViewResults={(sid, rid, live) => {
               if (sid && !inDemo) setSessionId(sid);
-              if (rid && !inDemo) {
-                setRunId(rid);
+              // REQ-593 M4: a run still going opens Monitor, a finished one opens Review.
+              if (opensMonitor(rid, live) && !inDemo) {
+                setRunId(rid || null);
                 nav('monitor');
                 return;
               }
