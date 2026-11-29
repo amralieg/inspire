@@ -19,17 +19,21 @@ async function readTheme(page, dark) {
     const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
     const rgb = (css) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = '#000'; ctx.fillStyle = css; ctx.fillRect(0, 0, 1, 1); return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3); };
     const v = (n) => rgb(cs.getPropertyValue(n).trim());
-    return { body: rgb(getComputedStyle(document.body).backgroundColor), bg: v('--t-bg'), surface: v('--t-surface'), border: v('--t-border'), primary: v('--t-text-primary'), secondary: v('--t-text-secondary'), accent: cs.getPropertyValue('--t-primary').trim() };
+    return { body: rgb(getComputedStyle(document.body).backgroundColor), bg: v('--t-bg'), panel: v('--t-panel'), surface: v('--t-surface'), border: v('--t-border'), primary: v('--t-text-primary'), secondary: v('--t-text-secondary'), accent: cs.getPropertyValue('--t-primary').trim() };
   }, dark);
 }
 
-test('dark backdrop is the measured Omnigent violet-black, surfaces lighter, borders lighter still, AA text; light unchanged', async () => {
+test('T-G-08 dark backdrop is grey, not near-black (lighter than #1c1c1e), surfaces lighter, borders lighter still, AA text; light unchanged', async () => {
   const ui = await openUi('results', { ...REVIEW_STATE, sessions: REVIEW_SESSIONS, results: REVIEW_RESULTS }, '');
   try {
     const light = await readTheme(ui.page, false);
     const dark = await readTheme(ui.page, true);
-    const OMNIGENT_BG = [15, 12, 25]; // #0f0c19, measured from the Omnigent window (c25_theme_omnigent.md)
-    for (let i = 0; i < 3; i++) assert.ok(Math.abs(dark.body[i] - OMNIGENT_BG[i]) <= 3, `body ${dark.body} within 3 of Omnigent ${OMNIGENT_BG}`);
+    const OLD_TOO_DARK = [0x1c, 0x1c, 0x1e]; // #1c1c1e, the value Amr called too dark (REQ-548)
+    assert.ok(lum(dark.body) > lum(OLD_TOO_DARK), `body ${dark.body} lighter than #1c1c1e`);
+    assert.ok(lum(dark.bg) > lum(OLD_TOO_DARK), `--t-bg ${dark.bg} lighter than #1c1c1e`);
+    for (const [n, c] of [['bg', dark.bg], ['panel', dark.panel], ['surface', dark.surface]]) assert.ok(lum(c) >= lum(OLD_TOO_DARK), `--t-${n} ${c} not darker than #1c1c1e`);
+    assert.ok(ratio(dark.primary, dark.bg) >= 4.5, 'text on bg >= 4.5');
+    assert.ok(ratio(dark.border, dark.bg) >= 3.0, `border ${dark.border} on bg ${dark.bg} >= 3:1`);
     assert.deepEqual(dark.body, dark.bg);
     assert.ok(lum(dark.surface) > lum(dark.bg), `surface ${dark.surface} lighter than ${dark.bg}`);
     assert.ok(lum(dark.border) > lum(dark.surface), `border ${dark.border} lighter than surface ${dark.surface}`);
