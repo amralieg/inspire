@@ -103,10 +103,17 @@ function replaces(held, next) {
   return stepEnded(next) || !stepEnded(held);
 }
 
+// Row identity across concurrent plans of one session: event_id column, else step_id + plan_id, else step_id.
+function rowKey(step) {
+  if (step?.event_id) return `e:${step.event_id}`;
+  const plan = step?.result_json && typeof step.result_json === 'object' ? step.result_json.plan_id : null;
+  return plan ? `p:${plan}:${step.step_id}` : `s:${step.step_id}`;
+}
+
 export function mergeSteps(previous, incoming) {
-  const byId = new Map((previous || []).map((step) => [String(step.step_id), step]));
+  const byId = new Map((previous || []).map((step) => [rowKey(step), step]));
   for (const step of incoming || []) {
-    const id = String(step.step_id);
+    const id = rowKey(step);
     const held = byId.get(id);
     if (!held || replaces(held, step)) byId.set(id, step);
   }
