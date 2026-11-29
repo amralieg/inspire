@@ -137,3 +137,41 @@ test('6: a long title wraps without an ellipsis, and an Arabic name is dir=auto'
     assert.equal((await row('N01-U02').locator('[data-row-name]').innerText()).trim(), ARABIC);
   } finally { await ui.close(); }
 });
+
+// REQ-593 B1, B2 (Amr 29 Nov): the use case value box is solid brand red with white text, with a value and before it is computed; Build MVP is a red primary button.
+const red = ([r, g, b]) => r > g + 60 && r > b + 60;
+test('REQ-593 B1: the value box is solid red with white text >= 4.5:1, with a value and not yet computed, in light and dark', async () => {
+  const { ui, page, row } = await openReview();
+  try {
+    for (const dark of [false, true]) {
+      await setDark(page, dark);
+      for (const [no, state] of [['N01-U01', 'calculated'], ['N01-U02', 'none']]) {
+        const box = row(no).locator('[data-value-box]');
+        await box.waitFor({ timeout: 10000 });
+        assert.equal(await box.getAttribute('data-value-box-state'), state);
+        const got = await box.evaluate((e) => ({ bg: getComputedStyle(e).backgroundColor, style: getComputedStyle(e).borderTopStyle,
+          ink: [...e.querySelectorAll('span')].filter((s) => s.textContent.trim() && !s.hasAttribute('data-value-tag')).map((s) => getComputedStyle(s).color) }));
+        assert.ok(red(rgb(got.bg)), `${no} solid red fill, got ${got.bg} (dark=${dark})`);
+        assert.equal(got.style, 'solid', `${no} border is solid`);
+        for (const ink of got.ink) {
+          assert.deepEqual(rgb(ink), [255, 255, 255], `${no} text is white, got ${ink}`);
+          assert.ok(contrast(rgb(ink), rgb(got.bg)) >= 4.5, `${no} white on red >= 4.5:1 (dark=${dark})`);
+        }
+      }
+    }
+  } finally { await ui.close(); }
+});
+
+test('REQ-593 B2: Build MVP is a red primary button in the row and in the bulk bar', async () => {
+  const { ui, page, row } = await openReview();
+  try {
+    const btn = row('N01-U02').getByRole('button', { name: /^Build MVP$/ });
+    const bg = await btn.evaluate((e) => getComputedStyle(e).backgroundColor);
+    assert.ok(red(rgb(bg)), `Build MVP is red, got ${bg}`);
+    assert.deepEqual(rgb(await btn.evaluate((e) => getComputedStyle(e).color)), [255, 255, 255]);
+    await row('N01-U02').getByRole('checkbox').first().check();
+    const bulk = page.getByRole('button', { name: /^Build MVP for 1$/ });
+    const bulkBg = await bulk.evaluate((e) => getComputedStyle(e).backgroundColor);
+    assert.ok(red(rgb(bulkBg)), `Build MVP for 1 is red, got ${bulkBg}`);
+  } finally { await ui.close(); }
+});

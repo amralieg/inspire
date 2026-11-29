@@ -251,3 +251,59 @@ test('Monitor C NoFunctionLost: every Monitor function stays reachable while run
     }
   }
 });
+
+// REQ-593 M1, M2, M3 (Amr 29 Nov): Open Job Run is back, Arriving now moves while nothing has landed, and the count says dedup has not run until it has.
+test('REQ-593 M1: Open Job Run opens the run page in a new tab', async () => {
+  const ui = await openMonitor(liveSteps(), LIVE);
+  const { page } = ui;
+  try {
+    await heroIn(page, 'running');
+    const link = hero(page).getByRole('link', { name: 'Open Job Run' });
+    await link.waitFor({ timeout: 10000 });
+    assert.equal(await link.getAttribute('href'), 'https://workspace.example.com/#job/1/run/777');
+    assert.equal(await link.getAttribute('target'), '_blank');
+    assert.match(await link.getAttribute('rel'), /noopener/);
+  } finally { await ui.close(); }
+});
+
+const NO_USE_CASES = () => [step('Setup', 'ended_success'), step('Business Understanding', 'started')];
+test('REQ-593 M2: Arriving now cycles placeholder names while live and empty; still under reduced motion; gone once real use cases land', async () => {
+  const ui = await openMonitor(NO_USE_CASES(), LIVE);
+  const { page } = ui;
+  try {
+    await heroIn(page, 'running');
+    const ph = arriving(page).locator('[data-placeholder-use-case]');
+    await ph.first().waitFor({ timeout: 15000 });
+    const first = (await ph.first().innerText()).trim();
+    await page.waitForFunction((t) => ![...document.querySelectorAll('[data-placeholder-use-case]')].some((e) => e.textContent.trim() === t), first, { timeout: 8000 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForTimeout(300);
+    const still = (await ph.first().innerText()).trim();
+    await page.waitForTimeout(4500);
+    assert.equal((await ph.first().innerText()).trim(), still, 'no cycling under prefers-reduced-motion');
+  } finally { await ui.close(); }
+  const real = await openMonitor(liveSteps(), LIVE);
+  try {
+    await heroIn(real.page, 'running');
+    await arriving(real.page).locator('[data-live-use-case]').first().waitFor({ timeout: 15000 });
+    assert.equal(await real.page.locator('[data-placeholder-use-case]').count(), 0, 'no placeholders once real use cases arrive');
+  } finally { await real.close(); }
+});
+
+test('REQ-593 M3: the count says before dedup until the dedup stage ends, then reads the plain count', async () => {
+  const live = await openMonitor(liveSteps(), LIVE);
+  try {
+    await heroIn(live.page, 'running');
+    assert.match(await arriving(live.page).getByTestId('live-use-case-count').innerText(), /^5 use cases so far, before dedup \(duplicates may remain\)$/);
+  } finally { await live.close(); }
+  const deduped = await openMonitor([...liveSteps(), step('Review', 'ended_success', { step_name: 'Use Cases Review' })], LIVE);
+  try {
+    await heroIn(deduped.page, 'running');
+    assert.match(await arriving(deduped.page).getByTestId('live-use-case-count').innerText(), /^5 use cases so far$/);
+  } finally { await deduped.close(); }
+  const done = await openMonitor(doneSteps(), ENDED);
+  try {
+    await heroIn(done.page, 'done');
+    assert.match(await arriving(done.page).getByTestId('live-use-case-count').innerText(), /^5 use cases so far$/);
+  } finally { await done.close(); }
+});
