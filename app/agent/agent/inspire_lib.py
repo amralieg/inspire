@@ -4401,13 +4401,13 @@ def parse_cache_usage(response) -> dict:
             "cache_creation_input_tokens": number(usage.get("cache_creation_input_tokens"))}
 
 
-def uncached_input_tokens(response) -> int:
-    """Input tokens billed at the full price: Anthropic input_tokens already excludes the cache, the OpenAI shape includes it."""
+def chat_usage(response) -> dict:
+    """parse_cache_usage plus uncached_input_tokens (billed at the full price: Anthropic input_tokens already excludes the cache, the OpenAI shape includes it); one builder for every sender."""
     usage = response.get("usage") if isinstance(response, dict) else None
     parsed = parse_cache_usage(response)
-    if isinstance(usage, dict) and usage.get("input_tokens") is not None:
-        return parsed["input_tokens"]
-    return max(0, parsed["input_tokens"] - parsed["cache_read_input_tokens"] - parsed["cache_creation_input_tokens"])
+    cached = parsed["cache_read_input_tokens"] + parsed["cache_creation_input_tokens"]
+    parsed["uncached_input_tokens"] = parsed["input_tokens"] if isinstance(usage, dict) and usage.get("input_tokens") is not None else max(0, parsed["input_tokens"] - cached)
+    return parsed
 
 
 def _llm_chat_client(timeout_seconds):
@@ -4465,8 +4465,7 @@ def _ai_query_rows(spark_session, endpoint, prompt_text, max_output_tokens, temp
         if log_attempt is not None:
             log_attempt.settle(ailog_status_for_error(error), redact_error(error, max_chars=AILOGS_ERROR_CHARS))
         raise error from cause
-    usage = parse_cache_usage(response)
-    usage["uncached_input_tokens"] = uncached_input_tokens(response)
+    usage = chat_usage(response)
     try:
         name = (log_attempt.request.get("prompt") if log_attempt is not None else "") or "-"
         logger.info(f"[PROMPT-CACHE] endpoint={endpoint} prompt={name} input={usage['input_tokens']} "
@@ -15949,7 +15948,7 @@ class AIAgent:
             if not text.strip():
                 raise ValueError(f"{worker_prompt_path} streamed an empty reply")
             ailog.settle("success", text)
-            step_ledger_call(worker_prompt_path, endpoint, len(prompt), len(text), time.monotonic() - deadline + timeout, usage=parse_cache_usage(final))
+            step_ledger_call(worker_prompt_path, endpoint, len(prompt), len(text), time.monotonic() - deadline + timeout, usage=chat_usage(final) if final else None)
             text = InspireAIGate.unmask(text, withheld)
             _score, _why, text = extract_honesty_score(text, self.logger)
             end_message, end_payload = self._build_success_status(worker_prompt_path, step_name, text, None)
@@ -35702,15 +35701,16 @@ class StepLedger:
         with self._lock:
             entry = self._entries[key]
             entry["llm_calls"] += 1
+            usage = usage or {}
+            tokens_in = int(usage.get("uncached_input_tokens", usage.get("input_tokens", 0)) or 0)
+            tokens_out = int(usage.get("output_tokens", 0) or 0)
+            has_in = any(usage.get(k) for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))  # a fully cached prompt has 0 uncached tokens
+            entry["tokens_in"] += tokens_in if has_in else max(1, (int(chars_in) + 3) // 4)
+            entry["tokens_out"] += tokens_out or max(1, (int(chars_out) + 3) // 4)
+            entry["estimated_calls"] += not (has_in and tokens_out)
             if usage:
-                entry["tokens_in"] += int(usage.get("uncached_input_tokens", usage.get("input_tokens", 0)) or 0)
-                entry["tokens_out"] += int(usage.get("output_tokens", 0) or 0)
                 cache_read = int(usage.get("cache_read_input_tokens", cache_read) or 0)
                 cache_write = int(usage.get("cache_creation_input_tokens", cache_write) or 0)
-            else:
-                entry["tokens_in"] += max(1, (int(chars_in) + 3) // 4)
-                entry["tokens_out"] += max(1, (int(chars_out) + 3) // 4)
-                entry["estimated_calls"] += 1
             entry["cache_read"] += int(cache_read)
             entry["cache_write"] += int(cache_write)
             saved = step_ledger_cache_saved_usd(model, cache_read)
