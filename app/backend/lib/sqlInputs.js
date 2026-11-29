@@ -18,20 +18,44 @@ function isTimestampText(value) {
   return typeof value === 'string' && SINCE_RE.test(value.trim());
 }
 
-const STEP_COLUMNS =
+const OLD_STEP_COLUMNS =
   'step_id, session_id, last_updated, stage_name, step_name, sub_step_name, progress_increment, message, status, result_json';
+// event_id is the per-row uuid the agent writes; older __inspire_step tables do not have the column.
+const STEP_COLUMNS = OLD_STEP_COLUMNS.replace('step_id,', 'step_id, event_id,');
 
-function stepsStatement(table, sessionId, since) {
+// The cursor re-reads a 5 s overlap: last_updated is a per-writer batch time, so with 2 writers a later-committed
+// batch can carry an earlier last_updated. The client merge dedupes the re-read rows.
+function stepsStatement(table, sessionId, since, columns = STEP_COLUMNS) {
   if (sessionId && since) {
     return {
-      sql: `SELECT ${STEP_COLUMNS} FROM ${table} WHERE session_id = ${sessionId} AND last_updated > CAST(:since AS TIMESTAMP) ORDER BY last_updated, step_id`,
+      sql: `SELECT ${columns} FROM ${table} WHERE session_id = ${sessionId} AND last_updated > CAST(:since AS TIMESTAMP) - INTERVAL 5 SECONDS ORDER BY last_updated, step_id`,
       parameters: [{ name: 'since', value: String(since).trim(), type: 'STRING' }],
     };
   }
   if (sessionId) {
-    return { sql: `SELECT ${STEP_COLUMNS} FROM ${table} WHERE session_id = ${sessionId} ORDER BY last_updated, step_id`, parameters: null };
+    return { sql: `SELECT ${columns} FROM ${table} WHERE session_id = ${sessionId} ORDER BY last_updated, step_id`, parameters: null };
   }
-  return { sql: `SELECT ${STEP_COLUMNS} FROM ${table} ORDER BY last_updated DESC, step_id DESC LIMIT 100`, parameters: null };
+  return { sql: `SELECT ${columns} FROM ${table} ORDER BY last_updated DESC, step_id DESC LIMIT 100`, parameters: null };
 }
 
-module.exports = { INSPIRE_DB_SHAPE, USE_CASE_ID_SHAPE, noSessionText, splitInspireDatabase, isTimestampText, stepsStatement };
+const isMissingEventIdColumn = (err) => /event_id/i.test(String(err?.message || '')) && /UNRESOLVED_COLUMN|cannot be resolved|not found|does not exist/i.test(String(err?.message || ''));
+
+// Tables known to lack event_id: the failing call happens once per table per process, not on every poll.
+const tablesWithoutEventId = new Set();
+
+async function queryStepRows(execute, table, sessionId, since) {
+  const run = (columns) => {
+    const statement = stepsStatement(table, sessionId, since, columns);
+    return execute(statement.sql, statement.parameters);
+  };
+  if (tablesWithoutEventId.has(table)) return run(OLD_STEP_COLUMNS);
+  try {
+    return await run(STEP_COLUMNS);
+  } catch (err) {
+    if (!isMissingEventIdColumn(err)) throw err;
+    tablesWithoutEventId.add(table);
+    return run(OLD_STEP_COLUMNS);
+  }
+}
+
+module.exports = { INSPIRE_DB_SHAPE, USE_CASE_ID_SHAPE, noSessionText, splitInspireDatabase, isTimestampText, stepsStatement, queryStepRows };
