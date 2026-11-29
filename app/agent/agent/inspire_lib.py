@@ -2579,6 +2579,16 @@ MATCH_OPERATION = "Match Use Cases"
 MATCH_PHASES = ("match", "accept")
 MATCH_PHASE_DEFAULT = "match"
 INSPIRE_OPERATIONS = ("Discover Use Cases", MATCH_OPERATION, IMPLEMENT_OPERATION)
+# REQ-587 G3: the one run type label shown in the run facts and on every card (a Match run and a Discover run differ only in this and in
+# where a candidate's text came from), and the ordered stages every candidate goes through: grounding, measurement, scoring, value, selection.
+INSPIRE_RUN_TYPE_DISCOVER = "Discover Run"
+INSPIRE_RUN_TYPE_MATCH = "Match Run"
+INSPIRE_RUN_TYPES = (INSPIRE_RUN_TYPE_DISCOVER, INSPIRE_RUN_TYPE_MATCH)
+INSPIRE_CANDIDATE_STAGES = ("_phaseG_run_quality_gates", "_phaseQ_run_integrity_gates", "_measure_scheduled",
+                            "_score_combined_value_and_quality", "_apply_inspire_scores", "_select_scored_use_cases",
+                            "_apply_value_estimates", "_apply_value_selection")
+INSPIRE_NO_SUPPORTING_DATA = "no supporting data"
+INSPIRE_ASSIGNED = "assigned"
 # REQ-586: a thin notebook (inspire_discover, inspire_generate) binds the operations it owns before it loads this library;
 # the single notebook that carries the whole library offers all of them.
 INSPIRE_NOTEBOOK_OPERATIONS = tuple(globals().get("INSPIRE_NOTEBOOK_OPERATIONS") or INSPIRE_OPERATIONS)
@@ -3085,6 +3095,64 @@ def set_use_case_name(uc, text, typed: bool = False) -> None:
     The tracking use_case column, Name and name_with_technique therefore always read one value."""
     name = DatabricksInspire._doc_display(text)
     uc["Name"] = uc["usecase"] = name if typed else inspire_title_case(name)
+
+
+def inspire_run_type_check(run_type) -> str:
+    if run_type not in INSPIRE_RUN_TYPES:
+        raise ValueError(f"unknown run type {run_type!r}; expected one of {INSPIRE_RUN_TYPES}")
+    return run_type
+
+
+def inspire_run_type_facts(run_type, use_cases) -> dict:
+    """REQ-587 G3: the run facts every run states, with the one run type label."""
+    return {"run_type": inspire_run_type_check(run_type), "use_cases": len(use_cases or [])}
+
+
+def inspire_candidate(text, source, ref="", tables=(), domain="") -> dict:
+    """REQ-587 G3: the one extraction step. A generated candidate and a user use case become the same dict shape; only source differs."""
+    if source not in ("generated", "user"):
+        raise ValueError(f"unknown candidate source {source!r}")
+    text = " ".join(str(text or "").split())
+    tables = [str(t) for t in tables or ()]
+    return {"Name": text, "usecase": text, "Statement": text, "Tables Involved": ", ".join(tables),
+            "Primary Table": tables[0] if tables else "", "Business Domain": str(domain or ""), "Subdomain": "",
+            "source": source, "ref": str(ref or ""), "status": INSPIRE_ASSIGNED}
+
+
+_ASSIGN_STOP_WORDS = frozenset({"the", "and", "for", "with", "from", "per", "that", "this", "their", "which", "will", "are", "next",
+                                "each", "all", "over", "into", "than", "who", "how", "what", "when", "can", "our", "its"})
+
+
+def _assign_tokens(text) -> set:
+    return {_singular_token(t) for t in _name_tokens(text) if len(t) >= 3 and t not in _ASSIGN_STOP_WORDS}
+
+
+def inspire_assign_user_use_cases(plan: dict, columns: list) -> list:
+    """REQ-587 G4: a domain and tables for each user use case of the parsed run plan, checked against the scan's own columns
+    (catalog, schema, table, column, kind, comment). The plan's tables are kept when they exist and carry a supporting column;
+    otherwise the best-supported core tables are picked. No supporting column in scope: status "no supporting data", no tables."""
+    evidence = {}
+    for catalog, schema, table, column, _kind, comment in columns or []:
+        evidence.setdefault(f"{catalog}.{schema}.{table}".lower(), set()).update(
+            _assign_tokens(f"{table} {column} {comment or ''}"))
+    core = [str(t).lower() for t in plan.get("core_tables") or []]
+    scope = [t for t in core if t in evidence]
+    out = []
+    for item in plan.get("user_use_cases") or []:
+        words = _assign_tokens(item.get("text"))
+        score = lambda table: len(words & evidence.get(table, set()))  # noqa: E731
+        best = max([score(t) for t in scope] + [0])
+        floor = max(1, best / 2)
+        given = [str(t) for t in item.get("tables") or []]
+        kept = [t for t in given if t.lower() in evidence and score(t.lower()) >= floor] if best else []
+        dropped = [t for t in given if t not in kept]
+        if best and not kept:
+            ranked = sorted((t for t in scope if score(t) >= floor), key=lambda t: -score(t))
+            kept = ranked[:3]
+        out.append({"ref": str(item.get("ref") or ""), "text": item.get("text") or "", "domain": str(plan.get("domain") or ""),
+                    "tables": kept, "dropped_tables": dropped if kept else given,
+                    "status": INSPIRE_ASSIGNED if kept else INSPIRE_NO_SUPPORTING_DATA})
+    return out
 
 
 def inspire_apply_user_use_case_name(uc: dict) -> bool:
@@ -61799,6 +61867,54 @@ class JobLauncher:
         self._match_step("Inspire Score", self._apply_inspire_scores, use_cases)
         self._match_step("Value estimate", self._apply_value_estimates, use_cases)
         return use_cases
+
+    def _run_candidate_stages(self, use_cases: list, schema: list, context: dict, run_type: str) -> list:
+        """REQ-587 G3: the stages every candidate goes through (INSPIRE_CANDIDATE_STAGES), whatever its source. A user use case that
+        dedup or selection drops comes back marked (selection_mark), and one that a stage renames gets its name back."""
+        run_type = inspire_run_type_check(run_type)
+        out = list(use_cases or [])
+        for index, uc in enumerate(out):
+            uc["candidate_key"] = f"c{index}"
+        users = {uc["candidate_key"]: dict(uc) for uc in out if uc.get("source") == "user"}
+        for name in INSPIRE_CANDIDATE_STAGES:
+            stage = getattr(self, name)
+            if name in ("_phaseG_run_quality_gates", "_phaseQ_run_integrity_gates"):
+                out = stage(out, schema)
+            elif name == "_measure_scheduled":
+                out = stage(out)[0]
+            elif name == "_score_combined_value_and_quality":
+                out = stage(use_cases=out, full_schema_details=schema, **self._grading_context(context))
+            elif name == "_select_scored_use_cases":
+                out = stage(out, schema, context)[0]
+            elif name == "_apply_value_selection":
+                out = stage(out)
+            else:
+                stage(out)
+        by_key = {uc.get("candidate_key"): uc for uc in out}
+        for key, original in users.items():
+            if key not in by_key:
+                out.append(dict(original, selection_mark="not selected: kept as you typed it"))
+            elif by_key[key].get("Name") != original["Name"]:
+                by_key[key]["Name"] = original["Name"]
+                by_key[key]["selection_mark"] = "name restored: kept as you typed it"
+        for uc in out:
+            uc["run_type"] = run_type
+        return out
+
+    def _match_run_user_use_cases(self, plan: dict, columns: list, schema: list, context: dict) -> list:
+        """REQ-587 G3 + G4: each user use case of the parsed run plan is assigned a domain and tables, then goes through the same
+        stages as a generated candidate. One with no supporting data is kept on the list with that status and skips the stages."""
+        candidates, unsupported = [], []
+        for assigned in inspire_assign_user_use_cases(plan, columns):
+            card = inspire_candidate(assigned["text"], "user", assigned["ref"], assigned["tables"], assigned["domain"])
+            card["status"] = assigned["status"]
+            if assigned["dropped_tables"]:
+                card["dropped_tables"] = assigned["dropped_tables"]
+            (candidates if assigned["status"] == INSPIRE_ASSIGNED else unsupported).append(card)
+        cards = self._run_candidate_stages(candidates, schema, context, INSPIRE_RUN_TYPE_MATCH) if candidates else []
+        for card in unsupported:
+            card["run_type"] = INSPIRE_RUN_TYPE_MATCH
+        return cards + unsupported
 
     def _run_match_accept(self):
         stored = inspire_match_latest_rows(self._match_read(MATCH_TABLE, "input_no, verdict, confidence, report_json, event_at"),

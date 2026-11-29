@@ -5,7 +5,7 @@ Fail-first acceptance tests; the builder never edits them. Contract added to ins
 - INSPIRE_RUN_TYPE_DISCOVER == "Discover Run", INSPIRE_RUN_TYPE_MATCH == "Match Run": the only two literals, defined once.
 - INSPIRE_CANDIDATE_STAGES: the ordered method names every candidate passes through (grounding, measurement, scoring, value, selection).
 - inspire_candidate(text, source, ref="", tables=(), domain="") -> dict: the one extraction step; source is "generated" or "user".
-- inspire_run_facts(run_type, use_cases) -> dict with "run_type".
+- inspire_run_type_facts(run_type, use_cases) -> dict with "run_type".
 - DatabricksInspire._run_candidate_stages(use_cases, schema, context, run_type) -> list (the Discover side of the shared path).
 - DatabricksInspire._match_run_user_use_cases(plan, columns, schema, context) -> list (the Match side: parsed run plan in, cards out).
 """
@@ -17,7 +17,7 @@ import pytest
 
 LIB = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "agent", "inspire_lib.py")
 
-TEXT = "Predict which customers will reduce their order amount next quarter"
+TEXT = "Predict which customers in each region reduce their order amount"
 TABLES = ["main.sales.orders", "main.sales.customers"]
 COLUMNS = [("main", "sales", "orders", "order_id", "bigint", ""), ("main", "sales", "orders", "amount", "double", "order amount"),
            ("main", "sales", "orders", "customer_id", "bigint", ""), ("main", "sales", "customers", "customer_id", "bigint", ""),
@@ -124,12 +124,12 @@ def test_run_type_labels_are_exact_and_defined_once(agent_ns):
 
 def test_run_facts_and_every_card_carry_the_run_type(agent_ns):
     generated, user, _gs, _us = run_both(agent_ns)
-    facts = agent_ns["inspire_run_facts"](agent_ns["INSPIRE_RUN_TYPE_MATCH"], user)
+    facts = agent_ns["inspire_run_type_facts"](agent_ns["INSPIRE_RUN_TYPE_MATCH"], user)
     assert facts["run_type"] == "Match Run"
     assert all(uc["run_type"] == "Match Run" for uc in user)
     assert all(uc["run_type"] == "Discover Run" for uc in generated)
     with pytest.raises(ValueError):
-        agent_ns["inspire_run_facts"]("Match", user)
+        agent_ns["inspire_run_type_facts"]("Match", user)
 
 
 # 4. a user use case is never renamed or dropped
