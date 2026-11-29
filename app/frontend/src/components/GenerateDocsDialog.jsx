@@ -27,7 +27,7 @@ export default function GenerateDocsDialog({ useCases, values, businessName, sum
   const docsRun = useDocsRun();
   const set = (patch) => setOptions((o) => ({ ...o, ...patch }));
 
-  const pages = docPages(options, single);
+  const pages = docPages(options);
   const withInfographic = options.layout === 'each' && options.kinds.includes('infographic'); // C28 (REQ-570): the infographic is per use case only
   const at = Math.max(0, pages.indexOf(pageId));
   const planOptions = { ...options, businessName };

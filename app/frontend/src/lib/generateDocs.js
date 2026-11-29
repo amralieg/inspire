@@ -12,7 +12,7 @@ import { resolveTheme } from './docgen/docStyles.js';
 import { storyFrom, storyTexts } from './docgen/storyParts.js';
 import { trackingIdOf } from './useCaseFields.js';
 import { summaryOf } from './docgen/docModel.js';
-import { orderedColumns } from './docgen/docOptions.js';
+import { layoutOf, orderedColumns } from './docgen/docOptions.js';
 import { labelTexts, labelsFrom } from './docgen/docLabels.js';
 
 const toBytes = async (v) => (v instanceof Blob ? new Uint8Array(await v.arrayBuffer()) : v instanceof ArrayBuffer ? new Uint8Array(v) : v);
@@ -133,7 +133,7 @@ async function makeFile(file, m, theme, options, agent, net = {}) {
 
 // onFile(name, state, message): state is working, done, failed or stopped. Returns the saved paths.
 // REQ-525: once `signal` is aborted no new file starts (the one being made finishes) and each file not started ends as stopped.
-export async function generateDocs({ plan, options, useCases, values, businessName, summary = [], foundations = [], folder, post, inspireDatabase, warehouseId, sessionId, onFile, signal = null }) {
+export async function generateDocs({ plan, options, useCases, values, businessName, summary = [], foundations = [], folder, post, inspireDatabase, warehouseId, sessionId, onFile, signal = null, build = makeFile }) {
   const theme = resolveTheme(options.style, options.palette, options.customColor, options.theme);
   const where = { inspire_database: inspireDatabase, warehouse_id: warehouseId, session_id: String(sessionId) };
   const saved = [];
@@ -166,8 +166,8 @@ export async function generateDocs({ plan, options, useCases, values, businessNa
         m.sessionId = String(sessionId ?? '');
         m.vibe = ctx.vibe; m.logo = ctx.logo ? { ...ctx.logo, png: file.kind === 'docx' ? await logoPng(ctx.logo) : null } : null;
         m.appUrl = typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}`.replace(/\/+$/, '') : '';
-        const agent = { businessName, useCases: useCases.filter((uc) => file.useCaseIds.includes(trackingIdOf(uc))), values, summary, foundations, language, translated, logo: ctx.logo, vibe: ctx.vibe, includeInfographic: options.includeInfographic !== false };
-        const bytes = await toBytes(await makeFile(file, m, theme, { ...options, orientation: file.orientation || options.orientation }, agent, { post, where }));
+        const agent = { businessName, useCases: useCases.filter((uc) => file.useCaseIds.includes(trackingIdOf(uc))), values, summary, foundations, language, translated, logo: ctx.logo, vibe: ctx.vibe, includeInfographic: options.includeInfographic !== false, layout: layoutOf(options, file.kind) };
+        const bytes = await toBytes(await build(file, m, theme, { ...options, orientation: file.orientation || options.orientation }, agent, { post, where }));
         await post('/api/inspire/docs/save', { ...where, folder, name: file.name, content_base64: toBase64(bytes), use_case_ids: file.useCaseIds });
         saved.push(`${folder}/${file.name}`);
         onFile(file.name, 'done');

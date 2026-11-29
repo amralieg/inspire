@@ -66,9 +66,9 @@ export const LAYOUT_CHOICES = [{ id: 'infographic', label: 'Infographic layout',
 const RECOMMENDED_LAYOUT = { pptx: 'infographic', pdf: 'infographic', infographic: 'infographic', docx: 'standard' };
 export const recommendedLayout = (kind) => RECOMMENDED_LAYOUT[kind] || 'standard';
 export const layoutOf = (options, kind) => options.layouts?.[kind] || recommendedLayout(kind);
-// The wizard's steps. For one use case (D8) the per-type layout steps follow the documents step; Excel has its columns step.
-export function docPages(options, single) {
-  const lay = single ? DOC_KINDS.filter((k) => k !== 'xlsx' && options.kinds.includes(k)).map((k) => `lay_${k}`) : [];
+// The wizard's steps. D9: every run has one layout step per selected document type after the documents step; Excel has its columns step.
+export function docPages(options) {
+  const lay = DOC_KINDS.filter((k) => k !== 'xlsx' && options.kinds.includes(k)).map((k) => `lay_${k}`);
   return ['documents', ...lay, 'layout', 'include', 'style', ...(options.kinds.includes('xlsx') ? ['columns'] : []), 'vibe', 'review'];
 }
 
