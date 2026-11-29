@@ -82,3 +82,12 @@ test('REQ-593 W6 W3: "choose myself" is an Object | Access grid, catalog to sche
     assert.ok(asked.includes('tables:alpha.sales'));
   } finally { await ui.close(); }
 });
+
+test('REQ-593 W1: each choice of the find-or-choose step shows an icon (must-fail on the base)', async () => {
+  const ui = await openUi('wizStep', {}, '&step=kind', withDraft({}));
+  try {
+    const step = ui.page.locator('[data-wiz-step="kind"]');
+    await step.waitFor({ timeout: 15000 });
+    assert.equal(await step.locator('button[data-wiz-kind] svg').count(), 2);
+  } finally { await ui.close(); }
+});

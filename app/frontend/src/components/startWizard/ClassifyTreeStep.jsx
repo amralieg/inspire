@@ -2,12 +2,14 @@
 // comments only; every node shows in or out, its reason and (when out) its table count. A checkbox overrides one node. The totals line
 // reads "N in, M out, Overrides: K" and the exclusions go to draft.tree (G2 plan shape). Logic: lib/classifyTree.js.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Database, FolderTree, Table2 } from 'lucide-react';
 import { evaluateTree, exportExclusions, setNode, totalsLine } from '../../lib/classifyTree';
 import { postOf } from '../../lib/matchClient';
 import BusyNote from '../BusyNote';
 import { PlainMessage } from '../TechnicalDetails';
 
 const plural = (n) => `${n} table${n === 1 ? '' : 's'}`;
+const ICON = { catalog: Database, schema: FolderTree, table: Table2 };
 const INDENT = { catalog: 'ps-0', schema: 'ps-6', table: 'ps-12' };
 
 export default function ClassifyTreeStep({ draft, setDraft, settings, onReady }) {
@@ -84,19 +86,20 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
           {evaluated.warnings.map((w) => <p key={w.fqn} data-tree-warning role="status" className="text-sm text-warning-fg">{w.text}</p>)}
           {rows.length === 0 && <p className="text-sm text-text-secondary">No catalogs found. Check that the App can read your catalogs.</p>}
           <ul className="space-y-1">
-            {rows.map((n) => (
+            {rows.map((n) => { const Icon = ICON[n.level] || Table2; return (
               <li key={n.fqn} data-tree-node={n.fqn} className={`flex flex-wrap items-center gap-2 rounded border border-border px-2 py-1 text-sm ${INDENT[n.level] || ''}`}>
                 {n.children.length > 0
                   ? <button type="button" data-tree-expand={n.fqn} aria-expanded={Boolean(open[n.fqn])} aria-label={`${open[n.fqn] ? 'Collapse' : 'Expand'} ${n.fqn}`} className="w-5 text-text-secondary"
                     onClick={() => setOpen((prev) => ({ ...prev, [n.fqn]: !prev[n.fqn] }))}>{open[n.fqn] ? '▾' : '▸'}</button>
                   : <span className="w-5" />}
                 <input type="checkbox" aria-label={`Include ${n.fqn}`} checked={n.in} onChange={() => toggle(n)} />
+                <Icon size={14} aria-hidden className="text-db-red" />
                 <span className="font-medium text-text-primary">{n.name}</span>
                 <span data-tree-state>{n.in ? 'In' : 'Out'}</span>
                 {n.level !== 'table' && <span data-tree-count className="text-text-secondary">{plural(n.tables)}</span>}
                 <span data-tree-reason className="text-text-secondary">{n.reason}</span>
               </li>
-            ))}
+            ); })}
           </ul>
         </>
       )}
