@@ -71,3 +71,10 @@ def test_committed_baseline_names_its_commit_and_the_repo_passes(ratchet):
     base = json.loads(BASELINE.read_text())
     assert len(base["measured_at"]) >= 9 and base["total"] > 0
     assert ratchet.check(ratchet.measure_repo(REPO), base) == []
+
+
+def test_generated_app_copies_never_count(ratchet):
+    # app/scripts/bundle-agent-notebook.mjs copies the agent's inspire_lib.py into app/; only the source counts
+    assert not ratchet.is_src("app/inspire_lib.py")
+    assert not ratchet.is_src("app/backend/notebook_bundle.js")
+    assert ratchet.is_src("app/agent/agent/inspire_lib.py")
