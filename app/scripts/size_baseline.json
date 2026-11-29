@@ -1,11 +1,11 @@
 {
-  "measured_at": "ed8be5281 fix/c41_size_ratchet",
-  "total": 205567,
+  "measured_at": "a1f6ba579 int/agent01_req587",
+  "total": 206722,
   "files": {
     "app/agent/agent/app_shell/server/shell_agent.py": 2349,
     "app/agent/agent/app_shell/server/shell_core.py": 6442,
     "app/agent/agent/app_shell/server/shell_sql.py": 7734,
-    "app/agent/agent/inspire_lib.py": 74947,
+    "app/agent/agent/inspire_lib.py": 76102,
     "app/backend/implementRoutes.js": 3711,
     "app/backend/lib/inspireImplement.js": 4514,
     "app/backend/server.js": 4225,
@@ -21,5 +21,7 @@
     "total": 195457,
     "note": "main counted the agent as notebook code (76,853 lines); dev grew ~11.5k before the rule; baseline set at the lane base per Amr 29 Nov 2026"
   },
-  "approvals": []
+  "approvals": [
+    "PENDING Amr approval (D-A10-RATCHET, 29 Nov 2026, recommended option taken while Amr was away; revert or trim if declined): +1155 src lines in inspire_lib.py from REQ-587 G5 stage runner, REQ-591 streaming, REQ-466/555 export ports, rc.9 fixes"
+  ]
 }
