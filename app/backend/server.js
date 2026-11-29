@@ -64,6 +64,7 @@ const { withBusyRetry } = require('./lib/busyRetry');
 const { registerShowcaseRoutes, showcaseWriteGuard } = require('./lib/showcase');
 const { registerMacroRoutes } = require('./macroRoutes');
 const { registerWizPlanRoutes } = require('./lib/wizPlanRoutes');
+const { registerScopeCountsRoutes } = require('./lib/scopeCounts');
 const { registerMatchRoutes } = require('./lib/matchRoutes');
 const { registerCandidateRoutes } = require('./lib/candidateRoutes');
 const { createLabelProgress, registerLabelProgressRoute } = require('./lib/labelProgress');
@@ -3673,6 +3674,7 @@ async function wizReadRun(req, runId) {
 }
 const wizDeps = { requireToken, executeSql, ensureTableColumns, sqlResultToObjects, chatModel: wizChatModel, launchRun: wizLaunchRun, readRun: wizReadRun, now: () => new Date() };
 registerWizPlanRoutes(app, wizDeps);
+registerScopeCountsRoutes(app, wizDeps);
 registerMatchRoutes(app, wizDeps);
 registerCandidateRoutes(app, wizDeps);
 registerLabelProgressRoute(app, { requireToken, progress: labelProgress });
