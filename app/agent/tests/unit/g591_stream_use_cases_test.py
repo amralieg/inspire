@@ -86,13 +86,21 @@ def test_a_each_use_case_is_emitted_before_the_stream_ends(agent_ns):
     assert len(obj.cards) == 5, [c["step_name"] for c in obj.cards]
     kinds = [e[0] for e in obj.events]
     end = kinds.index("stream_end")
-    assert kinds[:end].count("card") == 4, "rows 1-4 close before the last chunk; row 5 closes at the stream end"
+    assert kinds[:end].count("card") == 5, "every row is shown before the stream ends"
+    # Amr 29 Nov (AskUserQuestion): each card is emitted in the chunk that closes its record, before the next chunk (no hold-back)
+    text, size = _reply(5), obj.ai_agent.chunk_size
+    closes = [text.index("\n", text.index(f'"UC-{i:02d}"') + len(_record(i)) - 1) for i in range(1, 6)]
+    cards_at = [n for n, e in enumerate(obj.events) if e[0] == "card"]
+    for k, close in enumerate(closes):
+        after = ("chunk", close // size + 1)
+        limit = obj.events.index(after) if after in obj.events else obj.events.index(("stream_end", None))
+        assert cards_at[k] < limit, f"card {k + 1} waited past the chunk that closed its record"
     first_card = kinds.index("card")
     assert first_card < end and first_card < len(kinds) - 1
     ids = [c["result_json"]["use_cases"][0]["use_case_id"] for c in obj.cards]
     names = [c["result_json"]["use_cases"][0]["name"] for c in obj.cards]
     assert ids == [f"AI-01-U{i:02d}" for i in range(1, 6)], ids
-    assert names == [f"Forecast weekly demand {i}" for i in range(1, 6)]
+    assert names == [f"Forecast Weekly Demand {i}" for i in range(1, 6)], "the card shows the parsed (title-cased) name"
     assert all(c["result_json"]["use_cases"][0]["stream_id"] == c["result_json"]["use_cases"][0]["use_case_id"] for c in obj.cards)
     assert emitted == set(ids)
     assert obj.ai_agent.worker_calls == [], "a complete stream needs no standard call"
