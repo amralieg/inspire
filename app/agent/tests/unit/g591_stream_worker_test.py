@@ -22,7 +22,13 @@ class _Reply:
     def __init__(self, blocks):
         self.blocks = blocks
 
-    def iter_content(self, chunk_size=None):
+    def __enter__(self):  # the SDK's _StreamingResponse: a context manager whose __iter__ yields the raw chunks
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def __iter__(self):
         yield from self.blocks
 
 
@@ -104,7 +110,7 @@ def test_c_sse_error_raises_and_the_row_says_failed(agent_ns, monkeypatch):
     rows = []
 
     class _Boom(_Reply):
-        def iter_content(self, chunk_size=None):
+        def __iter__(self):
             yield _sse(["partial "])[:-len(b"data: [DONE]\n\n")]
             raise RuntimeError("sse error")
 

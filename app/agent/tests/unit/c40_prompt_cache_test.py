@@ -210,3 +210,14 @@ def test_stream_worker_sends_cacheable_messages_through_the_chat_route(agent_ns,
     blocks = body["messages"][-1]["content"]
     assert blocks[0]["cache_control"] == {"type": "ephemeral"}
     assert not any(agent_ns["PROMPT_CACHE_BREAK"] in b["text"] for b in blocks)
+
+
+def test_stream_worker_records_the_final_chunk_usage_in_the_step_ledger(agent_ns, monkeypatch):
+    import json
+    from g591_stream_worker_test import _agent, _sse
+    usage = {"cache_read_input_tokens": 7, "prompt_tokens": 9}
+    raw = _sse(["hello\n"])[:-len(b"data: [DONE]\n\n")] + b"data: " + json.dumps({"choices": [], "usage": usage}).encode() + b"\n\n"
+    agent, seen = _agent(agent_ns, monkeypatch, [raw], []), []
+    monkeypatch.setitem(agent_ns, "step_ledger_call", lambda *a, **k: seen.append(k.get("usage")))
+    agent.stream_worker("S", "P", {})
+    assert seen and seen[0]["cache_read_input_tokens"] == 7

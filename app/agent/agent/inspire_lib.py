@@ -15915,36 +15915,41 @@ class AIAgent:
             model_config = cascade[0]
             endpoint = model_config["llm_endpoint_name"]
             max_tokens, temperature, _fmt, _cp = self._llm_request_params(model_config, worker_prompt_path, None, temperature_override)
-            body = {"messages": [{"role": "user", "content": prompt}], "max_tokens": max_tokens, "stream": True}
+            body = {"messages": cacheable_chat_messages(prompt), "max_tokens": max_tokens, "stream": True}
             if temperature is not None:
                 body["temperature"] = temperature
             ailog = AILogAttempt(ailog_new_request(worker_prompt_path), endpoint, prompt, max_tokens, temperature)
             self._manager.record_call(endpoint)
-            from databricks.sdk import WorkspaceClient
-            reply = WorkspaceClient().api_client.do(
-                "POST", f"/serving-endpoints/{endpoint}/invocations", body=body,
+            timeout = float(getattr(self, "default_timeout_seconds", None) or 600)
+            path, body = _llm_chat_route(endpoint, body)
+            reply = _llm_chat_client(timeout).api_client.do(
+                "POST", path, body=body,
                 headers={"Accept": "text/event-stream", "Content-Type": "application/json"}, raw=True)["contents"]
-            deadline = time.monotonic() + float(getattr(self, "default_timeout_seconds", None) or 600)
-            parts, pending = [], b""
-            for block in reply.iter_content(chunk_size=None):
-                if _is_thread_cancelled() or time.monotonic() > deadline:
-                    raise Exception(f"[{worker_prompt_path}] stream cancelled or timed out")
-                pending += block
-                *lines, pending = pending.split(b"\n")
-                for line in lines:
-                    line = line.decode("utf-8", "replace").strip()
-                    if not line.startswith("data:") or line[5:].strip() == "[DONE]":
-                        continue
-                    choices = json.loads(line[5:]).get("choices") or [{}]
-                    delta = (choices[0].get("delta") or {}).get("content") or ""
-                    if delta:
-                        parts.append(delta)
-                        if on_chunk:
-                            on_chunk(delta, lambda t: InspireAIGate.unmask(t, withheld))
+            deadline = time.monotonic() + timeout
+            parts, pending, final = [], b"", None
+            with reply as stream:  # the SDK's streaming body: __iter__ yields the raw chunks
+                for block in stream:
+                    if _is_thread_cancelled() or time.monotonic() > deadline:
+                        raise Exception(f"[{worker_prompt_path}] stream cancelled or timed out")
+                    pending += block
+                    *lines, pending = pending.split(b"\n")
+                    for line in lines:
+                        line = line.decode("utf-8", "replace").strip()
+                        if not line.startswith("data:") or line[5:].strip() == "[DONE]":
+                            continue
+                        chunk = json.loads(line[5:])
+                        final = chunk if chunk.get("usage") else final
+                        choices = chunk.get("choices") or [{}]
+                        delta = (choices[0].get("delta") or {}).get("content") or ""
+                        if delta:
+                            parts.append(delta)
+                            if on_chunk:
+                                on_chunk(delta, lambda t: InspireAIGate.unmask(t, withheld))
             text = "".join(parts)
             if not text.strip():
                 raise ValueError(f"{worker_prompt_path} streamed an empty reply")
             ailog.settle("success", text)
+            step_ledger_call(worker_prompt_path, endpoint, len(prompt), len(text), time.monotonic() - deadline + timeout, usage=parse_cache_usage(final))
             text = InspireAIGate.unmask(text, withheld)
             _score, _why, text = extract_honesty_score(text, self.logger)
             end_message, end_payload = self._build_success_status(worker_prompt_path, step_name, text, None)
