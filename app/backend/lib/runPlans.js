@@ -234,18 +234,19 @@ function registerRunPlanRoutes(app, deps, { requireToken, appReqFor, person, def
     return { inspireDatabase: text(source.inspire_database), warehouseId: text(source.warehouse_id), owner,
       reqFor: (who) => (!who || lower(who) === lower(owner) ? req : reqFor(who)), ...extra };
   };
-  const route = (method, path, work) => app[method](path, requireToken, async (req, res) => {
+  // Each route is a literal app.get/app.post call so the route-policy scan (routePolicy.routesInSource) sees it.
+  const handle = (work) => async (req, res) => {
     try { res.json(await work(req)); } catch (err) { sendFailure(res, err); }
-  });
-  route('get', '/api/inspire/runplans', async (req) => ({ runs: await plans.list(await ctxOf(req, { sessionId: text(req.query && req.query.session_id) })) }));
-  route('post', '/api/inspire/runplans/launch', async (req) => {
+  };
+  app.get('/api/inspire/runplans', requireToken, handle(async (req) => ({ runs: await plans.list(await ctxOf(req, { sessionId: text(req.query && req.query.session_id) })) })));
+  app.post('/api/inspire/runplans/launch', requireToken, handle(async (req) => {
     const b = req.body || {};
     return plans.launch(await ctxOf(req, { runs: b.runs, params: b.params && typeof b.params === 'object' ? { ...b.params, '02_inspire_database': text(b.inspire_database) } : { '02_inspire_database': text(b.inspire_database) },
       notebookPath: text(b.notebook_path), clusterId: text(b.cluster_id), profileId: text(b.profile_id) }));
-  });
-  route('post', '/api/inspire/runplans/start', async (req) => plans.start(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId) })));
-  route('post', '/api/inspire/runplans/cancel', async (req) => plans.cancel(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId) })));
-  route('post', '/api/inspire/runplans/tick', async (req) => { await plans.tick(await ctxOf(req)); return { ok: true }; });
+  }));
+  app.post('/api/inspire/runplans/start', requireToken, handle(async (req) => plans.start(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId) }))));
+  app.post('/api/inspire/runplans/cancel', requireToken, handle(async (req) => plans.cancel(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId) }))));
+  app.post('/api/inspire/runplans/tick', requireToken, handle(async (req) => { await plans.tick(await ctxOf(req)); return { ok: true }; }));
   // The timer: with no browser open the queue still moves. reqFor(owner) is a request of the App's own, carrying the owner as the launcher.
   const startTimer = (everyMs = 30000) => {
     const timer = setInterval(async () => {

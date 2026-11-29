@@ -211,7 +211,7 @@ test('T-587-UI-08: launch writes one row per run, queued then running for the se
   const first = jobs.find((p) => p['08_generation_instructions'].includes('- RUN PLAN: p-1'));
   assert.equal(first['16_best_of_best_count'], '7', 'the Advanced option reaches the job under its widget key');
   assert.equal(JSON.parse(db.rows[0].plan_json).advanced['16_best_of_best_count'], '7', 'and sits in plan.advanced with that key');
-  for (const job of Object.values(S.state.runJobs)) assert.ok(!(job.tags || []).some((t) => /plan/i.test(JSON.stringify(t))), 'no plan tag');
+  for (const job of Object.values(S.state.runJobs)) assert.ok(!Object.entries(job.tags || {}).some(([k, v]) => /plan/i.test(`${k}=${v}`)), 'no plan tag');
 });
 
 test('T-587-UI-08: a schema-invalid plan is refused and nothing is stored or launched (must-fail on the base)', async () => {
@@ -244,7 +244,7 @@ test('T-587-UI-09: GET lists the session\'s runs with state and progress, and th
   assert.equal(got.data.runs[2].domain, 'Dom3');
   const { registeredRoutes } = require('../server');
   for (const key of ['GET /api/inspire/runplans', 'POST /api/inspire/runplans/launch', 'POST /api/inspire/runplans/start', 'POST /api/inspire/runplans/cancel', 'POST /api/inspire/runplans/tick']) {
-    assert.ok(require('../lib/routePolicy').RULES[key], `${key} has a route policy`);
-    assert.ok([...registeredRoutes].some((r) => String(r).includes(key.split(' ')[1])), `${key} is registered`);
+    assert.ok(require('../lib/routePolicy').ROUTE_POLICY[key], `${key} has a route policy`);
+    assert.ok([...registeredRoutes()].some((r) => String(r).includes(key.split(' ')[1])), `${key} is registered`);
   }
 });
