@@ -21,9 +21,11 @@ Scope and limitations, stated up front so no test claims more coverage than it h
 """
 import ast
 import hashlib
+import json
 import os
 import pathlib
 import re
+import threading
 
 import _nbload
 from _nbload import (AGENT_NB, ROOT, code_cells, install_stubs,  # noqa: F401
@@ -100,7 +102,56 @@ def _exec_agent(src, notebook_path):
         "dbutils": _nbload.NullDbutils(),
     }
     exec(_compiled(src, "<%s>" % os.path.basename(notebook_path)), ns)
+    _route_chat_through_spark(ns)
     return ns
+
+
+_CHAT_SPARK = threading.local()
+
+
+def fake_chat_from_spark(spark):
+    """A fake `_llm_chat_invoke` for tests whose LLM is a fake spark: rebuild the flat ai_query SQL and args from the chat
+    body, run them on the fake spark, and wrap the row's ai_response as a chat completion."""
+    def invoke(endpoint, body, timeout_seconds=None):
+        text = "".join(b.get("text", "") for m in body["messages"] for b in m["content"])
+        params = "'max_tokens', %s" % body["max_tokens"]
+        if body.get("temperature") is not None:
+            params += ", 'temperature', CAST(%s AS DOUBLE)" % body["temperature"]
+        args = {"prompt_text": text}
+        fmt = ""
+        if body.get("response_format"):
+            args["resp_fmt"] = json.dumps(body["response_format"])
+            fmt = "responseFormat => :resp_fmt, "
+        sql = "SELECT ai_query('%s', :prompt_text, %smodelParameters => named_struct(%s)) AS ai_response" % (endpoint, fmt, params)
+        rows = spark.sql(sql, args=args).collect()
+        return {"choices": [{"message": {"content": rows[0].ai_response if rows else ""}}], "usage": {}}
+    return invoke
+
+
+def _route_chat_through_spark(ns):
+    """Offline default: `_ai_query_rows` answers through the spark it was given (the fake LLM of most tests); a test that
+    sets `_llm_chat_invoke` itself, or passes a spark with no `sql`, keeps its own transport."""
+    if "_ai_query_rows" not in ns or "_llm_chat_invoke" not in ns:
+        return
+    rows, invoke = ns["_ai_query_rows"], ns["_llm_chat_invoke"]
+
+    def ai_query_rows(spark_session, *a, **k):
+        previous = getattr(_CHAT_SPARK, "spark", None)
+        _CHAT_SPARK.spark = spark_session
+        try:
+            return rows(spark_session, *a, **k)
+        finally:
+            _CHAT_SPARK.spark = previous
+
+    def chat_invoke(endpoint, body, timeout_seconds=None):
+        spark = getattr(_CHAT_SPARK, "spark", None)
+        try:
+            spark.sql
+        except Exception:
+            return invoke(endpoint, body, timeout_seconds)
+        return fake_chat_from_spark(spark)(endpoint, body, timeout_seconds)
+
+    ns["_ai_query_rows"], ns["_llm_chat_invoke"] = ai_query_rows, chat_invoke
 
 
 def load_agent_namespace(notebook_path: str = None) -> dict:

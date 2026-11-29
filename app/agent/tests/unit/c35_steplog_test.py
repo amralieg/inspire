@@ -30,7 +30,7 @@ from v120_runtime_reliability_test import GOOD, FakeConnectSpark, RecordingLogge
 LEDGER = "__inspire_step_ledger"
 COLUMNS = ["session_id", "job_run_id", "stage", "step", "started_at", "ended_at", "duration_ms", "status", "models", "llm_calls",
            "tokens_in", "tokens_out", "tokens_estimated", "retries", "rate_limit_errors", "candidates_in", "candidates_out",
-           "sql_statements", "sql_ms", "flags_json", "event_at"]
+           "sql_statements", "sql_ms", "flags_json", "event_at", "cache_read_tokens", "cache_write_tokens"]
 
 
 @pytest.fixture()

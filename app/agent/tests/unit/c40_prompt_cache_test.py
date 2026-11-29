@@ -1,0 +1,189 @@
+"""REQ-592 c40 prompt caching by design (Amr, 29 Nov 2026): every Inspire LLM call sends a byte-stable prefix,
+then a cache_control ephemeral breakpoint, then the volatile tail, over the serving-endpoint chat API
+(ai_query with one flat text cannot cache). Usage parsing records cache read and write tokens per call."""
+import logging
+import re
+import types
+
+import pytest
+
+from v120_artifacts_support import CapturingLogger
+from v120_runtime_llm_client_test import _agent
+
+PLACEHOLDER = re.compile(r"(?<!\{)\{([A-Za-z_][A-Za-z0-9_]*)\}(?!\})")
+VOLATILE_TEXT = (
+    re.compile(r"\b\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}"),  # timestamps
+    re.compile(r"\b[0-9a-f]{32}\b"),  # uuid hex
+    re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b"),  # uuid
+)
+
+
+def _templates(ns):
+    return {k: str(v) for k, v in dict(ns["PROMPT_TEMPLATES"]).items()}
+
+
+def test_every_template_has_exactly_one_cache_break(agent_ns):
+    marker = agent_ns["PROMPT_CACHE_BREAK"]
+    missing = sorted(k for k, t in _templates(agent_ns).items() if t.count(marker) != 1)
+    assert not missing, f"templates without exactly one cache break: {missing}"
+
+
+def test_lint_no_volatile_content_before_the_cache_break(agent_ns):
+    marker = agent_ns["PROMPT_CACHE_BREAK"]
+    bad = {}
+    for key, text in _templates(agent_ns).items():
+        prefix = text.split(marker, 1)[0]
+        found = sorted(set(PLACEHOLDER.findall(prefix)))
+        found += [p.pattern for p in VOLATILE_TEXT if p.search(prefix)]
+        if found:
+            bad[key] = found
+    assert not bad, f"volatile placeholders or values in the cached prefix: {bad}"
+
+
+def _vars(text, tag):
+    return {name: f"{tag}_{name}_{tag * 3}" for name in set(PLACEHOLDER.findall(text))}
+
+
+def test_prefix_bytes_identical_across_two_different_inputs(agent_ns):
+    marker = agent_ns["PROMPT_CACHE_BREAK"]
+    templates = _templates(agent_ns)
+    agent = agent_ns["AIAgent"](spark=None, logger=logging.getLogger("c40"), prompt_templates=templates,
+                                default_timeout_seconds=30, max_retry_attempts=0)
+    differs = []
+    for key, text in templates.items():
+        a = agent._load_and_format_prompt(key, _vars(text, "A"))
+        b = agent._load_and_format_prompt(key, _vars(text, "B"))
+        pa, pb = a.split(marker, 1)[0], b.split(marker, 1)[0]
+        if pa.encode("utf-8") != pb.encode("utf-8") or not pa.strip():
+            differs.append(key)
+    assert not differs, f"prefix differs across inputs or is empty: {differs}"
+
+
+def test_split_and_messages_put_the_breakpoint_after_the_prefix(agent_ns):
+    marker = agent_ns["PROMPT_CACHE_BREAK"]
+    assert agent_ns["split_cacheable_prompt"](f"STABLE{marker}TAIL") == ("STABLE", "TAIL")
+    assert agent_ns["split_cacheable_prompt"]("NO MARKER") == ("", "NO MARKER")
+    messages = agent_ns["cacheable_chat_messages"](f"STABLE{marker}TAIL")
+    blocks = messages[-1]["content"]
+    assert blocks[0] == {"type": "text", "text": "STABLE", "cache_control": {"type": "ephemeral"}}
+    assert blocks[1] == {"type": "text", "text": "TAIL"}
+    plain = agent_ns["cacheable_chat_messages"]("NO MARKER")[-1]["content"]
+    assert plain == [{"type": "text", "text": "NO MARKER"}]
+    breakpoints = sum(1 for m in messages for b in m["content"] if "cache_control" in b)
+    assert 1 <= breakpoints <= 4
+
+
+@pytest.mark.parametrize("usage, expected", [
+    ({"input_tokens": 40, "output_tokens": 7, "cache_read_input_tokens": 900, "cache_creation_input_tokens": 100},
+     {"input_tokens": 40, "output_tokens": 7, "cache_read_input_tokens": 900, "cache_creation_input_tokens": 100}),
+    ({"prompt_tokens": 1040, "completion_tokens": 7, "cache_read_input_tokens": 900, "cache_creation_input_tokens": 0},
+     {"input_tokens": 1040, "output_tokens": 7, "cache_read_input_tokens": 900, "cache_creation_input_tokens": 0}),
+    ({"prompt_tokens": 50, "completion_tokens": 3, "prompt_tokens_details": {"cached_tokens": 30}},
+     {"input_tokens": 50, "output_tokens": 3, "cache_read_input_tokens": 30, "cache_creation_input_tokens": 0}),
+    ({}, {"input_tokens": 0, "output_tokens": 0, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}),
+])
+def test_usage_parsing_records_cache_read_and_creation(agent_ns, usage, expected):
+    assert agent_ns["parse_cache_usage"]({"usage": usage}) == expected
+
+
+class _NoSpark:
+    def sql(self, *a, **k):
+        raise AssertionError("an LLM call must not go through spark.sql ai_query")
+
+    def addTag(self, tag):
+        return None
+
+    def removeTag(self, tag):
+        return None
+
+    def interruptTag(self, tag):
+        return None
+
+
+def _fake_invoke(sent, usage):
+    def invoke(endpoint, body, timeout_seconds=None):
+        sent.append((endpoint, body))
+        return {"choices": [{"message": {"role": "assistant", "content": "the answer"}}], "usage": usage}
+    return invoke
+
+
+def test_transport_sends_chat_body_with_cache_control_not_ai_query(agent_ns, monkeypatch):
+    sent = []
+    monkeypatch.setitem(agent_ns, "_llm_chat_invoke", _fake_invoke(sent, {"cache_read_input_tokens": 5}))
+    marker = agent_ns["PROMPT_CACHE_BREAK"]
+    rows = agent_ns["_ai_query_rows"](_NoSpark(), "ep-claude", f"STABLE{marker}TAIL", 321, temperature=0.2,
+                                      response_format='{"type":"object"}', logger=logging.getLogger("c40"))
+    assert rows[0].ai_response == "the answer"
+    endpoint, body = sent[0]
+    assert endpoint == "ep-claude" and body["max_tokens"] == 321 and body["temperature"] == 0.2
+    assert "response_format" in body
+    blocks = body["messages"][-1]["content"]
+    assert blocks[0]["cache_control"] == {"type": "ephemeral"} and blocks[0]["text"] == "STABLE"
+    assert blocks[1]["text"] == "TAIL" and "cache_control" not in blocks[1]
+
+
+def test_call_logs_cache_tokens_per_call(agent_ns, monkeypatch):
+    sent = []
+    usage = {"input_tokens": 40, "output_tokens": 7, "cache_read_input_tokens": 900, "cache_creation_input_tokens": 100}
+    monkeypatch.setitem(agent_ns, "_llm_chat_invoke", _fake_invoke(sent, usage))
+    logger = CapturingLogger()
+    marker = agent_ns["PROMPT_CACHE_BREAK"]
+    agent_ns["_ai_query_rows"](_NoSpark(), "ep-claude", f"S{marker}T", 64, logger=logger)
+    lines = [m for _lvl, m in logger.records if "[PROMPT-CACHE]" in m]
+    assert lines and "read=900" in lines[0] and "write=100" in lines[0] and "ep-claude" in lines[0]
+
+
+def test_step_ledger_records_cache_tokens(agent_ns):
+    names = [n for n, _ in agent_ns["STEP_LEDGER_COLUMNS"]]
+    assert "cache_read_tokens" in names and "cache_write_tokens" in names
+    assert "cache_read" in agent_ns["StepLedger"].record_call.__code__.co_varnames
+    assert "cache_write" in agent_ns["StepLedger"].record_call.__code__.co_varnames
+
+
+def test_chat_client_sets_timeouts_on_the_sdk_config_not_the_constructor(agent_ns, monkeypatch):
+    """databricks-sdk WorkspaceClient takes no timeout kwargs; they are Config attributes."""
+    made = []
+
+    class Recorder:
+        def __init__(self, **kwargs):
+            made.append((type(self).__name__, kwargs))
+
+    monkeypatch.setitem(agent_ns, "WorkspaceClient", type("WorkspaceClient", (Recorder,), {}))
+    monkeypatch.setitem(agent_ns, "Config", type("Config", (Recorder,), {}))
+    monkeypatch.setitem(agent_ns, "_LLM_CHAT_CLIENTS", {})
+    agent_ns["_llm_chat_client"](120)
+    assert [name for name, _ in made] == ["Config", "WorkspaceClient"], made
+    assert made[0][1] == {"http_timeout_seconds": 120, "retry_timeout_seconds": 1}
+    assert set(made[1][1]) == {"config"} and type(made[1][1]["config"]).__name__ == "Config"
+
+
+@pytest.mark.parametrize("endpoint, path, model", [
+    ("system.ai.claude-sonnet-4-6", "/ai-gateway/mlflow/v1/chat/completions", "system.ai.claude-sonnet-4-6"),
+    ("databricks-claude-sonnet-4-6", "/serving-endpoints/databricks-claude-sonnet-4-6/invocations", None),
+])
+def test_chat_invoke_routes_system_ai_models_through_unity_gateway(agent_ns, monkeypatch, endpoint, path, model):
+    """REQ-422 names (system.ai.<model>) are Unity Gateway model services; serving endpoints keep /invocations."""
+    sent = []
+    api = types.SimpleNamespace(do=lambda method, url, body=None, headers=None: sent.append((method, url, body)) or {})
+    monkeypatch.setitem(agent_ns, "_llm_chat_client", lambda timeout_seconds: types.SimpleNamespace(api_client=api))
+    body = {"messages": [{"role": "user", "content": [{"type": "text", "text": "hi"}]}], "max_tokens": 8}
+    agent_ns["_llm_chat_invoke"](endpoint, body)
+    method, url, sent_body = sent[0]
+    assert method == "POST" and url == path and sent_body.get("model") == model
+    assert not model or path == agent_ns["UNITY_GATEWAY_MLFLOW_PATH"] + "/chat/completions"
+    assert "model" not in body
+
+
+def test_picture_check_calls_a_system_ai_model_through_unity_gateway(agent_ns, monkeypatch):
+    """The vision call sends to the same route as _llm_chat_invoke: a system.ai roster name is never an /invocations path."""
+    from v120_artifacts_support import FakeSpark
+    from v140_implement_test import _inspire
+    from v165_vibe_audit_gaps_test import ASSET, YES, _image_round, _roster
+    import json
+    _roster(agent_ns, monkeypatch, [{"name": "a", "llm_endpoint_name": "system.ai.claude-sonnet-4-6", "type": "thinker",
+                                     "size": "large", "order": 1, "enabled": True}])
+    inst, sent = _inspire(agent_ns, FakeSpark()), []
+    inst._implement_api = lambda method, path, body=None, query=None: sent.append((path, body)) or {
+        "choices": [{"message": {"content": json.dumps(YES)}}]}
+    assert _image_round(inst)["checks"][ASSET][0]["status"] == "done"
+    assert [(path, body.get("model")) for path, body in sent] == [("/ai-gateway/mlflow/v1/chat/completions", "system.ai.claude-sonnet-4-6")]

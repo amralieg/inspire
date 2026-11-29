@@ -520,3 +520,16 @@ def test_A8_safe_executor_shutdown_cancels_pending_work(agent_ns):
     ctx.mark_timed_out()
     ctx.shutdown()
     assert saw.wait(3)
+
+
+def test_REQ592_chat_429_after_sdk_gave_up_surfaces_as_throttled(agent_ns, monkeypatch):
+    def gave_up(endpoint, body, timeout_seconds=None):
+        try:
+            raise type("TooManyRequests", (Exception,), {})("slow down")
+        except Exception as cause:
+            raise TimeoutError("Timed out after 0:00:01") from cause
+
+    monkeypatch.setitem(agent_ns, "_llm_chat_invoke", gave_up)
+    with pytest.raises(Exception) as caught:
+        agent_ns["_ai_query_rows"](None, "ep", "prompt", 10)
+    assert agent_ns["_classify_runtime_error"](caught.value) == "throttled"

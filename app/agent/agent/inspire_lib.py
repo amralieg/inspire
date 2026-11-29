@@ -2940,6 +2940,7 @@ import re
 import subprocess
 import sys
 import json
+import types
 import csv
 import io
 import uuid
@@ -2974,6 +2975,7 @@ NUMERIC_CLAIM_RE = re.compile(
 
 # --- Databricks SDK Imports for Notebook Creation ---
 from databricks.sdk import WorkspaceClient
+from databricks.sdk.config import Config
 from databricks.sdk.service import workspace
 
 # --- Global Configuration ---
@@ -4351,28 +4353,130 @@ def execute_sql(spark: SparkSession, query: str, logger: logging.Logger, args: d
         logger.debug(f"Spark SQL query failed: {redact_error(e)}")
         raise
 
+PROMPT_CACHE_BREAK = "<<<INSPIRE_CACHE_BREAK>>>"
+LLM_CHAT_HTTP_TIMEOUT_S = 1800  # ceiling for one chat-API request when the caller passes no attempt budget
+_LLM_CHAT_CLIENTS = {}
+_LLM_CHAT_CLIENTS_LOCK = threading.Lock()
+
+
+def split_cacheable_prompt(text) -> tuple:
+    """(stable prefix, volatile tail) around the first cache break marker; no marker -> ("", text)."""
+    text = "" if text is None else str(text)
+    if PROMPT_CACHE_BREAK not in text:
+        return "", text
+    prefix, tail = text.split(PROMPT_CACHE_BREAK, 1)
+    return prefix, tail.replace(PROMPT_CACHE_BREAK, "")
+
+
+def cacheable_chat_messages(text) -> list:
+    """One user message: the stable prefix block carries the cache_control breakpoint, the tail block follows it."""
+    prefix, tail = split_cacheable_prompt(text)
+    if not prefix:
+        return [{"role": "user", "content": [{"type": "text", "text": tail}]}]
+    blocks = [{"type": "text", "text": prefix, "cache_control": {"type": "ephemeral"}}]
+    if tail:
+        blocks.append({"type": "text", "text": tail})
+    return [{"role": "user", "content": blocks}]
+
+
+def parse_cache_usage(response) -> dict:
+    """Token usage of one chat response, Anthropic or OpenAI keys; anything missing is 0."""
+    usage = response.get("usage") if isinstance(response, dict) else None
+    usage = usage if isinstance(usage, dict) else {}
+    details = usage.get("prompt_tokens_details")
+    details = details if isinstance(details, dict) else {}
+
+    def number(*values):
+        for value in values:
+            try:
+                if value is not None:
+                    return int(value)
+            except (TypeError, ValueError):
+                continue
+        return 0
+
+    return {"input_tokens": number(usage.get("input_tokens"), usage.get("prompt_tokens")),
+            "output_tokens": number(usage.get("output_tokens"), usage.get("completion_tokens")),
+            "cache_read_input_tokens": number(usage.get("cache_read_input_tokens"), details.get("cached_tokens")),
+            "cache_creation_input_tokens": number(usage.get("cache_creation_input_tokens"))}
+
+
+def uncached_input_tokens(response) -> int:
+    """Input tokens billed at the full price: Anthropic input_tokens already excludes the cache, the OpenAI shape includes it."""
+    usage = response.get("usage") if isinstance(response, dict) else None
+    parsed = parse_cache_usage(response)
+    if isinstance(usage, dict) and usage.get("input_tokens") is not None:
+        return parsed["input_tokens"]
+    return max(0, parsed["input_tokens"] - parsed["cache_read_input_tokens"] - parsed["cache_creation_input_tokens"])
+
+
+def _llm_chat_client(timeout_seconds):
+    seconds = max(30, int(timeout_seconds or LLM_CHAT_HTTP_TIMEOUT_S))
+    with _LLM_CHAT_CLIENTS_LOCK:
+        client = _LLM_CHAT_CLIENTS.get(seconds)
+        if client is None:
+            client = _LLM_CHAT_CLIENTS[seconds] = WorkspaceClient(config=Config(http_timeout_seconds=seconds, retry_timeout_seconds=1))
+    return client
+
+
+def _llm_chat_route(endpoint, body) -> tuple:
+    """(path, body) of a chat call: a system.ai model service (REQ-422) is Unity Gateway chat completions by model name."""
+    if str(endpoint).startswith(UNITY_GATEWAY_MODEL_SERVICE_SCHEMA):
+        return UNITY_GATEWAY_MLFLOW_PATH + "/chat/completions", {**body, "model": endpoint}
+    return f"/serving-endpoints/{endpoint}/invocations", body
+
+
+def _llm_chat_invoke(endpoint, body, timeout_seconds=None) -> dict:
+    path, body = _llm_chat_route(endpoint, body)
+    return _llm_chat_client(timeout_seconds).api_client.do(
+        "POST", path, body=body,
+        headers={"Accept": "application/json", "Content-Type": "application/json"})
+
+
+def _chat_response_text(response) -> str:
+    choices = response.get("choices") if isinstance(response, dict) else None
+    message = (choices[0].get("message") if choices and isinstance(choices[0], dict) else None) or {}
+    content = message.get("content") if isinstance(message, dict) else None
+    if isinstance(content, list):
+        return "".join(str(block.get("text") or "") for block in content if isinstance(block, dict) and block.get("type", "text") == "text")
+    return "" if content is None else str(content)
+
+
 def _ai_query_rows(spark_session, endpoint, prompt_text, max_output_tokens, temperature=None, response_format=None, logger=None,
-                   log_attempt=None):
-    if temperature is None:
-        _model_params_sql = f"named_struct('max_tokens', {max_output_tokens})"
-    else:
-        _model_params_sql = f"named_struct('max_tokens', {max_output_tokens}, 'temperature', CAST({temperature} AS DOUBLE))"
-    ai_query_args = {"prompt_text": prompt_text}
+                   log_attempt=None, timeout_seconds=None):
+    """One LLM call over the chat API with a cache_control breakpoint after the template's stable prefix. Returns rows whose
+    [0].ai_response is the text; [0].usage carries the token usage (cache read and write included)."""
+    logger = logger or logging.getLogger(__name__)
+    body = {"messages": cacheable_chat_messages(prompt_text), "max_tokens": int(max_output_tokens)}
+    if temperature is not None:
+        body["temperature"] = float(temperature)
     if response_format:
-        ai_query_args["resp_fmt"] = response_format
-        ai_query_sql = f"SELECT ai_query('{endpoint}', :prompt_text, responseFormat => :resp_fmt, modelParameters => {_model_params_sql}) AS ai_response"
-    else:
-        ai_query_sql = f"SELECT ai_query('{endpoint}', :prompt_text, modelParameters => {_model_params_sql}) AS ai_response"
+        try:
+            body["response_format"] = json.loads(response_format) if isinstance(response_format, str) else response_format
+        except ValueError:
+            pass
     try:
-        rows = execute_sql(spark_session, ai_query_sql, logger or logging.getLogger(__name__), args=ai_query_args)
+        response = _llm_chat_invoke(endpoint, body, timeout_seconds=timeout_seconds)
+        text = _chat_response_text(response)
     except Exception as error:
+        cause = error.__cause__ if isinstance(error, TimeoutError) else None  # SDK gave up retrying: surface the real error
+        if cause is not None:
+            error = RuntimeError(f"{getattr(cause, 'error_code', None) or re.sub(r'(?<!^)(?=[A-Z])', '_', type(cause).__name__).lower()}: {cause}")
         if log_attempt is not None:
             log_attempt.settle(ailog_status_for_error(error), redact_error(error, max_chars=AILOGS_ERROR_CHARS))
-        raise
+        raise error from cause
+    usage = parse_cache_usage(response)
+    usage["uncached_input_tokens"] = uncached_input_tokens(response)
+    try:
+        name = (log_attempt.request.get("prompt") if log_attempt is not None else "") or "-"
+        logger.info(f"[PROMPT-CACHE] endpoint={endpoint} prompt={name} input={usage['input_tokens']} "
+                    f"read={usage['cache_read_input_tokens']} write={usage['cache_creation_input_tokens']} "
+                    f"output={usage['output_tokens']}")
+    except Exception:
+        pass
     if log_attempt is not None:
-        first = rows[0] if rows else None
-        log_attempt.settle("success", str(getattr(first, "ai_response", "") or "") if first is not None else "")
-    return rows
+        log_attempt.settle("success", text)
+    return [types.SimpleNamespace(ai_response=text, usage=usage if isinstance(response, dict) and response.get("usage") else None)]
 
 
 _AILOG_CALL = threading.local()
@@ -12979,7 +13083,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "e501f5adf44de5a195f2f4b98603dea6c0149f5ddf05a850c4bcb4744eb900ae", "size": 2040320}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "bc026444b4621f6a7e15d1f52618e6eea0623388ed8e217fa5741b76cc311322", "size": 1251}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "195b4fdfc9303e355d86896430d7fbaf15414adca5840b8a8f8dc474c997f97e", "size": 263048}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "4aed84d0152123a7feb6cd56b323cffd101573a46e8822640bb04a6d4f1a9827", "size": 298611}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "e501f5adf44de5a195f2f4b98603dea6c0149f5ddf05a850c4bcb4744eb900ae", "size": 2040320}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "bc026444b4621f6a7e15d1f52618e6eea0623388ed8e217fa5741b76cc311322", "size": 1251}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "13e1b1de716372cc8d583e4557bfd2b5fee7add124f4e52a525452379f43ae04", "size": 269073}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "4aed84d0152123a7feb6cd56b323cffd101573a46e8822640bb04a6d4f1a9827", "size": 298611}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -15492,8 +15596,9 @@ class AIAgent:
                     try:
                         _rows = _run_tagged_spark_work(
                             self.spark,
-                            lambda _m=model, _tokens=max_output_tokens, _temp=effective_temperature, _fmt=(response_format_str or None), _log=_ailog:
-                                _ai_query_rows(self.spark, _m, prompt, _tokens, _temp, _fmt, self.logger, log_attempt=_log),
+                            lambda _m=model, _tokens=max_output_tokens, _temp=effective_temperature, _fmt=(response_format_str or None), _log=_ailog, _http=_attempt_timeout:
+                                _ai_query_rows(self.spark, _m, prompt, _tokens, _temp, _fmt, self.logger, log_attempt=_log,
+                                               timeout_seconds=_http),
                             timeout_seconds=_attempt_timeout, tag_prefix=f"llm_{prompt_name}", label=prompt_name,
                             on_wait=_heartbeat_log, logger=self.logger)
                     except SparkWorkCancelled:
@@ -15518,6 +15623,7 @@ class AIAgent:
                         raise Exception(f"LLM call timed out after {_attempt_timeout} seconds (model: {model_name})")
 
                     raw_response = _rows[0].ai_response if _rows and _rows[0] else ""
+                    _usage = getattr(_rows[0], "usage", None) if _rows and _rows[0] else None
                     _rows = None
 
                     honesty_score, honesty_justification, cleaned_response = extract_honesty_score(raw_response, self.logger)
@@ -15550,7 +15656,7 @@ class AIAgent:
                         AIAgent._step_stats[prompt_name]["input_chars"] += input_len
                         AIAgent._step_stats[prompt_name]["output_chars"] += output_len
 
-                    step_ledger_call(prompt_name, model_name, input_len, output_len, time.monotonic() - _attempt_started)
+                    step_ledger_call(prompt_name, model_name, input_len, output_len, time.monotonic() - _attempt_started, usage=_usage)
                     self._llm_cache_put(prompt, model, cleaned_response, _cache_params)
                     self._manager.record_success(model_name)
                     self.logger.info(f"[LLM_CALL] [{prompt_name}] '{model_name}' answered in {time.monotonic() - _attempt_started:.1f}s "
@@ -35487,7 +35593,17 @@ STEP_LEDGER_COLUMNS = (("session_id", "BIGINT"), ("job_run_id", "STRING"), ("sta
                        ("models", "STRING"), ("llm_calls", "INT"), ("tokens_in", "BIGINT"), ("tokens_out", "BIGINT"),
                        ("tokens_estimated", "BOOLEAN"), ("retries", "INT"), ("rate_limit_errors", "INT"),
                        ("candidates_in", "INT"), ("candidates_out", "INT"), ("sql_statements", "INT"), ("sql_ms", "BIGINT"),
-                       ("flags_json", "STRING"), ("event_at", "TIMESTAMP"))
+                       ("flags_json", "STRING"), ("event_at", "TIMESTAMP"),
+                       ("cache_read_tokens", "BIGINT"), ("cache_write_tokens", "BIGINT"), ("cache_saved_usd", "DOUBLE"))
+# USD per 1M input tokens by endpoint-name substring; Anthropic cache reads bill at 0.1x the input price. Unknown endpoint -> NULL.
+STEP_LEDGER_INPUT_USD_PER_MTOK = (("claude-opus", 5.0), ("claude-sonnet", 3.0), ("claude-haiku", 1.0))
+STEP_LEDGER_CACHE_READ_DISCOUNT = 0.9
+
+
+def step_ledger_cache_saved_usd(endpoint, cache_read_tokens):
+    name = str(endpoint or "").lower()
+    price = next((usd for key, usd in STEP_LEDGER_INPUT_USD_PER_MTOK if key in name), None)
+    return None if price is None else int(cache_read_tokens) * STEP_LEDGER_CACHE_READ_DISCOUNT * price / 1_000_000
 STEP_LEDGER_UNATTRIBUTED = ("unattributed", "unattributed")
 STEP_LEDGER_FUNNEL_STAGE = "Funnel"
 _STEP_LEDGER_SCOPE = contextvars.ContextVar("inspire_step_ledger_scope", default=None)
@@ -35546,7 +35662,8 @@ class StepLedger:
         if entry is None:
             entry = self._entries[(stage, step)] = {
                 "stage": stage, "step": step, "started": None, "ended": None, "active": 0, "status": "ok", "models": set(),
-                "llm_calls": 0, "tokens_in": 0, "tokens_out": 0, "retries": 0, "rate_limit_errors": 0, "candidates_in": None,
+                "llm_calls": 0, "tokens_in": 0, "tokens_out": 0, "estimated_calls": 0, "cache_read": 0, "cache_write": 0,
+                "cache_saved": None, "retries": 0, "rate_limit_errors": 0, "candidates_in": None,
                 "candidates_out": None, "prompts": {}}
         return entry
 
@@ -35574,14 +35691,26 @@ class StepLedger:
             if status == "error":
                 entry["status"] = "error"
 
-    def record_call(self, key, prompt_name, model, chars_in, chars_out, elapsed=0.0):
+    def record_call(self, key, prompt_name, model, chars_in, chars_out, elapsed=0.0, cache_read=0, cache_write=0, usage=None):
         key = key or STEP_LEDGER_UNATTRIBUTED
         self.open(key[0], key[1], elapsed)
         with self._lock:
             entry = self._entries[key]
             entry["llm_calls"] += 1
-            entry["tokens_in"] += max(1, (int(chars_in) + 3) // 4)
-            entry["tokens_out"] += max(1, (int(chars_out) + 3) // 4)
+            if usage:
+                entry["tokens_in"] += int(usage.get("uncached_input_tokens", usage.get("input_tokens", 0)) or 0)
+                entry["tokens_out"] += int(usage.get("output_tokens", 0) or 0)
+                cache_read = int(usage.get("cache_read_input_tokens", cache_read) or 0)
+                cache_write = int(usage.get("cache_creation_input_tokens", cache_write) or 0)
+            else:
+                entry["tokens_in"] += max(1, (int(chars_in) + 3) // 4)
+                entry["tokens_out"] += max(1, (int(chars_out) + 3) // 4)
+                entry["estimated_calls"] += 1
+            entry["cache_read"] += int(cache_read)
+            entry["cache_write"] += int(cache_write)
+            saved = step_ledger_cache_saved_usd(model, cache_read)
+            if saved is not None:
+                entry["cache_saved"] = (entry["cache_saved"] or 0.0) + saved
             entry["models"].add(str(model))
             entry["prompts"][prompt_name] = entry["prompts"].get(prompt_name, 0) + 1
         self.close(key)
@@ -35649,12 +35778,13 @@ class StepLedger:
         return {"session_id": self.session_id, "job_run_id": self.job_run_id, "stage": entry["stage"], "step": entry["step"],
                 "started_at": self._iso(started), "ended_at": self._iso(ended), "duration_ms": max(0, int((ended - started) * 1000)),
                 "status": entry["status"], "models": ",".join(sorted(entry["models"])), "llm_calls": entry["llm_calls"],
-                "tokens_in": entry["tokens_in"], "tokens_out": entry["tokens_out"], "tokens_estimated": True,
+                "tokens_in": entry["tokens_in"], "tokens_out": entry["tokens_out"], "tokens_estimated": entry["estimated_calls"] > 0 or not entry["llm_calls"],
                 "retries": entry["retries"], "rate_limit_errors": entry["rate_limit_errors"],
                 "candidates_in": entry["candidates_in"], "candidates_out": entry["candidates_out"],
                 "sql_statements": None, "sql_ms": None,
                 "flags_json": json.dumps({"step_ledger": True, "prompts": entry["prompts"], **discover_flags_off()}, sort_keys=True),
-                "event_at": self._iso(now)}
+                "event_at": self._iso(now), "cache_read_tokens": entry["cache_read"], "cache_write_tokens": entry["cache_write"],
+                "cache_saved_usd": entry["cache_saved"]}
 
     @staticmethod
     def _literal(value, kind):
@@ -35664,6 +35794,8 @@ class StepLedger:
             return str(int(value))
         if kind == "BOOLEAN":
             return "true" if value else "false"
+        if kind == "DOUBLE":
+            return repr(float(value))
         if kind == "TIMESTAMP":
             return f"TIMESTAMP'{value}'"
         return inspire_sql_literal(value)
@@ -35683,6 +35815,13 @@ class StepLedger:
                 self.spark.sql(f"CREATE TABLE IF NOT EXISTS {self.ledger_table} ({columns}) USING DELTA "
                                f"{inspire_row_concurrency_sql(['`session_id`'])} COMMENT "
                                f"{inspire_sql_literal('One row per step of a Discover run: time, AI calls, tokens, retries and candidate counts.')}")
+                try:  # a ledger table made before the cache columns gains them; never a drop
+                    existing = {str(getattr(row, "col_name", None) or row[0]).lower() for row in (self.spark.sql(f"DESCRIBE TABLE {self.ledger_table}").collect() or [])}
+                    missing = [(name, kind) for name, kind in STEP_LEDGER_COLUMNS if name.lower() not in existing] if existing else []
+                    if missing:
+                        self.spark.sql(f"ALTER TABLE {self.ledger_table} ADD COLUMNS (" + ", ".join(f"`{name}` {kind}" for name, kind in missing) + ")")
+                except Exception as alter_error:
+                    self.logger.warning(f"Step ledger {self.ledger_table} could not gain the cache columns ({redact_error(alter_error)})")
                 self._table_ready = True
             names = ", ".join(f"`{name}`" for name, _kind in STEP_LEDGER_COLUMNS)
             values = ", ".join("(" + ", ".join(self._literal(row[name], kind) for name, kind in STEP_LEDGER_COLUMNS) + ")" for row in rows)
@@ -35695,8 +35834,10 @@ class StepLedger:
                     if later is None:
                         self._entries[key] = entry
                         continue
-                    for field in ("llm_calls", "tokens_in", "tokens_out", "retries", "rate_limit_errors"):
+                    for field in ("llm_calls", "tokens_in", "tokens_out", "estimated_calls", "cache_read", "cache_write", "retries", "rate_limit_errors"):
                         later[field] += entry[field]
+                    if entry["cache_saved"] is not None:
+                        later["cache_saved"] = (later["cache_saved"] or 0.0) + entry["cache_saved"]
                     later["models"] |= entry["models"]
                     later["started"] = min(later["started"] or entry["started"], entry["started"] or later["started"] or 0.0)
             try:
@@ -35747,11 +35888,11 @@ def step_ledger_exit(handle, status="ok"):
         pass
 
 
-def step_ledger_call(prompt_name, model, chars_in, chars_out, elapsed=0.0):
+def step_ledger_call(prompt_name, model, chars_in, chars_out, elapsed=0.0, usage=None):
     ledger = StepLedger.active
     if ledger is not None:
         try:
-            ledger.record_call(_STEP_LEDGER_SCOPE.get(), prompt_name, model, chars_in, chars_out, elapsed)
+            ledger.record_call(_STEP_LEDGER_SCOPE.get(), prompt_name, model, chars_in, chars_out, elapsed, usage=usage)
         except Exception:
             pass
 
@@ -66254,7 +66395,7 @@ class JobLauncher:
         endpoints = implement_vision_endpoints()
         for endpoint in [e for e in endpoints if e not in refused] + [e for e in endpoints if e in refused]:
             try:
-                verdict = implement_vision_verdict(self._implement_api("POST", f"/serving-endpoints/{endpoint}/invocations", body=body))
+                verdict = implement_vision_verdict(self._implement_api("POST", *_llm_chat_route(endpoint, body)))
             except Exception as error:
                 reason = redact_error(error)[:200]
                 if implement_vision_refused(error):
