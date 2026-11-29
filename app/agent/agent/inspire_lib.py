@@ -7834,6 +7834,195 @@ def deep_grouping_suggestion(technique, table, profiles, join_matches=(), person
             "joins": [links[name.lower()] for name in group_by if name.lower() in links]}
 
 
+INSPIRE_SCAN_CACHE_TABLE = "__inspire_scan_cache"
+INSPIRE_SCAN_LEDGER_TABLE = "__inspire_candidate_ledger"
+
+
+def inspire_candidate_fingerprint(statement, tables, kpi):
+    """REQ-587 G7: one fingerprint per candidate = normalised statement + sorted tables + kpi."""
+    import hashlib
+
+    def norm(text):
+        return " ".join(re.sub(r"[^a-z0-9]+", " ", str(text or "").lower()).split())
+    parts = [norm(statement), "|".join(sorted({str(t).replace("`", "").strip().lower() for t in tables or () if str(t).strip()})), norm(kpi)]
+    return hashlib.sha256("\x1f".join(parts).encode("utf-8")).hexdigest()[:32]
+
+
+class InspireScanMemoryBackend:
+    """In-memory scan cache and candidate ledger (tests, and the fallback when no <inspire_db> is set).
+    Same methods as InspireScanDeltaBackend; writers merge by key and never delete."""
+
+    def __init__(self):
+        import threading
+        self._lock = threading.Lock()
+        self._cache = {}
+        self._ledger = {}
+
+    def cache_get(self, session_id, fqn, fingerprint):
+        with self._lock:
+            return self._cache.get((int(session_id), str(fqn), str(fingerprint)))
+
+    def cache_put(self, session_id, fqn, fingerprint, payload):
+        with self._lock:
+            self._cache[(int(session_id), str(fqn), str(fingerprint))] = payload
+
+    def cache_tables(self, session_id):
+        with self._lock:
+            return {k[1]: v for k, v in self._cache.items() if k[0] == int(session_id) and not k[1].startswith("__")}
+
+    def ledger_claim(self, session_id, row):
+        """Insert the row unless its fingerprint exists. Returns the row that owns the fingerprint (the first card)."""
+        with self._lock:
+            key = (int(session_id), row["fingerprint"])
+            if key not in self._ledger:
+                self._ledger[key] = dict(row, merged_into=None)
+            return dict(self._ledger[key])
+
+    def ledger_add_merged(self, session_id, row):
+        with self._lock:
+            self._ledger[(int(session_id), "merged:" + row["run_id"] + ":" + row["card_id"])] = dict(row)
+
+    def ledger_rows(self, session_id):
+        with self._lock:
+            return [dict(v) for k, v in self._ledger.items() if k[0] == int(session_id)]
+
+
+class InspireScanDeltaBackend:
+    """Delta backend: <inspire_db>.__inspire_scan_cache (cache and session scan) and <inspire_db>.__inspire_candidate_ledger.
+    Every write is a MERGE keyed by its key; rows of another run are never removed."""
+
+    def __init__(self, spark, inspire_db):
+        self.spark = spark
+        self.cache_fqn = f"{inspire_db}.{INSPIRE_SCAN_CACHE_TABLE}"
+        self.ledger_fqn = f"{inspire_db}.{INSPIRE_SCAN_LEDGER_TABLE}"
+        self.spark.sql(f"CREATE TABLE IF NOT EXISTS {self.cache_fqn} (session_id BIGINT, table_fqn STRING, fingerprint STRING, payload STRING, updated_at TIMESTAMP)")
+        self.spark.sql(f"CREATE TABLE IF NOT EXISTS {self.ledger_fqn} (session_id BIGINT, row_key STRING, fingerprint STRING, run_id STRING, card_id STRING, "
+                       f"domain STRING, tables STRING, merged_into STRING, updated_at TIMESTAMP)")
+
+    @staticmethod
+    def _lit(value):
+        return "'" + str(value).replace("\\", "\\\\").replace("'", "''") + "'"
+
+    def cache_get(self, session_id, fqn, fingerprint):
+        rows = self.spark.sql(f"SELECT payload FROM {self.cache_fqn} WHERE session_id = {int(session_id)} AND table_fqn = {self._lit(fqn)} "
+                              f"AND fingerprint = {self._lit(fingerprint)}").collect()
+        return json.loads(rows[0][0]) if rows else None
+
+    def cache_put(self, session_id, fqn, fingerprint, payload):
+        self.spark.sql(f"MERGE INTO {self.cache_fqn} t USING (SELECT {int(session_id)} AS session_id, {self._lit(fqn)} AS table_fqn, "
+                       f"{self._lit(fingerprint)} AS fingerprint, {self._lit(json.dumps(payload, default=str))} AS payload) s "
+                       f"ON t.session_id = s.session_id AND t.table_fqn = s.table_fqn AND t.fingerprint = s.fingerprint "
+                       f"WHEN MATCHED THEN UPDATE SET t.payload = s.payload, t.updated_at = current_timestamp() "
+                       f"WHEN NOT MATCHED THEN INSERT (session_id, table_fqn, fingerprint, payload, updated_at) "
+                       f"VALUES (s.session_id, s.table_fqn, s.fingerprint, s.payload, current_timestamp())")
+
+    def cache_tables(self, session_id):
+        rows = self.spark.sql(f"SELECT table_fqn, payload FROM {self.cache_fqn} WHERE session_id = {int(session_id)} AND NOT table_fqn LIKE '\\\\_\\\\_%'").collect()
+        return {r[0]: json.loads(r[1]) for r in rows}
+
+    def _merge_ledger(self, session_id, key, row):
+        self.spark.sql(f"MERGE INTO {self.ledger_fqn} t USING (SELECT {int(session_id)} AS session_id, {self._lit(key)} AS row_key, "
+                       f"{self._lit(row['fingerprint'])} AS fingerprint, {self._lit(row['run_id'])} AS run_id, {self._lit(row['card_id'])} AS card_id, "
+                       f"{self._lit(row.get('domain', ''))} AS domain, {self._lit(json.dumps(row.get('tables', [])))} AS tables, "
+                       f"{self._lit(row.get('merged_into') or '')} AS merged_into) s ON t.session_id = s.session_id AND t.row_key = s.row_key "
+                       f"WHEN NOT MATCHED THEN INSERT (session_id, row_key, fingerprint, run_id, card_id, domain, tables, merged_into, updated_at) "
+                       f"VALUES (s.session_id, s.row_key, s.fingerprint, s.run_id, s.card_id, s.domain, s.tables, s.merged_into, current_timestamp())")
+
+    def ledger_claim(self, session_id, row):
+        self._merge_ledger(session_id, row["fingerprint"], dict(row, merged_into=None))
+        owner = self.spark.sql(f"SELECT card_id, run_id, domain, tables FROM {self.ledger_fqn} WHERE session_id = {int(session_id)} "
+                               f"AND row_key = {self._lit(row['fingerprint'])}").collect()[0]
+        return {"fingerprint": row["fingerprint"], "card_id": owner[0], "run_id": owner[1], "domain": owner[2],
+                "tables": json.loads(owner[3] or "[]"), "merged_into": None}
+
+    def ledger_add_merged(self, session_id, row):
+        self._merge_ledger(session_id, "merged:" + row["run_id"] + ":" + row["card_id"], row)
+
+    def ledger_rows(self, session_id):
+        rows = self.spark.sql(f"SELECT fingerprint, run_id, card_id, domain, tables, merged_into FROM {self.ledger_fqn} "
+                              f"WHERE session_id = {int(session_id)}").collect()
+        return [{"fingerprint": r[0], "run_id": r[1], "card_id": r[2], "domain": r[3], "tables": json.loads(r[4] or "[]"),
+                 "merged_into": r[5] or None} for r in rows]
+
+
+class InspireSessionScan:
+    """REQ-587 G7: what one run finds, every later run of the session reuses (session scan, table measurements, candidate ledger)."""
+
+    def __init__(self, backend, session_id, log=None):
+        self.backend = backend
+        self.session_id = int(session_id)
+        self._log = log or (lambda message: None)
+
+    def scan_tables(self, fqns, fingerprint, fetch):
+        """The metadata of exactly these tables, cached per table (session_id + fqn + fingerprint(fqn)): a table an earlier run of
+        the session scanned is read from the cache, fetch(missing) -> {fqn: entry} scans the rest once. A table fetch returns no
+        entry for (no metadata) is never stored, so the next run tries again. Returns {fqn: entry} for the tables that have one."""
+        out, missing = {}, []
+        for fqn in fqns:
+            cached = self.backend.cache_get(self.session_id, "__meta__:" + fqn, fingerprint(fqn))
+            if cached is not None:
+                self._log(f"[SCAN-CACHE] hit {fqn}")
+                out[fqn] = cached
+            else:
+                missing.append(fqn)
+        if missing:
+            self._log(f"[SCAN] {', '.join(missing)}")
+            for fqn, entry in (fetch(missing) or {}).items():
+                if entry is not None and fqn in missing:
+                    self.backend.cache_put(self.session_id, "__meta__:" + fqn, fingerprint(fqn), entry)
+                    out[fqn] = entry
+        return {fqn: out[fqn] for fqn in fqns if fqn in out}
+
+    def scope_tables(self, fingerprint, harvest):
+        """The table list of the session's own scope (01_uc_metadata, for a plan that names no tables), kept once per session:
+        harvest() -> [fqn] reads it the first time, every later run replays it ([SCAN-CACHE] hit session scan)."""
+        cached = self.backend.cache_get(self.session_id, "__scope__", fingerprint)
+        if cached is not None:
+            self._log("[SCAN-CACHE] hit session scan")
+            return list(cached)
+        tables = list(harvest() or [])
+        if tables:
+            self.backend.cache_put(self.session_id, "__scope__", fingerprint, tables)
+        return tables
+
+    def measure_table(self, fqn, fingerprint, measure):
+        cached = self.backend.cache_get(self.session_id, fqn, fingerprint)
+        if cached is not None:
+            self._log(f"[SCAN-CACHE] hit {fqn}")
+            return cached
+        self._log(f"[SCAN] {fqn}")
+        value = measure()
+        if value is not None:  # an unreadable table is never stored: the next run tries again
+            self.backend.cache_put(self.session_id, fqn, fingerprint, value)
+        return value
+
+    def register_candidate(self, run_id, card_id, statement, tables, kpi, domain=""):
+        fingerprint = inspire_candidate_fingerprint(statement, tables, kpi)
+        row = {"fingerprint": fingerprint, "run_id": str(run_id), "card_id": str(card_id), "domain": str(domain or ""),
+               "tables": sorted({str(t).replace("`", "").strip().lower() for t in tables or ()})}
+        owner = self.backend.ledger_claim(self.session_id, row)
+        if owner["run_id"] == row["run_id"]:  # a repeat inside one run is the run's own dedup, not a cross-run merge
+            return {"fingerprint": fingerprint, "card_id": row["card_id"], "merged_into": None}
+        self.backend.ledger_add_merged(self.session_id, dict(row, merged_into=owner["card_id"]))
+        self._log(f"[SCAN-LEDGER] {row['card_id']} merged into {owner['card_id']}")
+        return {"fingerprint": fingerprint, "card_id": owner["card_id"], "merged_into": owner["card_id"]}
+
+    def ledger(self):
+        return self.backend.ledger_rows(self.session_id)
+
+    def cross_domain(self):
+        """Pairs of first-card candidates from different domains that share a measured table. Reads the ledger and the cache only."""
+        measured = {m.lower() for m in self.backend.cache_tables(self.session_id)}
+        rows = sorted((r for r in self.ledger() if not r.get("merged_into")), key=lambda r: r["card_id"])
+        combos = []
+        for i, a in enumerate(rows):
+            for b in rows[i + 1:]:
+                shared = sorted(set(a["tables"]) & set(b["tables"]) & measured)
+                if shared and a.get("domain") != b.get("domain"):
+                    combos.append({"candidates": [a["card_id"], b["card_id"]], "domains": [a.get("domain"), b.get("domain")], "tables": shared})
+        return combos
+
+
 class DeepEvidence:
     """The only code that reads customer data: aggregates only, every statement logged and counted
     for data_access. Whether the AI may read what it measures is decided by discovery_ai_sees_aggregates."""
@@ -7860,6 +8049,7 @@ class DeepEvidence:
         self.signal_spent_seconds = 0.0
         self.spent_seconds = 0.0
         self.statements = []
+        self.cached_reads = set()  # REQ-587 G7: tables whose profile an earlier run of the session read (source "cache")
         self.skipped_tables = {}
         self.identity = identity
         self._who = None
@@ -8743,10 +8933,16 @@ class DeepEvidence:
             out["permissions"] = [implement_permission_entry(who, grants, "Discover reads these tables with your own access.")]
         return out
 
+    def record_cached_read(self, table):
+        """REQ-587 G7: a table served from the session cache counts as read, with source "cache", and runs no statement."""
+        self.cached_reads.add(str(table))
+
     def summary(self) -> dict:
+        cached = set(getattr(self, "cached_reads", ()) or ())
         tables = sorted({t for s in self.statements if s["status"] == "ok" for t in s["tables"]
-                         if t != "system.query.history"})
+                         if t != "system.query.history"} | cached)
         return {"discovery_type": self.discovery_type, "tables_read": tables, "tables_read_count": len(tables),
+                **({"tables_read_from_cache": sorted(cached)} if cached else {}),
                 "statements": len(self.statements),
                 "statements_by_status": dict(Counter(s["status"] for s in self.statements)),
                 "tables_skipped": dict(self.skipped_tables),
@@ -38939,7 +39135,9 @@ class DatabricksInspire:
                     elite_score DOUBLE,
                     elite_assessment STRING,
                     selection_flags STRING,
-                    {', '.join(f'{column} STRING' for column, _key, _kind in self._V130_TRACKING_FIELDS)}
+                    {', '.join(f'{column} STRING' for column, _key, _kind in self._V130_TRACKING_FIELDS)},
+                    merged_into STRING,
+                    cross_domain BOOLEAN
                 ) USING DELTA {inspire_row_concurrency_sql(["session_id"])}
                 """
                 self.spark.sql(create_sql)
@@ -39009,6 +39207,8 @@ class DatabricksInspire:
 
     _TRACKING_MIGRATION_COLUMNS = _TRACKING_MIGRATION_COLUMNS + tuple(
         (column, "STRING") for column, _key, _kind in _V130_TRACKING_FIELDS)
+    # REQ-587 G7e: the two columns the App passes through (merged_into: id of the card a duplicate was merged into)
+    _TRACKING_MIGRATION_COLUMNS = _TRACKING_MIGRATION_COLUMNS + (("merged_into", "STRING"), ("cross_domain", "BOOLEAN"))
 
     @staticmethod
     def _v130_tracking_value(uc: dict, key: str, kind: str):
@@ -39151,14 +39351,15 @@ class DatabricksInspire:
             DatabricksInspire._tracking_json(uc.get('elite_assessment')),
             DatabricksInspire._tracking_json(DatabricksInspire._selection_flags(uc)),
         ) + tuple(DatabricksInspire._v130_tracking_value(uc, key, kind)
-                  for _column, key, kind in DatabricksInspire._V130_TRACKING_FIELDS)
+                  for _column, key, kind in DatabricksInspire._V130_TRACKING_FIELDS) + (
+            _ss(uc.get('merged_into')) or None, bool(uc.get('cross_domain')))
 
     _TRACKING_FULL_SCHEMA = None
 
     @classmethod
     def _get_tracking_full_schema(cls):
         if cls._TRACKING_FULL_SCHEMA is None:
-            from pyspark.sql.types import StructType, StructField, LongType, StringType, DoubleType
+            from pyspark.sql.types import StructType, StructField, LongType, StringType, DoubleType, BooleanType
             cls._TRACKING_FULL_SCHEMA = StructType([
                 StructField("session_id", LongType(), False),
                 StructField("id", StringType(), True),
@@ -39219,7 +39420,8 @@ class DatabricksInspire:
                 StructField("elite_score", DoubleType(), True),
                 StructField("elite_assessment", StringType(), True),
                 StructField("selection_flags", StringType(), True),
-            ] + [StructField(column, StringType(), True) for column, _key, _kind in cls._V130_TRACKING_FIELDS])
+            ] + [StructField(column, StringType(), True) for column, _key, _kind in cls._V130_TRACKING_FIELDS]
+              + [StructField("merged_into", StringType(), True), StructField("cross_domain", BooleanType(), True)])
         return cls._TRACKING_FULL_SCHEMA
 
     def _use_case_table_joins(self, uc: dict) -> list:
@@ -39305,6 +39507,8 @@ class DatabricksInspire:
         tracking_table = inspire_quote_qualified_name(self._tracking_table_name)
         stage_tracking_table = inspire_quote_qualified_name(f"{self._tracking_table_name.replace('`', '')}_stage_{int(self.session_id)}{self._tracking_stage_suffix()}")
         schema = self._get_tracking_full_schema()
+        shown = {str(uc.get("No")) for uc in use_cases}
+        use_cases = list(use_cases) + [uc for no, uc in (getattr(self, "_g7_merged_cards", None) or {}).items() if no not in shown]
         self.carry_user_use_case_names(use_cases, self._existing_user_use_case_names())
         with self._tracking_lock:
             try:
@@ -39702,6 +39906,154 @@ class DatabricksInspire:
         computes the value estimates, which the later _apply_value_estimates call recomputes to the same result."""
         self._apply_value_estimates(use_cases)
 
+    def _g7_run_plan(self):
+        """REQ-587 G7: the run plan of a planned run (REQ-587 G5 puts it on the writer), else None."""
+        plan = getattr(self, "run_plan", None) or getattr(getattr(self, "atomic_writer", None), "run_plan", None)
+        return plan if isinstance(plan, dict) and plan.get("plan_id") else None
+
+    def _g7_run_id(self) -> str:
+        """REQ-587 G7 run identity: plan_id when planned, else run_id, else job_run_id. Never id(self): two processes are two runs."""
+        plan = self._g7_run_plan()
+        return str((plan or {}).get("plan_id") or getattr(self, "run_id", "") or getattr(self, "job_run_id", "") or "")
+
+    def _scan_next_tables(self):
+        """REQ-587 G7: the metadata scan entry (getNextTables). A planned run scans exactly its scope, cached per table in the
+        session store: a table an earlier run of the session scanned is replayed with its foreign keys, primary key and table
+        metadata ([SCAN-CACHE] hit <fqn>), the rest is read once through the loader. The scope is the plan's core + context tables;
+        a plan that names none takes the loader's scope (01_uc_metadata), whose table list is kept once per session
+        ([SCAN-CACHE] hit session scan). An unplanned run uses the loader as it always did."""
+        store = self._scan_store()
+        if store is None:
+            return self.data_loader.getNextTables(self.scan_parallelism)
+        batches = getattr(self, "_g7_scan_batches", None)
+        if batches is None:
+            sampling = bool(getattr(self.data_loader, "enable_column_sampling", False))
+            fingerprint = lambda fqn: hashlib.sha256(json.dumps(["meta", 1, sampling]).encode("utf-8")).hexdigest()[:16]
+            drained = {}
+            scope = self._g7_scan_scope() or store.scope_tables(fingerprint("__scope__"), lambda: self._g7_drain_loader(drained))
+            entries = store.scan_tables(scope, fingerprint, lambda missing: self._g7_fetch_tables(missing, drained))
+            for fqn, entry in entries.items():
+                self._g7_restore_table(fqn, entry)
+            rows = [tuple(row) for fqn in scope for row in (entries.get(fqn) or {}).get("rows", [])]
+            batches = self._g7_scan_batches = [rows] if rows else []
+        return batches.pop(0) if batches else None
+
+    def _g7_scan_scope(self) -> list:
+        """REQ-587 G7: this planned run's tables, core then context, lower-cased and de-duplicated in order."""
+        plan = self._g7_run_plan() or {}
+        scope = []
+        for fqn in list(plan.get("core_tables") or []) + list(plan.get("context_tables") or []):
+            name = str(fqn or "").replace("`", "").strip().lower()
+            if name.count(".") == 2 and name not in scope:
+                scope.append(name)
+        return scope
+
+    def _g7_drain_loader(self, drained) -> list:
+        """REQ-587 G7: read the loader's whole scope once; fills drained {fqn: [rows]} and returns the table names in order."""
+        while True:
+            batch = self.data_loader.getNextTables(self.scan_parallelism)
+            if batch is None:
+                return list(drained)
+            for row in batch:
+                drained.setdefault(f"{row[0]}.{row[1]}.{row[2]}".lower(), []).append(list(row))
+
+    def _g7_fetch_tables(self, fqns, drained) -> dict:
+        """REQ-587 G7: read exactly these tables' metadata through the loader, as cacheable entries {fqn: {rows, fks, pk, meta}}.
+        A loader with no per-table read (getNextTables only) is drained once and filtered to these tables."""
+        loader = self.data_loader
+        tuples = [tuple(fqn.split(".")) for fqn in fqns]
+        if not drained and hasattr(loader, "_fetch_batch_details"):
+            for row in loader._fetch_batch_details(tuples, max(1, int(getattr(loader, "max_parallelism", 1) or 1)),
+                                                   "TableDetailsPlan", f"Plan tables ({len(tuples)})") or []:
+                drained.setdefault(f"{row[0]}.{row[1]}.{row[2]}".lower(), []).append(list(row))
+        elif not drained:
+            self._g7_drain_loader(drained)
+        if hasattr(loader, "_ensure_constraints"):
+            loader._ensure_constraints(tuples)
+        graph = getattr(loader, "foreign_key_graph", None) or {}
+        pks, metas = getattr(loader, "primary_keys", None) or {}, getattr(loader, "table_metadata", None) or {}
+        loaded = getattr(loader, "_constraints_loaded", set())
+        out = {}
+        for fqn, key in zip(fqns, tuples):
+            if drained.get(fqn):  # a table with no metadata is never cached: the next run tries again
+                out[fqn] = {"rows": drained[fqn], "fks": [list(rel) for rel in graph.get(key, [])], "pk": pks.get(key),
+                            "meta": metas.get(key), "constraints_loaded": key in loaded}
+        return out
+
+    def _g7_restore_table(self, fqn, entry):
+        """REQ-587 G7: put a scanned table's foreign keys, primary key and metadata on the loader, so the FK graph readers
+        (_augment_columns_with_foreign_keys, related-table context, join evidence) see what an uncached run of the scope sees."""
+        loader = self.data_loader
+        key = tuple(fqn.split("."))
+        graph = getattr(loader, "foreign_key_graph", None)
+        edges = [tuple(rel) for rel in entry.get("fks") or []]
+        if edges and graph is not None:
+            known = list(graph.get(key, []))
+            graph[key] = known + [rel for rel in edges if rel not in known]
+        if entry.get("pk") is not None and isinstance(getattr(loader, "primary_keys", None), dict):
+            loader.primary_keys[key] = entry["pk"]
+        if entry.get("meta") is not None and isinstance(getattr(loader, "table_metadata", None), dict):
+            loader.table_metadata[key] = entry["meta"]
+        if entry.get("constraints_loaded") and hasattr(loader, "_constraints_loaded"):
+            loader._constraints_loaded.add(key)
+
+    def _scan_store(self):
+        """REQ-587 G7: the session scan store (Delta backend in <inspire_db>, in-memory when none); None when it cannot start."""
+        store = getattr(self, "_g7_scan_store", None)
+        if store is not None:
+            return store or None
+        if not self._g7_run_plan():
+            return None  # an unplanned run shares nothing and behaves as it always did
+        try:
+            writer = getattr(self, "atomic_writer", None)
+            database = str(getattr(writer, "inspire_database", "") or "").strip()
+            spark = getattr(writer, "spark", None)
+            backend = (InspireScanDeltaBackend(spark, inspire_quote_qualified_name(database))
+                       if database and spark is not None and getattr(writer, "enabled", True) else InspireScanMemoryBackend())
+            self._g7_scan_store = InspireSessionScan(backend, int(self.session_id), self.logger.info)
+        except Exception as error:
+            self.logger.warning(f"[SCAN] the session scan store could not start and the run goes on without it: {redact_error(error, max_chars=200)}")
+            self._g7_scan_store = False
+        return self._g7_scan_store or None
+
+    def _measure_table_once(self, fqn, columns, measure, on_cache_hit=None):
+        """REQ-587 G7: the per-table data read (profile_table). A planned run reads a table once per session and column set; a later
+        run takes the stored profile and calls on_cache_hit(), so the table still counts as read. A table that could not be read
+        (None) is never stored, so the next run tries again."""
+        store = self._scan_store()
+        if store is None:
+            return measure()
+        fingerprint = hashlib.sha256(json.dumps(sorted([str(n), str(d)] for n, d in columns)).encode("utf-8")).hexdigest()[:16]
+        measured = []
+        value = store.measure_table(fqn.lower(), fingerprint, lambda: measured.append(True) or measure())
+        if value is not None and not measured and on_cache_hit is not None:
+            on_cache_hit()
+        return value
+
+    def _register_scan_ledger(self, batch: list) -> list:
+        """REQ-587 G7: enter the batch in the session candidate ledger; a candidate an earlier run of the session already produced
+        gets merged_into = that card and is left out (no second card). A single run with no prior state keeps every candidate."""
+        store = self._scan_store()
+        if store is None:
+            return batch
+        kept = []
+        run_id = self._g7_run_id()
+        for uc in batch:
+            try:
+                tables = uc.get("Tables Involved") or uc.get("tables") or []
+                if isinstance(tables, str):
+                    tables = [t for t in re.split(r"[,;\s]+", tables) if t]
+                got = store.register_candidate(run_id, uc.get("No"), uc.get("Statement") or uc.get("Name") or "", tables,
+                                               uc.get("KPI") or uc.get("Primary KPI") or "", uc.get("Business Domain") or uc.get("Domain") or "")
+                if got["merged_into"]:
+                    uc["merged_into"] = got["merged_into"]
+                    self.__dict__.setdefault("_g7_merged_cards", {})[str(uc.get("No"))] = uc  # written as a merged row, never a second card
+                    continue
+            except Exception as error:
+                self.logger.warning(f"[SCAN] candidate ledger skipped for one candidate: {redact_error(error, max_chars=200)}")
+            kept.append(uc)
+        return kept
+
     def _measure_scheduled(self, use_cases: list) -> tuple:
         """R10.7: measure the candidates in schedule order, batch by batch, before any LLM ranking. The first batch always runs; the
         run time budget stops the later ones. Returns (measured, not_reached) and marks each use case with schedule_rank, schedule_slot
@@ -39727,6 +40079,7 @@ class DatabricksInspire:
             if stopped:
                 not_reached.extend(batch)
             else:
+                batch = self._register_scan_ledger(batch)
                 self._measure_candidates(batch)
                 measured.extend(batch)
         return measured, not_reached
@@ -40623,7 +40976,9 @@ class DatabricksInspire:
                         tags = {}
                         if loader is not None:
                             tags = getattr(loader, "_column_tags", {}).get(loader._lkey(c, s, t), {}) or {}
-                        profile = deep.profile_table(scoped_source(c, s, t), f"{c}.{s}.{t}", columns_by_table[(c, s, t)], tags)
+                        profile = self._measure_table_once(f"{c}.{s}.{t}", columns_by_table[(c, s, t)], lambda: deep.profile_table(
+                            scoped_source(c, s, t), f"{c}.{s}.{t}", columns_by_table[(c, s, t)], tags),
+                            on_cache_hit=lambda: getattr(deep, "record_cached_read", lambda table: None)(f"{c}.{s}.{t}"))
                         if profile is not None:
                             evidence["profiles"][f"{c}.{s}.{t}".lower()] = profile
                     if index % DEEP_EVIDENCE_PROGRESS_TABLES == 0 or index == len(profiled):
@@ -42732,6 +43087,7 @@ Start your response with the CSV header line: use_case_id,domain
         - Context window overflow (too many use cases for one prompt)
         - Any LLM or parsing failure
         """
+        all_use_cases = self._register_scan_ledger(all_use_cases)  # REQ-587 G7: a duplicate of an earlier run's card is merged, not kept
         if not discover_flag_on("discover_review_dedup"):
             self.logger.info("[FLAGS] discover_review_dedup is off: the review dedup is skipped; the signature dedup elsewhere stays on")
             return all_use_cases
@@ -43196,7 +43552,7 @@ Start your response with the CSV header line: use_case_id,domain
             pending = [item for item in (json.loads(raw) if raw else []) if isinstance(item, dict) and item.get("kind")]
             if not pending:
                 return [], []
-            tracked = self.spark.sql(f"SELECT * FROM {self._tracking_table_name} WHERE session_id = {session_number}").collect()
+            tracked = self.spark.sql(f"SELECT * FROM {self._tracking_table_name} WHERE session_id = {session_number} AND COALESCE(merged_into, '') = ''").collect()
             return pending, [self._row_to_uc(row) for row in tracked]
         except Exception as error:
             self.logger.warning(f"The pending artifacts of session {self.session_id} could not be read: {redact_error(error)}")
@@ -46839,7 +47195,7 @@ Start your response with the CSV header line: use_case_id,domain
                 while True:
                     # Keep pulling table batches until we hit the context limit
                     while True:
-                        batch_columns = self.data_loader.getNextTables(self.scan_parallelism)
+                        batch_columns = self._scan_next_tables()
 
                         if batch_columns is None:
                             # No more tables available
@@ -47463,7 +47819,7 @@ Start your response with the CSV header line: use_case_id,domain
                                   f"{sum(1 for p in _pools['pools'] if p.get('material') is not False)} material, "
                                   f"{sum(1 for row in _pool_coverage if row['candidates'])} covered ({inspire_plural(len(_pool_use_cases), 'new use case')}), "
                                   f"reasons {dict(_reasons)}, {len(_pools['skipped'])} skipped")
-                    self._rank_domains(_pools["status"])
+                    self._rank_domains(_pools["status"], all_use_cases)
                 except SparkWorkCancelled:
                     raise
                 except Exception as _pool_error:
@@ -50280,7 +50636,7 @@ Only include entries for subdomains that need renaming. Start your response with
             state["status"] = "failed"
             self.logger.warning(f"[LOSS-POOLS] the enumerator could not start: {redact_error(error, max_chars=200)}")
 
-    def _rank_domains(self, loss_status):
+    def _rank_domains(self, loss_status, use_cases=None):
         """REQ-573 R9.2: ranks the table domains by the measured loss pools and stores self.domain_ranking (results_json.domain_ranking).
         No domain graph or any error: no ranking, a warning, never a raise."""
         self.domain_ranking = None
@@ -50290,6 +50646,13 @@ Only include entries for subdomains that need renaming. Start your response with
                 return None
             ranking = inspire_domain_ranking(table_domains, getattr(self, "loss_pools", None) or [],
                                              getattr(self, "domain_choices", None) or {}, loss_status)
+            store = self._scan_store()
+            if store is not None:  # REQ-587 G7: cross-domain combinations come from the ledger and the cache, never a new scan
+                ranking["cross_domain_candidates"] = store.cross_domain()
+                crossing = {str(no) for combo in ranking["cross_domain_candidates"] for no in combo["candidates"]}
+                for uc in use_cases or ():
+                    if str(uc.get("No")) in crossing:
+                        uc["cross_domain"] = True
             self.domain_ranking = ranking
             self.logger.info(
                 f"[DOMAIN-RANK FIRED] {inspire_plural(len(ranking['domains']), 'domain')}, deepened {ranking['deepened']}, suggested {ranking['suggested']}, "
@@ -51462,7 +51825,7 @@ Only include entries for subdomains that need renaming. Start your response with
         try:
             uc_rows = execute_sql(
                 self.spark,
-                f"SELECT id, use_case, tables_involved FROM {self._tracking_table_name} WHERE session_id = {sid}",
+                f"SELECT id, use_case, tables_involved FROM {self._tracking_table_name} WHERE session_id = {sid} AND COALESCE(merged_into, '') = ''",
                 self.logger)
         except Exception as e:
             self.logger.warning(f"E0 drift check: failed to read UCs: {redact_error(e)}")
@@ -62463,7 +62826,7 @@ class JobLauncher:
         """The Discover metadata scan (the same loader and foreign-key step), as {catalog.schema.table: [columns]} and the tuples."""
         columns = []
         while True:
-            batch = self.data_loader.getNextTables(self.scan_parallelism)
+            batch = self._scan_next_tables()
             if batch is None:
                 break
             columns.extend(self._without_missing_plan_tables(self._augment_columns_with_foreign_keys(batch)))
