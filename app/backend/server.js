@@ -3789,8 +3789,7 @@ app.get('/api/inspire/genie-progress', requireToken, async (req, res) => {
         CAST(SUM(CASE WHEN UPPER(TRIM(COALESCE(generate_genie_code_instruction, 'No'))) = 'YES' THEN 1 ELSE 0 END) AS INT) AS remaining_yes
       FROM ${ucTable}
       WHERE session_id = ${sidStr} AND id IN (${inList})`;
-    const result = await executeSql(req.dbHost, req.dbToken, warehouse_id, sql);
-    const rows = sqlResultToObjects(result);
+    const rows = await readValueRows(req, warehouse_id, sql);
     const row = rows[0] || {};
     const total = Number(row.selected_total) || 0;
     const remainingYes = Number(row.remaining_yes) || 0;
@@ -4161,8 +4160,8 @@ app.get('/api/inspire/log', requireToken, async (req, res) => {
     const parsedDb = splitInspireDatabase(inspire_database);
     if (!parsedDb) return res.status(400).json({ error: INSPIRE_DB_SHAPE });
     const { catalog, schema } = parsedDb;
-    const rows = sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, warehouse_id,
-      `SELECT business_name FROM \`${catalog}\`.\`${schema}\`.\`__inspire_session\` WHERE session_id = ${session_id} LIMIT 1`));
+    const rows = await readValueRows(req, warehouse_id,
+      `SELECT business_name FROM \`${catalog}\`.\`${schema}\`.\`__inspire_session\` WHERE session_id = ${session_id} LIMIT 1`);
     if (!rows.length) return res.status(404).json({ error: `Session ${session_id} is not in ${catalog}.${schema}.` });
     // run_id reads the build-stage log of one implement run (log_implement_<run_id>.log); without it the session's live log.
     const runId = req.query.run_id === undefined ? '' : String(req.query.run_id);
