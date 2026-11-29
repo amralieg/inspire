@@ -307,10 +307,11 @@ def test_the_widget_reaches_the_inner_job_and_a_bad_value_stops_the_run(agent_ns
 
 def test_stars_are_marked_after_selection_before_alignment_and_published_after_the_final_order(agent_ns):
     src = agent_source()
-    steps = ["self._select_scored_use_cases(", "self._mark_best_of_best(final_consolidated_use_cases, scoring_context)",
+    steps = ["stages=INSPIRE_CANDIDATE_GATE_STAGES, hooks=_gate_hooks)", "self._mark_best_of_best(final_consolidated_use_cases, scoring_context)",
              "self._run_strategy_alignment(final_consolidated_use_cases)",
              "self._finalize_portfolio_order(final_consolidated_use_cases)",
              "self._publish_best_of_best(final_consolidated_use_cases)"]
+    assert "_select_scored_use_cases" in agent_ns["INSPIRE_CANDIDATE_GATE_STAGES"]
     positions = [src.index(step) for step in steps]
     assert all(src.count(step) == 1 for step in steps[1:])
     assert positions == sorted(positions)

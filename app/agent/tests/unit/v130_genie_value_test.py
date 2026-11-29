@@ -3015,17 +3015,18 @@ def test_round_41_a_survival_quantile_the_curve_never_reaches_is_longer_than_the
          "km_median_days were None in every segment, so no customer got a lapse-window date from the curve")
     assert agent_ns["GENIE_CLOSED_WINDOW_RULE"].endswith(" " + unreached)
     writer = agent_ns["PROMPT_TEMPLATES"]["USE_CASE_GENIE_CODE_INSTRUCTION_GEN_PROMPT"]
-    assert "for example the exact outcome rule.{unreached_quantile_rule}\n- Use only plain ASCII" in writer
+    assert "for example the exact outcome rule.[unreached_quantile_rule]\n- Use only plain ASCII" in writer
+    assert "[unreached_quantile_rule]={unreached_quantile_rule}" in writer
     for technique, reads in (("Survival Analysis", True), ("Cohort Analysis", True), ("Clustering", False), ("Forecasting", False)):
         agent = FakeAgent([long_instruction(f"Use `{ORDERS}.amount`.")])
         build_inspire(agent_ns, loader=FakeLoader(), agent=agent)._generate_genie_instruction_for_use_case(
             make_uc(**{"Analytics Technique": technique}), [], "")
         rendered = writer.format(**agent.calls[0]["vars"])
-        assert (("for example the exact outcome rule.\n- " + unreached + "\n- Use only plain ASCII") in rendered) is reads, \
+        assert (("[unreached_quantile_rule]=" + ("\n- " + unreached if reads else "") + " [acceptance_stop_rule]=") in rendered), \
             f"{technique}: the instruction writer reads the same sentence as the platform rule, so its steps never say NULL"
         assert (unreached in rendered) is reads, technique
         if not reads:
-            assert "for example the exact outcome rule.\n- Use only plain ASCII" in rendered, \
+            assert "[unreached_quantile_rule]= [acceptance_stop_rule]=" in rendered, \
                 f"{technique}: a use case without a survival curve gets no empty rule line"
     rare = kaplan_meier([30, 60, 90, 120, 200] + [365] * 45, [1] * 5 + [0] * 45)
     assert min(s for _, s in rare) == fractions.Fraction(9, 10)
@@ -3775,7 +3776,8 @@ def test_round_47_a_binned_feature_still_enters_the_model_as_its_number(agent_ns
     assert out["numbers_and_bins"] * 50 >= out["n"] and out["numbers_and_bins_near"] * 50 >= out["near"], \
         "the same bins next to the number give the rows their own scores"
     writer = agent_ns["PROMPT_TEMPLATES"]["USE_CASE_GENIE_CODE_INSTRUCTION_GEN_PROMPT"]
-    assert "- No deep learning (no TensorFlow, PyTorch, or Keras).{model_feature_rule}\n- The role of `ai_query`" in writer
+    assert "- No deep learning (no TensorFlow, PyTorch, or Keras).[model_feature_rule]\n- The role of `ai_query`" in writer
+    assert "[model_feature_rule]={model_feature_rule}" in writer
     families, seen = agent_ns["INSPIRE_MODEL_FAMILIES"], set()
     inst = build_inspire(agent_ns)
     for technique in TECHNIQUES + ("Survival Analysis", "Pareto Analysis", "Network Analysis"):
@@ -3786,10 +3788,10 @@ def test_round_47_a_binned_feature_still_enters_the_model_as_its_number(agent_ns
             make_uc(**{"Analytics Technique": technique}), [], "")
         rendered = writer.format(**agent.calls[0]["vars"])
         reads = family in families
-        assert (("Keras).\n- " + rule + "\n- The role of `ai_query`") in rendered) is reads, \
+        assert (("[model_feature_rule]=" + ("\n- " + rule if reads else "") + " [unreached_quantile_rule]=") in rendered), \
             f"{technique}: the instruction writer reads the platform rule's sentence, so its build steps never bin the only many-valued feature"
         if not reads:
-            assert "- No deep learning (no TensorFlow, PyTorch, or Keras).\n- The role of `ai_query`" in rendered, technique
+            assert "[model_feature_rule]= [unreached_quantile_rule]=" in rendered, technique
     assert seen == {True, False}
     assert rule.isascii()
 
