@@ -7,6 +7,13 @@ export const SKIP_CALCULATED = 'already calculated';
 export const isCalculated = (saved) => Boolean(saved && (saved.yearly?.calculated ?? saved.answers?.calculated));
 export const SKIP_NO_TABLE = 'no table to count';
 
+// REQ-593 C4 B4: the use cases to queue on their own: a table to count, no saved value (calculated or estimated), and not queued before.
+export const autoValueItems = (ucs, { idOf, tableOf, nameOf, saved, queued }) => ucs.flatMap((uc) => {
+  const id = idOf(uc);
+  const table = tableOf(uc);
+  return id && table && !saved[id]?.yearly && !queued.has(id) ? [{ id, name: nameOf(uc), table }] : [];
+});
+
 // FX-51 (REQ-448): one use case is usually worth 100K-100M a year. A value outside it, or 0, is never shown or saved as calculated.
 export const VALUE_LOW = 100000;
 export const VALUE_HIGH = 100000000;

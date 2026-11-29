@@ -4162,7 +4162,8 @@ app.get('/api/inspire/log', requireToken, async (req, res) => {
     const { catalog, schema } = parsedDb;
     const rows = await readValueRows(req, warehouse_id,
       `SELECT business_name FROM \`${catalog}\`.\`${schema}\`.\`__inspire_session\` WHERE session_id = ${session_id} LIMIT 1`);
-    if (!rows.length) return res.status(404).json({ error: `Session ${session_id} is not in ${catalog}.${schema}.` });
+    // REQ-593 C6: the Monitor asks for the log the moment the job is launched, before the job has written its session row: that is starting, not missing.
+    if (!rows.length) return res.json({ log_path: '', found: false, starting: true, text: '', truncated: false, size: 0 });
     // run_id reads the build-stage log of one implement run (log_implement_<run_id>.log); without it the session's live log.
     const runId = req.query.run_id === undefined ? '' : String(req.query.run_id);
     if (runId && !/^\d{1,19}$/.test(runId)) return res.status(400).json({ error: 'run_id must be numeric.' });

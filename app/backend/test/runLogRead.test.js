@@ -75,10 +75,11 @@ test('a build-stage log is read by its implement run id through the same access 
   assert.equal(bad.status, 400);
 });
 
-test('a first-run database with no session table answers the unknown-session 404, with no SQL text (RC9-A-05)', async () => {
+test('a first-run database with no session table answers starting (REQ-593 C6, was 404), with no SQL text (RC9-A-05)', async () => {
   S.reset({ sessionLaunchers: { 123: ME }, sqlHook: (sql) => (/SELECT business_name FROM/.test(sql)
     ? { statement_id: 's1', status: { state: 'FAILED', error: { message: `[TABLE_OR_VIEW_NOT_FOUND] The table or view cat.sch.__inspire_session cannot be found. ${sql}` } } } : null) });
   const got = await S.request('GET', path('123'), { person: ME });
-  assert.equal(got.status, 404, got.text);
+  assert.equal(got.status, 200, got.text);
+  assert.equal(got.data.starting, true);
   assert.doesNotMatch(got.text, /TABLE_OR_VIEW_NOT_FOUND|SELECT/);
 });
