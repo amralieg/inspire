@@ -4331,7 +4331,7 @@ def _llm_chat_client(timeout_seconds):
     with _LLM_CHAT_CLIENTS_LOCK:
         client = _LLM_CHAT_CLIENTS.get(seconds)
         if client is None:
-            client = _LLM_CHAT_CLIENTS[seconds] = WorkspaceClient(http_timeout_seconds=seconds)
+            client = _LLM_CHAT_CLIENTS[seconds] = WorkspaceClient(http_timeout_seconds=seconds, retry_timeout_seconds=1)
     return client
 
 
@@ -4368,9 +4368,12 @@ def _ai_query_rows(spark_session, endpoint, prompt_text, max_output_tokens, temp
         response = _llm_chat_invoke(endpoint, body, timeout_seconds=timeout_seconds)
         text = _chat_response_text(response)
     except Exception as error:
+        cause = error.__cause__ if isinstance(error, TimeoutError) else None  # SDK gave up retrying: surface the real error
+        if cause is not None:
+            error = RuntimeError(f"{getattr(cause, 'error_code', None) or re.sub(r'(?<!^)(?=[A-Z])', '_', type(cause).__name__).lower()}: {cause}")
         if log_attempt is not None:
             log_attempt.settle(ailog_status_for_error(error), redact_error(error, max_chars=AILOGS_ERROR_CHARS))
-        raise
+        raise error from cause
     usage = parse_cache_usage(response)
     usage["uncached_input_tokens"] = uncached_input_tokens(response)
     try:
