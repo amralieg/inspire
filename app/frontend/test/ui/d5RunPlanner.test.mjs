@@ -64,7 +64,7 @@ test('T-587-UI-07: reorder and toggle keep the footer counts right', async () =>
   assert.equal(label(dragged.runs[0]), 'Finance');
   assert.deepEqual(dragged.runs.map((r) => r.order), [1, 2, 3, 4, 5, 6]);
   assert.equal(footerText(dragged, 'Discover'), '2 selected run now, 4 deferred', 'selection stays with each run');
-  const un = toggleRun(dragged, dragged.runs[0].id);
+  const un = toggleRun(dragged, dragged.runs[1].id);
   assert.equal(footerText(un, 'Discover'), '1 selected run now, 5 deferred');
   const on = toggleRun(un, un.runs[5].id);
   assert.equal(footerText(on, 'Discover'), '2 selected run now, 4 deferred');
