@@ -112,6 +112,9 @@ REVIEWED = {
         ('online', 'state'),
     },
     'config': {
+        # a07 L7: Inspire's own runtime-config key, and the name-kind argument the code passes (never a model reply).
+        ('_validate_runtime_config', '_flag'),
+        ('inspire_domain_name_check', 'kind'),
         ('_download_cli', 'version'),
         ('app_files', 'version'),
         ('entry', 'version'),
@@ -144,6 +147,13 @@ REVIEWED = {
         ('run_worker_judge', 'step_name'),
     },
     'person': {
+        # a07 L7: the Match Phase and Operation widget values and the runtime-config values a person typed, shown back so they can fix them.
+        ('__init__', 'self.match_phase'),
+        ('main', 'match_phase'),
+        ('inspire_require_owned_operation', 'operation'),
+        ('inspire_require_owned_operation', '\', \'.join((f"\'{op}\'" for op in INSPIRE_NOTEBOOK_OPERATIONS))'),
+        ('_validate_runtime_config', '_bad_steps'),
+        ('_validate_runtime_config', "_rt['discover_exploration_share']"),
         # REQ-331: the grouping the person chose, shown back with the refused change so they can change it on the Run page.
         ('_implement_fill_and_preview', "implement_choice_refusal(spec_nb.get('grouping'), moved)"),
         ('__init__', '_raw_operation'),
@@ -191,6 +201,9 @@ REVIEWED = {
         ('_run_implement_mode', 'missing'),
     },
     'name': {
+        # a07 L7: the session id and the Match input table reference Inspire computed.
+        ('_run_match_phase_one', 'self.session_id'),
+        ('_run_match_phase_one', 'self._match_ref(MATCH_INPUT_TABLE)'),
         # REQ-537/540 focus spec: names Inspire itself ships or defines, never a platform or model message.
         # file names from IMPLEMENT_FOCUS_DATA_FILES, an Inspire constant list
         ('_implement_focus_tools', "', '.join(missing)"),

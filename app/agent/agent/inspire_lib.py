@@ -214,6 +214,7 @@ TECHNICAL_CONTEXT = {
         {"prompt_name": "canonicalize_sponsor_beneficiary_roles", "model_type": "worker", "model_size": "large", "temperature": 0.3, "stage_name": "Review", "step_name": "Sponsor Canonicalization", "progress_increment": 0.0},
         {"prompt_name": "q3_r13_invented_columns", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Review", "step_name": "Invented Column Check", "progress_increment": 0.0},
         {"prompt_name": "PlaceholderDomainRename", "model_type": "worker", "model_size": "large", "temperature": 0.3, "stage_name": "Business Domains Clustering", "step_name": "Placeholder Domain Rename", "progress_increment": 0.0},
+        {"prompt_name": "value_proposal", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Use Cases Generation", "step_name": "Value Proposal", "progress_increment": 0.0},
         {"prompt_name": "ENDPOINT_PROBE", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Initialization", "step_name": "Endpoint Probe", "progress_increment": 0.0},
         {"prompt_name": "label_column_roles", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Use Cases Generation", "step_name": "Column Roles", "progress_increment": 0.0},
           {"prompt_name": "name_table_domains", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Use Cases Generation", "step_name": "Domain Naming", "progress_increment": 0.0},
@@ -367,7 +368,7 @@ BEST_OF_BEST_STORY_STARTED = "Inspire has started checking which use cases pass 
 
 INLINE_PROMPT_NAMES = frozenset({"Assign_User_Domains", "canonicalize_sponsor_beneficiary_roles",
                                  "PlaceholderDomainRename", "ENDPOINT_PROBE", "label_column_roles", "q3_r13_invented_columns",
-                                   "name_table_domains"})
+                                   "name_table_domains", "value_proposal"})
 
 ULTRA_HIGH_DIMENSIONS = ("business_value", "evidence_strength", "implementability", "actionability")
 ULTRA_HIGH_VALUE_TIERS = ("Transformational", "Material", "Incremental", "Marginal")
@@ -528,7 +529,7 @@ def _validate_runtime_config():
         raise TypeError("TECHNICAL_CONTEXT.runtime['discover_domain_steps'] must be a list of domain step names")
     _bad_steps = [s for s in _domain_steps if s not in DISCOVER_DOMAIN_STEPS]
     if _bad_steps:
-        raise ValueError(f"TECHNICAL_CONTEXT.runtime['discover_domain_steps'] has unknown step(s) {_bad_steps}; "
+        raise ValueError(f"TECHNICAL_CONTEXT.runtime['discover_domain_steps'] lists these unknown steps: {_bad_steps}; "
                          f"allowed: {list(DISCOVER_DOMAIN_STEPS)}")
     _tiers = _rt.get("ultra_high_allowed_value_tiers")
     if not isinstance(_tiers, list) or not _tiers:
@@ -3715,6 +3716,9 @@ GENERATION_DIRECTIVE_CATEGORIES_BY_PROMPT = {
     "SUMMARY_GEN_PROMPT": ("goal_setting",),
     "THEME_ASSIGNMENT_PROMPT": (),
     "SIGNAL_CHECK_PROMPT": ("goal_setting", "data_characteristics"),
+    "LOSS_POOL_CANDIDATE_PROMPT": ("goal_setting", "table_joins", "forced_techniques", "construct_exclusions", "change_management_posture", "data_characteristics"),
+    "MATCH_PIECES_PROMPT": ("goal_setting", "table_joins", "construct_exclusions", "data_characteristics"),
+    "USE_CASE_FULL_TEXT_PROMPT": ("goal_setting", "forced_techniques", "construct_exclusions", "change_management_posture", "data_characteristics"),
 }
 
 USE_CASE_NAME_VERBS = ("Call", "Catch", "Set", "Test", "Rebalance", "Staff", "Serve", "Pick", "Explain", "Bring", "Keep", "Cut", "Choose",
@@ -7122,6 +7126,11 @@ def split_unit_by_weight(unit, max_weight):
     return chunks
 
 
+def inspire_deep_scan_sql(plan: dict, scopes=None) -> str:
+    """The pure deep-scan statement builder; the SQL itself lives in DeepEvidence (the one data-reader class)."""
+    return DeepEvidence.deep_scan_sql(plan, scopes)
+
+
 class DeepEvidenceBudgetSpent(RuntimeError):
     pass
 
@@ -8033,10 +8042,10 @@ class DeepEvidence:
                 except Exception as error:
                     self.logger.warning(f"[DEEP-CALC] delivering the card of {card['No']} failed: {redact_error(error, max_chars=200)}")
 
-        with ThreadPoolExecutor(max_workers=workers) as pool:
+        with _SafeExecutorContext(max_workers=workers, thread_name_prefix="DeepScan", logger=self.logger, name="DeepCalculate") as pool:
             futures = {pool.submit(scan, plan): plan for plan in plans}
             try:
-                for future in concurrent.futures.as_completed(futures):
+                for future in pool.completed(futures):
                     status, found = future.result()
                     deliver(futures[future], status, found)
             except BaseException:
@@ -8079,6 +8088,78 @@ class DeepEvidence:
             return DeepEvidence._kpi_rated_sql(spec, table_sql, conditions, scopes)
         where = f" WHERE {' AND '.join(conditions)}" if conditions else ""
         return f"SELECT {expression} AS v FROM {table_sql}{where}"
+
+    @staticmethod
+    def deep_scan_sql(plan: dict, scopes=None) -> str:
+        """ONE read-only statement for a pool table: its rows are read once into a CTE; the totals, months and segments of every
+        use case come from one GROUPING SETS aggregate, the deciles from NTILE(10) over per-entity pools, the pair overlaps from
+        one more aggregate. Never a LIMIT or a sample (R12.8)."""
+        quote, literal = inspire_quote_identifier, inspire_sql_literal
+        items = plan["use_cases"]
+        time_column, currency, entity = plan.get("time_column"), plan.get("currency_column"), plan.get("entity_column")
+        segments = list(plan.get("segment_columns") or [])[:3]
+        assert_scope_columns(plan["table"], [time_column, currency, entity, *segments,
+                                             *(name for item in items for name in (item["kpi"].get("column"), item["kpi"].get("filter_column")))], scopes)
+        source = inspire_scoped_read_source(plan["table"], scopes)
+        window = DeepEvidence._kpi_window_conditions({"time_column": time_column, "window_days": plan.get("window_days") or 730}, source) \
+            if time_column else []
+        base = [f"CAST({quote(currency)} AS STRING) AS ds_ccy" if currency else "CAST(NULL AS STRING) AS ds_ccy",
+                f"CAST({quote(time_column)} AS DATE) AS ds_day" if time_column else "CAST(NULL AS DATE) AS ds_day",
+                f"CAST(DATE_TRUNC('MONTH', {quote(time_column)}) AS DATE) AS ds_mo" if time_column else "CAST(NULL AS DATE) AS ds_mo",
+                f"CAST({quote(entity)} AS STRING) AS ds_ent" if entity else "CAST(NULL AS STRING) AS ds_ent"]
+        base += [f"CAST({quote(name)} AS STRING) AS ds_s{index}" for index, name in enumerate(segments)]
+        stack = []
+        for index, item in enumerate(items):
+            kpi = item["kpi"]
+            condition = kpi_filter_sql(kpi)
+            measure = quote(kpi["column"])
+            value = f"CAST({measure} AS DOUBLE)" if DeepEvidence.canonical_aggregate(kpi.get("aggregation")) == "SUM" \
+                else f"CASE WHEN {measure} IS NOT NULL THEN 1.0 END"
+            base += [f"COALESCE(({condition}), FALSE) AS ds_h{index}" if condition else f"TRUE AS ds_h{index}", f"{value} AS ds_m{index}"]
+            stack += [literal(item["No"]), f"ds_h{index}", f"ds_m{index}"]
+        where = f" WHERE {' AND '.join(window)}" if window else ""
+        keep = ", ".join(["ds_ccy", "ds_day", "ds_mo", "ds_ent", *(f"ds_s{index}" for index in range(len(segments)))])
+        ctes = [f"base AS (SELECT {', '.join(base)} FROM {source}{where})",
+                f"e AS (SELECT {keep}, x.ds_uc, x.ds_hit, x.ds_val FROM base LATERAL VIEW STACK({len(items)}, {', '.join(stack)}) x "
+                f"AS ds_uc, ds_hit, ds_val)"]
+
+        def select(overrides: dict, source_sql: str, tail: str = "") -> str:
+            cells = [f"{overrides.get(name) or 'CAST(NULL AS ' + _DEEP_SCAN_TYPES.get(name, 'STRING') + ')'} AS `{name}`"
+                     for name in _DEEP_SCAN_COLUMNS]
+            return f"SELECT {', '.join(cells)} FROM {source_sql}{tail}"
+
+        seg_group = [f"g{index} = 0" for index in range(len(segments))]
+        sets = ["(ds_uc, ds_ccy)", "(ds_uc, ds_ccy, ds_mo)"] + [f"(ds_uc, ds_ccy, ds_s{index})" for index in range(len(segments))]
+        grouping = ", ".join(["GROUPING(ds_mo) AS g_mo"] + [f"GROUPING(ds_s{index}) AS g{index}" for index in range(len(segments))])
+        ctes.append(
+            f"agg AS (SELECT ds_uc, ds_ccy, ds_mo, {', '.join(f'ds_s{index}' for index in range(len(segments)))}{', ' if segments else ''}{grouping}, "
+            "COUNT(*) AS n_rows, SUM(CASE WHEN ds_hit THEN 1 ELSE 0 END) AS n_hit, "
+            "SUM(CASE WHEN ds_hit AND ds_val IS NOT NULL THEN 1 ELSE 0 END) AS n_measured, SUM(CASE WHEN ds_hit THEN ds_val END) AS v_pool, "
+            "COUNT(DISTINCT CASE WHEN ds_hit THEN ds_ent END) AS n_ent, CAST(MIN(CASE WHEN ds_hit THEN ds_day END) AS STRING) AS d_first, "
+            "CAST(MAX(CASE WHEN ds_hit THEN ds_day END) AS STRING) AS d_last, "
+            "SUM(CASE WHEN ds_hit AND ds_ent IS NULL THEN 1 ELSE 0 END) AS n_null_ent "
+            f"FROM e GROUP BY GROUPING SETS ({', '.join(sets)}))")
+        segment_label = "CASE " + " ".join(f"WHEN g{index} = 0 THEN {literal(name)}" for index, name in enumerate(segments)) + " END" if segments else None
+        segment_value = "CASE " + " ".join(f"WHEN g{index} = 0 THEN ds_s{index}" for index in range(len(segments))) + " END" if segments else None
+        kind = ("CASE WHEN g_mo = 0 THEN 'month' " + (f"WHEN {' OR '.join(seg_group)} THEN 'segment' " if segments else "") + "ELSE 'total' END")
+        selects = [select({"grouping_set": kind, "uc": "ds_uc", "currency": "ds_ccy", "month": "CAST(ds_mo AS STRING)",
+                           "segment_column": segment_label, "segment_value": segment_value, "rows": "n_rows", "outcome_rows": "n_hit",
+                           "measured_rows": "n_measured", "pool": "CASE WHEN n_measured > 0 THEN v_pool END", "entities": "n_ent",
+                           "first_day": "d_first", "last_day": "d_last", "null_entity": "n_null_ent"}, "agg")]
+        if entity:
+            ctes.append("ep AS (SELECT ds_uc, ds_ccy, ds_ent, SUM(ds_val) AS v_pool FROM e WHERE ds_hit AND ds_ent IS NOT NULL "
+                        "GROUP BY ds_uc, ds_ccy, ds_ent)")
+            ctes.append("dc AS (SELECT ds_uc, ds_ccy, v_pool, NTILE(10) OVER (PARTITION BY ds_uc, ds_ccy ORDER BY v_pool DESC NULLS LAST) "
+                        "AS ds_dec FROM ep)")
+            selects.append(select({"grouping_set": "'decile'", "uc": "ds_uc", "currency": "ds_ccy", "decile": "ds_dec", "pool": "SUM(v_pool)",
+                                   "entities": "COUNT(*)"}, "dc", " GROUP BY ds_uc, ds_ccy, ds_dec"))
+        if len(items) > 1:
+            pairs = [(a, b) for a in range(len(items)) for b in range(a + 1, len(items))]
+            ctes.append(f"ov AS (SELECT {', '.join(f'SUM(CASE WHEN ds_h{a} AND ds_h{b} THEN 1 ELSE 0 END) AS p{k}' for k, (a, b) in enumerate(pairs))} FROM base)")
+            flat = ", ".join(f"{literal(items[a]['No'])}, {literal(items[b]['No'])}, p{k}" for k, (a, b) in enumerate(pairs))
+            selects.append(select({"grouping_set": "'overlap'", "uc": "o.ds_a", "other_uc": "o.ds_b", "outcome_rows": "o.ds_n"},
+                                  f"ov LATERAL VIEW STACK({len(pairs)}, {flat}) o AS ds_a, ds_b, ds_n"))
+        return "WITH " + ", ".join(ctes) + " " + " UNION ALL ".join(selects)
 
     @staticmethod
     def _kpi_window_conditions(spec: dict, table_sql: str) -> list:
@@ -12570,12 +12651,269 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "d0ef26e00e3315d966685d78e7323065c0d5628522f20239c0dacbc7e65df411", "size": 2040316}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "bc026444b4621f6a7e15d1f52618e6eea0623388ed8e217fa5741b76cc311322", "size": 1251}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "fe176e8f58702433fc4aab28731fccafa067239d8daac60099ccf3ed1f8a8213", "size": 262016}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b34a548ea75122a67c719adb2b6d90f60dfcc32e2358dabef860660759cf8dca", "size": 309648}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "e501f5adf44de5a195f2f4b98603dea6c0149f5ddf05a850c4bcb4744eb900ae", "size": 2040320}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "bc026444b4621f6a7e15d1f52618e6eea0623388ed8e217fa5741b76cc311322", "size": 1251}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "2c15c636474ee96633b1082a3b58311cecee84177fc8c41ebd37fca97e70e375", "size": 263051}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "4aed84d0152123a7feb6cd56b323cffd101573a46e8822640bb04a6d4f1a9827", "size": 298611}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
 IMPLEMENT_RESULT_HISTORY_SOURCE = inspire_notebook_asset("result_history")
 exec(compile(IMPLEMENT_RESULT_HISTORY_SOURCE, "<inspire_result_history>", "exec"), globals())
+
+
+# Match Use Cases (the agent reads and writes these tables; no generated notebook runs them, so they stay out of the pinned result_history asset).
+MATCH_INPUT_TABLE = "__inspire_match_input"
+MATCH_TABLE = "__inspire_match"
+MATCH_DECISION_TABLE = "__inspire_match_decision"
+MATCH_MATCHED_CONFIDENCE = 80
+MATCH_STAGE = "Match Use Cases"
+MATCH_TABLE_COLUMNS = {
+    MATCH_INPUT_TABLE: (("session_id", "STRING"), ("input_no", "INT"), ("name", "STRING"), ("description", "STRING"), ("event_at", "TIMESTAMP")),
+    MATCH_TABLE: (("session_id", "STRING"), ("input_no", "INT"), ("verdict", "STRING"), ("confidence", "INT"), ("report_json", "STRING"),
+                  ("event_at", "TIMESTAMP")),
+    MATCH_DECISION_TABLE: (("session_id", "STRING"), ("input_no", "INT"), ("piece_no", "INT"), ("decision", "STRING"), ("event_at", "TIMESTAMP")),
+}
+MATCH_TABLE_COMMENTS = {
+    MATCH_INPUT_TABLE: "The use cases a person typed for Match Use Cases: one row per use case, written by the Inspire App.",
+    MATCH_TABLE: "The Match Use Cases report of each typed use case: its pieces, the tables and columns that answer each, the gap, a "
+                 "confidence and the verdict (full, partial or none).",
+    MATCH_DECISION_TABLE: "What the person chose for each piece of a match report: keep, drop or use_known_data. The latest row wins.",
+}
+
+
+def match_table_ref(database, table) -> str:
+    return f"{inspire_quote_qualified_name(database)}.{table}" if database else ""
+
+
+def match_table_create_sql(database, table) -> str:
+    columns = ", ".join(f"`{name}` {kind}" for name, kind in MATCH_TABLE_COLUMNS[table])
+    return (f"CREATE TABLE IF NOT EXISTS {match_table_ref(database, table)} ({columns}) USING DELTA "
+            f"{inspire_row_concurrency_sql(['`session_id`', '`input_no`'])} COMMENT {inspire_sql_literal(MATCH_TABLE_COMMENTS[table])}")
+
+
+def _match_index(columns_by_table) -> dict:
+    return {str(table).lower(): (str(table), {str(col).lower(): str(col) for col in columns or ()})
+            for table, columns in (columns_by_table or {}).items()}
+
+
+def _match_evidence(entry, index):
+    """One evidence entry kept only when its table and every column exist in the scanned metadata (their spelling). None otherwise."""
+    if not isinstance(entry, dict):
+        return None
+    table = index.get(str(entry.get("table") or "").strip().lower())
+    columns = entry.get("columns")
+    if table is None or not isinstance(columns, (list, tuple)) or not columns:
+        return None
+    kept = []
+    for column in columns:
+        real = table[1].get(str(column).strip().lower())
+        if real is None:
+            return None
+        if real not in kept:
+            kept.append(real)
+    return {"table": table[0], "columns": kept, "why": " ".join(str(entry.get("why") or "").split())}
+
+
+def _match_confidence(value) -> int:
+    try:
+        return max(0, min(100, int(float(value) + 0.5)))
+    except (TypeError, ValueError, OverflowError):
+        return 0
+
+
+def _match_int(value, default=None):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def inspire_match_validate(report, columns_by_table) -> dict:
+    """The Match report as the contract states it. Code, never the model, decides what is real: evidence naming a table or column that
+    the scan did not list is dropped; a piece is 'matched' only with confidence >= 80 and evidence, 'partial' with evidence below that,
+    'missing' without evidence (confidence 0). The verdict is 'full' when every piece is matched, 'none' when none is matched or partial,
+    else 'partial'; the confidence is the rounded mean of the pieces'."""
+    report = report if isinstance(report, dict) else {}
+    index = _match_index(columns_by_table)
+    pieces = []
+    for number, raw in enumerate(report.get("pieces") or [], 1):
+        if not isinstance(raw, dict):
+            continue
+        evidence = [item for item in (_match_evidence(entry, index) for entry in raw.get("evidence") or []) if item]
+        confidence = _match_confidence(raw.get("confidence"))
+        gap = " ".join(str(raw.get("gap") or "").split())
+        if not evidence:
+            status, confidence = "missing", 0
+            gap = gap or "No table in the scanned metadata answers this piece."
+        elif confidence >= MATCH_MATCHED_CONFIDENCE:
+            status = "matched"
+        else:
+            status = "partial"
+            gap = gap or "The columns found answer this piece only in part."
+        pieces.append({"piece_no": _match_int(raw.get("piece_no"), number), "requirement": " ".join(str(raw.get("requirement") or "").split()),
+                       "status": status, "confidence": confidence, "evidence": evidence, "gap": gap,
+                       "known_data_option": _match_evidence(raw.get("known_data_option"), index)})
+    matched = sum(1 for piece in pieces if piece["status"] == "matched")
+    answered = sum(1 for piece in pieces if piece["status"] != "missing")
+    verdict = "full" if pieces and matched == len(pieces) else ("partial" if answered else "none")
+    overall = int(sum(piece["confidence"] for piece in pieces) / len(pieces) + 0.5) if pieces else 0
+    return {"input_no": _match_int(report.get("input_no"), report.get("input_no")), "name": str(report.get("name") or ""),
+            "verdict": verdict, "confidence": overall, "pieces": pieces}
+
+
+def inspire_match_breakdown(parsed) -> list:
+    """The pieces of a breakdown answer as [{piece_no, requirement}]: numbered from 1 when the model gave no number, an empty
+    requirement or a repeated number dropped."""
+    pieces, seen = [], set()
+    for number, raw in enumerate((parsed.get("pieces") if isinstance(parsed, dict) else None) or [], 1):
+        if not isinstance(raw, dict):
+            continue
+        requirement = " ".join(str(raw.get("requirement") or "").split())
+        piece_no = _match_int(raw.get("piece_no"), number)
+        if requirement and piece_no not in seen:
+            seen.add(piece_no)
+            pieces.append({"piece_no": piece_no, "requirement": requirement})
+    return pieces
+
+
+def inspire_match_merge(breakdown, validated_batches) -> list:
+    """One piece per breakdown piece: the highest-confidence validated answer over all metadata batches (the earlier batch on a tie), so
+    its evidence comes from that batch only. The requirement stays the breakdown's. A piece no batch answered is missing."""
+    merged = []
+    for piece in breakdown:
+        best = None
+        for batch in validated_batches:
+            for found in batch:
+                if found["piece_no"] == piece["piece_no"] and (best is None or found["confidence"] > best["confidence"]):
+                    best = found
+        merged.append(dict(best or {"status": "missing", "confidence": 0, "evidence": [], "gap": "", "known_data_option": None},
+                           piece_no=piece["piece_no"], requirement=piece["requirement"]))
+    return merged
+
+
+def _match_at(row):
+    try:
+        return row["event_at"]
+    except (KeyError, IndexError, TypeError, ValueError):
+        return None
+
+
+def inspire_match_latest_rows(rows, key) -> list:
+    """For each key(row) the row with the latest event_at (the later row of a tie), in key order."""
+    best = {}
+    for row in rows or []:
+        found = key(row)
+        current = best.get(found)
+        mark = (_match_at(row) is not None, _match_at(row))
+        if current is None or mark >= current[0]:
+            best[found] = (mark, row)
+    return [best[found][1] for found in sorted(best)]
+
+
+def _match_names_columns(item):
+    return isinstance(item, dict) and bool(item.get("table")) and bool(item.get("columns"))
+
+
+def inspire_match_verdict(raw_pieces, chosen):
+    """The accept step's verdict over the pieces the person kept, re-checked from the fields (the stored status is not trusted):
+    supported = matched at MATCH_MATCHED_CONFIDENCE or more with a table and columns of evidence, or use_known_data on an option that
+    names a table and columns. full when every kept piece is supported; none when no kept piece is supported or has evidence; else
+    partial. The confidence is the rounded mean over the kept pieces (dropped never counted), 0 for none."""
+    kept = [raw for raw in raw_pieces if chosen.get(_match_int(raw.get("piece_no")), "keep") != "drop"]
+    supported, scored, scores = 0, False, []
+    for raw in kept:
+        decision = chosen.get(_match_int(raw.get("piece_no")), "keep")
+        evidence = [item for item in raw.get("evidence") or [] if _match_names_columns(item)]
+        confidence = _match_int(raw.get("confidence")) or 0
+        known = decision == "use_known_data" and _match_names_columns(raw.get("known_data_option"))
+        ok = known or (raw.get("status") == "matched" and confidence >= MATCH_MATCHED_CONFIDENCE and bool(evidence))
+        supported += 1 if ok else 0
+        if ok or raw.get("evidence"):
+            scored = True
+        scores.append(confidence)
+    if not kept or not scored:
+        return "none", 0
+    return ("full" if supported == len(kept) else "partial"), int(sum(scores) / len(scores) + 0.5)
+
+
+def inspire_match_accept(report, decisions):
+    """Apply the person's decisions to one stored report: drop leaves a piece out, use_known_data rewrites it to its known-data option
+    (a piece without one is kept as it is), keep or no decision keeps it; the latest event_at wins. The name stays verbatim. None when
+    no piece is left."""
+    report = report if isinstance(report, dict) else {}
+    input_no = _match_int(report.get("input_no"))
+    mine = [row for row in decisions or []
+            if _match_int(row["input_no"]) == input_no and _match_int(row["piece_no"]) is not None]
+    chosen = {}
+    for row in inspire_match_latest_rows(mine, lambda r: _match_int(r["piece_no"])):
+        chosen[_match_int(row["piece_no"])] = str(row["decision"] or "").strip().lower()
+    pieces = []
+    for raw in report.get("pieces") or []:
+        decision = chosen.get(_match_int(raw.get("piece_no")), "keep")
+        if decision == "drop":
+            continue
+        piece = {"piece_no": raw.get("piece_no"), "requirement": raw.get("requirement", ""), "status": raw.get("status", ""),
+                 "confidence": raw.get("confidence", 0), "evidence": list(raw.get("evidence") or []), "gap": raw.get("gap", ""),
+                 "decision": "keep"}
+        known = raw.get("known_data_option")
+        if decision == "use_known_data" and isinstance(known, dict):
+            piece.update(evidence=[dict(known)], status="matched", gap="", decision="use_known_data")
+        pieces.append(piece)
+    if not pieces:
+        return None
+    tables = sorted({item["table"] for piece in pieces for item in piece["evidence"]})
+    dropped = [{"piece_no": raw.get("piece_no"), "requirement": raw.get("requirement", "")} for raw in report.get("pieces") or []
+               if chosen.get(_match_int(raw.get("piece_no")), "keep") == "drop"]
+    verdict, confidence = inspire_match_verdict(report.get("pieces") or [], chosen)
+    return {"input_no": report.get("input_no"), "name": str(report.get("name") or ""), "pieces": pieces, "tables": tables,
+            "dropped": dropped, "verdict": verdict, "confidence": confidence}
+
+
+# REQ-587 G1 (T-587-A-01): the domain-name limits are the pinned shared asset (app/shared/domain_rules.json), the same file the App reads.
+INSPIRE_DOMAIN_RULES = json.loads(inspire_notebook_asset("domain_rules"))
+INSPIRE_DOMAIN_KINDS = ("domain", "subdomain")
+
+
+def inspire_domain_name_check(name, kind, user_named=False) -> dict:
+    """Check a domain or subdomain name against INSPIRE_DOMAIN_RULES. Codes: empty, spacing, characters, case, word_count, plural,
+    user_kept. A user-named name is kept verbatim (valid, repaired None) and carries user_kept when it breaks any other code."""
+    if kind not in INSPIRE_DOMAIN_KINDS:
+        raise ValueError(f"unknown name kind {kind!r}, expected one of {INSPIRE_DOMAIN_KINDS}")
+    rules = INSPIRE_DOMAIN_RULES[kind]
+    text = str(name or "")
+    if not text.strip():
+        return {"valid": False, "repaired": None, "problems": ["empty"]}
+    found = set()
+    if text != " ".join(text.split()):
+        found.add("spacing")
+    chars = []
+    for i, ch in enumerate(text):
+        if ch.isalnum() or ch.isspace():
+            chars.append(ch)
+        elif ch == "&" and 0 < i < len(text) - 1 and text[i - 1].isalpha() and text[i + 1].isalpha():
+            chars.append(ch)
+        else:
+            found.add("characters")
+            chars.append(" ")
+    words = "".join(chars).split()
+    if any(w != w.capitalize() and not w.isupper() for w in words):
+        found.add("case")
+        words = [w if w.isupper() else w.capitalize() for w in words]
+    if len(words) != rules["words"]:
+        found.add("word_count")
+    elif kind == "domain" and rules.get("singular") and len(words) == 1:
+        word = words[0]
+        keep = {k.lower() for k in rules.get("keep_as_is", ())}
+        singular = _singular_token(word)
+        if word.lower() not in keep and singular != word.lower():
+            found.add("plural")
+            words = [singular.upper() if word.isupper() else singular.capitalize()]
+    repaired = " ".join(words)
+    if "word_count" in found or user_named or repaired == text:
+        repaired = None
+    order = ("spacing", "characters", "case", "word_count", "plural")
+    problems = [c for c in order if c in found]
+    if user_named:
+        return {"valid": True, "repaired": None, "problems": problems + (["user_kept"] if problems else [])}
+    return {"valid": not problems, "repaired": repaired, "problems": problems}
 
 
 # REQ-573 R13.1, R13.2: deep calculation on the shortlist. It names the agent (DeepEvidence, DatabricksInspire), so it lives here,
@@ -12660,78 +12998,6 @@ def inspire_deep_scan_plan(use_cases, metadata) -> dict:
                     "time_column": time_column, "currency_column": currency_column, "entity_column": entity_column,
                     "segment_columns": segments, "window_days": 730, "use_cases": items})
     return {"plans": out, "unplanned": unplanned}
-
-
-def inspire_deep_scan_sql(plan: dict, scopes=None) -> str:
-    """ONE read-only statement for a pool table: its rows are read once into a CTE; the totals, months and segments of every
-    use case come from one GROUPING SETS aggregate, the deciles from NTILE(10) over per-entity pools, the pair overlaps from
-    one more aggregate. Never a LIMIT or a sample (R12.8)."""
-    quote, literal = inspire_quote_identifier, inspire_sql_literal
-    items = plan["use_cases"]
-    time_column, currency, entity = plan.get("time_column"), plan.get("currency_column"), plan.get("entity_column")
-    segments = list(plan.get("segment_columns") or [])[:3]
-    assert_scope_columns(plan["table"], [time_column, currency, entity, *segments,
-                                         *(name for item in items for name in (item["kpi"].get("column"), item["kpi"].get("filter_column")))], scopes)
-    source = inspire_scoped_read_source(plan["table"], scopes)
-    window = DeepEvidence._kpi_window_conditions({"time_column": time_column, "window_days": plan.get("window_days") or 730}, source) \
-        if time_column else []
-    base = [f"CAST({quote(currency)} AS STRING) AS ds_ccy" if currency else "CAST(NULL AS STRING) AS ds_ccy",
-            f"CAST({quote(time_column)} AS DATE) AS ds_day" if time_column else "CAST(NULL AS DATE) AS ds_day",
-            f"CAST(DATE_TRUNC('MONTH', {quote(time_column)}) AS DATE) AS ds_mo" if time_column else "CAST(NULL AS DATE) AS ds_mo",
-            f"CAST({quote(entity)} AS STRING) AS ds_ent" if entity else "CAST(NULL AS STRING) AS ds_ent"]
-    base += [f"CAST({quote(name)} AS STRING) AS ds_s{index}" for index, name in enumerate(segments)]
-    stack = []
-    for index, item in enumerate(items):
-        kpi = item["kpi"]
-        condition = kpi_filter_sql(kpi)
-        measure = quote(kpi["column"])
-        value = f"CAST({measure} AS DOUBLE)" if DeepEvidence.canonical_aggregate(kpi.get("aggregation")) == "SUM" \
-            else f"CASE WHEN {measure} IS NOT NULL THEN 1.0 END"
-        base += [f"COALESCE(({condition}), FALSE) AS ds_h{index}" if condition else f"TRUE AS ds_h{index}", f"{value} AS ds_m{index}"]
-        stack += [literal(item["No"]), f"ds_h{index}", f"ds_m{index}"]
-    where = f" WHERE {' AND '.join(window)}" if window else ""
-    keep = ", ".join(["ds_ccy", "ds_day", "ds_mo", "ds_ent", *(f"ds_s{index}" for index in range(len(segments)))])
-    ctes = [f"base AS (SELECT {', '.join(base)} FROM {source}{where})",
-            f"e AS (SELECT {keep}, x.ds_uc, x.ds_hit, x.ds_val FROM base LATERAL VIEW STACK({len(items)}, {', '.join(stack)}) x "
-            f"AS ds_uc, ds_hit, ds_val)"]
-
-    def select(overrides: dict, source_sql: str, tail: str = "") -> str:
-        cells = [f"{overrides.get(name) or 'CAST(NULL AS ' + _DEEP_SCAN_TYPES.get(name, 'STRING') + ')'} AS `{name}`"
-                 for name in _DEEP_SCAN_COLUMNS]
-        return f"SELECT {', '.join(cells)} FROM {source_sql}{tail}"
-
-    seg_group = [f"g{index} = 0" for index in range(len(segments))]
-    sets = ["(ds_uc, ds_ccy)", "(ds_uc, ds_ccy, ds_mo)"] + [f"(ds_uc, ds_ccy, ds_s{index})" for index in range(len(segments))]
-    grouping = ", ".join(["GROUPING(ds_mo) AS g_mo"] + [f"GROUPING(ds_s{index}) AS g{index}" for index in range(len(segments))])
-    ctes.append(
-        f"agg AS (SELECT ds_uc, ds_ccy, ds_mo, {', '.join(f'ds_s{index}' for index in range(len(segments)))}{', ' if segments else ''}{grouping}, "
-        "COUNT(*) AS n_rows, SUM(CASE WHEN ds_hit THEN 1 ELSE 0 END) AS n_hit, "
-        "SUM(CASE WHEN ds_hit AND ds_val IS NOT NULL THEN 1 ELSE 0 END) AS n_measured, SUM(CASE WHEN ds_hit THEN ds_val END) AS v_pool, "
-        "COUNT(DISTINCT CASE WHEN ds_hit THEN ds_ent END) AS n_ent, CAST(MIN(CASE WHEN ds_hit THEN ds_day END) AS STRING) AS d_first, "
-        "CAST(MAX(CASE WHEN ds_hit THEN ds_day END) AS STRING) AS d_last, "
-        "SUM(CASE WHEN ds_hit AND ds_ent IS NULL THEN 1 ELSE 0 END) AS n_null_ent "
-        f"FROM e GROUP BY GROUPING SETS ({', '.join(sets)}))")
-    segment_label = "CASE " + " ".join(f"WHEN g{index} = 0 THEN {literal(name)}" for index, name in enumerate(segments)) + " END" if segments else None
-    segment_value = "CASE " + " ".join(f"WHEN g{index} = 0 THEN ds_s{index}" for index in range(len(segments))) + " END" if segments else None
-    kind = ("CASE WHEN g_mo = 0 THEN 'month' " + (f"WHEN {' OR '.join(seg_group)} THEN 'segment' " if segments else "") + "ELSE 'total' END")
-    selects = [select({"grouping_set": kind, "uc": "ds_uc", "currency": "ds_ccy", "month": "CAST(ds_mo AS STRING)",
-                       "segment_column": segment_label, "segment_value": segment_value, "rows": "n_rows", "outcome_rows": "n_hit",
-                       "measured_rows": "n_measured", "pool": "CASE WHEN n_measured > 0 THEN v_pool END", "entities": "n_ent",
-                       "first_day": "d_first", "last_day": "d_last", "null_entity": "n_null_ent"}, "agg")]
-    if entity:
-        ctes.append("ep AS (SELECT ds_uc, ds_ccy, ds_ent, SUM(ds_val) AS v_pool FROM e WHERE ds_hit AND ds_ent IS NOT NULL "
-                    "GROUP BY ds_uc, ds_ccy, ds_ent)")
-        ctes.append("dc AS (SELECT ds_uc, ds_ccy, v_pool, NTILE(10) OVER (PARTITION BY ds_uc, ds_ccy ORDER BY v_pool DESC NULLS LAST) "
-                    "AS ds_dec FROM ep)")
-        selects.append(select({"grouping_set": "'decile'", "uc": "ds_uc", "currency": "ds_ccy", "decile": "ds_dec", "pool": "SUM(v_pool)",
-                               "entities": "COUNT(*)"}, "dc", " GROUP BY ds_uc, ds_ccy, ds_dec"))
-    if len(items) > 1:
-        pairs = [(a, b) for a in range(len(items)) for b in range(a + 1, len(items))]
-        ctes.append(f"ov AS (SELECT {', '.join(f'SUM(CASE WHEN ds_h{a} AND ds_h{b} THEN 1 ELSE 0 END) AS p{k}' for k, (a, b) in enumerate(pairs))} FROM base)")
-        flat = ", ".join(f"{literal(items[a]['No'])}, {literal(items[b]['No'])}, p{k}" for k, (a, b) in enumerate(pairs))
-        selects.append(select({"grouping_set": "'overlap'", "uc": "o.ds_a", "other_uc": "o.ds_b", "outcome_rows": "o.ds_n"},
-                              f"ov LATERAL VIEW STACK({len(pairs)}, {flat}) o AS ds_a, ds_b, ds_n"))
-    return "WITH " + ", ".join(ctes) + " " + " UNION ALL ".join(selects)
 
 
 def inspire_deep_sensitivity(value_spec):
@@ -12906,7 +13172,7 @@ def inspire_deep_scan_parse(plan: dict, rows, today) -> dict:
             "overlap": overlap,
             "readiness": {"history_months": len({m["month"] for block in blocks for m in block["by_month"]}), "first_day": first,
                           "last_day": last,
-                          "freshness_days": (today - _inspire_datetime.date.fromisoformat(last)).days if last else None,
+                          "freshness_days": (today - inspire_parse_time(last).date()).days if last else None,
                           "key_column_nulls": nulls},
             "sensitivity": inspire_deep_sensitivity(item.get("value_spec")), "segment_columns": list(plan.get("segment_columns") or [])}
     return cards
@@ -15868,7 +16134,7 @@ def _inspire_value_rate_wanted(spec: dict) -> bool:
 
 def _inspire_value_guard_day(text):
     try:
-        return datetime.date.fromisoformat(str(text)[:10])
+        return inspire_parse_time(str(text)[:10]).date()
     except ValueError:
         return None
 
@@ -15973,10 +16239,10 @@ def _inspire_value_guard_card(base: dict, spec: dict, baseline: dict, window: in
             notes.append(f"this looks like development data ({', '.join(held.get('dev_data') or []) or 'unverified'})")
         elif flag == "refunds_netted" and isinstance(held.get("refunds"), dict):
             refunds = held["refunds"]
-            notes.append(f"{refunds.get('rows')} refund rows are netted ({DatabricksInspire._format_baseline(refunds.get('amount') or 0)} "
+            notes.append(f"Netted {inspire_plural(refunds.get('rows'), 'refund row')} ({DatabricksInspire._format_baseline(refunds.get('amount') or 0)} "
                          f"against {DatabricksInspire._format_baseline(refunds.get('gross') or 0)} gross)")
         elif flag == "periods_missing":
-            notes.append(f"{inspire_plural(held.get('missing_months') or 0, 'month')} in the window have no rows")
+            notes.append(f"No rows in {inspire_plural(held.get('missing_months') or 0, 'month')} of the window")
         else:
             notes.append(_INSPIRE_VALUE_GUARD_FLAGS.get(flag, flag.replace("_", " ")))
     if flags:
@@ -16263,13 +16529,175 @@ def _inspire_value_measured(base: dict, spec: dict, value: float, baseline: dict
         text += "; the range in the instructions was not used because it is outside the allowed bounds"
     net = calculated["scenarios"]["base"]["net"]
     return {**base, **guard["fields"], "status": "measured", "value_low": round(value_low, 2), "value_high": round(value_high, 2),
-            "net": dict(net) if net else None, "net_negative": "net_negative" in calculated["flags"], "cost": calculated["cost"],
+            "net": dict(net) if net else None, "net_low": dict(calculated["scenarios"]["low"]["net"] or {}) or None, "net_negative": "net_negative" in calculated["flags"], "cost": calculated["cost"],
             "assumption_flags": list(resolved["flags"]), "benefit_status": inspire_value_benefit_status(built),
             **({"value_proposal_problems": proposal_problems} if proposal_problems else {}),
             "confidence": calculated["confidence"], "gate": calculated["gate"],
             "currency": currency, "currency_source": currency_source, "period": "year" if window > 0 else "data period",
             "kpi": name, "assumption": assumption, "short": shown, "text": text, "measured_from": measured_from,
             "value_spec": built}
+
+
+INSPIRE_SELECTION_CAP = 20
+INSPIRE_SELECTION_STOP_SHARE = 0.02
+INSPIRE_SELECTION_REASONS = ("merged", "overlapping", "lacking_evidence", "lower_marginal_value")
+INSPIRE_SELECTION_SECTIONS = ("must_have", "selected", "strategic", "left_out")
+
+
+def _inspire_selection_card(uc: dict) -> dict:
+    card = (uc or {}).get("Value Estimate")
+    return card if isinstance(card, dict) and card.get("status") == "measured" else {}
+
+
+def inspire_selection_fingerprints(uc: dict) -> list:
+    """(entity, outcome, period) per measured table and column of the card, plus the per-unit one."""
+    card = _inspire_selection_card(uc)
+    source = card.get("measured_from")
+    if not isinstance(source, dict):
+        return []
+    period = str(card.get("period") or "")
+    entity = lambda value: str(value or "").replace("`", "").replace(" ", "").lower()
+    out = [(entity(source.get("table")), str(source.get("column") or "").lower(), period)]
+    unit = source.get("per_unit")
+    if isinstance(unit, dict):
+        out.append((entity(unit.get("table")), str(unit.get("column") or "").lower(), period))
+    return out
+
+
+def inspire_value_selection(use_cases, cap=INSPIRE_SELECTION_CAP, stop_share=INSPIRE_SELECTION_STOP_SHARE) -> dict:
+    """R14.1-R14.3: deterministic greedy pick by conservative marginal net value. Pure, JSON-safe, never mutates its input."""
+    def number(value):
+        return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) and value == value and abs(value) != float("inf") else None
+
+    def conservative_of(card):
+        net_low = card.get("net_low")
+        values = [number(v) for v in net_low.values()] if isinstance(net_low, dict) else []
+        return min(values) if values and None not in values else None
+
+    items = []
+    for uc in use_cases or []:
+        card = _inspire_selection_card(uc)
+        currency = card.get("currency")
+        items.append({"uc": uc, "card": card, "key": str(uc.get("use_case_key") or use_case_key(uc)), "no": str(uc.get("No", "")),
+                      "currency": currency if isinstance(currency, str) and currency in INSPIRE_CURRENCY_CODES else None,
+                      "must": bool(uc.get("user_named")) or uc.get("owner_must_have") is True})
+    for item in items:
+        item["sort"] = (item["key"], item["no"])
+        item["fps"] = [list(fp) for fp in inspire_selection_fingerprints(item["uc"])]
+        item["conservative"] = conservative_of(item["card"]) if item["card"] else None
+    held = Counter(item["currency"] for item in items
+                   if item["card"] and item["currency"] and isinstance(item["card"].get("net_low"), dict))
+    currency = sorted(held.items(), key=lambda pair: (-pair[1], pair[0]))[0][0] if held else None
+    cap = int(cap)
+
+    def row(item, section, **fields):
+        base = {"No": item["no"], "Name": str(item["uc"].get("Name", "")), "use_case_key": item["key"], "section": section,
+                "rank": None, "label": None, "conservative": None, "marginal": None, "currency": None, "gate": None,
+                "fingerprints": [], "reason": None, "merged_into": None, "overlaps_with": [], "note": None}
+        base.update(fields)
+        return base
+
+    musts = [i for i in items if i["must"]]
+    rest = [i for i in items if not i["must"]]
+    candidates, strategic_items, lacking = [], [], []
+    for item in rest:
+        card = item["card"]
+        if not card or not item["currency"]:
+            item["note"] = "currency_unknown" if card else None
+            strategic_items.append(item)
+        elif item["currency"] != currency:
+            item["note"] = "currency_not_comparable"
+            strategic_items.append(item)
+        elif item["conservative"] is None or (card.get("confidence") or {}).get("baseline") == "low":
+            lacking.append(item)
+        else:
+            candidates.append(item)
+    musts.sort(key=lambda i: ((0, -i["conservative"]) if i["conservative"] is not None and i["currency"] == currency else (1, 0), i["sort"]))
+    money = lambda item: item["conservative"] is not None and item["currency"] == currency and bool(item["card"])
+    claims, picks, rows_by_id = {}, [], {}
+
+    def unclaimed_share(item):
+        fps = [tuple(fp) for fp in item["fps"]]
+        return 1.0 if not fps else sum(1 for fp in fps if fp not in claims) / len(fps)
+
+    def pick(item, section, marginal, label=None):
+        picks.append(item)
+        for fp in item["fps"]:
+            claims.setdefault(tuple(fp), item)
+        gate = item["card"].get("gate") if money(item) else None
+        rows_by_id[id(item)] = row(item, section, rank=len(picks), label=label,
+                                   conservative=item["conservative"] if money(item) else None,
+                                   marginal=marginal if money(item) else None, currency=currency if money(item) else None,
+                                   gate=dict(gate) if isinstance(gate, dict) else None, fingerprints=item["fps"])
+
+    for item in musts:
+        pick(item, "must_have", item["conservative"], "Owner must-have" if item["uc"].get("owner_must_have") is True
+             else "Named in the instructions")
+    first_value = floor = None
+    stop = None
+    remaining = list(candidates)
+    while True:
+        if len(picks) >= cap:
+            stop = "cap"
+            break
+        if not remaining:
+            stop = "exhausted"
+            break
+        scored = sorted(((item["conservative"] * unclaimed_share(item), item) for item in remaining),
+                        key=lambda pair: (-pair[0], pair[1]["sort"]))
+        value, best = scored[0]
+        if value <= 0 or (floor is not None and value < floor):
+            stop = "marginal_floor"
+            break
+        if first_value is None:
+            first_value, floor = value, stop_share * value
+        remaining.remove(best)
+        pick(best, "selected", value)
+    for position, item in enumerate(picks):
+        rows_by_id[id(item)]["rank"] = position + 1
+    holder_order = {id(item): position for position, item in enumerate(picks)}
+    left_rows, overlaps = [], []
+    picked = {id(item) for item in picks}
+    as_set = lambda item: {tuple(fp) for fp in item["fps"]}
+    for item in sorted(candidates, key=lambda i: i["sort"]):
+        fps = [tuple(fp) for fp in item["fps"]]
+        for other in picks:
+            if other is item or (id(item) in picked and holder_order[id(other)] > holder_order[id(item)]):
+                continue
+            shared = [list(fp) for fp in fps if fp in as_set(other)]
+            if shared:
+                overlaps.append({"use_case": item["no"], "with": other["no"], "fingerprints": shared, "share": len(shared) / len(fps)})
+        if id(item) in picked:
+            continue
+        holders = [claims[fp] for fp in fps if fp in claims]
+        marginal = item["conservative"] * unclaimed_share(item)
+        gate = item["card"].get("gate")
+        fields = {"conservative": item["conservative"], "currency": currency, "fingerprints": item["fps"],
+                  "gate": dict(gate) if isinstance(gate, dict) else None}
+        if holders and len(holders) == len(fps):
+            left_rows.append(row(item, "left_out", reason="merged", marginal=0.0, **fields,
+                                 merged_into=min(holders, key=lambda h: holder_order[id(h)])["no"]))
+        elif holders:
+            unique = sorted({id(h): h for h in holders}.values(), key=lambda h: holder_order[id(h)])
+            left_rows.append(row(item, "left_out", reason="overlapping", marginal=marginal, overlaps_with=[h["no"] for h in unique], **fields))
+        else:
+            left_rows.append(row(item, "left_out", reason="lower_marginal_value", marginal=marginal, **fields))
+    gaps = []
+    for item in sorted(lacking, key=lambda i: i["sort"]):
+        card = item["card"]
+        why = ("no low-scenario net: the value could not be priced conservatively" if item["conservative"] is None
+               else "the baseline behind the money figure has low confidence")
+        left_rows.append(row(item, "left_out", reason="lacking_evidence", note=why))
+        gaps.append({"No": item["no"], "Name": str(item["uc"].get("Name", "")), "reason": why,
+                     "measure": str(card.get("kpi") or card.get("measure") or "")})
+    strategic_items.sort(key=lambda i: (-(number(i["uc"].get("Inspire Score")) or 0.0), i["key"], i["no"]))
+    strategic_rows = [row(item, "strategic", note=item.get("note")) for item in strategic_items]
+    selected_rows = [rows_by_id[id(item)] for item in picks]
+    left_rows.sort(key=lambda r: (-(r["marginal"] if r["marginal"] is not None else float("-inf")), r["use_case_key"], r["No"]))
+    overlaps.sort(key=lambda o: (o["use_case"], o["with"]))
+    return {"selected": selected_rows, "strategic": strategic_rows, "left_out": left_rows,
+            "long_list": selected_rows + strategic_rows + left_rows, "overlaps": overlaps, "gaps": gaps,
+            "stop": {"reason": stop, "cap": cap, "floor": floor, "first_value": first_value}, "currency": currency}
 
 
 def _inspire_uc_tables(uc: dict) -> set:
@@ -19972,7 +20400,7 @@ def implement_asset_entries(asset_status) -> list:
 
 
 def implement_notebook_only_spec(stored) -> bool:
-    # REQ-578: a version whose only output is the Genie code notebook builds nothing else, so it is no built version to diff against.
+    # REQ-578: a version whose only output is the Databricks AI notebook builds nothing else, so it is no built version to diff against.
     outputs = (implement_stored_spec(stored) or {}).get("outputs") if stored else None
     return isinstance(outputs, dict) and outputs.get("notebook") is True
 
@@ -24451,15 +24879,20 @@ def implement_result_repeats_sql(result_table: str, columns, suffix: str = "") -
     return f"SELECT 1 AS repeated FROM {inspire_table_name(result_table, suffix)} WHERE {present} GROUP BY {keys} HAVING COUNT(*) > 1"
 
 
-def implement_genie_space_checks(space: dict, aliases: dict, result_table: str, parts=None) -> list:
-    """The checks of a space. `parts`, when given, is filled in step with the checks: the part (benchmark, snippet, join spec) a check
-    stands for and that can be left out when its SQL cannot run, else None."""
-    checks = []
-    parts = parts if parts is not None else []
+class _ImplementGenieChecks(list):
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.parts = []
+
+
+def implement_genie_space_checks(space: dict, aliases: dict, result_table: str) -> list:
+    """The checks of a space. The list's `.parts`, in step with the checks, is the part (benchmark, snippet, join spec) a check stands for
+    and that can be left out when its SQL cannot run, else None; a plain list of checks stands for no part."""
+    checks = _ImplementGenieChecks()
 
     def add(check, drop=None):
         checks.append(check)
-        parts.append(drop)
+        checks.parts.append(drop)
 
     instructions = space.get("instructions") or {}
     for example in instructions.get("example_question_sqls") or []:
@@ -34690,7 +35123,7 @@ class StepLedger:
 
     def __init__(self, spark, logger, database, session_id):
         self.spark, self.logger, self.session_id = spark, logger, int(session_id)
-        self.table = f"{inspire_quote_qualified_name(database)}.{STEP_LEDGER_TABLE}"
+        self.ledger_table = f"{inspire_quote_qualified_name(database)}.{STEP_LEDGER_TABLE}"
         self.job_run_id = current_job_run_id()
         self.written = []
         self._entries = {}
@@ -34859,13 +35292,13 @@ class StepLedger:
         try:
             if not self._table_ready:
                 columns = ", ".join(f"`{name}` {kind}" for name, kind in STEP_LEDGER_COLUMNS)
-                self.spark.sql(f"CREATE TABLE IF NOT EXISTS {self.table} ({columns}) USING DELTA "
+                self.spark.sql(f"CREATE TABLE IF NOT EXISTS {self.ledger_table} ({columns}) USING DELTA "
                                f"{inspire_row_concurrency_sql(['`session_id`'])} COMMENT "
                                f"{inspire_sql_literal('One row per step of a Discover run: time, AI calls, tokens, retries and candidate counts.')}")
                 self._table_ready = True
             names = ", ".join(f"`{name}`" for name, _kind in STEP_LEDGER_COLUMNS)
             values = ", ".join("(" + ", ".join(self._literal(row[name], kind) for name, kind in STEP_LEDGER_COLUMNS) + ")" for row in rows)
-            inspire_retry_write_conflicts(lambda: self.spark.sql(f"INSERT INTO {self.table} ({names}) VALUES {values}"),
+            inspire_retry_write_conflicts(lambda: self.spark.sql(f"INSERT INTO {self.ledger_table} ({names}) VALUES {values}"),
                                           f"the step ledger rows of session {self.session_id}")
         except Exception as error:
             with self._lock:
@@ -34879,7 +35312,7 @@ class StepLedger:
                     later["models"] |= entry["models"]
                     later["started"] = min(later["started"] or entry["started"], entry["started"] or later["started"] or 0.0)
             try:
-                self.logger.warning(f"Step ledger {self.table} could not be written ({redact_error(error)}); rows stay buffered")
+                self.logger.warning(f"Step ledger {self.ledger_table} could not be written ({redact_error(error)}); rows stay buffered")
             except Exception:
                 pass
             return 0
@@ -35124,7 +35557,7 @@ def inspire_coverage_ledger(scope: dict, selected, candidates=None, merged=None,
     counts = Counter(row["disposition"].split(":")[0] for row in rows)
     parts = ", ".join(f"{counts[d]} {d.replace('_', ' ')}" for d in INSPIRE_COVERAGE_DISPOSITIONS if counts[d])
     percent = ledger["check"]["percent"]
-    ledger["summary"] = (f"Coverage: {100 if ledger['check']['complete'] else percent}% of {len(expected)} dispositions recorded ({parts})"
+    ledger["summary"] = (f"Coverage: {100 if ledger['check']['complete'] else percent}% of {inspire_plural(len(expected), 'disposition')} recorded ({parts})"
                          + (f"; the run is partial, so {counts['not_reached']} items were not reached" if partial else ""))
     return ledger
 
@@ -35140,7 +35573,7 @@ class InspireCandidateLedger:
     def __init__(self, owner, spark, database):
         self.owner, self.spark = owner, spark
         self.session_id = int(owner.session_id)
-        self.table = f"{inspire_quote_qualified_name(database)}.{INSPIRE_CANDIDATE_TABLE}"
+        self.ledger_table = f"{inspire_quote_qualified_name(database)}.{INSPIRE_CANDIDATE_TABLE}"
         self.cands = []
         self._pending = {}
         self._last = None
@@ -35291,7 +35724,7 @@ class InspireCandidateLedger:
         try:
             if not self._table_ready:
                 columns = ", ".join(f"`{name}` {kind}" for name, kind in INSPIRE_CANDIDATE_COLUMNS)
-                self.spark.sql(f"CREATE TABLE IF NOT EXISTS {self.table} ({columns}) USING DELTA "
+                self.spark.sql(f"CREATE TABLE IF NOT EXISTS {self.ledger_table} ({columns}) USING DELTA "
                                f"{inspire_row_concurrency_sql(['`session_id`'])} COMMENT "
                                f"{inspire_sql_literal('One row per Discover candidate: its state, the history of its states, and the candidate it was merged into.')}")
                 self._table_ready = True
@@ -35301,7 +35734,7 @@ class InspireCandidateLedger:
                 values = ", ".join("(" + ", ".join(StepLedger._literal(row[name], kind) for name, kind in INSPIRE_CANDIDATE_COLUMNS) + ")" for row in chunk)
                 inspire_retry_write_conflicts(
                     lambda values=values: self.spark.sql(
-                        f"MERGE INTO {self.table} AS t USING (VALUES {values}) AS s({names}) "
+                        f"MERGE INTO {self.ledger_table} AS t USING (VALUES {values}) AS s({names}) "
                         f"ON t.session_id = s.session_id AND t.candidate_id = s.candidate_id "
                         f"WHEN MATCHED THEN UPDATE SET * WHEN NOT MATCHED THEN INSERT *"),
                     f"the candidate rows of session {self.session_id}")
@@ -35309,7 +35742,7 @@ class InspireCandidateLedger:
         except Exception as error:
             self._pending = batch
             try:
-                self.owner.logger.warning(f"Candidate table {self.table} could not be written ({redact_error(error)}); rows stay buffered")
+                self.owner.logger.warning(f"Candidate table {self.ledger_table} could not be written ({redact_error(error)}); rows stay buffered")
             except Exception:
                 pass
 
@@ -38823,6 +39256,8 @@ class DatabricksInspire:
             out["excluded_by_feedback"] = list(self.excluded_by_feedback)
         if getattr(self, "value_tracking", None) is not None:
             out["value_tracking"] = list(self.value_tracking)
+        if getattr(self, "value_selection", None) is not None:
+            out["value_selection"] = self.value_selection
         if getattr(self, "ailogs_check", None) is not None:
             out["ailogs_check"] = dict(self.ailogs_check)
         if getattr(self, "best_of_best_outcome", None) is not None:
@@ -38839,7 +39274,7 @@ class DatabricksInspire:
         return out
 
     _V130_CATALOG_KEYS = ("discovery_type", "data_access", "usage_signals", "strategic_context", "strategy_coverage",
-                          "foundations", "delivery_order", "best_of_best", "quality_bar", "coverage_ledger")
+                          "foundations", "delivery_order", "best_of_best", "quality_bar", "coverage_ledger", "value_selection")
 
     def _doc_data_access(self) -> tuple:
         """(discovery type of the run, tables read). The type is "" for a catalog written before v1.3.0."""
@@ -40740,6 +41175,29 @@ class DatabricksInspire:
         self.logger.info(text + (f"; the final selection holds {inspire_plural(len(remaining), 'use case')}" if dropped else ""))
         return remaining
 
+    def _apply_value_selection(self, use_cases: list) -> list:
+        """R14: keep the must-haves and the greedy picks (pick order), then the strategic use cases; left-out ones leave the catalog."""
+        try:
+            result = inspire_value_selection(use_cases)
+            index = {(str(uc.get("use_case_key") or use_case_key(uc)), str(uc.get("No", ""))): uc for uc in use_cases}
+            for row in result["selected"] + result["strategic"] + result["left_out"]:
+                uc = index.get((row["use_case_key"], row["No"]))
+                if uc is not None:
+                    uc.update({"selection_section": row["section"], "selection_rank": row["rank"],
+                               "selection_label": row["label"], "selection_reason": row["reason"]})
+            kept = [index[(row["use_case_key"], row["No"])] for row in result["selected"] + result["strategic"]]
+            self.value_selection = result
+            reasons = Counter(row["reason"] for row in result["left_out"])
+            self.logger.info(f"[VALUE-SELECTION FIRED] must_have={sum(1 for r in result['selected'] if r['section'] == 'must_have')}, "
+                             f"selected={sum(1 for r in result['selected'] if r['section'] == 'selected')}, "
+                             f"strategic={len(result['strategic'])}, left_out={len(result['left_out'])}, "
+                             f"reasons={dict(reasons)}, stop={result['stop']['reason']}")
+            return kept
+        except Exception as selection_err:
+            self.logger.warning(f"Value selection unavailable: {redact_error(selection_err)}")
+            self.value_selection = None
+            return use_cases
+
     def _apply_value_estimates(self, use_cases: list) -> None:
         user_text = " ".join((str(getattr(self, "user_generation_instructions", "") or ""),
                               ", ".join(getattr(self, "user_business_priorities", None) or [])))
@@ -42467,9 +42925,9 @@ Start your response with the CSV header line: use_case_id,domain
         if not writer or not getattr(writer, "session_table", None):
             return None
         try:
-            rows = self.spark.sql(f"SELECT to_json(results_json) AS results_json FROM {writer.session_table} "
+            rows = self.spark.sql(f"SELECT to_json(results_json) AS saved_results FROM {writer.session_table} "
                                   f"WHERE session_id = {inspire_session_number(self.session_id)} LIMIT 1").collect()
-            raw = rows[0]["results_json"] if rows else None
+            raw = rows[0]["saved_results"] if rows else None
             results = json.loads(raw) if isinstance(raw, str) else (raw or {})
             executive = str(results.get("executive_summary") or "").strip()
             if not executive:
@@ -46453,10 +46911,10 @@ Start your response with the CSV header line: use_case_id,domain
                     all_use_cases = list(all_use_cases) + _pool_use_cases
                     if _pools["status"] != "off":
                         _reasons = Counter(row["reason"] for row in _pool_coverage if row["reason"])
-                        log_print(f"[LOSS-POOLS FIRED] {_pools['status']}: {len(_pools['pools'])} pools, "
-                                  f"{sum(1 for p in _pools['pools'] if p.get('material') is not False)} material, "
-                                  f"{sum(1 for row in _pool_coverage if row['candidates'])} covered ({len(_pool_use_cases)} new use cases), "
-                                  f"reasons {dict(_reasons)}, {len(_pools['skipped'])} skipped")
+                        log_print(f"[LOSS-POOLS FIRED] {_pools['status']}: {inspire_plural(len(_pools['pools']), 'pool')}, "
+                                  f"{implement_number_text(sum(1 for p in _pools['pools'] if p.get('material') is not False))} material, "
+                                  f"{implement_number_text(sum(1 for row in _pool_coverage if row['candidates']))} covered ({inspire_plural(len(_pool_use_cases), 'new use case')}), "
+                                  f"reasons {dict(_reasons)}, {implement_number_text(len(_pools['skipped']))} skipped")
                     self._rank_domains(_pools["status"])
                 except SparkWorkCancelled:
                     raise
@@ -46730,13 +47188,8 @@ Start your response with the CSV header line: use_case_id,domain
                 final_consolidated_use_cases = self._inject_unserved_named_requests(
                     final_consolidated_use_cases, _schema_for_quality, scoring_context
                 )
-                final_consolidated_use_cases, _selection_rejects = self._select_scored_use_cases(
-                    final_consolidated_use_cases, _schema_for_quality, scoring_context
-                )
-                InspireCandidateLedger.at(self, "advance", "Selection", final_consolidated_use_cases, state="eligible",
-                                          drop=lambda uc: "unmeasured" if str(uc.get("selection_drop_reason") or "").startswith("unscored")
-                                          else ("blocked" if uc.get("below_bar_gate") else "lower_marginal"),
-                                          ranks=list(range(1, len(final_consolidated_use_cases) + 1)))
+                final_consolidated_use_cases, _selection_rejects = self._select_scored_use_cases(final_consolidated_use_cases, _schema_for_quality, scoring_context)
+                self._advance_eligible(final_consolidated_use_cases)
                 self._regroup_themes_after_drops(final_consolidated_use_cases)
                 self._deep_calculate_shortlist(final_consolidated_use_cases, _schema_for_quality)
                 del _schema_for_quality
@@ -46831,7 +47284,14 @@ Start your response with the CSV header line: use_case_id,domain
             final_consolidated_use_cases = self._drop_unmeasurable_use_cases(final_consolidated_use_cases)
             self._apply_measure_swap_text(final_consolidated_use_cases)
             self._pin_user_named_use_cases(final_consolidated_use_cases)
+            self._apply_value_estimates(final_consolidated_use_cases)
+            final_consolidated_use_cases = self._apply_value_selection(final_consolidated_use_cases)
             final_consolidated_use_cases = self._finalize_portfolio_order(final_consolidated_use_cases)
+            if getattr(self, "value_selection", None):
+                _final_no = {use_case_key(uc): uc.get("No") for uc in final_consolidated_use_cases}
+                for _row in self.value_selection["long_list"]:
+                    if _row["use_case_key"] in _final_no and _row["section"] != "left_out":
+                        _row["No"] = _final_no[_row["use_case_key"]]
             self._plan_progress_use_cases(final_consolidated_use_cases)
             for uc in final_consolidated_use_cases:
                 uc.setdefault("use_case_key", use_case_key(uc))
@@ -46870,7 +47330,6 @@ Start your response with the CSV header line: use_case_id,domain
                         tables_involved, inspire_database=self.inspire_database, session_id=self.session_id
                     )
             self.logger.info(f"✅ Pre-computed Primary Table and Result Database for {inspire_plural(len(final_consolidated_use_cases), 'use case')}")
-            self._apply_value_estimates(final_consolidated_use_cases)
             kinded = [uc for uc in final_consolidated_use_cases if inspire_apply_use_case_kind(uc)]
             self.logger.info(f"[KIND-LINES FIRED] a kind and its 3 lines set on {implement_number_text(len(kinded))} of {inspire_plural(len(final_consolidated_use_cases), 'use case')}; "
                              f"kinds={dict(Counter(uc['use_case_kind'] for uc in kinded).most_common(10))}, "
@@ -47308,11 +47767,16 @@ Start your response with the CSV header line: use_case_id,domain
             hard_violations.append(f"Only {inspire_plural(total_domains, 'domain')}, minimum required: {min(3, total_use_cases)}")
         if total_domains > 25:
             hard_violations.append(f"🚨 CRITICAL: the domain count ({total_domains}) exceeds MAXIMUM 25 (HARD LIMIT) - THIS IS UNACCEPTABLE")
-        for domain in domain_usecases.keys():
-            word_count = len(str(domain).split())
-            if word_count != 1:
-                hard_violations.append(f"Domain '{domain}' has {inspire_plural(word_count, 'word')}, must be exactly 1 word")
         protected = self._protected_domains()
+        for domain in domain_usecases.keys():
+            if str(domain).strip().lower() in protected:
+                continue
+            problems = inspire_domain_name_check(str(domain), "domain")["problems"]
+            if "word_count" in problems or "empty" in problems:
+                word_count = len(str(domain).split())
+                hard_violations.append(f"Domain '{domain}' has {inspire_plural(word_count, 'word')}, must be exactly {inspire_plural(INSPIRE_DOMAIN_RULES['domain']['words'], 'word')}")
+            if "plural" in problems:
+                hard_violations.append(f"Domain '{domain}' is plural, must be singular")
         for domain, ucs in domain_usecases.items():
             count = len(ucs)
             if count < 4:
@@ -47962,8 +48426,8 @@ Only include entries for subdomains that need renaming. Start your response with
             for k, v in rename_mapping.items():
                 if isinstance(k, str) and isinstance(v, str) and ':::' in k:
                     new_name = " ".join(v.split())
-                    if len(new_name.split()) != 2:
-                        self.logger.warning(f"Subdomain merger: rejecting rename '{k}' → '{v}' (must be exactly 2 words)")
+                    if {"word_count", "empty"} & set(inspire_domain_name_check(new_name, "subdomain")["problems"]):
+                        self.logger.warning(f"Subdomain merger: rejecting rename '{k}' → '{v}' (must be exactly {inspire_plural(INSPIRE_DOMAIN_RULES['subdomain']['words'], 'word')})")
                         continue
                     sanitized[k] = new_name
                 else:
@@ -49199,8 +49663,8 @@ Only include entries for subdomains that need renaming. Start your response with
             for item in out.get("skipped") or []:
                 counts[item["reason"]] = counts.get(item["reason"], 0) + 1
             ok = sum(1 for card in out.get("cards") or [] if card.get("status") == "ok")
-            self.logger.info(f"[DEEP-CALC FIRED] {len(planned['plans'])} tables, {len(planned['plans'])} scans, {ok} cards ok, "
-                             f"{len(planned['unplanned'])} without a pool KPI, skipped by reason {counts or 'none'}")
+            self.logger.info(f"[DEEP-CALC FIRED] {inspire_plural(len(planned['plans']), 'table')}, {inspire_plural(len(planned['plans']), 'scan')}, {ok} cards ok, "
+                             f"{implement_number_text(len(planned['unplanned']))} without a pool KPI, skipped by reason {counts or 'none'}")
         except SparkWorkCancelled:
             raise
         except Exception as error:
@@ -49262,9 +49726,9 @@ Only include entries for subdomains that need renaming. Start your response with
                                              getattr(self, "domain_choices", None) or {}, loss_status)
             self.domain_ranking = ranking
             self.logger.info(
-                f"[DOMAIN-RANK FIRED] {len(ranking['domains'])} domains, deepened {ranking['deepened']}, suggested {ranking['suggested']}, "
-                f"{len(ranking['pairs'])} pairs, excluded {ranking['excluded']}, ranking currency {ranking['ranking_currency']}, "
-                f"{sum(1 for d in ranking['domains'] if d['score'] is None)} unknown")
+                f"[DOMAIN-RANK FIRED] {inspire_plural(len(ranking['domains']), 'domain')}, deepened {ranking['deepened']}, suggested {ranking['suggested']}, "
+                f"{inspire_plural(len(ranking['pairs']), 'pair')}, excluded {ranking['excluded']}, ranking currency {ranking['ranking_currency']}, "
+                f"{implement_number_text(sum(1 for d in ranking['domains'] if d['score'] is None))} unknown")
             return ranking
         except Exception as error:
             self.domain_ranking = None
@@ -52439,9 +52903,9 @@ Only include entries for subdomains that need renaming. Start your response with
 
                     # Validate subdomain naming (must be 2 words)
                     for subdomain in subdomain_usecases.keys():
-                        word_count = len(subdomain.split())
-                        if word_count != 2:
-                            violations.append(f"Subdomain '{subdomain}' has {inspire_plural(word_count, 'word')}, must be exactly 2 words")
+                        if {"word_count", "empty"} & set(inspire_domain_name_check(subdomain, "subdomain")["problems"]):
+                            word_count = len(subdomain.split())
+                            violations.append(f"Subdomain '{subdomain}' has {inspire_plural(word_count, 'word')}, must be exactly {inspire_plural(INSPIRE_DOMAIN_RULES['subdomain']['words'], 'word')}")
 
                     # Validate use cases per subdomain (minimum 2)
                     for subdomain, ucs in subdomain_usecases.items():
@@ -55196,6 +55660,11 @@ Only include entries for subdomains that need renaming. Start your response with
                                 f"the portfolio may be over-fragmented")
         return report
 
+    def _advance_eligible(self, use_cases: list) -> None:
+        InspireCandidateLedger.at(self, "advance", "Selection", use_cases, state="eligible", ranks=list(range(1, len(use_cases) + 1)),
+                                  drop=lambda uc: "unmeasured" if str(uc.get("selection_drop_reason") or "").startswith("unscored")
+                                  else ("blocked" if uc.get("below_bar_gate") else "lower_marginal"))
+
     def _regroup_themes_after_drops(self, use_cases: list) -> None:
         themed = [uc for uc in use_cases if uc.get("idea_theme")]
         if len(themed) < 20:
@@ -56945,7 +57414,7 @@ Only include entries for subdomains that need renaming. Start your response with
                          f"{implement_number_text(len(result['challenger_dropped']))} dropped (cap {INSPIRE_DOMAIN_MAX_CHALLENGERS}); "
                          f"{inspire_plural(len(result['edges']), 'edge')} (" + ", ".join(
                              f"{by_source.get(s, 0)} {s}" for s in INSPIRE_DOMAIN_EDGE_WEIGHTS) + f"); "
-                         f"{inspire_plural(len(result['unattached']), 'table')} with no join; "
+                         f"{inspire_plural(len(result['unattached']), 'table')} unattached; "
                          f"skip the domain step: {result['skip_domain_step']}")
         return batches
 
@@ -61497,7 +61966,7 @@ class JobLauncher:
         base = len(PROMPT_TEMPLATES["MATCH_PIECES_PROMPT"]) + longest + 5000
         groups = [columns] if len(self._match_markdown(columns)) + base <= limit else self._split_columns_to_fit_context(columns, base, limit)
         if len(groups) > 1:
-            log_print(f"🔎 [MATCH-CONTEXT] The metadata does not fit one prompt; each use case is matched against {len(groups)} batches of it")
+            log_print(f"🔎 [MATCH-CONTEXT] The metadata does not fit one prompt; each use case is matched against {inspire_plural(len(groups), 'batch', 'batches')} of it")
         batches = []
         for group in groups:
             by_table = {}
@@ -66230,8 +66699,8 @@ class JobLauncher:
         tables = [_implement_plain_table(t.get("identifier")) for t in (space.get("data_sources") or {}).get("tables") or []]
         aliases = implement_genie_aliases(list(allowed or ()) + tables)
         problems, failed, ran_ok = [], [], 0
-        parts = []
-        checks = implement_genie_space_checks(space, {t.lower(): aliases[t.lower()] for t in tables}, result_table, parts)
+        checks = implement_genie_space_checks(space, {t.lower(): aliases[t.lower()] for t in tables}, result_table)
+        parts = list(getattr(checks, "parts", ())) + [None] * len(checks)
         for check, part in zip(checks, parts):
             try:
                 rows = self._implement_ran_query(ran, check["sql"], check.get("limit", 1 if check.get("expect") else 20), fill=False)
@@ -71162,21 +71631,21 @@ class JobLauncher:
         return warnings, notes
 
     def _implement_genie_notebook_only(self, key: tuple, carried: dict, asset_status: dict) -> str:
-        # REQ-578: the per-use-case Genie code notebook, written by the writer Generate Use Cases used, for this use case only.
+        # REQ-578: the per-use-case Databricks AI notebook, written by the writer Generate Use Cases used, for this use case only.
         uc_id = key[1]
-        self._implement_update(key, status="filling", status_message="writing the Genie code notebook of this use case",
+        self._implement_update(key, status="filling", status_message="writing the Databricks AI notebook of this use case",
                                asset_status=asset_status, **carried)
         row = self._implement_use_case_row(key[0], uc_id)
         if row is None:
             raise ImplementBlocked("this use case is not in the tracking table of its session, so there is no notebook to write")
-        step = self._implement_emit(uc_id, "Notebook", "writing the Genie code notebook of this use case", "started")
+        step = self._implement_emit(uc_id, "Notebook", "writing the Databricks AI notebook of this use case", "started")
         regenerated = self._regenerate_genie_for_flagged_rows([row], "Implement", notebook_root=self._implement_notebooks_dir(key[0]))
         if not regenerated:
-            raise RuntimeError("the Genie code notebook could not be written")
+            raise RuntimeError("the Databricks AI notebook could not be written")
         self._merge_regenerated_ucs_into_tracking(regenerated)
-        self._implement_emit(uc_id, "Notebook", "Genie code notebook written", "ended_success", step_id=step)
-        self._implement_update(key, status="ready", status_message="the Genie code notebook is written", asset_status=asset_status, **carried)
-        self._implement_emit(uc_id, "Done", "the Genie code notebook is written", "ended_success", {"spec_version": key[2], "assets": asset_status})
+        self._implement_emit(uc_id, "Notebook", "Databricks AI notebook written", "ended_success", step_id=step)
+        self._implement_update(key, status="ready", status_message="the Databricks AI notebook is written", asset_status=asset_status, **carried)
+        self._implement_emit(uc_id, "Done", "the Databricks AI notebook is written", "ended_success", {"spec_version": key[2], "assets": asset_status})
         return "ready"
 
     def _implement_uninstall(self, key: tuple, carried: dict, asset_status: dict) -> str:

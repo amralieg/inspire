@@ -99,7 +99,8 @@ def test_a_kpi_over_a_row_filtered_table_or_metric_view_is_not_measured_and_show
     unread = ns["implement_protection_unread"]("PERMISSION_DENIED")
     obj, reads = _discover(ns, {"main.s.orders": filtered, "main.s.plain": plain, "main.s.sales_mv": unread})
     measured = []
-    obj.deep_evidence = types.SimpleNamespace(max_kpi_baselines=10, measure_kpi=lambda spec: measured.append(spec["query"]) or 5.0)
+    obj.deep_evidence = types.SimpleNamespace(max_kpi_baselines=10, measure_kpi=lambda spec: measured.append(spec["query"]) or 5.0,
+                                              measure_kpi_guards=lambda spec, scopes=None: {"status": "ok"})
     obj._ai_gate = lambda: types.SimpleNamespace(share_measures=True)
     ucs = [{"KPIs": [{"name": "Revenue", "computable": True, "query": "SELECT 1", "table": "main.s.orders"},
                      {"name": "Margin", "computable": True, "query": "SELECT 2", "metric_view": "main.s.sales_mv"},

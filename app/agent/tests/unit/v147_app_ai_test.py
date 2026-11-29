@@ -268,7 +268,7 @@ def test_the_run_summary_reads_the_latest_row_for_the_use_case_with_its_ai_categ
     assert out["run"] == dict({k: RUN[k] for k in shell_core.RUN_SUMMARY_FIELDS}, unit="USD")
     assert out["categories"] == {"ai_cat_driver": {"meaning": "what moved the record", "values": ["Price", "Volume"]}}
     (sql, params), = [(q, p) for q, p in ws.queries("loss_desk_out_summary") if "AS `stamp_us`" not in q]
-    assert sql == SUMMARY_SQL and params == [{"name": "p0", "value": "N01-U05", "type": "STRING"}]
+    assert sql == SUMMARY_SQL and params == [{"name": "p0", "value": "AI01-UC05", "type": "STRING"}]
 
 
 def test_the_run_summary_always_reads_delta(tmp_path):

@@ -96,7 +96,7 @@ def test_outer_gate_json_mode_opens_for_every_output_language(source):
 
 def test_outer_gate_main_flow_opens_for_every_output_language(source):
     """Main-flow parallel-doc-gen gate opens whenever there are target languages."""
-    assert "        if final_consolidated_use_cases and target_langs:\n" in source, (
+    assert "        if final_consolidated_use_cases and target_langs and not _defer_artifacts:\n" in source, (
         "main-flow outer gate must open on target_langs alone")
 
 
