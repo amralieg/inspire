@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ListChecks } from 'lucide-react';
-import { cancelRun, listRuns, startRun } from '../lib/runPlanClient';
+import { cancelRun, listRuns, promptCacheText, startRun } from '../lib/runPlanClient';
 import Button from '../components/ui/Button';
 import UiPageHeader from '../components/ui/PageHeader';
 import { FRAME } from '../lib/layout';
@@ -34,6 +34,7 @@ function RunRow({ run, busy, onOpen, onStart, onCancel }) {
       <span className="min-w-0 flex-1">
         <span className="block font-semibold text-text-primary">{run.domain || run.plan_id}</span>
         <span className={`block ${STATE_TONE[state] || 'text-text-secondary'}`}>{STATE_LABEL[state] || state}</span>
+        {run.cache && <span data-prompt-cache="" className="block text-text-secondary">{promptCacheText(run.cache)}</span>}
         {missing.length > 0 && (
           <span data-run-missing="" className="block text-warning-fg">
             Missing tables: {missing.map((t) => <code key={t} className="me-1">{t}</code>)}

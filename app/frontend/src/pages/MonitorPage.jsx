@@ -43,6 +43,7 @@ import TechnicalDetails, { PlainMessage } from '../components/TechnicalDetails';
 import BusyNote from '../components/BusyNote';
 import { withStartDeadline } from '../lib/startDeadline';
 import { aiWording } from '../lib/aiWording';
+import { promptCacheText, sessionCache } from '../lib/runPlanClient';
 
 // Run lifecycle phases
 const PHASE_PENDING = 'PENDING';
@@ -62,6 +63,16 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   const [recordWaiting, setRecordWaiting] = useState(false);
   const [runUnrecorded, setRunUnrecorded] = useState(false);
   const unrecordedSinceRef = useRef(null);
+  // REQ-592: the prompt-cache line of this session (null: no ledger rows, no line); a failed read leaves the line off.
+  const [promptCache, setPromptCache] = useState(null);
+  useEffect(() => {
+    if (!sessionId || showcase || !inspireDatabase || !warehouseId) { setPromptCache(null); return undefined; }
+    let alive = true;
+    const read = () => sessionCache(sessionId, { token, databricksHost, inspireDatabase, warehouseId }).then((c) => { if (alive) setPromptCache(c); }).catch(() => {});
+    read();
+    const timer = setInterval(read, 30000);
+    return () => { alive = false; clearInterval(timer); };
+  }, [sessionId, showcase, inspireDatabase, warehouseId, token, databricksHost]);
   const [sent, setSent] = useState('');
   const [again, setAgain] = useState({ busy: false, error: '' });
   const [runPhase, setRunPhase] = useState(PHASE_PENDING);
@@ -407,6 +418,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   return (
     <div className="w-full">
       <MonitorHero state={heroState} subtitle="Follow Inspire as it reads your data and writes your use cases." primary={heroPrimary} menuItems={menuItems}>
+      {promptCache && <p data-prompt-cache="" className="mb-3 text-caption text-text-secondary">{promptCacheText(promptCache)}</p>}
       {launchNotes.length > 0 && (
         <ul role="note" aria-label="What Inspire changed to start this run" data-testid="launch-notes"
           className="mb-6 rounded-xl border border-warning/30 bg-warning-bg px-4 py-3 space-y-1 text-sm text-warning-fg">

@@ -8,9 +8,11 @@
 // A run is launched through deps.launchRun (the launch form's own checks and job). The job gets 14_session_id and one "- RUN PLAN: <plan_id>" line
 // in 08_generation_instructions; the plan itself stays in the store and is never sent inline. At most MAX_RUNNING runs run per session.
 const schema = require('../../shared/run_plan.schema.json');
+const { isMissingColumnError } = require('./inspireImplement');
 
 const MAX_RUNNING = 2;
 const TABLE = '__inspire_run_plans';
+const LEDGER = '__inspire_step_ledger';
 const LINE = '- RUN PLAN: ';
 const ENDED_STATE = { SUCCESS: 'done', CANCELED: 'cancelled', CANCELLED: 'cancelled' };
 const ENDED = new Set(['TERMINATED', 'INTERNAL_ERROR', 'SKIPPED']);
@@ -58,11 +60,30 @@ function tableOf(inspireDatabase) {
 }
 const isMissingTable = (err) => /TABLE_OR_VIEW_NOT_FOUND|does not exist|cannot be found/i.test(String((err && err.message) || ''));
 const str = (name, value) => ({ name, value: value == null ? null : String(value), type: 'STRING' });
+const UNKNOWN_CACHE = { hit_pct: null, saved_usd: null };
+const finite = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+
+// REQ-592: the prompt-cache figures of a session, from the step ledger the agent writes (cache_read_tokens, cache_write_tokens, cache_saved_usd, and tokens_in =
+// uncached input). Rows whose counts are estimates, or whose cache columns are NULL, are left out of the sums: no such row means unknown.
+function ledgerStatement(inspireDatabase, sessions) {
+  const parts = text(inspireDatabase).split('.');
+  const table = `\`${parts[0]}\`.\`${parts[1]}\`.\`${LEDGER}\``;
+  const real = '(tokens_estimated IS NOT TRUE AND cache_read_tokens IS NOT NULL)';
+  const names = sessions.map((_, i) => `:s${i}`).join(', ');
+  return {
+    table,
+    sql: `SELECT CAST(session_id AS STRING) AS session_id, COUNT(*) AS n_rows, SUM(CASE WHEN ${real} THEN cache_read_tokens END) AS cache_read, `
+      + `SUM(CASE WHEN ${real} THEN COALESCE(tokens_in, 0) + cache_read_tokens + COALESCE(cache_write_tokens, 0) END) AS input_total, `
+      + `SUM(CASE WHEN ${real} THEN cache_saved_usd END) AS saved_usd FROM ${table} WHERE CAST(session_id AS STRING) IN (${names}) GROUP BY session_id`,
+    parameters: sessions.map((s, i) => str(`s${i}`, s)),
+  };
+}
 
 function createRunPlans(deps) {
   let chain = Promise.resolve();
   const serial = (work) => { const run = chain.then(work, work); chain = run.catch(() => {}); return run; };
   const now = () => (deps.now ? deps.now() : new Date());
+  const ledgerMissing = new Set(); // one memo per ledger table: its cache columns (or the table) are not there yet
 
   const sql = async (ctx, owner, statement, parameters) => {
     const req = ctx.reqFor(owner || null);
@@ -201,6 +222,36 @@ function createRunPlans(deps) {
     return { session_id: runs[0].plan.session_id, runs: after.filter((r) => seen.has(r.plan_id)).map((r) => ({ plan_id: r.plan_id, status: r.status, job_run_id: r.job_run_id ?? null })) };
   });
 
+  // One aggregate query per page load for every listed session (and the one asked for): { session_id: { hit_pct, saved_usd } }, absent for 0 rows.
+  async function cacheOf(ctx, sessions) {
+    const ids = [...new Set(sessions.filter(Boolean))].sort();
+    const out = {};
+    if (!ids.length) return out;
+    const stmt = ledgerStatement(ctx.inspireDatabase, ids);
+    if (!ledgerMissing.has(stmt.table)) {
+      try {
+        for (const r of deps.sqlResultToObjects(await sql(ctx, null, stmt.sql, stmt.parameters))) {
+          const read = finite(r.cache_read);
+          const total = finite(r.input_total);
+          const saved = finite(r.saved_usd);
+          out[String(r.session_id)] = total && read != null ? { hit_pct: Math.round((read / total) * 100), saved_usd: saved } : { ...UNKNOWN_CACHE };
+        }
+        return out;
+      } catch (err) {
+        if (!isMissingTable(err) && !isMissingColumnError(err)) console.warn(`run plan cache read failed: ${String((err && err.message) || err).slice(0, 200)}`);
+        else ledgerMissing.add(stmt.table);
+      }
+    }
+    for (const id of ids) out[id] = { ...UNKNOWN_CACHE };
+    return out;
+  }
+
+  async function listAll(ctx) {
+    const runs = await list(ctx);
+    const cache = await cacheOf(ctx, [...runs.map((r) => r.session_id), ctx.sessionId]);
+    return { runs: runs.map((r) => ({ ...r, cache: cache[r.session_id] || null })), cache };
+  }
+
   async function list(ctx) {
     const mineRows = (await rows(ctx)).filter((r) => lower(r.owner) === lower(ctx.owner) && (!ctx.sessionId || r.session_id === ctx.sessionId)).sort(byPlan);
     return Promise.all(mineRows.map(async (r) => {
@@ -215,7 +266,7 @@ function createRunPlans(deps) {
     }));
   }
 
-  return { tick, start, cancel, launch, list, validatePlan };
+  return { tick, start, cancel, launch, list, listAll, validatePlan };
 }
 
 // ---- routes ---------------------------------------------------------------------------------------------------------------------------
@@ -238,7 +289,7 @@ function registerRunPlanRoutes(app, deps, { requireToken, appReqFor, person, def
   const handle = (work) => async (req, res) => {
     try { res.json(await work(req)); } catch (err) { sendFailure(res, err); }
   };
-  app.get('/api/inspire/runplans', requireToken, handle(async (req) => ({ runs: await plans.list(await ctxOf(req, { sessionId: text(req.query && req.query.session_id) })) })));
+  app.get('/api/inspire/runplans', requireToken, handle(async (req) => plans.listAll(await ctxOf(req, { sessionId: text(req.query && req.query.session_id) }))));
   app.post('/api/inspire/runplans/launch', requireToken, handle(async (req) => {
     const b = req.body || {};
     return plans.launch(await ctxOf(req, { runs: b.runs, params: b.params && typeof b.params === 'object' ? { ...b.params, '02_inspire_database': text(b.inspire_database) } : { '02_inspire_database': text(b.inspire_database) },

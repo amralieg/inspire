@@ -67,7 +67,15 @@ test('T-592-UI-02: a known rate with an unknown price says "$ saved unknown"; a 
 });
 
 test('T-592-UI-01: the Monitor header of a session shows the same Prompt cache line (must-fail on the base)', async () => {
-  const ui = await openUi('monitor', {}, '', { mount: mountRuns({ 42: { hit_pct: 60, saved_usd: 0.42 } }) });
+  const mount = (app) => {
+    mountRuns({ 42: { hit_pct: 60, saved_usd: 0.42 } })(app);
+    app.get('/api/inspire/session', (_req, res) => res.json({ session: null }));
+    app.get('/api/inspire/steps', (_req, res) => res.json({ steps: [] }));
+    app.get('/api/inspire/match/result', (_req, res) => res.json({ state: 'none' }));
+    app.get('/api/run/777/cancel', (_req, res) => res.json({ ok: true }));
+    app.get('/api/run/777', (_req, res) => res.json({ run_id: 777, life_cycle_state: 'RUNNING', result_state: null, state_message: '', tasks: [] }));
+  };
+  const ui = await openUi('monitor', {}, '', { mount });
   const { page } = ui;
   try {
     await page.locator('[data-prompt-cache]').waitFor({ timeout: 15000 });
