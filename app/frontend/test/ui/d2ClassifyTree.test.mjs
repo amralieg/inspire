@@ -1,0 +1,103 @@
+// d2 acceptance (REQ-587 W4, T-587-UI-04): the pure tree logic. Totals "N in, M out, Overrides: K", overrides, the 0-table warning and the
+// export to the plan's exclusions shape (G2). Written by the d2 planner; the d2 builder may not edit this file.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+const load = async () => {
+  try { return await import('../../src/lib/classifyTree.js'); } catch (err) { assert.fail(`src/lib/classifyTree.js is missing or broken: ${err.message}`); return null; }
+};
+
+const t = (schema, name, inn, reason = 'Business table', extra = {}) => ({ level: 'table', name, fqn: `${schema}.${name}`, in: inn, reason, tables: 1, ...extra });
+// main: sales (orders in, copy out, mystery unsure kept) and audit (excluded, 2 tables); empty: a business catalog whose only schema is technical.
+const RESULT = {
+  partial: false,
+  catalogs: [
+    { level: 'catalog', name: 'main', fqn: 'main', env: 'prod', kind: 'business', in: true, reason: 'Production business catalog', tables: 5, children: [
+      { level: 'schema', name: 'sales', fqn: 'main.sales', kind: 'business', in: true, reason: 'Business schema', tables: 3, children: [
+        t('main.sales', 'orders', true), t('main.sales', 'order_copy', false, 'Dev or test copy'), t('main.sales', 'mystery', true, 'unsure, kept', { unsure: true }),
+      ] },
+      { level: 'schema', name: 'audit', fqn: 'main.audit', kind: 'technical', in: false, reason: 'Technical schema', tables: 2, children: [
+        t('main.audit', 'a1', false, 'Schema left out', { inherited: true }), t('main.audit', 'a2', false, 'Schema left out', { inherited: true }),
+      ] },
+    ] },
+    { level: 'catalog', name: 'sandbox', fqn: 'sandbox', env: 'dev', kind: 'business', in: false, reason: 'Dev, test or sandbox catalog', tables: 1, children: [
+      { level: 'schema', name: 'dev1', fqn: 'sandbox.dev1', in: false, reason: 'Catalog left out', inherited: true, tables: 1, children: [
+        t('sandbox.dev1', 'd1', false, 'Catalog left out', { inherited: true }),
+      ] },
+    ] },
+    { level: 'catalog', name: 'solo', fqn: 'solo', env: 'prod', kind: 'business', in: true, reason: 'Production business catalog', tables: 1, children: [
+      { level: 'schema', name: 'logs', fqn: 'solo.logs', kind: 'technical', in: false, reason: 'Technical schema', tables: 1, children: [
+        t('solo.logs', 'l1', false, 'Schema left out', { inherited: true }),
+      ] },
+    ] },
+  ],
+};
+
+test('T-587-UI-04: the totals line counts tables in and out and starts at zero overrides (must-fail on the base)', async () => {
+  const L = await load();
+  const e = L.evaluateTree(RESULT, {});
+  assert.equal(L.totalsLine(e.totals), '2 in, 5 out, Overrides: 0');
+});
+
+test('T-587-UI-04: every node has an effective in/out and a reason; an out node under an out parent says so (must-fail on the base)', async () => {
+  const L = await load();
+  const e = L.evaluateTree(RESULT, {});
+  const all = [];
+  const walk = (ns) => ns.forEach((n) => { all.push(n); walk(n.children || []); });
+  walk(e.nodes);
+  assert.ok(all.length >= 13);
+  for (const n of all) assert.ok(typeof n.reason === 'string' && n.reason.length > 0, `${n.fqn} has a reason`);
+  const mystery = all.find((n) => n.fqn === 'main.sales.mystery');
+  assert.equal(mystery.in, true);
+  assert.equal(mystery.reason, 'unsure, kept');
+});
+
+test('T-587-UI-04: an override updates the totals at once; including a table includes its schema and catalog; K counts the overrides (must-fail on the base)', async () => {
+  const L = await load();
+  let o = L.setNode(RESULT, {}, 'main.sales.orders', false);
+  assert.equal(L.totalsLine(L.evaluateTree(RESULT, o).totals), '1 in, 6 out, Overrides: 1');
+  o = L.setNode(RESULT, o, 'main.sales.order_copy', true);
+  assert.equal(L.totalsLine(L.evaluateTree(RESULT, o).totals), '2 in, 5 out, Overrides: 2');
+  o = L.setNode(RESULT, o, 'sandbox.dev1.d1', true);
+  const e = L.evaluateTree(RESULT, o);
+  assert.equal(L.totalsLine(e.totals), '3 in, 4 out, Overrides: 5', 'the table, its schema and its catalog are switched in');
+  o = L.setNode(RESULT, o, 'main.sales.order_copy', false);
+  assert.equal(L.evaluateTree(RESULT, o).totals.overrides, 4, 'putting a node back to the classifier state removes its override');
+});
+
+test('T-587-UI-04: excluding a catalog takes its tables out; including it again brings back the classified ones (must-fail on the base)', async () => {
+  const L = await load();
+  const o = L.setNode(RESULT, {}, 'main', false);
+  assert.equal(L.totalsLine(L.evaluateTree(RESULT, o).totals), '0 in, 7 out, Overrides: 1');
+  const back = L.setNode(RESULT, o, 'main', true);
+  assert.equal(L.totalsLine(L.evaluateTree(RESULT, back).totals), '2 in, 5 out, Overrides: 0');
+});
+
+test('T-587-UI-04: a business catalog left with 0 tables gets a warning, a catalog with tables does not (must-fail on the base)', async () => {
+  const L = await load();
+  const base = L.evaluateTree(RESULT, {});
+  assert.deepEqual(base.warnings.map((w) => w.fqn), ['solo'], 'solo is a business catalog with 0 tables left; the dev catalog is expected to be empty');
+  assert.match(base.warnings[0].text, /solo/);
+  assert.match(base.warnings[0].text, /0 tables/);
+  const fixed = L.evaluateTree(RESULT, L.setNode(RESULT, {}, 'solo.logs.l1', true));
+  assert.deepEqual(fixed.warnings, []);
+  const emptied = L.evaluateTree(RESULT, L.setNode(RESULT, {}, 'main', false));
+  assert.ok(emptied.warnings.some((w) => w.fqn === 'main'), 'a user excluding a business catalog sees the warning too');
+});
+
+test('T-587-UI-04: the export is the G2 exclusions shape, topmost excluded nodes only, user exclusions flagged (must-fail on the base)', async () => {
+  const L = await load();
+  const out = L.exportExclusions(RESULT, L.setNode(RESULT, {}, 'main.sales.orders', false));
+  const key = (e) => e.node;
+  assert.deepEqual(out.map(key).sort(), ['main.audit', 'main.sales.order_copy', 'main.sales.orders', 'sandbox', 'solo.logs']);
+  for (const e of out) {
+    assert.deepEqual(Object.keys(e).filter((k) => !['node', 'level', 'reason', 'overridden_by_user'].includes(k)), [], 'only G2 keys');
+    assert.ok(e.reason.length > 0);
+    assert.ok(['catalog', 'schema', 'table'].includes(e.level));
+  }
+  assert.equal(out.find((e) => e.node === 'main.sales.orders').overridden_by_user, true);
+  assert.ok(!out.find((e) => e.node === 'sandbox').overridden_by_user);
+  assert.equal(out.find((e) => e.node === 'sandbox').level, 'catalog');
+  const included = L.exportExclusions(RESULT, L.setNode(RESULT, {}, 'main.sales.order_copy', true));
+  assert.ok(!included.some((e) => e.node === 'main.sales.order_copy'), 'a node the user switched in is not an exclusion');
+});

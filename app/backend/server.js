@@ -68,6 +68,7 @@ const { registerMatchRoutes } = require('./lib/matchRoutes');
 const { registerRunPlanRoutes } = require('./lib/runPlans');
 const { registerScopeDomainsRoute } = require('./lib/scopeDomains');
 const { registerScopeAssignRoute } = require('./lib/scopeAssign');
+const { registerScopeClassifyRoute } = require('./lib/scopeClassify');
 const { registerCandidateRoutes } = require('./lib/candidateRoutes');
 const { createLabelProgress, registerLabelProgressRoute } = require('./lib/labelProgress');
 const { loadSessionList, loadSessionOverviews, sessionListCap, SESSION_LIST_CAP } = require('./lib/reviewFigures');
@@ -3679,6 +3680,7 @@ registerWizPlanRoutes(app, wizDeps);
 registerMatchRoutes(app, wizDeps);
 registerScopeDomainsRoute(app, wizDeps);
 registerScopeAssignRoute(app, wizDeps);
+registerScopeClassifyRoute(app, wizDeps);
 registerCandidateRoutes(app, wizDeps);
 // d6 (REQ-587): the run plan store and launcher queue. The timer, and a run of someone else, use a request of the App's own that names the owner as the launcher.
 async function wizCancelRun(req, runId) {

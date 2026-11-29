@@ -272,6 +272,9 @@ const WIZ_STEPS = { links: LinksStep, find: FindDataStep, plan: PlanStep, usecas
 // REQ-587 W6: the glob keeps the bundle building before DomainsStep.jsx exists (the test then fails on the missing step).
 const DOMAINS_STEP = Object.values(import.meta.glob('../../src/components/startWizard/DomainsStep.jsx', { eager: true }))[0]?.default || null;
 if (DOMAINS_STEP) WIZ_STEPS.domains = DOMAINS_STEP;
+// d2 (REQ-587 W4): the classification tree step is opened by id when its file exists (a glob never fails on a missing file).
+const TREE_STEP = Object.values(import.meta.glob('../../src/components/startWizard/ClassifyTreeStep.jsx', { eager: true }))[0]?.default;
+if (TREE_STEP) WIZ_STEPS.tree = TREE_STEP;
 export const WIZ_HARNESS_PARAMS = { '00_business_name': 'Example Co', '01_uc_metadata': 'main', '04_table_election': 'All Tables', '02_operation_hint': '', '05_discovery_type': 'Standard', '06_use_cases_quality': 'Standard',
   '14_session_id': '', '15_operation': 'Discover Use Cases' };
 
