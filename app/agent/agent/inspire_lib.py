@@ -35652,8 +35652,29 @@ class PipelineStepRun:
         return False
 
 
+def inspire_run_plan_order(plan):
+    """REQ-587 G5: the plan's order number (>= 1), or None for a run with no plan."""
+    try:
+        order = int((plan or {}).get("order"))
+    except (TypeError, ValueError):
+        return None
+    return order if order >= 1 else None
+
+
+def inspire_run_plan_token(plan) -> str:
+    """REQ-587 G5: the plan id as a file-safe token; empty for a run with no plan."""
+    plan_id = str((plan or {}).get("plan_id") or "").strip()
+    return re.sub(r"[^A-Za-z0-9._-]+", "_", plan_id).strip("._-")
+
+
+def inspire_run_scoped_folder(base: str, plan) -> str:
+    """REQ-587 G5: a planned run writes its artifacts in its own sub-folder, so two runs of one session never write one path."""
+    token = inspire_run_plan_token(plan)
+    return os.path.join(base, f"plan_{token}") if token else base
+
+
 class AtomicWriter:
-    def __init__(self, spark, logger, inspire_database: str, session_id: int, widget_values: dict = None):
+    def __init__(self, spark, logger, inspire_database: str, session_id: int, widget_values: dict = None, run_plan: dict = None):
         import os
         import threading
         import tempfile
@@ -35662,9 +35683,13 @@ class AtomicWriter:
         self.inspire_database = (inspire_database or "").strip()
         self.session_id = int(session_id)
         self.widget_values = widget_values or {}
+        self.run_plan = run_plan if isinstance(run_plan, dict) and inspire_run_plan_token(run_plan) else None
+        self.job_run_id = current_job_run_id()
         self.enabled = bool(self.inspire_database)
         database_sql = inspire_quote_qualified_name(self.inspire_database)
         self.session_table = f"{database_sql}.__inspire_session" if self.enabled else ""
+        self.run_plans_table = f"{database_sql}.__inspire_run_plans" if self.enabled else ""
+        _spool_stem = f"session_{self.session_id}" + (f"_plan_{inspire_run_plan_token(self.run_plan)}" if self.run_plan else "")
         self.steps_table = f"{database_sql}.__inspire_step" if self.enabled else ""
         self.lock_table = f"{database_sql}.__inspire_lock" if self.enabled else ""
         self._lock_holder = f"|run={current_job_run_id()}|holder={uuid.uuid4().hex}"
@@ -35694,11 +35719,11 @@ class AtomicWriter:
         self._session_writer = None
         if self.enabled:
             self._spool_path = b17_writable_file(
-                os.path.join(tempfile.gettempdir(), "inspire_atomic_writer", f"session_{self.session_id}.jsonl"),
+                os.path.join(tempfile.gettempdir(), "inspire_atomic_writer", f"{_spool_stem}.jsonl"),
                 "inspire_atomic_writer_", self.logger)
             self._spool_offset = os.path.getsize(self._spool_path)
             self._ailogs_spool_path = b17_writable_file(
-                os.path.join(tempfile.gettempdir(), "inspire_atomic_writer", f"session_{self.session_id}_ailogs.jsonl"),
+                os.path.join(tempfile.gettempdir(), "inspire_atomic_writer", f"{_spool_stem}_ailogs.jsonl"),
                 "inspire_atomic_writer_ailogs_", self.logger)
             self._ailogs_offset = os.path.getsize(self._ailogs_spool_path)
             self._session_writer = SessionMutationWriter(self.spark, self.session_table, self.session_id, self.logger)
@@ -36074,6 +36099,20 @@ class AtomicWriter:
                                 f"({redact_error(error)}); the Generate run keeps any existing row as it is")
             return True
 
+    def set_run_plan_status(self, status: str) -> bool:
+        """REQ-587 G5: the agent sets running, done or failed on its own plan row only (plan_id and session_id of this run)."""
+        if not self.enabled or not self.run_plan:
+            return True
+        if status not in ("running", "done", "failed"):
+            raise ValueError(f"the agent never sets the plan status {status!r}")
+        job = str(self.job_run_id or "").strip()
+        job_sql = job if job.isdigit() else "job_run_id"
+        return self._execute_session_write(
+            f"UPDATE {self.run_plans_table} SET status = '{status}', job_run_id = {job_sql}, updated_at = TIMESTAMP('{self._utc_now_str()}') "
+            f"WHERE plan_id = {inspire_sql_literal(str(self.run_plan['plan_id']))} "
+            f"AND session_id = {inspire_sql_literal(str(self.run_plan.get('session_id') or self.session_id))}",
+            tag=f"run_plan_{status}", wait=True)
+
     def initialize_session(self):
         if not self.enabled:
             self._console_log("inspire_database not provided; running in console-only mode")
@@ -36082,7 +36121,7 @@ class AtomicWriter:
         ts = self._utc_now_str()
         inspire_json = inspire_sql_literal(self._safe_json_str({}))
         col_map = self._widget_to_columns_map()
-        if (col_map["operation_mode"] in INSPIRE_ATTACHING_OPERATIONS or col_map["json_file_path"]) and self._session_row_exists():
+        if (col_map["operation_mode"] in INSPIRE_ATTACHING_OPERATIONS or col_map["json_file_path"] or self.run_plan) and self._session_row_exists():
             self.attached_to_existing_session = True
             self._execute_session_write(
                 f"UPDATE {self.session_table} SET last_updated = TIMESTAMP('{ts}') WHERE session_id = {self.session_id}",
@@ -36090,6 +36129,7 @@ class AtomicWriter:
             self.logger.info(f"[SESSION-ATTACH FIRED] {col_map['operation_mode']} on existing session {self.session_id}: its row keeps "
                              "its results, settings, creation time and completion; this run only updates last_updated")
             self._session_ready = True
+            self.set_run_plan_status("running")
             return
         missing_columns = getattr(self, "_session_missing_columns", None) or set()
         missing = [k for k in col_map if k.lower() in missing_columns]
@@ -36106,6 +36146,15 @@ class AtomicWriter:
         widget_col_insert_names = ", ".join(col_map.keys())
         widget_col_insert_vals = ", ".join(f"source.{k}" for k in col_map.keys())
 
+        matched_clause = "" if self.run_plan else f"""WHEN MATCHED THEN UPDATE SET
+            {widget_col_update},
+            target.processing_status = source.processing_status,
+            target.completed_percent = source.completed_percent,
+            target.create_at = source.create_at,
+            target.last_updated = source.last_updated,
+            target.completed_on = source.completed_on,
+            target.inspire_json = source.inspire_json,
+            target.results_json = source.results_json"""
         merge_sql = f"""
         MERGE INTO {self.session_table} AS target
         USING (
@@ -36121,15 +36170,7 @@ class AtomicWriter:
                 parse_json({inspire_json}) AS results_json
         ) AS source
         ON target.session_id = {self.session_id} AND target.session_id = source.session_id
-        WHEN MATCHED THEN UPDATE SET
-            {widget_col_update},
-            target.processing_status = source.processing_status,
-            target.completed_percent = source.completed_percent,
-            target.create_at = source.create_at,
-            target.last_updated = source.last_updated,
-            target.completed_on = source.completed_on,
-            target.inspire_json = source.inspire_json,
-            target.results_json = source.results_json
+        {matched_clause}
         WHEN NOT MATCHED THEN INSERT (
             session_id, {widget_col_insert_names},
             processing_status, completed_percent, create_at, last_updated, completed_on,
@@ -36146,6 +36187,7 @@ class AtomicWriter:
                 f"Inspire session {self.session_id} could not be recorded in {self.session_table}, so the Inspire App "
                 f"would not see this run: {self.session_write_failure('initialize')}")
         self._session_ready = True
+        self.set_run_plan_status("running")
         self._console_log("session initialized and persisted", force=True)
 
     def update_session_prompt_context(self, context_fields: dict):
@@ -36524,7 +36566,7 @@ class AtomicWriter:
             time.sleep(0.1)
 
     def _update_session_ready(self, ts: str):
-        if self.attached_to_existing_session or getattr(self, "session_finalized", False):
+        if self.attached_to_existing_session or self.run_plan or getattr(self, "session_finalized", False):
             self._execute_session_write(
                 f"UPDATE {self.session_table} SET last_updated = TIMESTAMP('{ts}') WHERE session_id = {self.session_id}",
                 tag="ready_progress")
@@ -36541,6 +36583,13 @@ class AtomicWriter:
         self._execute_session_write(update_sql, tag="ready_progress")
 
     def _finalize_session(self, ts: str, final_results_json=None, failed: bool = False):
+        if self.run_plan:
+            # REQ-587 G5: a planned run leaves the shared session row alone; its own outcome is its plan row.
+            self._execute_session_write(
+                f"UPDATE {self.session_table} SET last_updated = TIMESTAMP('{ts}') WHERE session_id = {self.session_id}",
+                tag="finalize", wait=True, timeout=300.0)
+            self.session_finalized = self.set_run_plan_status("failed" if failed else "done")
+            return self.session_finalized
         if self.attached_to_existing_session:
             if not self._execute_session_write(
                     f"UPDATE {self.session_table} SET last_updated = TIMESTAMP('{ts}') WHERE session_id = {self.session_id}",
@@ -38112,6 +38161,7 @@ class DatabricksInspire:
                 self.generate_choices.append(_long)
 
         self.generation_path = kwargs.get("generation_path", "./")
+        self.run_plan = kwargs.get("run_plan") if isinstance(kwargs.get("run_plan"), dict) else None
 
         self.output_languages = [lang.strip() for lang in kwargs.get("output_language", "English").split(',') if lang.strip()]
         if not self.output_languages:
@@ -38213,6 +38263,7 @@ class DatabricksInspire:
             logger=logging.getLogger("AtomicWriterBootstrap"),
             inspire_database=kwargs.get("inspire_database", ""),
             session_id=self.session_id,
+            run_plan=self.run_plan,
             widget_values=dict(kwargs, use_cases_quality=self.use_cases_quality,
                                technical_exclusion_strategy=self.technical_exclusion_strategy,
                                discovery_type=self.discovery_type,
@@ -38265,6 +38316,8 @@ class DatabricksInspire:
             _folder_name = re.sub(r'\s+', '_', _schema_src)
             _folder_name = re.sub(r'[^A-Za-z0-9._\-]', '_', _folder_name).strip("._-")
         self.base_output_dir = documents_base_folder(resolved_generation_path, _folder_name, self.json_file_path)
+        if not self.json_file_path:
+            self.base_output_dir = inspire_run_scoped_folder(self.base_output_dir, self.run_plan)
         # No session subfolder — each Discover run wipes and rewrites this schema's
         # folder. session_output_dir remains an alias so downstream code that
         # reads it still works; the existing Discover-mode wipe below deletes it.
@@ -38824,6 +38877,15 @@ class DatabricksInspire:
             f"WHERE session_id = {int(self.session_id)} AND user_use_case_name IS NOT NULL").collect()
         return {str(r["id"]): str(r["user_use_case_name"]) for r in rows if r["user_use_case_name"]}
 
+    def _tracking_replace_predicate(self, session_id) -> str:
+        """The replaceWhere of this run's tracking swap: a planned run replaces only the rows of its own AI number."""
+        order = inspire_run_plan_order(getattr(self, "run_plan", None))
+        return f"session_id = {int(session_id)}" + (f" AND id LIKE '{inspire_use_case_id(order, 0)[:-2]}%'" if order else "")
+
+    def _tracking_stage_suffix(self) -> str:
+        token = inspire_run_plan_token(getattr(self, "run_plan", None))
+        return f"_{token}".replace("-", "_").replace(".", "_") if token else ""
+
     def _tracking_replace_session(self, use_cases: list, chunk_size: int = 500):
         """Replace this session's rows in __inspire_usecases in ONE Delta transaction: rows are
         staged in chunks into an Inspire-owned staging table, then a single replaceWhere overwrite
@@ -38841,7 +38903,7 @@ class DatabricksInspire:
         import time
         from pyspark.sql.functions import current_timestamp as _cts
         tracking_table = inspire_quote_qualified_name(self._tracking_table_name)
-        stage_tracking_table = inspire_quote_qualified_name(f"{self._tracking_table_name.replace('`', '')}_stage_{int(self.session_id)}")
+        stage_tracking_table = inspire_quote_qualified_name(f"{self._tracking_table_name.replace('`', '')}_stage_{int(self.session_id)}{self._tracking_stage_suffix()}")
         schema = self._get_tracking_full_schema()
         self.carry_user_use_case_names(use_cases, self._existing_user_use_case_names())
         with self._tracking_lock:
@@ -38864,7 +38926,7 @@ class DatabricksInspire:
                 inspire_retry_write_conflicts(
                     lambda: (self.spark.sql(f"SELECT {column_list} FROM {stage_tracking_table}")
                              .write.format("delta").mode("overwrite")
-                             .option("replaceWhere", f"session_id = {int(self.session_id)}")
+                             .option("replaceWhere", self._tracking_replace_predicate(self.session_id))
                              .saveAsTable(tracking_table)),
                     f"the use cases of session {self.session_id} in {self._tracking_table_name}",
                     on_retry=lambda attempt, wait, _error: self.logger.warning(
@@ -44327,8 +44389,13 @@ Start your response with the CSV header line: use_case_id,domain
                 + cls._score_rank_part(uc.get("Priority"))
                 + (str(uc.get("No", "")),))
 
-    @staticmethod
-    def _number_by_domain(use_cases: list) -> list:
+    def _number_by_domain(self, use_cases: list) -> list:
+        order = inspire_run_plan_order(getattr(self, "run_plan", None))
+        if order:
+            # REQ-587 G5: a planned run owns its AI number, so two runs of one session never share an id.
+            for uc_idx, uc in enumerate(use_cases or [], start=1):
+                uc["No"] = inspire_use_case_id(order, uc_idx)
+            return list(use_cases or [])
         by_domain = {}
         for uc in use_cases or []:
             by_domain.setdefault(uc.get("Business Domain") or "Other", []).append(uc)
