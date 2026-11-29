@@ -1047,7 +1047,6 @@ export default function ResultsPage({
   const loadArtifacts = useCallback(async (genPath) => {
     if (!genPath) return;
     setArtifactsLoading(true);
-    setArtifactsRootFiles(null);
     const headers = artifactHeaders();
 
     for (const path of expandWorkspaceListCandidates(genPath)) {
