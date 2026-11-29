@@ -412,12 +412,11 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   if (!showcase && runId && runInfo && (isPending || isRunning) && stopAllowed) menuItems.push({ label: 'Stop this run', onSelect: () => setStopOpen(true) });
   if (!showcase) menuItems.push({ label: 'Run log', onSelect: () => setLogOpen(true) });
   if (totalCount > 0) menuItems.push({ label: 'Stage durations', onSelect: () => setDurationsOpen(true) });
-  if (runInfo?.run_page_url) menuItems.push({ label: 'Notebook output', onSelect: () => window.open(runInfo.run_page_url, '_blank', 'noopener') });
   if (isComplete && canRunAgain) menuItems.push({ label: 'Start a new run', onSelect: () => { if (!again.busy) runAgain(); } });
 
   return (
     <div className="w-full">
-      <MonitorHero state={heroState} subtitle="Follow Inspire as it reads your data and writes your use cases." primary={heroPrimary} menuItems={menuItems}>
+      <MonitorHero state={heroState} subtitle="Follow Inspire as it reads your data and writes your use cases." primary={heroPrimary} menuItems={menuItems} jobRunUrl={showcase ? '' : runInfo?.run_page_url || ''}>
       {promptCache && <p data-prompt-cache="" className="mb-3 text-caption text-text-secondary">{promptCacheText(promptCache)}</p>}
       {launchNotes.length > 0 && (
         <ul role="note" aria-label="What Inspire changed to start this run" data-testid="launch-notes"
