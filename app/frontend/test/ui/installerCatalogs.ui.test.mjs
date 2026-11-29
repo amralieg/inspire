@@ -106,3 +106,17 @@ test('the Discover launch page no longer offers "I don\'t have data" (REQ-360); 
     await ui.close();
   }
 });
+
+test('the Start page "Start New Discovery" button stays the same DOM node for 2 s after load (not re-mounted)', async () => {
+  const ui = await openLaunch(['sales', 'hr']);
+  try {
+    await ui.page.goBack();
+    await ui.page.waitForFunction(() => window.location.hash === '#/start', null, { timeout: 20000 });
+    const handle = await ui.page.locator('[data-start-new]').first().elementHandle();
+    await ui.page.waitForTimeout(2000);
+    assert.equal(await handle.evaluate((el) => el.isConnected), true, 'the button was detached from the DOM (Start page re-mounted)');
+    assert.equal(await ui.page.locator('[data-start-new]').first().evaluate((el, h) => el === h, handle), true, 'the first button is no longer the same node');
+  } finally {
+    await ui.close();
+  }
+});
