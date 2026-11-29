@@ -12,12 +12,12 @@ const NAMED = /user named|the user named|named is already decided/i;
 test('d10-8: tablePrompt({named:false}) has no user-named sentence; the default prompt is byte-identical to today', () => {
   const { tablePrompt } = require('../lib/appTableLabels');
   const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
-  assert.equal(sha(tablePrompt(BATCH)), '275234044c789c8c9d78bd8ae1a60a34b7b74d05378bfbd056c859717712f97d', 'default prompt unchanged');
+  assert.equal(sha(tablePrompt(BATCH)), 'db1a5aed6603b99bc3b201afd5c3909103adbedf196ea548be7d63413a698764', 'default prompt unchanged');
   assert.match(tablePrompt(BATCH), NAMED, 'the default keeps the sentence');
   const bare = tablePrompt(BATCH, { named: false });
   assert.doesNotMatch(bare, NAMED, 'named:false drops the sentence');
   assert.match(bare, /The user's explicit input wins over any guess\./, 'the rest of the rule stays');
-  assert.match(bare, /TABLES:\n1\. /, 'the table list stays');
+  assert.match(bare, /TABLES:\nSchema c\.s is production; the tables below belong to it\.\n1\. /, 'the table list stays');
 });
 
 test('d10-8: scopeClassify sends the named:false prompt without a regex replace on the rule', async () => {
