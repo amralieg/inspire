@@ -83,7 +83,10 @@ function createRunPlans(deps) {
   let chain = Promise.resolve();
   const serial = (work) => { const run = chain.then(work, work); chain = run.catch(() => {}); return run; };
   const now = () => (deps.now ? deps.now() : new Date());
-  const ledgerMissing = new Set(); // one memo per ledger table: its cache columns (or the table) are not there yet
+  // One memo per ledger table whose cache columns (or the table) are not there yet: { table: ms when it was seen }. It expires, because the first run
+  // after a fresh install creates the ledger and its cache columns.
+  const LEDGER_MEMO_MS = 5 * 60 * 1000;
+  const ledgerMissing = new Map();
 
   const sql = async (ctx, owner, statement, parameters) => {
     const req = ctx.reqFor(owner || null);
@@ -228,7 +231,8 @@ function createRunPlans(deps) {
     const out = {};
     if (!ids.length) return out;
     const stmt = ledgerStatement(ctx.inspireDatabase, ids);
-    if (!ledgerMissing.has(stmt.table)) {
+    const missingAt = ledgerMissing.get(stmt.table);
+    if (missingAt == null || now().getTime() - missingAt >= LEDGER_MEMO_MS) {
       try {
         for (const r of deps.sqlResultToObjects(await sql(ctx, null, stmt.sql, stmt.parameters))) {
           const read = finite(r.cache_read);
@@ -239,7 +243,7 @@ function createRunPlans(deps) {
         return out;
       } catch (err) {
         if (!isMissingTable(err) && !isMissingColumnError(err)) console.warn(`run plan cache read failed: ${String((err && err.message) || err).slice(0, 200)}`);
-        else ledgerMissing.add(stmt.table);
+        else ledgerMissing.set(stmt.table, now().getTime());
       }
     }
     for (const id of ids) out[id] = { ...UNKNOWN_CACHE };
