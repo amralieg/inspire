@@ -116,11 +116,11 @@ class Deck {
       const style = { rank: [C.teal, true], id: [C.coral, true], title: [C.ink, false], domain: [C.body, false], inspire_score: [C.teal, true] }[k];
       return { text: val, options: { ...base, color: style[0], bold: style[1] } };
     }));
-    const rowH = Math.max(0.3, Math.min(0.5, (bottom - y - 0.42) / Math.max(1, rows.length)));
+    const rowH = Math.max(0.3, Math.min(0.8, (bottom - y - 0.42) / Math.max(1, rows.length)));
     const titleW = (cols.find((c) => c[0] === 'title') || [0, 0, 5])[2];
     const longest = Math.max(0, ...views.map((v) => String(v.title).length));
     const fontSize = rowH >= 0.38 && longest * 0.125 < titleW - 0.2 ? 16 : S.body;
-    s.addTable([head, ...rows], { x: 0.6, y, w: 12.13, colW: cols.map((c) => c[2]), rowH: [0.42, ...rows.map(() => rowH)], fontSize, valign: 'middle',
+    s.addTable([head, ...rows], { x: 0.6, y, w: 12.13, colW: cols.map((c) => c[2]), h: 0.42 + rowH * rows.length, rowH: [0.42, ...rows.map(() => rowH)], fontSize, valign: 'middle',
       border: { type: 'none' }, margin: 0.05, ...(this.rtl ? { rtlMode: true } : {}) });
   }
 }
@@ -236,16 +236,16 @@ function domainSlide(d, m, dom) {
   const T = m.T;
   const number = String(dom.index).padStart(2, '0');
   const s = d.new('domain', dom.name, { key: dom.index });
-  d.rect(s, 0, 0, W, 1.95, C.teal_dark);
-  d.text(s, 0.6, 0.3, 1.8, 1.35, number, { size: S.numeral, color: C.mint2, bold: true, anchor: 'middle' });
-  d.text(s, 2.5, 0.3, 4.2, 1.35, W_(dom.name, 5), { size: S.title, color: C.white, bold: true, anchor: 'middle' });
+  d.rect(s, 0.6, 0.4, 12.13, 1.7, C.teal_dark, { radius: 0.14 });
+  d.text(s, 0.85, 0.55, 1.8, 1.4, number, { size: S.numeral, color: C.mint2, bold: true, anchor: 'middle' });
+  d.text(s, 2.7, 0.55, 4.0, 1.4, W_(dom.name, 5), { size: S.title, color: C.white, bold: true, anchor: 'middle' });
   const stats = dom.stats.slice(0, 3);
-  d.grid([6.9, 0.35, 5.83, 1.25], stats.length, 3, 0.15, (i, x, y, w, h) => d.tile(s, x, y, w, h, stats[i][0], W_(stats[i][1], 3), { fill: C.white }));
-  d.rect(s, 0.6, 2.15, 12.13, 1.45, C.sand, { radius: 0.14 });
-  d.badge(s, 0.85, 2.15 + 0.3, 0.85, C.teal, 'gear6');
-  d.text(s, 1.95, 2.25, 10.6, 1.25, W_(dom.overview, 18), { size: 18, anchor: 'middle' });
+  d.grid([6.9, 0.65, 5.63, 1.1], stats.length, 3, 0.15, (i, x, y, w, h) => d.tile(s, x, y, w, h, stats[i][0], W_(stats[i][1], 3), { fill: C.white }));
+  d.rect(s, 0.6, 2.3, 12.13, 1.35, C.sand, { radius: 0.14 });
+  d.badge(s, 0.85, 2.3 + 0.25, 0.85, C.teal, 'gear6');
+  d.text(s, 1.95, 2.35, 10.6, 1.25, W_(dom.overview, 18), { size: 18, anchor: 'middle' });
   const top = dom.top.slice(0, 3);
-  d.grid([0.6, 3.8, 12.13, CB - 3.8], top.length, 3, 0.2, (i, x, y, w, h) => {
+  d.grid([0.6, 3.85, 12.13, CB - 3.85], top.length, Math.max(1, top.length), 0.2, (i, x, y, w, h) => {
     d.rect(s, x, y, w, h, C.white, { radius: 0.14, line: [C.line, 1] });
     d.rect(s, x, y, w, 0.1, ACCENTS[i % ACCENTS.length]);
     d.badge(s, x + 0.3, y + 0.35, 0.8, ACCENTS[i % ACCENTS.length], String(top[i].rank));
@@ -297,8 +297,10 @@ function useCaseStory(d, m, v) {
   const s = d.new('uc_story', v.title, { key: v.id });
   ucHead(d, s, v);
   const LW = 6.0; const RX = CM + LW + 0.25; const RW = W - CM - RX; const proj = val.projection;
-  d.rect(s, CM, CT, LW, CB - CT, C.ice, { radius: 0.14 });
-  d.rect(s, CM, CT, 0.09, CB - CT, C.teal);
+  const sh = 2.2; const dy = CT + sh + 0.2;
+  d.rect(s, CM, CT, LW, sh, C.ice, { radius: 0.14 });
+  d.rect(s, CM, CT, 0.09, sh, C.teal);
+  d.rect(s, CM, dy, LW, CB - dy, C.ice, { radius: 0.14 });
   d.text(s, CM + 0.3, CT + 0.1, LW - 0.5, 0.3, d.kicker(T('value_at_stake')), { color: C.teal_dark, bold: true });
   d.text(s, CM + 0.3, CT + 0.4, LW - 0.5, 0.9, val.text, { size: 54, color: C.teal, bold: true, anchor: 'middle', name: `story-hero:${val.amount}` });
   d.text(s, CM + 0.3, CT + 1.3, LW - 0.5, 0.5, W_(val.basis, 10), { color: C.body });
@@ -307,15 +309,14 @@ function useCaseStory(d, m, v) {
     const [div, suffix] = peak >= 1e9 ? [1e9, 'B'] : peak >= 1e6 ? [1e6, 'M'] : peak >= 1e3 ? [1e3, 'K'] : [1, ''];
     const labels = proj.map((q) => T('value_year_n', { n: q.year })); const values = nums.map((n) => Math.round((n / div) * 100) / 100);
     s.addChart(d.pptx.charts.BAR, [{ name: T('value_likely'), labels: d.rtl ? [...labels].reverse() : labels, values: d.rtl ? [...values].reverse() : values }], {
-      x: d.mx(CM + 0.3, LW - 0.6), y: CT + 1.9, w: LW - 0.6, h: CB - CT - 2.1, barDir: 'col', barGapWidthPct: 25, chartColors: [C.teal], showLegend: false,
+      x: d.mx(CM + 0.3, LW - 0.6), y: dy + 0.15, w: LW - 0.6, h: CB - dy - 0.3, barDir: 'col', barGapWidthPct: 25, chartColors: [C.teal], showLegend: false,
       catAxisLabelFontSize: S.body, catAxisLabelColor: C.body, valAxisHidden: true, valGridLine: { style: 'none' }, catGridLine: { style: 'none' },
       showValue: true, dataLabelFontSize: S.body, dataLabelFontBold: true, dataLabelColor: C.ink, dataLabelFormatCode: '0.0', dataLabelPosition: 'outEnd' });
   }
-  const sh = 2.2;
   d.rect(s, RX, CT, RW, sh, C.sand, { radius: 0.14 });
   d.badge(s, RX + 0.25, CT + 0.25, 0.7, C.coral, 'lightningBolt');
   d.text(s, RX + 1.15, CT + 0.15, RW - 1.35, sh - 0.3, [[[`${T('value_story')}  `, { bold: true, color: C.teal }], [W_(val.story, 16), {}]]], { size: S.lead, anchor: 'middle' });
-  const dy = CT + sh + 0.2; const shown = val.factors.slice(0, 3);
+  const shown = val.factors.slice(0, 3);
   d.rect(s, RX, dy, RW, CB - dy, C.white, { radius: 0.14, line: [C.line, 1] });
   d.text(s, RX + 0.25, dy + 0.1, RW - 0.5, 0.4, d.kicker(T('value_how')), { color: C.teal, bold: true });
   const rowH = (CB - dy - 0.7) / Math.max(1, shown.length);
@@ -333,10 +334,10 @@ function valueSlide(d, m) {
   const T = m.T; const v = m.value;
   const s = d.new('value', T('value_title'));
   d.header(s, T('value_title'));
-  const tiles = [[v.total.text, T('value_total'), `value-total:${v.total.amount}`], [`${v.nWith} / ${m.total}`, T('value_with')], [String(v.byDomain.filter((x) => x.n).length), T('value_domains')]];
-  d.grid([0.6, CT, 12.13, 1.3], 3, 3, 0.2, (i, x, y, w, h) => d.tile(s, x, y, w, h, tiles[i][0], W_(tiles[i][1], 3), { valueSize: 32, name: tiles[i][2] }));
+  const tiles = [[v.total.text, T('value_total'), `value-total:${v.total.amount}`], [`${v.nWith} / ${m.total}`, T('value_with')]];
+  d.grid([0.6, CT, 12.13, 1.3], 2, 2, 0.2, (i, x, y, w, h) => d.tile(s, x, y, w, h, tiles[i][0], W_(tiles[i][1], 3), { valueSize: 32, name: tiles[i][2] }));
   const y0 = CT + 1.5; const h = CB - y0;
-  d.rect(s, 0.6, y0, 5.9, h, C.white, { radius: 0.14, line: [C.line, 1] });
+  d.rect(s, 0.6, y0, 5.965, h, C.white, { radius: 0.14, line: [C.line, 1] });
   d.text(s, 0.85, y0 + 0.1, 5.4, 0.4, W_(T('value_per_domain'), 3), { size: S.heading, color: C.ink, bold: true });
   const shown = v.byDomain.slice(0, 4); const peak = Math.max(1, ...shown.map((x) => x.amount)); const step = (h - 0.7) / Math.max(1, shown.length);
   shown.forEach((dom, i) => {
@@ -346,7 +347,7 @@ function valueSlide(d, m) {
     if (dom.amount) d.rect(s, 2.6, y + step / 2 - 0.1, Math.max(0.06, (2.2 * dom.amount) / peak), 0.2, C.teal, { radius: 0.1 });
     d.text(s, 4.85, y, 1.45, step, dom.text, { size: 16, color: C.teal, bold: true, anchor: 'middle', align: 'end' });
   });
-  d.rect(s, 6.7, y0, 6.03, h, C.sand, { radius: 0.14 });
+  d.rect(s, 6.765, y0, 5.965, h, C.sand, { radius: 0.14 });
   d.text(s, 6.95, y0 + 0.1, 5.5, 0.4, W_(T('value_top'), 3), { size: S.heading, color: C.ink, bold: true });
   const best = v.top.slice(0, 4); const bstep = (h - 0.7) / Math.max(1, best.length);
   best.forEach((u, i) => {
