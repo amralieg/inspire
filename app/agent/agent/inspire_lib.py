@@ -2579,6 +2579,19 @@ MATCH_OPERATION = "Match Use Cases"
 MATCH_PHASES = ("match", "accept")
 MATCH_PHASE_DEFAULT = "match"
 INSPIRE_OPERATIONS = ("Discover Use Cases", MATCH_OPERATION, IMPLEMENT_OPERATION)
+# REQ-587 G3: the one run type label shown in the run facts and on every card (a Match run and a Discover run differ only in this and in
+# where a candidate's text came from), and the ordered stages every candidate goes through: grounding, measurement, scoring, value, selection.
+INSPIRE_RUN_TYPE_DISCOVER = "Discover Run"
+INSPIRE_RUN_TYPE_MATCH = "Match Run"
+INSPIRE_RUN_TYPES = (INSPIRE_RUN_TYPE_DISCOVER, INSPIRE_RUN_TYPE_MATCH)
+# Discover runs the gate stages inside its generation guard and the value stages after its final shaping; both go through
+# _run_candidate_stages, so the one order is this tuple.
+INSPIRE_CANDIDATE_GATE_STAGES = ("_phaseG_run_quality_gates", "_phaseQ_run_integrity_gates", "_measure_scheduled",
+                                 "_score_combined_value_and_quality", "_apply_inspire_scores", "_select_scored_use_cases")
+INSPIRE_CANDIDATE_VALUE_STAGES = ("_apply_value_estimates", "_apply_value_selection")
+INSPIRE_CANDIDATE_STAGES = INSPIRE_CANDIDATE_GATE_STAGES + INSPIRE_CANDIDATE_VALUE_STAGES
+INSPIRE_NO_SUPPORTING_DATA = "no supporting data"
+INSPIRE_ASSIGNED = "assigned"
 # REQ-586: a thin notebook (inspire_discover, inspire_generate) binds the operations it owns before it loads this library;
 # the single notebook that carries the whole library offers all of them.
 INSPIRE_NOTEBOOK_OPERATIONS = tuple(globals().get("INSPIRE_NOTEBOOK_OPERATIONS") or INSPIRE_OPERATIONS)
@@ -3085,6 +3098,76 @@ def set_use_case_name(uc, text, typed: bool = False) -> None:
     The tracking use_case column, Name and name_with_technique therefore always read one value."""
     name = DatabricksInspire._doc_display(text)
     uc["Name"] = uc["usecase"] = name if typed else inspire_title_case(name)
+
+
+def inspire_run_type_check(run_type) -> str:
+    if run_type not in INSPIRE_RUN_TYPES:
+        raise ValueError(f"unknown run type {run_type!r}; expected one of {INSPIRE_RUN_TYPES}")
+    return run_type
+
+
+def inspire_run_type_facts(run_type, use_cases) -> dict:
+    """REQ-587 G3: the run facts every run states, with the one run type label (persisted in results_json and the closing step).
+    use_cases None: the run kept no candidate list, so no count is stated."""
+    facts = {"run_type": inspire_run_type_check(run_type)}
+    if use_cases is not None:
+        facts["run_use_case_count"] = len(use_cases)
+    return facts
+
+
+def inspire_operation_run_type(operation) -> str:
+    """The run type of an operation: Discover and Match runs have one, Implement has none."""
+    return {INSPIRE_OPERATIONS[0]: INSPIRE_RUN_TYPE_DISCOVER, MATCH_OPERATION: INSPIRE_RUN_TYPE_MATCH}.get(operation, "")
+
+
+def inspire_candidate(text, source, ref="", tables=(), domain="") -> dict:
+    """REQ-587 G3: the one extraction step. A generated candidate and a user use case become the same dict shape; only source differs."""
+    if source not in ("generated", "user"):
+        raise ValueError(f"unknown candidate source {source!r}")
+    text = " ".join(str(text or "").split())
+    tables = [str(t) for t in tables or ()]
+    return {"Name": text, "usecase": text, "Statement": text, "Tables Involved": ", ".join(tables),
+            "Primary Table": tables[0] if tables else "", "Business Domain": str(domain or ""), "Subdomain": "",
+            "source": source, "ref": str(ref or ""), "status": INSPIRE_ASSIGNED}
+
+
+_ASSIGN_STOP_WORDS = frozenset({"the", "and", "for", "with", "from", "per", "that", "this", "their", "which", "will", "are", "next",
+                                "each", "all", "over", "into", "than", "who", "how", "what", "when", "can", "our", "its"})
+
+
+def _assign_tokens(text) -> set:
+    return {_singular_token(t) for t in _name_tokens(text) if len(t) >= 3 and t not in _ASSIGN_STOP_WORDS}
+
+
+def inspire_assign_user_use_cases(plan: dict, columns: list) -> list:
+    """REQ-587 G4: a domain and tables for each user use case of the parsed run plan, checked against the scan's own columns
+    (catalog, schema, table, column, kind, comment). Words match on their stems (customers~customer, order amount~order_amount).
+    A planned table is kept when it exists and the text names it (a word of its table name) or its columns and comments support the
+    text as well as half the best-supported table does; otherwise the best-supported core tables are picked. No word of the text tied
+    to any table in scope: status "no supporting data", no tables."""
+    evidence, named = {}, {}
+    for catalog, schema, table, column, _kind, comment in columns or []:
+        key = f"{catalog}.{schema}.{table}".lower()
+        evidence.setdefault(key, set()).update(_assign_tokens(f"{table} {column} {comment or ''}"))
+        named.setdefault(key, _assign_tokens(table))
+    core = [str(t).lower() for t in plan.get("core_tables") or []]
+    scope = [t for t in core if t in evidence]
+    out = []
+    for item in plan.get("user_use_cases") or []:
+        words = _assign_tokens(item.get("text"))
+        score = lambda table: len(words & evidence.get(table, set()))  # noqa: E731
+        best = max([score(t) for t in scope] + [0])
+        floor = max(1, best / 2)
+        given = [str(t) for t in item.get("tables") or []]
+        kept = [t for t in given if t.lower() in evidence and (score(t.lower()) >= floor or words & named[t.lower()])] if best else []
+        dropped = [t for t in given if t not in kept]
+        if best and not kept:
+            ranked = sorted((t for t in scope if score(t) >= floor), key=lambda t: -score(t))
+            kept = ranked[:3]
+        out.append({"ref": str(item.get("ref") or ""), "text": item.get("text") or "", "domain": str(plan.get("domain") or ""),
+                    "tables": kept, "dropped_tables": dropped if kept else given,
+                    "status": INSPIRE_ASSIGNED if kept else INSPIRE_NO_SUPPORTING_DATA})
+    return out
 
 
 def inspire_apply_user_use_case_name(uc: dict) -> bool:
@@ -37012,7 +37095,7 @@ class AtomicWriter:
             progress_increment=1.0,
             message=message,
             status=status,
-            result_json={"session_id": inspire_session_id(self.session_id)},
+            result_json=dict(getattr(self, "run_facts", None) or {}, session_id=inspire_session_id(self.session_id)),
             step_id=pipeline_start_step_id
         )
         try:
@@ -38368,6 +38451,12 @@ class DatabricksInspire:
                 step_id=getattr(self, "_pipeline_start_step_id", None))
             return
         final_results_json = self._merge_run_outcome_into_results()
+        # REQ-587 G3: a Discover or Match run persists its run type in results_json and the closing step; Implement states none.
+        run_type = inspire_operation_run_type(getattr(self, "operation", None))
+        run_facts = inspire_run_type_facts(run_type, getattr(self, "match_run_cards", None) if run_type == INSPIRE_RUN_TYPE_MATCH
+                                           else None) if run_type else {}
+        if run_facts:
+            final_results_json = dict(final_results_json or {}, **run_facts)
         pipeline_start_step_id = getattr(self, "_pipeline_start_step_id", None)
         if not success:
             self._close_open_steps("ended_error", error_message or "Pipeline failed: closing open step",
@@ -38379,7 +38468,7 @@ class DatabricksInspire:
                 message=error_message or "Pipeline failed",
                 status="ended_error",
                 progress_increment=1.0,
-                result_json={"session_id": inspire_session_id(self.session_id)},
+                result_json=dict(run_facts, session_id=inspire_session_id(self.session_id)),
                 step_id=pipeline_start_step_id
             )
             self.atomic_writer.flush_pending(force=True, finalize=True, final_results_json=final_results_json, failed=True)
@@ -38390,6 +38479,7 @@ class DatabricksInspire:
                 self.logger.warning(f"[OPEN-STEPS CLOSED] {inspire_plural(len(left_open), 'step')} still open when the run "
                                     f"ended, closed as warnings: {inspire_listing(left_open, ', ')}")
             warning_text = self.run_exit_value()
+            self.atomic_writer.run_facts = run_facts
             self.atomic_writer.finalize_pipeline(
                 message=warning_text or "Completed",
                 final_results_json=final_results_json,
@@ -47560,7 +47650,9 @@ Start your response with the CSV header line: use_case_id,domain
                 self.logger.debug(f"Assigned provisional IDs to {inspire_plural(len(final_consolidated_use_cases), 'use case')}; "
                                   f"the final rank renumbers the selected set")
 
-                # === PHASE G + Q GATES: quality checks, grounding, canonical-sig dedup ===
+                # === PHASE G + Q GATES, then 4.5 VALUE+QUALITY SCORING and selection ===
+                # REQ-587 G3: INSPIRE_CANDIDATE_GATE_STAGES run through _run_candidate_stages (the one order a Match run shares); each
+                # hook keeps what run() does around its stage (status, funnel, ledger, caches, flags).
                 try:
                     self._emit_pipeline_status(
                         stage_name="Quality Gates", step_name="G+Q Integrity Checks",
@@ -47569,96 +47661,107 @@ Start your response with the CSV header line: use_case_id,domain
                     )
                 except Exception:
                     pass
-                try:
-                    _q_schema = self.storage_manager.load_schema_details("all_columns_for_sql") or []
-                    if final_consolidated_use_cases:
-                        if not _q_schema:
+                _stage_schema = self.storage_manager.load_schema_details("all_columns_for_sql") or []
+                _gate = {"open": False, "before_n": 0, "rejects": []}
+
+                def _gate_g(call, ucs):
+                    out = ucs
+                    if not ucs:
+                        return out
+                    try:
+                        if not _stage_schema:
                             self.logger.error(
                                 f"Phase G+Q gates run without column evidence: the schema saved for validation "
                                 f"('all_columns_for_sql') is empty, so column-grounded checks cannot pass any of the "
-                                f"{inspire_plural(len(final_consolidated_use_cases), 'use case')} and Q1 grounding fails closed when no "
+                                f"{inspire_plural(len(ucs), 'use case')} and Q1 grounding fails closed when no "
                                 f"table universe is known"
                             )
-                        before_n = len(final_consolidated_use_cases)
+                        _gate["before_n"] = len(ucs)
+                        _gate["open"] = True
                         # Phase G first (cheap deterministic filters)
-                        final_consolidated_use_cases = self._phaseG_run_quality_gates(
-                            final_consolidated_use_cases, _q_schema
-                        )
-                        self._log_funnel_stage("phase_g_gates", before_n, len(final_consolidated_use_cases),
-                                               self._gate_ledger_drops("G"))
-                        # Phase Q (grounding + dedup) over the G-filtered portfolio
-                        _post_g_n = len(final_consolidated_use_cases)
-                        final_consolidated_use_cases = self._phaseQ_run_integrity_gates(
-                            final_consolidated_use_cases, _q_schema
-                        )
-                        self._log_funnel_stage("phase_q_gates", _post_g_n, len(final_consolidated_use_cases),
-                                               self._gate_ledger_drops("Q"),
-                                               {"below_bar": sum(1 for uc in final_consolidated_use_cases if uc.get("below_bar_gate"))})
-                        self.logger.info(f"G+Q gates complete: {before_n} -> {inspire_plural(len(final_consolidated_use_cases), 'use case')}")
+                        out = call(ucs)
+                        self._log_funnel_stage("phase_g_gates", len(ucs), len(out), self._gate_ledger_drops("G"))
+                    except Exception as _gq_err:
+                        _gate["open"] = False
+                        self.logger.warning(f"Phase G+Q gates failed non-fatally: {redact_error(_gq_err)}")
+                    return out
+
+                def _gate_q(call, ucs):
+                    out = ucs
+                    if _gate["open"]:
                         try:
-                            self._emit_pipeline_status(
-                                stage_name="Quality Gates", step_name="G+Q Integrity Checks",
-                                sub_step_name="Complete", status="ended_success",
-                                message=f"Quality gates complete: {implement_number_text(before_n)} -> {inspire_plural(len(final_consolidated_use_cases), 'use case')} kept",
-                                result_json={"before": before_n, "after": len(final_consolidated_use_cases)}
-                            )
-                        except Exception:
-                            pass
-                        del _q_schema
-                        import gc as _gc
-                        _gc.collect()
-                except Exception as _gq_err:
-                    self.logger.warning(f"Phase G+Q gates failed non-fatally: {redact_error(_gq_err)}")
+                            # Phase Q (grounding + dedup) over the G-filtered portfolio
+                            out = call(ucs)
+                            self._log_funnel_stage("phase_q_gates", len(ucs), len(out), self._gate_ledger_drops("Q"),
+                                                   {"below_bar": sum(1 for uc in out if uc.get("below_bar_gate"))})
+                            self.logger.info(f"G+Q gates complete: {_gate['before_n']} -> {inspire_plural(len(out), 'use case')}")
+                            try:
+                                self._emit_pipeline_status(
+                                    stage_name="Quality Gates", step_name="G+Q Integrity Checks",
+                                    sub_step_name="Complete", status="ended_success",
+                                    message=f"Quality gates complete: {implement_number_text(_gate['before_n'])} -> {inspire_plural(len(out), 'use case')} kept",
+                                    result_json={"before": _gate["before_n"], "after": len(out)}
+                                )
+                            except Exception:
+                                pass
+                            gc.collect()
+                        except Exception as _gq_err:
+                            self.logger.warning(f"Phase G+Q gates failed non-fatally: {redact_error(_gq_err)}")
+                    InspireCandidateLedger.at(self, "advance", "Quality Gates", out, state="grounded", drop="blocked")
+                    return out
 
-                InspireCandidateLedger.at(self, "advance", "Quality Gates", final_consolidated_use_cases, state="grounded", drop="blocked")
+                def _measure(call, ucs):
+                    ucs = self._apply_feedback_exclusions(ucs)
+                    if discover_flag_on("discover_deterministic_schedule") and ucs:
+                        _scheduled_n = len(ucs)
+                        ucs, _unreached = call(ucs)
+                        if _unreached:
+                            InspireCandidateLedger.at(self, "advance", "Measurement", ucs, drop="not_reached")
+                        _batches = getattr(self, "discover_schedule", None) or []
+                        self.logger.info(f"[SCHEDULE FIRED] {inspire_plural(len(_batches), 'batch', 'batches')} of up to "
+                                         f"{implement_number_text(TECHNICAL_CONTEXT['runtime']['discover_schedule_batch'])}; measured "
+                                         f"{implement_number_text(len(ucs))}/{inspire_plural(_scheduled_n, 'use case')}, "
+                                         f"not reached {implement_number_text(len(_unreached))}; exploration rows "
+                                         f"{implement_number_text(sum(1 for _b in _batches for _r in _b if _r['slot'] == 'exploration'))}")
+                    return ucs
 
-                # === PHASE 4.5: VALUE+QUALITY SCORING ===
-                final_consolidated_use_cases = self._apply_feedback_exclusions(final_consolidated_use_cases)
-                if discover_flag_on("discover_deterministic_schedule") and final_consolidated_use_cases:
-                    _scheduled_n = len(final_consolidated_use_cases)
-                    final_consolidated_use_cases, _unreached = self._measure_scheduled(final_consolidated_use_cases)
-                    if _unreached:
-                        InspireCandidateLedger.at(self, "advance", "Measurement", final_consolidated_use_cases, drop="not_reached")
-                    _batches = getattr(self, "discover_schedule", None) or []
-                    self.logger.info(f"[SCHEDULE FIRED] {inspire_plural(len(_batches), 'batch', 'batches')} of up to "
-                                     f"{implement_number_text(TECHNICAL_CONTEXT['runtime']['discover_schedule_batch'])}; measured "
-                                     f"{implement_number_text(len(final_consolidated_use_cases))}/{inspire_plural(_scheduled_n, 'use case')}, "
-                                     f"not reached {implement_number_text(len(_unreached))}; exploration rows "
-                                     f"{implement_number_text(sum(1 for _b in _batches for _r in _b if _r['slot'] == 'exploration'))}")
-                _schema_for_quality = self.storage_manager.load_schema_details("all_columns_for_sql") or []
-                _cache_tag = self._scored_cache_tag("combined_scored_", final_consolidated_use_cases, scoring_context, _schema_for_quality)
-                _post_gate_ids = [str(uc.get('No', '')) for uc in final_consolidated_use_cases]
-                _cached_scored = self.storage_manager.load_scored_use_cases(_cache_tag) if final_consolidated_use_cases else None
-                if isinstance(_cached_scored, list) and [str(uc.get('No', '')) for uc in _cached_scored] == _post_gate_ids:
-                    self.logger.info(f"Loaded {inspire_plural(len(_cached_scored), 'scored use case')} from disk cache ({_cache_tag})")
-                    final_consolidated_use_cases = _cached_scored
-                elif final_consolidated_use_cases:
-                    final_consolidated_use_cases = self._score_combined_value_and_quality(
-                        use_cases=final_consolidated_use_cases,
-                        full_schema_details=_schema_for_quality,
-                        **self._grading_context(scoring_context)
-                    )
-                    self.storage_manager.save_scored_use_cases(final_consolidated_use_cases, _cache_tag)
-                gc.collect()
+                def _score(call, ucs):
+                    _cache_tag = self._scored_cache_tag("combined_scored_", ucs, scoring_context, _stage_schema)
+                    _post_gate_ids = [str(uc.get('No', '')) for uc in ucs]
+                    _cached_scored = self.storage_manager.load_scored_use_cases(_cache_tag) if ucs else None
+                    if isinstance(_cached_scored, list) and [str(uc.get('No', '')) for uc in _cached_scored] == _post_gate_ids:
+                        self.logger.info(f"Loaded {inspire_plural(len(_cached_scored), 'scored use case')} from disk cache ({_cache_tag})")
+                        ucs = _cached_scored
+                    elif ucs:
+                        ucs = call(ucs)
+                        self.storage_manager.save_scored_use_cases(ucs, _cache_tag)
+                    gc.collect()
+                    return ucs
 
-                self._apply_inspire_scores(final_consolidated_use_cases)
-                InspireCandidateLedger.at(self, "advance", "Scoring", final_consolidated_use_cases, state="measured", drop="unmeasured")
-                final_consolidated_use_cases = self._inject_unserved_named_requests(
-                    final_consolidated_use_cases, _schema_for_quality, scoring_context
-                )
-                final_consolidated_use_cases, _selection_rejects = self._select_scored_use_cases(
-                    final_consolidated_use_cases, _schema_for_quality, scoring_context
-                )
-                self._regroup_themes_after_drops(final_consolidated_use_cases)
-                InspireCandidateLedger.at(self, "advance", "Selection", final_consolidated_use_cases, state="eligible",
-                                          drop=lambda uc: "unmeasured" if str(uc.get("selection_drop_reason") or "").startswith("unscored")
-                                          else ("blocked" if uc.get("below_bar_gate") else "lower_marginal"),
-                                          ranks=list(range(1, len(final_consolidated_use_cases) + 1)))
-                self._deep_calculate_shortlist(final_consolidated_use_cases, _schema_for_quality)
-                del _schema_for_quality
+                def _inspire_scores(call, ucs):
+                    call(ucs)
+                    InspireCandidateLedger.at(self, "advance", "Scoring", ucs, state="measured", drop="unmeasured")
+                    return self._inject_unserved_named_requests(ucs, _stage_schema, scoring_context)
+
+                def _select(call, ucs):
+                    ucs, _gate["rejects"] = call(ucs)
+                    self._regroup_themes_after_drops(ucs)
+                    InspireCandidateLedger.at(self, "advance", "Selection", ucs, state="eligible",
+                                              drop=lambda uc: "unmeasured" if str(uc.get("selection_drop_reason") or "").startswith("unscored")
+                                              else ("blocked" if uc.get("below_bar_gate") else "lower_marginal"),
+                                              ranks=list(range(1, len(ucs) + 1)))
+                    return ucs
+
+                _gate_hooks = {"_phaseG_run_quality_gates": _gate_g, "_phaseQ_run_integrity_gates": _gate_q, "_measure_scheduled": _measure,
+                               "_score_combined_value_and_quality": _score, "_apply_inspire_scores": _inspire_scores,
+                               "_select_scored_use_cases": _select}
+                final_consolidated_use_cases = self._run_candidate_stages(final_consolidated_use_cases, _stage_schema, scoring_context,
+                                                                          INSPIRE_RUN_TYPE_DISCOVER, stages=INSPIRE_CANDIDATE_GATE_STAGES, hooks=_gate_hooks)
+                self._deep_calculate_shortlist(final_consolidated_use_cases, _stage_schema)
+                del _stage_schema
                 if not final_consolidated_use_cases:
-                    self._report_zero_accepted(_selection_rejects)
-                del _selection_rejects
+                    self._report_zero_accepted(_gate["rejects"])
+                del _gate, _gate_hooks
 
                 quality_distribution = {}
                 for uc in final_consolidated_use_cases:
@@ -47747,8 +47850,8 @@ Start your response with the CSV header line: use_case_id,domain
             final_consolidated_use_cases = self._drop_unmeasurable_use_cases(final_consolidated_use_cases)
             self._apply_measure_swap_text(final_consolidated_use_cases)
             self._pin_user_named_use_cases(final_consolidated_use_cases)
-            self._apply_value_estimates(final_consolidated_use_cases)
-            final_consolidated_use_cases = self._apply_value_selection(final_consolidated_use_cases)
+            final_consolidated_use_cases = self._run_candidate_stages(final_consolidated_use_cases, [], {}, INSPIRE_RUN_TYPE_DISCOVER,
+                                                                      stages=INSPIRE_CANDIDATE_VALUE_STAGES)
             final_consolidated_use_cases = self._finalize_portfolio_order(final_consolidated_use_cases)
             if getattr(self, "value_selection", None):
                 _final_no = {use_case_key(uc): uc.get("No") for uc in final_consolidated_use_cases}
@@ -62412,6 +62515,16 @@ class JobLauncher:
         return inspire_match_validate({"input_no": number, "name": name, "pieces": inspire_match_merge(breakdown, validated)}, all_tables)
 
     def _run_match_phase_one(self):
+        plan = getattr(self, "run_plan", None)
+        if plan and plan.get("user_use_cases"):
+            # REQ-587 G3 + G4: a planned Match run takes its use cases from the plan; they go through the Discover candidate stages.
+            columns = self._match_scan()
+            if not columns:
+                raise RuntimeError("Match Use Cases found no tables to match against: check the UC Metadata widget")
+            self.match_run_cards = self._match_run_user_use_cases(plan, columns, columns,
+                                                                  getattr(self, "merged_business_context", None) or {})
+            self._match_matched = len(self.match_run_cards)
+            return
         inputs = inspire_match_latest_rows(self._match_read(MATCH_INPUT_TABLE, "input_no, name, description, event_at"),
                                            lambda row: int(row["input_no"]))
         if not inputs:
@@ -62477,6 +62590,69 @@ class JobLauncher:
         self._match_step("Inspire Score", self._apply_inspire_scores, use_cases)
         self._match_step("Value estimate", self._apply_value_estimates, use_cases)
         return use_cases
+
+    _CANDIDATE_IN_PLACE_STAGES = ("_apply_inspire_scores", "_apply_value_estimates")
+
+    def _candidate_stage_call(self, name: str, use_cases: list, schema: list, context: dict):
+        """One stage of INSPIRE_CANDIDATE_STAGES with the arguments every caller gives it; returns the stage's own result."""
+        stage = getattr(self, name)
+        if name in ("_phaseG_run_quality_gates", "_phaseQ_run_integrity_gates"):
+            return stage(use_cases, schema)
+        if name == "_score_combined_value_and_quality":
+            return stage(use_cases=use_cases, full_schema_details=schema, **self._grading_context(context))
+        if name == "_select_scored_use_cases":
+            return stage(use_cases, schema, context)
+        return stage(use_cases)
+
+    def _run_candidate_stages(self, use_cases: list, schema: list, context: dict, run_type: str, hooks: dict = None,
+                              stages: tuple = INSPIRE_CANDIDATE_STAGES) -> list:
+        """REQ-587 G3: the stages every candidate goes through (INSPIRE_CANDIDATE_STAGES, in that order), whatever its source; the one
+        owner of the order. hooks maps a stage name to fn(call, use_cases) -> use_cases for what a caller does around that stage
+        (caches, ledgers, logs, a flag that skips it); call(use_cases) runs the stage and returns its own result. stages is a slice of
+        the tuple (Discover runs INSPIRE_CANDIDATE_GATE_STAGES, then INSPIRE_CANDIDATE_VALUE_STAGES). A user use case that dedup or
+        selection drops comes back marked (selection_mark), and one that a stage renames gets its name back."""
+        run_type = inspire_run_type_check(run_type)
+        hooks = hooks or {}
+        out = list(use_cases or [])
+        users = {}
+        if any(uc.get("source") == "user" for uc in out):
+            for index, uc in enumerate(out):
+                uc["candidate_key"] = f"c{index}"
+            users = {uc["candidate_key"]: dict(uc) for uc in out if uc.get("source") == "user"}
+        for name in stages:
+            call = lambda ucs, _name=name: self._candidate_stage_call(_name, ucs, schema, context)  # noqa: E731
+            if name in hooks:
+                out = hooks[name](call, out)
+                continue
+            result = call(out)
+            if name not in self._CANDIDATE_IN_PLACE_STAGES:
+                out = result[0] if isinstance(result, tuple) else result
+        by_key = {uc.get("candidate_key"): uc for uc in out}
+        for key, original in users.items():
+            if key not in by_key:
+                out.append(dict(original, selection_mark="not selected: kept as you typed it"))
+            elif by_key[key].get("Name") != original["Name"]:
+                by_key[key]["Name"] = original["Name"]
+                by_key[key]["selection_mark"] = "name restored: kept as you typed it"
+        for uc in out:
+            uc.pop("candidate_key", None)
+            uc["run_type"] = run_type
+        return out
+
+    def _match_run_user_use_cases(self, plan: dict, columns: list, schema: list, context: dict) -> list:
+        """REQ-587 G3 + G4: each user use case of the parsed run plan is assigned a domain and tables, then goes through the same
+        stages as a generated candidate. One with no supporting data is kept on the list with that status and skips the stages."""
+        candidates, unsupported = [], []
+        for assigned in inspire_assign_user_use_cases(plan, columns):
+            card = inspire_candidate(assigned["text"], "user", assigned["ref"], assigned["tables"], assigned["domain"])
+            card["status"] = assigned["status"]
+            if assigned["dropped_tables"]:
+                card["dropped_tables"] = assigned["dropped_tables"]
+            (candidates if assigned["status"] == INSPIRE_ASSIGNED else unsupported).append(card)
+        cards = self._run_candidate_stages(candidates, schema, context, INSPIRE_RUN_TYPE_MATCH) if candidates else []
+        for card in unsupported:
+            card["run_type"] = INSPIRE_RUN_TYPE_MATCH
+        return cards + unsupported
 
     def _run_match_accept(self):
         stored = inspire_match_latest_rows(self._match_read(MATCH_TABLE, "input_no, verdict, confidence, report_json, event_at"),
