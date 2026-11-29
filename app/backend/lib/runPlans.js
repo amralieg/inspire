@@ -9,9 +9,11 @@
 // in 08_generation_instructions; the plan itself stays in the store and is never sent inline. At most MAX_RUNNING runs run per session.
 const schema = require('../../shared/run_plan.schema.json');
 const { INSPIRE_NOTEBOOK_WIDGET_KEYS } = require('./inspireJobParams');
+const { runProgressOf } = require('../../shared/stageProgress.mjs');
 
 const MAX_RUNNING = 2;
 const TABLE = '__inspire_run_plans';
+const STEP_TABLE = '__inspire_step';
 const LINE = '- RUN PLAN: ';
 const ENDED_STATE = { SUCCESS: 'done', CANCELED: 'cancelled', CANCELLED: 'cancelled' };
 const ENDED = new Set(['TERMINATED', 'INTERNAL_ERROR', 'SKIPPED']);
@@ -22,12 +24,6 @@ const MISSING_TTL_MS = 60 * 1000;
 const RUN_OWNED_KEYS = new Set(['14_session_id', '02_inspire_database', '15_operation', 'inspire_implement_use_case', 'inspire_implement_spec_version']);
 const ADVANCED_KEYS = new Set(INSPIRE_NOTEBOOK_WIDGET_KEYS.filter((k) => !RUN_OWNED_KEYS.has(k)));
 const advancedOf = (advanced) => Object.fromEntries(Object.entries(advanced && typeof advanced === 'object' ? advanced : {}).filter(([k]) => ADVANCED_KEYS.has(k)));
-// "n of N" in the run's state message (the labelling and generation steps report it); 0 of 0 when it says nothing.
-const progressOfMessage = (message) => {
-  const m = /(\d+)\s+of\s+(\d+)/i.exec(String(message || ''));
-  return m ? { done: Number(m[1]), total: Number(m[2]) } : { done: 0, total: 0 };
-};
-
 const text = (v) => (v == null ? '' : String(v).trim());
 const fail = (status, message) => Object.assign(new Error(message), { statusCode: status });
 const lower = (v) => text(v).toLowerCase();
@@ -64,10 +60,10 @@ const validatePlan = (plan) => check(schema, plan, 'plan', []);
 
 // ---- the store ----------------------------------------------------------------------------------------------------------------------
 
-function tableOf(inspireDatabase) {
+function tableOf(inspireDatabase, table = TABLE) {
   const parts = text(inspireDatabase).split('.');
   if (parts.length !== 2 || parts.some((p) => !p || /[`\u0000-\u001f\u007f]/.test(p))) throw fail(400, 'inspire_database must be catalog.schema.');
-  return `\`${parts[0]}\`.\`${parts[1]}\`.\`${TABLE}\``;
+  return `\`${parts[0]}\`.\`${parts[1]}\`.\`${table}\``;
 }
 const isMissingTable = (err) => /TABLE_OR_VIEW_NOT_FOUND|does not exist|cannot be found/i.test(String((err && err.message) || ''));
 const str = (name, value) => ({ name, value: value == null ? null : String(value), type: 'STRING' });
@@ -259,16 +255,31 @@ function createRunPlans(deps) {
       .filter((t) => { const w = wanted.get(String(t).toLowerCase()); return w && !failed.has(w.catalog) && !present.has(String(t).toLowerCase()); });
   }
 
+  // The step rows of every plan of these sessions, one read: a planned run's __inspire_step rows carry result_json.plan_id. Answers Map(plan_id -> rows).
+  // A missing step table or a failed read gives no rows (0 of 0), never a guess.
+  async function stepsOf(ctx, sessionIds) {
+    const byPlan = new Map();
+    if (!sessionIds.length) return byPlan;
+    const ids = sessionIds.map((s) => `'${String(s).replace(/'/g, "''")}'`).join(', ');
+    try {
+      const got = deps.sqlResultToObjects(await sql(ctx, null, `SELECT step_id, session_id, stage_name, status, result_json:plan_id AS plan_id, last_updated FROM ${tableOf(ctx.inspireDatabase, STEP_TABLE)} WHERE session_id IN (${ids}) AND result_json:plan_id IS NOT NULL`));
+      for (const r of got) { const k = text(r.plan_id); if (!byPlan.has(k)) byPlan.set(k, []); byPlan.get(k).push(r); }
+    } catch (_) { /* no step table yet, or a failed read: every run shows 0 of 0 */ }
+    return byPlan;
+  }
+
   async function list(ctx) {
     const mineRows = (await rows(ctx)).filter((r) => lower(r.owner) === lower(ctx.owner) && (!ctx.sessionId || r.session_id === ctx.sessionId)).sort(byPlan);
     const missing = await missingOf(ctx, mineRows.filter((r) => r.status === 'deferred'));
     remember(ctx);
+    const steps = await stepsOf(ctx, [...new Set(mineRows.map((r) => r.session_id))]);
     return Promise.all(mineRows.map(async (r) => {
-      let progress = null;
+      let progress = { done: 0, total: 0, percent: 0 };
+      if (r.status !== 'deferred' && r.status !== 'queued') progress = runProgressOf(steps.get(r.plan_id), r.status === 'running');
       if (r.status === 'running' && r.job_run_id != null) {
         const got = await deps.readRun(ctx.reqFor(lower(r.owner) || null), r.job_run_id).catch(() => null);
         const state = (got && got.ok && got.data && got.data.state) || {};
-        progress = { life_cycle_state: state.life_cycle_state || 'UNKNOWN', result_state: state.result_state || null, state_message: state.state_message || '', ...progressOfMessage(state.state_message) };
+        progress = { ...progress, life_cycle_state: state.life_cycle_state || 'UNKNOWN', result_state: state.result_state || null, state_message: state.state_message || '' };
       }
       return { plan_id: r.plan_id, session_id: r.session_id, status: r.status, job_run_id: r.job_run_id == null ? null : String(r.job_run_id), run_type: r.plan.run_type || null,
         order: Number.isFinite(r.order) ? r.order : null, domain: r.plan.domain || '', core_tables: r.plan.core_tables || [], updated_at: r.updated_at || null, progress, missing_tables: r.status === 'deferred' ? missing(r) : [] };
