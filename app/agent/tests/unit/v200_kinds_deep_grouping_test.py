@@ -191,9 +191,8 @@ def test_the_excel_and_csv_export_carry_the_suggestion_only_when_deep_recorded_o
     assert "Suggested Grouping" not in headers and "Record Level" not in headers
     grouped = make_uc("N01-U02", suggested_group_by="item.category", record_level="ticket_number")
     headers, rows, _numeric = obj._catalog_export_table({"Sales": [grouped, make_uc("N01-U03")]})
-    at = headers.index("Suggested Grouping")
-    assert headers[at - 1] == "Primary Table" and headers[at + 1] == "Record Level"
-    assert [row[at] for row in rows] == ["item.category", ""] and [row[at + 1] for row in rows] == ["ticket_number", ""]
+    assert "Suggested Grouping" not in headers and "Record Level" not in headers  # REQ-466: dropped from the export even when recorded
+    assert len(rows) == 2
     ts = agent_ns["TranslationService"]
     arabic = dict(ts.ENGLISH_TRANSLATIONS, **ts.TRANSLATION_FALLBACKS["Arabic"])
     translated = [h for h, _get, _numeric in obj._export_columns(False, False, arabic, "Arabic", show_grouping=True)]

@@ -193,7 +193,10 @@ def test_accept_writes_an_accept_step_with_the_accepted_count_and_the_dropped_in
     inst._run_match_mode()
     rows = [kw for kw in inst.emitted if kw.get("stage_name") == "Match Use Cases" and kw.get("step_name") == "Accept"]
     assert [kw["sub_step_name"] for kw in rows] == ["Started", "Complete"]
-    assert rows[-1]["status"] == "ended_success" and rows[-1]["result_json"] == {"accepted": 1, "dropped_inputs": [1]}
+    assert rows[-1]["status"] == "ended_success" and rows[-1]["result_json"] == {
+        "accepted": 1, "dropped_inputs": [1],
+        "inputs": [{"input_no": 1, "verdict": "none", "confidence": 0, "dropped_pieces": [{"piece_no": 1, "requirement": "requirement 1"}]},
+                   {"input_no": 2, "verdict": "full", "confidence": 88, "dropped_pieces": []}]}
 
 
 def _ts_(minute):

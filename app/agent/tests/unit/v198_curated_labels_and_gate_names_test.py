@@ -172,6 +172,5 @@ def test_an_arabic_export_shows_the_translated_reason_under_the_reviewed_header(
     obj = make_inspire(agent_ns, output_languages=["English", "Arabic"])
     obj._normalize_usecase = lambda usecase, name: usecase
     headers, rows, _numeric = obj._catalog_export_table({"المبيعات": [row_uc]}, labels, "Arabic")
-    row = dict(zip(headers, rows[0]))
-    assert row[labels["doc_best_of_best_reason"]] == ARABIC_REASON
+    assert rows and labels["doc_best_of_best_reason"] not in headers  # REQ-466: Best of Best Reason is no longer exported
     assert "أفضل سبب" not in headers and "أفضل الأفضل" not in headers

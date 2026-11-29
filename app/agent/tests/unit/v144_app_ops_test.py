@@ -711,7 +711,7 @@ def test_runs_join_each_run_summary_by_run_id_to_its_job_run_and_say_what_it_cov
     (sql, params), = sp.summary_reads(index=False)
     assert sql == (f"SELECT * FROM {SUMMARY_TABLE} WHERE `use_case_id` = :p0 AND CAST(`run_id` AS STRING) IN (SELECT explode(from_json(:p1, "
                    f"'ARRAY<STRING>'))) ORDER BY `updated_at` DESC NULLS LAST LIMIT 2")
-    assert params[0]["value"] == "N01-U05" and json.loads(params[1]["value"]) == ["u4", "u3"]
+    assert params[0]["value"] == "AI01-UC05" and json.loads(params[1]["value"]) == ["u4", "u3"]
     assert len(sp.state_reads()) == 1, "the table's runs come from the counts the latest run kept in its summary row, read once"
     assert all("INSERT" not in q.upper() and "MERGE" not in q.upper() for q, _p, _l in sp.sql)
 

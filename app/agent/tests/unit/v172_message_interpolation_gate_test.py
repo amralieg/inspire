@@ -32,6 +32,9 @@ CATEGORIES = {
 }
 REVIEWED = {
     'count': {
+        # REQ-591: use cases closed so far in a streamed reply and the parsed total, both counts Inspire computes.
+        ('_generate_use_case_reply', 'len(full)'),
+        ('_generate_use_case_reply', "state['rows']"),
         ('_call_ai_query_impl', '_attempt_timeout'),
         # REQ-181: the Genie round number of the App page check, an integer the loop counts.
         ('_implement_page_file', "turn.get('round')"),
@@ -92,6 +95,8 @@ REVIEWED = {
         ('_validate_runtime_config', 'type(val).__name__'),
     },
     'state': {
+        # REQ-587: set_run_plan_status refuses anything but running, done or failed (inspire_lib.py:36636).
+        ('set_run_plan_status', 'status'),
         ('_implement_alert_check_run', 'state'),
         ('_implement_alert_check_run', "waited.get('status')"),
         ('_implement_app_deployment', 'state'),
@@ -112,6 +117,15 @@ REVIEWED = {
         ('online', 'state'),
     },
     'config': {
+        # REQ-591: the prompt template key Inspire passes to the streamed call (stream_worker callers pass PROMPT_TEMPLATES keys).
+        ('stream_worker', 'worker_prompt_path'),
+        # REQ-587: the run type is one of INSPIRE_RUN_TYPES (inspire_lib.py:3103, callers 38653 and 62979 pass constants).
+        ('inspire_run_type_check', 'run_type'),
+        # REQ-587: the candidate source is the literal "generated" or "user" (inspire_lib.py:3123, caller 63012).
+        ('inspire_candidate', 'source'),
+        # a07 L7: Inspire's own runtime-config key, and the name-kind argument the code passes (never a model reply).
+        ('_validate_runtime_config', '_flag'),
+        ('inspire_domain_name_check', 'kind'),
         ('_download_cli', 'version'),
         ('app_files', 'version'),
         ('entry', 'version'),
@@ -144,6 +158,15 @@ REVIEWED = {
         ('run_worker_judge', 'step_name'),
     },
     'person': {
+        # REQ-587: the plan id of the "- RUN PLAN: <plan_id>" line the wizard wrote, shown back so the run can be matched to its plan (inspire_lib.py:36168).
+        ('_load_run_plan', 'plan_id'),
+        # a07 L7: the Match Phase and Operation widget values and the runtime-config values a person typed, shown back so they can fix them.
+        ('__init__', 'self.match_phase'),
+        ('main', 'match_phase'),
+        ('inspire_require_owned_operation', 'operation'),
+        ('inspire_require_owned_operation', '\', \'.join((f"\'{op}\'" for op in INSPIRE_NOTEBOOK_OPERATIONS))'),
+        ('_validate_runtime_config', '_bad_steps'),
+        ('_validate_runtime_config', "_rt['discover_exploration_share']"),
         # REQ-331: the grouping the person chose, shown back with the refused change so they can change it on the Run page.
         ('_implement_fill_and_preview', "implement_choice_refusal(spec_nb.get('grouping'), moved)"),
         ('__init__', '_raw_operation'),
@@ -191,6 +214,9 @@ REVIEWED = {
         ('_run_implement_mode', 'missing'),
     },
     'name': {
+        # a07 L7: the session id and the Match input table reference Inspire computed.
+        ('_run_match_phase_one', 'self.session_id'),
+        ('_run_match_phase_one', 'self._match_ref(MATCH_INPUT_TABLE)'),
         # REQ-537/540 focus spec: names Inspire itself ships or defines, never a platform or model message.
         # file names from IMPLEMENT_FOCUS_DATA_FILES, an Inspire constant list
         ('_implement_focus_tools', "', '.join(missing)"),
@@ -442,8 +468,12 @@ REVIEWED = {
         ('implement_app_settings', "'; '.join(problems)"),
         ('read', 'problem'),
         ('run', 'cause'),
-        ('run', 'self._nothing_to_discover_message()'),
-        ('run', "self._no_use_cases_message('every use case generation call failed or returned nothing')"),
+        ('_run_core', 'self._nothing_to_discover_message()'),
+        ('_run_core', "self._no_use_cases_message('every use case generation call failed or returned nothing')"),
+        # REQ-587: G2 run plan (inspire_lib.py:46699 composes the text with redact_error; 36187/36200 problems are Inspire sentences) and G5b plan merge (36646, same writer failure text as initialize).
+        ('run', 'self.run_plan_error'),
+        ('_load_run_plan', "'; '.join(problems)"),
+        ('sync_planned_session', "self.session_write_failure('plan_merge')"),
         ('_stop_without_usable_model', 'message'),
         ('raise_if_no_usable_model', 'message'),
         ('raise_if_empty_discovery', 'message'),

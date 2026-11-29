@@ -140,7 +140,10 @@ CREATE TABLE IF NOT EXISTS <inspire_db>.__inspire_usecases (
     non_financial_benefits              STRING,   -- One benefit per line
     data_evidence                       STRING,   -- JSON (Deep only): row counts, date ranges and join match rates of the use case's tables
     foundation_ids                      STRING,   -- Comma-separated shared data foundation IDs ('F1', 'F2', ...)
-    use_case_key                        STRING    -- '<normalized title>|<first table, lowercase>' (max 300 chars); the key of __inspire_feedback. Copy it, never recompute it
+    use_case_key                        STRING,   -- '<normalized title>|<first table, lowercase>' (max 300 chars); the key of __inspire_feedback. Copy it, never recompute it
+    -- REQ-587+: Run-2 Merges And Cross-Domain Pairs
+    merged_into                         STRING,   -- Id of the surviving card a duplicate was merged into; NULL for a normal card. Readers of visible cards filter merged rows out (COALESCE(merged_into, '') = '')
+    cross_domain                        BOOLEAN   -- TRUE for both cards of a cross-domain pair, else FALSE
 ) USING DELTA
 ```
 

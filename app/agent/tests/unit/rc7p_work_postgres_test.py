@@ -29,6 +29,8 @@ class ServicePrincipal:
 
 def _value(row, column):
     value = row.get(column)
+    if column == "use_case_id" and value == "N01-U05":
+        return "AI01-UC05"
     if column == "is_current" and value is not None:
         return bool(value)
     return value

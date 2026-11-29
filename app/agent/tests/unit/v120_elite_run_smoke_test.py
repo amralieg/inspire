@@ -172,7 +172,7 @@ def test_ultra_high_run_end_to_end(agent_ns, tmp_path, quiet_root_logger):
     below = [u for u in final if u["meets_quality_bar"] == "N"]
     assert [u["Name"] for u in below] == ["Forecast items demand 2"] and below[0]["elite_status"] == "FALLBACK_BELOW_BAR"
     final = [u for u in final if u["meets_quality_bar"] == "Y"]
-    assert [u["No"] for u in final] == ["N01-U01", "N02-U01", "N02-U02"]
+    assert [u["No"] for u in final] == ["AI01-UC01", "AI02-UC01", "AI02-UC02"]
     assert [u["Name"] for u in final][0] == "Forecast items demand 1"
     assert [u["Business Domain"] for u in final] == ["Operations", "Sales", "Sales"]
     for uc in final:
@@ -243,7 +243,7 @@ def test_ultra_high_run_with_user_domains_keeps_them_and_never_reclusters(agent_
     assert [u["elite_status"] for u in by_domain["Operations"]] == ["DOMAIN_COVERAGE_PICK", "FALLBACK_BELOW_BAR"]
     assert [u["meets_quality_bar"] for u in by_domain["Operations"]] == ["N", "N"]
     assert all(u["elite_status"] == "ELITE" and u["meets_quality_bar"] == "Y" for u in by_domain["Sales"])
-    assert [u["No"] for u in final] == ["N01-U01", "N01-U02", "N02-U01", "N02-U02"]
+    assert [u["No"] for u in final] == ["AI01-UC01", "AI01-UC02", "AI02-UC01", "AI02-UC02"]
     assert final[-1]["Business Domain"] == "Operations", "coverage picks rank after every elite"
     ledger = {e["stage"]: e for e in obj.final_inspire_results_json["funnel_ledger"]}
     assert ledger["domain_clustering"]["in"] == ledger["domain_clustering"]["out"] == 4
@@ -293,7 +293,10 @@ V130_BY_DESIGN = ("Strategy Alignment", "Strategy Path", "KPIs", "Expected Key R
                   "best_of_best", "best_of_best_reason", "use_case_kind", "kind_family", "kind_label",
                   "kind_family_label", "app_layout", "serving_summary", "method_summary", "value_source",
                   "selection_basis", "selection_replaced", "selection_score_gap", "meets_quality_bar",
-                  "Value Estimate", "value_estimate_text")
+                  "Value Estimate", "value_estimate_text",
+                  # REQ-573 R10.7 _measure_scheduled and R14.1-R14.3 _apply_value_selection stamp these annotations
+                  "schedule_rank", "schedule_slot", "schedule_state",
+                  "selection_section", "selection_rank", "selection_label", "selection_reason")
 
 
 def _comparable_run(ns, tmp_path, mode, acceptable, user_domains):
@@ -318,16 +321,24 @@ def test_good_and_high_keep_the_base_use_cases_and_renumber_them_in_final_rank_o
     assert len(expected[0]) == 4 and len(expected[1]) >= 10 and expected[2], "the base run must produce a portfolio"
     strip = lambda rows: [{k: v for k, v in uc.items() if k not in V130_BY_DESIGN} for uc in rows]
     assert strip(actual[0]) == strip(expected[0]), "the selected use cases differ from the base notebook"
-    assert [c for c in actual[2] if c[0] != "STRATEGY_ALIGNMENT_PROMPT"] == expected[2], \
+    show_id = agent_ns["inspire_display_use_case_id"]
+    expected_calls = [(c[0], c[1], tuple(show_id(i) for i in c[2])) for c in expected[2]]
+    assert [c for c in actual[2] if c[0] not in ("STRATEGY_ALIGNMENT_PROMPT", "USE_CASE_FULL_TEXT_PROMPT")] \
+        == expected_calls, \
         "LLM call sequence differs from the base notebook beyond the post-selection alignment"
     assert any(c[0] == "STRATEGY_ALIGNMENT_PROMPT" for c in actual[2])
+    assert sum(1 for c in actual[2] if c[0] == "USE_CASE_FULL_TEXT_PROMPT") == 1
     for uc in actual[4]:
         assert uc["meets_quality_bar"] == "Y", uc["No"]
         assert uc["best_of_best"] == "N" and uc["best_of_best_reason"].endswith("so it is already the short list"), uc["No"]
         assert uc["Strategic Goals Alignment"] and uc["Business Priority Alignment"], uc["No"]
         assert uc["KPIs"] and uc["Financial Benefits"] and uc["Non-Financial Benefits"], uc["No"]
     by_design = [{k: v for k, v in e.items() if k != "below_bar"} for e in actual[1]
-                 if e["stage"] not in ("feedback_exclusion", "below_bar_kept")]
+                 if e["stage"] not in ("feedback_exclusion", "below_bar_kept",
+                                       "reference_subject_guard")]
+    for guard_stage in ("reference_subject_guard", "final_guard"):
+        guard = [e for e in actual[1] if e["stage"] == guard_stage]
+        assert len(guard) == 1 and guard[0]["in"] == guard[0]["out"] and guard[0]["drops"] == {}, guard_stage
     assert all(e.get("below_bar", 0) == 0 for e in actual[1])
     assert [e for e in actual[1] if e["stage"] == "below_bar_kept"] == [
         {"stage": "below_bar_kept", "in": 0, "out": 0, "drops": {}}]
@@ -342,4 +353,4 @@ def test_good_and_high_keep_the_base_use_cases_and_renumber_them_in_final_rank_o
     assert [u["No"] for u in reordered] == [u["No"] for u in final], "the final list is already in final-rank order"
     assert [u["Name"] for u in reordered] == [u["Name"] for u in final]
     numbers = [u["No"] for u in final]
-    assert numbers[0] == "N01-U01" and len(set(numbers)) == len(numbers)
+    assert numbers[0] == "AI01-UC01" and len(set(numbers)) == len(numbers)

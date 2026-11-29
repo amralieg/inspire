@@ -464,9 +464,11 @@ def _capture_log_print(agent_ns, monkeypatch):
 def test_run_banner_reports_failed_steps_and_translation_gaps(agent_ns, tmp_path, quiet_root_logger, monkeypatch):
     printed = _capture_log_print(agent_ns, monkeypatch)
     obj = _build(agent_ns, tmp_path, "Good", GOOD, _scored)
-    obj._generate_csv_catalog = lambda lang, abbr, grouped: obj._record_failed_step(
-        "CSV Catalog", lang, RuntimeError("workspace import limit exceeded"))
-    obj._record_translation_gaps("French", {"use_cases": 2, "untranslated_use_cases": 1, "fields": {"Statement": 2}})
+    def csv_step_fails_and_a_translation_gap_is_found(lang, abbr, grouped):
+        # REQ-585 item 2: run() starts with empty failed_steps and translation_gaps, so both are recorded during the run
+        obj._record_translation_gaps("French", {"use_cases": 2, "untranslated_use_cases": 1, "fields": {"Statement": 2}})
+        obj._record_failed_step("CSV Catalog", lang, RuntimeError("workspace import limit exceeded"))
+    obj._generate_csv_catalog = csv_step_fails_and_a_translation_gap_is_found
     obj.run()
     warnings = [m for level, m in printed if level == "WARNING" and "COMPLETED WITH WARNINGS" in m]
     assert len(warnings) == 1

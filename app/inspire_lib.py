@@ -214,6 +214,7 @@ TECHNICAL_CONTEXT = {
         {"prompt_name": "canonicalize_sponsor_beneficiary_roles", "model_type": "worker", "model_size": "large", "temperature": 0.3, "stage_name": "Review", "step_name": "Sponsor Canonicalization", "progress_increment": 0.0},
         {"prompt_name": "q3_r13_invented_columns", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Review", "step_name": "Invented Column Check", "progress_increment": 0.0},
         {"prompt_name": "PlaceholderDomainRename", "model_type": "worker", "model_size": "large", "temperature": 0.3, "stage_name": "Business Domains Clustering", "step_name": "Placeholder Domain Rename", "progress_increment": 0.0},
+        {"prompt_name": "value_proposal", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Use Cases Generation", "step_name": "Value Proposal", "progress_increment": 0.0},
         {"prompt_name": "ENDPOINT_PROBE", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Initialization", "step_name": "Endpoint Probe", "progress_increment": 0.0},
         {"prompt_name": "label_column_roles", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Use Cases Generation", "step_name": "Column Roles", "progress_increment": 0.0},
           {"prompt_name": "name_table_domains", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Use Cases Generation", "step_name": "Domain Naming", "progress_increment": 0.0},
@@ -367,7 +368,7 @@ BEST_OF_BEST_STORY_STARTED = "Inspire has started checking which use cases pass 
 
 INLINE_PROMPT_NAMES = frozenset({"Assign_User_Domains", "canonicalize_sponsor_beneficiary_roles",
                                  "PlaceholderDomainRename", "ENDPOINT_PROBE", "label_column_roles", "q3_r13_invented_columns",
-                                   "name_table_domains"})
+                                   "name_table_domains", "value_proposal"})
 
 ULTRA_HIGH_DIMENSIONS = ("business_value", "evidence_strength", "implementability", "actionability")
 ULTRA_HIGH_VALUE_TIERS = ("Transformational", "Material", "Incremental", "Marginal")
@@ -528,7 +529,7 @@ def _validate_runtime_config():
         raise TypeError("TECHNICAL_CONTEXT.runtime['discover_domain_steps'] must be a list of domain step names")
     _bad_steps = [s for s in _domain_steps if s not in DISCOVER_DOMAIN_STEPS]
     if _bad_steps:
-        raise ValueError(f"TECHNICAL_CONTEXT.runtime['discover_domain_steps'] has unknown step(s) {_bad_steps}; "
+        raise ValueError(f"TECHNICAL_CONTEXT.runtime['discover_domain_steps'] lists these unknown steps: {_bad_steps}; "
                          f"allowed: {list(DISCOVER_DOMAIN_STEPS)}")
     _tiers = _rt.get("ultra_high_allowed_value_tiers")
     if not isinstance(_tiers, list) or not _tiers:
@@ -2578,6 +2579,19 @@ MATCH_OPERATION = "Match Use Cases"
 MATCH_PHASES = ("match", "accept")
 MATCH_PHASE_DEFAULT = "match"
 INSPIRE_OPERATIONS = ("Discover Use Cases", MATCH_OPERATION, IMPLEMENT_OPERATION)
+# REQ-587 G3: the one run type label shown in the run facts and on every card (a Match run and a Discover run differ only in this and in
+# where a candidate's text came from), and the ordered stages every candidate goes through: grounding, measurement, scoring, value, selection.
+INSPIRE_RUN_TYPE_DISCOVER = "Discover Run"
+INSPIRE_RUN_TYPE_MATCH = "Match Run"
+INSPIRE_RUN_TYPES = (INSPIRE_RUN_TYPE_DISCOVER, INSPIRE_RUN_TYPE_MATCH)
+# Discover runs the gate stages inside its generation guard and the value stages after its final shaping; both go through
+# _run_candidate_stages, so the one order is this tuple.
+INSPIRE_CANDIDATE_GATE_STAGES = ("_phaseG_run_quality_gates", "_phaseQ_run_integrity_gates", "_measure_scheduled",
+                                 "_score_combined_value_and_quality", "_apply_inspire_scores", "_select_scored_use_cases")
+INSPIRE_CANDIDATE_VALUE_STAGES = ("_apply_value_estimates", "_apply_value_selection")
+INSPIRE_CANDIDATE_STAGES = INSPIRE_CANDIDATE_GATE_STAGES + INSPIRE_CANDIDATE_VALUE_STAGES
+INSPIRE_NO_SUPPORTING_DATA = "no supporting data"
+INSPIRE_ASSIGNED = "assigned"
 # REQ-586: a thin notebook (inspire_discover, inspire_generate) binds the operations it owns before it loads this library;
 # the single notebook that carries the whole library offers all of them.
 INSPIRE_NOTEBOOK_OPERATIONS = tuple(globals().get("INSPIRE_NOTEBOOK_OPERATIONS") or INSPIRE_OPERATIONS)
@@ -3084,6 +3098,76 @@ def set_use_case_name(uc, text, typed: bool = False) -> None:
     The tracking use_case column, Name and name_with_technique therefore always read one value."""
     name = DatabricksInspire._doc_display(text)
     uc["Name"] = uc["usecase"] = name if typed else inspire_title_case(name)
+
+
+def inspire_run_type_check(run_type) -> str:
+    if run_type not in INSPIRE_RUN_TYPES:
+        raise ValueError(f"unknown run type {run_type!r}; expected one of {INSPIRE_RUN_TYPES}")
+    return run_type
+
+
+def inspire_run_type_facts(run_type, use_cases) -> dict:
+    """REQ-587 G3: the run facts every run states, with the one run type label (persisted in results_json and the closing step).
+    use_cases None: the run kept no candidate list, so no count is stated."""
+    facts = {"run_type": inspire_run_type_check(run_type)}
+    if use_cases is not None:
+        facts["run_use_case_count"] = len(use_cases)
+    return facts
+
+
+def inspire_operation_run_type(operation) -> str:
+    """The run type of an operation: Discover and Match runs have one, Implement has none."""
+    return {INSPIRE_OPERATIONS[0]: INSPIRE_RUN_TYPE_DISCOVER, MATCH_OPERATION: INSPIRE_RUN_TYPE_MATCH}.get(operation, "")
+
+
+def inspire_candidate(text, source, ref="", tables=(), domain="") -> dict:
+    """REQ-587 G3: the one extraction step. A generated candidate and a user use case become the same dict shape; only source differs."""
+    if source not in ("generated", "user"):
+        raise ValueError(f"unknown candidate source {source!r}")
+    text = " ".join(str(text or "").split())
+    tables = [str(t) for t in tables or ()]
+    return {"Name": text, "usecase": text, "Statement": text, "Tables Involved": ", ".join(tables),
+            "Primary Table": tables[0] if tables else "", "Business Domain": str(domain or ""), "Subdomain": "",
+            "source": source, "ref": str(ref or ""), "status": INSPIRE_ASSIGNED}
+
+
+_ASSIGN_STOP_WORDS = frozenset({"the", "and", "for", "with", "from", "per", "that", "this", "their", "which", "will", "are", "next",
+                                "each", "all", "over", "into", "than", "who", "how", "what", "when", "can", "our", "its"})
+
+
+def _assign_tokens(text) -> set:
+    return {_singular_token(t) for t in _name_tokens(text) if len(t) >= 3 and t not in _ASSIGN_STOP_WORDS}
+
+
+def inspire_assign_user_use_cases(plan: dict, columns: list) -> list:
+    """REQ-587 G4: a domain and tables for each user use case of the parsed run plan, checked against the scan's own columns
+    (catalog, schema, table, column, kind, comment). Words match on their stems (customers~customer, order amount~order_amount).
+    A planned table is kept when it exists and the text names it (a word of its table name) or its columns and comments support the
+    text as well as half the best-supported table does; otherwise the best-supported core tables are picked. No word of the text tied
+    to any table in scope: status "no supporting data", no tables."""
+    evidence, named = {}, {}
+    for catalog, schema, table, column, _kind, comment in columns or []:
+        key = f"{catalog}.{schema}.{table}".lower()
+        evidence.setdefault(key, set()).update(_assign_tokens(f"{table} {column} {comment or ''}"))
+        named.setdefault(key, _assign_tokens(table))
+    core = [str(t).lower() for t in plan.get("core_tables") or []]
+    scope = [t for t in core if t in evidence]
+    out = []
+    for item in plan.get("user_use_cases") or []:
+        words = _assign_tokens(item.get("text"))
+        score = lambda table: len(words & evidence.get(table, set()))  # noqa: E731
+        best = max([score(t) for t in scope] + [0])
+        floor = max(1, best / 2)
+        given = [str(t) for t in item.get("tables") or []]
+        kept = [t for t in given if t.lower() in evidence and (score(t.lower()) >= floor or words & named[t.lower()])] if best else []
+        dropped = [t for t in given if t not in kept]
+        if best and not kept:
+            ranked = sorted((t for t in scope if score(t) >= floor), key=lambda t: -score(t))
+            kept = ranked[:3]
+        out.append({"ref": str(item.get("ref") or ""), "text": item.get("text") or "", "domain": str(plan.get("domain") or ""),
+                    "tables": kept, "dropped_tables": dropped if kept else given,
+                    "status": INSPIRE_ASSIGNED if kept else INSPIRE_NO_SUPPORTING_DATA})
+    return out
 
 
 def inspire_apply_user_use_case_name(uc: dict) -> bool:
@@ -3715,6 +3799,9 @@ GENERATION_DIRECTIVE_CATEGORIES_BY_PROMPT = {
     "SUMMARY_GEN_PROMPT": ("goal_setting",),
     "THEME_ASSIGNMENT_PROMPT": (),
     "SIGNAL_CHECK_PROMPT": ("goal_setting", "data_characteristics"),
+    "LOSS_POOL_CANDIDATE_PROMPT": ("goal_setting", "table_joins", "forced_techniques", "construct_exclusions", "change_management_posture", "data_characteristics"),
+    "MATCH_PIECES_PROMPT": ("goal_setting", "table_joins", "construct_exclusions", "data_characteristics"),
+    "USE_CASE_FULL_TEXT_PROMPT": ("goal_setting", "forced_techniques", "construct_exclusions", "change_management_posture", "data_characteristics"),
 }
 
 USE_CASE_NAME_VERBS = ("Call", "Catch", "Set", "Test", "Rebalance", "Staff", "Serve", "Pick", "Explain", "Bring", "Keep", "Cut", "Choose",
@@ -4461,6 +4548,41 @@ def load_and_format_prompt(prompt_key: str, prompt_vars: dict, logger: logging.L
     except Exception as e:
         logger.error(f"Failed to load or format prompt for '{prompt_key}': {redact_error(e)}")
         raise
+
+class CsvRecordSplitter:
+    """Incremental CSV record splitter for a streamed reply. A record closes at a newline outside double quotes
+    (a doubled quote is an escaped quote) and is released at that newline. Code fence lines and blank lines are not
+    records. At the end of the stream finish() returns the trailing record only if it is complete (no quote left open)."""
+
+    def __init__(self):
+        self._buf, self._in_quote, self.cut = [], False, False
+
+    def _take(self):
+        line = "".join(self._buf)
+        self._buf = []
+        return None if (not line.strip() or line.strip().startswith("```")) else line
+
+    def feed(self, text: str) -> list:
+        out = []
+        for ch in text:
+            if ch == '"':
+                self._in_quote = not self._in_quote
+            if ch == "\n" and not self._in_quote:
+                rec = self._take()
+                if rec is not None:
+                    out.append(rec)
+            else:
+                self._buf.append(ch)
+        return out
+
+    def finish(self) -> list:
+        """The trailing record, only if it is complete (no quote left open)."""
+        if self._in_quote:
+            self._buf, self._in_quote, self.cut = [], False, True
+            return []
+        rec = self._take()
+        return [rec] if rec is not None else []
+
 
 def clean_csv_response(raw_string: str, strip_preamble: bool = True) -> str:
     """
@@ -6007,7 +6129,7 @@ def apply_chosen_table_scope(data, database="") -> None:
     INSPIRE_TABLE_SCOPES.update(parse_table_scopes(json.dumps(chosen), database or ""))
 
 
-TABLE_SCOPE_DIRECTIVE_PREFIXES = ("- TABLE SCOPE of ", "- USE CASE LABEL (the user ticked", "- DOMAIN PIN: ", "- DOMAIN EXCLUDE: ", "- DOMAIN LAUNCH: ")
+TABLE_SCOPE_DIRECTIVE_PREFIXES = ("- TABLE SCOPE of ", "- USE CASE LABEL (the user ticked", "- DOMAIN PIN: ", "- DOMAIN EXCLUDE: ", "- DOMAIN LAUNCH: ", "- RUN PLAN: ")
 STRUCTURED_DIRECTIVES_HEADING = "**Structured user directives (parsed from the user's Generation Instructions):**"
 
 
@@ -7122,6 +7244,11 @@ def split_unit_by_weight(unit, max_weight):
     return chunks
 
 
+def inspire_deep_scan_sql(plan: dict, scopes=None) -> str:
+    """The pure deep-scan statement builder; the SQL itself lives in DeepEvidence (the one data-reader class)."""
+    return DeepEvidence.deep_scan_sql(plan, scopes)
+
+
 class DeepEvidenceBudgetSpent(RuntimeError):
     pass
 
@@ -7742,6 +7869,195 @@ def deep_grouping_suggestion(technique, table, profiles, join_matches=(), person
             "joins": [links[name.lower()] for name in group_by if name.lower() in links]}
 
 
+INSPIRE_SCAN_CACHE_TABLE = "__inspire_scan_cache"
+INSPIRE_SCAN_LEDGER_TABLE = "__inspire_candidate_ledger"
+
+
+def inspire_candidate_fingerprint(statement, tables, kpi):
+    """REQ-587 G7: one fingerprint per candidate = normalised statement + sorted tables + kpi."""
+    import hashlib
+
+    def norm(text):
+        return " ".join(re.sub(r"[^a-z0-9]+", " ", str(text or "").lower()).split())
+    parts = [norm(statement), "|".join(sorted({str(t).replace("`", "").strip().lower() for t in tables or () if str(t).strip()})), norm(kpi)]
+    return hashlib.sha256("\x1f".join(parts).encode("utf-8")).hexdigest()[:32]
+
+
+class InspireScanMemoryBackend:
+    """In-memory scan cache and candidate ledger (tests, and the fallback when no <inspire_db> is set).
+    Same methods as InspireScanDeltaBackend; writers merge by key and never delete."""
+
+    def __init__(self):
+        import threading
+        self._lock = threading.Lock()
+        self._cache = {}
+        self._ledger = {}
+
+    def cache_get(self, session_id, fqn, fingerprint):
+        with self._lock:
+            return self._cache.get((int(session_id), str(fqn), str(fingerprint)))
+
+    def cache_put(self, session_id, fqn, fingerprint, payload):
+        with self._lock:
+            self._cache[(int(session_id), str(fqn), str(fingerprint))] = payload
+
+    def cache_tables(self, session_id):
+        with self._lock:
+            return {k[1]: v for k, v in self._cache.items() if k[0] == int(session_id) and not k[1].startswith("__")}
+
+    def ledger_claim(self, session_id, row):
+        """Insert the row unless its fingerprint exists. Returns the row that owns the fingerprint (the first card)."""
+        with self._lock:
+            key = (int(session_id), row["fingerprint"])
+            if key not in self._ledger:
+                self._ledger[key] = dict(row, merged_into=None)
+            return dict(self._ledger[key])
+
+    def ledger_add_merged(self, session_id, row):
+        with self._lock:
+            self._ledger[(int(session_id), "merged:" + row["run_id"] + ":" + row["card_id"])] = dict(row)
+
+    def ledger_rows(self, session_id):
+        with self._lock:
+            return [dict(v) for k, v in self._ledger.items() if k[0] == int(session_id)]
+
+
+class InspireScanDeltaBackend:
+    """Delta backend: <inspire_db>.__inspire_scan_cache (cache and session scan) and <inspire_db>.__inspire_candidate_ledger.
+    Every write is a MERGE keyed by its key; rows of another run are never removed."""
+
+    def __init__(self, spark, inspire_db):
+        self.spark = spark
+        self.cache_fqn = f"{inspire_db}.{INSPIRE_SCAN_CACHE_TABLE}"
+        self.ledger_fqn = f"{inspire_db}.{INSPIRE_SCAN_LEDGER_TABLE}"
+        self.spark.sql(f"CREATE TABLE IF NOT EXISTS {self.cache_fqn} (session_id BIGINT, table_fqn STRING, fingerprint STRING, payload STRING, updated_at TIMESTAMP)")
+        self.spark.sql(f"CREATE TABLE IF NOT EXISTS {self.ledger_fqn} (session_id BIGINT, row_key STRING, fingerprint STRING, run_id STRING, card_id STRING, "
+                       f"domain STRING, tables STRING, merged_into STRING, updated_at TIMESTAMP)")
+
+    @staticmethod
+    def _lit(value):
+        return "'" + str(value).replace("\\", "\\\\").replace("'", "''") + "'"
+
+    def cache_get(self, session_id, fqn, fingerprint):
+        rows = self.spark.sql(f"SELECT payload FROM {self.cache_fqn} WHERE session_id = {int(session_id)} AND table_fqn = {self._lit(fqn)} "
+                              f"AND fingerprint = {self._lit(fingerprint)}").collect()
+        return json.loads(rows[0][0]) if rows else None
+
+    def cache_put(self, session_id, fqn, fingerprint, payload):
+        self.spark.sql(f"MERGE INTO {self.cache_fqn} t USING (SELECT {int(session_id)} AS session_id, {self._lit(fqn)} AS table_fqn, "
+                       f"{self._lit(fingerprint)} AS fingerprint, {self._lit(json.dumps(payload, default=str))} AS payload) s "
+                       f"ON t.session_id = s.session_id AND t.table_fqn = s.table_fqn AND t.fingerprint = s.fingerprint "
+                       f"WHEN MATCHED THEN UPDATE SET t.payload = s.payload, t.updated_at = current_timestamp() "
+                       f"WHEN NOT MATCHED THEN INSERT (session_id, table_fqn, fingerprint, payload, updated_at) "
+                       f"VALUES (s.session_id, s.table_fqn, s.fingerprint, s.payload, current_timestamp())")
+
+    def cache_tables(self, session_id):
+        rows = self.spark.sql(f"SELECT table_fqn, payload FROM {self.cache_fqn} WHERE session_id = {int(session_id)} AND NOT table_fqn LIKE '\\\\_\\\\_%'").collect()
+        return {r[0]: json.loads(r[1]) for r in rows}
+
+    def _merge_ledger(self, session_id, key, row):
+        self.spark.sql(f"MERGE INTO {self.ledger_fqn} t USING (SELECT {int(session_id)} AS session_id, {self._lit(key)} AS row_key, "
+                       f"{self._lit(row['fingerprint'])} AS fingerprint, {self._lit(row['run_id'])} AS run_id, {self._lit(row['card_id'])} AS card_id, "
+                       f"{self._lit(row.get('domain', ''))} AS domain, {self._lit(json.dumps(row.get('tables', [])))} AS tables, "
+                       f"{self._lit(row.get('merged_into') or '')} AS merged_into) s ON t.session_id = s.session_id AND t.row_key = s.row_key "
+                       f"WHEN NOT MATCHED THEN INSERT (session_id, row_key, fingerprint, run_id, card_id, domain, tables, merged_into, updated_at) "
+                       f"VALUES (s.session_id, s.row_key, s.fingerprint, s.run_id, s.card_id, s.domain, s.tables, s.merged_into, current_timestamp())")
+
+    def ledger_claim(self, session_id, row):
+        self._merge_ledger(session_id, row["fingerprint"], dict(row, merged_into=None))
+        owner = self.spark.sql(f"SELECT card_id, run_id, domain, tables FROM {self.ledger_fqn} WHERE session_id = {int(session_id)} "
+                               f"AND row_key = {self._lit(row['fingerprint'])}").collect()[0]
+        return {"fingerprint": row["fingerprint"], "card_id": owner[0], "run_id": owner[1], "domain": owner[2],
+                "tables": json.loads(owner[3] or "[]"), "merged_into": None}
+
+    def ledger_add_merged(self, session_id, row):
+        self._merge_ledger(session_id, "merged:" + row["run_id"] + ":" + row["card_id"], row)
+
+    def ledger_rows(self, session_id):
+        rows = self.spark.sql(f"SELECT fingerprint, run_id, card_id, domain, tables, merged_into FROM {self.ledger_fqn} "
+                              f"WHERE session_id = {int(session_id)}").collect()
+        return [{"fingerprint": r[0], "run_id": r[1], "card_id": r[2], "domain": r[3], "tables": json.loads(r[4] or "[]"),
+                 "merged_into": r[5] or None} for r in rows]
+
+
+class InspireSessionScan:
+    """REQ-587 G7: what one run finds, every later run of the session reuses (session scan, table measurements, candidate ledger)."""
+
+    def __init__(self, backend, session_id, log=None):
+        self.backend = backend
+        self.session_id = int(session_id)
+        self._log = log or (lambda message: None)
+
+    def scan_tables(self, fqns, fingerprint, fetch):
+        """The metadata of exactly these tables, cached per table (session_id + fqn + fingerprint(fqn)): a table an earlier run of
+        the session scanned is read from the cache, fetch(missing) -> {fqn: entry} scans the rest once. A table fetch returns no
+        entry for (no metadata) is never stored, so the next run tries again. Returns {fqn: entry} for the tables that have one."""
+        out, missing = {}, []
+        for fqn in fqns:
+            cached = self.backend.cache_get(self.session_id, "__meta__:" + fqn, fingerprint(fqn))
+            if cached is not None:
+                self._log(f"[SCAN-CACHE] hit {fqn}")
+                out[fqn] = cached
+            else:
+                missing.append(fqn)
+        if missing:
+            self._log(f"[SCAN] {', '.join(missing)}")
+            for fqn, entry in (fetch(missing) or {}).items():
+                if entry is not None and fqn in missing:
+                    self.backend.cache_put(self.session_id, "__meta__:" + fqn, fingerprint(fqn), entry)
+                    out[fqn] = entry
+        return {fqn: out[fqn] for fqn in fqns if fqn in out}
+
+    def scope_tables(self, fingerprint, harvest):
+        """The table list of the session's own scope (01_uc_metadata, for a plan that names no tables), kept once per session:
+        harvest() -> [fqn] reads it the first time, every later run replays it ([SCAN-CACHE] hit session scan)."""
+        cached = self.backend.cache_get(self.session_id, "__scope__", fingerprint)
+        if cached is not None:
+            self._log("[SCAN-CACHE] hit session scan")
+            return list(cached)
+        tables = list(harvest() or [])
+        if tables:
+            self.backend.cache_put(self.session_id, "__scope__", fingerprint, tables)
+        return tables
+
+    def measure_table(self, fqn, fingerprint, measure):
+        cached = self.backend.cache_get(self.session_id, fqn, fingerprint)
+        if cached is not None:
+            self._log(f"[SCAN-CACHE] hit {fqn}")
+            return cached
+        self._log(f"[SCAN] {fqn}")
+        value = measure()
+        if value is not None:  # an unreadable table is never stored: the next run tries again
+            self.backend.cache_put(self.session_id, fqn, fingerprint, value)
+        return value
+
+    def register_candidate(self, run_id, card_id, statement, tables, kpi, domain=""):
+        fingerprint = inspire_candidate_fingerprint(statement, tables, kpi)
+        row = {"fingerprint": fingerprint, "run_id": str(run_id), "card_id": str(card_id), "domain": str(domain or ""),
+               "tables": sorted({str(t).replace("`", "").strip().lower() for t in tables or ()})}
+        owner = self.backend.ledger_claim(self.session_id, row)
+        if owner["run_id"] == row["run_id"]:  # a repeat inside one run is the run's own dedup, not a cross-run merge
+            return {"fingerprint": fingerprint, "card_id": row["card_id"], "merged_into": None}
+        self.backend.ledger_add_merged(self.session_id, dict(row, merged_into=owner["card_id"]))
+        self._log(f"[SCAN-LEDGER] {row['card_id']} merged into {owner['card_id']}")
+        return {"fingerprint": fingerprint, "card_id": owner["card_id"], "merged_into": owner["card_id"]}
+
+    def ledger(self):
+        return self.backend.ledger_rows(self.session_id)
+
+    def cross_domain(self):
+        """Pairs of first-card candidates from different domains that share a measured table. Reads the ledger and the cache only."""
+        measured = {m.lower() for m in self.backend.cache_tables(self.session_id)}
+        rows = sorted((r for r in self.ledger() if not r.get("merged_into")), key=lambda r: r["card_id"])
+        combos = []
+        for i, a in enumerate(rows):
+            for b in rows[i + 1:]:
+                shared = sorted(set(a["tables"]) & set(b["tables"]) & measured)
+                if shared and a.get("domain") != b.get("domain"):
+                    combos.append({"candidates": [a["card_id"], b["card_id"]], "domains": [a.get("domain"), b.get("domain")], "tables": shared})
+        return combos
+
+
 class DeepEvidence:
     """The only code that reads customer data: aggregates only, every statement logged and counted
     for data_access. Whether the AI may read what it measures is decided by discovery_ai_sees_aggregates."""
@@ -7768,6 +8084,7 @@ class DeepEvidence:
         self.signal_spent_seconds = 0.0
         self.spent_seconds = 0.0
         self.statements = []
+        self.cached_reads = set()  # REQ-587 G7: tables whose profile an earlier run of the session read (source "cache")
         self.skipped_tables = {}
         self.identity = identity
         self._who = None
@@ -8033,10 +8350,10 @@ class DeepEvidence:
                 except Exception as error:
                     self.logger.warning(f"[DEEP-CALC] delivering the card of {card['No']} failed: {redact_error(error, max_chars=200)}")
 
-        with ThreadPoolExecutor(max_workers=workers) as pool:
+        with _SafeExecutorContext(max_workers=workers, thread_name_prefix="DeepScan", logger=self.logger, name="DeepCalculate") as pool:
             futures = {pool.submit(scan, plan): plan for plan in plans}
             try:
-                for future in concurrent.futures.as_completed(futures):
+                for future in pool.completed(futures):
                     status, found = future.result()
                     deliver(futures[future], status, found)
             except BaseException:
@@ -8079,6 +8396,78 @@ class DeepEvidence:
             return DeepEvidence._kpi_rated_sql(spec, table_sql, conditions, scopes)
         where = f" WHERE {' AND '.join(conditions)}" if conditions else ""
         return f"SELECT {expression} AS v FROM {table_sql}{where}"
+
+    @staticmethod
+    def deep_scan_sql(plan: dict, scopes=None) -> str:
+        """ONE read-only statement for a pool table: its rows are read once into a CTE; the totals, months and segments of every
+        use case come from one GROUPING SETS aggregate, the deciles from NTILE(10) over per-entity pools, the pair overlaps from
+        one more aggregate. Never a LIMIT or a sample (R12.8)."""
+        quote, literal = inspire_quote_identifier, inspire_sql_literal
+        items = plan["use_cases"]
+        time_column, currency, entity = plan.get("time_column"), plan.get("currency_column"), plan.get("entity_column")
+        segments = list(plan.get("segment_columns") or [])[:3]
+        assert_scope_columns(plan["table"], [time_column, currency, entity, *segments,
+                                             *(name for item in items for name in (item["kpi"].get("column"), item["kpi"].get("filter_column")))], scopes)
+        source = inspire_scoped_read_source(plan["table"], scopes)
+        window = DeepEvidence._kpi_window_conditions({"time_column": time_column, "window_days": plan.get("window_days") or 730}, source) \
+            if time_column else []
+        base = [f"CAST({quote(currency)} AS STRING) AS ds_ccy" if currency else "CAST(NULL AS STRING) AS ds_ccy",
+                f"CAST({quote(time_column)} AS DATE) AS ds_day" if time_column else "CAST(NULL AS DATE) AS ds_day",
+                f"CAST(DATE_TRUNC('MONTH', {quote(time_column)}) AS DATE) AS ds_mo" if time_column else "CAST(NULL AS DATE) AS ds_mo",
+                f"CAST({quote(entity)} AS STRING) AS ds_ent" if entity else "CAST(NULL AS STRING) AS ds_ent"]
+        base += [f"CAST({quote(name)} AS STRING) AS ds_s{index}" for index, name in enumerate(segments)]
+        stack = []
+        for index, item in enumerate(items):
+            kpi = item["kpi"]
+            condition = kpi_filter_sql(kpi)
+            measure = quote(kpi["column"])
+            value = f"CAST({measure} AS DOUBLE)" if DeepEvidence.canonical_aggregate(kpi.get("aggregation")) == "SUM" \
+                else f"CASE WHEN {measure} IS NOT NULL THEN 1.0 END"
+            base += [f"COALESCE(({condition}), FALSE) AS ds_h{index}" if condition else f"TRUE AS ds_h{index}", f"{value} AS ds_m{index}"]
+            stack += [literal(item["No"]), f"ds_h{index}", f"ds_m{index}"]
+        where = f" WHERE {' AND '.join(window)}" if window else ""
+        keep = ", ".join(["ds_ccy", "ds_day", "ds_mo", "ds_ent", *(f"ds_s{index}" for index in range(len(segments)))])
+        ctes = [f"base AS (SELECT {', '.join(base)} FROM {source}{where})",
+                f"e AS (SELECT {keep}, x.ds_uc, x.ds_hit, x.ds_val FROM base LATERAL VIEW STACK({len(items)}, {', '.join(stack)}) x "
+                f"AS ds_uc, ds_hit, ds_val)"]
+
+        def select(overrides: dict, source_sql: str, tail: str = "") -> str:
+            cells = [f"{overrides.get(name) or 'CAST(NULL AS ' + _DEEP_SCAN_TYPES.get(name, 'STRING') + ')'} AS `{name}`"
+                     for name in _DEEP_SCAN_COLUMNS]
+            return f"SELECT {', '.join(cells)} FROM {source_sql}{tail}"
+
+        seg_group = [f"g{index} = 0" for index in range(len(segments))]
+        sets = ["(ds_uc, ds_ccy)", "(ds_uc, ds_ccy, ds_mo)"] + [f"(ds_uc, ds_ccy, ds_s{index})" for index in range(len(segments))]
+        grouping = ", ".join(["GROUPING(ds_mo) AS g_mo"] + [f"GROUPING(ds_s{index}) AS g{index}" for index in range(len(segments))])
+        ctes.append(
+            f"agg AS (SELECT ds_uc, ds_ccy, ds_mo, {', '.join(f'ds_s{index}' for index in range(len(segments)))}{', ' if segments else ''}{grouping}, "
+            "COUNT(*) AS n_rows, SUM(CASE WHEN ds_hit THEN 1 ELSE 0 END) AS n_hit, "
+            "SUM(CASE WHEN ds_hit AND ds_val IS NOT NULL THEN 1 ELSE 0 END) AS n_measured, SUM(CASE WHEN ds_hit THEN ds_val END) AS v_pool, "
+            "COUNT(DISTINCT CASE WHEN ds_hit THEN ds_ent END) AS n_ent, CAST(MIN(CASE WHEN ds_hit THEN ds_day END) AS STRING) AS d_first, "
+            "CAST(MAX(CASE WHEN ds_hit THEN ds_day END) AS STRING) AS d_last, "
+            "SUM(CASE WHEN ds_hit AND ds_ent IS NULL THEN 1 ELSE 0 END) AS n_null_ent "
+            f"FROM e GROUP BY GROUPING SETS ({', '.join(sets)}))")
+        segment_label = "CASE " + " ".join(f"WHEN g{index} = 0 THEN {literal(name)}" for index, name in enumerate(segments)) + " END" if segments else None
+        segment_value = "CASE " + " ".join(f"WHEN g{index} = 0 THEN ds_s{index}" for index in range(len(segments))) + " END" if segments else None
+        kind = ("CASE WHEN g_mo = 0 THEN 'month' " + (f"WHEN {' OR '.join(seg_group)} THEN 'segment' " if segments else "") + "ELSE 'total' END")
+        selects = [select({"grouping_set": kind, "uc": "ds_uc", "currency": "ds_ccy", "month": "CAST(ds_mo AS STRING)",
+                           "segment_column": segment_label, "segment_value": segment_value, "rows": "n_rows", "outcome_rows": "n_hit",
+                           "measured_rows": "n_measured", "pool": "CASE WHEN n_measured > 0 THEN v_pool END", "entities": "n_ent",
+                           "first_day": "d_first", "last_day": "d_last", "null_entity": "n_null_ent"}, "agg")]
+        if entity:
+            ctes.append("ep AS (SELECT ds_uc, ds_ccy, ds_ent, SUM(ds_val) AS v_pool FROM e WHERE ds_hit AND ds_ent IS NOT NULL "
+                        "GROUP BY ds_uc, ds_ccy, ds_ent)")
+            ctes.append("dc AS (SELECT ds_uc, ds_ccy, v_pool, NTILE(10) OVER (PARTITION BY ds_uc, ds_ccy ORDER BY v_pool DESC NULLS LAST) "
+                        "AS ds_dec FROM ep)")
+            selects.append(select({"grouping_set": "'decile'", "uc": "ds_uc", "currency": "ds_ccy", "decile": "ds_dec", "pool": "SUM(v_pool)",
+                                   "entities": "COUNT(*)"}, "dc", " GROUP BY ds_uc, ds_ccy, ds_dec"))
+        if len(items) > 1:
+            pairs = [(a, b) for a in range(len(items)) for b in range(a + 1, len(items))]
+            ctes.append(f"ov AS (SELECT {', '.join(f'SUM(CASE WHEN ds_h{a} AND ds_h{b} THEN 1 ELSE 0 END) AS p{k}' for k, (a, b) in enumerate(pairs))} FROM base)")
+            flat = ", ".join(f"{literal(items[a]['No'])}, {literal(items[b]['No'])}, p{k}" for k, (a, b) in enumerate(pairs))
+            selects.append(select({"grouping_set": "'overlap'", "uc": "o.ds_a", "other_uc": "o.ds_b", "outcome_rows": "o.ds_n"},
+                                  f"ov LATERAL VIEW STACK({len(pairs)}, {flat}) o AS ds_a, ds_b, ds_n"))
+        return "WITH " + ", ".join(ctes) + " " + " UNION ALL ".join(selects)
 
     @staticmethod
     def _kpi_window_conditions(spec: dict, table_sql: str) -> list:
@@ -8579,10 +8968,16 @@ class DeepEvidence:
             out["permissions"] = [implement_permission_entry(who, grants, "Discover reads these tables with your own access.")]
         return out
 
+    def record_cached_read(self, table):
+        """REQ-587 G7: a table served from the session cache counts as read, with source "cache", and runs no statement."""
+        self.cached_reads.add(str(table))
+
     def summary(self) -> dict:
+        cached = set(getattr(self, "cached_reads", ()) or ())
         tables = sorted({t for s in self.statements if s["status"] == "ok" for t in s["tables"]
-                         if t != "system.query.history"})
+                         if t != "system.query.history"} | cached)
         return {"discovery_type": self.discovery_type, "tables_read": tables, "tables_read_count": len(tables),
+                **({"tables_read_from_cache": sorted(cached)} if cached else {}),
                 "statements": len(self.statements),
                 "statements_by_status": dict(Counter(s["status"] for s in self.statements)),
                 "tables_skipped": dict(self.skipped_tables),
@@ -9308,6 +9703,7 @@ class DataLoader:
         self._person_relations = []  # REQ-373: the joins the person drew, each an 8-tuple as foreign_key_graph holds it
         self._removed_relations = set()  # REQ-584: joins the person removed; never put back by inference or declared keys
         self._person_fk = set()  # the same 8-tuples once they sit in foreign_key_graph (neither inferred nor declared)
+        self._link_sources = {}  # REQ-587 G2: run-plan join -> its source (declared | name | user)
         self._join_inferred_schemas = set()
         self._join_inference_lock = threading.Lock()
         self.sampled_tables = {}
@@ -10154,6 +10550,19 @@ class DataLoader:
             self._person_relations = [tuple(str(part).lower() for part in join) for join in (joins or [])]
             self._removed_relations = {tuple(str(part).lower() for part in join) for join in (removed or [])}
             self._apply_person_relationships()
+
+    def set_plan_relationships(self, links, removed=()):
+        """REQ-587 G2: seeds the graph with the run plan's links, keeping each link's source (declared | name | user), and keeps the plan's
+        removed pairs out of the graph. Rides the person-join path, which already survives every constraint load and skips inference."""
+        def join(link):
+            return tuple(str(part).lower() for part in (*str(link["from"]).split(".")[:4], *str(link["to"]).split(".")[:4]))
+        joins = [join(link) for link in links or []]
+        self._link_sources = {join(link): link.get("source") for link in links or []}
+        self.set_person_relationships(joins, [join(link) for link in removed or []])
+
+    def link_source(self, rel):
+        """REQ-587 G2: the plan source (declared | name | user) of a join the run plan seeded, else None."""
+        return (getattr(self, "_link_sources", None) or {}).get(tuple(str(part).lower() for part in rel))
 
     @staticmethod
     def _is_removed_relation(rel, removed):
@@ -12570,12 +12979,269 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "d0ef26e00e3315d966685d78e7323065c0d5628522f20239c0dacbc7e65df411", "size": 2040316}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "bc026444b4621f6a7e15d1f52618e6eea0623388ed8e217fa5741b76cc311322", "size": 1251}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "fe176e8f58702433fc4aab28731fccafa067239d8daac60099ccf3ed1f8a8213", "size": 262016}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b34a548ea75122a67c719adb2b6d90f60dfcc32e2358dabef860660759cf8dca", "size": 309648}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "e501f5adf44de5a195f2f4b98603dea6c0149f5ddf05a850c4bcb4744eb900ae", "size": 2040320}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "bc026444b4621f6a7e15d1f52618e6eea0623388ed8e217fa5741b76cc311322", "size": 1251}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "2c15c636474ee96633b1082a3b58311cecee84177fc8c41ebd37fca97e70e375", "size": 263051}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "4aed84d0152123a7feb6cd56b323cffd101573a46e8822640bb04a6d4f1a9827", "size": 298611}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
 IMPLEMENT_RESULT_HISTORY_SOURCE = inspire_notebook_asset("result_history")
 exec(compile(IMPLEMENT_RESULT_HISTORY_SOURCE, "<inspire_result_history>", "exec"), globals())
+
+
+# Match Use Cases (the agent reads and writes these tables; no generated notebook runs them, so they stay out of the pinned result_history asset).
+MATCH_INPUT_TABLE = "__inspire_match_input"
+MATCH_TABLE = "__inspire_match"
+MATCH_DECISION_TABLE = "__inspire_match_decision"
+MATCH_MATCHED_CONFIDENCE = 80
+MATCH_STAGE = "Match Use Cases"
+MATCH_TABLE_COLUMNS = {
+    MATCH_INPUT_TABLE: (("session_id", "STRING"), ("input_no", "INT"), ("name", "STRING"), ("description", "STRING"), ("event_at", "TIMESTAMP")),
+    MATCH_TABLE: (("session_id", "STRING"), ("input_no", "INT"), ("verdict", "STRING"), ("confidence", "INT"), ("report_json", "STRING"),
+                  ("event_at", "TIMESTAMP")),
+    MATCH_DECISION_TABLE: (("session_id", "STRING"), ("input_no", "INT"), ("piece_no", "INT"), ("decision", "STRING"), ("event_at", "TIMESTAMP")),
+}
+MATCH_TABLE_COMMENTS = {
+    MATCH_INPUT_TABLE: "The use cases a person typed for Match Use Cases: one row per use case, written by the Inspire App.",
+    MATCH_TABLE: "The Match Use Cases report of each typed use case: its pieces, the tables and columns that answer each, the gap, a "
+                 "confidence and the verdict (full, partial or none).",
+    MATCH_DECISION_TABLE: "What the person chose for each piece of a match report: keep, drop or use_known_data. The latest row wins.",
+}
+
+
+def match_table_ref(database, table) -> str:
+    return f"{inspire_quote_qualified_name(database)}.{table}" if database else ""
+
+
+def match_table_create_sql(database, table) -> str:
+    columns = ", ".join(f"`{name}` {kind}" for name, kind in MATCH_TABLE_COLUMNS[table])
+    return (f"CREATE TABLE IF NOT EXISTS {match_table_ref(database, table)} ({columns}) USING DELTA "
+            f"{inspire_row_concurrency_sql(['`session_id`', '`input_no`'])} COMMENT {inspire_sql_literal(MATCH_TABLE_COMMENTS[table])}")
+
+
+def _match_index(columns_by_table) -> dict:
+    return {str(table).lower(): (str(table), {str(col).lower(): str(col) for col in columns or ()})
+            for table, columns in (columns_by_table or {}).items()}
+
+
+def _match_evidence(entry, index):
+    """One evidence entry kept only when its table and every column exist in the scanned metadata (their spelling). None otherwise."""
+    if not isinstance(entry, dict):
+        return None
+    table = index.get(str(entry.get("table") or "").strip().lower())
+    columns = entry.get("columns")
+    if table is None or not isinstance(columns, (list, tuple)) or not columns:
+        return None
+    kept = []
+    for column in columns:
+        real = table[1].get(str(column).strip().lower())
+        if real is None:
+            return None
+        if real not in kept:
+            kept.append(real)
+    return {"table": table[0], "columns": kept, "why": " ".join(str(entry.get("why") or "").split())}
+
+
+def _match_confidence(value) -> int:
+    try:
+        return max(0, min(100, int(float(value) + 0.5)))
+    except (TypeError, ValueError, OverflowError):
+        return 0
+
+
+def _match_int(value, default=None):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def inspire_match_validate(report, columns_by_table) -> dict:
+    """The Match report as the contract states it. Code, never the model, decides what is real: evidence naming a table or column that
+    the scan did not list is dropped; a piece is 'matched' only with confidence >= 80 and evidence, 'partial' with evidence below that,
+    'missing' without evidence (confidence 0). The verdict is 'full' when every piece is matched, 'none' when none is matched or partial,
+    else 'partial'; the confidence is the rounded mean of the pieces'."""
+    report = report if isinstance(report, dict) else {}
+    index = _match_index(columns_by_table)
+    pieces = []
+    for number, raw in enumerate(report.get("pieces") or [], 1):
+        if not isinstance(raw, dict):
+            continue
+        evidence = [item for item in (_match_evidence(entry, index) for entry in raw.get("evidence") or []) if item]
+        confidence = _match_confidence(raw.get("confidence"))
+        gap = " ".join(str(raw.get("gap") or "").split())
+        if not evidence:
+            status, confidence = "missing", 0
+            gap = gap or "No table in the scanned metadata answers this piece."
+        elif confidence >= MATCH_MATCHED_CONFIDENCE:
+            status = "matched"
+        else:
+            status = "partial"
+            gap = gap or "The columns found answer this piece only in part."
+        pieces.append({"piece_no": _match_int(raw.get("piece_no"), number), "requirement": " ".join(str(raw.get("requirement") or "").split()),
+                       "status": status, "confidence": confidence, "evidence": evidence, "gap": gap,
+                       "known_data_option": _match_evidence(raw.get("known_data_option"), index)})
+    matched = sum(1 for piece in pieces if piece["status"] == "matched")
+    answered = sum(1 for piece in pieces if piece["status"] != "missing")
+    verdict = "full" if pieces and matched == len(pieces) else ("partial" if answered else "none")
+    overall = int(sum(piece["confidence"] for piece in pieces) / len(pieces) + 0.5) if pieces else 0
+    return {"input_no": _match_int(report.get("input_no"), report.get("input_no")), "name": str(report.get("name") or ""),
+            "verdict": verdict, "confidence": overall, "pieces": pieces}
+
+
+def inspire_match_breakdown(parsed) -> list:
+    """The pieces of a breakdown answer as [{piece_no, requirement}]: numbered from 1 when the model gave no number, an empty
+    requirement or a repeated number dropped."""
+    pieces, seen = [], set()
+    for number, raw in enumerate((parsed.get("pieces") if isinstance(parsed, dict) else None) or [], 1):
+        if not isinstance(raw, dict):
+            continue
+        requirement = " ".join(str(raw.get("requirement") or "").split())
+        piece_no = _match_int(raw.get("piece_no"), number)
+        if requirement and piece_no not in seen:
+            seen.add(piece_no)
+            pieces.append({"piece_no": piece_no, "requirement": requirement})
+    return pieces
+
+
+def inspire_match_merge(breakdown, validated_batches) -> list:
+    """One piece per breakdown piece: the highest-confidence validated answer over all metadata batches (the earlier batch on a tie), so
+    its evidence comes from that batch only. The requirement stays the breakdown's. A piece no batch answered is missing."""
+    merged = []
+    for piece in breakdown:
+        best = None
+        for batch in validated_batches:
+            for found in batch:
+                if found["piece_no"] == piece["piece_no"] and (best is None or found["confidence"] > best["confidence"]):
+                    best = found
+        merged.append(dict(best or {"status": "missing", "confidence": 0, "evidence": [], "gap": "", "known_data_option": None},
+                           piece_no=piece["piece_no"], requirement=piece["requirement"]))
+    return merged
+
+
+def _match_at(row):
+    try:
+        return row["event_at"]
+    except (KeyError, IndexError, TypeError, ValueError):
+        return None
+
+
+def inspire_match_latest_rows(rows, key) -> list:
+    """For each key(row) the row with the latest event_at (the later row of a tie), in key order."""
+    best = {}
+    for row in rows or []:
+        found = key(row)
+        current = best.get(found)
+        mark = (_match_at(row) is not None, _match_at(row))
+        if current is None or mark >= current[0]:
+            best[found] = (mark, row)
+    return [best[found][1] for found in sorted(best)]
+
+
+def _match_names_columns(item):
+    return isinstance(item, dict) and bool(item.get("table")) and bool(item.get("columns"))
+
+
+def inspire_match_verdict(raw_pieces, chosen):
+    """The accept step's verdict over the pieces the person kept, re-checked from the fields (the stored status is not trusted):
+    supported = matched at MATCH_MATCHED_CONFIDENCE or more with a table and columns of evidence, or use_known_data on an option that
+    names a table and columns. full when every kept piece is supported; none when no kept piece is supported or has evidence; else
+    partial. The confidence is the rounded mean over the kept pieces (dropped never counted), 0 for none."""
+    kept = [raw for raw in raw_pieces if chosen.get(_match_int(raw.get("piece_no")), "keep") != "drop"]
+    supported, scored, scores = 0, False, []
+    for raw in kept:
+        decision = chosen.get(_match_int(raw.get("piece_no")), "keep")
+        evidence = [item for item in raw.get("evidence") or [] if _match_names_columns(item)]
+        confidence = _match_int(raw.get("confidence")) or 0
+        known = decision == "use_known_data" and _match_names_columns(raw.get("known_data_option"))
+        ok = known or (raw.get("status") == "matched" and confidence >= MATCH_MATCHED_CONFIDENCE and bool(evidence))
+        supported += 1 if ok else 0
+        if ok or raw.get("evidence"):
+            scored = True
+        scores.append(confidence)
+    if not kept or not scored:
+        return "none", 0
+    return ("full" if supported == len(kept) else "partial"), int(sum(scores) / len(scores) + 0.5)
+
+
+def inspire_match_accept(report, decisions):
+    """Apply the person's decisions to one stored report: drop leaves a piece out, use_known_data rewrites it to its known-data option
+    (a piece without one is kept as it is), keep or no decision keeps it; the latest event_at wins. The name stays verbatim. None when
+    no piece is left."""
+    report = report if isinstance(report, dict) else {}
+    input_no = _match_int(report.get("input_no"))
+    mine = [row for row in decisions or []
+            if _match_int(row["input_no"]) == input_no and _match_int(row["piece_no"]) is not None]
+    chosen = {}
+    for row in inspire_match_latest_rows(mine, lambda r: _match_int(r["piece_no"])):
+        chosen[_match_int(row["piece_no"])] = str(row["decision"] or "").strip().lower()
+    pieces = []
+    for raw in report.get("pieces") or []:
+        decision = chosen.get(_match_int(raw.get("piece_no")), "keep")
+        if decision == "drop":
+            continue
+        piece = {"piece_no": raw.get("piece_no"), "requirement": raw.get("requirement", ""), "status": raw.get("status", ""),
+                 "confidence": raw.get("confidence", 0), "evidence": list(raw.get("evidence") or []), "gap": raw.get("gap", ""),
+                 "decision": "keep"}
+        known = raw.get("known_data_option")
+        if decision == "use_known_data" and isinstance(known, dict):
+            piece.update(evidence=[dict(known)], status="matched", gap="", decision="use_known_data")
+        pieces.append(piece)
+    if not pieces:
+        return None
+    tables = sorted({item["table"] for piece in pieces for item in piece["evidence"]})
+    dropped = [{"piece_no": raw.get("piece_no"), "requirement": raw.get("requirement", "")} for raw in report.get("pieces") or []
+               if chosen.get(_match_int(raw.get("piece_no")), "keep") == "drop"]
+    verdict, confidence = inspire_match_verdict(report.get("pieces") or [], chosen)
+    return {"input_no": report.get("input_no"), "name": str(report.get("name") or ""), "pieces": pieces, "tables": tables,
+            "dropped": dropped, "verdict": verdict, "confidence": confidence}
+
+
+# REQ-587 G1 (T-587-A-01): the domain-name limits are the pinned shared asset (app/shared/domain_rules.json), the same file the App reads.
+INSPIRE_DOMAIN_RULES = json.loads(inspire_notebook_asset("domain_rules"))
+INSPIRE_DOMAIN_KINDS = ("domain", "subdomain")
+
+
+def inspire_domain_name_check(name, kind, user_named=False) -> dict:
+    """Check a domain or subdomain name against INSPIRE_DOMAIN_RULES. Codes: empty, spacing, characters, case, word_count, plural,
+    user_kept. A user-named name is kept verbatim (valid, repaired None) and carries user_kept when it breaks any other code."""
+    if kind not in INSPIRE_DOMAIN_KINDS:
+        raise ValueError(f"unknown name kind {kind!r}, expected one of {INSPIRE_DOMAIN_KINDS}")
+    rules = INSPIRE_DOMAIN_RULES[kind]
+    text = str(name or "")
+    if not text.strip():
+        return {"valid": False, "repaired": None, "problems": ["empty"]}
+    found = set()
+    if text != " ".join(text.split()):
+        found.add("spacing")
+    chars = []
+    for i, ch in enumerate(text):
+        if ch.isalnum() or ch.isspace():
+            chars.append(ch)
+        elif ch == "&" and 0 < i < len(text) - 1 and text[i - 1].isalpha() and text[i + 1].isalpha():
+            chars.append(ch)
+        else:
+            found.add("characters")
+            chars.append(" ")
+    words = "".join(chars).split()
+    if any(w != w.capitalize() and not w.isupper() for w in words):
+        found.add("case")
+        words = [w if w.isupper() else w.capitalize() for w in words]
+    if len(words) != rules["words"]:
+        found.add("word_count")
+    elif kind == "domain" and rules.get("singular") and len(words) == 1:
+        word = words[0]
+        keep = {k.lower() for k in rules.get("keep_as_is", ())}
+        singular = _singular_token(word)
+        if word.lower() not in keep and singular != word.lower():
+            found.add("plural")
+            words = [singular.upper() if word.isupper() else singular.capitalize()]
+    repaired = " ".join(words)
+    if "word_count" in found or user_named or repaired == text:
+        repaired = None
+    order = ("spacing", "characters", "case", "word_count", "plural")
+    problems = [c for c in order if c in found]
+    if user_named:
+        return {"valid": True, "repaired": None, "problems": problems + (["user_kept"] if problems else [])}
+    return {"valid": not problems, "repaired": repaired, "problems": problems}
 
 
 # REQ-573 R13.1, R13.2: deep calculation on the shortlist. It names the agent (DeepEvidence, DatabricksInspire), so it lives here,
@@ -12660,78 +13326,6 @@ def inspire_deep_scan_plan(use_cases, metadata) -> dict:
                     "time_column": time_column, "currency_column": currency_column, "entity_column": entity_column,
                     "segment_columns": segments, "window_days": 730, "use_cases": items})
     return {"plans": out, "unplanned": unplanned}
-
-
-def inspire_deep_scan_sql(plan: dict, scopes=None) -> str:
-    """ONE read-only statement for a pool table: its rows are read once into a CTE; the totals, months and segments of every
-    use case come from one GROUPING SETS aggregate, the deciles from NTILE(10) over per-entity pools, the pair overlaps from
-    one more aggregate. Never a LIMIT or a sample (R12.8)."""
-    quote, literal = inspire_quote_identifier, inspire_sql_literal
-    items = plan["use_cases"]
-    time_column, currency, entity = plan.get("time_column"), plan.get("currency_column"), plan.get("entity_column")
-    segments = list(plan.get("segment_columns") or [])[:3]
-    assert_scope_columns(plan["table"], [time_column, currency, entity, *segments,
-                                         *(name for item in items for name in (item["kpi"].get("column"), item["kpi"].get("filter_column")))], scopes)
-    source = inspire_scoped_read_source(plan["table"], scopes)
-    window = DeepEvidence._kpi_window_conditions({"time_column": time_column, "window_days": plan.get("window_days") or 730}, source) \
-        if time_column else []
-    base = [f"CAST({quote(currency)} AS STRING) AS ds_ccy" if currency else "CAST(NULL AS STRING) AS ds_ccy",
-            f"CAST({quote(time_column)} AS DATE) AS ds_day" if time_column else "CAST(NULL AS DATE) AS ds_day",
-            f"CAST(DATE_TRUNC('MONTH', {quote(time_column)}) AS DATE) AS ds_mo" if time_column else "CAST(NULL AS DATE) AS ds_mo",
-            f"CAST({quote(entity)} AS STRING) AS ds_ent" if entity else "CAST(NULL AS STRING) AS ds_ent"]
-    base += [f"CAST({quote(name)} AS STRING) AS ds_s{index}" for index, name in enumerate(segments)]
-    stack = []
-    for index, item in enumerate(items):
-        kpi = item["kpi"]
-        condition = kpi_filter_sql(kpi)
-        measure = quote(kpi["column"])
-        value = f"CAST({measure} AS DOUBLE)" if DeepEvidence.canonical_aggregate(kpi.get("aggregation")) == "SUM" \
-            else f"CASE WHEN {measure} IS NOT NULL THEN 1.0 END"
-        base += [f"COALESCE(({condition}), FALSE) AS ds_h{index}" if condition else f"TRUE AS ds_h{index}", f"{value} AS ds_m{index}"]
-        stack += [literal(item["No"]), f"ds_h{index}", f"ds_m{index}"]
-    where = f" WHERE {' AND '.join(window)}" if window else ""
-    keep = ", ".join(["ds_ccy", "ds_day", "ds_mo", "ds_ent", *(f"ds_s{index}" for index in range(len(segments)))])
-    ctes = [f"base AS (SELECT {', '.join(base)} FROM {source}{where})",
-            f"e AS (SELECT {keep}, x.ds_uc, x.ds_hit, x.ds_val FROM base LATERAL VIEW STACK({len(items)}, {', '.join(stack)}) x "
-            f"AS ds_uc, ds_hit, ds_val)"]
-
-    def select(overrides: dict, source_sql: str, tail: str = "") -> str:
-        cells = [f"{overrides.get(name) or 'CAST(NULL AS ' + _DEEP_SCAN_TYPES.get(name, 'STRING') + ')'} AS `{name}`"
-                 for name in _DEEP_SCAN_COLUMNS]
-        return f"SELECT {', '.join(cells)} FROM {source_sql}{tail}"
-
-    seg_group = [f"g{index} = 0" for index in range(len(segments))]
-    sets = ["(ds_uc, ds_ccy)", "(ds_uc, ds_ccy, ds_mo)"] + [f"(ds_uc, ds_ccy, ds_s{index})" for index in range(len(segments))]
-    grouping = ", ".join(["GROUPING(ds_mo) AS g_mo"] + [f"GROUPING(ds_s{index}) AS g{index}" for index in range(len(segments))])
-    ctes.append(
-        f"agg AS (SELECT ds_uc, ds_ccy, ds_mo, {', '.join(f'ds_s{index}' for index in range(len(segments)))}{', ' if segments else ''}{grouping}, "
-        "COUNT(*) AS n_rows, SUM(CASE WHEN ds_hit THEN 1 ELSE 0 END) AS n_hit, "
-        "SUM(CASE WHEN ds_hit AND ds_val IS NOT NULL THEN 1 ELSE 0 END) AS n_measured, SUM(CASE WHEN ds_hit THEN ds_val END) AS v_pool, "
-        "COUNT(DISTINCT CASE WHEN ds_hit THEN ds_ent END) AS n_ent, CAST(MIN(CASE WHEN ds_hit THEN ds_day END) AS STRING) AS d_first, "
-        "CAST(MAX(CASE WHEN ds_hit THEN ds_day END) AS STRING) AS d_last, "
-        "SUM(CASE WHEN ds_hit AND ds_ent IS NULL THEN 1 ELSE 0 END) AS n_null_ent "
-        f"FROM e GROUP BY GROUPING SETS ({', '.join(sets)}))")
-    segment_label = "CASE " + " ".join(f"WHEN g{index} = 0 THEN {literal(name)}" for index, name in enumerate(segments)) + " END" if segments else None
-    segment_value = "CASE " + " ".join(f"WHEN g{index} = 0 THEN ds_s{index}" for index in range(len(segments))) + " END" if segments else None
-    kind = ("CASE WHEN g_mo = 0 THEN 'month' " + (f"WHEN {' OR '.join(seg_group)} THEN 'segment' " if segments else "") + "ELSE 'total' END")
-    selects = [select({"grouping_set": kind, "uc": "ds_uc", "currency": "ds_ccy", "month": "CAST(ds_mo AS STRING)",
-                       "segment_column": segment_label, "segment_value": segment_value, "rows": "n_rows", "outcome_rows": "n_hit",
-                       "measured_rows": "n_measured", "pool": "CASE WHEN n_measured > 0 THEN v_pool END", "entities": "n_ent",
-                       "first_day": "d_first", "last_day": "d_last", "null_entity": "n_null_ent"}, "agg")]
-    if entity:
-        ctes.append("ep AS (SELECT ds_uc, ds_ccy, ds_ent, SUM(ds_val) AS v_pool FROM e WHERE ds_hit AND ds_ent IS NOT NULL "
-                    "GROUP BY ds_uc, ds_ccy, ds_ent)")
-        ctes.append("dc AS (SELECT ds_uc, ds_ccy, v_pool, NTILE(10) OVER (PARTITION BY ds_uc, ds_ccy ORDER BY v_pool DESC NULLS LAST) "
-                    "AS ds_dec FROM ep)")
-        selects.append(select({"grouping_set": "'decile'", "uc": "ds_uc", "currency": "ds_ccy", "decile": "ds_dec", "pool": "SUM(v_pool)",
-                               "entities": "COUNT(*)"}, "dc", " GROUP BY ds_uc, ds_ccy, ds_dec"))
-    if len(items) > 1:
-        pairs = [(a, b) for a in range(len(items)) for b in range(a + 1, len(items))]
-        ctes.append(f"ov AS (SELECT {', '.join(f'SUM(CASE WHEN ds_h{a} AND ds_h{b} THEN 1 ELSE 0 END) AS p{k}' for k, (a, b) in enumerate(pairs))} FROM base)")
-        flat = ", ".join(f"{literal(items[a]['No'])}, {literal(items[b]['No'])}, p{k}" for k, (a, b) in enumerate(pairs))
-        selects.append(select({"grouping_set": "'overlap'", "uc": "o.ds_a", "other_uc": "o.ds_b", "outcome_rows": "o.ds_n"},
-                              f"ov LATERAL VIEW STACK({len(pairs)}, {flat}) o AS ds_a, ds_b, ds_n"))
-    return "WITH " + ", ".join(ctes) + " " + " UNION ALL ".join(selects)
 
 
 def inspire_deep_sensitivity(value_spec):
@@ -12906,7 +13500,7 @@ def inspire_deep_scan_parse(plan: dict, rows, today) -> dict:
             "overlap": overlap,
             "readiness": {"history_months": len({m["month"] for block in blocks for m in block["by_month"]}), "first_day": first,
                           "last_day": last,
-                          "freshness_days": (today - _inspire_datetime.date.fromisoformat(last)).days if last else None,
+                          "freshness_days": (today - inspire_parse_time(last).date()).days if last else None,
                           "key_column_nulls": nulls},
             "sensitivity": inspire_deep_sensitivity(item.get("value_spec")), "segment_columns": list(plan.get("segment_columns") or [])}
     return cards
@@ -15198,6 +15792,66 @@ class AIAgent:
                 self.logger.warning(f"AI Worker process failed for {step_name}: {redact_error(e)}")
             raise
 
+    def stream_worker(self, step_name, worker_prompt_path, prompt_vars, temperature_override=None, on_chunk=None) -> str:
+        """run_worker for a plain-text reply, read as a stream: on_chunk(delta, clean) fires per delta. Any error raises."""
+        start_message, start_payload = self._build_started_status(worker_prompt_path, step_name, prompt_vars)
+        self._emit_status(prompt_name=worker_prompt_path, step_name=step_name, status="started",
+                          message=start_message, result_json=start_payload)
+        ailog = None
+        try:
+            worker_prompt = self._load_and_format_prompt(worker_prompt_path, prompt_vars)
+            if not worker_prompt:
+                raise ValueError(f"Failed to load prompt: {worker_prompt_path}")
+            prompt, withheld = self._gate().mask(with_user_directive_preamble(worker_prompt))
+            cascade = self._manager.build_full_cascade(worker_prompt_path)
+            if not cascade:
+                raise LLMEndpointUnusableError(f"No usable model for {worker_prompt_path}")
+            model_config = cascade[0]
+            endpoint = model_config["llm_endpoint_name"]
+            max_tokens, temperature, _fmt, _cp = self._llm_request_params(model_config, worker_prompt_path, None, temperature_override)
+            body = {"messages": [{"role": "user", "content": prompt}], "max_tokens": max_tokens, "stream": True}
+            if temperature is not None:
+                body["temperature"] = temperature
+            ailog = AILogAttempt(ailog_new_request(worker_prompt_path), endpoint, prompt, max_tokens, temperature)
+            self._manager.record_call(endpoint)
+            from databricks.sdk import WorkspaceClient
+            reply = WorkspaceClient().api_client.do(
+                "POST", f"/serving-endpoints/{endpoint}/invocations", body=body,
+                headers={"Accept": "text/event-stream", "Content-Type": "application/json"}, raw=True)["contents"]
+            deadline = time.monotonic() + float(getattr(self, "default_timeout_seconds", None) or 600)
+            parts, pending = [], b""
+            for block in reply.iter_content(chunk_size=None):
+                if _is_thread_cancelled() or time.monotonic() > deadline:
+                    raise Exception(f"[{worker_prompt_path}] stream cancelled or timed out")
+                pending += block
+                *lines, pending = pending.split(b"\n")
+                for line in lines:
+                    line = line.decode("utf-8", "replace").strip()
+                    if not line.startswith("data:") or line[5:].strip() == "[DONE]":
+                        continue
+                    choices = json.loads(line[5:]).get("choices") or [{}]
+                    delta = (choices[0].get("delta") or {}).get("content") or ""
+                    if delta:
+                        parts.append(delta)
+                        if on_chunk:
+                            on_chunk(delta, lambda t: InspireAIGate.unmask(t, withheld))
+            text = "".join(parts)
+            if not text.strip():
+                raise ValueError(f"{worker_prompt_path} streamed an empty reply")
+            ailog.settle("success", text)
+            text = InspireAIGate.unmask(text, withheld)
+            _score, _why, text = extract_honesty_score(text, self.logger)
+            end_message, end_payload = self._build_success_status(worker_prompt_path, step_name, text, None)
+            self._emit_status(prompt_name=worker_prompt_path, step_name=step_name, status="ended_success",
+                              message=end_message, result_json=end_payload)
+            return text
+        except Exception as e:
+            if ailog is not None:
+                ailog.settle(ailog_status_for_error(e), redact_error(e, max_chars=300))
+            self._end_attempt(worker_prompt_path, step_name, "ended_warning", f"{worker_prompt_path} stream failed; standard call follows",
+                              {"step_name": step_name, "error": redact_error(e, max_chars=300)})
+            raise
+
     # --- START OF MODIFICATIONS ---
 
     def _deep_parse_json_values(self, data, task):
@@ -15868,7 +16522,7 @@ def _inspire_value_rate_wanted(spec: dict) -> bool:
 
 def _inspire_value_guard_day(text):
     try:
-        return datetime.date.fromisoformat(str(text)[:10])
+        return inspire_parse_time(str(text)[:10]).date()
     except ValueError:
         return None
 
@@ -15973,10 +16627,10 @@ def _inspire_value_guard_card(base: dict, spec: dict, baseline: dict, window: in
             notes.append(f"this looks like development data ({', '.join(held.get('dev_data') or []) or 'unverified'})")
         elif flag == "refunds_netted" and isinstance(held.get("refunds"), dict):
             refunds = held["refunds"]
-            notes.append(f"{refunds.get('rows')} refund rows are netted ({DatabricksInspire._format_baseline(refunds.get('amount') or 0)} "
+            notes.append(f"Netted {inspire_plural(refunds.get('rows'), 'refund row')} ({DatabricksInspire._format_baseline(refunds.get('amount') or 0)} "
                          f"against {DatabricksInspire._format_baseline(refunds.get('gross') or 0)} gross)")
         elif flag == "periods_missing":
-            notes.append(f"{inspire_plural(held.get('missing_months') or 0, 'month')} in the window have no rows")
+            notes.append(f"No rows in {inspire_plural(held.get('missing_months') or 0, 'month')} of the window")
         else:
             notes.append(_INSPIRE_VALUE_GUARD_FLAGS.get(flag, flag.replace("_", " ")))
     if flags:
@@ -16263,13 +16917,175 @@ def _inspire_value_measured(base: dict, spec: dict, value: float, baseline: dict
         text += "; the range in the instructions was not used because it is outside the allowed bounds"
     net = calculated["scenarios"]["base"]["net"]
     return {**base, **guard["fields"], "status": "measured", "value_low": round(value_low, 2), "value_high": round(value_high, 2),
-            "net": dict(net) if net else None, "net_negative": "net_negative" in calculated["flags"], "cost": calculated["cost"],
+            "net": dict(net) if net else None, "net_low": dict(calculated["scenarios"]["low"]["net"] or {}) or None, "net_negative": "net_negative" in calculated["flags"], "cost": calculated["cost"],
             "assumption_flags": list(resolved["flags"]), "benefit_status": inspire_value_benefit_status(built),
             **({"value_proposal_problems": proposal_problems} if proposal_problems else {}),
             "confidence": calculated["confidence"], "gate": calculated["gate"],
             "currency": currency, "currency_source": currency_source, "period": "year" if window > 0 else "data period",
             "kpi": name, "assumption": assumption, "short": shown, "text": text, "measured_from": measured_from,
             "value_spec": built}
+
+
+INSPIRE_SELECTION_CAP = 20
+INSPIRE_SELECTION_STOP_SHARE = 0.02
+INSPIRE_SELECTION_REASONS = ("merged", "overlapping", "lacking_evidence", "lower_marginal_value")
+INSPIRE_SELECTION_SECTIONS = ("must_have", "selected", "strategic", "left_out")
+
+
+def _inspire_selection_card(uc: dict) -> dict:
+    card = (uc or {}).get("Value Estimate")
+    return card if isinstance(card, dict) and card.get("status") == "measured" else {}
+
+
+def inspire_selection_fingerprints(uc: dict) -> list:
+    """(entity, outcome, period) per measured table and column of the card, plus the per-unit one."""
+    card = _inspire_selection_card(uc)
+    source = card.get("measured_from")
+    if not isinstance(source, dict):
+        return []
+    period = str(card.get("period") or "")
+    entity = lambda value: str(value or "").replace("`", "").replace(" ", "").lower()
+    out = [(entity(source.get("table")), str(source.get("column") or "").lower(), period)]
+    unit = source.get("per_unit")
+    if isinstance(unit, dict):
+        out.append((entity(unit.get("table")), str(unit.get("column") or "").lower(), period))
+    return out
+
+
+def inspire_value_selection(use_cases, cap=INSPIRE_SELECTION_CAP, stop_share=INSPIRE_SELECTION_STOP_SHARE) -> dict:
+    """R14.1-R14.3: deterministic greedy pick by conservative marginal net value. Pure, JSON-safe, never mutates its input."""
+    def number(value):
+        return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) and value == value and abs(value) != float("inf") else None
+
+    def conservative_of(card):
+        net_low = card.get("net_low")
+        values = [number(v) for v in net_low.values()] if isinstance(net_low, dict) else []
+        return min(values) if values and None not in values else None
+
+    items = []
+    for uc in use_cases or []:
+        card = _inspire_selection_card(uc)
+        currency = card.get("currency")
+        items.append({"uc": uc, "card": card, "key": str(uc.get("use_case_key") or use_case_key(uc)), "no": str(uc.get("No", "")),
+                      "currency": currency if isinstance(currency, str) and currency in INSPIRE_CURRENCY_CODES else None,
+                      "must": bool(uc.get("user_named")) or uc.get("owner_must_have") is True})
+    for item in items:
+        item["sort"] = (item["key"], item["no"])
+        item["fps"] = [list(fp) for fp in inspire_selection_fingerprints(item["uc"])]
+        item["conservative"] = conservative_of(item["card"]) if item["card"] else None
+    held = Counter(item["currency"] for item in items
+                   if item["card"] and item["currency"] and isinstance(item["card"].get("net_low"), dict))
+    currency = sorted(held.items(), key=lambda pair: (-pair[1], pair[0]))[0][0] if held else None
+    cap = int(cap)
+
+    def row(item, section, **fields):
+        base = {"No": item["no"], "Name": str(item["uc"].get("Name", "")), "use_case_key": item["key"], "section": section,
+                "rank": None, "label": None, "conservative": None, "marginal": None, "currency": None, "gate": None,
+                "fingerprints": [], "reason": None, "merged_into": None, "overlaps_with": [], "note": None}
+        base.update(fields)
+        return base
+
+    musts = [i for i in items if i["must"]]
+    rest = [i for i in items if not i["must"]]
+    candidates, strategic_items, lacking = [], [], []
+    for item in rest:
+        card = item["card"]
+        if not card or not item["currency"]:
+            item["note"] = "currency_unknown" if card else None
+            strategic_items.append(item)
+        elif item["currency"] != currency:
+            item["note"] = "currency_not_comparable"
+            strategic_items.append(item)
+        elif item["conservative"] is None or (card.get("confidence") or {}).get("baseline") == "low":
+            lacking.append(item)
+        else:
+            candidates.append(item)
+    musts.sort(key=lambda i: ((0, -i["conservative"]) if i["conservative"] is not None and i["currency"] == currency else (1, 0), i["sort"]))
+    money = lambda item: item["conservative"] is not None and item["currency"] == currency and bool(item["card"])
+    claims, picks, rows_by_id = {}, [], {}
+
+    def unclaimed_share(item):
+        fps = [tuple(fp) for fp in item["fps"]]
+        return 1.0 if not fps else sum(1 for fp in fps if fp not in claims) / len(fps)
+
+    def pick(item, section, marginal, label=None):
+        picks.append(item)
+        for fp in item["fps"]:
+            claims.setdefault(tuple(fp), item)
+        gate = item["card"].get("gate") if money(item) else None
+        rows_by_id[id(item)] = row(item, section, rank=len(picks), label=label,
+                                   conservative=item["conservative"] if money(item) else None,
+                                   marginal=marginal if money(item) else None, currency=currency if money(item) else None,
+                                   gate=dict(gate) if isinstance(gate, dict) else None, fingerprints=item["fps"])
+
+    for item in musts:
+        pick(item, "must_have", item["conservative"], "Owner must-have" if item["uc"].get("owner_must_have") is True
+             else "Named in the instructions")
+    first_value = floor = None
+    stop = None
+    remaining = list(candidates)
+    while True:
+        if len(picks) >= cap:
+            stop = "cap"
+            break
+        if not remaining:
+            stop = "exhausted"
+            break
+        scored = sorted(((item["conservative"] * unclaimed_share(item), item) for item in remaining),
+                        key=lambda pair: (-pair[0], pair[1]["sort"]))
+        value, best = scored[0]
+        if value <= 0 or (floor is not None and value < floor):
+            stop = "marginal_floor"
+            break
+        if first_value is None:
+            first_value, floor = value, stop_share * value
+        remaining.remove(best)
+        pick(best, "selected", value)
+    for position, item in enumerate(picks):
+        rows_by_id[id(item)]["rank"] = position + 1
+    holder_order = {id(item): position for position, item in enumerate(picks)}
+    left_rows, overlaps = [], []
+    picked = {id(item) for item in picks}
+    as_set = lambda item: {tuple(fp) for fp in item["fps"]}
+    for item in sorted(candidates, key=lambda i: i["sort"]):
+        fps = [tuple(fp) for fp in item["fps"]]
+        for other in picks:
+            if other is item or (id(item) in picked and holder_order[id(other)] > holder_order[id(item)]):
+                continue
+            shared = [list(fp) for fp in fps if fp in as_set(other)]
+            if shared:
+                overlaps.append({"use_case": item["no"], "with": other["no"], "fingerprints": shared, "share": len(shared) / len(fps)})
+        if id(item) in picked:
+            continue
+        holders = [claims[fp] for fp in fps if fp in claims]
+        marginal = item["conservative"] * unclaimed_share(item)
+        gate = item["card"].get("gate")
+        fields = {"conservative": item["conservative"], "currency": currency, "fingerprints": item["fps"],
+                  "gate": dict(gate) if isinstance(gate, dict) else None}
+        if holders and len(holders) == len(fps):
+            left_rows.append(row(item, "left_out", reason="merged", marginal=0.0, **fields,
+                                 merged_into=min(holders, key=lambda h: holder_order[id(h)])["no"]))
+        elif holders:
+            unique = sorted({id(h): h for h in holders}.values(), key=lambda h: holder_order[id(h)])
+            left_rows.append(row(item, "left_out", reason="overlapping", marginal=marginal, overlaps_with=[h["no"] for h in unique], **fields))
+        else:
+            left_rows.append(row(item, "left_out", reason="lower_marginal_value", marginal=marginal, **fields))
+    gaps = []
+    for item in sorted(lacking, key=lambda i: i["sort"]):
+        card = item["card"]
+        why = ("no low-scenario net: the value could not be priced conservatively" if item["conservative"] is None
+               else "the baseline behind the money figure has low confidence")
+        left_rows.append(row(item, "left_out", reason="lacking_evidence", note=why))
+        gaps.append({"No": item["no"], "Name": str(item["uc"].get("Name", "")), "reason": why,
+                     "measure": str(card.get("kpi") or card.get("measure") or "")})
+    strategic_items.sort(key=lambda i: (-(number(i["uc"].get("Inspire Score")) or 0.0), i["key"], i["no"]))
+    strategic_rows = [row(item, "strategic", note=item.get("note")) for item in strategic_items]
+    selected_rows = [rows_by_id[id(item)] for item in picks]
+    left_rows.sort(key=lambda r: (-(r["marginal"] if r["marginal"] is not None else float("-inf")), r["use_case_key"], r["No"]))
+    overlaps.sort(key=lambda o: (o["use_case"], o["with"]))
+    return {"selected": selected_rows, "strategic": strategic_rows, "left_out": left_rows,
+            "long_list": selected_rows + strategic_rows + left_rows, "overlaps": overlaps, "gaps": gaps,
+            "stop": {"reason": stop, "cap": cap, "floor": floor, "first_value": first_value}, "currency": currency}
 
 
 def _inspire_uc_tables(uc: dict) -> set:
@@ -19972,7 +20788,7 @@ def implement_asset_entries(asset_status) -> list:
 
 
 def implement_notebook_only_spec(stored) -> bool:
-    # REQ-578: a version whose only output is the Genie code notebook builds nothing else, so it is no built version to diff against.
+    # REQ-578: a version whose only output is the Databricks AI notebook builds nothing else, so it is no built version to diff against.
     outputs = (implement_stored_spec(stored) or {}).get("outputs") if stored else None
     return isinstance(outputs, dict) and outputs.get("notebook") is True
 
@@ -24451,15 +25267,20 @@ def implement_result_repeats_sql(result_table: str, columns, suffix: str = "") -
     return f"SELECT 1 AS repeated FROM {inspire_table_name(result_table, suffix)} WHERE {present} GROUP BY {keys} HAVING COUNT(*) > 1"
 
 
-def implement_genie_space_checks(space: dict, aliases: dict, result_table: str, parts=None) -> list:
-    """The checks of a space. `parts`, when given, is filled in step with the checks: the part (benchmark, snippet, join spec) a check
-    stands for and that can be left out when its SQL cannot run, else None."""
-    checks = []
-    parts = parts if parts is not None else []
+class _ImplementGenieChecks(list):
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.parts = []
+
+
+def implement_genie_space_checks(space: dict, aliases: dict, result_table: str) -> list:
+    """The checks of a space. The list's `.parts`, in step with the checks, is the part (benchmark, snippet, join spec) a check stands for
+    and that can be left out when its SQL cannot run, else None; a plain list of checks stands for no part."""
+    checks = _ImplementGenieChecks()
 
     def add(check, drop=None):
         checks.append(check)
-        parts.append(drop)
+        checks.parts.append(drop)
 
     instructions = space.get("instructions") or {}
     for example in instructions.get("example_question_sqls") or []:
@@ -34690,7 +35511,7 @@ class StepLedger:
 
     def __init__(self, spark, logger, database, session_id):
         self.spark, self.logger, self.session_id = spark, logger, int(session_id)
-        self.table = f"{inspire_quote_qualified_name(database)}.{STEP_LEDGER_TABLE}"
+        self.ledger_table = f"{inspire_quote_qualified_name(database)}.{STEP_LEDGER_TABLE}"
         self.job_run_id = current_job_run_id()
         self.written = []
         self._entries = {}
@@ -34859,13 +35680,13 @@ class StepLedger:
         try:
             if not self._table_ready:
                 columns = ", ".join(f"`{name}` {kind}" for name, kind in STEP_LEDGER_COLUMNS)
-                self.spark.sql(f"CREATE TABLE IF NOT EXISTS {self.table} ({columns}) USING DELTA "
+                self.spark.sql(f"CREATE TABLE IF NOT EXISTS {self.ledger_table} ({columns}) USING DELTA "
                                f"{inspire_row_concurrency_sql(['`session_id`'])} COMMENT "
                                f"{inspire_sql_literal('One row per step of a Discover run: time, AI calls, tokens, retries and candidate counts.')}")
                 self._table_ready = True
             names = ", ".join(f"`{name}`" for name, _kind in STEP_LEDGER_COLUMNS)
             values = ", ".join("(" + ", ".join(self._literal(row[name], kind) for name, kind in STEP_LEDGER_COLUMNS) + ")" for row in rows)
-            inspire_retry_write_conflicts(lambda: self.spark.sql(f"INSERT INTO {self.table} ({names}) VALUES {values}"),
+            inspire_retry_write_conflicts(lambda: self.spark.sql(f"INSERT INTO {self.ledger_table} ({names}) VALUES {values}"),
                                           f"the step ledger rows of session {self.session_id}")
         except Exception as error:
             with self._lock:
@@ -34879,7 +35700,7 @@ class StepLedger:
                     later["models"] |= entry["models"]
                     later["started"] = min(later["started"] or entry["started"], entry["started"] or later["started"] or 0.0)
             try:
-                self.logger.warning(f"Step ledger {self.table} could not be written ({redact_error(error)}); rows stay buffered")
+                self.logger.warning(f"Step ledger {self.ledger_table} could not be written ({redact_error(error)}); rows stay buffered")
             except Exception:
                 pass
             return 0
@@ -35124,7 +35945,7 @@ def inspire_coverage_ledger(scope: dict, selected, candidates=None, merged=None,
     counts = Counter(row["disposition"].split(":")[0] for row in rows)
     parts = ", ".join(f"{counts[d]} {d.replace('_', ' ')}" for d in INSPIRE_COVERAGE_DISPOSITIONS if counts[d])
     percent = ledger["check"]["percent"]
-    ledger["summary"] = (f"Coverage: {100 if ledger['check']['complete'] else percent}% of {len(expected)} dispositions recorded ({parts})"
+    ledger["summary"] = (f"Coverage: {100 if ledger['check']['complete'] else percent}% of {inspire_plural(len(expected), 'disposition')} recorded ({parts})"
                          + (f"; the run is partial, so {counts['not_reached']} items were not reached" if partial else ""))
     return ledger
 
@@ -35140,7 +35961,7 @@ class InspireCandidateLedger:
     def __init__(self, owner, spark, database):
         self.owner, self.spark = owner, spark
         self.session_id = int(owner.session_id)
-        self.table = f"{inspire_quote_qualified_name(database)}.{INSPIRE_CANDIDATE_TABLE}"
+        self.ledger_table = f"{inspire_quote_qualified_name(database)}.{INSPIRE_CANDIDATE_TABLE}"
         self.cands = []
         self._pending = {}
         self._last = None
@@ -35291,7 +36112,7 @@ class InspireCandidateLedger:
         try:
             if not self._table_ready:
                 columns = ", ".join(f"`{name}` {kind}" for name, kind in INSPIRE_CANDIDATE_COLUMNS)
-                self.spark.sql(f"CREATE TABLE IF NOT EXISTS {self.table} ({columns}) USING DELTA "
+                self.spark.sql(f"CREATE TABLE IF NOT EXISTS {self.ledger_table} ({columns}) USING DELTA "
                                f"{inspire_row_concurrency_sql(['`session_id`'])} COMMENT "
                                f"{inspire_sql_literal('One row per Discover candidate: its state, the history of its states, and the candidate it was merged into.')}")
                 self._table_ready = True
@@ -35301,7 +36122,7 @@ class InspireCandidateLedger:
                 values = ", ".join("(" + ", ".join(StepLedger._literal(row[name], kind) for name, kind in INSPIRE_CANDIDATE_COLUMNS) + ")" for row in chunk)
                 inspire_retry_write_conflicts(
                     lambda values=values: self.spark.sql(
-                        f"MERGE INTO {self.table} AS t USING (VALUES {values}) AS s({names}) "
+                        f"MERGE INTO {self.ledger_table} AS t USING (VALUES {values}) AS s({names}) "
                         f"ON t.session_id = s.session_id AND t.candidate_id = s.candidate_id "
                         f"WHEN MATCHED THEN UPDATE SET * WHEN NOT MATCHED THEN INSERT *"),
                     f"the candidate rows of session {self.session_id}")
@@ -35309,7 +36130,7 @@ class InspireCandidateLedger:
         except Exception as error:
             self._pending = batch
             try:
-                self.owner.logger.warning(f"Candidate table {self.table} could not be written ({redact_error(error)}); rows stay buffered")
+                self.owner.logger.warning(f"Candidate table {self.ledger_table} could not be written ({redact_error(error)}); rows stay buffered")
             except Exception:
                 pass
 
@@ -35369,8 +36190,113 @@ class PipelineStepRun:
         return False
 
 
+def inspire_run_plan_order(plan):
+    """REQ-587 G5: the plan's order number (>= 1), or None for a run with no plan."""
+    try:
+        order = int((plan or {}).get("order"))
+    except (TypeError, ValueError):
+        return None
+    return order if order >= 1 else None
+
+
+def inspire_run_plan_token(plan) -> str:
+    """REQ-587 G5: the plan id as a file-safe token; empty for a run with no plan."""
+    plan_id = str((plan or {}).get("plan_id") or "").strip()
+    return re.sub(r"[^A-Za-z0-9._-]+", "_", plan_id).strip("._-")
+
+
+def inspire_run_scoped_folder(base: str, plan) -> str:
+    """REQ-587 G5: a planned run writes its artifacts in its own sub-folder, so two runs of one session never write one path."""
+    token = inspire_run_plan_token(plan)
+    return os.path.join(base, f"plan_{token}") if token else base
+
+
+def inspire_merge_plan_results(saved, fresh, order) -> dict:
+    """REQ-587 G5b: the session results after a planned run published: every entry of another run kept, the entries whose id starts
+    with this run's AI number replaced by the run's own, run-level keys taken from the latest publisher."""
+    prefix = f"AI{int(order):02d}-"
+    merged = {key: value for key, value in (saved if isinstance(saved, dict) else {}).items() if key != "domains"}
+    merged.update({key: value for key, value in (fresh or {}).items() if key != "domains"})
+    domains = []
+    for domain in (saved.get("domains") if isinstance(saved, dict) else None) or []:
+        kept = [u for u in domain.get("use_cases") or [] if not str(u.get("No") or u.get("id") or "").startswith(prefix)]
+        if kept:
+            domains.append(dict(domain, use_cases=kept))
+    for domain in (fresh or {}).get("domains") or []:
+        same = next((d for d in domains if d.get("domain_name") == domain.get("domain_name")), None)
+        if same is None:
+            domains.append(dict(domain, use_cases=list(domain.get("use_cases") or [])))
+        else:
+            same["use_cases"] = list(same["use_cases"]) + list(domain.get("use_cases") or [])
+            same["summary"] = domain.get("summary") or same.get("summary")
+    merged["domains"] = domains
+    return merged
+
+
+INSPIRE_PLAN_MERGE_ATTEMPTS = 5
+INSPIRE_PLAN_TERMINAL = ("done", "failed")
+INSPIRE_PLAN_IN_FLIGHT = ("queued", "running")
+
+
+def inspire_session_state_from_plans(statuses) -> tuple:
+    """REQ-587 G5b: (processing_status, completed_percent) of a session from the statuses of its plans; planned, deferred and
+    cancelled plans are not in flight and do not count."""
+    live = [str(s or "").lower() for s in statuses if str(s or "").lower() in INSPIRE_PLAN_TERMINAL + INSPIRE_PLAN_IN_FLIGHT]
+    if not live:
+        return "running", 0.0
+    percent = 100.0 * sum(1 for s in live if s in INSPIRE_PLAN_TERMINAL) / len(live)
+    if any(s in INSPIRE_PLAN_IN_FLIGHT for s in live):
+        return "running", percent
+    return ("failed" if all(s == "failed" for s in live) else "done"), percent
+
+
+INSPIRE_RUN_PLAN_LINE = "- RUN PLAN: "
+INSPIRE_RUN_PLAN_KEYS = ("plan_version", "plan_id", "session_id", "run_type", "order", "domain", "subdomains", "core_tables", "context_tables",
+                         "links", "removed_links", "user_use_cases", "exclusions", "advanced", "planned_at")
+INSPIRE_RUN_PLAN_REQUIRED = ("plan_version", "plan_id", "session_id", "run_type", "domain", "core_tables", "planned_at")
+INSPIRE_RUN_PLAN_TYPES = ("Discover", "Match")
+
+
+def inspire_run_plan_id(generation_instructions):
+    """REQ-587 G2: the plan id of the one "- RUN PLAN: <plan_id>" line the wizard puts in the generation instructions, else None."""
+    for line in str(generation_instructions or "").split("\n"):
+        if line.startswith(INSPIRE_RUN_PLAN_LINE):
+            return line[len(INSPIRE_RUN_PLAN_LINE):].strip() or None
+    return None
+
+
+def inspire_run_plan_problems(plan, plan_id, session_id) -> list:
+    """REQ-587 G2: why a loaded plan is unusable (empty list = valid). Mirrors app/shared/run_plan.schema.json (required fields, closed key
+    set, run_type enum, id and table shapes) and checks the plan is this run's own (plan_id and session_id)."""
+    if not isinstance(plan, dict):
+        return ["the plan is not a JSON object"]
+    problems = [f"missing required field {k}" for k in INSPIRE_RUN_PLAN_REQUIRED if k not in plan]
+    problems += ["the plan has a field the plan schema does not know" for k in plan if k not in INSPIRE_RUN_PLAN_KEYS]
+    if "plan_version" in plan and plan["plan_version"] != 1:
+        problems.append("plan_version must be 1")
+    for key, want in (("plan_id", plan_id), ("session_id", str(session_id))):
+        if key in plan and (not isinstance(plan[key], str) or not plan[key] or plan[key] != want):
+            problems.append(f"{key} is not this run's {key}")
+    if "run_type" in plan and plan["run_type"] not in INSPIRE_RUN_PLAN_TYPES:
+        problems.append(f"run_type must be one of {', '.join(INSPIRE_RUN_PLAN_TYPES)}")
+    if "order" in plan and (not isinstance(plan["order"], int) or isinstance(plan["order"], bool) or plan["order"] < 1):
+        problems.append("order must be an integer of 1 or more")
+    if "domain" in plan and not (isinstance(plan["domain"], str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9&]*", plan["domain"])):
+        problems.append("domain must be one word")
+    fqn = re.compile(r"[^.\s]+\.[^.\s]+\.[^.\s]+")
+    for key, minimum in (("core_tables", 1), ("context_tables", 0)):
+        if key in plan:
+            tables = plan[key]
+            if not (isinstance(tables, list) and len(tables) >= minimum and len(set(map(str, tables))) == len(tables)
+                    and all(isinstance(t, str) and fqn.fullmatch(t) for t in tables)):
+                problems.append(f"{key} must be a list of unique catalog.schema.table names" + (" (at least one)" if minimum else ""))
+    if "planned_at" in plan and not isinstance(plan["planned_at"], str):
+        problems.append("planned_at must be a string")
+    return problems
+
+
 class AtomicWriter:
-    def __init__(self, spark, logger, inspire_database: str, session_id: int, widget_values: dict = None):
+    def __init__(self, spark, logger, inspire_database: str, session_id: int, widget_values: dict = None, run_plan: dict = None):
         import os
         import threading
         import tempfile
@@ -35379,9 +36305,13 @@ class AtomicWriter:
         self.inspire_database = (inspire_database or "").strip()
         self.session_id = int(session_id)
         self.widget_values = widget_values or {}
+        self.run_plan = run_plan if isinstance(run_plan, dict) and inspire_run_plan_token(run_plan) else None
+        self.job_run_id = current_job_run_id()
         self.enabled = bool(self.inspire_database)
         database_sql = inspire_quote_qualified_name(self.inspire_database)
         self.session_table = f"{database_sql}.__inspire_session" if self.enabled else ""
+        self.run_plans_table = f"{database_sql}.__inspire_run_plans" if self.enabled else ""
+        _spool_stem = f"session_{self.session_id}" + (f"_plan_{inspire_run_plan_token(self.run_plan)}" if self.run_plan else "")
         self.steps_table = f"{database_sql}.__inspire_step" if self.enabled else ""
         self.lock_table = f"{database_sql}.__inspire_lock" if self.enabled else ""
         self._lock_holder = f"|run={current_job_run_id()}|holder={uuid.uuid4().hex}"
@@ -35411,11 +36341,11 @@ class AtomicWriter:
         self._session_writer = None
         if self.enabled:
             self._spool_path = b17_writable_file(
-                os.path.join(tempfile.gettempdir(), "inspire_atomic_writer", f"session_{self.session_id}.jsonl"),
+                os.path.join(tempfile.gettempdir(), "inspire_atomic_writer", f"{_spool_stem}.jsonl"),
                 "inspire_atomic_writer_", self.logger)
             self._spool_offset = os.path.getsize(self._spool_path)
             self._ailogs_spool_path = b17_writable_file(
-                os.path.join(tempfile.gettempdir(), "inspire_atomic_writer", f"session_{self.session_id}_ailogs.jsonl"),
+                os.path.join(tempfile.gettempdir(), "inspire_atomic_writer", f"{_spool_stem}_ailogs.jsonl"),
                 "inspire_atomic_writer_ailogs_", self.logger)
             self._ailogs_offset = os.path.getsize(self._ailogs_spool_path)
             self._session_writer = SessionMutationWriter(self.spark, self.session_table, self.session_id, self.logger)
@@ -35791,6 +36721,76 @@ class AtomicWriter:
                                 f"({redact_error(error)}); the Generate run keeps any existing row as it is")
             return True
 
+    def set_run_plan_status(self, status: str) -> bool:
+        """REQ-587 G5: the agent sets running, done or failed on its own plan row only (plan_id and session_id of this run)."""
+        if not self.enabled or not self.run_plan:
+            return True
+        if status not in ("running", "done", "failed"):
+            raise ValueError(f"the agent never sets the plan status {status!r}")
+        job = str(self.job_run_id or "").strip()
+        job_sql = job if job.isdigit() else "job_run_id"
+        return self._execute_session_write(
+            f"UPDATE {self.run_plans_table} SET status = '{status}', job_run_id = {job_sql}, updated_at = TIMESTAMP('{self._utc_now_str()}') "
+            f"WHERE plan_id = {inspire_sql_literal(str(self.run_plan['plan_id']))} "
+            f"AND session_id = {inspire_sql_literal(str(self.run_plan.get('session_id') or self.session_id))}",
+            tag=f"run_plan_{status}", wait=True)
+
+    def sync_planned_session(self, ts: str, results=None) -> bool:
+        """REQ-587 G5b: a planned run publishes to the shared session row: its results appended per AI number (compare-and-set,
+        retried), and processing_status, completed_percent and completed_on derived from the session's plan rows in the same write."""
+        if not self.enabled or not self.run_plan:
+            return True
+        order = inspire_run_plan_order(self.run_plan)
+        session_lit = inspire_sql_literal(str(self.run_plan.get("session_id") or self.session_id))
+        for attempt in range(1, INSPIRE_PLAN_MERGE_ATTEMPTS + 1):
+            try:
+                statuses = [r.get("status") for r in inspire_rows(self.spark.sql(
+                    f"SELECT status FROM {self.run_plans_table} WHERE session_id = {session_lit}"))]
+                status, percent = inspire_session_state_from_plans(statuses)
+                sets = [f"processing_status = '{status}'", f"completed_percent = {percent}", f"last_updated = TIMESTAMP('{ts}')",
+                        f"completed_on = TIMESTAMP('{ts}')" if status != "running" else "completed_on = CAST(NULL AS TIMESTAMP)"]
+                where = f"session_id = {self.session_id}"
+                if results is not None and order:
+                    saved_rows = inspire_rows(self.spark.sql(
+                        f"SELECT to_json(results_json) AS saved_results FROM {self.session_table} WHERE session_id = {self.session_id}"))
+                    saved_text = str((saved_rows[0].get("saved_results") if saved_rows else "") or "")
+                    try:
+                        saved = json.loads(saved_text) if saved_text else {}
+                    except ValueError:
+                        saved = {}
+                    merged = inspire_merge_plan_results(saved, results, order)
+                    sets.append(f"results_json = parse_json({inspire_sql_literal(self._safe_json_str(merged))})")
+                    where += f" AND COALESCE(to_json(results_json), '') = {inspire_sql_literal(saved_text)}"
+                written = self._execute_session_write(f"UPDATE {self.session_table} SET {', '.join(sets)} WHERE {where}",
+                                                      tag="plan_merge", wait=True, timeout=300.0)
+                if not written:
+                    raise RuntimeError(self.session_write_failure("plan_merge"))
+                if results is None or not order:
+                    return True
+                # the compare-and-set matches no row when another run wrote first: read back and retry unless every merged id is there
+                landed = inspire_rows(self.spark.sql(
+                    f"SELECT to_json(results_json) AS saved_results FROM {self.session_table} WHERE session_id = {self.session_id}"))
+                try:
+                    now = json.loads(str((landed[0].get("saved_results") if landed else "") or "") or "{}")
+                except ValueError:
+                    now = {}
+                wanted = {str(u.get("No") or u.get("id")) for d in merged.get("domains") or [] for u in d.get("use_cases") or []}
+                present = {str(u.get("No") or u.get("id")) for d in now.get("domains") or [] for u in d.get("use_cases") or []}
+                if wanted <= present:
+                    return True
+                error = "another planned run changed results_json first"
+            except Exception as write_error:
+                if not inspire_is_write_conflict(write_error):
+                    self.logger.warning(f"AtomicWriter: the planned run {self.run_plan.get('plan_id')} could not publish to session "
+                                        f"{self.session_id}: {redact_error(write_error)}")
+                    return False
+                error = redact_error(write_error)
+            time.sleep(min(10.0, 0.5 * 2 ** (attempt - 1)) * (0.5 + random.random() / 2))
+            self.logger.info(f"[G587 PLAN-MERGE RETRY] plan={self.run_plan.get('plan_id')} attempt={attempt}: {error}")
+        self.logger.error(f"AtomicWriter: planned run {self.run_plan.get('plan_id')} could not merge into session {self.session_id} "
+                          f"after {INSPIRE_PLAN_MERGE_ATTEMPTS} tries; its results stay in its own plan folder")
+        return False
+
     def initialize_session(self):
         if not self.enabled:
             self._console_log("inspire_database not provided; running in console-only mode")
@@ -35799,7 +36799,7 @@ class AtomicWriter:
         ts = self._utc_now_str()
         inspire_json = inspire_sql_literal(self._safe_json_str({}))
         col_map = self._widget_to_columns_map()
-        if (col_map["operation_mode"] in INSPIRE_ATTACHING_OPERATIONS or col_map["json_file_path"]) and self._session_row_exists():
+        if (col_map["operation_mode"] in INSPIRE_ATTACHING_OPERATIONS or col_map["json_file_path"] or self.run_plan) and self._session_row_exists():
             self.attached_to_existing_session = True
             self._execute_session_write(
                 f"UPDATE {self.session_table} SET last_updated = TIMESTAMP('{ts}') WHERE session_id = {self.session_id}",
@@ -35807,6 +36807,8 @@ class AtomicWriter:
             self.logger.info(f"[SESSION-ATTACH FIRED] {col_map['operation_mode']} on existing session {self.session_id}: its row keeps "
                              "its results, settings, creation time and completion; this run only updates last_updated")
             self._session_ready = True
+            self.set_run_plan_status("running")
+            self.sync_planned_session(ts)
             return
         missing_columns = getattr(self, "_session_missing_columns", None) or set()
         missing = [k for k in col_map if k.lower() in missing_columns]
@@ -35823,6 +36825,15 @@ class AtomicWriter:
         widget_col_insert_names = ", ".join(col_map.keys())
         widget_col_insert_vals = ", ".join(f"source.{k}" for k in col_map.keys())
 
+        matched_clause = "" if self.run_plan else f"""WHEN MATCHED THEN UPDATE SET
+            {widget_col_update},
+            target.processing_status = source.processing_status,
+            target.completed_percent = source.completed_percent,
+            target.create_at = source.create_at,
+            target.last_updated = source.last_updated,
+            target.completed_on = source.completed_on,
+            target.inspire_json = source.inspire_json,
+            target.results_json = source.results_json"""
         merge_sql = f"""
         MERGE INTO {self.session_table} AS target
         USING (
@@ -35838,15 +36849,7 @@ class AtomicWriter:
                 parse_json({inspire_json}) AS results_json
         ) AS source
         ON target.session_id = {self.session_id} AND target.session_id = source.session_id
-        WHEN MATCHED THEN UPDATE SET
-            {widget_col_update},
-            target.processing_status = source.processing_status,
-            target.completed_percent = source.completed_percent,
-            target.create_at = source.create_at,
-            target.last_updated = source.last_updated,
-            target.completed_on = source.completed_on,
-            target.inspire_json = source.inspire_json,
-            target.results_json = source.results_json
+        {matched_clause}
         WHEN NOT MATCHED THEN INSERT (
             session_id, {widget_col_insert_names},
             processing_status, completed_percent, create_at, last_updated, completed_on,
@@ -35863,6 +36866,7 @@ class AtomicWriter:
                 f"Inspire session {self.session_id} could not be recorded in {self.session_table}, so the Inspire App "
                 f"would not see this run: {self.session_write_failure('initialize')}")
         self._session_ready = True
+        self.set_run_plan_status("running")
         self._console_log("session initialized and persisted", force=True)
 
     def update_session_prompt_context(self, context_fields: dict):
@@ -35904,6 +36908,8 @@ class AtomicWriter:
         payload = result_json if isinstance(result_json, dict) else {}
         payload.setdefault("event_at", datetime.now(timezone.utc).isoformat())
         payload.setdefault("entity_id", f"{self.session_id}:{stage_name}:{step_name}:{sub_step_name}")
+        if self.run_plan:
+            payload.setdefault("plan_id", str(self.run_plan["plan_id"]))  # REQ-587 G5c: the App splits one session's runs by plan_id
         normalized_increment = self._normalize_progress_increment(progress_increment)
         with self._progress_lock:
             self.progress_plan.observe(stage_name, status, effective_step_id, payload)
@@ -36241,7 +37247,7 @@ class AtomicWriter:
             time.sleep(0.1)
 
     def _update_session_ready(self, ts: str):
-        if self.attached_to_existing_session or getattr(self, "session_finalized", False):
+        if self.attached_to_existing_session or self.run_plan or getattr(self, "session_finalized", False):
             self._execute_session_write(
                 f"UPDATE {self.session_table} SET last_updated = TIMESTAMP('{ts}') WHERE session_id = {self.session_id}",
                 tag="ready_progress")
@@ -36258,6 +37264,13 @@ class AtomicWriter:
         self._execute_session_write(update_sql, tag="ready_progress")
 
     def _finalize_session(self, ts: str, final_results_json=None, failed: bool = False):
+        if self.run_plan:
+            # REQ-587 G5/G5b: a planned run never overwrites the session row; it merges its own AI-numbered results into it and
+            # the session status follows the plan rows. Its own outcome is its plan row.
+            status_written = self.set_run_plan_status("failed" if failed else "done")
+            published = self.sync_planned_session(ts, results=final_results_json if final_results_json is not None else {})
+            self.session_finalized = bool(status_written and published)
+            return self.session_finalized
         if self.attached_to_existing_session:
             if not self._execute_session_write(
                     f"UPDATE {self.session_table} SET last_updated = TIMESTAMP('{ts}') WHERE session_id = {self.session_id}",
@@ -36372,7 +37385,7 @@ class AtomicWriter:
             progress_increment=1.0,
             message=message,
             status=status,
-            result_json={"session_id": inspire_session_id(self.session_id)},
+            result_json=dict(getattr(self, "run_facts", None) or {}, session_id=inspire_session_id(self.session_id)),
             step_id=pipeline_start_step_id
         )
         try:
@@ -37262,6 +38275,7 @@ class DatabricksInspire:
         assessment = uc.get('elite_assessment')
         return {
             "use_case_id": _s('No'),
+            "stream_id": _s('stream_id') or _s('No'),
             "business_domain": _s('Business Domain'),
             "subdomain": _s('Subdomain'),
             "usecase": self._shown_title(uc),
@@ -37728,6 +38742,12 @@ class DatabricksInspire:
                 step_id=getattr(self, "_pipeline_start_step_id", None))
             return
         final_results_json = self._merge_run_outcome_into_results()
+        # REQ-587 G3: a Discover or Match run persists its run type in results_json and the closing step; Implement states none.
+        run_type = inspire_operation_run_type(getattr(self, "operation", None))
+        run_facts = inspire_run_type_facts(run_type, getattr(self, "match_run_cards", None) if run_type == INSPIRE_RUN_TYPE_MATCH
+                                           else None) if run_type else {}
+        if run_facts:
+            final_results_json = dict(final_results_json or {}, **run_facts)
         pipeline_start_step_id = getattr(self, "_pipeline_start_step_id", None)
         if not success:
             self._close_open_steps("ended_error", error_message or "Pipeline failed: closing open step",
@@ -37739,7 +38759,7 @@ class DatabricksInspire:
                 message=error_message or "Pipeline failed",
                 status="ended_error",
                 progress_increment=1.0,
-                result_json={"session_id": inspire_session_id(self.session_id)},
+                result_json=dict(run_facts, session_id=inspire_session_id(self.session_id)),
                 step_id=pipeline_start_step_id
             )
             self.atomic_writer.flush_pending(force=True, finalize=True, final_results_json=final_results_json, failed=True)
@@ -37750,6 +38770,7 @@ class DatabricksInspire:
                 self.logger.warning(f"[OPEN-STEPS CLOSED] {inspire_plural(len(left_open), 'step')} still open when the run "
                                     f"ended, closed as warnings: {inspire_listing(left_open, ', ')}")
             warning_text = self.run_exit_value()
+            self.atomic_writer.run_facts = run_facts
             self.atomic_writer.finalize_pipeline(
                 message=warning_text or "Completed",
                 final_results_json=final_results_json,
@@ -37805,6 +38826,7 @@ class DatabricksInspire:
         # --- Generation Instructions (user-provided, free-text) ---
         generation_instructions_raw = kwargs.get("generation_instructions", "")
         self.domain_choices = inspire_domain_choices(generation_instructions_raw, TECHNICAL_CONTEXT["runtime"]["domain_choices"])
+        self.run_plan_id = inspire_run_plan_id(generation_instructions_raw)
         self.user_generation_instructions = without_table_scope_directives(generation_instructions_raw.strip() if generation_instructions_raw else "")
         _generation_instructions_original_length = len(self.user_generation_instructions)
         if _generation_instructions_original_length > 2000:
@@ -37829,6 +38851,7 @@ class DatabricksInspire:
                 self.generate_choices.append(_long)
 
         self.generation_path = kwargs.get("generation_path", "./")
+        self.run_plan = kwargs.get("run_plan") if isinstance(kwargs.get("run_plan"), dict) else None
 
         self.output_languages = [lang.strip() for lang in kwargs.get("output_language", "English").split(',') if lang.strip()]
         if not self.output_languages:
@@ -37925,11 +38948,13 @@ class DatabricksInspire:
         self._prompt_entities_seen = {}
         self._prompt_progress_emitted = {}
 
+        self._load_run_plan()
         self.atomic_writer = AtomicWriter(
             spark=self.spark,
             logger=logging.getLogger("AtomicWriterBootstrap"),
             inspire_database=kwargs.get("inspire_database", ""),
             session_id=self.session_id,
+            run_plan=self.run_plan,
             widget_values=dict(kwargs, use_cases_quality=self.use_cases_quality,
                                technical_exclusion_strategy=self.technical_exclusion_strategy,
                                discovery_type=self.discovery_type,
@@ -37982,6 +39007,8 @@ class DatabricksInspire:
             _folder_name = re.sub(r'\s+', '_', _schema_src)
             _folder_name = re.sub(r'[^A-Za-z0-9._\-]', '_', _folder_name).strip("._-")
         self.base_output_dir = documents_base_folder(resolved_generation_path, _folder_name, self.json_file_path)
+        if not self.json_file_path:
+            self.base_output_dir = inspire_run_scoped_folder(self.base_output_dir, self.run_plan)
         # No session subfolder — each Discover run wipes and rewrites this schema's
         # folder. session_output_dir remains an alias so downstream code that
         # reads it still works; the existing Discover-mode wipe below deletes it.
@@ -38203,7 +39230,9 @@ class DatabricksInspire:
                     elite_score DOUBLE,
                     elite_assessment STRING,
                     selection_flags STRING,
-                    {', '.join(f'{column} STRING' for column, _key, _kind in self._V130_TRACKING_FIELDS)}
+                    {', '.join(f'{column} STRING' for column, _key, _kind in self._V130_TRACKING_FIELDS)},
+                    merged_into STRING,
+                    cross_domain BOOLEAN
                 ) USING DELTA {inspire_row_concurrency_sql(["session_id"])}
                 """
                 self.spark.sql(create_sql)
@@ -38273,6 +39302,8 @@ class DatabricksInspire:
 
     _TRACKING_MIGRATION_COLUMNS = _TRACKING_MIGRATION_COLUMNS + tuple(
         (column, "STRING") for column, _key, _kind in _V130_TRACKING_FIELDS)
+    # REQ-587 G7e: the two columns the App passes through (merged_into: id of the card a duplicate was merged into)
+    _TRACKING_MIGRATION_COLUMNS = _TRACKING_MIGRATION_COLUMNS + (("merged_into", "STRING"), ("cross_domain", "BOOLEAN"))
 
     @staticmethod
     def _v130_tracking_value(uc: dict, key: str, kind: str):
@@ -38415,14 +39446,15 @@ class DatabricksInspire:
             DatabricksInspire._tracking_json(uc.get('elite_assessment')),
             DatabricksInspire._tracking_json(DatabricksInspire._selection_flags(uc)),
         ) + tuple(DatabricksInspire._v130_tracking_value(uc, key, kind)
-                  for _column, key, kind in DatabricksInspire._V130_TRACKING_FIELDS)
+                  for _column, key, kind in DatabricksInspire._V130_TRACKING_FIELDS) + (
+            _ss(uc.get('merged_into')) or None, bool(uc.get('cross_domain')))
 
     _TRACKING_FULL_SCHEMA = None
 
     @classmethod
     def _get_tracking_full_schema(cls):
         if cls._TRACKING_FULL_SCHEMA is None:
-            from pyspark.sql.types import StructType, StructField, LongType, StringType, DoubleType
+            from pyspark.sql.types import StructType, StructField, LongType, StringType, DoubleType, BooleanType
             cls._TRACKING_FULL_SCHEMA = StructType([
                 StructField("session_id", LongType(), False),
                 StructField("id", StringType(), True),
@@ -38483,7 +39515,8 @@ class DatabricksInspire:
                 StructField("elite_score", DoubleType(), True),
                 StructField("elite_assessment", StringType(), True),
                 StructField("selection_flags", StringType(), True),
-            ] + [StructField(column, StringType(), True) for column, _key, _kind in cls._V130_TRACKING_FIELDS])
+            ] + [StructField(column, StringType(), True) for column, _key, _kind in cls._V130_TRACKING_FIELDS]
+              + [StructField("merged_into", StringType(), True), StructField("cross_domain", BooleanType(), True)])
         return cls._TRACKING_FULL_SCHEMA
 
     def _use_case_table_joins(self, uc: dict) -> list:
@@ -38541,6 +39574,15 @@ class DatabricksInspire:
             f"WHERE session_id = {int(self.session_id)} AND user_use_case_name IS NOT NULL").collect()
         return {str(r["id"]): str(r["user_use_case_name"]) for r in rows if r["user_use_case_name"]}
 
+    def _tracking_replace_predicate(self, session_id) -> str:
+        """The replaceWhere of this run's tracking swap: a planned run replaces only the rows of its own AI number."""
+        order = inspire_run_plan_order(getattr(self, "run_plan", None))
+        return f"session_id = {int(session_id)}" + (f" AND id LIKE '{inspire_use_case_id(order, 0)[:-2]}%'" if order else "")
+
+    def _tracking_stage_suffix(self) -> str:
+        token = inspire_run_plan_token(getattr(self, "run_plan", None))
+        return f"_{token}".replace("-", "_").replace(".", "_") if token else ""
+
     def _tracking_replace_session(self, use_cases: list, chunk_size: int = 500):
         """Replace this session's rows in __inspire_usecases in ONE Delta transaction: rows are
         staged in chunks into an Inspire-owned staging table, then a single replaceWhere overwrite
@@ -38558,8 +39600,10 @@ class DatabricksInspire:
         import time
         from pyspark.sql.functions import current_timestamp as _cts
         tracking_table = inspire_quote_qualified_name(self._tracking_table_name)
-        stage_tracking_table = inspire_quote_qualified_name(f"{self._tracking_table_name.replace('`', '')}_stage_{int(self.session_id)}")
+        stage_tracking_table = inspire_quote_qualified_name(f"{self._tracking_table_name.replace('`', '')}_stage_{int(self.session_id)}{self._tracking_stage_suffix()}")
         schema = self._get_tracking_full_schema()
+        shown = {str(uc.get("No")) for uc in use_cases}
+        use_cases = list(use_cases) + [uc for no, uc in (getattr(self, "_g7_merged_cards", None) or {}).items() if no not in shown]
         self.carry_user_use_case_names(use_cases, self._existing_user_use_case_names())
         with self._tracking_lock:
             try:
@@ -38581,7 +39625,7 @@ class DatabricksInspire:
                 inspire_retry_write_conflicts(
                     lambda: (self.spark.sql(f"SELECT {column_list} FROM {stage_tracking_table}")
                              .write.format("delta").mode("overwrite")
-                             .option("replaceWhere", f"session_id = {int(self.session_id)}")
+                             .option("replaceWhere", self._tracking_replace_predicate(self.session_id))
                              .saveAsTable(tracking_table)),
                     f"the use cases of session {self.session_id} in {self._tracking_table_name}",
                     on_retry=lambda attempt, wait, _error: self.logger.warning(
@@ -38742,6 +39786,11 @@ class DatabricksInspire:
             unserved = list(getattr(self, "unserved_use_case_requests", None) or [])
             if unserved:
                 results["unserved_use_case_requests"] = unserved
+            planned_missing = list(getattr(self, "run_plan_missing_tables", None) or [])
+            if planned_missing:
+                results["missing_tables"] = planned_missing
+            if getattr(self, "run_plan_end_reason", ""):
+                results["run_end_reason"] = self.run_plan_end_reason
             results["metadata_unavailable"] = metadata_report
             results["llm_endpoint_health"] = endpoint_health
             gate_drops = self._quality_gate_drop_list(results)
@@ -38823,6 +39872,8 @@ class DatabricksInspire:
             out["excluded_by_feedback"] = list(self.excluded_by_feedback)
         if getattr(self, "value_tracking", None) is not None:
             out["value_tracking"] = list(self.value_tracking)
+        if getattr(self, "value_selection", None) is not None:
+            out["value_selection"] = self.value_selection
         if getattr(self, "ailogs_check", None) is not None:
             out["ailogs_check"] = dict(self.ailogs_check)
         if getattr(self, "best_of_best_outcome", None) is not None:
@@ -38839,7 +39890,7 @@ class DatabricksInspire:
         return out
 
     _V130_CATALOG_KEYS = ("discovery_type", "data_access", "usage_signals", "strategic_context", "strategy_coverage",
-                          "foundations", "delivery_order", "best_of_best", "quality_bar", "coverage_ledger")
+                          "foundations", "delivery_order", "best_of_best", "quality_bar", "coverage_ledger", "value_selection")
 
     def _doc_data_access(self) -> tuple:
         """(discovery type of the run, tables read). The type is "" for a catalog written before v1.3.0."""
@@ -38890,6 +39941,8 @@ class DatabricksInspire:
     def raise_if_empty_discovery(self):
         """A Discover run that ends with no use case failed, unless use cases were found and only the user's quality bar
         kept them out."""
+        if getattr(self, "run_plan_end_reason", ""):
+            return
         if self.operation != "Discover Use Cases" or self.json_file_path or self.discovered_use_case_count():
             return
         if int((getattr(self, "quality_bar_outcome", None) or {}).get("found") or 0):
@@ -38948,6 +40001,154 @@ class DatabricksInspire:
         computes the value estimates, which the later _apply_value_estimates call recomputes to the same result."""
         self._apply_value_estimates(use_cases)
 
+    def _g7_run_plan(self):
+        """REQ-587 G7: the run plan of a planned run (REQ-587 G5 puts it on the writer), else None."""
+        plan = getattr(self, "run_plan", None) or getattr(getattr(self, "atomic_writer", None), "run_plan", None)
+        return plan if isinstance(plan, dict) and plan.get("plan_id") else None
+
+    def _g7_run_id(self) -> str:
+        """REQ-587 G7 run identity: plan_id when planned, else run_id, else job_run_id. Never id(self): two processes are two runs."""
+        plan = self._g7_run_plan()
+        return str((plan or {}).get("plan_id") or getattr(self, "run_id", "") or getattr(self, "job_run_id", "") or "")
+
+    def _scan_next_tables(self):
+        """REQ-587 G7: the metadata scan entry (getNextTables). A planned run scans exactly its scope, cached per table in the
+        session store: a table an earlier run of the session scanned is replayed with its foreign keys, primary key and table
+        metadata ([SCAN-CACHE] hit <fqn>), the rest is read once through the loader. The scope is the plan's core + context tables;
+        a plan that names none takes the loader's scope (01_uc_metadata), whose table list is kept once per session
+        ([SCAN-CACHE] hit session scan). An unplanned run uses the loader as it always did."""
+        store = self._scan_store()
+        if store is None:
+            return self.data_loader.getNextTables(self.scan_parallelism)
+        batches = getattr(self, "_g7_scan_batches", None)
+        if batches is None:
+            sampling = bool(getattr(self.data_loader, "enable_column_sampling", False))
+            fingerprint = lambda fqn: hashlib.sha256(json.dumps(["meta", 1, sampling]).encode("utf-8")).hexdigest()[:16]
+            drained = {}
+            scope = self._g7_scan_scope() or store.scope_tables(fingerprint("__scope__"), lambda: self._g7_drain_loader(drained))
+            entries = store.scan_tables(scope, fingerprint, lambda missing: self._g7_fetch_tables(missing, drained))
+            for fqn, entry in entries.items():
+                self._g7_restore_table(fqn, entry)
+            rows = [tuple(row) for fqn in scope for row in (entries.get(fqn) or {}).get("rows", [])]
+            batches = self._g7_scan_batches = [rows] if rows else []
+        return batches.pop(0) if batches else None
+
+    def _g7_scan_scope(self) -> list:
+        """REQ-587 G7: this planned run's tables, core then context, lower-cased and de-duplicated in order."""
+        plan = self._g7_run_plan() or {}
+        scope = []
+        for fqn in list(plan.get("core_tables") or []) + list(plan.get("context_tables") or []):
+            name = str(fqn or "").replace("`", "").strip().lower()
+            if name.count(".") == 2 and name not in scope:
+                scope.append(name)
+        return scope
+
+    def _g7_drain_loader(self, drained) -> list:
+        """REQ-587 G7: read the loader's whole scope once; fills drained {fqn: [rows]} and returns the table names in order."""
+        while True:
+            batch = self.data_loader.getNextTables(self.scan_parallelism)
+            if batch is None:
+                return list(drained)
+            for row in batch:
+                drained.setdefault(f"{row[0]}.{row[1]}.{row[2]}".lower(), []).append(list(row))
+
+    def _g7_fetch_tables(self, fqns, drained) -> dict:
+        """REQ-587 G7: read exactly these tables' metadata through the loader, as cacheable entries {fqn: {rows, fks, pk, meta}}.
+        A loader with no per-table read (getNextTables only) is drained once and filtered to these tables."""
+        loader = self.data_loader
+        tuples = [tuple(fqn.split(".")) for fqn in fqns]
+        if not drained and hasattr(loader, "_fetch_batch_details"):
+            for row in loader._fetch_batch_details(tuples, max(1, int(getattr(loader, "max_parallelism", 1) or 1)),
+                                                   "TableDetailsPlan", f"Plan tables ({len(tuples)})") or []:
+                drained.setdefault(f"{row[0]}.{row[1]}.{row[2]}".lower(), []).append(list(row))
+        elif not drained:
+            self._g7_drain_loader(drained)
+        if hasattr(loader, "_ensure_constraints"):
+            loader._ensure_constraints(tuples)
+        graph = getattr(loader, "foreign_key_graph", None) or {}
+        pks, metas = getattr(loader, "primary_keys", None) or {}, getattr(loader, "table_metadata", None) or {}
+        loaded = getattr(loader, "_constraints_loaded", set())
+        out = {}
+        for fqn, key in zip(fqns, tuples):
+            if drained.get(fqn):  # a table with no metadata is never cached: the next run tries again
+                out[fqn] = {"rows": drained[fqn], "fks": [list(rel) for rel in graph.get(key, [])], "pk": pks.get(key),
+                            "meta": metas.get(key), "constraints_loaded": key in loaded}
+        return out
+
+    def _g7_restore_table(self, fqn, entry):
+        """REQ-587 G7: put a scanned table's foreign keys, primary key and metadata on the loader, so the FK graph readers
+        (_augment_columns_with_foreign_keys, related-table context, join evidence) see what an uncached run of the scope sees."""
+        loader = self.data_loader
+        key = tuple(fqn.split("."))
+        graph = getattr(loader, "foreign_key_graph", None)
+        edges = [tuple(rel) for rel in entry.get("fks") or []]
+        if edges and graph is not None:
+            known = list(graph.get(key, []))
+            graph[key] = known + [rel for rel in edges if rel not in known]
+        if entry.get("pk") is not None and isinstance(getattr(loader, "primary_keys", None), dict):
+            loader.primary_keys[key] = entry["pk"]
+        if entry.get("meta") is not None and isinstance(getattr(loader, "table_metadata", None), dict):
+            loader.table_metadata[key] = entry["meta"]
+        if entry.get("constraints_loaded") and hasattr(loader, "_constraints_loaded"):
+            loader._constraints_loaded.add(key)
+
+    def _scan_store(self):
+        """REQ-587 G7: the session scan store (Delta backend in <inspire_db>, in-memory when none); None when it cannot start."""
+        store = getattr(self, "_g7_scan_store", None)
+        if store is not None:
+            return store or None
+        if not self._g7_run_plan():
+            return None  # an unplanned run shares nothing and behaves as it always did
+        try:
+            writer = getattr(self, "atomic_writer", None)
+            database = str(getattr(writer, "inspire_database", "") or "").strip()
+            spark = getattr(writer, "spark", None)
+            backend = (InspireScanDeltaBackend(spark, inspire_quote_qualified_name(database))
+                       if database and spark is not None and getattr(writer, "enabled", True) else InspireScanMemoryBackend())
+            self._g7_scan_store = InspireSessionScan(backend, int(self.session_id), self.logger.info)
+        except Exception as error:
+            self.logger.warning(f"[SCAN] the session scan store could not start and the run goes on without it: {redact_error(error, max_chars=200)}")
+            self._g7_scan_store = False
+        return self._g7_scan_store or None
+
+    def _measure_table_once(self, fqn, columns, measure, on_cache_hit=None):
+        """REQ-587 G7: the per-table data read (profile_table). A planned run reads a table once per session and column set; a later
+        run takes the stored profile and calls on_cache_hit(), so the table still counts as read. A table that could not be read
+        (None) is never stored, so the next run tries again."""
+        store = self._scan_store()
+        if store is None:
+            return measure()
+        fingerprint = hashlib.sha256(json.dumps(sorted([str(n), str(d)] for n, d in columns)).encode("utf-8")).hexdigest()[:16]
+        measured = []
+        value = store.measure_table(fqn.lower(), fingerprint, lambda: measured.append(True) or measure())
+        if value is not None and not measured and on_cache_hit is not None:
+            on_cache_hit()
+        return value
+
+    def _register_scan_ledger(self, batch: list) -> list:
+        """REQ-587 G7: enter the batch in the session candidate ledger; a candidate an earlier run of the session already produced
+        gets merged_into = that card and is left out (no second card). A single run with no prior state keeps every candidate."""
+        store = self._scan_store()
+        if store is None:
+            return batch
+        kept = []
+        run_id = self._g7_run_id()
+        for uc in batch:
+            try:
+                tables = uc.get("Tables Involved") or uc.get("tables") or []
+                if isinstance(tables, str):
+                    tables = [t for t in re.split(r"[,;\s]+", tables) if t]
+                got = store.register_candidate(run_id, uc.get("No"), uc.get("Statement") or uc.get("Name") or "", tables,
+                                               uc.get("KPI") or uc.get("Primary KPI") or "", uc.get("Business Domain") or uc.get("Domain") or "")
+                if got["merged_into"]:
+                    uc["merged_into"] = got["merged_into"]
+                    self.__dict__.setdefault("_g7_merged_cards", {})[str(uc.get("No"))] = uc  # written as a merged row, never a second card
+                    continue
+            except Exception as error:
+                self.logger.warning(f"[SCAN] candidate ledger skipped for one candidate: {redact_error(error, max_chars=200)}")
+            kept.append(uc)
+        return kept
+
     def _measure_scheduled(self, use_cases: list) -> tuple:
         """R10.7: measure the candidates in schedule order, batch by batch, before any LLM ranking. The first batch always runs; the
         run time budget stops the later ones. Returns (measured, not_reached) and marks each use case with schedule_rank, schedule_slot
@@ -38973,6 +40174,7 @@ class DatabricksInspire:
             if stopped:
                 not_reached.extend(batch)
             else:
+                batch = self._register_scan_ledger(batch)
                 self._measure_candidates(batch)
                 measured.extend(batch)
         return measured, not_reached
@@ -39072,6 +40274,9 @@ class DatabricksInspire:
             check = inspire_coverage_check(coverage_ledger)
             if not check["complete"]:
                 warnings.append(f"the coverage ledger is missing {check['expected'] - check['recorded']} of {check['expected']} dispositions")
+        planned_missing = list(getattr(self, "run_plan_missing_tables", None) or [])
+        if planned_missing:
+            warnings.append(f"missing tables: {', '.join(planned_missing)}")
         if lost:
             warnings.append(f"{inspire_plural(len(lost), 'table')} without metadata stayed out of the analysis: "
                             + self._metadata_unavailable_listing(lost))
@@ -39866,7 +41071,9 @@ class DatabricksInspire:
                         tags = {}
                         if loader is not None:
                             tags = getattr(loader, "_column_tags", {}).get(loader._lkey(c, s, t), {}) or {}
-                        profile = deep.profile_table(scoped_source(c, s, t), f"{c}.{s}.{t}", columns_by_table[(c, s, t)], tags)
+                        profile = self._measure_table_once(f"{c}.{s}.{t}", columns_by_table[(c, s, t)], lambda: deep.profile_table(
+                            scoped_source(c, s, t), f"{c}.{s}.{t}", columns_by_table[(c, s, t)], tags),
+                            on_cache_hit=lambda: getattr(deep, "record_cached_read", lambda table: None)(f"{c}.{s}.{t}"))
                         if profile is not None:
                             evidence["profiles"][f"{c}.{s}.{t}".lower()] = profile
                     if index % DEEP_EVIDENCE_PROGRESS_TABLES == 0 or index == len(profiled):
@@ -40740,6 +41947,29 @@ class DatabricksInspire:
         self.logger.info(text + (f"; the final selection holds {inspire_plural(len(remaining), 'use case')}" if dropped else ""))
         return remaining
 
+    def _apply_value_selection(self, use_cases: list) -> list:
+        """R14: keep the must-haves and the greedy picks (pick order), then the strategic use cases; left-out ones leave the catalog."""
+        try:
+            result = inspire_value_selection(use_cases)
+            index = {(str(uc.get("use_case_key") or use_case_key(uc)), str(uc.get("No", ""))): uc for uc in use_cases}
+            for row in result["selected"] + result["strategic"] + result["left_out"]:
+                uc = index.get((row["use_case_key"], row["No"]))
+                if uc is not None:
+                    uc.update({"selection_section": row["section"], "selection_rank": row["rank"],
+                               "selection_label": row["label"], "selection_reason": row["reason"]})
+            kept = [index[(row["use_case_key"], row["No"])] for row in result["selected"] + result["strategic"]]
+            self.value_selection = result
+            reasons = Counter(row["reason"] for row in result["left_out"])
+            self.logger.info(f"[VALUE-SELECTION FIRED] must_have={sum(1 for r in result['selected'] if r['section'] == 'must_have')}, "
+                             f"selected={sum(1 for r in result['selected'] if r['section'] == 'selected')}, "
+                             f"strategic={len(result['strategic'])}, left_out={len(result['left_out'])}, "
+                             f"reasons={dict(reasons)}, stop={result['stop']['reason']}")
+            return kept
+        except Exception as selection_err:
+            self.logger.warning(f"Value selection unavailable: {redact_error(selection_err)}")
+            self.value_selection = None
+            return use_cases
+
     def _apply_value_estimates(self, use_cases: list) -> None:
         user_text = " ".join((str(getattr(self, "user_generation_instructions", "") or ""),
                               ", ".join(getattr(self, "user_business_priorities", None) or [])))
@@ -41523,6 +42753,8 @@ class DatabricksInspire:
 
         if not use_cases or not user_domains:
             return use_cases
+        if self._plan_tables("core_tables") and str((self.run_plan or {}).get("domain") or "").strip():
+            return self._assign_to_plan_domain(use_cases, language)
 
         domain_lookup = {}
         for d in user_domains:
@@ -41950,6 +43182,7 @@ Start your response with the CSV header line: use_case_id,domain
         - Context window overflow (too many use cases for one prompt)
         - Any LLM or parsing failure
         """
+        all_use_cases = self._register_scan_ledger(all_use_cases)  # REQ-587 G7: a duplicate of an earlier run's card is merged, not kept
         if not discover_flag_on("discover_review_dedup"):
             self.logger.info("[FLAGS] discover_review_dedup is off: the review dedup is skipped; the signature dedup elsewhere stays on")
             return all_use_cases
@@ -42414,7 +43647,7 @@ Start your response with the CSV header line: use_case_id,domain
             pending = [item for item in (json.loads(raw) if raw else []) if isinstance(item, dict) and item.get("kind")]
             if not pending:
                 return [], []
-            tracked = self.spark.sql(f"SELECT * FROM {self._tracking_table_name} WHERE session_id = {session_number}").collect()
+            tracked = self.spark.sql(f"SELECT * FROM {self._tracking_table_name} WHERE session_id = {session_number} AND COALESCE(merged_into, '') = ''").collect()
             return pending, [self._row_to_uc(row) for row in tracked]
         except Exception as error:
             self.logger.warning(f"The pending artifacts of session {self.session_id} could not be read: {redact_error(error)}")
@@ -42467,9 +43700,9 @@ Start your response with the CSV header line: use_case_id,domain
         if not writer or not getattr(writer, "session_table", None):
             return None
         try:
-            rows = self.spark.sql(f"SELECT to_json(results_json) AS results_json FROM {writer.session_table} "
+            rows = self.spark.sql(f"SELECT to_json(results_json) AS saved_results FROM {writer.session_table} "
                                   f"WHERE session_id = {inspire_session_number(self.session_id)} LIMIT 1").collect()
-            raw = rows[0]["results_json"] if rows else None
+            raw = rows[0]["saved_results"] if rows else None
             results = json.loads(raw) if isinstance(raw, str) else (raw or {})
             executive = str(results.get("executive_summary") or "").strip()
             if not executive:
@@ -44019,8 +45252,13 @@ Start your response with the CSV header line: use_case_id,domain
                 + cls._score_rank_part(uc.get("Priority"))
                 + (str(uc.get("No", "")),))
 
-    @staticmethod
-    def _number_by_domain(use_cases: list) -> list:
+    def _number_by_domain(self, use_cases: list) -> list:
+        order = inspire_run_plan_order(getattr(self, "run_plan", None))
+        if order:
+            # REQ-587 G5: a planned run owns its AI number, so two runs of one session never share an id.
+            for uc_idx, uc in enumerate(use_cases or [], start=1):
+                uc["No"] = inspire_use_case_id(order, uc_idx)
+            return list(use_cases or [])
         by_domain = {}
         for uc in use_cases or []:
             by_domain.setdefault(uc.get("Business Domain") or "Other", []).append(uc)
@@ -45521,8 +46759,219 @@ Start your response with the CSV header line: use_case_id,domain
             result_json={"llm_endpoint_health": LLM_ENDPOINT_HEALTH.snapshot()})
         raise NoUsableModelError(message)
 
+    def _load_run_plan(self):
+        """REQ-587 G2: read the plan the "- RUN PLAN: <plan_id>" line names from <inspire_db>.__inspire_run_plans (plan_id and session_id
+        bound, never interpolated) and keep it as self.run_plan. A plan handed in as run_plan wins. An unusable plan sets run_plan_error and
+        leaves a stub (ids only) so the plan row can still be marked failed. Without the line nothing happens."""
+        if getattr(self, "_run_plan_loaded", False):
+            return
+        self._run_plan_loaded = True
+        self.run_plan_error = ""
+        plan_id = getattr(self, "run_plan_id", None)
+        if not plan_id or isinstance(getattr(self, "run_plan", None), dict):
+            self.__dict__.setdefault("run_plan", None)
+            return
+        self.run_plan = {"plan_id": plan_id, "session_id": str(self.session_id)}
+        try:
+            database = (getattr(self, "inspire_database", "") or "").strip()
+            if not database:
+                raise ValueError("there is no Inspire database to read the run plan from")
+            table = inspire_quote_qualified_name(f"{database}.__inspire_run_plans")
+            rows = self.spark.sql(f"SELECT plan_json FROM {table} WHERE plan_id = :plan_id AND session_id = :session_id",
+                                  args={"plan_id": plan_id, "session_id": str(self.session_id)}).collect()
+            if not rows:
+                raise ValueError(f"no run plan {plan_id} for this session")
+            row = rows[0]
+            plan = json.loads((row.asDict() if hasattr(row, "asDict") else dict(row))["plan_json"])
+            problems = inspire_run_plan_problems(plan, plan_id, self.session_id)
+            if problems:
+                raise ValueError("; ".join(problems))
+            self.run_plan = plan
+        except Exception as error:
+            self.run_plan_error = f"The run plan {plan_id} cannot be used: {redact_error(error)}"
+
     @step_ledger_run
     def run(self):
+        """REQ-587 G2: load and check the run plan before anything else (an unusable one fails before any LLM call), and mark the plan
+        row failed on any unhandled exit. running and done are written by the AtomicWriter (G5)."""
+        self._load_run_plan()
+        try:
+            if getattr(self, "run_plan_error", ""):
+                raise ValueError(self.run_plan_error)
+            return self._run_core()
+        except BaseException:
+            writer = getattr(self, "atomic_writer", None)
+            if getattr(self, "run_plan", None) and writer is not None and hasattr(writer, "set_run_plan_status"):
+                try:
+                    writer.set_run_plan_status("failed")
+                except Exception:
+                    pass
+            raise
+
+    def _plan_tables(self, key: str) -> list:
+        return [str(t).strip() for t in ((getattr(self, "run_plan", None) or {}).get(key) or []) if str(t).strip()]
+
+    def _apply_run_plan(self):
+        """REQ-587 G2b: a valid run plan fixes the run's scope. Its domain becomes the one user domain (verbatim), the table election
+        trusts the plan's tables (no classifier), and its links and removed links seed the FK graph before any inference."""
+        plan = getattr(self, "run_plan", None)
+        if not plan or not self._plan_tables("core_tables"):
+            return
+        domain = str(plan.get("domain") or "").strip()
+        if domain:
+            self.user_business_domains = [domain]
+        self.table_election_mode = "All Tables"
+        loader = getattr(self, "data_loader", None)
+        if loader is not None and hasattr(loader, "set_plan_relationships") and (plan.get("links") or plan.get("removed_links")):
+            loader.set_plan_relationships(plan.get("links") or [], plan.get("removed_links") or [])
+        self.logger.info(f"[RUN-PLAN] scope: {inspire_plural(len(self._plan_tables('core_tables')), 'core table')}, "
+                         f"{inspire_plural(len(self._plan_tables('context_tables')), 'context table')}, domain {domain or '(none)'}")
+
+    def _plan_scope(self, db_details: list) -> tuple:
+        """REQ-587 G2b: the plan's tables as the 9-tuple of `_all_tables_scope`, with context tables kept as REFERENCE (joinable, shown to
+        the model, never a generation subject). A table outside the plan is left out of the run altogether."""
+        core = {t.lower() for t in self._plan_tables("core_tables")}
+        context = {t.lower() for t in self._plan_tables("context_tables")} - core
+        scoped = [d for d in db_details if f"{d[0]}.{d[1]}.{d[2]}".lower() in core | context]
+        found = {f"{d[0]}.{d[1]}.{d[2]}".lower() for d in scoped}
+        if not core & found:
+            raise ValueError("The run plan's core tables were not found in the run's metadata: check the plan and the catalogs it names")
+        result = list(self._all_tables_scope(scoped))
+        (business_details, technical_details, business, technical, scores, categories, master, transactional, reference) = result
+        moved = {t for t in business if t.lower() in context}
+        reference = set(reference) | moved
+        for table in moved:
+            categories[table] = "REFERENCE"
+        self._reference_details_last = [d for d in business_details if f"{d[0]}.{d[1]}.{d[2]}" in moved]
+        result[0] = [d for d in business_details if f"{d[0]}.{d[1]}.{d[2]}" not in moved]
+        result[2], result[6], result[7], result[8] = business - moved, master - moved, transactional - moved, reference
+        missing = sorted((core | context) - found)
+        if missing:
+            self.logger.warning(f"[RUN-PLAN] {inspire_plural(len(missing), 'planned table')} not found in the metadata: {', '.join(missing[:10])}")
+        return tuple(result)
+
+    def _assign_to_plan_domain(self, use_cases: list, language: str) -> list:
+        """REQ-587 G2b: every use case takes the plan's domain verbatim (no domain model call). With plan subdomains each use case gets one of
+        them, spelled as planned, from one model call; without them the subdomain is the domain."""
+        domain = str((self.run_plan or {}).get("domain") or "").strip()
+        subs = [str(s).strip() for s in (self.run_plan or {}).get("subdomains") or [] if str(s).strip()]
+        for uc in use_cases:
+            uc["Business Domain"] = domain
+            uc["Subdomain"] = domain if not subs else uc.get("Subdomain", "")
+        if not subs or not use_cases:
+            return use_cases
+        lookup = {s.lower(): s for s in subs}
+
+        def csv_of(ucs):
+            import io, csv
+            out = io.StringIO()
+            writer = csv.DictWriter(out, fieldnames=["No", "Name", "Statement", "Tables Involved"], extrasaction="ignore")
+            writer.writeheader()
+            writer.writerows(ucs)
+            return out.getvalue()
+
+        def prompt_of(ucs):
+            return ("Assign each use case to ONE of these EXACT subdomains of the domain "
+                    f"\"{domain}\": {', '.join(chr(34) + s + chr(34) for s in subs)}.\nUse the names exactly as given; never invent one.\n\n"
+                    f"USE CASES:\n{csv_of(ucs)}\nOUTPUT (CSV only): use_case_id,subdomain\nStart with the header line: use_case_id,subdomain\n")
+
+        def assign(label, batch, skip_cache):
+            raw = self.ai_agent._call_ai_query(prompt=prompt_of(batch), prompt_name="Assign_Plan_Subdomains", response_schema=None,
+                                               display_name=f"Assign_Plan_Subdomains_{language}_{label}", skip_cache=skip_cache)
+            text = clean_csv_response(inspire_llm_answer(raw, f"Plan subdomain assignment {label}"))
+            ids = {str(uc.get("No", "")) for uc in batch}
+            rows, _ = CSVParser.aligned_rows(
+                CSVParser.parse_csv_string(text, logger=self.logger, context="Plan subdomain assignment"),
+                self.logger, f"Plan subdomain assignment {label}", required=("use_case_id", "subdomain"),
+                anchors={"use_case_id": CSVParser.one_of(ids), "subdomain": CSVParser.one_of(lookup.values())}, text=text)
+            return {str(r.get("use_case_id", "")).strip(): lookup[str(r.get("subdomain", "")).strip().lower()]
+                    for r in rows if str(r.get("use_case_id", "")).strip() in ids and str(r.get("subdomain", "")).strip().lower() in lookup}
+
+        limit = get_max_context_chars("English", "Assign_Plan_Subdomains")
+        avg_row = max(1, len(csv_of(use_cases)) // len(use_cases))
+        batch_size = max(1, int((limit * 0.8 - len(prompt_of([]))) / avg_row))
+        timeout = self._scoring_task_timeout(self.llm_timeout_seconds, len(prompt_of([])) + avg_row * min(batch_size, len(use_cases)))
+        mapping, _ = self._score_with_split_retry(use_cases, assign, batch_size, "PlanSubdomainAssign", timeout)
+        for uc in use_cases:
+            uc["Subdomain"] = mapping.get(str(uc.get("No", "")), subs[0])
+        return use_cases
+
+    def _planned_tables_missing(self) -> list:
+        """REQ-587 G6: the planned tables (core and context, plan order) that no longer exist. One information_schema query per catalog
+        covers all its planned tables; a catalog that cannot be read leaves its tables unchecked, never missing."""
+        plan = self.run_plan or {}
+        planned = []
+        for fqn in list(plan.get("core_tables") or []) + list(plan.get("context_tables") or []):
+            parts = parse_three_level_name(str(fqn or ""))
+            if all(parts):
+                planned.append((str(fqn), tuple(inspire_normalize_identifier(str(part)).lower() for part in parts)))
+        by_catalog = defaultdict(list)
+        for fqn, key in planned:
+            by_catalog[key[0]].append(key)
+        existing = set()
+        unchecked = set()
+        for catalog, keys in by_catalog.items():
+            schema_sql, params = _sql_in_list_params(sorted({k[1] for k in keys}), "s")
+            table_sql, table_params = _sql_in_list_params(sorted({k[2] for k in keys}), "t")
+            params.update(table_params)
+            try:
+                rows = _metadata_rows(
+                    self.spark,
+                    f"SELECT DISTINCT table_schema, table_name FROM {inspire_quote_identifier(catalog)}.`information_schema`.`tables` "
+                    f"WHERE lower(table_schema) IN ({schema_sql}) AND lower(table_name) IN ({table_sql})",
+                    args=params, logger=self.logger, context=f"run plan table check {catalog}")
+                found = {(catalog, str(r.table_schema).lower(), str(r.table_name).lower()) for r in rows}
+            except SparkWorkCancelled:
+                raise
+            except Exception as e:
+                self.logger.warning(f"[RUN-PLAN] cannot check which tables of catalog {catalog} exist ({redact_error(e)}); "
+                                    f"its planned tables are scanned as planned")
+                unchecked.add(catalog)
+                continue
+            existing.update(found)
+        return [fqn for fqn, key in planned if key[0] not in unchecked and key not in existing]
+
+    def _start_run_plan(self) -> bool:
+        """REQ-587 G6: before any LLM call or scan, list the planned tables that were dropped or renamed. The run goes on with the rest.
+        With no core table left it ends clean (plan done, no use case); returns True then."""
+        if not getattr(self, "run_plan", None):
+            return False
+        missing = self._planned_tables_missing()
+        self.run_plan_missing_tables = missing
+        if not missing:
+            return False
+        listing = ", ".join(missing)
+        self.logger.warning(f"[RUN-PLAN FIRED] missing tables: {listing}; the run goes on without them")
+        log_print(f"missing tables: {listing}", level="WARNING")
+        core = [str(t) for t in self.run_plan.get("core_tables") or []]
+        if any(t not in missing for t in core):
+            return False
+        reason = f"none of the planned tables exist any more: {', '.join(core)}"
+        self.run_plan_end_reason = reason
+        self.logger.warning(f"[RUN-PLAN FIRED] {reason}")
+        log_print(reason, level="WARNING")
+        self._emit_pipeline_status(stage_name="Initialization", step_name="Run Plan", sub_step_name="Planned tables", message=reason,
+                                   status="ended_warning", progress_increment=1.0, result_json={"missing_tables": missing})
+        self._merge_run_outcome_into_results()
+        writer = getattr(self, "atomic_writer", None)
+        if writer is not None and hasattr(writer, "set_run_plan_status"):
+            writer.set_run_plan_status("done")
+        try:
+            self._upload_log_file()
+        except Exception as e:
+            self.logger.warning(f"The run log could not be uploaded: {redact_error(e)}")
+        return True
+
+    def _without_missing_plan_tables(self, columns):
+        """REQ-587 G6: a scanned batch minus the planned tables found missing at the start."""
+        missing = {tuple(inspire_normalize_identifier(str(p)).lower() for p in parse_three_level_name(t))
+                   for t in getattr(self, "run_plan_missing_tables", None) or []}
+        if not missing or not columns:
+            return columns
+        return [c for c in columns
+                if tuple(inspire_normalize_identifier(str(p)).lower() for p in c[:3]) not in missing]
+
+    def _run_core(self):
         import time
         self._run_start_time = time.time()
         self._run_started_at = time.time()
@@ -45532,7 +46981,8 @@ Start your response with the CSV header line: use_case_id,domain
         self.failed_steps = []
         self.translation_gaps = {}
         self.run_failure = None
-        if getattr(self, "user_business_domains", None) and not discover_step_on("Assign_User_Domains"):
+        self._apply_run_plan()
+        if getattr(self, "user_business_domains", None) and not self.run_plan and not discover_step_on("Assign_User_Domains"):
             raise ValueError("TECHNICAL_CONTEXT.runtime['discover_domain_steps'] leaves out Assign_User_Domains, but business domains were given; "
                              "add Assign_User_Domains to the list or clear the business domains")
         self.logger.info(f"Starting tasks: {self.generate_choices}, Operation Mode: {self.operation_mode}")
@@ -45699,6 +47149,9 @@ Start your response with the CSV header line: use_case_id,domain
 
         # === NORMAL PATH: Generate use cases from metadata ===
 
+        if self._start_run_plan():
+            return
+
         # === NEW: Call Business Context Worker first ===
         self.logger.info("=" * 80)
         self.logger.info("🚀 STEP 1: EXTRACTING BUSINESS CONTEXT, STRATEGIC GOALS, AND PRIORITIES")
@@ -45837,11 +47290,15 @@ Start your response with the CSV header line: use_case_id,domain
                 while True:
                     # Keep pulling table batches until we hit the context limit
                     while True:
-                        batch_columns = self.data_loader.getNextTables(self.scan_parallelism)
+                        batch_columns = self._scan_next_tables()
 
                         if batch_columns is None:
                             # No more tables available
                             break
+
+                        batch_columns = self._without_missing_plan_tables(batch_columns)
+                        if not batch_columns:
+                            continue
 
                         batch_columns = self._augment_columns_with_foreign_keys(batch_columns)
 
@@ -46453,11 +47910,11 @@ Start your response with the CSV header line: use_case_id,domain
                     all_use_cases = list(all_use_cases) + _pool_use_cases
                     if _pools["status"] != "off":
                         _reasons = Counter(row["reason"] for row in _pool_coverage if row["reason"])
-                        log_print(f"[LOSS-POOLS FIRED] {_pools['status']}: {len(_pools['pools'])} pools, "
-                                  f"{sum(1 for p in _pools['pools'] if p.get('material') is not False)} material, "
-                                  f"{sum(1 for row in _pool_coverage if row['candidates'])} covered ({len(_pool_use_cases)} new use cases), "
-                                  f"reasons {dict(_reasons)}, {len(_pools['skipped'])} skipped")
-                    self._rank_domains(_pools["status"])
+                        log_print(f"[LOSS-POOLS FIRED] {_pools['status']}: {inspire_plural(len(_pools['pools']), 'pool')}, "
+                                  f"{implement_number_text(sum(1 for p in _pools['pools'] if p.get('material') is not False))} material, "
+                                  f"{implement_number_text(sum(1 for row in _pool_coverage if row['candidates']))} covered ({inspire_plural(len(_pool_use_cases), 'new use case')}), "
+                                  f"reasons {dict(_reasons)}, {implement_number_text(len(_pools['skipped']))} skipped")
+                    self._rank_domains(_pools["status"], all_use_cases)
                 except SparkWorkCancelled:
                     raise
                 except Exception as _pool_error:
@@ -46644,7 +48101,9 @@ Start your response with the CSV header line: use_case_id,domain
                 self.logger.debug(f"Assigned provisional IDs to {inspire_plural(len(final_consolidated_use_cases), 'use case')}; "
                                   f"the final rank renumbers the selected set")
 
-                # === PHASE G + Q GATES: quality checks, grounding, canonical-sig dedup ===
+                # === PHASE G + Q GATES, then 4.5 VALUE+QUALITY SCORING and selection ===
+                # REQ-587 G3: INSPIRE_CANDIDATE_GATE_STAGES run through _run_candidate_stages (the one order a Match run shares); each
+                # hook keeps what run() does around its stage (status, funnel, ledger, caches, flags).
                 try:
                     self._emit_pipeline_status(
                         stage_name="Quality Gates", step_name="G+Q Integrity Checks",
@@ -46653,96 +48112,104 @@ Start your response with the CSV header line: use_case_id,domain
                     )
                 except Exception:
                     pass
-                try:
-                    _q_schema = self.storage_manager.load_schema_details("all_columns_for_sql") or []
-                    if final_consolidated_use_cases:
-                        if not _q_schema:
+                _stage_schema = self.storage_manager.load_schema_details("all_columns_for_sql") or []
+                _gate = {"open": False, "before_n": 0, "rejects": []}
+
+                def _gate_g(call, ucs):
+                    out = ucs
+                    if not ucs:
+                        return out
+                    try:
+                        if not _stage_schema:
                             self.logger.error(
                                 f"Phase G+Q gates run without column evidence: the schema saved for validation "
                                 f"('all_columns_for_sql') is empty, so column-grounded checks cannot pass any of the "
-                                f"{inspire_plural(len(final_consolidated_use_cases), 'use case')} and Q1 grounding fails closed when no "
+                                f"{inspire_plural(len(ucs), 'use case')} and Q1 grounding fails closed when no "
                                 f"table universe is known"
                             )
-                        before_n = len(final_consolidated_use_cases)
+                        _gate["before_n"] = len(ucs)
+                        _gate["open"] = True
                         # Phase G first (cheap deterministic filters)
-                        final_consolidated_use_cases = self._phaseG_run_quality_gates(
-                            final_consolidated_use_cases, _q_schema
-                        )
-                        self._log_funnel_stage("phase_g_gates", before_n, len(final_consolidated_use_cases),
-                                               self._gate_ledger_drops("G"))
-                        # Phase Q (grounding + dedup) over the G-filtered portfolio
-                        _post_g_n = len(final_consolidated_use_cases)
-                        final_consolidated_use_cases = self._phaseQ_run_integrity_gates(
-                            final_consolidated_use_cases, _q_schema
-                        )
-                        self._log_funnel_stage("phase_q_gates", _post_g_n, len(final_consolidated_use_cases),
-                                               self._gate_ledger_drops("Q"),
-                                               {"below_bar": sum(1 for uc in final_consolidated_use_cases if uc.get("below_bar_gate"))})
-                        self.logger.info(f"G+Q gates complete: {before_n} -> {inspire_plural(len(final_consolidated_use_cases), 'use case')}")
+                        out = call(ucs)
+                        self._log_funnel_stage("phase_g_gates", len(ucs), len(out), self._gate_ledger_drops("G"))
+                    except Exception as _gq_err:
+                        _gate["open"] = False
+                        self.logger.warning(f"Phase G+Q gates failed non-fatally: {redact_error(_gq_err)}")
+                    return out
+
+                def _gate_q(call, ucs):
+                    out = ucs
+                    if _gate["open"]:
                         try:
-                            self._emit_pipeline_status(
-                                stage_name="Quality Gates", step_name="G+Q Integrity Checks",
-                                sub_step_name="Complete", status="ended_success",
-                                message=f"Quality gates complete: {implement_number_text(before_n)} -> {inspire_plural(len(final_consolidated_use_cases), 'use case')} kept",
-                                result_json={"before": before_n, "after": len(final_consolidated_use_cases)}
-                            )
-                        except Exception:
-                            pass
-                        del _q_schema
-                        import gc as _gc
-                        _gc.collect()
-                except Exception as _gq_err:
-                    self.logger.warning(f"Phase G+Q gates failed non-fatally: {redact_error(_gq_err)}")
+                            # Phase Q (grounding + dedup) over the G-filtered portfolio
+                            out = call(ucs)
+                            self._log_funnel_stage("phase_q_gates", len(ucs), len(out), self._gate_ledger_drops("Q"),
+                                                   {"below_bar": sum(1 for uc in out if uc.get("below_bar_gate"))})
+                            self.logger.info(f"G+Q gates complete: {_gate['before_n']} -> {inspire_plural(len(out), 'use case')}")
+                            try:
+                                self._emit_pipeline_status(
+                                    stage_name="Quality Gates", step_name="G+Q Integrity Checks",
+                                    sub_step_name="Complete", status="ended_success",
+                                    message=f"Quality gates complete: {implement_number_text(_gate['before_n'])} -> {inspire_plural(len(out), 'use case')} kept",
+                                    result_json={"before": _gate["before_n"], "after": len(out)}
+                                )
+                            except Exception:
+                                pass
+                            gc.collect()
+                        except Exception as _gq_err:
+                            self.logger.warning(f"Phase G+Q gates failed non-fatally: {redact_error(_gq_err)}")
+                    InspireCandidateLedger.at(self, "advance", "Quality Gates", out, state="grounded", drop="blocked")
+                    return out
 
-                InspireCandidateLedger.at(self, "advance", "Quality Gates", final_consolidated_use_cases, state="grounded", drop="blocked")
+                def _measure(call, ucs):
+                    ucs = self._apply_feedback_exclusions(ucs)
+                    if discover_flag_on("discover_deterministic_schedule") and ucs:
+                        _scheduled_n = len(ucs)
+                        ucs, _unreached = call(ucs)
+                        if _unreached:
+                            InspireCandidateLedger.at(self, "advance", "Measurement", ucs, drop="not_reached")
+                        _batches = getattr(self, "discover_schedule", None) or []
+                        self.logger.info(f"[SCHEDULE FIRED] {inspire_plural(len(_batches), 'batch', 'batches')} of up to "
+                                         f"{implement_number_text(TECHNICAL_CONTEXT['runtime']['discover_schedule_batch'])}; measured "
+                                         f"{implement_number_text(len(ucs))}/{inspire_plural(_scheduled_n, 'use case')}, "
+                                         f"not reached {implement_number_text(len(_unreached))}; exploration rows "
+                                         f"{implement_number_text(sum(1 for _b in _batches for _r in _b if _r['slot'] == 'exploration'))}")
+                    return ucs
 
-                # === PHASE 4.5: VALUE+QUALITY SCORING ===
-                final_consolidated_use_cases = self._apply_feedback_exclusions(final_consolidated_use_cases)
-                if discover_flag_on("discover_deterministic_schedule") and final_consolidated_use_cases:
-                    _scheduled_n = len(final_consolidated_use_cases)
-                    final_consolidated_use_cases, _unreached = self._measure_scheduled(final_consolidated_use_cases)
-                    if _unreached:
-                        InspireCandidateLedger.at(self, "advance", "Measurement", final_consolidated_use_cases, drop="not_reached")
-                    _batches = getattr(self, "discover_schedule", None) or []
-                    self.logger.info(f"[SCHEDULE FIRED] {inspire_plural(len(_batches), 'batch', 'batches')} of up to "
-                                     f"{implement_number_text(TECHNICAL_CONTEXT['runtime']['discover_schedule_batch'])}; measured "
-                                     f"{implement_number_text(len(final_consolidated_use_cases))}/{inspire_plural(_scheduled_n, 'use case')}, "
-                                     f"not reached {implement_number_text(len(_unreached))}; exploration rows "
-                                     f"{implement_number_text(sum(1 for _b in _batches for _r in _b if _r['slot'] == 'exploration'))}")
-                _schema_for_quality = self.storage_manager.load_schema_details("all_columns_for_sql") or []
-                _cache_tag = self._scored_cache_tag("combined_scored_", final_consolidated_use_cases, scoring_context, _schema_for_quality)
-                _post_gate_ids = [str(uc.get('No', '')) for uc in final_consolidated_use_cases]
-                _cached_scored = self.storage_manager.load_scored_use_cases(_cache_tag) if final_consolidated_use_cases else None
-                if isinstance(_cached_scored, list) and [str(uc.get('No', '')) for uc in _cached_scored] == _post_gate_ids:
-                    self.logger.info(f"Loaded {inspire_plural(len(_cached_scored), 'scored use case')} from disk cache ({_cache_tag})")
-                    final_consolidated_use_cases = _cached_scored
-                elif final_consolidated_use_cases:
-                    final_consolidated_use_cases = self._score_combined_value_and_quality(
-                        use_cases=final_consolidated_use_cases,
-                        full_schema_details=_schema_for_quality,
-                        **self._grading_context(scoring_context)
-                    )
-                    self.storage_manager.save_scored_use_cases(final_consolidated_use_cases, _cache_tag)
-                gc.collect()
+                def _score(call, ucs):
+                    _cache_tag = self._scored_cache_tag("combined_scored_", ucs, scoring_context, _stage_schema)
+                    _post_gate_ids = [str(uc.get('No', '')) for uc in ucs]
+                    _cached_scored = self.storage_manager.load_scored_use_cases(_cache_tag) if ucs else None
+                    if isinstance(_cached_scored, list) and [str(uc.get('No', '')) for uc in _cached_scored] == _post_gate_ids:
+                        self.logger.info(f"Loaded {inspire_plural(len(_cached_scored), 'scored use case')} from disk cache ({_cache_tag})")
+                        ucs = _cached_scored
+                    elif ucs:
+                        ucs = call(ucs)
+                        self.storage_manager.save_scored_use_cases(ucs, _cache_tag)
+                    gc.collect()
+                    return ucs
 
-                self._apply_inspire_scores(final_consolidated_use_cases)
-                InspireCandidateLedger.at(self, "advance", "Scoring", final_consolidated_use_cases, state="measured", drop="unmeasured")
-                final_consolidated_use_cases = self._inject_unserved_named_requests(
-                    final_consolidated_use_cases, _schema_for_quality, scoring_context
-                )
-                final_consolidated_use_cases, _selection_rejects = self._select_scored_use_cases(
-                    final_consolidated_use_cases, _schema_for_quality, scoring_context
-                )
-                InspireCandidateLedger.at(self, "advance", "Selection", final_consolidated_use_cases, state="eligible",
-                                          drop=lambda uc: "unmeasured" if str(uc.get("selection_drop_reason") or "").startswith("unscored")
-                                          else ("blocked" if uc.get("below_bar_gate") else "lower_marginal"),
-                                          ranks=list(range(1, len(final_consolidated_use_cases) + 1)))
-                self._regroup_themes_after_drops(final_consolidated_use_cases)
-                self._deep_calculate_shortlist(final_consolidated_use_cases, _schema_for_quality)
-                del _schema_for_quality
+                def _inspire_scores(call, ucs):
+                    call(ucs)
+                    InspireCandidateLedger.at(self, "advance", "Scoring", ucs, state="measured", drop="unmeasured")
+                    return self._inject_unserved_named_requests(ucs, _stage_schema, scoring_context)
+
+                def _select(call, ucs):
+                    ucs, _gate["rejects"] = call(ucs)
+                    self._advance_eligible(ucs)
+                    self._regroup_themes_after_drops(ucs)
+                    return ucs
+
+                _gate_hooks = {"_phaseG_run_quality_gates": _gate_g, "_phaseQ_run_integrity_gates": _gate_q, "_measure_scheduled": _measure,
+                               "_score_combined_value_and_quality": _score, "_apply_inspire_scores": _inspire_scores,
+                               "_select_scored_use_cases": _select}
+                final_consolidated_use_cases = self._run_candidate_stages(final_consolidated_use_cases, _stage_schema, scoring_context,
+                                                                          INSPIRE_RUN_TYPE_DISCOVER, stages=INSPIRE_CANDIDATE_GATE_STAGES, hooks=_gate_hooks)
+                self._deep_calculate_shortlist(final_consolidated_use_cases, _stage_schema)
+                del _stage_schema
                 if not final_consolidated_use_cases:
-                    self._report_zero_accepted(_selection_rejects)
-                del _selection_rejects
+                    self._report_zero_accepted(_gate["rejects"])
+                del _gate, _gate_hooks
 
                 quality_distribution = {}
                 for uc in final_consolidated_use_cases:
@@ -46831,7 +48298,14 @@ Start your response with the CSV header line: use_case_id,domain
             final_consolidated_use_cases = self._drop_unmeasurable_use_cases(final_consolidated_use_cases)
             self._apply_measure_swap_text(final_consolidated_use_cases)
             self._pin_user_named_use_cases(final_consolidated_use_cases)
+            final_consolidated_use_cases = self._run_candidate_stages(final_consolidated_use_cases, [], {}, INSPIRE_RUN_TYPE_DISCOVER,
+                                                                      stages=INSPIRE_CANDIDATE_VALUE_STAGES)
             final_consolidated_use_cases = self._finalize_portfolio_order(final_consolidated_use_cases)
+            if getattr(self, "value_selection", None):
+                _final_no = {use_case_key(uc): uc.get("No") for uc in final_consolidated_use_cases}
+                for _row in self.value_selection["long_list"]:
+                    if _row["use_case_key"] in _final_no and _row["section"] != "left_out":
+                        _row["No"] = _final_no[_row["use_case_key"]]
             self._plan_progress_use_cases(final_consolidated_use_cases)
             for uc in final_consolidated_use_cases:
                 uc.setdefault("use_case_key", use_case_key(uc))
@@ -46870,7 +48344,6 @@ Start your response with the CSV header line: use_case_id,domain
                         tables_involved, inspire_database=self.inspire_database, session_id=self.session_id
                     )
             self.logger.info(f"✅ Pre-computed Primary Table and Result Database for {inspire_plural(len(final_consolidated_use_cases), 'use case')}")
-            self._apply_value_estimates(final_consolidated_use_cases)
             kinded = [uc for uc in final_consolidated_use_cases if inspire_apply_use_case_kind(uc)]
             self.logger.info(f"[KIND-LINES FIRED] a kind and its 3 lines set on {implement_number_text(len(kinded))} of {inspire_plural(len(final_consolidated_use_cases), 'use case')}; "
                              f"kinds={dict(Counter(uc['use_case_kind'] for uc in kinded).most_common(10))}, "
@@ -47308,11 +48781,16 @@ Start your response with the CSV header line: use_case_id,domain
             hard_violations.append(f"Only {inspire_plural(total_domains, 'domain')}, minimum required: {min(3, total_use_cases)}")
         if total_domains > 25:
             hard_violations.append(f"🚨 CRITICAL: the domain count ({total_domains}) exceeds MAXIMUM 25 (HARD LIMIT) - THIS IS UNACCEPTABLE")
-        for domain in domain_usecases.keys():
-            word_count = len(str(domain).split())
-            if word_count != 1:
-                hard_violations.append(f"Domain '{domain}' has {inspire_plural(word_count, 'word')}, must be exactly 1 word")
         protected = self._protected_domains()
+        for domain in domain_usecases.keys():
+            if str(domain).strip().lower() in protected:
+                continue
+            problems = inspire_domain_name_check(str(domain), "domain")["problems"]
+            if "word_count" in problems or "empty" in problems:
+                word_count = len(str(domain).split())
+                hard_violations.append(f"Domain '{domain}' has {inspire_plural(word_count, 'word')}, must be exactly {inspire_plural(INSPIRE_DOMAIN_RULES['domain']['words'], 'word')}")
+            if "plural" in problems:
+                hard_violations.append(f"Domain '{domain}' is plural, must be singular")
         for domain, ucs in domain_usecases.items():
             count = len(ucs)
             if count < 4:
@@ -47962,8 +49440,8 @@ Only include entries for subdomains that need renaming. Start your response with
             for k, v in rename_mapping.items():
                 if isinstance(k, str) and isinstance(v, str) and ':::' in k:
                     new_name = " ".join(v.split())
-                    if len(new_name.split()) != 2:
-                        self.logger.warning(f"Subdomain merger: rejecting rename '{k}' → '{v}' (must be exactly 2 words)")
+                    if {"word_count", "empty"} & set(inspire_domain_name_check(new_name, "subdomain")["problems"]):
+                        self.logger.warning(f"Subdomain merger: rejecting rename '{k}' → '{v}' (must be exactly {inspire_plural(INSPIRE_DOMAIN_RULES['subdomain']['words'], 'word')})")
                         continue
                     sanitized[k] = new_name
                 else:
@@ -49199,8 +50677,8 @@ Only include entries for subdomains that need renaming. Start your response with
             for item in out.get("skipped") or []:
                 counts[item["reason"]] = counts.get(item["reason"], 0) + 1
             ok = sum(1 for card in out.get("cards") or [] if card.get("status") == "ok")
-            self.logger.info(f"[DEEP-CALC FIRED] {len(planned['plans'])} tables, {len(planned['plans'])} scans, {ok} cards ok, "
-                             f"{len(planned['unplanned'])} without a pool KPI, skipped by reason {counts or 'none'}")
+            self.logger.info(f"[DEEP-CALC FIRED] {inspire_plural(len(planned['plans']), 'table')}, {inspire_plural(len(planned['plans']), 'scan')}, {ok} cards ok, "
+                             f"{implement_number_text(len(planned['unplanned']))} without a pool KPI, skipped by reason {counts or 'none'}")
         except SparkWorkCancelled:
             raise
         except Exception as error:
@@ -49250,7 +50728,7 @@ Only include entries for subdomains that need renaming. Start your response with
             state["status"] = "failed"
             self.logger.warning(f"[LOSS-POOLS] the enumerator could not start: {redact_error(error, max_chars=200)}")
 
-    def _rank_domains(self, loss_status):
+    def _rank_domains(self, loss_status, use_cases=None):
         """REQ-573 R9.2: ranks the table domains by the measured loss pools and stores self.domain_ranking (results_json.domain_ranking).
         No domain graph or any error: no ranking, a warning, never a raise."""
         self.domain_ranking = None
@@ -49260,11 +50738,18 @@ Only include entries for subdomains that need renaming. Start your response with
                 return None
             ranking = inspire_domain_ranking(table_domains, getattr(self, "loss_pools", None) or [],
                                              getattr(self, "domain_choices", None) or {}, loss_status)
+            store = self._scan_store()
+            if store is not None:  # REQ-587 G7: cross-domain combinations come from the ledger and the cache, never a new scan
+                ranking["cross_domain_candidates"] = store.cross_domain()
+                crossing = {str(no) for combo in ranking["cross_domain_candidates"] for no in combo["candidates"]}
+                for uc in use_cases or ():
+                    if str(uc.get("No")) in crossing:
+                        uc["cross_domain"] = True
             self.domain_ranking = ranking
             self.logger.info(
-                f"[DOMAIN-RANK FIRED] {len(ranking['domains'])} domains, deepened {ranking['deepened']}, suggested {ranking['suggested']}, "
-                f"{len(ranking['pairs'])} pairs, excluded {ranking['excluded']}, ranking currency {ranking['ranking_currency']}, "
-                f"{sum(1 for d in ranking['domains'] if d['score'] is None)} unknown")
+                f"[DOMAIN-RANK FIRED] {inspire_plural(len(ranking['domains']), 'domain')}, deepened {ranking['deepened']}, suggested {ranking['suggested']}, "
+                f"{inspire_plural(len(ranking['pairs']), 'pair')}, excluded {ranking['excluded']}, ranking currency {ranking['ranking_currency']}, "
+                f"{implement_number_text(sum(1 for d in ranking['domains'] if d['score'] is None))} unknown")
             return ranking
         except Exception as error:
             self.domain_ranking = None
@@ -50432,7 +51917,7 @@ Only include entries for subdomains that need renaming. Start your response with
         try:
             uc_rows = execute_sql(
                 self.spark,
-                f"SELECT id, use_case, tables_involved FROM {self._tracking_table_name} WHERE session_id = {sid}",
+                f"SELECT id, use_case, tables_involved FROM {self._tracking_table_name} WHERE session_id = {sid} AND COALESCE(merged_into, '') = ''",
                 self.logger)
         except Exception as e:
             self.logger.warning(f"E0 drift check: failed to read UCs: {redact_error(e)}")
@@ -52439,9 +53924,9 @@ Only include entries for subdomains that need renaming. Start your response with
 
                     # Validate subdomain naming (must be 2 words)
                     for subdomain in subdomain_usecases.keys():
-                        word_count = len(subdomain.split())
-                        if word_count != 2:
-                            violations.append(f"Subdomain '{subdomain}' has {inspire_plural(word_count, 'word')}, must be exactly 2 words")
+                        if {"word_count", "empty"} & set(inspire_domain_name_check(subdomain, "subdomain")["problems"]):
+                            word_count = len(subdomain.split())
+                            violations.append(f"Subdomain '{subdomain}' has {inspire_plural(word_count, 'word')}, must be exactly {inspire_plural(INSPIRE_DOMAIN_RULES['subdomain']['words'], 'word')}")
 
                     # Validate use cases per subdomain (minimum 2)
                     for subdomain, ucs in subdomain_usecases.items():
@@ -53029,13 +54514,15 @@ Only include entries for subdomains that need renaming. Start your response with
             return bool(str(t.get(self._DISPLAY_VALUE_KEYS[value]) or "").strip())
         return all(str(t.get(self._ALIGNMENT_VALUE_KEYS[part]) or "").strip() for part in (p.strip() for p in value.split(",")) if part)
 
-    def _untranslated_notice(self, uc: dict, t: dict, language: str, export: bool = False, absent: frozenset = frozenset()) -> str:
+    def _untranslated_notice(self, uc: dict, t: dict, language: str, export: bool = False) -> str:
         if language == "English":
             return ""
-        export_only = set() if export else {column for column, _key in (TranslationService._EXPORT_REASON_TRANSLATION_FIELDS
-                                                                         + TranslationService._ELITE_OPTIONAL_TRANSLATION_FIELDS)}
+        # The CSV (export) has no column for the Below Bar and Coverage Pick reasons; the documents show them.
+        export_only = {column for column, _key in (TranslationService._EXPORT_REASON_TRANSLATION_FIELDS
+                                                   + TranslationService._ELITE_OPTIONAL_TRANSLATION_FIELDS
+                                                   + (TranslationService._BELOW_BAR_TRANSLATION_FIELDS if export else ()))}
         fields = [f for f in (uc.get("_untranslated_fields") or [])
-                  if f and f not in export_only and f not in absent and not self._shown_through_labels(uc, f, t)]
+                  if f and f not in export_only and not self._shown_through_labels(uc, f, t)]
         if not fields:
             return ""
         notice = t.get("untranslated_notice", TranslationService.ENGLISH_TRANSLATIONS["untranslated_notice"])
@@ -53940,24 +55427,13 @@ Only include entries for subdomains that need renaming. Start your response with
         "Below Bar Reason": "doc_below_bar_reason", "Suggested Grouping": "doc_suggested_group_by", "Record Level": "doc_record_level",
     }
     _EXPORT_YES_NO_KEYS = {"Y": "value_yes", "N": "value_no"}
-    _EXPORT_VALUE_DERIVED_FIELDS = ("KPI Names", "Proposed Key Results")
-
-    @classmethod
-    def _export_absent_translation_fields(cls, show_elite: bool, show_value: bool) -> frozenset:
-        absent = set()
-        if not show_elite:
-            absent.update(column for column, _key in TranslationService._ELITE_OPTIONAL_TRANSLATION_FIELDS
-                          + (TranslationService._COVERAGE_TRANSLATION_FIELD, TranslationService._FALLBACK_TRANSLATION_FIELD))
-        if not show_value:
-            absent.update(TranslationService._TRANSLATION_LIST_FIELDS + cls._EXPORT_VALUE_DERIVED_FIELDS)
-        return frozenset(absent)
 
     def _export_columns(self, show_elite: bool, show_value: bool = False, t: dict = None, language: str = "English",
-                        show_grouping: bool = False, data_filter_columns: tuple = ()) -> list:
+                        show_grouping: bool = False, data_filter_columns: tuple = (), terms: bool = True, levels: bool = True) -> list:
         english = language == "English"
         t = {} if english else (t or {})
         label = lambda key: self._doc_text(t, key, language)
-        labels = self._strategy_fact_labels(label, path_fact=False)
+        labels = self._strategy_fact_labels(label, path_fact=False) if terms else {}
         not_scored = self.NOT_SCORED_LABEL if english else label("doc_not_scored")
         missing = "N/A" if english else label("doc_not_provided")
         words = self._doc_words(t, language)
@@ -54044,7 +55520,7 @@ Only include entries for subdomains that need renaming. Start your response with
                 columns.append((header, text(source, translate=self._translate_display_value), False))
             else:
                 columns.append((header, text(source), False))
-            if key == "strategic_goals_alignment":
+            if key == "strategic_goals_alignment" and levels:
                 level_columns = self._strategy_level_columns()
                 level_getters += [get for _header, get, _numeric in level_columns]
                 columns += level_columns
@@ -54089,14 +55565,21 @@ Only include entries for subdomains that need renaming. Start your response with
             unique.append((header if count == 1 else f"{header} ({count})", get, numeric))
         return unique
 
+    # FX-56 (REQ-466): the CSV carries these columns, in this order, for every run; Markdown, JSON and the App keep their own fields.
+    _EXPORT_FIXED_HEADERS = (
+        "ID", "Rank", "Business Domain", "Subdomain", "Use Case", "Subtitle", "Inspire Score", "Statement", "Solution", "Business Value",
+        "Use Case Kind", "Kind Family", "Sponsor", "Beneficiary", "Analytics Technique", "Type", "Value estimate", "KPIs",
+        "Expected Key Results", "Measures of Success", "Financial Benefits", "Non-Financial Benefits", "Strategic Alignment", "ROI",
+        "Reusability", "Time to Value", "Data Availability", "Data Accessibility", "Architecture Fitness", "Team Skills",
+        "Domain Knowledge", "People Allocation", "Budget Allocation", "Time to Production")
+
     def _catalog_export_table(self, grouped_data: dict, t: dict = None, language: str = "English") -> tuple:
         use_cases = self._ranked_use_cases(grouped_data)
-        show_elite = any(self._has_elite_fields(uc) for uc in use_cases)
-        show_value = any(self._has_value_fields(uc) for uc in use_cases)
-        columns = self._export_columns(show_elite, show_value, t, language, show_grouping=any(uc.get("suggested_group_by") for uc in use_cases),
-                                       data_filter_columns=self._data_filter_columns(use_cases))
-        absent = self._export_absent_translation_fields(show_elite, show_value)
-        notice = lambda uc, _rank: self._untranslated_notice(uc, t or {}, language, export=True, absent=absent)
+        # The built-in names pick the fixed columns; the customer's own terms (KPIs as Measures) still head them. No level columns.
+        build = lambda lang, terms: self._export_columns(True, True, t if lang != "English" else {}, lang, terms=terms, levels=False)
+        keep = set(self._EXPORT_FIXED_HEADERS)
+        columns = [column for (english, _g, _n), column in zip(build("English", False), build(language, True)) if english in keep]
+        notice = lambda uc, _rank: self._untranslated_notice(uc, t or {}, language, export=True)
         if language != "English" and any(notice(uc, None) for uc in use_cases):
             columns = self._unique_headers(columns + [(self._doc_text(t or {}, "untranslated_notice", language), notice, False)])
         headers = [header for header, _get, _numeric in columns]
@@ -54107,10 +55590,6 @@ Only include entries for subdomains that need renaming. Start your response with
     def _data_filter_words(self, t: dict, language: str) -> dict:
         """The connector words of a Data Filters cell in this language, from the document's own translated labels."""
         return {"except": self._doc_text(t, "doc_filter_all_except", language), "more": self._doc_text(t, "doc_filter_and_more", language)}
-
-    def _data_filter_columns(self, use_cases: list) -> tuple:
-        """One Excel and CSV column per filtered column of any use case, headed by the column name; none when no use case is filtered."""
-        return tuple(data_filter_names([f for uc in use_cases for f in use_case_data_filters(self._stamp_data_filter_scopes(uc))]))
 
     @staticmethod
     def _stamp_data_filter_scopes(uc: dict) -> dict:
@@ -55195,6 +56674,11 @@ Only include entries for subdomains that need renaming. Start your response with
             self.logger.warning(f"[THEME-ASSIGN] {report['singletons']} of {report['themes']} themes hold one use case; "
                                 f"the portfolio may be over-fragmented")
         return report
+
+    def _advance_eligible(self, use_cases: list) -> None:
+        InspireCandidateLedger.at(self, "advance", "Selection", use_cases, state="eligible", ranks=list(range(1, len(use_cases) + 1)),
+                                  drop=lambda uc: "unmeasured" if str(uc.get("selection_drop_reason") or "").startswith("unscored")
+                                  else ("blocked" if uc.get("below_bar_gate") else "lower_marginal"))
 
     def _regroup_themes_after_drops(self, use_cases: list) -> None:
         themed = [uc for uc in use_cases if uc.get("idea_theme")]
@@ -56945,7 +58429,7 @@ Only include entries for subdomains that need renaming. Start your response with
                          f"{implement_number_text(len(result['challenger_dropped']))} dropped (cap {INSPIRE_DOMAIN_MAX_CHALLENGERS}); "
                          f"{inspire_plural(len(result['edges']), 'edge')} (" + ", ".join(
                              f"{by_source.get(s, 0)} {s}" for s in INSPIRE_DOMAIN_EDGE_WEIGHTS) + f"); "
-                         f"{inspire_plural(len(result['unattached']), 'table')} with no join; "
+                         f"{inspire_plural(len(result['unattached']), 'table')} unattached; "
                          f"skip the domain step: {result['skip_domain_step']}")
         return batches
 
@@ -57425,6 +58909,89 @@ Only include entries for subdomains that need renaming. Start your response with
         return (self._prompt_overhead_chars("BASE_USE_CASE_GEN_PROMPT") + len(QUALITY_GATE_HIGH)
                 + sum(len(str(text or "")) for text in context_texts))
 
+    @staticmethod
+    def _stable_use_case_id(row: dict, batch_prefix: str, used_ids: set) -> str:
+        """AI-<batch_prefix>-U<n> from the model's own number; a repeat gets _2, _3 ... (one rule for stream and renumber)."""
+        use_case_num = str(row['No']).split('-')[-1]
+        new_id, suffix = f"AI-{batch_prefix}-U{use_case_num}", 2
+        while new_id in used_ids:
+            new_id, suffix = f"AI-{batch_prefix}-U{use_case_num}_{suffix}", suffix + 1
+        used_ids.add(new_id)
+        return new_id
+
+    def _emit_use_case_card(self, row: dict):
+        self._emit_pipeline_status(
+            stage_name="Use Case Generation",
+            step_name=f"Use case {row.get('No', 'UNKNOWN')}",
+            sub_step_name=str(row.get('Name', ''))[:120],
+            message=f"Use case discovered: {row.get('No', 'UNKNOWN')}",
+            status="ended_success",
+            result_json={"use_cases": [self._build_use_case_step_payload(row)]})
+
+    def _renumber_batch_rows(self, parsed_rows: list, batch_num, batch_prefix: str, emitted_ids: set) -> list:
+        """Give each row its stable batch id (stream_id is set once) and show a card for every row not streamed yet."""
+        used_ids = set()
+        _text_detail = "compact" if discover_flag_on("discover_full_text_selected_only") else "full"
+        for row in parsed_rows:
+            row['text_detail'] = _text_detail
+            try:
+                new_id = self._stable_use_case_id(row, batch_prefix, used_ids)
+                row['No'] = new_id
+                row.setdefault('stream_id', new_id)
+                row['batch'] = batch_num
+            except Exception as e:
+                self.logger.warning(f"Failed to re-number row: {redact_error(e)}")
+                row['batch'] = batch_num
+            if row.get('No') not in emitted_ids:
+                try:
+                    self._emit_use_case_card(row)
+                except Exception as e:
+                    self.logger.warning(f"Could not show use case {row.get('No')}: {redact_error(e)}")
+        return parsed_rows
+
+    def _generate_use_case_reply(self, prompt_vars: dict, batch_num, batch_prefix: str, validation_schema: list, log_prefix: str,
+                                 emitted_ids: set, temperature_override=None, skip_cache=False) -> str:
+        """The use case generation reply. It is read as a stream and every use case is shown the moment its CSV record closes;
+        a stream error or a reply cut inside a record falls back to the standard call, which completes the batch."""
+        step_name, prompt_path = f"Batch_{batch_num}", "BASE_USE_CASE_GEN_PROMPT"
+        splitter, state, used_ids = CsvRecordSplitter(), {"header": None, "rows": 0}, set()
+
+        def on_record(record):
+            if state["header"] is None:
+                if re.match(r'^\s*"?No"?\s*,', record, re.IGNORECASE):
+                    state["header"] = record
+                return
+            rows = self._parse_llm_csv_response(f"{state['header']}\n{record}", log_prefix)
+            if len(rows) != 1:
+                return
+            row = rows[0]
+            state["rows"] += 1
+            row['No'] = row['stream_id'] = self._stable_use_case_id(row, batch_prefix, used_ids)
+            row['batch'] = batch_num
+            if not self._validate_use_case_tables([row], validation_schema, log_prefix)[2]:
+                return
+            self._emit_use_case_card(row)
+            emitted_ids.add(row['No'])
+
+        def on_chunk(chunk, clean):
+            for record in splitter.feed(chunk):
+                on_record(clean(record))
+
+        try:
+            text = self.ai_agent.stream_worker(step_name, prompt_path, prompt_vars,
+                                               temperature_override=temperature_override, on_chunk=on_chunk)
+            for record in splitter.finish():
+                on_record(record)
+            full = self._parse_llm_csv_response(clean_csv_response(text), log_prefix) if text else []
+            if splitter.cut or state["rows"] < len(full):
+                raise ValueError(f"streamed reply is cut ({state['rows']} of {implement_number_text(len(full))} use cases closed)")
+            return text
+        except Exception as e:
+            self.logger.warning(f"{log_prefix} Streaming the use case reply did not complete ({redact_error(e)}); using the standard call")
+            return self.ai_agent.run_worker(
+                step_name=step_name, worker_prompt_path=prompt_path, prompt_vars=prompt_vars,
+                response_schema=None, temperature_override=temperature_override, skip_cache=skip_cache)
+
     def _process_batch_with_retry(self, column_details: list, batch_num, business_context: str = "", strategic_initiative: str = "", value_chain: str = "", revenue_model: str = "", max_attempts: int = 3, previous_use_cases_feedback: str = "", temperature_override: float = None, industry: str = "", skip_cache: bool = False) -> list:
         """
         Process a batch of column details to generate use cases with retry logic.
@@ -57777,14 +59344,14 @@ The user's Generation Instructions set this goal as the scope of the portfolio. 
 
                 self.logger.info(f"⏳ {log_prefix} Sending batch to use case generation prompt...")
                 self.logger.info(f"⏳ {log_prefix} Waiting for LLM response (may take 3-5 min)...")
-                response_raw = self.ai_agent.run_worker(
-                    step_name=f"Batch_{batch_num}",
-                    worker_prompt_path="BASE_USE_CASE_GEN_PROMPT",
-                    prompt_vars=prompt_vars,
-                    response_schema=None,
-                    temperature_override=temperature_override,
-                    skip_cache=(attempt > 1 or skip_cache)
-                )
+                batch_prefix = f"{batch_num:02d}" if isinstance(batch_num, int) else str(batch_num)
+                validation_schema = list(getattr(self, "_business_column_details_global", None) or []) + list(current_column_details)
+                if additional_related_columns:
+                    validation_schema = validation_schema + additional_related_columns
+                emitted_ids = set()
+                response_raw = self._generate_use_case_reply(
+                    prompt_vars, batch_num, batch_prefix, validation_schema, log_prefix, emitted_ids,
+                    temperature_override=temperature_override, skip_cache=(attempt > 1 or skip_cache))
                 inspire_llm_answer(response_raw, f"Use case generation {log_prefix}")
                 self.logger.info(f"✅ {log_prefix} Received LLM response, parsing CSV...")
 
@@ -57804,9 +59371,6 @@ The user's Generation Instructions set this goal as the scope of the portfolio. 
                                         f"no table was rejected, so the batch adds no use case")
                     return sub_batch_results
 
-                validation_schema = list(getattr(self, "_business_column_details_global", None) or []) + list(current_column_details)
-                if additional_related_columns:
-                    validation_schema = validation_schema + additional_related_columns
                 is_tables_valid, hallucinated_use_cases, valid_use_cases = self._validate_use_case_tables(
                     parsed_rows, validation_schema, log_prefix
                 )
@@ -57835,29 +59399,7 @@ The user's Generation Instructions set this goal as the scope of the portfolio. 
                     self._record_hallucinated_tables(self._hallucinated_table_names(hallucinated_use_cases))
                     parsed_rows = valid_use_cases
 
-                # Re-number use cases with batch prefix
-                # Handle both int and string batch_num (for retry batches)
-                if isinstance(batch_num, int):
-                    batch_prefix = f"{batch_num:02d}"  # Changed from B{batch_num:03d} to just 2-digit number
-                else:
-                    batch_prefix = str(batch_num)  # Already formatted (e.g., "RETRY_1")
-
-                used_ids = set()
-                _text_detail = "compact" if discover_flag_on("discover_full_text_selected_only") else "full"
-                for row in parsed_rows:
-                    row['text_detail'] = _text_detail
-                    try:
-                        original_id = row['No']
-                        use_case_num = original_id.split('-')[-1]
-                        new_id, suffix = f"AI-{batch_prefix}-U{use_case_num}", 2
-                        while new_id in used_ids:
-                            new_id, suffix = f"AI-{batch_prefix}-U{use_case_num}_{suffix}", suffix + 1
-                        used_ids.add(new_id)
-                        row['No'] = new_id
-                        row['batch'] = batch_num
-                    except Exception as e:
-                        self.logger.warning(f"{log_prefix} Failed to re-number row: {redact_error(e)}")
-                        row['batch'] = batch_num
+                parsed_rows = self._renumber_batch_rows(parsed_rows, batch_num, batch_prefix, emitted_ids)
 
                 self.logger.debug(f"{log_prefix} Successfully processed {inspire_plural(len(parsed_rows), 'use case')} on attempt {attempt}")
 
@@ -61433,10 +62975,10 @@ class JobLauncher:
         """The Discover metadata scan (the same loader and foreign-key step), as {catalog.schema.table: [columns]} and the tuples."""
         columns = []
         while True:
-            batch = self.data_loader.getNextTables(self.scan_parallelism)
+            batch = self._scan_next_tables()
             if batch is None:
                 break
-            columns.extend(self._augment_columns_with_foreign_keys(batch))
+            columns.extend(self._without_missing_plan_tables(self._augment_columns_with_foreign_keys(batch)))
         self._report_metadata_unavailable()
         return columns
 
@@ -61485,10 +63027,22 @@ class JobLauncher:
         return inspire_match_validate({"input_no": number, "name": name, "pieces": inspire_match_merge(breakdown, validated)}, all_tables)
 
     def _run_match_phase_one(self):
+        plan = getattr(self, "run_plan", None)
+        if plan and plan.get("user_use_cases"):
+            # REQ-587 G3 + G4: a planned Match run takes its use cases from the plan; they go through the Discover candidate stages.
+            columns = self._match_scan()
+            if not columns:
+                raise RuntimeError("Match Use Cases found no tables to match against: check the UC Metadata widget")
+            self.match_run_cards = self._match_run_user_use_cases(plan, columns, columns,
+                                                                  getattr(self, "merged_business_context", None) or {})
+            self._match_matched = len(self.match_run_cards)
+            return
         inputs = inspire_match_latest_rows(self._match_read(MATCH_INPUT_TABLE, "input_no, name, description, event_at"),
                                            lambda row: int(row["input_no"]))
         if not inputs:
             raise RuntimeError(f"No typed use cases for session {self.session_id} in {self._match_ref(MATCH_INPUT_TABLE)}; add them first.")
+        if self._start_run_plan():
+            return
         columns = self._match_scan()
         if not columns:
             raise RuntimeError("Match Use Cases found no tables to match against: check the UC Metadata widget")
@@ -61497,7 +63051,7 @@ class JobLauncher:
         base = len(PROMPT_TEMPLATES["MATCH_PIECES_PROMPT"]) + longest + 5000
         groups = [columns] if len(self._match_markdown(columns)) + base <= limit else self._split_columns_to_fit_context(columns, base, limit)
         if len(groups) > 1:
-            log_print(f"🔎 [MATCH-CONTEXT] The metadata does not fit one prompt; each use case is matched against {len(groups)} batches of it")
+            log_print(f"🔎 [MATCH-CONTEXT] The metadata does not fit one prompt; each use case is matched against {inspire_plural(len(groups), 'batch', 'batches')} of it")
         batches = []
         for group in groups:
             by_table = {}
@@ -61548,6 +63102,69 @@ class JobLauncher:
         self._match_step("Inspire Score", self._apply_inspire_scores, use_cases)
         self._match_step("Value estimate", self._apply_value_estimates, use_cases)
         return use_cases
+
+    _CANDIDATE_IN_PLACE_STAGES = ("_apply_inspire_scores", "_apply_value_estimates")
+
+    def _candidate_stage_call(self, name: str, use_cases: list, schema: list, context: dict):
+        """One stage of INSPIRE_CANDIDATE_STAGES with the arguments every caller gives it; returns the stage's own result."""
+        stage = getattr(self, name)
+        if name in ("_phaseG_run_quality_gates", "_phaseQ_run_integrity_gates"):
+            return stage(use_cases, schema)
+        if name == "_score_combined_value_and_quality":
+            return stage(use_cases=use_cases, full_schema_details=schema, **self._grading_context(context))
+        if name == "_select_scored_use_cases":
+            return stage(use_cases, schema, context)
+        return stage(use_cases)
+
+    def _run_candidate_stages(self, use_cases: list, schema: list, context: dict, run_type: str, hooks: dict = None,
+                              stages: tuple = INSPIRE_CANDIDATE_STAGES) -> list:
+        """REQ-587 G3: the stages every candidate goes through (INSPIRE_CANDIDATE_STAGES, in that order), whatever its source; the one
+        owner of the order. hooks maps a stage name to fn(call, use_cases) -> use_cases for what a caller does around that stage
+        (caches, ledgers, logs, a flag that skips it); call(use_cases) runs the stage and returns its own result. stages is a slice of
+        the tuple (Discover runs INSPIRE_CANDIDATE_GATE_STAGES, then INSPIRE_CANDIDATE_VALUE_STAGES). A user use case that dedup or
+        selection drops comes back marked (selection_mark), and one that a stage renames gets its name back."""
+        run_type = inspire_run_type_check(run_type)
+        hooks = hooks or {}
+        out = list(use_cases or [])
+        users = {}
+        if any(uc.get("source") == "user" for uc in out):
+            for index, uc in enumerate(out):
+                uc["candidate_key"] = f"c{index}"
+            users = {uc["candidate_key"]: dict(uc) for uc in out if uc.get("source") == "user"}
+        for name in stages:
+            call = lambda ucs, _name=name: self._candidate_stage_call(_name, ucs, schema, context)  # noqa: E731
+            if name in hooks:
+                out = hooks[name](call, out)
+                continue
+            result = call(out)
+            if name not in self._CANDIDATE_IN_PLACE_STAGES:
+                out = result[0] if isinstance(result, tuple) else result
+        by_key = {uc.get("candidate_key"): uc for uc in out}
+        for key, original in users.items():
+            if key not in by_key:
+                out.append(dict(original, selection_mark="not selected: kept as you typed it"))
+            elif by_key[key].get("Name") != original["Name"]:
+                by_key[key]["Name"] = original["Name"]
+                by_key[key]["selection_mark"] = "name restored: kept as you typed it"
+        for uc in out:
+            uc.pop("candidate_key", None)
+            uc["run_type"] = run_type
+        return out
+
+    def _match_run_user_use_cases(self, plan: dict, columns: list, schema: list, context: dict) -> list:
+        """REQ-587 G3 + G4: each user use case of the parsed run plan is assigned a domain and tables, then goes through the same
+        stages as a generated candidate. One with no supporting data is kept on the list with that status and skips the stages."""
+        candidates, unsupported = [], []
+        for assigned in inspire_assign_user_use_cases(plan, columns):
+            card = inspire_candidate(assigned["text"], "user", assigned["ref"], assigned["tables"], assigned["domain"])
+            card["status"] = assigned["status"]
+            if assigned["dropped_tables"]:
+                card["dropped_tables"] = assigned["dropped_tables"]
+            (candidates if assigned["status"] == INSPIRE_ASSIGNED else unsupported).append(card)
+        cards = self._run_candidate_stages(candidates, schema, context, INSPIRE_RUN_TYPE_MATCH) if candidates else []
+        for card in unsupported:
+            card["run_type"] = INSPIRE_RUN_TYPE_MATCH
+        return cards + unsupported
 
     def _run_match_accept(self):
         stored = inspire_match_latest_rows(self._match_read(MATCH_TABLE, "input_no, verdict, confidence, report_json, event_at"),
@@ -66230,8 +67847,8 @@ class JobLauncher:
         tables = [_implement_plain_table(t.get("identifier")) for t in (space.get("data_sources") or {}).get("tables") or []]
         aliases = implement_genie_aliases(list(allowed or ()) + tables)
         problems, failed, ran_ok = [], [], 0
-        parts = []
-        checks = implement_genie_space_checks(space, {t.lower(): aliases[t.lower()] for t in tables}, result_table, parts)
+        checks = implement_genie_space_checks(space, {t.lower(): aliases[t.lower()] for t in tables}, result_table)
+        parts = list(getattr(checks, "parts", ())) + [None] * len(checks)
         for check, part in zip(checks, parts):
             try:
                 rows = self._implement_ran_query(ran, check["sql"], check.get("limit", 1 if check.get("expect") else 20), fill=False)
@@ -71162,21 +72779,21 @@ class JobLauncher:
         return warnings, notes
 
     def _implement_genie_notebook_only(self, key: tuple, carried: dict, asset_status: dict) -> str:
-        # REQ-578: the per-use-case Genie code notebook, written by the writer Generate Use Cases used, for this use case only.
+        # REQ-578: the per-use-case Databricks AI notebook, written by the writer Generate Use Cases used, for this use case only.
         uc_id = key[1]
-        self._implement_update(key, status="filling", status_message="writing the Genie code notebook of this use case",
+        self._implement_update(key, status="filling", status_message="writing the Databricks AI notebook of this use case",
                                asset_status=asset_status, **carried)
         row = self._implement_use_case_row(key[0], uc_id)
         if row is None:
             raise ImplementBlocked("this use case is not in the tracking table of its session, so there is no notebook to write")
-        step = self._implement_emit(uc_id, "Notebook", "writing the Genie code notebook of this use case", "started")
+        step = self._implement_emit(uc_id, "Notebook", "writing the Databricks AI notebook of this use case", "started")
         regenerated = self._regenerate_genie_for_flagged_rows([row], "Implement", notebook_root=self._implement_notebooks_dir(key[0]))
         if not regenerated:
-            raise RuntimeError("the Genie code notebook could not be written")
+            raise RuntimeError("the Databricks AI notebook could not be written")
         self._merge_regenerated_ucs_into_tracking(regenerated)
-        self._implement_emit(uc_id, "Notebook", "Genie code notebook written", "ended_success", step_id=step)
-        self._implement_update(key, status="ready", status_message="the Genie code notebook is written", asset_status=asset_status, **carried)
-        self._implement_emit(uc_id, "Done", "the Genie code notebook is written", "ended_success", {"spec_version": key[2], "assets": asset_status})
+        self._implement_emit(uc_id, "Notebook", "Databricks AI notebook written", "ended_success", step_id=step)
+        self._implement_update(key, status="ready", status_message="the Databricks AI notebook is written", asset_status=asset_status, **carried)
+        self._implement_emit(uc_id, "Done", "the Databricks AI notebook is written", "ended_success", {"spec_version": key[2], "assets": asset_status})
         return "ready"
 
     def _implement_uninstall(self, key: tuple, carried: dict, asset_status: dict) -> str:
@@ -71954,6 +73571,8 @@ class JobLauncher:
 
     def _resolve_table_scope(self, db_details: list, business_context: str = "", industry: str = "", exclusion_strategy=None) -> tuple:
         """The one entry the Discover run uses to split its scope into business / technical tables (REQ-580)."""
+        if self._plan_tables("core_tables"):
+            return self._plan_scope(db_details)
         if self.table_election_mode == "All Tables":
             if not db_details:
                 raise ValueError("Table Election 'All Tables' found no tables in scope: check the catalogs, schemas and tables in "
