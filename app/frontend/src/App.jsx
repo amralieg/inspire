@@ -204,17 +204,23 @@ export default function App() {
     return link.page;
   }, [takeReviewLink]);
   const [transitioning, setTransitioning] = useState(false);
+  // The newest navigation wins: a pending page swap is dropped when another one starts or the page is already the target.
+  const swapTimer = useRef(null);
+  const swapPage = useCallback((swap) => {
+    clearTimeout(swapTimer.current);
+    swapTimer.current = null;
+    setTransitioning(Boolean(swap));
+    if (swap) swapTimer.current = setTimeout(() => { swapTimer.current = null; swap(); setTransitioning(false); }, 120);
+  }, []);
   const openDemo = useCallback((showcase, link = null) => {
     const target = link?.demo && staysInShowcase(link.page) ? link.page : REVIEW_TAB;
-    setTransitioning(true);
-    setTimeout(() => {
+    swapPage(() => {
       setDemo({ showcase, focus: target === BUILD_TAB ? link.useCaseId || null : null });
       setReviewSid(null);
       pushNext.current = !link;
       setPage(target);
-      setTransitioning(false);
-    }, 120);
-  }, []);
+    });
+  }, [swapPage]);
 
   const update = useCallback((key, val) => {
     setSettings((prev) => {
@@ -391,9 +397,8 @@ export default function App() {
   const demoScope = inDemo ? `demo-${demo.showcase.id}` : '';
   const nav = useCallback((p, { leaveDemo = false, push = true } = {}) => {
     const leaving = inDemo && (leaveDemo || !staysInShowcase(p));
-    if (p === page && !leaving) return;
-    setTransitioning(true);
-    setTimeout(() => {
+    if (p === page && !leaving) { swapPage(null); return; }
+    swapPage(() => {
       if (leaving) setDemo({ showcase: null, focus: null });
       if (p !== 'run') {
         setRunLink((prev) => (prev.notice ? { ...prev, notice: '' } : prev));
@@ -405,9 +410,8 @@ export default function App() {
       }
       pushNext.current = push;
       setPage(p);
-      setTransitioning(false);
-    }, 120);
-  }, [page, inDemo]);
+    });
+  }, [page, inDemo, swapPage]);
 
   const onLaunched = useCallback((sid, rid, notes = [], details = []) => {
     setSessionId(sid);
