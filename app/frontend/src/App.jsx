@@ -390,11 +390,13 @@ export default function App() {
   }, [page]);
   const inDemo = !!demo.showcase;
   const demoScope = inDemo ? `demo-${demo.showcase.id}` : '';
+  const navTimer = useRef(0);
   const nav = useCallback((p, { leaveDemo = false, push = true } = {}) => {
     const leaving = inDemo && (leaveDemo || !staysInShowcase(p));
-    if (p === page && !leaving) return;
+    clearTimeout(navTimer.current); // the latest target wins: a Back during the exit fade must not be overwritten by the stale one
+    if (p === page && !leaving) { setTransitioning(false); return; }
     setTransitioning(true);
-    setTimeout(() => {
+    navTimer.current = setTimeout(() => {
       if (leaving) setDemo({ showcase: null, focus: null });
       if (p !== 'run') {
         setRunLink((prev) => (prev.notice ? { ...prev, notice: '' } : prev));
