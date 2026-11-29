@@ -520,7 +520,7 @@ def test_21_the_run_calculates_the_shortlist_right_after_selection(ns):
     source = "\n".join(code_cells(AGENT_NB))
     body = next(chunk for chunk in source.split("\n    def run(self):")[1:] if "PASS 1: Generating initial use cases" in chunk)
     body = body.split("\n    def ")[0]
-    selection = body.find('InspireCandidateLedger.at(self, "advance", "Selection"')
+    selection = body.find("self._advance_eligible(final_consolidated_use_cases)")  # 447cc85a5: the Selection ledger step runs in _advance_eligible
     deep = body.find("self._deep_calculate_shortlist(final_consolidated_use_cases, _schema_for_quality)")
     dropped = body.find("del _schema_for_quality")
     assert 0 <= selection < deep < dropped, "the shortlist is known after Selection; the deep step runs there, before the schema is freed"
