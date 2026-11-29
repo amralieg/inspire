@@ -46776,8 +46776,8 @@ Start your response with the CSV header line: use_case_id,domain
             database = (getattr(self, "inspire_database", "") or "").strip()
             if not database:
                 raise ValueError("there is no Inspire database to read the run plan from")
-            table = inspire_quote_qualified_name(f"{database}.__inspire_run_plans")
-            rows = self.spark.sql(f"SELECT plan_json FROM {table} WHERE plan_id = :plan_id AND session_id = :session_id",
+            run_plans_table = inspire_quote_qualified_name(f"{database}.__inspire_run_plans")
+            rows = self.spark.sql(f"SELECT plan_json FROM {run_plans_table} WHERE plan_id = :plan_id AND session_id = :session_id",
                                   args={"plan_id": plan_id, "session_id": str(self.session_id)}).collect()
             if not rows:
                 raise ValueError(f"no run plan {plan_id} for this session")
