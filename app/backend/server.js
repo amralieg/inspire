@@ -66,6 +66,7 @@ const { registerMacroRoutes } = require('./macroRoutes');
 const { registerWizPlanRoutes } = require('./lib/wizPlanRoutes');
 const { registerMatchRoutes } = require('./lib/matchRoutes');
 const { registerScopeDomainsRoute } = require('./lib/scopeDomains');
+const { registerScopeAssignRoute } = require('./lib/scopeAssign');
 const { registerCandidateRoutes } = require('./lib/candidateRoutes');
 const { createLabelProgress, registerLabelProgressRoute } = require('./lib/labelProgress');
 const { loadSessionList, loadSessionOverviews, sessionListCap, SESSION_LIST_CAP } = require('./lib/reviewFigures');
@@ -3676,6 +3677,7 @@ const wizDeps = { requireToken, executeSql, ensureTableColumns, sqlResultToObjec
 registerWizPlanRoutes(app, wizDeps);
 registerMatchRoutes(app, wizDeps);
 registerScopeDomainsRoute(app, wizDeps);
+registerScopeAssignRoute(app, wizDeps);
 registerCandidateRoutes(app, wizDeps);
 registerLabelProgressRoute(app, { requireToken, progress: labelProgress });
 

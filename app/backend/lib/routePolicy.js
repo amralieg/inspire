@@ -250,6 +250,7 @@ const ROUTE_POLICY = {
   'GET /api/inspire/implement/principals': personReads('search people and groups', ['iam.access-control:read']),
   'GET /api/inspire/implement/destinations': anyone('list notification destinations', 'lists the notification destinations every workspace user can pick for an alert'),
   'POST /api/inspire/implement/plan': tracked('preview a build plan'),
+  'POST /api/inspire/usecases/assign': anyone('match use cases to tables', 'matches use cases to the plan tables by name with the App model, the same for every person'),
   'POST /api/inspire/implement/submit': builders('build a new version of it', { managersWhen: asksUninstall, managersAction: 'uninstall an MVP' }),
   'POST /api/inspire/implement/control': owners('stop, start, publish or cancel what Inspire built for it'),
   'POST /api/inspire/implement/rerun': owners('re-run its build'),
