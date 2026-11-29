@@ -20,7 +20,7 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from _agentload import agent_source, load_agent_namespace, method_node
+from _agentload import agent_source, load_agent_namespace, method_node, run_pipeline_source
 
 
 @pytest.fixture(scope="module")
@@ -105,10 +105,12 @@ def test_E_call_site_wired_in_run(ns):
     """§8.4 anti-dead-code: _drop_hard_veto_ucs must be reached from DatabricksInspire.run().
     v1.2.0 moved the post-scoring selection out of run() into _select_scored_use_cases, which
     calls _apply_best_of_best_selection, which calls _drop_hard_veto_ucs."""
-    run_src = ast.unparse(method_node("DatabricksInspire", "run"))
+    run_src = run_pipeline_source()  # REQ-587 G5: run() loads the plan, _run_core() is the pipeline
     select_src = ast.unparse(method_node("DatabricksInspire", "_select_scored_use_cases"))
     bob_src = ast.unparse(method_node("DatabricksInspire", "_apply_best_of_best_selection"))
-    assert "self._select_scored_use_cases(" in run_src, "run() must call _select_scored_use_cases"
+    # REQ-587 G5: _select_scored_use_cases is a stage of the gate tuple the pipeline hands to _run_candidate_stages
+    assert "_select_scored_use_cases" in ns["INSPIRE_CANDIDATE_GATE_STAGES"], "the pipeline must run _select_scored_use_cases"
+    assert "stages=INSPIRE_CANDIDATE_GATE_STAGES" in run_src and "self._run_candidate_stages(" in run_src
     assert "self._apply_best_of_best_selection(" in select_src, \
         "_select_scored_use_cases must call _apply_best_of_best_selection"
     assert "self._drop_hard_veto_ucs(" in bob_src, \

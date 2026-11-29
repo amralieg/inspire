@@ -181,8 +181,7 @@ def test_an_early_write_that_raises_never_breaks_the_run(agent_ns):
 
 
 def _run_source():
-    node = _agentload.method_node("DatabricksInspire", "run")
-    return ast.get_source_segment(_agentload.agent_source(), node)
+    return _agentload.run_pipeline_source(raw=True)  # REQ-587 G5: run + _run_core
 
 
 def test_the_pipeline_and_the_docs_only_run_record_the_summary_where_they_make_it():
@@ -198,7 +197,10 @@ def test_the_pipeline_and_the_docs_only_run_record_the_summary_where_they_make_i
 
 def test_results_json_has_exactly_three_writers():
     src = _agentload.agent_source()
-    assert src.count("results_json = parse_json(") == 2, "the completion and the early record are the only UPDATEs"
+    # REQ-587 G5b added one writer: a planned run merges its results into the shared session row (sync_planned_session)
+    assert src.count("results_json = parse_json(") == 3, "the completion, the early record and the planned-run merge are the only UPDATEs"
+    planned = ast.get_source_segment(src, _agentload.method_node("AtomicWriter", "sync_planned_session"))
+    assert planned.count("results_json = parse_json(") == 1, "the third UPDATE is the planned-run merge"
     assert src.count("AS results_json") == 1, "the session MERGE starts each run with empty results"
     record = ast.get_source_segment(src, _agentload.method_node("AtomicWriter", "record_results"))
     assert "self.attached_to_existing_session" in record and "session_finalized" in record

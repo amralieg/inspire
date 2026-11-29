@@ -1,6 +1,6 @@
 import ast
 
-from _agentload import method_node
+from _agentload import method_node, run_pipeline_source
 from v120_artifacts_support import make_inspire
 
 NAMED = "Predict late deliveries by region."
@@ -139,7 +139,7 @@ def test_elite_decision_twins_keep_the_request_tag_on_the_survivor(agent_ns):
 
 
 def test_the_pin_runs_after_the_last_drop_and_before_the_catalog_is_written(agent_ns):
-    source = ast.unparse(method_node("DatabricksInspire", "run"))
+    source = run_pipeline_source()  # REQ-587 G5: run + _run_core
     drop = source.index("final_consolidated_use_cases = self._drop_low_stake_use_cases(final_consolidated_use_cases)")
     pin = source.index("self._pin_user_named_use_cases(final_consolidated_use_cases)")
     order = source.index("final_consolidated_use_cases = self._finalize_portfolio_order(final_consolidated_use_cases)")
@@ -243,12 +243,16 @@ def test_a_generation_without_tables_is_a_failed_injection(agent_ns):
 
 
 def test_the_injection_runs_after_scoring_and_before_selection(agent_ns):
-    source = ast.unparse(method_node("DatabricksInspire", "run"))
-    scores = source.index("self._apply_inspire_scores(final_consolidated_use_cases)")
-    inject = source.index("final_consolidated_use_cases = self._inject_unserved_named_requests(final_consolidated_use_cases, "
-                          "_schema_for_quality, scoring_context)")
-    select = source.index("self._select_scored_use_cases(")
-    assert scores < inject < select and source.count("self._inject_unserved_named_requests(") == 1
+    # REQ-587 G5: scoring and selection are stages of the gate tuple; the _inspire_scores hook of _run_core scores, then injects, so the
+    # injection lands after scoring and before the selection stage that follows it
+    stages = agent_ns["INSPIRE_CANDIDATE_GATE_STAGES"]
+    assert stages.index("_apply_inspire_scores") + 1 == stages.index("_select_scored_use_cases")
+    source = run_pipeline_source()
+    assert "'_apply_inspire_scores': _inspire_scores" in source and "stages=INSPIRE_CANDIDATE_GATE_STAGES" in source
+    hook = source[source.index("def _inspire_scores(call, ucs):"):source.index("def _select(call, ucs):")]
+    scores = hook.index("call(ucs)")
+    inject = hook.index("return self._inject_unserved_named_requests(ucs, _stage_schema, scoring_context)")
+    assert scores < inject and source.count("self._inject_unserved_named_requests(") == 1
 
 
 def test_the_catch_all_and_the_injection_share_one_generation_context(agent_ns):

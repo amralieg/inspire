@@ -149,6 +149,16 @@ def method_node(class_name, method_name, notebook_path=None):
     raise AssertionError("class %s has no method %r" % (class_name, method_name))
 
 
+def run_pipeline_nodes():
+    """`run()` and `_run_core()` (REQ-587 G5 split): run loads the plan, _run_core is the pipeline."""
+    return [method_node("DatabricksInspire", m) for m in ("run", "_run_core")]
+
+
+def run_pipeline_source(raw=False):
+    src = agent_source()
+    return "\n".join((ast.get_source_segment(src, n) if raw else ast.unparse(n)) for n in run_pipeline_nodes())
+
+
 def assign_node(class_name, attr_name, notebook_path=None):
     """The `ast.Assign` binding a class attribute, for reading a constant's SOURCE form.
 

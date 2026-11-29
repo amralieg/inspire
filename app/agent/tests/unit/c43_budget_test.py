@@ -14,6 +14,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from v120_funnel_integrity_test import method_node  # noqa: E402
+from _agentload import run_pipeline_nodes  # noqa: E402
 from v120_metadata_evidence_test import make_inspire  # noqa: E402
 
 
@@ -41,7 +42,7 @@ def test_2_budget_spent_only_when_set_and_reached(agent_ns):
 
 
 def test_3_run_stamps_its_start_and_pass1_checks_the_budget_before_each_batch():
-    run = method_node("DatabricksInspire", "run")
+    run = ast.Module(body=run_pipeline_nodes(), type_ignores=[])  # REQ-587 G5: run + _run_core
     stamps = [n for n in ast.walk(run) if isinstance(n, ast.Assign) and any(ast.unparse(t) == "self._run_started_at" for t in n.targets)]
     assert stamps, "run() must stamp self._run_started_at"
     worker = next(n for n in ast.walk(run) if isinstance(n, ast.FunctionDef) and n.name == "_pass1_worker")

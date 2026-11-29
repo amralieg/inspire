@@ -15,7 +15,7 @@ import types
 import pytest
 import sys
 
-from _agentload import agent_source, method_node, top_level_defs
+from _agentload import agent_source, method_node, run_pipeline_source, top_level_defs
 from v120_artifacts_support import CapturingLogger, FakeSpark, make_inspire
 from v141_app_shell_test import shell_sql as SHELL_SQL
 import shell_alerts as SHELL_ALERTS
@@ -1347,7 +1347,7 @@ def test_the_implemented_notebook_lives_outside_the_folder_discover_wipes(agent_
 
 
 def test_run_short_circuits_to_implement_mode():
-    src = ast.unparse(method_node("DatabricksInspire", "run"))
+    src = run_pipeline_source()  # REQ-587 G5: run + _run_core
     assert "if getattr(self, 'operation', '') == IMPLEMENT_OPERATION:" in src and "self._run_implement_mode()" in src
     main = ast.unparse(top_level_defs()["main"])
     assert "is required for Implement Use Cases" in main and "REQUIRED" not in main and "(02_inspire_database)" not in main

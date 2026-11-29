@@ -96,7 +96,7 @@ def test_per_call_llm_cache_keys_on_full_prompt_model_and_params(agent_ns):
 
 def test_scoring_caches_no_longer_key_on_the_30_column_overview():
     src = agent_source()
-    assert '_scored_cache_tag("combined_scored_", final_consolidated_use_cases, scoring_context, _schema_for_quality)' in src
+    assert '_scored_cache_tag("combined_scored_", ucs, scoring_context, _stage_schema)' in src  # REQ-587 G5: the _score hook of _run_core
     assert '_scored_cache_tag("combined_batch_partial_", use_cases, base_vars, full_schema_details)' in src
     assert 'combined_scored_" + self._use_case_set_fingerprint(final_consolidated_use_cases, scoring_context)' not in src
     assert "schema_details=full_markdown" not in src

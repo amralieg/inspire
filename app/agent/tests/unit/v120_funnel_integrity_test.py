@@ -21,7 +21,7 @@ import threading
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from _agentload import agent_source, method_node  # noqa: E402
+from _agentload import agent_source, method_node, run_pipeline_nodes, run_pipeline_source  # noqa: E402
 from v120_artifacts_support import unprotected_reads  # noqa: E402
 
 
@@ -467,7 +467,7 @@ def test_K5_balanced_small_portfolio_is_not_topped_up(agent_ns):
 
 
 def test_K5_recovery_and_topup_code_removed_from_run():
-    src = ast.unparse(method_node("DatabricksInspire", "run"))
+    src = run_pipeline_source()  # REQ-587 G5: run + _run_core
     for token in ("FALLBACK RECOVERED", "Recovery Vetting", "MIN USE CASES TOP-UP", "target_min_use_cases",
                   "fallback_order", "min_use_cases_for_selection", "RuntimeError('Quality filter rejected"):
         assert token not in src, token
@@ -642,7 +642,7 @@ def test_selection_records_every_stage_in_order(agent_ns):
 
 
 def test_run_logs_funnel_stages():
-    src = ast.unparse(method_node("DatabricksInspire", "run"))
+    src = run_pipeline_source()  # REQ-587 G5: run + _run_core
     for stage in ("table_reference_filter", "goal_alignment", "coverage_catchall", "goal_alignment_post_catchall",
                   "domain_clustering", "llm_dedup", "phase_g_gates", "phase_q_gates"):
         assert f"'{stage}'" in src, stage
@@ -659,21 +659,35 @@ def _call_nodes(func_node, attr):
 
 
 def test_K1_scoring_runs_on_post_gate_list():
-    run = method_node("DatabricksInspire", "run")
-    calls = _call_nodes(run, "_score_combined_value_and_quality")
-    assert calls
-    for call in calls:
-        kw = {k.arg: k.value for k in call.keywords}
-        assert isinstance(kw.get("use_cases"), ast.Name) and kw["use_cases"].id == "final_consolidated_use_cases"
+    # REQ-587 G5: scoring is a stage of the gate tuple `_run_core` hands to _run_candidate_stages, after both gates; the _score hook scores the list it is given
+    run = ast.Module(body=run_pipeline_nodes(), type_ignores=[])
+    stages = _gate_stages()
+    assert stages.index("_phaseG_run_quality_gates") < stages.index("_phaseQ_run_integrity_gates") < stages.index("_score_combined_value_and_quality")
+    runner = _call_nodes(run, "_run_candidate_stages")
+    assert len(runner) >= 1 and any(ast.unparse(c.args[0]) == "final_consolidated_use_cases" and
+                                     {k.arg: ast.unparse(k.value) for k in c.keywords}.get("stages") == "INSPIRE_CANDIDATE_GATE_STAGES"
+                                     for c in runner)
     src = ast.unparse(run)
-    after_gates = src[src.index("_phaseQ_run_integrity_gates("):]
+    after_gates = src[src.index("'_phaseQ_run_integrity_gates'"):]
     assert "renumbered_use_cases" not in after_gates, "no stale pre-gate alias may be used after the gates"
     assert "_scored_cache_tag(" in src
-    assert "final_consolidated_use_cases, scoring_context, _schema_for_quality" in src
+    assert "self._scored_cache_tag('combined_scored_', ucs, scoring_context, _stage_schema)" in src
+
+
+def _gate_stages():
+    return list(_stage_tuple("INSPIRE_CANDIDATE_GATE_STAGES"))
+
+
+def _stage_tuple(name):
+    tree = ast.parse(agent_source())
+    for n in tree.body:
+        if isinstance(n, ast.Assign) and any(getattr(t, "id", None) == name for t in n.targets):
+            return ast.literal_eval(n.value)
+    raise AssertionError(name)
 
 
 def test_K2_no_shadowed_or_emptied_context_in_run():
-    run = method_node("DatabricksInspire", "run")
+    run = ast.Module(body=run_pipeline_nodes(), type_ignores=[])  # REQ-587 G5: run + _run_core
     src = ast.unparse(run)
     assert "in locals()" not in src
     for name in ("business_context", "business_priorities", "strategic_initiative", "value_chain", "revenue_model", "industry"):
@@ -846,10 +860,12 @@ def test_pending_sub_batch_shared_state_removed():
 
 
 def test_retry_sites_pass_skip_cache():
-    for method in ("_process_batch_with_retry", "_score_combined_value_and_quality", "_score_best_of_best",
-                   "_filter_use_cases_by_goal_alignment"):
+    # REQ-591: the generation call moved into _generate_use_case_reply, so _process_batch_with_retry passes skip_cache to it
+    for method, callee in (("_process_batch_with_retry", "_generate_use_case_reply"), ("_generate_use_case_reply", "run_worker"),
+                           ("_score_combined_value_and_quality", "run_worker"), ("_score_best_of_best", "run_worker"),
+                           ("_filter_use_cases_by_goal_alignment", "run_worker")):
         node = method_node("DatabricksInspire", method)
-        calls = _call_nodes(node, "run_worker")
+        calls = _call_nodes(node, callee)
         assert calls, method
         for call in calls:
             assert "skip_cache" in {k.arg for k in call.keywords}, method
@@ -1125,7 +1141,7 @@ def test_K2_business_context_valid_first_answer_is_one_call(agent_ns):
 
 
 def test_A8_run_executors_are_cancellable():
-    src = ast.unparse(method_node("DatabricksInspire", "run"))
+    src = run_pipeline_source()  # REQ-587 G5: run + _run_core
     assert "ThreadPoolExecutor(" not in src, "run() must not create executors that ignore cancellation"
     assert "_SafeExecutorContext(max_workers=2, thread_name_prefix='CtxInit'" in src
     assert "_SafeExecutorContext(max_workers=1, thread_name_prefix='DocGen'" in src

@@ -7,7 +7,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from c37_applabels_test import CUSTOMERS, LOGS, ORDERS, TMP, build, row  # noqa: E402
 from v120_metadata_evidence_test import FILTER_DETAILS, unpack  # noqa: E402,F401
-from v120_funnel_integrity_test import _call_nodes, method_node  # noqa: E402
+from v120_funnel_integrity_test import _call_nodes, _gate_stages, method_node  # noqa: E402
+from _agentload import run_pipeline_nodes, run_pipeline_source  # noqa: E402
 
 REF_ROWS = [row("table", ORDERS, label="transactional"), row("table", CUSTOMERS, label="reference"),
             row("table", LOGS, label="technical"), row("table", TMP, env="dev", label="technical")]
@@ -37,7 +38,7 @@ def test_2_reference_table_joins_the_known_universe_for_grounding(agent_ns):
 def test_3_reference_columns_reach_the_scoring_schema_in_run():
     """run(): _reference_details_last is merged into all_columns_for_sql, that list is saved as "all_columns_for_sql", and the
     Combined Scoring call (value calculator) reads its full_schema_details from that saved schema."""
-    run = method_node("DatabricksInspire", "run")
+    run = ast.Module(body=run_pipeline_nodes(), type_ignores=[])  # REQ-587 G5: run + _run_core
     src = ast.unparse(run)
     assert "_reference_details_last" in src
     merge_loops = [n for n in ast.walk(run) if isinstance(n, ast.For) and "_reference_details_last" in ast.unparse(n.iter)
@@ -45,12 +46,14 @@ def test_3_reference_columns_reach_the_scoring_schema_in_run():
     assert any("all_columns_for_sql" in ast.unparse(n.body[0]) for n in merge_loops), "reference columns must be merged into all_columns_for_sql"
     saves = [ast.unparse(c) for c in _call_nodes(run, "save_schema_details")]
     assert any(s.startswith("self.storage_manager.save_schema_details(all_columns_for_sql") for s in saves)
-    scoring = _call_nodes(run, "_score_combined_value_and_quality")
-    assert scoring
-    for call in scoring:
-        kw = {k.arg: ast.unparse(k.value) for k in call.keywords}
-        assert kw.get("full_schema_details") == "_schema_for_quality"
-    assert "_schema_for_quality = self.storage_manager.load_schema_details('all_columns_for_sql')" in src
+    # REQ-587 G5: scoring is a gate stage; _run_core hands the saved schema to _run_candidate_stages, which gives it to the stage as full_schema_details
+    assert "_score_combined_value_and_quality" in _gate_stages()
+    runner = [c for c in _call_nodes(run, "_run_candidate_stages")
+              if {k.arg: ast.unparse(k.value) for k in c.keywords}.get("stages") == "INSPIRE_CANDIDATE_GATE_STAGES"]
+    assert runner and all(ast.unparse(c.args[1]) == "_stage_schema" for c in runner)
+    stage_call = ast.unparse(method_node("DatabricksInspire", "_candidate_stage_call"))
+    assert "full_schema_details=schema" in stage_call and "_score_combined_value_and_quality" in stage_call
+    assert "_stage_schema = self.storage_manager.load_schema_details('all_columns_for_sql')" in src
 
 
 def test_4_prod_reference_table_reaches_scoring_schema_markdown(agent_ns):
@@ -138,8 +141,10 @@ def test_10_no_reference_tables_changes_nothing(agent_ns):
 
 
 def test_11_run_applies_the_guard_before_scoring():
-    run = method_node("DatabricksInspire", "run")
+    run = ast.Module(body=run_pipeline_nodes(), type_ignores=[])  # REQ-587 G5: scoring runs as a gate stage of _run_candidate_stages
     guard = _call_nodes(run, "_keep_reference_out_of_subject")
-    scoring = _call_nodes(run, "_score_combined_value_and_quality")
+    assert "_score_combined_value_and_quality" in _gate_stages()
+    scoring = [c for c in _call_nodes(run, "_run_candidate_stages")
+               if {k.arg: ast.unparse(k.value) for k in c.keywords}.get("stages") == "INSPIRE_CANDIDATE_GATE_STAGES"]
     assert guard and scoring
     assert min(n.lineno for n in guard) < min(n.lineno for n in scoring)

@@ -13,7 +13,7 @@ import types
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from _agentload import agent_ast, agent_source, method_node  # noqa: E402
+from _agentload import agent_ast, agent_source, method_node, run_pipeline_nodes, run_pipeline_source  # noqa: E402
 from v120_run_offline_smoke_test import _build as smoke_build, quiet_root_logger  # noqa: E402,F401
 
 LOGGER = "v120_integration"
@@ -286,9 +286,8 @@ def test_r3_run_final_pass_canonicalizes_and_never_substitutes_ai_analysis(agent
 
 
 def test_r3_no_ai_analysis_default_remains_in_run_or_the_generation_parser():
-    for method in ("run", "_parse_llm_csv_response"):
-        node = method_node("DatabricksInspire", method)
-        consts = [n.value for n in ast.walk(node) if isinstance(n, ast.Constant) and n.value == "AI Analysis"]
+    for method, nodes in (("run", run_pipeline_nodes()), ("_parse_llm_csv_response", [method_node("DatabricksInspire", "_parse_llm_csv_response")])):
+        consts = [n.value for node in nodes for n in ast.walk(node) if isinstance(n, ast.Constant) and n.value == "AI Analysis"]
         assert consts == [], method
 
 
@@ -510,8 +509,8 @@ def test_r9_every_prompt_size_estimate_counts_the_preamble_and_instructions(agen
                          and ast.unparse(arg.func.value).endswith(("prompt_templates", "PROMPT_TEMPLATES"))):
                     bare.append(f"{cls.name}.{fn.name}:{node.lineno}")
     assert bare == []
-    for method in ("run", "_process_batch_with_retry"):
-        assert "self._generation_prompt_base_size(" in ast.unparse(method_node("DatabricksInspire", method)), method
+    assert "self._generation_prompt_base_size(" in run_pipeline_source(), "run + _run_core"
+    assert "self._generation_prompt_base_size(" in ast.unparse(method_node("DatabricksInspire", "_process_batch_with_retry"))
     obj = _inspire(agent_ns, ai_agent=types.SimpleNamespace(prompt_templates=dict(agent_ns["PROMPT_TEMPLATES"])),
                    parsed_generation_instructions={"per_prompt_instructions": {"DOMAIN_FINDER_PROMPT": "Z" * 3000},
                                                    "interpretation_status": "ok"})
@@ -666,10 +665,13 @@ def test_r13_h1_every_table_filter_exit_returns_the_nine_tuple_run_unpacks():
         for ret in returns:
             value = ret.value
             assert (isinstance(value, ast.Tuple) and len(value.elts) == 9) or (
-                isinstance(value, ast.Call) and _callee(value) in ("_filter_business_tables_with_batching", "_filter_business_tables", "_all_tables_scope")), \
+                isinstance(value, ast.Call) and _callee(value) in ("_filter_business_tables_with_batching", "_filter_business_tables", "_all_tables_scope", "_plan_scope")), \
                 (method, ast.unparse(ret))
-    run = method_node("DatabricksInspire", "run")
-    unpacks = [n for n in ast.walk(run) if isinstance(n, ast.Assign) and isinstance(n.value, ast.Call)
+    # REQ-587 G2b: a plan's scope is `tuple(result)` of the nine names `_all_tables_scope` returns, unpacked into nine names
+    plan_unpack = [n for n in ast.walk(method_node("DatabricksInspire", "_plan_scope")) if isinstance(n, ast.Assign)
+                   and isinstance(n.value, ast.Name) and n.value.id == "result" and isinstance(n.targets[0], ast.Tuple)]
+    assert plan_unpack and len(plan_unpack[0].targets[0].elts) == 9
+    unpacks = [n for run in run_pipeline_nodes() for n in ast.walk(run) if isinstance(n, ast.Assign) and isinstance(n.value, ast.Call)
                and _callee(n.value) == "_resolve_table_scope"]
     assert unpacks and all(isinstance(n.targets[0], ast.Tuple) and len(n.targets[0].elts) == 9 for n in unpacks)
 
