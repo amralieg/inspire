@@ -67,6 +67,19 @@ class _CapturingSpark:
         return type("R", (), {"collect": lambda self_: []})()
 
 
+def _chat_bodies(fresh, endpoint, temperature):
+    """The chat body `_ai_query_rows` posts for one call (the transport is captured, nothing is sent)."""
+    seen = []
+
+    def capture(endpoint_name, body, timeout_seconds=None):
+        seen.append(body)
+        return {"choices": [{"message": {"content": "ok"}}], "usage": {}}
+
+    fresh["_llm_chat_invoke"] = capture
+    fresh["_ai_query_rows"](_CapturingSpark(), endpoint, "p", 100, temperature=temperature)
+    return seen[0]
+
+
 def test_sql_construction_consults_cache(ns):
     """Request params and the shared SQL builder both drop temperature for an endpoint that rejects it."""
     from _agentload import fresh_agent_namespace
@@ -84,11 +97,9 @@ def test_sql_construction_consults_cache(ns):
     fresh["_ai_query_rows"](spark, "databricks-y", "p", 100, temperature=0.5)
     assert "'temperature'" not in spark.queries[0]
     assert "'temperature', CAST(0.5 AS DOUBLE)" in spark.queries[1]
-    src = agent_source()
-    assert re.search(
-        r"_model_params_sql\s*=\s*f?\"named_struct\('max_tokens', \{max_output_tokens\}\)\"",
-        src,
-    ), "no-temperature branch must build `named_struct('max_tokens', ...)` WITHOUT the temperature field"
+    bodies = _chat_bodies(fresh, "databricks-x", None), _chat_bodies(fresh, "databricks-y", 0.5)
+    assert "temperature" not in bodies[0], "no-temperature branch must build the chat body WITHOUT the temperature field"
+    assert bodies[1]["temperature"] == 0.5
 
 
 def test_exception_handler_detects_temperature_rejection(ns):
@@ -118,21 +129,15 @@ def test_handler_adds_model_and_continues(ns):
 
 
 def test_no_temperature_branch_not_tautology(ns):
-    """§8.3 tautology probe: the two branches produce DIFFERENT SQL structures."""
-    src = agent_source()
-    with_temp = re.search(
-        r"_model_params_sql\s*=\s*f?\"(named_struct\('max_tokens', \{max_output_tokens\}, 'temperature',[^\"]*)\"",
-        src,
-    )
-    without_temp = re.search(
-        r"_model_params_sql\s*=\s*f?\"(named_struct\('max_tokens', \{max_output_tokens\}\))\"",
-        src,
-    )
+    """§8.3 tautology probe: the two branches produce DIFFERENT chat bodies."""
+    from _agentload import fresh_agent_namespace
+    fresh = fresh_agent_namespace()
+    with_temp = _chat_bodies(fresh, "databricks-y", 0.5)
+    without_temp = _chat_bodies(fresh, "databricks-x", None)
     assert with_temp is not None and without_temp is not None
-    assert with_temp.group(1) != without_temp.group(1), \
-        "branches must produce distinguishable SQL (tautology guard)"
-    assert "'temperature'" not in without_temp.group(1), \
-        "no-temperature branch must NOT reference 'temperature' in the SQL"
+    assert with_temp != without_temp, "branches must produce distinguishable chat bodies (tautology guard)"
+    assert "temperature" in with_temp and "temperature" not in without_temp, \
+        "no-temperature branch must NOT carry a temperature field"
 
 
 def test_cache_isolated_from_default_ns_pollution(ns):
