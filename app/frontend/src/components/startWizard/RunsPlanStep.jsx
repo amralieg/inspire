@@ -1,16 +1,20 @@
 // REQ-587 W7: "Runs Inspire proposes". Plans the runs from draft.domains / draft.hubs (and draft.useCases for Match) with lib/runPlanner,
 // lets the user drag to reorder, tick or untick, and merge a small domain. Writes draft.runPlan = { key, plannedAt, runType, runs: [{ ...run, plan, selected }], ... }
 // where each plan is a G2 plan object (plan_version 1). Props (lib/startWizard.js): draft, setDraft, onReady. The launch is not here (W8 / launcher).
+import { Clock, Play } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { footerText, mergeDomains, planRuns, reorderRuns, toPlanObjects, toggleRun } from '../../lib/runPlanner';
+import { footerText, mergeDomains, moveTable, planRuns, reorderRuns, toPlanObjects, toggleRun } from '../../lib/runPlanner';
+import RunTables from './RunTables';
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const runName = (r) => [r.domain, ...r.subdomains].join(' / ');
 const PENDING_SESSION = 'pending'; // the session id is stamped by the launcher; the plan is complete without it
 
 const inputOf = (draft) => ({
   domains: Array.isArray(draft?.domains) ? draft.domains : [],
   hubs: Array.isArray(draft?.hubs) ? draft.hubs : [],
   links: Array.isArray(draft?.links) ? draft.links : [],
+  tables: (Array.isArray(draft?.tables) ? draft.tables : []).map((t) => (typeof t === 'string' ? t : t.name)),
   runType: draft?.path === 'match' ? 'Match' : 'Discover',
   userUseCases: draft?.path === 'match' ? (draft.useCases || []).map((u) => ({ ref: u.ref ?? (u.input_no != null ? String(u.input_no) : undefined), text: u.text ?? u.name, tables: u.tables, domain: u.domain })) : [],
 });
@@ -21,7 +25,7 @@ const withPlans = (state, key, sessionId, plannedAt) => {
 };
 
 export default function RunsPlanStep({ draft, setDraft, onReady }) {
-  const input = useMemo(() => inputOf(draft), [draft?.domains, draft?.hubs, draft?.links, draft?.path, draft?.useCases]); // eslint-disable-line react-hooks/exhaustive-deps
+  const input = useMemo(() => inputOf(draft), [draft?.domains, draft?.hubs, draft?.links, draft?.tables, draft?.path, draft?.useCases]); // eslint-disable-line react-hooks/exhaustive-deps
   const key = useMemo(() => JSON.stringify(input), [input]);
   const sessionId = String(draft?.sessionId || PENDING_SESSION);
   const [dragFrom, setDragFrom] = useState(-1);
@@ -36,6 +40,9 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
   const change = (next) => setDraft({ runPlan: withPlans(next, key, sessionId, state.plannedAt) });
   const drop = (to) => { if (dragFrom >= 0) change(reorderRuns(state, dragFrom, to)); setDragFrom(-1); };
   const isMatch = state.runType === 'Match';
+  const comments = useMemo(() => new Map((Array.isArray(draft?.tables) ? draft.tables : []).map((t) => [t.name, t.comment || ''])), [draft?.tables]);
+  const rowsOf = (names) => names.map((name) => ({ name, comment: comments.get(name) || '' }));
+  const toggleMode = (id) => change(toggleRun(state, id));
 
   return (
     <section data-wiz-step="runsPlan" className="space-y-4">
@@ -43,7 +50,7 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
       <ol className="space-y-2">
         {state.runs.map((r, i) => (
           <li key={r.id} data-run-row={r.id} draggable onDragStart={() => setDragFrom(i)} onDragOver={(e) => e.preventDefault()} onDrop={() => drop(i)} onDragEnd={() => setDragFrom(-1)}
-            className="flex items-start gap-3 rounded-xl border border-border bg-surface p-3">
+            className="flex flex-wrap items-start gap-3 rounded-xl border border-border bg-surface p-3">
             <span data-run-handle aria-hidden="true" className="cursor-grab select-none text-text-secondary">⋮⋮</span>
             <input type="checkbox" checked={r.selected} aria-label={`Run ${r.domain}${r.subdomains.length ? ` ${r.subdomains.join(' ')}` : ''}`} onChange={() => change(toggleRun(state, r.id))} className="mt-1" />
             <div className="min-w-0 flex-1 text-sm text-text-primary">
@@ -55,11 +62,41 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
             <div className="flex shrink-0 items-center gap-1 text-xs">
               <button type="button" aria-label={`Move run ${i + 1} up`} disabled={i === 0} onClick={() => change(reorderRuns(state, i, i - 1))}>Up</button>
               <button type="button" aria-label={`Move run ${i + 1} down`} disabled={i === state.runs.length - 1} onClick={() => change(reorderRuns(state, i, i + 1))}>Down</button>
-              <span className="rounded-full border border-border px-2 py-0.5">{isMatch ? 'Match Run' : r.selected ? 'Selected' : 'Deferred'}</span>
+              {isMatch ? <span className="rounded-full border border-border px-2 py-0.5">Match Run</span> : (
+                <button type="button" data-run-mode={r.selected ? 'now' : 'deferred'} aria-pressed={r.selected} onClick={() => toggleMode(r.id)}
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-semibold ${r.selected ? 'border-db-red/40 bg-db-red-50 text-db-red-fg' : 'border-border bg-bg-subtle text-text-secondary'}`}>
+                  {r.selected ? <Play size={12} aria-hidden /> : <Clock size={12} aria-hidden />}{r.selected ? 'Run Now' : 'Deferred'}
+                </button>
+              )}
             </div>
+            <details className="basis-full text-sm">
+              <summary className="cursor-pointer text-text-secondary">Show tables</summary>
+              <div className="mt-2">
+                <RunTables rows={rowsOf(r.coreTables)} label={`Search tables in ${runName(r)}`} rowAttr="data-run-table-row" actions={(t) => (
+                  <>
+                    <select aria-label={`Move ${t.name} to run`} value="" onChange={(e) => e.target.value && change(moveTable(state, t.name, e.target.value))} className="rounded-lg border border-border bg-surface px-2 py-1 text-xs">
+                      <option value="">Move to run</option>
+                      {state.runs.filter((o) => o.id !== r.id).map((o) => <option key={o.id} value={o.id}>{o.order}. {runName(o)}</option>)}
+                    </select>
+                    <button type="button" aria-label={`Exclude ${t.name}`} onClick={() => change(moveTable(state, t.name, ''))} className="rounded-lg border border-border px-2 py-1 text-xs">Exclude</button>
+                  </>
+                )} />
+              </div>
+            </details>
           </li>
         ))}
       </ol>
+      {state.leftOut?.length > 0 && (
+        <div data-left-out="" className="space-y-2 rounded-xl border border-border bg-surface p-3">
+          <p className="text-sm font-semibold text-text-primary">Left out: {plural(state.leftOut.length, 'table')}</p>
+          <RunTables rows={rowsOf(state.leftOut)} label="Search left-out tables" rowAttr="data-left-out-row" actions={(t) => (
+            <select aria-label={`Include ${t.name} in a run`} value="" onChange={(e) => e.target.value && change(moveTable(state, t.name, e.target.value))} className="rounded-lg border border-border bg-surface px-2 py-1 text-xs">
+              <option value="">Include in a run</option>
+              {state.runs.map((o) => <option key={o.id} value={o.id}>{o.order}. {runName(o)}</option>)}
+            </select>
+          )} />
+        </div>
+      )}
       {state.mergeOffers.map((o) => (
         <div key={o.domain} data-merge-offer={o.domain} className="flex items-center justify-between rounded-xl border border-border bg-surface p-3 text-sm text-text-primary">
           <span>{o.domain} has only {plural(o.tableCount, 'table')}. Merge it into {o.into}?</span>
