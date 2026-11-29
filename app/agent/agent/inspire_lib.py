@@ -213,6 +213,7 @@ TECHNICAL_CONTEXT = {
         {"prompt_name": "Assign_User_Domains", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Business Domains Clustering", "step_name": "User Domain Assignment", "progress_increment": 0.0},
         {"prompt_name": "canonicalize_sponsor_beneficiary_roles", "model_type": "worker", "model_size": "large", "temperature": 0.3, "stage_name": "Review", "step_name": "Sponsor Canonicalization", "progress_increment": 0.0},
         {"prompt_name": "q3_r13_invented_columns", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Review", "step_name": "Invented Column Check", "progress_increment": 0.0},
+        {"prompt_name": "Assign_Plan_Subdomains", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Business Domains Clustering", "step_name": "Plan Subdomain Assignment", "progress_increment": 0.0},
         {"prompt_name": "PlaceholderDomainRename", "model_type": "worker", "model_size": "large", "temperature": 0.3, "stage_name": "Business Domains Clustering", "step_name": "Placeholder Domain Rename", "progress_increment": 0.0},
         {"prompt_name": "value_proposal", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Use Cases Generation", "step_name": "Value Proposal", "progress_increment": 0.0},
         {"prompt_name": "ENDPOINT_PROBE", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Initialization", "step_name": "Endpoint Probe", "progress_increment": 0.0},
@@ -366,7 +367,7 @@ BEST_OF_BEST_WORKER_PREFIX = "BestOfBest"
 BEST_OF_BEST_STORY_TITLE = ("Use Case Prioritization", "Best of Best")
 BEST_OF_BEST_STORY_STARTED = "Inspire has started checking which use cases pass every Best of Best test"
 
-INLINE_PROMPT_NAMES = frozenset({"Assign_User_Domains", "canonicalize_sponsor_beneficiary_roles",
+INLINE_PROMPT_NAMES = frozenset({"Assign_User_Domains", "Assign_Plan_Subdomains", "canonicalize_sponsor_beneficiary_roles",
                                  "PlaceholderDomainRename", "ENDPOINT_PROBE", "label_column_roles", "q3_r13_invented_columns",
                                    "name_table_domains", "value_proposal"})
 
@@ -35822,9 +35823,9 @@ class StepLedger:
                                f"{inspire_sql_literal('One row per step of a Discover run: time, AI calls, tokens, retries and candidate counts.')}")
                 try:  # a ledger table made before the cache columns gains them; never a drop
                     existing = {str(getattr(row, "col_name", None) or row[0]).lower() for row in (self.spark.sql(f"DESCRIBE TABLE {self.ledger_table}").collect() or [])}
-                    missing = ", ".join(f"`{name}` {kind}" for name, kind in STEP_LEDGER_COLUMNS if name.lower() not in existing) if existing else ""
-                    if missing:
-                        self.spark.sql(f"ALTER TABLE {self.ledger_table} ADD COLUMNS ({missing})")
+                    failed = inspire_add_missing_columns(self.spark, self.ledger_table, STEP_LEDGER_COLUMNS, existing=existing)[1] if existing else []
+                    if failed:
+                        self.logger.warning(f"Step ledger {self.ledger_table} could not gain the cache columns ({failed})")
                 except Exception as alter_error:
                     self.logger.warning(f"Step ledger {self.ledger_table} could not gain the cache columns ({redact_error(alter_error)})")
                 self._table_ready = True
@@ -36895,7 +36896,7 @@ class AtomicWriter:
                 status, percent = inspire_session_state_from_plans(statuses)
                 sets = [f"processing_status = '{status}'", f"completed_percent = {percent}", f"last_updated = TIMESTAMP('{ts}')",
                         f"completed_on = TIMESTAMP('{ts}')" if status != "running" else "completed_on = CAST(NULL AS TIMESTAMP)"]
-                where = f"session_id = {self.session_id}"
+                guard = ""
                 if results is not None and order:
                     saved_rows = inspire_rows(self.spark.sql(
                         f"SELECT to_json(results_json) AS saved_results FROM {self.session_table} WHERE session_id = {self.session_id}"))
@@ -36906,8 +36907,8 @@ class AtomicWriter:
                         saved = {}
                     merged = inspire_merge_plan_results(saved, results, order)
                     sets.append(f"results_json = parse_json({inspire_sql_literal(self._safe_json_str(merged))})")
-                    where += f" AND COALESCE(to_json(results_json), '') = {inspire_sql_literal(saved_text)}"
-                written = self._execute_session_write(f"UPDATE {self.session_table} SET {', '.join(sets)} WHERE {where}",
+                    guard = f" AND COALESCE(to_json(results_json), '') = {inspire_sql_literal(saved_text)}"
+                written = self._execute_session_write(f"UPDATE {self.session_table} SET {', '.join(sets)} WHERE session_id = {self.session_id}{guard}",
                                                       tag="plan_merge", wait=True, timeout=300.0)
                 if not written:
                     raise RuntimeError(self.session_write_failure("plan_merge"))
@@ -36926,11 +36927,11 @@ class AtomicWriter:
                     return True
                 error = "another planned run changed results_json first"
             except Exception as write_error:
-                if not inspire_is_write_conflict(write_error):
-                    self.logger.warning(f"AtomicWriter: the planned run {self.run_plan.get('plan_id')} could not publish to session "
-                                        f"{self.session_id}: {redact_error(write_error)}")
-                    return False
                 error = redact_error(write_error)
+                if not inspire_is_write_conflict(error):
+                    self.logger.warning(f"AtomicWriter: the planned run {self.run_plan.get('plan_id')} could not publish to session "
+                                        f"{self.session_id}: {error}")
+                    return False
             time.sleep(min(10.0, 0.5 * 2 ** (attempt - 1)) * (0.5 + random.random() / 2))
             self.logger.info(f"[G587 PLAN-MERGE RETRY] plan={self.run_plan.get('plan_id')} attempt={attempt}: {error}")
         self.logger.error(f"AtomicWriter: planned run {self.run_plan.get('plan_id')} could not merge into session {self.session_id} "
@@ -37531,7 +37532,7 @@ class AtomicWriter:
             progress_increment=1.0,
             message=message,
             status=status,
-            result_json=dict(getattr(self, "run_facts", None) or {}, session_id=inspire_session_id(self.session_id)),
+            result_json={**(getattr(self, "run_facts", None) or {}), "session_id": inspire_session_id(self.session_id)},
             step_id=pipeline_start_step_id
         )
         try:
@@ -38905,7 +38906,7 @@ class DatabricksInspire:
                 message=error_message or "Pipeline failed",
                 status="ended_error",
                 progress_increment=1.0,
-                result_json=dict(run_facts, session_id=inspire_session_id(self.session_id)),
+                result_json={**run_facts, "session_id": inspire_session_id(self.session_id)},
                 step_id=pipeline_start_step_id
             )
             self.atomic_writer.flush_pending(force=True, finalize=True, final_results_json=final_results_json, failed=True)
