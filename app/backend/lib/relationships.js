@@ -118,7 +118,7 @@ const findName = (list, name) => list.find((x) => low(x) === low(name));
 
 // Key names that many tables use for unrelated keys (id, code, name...). A shared name of this kind is not a link by itself: it links
 // only through the <table>_id rule or a declared key (REQ-370).
-const GENERIC_KEY_NAMES = new Set(['id', 'key', 'code', 'name', 'uuid', 'guid', 'pk', 'row_id', 'rowid', 'row_key', 'idx', 'index']);
+const GENERIC_KEY_NAMES = new Set(['id', 'key', 'code', 'name', 'status', 'type', 'uuid', 'guid', 'pk', 'row_id', 'rowid', 'row_key', 'idx', 'index']);
 const isGenericKey = (column) => GENERIC_KEY_NAMES.has(low(column));
 const fullName = (catalog, schema, table) => `${catalog}.${schema}.${table}`;
 
@@ -168,7 +168,9 @@ function collector() {
   };
   return { byKey, add };
 }
-const sortedSuggestions = (byKey) => [...byKey.values()].sort((x, y) => (low(`${x.from.table}.${x.from.column}`) < low(`${y.from.table}.${y.from.column}`) ? -1 : 1));
+// REQ-587 W5: declared keys first (exact), then name matches; each group in from-column order.
+const sortedSuggestions = (byKey) => [...byKey.values()].sort((x, y) => ((x.source === SOURCE_DECLARED ? 0 : 1) - (y.source === SOURCE_DECLARED ? 0 : 1))
+  || (low(`${x.from.table}.${x.from.column}`) < low(`${y.from.table}.${y.from.column}`) ? -1 : 1));
 
 /** One declared foreign key of `table` (rows of declaredKeysStatement): added when the referenced table is in the scope. */
 function addDeclared(add, byTable, table, fk) {

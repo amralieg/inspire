@@ -9,6 +9,7 @@ import LandingPage from '../../src/pages/LandingPage';
 import RunPage from '../../src/pages/RunPage';
 import ChoosePage from '../../src/pages/ChoosePage';
 import FindDataStep from '../../src/components/startWizard/FindDataStep';
+import LinksStep from '../../src/components/startWizard/LinksStep';
 import PlanStep from '../../src/components/startWizard/PlanStep';
 import MatchUseCasesStep from '../../src/components/startWizard/MatchUseCasesStep';
 import MatchReviewStep from '../../src/components/startWizard/MatchReviewStep';
@@ -266,7 +267,7 @@ function ChooseHarness() {
 
 // c33 (REQ-577, REQ-578, REQ-579): one lane B or C wizard step alone. The draft starts from window.__WIZ_DRAFT__ (a test init script);
 // "Wizard draft" shows it as JSON, "Step ready" shows the last onReady value, "Harness start" runs the registered start.
-const WIZ_STEPS = { find: FindDataStep, plan: PlanStep, usecases: MatchUseCasesStep, matchReview: MatchReviewStep };
+const WIZ_STEPS = { links: LinksStep, find: FindDataStep, plan: PlanStep, usecases: MatchUseCasesStep, matchReview: MatchReviewStep };
 export const WIZ_HARNESS_PARAMS = { '00_business_name': 'Example Co', '01_uc_metadata': 'main', '04_table_election': 'All Tables', '02_operation_hint': '', '05_discovery_type': 'Standard', '06_use_cases_quality': 'Standard',
   '14_session_id': '', '15_operation': 'Discover Use Cases' };
 

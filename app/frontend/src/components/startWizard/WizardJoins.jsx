@@ -11,6 +11,10 @@ import { PlainMessage } from '../TechnicalDetails';
 const BUTTON = 'inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-border bg-surface px-3 text-xs font-semibold text-text-primary hover:bg-bg-subtle disabled:opacity-50';
 const short = (table) => String(table).split('.').pop();
 export const joinText = (j) => `${short(j.from.table)}.${j.from.column} → ${short(j.to.table)}.${j.to.column}`;
+// REQ-587 W5 (links): a link is named by its two 4-part columns (catalog.schema.table.column); "Found by" says how it was found.
+export const linkPart = (side) => `${side.table}.${side.column}`;
+export const foundBy = (source) => (source === 'declared key' ? 'declared FK' : source === 'user' || source === 'person' ? 'added by you' : 'name match');
+const isDeclared = (j) => j.source === 'declared key';
 const keyOf = (tables) => tables.map((t) => t.toLowerCase()).sort().join('|');
 
 // The joins the person keeps, and the ones they took out, for tables still in scope.
@@ -21,16 +25,19 @@ export function joinsInScope(joins, tables) {
 export const keptJoins = (joins, tables) => joinsInScope(joins, tables).filter((j) => !j.removed);
 
 // Adds the suggestions the list does not hold yet (either direction). Anything the person did stays as it is.
-export const mergeSuggestions = (joins, suggestions) => {
+// removedLinks ([{ from, to }], 4-part names): a suggestion the person removed earlier comes back already removed, never as a new link.
+export const mergeSuggestions = (joins, suggestions, removedLinks = []) => {
   const next = [...(joins || [])];
+  const wasRemoved = (s) => removedLinks.some((r) => (r.from === linkPart(s.from) && r.to === linkPart(s.to)) || (r.from === linkPart(s.to) && r.to === linkPart(s.from)));
   for (const s of suggestions) {
-    if (!next.some((j) => sameLink(j, s))) next.push({ from: s.from, to: s.to, source: s.source });
+    if (!next.some((j) => sameLink(j, s))) next.push({ from: s.from, to: s.to, source: s.source, ...(wasRemoved(s) ? { removed: true } : {}) });
   }
   return next;
 };
 
 // tables: every table the person has picked. groups: lists of tables that are read together (one run); a suggestion across two groups is not shown.
-export default function WizardJoins({ tables, groups, joins, setJoins, settings, inspireDatabase }) {
+// linksMode (the W5 Links step): each link is a row with From, To and Found by, declared keys first; a link the person adds has source user.
+export default function WizardJoins({ tables, groups, joins, setJoins, settings, inspireDatabase, linksMode = false, removedLinks }) {
   // The wizard's apiFetch reads only; the joins route is a POST, sent as the plan routes are. RelationshipsSection gets the same call in its own shape.
   const warehouseId = settings?.warehouseId || '';
   const apiFetch = useMemo(() => {
@@ -51,7 +58,7 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
     }).then((d) => {
       if (cancelled) return;
       const found = (d.suggestions || []).filter((s) => together(s.from.table, s.to.table));
-      setJoins((prev) => ({ joins: mergeSuggestions(prev.joins, found) }));
+      setJoins((prev) => ({ joins: mergeSuggestions(prev.joins, found, removedLinks) }));
       setState({ status: 'done', error: '' });
     }).catch((e) => { if (!cancelled) setState({ status: 'error', error: e.message || 'The joins could not be read.' }); });
     return () => { cancelled = true; };
@@ -61,6 +68,8 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
   if (tables.length < 2) return null;
   const inScope = joinsInScope(joins, tables);
   const kept = inScope.filter((j) => !j.removed);
+  const shown = linksMode ? [...kept.filter(isDeclared), ...kept.filter((j) => !isDeclared(j))] : kept;
+  const own = (source) => (linksMode && source === 'person' ? 'user' : source);
   const removed = inScope.filter((j) => j.removed);
   const put = (fn) => setJoins((prev) => ({ joins: fn(prev.joins || []) }));
   // RelationshipsSection hands back the list it wants kept: a link it no longer holds is removed (a person's own is dropped, a suggestion is flagged);
@@ -72,13 +81,14 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
       if (!joinsInScope([j], tables).length) out.push(j);
       else if (j.removed) out.push(inList ? { from: j.from, to: j.to, source: j.source } : j);
       else if (inList) out.push(j);
-      else if (j.source !== 'person') out.push({ ...j, removed: true });
+      else if (j.source !== 'person' && j.source !== 'user') out.push({ ...j, removed: true });
     }
-    for (const l of list) if (!out.some((j) => sameLink(j, l))) out.push({ from: l.from, to: l.to, source: l.source });
+    for (const l of list) if (!out.some((j) => sameLink(j, l))) out.push({ from: l.from, to: l.to, source: own(l.source) });
     return out;
   });
   const restore = (j) => put((all) => all.map((x) => (x === j ? { from: j.from, to: j.to, source: j.source } : x)));
 
+  const noun = linksMode ? 'link' : 'join';
   return (
     <section data-wiz-joins="" aria-labelledby="wiz-joins-title" className="space-y-3 rounded-lg border border-border p-4">
       <div>
@@ -100,7 +110,7 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
             {removed.map((j) => (
               <li key={joinText(j)} data-wiz-join-removed={joinText(j)} className="flex min-w-0 items-center gap-2 rounded-md border border-dashed border-border px-2 py-1 text-xs">
                 <span className="min-w-0 truncate font-mono text-text-secondary line-through" title={joinText(j)}>{joinText(j)}</span>
-                <button type="button" aria-label={`Restore join ${joinText(j)}`} onClick={() => restore(j)} className="ms-auto inline-flex items-center gap-1 font-semibold text-primary-fg hover:underline">
+                <button type="button" aria-label={`Restore ${noun} ${joinText(j)}`} onClick={() => restore(j)} className="ms-auto inline-flex items-center gap-1 font-semibold text-primary-fg hover:underline">
                   <Undo2 size={14} aria-hidden /> Restore
                 </button>
               </li>
@@ -109,13 +119,27 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
         </div>
       )}
       <button type="button" data-wiz-join-add="" aria-expanded={adding} className={BUTTON} onClick={() => setAdding((v) => !v)}>
-        {adding ? 'Done adding' : 'Add a join'}
+        {adding ? 'Done adding' : `Add a ${noun}`}
       </button>
       {(adding || kept.length > 0) && (
         <div data-wiz-joins-list="">
           {adding
             ? <RelationshipsSection tables={tables} relationships={kept} onRelationships={onRelationships} apiFetch={apiFetch} warehouseId={warehouseId} />
-            : (
+            : linksMode ? (
+              <table aria-label="Links kept" className="w-full text-xs">
+                <thead><tr className="text-start text-text-secondary"><th className="py-1 text-start">From</th><th className="py-1 text-start">To</th><th className="py-1 text-start">Found by</th><th /></tr></thead>
+                <tbody>
+                  {shown.map((j) => (
+                    <tr key={`${linkPart(j.from)}>${linkPart(j.to)}`} data-wiz-link="" data-link-from={linkPart(j.from)} data-link-to={linkPart(j.to)} data-link-by={foundBy(j.source)} className="border-t border-border">
+                      <td className="py-1.5 pe-2 font-mono text-text-primary" title={linkPart(j.from)}>{linkPart(j.from)}</td>
+                      <td className="py-1.5 pe-2 font-mono text-text-primary" title={linkPart(j.to)}>{linkPart(j.to)}</td>
+                      <td className="py-1.5 pe-2 text-text-secondary">{foundBy(j.source)}</td>
+                      <td className="py-1.5 text-end"><button type="button" aria-label={`Remove link ${linkPart(j.from)} to ${linkPart(j.to)}`} onClick={() => onRelationships(kept.filter((x) => x !== j))} className="text-text-tertiary hover:text-db-red-fg"><X size={14} aria-hidden /></button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
               <ul aria-label="Joins kept" className="grid gap-2">
                 {kept.map((j) => (
                   <li key={joinText(j)} data-wiz-join={joinText(j)} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs">
