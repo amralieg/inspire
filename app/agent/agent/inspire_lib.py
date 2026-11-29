@@ -41886,6 +41886,8 @@ class DatabricksInspire:
 
         if not use_cases or not user_domains:
             return use_cases
+        if self._plan_tables("core_tables") and str((self.run_plan or {}).get("domain") or "").strip():
+            return self._assign_to_plan_domain(use_cases, language)
 
         domain_lookup = {}
         for d in user_domains:
@@ -45938,6 +45940,94 @@ Start your response with the CSV header line: use_case_id,domain
                     pass
             raise
 
+    def _plan_tables(self, key: str) -> list:
+        return [str(t).strip() for t in ((getattr(self, "run_plan", None) or {}).get(key) or []) if str(t).strip()]
+
+    def _apply_run_plan(self):
+        """REQ-587 G2b: a valid run plan fixes the run's scope. Its domain becomes the one user domain (verbatim), the table election
+        trusts the plan's tables (no classifier), and its links and removed links seed the FK graph before any inference."""
+        plan = getattr(self, "run_plan", None)
+        if not plan or not self._plan_tables("core_tables"):
+            return
+        domain = str(plan.get("domain") or "").strip()
+        if domain:
+            self.user_business_domains = [domain]
+        self.table_election_mode = "All Tables"
+        loader = getattr(self, "data_loader", None)
+        if loader is not None and hasattr(loader, "set_plan_relationships") and (plan.get("links") or plan.get("removed_links")):
+            loader.set_plan_relationships(plan.get("links") or [], plan.get("removed_links") or [])
+        self.logger.info(f"[RUN-PLAN] scope: {inspire_plural(len(self._plan_tables('core_tables')), 'core table')}, "
+                         f"{inspire_plural(len(self._plan_tables('context_tables')), 'context table')}, domain {domain or '(none)'}")
+
+    def _plan_scope(self, db_details: list) -> tuple:
+        """REQ-587 G2b: the plan's tables as the 9-tuple of `_all_tables_scope`, with context tables kept as REFERENCE (joinable, shown to
+        the model, never a generation subject). A table outside the plan is left out of the run altogether."""
+        core = {t.lower() for t in self._plan_tables("core_tables")}
+        context = {t.lower() for t in self._plan_tables("context_tables")} - core
+        scoped = [d for d in db_details if f"{d[0]}.{d[1]}.{d[2]}".lower() in core | context]
+        found = {f"{d[0]}.{d[1]}.{d[2]}".lower() for d in scoped}
+        if not core & found:
+            raise ValueError("The run plan's core tables were not found in the run's metadata: check the plan and the catalogs it names")
+        result = list(self._all_tables_scope(scoped))
+        (business_details, technical_details, business, technical, scores, categories, master, transactional, reference) = result
+        moved = {t for t in business if t.lower() in context}
+        reference = set(reference) | moved
+        for table in moved:
+            categories[table] = "REFERENCE"
+        self._reference_details_last = [d for d in business_details if f"{d[0]}.{d[1]}.{d[2]}" in moved]
+        result[0] = [d for d in business_details if f"{d[0]}.{d[1]}.{d[2]}" not in moved]
+        result[2], result[6], result[7], result[8] = business - moved, master - moved, transactional - moved, reference
+        missing = sorted((core | context) - found)
+        if missing:
+            self.logger.warning(f"[RUN-PLAN] {inspire_plural(len(missing), 'planned table')} not found in the metadata: {', '.join(missing[:10])}")
+        return tuple(result)
+
+    def _assign_to_plan_domain(self, use_cases: list, language: str) -> list:
+        """REQ-587 G2b: every use case takes the plan's domain verbatim (no domain model call). With plan subdomains each use case gets one of
+        them, spelled as planned, from one model call; without them the subdomain is the domain."""
+        domain = str((self.run_plan or {}).get("domain") or "").strip()
+        subs = [str(s).strip() for s in (self.run_plan or {}).get("subdomains") or [] if str(s).strip()]
+        for uc in use_cases:
+            uc["Business Domain"] = domain
+            uc["Subdomain"] = domain if not subs else uc.get("Subdomain", "")
+        if not subs or not use_cases:
+            return use_cases
+        lookup = {s.lower(): s for s in subs}
+
+        def csv_of(ucs):
+            import io, csv
+            out = io.StringIO()
+            writer = csv.DictWriter(out, fieldnames=["No", "Name", "Statement", "Tables Involved"], extrasaction="ignore")
+            writer.writeheader()
+            writer.writerows(ucs)
+            return out.getvalue()
+
+        def prompt_of(ucs):
+            return ("Assign each use case to ONE of these EXACT subdomains of the domain "
+                    f"\"{domain}\": {', '.join(chr(34) + s + chr(34) for s in subs)}.\nUse the names exactly as given; never invent one.\n\n"
+                    f"USE CASES:\n{csv_of(ucs)}\nOUTPUT (CSV only): use_case_id,subdomain\nStart with the header line: use_case_id,subdomain\n")
+
+        def assign(label, batch, skip_cache):
+            raw = self.ai_agent._call_ai_query(prompt=prompt_of(batch), prompt_name="Assign_Plan_Subdomains", response_schema=None,
+                                               display_name=f"Assign_Plan_Subdomains_{language}_{label}", skip_cache=skip_cache)
+            text = clean_csv_response(inspire_llm_answer(raw, f"Plan subdomain assignment {label}"))
+            ids = {str(uc.get("No", "")) for uc in batch}
+            rows, _ = CSVParser.aligned_rows(
+                CSVParser.parse_csv_string(text, logger=self.logger, context="Plan subdomain assignment"),
+                self.logger, f"Plan subdomain assignment {label}", required=("use_case_id", "subdomain"),
+                anchors={"use_case_id": CSVParser.one_of(ids), "subdomain": CSVParser.one_of(lookup.values())}, text=text)
+            return {str(r.get("use_case_id", "")).strip(): lookup[str(r.get("subdomain", "")).strip().lower()]
+                    for r in rows if str(r.get("use_case_id", "")).strip() in ids and str(r.get("subdomain", "")).strip().lower() in lookup}
+
+        limit = get_max_context_chars("English", "Assign_Plan_Subdomains")
+        avg_row = max(1, len(csv_of(use_cases)) // len(use_cases))
+        batch_size = max(1, int((limit * 0.8 - len(prompt_of([]))) / avg_row))
+        timeout = self._scoring_task_timeout(self.llm_timeout_seconds, len(prompt_of([])) + avg_row * min(batch_size, len(use_cases)))
+        mapping, _ = self._score_with_split_retry(use_cases, assign, batch_size, "PlanSubdomainAssign", timeout)
+        for uc in use_cases:
+            uc["Subdomain"] = mapping.get(str(uc.get("No", "")), subs[0])
+        return use_cases
+
     def _run_core(self):
         import time
         self._run_start_time = time.time()
@@ -45948,7 +46038,8 @@ Start your response with the CSV header line: use_case_id,domain
         self.failed_steps = []
         self.translation_gaps = {}
         self.run_failure = None
-        if getattr(self, "user_business_domains", None) and not discover_step_on("Assign_User_Domains"):
+        self._apply_run_plan()
+        if getattr(self, "user_business_domains", None) and not self.run_plan and not discover_step_on("Assign_User_Domains"):
             raise ValueError("TECHNICAL_CONTEXT.runtime['discover_domain_steps'] leaves out Assign_User_Domains, but business domains were given; "
                              "add Assign_User_Domains to the list or clear the business domains")
         self.logger.info(f"Starting tasks: {self.generate_choices}, Operation Mode: {self.operation_mode}")
@@ -72381,6 +72472,8 @@ class JobLauncher:
 
     def _resolve_table_scope(self, db_details: list, business_context: str = "", industry: str = "", exclusion_strategy=None) -> tuple:
         """The one entry the Discover run uses to split its scope into business / technical tables (REQ-580)."""
+        if self._plan_tables("core_tables"):
+            return self._plan_scope(db_details)
         if self.table_election_mode == "All Tables":
             if not db_details:
                 raise ValueError("Table Election 'All Tables' found no tables in scope: check the catalogs, schemas and tables in "
