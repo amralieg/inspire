@@ -1,0 +1,124 @@
+"""g591c (REQ-591, T-591-A-01): the REAL AIAgent.stream_worker keeps the gate, the AI log and the call count of the ai_query path.
+
+D1 no hold-back: CsvRecordSplitter releases a record the moment its newline arrives.
+D2 masking: the reply is unmasked, and the clean() given to on_chunk unmasks too.
+D3 AI log: one attempt row per streamed call (success or failed) and one record_call.
+"""
+import json
+import sys
+import types
+
+import pytest
+
+TOKEN = "⟦M1⟧"
+
+
+class _Gate:
+    def mask(self, prompt):
+        return prompt + " " + TOKEN, {TOKEN: "1234"}
+
+
+class _Reply:
+    def __init__(self, blocks):
+        self.blocks = blocks
+
+    def iter_content(self, chunk_size=None):
+        yield from self.blocks
+
+
+def _sse(deltas, error_after=None):
+    out = b""
+    for n, d in enumerate(deltas):
+        if error_after is not None and n == error_after:
+            raise RuntimeError("sse error")
+        out += b"data: " + json.dumps({"choices": [{"delta": {"content": d}}]}).encode() + b"\n\n"
+    return out + b"data: [DONE]\n\n"
+
+
+class _Manager:
+    def __init__(self):
+        self.calls = []
+
+    def build_full_cascade(self, prompt_name):
+        return [{"llm_endpoint_name": "ep-test"}]
+
+    def record_call(self, model):
+        self.calls.append(model)
+
+
+def _agent(ns, monkeypatch, blocks, rows):
+    rec = ns["AILogRecorder"]()
+    rec.attach(5, rows.append)
+    monkeypatch.setitem(ns, "AILOG_RECORDER", rec)
+    cls = ns["AIAgent"]
+    agent = cls.__new__(cls)
+    agent.logger = types.SimpleNamespace(**{n: (lambda *a, **k: None) for n in ("info", "warning", "debug", "error")})
+    agent._manager = _Manager()
+    agent.ai_gate = _Gate()
+    agent._build_started_status = lambda *a, **k: ("m", {})
+    agent._build_success_status = lambda *a, **k: ("m", {})
+    agent._emit_status = lambda *a, **k: None
+    agent._end_attempt = lambda *a, **k: None
+    agent._load_and_format_prompt = lambda path, vars_: "a prompt with 1234 inside"
+    agent._llm_request_params = lambda *a, **k: (100, None, None, None)
+
+    class _Api:
+        def do(self, *a, **k):
+            return {"contents": _Reply(blocks)}
+
+    class _WS:
+        api_client = _Api()
+
+    sdk = types.ModuleType("databricks.sdk")
+    sdk.WorkspaceClient = _WS
+    monkeypatch.setitem(sys.modules, "databricks.sdk", sdk)
+    return agent
+
+
+def _split_mid_line(raw):
+    cut = raw.index(b"data:", 20) + 9
+    return [raw[:cut], raw[cut:]]
+
+
+def test_a_reply_and_chunks_are_unmasked(agent_ns, monkeypatch):
+    rows = []
+    raw = _sse([f"value {TOKEN} ", "ends here\n"])
+    agent = _agent(agent_ns, monkeypatch, _split_mid_line(raw), rows)
+    seen = []
+    text = agent.stream_worker("S", "P", {}, on_chunk=lambda d, clean: seen.append(clean(d)))
+    assert "1234" in text and TOKEN not in text
+    assert seen and all(TOKEN not in s for s in seen) and "1234" in "".join(seen)
+
+
+def test_b_one_ailog_row_and_one_record_call(agent_ns, monkeypatch):
+    rows = []
+    agent = _agent(agent_ns, monkeypatch, _split_mid_line(_sse(["hello ", "world\n"])), rows)
+    agent.stream_worker("S", "P", {})
+    assert len(rows) == 1, rows
+    assert rows[0]["status"] == "success" and rows[0]["endpoint"] == "ep-test" and rows[0]["prompt"] == "P"
+    assert agent._manager.calls == ["ep-test"]
+
+
+def test_c_sse_error_raises_and_the_row_says_failed(agent_ns, monkeypatch):
+    rows = []
+
+    class _Boom(_Reply):
+        def iter_content(self, chunk_size=None):
+            yield _sse(["partial "])[:-len(b"data: [DONE]\n\n")]
+            raise RuntimeError("sse error")
+
+    agent = _agent(agent_ns, monkeypatch, [], rows)
+    sdk = sys.modules["databricks.sdk"]
+    sdk.WorkspaceClient.api_client.do = lambda *a, **k: {"contents": _Boom([])}
+    with pytest.raises(RuntimeError):
+        agent.stream_worker("S", "P", {})
+    assert len(rows) == 1 and rows[0]["status"] == "failed", rows
+    assert agent._manager.calls == ["ep-test"]
+
+
+def test_d_splitter_releases_each_record_at_its_newline(agent_ns):
+    s = agent_ns["CsvRecordSplitter"]()
+    assert s.feed('"a","b"\n"c",') == ['"a","b"']
+    assert s.feed('"d"\n') == ['"c","d"']
+    assert s.feed('"e","f"') == []
+    assert s.finish() == ['"e","f"']
