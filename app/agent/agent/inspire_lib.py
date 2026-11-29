@@ -51113,7 +51113,7 @@ Only include entries for subdomains that need renaming. Start your response with
         try:
             uc_rows = execute_sql(
                 self.spark,
-                f"SELECT id, use_case, tables_involved FROM {self._tracking_table_name} WHERE session_id = {sid}",
+                f"SELECT id, use_case, tables_involved FROM {self._tracking_table_name} WHERE session_id = {sid} AND COALESCE(merged_into, '') = ''",
                 self.logger)
         except Exception as e:
             self.logger.warning(f"E0 drift check: failed to read UCs: {redact_error(e)}")
