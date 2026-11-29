@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { PRODUCTION_CATALOG_ADVICE, SCOPE_NOTE, scopeCountsText } from '../../lib/startWizard';
 import BusyNote from '../BusyNote';
+import DevWarnings from './DevWarnings';
 import { PlainMessage } from '../TechnicalDetails';
 
 export default function ScopeStep({ draft, setDraft, settings, apiFetch, onReady, setSlot }) {
@@ -50,6 +51,7 @@ export default function ScopeStep({ draft, setDraft, settings, apiFetch, onReady
       <details data-wiz-scope-advanced="" open={open} className="rounded-lg border border-border px-4 py-2">
         <summary onClick={(e) => { e.preventDefault(); setOpen((v) => !v); }} className="cursor-pointer text-sm font-semibold text-text-primary">Advanced: choose catalogs</summary>
         {open && <p data-production-advice="" className="mt-3 text-sm text-text-secondary">{PRODUCTION_CATALOG_ADVICE}</p>}
+        {open && <DevWarnings picks={(included || names).map((name) => ({ kind: 'catalog', name }))} />}
         {open && (
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             {(catalogs || []).map((c) => (

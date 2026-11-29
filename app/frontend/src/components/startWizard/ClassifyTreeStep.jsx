@@ -8,7 +8,7 @@ import BusyNote from '../BusyNote';
 import { PlainMessage } from '../TechnicalDetails';
 
 const plural = (n) => `${n} table${n === 1 ? '' : 's'}`;
-const INDENT = { catalog: 'pl-0', schema: 'pl-6', table: 'pl-12' };
+const INDENT = { catalog: 'ps-0', schema: 'ps-6', table: 'ps-12' };
 
 export default function ClassifyTreeStep({ draft, setDraft, settings, onReady }) {
   const warehouseId = settings?.warehouseId || '';

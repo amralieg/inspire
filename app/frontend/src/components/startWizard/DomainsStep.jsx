@@ -59,13 +59,13 @@ function NameEditor({ label, initial, kind, onSave, onCancel }) {
   };
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <input aria-label={label} value={value} onChange={(e) => { setValue(e.target.value); setError(''); setOffer(null); }} className="rounded-lg border border-border px-2 py-1 text-sm" />
+      <input dir="auto" aria-label={label} value={value} onChange={(e) => { setValue(e.target.value); setError(''); setOffer(null); }} className="rounded-lg border border-border px-2 py-1 text-sm" />
       <button type="button" className={BTN} onClick={() => save(false)}>Save name</button>
       <button type="button" className={BTN} onClick={onCancel}>Cancel</button>
       {error && (
         <div role="alert" className="w-full text-sm text-error-fg">
           <PlainMessage text={error} className="text-sm text-error-fg" />
-          {offer?.repaired && <button type="button" className={`${BTN} mr-2`} onClick={() => onSave(offer.repaired, false)}>Use {offer.repaired}</button>}
+          {offer?.repaired && <button type="button" className={`${BTN} me-2`} onClick={() => onSave(offer.repaired, false)}>Use {offer.repaired}</button>}
           {offer?.keep && <button type="button" className={BTN} onClick={() => save(true)}>Keep my name</button>}
         </div>
       )}
@@ -115,7 +115,7 @@ function Domain({ domain, domains, onChange }) {
         <button type="button" className={BTN} disabled={!others.length} onClick={() => setMoving((on) => !on)}>Move tables</button>
       </div>
       {domain.subdomains.length > 0 && (
-        <ul className="space-y-1 pl-4">{domain.subdomains.map((s) => <Subdomain key={s.name} sub={s} onRename={(name) => renameSub(s, name)} />)}</ul>
+        <ul className="space-y-1 ps-4">{domain.subdomains.map((s) => <Subdomain key={s.name} sub={s} onRename={(name) => renameSub(s, name)} />)}</ul>
       )}
       {small && into && (
         <p className="text-sm text-text-secondary">Small: under {MERGE_BELOW_TABLES} tables.{' '}
@@ -213,7 +213,7 @@ export default function DomainsStep({ draft, setDraft, settings, onReady }) {
           {countProblem && <p role="alert" className="text-sm text-error-fg">{countProblem} Between {DOMAIN_RULES.domain_count.min} and {DOMAIN_RULES.domain_count.max}.</p>}
           {adding ? (
             <div className="flex flex-wrap items-center gap-2">
-              <input aria-label="New domain name" value={newName} onChange={(e) => { setNewName(e.target.value); setAddError(''); }} className="rounded-lg border border-border px-2 py-1 text-sm" />
+              <input dir="auto" aria-label="New domain name" value={newName} onChange={(e) => { setNewName(e.target.value); setAddError(''); }} className="rounded-lg border border-border px-2 py-1 text-sm" />
               <button type="button" className={BTN} onClick={tryAdd}>Add</button>
               <button type="button" className={BTN} onClick={() => { setAdding(false); setAddError(''); }}>Cancel</button>
               {addError && <PlainMessage role="alert" text={addError} className="w-full text-sm text-error-fg" />}
