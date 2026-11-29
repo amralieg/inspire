@@ -95,7 +95,7 @@ export default function MatchUseCasesStep({ draft, setDraft, settings, apiFetch,
         <textarea id="match-use-cases" dir="auto" aria-label="Your use cases" rows={8} value={text} onChange={(e) => edit(e.target.value)}
           placeholder={'Forecast weekly demand: Predict units per store and week\nReduce customer churn'} className={`${field} mt-1 font-mono`} />
         <p className="mt-1 text-sm text-text-secondary" aria-live="polite">
-          {useCases.length === 1 ? '1 use case found' : `${useCases.length} use cases found`}
+          {useCases.length === 1 ? '1 use case read' : `${useCases.length} use cases read`}
           {total > MATCH_INPUT_MAX && <span className="text-warning-fg"> . Only the first {MATCH_INPUT_MAX} of {total} are kept.</span>}
         </p>
       </div>

@@ -7,20 +7,52 @@ import ModalDialog from '../ModalDialog';
 import Button from '../ui/Button';
 import LaunchPage from '../../pages/LaunchPage';
 import DataStep from './DataStep';
-import PlanStep from './PlanStep';
+import DiscoverKindStep from './DiscoverKindStep';
+import ScopeStep from './ScopeStep';
+import AdvancedStep from './AdvancedStep';
 import MatchUseCasesStep from './MatchUseCasesStep';
-import MatchReviewStep from './MatchReviewStep';
 import WizardJoins, { joinText, keptJoins, joinsInScope } from './WizardJoins';
-import { startPlan } from '../../lib/wizPlanClient';
 import { parseApiErrorMessage } from '../../lib/ucPermissionErrors';
-import { launchRelationshipsText } from '../../lib/tableRelationships';
 import {
-  DATA_CHOOSE, DATA_FIND, DATA_TEXT, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf,
+  COMING_TEXT, DATA_CHOOSE, DATA_FIND, DATA_TEXT, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf,
 } from '../../lib/startWizard';
 import { PlainMessage } from '../TechnicalDetails';
 
-const EMPTY_DRAFT = { path: '', businessName: '', profileId: '', dataChoice: DATA_FIND, catalogs: [], plan: null, joins: [], useCases: [], useCaseSource: 'paste' };
+const EMPTY_DRAFT = { path: '', businessName: '', profileId: '', dataChoice: '', catalogs: [], scopeCatalogs: null, advancedTab: 'goals', plan: null, joins: [], useCases: [], useCaseSource: 'paste' };
 const FORM_STEPS = ['business', 'goals', 'settings'];
+
+// REQ-587 W4-W7 are other lanes' components, loaded by these exact names. A glob only lists the files that exist, so a missing one shows
+// "coming in this build" and the build still runs. The props are { draft, setDraft } plus the shell's step props.
+const GUIDED_FILES = import.meta.glob(['./ClassifyTreeStep.jsx', './LinksStep.jsx', './DomainsStep.jsx', './RunsPlanStep.jsx']);
+const GUIDED_FILE = { tree: './ClassifyTreeStep.jsx', links: './LinksStep.jsx', domains: './DomainsStep.jsx', runs: './RunsPlanStep.jsx' };
+const GUIDED_TITLE = { tree: 'Classify your data', links: 'Links between tables', domains: 'Domains', runs: 'Runs' };
+// The run plan client is d6's file; the page reads a test double from window first.
+const RUN_PLAN_CLIENT = import.meta.glob('../../lib/runPlanClient.js');
+// Lane d7: assigns the tables and the domain to each use case the person brought (Match). Skipped while the file is missing.
+const ASSIGN_USE_CASES = import.meta.glob('../../lib/assignUseCases.js');
+async function planClient() {
+  if (typeof window !== 'undefined' && window.__INSPIRE_RUN_PLAN_CLIENT__) return window.__INSPIRE_RUN_PLAN_CLIENT__;
+  const load = Object.values(RUN_PLAN_CLIENT)[0];
+  if (!load) throw new Error('Starting a plan is not available in this build yet.');
+  return load();
+}
+
+function GuidedStep({ id, props }) {
+  const load = GUIDED_FILES[GUIDED_FILE[id]];
+  const [Loaded, setLoaded] = useState(null);
+  useEffect(() => {
+    let live = true;
+    if (load) load().then((mod) => { if (live && mod.default) setLoaded(() => mod.default); }).catch(() => {});
+    return () => { live = false; };
+  }, [load]);
+  if (Loaded) return <Loaded {...props} />;
+  return (
+    <section data-wiz-step={id} className="space-y-4">
+      <h3 className="text-base font-bold text-text-primary">{GUIDED_TITLE[id]}</h3>
+      <p className="text-sm text-text-secondary">{load ? 'Loading this step.' : COMING_TEXT}</p>
+    </section>
+  );
+}
 
 function Pills({ steps, index }) {
   return (
@@ -120,6 +152,8 @@ function SideCard({ draft, lp }) {
 
 export default function StartWizard({ settings, update, apiFetch, onClose, onNoData, onLaunched }) {
   const [draft, setDraftState] = useState(EMPTY_DRAFT);
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
   const setDraft = useCallback((patch) => setDraftState((d) => ({ ...d, ...(typeof patch === 'function' ? patch(d) : patch) })), []);
   const [index, setIndex] = useState(0);
   const [ready, setReady] = useState({});
@@ -134,7 +168,21 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
 
   const steps = stepsOf(draft.path, draft.dataChoice);
   const step = steps[Math.min(index, steps.length - 1)];
-  const findPath = draft.path === PATH_DISCOVER && draft.dataChoice === DATA_FIND;
+  // REQ-587: the guided steps W3-W8 run on the find path of Discover and on Match; the launch options then leave out the two data keys they replace.
+  const findPath = draft.path === PATH_MATCH || (draft.path === PATH_DISCOVER && draft.dataChoice === DATA_FIND);
+  const treeTables = draft.tree && Array.isArray(draft.tree.tables) ? draft.tree.tables : null;
+  // Match: the use cases get their tables and domain when the person reaches the runs step.
+  const atRuns = draft.path === PATH_MATCH && index === steps.findIndex((x) => x.id === 'runs');
+  useEffect(() => {
+    const load = atRuns && Object.values(ASSIGN_USE_CASES)[0];
+    if (!load) return;
+    load().then((mod) => {
+      const assign = mod.assignUseCases || mod.default;
+      const out = typeof assign === 'function' ? assign(draftRef.current) : null;
+      if (Array.isArray(out)) setDraft({ useCases: out });
+    }).catch(() => {});
+  }, [atRuns, setDraft]);
+  useEffect(() => { if (treeTables) setDraft({ tables: treeTables }); }, [treeTables, setDraft]);
 
   // REQ-584: the tables the joins are about. The find path reads them from the plan (a join counts inside one run), the choose path from the picker.
   const planGroups = useMemo(() => (draft.plan && Array.isArray(draft.plan.runs) ? draft.plan.runs.map((r) => (r.tables || []).map((t) => t.table)) : []), [draft.plan]);
@@ -167,14 +215,17 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
 
   const launchParams = useCallback(() => (api.current.launchParams ? api.current.launchParams() : {}), []);
   const wiz = { slot, findPath, api: api.current, onState };
-  const lpStep = FORM_STEPS.includes(step.id) || (step.id === 'data' && !findPath) ? step.id : 'hold';
+  const lpStep = step.id === 'scope' ? 'business' : step.id === 'advanced' ? (draft.advancedTab === 'settings' ? 'settings' : 'goals')
+    : FORM_STEPS.includes(step.id) || step.id === 'data' ? step.id : 'hold';
 
   const canNext = (() => {
     switch (step.id) {
       case 'start': return Boolean(draft.path);
+      case 'kind': return Boolean(draft.dataChoice);
+      case 'scope': return Boolean((draft.businessName || '').trim()) && ready.scope !== false;
+      case 'tree': case 'links': case 'domains': case 'runs': return true;
       case 'business': return Boolean((draft.businessName || '').trim());
-      case 'data': return findPath ? ready.find === true : lp.hasData;
-      case 'plan': return ready.plan === true;
+      case 'data': return lp.hasData;
       case 'usecases': return ready.usecases === true;
       case 'goals': case 'settings': return true;
       default: return false;
@@ -186,21 +237,24 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
     setStarting(true);
     setStartError('');
     try {
-      if (draft.path === PATH_MATCH) {
-        if (!startFn.current) throw new Error('The review step is not ready yet.');
-        const r = await startFn.current();
-        api.current.finish?.();
-        onLaunched?.(r.sessionId, r.runId, r.warnings || [], []);
-      } else if (findPath) {
+      if (findPath) {
         const p = launchParams();
-        const joinsText = launchRelationshipsText(joinsInScope(draft.joins, joinTables), joinTables);
-        if (joinsText) p['18_table_relationships'] = joinsText;
-        const r = await startPlan(apiFetch, {
-          inspireDatabase: p['02_inspire_database'], warehouseId: settings.warehouseId, businessName: draft.businessName, plan: draft.plan, params: p, profileId: api.current.profileId || draft.profileId,
+        if (draft.path === PATH_MATCH) p['15_operation'] = OPERATION_MATCH;
+        // The launch body of today's flow also holds the business name and a session id; launchPlan gives each planned run its own session id.
+        p['00_business_name'] = draft.businessName;
+        p['14_session_id'] = '';
+        const client = await planClient();
+        // W7 (RunsPlanStep) writes draft.runPlan.runs[i] { plan, selected }: the ticked plans launch, the unticked ones are deferred.
+        const planned = draft.runPlan && Array.isArray(draft.runPlan.runs) ? draft.runPlan.runs : null;
+        const runs = planned ? planned.filter((x) => x.selected !== false).map((x) => x.plan) : draft.runs || [];
+        const deferred = planned ? planned.filter((x) => x.selected === false).map((x) => x.plan) : [];
+        const r = await client.launchPlan(runs, {
+          deferred, joins: draft.joins, removedLinks: draft.removed_links, params: p, businessName: draft.businessName, path: draft.path, catalogs: draft.scopeCatalogs, useCases: draft.useCases, tree: draft.tree, domains: draft.domains,
+          profileId: api.current.profileId || draft.profileId, inspireDatabase: p['02_inspire_database'], warehouseId: settings.warehouseId,
         });
         const first = (r.runs || [])[0] || {};
         api.current.finish?.();
-        onLaunched?.(first.session_id, first.run_id, [], []);
+        onLaunched?.(first.session_id, first.run_id, r.warnings || [], []);
       } else {
         await api.current.start();
       }
@@ -215,30 +269,27 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const body = (() => {
     switch (step.id) {
       case 'start': return <StartStep draft={draft} setDraft={setDraft} onNoData={onNoData} />;
+      case 'kind': return <DiscoverKindStep draft={draft} setDraft={setDraft} />;
+      case 'scope': return <ScopeStep {...stepProps} onReady={readyFor('scope')} setSlot={setSlot} />;
+      case 'tree': case 'links': case 'domains': case 'runs': return <GuidedStep id={step.id} props={{ ...stepProps, onReady: readyFor(step.id) }} />;
+      case 'advanced': return <AdvancedStep draft={draft} setDraft={setDraft} setSlot={setSlot} />;
       case 'business': return <SlotStep id="business" title="Which business is this for?" hint="Name the company or business unit. Load a saved profile to reuse earlier settings." setSlot={setSlot} />;
       case 'data': return (
         <>
-          <DataStep {...stepProps} onReady={readyFor('find')} setSlot={setSlot} />
-          {draft.path === PATH_DISCOVER && !findPath && <div className="mt-5"><WizardJoins tables={joinTables} joins={draft.joins} setJoins={setDraft} settings={settings} inspireDatabase={launchParams()['02_inspire_database']} /></div>}
-        </>
-      );
-      case 'plan': return (
-        <>
-          <PlanStep {...stepProps} onReady={readyFor('plan')} />
-          {draft.plan && <div className="mt-5"><WizardJoins tables={joinTables} groups={planGroups} joins={draft.joins} setJoins={setDraft} settings={settings} inspireDatabase={launchParams()['02_inspire_database']} /></div>}
+          <DataStep launchParams={launchParams} setSlot={setSlot} />
+          {draft.path === PATH_DISCOVER && <div className="mt-5"><WizardJoins tables={joinTables} joins={draft.joins} setJoins={setDraft} settings={settings} inspireDatabase={launchParams()['02_inspire_database']} /></div>}
         </>
       );
       case 'goals': return <SlotStep id="goals" title="What should the use cases aim for?" setSlot={setSlot} />;
       case 'settings': return <SlotStep id="settings" title="How should Inspire run?" setSlot={setSlot} />;
       case 'review': return <ReviewStep draft={draft} lp={lp} tables={joinTables} findPath={findPath} onEditStep={onEditStep} />;
       case 'usecases': return <MatchUseCasesStep {...stepProps} onReady={readyFor('usecases')} />;
-      case 'matchReview': return <MatchReviewStep {...stepProps} onReady={readyFor('matchReview')} />;
       default: return null;
     }
   })();
   const error = startError || lp.launchError;
   const busy = starting || lp.launching;
-  const startable = step.id === STEP.matchReview.id ? ready.matchReview !== false : Boolean(draft.businessName) && (findPath ? true : lp.hasData);
+  const startable = Boolean(draft.businessName) && (findPath ? true : lp.hasData);
 
   const footer = (
     <>
@@ -246,13 +297,14 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
       {busy && lp.labelProgress?.total > 0 && (
         <span data-wiz-label-progress="" role="status" className="text-xs text-text-secondary">Labelling tables: {lp.labelProgress.done} of {lp.labelProgress.total} tables</span>
       )}
+      <Button variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
       <Button variant="secondary" onClick={() => setIndex((i) => Math.max(0, i - 1))} disabled={index === 0 || busy}>Back</Button>
       {last ? (
         <Button data-wiz-start="" onClick={start} disabled={busy || !startable}>
           {busy ? <><Loader2 size={14} className="animate-spin" aria-hidden /> Starting the run...</> : <><Play size={14} aria-hidden /> {draft.path === PATH_MATCH ? 'Start matching' : 'Start discovery'}</>}
         </Button>
       ) : (
-        <Button onClick={() => setIndex((i) => Math.min(steps.length - 1, i + 1))} disabled={!canNext}>Next</Button>
+        <Button aria-label="Next" onClick={() => setIndex((i) => Math.min(steps.length - 1, i + 1))} disabled={!canNext}>{step.id === 'scope' ? 'Classify' : 'Next'}</Button>
       )}
     </>
   );
