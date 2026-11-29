@@ -45,6 +45,7 @@ def _planned(agent_ns, plan, existing, monkeypatch=None):
     spark = _CatalogSpark({"__inspire_match_input": _inputs()}, existing)
     llm = _Llm(_answers())
     inst = _inst(agent_ns, spark, "match", llm, _Loader(SCAN))
+    inst.data_loader.metadata_unavailable_report = lambda: {"count": 0, "tables": []}
     inst.run_plan = plan
     inst.atomic_writer = _Writer()
     inst._upload_log_file = lambda: None

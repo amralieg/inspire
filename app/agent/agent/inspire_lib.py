@@ -61941,7 +61941,7 @@ class JobLauncher:
             batch = self.data_loader.getNextTables(self.scan_parallelism)
             if batch is None:
                 break
-            columns.extend(self._augment_columns_with_foreign_keys(batch))
+            columns.extend(self._without_missing_plan_tables(self._augment_columns_with_foreign_keys(batch)))
         self._report_metadata_unavailable()
         return columns
 
@@ -61994,6 +61994,8 @@ class JobLauncher:
                                            lambda row: int(row["input_no"]))
         if not inputs:
             raise RuntimeError(f"No typed use cases for session {self.session_id} in {self._match_ref(MATCH_INPUT_TABLE)}; add them first.")
+        if self._start_run_plan():
+            return
         columns = self._match_scan()
         if not columns:
             raise RuntimeError("Match Use Cases found no tables to match against: check the UC Metadata widget")
