@@ -157,3 +157,6 @@ export const ROUTES = {
   matchDecision: '/api/inspire/match/decision',
   matchAccept: '/api/inspire/match/accept',
 };
+
+// P6: every run of the plan goes to the plan store with its Run Now flag; the unticked ones are saved as deferred.
+export const launchRunsOf = (runPlan) => (runPlan && Array.isArray(runPlan.runs) ? runPlan.runs : []).map((r) => ({ selected: r.selected !== false, plan: r.plan }));
