@@ -108,7 +108,7 @@ def test_7_without_removed_entries_the_graph_is_as_today(agent_ns):
 def test_8_the_run_passes_the_removed_joins_to_the_loader(agent_ns):
     notebook = os.path.join(os.path.dirname(__file__), "..", "..", "agent", "dbx_inspire_ai_agent.ipynb")
     source = "".join("".join(cell.get("source", [])) for cell in json.load(open(notebook))["cells"])
-    calls = [line for line in source.splitlines() if "set_person_relationships(" in line and "def " not in line]
+    calls = [line for line in source.splitlines() if "data_loader.set_person_relationships(" in line]
     assert calls, "the run must hand the person's joins to the DataLoader"
     assert all("parse_person_removed_relationships(" in line for line in calls), calls
 

@@ -296,7 +296,9 @@ V130_BY_DESIGN = ("Strategy Alignment", "Strategy Path", "KPIs", "Expected Key R
                   "Value Estimate", "value_estimate_text",
                   # REQ-573 R10.7 _measure_scheduled and R14.1-R14.3 _apply_value_selection stamp these annotations
                   "schedule_rank", "schedule_slot", "schedule_state",
-                  "selection_section", "selection_rank", "selection_label", "selection_reason")
+                  "selection_section", "selection_rank", "selection_label", "selection_reason",
+                  # REQ-587 G3 stamps the run type on every use case (a07_match_parity_test strips it the same way)
+                  "run_type")
 
 
 def _comparable_run(ns, tmp_path, mode, acceptable, user_domains):

@@ -134,7 +134,8 @@ def test_6_one_function_builds_the_all_tables_category_sets():
     with open(NOTEBOOK, encoding="utf-8") as handle:
         text = handle.read()
     assert len(re.findall(r"def _all_tables_scope\(", text)) == 1
-    assert len(re.findall(r"self\._all_tables_scope\(", text)) == 1
+    # REQ-587 G2b: _resolve_table_scope (Discover) and _plan_scope (run plan) both call it; nothing else builds the sets
+    assert len(re.findall(r"self\._all_tables_scope\(", text)) == 2
 
 
 @pytest.mark.parametrize("path", ["readme.md", os.path.join("docs", "design-guide.md")])
