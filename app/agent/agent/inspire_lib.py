@@ -6011,7 +6011,7 @@ def apply_chosen_table_scope(data, database="") -> None:
     INSPIRE_TABLE_SCOPES.update(parse_table_scopes(json.dumps(chosen), database or ""))
 
 
-TABLE_SCOPE_DIRECTIVE_PREFIXES = ("- TABLE SCOPE of ", "- USE CASE LABEL (the user ticked", "- DOMAIN PIN: ", "- DOMAIN EXCLUDE: ", "- DOMAIN LAUNCH: ")
+TABLE_SCOPE_DIRECTIVE_PREFIXES = ("- TABLE SCOPE of ", "- USE CASE LABEL (the user ticked", "- DOMAIN PIN: ", "- DOMAIN EXCLUDE: ", "- DOMAIN LAUNCH: ", "- RUN PLAN: ")
 STRUCTURED_DIRECTIVES_HEADING = "**Structured user directives (parsed from the user's Generation Instructions):**"
 
 
@@ -35605,6 +35605,51 @@ def inspire_run_scoped_folder(base: str, plan) -> str:
     return os.path.join(base, f"plan_{token}") if token else base
 
 
+INSPIRE_RUN_PLAN_LINE = "- RUN PLAN: "
+INSPIRE_RUN_PLAN_KEYS = ("plan_version", "plan_id", "session_id", "run_type", "order", "domain", "subdomains", "core_tables", "context_tables",
+                         "links", "removed_links", "user_use_cases", "exclusions", "advanced", "planned_at")
+INSPIRE_RUN_PLAN_REQUIRED = ("plan_version", "plan_id", "session_id", "run_type", "domain", "core_tables", "planned_at")
+INSPIRE_RUN_PLAN_TYPES = ("Discover", "Match")
+
+
+def inspire_run_plan_id(generation_instructions):
+    """REQ-587 G2: the plan id of the one "- RUN PLAN: <plan_id>" line the wizard puts in the generation instructions, else None."""
+    for line in str(generation_instructions or "").split("\n"):
+        if line.startswith(INSPIRE_RUN_PLAN_LINE):
+            return line[len(INSPIRE_RUN_PLAN_LINE):].strip() or None
+    return None
+
+
+def inspire_run_plan_problems(plan, plan_id, session_id) -> list:
+    """REQ-587 G2: why a loaded plan is unusable (empty list = valid). Mirrors app/shared/run_plan.schema.json (required fields, closed key
+    set, run_type enum, id and table shapes) and checks the plan is this run's own (plan_id and session_id)."""
+    if not isinstance(plan, dict):
+        return ["the plan is not a JSON object"]
+    problems = [f"missing required field {k}" for k in INSPIRE_RUN_PLAN_REQUIRED if k not in plan]
+    problems += [f"unknown field {k}" for k in plan if k not in INSPIRE_RUN_PLAN_KEYS]
+    if "plan_version" in plan and plan["plan_version"] != 1:
+        problems.append("plan_version must be 1")
+    for key, want in (("plan_id", plan_id), ("session_id", str(session_id))):
+        if key in plan and (not isinstance(plan[key], str) or not plan[key] or plan[key] != want):
+            problems.append(f"{key} is not this run's {key}")
+    if "run_type" in plan and plan["run_type"] not in INSPIRE_RUN_PLAN_TYPES:
+        problems.append(f"run_type must be one of {', '.join(INSPIRE_RUN_PLAN_TYPES)}")
+    if "order" in plan and (not isinstance(plan["order"], int) or isinstance(plan["order"], bool) or plan["order"] < 1):
+        problems.append("order must be an integer of 1 or more")
+    if "domain" in plan and not (isinstance(plan["domain"], str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9&]*", plan["domain"])):
+        problems.append("domain must be one word")
+    fqn = re.compile(r"[^.\s]+\.[^.\s]+\.[^.\s]+")
+    for key, minimum in (("core_tables", 1), ("context_tables", 0)):
+        if key in plan:
+            tables = plan[key]
+            if not (isinstance(tables, list) and len(tables) >= minimum and len(set(map(str, tables))) == len(tables)
+                    and all(isinstance(t, str) and fqn.fullmatch(t) for t in tables)):
+                problems.append(f"{key} must be a list of unique catalog.schema.table names" + (" (at least one)" if minimum else ""))
+    if "planned_at" in plan and not isinstance(plan["planned_at"], str):
+        problems.append("planned_at must be a string")
+    return problems
+
+
 class AtomicWriter:
     def __init__(self, spark, logger, inspire_database: str, session_id: int, widget_values: dict = None, run_plan: dict = None):
         import os
@@ -38069,6 +38114,7 @@ class DatabricksInspire:
         # --- Generation Instructions (user-provided, free-text) ---
         generation_instructions_raw = kwargs.get("generation_instructions", "")
         self.domain_choices = inspire_domain_choices(generation_instructions_raw, TECHNICAL_CONTEXT["runtime"]["domain_choices"])
+        self.run_plan_id = inspire_run_plan_id(generation_instructions_raw)
         self.user_generation_instructions = without_table_scope_directives(generation_instructions_raw.strip() if generation_instructions_raw else "")
         _generation_instructions_original_length = len(self.user_generation_instructions)
         if _generation_instructions_original_length > 2000:
@@ -38190,6 +38236,7 @@ class DatabricksInspire:
         self._prompt_entities_seen = {}
         self._prompt_progress_emitted = {}
 
+        self._load_run_plan()
         self.atomic_writer = AtomicWriter(
             spark=self.spark,
             logger=logging.getLogger("AtomicWriterBootstrap"),
@@ -45829,7 +45876,55 @@ Start your response with the CSV header line: use_case_id,domain
         raise NoUsableModelError(message)
 
     @step_ledger_run
+    def _load_run_plan(self):
+        """REQ-587 G2: read the plan the "- RUN PLAN: <plan_id>" line names from <inspire_db>.__inspire_run_plans (plan_id and session_id
+        bound, never interpolated) and keep it as self.run_plan. A plan handed in as run_plan wins. An unusable plan sets run_plan_error and
+        leaves a stub (ids only) so the plan row can still be marked failed. Without the line nothing happens."""
+        if getattr(self, "_run_plan_loaded", False):
+            return
+        self._run_plan_loaded = True
+        self.run_plan_error = ""
+        plan_id = getattr(self, "run_plan_id", None)
+        if not plan_id or isinstance(getattr(self, "run_plan", None), dict):
+            self.__dict__.setdefault("run_plan", None)
+            return
+        self.run_plan = {"plan_id": plan_id, "session_id": str(self.session_id)}
+        try:
+            database = (getattr(self, "inspire_database", "") or "").strip()
+            if not database:
+                raise ValueError("there is no Inspire database to read the run plan from")
+            table = inspire_quote_qualified_name(f"{database}.__inspire_run_plans")
+            rows = self.spark.sql(f"SELECT plan_json FROM {table} WHERE plan_id = :plan_id AND session_id = :session_id",
+                                  args={"plan_id": plan_id, "session_id": str(self.session_id)}).collect()
+            if not rows:
+                raise ValueError(f"no run plan {plan_id} for this session")
+            row = rows[0]
+            plan = json.loads((row.asDict() if hasattr(row, "asDict") else dict(row))["plan_json"])
+            problems = inspire_run_plan_problems(plan, plan_id, self.session_id)
+            if problems:
+                raise ValueError("; ".join(problems))
+            self.run_plan = plan
+        except Exception as error:
+            self.run_plan_error = f"The run plan {plan_id} cannot be used: {redact_error(error)}"
+
     def run(self):
+        """REQ-587 G2: load and check the run plan before anything else (an unusable one fails before any LLM call), and mark the plan
+        row failed on any unhandled exit. running and done are written by the AtomicWriter (G5)."""
+        self._load_run_plan()
+        try:
+            if getattr(self, "run_plan_error", ""):
+                raise ValueError(self.run_plan_error)
+            return self._run_core()
+        except BaseException:
+            writer = getattr(self, "atomic_writer", None)
+            if getattr(self, "run_plan", None) and writer is not None and hasattr(writer, "set_run_plan_status"):
+                try:
+                    writer.set_run_plan_status("failed")
+                except Exception:
+                    pass
+            raise
+
+    def _run_core(self):
         import time
         self._run_start_time = time.time()
         self._run_started_at = time.time()

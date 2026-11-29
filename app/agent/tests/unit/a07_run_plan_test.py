@@ -12,7 +12,7 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from v120_run_offline_smoke_test import _build, quiet_root_logger  # noqa: E402,F401
+from v120_run_offline_smoke_test import _build, quiet_root_logger, _Writer  # noqa: E402,F401
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SCHEMA_REPO = os.path.join(os.path.dirname(ROOT), "shared", "run_plan.schema.json")
@@ -64,13 +64,22 @@ class _Spark:
         return [c for c in self.calls if c[0].upper().startswith(("UPDATE", "MERGE")) and "__inspire_run_plans" in c[0]]
 
 
-def _statuses(spark):
-    out = []
-    for text, args in spark.updates():
-        out.append(args.get("status") or args.get("st"))
-        assert "updated_at" in text.lower()
-        assert PLAN_ID not in text and str(SESSION) not in text, "ids must be bound, not interpolated"
-    return out
+class _PlanWriter(_Writer):
+    """The offline harness writer plus the G5 status call, recording every status the agent sets on its plan row."""
+
+    def __init__(self):
+        super().__init__()
+        self.statuses = []
+        self.run_plan = None
+
+    def set_run_plan_status(self, status):
+        assert status in ("running", "done", "failed")
+        self.statuses.append(status)
+        return True
+
+
+def _statuses(obj):
+    return obj.atomic_writer.statuses
 
 
 def _obj(agent_ns, tmp_path, rows, with_line=True):
@@ -78,6 +87,7 @@ def _obj(agent_ns, tmp_path, rows, with_line=True):
                  lambda uc_id: {"use_case_id": uc_id, "quality_label": "High", "quality_score": 4.0, "priority_score": 7.0,
                                 "quality_summary": "Columns `id` and `amount` aggregated by store give the KPI that drives the outcome."})
     obj.spark = _Spark(rows)
+    obj.atomic_writer = _PlanWriter()
     obj.inspire_database = "insp_db"
     obj._ensure_inspire_database_exists = lambda: None
     obj._create_tracking_table = lambda: None
@@ -134,7 +144,7 @@ def test_invalid_plan_raises_before_any_llm_call_and_writes_failed(agent_ns, tmp
     with pytest.raises(Exception):
         obj.run()
     assert obj.ai_agent.calls == [], name
-    assert _statuses(obj.spark)[-1] == "failed", name
+    assert _statuses(obj)[-1] == "failed", name
 
 
 def test_schema_fixture_is_valid_for_the_good_plan():
@@ -142,13 +152,13 @@ def test_schema_fixture_is_valid_for_the_good_plan():
     jsonschema.validate(_good_plan(), _schema())
 
 
-def test_status_running_then_done_with_updated_at(agent_ns, tmp_path, quiet_root_logger):
-    """Check 8, normal end."""
+def test_normal_end_leaves_running_and_done_to_the_writer(agent_ns, tmp_path, quiet_root_logger):
+    """Check 8, normal end: running and done are the G5 AtomicWriter's (initialize and finalize); run() adds no failed and no plan-table SQL
+    of its own beyond the one SELECT (the updated_at UPDATE is G5's set_run_plan_status, covered in a07_concurrency_test)."""
     obj = _obj(agent_ns, tmp_path, _row(_good_plan()))
     obj.run()
-    assert _statuses(obj.spark) == ["running", "done"]
-    for text, _args in obj.spark.updates():
-        assert "updated_at" in text.lower()
+    assert _statuses(obj) == []
+    assert obj.spark.updates() == [] and len(obj.spark.selects()) == 1
 
 
 def test_status_failed_on_unhandled_exit(agent_ns, tmp_path, quiet_root_logger):
@@ -161,26 +171,16 @@ def test_status_failed_on_unhandled_exit(agent_ns, tmp_path, quiet_root_logger):
     obj._get_business_context_from_llm = boom
     with pytest.raises(RuntimeError):
         obj.run()
-    assert _statuses(obj.spark) == ["running", "failed"]
+    assert _statuses(obj) == ["failed"]
 
 
 def test_agent_never_writes_app_owned_statuses(agent_ns, tmp_path, quiet_root_logger):
-    obj = _obj(agent_ns, tmp_path, _row(_good_plan()))
-    obj.run()
-    written = set(_statuses(obj.spark))
+    obj = _obj(agent_ns, tmp_path, [])
+    with pytest.raises(Exception):
+        obj.run()
+    written = set(_statuses(obj))
     assert written <= {"running", "done", "failed"}
     assert not written & {"planned", "deferred", "queued", "cancelled"}
-
-
-def test_job_run_id_written_when_known(agent_ns, tmp_path, quiet_root_logger):
-    obj = _obj(agent_ns, tmp_path, _row(_good_plan()))
-    cls = agent_ns["DatabricksInspire"]
-    cls._own_job_run_id = staticmethod(lambda: "777")
-    try:
-        obj.run()
-    finally:
-        del cls._own_job_run_id
-    assert any(str(v) == "777" for _t, args in obj.spark.updates() for v in args.values())
 
 
 def test_without_the_line_nothing_changes(agent_ns, tmp_path, quiet_root_logger):
@@ -189,6 +189,6 @@ def test_without_the_line_nothing_changes(agent_ns, tmp_path, quiet_root_logger)
     base.run()
     other = _obj(agent_ns, tmp_path / "b", [], with_line=False)
     other.run()
-    assert base.spark.calls == [] and base.run_plan is None
+    assert not any("__inspire_run_plans" in c[0] for c in base.spark.calls) and base.run_plan is None and base.atomic_writer.statuses == []
     assert [c[0] for c in base.ai_agent.calls] == [c[0] for c in other.ai_agent.calls]
     assert base.ai_agent.calls, "the smoke run must reach the LLM"
