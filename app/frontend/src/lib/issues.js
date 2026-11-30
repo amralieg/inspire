@@ -3,5 +3,4 @@ export const INSPIRE_NEW_ISSUE_URL = `${INSPIRE_ISSUES_URL}/new`;
 export const newIssueUrl = (issue) => (issue?.title || issue?.body
   ? `${INSPIRE_NEW_ISSUE_URL}?${new URLSearchParams({ title: String(issue.title || ''), body: String(issue.body || '') }).toString()}`
   : INSPIRE_NEW_ISSUE_URL);
-export const DIAGNOSTICS_PRIVACY_NOTE = 'This file holds no private or personal data: no data values, names, emails or workspace address, and table and column names are replaced by labels.';
-export const REPORT_ISSUE_NOTE = 'The Inspire repo is public, so attach the downloaded file to the issue only after you read it.';
+export const REPORT_ISSUE_NOTE = 'This report is already copied. It holds the technical facts of the failure and no URLs, emails, names, paths or tokens. Open GitHub, then paste it into the issue.';

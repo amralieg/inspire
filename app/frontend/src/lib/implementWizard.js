@@ -2852,16 +2852,11 @@ export function stoppedWords(stalled) {
   return reason || 'its run stopped before it finished';
 }
 
-export function stoppedChoices(latest, { notebookUrl = '', issueUrl = null } = {}) {
-  const version = versionOf(latest);
-  const useCase = String(latest?.use_case_id || '').trim();
+export function stoppedChoices({ notebookUrl = '' } = {}) {
   return [
-    { id: 'scope', label: 'Change the source or scope', detail: 'Change the tables, the columns or the first-run size in all settings, then build again.' },
     { id: 'notebook', label: 'Build it without the App', url: notebookUrl,
       detail: notebookUrl ? 'Open the Databricks AI notebook Inspire wrote for this use case and run it yourself.'
         : 'Inspire writes the Databricks AI notebook for this use case, and you run it yourself.' },
-    { id: 'report', label: 'Report the issue', detail: 'Open a report with this version and the reason. It holds no workspace details.',
-      url: issueUrl ? issueUrl({ title: `Build of ${useCase} v${version} stopped`, body: `Use case ${useCase}, version v${version}: the build stopped. Add what you tried.` }) : '' },
   ];
 }
 

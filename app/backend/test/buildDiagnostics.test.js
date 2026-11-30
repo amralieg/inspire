@@ -3,8 +3,8 @@ const assert = require('node:assert/strict');
 const { makeApp, listen } = require('./support/implementApp');
 const fs = require('node:fs');
 const path = require('node:path');
-const { AGENT_TEMPLATES, buildDiagnostics, cloudOf } = require('../lib/buildDiagnostics');
-const { allowTemplates, allowText, maskPrivate, nameLabels } = require('../lib/redact');
+const { buildDiagnostics, cloudOf } = require('../lib/buildDiagnostics');
+const { maskPrivate, nameLabels } = require('../lib/redact');
 const { newIssueUrl } = require('../../frontend/src/lib/issues.js');
 
 const Q = 'inspire_database=main.inspire&warehouse_id=wh1&session_id=42&use_case_id=N01-U01';
@@ -90,17 +90,16 @@ test('the diagnostics file holds every build fact and none of the private text: 
   await withApp(STATE, async (url) => {
     const got = await get(`${url}/api/inspire/implement/diagnostics?${Q}`);
     assert.equal(got.status, 200, JSON.stringify(got.data));
-    const { text, filename, issue } = got.data;
+    const { text, issue } = got.data;
     assert.deepEqual(survivors(text), [], text);
     assert.deepEqual(survivors(`${issue.title}\n${issue.body}`), []);
-    assert.equal(filename, 'inspire-diagnostics-N01-U01-v2.txt');
     for (const fact of ['App and agent version: 1.5.0', 'App build: abcdef0123456789', 'Use case: N01-U01', 'Build version: v2 (based on v1)', 'Build status: failed',
       'Job id: 770000000000001', 'Build run id: 880000000000002', 'Preview run id: 990000000000003', '- run 990000000000003: FAILED', 'Genie turns completed: 1',
       'Genie commands: 1, failed: 1', 'Genie messages: 1 (their text is left out)', 'UNRESOLVED_COLUMN.WITH_SUGGESTION', 'error_code UNRESOLVED_COLUMN', '- Preview run: error',
       'round 2', 'Earlier versions (1)', 'state CRASHED, compute ACTIVE']) {
       assert.ok(text.includes(fact), `the file says ${fact}:\n${text}`);
     }
-    assert.match(text, /^- v1: ready, updated 2026-11-07T10:30:00.000Z: <text> \[email\]$/m);
+    assert.match(text, /^- v1: ready, updated 2026-11-07T10:30:00.000Z: built by \[email\]$/m);
   });
 });
 
@@ -114,7 +113,7 @@ test('one table or column keeps the same label everywhere in one file, and a dif
     assert.equal(tableLabels.size, 2, `customer_orders and loyalty_points: ${[...tableLabels]}`);
     assert.equal(labelOf(/catalog_\d+(?=\.schema)/g).length, 1, 'prod_cat gets one catalog label every time');
     assert.equal(labelOf(/(?<=\.)schema_\d+(?=\.table)/g).length, 1, 'sales_core gets one schema label every time');
-    const [, churn, region] = /message: <text> (column_\d+) <text> (column_\d+)$/m.exec(text);
+    const [, churn, region] = /message: Wrote the instruction for (column_\d+) by (column_\d+)$/m.exec(text);
     assert.notEqual(churn, region, 'churn_score and region_code differ');
     const spend = /Status message: .*?(column_\d+)/.exec(text)[1];
     assert.notEqual(spend, churn, 'lifetime_spend and churn_score differ');
@@ -160,7 +159,6 @@ test('a build with no version yet still answers with the App facts and an issue 
   const got = buildDiagnostics({ latest: null, history: [], steps: [], feed: [], runs: null, app_status: null }, { host: `https://${['x', 'gcp', 'databricks', 'com'].join('.')}`, useCaseId: 'N02-U03', stamp: {} });
   assert.match(got.text, /Build: Inspire has no build of this use case yet\./);
   assert.match(got.text, /Cloud: GCP/);
-  assert.equal(got.filename, 'inspire-diagnostics-N02-U03.txt');
   assert.match(got.issue.title, /^Build issue at start in Inspire unknown$/);
 });
 
@@ -184,66 +182,20 @@ test('maskPrivate keeps error codes, versions, file names and plain words, and m
   assert.equal(mask('[value] stays', { column: ['value'] }), '[value] stays');
 });
 
-const PROSE = 'customer Ahmed Saleh in Dubai owes 4521 AED';
-const PROSE_PARTS = ['customer', 'Ahmed', 'Saleh', 'Dubai', 'owes', '4521', 'AED'];
-const proseBuild = () => {
-  const latest = {
-    use_case_id: 'N01-U01', spec_version: 3, status: 'failed', status_message: `Genie build round 2 of up to 3: ${PROSE} [PERMISSION_DENIED]`,
-    asset_status: JSON.stringify({ dashboard: { state: 'failed', spec_version: 3, reason: PROSE } }), created_at: '2026-11-09T09:00:00.000Z', updated_at: '2026-11-09T09:10:00.000Z',
-  };
-  const row = (phase, status, message, extra = {}) => ({
-    step_name: `Inspire is working on ${phase.toLowerCase()}`, sub_step_name: `Needs attention: ${PROSE}`, status, message, last_updated: '2026-11-09T09:05:00.000Z',
-    result_json: JSON.stringify({ use_case_id: 'N01-U01', phase, spec_version: 3, ...extra }),
-  });
-  return {
-    latest, history: [latest, { ...latest, spec_version: 2, status: 'ready_with_warnings', status_message: `Dashboard vibe not done: ${PROSE}` }],
-    steps: [
-      row('Plan', 'ended_success', 'Inspire has completed plan'),
-      row('Preview run', 'ended_error', `Inspire needs attention while preview run: ${PROSE} UNRESOLVED_COLUMN`, { error: PROSE, reason: PROSE, why: PROSE, error_code: 'UNRESOLVED_COLUMN', failure: PROSE, round: 2, rounds: 3 }),
-    ],
-    feed: [{ kind: 'error', text: PROSE, phase: PROSE }, { kind: 'note', text: `relay round 2 sent ${PROSE}` }, { kind: 'run', run_id: 5, state: PROSE, result: PROSE, seconds: 9 }],
-    runs: { ok: true, runs: [{ run_id: 5, state: 'FAILED', trigger: PROSE, profile: PROSE, message: PROSE }] },
-    app_status: { ok: true, app_state: PROSE, compute_state: 'ACTIVE', deployment_state: 'SUCCEEDED', app_message: PROSE, deployment_message: PROSE },
-    stalled: { ended: true, run_id: 5, reason: PROSE },
-  };
-};
+const FAIL_MESSAGE = `KeyError: missing_key while calling https://api.example.org/v1/run?token=abc123 for ${EMAIL} at ${HOME}/job/run.py line 12 with token=${FAKE_PAT}`;
+const failedBuild = () => ({
+  latest: { use_case_id: 'N01-U01', spec_version: 1, status: 'failed', status_message: FAIL_MESSAGE, created_at: '2026-11-09T09:00:00.000Z', updated_at: '2026-11-09T09:10:00.000Z' },
+  history: [], feed: [], runs: null, app_status: null,
+  steps: [{ step_name: 'Plan', sub_step_name: 'Plan', status: 'ended_error', message: FAIL_MESSAGE, last_updated: '2026-11-09T09:05:00.000Z',
+    result_json: JSON.stringify({ phase: 'Plan', error_class: 'KeyError', error: FAIL_MESSAGE, stack: `Traceback: File "${HOME}/job/run.py", line 12, in run\n  raise KeyError(1)` }) }],
+});
 
-test('free text is allow-listed: a data value written as plain prose in any error, warning, message, reason or state never survives, while error codes and Inspire templates stay (must-exclude)', () => {
-  const got = buildDiagnostics(proseBuild(), { host: 'https://workspace.example.com', useCaseId: 'N01-U01', stamp: { version: '1.5.0' } });
+test('the report holds the failing step, error class, message and stack with URL, email, home path and token scrubbed, never replaced by <text> (must-fail: empty diagnostics, Amr 30 Nov)', () => {
+  const got = buildDiagnostics(failedBuild(), { host: HOST, useCaseId: 'N01-U01', stamp: { version: '1.5.0' } });
   const all = `${got.text}\n${got.issue.title}\n${got.issue.body}`;
-  for (const part of PROSE_PARTS) assert.ok(!all.includes(part), `${part} never survives:\n${all}`);
-  for (const kept of ['PERMISSION_DENIED', 'UNRESOLVED_COLUMN', 'Genie build round 2 of up to 3: <text>', 'Inspire has completed plan', 'Inspire needs attention while preview run: <text>',
-    'Inspire is working on preview run', 'Dashboard vibe not done: <text>', 'Stalled reason: <text>', '- run 5: FAILED, trigger <text>, profile <text>: <text>', 'round 2', 'Build status: failed']) {
-    assert.ok(all.includes(kept), `the file keeps ${kept}:\n${all}`);
+  assert.doesNotMatch(all, /<text>/);
+  for (const kept of ['KeyError', 'missing_key', 'while calling [link] for [email] at /Users/[path] line 12', 'error_class KeyError', 'Plan | ended_error', 'Traceback: File', 'line 12, in run', 'Build step: Plan']) {
+    assert.ok(all.includes(kept), `the report keeps ${kept}:\n${all}`);
   }
-  assert.match(got.issue.title, /^Build failed at Preview run in Inspire 1\.5\.0$/);
-});
-
-test('allowText keeps only error codes with an underscore, labels, placeholders and registered templates, and turns every other span into one <text> (must-exclude)', () => {
-  const allow = (s) => allowText(s);
-  assert.equal(allow(PROSE), '<text>');
-  assert.equal(allow(`[PERMISSION_DENIED] ${PROSE}`), '[PERMISSION_DENIED] <text>');
-  assert.equal(allow('A column with name column_3 cannot be resolved in catalog_1.schema_1.table_2.'), '<text> column_3 <text> catalog_1.schema_1.table_2.');
-  assert.equal(allow('sent by [email] from /Workspace/[path]'), '<text> [email] <text> /Workspace/[path]');
-  assert.equal(allow('AED 4521 TIMEOUT'), '<text>', 'a short capital word without an underscore is not an error code');
-  assert.equal(allow(''), '');
-  const templates = allowTemplates(['Inspire has completed {phase}', 'Genie build round {n} of up to {n}', '{phase}: {text}'], ['plan', 'Preview run']);
-  assert.equal(allowText('Inspire has completed plan', templates), 'Inspire has completed plan');
-  assert.equal(allowText('Inspire has completed Ahmed', templates), '<text>', 'a slot outside the vocabulary is not a template match');
-  assert.equal(allowText('Genie build round 2 of up to 3', templates), 'Genie build round 2 of up to 3');
-  assert.equal(allowText('Preview run: owes 4521 UNRESOLVED_COLUMN', templates), 'Preview run: <text> UNRESOLVED_COLUMN');
-  assert.equal(allowText('Dubai: owes 4521', templates), '<text>');
-});
-
-const notebookSource = () => JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'agent', 'agent', 'dbx_inspire_ai_agent.ipynb'), 'utf8'))
-  .cells.filter((c) => c.cell_type === 'code').map((c) => [].concat(c.source).join('')).join('\n');
-const missingTemplates = (templates, source) => templates.filter((t) => {
-  const re = new RegExp(t.split(/\{(?:phase|n|text)\}/).map((f) => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\{[^}\\n]+\\}'));
-  return !re.test(source);
-});
-
-test('every agent message template the diagnostics keep is written by the agent notebook, so the allow-list never keeps text the agent does not write (must-fail)', () => {
-  const source = notebookSource();
-  assert.deepEqual(missingTemplates(AGENT_TEMPLATES, source), []);
-  assert.deepEqual(missingTemplates(['Inspire sold {phase} to {n}', 'Genie build round {n} of up to {n}'], source), ['Inspire sold {phase} to {n}']);
+  for (const gone of [EMAIL, FAKE_PAT, 'api.example.org', 'abc123', HOME, 'ana']) assert.ok(!all.includes(gone), `${gone} is scrubbed:\n${all}`);
 });
