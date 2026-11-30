@@ -82,8 +82,8 @@ test('denied: the workspace refuses the request, and the refusal is the reason',
   assert.deepEqual(strip(got), { sent: false, destinations: [], reason: 'PERMISSION_DENIED: you cannot request this securable' });
 });
 
-test('the API is unreachable for this App (missing scope): the check is not offered and the workspace message is kept', async () => {
-  const scopeMessage = "Provided OAuth token does not have required scopes: 'unity-catalog'";
+test('the API is unreachable for this App (missing scope): the check is not offered and the reason is plain, with no OAuth or ReqId text', async () => {
+  const scopeMessage = "Provided OAuth token does not have required scopes: 'unity-catalog' [ReqId: abc-123]";
   const refused = { ok: false, status: 403, data: { message: scopeMessage } };
   const { call } = fakeCall({
     'GET /api/3.0/rfa/destinations/catalog/main': refused,
@@ -92,7 +92,8 @@ test('the API is unreachable for this App (missing scope): the check is not offe
   });
   const check = await AR.checkAccessRequest({ call, who: WHO, statements: GRANTS });
   assert.equal(check.offered, false);
-  assert.equal(check.reason, scopeMessage);
+  assert.match(check.reason, /^Inspire cannot ask for access on your behalf here\. Ask the data owner/);
+  assert.doesNotMatch(check.reason, /OAuth|ReqId|scopes/);
 });
 
 test('an App grant is resolved to its service principal and sent as its own request, next to the person own request', async () => {
