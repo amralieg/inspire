@@ -7229,6 +7229,38 @@ def _metadata_rows(spark_session, query, args=None, logger=None, context="metada
     return _with_metadata_retries(spark_session, lambda: spark_session.sql(query).collect(), logger, context)
 
 
+# REQ-593e: the tables a run may read rows from, set once a metadata snapshot is loaded (None = no snapshot, no limit).
+INSPIRE_SNAPSHOT_TABLES = None
+
+
+class SnapshotSpark:
+    """The App read the run's metadata as the person (information_schema views, one snapshot file). Metadata SQL is answered from that
+    snapshot through temp views; SHOW and DESCRIBE, and any view the snapshot lacks, are refused so the job's own identity never lists a table."""
+    _VIEW = re.compile(r"(`[^`]+`|\w+)\s*\.\s*`?information_schema`?\s*\.\s*`?(\w+)`?", re.I)
+
+    def __init__(self, spark, snapshot):
+        self._spark, self._names = spark, {}
+        for index, (catalog, views) in enumerate(sorted((snapshot.get("catalogs") or {}).items())):
+            for view, body in views.items():
+                name = f"_inspire_snap_{index}_{view}"
+                ddl = ", ".join(f"`{column}` {kind}" for column, kind in body["columns"])
+                spark.createDataFrame([tuple(row) for row in body["rows"]], ddl).createOrReplaceTempView(name)
+                self._names[(catalog.lower(), view.lower())] = name
+
+    def sql(self, query, *args, **kwargs):
+        if re.match(r"\s*(SHOW|DESCRIBE|DESC)\b", query, re.I):
+            raise RuntimeError("not read: the metadata snapshot lists what this run may see")
+        def swap(match):
+            key = (match.group(1).strip("`").lower(), match.group(2).lower())
+            if key not in self._names:
+                raise RuntimeError(f"{key[0]}.information_schema.{key[1]} is not in the metadata snapshot")
+            return self._names[key]
+        return self._spark.sql(self._VIEW.sub(swap, query), *args, **kwargs)
+
+    def __getattr__(self, name):
+        return getattr(self._spark, name)
+
+
 def profile_column_parts(profile, name_of=None):
     """REQ-373: the evidence sentences one profile's columns read as. name_of names a column in the sentence (default: the column
     itself); a joined dataset passes a table-qualified name. Shared by the per-table lines and the joined-dataset line."""
@@ -8216,6 +8248,10 @@ class DeepEvidence:
         held = [t for t in (table if isinstance(table, (list, tuple)) else [table]) if self.is_policied(t)]
         if held:
             raise DeepEvidencePolicied(f"{held[0]} has a row filter or column mask, so Discover reads its metadata only")
+        outside = [t for t in (table if isinstance(table, (list, tuple)) else [table]) if INSPIRE_SNAPSHOT_TABLES is not None
+                   and str(t).count(".") == 2 and str(t).replace("`", "").lower() not in INSPIRE_SNAPSHOT_TABLES]
+        if outside:
+            raise DeepEvidencePolicied(f"{outside[0]} is not a table this run may read: the person cannot see it, or the App cannot read it")
         assert_scoped_reads(sql, f"{kind} on {table}", scopes)
         left = self.budget_left(budget)
         if left <= 0:
@@ -9784,8 +9820,11 @@ class DataLoader:
     # === MODIFIED: Added tables parameter + memory optimization features ===
     def __init__(self, catalogs: str, schemas: str, tables: str, logger: logging.Logger,
                  enable_two_pass=True, enable_column_sampling=True, streaming_batch_size=1000,
-                 max_parallelism=10, schema_timeout_seconds=900):
+                 max_parallelism=10, schema_timeout_seconds=900, metadata_snapshot=""):
         self.spark = SparkSession.builder.getOrCreate()
+        self.needs_access = []
+        if metadata_snapshot:
+            self._use_metadata_snapshot(metadata_snapshot)
         self.max_parallelism = max_parallelism  # For parallel schema discovery and column loading
         self.schema_timeout_seconds = schema_timeout_seconds  # Timeout per schema query (15 minutes)
         self.logger = logger
@@ -9958,6 +9997,29 @@ class DataLoader:
         self.current_table_idx = 0   # Current position in all_table_tuples (single-pass mode)
         self._tables_initialized = False
         self._size_analysis_complete = False
+
+    def _use_metadata_snapshot(self, path):
+        """REQ-593e: metadata comes from the snapshot the App read as the person. A table in it that the App's principal cannot read is listed in
+        needs_access (its metadata stays, its rows are never read); the rest are the only tables a data read may touch."""
+        global INSPIRE_SNAPSHOT_TABLES
+        with open(path, encoding="utf-8") as handle:
+            snapshot = json.load(handle)
+        self.spark = SnapshotSpark(self.spark, snapshot)
+        names = sorted({f"{row[0]}.{row[1]}.{row[2]}".lower() for views in snapshot["catalogs"].values()
+                        for row in (views.get("tables") or {}).get("rows", [])})
+        def readable(name):
+            try:
+                self.spark.sql(f"SELECT 1 FROM {inspire_quote_qualified_name(name)} LIMIT 0").collect()
+                return True
+            except SparkWorkCancelled:
+                raise
+            except Exception:
+                return False
+        with _SafeExecutorContext(max_workers=min(max(len(names), 1), METADATA_PARALLELISM), thread_name_prefix="snap_read", logger=self.logger, name="SnapshotReadable") as ctx:
+            checked = [future.result() for future in [ctx.submit(readable, name) for name in names]]
+        self.needs_access = [name for name, ok in zip(names, checked) if not ok]
+        INSPIRE_SNAPSHOT_TABLES = frozenset(name for name, ok in zip(names, checked) if ok)
+        self.logger.info(f"Metadata snapshot: {len(names)} tables, {len(self.needs_access)} need access for the App's principal")
 
     def _check_catalog_capability(self, catalog_name: str) -> bool:
         try:
@@ -39276,7 +39338,8 @@ class DatabricksInspire:
                         enable_column_sampling=True,    # Sample wide tables
                         streaming_batch_size=1000,      # Stream in chunks of 1000 tables
                         max_parallelism=self.scan_parallelism,
-                        schema_timeout_seconds=900      # 15 min timeout per schema
+                        schema_timeout_seconds=900,     # 15 min timeout per schema
+                        metadata_snapshot=self._implement_param("inspire_metadata_snapshot"),  # REQ-593e: metadata the App read as the person
                     )
                     self.data_loader.set_person_relationships(parse_person_relationships(kwargs.get("table_relationships", "")), parse_person_removed_relationships(kwargs.get("table_relationships", "")))
 
@@ -39938,6 +40001,9 @@ class DatabricksInspire:
             if getattr(self, "run_plan_end_reason", ""):
                 results["run_end_reason"] = self.run_plan_end_reason
             results["metadata_unavailable"] = metadata_report
+            needs_access = list(getattr(getattr(self, "data_loader", None), "needs_access", None) or [])
+            if needs_access:
+                results["needs_access"] = needs_access  # REQ-593e: tables the person sees and the App's principal cannot read; Request Access
             results["llm_endpoint_health"] = endpoint_health
             gate_drops = self._quality_gate_drop_list(results)
             if gate_drops:
