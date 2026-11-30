@@ -25,6 +25,19 @@ const SPEC = {
   outputs: { dashboard: true },
 };
 
+// RC1-W5-04: the context reads the session once for the whole catalogs, beside the other reads, not once more behind each of them.
+test('context reads the session at most twice and does not chain its independent reads', async () => {
+  const { app, state } = makeApp();
+  const srv = await listen(app);
+  try {
+    const got = await call(srv.url, `/api/inspire/implement/context?${Q}`, { headers: { 'x-forwarded-email': 'amr@x' } });
+    assert.equal(got.status, 200);
+    assert.ok(state.sessionReads <= 2, `the session was read ${state.sessionReads} times`);
+  } finally {
+    await srv.close();
+  }
+});
+
 test('context returns the use case, widgets and empty history', async () => {
   const { app } = makeApp();
   const srv = await listen(app);

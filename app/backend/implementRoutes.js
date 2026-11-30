@@ -709,11 +709,16 @@ function registerImplementRoutes(app, deps) {
       ]);
       if (!useCase) return res.status(404).json({ error: `No use case ${useCaseId} in this session.` });
       const latest = history[0] || null;
-      const ownSchema = latest ? null : await useCaseSchemaOf(req, warehouseId, `${catalog}.${schema}`, sid, useCaseId, session.business_name);
-      const { missing, app_unreadable: appUnreadable, policied } = await sourceVerdict(req, warehouseId, useCase, latest, q(req, 'result_table') || ownSchema?.table || '');
       const widgets = I.implementWidgets(history, useCase.genie_instruction || useCase.generate_genie_code_instruction || '');
       const assets = I.liveCarriedAssets(history);
-      const goneAssets = await goneMergeAssets(req, assets);
+      // RC1-W5-04: the session read for the whole catalogs ran twice, one after the other; one read now runs beside the own-schema probe and the carried-asset check.
+      const [ownSchema, goneAssets, wholeCatalogs] = await Promise.all([
+        latest ? null : useCaseSchemaOf(req, warehouseId, `${catalog}.${schema}`, sid, useCaseId, session.business_name),
+        goneMergeAssets(req, assets),
+        wholeCatalogsOf(req, warehouseId, catalog, schema, sid),
+      ]);
+      const verdict = await sourceVerdict(req, warehouseId, useCase, latest, q(req, 'result_table') || ownSchema?.table || '', { wholeCatalogs });
+      const { missing, app_unreadable: appUnreadable, policied } = verdict;
       const family = I.executionFamily(useCase.code_structure_mandate);
       res.json({
         session_id: sid,
@@ -738,7 +743,7 @@ function registerImplementRoutes(app, deps) {
         missing_tables: missing,
         // REQ-418: the source tables with a row filter or column mask; only these show the per-user identity choice in the build wizard.
         app_policy_tables: policied,
-        app_unreadable: displayOffer(appUnreadable, await wholeCatalogsOf(req, warehouseId, catalog, schema, sid)),
+        app_unreadable: displayOffer(appUnreadable, wholeCatalogs),
         own_schema: ownSchema,
       });
     } catch (err) {
@@ -1220,10 +1225,10 @@ function registerImplementRoutes(app, deps) {
     }
   }
 
-  async function sourceVerdict(req, warehouseId, useCase, latest, resultTable = '') {
+  async function sourceVerdict(req, warehouseId, useCase, latest, resultTable = '', scope = null) {
     const spec = latest && latest.spec_json;
     const withOutput = I.withResultTable(spec || {}, resultTable || (spec && spec.config && spec.config.result_table) || '');
-    return sourceAccess(req, warehouseId, I.checkedSourceTables(withOutput, I.useCaseTables(useCase || {})), 'build', await buildScopeOf(req, warehouseId));
+    return sourceAccess(req, warehouseId, I.checkedSourceTables(withOutput, I.useCaseTables(useCase || {})), 'build', scope || await buildScopeOf(req, warehouseId));
   }
 
   const NO_READS = { refusal: null, skipped: [], uncheckedWarnings: [] };

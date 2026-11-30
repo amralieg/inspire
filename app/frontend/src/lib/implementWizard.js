@@ -3090,6 +3090,11 @@ export function protectionChoices(stop) {
 
 export const APP_READ_ACTION = 'Let Inspire read these tables';
 
+// T-BLD-08c: samples.* cannot be granted on, so the person copies each table into a schema they own and picks the copy.
+export const samplesCopySql = (tables) => (tables || []).map((t) => `CREATE TABLE <your_catalog>.<your_schema>.${String(t).split('.').pop()} AS SELECT * FROM ${t};`).join('\n');
+
+export const SAMPLES_REFUSED_REASON = 'The sample tables cannot be shared with a build. Copy them into a schema you own on the Data step, pick your copy as the source, then build.';
+
 export const SOURCE_REFUSED_REASON = 'The App cannot read its sources yet, so the build cannot start. Grant access first, then build.';
 
 // REQ-593 C2: the tables the App cannot read go to Request Access (the data owner), never to a dead-end line. Built-in samples cannot be requested.

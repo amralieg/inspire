@@ -101,7 +101,7 @@ import {
   stepIndexOf,
   lostTablesText,
   missingSourcePick,
-  SOURCE_REFUSED_REASON,
+  SOURCE_REFUSED_REASON, SAMPLES_REFUSED_REASON,
   sourceRequestObjects,
   ACCESS_CHECKING,
   accessCheckingText, buildNowDefaultsText, dataCheckingText,
@@ -1656,7 +1656,7 @@ export default function ImplementWizard({
           </section>
         )}
 
-        {(appUnreadable || appGrant) && <AppReadAccess offer={appUnreadable} result={appGrant} busy={granting} onGrant={grantAppRead} />}
+        {stepId === 'data' && (appUnreadable || appGrant) && <AppReadAccess offer={appUnreadable} result={appGrant} busy={granting} onGrant={grantAppRead} />}
 
         {!(stepId === 'data' && mode === 'mvp' && sourcesFold) && foldLine('data', 'Source table', primaryChosen || 'not picked yet')}
         {stepId === 'data' && mode === 'mvp' && !isOpenSection('data') && <>{sourcesFold}{filtersFold}</>}
@@ -2497,7 +2497,7 @@ export default function ImplementWizard({
             {dataCheckAt > 0 && (
               <p data-data-progress="" className="absolute bottom-full end-0 mb-1 whitespace-nowrap text-xs text-text-secondary">{dataCheckingText(dataCheckSeconds)}</p>
             )}
-            {lastStep && checksBusy && (
+            {lastStep && checksBusy && !sourceAccessRefused && (
               <p data-access-progress="" className="absolute bottom-full end-0 mb-1 whitespace-nowrap text-xs text-text-secondary">{accessCheckingText(checkSeconds)}</p>
             )}
             {lastStep && (
@@ -3378,7 +3378,7 @@ function LayoutPreview({ layout, palette, theme }) {
 function SourceRefusal({ unread }) {
   return (
     <div className="flex flex-col items-end gap-1">
-      <p data-source-refused="" className="text-xs text-warning-fg">{SOURCE_REFUSED_REASON}</p>
+      <p data-source-refused="" className="text-xs text-warning-fg">{unread?.builtin?.length ? SAMPLES_REFUSED_REASON : SOURCE_REFUSED_REASON}</p>
       {sourceRequestObjects(unread).length > 0 && <RequestAccessBar objects={sourceRequestObjects(unread)} onSent={() => {}} />}
     </div>
   );
