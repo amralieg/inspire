@@ -7,9 +7,9 @@ const skipped = (name) => !name || name.toLowerCase() === 'system' || name.start
 
 // The one source of the scope numbers (scope step, classify): readable catalogs minus the skipped ones, with their schema and table counts.
 async function readCounts(query) {
-  const catalogs = await query('SELECT catalog_name FROM system.information_schema.catalogs');
-  const schemas = await query("SELECT catalog_name, COUNT(*) AS n FROM system.information_schema.schemata WHERE schema_name <> 'information_schema' GROUP BY catalog_name");
-  const tables = await query("SELECT table_catalog, COUNT(*) AS n FROM system.information_schema.tables WHERE table_schema <> 'information_schema' GROUP BY table_catalog");
+  const [catalogs, schemas, tables] = await Promise.all(['SELECT catalog_name FROM system.information_schema.catalogs',
+    "SELECT catalog_name, COUNT(*) AS n FROM system.information_schema.schemata WHERE schema_name <> 'information_schema' GROUP BY catalog_name",
+    "SELECT table_catalog, COUNT(*) AS n FROM system.information_schema.tables WHERE table_schema <> 'information_schema' GROUP BY table_catalog"].map((sql) => query(sql)));
   const by = (rows, key) => new Map(rows.map((r) => [text(r[key]), Number(r.n) || 0]));
   const s = by(schemas, 'catalog_name');
   const t = by(tables, 'table_catalog');

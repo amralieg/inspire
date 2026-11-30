@@ -91,8 +91,8 @@ async function classifyScope(deps, { catalogs: only = [], budgetMs = DEFAULT_BUD
   };
 
   // The catalogs and their table counts come from the scope step's own read (system and __ catalogs are not part of the scope).
-  const counted = new Map((await readCounts(async (sql) => (over() ? [] : deps.query(sql)))).map((c) => [c.name, c.tables]));
-  const listed = await deps.query('SELECT catalog_name, comment FROM system.information_schema.catalogs');
+  const [countRows, listed] = await Promise.all([readCounts(deps.query), deps.query('SELECT catalog_name, comment FROM system.information_schema.catalogs')]);
+  const counted = new Map(countRows.map((c) => [c.name, c.tables]));
   const wanted = new Set((only || []).map(text).filter(Boolean));
   const cats = listed.map((r) => ({ name: text(r.catalog_name), comment: sameLine(r.comment) })).filter((c) => counted.has(c.name) && (!wanted.size || wanted.has(c.name)));
 
