@@ -791,8 +791,9 @@ function storyPage(out, v, m, b, domain) {
     const rows = s.projection.map((y) => `<tr><td>${esc(T('value_year_n', { n: y.year }))}</td>${cell(y.low)}<td class="lk" dir="ltr">${b.html(y.likely)}</td>${cell(y.high)}</tr>`).join('');
     const table = `<table class="proj"><thead><tr><th>${esc(T('value_year'))}</th><th>${esc(T('value_low'))}</th><th>${esc(T('value_likely'))}</th><th>${esc(T('value_high'))}</th></tr></thead><tbody>${rows}</tbody></table>`;
     blocks.push(wrap(`<div class="pcard"><div class="phd"><h4>${esc(T('value_projection'))}</h4><div class="legend2">${legend}</div></div><div class="chart">${groups}</div>${table}</div>`,
-      46 + 220 + F.label * 1.5 + 8 + s.projection.length * (F.small * 1.5 + 10) + 30, true));
+      46 + F.label * 1.5 + 8 + s.projection.length * (F.small * 1.5 + 10) + 30, true));
   }
+  const pc = blocks.find((x) => x.grow);
   // Where the value comes from: each driver as a bar with its share and its formula in plain words.
   if (s.factors.length) {
     const rows = s.factors.map((f) => `<div class="drv"><div class="dh"><span class="dn">${b.html(f.name)}</span><span class="ds">${esc(f.share)}%</span></div><div class="track"><div class="fill" style="width:${Math.max(4, f.share)}%"></div></div>`
@@ -800,6 +801,8 @@ function storyPage(out, v, m, b, domain) {
     blocks.push(wrap(`<div class="dcard"><h4>${esc(T('value_source'))}</h4>${rows}</div>`,
       60 + s.factors.reduce((a, f) => a + 24 + 14 + (f.formula ? textH(f.formula, F.small, IN2, 1.45) + 4 : 0) + 14, 0)));
   }
+  // The chart takes the room the other blocks leave (220 px at most, 150 px at least, its CSS min-height), so the story spills only when its text cannot fit.
+  if (pc) pc.h += Math.max(150, Math.min(220, ROOM - head.h - blocks.reduce((a, x) => a + x.h, 0)));
   flow(out, 'story', { head, blocks, extra: { domain } });
 }
 
