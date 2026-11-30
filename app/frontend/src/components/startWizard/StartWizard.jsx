@@ -121,10 +121,47 @@ const joinsText = (joins, tables, loading) => {
   return `${kept.length ? kept.map(joinText).join(', ') : 'No joins kept'}${out ? ` (${out} removed)` : ''}`;
 };
 
-function ReviewStep({ draft, lp, tables, findPath, onEditStep }) {
+// RC3-W2b-04: the table count of what was ticked: a table is one, a schema its own count, a catalog its count from the scope counts.
+function useTableCount(apiFetch, warehouseId, picks) {
+  const [count, setCount] = useState(null);
+  const key = picks.join(',');
+  useEffect(() => {
+    let live = true;
+    const wh = encodeURIComponent(warehouseId || '');
+    const top = picks.filter((p) => !picks.some((o) => o !== p && p.startsWith(`${o}.`)));
+    const one = (p) => {
+      const [c, s, t] = p.split('.');
+      if (t) return Promise.resolve(1);
+      if (s) return apiFetch(`/api/tables/${encodeURIComponent(c)}/${encodeURIComponent(s)}?warehouse_id=${wh}`).then((d) => d.count ?? (d.tables || []).length);
+      return apiFetch(`/api/inspire/scope/counts?warehouse_id=${wh}`).then((d) => ((d.catalogs || []).find((x) => x.name === c) || {}).tables ?? NaN);
+    };
+    setCount(null);
+    if (top.length) Promise.all(top.map((p) => one(p).catch(() => NaN))).then((n) => { if (live) setCount(n.some(Number.isNaN) ? null : n.reduce((a, b) => a + b, 0)); });
+    return () => { live = false; };
+  }, [apiFetch, warehouseId, key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return count;
+}
+
+// RC3-W2b-06: the run check the launch makes, asked before Start so a warning (for example tables the App cannot read) shows while the person can still change the data.
+function useRunCheck(apiFetch, warehouseId, launchParams, on) {
+  const [lines, setLines] = useState([]);
+  const body = on ? JSON.stringify({ params: launchParams(), warehouse_id: warehouseId }) : '';
+  useEffect(() => {
+    let live = true;
+    setLines([]);
+    if (body) apiFetch('/api/run/check', { raise: false, method: 'POST', body }).then((c) => { if (live) setLines([c?.error, ...(Array.isArray(c?.warnings) ? c.warnings : [])].filter((x) => typeof x === 'string' && x)); }).catch(() => {});
+    return () => { live = false; };
+  }, [apiFetch, body]);
+  return lines;
+}
+
+function ReviewStep({ draft, lp, tables, findPath, onEditStep, apiFetch, warehouseId, launchParams }) {
+  const checked = useRunCheck(apiFetch, warehouseId, launchParams, !findPath && lp.hasData);
+  const count = useTableCount(apiFetch, warehouseId, findPath || !Array.isArray(draft.chosen) ? [] : draft.chosen);
+  const scope = lp.summary.scope ? `${lp.summary.scope}${count == null ? '' : `: ${count} table${count === 1 ? '' : 's'}`}` : 'Not set';
   const rows = [
     ['business', 'Business', draft.businessName || lp.business || 'Not set'],
-    ['data', 'Data', draft.dataChoice === DATA_FIND ? findText(draft.plan) : (lp.summary.scope || 'Not set')],
+    ['data', 'Data', draft.dataChoice === DATA_FIND ? findText(draft.plan) : scope],
     ...(tables.length > 1 ? [['joins', 'Joins', joinsText(draft.joins, tables, draft.joinsLoading)]] : []),
     ['goals', 'Goals', lp.summary.goals || 'none set'],
     ['settings', 'Settings', [lp.summary.discovery, lp.summary.quality].filter(Boolean).join(', ') || 'Default settings'],
@@ -132,6 +169,7 @@ function ReviewStep({ draft, lp, tables, findPath, onEditStep }) {
   return (
     <section data-wiz-step="review" className="space-y-4">
       <h3 className="text-base font-bold text-text-primary">Check and start</h3>
+      {checked.map((t) => <PlainMessage key={t} text={t} role="status" data-wiz-check="" className="text-sm text-warning-fg" />)}
       <dl className="divide-y divide-border rounded-lg border border-border">
         {rows.map(([id, label, value]) => (
           <div key={id} className="flex items-start gap-3 px-4 py-3">
@@ -161,6 +199,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   draftRef.current = draft;
   const setDraft = useCallback((patch) => setDraftState((d) => ({ ...d, ...(typeof patch === 'function' ? patch(d) : patch) })), []);
   const [index, setIndex] = useState(0);
+  const catalogCache = useRef({});
   const [ready, setReady] = useState({});
   const [lp, setLp] = useState({ business: '', hasData: false, profileId: '', launching: false, launchError: '', summary: {} });
   const [slot, setSlot] = useState(null);
@@ -283,7 +322,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const guidedDraft = useMemo(() => ({ ...draft, catalogs: Array.isArray(draft.scopeCatalogs) ? draft.scopeCatalogs : [] }), [draft]);
   // The Links step reads table names; draft.tables holds { name, comment }.
   const linksDraft = useMemo(() => ({ ...guidedDraft, tables: Array.isArray(draft.tables) ? draft.tables.map((t) => t.name) : draft.tables }), [guidedDraft, draft.tables]);
-  const stepProps = { draft, setDraft, settings, apiFetch, registerStart, launchParams, onEditStep };
+  const stepProps = { draft, setDraft, settings, apiFetch, registerStart, launchParams, onEditStep, catalogCache };
   const body = (() => {
     switch (step.id) {
       case 'start': return <StartStep draft={draft} setDraft={setDraft} onNoData={onNoData} />;
@@ -300,7 +339,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
       );
       case 'goals': return <SlotStep id="goals" title="What should the use cases aim for?" setSlot={setSlot} />;
       case 'settings': return <SlotStep id="settings" title="How should Inspire run?" setSlot={setSlot} />;
-      case 'review': return <ReviewStep draft={draft} lp={lp} tables={joinTables} findPath={findPath} onEditStep={onEditStep} />;
+      case 'review': return <ReviewStep draft={draft} lp={lp} tables={joinTables} findPath={findPath} onEditStep={onEditStep} apiFetch={apiFetch} warehouseId={settings.warehouseId} launchParams={launchParams} />;
       case 'usecases': return <MatchUseCasesStep {...stepProps} onReady={readyFor('usecases')} />;
       default: return null;
     }
@@ -312,8 +351,8 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const footer = (
     <>
       {error && <PlainMessage text={error} role="alert" data-wiz-error="" className="me-auto text-xs text-error-fg" />}
-      {busy && lp.labelProgress?.total > 0 && (
-        <span data-wiz-label-progress="" role="status" className="text-xs text-text-secondary">{lp.labelProgress.done >= lp.labelProgress.total ? 'Creating the run. This can take up to a minute.' : `Labelling tables: ${lp.labelProgress.done} of ${lp.labelProgress.total} tables`}</span>
+      {busy && (
+        <span data-wiz-label-progress="" role="status" className="text-xs text-text-secondary">{lp.labelProgress?.total > 0 && lp.labelProgress.done < lp.labelProgress.total ? `Labelling tables: ${lp.labelProgress.done} of ${lp.labelProgress.total} tables` : 'Creating the run. This can take up to a minute.'}</span>
       )}
       <Button variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
       <Button variant="secondary" onClick={() => setIndex((i) => Math.max(0, i - 1))} disabled={index === 0 || busy}>Back</Button>
