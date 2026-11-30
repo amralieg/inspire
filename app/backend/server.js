@@ -2464,13 +2464,14 @@ const LAUNCH_UNCHECKED_MESSAGE = 'Inspire could not check that you can read ever
 // SEC-03 (c23): the App lists a scope with its own token, so a table name from that list is shown to a person only when the person's own token can
 // get that table (list it). The rest is a count. A name the person's token cannot get is never in a message, a GRANT or an `unreadable` list.
 const NAME_CHECK_CEILING = 50;
-async function listableNames(req, names) {
+async function listableNames(req, names, owners = new Map()) {
   const person = forwardedTokenOf(req);
   if (!person || !names.length) return [];
   const checked = names.slice(0, NAME_CHECK_CEILING);
   const seen = await Promise.all(checked.map(async (name) => {
     try {
       const resp = await dbFetch(req.dbHost, person, `/api/2.1/unity-catalog/tables/${encodeURIComponent(name)}`);
+      if (resp.ok) owners.set(name, ((await resp.json().catch(() => null)) || {}).owner || '');
       return resp.ok;
     } catch {
       return false;
@@ -2487,10 +2488,11 @@ function countText(n) {
 async function lostTablesRefusal(req, lost, { why, message }) {
   const email = RP.forwardedPerson(req.headers);
   const all = [...lost].sort();
-  const shown = await listableNames(req, all);
+  const owners = new Map();
+  const shown = await listableNames(req, all, owners);
   const hiddenCount = all.length - shown.length;
   const permission = shown.length ? permissionRequired({ statements: readStatementsFor(shown, email || 'you'), principal: email || 'you', why: why(shown) }) : null;
-  return { status: 403, request: 'person', permissions: permission ? [permission] : [], message: message(shown, hiddenCount), unreadable: shown,
+  return { status: 403, request: 'person', permissions: permission ? [permission] : [], message: message(shown, hiddenCount, owners), unreadable: shown,
     ...(hiddenCount ? { unreadable_hidden: hiddenCount } : {}) };
 }
 
@@ -2557,8 +2559,9 @@ async function launcherReadRefusal(req, scope, { emptyScopeRefuses = false, laun
   if (!lost.length) return unchecked;
   return lostTablesRefusal(req, lost, {
     why: (names) => `Discover starts only while you can read ${names.join(', ')}, and you can no longer read ${names.length === 1 ? 'it' : 'them'}.`,
-    message: (names, hidden) => (names.length
-      ? `You can no longer read ${names.join(', ')}${hidden ? ` and ${countText(hidden)} more of this scope` : ''}, so the run did not start. Ask for access to ${names.length === 1 && !hidden ? 'it' : 'them'}, or take ${names.length === 1 && !hidden ? 'it' : 'them'} off your selection.`
+    message: (names, hidden, owners) => (names.length
+      ? `You can no longer read ${countText(names.length + hidden)} of this scope, so the run did not start. Take them off your selection, or ask the owner of each to grant you SELECT:\n`
+        + `${names.map((n) => `- ${n}${owners.get(n) ? ` (owner: ${owners.get(n)})` : ''}`).join('\n')}${hidden ? `\n- and ${countText(hidden)} more you cannot see` : ''}`
       : `You can no longer read ${countText(hidden)} of this scope, so the run did not start. Take the tables you cannot read off your selection, or ask whoever owns them for access.`) });
 }
 

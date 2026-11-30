@@ -310,10 +310,12 @@ test('a scope of more than 200 tables is checked in full: all readable launches,
     const one = await launch(url, { '01_uc_metadata': 'main.s' });
     assert.equal(one.status, 403, JSON.stringify(one.data));
     assert.match(one.data.error, /main\.s\.t100/);
+    // RC5-597-04: the tables are a list and each names who grants (its owner), not one sentence
+    assert.match(one.data.error, /\n- main\.s\.t100 \(owner: data\.owner@example\.com\)/);
     assert.deepEqual(launched(workspace), [], 'no job is created');
   }, { '/api/2.1/unity-catalog/tables': (call) => (denied(call) || listing(call)), '/api/2.0/sql/statements': (call) => (denied(call)
       || (/LIMIT 0/.test(String(call.body && call.body.statement)) ? [200, { status: { state: 'SUCCEEDED' }, manifest: { schema: { columns: [] } }, result: { data_array: [] } }] : null)),
-  '/api/2.1/unity-catalog/tables/main.s.t100': [200, { full_name: 'main.s.t100' }] });
+  '/api/2.1/unity-catalog/tables/main.s.t100': [200, { full_name: 'main.s.t100', owner: 'data.owner@example.com' }] });
 });
 
 test('a whole catalog list reads in pages of 1,000, skips the warehouse when Unity Catalog answered in full, and hides the internal __ catalogs (must-exclude)', async () => {
