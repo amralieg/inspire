@@ -2210,7 +2210,7 @@ export default function ResultsPage({
                   onSelectAll={(on) => setBulkPicked(on ? new Set(filteredUseCases.map((uc) => trackingIdOf(uc)).filter(Boolean)) : new Set())} />
               )}
 
-              {waitingBuild && <div className="fixed bottom-4 inset-x-4 z-50 mx-auto max-w-xl shadow-lg"><WaitingForAccess tables={waitingBuild.tables} onRetry={() => updateLiveApp(waitingBuild.uc)} /></div>}
+              {waitingBuild && <div className="fixed bottom-4 inset-x-4 z-50 mx-auto max-w-xl shadow-lg"><WaitingForAccess tables={waitingBuild.tables} onRetry={() => updateLiveApp(waitingBuild.uc).catch((err) => setError(err?.message || 'Could not update the live App.'))} /></div>}
               {demoRefusal && <DemoNote text={demoRefusal} className="fixed bottom-4 inset-x-4 z-50 mx-auto max-w-xl shadow-lg" />}
 
               {/* Use case cards — only this region scrolls; sidebar + filter bar stay visible */}
