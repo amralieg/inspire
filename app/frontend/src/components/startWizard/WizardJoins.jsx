@@ -63,7 +63,7 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
       if (cancelled && alive.current) return;
       const found = (d.suggestions || []).filter((s) => together(s.from.table, s.to.table));
       setJoins((prev) => ({ joins: mergeSuggestions(prev.joins, found, removedLinks), joinsLoading: false }));
-      if (!cancelled) setState({ status: 'done', error: '' });
+      if (!cancelled) setState({ status: 'done', error: '', unread: (d.unreadable || []).length });
     }).catch((e) => { if (!cancelled || !alive.current) setJoins({ joinsLoading: false }); if (!cancelled) setState({ status: 'error', error: e.message || 'The joins could not be read.' }); });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -106,7 +106,7 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
           <button type="button" className="font-semibold underline" onClick={() => setAttempt((n) => n + 1)}>Try again</button>
         </div>
       )}
-      {state.status === 'done' && kept.length === 0 && <p data-wiz-joins-none="" className="text-xs text-text-secondary">No joins suggested. Add one if your tables join.</p>}
+      {state.status === 'done' && kept.length === 0 && <p data-wiz-joins-none="" className="text-xs text-text-secondary">{state.unread ? 'No joins are suggested because the App cannot read the columns of some of these tables.' : 'No joins suggested.'} Add one if your tables join.</p>}
       {removed.length > 0 && (
         <div className="space-y-1">
           <p className="text-xs font-semibold text-text-secondary">Removed ({removed.length})</p>

@@ -133,7 +133,9 @@ function useTableCount(apiFetch, warehouseId, picks) {
       const [c, s, t] = p.split('.');
       if (t) return Promise.resolve(1);
       if (s) return apiFetch(`/api/tables/${encodeURIComponent(c)}/${encodeURIComponent(s)}?warehouse_id=${wh}`).then((d) => d.count ?? (d.tables || []).length);
-      return apiFetch(`/api/inspire/scope/counts?warehouse_id=${wh}`).then((d) => ((d.catalogs || []).find((x) => x.name === c) || {}).tables ?? NaN);
+      // a catalog the scope counts do not list (the built-in samples, or no counts) is added up from its schemas
+      return apiFetch(`/api/inspire/scope/counts?warehouse_id=${wh}`).then((d) => ((d.catalogs || []).find((x) => x.name === c) || {}).tables ?? NaN, () => NaN)
+        .then((n) => (Number.isNaN(n) ? apiFetch(`/api/catalogs/${encodeURIComponent(c)}/schemas?warehouse_id=${wh}`).then((d) => Promise.all((d.schemas || []).map((x) => one(`${c}.${x.name}`)))).then((a) => a.reduce((x, y) => x + y, 0)) : n));
     };
     setCount(null);
     if (top.length) Promise.all(top.map((p) => one(p).catch(() => NaN))).then((n) => { if (live) setCount(n.some(Number.isNaN) ? null : n.reduce((a, b) => a + b, 0)); });
