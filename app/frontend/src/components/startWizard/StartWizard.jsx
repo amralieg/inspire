@@ -168,8 +168,8 @@ const inSamples = (picks) => (picks || []).some((n) => n === 'samples' || n.star
 
 // RC6-DIS-01: the row filters and the use case label of the run, one line per table, read from the 17_table_scope text the launch sends.
 const SCOPE_OP_LABEL = Object.fromEntries(SCOPE_OPS.map((o) => [o.op, o.label]));
-function filterLines(text) {
-  const { scopes, label } = scopesFromObject((() => { try { return JSON.parse(text); } catch { return null; } })());
+function filterLines(scope) {
+  const { scopes, label } = scopesFromObject(scope);
   const lines = Object.entries(scopes).map(([table, e]) => [table, e.rows.filter((r) => !r.group).map((r) => `${r.column} ${SCOPE_OP_LABEL[r.op] || r.op} ${r.values.join(' and ')}`)])
     .filter(([, f]) => f.length).map(([table, f]) => `${table.split('.').pop()}: ${f.join('; ')}`);
   return { filters: lines.join('; '), label: label || '' };

@@ -51,7 +51,7 @@ import { leftOutLine, typeCheckBusyOf, unusableReasonOf } from '../lib/tableUsab
 import TypeCheckBusyTryAgain from '../components/TypeCheckBusyTryAgain';
 import ModalDialog from '../components/ModalDialog';
 import { sameSettings } from '../lib/businessProfiles';
-import { scopesFromObject, launchTableScopeText, filterValuesOf, labelAvailable, pickedTableNames, tableBrowseQuery, accessNeedOf, accessNeedText, INSPIRE_NEED_TITLE, MAX_ACCESS_OBJECTS, tableScopeOf, tableScopeSummary, usableRows } from '../lib/tableScope';
+import { scopesFromObject, launchTableScopeText, launchTableScope, filterValuesOf, labelAvailable, pickedTableNames, tableBrowseQuery, accessNeedOf, accessNeedText, INSPIRE_NEED_TITLE, MAX_ACCESS_OBJECTS, tableScopeOf, tableScopeSummary, usableRows } from '../lib/tableScope';
 import { launchRelationshipsText, restoredRelationshipList } from '../lib/tableRelationships';
 import { PlainMessage } from '../components/TechnicalDetails';
 import LatestRunBadge from '../components/LatestRunBadge';
@@ -1005,7 +1005,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const wizHasData = Boolean(params['01_uc_metadata']);
   const wizProfile = loadedProfile ? loadedProfile.profile_id : '';
   const wizOnState = wiz?.onState;
-  const wizTableScope = launchTableScopeText(tableScopes, scope, dataFilterLabel.on ? (dataFilterLabel.text ?? groupLabelOf(filterValuesOf(tableScopes, scopeTables))) : ''); // RC6-DIS-01: what Review lists
+  const wizTableScope = useMemo(() => launchTableScope(tableScopes, scope, dataFilterLabel.on ? (dataFilterLabel.text ?? groupLabelOf(filterValuesOf(tableScopes, scopeTables))) : ''), [tableScopes, scope, dataFilterLabel, scopeTables]); // RC6-DIS-01: what Review lists
   useEffect(() => {
     wizOnState?.({ business: wizBusiness, hasData: wizHasData, profileId: wizProfile, launching, launchError, labelProgress,
       summary: { tableScope: wizTableScope, quality: params['05_use_cases_quality'], discovery: params['03_discovery_type'], scope: params['01_uc_metadata'], goals: [params['06_business_domains'] && `Domains: ${params['06_business_domains']}`, params['07_business_priorities'] && `Priorities: ${params['07_business_priorities']}`, params['08_generation_instructions'] && 'Instructions set'].filter(Boolean).join('; ') }, tables: scopeTables });

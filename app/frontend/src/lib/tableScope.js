@@ -133,10 +133,15 @@ export function labelAvailable(scopes, pickedTables = []) {
   return Object.values(sentTableScopes(scopes, pickedTables)).some((entry) => entry.rows.some(isGroupRow));
 }
 
-export function serializeTableScopes(scopes, pickedTables = [], label = '') {
+// The table scope object a launch sends (as text, below); Review reads this object, so the browser never parses it back (RC6-DIS-01).
+export function tableScopeObject(scopes, pickedTables = [], label = '') {
   const out = sentTableScopes(scopes, pickedTables);
   const labelText = text(label);
   if (labelText && labelAvailable(scopes, pickedTables)) out[USE_CASE_LABEL_KEY] = labelText;
+  return out;
+}
+export function serializeTableScopes(scopes, pickedTables = [], label = '') {
+  const out = tableScopeObject(scopes, pickedTables, label);
   return Object.keys(out).length ? JSON.stringify(out) : '';
 }
 
@@ -145,6 +150,7 @@ export function serializeTableScopes(scopes, pickedTables = [], label = '') {
 export function launchTableScopeText(scopes, picks = {}, label = '') {
   return serializeTableScopes(scopes, pickedTableNames(scopes, picks), label);
 }
+export const launchTableScope = (scopes, picks = {}, label = '') => tableScopeObject(scopes, pickedTableNames(scopes, picks), label);
 
 // The values the label is prefilled from: the values of the "is" and "is one of" row filters on the picked tables.
 export function filterValuesOf(scopes, pickedTables = []) {
