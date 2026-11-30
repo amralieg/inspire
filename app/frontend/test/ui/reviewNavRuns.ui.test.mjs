@@ -227,8 +227,8 @@ test('RC3-W1b-04: Start lists runs newest first by the shown date and badges "La
   } finally { await ui.close(); }
 });
 
-// RC3-W1b-03 (T-G-03/T-G-04): the loading skeleton has the loaded page's width cap at 1920 and 2560, and says "Loading your runs" after 3 s.
-test('RC3-W1b-03: the Start skeleton keeps the page width cap and shows "Loading your runs" after 3 s', async () => {
+// RC3-W1b-03 (T-G-03/T-G-04): the loading skeleton has the loaded page's width cap at 1920 and 2560, and says "Loading your runs" at once (T-G-04).
+test('RC3-W1b-03: the Start skeleton keeps the page width cap and shows "Loading your runs" at once', async () => {
   let release;
   const gate = new Promise((resolve) => { release = resolve; });
   const mount = (app) => app.get('/api/inspire/sessions', async (_req, res) => { await gate; res.json({ sessions: MIXED, truncated: false }); });
@@ -237,7 +237,7 @@ test('RC3-W1b-03: the Start skeleton keeps the page width cap and shows "Loading
   try {
     const box = page.locator('.skeleton').first();
     await box.waitFor();
-    assert.equal(await page.getByText('Loading your runs').count(), 0, 'no text before 3 s');
+    assert.equal(await page.getByText('Loading your runs').count(), 1, 'the loading text shows at once (T-G-04: a spinner within 100 ms beside each wait text)');
     const widths = {};
     for (const w of [1920, 2560]) {
       await page.setViewportSize({ width: w, height: 1200 });
