@@ -170,7 +170,7 @@ def test_unprotected_sources_need_nothing(agent_ns):
 
 
 @pytest.mark.parametrize("outputs,fragment", [
-    ({"app": True, "app_access": "sp"}, "so it cannot read through its service principal"),
+    ({"app": True, "app_access": "sp"}, "so it cannot read with its own identity"),
     ({"app": True, "app_access": "user", "app_backend": "lakebase"}, "Lakebase does not carry Unity Catalog row filters"),
 ])
 def test_service_principal_or_lakebase_apps_over_protected_tables_are_refused(agent_ns, outputs, fragment):
@@ -274,7 +274,7 @@ def test_a_service_principal_app_over_a_protected_source_stops_before_the_notebo
     inst, context = _gate(agent_ns, ["owner"], outputs={"app_access": "sp"})
     with pytest.raises(agent_ns["ImplementStopped"]) as stop:
         inst._implement_source_protection(context["key"], context["spec"], context["use_case"], context["asset_status"], [])
-    assert "cannot read through its service principal" in str(stop.value)
+    assert "cannot read with its own identity" in str(stop.value)
     assert context["asset_status"]["protection"]["check"] is False
     assert any("[IMPLEMENT-PROTECTED-ACCESS FIRED]" in m for _, m in inst.logger.records)
 
@@ -304,7 +304,7 @@ def test_the_shell_refuses_service_principal_mode_over_protected_tables_and_chec
     assert shell_core.protected_problems(base) == []
     refused = shell_core.protected_problems(dict(base, auth="sp"))
     assert refused == [f"the App reads {SOURCE} (a row filter), so it must sign each viewer in as themselves: its auth must be user, "
-                       "because its service principal would show every viewer the rows and values only it may see"]
+                       "because the App would show every viewer the rows and values only it may see"]
     assert shell_core.protected_problems(dict(base, auth="sp", protected={})) == []
     assert shell_core.protected_problems(dict(base, protected=["x"])) != []
     assert shell_core.protected_problems(dict(base, protected={SOURCE: " "})) != []

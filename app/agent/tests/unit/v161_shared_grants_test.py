@@ -169,10 +169,10 @@ def test_a_page_leaving_a_hub_app_takes_back_the_service_principal_s_reads_of_it
         "the tables the host's page still reads, and the schema, stay readable"
     assert _puts(inst, perms) == [[{"user_name": "owner@example.com", "permission_level": "CAN_MANAGE"}]]
     assert _puts(inst, genie) == [[{"user_name": "owner@example.com", "permission_level": "CAN_MANAGE"}]], \
-        "the App no longer asks this use case's Genie Agent, so its service principal may no longer run it"
+        "the App no longer asks this use case's Genie Agent, so the App may no longer run it"
     assert "sales-desk" not in status["grants"]["app"]
     assert status["app"]["note"].count("Inspire took back the access it gave only@example.com") == 1
-    assert ("the App's service principal sp-7 no longer has the access Inspire gave it to main.inspire.churn_out, "
+    assert ("the App no longer has the access Inspire gave it to main.inspire.churn_out, "
             "main.inspire.churn_out_assumptions, main.inspire.churn_out_reasons and main.inspire.churn_out_summary, nor to the Genie Agent "
             "g1; its USE CATALOG and USE SCHEMA grants stay, because they open no data by themselves") in status["app"]["note"]
 

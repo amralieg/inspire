@@ -20,10 +20,10 @@ def test_a_gone_table_asks_for_a_swap_in_the_singular_and_the_plural(agent_ns):
         "each for a table with the same role or remove it")
 
 
-def test_an_unreadable_table_names_the_service_principal_and_its_grants_and_never_asks_for_a_swap(agent_ns):
+def test_an_unreadable_table_names_the_inspire_app_and_its_grants_and_never_asks_for_a_swap(agent_ns):
     text = agent_ns["implement_missing_tables_message"]([{"table": "main.s.b", "reason": "no read access"}], APP_ID, "inspire-app")
-    assert text == ("the preview cannot run because this run reads source tables as the service principal inspire-app "
-                    f"(application id {APP_ID}), which cannot read this source table. Ask your data owner of that table to grant "
+    assert text == ("the preview cannot run because this run reads source tables as the Inspire App (inspire-app), "
+                    "which cannot read this source table. Ask your data owner of that table to grant "
                     "USE CATALOG, USE SCHEMA and SELECT on it to that identity")
     assert "swap" not in text and "missing" not in text
     # REQ-260: the sentence names no GRANT; the exact statements are carried by the Discover permission entry
@@ -81,7 +81,7 @@ def test_the_preview_stops_on_an_unreadable_table_naming_the_run_identity_and_ke
         inst._implement_source_checks((5150, "N01-U01", 3), {}, {}, status)
     assert str(raised.value) == agent_ns["implement_missing_tables_message"](
         [{"table": "main.s.a", "reason": "not found"}, {"table": "main.s.b", "reason": "no read access"}], APP_ID, "inspire-app")
-    assert f"the service principal inspire-app (application id {APP_ID}), which cannot read this source table" in str(raised.value)
+    assert "the Inspire App (inspire-app), which cannot read this source table" in str(raised.value)
     assert [(m["table"], m["reason"]) for m in status["data"]["missing_tables"]] == [("main.s.a", "not found"),
                                                                                     ("main.s.b", "no read access")]
 
@@ -124,7 +124,7 @@ def test_discover_names_who_cannot_read_a_table_and_keeps_going_for_the_readable
     assert "main.s.orders" in evidence["profiles"] and "main.s.customers" not in evidence["profiles"]
     grants = (f"GRANT USE CATALOG ON CATALOG `main` TO `{APP_ID}`; GRANT USE SCHEMA ON SCHEMA `main`.`s` TO `{APP_ID}`; "
               f"GRANT SELECT ON SCHEMA `main`.`s` TO `{APP_ID}`")  # REQ-408: the dialog asks at schema level
-    reason = (f"Discover reads source tables as the service principal inspire-app (application id {APP_ID}), which cannot read "
+    reason = ("Discover reads source tables as the Inspire App (inspire-app), which cannot read "
               "this source table. Ask your data owner of that table to grant USE CATALOG, USE SCHEMA and SELECT on it to that identity")
     access = evidence["data_access"]
     assert access["tables_skipped"] == {"main.s.customers": "denied"}

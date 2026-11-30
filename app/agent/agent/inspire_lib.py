@@ -20176,8 +20176,8 @@ def inspire_identity_text(who, label="") -> str:
     if not _INSPIRE_APPLICATION_ID_RE.fullmatch(who):
         return who
     if label and label.lower() != who.lower():
-        return f"the service principal {label} (application id {who})"
-    return f"the service principal with application id {who}"
+        return f"the Inspire App ({label})"
+    return "the Inspire App"
 
 
 def inspire_read_grants(tables, who, per_schema: bool = False) -> list:
@@ -33363,7 +33363,7 @@ IMPLEMENT_UNDELIVERED_WORDS = {"app": "published", "dashboard": "published", "ge
 IMPLEMENT_SHORT_REASON_CHARS = 480
 IMPLEMENT_REASON_PATH = re.compile(r"(?:[\w.~@+-]*/){2,}[\w.@+-]*|(?<!\S)/[\w.@+-]+")
 IMPLEMENT_REASON_PRINCIPAL = re.compile(r"(service principal) `?(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{32}|\d{10,})`?(?=\s|,|$)", re.I)
-IMPLEMENT_APP_UNREAD_RE = re.compile(r"the App's service principal (?:\S+ )?could not be given read access to (\S+ source tables?), so Inspire did not deploy the App")
+IMPLEMENT_APP_UNREAD_RE = re.compile(r"the App could not be given read access to (\S+ source tables?), so Inspire did not deploy the App")
 IMPLEMENT_REASON_ID = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|\b[0-9a-f]{32}\b|\b\d{10,}\b", re.I)
 
 
@@ -33788,7 +33788,7 @@ def implement_access_gap_message(who: str, gaps, table: str = "the result table"
 
 
 def implement_app_write_warning(refused: str, who: str, reason: str) -> str:
-    return f"{IMPLEMENT_OUTPUT_LABELS['app']}: {refused} until its service principal {who} can read and change the result table. {reason}"
+    return f"{IMPLEMENT_OUTPUT_LABELS['app']}: {refused} until the App can read and change the result table. {reason}"
 
 
 def implement_app_access_message(table: str, gaps, me: str = "") -> str:
@@ -33798,7 +33798,7 @@ def implement_app_access_message(table: str, gaps, me: str = "") -> str:
     if gaps and all(g["privilege"] in IMPLEMENT_TRAVERSE_PRIVILEGES for g in gaps):
         shared = (f", or give all account users the same access, which "
                   f"{'opens' if one else 'open'} no data by {'itself' if one else 'themselves'}")
-    return (f"a new App could not read the result table: its service principal needs {'this access' if len(gaps) == 1 else 'these accesses'}, which not all "
+    return (f"a new App could not read the result table: the App needs {'this access' if len(gaps) == 1 else 'these accesses'}, which not all "
             f"account users have, and Inspire can grant {'it' if one else 'them'} only with MANAGE or ownership. "
             f"Ask your data owner to grant {'it' if one else 'them'} {places}: the commands are in Permission Required{shared}; or choose a result table in a catalog and schema Inspire manages")
 
@@ -33845,7 +33845,7 @@ def implement_app_unread_block(client_id: str, unread: dict) -> str:
         who = implement_owner_label(held.get("owner")) if held.get("owner") else "your data owner"
         refused = f" ({held['refused']})" if held.get("refused") else ""
         asks.append(f"for source table {index}{refused}, ask {who} to run: {'; '.join(held['grants'])}")
-    return (f"the App's service principal {client_id} could not be given read access to {inspire_plural(len(unread), 'source table')}, "
+    return (f"the App could not be given read access to {inspire_plural(len(unread), 'source table')}, "
             "so Inspire did not deploy the App, because it would answer with errors instead of data: " + "; ".join(asks)
             + ". Grant it, then build again")
 
@@ -34007,7 +34007,7 @@ def implement_abac_denied(error) -> bool:
 
 def implement_abac_denied_sentence(denial: dict) -> str:
     principal = str(denial.get("label") or denial.get("principal") or "").strip()
-    who = f"The App's service principal {principal}" if str(denial.get("principal") or "").lower().startswith("app-") else (principal or "The build")
+    who = (f"The App ({principal})" if principal else "The App") if str(denial.get("principal") or "").lower().startswith("app-") else (principal or "The build")
     line = f"{who} cannot read the access policies of the source table, so Inspire cannot tell whether the results keep them"
     if _implement_plain_table(denial["table"]).split(".")[0] in IMPLEMENT_BUILT_IN_CATALOGS:
         return (f"{line}. The source table is in the built-in samples catalog: "
@@ -34078,8 +34078,8 @@ def implement_protected_access_refusal(protected: dict, outputs) -> str:
         return ""
     named = inspire_plural(len(protected), "protected source table")
     if outputs.get("app_access") == "sp":
-        return (f"The App reads {named}, so it cannot read through its service principal: every viewer would see the rows and values "
-                "only the service principal may see. In Who uses the App, pick that each person signs in as themselves, then build again")
+        return (f"The App reads {named}, so it cannot read with its own identity: every viewer would see the rows and values "
+                "only the App may see. In Who uses the App, pick that each person signs in as themselves, then build again")
     if outputs.get("app_backend") == IMPLEMENT_APP_BACKENDS[0]:
         return (f"The App reads {named}, and Lakebase does not carry Unity Catalog row filters, column masks or ABAC policies to each "
                 "viewer. Pick Delta tables for the App, then build again")
@@ -48247,7 +48247,7 @@ Start your response with the CSV header line: use_case_id,domain
                 self._emit_missing_cards(final_consolidated_use_cases)
                 self._emit_pipeline_status(
                     stage_name="Review", step_name="Use Cases Review", sub_step_name="Dedup", status="ended_success",
-                    message=f"Dedup kept {len(final_consolidated_use_cases)} use cases",
+                    message=f"Dedup kept {inspire_plural(len(final_consolidated_use_cases), 'use case')}",
                     result_json={"final_use_cases": [{"id": str(uc.get("stream_id") or uc.get("No") or ""), "name": str(uc.get("Name") or "")}
                                                       for uc in final_consolidated_use_cases]})
                 InspireCandidateLedger.at(self, "advance", "Global Semantic Dedup", final_consolidated_use_cases, drop="overlapping")
@@ -69817,7 +69817,7 @@ class JobLauncher:
                     if "already exists" not in str(error).lower() and str(getattr(error, "error_code", "")) != "ALREADY_EXISTS":
                         raise
                 import time
-                self._implement_lakebase_until(held, f"the Lakebase role of the App's service principal {client_id}",
+                self._implement_lakebase_until(held, f"the Lakebase role of the App",
                                                time.time() + 300)
             schema, who = sql.Identifier(lakebase["schema"]), sql.Identifier(client_id)
             names = sorted(implement_lakebase_pg_names(lakebase["backend"]))
@@ -69828,7 +69828,7 @@ class JobLauncher:
             self._implement_grant("pipelines", lakebase["backend"]["pipeline_id"], [{"type": "service_principal", "name": client_id}],
                                   "CAN_RUN")
         except Exception as error:
-            refusal = self._implement_lakebase_refusal(error, "grant the App's service principal its Lakebase reads")
+            refusal = self._implement_lakebase_refusal(error, "grant the App its Lakebase reads")
             return refusal if refusal is not None else redact_error(error)[:500]
         return ""
 
@@ -70142,7 +70142,7 @@ class JobLauncher:
             found = self._implement_api("GET", "/api/2.0/workspace/get-status", query={"path": folder})
             self._implement_grant("directories", found["object_id"], [{"type": "service_principal", "name": client_id}], "CAN_MANAGE")
         except Exception as error:
-            return [f"{IMPLEMENT_OUTPUT_LABELS['app']}: people cannot set up alerts in it yet, because Inspire could not give its service principal CAN MANAGE on "
+            return [f"{IMPLEMENT_OUTPUT_LABELS['app']}: people cannot set up alerts in it yet, because Inspire could not give the App CAN MANAGE on "
                     f"the alerts folder {folder}: {redact_error(error)[:300]}. Give it CAN MANAGE on that folder, or "
                     f"{inspire_rebuild_action('the App')}"]
         return []
@@ -70881,7 +70881,7 @@ class JobLauncher:
         wanted = dict(spec["outputs"]["app_look"], auth=spec["outputs"]["app_access"])
         if settings.get("auth") == "sp" and wanted["auth"] == "user":
             raise ImplementBlocked(f"this use case shows each viewer only their own data, but the App {name} shows everyone the same "
-                                   "data through its service principal, so every viewer of the App would see all of this use case's "
+                                   "data with its own identity, so every viewer of the App would see all of this use case's "
                                    "data. Add it to an App where each viewer signs in as themselves, or build a new App for it")
         kept = [IMPLEMENT_APP_KEPT_WORDS[key] for key in ("auth", *IMPLEMENT_APP_LOOK_CHOICES) if settings.get(key) != wanted[key]]
         if kept:
@@ -71346,7 +71346,7 @@ class JobLauncher:
         missing = implement_app_missing_jobs(app.get("resources") or [], jobs)
         if missing:
             warnings.append(f"{IMPLEMENT_OUTPUT_LABELS['app']}: Refresh now cannot start a run of job {', '.join(missing)}, because Inspire could not give the "
-                            "App's service principal CAN MANAGE RUN on it" + (f": {problem}" if problem else "")
+                            "App CAN MANAGE RUN on it" + (f": {problem}" if problem else "")
                             + f". Give it CAN MANAGE RUN on the job, or {inspire_rebuild_action('the App')}")
         return app, not problem
 
@@ -71363,7 +71363,7 @@ class JobLauncher:
                                    + (f": {problem}" if problem else f" (it holds {', '.join(held) or 'none'})")
                                    + ". A workspace admin may limit the scopes Apps can use: ask them to allow these scopes, or choose "
                                    "a shared view for the App")
-        warnings.append(f"{IMPLEMENT_OUTPUT_LABELS['app']}: {app_name} reads data as its service principal now, but Inspire could not remove the user authorization "
+        warnings.append(f"{IMPLEMENT_OUTPUT_LABELS['app']}: {app_name} reads data as the App now, but Inspire could not remove the user authorization "
                         f"scopes {', '.join(held)} it held before" + (f": {problem}" if problem else "")
                         + ". Remove them under User authorization in the App's settings so it no longer asks people to let it act as them")
         return app
@@ -71418,7 +71418,7 @@ class JobLauncher:
             files, on_lakebase = scope_publish_rename(lakebase["delta_files"], publish_pairs), False
             warnings.append(implement_lakebase_fallback(reason, statement))
             if statement:
-                permissions.append(implement_permission_entry(client_id, [statement], "The App's service principal needs this access to read its Lakebase tables."))
+                permissions.append(implement_permission_entry(client_id, [statement], "The App needs this access to read its Lakebase tables."))
             self.logger.warning(f"[IMPLEMENT-LAKEBASE] {context['uc_id']}: {warnings[-1]}" + (f" (grant: {statement})" if statement else ""))
         try:
             app = self._implement_api("GET", f"/api/2.0/apps/{app_name}")
@@ -71533,7 +71533,7 @@ class JobLauncher:
                                    self._implement_grant("genie", space_id, [{"type": "service_principal", "name": client_id}], "CAN_RUN")
                                    or []]
                     except Exception as error:
-                        warnings.append(f"{IMPLEMENT_OUTPUT_LABELS['app']}: Ask Genie may fail because the App's service principal could not get CAN RUN on the "
+                        warnings.append(f"{IMPLEMENT_OUTPUT_LABELS['app']}: Ask Genie may fail because the App could not get CAN RUN on the "
                                         f"Genie Agent {space_id}: {redact_error(error)[:300]}. Give it CAN RUN on the Genie "
                                         f"Agent, or {inspire_rebuild_action('the App')}")
                 denied_scope = self._implement_app_principal_grants(client_id, views, context.get("reasons_view") or "", ran)
@@ -71552,7 +71552,7 @@ class JobLauncher:
                     if _implement_plain_table(table).lower() in guarded:
                         if table in decided and (chosen.get("app_options") or {}).get("decisions"):
                             warnings.append(f"{IMPLEMENT_OUTPUT_LABELS['app']}: each person records decisions on {table} as themselves, because it has "
-                                            f"{guarded[_implement_plain_table(table).lower()]} and the App's service principal may not "
+                                            f"{guarded[_implement_plain_table(table).lower()]} and the App may not "
                                             f"read it; each needs SELECT and MODIFY on {table}")
                             self.logger.warning(f"[IMPLEMENT-PROTECTED-WRITER FIRED] {context['uc_id']}: {warnings[-1]}")
                         continue
@@ -71579,9 +71579,9 @@ class JobLauncher:
             if getattr(self, "inspire_database", ""):
                 self._implement_ledger_access(self.inspire_database, "" if per_user else client_id, ran)
             if on_lakebase:
-                problem = self._implement_lakebase_grant(lakebase, client_id) if client_id else "the App has no service principal"
+                problem = self._implement_lakebase_grant(lakebase, client_id) if client_id else "the App has no identity"
                 if problem:
-                    to_delta(f"the App's service principal could not be given access to its Lakebase tables: {problem}", getattr(problem, "statement", ""))
+                    to_delta(f"the App could not be given access to its Lakebase tables: {problem}", getattr(problem, "statement", ""))
                 else:
                     copies = {"schema": lakebase.get("schema"), "tables": sorted(implement_lakebase_pg_names(lakebase.get("backend")))}
             touched = True
@@ -72092,7 +72092,7 @@ class JobLauncher:
         warnings = self._implement_app_write_access(table, client_id, self._implement_access_rows(table),
                                                     IMPLEMENT_READ_NEEDS + (IMPLEMENT_MODIFY_NEED,), IMPLEMENT_FEEDBACK_REFUSED, ran)
         if warnings and block:
-            raise ImplementBlocked(f"the App's service principal {client_id} could not be given read and report access to {table}, "
+            raise ImplementBlocked(f"the App could not be given read and report access to {table}, "
                                    f"so Inspire did not deploy the App, because people could not report issues: " + "; ".join(warnings))
         return warnings
 
@@ -72128,7 +72128,7 @@ class JobLauncher:
                     # ledger_grant_sqls writes "GRANT <privilege> ON TABLE <table> TO <principal>", so the word after GRANT is the privilege.
                     ran.append({"privilege": statement.split()[1], "level": "table", "object": table, "table": table})
         except Exception as error:
-            raise ImplementBlocked(f"the App's service principal could not get MODIFY on the value ledger {table}, so the App cannot "
+            raise ImplementBlocked(f"the App could not get MODIFY on the value ledger {table}, so the App cannot "
                                    f"count the values people save: {redact_error(error, '')[:300]}")
 
     def _implement_app_write_grants(self, result_table: str, client_id: str, options: dict, rows, ran: list = None,
@@ -72166,7 +72166,7 @@ class JobLauncher:
             try:
                 rows = self.spark.sql(inspire_existing_sql(len(named)), args={"c": catalog, "s": schema, **marks}).collect()
             except Exception as error:
-                warnings.append(f"{IMPLEMENT_OUTPUT_LABELS['app']}: Inspire could not list the output tables in {catalog}.{schema}, so the App's service principal may "
+                warnings.append(f"{IMPLEMENT_OUTPUT_LABELS['app']}: Inspire could not list the output tables in {catalog}.{schema}, so the App may "
                                 f"not read {implement_and_list([t for _n, t in named])}: {redact_error(error)[:300]}")
                 continue
             have = {str((r.asDict() if hasattr(r, "asDict") else r)["t"]).lower() for r in rows}
@@ -72614,7 +72614,7 @@ class JobLauncher:
         try:
             found = list(self.w_client.service_principals.list(filter=f'applicationId eq "{client_id}"'))
         except Exception as error:
-            self.logger.warning(f"[IMPLEMENT-ACCESS] the groups of the App's service principal {client_id} could not be read, so only "
+            self.logger.warning(f"[IMPLEMENT-ACCESS] the groups of the App could not be read, so only "
                                 f"its own grants count: {redact_error(error)[:300]}")
             return []
         return sorted({str(getattr(g, "display", "") or "") for sp in found[:1] for g in (getattr(sp, "groups", None) or [])} - {""})
@@ -73147,7 +73147,7 @@ class JobLauncher:
                                                              {"service_principal": sp}, own)
         if warnings:
             self.logger.warning(f"[IMPLEMENT-DELETE-GRANTS FIRED] {key[1]}: the App {app_name} is deleted, but Inspire could not take back "
-                                f"every grant it gave its service principal {sp} on this use case's schema: {'; '.join(warnings)}")
+                                f"every grant it gave the App {sp} on this use case's schema: {'; '.join(warnings)}")
         elif said:
             self.logger.info(f"[IMPLEMENT-DELETE-GRANTS FIRED] {key[1]}: {'; '.join(said)}")
         kept = (left or {}).get("sql") or []
@@ -73205,8 +73205,8 @@ class JobLauncher:
                 warnings, said = warnings + more, said + told
             elif needs.get("service_principal") and needs.get("departed"):
                 tables = implement_and_list(implement_companion_tables(needs["departed"]))
-                warnings.append(f"{IMPLEMENT_OUTPUT_LABELS['app']}: an older Inspire built this use case's page and kept no record of the grants it ran, so the App's "
-                                f"service principal {needs['service_principal']} may still read {tables}; check its grants on them")
+                warnings.append(f"{IMPLEMENT_OUTPUT_LABELS['app']}: an older Inspire built this use case's page and kept no record of the grants it ran, so the App "
+                                f"may still read {tables}; check its grants on them")
         sp = record.get("service_principal") or {}
         left = record if (record.get("people") or sp.get("sql") or sp.get("genie") or (sp.get("lakebase") or {}).get("tables")) else None
         return {"warnings": warnings, "said": said, "left": left, "record": record}
@@ -73299,7 +73299,7 @@ class JobLauncher:
             if env is None:
                 env = self._implement_lakebase_ready(time.time() + IMPLEMENT_LAKEBASE_TIMEOUT_S)
         except Exception as error:
-            return [], list(names), [f"{IMPLEMENT_OUTPUT_LABELS['app']}: Inspire could not reach Lakebase, so the App's service principal {client_id} may still read the "
+            return [], list(names), [f"{IMPLEMENT_OUTPUT_LABELS['app']}: Inspire could not reach Lakebase, so the App may still read the "
                                      f"Lakebase copies {implement_and_list(names)}: {redact_error(error)[:300]}"]
         for name in names:
             statement = implement_lakebase_select_sql("REVOKE", [name], client_id)
@@ -73311,7 +73311,7 @@ class JobLauncher:
                     gone.append(name)
                     continue
                 failed.append(name)
-                warnings.append(f"{IMPLEMENT_OUTPUT_LABELS['app']}: removing the App's read access to the Lakebase copy {name} failed, so its service principal may still read that "
+                warnings.append(f"{IMPLEMENT_OUTPUT_LABELS['app']}: removing the App's read access to the Lakebase copy {name} failed, so the App may still read that "
                                 f"copy: {self._implement_lakebase_reason(error, 'revoke the Lakebase reads of the App')}")
         return gone, failed, warnings
 
@@ -73335,7 +73335,7 @@ class JobLauncher:
             return [], [], None
         tables, spaces, unread = self._implement_app_needs(needs.get("pages") or [], needs.get("settings") or {})
         if unread:
-            return ([f"{IMPLEMENT_OUTPUT_LABELS['app']}: Inspire could not read the Genie Agent {unread} that the App {app_name} asks, so its service principal {sp} "
+            return ([f"{IMPLEMENT_OUTPUT_LABELS['app']}: Inspire could not read the Genie Agent {unread} that the App {app_name} asks, so the App {sp} "
                      "keeps the access Inspire gave it for this use case"], [], record)
         warnings, gone, spaces_gone, failed = [], [], [], {"name": sp, "sql": [], "genie": []}
         needed_schemas = {implement_grant_schema({"level": "table", "table": t}) for t in tables}
@@ -73357,7 +73357,7 @@ class JobLauncher:
                     gone += [what] if what not in gone else []
                     continue
                 failed["sql"].append(grant)
-                warnings.append(f"{IMPLEMENT_OUTPUT_LABELS['app']}: removing the App's access to {what} failed, so its service principal may still use it: "
+                warnings.append(f"{IMPLEMENT_OUTPUT_LABELS['app']}: removing the App's access to {what} failed, so the App may still use it: "
                                 f"{redact_error(error)[:300]}")
         for grant in record.get("genie") or []:
             space_id = str(grant.get("space_id") or "")
@@ -73374,13 +73374,13 @@ class JobLauncher:
                 if implement_is_not_found(error):
                     continue
                 failed["genie"].append(grant)
-                warnings.append(f"{IMPLEMENT_OUTPUT_LABELS['app']}: Inspire could not take back CAN RUN on the Genie Agent {space_id} from the App's service principal "
+                warnings.append(f"{IMPLEMENT_OUTPUT_LABELS['app']}: Inspire could not take back CAN RUN on the Genie Agent {space_id} from the App "
                                 f"{sp}: {redact_error(error)[:300]}")
         said = []
         if gone or spaces_gone:
             what = (f"to {implement_and_list(sorted(gone))}" if gone else "")
             what += ((", nor " if gone else "") + f"to the Genie Agent {implement_and_list(spaces_gone)}") if spaces_gone else ""
-            said.append(f"the App's service principal {sp} no longer has the access Inspire gave it {what}"
+            said.append(f"the App no longer has the access Inspire gave it {what}"
                         + ("; its USE CATALOG and USE SCHEMA grants stay, because they open no data by themselves" if kept_use else ""))
         copies = record.get("lakebase") if isinstance(record.get("lakebase"), dict) else {}
         if copies:
@@ -73390,7 +73390,7 @@ class JobLauncher:
             warnings += more
             failed["lakebase"] = {"schema": copies.get("schema"), "tables": missed}
             if lost:
-                said.append(f"the App's service principal {sp} no longer reads the Lakebase copies {implement_and_list(sorted(lost))}; its "
+                said.append(f"the App no longer reads the Lakebase copies {implement_and_list(sorted(lost))}; its "
                             "USAGE on the Lakebase schema stays, because it opens no data by itself")
         return warnings, said, failed
 
@@ -73586,7 +73586,7 @@ class JobLauncher:
             return []
         return [f"{IMPLEMENT_OUTPUT_LABELS['app']}: Inspire could not hand {app_name} to use case {heir['use_case_id']}, so it still names this use case as its owner: "
                 f"{problem}. {inspire_rebuild_action('use case ' + str(heir['use_case_id']), first=True)} to hand it over" if heir else
-                f"{IMPLEMENT_OUTPUT_LABELS['app']}: its service principal may still start runs of this use case's job: {problem}. Remove the job from the App's "
+                f"{IMPLEMENT_OUTPUT_LABELS['app']}: the App may still start runs of this use case's job: {problem}. Remove the job from the App's "
                 "resources"]
 
     def _generate_genie_instructions_and_notebooks(self, all_use_cases: list, full_schema_details: list,

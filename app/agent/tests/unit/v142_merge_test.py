@@ -313,7 +313,7 @@ def test_a_user_app_with_two_viewers_grants_both_and_lists_the_one_refused_grant
     # 9A boundary: the audience is granted the App's scope view only; the source table the pages read directly is never granted to a viewer.
     assert [s for s in attempts if "`orders`" in s and "example.com`" in s] == [], "no raw source grant to the audience (9A boundary)"
     assert [s for s in attempts if "sp-7" in s and "orders_scope" in s] == [], \
-        "the App's service principal is never granted a Data Filters view by a per-user App (its feedback table grant is the existing per-user path)"
+        "the App is never granted a Data Filters view by a per-user App (its feedback table grant is the existing per-user path)"
     entries = context["permissions"]
     assert [(e["principal"], e["statements"]) for e in entries] == [("bob@example.com", [refused])], entries
 
@@ -374,7 +374,7 @@ def test_a_sensitive_use_case_is_never_merged_into_a_service_principal_app(agent
     with pytest.raises(_blocked(agent_ns)) as raised:
         inst._implement_app(context, None)
     assert str(raised.value) == ("this use case shows each viewer only their own data, but the App sales-desk shows everyone the same data "
-                                 "through its service principal, so every viewer of the App would see all of this use case's data. Add "
+                                 "with its own identity, so every viewer of the App would see all of this use case's data. Add "
                                  "it to an App where each viewer signs in as themselves, or build a new App for it")
     assert "label" not in seen and seen["deployed"] == []
     per_user = _host_files(agent_ns, tmp_path, auth="user")
@@ -487,7 +487,7 @@ def test_a_page_joining_a_hub_keeps_its_own_genie_agent_and_never_changes_the_hu
     assert settings["genie"] == {"space_id": "gA", "title": "Sales questions"}, "the hub keeps the Genie Agent of its first page"
     assert ours["genie"]["space_id"] == "gB" and ours["genie_note"] == ""
     assert "genie" not in json.loads(files["pages/n01_u07.json"])
-    assert space_id == "gB", "the App's service principal gets CAN RUN on this page's own Genie Agent"
+    assert space_id == "gB", "the App gets CAN RUN on this page's own Genie Agent"
     assert [c[:2] for c in calls if "/genie/" in c[1]] == [("GET", "/api/2.0/genie/spaces/gB")] and smoked == [], \
         "no other use case's tables go into any Genie Agent: the page only reads its own for the questions Ask Genie suggests"
     assert fields["_asset"] == {"merged_into": "sales-desk", "page": "n01_u01_s5150"}

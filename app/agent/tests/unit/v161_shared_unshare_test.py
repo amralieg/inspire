@@ -138,7 +138,7 @@ def test_the_app_service_principal_loses_its_lakebase_reads_of_a_departed_pages_
     assert ran == ['REVOKE SELECT ON TABLE "sales_desk"."n01_u01__t_aaaa1111" FROM "sp-7"'], \
         "the copy the remaining page reads keeps its grant; a copy already removed has nothing left to take back"
     assert warnings == [] and left["lakebase"]["tables"] == []
-    assert said == ["the App's service principal sp-7 no longer reads the Lakebase copies sales_desk.n01_u01__t_aaaa1111 and "
+    assert said == ["the App no longer reads the Lakebase copies sales_desk.n01_u01__t_aaaa1111 and "
                     f"{gone}; its USAGE on the Lakebase schema stays, because it opens no data by itself"]
 
     def denied(env, statements):
