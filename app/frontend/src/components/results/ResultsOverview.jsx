@@ -119,7 +119,7 @@ function OverviewDocuments({
   );
 }
 
-const PANELS = [{ id: 'story', label: 'Story' }, { id: 'documents', label: 'Assets' }];
+const PANELS = [{ id: 'story', label: 'Story' }, { id: 'documents', label: 'Documents' }];
 
 /** The Overview of Results (C28, REQ-568): a left panel with Story (the business and value content, `children`) and Documents. The run's outcome strip sits above both. */
 export default function ResultsOverview({ panel, onPanel, outcomeBar, children, ...documents }) {
