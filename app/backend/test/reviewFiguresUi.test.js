@@ -72,7 +72,7 @@ test('the figures of a run come from the portfolio, else from the run list overv
   assert.equal(F.runFiguresOf({ session_id: '43' }, portfolio), null);
   assert.equal(F.runFiguresOf({ session_id: '43', usecase_overview: { total: 'x' } }, null), null);
   assert.deepEqual(F.runFigureParts(portfolio.sessions[42]), ['1 use case', '1 domain', '1 subdomain', '0 Best of Best', '1 live asset'], 'REQ-595b: a started MVP that is not live is not counted as built');
-  assert.deepEqual(F.runFigureParts({ mvps_started: 2, mvps_live: 0, mvps_failed: 2 }), ['2 builds stopped'], 'REQ-595b: two failed builds never read as 2 MVPs');
+  assert.deepEqual(F.runFigureParts({ use_cases: 3, domains: 1, mvps_started: 2, mvps_live: 0, mvps_failed: 2 }), ['3 use cases', '1 domain', '2 builds stopped'], 'REQ-595b: two failed builds never read as 2 MVPs');
   assert.deepEqual(F.runFigureParts({ use_cases: 7, domains: 2 }), ['7 use cases', '2 domains']);
   assert.deepEqual(F.runFigureParts(null), []);
   assert.equal(F.scoreText(4.56), '4.6');
