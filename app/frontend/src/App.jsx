@@ -13,6 +13,7 @@ import ShowcaseBar from './components/ShowcaseBar';
 import { FRAME, RESULTS_FRAME } from './lib/layout';
 import { BOOT_TIMEOUT_TEXT, bootRead, makeApiFetch } from './lib/apiClient';
 import { sessionSucceeded } from './lib/monitorState';
+import { runBusiness } from './lib/reviewFigures';
 import { PlainMessage } from './components/TechnicalDetails';
 import { showcaseSettings, showcasesFrom, staysInShowcase } from './lib/showcase';
 import PermissionHost from './components/PermissionHost';
@@ -509,16 +510,30 @@ export default function App() {
   const canLaunch = true;
   const canMonitor = inDemo || Boolean(sessionId || runId);
   const [hasResults, setHasResults] = useState(null);
+  const [runs, setRuns] = useState([]);
+  const [userName, setUserName] = useState('');
   const { token: apiToken, databricksHost: apiHost, inspireDatabase: apiDb, warehouseId: apiWh } = settings;
   useEffect(() => {
     if (inDemo || !apiDb || !apiWh || page === 'loading' || page === 'setup') return undefined;
     let cancelled = false;
     const q = new URLSearchParams({ inspire_database: apiDb, warehouse_id: apiWh, all: '1' });
     makeApiFetch({ token: apiToken, databricksHost: apiHost })(`/api/inspire/sessions?${q}`)
-      .then((data) => { if (!cancelled) setHasResults((data?.sessions || []).some(sessionSucceeded)); })
+      .then((data) => { if (!cancelled) { setRuns(data?.sessions || []); setHasResults((data?.sessions || []).some(sessionSucceeded)); } })
       .catch(() => { if (!cancelled) setHasResults(false); });
     return () => { cancelled = true; };
   }, [inDemo, apiToken, apiHost, apiDb, apiWh, page]);
+  const booting = page === 'loading' || page === 'setup';
+  useEffect(() => {
+    if (inDemo || booting) return undefined;
+    let cancelled = false;
+    makeApiFetch({ token: apiToken, databricksHost: apiHost })('/api/me', { raise: false })
+      .then((me) => { if (!cancelled) setUserName(me?.person?.displayName || me?.person?.username || ''); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [inDemo, apiToken, apiHost, booting]);
+  // The open run's business shows in the header on Review and Build only.
+  const headerRunId = page === REVIEW_TAB ? reviewSid || sessionId : page === BUILD_TAB ? implementSessionId : null;
+  const runName = headerRunId ? runBusiness(runs.find((r) => String(r.session_id) === String(headerRunId))) : '';
   const canResults = inDemo || hasResults === true;
   // The steps appear once the saved-run check has answered, so Review and Run never flash locked for a person who has finished runs.
   const navReady = inDemo || hasResults !== null || !apiDb || !apiWh;
@@ -544,6 +559,8 @@ export default function App() {
           navReady={navReady}
           canImplement={Boolean(implementSessionId)}
           releaseTag={releaseTag}
+          runName={runName}
+          userName={userName}
         />
       )}
       {!bare && inDemo && page !== 'landing' && (

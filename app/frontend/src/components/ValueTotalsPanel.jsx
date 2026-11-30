@@ -175,12 +175,12 @@ export function RunValuePanel({ run, useCases, nameOf, onRow }) {
 }
 
 // All runs: reply = C6 without session_id: { runs, all, truncated }. REQ-487: the number only, no per-run list.
-export function AllRunsValuePanel({ reply }) {
+export function AllRunsValuePanel({ reply, total = 0 }) {
   const all = reply.all || { totals: [] };
   return (
     <section aria-label="Value across runs" data-value-all-panel="" data-value-overall="" className="mb-4 rounded-xl border border-border bg-surface p-4">
       <h2 className="text-base font-bold text-text-primary">Business value across all runs</h2>
-      {reply.truncated && <p className="text-[12px] text-text-secondary">{`Showing the newest ${reply.cap || (reply.runs || []).length} runs only.`}</p>}
+      {reply.truncated && total > (reply.cap || (reply.runs || []).length) && <p className="text-[12px] text-text-secondary">{`Showing the newest ${reply.cap || (reply.runs || []).length} of ${total} runs`}</p>}
       <div className="mt-3 flex flex-wrap items-start gap-4">
         <TotalBox label="ALL RUNS" totals={all.totals || []} sub={statusCounts(all.n_calculated ?? 0, all.n_estimated ?? 0)} />
         <div className="min-w-0 flex-1">

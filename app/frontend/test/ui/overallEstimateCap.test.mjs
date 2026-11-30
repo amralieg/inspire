@@ -22,11 +22,11 @@ rmSync(dir, { recursive: true, force: true });
 // FX-34 (REQ-448, W16 D2): the one Start value panel is AllRunsValuePanel (OverallValue is gone); it says when it covers the newest runs only.
 const RUN_VALUE = { totals: [{ currency: 'AED', amount: 12000, calculated: 9000, estimated: 3000 }], n: 2, n_calculated: 1, n_estimated: 1, n_measured: 0, n_none: 0, n_shared: 0 };
 const REPLY = { runs: [{ session_id: '42', name: 'Run', ...RUN_VALUE, run_value: RUN_VALUE }], all: RUN_VALUE, cap: 20 };
-const render = (props) => bundle.renderToStaticMarkup(bundle.createElement(bundle.AllRunsValuePanel, { reply: { ...REPLY, ...props } }));
+const render = (props) => bundle.renderToStaticMarkup(bundle.createElement(bundle.AllRunsValuePanel, { total: 25, reply: { ...REPLY, ...props } }));
 
 test('when the panel covers the latest runs only, it says so', () => {
   const html = render({ truncated: true });
-  assert.match(html, /Showing the newest 20 runs only/);
+  assert.match(html, /Showing the newest 20 of 25 runs/);
 });
 
 test('when every run is covered, the panel names no cap', () => {

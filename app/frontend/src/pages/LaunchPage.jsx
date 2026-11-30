@@ -1936,7 +1936,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="text-xs font-semibold text-text-primary truncate">{business}</span>
-                            <LatestRunBadge session={s} latest={latestIds.has(String(s.session_id))} />
+                            <LatestRunBadge session={s} latest={latestIds.has(String(s.session_id))} business={runBusiness(s)} />
                             <span className="text-xs font-mono text-text-tertiary bg-bg-subtle px-1.5 py-0.5 rounded border border-border shrink-0">
                               {sidStr}
                             </span>

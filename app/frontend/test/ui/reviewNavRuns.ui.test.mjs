@@ -2,7 +2,7 @@
 // D14 Latest Run badge on the newest run; D15 list newest first with the Start count; D17 selection resets when the run changes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { closeBrowser, openUi, toView } from './uiSupport.mjs';
+import { closeBrowser, openUi, toView, totalsQueryMissing } from './uiSupport.mjs';
 import { REVIEW_SESSIONS, REVIEW_STATE } from './reviewFixtures.js';
 
 test.after(closeBrowser);
@@ -95,6 +95,13 @@ const asRuns = async (page) => {
   return runs;
 };
 
+const asRunsAny = async (page) => {
+  await heading(page).getByRole('button', { name: 'Change run' }).click();
+  const runs = page.getByRole('group', { name: 'Runs' });
+  await runs.locator('[data-run]').first().waitFor();
+  return runs;
+};
+
 test('D14 and D15: Change run lists the runs newest first and the Latest Run badge sits on the newest run', async () => {
   const ui = await open({ ...REVIEW_STATE, sessions: MIXED });
   const { page } = ui;
@@ -171,4 +178,75 @@ test('RC0-1-05: Start puts Latest Run on the business\'s newest run by the dates
   } finally {
     await ui.close();
   }
+});
+
+// RC3-W1b-02 (T-SET-06): the Change run heading counts every listed run, its status breakdown is the Home chip's, and the "newest 20 of N" note shows only when the totals are cut.
+test('RC3-W1b-02: Change run counts all listed runs with the Home status breakdown; the newest-20 note names N and shows only past 20', async () => {
+  const mix = (n) => Array.from({ length: n }, (_v, i) => full(String(i === 0 ? 42 : 300 + i), `Biz ${i}`, `2026-11-${String(1 + (i % 28)).padStart(2, '0')}T10:00:00Z`, [1, 1],
+    i % 5 === 4 ? { processing_status: 'failed' } : i % 7 === 6 ? { completed_percent: 40, completed_on: null } : {}));
+  for (const [n, cut] of [[25, true], [12, false]]) {
+    const many = mix(n);
+    const mount = (app) => app.get('/api/inspire/value/totals', (req, res) => totalsQueryMissing(req, res) || res.json(req.query.session_id
+      ? { run: { totals: [], n: 0, n_calculated: 0, n_estimated: 0, n_none: 0, by_verb: [] }, use_cases: {} }
+      : { runs: [], all: { totals: [{ currency: 'USD', amount: 1e6, calculated: 1e6, estimated: 0 }], n_calculated: 1, n_estimated: 0 }, truncated: cut, cap: 20 }));
+    const state = { ...REVIEW_STATE, sessions: many };
+    const start = await openUi('choose', state, '', { mount });
+    let chip;
+    try {
+      await start.page.getByText(/\d+ completed/).first().waitFor();
+      chip = /(\d+ completed[^\n]*)/.exec(await start.page.locator('body').innerText())[1].trim();
+    } finally { await start.close(); }
+    const ui = await open(state, { mount });
+    try {
+      const runs = await asRunsAny(ui.page);
+      assert.equal((await runs.getByRole('heading').innerText()).replace(/\s+/g, ' ').trim(), `RUNS (${n})`);
+      assert.equal(await runs.locator('[data-run]').count(), n);
+      assert.equal((await runs.locator('[data-run-counts-line]').innerText()).trim(), chip, 'the breakdown is the Home chip');
+      const note = ui.page.locator('[data-value-all-panel]').getByText(/Showing the newest/);
+      if (cut) assert.equal((await note.innerText()).trim(), `Showing the newest 20 of ${n} runs`);
+      else assert.equal(await note.count(), 0);
+    } finally { await ui.close(); }
+  }
+});
+
+// RC3-W1b-04 (T-SET-03): Start lists the previous runs newest first by the date each card shows, and the badge names its business.
+test('RC3-W1b-04: Start lists runs newest first by the shown date and badges "Latest for <business>"', async () => {
+  const sessions = [
+    full('401', 'Alpha Co', '2026-11-25T10:00:00Z', [2, 2], { last_updated: '2026-11-29T10:00:00Z' }),
+    full('402', 'Beta Co', '2026-11-26T10:00:00Z', [1, 1]),
+    full('403', 'Alpha Co', '2026-11-27T10:00:00Z', [2, 1]),
+    full('404', 'Gamma Co', '2026-11-24T10:00:00Z', [1, 1]),
+  ];
+  const ui = await openUi('choose', { ...REVIEW_STATE, sessions });
+  try {
+    await ui.page.locator('[data-run="401"]').waitFor();
+    const order = await ui.page.locator('[data-run]').evaluateAll((els) => els.map((el) => el.getAttribute('data-run')));
+    assert.deepEqual(order, ['403', '402', '401', '404']);
+    const badges = await ui.page.locator('[data-latest-run]').evaluateAll((els) => els.map((el) => `${el.closest('[data-run]').getAttribute('data-run')}:${el.textContent.trim()}`));
+    assert.deepEqual(badges, ['403:Latest for Alpha Co']);
+  } finally { await ui.close(); }
+});
+
+// RC3-W1b-03 (T-G-03/T-G-04): the loading skeleton has the loaded page's width cap at 1920 and 2560, and says "Loading your runs" after 3 s.
+test('RC3-W1b-03: the Start skeleton keeps the page width cap and shows "Loading your runs" after 3 s', async () => {
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const mount = (app) => app.get('/api/inspire/sessions', async (_req, res) => { await gate; res.json({ sessions: MIXED, truncated: false }); });
+  const ui = await openUi('choose', REVIEW_STATE, '', { mount });
+  const { page } = ui;
+  try {
+    const box = page.locator('.skeleton').first();
+    await box.waitFor();
+    assert.equal(await page.getByText('Loading your runs').count(), 0, 'no text before 3 s');
+    const widths = {};
+    for (const w of [1920, 2560]) {
+      await page.setViewportSize({ width: w, height: 1200 });
+      widths[w] = await page.locator('[data-runs-loading]').evaluate((el) => Math.round(el.getBoundingClientRect().width));
+    }
+    assert.deepEqual(widths, { 1920: 1440, 2560: 1440 }, 'the skeleton column is the loaded 1440 px column');
+    await page.getByText('Loading your runs').waitFor({ timeout: 6000 });
+    release();
+    await page.locator('[data-run="104"]').waitFor();
+    assert.equal(await page.getByText('Loading your runs').count(), 0);
+  } finally { release(); await ui.close(); }
 });

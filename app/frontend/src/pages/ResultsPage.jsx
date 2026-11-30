@@ -134,7 +134,7 @@ import ResultsOverview from '../components/results/ResultsOverview';
 import { pendingKindsFor } from '../lib/candidates';
 import RunOutcomeBar from '../components/results/RunOutcomeBar';
 import DocViewer from '../components/DocViewer';
-import { sessionFailed, sessionFinished, sessionSucceeded } from '../lib/monitorState';
+import { sessionCountsLine, sessionFailed, sessionFinished, sessionSucceeded } from '../lib/monitorState';
 import { useStrategyDocument } from '../lib/strategyDoc';
 import { placeholderWords } from '../lib/placeholderWords';
 import { reducedMotion } from '../lib/motion';
@@ -1454,11 +1454,12 @@ export default function ResultsPage({
             {/* Session list (button-style) */}
             {sessions.length > 0 && (
               <>
-              {allTotals?.all && <AllRunsValuePanel reply={allTotals} />}
+              {allTotals?.all && <AllRunsValuePanel reply={allTotals} total={sessions.length} />}
               <div className="space-y-2" role="group" aria-label="Runs">
                 <h2 className="text-xs font-semibold text-text-secondary uppercase tracking-[0.18em]">
                   Runs ({sessions.length})
                 </h2>
+                <p data-run-counts-line="" className="text-caption text-text-secondary">{sessionCountsLine(sessions, Date.now())}</p>
                 {runsNewestFirst(sessions).map((s) => {
                   const selected =
                     String(selectedSessionId) === String(s.session_id);

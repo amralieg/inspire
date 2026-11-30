@@ -16,7 +16,7 @@ import { useValueRead } from '../lib/useValueLedger';
 import { makeApiFetch, requestHeaders, responseError } from '../lib/apiClient';
 import { saveBlob } from '../lib/download';
 import { profileFileName, profileFileText } from '../lib/businessProfiles';
-import { buildFilterOf, portfolioCard, runAverageScore, runCounts, runLabel, runFilterText, runSearchHit, runsOfCard, latestRunIds } from '../lib/reviewFigures';
+import { buildFilterOf, portfolioCard, runAverageScore, runCounts, runLabel, runFilterText, runSearchHit, runsOfCard, runsNewestFirst, latestRunIds, runBusiness } from '../lib/reviewFigures';
 import { sessionCountsLine, sessionStatus } from '../lib/monitorState';
 import { compareUseCaseRank, computeHighPriorityCount, nameOfUseCase, qualityBarCountsOf } from '../lib/useCaseFields';
 import { PlainMessage } from '../components/TechnicalDetails';
@@ -172,6 +172,12 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
   const [wizardOpen, setWizardOpen] = useState(false);
   const { token, databricksHost, warehouseId, inspireDatabase, showcase = '' } = settings;
   const [loading, setLoading] = useState(true);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!loading) return undefined;
+    const t = setTimeout(() => setSlow(true), 3000);
+    return () => clearTimeout(t);
+  }, [loading]);
   const [sessions, setSessions] = useState([]);
   const [loadedAt, setLoadedAt] = useState(null);
   const [truncated, setTruncated] = useState(false);
@@ -299,7 +305,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
     }
   };
 
-  const byFilter = runFilter ? runsOfCard(runFilter, sessions, portfolio) : sessions;
+  const byFilter = runsNewestFirst(runFilter ? runsOfCard(runFilter, sessions, portfolio) : sessions);
   // REQ-575: the search reads the run name and every use case title the list carries; each hit keeps the titles it matched.
   const hits = new Map();
   const latestIds = latestRunIds(sessions);
@@ -314,7 +320,8 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
   if (loading) {
     return (
       <div className="min-h-[calc(100vh-64px)] flex items-start justify-center pt-12 pb-16 px-6">
-        <div className="w-full space-y-6">
+        <div data-runs-loading="" className="mx-auto w-full max-w-[1440px] space-y-6">
+          {slow && <p role="status" className="text-center text-sm text-text-secondary">Loading your runs</p>}
           <div className="text-center space-y-3">
             <div className="skeleton w-40 h-5 mx-auto rounded-full" />
             <div className="skeleton w-64 h-9 mx-auto rounded-lg" />
@@ -407,7 +414,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
         <div className="flex justify-start">{startButton}</div>
 
         {anyRunValue(allTotals) && <ValueDisclaimer />}
-        {allTotals?.all && showValue && <AllRunsValuePanel reply={allTotals} />}
+        {allTotals?.all && showValue && <AllRunsValuePanel reply={allTotals} total={sessions.length} />}
         {inspireDatabase && warehouseId && (
           <PortfolioCards portfolio={portfolio} error={portfolioError} sessions={sessions} active={runFilter} onCard={openCard} />
         )}
@@ -526,7 +533,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                     <div className="flex-1 min-w-0">
                       <p className="flex items-center gap-2 min-w-0">
                         <span dir="auto" className="text-base font-semibold text-text-primary truncate">{name}</span>
-                        <LatestRunBadge session={session} latest={latestIds.has(String(session.session_id))} />
+                        <LatestRunBadge session={session} latest={latestIds.has(String(session.session_id))} business={runBusiness(session)} />
                       </p>
                       {description && (
                         <p className="text-xs text-text-secondary truncate mt-0.5">{description}</p>
