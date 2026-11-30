@@ -818,3 +818,152 @@ test('the installer gives the Inspire App the user scopes its own routes read wi
   assert.deepEqual(out.unread.apps, [['POST', '/api/2.0/apps', { name: 'inspire-ai', description: 'Inspire AI v1.3.0', user_api_scopes: inspire }]],
     'a deploy step that runs without the notebook scopes still asks for the scopes the route table needs');
 });
+
+// REQ-593 L7c: one "Inspire builder" service principal, found or created, usable by the App, its application id in the App's env.
+const BUILDER_PROBE = String.raw`${INSTALLER_LOADER}
+import ast, os, sys, types, urllib.parse
+path = sys.argv[1]
+tree = ast.parse(open(path, encoding="utf-8").read())
+wanted = {"step_create_app_and_find_sp", "_is_own_service_principal", "_create_app", "_apply_user_scopes", "_scope_refused", "_merged_scopes",
+          "_app_url", "_noted_app_url", "ensure_builder_service_principal", "allow_builder_run_as"}
+consts = {"INSPIRE_APP_OWN_SCOPES", "USER_SCOPES_REFUSED"}
+module = ast.Module(body=[n for n in tree.body if (isinstance(n, ast.FunctionDef) and n.name in wanted)
+                          or (isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id in consts for t in n.targets))], type_ignores=[])
+written = []
+ns = {"os": os, "urllib": urllib, "print": lambda *a, **k: None, "time": types.SimpleNamespace(sleep=lambda s: None),
+      "write_app_yaml_deploy": lambda *a: written.append(a) or "env: written\n"}
+load_installer(tree, module.body, ns, path)
+app = {"compute_status": {"state": "ACTIVE"}, "url": "https://app", "service_principal_client_id": "SPNEW", "service_principal_name": "app-sp"}
+RULES = {"name": "accounts/ACC1/servicePrincipals/BUILDERAPP/ruleSets/default", "etag": "e1",
+         "grant_rules": [{"principals": ["users/pat@example.com"], "role": "roles/servicePrincipal.manager"}]}
+def run(existing):
+    calls = []
+    def api(method, url, body=None):
+        calls.append((method, url, body))
+        if method == "POST" and url.endswith("/ServicePrincipals"):
+            return types.SimpleNamespace(status_code=201, json=lambda: {"id": "55", "applicationId": "BUILDERAPP", "displayName": body["displayName"]}, text="")
+        return types.SimpleNamespace(status_code=200, json=lambda: {"url": "https://app"}, text="")
+    def api_get(url):
+        if url == "/api/2.0/apps/inspire-ai":
+            return app
+        if url.startswith("/api/2.0/preview/accounts/access-control/rule-sets?"):
+            assert urllib.parse.quote("accounts/ACC1/servicePrincipals/BUILDERAPP/ruleSets/default", safe="") in url, url
+            return RULES
+        if "ServicePrincipals?filter=applicationId" in url:
+            return {"Resources": [{"id": "1"}]}
+        if "ServicePrincipals?filter=displayName" in url:
+            assert "Inspire builder" in url, url
+            return {"Resources": [{"id": "55", "applicationId": "BUILDERAPP", "displayName": "Inspire builder"}] if existing else []}
+        return {"Resources": []}
+    written.clear()
+    ctx = {"api": api, "api_get": api_get, "SOURCE_FOLDER": "/W/b", "INSPIRE_DB": "main._inspire", "WAREHOUSE_ID": "wh", "NOTEBOOK_PATH": "/S/nb",
+           "SP_NAME": "inspire-ai-sp", "APP_NAME": "inspire-ai", "CATALOG": "main", "RELEASE_VERSION": "v1.3.0", "ACCOUNT_ID": "ACC1"}
+    ns["step_create_app_and_find_sp"](ctx)
+    assert ctx.get("BUILDER_SP_APP_ID") == "BUILDERAPP", ctx
+    return calls
+for existing in (False, True):
+    calls = run(existing)
+    creates = [c for c in calls if c[0] == "POST" and c[1].endswith("/ServicePrincipals")]
+    assert len(creates) == (0 if existing else 1), creates
+    if creates:
+        assert creates[0][2]["displayName"] == "Inspire builder", creates
+    env = written[0][7] or {}
+    assert env.get("INSPIRE_BUILDER_SP_ID") == "BUILDERAPP", written[0]
+    # REQ-593 L7e: the servicePrincipal.user role is set through the rule-sets API (PUT with the etag), keeping the rules already there.
+    assert not [c for c in calls if "permissions/service-principals" in c[1]], calls
+    puts = [c for c in calls if c[0] == "PUT" and c[1] == "/api/2.0/preview/accounts/access-control/rule-sets"]
+    assert len(puts) == 1, calls
+    rule_set = puts[0][2]["rule_set"]
+    assert puts[0][2]["name"] == RULES["name"] and rule_set["name"] == RULES["name"] and rule_set["etag"] == "e1", puts
+    assert rule_set["grant_rules"] == RULES["grant_rules"] + [{"principals": ["servicePrincipals/SPNEW"], "role": "roles/servicePrincipal.user"}], puts
+print("ok")
+`;
+
+test('the installer finds or creates one Inspire builder service principal, lets the App use it, and writes its application id to the App env (REQ-593)', (t) => {
+  if (spawnSync('python3', ['--version']).status !== 0) {
+    t.skip('python3 is not installed');
+    return;
+  }
+  const run = spawnSync('python3', ['-c', BUILDER_PROBE, INSTALLER], { encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr || run.stdout);
+  assert.equal(run.stdout.trim().split('\n').pop(), 'ok');
+});
+
+// REQ-593 L7i: the builder id reaches the deployed app.yaml only when the run_as grant went through; the account id comes from the notebook context tag.
+const RUNAS_GATE_PROBE = BUILDER_PROBE.split('for existing in')[0]
+  .replace('return types.SimpleNamespace(status_code=200, json=lambda: {"url": "https://app"}, text="")',
+           'return types.SimpleNamespace(status_code=(403 if (method == "PUT" and "rule-sets" in url and REFUSE[0]) else 200), json=lambda: {"url": "https://app"}, text="refused")')
+  .replace('written = []', 'written = []\nREFUSE = [False]')
+  .replace('wanted = {', 'wanted = {"_account_id", "_error_words", ')
+  .replace('ns = {"os": os,', 'tags = {"accountId": "TAGACC"}\nclass Opt:\n    def __init__(s, v): s.v = v\n    def get(s):\n        if s.v is None: raise ValueError("None.get")\n        return s.v\ndbutils = types.SimpleNamespace(notebook=types.SimpleNamespace(entry_point=types.SimpleNamespace(getDbutils=lambda: types.SimpleNamespace(notebook=lambda: types.SimpleNamespace(getContext=lambda: types.SimpleNamespace(tags=lambda: types.SimpleNamespace(get=lambda k: Opt(tags.get(k))))))))) \nns = {"dbutils": dbutils, "os": os,') + String.raw`
+cfg = lambda acc: types.SimpleNamespace(account_id=acc)
+os.environ.pop("DATABRICKS_ACCOUNT_ID", None)
+assert ns["_account_id"](types.SimpleNamespace(config=cfg(""))) == "TAGACC"
+tags.clear()
+assert ns["_account_id"](types.SimpleNamespace(config=cfg("CFG"))) == "CFG"
+os.environ["DATABRICKS_ACCOUNT_ID"] = "ENV"
+assert ns["_account_id"](types.SimpleNamespace(config=cfg(""))) == "ENV"
+del ns["dbutils"]
+assert ns["_account_id"](types.SimpleNamespace(config=cfg(""))) == "ENV", "no dbutils (tests) skips the tag"
+for refuse in (True, False):
+    REFUSE[0] = refuse
+    run(True)
+    env = written[-1][7] or {}
+    assert ("INSPIRE_BUILDER_SP_ID" in env) == (not refuse), (refuse, written)
+# REQ-593 L7i: the App's service principal not found, so the grant is never tried: the deployed env must not carry the builder id.
+REFUSE[0] = False
+app["service_principal_client_id"] = ""
+run(True)
+assert "INSPIRE_BUILDER_SP_ID" not in (written[-1][7] or {}), written
+print("ok")
+`;
+
+test('the App env carries the builder id only when the run_as grant went through, and the account id is read from the notebook context tag (REQ-593)', (t) => {
+  if (spawnSync('python3', ['--version']).status !== 0) {
+    t.skip('python3 is not installed');
+    return;
+  }
+  const run = spawnSync('python3', ['-c', RUNAS_GATE_PROBE, INSTALLER], { encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr || run.stdout);
+  assert.equal(run.stdout.trim().split('\n').pop(), 'ok');
+});
+
+// REQ-593 L7e: the installer gives the builder what the build job needs, and a refusal warns without stopping the install.
+const BUILDER_GRANT_PROBE = String.raw`${INSTALLER_LOADER}
+import ast, os, sys, types
+path = sys.argv[1]
+tree = ast.parse(open(path, encoding="utf-8").read())
+module = ast.Module(body=[n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_grant_builder"], type_ignores=[])
+sql, calls, shared = [], [], []
+ns = {"print": lambda *a, **k: None,
+      "_grant_error": lambda w, wh, s: sql.append(s) or ("PERMISSION_DENIED" if "MODIFY" in s else ""),
+      "_shared_output_access": lambda api, nb, sp: shared.append((nb, sp)) or (True, "ok")}
+load_installer(tree, module.body, ns, path)
+def api(method, url, body=None):
+    calls.append((method, url, body))
+    return types.SimpleNamespace(status_code=200, text="")
+ctx = {"BUILDER_SP_APP_ID": "BUILDERAPP", "WAREHOUSE_ID": "wh", "CATALOG": "main", "SCHEMA": "inspire", "w": object(), "api": api, "NOTEBOOK_PATH": "/S/nb"}
+ns["_grant_builder"](ctx)
+bt = chr(96)
+q = lambda *n: ".".join(bt + x + bt for x in n)
+want = [f"GRANT {p} ON {o} TO {q('BUILDERAPP')}" for p, o in
+        [("USE CATALOG", "CATALOG " + q("main")), ("USE SCHEMA", "SCHEMA " + q("main", "inspire")), ("CREATE TABLE", "SCHEMA " + q("main", "inspire")),
+         ("MODIFY", "SCHEMA " + q("main", "inspire")), ("SELECT", "SCHEMA " + q("main", "inspire"))]]
+assert sorted(sql) == sorted(want), sql
+assert calls == [("PATCH", "/api/2.0/permissions/sql/warehouses/wh", {"access_control_list": [{"service_principal_name": "BUILDERAPP", "permission_level": "CAN_USE"}]})], calls
+assert shared == [("/S/nb", "BUILDERAPP")], shared
+sql.clear(); calls.clear()
+ns["_grant_builder"]({**ctx, "BUILDER_SP_APP_ID": ""})
+assert not sql and not calls, "no builder, no grants"
+print("ok")
+`;
+
+test('the installer grants the builder the catalog, schema, warehouse and output folder access a build needs, and a refused grant only warns (REQ-593)', (t) => {
+  if (spawnSync('python3', ['--version']).status !== 0) {
+    t.skip('python3 is not installed');
+    return;
+  }
+  const run = spawnSync('python3', ['-c', BUILDER_GRANT_PROBE, INSTALLER], { encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr || run.stdout);
+  assert.equal(run.stdout.trim().split('\n').pop(), 'ok');
+});
