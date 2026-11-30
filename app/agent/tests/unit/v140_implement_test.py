@@ -2978,7 +2978,7 @@ def test_sharing_gives_run_on_the_alert(agent_ns):
     inst._implement_api = lambda method, path, body=None, query=None: calls.append((method, path, body)) or {}
     spec = _spec(agent_ns, outputs={**VALID["outputs"], **ALERT})[0]
     assert inst._implement_share("N01-U01", "main.inspire.churn_out", spec, {"alert": "al-1", "dashboard": "d1"}, None) == []
-    acl = {"access_control_list": [{"group_name": "planners", "permission_level": "CAN_RUN"}]}
+    acl = {"access_control_list": [{"group_name": "planners", "permission_level": "CAN_RUN"}, {"group_name": "users", "permission_level": "CAN_RUN"}]}
     use = {"access_control_list": [{"group_name": "planners", "permission_level": "CAN_USE"}]}
     assert _patches(calls) == [("PATCH", "/api/2.0/permissions/dashboards/d1", acl), ("PATCH", "/api/2.0/permissions/alertsv2/al-1", acl),
                                ("PATCH", "/api/2.0/permissions/sql/warehouses/wh1", use)]
@@ -2994,10 +2994,10 @@ def test_sharing_gives_view_on_the_job_so_its_run_links_open(agent_ns):
     inst._implement_api = lambda method, path, body=None, query=None: calls.append((method, path, body)) or {}
     spec = _spec(agent_ns)[0]
     assert inst._implement_share("N01-U01", "main.inspire.churn_out", spec, {"dashboard": "d1"}, 77) == []
-    view = {"access_control_list": [{"group_name": "planners", "permission_level": "CAN_VIEW"}]}
+    view = {"access_control_list": [{"group_name": "planners", "permission_level": "CAN_VIEW"}, {"group_name": "users", "permission_level": "CAN_VIEW"}]}
     assert ("PATCH", "/api/2.0/permissions/jobs/77", view) in calls
     assert ("PATCH", "/api/2.0/permissions/dashboards/d1",
-            {"access_control_list": [{"group_name": "planners", "permission_level": "CAN_RUN"}]}) in calls and len(_patches(calls)) == 3
+            {"access_control_list": [{"group_name": "planners", "permission_level": "CAN_RUN"}, {"group_name": "users", "permission_level": "CAN_RUN"}]}) in calls and len(_patches(calls)) == 3
     calls.clear()
     assert inst._implement_share("N01-U01", "main.inspire.churn_out", spec, {"dashboard": "d1"}, None) == []
     assert [path for _, path, _ in _patches(calls)] == ["/api/2.0/permissions/dashboards/d1", "/api/2.0/permissions/sql/warehouses/wh1"]
@@ -3013,7 +3013,8 @@ def test_sharing_gives_view_on_the_job_so_its_run_links_open(agent_ns):
     warnings = inst._implement_share("N01-U01", "main.inspire.churn_out", spec, {"dashboard": "d1"}, 77)
     assert warnings == ["Sharing the job: PERMISSION_DENIED: not the job owner"]
     assert [path for _, path, _ in _patches(calls)] == ["/api/2.0/permissions/dashboards/d1", "/api/2.0/permissions/sql/warehouses/wh1"]
-    assert inst._implement_share("N01-U01", "main.inspire.churn_out", dict(spec, sharing={"principals": []}), {"dashboard": "d1"}, 77) == []
+    assert inst._implement_share("N01-U01", "main.inspire.churn_out", dict(spec, sharing={"principals": []}), {"dashboard": "d1"}, 77) == [
+        "Sharing the job: PERMISSION_DENIED: not the job owner"], "with no principals the job still gets the users group, which this owner denies"
 
 
 def test_sharing_gives_use_on_this_use_cases_app_only(agent_ns):
@@ -3031,7 +3032,7 @@ def test_sharing_gives_use_on_this_use_cases_app_only(agent_ns):
         patched = [path for method, path, _ in calls if method == "PATCH"]
         if shared:
             assert warnings == [] and patched == ["/api/2.0/permissions/apps/churn-desk"]
-            assert calls[-1][2] == {"access_control_list": [{"group_name": "planners", "permission_level": "CAN_USE"}]}
+            assert calls[-1][2] == {"access_control_list": [{"group_name": "planners", "permission_level": "CAN_USE"}, {"group_name": "users", "permission_level": "CAN_USE"}]}
         else:
             assert warnings == ["Sharing App: churn-desk is no longer this use case's App, so Inspire did not share it"]
             assert patched == [], "an App that is no longer this use case's gets no permission change"
@@ -3067,7 +3068,7 @@ def test_sharing_never_lowers_anyone_and_skips_what_they_already_hold(agent_ns):
     spec = _spec(agent_ns)[0]
     assert inst._implement_share("N01-U01", "main.inspire.churn_out", spec, {"dashboard": "d1", "genie_space": "g1"}, None) == []
     assert _patches(calls) == [("PATCH", "/api/2.0/permissions/genie/g1",
-                                {"access_control_list": [{"group_name": "planners", "permission_level": "CAN_RUN"}]})]
+                                {"access_control_list": [{"group_name": "planners", "permission_level": "CAN_RUN"}, {"group_name": "users", "permission_level": "CAN_RUN"}]})]
     assert [c[:2] for c in calls if c[0] == "GET"] == [("GET", path) for path in ("/api/2.0/permissions/dashboards/d1",
                                                                                    "/api/2.0/permissions/genie/g1",
                                                                                    "/api/2.0/permissions/sql/warehouses/wh1")]
@@ -3472,7 +3473,7 @@ def test_a_build_creates_the_reasons_view_and_hands_it_to_every_output_it_builds
     inst._implement_genie_space = lambda c, r: seen.append(c) or {"genie_space_id": "g1", "genie_space_url": "https://h/genie/rooms/g1"}
     inst._implement_app = lambda c, r: seen.append(c) or {"app_name": "churn-desk", "app_url": "https://churn-desk.example",
                                                           "app_health": "running"}
-    inst._implement_share = lambda uc, table, spec, assets, job_id, asset_status=None, sources=(): shared.append(table) or []
+    inst._implement_share = lambda uc, table, spec, assets, job_id, asset_status=None, sources=(), requester=None: shared.append(table) or []
     assert inst._implement_one_locked({"session_id": 5150, "use_case_id": "N01-U01", "spec_version": 3, "spec_json": dict(VALID)},
                                       (5150, "N01-U01", 3)) == "ready"
     assert [s for s in inst.spark.statements if s.startswith("CREATE VIEW")] == [
@@ -3494,7 +3495,7 @@ def test_a_build_creates_the_run_summary_table_the_app_reads_and_hands_it_to_the
     inst._implement_genie_space = lambda c, r: {"genie_space_id": "g1", "genie_space_url": "https://h/genie/rooms/g1"}
     inst._implement_app = lambda c, r: seen.append(c) or {"app_name": "churn-desk", "app_url": "https://churn-desk.example",
                                                           "app_health": "running"}
-    inst._implement_share = lambda uc, table, spec, assets, job_id, asset_status=None, sources=(): shared.append(table) or []
+    inst._implement_share = lambda uc, table, spec, assets, job_id, asset_status=None, sources=(), requester=None: shared.append(table) or []
     assert inst._implement_one_locked({"session_id": 5150, "use_case_id": "N01-U01", "spec_version": 3, "spec_json": dict(VALID)},
                                       (5150, "N01-U01", 3)) == "ready"
     assert agent_ns["inspire_ai_summary_create_sql"]("main.inspire.churn_out") in inst.spark.statements, \
@@ -3671,7 +3672,7 @@ def test_a_retry_only_edit_rebuilds_just_the_alert_without_genie_or_a_preview(ag
 
     inst._implement_alert = alert
     inst._implement_dashboard = inst._implement_genie_space = inst._implement_app = lambda c, r: pytest.fail("only the alert is retried")
-    inst._implement_share = lambda uc, table, spec, assets, job_id, asset_status=None, sources=(): shared.append((dict(assets), job_id)) or []
+    inst._implement_share = lambda uc, table, spec, assets, job_id, asset_status=None, sources=(), requester=None: shared.append((dict(assets), job_id)) or []
     status = inst._implement_one_locked({"session_id": 5150, "use_case_id": "N01-U01", "spec_version": 3,
                                          "spec_json": dict(previous, retry_outputs=["alert"])}, (5150, "N01-U01", 3))
     assert status == "ready" and inst.updates[0]["change_classes"] == "retry"
@@ -3805,7 +3806,7 @@ def test_an_app_that_runs_behind_sign_in_is_ready_and_only_other_health_results_
     inst._implement_schedule = lambda *a: pytest.fail("a retry leaves the schedule alone")
     inst._implement_app = lambda context, runner: {"app_name": "churn-desk", "app_url": "https://churn-desk.example", "app_health": health}
     inst._implement_dashboard = inst._implement_genie_space = inst._implement_alert = lambda c, r: pytest.fail("only the App is retried")
-    inst._implement_share = lambda uc, table, spec, assets, job_id, asset_status=None, sources=(): []
+    inst._implement_share = lambda uc, table, spec, assets, job_id, asset_status=None, sources=(), requester=None: []
     got = inst._implement_one_locked({"session_id": 5150, "use_case_id": "N01-U01", "spec_version": 3,
                                       "spec_json": dict(previous, retry_outputs=["app"])}, (5150, "N01-U01", 3))
     final = inst.updates[-1]
@@ -3872,7 +3873,7 @@ def test_the_ready_message_counts_the_rows_of_a_preview_only_when_one_ran(agent_
     inst._implement_dashboard = lambda c, r: pytest.fail("the dashboard did not change")
     inst._implement_genie_space = lambda c, r: {"genie_space_id": "g1", "genie_space_url": "https://h/genie/rooms/g1"}
     inst._implement_app = lambda c, r: {"app_name": "churn-desk", "app_url": "https://churn-desk.example", "app_health": "running"}
-    inst._implement_share = lambda uc, table, spec, assets, job_id, asset_status=None, sources=(): []
+    inst._implement_share = lambda uc, table, spec, assets, job_id, asset_status=None, sources=(), requester=None: []
     got = inst._implement_one_locked({"session_id": 5150, "use_case_id": "N01-U01", "spec_version": 3, "spec_json": dict(VALID)},
                                      (5150, "N01-U01", 3))
     assert got == "ready" and previews == [False], "new outputs with no earlier preview run one preview without a refill"
@@ -4126,7 +4127,7 @@ def test_a_use_case_whose_latest_run_has_nobody_to_act_on_ends_ready_with_a_note
     inst._implement_dashboard = lambda c, r: pytest.fail("the dashboard did not change")
     inst._implement_genie_space = lambda c, r: {"genie_space_id": "g1", "genie_space_url": "https://h/genie/rooms/g1"}
     inst._implement_app = lambda c, r: {"app_name": "churn-desk", "app_url": "https://churn-desk.example", "app_health": "running"}
-    inst._implement_share = lambda uc, table, spec, assets, job_id, asset_status=None, sources=(): []
+    inst._implement_share = lambda uc, table, spec, assets, job_id, asset_status=None, sources=(), requester=None: []
     inst._implement_tier_counts = lambda table: tables.append(table) or dict(counts)
     if preview:
         previous = dict(VALID, outputs={**VALID["outputs"], "genie_space": False, "app": False})
@@ -4199,7 +4200,7 @@ def _probe_inspire(ns, responder, carried_status):
     inst._genie_widget_names = lambda instruction, spec: ["result_table"]
     inst._genie_involved_tables = lambda uc: ["main.s.orders", "main.s.returns"]
     inst._implement_schedule = lambda *a: None
-    inst._implement_share = lambda uc, table, spec, assets, job_id, asset_status=None, sources=(): []
+    inst._implement_share = lambda uc, table, spec, assets, job_id, asset_status=None, sources=(), requester=None: []
     return inst
 
 
@@ -4374,7 +4375,7 @@ def test_a_question_note_makes_the_run_ready_with_warnings_and_is_recorded_on_th
                                                 "_asset": {"sample_questions": [ASKED], "question_notes": [{"question": ASKED, "note": "n"}]},
                                                 "_warnings": [warning]}
     inst._implement_app = lambda c, r: {"app_name": "churn-desk", "app_url": "https://churn-desk.example", "app_health": "running"}
-    inst._implement_share = lambda uc, table, spec, assets, job_id, asset_status=None, sources=(): []
+    inst._implement_share = lambda uc, table, spec, assets, job_id, asset_status=None, sources=(), requester=None: []
     got = inst._implement_one_locked({"session_id": 5150, "use_case_id": "N01-U01", "spec_version": 3, "spec_json": dict(VALID)},
                                      (5150, "N01-U01", 3))
     assert got == "ready_with_warnings"
@@ -4601,7 +4602,7 @@ def test_a_build_that_writes_the_missing_instruction_uses_the_wizards_table_ever
     inst._implement_genie_space = lambda c, r: {"genie_space_id": "g1", "genie_space_url": "https://h/genie/rooms/g1"}
     inst._implement_app = lambda c, r: {"app_name": "churn-desk", "app_url": "https://churn-desk.example", "app_health": "running"}
     inst._implement_schedule = lambda *a: None
-    inst._implement_share = lambda uc, table, spec, assets, job_id, asset_status=None, sources=(): keep("shared", table, [])
+    inst._implement_share = lambda uc, table, spec, assets, job_id, asset_status=None, sources=(), requester=None: keep("shared", table, [])
     got = inst._implement_one_locked({"session_id": 5150, "use_case_id": "N01-U01", "spec_version": 1, "spec_json": dict(VALID)},
                                      (5150, "N01-U01", 1))
     assert got == "ready", inst.updates[-1]

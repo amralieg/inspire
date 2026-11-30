@@ -359,7 +359,7 @@ def test_sharing_with_no_one_reads_no_access(agent_ns):
     inst, spark = share_inspire(agent_ns)
     spec = _spec(agent_ns, sharing={"principals": []}, outputs={"dashboard": True, "genie_space": True, "app": False})[0]
     assert inst._implement_share("N01-U01", RESULT, spec, {"dashboard": "d1", "genie_space": "g1"}, None, sources=SOURCES) == []
-    assert inst.looked == [] and spark.statements == []
+    assert inst.looked == [] and spark.statements == ["SELECT current_user() AS me"], "only the lookup of who the requester is"
 
 
 def test_a_grant_inspire_may_give_that_fails_is_named_with_what_needs_it(agent_ns):
@@ -381,4 +381,4 @@ def test_the_build_passes_the_tables_its_outputs_read_to_sharing(agent_ns):
     import ast
     from _agentload import method_node
     body = ast.unparse(method_node("DatabricksInspire", "_implement_one_locked"))
-    assert "self._implement_share(uc_id, result_table, spec, assets, job_id, asset_status, sources=allowed)" in body
+    assert "self._implement_share(uc_id, result_table, spec, assets, job_id, asset_status, sources=allowed, requester=target.get('created_by'))" in body
