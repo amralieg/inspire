@@ -252,7 +252,7 @@ const startChoose = async (ui, check) => {
   await next(dialog).click();
   await dialog.locator('[data-wiz-step="business"]').getByPlaceholder(BUSINESS).fill('Example Co');
   await next(dialog).click();
-  await dialog.locator('[data-wiz-step="data"] button[title="main"]').click();
+  await dialog.locator('[data-wiz-step="data"]').getByRole('checkbox', { name: 'main', exact: true }).check();
   await until(async () => !(await next(dialog).isDisabled()), 'Next on', 15000);
   for (let i = 0; i < 3; i += 1) await next(dialog).click();
   await dialog.locator('[data-wiz-start]').click();
