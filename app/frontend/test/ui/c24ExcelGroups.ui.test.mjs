@@ -125,3 +125,21 @@ test('(d) buildXlsx: the ID cell of every row is a hyperlink to that use case, t
   assert.doesNotMatch(await sheetXml(plain.toString('base64')), /HYPERLINK/);
   assert.equal((await readXlsx(plain))[0].data[1][0], 'AI01-UC01');
 });
+
+// RC2-W4-08 (T-DOC-06): the sheet is named, and a column per strategy level holds the goal each use case serves at that level (the paths the PDF strategy section reads).
+test('(e) buildXlsx: named sheet and a column per strategy level from the use cases\' strategy paths', async () => {
+  const ucs = [
+    { ...UCS[0], 'Strategy Alignment': JSON.stringify([{ id: 'S1', path: 'Grow > Retention', evidence: 'e' }, { id: 'S2', path: 'Grow > Loyalty', evidence: 'e' }]) },
+    { ...UCS[1], 'Strategy Alignment': JSON.stringify([{ id: 'S3', path: 'Operate', evidence: 'e' }]) },
+  ];
+  const model = buildDocModel({ businessName: 'A', useCases: ucs, values: {}, options: defaultDocOptions('English') });
+  const buf = Buffer.from(await (await buildXlsx(model, ['id', 'name'], null, ucs)).arrayBuffer());
+  const sheets = await readXlsx(buf);
+  assert.equal(sheets[0].sheet, 'Use cases');
+  const rows = sheets[0].data;
+  assert.deepEqual(rows[0], ['ID', 'Use case', 'Strategy level 1', 'Strategy level 2']);
+  assert.deepEqual(rows[1].slice(2), ['Grow', 'Retention; Loyalty']);
+  assert.deepEqual(rows[2].slice(2), ['Operate', null]);
+  const none = await readXlsx(Buffer.from(await (await buildXlsx(model, ['id', 'name'])).arrayBuffer()));
+  assert.deepEqual(none[0].data[0], ['ID', 'Use case'], 'no strategy data: no strategy columns');
+});
