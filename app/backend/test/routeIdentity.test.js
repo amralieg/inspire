@@ -17,9 +17,7 @@ test('data routes read with the App, and only who-did-what routes keep the perso
   for (const key of ['GET /api/workspace/list', 'GET /api/catalogs', 'GET /api/catalogs/:catalog/schemas', 'GET /api/tables/:catalog/:schema', 'GET /api/inspire/implement/values']) {
     assert.equal(P.identityFor(key), 'person', key);
   }
-  for (const key of ['POST /api/output-folder/check']) {
-    assert.equal(P.identityFor(key), 'app', key);
-  }
+  assert.equal(P.identityFor('POST /api/output-folder/check'), 'app');
   assert.equal(P.identityFor('GET /api/health'), 'app');
   assert.equal(P.identityFor('POST /api/setup/create-database'), 'app');
   for (const key of ['POST /api/access-request', 'POST /api/access-request/check', 'POST /api/inspire/implement/grant-access']) {
