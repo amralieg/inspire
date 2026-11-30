@@ -23,7 +23,7 @@ from v144_app_data_test import DECIDE, DataWorkspace, current  # noqa: E402
 from v144_app_ops_test import ASKED, DANA, HOST, JOB, LEE, OWNER, WEEKLY, JobsWorkspace, job_run, ops_settings, signed  # noqa: E402
 
 PAGE = "n01_u05"
-OFF = ("This page runs inside Inspire with no service principal of its own, so it never reads or starts the use case's job: it shows "
+OFF = ("This page runs inside Inspire with no App identity of its own, so it never reads or starts the use case's job: it shows "
        "the runs the use case recorded, and Refresh now is off; the job's schedule still refreshes it")
 
 

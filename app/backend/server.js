@@ -1678,7 +1678,7 @@ app.post('/api/setup/verify', async (req, res) => {
       const resp = await dbFetch(host, token, SCIM_ME_PATH);
       if (resp.ok) {
         const me = await resp.json();
-        checks.auth = { ok: true, message: `The Inspire App connects as ${me.displayName || me.userName || 'its service principal'}` };
+        checks.auth = { ok: true, message: `The Inspire App connects as ${me.displayName || me.userName || 'its own identity'}` };
       } else {
         checks.auth = { ok: false, message: `Token invalid (${resp.status})` };
       }
@@ -2256,7 +2256,7 @@ app.post('/api/demo-data/start', requireToken, async (req, res) => {
     const appSpApplicationId = resolveInspireAppServicePrincipalId();
     if (!appSpApplicationId) {
       console.warn(
-        '⚠️ Demo pipeline: inspire-ai service principal not resolved, so step 1 may skip SP grants',
+        '⚠️ Demo pipeline: the Inspire App identity not resolved, so step 1 may skip its grants',
       );
     }
 
@@ -2360,9 +2360,9 @@ async function refuseRunAgain(req, res, response) {
   const message = `Inspire could not read run ${runId} to run it again: the App needs CAN VIEW (or CAN MANAGE RUN) on ${job} in Databricks. `
     + "Ask an App manager or the job's owner to grant it, then try again.";
   const steps = jobId
-    ? [`In Databricks, open job ${jobId} > Permissions, and add the App's service principal ${app} with Can view`,
+    ? [`In Databricks, open job ${jobId} > Permissions, and add the Inspire App with Can view`,
       `databricks api patch /api/2.0/permissions/jobs/${jobId} --json '{"access_control_list":[{"service_principal_name":"${app}","permission_level":"CAN_VIEW"}]}'`]
-    : [`In Databricks, find the job of run ${runId} and give the App's service principal ${app} Can view on it`];
+    : [`In Databricks, find the job of run ${runId} and give the Inspire App Can view on it`];
   const permission = permissionRequired({ steps, principal: app,
     why: `Inspire reads run ${runId} as the App, and the App cannot view its job.` });
   return PM_ERROR.sendFailure(res, 403, message, { permissions: [permission] });
@@ -2422,7 +2422,7 @@ async function selfCheckModelAccess() {
   // REQ-418 (D-SL-10B): every run uses the App's service principal, so the App is always the identity checked.
   const token = await appOwnToken();
   if (!host || !token || !SP_CLIENT_ID) {
-    modelAccessRecord = { state: 'unchecked', reason: 'The App has no service principal token to call a model with.' };
+    modelAccessRecord = { state: 'unchecked', reason: 'The Inspire App has no token to call a model with.' };
     return;
   }
   try {
@@ -2712,7 +2712,7 @@ async function writeGuardRefusal(req, scope) {
   if (!held.length) return null;
   const lines = held.map((h) => `${h.privilege.replace(/_/g, ' ')} on ${h.type} ${h.name}: ${h.fix}`);
   return { status: 409, unreadable: [],
-    message: `Inspire's service principal holds a write privilege on your source data, so the run did not start. Inspire only reads customer data. Remove it, then start again. ${lines.join('; ')}.` };
+    message: `The Inspire App holds a write privilege on your source data, so the run did not start. Inspire only reads customer data. Remove it, then start again. ${lines.join('; ')}.` };
 }
 
 function refusalExtra(refusal) {
@@ -2871,7 +2871,7 @@ async function launchDiscover(req, res, { params, notebook_path, cluster_id, pro
 const discoverAccess = createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken: appOwnToken });
 
 async function discoverAppAccess(req, scope) {
-  // REQ-593: Discover's launch check reads the picked tables with the signed-in person's own token, never the App's.
+  // REQ-593: the picked scope is listed with the signed-in person's own token; the reads that decide the grants are the App's (REQ-418).
   const token = personTokenOf(req);
   const { catalogs, schemas, tables: picked } = ucMetadataParts(scope);
   const entries = [...picked, ...schemas, ...catalogs];
@@ -2883,12 +2883,8 @@ async function discoverAppAccess(req, scope) {
     const { tables: every, more } = await scopeTables(dbFetch, req.dbHost, token, entries, SCOPE_PROBE_CEILING);
     const tables = every.slice(0, APP_READ_PROBES);
     if (!tables.length) return none;
-    // REQ-593e: the person's metadata read first; where it is whole, the job's own data read (the App's service principal) is the gap Request Access covers.
-    let found = await discoverAccess.sourceAccess(req, DEFAULT_WAREHOUSE_ID, tables, 'discover', { wholeCatalogs: catalogs, readToken: token });
-    if (!found.app_unreadable && !(found.missing || []).length) {
-      const job = await discoverAccess.sourceAccess(req, DEFAULT_WAREHOUSE_ID, tables, 'discover', { wholeCatalogs: catalogs, probeOnly: true });
-      found = { ...job, policied: found.policied };
-    }
+    // REQ-418: the Discover job reads as the App, so the probes and the policy reads here are the App's own; the person's own read is launcherReadRefusal's.
+    const found = await discoverAccess.sourceAccess(req, DEFAULT_WAREHOUSE_ID, tables, 'discover', { wholeCatalogs: catalogs });
     const policiedRest = [];
     for (let i = APP_READ_PROBES; i < every.length; i += APP_READ_PROBES) {
       const slice = await discoverAccess.sourceAccess(req, DEFAULT_WAREHOUSE_ID, every.slice(i, i + APP_READ_PROBES), 'discover', {});
@@ -2897,7 +2893,7 @@ async function discoverAppAccess(req, scope) {
     const warnings = [];
     const permissions = [];
     // SEC-01 (W1): the App's principal needs the grant, and its owner runs it. Discover never runs a grant with the launcher's sign-in: the
-    // grant is named once as a Permission Required for the App's service principal.
+    // grant is named once as a Permission Required for the App.
     const read = appReadPermissions(found, SP_CLIENT_ID, { wholeCatalogs: catalogs });
     warnings.push(...read.warnings);
     permissions.push(...read.permissions);

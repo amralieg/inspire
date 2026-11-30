@@ -166,7 +166,7 @@ test('the grant on a use case schema Inspire creates covers every right the buil
   const noManage = I.outputAccess(rowsFrom(granted), 'main.s.n01_u01_results', { builder: true }).app;
   assert.match(noManage.detail, /needs this access.*Permission Required/);
   assert.doesNotMatch(noManage.detail, /GRANT/, 'the prose names no GRANT (REQ-260, must-exclude)');
-  assert.deepEqual(noManage.permission.statements, ['GRANT USE SCHEMA ON SCHEMA `main`.`s` TO the new App\'s service principal'], 'the dialog payload carries the read-only statement (must-keep)');
+  assert.deepEqual(noManage.permission.statements, ['GRANT USE SCHEMA ON SCHEMA `main`.`s` TO the new App'], 'the dialog payload carries the read-only statement (must-keep)');
   const withoutModel = granted.filter((p) => p !== 'CREATE MODEL');
   assert.match(I.modelAccess(rowsFrom(withoutModel), 'main.s.n01_u01_results_model', { builder: true }).detail, /needs CREATE MODEL on main\.s/);
 });

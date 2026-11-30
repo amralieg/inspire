@@ -55,3 +55,16 @@ test('static scan: user-string sources hold no banned wording outside comments a
   if (/knows no App service principal/.test(ucr)) hits.push('ucReads.js refusal prose');
   assert.deepEqual(hits, []);
 });
+
+// RC5-TXT-01 (T-TXT-03): business text says "the Inspire App (<name>)", never "service principal" or a raw SP id. The .env line is for the developer running Inspire locally.
+test('static scan: the route files and the capability answers hold no "service principal" in a user string', () => {
+  const hits = [];
+  for (const f of ['server.js', 'implementRoutes.js', 'lib/capabilityCheck.js']) {
+    const lines = fs.readFileSync(path.join(__dirname, '..', f), 'utf8').split('\n');
+    lines.forEach((l, i) => {
+      if (/^\s*(\/\/|\/\*|\*)/.test(l) || /\.env|builder service principal|Service principal: User|service principal \$\{builder/.test(l)) return;
+      if (/service principal/i.test(l)) hits.push(`${f}:${i + 1}`);
+    });
+  }
+  assert.deepEqual(hits, []);
+});

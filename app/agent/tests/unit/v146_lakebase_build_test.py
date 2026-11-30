@@ -212,7 +212,7 @@ def test_a_lakebase_app_may_read_on_delta_every_dataset_view_its_pages_fall_back
     inst._implement_deploy_app(context, "churn-desk", LAKEBASE_FILES, READS, poll_s=0,
                                lakebase=_lakebase(reads=["main.inspire.churn_out", view]))
     assert "GRANT SELECT ON TABLE `main`.`inspire`.`churn_out__lb_trend` TO `sp-1`" in inst.spark.statements, \
-        "when Lakebase is behind or down the App reads this view on Delta as its service principal"
+        "when Lakebase is behind or down the App reads this view on Delta as the App"
     assert sum(s == "GRANT SELECT ON TABLE `main`.`inspire`.`churn_out` TO `sp-1`" for s in inst.spark.statements) <= 1
 
 
@@ -229,7 +229,7 @@ def test_an_app_whose_service_principal_cannot_read_lakebase_deploys_on_delta_an
     inst, context, _calls, _imported = _lakebase_deploy(agent_ns, [NEW_APP, _created(agent_ns)] + LIVE,
                                                         grant="PERMISSION_DENIED: role is missing")
     fields = inst._implement_deploy_app(context, "churn-desk", LAKEBASE_FILES, READS, poll_s=0, lakebase=_lakebase())
-    reason = "the App's service principal could not be given access to its Lakebase tables: PERMISSION_DENIED: role is missing"
+    reason = "the App could not be given access to its Lakebase tables: PERMISSION_DENIED: role is missing"
     assert fields["_asset"] == {"backend": "delta", **SP_READS} and fields["_warnings"] == [FALLBACK.format(reason)]
     assert _uploaded(inst) == DELTA_FILES, "the App never deploys files that read Lakebase it cannot open"
     assert _lines(inst, "WARNING") and f"[IMPLEMENT-LAKEBASE] N01-U01: {APP_LABEL}: it reads Delta tables" in _lines(inst, "WARNING")[0]
@@ -849,7 +849,7 @@ def test_taking_back_reads_on_a_deleted_project_says_why_at_once(agent_ns):
     inst._require_asset_package = lambda *a: pytest.fail("a deleted project needs no Lakebase driver")
     gone, failed, warnings = inst._implement_lakebase_revoke(None, ["a", "b"], "sp-1")
     assert (gone, failed) == ([], ["a", "b"])
-    assert warnings == [f"{APP_LABEL}: Inspire could not reach Lakebase, so the App's service principal sp-1 may still read the Lakebase copies "
+    assert warnings == [f"{APP_LABEL}: Inspire could not reach Lakebase, so the App may still read the Lakebase copies "
                         f"a and b: {DELETED_REASON}"]
     assert len(calls) == 1
 
@@ -859,7 +859,7 @@ def test_taking_back_reads_on_a_refused_project_names_the_refused_call(agent_ns)
     inst._implement_builder = lambda: "sp-1"
     gone, failed, warnings = inst._implement_lakebase_revoke(None, ["a"], "sp-1")
     assert (gone, failed) == ([], ["a"])
-    assert warnings == [f"{APP_LABEL}: Inspire could not reach Lakebase, so the App's service principal sp-1 may still read the Lakebase copies a: "
+    assert warnings == [f"{APP_LABEL}: Inspire could not reach Lakebase, so the App may still read the Lakebase copies a: "
                         "Databricks refused to read the Lakebase project inspire-apps, because the identity Inspire runs as (sp-1) has no "
                         f"Can Use or Can Manage on that project; {INSTALLER_AGAIN}"]
     assert _lines(inst, "WARNING") == ["[IMPLEMENT-LAKEBASE] Databricks refused the call to read the Lakebase project inspire-apps: "

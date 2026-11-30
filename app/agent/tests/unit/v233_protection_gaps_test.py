@@ -45,7 +45,7 @@ def test_a_failed_protection_read_counts_as_protected_so_a_service_principal_app
     assert warnings[0].startswith("Sharing: Inspire could not read the row filters and column masks of a table")
     with pytest.raises(agent_ns["ImplementStopped"]) as stop:
         inst._implement_source_protection(context["key"], context["spec"], context["use_case"], context["asset_status"], [])
-    assert "cannot read through its service principal" in str(stop.value)
+    assert "cannot read with its own identity" in str(stop.value)
     assert "The App reads 1 protected source table" in str(stop.value)
 
 

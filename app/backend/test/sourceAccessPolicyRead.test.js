@@ -100,12 +100,3 @@ test('the App policy read includes policies inherited from the schema and catalo
   assert.ok(reads.length >= 1, 'the App reads the policies');
   for (const c of reads) assert.match(c.path, /[?&]include_inherited=true(&|$)/, c.path);
 });
-
-// REQ-593 (L7l): a policy read made with the person's own token names the person, never the App.
-test('a refused policy read made as the person says you cannot read the policies, and the Request Access reason says as you', async () => {
-  const { SA, req } = harness({ person: reply(403, READ_METADATA_403) });
-  const out = await SA.sourceAccess(req, 'wh1', [TABLE], 'discover', { readToken: PERSON });
-  assert.match(out.app_unreadable.text, /^You cannot read the access policies of the source table, so Inspire cannot tell whether the results keep them\./);
-  assert.doesNotMatch(out.app_unreadable.text, /The App/);
-  assert.doesNotMatch(JSON.stringify(out.app_unreadable.permissions), /as the App/);
-});

@@ -292,7 +292,7 @@ BY_SCHEDULE = "the schedule"
 BY_BUILD = "the Inspire build"
 JOB_TTL_S = 5
 INSIDE = "inspire"
-USER_JOBS = ("This page runs inside Inspire with no service principal of its own, so it never reads or starts the use case's job: it "
+USER_JOBS = ("This page runs inside Inspire with no App identity of its own, so it never reads or starts the use case's job: it "
              "shows the runs the use case recorded, and Refresh now is off; the job's schedule still refreshes it")
 REFUSED_WRITE = "Nothing was saved: this App cannot write this change. Ask the App owner to check its access."
 INSIDE_SETTINGS = ("Nothing was saved: settings cannot be changed from this page inside Inspire. "
@@ -490,8 +490,8 @@ def protected_problems(settings: dict) -> list:
         return ["the App blocked must be a list of the tables the App does not read"]
     if protected and settings.get("auth") != "user":
         named = ", ".join(f"{table} ({words})" for table, words in sorted(protected.items()))
-        return [f"the App reads {named}, so it must sign each viewer in as themselves: its auth must be user, because its service "
-                "principal would show every viewer the rows and values only it may see"]
+        return [f"the App reads {named}, so it must sign each viewer in as themselves: its auth must be user, because the App "
+                "would show every viewer the rows and values only it may see"]
     return []
 
 

@@ -50,7 +50,7 @@ def test_a_service_principal_denied_the_abac_read_is_refused_with_its_name_and_t
     with pytest.raises(agent_ns["ImplementStopped"]) as stop:
         inst._implement_protection_gate(context, [])
     reason = str(stop.value)
-    assert reason.startswith(f"Inspire did not publish. The App's service principal {APP} cannot read the access policies of the source table")
+    assert reason.startswith(f"Inspire did not publish. The App cannot read the access policies of the source table")
     assert "Your data owner or a manager can run the GRANT shown under Details" in reason
     assert SOURCE not in reason and "owner@example.com" not in reason, "the sentence names no table id or owner email; the GRANT sits under Details"
     assert "`" not in reason and GRANT not in reason
@@ -136,12 +136,12 @@ def test_the_app_read_grants_include_read_metadata_on_the_source_tables(agent_ns
     assert any(r["privilege"] == "READ METADATA" and r["table"] == SOURCE for r in ran)
 
 
-UNREAD_SENTENCE_TAIL = f"The App's service principal {APP} cannot read the access policies of {SOURCE}, so Inspire cannot tell whether the results keep them."
+UNREAD_SENTENCE_TAIL = f"The App cannot read the access policies of {SOURCE}, so Inspire cannot tell whether the results keep them."
 
 
 def test_the_refusal_names_the_unread_table_without_claiming_rows_are_hidden(agent_ns):
     plan = {"apply": [], "refuse": [], "blocked": [], "unread": [
-        f"The App's service principal {APP} cannot read the access policies of {SOURCE}, so Inspire cannot tell whether the results keep them"],
+        f"The App cannot read the access policies of {SOURCE}, so Inspire cannot tell whether the results keep them"],
         "grant": []}
     reason = agent_ns["implement_protection_refusal"](plan)
     assert "would show rows" not in reason and "Press Check again" not in reason and reason == "Inspire did not publish. " + UNREAD_SENTENCE_TAIL
@@ -152,7 +152,7 @@ def test_a_denied_source_is_refused_in_the_preflight_before_any_preview_or_publi
     inst, context = _gate(agent_ns, api=_denies_source, rows=rows)
     with pytest.raises(agent_ns["ImplementStopped"]) as stop:
         inst._implement_source_protection(context["key"], context["spec"], context["use_case"], context["asset_status"], [])
-    assert str(stop.value).startswith("Inspire did not publish. The App's service principal")
+    assert str(stop.value).startswith("Inspire did not publish. The App")
     record = context["asset_status"]["protection"]
     assert record["tables"] == [SOURCE] and record["check"] is True
 

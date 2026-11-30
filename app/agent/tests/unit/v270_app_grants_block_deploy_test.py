@@ -15,7 +15,7 @@ def test_a_source_the_new_app_cannot_be_granted_blocks_the_deploy_and_the_app_is
     with pytest.raises(agent_ns["ImplementBlocked"]) as blocked:
         inst._implement_deploy_app(context, "churn-desk", SHELL_FILES, READS, "g1", poll_s=0)
     text = str(blocked.value)
-    assert text.startswith("the App's service principal sp-1 could not be given read access to 1 source table")
+    assert text.startswith("the App could not be given read access to 1 source table")
     assert "GRANT SELECT ON TABLE `main`.`s`.`orders` TO `sp-1`" in text
     assert "owner@example.com" not in text, "an email owner is shown as your data owner"
     assert not any(method == "POST" and path.endswith("/deployments") for method, path, _body in calls), \
@@ -39,7 +39,7 @@ def test_the_build_policy_sentence_is_the_one_the_preflight_shows_for_the_same_i
 def test_the_build_app_principal_sentence_is_the_one_the_App_side_refusal_shows(agent_ns):
     denial = {"table": "main.s.orders", "principal": "app-sp-2", "label": "riverside-assets", "statement": "", "owner": ""}
     assert agent_ns["implement_abac_denied_sentence"](denial) == (
-        "The App's service principal riverside-assets cannot read the access policies of the source table, so Inspire cannot tell whether the results keep them")
+        "The App cannot read the access policies of the source table, so Inspire cannot tell whether the results keep them")
 
 
 def test_a_blocked_app_keeps_its_unread_sources_on_the_context_so_the_build_saves_them_for_the_access_card(agent_ns, sdk_stub):

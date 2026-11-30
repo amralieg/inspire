@@ -93,7 +93,7 @@ export function interpretUcPermissionError(message, opts = {}) {
     adminBullets.push(
       'Databricks Jobs, to create and run one-off jobs (Get Started submits a notebook job):',
       '  Grant **Can Manage** (or workspace-equivalent) on Jobs, or add the user to a group with job create/run rights.',
-      '  Workspace read on `/Shared/inspire-ai/` (or run `inspire_installer.py` once to publish notebooks and grant the App service principal).',
+      '  Workspace read on `/Shared/inspire-ai/` (or run `inspire_installer.py` once to publish notebooks and grant the App).',
     );
   }
 

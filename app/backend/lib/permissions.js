@@ -60,7 +60,7 @@ function appReadPermissions(found, appId, { wholeCatalogs = [] } = {}) {
     const principal = offer.app.id || appId;
     // The grants the App's plan still lacks (the same plan its check and the Grant button run on), refusal included: one list, no second one.
     const permission = permissionRequired({ statements: offer.grants, principal: offer.app.name || principal,
-      why: `Discover reads ${names} as you, and you cannot read ${offer.tables.length === 1 ? 'it' : 'them'} yet.`, wholeCatalogs });
+      why: `Discover reads ${names} as the Inspire App${offer.app.name ? ` (${offer.app.name})` : ''}, which cannot read ${offer.tables.length === 1 ? 'it' : 'them'} yet.`, wholeCatalogs });
     if (permission) permissions.push(permission);
     else warnings.push(require('./inspireImplement').discoverUnreadText(offer)); // lazy: inspireImplement requires this module at load
   }
@@ -68,9 +68,9 @@ function appReadPermissions(found, appId, { wholeCatalogs = [] } = {}) {
     const names = found.missing.map((m) => m.table).join(', ');
     const statements = found.missing.flatMap((m) => appReadStatements(m.table, appId));
     const permission = permissionRequired({ statements, principal: appId,
-      why: `Discover reads ${names} as you, and you cannot read ${found.missing.length === 1 ? 'it' : 'them'} yet.`, wholeCatalogs });
+      why: `Discover reads ${names} as the Inspire App, which cannot read ${found.missing.length === 1 ? 'it' : 'them'} yet.`, wholeCatalogs });
     if (permission) permissions.push(permission);
-    else warnings.push(`Discover reads as you, and you cannot read ${found.missing.map((m) => `${m.table} (${m.reason})`).join(', ')}`);
+    else warnings.push(`Discover reads as the Inspire App, which cannot read ${found.missing.map((m) => `${m.table} (${m.reason})`).join(', ')}`);
   }
   return { warnings, permissions };
 }

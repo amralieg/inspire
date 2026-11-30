@@ -617,7 +617,7 @@ def test_access_gap_messages_name_the_privilege_the_owner_and_the_dialog_not_inl
         "neither owns nor holds MANAGE on them. If bob@x does not have them yet, "
         "ask your data owner to grant them: the commands are in Permission Required")
     assert agent_ns["implement_app_access_message"](ACCESS_TABLE, [GAP_CATALOG, GAP_SCHEMA], "inspire-sp") == (
-        "a new App could not read the result table: its service principal needs these accesses, which not all "
+        "a new App could not read the result table: the App needs these accesses, which not all "
         "account users have, and Inspire can grant them only "
         "with MANAGE or ownership. Ask your data owner to grant them on the catalog and on the schema: the commands are in Permission Required, or give all account users "
         "the same access, which open no data by themselves; or choose a result table in a catalog and schema "
@@ -3283,7 +3283,7 @@ def test_app_deploy_imports_the_shell_as_files_and_grants_every_table_the_page_a
         "app_health": "passed churn-desk dep1 https://churn-desk.example/health",
         # The App's read objects are persisted with the build: no scope view here, and the one source table the pages read directly.
         "_asset": {"backend": "delta", "views": [], "access_mode": "sp", "reasons_view": "", "sources_read": ["main.s.orders"]}}
-    assert fields["_grants"]["name"] == "sp-1", "the grants the deploy ran for the App's service principal are handed back"
+    assert fields["_grants"]["name"] == "sp-1", "the grants the deploy ran for the App are handed back"
     assert [c[:2] for c in calls] == [("GET", "/api/2.0/apps/churn-desk"), ("POST", "/api/2.0/apps"), ("GET", "/api/2.0/apps/churn-desk"),
                                       ("POST", "/api/2.0/apps/churn-desk/deployments"), ("GET", "/api/2.0/apps/churn-desk")]
     assert calls[1][2]["resources"] == [{"name": "sql-warehouse", "sql_warehouse": {"id": "wh1", "permission": "CAN_USE"}}]
@@ -3324,7 +3324,7 @@ def test_an_app_without_a_genie_agent_gets_no_genie_grant_and_a_failed_grant_is_
     inst, context, _calls, _imported = _deploy_inspire(agent_ns, list(answers))
     inst._implement_grant = lambda *a: (_ for _ in ()).throw(RuntimeError("PERMISSION_DENIED: not a manager"))
     fields = inst._implement_deploy_app(context, "churn-desk", SHELL_FILES, READS, "g1", poll_s=0)
-    assert fields["_warnings"] == ["App: Ask Genie may fail because the App's service principal could not get CAN RUN on the Genie "
+    assert fields["_warnings"] == ["App: Ask Genie may fail because the App could not get CAN RUN on the Genie "
                                    "Agent g1: PERMISSION_DENIED: not a manager. Give it CAN RUN on the Genie Agent, or build the App again with Vibe/Add/Remove Features on the Build page"]
     assert fields["app_url"] == "https://churn-desk.example"
 

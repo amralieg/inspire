@@ -138,7 +138,7 @@ def test_the_app_service_principal_loses_its_lakebase_reads_of_a_departed_pages_
     assert ran == ['REVOKE SELECT ON TABLE "sales_desk"."n01_u01__t_aaaa1111" FROM "sp-7"'], \
         "the copy the remaining page reads keeps its grant; a copy already removed has nothing left to take back"
     assert warnings == [] and left["lakebase"]["tables"] == []
-    assert said == ["the App's service principal sp-7 no longer reads the Lakebase copies sales_desk.n01_u01__t_aaaa1111 and "
+    assert said == ["the App no longer reads the Lakebase copies sales_desk.n01_u01__t_aaaa1111 and "
                     f"{gone}; its USAGE on the Lakebase schema stays, because it opens no data by itself"]
 
     def denied(env, statements):
@@ -149,8 +149,8 @@ def test_the_app_service_principal_loses_its_lakebase_reads_of_a_departed_pages_
     inst._implement_lakebase_sql = denied
     warnings, _said, left = inst._implement_revoke_app_sp("sales-desk", record, needs)
     # REQ-260 / D-NAMES (288d9e21e): the warning names the copy in plain words and never shows the REVOKE statement.
-    assert warnings == [f"{APP_LABEL}: removing the App's read access to the Lakebase copy sales_desk.n01_u01__t_aaaa1111 failed, so its service "
-                        "principal may still read that copy: the identity Inspire runs as has no rights on the Lakebase table "
+    assert warnings == [f"{APP_LABEL}: removing the App's read access to the Lakebase copy sales_desk.n01_u01__t_aaaa1111 failed, so the App "
+                        "may still read that copy: the identity Inspire runs as has no rights on the Lakebase table "
                         "n01_u01__t_aaaa1111; build the App again with Vibe/Add/Remove Features on the Build page"]
     assert left["lakebase"]["tables"] == ["sales_desk.n01_u01__t_aaaa1111"]
 

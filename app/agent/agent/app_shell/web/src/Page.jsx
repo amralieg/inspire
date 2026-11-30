@@ -423,7 +423,7 @@ export default function Page({ app, page, meta, state, onState, look = EMPTY_LOO
           <SettingGroup id="access" title="Access">
             {app.auth === 'user'
               ? <p className="auth" data-auth="user"><Icon name="lock" size={13} /><b>Your view.</b> Each person sees only the rows and columns their Unity Catalog grants allow. The App queries as you.</p>
-              : <p className="auth" data-auth="app"><Icon name="users" size={13} /><b>Shared view.</b> Everyone sees the same data. The App reads it with its own service principal.</p>}
+              : <p className="auth" data-auth="app"><Icon name="users" size={13} /><b>Shared view.</b> Everyone sees the same data. The App reads it with its own identity.</p>}
             {app.is_owner === true && <AdminLink />}
           </SettingGroup>
         </SettingsPanel>
