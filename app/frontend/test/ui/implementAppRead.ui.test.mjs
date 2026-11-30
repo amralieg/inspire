@@ -21,7 +21,9 @@ const OWNS = [row('catalog', 'OWNER', OWNER, true), row('catalog', 'USE_CATALOG'
 const READS = [row('catalog', 'OWNER', 'admins', false), row('catalog', 'USE_CATALOG', 'account users', true), row('schema', 'OWNER', 'data-eng', false),
   row('table', 'OWNER', 'data-eng', false), row('table', 'SELECT', OWNER, true)];
 
-function appCannotRead(rights, { refuse = '' } = {}) {
+// appCatalog: the App's own catalog rows, so a wizard that goes on to Review sees a catalog the App can use.
+const APP_CATALOG = [row('catalog', 'OWNER', 'admins', false), row('catalog', 'USE_CATALOG', 'inspire-manual', true), row('catalog', 'USE_CATALOG', 'account users', true), row('schema', 'OWNER', 'inspire-manual', true)];
+function appCannotRead(rights, { refuse = '', appCatalog = [] } = {}) {
   const live = { appReads: false, grants: [] };
   return {
     live,
@@ -37,7 +39,7 @@ function appCannotRead(rights, { refuse = '' } = {}) {
           if (sql.includes('`orders`') && token === APP_TOKEN && !live.appReads) throw new Error(DENIED);
           return { rows: [] };
         },
-        'system.information_schema.catalogs': (_sql, _p, token) => ({ rows: token === APP_TOKEN ? [] : rights.rows }),
+        'system.information_schema.catalogs': (_sql, _p, token) => ({ rows: token === APP_TOKEN ? appCatalog : rights.rows }),
         'GRANT ': (sql, _p, token) => {
           live.grants.push([sql, token]);
           if (refuse && sql.startsWith(refuse)) throw new Error('PERMISSION_DENIED: the grant was refused');
@@ -108,6 +110,7 @@ test('a person who cannot grant sees the named reason and the statements with no
   const ui = await openUi('wizard', state);
   const { page } = ui;
   try {
+    await goToStep(page, 'Data');
     const panel = panelOf(page);
     await panel.waitFor({ timeout: 15000 });
     const reasonLine = panel.locator('p').filter({ hasText: /the details for your admin are in Permission Required$/ }).first();
@@ -125,6 +128,7 @@ test('a person who cannot grant sees the named reason and the statements with no
   const second = appCannotRead(later);
   const ui2 = await openUi('wizard', second.state);
   try {
+    await goToStep(ui2.page, 'Data');
     const panel = panelOf(ui2.page);
     const action = panel.getByRole('button', { name: APP_READ_ACTION, exact: true });
     await action.waitFor({ timeout: 15000 });
@@ -200,6 +204,7 @@ test('a partial grant shows the grants that ran, the ones that failed, and keeps
   const ui = await openUi('wizard', state);
   const { page } = ui;
   try {
+    await goToStep(page, 'Data');
     const panel = panelOf(page);
     await dismissDialog(page); await panel.getByRole('button', { name: APP_READ_ACTION, exact: true }).click({ timeout: 15000 });
     const result = panel.getByRole('status', { name: 'Grant result' });
@@ -251,7 +256,7 @@ test('an App tile whose new-Apps offer comes back with no grant keeps the named 
 
 // RC1-W5-05: no Permission Required modal opens by itself on a step that is not the data step, and the access banner shows once, on the data step.
 test('the access banner shows once, on the Data step, and no dialog opens without a click', async () => {
-  const { state } = appCannotRead({ rows: READS });
+  const { state } = appCannotRead({ rows: READS }, { appCatalog: APP_CATALOG });
   const ui = await openUi('wizard', state);
   const { page } = ui;
   try {
@@ -274,7 +279,7 @@ test('the access banner shows once, on the Data step, and no dialog opens withou
 
 // RC1-W5-03: one state at a time on the last step: the checking line goes away once the blocked verdict shows.
 test('the checking line and the blocked verdict never show together on the last step', async () => {
-  const { state } = appCannotRead({ rows: READS });
+  const { state } = appCannotRead({ rows: READS }, { appCatalog: APP_CATALOG });
   const ui = await openUi('wizard', state);
   const { page } = ui;
   try {
@@ -283,8 +288,8 @@ test('the checking line and the blocked verdict never show together on the last 
       await route.continue();
     });
     await goToStep(page, 'Data');
-    await page.getByRole('button', { name: 'Next', exact: true }).click();
-    await page.getByRole('button', { name: 'Next', exact: true }).click().catch(() => null);
+    // was: two quick Next clicks (a Next pressed while the delayed check runs does nothing); goToStep presses Next until the step changes
+    await goToStep(page, 'Review & build');
     await page.locator('[data-wizard-header] [aria-current="step"]', { hasText: /Review/ }).waitFor({ timeout: 30000 });
     let both = 0;
     for (let i = 0; i < 20; i += 1) {
