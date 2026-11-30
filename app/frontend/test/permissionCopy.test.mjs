@@ -46,3 +46,32 @@ test('Copy steps copies the steps only: the Share step and the CLI line, never a
   assert.equal(copyStepsText(permissions), permissions[0].steps.join('\n'));
   assert.equal(copyStepsText([{ statements: [GRANT], principal: 'app' }]), '');
 });
+
+// REQ-597-A9/A10, RC5-SEC-01: the heading names the App by its name, never its id; the grants group by grantee and schema.
+import { groupGrants } from '../src/lib/permissionBus.js';
+import { viewerRows } from '../src/lib/implementWizard.js';
+
+const UUID = '37572bbd-9a36-4dc7-afe0-916aaf41041e';
+const sel = (t) => `GRANT SELECT ON TABLE \`c\`.\`s\`.\`${t}\` TO \`${UUID}\``;
+const meta = (t) => `GRANT READ METADATA ON TABLE \`c\`.\`s\`.\`${t}\` TO \`${UUID}\``;
+
+test('A9: the heading names the App by its name when the payload carries it, never the bare id', () => {
+  assert.equal(grantAsk({ statements: [GRANT], principal: UUID, principal_name: 'the Inspire App (inspire-rc2g)' }), 'For the Inspire App (inspire-rc2g)');
+  assert.equal(grantAsk({ statements: [GRANT], principal: UUID }), `For ${UUID}`);
+});
+
+test('A10: a viewer row carries the table owner, so the line names the owner instead of your admin', () => {
+  const rows = viewerRows({ tables: [{ table: 'c.s.t', owner: 'data_team', grants: ['GRANT SELECT ON TABLE `c`.`s`.`t` TO `bob@x.com`'] }] });
+  assert.equal(rows[0].owner, 'data_team');
+});
+
+test('SEC-01: 2 tables give one USE CATALOG, one USE SCHEMA and one line per table, grouped under the schema heading', () => {
+  const statements = ['GRANT USE CATALOG ON CATALOG `c` TO `' + UUID + '`', 'GRANT USE SCHEMA ON SCHEMA `c`.`s` TO `' + UUID + '`',
+    sel('a'), meta('a'), sel('b'), meta('b')];
+  assert.deepEqual(groupGrants(statements), [{ schema: 'c.s', level: ['USE CATALOG', 'USE SCHEMA'], tables: [{ name: 'a', privileges: ['SELECT', 'READ METADATA'] }, { name: 'b', privileges: ['SELECT', 'READ METADATA'] }] }]);
+});
+
+test('SEC-01: SELECT on the schema shows once for the schema, with no per-table lines', () => {
+  const got = groupGrants(['GRANT USE SCHEMA ON SCHEMA `c`.`s` TO `x`', 'GRANT SELECT ON SCHEMA `c`.`s` TO `x`']);
+  assert.deepEqual(got, [{ schema: 'c.s', level: ['USE SCHEMA', 'SELECT'], tables: [] }]);
+});

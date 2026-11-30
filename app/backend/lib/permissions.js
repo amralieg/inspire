@@ -9,7 +9,10 @@ function permissionRequired({ statements, instructions, steps, principal = '', w
   const lines = [...new Set((Array.isArray(instructions) ? instructions : []).map((s) => String(s || '').trim()).filter(Boolean))];
   const copy = [...new Set((Array.isArray(steps) ? steps : []).map((s) => String(s || '').trim()).filter(Boolean))];
   if (!list.length && !lines.length && !copy.length) return null;
-  return { statements: list, instructions: lines, steps: copy, principal: String(principal || ''), why: String(why || '') };
+  const who = String(principal || '');
+  const app = String(process.env.DATABRICKS_APP_NAME || '').trim();
+  const appName = who && who === String(process.env.DATABRICKS_CLIENT_ID || '').trim() && app ? { principal_name: `the Inspire App (${app})` } : {};
+  return { statements: list, instructions: lines, steps: copy, principal: who, why: String(why || ''), ...appName };
 }
 
 function folderPermission(folder, principal) {
