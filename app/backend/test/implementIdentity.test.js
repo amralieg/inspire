@@ -137,3 +137,13 @@ test('a table the person cannot grant answers "waiting for access" with the tabl
     assert.deepEqual([made.jobs.length, insertedBy(made)], [0, []]);
   });
 });
+
+test('the Genie-notebook rebuild grants the builder SELECT on the use case tables too, then runs as the builder', async () => {
+  await withBuilder({}, async (url, made) => {
+    const got = await call(url, '/api/inspire/generate-genie', { method: 'POST', body: { ...DB, use_case_ids: ['N01-U01'] } });
+    assert.equal(got.status, 200, JSON.stringify(got.data));
+    const grants = made.sqlCalls.filter((c) => /^GRANT SELECT ON TABLE/.test(c.sql));
+    assert.deepEqual(grants.map((c) => [c.sql, c.token]), [[`GRANT SELECT ON TABLE main.s.orders TO \`${BUILDER}\``, 'person-tok']]);
+    assert.deepEqual(made.jobs.map((j) => j.runAs), [BUILDER]);
+  });
+});

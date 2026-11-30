@@ -810,12 +810,47 @@ def ensure_builder_service_principal(api, api_get):
     return found[0].get("id", ""), found[0].get("applicationId", "")
 
 
-def allow_builder_run_as(api, builder_id, app_sp_app_id):
-    """The App's service principal may set a job's run_as to the builder (CAN_USE, the servicePrincipal.user role)."""
-    resp = api("PATCH", f"/api/2.0/permissions/service-principals/{builder_id}",
-               {"access_control_list": [{"service_principal_name": app_sp_app_id, "permission_level": "CAN_USE"}]})
+def allow_builder_run_as(api, api_get, account_id, builder_app_id, app_sp_app_id):
+    """The App's service principal may set a job's run_as to the builder: the roles/servicePrincipal.user role on the builder's rule set.
+    GET then PUT keeps the rules already there and sends the etag. https://docs.databricks.com/api/workspace/accountaccesscontrolproxy/updateruleset"""
+    if not account_id:
+        raise RuntimeError("the account id is unknown (set DATABRICKS_ACCOUNT_ID)")
+    name = f"accounts/{account_id}/servicePrincipals/{builder_app_id}/ruleSets/default"
+    current = api_get(f"/api/2.0/preview/accounts/access-control/rule-sets?name={urllib.parse.quote(name, safe='')}&etag=")
+    grant = {"principals": [f"servicePrincipals/{app_sp_app_id}"], "role": "roles/servicePrincipal.user"}
+    rules = list(current.get("grant_rules") or [])
+    if grant not in rules:
+        rules.append(grant)
+    resp = api("PUT", "/api/2.0/preview/accounts/access-control/rule-sets",
+               {"account_id": account_id, "name": name, "rule_set": {"name": name, "etag": current.get("etag", ""), "grant_rules": rules}})
     if resp.status_code >= 400:
         raise RuntimeError(resp.text[:200])
+
+
+def _account_id(w):
+    """The account id: the notebook context tag, then the client config, then the environment (no dbutils outside a notebook)."""
+    try:
+        tag = dbutils.notebook.entry_point.getDbutils().notebook().getContext().tags().get("accountId").get()
+    except Exception:
+        tag = ""
+    return tag or getattr(w.config, "account_id", "") or os.environ.get("DATABRICKS_ACCOUNT_ID", "")
+
+
+def _grant_builder(ctx):
+    """REQ-593: what the build job writes as the builder: its catalog and schema, the warehouse and the output folder. A refusal warns."""
+    sp = ctx.get("BUILDER_SP_APP_ID")
+    if not sp:
+        return
+    catalog, schema = ctx["CATALOG"], ctx["SCHEMA"]
+    on_schema = f"SCHEMA `{catalog}`.`{schema}`"
+    failed = [sql for sql in [f"GRANT USE CATALOG ON CATALOG `{catalog}` TO `{sp}`"]
+              + [f"GRANT {p} ON {on_schema} TO `{sp}`" for p in ("USE SCHEMA", "CREATE TABLE", "MODIFY", "SELECT")]
+              if _grant_error(ctx["w"], ctx["WAREHOUSE_ID"], sql)]
+    resp = ctx["api"]("PATCH", f"/api/2.0/permissions/sql/warehouses/{ctx['WAREHOUSE_ID']}",
+                      {"access_control_list": [{"service_principal_name": sp, "permission_level": "CAN_USE"}]})
+    ok, said = _shared_output_access(ctx["api"], ctx["NOTEBOOK_PATH"], sp)
+    print(f"  {BUILDER_SP_NAME}: catalog and schema grants {'✅' if not failed else '⚠️ refused: ' + '; '.join(failed)}; "
+          f"CAN_USE on the warehouse {'✅' if resp.status_code == 200 else '⚠️ ' + resp.text[:100]}; {'' if ok else '⚠️ '}{said}")
 
 
 def _create_app(api, app_name, description, scopes):
@@ -1066,6 +1101,7 @@ def build_runtime_context(env):
         "w": w,
         "USER_EMAIL": user_email,
         "WORKSPACE_HOST": workspace_host,
+        "ACCOUNT_ID": _account_id(w),
         "WAREHOUSE_ID": warehouse_id,
         "WAREHOUSE_NAME": warehouse_name,
         "CATALOG": catalog,
@@ -1308,15 +1344,19 @@ def step_create_app_and_find_sp(ctx):
     release_env = {"INSPIRE_RELEASE_TAG": ctx["RELEASE_TAG"]} if ctx.get("RELEASE_TAG") else {}
     try:
         builder_id, builder_app_id = ensure_builder_service_principal(api, api_get)
-        release_env["INSPIRE_BUILDER_SP_ID"] = builder_app_id
+        ctx["BUILDER_SP_APP_ID"] = builder_app_id
+        if builder_app_id:
+            release_env["INSPIRE_BUILDER_SP_ID"] = builder_app_id
         print(f"Builder service principal: {BUILDER_SP_NAME} ({builder_app_id})")
     except Exception as exc:
         builder_id = ""
         print(f"  ⚠️ Could not create the {BUILDER_SP_NAME} service principal (an admin creates it): {_error_words(exc)}")
     data_env = {**installer_data_catalog_env(ctx.get("DATA_CATALOGS"), ctx.get("DATA_ALL_PICKED", False)),
                 **granted_catalog_env(ctx.get("DATA_CATALOGS"), catalog)}
-    wanted_yaml = write_app_yaml_deploy(app_yaml_path, inspire_db, warehouse_id, notebook_path, sp_name, ctx.get("ASSETS_PATH"),
-                                        ctx.get("TEST_TAG"), {**release_env, **data_env} or None)
+    def write_yaml(env):
+        return write_app_yaml_deploy(app_yaml_path, inspire_db, warehouse_id, notebook_path, sp_name, ctx.get("ASSETS_PATH"),
+                                     ctx.get("TEST_TAG"), {**env, **data_env} or None)
+    wanted_yaml = write_yaml(release_env)
     print("app.yaml: ✅")
 
     app_url = ""
@@ -1421,12 +1461,17 @@ def step_create_app_and_find_sp(ctx):
         print(f"    Then: GRANT USE CATALOG ON CATALOG `{catalog}` TO `<applicationId>`")
     else:
         print(f"\n✅ Runtime SP applicationId: {new_sp_app_id}")
-        if builder_id:
-            try:
-                allow_builder_run_as(api, builder_id, new_sp_app_id)
-                print(f"  {BUILDER_SP_NAME}: the App may run builds as it ✅")
-            except Exception as exc:
-                print(f"  ⚠️ The App may not run builds as {BUILDER_SP_NAME}: {_error_words(exc)}")
+    granted = False
+    if builder_id and new_sp_app_id:
+        try:
+            allow_builder_run_as(api, api_get, ctx.get("ACCOUNT_ID"), builder_app_id, new_sp_app_id)
+            granted = True
+            print(f"  {BUILDER_SP_NAME}: the App may run builds as it ✅")
+        except Exception as exc:
+            print(f"  ⚠️ The App may not run builds as {BUILDER_SP_NAME}, so builds run as the App until an account admin gives it the "
+                  f"Service principal user role on {BUILDER_SP_NAME}: {_error_words(exc)}")
+    if builder_id and not granted:
+        wanted_yaml = write_yaml({k: v for k, v in release_env.items() if k != "INSPIRE_BUILDER_SP_ID"})
 
     ctx["app_url"] = app_url
     ctx["NEW_SP_APP_ID"] = new_sp_app_id
@@ -2206,6 +2251,7 @@ def _grant_system_model(api, sp, name, service=None):
 
 
 def step_grant_permissions(ctx):
+    _grant_builder(ctx)
     if ctx.get("SCHEMA_MODE"):
         return _schema_mode_access(ctx)
     new_sp_app_id = ctx.get("NEW_SP_APP_ID")
