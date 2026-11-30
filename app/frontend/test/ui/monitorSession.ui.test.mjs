@@ -394,7 +394,7 @@ test('a running Discovery fills its steps and the use cases each step found whil
     await page.getByRole('button', { name: /^Use Case Generation/ }).filter({ has: page.locator('h3') }).click();
     await page.getByText('Inspire is working on use case generation', { exact: true }).last().click();
     await page.getByText('3 use cases', { exact: true }).first().waitFor({ timeout: 10000 });
-    assert.equal(await page.getByTestId('live-use-case-count').innerText(), '3 use cases so far');
+    assert.equal(await page.getByTestId('live-use-case-count').innerText(), '3 use cases so far, before dedup (duplicates may remain)');
     for (const name of ['Cut stock-outs in the top stores', 'Spot late suppliers early', 'Price slow sellers down']) {
       assert.equal(await page.getByText(name, { exact: true }).count(), 2, `${name} shows in the live list and in its step while the run is still going`);
     }
