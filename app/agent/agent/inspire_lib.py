@@ -8154,9 +8154,6 @@ class InspireSessionScan:
         self.backend.ledger_add_merged(self.session_id, dict(row, merged_into=str(keeper_id)))
         self._log(f"[SCAN-LEDGER] {row['card_id']} merged into {keeper_id}")
 
-    def merge_card(self, keeper_id, run_id, card_id, statement, tables, kpi, domain=""):
-        self.merge_into(self._row(run_id, card_id, statement, tables, kpi, domain), keeper_id)
-
     def ledger(self):
         return self.backend.ledger_rows(self.session_id)
 
@@ -40308,15 +40305,12 @@ class DatabricksInspire:
             if twin is not None:
                 uc["merged_into"] = twin["No"]
                 self.__dict__.setdefault("_g7_merged_cards", {})[str(uc.get("No"))] = uc
-                store.merge_card(twin["No"], self._g7_run_id(), *self._ledger_fields(uc))
+                store.merge_into(store._row(self._g7_run_id(), *self._ledger_fields(uc)), twin["No"])
 
     @staticmethod
     def _closest_dedup_twin(loser, kept, sig):
-        def _jaccard(a, b):
-            a, b = set(a), set(b)
-            return len(a & b) / len(a | b) if (a | b) else 0.0
         s = sig[id(loser)]
-        similarity = [_jaccard(s[1], sig[id(k)][1]) + _jaccard(s[2], sig[id(k)][2]) for k in kept]
+        similarity = [_feedback_jaccard(set(s[1]), set(sig[id(k)][1])) + _feedback_jaccard(set(s[2]), set(sig[id(k)][2])) for k in kept]
         best = max(similarity)
         closest = [i for i, value in enumerate(similarity) if value == best]
         return kept[closest[0]] if best > 0 and len(closest) == 1 else None
