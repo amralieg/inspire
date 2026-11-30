@@ -131,6 +131,7 @@ export function cleanValueText(text) {
   return String(text || '')
     .replace(/\(reporting currency ([A-Z]{3}) \(default\)\)/g, '(currency $1, default)')
     .replace(/\(currency assumed: ([A-Z]{3}) \(reporting currency\)\)/g, '(currency assumed: $1, the reporting currency)')
+    .replace(/\b[A-Za-z_][\w-]*\.[A-Za-z_][\w-]*\.([A-Za-z_][\w-]*)/g, '$1')
     .replace(/(\d+(?:\.\d+)?)([KMB])\b/g, (_m, n, unit) => `${Number(Number(n).toPrecision(3))}${unit}`);
 }
 

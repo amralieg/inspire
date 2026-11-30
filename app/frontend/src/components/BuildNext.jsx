@@ -214,7 +214,7 @@ export function BuildNextStep({ apiFetch, apiPostJson, inspireDatabase, warehous
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0 flex-1 basis-56">
                   <p dir="auto" className="break-words text-sm font-medium text-text-primary">{row.name || row.id}</p>
-                  <p className="text-caption text-text-secondary">Shares {row.shared.join(', ')}</p>
+                  <p className="text-caption text-text-secondary">Shares {row.shared.map((t) => t.split('.').pop()).join(', ')}</p>
                   <RunValue row={row} onMeasure={onMeasure} />
                 </div>
                 {canBuild && (

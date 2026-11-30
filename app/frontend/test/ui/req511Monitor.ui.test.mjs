@@ -39,9 +39,9 @@ const doneSteps = () => [step('Setup', 'ended_success'), step('Business Understa
   step('Use Case Generation', 'ended_success', { result_json: { use_cases: USE_CASES } }), step('Domain Clustering', 'ended_success'),
   step('Prioritization', 'ended_success'), step('Implementation', 'ended_success'), step('Executive Readout', 'ended_success')];
 
-function monitorBackend(steps, run, { runStatus = 200 } = {}) {
+function monitorBackend(steps, run, { runStatus = 200, sessionStatus = 200 } = {}) {
   return (app) => {
-    app.get('/api/inspire/session', (_req, res) => res.json({ session: { session_id: '42', business_name: 'Acme Retail', create_at: ago(60 * MINUTE),
+    app.get('/api/inspire/session', (_req, res) => sessionStatus !== 200 ? res.status(sessionStatus).json({ error: 'TEMPORARILY_UNAVAILABLE: The service is temporarily unavailable' }) : res.json({ session: { session_id: '42', business_name: 'Acme Retail', create_at: ago(60 * MINUTE),
       completed_percent: run === LIVE ? 50 : 100, completed_on: run === LIVE ? null : ago(MINUTE), last_updated: ago(MINUTE),
       processing_status: run === LIVE ? 'processing' : 'done' } }));
     app.get('/api/inspire/steps', (req, res) => res.json({ steps: req.query.since ? [] : steps }));
@@ -198,6 +198,19 @@ test('Monitor C offline: when Databricks does not answer, the hero says so (data
   try {
     await heroIn(page, 'offline');
     assert.match(await hero(page).innerText(), /temporarily unavailable|connection|checking again|not answering/i, 'the hero names the problem');
+  } finally {
+    await ui.close();
+  }
+});
+
+test('Monitor C offline with nothing read yet: it says it cannot reach the workspace, never that no progress was saved (RC5-G-02)', async () => {
+  const ui = await openMonitor([], LIVE, { runStatus: 503, sessionStatus: 503 });
+  const { page } = ui;
+  try {
+    await heroIn(page, 'offline');
+    const text = await page.locator('[data-testid="monitor-status"]').innerText();
+    assert.match(text, /cannot reach the workspace/i);
+    assert.doesNotMatch(text, /saved no progress|Databricks is starting the run/i);
   } finally {
     await ui.close();
   }
