@@ -1461,14 +1461,17 @@ def step_create_app_and_find_sp(ctx):
         print(f"    Then: GRANT USE CATALOG ON CATALOG `{catalog}` TO `<applicationId>`")
     else:
         print(f"\n✅ Runtime SP applicationId: {new_sp_app_id}")
-        if builder_id:
-            try:
-                allow_builder_run_as(api, api_get, ctx.get("ACCOUNT_ID"), builder_app_id, new_sp_app_id)
-                print(f"  {BUILDER_SP_NAME}: the App may run builds as it ✅")
-            except Exception as exc:
-                wanted_yaml = write_yaml({k: v for k, v in release_env.items() if k != "INSPIRE_BUILDER_SP_ID"})
-                print(f"  ⚠️ The App may not run builds as {BUILDER_SP_NAME}, so builds run as the App until an account admin gives it the "
-                      f"Service principal user role on {BUILDER_SP_NAME}: {_error_words(exc)}")
+    granted = False
+    if builder_id and new_sp_app_id:
+        try:
+            allow_builder_run_as(api, api_get, ctx.get("ACCOUNT_ID"), builder_app_id, new_sp_app_id)
+            granted = True
+            print(f"  {BUILDER_SP_NAME}: the App may run builds as it ✅")
+        except Exception as exc:
+            print(f"  ⚠️ The App may not run builds as {BUILDER_SP_NAME}, so builds run as the App until an account admin gives it the "
+                  f"Service principal user role on {BUILDER_SP_NAME}: {_error_words(exc)}")
+    if builder_id and not granted:
+        wanted_yaml = write_yaml({k: v for k, v in release_env.items() if k != "INSPIRE_BUILDER_SP_ID"})
 
     ctx["app_url"] = app_url
     ctx["NEW_SP_APP_ID"] = new_sp_app_id
