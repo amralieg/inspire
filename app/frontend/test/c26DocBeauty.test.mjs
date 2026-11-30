@@ -73,7 +73,7 @@ test('RC5-DOC-04: PDF pages that are not the last, a cover or a divider are at l
   for (const n of [6, 1]) {
     const pdf = agentPdfPages(argsOf(n));
     for (const [i, p] of pdf.entries()) {
-      if (i === 0 || i === pdf.length - 1 || ['cover', 'divider'].includes(p.kind) || (n === 1 && p.kind === 'portfolio')) continue; // one use case: a one-row portfolio table has no neighbour it fits beside
+      if (i === 0 || i === pdf.length - 1 || ['cover', 'divider'].includes(p.kind)) continue;
       assert.ok(p.used / p.room >= 0.5, `${n} UC: PDF page ${i + 1} (${p.kind}) is only ${Math.round((100 * p.used) / p.room)}% filled`);
     }
   }

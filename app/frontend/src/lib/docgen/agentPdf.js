@@ -354,7 +354,7 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .uc .cols { margin-bottom: 8px; }
 .ribbons { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .ribbons .ribbon { margin: 0; padding: 5px 12px; line-height: 18px; flex: 0 1 auto; }
-.ap .spread { display: flex; flex-direction: column; } .ap .spread > :last-child { margin-top: auto; }
+.ap .fit { display: flex; flex-direction: column; } .ap .fit > :is(table, .card, .grid2, .dlrow, .gap) { flex: 1 1 auto; } .ap .fit > .card { display: flex; flex-direction: column; } .ap .fit > .card > table { flex: 1 1 auto; }
 .uc.roomy .blk p { font-size: 15px; line-height: 1.55; }
 .uc.roomy .blk { margin-bottom: 22px; }
 .uc.roomy .blk li { font-size: 13.5px; }
@@ -1024,6 +1024,8 @@ function pagesIn(m) {
     if (!p.bleed && !p.grow && !['domain', 'cards'].includes(p.kind) && p.used < ROOM * 0.9) {
       const z = Math.min(ZOOM_MAX, Math.sqrt((ROOM * 0.94) / Math.max(p.used, 1)));
       page = `<div class="zoomed" style="zoom:${z.toFixed(3)}">${body}</div>`; usedNow = Math.min(ROOM, p.used * z * z);
+      // RC5-DOC-04: a page still short (a catalog of a few use cases) lets its rows and cards grow their padding (not their type) to fill 70% of the page.
+      if (usedNow < ROOM * 0.7) { page = `<div class="zoomed fit" style="zoom:${z.toFixed(3)};min-height:${Math.floor((ROOM * 0.7) / z)}px">${body}</div>`; usedNow = ROOM * 0.7; }
     }
     const hdr = p.bleed || p.noHeader ? '' : `<div class="hdr">${wordmark()}<span${bidiFor(m).dir(m.businessName)}>${esc(m.businessName)}</span></div>`;
     const ftr = p.bleed ? '' : `<div class="ftr"><span${bidiFor(m).dir(m.generatedBy)}>${esc(m.generatedBy)}</span><span class="pno">${pageNo(i + 1)}</span></div>`;
