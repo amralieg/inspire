@@ -254,7 +254,7 @@ test('the wizard locks an App Inside Inspire to per-user access, Delta tables an
   assert.deepEqual(W.APP_OWN_PLACEMENTS.map((p) => p.id), ['domain', 'use_case', 'business']);
   const inside = W.withNewApp({ ...start, outputs: { ...start.outputs, merge: { ...start.outputs.merge, app: 'inspire-hub-acme' } } }, 'inspire', null, {});
   assert.deepEqual([inside.outputs.app_placement, inside.outputs.app_name, inside.outputs.merge.app, inside.outputs.app_access, inside.outputs.app_backend,
-    inside.outputs.app_warehouse_id], ['inspire', '', '', 'sp', 'delta', 'wh1']);
+    inside.outputs.app_warehouse_id], ['inspire', '', '', 'user', 'delta', 'wh1']);
   assert.equal(W.insideInspire(inside), true);
   assert.deepEqual(W.withAppAccess(inside, 'sp').outputs.app_access, 'sp', 'the App reads as its service principal, the default (REQ-418 ruling 1)');
   assert.equal(W.appStorageText(inside, { state: 'available' }), 'Delta, because Fast pages need an App of its own', 'Delta tables are locked');
