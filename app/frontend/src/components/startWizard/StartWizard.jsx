@@ -2,7 +2,7 @@
 // One LaunchPage stays mounted for the whole wizard and draws the form part of each step (business, picker, goals, settings) into the
 // step's slot, so what the person typed survives Back and Next. Lane B (Find, Plan) and lane C (Match) steps are separate components.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Loader2, Play } from 'lucide-react';
+import { Loader2, Play, Sparkles, ListChecks } from 'lucide-react';
 import ModalDialog from '../ModalDialog';
 import BusyNote from '../BusyNote';
 import Button from '../ui/Button';
@@ -15,7 +15,7 @@ import MatchUseCasesStep from './MatchUseCasesStep';
 import WizardJoins, { joinText, keptJoins, joinsInScope } from './WizardJoins';
 import { parseApiErrorMessage } from '../../lib/ucPermissionErrors';
 import {
-  COMING_TEXT, DATA_CHOOSE, DATA_FIND, DATA_TEXT, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn,
+  COMING_TEXT, launchRunsOf, DATA_CHOOSE, DATA_FIND, DATA_TEXT, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn,
 } from '../../lib/startWizard';
 import { PlainMessage } from '../TechnicalDetails';
 
@@ -77,6 +77,7 @@ function StartStep({ draft, setDraft, onNoData }) {
         {[PATH_DISCOVER, PATH_MATCH].map((id) => (
           <button key={id} type="button" data-wiz-path={id} aria-pressed={draft.path === id} onClick={() => setDraft({ path: id })}
             className={`rounded-lg border p-4 text-start transition-smooth glow-focus ${draft.path === id ? 'border-db-red/40 bg-db-red-50' : 'border-border bg-surface hover:border-border-strong'}`}>
+            {id === PATH_DISCOVER ? <Sparkles size={22} aria-hidden className="mb-2 text-db-red-fg" /> : <ListChecks size={22} aria-hidden className="mb-2 text-db-red-fg" />}
             <span className="block text-sm font-semibold text-text-primary">{PATH_TEXT[id]}</span>
             <span className="mt-1 block text-xs text-text-secondary">
               {id === PATH_DISCOVER ? 'Inspire reads your data and proposes the use cases it supports.' : 'Bring the use cases you have and see how well your data supports each one.'}
@@ -183,10 +184,10 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
     const refOf = (u) => String(u.ref ?? u.input_no);
     const sent = (d.useCases || []).map((u) => ({ ref: refOf(u), text: [u.name, u.description].filter(Boolean).join(': ') }));
     load().then((mod) => (mod.assignUseCases || mod.default)({ draft: { use_cases: sent, domains: d.domains }, settings })).then((out) => {
-      if (!live || !Array.isArray(out)) return;
-      const byRef = new Map(out.map((u) => [u.ref, u]));
-      setDraft((cur) => ({ useCases: (cur.useCases || []).map((u) => { const a = byRef.get(refOf(u)); return a ? { ...u, domain: a.domain, tables: a.tables, reason: a.reason } : u; }) }));
-    }).catch(() => {});
+      if (!live) return;
+      const byRef = new Map((Array.isArray(out) ? out : []).map((u) => [u.ref, u]));
+      setDraft((cur) => ({ useCases: (cur.useCases || []).map((u) => { const a = byRef.get(refOf(u)); return a ? { ...u, domain: a.domain, tables: a.tables, reason: a.reason } : { ...u, tables: u.tables || [] }; }) })); // an unassigned case gets tables [] so the Runs step stops waiting
+    }).catch(() => { if (live) setDraft((cur) => ({ useCases: (cur.useCases || []).map((u) => ({ ...u, tables: u.tables || [] })) })); });
     return () => { live = false; };
   }, [atRuns, setDraft]);
 
@@ -255,8 +256,8 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
         const client = await planClient();
         // W7 (RunsPlanStep) writes draft.runPlan.runs[i] { plan, selected }: the ticked plans launch, the unticked ones are deferred.
         const planned = draft.runPlan && Array.isArray(draft.runPlan.runs) ? draft.runPlan.runs : null;
-        const runs = planned ? planned.filter((x) => x.selected !== false).map((x) => x.plan) : draft.runs || [];
-        const deferred = planned ? planned.filter((x) => x.selected === false).map((x) => x.plan) : [];
+        const runs = planned ? launchRunsOf(draft.runPlan).filter((x) => x.selected).map((x) => x.plan) : draft.runs || [];
+        const deferred = planned ? launchRunsOf(draft.runPlan).filter((x) => !x.selected).map((x) => x.plan) : [];
         const r = await client.launchPlan(runs, {
           deferred, joins: draft.joins, removedLinks: draft.removed_links, params: p, businessName: draft.businessName, path: draft.path, catalogs: draft.scopeCatalogs, useCases: draft.useCases, tree: draft.tree, domains: draft.domains,
           profileId: api.current.profileId || draft.profileId, inspireDatabase: p['02_inspire_database'], warehouseId: settings.warehouseId,
@@ -314,7 +315,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
       <Button variant="secondary" onClick={() => setIndex((i) => Math.max(0, i - 1))} disabled={index === 0 || busy}>Back</Button>
       {last ? (
         <Button data-wiz-start="" onClick={start} disabled={busy || !startable}>
-          {busy ? <><Loader2 size={14} className="animate-spin" aria-hidden /> Starting the run...</> : <><Play size={14} aria-hidden /> {draft.path === PATH_MATCH ? 'Start matching' : 'Start discovery'}</>}
+          {busy ? <><Loader2 size={14} className="animate-spin" aria-hidden /> Starting the run...</> : <><Play size={14} aria-hidden /> {findPath ? 'Start Selected Runs Now' : draft.path === PATH_MATCH ? 'Start matching' : 'Start discovery'}</>}
         </Button>
       ) : (
         <Button aria-label="Next" onClick={() => setIndex((i) => Math.min(steps.length - 1, i + 1))} disabled={!canNext}>{step.id === 'scope' ? 'Classify' : 'Next'}</Button>
@@ -325,7 +326,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const showSide = draft.path === PATH_DISCOVER && step.id !== 'start';
   return (
     <>
-      <ModalDialog titleId="start-wizard-title" title={draft.path === PATH_MATCH ? WIZ_TITLE_MATCH : WIZ_TITLE} onClose={onClose} widthClass="max-w-4xl" footer={footer}
+      <ModalDialog titleId="start-wizard-title" title={draft.path === PATH_MATCH ? WIZ_TITLE_MATCH : WIZ_TITLE} onClose={onClose} widthClass="max-w-[min(92vw,1280px)]" footer={footer}
         dialogAttrs={{ 'data-start-wizard': '' }}>
         <Pills steps={steps} index={index} />
         <div className={showSide ? 'grid grid-cols-1 gap-5 md:grid-cols-[1fr_14rem]' : ''}>

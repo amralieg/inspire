@@ -1,6 +1,7 @@
 // c33 (REQ-577): Plan step (5a sorting, 5b review): POST /api/inspire/plan/sort, writes draft.plan.
 // Props (lib/startWizard.js): draft, setDraft, settings, apiFetch, onReady, registerStart, launchParams, onEditStep.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { CheckCircle2, Circle, Loader2 } from 'lucide-react';
 import { PLAN_STAGES, planFinding } from '../../lib/startWizard';
 import { sortTables } from '../../lib/wizPlanClient';
 import { PlainMessage } from '../TechnicalDetails';
@@ -15,13 +16,22 @@ function Progress({ business }) {
     const timer = setInterval(() => setStage((n) => Math.min(n + 1, PLAN_STAGES.length - 1)), STAGE_MS);
     return () => clearInterval(timer);
   }, []);
+  const percent = Math.round((stage / PLAN_STAGES.length) * 100);
   return (
-    <div role="status" className="space-y-2">
-      <p className="text-sm font-medium text-text-primary">{planFinding(business)}</p>
-      <ul className="space-y-1 text-sm">
-        {PLAN_STAGES.map((line, i) => (
-          <li key={line} className={i <= stage ? 'text-text-primary' : 'text-text-secondary'}>{i < stage ? 'Done: ' : i === stage ? 'Now: ' : ''}{line}</li>
-        ))}
+    <div role="status" className="space-y-3">
+      <p className="text-sm font-medium text-text-primary">{planFinding(business)} <span className="text-text-secondary">{percent}%</span></p>
+      <div role="progressbar" aria-label="Plan progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="h-2 overflow-hidden rounded-full bg-bg-subtle">
+        <div className="h-full rounded-full bg-db-red transition-all duration-500" style={{ width: `${Math.max(percent, 4)}%` }} />
+      </div>
+      <ul className="space-y-1.5 text-sm">
+        {PLAN_STAGES.map((line, i) => {
+          const Icon = i < stage ? CheckCircle2 : i === stage ? Loader2 : Circle;
+          return (
+            <li key={line} aria-current={i === stage ? 'step' : undefined} className={`flex items-center gap-2 ${i <= stage ? 'text-text-primary' : 'text-text-secondary'}`}>
+              <Icon size={16} aria-hidden className={i === stage ? 'animate-spin text-db-red-fg' : ''} />{line}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

@@ -77,7 +77,7 @@ function offersOf(domains, hubs, links) {
 const renumber = (runs) => runs.map((r, i) => ({ ...r, order: i + 1 }));
 
 export function planRuns(input) {
-  const { domains = [], hubs: hubList = [], links = [], userUseCases = [], runType = 'Discover' } = input || {};
+  const { domains = [], hubs: hubList = [], links = [], userUseCases = [], runType = 'Discover', tables = [] } = input || {};
   const hubs = new Set(hubList);
   const sorted = domains.flatMap((d) => domainRuns(d, hubList, hubs))
     .sort((a, b) => b.signal - a.signal || a.id.localeCompare(b.id));
@@ -104,7 +104,8 @@ export function planRuns(input) {
   } else {
     runs = runs.map((r, i) => ({ ...r, selected: i < PRESELECTED }));
   }
-  return { runType, runs, unmapped, mergeOffers: offersOf(domains, hubs, links), useCaseTotal: cases.length };
+  const inRuns = new Set(runs.flatMap((r) => [...r.coreTables, ...r.contextTables]));
+  return { runType, runs, unmapped, mergeOffers: offersOf(domains, hubs, links), useCaseTotal: cases.length, leftOut: uniq(tables).filter((t) => !inRuns.has(t)) };
 }
 
 // The user merges a small domain into another one: one input in, one input out (the planner is re-run on it).
@@ -126,6 +127,16 @@ export function reorderRuns(state, from, to) {
   runs.splice(to, 0, moved);
   return { ...state, runs: renumber(runs) };
 }
+
+// P2/P3: a table leaves every run and the left-out list, then lands in run `toId` (core tables) or, with no id, in the left-out list.
+export const moveTable = (state, table, toId) => ({
+  ...state,
+  runs: state.runs.map((r) => {
+    const rest = r.coreTables.filter((t) => t !== table);
+    return { ...r, coreTables: r.id === toId ? [...rest, table] : rest };
+  }),
+  leftOut: toId ? (state.leftOut || []).filter((t) => t !== table) : uniq([...(state.leftOut || []), table]),
+});
 
 export const toggleRun = (state, id) => ({ ...state, runs: state.runs.map((r) => (r.id === id ? { ...r, selected: !r.selected } : r)) });
 
