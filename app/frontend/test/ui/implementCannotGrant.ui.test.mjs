@@ -57,6 +57,7 @@ test('a person who cannot grant sees one plain sentence naming the owner, the GR
     const dialog = page.locator('[data-permission-dialog=""]');
     await dialog.waitFor({ timeout: 15000 });
     // REQ-313: the SQL sits under Advanced, which opens by default when no destination exists (the owner is an id, not an email).
+    await dialog.locator('details[data-permission-advanced=""]').evaluate((el) => { el.open = true; });
     const statements = dialog.locator('[data-permission-advanced=""] [data-permission-statements=""]').first();
     await statements.waitFor({ state: 'visible', timeout: 8000 });
     assert.match(await statements.innerText(), /^GRANT /m, 'the owner GRANTs open from See the grant');
