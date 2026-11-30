@@ -213,8 +213,19 @@ function selfCheckRecord(plan, principal) {
   };
 }
 
+// REQ-597 L1-2: ok true (a model answers), false (no model the identity may call), null (the probe threw or was inconclusive: could not check, never a pass).
+async function modelCheck(args) {
+  try {
+    const plan = await planModelAccess(args);
+    const ok = plan.blocked ? false : (plan.setup === 'unknown' || plan.setup === 'rate limit' ? null : true);
+    return { ok, plan, text: ok === false ? 'Inspire cannot call any chat model: a metastore admin grants EXECUTE on the model to the App SP.' : '' };
+  } catch (err) {
+    return { ok: null, plan: null, text: '', why: String((err && err.message) || err) };
+  }
+}
+
 async function modelAccessPermission(args) {
   return (await planModelAccess(args)).permission;
 }
 
-module.exports = { gatewayModels, modelAccessPermission, planModelAccess, selfCheckRecord, MODEL_CHECK_ROUTE, MODEL_STOP_STEPS, invokeChatModel, appChatModels, systemModelService, CANDIDATE_LIMIT, GATEWAY_CHAT };
+module.exports = { modelCheck, gatewayModels, modelAccessPermission, planModelAccess, selfCheckRecord, MODEL_CHECK_ROUTE, MODEL_STOP_STEPS, invokeChatModel, appChatModels, systemModelService, CANDIDATE_LIMIT, GATEWAY_CHAT };
