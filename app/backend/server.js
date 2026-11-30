@@ -2533,9 +2533,7 @@ async function launcherReadRefusal(req, scope, { emptyScopeRefuses = false, laun
   let notChecked = !warehouseId;
   if (!notChecked) {
     try {
-      const token = await appOwnToken();
-      if (!token) throw new Error('no App token to list the scope');
-      const { tables, more } = await scopeTables(dbFetch, req.dbHost, token, entries, SCOPE_PROBE_CEILING);
+      const { tables, more } = await scopeTables(dbFetch, req.dbHost, person, entries, SCOPE_PROBE_CEILING);
       if (more) notChecked = true; // an empty listing is nothing to read, not a probe that failed
       const probed = await probeScopeTables(req, person, warehouseId, tables);
       lost.push(...probed.lost);
@@ -2676,7 +2674,7 @@ async function writeGuardRefusal(req, scope) {
   const { catalogs, schemas, tables: picked } = ucMetadataParts(scope);
   const entries = [...picked, ...schemas, ...catalogs];
   if (!token || !principal || !entries.length) return null;
-  const { tables } = await scopeTables(dbFetch, req.dbHost, token, entries);
+  const { tables } = await scopeTables(dbFetch, req.dbHost, personTokenOf(req) || token, entries);
   const own = splitInspireDatabase(DEFAULT_INSPIRE_DB);
   const ownKey = own ? `${own.catalog}.${own.schema}`.toLowerCase() : '';
   const skip = (type, name) => {
@@ -2703,7 +2701,11 @@ async function policiedRefusal(req, policied) {
       + 'so the run did not start. Take them off your selection.' };
 }
 
-async function checkLaunchReads(req, params) {
+async function checkLaunchReads(launchReq, params) {
+  const person = personTokenOf(launchReq);
+  if (!person) throw Object.assign(new Error(RP.NO_PERSON_TOKEN), { statusCode: 401 });
+  // REQ-593: the launch only reads for the person; the job itself is still launched as the App by the caller.
+  const req = Object.assign(Object.create(launchReq), { dbToken: person, dbTokenKind: PERSON_TOKEN });
   return raceLaunchCheck((async () => {
     const dropped = await droppedCatalogRefusal(req, params);
     if (dropped) return { reads: { refusal: dropped, skipped: [], warnings: [] }, access: { permissions: [], warnings: [] }, model: [] };
@@ -2834,8 +2836,8 @@ async function launchDiscover(req, res, { params, notebook_path, cluster_id, pro
 const discoverAccess = createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken: appOwnToken });
 
 async function discoverAppAccess(req, scope) {
-  // REQ-418: Discover reads the picked tables as the App's service principal. A person's own grants never decide what it reads.
-  const token = await appOwnToken();
+  // REQ-593: Discover's launch check reads the picked tables with the signed-in person's own token, never the App's.
+  const token = personTokenOf(req);
   const { catalogs, schemas, tables: picked } = ucMetadataParts(scope);
   const entries = [...picked, ...schemas, ...catalogs];
   const none = { warnings: [], permissions: [] };
@@ -2846,7 +2848,7 @@ async function discoverAppAccess(req, scope) {
     const { tables: every, more } = await scopeTables(dbFetch, req.dbHost, token, entries, SCOPE_PROBE_CEILING);
     const tables = every.slice(0, APP_READ_PROBES);
     if (!tables.length) return none;
-    const found = await discoverAccess.sourceAccess(req, DEFAULT_WAREHOUSE_ID, tables, 'discover', { wholeCatalogs: catalogs });
+    const found = await discoverAccess.sourceAccess(req, DEFAULT_WAREHOUSE_ID, tables, 'discover', { wholeCatalogs: catalogs, readToken: token });
     const policiedRest = [];
     for (let i = APP_READ_PROBES; i < every.length; i += APP_READ_PROBES) {
       const slice = await discoverAccess.sourceAccess(req, DEFAULT_WAREHOUSE_ID, every.slice(i, i + APP_READ_PROBES), 'discover', {});
