@@ -252,8 +252,9 @@ table.proj td { text-align: __E__; padding: 4px 6px; border-bottom: 1px solid #_
 table.proj td:first-child, table.proj th:first-child { text-align: __S__; }
 table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 
-.uc .pcard { flex: 0 0 calc(50% - 7px); box-sizing: border-box; background: #__C_sand__; border: 1px solid #__C_sand2__; border-radius: 14px; padding: 10px 14px; }
+.uc .pcard { display: flex; gap: 14px; align-items: center; margin-top: 10px; box-sizing: border-box; background: #__C_sand__; border: 1px solid #__C_sand2__; border-radius: 14px; padding: 10px 14px; }
 .uc h4 { font-size: __F_heading__; margin: 0 0 6px; }
+.uc .pcard h4 { margin: 0; flex: none; } .uc .pcard table.proj { flex: 1 1 auto; width: auto; }
 .uc table.proj { background: #__C_white__; border-radius: 10px; }
 .uc table.proj th { padding: 4px 8px; }
 .uc table.proj td { padding: 4px 8px; }
@@ -352,17 +353,6 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .uc.roomy .blk li { font-size: 13.5px; }
 .uc.roomy table.kv td { padding: 8px 0; font-size: 13.5px; }
 .uc.roomy .sub { font-size: 14.5px; }
-.ucs { display: flex; gap: 8px; margin-top: 10px; }
-.ucs .igbox { flex: 1 1 0; min-width: 0; padding: 8px 10px; gap: 4px; }
-.ucs .igbox h3 { font-size: __F_small__; margin: 0; }
-.ucs .igbox p { margin: 0; }
-.ucs .igbox svg { width: 20px; height: 20px; flex: none; }
-.ucs .igtile { padding: 4px 6px; }
-.ucs .igtile .v { font-size: 16px; }
-.uc.hasig .ucs { margin-top: auto; }
-.uc.hasig .val { margin-top: 12px; }
-.uc.cont.hasig .val { margin-top: auto; }
-.uc.hasig .foot { margin-top: 0; }
 .uc.tight .blk p { font-size: 13.4px; line-height: 1.4; }
 .uc.tight .blk ul { font-size: 13.4px; }
 .uc.tight .blk li { margin-bottom: 2px; line-height: 1.35; }
@@ -373,7 +363,7 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .uc.tight .stake .money { font-size: 32px; }
 .uc.tight .stake .why { margin-top: 3px; line-height: 1.35; }
 .uc.tight .val { margin-top: 6px; padding-top: 9px; }
-.uc.tight .ucs .igbox { padding: 5px 8px; } .uc.tight .ucs .igbox p { line-height: 1.3; } .uc.tight .ucharts { margin-bottom: 6px; }
+.uc.tight .ucharts { margin-bottom: 6px; }
 .uc.tight .cols { margin: 2px 0 4px; } .uc.tight .foot { padding-top: 4px; }
 .btn { font-size: __F_label__; padding: 6px 14px; }
 .ribbon { font-size: __F_small__; padding: 9px 14px; margin-bottom: 10px; }
@@ -637,25 +627,19 @@ function cardPage(v, m, b) {
   const cols = { left, right, render: (l, r) => `<div class="cols txt"><div class="lcol">${l.map((x) => x.html).join('')}</div><div class="side">${renderSide(r)}</div></div>`, pad: 6,
     extra: (r) => (r.some((x) => x.fact) ? 28 : 0) + (r.length > 1 && r.some((x) => x.fact) ? 14 : 0) };
   const foot = v.notebook ? { html: `<div class="foot"><span class="btn">${esc(T('doc_open_notebook'))} ↗</span></div>`, h: 10 + F.label * 1.5 + 10 } : { html: '', h: 0 };
-  // C27 (REQ-564): two charts under the head; REQ-593g-2: a use case with a value shows its 3-year projection (low, likely, high a year) in place of the second chart, which showed the same years.
+  // C27 (REQ-564): two charts under the head; REQ-593g-2: a use case with a value adds its 3-year projection (low, likely, high a year) as a full-width row under the text.
   const chartW = Math.floor((CARD_IN - 14) / 2);
   const proj = s.projection;
-  const projH = proj.length ? 20 + F.heading * 1.2 + 6 + (F.label * 1.5 + 8) + proj.length * (F.small * 1.5 + 9) : 0;
+  const projH = proj.length ? 30 + Math.max(F.heading * 1.2, (F.label * 1.5 + 8) + proj.length * (F.small * 1.5 + 9)) : 0;
   const projHtml = proj.length ? `<div class="pcard"><h4>${esc(T('value_projection'))}</h4><table class="proj"><thead><tr><th>${esc(T('value_year'))}</th><th>${esc(T('value_low'))}</th><th>${esc(T('value_likely'))}</th><th>${esc(T('value_high'))}</th></tr></thead><tbody>`
     + `${proj.map((y) => `<tr><td>${esc(T('value_year_n', { n: y.year }))}</td><td dir="ltr">${b.html(y.low)}</td><td class="lk" dir="ltr">${b.html(y.likely)}</td><td dir="ltr">${b.html(y.high)}</td></tr>`).join('')}</tbody></table></div>` : '';
-  const chartsOf = (h) => ({ html: `<div class="ucharts">${chartTypesFor(v).slice(0, proj.length ? 1 : 2).map((t) => ucChartSvg(t, v, { w: chartW, h })).join('')}${projHtml}</div>`, h: h + 14 });
-  const charts = chartsOf(Math.max(150, projH));
+  const charts = { html: `<div class="ucharts">${chartTypesFor(v).slice(0, 2).map((t) => ucChartSvg(t, v, { w: chartW, h: 150 })).join('')}</div>`, h: 164 };
   const segH = (seg) => (seg.render ? seg.pad + (seg.extra ? seg.extra(seg.right) : 0) + Math.max(seg.left.reduce((a, x) => a + x.h, 0), seg.right.reduce((a, x) => a + x.h, 0)) : seg.h);
-  // D3/D9: layout 'infographic' adds the What / Why / Benefit / Value strip of this use case (the helpers of the infographic page), 'standard' leaves it out. A first sentence that is too long for its box is left out, never cut.
-  const sw = (CARD_IN - 3 * 8) / 4;
-  const sTexts = m.layout === 'standard' ? null : ['statement', 'solution', 'business_value'].map((k) => { const t = igField(v, k, 1e3); return t.length <= 60 ? t : ''; });
-  const strip = sTexts && { html: `<div class="ucs" data-ucig="${esc(v.id)}">${[['why', 'compass'], ['what', 'target'], ['benefit', 'badge-check']].map(([k, ic], i) => igBox(b, T, k, ic, sTexts[i])).join('')}`
-    + `${igBox(b, T, 'value', 'dollar-sign', '', igTile(b, '', v.value.text, ''))}</div><!--/ucig-->`, h: 50 + Math.max(...sTexts.map((t) => textH(t, F.small, sw - 36, 1.4)), textH(String(v.value.text).replace(/<[^>]*>/g, ''), 16, sw - 34, 1.1) + 10) + 20 };
-  const segs = [top, charts, cols, ...(strip ? [strip] : []), foot];
+  const segs = [top, charts, cols, { html: projHtml, h: projH }, foot];
   const total = 38 + 14 + segs.reduce((a, seg) => a + segH(seg), 0); // border, padding and the gap below the card
   const roomy = total <= ROOM * 0.8;
   const tight = total > ROOM * 0.94; // a long card is set tighter, never cut or carried over: one page per use case
-  const article = `<article class="uc${v.kind ? ` ${v.kind}` : ''}${roomy ? ' roomy' : ''}${strip ? ' hasig' : ''}${tight ? ' tight' : ''}" data-uc="${esc(v.id)}" id="uc-${esc(v.id)}"><div class="main">${segs.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join('')}</div></article>`;
+  const article = `<article class="uc${v.kind ? ` ${v.kind}` : ''}${roomy ? ' roomy' : ''}${tight ? ' tight' : ''}" data-uc="${esc(v.id)}" id="uc-${esc(v.id)}"><div class="main">${segs.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join('')}</div></article>`;
   return { html: article, h: ROOM, grow: true };
 }
 
@@ -834,7 +818,6 @@ function sections(m) {
 }
 
 // REQ-593 D13: the infographic page, four parts (Problem/Opportunity, Solution, Benefits, Value), each with its own graphic (icon and number tiles, bars, a flow), the text from the use cases' fields.
-// D3/D9: the same helpers draw the strip of each use case (igBox, igTile); one renderer, two sizes.
 const igClip = (t, n = 130) => { const x = String(t ?? '').split(/(?<=[.!?\u061F\u3002])\s/)[0].trim(); return x.length > n ? `${x.slice(0, n - 3).replace(/\s+\S*$/, '')}...` : x; };
 const igField = (u, k, n) => igClip(u?.narrative?.find((e) => e[0] === k)?.[2], n);
 const igIco = (name) => `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24">${icon(name, 0, 0, 24, `#${DOC_COLORS.teal.toLowerCase()}`)}</svg>`;

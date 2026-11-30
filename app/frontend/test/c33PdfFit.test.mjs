@@ -194,19 +194,20 @@ test('REQ-593 D12: PDF boxes in one row share top and height; boxes in one colum
   } finally { await browser.close(); }
 });
 
-// REQ-593 L5g D3 D9: layout 'infographic' (the default) gives each use case a What / Why / Benefit / Value strip on its page, 'standard' leaves it out.
-test('REQ-593 D3 D9: layout infographic puts one Problem/Opportunity, Solution, Benefits, Value strip on each use case, standard has none', () => {
+// REQ-593 D3 D9, superseded by REQ-593g: the one page of every use case carries the four parts (Problem/Opportunity, Solution, Benefits, Value) in both layouts; no separate strip.
+test('REQ-593g D3 D9: every use case page carries Problem/Opportunity, Solution, Benefits and Value in both layouts, and no strip', () => {
   const ids = [...new Set(agentPdf.agentPdfPages(ARGS).flatMap((p) => [...p.svg.matchAll(/data-uc="([^"]+)"/g)].map((x) => x[1])))];
   assert.ok(ids.length >= 10, `${ids.length} use cases on cards`);
-  for (const layout of [undefined, 'infographic']) {
+  for (const layout of [undefined, 'infographic', 'standard']) {
     const svg = agentPdf.agentPdfPages({ ...ARGS, layout }).map((p) => p.svg).join('\n');
+    assert.doesNotMatch(svg, /data-ucig=/, `layout ${layout}: no strip`);
     for (const id of ids) {
-      const strips = [...svg.matchAll(new RegExp(`data-ucig="${id}">([\\s\\S]*?)<!--/ucig-->`, 'g'))];
-      assert.equal(strips.length, 1, `${id}: one strip (layout ${layout})`);
-      for (const label of ['Problem/Opportunity', 'Solution', 'Benefits', 'Value']) assert.ok(strips[0][1].includes(`>${label}<`), `${id}: strip label ${label}`);
+      const art = svg.match(new RegExp(`data-uc="${id}"[\\s\\S]*?</article>`))[0];
+      const h5 = [...art.matchAll(/<h5>([^<]*)<\/h5>/g)].map((x) => x[1].trim().toLowerCase());
+      for (const label of ['problem/opportunity', 'solution', 'benefits']) assert.ok(h5.includes(label), `${id}: ${label} heading (layout ${layout}): ${h5}`);
+      assert.ok(h5.some((l) => l.startsWith('value')) && /class="stake"/.test(art), `${id}: Value box (layout ${layout})`);
     }
   }
-  assert.doesNotMatch(agentPdf.agentPdfPages({ ...ARGS, layout: 'standard' }).map((p) => p.svg).join('\n'), /data-ucig=/, 'standard: no strip');
 });
 
 // REQ-593 L5g task 4: the graphic of each infographic box fills the box evenly, no tall empty gap between the text and the graphic.
