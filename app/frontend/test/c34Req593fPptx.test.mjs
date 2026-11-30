@@ -1,0 +1,98 @@
+// C34 (REQ-593f): the PPTX is aligned with the PDF: the four info labels, one business-value disclaimer slide, one details slide per use case,
+// and the same sections in the same order. Fixture and slide reader are those of c25AgentPptx.test.mjs.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import JSZip from 'jszip';
+import { buildAgentPptx } from '../src/lib/docgen/agentPptx.js';
+import { agentPdfPages } from '../src/lib/docgen/agentPdf.js';
+import disclaimer from '../../backend/lib/valueDisclaimer.json' with { type: 'json' };
+
+import { displayId } from '../../shared/useCaseId.mjs';
+// The same 2-domain fixture as c25AgentPdf.test.mjs.
+const full = (id, domain, sub, name, extra = {}) => ({
+  No: id, Name: name, usecase: name, 'Business Domain': domain, Subdomain: sub, type: 'Opportunity', 'Analytics Technique': 'Forecasting',
+  Statement: `Teams cannot see ${name.toLowerCase()} early enough. A second sentence explains more.`,
+  Solution: `A model scores ${name.toLowerCase()} every day from the order history.`,
+  'Business Value': `Planners act a week sooner on ${name.toLowerCase()}.`,
+  Beneficiary: 'Planning lead', Sponsor: 'Chief Operating Officer', 'Business Priority Alignment': 'Increase Revenue',
+  'Strategic Goals Alignment': 'Reduce Cost, Increase Revenue', 'Tables Involved': 'main.s.orders, main.s.customers',
+  Quality: 'Very High', 'Quality Score': 4.3, 'Inspire Score': 8.7, elite_score: 8.1, bob_score: 8.4, Priority: 8.9, Value: 4.5, Feasibility: 4.2,
+  data_filters: [{ column: 'region', text: 'north' }], use_case_kind: 'forecast', kind_label: 'Forecast', kind_family_label: 'Predict',
+  key_measure_note: 'Units sold per day', serving_summary: 'A daily forecast per product', method_summary: 'Exponential smoothing per series',
+  value_source: 'Less waste', value_estimate_text: 'About 2% less waste',
+  KPIs: [{ name: 'Waste rate', direction: 'decrease', unit: '%' }], 'Expected Key Results': [{ statement: 'Waste down 2 points in a quarter' }],
+  'Measures of Success': ['Forecast error under 15%'], 'Financial Benefits': ['Lower write-offs'], 'Non-Financial Benefits': ['Calmer mornings'],
+  Foundations: ['F1'], notebook_path: `/Workspace/out/${id}.ipynb`, ...extra,
+});
+const UCS = [
+  full('N01-U01', 'Sales', 'Demand', 'Forecast product demand', { elite_status: 'ELITE', best_of_best: 'Y', best_of_best_rank: 1, best_of_best_score: 9.1 }),
+  full('N01-U02', 'Sales', 'Pricing', 'Price elasticity by store', { 'Inspire Score': 7.9 }),
+  full('N02-U01', 'Operations', 'Stock', 'Spot late suppliers', { 'Inspire Score': 8.2 }),
+  full('N02-U02', 'Operations', 'Stock', 'Cover a quiet domain', { 'Inspire Score': 5.1, elite_status: 'DOMAIN_COVERAGE_PICK', coverage_pick_reason: 'no use case above the bar' }),
+];
+const VALUES = {
+  'N01-U01': { amount: 1200000, currency: 'USD', status: 'calculated', verb: 'CUT COST', story: '', factors: [{ name: 'Waste', share: 0.7 }, { name: 'Labour', share: 0.3 }] },
+  'N01-U02': { amount: 300000, currency: 'USD', status: 'estimated', verb: 'GROW REVENUE', story: '', factors: [] },
+  'N02-U01': { amount: 450000, currency: 'USD', status: 'estimated', verb: 'AVOID RISK', story: '', factors: [] },
+};
+const FOUNDATIONS = [{ id: 'F1', name: 'Orders and customers', tables: ['main.s.orders', 'main.s.customers'], use_case_count: 3,
+  joins: [{ left: 'main.s.orders.customer_id', right: 'main.s.customers.id' }], use_cases: ['N01-U01', 'N01-U02', 'N02-U01'] }];
+const SUMMARY = ['Acme runs stores where margins move daily.', 'Forecasting and pricing are the first moves.'];
+const ARGS = { businessName: 'Acme', useCases: UCS, values: VALUES, summary: SUMMARY, foundations: FOUNDATIONS, language: 'English', date: '2026-11-26' };
+
+const unxml = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+// Each slide of the produced file in order: its marker (the name of its first shape, slide:<kind>[:<key>]), every shape name and every text run.
+async function slidesOf(bytes) {
+  const zip = await JSZip.loadAsync(bytes);
+  const n = Object.keys(zip.files).filter((f) => /^ppt\/slides\/slide\d+\.xml$/.test(f)).length;
+  const out = [];
+  for (let i = 1; i <= n; i += 1) {
+    const xml = await zip.file(`ppt/slides/slide${i}.xml`).async('string');
+    const names = [...xml.matchAll(/<p:cNvPr [^>]*name="([^"]*)"/g)].map((x) => unxml(x[1]));
+    const runs = [...xml.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((x) => unxml(x[1]));
+    const marker = names.find((x) => x.startsWith('slide:')) || '';
+    const [, kind = '', key = ''] = marker.split(':');
+    out.push({ kind, key, names, runs, text: runs.join('\n') });
+  }
+  return out;
+}
+
+const bytes = await buildAgentPptx(ARGS);
+const slides = await slidesOf(bytes);
+const norm = (s) => s.replace(/\s+/g, ' ').trim();
+
+test('(a) the info parts are Problem/Opportunity, Solution, Benefits, Value: no "Why we do it", no part titled "What"', () => {
+  const info = slides.filter((s) => s.kind === 'uc_info');
+  assert.ok(info.length >= UCS.length - 1, 'the infographic slides exist');
+  for (const s of slides) assert.ok(!s.text.includes('Why we do it'), `slide ${s.kind}:${s.key} still says "Why we do it"`);
+  for (const s of info) {
+    assert.ok(!s.runs.some((r) => r.trim() === 'What'), `${s.key}: a part is still titled "What"`);
+    for (const label of ['Problem/Opportunity', 'Solution', 'Benefits', 'Value']) assert.ok(s.runs.some((r) => r.trim() === label), `${s.key}: label ${label}`);
+  }
+});
+
+test('(b) the business value disclaimer is on exactly one slide, right after the value slide', () => {
+  const at = slides.map((s, i) => (norm(s.runs.join(' ')).includes(norm(disclaimer.full)) ? i : -1)).filter((i) => i >= 0);
+  assert.equal(at.length, 1, `the disclaimer text is on ${at.length} slides`);
+  assert.equal(slides[at[0] - 1].kind, 'value', 'it follows the value slide');
+});
+
+test('(c) every use case has its details slide, with the PDF card fields, in the PDF order (domain order, then rank)', () => {
+  const pdfIds = agentPdfPages(ARGS).filter((p) => p.kind === 'cards').flatMap((p) => [...p.svg.matchAll(/data-uc="([^"]+)"/g)].map((q) => q[1]));
+  const details = slides.filter((s) => s.kind === 'uc_detail');
+  assert.deepEqual([...new Set(details.map((s) => s.key))], [...new Set(pdfIds)], 'one details slide per use case in the PDF card order');
+  const first = details.find((s) => s.key === 'AI01-UC01').text;
+  for (const f of ['Sponsor', 'Beneficiary', 'Analytics Technique']) assert.ok(first.includes(f), `the details slide has ${f}`);
+  const info = slides.find((s) => s.kind === 'uc_info' && s.key === 'AI01-UC01').text;
+  for (const f of ['Problem/Opportunity', 'Solution', 'Benefits', 'Value']) assert.ok(info.includes(f), `the use case slide has ${f}`);
+  for (const s of slides) assert.ok(!/\b(Statement|Business Value)\b/.test(s.text), `${s.kind}:${s.key}: an old card label is left`);
+  for (const uc of UCS) assert.ok(slides.some((s) => s.kind === 'uc_detail' && s.text.includes(displayId(uc.No))), `${uc.No} is on a details slide`);
+});
+
+test('(d) the PPTX sections come in the PDF order', () => {
+  const PDF_OF = { summary: 'exec', top_index: 'portfolio', uc_info: 'cards', uc_card: 'cards', uc_detail: 'cards', uc_story: 'story', value_disclaimer: 'value', glossary: 'methodology', domains_list: 'domainslist' };
+  const first = (kinds) => kinds.filter((k, i) => kinds.indexOf(k) === i);
+  const pdf = first(agentPdfPages(ARGS).map((p) => p.kind)).filter((k) => k !== 'infographic');
+  const pptx = first(slides.map((s) => PDF_OF[s.kind] || s.kind));
+  assert.deepEqual(pptx, pdf);
+});

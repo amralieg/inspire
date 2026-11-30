@@ -97,7 +97,7 @@ test('(c) Arabic and French runs print the new labels translated, not in English
       const piece = (s) => s.split(/\{[a-z_]+\}/).map((x) => x.trim()).filter(Boolean).sort((x, y) => y.length - x.length)[0];
       const where = TILE.includes(k) ? [['tile', tile]] : [['PDF', pdf], ['deck', deck]];
       // REQ-563: the PDF no longer prints the value_how heading, so it is translated on the deck only; the not-in-English check still runs on every surface.
-      const printed = k === 'value_how' ? where.filter(([w]) => w !== 'PDF') : where;
+      const printed = k === 'value_how' ? where.filter(([w]) => w !== 'PDF') : ['strategy', 'value_projection', 'value_low', 'value_likely', 'value_high', 'value_year_n'].includes(k) ? where.filter(([w]) => w !== 'deck') : where; // REQ-593 D4: the short infographic slide has no Strategy section (PDF card only), and the deck's value chart carries the three-year likely bars only
       for (const [w, text] of printed) assert.ok(text.toLowerCase().includes(piece(tr).toLowerCase()), `${language} ${w}: ${k} is translated ("${piece(tr)}")`);
       for (const [w, text] of where) if (en.length > 8) assert.ok(!text.toLowerCase().includes(piece(en).toLowerCase()), `${language} ${w}: ${k} is not left in English ("${piece(en)}")`);
     }

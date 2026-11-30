@@ -94,3 +94,135 @@ test('C33 D5 (must-fail before): the recorded NYC Taxi strategy PDF, drawn by th
     for (const u of args.useCases.slice(0, 3)) assert.ok(text.includes(String(u.name || u.Name).slice(0, 18)), `the use case "${String(u.name || u.Name)}" is text in the PDF`);
   } finally { await browser.close(); }
 });
+
+// REQ-593 D1 + D2: drawn in a browser, every PDF page is A4 at scale 1 (794 x 1123 CSS px), its text has contrast 4.5:1 against the fill it sits on,
+// its body text is 10-12 pt (no zoom past that) and no element, or the page's own content, spills past the page box.
+test('REQ-593 D1 D2: each PDF page is A4, every text run has contrast >= 4.5:1, body text is 10-12 pt, nothing outside the page', { timeout: 300000 }, async () => {
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 794, height: 1123 } });
+    const probe = () => {
+      const chan = (v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
+      const lum = (c) => 0.2126 * chan(c[0]) + 0.7152 * chan(c[1]) + 0.0722 * chan(c[2]);
+      const rgb = (s) => { const m = s.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).map(Number); return { c: p.slice(0, 3), a: p.length > 3 ? p[3] : 1 }; };
+      const bgOf = (el) => {
+        for (let e = el; e; e = e.parentElement) {
+          const cs = getComputedStyle(e); const p = rgb(cs.backgroundColor); if (p && p.a > 0.5) return p.c;
+          const g = cs.backgroundImage.match(/rgb\((\d+), (\d+), (\d+)/); if (g) return [+g[1], +g[2], +g[3]];
+        }
+        return [255, 255, 255];
+      };
+      const root = document.querySelector('[data-kind]'); const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const low = []; const sizes = {}; let n;
+      while ((n = w.nextNode())) {
+        const t = n.textContent.trim(); const el = n.parentElement; if (!t || el.closest('style')) continue;
+        const cs = getComputedStyle(el); const fg = rgb(cs.color); if (!fg) continue;
+        const bg = bgOf(el); const hi = Math.max(lum(fg.c), lum(bg)); const lo = Math.min(lum(fg.c), lum(bg));
+        if ((hi + 0.05) / (lo + 0.05) < 4.5) low.push(`${t.slice(0, 18)} ${cs.color} on ${bg}`);
+        let z = 1; for (let e = el; e; e = e.parentElement) z *= parseFloat(getComputedStyle(e).zoom) || 1;
+        const pt = (parseFloat(cs.fontSize) * 0.75 * z).toFixed(1); sizes[pt] = (sizes[pt] || 0) + t.length;
+      }
+      const mode = Number(Object.entries(sizes).sort((a, b) => b[1] - a[1])[0][0]);
+      const ct = document.querySelector('.content'); let out = ct && ct.scrollHeight > ct.clientHeight + 2 ? 1 : 0;
+      for (const e of document.querySelectorAll('.content *:not(svg *):not(svg)')) { const b = e.getBoundingClientRect(); if (b.width && (b.right > 795 || b.bottom > 1124 || b.left < -1 || b.top < -1)) out += 1; }
+      return { kind: root.dataset.kind, low, mode, out };
+    };
+    const pages = agentPdf.agentPdfPages(ARGS);
+    for (const p of pages) {
+      assert.match(p.svg, /width="794" height="1123" viewBox="0 0 794 1123"/, 'A4 at scale 1');
+      await page.setContent(`<html><body style="margin:0">${p.svg}</body></html>`);
+      await page.evaluate(() => { const d = document.querySelector('foreignObject').firstElementChild; document.body.innerHTML = ''; document.body.appendChild(d); });
+      const r = await page.evaluate(probe);
+      assert.deepEqual(r.low, [], `${r.kind} page: text under 4.5:1`);
+      assert.ok(r.mode >= 10 && r.mode <= 12, `${r.kind} page: body text is ${r.mode} pt`);
+      assert.equal(r.out, 0, `${r.kind} page: ${r.out} elements outside the page box`);
+    }
+  } finally { await browser.close(); }
+});
+
+// REQ-593 D3 D13 D14: the PDF ends with an infographic page of four labelled parts, each with its own graphic, unless args.includeInfographic is false.
+const IG_PARTS = ['what', 'why', 'benefit', 'value'];
+test('REQ-593 D3 D13 D14: the PDF has an infographic page (What, Why we do it, Benefit, Value; each with a graphic) by default, and not when switched off', () => {
+  const pages = agentPdf.agentPdfPages(ARGS);
+  const ig = pages.filter((p) => p.kind === 'infographic');
+  assert.equal(ig.length, 1, 'one infographic page by default');
+  assert.equal(pages.at(-1).kind, 'infographic', 'appended last');
+  const svg = ig[0].svg;
+  for (const k of IG_PARTS) assert.match(svg, new RegExp(`data-ig="${k}"`), `part ${k}`);
+  for (const label of ['Problem/Opportunity', 'Solution', 'Benefits', 'Value']) assert.ok(svg.includes(`>${label}<`), `label ${label}`);
+  for (const k of IG_PARTS) {
+    const part = new RegExp(`<div class="igbox" data-ig="${k}">([\\s\\S]*?)<!--/ig-->`).exec(svg)?.[1] || '';
+    assert.match(part, /class="iggfx"/, `part ${k} has its graphic`);
+    assert.match(part, /<svg|class="igbar"|class="igflow"/, `part ${k} graphic is an icon, bar or flow`);
+  }
+  assert.match(svg, /class="igtile"/, 'icon + number tiles');
+  assert.match(svg, /class="igflow"/, 'a flow');
+  assert.ok(/data-ig="value"[\s\S]*?Not calculated yet/.test(svg), 'no value: "Not calculated yet"');
+  const off = agentPdf.agentPdfPages({ ...ARGS, includeInfographic: false });
+  assert.equal(off.filter((p) => p.kind === 'infographic').length, 0, 'switched off');
+  assert.equal(agentPdf.agentPdfPages({ ...ARGS, includeInfographic: true }).at(-1).kind, 'infographic');
+});
+
+// REQ-593 D12: in the browser, boxes in one row share top and height, boxes in one column share left and width (infographic boxes and every stat tile row).
+test('REQ-593 D12: PDF boxes in one row share top and height; boxes in one column share left and width', { timeout: 300000 }, async () => {
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 794, height: 1123 } });
+    const all = agentPdf.agentPdfPages(ARGS);
+    assert.ok(all.some((p) => p.kind === 'infographic'), 'the infographic page exists');
+    for (const p of all) {
+      await page.setContent(`<html><body style="margin:0">${p.svg}</body></html>`);
+      await page.evaluate(() => { const d = document.querySelector('foreignObject').firstElementChild; document.body.innerHTML = ''; document.body.appendChild(d); });
+      const bad = await page.evaluate(() => {
+        const groups = [...document.querySelectorAll('.igbox, table.stats tr')].map((el) => [...(el.matches('tr') ? el.children : [el])]);
+        const boxes = [...document.querySelectorAll('.igbox')].map((e) => e.getBoundingClientRect());
+        const rows = []; const cols = [];
+        for (const g of groups.filter((x) => x.length > 1)) { const r = g.map((e) => e.getBoundingClientRect()); rows.push(r); }
+        const by = (key, list) => { const o = {}; for (const r of list) (o[Math.round(r[key])] ||= []).push(r); return Object.values(o); };
+        const out = [];
+        for (const r of rows) if (new Set(r.map((b) => Math.round(b.top))).size > 1 || new Set(r.map((b) => Math.round(b.height))).size > 1) out.push('row top/height');
+        for (const g of by('top', boxes)) if (new Set(g.map((b) => Math.round(b.height))).size > 1) out.push('igbox row height');
+        for (const g of by('left', boxes)) if (new Set(g.map((b) => Math.round(b.width))).size > 1) out.push('igbox column width');
+        cols.length = 0;
+        return out;
+      });
+      assert.deepEqual(bad, [], `${p.kind} page`);
+      if (p.kind === 'infographic') assert.equal(await page.evaluate(() => document.querySelectorAll('.igbox').length), 4);
+    }
+  } finally { await browser.close(); }
+});
+
+// REQ-593 L5g D3 D9: layout 'infographic' (the default) gives each use case a What / Why / Benefit / Value strip on its page, 'standard' leaves it out.
+test('REQ-593 D3 D9: layout infographic puts one What / Why / Benefit / Value strip on each use case, standard has none', () => {
+  const ids = [...new Set(agentPdf.agentPdfPages(ARGS).flatMap((p) => [...p.svg.matchAll(/data-uc="([^"]+)"/g)].map((x) => x[1])))];
+  assert.ok(ids.length >= 10, `${ids.length} use cases on cards`);
+  for (const layout of [undefined, 'infographic']) {
+    const svg = agentPdf.agentPdfPages({ ...ARGS, layout }).map((p) => p.svg).join('\n');
+    for (const id of ids) {
+      const strips = [...svg.matchAll(new RegExp(`data-ucig="${id}">([\\s\\S]*?)<!--/ucig-->`, 'g'))];
+      assert.equal(strips.length, 1, `${id}: one strip (layout ${layout})`);
+      for (const label of ['Problem/Opportunity', 'Solution', 'Benefits', 'Value']) assert.ok(strips[0][1].includes(`>${label}<`), `${id}: strip label ${label}`);
+    }
+  }
+  assert.doesNotMatch(agentPdf.agentPdfPages({ ...ARGS, layout: 'standard' }).map((p) => p.svg).join('\n'), /data-ucig=/, 'standard: no strip');
+});
+
+// REQ-593 L5g task 4: the graphic of each infographic box fills the box evenly, no tall empty gap between the text and the graphic.
+test('REQ-593 L5g: each infographic box is filled evenly (no gap over 28 px between its text and its graphic, nor under the graphic)', { timeout: 300000 }, async () => {
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 794, height: 1123 } });
+    const p = agentPdf.agentPdfPages(ARGS).find((x) => x.kind === 'infographic');
+    await page.setContent(`<html><body style="margin:0">${p.svg}</body></html>`);
+    await page.evaluate(() => { const d = document.querySelector('foreignObject').firstElementChild; document.body.innerHTML = ''; document.body.appendChild(d); });
+    const gaps = await page.evaluate(() => [...document.querySelectorAll('.igbox')].map((b) => {
+      const g = b.querySelector('.iggfx').getBoundingClientRect(); const kids = [...b.querySelector('.iggfx').children].map((e) => e.getBoundingClientRect());
+      const prev = [...b.children].filter((e) => !e.classList.contains('iggfx')).map((e) => e.getBoundingClientRect().bottom);
+      return { k: b.dataset.ig, above: Math.round(Math.min(...kids.map((r) => r.top)) - Math.max(...prev)), below: Math.round(g.bottom - Math.max(...kids.map((r) => r.bottom))) };
+    }));
+    for (const x of gaps) { assert.ok(x.above <= 28, `${x.k}: ${x.above}px empty above the graphic`); assert.ok(x.below <= 28, `${x.k}: ${x.below}px empty under the graphic`); }
+  } finally { await browser.close(); }
+});

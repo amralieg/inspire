@@ -10,13 +10,14 @@ import { chartTypesFor, ucChartSvg, portfolioChartSvg } from './designs/ucCharts
 import { execSummaryParas, purposeParas, domainsListOf, storyPick } from './storyParts.js';
 import { withLabels } from './docLabels.js';
 import { rasterPage } from './pngIndexed.js';
+import { icon } from './designs/core.js';
 import { domLayout } from './pdfLayout.js';
 
 // The agent's _PDF_CSS (6a7361a39) without the @page rules, which the page box below replaces; html is the page root .ap.
 const AGENT_PDF_CSS = `
 * { box-sizing: border-box; }
 .ap { font-family: __BODY__; color: #__C_ink__; font-size: __F_body__; line-height: 1.5; }
-
+p, li, td { -webkit-font-smoothing: none; } /* T-593 c27: body text in solid ink, no grey edge shades: at 200 DPI it reads as sharp and its page PNG is ~30% smaller */
 * { border-spacing: 0; }
 h1, h2, h3, h4, h5 { font-family: __DISPLAY__; font-weight: 700; line-height: 1.16; margin: 0; }
 p { margin: 0 0 7px; }
@@ -80,7 +81,7 @@ table.stats.big .v { font-size: __F_title__; }
 .cover .kick { letter-spacing: 3px; text-transform: uppercase; font-size: __F_label__; font-weight: 700; color: #__C_mint2__; margin-top: 16mm; }
 .cover h1 { font-size: __F_hero__; color: #__C_white__; margin: 13px 0 0; max-width: 146mm; }
 .cover .for { font-size: __F_lead__; color: #__C_mint2__; margin-top: 20px; }
-.cover .biz { font-family: __DISPLAY__; font-size: __F_display__; color: #__C_gold__; font-weight: 700; margin-top: 2px; }
+.cover .biz { font-family: __DISPLAY__; font-size: __F_display__; color: #__C_gold_text__; font-weight: 700; margin-top: 2px; }
 .cover .modepill { display: inline-block; margin-top: 14px; background: #__C_gold__; color: #__C_gold_ink__; border-radius: 20px; padding: 4px 13px; font-weight: 700; font-size: __F_small__; }
 .cover table.glass { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 11px 0; margin: 22px -11px 0; }
 .cover table.glass td { background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.26); border-radius: 14px; padding: 12px 14px; vertical-align: top; }
@@ -183,8 +184,8 @@ table.kv tr:last-child td { border-bottom: none; }
 table.kv td.k { color: #__C_teal__; font-weight: 700; width: 44%; padding-__E__: 9px; hyphens: manual; }
 .uc .foot { text-align: __E__; margin-top: 5px; }
 .btn { display: inline-block; background: #__C_night__; color: #__C_mint__; border-radius: 8px; padding: 4px 11px; font-size: __F_label__; font-weight: 700; }
-.ribbon { background: #__C_note__; border: 1px solid #__C_note_line__; border-__S__: 3px solid #__C_coral__; border-radius: 9px; padding: 6px 10px; font-size: __F_small__; color: #__C_note_ink__; margin-bottom: 8px; }
-.ribbon b { color: #__C_note_dark__; }
+.ribbon { background: #__C_sand__; border: 1px solid #__C_sand__; border-__S__: 3px solid #__C_coral__; border-radius: 9px; padding: 6px 10px; font-size: __F_small__; color: #__C_teal_dark__; margin-bottom: 8px; }
+.ribbon b { color: #__C_teal_dark__; }
 .ribbon.star { border-__S__-color: #__C_gold__; }
 .ribbon.meets { background: #__C_ice__; border-color: #__C_mint2__; border-__S__-color: #__C_green__; color: #__C_teal_dark__; }
 .ribbon.meets b { color: #__C_teal_dark__; }
@@ -204,11 +205,11 @@ table.found td { vertical-align: top; }
 .gloss .g { padding: 5px 0; border-bottom: 1px solid #__C_line__; font-size: __F_small__; }
 .gloss .g:last-child { border-bottom: none; }
 .gloss .g b { color: #__C_teal__; }
-table.road { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 10px 0; margin: 0 -10px; }
-table.road td { background: #__C_sand__; border-radius: 14px; padding: 12px; vertical-align: top; border-top: 4px solid #__C_teal__; }
-table.road .k { display: inline-block; width: 26px; height: 26px; border-radius: 50%; color: #__C_white__; text-align: center; line-height: 26px; font-weight: 700; font-family: __DISPLAY__; }
-table.road h4 { font-size: __F_body__; margin: 8px 0 4px; }
-table.road p { font-size: __F_small__; color: #__C_body__; margin: 0; }
+.roadlist { display: flex; flex-direction: column; gap: 10px; }
+.rstep { display: flex; gap: 14px; align-items: flex-start; background: #__C_sand__; border-radius: 14px; padding: 14px 16px; border-inline-start: 5px solid #__C_teal__; }
+.rstep .k { flex: none; width: 30px; height: 30px; border-radius: 50%; color: #__C_white__; text-align: center; line-height: 30px; font-weight: 700; font-family: __DISPLAY__; }
+.rstep h4 { font-size: __F_lead__; margin: 0 0 4px; }
+.rstep p { font-size: __F_body__; color: #__C_body__; margin: 0; }
 .callout { background: #__C_ice__; border-__S__: 4px solid #__C_teal__; border-radius: 12px; padding: 12px 14px; font-size: __F_lead__; color: #__C_ink__; }
 .disc .item { position: relative; padding: 11px 0; padding-__S__: 44px; border-bottom: 1px solid #__C_line__; font-size: __F_lead__; line-height: 1.55; color: #__C_body2__; }
 .disc .item:last-child { border-bottom: none; }
@@ -219,7 +220,7 @@ table.road p { font-size: __F_small__; color: #__C_body__; margin: 0; }
 .closing .in { position: relative; padding-top: 80mm; }
 .closing .kick { letter-spacing: 3px; text-transform: uppercase; font-size: __F_label__; font-weight: 700; color: #__C_mint2__; }
 .closing h2 { font-size: __F_display__; color: #__C_white__; margin-top: 12px; }
-.closing .gold { font-family: __DISPLAY__; font-size: __F_title__; color: #__C_gold__; font-weight: 700; margin-top: 4px; }
+.closing .gold { font-family: __DISPLAY__; font-size: __F_title__; color: #__C_gold_text__; font-weight: 700; margin-top: 4px; }
 .closing .sum { font-size: __F_lead__; color: #__C_mint__; margin-top: 16px; }
 .closing .wordmark { display: block; margin-top: 30px; }
 .closing .meta { margin-top: 6px; font-size: __F_small__; color: #__C_mint2__; }
@@ -244,7 +245,7 @@ const PAGE_CSS = `
 table.bars.vbars td.n { width: 24%; text-align: __E__; white-space: nowrap; }
 table.bars.vbars td.nm { width: 34%; }
 table.index td.ix-amount { white-space: nowrap; font-weight: 700; color: #__C_teal__; text-align: __E__; }
-.vnote { font-size: __F_small__; color: #__C_muted__; margin-top: 8px; }
+.vnote { font-size: __F_small__; color: #__C_muted__; margin-top: 8px; } .vnote.disc { color: #__C_body__; }
 .story .kick { font-size: __F_label__; color: #__C_muted__; margin-bottom: 4px; }
 .story .sum { display: table; width: 100%; table-layout: fixed; background: #__C_ice__; border-radius: 10px; border-__S__: 3px solid #__C_gold__; margin-bottom: 13px; }
 .story .sum > * { display: table-cell; vertical-align: middle; padding: 8px 12px; }
@@ -393,19 +394,51 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .uc.roomy .blk li { font-size: 13.5px; }
 .uc.roomy table.kv td { padding: 8px 0; font-size: 13.5px; }
 .uc.roomy .sub { font-size: 14.5px; }
-.uc.tight .blk p { font-size: 12.5px; line-height: 1.4; }
-.uc.tight .blk ul { font-size: 12px; }
+.ucs { display: flex; gap: 8px; margin-top: 10px; }
+.ucs .igbox { flex: 1 1 0; min-width: 0; padding: 8px 10px; gap: 4px; }
+.ucs .igbox h3 { font-size: __F_small__; margin: 0; }
+.ucs .igbox p { margin: 0; }
+.ucs .igbox svg { width: 20px; height: 20px; flex: none; }
+.ucs .igtile { padding: 4px 6px; }
+.ucs .igtile .v { font-size: 16px; }
+.uc.hasig .ucs { margin-top: auto; }
+.uc.hasig .val { margin-top: 12px; }
+.uc.cont.hasig .val { margin-top: auto; }
+.uc.hasig .foot { margin-top: 0; }
+.uc.tight .blk p { font-size: 13.4px; line-height: 1.4; }
+.uc.tight .blk ul { font-size: 13.4px; }
 .uc.tight .blk li { margin-bottom: 2px; line-height: 1.35; }
 .uc.tight .blk { margin-bottom: 8px; }
-.uc.tight .sub { font-size: 12.5px; margin-top: 4px; }
+.uc.tight .sub { font-size: 13.4px; margin-top: 4px; }
 .uc.tight .band { margin: 8px 0; }
 .uc.tight table.kv td { padding: 3px 0; }
 .uc.tight .stake .money { font-size: 32px; }
 .uc.tight .stake .why { margin-top: 3px; line-height: 1.35; }
 .uc.tight .val { margin-top: 6px; padding-top: 9px; }
+.uc.tight .ucs .igbox { padding: 5px 8px; } .uc.tight .ucs .igbox p { line-height: 1.3; } .uc.tight .ucharts { margin-bottom: 6px; }
+.uc.tight .cols { margin: 2px 0 4px; } .uc.tight .foot { padding-top: 4px; }
 .btn { font-size: __F_label__; padding: 6px 14px; }
 .ribbon { font-size: __F_small__; padding: 9px 14px; margin-bottom: 10px; }
 .story .kick { font-size: __F_label__; }
+.ig { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 14px; }
+.igbox { display: flex; flex-direction: column; gap: 8px; background: #__C_sand__; border: 1px solid #__C_line__; border-radius: 14px; padding: 14px; overflow: hidden; }
+.igbox .ighd { display: flex; align-items: center; gap: 8px; }
+.igbox h3 { font-size: __F_heading__; color: #__C_ink__; font-weight: 700; }
+.igbox p { font-size: __F_small__; color: #__C_ink__; line-height: 1.4; }
+.iggfx { display: flex; flex-direction: column; gap: 7px; flex: 1; }
+.iggfx > * { flex: 1 1 auto; }
+.igtiles { display: flex; gap: 8px; }
+.igtile { flex: 1; display: flex; align-items: center; gap: 8px; background: #__C_white__; border: 1px solid #__C_line__; border-radius: 11px; padding: 8px; }
+.igtile .v { font-size: __F_title__; font-weight: 700; color: #__C_teal__; line-height: 1.1; }
+.igtile .l { font-size: __F_small__; color: #__C_ink__; }
+.igbarrow { display: flex; align-items: center; gap: 6px; font-size: __F_small__; color: #__C_ink__; }
+.igbarrow .nm { width: 34%; }
+.igbar { flex: 1; height: 9px; background: #__C_sand2__; border-radius: 5px; overflow: hidden; }
+.igbar i { display: block; height: 100%; background: #__C_teal__; }
+.igflow { display: flex; flex-direction: column; gap: 4px; }
+.igflow .igstep { flex: 1 1 auto; align-items: center; }
+.igstep { display: flex; gap: 8px; align-items: flex-start; background: #__C_white__; border: 1px solid #__C_line__; border-radius: 10px; padding: 6px 8px; font-size: __F_small__; color: #__C_ink__; }
+.igstep b { background: #__C_teal__; color: #__C_white__; border-radius: 50%; min-width: 20px; height: 20px; text-align: center; line-height: 20px; }
 `;
 
 const BODY_STACK = 'Inter, "Helvetica Neue", Helvetica, Arial, sans-serif';
@@ -415,7 +448,7 @@ const H = 1123;
 const ROOM = 979; // A4 less the 19 mm top and bottom margins, in CSS px
 const CW = 680; // A4 less the 15 mm side margins
 // C26 (REQ-563): the PDF's own type scale in CSS px, set for an executive reading a laptop at 100%: nothing under 11 px.
-const F = { numeral: 64, hero: 48, display: 38, title: 28, card_title: 38, card_name: 25, heading: 19, lead: 15, body: 13, small: 12, label: 11, micro: 11 };
+const F = { numeral: 64, hero: 48, display: 38, title: 28, card_title: 38, card_name: 25, heading: 19, lead: 15, body: 14, small: 13.4, label: 12, micro: 12 };
 
 // _pdf_css: the agent's sheet with its tokens filled in for one direction.
 export function agentPdfCss(m) {
@@ -486,7 +519,7 @@ const charWidth = (ch) => {
   return 0.56;
 };
 const SAFETY = 1.06;
-const ZOOM_MAX = 1.3;
+const ZOOM_MAX = 1.06;
 // Lines one text takes in a box of `width` px at `size` px (bold and capitals are wider; letter spacing adds per character).
 export function linesOf(text, size, width, { bold = false, upper = false, spacing = 0 } = {}) {
   const s = String(text ?? '').replace(/\s+/g, ' ').trim();
@@ -513,8 +546,8 @@ const CARD_CAL = 0.84;
 const logoImg = (m) => (m.logo?.dataUrl ? `<img data-doc-logo="" class="clogo" alt="" src="${esc(m.logo.dataUrl)}"/>` : '');
 const wordmark = (extra = '') => `<span class="wordmark ${extra}" dir="ltr"><i class="mark"></i>${esc(DOC_BRAND.maker)} <b>${esc(DOC_BRAND.product)}</b></span>`;
 // C27 (REQ-564): each section header carries its own deck colour: the eyebrow as a coloured pill and a two-colour rule under the title.
-const SECTION_TONES = { contents: ['teal', 'gold'], executive: ['coral', 'gold'], purpose: ['teal_mid', 'green'], domainslist: ['gold', 'coral'], guide: ['green', 'teal_mid'],
-  portfolio: ['amber', 'coral'], value: ['green', 'gold'], index: ['teal', 'teal_mid'], methodology: ['teal_mid', 'gold'], foundations: ['amber', 'teal'], roadmap: ['coral', 'amber'], disclaimer: ['teal', 'coral'] };
+const SECTION_TONES = { contents: ['teal', 'gold_dark'], executive: ['coral', 'gold_dark'], purpose: ['teal_mid', 'green'], domainslist: ['gold_dark', 'coral'], guide: ['green', 'teal_mid'],
+  portfolio: ['amber', 'coral'], value: ['green', 'gold_dark'], index: ['teal', 'teal_mid'], methodology: ['teal_mid', 'gold_dark'], foundations: ['amber', 'teal'], roadmap: ['coral', 'amber'], disclaimer: ['teal', 'coral'] };
 const toneOf = (section) => (SECTION_TONES[section] || ['teal', 'gold']).map((k) => `#${DOC_COLORS[k].toLowerCase()}`);
 const heading = (section, eyebrow, title) => {
   const [c1, c2] = toneOf(section);
@@ -569,9 +602,15 @@ function flow(out, kind, { head = null, blocks = [], table = null, after = [], e
     const flush = () => { if (!rows.length) return; const t = tableHtml(table.t, rows); page.parts.push(table.wrap ? table.wrap(t.html) : t.html); page.used += t.h + (table.wrapH || 0); rows = []; };
     const startH = () => table.t.headH + (table.wrapH || 0);
     if (page.used + startH() + (table.t.rows[0]?.h || 0) > ROOM) open(false);
+    // A table's last page is never a stub: the pages it takes are filled evenly (the cut is at the height an even split needs, not at the page's end).
+    const cut = (limit) => { let n = 1; let u = page.used + startH(); for (const r of table.t.rows) { if (u > page.used + startH() && u + r.h > limit) { n += 1; u = startH(); } u += r.h; } return n; };
+    const pagesN = cut(ROOM);
+    const total = table.t.rows.reduce((a, r) => a + r.h, 0) + page.used + startH() * pagesN;
+    const limit = pagesN > 1 ? Math.min(ROOM, total / pagesN + Math.max(...table.t.rows.map((r) => r.h))) : ROOM;
+    const evenN = cut(limit); const lim = evenN === pagesN ? limit : ROOM;
     let used = page.used + startH();
     for (const r of table.t.rows) {
-      if (rows.length && used + r.h > ROOM) { flush(); open(false); used = page.used + startH(); }
+      if (rows.length && used + r.h > lim) { flush(); open(false); used = page.used + startH(); }
       rows.push(r); used += r.h;
     }
     flush();
@@ -611,7 +650,7 @@ function wordsChunks(text, size, width) {
   return out;
 }
 
-function cardPieces(v, m, b) {
+function cardPieces(v, m, b, sn) {
   const T = m.T;
   const textH = (...a) => textHBase(...a) * CARD_CAL; // measured against the browser (tools/measure.mjs): the card model ran about 12% tall
   const kicker = [v.id, v.domain, v.subdomain].filter(Boolean).join(' · ');
@@ -677,16 +716,24 @@ function cardPieces(v, m, b) {
   const val = v.valueFacts.length ? { left: valLeft, right: valRight, render: (l, r) => `<div class="val"><div>${valueBlock(l)}</div><div>${valueBlock(r)}</div></div>`, pad: 26 } : null;
   const foot = v.notebook ? { html: `<div class="foot"><span class="btn">${esc(T('doc_open_notebook'))} ↗</span></div>`, h: 10 + F.label * 1.5 + 10 } : { html: '', h: 0 };
   // C27 (REQ-564): two charts under the head: the lead one shows the kind of result its technique gives, the second its scores or value years.
-  const chartW = Math.floor((CARD_IN - 14) / 2); const chartH = 188;
-  const charts = { html: `<div class="ucharts">${chartTypesFor(v).slice(0, 2).map((t) => ucChartSvg(t, v, { w: chartW, h: chartH })).join('')}</div>`, h: chartH + 14 };
-  const segs = [top, charts, cols, ...(val ? [val] : []), foot];
+  const chartW = Math.floor((CARD_IN - 14) / 2); const chartH = sn === null ? 188 : 150; // the strip takes the height of the charts' legend rows
+  const chartsOf = (h) => ({ html: `<div class="ucharts">${chartTypesFor(v).slice(0, 2).map((t) => ucChartSvg(t, v, { w: chartW, h })).join('')}</div>`, h: h + 14 });
+  const charts = chartsOf(chartH);
+  // D3/D9: layout 'infographic' adds the What / Why / Benefit / Value strip of this use case (the helpers of the infographic page), 'standard' leaves it out.
+  const sw = (CARD_IN - 3 * 8) / 4;
+  const sTexts = sn === null ? [] : [igField(v, 'statement', sn), igField(v, 'solution', sn), igField(v, 'business_value', sn)].map((t) => (sn ? t : ''));
+  const strip = sn === null ? null : { html: `<div class="ucs" data-ucig="${esc(v.id)}">${[['why', 'compass'], ['what', 'target'], ['benefit', 'badge-check']].map(([k, ic], i) => igBox(b, T, k, ic, sTexts[i])).join('')}`
+    + `${igBox(b, T, 'value', 'dollar-sign', '', igTile(b, '', v.value.text, ''))}</div><!--/ucig-->`, h: 50 + Math.max(...sTexts.map((t) => textH(t, F.small, sw - 36, 1.4)), textH(String(v.value.text).replace(/<[^>]*>/g, ''), 16, sw - 34, 1.1) + 10) + 20 };
+  const segs = [top, charts, cols, ...(val ? [val] : []), ...(strip ? [strip] : []), foot];
   const segH = (seg) => (seg.render ? seg.pad + (seg.extra ? seg.extra(seg.right) : 0) + Math.max(seg.left.reduce((a, x) => a + x.h, 0), seg.right.reduce((a, x) => a + x.h, 0)) : seg.h);
   const shell = 38 + 14; // border, padding and the gap below the card
   const total = shell + segs.reduce((a, seg) => a + segH(seg), 0);
   const roomy = total <= ROOM * 0.8;
-  const tight = total > ROOM && total <= ROOM * 1.14; // a card a little over a page is set tighter instead of cut
-  const article = (inner, cont) => `<article class="uc${v.kind ? ` ${v.kind}` : ''}${cont ? ' cont' : ''}${roomy ? ' roomy' : ''}${tight ? ' tight' : ''}" data-uc="${esc(v.id)}"${cont ? '' : ` id="uc-${esc(v.id)}"`}><div class="main">${inner}</div></article>`;
-  if (total <= ROOM * (tight ? 1.14 : 1)) return [{ html: article(segs.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join(''), false), h: total, grow: true }];
+  // A card a little over a page is set tighter (its text and charts about 1.3 times denser; the strip keeps its size) instead of cut.
+  const tight = total > ROOM && total + 0.6 * (strip ? strip.h : 0) <= ROOM * 1.3;
+  if (tight) segs[1] = chartsOf(150); // a tight card draws its charts at the least height whose labels do not overlap (ucCharts bridge and donut rows)
+  const article = (inner, cont) => `<article class="uc${v.kind ? ` ${v.kind}` : ''}${cont ? ' cont' : ''}${roomy ? ' roomy' : ''}${tight ? ' tight' : ''}${strip ? ' hasig' : ''}" data-uc="${esc(v.id)}"${cont ? '' : ` id="uc-${esc(v.id)}"`}><div class="main">${inner}</div></article>`;
+  if (total <= ROOM || tight) return [{ html: article(segs.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join(''), false), h: total, grow: true }];
   // Too tall for one page: pieces of at most a page each, the next ones headed by the id and the title.
   const contHead = { html: `<div class="kick">${b.html(kicker)}</div><h3${b.dir(v.title)}>${b.text(v.title)}</h3>`, h: F.label * 1.5 + textH(v.title, F.card_name, CARD_IN, 1.16, { bold: true }) + 14 };
   const cap = ROOM;
@@ -746,8 +793,9 @@ function storyPage(out, v, m, b, domain) {
     const rows = s.projection.map((y) => `<tr><td>${esc(T('value_year_n', { n: y.year }))}</td>${cell(y.low)}<td class="lk" dir="ltr">${b.html(y.likely)}</td>${cell(y.high)}</tr>`).join('');
     const table = `<table class="proj"><thead><tr><th>${esc(T('value_year'))}</th><th>${esc(T('value_low'))}</th><th>${esc(T('value_likely'))}</th><th>${esc(T('value_high'))}</th></tr></thead><tbody>${rows}</tbody></table>`;
     blocks.push(wrap(`<div class="pcard"><div class="phd"><h4>${esc(T('value_projection'))}</h4><div class="legend2">${legend}</div></div><div class="chart">${groups}</div>${table}</div>`,
-      46 + 220 + F.label * 1.5 + 8 + s.projection.length * (F.small * 1.5 + 10) + 30, true));
+      46 + F.label * 1.5 + 8 + s.projection.length * (F.small * 1.5 + 10) + 30, true));
   }
+  const pc = blocks.find((x) => x.grow);
   // Where the value comes from: each driver as a bar with its share and its formula in plain words.
   if (s.factors.length) {
     const rows = s.factors.map((f) => `<div class="drv"><div class="dh"><span class="dn">${b.html(f.name)}</span><span class="ds">${esc(f.share)}%</span></div><div class="track"><div class="fill" style="width:${Math.max(4, f.share)}%"></div></div>`
@@ -755,11 +803,13 @@ function storyPage(out, v, m, b, domain) {
     blocks.push(wrap(`<div class="dcard"><h4>${esc(T('value_source'))}</h4>${rows}</div>`,
       60 + s.factors.reduce((a, f) => a + 24 + 14 + (f.formula ? textH(f.formula, F.small, IN2, 1.45) + 4 : 0) + 14, 0)));
   }
+  // The chart takes the room the other blocks leave (220 px at most, 150 px at least, its CSS min-height), so the story spills only when its text cannot fit.
+  if (pc) pc.h += Math.max(150, Math.min(220, ROOM - head.h - blocks.reduce((a, x) => a + x.h, 0)));
   flow(out, 'story', { head, blocks, extra: { domain } });
 }
 
 // ---- the sections, in the order of _catalog_pdf_html, plus the value page after the last domain ----
-const ACCENTS = ['teal', 'coral', 'gold', 'teal_mid', 'green', 'amber'].map((k) => DOC_COLORS[k].toLowerCase());
+const ACCENTS = ['teal', 'coral', 'gold_dark', 'teal_mid', 'green', 'amber'].map((k) => DOC_COLORS[k].toLowerCase());
 const MIN_SHARE = 1.5;
 function shares(counts) {
   const c = counts.map((n) => Math.max(0, Math.trunc(n || 0)));
@@ -871,10 +921,11 @@ function sections(m) {
   const seg = shares(m.qualityRows.map((r) => r[1]));
   const segments = m.qualityRows.map(([l], i) => `<span style="width:${seg[i].toFixed(2)}%;background:#${qualityColor(l).toLowerCase()}"></span>`).join('');
   const qrows = m.qualityRows.map(([l, n, name]) => `<tr><td><i class="dot" style="background:#${qualityColor(l).toLowerCase()}"></i>${esc(name)}</td><td class="n">${n}</td></tr>`).join('');
+  const qualityCard = `<div class="card soft"><h4>${esc(T('doc_quality_distribution'))}</h4><div class="stack">${segments}</div><table class="qrows">${qrows}</table></div>`;
   const qH = 32 + m.qualityRows.length * (F.small * 1.5 + 7);
   const topT = tableHtml(indexTable(m.top, m, b));
   flow(out, 'portfolio', { head: heading('portfolio', T('doc_portfolio_kicker'), T('doc_portfolio_glance')), extra: { section: 'portfolio' }, blocks: [
-    { html: `<div class="grid2"><div class="card"><h4>${esc(T('doc_per_domain'))}</h4><table class="bars">${barRows}</table></div><div class="card soft"><h4>${esc(T('doc_quality_distribution'))}</h4><div class="stack">${segments}</div><table class="qrows">${qrows}</table></div></div>`,
+    { html: `<div class="grid2"><div class="card"><h4>${esc(T('doc_per_domain'))}</h4><table class="bars">${barRows}</table></div>${qualityCard}</div>`,
       h: 34 + F.heading * 1.16 + 6 + Math.max(barsH, qH) },
     card(`<h4>${esc(T('doc_top_use_cases'))}</h4>${topT.html}`, F.heading * 1.16 + 6 + topT.h + 13, 'gap'),
   ] });
@@ -883,9 +934,16 @@ function sections(m) {
     out.push(...openerPage(d, m, b));
     // REQ-561: a use case with a value is followed by its value story page; the cards before it are cut onto their pages first.
     let pending = [];
-    const flush = () => { if (pending.length) flow(out, 'cards', { blocks: pending, extra: { domain: d.index } }); pending = []; };
+    // D3/D9: the strip fills space the cards leave empty: the longest strip text whose pages are no more than without the strip (shorter texts, then labels only).
+    const flush = () => {
+      if (!pending.length) return;
+      const run = (sn, to) => flow(to, 'cards', { blocks: pending.flatMap((v) => cardPieces(v, m, b, sn)), extra: { domain: d.index } });
+      let sn = m.layout === 'standard' ? null : 0;
+      if (sn !== null) { const base = []; run(null, base); for (const n of [100, 70, 45]) { const t = []; run(n, t); if (t.length <= base.length) { sn = n; break; } } }
+      run(sn, out); pending = [];
+    };
     for (const v of d.useCases) {
-      pending.push(...cardPieces(v, m, b));
+      pending.push(v);
       if (v.value.amount !== null) { flush(); storyPage(out, v, m, b, d.index); }
     }
     flush();
@@ -894,7 +952,9 @@ function sections(m) {
   // Index
   const ix = indexTable(m.ranked, m, b);
   flow(out, 'index', { head: { html: heading('index', T('doc_appendix'), T('doc_use_case_index')).html + `<p class="lead">${esc(T('doc_index_lead', { count: m.total }))}</p>`,
-    h: heading('index', '', T('doc_use_case_index')).h + textH(T('doc_index_lead', { count: m.total }), F.lead, CW) + 12 }, table: { t: ix }, extra: { section: 'index' } });
+    h: heading('index', '', T('doc_use_case_index')).h + textH(T('doc_index_lead', { count: m.total }), F.lead, CW) + 12 }, table: { t: ix }, extra: { section: 'index' },
+    // D2: a short index is one page under half full; the quality distribution under it (the page is not zoomed up any more).
+    after: ix.rows.reduce((a, r) => a + r.h, 0) < ROOM * 0.4 ? [{ html: `<div class="gap">${qualityCard}</div>`, h: 13 + qH + 26 }] : [] });
   // Methodology and glossary
   const steps = m.methodSteps.map((s, i) => `<li><span class="k">${i + 1}</span>${esc(s)}</li>`).join('');
   const stepsH = m.methodSteps.reduce((a, s) => a + 15 + textH(s, F.body, CW - 28 - 36, 1.4), 0);
@@ -918,11 +978,11 @@ function sections(m) {
       h: heading('foundations', '', T('doc_foundations_title')).h + textH(T('doc_foundations_lead'), F.lead, CW) + 12 }, table: { t }, extra: { section: 'foundations' } });
   }
   // Roadmap
-  const rw = CW / m.roadmap.length - 34;
-  const road = m.roadmap.map(([t, x], i) => `<td style="border-top-color:#${ACCENTS[i % ACCENTS.length]}"><span class="k" style="background:#${ACCENTS[i % ACCENTS.length]}">${i + 1}</span><h4>${esc(t)}</h4><p>${esc(x)}</p></td>`).join('');
-  const roadH = 28 + 26 + Math.max(...m.roadmap.map(([t, x]) => textH(t, F.body, rw, 1.16, { bold: true }) + 12 + textH(x, F.small, rw)));
+  const rw = CW - 96;
+  const road = m.roadmap.map(([t, x], i) => `<div class="rstep" style="border-inline-start-color:#${ACCENTS[i % ACCENTS.length]}"><span class="k" style="background:#${ACCENTS[i % ACCENTS.length]}">${i + 1}</span><div><h4>${esc(t)}</h4><p>${esc(x)}</p></div></div>`).join('');
+  const roadH = m.roadmap.reduce((a, [t, x]) => a + 38 + textH(t, F.lead, rw, 1.16, { bold: true }) + 6 + textH(x, F.body, rw), 0);
   flow(out, 'roadmap', { head: heading('roadmap', T('doc_next_steps'), T('doc_roadmap')), extra: { section: 'roadmap' }, blocks: [
-    { html: `<table class="road"><tr>${road}</tr></table>`, h: roadH },
+    { html: `<div class="roadlist">${road}</div>`, h: roadH },
     { html: `<div class="callout gap">${esc(T('doc_closing_body'))}</div>`, h: 13 + 24 + textH(T('doc_closing_body'), F.lead, CW - 32) } ] });
   // Disclaimer: each item is a block, so a long list goes on over pages.
   const items = m.disclaimer.map((x, i) => ({ html: `<div class="card disc"><div class="item"><span class="k">${i + 1}</span>${esc(x)}</div></div>`, h: 26 + 22 + textH(x, F.lead, CW - 28 - 44, 1.55) }));
@@ -931,7 +991,32 @@ function sections(m) {
   out.push({ kind: 'closing', bleed: true, room: H, used: 700, parts: [`<section class="closing">${artSvg('rings')}<div class="in"><div class="kick">${esc(T('doc_next_steps'))}</div>`
     + `<h2>${esc(T('doc_closing_title'))}</h2><div class="gold">${b.html(m.businessName)}</div><div class="sum">${b.text(m.closingSummary)}</div>${wordmark('light big')}`
     + `<div class="meta">${b.html(m.generatedBy)}</div></div></section>`] });
+  if (m.includeInfographic) out.push(infographicPage(m, b));
   return out;
+}
+
+// REQ-593 D13: the infographic page, four parts (Problem/Opportunity, Solution, Benefits, Value), each with its own graphic (icon and number tiles, bars, a flow), the text from the use cases' fields.
+// D3/D9: the same helpers draw the strip of each use case (igBox, igTile); one renderer, two sizes.
+const igClip = (t, n = 130) => { const x = String(t ?? '').split(/(?<=[.!?\u061F\u3002])\s/)[0].trim(); return x.length > n ? `${x.slice(0, n - 3).replace(/\s+\S*$/, '')}...` : x; };
+const igField = (u, k, n) => igClip(u?.narrative?.find((e) => e[0] === k)?.[2], n);
+const igIco = (name) => `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24">${icon(name, 0, 0, 24, `#${DOC_COLORS.teal.toLowerCase()}`)}</svg>`;
+const igTile = (b, name, v, l) => `<div class="igtile">${name ? igIco(name) : ''}<div><div class="v">${b.html(v)}</div>${l ? `<div class="l">${esc(l)}</div>` : ''}</div></div>`;
+const igBox = (b, T, k, name, text, gfx, attr = `data-ig="${k}"`) => `<div class="igbox" ${attr}><div class="ighd">${igIco(name)}<h3>${esc(T(`info_${k}`))}</h3></div>${text ? `<p${b.dir(text)}>${b.text(text)}</p>` : ''}${gfx ? `<div class="iggfx">${gfx}</div>` : ''}</div>`;
+function infographicPage(m, b) {
+  const T = m.T; const top = m.top || [];
+  const field = igField; const tile = (name, v, l) => igTile(b, name, v, l);
+  const bars = (rows) => { const mx = Math.max(1, ...rows.map((r) => r[1])); return rows.map(([n, v, t]) => `<div class="igbarrow"><span class="nm"${b.dir(n)}>${b.text(n)}</span><span class="igbar"><i style="width:${Math.max(4, (100 * v) / mx).toFixed(1)}%"></i></span><span>${b.html(t)}</span></div>`).join(''); };
+  const box = (k, name, text, gfx) => `${igBox(b, T, k, name, text, gfx)}<!--/ig-->`;
+  const why = igClip(purposeParas(m).map((p, i) => storyPick(m.story, `purpose|${i}`, p))[0] || m.executive[0], 170);
+  const steps = top.slice(0, 3).map((u, i) => [u.title, field(u, 'business_value', 78) || field(u, 'solution', 78)]).filter((s) => s[1]);
+  const vd = m.value.byDomain.filter((d) => d.amount > 0).sort((a, c) => c.amount - a.amount).slice(0, 4);
+  const hasValue = m.value.total.amount > 0;
+  const body = box('why', 'compass', why, `<div class="igtiles">${tile('gauge', m.headline[3][0], m.headline[3][1])}</div>${bars(m.qualityRows.slice(0, 4).map(([, n, l]) => [l, n, String(n)]))}`)
+    + box('what', 'target', field(top[0], 'solution'), `<div class="igtiles">${tile('layers', m.headline[0][0], m.headline[0][1])}${tile('compass', m.headline[1][0], m.headline[1][1])}</div>${bars(m.domains.slice(0, 4).map((d) => [d.name, d.useCases.length, String(d.useCases.length)]))}`)
+    + box('benefit', 'badge-check', '', `<div class="igtiles">${tile('trending-up', m.headline[2][0], m.headline[2][1])}</div><div class="igflow">${steps.map(([, t], i) => `<div class="igstep"><b>${i + 1}</b><span${b.dir(t)}>${b.text(t)}</span></div>`).join('')}</div>`)
+    + box('value', 'dollar-sign', `${m.value.nWith} / ${m.total}`, `<div class="igtiles">${tile('wallet', hasValue ? m.value.total.text : T('info_not_calc'), T('value_total'))}</div>${bars(vd.map((d) => [d.name, d.amount, d.text]))}`);
+  const hd = heading('value', T('info_title'), `${T('info_why')} \u00B7 ${T('info_what')} \u00B7 ${T('info_benefit')} \u00B7 ${T('info_value')}`);
+  return { kind: 'infographic', section: '', room: ROOM, used: ROOM, parts: [`${hd.html}<div class="ig" style="height:${Math.floor(ROOM - hd.h - 8)}px">${body}</div>`] };
 }
 
 // _pdf_domain_opener, C26: a full divider page. The band with the number and name, the domain's value and counts as big tiles, what it covers,
@@ -1001,8 +1086,8 @@ function valuePages(out, m, b) {
   const half = CW / 2 - 6 - 28;
   const stats = statsTable([[v.total.text, T('value_total')], [`${v.nWith} / ${m.total}`, T('value_with')], [String(v.byDomain.filter((d) => d.n).length), T('value_domains')]], b, 'big');
   const lead = T('value_lead', { with: v.nWith, total: m.total });
-  const head = { html: `<div class="valpage" data-total-amount="${v.total.amount}" data-currency="${esc(v.total.currency)}"></div>${heading('value', T('value_kicker'), T('value_title')).html}<p class="lead">${esc(lead)}</p>${stats.html}`,
-    h: heading('value', '', T('value_title')).h + textH(lead, F.lead, CW) + 12 + stats.h };
+  const head = { html: `<div class="valpage" data-total-amount="${v.total.amount}" data-currency="${esc(v.total.currency)}"></div>${heading('value', T('value_kicker'), T('value_title')).html}<p class="lead">${esc(lead)}</p><div class="vnote disc">${esc(T('value_disclaimer'))}</div>${stats.html}`,
+    h: heading('value', '', T('value_title')).h + textH(lead, F.lead, CW) + 8 + textH(T('value_disclaimer'), F.small, CW) + 12 + stats.h };
   const maxAmount = Math.max(1, ...v.byDomain.map((d) => d.amount));
   const bars = v.byDomain.map((d) => `<tr data-domain-amount="${d.amount}"><td class="nm">${b.html(d.name)}</td><td><div class="track"><div class="fill" style="width:${Math.max(d.amount ? 4 : 0, (100 * d.amount) / maxAmount).toFixed(1)}%"></div></div></td><td class="n">${b.html(d.amount ? d.text : '\u2013')}</td></tr>`).join('');
   const barsH = v.byDomain.reduce((a, d) => a + 7 + textH(d.name, F.small, CW * 0.34), 0);
@@ -1070,7 +1155,7 @@ function pagesIn(m) {
     // C26: a text or table page that is short is drawn larger (the reader sees bigger type, not a half-empty page); height grows about with the square of the zoom.
     let page = body; let usedNow = p.used;
     if (!p.bleed && !p.grow && !['domain', 'cards', 'story'].includes(p.kind) && p.used < ROOM * 0.9) {
-      const z = Math.min(p.kind === 'exec' ? 1.6 : ZOOM_MAX, Math.sqrt((ROOM * 0.94) / Math.max(p.used, 1)));
+      const z = Math.min(ZOOM_MAX, Math.sqrt((ROOM * 0.94) / Math.max(p.used, 1)));
       page = `<div class="zoomed" style="zoom:${z.toFixed(3)}">${body}</div>`; usedNow = Math.min(ROOM, p.used * z * z);
     }
     const hdr = p.bleed || p.noHeader ? '' : `<div class="hdr">${wordmark()}<span${bidiFor(m).dir(m.businessName)}>${esc(m.businessName)}</span></div>`;
