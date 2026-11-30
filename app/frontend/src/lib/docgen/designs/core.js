@@ -24,7 +24,7 @@ export function verbColors(known, verbs, pool) {
 
 export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-// ---------- money, same rule as the App (targetKpi.stakeShort + valueLedger 20M+ cap) ----------
+// ---------- money, same rule as the App (targetKpi.stakeShort) ----------
 const SYMBOLS = { USD: '$', EUR: '€', GBP: '£', AED: 'AED ', SAR: 'SAR ' };
 function compactNumber(n) {
   const a = Math.abs(n); const sign = n < 0 ? '-' : '';
@@ -33,7 +33,7 @@ function compactNumber(n) {
   if (a >= 1e3) return `${sign}${(a / 1e3).toFixed(1).replace(/\.0$/, '')}K`;
   return `${sign}${a % 1 ? a.toFixed(2) : String(a)}`;
 }
-export const money = (n, cur = 'USD') => (n >= 2e7 ? `${SYMBOLS[cur] || ''}20M+` : `${SYMBOLS[cur] || ''}${compactNumber(n)}`);
+export const money = (n, cur = 'USD') => `${SYMBOLS[cur] || ''}${compactNumber(n)}`;
 export const moneyYear = (n, cur) => `${money(n, cur)} a year`;
 
 // ---------- colour + contrast ----------

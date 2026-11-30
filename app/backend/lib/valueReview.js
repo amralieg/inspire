@@ -8,8 +8,7 @@ const BUSINESS_SHARE = 0.01; // one use case is never worth more than 1% of what
 const AGREE = 0.01; // a reviewer amount within 1% of the plan's value is an approval of it
 const OPTION_ID = /^[a-z][a-z0-9_]{0,30}$/;
 const TREND_LIMIT = 50;
-const RUN_SHARE = 0.03; // REQ-480: the whole run is never worth more than 3% of what the business earns in a year
-const CASE_CEILING = 20000000; // with no revenue known, no single use case is counted above this
+const RUN_SHARE = 0.1; // REQ-594i: the whole run is never worth more than 10% of what the business earns in a year
 const RUN_REVIEW_ID = '__run_review__'; // the use_case_id of the run review row in the saved answers table
 
 const text = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -186,14 +185,15 @@ async function reviewRun({ businessName, revenue, useCases, ask }) {
   const shrink = (to) => {
     const sum = Object.values(counted).reduce((s, v) => s + v, 0);
     if (sum > to) for (const id of Object.keys(counted)) counted[id] = sum > 0 ? (counted[id] * to) / sum : 0;
+    return sum > to;
   };
   if (reply && reply.total !== null) shrink(reply.total);
-  // The hard limit, with or without a model.
-  let limit = null;
-  if (known) { limit = known * RUN_SHARE; shrink(limit); } else for (const id of Object.keys(counted)) counted[id] = Math.min(counted[id], CASE_CEILING);
+  // The revenue bound, with or without a model; with no revenue known nothing is capped.
+  const bound = known ? { basis: 'revenue', revenue: known, amount: known * RUN_SHARE } : null;
+  const plausibility = !bound ? 'unchecked' : shrink(bound.amount) ? 'scaled' : 'within';
   const scales = {};
   for (const c of cases) { counted[c.id] = round2(counted[c.id]); scales[c.id] = c.amount > 0 ? Math.min(1, counted[c.id] / c.amount) : 1; }
-  return { ai_checked: Boolean(reply), reason: reply ? reply.reason : '', counted, scales, counted_total: round2(Object.values(counted).reduce((s, v) => s + v, 0)), limit };
+  return { ai_checked: Boolean(reply), reason: reply ? reply.reason : '', counted, scales, counted_total: round2(Object.values(counted).reduce((s, v) => s + v, 0)), limit: bound && bound.amount, bound, plausibility };
 }
 
 // The saved review of a run, from the latest answers rows (the row of RUN_REVIEW_ID), or null for a run that was never reviewed.
@@ -204,4 +204,4 @@ function savedReviewOf(answerRows, versionOf) {
   return r && typeof r === 'object' && r.scales ? { ai_checked: Boolean(r.ai_checked), reason: text(r.reason, 300), scales: r.scales } : null;
 }
 
-module.exports = { RUN_SHARE, CASE_CEILING, RUN_REVIEW_ID, runReviewMessages, runReviewFrom, reviewRun, savedReviewOf, REVIEW_ROUNDS, capOf, anchorMessages, anchorFrom, FACTOR_MIN, factorTopUpMessages, factorsWithTopUp, trendFrom, factorsFrom, reviewMessages, reviewFrom, onDriversOf, agrees, round2 };
+module.exports = { RUN_SHARE, RUN_REVIEW_ID, runReviewMessages, runReviewFrom, reviewRun, savedReviewOf, REVIEW_ROUNDS, capOf, anchorMessages, anchorFrom, FACTOR_MIN, factorTopUpMessages, factorsWithTopUp, trendFrom, factorsFrom, reviewMessages, reviewFrom, onDriversOf, agrees, round2 };
