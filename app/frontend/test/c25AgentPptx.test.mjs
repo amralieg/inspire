@@ -158,3 +158,35 @@ test('(e) right-to-left languages build, and Generate docs (the pptx kind) uses 
   const src = fs.readFileSync(new URL('../src/lib/docgen/agentPptx.js', import.meta.url), 'utf8');
   assert.match(src, /from '\.\/agentModel\.js'/, 'the deck reads the agent document model');
 });
+
+// REQ-593 L5i (D1-D6 look round 2): the shapes of a slide (geometry in inches, text, vertical anchor) read back from the file.
+const shapesOf = async (kind, key = '') => {
+  const zip = await JSZip.loadAsync(bytes);
+  const n = slides.findIndex((s) => s.kind === kind && s.key === key) + 1;
+  const xml = await zip.file(`ppt/slides/slide${n}.xml`).async('string');
+  return [...xml.matchAll(/<p:sp>([\s\S]*?)<\/p:sp>/g)].map((m) => {
+    const o = m[1]; const g = (re) => Number((o.match(re) || [0, 0])[1]) / 914400;
+    return { x: g(/<a:off x="(-?\d+)"/), y: g(/<a:off [^>]*y="(-?\d+)"/), w: g(/<a:ext cx="(\d+)"/), h: g(/<a:ext [^>]*cy="(\d+)"/), geom: (o.match(/prstGeom prst="(\w+)"/) || [])[1],
+      anchor: (o.match(/<a:bodyPr[^>]*anchor="(\w+)"/) || [])[1], text: unxml([...o.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((x) => x[1]).join(' ')) };
+  });
+};
+
+test('(f) REQ-593 L5i: the look round 2: a use case with no value says so, the summary text starts at the top, no roadmap card or value box is mostly empty', async () => {
+  // 1: the Value card of a use case with no value never shows its Inspire Score as the value.
+  const card = (await shapesOf('uc_info', 'AI02-UC02')).map((s) => s.text).join('\n');
+  assert.ok(card.includes('Value not calculated yet'), 'the Value card says the value is not calculated');
+  assert.ok(!/5\.1/.test(card), 'the Value card does not show the Inspire Score');
+  // 2: the executive summary text is anchored at the top of its box.
+  const sum = (await shapesOf('summary')).find((s) => s.text.includes(SUMMARY[0]));
+  assert.equal(sum.anchor, 't', 'the summary text is anchored at the top');
+  // 3: no roadmap step card is taller than 2.6 in (a title and a number only), or it holds the step description.
+  const road = await shapesOf('roadmap');
+  const cards = road.filter((s) => s.geom === 'roundRect' && s.w < 3);
+  assert.equal(cards.length, 5, 'five step cards');
+  for (const c of cards) assert.ok(c.h <= 2.6 || road.some((o) => o !== c && o.text.includes('Pick the use cases')), `a step card ${c.h.toFixed(1)} in tall is not mostly empty`);
+  // 4: the hero box of a value story is no taller than its content (hero, basis, and the 3-year bars when there are any).
+  for (const id of ['AI01-UC02', 'AI02-UC01']) {
+    const hero = (await shapesOf('uc_story', id)).filter((s) => s.geom === 'roundRect').sort((a, b) => b.h - a.h)[0];
+    assert.ok(hero.h <= 3.6, `${id}: the value box is ${hero.h.toFixed(1)} in tall, more than its content needs`);
+  }
+});
