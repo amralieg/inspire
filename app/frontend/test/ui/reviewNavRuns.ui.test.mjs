@@ -202,8 +202,8 @@ test('RC3-W1b-02: Change run counts all listed runs with the Home status breakdo
       assert.equal((await runs.getByRole('heading').innerText()).replace(/\s+/g, ' ').trim(), `RUNS (${n})`);
       assert.equal(await runs.locator('[data-run]').count(), n);
       assert.equal((await runs.locator('[data-run-counts-line]').innerText()).trim(), chip, 'the breakdown is the Home chip');
-      const note = ui.page.locator('[data-value-all-panel]').getByText(/Showing the newest/);
-      if (cut) assert.equal((await note.innerText()).trim(), `Showing the newest 20 of ${n} runs`);
+      const note = ui.page.locator('[data-value-all-panel]').getByText(/The total counts only/);
+      if (cut) assert.equal((await note.innerText()).trim(), `The total counts only the newest 20 of ${n} runs`);
       else assert.equal(await note.count(), 0);
     } finally { await ui.close(); }
   }

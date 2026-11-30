@@ -81,7 +81,7 @@ test('a live MVP on Build suggests the unbuilt use cases that read the same tabl
     await step.waitFor({ timeout: 20000 });
     const order = await step.locator('[data-next-step-row]').evaluateAll((els) => els.map((el) => el.getAttribute('data-next-step-row')));
     assert.deepEqual(order, ['N01-U02', 'N03-U01']);
-    assert.match(await step.innerText(), /Shares main\.s\.orders/);
+    assert.match(await step.innerText(), /Shares orders(?!\S)/);
   } finally {
     await ui.close();
   }
