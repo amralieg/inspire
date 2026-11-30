@@ -92,7 +92,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
         </td>
       </tr>,
       ...(open[row.fullName] ? (!sub ? [<tr key={`${row.fullName}#`}><td colSpan={2} className="py-1 text-xs text-text-secondary" style={{ paddingInlineStart: `${(depth + 1) * 1.5 + 0.5}rem` }}><Loader2 size={12} className="me-1 inline animate-spin" aria-hidden />Loading</td></tr>]
-        : sub.error ? [<tr key={`${row.fullName}#`}><td colSpan={2} className="py-1 text-xs" style={{ paddingInlineStart: `${(depth + 1) * 1.5 + 0.5}rem` }}><PlainMessage text={sub.error} className="text-error-fg" /></td></tr>]
+        : sub.error ? [<tr key={`${row.fullName}#`}><td colSpan={2} className="py-1 text-xs" style={{ paddingInlineStart: `${(depth + 1) * 1.5 + 0.5}rem` }}><PlainMessage text={sub.error} role="alert" className="text-error-fg" /></td></tr>]
         : sub.flatMap((r) => line(r, depth + 1))) : []),
     ];
   };
@@ -100,7 +100,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
   if (rows === null) return <p className="text-sm text-text-secondary"><Loader2 size={14} className="me-1 inline animate-spin" aria-hidden />Loading your catalogs</p>;
   return (
     <div className="w-full min-w-0">
-      {error && <PlainMessage text={error} className="text-sm text-error-fg" />}
+      {error && <PlainMessage text={error} role="alert" className="text-sm text-error-fg" />}
       {!error && rows.length === 0 && <p className="text-sm text-text-secondary">No catalogs found.</p>}
       {rows.length > 0 && (
         <table data-catalog-grid="" className="w-full table-fixed border-collapse text-start">
