@@ -1659,8 +1659,21 @@ async function withBuilder(fn) {
   try { await fn(); } finally { delete process.env.INSPIRE_BUILDER_SP_ID; }
 }
 const kindsOf = (got) => Object.fromEntries((got.data.capabilities || []).map((c) => [c.kind, c]));
-const ALL = 'app_name=churn-desk&alert=1&genie=1&dashboard=1';
+const ALL = 'app_name=churn-desk&alert=1&genie=1&dashboard=1&capabilities=1';
 const WAREHOUSE_TEXT = 'Inspire builder lacks CAN_USE on SQL warehouse wh1; an App manager can grant it with Can use under Permissions on the SQL warehouse';
+
+test('capabilities: a preflight without capabilities=1 makes no capability probe and has no capabilities field', async () => {
+  await withBuilder(async () => {
+    const { app, fetches } = capabilityApp();
+    const srv = await listen(app);
+    try {
+      const got = await call(srv.url, `/api/inspire/implement/preflight?${Q}&${OUT}&${ALL.replace('&capabilities=1', '')}`);
+      assert.equal(got.status, 200);
+      assert.equal(got.data.capabilities, undefined);
+      assert.deepEqual(fetches.filter((f) => /ServicePrincipals|permissions\/(directories|servicePrincipals)/.test(f.path)), [], 'no builder probe (the warehouse manage check is not the capability probe)');
+    } finally { await srv.close(); }
+  });
+});
 
 test('capabilities: the context load of step 1 makes no capability probe and returns no capabilities field', async () => {
   await withBuilder(async () => {
@@ -1680,7 +1693,7 @@ test('capabilities: preflight with only Genie chosen and no CAN_USE on the wareh
     const { app } = capabilityApp({ warehousePermissions: aclOf('someone-else', 'CAN_USE') });
     const srv = await listen(app);
     try {
-      const k = kindsOf(await call(srv.url, `/api/inspire/implement/preflight?${Q}&${OUT}&genie=1&dashboard=0&alert=0`));
+      const k = kindsOf(await call(srv.url, `/api/inspire/implement/preflight?${Q}&${OUT}&genie=1&dashboard=0&alert=0&capabilities=1`));
       assert.equal(k.genie_space.ok, false);
       assert.equal(k.genie_space.text, WAREHOUSE_TEXT);
       for (const kind of ['app', 'dashboard', 'alert']) assert.equal(k[kind], undefined, `${kind} was not chosen`);
@@ -1727,7 +1740,7 @@ test('capabilities: the builder lacking the service principal user role blocks t
     const { app } = capabilityApp({ responses: { ...capabilityApp().state.responses, 'GET /api/2.0/permissions/servicePrincipals/55': [aclOf('nobody', 'CAN_USE')] } });
     const srv = await listen(app);
     try {
-      const k = kindsOf(await call(srv.url, `/api/inspire/implement/preflight?${Q}&${OUT}&genie=1`));
+      const k = kindsOf(await call(srv.url, `/api/inspire/implement/preflight?${Q}&${OUT}&genie=1&capabilities=1`));
       assert.equal(k.implement_job.ok, false);
       assert.match(k.implement_job.text, /lacks .* on .*Inspire builder.*; an App manager can grant it with /);
     } finally { await srv.close(); }
