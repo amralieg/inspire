@@ -3714,7 +3714,7 @@ function shareWarehouseWarnings(warehouse, principals, viewed, warehouseName) {
     + `or to give Inspire CAN MANAGE on it`];
 }
 
-function warehouseManageCheck(got, identities, groups, warehouseName, forApp = false) {
+function warehouseManageCheck(got, identities, groups, warehouseName, forApp = false, members) {
   const name = str(warehouseName).trim() || 'the SQL warehouse';
   const cannot = forApp
     ? `Inspire cannot manage ${name}, so the App cannot read and save with it: ask the warehouse owner to grant Inspire CAN MANAGE `
@@ -3727,30 +3727,42 @@ function warehouseManageCheck(got, identities, groups, warehouseName, forApp = f
     const d = got && got.data && typeof got.data === 'object' ? got.data : {};
     return { ok: false, detail: `Inspire could not check its permission on ${name}: ${str(d.message || d.error || (status > 0 ? `HTTP ${status}` : 'no response'))}` };
   }
-  if (!holdsManage(got.data, identities, groups)) return { ok: false, detail: cannot };
+  const held = (identities || []).some((i) => str(i).trim()) ? holdsManage(got.data, identities, groups, members) : null; // REQ-597 L1-7: nobody to probe is "could not check", never green
+  if (held === null) return { ok: null, detail: `Inspire could not tell whether it can manage ${name}` };
+  if (!held) return { ok: false, detail: cannot };
   return { ok: true, detail: forApp ? `the App can read and save with ${name}` : `Inspire can give a new App access to ${name}` };
 }
 
-function holdsManage(acl, identities, groups) {
-  return holdsLevel(acl, identities, groups, ['CAN_MANAGE', 'IS_OWNER']);
+function holdsManage(acl, identities, groups, members) {
+  return holdsLevel(acl, identities, groups, ['CAN_MANAGE', 'IS_OWNER'], members);
 }
 
-function holdsLevel(acl, identities, groups, levels) {
+const grantsLevel = (e, levels) => (Array.isArray(e.all_permissions) ? e.all_permissions : []).some((p) => levels.includes(str(p.permission_level).toUpperCase()));
+const grantingGroups = (acl, levels) => (Array.isArray(acl && acl.access_control_list) ? acl.access_control_list : [])
+  .filter((e) => e.group_name && grantsLevel(e, levels)).map((e) => str(e.group_name).trim().toLowerCase());
+
+// `members` (optional): { <granting group>: [member group names] | null }, read from SCIM /Groups; null is a group the lookup could not read.
+function holdsLevel(acl, identities, groups, levels, members) {
   const lower = (v) => str(v).trim().toLowerCase();
   const ids = new Set((identities || []).map(lower).filter(Boolean));
   const memberOf = new Set((groups || []).map(lower).filter(Boolean));
   const entries = Array.isArray(acl && acl.access_control_list) ? acl.access_control_list : [];
-  return entries.some((e) => (ids.has(lower(e.user_name)) || ids.has(lower(e.service_principal_name)) || memberOf.has(lower(e.group_name)))
-    && (Array.isArray(e.all_permissions) ? e.all_permissions : []).some((p) => levels.includes(str(p.permission_level).toUpperCase())));
+  if (entries.some((e) => (ids.has(lower(e.user_name)) || ids.has(lower(e.service_principal_name)) || memberOf.has(lower(e.group_name))) && grantsLevel(e, levels))) return true;
+  const via = grantingGroups(acl, levels);
+  if (!via.length) return false;
+  if (!members) return memberOf.size ? false : null; // REQ-597 L1-6: a group grant nobody looked up and no groups to match is "cannot resolve", never a block
+  const found = via.map((g) => members[g]);
+  if (found.some((m) => Array.isArray(m) && m.some((n) => memberOf.has(lower(n))))) return true;
+  return found.every(Array.isArray) ? false : null;
 }
 
 function appAccessCheck(table, warehouse) {
   const parts = [table, warehouse].filter(Boolean);
-  const failed = parts.filter((c) => !c.ok);
+  const failed = parts.filter((c) => c.ok === false);
   const permission = failed.find((c) => c.permission)?.permission; // the stable signal that access is missing, whatever the wording of detail
   return failed.length
     ? { ok: false, detail: failed.map((c) => c.detail).join('; '), ...(permission ? { permission } : {}) }
-    : { ok: true, detail: parts.map((c) => c.detail).join('; ') };
+    : { ok: parts.some((c) => c.ok == null) ? null : true, detail: parts.map((c) => c.detail).join('; ') };
 }
 
 function resultTableProblem(table, columns, otherRows) {
@@ -4501,6 +4513,7 @@ module.exports = {
   warehouseManageCheck,
   holdsManage,
   holdsLevel,
+  grantingGroups,
   appAccessCheck,
   executionFamily,
   parseEvidence,

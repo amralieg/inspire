@@ -82,8 +82,8 @@ const MANAGER_SCOPES = ['apps'];
 // RC3-01: every App has these; the Apps API refuses them as a requested user scope, so appUserScopes never returns them.
 const DEFAULT_USER_SCOPES = ['iam.access-control:read', 'iam.current-user:read'];
 const OUTPUT_WRITE_SCOPES = ['workspace.workspace'];
-const NO_PERSON_TOKEN = 'Inspire needs your own sign-in for this, and the Databricks Apps proxy sent none, so it cannot act as you; '
-  + 'ask an App manager to re-run the Inspire installer, which turns on user authorization with the scopes Inspire needs';
+const NO_PERSON_TOKEN = 'Inspire needs your own sign-in for this, and the Databricks Apps proxy sent none, so it cannot act as you. '
+  + 'Ask an App manager to turn on user authorization.';
 const GATED = 'an action this table already limits to the people its rule names';
 const TRACKED = 'reads or writes the Inspire tracking tables in the App database, which every App user sees through the App';
 const BUNDLED = 'serves what ships inside the App and reads nothing from the workspace';
@@ -424,7 +424,7 @@ function createRoutePolicy(deps) {
     const meData = me && me.ok && me.data ? me.data : {};
     const sameIdentity = [meData.userName, meData.applicationId].map(norm).includes(person);
     const groups = sameIdentity ? (meData.groups || []).map((g) => g && (g.display || g.value)) : [];
-    return { manager: holdsManage(acl.data, [person], groups) };
+    return { manager: holdsManage(acl.data, [person], groups) === true };
   }
 
   function managersOnly(verdict, action, appName) {
