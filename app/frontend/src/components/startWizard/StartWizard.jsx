@@ -260,10 +260,9 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
         const client = await planClient();
         // W7 (RunsPlanStep) writes draft.runPlan.runs[i] { plan, selected }: the ticked plans launch, the unticked ones are deferred.
         const planned = draft.runPlan && Array.isArray(draft.runPlan.runs) ? draft.runPlan.runs : null;
-        const runs = planned ? launchRunsOf(draft.runPlan).filter((x) => x.selected).map((x) => x.plan) : draft.runs || [];
-        const deferred = planned ? launchRunsOf(draft.runPlan).filter((x) => !x.selected).map((x) => x.plan) : [];
+        const runs = planned ? launchRunsOf(draft.runPlan) : draft.runs || [];
         const r = await client.launchPlan(runs, {
-          deferred, joins: draft.joins, removedLinks: draft.removed_links, params: p, businessName: draft.businessName, path: draft.path, catalogs: draft.scopeCatalogs, useCases: draft.useCases, tree: draft.tree, domains: draft.domains,
+          joins: draft.joins, removedLinks: draft.removed_links, params: p, businessName: draft.businessName, path: draft.path, catalogs: draft.scopeCatalogs, useCases: draft.useCases, tree: draft.tree, domains: draft.domains,
           profileId: api.current.profileId || draft.profileId, inspireDatabase: p['02_inspire_database'], warehouseId: settings.warehouseId,
         });
         const first = (r.runs || [])[0] || {};
