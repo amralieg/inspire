@@ -67,6 +67,9 @@ test('(2) a strategy PDF already listed: no save call', async () => {
   try {
     await settle(ui.page, be.calls);
     assert.equal(be.calls.saves.length, 0);
+    // RC5-STR-01 (T-STR-01): the Overview side panel is named Assets, and it lists the strategy PDF.
+    await ui.page.getByRole('button', { name: 'Assets', exact: true }).click();
+    await ui.page.getByText('Acme_strategy.pdf').first().waitFor({ timeout: 10000 });
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
