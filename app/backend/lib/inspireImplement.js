@@ -3431,8 +3431,8 @@ function builtInSampleMessage(tables) {
   const one = tables.length === 1;
   const subject = one ? tables[0] : `${tables.length} source tables`;
   const verb = one ? 'is' : 'are';
-  return `${subject} ${verb} in the built-in samples catalog and the App cannot read ${one ? 'it' : 'them'} right now: `
-    + 'ask a workspace admin to let the App read the samples catalog';
+  return `${subject} ${verb} in the built-in samples catalog and the App cannot read ${one ? 'it' : 'them'}: `
+    + 'copy with the SQL shown, then pick your copy as the source';
 }
 
 
@@ -3813,7 +3813,8 @@ const USE_CASE_SCHEMA_TAGS = [USE_CASE_SCHEMA_SESSION_TAG, USE_CASE_SCHEMA_USE_C
 const USE_CASE_SCHEMA_FACT_OF_TAG = { [USE_CASE_SCHEMA_SESSION_TAG]: 'session', [USE_CASE_SCHEMA_USE_CASE_TAG]: 'useCase', [USE_CASE_SCHEMA_DATABASE_TAG]: 'database' };
 const USE_CASE_SCHEMA_CREATE_RIGHTS = ['OWNER', 'ALL PRIVILEGES', 'CREATE SCHEMA'];
 // REQ-478: the rights on an existing use case schema that let Inspire write there and give a new App access.
-const USE_CASE_SCHEMA_USE_RIGHTS = ['OWNER', 'MANAGE', 'ALL PRIVILEGES'];
+// CREATE TABLE is the right the App's own build grant leaves it on the schema it created, so that schema reads as ours on the next open.
+const USE_CASE_SCHEMA_USE_RIGHTS = ['OWNER', 'MANAGE', 'ALL PRIVILEGES', 'CREATE TABLE'];
 const USE_CASE_SCHEMA_BUILDER_PRIVILEGES = 'USE SCHEMA, CREATE TABLE, CREATE MODEL, SELECT';
 
 function useCaseSchemaStatement(catalog, schemas) {
