@@ -607,6 +607,8 @@ function cardPage(v, m, b) {
   const left = v.narrative.map(([, label, value]) => ({
     html: `<div class="blk"><h5>${esc(label)}</h5><p${b.dir(value)}>${b.text(value)}</p></div>`, h: h5H + textH(value, F.body, COL) + 14,
   }));
+  const strat = v.valueFacts.find((f) => f[0] === 'strategy'); // the Strategy section: serves goal, priorities, measured by
+  if (strat) left.push({ html: `<div class="blk"><h5>${esc(strat[1])}</h5>${strat[2].map((t) => `<p${b.dir(t)}>${b.text(t)}</p>`).join('')}</div>`, h: h5H + strat[2].reduce((a, t) => a + textH(t, F.body, COL), 0) + 14 });
   const right = v.facts.filter((f) => f !== sponsor).map(([, label, value]) => ({
     fact: true, html: `<tr><td class="k">${esc(label)}</td><td>${b.html(value)}</td></tr>`,
     h: 11 + Math.max(textH(label, F.small, KV_K, 1.5, { bold: true }), textH(value, F.small, KV_V)),
