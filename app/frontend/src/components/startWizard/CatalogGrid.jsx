@@ -71,6 +71,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
                 {open[row.fullName] ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}
               </button>
             ) : <span className="w-3.5 shrink-0" />}
+            {onPick && !row.accessible && <span className="w-[13px] shrink-0" />}
             {row.accessible && onPick && <input type="checkbox" aria-label={row.type === 'CATALOG' ? row.label : row.fullName} className="shrink-0" checked={picked.includes(row.fullName)} onChange={() => onPick(row.fullName)} />}
             <Icon size={16} aria-hidden className="shrink-0 text-db-red-fg" />
             <span data-grid-name="" title={row.label} onClick={canOpen ? () => toggle(row) : undefined} className={`min-w-0 truncate text-sm text-text-primary${canOpen ? ' cursor-pointer' : ''}`}>{row.label}</span>
