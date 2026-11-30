@@ -96,6 +96,22 @@ test('T-587-UI-04: three levels, a reason on every node, a table count on every 
   assert.equal(by('main.sales.orders').level, 'table');
 });
 
+test('RC5-DIS-04: Inspire\'s own _inspire_* result schemas are not in the tree; the _inspire database stays', async () => {
+  const { classifyScope } = load();
+  const w = world();
+  const query = w.deps.query;
+  w.deps.query = async (sql) => {
+    const rows = await query(sql);
+    if (/information_schema\.schemata/i.test(sql) && /`main`/.test(sql)) return [...rows, ...['_inspire_acme_churn', '_inspire'].map((s) => ({ catalog_name: 'main', schema_name: s, comment: '' }))];
+    if (/information_schema\.tables/i.test(sql) && /`main`/.test(sql)) return [...rows, { table_catalog: 'main', table_schema: '_inspire_acme_churn', table_name: 'r1', table_type: 'MANAGED', comment: '' }];
+    return rows;
+  };
+  const out = await classifyScope(w.deps, { warehouseId: 'wh', budgetMs: 90000 });
+  assert.equal(find(out.catalogs, 'main._inspire_acme_churn'), null);
+  assert.ok(find(out.catalogs, 'main._inspire'), 'the Inspire database itself is not a result schema');
+  assert.equal(find(out.catalogs, 'main').tables, 7);
+});
+
 test('T-587-UI-04: names and comments only, and one model call per schema for its tables (must-fail on the base)', async () => {
   const { classifyScope } = load();
   const w = world();
