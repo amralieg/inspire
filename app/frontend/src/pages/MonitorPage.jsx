@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { ConsultantSavedBox } from '../components/ValueTotalsPanel';
+import { consultantSaved, consultantPrefs } from '../lib/consultantSaved';
 import {
   Activity,
   CheckCircle2,
@@ -638,6 +640,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
           <ArrivingNow useCases={liveUseCases} live={isRunning} afterDedup={dedupFinished(steps, isComplete)} candidates={candidates}
             empty={<BusyNote inline text={isPending && sessionOnly ? 'No step yet. Use cases show here as Inspire writes them.' : isPending ? 'Waiting for the run to start. Use cases show here as Inspire writes them.' : 'Waiting for the first step. Use cases show here as Inspire writes them.'} />} />
           <aside className="min-w-0 space-y-4">
+            <ConsultantSavedBox got={consultantSaved({ use_cases: liveUseCases.length }, consultantPrefs().overrides)} />
             <ActivityFeed steps={isStaleSession ? [] : steps} live={stepsLive} />
             {totalCount > 0 && (
               <button type="button" onClick={() => setStepsOpen(true)} aria-haspopup="dialog"

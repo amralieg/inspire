@@ -1,0 +1,51 @@
+{
+  "business": "A regional energy distributor, 2.5M connections, 1.8B yearly revenue",
+  "strategy_goals": [
+    "Lower outage minutes",
+    "Reduce field visits"
+  ],
+  "use_cases": [
+    {
+      "id": "UC-01",
+      "name": "Fault location ranking",
+      "domain": "Network",
+      "tables": [
+        "grid.sensor_events"
+      ],
+      "kpi": "Outage minutes",
+      "value": {
+        "amount": 7500000,
+        "currency": "USD",
+        "basis": "3,000 outages x 90 min x 0.9 USD per min x 30% faster"
+      }
+    },
+    {
+      "id": "UC-02",
+      "name": "Meter read estimation",
+      "domain": "Billing",
+      "tables": [
+        "billing.meter_reads"
+      ],
+      "kpi": "Visits avoided",
+      "value": {
+        "amount": 2200000,
+        "currency": "USD",
+        "basis": "220k visits x 25 USD x 40%"
+      }
+    },
+    {
+      "id": "UC-03",
+      "name": "Demand peak forecast",
+      "domain": "Planning",
+      "tables": [
+        "grid.load"
+      ],
+      "kpi": "Peak cost",
+      "value": {
+        "amount": 5100000,
+        "currency": "USD",
+        "basis": "2% of 255M peak purchasing cost"
+      }
+    }
+  ]
+}

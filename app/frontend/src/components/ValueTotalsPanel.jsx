@@ -5,6 +5,7 @@ import Badge from './ui/Badge';
 import { valueChips } from '../lib/valueLedger';
 import { plural as pluralOf } from '../lib/plural';
 import { STATUS_LABELS, statusCounts, statusLabelOf } from '../lib/valueLabels';
+import { consultantSaved, consultantPrefs, CONSULTANT_COPY } from '../lib/consultantSaved';
 
 // REQ-439: a total box, a calculated vs estimated bar, a second bar, and a table. Used for one run and for all runs.
 // Amounts are per currency; two currencies show two totals, never one converted number.
@@ -229,6 +230,19 @@ const shortCounts = (value) => {
   return parts.length ? parts.join(' + ') : '0 estimates';
 };
 
+// REQ-594k (530 W1/W3): what the run saved against consultant cost, green, with the honesty line under the figure. Nothing when the Settings tick is off.
+export function ConsultantSavedBox({ got, className = '' }) {
+  if (!consultantPrefs().enabled || !got.amount) return null;
+  return (
+    <div data-inspire-value-box="" data-consultant-saved="" className={`inline-flex min-w-[8rem] flex-col rounded-lg border border-border bg-surface px-3 py-1.5 ${className}`}>
+      <span className="font-semibold uppercase tracking-wide text-text-secondary">Consultant cost saved</span>
+      <span className="text-[18px] font-extrabold tabular-nums text-success-fg">{moneyText(got.currency, got.amount)}</span>
+      <span className="text-caption text-text-secondary">{`${got.hours} hours at ${moneyText(got.currency, got.rate_per_hour)} an hour`}</span>
+      <span className="text-caption text-text-secondary">{CONSULTANT_COPY}</span>
+    </div>
+  );
+}
+
 // REQ-488, REQ-576: the run's total in a neutral card (the ALL RUNS box, smaller; no red fill). The green/amber dot and word say calculated or estimated.
 export function RunValueLine({ value, label = 'Business value at stake', className = '', compact = false }) {
   const totals = value?.totals || [];
@@ -261,6 +275,7 @@ export function RunValueLine({ value, label = 'Business value at stake', classNa
         </div>
       )}
       <RunValueKinds value={value} className="mt-1" />
+      {totals.length > 0 && <ConsultantSavedBox got={consultantSaved({ use_cases: value?.n ?? Number(value?.n_calculated || 0) + Number(value?.n_estimated || 0), mvps: value?.n_mvps }, consultantPrefs().overrides)} className="mt-1 ms-2 align-top" />}
     </div>
   );
 }

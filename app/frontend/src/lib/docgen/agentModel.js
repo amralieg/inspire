@@ -8,6 +8,7 @@ import { fieldOf, trackingIdOf, inspireScoreFromUc, scoreOf, belowBarReasonOf, n
 import { v130View, strategyGoals } from '../v130UseCase.js';
 import { useCaseKindView, KIND_INFORMATIONAL_LABEL } from '../useCaseKind.js';
 import { moneyText } from '../valueWizard.js';
+import { consultantSaved, consultantPrefs } from '../consultantSaved.js';
 import { labelsFrom } from './docLabels.js';
 import { storyFrom } from './storyParts.js';
 import { fit } from './docStyles.js';
@@ -459,6 +460,8 @@ export function buildAgentModel({ businessName, useCases, values, summary, found
   const withValue = ranked.filter((u) => docOf.get(u).value);
   const otherCurrency = withValue.filter((u) => docOf.get(u).value.currency !== currency).map((u) => trackingIdOf(u));
   const valueTop = [...withValue].filter((u) => docOf.get(u).value.currency === currency).sort((a, b) => amountOf(b) - amountOf(a) || compareFinalRank(a, b)).slice(0, TOP_LIMIT.value).map((u) => views.get(u));
+  const prefs = consultantPrefs();
+  const saved = prefs.enabled ? consultantSaved({ use_cases: ranked.length }, prefs.overrides) : null; // REQ-594k: the "How this portfolio was produced" figure
   const model = {
     language, lang: LOCALES[language] || 'en', rtl: isRtl(language), latinDisplay: !NON_LATIN_LANGUAGES.includes(language), T, labels,
     docLabels: translated ? labelsFrom(translated) : {}, story: translated ? storyFrom(translated) : {},
@@ -478,6 +481,7 @@ export function buildAgentModel({ businessName, useCases, values, summary, found
       total: { amount: docModel.total.amount, currency, text: docModel.total.text }, nWith: withValue.length, nWithout: ranked.length - withValue.length,
       byDomain: domains.map((d) => ({ index: d.index, name: d.name, ...d.value })), top: valueTop,
       without: ranked.filter((u) => !docOf.get(u).value).map((u) => views.get(u)), otherCurrency,
+      consultant: saved && { ...saved, text: moneyText(saved.currency, saved.amount) },
     },
   };
   return model;
