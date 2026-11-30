@@ -66,7 +66,7 @@ async function generateOnly(page, kind) {
     if ((await box.count()) === 0) { assert.ok(['infographic', 'docx'].includes(k), 'only Word and the infographic may be absent'); continue; }
     if ((await box.getAttribute('aria-checked')) === (k === kind ? 'false' : 'true')) await box.click();
   }
-  for (let i = 0; i < 6 && (await dialog.locator('[data-docs-page]:visible').first().getAttribute('data-docs-page')) !== 'review'; i += 1) await dialog.getByRole('button', { name: /^Next/ }).click();
+  for (let i = 0; i < 9 && (await dialog.locator('[data-docs-page]:visible').first().getAttribute('data-docs-page')) !== 'review'; i += 1) await dialog.getByRole('button', { name: /^Next/ }).click();
   await dialog.getByRole('button', { name: /^✦?\s*Generate 1 file$/ }).click();
   return page.getByRole('dialog', { name: /Generate documents/ });
 }

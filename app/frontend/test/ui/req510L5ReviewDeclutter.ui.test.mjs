@@ -89,7 +89,9 @@ test('Review has one main action: the Build next panel is gone (REQ-511 D3) and 
   try {
     assert.equal(await page.locator('[data-build-next]').count(), 0, 'no Build next panel on Review');
     const primary = page.locator('button.bg-primary-solid');
-    assert.deepEqual(await primary.allInnerTexts(), ['Open MVP'], 'exactly one primary-filled button: Open MVP');
+    // REQ-593 B1/B2 (T-593-B2-01): the red Build MVP button and the red value box are on every row; beside them, one main action: Open MVP.
+    const others = (await primary.allInnerTexts()).filter((t) => t !== 'Build MVP' && !/Calculate value/.test(t.replace(/\s+/g, ' ')));
+    assert.deepEqual(others, ['Open MVP'], 'exactly one primary-filled button besides the red Build MVP and value box: Open MVP');
   } finally {
     await ui.close();
   }

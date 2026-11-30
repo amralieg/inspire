@@ -128,7 +128,7 @@ export function reorderRuns(state, from, to) {
   return { ...state, runs: renumber(runs) };
 }
 
-// P2/P3: a table leaves every run and the left-out list, then lands in run `toId` (core tables) or, with no id, in the left-out list.
+// P2/P3: a table leaves every run and the left out list, then lands in run `toId` (core tables) or, with no id, in the left out list.
 export const moveTable = (state, table, toId) => ({
   ...state,
   runs: state.runs.map((r) => {

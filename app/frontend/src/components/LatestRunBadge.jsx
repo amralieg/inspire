@@ -9,7 +9,7 @@ export default function LatestRunBadge({ session, latest, business = '', classNa
       title={business ? `The newest completed run of ${business}, by the date shown` : "The newest completed run, by the date shown"}
       className={`inline-flex shrink-0 items-center rounded-full border border-success/30 bg-success-bg px-2 py-0.5 text-caption font-semibold text-success-fg ${className}`}
     >
-      {business ? `Latest for ${business}` : LATEST_RUN_LABEL}
+      {business ? <>Latest for <bdi>{business}</bdi></> : LATEST_RUN_LABEL}
     </span>
   );
 }
