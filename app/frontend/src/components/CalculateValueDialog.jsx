@@ -311,7 +311,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
         )}
         {page === 'story' && (
           <>
-            <ValueCharts plan={plan} answers={answers} yearly={yearly} range={plan.review?.range} />
+            <ValueCharts plan={plan} answers={answers} yearly={yearly} range={plan.review?.anchor} />
             <StepStory page="draft" story={story} polish={null} params={params} currency={answers.currency} />
             <details data-story-numbers="" className={fold}>
               <summary className={foldTitle}>{`Every number behind the story (${params.length})`}</summary>

@@ -17,7 +17,7 @@ export default function StepSave({ plan, answers, yearly, calculated, saved = fa
           <p className="text-2xl font-extrabold tabular-nums text-text-primary">{totalText(yearly) || '...'}</p></div>
         <p className="text-[12px] text-text-secondary">Per year<br /><span className={`text-[12px] font-semibold ${calculated ? 'text-ok-fg' : 'text-warning-fg'}`}>{statusLabel(calculated)}</span></p>
       </div>
-      <ValueCharts plan={plan} answers={answers} yearly={yearly} range={plan?.review?.range} />
+      <ValueCharts plan={plan} answers={answers} yearly={yearly} range={plan?.review?.anchor} />
       <div data-accept-summary="" className="rounded-lg border border-border px-3 py-1 text-[12px] leading-[1.15] text-text-primary">
         <p className="text-[12px] font-semibold">Every kind in this value</p>
         <ul className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-x-4 gap-y-0">

@@ -76,7 +76,7 @@ export function StepKind({ plan, driver, answers, yearly, onInput, status, error
       {/* FX-106: at laptop widths the inputs stand in one column and the formula, chart and confidence in the other, so the page fits the body with every input listed. */}
       <div className="min-w-0 space-y-1.5 lg:col-start-2 lg:row-start-2">
         <FormulaLine driver={driver} answers={answers} yearly={yearly} status={status} />
-        <ValueCharts plan={plan} answers={answers} yearly={stale ? null : yearly} range={plan?.review?.range} />
+        <ValueCharts plan={plan} answers={answers} yearly={stale ? null : yearly} range={plan?.review?.anchor} />
       </div>
       <div className="grid grid-cols-1 gap-1.5 lg:col-start-1 lg:row-start-2">
         {driver.asks.map((a) => (
