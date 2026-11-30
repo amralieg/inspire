@@ -1919,7 +1919,10 @@ def _grant_error(w, warehouse_id, sql):
 def _grants_failed_summary():
     """REQ-597 L2-2: the one list at the end of the install of every grant that was refused, who can give it, and the statement."""
     lines = ["Grants the installer could not give (each line: the grant, who can give it, the statement):"] if GRANTS_FAILED else []
-    for sql, error in GRANTS_FAILED.items():
+    shown = list(GRANTS_FAILED.items())[: None if os.environ.get("INSPIRE_DEBUG") else SCAN_SHOWN]
+    if len(shown) < len(GRANTS_FAILED):
+        lines.insert(0, f"  {len(GRANTS_FAILED)} refused in all; the first {len(shown)} are shown (set INSPIRE_DEBUG=1 for every one)")
+    for sql, error in shown:
         kind = re.search(r" ON (CATALOG|SCHEMA|TABLE|VOLUME|METASTORE|[A-Z ]+?) ", sql)
         lines += [f"  {sql}", f"    {error}; an owner of the {kind.group(1).lower() if kind else 'object'} (or someone with MANAGE on it) can run it"]
     GRANTS_FAILED.clear()
@@ -1947,11 +1950,11 @@ def _revoke_dropped_catalogs(ctx, sp, targets):
     print(f"Inspire's App loses the read access this installer gave it on: {_plain_list(dropped)}")
     failed = _run_scan_grants(ctx["w"], ctx["WAREHOUSE_ID"], revokes)
     ctx["READ_REVOKED"] = [cat for cat in dropped if _scan_revoke(sp, cat) not in failed]
-    for sql, error in failed.items():
-        print(f"  ⚠️ {sql}: {error}")
     if failed:
+        refused = [cat for cat in dropped if _scan_revoke(sp, cat) in failed]
+        print(f"  ⚠️ Could not revoke on {len(refused)} catalogs ({_plain_list(refused)}): {next(iter(failed.values()))}")
         print("Permission Required: ask your admin to run these, so the App stops reading the catalogs you dropped:")
-        for sql in failed:
+        for sql in list(failed)[:SCAN_SHOWN]:
             print(sql)
     return failed
 
