@@ -39756,7 +39756,11 @@ class DatabricksInspire:
         stage_tracking_table = inspire_quote_qualified_name(f"{self._tracking_table_name.replace('`', '')}_stage_{int(self.session_id)}{self._tracking_stage_suffix()}")
         schema = self._get_tracking_full_schema()
         shown = {str(uc.get("No")) for uc in use_cases}
-        use_cases = list(use_cases) + [uc for no, uc in (getattr(self, "_g7_merged_cards", None) or {}).items() if no not in shown]
+        merged = [uc for no, uc in (getattr(self, "_g7_merged_cards", None) or {}).items() if no not in shown]
+        order = inspire_run_plan_order(getattr(self, "run_plan", None))
+        if order:  # RC6-GEN-01: a planned run's rows all carry its AI number, or the replaceWhere constraint refuses the swap
+            merged = [dict(uc, No=inspire_use_case_id(order, len(use_cases) + k)) for k, uc in enumerate(merged, start=1)]
+        use_cases = list(use_cases) + merged
         self.carry_user_use_case_names(use_cases, self._existing_user_use_case_names())
         with self._tracking_lock:
             try:
