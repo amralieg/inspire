@@ -116,7 +116,7 @@ async function launch(url, params, headers = signedIn) {
   return { status: resp.status, data: await jsonOf(resp, 'POST /api/run') };
 }
 const ucCalls = (workspace) => workspace.calls.filter((c) => c.path.startsWith('/api/2.1/unity-catalog') || c.path === '/api/2.0/sql/statements');
-const launched = (workspace) => workspace.calls.filter((c) => c.path.startsWith('/api/2.1/jobs/'));
+const launched = (workspace) => workspace.calls.filter((c) => /^\/api\/2\.1\/jobs\/(create|run-now|runs\/submit)$/.test(c.path));
 
 // SEC-02 (REQ-518, reverses REQ-418): the pickers list with the person's own token, so each person sees what they can read.
 test('the Launch pickers list catalogs, schemas and tables with the person’s own token, so each person sees only what they can read', async () => {

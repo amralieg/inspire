@@ -13,7 +13,7 @@ const APP_ENV = { NODE_ENV: 'production', DATABRICKS_CLIENT_ID: SP_ID, DATABRICK
 const PERSON_SEES = ['main', 'half', 'hr', 'dropped'];
 const SP_SEES = ['main', 'half'];
 const HELD = { main: ['USE_CATALOG', 'SELECT', 'READ_METADATA'], half: ['USE_CATALOG'] };
-const JOBS = (workspace) => workspace.calls.filter((c) => c.path.startsWith('/api/2.1/jobs/'));
+const JOBS = (workspace) => workspace.calls.filter((c) => /^\/api\/2\.1\/jobs\/(create|run-now|runs\/submit)$/.test(c.path));
 
 function answer(call) {
   const url = new URL(`http://x${call.path}`);
