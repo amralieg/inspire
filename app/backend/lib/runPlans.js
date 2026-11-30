@@ -82,7 +82,7 @@ function ledgerStatement(inspireDatabase, sessions) {
   const names = sessions.map((_, i) => `:s${i}`).join(', ');
   return {
     table,
-    sql: `SELECT CAST(session_id AS STRING) AS session_id, COUNT(*) AS n_rows, SUM(CASE WHEN ${real} THEN cache_read_tokens END) AS cache_read, `
+    sql: `SELECT CAST(session_id AS STRING) AS session_id, COUNT(*) AS n_rows, SUM(CASE WHEN ${real} THEN cache_read_tokens END) AS cache_read, SUM(CASE WHEN ${real} THEN cache_write_tokens END) AS cache_write, `
       + `SUM(CASE WHEN ${real} THEN COALESCE(tokens_in, 0) + cache_read_tokens + COALESCE(cache_write_tokens, 0) END) AS input_total, `
       + `SUM(CASE WHEN ${real} THEN cache_saved_usd END) AS saved_usd FROM ${table} WHERE CAST(session_id AS STRING) IN (${names}) GROUP BY session_id`,
     parameters: sessions.map((s, i) => str(`s${i}`, s)),
@@ -304,8 +304,9 @@ function createRunPlans(deps) {
         for (const r of deps.sqlResultToObjects(await sql(ctx, null, stmt.sql, stmt.parameters))) {
           const read = finite(r.cache_read);
           const total = finite(r.input_total);
+          const active = read > 0 || finite(r.cache_write) > 0; // 0 read and 0 write: the endpoint reported no cache data
           const saved = finite(r.saved_usd);
-          out[String(r.session_id)] = total && read != null ? { hit_pct: Math.round((read / total) * 100), saved_usd: saved } : { ...UNKNOWN_CACHE };
+          out[String(r.session_id)] = total && read != null && active ? { hit_pct: Math.round((read / total) * 100), saved_usd: saved } : { ...UNKNOWN_CACHE };
         }
         return out;
       } catch (err) {
