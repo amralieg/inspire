@@ -851,9 +851,8 @@ def _grant_builder(ctx):
     if not sp:
         return
     catalog, schema = ctx["CATALOG"], ctx["SCHEMA"]
-    on_schema = f"SCHEMA `{catalog}`.`{schema}`"
     failed = [sql for sql in [f"GRANT USE CATALOG ON CATALOG `{catalog}` TO `{sp}`"]
-              + [f"GRANT {p} ON {on_schema} TO `{sp}`" for p in ("USE SCHEMA", "CREATE TABLE", "MODIFY", "SELECT", "MANAGE")]
+              + [f"GRANT {p} ON SCHEMA `{catalog}`.`{schema}` TO `{sp}`" for p in ("USE SCHEMA", "CREATE TABLE", "MODIFY", "SELECT", "MANAGE")]
               if _grant_error(ctx["w"], ctx["WAREHOUSE_ID"], sql)]
     resp = ctx["api"]("PATCH", f"/api/2.0/permissions/sql/warehouses/{ctx['WAREHOUSE_ID']}",
                       {"access_control_list": [{"service_principal_name": sp, "permission_level": "CAN_MANAGE"}]})
