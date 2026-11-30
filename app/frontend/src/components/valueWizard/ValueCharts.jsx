@@ -1,0 +1,70 @@
+import ProjectionChart from '../value/ProjectionChart.jsx';
+import { moneyText, totalText } from '../../lib/valueWizard.js';
+import { DEFAULT_RAMP } from '../../lib/valueStory.js';
+import { chartSetOf, ragOf } from '../../lib/valueModel.js';
+
+const DOT = { green: 'bg-ok', amber: 'bg-warning', red: 'bg-error' };
+const TITLE = { loss_curve: 'Losses over 3 years, with and without', ramp_curve: 'Revenue ramp over 3 years', cost_waterfall: 'Cost steps down to the total', parts_bars: 'What makes the yearly total' };
+const move = { transition: 'all 300ms ease' };
+
+const Dot = ({ rag }) => <span aria-hidden="true" data-rag-dot={rag} className={`inline-block h-2 w-2 rounded-full ${DOT[rag]}`} />;
+const W = 120;
+const H = 40;
+const line = (ys, max) => ys.map((y, i) => `${i ? 'L' : 'M'}${(i * W) / 2} ${H - (H * y) / max}`).join(' ');
+
+function Curve({ kind, ys, ys2, label, label2 }) {
+  const max = Math.max(...ys, ...(ys2 || []), 1);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="h-16 w-full">
+      <path d={line(ys, max)} fill="none" stroke="currentColor" strokeWidth="2" className="text-error" style={move} data-curve={kind} />
+      {ys2 && <path d={line(ys2, max)} fill="none" stroke="currentColor" strokeWidth="2" className="text-ok" style={move} aria-label={label2} />}
+    </svg>
+  );
+}
+
+// REQ-594g: the set of charts for this use case's own value kinds (chartSetOf), each number with its RAG dot. Inline SVG and CSS transitions only.
+export default function ValueCharts({ plan, answers, yearly, range }) {
+  const parts = (yearly?.parts || []).filter((p) => Number.isFinite(Number(p.amount)));
+  if (!parts.length) return null;
+  const currency = yearly?.total?.unit || answers?.currency;
+  const total = Number(yearly.total?.amount);
+  const ramp = (answers?.economics?.ramp_pct || DEFAULT_RAMP).map((r) => Number(r) / 100);
+  const top = parts.reduce((a, p) => (p.amount > a.amount ? p : a), parts[0]);
+  const max = Math.max(...parts.map((p) => Math.abs(Number(p.amount))), 1);
+  let run = 0;
+  const body = {
+    loss_curve: <Curve kind="loss_curve" ys={ramp.map(() => top.amount)} ys2={ramp.map((r) => top.amount * (1 - r))} label="Loss a year without and with the use case" label2="With" />,
+    ramp_curve: <Curve kind="ramp_curve" ys={ramp.map((r) => top.amount * r)} label="Revenue by year" />,
+    cost_waterfall: (
+      <div className="space-y-0.5">
+        {parts.map((p) => { const start = run; run += Number(p.amount); return (
+          <div key={p.id} className="flex h-3 items-center rounded-sm bg-bg-subtle"><span className="block h-full bg-ok" style={{ ...move, marginInlineStart: `${(100 * start) / (total || 1)}%`, width: `${Math.max(2, (100 * Number(p.amount)) / (total || 1))}%` }} /></div>
+        ); })}
+      </div>
+    ),
+    parts_bars: (
+      <div className="space-y-0.5">
+        {parts.map((p) => (
+          <div key={p.id} data-chart-bar={p.id} className="flex items-center gap-2 text-[12px]">
+            <span className="w-28 shrink-0 truncate text-text-secondary" title={p.label}>{p.label}</span>
+            <span className="h-3 min-w-0 flex-1 overflow-hidden rounded-sm bg-bg-subtle"><span className="block h-full bg-db-red" style={{ ...move, width: `${Math.max(2, (100 * Math.abs(Number(p.amount))) / max)}%` }} /></span>
+            <span className="flex w-20 shrink-0 items-center justify-end gap-1 font-semibold tabular-nums"><Dot rag={ragOf('amount', p.amount, range && { low: 0, high: range.high })} />{moneyText(currency, p.amount)}</span>
+          </div>
+        ))}
+      </div>
+    ),
+    projection_bars: <ProjectionChart projection={yearly.projection} economics={answers?.economics} currency={currency} showPayback={false} embedded />,
+  };
+  const rag = ragOf('amount', total, range);
+  return (
+    <div data-value-charts="" className="min-w-0 space-y-1.5">
+      <p data-value-total="" data-rag={rag} className="flex items-center gap-1.5 text-lg font-extrabold tabular-nums text-text-primary"><Dot rag={rag} />{totalText(yearly)}<span className="text-caption font-normal text-text-secondary"> per year</span></p>
+      {chartSetOf({ plan, yearly }).map((kind) => (
+        <section key={kind} data-chart-kind={kind} className="min-w-0 rounded-lg border border-border px-3 py-1.5">
+          {kind !== 'projection_bars' && <h4 className="text-[12px] font-semibold text-text-primary">{TITLE[kind]}</h4>}
+          {body[kind]}
+        </section>
+      ))}
+    </div>
+  );
+}

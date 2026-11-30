@@ -50,7 +50,7 @@ test('V2 (REQ-495): the chart has one bar per part of the yearly total, and the 
   try {
     const dialog = await openWizard(page, card);
     await goTo(dialog, 'driver:time_saved');
-    const chart = dialog.locator('[data-value-chart]');
+    const chart = dialog.locator('[data-value-charts]');
     await chart.waitFor({ timeout: 15000 });
     await chart.locator('[data-chart-bar]').first().waitFor({ timeout: 15000 });
     assert.equal(await chart.locator('[data-chart-bar]').count(), 3, 'three kinds are on');
@@ -73,12 +73,12 @@ for (const [w, h] of [[1280, 800], [1440, 900]]) {
       const dialog = await openWizard(page, card);
       await goTo(dialog, 'driver:time_saved');
       await dialog.locator('[data-formula-diagram]').waitFor({ timeout: 15000 });
-      await dialog.locator('[data-value-chart]').waitFor({ timeout: 15000 });
+      await dialog.locator('[data-value-charts]').waitFor({ timeout: 15000 });
       await ready(page);
       const bad = await dialog.evaluate((root) => {
         const box = root.getBoundingClientRect();
         const out = [];
-        for (const el of root.querySelectorAll('[data-formula-diagram], [data-diagram-input], [data-diagram-result], [data-value-chart], [data-chart-bar], [data-confidence-meter]')) {
+        for (const el of root.querySelectorAll('[data-formula-diagram], [data-diagram-input], [data-diagram-result], [data-value-charts], [data-chart-bar], [data-confidence-meter]')) {
           const r = el.getBoundingClientRect();
           if (r.right > box.right + 0.5 || r.left < box.left - 0.5) out.push(el.getAttribute('data-diagram-input') ?? el.tagName);
           if (el.scrollWidth > el.clientWidth + 1) out.push(`scroll:${el.tagName}`);

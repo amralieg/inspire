@@ -1,27 +1,14 @@
 import { useState } from 'react';
 import { ATTRIBUTION } from '../../lib/valueDrivers.js';
 import { moneyText } from '../../lib/valueWizard.js';
+import ProjectionChart, { paybackText } from './ProjectionChart.jsx';
 import { DEFAULT_RAMP } from '../../lib/valueStory.js';
 import { Controls } from '../valueWizard/Ask.jsx';
 
 const SHARE = { id: ATTRIBUTION.id, label: 'Share caused by this use case', kind: 'pct', default: ATTRIBUTION.default };
 const LEVELS = [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']];
 const INPUT = 'w-28 rounded-md border border-border px-2 py-1 text-end text-sm tabular-nums';
-export const paybackText = (n) => (Number.isFinite(Number(n)) && n != null ? `${n} ${Number(n) === 1 ? 'month' : 'months'}` : 'Not within 3 years');
-
-function Projection({ projection, currency }) {
-  return (
-    <div className="grid grid-cols-3 gap-2">
-      {(projection?.years || []).map((y) => (
-        <div key={y.year} data-projection-year={y.year} className="rounded-lg border border-border px-3 py-2">
-          <p className="text-[12px] font-semibold text-text-secondary">Year {y.year}</p>
-          <p className="text-lg font-extrabold tabular-nums text-text-primary">{moneyText(currency, y.likely)}</p>
-          <p className="text-[12px] text-text-secondary">{moneyText(currency, y.low)} to {moneyText(currency, y.high)}</p>
-        </div>
-      ))}
-    </div>
-  );
-}
+export { paybackText };
 
 // A cost box keeps its own typing; an empty box takes the cost away. economics is the answers.economics object, sent whole to onEconomics.
 function CostBox({ label, value, onChange }) {
@@ -57,7 +44,7 @@ export default function StepEconomics({ page, answers, currency, projection, onE
             </label>
           ))}
         </div>
-        <Projection projection={projection} currency={currency} />
+        <ProjectionChart projection={projection} economics={economics} currency={currency} showPayback={false} />
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-bg-subtle px-4 py-1">
           <p className="text-[13px] font-semibold text-text-primary">{SHARE.label}</p>
           <Controls row ask={SHARE} value={answers.attribution_pct ?? SHARE.default} onChange={onCredit} currency={currency} />
@@ -77,14 +64,15 @@ export default function StepEconomics({ page, answers, currency, projection, onE
           Gross value over 3 years: <span className="font-semibold">{moneyText(currency, projection.gross_3y)}</span>. No cost is entered, so this is gross, not net.
         </p>
       ) : (
-        <dl className="grid grid-cols-3 gap-2">
-          <div className="rounded-lg border border-border px-3 py-2"><dt className="text-[12px] text-text-secondary">Payback</dt>
-            <dd data-payback="" className="text-lg font-extrabold tabular-nums">{paybackText(projection.payback_months)}</dd></div>
-          <div className="rounded-lg border border-border px-3 py-2"><dt className="text-[12px] text-text-secondary">Net over 3 years</dt>
-            <dd data-net-3y="" className="text-lg font-extrabold tabular-nums">{moneyText(currency, projection.net_3y)}</dd></div>
-          <div className="rounded-lg border border-border px-3 py-2"><dt className="text-[12px] text-text-secondary">Return on cost</dt>
-            <dd data-roi="" className="text-lg font-extrabold tabular-nums">{projection.roi_3y == null ? 'n/a' : `${Math.round(Number(projection.roi_3y) * 100)}%`}</dd></div>
-        </dl>
+        <>
+          <ProjectionChart projection={projection} economics={economics} currency={currency} />
+          <dl className="grid grid-cols-2 gap-2">
+            <div className="rounded-lg border border-border px-3 py-2"><dt className="text-[12px] text-text-secondary">Net over 3 years</dt>
+              <dd data-net-3y="" className="text-lg font-extrabold tabular-nums">{moneyText(currency, projection.net_3y)}</dd></div>
+            <div className="rounded-lg border border-border px-3 py-2"><dt className="text-[12px] text-text-secondary">Return on cost</dt>
+              <dd data-roi="" className="text-lg font-extrabold tabular-nums">{projection.roi_3y == null ? 'n/a' : `${Math.round(Number(projection.roi_3y) * 100)}%`}</dd></div>
+          </dl>
+        </>
       ))}
       <div role="radiogroup" aria-label="How confident are you in this value?" className="flex flex-wrap items-center gap-4">
         <span className="text-[13px] font-semibold text-text-primary">How confident are you in this value?</span>

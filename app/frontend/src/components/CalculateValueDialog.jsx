@@ -5,6 +5,8 @@ import BusyNote from './BusyNote';
 import ValueHistory from './ValueHistory';
 import MeasureSettings from './valueWizard/MeasureSettings.jsx';
 import StepFactors from './valueWizard/StepFactors.jsx';
+import ValueCharts from './valueWizard/ValueCharts.jsx';
+import FormulaFooter from './valueWizard/FormulaFooter.jsx';
 import StepSave from './valueWizard/StepSave.jsx';
 import { StepKind, StepKinds } from './valueWizard/Steps.jsx';
 import StepScope from './value/StepScope.jsx';
@@ -304,11 +306,12 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
         {page === 'kinds' && <StepKinds plan={plan} answers={answers} onToggle={toggleDriver} />}
         {driver && (
           <>
-            <StepKind driver={driver} answers={answers} yearly={yearly} onInput={setInput} status={preview.status} error={preview.error} />
+            <StepKind plan={plan} driver={driver} answers={answers} yearly={yearly} onInput={setInput} status={preview.status} error={preview.error} />
           </>
         )}
         {page === 'story' && (
           <>
+            <ValueCharts plan={plan} answers={answers} yearly={yearly} range={plan.review?.range} />
             <StepStory page="draft" story={story} polish={null} params={params} currency={answers.currency} />
             <details data-story-numbers="" className={fold}>
               <summary className={foldTitle}>{`Every number behind the story (${params.length})`}</summary>
@@ -360,6 +363,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
     <ModalDialog titleId="calculate-value-title" title={dialogTitleFor(nameOfUseCase(uc))} onClose={onClose} closeLabel={done ? 'Dismiss' : 'Close'} widthClass="max-w-4xl"
       footer={(
         <>
+          <FormulaFooter plan={plan} answers={answers} yearly={yearly} status={preview.status} />
           <span data-preview-state={preview.status} className="me-auto min-h-[34px] truncate text-[12px] leading-[34px] text-text-secondary">{footerBusy || calcWaiting ? <BusyNote inline text="Calculating..." size={14} /> : footerNote}</span>
           {trail.length > 0 && !(last && busy) && <button type="button" className={btn} onClick={back}>Back</button>}
           {last ? (
