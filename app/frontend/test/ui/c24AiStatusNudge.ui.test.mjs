@@ -91,3 +91,26 @@ test('a use case with no built asset shows no nudge', async () => {
     await ui.close();
   }
 });
+
+// RC3-W1b-01 (T-SET-05): the header shows who is signed in on every page, and the open run's business on Review and Build, never on Start.
+test('RC3-W1b-01: the header shows the signed-in person everywhere and the open run business on Review and Build only', async () => {
+  const ui = await openUi('app', { ...REVIEW_STATE, useCases: FOUR }, '', { mount: (app) => {
+    mountBase(app);
+    app.get('/api/me', (_req, res) => res.json({ person: { username: 'pat@example.com', displayName: 'Pat Example' } }));
+  } });
+  const { page } = ui;
+  try {
+    await page.getByRole('button', { name: 'Get Started', exact: true }).first().click();
+    await page.locator('header [data-header-user]').waitFor({ timeout: 20000 });
+    assert.equal(await page.locator('header [data-header-user]').innerText(), 'Pat Example');
+    assert.equal(await page.locator('header [data-header-run]').count(), 0, 'Start shows no run title');
+    for (const hash of ['#/review/42', '#/build/42/N01-U01']) {
+      await go(page, hash);
+      await page.locator('header [data-header-run]').waitFor({ timeout: 20000 });
+      assert.equal(await page.locator('header [data-header-run]').innerText(), 'Acme', hash);
+      assert.equal(await page.locator('header [data-header-user]').innerText(), 'Pat Example', hash);
+    }
+  } finally {
+    await ui.close();
+  }
+});
