@@ -184,8 +184,8 @@ table.kv tr:last-child td { border-bottom: none; }
 table.kv td.k { color: #__C_teal__; font-weight: 700; width: 44%; padding-__E__: 9px; hyphens: manual; }
 .uc .foot { text-align: __E__; margin-top: 5px; }
 .btn { display: inline-block; background: #__C_night__; color: #__C_mint__; border-radius: 8px; padding: 4px 11px; font-size: __F_label__; font-weight: 700; }
-.ribbon { background: #__C_note__; border: 1px solid #__C_note_line__; border-__S__: 3px solid #__C_coral__; border-radius: 9px; padding: 6px 10px; font-size: __F_small__; color: #__C_note_ink__; margin-bottom: 8px; }
-.ribbon b { color: #__C_note_dark__; }
+.ribbon { background: #__C_sand__; border: 1px solid #__C_sand__; border-__S__: 3px solid #__C_coral__; border-radius: 9px; padding: 6px 10px; font-size: __F_small__; color: #__C_teal_dark__; margin-bottom: 8px; }
+.ribbon b { color: #__C_teal_dark__; }
 .ribbon.star { border-__S__-color: #__C_gold__; }
 .ribbon.meets { background: #__C_ice__; border-color: #__C_mint2__; border-__S__-color: #__C_green__; color: #__C_teal_dark__; }
 .ribbon.meets b { color: #__C_teal_dark__; }
@@ -715,7 +715,8 @@ function cardPieces(v, m, b, sn) {
   const foot = v.notebook ? { html: `<div class="foot"><span class="btn">${esc(T('doc_open_notebook'))} ↗</span></div>`, h: 10 + F.label * 1.5 + 10 } : { html: '', h: 0 };
   // C27 (REQ-564): two charts under the head: the lead one shows the kind of result its technique gives, the second its scores or value years.
   const chartW = Math.floor((CARD_IN - 14) / 2); const chartH = sn === null ? 188 : 140; // the strip takes the height of the charts' legend rows
-  const charts = { html: `<div class="ucharts">${chartTypesFor(v).slice(0, 2).map((t) => ucChartSvg(t, v, { w: chartW, h: chartH })).join('')}</div>`, h: chartH + 14 };
+  const chartsOf = (h) => ({ html: `<div class="ucharts">${chartTypesFor(v).slice(0, 2).map((t) => ucChartSvg(t, v, { w: chartW, h })).join('')}</div>`, h: h + 14 });
+  const charts = chartsOf(chartH);
   // D3/D9: layout 'infographic' adds the What / Why / Benefit / Value strip of this use case (the helpers of the infographic page), 'standard' leaves it out.
   const sw = (CARD_IN - 3 * 8) / 4;
   const sTexts = sn === null ? [] : [igField(v, 'solution', sn), igField(v, 'statement', sn), igField(v, 'business_value', sn)].map((t) => (sn ? t : ''));
@@ -726,10 +727,11 @@ function cardPieces(v, m, b, sn) {
   const shell = 38 + 14; // border, padding and the gap below the card
   const total = shell + segs.reduce((a, seg) => a + segH(seg), 0);
   const roomy = total <= ROOM * 0.8;
-  const cap14 = strip ? 1.2 : 1.14;
-  const tight = total > ROOM && total <= ROOM * cap14; // a card a little over a page is set tighter instead of cut
+  // A card a little over a page is set tighter (its text and charts about 1.3 times denser; the strip keeps its size) instead of cut.
+  const tight = total > ROOM && total + 0.6 * (strip ? strip.h : 0) <= ROOM * 1.3;
+  if (tight) segs[1] = chartsOf(Math.round(chartH * 0.6)); // a tight card draws its charts shorter, so it keeps to one page
   const article = (inner, cont) => `<article class="uc${v.kind ? ` ${v.kind}` : ''}${cont ? ' cont' : ''}${roomy ? ' roomy' : ''}${tight ? ' tight' : ''}${strip ? ' hasig' : ''}" data-uc="${esc(v.id)}"${cont ? '' : ` id="uc-${esc(v.id)}"`}><div class="main">${inner}</div></article>`;
-  if (total <= ROOM * (tight ? cap14 : 1)) return [{ html: article(segs.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join(''), false), h: total, grow: true }];
+  if (total <= ROOM || tight) return [{ html: article(segs.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join(''), false), h: total, grow: true }];
   // Too tall for one page: pieces of at most a page each, the next ones headed by the id and the title.
   const contHead = { html: `<div class="kick">${b.html(kicker)}</div><h3${b.dir(v.title)}>${b.text(v.title)}</h3>`, h: F.label * 1.5 + textH(v.title, F.card_name, CARD_IN, 1.16, { bold: true }) + 14 };
   const cap = ROOM;
