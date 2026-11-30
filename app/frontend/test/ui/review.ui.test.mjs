@@ -134,7 +134,7 @@ test('Review heads the open run with its catalog, business and date, shows each 
     for (const sid of ['42', '41', '50', '51', '60', '61']) badges[sid] = await row(sid).locator('[data-latest-run]').count();
     assert.deepEqual(badges, { 42: 1, 41: 0, 50: 0, 51: 0, 60: 0, 61: 0 },
       'only a business with two runs gets the label, on its newest; one run and unnamed runs get none');
-    assert.equal(await row('42').locator('[data-run-figures]').innerText(), '6 use cases · 2 domains · 5 subdomains · 2 Best of Best · 1 MVP, 1 live · 4 live assets');
+    assert.equal(await row('42').locator('[data-run-figures]').innerText(), '6 use cases · 2 domains · 5 subdomains · 2 Best of Best · 1 MVP built · 4 live assets');
     assert.equal(await row('51').locator('[data-run-figures]').innerText(), '3 use cases · 1 domain', 'a run the portfolio does not list falls back to its overview');
     for (const dark of [false, true]) {
       await setDark(page, dark);

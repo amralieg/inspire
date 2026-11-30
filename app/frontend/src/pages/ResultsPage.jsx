@@ -54,7 +54,7 @@ import { valueQuery } from '../lib/valueLedger';
 import { STATUS_LABELS } from '../lib/valueLabels';
 import { useValueRead } from '../lib/useValueLedger';
 import LatestRunBadge from '../components/LatestRunBadge';
-import { executiveSummaryOf, runBusiness, runDate, runFigureParts, runFiguresOf, runsNewestFirst, latestRunId } from '../lib/reviewFigures';
+import { executiveSummaryOf, runBusiness, runDate, runFigureParts, compareNullsLast, runFiguresOf, runsNewestFirst, latestRunId } from '../lib/reviewFigures';
 import {
   NOT_ALIGNED_FILTER,
   compareBestOfBestFirst,
@@ -791,7 +791,7 @@ export default function ResultsPage({
   const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
   const valueAmountOf = (uc) => {
     const id = trackingIdOf(uc);
-    return boxModel({ yearly: calculated.byId[id]?.yearly || measuredYearly?.use_cases?.[id] || null, summary: valueTotals?.use_cases?.[id] ?? null }).amount ?? 0;
+    return boxModel({ yearly: calculated.byId[id]?.yearly || measuredYearly?.use_cases?.[id] || null, summary: valueTotals?.use_cases?.[id] ?? null }).amount ?? null;
   };
   const COLUMN_COMPARE = {
     no: (a, b) => trackingIdOf(a).localeCompare(trackingIdOf(b), undefined, { numeric: true }),
@@ -799,7 +799,6 @@ export default function ResultsPage({
     mvp: (a, b) => cmp(MVP_RANK[mvpStateOf(a)?.group] ?? 5, MVP_RANK[mvpStateOf(b)?.group] ?? 5),
     docs: (a, b) => cmp(String(a.docs_generated_at || ''), String(b.docs_generated_at || '')),
     score: (a, b) => cmp(inspireScoreFromUc(a) ?? -Infinity, inspireScoreFromUc(b) ?? -Infinity),
-    value: (a, b) => cmp(valueAmountOf(a), valueAmountOf(b)),
   };
   // The six column headers are sort buttons (REQ-512 item 35) and the one Sort control offers the same sorts (REQ-510 L5, 24 controls cap): "<key>:<dir>" options.
   const COLUMN_SORT_LABELS = [['no', '#'], ['name', 'Use case'], ['mvp', 'MVP'], ['docs', 'Docs'], ['score', 'Score'], ['value', 'Value']];
@@ -808,7 +807,7 @@ export default function ResultsPage({
   const ariaSortOf = (key) => (colSort?.key === key ? (colSort.dir === 'asc' ? 'ascending' : 'descending') : 'none');
   if (colSort) {
     const sign = colSort.dir === 'asc' ? 1 : -1;
-    filteredUseCases = [...filteredUseCases].sort((a, b) => sign * COLUMN_COMPARE[colSort.key](a, b));
+    filteredUseCases = [...filteredUseCases].sort((a, b) => (colSort.key === 'value' ? compareNullsLast(valueAmountOf(a), valueAmountOf(b), sign) : sign * COLUMN_COMPARE[colSort.key](a, b)));
   }
   // REQ-441: pick cards and calculate their value from the defaults. Not in the demo (no ledger) and not without a database and warehouse.
   const bulkOn = !showcase && Boolean(inspireDb && warehouseId && selectedSessionId);
