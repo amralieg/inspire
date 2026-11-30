@@ -363,7 +363,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
     <ModalDialog titleId="calculate-value-title" title={dialogTitleFor(nameOfUseCase(uc))} onClose={onClose} closeLabel={done ? 'Dismiss' : 'Close'} widthClass="max-w-4xl"
       footer={(
         <>
-          <FormulaFooter plan={plan} answers={answers} yearly={yearly} status={preview.status} />
+          {ready && <FormulaFooter plan={plan} answers={answers} yearly={yearly} status={preview.status} />}
           <span data-preview-state={preview.status} className="me-auto min-h-[34px] truncate text-[12px] leading-[34px] text-text-secondary">{footerBusy || calcWaiting ? <BusyNote inline text="Calculating..." size={14} /> : footerNote}</span>
           {trail.length > 0 && !(last && busy) && <button type="button" className={btn} onClick={back}>Back</button>}
           {last ? (
