@@ -14,6 +14,7 @@
 //         launchRun(req, body) -> { status, body, params }, readRun(req, runId) -> { ok, data }, now() }
 const crypto = require('node:crypto');
 const { replyContent } = require('./appFeedback');
+const { personTokenOf } = require('./requestPerson');
 const RP = require('./routePolicy');
 const { looksDev } = require('../../frontend/src/lib/devNames.js');
 const { parseExactJson } = require('./exactJson');
@@ -215,7 +216,11 @@ async function launch(deps, req, { name, tables, params, profileId, notebookPath
   return { ok: true, session_id: sessionId, run_id: String(got.body.run_id) };
 }
 
+// REQ-593: a plan's reads and launch run for the person; with no person token the route answers 401 and never stands in the App.
+const needPerson = (req) => { if (!personTokenOf(req)) throw fail(401, RP.NO_PERSON_TOKEN); };
+
 async function start(deps, req) {
+  needPerson(req);
   const body = req.body || {};
   const warehouseId = text(body.warehouse_id);
   if (!warehouseId) throw fail(400, 'warehouse_id is required.');
@@ -256,6 +261,7 @@ async function start(deps, req) {
 const atOf = (r) => { const t = Date.parse(r.event_at); return Number.isNaN(t) ? 0 : t; };
 
 async function advance(deps, req) {
+  needPerson(req);
   const body = req.body || {};
   const warehouseId = text(body.warehouse_id);
   if (!warehouseId) throw fail(400, 'warehouse_id is required.');

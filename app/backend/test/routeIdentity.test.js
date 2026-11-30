@@ -17,9 +17,7 @@ test('data routes read with the App, and only who-did-what routes keep the perso
   for (const key of ['GET /api/workspace/list', 'GET /api/catalogs', 'GET /api/catalogs/:catalog/schemas', 'GET /api/tables/:catalog/:schema', 'GET /api/inspire/implement/values']) {
     assert.equal(P.identityFor(key), 'person', key);
   }
-  for (const key of ['POST /api/run/check', 'POST /api/output-folder/check']) {
-    assert.equal(P.identityFor(key), 'app', key);
-  }
+  assert.equal(P.identityFor('POST /api/output-folder/check'), 'app');
   assert.equal(P.identityFor('GET /api/health'), 'app');
   assert.equal(P.identityFor('POST /api/setup/create-database'), 'app');
   for (const key of ['POST /api/access-request', 'POST /api/access-request/check', 'POST /api/inspire/implement/grant-access']) {
@@ -78,7 +76,7 @@ test('only the own-folder check writes with the person (the App writes the outpu
   assert.deepEqual(writers, ['POST /api/output-folder/check'], 'the one person route that shares the person\'s own folder with the App');
   assert.deepEqual(P.ROUTE_POLICY['POST /api/output-folder/check'].scopes, P.OUTPUT_WRITE_SCOPES);
   // SEC-02: every read of data or metadata the caller names is a person route too (the who-did-what actions stay).
-  assert.deepEqual(personRoutes().map(([key]) => key).sort(), ["GET /api/catalogs", "GET /api/catalogs/:catalog/schemas", "GET /api/inspire/implement/columns", "GET /api/inspire/implement/principals", "GET /api/inspire/implement/table-lookup", "GET /api/inspire/implement/values", "GET /api/inspire/scope/counts", "GET /api/inspire/value/answers", "GET /api/tables/:catalog/:schema", "GET /api/workspace/export", "GET /api/workspace/list", "GET /api/workspace/status", "POST /api/access-request", "POST /api/access-request/check", "POST /api/data-management/columns", "POST /api/grouping/profile", "POST /api/inspire/domains/propose", "POST /api/inspire/implement/create-schema", "POST /api/inspire/implement/grant-access", "POST /api/inspire/implement/group-counts", "POST /api/inspire/implement/readiness", "POST /api/inspire/implement/swaps", "POST /api/inspire/plan/sort", "POST /api/inspire/scope/classify", "POST /api/inspire/usecases/assign", "POST /api/inspire/value/case-plan", "POST /api/inspire/value/estimate", "POST /api/inspire/value/filter", "POST /api/inspire/value/scope", "POST /api/money/currency-rates", "POST /api/money/rate-sample", "POST /api/money/value-preview", "POST /api/relationships", "PUT /api/inspire/value/answers"]);
+  assert.deepEqual(personRoutes().map(([key]) => key).sort(), ["GET /api/catalogs", "GET /api/catalogs/:catalog/schemas", "GET /api/inspire/implement/columns", "GET /api/inspire/implement/principals", "GET /api/inspire/implement/table-lookup", "GET /api/inspire/implement/values", "GET /api/inspire/scope/counts", "GET /api/inspire/value/answers", "GET /api/tables/:catalog/:schema", "GET /api/workspace/export", "GET /api/workspace/list", "GET /api/workspace/status", "POST /api/access-request", "POST /api/access-request/check", "POST /api/data-management/columns", "POST /api/grouping/profile", "POST /api/inspire/domains/propose", "POST /api/inspire/implement/create-schema", "POST /api/inspire/implement/grant-access", "POST /api/inspire/implement/group-counts", "POST /api/inspire/implement/readiness", "POST /api/inspire/implement/swaps", "POST /api/inspire/plan/sort", "POST /api/inspire/scope/classify", "POST /api/inspire/usecases/assign", "POST /api/inspire/value/case-plan", "POST /api/inspire/value/estimate", "POST /api/inspire/value/filter", "POST /api/inspire/value/scope", "POST /api/money/currency-rates", "POST /api/money/rate-sample", "POST /api/money/value-preview", "POST /api/relationships", "POST /api/run/check", "PUT /api/inspire/value/answers"]);
 });
 
 test('a path inside a recorded output folder matches only on a path boundary, after the path is made canonical', () => {
@@ -101,4 +99,11 @@ test('the person routes the owner setup wizard calls are covered by the App scop
   // SEC-02 (F5): the picker reads run as the person (reverses REQ-418), and the App scope list covers them.
   assert.deepEqual(wizardPerson, ['GET /api/catalogs', 'GET /api/catalogs/:catalog/schemas']);
   for (const key of wizardPerson) for (const scope of P.ROUTE_POLICY[key].scopes) assert.ok(P.scopeCovers(P.appUserScopes(), scope), `${key}: ${scope}`);
+});
+
+// REQ-593a/d (L7b): the App's service principal only runs jobs; every data read or discovery check runs with the signed-in person's own token.
+test('T-593L7b-01: the launch read check is a person route, the job launch itself stays the App (fail before: run/check was app)', () => {
+  assert.equal(P.identityFor('POST /api/run/check'), 'person');
+  assert.ok(P.ROUTE_POLICY['POST /api/run/check'].scopes.every((s) => P.scopeCovers(P.appUserScopes(), s)));
+  assert.equal(P.identityFor('POST /api/run'), 'app');
 });
