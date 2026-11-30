@@ -92,10 +92,10 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
                   ? <button type="button" data-tree-expand={n.fqn} aria-expanded={Boolean(open[n.fqn])} aria-label={`${open[n.fqn] ? 'Collapse' : 'Expand'} ${n.fqn}`} className="w-5 text-text-secondary"
                     onClick={() => setOpen((prev) => ({ ...prev, [n.fqn]: !prev[n.fqn] }))}>{open[n.fqn] ? '▾' : '▸'}</button>
                   : <span className="w-5" />}
-                <input type="checkbox" aria-label={`Include ${n.fqn}`} checked={n.in} onChange={() => toggle(n)} />
+                <input type="checkbox" aria-label={`Include ${n.fqn}`} checked={n.in} ref={(el) => { if (el) el.indeterminate = Boolean(n.partial); }} aria-checked={n.partial ? 'mixed' : n.in} onChange={() => toggle(n)} />
                 <Icon size={14} aria-hidden className="text-db-red-fg" />
                 <span className="font-medium text-text-primary">{n.name}</span>
-                <span data-tree-state>{n.in ? 'In' : 'Out'}</span>
+                <span data-tree-state>{n.in ? (n.partial ? `In, ${n.partial}` : 'In') : 'Out'}</span>
                 {n.level !== 'table' && <span data-tree-count className="text-text-secondary">{plural(n.tables)}</span>}
                 <span data-tree-reason className="text-text-secondary">{n.reason}</span>
               </li>
