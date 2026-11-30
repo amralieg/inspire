@@ -15,7 +15,7 @@ const line = (ys, max) => ys.map((y, i) => `${i ? 'L' : 'M'}${(i * W) / 2} ${H -
 function Curve({ kind, ys, ys2, label, label2 }) {
   const max = Math.max(...ys, ...(ys2 || []), 1);
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="h-16 w-full">
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="h-12 w-full">
       <path d={line(ys, max)} fill="none" stroke="currentColor" strokeWidth="2" className="text-error" style={move} data-curve={kind} />
       {ys2 && <path d={line(ys2, max)} fill="none" stroke="currentColor" strokeWidth="2" className="text-ok" style={move} aria-label={label2} />}
     </svg>
@@ -23,7 +23,7 @@ function Curve({ kind, ys, ys2, label, label2 }) {
 }
 
 // REQ-594g: the set of charts for this use case's own value kinds (chartSetOf), each number with its RAG dot. Inline SVG and CSS transitions only.
-export default function ValueCharts({ plan, answers, yearly, range }) {
+export default function ValueCharts({ plan, answers, yearly, range, wide = false }) {
   const parts = (yearly?.parts || []).filter((p) => Number.isFinite(Number(p.amount)));
   if (!parts.length) return null;
   const currency = yearly?.total?.unit || answers?.currency;
@@ -58,13 +58,15 @@ export default function ValueCharts({ plan, answers, yearly, range }) {
   const rag = ragOf('amount', total, range);
   return (
     <div data-value-charts="" className="min-w-0 space-y-1.5">
-      <p data-value-total="" data-rag={rag} className="flex items-center gap-1.5 text-lg font-extrabold tabular-nums text-text-primary"><Dot rag={rag} />{totalText(yearly)}<span className="text-caption font-normal text-text-secondary"> per year</span></p>
+      <p data-value-total="" data-rag={rag} className={`${wide ? 'sr-only ' : ''}flex items-center gap-1.5 text-lg font-extrabold tabular-nums text-text-primary`}><Dot rag={rag} />{totalText(yearly)}<span className="text-caption font-normal text-text-secondary"> per year</span></p>
+      <div className={wide ? 'grid grid-cols-3 items-start gap-1.5' : 'space-y-1.5'}>
       {chartSetOf({ plan, yearly }).map((kind) => (
         <section key={kind} data-chart-kind={kind} className="min-w-0 rounded-lg border border-border px-3 py-1.5">
           {kind !== 'projection_bars' && <h4 className="text-[12px] font-semibold text-text-primary">{TITLE[kind]}</h4>}
           {body[kind]}
         </section>
       ))}
+      </div>
     </div>
   );
 }
