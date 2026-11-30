@@ -946,7 +946,8 @@ function registerImplementRoutes(app, deps) {
     if (labelStatement) {
       try { labels = RL.labelsOfRows(await sqlRows(req.dbHost, token, warehouseId, labelStatement), scope); } catch { labels = {}; }
     }
-    res.json({ ...RL.relationshipsAcross({ columns, keys, declared, labels }), labels, metric_views: [] });
+    const seen = new Set(columns.map((c) => c.table.toLowerCase()));
+    res.json({ ...RL.relationshipsAcross({ columns, keys, declared, labels }), labels, metric_views: [], unreadable: scope.filter((t) => !seen.has(t.toLowerCase())) }); // RC3-W2b-05: tables whose columns the App cannot read
   }
 
   // The relationships of one picked table (REQ-362, REQ-370): its declared keys in both directions, and the name matches across the
