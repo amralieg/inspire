@@ -306,24 +306,25 @@ function useCaseSlide(d, m, v) {
   const T = m.T; const val = v.value; const valued = val.amount !== null;
   const s = d.new(m.layout === 'standard' ? 'uc_card' : 'uc_info', v.title, { key: v.id });
   ucHead(d, s, v);
-  // DOC-02 (T-593-D6): at most 60 words on the slide; the rest of the card (facts, value story, basis, estimate note, projection table) is in the speaker notes.
-  const keep = ['quality', 'inspire_score']; const tiles = keep.map((k) => v.metrics.find((q) => q[0] === k)).filter(Boolean);
-  d.grid([CM, 1.4, CW, 0.72], tiles.length, Math.max(1, tiles.length), 0.15, (i, x, y, w, h) =>
-    d.text(s, x, y, w, h, [[[d.ltr(tiles[i][2]), { size: 18, bold: true, color: C.teal }]], [[tiles[i][1], { color: C.muted }]]], { fill: C.sand, align: 'center', anchor: 'middle', spacing: 0 }));
+  // DOC-02 (T-593-D6): the short card; the facts, the long value texts, the estimate note and the projection table are in the speaker notes.
   const part = (k) => v.narrative.find((n) => n[0] === k)?.[2];
   const parts = [[T('info_why'), part('statement'), C.coral, 'lightningBolt'], [T('info_what'), part('solution'), C.teal, 'gear6'], [T('info_benefit'), part('business_value'), C.green, 'upArrow']];
-  const LW = 6.3; const RX = CM + LW + 0.25; const RW = W - CM - RX; const Y0 = 2.3; const ph = (CB - Y0) / 3;
+  const LW = 6.3; const RX = CM + LW + 0.25; const RW = W - CM - RX; const Y0 = 1.6; const ph = (CB - Y0) / 3;
   parts.forEach(([label, text, color, icon], i) => {
     const y = Y0 + i * ph;
     d.badge(s, CM, y + 0.05, 0.6, color, icon);
     d.text(s, CM + 0.8, y, LW - 0.8, ph - 0.05, [[[label, { bold: true, color, size: 20 }]], [[W_(text, 5), { size: 22 }]]], { spacing: 2, color: C.ink });
   });
-  const BY = Y0; const HH = 1.5;
+  const BY = Y0; const proj = valued ? val.projection : []; const HH = valued ? 1.5 : CB - BY; const SH = proj.length ? 1.5 : CB - BY - HH - 0.1; // the story panel grows to the room the chart leaves
   d.rect(s, RX, BY, RW, HH, valued ? C.ice : C.sand, { radius: 0.12 });
-  d.text(s, RX + 0.15, BY + 0.05, RW - 0.3, 0.3, d.kicker(T('value_at_stake')), { color: C.teal_dark, bold: true });
-  d.text(s, RX + 0.15, BY + 0.4, RW - 0.3, HH - 0.5, val.text, { size: valued ? 40 : 20, color: C.teal, bold: true, anchor: 'middle', name: `story-hero:${val.amount}` });
+  d.badge(s, RX + 0.15, BY + 0.08, 0.5, C.gold, 'diamond');
+  d.text(s, RX + 0.8, BY + 0.05, RW - 0.95, 0.55, d.kicker(T('value_at_stake')), { color: C.teal_dark, bold: true, anchor: 'middle' });
+  d.text(s, RX + 0.15, BY + 0.65, RW - 0.3, valued ? 0.8 : HH - 0.75, val.text, { size: valued ? 40 : 20, color: C.teal, bold: true, anchor: 'middle', name: `story-hero:${val.amount}` });
   if (!valued) return notes(s, T, v);
-  const proj = val.projection; const cy = BY + HH + 0.2; const BH = CB - cy;
+  const run = (label, text) => [[`${label}: `, { bold: true, color: C.teal_dark }], [text, {}]];
+  const SY = BY + HH + 0.1; d.rect(s, RX, SY, RW, SH, C.ice);
+  d.text(s, RX + 0.15, SY + 0.05, RW - 0.3, SH - 0.1, [run(T('value_story'), W_(val.story || val.note, 8)), run(T('value_how'), val.factors.slice(0, 3).map((f) => `${f.name} ${d.ltr(`${f.share}%`)}`).join(' · ')), run(T('value_basis'), String(val.basis).split(' · ')[0])], { color: C.ink, spacing: 3 });
+  const cy = SY + SH + 0.15; const BH = CB - cy;
   if (proj.length) {
     const cx = RX; const cw = RW;
     d.rect(s, cx, cy, cw, BH, C.page, { radius: 0.12, line: [C.line, 1] });
