@@ -818,3 +818,62 @@ test('the installer gives the Inspire App the user scopes its own routes read wi
   assert.deepEqual(out.unread.apps, [['POST', '/api/2.0/apps', { name: 'inspire-ai', description: 'Inspire AI v1.3.0', user_api_scopes: inspire }]],
     'a deploy step that runs without the notebook scopes still asks for the scopes the route table needs');
 });
+
+// REQ-593 L7c: one "Inspire builder" service principal, found or created, usable by the App, its application id in the App's env.
+const BUILDER_PROBE = String.raw`${INSTALLER_LOADER}
+import ast, os, sys, types
+path = sys.argv[1]
+tree = ast.parse(open(path, encoding="utf-8").read())
+wanted = {"step_create_app_and_find_sp", "_is_own_service_principal", "_create_app", "_apply_user_scopes", "_scope_refused", "_merged_scopes",
+          "_app_url", "_noted_app_url", "ensure_builder_service_principal", "allow_builder_run_as"}
+consts = {"INSPIRE_APP_OWN_SCOPES", "USER_SCOPES_REFUSED"}
+module = ast.Module(body=[n for n in tree.body if (isinstance(n, ast.FunctionDef) and n.name in wanted)
+                          or (isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id in consts for t in n.targets))], type_ignores=[])
+written = []
+ns = {"os": os, "print": lambda *a, **k: None, "time": types.SimpleNamespace(sleep=lambda s: None),
+      "write_app_yaml_deploy": lambda *a: written.append(a) or "env: written\n"}
+load_installer(tree, module.body, ns, path)
+app = {"compute_status": {"state": "ACTIVE"}, "url": "https://app", "service_principal_client_id": "SPNEW", "service_principal_name": "app-sp"}
+def run(existing):
+    calls = []
+    def api(method, url, body=None):
+        calls.append((method, url, body))
+        if method == "POST" and url.endswith("/ServicePrincipals"):
+            return types.SimpleNamespace(status_code=201, json=lambda: {"id": "55", "applicationId": "BUILDERAPP", "displayName": body["displayName"]}, text="")
+        return types.SimpleNamespace(status_code=200, json=lambda: {"url": "https://app"}, text="")
+    def api_get(url):
+        if url == "/api/2.0/apps/inspire-ai":
+            return app
+        if "ServicePrincipals?filter=applicationId" in url:
+            return {"Resources": [{"id": "1"}]}
+        if "ServicePrincipals?filter=displayName" in url:
+            assert "Inspire builder" in url, url
+            return {"Resources": [{"id": "55", "applicationId": "BUILDERAPP", "displayName": "Inspire builder"}] if existing else []}
+        return {"Resources": []}
+    written.clear()
+    ctx = {"api": api, "api_get": api_get, "SOURCE_FOLDER": "/W/b", "INSPIRE_DB": "main._inspire", "WAREHOUSE_ID": "wh", "NOTEBOOK_PATH": "/S/nb",
+           "SP_NAME": "inspire-ai-sp", "APP_NAME": "inspire-ai", "CATALOG": "main", "RELEASE_VERSION": "v1.3.0"}
+    ns["step_create_app_and_find_sp"](ctx)
+    return calls
+for existing in (False, True):
+    calls = run(existing)
+    creates = [c for c in calls if c[0] == "POST" and c[1].endswith("/ServicePrincipals")]
+    assert len(creates) == (0 if existing else 1), creates
+    if creates:
+        assert creates[0][2]["displayName"] == "Inspire builder", creates
+    env = written[0][7] or {}
+    assert env.get("INSPIRE_BUILDER_SP_ID") == "BUILDERAPP", written[0]
+    allowed = [c for c in calls if c[0] in ("PATCH", "PUT") and c[1] == "/api/2.0/permissions/service-principals/55"]
+    assert len(allowed) == 1 and allowed[0][2] == {"access_control_list": [{"service_principal_name": "SPNEW", "permission_level": "CAN_USE"}]}, calls
+print("ok")
+`;
+
+test('the installer finds or creates one Inspire builder service principal, lets the App use it, and writes its application id to the App env (REQ-593)', (t) => {
+  if (spawnSync('python3', ['--version']).status !== 0) {
+    t.skip('python3 is not installed');
+    return;
+  }
+  const run = spawnSync('python3', ['-c', BUILDER_PROBE, INSTALLER], { encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr || run.stdout);
+  assert.equal(run.stdout.trim().split('\n').pop(), 'ok');
+});
