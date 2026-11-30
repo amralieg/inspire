@@ -1,5 +1,6 @@
 import { Fragment, Suspense, lazy, useState, useEffect, useCallback, useMemo } from 'react';
 import { Rocket, BarChart3, Loader2, AlertCircle, Clock, CheckCircle2, ArrowRight, ChevronRight, ChevronDown, ChevronUp, Eye, Target, FileText, Sparkles, X, Search } from 'lucide-react';
+import BusyNote from '../components/BusyNote';
 import PageHeader from '../components/ui/PageHeader';
 import MoreMenu from '../components/ui/MoreMenu';
 import Button from '../components/ui/Button';
@@ -321,7 +322,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
     return (
       <div className="min-h-[calc(100vh-64px)] flex items-start justify-center pt-12 pb-16 px-6">
         <div data-runs-loading="" className="mx-auto w-full max-w-[1440px] space-y-6">
-          {slow && <p role="status" className="text-center text-sm text-text-secondary">Loading your runs</p>}
+          {slow && <BusyNote className="flex justify-center text-sm text-text-secondary" text="Loading your runs" />}
           <div className="text-center space-y-3">
             <div className="skeleton w-40 h-5 mx-auto rounded-full" />
             <div className="skeleton w-64 h-9 mx-auto rounded-lg" />
