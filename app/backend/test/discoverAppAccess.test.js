@@ -32,19 +32,19 @@ function workspaceFor(personRows, live) {
     const url = new URL(`http://x${call.path}`);
     const sql = String((call.body && call.body.statement) || '');
     if (call.path === '/oidc/v1/token') return [200, { access_token: SP_TOKEN, expires_in: 3600 }];
-    // ABAC policy read as the App: `refused` is the live 403 of a service principal without READ METADATA (the exact text Unity Catalog returns).
+    // ABAC policy read as the person: `refused` is the live 403 of a principal without READ METADATA (the exact text Unity Catalog returns).
     if (/^\/api\/2\.1\/unity-catalog\/policies\/table\//.test(url.pathname) && live.policy === 'refused') {
-      if (call.token !== SP_TOKEN) return null;
+      if (call.token !== PERSON) return null;
       if (live.readMetadata) return [200, {}];
       const table = decodeURIComponent(url.pathname.split('/').pop());
-      return [403, { error_code: 'PERMISSION_DENIED', message: `Principal 'sp-app-id inspire-app' does not have READ METADATA on Table '${table}'.` }];
+      return [403, { error_code: 'PERMISSION_DENIED', message: `Principal '${PERSON_EMAIL}' does not have READ METADATA on Table '${table}'.` }];
     }
     if (url.pathname.startsWith('/api/2.0/preview/scim/v2/Me')) {
       return [200, call.token === SP_TOKEN ? { userName: 'sp-app-id', applicationId: 'sp-app-id', displayName: 'inspire-app' } : { userName: PERSON_EMAIL }];
     }
     if (/^\/api\/2\.1\/unity-catalog\/tables\//.test(url.pathname)) return [200, { full_name: decodeURIComponent(url.pathname.split('/').pop()) }];
     if (url.pathname === '/api/2.0/sql/statements') {
-      if (/LIMIT 0/.test(sql)) return call.token === SP_TOKEN && !live.appReads ? DENIED('main.s.orders') : rows([]);
+      if (/LIMIT 0/.test(sql)) return call.token === PERSON && live.denied ? DENIED('main.s.orders') : rows([]);
       if (/^GRANT /.test(sql)) {
         live.grants.push([sql, call.token]);
         if (call.token === PERSON && sql.includes('`sp-app-id`')) live.appReads = true;
@@ -65,8 +65,8 @@ function workspaceFor(personRows, live) {
   };
 }
 
-async function launchWith(personRows, scope = 'main.s.orders', { policy = '', appReads = false } = {}) {
-  const live = { appReads, grants: [], policy, readMetadata: false };
+async function launchWith(personRows, scope = 'main.s.orders', { policy = '', denied = false } = {}) {
+  const live = { appReads: false, denied, grants: [], policy, readMetadata: false };
   const workspace = await fakeWorkspace(workspaceFor(personRows, live));
   let inspire = null;
   try {
@@ -80,40 +80,56 @@ async function launchWith(personRows, scope = 'main.s.orders', { policy = '', ap
   }
 }
 
-test('SEC-01 (W1): Discover checks the App can read the picked tables and never grants with the person sign-in, even when the person can', async () => {
-  const got = await launchWith(OWNS);
-  assert.equal(got.status, 200, JSON.stringify(got.data));
+const PERSON_GRANT = 'GRANT SELECT ON TABLE `main`.`s`.`orders` TO `pat.lee@example.com`';
+const policyReadsAsPerson = (got) => {
+  const reads = got.calls.filter((c) => /^\/api\/2\.1\/unity-catalog\/policies\//.test(c.path));
+  return reads.length > 0 && reads.every((c) => c.token === PERSON);
+};
+const runCreated = (got) => got.calls.some((c) => c.path === '/api/2.1/jobs/run-now');
+// REQ-593 (L7h): the read probe carries the person's bearer, never the App's.
+const probeRanAsPerson = (got) => got.calls.some((c) => c.token === PERSON && /LIMIT 0/.test(String(c.body && c.body.statement)))
+  && !got.calls.some((c) => c.token === SP_TOKEN && /LIMIT 0/.test(String(c.body && c.body.statement)));
+
+test('SEC-01 (W1): Discover checks the picked tables as the person; a table the person cannot read is Request Access for the person and never a grant, even when the person can grant', async () => {
+  const got = await launchWith(OWNS, 'main.s.orders', { denied: true });
+  assert.equal(got.status, 403, JSON.stringify(got.data));
+  assert.equal(got.data.request, 'person');
+  assert.deepEqual(got.data.unreadable, ['main.s.orders']);
   assert.deepEqual(got.live.grants, [], 'no silent person grant runs');
-  assert.equal(got.live.appReads, false);
   const permissions = got.data.permissions || [];
   assert.equal(permissions.length, 1, JSON.stringify(got.data));
-  assert.ok(permissions[0].statements.includes('GRANT SELECT ON TABLE `main`.`s`.`orders` TO `sp-app-id`'), JSON.stringify(permissions[0]));
-  assert.ok(permissions[0].statements.includes('GRANT READ METADATA ON TABLE `main`.`s`.`orders` TO `sp-app-id`'), JSON.stringify(permissions[0]));
-  assert.ok(got.calls.some((c) => c.token === SP_TOKEN && /LIMIT 0/.test(String(c.body && c.body.statement))), 'the read probe runs as the App');
+  assert.equal(permissions[0].principal, PERSON_EMAIL);
+  assert.ok(permissions[0].statements.includes(PERSON_GRANT), JSON.stringify(permissions[0]));
+  assert.equal(permissions[0].statements.filter((sql) => sql.includes('sp-app-id')).length, 0, 'no grant to the App is offered');
+  assert.ok(probeRanAsPerson(got), 'the read probe runs as the person');
 });
 
-test('Discover asks for the grant as a Permission Required, grants nothing, and still starts when neither the App can read nor the person can grant', async () => {
-  const got = await launchWith(READS);
-  assert.equal(got.status, 200, JSON.stringify(got.data));
+test('Discover refuses with a Request Access for the person, grants nothing and starts no run when the person cannot read and cannot grant', async () => {
+  const got = await launchWith(READS, 'main.s.orders', { denied: true });
+  assert.equal(got.status, 403, JSON.stringify(got.data));
   assert.deepEqual(got.live.grants, []);
-  assert.equal(got.data.run_id, '99');
-  assert.equal(got.data.warnings.filter((w) => w.includes('cannot read a source table')).length, 0, 'the grant is structured, not warning text');
+  assert.equal(got.data.run_id, undefined);
+  assert.equal(runCreated(got), false, 'no run starts');
+  assert.equal(got.data.request, 'person');
   const permissions = got.data.permissions || [];
   assert.equal(permissions.length, 1, JSON.stringify(got.data));
-  assert.ok(permissions[0].statements.some((sql) => /^GRANT .* TO `sp-app-id`$/.test(sql)), JSON.stringify(permissions[0]));
-  assert.match(permissions[0].why, /Discover reads .* as the App, and the App cannot read/);
-  assert.equal(permissions[0].principal, 'inspire-app');
+  assert.ok(permissions[0].statements.some((sql) => /^GRANT .* TO `pat\.lee@example\.com`$/.test(sql)), JSON.stringify(permissions[0]));
+  assert.match(permissions[0].why, /Discover starts only while you can read .*you can no longer read it/);
+  assert.equal(permissions[0].principal, PERSON_EMAIL);
+  assert.ok(probeRanAsPerson(got), 'the read probe runs as the person');
 });
 
 // SEC-01 (W3): a whole-catalog pick no longer widens the read to the catalog; the dialog stays table level.
-test('SEC-01 (W3): Discover of a whole-catalog pick asks for table-level reads, never a SELECT on the catalog or a schema', async () => {
-  const got = await launchWith(READS, 'main');
-  assert.equal(got.status, 200, JSON.stringify(got.data));
+test('SEC-01 (W3): Discover of a whole-catalog pick asks the person for table-level reads, never a SELECT on the catalog or a schema', async () => {
+  const got = await launchWith(READS, 'main', { denied: true });
+  assert.equal(got.status, 403, JSON.stringify(got.data));
+  assert.equal(got.data.request, 'person');
   const permissions = got.data.permissions || [];
   assert.equal(permissions.length, 1, JSON.stringify(got.data));
   const statements = permissions[0].statements;
-  assert.ok(statements.includes('GRANT SELECT ON TABLE `main`.`s`.`orders` TO `sp-app-id`'), JSON.stringify(statements));
+  assert.ok(statements.includes(PERSON_GRANT), JSON.stringify(statements));
   assert.equal(statements.filter((sql) => /^GRANT (SELECT|READ METADATA) ON (CATALOG|SCHEMA) /.test(sql)).length, 0, `no catalog or schema read: ${JSON.stringify(statements)}`);
+  assert.ok(probeRanAsPerson(got), 'the read probe runs as the person');
 });
 
 // A live case: the App reads the table through its catalog grants, and its ABAC policy read is refused for
@@ -125,21 +141,23 @@ const LIVE_APP_HOLDS = [
   { level: 'catalog', privilege: 'BROWSE', principal: 'sp-app-id', mine: 'false', me: PERSON_EMAIL },
 ];
 
-test('SELECT works but the App ABAC policy read is refused: Permission Required asks for READ METADATA at table level, nothing the App already holds (must fail before the fix)', async () => {
-  const got = await launchWith([...READS, ...LIVE_APP_HOLDS], 'main.s.orders', { policy: 'refused', appReads: true });
+test('SELECT works but the ABAC policy read, made with the person bearer, is refused: Permission Required asks for READ METADATA at table level, nothing the App already holds (must fail before the fix)', async () => {
+  const got = await launchWith([...READS, ...LIVE_APP_HOLDS], 'main.s.orders', { policy: 'refused' });
   assert.equal(got.status, 200, JSON.stringify(got.data));
   assert.deepEqual(got.live.grants, [], 'the person cannot grant here, so nothing runs with the sign-in');
   const permissions = got.data.permissions || [];
   assert.equal(permissions.length, 1, JSON.stringify(got.data));
   assert.deepEqual(permissions[0].statements, ['GRANT READ METADATA ON TABLE `main`.`s`.`orders` TO `sp-app-id`'], JSON.stringify(permissions[0]));
+  assert.ok(policyReadsAsPerson(got), 'the policy read carries the person bearer');
 });
 
 test('SEC-01 (W1): the READ METADATA grant is printed for the person, never run at Discover, and Discover still starts', async () => {
-  const got = await launchWith([...OWNS, ...LIVE_APP_HOLDS], 'main.s.orders', { policy: 'refused', appReads: true });
+  const got = await launchWith([...OWNS, ...LIVE_APP_HOLDS], 'main.s.orders', { policy: 'refused' });
   assert.equal(got.status, 200, JSON.stringify(got.data));
   assert.deepEqual(got.live.grants, [], 'no grant runs with the sign-in');
   assert.equal(got.live.readMetadata, false);
   assert.deepEqual((got.data.permissions || []).map((p) => p.statements), [['GRANT READ METADATA ON TABLE `main`.`s`.`orders` TO `sp-app-id`']], JSON.stringify(got.data));
+  assert.ok(policyReadsAsPerson(got), 'the policy read carries the person bearer');
 });
 
 // REQ-593a/d (L7b): every table, schema or catalog read of the launch check carries the person's token; the App's token reads none of them.
