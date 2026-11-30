@@ -152,3 +152,19 @@ test('T-587-UI-04: POST /api/inspire/scope/classify answers the tree and reads i
   const none = await S.request('POST', '/api/inspire/scope/classify', { person: 'l@example.com', body: {} });
   assert.equal(none.status, 400, none.text);
 });
+
+test('RC1-W2-05 / T-LBL-02: a catalog the user ticked is never put out as dev, test or sandbox; its business tables stay in (must-fail on the base)', async () => {
+  const { classifyScope } = load();
+  TABLE_VERDICT.d2 = 'p|t';
+  try {
+    const w = world();
+    const out = await classifyScope(w.deps, { catalogs: ['main', 'sandbox'], budgetMs: 90000 });
+    const sandbox = find(out.catalogs, 'sandbox');
+    assert.equal(sandbox.in, true, 'a ticked catalog the model calls dev is kept: the user picked it');
+    assert.notEqual(sandbox.reason, 'Dev, test or sandbox catalog');
+    assert.equal(find(out.catalogs, 'sandbox.dev1.d2').in, true, 'a business table of a ticked catalog is in');
+    assert.equal(find(out.catalogs, 'main').in, true);
+    const unpicked = await classifyScope(world().deps, { budgetMs: 90000 });
+    assert.equal(find(unpicked.catalogs, 'sandbox').in, false, 'with no ticked catalogs a dev catalog stays out');
+  } finally { delete TABLE_VERDICT.d2; }
+});
