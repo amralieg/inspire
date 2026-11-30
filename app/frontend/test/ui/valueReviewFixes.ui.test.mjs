@@ -57,6 +57,7 @@ test('S3 (REQ-472 c): a card whose saved value carries a review shows the review
   const saved = { version: 1, answers, yearly };
   const { ui, card, page } = await openCard(mountWizard({ saved }));
   try {
+    assert.match(await flat(card.locator('[data-value-tag]')), /REVIEWED/, 'RC2-W4-09: the row of a matching review says REVIEWED');
     // REQ-511: the review line lives in the reader (the full card), not the row.
     const reader = await openReader(page, card);
     const line = reader.locator('[data-value-review]');
@@ -76,6 +77,7 @@ test('S3b (RC2-W4-09): a review of another amount than the saved value shows no 
   const yearly = fakeYearly({ plan, answers }, { calculated: true });
   const { ui, card, page } = await openCard(mountWizard({ saved: { version: 1, answers, yearly } }));
   try {
+    assert.doesNotMatch(await flat(card.locator('[data-value-tag]')), /REVIEWED/, 'RC2-W4-09: the row of a mismatched review says no REVIEWED');
     const reader = await openReader(page, card);
     await reader.locator('[data-value-review]').waitFor({ timeout: 15000 });
     assert.match(await flat(reader.locator('[data-value-review]')), /has not been reviewed\.$/);

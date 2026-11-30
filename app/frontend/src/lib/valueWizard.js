@@ -151,6 +151,8 @@ export const reviewCovers = (review, shown) => {
   const [a, b] = [Number(review?.amount), Number(shown?.amount)];
   return !(review?.amount != null && shown?.amount != null && Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) > 0.01 * Math.max(Math.abs(a), Math.abs(b)));
 };
+// RC2-W4-09: the yearly a box shows; a review of another amount leaves it an unreviewed estimate. The card and the row both use this.
+export const shownYearly = (yearly, review) => (yearly && !reviewCovers(review, yearly.total) ? { ...yearly, calculated: false } : yearly);
 export const reviewLineOf = (review, shown) => {
   if (!review || typeof review !== 'object') return '';
   if (!reviewCovers(review, shown)) return `${review.approved ? 'Databricks AI reviewed' : 'A model review did not approve'} ${moneyText(shown.unit, Number(review.amount))} a year; the saved value of ${moneyText(shown.unit, Number(shown.amount))} has not been reviewed.`;

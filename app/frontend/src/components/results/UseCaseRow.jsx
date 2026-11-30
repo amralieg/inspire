@@ -11,6 +11,7 @@ import { bestOfBestLabel } from '../../lib/v130UseCase';
 import { KIND_INFORMATIONAL_LABEL, kindChipStyle } from '../../lib/useCaseKind';
 import PendingChips from './PendingChips';
 import { SharedFindingNote } from '../../pages/RunsPage';
+import { shownYearly } from '../../lib/valueWizard';
 import { cardTitlesOfUseCase, fieldOf, inspireScoreFromUc, trackingIdOf } from '../../lib/useCaseFields';
 
 // REQ-511 / REQ-512 / REQ-516 (wireframe A7): the Review list row, a compact old card. One grid shared with the header in ResultsPage (ROW_GRID), so the columns line up:
@@ -36,7 +37,7 @@ export function buildCell(status, { onImplement, onOpenMvp }) {
 
 export default function UseCaseRow({
   uc, index, selection = null, isFavorite = false, onToggleFavorite, onRename, onReadOnly, implementStatus = null, onImplement, onOpenMvp,
-  onGenerateDocs, docsMade = false, pendingKinds = [], assetLinks = [], yearly = null, valueSummary = null, canCalculate = false, calculating = false, onCalculate, onEdit, onOpen, open = false, rowAttrs = {}, isArchived = false, onToggleArchive, sharedCards = [], sessionId = '', onOpenCard,
+  onGenerateDocs, docsMade = false, pendingKinds = [], assetLinks = [], yearly = null, valueReview = null, valueSummary = null, canCalculate = false, calculating = false, onCalculate, onEdit, onOpen, open = false, rowAttrs = {}, isArchived = false, onToggleArchive, sharedCards = [], sessionId = '', onOpenCard,
 }) {
   const { title: titleProp, subtitle } = cardTitlesOfUseCase(uc, index);
   // The saved name shows at once; a refreshed use case takes over when its own name changes.
@@ -138,7 +139,7 @@ export default function UseCaseRow({
         </div>
       </div>
       <div className="flex justify-center max-md:col-span-6 max-md:justify-start max-md:pb-3"><InspireScoreBadge row score={inspireScoreFromUc(uc)} /></div>
-      <div className="flex justify-start gap-3 max-md:col-span-6 max-md:justify-end max-md:pb-3"><div className="flex w-[136px] shrink-0 justify-center"><ValueBox inset yearly={yearly} summary={valueSummary} canCalculate={canCalculate} calculating={calculating} onCalculate={calculate} onEdit={onEdit} /></div><RoiBox inset yearly={yearly} /></div>
+      <div className="flex justify-start gap-3 max-md:col-span-6 max-md:justify-end max-md:pb-3"><div className="flex w-[136px] shrink-0 justify-center"><ValueBox inset yearly={shownYearly(yearly, valueReview)} summary={valueSummary} canCalculate={canCalculate} calculating={calculating} onCalculate={calculate} onEdit={onEdit} /></div><RoiBox inset yearly={yearly} /></div>
       <div className="flex justify-end max-md:col-start-12 max-md:row-start-1">
         {typeof onToggleArchive === 'function' && (
           <button type="button" data-row-archive={isArchived ? 'archived' : 'active'} onClick={(e) => { e.stopPropagation(); onToggleArchive(); }}
