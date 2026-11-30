@@ -325,8 +325,8 @@ function useCaseSlide(d, m, v) {
   const BY = 5.05; const BH = CB - BY; const proj = val.projection;
   d.rect(s, CM, BY, 3.7, BH, C.ice, { radius: 0.12 });
   d.text(s, CM + 0.15, BY + 0.05, 3.4, 0.3, d.kicker(T('value_at_stake')), { color: C.teal_dark, bold: true });
-  d.text(s, CM + 0.15, BY + 0.38, 3.4, 0.6, val.text, { size: 32, color: C.teal, bold: true, anchor: 'middle', name: `story-hero:${val.amount}` });
-  d.text(s, CM + 0.15, BY + 1.0, 3.4, BH - 1.05, [[[`${T('value_basis')}: `, { bold: true }], [W_(val.basis, 10), {}]]], { color: C.ink });
+  d.text(s, CM + 0.15, BY + 0.33, 3.4, 0.55, val.text, { size: 32, color: C.teal, bold: true, anchor: 'middle', name: `story-hero:${val.amount}` });
+  d.text(s, CM + 0.15, BY + 0.88, 3.4, BH - 0.92, [[[`${T('value_basis')}: `, { bold: true }], [W_(val.basis, 10), {}]], ...(val.note ? [[[`${T('value_note')}: `, { bold: true }], [W_(val.note, 8), {}]]] : [])], { color: C.ink, spacing: 2 });
   if (proj.length) {
     const cx = CM + 3.9; const cw = 4.0;
     d.rect(s, cx, BY, cw, BH, C.white, { radius: 0.12, line: [C.line, 1] });
