@@ -415,6 +415,8 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .uc.tight .stake .money { font-size: 32px; }
 .uc.tight .stake .why { margin-top: 3px; line-height: 1.35; }
 .uc.tight .val { margin-top: 6px; padding-top: 9px; }
+.uc.tight .ucs .igbox { padding: 5px 8px; } .uc.tight .ucs .igbox p { line-height: 1.3; } .uc.tight .ucharts { margin-bottom: 6px; }
+.uc.tight .cols { margin: 2px 0 4px; } .uc.tight .foot { padding-top: 4px; }
 .btn { font-size: __F_label__; padding: 6px 14px; }
 .ribbon { font-size: __F_small__; padding: 9px 14px; margin-bottom: 10px; }
 .story .kick { font-size: __F_label__; }
@@ -714,7 +716,7 @@ function cardPieces(v, m, b, sn) {
   const val = v.valueFacts.length ? { left: valLeft, right: valRight, render: (l, r) => `<div class="val"><div>${valueBlock(l)}</div><div>${valueBlock(r)}</div></div>`, pad: 26 } : null;
   const foot = v.notebook ? { html: `<div class="foot"><span class="btn">${esc(T('doc_open_notebook'))} ↗</span></div>`, h: 10 + F.label * 1.5 + 10 } : { html: '', h: 0 };
   // C27 (REQ-564): two charts under the head: the lead one shows the kind of result its technique gives, the second its scores or value years.
-  const chartW = Math.floor((CARD_IN - 14) / 2); const chartH = sn === null ? 188 : 140; // the strip takes the height of the charts' legend rows
+  const chartW = Math.floor((CARD_IN - 14) / 2); const chartH = sn === null ? 188 : 150; // the strip takes the height of the charts' legend rows
   const chartsOf = (h) => ({ html: `<div class="ucharts">${chartTypesFor(v).slice(0, 2).map((t) => ucChartSvg(t, v, { w: chartW, h })).join('')}</div>`, h: h + 14 });
   const charts = chartsOf(chartH);
   // D3/D9: layout 'infographic' adds the What / Why / Benefit / Value strip of this use case (the helpers of the infographic page), 'standard' leaves it out.
@@ -729,7 +731,7 @@ function cardPieces(v, m, b, sn) {
   const roomy = total <= ROOM * 0.8;
   // A card a little over a page is set tighter (its text and charts about 1.3 times denser; the strip keeps its size) instead of cut.
   const tight = total > ROOM && total + 0.6 * (strip ? strip.h : 0) <= ROOM * 1.3;
-  if (tight) segs[1] = chartsOf(Math.round(chartH * 0.6)); // a tight card draws its charts shorter, so it keeps to one page
+  if (tight) segs[1] = chartsOf(150); // a tight card draws its charts at the least height whose labels do not overlap (ucCharts bridge and donut rows)
   const article = (inner, cont) => `<article class="uc${v.kind ? ` ${v.kind}` : ''}${cont ? ' cont' : ''}${roomy ? ' roomy' : ''}${tight ? ' tight' : ''}${strip ? ' hasig' : ''}" data-uc="${esc(v.id)}"${cont ? '' : ` id="uc-${esc(v.id)}"`}><div class="main">${inner}</div></article>`;
   if (total <= ROOM || tight) return [{ html: article(segs.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join(''), false), h: total, grow: true }];
   // Too tall for one page: pieces of at most a page each, the next ones headed by the id and the title.
