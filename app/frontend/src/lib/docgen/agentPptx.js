@@ -304,63 +304,53 @@ function useCaseSlide(d, m, v) {
   const T = m.T; const val = v.value; const valued = val.amount !== null;
   const s = d.new(m.layout === 'standard' ? 'uc_card' : 'uc_info', v.title, { key: v.id });
   ucHead(d, s, v);
-  const keep = ['quality', 'inspire_score', 'quality_score_header', 'doc_bob_score', 'priority_score']; const tiles = keep.map((k) => v.metrics.find((q) => q[0] === k)).filter(Boolean);
+  // DOC-02 (T-593-D6): at most 60 words on the slide; the rest of the card (facts, value story, basis, estimate note, projection table) is in the speaker notes.
+  const keep = ['quality', 'inspire_score']; const tiles = keep.map((k) => v.metrics.find((q) => q[0] === k)).filter(Boolean);
   d.grid([CM, 1.4, CW, 0.72], tiles.length, Math.max(1, tiles.length), 0.15, (i, x, y, w, h) =>
     d.text(s, x, y, w, h, [[[d.ltr(tiles[i][2]), { size: 18, bold: true, color: C.teal }]], [[tiles[i][1], { color: C.muted }]]], { fill: C.sand, align: 'center', anchor: 'middle', spacing: 0 }));
   const part = (k) => v.narrative.find((n) => n[0] === k)?.[2];
   const parts = [[T('info_why'), part('statement'), C.coral, 'lightningBolt'], [T('info_what'), part('solution'), C.teal, 'gear6'], [T('info_benefit'), part('business_value'), C.green, 'upArrow']];
-  const LW = 6.3; const RX = CM + LW + 0.25; const RW = W - CM - RX; const Y0 = 2.3; const B1 = valued ? 4.95 : CB; const ph = (B1 - Y0) / 3;
+  const LW = 6.3; const RX = CM + LW + 0.25; const RW = W - CM - RX; const Y0 = 2.3; const ph = (CB - Y0) / 3;
   parts.forEach(([label, text, color, icon], i) => {
     const y = Y0 + i * ph;
-    d.badge(s, CM, y + 0.05, 0.5, color, icon);
-    d.text(s, CM + 0.65, y, LW - 0.65, ph - 0.05, [[[label, { bold: true, color }]], [[W_(text, valued ? 15 : 22), {}]]], { spacing: 2, color: C.ink });
+    d.badge(s, CM, y + 0.05, 0.6, color, icon);
+    d.text(s, CM + 0.8, y, LW - 0.8, ph - 0.05, [[[label, { bold: true, color, size: 20 }]], [[W_(text, 5), { size: 22 }]]], { spacing: 2, color: C.ink });
   });
-  const fact = (k) => v.facts.find((f) => f[0] === k); const rows = ['sponsor', 'beneficiary', 'analytics_technique', 'kind'].map(fact).filter(Boolean);
-  d.text(s, RX, Y0, RW, 1.5, rows.map((f) => [[`${f[1]}: `, { bold: true, color: C.teal }], [W_(f[2], 9), {}]]), { fill: C.sand, pad: 0.2, spacing: 3, color: C.ink, anchor: 'middle' });
-  const sy = Y0 + 1.6;
-  d.text(s, RX, sy, RW, B1 - sy, valued
-    ? [[[`${T('value_story')}: `, { bold: true, color: C.teal }], [W_(val.story || val.note, 18), {}]],
-      ...(val.factors.length ? [[[`${T('value_how')}: `, { bold: true, color: C.teal }], [val.factors.slice(0, 3).map((f) => `${W_(f.name, 3)} ${d.ltr(`${f.share}%`)}`).join(' · '), { size: 14 }]]] : [])]
-    : [[[`${T('value_at_stake')}: `, { bold: true, color: C.teal }], [val.text, {}]]], { fill: valued ? C.ice : C.sand, pad: 0.25, anchor: 'middle', color: C.ink });
+  const BY = Y0; const HH = 1.5;
+  d.rect(s, RX, BY, RW, HH, valued ? C.ice : C.sand, { radius: 0.12 });
+  d.text(s, RX + 0.15, BY + 0.05, RW - 0.3, 0.3, d.kicker(T('value_at_stake')), { color: C.teal_dark, bold: true });
+  d.text(s, RX + 0.15, BY + 0.4, RW - 0.3, HH - 0.5, val.text, { size: valued ? 40 : 20, color: C.teal, bold: true, anchor: 'middle', name: `story-hero:${val.amount}` });
   if (!valued) return notes(s, T, v);
-  const BY = 5.05; const BH = CB - BY; const proj = val.projection;
-  d.rect(s, CM, BY, 3.7, BH, C.ice, { radius: 0.12 });
-  d.text(s, CM + 0.15, BY + 0.05, 3.4, 0.3, d.kicker(T('value_at_stake')), { color: C.teal_dark, bold: true });
-  d.text(s, CM + 0.15, BY + 0.33, 3.4, 0.55, val.text, { size: 32, color: C.teal, bold: true, anchor: 'middle', name: `story-hero:${val.amount}` });
-  d.text(s, CM + 0.15, BY + 0.88, 3.4, BH - 0.92, [[[`${T('value_basis')}: `, { bold: true }], [W_(val.basis, 10), {}]], ...(val.note ? [[[`${T('value_note')}: `, { bold: true }], [W_(val.note, 8), {}]]] : [])], { color: C.ink, spacing: 2 });
+  const proj = val.projection; const cy = BY + HH + 0.2; const BH = CB - cy;
   if (proj.length) {
-    const cx = CM + 3.9; const cw = 4.0;
-    d.rect(s, cx, BY, cw, BH, C.page, { radius: 0.12, line: [C.line, 1] });
-    d.text(s, cx + 0.15, BY + 0.03, cw - 0.3, 0.3, 'Value by year', { bold: true, color: C.ink });
+    const cx = RX; const cw = RW;
+    d.rect(s, cx, cy, cw, BH, C.page, { radius: 0.12, line: [C.line, 1] });
     const nums = proj.map((q) => parseMoney(q.likely)); const peak = Math.max(1, ...nums);
     const div = peak >= 1e9 ? 1e9 : peak >= 1e6 ? 1e6 : peak >= 1e3 ? 1e3 : 1;
     const cur = /^[^\d]*/.exec(String(proj[0].likely))[0].trim(); const unit = { 1e3: 'K', 1e6: 'M', 1e9: 'B', 1: '' }[div];
     const labels = proj.map((q) => T('value_year_n', { n: q.year })); const values = nums.map((n) => Math.round((n / div) * 100) / 100);
     s.addChart(d.pptx.charts.BAR, [{ name: T('value_likely'), labels: d.rtl ? [...labels].reverse() : labels, values: d.rtl ? [...values].reverse() : values }], {
-      x: d.mx(cx + 0.1, cw - 0.2), y: BY + 0.33, w: cw - 0.2, h: BH - 0.38, barDir: 'col', barGapWidthPct: 25, layout: { x: 0.03, y: 0.02, w: 0.94, h: 0.78 }, valAxisMinVal: 0, valAxisMaxVal: Math.max(...values) * 1.4, chartColors: [C.teal], showLegend: false,
+      x: d.mx(cx + 0.1, cw - 0.2), y: cy + 0.1, w: cw - 0.2, h: BH - 0.15, barDir: 'col', barGapWidthPct: 25, layout: { x: 0.03, y: 0.02, w: 0.94, h: 0.78 }, valAxisMinVal: 0, valAxisMaxVal: Math.max(...values) * 1.4, chartColors: [C.teal], showLegend: false,
       catAxisLabelFontSize: S.body, catAxisLabelColor: C.body, valAxisHidden: true, valGridLine: { style: 'none' }, catGridLine: { style: 'none' },
       showValue: false, dataLabelFontSize: S.body, dataLabelFontBold: true, dataLabelColor: C.ink, dataLabelFormatCode: `${cur ? `"${cur}"` : ''}${values.every(Number.isInteger) ? '0' : '0.0'}${unit ? `"${unit}"` : ''}`, dataLabelPosition: 'outEnd' });
     // RC2-W4-05: the bar labels are text boxes sized from their text, so a label never wraps ("$130.\n7K"); the plot area is fixed, so each bar's place is known.
-    const fx = cx + 0.1; const fw = cw - 0.2; const fh = BH - 0.38; const top = Math.max(...values) * 1.4;
+    const fx = cx + 0.1; const fw = cw - 0.2; const fh = BH - 0.15; const top = Math.max(...values) * 1.4;
     (d.rtl ? [...proj].reverse() : proj).forEach((q, i) => {
       const lw = String(q.likely).length * 0.14 + 0.1; const bx = fx + fw * (0.03 + (0.94 * (i + 0.5)) / proj.length);
-      d.text(s, bx - lw / 2, BY + 0.33 + fh * (0.02 + 0.78 * (1 - values[d.rtl ? proj.length - 1 - i : i] / top)) - 0.34, lw, 0.32, d.ltr(q.likely), { bold: true, color: C.ink, align: 'center', anchor: 'bottom', pad: 0, name: `bar-label:${q.likely}` });
+      d.text(s, bx - lw / 2, cy + 0.1 + fh * (0.02 + 0.78 * (1 - values[d.rtl ? proj.length - 1 - i : i] / top)) - 0.34, lw, 0.32, d.ltr(q.likely), { bold: true, color: C.ink, align: 'center', anchor: 'bottom', pad: 0, name: `bar-label:${q.likely}` });
     });
-    const tx = cx + cw + 0.2; const tw = W - CM - tx;
-    const cell = (text, o = {}) => ({ text: d.ltr(text), options: { align: o.left ? d.align() : 'center', bold: o.bold, color: o.color || C.ink, fill: { color: o.fill || C.sand3 } } });
-    const head = [cell(T('value_projection'), { left: true, bold: true, color: C.on_teal, fill: C.teal }), ...['value_low', 'value_likely', 'value_high'].map((k) => cell(T(k), { bold: true, color: C.on_teal, fill: C.teal }))];
-    const body = proj.map((q) => [cell(T('value_year_n', { n: q.year }), { left: true, bold: true }), cell(q.low), cell(q.likely, { bold: true, color: C.teal }), cell(q.high)]);
-    const rh = Math.min(0.4, BH / (proj.length + 1)); const c0 = Math.min(1.3, tw * 0.3);
-    s.addTable([head, ...body], { x: d.mx(tx, tw), y: BY, w: tw, colW: [c0, (tw - c0) / 3, (tw - c0) / 3, (tw - c0) / 3], rowH: [rh, ...body.map(() => rh)], fontSize: S.body, valign: 'middle', border: { type: 'none' }, margin: 0.04, ...(d.themed ? { fontFace: d.font } : {}), ...(d.rtl ? { rtlMode: true } : {}) });
   }
   notes(s, T, v);
 }
 
 // The speaker notes carry the whole card.
 function notes(s, T, v) {
-  const LABEL = { statement: T('info_why'), solution: T('info_what'), business_value: T('info_benefit') };
+  const LABEL = { statement: T('info_why'), solution: T('info_what'), business_value: T('info_benefit') }; const val = v.value;
+  const proj = (val.projection || []).map((q) => `${T('value_year_n', { n: q.year })}: ${T('value_low')} ${q.low}, ${T('value_likely')} ${q.likely}, ${T('value_high')} ${q.high}`);
   s.addNotes([`${v.id} ${v.title}`, ...v.narrative.map(([k, l, t]) => `${LABEL[k] || l}: ${t}`), ...v.metrics.map(([, l, t]) => `${l}: ${t}`), ...v.facts.map(([, l, t]) => `${l}: ${t}`),
-    ...v.valueFacts.map(([, l, items]) => `${l}: ${items.join('; ')}`), `${T('value_at_stake')}: ${v.value.text}`].join('\n'));
+    ...v.valueFacts.map(([, l, items]) => `${l}: ${items.join('; ')}`), `${T('value_at_stake')}: ${val.text}`,
+    ...(val.amount !== null ? [`${T('value_story')}: ${val.story || val.note}`, `${T('value_basis')}: ${val.basis}`, ...(val.note ? [`${T('value_note')}: ${val.note}`] : []),
+      ...(val.factors.length ? [`${T('value_how')}: ${val.factors.map((f) => `${f.name} ${f.share}%`).join(' · ')}`] : []), ...proj] : [])].join('\n'));
 }
 
 // The value slide, after the last domain and before the index: the total, the value per domain and the top use cases.
@@ -476,32 +466,20 @@ function domainsListSlide(d, m) {
   });
 }
 
+// DOC-02 (T-593-F-02, T-593-D6): ONE disclaimer slide of at most 60 words. The value sentence comes first, then the figures line, then the other lines while they fit whole; the speaker notes carry every line.
 function disclaimerSlide(d, m) {
-  const V = m.T('value_disclaimer'); const room = 58 - nWords(m.disclaimerTitle); // REQ-593 D4: at most 60 words a slide; the lines stay whole, in order, and a slide takes as many as fit
-  const pages = []; let used = 0;
-  for (const t of m.disclaimer.filter((x) => x !== V)) { if (!pages.length || used + nWords(t) > room) { pages.push([]); used = 0; } pages.at(-1).push(t); used += nWords(t); }
-  for (const items of pages) {
-    const s = d.new('disclaimer', m.disclaimerTitle);
-    d.header(s, m.disclaimerTitle);
-    d.grid([0.6, CT, 12.13, CB - CT], items.length, 1, 0.15, (i, x, y, w, h) => {
-      d.rect(s, x, y, w, h, C.sand, { radius: 0.12 });
-      d.rect(s, x, y, 0.09, h, ACCENTS()[i % ACCENTS().length]);
-      d.badge(s, x + 0.3, y + (h - 0.6) / 2, 0.6, ACCENTS()[i % ACCENTS().length], 'diamond');
-      d.text(s, x + 1.15, y, w - 1.4, h, items[i], { size: 18, color: C.body2, anchor: 'middle' });
-    });
-  }
-}
-
-// REQ-593f: the business value disclaimer on its own slide after the value slide.
-function valueDisclaimerSlide(d, m) {
-  const T = m.T;
-  const title = `${T('value_kicker')} · ${T('pdf_disclaimer_title')}`;
-  const s = d.new('value_disclaimer', title);
-  d.header(s, title);
-  d.rect(s, 0.6, CT, 12.13, CB - CT, C.sand, { radius: 0.14 });
-  d.rect(s, 0.6, CT, 0.1, CB - CT, C.gold);
-  d.badge(s, 1.1, CT + (CB - CT - 1.2) / 2, 1.2, C.gold, 'diamond');
-  d.text(s, 2.8, CT + 0.3, 9.6, CB - CT - 0.6, T('value_disclaimer'), { size: 24, color: C.ink, anchor: 'middle' });
+  const V = m.T('value_disclaimer'); let room = 58 - nWords(m.disclaimerTitle);
+  const F = m.T('doc_disclaimer_figures');
+  const items = [V, F, ...m.disclaimer.filter((x) => x !== V && x !== F)].filter((t) => { if (nWords(t) > room) return false; room -= nWords(t); return true; });
+  const s = d.new('disclaimer', m.disclaimerTitle);
+  d.header(s, m.disclaimerTitle);
+  d.grid([0.6, CT, 12.13, CB - CT], items.length, 1, 0.15, (i, x, y, w, h) => {
+    d.rect(s, x, y, w, h, C.sand, { radius: 0.12 });
+    d.rect(s, x, y, 0.09, h, ACCENTS()[i % ACCENTS().length]);
+    d.badge(s, x + 0.3, y + (h - 0.6) / 2, 0.6, ACCENTS()[i % ACCENTS().length], 'diamond');
+    d.text(s, x + 1.15, y, w - 1.4, h, items[i], { size: 18, color: C.body2, anchor: 'middle' });
+  });
+  s.addNotes(m.disclaimer.join('\n'));
 }
 
 function closing(d, m) {
@@ -562,7 +540,7 @@ function buildDeck(m) {
   const per = Math.max(1, Math.ceil(m.ranked.length / pages));
   for (let p = 0; p < pages; p += 1) indexSlide(d, m, m.ranked.slice(p * per, (p + 1) * per), p + 1, pages);
   methodology(d, m); glossary(d, m);
-  roadmap(d, m); disclaimerSlide(d, m); valueDisclaimerSlide(d, m); if (m.includeInfographic) infographicSlide(d, m); // PDF order: At a glance before closing
+  roadmap(d, m); disclaimerSlide(d, m); if (m.includeInfographic) infographicSlide(d, m); // PDF order: At a glance before closing
   closing(d, m);
   return d;
 }

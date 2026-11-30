@@ -52,9 +52,12 @@ async function slidesOf(bytes) {
     const xml = await zip.file(`ppt/slides/slide${i}.xml`).async('string');
     const names = [...xml.matchAll(/<p:cNvPr [^>]*name="([^"]*)"/g)].map((x) => unxml(x[1]));
     const runs = [...xml.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((x) => unxml(x[1]));
+    const rels = await zip.file(`ppt/slides/_rels/slide${i}.xml.rels`).async('string');
+    const nf = /notesSlides\/(notesSlide\d+\.xml)/.exec(rels)?.[1];
+    const notes = nf ? [...(await zip.file(`ppt/notesSlides/${nf}`).async('string')).matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((x) => unxml(x[1])).join('\n') : '';
     const marker = names.find((x) => x.startsWith('slide:')) || '';
     const [, kind = '', key = ''] = marker.split(':');
-    out.push({ kind, key, names, runs, text: runs.join('\n') });
+    out.push({ kind, key, names, runs, notes, text: runs.join('\n') });
   }
   return out;
 }
@@ -73,19 +76,18 @@ test('(a) the info parts are Problem/Opportunity, Solution, Benefits: no "Why we
   }
 });
 
-test('(b) RC2-W4-04: the business value sentence is on exactly ONE slide, of kind value_disclaimer, right after the last disclaimer slide', () => {
+test('(b) RC2-W4-04: the business value sentence is on exactly ONE slide, the one disclaimer slide (DOC-02, T-593-F-02)', () => {
   const at = slides.map((s, i) => (norm(s.runs.join(' ')).includes(norm(disclaimer.full)) ? i : -1)).filter((i) => i >= 0);
   assert.equal(at.length, 1, `the disclaimer text is on ${at.length} slides`);
-  assert.equal(slides[at[0]].kind, 'value_disclaimer', 'it is the value disclaimer slide');
-  const last = slides.map((s) => s.kind).lastIndexOf('disclaimer');
-  assert.equal(at[0], last + 1, 'right after the last general disclaimer slide');
+  assert.equal(slides[at[0]].kind, 'disclaimer', 'it is the disclaimer slide');
+  assert.equal(slides.filter((s) => /disclaimer/.test(s.kind)).length, 1, 'exactly one disclaimer slide');
 });
 
 test('(c) every use case has its details slide, with the PDF card fields, in the PDF order (domain order, then rank)', () => {
   const pdfIds = agentPdfPages(ARGS).filter((p) => p.kind === 'cards').flatMap((p) => [...p.svg.matchAll(/data-uc="([^"]+)"/g)].map((q) => q[1]));
   const details = slides.filter((s) => s.kind === 'uc_info');
   assert.deepEqual([...new Set(details.map((s) => s.key))], [...new Set(pdfIds)], 'one details slide per use case in the PDF card order');
-  const first = details.find((s) => s.key === 'AI01-UC01').text;
+  const first = details.find((s) => s.key === 'AI01-UC01').notes;
   for (const f of ['Sponsor', 'Beneficiary', 'Analytics Technique']) assert.ok(first.includes(f), `the details slide has ${f}`);
   const info = slides.find((s) => s.kind === 'uc_info' && s.key === 'AI01-UC01').text;
   for (const f of ['Problem/Opportunity', 'Solution', 'Benefits']) assert.ok(info.includes(f), `the use case slide has ${f}`);
@@ -111,16 +113,16 @@ test('(p1) exactly one use case slide per use case, its title starts with the UC
   }
 });
 test('(p2) the slide has the three parts, the facts and the value box; no old labels', () => {
-  const t = ucOf('AI01-UC01')[0].text;
+  const t = ucOf('AI01-UC01')[0].text + ucOf('AI01-UC01')[0].notes; // DOC-02: the facts and the basis are in the speaker notes (60 words a slide)
   for (const f of ['Problem/Opportunity', 'Solution', 'Benefits', 'Beneficiary', 'Analytics Technique', 'Use Case Kind', 'Value at stake per year', 'Basis']) assert.ok(t.toLowerCase().includes(f.toLowerCase()), `has ${f}`);
-  for (const f of ['What you get', 'KPIs', 'Expected Key Results', 'Value estimate', 'Measures of Success', 'Financial Benefits', 'Non-Financial Benefits']) assert.ok(!t.includes(f), `no old label ${f}`);
+  for (const f of ['What you get', 'KPIs', 'Expected Key Results', 'Value estimate', 'Measures of Success', 'Financial Benefits', 'Non-Financial Benefits']) assert.ok(!ucOf('AI01-UC01')[0].text.includes(f), `no old label ${f}`);
 });
 test('(p3) a valued use case has the value chart and the projection, an unvalued one has neither', () => {
   for (const uc of UCS) {
     const s = ucOf(displayId(uc.No))[0]; const valued = Boolean(VALUES[uc.No]);
-    const proj = ['Year 1', 'Year 2', 'Year 3', 'Low', 'Likely', 'High'].every((w) => s.runs.some((r) => r.trim() === w));
+    const proj = ['Year 1', 'Year 2', 'Year 3', 'Low', 'Likely', 'High'].every((w) => s.notes.includes(w)); // DOC-02: the projection table is in the speaker notes; the slide keeps the chart
     assert.equal(proj, valued, `${uc.No} projection ${valued ? 'present' : 'absent'}`);
-    assert.equal(s.names.some((n) => /^slide:/.test(n)) && s.runs.some((r) => r.trim() === 'Value by year'), valued, `${uc.No} value chart title`);
+    assert.equal(s.names.some((n) => /^slide:/.test(n)) && s.names.some((n) => /^bar-label:/.test(n)), valued, `${uc.No} value chart`);
   }
 });
 test('(p3b) the Value by year bars print the currency and the K/M/B unit of the use case amount, like the projection table', async () => {
@@ -154,23 +156,25 @@ test('(e) RC2-W4-07: strategy prose never says Genie Code', async () => {
 test('(f) RC2-W4-04: the deck ends with the At a glance infographic before the closing slide, like the PDF', () => {
   assert.equal(slides.at(-1).kind, 'closing');
   assert.equal(slides.at(-2).kind, 'infographic');
-  assert.deepEqual(slides.slice(-5).map((s) => s.kind), ['disclaimer', 'disclaimer', 'value_disclaimer', 'infographic', 'closing']);
+  assert.deepEqual(slides.slice(-3).map((s) => s.kind), ['disclaimer', 'infographic', 'closing']);
 });
-test('(h) L8g: every general disclaimer line is on a slide WHOLE, the liability sentence kept, at most 60 words a slide', async () => {
+test('(h) L8g/DOC-02: the disclaimer slide holds whole lines in at most 60 words, and its speaker notes carry every line', async () => {
   const { buildAgentModel } = await import('../src/lib/docgen/agentModel.js');
   const m = buildAgentModel(ARGS);
-  const lines = m.disclaimer.filter((t) => t !== m.T('value_disclaimer'));
-  for (const t of lines) assert.ok(slides.some((s) => norm(s.runs.join(' ')).includes(norm(t))), `a line is cut: ${t.slice(0, 50)}`);
-  const lib = slides.find((s) => norm(s.runs.join(' ')).includes(norm(m.T('disclaimer'))));
-  assert.ok(lib && lib.kind === 'disclaimer' && /not liable/.test(lib.text), 'the liability sentence is kept');
-  for (const s of slides.filter((x) => x.kind === 'disclaimer')) assert.ok(s.runs.join(' ').split(/\s+/).filter(Boolean).length <= 60, 'at most 60 words');
+  const [d] = slides.filter((x) => x.kind === 'disclaimer');
+  const onSlide = m.disclaimer.filter((t) => norm(d.runs.join(' ')).includes(norm(t)));
+  assert.ok(onSlide.length >= 2 && onSlide.includes(m.T('value_disclaimer')), 'whole lines, the value sentence among them');
+  assert.ok(d.runs.join(' ').split(/\s+/).filter(Boolean).length <= 60, 'at most 60 words');
+  const zip = await JSZip.loadAsync(bytes); let notes = '';
+  for (const f of Object.keys(zip.files).filter((x) => /^ppt\/notesSlides\/notesSlide\d+\.xml$/.test(x))) notes += `\n${[...(await zip.file(f).async('string')).matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((x) => unxml(x[1])).join(' ')}`;
+  for (const t of m.disclaimer) assert.ok(norm(notes).includes(norm(t)), `notes carry: ${t.slice(0, 40)}`);
 });
 test('(g) RC2-W4-05: the value story keeps its decimal amount ($1.2M a year), as the tile prints it', async () => {
   const v = { ...VALUES, 'N01-U01': { ...VALUES['N01-U01'], story: '$1.2M a year, mostly from Waste (70%).' } };
   const sl = await slidesOf(await buildAgentPptx({ ...ARGS, values: v }));
   const t = sl.find((s) => s.kind === 'uc_info' && s.key === 'AI01-UC01').text;
-  assert.match(t, /Value story: \n\$1\.2M a year, mostly from Waste/);
-  assert.doesNotMatch(t, /\n2M a year/);
+  assert.match(sl.find((s) => s.kind === 'uc_info' && s.key === 'AI01-UC01').notes, /Value story: \$1\.2M a year, mostly from Waste/);
+  assert.doesNotMatch(sl.find((s) => s.kind === 'uc_info' && s.key === 'AI01-UC01').notes, /\n2M a year/);
 });
 test('(h) RC2-W4-05: bar labels are text boxes, one line each', async () => {
   const amount = 108933.33; // year 3 reads $326.8K, a seven-character label

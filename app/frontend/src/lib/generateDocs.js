@@ -4,7 +4,7 @@ import { buildDocModel } from './docgen/docModel.js';
 import { infographicSvg } from './docgen/docSvg.js';
 import { infographicFor } from './docgen/infographicApi.js';
 import { fallbackPick, pickInfographic, SCENARIO_IDS } from './docgen/designs/infographicPick.js';
-import { buildAgentPdf, PDF_RASTER } from './docgen/agentPdf.js';
+import { buildAgentPdf, PDF_RASTER, pageTextLines } from './docgen/agentPdf.js';
 import { rasterPage } from './docgen/pngIndexed.js';
 import { splitInfographic } from './docgen/designs/panelTiles.js';
 import { agentLabelTexts, buildAgentModel } from './docgen/agentModel.js';
@@ -102,9 +102,10 @@ export function modelFor({ businessName, useCases, values, options, language, id
 // C27: the pages are JPEG at the agent PDF's settings (PDF_RASTER), so the file stays small enough for /api/inspire/docs/save.
 export async function infographicPdf(m, theme, agent, rasterize, drawn = null) {
   const pages = [];
-  for (const svg of splitInfographic(drawn || infographicSvg(m, theme, buildAgentModel(agent).ranked))) pages.push(await rasterPage(rasterize, svg, PDF_RASTER.scale, PDF_RASTER));
+  const svgs = splitInfographic(drawn || infographicSvg(m, theme, buildAgentModel(agent).ranked));
+  for (const svg of svgs) pages.push(await rasterPage(rasterize, svg, PDF_RASTER.scale, PDF_RASTER));
   const { pdfFromImages } = await import('./docgen/pdfDoc.js');
-  return pdfFromImages(pages, PDF_RASTER.scale);
+  return pdfFromImages(pages, PDF_RASTER.scale, svgs.map(pageTextLines));
 }
 
 // C28 (REQ-571): the SVG of one use case's infographic. The pick route chooses the scenario and writes the story (the vibe text guides it); any failure

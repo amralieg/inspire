@@ -36,16 +36,25 @@ function assemble(objs) {
 }
 
 
+// DOC-01: each page's text as an invisible layer (render mode 3) over the picture, top to bottom in reading order, so it can be selected, searched and read aloud.
+const TEXT_X = 40; const TEXT_TOP = 50; const TEXT_MAX_STEP = 14;
+const textStep = (n, hPx) => Math.max(1, Math.min(TEXT_MAX_STEP, (hPx - 2 * TEXT_TOP) / Math.max(n, 1)));
+const textLayer = (lines, hPx) => {
+  const step = textStep(lines.length, hPx);
+  return `BT 3 Tr /T 8 Tf\n${lines.map((l, i) => `1 0 0 1 ${TEXT_X * 0.75} ${(hPx - TEXT_TOP - i * step) * 0.75} Tm (${winAnsi(l).text}) Tj`).join('\n')}\nET`;
+};
+
 function directPdf(images) {
   const pt = (px) => +(px * 0.75).toFixed(2);
   const objs = []; // each: array of Uint8Array pieces
   const add = (...parts) => { objs.push(parts.map((p) => (typeof p === 'string' ? enc.encode(p) : p))); return objs.length; };
   add('<< /Type /Catalog /Pages 2 0 R >>');
-  add(`<< /Type /Pages /Count ${images.length} /Kids [${images.map((_, i) => `${3 + 3 * i} 0 R`).join(' ')}] >>`);
+  add(`<< /Type /Pages /Count ${images.length} /Kids [${images.map((_, i) => `${4 + 3 * i} 0 R`).join(' ')}] >>`);
+  const font = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
   images.forEach((img, i) => {
-    const { w, h, kind } = img; const base = 3 + 3 * i;
-    add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pt(w)} ${pt(h)}] /Resources << /XObject << /I ${base + 2} 0 R >> >> /Contents ${base + 1} 0 R >>`);
-    const content = `q ${pt(w)} 0 0 ${pt(h)} 0 0 cm /I Do Q`; add(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+    const { w, h, kind } = img; const base = 4 + 3 * i;
+    add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pt(w)} ${pt(h)}] /Resources << /XObject << /I ${base + 2} 0 R >> /Font << /T ${font} 0 R >> >> /Contents ${base + 1} 0 R >>`);
+    const content = `q ${pt(w)} 0 0 ${pt(h)} 0 0 cm /I Do Q\n${textLayer(img.lines || [], h)}`; add(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
     const px = `<< /Type /XObject /Subtype /Image /Width ${img.px} /Height ${img.py}`;
     if (kind.jpeg) add(`${px} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${kind.jpeg.length} >>\nstream\n`, kind.jpeg, '\nendstream');
     else add(`${px} /ColorSpace [/Indexed /DeviceRGB ${kind.plte.length / 3 - 1} <${hex(kind.plte)}>] /BitsPerComponent ${kind.bits} /Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors 1 /BitsPerComponent ${kind.bits} /Columns ${img.px} >> /Length ${kind.data.length} >>\nstream\n`, kind.data, '\nendstream');
@@ -54,22 +63,25 @@ function directPdf(images) {
 }
 
 // scale: raster pixels per page px (the page is placed at its natural size, so a raster drawn at scale 2 prints at twice the resolution).
-export async function pdfFromImages(images, scale = 1) {
+export async function pdfFromImages(images, scale = 1, texts = []) {
   const kinds = images.map((img) => {
     if (!img.dataUrl) return null;
     if (img.type === 'image/jpeg') return { jpeg: fromUrl(img.dataUrl) };
     return indexedParts(fromUrl(img.dataUrl));
   });
   if (images.length && kinds.every(Boolean)) {
-    return directPdf(images.map((img, i) => ({ w: img.width / scale, h: img.height / scale, px: img.width, py: img.height, kind: kinds[i] })));
+    return directPdf(images.map((img, i) => ({ w: img.width / scale, h: img.height / scale, px: img.width, py: img.height, kind: kinds[i], lines: texts[i] })));
   }
   let doc = null;
-  for (const img of images) {
+  for (const [i, img] of images.entries()) {
     const w = img.width / scale; const h = img.height / scale;
     const orientation = w > h ? 'l' : 'p';
     if (!doc) doc = new jsPDF({ unit: 'px', format: [w, h], orientation, compress: true, hotfixes: ['px_scaling'] });
     else doc.addPage([w, h], orientation);
     doc.addImage(img.dataUrl, img.type === 'image/jpeg' ? 'JPEG' : 'PNG', 0, 0, w, h);
+    const lines = texts[i] || []; const step = textStep(lines.length, h);
+    doc.setFontSize(8);
+    lines.forEach((l, k) => doc.text(l, TEXT_X, TEXT_TOP + k * step, { renderingMode: 'invisible' }));
   }
   if (!doc) doc = new jsPDF();
   return new Uint8Array(doc.output('arraybuffer'));
