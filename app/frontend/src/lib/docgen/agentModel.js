@@ -182,6 +182,7 @@ export const AGENT_EN = {
 // C25: the labels the documents add for value (not in the agent's table; same key style, translated the same way).
 export const AGENT_VALUE_EN = {
   value_at_stake: 'Value at stake per year', value_basis: 'Basis', value_note: 'Estimate note', value_story: 'Value story',
+  info_what: 'What', info_why: 'Why we do it', info_benefit: 'Benefit', info_value: 'Value', info_not_calc: 'Not calculated yet', info_title: 'At a glance',
   value_none: 'Value not calculated yet', value_calculated: 'Calculated from the saved value answers', value_estimated: 'Estimated by Inspire from the run',
   value_mostly: 'mostly from {driver} ({share}%)', value_note_body: 'Estimated value, not a promised value. Your business value team must validate it.',
   value_kicker: 'Value', value_title: 'Value at stake', value_lead: 'The yearly value of the use cases in this catalog, by domain and by use case. {with} of {total} use cases have a value.',
@@ -241,7 +242,7 @@ const FOUNDATION_IDS = 12;
 const TOP_LIMIT = { elite: 12, default: 10, value: 10 };
 export const DOC_VALUE_LEFT = ['what_you_get', 'strategy', 'kpis', 'expected_key_results'];
 export const DOC_INDEX_COLUMNS = [['rank', 'doc_rank', 0.08], ['id', null, 0.09], ['title', 'usecase', 0.41], ['domain', 'domain', 0.17], ['quality', 'quality', 0.13], ['inspire_score', 'inspire_score', 0.12]];
-const LOCALES = {
+export const LOCALES = {
   English: 'en', French: 'fr', German: 'de', Spanish: 'es', Hindi: 'hi', 'Chinese (Mandarin)': 'zh', Japanese: 'ja', Arabic: 'ar', Portuguese: 'pt',
   Russian: 'ru', Swedish: 'sv', Danish: 'da', Norwegian: 'nb', Finnish: 'fi', Italian: 'it', Polish: 'pl', Romanian: 'ro', Ukrainian: 'uk', Dutch: 'nl',
   Korean: 'ko', Indonesian: 'id', Malay: 'ms', Tamil: 'ta', Hebrew: 'he', Persian: 'fa', Farsi: 'fa', Urdu: 'ur', Thai: 'th',
@@ -382,7 +383,7 @@ const byDomain = (list) => {
 
 // _document_model + _doc_presentation for the App: the run's use cases (raw records) and their values (docValues contract).
 // translated: the translate route's answer for a second language (labels under agent|<key>, data under <id>|name and so on).
-export function buildAgentModel({ businessName, useCases, values, summary, foundations, language = 'English', translated = null, date, groups, groupLabelKey = 'doc_domain_label', options = {}, logo = null, vibe = '' }) {
+export function buildAgentModel({ businessName, useCases, values, summary, foundations, language = 'English', translated = null, date, groups, groupLabelKey = 'doc_domain_label', options = {}, logo = null, vibe = '', includeInfographic = true, layout = 'infographic' }) {
   const labels = translated ? agentLabelsFrom(translated) : {};
   const T = (key, v) => agentText(labels, key, { ...tiers, ...v });
   const tiers = { lowest: 'Ultra Low', highest: 'Ultra High', medium: 'Medium', high: 'High', ultra: 'Ultra High', min_score: 8 };
@@ -463,7 +464,7 @@ export function buildAgentModel({ businessName, useCases, values, summary, found
       ['doc_step_schedule', 'doc_step_schedule_body'], ['doc_step_measure', 'doc_step_measure_body']].map(([a, b]) => [T(a), T(b)]),
     disclaimerTitle: T('pdf_disclaimer_title'), disclaimer: ['doc_method_1', 'doc_disclaimer_ai', 'doc_disclaimer_figures', 'disclaimer', 'value_disclaimer'].map((k) => T(k)),
     closingSummary: `${ranked.length} ${T('doc_use_cases')} \u00B7 ${domains.length} ${T('doc_domains')}${mode ? ` \u00B7 ${T('doc_quality_mode')}: ${modeLabel}` : ''}`,
-    generatedBy, logo, vibe, // C28 (REQ-572): the person's logo (data URL) and wording guide
+    generatedBy, logo, vibe, includeInfographic: includeInfographic !== false, layout, // C28 (REQ-572): the person's logo (data URL) and wording guide
     value: {
       total: { amount: docModel.total.amount, currency, text: docModel.total.text }, nWith: withValue.length, nWithout: ranked.length - withValue.length,
       byDomain: domains.map((d) => ({ index: d.index, name: d.name, ...d.value })), top: valueTop,
