@@ -4205,7 +4205,7 @@ app.get('/api/inspire/log', requireToken, async (req, res) => {
     // run_id reads the build-stage log of one implement run (log_implement_<run_id>.log); without it the session's live log.
     const runId = req.query.run_id === undefined ? '' : String(req.query.run_id);
     if (runId && !/^\d{1,19}$/.test(runId)) return res.status(400).json({ error: 'run_id must be numeric.' });
-    const logPath = liveLogPath(`${catalog}.${schema}`, rows[0].business_name, session_id, runId);
+    const logPath = liveLogPath(`${catalog}.${schema}`, rows[0].business_name, session_id, runId, req.query.plan_id === undefined ? '' : String(req.query.plan_id));
     const got = await readLogTail(req.dbHost, req.dbToken, logPath);
     if (got.status === 404) return res.json({ log_path: logPath, found: false, text: '', truncated: false, size: 0 });
     if (got.status !== 200) {

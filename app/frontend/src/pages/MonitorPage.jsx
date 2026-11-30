@@ -68,15 +68,16 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   // REQ-592: the prompt-cache line of this session (null: no ledger rows, no line); a failed read leaves the line off.
   const [promptCache, setPromptCache] = useState(null);
   const [planRunId, setPlanRunId] = useState(null);
+  const [planId, setPlanId] = useState('');
   const actRunId = runId || planRunId;
   useEffect(() => {
     if (!sessionId || showcase || !inspireDatabase || !warehouseId) { setPromptCache(null); return undefined; }
     let alive = true;
-    const read = () => sessionRead(sessionId, { token, databricksHost, inspireDatabase, warehouseId }).then((r) => { if (alive) { setPromptCache(r.cache); setPlanRunId(r.jobRunId); } }).catch(() => {});
+    const read = () => sessionRead(sessionId, { token, databricksHost, inspireDatabase, warehouseId, runId }).then((r) => { if (alive) { setPromptCache(r.cache); setPlanRunId(r.jobRunId); setPlanId(r.planId); } }).catch(() => {});
     read();
     const timer = setInterval(read, 30000);
     return () => { alive = false; clearInterval(timer); };
-  }, [sessionId, showcase, inspireDatabase, warehouseId, token, databricksHost]);
+  }, [sessionId, runId, showcase, inspireDatabase, warehouseId, token, databricksHost]);
   const [sent, setSent] = useState('');
   const [again, setAgain] = useState({ busy: false, error: '' });
   const [runPhase, setRunPhase] = useState(PHASE_PENDING);
@@ -560,7 +561,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
         {!showcase && actRunId && (runInfo || planRunId) && (isPending || isRunning) && (
           <StopRunControl runId={actRunId} business={session?.business_name} apiFetch={apiFetch} open={stopOpen} onClose={() => setStopOpen(false)} onVerdict={setStopAllowed} />
         )}
-        {!showcase && <RunLogPanel inspireDatabase={inspireDatabase} warehouseId={warehouseId} sessionId={session?.session_id || sessionId} apiFetch={apiFetch} open={logOpen} onOpenChange={setLogOpen}
+        {!showcase && <RunLogPanel inspireDatabase={inspireDatabase} warehouseId={warehouseId} sessionId={session?.session_id || sessionId} planId={planId} apiFetch={apiFetch} open={logOpen} onOpenChange={setLogOpen}
           fallbackText={(steps || []).map((r) => [r.last_updated, aiWording(r.stage_name), aiWording(r.message)].filter(Boolean).join('  ')).join('\n')} />}
 
         {/* Latest activity line */}

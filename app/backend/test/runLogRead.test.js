@@ -83,3 +83,12 @@ test('a first-run database with no session table answers starting (REQ-593 C6, w
   assert.equal(got.data.starting, true);
   assert.doesNotMatch(got.text, /TABLE_OR_VIEW_NOT_FOUND|SELECT/);
 });
+
+test('RC5-RUN-03: plan_id reads the log file of that plan run, so two runs of one session do not share a log', async () => {
+  const PLAN_LOG = '/Volumes/main/inspire/vol_root/logs/Acme_Bank/session_1001/log_plan_plan-A.log';
+  S.reset({ sessionLaunchers: { 1001: ME }, sessionBusiness: { 1001: 'Acme Bank' }, files: { [LOG]: 'other run\n', [PLAN_LOG]: 'plan run\n' } });
+  const got = await S.request('GET', `${path()}&plan_id=plan-A`, { person: ME });
+  assert.equal(got.status, 200, got.text);
+  assert.equal(got.data.log_path, PLAN_LOG);
+  assert.equal(got.data.text, 'plan run\n');
+});

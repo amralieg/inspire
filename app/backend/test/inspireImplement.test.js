@@ -547,6 +547,10 @@ test('live log paths stay inside the inspire volume and lines keep the use-case 
     '/Volumes/main/inspire/vol_root/logs/Acme/session_42/log_implement_111122223333444.log');
   assert.equal(liveLogPath('main.inspire', 'Acme', '42', 111122223333444),
     '/Volumes/main/inspire/vol_root/logs/Acme/session_42/log_implement_111122223333444.log');
+  // RC5-RUN-03: a planned Discover run reads its own file, named by the same file-safe plan token the agent uses
+  assert.equal(liveLogPath('main.inspire', 'Acme', '42', '', 'plan-A'), '/Volumes/main/inspire/vol_root/logs/Acme/session_42/log_plan_plan-A.log');
+  assert.equal(liveLogPath('main.inspire', 'Acme', '42', '', 'plan/B'), '/Volumes/main/inspire/vol_root/logs/Acme/session_42/log_plan_plan_B.log');
+  assert.equal(liveLogPath('main.inspire', 'Acme', '42', '', ''), '/Volumes/main/inspire/vol_root/logs/Acme/session_42/log.log');
   for (const runId of [null, undefined, '', '{{job.run_id}}', '12a', '../x', '1'.repeat(20)]) {
     assert.equal(liveLogPath('main.inspire', 'Acme', '42', runId), '/Volumes/main/inspire/vol_root/logs/Acme/session_42/log.log', String(runId));
   }
