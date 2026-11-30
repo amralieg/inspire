@@ -181,9 +181,12 @@ test('REQ-593 L7g: Update the live App that waits for access shows the panel', a
       if (renamed) rows.push({ id: 'N01-U01', session_id: 42, use_case: 'Predict churn', Name: renamed, original_name: 'Predict churn', user_use_case_name: renamed });
       await route.fulfill({ response, json: { ...body, usecases: renamed ? rows : body.usecases } });
     });
+    await page.route(/\/api\/inspire\/implement\/history\?/, async (route) => {
+      if (log.submits < 1) return route.fallback();
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ history: [] }) });
+    });
     await page.route('**/api/inspire/implement/submit', async (route) => {
       log.submits += 1;
-      if (log.submits > 1) return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'Retry refused by the server.' }) });
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(WAITING) });
     });
   };
@@ -203,8 +206,7 @@ test('REQ-593 L7g: Update the live App that waits for access shows the panel', a
     await until(() => log.submits === 1, 'one build submitted');
     const box = await assertPanel(page);
     await box.getByRole('button', { name: 'Try again', exact: true }).click();
-    await until(() => log.submits === 2, 'Try again posts again');
-    await page.getByText(/Retry refused by the server/).first().waitFor({ timeout: 15000 });
+    await page.getByText(/no built App to update/).first().waitFor({ timeout: 15000 });
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
