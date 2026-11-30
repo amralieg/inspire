@@ -10,6 +10,7 @@ import { useCaseKindView, KIND_INFORMATIONAL_LABEL } from '../useCaseKind.js';
 import { moneyText } from '../valueWizard.js';
 import { labelsFrom } from './docLabels.js';
 import { storyFrom } from './storyParts.js';
+import { fit } from './docStyles.js';
 import { buildDocModel, isRtl, STORY_NOT_APPROVED } from './docModel.js';
 import { plainDocText, plainBusiness, plainCamel } from './docText.js';
 import { displayId } from '../../../../shared/useCaseId.mjs';
@@ -228,7 +229,30 @@ export const DOC_COLORS = {
   sand2: 'EFE7D6', sand3: 'FAF7F0', coral: 'B83E27', coral_soft: 'F3C9BD', gold: 'C9A24B', gold_ink: '3A2B06', gold_dark: '8A6A1F', gold_text: 'E9CF8C', muted: '56616B',
   grey: '5A656F', line: 'E4DCCB', green: '167A42', amber: '9A5F0C', red: 'D1495B', wine: '9B2C3B', white: 'FFFFFF', night: '102A2A', body: '3A454E',
   body2: '2B353F', body3: '4A5560', ice: 'EEF6F4', note: 'FFF4EC', note_line: 'F6D6C6', note_ink: '8A3D26', note_dark: '6E2D18',
+  page: 'FFFFFF', on_teal: 'FFFFFF', hero_a: '0B4642', hero_b: '0F5E5A', hero_c: '13746E', // page: the page and card ground; on_teal: text on an accent fill; hero_*: the cover and closing gradient
 };
+const DEFAULT_COLORS = { ...DOC_COLORS };
+// RC3-W4b-01: the palette above is the Inspire original Light look. Any other wizard theme (the Dark mode, or another design's tokens and accents) re-derives
+// every key from the theme's page, ink, muted and three accents (docStyles.resolveTheme); the original Light theme returns {} and so stays byte-identical.
+const mix = (a, b, w) => { const c = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const [x, y] = [c(a), c(b)];
+  return x.map((v, i) => Math.round(v + (y[i] - v) * w).toString(16).padStart(2, '0')).join('').toUpperCase(); };
+export function agentPalette(t) {
+  if (!t || (t.design === 'original' && t.mode === 'light' && t.paletteId === 'databricks')) return {};
+  const dk = t.mode === 'dark'; const [a0, a1, a2] = t.accents; const W = '#FFFFFF';
+  const teal = a0; const heroB = dk ? mix(t.bg, teal, 0.4) : a0.slice(1);
+  return { page: t.bg.slice(1), ink: t.ink.slice(1), muted: t.muted.slice(1), grey: t.muted.slice(1), body: mix(t.ink, t.bg, 0.18), body2: mix(t.ink, t.bg, 0.1), body3: mix(t.ink, t.bg, 0.28),
+    sand: mix(t.bg, t.ink, 0.06), sand2: mix(t.bg, t.ink, 0.11), sand3: mix(t.bg, t.ink, 0.03), line: mix(t.bg, t.ink, 0.2), ice: mix(t.bg, teal, 0.1),
+    teal: teal.slice(1), teal_mid: mix(teal, W, 0.12), teal_dark: dk ? mix(teal, W, 0.25) : mix(teal, '#000000', 0.3),
+    hero_a: dk ? mix(t.bg, teal, 0.12) : mix(teal, '#000000', 0.3), hero_b: heroB, hero_c: dk ? mix(t.bg, teal, 0.55) : mix(teal, W, 0.12), night: dk ? mix(t.bg, teal, 0.12) : mix(teal, '#000000', 0.3),
+    mint: mix(W, teal, 0.12), mint2: mix(W, teal, 0.25), mint3: mix(W, teal, 0.18), coral: a1.slice(1), gold: a2.slice(1), gold_dark: a2.slice(1), gold_ink: dk ? t.bg.slice(1) : 'FFFFFF',
+    note: mix(t.bg, a1, 0.1), note_line: mix(t.bg, a1, 0.25), note_ink: a1.slice(1), note_dark: a1.slice(1), on_teal: dk ? t.bg.slice(1) : 'FFFFFF',
+    ...(dk ? Object.fromEntries(['green', 'amber', 'red', 'wine'].map((k) => [k, fit(`#${DEFAULT_COLORS[k]}`, [t.bg]).slice(1)])) : {}) };
+}
+// The agent palette in force for fn (the PDF pages and the deck are drawn synchronously, so nothing else reads it meanwhile).
+export function withDocTheme(theme, fn) {
+  Object.assign(DOC_COLORS, DEFAULT_COLORS, agentPalette(theme));
+  try { return fn(); } finally { Object.assign(DOC_COLORS, DEFAULT_COLORS); }
+}
 export const DOC_BRAND = { wordmark: 'Databricks Inspire AI', maker: 'Databricks', product: 'Inspire AI' };
 export const DOC_TYPE_SCALE = { numeral: 60, hero: 44, display: 36, title: 28, card_title: 24, heading: 16, lead: 14, body: 12, small: 11, label: 10, micro: 8.6 };
 export const DOC_PDF_PX_PER_PT = 0.86;
@@ -383,7 +407,7 @@ const byDomain = (list) => {
 
 // _document_model + _doc_presentation for the App: the run's use cases (raw records) and their values (docValues contract).
 // translated: the translate route's answer for a second language (labels under agent|<key>, data under <id>|name and so on).
-export function buildAgentModel({ businessName, useCases, values, summary, foundations, language = 'English', translated = null, date, groups, groupLabelKey = 'doc_domain_label', options = {}, logo = null, vibe = '', includeInfographic = true, layout = 'infographic' }) {
+export function buildAgentModel({ businessName, useCases, values, summary, foundations, language = 'English', translated = null, date, groups, groupLabelKey = 'doc_domain_label', options = {}, logo = null, vibe = '', includeInfographic = true, layout = 'infographic', theme = null }) {
   const labels = translated ? agentLabelsFrom(translated) : {};
   const T = (key, v) => agentText(labels, key, { ...tiers, ...v });
   const tiers = { lowest: 'Ultra Low', highest: 'Ultra High', medium: 'Medium', high: 'High', ultra: 'Ultra High', min_score: 8 };
@@ -464,7 +488,7 @@ export function buildAgentModel({ businessName, useCases, values, summary, found
       ['doc_step_schedule', 'doc_step_schedule_body'], ['doc_step_measure', 'doc_step_measure_body']].map(([a, b]) => [T(a), T(b)]),
     disclaimerTitle: T('pdf_disclaimer_title'), disclaimer: ['doc_method_1', 'doc_disclaimer_ai', 'doc_disclaimer_figures', 'disclaimer', 'value_disclaimer'].map((k) => T(k)),
     closingSummary: `${ranked.length} ${T('doc_use_cases')} \u00B7 ${domains.length} ${T('doc_domains')}${mode ? ` \u00B7 ${T('doc_quality_mode')}: ${modeLabel}` : ''}`,
-    generatedBy, logo, vibe, includeInfographic: includeInfographic !== false, layout, // C28 (REQ-572): the person's logo (data URL) and wording guide
+    generatedBy, logo, vibe, includeInfographic: includeInfographic !== false, layout, theme, // C28 (REQ-572): the person's logo (data URL) and wording guide
     value: {
       total: { amount: docModel.total.amount, currency, text: docModel.total.text }, nWith: withValue.length, nWithout: ranked.length - withValue.length,
       byDomain: domains.map((d) => ({ index: d.index, name: d.name, ...d.value })), top: valueTop,

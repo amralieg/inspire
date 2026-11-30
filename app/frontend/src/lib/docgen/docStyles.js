@@ -36,7 +36,7 @@ function darken(hex, backgrounds) {
   return '#000000';
 }
 // The nearer of lift and darken: a brand colour is fitted to the backgrounds it sits on, whichever way they lie.
-const fit = (hex, backgrounds) => {
+export const fit = (hex, backgrounds) => {
   const up = lift(hex, backgrounds); const down = darken(hex, backgrounds);
   const ok = (c) => backgrounds.every((bg) => contrastRatio(c, bg) >= MIN_CONTRAST);
   if (ok(up) !== ok(down)) return ok(up) ? up : down;
