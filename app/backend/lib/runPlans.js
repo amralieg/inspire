@@ -177,11 +177,14 @@ function createRunPlans(deps) {
     const sessions = [...new Set(all.map((r) => r.session_id))];
     for (const session of sessions) {
       const mine = all.filter((r) => r.session_id === session);
-      let free = MAX_RUNNING - mine.filter((r) => r.status === 'running').length;
-      for (const row of mine.filter((r) => r.status === 'queued')) {
+      // The free slots launch together: each launch labels its tables first, so one after the other made the run ids wait for the sum (RC6-DIS-02).
+      // A failed launch frees its slot, so the next round fills it; a busy platform (the row stays queued) ends the session's pass.
+      for (let batch = mine.filter((r) => r.status === 'queued'); batch.length;) {
+        const free = MAX_RUNNING - mine.filter((r) => r.status === 'running').length;
         if (free <= 0) break;
-        if (await launchOne(ctx, row) === 'busy') break;
-        if (row.status === 'running') free -= 1;
+        const got = await Promise.all(batch.slice(0, free).map((row) => launchOne(ctx, row)));
+        if (got.includes('busy')) break;
+        batch = mine.filter((r) => r.status === 'queued');
       }
     }
     return all;
