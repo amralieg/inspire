@@ -1,7 +1,6 @@
 import ProjectionChart from '../value/ProjectionChart.jsx';
 import { moneyText, totalText } from '../../lib/valueWizard.js';
-import { DEFAULT_RAMP } from '../../lib/valueStory.js';
-import { chartSetOf, ragOf } from '../../lib/valueModel.js';
+import { chartSetOf, ragOf, rampShares } from '../../lib/valueModel.js';
 
 const DOT = { green: 'bg-ok', amber: 'bg-warning', red: 'bg-error' };
 const TITLE = { loss_curve: 'Losses over 3 years, with and without', ramp_curve: 'Revenue ramp over 3 years', cost_waterfall: 'Cost steps down to the total', parts_bars: 'What makes the yearly total' };
@@ -16,8 +15,8 @@ function Curve({ kind, ys, ys2, label, label2 }) {
   const max = Math.max(...ys, ...(ys2 || []), 1);
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="h-12 w-full">
-      <path d={line(ys, max)} fill="none" stroke="currentColor" strokeWidth="2" className="text-error" style={move} data-curve={kind} />
-      {ys2 && <path d={line(ys2, max)} fill="none" stroke="currentColor" strokeWidth="2" className="text-ok" style={move} aria-label={label2} />}
+      <path d={line(ys, max)} fill="none" stroke="currentColor" strokeWidth="2" className="text-error-fg" style={move} data-curve={kind} />
+      {ys2 && <path d={line(ys2, max)} fill="none" stroke="currentColor" strokeWidth="2" className="text-ok-fg" style={move} aria-label={label2} />}
     </svg>
   );
 }
@@ -28,7 +27,7 @@ export default function ValueCharts({ plan, answers, yearly, range, wide = false
   if (!parts.length) return null;
   const currency = yearly?.total?.unit || answers?.currency;
   const total = Number(yearly.total?.amount);
-  const ramp = (answers?.economics?.ramp_pct || DEFAULT_RAMP).map((r) => Number(r) / 100);
+  const ramp = rampShares(answers?.economics);
   const top = parts.reduce((a, p) => (p.amount > a.amount ? p : a), parts[0]);
   const max = Math.max(...parts.map((p) => Math.abs(Number(p.amount))), 1);
   let run = 0;

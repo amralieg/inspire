@@ -188,7 +188,7 @@ export const AGENT_VALUE_EN = {
   value_none: 'Value not calculated yet', value_calculated: 'Calculated from the saved value answers', value_estimated: 'Estimated by Inspire from the run',
   value_mostly: 'mostly from {driver} ({share}%)', value_note_body: 'Estimated value, not a promised value. Your business value team must validate it.',
   value_kicker: 'Value', value_title: 'Value at stake', value_lead: 'The yearly value of the use cases in this catalog, by domain and by use case. {with} of {total} use cases have a value.',
-  value_produced: 'How this portfolio was produced', value_produced_body: '{hours} hours of consultant work, about {amount}.', value_total: 'Total value per year', value_with: 'Use cases with a value', info_value_n: '{with} of {total} use cases have a value', value_domains: 'Domains with a value', value_per_domain: 'Value per domain',
+  value_produced: 'How this portfolio was produced', value_produced_body: '{hours} hours of consultant work, about {amount}.', value_total: 'Total value per year', value_with: 'With a value', info_value_n: '{with} of {total} use cases have a value', value_domains: 'Domains with a value', value_per_domain: 'Value per domain',
   value_top: 'Top use cases by value', value_without: 'Use cases without a value', value_year: 'Value a year', value_status: 'Basis',
   value_calculated_short: 'Calculated', value_estimated_short: 'Estimated', value_other_currency: 'Values in another currency are not added to the total: {list}.',
   doc_purpose_kicker: 'About this catalog', doc_purpose_title: 'What this catalog is for', doc_domains_list_kicker: 'The portfolio', doc_domains_list_title: 'Business domains',

@@ -35,6 +35,7 @@ const NOT_WALKED = {
   'POST /api/grouping/profile': 'reads the use case table with the person token only and changes nothing; the grouping route tests walk it',
   'POST /api/money/currency-rates': 'reads the currencies of a use case table and their rates with the person’s own sign-in and changes nothing; no non-owner harness row walks it yet, and the route samples prove the sign-in refusal',
   'POST /api/money/describe-value': 'turns a description into a value rule with a chat model the person can use, changes nothing; no non-owner harness row walks it yet, and the route samples prove the sign-in refusal',
+  'GET /api/inspire/value/marketplace': 'reads the Marketplace listings and installations with the request token and changes nothing; r594_valueKinds.test.js proves the listing and access rules',
   'GET /api/inspire/value/yearly': 'reads the ledger, specs and source tables with the App\u2019s service principal and changes nothing; valueYearlyRoutes.test.js drives it through the fake warehouse',
   'POST /api/inspire/value/estimate': 'reads one sample of a use case table with the App\u2019s service principal and changes nothing; valueYearlyRoutes.test.js drives it, including the 400 and 422 refusals',
   'POST /api/inspire/value/case-plan': 'reads the use case table once, grouped, with the App\u2019s service principal and changes nothing; valueCasePlanRoutes.test.js drives it, including the model-refused fallback',
