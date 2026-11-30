@@ -19,3 +19,9 @@ test('a confirmed-ok live check ignores the kept refusal', () => {
   const b = outputBlocks({ apps: true }, { app: { ok: true } }, {}, null, null);
   assert.ok(!b.app);
 });
+
+// RC2-W5-01: the footer line shows on every step, so it names no step (Standard has no Data step).
+test('the samples refusal line names no step', async () => {
+  const { SAMPLES_REFUSED_REASON } = await import('../src/lib/implementWizard.js');
+  assert.doesNotMatch(SAMPLES_REFUSED_REASON, /\bstep\b/i);
+});
