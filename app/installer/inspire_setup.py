@@ -795,6 +795,29 @@ def _scope_refused(status_code, text):
     return status_code in (400, 403) and ("scope" in words or "user authorization" in words or "user_api_scopes" in words)
 
 
+BUILDER_SP_NAME = "Inspire builder"
+
+
+def ensure_builder_service_principal(api, api_get):
+    """REQ-593: the one service principal every build runs as. Found by display name, created when missing; returns (id, applicationId)."""
+    base = "/api/2.0/preview/scim/v2/ServicePrincipals"
+    found = api_get(f'{base}?filter=displayName eq "{BUILDER_SP_NAME}"').get("Resources") or []
+    if not found:
+        resp = api("POST", base, {"displayName": BUILDER_SP_NAME, "active": True})
+        if resp.status_code >= 400:
+            raise RuntimeError(resp.text[:200])
+        found = [resp.json()]
+    return found[0].get("id", ""), found[0].get("applicationId", "")
+
+
+def allow_builder_run_as(api, builder_id, app_sp_app_id):
+    """The App's service principal may set a job's run_as to the builder (CAN_USE, the servicePrincipal.user role)."""
+    resp = api("PATCH", f"/api/2.0/permissions/service-principals/{builder_id}",
+               {"access_control_list": [{"service_principal_name": app_sp_app_id, "permission_level": "CAN_USE"}]})
+    if resp.status_code >= 400:
+        raise RuntimeError(resp.text[:200])
+
+
 def _create_app(api, app_name, description, scopes):
     body = {"name": app_name, "description": description}
     resp = api("POST", "/api/2.0/apps", dict(body, user_api_scopes=scopes) if scopes else body)
@@ -1283,6 +1306,13 @@ def step_create_app_and_find_sp(ctx):
 
     app_yaml_path = f"{source_folder}/app.yaml"
     release_env = {"INSPIRE_RELEASE_TAG": ctx["RELEASE_TAG"]} if ctx.get("RELEASE_TAG") else {}
+    try:
+        builder_id, builder_app_id = ensure_builder_service_principal(api, api_get)
+        release_env["INSPIRE_BUILDER_SP_ID"] = builder_app_id
+        print(f"Builder service principal: {BUILDER_SP_NAME} ({builder_app_id})")
+    except Exception as exc:
+        builder_id = ""
+        print(f"  ⚠️ Could not create the {BUILDER_SP_NAME} service principal (an admin creates it): {_error_words(exc)}")
     data_env = {**installer_data_catalog_env(ctx.get("DATA_CATALOGS"), ctx.get("DATA_ALL_PICKED", False)),
                 **granted_catalog_env(ctx.get("DATA_CATALOGS"), catalog)}
     wanted_yaml = write_app_yaml_deploy(app_yaml_path, inspire_db, warehouse_id, notebook_path, sp_name, ctx.get("ASSETS_PATH"),
@@ -1391,6 +1421,12 @@ def step_create_app_and_find_sp(ctx):
         print(f"    Then: GRANT USE CATALOG ON CATALOG `{catalog}` TO `<applicationId>`")
     else:
         print(f"\n✅ Runtime SP applicationId: {new_sp_app_id}")
+        if builder_id:
+            try:
+                allow_builder_run_as(api, builder_id, new_sp_app_id)
+                print(f"  {BUILDER_SP_NAME}: the App may run builds as it ✅")
+            except Exception as exc:
+                print(f"  ⚠️ The App may not run builds as {BUILDER_SP_NAME}: {_error_words(exc)}")
 
     ctx["app_url"] = app_url
     ctx["NEW_SP_APP_ID"] = new_sp_app_id

@@ -855,7 +855,7 @@ function registerImplementRoutes(app, deps) {
     // catalog_check=1: the only real caller, the Review offer in ImplementWizard.jsx, always sends it. Without it the route answers from the
     // Lakebase API alone, as before RC6-C-04, so the plain API check (and its route test of one Databricks call) is unchanged.
     if (got.ok && q(req, 'catalog_check')) {
-      // RC6-C-04b: startVersion launches the build job with the App's service principal token (triggerInspireNotebookJob sets no run_as), and the
+      // RC6-C-04b: startVersion launches the build job with the App's service principal token (REQ-593: with run_as the Inspire builder once INSPIRE_BUILDER_SP_ID is set, which this probe does not yet follow, NEED L7b), and the
       // notebook creates IMPLEMENT_LAKEBASE_CATALOG as the job's identity, so that principal is probed, with its own token.
       const token = await appTokenOf(req);
       const me = token ? await appIdentity(req, token) : { id: '', groups: [] };
@@ -1892,7 +1892,20 @@ function registerImplementRoutes(app, deps) {
     };
   }
 
-  async function startVersion(req, { sid, warehouseId, inspire_database, catalog, schema, spec: planned, useCaseId, session, plan, person, warnings: noted = [], warningDetails = [], rebuildAsIs = false }) {
+  // REQ-593: the person grants the one Inspire builder SELECT on each use case table with their own token; a table they cannot grant is
+  // returned with its owner, to be requested, and the build waits for it. The builder id is written into the App env by the installer.
+  async function builderGrants(req, warehouseId, builder, tables) {
+    const token = P.forwardedTokenOf(req);
+    const pending = await mapLimit(tables, HISTORY_ROW_CONCURRENCY, async (table) => {
+      const failed = token ? (await runPersonGrants(req, token, warehouseId, [I.grantSql({ privilege: 'SELECT', level: 'table', object: table }, builder)])).failed : ['no sign-in'];
+      if (!failed.length) return null;
+      const rows = await accessRowsOf(req, await appTokenOf(req), warehouseId, table).catch(() => []);
+      return { table, owner: (I.accessPlan(table, rows).gaps[0] || {}).owner || '' };
+    });
+    return pending.filter(Boolean);
+  }
+
+  async function startVersion(req, { sid, warehouseId, inspire_database, catalog, schema, spec: planned, useCaseId, useCase, session, plan, person, warnings: noted = [], warningDetails = [], rebuildAsIs = false }) {
     I.refuseAppReadsBlocked(plan); // FX-52: never starts a build the App cannot read, Rebuild as is included
     if (!rebuildAsIs) I.refuseUnchanged(plan);
     const { spec, warnings: outputWarnings, moved } = await outputBeforeBuild(req, warehouseId, planned, useCaseId);
@@ -1915,6 +1928,11 @@ function registerImplementRoutes(app, deps) {
       const err = new Error('This run has no saved data sources, so Inspire cannot rebuild it. Start a new run from Start to get them.');
       err.statusCode = 400;
       throw err;
+    }
+    const builder = String(process.env.INSPIRE_BUILDER_SP_ID || '').trim();
+    if (builder && !spec.uninstall) {
+      const waiting = await builderGrants(req, warehouseId, builder, I.sourceTables(spec, I.useCaseTables(useCase)).filter((t) => !I.resultTableNameError(t, 'tables')));
+      if (waiting.length) return { session_id: sid, use_case_id: useCaseId, waiting_for_access: true, status: 'waiting for access', tables: waiting, warnings: [...noted, ...outputWarnings] };
     }
     const createdBy = person.username;
     const table = I.implementTableName(catalog, schema);
@@ -1947,6 +1965,7 @@ function registerImplementRoutes(app, deps) {
         useCaseIds: [useCaseId],
         useCaseName: spec.use_case_name,
         launchedBy: createdBy,
+        runAs: builder,
       });
     } catch (err) {
       const failed = I.implementStartFailedStatement(table, { ...version, message: `the MVP run could not start: ${err.message}` });

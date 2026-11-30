@@ -1029,7 +1029,7 @@ async function recordLaunchOrStop(host, token, record, cancelToken = token) {
   return { ...launch, warning: `Inspire started run ${record.runId} but could not record it, so Cancel and Run again may refuse it` };
 }
 
-async function triggerInspireNotebookJob(host, token, { params, notebook_path, cluster_id: askedClusterId, jobType = 'discovery', jobName: requestedJobName = '', useCaseIds = [], useCaseName = '', launchedBy = '', writeCheck = null, asker = null, scopePicks = undefined }) {
+async function triggerInspireNotebookJob(host, token, { params, notebook_path, cluster_id: askedClusterId, jobType = 'discovery', jobName: requestedJobName = '', useCaseIds = [], useCaseName = '', launchedBy = '', writeCheck = null, asker = null, scopePicks = undefined, runAs = '' }) {
   normalizeUseCasesQualityParams(params);
   // Discover has no Measure rule yet: it sends the reporting currency and today's rates (or the saved averages offline).
   // Implement sends its own rule's currency and rates from startVersion, so this only fills a Discover launch.
@@ -1122,6 +1122,7 @@ async function triggerInspireNotebookJob(host, token, { params, notebook_path, c
     }],
     ...inspireJobEnvironments(cluster_id),
     max_concurrent_runs: 1,
+    ...(runAs ? { run_as: { service_principal_name: runAs } } : {}),
   };
 
   let job_id;
