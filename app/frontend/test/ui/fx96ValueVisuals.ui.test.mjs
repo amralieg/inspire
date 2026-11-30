@@ -14,14 +14,14 @@ const PLAN4 = { ...PLAN, groups: [{ g: 'All', records_per_year: 8352, metrics: {
   drivers: [{ id: 'time_saved', label: 'Time saved', verb: 'REDUCE COST', on: true, why: 'Fewer hours.', asks: [
     dat('events_per_year', 'Times the task is done per year', 'count'), est('people', 'People who work on it each time', 'count', 1),
     est('hours_saved', 'Hours saved each time', 'hours', 1.8), est('cost_per_hour', 'Cost of one hour of work', 'money', 104)] }] };
-const mount = (app) => {
+const mount = (app, plan = PLAN4) => {
   app.post('/api/inspire/value/preview', (req, res) => {
     const i = req.body.answers.drivers.time_saved.inputs;
     const amount = 8352 * i.people * i.hours_saved * i.cost_per_hour;
     res.json({ yearly: { verb: 'REDUCE COST', period: 'Per Year', currency: 'USD', total: { unit: 'USD', amount }, estimated: true, calculated: false,
       parts: [{ id: 'time_saved', label: 'Time saved', amount, inputs: [{ id: 'events_per_year', value: 8352 }, ...Object.entries(i).map(([id, value]) => ({ id, value }))] }], case_noun: 'record', attribution_pct: 100 } });
   });
-  mountWizard({ planReply: { plan: PLAN4 } })(app);
+  mountWizard({ planReply: { plan } })(app);
 };
 const ready = (page) => page.waitForFunction(() => /\$\d/.test(document.querySelector('[data-kind-amount]')?.textContent || ''), null, { timeout: 15000 });
 
@@ -90,3 +90,14 @@ for (const [w, h] of [[1280, 800], [1440, 900]]) {
     } finally { await ui.close(); }
   });
 }
+
+test('V4 (REQ-594g): the total RAG dot reads the plausible range the AI review returned (plan.review.anchor)', async () => {
+  const plan = { ...PLAN4, review: { approved: true, amount: 50000, anchor: { low: 1000, high: 100000, typical: 50000 } } };
+  const { ui, card, page } = await openCard((app) => mount(app, plan));
+  try {
+    const dialog = await openWizard(page, card);
+    await goTo(dialog, 'driver:time_saved');
+    await ready(page);
+    assert.equal(await dialog.locator('[data-value-charts] [data-value-total]').getAttribute('data-rag'), 'red', 'about 1.56M a year is over twice the reviewed high of 100k');
+  } finally { await ui.close(); }
+});
