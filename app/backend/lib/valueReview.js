@@ -201,7 +201,7 @@ function savedReviewOf(answerRows, versionOf) {
   const row = (answerRows || []).find((r) => String(r.use_case_id) === RUN_REVIEW_ID);
   const got = row && versionOf(row).answers;
   const r = got && got.review;
-  return r && typeof r === 'object' && r.scales ? { ai_checked: Boolean(r.ai_checked), reason: text(r.reason, 300), scales: r.scales } : null;
+  return r && typeof r === 'object' && r.scales ? { ai_checked: Boolean(r.ai_checked), reason: text(r.reason, 300), scales: r.scales, plausibility: r.plausibility } : null;
 }
 
 module.exports = { RUN_SHARE, RUN_REVIEW_ID, runReviewMessages, runReviewFrom, reviewRun, savedReviewOf, REVIEW_ROUNDS, capOf, anchorMessages, anchorFrom, FACTOR_MIN, factorTopUpMessages, factorsWithTopUp, trendFrom, factorsFrom, reviewMessages, reviewFrom, onDriversOf, agrees, round2 };

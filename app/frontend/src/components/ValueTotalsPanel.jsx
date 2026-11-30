@@ -210,6 +210,8 @@ export function RunValueKinds({ value, className = '' }) {
 
 // FX-34 (W16 D2/D3/D9): one line for the value of a run, from the run value the server computes once (valueTotals.runValueOf).
 // The Start bars, the run card and the Review header all render it, so they cannot disagree.
+// REQ-594i: why the total may differ from the sum of the use cases (the run review sets plausibility).
+const PLAUSIBILITY_NOTE = { unchecked: 'Unchecked: no business size', scaled: 'Scaled to 10% of revenue' };
 export function RunValueTotal({ value, neutral = false }) {
   const totals = value?.totals || [];
   if (!totals.length) return <Badge data-run-value-state="not-calculated">Not calculated</Badge>;
@@ -219,6 +221,7 @@ export function RunValueTotal({ value, neutral = false }) {
     <span data-run-value-total="" data-run-value-state={calculated ? 'calculated' : 'estimated'} className={neutral ? 'text-text-primary' : calculated ? 'text-success-fg' : 'text-warning-fg'}>
       {totals.map((t) => moneyText(t.currency, t.amount)).join(' + ')}
       {value?.review && value.review.ai_checked === false && <span data-run-not-ai-checked="" className="ms-1 text-caption font-normal text-text-secondary">Not checked by AI</span>}
+      {PLAUSIBILITY_NOTE[value?.review?.plausibility] && <span data-run-plausibility={value.review.plausibility} className="ms-1 text-caption font-normal text-text-secondary">{PLAUSIBILITY_NOTE[value.review.plausibility]}</span>}
     </span>
   );
 }

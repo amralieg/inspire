@@ -174,3 +174,12 @@ test('(DOC-03, T-DOC-03) every design x Light/Dark x page: the page stylesheet p
     }
   }
 });
+
+test('REQ-594 L7: the value page has "How this portfolio was produced" with hours, amount and the rate line', () => {
+  const s = agentPdfPages(ARGS).find((p) => p.kind === 'value').svg;
+  const c = buildAgentModel(ARGS).value.consultant;
+  assert.equal(c.hours, 4 * 6 + 4 * 80 + 16);
+  assert.ok(s.includes('How this portfolio was produced'));
+  assert.ok(s.includes(`${c.hours} hours`) && s.includes(moneyText('USD', c.amount)));
+  assert.ok(s.includes('Typical rates; change them in Settings'));
+});

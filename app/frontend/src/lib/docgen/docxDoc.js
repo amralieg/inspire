@@ -150,6 +150,8 @@ export async function buildDocx(m, theme = {}, { chartPng, views } = {}) {
     execSummaryParas(m).forEach((p, i) => para(storyPick(m.story, `exec|${i}`, p)));
     picture('portfolio0', 'Value or use cases by business domain');
 
+    if (m.value.consultant) { para(m.value.consultant.title, { style: 'Heading2' }); para(m.value.consultant.line); para(m.value.consultant.rate); } // REQ-594k W4
+
     // Purpose and domains.
     para(LB('What this catalog is for'), { style: 'Heading1', pageBreak: true });
     purposeParas(m).forEach((p, i) => para(storyPick(m.story, `purpose|${i}`, p)));

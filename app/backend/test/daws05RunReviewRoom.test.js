@@ -38,3 +38,25 @@ test('the run review of a reasoning model has room for its answer, so the run is
     await srv.close();
   }
 });
+
+// REQ-594 L7: the reply carries the revenue bound and the plausibility next to the limit.
+test('the run-review reply passes bound and plausibility through, keeping limit', async () => {
+  const model = ({ path: p, body }) => {
+    if (!p.endsWith('/chat-new/invocations')) return undefined;
+    const kind = /^You anchor/.test(String(body.messages[0].content)) ? 'anchor' : 'run';
+    return [{ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(kind === 'anchor' ? ANCHOR : RUN) } }] }, 200];
+  };
+  const made = makeApp({ forwardedToken: 'person-tok', session: SESSION, columns: [], workspace: model, responses: ENDPOINTS,
+    statements: { __inspire_value_answers: (sql) => (sql.includes('ROW_NUMBER') ? { rows: [ROW] } : { rows: [] }) } });
+  const srv = await listen(made.app);
+  try {
+    const resp = await fetch(`${srv.url}/api/inspire/value/run-review`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-forwarded-email': 'p@example.com' },
+      body: JSON.stringify({ inspire_database: 'main.inspire', warehouse_id: 'wh1', session_id: '42' }) });
+    const data = await resp.json();
+    assert.equal(data.review.plausibility, 'within', JSON.stringify(data));
+    assert.deepEqual(data.review.bound, { basis: 'revenue', revenue: 200000000, amount: 20000000 });
+    assert.equal(data.review.limit, 20000000);
+  } finally {
+    await srv.close();
+  }
+});

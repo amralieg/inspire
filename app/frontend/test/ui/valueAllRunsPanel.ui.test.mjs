@@ -57,3 +57,10 @@ test('the all-runs panel has no per-run table; each run total lives in its run-v
   assert.match(none, /data-run-value-state="not-calculated"/);
   assert.match(none, /data-run-value-state="not-calculated"[^>]*text-neutral-fg[^>]*>Not calculated</);
 });
+
+test('REQ-594 L7: the run line says Unchecked: no business size or Scaled to 10% of revenue from the review plausibility', () => {
+  const line = (plausibility) => bundle.renderToStaticMarkup(bundle.createElement(bundle.RunValueLine, { value: value(2e6, 0, { review: { ai_checked: true, reason: '', plausibility } }) }));
+  assert.match(line('unchecked'), /Unchecked: no business size/);
+  assert.match(line('scaled'), /Scaled to 10% of revenue/);
+  assert.doesNotMatch(line('within'), /Unchecked|Scaled to/);
+});

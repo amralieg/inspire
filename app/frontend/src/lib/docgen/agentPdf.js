@@ -965,6 +965,8 @@ function valuePages(out, m, b) {
         h: 9 + Math.max(textH(u.title, F.small, CW * 0.345 - 12), textH(u.domain, F.small, CW * 0.16 - 12), textH(valued ? status : u.value.text, F.small, CW * 0.16 - 12)) };
     }),
   });
+  const c = v.consultant;
+  if (c) blocks.push(card(`<h4>${esc(c.title)}</h4><p>${esc(c.line)}</p><div class="vnote">${esc(c.rate)}</div>`, F.heading * 1.16 + 6 + textH(c.line, F.small, CW) + 8 + textH(c.rate, F.small, CW) + 13, 'gap'));
   if (v.top.length) { const t = tableHtml(tableOf(v.top, true)); blocks.push(card(`<h4>${esc(T('value_top'))}</h4>${t.html}`, F.heading * 1.16 + 6 + t.h + 13, 'gap')); }
   const notes = [];
   if (v.otherCurrency.length) notes.push(T('value_other_currency', { list: v.otherCurrency.join(', ') }));
