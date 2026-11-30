@@ -28,6 +28,7 @@ const W_ = (t, n) => { // about n words, ending where a sentence or clause ends:
   }
   return out.join(' ');
 };
+const nWords = (t) => String(t ?? '').split(/\s+/).filter(Boolean).length;
 const INDEX_ROWS = 12; // _DOC_PPTX_INDEX_ROWS
 const FOUNDATION_ROWS = 6; // _DOC_PPTX_FOUNDATION_ROWS
 const DECK_ALL = 15; // _DOC_TOP_LIMIT["deck_all"]: up to this many use cases, every one gets its slides
@@ -175,12 +176,15 @@ function contents(d, m) {
   d.header(s, m.T('doc_contents'));
   const T = m.T; const base = agentOutline(m); const at = base.findIndex((o) => o[0] === 'executive') + 1; // the PDF's contents: purpose and domains list follow the executive summary
   const outline = [...base.slice(0, at), ['purpose', T('doc_purpose_title'), T('doc_purpose_kicker')], ['domainslist', T('doc_domains_list_title'), `${m.domains.length} ${T('doc_domains')}`], ...base.slice(at)];
-  d.grid([0.6, CT, 12.13, CB - CT], outline.length, 3, 0.15, (i, x, y, w, h) => { // 3 columns: 12 entries fit 4 rows within 60 words
+  const subs = outline.reduce((n, o) => n + nWords(o[1]) + nWords(o[2]), 1) <= 60; // whole titles; the subtitles only when every one fits the 60-word slide
+  const rows = Math.ceil(outline.length / 3); const tw = (12.13 - 0.3) / 3 - 1.15; const th = (CB - CT - 0.15 * (rows - 1)) / rows - 0.2;
+  const size = Math.min(...outline.map((o) => pick(o[1], tw, subs ? th * 0.5 : th, [20, 18, 16, 14])));
+  d.grid([0.6, CT, 12.13, CB - CT], outline.length, 3, 0.15, (i, x, y, w, h) => { // 3 columns: 12 entries fit 4 rows
     const [, title, subtitle] = outline[i];
     d.rect(s, x, y, w, h, C.sand, { radius: 0.14 });
     d.badge(s, x + 0.2, y + (h - 0.7) / 2, 0.7, ACCENTS[i % ACCENTS.length], ICONS[i % ICONS.length]);
-    d.text(s, x + 1.05, y + 0.1, w - 1.15, h * 0.45, cut(title, 3), { size: 18, color: C.ink, bold: true, anchor: 'middle' });
-    d.text(s, x + 1.05, y + h * 0.55, w - 1.15, h * 0.35, cut(subtitle, 2).replace(/[,;:]$/, ''), { color: C.muted });
+    d.text(s, x + 1.05, y + 0.1, w - 1.15, subs ? h * 0.5 : h - 0.2, title, { size, color: C.ink, bold: true, anchor: 'middle' });
+    if (subs) d.text(s, x + 1.05, y + h * 0.6, w - 1.15, h * 0.3, subtitle, { color: C.muted });
   });
 }
 
@@ -283,7 +287,7 @@ const parseMoney = (t) => {
   return m ? Number(m[1].replace(/,/g, '')) * ({ K: 1e3, M: 1e6, B: 1e9 }[(m[2] || '').toUpperCase()] || 1) : 0;
 };
 
-// The use case slide header: rank badge and title.
+// The use case slide header: rank badge and title; returns the words it puts on the slide.
 function ucHead(d, s, v) {
   d.badge(s, CM, 0.3, 0.8, { elite: C.gold, coverage: C.coral }[v.kind] || C.teal, String(v.rank));
   d.text(s, 1.55, 0.2, W - CM - 1.55, 0.7, W_(v.title, 7), { size: 24, color: C.ink, bold: true, anchor: 'middle' });
@@ -291,6 +295,7 @@ function ucHead(d, s, v) {
   const pills = [[v.meetsBar, C.green, C.white], [v.star, C.gold, C.gold_ink], [v.coverage?.[0], C.coral, C.white], [v.notebook && `${d.m.T('doc_open_notebook')} ↗`, C.teal, C.white]].filter((q) => q[0]);
   const fit = Math.min(1, (W - CM - 1.55 - 0.1 * pills.length) / Math.max(1, pills.reduce((n, q) => n + chipW(q[0]), 0))); let x = 1.55;
   for (const [label, fill, color] of pills) { const w = chipW(label) * fit; d.chip(s, x, 0.95, w, label, fill, color); x += w + 0.1; }
+  return nWords([W_(v.title, 7), ...pills.map((q) => q[0])].join(' '));
 }
 
 // REQ-593 D3 D13: What, Why we do it, Benefit and Value, each part with its own graphic. 'infographic' (agent.layout, the default) is four columns
@@ -317,32 +322,28 @@ function useCaseInfo(d, m, v) {
   });
 }
 
-// REQ-593f: the details of one use case, the fields of the PDF card: statement, solution and business value, the facts and the Inspire Score.
-// A slide holds at most 60 words, so each text is cut to its first words and the whole card (every field, every list) is in the speaker notes.
-const cut = (t, n) => String(t ?? '').trim().split(/\s+/).slice(0, n).join(' ');
+// REQ-593f: the details of one use case: what the PDF card shows beside the info slide's parts (its scores, facts and value facts), each value whole.
+// The tiles follow the card order while the slide stays within 60 words; the whole card, with the info labels, is in the speaker notes.
 function useCaseDetail(d, m, v) {
   const s = d.new('uc_detail', v.title, { key: v.id });
-  ucHead(d, s, v);
-  const LW = 7.6; const RX = CM + LW + 0.25; const RW = W - CM - RX; const H = CB - CT;
-  v.narrative.slice(0, 3).forEach(([, label, value], i, all) => {
-    const gap = 0.2; const h = (H - gap * (all.length - 1)) / all.length; const y = CT + i * (h + gap); const accent = ACCENTS[i % ACCENTS.length];
-    d.rect(s, CM, y, LW, h, C.sand, { radius: 0.14 });
-    d.rect(s, CM, y, 0.1, h, accent);
-    d.text(s, CM + 0.35, y + 0.12, LW - 0.6, 0.4, label, { size: S.heading, color: accent === C.gold ? C.gold_ink : accent, bold: true });
-    d.text(s, CM + 0.35, y + 0.55, LW - 0.6, h - 0.7, W_(value, 7), { size: 18, color: C.ink });
+  const head = ucHead(d, s, v);
+  const T = m.T; const LABEL = { statement: T('info_why'), solution: T('info_what'), business_value: T('info_benefit') };
+  const all = [['id', v.id, [v.domain, v.subdomain].filter(Boolean).join(' · ')], ...v.metrics.filter((q) => ['inspire_score', 'priority_score'].includes(q[0])), ...v.facts, ...v.valueFacts.filter((f) => f[2].length).map(([k, l, items]) => [k, l, items.join('; ')])];
+  let budget = 60 - head; const tiles = [];
+  for (const f of all) { const n = nWords(f[1]) + nWords(f[2]); if (tiles.length < 12 && nWords(f[2]) <= 8 && n <= budget) { tiles.push(f); budget -= n; } }
+  while (tiles.length > 3 && tiles.length % 3 && (tiles.length > 8 || tiles.length % 2)) tiles.pop(); // full rows only: 3 or 2 columns, so the boxes line up
+  const cols = tiles.length <= 3 ? tiles.length : tiles.length % 3 ? 2 : 3; const rows = Math.ceil(tiles.length / cols); const gap = 0.2;
+  const tw = (CW - gap * (cols - 1)) / cols - 0.5; const vh = (CB - CT - gap * (rows - 1)) / rows - 0.7;
+  const size = Math.min(20, ...tiles.map((f) => pick(d.ltr(f[2]), tw, vh, [20, 18, 16, 14])));
+  d.grid([CM, CT, CW, CB - CT], tiles.length, cols, gap, (i, x, y, w, h) => {
+    const [, label, value] = tiles[i]; const accent = ACCENTS[i % ACCENTS.length];
+    d.rect(s, x, y, w, h, C.sand, { radius: 0.14 });
+    d.rect(s, x, y, 0.1, h, accent);
+    d.text(s, x + 0.3, y + 0.12, w - 0.5, 0.4, label, { color: accent === C.gold ? C.gold_ink : accent, bold: true });
+    d.text(s, x + 0.3, y + 0.55, w - 0.5, h - 0.7, d.ltr(value), { size, color: C.ink, bold: true });
   });
-  const score = v.metrics.find((q) => q[0] === 'inspire_score');
-  const rows = [...v.facts.filter((f) => ['sponsor', 'beneficiary', 'analytics_technique'].includes(f[0])), ...(score ? [score] : [])]; const rh = (H - 0.6) / Math.max(1, rows.length);
-  d.rect(s, RX, CT, RW, H, C.ice, { radius: 0.14 });
-  d.text(s, RX + 0.3, CT + 0.1, RW - 0.6, 0.35, v.id, { color: C.muted, bold: true }); // the id sits in the panel, clear of the ribbons
-  rows.forEach(([, label, value], i) => {
-    const y = CT + 0.5 + i * rh;
-    d.text(s, RX + 0.3, y, RW - 0.6, 0.4, label, { color: C.teal_dark, bold: true });
-    d.text(s, RX + 0.3, y + 0.45, RW - 0.6, rh - 0.55, d.ltr(cut(value, 3)), { size: 20, color: C.ink, bold: true });
-  });
-  const val = v.value;
-  s.addNotes([`${v.id} ${v.title}`, ...v.narrative.map(([, l, t]) => `${l}: ${t}`), ...v.facts.map(([, l, t]) => `${l}: ${t}`), ...v.metrics.map(([, l, t]) => `${l}: ${t}`),
-    ...v.valueFacts.map(([, l, items]) => `${l}: ${items.join('; ')}`), `${m.T('value_at_stake')}: ${val.text}`].join('\n'));
+  s.addNotes([`${v.id} ${v.title}`, ...v.narrative.map(([k, l, t]) => `${LABEL[k] || l}: ${t}`), ...v.metrics.map(([, l, t]) => `${l}: ${t}`), ...v.facts.map(([, l, t]) => `${l}: ${t}`),
+    ...v.valueFacts.map(([, l, items]) => `${l}: ${items.join('; ')}`), `${T('value_at_stake')}: ${v.value.text}`].join('\n'));
 }
 
 // REQ-561 / C26: the value story slide: the hero amount with its basis and the 3-year bars, the story, and the drivers as bars.
