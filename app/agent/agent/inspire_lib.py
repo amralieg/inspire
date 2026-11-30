@@ -16538,7 +16538,7 @@ def _inspire_measured_text(spec: dict, value: float, baseline: dict, currency) -
     name, column, table = (inspire_plain_text(spec.get(key)) for key in ("name", "column", "table"))
     window = f" in the {DatabricksInspire._kpi_baseline_window(baseline)}" if _inspire_kpi_window(baseline) else " across all data"
     return (f"{DatabricksInspire._format_baseline(value)}{' ' + currency if currency else ''} {name}{window}, "
-            f"from {column or 'rows'} in {table}")
+            f"from {column or 'rows'} in {implement_table_leaf(table)}")
 
 
 _INSPIRE_RATE_PHRASES = {"live": "converted at today's rate", "saved": "converted at saved average rate",
