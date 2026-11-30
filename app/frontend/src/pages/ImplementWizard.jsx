@@ -3708,18 +3708,18 @@ function Overlay({ title, uc, steps, stepsReady = true, step, part = null, reach
                 <X size={16} />
               </button>
             </div>
-            {stepsReady ? (<>
+            <>
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <ol aria-label="Steps" className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs">
+            <ol aria-label="Steps" data-step-bar-loading={stepsReady ? undefined : ''} className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs">
               {steps.map((item, i) => {
-                const label = <>{done[i] && <Check size={14} className="text-success-fg" aria-hidden="true" />}{i + 1}. {item.label}</>;
+                const label = <>{stepsReady && done[i] && <Check size={14} className="text-success-fg" aria-hidden="true" />}{i + 1}. {item.label}</>;
                 return (
                   <li
                     key={item.id}
-                    aria-current={i === step ? 'step' : undefined}
+                    aria-current={stepsReady && i === step ? 'step' : undefined}
                     className={`shrink-0 whitespace-nowrap rounded-full ${i === step ? 'bg-db-red-50 text-db-red-fg font-semibold' : i < step ? 'text-text-primary' : 'text-text-tertiary'}`}
                   >
-                    {onGo && i !== step && reach[i] ? (
+                    {stepsReady && onGo && i !== step && reach[i] ? (
                       <button type="button" data-step-go={item.id} onClick={() => onGo(item.id)} className="inline-flex items-center gap-1 px-1 py-1 rounded-full hover:underline glow-focus">{label}</button>
                     ) : (
                       <span className="inline-flex items-center gap-1 px-1 py-1" aria-disabled={i === step ? undefined : 'true'}>{label}</span>
@@ -3728,12 +3728,10 @@ function Overlay({ title, uc, steps, stepsReady = true, step, part = null, reach
                 );
               })}
             </ol>
-            {part && <p data-step-part="" className="shrink-0 text-xs text-text-secondary">Step {step + 1} of {steps.length} · part {part.at} of {part.of}</p>}
+            {stepsReady && part && <p data-step-part="" className="shrink-0 text-xs text-text-secondary">Step {step + 1} of {steps.length} · part {part.at} of {part.of}</p>}
             </div>
-            <span className="sr-only">Step {step + 1} of {steps.length}</span>
-          </>) : (
-            <BusyNote data-step-bar-loading="" className="text-xs text-text-tertiary" text="Loading the steps…" />
-          )}
+            {stepsReady && <span className="sr-only">Step {step + 1} of {steps.length}</span>}
+          </>
           </header>
       )}>
       {children}

@@ -314,7 +314,7 @@ test('a use case schema Inspire creates at the Results step passes every build c
   const creates = { builder: true, createsSchema: true };
   const got = I.outputAccess(NOT_CREATED, OWN, creates);
   assert.deepEqual([got.write.ok, got.grant.ok, got.app.ok], [true, true, true], JSON.stringify(got));
-  assert.match(got.write.detail, /^Inspire creates the schema main\._inspire_acme_n01_u01 for this use case at the Results step, so app-sp, the identity Inspire builds as, can create /);
+  assert.match(got.write.detail, /^Inspire creates the schema main\._inspire_acme_n01_u01 for this use case at the Results step, so Inspire can create /);
   assert.deepEqual(I.accessPlan(OWN, NOT_CREATED, '', creates).gaps, []);
   assert.deepEqual(I.accessPlan(OWN, NOT_CREATED, 'app-new', creates).grants.map((g) => [g.privilege, g.level]), [['USE SCHEMA', 'schema'], ['SELECT', 'table']]);
   assert.equal(I.modelAccess(NOT_CREATED, `${OWN}_model`, creates).ok, true);

@@ -1586,9 +1586,9 @@ function registerImplementRoutes(app, deps) {
         // REQ-418: the build runs as the App's service principal, which is the identity the use case schema is granted to.
         const builder = await loadBuilderPrincipal(req);
         const grant = I.useCaseSchemaBuilderGrant(catalog, schema, builder.applicationId || builder.userName);
-        const { failed } = grant ? await runPersonGrants(req, token, warehouseId, [grant]) : { failed: ['the identity Inspire builds as could not be read'] };
+        const { failed } = grant ? await runPersonGrants(req, token, warehouseId, [grant]) : { failed: ['Inspire could not read who it builds as'] };
         if (failed.length) {
-          warnings.push(`The identity Inspire builds as may not write to ${catalog}.${schema} until your data owner grants `
+          warnings.push(`Inspire may not write to ${catalog}.${schema} until your data owner grants `
             + `${I.USE_CASE_SCHEMA_BUILDER_PRIVILEGES} on it: ${failed.join('; ')}`);
           if (grant) permissions.push(PM.builderPermission(catalog, grant, builder.applicationId || builder.userName));
         }
