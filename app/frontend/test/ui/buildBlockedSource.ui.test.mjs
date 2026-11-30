@@ -25,3 +25,19 @@ test('RC5-BLD-04: the warning shows, no blocking section or GRANT box, and Build
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
+
+test('RC5-BLD-02: a refused plan check never opens Permission Required by itself', async () => {
+  const ui = await openUi('wizard', { me: { userName: OWNER, displayName: 'Owner' } });
+  const { page } = ui;
+  try {
+    let refused = 0;
+    await page.route('**/api/inspire/implement/plan**', async (route) => {
+      refused += 1;
+      await route.fulfill({ status: 403, json: { error: 'the build cannot read main.s.orders: builds run as the App app-x', app_unreadable: { tables: [{ table: 'main.s.orders' }] }, permissions: [{ principal: 'app-x', statements: ['GRANT SELECT ON TABLE main.s.orders TO `app-x`;'] }] } });
+    });
+    await goToStep(page, 'Review & build');
+    await until(async () => refused > 0, 'plan was refused');
+    await page.waitForTimeout(1000);
+    assert.equal(await page.locator('[data-permission-dialog]').count(), 0);
+  } finally { await ui.close(); }
+});
