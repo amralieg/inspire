@@ -91,3 +91,26 @@ test('REQ-593 W1: each choice of the find-or-choose step shows an icon (must-fai
     assert.equal(await step.locator('button[data-wiz-kind] svg').count(), 2);
   } finally { await ui.close(); }
 });
+
+const LONG = `shutterstock_free_sample_dataset_people_detection_200_high_res_images_metadata_${'x'.repeat(20)}`;
+test('RC2-W1-02: a 90+ character catalog name is cut with an ellipsis and a title, stays clear of the Access cell, and a click on the name expands it (must-fail on the base)', async () => {
+  const mount = (app) => {
+    app.get('/api/catalogs', (req, res) => res.json({ catalogs: [{ name: LONG, readable: false, inspire_readable: false }], truncated: false }));
+    app.get('/api/catalogs/:catalog/schemas', (req, res) => res.json({ schemas: [{ name: 'sales', full_name: `${req.params.catalog}.sales`, readable: true, inspire_readable: true }] }));
+  };
+  const ui = await openUi('wizStep', {}, '&step=data', { mount, ...withDraft({ dataChoice: 'choose' }) });
+  const { page } = ui;
+  try {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const step = page.locator('[data-wiz-step="data"]');
+    await step.getByRole('table').waitFor({ timeout: 15000 });
+    const name = step.locator('[data-grid-name]').first();
+    assert.ok(LONG.length >= 90);
+    assert.equal(await name.getAttribute('title'), LONG);
+    const n = await name.boundingBox();
+    const a = await step.getByRole('button', { name: /Request Access/ }).boundingBox();
+    assert.ok(n.x + n.width <= a.x, `name ends at ${n.x + n.width}, Access starts at ${a.x}`);
+    await name.click();
+    await step.getByText('sales', { exact: true }).waitFor({ timeout: 15000 });
+  } finally { await ui.close(); }
+});
