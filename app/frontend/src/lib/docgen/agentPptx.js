@@ -13,6 +13,7 @@ const S = { numeral: 60, hero: 44, display: 32, title: 28, card_title: 28, headi
 const CT = 1.5; const CB = 6.95; // content area top and bottom (the master keeps the footer below CB)
 const FONT = 'DM Sans'; const INK = '14263A'; // the template master (~/claude/template DECK_DESIGN_RULES.md, deck_helpers FONT)
 const ICONS = ['gear6', 'lightningBolt', 'upArrow', 'diamond', 'star5', 'cloud', 'heart', 'sun'];
+const LEAN = /^(on|of|to|in|for|by|with|at|from|about|the|a|an|as)$/i; // a word that needs what follows it: a cut never ends right after one
 const W_ = (t, n) => { // about n words, ending where a sentence or clause ends: whole sentences up to n words; a longer first sentence stops before its last clause word (, ; : that which so) within n words, with a full stop
   const out = []; let used = 0;
   for (const sent of String(t ?? '').trim().replace(/\s+/g, ' ').match(/(?:[^.!?]|[.!?](?!\s|$))+(?:[.!?]+(?=\s|$)|$)/g) || []) {
@@ -20,9 +21,9 @@ const W_ = (t, n) => { // about n words, ending where a sentence or clause ends:
     if (out.length && used + c > n) break;
     if (!out.length && c > n) {
       const w = q.split(' '); let k = 0; const lo = Math.max(5, Math.ceil(n / 2));
-      for (let i = lo; i <= Math.min(n, c - 1); i += 1) if (/[,;:]$/.test(w[i - 1]) || /^(that|which|so)$/.test(w[i])) k = i;
+      for (let i = lo; i <= Math.min(n, c - 1); i += 1) if (/[,;:]$/.test(w[i - 1]) || (/^(that|which|so)$/.test(w[i]) && !LEAN.test(w[i - 1]))) k = i;
       for (let i = n + 1; !k && i < c; i += 1) if (/[,;:]$/.test(w[i - 1])) k = i; // no clause end within n words: the first one after
-      for (let i = lo; !k && i < c; i += 1) if (/^(that|which|so|and|before)$/.test(w[i])) k = i;
+      for (let i = lo; !k && i < c; i += 1) if (/^(that|which|so|and|before)$/.test(w[i]) && !LEAN.test(w[i - 1])) k = i;
       out.push(k ? `${w.slice(0, k).join(' ').replace(/[,;:]$/, '')}.` : q); break;
     }
     out.push(q); used += c;

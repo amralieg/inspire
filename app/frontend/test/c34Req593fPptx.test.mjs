@@ -203,3 +203,13 @@ test('RC2-W4-10: the At a glance Value box reads "N of M use cases" and is the s
   const ig = agentPdfPages(ARGS).find((p) => p.kind === 'infographic');
   assert.ok(norm(ig.svg.replace(/<[^>]+>/g, ' ')).includes(norm(hit)), 'the PDF carries the same text');
 });
+
+// RC6-DOC-01: a long first sentence is cut at a clause that stands alone, never right after "on", "of", "to" ("...decision on.").
+test('(q) the slide never ends a part on a dangling preposition; every business section is in the notes', async () => {
+  const long = full('N09-U01', 'Sales', 'Demand', 'Rank accounts', { best_of_best: 'Y', best_of_best_rank: 1, best_of_best_score: 9.1, Solution: "This use case supports the Data Governance Officer's decision on which datasets to certify first across every domain." });
+  const ss = await slidesOf(await buildAgentPptx({ ...ARGS, useCases: [long], values: {} }));
+  const s = ss.find((x) => x.kind === 'uc_info' || x.kind === 'uc_card');
+  const part = s.runs[s.runs.findIndex((r) => r.trim() === 'Solution') + 1];
+  assert.ok(!/\b(on|of|to|in|for|the|a|by|with)\.$/i.test(part), `dangling end: ${part}`);
+  for (const f of ['Sponsor', 'Beneficiary', 'KPIs', 'Expected Key Results', 'Measures of Success', 'Financial Benefits', 'Non-Financial Benefits', 'Strategic Goals Alignment', 'Best of Best']) assert.ok(s.notes.includes(f), `notes have ${f}`);
+});

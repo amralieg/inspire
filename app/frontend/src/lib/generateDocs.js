@@ -130,7 +130,8 @@ export async function drawInfographic(useCase, { options = {}, theme = null, pos
 async function makeFile(file, m, theme, options, agent, net = {}) {
   if (file.kind === 'infographic') {
     // C28 (REQ-570): one infographic per use case, picked by the model (or the local picker), drawn with the dialog's orientation, style, theme, vibe and logo.
-    const drawn = await drawInfographic(agent.useCases[0], { options: { ...options, vibe: agent.vibe, logo: agent.logo }, theme, post: net.post, where: net.where, used: net.used, value: agent.values?.[trackingIdOf(agent.useCases[0])], labels: { why: agent.T('info_why'), what: agent.T('info_what'), benefit: agent.T('info_benefit'), value: agent.T('info_value'), notCalc: agent.T('info_not_calc') } });
+    const T = buildAgentModel(agent).T;
+    const drawn = await drawInfographic(agent.useCases[0], { options: { ...options, vibe: agent.vibe, logo: agent.logo }, theme, post: net.post, where: net.where, used: net.used, value: agent.values?.[trackingIdOf(agent.useCases[0])], labels: { why: T('info_why'), what: T('info_what'), benefit: T('info_benefit'), value: T('info_value'), notCalc: T('info_not_calc') } });
     return infographicPdf(m, theme, agent, svgToPng, drawn);
   }
   if (file.kind === 'pdf') {
