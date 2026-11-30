@@ -30,11 +30,11 @@ test('each choice has exactly one Recommended option, with a reason, picked from
   assert.equal(H.bestKpi([{ name: 'Churn rate' }], { record: { name: 'Revenue' } }), null, 'a tracked KPI not in the list is not recommended (must-exclude)');
   assert.equal(H.bestKpi([{ name: 'Churn rate' }], null), null, 'no tracked KPI shows no badge (must-exclude)');
   one(H.bestAppAccess(), ['user', 'sp']);
-  assert.equal(H.bestAppAccess().id, 'sp', 'with no personal column the App reads as its service principal (D-SL-11)');
+  assert.equal(H.bestAppAccess().id, 'user', 'with no personal column the App still defaults to per-user (REQ-599)');
   assert.equal(H.bestAppAccess({ personal: 'orders.email' }).id, 'user', 'a personal column recommends per-user (must-keep)');
-  assert.notEqual(H.bestAppAccess().id, 'user', 'a per-user App is never recommended without a personal column (must-exclude, D-SL-11)');
+  assert.notEqual(H.bestAppAccess().id, 'sp', 'the service principal is never the default, only an opt-in (REQ-599)');
   assert.equal(H.bestAppAccess({ personal: 'owner_email' }).id, 'user');
-  assert.equal(H.bestAppAccess({ inside: true }).id, 'sp', 'Inside Inspire reads as the App by default, the same rule as any App (D-SL-10B)');
+  assert.equal(H.bestAppAccess({ inside: true }).id, 'user', 'Inside Inspire follows the same per-user default as any App (REQ-599)');
   assert.equal(H.bestAppBackend, undefined, 'REQ-528: the App storage is not a choice, so nothing recommends one');
   assert.equal(H.bestRemoved, undefined, 'keeping a removed asset is the default, not a recommendation');
   one(H.bestVibePrevious(3), W.vibePreviousChoices(3, 4).map((c) => c.id));

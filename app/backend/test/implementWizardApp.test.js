@@ -34,8 +34,8 @@ test('the wizard offers exactly the App choices the backend and the App shell ac
   assert.deepEqual(w.APP_THEMES.map((t) => t.id), SHELL.themes);
   assert.deepEqual(w.APP_OPTIONS.map((o) => o.id), backend.IMPLEMENT_APP_OPTION_KEYS.filter((o) => o !== 'replace_edits'));
   assert.deepEqual(w.APP_ACCESS_CHOICES.map((c) => c.label), [
-    'Internal data: everyone sees the same rows',
     'Sensitive data: each person signs in as themselves (per-user)',
+    'Internal data: everyone sees the same rows',
   ]);
   assert.equal(w.APP_BACKEND_CHOICES, undefined, 'REQ-528: the storage is not a choice any more');
   for (const text of [...w.APP_ACCESS_CHOICES.flatMap((c) => [c.label, c.blurb]), w.APP_ACCESS_NOTE,
@@ -77,9 +77,9 @@ test('a new spec has the Genie Agent and App on and the dashboard and alert off,
   const fresh = w.defaultSpecFromUseCase(UC, {});
   assert.deepEqual(['dashboard', 'genie_space', 'app', 'alert'].map((k) => fresh.outputs[k]), [false, true, true, false], 'the dashboard starts off but stays a choice');
   assert.ok(w.IMPLEMENT_OUTPUTS.some((o) => o.id === 'dashboard') && w.IMPLEMENT_OUTPUTS.some((o) => o.id === 'alert'), 'Dashboard and Alert are still offered');
-  // REQ-418 (D-SL-11): the default identity is the App's service principal; per-user is a choice the person makes.
-  assert.equal(fresh.outputs.app_access, 'sp');
-  assert.equal(w.appBackendOf(fresh, { state: 'available' }), 'lakebase', 'a shared App in a workspace with Lakebase gets Lakebase by default');
+  // REQ-599: the default identity is per-user; the App's service principal is the opt-in.
+  assert.equal(fresh.outputs.app_access, 'user');
+  assert.equal(w.appBackendOf({ ...fresh, outputs: { ...fresh.outputs, app_access: 'sp' } }, { state: 'available' }), 'lakebase', 'a shared App in a workspace with Lakebase gets Lakebase by default');
   const perUser = { ...fresh, outputs: { ...fresh.outputs, app_access: 'user' } };
   assert.equal(w.appBackendOf(perUser, { state: 'available' }), 'delta', 'a per-user App reads Delta tables even where Lakebase is offered');
   assert.equal(w.appBackendOf(fresh, { state: 'absent' }), 'delta');
@@ -282,9 +282,9 @@ test('Edit of a version the old wizard saved gets every new App setting with its
   const w = await load();
   const fallback = w.defaultSpecFromUseCase(UC, { warehouseId: 'wh1', inspireDatabase: 'main.inspire' });
   const old = w.specFromLatest({ spec_version: 1, spec_json: { ...fallback, outputs: { dashboard: true, app: true, app_name: 'churn-desk' } } }, fallback);
-  assert.equal(old.outputs.app_access, 'sp', 'a version saved before the choice existed gets the default: the App service principal (REQ-418)');
+  assert.equal(old.outputs.app_access, 'user', 'a version saved before the choice existed gets the default: per-user (REQ-599)');
   const unpicked = w.specFromLatest({ spec_version: 1, spec_json: { ...fallback, outputs: { ...fallback.outputs, app_access: '' } } }, fallback);
-  assert.equal(unpicked.outputs.app_access, 'sp', 'a saved draft that never picked the access gets the default');
+  assert.equal(unpicked.outputs.app_access, 'user', 'a saved draft that never picked the access gets the default');
   const shared = w.specFromLatest({ spec_version: 1, spec_json: { ...fallback, outputs: { ...fallback.outputs, app_access: 'sp' } } }, fallback);
   assert.equal(shared.outputs.app_access, 'sp', 'a saved shared choice is kept');
   const perUser = w.specFromLatest({ spec_version: 1, spec_json: { ...fallback, outputs: { ...fallback.outputs, app_access: 'user' } } }, fallback);
