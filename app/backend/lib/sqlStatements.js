@@ -145,7 +145,7 @@ function createExecuteSql(dbFetch, { now = Date.now, sleep = (ms) => new Promise
 
     if (result.status?.state === 'FAILED') {
       const errMsg = result.status?.error?.message || 'SQL statement execution failed';
-      console.warn(`   ⚠️ SQL failed: ${errMsg.substring(0, 300)}`);
+      if (!(options && options.quietMissing && /TABLE_OR_VIEW_NOT_FOUND/.test(errMsg))) console.warn(`   ⚠️ SQL failed: ${errMsg.substring(0, 300)}`);
       // The statement reports FAILED with HTTP 200: its error_code (status.error.error_code) and sql_state are the structured fields.
       throw Object.assign(new Error(errMsg), { error_code: errorCodeOf(result.status?.error), sql_state: result.status?.sql_state || undefined });
     }
