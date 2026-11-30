@@ -51,7 +51,6 @@ export default function ScopeStep({ draft, setDraft, settings, apiFetch, onReady
       <details data-wiz-scope-advanced="" open={open} className="rounded-lg border border-border px-4 py-2">
         <summary onClick={(e) => { e.preventDefault(); setOpen((v) => !v); }} className="cursor-pointer text-sm font-semibold text-text-primary">Advanced: choose catalogs</summary>
         {open && <p data-production-advice="" className="mt-3 text-sm text-text-secondary">{PRODUCTION_CATALOG_ADVICE}</p>}
-        {open && <DevWarnings picks={(included || names).map((name) => ({ kind: 'catalog', name }))} />}
         {open && (
           <div className="mt-3 flex gap-3 text-sm">
             <button type="button" className="underline" onClick={() => setDraft({ scopeCatalogs: [] })}>Clear all</button>
@@ -70,6 +69,7 @@ export default function ScopeStep({ draft, setDraft, settings, apiFetch, onReady
             ))}
           </ul>
         )}
+        {open && <DevWarnings picks={(included || names).map((name) => ({ kind: 'catalog', name }))} />}
       </details>
       <div ref={setSlot} />
     </section>

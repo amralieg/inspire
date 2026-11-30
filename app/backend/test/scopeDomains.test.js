@@ -23,3 +23,17 @@ test('a manual domain that breaks the rules is refused before the model is asked
   await assert.rejects(propose(deps, { body: { tables, add: ['Customers'] } }), (err) => err.status === 400);
   assert.equal(asked, 0);
 });
+
+// RC6-SET-01: a big selection (long three-part names) must not be cut off by the model's token limit, which made the whole answer unparsable (502).
+test('300 long table names in one prompt still get an answer that fits the model token limit', async () => {
+  const many = Array.from({ length: 600 }, (_, i) => ({ name: `some_long_catalog_name.some_long_schema_name_${i % 7}.some_long_table_name_number_${i}`, comment: '' }));
+  const deps = { chatModel: async (_req, msgs, maxTokens) => {
+    const lines = msgs[1].content.split('\n').slice(3);
+    const ids = lines.map((l) => l.split(' | ')[0]);
+    let content = JSON.stringify({ domains: [{ name: 'Sales', closest: 'Sales', subdomains: [{ name: 'Order Lines', tables: ids }] }] });
+    if (content.length / 3 > maxTokens) content = content.slice(0, Math.floor(maxTokens * 3));
+    return { endpoint: 'm', got: { ok: true, data: { choices: [{ message: { content } }] } } };
+  } };
+  const { domains } = await propose(deps, { body: { business_name: 'Example Co', tables: many } });
+  assert.equal(domains.flatMap((d) => d.tables).length, 600);
+});

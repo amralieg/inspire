@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Undo2, X } from 'lucide-react';
 import RelationshipsSection from '../RelationshipsSection';
-import { sameLink } from '../../lib/tableRelationships';
+import { linkLabel, sameLink } from '../../lib/tableRelationships';
 import { makeApiPostText } from '../../lib/apiClient';
 import { PlainMessage } from '../TechnicalDetails';
 
@@ -135,8 +135,8 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
                 <tbody>
                   {shown.map((j) => (
                     <tr key={`${linkPart(j.from)}>${linkPart(j.to)}`} data-wiz-link="" data-link-from={linkPart(j.from)} data-link-to={linkPart(j.to)} data-link-by={foundBy(j.source)} className="border-t border-border">
-                      <td className="py-1.5 pe-2 font-mono text-text-primary" title={linkPart(j.from)}>{linkPart(j.from)}</td>
-                      <td className="py-1.5 pe-2 font-mono text-text-primary" title={linkPart(j.to)}>{linkPart(j.to)}</td>
+                      <td className="py-1.5 pe-2 font-mono text-text-primary" title={linkPart(j.from)}>{linkLabel(j.from)}</td>
+                      <td className="py-1.5 pe-2 font-mono text-text-primary" title={linkPart(j.to)}>{linkLabel(j.to)}</td>
                       <td className="py-1.5 pe-2 text-text-secondary">{foundBy(j.source)}</td>
                       <td className="py-1.5 text-end"><button type="button" aria-label={`Remove link ${linkPart(j.from)} to ${linkPart(j.to)}`} onClick={() => onRelationships(kept.filter((x) => x !== j))} className="text-text-tertiary hover:text-db-red-fg"><X size={14} aria-hidden /></button></td>
                     </tr>
