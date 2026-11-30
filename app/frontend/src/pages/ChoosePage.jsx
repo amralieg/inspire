@@ -174,12 +174,6 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
   const [wizardOpen, setWizardOpen] = useState(false);
   const { token, databricksHost, warehouseId, inspireDatabase, showcase = '' } = settings;
   const [loading, setLoading] = useState(true);
-  const [slow, setSlow] = useState(false);
-  useEffect(() => {
-    if (!loading) return undefined;
-    const t = setTimeout(() => setSlow(true), 3000);
-    return () => clearTimeout(t);
-  }, [loading]);
   const [sessions, setSessions] = useState([]);
   const [loadedAt, setLoadedAt] = useState(null);
   const [truncated, setTruncated] = useState(false);
@@ -338,7 +332,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
     return (
       <div className="min-h-[calc(100vh-64px)] flex items-start justify-center pt-12 pb-16 px-6">
         <div data-runs-loading="" className="mx-auto w-full max-w-[1440px] space-y-6">
-          {slow && <BusyNote className="flex justify-center text-sm text-text-secondary" text="Loading your runs" />}
+          <BusyNote className="flex justify-center text-sm text-text-secondary" text="Loading your runs" />
           <PageHeader icon={Rocket} title="Welcome back" subtitle="Pick up where you left off or start a new run." actions={startButton} />
           <div className="skeleton w-full h-20 rounded-2xl" />
           <div className="space-y-2">

@@ -2609,10 +2609,12 @@ async function visibleSessions(req, warehouseId, parsedDb, sessions) {
   if (!sessions.length) return sessions;
   const ids = [...new Set(sessions.map((s) => String(s.session_id)).filter((id) => /^\d+$/.test(id)))];
   if (!ids.length) return [];
-  const scopeRows = sqlResultToObjects(await executeSql(req.dbHost, await appOwnToken(), warehouseId,
-    `SELECT session_id, catalogs, schemas_str, tables_str FROM \`${parsedDb.catalog}\`.\`${parsedDb.schema}\`.\`__inspire_session\` WHERE session_id IN (${ids.join(', ')})`));
+  const [scopeRows, launchers] = await Promise.all([
+    executeSql(req.dbHost, await appOwnToken(), warehouseId,
+      `SELECT session_id, catalogs, schemas_str, tables_str FROM \`${parsedDb.catalog}\`.\`${parsedDb.schema}\`.\`__inspire_session\` WHERE session_id IN (${ids.join(', ')})`).then(sqlResultToObjects),
+    launchersOf(req, ids),
+  ]);
   const scopes = new Map(scopeRows.map((r) => [String(r.session_id), r]));
-  const launchers = await launchersOf(req, ids);
   const verdicts = await Promise.all(sessions.map(async (s) => {
     const scope = scopes.get(String(s.session_id)) || {};
     try {
@@ -4087,6 +4089,8 @@ app.get('/api/inspire/sessions', requireToken, async (req, res) => {
       table,
       sessionListCap(req.query.all === '1'),
     );
+    // RC6-SET-01: the use case figures are read while the starting runs and the visibility checks run; attach never rejects.
+    const figures = attachSessionUsecaseOverviews(req.dbHost, req.dbToken, warehouse_id, catalog, schema, sessions.slice());
     sessions.unshift(...await startingSessions(req, inspire_database, warehouse_id, sessions));
     // SEC-01 (W7): sessions the person did not launch and cannot read the scope of are not listed.
     const shown = await visibleSessions(req, warehouse_id, parsed, sessions);
@@ -4104,15 +4108,7 @@ app.get('/api/inspire/sessions', requireToken, async (req, res) => {
       s.completed_percent = parseFloat(s.completed_percent) || 0;
     }
 
-    await attachSessionUsecaseOverviews(
-      req.dbHost,
-      req.dbToken,
-      warehouse_id,
-      catalog,
-      schema,
-      sessions
-    );
-    await attachSessionProfiles(req, inspire_database, sessions);
+    await Promise.all([figures, attachSessionProfiles(req, inspire_database, sessions)]);
 
     res.json({ sessions, truncated });
   } catch (err) {
