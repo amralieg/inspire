@@ -262,7 +262,6 @@ export const qualityColor = (label) => DOC_COLORS[QUALITY_COLORS[label || ''] ||
 const HIGH_TIERS = ['Ultra High', 'Very High', 'High'];
 const MODE_KEYS = { Good: 'value_mode_good', High: 'value_mode_high', 'Ultra High': 'value_mode_ultra_high' };
 const SUBTITLE_MAX = 240;
-const FOUNDATION_IDS = 12;
 const TOP_LIMIT = { elite: 12, default: 10, value: 10 };
 export const DOC_VALUE_LEFT = ['what_you_get', 'strategy', 'kpis', 'expected_key_results'];
 export const DOC_INDEX_COLUMNS = [['rank', 'doc_rank', 0.08], ['id', null, 0.09], ['title', 'usecase', 0.41], ['domain', 'domain', 0.17], ['quality', 'quality', 0.13], ['inspire_score', 'inspire_score', 0.12]];
@@ -385,19 +384,6 @@ function useCaseView(uc, d, ctx) {
   };
 }
 
-const short = (column) => String(column).split('.').slice(-2).join('.');
-function foundationRows(foundations, language) {
-  return (Array.isArray(foundations) ? foundations : []).map((f) => {
-    const ids = (f.use_cases || []).map(String);
-    const shown = ids.slice(0, FOUNDATION_IDS);
-    return {
-      id: String(f.id ?? ''), tables: docJoin((f.tables || []).map((t) => String(t).split('.').pop()), language),
-      joins: docJoin((f.joins || []).filter((j) => j && j.left && j.right).map((j) => `${short(j.left)} = ${short(j.right)}`), language),
-      count: Number(f.use_case_count) || ids.length, useCaseIds: shown, more: Math.max(0, ids.length - shown.length),
-    };
-  });
-}
-
 // One group of use cases: a business domain (the catalog) or, for the strategy document, a strategy objective.
 const byDomain = (list) => {
   const groups = new Map();
@@ -470,7 +456,6 @@ export function buildAgentModel({ businessName, useCases, values, summary, found
   const top = (ultra && elite.length ? elite.slice(0, TOP_LIMIT.elite) : ranked.filter((u) => eliteStatus(u) !== 'DOMAIN_COVERAGE_PICK').slice(0, TOP_LIMIT.default)).map((u) => views.get(u));
   const day = date || new Date().toISOString().slice(0, 10);
   const generatedBy = T('doc_generated_by', { brand: DOC_BRAND.wordmark, version: '', date: day }).replace(/\s{2,}/g, ' ');
-  const foundationList = foundationRows(foundations, language);
   const withValue = ranked.filter((u) => docOf.get(u).value);
   const otherCurrency = withValue.filter((u) => docOf.get(u).value.currency !== currency).map((u) => trackingIdOf(u));
   const valueTop = [...withValue].filter((u) => docOf.get(u).value.currency === currency).sort((a, b) => amountOf(b) - amountOf(a) || compareFinalRank(a, b)).slice(0, TOP_LIMIT.value).map((u) => views.get(u));
@@ -478,7 +463,7 @@ export function buildAgentModel({ businessName, useCases, values, summary, found
     language, lang: LOCALES[language] || 'en', rtl: isRtl(language), latinDisplay: !NON_LATIN_LANGUAGES.includes(language), T, labels,
     docLabels: translated ? labelsFrom(translated) : {}, story: translated ? storyFrom(translated) : {},
     businessName: docModel.businessName, summary: docModel.summary, date: day, mode, ultra, modeLabel, total: ranked.length, domains, groupLabelKey,
-    ranked: ranked.map((u) => views.get(u)), qualityCounts, qualityRows, unscored, executive, top, foundations: foundationList,
+    ranked: ranked.map((u) => views.get(u)), qualityCounts, qualityRows, unscored, executive, top,
     headline: [[String(ranked.length), T('doc_use_cases')], [String(domains.length), T('doc_domains')],
       ultra ? [String(elite.length), T('doc_elite_use_cases')] : [String(highOrBetter), T('doc_high_or_better')], [scoreText(bestScore, 10, T), T('doc_best_score')]],
     guideLeadKey: 'doc_guide_lead', methodSteps: ['doc_method_1', 'doc_method_2', 'doc_method_3', 'doc_method_4', 'doc_method_5'].map((k) => T(k)),
@@ -508,7 +493,6 @@ export function agentOutline(m) {
     ['domains', T('doc_domains'), docJoin(m.domains.slice(0, 4).map((d) => d.name), m.language)],
     ['value', T('value_title'), `${T('value_total')}: ${m.value.total.text}`],
     ['index', T('doc_use_case_index'), count], ['methodology', T('doc_methodology'), T('doc_glossary')],
-    ...(m.foundations.length ? [['foundations', T('doc_foundations_title'), docJoin(m.foundations.slice(0, 2).map((r) => r.tables), m.language)]] : []),
     ['roadmap', T('doc_roadmap'), T('doc_step_build')], ['disclaimer', T('pdf_disclaimer_title'), DOC_BRAND.wordmark],
   ];
 }

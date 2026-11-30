@@ -79,7 +79,7 @@ test('(a) the slide sequence is the agent deck order, with the value slide after
   assert.deepEqual(seq, ['cover', 'contents', 'summary', 'purpose', 'domains_list', 'guide', 'portfolio', 'top_index',
     'domain:1', 'uc_info:AI01-UC01', 'uc_info:AI01-UC02', // REQ-593 D3 D4 D13: one infographic slide per use case, no overflow slide; REQ-593g: one slide per use case with the PDF page's fields, no details or story slide
     'domain:2', 'uc_info:AI02-UC01', 'uc_info:AI02-UC02',
-    'value', 'index', 'methodology', 'glossary', 'foundations', 'roadmap', 'disclaimer', 'disclaimer', 'value_disclaimer', 'infographic', 'closing']);
+    'value', 'index', 'methodology', 'glossary', 'roadmap', 'disclaimer', 'disclaimer', 'value_disclaimer', 'infographic', 'closing']);
   assert.ok(slides[0].text.includes('Acme') && slides[0].text.includes('Strategic AI Use Cases Powered by Databricks AI'), 'the cover');
   assert.ok(slides.find((s) => s.kind === 'summary').text.includes(SUMMARY[0]), 'the executive summary');
   assert.ok(slides.find((s) => s.kind === 'contents').text.includes('Value at stake'), 'the contents list the value slide');

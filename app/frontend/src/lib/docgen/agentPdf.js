@@ -509,7 +509,7 @@ const logoImg = (m) => (m.logo?.dataUrl ? `<img data-doc-logo="" class="clogo" a
 const wordmark = (extra = '') => `<span class="wordmark ${extra}" dir="ltr"><i class="mark"></i>${esc(DOC_BRAND.maker)} <b>${esc(DOC_BRAND.product)}</b></span>`;
 // C27 (REQ-564): each section header carries its own deck colour: the eyebrow as a coloured pill and a two-colour rule under the title.
 const SECTION_TONES = { contents: ['teal', 'gold_dark'], executive: ['coral', 'gold_dark'], purpose: ['teal_mid', 'green'], domainslist: ['gold_dark', 'coral'], guide: ['green', 'teal_mid'],
-  portfolio: ['amber', 'coral'], value: ['green', 'gold_dark'], index: ['teal', 'teal_mid'], methodology: ['teal_mid', 'gold_dark'], foundations: ['amber', 'teal'], roadmap: ['coral', 'amber'], disclaimer: ['teal', 'coral'] };
+  portfolio: ['amber', 'coral'], value: ['green', 'gold_dark'], index: ['teal', 'teal_mid'], methodology: ['teal_mid', 'gold_dark'], roadmap: ['coral', 'amber'], disclaimer: ['teal', 'coral'] };
 const toneOf = (section) => (SECTION_TONES[section] || ['teal', 'gold']).map((k) => `#${DOC_COLORS[k].toLowerCase()}`);
 const heading = (section, eyebrow, title) => {
   const [c1, c2] = toneOf(section);
@@ -840,21 +840,6 @@ function sections(m) {
   const glossH = F.heading * 1.16 + 6 + m.glossary.reduce((a, [t, x]) => a + 11 + textH(`${t}: ${x}`, F.small, CW - 28), 0);
   flow(out, 'methodology', { head: heading('methodology', T('doc_appendix'), T('doc_methodology')), extra: { section: 'methodology', sand: true },
     blocks: [card(`<ol class="steps">${steps}</ol>`, stepsH), card(`<h4>${esc(T('doc_glossary'))}</h4>${gloss}`, glossH + 13, 'gap gloss')] });
-  // Foundations
-  if (m.foundations.length) {
-    const sep = m.language === 'Arabic' ? '\u060C ' : ['Japanese', 'Chinese (Mandarin)'].includes(m.language) ? '\u3001' : ', ';
-    const t = {
-      open: `<table class="index found"><colgroup><col style="width:8%"/><col style="width:52%"/><col style="width:40%"/></colgroup><thead><tr><th></th><th>${esc(T('doc_foundation_tables'))}</th><th>${esc(T('doc_foundation_unlocks'))}</th></tr></thead><tbody>`,
-      close: '</tbody></table>', headH: F.label * 1.5 + 10,
-      rows: m.foundations.map((r) => {
-        const ids = `${r.count} \u00B7 ${r.useCaseIds.join(sep)}${r.more ? ` (+${r.more})` : ''}`;
-        return { html: `<tr><td class="ix-id">${esc(r.id)}</td><td>${b.html(r.tables)}${r.joins ? `<span class="jn">${b.html(r.joins)}</span>` : ''}</td><td><b>${r.count}</b> \u00B7 ${r.useCaseIds.map((id) => `<a>${esc(id)}</a>`).join(sep)}${r.more ? ` (+${r.more})` : ''}</td></tr>`,
-          h: 9 + Math.max(textH(r.tables, F.small, CW * 0.52 - 12) + (r.joins ? 2 + textH(r.joins, F.label, CW * 0.52 - 12) : 0), textH(ids, F.small, CW * 0.4 - 12)) };
-      }),
-    };
-    flow(out, 'foundations', { head: { html: heading('foundations', T('doc_next_steps'), T('doc_foundations_title')).html + `<p class="lead">${esc(T('doc_foundations_lead'))}</p>`,
-      h: heading('foundations', '', T('doc_foundations_title')).h + textH(T('doc_foundations_lead'), F.lead, CW) + 12 }, table: { t }, extra: { section: 'foundations' } });
-  }
   // Roadmap
   const rw = CW - 96;
   const road = m.roadmap.map(([t, x], i) => `<div class="rstep" style="border-inline-start-color:#${accents()[i % 6]}"><span class="k" style="background:#${accents()[i % 6]}">${i + 1}</span><div><h4>${esc(t)}</h4><p>${esc(x)}</p></div></div>`).join('');
