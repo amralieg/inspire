@@ -11,7 +11,20 @@ const S = { numeral: 60, hero: 44, display: 32, title: 28, card_title: 28, headi
 const CT = 1.5; const CB = 6.95; // content area top and bottom (the master keeps the footer below CB)
 const FONT = 'DM Sans'; const INK = '14263A'; // the template master (~/claude/template DECK_DESIGN_RULES.md, deck_helpers FONT)
 const ICONS = ['gear6', 'lightningBolt', 'upArrow', 'diamond', 'star5', 'cloud', 'heart', 'sun'];
-const W_ = (t, n) => { const w = String(t ?? '').trim().split(/\s+/).filter(Boolean); return w.length > n ? `${w.slice(0, n).join(' ')}…` : w.join(' '); }; // at most n words: little text per slide
+const W_ = (t, n) => { // about n words, ending where a sentence or clause ends: whole sentences up to n words; a longer first sentence stops before its last clause word (, ; : that which so) within n words, with a full stop
+  const out = []; let used = 0;
+  for (const sent of String(t ?? '').trim().replace(/\s+/g, ' ').match(/[^.!?]+(?:[.!?]+(?=\s|$)|$)/g) || []) {
+    const q = sent.trim(); const c = q.split(' ').length;
+    if (out.length && used + c > n) break;
+    if (!out.length && c > n) {
+      const w = q.split(' '); let k = 0;
+      for (let i = Math.max(5, Math.ceil(n / 2)); i <= Math.min(n, c - 1); i += 1) if (/[,;:]$/.test(w[i - 1]) || /^(that|which|so)$/.test(w[i])) k = i;
+      out.push(k ? `${w.slice(0, k).join(' ').replace(/[,;:]$/, '')}.` : q); break;
+    }
+    out.push(q); used += c;
+  }
+  return out.join(' ');
+};
 const INDEX_ROWS = 12; // _DOC_PPTX_INDEX_ROWS
 const FOUNDATION_ROWS = 6; // _DOC_PPTX_FOUNDATION_ROWS
 const DECK_ALL = 15; // _DOC_TOP_LIMIT["deck_all"]: up to this many use cases, every one gets its slides
@@ -187,7 +200,7 @@ function guide(d, m) {
     d.rect(s, x, y, w, h, C.sand, { radius: 0.14 });
     d.badge(s, x + 0.3, y + 0.3, 0.9, ACCENTS[i], ICONS[i + 4]);
     d.text(s, x + 1.4, y + 0.3, w - 1.6, 0.9, W_(cards[i][0], 4), { size: 20, color: C.ink, bold: true, anchor: 'middle' });
-    d.text(s, x + 0.3, y + 1.4, w - 0.6, h - 1.6, W_(cards[i][1], 10), { size: 18 });
+    d.text(s, x + 0.3, y + 1.4, w - 0.6, h - 1.6, W_(cards[i][1], 8), { size: 18 });
   });
 }
 
@@ -229,7 +242,7 @@ function topIndex(d, m, deckCount) {
   const s = d.new('top_index', T('doc_top_use_cases'));
   d.header(s, T('doc_top_use_cases'));
   const note = m.total > deckCount ? T('doc_deck_scope', { count: deckCount, total: m.total }) : T('doc_deck_scope_all', { total: m.total });
-  d.indexTable(s, m.top, d.lead(s, note, true));
+  d.indexTable(s, m.ranked.slice(0, INDEX_ROWS), d.lead(s, note, true));
 }
 
 function domainSlide(d, m, dom) {
@@ -249,9 +262,11 @@ function domainSlide(d, m, dom) {
   d.grid([0.6, 4.1, 12.13, CB - 4.1], top.length, Math.max(1, top.length), 0.2, (i, x, y, w, h) => {
     d.rect(s, x, y, w, h, C.white, { radius: 0.14, line: [C.line, 1] });
     d.rect(s, x, y, w, 0.1, ACCENTS[i % ACCENTS.length]);
-    d.badge(s, x + 0.3, y + 0.35, 0.8, ACCENTS[i % ACCENTS.length], String(top[i].rank));
-    d.text(s, x + 0.3, y + 1.3, w - 0.6, h - 2.2, W_(top[i].title, 6), { size: 18, color: C.ink, bold: true });
-    d.text(s, x + 0.3, y + h - 0.8, w - 0.6, 0.6, d.ltr(top[i].metrics[1][2]), { size: S.display, color: C.teal, bold: true, anchor: 'middle' });
+    const one = top.length === 1; // one opportunity: badge, title and score side by side across the width
+    d.badge(s, x + 0.3, one ? y + (h - 0.8) / 2 : y + 0.35, 0.8, ACCENTS[i % ACCENTS.length], String(top[i].rank));
+    if (one) d.text(s, x + 1.4, y + 0.2, w - 4.4, h - 0.3, W_(top[i].title, 6), { size: S.display, color: C.ink, bold: true, anchor: 'middle' });
+    else d.text(s, x + 0.3, y + 1.3, w - 0.6, h - 2.2, W_(top[i].title, 6), { size: 18, color: C.ink, bold: true });
+    d.text(s, one ? x + w - 3.0 : x + 0.3, one ? y + 0.2 : y + h - 0.8, one ? 2.7 : w - 0.6, one ? h - 0.3 : 0.6, d.ltr(top[i].metrics[1][2]), { size: S.display, color: C.teal, bold: true, anchor: 'middle', align: one ? 'end' : 'start' });
   });
 }
 
@@ -264,15 +279,11 @@ const parseMoney = (t) => {
 // The use case slide header: rank badge and title.
 function ucHead(d, s, v) {
   d.badge(s, CM, 0.3, 0.8, { elite: C.gold, coverage: C.coral }[v.kind] || C.teal, String(v.rank));
-  d.text(s, 1.55, 0.3, 5.7, 0.8, W_(v.title, 7), { size: 24, color: C.ink, bold: true, anchor: 'middle' });
-  // The ribbons and the notebook button, right of the title in up to two rows.
-  let x = 7.4; let y = 0.3;
-  for (const [label, fill, color] of [[v.meetsBar, C.green, C.white], [v.star, C.gold, C.gold_ink], [v.coverage?.[0], C.coral, C.white], [v.notebook && `${d.m.T('doc_open_notebook')} ↗`, C.teal, C.white]]) {
-    if (!label) continue;
-    const w = chipW(label);
-    if (x + w > W - CM && x > 7.4) { x = 7.4; y += 0.46; }
-    d.chip(s, x, y, w, label, fill, color); x += w + 0.1;
-  }
+  d.text(s, 1.55, 0.2, W - CM - 1.55, 0.7, W_(v.title, 7), { size: 24, color: C.ink, bold: true, anchor: 'middle' });
+  // The ribbons and the notebook button: one row under the title, squeezed to fit the margins.
+  const pills = [[v.meetsBar, C.green, C.white], [v.star, C.gold, C.gold_ink], [v.coverage?.[0], C.coral, C.white], [v.notebook && `${d.m.T('doc_open_notebook')} ↗`, C.teal, C.white]].filter((q) => q[0]);
+  const fit = Math.min(1, (W - CM - 1.55 - 0.1 * pills.length) / Math.max(1, pills.reduce((n, q) => n + chipW(q[0]), 0))); let x = 1.55;
+  for (const [label, fill, color] of pills) { const w = chipW(label) * fit; d.chip(s, x, 0.95, w, label, fill, color); x += w + 0.1; }
 }
 
 // REQ-593 D3 D13: What, Why we do it, Benefit and Value, each part with its own graphic. 'infographic' (agent.layout, the default) is four columns
@@ -305,37 +316,42 @@ function useCaseStory(d, m, v) {
   const T = m.T; const val = v.value;
   const s = d.new('uc_story', v.title, { key: v.id });
   ucHead(d, s, v);
-  const LW = 6.0; const RX = CM + LW + 0.25; const RW = W - CM - RX; const proj = val.projection;
-  const sh = 2.2; const dy = CT + sh + 0.2;
-  d.rect(s, CM, CT, LW, sh, C.ice, { radius: 0.14 });
-  d.rect(s, CM, CT, 0.09, sh, C.teal);
-  d.rect(s, CM, dy, LW, CB - dy, C.ice, { radius: 0.14 });
-  d.text(s, CM + 0.3, CT + 0.05, LW - 0.5, 0.3, d.kicker(T('value_at_stake')), { color: C.teal_dark, bold: true });
-  d.text(s, CM + 0.3, CT + 0.35, LW - 0.5, 0.85, val.text, { size: 54, color: C.teal, bold: true, anchor: 'middle', name: `story-hero:${val.amount}` });
-  d.text(s, CM + 0.3, CT + 1.25, LW - 0.5, 0.85, [[[`${T('value_basis')}: `, { bold: true }], [W_(val.basis, 10), {}]], ...(val.note ? [[[`${T('value_note')}: `, { bold: true }], [W_(val.note, 8), {}]]] : [])], { color: C.body, spacing: 2 });
+  const proj = val.projection; const shown = val.factors.slice(0, 3); const side = Boolean(val.story) || shown.length > 0;
+  const LW = side ? 6.0 : CW; const RX = CM + LW + 0.25; const RW = W - CM - RX; const H = CB - CT; const sh = 2.2; // a box that has no content is not drawn; the others share the height
+  const heroH = proj.length ? sh : H; const dy = CT + sh + 0.2; const y0 = CT + (heroH - sh) / 2;
+  d.rect(s, CM, CT, LW, heroH, C.ice, { radius: 0.14 });
+  d.rect(s, CM, CT, 0.09, heroH, C.teal);
+  d.text(s, CM + 0.3, y0 + 0.05, LW - 0.5, 0.3, d.kicker(T('value_at_stake')), { color: C.teal_dark, bold: true });
+  d.text(s, CM + 0.3, y0 + 0.35, LW - 0.5, 0.85, val.text, { size: 54, color: C.teal, bold: true, anchor: 'middle', name: `story-hero:${val.amount}` });
+  d.text(s, CM + 0.3, y0 + 1.25, LW - 0.5, 0.85, [[[`${T('value_basis')}: `, { bold: true }], [W_(val.basis, 10), {}]], ...(val.note ? [[[`${T('value_note')}: `, { bold: true }], [W_(val.note, 8), {}]]] : [])], { color: C.body, spacing: 2 });
   if (proj.length) {
+    d.rect(s, CM, dy, LW, CB - dy, C.ice, { radius: 0.14 });
     const nums = proj.map((q) => parseMoney(q.likely)); const peak = Math.max(1, ...nums);
-    const [div, suffix] = peak >= 1e9 ? [1e9, 'B'] : peak >= 1e6 ? [1e6, 'M'] : peak >= 1e3 ? [1e3, 'K'] : [1, ''];
+    const [div] = peak >= 1e9 ? [1e9] : peak >= 1e6 ? [1e6] : peak >= 1e3 ? [1e3] : [1];
     const labels = proj.map((q) => T('value_year_n', { n: q.year })); const values = nums.map((n) => Math.round((n / div) * 100) / 100);
     s.addChart(d.pptx.charts.BAR, [{ name: T('value_likely'), labels: d.rtl ? [...labels].reverse() : labels, values: d.rtl ? [...values].reverse() : values }], {
       x: d.mx(CM + 0.3, LW - 0.6), y: dy + 0.15, w: LW - 0.6, h: CB - dy - 0.3, barDir: 'col', barGapWidthPct: 25, chartColors: [C.teal], showLegend: false,
       catAxisLabelFontSize: S.body, catAxisLabelColor: C.body, valAxisHidden: true, valGridLine: { style: 'none' }, catGridLine: { style: 'none' },
       showValue: true, dataLabelFontSize: S.body, dataLabelFontBold: true, dataLabelColor: C.ink, dataLabelFormatCode: '0.0', dataLabelPosition: 'outEnd' });
   }
-  d.rect(s, RX, CT, RW, sh, C.sand, { radius: 0.14 });
-  d.badge(s, RX + 0.25, CT + 0.25, 0.7, C.coral, 'lightningBolt');
-  d.text(s, RX + 1.15, CT + 0.15, RW - 1.35, sh - 0.3, [[[`${T('value_story')}  `, { bold: true, color: C.teal }], [W_(val.story, 16), {}]]], { size: S.lead, anchor: 'middle' });
-  const shown = val.factors.slice(0, 3);
-  d.rect(s, RX, dy, RW, CB - dy, C.white, { radius: 0.14, line: [C.line, 1] });
-  d.text(s, RX + 0.25, dy + 0.1, RW - 0.5, 0.4, d.kicker(T('value_how')), { color: C.teal, bold: true });
-  const rowH = (CB - dy - 0.7) / Math.max(1, shown.length);
-  shown.forEach((f, i) => {
-    const fy = dy + 0.6 + i * rowH; const nameW = RW * 0.4; const barW = RW - nameW - 1.3;
-    d.text(s, RX + 0.25, fy, nameW, rowH, W_(f.name, 3), { color: C.ink, bold: true, anchor: 'middle' });
-    d.rect(s, RX + 0.25 + nameW, fy + rowH / 2 - 0.1, barW, 0.2, C.sand2, { radius: 0.1 });
-    d.rect(s, RX + 0.25 + nameW, fy + rowH / 2 - 0.1, Math.max(0.06, (barW * f.share) / 100), 0.2, C.teal, { radius: 0.1 });
-    d.text(s, RX + RW - 0.95, fy, 0.75, rowH, d.ltr(`${f.share}%`), { color: C.teal, bold: true, anchor: 'middle', align: 'end' });
-  });
+  const both = Boolean(val.story) && shown.length > 0; const storyH = both ? sh : H; const howY = both ? dy : CT; const howH = both ? CB - dy : H;
+  if (val.story) {
+    d.rect(s, RX, CT, RW, storyH, C.sand, { radius: 0.14 });
+    d.badge(s, RX + 0.25, CT + 0.25, 0.7, C.coral, 'lightningBolt');
+    d.text(s, RX + 1.15, CT + 0.15, RW - 1.35, storyH - 0.3, [[[`${T('value_story')}  `, { bold: true, color: C.teal }], [W_(val.story, 16), {}]]], { size: S.lead, anchor: 'middle' });
+  }
+  if (shown.length) {
+    d.rect(s, RX, howY, RW, howH, C.white, { radius: 0.14, line: [C.line, 1] });
+    d.text(s, RX + 0.25, howY + 0.1, RW - 0.5, 0.4, d.kicker(T('value_how')), { color: C.teal, bold: true });
+    const rowH = Math.min(1.2, (howH - 0.7) / shown.length);
+    shown.forEach((f, i) => {
+      const fy = howY + 0.6 + i * rowH; const nameW = RW * 0.4; const barW = RW - nameW - 1.3;
+      d.text(s, RX + 0.25, fy, nameW, rowH, W_(f.name, 3), { color: C.ink, bold: true, anchor: 'middle' });
+      d.rect(s, RX + 0.25 + nameW, fy + rowH / 2 - 0.1, barW, 0.2, C.sand2, { radius: 0.1 });
+      d.rect(s, RX + 0.25 + nameW, fy + rowH / 2 - 0.1, Math.max(0.06, (barW * f.share) / 100), 0.2, C.teal, { radius: 0.1 });
+      d.text(s, RX + RW - 0.95, fy, 0.75, rowH, d.ltr(`${f.share}%`), { color: C.teal, bold: true, anchor: 'middle', align: 'end' });
+    });
+  }
 }
 
 // The value slide, after the last domain and before the index: the total, the value per domain and the top use cases.
@@ -391,12 +407,12 @@ function methodology(d, m) {
 function glossary(d, m) {
   const s = d.new('glossary', m.T('doc_glossary'));
   d.header(s, m.T('doc_glossary'));
-  const terms = m.glossary.slice(0, 6);
-  d.grid([0.6, CT, 12.13, CB - CT], terms.length, 3, 0.2, (i, x, y, w, h) => {
+  const terms = m.glossary.slice(0, 4);
+  d.grid([0.6, CT, 12.13, CB - CT], terms.length, 2, 0.2, (i, x, y, w, h) => {
     d.rect(s, x, y, w, h, C.sand, { radius: 0.14 });
     d.badge(s, x + 0.25, y + 0.25, 0.6, ACCENTS[i % ACCENTS.length], String(i + 1));
     d.text(s, x + 1.0, y + 0.2, w - 1.2, 0.7, W_(terms[i][0], 2), { size: S.heading, color: C.teal, bold: true, anchor: 'middle' });
-    d.text(s, x + 0.25, y + 1.05, w - 0.5, h - 1.2, W_(terms[i][1], 5), { size: 16 });
+    d.text(s, x + 0.25, y + 1.05, w - 0.5, h - 1.2, W_(terms[i][1], 4), { size: 16 });
   });
 }
 
@@ -406,7 +422,7 @@ function foundationsSlide(d, m) {
   d.header(s, T('doc_foundations_title'));
   const top = d.lead(s, T('doc_foundations_lead')) + 0.1;
   const rows = m.foundations.slice(0, FOUNDATION_ROWS);
-  const h = Math.min(1.1, (6.9 - top - 0.1 * (rows.length - 1)) / Math.max(1, rows.length));
+  const h = Math.min(rows.length < 3 ? 2.4 : 1.1, (6.9 - top - 0.1 * (rows.length - 1)) / Math.max(1, rows.length));
   rows.forEach((r, i) => {
     const y = top + i * (h + 0.1); const accent = ACCENTS[i % ACCENTS.length];
     d.rect(s, 0.6, y, 12.13, h, C.sand, { radius: 0.12 });
@@ -423,14 +439,13 @@ function roadmap(d, m) {
   const T = m.T;
   const s = d.new('roadmap', T('doc_roadmap'));
   d.header(s, T('doc_roadmap'));
-  const steps = m.roadmap; const bodyW = Math.max(3, Math.floor(36 / steps.length) - 1); const gap = 0.383;
+  const steps = m.roadmap; const gap = 0.383;
   d.grid([0.6, CT, 12.13, 3.7], steps.length, steps.length, gap, (i, x, y, w, h) => {
     const accent = ACCENTS[i % 5];
     d.rect(s, x, y, w, h, C.sand, { radius: 0.14 });
     d.rect(s, x, y, w, 0.09, accent);
     d.badge(s, x + 0.2, y + 0.25, 0.6, accent, String(i + 1));
-    d.text(s, x + 0.2, y + 1.0, w - 0.4, 0.62, W_(steps[i][0], 2), { size: 16, color: C.ink, bold: true });
-    d.text(s, x + 0.2, y + 1.65, w - 0.4, h - 1.8, W_(steps[i][1], bodyW), { size: 14 });
+    d.text(s, x + 0.2, y + 1.0, w - 0.4, h - 1.2, steps[i][0], { size: 20, color: C.ink, bold: true }); // a step is its title: the step sentences would take the slide over its word budget
     if (i < steps.length - 1) s.addShape(d.rtl ? 'leftArrow' : 'rightArrow', { x: d.mx(x + w + 0.06, 0.26), y: y + h / 2, w: 0.26, h: 0.3, fill: { color: C.muted }, line: { type: 'none' } });
   });
   const by = CT + 3.85;
@@ -442,7 +457,7 @@ function roadmap(d, m) {
 function disclaimerSlide(d, m) {
   const s = d.new('disclaimer', m.disclaimerTitle);
   d.header(s, m.disclaimerTitle);
-  const per = Math.max(4, Math.floor(50 / m.disclaimer.length) - 1);
+  const per = Math.max(4, Math.floor(50 / m.disclaimer.length) - 2);
   d.grid([0.6, CT, 12.13, CB - CT], m.disclaimer.length, 1, 0.15, (i, x, y, w, h) => {
     d.rect(s, x, y, w, h, C.sand, { radius: 0.12 });
     d.rect(s, x, y, 0.09, h, ACCENTS[i % ACCENTS.length]);
