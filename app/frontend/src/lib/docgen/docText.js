@@ -6,9 +6,15 @@ const TAG_RE = /\[\s*([A-Z_]+)\s*(?::\s*([^\[\]]*?))?\s*\]/g;
 // W4-06: a model's own markers are not for the reader: "[ASSUMPTION ...]" (with or without a colon) and the sentence "... UNKNOWN FROM METADATA." are dropped.
 const MARKER_RE = /\[\s*ASSUMPTION\b[^\[\]]*\]\s*|[^.!?\n]*\bUNKNOWN FROM METADATA\b[^.!?\n]*[.!?]?/g;
 
+// RC3-W4b-02: an "'a.b' schema" is a data location, not business text: "using the 'a.b' schema" goes as a phrase, and a sentence still naming one goes whole, like a marker.
+const SCHEMA_AT_RE = /\s*\b(?:in|from|using|on|of|across|within)\s+(?:the\s+)?['"`]?\b\w+\.\w+['"`]?\s+(?:schema|catalog|database)\b/gi;
+const SCHEMA_RE = /[^.!?\n]*['"`]?\b\w+\.\w+['"`]?\s+(?:schema|catalog|database)\b[^.!?\n]*[.!?]?/gi;
+
 export function plainDocText(value) {
   return String(value ?? '')
     .replace(MARKER_RE, '')
+    .replace(SCHEMA_AT_RE, '')
+    .replace(SCHEMA_RE, '')
     .replace(TAG_RE, (all, tag, body) => {
       const word = TAG_WORDS[tag];
       if (!word) return all;
@@ -32,3 +38,12 @@ export const plainBusiness = (text) => String(text ?? '').replace(/`/g, '')
   .replace(/\b([A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)*)\.([A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)*)\b/g, (all, l, r) => (all.includes('_') ? r : all))
   .replace(SNAKE_ID, (id) => id.replace(/_/g, ' '));
 export const plainCamel = (text) => plainBusiness(text).replace(CAMEL_ID, (id) => id.replace(/([A-Z])/g, ' $1').toLowerCase()); // agent documents only: the use case doc model keeps camelCase inside its estimate tags
+
+// RC3-W4b-02: a sentence that holds a qualified name (a.b.c), or says "join" and names one of the use case's own snake_case tables, is dropped (a bare column that is also a table name stays: the words are the business line).
+// Call it before plainBusiness, which turns the underscores into spaces.
+export function dropTableSentences(text, tables) {
+  const names = (tables || []).map((t) => String(t).split('.').pop().trim()).filter((t) => t.includes('_'));
+  const named = names.length ? new RegExp(`\\b(?:${names.join('|')})\\b`, 'i') : null;
+  const join = (x) => named && /\bjoin/i.test(x) && named.test(x);
+  return String(text ?? '').split(/(?<=[.!?])\s+/).filter((x) => !join(x) && !/\b\w+\.\w+\.\w+\b/.test(x)).join(' ');
+}

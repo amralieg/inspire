@@ -30,7 +30,6 @@ const W_ = (t, n) => { // about n words, ending where a sentence or clause ends:
 };
 const nWords = (t) => String(t ?? '').split(/\s+/).filter(Boolean).length;
 const INDEX_ROWS = 12; // _DOC_PPTX_INDEX_ROWS
-const FOUNDATION_ROWS = 6; // _DOC_PPTX_FOUNDATION_ROWS
 const DECK_ALL = 15; // _DOC_TOP_LIMIT["deck_all"]: up to this many use cases, every one gets its slides
 const ACCENTS = () => [C.teal, C.coral, C.gold, C.teal_mid, C.green, C.amber]; // read per call: the themed palette
 const MODES = [['Good', 'value_mode_good', 'doc_mode_good_body'], ['High', 'value_mode_high', 'doc_mode_high_body'], ['Ultra High', 'value_mode_ultra_high', 'doc_mode_ultra_body']];
@@ -426,24 +425,6 @@ function glossary(d, m) {
   });
 }
 
-function foundationsSlide(d, m) {
-  const T = m.T;
-  const s = d.new('foundations', T('doc_foundations_title'));
-  d.header(s, T('doc_foundations_title'));
-  const top = d.lead(s, T('doc_foundations_lead')) + 0.1;
-  const rows = m.foundations.slice(0, FOUNDATION_ROWS);
-  const h = Math.min(rows.length < 3 ? 2.4 : 1.1, (6.9 - top - 0.1 * (rows.length - 1)) / Math.max(1, rows.length));
-  rows.forEach((r, i) => {
-    const y = top + i * (h + 0.1); const accent = ACCENTS()[i % ACCENTS().length];
-    d.rect(s, 0.6, y, 12.13, h, C.sand, { radius: 0.12 });
-    d.rect(s, 0.6, y, 0.09, h, accent);
-    d.text(s, 0.85, y, 0.75, h, r.id, { size: 18, color: accent, bold: true, anchor: 'middle' });
-    d.text(s, 1.65, y + 0.06, 6.3, h - 0.12, [[[r.tables, { bold: true, color: C.ink }]], ...(r.joins ? [[[r.joins, { color: C.muted }]]] : [])], { anchor: 'middle' });
-    const ids = r.useCaseIds.join(', ') + (r.more ? ` (+${r.more})` : '');
-    d.text(s, 8.2, y + 0.06, 4.4, h - 0.12, [[[`${r.count} `, { bold: true, color: C.teal }], [T('doc_foundation_unlocks'), { color: C.muted }]], [[ids, {}]]], { anchor: 'middle' });
-  });
-}
-
 
 function roadmap(d, m) {
   const T = m.T;
@@ -581,7 +562,6 @@ function buildDeck(m) {
   const per = Math.max(1, Math.ceil(m.ranked.length / pages));
   for (let p = 0; p < pages; p += 1) indexSlide(d, m, m.ranked.slice(p * per, (p + 1) * per), p + 1, pages);
   methodology(d, m); glossary(d, m);
-  if (m.foundations.length) foundationsSlide(d, m);
   roadmap(d, m); disclaimerSlide(d, m); valueDisclaimerSlide(d, m); if (m.includeInfographic) infographicSlide(d, m); // PDF order: At a glance before closing
   closing(d, m);
   return d;

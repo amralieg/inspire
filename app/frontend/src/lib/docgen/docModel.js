@@ -3,7 +3,7 @@ import { aiWording, fieldOf, inspireScoreFromUc, trackingIdOf, scoreOf } from '.
 import { moneyText } from '../valueWizard.js';
 import { v130View, kpiText } from '../v130UseCase.js';
 import { displayId } from '../../../../shared/useCaseId.mjs';
-import { plainDocText, foundationLabel, plainBusiness } from './docText.js';
+import { plainDocText, foundationLabel, plainBusiness, dropTableSentences } from './docText.js';
 
 export const RTL_LANGUAGES = ['Arabic', 'Hebrew', 'Persian', 'Farsi', 'Urdu'];
 export const isRtl = (language) => RTL_LANGUAGES.includes(language);
@@ -54,12 +54,14 @@ export function buildDocModel({ businessName, useCases, values, options, summary
     const id = displayId(saved);
     const score = inspireScoreFromUc(uc);
     const v = v130View(uc);
+    const tables = tablesOf(uc);
+    const biz = (x) => plainBusiness(dropTableSentences(clean(x), tables)); // RC3-W4b-02: every business text of every document kind
     const lines = (items) => items.map((x) => clean(x)).filter(Boolean);
     const bizLines = (items) => items.map((x) => biz(x)).filter(Boolean);
     return {
       id, name: biz(fieldOf(uc, 'Name', 'name')), statement: biz(fieldOf(uc, 'Statement', 'statement')), solution: biz(fieldOf(uc, 'Solution', 'solution')),
       businessValue: biz(fieldOf(uc, 'Business Value', 'business_value')), domain: clean(fieldOf(uc, 'Business Domain', 'business_domain') || fieldOf(uc, 'domain', 'Domain') || fieldOf(uc, 'Subdomain', 'subdomain')), // C26 (REQ-563): the business domain, not the subdomain
-      score, tables: tablesOf(uc), value: valueOf(values?.[saved] ?? values?.[id]),
+      score, tables, value: valueOf(values?.[saved] ?? values?.[id]),
       // REQ-526: the extra real fields the document designs show (blank or null when the use case has none).
       short: clean(fieldOf(uc, 'usecase', 'short_name')), subdomain: clean(fieldOf(uc, 'Subdomain', 'subdomain')), sponsor: biz(fieldOf(uc, 'Sponsor', 'sponsor')),
       beneficiary: biz(fieldOf(uc, 'Beneficiary', 'beneficiary')), technique: clean(fieldOf(uc, 'Analytics Technique', 'analytics_technique')), quality: clean(fieldOf(uc, 'Quality', 'quality')),
