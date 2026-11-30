@@ -78,3 +78,29 @@ test('a table owned by someone else: Build stays off, the grant SQL shows once, 
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
+
+// REQ-593 (a/e): the build answers waiting_for_access: the page lists the tables with owners, offers Request Access (the one existing bar), and Try again posts the build again.
+test('REQ-593: a build that waits for access lists the tables and owners, offers Request Access, and Try again re-submits', async () => {
+  const { ui, page, submits } = await open({});
+  const waiting = { waiting_for_access: true, status: 'waiting for access', tables: [{ table: 'main.s.orders', owner: 'data-eng' }, { table: 'main.s.returns', owner: 'finance-ops' }] };
+  await page.route('**/api/inspire/implement/submit', (route) => {
+    submits.push(route.request().postData());
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(waiting) });
+  });
+  try {
+    await page.waitForFunction((label) => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === label && !b.disabled), BUILD_IT, { timeout: 30000 });
+    await page.getByRole('button', { name: BUILD_IT, exact: true }).click();
+    const box = page.locator('[data-waiting-for-access]');
+    await box.waitFor({ timeout: 15000 });
+    const said = await box.innerText();
+    for (const t of ['main.s.orders', 'data-eng', 'main.s.returns', 'finance-ops']) assert.ok(said.includes(t), `${t} in: ${said}`);
+    assert.equal(await box.getByRole('button', { name: 'Request Access', exact: true }).count(), 1);
+    assert.doesNotMatch(await page.locator('body').innerText(), /started|queued/i);
+    assert.equal(submits.length, 1);
+    await box.getByRole('button', { name: 'Try again', exact: true }).click();
+    await page.waitForTimeout(1500);
+    assert.equal(submits.length, 2, 'Try again posts the same build again');
+    assert.deepEqual(JSON.parse(submits[1]).spec, JSON.parse(submits[0]).spec);
+    assert.deepEqual(ui.pageErrors, []);
+  } finally { await ui.close(); }
+});
