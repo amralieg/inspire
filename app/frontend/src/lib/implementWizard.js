@@ -2034,7 +2034,7 @@ export function sectionErrors(section, spec, extras = {}) {
     if (extras.trainsModel !== false) errors.push(...profileProblems(spec.config.profiles, ['retrain']));
   }
   if (section === 'use_it') {
-    errors.push(...blockedOutputProblems(spec, extras.outputBlocks || {}));
+    errors.push(...blockedOutputProblems(spec, extras.outputBlocks || {}, extras.capabilities));
     errors.push(...mergePickProblems(spec, extras, MERGE_OUTPUTS.filter((name) => name !== 'app')));
   }
   if (section === 'app_place' && spec.outputs.app) {
@@ -2207,9 +2207,10 @@ export function droppedOutputs(before, after, blocks = {}) {
     .map((o) => ({ id: o.id, label: o.label, why: blocks[o.id].why }));
 }
 
-export function blockedOutputProblems(spec, blocks = {}) {
+// REQ-596: the App may not set run_as to the builder (implement_job ok:false) blocks every build with its one sentence; ok:null never blocks.
+export function blockedOutputProblems(spec, blocks = {}, capabilities = []) {
   const { none } = affordable(IMPLEMENT_OUTPUTS.map((o) => o.id), blocks, () => '', (id) => IMPLEMENT_OUTPUTS.find((o) => o.id === id).label);
-  return [...(none ? [none] : []), ...IMPLEMENT_OUTPUTS.filter((o) => spec?.outputs?.[o.id] && blocks[o.id])
+  return [...(none ? [none] : []), ...(capabilities || []).filter((c) => c.kind === 'implement_job' && c.ok === false).map((c) => c.text), ...IMPLEMENT_OUTPUTS.filter((o) => spec?.outputs?.[o.id] && blocks[o.id])
     .map((o) => `${o.label} cannot be built: ${blocks[o.id].why} Turn it off on ${DELIVERY_LABEL}, or ${blocks[o.id].details === OFF_DETAILS ? 'ask a workspace admin to turn it on' : 'ask an admin to run the grant under Details'}`)];
 }
 

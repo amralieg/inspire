@@ -40,3 +40,18 @@ test('the Build wizard reads capabilities only from the preflight, never from th
   const src = readFileSync(new URL('../src/pages/ImplementWizard.jsx', import.meta.url), 'utf8');
   assert.ok(!src.includes('context?.capabilities'));
 });
+
+test('the App lacking Service principal: User on the builder blocks Build on the delivery step with its one sentence', () => {
+  const JOB = 'Inspire App lacks the Service principal: User role on service principal Inspire builder; an App manager can grant it with Permissions on the Inspire builder service principal, role Service principal: User';
+  const problems = blockedOutputProblems({ outputs: { dashboard: true } }, {}, [{ kind: 'implement_job', ok: false, text: JOB }]);
+  assert.ok(problems.includes(JOB), problems.join(' | '));
+});
+
+test('an implement_job probe that could not run, or that passed, adds no problem', () => {
+  for (const ok of [null, true]) assert.deepEqual(blockedOutputProblems({ outputs: { dashboard: true } }, {}, [{ kind: 'implement_job', ok, text: '' }]), []);
+});
+
+test('the Build wizard hands the preflight capabilities to the delivery-step problems', () => {
+  const src = readFileSync(new URL('../src/pages/ImplementWizard.jsx', import.meta.url), 'utf8');
+  assert.match(src, /outputBlocks: blocks, capabilities/);
+});
