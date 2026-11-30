@@ -207,18 +207,17 @@ export const appAccessShown = (scope) => Boolean(scope?.policied || scope?.editi
 // The one plain line that says why the choice is asked: the source has a row filter or column mask (REQ-418).
 export const APP_ACCESS_POLICY_WHY = 'A source table has a row filter or column mask, so the App must say whose access decides which rows each person sees.';
 
-// The default (the App's service principal, REQ-418 D-SL-11) comes first.
+// The default (per-user, REQ-599) comes first; the App's service principal is the opt-in.
 export const APP_ACCESS_CHOICES = [
-  { id: 'sp', label: 'Internal data: everyone sees the same rows',
-    blurb: 'The App reads with its own access, and Inspire lets it read the result table.' },
   { id: 'user', label: 'Sensitive data: each person signs in as themselves (per-user)',
     blurb: 'Each person sees only the rows their own access allows.' },
+  { id: 'sp', label: 'Internal data: everyone sees the same rows',
+    blurb: 'The App reads with its own access, and Inspire lets it read the result table.' },
 ];
-export const APP_ACCESS_DEFAULT = 'sp';
+export const APP_ACCESS_DEFAULT = 'user';
 export const REMOVED_OUTPUT_DEFAULT = 'keep';
-// REQ-418 (D-SL-11): the default identity is the App's service principal, so everyone sees the same rows unless the source has a row filter or
-// column mask and the person chooses per-user (Advanced after the first version).
-export const APP_ACCESS_NOTE = 'The App reads with its own access, so everyone sees the same rows.';
+// REQ-599: the App opens as each viewer, so each person sees only what they can read and can request access.
+export const APP_ACCESS_NOTE = 'The App opens as each viewer, who sees what they can read or requests access.';
 
 // REQ-528: the person never picks the App's storage. Inspire uses Lakebase when the workspace has it and Inspire can use it, and Delta otherwise.
 export const LAKEBASE_CHECKING = 'Inspire is still checking whether fast pages are possible here';

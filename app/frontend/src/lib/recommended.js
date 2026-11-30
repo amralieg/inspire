@@ -145,11 +145,10 @@ export function bestAppPolicy(spec, targets, scope) {
   return affordable(order, appPolicyBlocks(spec, targets, scope), (id) => POLICY_REASONS[id](scope)).best;
 }
 
-// REQ-418 (D-SL-11): the App's service principal is the default for every placement, Inside Inspire included. Per-user is recommended only
-// when the source looks personal.
+// REQ-599: per-user is the default and the recommendation; the App's service principal is the opt-in.
 export function bestAppAccess({ personal = '' } = {}) {
   return personal ? pick('user', `${personal} looks personal, so each person sees only their own rows.`)
-    : pick('sp', 'The App reads with its own access, so everyone sees the same rows.');
+    : pick('user', 'Each person sees only the rows their own Unity Catalog access allows.');
 }
 
 export function bestAppOption() {
