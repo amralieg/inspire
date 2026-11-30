@@ -32,3 +32,68 @@ test('the infographic Solution box shows a solution text', () => {
   assert.ok(ROWS.some((r) => r.Solution && text.includes(flat(r.Solution).slice(0, 30))), 'a use case solution is on the infographic page');
   assert.ok(!ROWS.some((r) => r.Statement && text.includes(flat(r.Statement).slice(0, 30))), 'no problem statement stands in for the solution');
 });
+
+// REQ-593g + REQ-593g-2 (Amr 30 Nov: "one page/slide for each use case, put use case ID in title", "add projection to the same page too"). Fails on 17e3f318d.
+const VALUED = ROWS.slice(0, 13);
+const values = {};
+VALUED.forEach((r, i) => {
+  const amt = Math.round((0.8 + i * 0.3) * 6e5);
+  values[r.No] = { amount: amt, currency: 'USD', status: 'calculated', verb: 'CUT COST', story: `Acting on ${String(r.Name).toLowerCase()} returns about ${Math.round(amt / 1e5) / 10}M a year once it runs every week.`,
+    yearly: [1, 2, 3].map((y) => ({ year: y, low: Math.round(amt * y * 0.25), likely: Math.round(amt * y * 0.4), high: Math.round(amt * y * 0.55) })),
+    factors: [{ name: 'Margin kept', share: 0.6, formula: 'buyers kept x margin per buyer' }, { name: 'Cost avoided', share: 0.4, formula: 'calls avoided x cost per call' }] };
+});
+const VARGS = { ...ARGS, values };
+const ucPages = (args) => agentPdfPages(args).filter((p) => ['cards', 'story'].includes(p.kind));
+const pageOf = (pages, id) => pages.filter((p) => new RegExp(`<article[^>]*data-uc="${id}"`).test(p.svg));
+
+test('(g1) every use case has exactly one page and its kicker starts with its UC id', () => {
+  for (const args of [ARGS, VARGS]) {
+    const pages = ucPages(args);
+    assert.equal(pages.length, ROWS.length, `${pages.length} use case pages for ${ROWS.length} use cases`);
+    for (const r of ROWS) {
+      const mine = pageOf(pages, String(r.No));
+      assert.equal(mine.length, 1, `${r.No} has ${mine.length} pages`);
+      assert.match(mine[0].svg, new RegExp(`<div class="kick">\\s*${r.No} `), `${r.No} kicker starts with its id`);
+    }
+  }
+});
+
+test('(g3) a valued use case page has the 3-year projection with Year 1..3 and low, likely, high; an unvalued one has none', () => {
+  const pages = ucPages(VARGS);
+  for (const r of ROWS) {
+    const p = pageOf(pages, String(r.No))[0].svg;
+    if (!values[r.No]) { assert.ok(!/class="pcard"/.test(p), `${r.No} is unvalued and has no projection`); continue; }
+    assert.ok(/class="pcard"/.test(p), `${r.No} has the projection card`);
+    const t = flat(p);
+    for (const w of ['Year 1', 'Year 2', 'Year 3', 'Low', 'Likely', 'High']) assert.ok(t.includes(w), `${r.No} projection shows ${w}`);
+  }
+});
+
+test('(g4) no use case has a separate story page any more', () => {
+  assert.equal(agentPdfPages(VARGS).filter((p) => p.kind === 'story').length, 0);
+  assert.ok(!agentPdfPages(VARGS).some((p) => /data-story=/.test(p.svg)));
+});
+
+test('(g2) a use case page holds the scores, the charts, Problem/Opportunity, Solution, Benefits, the facts box and the value box, all inside the page', { timeout: 300000 }, async () => {
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 794, height: 1123 } });
+    for (const p of ucPages(VARGS)) {
+      await page.setContent(`<html><body style="margin:0">${p.svg}</body></html>`);
+      await page.evaluate(() => { const d = document.querySelector('foreignObject').firstElementChild; document.body.innerHTML = ''; document.body.appendChild(d); });
+      const r = await page.evaluate(() => {
+        const q = (s) => document.querySelectorAll(`.content ${s}`).length;
+        const labels = [...document.querySelectorAll('.content .uc h5')].map((e) => e.textContent.trim().toLowerCase());
+        let out = 0; const ct = document.querySelector('.content'); if (ct.scrollHeight > ct.clientHeight + 2) out += 1;
+        for (const e of document.querySelectorAll('.content *:not(svg *):not(svg)')) { const b = e.getBoundingClientRect(); if (b.width && (b.right > 795 || b.bottom > 1124 || b.left < -1 || b.top < -1)) out += 1; }
+        return { scores: q('table.chipsrow td'), charts: q('.ucharts svg'), proj: q('.pcard'), facts: q('table.kv'), stake: q('.stake'), labels, out, id: document.querySelector('.uc .kick')?.textContent.trim() };
+      });
+      assert.ok(r.scores >= 4, `${r.id}: scores row`);
+      assert.ok(r.charts >= 1 && (r.charts >= 2 || r.proj === 1), `${r.id}: both charts or the projection`);
+      assert.ok(r.facts === 1 && r.stake === 1, `${r.id}: facts box and value box`);
+      for (const l of ['problem/opportunity', 'solution', 'benefits']) assert.ok(r.labels.includes(l), `${r.id}: ${l}`);
+      assert.equal(r.out, 0, `${r.id}: ${r.out} elements outside the page`);
+    }
+  } finally { await browser.close(); }
+});

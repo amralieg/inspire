@@ -246,60 +246,19 @@ table.bars.vbars td.n { width: 24%; text-align: __E__; white-space: nowrap; }
 table.bars.vbars td.nm { width: 34%; }
 table.index td.ix-amount { white-space: nowrap; font-weight: 700; color: #__C_teal__; text-align: __E__; }
 .vnote { font-size: __F_small__; color: #__C_muted__; margin-top: 8px; } .vnote.disc { color: #__C_body__; }
-.story .kick { font-size: __F_label__; color: #__C_muted__; margin-bottom: 4px; }
-.story .sum { display: table; width: 100%; table-layout: fixed; background: #__C_ice__; border-radius: 10px; border-__S__: 3px solid #__C_gold__; margin-bottom: 13px; }
-.story .sum > * { display: table-cell; vertical-align: middle; padding: 8px 12px; }
-.story .sum .amt { width: 34%; }
-.story .sum .money { font-family: __DISPLAY__; font-size: __F_card_title__; font-weight: 700; color: #__C_teal_dark__; line-height: 1.15; }
-.story .sum .why { font-size: __F_small__; color: #__C_body__; }
-.story .sum .why b { color: #__C_teal__; }
-.story .flist { font-size: __F_small__; color: #__C_body__; padding-__S__: 16px; }
-.story .flist b { color: #__C_teal__; }
 table.proj { width: 100%; border-collapse: collapse; font-size: __F_small__; }
 table.proj th { text-align: __E__; padding: 3px 6px; color: #__C_muted__; font-size: __F_label__; border-bottom: 1px solid #__C_line__; }
 table.proj td { text-align: __E__; padding: 4px 6px; border-bottom: 1px solid #__C_sand2__; white-space: nowrap; }
 table.proj td:first-child, table.proj th:first-child { text-align: __S__; }
 table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 
-.story .sum { display: flex; align-items: center; gap: 24px; background: #__C_ice__; border-radius: 14px; border-__S__: 5px solid #__C_gold__; padding: 18px 22px; margin-bottom: 14px; }
-.story .sum > * { display: block; padding: 0; }
-.story .sum .amt { flex: 0 0 38%; }
-.story .sum .money { font-size: __F_hero__; line-height: 1.05; }
-.story .sum .why { flex: 1; font-size: __F_small__; line-height: 1.45; }
-.story .sum .why > div { margin-bottom: 6px; }
-.story .sum h5, .story .lede h5 { font-family: __BODY__; font-size: __F_label__; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: #__C_teal__; margin: 0 0 6px; }
-.story .lede { border-__S__: 4px solid #__C_teal__; padding: 4px 0 4px 20px; margin-bottom: 14px; }
-.story .lede p { font-size: __F_lead__; line-height: 1.55; color: #__C_body2__; margin: 0 0 6px; }
-.story.grow { flex: 1 1 auto; display: flex; flex-direction: column; margin-bottom: 14px; min-height: 250px; }
-.story .pcard, .story .dcard { background: #__C_white__; border: 1px solid #__C_line__; border-radius: 14px; padding: 16px 22px; }
-.story .pcard { flex: 1 1 auto; display: flex; flex-direction: column; background: #__C_sand__; border-color: #__C_sand2__; }
-.story .dcard { margin-bottom: 0; }
-.story h4 { font-size: __F_heading__; margin: 0; }
-.story .phd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-.story .legend2 span { display: inline-block; margin-__S__: 14px; font-size: __F_small__; color: #__C_muted__; }
-.story .sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-__E__: 5px; vertical-align: -1px; }
-.story .sw.low, .story .b.low { background: #__C_mint2__; }
-.story .sw.likely, .story .b.likely { background: #__C_teal__; }
-.story .sw.high, .story .b.high { background: #__C_gold__; }
-.story .chart { flex: 1 1 auto; display: flex; gap: 22px; min-height: 150px; margin-bottom: 10px; }
-.story .yg { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-.story .plot { flex: 1; display: flex; align-items: stretch; justify-content: center; gap: 8px; border-bottom: 2px solid #__C_line__; }
-.story .col { width: 30%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
-.story .bv { font-size: __F_small__; font-weight: 700; color: #__C_ink__; margin-bottom: 4px; white-space: nowrap; }
-.story .b { width: 100%; border-radius: 6px 6px 0 0; }
-.story .yl { text-align: center; font-size: __F_small__; font-weight: 700; color: #__C_muted__; padding-top: 6px; }
-.story table.proj { font-size: __F_small__; background: #__C_white__; border-radius: 10px; }
-.story table.proj th { font-size: __F_label__; text-transform: uppercase; letter-spacing: .8px; padding: 7px 10px; }
-.story table.proj td { padding: 7px 10px; }
-.story table.proj tbody tr:nth-child(even) td { background: #__C_sand3__; }
-.story .drv { margin-top: 14px; }
-.story .dh { display: flex; justify-content: space-between; font-size: __F_body__; font-weight: 700; margin-bottom: 5px; }
-.story .ds { color: #__C_teal__; }
-.story .track { height: 12px; border-radius: 6px; }
-.story .fill { height: 12px; border-radius: 6px; }
-.story .df { font-size: __F_small__; color: #__C_body__; margin-top: 5px; line-height: 1.45; }
-.fillcol > .story { flex-shrink: 0; }
-.fillcol > .story.grow { flex-shrink: 1; }
+.uc .pcard { display: flex; gap: 14px; align-items: center; margin-top: 10px; box-sizing: border-box; background: #__C_sand__; border: 1px solid #__C_sand2__; border-radius: 14px; padding: 10px 14px; }
+.uc h4 { font-size: __F_heading__; margin: 0 0 6px; }
+.uc .pcard h4 { margin: 0; flex: none; } .uc .pcard table.proj { flex: 1 1 auto; width: auto; }
+.uc table.proj { background: #__C_white__; border-radius: 10px; }
+.uc table.proj th { padding: 4px 8px; }
+.uc table.proj td { padding: 4px 8px; }
+.uc table.proj tbody tr:nth-child(even) td { background: #__C_sand3__; }
 
 .opener { height: 979px; display: flex; flex-direction: column; }
 .opener .band { flex: none; margin-bottom: 0; padding: 14mm 15mm 10mm; }
@@ -394,17 +353,6 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .uc.roomy .blk li { font-size: 13.5px; }
 .uc.roomy table.kv td { padding: 8px 0; font-size: 13.5px; }
 .uc.roomy .sub { font-size: 14.5px; }
-.ucs { display: flex; gap: 8px; margin-top: 10px; }
-.ucs .igbox { flex: 1 1 0; min-width: 0; padding: 8px 10px; gap: 4px; }
-.ucs .igbox h3 { font-size: __F_small__; margin: 0; }
-.ucs .igbox p { margin: 0; }
-.ucs .igbox svg { width: 20px; height: 20px; flex: none; }
-.ucs .igtile { padding: 4px 6px; }
-.ucs .igtile .v { font-size: 16px; }
-.uc.hasig .ucs { margin-top: auto; }
-.uc.hasig .val { margin-top: 12px; }
-.uc.cont.hasig .val { margin-top: auto; }
-.uc.hasig .foot { margin-top: 0; }
 .uc.tight .blk p { font-size: 13.4px; line-height: 1.4; }
 .uc.tight .blk ul { font-size: 13.4px; }
 .uc.tight .blk li { margin-bottom: 2px; line-height: 1.35; }
@@ -415,11 +363,10 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .uc.tight .stake .money { font-size: 32px; }
 .uc.tight .stake .why { margin-top: 3px; line-height: 1.35; }
 .uc.tight .val { margin-top: 6px; padding-top: 9px; }
-.uc.tight .ucs .igbox { padding: 5px 8px; } .uc.tight .ucs .igbox p { line-height: 1.3; } .uc.tight .ucharts { margin-bottom: 6px; }
+.uc.tight .ucharts { margin-bottom: 6px; }
 .uc.tight .cols { margin: 2px 0 4px; } .uc.tight .foot { padding-top: 4px; }
 .btn { font-size: __F_label__; padding: 6px 14px; }
 .ribbon { font-size: __F_small__; padding: 9px 14px; margin-bottom: 10px; }
-.story .kick { font-size: __F_label__; }
 .ig { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 14px; }
 .igbox { display: flex; flex-direction: column; gap: 8px; background: #__C_sand__; border: 1px solid #__C_line__; border-radius: 14px; padding: 14px; overflow: hidden; }
 .igbox .ighd { display: flex; align-items: center; gap: 8px; }
@@ -629,28 +576,8 @@ const RCOL = CARD_IN - LCOL; // the facts panel's outer width
 const KV_K = (RCOL - 28) * 0.4 - 8;
 const KV_V = (RCOL - 28) * 0.6;
 const VCOL = CARD_IN / 2 - 16; // the value lists below the columns
-const CHUNK = 420; // the most one text block may take before it is cut by sentence
 
-function sentencesOf(text, size, width) {
-  const s = String(text ?? '');
-  if (textH(s, size, width) <= CHUNK) return [s];
-  const parts = s.split(/(?<=[.!?\u061F\u3002])\s+/);
-  const out = []; let cur = '';
-  for (const p of parts) {
-    const next = cur ? `${cur} ${p}` : p;
-    if (cur && textH(next, size, width) > CHUNK) { out.push(cur); cur = p; } else cur = next;
-  }
-  if (cur) out.push(cur);
-  return out.flatMap((c) => (textH(c, size, width) <= CHUNK ? [c] : wordsChunks(c, size, width)));
-}
-function wordsChunks(text, size, width) {
-  const words = text.split(' '); const out = []; let cur = '';
-  for (const w of words) { const next = cur ? `${cur} ${w}` : w; if (cur && textH(next, size, width) > CHUNK) { out.push(cur); cur = w; } else cur = next; }
-  if (cur) out.push(cur);
-  return out;
-}
-
-function cardPieces(v, m, b, sn) {
+function cardPage(v, m, b) {
   const T = m.T;
   const textH = (...a) => textHBase(...a) * CARD_CAL; // measured against the browser (tools/measure.mjs): the card model ran about 12% tall
   const kicker = [v.id, v.domain, v.subdomain].filter(Boolean).join(' · ');
@@ -677,9 +604,9 @@ function cardPieces(v, m, b, sn) {
   const rw = ribbons.length ? (ribbons.length === 1 || ribbons.every((r) => r.h <= 40) ? Math.max(...ribbons.map((r) => r.h)) + 6 : ribbons.reduce((a, r) => a + r.h, 0)) : 0;
   const top = { html: headHtml + metricsHtml + (ribbons.length ? `<div class="ribbons">${ribbons.map((r) => r.html).join('')}</div>` : ''), h: headH + metricsH + rw };
   // The narrative (left) and the facts panel with the value at stake (right): one item per block, long texts cut into sentence chunks.
-  const left = v.narrative.flatMap(([, label, value]) => sentencesOf(value, F.body, COL).map((chunk, i) => ({
-    html: `<div class="blk">${i ? '' : `<h5>${esc(label)}</h5>`}<p${b.dir(chunk)}>${b.text(chunk)}</p></div>`, h: (i ? 0 : h5H) + textH(chunk, F.body, COL) + 14,
-  })));
+  const left = v.narrative.map(([, label, value]) => ({
+    html: `<div class="blk"><h5>${esc(label)}</h5><p${b.dir(value)}>${b.text(value)}</p></div>`, h: h5H + textH(value, F.body, COL) + 14,
+  }));
   const right = v.facts.filter((f) => f !== sponsor).map(([, label, value]) => ({
     fact: true, html: `<tr><td class="k">${esc(label)}</td><td>${b.html(value)}</td></tr>`,
     h: 11 + Math.max(textH(label, F.small, KV_K, 1.5, { bold: true }), textH(value, F.small, KV_V)),
@@ -699,113 +626,21 @@ function cardPieces(v, m, b, sn) {
   };
   const cols = { left, right, render: (l, r) => `<div class="cols txt"><div class="lcol">${l.map((x) => x.html).join('')}</div><div class="side">${renderSide(r)}</div></div>`, pad: 6,
     extra: (r) => (r.some((x) => x.fact) ? 28 : 0) + (r.length > 1 && r.some((x) => x.fact) ? 14 : 0) };
-  const valueItems = (facts) => facts.flatMap(([, label, items]) => items.flatMap((item) => sentencesOf(item, F.small, VCOL - 16)).map((item, i) => ({
-    label: i ? '' : label, html: `<li${b.dir(item)}>${b.text(item)}</li>`, h: (i ? 0 : h5H + 6) + textH(item, F.small, VCOL - 16) + 5,
-  })));
-  const valueBlock = (items) => {
-    const groups = [];
-    for (const it of items) { if (it.label || !groups.length) groups.push({ label: it.label, items: [] }); groups[groups.length - 1].items.push(it.html); }
-    return groups.map((g) => `<div class="blk">${g.label ? `<h5>${esc(g.label)}</h5>` : ''}<ul>${g.items.join('')}</ul></div>`).join('');
-  };
-  // The value lists run in two columns, cut at the group boundary that balances their heights.
-  const valAll = [...valueItems(v.valueFacts.filter((f) => DOC_VALUE_LEFT.includes(f[0]))), ...valueItems(v.valueFacts.filter((f) => !DOC_VALUE_LEFT.includes(f[0])))];
-  const valSum = valAll.reduce((a, x) => a + x.h, 0);
-  let run = 0; let cut = valAll.length; let best = valSum;
-  for (const [i, x] of valAll.entries()) { if (x.label && i > 0 && Math.abs(valSum - 2 * run) < best) { best = Math.abs(valSum - 2 * run); cut = i; } run += x.h; }
-  const valLeft = valAll.slice(0, cut); const valRight = valAll.slice(cut);
-  const val = v.valueFacts.length ? { left: valLeft, right: valRight, render: (l, r) => `<div class="val"><div>${valueBlock(l)}</div><div>${valueBlock(r)}</div></div>`, pad: 26 } : null;
   const foot = v.notebook ? { html: `<div class="foot"><span class="btn">${esc(T('doc_open_notebook'))} ↗</span></div>`, h: 10 + F.label * 1.5 + 10 } : { html: '', h: 0 };
-  // C27 (REQ-564): two charts under the head: the lead one shows the kind of result its technique gives, the second its scores or value years.
-  const chartW = Math.floor((CARD_IN - 14) / 2); const chartH = sn === null ? 188 : 150; // the strip takes the height of the charts' legend rows
-  const chartsOf = (h) => ({ html: `<div class="ucharts">${chartTypesFor(v).slice(0, 2).map((t) => ucChartSvg(t, v, { w: chartW, h })).join('')}</div>`, h: h + 14 });
-  const charts = chartsOf(chartH);
-  // D3/D9: layout 'infographic' adds the What / Why / Benefit / Value strip of this use case (the helpers of the infographic page), 'standard' leaves it out.
-  const sw = (CARD_IN - 3 * 8) / 4;
-  const sTexts = sn === null ? [] : [igField(v, 'statement', sn), igField(v, 'solution', sn), igField(v, 'business_value', sn)].map((t) => (sn ? t : ''));
-  const strip = sn === null ? null : { html: `<div class="ucs" data-ucig="${esc(v.id)}">${[['why', 'compass'], ['what', 'target'], ['benefit', 'badge-check']].map(([k, ic], i) => igBox(b, T, k, ic, sTexts[i])).join('')}`
-    + `${igBox(b, T, 'value', 'dollar-sign', '', igTile(b, '', v.value.text, ''))}</div><!--/ucig-->`, h: 50 + Math.max(...sTexts.map((t) => textH(t, F.small, sw - 36, 1.4)), textH(String(v.value.text).replace(/<[^>]*>/g, ''), 16, sw - 34, 1.1) + 10) + 20 };
-  const segs = [top, charts, cols, ...(val ? [val] : []), ...(strip ? [strip] : []), foot];
+  // C27 (REQ-564): two charts under the head; REQ-593g-2: a use case with a value adds its 3-year projection (low, likely, high a year) as a full-width row under the text.
+  const chartW = Math.floor((CARD_IN - 14) / 2);
+  const proj = s.projection;
+  const projH = proj.length ? 30 + Math.max(F.heading * 1.2, (F.label * 1.5 + 8) + proj.length * (F.small * 1.5 + 9)) : 0;
+  const projHtml = proj.length ? `<div class="pcard"><h4>${esc(T('value_projection'))}</h4><table class="proj"><thead><tr><th>${esc(T('value_year'))}</th><th>${esc(T('value_low'))}</th><th>${esc(T('value_likely'))}</th><th>${esc(T('value_high'))}</th></tr></thead><tbody>`
+    + `${proj.map((y) => `<tr><td>${esc(T('value_year_n', { n: y.year }))}</td><td dir="ltr">${b.html(y.low)}</td><td class="lk" dir="ltr">${b.html(y.likely)}</td><td dir="ltr">${b.html(y.high)}</td></tr>`).join('')}</tbody></table></div>` : '';
+  const charts = { html: `<div class="ucharts">${chartTypesFor(v).slice(0, 2).map((t) => ucChartSvg(t, v, { w: chartW, h: 150 })).join('')}</div>`, h: 164 };
   const segH = (seg) => (seg.render ? seg.pad + (seg.extra ? seg.extra(seg.right) : 0) + Math.max(seg.left.reduce((a, x) => a + x.h, 0), seg.right.reduce((a, x) => a + x.h, 0)) : seg.h);
-  const shell = 38 + 14; // border, padding and the gap below the card
-  const total = shell + segs.reduce((a, seg) => a + segH(seg), 0);
+  const segs = [top, charts, cols, { html: projHtml, h: projH }, foot];
+  const total = 38 + 14 + segs.reduce((a, seg) => a + segH(seg), 0); // border, padding and the gap below the card
   const roomy = total <= ROOM * 0.8;
-  // A card a little over a page is set tighter (its text and charts about 1.3 times denser; the strip keeps its size) instead of cut.
-  const tight = total > ROOM && total + 0.6 * (strip ? strip.h : 0) <= ROOM * 1.3;
-  if (tight) segs[1] = chartsOf(150); // a tight card draws its charts at the least height whose labels do not overlap (ucCharts bridge and donut rows)
-  const article = (inner, cont) => `<article class="uc${v.kind ? ` ${v.kind}` : ''}${cont ? ' cont' : ''}${roomy ? ' roomy' : ''}${tight ? ' tight' : ''}${strip ? ' hasig' : ''}" data-uc="${esc(v.id)}"${cont ? '' : ` id="uc-${esc(v.id)}"`}><div class="main">${inner}</div></article>`;
-  if (total <= ROOM || tight) return [{ html: article(segs.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join(''), false), h: total, grow: true }];
-  // Too tall for one page: pieces of at most a page each, the next ones headed by the id and the title.
-  const contHead = { html: `<div class="kick">${b.html(kicker)}</div><h3${b.dir(v.title)}>${b.text(v.title)}</h3>`, h: F.label * 1.5 + textH(v.title, F.card_name, CARD_IN, 1.16, { bold: true }) + 14 };
-  const cap = ROOM;
-  const pieces = []; let parts = []; let used = shell;
-  const close = () => { pieces.push({ html: article(parts.join(''), pieces.length > 0), h: used, grow: true }); parts = [contHead.html]; used = shell + contHead.h; };
-  for (const seg of segs) {
-    if (!seg.render) {
-      if (parts.length > (pieces.length ? 1 : 0) && used + seg.h > cap) close();
-      parts.push(seg.html); used += seg.h; continue;
-    }
-    let l = [...seg.left]; let r = [...seg.right];
-    while (l.length || r.length) {
-      const avail = cap - used - seg.pad - (seg.extra ? 42 : 0);
-      const take = (list) => { const got = []; let h = 0; while (list.length && h + list[0].h <= avail) { h += list[0].h; got.push(list.shift()); } return [got, h]; };
-      let [gl, hl] = take(l); let [gr, hr] = take(r);
-      if (!gl.length && !gr.length) {
-        if (parts.length > (pieces.length ? 1 : 0)) { close(); continue; }
-        if (l.length) { gl = [l.shift()]; hl = gl[0].h; } else { gr = [r.shift()]; hr = gr[0].h; }
-      }
-      parts.push(seg.render(gl, gr)); used += seg.pad + (seg.extra ? seg.extra(gr) : 0) + Math.max(hl, hr);
-      if (l.length || r.length) close();
-    }
-  }
-  pieces.push({ html: article(parts.join(''), pieces.length > 0), h: used, grow: true });
-  for (const pc of pieces) pc.h = ROOM; // each piece has its own page, stretched to fill it
-  return pieces;
-}
-
-
-// REQ-561: the value story page of one use case, right after its card: the amount with its basis and note, the story, where the value comes from
-// (factors with their share), the formula of each factor in plain words and the projection. A long story or formula spills onto more pages.
-function storyPage(out, v, m, b, domain) {
-  const T = m.T; const s = v.value; const IN = CW - 30;
-  const kicker = [v.id, v.domain, v.subdomain].filter(Boolean).join(' \u00B7 ');
-  const title = `${T('value_story')}: ${v.title}`;
-  const head = { html: `<div class="story" data-story="${esc(v.id)}"><div class="kick">${b.html(kicker)}</div></div><h2 class="title"${b.dir(title)}>${b.text(title)}</h2><div class="rule"></div>`,
-    h: F.label * 1.5 + 4 + textH(title, F.title, CW, 1.16, { bold: true }) + 25 };
-  const why = [[T('value_basis'), s.basis], s.note ? [T('value_note'), s.note] : null].filter(Boolean);
-  const IN2 = CW - 44;
-  const whyW = CW * 0.56 - 44;
-  const wrap = (html, h, grow = false) => ({ html: `<div class="story${grow ? ' grow' : ''}" data-story="${esc(v.id)}">${html}</div>`, h, grow });
-  // The hero number with its basis, then the story as a lead paragraph.
-  const blocks = [wrap(`<div class="sum"><div class="amt"><h5>${esc(T('value_at_stake'))}</h5><div class="money">${b.html(s.text)}</div></div>`
-    + `<div class="why">${why.map(([k, t]) => `<div><b>${esc(k)}</b>: ${b.html(t)}</div>`).join('')}</div></div>`,
-  38 + 14 + Math.max(F.label * 1.3 + 4 + F.hero * 1.15, why.reduce((a, [k, t]) => a + 6 + textH(`${k}: ${t}`, F.small, whyW), 0)) + 14)];
-  if (s.story) for (const [i, chunk] of sentencesOf(s.story, F.lead, IN2 - 24).entries()) {
-    blocks.push(wrap(`<div class="lede">${i ? '' : `<h5>${esc(T('value_story'))}</h5>`}<p${b.dir(chunk)}>${b.text(chunk)}</p></div>`, (i ? 0 : F.label * 1.3 + 4) + textH(chunk, F.lead, IN2 - 24, 1.55) + 28 + 14));
-  }
-  // The 3-year projection: bars (low, likely, high per year) with the table under them.
-  if (s.projection.length) {
-    const num = (t) => { const mm = /(\d[\d.,]*)\s*([KMBkmb])?/.exec(String(t)); if (!mm) return 0; const x = parseFloat(mm[1].replace(/,/g, '')); return Number.isFinite(x) ? x * ({ k: 1e3, m: 1e6, b: 1e9 }[(mm[2] || '').toLowerCase()] || 1) : 0; };
-    const top = Math.max(1, ...s.projection.map((y) => num(y.high)), ...s.projection.map((y) => num(y.likely)));
-    const bar = (cls, label, text) => `<div class="col"><div class="bv" dir="ltr">${b.html(text)}</div><div class="b ${cls}" style="height:${Math.max(3, (100 * num(text)) / top).toFixed(1)}%"></div></div>`;
-    const groups = s.projection.map((y) => `<div class="yg"><div class="plot">${bar('low', T('value_low'), y.low)}${bar('likely', T('value_likely'), y.likely)}${bar('high', T('value_high'), y.high)}</div><div class="yl">${esc(T('value_year_n', { n: y.year }))}</div></div>`).join('');
-    const legend = [['low', T('value_low')], ['likely', T('value_likely')], ['high', T('value_high')]].map(([c, l]) => `<span><i class="sw ${c}"></i>${esc(l)}</span>`).join('');
-    const cell = (x) => `<td dir="ltr">${b.html(x)}</td>`;
-    const rows = s.projection.map((y) => `<tr><td>${esc(T('value_year_n', { n: y.year }))}</td>${cell(y.low)}<td class="lk" dir="ltr">${b.html(y.likely)}</td>${cell(y.high)}</tr>`).join('');
-    const table = `<table class="proj"><thead><tr><th>${esc(T('value_year'))}</th><th>${esc(T('value_low'))}</th><th>${esc(T('value_likely'))}</th><th>${esc(T('value_high'))}</th></tr></thead><tbody>${rows}</tbody></table>`;
-    blocks.push(wrap(`<div class="pcard"><div class="phd"><h4>${esc(T('value_projection'))}</h4><div class="legend2">${legend}</div></div><div class="chart">${groups}</div>${table}</div>`,
-      46 + F.label * 1.5 + 8 + s.projection.length * (F.small * 1.5 + 10) + 30, true));
-  }
-  const pc = blocks.find((x) => x.grow);
-  // Where the value comes from: each driver as a bar with its share and its formula in plain words.
-  if (s.factors.length) {
-    const rows = s.factors.map((f) => `<div class="drv"><div class="dh"><span class="dn">${b.html(f.name)}</span><span class="ds">${esc(f.share)}%</span></div><div class="track"><div class="fill" style="width:${Math.max(4, f.share)}%"></div></div>`
-      + `${f.formula ? `<div class="df"${b.dir(f.formula)}>${b.text(f.formula)}</div>` : ''}</div>`).join('');
-    blocks.push(wrap(`<div class="dcard"><h4>${esc(T('value_source'))}</h4>${rows}</div>`,
-      60 + s.factors.reduce((a, f) => a + 24 + 14 + (f.formula ? textH(f.formula, F.small, IN2, 1.45) + 4 : 0) + 14, 0)));
-  }
-  // The chart takes the room the other blocks leave (220 px at most, 150 px at least, its CSS min-height), so the story spills only when its text cannot fit.
-  if (pc) pc.h += Math.max(150, Math.min(220, ROOM - head.h - blocks.reduce((a, x) => a + x.h, 0)));
-  flow(out, 'story', { head, blocks, extra: { domain } });
+  const tight = total > ROOM * 0.94; // a long card is set tighter, never cut or carried over: one page per use case
+  const article = `<article class="uc${v.kind ? ` ${v.kind}` : ''}${roomy ? ' roomy' : ''}${tight ? ' tight' : ''}" data-uc="${esc(v.id)}" id="uc-${esc(v.id)}"><div class="main">${segs.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join('')}</div></article>`;
+  return { html: article, h: ROOM, grow: true };
 }
 
 // ---- the sections, in the order of _catalog_pdf_html, plus the value page after the last domain ----
@@ -932,21 +767,8 @@ function sections(m) {
   // Per domain (or objective): the opener page, then its cards
   for (const d of m.domains) {
     out.push(...openerPage(d, m, b));
-    // REQ-561: a use case with a value is followed by its value story page; the cards before it are cut onto their pages first.
-    let pending = [];
-    // D3/D9: the strip fills space the cards leave empty: the longest strip text whose pages are no more than without the strip (shorter texts, then labels only).
-    const flush = () => {
-      if (!pending.length) return;
-      const run = (sn, to) => flow(to, 'cards', { blocks: pending.flatMap((v) => cardPieces(v, m, b, sn)), extra: { domain: d.index } });
-      let sn = m.layout === 'standard' ? null : 0;
-      if (sn !== null) { const base = []; run(null, base); for (const n of [100, 70, 45]) { const t = []; run(n, t); if (t.length <= base.length) { sn = n; break; } } }
-      run(sn, out); pending = [];
-    };
-    for (const v of d.useCases) {
-      pending.push(v);
-      if (v.value.amount !== null) { flush(); storyPage(out, v, m, b, d.index); }
-    }
-    flush();
+    // REQ-593g: one page per use case, its id in the kicker.
+    flow(out, 'cards', { blocks: d.useCases.map((v) => cardPage(v, m, b)), extra: { domain: d.index } });
   }
   valuePages(out, m, b);
   // Index
@@ -996,7 +818,6 @@ function sections(m) {
 }
 
 // REQ-593 D13: the infographic page, four parts (Problem/Opportunity, Solution, Benefits, Value), each with its own graphic (icon and number tiles, bars, a flow), the text from the use cases' fields.
-// D3/D9: the same helpers draw the strip of each use case (igBox, igTile); one renderer, two sizes.
 const igClip = (t, n = 130) => { const x = String(t ?? '').split(/(?<=[.!?\u061F\u3002])\s/)[0].trim(); return x.length > n ? `${x.slice(0, n - 3).replace(/\s+\S*$/, '')}...` : x; };
 const igField = (u, k, n) => igClip(u?.narrative?.find((e) => e[0] === k)?.[2], n);
 const igIco = (name) => `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24">${icon(name, 0, 0, 24, `#${DOC_COLORS.teal.toLowerCase()}`)}</svg>`;
@@ -1154,7 +975,7 @@ function pagesIn(m) {
     const body = p.parts.join('').replace(/@@PG:(\w+)@@/g, (_, k) => String(first[k] ?? ''));
     // C26: a text or table page that is short is drawn larger (the reader sees bigger type, not a half-empty page); height grows about with the square of the zoom.
     let page = body; let usedNow = p.used;
-    if (!p.bleed && !p.grow && !['domain', 'cards', 'story'].includes(p.kind) && p.used < ROOM * 0.9) {
+    if (!p.bleed && !p.grow && !['domain', 'cards'].includes(p.kind) && p.used < ROOM * 0.9) {
       const z = Math.min(ZOOM_MAX, Math.sqrt((ROOM * 0.94) / Math.max(p.used, 1)));
       page = `<div class="zoomed" style="zoom:${z.toFixed(3)}">${body}</div>`; usedNow = Math.min(ROOM, p.used * z * z);
     }
