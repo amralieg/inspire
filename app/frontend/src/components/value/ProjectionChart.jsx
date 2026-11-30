@@ -18,14 +18,14 @@ export default function ProjectionChart({ projection, economics, currency, showP
           <div key={r.year} {...(embedded ? {} : { 'data-projection-bar': r.year, 'data-projection-year': r.year })} className="min-w-0 text-[12px]">
             <p className="font-semibold text-text-secondary">{`Y${r.year}`}</p>
             <div className="relative h-16 rounded-sm bg-bg-subtle">
-              <span className="absolute inset-x-1 bottom-0 bg-ok transition-all duration-300" style={{ height: pct(r.gross) }} />
-              <span aria-hidden="true" className="absolute start-1/2 w-px bg-text-secondary transition-all duration-300" style={{ bottom: pct(years[i].low), height: `calc(${pct(years[i].high)} - ${pct(years[i].low)})` }} />
+              <span className="absolute inset-x-1 bottom-0 bg-ok transition-[height,width] duration-300" style={{ height: pct(r.gross) }} />
+              <span aria-hidden="true" className="absolute start-1/2 w-px bg-text-secondary transition-[height,width] duration-300" style={{ bottom: pct(years[i].low), height: `calc(${pct(years[i].high)} - ${pct(years[i].low)})` }} />
             </div>
             <p className="font-extrabold tabular-nums text-text-primary">{moneyText(currency, r.gross)}</p>
             <p className="text-text-secondary">{moneyText(currency, years[i].low)} to {moneyText(currency, years[i].high)}</p>
             <div className="flex h-2 overflow-hidden rounded-sm bg-bg-subtle" title="CAPEX and OPEX">
-              <span className="bg-error transition-all duration-300" style={{ width: pct(r.capex) }} />
-              <span className="bg-warning transition-all duration-300" style={{ width: pct(r.opex) }} />
+              <span className="bg-error transition-[height,width] duration-300" style={{ width: pct(r.capex) }} />
+              <span className="bg-warning transition-[height,width] duration-300" style={{ width: pct(r.opex) }} />
             </div>
             <p className="tabular-nums text-text-secondary">CAPEX {moneyText(currency, r.capex)} · OPEX {moneyText(currency, r.opex)}</p>
             <p className="tabular-nums text-text-primary">Net {moneyText(currency, r.net)}</p>

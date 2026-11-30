@@ -1,4 +1,5 @@
 import { amountText, countText, moneyText } from './valueWizard.js';
+import { DEFAULT_RAMP } from './valueStory.js';
 
 // REQ-594: the pure model the value dialog draws from (plan, answers, yearly). It names terms, picks charts and grades RAG;
 // every amount is the server's (valueCasePlan yearlyOf, valueProjection projectionOf), never computed twice.
@@ -28,6 +29,9 @@ export function extraStepsOf(plan) {
 }
 
 // Y1-Y3: CAPEX is the build cost in year 1, OPEX the run cost every year, net = likely - capex - opex.
+// The share captured each year, as fractions of 1.
+export const rampShares = (economics) => (economics?.ramp_pct || DEFAULT_RAMP).map((r) => Number(r) / 100);
+
 export function projectionRows(projection, economics) {
   const build = num(economics?.build_cost) || 0;
   const run = num(economics?.run_cost_per_year) || 0;

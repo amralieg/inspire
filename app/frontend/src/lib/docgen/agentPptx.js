@@ -364,9 +364,8 @@ function valueSlide(d, m) {
   const tiles = [[v.total.text, T('value_total'), `value-total:${v.total.amount}`], [`${v.nWith}/${m.total}`, T('value_with')]];
   d.grid([0.6, CT, 12.13, 1.3], 2, 2, 0.2, (i, x, y, w, h) => d.tile(s, x, y, w, h, tiles[i][0], W_(tiles[i][1], 3), { valueSize: 32, name: tiles[i][2] }));
   const y0 = CT + 1.5; const h = CB - y0 - (v.consultant ? 0.6 : 0);
-  if (v.consultant) d.text(s, 0.6, CB - 0.55, 12.13, 0.55, `${v.consultant.title}: ${v.consultant.line} ${v.consultant.rate}`, { size: 12, color: C.muted, anchor: 'middle' });
+  if (v.consultant) d.text(s, 0.6, CB - 0.55, 12.13, 0.55, `${v.consultant.title}: ${v.consultant.hours} hours, ${v.consultant.text}. ${v.consultant.rate}`, { size: 12, color: C.muted, anchor: 'middle' });
   d.rect(s, 0.6, y0, 5.965, h, C.page, { radius: 0.14, line: [C.line, 1] });
-  d.text(s, 0.85, y0 + 0.1, 5.4, 0.4, W_(T('value_per_domain'), 3), { size: S.heading, color: C.ink, bold: true });
   const shown = v.byDomain.slice(0, 4); const peak = Math.max(1, ...shown.map((x) => x.amount)); const step = (h - 0.7) / Math.max(1, shown.length);
   shown.forEach((dom, i) => {
     const y = y0 + 0.6 + i * step;
@@ -376,12 +375,11 @@ function valueSlide(d, m) {
     d.text(s, 4.85, y, 1.45, step, dom.text, { size: 16, color: C.teal, bold: true, anchor: 'middle', align: 'end' });
   });
   d.rect(s, 6.765, y0, 5.965, h, C.sand, { radius: 0.14 });
-  d.text(s, 6.95, y0 + 0.1, 5.5, 0.4, W_(T('value_top'), 3), { size: S.heading, color: C.ink, bold: true });
   const best = [...v.top.slice(0, v.without.length ? 3 : 4).map((u) => [u, true]), ...v.without.slice(0, 1).map((u) => [u, false])]; const bstep = (h - 0.7) / Math.max(1, best.length);
   best.forEach(([u, valued], i) => {
     const y = y0 + 0.6 + i * bstep;
     d.badge(s, 6.95, y + (bstep - 0.5) / 2, 0.5, valued ? ACCENTS()[i % ACCENTS().length] : C.grey, valued ? String(u.rank) : 'cloud');
-    d.text(s, 7.6, y, valued ? 3.3 : 2.5, bstep, W_(u.title, 4), { size: 14, color: C.ink, anchor: 'middle' });
+    d.text(s, 7.6, y, valued ? 3.3 : 2.5, bstep, u.title.split(' ').slice(0, 4).join(' '), { size: 14, color: C.ink, anchor: 'middle' });
     d.text(s, valued ? 10.9 : 10.1, y, valued ? 1.6 : 2.4, bstep, u.value.text, { size: valued ? 16 : 14, color: valued ? C.teal : C.muted, bold: valued, anchor: 'middle', align: 'end' });
   });
 }
