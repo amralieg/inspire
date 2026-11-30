@@ -193,3 +193,36 @@ test('REQ-593 D12: PDF boxes in one row share top and height; boxes in one colum
     }
   } finally { await browser.close(); }
 });
+
+// REQ-593 L5g D3 D9: layout 'infographic' (the default) gives each use case a What / Why / Benefit / Value strip on its page, 'standard' leaves it out.
+test('REQ-593 D3 D9: layout infographic puts one What / Why / Benefit / Value strip on each use case, standard has none', () => {
+  const ids = [...new Set(agentPdf.agentPdfPages(ARGS).flatMap((p) => [...p.svg.matchAll(/data-uc="([^"]+)"/g)].map((x) => x[1])))];
+  assert.ok(ids.length >= 10, `${ids.length} use cases on cards`);
+  for (const layout of [undefined, 'infographic']) {
+    const svg = agentPdf.agentPdfPages({ ...ARGS, layout }).map((p) => p.svg).join('\n');
+    for (const id of ids) {
+      const strips = [...svg.matchAll(new RegExp(`data-ucig="${id}">([\\s\\S]*?)<!--/ucig-->`, 'g'))];
+      assert.equal(strips.length, 1, `${id}: one strip (layout ${layout})`);
+      for (const label of ['What', 'Why we do it', 'Benefit', 'Value']) assert.ok(strips[0][1].includes(`>${label}<`), `${id}: strip label ${label}`);
+    }
+  }
+  assert.doesNotMatch(agentPdf.agentPdfPages({ ...ARGS, layout: 'standard' }).map((p) => p.svg).join('\n'), /data-ucig=/, 'standard: no strip');
+});
+
+// REQ-593 L5g task 4: the graphic of each infographic box fills the box evenly, no tall empty gap between the text and the graphic.
+test('REQ-593 L5g: each infographic box is filled evenly (no gap over 28 px between its text and its graphic, nor under the graphic)', { timeout: 300000 }, async () => {
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 794, height: 1123 } });
+    const p = agentPdf.agentPdfPages(ARGS).find((x) => x.kind === 'infographic');
+    await page.setContent(`<html><body style="margin:0">${p.svg}</body></html>`);
+    await page.evaluate(() => { const d = document.querySelector('foreignObject').firstElementChild; document.body.innerHTML = ''; document.body.appendChild(d); });
+    const gaps = await page.evaluate(() => [...document.querySelectorAll('.igbox')].map((b) => {
+      const g = b.querySelector('.iggfx').getBoundingClientRect(); const kids = [...b.querySelector('.iggfx').children].map((e) => e.getBoundingClientRect());
+      const prev = [...b.children].filter((e) => !e.classList.contains('iggfx')).map((e) => e.getBoundingClientRect().bottom);
+      return { k: b.dataset.ig, above: Math.round(Math.min(...kids.map((r) => r.top)) - Math.max(...prev)), below: Math.round(g.bottom - Math.max(...kids.map((r) => r.bottom))) };
+    }));
+    for (const x of gaps) { assert.ok(x.above <= 28, `${x.k}: ${x.above}px empty above the graphic`); assert.ok(x.below <= 28, `${x.k}: ${x.below}px empty under the graphic`); }
+  } finally { await browser.close(); }
+});
