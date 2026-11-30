@@ -39,11 +39,11 @@ const doneSteps = () => [step('Setup', 'ended_success'), step('Business Understa
   step('Use Case Generation', 'ended_success', { result_json: { use_cases: USE_CASES } }), step('Domain Clustering', 'ended_success'),
   step('Prioritization', 'ended_success'), step('Implementation', 'ended_success'), step('Executive Readout', 'ended_success')];
 
-function monitorBackend(steps, run, { runStatus = 200, sessionStatus = 200 } = {}) {
+function monitorBackend(steps, run, { runStatus = 200, sessionStatus = 200, results = undefined } = {}) {
   return (app) => {
     app.get('/api/inspire/session', (_req, res) => sessionStatus !== 200 ? res.status(sessionStatus).json({ error: 'TEMPORARILY_UNAVAILABLE: The service is temporarily unavailable' }) : res.json({ session: { session_id: '42', business_name: 'Acme Retail', create_at: ago(60 * MINUTE),
       completed_percent: run === LIVE ? 50 : 100, completed_on: run === LIVE ? null : ago(MINUTE), last_updated: ago(MINUTE),
-      processing_status: run === LIVE ? 'processing' : 'done' } }));
+      processing_status: run === LIVE ? 'processing' : 'done', results_json: results } }));
     app.get('/api/inspire/steps', (req, res) => res.json({ steps: req.query.since ? [] : steps }));
     app.post('/api/inspire/ack', (_req, res) => res.json({ success: true }));
     app.get('/api/run/777/cancel', (_req, res) => res.json({ allowed: true }));
@@ -187,6 +187,20 @@ test('Monitor C failed: the hero says failed and its one primary is Run again', 
     assert.equal(await hero(page).getByRole('button', { name: 'Run again' }).count(), 1, 'Run again sits in the hero');
     assert.equal(await hero(page).locator('[data-run-step][data-state="error"]').count(), 1, 'the failed phase is marked error');
     assert.equal(await arriving(page).locator('[data-live-use-case]').count(), 5, 'what was written before the failure stays on screen');
+  } finally {
+    await ui.close();
+  }
+});
+
+test('Monitor C failed with no use cases (RC6-DIS-12/13, T-DIS-13/14): Try again in the hero and in More, and no Waiting spinner after the failure', async () => {
+  const ui = await openMonitor(liveSteps().slice(0, 1).map((x) => ({ ...x, status: 'started' })), ENDED, { results: { run_status: 'failed', run_failure_kind: 'no_use_cases' } });
+  const { page } = ui;
+  try {
+    await heroIn(page, 'failed');
+    assert.equal(await hero(page).getByRole('button', { name: /^(Try|Run) again$/ }).count(), 1, 'one Try again in the hero');
+    const items = await itemsOf(page, hero(page));
+    assert.ok(items && items.some((t) => /^(Try|Run) again$/.test(t)), `More holds Try again: [${items}]`);
+    assert.doesNotMatch(await page.locator('body').innerText(), /Waiting for the first step/, 'no waiting line on a failed run');
   } finally {
     await ui.close();
   }

@@ -131,6 +131,19 @@ test('REQ-593 M4: clicking a running run opens Monitor, a done run opens Review'
   } finally { await ui.close(); }
 });
 
+// RC6-DIS-13 (T-DIS-14): a failed card opens the failure explanation (Monitor), never an empty Review.
+test('RC6-DIS-13: clicking a failed run opens Monitor with its run', async () => {
+  const failed = { ...sessions[0], session_id: '92', business_name: 'Zeta Failed', processing_status: 'failed', completed_percent: 40, completed_on: ago(1000), last_updated: ago(1000), run_id: '556' };
+  const ui = await openUi('choose', { ...state, sessions: [failed, ...sessions] }, '', { mount });
+  try {
+    const { page } = ui;
+    await page.locator('[data-run="92"]').waitFor({ timeout: 20000 });
+    await page.locator('[data-run="92"] button').first().click();
+    await page.waitForFunction(() => /^#\/monitor/.test(window.location.hash), null, { timeout: 10000 });
+    assert.equal(await page.evaluate(() => window.location.hash), '#/monitor/92/556');
+  } finally { await ui.close(); }
+});
+
 test('REQ-593 B3: the run card score box is titled Avg Inspire Score', async () => {
   const ui = await open();
   try {

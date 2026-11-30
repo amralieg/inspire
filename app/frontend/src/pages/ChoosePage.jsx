@@ -514,7 +514,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                   <div data-run={sidStr} className="group relative flex w-full flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4 rounded-xl hover:bg-surface transition-colors duration-200">
                   <button
                     type="button"
-                    onClick={() => onViewResults(session.session_id, session.starting || status === 'running' || status === 'quiet' ? session.run_id : null, status === 'running' || status === 'quiet')}
+                    onClick={() => onViewResults(session.session_id, session.starting || status === 'running' || status === 'quiet' || status === 'failed' ? session.run_id : null, status === 'running' || status === 'quiet' || status === 'failed')}
                     className="flex w-full min-w-0 items-center gap-4 text-start before:absolute before:inset-0 before:rounded-xl before:content-['']"
                   >
                     {/* Status indicator */}
