@@ -65,15 +65,15 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
     return [
       <tr key={row.fullName} data-grid-row={row.fullName} className="border-t border-border">
         <td className="py-2 pe-2" style={{ paddingInlineStart: `${depth * 1.5 + 0.5}rem` }}>
-          <span className="flex items-center gap-2">
+          <span className="flex min-w-0 items-center gap-2">
             {canOpen ? (
-              <button type="button" aria-expanded={Boolean(open[row.fullName])} aria-label={`${open[row.fullName] ? 'Collapse' : 'Expand'} ${row.fullName}`} onClick={() => toggle(row)} className="glow-focus rounded">
+              <button type="button" aria-expanded={Boolean(open[row.fullName])} aria-label={`${open[row.fullName] ? 'Collapse' : 'Expand'} ${row.fullName}`} onClick={() => toggle(row)} className="glow-focus shrink-0 rounded">
                 {open[row.fullName] ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}
               </button>
-            ) : <span className="w-3.5" />}
-            {row.accessible && onPick && <input type="checkbox" aria-label={row.type === 'CATALOG' ? row.label : row.fullName} checked={picked.includes(row.fullName)} onChange={() => onPick(row.fullName)} />}
-            <Icon size={16} aria-hidden className="text-db-red-fg" />
-            <span className="text-sm text-text-primary">{row.label}</span>
+            ) : <span className="w-3.5 shrink-0" />}
+            {row.accessible && onPick && <input type="checkbox" aria-label={row.type === 'CATALOG' ? row.label : row.fullName} className="shrink-0" checked={picked.includes(row.fullName)} onChange={() => onPick(row.fullName)} />}
+            <Icon size={16} aria-hidden className="shrink-0 text-db-red-fg" />
+            <span data-grid-name="" title={row.label} onClick={canOpen ? () => toggle(row) : undefined} className={`min-w-0 truncate text-sm text-text-primary${canOpen ? ' cursor-pointer' : ''}`}>{row.label}</span>
           </span>
         </td>
         <td className="py-2 pe-2 text-sm">
@@ -104,7 +104,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
       {!error && rows.length === 0 && <p className="text-sm text-text-secondary">No catalogs found.</p>}
       {rows.length > 0 && (
         <table data-catalog-grid="" className="w-full table-fixed border-collapse text-start">
-          <thead><tr className="text-xs text-text-secondary"><th scope="col" className="w-3/5 py-1 text-start font-semibold">{head}</th><th scope="col" className="py-1 text-start font-semibold">Access</th></tr></thead>
+          <thead><tr className="text-xs text-text-secondary"><th scope="col" className="py-1 text-start font-semibold">{head}</th><th scope="col" className="w-44 py-1 text-start font-semibold">Access</th></tr></thead>
           <tbody>{rows.flatMap((r) => line(r, 0))}</tbody>
         </table>
       )}
