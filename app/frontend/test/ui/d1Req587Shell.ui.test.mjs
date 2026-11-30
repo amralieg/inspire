@@ -22,13 +22,20 @@ const mount = (app) => app.get('/api/inspire/scope/counts', (req, res) => {
   calls.push(req.query);
   res.json({ catalogs: Object.entries(COUNTS).map(([name, c]) => ({ name, ...c })) });
 });
+// RC0-2-03: the Runs step blocks an empty plan, so the find path's classifier and domain answers give the plan one table and one run.
+const TREE = { catalogs: [{ fqn: 'main', level: 'catalog', in: true, reason: '', children: [{ fqn: 'main.s', level: 'schema', in: true, reason: '', children: [{ fqn: 'main.s.orders', level: 'table', in: true, reason: '', comment: '', children: [] }] }] }] };
+const mountFind = (app) => {
+  mount(app);
+  app.post('/api/inspire/scope/classify', (req, res) => res.json(TREE));
+  app.post('/api/inspire/domains/propose', (req, res) => res.json({ domains: [{ name: 'Sales', tables: ['main.s.orders'], subdomains: [] }] }));
+};
 // The run plan client is d6's file; the page reads a test double from window while that file is missing or to observe the call.
 const init = (page) => page.addInitScript(() => {
   window.__launchCalls = [];
   window.__INSPIRE_RUN_PLAN_CLIENT__ = { launchPlan: async (runs, options) => { window.__launchCalls.push({ runs, options }); return { runs: [{ session_id: '7', run_id: '99' }] }; } };
 });
-async function openWizard() {
-  const ui = await openUi('choose', EMPTY, '', { mount, init });
+async function openWizard(withMount = mount) {
+  const ui = await openUi('choose', EMPTY, '', { mount: withMount, init });
   await ui.page.locator('[data-start-new]').first().click();
   const dialog = ui.page.getByRole('dialog', { name: WIZ_TITLE });
   await dialog.waitFor({ timeout: 15000 });
@@ -131,7 +138,7 @@ test('T-587-UI-08 (UI half): W4-W7 placeholders by name, W8 advanced collapsed h
       return Object.keys(ui.made.launches[0].params);
     } finally { await ui.close(); }
   })();
-  const { ui, dialog } = await openWizard();
+  const { ui, dialog } = await openWizard(mountFind);
   try {
     await dialog.locator('[data-wiz-path="discover"]').click();
     await next(dialog).click();
