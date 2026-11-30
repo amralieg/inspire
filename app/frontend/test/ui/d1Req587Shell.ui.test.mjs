@@ -355,6 +355,32 @@ test('RC3-W2b-04 / RC3-W1b-05: the Review Data row shows the table count, and a 
   } finally { await ui.close(); }
 });
 
+test('RC5-597-04: the Data step shows the same run check as Review, so a catalog is not ticked as accessible and refused later (must-fail on the base)', async () => {
+  const refuse = (app) => { app.post('/api/run/check', (req, res) => res.json({ error: 'You can no longer read 2 tables of this scope, so the run did not start.\n- main.s.a (owner: o@x.com)' })); mount(app); };
+  const { ui, dialog } = await toReview(refuse);
+  try {
+    await pickMain(dialog);
+    const line = dialog.locator('[data-wiz-step="data"] ~ [data-wiz-check], [data-wiz-check]').first();
+    await line.waitFor({ timeout: 15000 });
+    assert.match(await line.innerText(), /You can no longer read 2 tables[\s\S]*- main\.s\.a \(owner: o@x\.com\)/);
+    assert.equal(await dialog.locator('[data-wiz-step="review"]').count(), 0, 'still on the Data step');
+  } finally { await ui.close(); }
+});
+
+test('RC5-DIS-05: a pick that holds 0 tables shows why on Review and Start stays off (must-fail on the base)', async () => {
+  const empty = (app) => {
+    app.get('/api/inspire/scope/counts', (req, res) => res.json({ catalogs: [{ name: 'main', schemas: 1, tables: 0 }] }));
+    mount(app);
+  };
+  const { ui, dialog } = await toReview(empty);
+  try {
+    await pickMain(dialog);
+    for (let i = 0; i < 3; i += 1) await next(dialog).click();
+    await dialog.locator('[data-wiz-check]').filter({ hasText: /has no tables to discover/ }).waitFor({ timeout: 15000 });
+    assert.equal(await dialog.locator('[data-wiz-start]').isDisabled(), true, 'Start waits for a pick that holds tables');
+  } finally { await ui.close(); }
+});
+
 test('RC3-W2b-03 / RC3-W1b-06: within 1 s of pressing Start the footer says "Creating the run. This can take up to a minute." (must-fail on the base)', async () => {
   const hang = (app) => { mount(app); app.post('/api/run', () => {}); };
   const { ui, dialog } = await toReview(hang);

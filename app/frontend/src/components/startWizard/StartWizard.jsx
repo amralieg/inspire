@@ -157,9 +157,11 @@ function useRunCheck(apiFetch, warehouseId, launchParams, on) {
   return lines;
 }
 
-function ReviewStep({ draft, lp, tables, findPath, onEditStep, apiFetch, warehouseId, launchParams }) {
-  const checked = useRunCheck(apiFetch, warehouseId, launchParams, !findPath && lp.hasData);
-  const count = useTableCount(apiFetch, warehouseId, findPath || !Array.isArray(draft.chosen) ? [] : draft.chosen);
+function CheckLines({ lines }) {
+  return lines.map((t) => <PlainMessage key={t} text={t} role="status" data-wiz-check="" className="whitespace-pre-line text-sm text-warning-fg" />);
+}
+
+function ReviewStep({ draft, lp, tables, findPath, onEditStep, count, checked }) {
   const scope = lp.summary.scope ? `${lp.summary.scope}${count == null ? '' : `: ${count} table${count === 1 ? '' : 's'}`}` : 'Not set';
   const rows = [
     ['business', 'Business', draft.businessName || lp.business || 'Not set'],
@@ -171,7 +173,8 @@ function ReviewStep({ draft, lp, tables, findPath, onEditStep, apiFetch, warehou
   return (
     <section data-wiz-step="review" className="space-y-4">
       <h3 className="text-base font-bold text-text-primary">Check and start</h3>
-      {checked.map((t) => <PlainMessage key={t} text={t} role="status" data-wiz-check="" className="text-sm text-warning-fg" />)}
+      {count === 0 && <PlainMessage text={`${lp.summary.scope || 'The data you picked'} has no tables to discover. Edit the Data step and pick data that has tables.`} role="alert" data-wiz-check="" className="text-sm text-error-fg" />}
+      <CheckLines lines={checked} />
       <dl className="divide-y divide-border rounded-lg border border-border">
         {rows.map(([id, label, value]) => (
           <div key={id} className="flex items-start gap-3 px-4 py-3">
@@ -287,6 +290,10 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
     }
   })();
   const last = index === steps.length - 1 && steps.length > 1 && step.id !== 'kind';
+  // RC5-DIS-05: the table count of the pick, read once here so Review shows it and Start waits for a pick that holds tables (Inspire's own tables are not counted, REQ-387).
+  // RC5-597-04: the one run check answers both the Data step and Review, so a catalog is never ticked as readable and then refused at Review.
+  const checked = useRunCheck(apiFetch, settings.warehouseId, launchParams, !findPath && lp.hasData && (step.id === 'data' || last));
+  const count = useTableCount(apiFetch, settings.warehouseId, last && !findPath && Array.isArray(draft.chosen) ? draft.chosen : []);
 
   const start = async () => {
     setStarting(true);
@@ -335,19 +342,20 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
       case 'data': return (
         <>
           <DataStep {...stepProps} setSlot={setSlot} />
+          <CheckLines lines={checked} />
           {draft.path === PATH_DISCOVER && <div className="mt-5"><WizardJoins tables={joinTables} joins={draft.joins} setJoins={setDraft} settings={settings} inspireDatabase={launchParams()['02_inspire_database']} /></div>}
         </>
       );
       case 'goals': return <SlotStep id="goals" title="What should the use cases aim for?" setSlot={setSlot} />;
       case 'settings': return <SlotStep id="settings" title="How should Inspire run?" setSlot={setSlot} />;
-      case 'review': return <ReviewStep draft={draft} lp={lp} tables={joinTables} findPath={findPath} onEditStep={onEditStep} apiFetch={apiFetch} warehouseId={settings.warehouseId} launchParams={launchParams} />;
+      case 'review': return <ReviewStep draft={draft} lp={lp} tables={joinTables} findPath={findPath} onEditStep={onEditStep} count={count} checked={checked} />;
       case 'usecases': return <MatchUseCasesStep {...stepProps} onReady={readyFor('usecases')} />;
       default: return null;
     }
   })();
   const error = startError || lp.launchError;
   const busy = starting || lp.launching;
-  const startable = Boolean(draft.businessName) && (findPath ? !draft.runPlan || planStartable(draft.runPlan) : lp.hasData);
+  const startable = Boolean(draft.businessName) && count !== 0 && (findPath ? !draft.runPlan || planStartable(draft.runPlan) : lp.hasData);
 
   const footer = (
     <>
@@ -356,7 +364,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
         <span data-wiz-label-progress="" role="status" className="text-xs text-text-secondary">{lp.labelProgress?.total > 0 && lp.labelProgress.done < lp.labelProgress.total ? `Labelling tables: ${lp.labelProgress.done} of ${lp.labelProgress.total} tables` : 'Creating the run. This can take up to a minute.'}</span>
       )}
       <Button variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
-      <Button variant="secondary" onClick={() => setIndex((i) => Math.max(0, i - 1))} disabled={index === 0 || busy}>Back</Button>
+      {index > 0 && <Button variant="secondary" onClick={() => setIndex((i) => Math.max(0, i - 1))} disabled={busy}>Back</Button>}
       {last ? (
         <Button data-wiz-start="" onClick={start} disabled={busy || !startable}>
           {busy ? <><Loader2 size={14} className="animate-spin" aria-hidden /> Starting the run...</> : <><Play size={14} aria-hidden /> {findPath ? 'Start Selected Runs Now' : draft.path === PATH_MATCH ? 'Start matching' : 'Start discovery'}</>}

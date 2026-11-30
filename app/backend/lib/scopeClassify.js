@@ -9,6 +9,7 @@
 const { tablePrompt, parseTables } = require('./appTableLabels');
 const { replyContent } = require('./appFeedback');
 const { readCounts } = require('./scopeCounts');
+const { isInspireOwnSchema } = require('../../frontend/src/lib/inspireOwnObjects.js');
 
 const UNSURE = 'unsure, kept';
 const PENDING = 'Not classified yet (time budget), kept';
@@ -115,7 +116,7 @@ async function classifyScope(deps, { catalogs: only = [], budgetMs = DEFAULT_BUD
       read = true;
     } catch (err) { /* a catalog the App cannot read stays in the tree with what was read */ }
     for (const name of Object.keys(tables)) if (!schemas.some((s) => s.name === name)) schemas.push({ name, comment: '' });
-    data[c.name] = { schemas: schemas.filter((s) => s.name), tables, read };
+    data[c.name] = { schemas: schemas.filter((s) => s.name && !isInspireOwnSchema(s.name)), tables, read };
   });
 
   // L1

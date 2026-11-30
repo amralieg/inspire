@@ -106,6 +106,7 @@ test('REQ-577 2: Start New Discovery opens the wizard at step 1, which asks what
     const pills = await dialog.locator('ol[aria-label="Steps"] li').allInnerTexts();
     assert.deepEqual(pills.map((t) => t.replace(/\s+/g, ' ').trim()), ['1. Start'], 'before a path is picked only Start shows');
     assert.equal(await dialog.getByRole('button', { name: 'Next' }).isDisabled(), true, 'Next waits for a choice');
+    assert.equal(await dialog.getByRole('button', { name: 'Back' }).count(), 0, 'RC5-DIS-03: step 1 has no Back, only Cancel and Next');
     await dialog.getByRole('button', { name: /Try it on sample tables/ }).click();
     await until(async () => (await page.locator('output[aria-label="Start clicks"]').innerText()).includes('no-data'), 'the sample tables link calls onNoData');
     assert.deepEqual(errors(ui), []);
