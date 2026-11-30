@@ -323,6 +323,8 @@ export async function trackBuildSubmit(spec, send, onQueued = null, now = Date.n
   onQueued?.();
   try {
     const data = await send();
+    // REQ-593: a build waiting for access started nothing, so it leaves no queued placeholder; onQueued runs again to redraw without it.
+    if (data?.waiting_for_access) { if (id) forgetBuildPending(id); onQueued?.(); return data; }
     // The answer may omit use_case_id or spec_version. The use case is then the one submitted, and the baseline rule clears the entry.
     const answered = String(data?.use_case_id ?? '').trim() || id;
     if (answered) markBuildPending(answered, { name, version: data?.spec_version ?? null, baseline: baselineVersionOf(answered) }, now);

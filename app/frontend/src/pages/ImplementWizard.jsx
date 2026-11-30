@@ -19,6 +19,7 @@ import DrawerShell from '../components/DrawerShell';
 import VibesEditor, { VibePrevious } from '../components/VibesEditor';
 import { MoneyRuleEditor } from '../components/MoneyRuleEditor.jsx';
 import SourceTables from '../components/SourceTables';
+import WaitingForAccess from '../components/WaitingForAccess';
 import TabStrip, { tabPanel } from '../components/TabStrip';
 import AppSample, { paletteVars, pv } from '../components/AppSample';
 import { generationFolder, sharedFolderWarning } from '../lib/workspaceLinks';
@@ -485,6 +486,7 @@ export default function ImplementWizard({
   const [context, setContext] = useState(null);
   const [loading, setLoading] = useState(true);
   const [errors, setErrors] = useState([]);
+  const [waitingTables, setWaitingTables] = useState([]);
   const [attempted, setAttempted] = useState({ data: false, delivery: false });
   const [checking, setChecking] = useState('');
   const [advanced, setAdvanced] = useState({ data: false, results: false, fresh: false, delivery: false, app_place: false, app_access: false, app_options: false, app_pages: false, summary: false });
@@ -1352,6 +1354,7 @@ export default function ImplementWizard({
 
   const submit = async () => {
     setErrors([]);
+    setWaitingTables([]);
     if (blockedBy(stepId) || submitted.current || storagePending) return;
     submitted.current = true;
     setBusy(true);
@@ -1365,6 +1368,12 @@ export default function ImplementWizard({
         spec: sent,
         rebuild_as_is: rebuildAsIs,
       }, { signal }), { label: 'The build' }), onQueued);
+      if (data?.waiting_for_access) {
+        submitted.current = false;
+        endStartingBuild();
+        setWaitingTables(Array.isArray(data.tables) ? data.tables : []);
+        return;
+      }
       clearWizardDraft(draftKey);
       onImplemented(data);
     } catch (e) {
@@ -2464,6 +2473,7 @@ export default function ImplementWizard({
             <button type="button" data-access-retry="" className="font-semibold underline" onClick={checkAgain}>Try again</button>
           </div>
         )}
+        {waitingTables.length > 0 && <WaitingForAccess tables={waitingTables} onRetry={submit} />}
         {footerErrors.length > 0 && (
           <div role="alert" className="bg-error-bg border border-error/20 rounded-md px-3 py-2 space-y-0.5">
             {footerErrors.map((e, i) => <PlainMessage key={`${i}-${e}`} text={e} onRetry={footerRetry.get(e) || null} copy={footerRetry.has(e)} className="text-xs text-error-fg" />)}

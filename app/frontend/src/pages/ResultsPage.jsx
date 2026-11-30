@@ -139,6 +139,7 @@ import { useStrategyDocument } from '../lib/strategyDoc';
 import { placeholderWords } from '../lib/placeholderWords';
 import { reducedMotion } from '../lib/motion';
 import { PlainMessage } from '../components/TechnicalDetails';
+import WaitingForAccess from '../components/WaitingForAccess';
 
 /* ── Date formatter for session display ── */
 function formatSessionDate(dateStr) {
@@ -243,6 +244,7 @@ export default function ResultsPage({
   // Favorites — browser localStorage, keyed by content fingerprint (works across sessions)
   const [favorites, setFavorites] = useState(loadFavoritesMap);
   const [demoRefusal, setDemoRefusal] = useState('');
+  const [waitingBuild, setWaitingBuild] = useState(null);
   const toggleFavorite = useCallback((uc) => {
     const id = favoriteKeyOf(uc);
     if (!id) return;
@@ -427,8 +429,9 @@ export default function ResultsPage({
       const data = await apiFetch(`/api/inspire/implement/history?${q}`);
       const spec = renameRestyleSpec(data.history, id, nameOfUseCase(uc));
       if (!spec) throw new Error('This use case has no built App to update.');
-      await trackBuildSubmit(spec, () => apiPostJson('/api/inspire/implement/submit', { spec }));
-      setImplementRefresh((n) => n + 1);
+      const res = await trackBuildSubmit(spec, () => apiPostJson('/api/inspire/implement/submit', { spec }));
+      setWaitingBuild(res?.waiting_for_access ? { tables: res.tables || [], uc } : null);
+      if (!res?.waiting_for_access) setImplementRefresh((n) => n + 1);
     },
     [apiFetch, apiPostJson, inspireDb, warehouseId, selectedSessionId]
   );
@@ -2207,6 +2210,7 @@ export default function ResultsPage({
                   onSelectAll={(on) => setBulkPicked(on ? new Set(filteredUseCases.map((uc) => trackingIdOf(uc)).filter(Boolean)) : new Set())} />
               )}
 
+              {waitingBuild && <div className="fixed bottom-4 inset-x-4 z-50 mx-auto max-w-xl shadow-lg"><WaitingForAccess tables={waitingBuild.tables} onRetry={() => updateLiveApp(waitingBuild.uc).catch((err) => setError(err?.message || 'Could not update the live App.'))} /></div>}
               {demoRefusal && <DemoNote text={demoRefusal} className="fixed bottom-4 inset-x-4 z-50 mx-auto max-w-xl shadow-lg" />}
 
               {/* Use case cards — only this region scrolls; sidebar + filter bar stay visible */}
