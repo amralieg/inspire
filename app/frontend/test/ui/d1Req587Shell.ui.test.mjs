@@ -194,7 +194,7 @@ test('RC0-1-02: Start passes the launch answer\'s session and job run id to the 
   const served = (page) => page.addInitScript(() => {
     window.__INSPIRE_RUN_PLAN_CLIENT__ = { launchPlan: async () => ({ session_id: '7', runs: [{ plan_id: 'p1', status: 'running', job_run_id: 99 }] }) };
   });
-  const ui = await openUi('choose', EMPTY, '', { mount, init: served });
+  const ui = await openUi('choose', EMPTY, '', { mount: mountFind, init: served });
   const { page } = ui;
   try {
     await page.locator('[data-start-new]').first().click();

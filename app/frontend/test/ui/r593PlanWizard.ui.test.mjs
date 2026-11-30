@@ -14,12 +14,19 @@ const EMPTY = { sessions: [], portfolioRuns: [{ runs: '0', businesses: '0' }], p
 const errors = (ui) => ui.pageErrors.filter((line) => !/status of 40[1348]/.test(line));
 const next = (dialog) => dialog.getByRole('button', { name: 'Next', exact: true });
 const mount = (app) => app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'main', schemas: 2, tables: 10 }] }));
+// RC0-2-03: the Runs step blocks an empty plan, so the find path's classifier and domain answers give the plan one table and one run.
+const TREE = { catalogs: [{ fqn: 'main', level: 'catalog', in: true, reason: '', children: [{ fqn: 'main.s', level: 'schema', in: true, reason: '', children: [{ fqn: 'main.s.orders', level: 'table', in: true, reason: '', comment: '', children: [] }] }] }] };
+const mountFind = (app) => {
+  mount(app);
+  app.post('/api/inspire/scope/classify', (_req, res) => res.json(TREE));
+  app.post('/api/inspire/domains/propose', (_req, res) => res.json({ domains: [{ name: 'Sales', tables: ['main.s.orders'], subdomains: [] }] }));
+};
 const init = (page) => page.addInitScript(() => {
   window.__launchCalls = [];
   window.__INSPIRE_RUN_PLAN_CLIENT__ = { launchPlan: async (runs, options) => { window.__launchCalls.push({ runs, options }); return { runs: [{ session_id: '7', run_id: '99' }] }; } };
 });
-async function openWizard() {
-  const ui = await openUi('choose', EMPTY, '', { mount, init });
+async function openWizard(withMount = mount) {
+  const ui = await openUi('choose', EMPTY, '', { mount: withMount, init });
   await ui.page.setViewportSize({ width: 1280, height: 800 });
   await ui.page.locator('[data-start-new]').first().click();
   const dialog = ui.page.getByRole('dialog', { name: WIZ_TITLE });
@@ -148,7 +155,7 @@ test('P5: the settings of the last step sit in a collapsed Advanced settings sec
 });
 
 test('P6: the primary button reads Start Selected Runs Now and the launch carries every run with its selected flag', async () => {
-  const { ui, dialog } = await openWizard();
+  const { ui, dialog } = await openWizard(mountFind);
   try {
     await dialog.locator('[data-wiz-path="discover"]').click();
     await next(dialog).click();
