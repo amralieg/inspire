@@ -12,7 +12,7 @@ export default function DiscoverKindStep({ draft, setDraft }) {
         {[DATA_FIND, DATA_CHOOSE].map((id) => { const Icon = ICON[id]; return (
           <button key={id} type="button" data-wiz-kind={id} aria-pressed={draft.dataChoice === id} onClick={() => setDraft({ dataChoice: id })}
             className={`rounded-lg border p-4 text-start transition-smooth glow-focus ${draft.dataChoice === id ? 'border-db-red/40 bg-db-red-50' : 'border-border bg-surface hover:border-border-strong'}`}>
-            <Icon size={20} aria-hidden data-wiz-kind-icon="" className="mb-1 text-db-red" />
+            <Icon size={20} aria-hidden data-wiz-kind-icon="" className="mb-1 text-db-red-fg" />
             <span className="block text-sm font-semibold text-text-primary">{KIND_TEXT[id]}</span>
             <span className="mt-1 block text-xs text-text-secondary">{KIND_HINT[id]}</span>
           </button>

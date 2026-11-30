@@ -26,7 +26,7 @@ export default function FindDataStep({ draft, setDraft, settings, apiFetch, onRe
       </div>
       <DevWarnings picks={picked.map((name) => ({ kind: 'catalog', name }))} />
       <CatalogGrid apiFetch={apiFetch} warehouseId={settings?.warehouseId || ''} picked={picked} onPick={toggle} onLoaded={onLoaded} />
-      <button type="button" onClick={go} disabled={!accessible.length} className="glow-focus inline-flex items-center gap-2 rounded-lg bg-db-red px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+      <button type="button" onClick={go} disabled={!accessible.length} className="glow-focus inline-flex items-center gap-2 rounded-lg bg-db-red-solid hover:bg-db-red-solid-hover px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
         <Sparkles size={16} aria-hidden /> Find suitable for me
       </button>
     </section>
