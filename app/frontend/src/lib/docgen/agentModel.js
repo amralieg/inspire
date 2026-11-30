@@ -11,7 +11,7 @@ import { moneyText } from '../valueWizard.js';
 import { labelsFrom } from './docLabels.js';
 import { storyFrom } from './storyParts.js';
 import { buildDocModel, isRtl, STORY_NOT_APPROVED } from './docModel.js';
-import { plainDocText, plainBusiness } from './docText.js';
+import { plainDocText, plainBusiness, plainCamel } from './docText.js';
 import { displayId } from '../../../../shared/useCaseId.mjs';
 
 export { plainBusiness };
@@ -353,9 +353,9 @@ function useCaseView(uc, d, ctx) {
   const star = String(uc.best_of_best ?? '').trim().toUpperCase() === 'Y'
     ? [`\u2605 ${T('doc_best_of_best')} #${uc.best_of_best_rank ?? ''}`, finite(uc.best_of_best_score) === null ? '' : `${T('doc_elite_score')} ${scoreText(uc.best_of_best_score, 10, T)}`].filter(Boolean).join(' \u00B7 ') : '';
   const coverage = coverageKind ? [T(status === 'DOMAIN_COVERAGE_PICK' ? 'doc_coverage_pick' : 'doc_fallback_pick'), T('elite_reason'), belowBarReasonOf(uc) || missing] : null;
-  const biz = (rows) => rows.map(([k, label, value]) => [k, label, Array.isArray(value) ? value.map(plainBusiness) : plainBusiness(value)]);
+  const biz = (rows) => rows.map(([k, label, value]) => [k, label, Array.isArray(value) ? value.map(plainCamel) : plainCamel(value)]);
   return {
-    uc: { ...uc, ...(uc.No != null ? { No: displayId(uc.No) } : {}), ...(uc.id != null ? { id: displayId(uc.id) } : {}) }, id: d.id, rank: rankOf.get(uc) ?? '', title: d.name || missing, subtitle: plainBusiness(subtitle), domain: domainOf(uc), subdomain: d.subdomain, kind, quality, metrics, narrative: biz(narrative), facts: biz(facts),
+    uc: { ...uc, ...(uc.No != null ? { No: displayId(uc.No) } : {}), ...(uc.id != null ? { id: displayId(uc.id) } : {}) }, id: d.id, rank: rankOf.get(uc) ?? '', title: d.name || missing, subtitle: plainCamel(subtitle), domain: domainOf(uc), subdomain: d.subdomain, kind, quality, metrics, narrative: biz(narrative), facts: biz(facts),
     valueFacts: biz(valueFacts), panelKeys: PANEL_BUSINESS.map((p) => p.key).filter((k) => [...metrics, ...narrative, ...facts, ...valueFacts].some((e) => e[0] === k)), coverage, star, meetsBar: meetsBar(uc) ? T('doc_meets_bar') : '', notebook: Boolean(String(uc.notebook_path ?? '').trim() || hasShippedGenieCode(uc)),
     value: valueView(d.value, T),
   };
