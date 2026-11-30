@@ -32,7 +32,6 @@ const INSPIRE_SCHEMA = [
 const schemaOf = (params) => ((params || []).find((p) => p.name === 's') || {}).value;
 const TABLES = ['main.s.orders', 'main.s.lines'];
 // SEC-01 (W1): no MANAGE and no silent person grant; the owner is asked for a table-level SELECT for the new App.
-const GRANTS = TABLES.map((t) => `GRANT SELECT ON TABLE ${t.split('.').map((p) => `\`${p}\``).join('.')} TO the new App's service principal`);
 const SPEC = {
   use_case_id: 'N01-U01', use_case_name: 'Assess assets',
   config: { warehouse_id: 'wh1', result_table: 'main.inspire.churn_out' },
@@ -65,48 +64,33 @@ const post = async (base, route) => {
 };
 const grantsRun = (made) => made.sqlCalls.filter((c) => /^GRANT MANAGE /.test(String(c.sql)));
 
-test('SEC-01 (W1): the plan for sources the signed-in person owns still blocks, names the SELECT, and grants nothing', async () => {
+test('SEC-01 (W1) + RC5-BLD-04: the plan for sources the signed-in person owns only warns, and grants nothing', async () => {
   await withRows({ owner: 'pat', owns: true }, async (url, made) => {
     const got = await post(url, '/api/inspire/implement/plan');
     assert.equal(got.status, 200, JSON.stringify(got.data));
     assert.equal(got.data.summary.app_reads_by_you, undefined, 'no silent person grant is planned');
-    assert.equal(got.data.summary.app_reads.blocking, true);
-    assert.deepEqual(got.data.summary.app_reads.grant, GRANTS);
+    assert.equal(got.data.summary.app_reads.blocking, undefined);
     assert.deepEqual(grantsRun(made), []);
   });
 });
 
-test('SEC-01 (W1): submit never grants for the person; it refuses with the table-level SELECT and starts no job', async () => {
+test('SEC-01 (W1) + RC5-BLD-04: submit never grants for the person and no longer refuses for the App read gap', async () => {
   await withRows({ owner: 'pat', owns: true }, async (url, made) => {
     const got = await post(url, '/api/inspire/implement/submit');
-    assert.equal(got.status, 403, JSON.stringify(got.data));
-    assert.equal(made.jobs.length, 0);
+    assert.equal(got.status, 200, JSON.stringify(got.data));
+    assert.equal(made.jobs.length, 1);
     assert.deepEqual(made.sqlCalls.filter((c) => /^GRANT /.test(String(c.sql))), [], 'no GRANT of any kind is executed');
-    assert.equal(got.data.request, 'person');
   });
 });
 
-test('a source neither Inspire nor the person can grant still blocks, and names each data owner once', async () => {
+test('RC5-BLD-04: a source neither Inspire nor the person can grant only warns, never blocks', async () => {
   await withRows({ owner: 'data-eng', owns: false }, async (url, made) => {
     const plan = await post(url, '/api/inspire/implement/plan');
-    assert.equal(plan.data.summary.app_reads.blocking, true);
-    assert.deepEqual(plan.data.summary.app_reads.owners, ['data-eng']);
-    assert.deepEqual(plan.data.summary.app_reads.grant, GRANTS);
+    assert.equal(plan.data.summary.app_reads.blocking, undefined);
     assert.equal(plan.data.summary.app_reads_by_you, undefined);
-    assert.ok(plan.data.summary.app_reads.grant.every((s) => !/MANAGE/.test(s)));
     const got = await post(url, '/api/inspire/implement/submit');
-    assert.equal(got.status, 403, JSON.stringify(got.data));
-    assert.equal(made.jobs.length, 0);
+    assert.equal(got.status, 200, JSON.stringify(got.data));
+    assert.equal(made.jobs.length, 1);
     assert.deepEqual(grantsRun(made), []);
-  });
-});
-
-test('SEC-01 (W1): a build blocked on a source names the same GRANTs for the owner, and attempts none', async () => {
-  await withRows({ owner: 'pat', owns: true, denied: true }, async (url, made) => {
-    const got = await post(url, '/api/inspire/implement/submit');
-    assert.equal(got.status, 403, JSON.stringify(got.data));
-    for (const s of GRANTS) assert.ok(got.data.error.includes(s), `${s} in ${got.data.error}`);
-    assert.deepEqual(made.sqlCalls.filter((c) => /^GRANT /.test(String(c.sql))), []);
-    assert.equal(made.jobs.length, 0);
   });
 });

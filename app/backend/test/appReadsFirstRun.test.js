@@ -1,5 +1,5 @@
 // REQ-037 + REQ-456 (FX-60): only a source whose schema does not exist yet skips the share check (the first run creates it).
-// A table that exists but is invisible to Inspire (catalog and schema seen, no table row) still blocks the build (D52 stays closed).
+// A table that exists but is invisible to Inspire (catalog and schema seen, no table row) is still warned about (RC5-BLD-04).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { makeApp, listen } = require('./support/implementApp');
@@ -39,10 +39,10 @@ async function planWith(rows) {
   }
 }
 
-test('a source table Inspire cannot see in a schema it can see still blocks the build (D52 must-keep, fails on a table-OWNER-only check)', async () => {
+test('a source table Inspire cannot see in a schema it can see is still warned about, never blocking (RC5-BLD-04; fails on a table-OWNER-only check)', async () => {
   const got = await planWith(SCHEMA_SEEN_TABLE_HIDDEN);
   assert.equal(got.status, 200, JSON.stringify(got.data));
-  assert.equal(got.data.summary.app_reads && got.data.summary.app_reads.blocking, true, JSON.stringify(got.data.summary));
+  assert.equal(got.data.summary.app_reads.tables.length, 1, JSON.stringify(got.data.summary));
 });
 
 test('a source whose schema does not exist yet never blocks the build (REQ-037)', async () => {

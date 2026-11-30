@@ -3633,29 +3633,6 @@ function newAppReadsWarning(unshared) {
     + `When it ends, the Build page offers Grant access with my permissions to grant ${one ? 'it' : 'them'} as you in one click, or the grant SQL to send to ${owners}`;
 }
 
-// FX-52 (D52): a source Inspire cannot share with the new App blocks the build. The flag and the exact GRANT for the data owner sit beside
-// `tables` in summary.app_reads; the plan warning text above is unchanged.
-function appReadsBlock(unshared) {
-  const grant = [...new Set((unshared || []).flatMap((t) => appAccessPermission(t.gaps || []).statements))];
-  return { blocking: true, grant };
-}
-
-// Each data owner once, in order, across every gap left.
-function appReadsOwners(unshared) {
-  return [...new Set((unshared || []).flatMap((t) => (t.gaps || []).map((g) => g.owner)).filter(Boolean))];
-}
-
-function refuseAppReadsBlocked(plan) {
-  const reads = plan && plan.summary && plan.summary.app_reads;
-  if (!reads || !reads.blocking) return;
-  const err = badRequest(`Inspire cannot share ${joinAnd((reads.tables || []).map((t) => t.table))} with the App this build makes, so no build started. `
-    + `Ask ${joinAnd([...new Set((reads.tables || []).map((t) => ownerLabel(t.owner)))])} to run: ${(reads.grant || []).join('; ')}. Then check again`, 403);
-  // SEC-01 (W1): the refusal carries the Permission Required payload (read-only, table-level), never a grant Inspire ran.
-  err.details = { request: 'person', permissions: [permissionRequired({ statements: reads.grant || [], principal: NEW_APP_PRINCIPAL,
-    why: 'The new App needs read access to this data, and only its owner can give it.' })].filter(Boolean) };
-  throw err;
-}
-
 function gapList(gaps) {
   return joinAnd(gaps.map((g) => `${g.privilege} on ${g.level} ${g.object}${g.owner ? ` (owner ${g.owner})` : ''}`));
 }
@@ -4460,7 +4437,6 @@ module.exports = {
   useCaseSchemaOwner,
   ownSchemaStrandedNote,
   managedResultMove,
-  appReadsOwners,
   useCaseSchemaPlace,
   useCaseSchemaTagsSql,
   useCaseSchemaBuilderGrant,
@@ -4505,8 +4481,6 @@ module.exports = {
   appReadsText,
   newAppReadsGaps,
   newAppReadsWarning,
-  appReadsBlock,
-  refuseAppReadsBlocked,
   discoverUnreadText,
   shareWarnings,
   shareWarehouseWarnings,
