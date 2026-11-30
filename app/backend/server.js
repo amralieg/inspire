@@ -953,7 +953,10 @@ async function startingSessions(req, inspireDatabase, warehouseId, listed) {
   try {
     const host = resolveHost(req);
     const shown = new Set(listed.map((s) => int64Id(s.session_id)).filter(Boolean));
-    let launches = (await launchSql(host, statement, req.dbToken)).filter((l) => isInt64Id(l.session_id) && !shown.has(int64Id(l.session_id)));
+    const all = (await launchSql(host, statement, req.dbToken)).filter((l) => isInt64Id(l.session_id));
+    // RC6-DIS-03: a listed session also carries its newest launch's run id (rows are newest first), so its card opens Monitor on that run.
+    for (const s of listed) if (!s.run_id) s.run_id = all.find((l) => int64Id(l.session_id) === int64Id(s.session_id))?.run_id;
+    let launches = all.filter((l) => !shown.has(int64Id(l.session_id)));
     const seen = L.sessionsSeenStatement(inspireDatabase, launches.map((l) => l.session_id));
     if (!seen) return [];
     const known = new Set(sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, warehouseId, seen.sql, seen.parameters)).map((r) => String(r.session_id)));
