@@ -319,7 +319,8 @@ function useCaseSlide(d, m, v) {
   d.text(s, RX, Y0, RW, 1.5, rows.map((f) => [[`${f[1]}: `, { bold: true, color: C.teal }], [W_(f[2], 9), {}]]), { fill: C.sand, pad: 0.2, spacing: 3, color: C.ink, anchor: 'middle' });
   const sy = Y0 + 1.6;
   d.text(s, RX, sy, RW, B1 - sy, valued
-    ? [[[`${T('value_story')}: `, { bold: true, color: C.teal }], [W_(val.story || val.note, 18), {}]]]
+    ? [[[`${T('value_story')}: `, { bold: true, color: C.teal }], [W_(val.story || val.note, 18), {}]],
+      ...(val.factors.length ? [[[`${T('value_how')}: `, { bold: true, color: C.teal }], [val.factors.slice(0, 3).map((f) => `${W_(f.name, 3)} ${d.ltr(`${f.share}%`)}`).join(' · '), { size: 14 }]]] : [])]
     : [[[`${T('value_at_stake')}: `, { bold: true, color: C.teal }], [val.text, {}]]], { fill: valued ? C.ice : C.sand, pad: 0.25, anchor: 'middle', color: C.ink });
   if (!valued) return notes(s, T, v);
   const BY = 5.05; const BH = CB - BY; const proj = val.projection;
