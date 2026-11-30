@@ -347,13 +347,13 @@ def _not_whitelisted(name):
 
 
 @pytest.mark.parametrize("methods,expected", [
-    ({"idInJob": lambda: _Option(4444444444444444), "parentRunId": lambda: _Option(5555555555555555)}, "4444444444444444"),
-    ({"idInJob": lambda: 4444444444444444, "parentRunId": lambda: 5555555555555555}, "4444444444444444"),
-    ({"idInJob": _not_whitelisted("idInJob"), "parentRunId": lambda: _Option(5555555555555555)}, "5555555555555555"),
-    ({"idInJob": lambda: _Option(), "parentRunId": lambda: _Option(5555555555555555)}, "5555555555555555"),
+    ({"idInJob": lambda: _Option(4444444444444444), "parentRunId": lambda: _Option(5555555555555555)}, "5555555555555555"),
+    ({"idInJob": lambda: 4444444444444444, "parentRunId": lambda: 5555555555555555}, "5555555555555555"),
+    ({"idInJob": lambda: _Option(4444444444444444), "parentRunId": _not_whitelisted("parentRunId")}, "4444444444444444"),
+    ({"idInJob": lambda: _Option(4444444444444444), "parentRunId": lambda: _Option()}, "4444444444444444"),
     ({"idInJob": lambda: _Option("not a run"), "parentRunId": _not_whitelisted("parentRunId")}, ""),
     ({"idInJob": _not_whitelisted("idInJob"), "parentRunId": _not_whitelisted("parentRunId")}, ""),
-], ids=["task_run", "task_run_plain", "task_run_blocked", "task_run_undefined", "not_a_run", "all_blocked"])
+], ids=["job_run", "job_run_plain", "task_run_fallback_blocked", "task_run_fallback_undefined", "not_a_run", "all_blocked"])
 def test_the_run_id_comes_from_the_notebook_context(agent_ns, monkeypatch, methods, expected):
     ctx = types.SimpleNamespace(toJson=_not_whitelisted("toJson"), currentRunId=_not_whitelisted("currentRunId"), **methods)
     inner = types.SimpleNamespace(notebook=lambda: types.SimpleNamespace(getContext=lambda: ctx))

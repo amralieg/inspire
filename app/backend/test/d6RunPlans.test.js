@@ -27,8 +27,10 @@ function store(initial = []) {
     if (!/__inspire_run_plans/.test(sql)) return null;
     if (/^\s*CREATE\s+TABLE/i.test(sql)) return S.sqlResult(['ok'], [['1']]);
     if (/^\s*INSERT\s+INTO/i.test(sql)) {
-      rows.push({ plan_id: paramOf(body, 'plan_id'), session_id: paramOf(body, 'session_id'), plan_json: paramOf(body, 'plan_json'), status: paramOf(body, 'status'),
-        job_run_id: paramOf(body, 'job_run_id') ?? null, owner: paramOf(body, 'owner') ?? null, launch_json: paramOf(body, 'launch_json') ?? '{}', updated_at: new Date().toISOString() });
+      for (let i = 0; paramOf(body, `plan_id${i}`) !== undefined; i += 1) {
+        rows.push({ plan_id: paramOf(body, `plan_id${i}`), session_id: paramOf(body, `session_id${i}`), plan_json: paramOf(body, `plan_json${i}`), status: paramOf(body, `status${i}`),
+          job_run_id: null, owner: paramOf(body, `owner${i}`) ?? null, launch_json: paramOf(body, `launch_json${i}`) ?? '{}', updated_at: new Date().toISOString() });
+      }
       return S.sqlResult(['num_affected_rows'], [['1']]);
     }
     if (/^\s*UPDATE\b/i.test(sql)) {
@@ -212,6 +214,31 @@ test('T-587-UI-08: launch writes one row per run, queued then running for the se
   assert.equal(first['16_best_of_best_count'], '7', 'the Advanced option reaches the job under its widget key');
   assert.equal(JSON.parse(db.rows[0].plan_json).advanced['16_best_of_best_count'], '7', 'and sits in plan.advanced with that key');
   for (const job of Object.values(S.state.runJobs)) assert.ok(!Object.entries(job.tags || {}).some(([k, v]) => /plan/i.test(`${k}=${v}`)), 'no plan tag');
+});
+
+test('RC5-DIS-01: a 17-run launch writes its plan rows in one statement before any job starts', async () => {
+  S.reset({ managers: [PERSON], notebookPresent: true, notebookObjects: ['/Shared/inspire-test-app/dbx_inspire_ai_agent'] });
+  const db = store();
+  S.state.sqlHook = db.hook;
+  const body = LAUNCH_BODY();
+  body.runs = Array.from({ length: 17 }, (_, i) => ({ selected: i < 2, plan: planOf(i + 1) }));
+  const got = await S.request('POST', '/api/inspire/runplans/launch', { person: PERSON, body });
+  assert.equal(got.status, 200, got.text);
+  assert.equal(db.rows.length, 17);
+  const inserts = S.state.calls.filter((c) => /^\s*INSERT\s+INTO[\s\S]*__inspire_run_plans/i.test(c.statement || ''));
+  assert.equal(inserts.length, 1, 'one INSERT for all 17 rows');
+  assert.ok(Object.keys(S.state.runJobs).length >= 1);
+});
+
+test('RC5-DIS-02: job_run_id is the job run id run-now returned', async () => {
+  S.reset({ managers: [PERSON], notebookPresent: true, notebookObjects: ['/Shared/inspire-test-app/dbx_inspire_ai_agent'] });
+  const db = store();
+  S.state.sqlHook = db.hook;
+  const got = await S.request('POST', '/api/inspire/runplans/launch', { person: PERSON, body: LAUNCH_BODY() });
+  assert.equal(got.status, 200, got.text);
+  const returned = JSON.parse(got.text).runs.filter((r) => r.job_run_id != null).map((r) => String(r.job_run_id));
+  assert.equal(returned.length, 2);
+  assert.deepEqual(db.rows.filter((r) => r.status === 'running').map((r) => String(r.job_run_id)).sort(), returned.sort());
 });
 
 test('T-587-UI-08: a schema-invalid plan is refused and nothing is stored or launched (must-fail on the base)', async () => {

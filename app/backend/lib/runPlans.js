@@ -241,11 +241,10 @@ function createRunPlans(deps) {
     const table = await ensure(ctx);
     remember(ctx);
     const saved = JSON.stringify({ params: ctx.params || {}, notebook_path: ctx.notebookPath, cluster_id: ctx.clusterId, profile_id: ctx.profileId });
-    for (const run of runs) {
-      await sql(ctx, null, `INSERT INTO ${table} (plan_id, session_id, plan_json, status, job_run_id, updated_at, owner, launch_json) VALUES (:plan_id, :session_id, :plan_json, :status, CAST(NULL AS BIGINT), current_timestamp(), :owner, :launch_json)`,
-        [str('plan_id', run.plan.plan_id), str('session_id', run.plan.session_id), str('plan_json', JSON.stringify(run.plan)),
-          str('status', run.selected ? 'queued' : 'deferred'), str('owner', lower(ctx.owner)), str('launch_json', saved)]);
-    }
+    // One statement for every run: a plan row per statement made a 17-run launch wait minutes before any job started.
+    await sql(ctx, null, `INSERT INTO ${table} (plan_id, session_id, plan_json, status, job_run_id, updated_at, owner, launch_json) VALUES ${runs.map((_, i) => `(:plan_id${i}, :session_id${i}, :plan_json${i}, :status${i}, CAST(NULL AS BIGINT), current_timestamp(), :owner${i}, :launch_json${i})`).join(', ')}`,
+      runs.flatMap((run, i) => [str(`plan_id${i}`, run.plan.plan_id), str(`session_id${i}`, run.plan.session_id), str(`plan_json${i}`, JSON.stringify(run.plan)),
+        str(`status${i}`, run.selected ? 'queued' : 'deferred'), str(`owner${i}`, lower(ctx.owner)), str(`launch_json${i}`, saved)]));
     const after = await advance(ctx, runs[0].plan.session_id);
     return { session_id: runs[0].plan.session_id, runs: after.filter((r) => seen.has(r.plan_id)).map((r) => ({ plan_id: r.plan_id, status: r.status, job_run_id: r.job_run_id ?? null })) };
   });

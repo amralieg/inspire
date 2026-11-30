@@ -18963,7 +18963,7 @@ def current_job_run_id() -> str:
         context = dbutils.notebook.entry_point.getDbutils().notebook().getContext()
     except Exception:
         return ""
-    for name in ("idInJob", "parentRunId"):
+    for name in ("parentRunId", "idInJob"):
         try:
             value = getattr(context, name)()
             if hasattr(value, "isDefined"):
