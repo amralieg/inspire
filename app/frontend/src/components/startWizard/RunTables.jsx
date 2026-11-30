@@ -1,4 +1,4 @@
-// REQ-593 P2/P3: one searchable, sortable table of tables, used for the left-out tables and inside each run.
+// REQ-593 P2/P3: one searchable, sortable table of tables, used for the tables left out and inside each run.
 // rows: [{ name, comment }]; actions(row) draws the last cell. `label` names the search box.
 import { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Search } from 'lucide-react';
@@ -19,7 +19,7 @@ export default function RunTables({ rows, label, rowAttr, actions }) {
     <div className="space-y-2">
       <label className="relative block">
         <Search size={14} aria-hidden className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-text-tertiary" />
-        <input type="search" role="searchbox" aria-label={label} placeholder="Search tables" value={query} onChange={(e) => setQuery(e.target.value)}
+        <input type="search" dir="auto" role="searchbox" aria-label={label} placeholder="Search tables" value={query} onChange={(e) => setQuery(e.target.value)}
           className="w-full rounded-lg border border-border bg-surface py-1.5 ps-9 pe-3 text-sm text-text-primary glow-focus" />
       </label>
       <div className="max-h-72 overflow-auto rounded-lg border border-border">

@@ -73,7 +73,7 @@ test('c17: the Runs step fits 1280x800 and the left-out list is searchable', asy
     const left = step.locator('[data-left-out]');
     const row = left.locator(`[data-left-out-row="${LEFT}"]`);
     await row.waitFor();
-    const search = left.getByRole('searchbox', { name: 'Search left-out tables' });
+    const search = left.getByRole('searchbox', { name: 'Search tables left out' });
     await search.fill('passenger_checkin');
     assert.equal(await row.count(), 1);
     await search.fill('zzz_no_such');

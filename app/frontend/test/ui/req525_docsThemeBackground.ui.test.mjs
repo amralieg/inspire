@@ -56,7 +56,7 @@ async function openWizard(page) {
   await dialog.waitFor();
   return dialog;
 }
-const toStep = async (dialog, id) => { for (let i = 0; i < 6 && (await currentPage(dialog)) !== id; i += 1) await dialog.getByRole('button', { name: /^Next/ }).click(); };
+const toStep = async (dialog, id) => { for (let i = 0; i < 9 && (await currentPage(dialog)) !== id; i += 1) await dialog.getByRole('button', { name: /^Next/ }).click(); };
 async function startMaking(page) {
   const dialog = await openWizard(page);
   await toStep(dialog, 'review');
