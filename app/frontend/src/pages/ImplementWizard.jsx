@@ -65,8 +65,6 @@ import {
   readinessText,
   countedFor,
   tooFewRowsText,
-  dataMinimumRefusalText,
-  dataMinimumBlocks,
   columnsReadOf,
   filterTablesOutside,
   withoutTableFilters,
@@ -703,8 +701,7 @@ export default function ImplementWizard({
   const scopeGroups = scopeCounted ? readCounted.groups || null : null;
   const scopedProfile = narrowed ? withScopedRows(scopeProfile.profile, scopeCount, scopeGroups) : scopeProfile.profile;
   const scopedFirstRun = narrowed && scopeProfile.firstRun ? { ...scopeProfile.firstRun, profile: withScopedRows(scopeProfile.firstRun.profile, scopeCount, scopeGroups) } : scopeProfile.firstRun;
-  // On the last step the scope note is the build's refusal (REQ-255); earlier steps keep the plain scope sentence that never blocks.
-  const tooFewRows = lastStep ? dataMinimumRefusalText(readCounted) : tooFewRowsText(readCounted);
+  const tooFewRows = tooFewRowsText(readCounted);
 
   const q = useMemo(() => {
     const p = new URLSearchParams({
@@ -1537,7 +1534,7 @@ export default function ImplementWizard({
   // REQ-042: an App that cannot read a source is always an access refusal, even when the preflight also lists the table as missing for the App.
   const sourceAccessRefused = sourceRefused && (Boolean(appUnreadable) || !preflight?.checks?.sources?.missing);
   const storagePending = storageChecking(spec, lakebase);
-  const implementBlocked = busy || checksBusy || storagePending || !placeSettled || dataMinimumBlocks(readCounted) || schemaJob?.state === 'running' || schemaJob?.state === 'failed' || rebuildNeedsChoice(plan, rebuildAsIs) || sourceRefused
+  const implementBlocked = busy || checksBusy || storagePending || !placeSettled || schemaJob?.state === 'running' || schemaJob?.state === 'failed' || rebuildNeedsChoice(plan, rebuildAsIs) || sourceRefused
     || (!ownErrors.length && (!preflight || !checkEntries.every(([, c]) => c.ok) || (lastStep && (!plan || Boolean(planError)))))
     || (lastStep && accessVerdict !== 'ok' && accessVerdict !== 'refused');
   const palette = (look?.palette_colors || []).find((p) => p.id === spec.outputs.app_look.palette) || null;
