@@ -150,14 +150,14 @@ test('D17: select 3 cards in one run, switch to another run: nothing is selected
   const { page } = ui;
   try {
     for (const n of ['Predict churn', 'Score upsell', 'Segment shoppers']) await page.getByRole('checkbox', { name: `Select ${n}`, exact: true }).check();
-    await page.getByRole('button', { name: 'Calculate value for 3', exact: true }).waitFor();
+    await page.getByRole('toolbar', { name: 'Actions for the selected use cases' }).waitFor();
     await heading(page).getByRole('button', { name: 'Change run' }).click();
     const runs = page.getByRole('group', { name: 'Runs' });
     await runs.locator('[data-run="41"]').click();
     await heading(page).getByText(/Completed Oct 29/).waitFor();
     await cards(page).first().waitFor();
     assert.equal(await page.locator('input[type="checkbox"]:checked').count(), 0, 'no card is ticked');
-    assert.equal(await page.getByRole('button', { name: /^Calculate value for/ }).count(), 0, 'no bulk action is offered');
+    assert.equal(await page.getByRole('toolbar', { name: 'Actions for the selected use cases' }).count(), 0, 'no bulk action is offered');
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();

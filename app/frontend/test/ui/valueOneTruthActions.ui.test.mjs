@@ -1,5 +1,5 @@
-// FX-34 (REQ-441, REQ-448; W16 D4/D12/D13): bulk Calculate turns estimates into calculated values and skips only calculated ones;
-// Build next and the card show the same value for one use case; the Discover value sentence reads clean.
+// FX-34 (W16 D4/D12): Build next and the card show the same value for one use case; the Discover value sentence reads clean.
+// (REQ-467 removed the bulk Calculate and its dialog.)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser, openUi, totalsQueryMissing } from './uiSupport.mjs';
@@ -42,28 +42,6 @@ const poll = async (check, what, timeout = 15000) => {
     await new Promise((r) => setTimeout(r, 50));
   }
 };
-
-test('2c: bulk calculate on an estimated row sends the requests and the row ends calculated; only a calculated row is skipped, and the dialog says so', async () => {
-  const puts = [];
-  const answers = { 'N01-U01': savedOf(9000000, true), 'N01-U02': savedOf(25300000, false) };
-  const ui = await openUi('results', { ...REVIEW_STATE, results: REVIEW_RESULTS }, '', { mount: mountWith({ answers, puts }) });
-  try {
-    const { page } = ui;
-    await page.getByRole('region', { name: 'Use case list' }).locator('[data-use-case-row]').first().waitFor();
-    for (const n of ['Predict churn', 'Score upsell']) await page.getByRole('checkbox', { name: `Select ${n}`, exact: true }).check();
-    await page.getByRole('button', { name: 'Calculate value for 2', exact: true }).click();
-    const panel = page.getByRole('dialog', { name: 'Calculating value' });
-    await panel.waitFor();
-    await poll(() => puts.length === 1, 'the estimated row is saved');
-    assert.equal(puts[0].use_case_id, 'N01-U02', 'the estimate is recalculated');
-    assert.equal(puts[0].answers.calculated, true, 'bulk saves a calculated value, not another estimate');
-    await poll(async () => (await panel.locator('[data-bulk-row="N01-U02"]').getAttribute('data-bulk-state')) === 'done', 'the row ends done');
-    assert.match(await text(panel.locator('[data-bulk-row="N01-U01"]')), /Skipped: already calculated/);
-    assert.match(await text(panel), /1 already calculated, skipped/, 'the dialog says what it skipped and why');
-    await poll(async () => (await page.locator('[data-use-case-no="N01-U02"] [data-value-box]').getAttribute('data-value-box-state')) === 'calculated', 'the card ends calculated');
-    assert.deepEqual(ui.pageErrors, []);
-  } finally { await ui.close(); }
-});
 
 const evidence = (t) => JSON.stringify({ tables: { [t]: { columns: [] } } });
 const discover = (text) => JSON.stringify({ status: 'estimated', currency: 'USD', text });

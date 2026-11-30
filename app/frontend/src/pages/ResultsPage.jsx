@@ -108,12 +108,12 @@ import ImplementWizard from './ImplementWizard';
 import CalculateValueDialog from '../components/CalculateValueDialog';
 import { rememberCard, returnToCard } from '../lib/cardReturn';
 import { boxModel } from '../components/ValueBox';
-import ValueBulkPanel, { ValueBulkBar, ValueBulkProgress } from '../components/ValueBulkPanel';
+import { ValueBulkBar } from '../components/ValueBulkBar';
 import GenerateDocsPanel, { DocsRunProgress } from '../components/GenerateDocsPanel';
 import { useDocsRun } from '../lib/docsRun.jsx';
 import { useAutoValue, useValueBulkRun } from '../lib/valueBulkRun';
-import { SKIP_CALCULATED, SKIP_NO_TABLE, isCalculated, valueWorker } from '../lib/valueBulk';
-import { saveAnswers, tableOfUseCase, useCalculatedValues } from '../lib/calculatedValue';
+import { isCalculated } from '../lib/valueBulk';
+import { tableOfUseCase, useCalculatedValues } from '../lib/calculatedValue';
 import { kindFilterLabel, kindFilterOptions, matchesKindFilter } from '../lib/useCaseKind';
 import { MVP_FILTERS, START_MVP_LABEL, implementState, mvpFilterMatches, notebookRunEnded, notebookStatus, versionActive } from '../lib/implementWizard';
 import { buildUseCaseList } from '../lib/useCaseList';
@@ -682,8 +682,6 @@ export default function ResultsPage({
   // REQ-464: the use cases of the run that are being worked on now; their value boxes glow.
   const bulkWorking = useMemo(() => new Set((bulkHere?.rows || []).filter((r) => r.state === 'working').map((r) => r.id)), [bulkHere]);
   useAutoValue({ useCases: builtUseCases, calculated, apiPostJson, apiPutJson, showcase, inspireDb, warehouseId, sessionId: selectedSessionId });
-  const { hide: hideBulk } = bulkRun;
-  useEffect(() => () => hideBulk(), [hideBulk]);
   const scrollToCard = useCallback((id) => {
     const el = document.querySelector(`[data-use-case-no="${String(id).replace(/"/g, '')}"]`);
     if (!el) return;
@@ -833,17 +831,6 @@ export default function ResultsPage({
     return true;
   };
   const pickedUseCases = () => filteredUseCases.filter((uc) => bulkIds.includes(trackingIdOf(uc)));
-  const startBulk = () => {
-    if (showcase) { setDemoRefusal(readOnlyReason(true)); return; }
-    const picked = new Set(bulkIds);
-    const items = filteredUseCases.filter((uc) => picked.has(trackingIdOf(uc))).map((uc) => {
-      const id = trackingIdOf(uc);
-      const table = tableOfUseCase(uc);
-      return { id, name: nameOfUseCase(uc), table, skip: isCalculated(calculated.byId[id]) ? SKIP_CALCULATED : !table ? SKIP_NO_TABLE : '' };
-    });
-    const where = { inspireDatabase: inspireDb, warehouseId, sessionId: selectedSessionId };
-    bulkRun.start({ sessionId: selectedSessionId, items, worker: valueWorker({ apiPostJson, ...where, save: (id, table, answers) => saveAnswers(apiPutJson, where, id, table, answers) }) });
-  };
   const cardKeys = new Map();
   const usedCardKeys = new Set();
   for (const [idx, uc] of filteredUseCases.entries()) {
@@ -2202,10 +2189,9 @@ export default function ResultsPage({
                 <HelpMeChoose useCases={builtUseCases.filter((uc) => !isArchivedUc(uc))} onClose={() => setHelpOpen(false)}
                   onDone={({ picked, total, chips }) => { setHelpPicked({ keys: new Set(picked.map(helpKeyOf)), total, chips }); setHelpOpen(false); }} />
               )}
-              {bulkOn && bulkHere && <ValueBulkProgress />}
               {docsRun.run?.sessionId === String(selectedSessionId ?? '') && <DocsRunProgress />}
               {bulkOn && filteredUseCases.length > 0 && (
-                <ValueBulkBar shown={filteredUseCases.filter((uc) => trackingIdOf(uc)).length} selected={bulkIds.length} onCalculate={startBulk} busy={Boolean(bulkRun.run?.running)}
+                <ValueBulkBar shown={filteredUseCases.filter((uc) => trackingIdOf(uc)).length} selected={bulkIds.length}
                   onGenerate={() => setDocsUcs(pickedUseCases())} allDocsMade={bulkIds.length > 0 && pickedUseCases().every((uc) => uc.docs_generated_at || docsMadeIds.has(trackingIdOf(uc)))} onBuild={canImplement ? () => startBuildQueue(pickedUseCases()) : null}
                   onClear={() => setBulkPicked(new Set())}
                   onSelectAll={(on) => setBulkPicked(on ? new Set(filteredUseCases.map((uc) => trackingIdOf(uc)).filter(Boolean)) : new Set())} />
@@ -2393,7 +2379,6 @@ export default function ResultsPage({
       )}
       {docsRun.run?.open && docsRun.run.sessionId === String(selectedSessionId ?? '') && <GenerateDocsPanel onGoToAssets={goToAsset} onView={viewFile} onDownload={downloadFile} />}
       {docView && <DocViewer name={docView.name} load={() => exportedFile(docView.path, docView.name, 'view')} onDownload={() => downloadFile(docView.path, docView.name)} onClose={() => setDocView(null)} />}
-      {bulkHere?.open && <ValueBulkPanel onEdit={(id) => { const uc = builtUseCases.find((u) => trackingIdOf(u) === id); if (uc) openCalc(uc); }} />}
       {implementUc && selectedSessionId && inspireDb && warehouseId && (
         <ImplementWizard
           uc={implementUc}

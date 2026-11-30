@@ -1,4 +1,4 @@
-// REQ-448 (D3): the bulk runner saves no estimate when no model planned the use case.
+// REQ-448 (D3): the bulk runner saves a plan a model made once (a plan with no model: T-594-h-01).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { valueWorker } from '../src/lib/valueBulk.js';
@@ -11,12 +11,6 @@ const run = (model) => {
   const worker = valueWorker({ apiPostJson: async () => ({ plan: plan(model) }), inspireDatabase: 'c.s', warehouseId: 'w', sessionId: 1, save: async (id, table, answers) => { saves.push({ id, table, answers }); return { yearly: {} }; } });
   return { saves, call: () => worker({ id: 'N01-U01', table: 'main.s.t' }) };
 };
-
-test('a plan with no model is not saved: the worker rejects with a 422 that names the cause', async () => {
-  const { saves, call } = run(null);
-  await assert.rejects(call, (err) => err.status === 422 && /could not reach a model/.test(err.message));
-  assert.equal(saves.length, 0);
-});
 
 test('a plan a model made is saved once', async () => {
   const { saves, call } = run('chat-1');

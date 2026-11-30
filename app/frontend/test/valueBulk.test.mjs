@@ -97,20 +97,12 @@ test('saveAnswers PUTs the same route and body useCalculatedValues.run sent, and
   await assert.rejects(saveAnswers(async () => ({}), { inspireDatabase: 'd', warehouseId: 'w', sessionId: 1 }, 'U', 't', {}), /no value back/);
 });
 
-// REQ-593 C4 B4: use cases that land with no saved value join the bulk queue on their own; a saved one and a queued one never run again.
+// REQ-593 C4 B4, REQ-594h: use cases with no saved value join the bulk queue on their own, with or without a table.
 const ucs = (ids) => ids.map((id) => ({ id, table: `t_${id}`, name: id }));
-const autoOf = (list, saved = {}, queued = new Set()) => autoValueItems(list, { idOf: (u) => u.id, tableOf: (u) => u.table, nameOf: (u) => u.name, saved, queued }).map((i) => i.id);
+const autoOf = (list, saved = {}) => autoValueItems(list, saved).map((i) => i.id);
 
 test('C4: five freshly landed use cases with no saved value are all queued, a saved one is not', () => {
   assert.deepEqual(autoOf(ucs(['A', 'B', 'C', 'D', 'E'])), ['A', 'B', 'C', 'D', 'E']);
   assert.deepEqual(autoOf(ucs(['A', 'B', 'C']), { B: { yearly: { total: { amount: 1 } } } }), ['A', 'C']);
-});
-
-test('C4: a use case that lands later joins the queue once, and one already queued is not run again', () => {
-  const queued = new Set();
-  const first = autoValueItems(ucs(['A', 'B']), { idOf: (u) => u.id, tableOf: (u) => u.table, nameOf: (u) => u.name, saved: {}, queued });
-  first.forEach((i) => queued.add(i.id));
-  assert.deepEqual(autoOf(ucs(['A', 'B', 'C']), {}, queued), ['C']);
-  assert.deepEqual(autoOf(ucs(['A', 'B', 'C']), {}, new Set(['A', 'B', 'C'])), []);
-  assert.deepEqual(autoOf([{ id: 'X', table: '', name: 'X' }]), [], 'a use case with no table cannot be estimated');
+  assert.deepEqual(autoOf([{ id: 'X', table: '', name: 'X' }]), ['X'], 'a use case with no table is valued from defaults too');
 });
