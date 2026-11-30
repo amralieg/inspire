@@ -77,10 +77,10 @@ const hasLabel = (s, label) => s.runs.some((r) => r.trim().replace(/:$/, '').toL
 test('(a) the slide sequence is the agent deck order, with the value slide after the last domain and before the index', () => {
   assert.ok(bytes instanceof Uint8Array && bytes.length > 1000, 'a pptx file');
   const seq = slides.map((s) => (s.key ? `${s.kind}:${s.key}` : s.kind));
-  assert.deepEqual(seq, ['cover', 'contents', 'summary', 'guide', 'portfolio', 'top_index',
-    'domain:1', 'uc_info:AI01-UC01', 'uc_story:AI01-UC01', 'uc_info:AI01-UC02', 'uc_story:AI01-UC02', // REQ-593 D3 D4 D13: one infographic slide per use case, no overflow slide
-    'domain:2', 'uc_info:AI02-UC01', 'uc_story:AI02-UC01', 'uc_info:AI02-UC02',
-    'value', 'index', 'methodology', 'glossary', 'foundations', 'roadmap', 'disclaimer', 'closing']);
+  assert.deepEqual(seq, ['cover', 'contents', 'summary', 'purpose', 'domains_list', 'guide', 'portfolio', 'top_index',
+    'domain:1', 'uc_info:AI01-UC01', 'uc_detail:AI01-UC01', 'uc_story:AI01-UC01', 'uc_info:AI01-UC02', 'uc_detail:AI01-UC02', 'uc_story:AI01-UC02', // REQ-593 D3 D4 D13: one infographic slide per use case, no overflow slide; REQ-593f: a details slide after each infographic
+    'domain:2', 'uc_info:AI02-UC01', 'uc_detail:AI02-UC01', 'uc_story:AI02-UC01', 'uc_info:AI02-UC02', 'uc_detail:AI02-UC02',
+    'value', 'value_disclaimer', 'index', 'methodology', 'glossary', 'foundations', 'roadmap', 'disclaimer', 'closing']);
   assert.ok(slides[0].text.includes('Acme') && slides[0].text.includes('Strategic AI Use Cases Powered by Databricks AI'), 'the cover');
   assert.ok(slides.find((s) => s.kind === 'summary').text.includes(SUMMARY[0]), 'the executive summary');
   assert.ok(slides.find((s) => s.kind === 'contents').text.includes('Value at stake'), 'the contents list the value slide');

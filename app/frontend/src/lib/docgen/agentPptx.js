@@ -175,12 +175,12 @@ function contents(d, m) {
   d.header(s, m.T('doc_contents'));
   const T = m.T; const base = agentOutline(m); const at = base.findIndex((o) => o[0] === 'executive') + 1; // the PDF's contents: purpose and domains list follow the executive summary
   const outline = [...base.slice(0, at), ['purpose', T('doc_purpose_title'), T('doc_purpose_kicker')], ['domainslist', T('doc_domains_list_title'), `${m.domains.length} ${T('doc_domains')}`], ...base.slice(at)];
-  d.grid([0.6, CT, 12.13, CB - CT], outline.length, 2, 0.15, (i, x, y, w, h) => {
+  d.grid([0.6, CT, 12.13, CB - CT], outline.length, 3, 0.15, (i, x, y, w, h) => { // 3 columns: 12 entries fit 4 rows within 60 words
     const [, title, subtitle] = outline[i];
     d.rect(s, x, y, w, h, C.sand, { radius: 0.14 });
-    d.badge(s, x + 0.25, y + (h - 0.7) / 2, 0.7, ACCENTS[i % ACCENTS.length], ICONS[i % ICONS.length]);
-    d.text(s, x + 1.15, y + 0.08, w - 1.3, h * 0.46, W_(title, 4), { size: 20, color: C.ink, bold: true, anchor: 'middle' });
-    d.text(s, x + 1.15, y + h * 0.52, w - 1.3, h * 0.4, W_(subtitle, 4), { color: C.muted });
+    d.badge(s, x + 0.2, y + (h - 0.7) / 2, 0.7, ACCENTS[i % ACCENTS.length], ICONS[i % ICONS.length]);
+    d.text(s, x + 1.05, y + 0.1, w - 1.15, h * 0.45, cut(title, 3), { size: 18, color: C.ink, bold: true, anchor: 'middle' });
+    d.text(s, x + 1.05, y + h * 0.55, w - 1.15, h * 0.35, cut(subtitle, 2).replace(/[,;:]$/, ''), { color: C.muted });
   });
 }
 
@@ -322,24 +322,23 @@ function useCaseInfo(d, m, v) {
 const cut = (t, n) => String(t ?? '').trim().split(/\s+/).slice(0, n).join(' ');
 function useCaseDetail(d, m, v) {
   const s = d.new('uc_detail', v.title, { key: v.id });
-  d.badge(s, CM, 0.3, 0.8, { elite: C.gold, coverage: C.coral }[v.kind] || C.teal, String(v.rank));
-  d.text(s, 1.55, 0.2, W - CM - 1.55, 0.7, W_(v.title, 7), { size: 24, color: C.ink, bold: true, anchor: 'middle' });
-  d.text(s, 1.55, 0.9, W - CM - 1.55, 0.4, [v.id, v.domain].filter(Boolean).join(' · '), { color: C.muted, bold: true });
+  ucHead(d, s, v);
   const LW = 7.6; const RX = CM + LW + 0.25; const RW = W - CM - RX; const H = CB - CT;
   v.narrative.slice(0, 3).forEach(([, label, value], i, all) => {
     const gap = 0.2; const h = (H - gap * (all.length - 1)) / all.length; const y = CT + i * (h + gap); const accent = ACCENTS[i % ACCENTS.length];
     d.rect(s, CM, y, LW, h, C.sand, { radius: 0.14 });
     d.rect(s, CM, y, 0.1, h, accent);
     d.text(s, CM + 0.35, y + 0.12, LW - 0.6, 0.4, label, { size: S.heading, color: accent === C.gold ? C.gold_ink : accent, bold: true });
-    d.text(s, CM + 0.35, y + 0.55, LW - 0.6, h - 0.7, W_(value, 8), { size: 18, color: C.ink });
+    d.text(s, CM + 0.35, y + 0.55, LW - 0.6, h - 0.7, W_(value, 7), { size: 18, color: C.ink });
   });
   const score = v.metrics.find((q) => q[0] === 'inspire_score');
-  const rows = [...v.facts.filter((f) => f[0] !== 'kind').slice(0, 3), ...(score ? [score] : [])]; const rh = (H - 0.4) / Math.max(1, rows.length);
+  const rows = [...v.facts.filter((f) => ['sponsor', 'beneficiary', 'analytics_technique'].includes(f[0])), ...(score ? [score] : [])]; const rh = (H - 0.6) / Math.max(1, rows.length);
   d.rect(s, RX, CT, RW, H, C.ice, { radius: 0.14 });
+  d.text(s, RX + 0.3, CT + 0.1, RW - 0.6, 0.35, v.id, { color: C.muted, bold: true }); // the id sits in the panel, clear of the ribbons
   rows.forEach(([, label, value], i) => {
-    const y = CT + 0.2 + i * rh;
+    const y = CT + 0.5 + i * rh;
     d.text(s, RX + 0.3, y, RW - 0.6, 0.4, label, { color: C.teal_dark, bold: true });
-    d.text(s, RX + 0.3, y + 0.45, RW - 0.6, rh - 0.55, d.ltr(cut(value, 4)), { size: 20, color: C.ink, bold: true });
+    d.text(s, RX + 0.3, y + 0.45, RW - 0.6, rh - 0.55, d.ltr(cut(value, 3)), { size: 20, color: C.ink, bold: true });
   });
   const val = v.value;
   s.addNotes([`${v.id} ${v.title}`, ...v.narrative.map(([, l, t]) => `${l}: ${t}`), ...v.facts.map(([, l, t]) => `${l}: ${t}`), ...v.metrics.map(([, l, t]) => `${l}: ${t}`),
