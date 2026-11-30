@@ -394,6 +394,13 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .uc.roomy .blk li { font-size: 13.5px; }
 .uc.roomy table.kv td { padding: 8px 0; font-size: 13.5px; }
 .uc.roomy .sub { font-size: 14.5px; }
+.ucs { display: flex; gap: 8px; margin-top: 10px; }
+.ucs .igbox { flex: 1 1 0; min-width: 0; padding: 10px; gap: 6px; }
+.ucs .igbox h3 { font-size: __F_lead__; }
+.uc.hasig .ucs { margin-top: auto; }
+.uc.hasig .val { margin-top: 12px; }
+.uc.cont.hasig .val { margin-top: auto; }
+.uc.hasig .foot { margin-top: 0; }
 .uc.tight .blk p { font-size: 13.4px; line-height: 1.4; }
 .uc.tight .blk ul { font-size: 13.4px; }
 .uc.tight .blk li { margin-bottom: 2px; line-height: 1.35; }
@@ -412,7 +419,8 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .igbox .ighd { display: flex; align-items: center; gap: 8px; }
 .igbox h3 { font-size: __F_heading__; color: #__C_ink__; font-weight: 700; }
 .igbox p { font-size: __F_small__; color: #__C_ink__; line-height: 1.4; }
-.iggfx { display: flex; flex-direction: column; gap: 7px; flex: 1; justify-content: flex-end; }
+.iggfx { display: flex; flex-direction: column; gap: 7px; flex: 1; }
+.iggfx > * { flex: 1 1 auto; }
 .igtiles { display: flex; gap: 8px; }
 .igtile { flex: 1; display: flex; align-items: center; gap: 8px; background: #__C_white__; border: 1px solid #__C_line__; border-radius: 11px; padding: 8px; }
 .igtile .v { font-size: __F_title__; font-weight: 700; color: #__C_teal__; line-height: 1.1; }
@@ -422,6 +430,7 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .igbar { flex: 1; height: 9px; background: #__C_sand2__; border-radius: 5px; overflow: hidden; }
 .igbar i { display: block; height: 100%; background: #__C_teal__; }
 .igflow { display: flex; flex-direction: column; gap: 4px; }
+.igflow .igstep { flex: 1 1 auto; align-items: center; }
 .igstep { display: flex; gap: 8px; align-items: flex-start; background: #__C_white__; border: 1px solid #__C_line__; border-radius: 10px; padding: 6px 8px; font-size: __F_small__; color: #__C_ink__; }
 .igstep b { background: #__C_teal__; color: #__C_white__; border-radius: 50%; min-width: 20px; height: 20px; text-align: center; line-height: 20px; }
 `;
@@ -703,13 +712,18 @@ function cardPieces(v, m, b) {
   // C27 (REQ-564): two charts under the head: the lead one shows the kind of result its technique gives, the second its scores or value years.
   const chartW = Math.floor((CARD_IN - 14) / 2); const chartH = 188;
   const charts = { html: `<div class="ucharts">${chartTypesFor(v).slice(0, 2).map((t) => ucChartSvg(t, v, { w: chartW, h: chartH })).join('')}</div>`, h: chartH + 14 };
-  const segs = [top, charts, cols, ...(val ? [val] : []), foot];
+  // D3/D9: layout 'infographic' adds the What / Why / Benefit / Value strip of this use case (the helpers of the infographic page), 'standard' leaves it out.
+  const sw = (CARD_IN - 3 * 8) / 4;
+  const sTexts = [igField(v, 'solution', 100), igField(v, 'statement', 100), igField(v, 'business_value', 100)];
+  const strip = m.layout === 'standard' ? null : { html: `<div class="ucs" data-ucig="${esc(v.id)}">${[['what', 'target'], ['why', 'compass'], ['benefit', 'badge-check']].map(([k, ic], i) => igBox(b, T, k, ic, sTexts[i])).join('')}`
+    + `${igBox(b, T, 'value', 'dollar-sign', '', igTile(b, 'wallet', v.value.text, T('value_at_stake')))}</div><!--/ucig-->`, h: 22 + 34 + Math.max(60, ...sTexts.map((t) => textH(t, F.small, sw - 28, 1.4))) + 10 };
+  const segs = [top, charts, cols, ...(val ? [val] : []), ...(strip ? [strip] : []), foot];
   const segH = (seg) => (seg.render ? seg.pad + (seg.extra ? seg.extra(seg.right) : 0) + Math.max(seg.left.reduce((a, x) => a + x.h, 0), seg.right.reduce((a, x) => a + x.h, 0)) : seg.h);
   const shell = 38 + 14; // border, padding and the gap below the card
   const total = shell + segs.reduce((a, seg) => a + segH(seg), 0);
   const roomy = total <= ROOM * 0.8;
   const tight = total > ROOM && total <= ROOM * 1.14; // a card a little over a page is set tighter instead of cut
-  const article = (inner, cont) => `<article class="uc${v.kind ? ` ${v.kind}` : ''}${cont ? ' cont' : ''}${roomy ? ' roomy' : ''}${tight ? ' tight' : ''}" data-uc="${esc(v.id)}"${cont ? '' : ` id="uc-${esc(v.id)}"`}><div class="main">${inner}</div></article>`;
+  const article = (inner, cont) => `<article class="uc${v.kind ? ` ${v.kind}` : ''}${cont ? ' cont' : ''}${roomy ? ' roomy' : ''}${tight ? ' tight' : ''}${strip ? ' hasig' : ''}" data-uc="${esc(v.id)}"${cont ? '' : ` id="uc-${esc(v.id)}"`}><div class="main">${inner}</div></article>`;
   if (total <= ROOM * (tight ? 1.14 : 1)) return [{ html: article(segs.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join(''), false), h: total, grow: true }];
   // Too tall for one page: pieces of at most a page each, the next ones headed by the id and the title.
   const contHead = { html: `<div class="kick">${b.html(kicker)}</div><h3${b.dir(v.title)}>${b.text(v.title)}</h3>`, h: F.label * 1.5 + textH(v.title, F.card_name, CARD_IN, 1.16, { bold: true }) + 14 };
@@ -963,15 +977,18 @@ function sections(m) {
 }
 
 // REQ-593 D13: the infographic page, four parts (What, Why we do it, Benefit, Value), each with its own graphic (icon and number tiles, bars, a flow), the text from the use cases' fields.
+// D3/D9: the same helpers draw the strip of each use case (igBox, igTile); one renderer, two sizes.
+const igClip = (t, n = 130) => { const x = String(t ?? '').split(/(?<=[.!?\u061F\u3002])\s/)[0].trim(); return x.length > n ? `${x.slice(0, n - 3).replace(/\s+\S*$/, '')}...` : x; };
+const igField = (u, k, n) => igClip(u?.narrative?.find((e) => e[0] === k)?.[2], n);
+const igIco = (name) => `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24">${icon(name, 0, 0, 24, `#${DOC_COLORS.teal.toLowerCase()}`)}</svg>`;
+const igTile = (b, name, v, l) => `<div class="igtile">${igIco(name)}<div><div class="v">${b.html(v)}</div><div class="l">${esc(l)}</div></div></div>`;
+const igBox = (b, T, k, name, text, gfx, attr = `data-ig="${k}"`) => `<div class="igbox" ${attr}><div class="ighd">${igIco(name)}<h3>${esc(T(`info_${k}`))}</h3></div>${text ? `<p${b.dir(text)}>${b.text(text)}</p>` : ''}${gfx ? `<div class="iggfx">${gfx}</div>` : ''}</div>`;
 function infographicPage(m, b) {
   const T = m.T; const top = m.top || [];
-  const clip = (t, n = 130) => { const x = String(t ?? '').split(/(?<=[.!?؟。])\s/)[0].trim(); return x.length > n ? `${x.slice(0, n - 3).replace(/\s+\S*$/, '')}...` : x; };
-  const field = (u, k, n) => clip(u?.narrative?.find((e) => e[0] === k)?.[2], n);
-  const ico = (name) => `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24">${icon(name, 0, 0, 24, `#${DOC_COLORS.teal.toLowerCase()}`)}</svg>`;
-  const tile = (name, v, l) => `<div class="igtile">${ico(name)}<div><div class="v">${b.html(v)}</div><div class="l">${esc(l)}</div></div></div>`;
+  const field = igField; const tile = (name, v, l) => igTile(b, name, v, l);
   const bars = (rows) => { const mx = Math.max(1, ...rows.map((r) => r[1])); return rows.map(([n, v, t]) => `<div class="igbarrow"><span class="nm"${b.dir(n)}>${b.text(n)}</span><span class="igbar"><i style="width:${Math.max(4, (100 * v) / mx).toFixed(1)}%"></i></span><span>${b.html(t)}</span></div>`).join(''); };
-  const box = (k, name, text, gfx) => `<div class="igbox" data-ig="${k}"><div class="ighd">${ico(name)}<h3>${esc(T(`info_${k}`))}</h3></div>${text ? `<p${b.dir(text)}>${b.text(text)}</p>` : ''}<div class="iggfx">${gfx}</div></div><!--/ig-->`;
-  const why = clip(purposeParas(m).map((p, i) => storyPick(m.story, `purpose|${i}`, p))[0] || m.executive[0], 170);
+  const box = (k, name, text, gfx) => `${igBox(b, T, k, name, text, gfx)}<!--/ig-->`;
+  const why = igClip(purposeParas(m).map((p, i) => storyPick(m.story, `purpose|${i}`, p))[0] || m.executive[0], 170);
   const steps = top.slice(0, 3).map((u, i) => [u.title, field(u, 'business_value', 78) || field(u, 'solution', 78)]).filter((s) => s[1]);
   const vd = m.value.byDomain.filter((d) => d.amount > 0).sort((a, c) => c.amount - a.amount).slice(0, 4);
   const hasValue = m.value.total.amount > 0;
