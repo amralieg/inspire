@@ -91,18 +91,16 @@ test('(a) the generators use one field list and it equals the side panel busines
 
 test('(b) PDF: the card carries every business section and no technical field; a valued use case gets a value-story page right after it', () => {
   const pages = agentPdfPages(ARGS);
-  const own = (id) => pages.map((p, i) => ({ p, i })).filter(({ p }) => (p.kind === 'cards' && p.svg.includes(`data-uc="${id}"`)) || (p.kind === 'story' && p.svg.includes(`data-story="${id}"`)));
+  const own = (id) => pages.map((p, i) => ({ p, i })).filter(({ p }) => p.kind === 'cards' && p.svg.includes(`data-uc="${id}"`));
   const cards = flat(pages.filter((p) => p.kind === 'cards').map((p) => p.svg).join(' '));
   checkBusiness(cards, 'the PDF cards');
-  checkNoTechnical(flat(pages.filter((p) => p.kind === 'cards' || p.kind === 'story').map((p) => p.svg).join(' ')), 'the PDF use case pages');
+  checkNoTechnical(flat(pages.filter((p) => p.kind === 'cards').map((p) => p.svg).join(' ')), 'the PDF use case pages');
   const mine = own('P01-U01');
-  const story = mine.filter(({ p }) => p.kind === 'story');
-  assert.ok(story.length >= 1, 'a value-story page exists');
-  const lastCard = Math.max(...mine.filter(({ p }) => p.kind === 'cards').map(({ i }) => i));
-  assert.equal(story[0].i, lastCard + 1, 'the story page follows the card');
+  const story = mine;
+  assert.equal(story.length, 1, 'the use case is one page and carries its value story');
   const text = flat(story.map(({ p }) => p.svg).join(' '));
   for (const t of [...STORY_TEXT, ...projectionText, 'Value story', 'Basis']) assert.ok(text.includes(t), `the story page carries "${t}"`);
-  assert.ok(!pages.some((p) => p.kind === 'story' && p.svg.includes('data-story="P01-U02"')), 'no value, no story page');
+  assert.equal(own('P01-U02').length, 1, 'no value, still one page');
   assert.ok(flat(pages.filter((p) => p.kind === 'cards').map((p) => p.svg).join(' ')).includes('Value not calculated yet'), 'the unvalued card keeps saying so');
   assert.ok(pages.every((p) => p.used <= p.room), 'no page overflows');
 });
