@@ -2848,7 +2848,12 @@ async function discoverAppAccess(req, scope) {
     const { tables: every, more } = await scopeTables(dbFetch, req.dbHost, token, entries, SCOPE_PROBE_CEILING);
     const tables = every.slice(0, APP_READ_PROBES);
     if (!tables.length) return none;
-    const found = await discoverAccess.sourceAccess(req, DEFAULT_WAREHOUSE_ID, tables, 'discover', { wholeCatalogs: catalogs, readToken: token });
+    // REQ-593e: the person's metadata read first; where it is whole, the job's own data read (the App's service principal) is the gap Request Access covers.
+    let found = await discoverAccess.sourceAccess(req, DEFAULT_WAREHOUSE_ID, tables, 'discover', { wholeCatalogs: catalogs, readToken: token });
+    if (!found.app_unreadable && !(found.missing || []).length) {
+      const job = await discoverAccess.sourceAccess(req, DEFAULT_WAREHOUSE_ID, tables, 'discover', { wholeCatalogs: catalogs });
+      found = { ...job, policied: found.policied };
+    }
     const policiedRest = [];
     for (let i = APP_READ_PROBES; i < every.length; i += APP_READ_PROBES) {
       const slice = await discoverAccess.sourceAccess(req, DEFAULT_WAREHOUSE_ID, every.slice(i, i + APP_READ_PROBES), 'discover', {});
