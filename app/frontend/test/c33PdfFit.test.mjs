@@ -150,7 +150,7 @@ test('REQ-593 D3 D13 D14: the PDF has an infographic page (What, Why we do it, B
   assert.equal(pages.at(-1).kind, 'infographic', 'appended last');
   const svg = ig[0].svg;
   for (const k of IG_PARTS) assert.match(svg, new RegExp(`data-ig="${k}"`), `part ${k}`);
-  for (const label of ['What', 'Why we do it', 'Benefit', 'Value']) assert.ok(svg.includes(`>${label}<`), `label ${label}`);
+  for (const label of ['Problem/Opportunity', 'Solution', 'Benefits', 'Value']) assert.ok(svg.includes(`>${label}<`), `label ${label}`);
   for (const k of IG_PARTS) {
     const part = new RegExp(`<div class="igbox" data-ig="${k}">([\\s\\S]*?)<!--/ig-->`).exec(svg)?.[1] || '';
     assert.match(part, /class="iggfx"/, `part ${k} has its graphic`);
@@ -203,7 +203,7 @@ test('REQ-593 D3 D9: layout infographic puts one What / Why / Benefit / Value st
     for (const id of ids) {
       const strips = [...svg.matchAll(new RegExp(`data-ucig="${id}">([\\s\\S]*?)<!--/ucig-->`, 'g'))];
       assert.equal(strips.length, 1, `${id}: one strip (layout ${layout})`);
-      for (const label of ['What', 'Why we do it', 'Benefit', 'Value']) assert.ok(strips[0][1].includes(`>${label}<`), `${id}: strip label ${label}`);
+      for (const label of ['Problem/Opportunity', 'Solution', 'Benefits', 'Value']) assert.ok(strips[0][1].includes(`>${label}<`), `${id}: strip label ${label}`);
     }
   }
   assert.doesNotMatch(agentPdf.agentPdfPages({ ...ARGS, layout: 'standard' }).map((p) => p.svg).join('\n'), /data-ucig=/, 'standard: no strip');
