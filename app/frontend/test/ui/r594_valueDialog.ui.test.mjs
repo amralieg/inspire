@@ -62,6 +62,8 @@ test('T-594-a-04: the dialog renders the formula footer in its footer, on every 
   const footer = dialog.slice(dialog.indexOf('footer={('), dialog.indexOf('footer={(') + 1500);
   assert.match(footer, /<FormulaFooter /, 'the footer prop holds the formula');
   assert.doesNotMatch(footer, /page\s*[!=]==\s*'[a-z]+'\s*&&\s*<FormulaFooter/, 'not limited to one page');
+  // RC6-VAL-01: while the plan is read ("Reading your data." spins) there is no plan to price, so no "0 records a year x 100% = Not set" line.
+  assert.match(footer, /\bready\s*&&\s*<FormulaFooter/, 'no formula footer until the plan is read');
 });
 
 test('T-594-f-02: the projection chart draws Y1, Y2, Y3 with CAPEX and OPEX and the payback RAG', async () => {

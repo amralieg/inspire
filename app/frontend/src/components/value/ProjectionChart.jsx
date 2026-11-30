@@ -17,7 +17,7 @@ export default function ProjectionChart({ projection, economics, currency, showP
         {rows.map((r, i) => (
           <div key={r.year} {...(embedded ? {} : { 'data-projection-bar': r.year, 'data-projection-year': r.year })} className="min-w-0 text-[12px]">
             <p className="font-semibold text-text-secondary">{`Y${r.year}`}</p>
-            <div className="relative h-16 rounded-sm bg-bg-subtle">
+            <div className="relative h-8 rounded-sm bg-bg-subtle">
               <span className="absolute inset-x-1 bottom-0 bg-ok transition-[height,width] duration-300" style={{ height: pct(r.gross) }} />
               <span aria-hidden="true" className="absolute start-1/2 w-px bg-text-secondary transition-[height,width] duration-300" style={{ bottom: pct(years[i].low), height: `calc(${pct(years[i].high)} - ${pct(years[i].low)})` }} />
             </div>

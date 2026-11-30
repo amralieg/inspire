@@ -10,13 +10,16 @@ const est = (id, label, kind, def) => ({ id, label, kind, source: 'estimate', de
 const driver = (id, label, verb, on) => ({ id, label, verb, on, why: 'Because.', asks: [
   est(`${id}_a`, 'Cases handled every year', 'count', 12000), est(`${id}_b`, 'Cost of one case today', 'money', 450),
   est(`${id}_c`, 'Share the use case stops', 'pct', 35), est(`${id}_d`, 'Hours saved on each case', 'hours', 2.5)] });
-const LIVE_PLAN = { ...PLAN, drivers: [
+const REVIEW = { approved: true, model: 'databricks-claude-opus-4-5', reason: 'The drivers sum to about 607,320 per year and that sits inside the anchor range, close to the likely value.' };
+const LIVE_PLAN = { ...PLAN, review: REVIEW, drivers: [
   driver('risk_avoided', 'Losses avoided', 'AVOID RISK', true), driver('time_saved', 'Analyst time saved', 'REDUCE COST', true),
   driver('revenue_uplift', 'Customers kept', 'GROW REVENUE', true), driver('cost_cut', 'Fees avoided', 'REDUCE COST', true),
   driver('productivity', 'Team capacity freed', 'REDUCE COST', false)] };
+// RC6-VAL-02: a live server answers the Y1-Y3 projection too; its chart sits on the Terms page and must not push the body into a scroll.
+const PROJECTION = { years: [1, 2, 3].map((year) => ({ year, low: 145800 * year, likely: 145800 * year, high: 145800 * year })), payback_months: 8, roi_3y: 2.1 };
 // The shared preview, plus the confidence a live server returns; registered first so it answers.
 const mountLive = (app) => {
-  app.post('/api/inspire/value/preview', (req, res) => res.json({ yearly: { ...fakeYearly(req.body), confidence: 'Medium' } }));
+  app.post('/api/inspire/value/preview', (req, res) => res.json({ yearly: { ...fakeYearly(req.body), confidence: 'Medium', projection: PROJECTION } }));
   mountWizard({ planReply: { plan: LIVE_PLAN } })(app);
 };
 
