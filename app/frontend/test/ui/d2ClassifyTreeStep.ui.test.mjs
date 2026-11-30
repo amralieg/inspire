@@ -108,3 +108,15 @@ test('T-587-UI-04: a partial answer is labelled, and a failed request shows a pl
     assert.match(await s.getByRole('alert').innerText(), /did not answer/);
   } finally { await bad.close(); }
 });
+
+test('RC1-W2-07: a catalog listed without its tables counts its table total in the header, and the warning agrees with the row', async () => {
+  const bare = { partial: false, catalogs: [
+    { level: 'catalog', name: 'bare_in', fqn: 'bare_in', env: 'prod', kind: 'business', in: true, reason: 'unsure, kept', tables: 2, children: [] },
+    { level: 'catalog', name: 'bare_out', fqn: 'bare_out', env: 'dev', kind: 'business', in: false, reason: 'Dev or test copy', tables: 5, children: [] },
+  ] };
+  const { ui, step } = await open(bare);
+  try {
+    assert.equal((await step.locator('[data-tree-totals]').innerText()).trim(), '2 in, 5 out, Overrides: 0');
+    assert.equal(await step.locator('[data-tree-warning]').count(), 0, 'a catalog whose row shows In, 2 tables has no 0-tables warning');
+  } finally { await ui.close(); }
+});

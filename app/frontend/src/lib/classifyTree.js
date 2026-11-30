@@ -35,7 +35,8 @@ export function evaluateTree(result, overrides = {}) {
   const totals = { in: 0, out: 0, overrides: 0 };
   const warnings = [];
   const visit = (list) => list.forEach((n) => {
-    if (n.level === 'table') { if (n.in) totals.in += 1; else totals.out += 1; }
+    const count = n.level === 'table' ? 1 : (n.children.length ? 0 : Number(n.tables) || 0); // a node listed without its tables counts its total
+    if (n.in) totals.in += count; else totals.out += count;
     visit(n.children);
   });
   visit(nodes);
@@ -43,7 +44,7 @@ export function evaluateTree(result, overrides = {}) {
   const collect = (list) => list.forEach((n) => { known.add(n.fqn); collect(n.children); });
   collect(nodes);
   totals.overrides = Object.keys(overrides || {}).filter((k) => known.has(k)).length;
-  const kept = (list) => list.reduce((sum, n) => sum + (n.level === 'table' ? (n.in ? 1 : 0) : kept(n.children)), 0);
+  const kept = (list) => list.reduce((sum, n) => sum + (n.children.length ? kept(n.children) : (n.in ? (n.level === 'table' ? 1 : Number(n.tables) || 0) : 0)), 0);
   nodes.forEach((c) => {
     if (c.kind === 'business' && c.env !== 'dev' && kept([c]) === 0) {
       warnings.push({ fqn: c.fqn, text: `Catalog ${c.name} is a business catalog with 0 tables left in. Switch a table in, or leave the catalog out on purpose.` });

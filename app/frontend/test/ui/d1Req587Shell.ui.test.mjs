@@ -212,3 +212,29 @@ test('RC0-1-02: Start passes the launch answer\'s session and job run id to the 
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });
+
+test('RC1-W2-02/03/06: Scope has Clear all and Select all, the heading follows the choice, a long catalog name truncates', async () => {
+  const LONG = 'a_very_long_catalog_name_'.repeat(6);
+  const many = (app) => app.get('/api/inspire/scope/counts', (req, res) => res.json({ catalogs: ['main', 'sales', 'sandbox', LONG].map((name) => ({ name, schemas: 1, tables: 1 })) }));
+  const { ui, dialog } = await openWizard(many);
+  try {
+    await dialog.locator('[data-wiz-path="discover"]').click();
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-kind="find"]').click();
+    await next(dialog).click();
+    const scope = dialog.locator('[data-wiz-step="scope"]');
+    await scope.getByText('The whole Unity Catalog').waitFor();
+    await scope.locator('details[data-wiz-scope-advanced] summary').click();
+    const row = scope.locator(`[data-wiz-scope-catalog="${LONG}"]`);
+    const fit = await row.evaluate((el) => { const s = el.querySelector('span'); return { overflow: s.scrollWidth > s.clientWidth, inside: s.getBoundingClientRect().right <= el.getBoundingClientRect().right + 1, title: s.getAttribute('title') }; });
+    assert.equal(fit.inside, true, 'the name stays inside its row');
+    assert.equal(fit.title, LONG, 'the full name is the tooltip');
+    await scope.getByRole('button', { name: 'Clear all' }).click();
+    assert.equal(await scope.locator('[data-wiz-scope-catalog] input:checked').count(), 0);
+    await scope.locator('[data-wiz-scope-catalog="main"] input').check();
+    assert.equal(await scope.getByText('Selected catalogs', { exact: true }).count(), 1, 'the heading names the choice');
+    assert.equal(await scope.getByText('The whole Unity Catalog', { exact: true }).count(), 0);
+    await scope.getByRole('button', { name: 'Select all' }).click();
+    await scope.getByText('The whole Unity Catalog', { exact: true }).waitFor();
+  } finally { await ui.close(); }
+});
