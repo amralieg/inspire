@@ -99,7 +99,7 @@ test('a built-in sample the App cannot read gets one plain sentence with no gran
   assert.ok(offer, 'the preflight names the sample as unreadable');
   assert.equal(offer.can_grant, false, 'no grant button for a sample Databricks owns');
   assert.deepEqual(offer.grants, []);
-  assert.equal(offer.text, 'samples.bakehouse.sales_transactions is in the built-in samples catalog and the App cannot read it right now: ask a workspace admin to let the App read the samples catalog');
+  assert.equal(offer.text, 'samples.bakehouse.sales_transactions is in the built-in samples catalog and the App cannot read it: copy with the SQL shown, then pick your copy as the source');
   assert.doesNotMatch(offer.text, /GRANT|PERMISSION_DENIED|READ METADATA/);
 });
 
@@ -128,4 +128,9 @@ test('the App-side refusal for an unreadable policy opens with the same sentence
     workspace: ({ token, path }) => (token !== PERSON && /^\/api\/2\.1\/unity-catalog\/policies\/table\//.test(path)
       ? [{ error_code: 'PERMISSION_DENIED', message: 'User does not have READ METADATA on Table' }, 403] : undefined) }));
   assert.equal(got.data.app_unreadable.text.startsWith("The App cannot read the access policies of the source table, so Inspire cannot tell whether the results keep them. "), true, got.data.app_unreadable.text);
+});
+
+// RC2-W5-02: for built-in samples the one instruction is the copy SQL, so the verdict never tells the person to ask a workspace admin.
+test('the built-in samples verdict names no admin ask beside the copy SQL', () => {
+  assert.doesNotMatch(require('../lib/inspireImplement').builtInSampleMessage(['samples.bakehouse.sales_transactions']), /workspace admin/);
 });

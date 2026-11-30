@@ -333,3 +333,28 @@ test('a samples source shows a working copy instruction with a Copy button and t
     await ui.close();
   }
 });
+
+// RC2-W5-01: Standard has no Data step, so the copy SQL shows on the step whose leave counts the data scope (What), and no footer line names a Data step.
+test('Standard: a samples source shows the copy SQL on the What step and the footer names no Data step', async () => {
+  const SAMPLE = 'samples.bakehouse.sales_transactions';
+  const { state } = appCannotRead({ rows: READS });
+  const ui = await openUi('wizard', state, '', { build: 'standard' });
+  const { page } = ui;
+  try {
+    await page.route('**/api/inspire/implement/**', async (route) => {
+      const response = await route.fetch();
+      const json = await response.json().catch(() => null);
+      if (json && json.app_unreadable) {
+        json.app_unreadable = { ...json.app_unreadable, tables: [SAMPLE], builtin: [SAMPLE], grants: [], permissions: [], can_grant: false, text: `${SAMPLE} is in the built-in samples catalog and the App cannot read it right now` };
+      }
+      await route.fulfill({ response, json: json ?? undefined });
+    });
+    await goToStep(page, 'What');
+    await page.locator('[data-samples-build-copy]').waitFor({ timeout: 15000 });
+    const refused = page.locator('[data-source-refused]');
+    if (await refused.count()) assert.doesNotMatch(await refused.innerText(), /Data step/);
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});
