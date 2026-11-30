@@ -37,7 +37,7 @@ export default function ScopeStep({ draft, setDraft, settings, apiFetch, onReady
     <section data-wiz-step="scope" className="space-y-4">
       <h3 className="text-base font-bold text-text-primary">What should Inspire look at?</h3>
       <div className="rounded-lg border border-border p-4">
-        <p className="text-sm font-semibold text-text-primary">The whole Unity Catalog</p>
+        <p className="text-sm font-semibold text-text-primary">{included ? 'Selected catalogs' : 'The whole Unity Catalog'}</p>
         {catalogs === null && <BusyNote text="Counting your catalogs" className="mt-1 text-sm text-text-secondary" />}
         {catalogs && !error && <p data-wiz-scope-counts="" className="mt-1 text-sm text-text-secondary">{scopeCountsText(catalogs, included)}</p>}
         {error && (
@@ -53,12 +53,18 @@ export default function ScopeStep({ draft, setDraft, settings, apiFetch, onReady
         {open && <p data-production-advice="" className="mt-3 text-sm text-text-secondary">{PRODUCTION_CATALOG_ADVICE}</p>}
         {open && <DevWarnings picks={(included || names).map((name) => ({ kind: 'catalog', name }))} />}
         {open && (
+          <div className="mt-3 flex gap-3 text-sm">
+            <button type="button" className="underline" onClick={() => setDraft({ scopeCatalogs: [] })}>Clear all</button>
+            <button type="button" className="underline" onClick={() => setDraft({ scopeCatalogs: null })}>Select all</button>
+          </div>
+        )}
+        {open && (
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             {(catalogs || []).map((c) => (
               <li key={c.name}>
                 <label data-wiz-scope-catalog={c.name} className="flex cursor-pointer items-center gap-3 rounded-lg border border-border px-3 py-2 text-sm">
                   <input type="checkbox" checked={!included || included.includes(c.name)} onChange={() => toggle(c.name)} />
-                  <span>{c.name}</span>
+                  <span className="min-w-0 truncate" title={c.name}>{c.name}</span>
                 </label>
               </li>
             ))}

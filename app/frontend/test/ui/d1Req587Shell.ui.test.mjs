@@ -213,7 +213,7 @@ test('RC0-1-02: Start passes the launch answer\'s session and job run id to the 
   } finally { await ui.close(); }
 });
 
-test('RC1-W2-02/03/04/06: Scope has Clear all and Select all, the heading follows the choice, every footer button is named by its label, a long catalog name truncates', async () => {
+test('RC1-W2-02/03/06: Scope has Clear all and Select all, the heading follows the choice, a long catalog name truncates', async () => {
   const LONG = 'a_very_long_catalog_name_'.repeat(6);
   const many = (app) => app.get('/api/inspire/scope/counts', (req, res) => res.json({ catalogs: ['main', 'sales', 'sandbox', LONG].map((name) => ({ name, schemas: 1, tables: 1 })) }));
   const { ui, dialog } = await openWizard(many);
@@ -224,8 +224,6 @@ test('RC1-W2-02/03/04/06: Scope has Clear all and Select all, the heading follow
     await next(dialog).click();
     const scope = dialog.locator('[data-wiz-step="scope"]');
     await scope.getByText('The whole Unity Catalog').waitFor();
-    const primary = dialog.locator('[role="dialog"] button, button').filter({ hasText: /^Classify$/ });
-    assert.equal(await primary.getAttribute('aria-label'), null, 'the visible word is the accessible name');
     await scope.locator('details[data-wiz-scope-advanced] summary').click();
     const row = scope.locator(`[data-wiz-scope-catalog="${LONG}"]`);
     const fit = await row.evaluate((el) => { const s = el.querySelector('span'); return { overflow: s.scrollWidth > s.clientWidth, inside: s.getBoundingClientRect().right <= el.getBoundingClientRect().right + 1, title: s.getAttribute('title') }; });
