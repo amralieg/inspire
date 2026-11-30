@@ -9,6 +9,7 @@ const col = (column_name, data_type, ordinal_position = 1) => ({ column_name, da
 const SALES = 'main.s.sales';
 const NO_DATE = [col('amount', 'DOUBLE', 1), col('region', 'STRING', 2), col('franchiseID', 'BIGINT', 3)];
 const TEXT_DATED = [col('amount', 'DOUBLE', 1), col('region', 'STRING', 2), col('dateTime', 'STRING', 3)];
+const NATIVE_DATED = [col('amount', 'DOUBLE', 1), col('region', 'STRING', 2), col('order_date', 'DATE', 3)];
 const SESSION = { business_name: 'Acme', discovery_type: 'Deep', catalogs: 'main', schemas_str: 's', tables_str: SALES, inspire_database_name: 'main.inspire',
   generation_path: '/out', table_scope: JSON.stringify({}) };
 const BODY = { inspire_database: 'main.inspire', warehouse_id: 'wh1', session_id: '42', use_case_id: 'N01-U01', table: SALES };
@@ -27,7 +28,7 @@ const appWith = (statements, columns) => makeApp({ forwardedToken: 'person-tok',
 const SAMPLE = (days) => ({ 'AS sampled': { rows: [{ currency: 'USD', stake: '1000', sampled: '100', eligible: '10000', days }] } });
 const COUNTS = { ' AS g': { rows: [{ g: 'All', records: '500' }] }, 'AS records': { rows: [{ records: '500', days: null }] } };
 
-for (const [name, columns, days] of [['no date column', NO_DATE, null], ['a text date where no value parses', TEXT_DATED, null]]) {
+for (const [name, columns, days] of [['no date column', NO_DATE, null], ['a text date where no value parses', TEXT_DATED, null], ['a date column with no value (RC5-BLD-03)', NATIVE_DATED, null]]) {
   test(`estimate, ${name}: answers 200 with one assumed year`, async () => {
     const made = appWith(SAMPLE(days), columns);
     const got = await call(made, '/api/inspire/value/estimate', { ...BODY, answers: ANSWERS });
@@ -64,4 +65,18 @@ test('case-plan, a text date where no value parses: the period the person gave s
   assert.equal(got.data.plan.days, 90);
   assert.equal(got.data.plan.period_days, 90);
   assert.equal(got.data.plan.period_assumed, false);
+});
+
+test('case-plan, a date column with no value (RC5-BLD-03): 200 with one assumed year, never 422', async () => {
+  const made = appWith(COUNTS, NATIVE_DATED);
+  const got = await call(made, '/api/inspire/value/case-plan', BODY);
+  assert.equal(got.status, 200, JSON.stringify(got.data));
+  assert.equal(got.data.plan.days, 365);
+  assert.equal(got.data.plan.period_assumed, true);
+});
+
+test('case-plan, a table with no records still answers 422 (RC5-BLD-03)', async () => {
+  const made = appWith({ ' AS g': { rows: [] }, 'AS records': { rows: [{ records: '0', days: null }] } }, NATIVE_DATED);
+  const got = await call(made, '/api/inspire/value/case-plan', BODY);
+  assert.equal(got.status, 422, JSON.stringify(got.data));
 });
