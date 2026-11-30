@@ -1213,7 +1213,7 @@ test('the end state decides a cancel: a run the user cancelled shows no failure 
   const row = (extra) => built({ spec_version: 2, status: 'failed', implement_run_id: '5555555555555555', ...extra });
   const cases = [
     ['user', row({ status_message: stoppedWords, ended_by: 'user' }), 0],
-    ['system', row({ status_message: stoppedWords, ended_by: 'system' }), 3],
+    ['system', row({ status_message: stoppedWords, ended_by: 'system' }), 1],
     ['old row', row({ status_message: 'the run building v2 ended (CANCELED: Run cancelled) while v2 was still filling' }), 0],
   ];
   for (const [name, failed, expected] of cases) {
@@ -1222,6 +1222,10 @@ test('the end state decides a cancel: a run the user cancelled shows no failure 
       const banner = ui.page.getByRole('region', { name: 'Build failed' });
       await banner.waitFor();
       assert.equal(await banner.locator('[data-failure-choice]').count(), expected, `${name}: failure choices`);
+      if (expected) {
+        assert.match(await banner.locator('[data-failure-choice]').first().innerText(), /Build it without the App/, `${name}: the one stopped choice is Build it without the App`);
+        assert.equal(await ui.page.locator('[data-diagnostics-report]').count(), 1, `${name}: exactly one Report issue control on the page`);
+      }
       assert.deepEqual(ui.pageErrors, []);
     } finally {
       await ui.close();

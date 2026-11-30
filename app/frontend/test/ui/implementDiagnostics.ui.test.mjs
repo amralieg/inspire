@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import { defaultSpecFromUseCase } from '../../src/lib/implementWizard.js';
-import { DIAGNOSTICS_PRIVACY_NOTE, INSPIRE_NEW_ISSUE_URL, REPORT_ISSUE_NOTE } from '../../src/lib/issues.js';
+import { INSPIRE_NEW_ISSUE_URL, REPORT_ISSUE_NOTE } from '../../src/lib/issues.js';
 import { HARNESS_INSPIRE_URL, HARNESS_USE_CASE, HARNESS_SETTINGS, HARNESS_SESSION_ID } from './implementFixtures.js';
 import { closeBrowser, openUi, painted } from './uiSupport.mjs';
 
@@ -38,7 +37,7 @@ const grantClipboard = async (page, origin) => {
 async function openCard(state = STATE) {
   const ui = await openUi('implement', state, '', { init: grantClipboard });
   try {
-    await ui.page.locator('[data-progress-card] [data-diagnostics-download]').waitFor({ timeout: 15000 });
+    await ui.page.locator('[data-progress-card] [data-diagnostics-report]').waitFor({ timeout: 15000 });
     await painted(ui.page);
   } catch (e) {
     await ui.close();
@@ -50,39 +49,43 @@ async function openCard(state = STATE) {
 const boxes = (page) => page.locator('[data-progress-card]').evaluate((card) => {
   const of = (sel) => { const r = card.querySelector(sel).getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; };
   const c = card.getBoundingClientRect();
-  return { card: { left: c.left, right: c.right }, show: of('[data-progress-show]'), download: of('[data-diagnostics-download]'), copy: of('[data-diagnostics-copy]'), report: of('[data-diagnostics-report]'), note: of('[data-diagnostics-note]') };
+  return { card: { left: c.left, right: c.right }, show: of('[data-progress-show]'), report: of('[data-diagnostics-report]') };
 });
 
-const ROW = ['data-progress-show', 'data-diagnostics-download', 'data-diagnostics-copy', 'data-diagnostics-report'];
+const ROW = ['data-progress-show', 'data-diagnostics-report'];
 
 async function assertRow(page, rtl) {
   const order = await page.locator('[data-progress-card] [data-progress-show]').evaluate((show) => [...show.parentElement.children]
-    .map((el) => ['data-progress-show', 'data-diagnostics-download', 'data-diagnostics-copy', 'data-diagnostics-report'].find((a) => el.hasAttribute(a)))
+    .map((el) => ['data-progress-show', 'data-diagnostics-report'].find((a) => el.hasAttribute(a)))
     .filter(Boolean));
-  assert.deepEqual(order, ROW, 'the three controls follow Show progress in one row of the card');
+  assert.deepEqual(order, ROW, 'Report issue follows Show progress in one row of the card');
   const b = await boxes(page);
-  const line = [b.show, b.download, b.copy, b.report];
-  for (const x of line) assert.ok(Math.abs(x.top - b.show.top) < 2, `every control sits on the Show progress line: ${JSON.stringify(b)}`);
-  for (const x of line) assert.ok(x.left >= b.card.left - 0.5 && x.right <= b.card.right + 0.5, 'nothing spills out of the card');
-  for (let i = 1; i < line.length; i += 1) {
-    const gap = rtl ? line[i - 1].left - line[i].right : line[i].left - line[i - 1].right;
-    assert.ok(gap >= 0 && gap <= 12, `control ${i} sits right next to the one before it (${gap}px, ${rtl ? 'right to left' : 'left to right'})`);
-  }
-  assert.ok(b.note.top >= b.show.bottom, 'the privacy note sits under the buttons');
+  assert.ok(Math.abs(b.report.top - b.show.top) < 2, `Report issue sits on the Show progress line: ${JSON.stringify(b)}`);
+  for (const x of [b.show, b.report]) assert.ok(x.left >= b.card.left - 0.5 && x.right <= b.card.right + 0.5, 'nothing spills out of the card');
+  const gap = rtl ? b.show.left - b.report.right : b.report.left - b.show.right;
+  assert.ok(gap >= 0 && gap <= 12, `Report issue sits right next to Show progress (${gap}px, ${rtl ? 'right to left' : 'left to right'})`);
 }
 
-test('Download diagnostics, Copy diagnostics and Report issue sit right after Show progress with the privacy note under them, left to right and right to left', async () => {
+const MUST_EXCLUDE = [OWNER, SECRET_TABLE, 'basket_size', 'Gold', 'workspace.example.com', ['', 'Users', 'owner'].join('/'), 'Acme'];
+const assertClean = (what, text) => {
+  assert.ok(!text.includes('<text>'), `${what} holds no '<text>' placeholder`);
+  for (const secret of MUST_EXCLUDE) assert.ok(!text.includes(secret), `${what} never holds ${secret}`);
+  assert.doesNotMatch(text, /https?:\/\/|dapi[0-9a-f]{8}/, `${what} holds no URL or token`);
+};
+
+
+test('the failed card shows exactly one Report issue after Show progress and no download or copy button, left to right and right to left', async () => {
   const ui = await openCard();
   const { page } = ui;
   try {
     const card = page.locator('[data-progress-card]');
-    assert.equal((await card.locator('[data-diagnostics-note]').textContent()).trim(), `${DIAGNOSTICS_PRIVACY_NOTE} ${REPORT_ISSUE_NOTE}`);
-    assert.match(DIAGNOSTICS_PRIVACY_NOTE, /no data values, names, emails or workspace address, and table and column names are replaced by labels/);
-    assert.match(REPORT_ISSUE_NOTE, /public/);
+    assert.equal(await card.locator('[data-diagnostics-report]').count(), 1);
+    assert.equal(await card.locator('[data-diagnostics-download], [data-diagnostics-copy], [data-diagnostics-note], [data-diagnostics-said]').count(), 0, 'no download, copy or note row in the card');
+    assert.equal(await card.getByText(/Download diagnostics|Copy diagnostics/).count(), 0);
     await assertRow(page, false);
     await page.evaluate(() => { document.documentElement.dir = 'rtl'; });
     await painted(page);
-    assert.equal(await card.locator('[data-diagnostics-download]').evaluate((el) => el.matches(':dir(rtl)')), true);
+    assert.equal(await card.locator('[data-diagnostics-report]').evaluate((el) => el.matches(':dir(rtl)')), true);
     await assertRow(page, true);
     assert.deepEqual(ui.pageErrors, []);
   } finally {
@@ -90,39 +93,45 @@ test('Download diagnostics, Copy diagnostics and Report issue sit right after Sh
   }
 });
 
-test('Download and Copy give the identical masked text, and Report issue opens a new tab on a prefilled GitHub issue that holds no log (must-exclude: no email, path or table name)', async () => {
+test('Report issue opens a dialog whose text is the diagnostics text, already on the clipboard, with Copy and a prefilled GitHub link (must-exclude: no email, path, host, token or table name; the error stays)', async () => {
   const ui = await openCard();
   const { page } = ui;
   try {
-    const card = page.locator('[data-progress-card]');
-    const [download] = await Promise.all([page.waitForEvent('download'), card.locator('[data-diagnostics-download]').click()]);
-    assert.equal(download.suggestedFilename(), 'inspire-diagnostics-N01-U01-v1.txt');
-    const saved = fs.readFileSync(await download.path(), 'utf8');
-    await card.locator('[data-diagnostics-copy]').click();
-    await card.getByRole('button', { name: 'Copied diagnostics' }).waitFor();
-    assert.equal((await card.locator('[data-diagnostics-said]').textContent()).trim(), 'The diagnostics are on your clipboard.');
-    const copied = await page.evaluate(() => navigator.clipboard.readText());
-    assert.equal(copied, saved, 'Copy and Download hold the same text');
-    for (const fact of ['App and agent version: 1.5.0', 'Build status: failed', 'Job id: 77', 'Build run id: 5555', '- Preview run: error', 'UNRESOLVED_COLUMN.WITH_SUGGESTION']) {
-      assert.ok(saved.includes(fact), `the file says ${fact}`);
+    const routeAnswer = page.waitForResponse((r) => r.url().includes('/api/inspire/implement/diagnostics'));
+    await page.locator('[data-progress-card] [data-diagnostics-report]').click();
+    const dialog = page.locator('[data-diagnostics-dialog]');
+    await dialog.waitFor();
+    const textEl = dialog.locator('[data-diagnostics-text]');
+    await textEl.waitFor();
+    const shown = (await textEl.textContent()).trim();
+    const route = await (await routeAnswer).json();
+    assert.ok(route && route.text, 'the diagnostics route answers');
+    assert.equal(shown, route.text.trim(), 'the dialog shows the diagnostics route text');
+    assert.equal((await page.evaluate(() => navigator.clipboard.readText())).trim(), shown, 'the text is already on the clipboard');
+    assert.match((await dialog.innerText()), /already copied/);
+    for (const fact of ['Build status: failed', 'Job id: 77', 'Build run id: 5555', '- Preview run: error', 'UNRESOLVED_COLUMN.WITH_SUGGESTION', 'cannot be resolved']) {
+      assert.ok(shown.includes(fact), `the text says ${fact}`);
     }
-    for (const secret of [OWNER, SECRET_TABLE, 'orders', 'basket_size', 'Gold', 'workspace.example.com', ['', 'Users', 'owner'].join('/'), 'Acme']) {
-      assert.ok(!saved.includes(secret), `the file never holds ${secret}`);
-    }
-    const report = card.locator('[data-diagnostics-report]');
-    await page.waitForFunction(() => document.querySelector('[data-diagnostics-report]').href.includes('?title='));
-    assert.equal(await report.getAttribute('target'), '_blank');
-    assert.equal(await report.getAttribute('rel'), 'noopener noreferrer');
-    const href = await report.getAttribute('href');
+    assertClean('the shown text', shown);
+    await page.evaluate(() => navigator.clipboard.writeText('cleared'));
+    await dialog.locator('[data-diagnostics-copy]').click();
+    await dialog.getByRole('button', { name: 'Copied' }).waitFor();
+    assert.equal((await page.evaluate(() => navigator.clipboard.readText())).trim(), shown, 'dialog Copy copies the same text');
+    const github = dialog.locator('[data-diagnostics-github]');
+    assert.equal(await github.getAttribute('target'), '_blank');
+    assert.equal(await github.getAttribute('rel'), 'noopener noreferrer');
+    const href = await github.getAttribute('href');
     const url = new URL(href);
     assert.equal(`${url.origin}${url.pathname}`, INSPIRE_NEW_ISSUE_URL);
-    const body = url.searchParams.get('body');
+    assert.deepEqual(url.searchParams.get('title'), route.issue.title);
     assert.match(url.searchParams.get('title'), /^Build failed at Preview run in Inspire 1\.5\.0$/);
-    assert.match(body, /Build step: Preview run \(error\)/);
-    for (const secret of [OWNER, SECRET_TABLE, 'basket_size', 'Gold', 'Steps (', 'Job id']) assert.ok(!decodeURIComponent(href).includes(secret), `the issue never holds ${secret}`);
-    const [tab] = await Promise.all([page.context().waitForEvent('page'), report.click()]);
+    assert.equal(url.searchParams.get('body'), route.issue.body);
+    assert.match(url.searchParams.get('body'), /Build step: Preview run \(error\)/);
+    assertClean('the issue URL', `${url.searchParams.get('title')}\n${url.searchParams.get('body')}`);
+    assert.match(decodeURIComponent(href), /UNRESOLVED_COLUMN/, 'the issue holds the error class');
+    const [tab] = await Promise.all([page.context().waitForEvent('page'), github.click()]);
     await tab.waitForLoadState();
-    assert.equal(tab.url(), href, 'Report issue opens the prefilled issue in a new tab');
+    assert.equal(tab.url(), href, 'Open GitHub opens the prefilled issue in a new tab');
     assert.equal(await tab.evaluate(() => window.opener), null, 'the new tab cannot reach the App');
     await tab.close();
     assert.deepEqual(ui.pageErrors, []);
@@ -131,7 +140,7 @@ test('Download and Copy give the identical masked text, and Report issue opens a
   }
 });
 
-test('the Build page reads no diagnostics until the person reaches for them, and a first Report issue click still opens the prefilled issue (must-exclude)', async () => {
+test('the Build page reads no diagnostics until Report issue is clicked, and the keyboard reaches Report issue right after Show progress', async () => {
   const ui = await openCard();
   const { page } = ui;
   const reads = [];
@@ -140,47 +149,12 @@ test('the Build page reads no diagnostics until the person reaches for them, and
     const card = page.locator('[data-progress-card]');
     await page.waitForTimeout(1500);
     assert.deepEqual(reads, [], 'loading and polling the Build page sends no diagnostics read');
-    const report = card.locator('[data-diagnostics-report]');
-    assert.equal(await report.getAttribute('href'), INSPIRE_NEW_ISSUE_URL, 'nothing is read yet, so the link is the plain new issue page');
-    const [tab] = await Promise.all([page.context().waitForEvent('page'), report.click()]);
-    await tab.waitForURL(/\?title=/);
-    const url = new URL(tab.url());
-    assert.equal(`${url.origin}${url.pathname}`, INSPIRE_NEW_ISSUE_URL);
-    assert.equal(url.searchParams.get('title'), 'Build failed at Preview run in Inspire 1.5.0');
-    assert.ok(!url.searchParams.get('body').includes(OWNER) && !url.searchParams.get('body').includes(SECRET_TABLE), 'the issue is masked');
-    assert.equal(await tab.evaluate(() => window.opener), null, 'the new tab cannot reach the App');
-    assert.ok(reads.length >= 1, 'reaching for Report issue reads the diagnostics');
-    await tab.close();
-    assert.deepEqual(ui.pageErrors, []);
-  } finally {
-    await ui.close();
-  }
-});
-
-test('the keyboard reaches Download, Copy and Report issue right after Show progress, and Enter and Space work them', async () => {
-  const ui = await openCard();
-  const { page } = ui;
-  try {
-    const card = page.locator('[data-progress-card]');
     await card.locator('[data-progress-show]').focus();
-    const focused = () => page.evaluate(() => ['data-progress-show', 'data-diagnostics-download', 'data-diagnostics-copy', 'data-diagnostics-report']
-      .find((a) => document.activeElement?.hasAttribute(a)) || document.activeElement?.tagName);
-    const seen = [await focused()];
-    for (let i = 0; i < 3; i += 1) {
-      await page.keyboard.press('Tab');
-      seen.push(await focused());
-    }
-    assert.deepEqual(seen, ROW);
-    await card.locator('[data-diagnostics-copy]').focus();
-    await page.keyboard.press('Space');
-    await card.getByRole('button', { name: 'Copied diagnostics' }).waitFor();
-    await card.locator('[data-diagnostics-download]').focus();
-    const [download] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')]);
-    assert.equal(download.suggestedFilename(), 'inspire-diagnostics-N01-U01-v1.txt');
-    for (const sel of ROW.slice(1)) {
-      assert.ok(await card.locator(`[${sel}]`).evaluate((el) => el.getAttribute('aria-describedby') && document.getElementById(el.getAttribute('aria-describedby'))?.textContent.includes('no private or personal data')),
-        `${sel} is described by the privacy note`);
-    }
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute('data-diagnostics-report')), true);
+    await page.keyboard.press('Enter');
+    await page.locator('[data-diagnostics-dialog] [data-diagnostics-text]').waitFor();
+    assert.ok(reads.length >= 1, 'reaching for Report issue reads the diagnostics');
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();
