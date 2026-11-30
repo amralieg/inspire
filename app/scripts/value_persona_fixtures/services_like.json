@@ -1,0 +1,51 @@
+{
+  "business": "A professional services firm with 5,000 staff, 600M yearly revenue",
+  "strategy_goals": [
+    "Raise utilisation",
+    "Cut proposal cycle time"
+  ],
+  "use_cases": [
+    {
+      "id": "UC-01",
+      "name": "Utilisation forecast",
+      "domain": "Delivery",
+      "tables": [
+        "hr.timesheets"
+      ],
+      "kpi": "Utilisation",
+      "value": {
+        "amount": 2600000,
+        "currency": "USD",
+        "basis": "5,000 staff x 1.5% utilisation x 35,000 USD"
+      }
+    },
+    {
+      "id": "UC-02",
+      "name": "Proposal drafting assist",
+      "domain": "Sales",
+      "tables": [
+        "crm.proposals"
+      ],
+      "kpi": "Cycle days",
+      "value": {
+        "amount": 1400000,
+        "currency": "USD",
+        "basis": "1,200 proposals x 12 h saved x 95 USD"
+      }
+    },
+    {
+      "id": "UC-03",
+      "name": "Churn early warning",
+      "domain": "Accounts",
+      "tables": [
+        "crm.accounts"
+      ],
+      "kpi": "Retention",
+      "value": {
+        "amount": 3900000,
+        "currency": "USD",
+        "basis": "90M renewals at risk x 4.3% saved"
+      }
+    }
+  ]
+}

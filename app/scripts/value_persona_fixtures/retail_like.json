@@ -1,0 +1,51 @@
+{
+  "business": "A regional chain of 120 stores, 900M yearly revenue",
+  "strategy_goals": [
+    "Reduce stock-outs",
+    "Grow repeat purchases"
+  ],
+  "use_cases": [
+    {
+      "id": "UC-01",
+      "name": "Shelf availability alerts",
+      "domain": "Operations",
+      "tables": [
+        "sales.stock_levels"
+      ],
+      "kpi": "Stock-out rate",
+      "value": {
+        "amount": 4200000,
+        "currency": "USD",
+        "basis": "2,000 stock-outs a week x 80 USD x 25% avoided (volume read from the data)"
+      }
+    },
+    {
+      "id": "UC-02",
+      "name": "Repeat purchase nudges",
+      "domain": "Marketing",
+      "tables": [
+        "sales.orders"
+      ],
+      "kpi": "Repeat rate",
+      "value": {
+        "amount": 3100000,
+        "currency": "USD",
+        "basis": "400k customers x 3% uplift x 260 USD"
+      }
+    },
+    {
+      "id": "UC-03",
+      "name": "Markdown timing",
+      "domain": "Finance",
+      "tables": [
+        "sales.prices"
+      ],
+      "kpi": "Margin",
+      "value": {
+        "amount": 1800000,
+        "currency": "USD",
+        "basis": "6M units x 0.6 USD x 50% applicable"
+      }
+    }
+  ]
+}
