@@ -436,6 +436,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   if (!showcase && sessionId && onOpenRuns) menuItems.push({ label: 'All runs of this session', onSelect: onOpenRuns });
   if (!showcase) menuItems.push({ label: 'Run log', onSelect: () => setLogOpen(true) });
   if (totalCount > 0) menuItems.push({ label: 'Stage durations', onSelect: () => setDurationsOpen(true) });
+  if (isFailed && canRunAgain && heroPrimary?.label !== 'Check again') menuItems.push({ label: heroPrimary?.label || 'Run again', onSelect: () => { if (!again.busy) runAgain(); } });
   if (isComplete && canRunAgain) menuItems.push({ label: 'Start a new run', onSelect: () => { if (!again.busy) runAgain(); } });
 
   return (
@@ -639,7 +640,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
       {(totalCount > 0 || isRunning || isPending) && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <ArrivingNow useCases={liveUseCases} live={isRunning} afterDedup={dedupFinished(steps, isComplete)} candidates={candidates}
-            empty={<BusyNote inline text={isPending && sessionOnly ? 'No step yet.' : isPending ? 'Waiting for the run to start.' : 'Waiting for the first step.'} />} />
+            empty={isFailed ? 'No use cases were written before the run failed.' : <BusyNote inline text={isPending && sessionOnly ? 'No step yet.' : isPending ? 'Waiting for the run to start.' : 'Waiting for the first step.'} />} />
           <aside className="min-w-0 space-y-4">
             <ConsultantSavedBox got={consultantSaved({ use_cases: liveUseCases.length, mvps: liveUseCases.filter((u) => u.mvp).length }, consultantPrefs().overrides)} />
             <ActivityFeed steps={isStaleSession ? [] : steps} live={stepsLive} />
