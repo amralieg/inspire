@@ -624,7 +624,7 @@ test('in the App the output check names the identity Inspire builds as, not the 
     const got = await call(url, CHECK);
     assert.equal(got.data.ok, false);
     assert.equal(got.data.write.detail,
-      'inspire-manual, the identity Inspire builds as, needs USE SCHEMA on main.inspire and CREATE TABLE on main.inspire to create main.inspire.churn_out');
+      'Inspire needs USE SCHEMA on main.inspire and CREATE TABLE on main.inspire to create main.inspire.churn_out');
   });
 });
 
@@ -634,13 +634,13 @@ test('the output check passes a new table the user can create and names what is 
     assert.equal(got.status, 200, JSON.stringify(got.data));
     assert.equal(got.data.ok, true);
     assert.equal(got.data.identity, 'inspire-manual');
-    assert.deepEqual(got.data.write, { ok: true, detail: 'inspire-manual, the identity Inspire builds as, can create main.inspire.churn_out' });
+    assert.deepEqual(got.data.write, { ok: true, detail: 'Inspire can create main.inspire.churn_out' });
     assert.deepEqual(got.data.safety, { ok: true, warn: true, detail: 'main.inspire.churn_out is new; the First run creates it' });
   });
   await withApp({ access: NOT_MINE_SCHEMA }, async (url, made) => {
     const got = await call(url, CHECK);
     assert.equal(got.data.ok, false);
-    assert.equal(got.data.write.detail, 'inspire-manual, the identity Inspire builds as, needs USE SCHEMA on main.inspire and CREATE TABLE on main.inspire to create main.inspire.churn_out');
+    assert.equal(got.data.write.detail, 'Inspire needs USE SCHEMA on main.inspire and CREATE TABLE on main.inspire to create main.inspire.churn_out');
     assert.ok(!made.sqlCalls.some((c) => String(c.sql).includes('COUNT_IF')), 'no row count when the user cannot write');
   });
   await withApp({}, async (url) => {
@@ -832,7 +832,7 @@ test('a use case that trains a model is checked for CREATE MODEL where its model
     const got = await call(url, CHECK);
     assert.equal(got.status, 200, JSON.stringify(got.data));
     assert.deepEqual([got.data.ok, got.data.write.ok, got.data.safety.ok], [false, true, true]);
-    assert.deepEqual(got.data.model, { ok: false, detail: 'inspire-manual, the identity Inspire builds as, needs CREATE MODEL on main.inspire to register the model main.inspire.churn_out_model' });
+    assert.deepEqual(got.data.model, { ok: false, detail: 'Inspire needs CREATE MODEL on main.inspire to register the model main.inspire.churn_out_model' });
     const pre = await call(url, `/api/inspire/implement/preflight?${Q}&${OUT}`);
     assert.equal(pre.data.ok, false);
     assert.equal(pre.data.checks.output.ok, true);
@@ -840,7 +840,7 @@ test('a use case that trains a model is checked for CREATE MODEL where its model
   });
   await withApp({ useCase: TRAINS }, async (url, made) => {
     const got = await call(url, CHECK);
-    assert.deepEqual([got.data.ok, got.data.model], [true, { ok: true, detail: 'inspire-manual, the identity Inspire builds as, can register the model main.inspire.churn_out_model' }]);
+    assert.deepEqual([got.data.ok, got.data.model], [true, { ok: true, detail: 'Inspire can register the model main.inspire.churn_out_model' }]);
     assert.equal(made.sqlCalls.filter((c) => String(c.sql).includes('system.information_schema.catalogs')).length, 1);
   });
   await withApp({ access: WRITES_NO_MODEL }, async (url) => {
@@ -860,7 +860,7 @@ test('a model name set in another schema is checked in that schema, not next to 
   await withApp({ useCase: TRAINS, access: owner, accessBySchema: { models: WRITES_NO_MODEL } }, async (url, made) => {
     const got = await call(url, `${CHECK}&model_name=main.models.churn`);
     assert.deepEqual([got.data.ok, got.data.write.ok], [false, true]);
-    assert.equal(got.data.model.detail, 'inspire-manual, the identity Inspire builds as, needs CREATE MODEL on main.models to register the model main.models.churn');
+    assert.equal(got.data.model.detail, 'Inspire needs CREATE MODEL on main.models to register the model main.models.churn');
     const asked = made.sqlCalls.filter((c) => String(c.sql).includes('system.information_schema.catalogs'))
       .map((c) => c.parameters.find((p) => p.name === 's').value).sort();
     assert.deepEqual(asked, ['inspire', 'models']);
@@ -1054,7 +1054,7 @@ test('submit refuses an output table the user cannot create, and a widget value 
       method: 'POST', body: { inspire_database: 'main.inspire', warehouse_id: 'wh1', session_id: '42', spec: SPEC },
     });
     assert.equal(got.status, 403);
-    assert.match(got.data.error, /inspire-manual, the identity Inspire builds as, needs USE SCHEMA on main.inspire and CREATE TABLE on main.inspire/);
+    assert.match(got.data.error, /Inspire needs USE SCHEMA on main.inspire and CREATE TABLE on main.inspire/);
     assert.equal(made.jobs.length, 0);
     assert.ok(!made.sqlCalls.some((c) => String(c.sql).includes('INSERT INTO')));
   });

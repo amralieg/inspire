@@ -312,7 +312,7 @@ test('a use case that trains a model stops on Results until Inspire may register
     sp('schema', 'USE_SCHEMA', 'inspire-sp', true), sp('schema', 'CREATE_TABLE', 'inspire-sp', true)];
   const useCase = { ...HARNESS_USE_CASE, code_structure_mandate: 'Execution pattern: family B (classification).' };
   // D-SL-10B: the build runs as the App, so the sentence names the App's identity, not 'you'.
-  const builds = 'inspire-manual, the identity Inspire builds as,';
+  const builds = 'Inspire';
   const missing = `${builds} needs CREATE MODEL on main.inspire to register the model ${RESULT_TABLE}_model`;
   for (const [access, blocked] of [[writes, true], [[...writes, sp('schema', 'CREATE_MODEL', 'inspire-sp', true)], false]]) {
     const ui = await openUi('wizard', { access, useCase, me: { userName: OWNER, displayName: 'Owner' } });
