@@ -1,7 +1,7 @@
 // REQ-441: the bulk runner. Fake worker with promises the test releases by hand.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { VALUE_BULK_WORKERS, autoValueItems, runBulk } from '../src/lib/valueBulk.js';
+import { VALUE_BULK_WORKERS, autoValueItems, runBulk, valueWorker } from '../src/lib/valueBulk.js';
 
 const tick = () => new Promise((r) => setImmediate(r));
 const ids = (n) => Array.from({ length: n }, (_, i) => ({ id: `U${i + 1}` }));
@@ -105,4 +105,12 @@ test('C4: five freshly landed use cases with no saved value are all queued, a sa
   assert.deepEqual(autoOf(ucs(['A', 'B', 'C', 'D', 'E'])), ['A', 'B', 'C', 'D', 'E']);
   assert.deepEqual(autoOf(ucs(['A', 'B', 'C']), { B: { yearly: { total: { amount: 1 } } } }), ['A', 'C']);
   assert.deepEqual(autoOf([{ id: 'X', table: '', name: 'X' }]), ['X'], 'a use case with no table is valued from defaults too');
+});
+
+test('RC6-G-01: a use case with no table makes no case-plan request and is skipped, not failed', async () => {
+  const posts = [];
+  const worker = valueWorker({ apiPostJson: async (...a) => { posts.push(a); return { plan: {} }; }, inspireDatabase: 'c.s', warehouseId: 'w', sessionId: 1, save: async () => ({}) });
+  const rows = await runBulk({ items: [{ id: 'X', name: 'X', table: '' }], worker });
+  assert.equal(posts.length, 0, 'no POST without a table');
+  assert.equal(rows[0].state, 'skipped');
 });
