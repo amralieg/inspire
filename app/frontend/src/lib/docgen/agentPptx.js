@@ -171,7 +171,7 @@ function summary(d, m) {
   d.header(s, T('pdf_exec_summary'));
   d.rect(s, 0.6, CT, 8.35, CB - CT, C.sand, { radius: 0.14 });
   d.rect(s, 0.6, CT, 0.1, CB - CT, C.teal);
-  const first = [W_(m.executive[0] ?? '', 30)];
+  const first = m.executive.slice(0, 2).map((p) => W_(p, 22));
   d.text(s, 0.95, CT + 0.2, 7.75, CB - CT - 0.4, first, { size: 22, spacing: 10, anchor: 'middle' });
   d.grid([9.2, CT, 3.53, CB - CT], m.headline.length, 1, 0.15, (i, x, y, w, h) => d.tile(s, x, y, w, h, m.headline[i][0], m.headline[i][1], { valueSize: 32 }));
 }
@@ -241,11 +241,12 @@ function domainSlide(d, m, dom) {
   d.text(s, 2.7, 0.55, 4.0, 1.4, W_(dom.name, 5), { size: S.title, color: C.white, bold: true, anchor: 'middle' });
   const stats = dom.stats.slice(0, 3);
   d.grid([6.9, 0.65, 5.63, 1.1], stats.length, 3, 0.15, (i, x, y, w, h) => d.tile(s, x, y, w, h, stats[i][0], W_(stats[i][1], 3), { fill: C.white }));
-  d.rect(s, 0.6, 2.3, 12.13, 1.35, C.sand, { radius: 0.14 });
+  d.rect(s, 0.6, 2.3, 12.13, 1.3, C.sand, { radius: 0.14 });
   d.badge(s, 0.85, 2.3 + 0.25, 0.85, C.teal, 'gear6');
   d.text(s, 1.95, 2.35, 10.6, 1.25, W_(dom.overview, 18), { size: 18, anchor: 'middle' });
   const top = dom.top.slice(0, 3);
-  d.grid([0.6, 3.85, 12.13, CB - 3.85], top.length, Math.max(1, top.length), 0.2, (i, x, y, w, h) => {
+  d.text(s, 0.6, 3.68, 12.13, 0.34, T('doc_top_opportunities'), { size: S.heading, color: C.ink, bold: true });
+  d.grid([0.6, 4.1, 12.13, CB - 4.1], top.length, Math.max(1, top.length), 0.2, (i, x, y, w, h) => {
     d.rect(s, x, y, w, h, C.white, { radius: 0.14, line: [C.line, 1] });
     d.rect(s, x, y, w, 0.1, ACCENTS[i % ACCENTS.length]);
     d.badge(s, x + 0.3, y + 0.35, 0.8, ACCENTS[i % ACCENTS.length], String(top[i].rank));
@@ -263,7 +264,15 @@ const parseMoney = (t) => {
 // The use case slide header: rank badge and title.
 function ucHead(d, s, v) {
   d.badge(s, CM, 0.3, 0.8, { elite: C.gold, coverage: C.coral }[v.kind] || C.teal, String(v.rank));
-  d.text(s, 1.55, 0.3, CW - 1.05, 0.8, W_(v.title, 7), { size: 24, color: C.ink, bold: true, anchor: 'middle' });
+  d.text(s, 1.55, 0.3, 5.7, 0.8, W_(v.title, 7), { size: 24, color: C.ink, bold: true, anchor: 'middle' });
+  // The ribbons and the notebook button, right of the title in up to two rows.
+  let x = 7.4; let y = 0.3;
+  for (const [label, fill, color] of [[v.meetsBar, C.green, C.white], [v.star, C.gold, C.gold_ink], [v.coverage?.[0], C.coral, C.white], [v.notebook && `${d.m.T('doc_open_notebook')} ↗`, C.teal, C.white]]) {
+    if (!label) continue;
+    const w = chipW(label);
+    if (x + w > W - CM && x > 7.4) { x = 7.4; y += 0.46; }
+    d.chip(s, x, y, w, label, fill, color); x += w + 0.1;
+  }
 }
 
 // REQ-593 D3 D13: What, Why we do it, Benefit and Value, each part with its own graphic. 'infographic' (agent.layout, the default) is four columns
@@ -301,9 +310,9 @@ function useCaseStory(d, m, v) {
   d.rect(s, CM, CT, LW, sh, C.ice, { radius: 0.14 });
   d.rect(s, CM, CT, 0.09, sh, C.teal);
   d.rect(s, CM, dy, LW, CB - dy, C.ice, { radius: 0.14 });
-  d.text(s, CM + 0.3, CT + 0.1, LW - 0.5, 0.3, d.kicker(T('value_at_stake')), { color: C.teal_dark, bold: true });
-  d.text(s, CM + 0.3, CT + 0.4, LW - 0.5, 0.9, val.text, { size: 54, color: C.teal, bold: true, anchor: 'middle', name: `story-hero:${val.amount}` });
-  d.text(s, CM + 0.3, CT + 1.3, LW - 0.5, 0.5, W_(val.basis, 10), { color: C.body });
+  d.text(s, CM + 0.3, CT + 0.05, LW - 0.5, 0.3, d.kicker(T('value_at_stake')), { color: C.teal_dark, bold: true });
+  d.text(s, CM + 0.3, CT + 0.35, LW - 0.5, 0.85, val.text, { size: 54, color: C.teal, bold: true, anchor: 'middle', name: `story-hero:${val.amount}` });
+  d.text(s, CM + 0.3, CT + 1.25, LW - 0.5, 0.85, [[[`${T('value_basis')}: `, { bold: true }], [W_(val.basis, 10), {}]], ...(val.note ? [[[`${T('value_note')}: `, { bold: true }], [W_(val.note, 8), {}]]] : [])], { color: C.body, spacing: 2 });
   if (proj.length) {
     const nums = proj.map((q) => parseMoney(q.likely)); const peak = Math.max(1, ...nums);
     const [div, suffix] = peak >= 1e9 ? [1e9, 'B'] : peak >= 1e6 ? [1e6, 'M'] : peak >= 1e3 ? [1e3, 'K'] : [1, ''];
@@ -349,12 +358,12 @@ function valueSlide(d, m) {
   });
   d.rect(s, 6.765, y0, 5.965, h, C.sand, { radius: 0.14 });
   d.text(s, 6.95, y0 + 0.1, 5.5, 0.4, W_(T('value_top'), 3), { size: S.heading, color: C.ink, bold: true });
-  const best = v.top.slice(0, 4); const bstep = (h - 0.7) / Math.max(1, best.length);
-  best.forEach((u, i) => {
+  const best = [...v.top.slice(0, v.without.length ? 3 : 4).map((u) => [u, true]), ...v.without.slice(0, 1).map((u) => [u, false])]; const bstep = (h - 0.7) / Math.max(1, best.length);
+  best.forEach(([u, valued], i) => {
     const y = y0 + 0.6 + i * bstep;
-    d.badge(s, 6.95, y + (bstep - 0.5) / 2, 0.5, ACCENTS[i % ACCENTS.length], String(u.rank));
-    d.text(s, 7.6, y, 3.3, bstep, W_(u.title, 4), { size: 14, color: C.ink, anchor: 'middle' });
-    d.text(s, 10.9, y, 1.6, bstep, u.value.text, { size: 16, color: C.teal, bold: true, anchor: 'middle', align: 'end' });
+    d.badge(s, 6.95, y + (bstep - 0.5) / 2, 0.5, valued ? ACCENTS[i % ACCENTS.length] : C.grey, String(u.rank));
+    d.text(s, 7.6, y, valued ? 3.3 : 2.5, bstep, W_(u.title, 4), { size: 14, color: C.ink, anchor: 'middle' });
+    d.text(s, valued ? 10.9 : 10.1, y, valued ? 1.6 : 2.4, bstep, u.value.text, { size: valued ? 16 : 14, color: valued ? C.teal : C.muted, bold: valued, anchor: 'middle', align: 'end' });
   });
 }
 
