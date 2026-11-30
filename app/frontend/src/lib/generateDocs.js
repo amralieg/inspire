@@ -128,7 +128,7 @@ async function makeFile(file, m, theme, options, agent, net = {}) {
   if (file.kind === 'docx') { const { buildDocx } = await import('./docgen/docxDoc.js'); return buildDocx(m, theme, { chartPng: async (svg) => (await svgToPng(svg, DOCX_RASTER_SCALE)).bytes, views: buildAgentModel(agent).ranked }); }
   if (file.kind === 'pptx') { const { buildAgentPptx } = await import('./docgen/agentPptx.js'); return buildAgentPptx(agent); } // C25 (REQ-559): the agent's deck plus value
   const { buildXlsx } = await import('./docgen/xlsxDoc.js');
-  return toBytes(await buildXlsx(m, orderedColumns(options.columns), theme));
+  return toBytes(await buildXlsx(m, orderedColumns(options.columns), theme, agent.useCases));
 }
 
 // onFile(name, state, message): state is working, done, failed or stopped. Returns the saved paths.

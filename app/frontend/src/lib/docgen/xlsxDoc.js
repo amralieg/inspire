@@ -1,6 +1,7 @@
 // FX-113 (REQ-503): the Excel summary. The universal entry works in Node (tests) and in the browser (Vite).
 import writeXlsxFile from 'write-excel-file/universal';
 import { EXCEL_COLUMNS } from './docOptions.js';
+import { v130View, STRATEGY_PATH_SEPARATOR } from '../v130UseCase.js';
 
 const text = (v) => ({ value: v == null ? '' : String(v), wrap: true, align: 'left', alignVertical: 'top' });
 const num = (v) => (Number.isFinite(v) ? { value: v, type: Number } : text(''));
@@ -37,11 +38,23 @@ const CELL = {
 };
 const WIDTH = { name: 40, statement: 60, use_case_story: 60, value_story: 50, projection: 40, tables: 40, business_value: 50, design: 60, kpis: 40, key_results: 50, measures: 50, financial: 40, non_financial: 40, strategic_alignment: 40 };
 
+// RC2-W4-08 (T-DOC-06): one column per strategy level; a cell holds the goals the use case serves at that depth of its strategy paths (the paths the PDF strategy section reads).
+const goalsByLevel = (uc) => {
+  const levels = [];
+  for (const path of v130View(uc).paths) path.split(STRATEGY_PATH_SEPARATOR).map((p) => p.trim()).filter(Boolean).forEach((part, d) => { levels[d] = [...new Set([...(levels[d] || []), part])]; });
+  return levels;
+};
+
 // REQ-525: only the header fill follows the theme (dark: its page colour); the cells stay on the white sheet.
-export async function buildXlsx(model, columnIds, theme = null) {
+// rawUseCases: the saved use cases in the model's order, the source of the strategy paths.
+export async function buildXlsx(model, columnIds, theme = null, rawUseCases = null) {
   const cols = (columnIds || []).filter((id) => CELL[id]);
+  const withLevels = (columnIds || []).includes('strategy_levels'); // one pick: a column per strategy level
   const label = (id) => EXCEL_COLUMNS.find((c) => c.id === id)?.label || id;
-  const header = cols.map((id) => ({ value: label(id), fontWeight: 'bold', backgroundColor: theme?.headFill || '#1B3139', color: '#FFFFFF' }));
-  const rows = model.useCases.map((u) => cols.map((id) => (id === 'id' ? idCell(model, u) : CELL[id](u))));
-  return writeXlsxFile([header, ...rows], { columns: cols.map((id) => ({ width: WIDTH[id] || 16 })) }).toBlob();
+  const strategy = withLevels && (rawUseCases || []).length === model.useCases.length ? rawUseCases.map(goalsByLevel) : [];
+  const depth = Math.max(0, ...strategy.map((l) => l.length));
+  const head = (v) => ({ value: v, fontWeight: 'bold', backgroundColor: theme?.headFill || '#1B3139', color: '#FFFFFF' });
+  const header = [...cols.map((id) => head(label(id))), ...Array.from({ length: depth }, (_, d) => head(`Strategy level ${d + 1}`))];
+  const rows = model.useCases.map((u, i) => [...cols.map((id) => (id === 'id' ? idCell(model, u) : CELL[id](u))), ...Array.from({ length: depth }, (_, d) => text((strategy[i][d] || []).join('; ')))]);
+  return writeXlsxFile([header, ...rows], { sheet: 'Use cases', columns: [...cols.map((id) => ({ width: WIDTH[id] || 16 })), ...Array.from({ length: depth }, () => ({ width: 30 }))] }).toBlob();
 }
