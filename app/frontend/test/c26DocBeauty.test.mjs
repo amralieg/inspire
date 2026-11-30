@@ -207,3 +207,61 @@ for (const layout of LAYOUTS) test(`(j) REQ-593 D12 (${layout}): boxes side by s
   });
   assert.deepEqual(bad, [], `${bad.length} misaligned pairs, first: ${bad.slice(0, 6).join(' | ')}`);
 });
+
+// REQ-593 L5h: what the rendered deck looks like (LibreOffice sheet of the c25 fixture, 30 Nov).
+const FOUND = [{ id: 'F1', name: 'Stock and orders', tables: ['main.s.stock', 'main.s.orders'], use_case_count: 2, joins: [{ left: 'main.s.stock.id', right: 'main.s.orders.stock_id' }], use_cases: ['N01-U01', 'N02-U01'] }];
+const estimated = (a) => ({ ...a, foundations: FOUND, values: Object.fromEntries(Object.entries(a.values).map(([k, v], i) => [k, i % 2 ? { amount: 300000, currency: 'USD', status: 'estimated', verb: 'GROW REVENUE', story: '', factors: [] } : v])) });
+const runsOf = (x) => [...x.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((m) => decode(m[1]));
+const LOOKS = async (a) => (await slides(await buildAgentPptx(a))).map((x) => ({ x, kind: kindOfXml(x), sh: shapesOf(x) }));
+
+test('(l) REQ-593 D1: no slide shows a sentence cut with "..." or the ellipsis character', async () => {
+  const bad = [];
+  for (const [i, { x }] of (await LOOKS(estimated(argsOf(6)))).entries()) for (const r of runsOf(x)) if (/(\.\.\.|…)\s*$/.test(r)) bad.push(`slide ${i + 1}: ${r.slice(-40)}`);
+  assert.deepEqual(bad, [], `${bad.length} cut texts, first: ${bad.slice(0, 5).join(' | ')}`);
+});
+
+test('(m) REQ-593 D2: the ribbons on a use case slide sit in one row inside the margins and touch no other shape', async () => {
+  const bad = [];
+  const a = estimated(argsOf(6)); a.useCases = a.useCases.map((u) => ({ ...u, best_of_best: 'Y', best_of_best_score: 9.1, best_of_best_rank: 1, elite_status: 'ELITE', elite_score: 9.1, notebook_path: `/Workspace/out/${u.No}.ipynb` }));
+  for (const [i, { kind, sh }] of (await LOOKS(a)).entries()) {
+    if (!/^uc_/.test(kind || '')) continue;
+    const pills = sh.filter((s) => s.geom === 'roundRect' && s.h <= 0.4 && s.y < 1.5 && s.w > 0.8);
+    if (!pills.length) bad.push(`slide ${i + 1}: no pills`);
+    if (new Set(pills.map((p) => p.y.toFixed(2))).size > 1) bad.push(`slide ${i + 1}: pills in more than one row`);
+    for (const p of pills) {
+      if (p.x + p.w > 12.84) bad.push(`slide ${i + 1}: a pill leaves the margin`);
+      for (const o of sh) if (o !== p && cut(p, o) && !inside(p, o) && !inside(o, p)) bad.push(`slide ${i + 1}: a pill touches another shape`);
+    }
+  }
+  assert.deepEqual(bad, [], `${bad.length} pill defects, first: ${bad.slice(0, 5).join(' | ')}`);
+});
+
+test('(n) REQ-593 D3: every card on every slide holds text, a graphic or a chart', async () => {
+  const bad = [];
+  for (const [i, { kind, sh }] of (await LOOKS(estimated(argsOf(6)))).entries()) {
+    for (const c of sh.filter(CARD)) if (!sh.some((o) => o !== c && inside(o, c) && (o.words > 0 || o.t !== 'sp' || o.geom === 'ellipse'))) bad.push(`slide ${i + 1} ${kind}: an empty ${c.w.toFixed(1)} x ${c.h.toFixed(1)} card`);
+  }
+  for (const [i, { x, kind }] of (await LOOKS(estimated(argsOf(6)))).entries()) {
+    const r = runsOf(x); const k = r.findIndex((t) => /^Value story\s*$/.test(t));
+    if (k >= 0 && !(r[k + 1] || '').trim()) bad.push(`slide ${i + 1} ${kind}: the Value story box holds only its title`);
+  }
+  assert.deepEqual(bad, [], `${bad.length} empty cards, first: ${bad.slice(0, 5).join(' | ')}`);
+});
+
+test('(o) REQ-593 D4: the top use cases slide lists min(use cases, 12) rows', async () => {
+  for (const n of [4, 6]) {
+    const a = argsOf(n); a.useCases[0] = { ...a.useCases[0], elite_status: 'ELITE', elite_score: 9.1 }; // an Ultra High run: the model's top list is the elite ones only
+    const x = (await LOOKS(a)).find((s) => s.kind === 'top_index').x;
+    assert.equal((x.match(/<a:tr /g) || []).length - 1, Math.min(n, 12), `${n} use cases`);
+  }
+});
+
+test('(p) REQ-593 D5: one opportunity or one foundation fills its slide: a single row of content, a tall foundation row', async () => {
+  const xs = await LOOKS(estimated(argsOf(2)));
+  const dom = xs.find((s) => s.kind === 'domain'); const card = dom.sh.filter((s) => s.geom === 'roundRect' && s.w > 11 && s.h > 2 && s.y > 3.9)[0];
+  assert.ok(card, 'the opportunity card');
+  const inner = dom.sh.filter((o) => inside(o, card) && o.words > 0 || (o.geom === 'ellipse' && inside(o, card)));
+  for (let a = 0; a < inner.length; a += 1) for (let b = a + 1; b < inner.length; b += 1) assert.ok(inner[a].x + inner[a].w <= inner[b].x + 0.02 || inner[b].x + inner[b].w <= inner[a].x + 0.02, 'badge, title and score sit side by side, not stacked');
+  const f = xs.find((s) => s.kind === 'foundations').sh.filter((s) => s.geom === 'roundRect' && s.w > 11)[0];
+  assert.ok(f && f.h >= 2, `the single foundation row is ${f && f.h.toFixed(2)} in tall`);
+});
