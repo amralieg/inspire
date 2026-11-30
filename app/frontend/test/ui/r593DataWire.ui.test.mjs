@@ -110,3 +110,50 @@ test('RC5-DIS-08: a catalog pick and a schema pick expand to their tables in Dat
     } finally { await ui.close(); }
   }
 });
+
+test('RC6-DIS-01: Review lists the row filters and the use case label, and separates table names with ", " (must-fail on 20708f699)', async () => {
+  const cols = (names) => names.map((column_name, i) => ({ column_name, data_type: 'STRING', ordinal_position: i + 1 }));
+  const state = { ...EMPTY, catalogs: ['main'], schemas: { main: ['s'] }, tables: { 'main.s': ['orders', 'returns'] }, primaryKeys: [], statements: {},
+    columnsByTable: { 'main.s.orders': cols(['brand_name', 'store_id']), 'main.s.returns': cols(['brand_name']) },
+    valuesByColumn: { brand_name: ['Northwind', 'Costa'] }, readinessByFilter: { Northwind: '120', Costa: '80' },
+    groupCountsByColumn: { brand_name: [{ brand_name: 'Northwind', records: '120' }, { brand_name: 'Costa', records: '80' }] } };
+  const ui = await openUi('choose', state, '', { mount: (app) => { app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'main', schemas: 1, tables: 2 }] })); } });
+  const { page } = ui;
+  try {
+    await page.locator('[data-start-new]').first().click();
+    const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
+    await dialog.waitFor({ timeout: 15000 });
+    await dialog.locator('[data-wiz-path="discover"]').click();
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-step="kind"] [data-wiz-kind="choose"]').click();
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-step="business"]').getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Example Co');
+    await next(dialog).click();
+    const data = dialog.locator('[data-wiz-step="data"]');
+    await data.getByRole('button', { name: 'Expand main', exact: true }).click();
+    await data.getByRole('button', { name: 'Expand main.s', exact: true }).click();
+    await data.getByRole('checkbox', { name: 'main.s.orders', exact: true }).check();
+    await data.getByRole('checkbox', { name: 'main.s.returns', exact: true }).check();
+    await until(async () => !(await next(dialog).isDisabled()), 'Next is on once tables are ticked', 15000);
+    for (let i = 0; i < 6 && !(await dialog.locator('[data-wiz-more-settings]').count()); i += 1) await next(dialog).click();
+    await dialog.locator('[data-wiz-more-settings]').click();
+    await dialog.getByRole('button', { name: /Data Management \(optional\)/ }).click();
+    await dialog.getByRole('searchbox', { name: 'Search column names' }).fill('brand_name');
+    const row = dialog.locator('[data-column-hit="brand_name"][data-scope-row="main.s.orders"]');
+    await row.waitFor({ timeout: 15000 });
+    await row.getByRole('button', { name: 'Row filter on brand_name in orders' }).click();
+    await dialog.locator('[data-scope-value="Northwind"]').click();
+    await dialog.getByRole('button', { name: 'Add filter' }).click();
+    await row.getByRole('button', { name: 'Load groups on brand_name in orders' }).click();
+    await dialog.locator('[data-row-groups="brand_name"] [data-group-value="Northwind"]').check();
+    await dialog.getByRole('checkbox', { name: 'Use case labeling enhanced using filters' }).check();
+    await dialog.getByRole('textbox', { name: 'Use case label', exact: true }).fill('Walk label');
+    for (let i = 0; i < 6 && !(await dialog.locator('[data-wiz-step="review"]').count()); i += 1) await next(dialog).click();
+    const review = dialog.locator('[data-wiz-step="review"]');
+    await review.waitFor();
+    const text = await review.innerText();
+    assert.match(text, /brand_name is Northwind/, 'Review lists the row filter');
+    assert.match(text, /Walk label/, 'Review lists the use case label');
+    assert.match(text, /main\.s\.orders, main\.s\.returns/, 'table names are separated by ", "');
+  } finally { await ui.close(); }
+});

@@ -13,6 +13,7 @@ import ScopeStep from './ScopeStep';
 import AdvancedStep from './AdvancedStep';
 import MatchUseCasesStep from './MatchUseCasesStep';
 import WizardJoins, { joinText, keptJoins, joinsInScope } from './WizardJoins';
+import { SCOPE_OPS, scopesFromObject } from '../../lib/tableScope';
 import { parseApiErrorMessage } from '../../lib/ucPermissionErrors';
 import {
   COMING_TEXT, launchRunsOf, planStartable, DATA_CHOOSE, DATA_FIND, DATA_TEXT, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn,
@@ -164,11 +165,23 @@ function CheckLines({ lines }) {
 const SAMPLES_NOTICE = 'Value cannot be measured on the sample data. To measure it, copy the tables with CREATE TABLE ... AS SELECT into a catalog you own, then pick your copy.';
 const inSamples = (picks) => (picks || []).some((n) => n === 'samples' || n.startsWith('samples.'));
 
+// RC6-DIS-01: the row filters and the use case label of the run, one line per table, read from the 17_table_scope text the launch sends.
+const SCOPE_OP_LABEL = Object.fromEntries(SCOPE_OPS.map((o) => [o.op, o.label]));
+function filterLines(text) {
+  const { scopes, label } = scopesFromObject((() => { try { return JSON.parse(text); } catch { return null; } })());
+  const lines = Object.entries(scopes).map(([table, e]) => [table, e.rows.filter((r) => !r.group).map((r) => `${r.column} ${SCOPE_OP_LABEL[r.op] || r.op} ${r.values.join(' and ')}`)])
+    .filter(([, f]) => f.length).map(([table, f]) => `${table.split('.').pop()}: ${f.join('; ')}`);
+  return { filters: lines.join('; '), label: label || '' };
+}
+
 function ReviewStep({ draft, lp, tables, findPath, onEditStep, count, checked }) {
   const scope = lp.summary.scope ? `${lp.summary.scope}${count == null ? '' : `: ${count} table${count === 1 ? '' : 's'}`}` : 'Not set';
+  const { filters, label } = filterLines(lp.summary.tableScope);
   const rows = [
     ['business', 'Business', draft.businessName || lp.business || 'Not set'],
-    ['data', 'Data', draft.dataChoice === DATA_FIND ? findText(draft.plan) : scope],
+    ['data', 'Data', draft.dataChoice === DATA_FIND ? findText(draft.plan) : scope.replace(/,(?=\S)/g, ', ')],
+    ...(filters ? [['filters', 'Row filters', filters]] : []),
+    ...(label ? [['label', 'Use case label', label]] : []),
     ...(tables.length > 1 ? [['joins', 'Joins', joinsText(draft.joins, tables, draft.joinsLoading)]] : []),
     ['goals', 'Goals', lp.summary.goals || 'none set'],
     ['settings', 'Settings', [lp.summary.discovery, lp.summary.quality].filter(Boolean).join(', ') || 'Default settings'],
@@ -184,7 +197,7 @@ function ReviewStep({ draft, lp, tables, findPath, onEditStep, count, checked })
           <div key={id} className="flex items-start gap-3 px-4 py-3">
             <dt className="w-24 shrink-0 text-xs font-semibold text-text-secondary">{label}</dt>
             <dd className="min-w-0 flex-1 break-words text-sm text-text-primary">{value}</dd>
-            <button type="button" data-wiz-edit={id} onClick={() => onEditStep(id === 'joins' ? (findPath ? 'plan' : 'data') : id)} className="shrink-0 text-xs font-semibold text-primary-fg hover:underline">Edit</button>
+            <button type="button" data-wiz-edit={id} onClick={() => onEditStep(id === 'joins' ? (findPath ? 'plan' : 'data') : id === 'filters' || id === 'label' ? 'settings' : id)} className="shrink-0 text-xs font-semibold text-primary-fg hover:underline">Edit</button>
           </div>
         ))}
       </dl>
