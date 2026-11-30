@@ -1,7 +1,7 @@
 // REQ-593 W5/W6: the one grid of the Data steps. Catalogs as Catalog | Access (find-for-me, `deep` off) or Object | Access with every catalog opening
 // to its schemas and every schema to its tables (choose, `deep` on). Children are read when a row opens. A row the person cannot read shows
 // Request Access, which files one request for that object through lib/accessRequest.js.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronRight, Database, FolderTree, KeyRound, Loader2, Table2 } from 'lucide-react';
 import { requestAccessFor } from '../../lib/accessRequest';
 import { PlainMessage } from '../TechnicalDetails';
@@ -19,8 +19,11 @@ function rowOf(type, fullName, label, raw) {
   return { type, fullName, label, accessible, need: person || app === true ? ['inspire'] : ['person', 'inspire'] };
 }
 
-export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picked = [], onPick, onLoaded, head = 'Catalog' }) {
+export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picked = [], onPick, onLoaded, head = 'Catalog', cache }) {
   const [rows, setRows] = useState(null);
+  const [secs, setSecs] = useState(0);
+  const own = useRef({});
+  const mem = cache || own; // one catalog read per wizard: a second read can answer differently and flip a row's access
   const [error, setError] = useState('');
   const [kids, setKids] = useState({});
   const [open, setOpen] = useState({});
@@ -29,11 +32,18 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
 
   useEffect(() => {
     let live = true;
-    apiFetch(`/api/catalogs?warehouse_id=${wh}&${FLAGS}`)
+    const read = mem.current[wh] || apiFetch(`/api/catalogs?warehouse_id=${wh}&${FLAGS}`);
+    mem.current[wh] = read;
+    read
       .then((d) => { if (live) { const list = (d.catalogs || []).filter((c) => c.name).map((c) => rowOf('CATALOG', c.name, c.name, c)); setRows(list); onLoaded?.(list); } })
-      .catch((e) => { if (live) { setRows([]); setError(e.message || 'The catalogs could not be listed.'); } });
+      .catch((e) => { delete mem.current[wh]; if (live) { setRows([]); setError(e.message || 'The catalogs could not be listed.'); } });
     return () => { live = false; };
-  }, [apiFetch, wh, onLoaded]);
+  }, [apiFetch, wh, onLoaded, mem]);
+  useEffect(() => {
+    if (rows !== null) return undefined;
+    const id = setInterval(() => setSecs((n) => n + 1), 1000);
+    return () => clearInterval(id);
+  }, [rows]);
 
   const toggle = useCallback((row) => {
     const next = !open[row.fullName];
@@ -98,15 +108,24 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
     ];
   };
 
-  if (rows === null) return <p className="text-sm text-text-secondary"><Loader2 size={14} className="me-1 inline animate-spin" aria-hidden />Loading your catalogs</p>;
+  if (rows === null) {
+    return (
+      <div role="status" className="w-full min-w-0">
+        <p className="text-sm text-text-secondary"><Loader2 size={14} className="me-1 inline animate-spin" aria-hidden />Loading your catalogs{secs > 0 ? `: ${secs} s` : ''}</p>
+        {[0, 1, 2, 3].map((i) => <div key={i} data-grid-skeleton="" className="mt-2 h-5 animate-pulse rounded bg-bg-subtle" />)}
+      </div>
+    );
+  }
+  const ordered = [...rows.filter((r) => r.accessible), ...rows.filter((r) => !r.accessible)]; // the ones that cannot be ticked go last
   return (
     <div className="w-full min-w-0">
       {error && <PlainMessage text={error} role="alert" className="text-sm text-error-fg" />}
       {!error && rows.length === 0 && <p className="text-sm text-text-secondary">No catalogs found.</p>}
+      {onPick && ordered.some((r) => !r.accessible) && <p data-grid-locked-note="" className="mb-2 text-xs text-text-secondary">Rows marked Request Access cannot be ticked until you have access.</p>}
       {rows.length > 0 && (
         <table data-catalog-grid="" className="w-full table-fixed border-collapse text-start">
           <thead><tr className="text-xs text-text-secondary"><th scope="col" className="py-1 text-start font-semibold">{head}</th><th scope="col" className="w-44 py-1 text-start font-semibold">Access</th></tr></thead>
-          <tbody>{rows.flatMap((r) => line(r, 0))}</tbody>
+          <tbody>{ordered.flatMap((r) => line(r, 0))}</tbody>
         </table>
       )}
     </div>

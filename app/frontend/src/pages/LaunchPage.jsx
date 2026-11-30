@@ -1188,6 +1188,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                 <input dir="auto"
                   type="text"
+                  aria-label="Business Name"
                   placeholder="e.g. Contoso, Acme Corp, Retail Division"
                   value={params['00_business_name']}
                   onChange={(e) => updateParam('00_business_name', e.target.value)}

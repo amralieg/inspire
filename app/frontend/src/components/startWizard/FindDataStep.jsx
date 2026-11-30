@@ -8,7 +8,7 @@ import Button from '../ui/Button';
 import CatalogGrid from './CatalogGrid';
 import DevWarnings from './DevWarnings';
 
-export default function FindDataStep({ draft, setDraft, settings, apiFetch, onReady, onEditStep }) {
+export default function FindDataStep({ draft, setDraft, settings, apiFetch, onReady, onEditStep, catalogCache }) {
   const [accessible, setAccessible] = useState([]);
   const picked = Array.isArray(draft?.catalogs) ? draft.catalogs : [];
   const onLoaded = useCallback((rows) => setAccessible(rows.filter((r) => r.accessible).map((r) => r.fullName)), []);
@@ -26,7 +26,7 @@ export default function FindDataStep({ draft, setDraft, settings, apiFetch, onRe
         <p className="mt-1 text-sm text-text-secondary">{NO_DATA_ROWS_NOTE}</p>
       </div>
       <DevWarnings picks={picked.map((name) => ({ kind: 'catalog', name }))} />
-      <CatalogGrid apiFetch={apiFetch} warehouseId={settings?.warehouseId || ''} picked={picked} onPick={toggle} onLoaded={onLoaded} />
+      <CatalogGrid apiFetch={apiFetch} warehouseId={settings?.warehouseId || ''} picked={picked} onPick={toggle} onLoaded={onLoaded} cache={catalogCache} />
       <Button onClick={go} disabled={!accessible.length} className="gap-2">
         <Sparkles size={16} aria-hidden /> Find suitable for me
       </Button>

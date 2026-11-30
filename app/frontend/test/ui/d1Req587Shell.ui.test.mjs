@@ -309,3 +309,73 @@ test('RC2-W1-03: once every table is labelled the footer names the next phase in
     assert.doesNotMatch(await status.innerText(), /6 of 6/);
   } finally { await ui.close(); }
 });
+
+// RC3 wizard lane: one helper walks the choose path to the Review step with the catalog "main" ticked.
+async function toReview(mountFn) {
+  const { ui, dialog } = await openWizard(mountFn);
+  await dialog.locator('[data-wiz-path="discover"]').click();
+  await next(dialog).click();
+  await dialog.locator('[data-wiz-kind="choose"]').click();
+  await next(dialog).click();
+  return { ui, dialog };
+}
+async function pickMain(dialog) {
+  await dialog.locator('[data-wiz-step="business"]').getByPlaceholder(BUSINESS).fill('Example Co');
+  await next(dialog).click();
+  await dialog.locator('[data-wiz-step="data"]').getByRole('checkbox', { name: 'main', exact: true }).check();
+  await until(async () => !(await next(dialog).isDisabled()), 'Next on', 15000);
+}
+
+test('RC3-W1b-07: the Business Name input has an accessible name (must-fail on the base)', async () => {
+  const { ui, dialog } = await toReview(mount);
+  try {
+    assert.equal(await dialog.locator('[data-wiz-step="business"]').getByRole('textbox', { name: /Business Name/ }).count(), 1);
+  } finally { await ui.close(); }
+});
+
+test('RC3-W2b-04 / RC3-W1b-05: the Review Data row shows the table count, and a catalog keeps its access state when Data is reopened (must-fail on the base)', async () => {
+  let first = 0;
+  const flaky = (app) => {
+    mount(app);
+    // the answer changes 3 s after the first read, like a probe that answers differently on a later look
+    app.get('/api/catalogs', (req, res) => { first = first || Date.now(); res.json({ catalogs: [{ name: 'main', readable: true, inspire_readable: Date.now() - first < 3000 }], truncated: false }); });
+  };
+  const { ui, dialog } = await toReview(flaky);
+  try {
+    await pickMain(dialog);
+    await new Promise((r) => setTimeout(r, 3500));
+    await dialog.getByRole('button', { name: 'Back', exact: true }).click();
+    await next(dialog).click();
+    const row = dialog.locator('tr[data-grid-row="main"]');
+    await row.waitFor({ timeout: 15000 });
+    assert.match(await row.innerText(), /Accessible/, 'the second look at the catalogs does not flip the answer');
+    for (let i = 0; i < 3; i += 1) await next(dialog).click();
+    const dl = dialog.locator('[data-wiz-step="review"] dl');
+    await until(async () => /main: 100 tables/.test(await dl.innerText()), 'the Review Data row shows "main: 100 tables"');
+  } finally { await ui.close(); }
+});
+
+test('RC3-W2b-03 / RC3-W1b-06: within 1 s of pressing Start the footer says "Creating the run. This can take up to a minute." (must-fail on the base)', async () => {
+  const hang = (app) => { mount(app); app.post('/api/run', () => {}); };
+  const { ui, dialog } = await toReview(hang);
+  try {
+    await pickMain(dialog);
+    for (let i = 0; i < 3; i += 1) await next(dialog).click();
+    await dialog.locator('[data-wiz-start]').click();
+    await dialog.locator('[data-wiz-label-progress]').waitFor({ timeout: 1000 });
+    assert.match(await dialog.locator('[data-wiz-label-progress]').innerText(), /Creating the run\. This can take up to a minute\./);
+  } finally { await ui.close(); }
+});
+
+test('RC3-W2b-06: the Review step shows the run check\'s warning before Start, not only after the run began (must-fail on the base)', async () => {
+  const WARN = '100 source tables are in the built-in samples catalog and the App cannot read them right now: ask a workspace admin to let the App read the samples catalog';
+  const { ui, dialog } = await toReview(mount);
+  try {
+    await ui.page.route('**/api/run/check', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ permissions: [], warnings: [WARN] }) }));
+    await pickMain(dialog);
+    for (let i = 0; i < 3; i += 1) await next(dialog).click();
+    const review = dialog.locator('[data-wiz-step="review"]');
+    await review.getByText(/the App cannot read them right now/).waitFor({ timeout: 5000 });
+    assert.equal(ui.made.launches.length, 0, 'no run was sent to show it');
+  } finally { await ui.close(); }
+});
