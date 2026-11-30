@@ -666,8 +666,9 @@ function registerImplementRoutes(app, deps) {
           use_case_name: await regenUseCaseName(req, warehouse_id, catalog, schema, sidStr, useCaseId),
           outputs: { [I.IMPLEMENT_NOTEBOOK]: true },
         }).spec;
+        const useCase = await loadUseCase(req.dbHost, req.dbToken, warehouse_id, catalog, schema, sidStr, useCaseId);
         started.push(await startVersion(req, {
-          sid: sidStr, warehouseId: warehouse_id, inspire_database, catalog, schema, spec, useCaseId, session, plan, person, rebuildAsIs: true,
+          sid: sidStr, warehouseId: warehouse_id, inspire_database, catalog, schema, spec, useCaseId, useCase, session, plan, person, rebuildAsIs: true,
         }));
       }
       console.log(`   Genie notebook: session=${sidStr}, use cases=${safeIds.length}, run_id=${started[0].run_id}`);
@@ -855,10 +856,12 @@ function registerImplementRoutes(app, deps) {
     // catalog_check=1: the only real caller, the Review offer in ImplementWizard.jsx, always sends it. Without it the route answers from the
     // Lakebase API alone, as before RC6-C-04, so the plain API check (and its route test of one Databricks call) is unchanged.
     if (got.ok && q(req, 'catalog_check')) {
-      // RC6-C-04b: startVersion launches the build job with the App's service principal token (REQ-593: with run_as the Inspire builder once INSPIRE_BUILDER_SP_ID is set, which this probe does not yet follow, NEED L7b), and the
-      // notebook creates IMPLEMENT_LAKEBASE_CATALOG as the job's identity, so that principal is probed, with its own token.
+      // RC6-C-04b: startVersion launches the build job as the Inspire builder once INSPIRE_BUILDER_SP_ID is set (REQ-593), else as the App's service
+      // principal, and the notebook creates IMPLEMENT_LAKEBASE_CATALOG as that identity, so it is the one probed. The App holds no token of the
+      // builder, so the builder's groups and privileges are read about it with the App's token.
       const token = await appTokenOf(req);
-      const me = token ? await appIdentity(req, token) : { id: '', groups: [] };
+      const builder = String(process.env.INSPIRE_BUILDER_SP_ID || '').trim();
+      const me = !token ? { id: '', groups: [] } : builder ? await builderIdentity(req, token, builder) : await appIdentity(req, token);
       const who = me.id;
       const get = (path) => jsonOf(dbFetch, req.dbHost, token, path);
       probe = await C.lakebaseCatalogProbe({
@@ -1894,6 +1897,12 @@ function registerImplementRoutes(app, deps) {
 
   // REQ-593: the person grants the one Inspire builder SELECT on each use case table with their own token; a table they cannot grant is
   // returned with its owner, to be requested, and the build waits for it. The builder id is written into the App env by the installer.
+  async function builderIdentity(req, token, builder) {
+    const found = await jsonOf(dbFetch, req.dbHost, token, `/api/2.0/preview/scim/v2/ServicePrincipals?filter=${encodeURIComponent(`applicationId eq "${builder}"`)}`);
+    const groups = ((found.data?.Resources || [])[0]?.groups || []).map((g) => String(g.display || g.value || '').trim()).filter(Boolean);
+    return { id: builder, groups };
+  }
+
   async function builderGrants(req, warehouseId, builder, tables) {
     const token = P.forwardedTokenOf(req);
     const pending = await mapLimit(tables, HISTORY_ROW_CONCURRENCY, async (table) => {
