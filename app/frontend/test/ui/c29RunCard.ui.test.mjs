@@ -137,3 +137,28 @@ test('REQ-593 B3: the run card score box is titled Avg Inspire Score', async () 
     assert.match((await box.innerText()).replace(/\s+/g, ' '), /avg inspire\s*[\d.]+\s*score/i);
   } finally { await ui.close(); }
 });
+
+// RC5-587-01: a running run's card counts the use cases from the same steps Monitor and Review read, not from the finished-run table (run 1 only).
+test('RC5-587-01: a running run card shows the live use case and domain count Monitor shows', async () => {
+  const live = { ...sessions[0], session_id: '91', business_name: 'Epsilon Live', processing_status: 'processing', completed_percent: 40, completed_on: null, last_updated: ago(1000),
+    usecase_overview: { total: 26, high: 1, meets: 19, below: 7, domains: 1, unread: {}, preview_use_cases: [], use_case_titles: [] } };
+  const stepUcs = Array.from({ length: 269 }, (_, i) => ({ id: i + 1, name: `Live use case number ${i + 1}`, ...(i < 10 ? { business_domain: 'Sales' } : {}) }));
+  const steps = [{ step_id: 1, stage_name: 'Generate', step_name: 'Use Cases', status: 'ended_success', last_updated: ago(2000), result_json: { event_at: ago(2000), use_cases: stepUcs } }];
+  const ui = await openUi('choose', { ...state, sessions: [live, ...sessions] }, '', { mount: (app) => { mount(app); app.get('/api/inspire/steps', (_req, res) => res.json({ steps })); } });
+  try {
+    const chip = (key) => ui.page.locator(`[data-run="91"] [data-run-chip="${key}"]`);
+    await chip('use_cases').waitFor({ timeout: 20000 });
+    await ui.page.waitForFunction(() => /^269 use cases so far/.test(document.querySelector('[data-run="91"] [data-run-chip="use_cases"]')?.textContent.trim() || ''), null, { timeout: 10000 });
+    assert.match((await chip('domains').innerText()).replace(/\s+/g, ' ').trim(), /^2 domains/);
+  } finally { await ui.close(); }
+});
+
+// RC5-G-01: the page shell (title, start button) shows at once while the runs list loads.
+test('RC5-G-01: the Start shell shows while the runs list is still loading', async () => {
+  const ui = await openUi('choose', state, '', { mount: (app) => { mount(app); app.get('/api/inspire/sessions', async (req, res, next) => { await new Promise((r) => setTimeout(r, 4000)); next(); }); } });
+  try {
+    await ui.page.locator('[data-runs-loading]').waitFor({ timeout: 3000 });
+    assert.equal(await ui.page.locator('[data-start-new]').count() > 0, true, 'the start button is there while loading');
+    assert.equal(await ui.page.getByRole('heading', { name: 'Welcome back' }).count(), 1, 'the page title is there while loading');
+  } finally { await ui.close(); }
+});
