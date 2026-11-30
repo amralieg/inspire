@@ -176,3 +176,43 @@ test('RC0-1-03: while /api/catalogs is slow the picker shows a Loading catalogs 
     assert.equal(await note.count(), 0);
   } finally { release(); await ui.close(); }
 });
+
+// RC3-W2b-05 / RC3-W2b-04 (walk defects): the Data step says why no joins are suggested, and the Review Data row counts a catalog the scope counts do not list.
+async function toData(mount) {
+  const ui = await openUi('choose', STATE, '', { mount });
+  await ui.page.locator('[data-start-new]').first().click();
+  const dialog = ui.page.getByRole('dialog', { name: WIZ_TITLE });
+  await dialog.waitFor({ timeout: 15000 });
+  await dialog.locator('[data-wiz-path="discover"]').click();
+  await next(dialog).click();
+  await dialog.locator('[data-wiz-kind="choose"]').click();
+  await next(dialog).click();
+  await dialog.locator('[data-wiz-step="business"]').getByPlaceholder(BUSINESS).fill('Example Co');
+  await next(dialog).click();
+  return { ui, dialog, data: dialog.locator('[data-wiz-step="data"]') };
+}
+
+test('RC3-W2b-05: when the App cannot read the picked tables the joins panel says so in one sentence, not only "No joins suggested"', async () => {
+  const mount = (app) => app.post('/api/relationships', (req, res) => res.json({ suggestions: [], labels: {}, metric_views: [], unreadable: Object.keys(COLUMNS) }));
+  const { ui, dialog, data } = await toData(mount);
+  try {
+    await data.getByRole('button', { name: 'Expand main', exact: true }).click();
+    await data.getByRole('button', { name: 'Expand main.s', exact: true }).click();
+    for (const t of ['orders', 'customers', 'refunds']) await data.getByRole('checkbox', { name: `main.s.${t}`, exact: true }).check();
+    const joins = dialog.locator('[data-wiz-joins]');
+    await until(async () => /cannot read/i.test(await joins.innerText().catch(() => '')), 'the panel says the App cannot read the tables', 15000);
+    assert.doesNotMatch(await joins.innerText(), /No joins suggested/);
+  } finally { await ui.close(); }
+});
+
+test('RC3-W2b-04: the Review Data row shows the table count of a ticked catalog the scope counts do not list', async () => {
+  const mount = (app) => app.get('/api/inspire/scope/counts', (req, res) => res.json({ catalogs: [] }));
+  const { ui, dialog, data } = await toData(mount);
+  try {
+    await data.getByRole('checkbox', { name: 'main', exact: true }).check();
+    await until(async () => !(await next(dialog).isDisabled()), 'Next on', 15000);
+    for (let i = 0; i < 3; i += 1) await next(dialog).click();
+    const dl = dialog.locator('[data-wiz-step="review"] dl');
+    await until(async () => /main: 3 tables/.test(await dl.innerText()), 'the Review Data row shows "main: 3 tables"', 15000);
+  } finally { await ui.close(); }
+});
