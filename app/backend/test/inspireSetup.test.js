@@ -910,6 +910,11 @@ for refuse in (True, False):
     run(True)
     env = written[-1][7] or {}
     assert ("INSPIRE_BUILDER_SP_ID" in env) == (not refuse), (refuse, written)
+# REQ-593 L7i: the App's service principal not found, so the grant is never tried: the deployed env must not carry the builder id.
+REFUSE[0] = False
+app["service_principal_client_id"] = ""
+run(True)
+assert "INSPIRE_BUILDER_SP_ID" not in (written[-1][7] or {}), written
 print("ok")
 `;
 
