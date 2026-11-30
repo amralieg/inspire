@@ -852,6 +852,13 @@ test('REQ-597 L1-6: a warehouse grant held through a group the check cannot reso
   assert.equal(I.holdsLevel(viaGroup.data, ['sp-1'], [], ['CAN_MANAGE']), null);
   assert.equal(I.warehouseManageCheck(viaGroup, ['sp-1'], [], 'SQL').ok, null);
   assert.notEqual(I.appAccessCheck({ ok: true, detail: 't' }, I.warehouseManageCheck(viaGroup, ['sp-1'], [], 'SQL', true)).ok, false);
+  // nested groups: the grant is held through a group that contains one of the identity's direct groups (read from SCIM /Groups)
+  const check = (members, groups = ['devs']) => I.warehouseManageCheck(viaGroup, ['sp-1'], groups, 'SQL', false, members).ok;
+  assert.deepEqual(I.grantingGroups(viaGroup.data, ['CAN_MANAGE']), ['admins']);
+  assert.equal(check({ admins: ['Devs'] }), true, 'a direct group of the identity is a member of the granting group');
+  assert.equal(check({ admins: ['ops'] }), false, 'the lookup resolved and the identity is absent');
+  assert.equal(check({ admins: null }), null, 'a lookup that cannot be read never blocks');
+  assert.equal(check({}), null, 'a granting group the lookup did not resolve never blocks');
 });
 
 test('REQ-597 L1-7: when the identity that runs the build step cannot be probed, the warehouse check is ok null, never ok true', () => {
