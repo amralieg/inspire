@@ -1114,15 +1114,16 @@ export default function ImplementWizard({
   };
 
   const edited = useMemo(() => editedWidgets(context?.latest), [context?.latest]);
-  const sent = useMemo(() => withFixedApp(sentSpec(spec, lakebase, built, targets, placeScope, edited), blocks), [spec, lakebase, built, targets, placeScope, edited, blocks]);
+  const sentBase = useMemo(() => sentSpec(spec, lakebase, built, targets, placeScope, edited), [spec, lakebase, built, targets, placeScope, edited]);
+  const sent = useMemo(() => withFixedApp(sentBase, blocks), [sentBase, blocks]);
   const runs = withFirstRunSaved(spec).config.widgets;
   const sentScope = withGroupingDefault(scopeValues((name) => runs?.[name]), scopeProfile.profile, runs?.[GROUP_BY]);
-  const specKey = JSON.stringify(sent);
+  const specKey = JSON.stringify(sentBase); // RC6-W0-02: not `sent`: the verdict's own blocks would re-key the check that produced them
   const ownErrorsKey = ownErrors.join('|');
   const buildStep = mode === 'mvp';
   const assetsChosen = stepId !== 'how';
   const appBlocked = Boolean(appUnreadable);
-  const planReady = steps.filter((s) => BUILD_STEP_IDS.includes(s.id)).every((s) => !stepErrors(s.id, spec, extras, mode).length);
+  const planReady = steps.filter((s) => BUILD_STEP_IDS.includes(s.id)).every((s) => !stepErrors(s.id, spec, { ...extras, outputBlocks: {}, capabilities: [] }, mode).length); // RC6-W0-02: without the verdict, which this check produces
   useEffect(() => {
     if (!buildStep || resultTableProblems(spec.config.result_table).length) return undefined;
     let cancelled = false;

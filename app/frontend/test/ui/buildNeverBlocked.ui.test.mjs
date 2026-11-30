@@ -198,3 +198,26 @@ test('REQ-593 L7g: Update the live App that waits for access shows the panel', a
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
+
+// RC6-W0-02 (T-596-06): a preflight verdict that blocks the App changes what is sent, so it must not start another check.
+test('RC6-W0-02: one source-check preflight per choice, even when its verdict blocks the App', async () => {
+  const ui = await openUi('wizard', ME);
+  const { page } = ui;
+  let posts = 0;
+  await page.route('**/api/inspire/implement/preflight**', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    posts += 1;
+    const response = await route.fetch();
+    const json = await response.json();
+    await route.fulfill({ response, json: { ...json, checks: { ...json.checks, app_access: { ok: false, detail: 'the App cannot create Apps' } } } });
+  });
+  try {
+    await toSummary(page);
+    await idle(page);
+    await page.waitForTimeout(3000);
+    const settled = posts;
+    await page.waitForTimeout(3000);
+    assert.equal(posts, settled, 'no further preflight after the verdict landed');
+    assert.ok(settled <= 2, `preflight POSTs while opening the wizard: ${settled}`);
+  } finally { await ui.close(); }
+});
