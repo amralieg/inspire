@@ -305,7 +305,15 @@ async function sendObjectRequest({ call, who, objects, app = '' }) {
   return summary(rows);
 }
 
+// The one builder service principal by application id, with the groups it belongs to.
+async function builderIdentity(call, builder) {
+  const found = await call(`${SCIM}/ServicePrincipals?filter=${encodeURIComponent(`applicationId eq "${builder}"`)}`);
+  const groups = ((found.data?.Resources || [])[0]?.groups || []).map((g) => String(g.display || g.value || '').trim()).filter(Boolean);
+  return { id: builder, groups };
+}
+
 module.exports = {
+  builderIdentity,
   MAX_OBJECTS, checkObjects, objectStatements, sendObjectRequest,
   RFA_SCOPE, COMMENT, NO_DESTINATION, NO_PRINCIPAL, requestsOf, parseGrant, destinationsPath, destinationLabel, requestBodyOf,
   checkAccessRequest, sendAccessRequest, explorerUrl, linksOf, inScope,

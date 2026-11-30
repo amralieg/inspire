@@ -1898,9 +1898,7 @@ function registerImplementRoutes(app, deps) {
   // REQ-593: the person grants the one Inspire builder SELECT on each use case table with their own token; a table they cannot grant is
   // returned with its owner, to be requested, and the build waits for it. The builder id is written into the App env by the installer.
   async function builderIdentity(req, token, builder) {
-    const found = await jsonOf(dbFetch, req.dbHost, token, `/api/2.0/preview/scim/v2/ServicePrincipals?filter=${encodeURIComponent(`applicationId eq "${builder}"`)}`);
-    const groups = ((found.data?.Resources || [])[0]?.groups || []).map((g) => String(g.display || g.value || '').trim()).filter(Boolean);
-    return { id: builder, groups };
+    return AR.builderIdentity(accessRequestCall(req, token), builder);
   }
 
   async function builderGrants(req, warehouseId, builder, tables) {
