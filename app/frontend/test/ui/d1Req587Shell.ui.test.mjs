@@ -168,6 +168,8 @@ test('T-587-UI-08 (UI half): W4-W7 placeholders by name, W8 advanced collapsed h
     const today = choose.filter((k) => !['01_uc_metadata', '04_table_election'].includes(k)).sort();
     assert.deepEqual(sent, today, 'the launch options reachable from W8 equal today\'s set (none lost, none added)');
     assert.equal(call.options.businessName, 'Example Co');
+    // RC3-W2b-01: the server reads runs as [{ selected, plan }] (ticked and unticked); bare plans answer 400 and no run starts.
+    assert.ok(call.runs.length > 0 && call.runs.every((r) => typeof r.selected === 'boolean' && r.plan && r.plan.plan_id), `launchPlan gets every planned run as { selected, plan }: ${JSON.stringify(call.runs).slice(0, 200)}`);
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });
