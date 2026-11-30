@@ -147,10 +147,12 @@ test('(e) RC2-W4-07: strategy prose never says Genie Code', async () => {
   const txt = purposeParas(buildAgentModel(ARGS)).join(' ');
   assert.doesNotMatch(txt, /Genie Code/i);
   assert.match(txt, /Databricks AI/);
+  const { AGENT_EN, LOCALES } = await import('../src/lib/docgen/agentModel.js');
+  for (const [k, v] of [...Object.entries(AGENT_EN), ...Object.entries(LOCALES)]) assert.doesNotMatch(String(v), /Genie Code/i, k);
 });
-test('(f) RC2-W4-04: the deck ends with the At a glance infographic after the closing slide, like the PDF', () => {
-  assert.equal(slides.at(-1).kind, 'infographic');
-  assert.equal(slides.at(-2).kind, 'closing');
+test('(f) RC2-W4-04: the deck ends with the At a glance infographic before the closing slide, like the PDF', () => {
+  assert.equal(slides.at(-1).kind, 'closing');
+  assert.equal(slides.at(-2).kind, 'infographic');
 });
 test('(g) RC2-W4-05: the value story keeps its decimal amount ($1.2M a year), as the tile prints it', async () => {
   const v = { ...VALUES, 'N01-U01': { ...VALUES['N01-U01'], story: '$1.2M a year, mostly from Waste (70%).' } };

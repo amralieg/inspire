@@ -565,8 +565,8 @@ export function buildAgentDeck(m) {
   for (let p = 0; p < pages; p += 1) indexSlide(d, m, m.ranked.slice(p * per, (p + 1) * per), p + 1, pages);
   methodology(d, m); glossary(d, m);
   if (m.foundations.length) foundationsSlide(d, m);
-  roadmap(d, m); disclaimerSlide(d, m); closing(d, m);
-  if (m.includeInfographic) infographicSlide(d, m); // the PDF puts At a glance last, after the closing page
+  roadmap(d, m); disclaimerSlide(d, m); if (m.includeInfographic) infographicSlide(d, m); // PDF order: At a glance before closing
+  closing(d, m);
   return d;
 }
 
