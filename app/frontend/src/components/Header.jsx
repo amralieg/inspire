@@ -18,6 +18,8 @@ export default function Header({
   canRun,
   navReady = true,
   releaseTag = '',
+  runName = '',
+  userName = '',
 }) {
   const { theme, toggle } = useTheme();
   const ai = useAiStatus();
@@ -88,7 +90,9 @@ export default function Header({
           </nav>
 
           {/* Theme toggle */}
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex min-w-0 shrink-0 items-center gap-1">
+            {runName && <span data-header-run="" title="The open run" className="hidden max-w-[16ch] truncate text-caption font-semibold text-text-primary lg:inline">{runName}</span>}
+            {userName && <span data-header-user="" title="Signed in" className="hidden max-w-[20ch] truncate text-caption text-text-secondary md:inline">{userName}</span>}
             <span data-ai-status={aiState} role="status"
               title={aiState === 'unavailable' ? `The last AI call failed: ${ai.error}` : aiState === 'working' ? 'An AI call is running' : 'AI calls from this App are going through'}
               className={`hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap text-caption font-medium ${aiState === 'unavailable' ? 'text-error-fg' : 'text-text-secondary'}`}>
