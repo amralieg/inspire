@@ -100,7 +100,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     const policyLost = tables.filter((_t, i) => reads[i].unreadable);
     const policied = tables.filter((_t, i) => reads[i].policied);
     if (!lost.length && !policyLost.length) return { missing: [], policied, app_unreadable: null };
-    const who = await appIdentity(req, app);
+    const who = await appIdentity(req, reader);
     // A table that is gone is missing, never a grant the App lacks: only a read the App is denied can be offered (REQ-418).
     const gone = lost.filter((m) => m.reason === 'not found');
     const denied = lost.filter((m) => m.reason !== 'not found').map((m) => m.table);
@@ -118,7 +118,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     const grantRowsToken = P.forwardedTokenOf(req) || app;
     const rows = await Promise.all(shareable.map((t) => accessRowsOf(req, grantRowsToken, warehouseId, t)));
     // The live policy refusal is the truth for READ METADATA: it is asked for even where the grant rows say it is held.
-    const offer = I.appReadGrantsOffer(shareable, shareable.map((t, i) => I.accessPlan(t, rows[i], who.id, { needs: I.IMPLEMENT_SOURCE_NEEDS,
+    const offer = I.appReadGrantsOffer(shareable, shareable.map((t, i) => I.accessPlan(t, rows[i], who.id, { needs: scope.readToken ? I.IMPLEMENT_ABAC_READ_NEEDS : I.IMPLEMENT_SOURCE_NEEDS,
       refused: policyLost.includes(t) ? I.IMPLEMENT_ABAC_READ_NEEDS.map(([privilege]) => privilege) : [] })), who);
     const message = I.appUnreadableMessage(offer, job);
     // REQ-131, REQ-260: the exact GRANT statements travel as the Permission Required entry the App raises; the prose names the dialog
