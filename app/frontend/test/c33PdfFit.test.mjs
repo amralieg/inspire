@@ -195,7 +195,7 @@ test('REQ-593 D12: PDF boxes in one row share top and height; boxes in one colum
 });
 
 // REQ-593 L5g D3 D9: layout 'infographic' (the default) gives each use case a What / Why / Benefit / Value strip on its page, 'standard' leaves it out.
-test('REQ-593 D3 D9: layout infographic puts one What / Why / Benefit / Value strip on each use case, standard has none', () => {
+test('REQ-593 D3 D9: layout infographic puts one Problem/Opportunity, Solution, Benefits, Value strip on each use case, standard has none', () => {
   const ids = [...new Set(agentPdf.agentPdfPages(ARGS).flatMap((p) => [...p.svg.matchAll(/data-uc="([^"]+)"/g)].map((x) => x[1])))];
   assert.ok(ids.length >= 10, `${ids.length} use cases on cards`);
   for (const layout of [undefined, 'infographic']) {

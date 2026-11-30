@@ -646,11 +646,16 @@ function cardPage(v, m, b) {
   const chartsOf = (h) => ({ html: `<div class="ucharts">${chartTypesFor(v).slice(0, proj.length ? 1 : 2).map((t) => ucChartSvg(t, v, { w: chartW, h })).join('')}${projHtml}</div>`, h: h + 14 });
   const charts = chartsOf(Math.max(150, projH));
   const segH = (seg) => (seg.render ? seg.pad + (seg.extra ? seg.extra(seg.right) : 0) + Math.max(seg.left.reduce((a, x) => a + x.h, 0), seg.right.reduce((a, x) => a + x.h, 0)) : seg.h);
-  const segs = [top, charts, cols, foot];
+  // D3/D9: layout 'infographic' adds the What / Why / Benefit / Value strip of this use case (the helpers of the infographic page), 'standard' leaves it out. A first sentence that is too long for its box is left out, never cut.
+  const sw = (CARD_IN - 3 * 8) / 4;
+  const sTexts = m.layout === 'standard' ? null : ['statement', 'solution', 'business_value'].map((k) => { const t = igField(v, k, 1e3); return t.length <= 60 ? t : ''; });
+  const strip = sTexts && { html: `<div class="ucs" data-ucig="${esc(v.id)}">${[['why', 'compass'], ['what', 'target'], ['benefit', 'badge-check']].map(([k, ic], i) => igBox(b, T, k, ic, sTexts[i])).join('')}`
+    + `${igBox(b, T, 'value', 'dollar-sign', '', igTile(b, '', v.value.text, ''))}</div><!--/ucig-->`, h: 50 + Math.max(...sTexts.map((t) => textH(t, F.small, sw - 36, 1.4)), textH(String(v.value.text).replace(/<[^>]*>/g, ''), 16, sw - 34, 1.1) + 10) + 20 };
+  const segs = [top, charts, cols, ...(strip ? [strip] : []), foot];
   const total = 38 + 14 + segs.reduce((a, seg) => a + segH(seg), 0); // border, padding and the gap below the card
   const roomy = total <= ROOM * 0.8;
   const tight = total > ROOM * 0.94; // a long card is set tighter, never cut or carried over: one page per use case
-  const article = `<article class="uc${v.kind ? ` ${v.kind}` : ''}${roomy ? ' roomy' : ''}${tight ? ' tight' : ''}" data-uc="${esc(v.id)}" id="uc-${esc(v.id)}"><div class="main">${segs.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join('')}</div></article>`;
+  const article = `<article class="uc${v.kind ? ` ${v.kind}` : ''}${roomy ? ' roomy' : ''}${strip ? ' hasig' : ''}${tight ? ' tight' : ''}" data-uc="${esc(v.id)}" id="uc-${esc(v.id)}"><div class="main">${segs.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join('')}</div></article>`;
   return { html: article, h: ROOM, grow: true };
 }
 
