@@ -239,7 +239,7 @@ const RUNNING_CHECKLIST = [
   ['F185 F193 Stop this run', { role: 'menuitem', name: 'Stop this run' }, 'more'],
   ['F190 Run log', { role: 'menuitem', name: /^Run log$/ }, 'more'],
   ['F186 Stage durations', { role: 'menuitem', name: 'Stage durations' }, 'more'],
-  ['F187 Notebook output', { role: 'menuitem', name: 'Notebook output' }, 'more'],
+  ['F187 Open Job Run', { role: 'link', name: 'Open Job Run' }, 'main'],
   ['F171 Every step', { role: 'button', name: /^Every step/ }, 'main'],
   ['F194 Jump to latest', { role: 'button', name: 'Jump to latest' }, 'main'],
 ];

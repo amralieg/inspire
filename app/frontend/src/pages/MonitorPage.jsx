@@ -120,6 +120,12 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
     [token, databricksHost, showcase]
   );
 
+  // RC5-MON-01: a run opened from its session (no run id) reads the run behind the plan row once, so Open Job Run has its URL.
+  useEffect(() => {
+    if (runId || !planRunId || showcase) return;
+    apiFetch(`/api/run/${planRunId}`).then(setRunInfo).catch(() => {});
+  }, [runId, planRunId, showcase, apiFetch]);
+
   // Main polling loop
   useEffect(() => {
     if (!polling) return;
@@ -426,7 +432,6 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   if (!showcase && sessionId && onOpenRuns) menuItems.push({ label: 'All runs of this session', onSelect: onOpenRuns });
   if (!showcase) menuItems.push({ label: 'Run log', onSelect: () => setLogOpen(true) });
   if (totalCount > 0) menuItems.push({ label: 'Stage durations', onSelect: () => setDurationsOpen(true) });
-  if (runInfo?.run_page_url) menuItems.push({ label: 'Notebook output', onSelect: () => window.open(runInfo.run_page_url, '_blank', 'noopener') });
   if (isComplete && canRunAgain) menuItems.push({ label: 'Start a new run', onSelect: () => { if (!again.busy) runAgain(); } });
 
   return (
