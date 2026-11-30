@@ -367,11 +367,11 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .uc.tight table.kv td { padding: 3px 0; }
 .uc.tight .stake .money { font-size: 32px; }
 .uc.tight .stake .why { margin-top: 3px; line-height: 1.35; }
-.uc.tighter .blk p, .uc.tighter .blk ul { font-size: 12.6px; line-height: 1.32; } .uc.tighter .blk { margin-bottom: 5px; } .uc.tighter table.kv td { padding: 2px 0; font-size: 12.4px; }
+.uc.tighter .blk p, .uc.tighter .blk ul { font-size: 12.4px; line-height: 1.3; } .uc.tighter .blk { margin-bottom: 4px; } .uc.tighter .blk h5 { margin-bottom: 1px; } .uc.tighter .blk li { margin-bottom: 1px; line-height: 1.3; } .uc.tighter table.kv td { padding: 1px 0; font-size: 12.4px; }
 .uc.tighter .stake { padding: 8px 14px; } .uc.tighter .stake .money { font-size: 28px; } .uc.tighter .stake .why { font-size: 12.4px; line-height: 1.3; margin-top: 2px; } .uc.tighter .foot { padding-top: 0; }
-.uc.tighter .band { margin: 5px 0; } .uc.tighter .sub { margin-top: 2px; } .uc.tighter .how .hf { font-size: 12.4px; line-height: 1.3; }
+.uc.tighter .sub { margin-top: 2px; } .uc.tighter .how .hf { font-size: 12.4px; line-height: 1.3; }
 .uc.tight .val { margin-top: 4px; padding-top: 6px; } .uc.tight .val .blk { margin-bottom: 4px; }
-.uc.tight .pcard { margin-top: 6px; padding: 6px 12px; } .uc.tight table.proj th, .uc.tight table.proj td { padding: 2px 8px; } .uc.tight .how .hf { margin-bottom: 3px; }
+.uc.tight .pcard { margin-top: 4px; padding: 5px 12px; } .uc.tight table.proj th, .uc.tight table.proj td { padding: 1px 8px; } .uc.tight .how .hf { margin-bottom: 3px; }
 .uc.tight .ucharts { margin-bottom: 6px; }
 .uc.tight .cols { margin: 2px 0 4px; } .uc.tight .foot { padding-top: 4px; }
 .btn { font-size: __F_label__; padding: 6px 14px; }
@@ -662,7 +662,7 @@ function cardPage(v, m, b) {
   const segs = [top, charts, cols, ...(val ? [val] : []), { html: projHtml, h: projH }, foot];
   const total = 38 + 14 + segs.reduce((a, seg) => a + segH(seg), 0); // border, padding and the gap below the card
   const roomy = total <= ROOM * 0.8;
-  const tight = total > ROOM * 0.94; const tighter = total > ROOM * 1.12; // a long card is set tighter, never cut or carried over: one page per use case
+  const tight = total > ROOM * 0.94; const tighter = total > ROOM * 1.0;
   const article = `<article class="uc${v.kind ? ` ${v.kind}` : ''}${roomy ? ' roomy' : ''}${tight ? ' tight' : ''}${tighter ? ' tighter' : ''}" data-uc="${esc(v.id)}" id="uc-${esc(v.id)}"><div class="main">${segs.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join('')}</div></article>`;
   return { html: article, h: ROOM, grow: true };
 }
