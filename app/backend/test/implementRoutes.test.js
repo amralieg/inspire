@@ -1689,6 +1689,22 @@ test('capabilities: preflight with only Genie chosen and no CAN_USE on the wareh
   });
 });
 
+const APP_TEXT = "Inspire's build identity cannot attach the SQL warehouse to the App: an admin gives it Can manage on the warehouse, then Check again.";
+test('capabilities: REQ-597 B1 the App kind needs CAN_MANAGE or IS_OWNER on the warehouse; Genie and dashboard stay at CAN_USE', async () => {
+  await withBuilder(async () => {
+    const run = async (level) => {
+      const { app } = capabilityApp({ warehousePermissions: aclOf(BUILDER_ID, level) });
+      const srv = await listen(app);
+      try { return kindsOf(await call(srv.url, `/api/inspire/implement/preflight?${Q}&${OUT}&${ALL}`)); } finally { await srv.close(); }
+    };
+    const use = await run('CAN_USE');
+    assert.equal(use.app.ok, false);
+    assert.equal(use.app.text, APP_TEXT);
+    for (const kind of ['genie_space', 'dashboard', 'alert']) assert.equal(use[kind].ok, true, kind);
+    for (const level of ['CAN_MANAGE', 'IS_OWNER']) assert.equal((await run(level)).app.ok, true, level);
+  });
+});
+
 test('capabilities: only the chosen kinds are probed (a spy on the GET calls)', async () => {
   const { createCapabilityCheck } = require('../lib/capabilityCheck');
   const paths = [];
@@ -1701,7 +1717,7 @@ test('capabilities: only the chosen kinds are probed (a spy on the GET calls)', 
 
 test('capabilities: every chosen kind granted leaves nothing failing', async () => {
   await withBuilder(async () => {
-    const { app } = capabilityApp();
+    const { app } = capabilityApp({ warehousePermissions: aclOf(BUILDER_ID, 'CAN_MANAGE') });
     const srv = await listen(app);
     try {
       const got = await call(srv.url, `/api/inspire/implement/preflight?${Q}&${OUT}&${ALL}`);
