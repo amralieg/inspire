@@ -64,8 +64,8 @@ export function runPhasesOf(steps, { ended = false, failed: runFailed = false } 
     const state = rowState(row.status);
     if (!found[key] || RANK[state] > RANK[found[key]]) found[key] = state;
   }
-  // A run that failed marks the phase it was in (still active) as error.
-  if (runFailed) for (const key of Object.keys(found)) if (found[key] === 'active') found[key] = 'error';
+  // A phase still active when the run has ended never finished its closing row: error for a failed run, done otherwise (no spinner on a finished run).
+  if (runFailed || ended) for (const key of Object.keys(found)) if (found[key] === 'active') found[key] = runFailed ? 'error' : 'done';
   const failed = Object.values(found).includes('error');
   return RUN_PHASES.map((phase) => {
     if (found[phase.key]) return { ...phase, state: found[phase.key] };

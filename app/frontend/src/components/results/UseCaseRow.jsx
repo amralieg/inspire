@@ -16,7 +16,7 @@ import { cardTitlesOfUseCase, fieldOf, inspireScoreFromUc, trackingIdOf } from '
 // REQ-511 / REQ-512 / REQ-516 (wireframe A7): the Review list row, a compact old card. One grid shared with the header in ResultsPage (ROW_GRID), so the columns line up:
 // tick | # | favourite | card (name, badges, statement, chips, domain) | Build MVP over Generate docs (two header columns) | score box | value box | archive.
 // Clicking the row (outside its buttons) opens the reader.
-export const ROW_GRID = 'grid grid-cols-[22px_30px_22px_minmax(0,1fr)_124px_132px_136px_268px_28px] items-center gap-3 max-md:grid-cols-[repeat(12,minmax(0,1fr))] max-md:gap-x-2 max-md:gap-y-2';
+export const ROW_GRID = 'grid grid-cols-[22px_30px_22px_minmax(0,1fr)_66px_66px_120px_268px_28px] items-center gap-3 max-md:grid-cols-[repeat(12,minmax(0,1fr))] max-md:gap-x-2 max-md:gap-y-2';
 // Below 768px the row stacks: tick, favourite, # and archive on top, then the whole card, Build MVP beside Generate docs, and the score beside the value box.
 
 const BTN = 'inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-md border px-2 text-xs font-semibold whitespace-nowrap transition-smooth disabled:opacity-60';
@@ -88,7 +88,7 @@ export default function UseCaseRow({
             <UseCaseRenameButton text={title} rename={rename} />
           </div>
         )}
-        <div className="mt-1 flex min-w-0 flex-nowrap gap-1.5 overflow-hidden max-md:flex-wrap [&>*]:min-w-0 [&>*]:max-w-full [&>*]:shrink [&>*]:truncate">
+        <div className="mt-1 flex min-w-0 flex-wrap gap-1.5 [&>*]:min-w-0 [&>*]:max-w-full">
           {v130?.bestOfBest && (
             <span className={`${CHIP} border-warning/35 bg-warning-bg uppercase tracking-wide text-warning-fg`} title={bestOfBestLabel(v130.bestOfBest)}>
               <Star size={14} className="fill-current" />Best of Best{v130.bestOfBest.rank ? ` #${v130.bestOfBest.rank}` : ''}
@@ -117,10 +117,10 @@ export default function UseCaseRow({
         )}
       </div>
       <div className="col-span-2 flex flex-col items-center gap-1.5 max-md:col-span-12 max-md:flex-row max-md:items-start">
-        <button type="button" disabled={!build.run} onClick={(e) => { e.stopPropagation(); build.run?.(); }} className={`${build.primary || build.red ? BTN_PRIMARY : BTN_OUTLINE} max-w-[148px] max-md:max-w-none max-md:flex-1`}>
+        <button type="button" disabled={!build.run} onClick={(e) => { e.stopPropagation(); build.run?.(); }} className={`${build.primary || build.red ? BTN_PRIMARY : BTN_OUTLINE} max-w-[144px] max-md:max-w-none max-md:flex-1`}>
           <BuildIcon size={14} className={build.busy ? 'animate-spin' : ''} aria-hidden />{build.label}
         </button>
-        <div className="flex w-full max-w-[148px] flex-col items-stretch gap-1 max-md:max-w-none max-md:flex-1">
+        <div className="flex w-full max-w-[144px] flex-col items-stretch gap-1 max-md:max-w-none max-md:flex-1">
           {assetLinks.length > 0 ? (
             // REQ-516 / REQ-510 L5: a built row keeps 7 controls, so Generate docs and the asset links share one More menu.
             <div data-row-more="" className="flex justify-center" onClick={(e) => e.stopPropagation()}>

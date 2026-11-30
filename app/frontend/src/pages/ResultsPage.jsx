@@ -1594,7 +1594,7 @@ export default function ResultsPage({
 
 
           {!isProgressive && runSteps.session === String(selectedSessionId ?? '') && runSteps.steps.length > 0 && (
-            <RunStepper steps={runSteps.steps} ended={Boolean(results?.run_status)} />
+            <RunStepper steps={runSteps.steps} ended={Boolean(results?.run_status)} failed={results?.run_status === 'failed'} />
           )}
 
           {/* ═══ Two-Column: sticky sidebar rail; use-case list scrolls independently in the right column ═══ */}
