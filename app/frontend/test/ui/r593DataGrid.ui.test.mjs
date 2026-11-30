@@ -153,3 +153,19 @@ test('RC3-W2b-04: catalogs that show Request Access are listed after the readabl
     assert.match(await step.innerText(), /cannot be ticked/);
   } finally { await ui.close(); }
 });
+
+test('RC6-W0-01 REQ-597 A7: a Request Access row says which grant is missing and who gives it (must-fail on the base)', async () => {
+  const mount = (app) => app.get('/api/catalogs', (req, res) => res.json({ catalogs: [
+    { name: 'aaa_locked', readable: false, inspire_readable: false },
+    { name: 'owned_locked', readable: false, inspire_readable: false, owner: 'Dana Data' },
+    { name: 'alpha', readable: true, inspire_readable: true },
+  ], truncated: false }));
+  const ui = await openUi('wizStep', {}, '&step=data', { mount, ...withDraft({ dataChoice: 'choose' }) });
+  const { page } = ui;
+  try {
+    const step = page.locator('[data-wiz-step="data"]');
+    await step.getByRole('table').waitFor({ timeout: 15000 });
+    assert.match(await step.locator('[data-grid-row="aaa_locked"]').innerText(), /USE CATALOG.*your data owner/i);
+    assert.match(await step.locator('[data-grid-row="owned_locked"]').innerText(), /USE CATALOG.*Dana Data/);
+  } finally { await ui.close(); }
+});

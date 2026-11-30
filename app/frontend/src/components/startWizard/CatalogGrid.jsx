@@ -7,6 +7,7 @@ import { requestAccessFor } from '../../lib/accessRequest';
 import { PlainMessage } from '../TechnicalDetails';
 
 const ICON = { CATALOG: Database, SCHEMA: FolderTree, TABLE: Table2 };
+const GRANT = { CATALOG: 'USE CATALOG', SCHEMA: 'USE SCHEMA', TABLE: 'SELECT' };
 const CHILD = { CATALOG: 'SCHEMA', SCHEMA: 'TABLE' };
 const FLAGS = 'include_unreadable=1';
 
@@ -16,7 +17,7 @@ function rowOf(type, fullName, label, raw) {
   const person = raw.readable !== false;
   const app = raw.inspire_readable;
   const accessible = app === true || (app == null && person);
-  return { type, fullName, label, accessible, need: person || app === true ? ['inspire'] : ['person', 'inspire'] };
+  return { type, fullName, label, accessible, need: person || app === true ? ['inspire'] : ['person', 'inspire'], owner: typeof raw.owner === 'string' ? raw.owner : '' };
 }
 
 export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picked = [], onPick, onLoaded, head = 'Catalog', cache }) {
@@ -97,6 +98,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
               <button type="button" disabled={note === 'Sending'} onClick={() => request(row)} className="glow-focus inline-flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-xs font-semibold hover:border-border-strong">
                 <KeyRound size={14} aria-hidden /> Request Access
               </button>
+              <span data-grid-missing="" className="text-xs text-text-secondary">Missing {GRANT[row.type]}; {row.owner || 'your data owner'} gives it.</span>
               {note && note !== 'Sending' && <span role="alert" className="text-xs text-error-fg">{note}</span>}
             </span>
           )}
