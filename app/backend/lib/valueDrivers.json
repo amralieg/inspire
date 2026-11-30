@@ -126,6 +126,56 @@
           "help": "The share of those incidents the use case stops, from 0 to 100, for example 30."
         }
       ]
+    },
+    {
+      "id": "brand_perception",
+      "label": "Brand perception",
+      "formula": "customers_reached * value_per_customer * retention_uplift_pct / 100",
+      "inputs": [
+        {
+          "id": "customers_reached",
+          "label": "Customers reached",
+          "kind": "count",
+          "help": "How many customers the use case reaches in a year, for example 10000."
+        },
+        {
+          "id": "value_per_customer",
+          "label": "Value of one customer per year",
+          "kind": "money",
+          "help": "What one customer is worth to the business in a year."
+        },
+        {
+          "id": "retention_uplift_pct",
+          "label": "Retention uplift (%)",
+          "kind": "pct",
+          "help": "How much more of those customers stay because of a better brand, from 0 to 100, for example 2."
+        }
+      ]
+    },
+    {
+      "id": "external_factor",
+      "label": "External factor",
+      "formula": "base_revenue_per_year * uplift_pct / 100 * months_active / 12",
+      "inputs": [
+        {
+          "id": "base_revenue_per_year",
+          "label": "Revenue this touches per year",
+          "kind": "money",
+          "help": "The yearly revenue the campaign, launch or season can influence."
+        },
+        {
+          "id": "uplift_pct",
+          "label": "Expected uplift (%)",
+          "kind": "pct",
+          "help": "How much more of that revenue you expect it to earn, from 0 to 100, for example 5."
+        },
+        {
+          "id": "months_active",
+          "label": "Months active",
+          "kind": "count",
+          "help": "How many months of the year the campaign, launch or season runs, from 1 to 12."
+        }
+      ]
     }
   ]
 }

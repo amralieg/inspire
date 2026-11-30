@@ -68,6 +68,7 @@ const VDC = require('./lib/valueDriversCalc');
 const VA = require('./lib/valueAnswers');
 const VR = require('./lib/valueReview');
 const VCP = require('./lib/valueCasePlan');
+const ML = require('./lib/marketplaceListings');
 const { projectionOf } = require('./lib/valueProjection');
 const VS = require('./lib/valueScope');
 const IV = require('./lib/inspireValue');
@@ -2765,12 +2766,12 @@ function registerImplementRoutes(app, deps) {
 
   // FX-101: a reasoning model's thinking counts against max_tokens; the live plan needed 1681 in all, so 1500 cut it mid-JSON (D-aws-05: every JSON call uses FB.JSON_ANSWER_MAX_TOKENS).
   async function modelPlanOf(req, table, columns, groupBy, useCase = null, retry = null, anchor = null) {
-    const without = (reason) => ({ ...VCP.fallbackPlan(columns, groupBy), model_reason: reason });
+    const without = (reason) => ({ ...VCP.defaultPlanOf(useCase, columns, groupBy), model_reason: reason });
     const asked = await askChatModel(req, rangeMessages(VCP.planMessages({ table, columns, useCase }), retry, anchor), FB.JSON_ANSWER_MAX_TOKENS);
     if (!asked.got) return without(asked.reason);
     const plan = VCP.planFrom(asked.got.data, columns, groupBy);
     const usable = plan.drivers.some((d) => d.on) || plan.metrics.length || plan.case_filter || plan.case_noun !== 'record';
-    return usable ? { ...plan, model: asked.endpoint } : { ...plan, model: null, model_reason: 'The model reply was not a usable plan.' };
+    return usable ? { ...plan, model: asked.endpoint } : without('The model reply was not a usable plan.');
   }
 
   // REQ-472 (a): the anchor, one model call before the plan; null when the model gives none (the generic range is used then).
@@ -2830,6 +2831,25 @@ function registerImplementRoutes(app, deps) {
   }
 
   const currencyOf = (v) => (/^[A-Za-z]{3}$/.test(String(v ?? '').trim()) ? String(v).trim().toUpperCase() : 'USD');
+
+  // REQ-594d: up to 3 Marketplace listings that fit one value factor, each installed (catalog) or request_access (listing link). Read only; a workspace without Marketplace gives none.
+  app.get('/api/inspire/value/marketplace', requireToken, async (req, res) => {
+    try {
+      const factor = { id: String(q(req, 'factor') || '').trim(), label: String(q(req, 'label') || '').trim(), series: String(q(req, 'series') || '').trim() };
+      if (!factor.id) throw I.badRequest('Name the value factor to find Marketplace data for.');
+      const read = fetchJsonFor(req);
+      const installed = await read('/api/2.1/marketplace-consumer/installations').then((r) => (r.ok && Array.isArray(r.data.installations) ? r.data.installations : []), () => []);
+      const found = new Map();
+      for (const word of ML.searchWords(factor)) {
+        const got = await read(`/api/2.1/marketplace-consumer/listings?query=${encodeURIComponent(word)}&page_size=10`).catch(() => null);
+        for (const raw of got && got.ok && Array.isArray(got.data.listings) ? got.data.listings : []) found.set(raw.id, ML.listingOf(raw, installed));
+      }
+      const catalogs = installed.map((i) => ({ name: i.catalog_name, share: i.share_name }));
+      return res.json({ listings: ML.listingsFor(factor, [...found.values()]).slice(0, ML.MAX_LISTINGS).map((l) => ({ id: l.id, name: l.name, provider: l.provider, ...ML.accessOf(l, catalogs) })) });
+    } catch (err) {
+      return sendError(res, err);
+    }
+  });
 
   app.post('/api/inspire/value/case-plan', requireToken, async (req, res) => {
     const table = String(req.body?.table || '').trim();
@@ -2907,7 +2927,7 @@ function registerImplementRoutes(app, deps) {
         valueCheck = !review.approved || outsideRange(final, range) ? { amount: final, low: range.low, high: range.high } : null;
       }
       const anchored = anchor ? { likely_value: { amount: anchor.typical, currency: currencyOf(req.body?.currency), reason: anchor.reason }, economic_trend: anchor.economic_trend, economic_factors: anchor.economic_factors || [] } : {};
-      return res.json({ plan: { ...plan, ...anchored, ...(review ? { review } : {}), table, ...dated, ...(dateColumn && period ? { period_days: period.days, period_assumed: period.assumed } : {}), days: counted.days, groups: counted.groups, use_case_id: useCaseId, basis: VCP.PLAN_BASIS, ...(valueCheck ? { value_check: valueCheck } : {}) } });
+      return res.json({ plan: { ...plan, ...anchored, ...(review ? { review } : {}), table, ...dated, ...(dateColumn && period ? { period_days: period.days, period_assumed: period.assumed } : {}), days: counted.days, groups: counted.groups, use_case_id: useCaseId, basis: plan.basis || VCP.PLAN_BASIS, ...(valueCheck ? { value_check: valueCheck } : {}) } });
     } catch (err) {
       return sendError(res, estimateFailure(err, table));
     }

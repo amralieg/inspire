@@ -6,6 +6,7 @@ const VDC = require('../lib/valueDriversCalc');
 const BASE = {
   events_per_year: 1000, people: 2, hours_saved: 1.5, cost_per_hour: 50, headcount: 10, cost_per_person_year: 60000, gain_pct: 10,
   base_revenue_per_year: 1000000, uplift_pct: 5, spend_per_year: 1000000, cut_pct: 10, incidents_per_year: 100, cost_per_incident: 1000, reduction_pct: 30,
+  customers_reached: 10000, value_per_customer: 200, retention_uplift_pct: 2, months_active: 6,
 };
 const bad = (message) => Object.assign(new Error(message), { statusCode: 400 });
 
