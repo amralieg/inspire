@@ -130,7 +130,7 @@ function Domain({ domain, domains, onChange }) {
             ))}
           </ul>
           <label className="text-sm">Move to{' '}
-            <select aria-label="Move to" value={target || others[0]?.name || ''} onChange={(e) => setTarget(e.target.value)} className="rounded-lg border border-border px-2 py-1">
+            <select aria-label="Move to" value={target || others[0]?.name || ''} onChange={(e) => setTarget(e.target.value)} className="w-48 max-w-full rounded-lg border border-border px-2 py-1">
               {others.map((d) => <option key={d.name} value={d.name}>{d.name}</option>)}
             </select></label>{' '}
           <button type="button" className={BTN} disabled={!picked.length} onClick={move}>Move</button>

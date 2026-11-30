@@ -73,12 +73,12 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
                 </button>
               )}
             </div>
-            <details className="basis-full text-sm">
+            <details className="min-w-0 basis-full text-sm">
               <summary className="cursor-pointer text-text-secondary">Show tables</summary>
               <div className="mt-2">
                 <RunTables rows={rowsOf(r.coreTables)} label={`Search tables in ${runName(r)}`} rowAttr="data-run-table-row" actions={(t) => (
                   <>
-                    <select aria-label={`Move ${t.name} to run`} value="" onChange={(e) => e.target.value && change(moveTable(state, t.name, e.target.value))} className="rounded-lg border border-border bg-surface px-2 py-1 text-xs">
+                    <select aria-label={`Move ${t.name} to run`} value="" onChange={(e) => e.target.value && change(moveTable(state, t.name, e.target.value))} className="w-40 max-w-full rounded-lg border border-border bg-surface px-2 py-1 text-xs">
                       <option value="">Move to run</option>
                       {state.runs.filter((o) => o.id !== r.id).map((o) => <option key={o.id} value={o.id}>{o.order}. {runName(o)}</option>)}
                     </select>
@@ -94,7 +94,7 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
         <div data-left-out="" className="space-y-2 rounded-xl border border-border bg-surface p-3">
           <p className="text-sm font-semibold text-text-primary">Left out: {plural(state.leftOut.length, 'table')}</p>
           <RunTables rows={rowsOf(state.leftOut)} label="Search left-out tables" rowAttr="data-left-out-row" actions={(t) => (
-            <select aria-label={`Include ${t.name} in a run`} value="" onChange={(e) => e.target.value && change(moveTable(state, t.name, e.target.value))} className="rounded-lg border border-border bg-surface px-2 py-1 text-xs">
+            <select aria-label={`Include ${t.name} in a run`} value="" onChange={(e) => e.target.value && change(moveTable(state, t.name, e.target.value))} className="w-40 max-w-full rounded-lg border border-border bg-surface px-2 py-1 text-xs">
               <option value="">Include in a run</option>
               {state.runs.map((o) => <option key={o.id} value={o.id}>{o.order}. {runName(o)}</option>)}
             </select>
