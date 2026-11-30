@@ -97,3 +97,39 @@ test('(g2) a use case page holds the scores, the charts, Problem/Opportunity, So
     }
   } finally { await browser.close(); }
 });
+
+// REQ-593g-3 L5k (Amr 30 Nov: "make the boxes at the top smaller, the top is not organized, make it look nice and tidy"). Fails on 2cd3f1bd7.
+test('(g5) the top of every use case page is tidy: score boxes equal and small, one-line labels, ribbons on the same left edge, one gap between rule, scores, ribbons and charts', { timeout: 300000 }, async () => {
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 794, height: 1123 } });
+    for (const p of ucPages(VARGS)) {
+      await page.setContent(`<html><body style="margin:0">${p.svg}</body></html>`);
+      await page.evaluate(() => { const d = document.querySelector('foreignObject').firstElementChild; document.body.innerHTML = ''; document.body.appendChild(d); });
+      const r = await page.evaluate(() => {
+        const box = (e) => e.getBoundingClientRect();
+        const cells = [...document.querySelectorAll('.uc table.stats td')];
+        const row = box(document.querySelector('.uc table.stats'));
+        const band = box(document.querySelector('.uc .band'));
+        const rib = [...document.querySelectorAll('.uc .ribbons .ribbon')].map(box);
+        const ch = document.querySelector('.uc .ucharts');
+        const rows = rib.length ? document.querySelector('.uc .ribbons').getBoundingClientRect() : null;
+        return {
+          n: cells.length, tops: new Set(cells.map((c) => Math.round(box(c).top))).size, heights: new Set(cells.map((c) => Math.round(box(c).height))).size, rowH: row.height,
+          wrap: cells.filter((c) => { const l = c.querySelector('.l'); return l.scrollWidth > l.clientWidth + 1 || box(l).height > 18; }).map((c) => c.querySelector('.l').textContent),
+          ribH: new Set(rib.map((b) => Math.round(b.height))).size, ribLeft: rib.length ? Math.round(rib[0].left - cells[0].getBoundingClientRect().left) : 0,
+          gaps: [row.top - band.bottom, rows ? rows.top - row.bottom : null, ch ? box(ch).top - (rows ? rows.bottom : row.bottom) : null].filter((g) => g !== null).map(Math.round),
+        };
+      });
+      const id = /data-uc="([^"]+)"/.exec(p.svg)?.[1];
+      assert.ok(r.n >= 4, `${id}: score boxes`);
+      assert.equal(r.tops, 1, `${id}: same top`); assert.equal(r.heights, 1, `${id}: same height`);
+      assert.deepEqual(r.wrap, [], `${id}: labels on one line`);
+      assert.ok(r.rowH <= 56, `${id}: scores row ${r.rowH}px is no taller than 56px`);
+      assert.ok(r.ribH <= 1, `${id}: ribbons share one height`);
+      assert.ok(Math.abs(r.ribLeft) <= 1, `${id}: ribbons start at the scores' left edge (${r.ribLeft})`);
+      assert.ok(Math.max(...r.gaps) - Math.min(...r.gaps) <= 2, `${id}: one gap between rule, scores, ribbons, charts: ${r.gaps}`);
+    }
+  } finally { await browser.close(); }
+});

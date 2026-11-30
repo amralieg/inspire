@@ -317,10 +317,11 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .uc .spon { font-size: __F_small__; color: #__C_muted__; margin-top: 6px; }
 .uc .spon b { color: #__C_teal__; text-transform: uppercase; letter-spacing: 1px; font-size: __F_label__; margin-__E__: 6px; }
 .uc .band { height: 4px; margin: 10px 0 10px; }
-.uc table.stats.chipsrow { border-spacing: 8px 0; margin-left: -8px; margin-right: -8px; margin-bottom: 12px; }
-.uc table.stats.chipsrow td { padding: 7px 6px; border-radius: 10px; }
+.uc table.stats.chipsrow { border-spacing: 8px 0; margin-left: -8px; margin-right: -8px; margin-bottom: 10px; }
+.uc table.stats.chipsrow td { padding: 5px 4px; border-radius: 10px; height: 48px; }
 .uc table.stats.chipsrow .v { font-size: __F_heading__; }
-.uc table.stats.chipsrow .l { font-size: __F_label__; text-transform: uppercase; letter-spacing: .8px; }
+.uc table.stats.chipsrow .l { font-size: 11px; white-space: nowrap; margin-top: 1px; }
+.uc .ucharts { margin-top: 0; }
 .uc .cols { flex: 1 1 auto; display: flex; gap: 0; margin-top: 6px; }
 .uc .cols > * { display: block; width: auto; }
 .uc .lcol { flex: 0 0 __LCOL__px; padding-__E__: 24px; }
@@ -346,8 +347,8 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .uc .foot { margin-top: auto; padding-top: 10px; }
 .uc .val { margin-top: auto; }
 .uc .cols { margin-bottom: 8px; }
-.ribbons { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
-.ribbons .ribbon { margin: 0; padding: 5px 12px; flex: 0 1 auto; }
+.ribbons { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.ribbons .ribbon { margin: 0; padding: 5px 12px; line-height: 18px; flex: 0 1 auto; }
 .uc.roomy .blk p { font-size: 15px; line-height: 1.55; }
 .uc.roomy .blk { margin-bottom: 22px; }
 .uc.roomy .blk li { font-size: 13.5px; }
@@ -589,9 +590,8 @@ function cardPage(v, m, b) {
     + `${sponsor ? `<div class="spon"><b>${esc(sponsor[1])}</b> ${b.html(sponsor[2])}</div>` : ''}</div></div><div class="band"></div>`;
   const headH = Math.max(56, F.label * 1.5 + 2 + textH(v.title, F.card_name, hdW, 1.16, { bold: true }) + (v.subtitle ? 5 + textH(v.subtitle, F.body, hdW) : 0)
     + (sponsor ? 5 + textH(`${sponsor[1]} ${sponsor[2]}`, F.small, hdW) : 0)) + 24;
-  const mw = (CARD_IN + 10) / v.metrics.length - 24;
   const metricsHtml = `<table class="stats chipsrow"><tr>${v.metrics.map(([, l, val]) => `<td><div class="v">${b.html(val)}</div><div class="l">${esc(l)}</div></td>`).join('')}</tr></table>`;
-  const metricsH = 24 + Math.max(...v.metrics.map(([, l, val]) => textH(val, F.heading, mw, 1.15, { bold: true }) + 2 + textH(l, F.label, mw, 1.25))) + 12;
+  const metricsH = 58;
   const ribbons = [];
   const ribbonH = (t) => 24 + textH(t, F.small, CARD_IN - 30, 1.5, { bold: true });
   if (v.meetsBar) ribbons.push({ html: `<div class="ribbon meets"><b>${esc(v.meetsBar)}</b></div>`, h: ribbonH(v.meetsBar) });
