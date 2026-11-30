@@ -662,8 +662,8 @@ function cardPage(v, m, b) {
   const projHtml = proj.length || facs.length ? `<div class="pcard">${proj.length ? `<div class="pj"><h4>${esc(T('value_projection'))}</h4><table class="proj"><thead><tr><th>${esc(T('value_year'))}</th><th>${esc(T('value_low'))}</th><th>${esc(T('value_likely'))}</th><th>${esc(T('value_high'))}</th></tr></thead><tbody>`
     + `${proj.map((y) => `<tr><td>${esc(T('value_year_n', { n: y.year }))}</td><td dir="ltr">${b.html(y.low)}</td><td class="lk" dir="ltr">${b.html(y.likely)}</td><td dir="ltr">${b.html(y.high)}</td></tr>`).join('')}</tbody></table></div>` : ''}${facs.length ? `<div class="how"><h5>${esc(T('value_how'))}</h5>${facs.map((f) => `<div class="hf"><b${b.dir(f.name)}>${b.text(f.name)}</b> <span class="sh">${esc(f.share)}%</span>${f.formula ? `<div${b.dir(f.formula)}>${b.text(f.formula)}</div>` : ''}</div>`).join('')}</div>` : ''}</div>` : '';
   const charts = { html: `<div class="ucharts">${chartTypesFor(v).slice(0, 2).map((t) => ucChartSvg(t, v, { w: chartW, h: 150 })).join('')}</div>`, h: 164 };
-  const stacked = (l, r) => l.length > 0 && r.length > 0 && r.every((x) => !x.fact); // a continuation page: the Value block sits under the story at the left edge (CSS .cols:has)
-  const segH = (seg) => (seg.render ? seg.pad + (seg.extra ? seg.extra(seg.right) : 0) + (seg === cols && stacked(seg.left, seg.right) ? (a, c) => a + c : Math.max)(seg.left.reduce((a, x) => a + x.h, 0), seg.right.reduce((a, x) => a + x.h, 0)) : seg.h);
+  const stacked = (l, r) => l.length > 0 && r.length > 0 && r.every((x) => !x.fact); // (+10: the stacked gap in the CSS) a continuation page: the Value block sits under the story at the left edge (CSS .cols:has)
+  const segH = (seg) => (seg.render ? seg.pad + (seg.extra ? seg.extra(seg.right) : 0) + (seg === cols && stacked(seg.left, seg.right) ? (a, c) => a + c + 10 : Math.max)(seg.left.reduce((a, x) => a + x.h, 0), seg.right.reduce((a, x) => a + x.h, 0)) : seg.h);
   const segs = [top, charts, cols, ...(val ? [val] : []), { html: projHtml, h: projH }, foot];
   const total = 38 + 14 + segs.reduce((a, seg) => a + segH(seg), 0); // border, padding and the gap below the card
   const article = (list, n, first) => `<article class="uc${v.kind ? ` ${v.kind}` : ''}${n}" data-uc="${esc(v.id)}"${first ? ` id="uc-${esc(v.id)}"` : ''}><div class="main">${list.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join('')}</div></article>`;
@@ -683,7 +683,7 @@ function cardPage(v, m, b) {
         const room = rem - seg.pad - (seg.extra ? seg.extra(R) : 0);
         const take = (list) => { let u = 0; const got = []; while (list.length && (u + list[0].h <= room || (!got.length && pagesOf.at(-1).length <= 1))) { u += list[0].h; got.push(list.shift()); } return got; };
         const l = take(L); let r = take(R);
-        if (seg === cols && stacked(l, r) && l.reduce((a, x) => a + x.h, 0) + r.reduce((a, x) => a + x.h, 0) > room) { R.unshift(...r); r = []; }
+        if (seg === cols && stacked(l, r) && l.reduce((a, x) => a + x.h, 0) + r.reduce((a, x) => a + x.h, 0) + 10 > room) { R.unshift(...r); r = []; }
         if (!l.length && !r.length) { fresh(); continue; }
         const part = { ...seg, left: l, right: r }; pagesOf.at(-1).push(part); rem -= segH(part);
         if (L.length || R.length) fresh();
