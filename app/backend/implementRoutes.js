@@ -490,16 +490,24 @@ function registerImplementRoutes(app, deps) {
     throw Object.assign(new Error(verdict.reason), { statusCode: 409, details: { genie_code: verdict } });
   }
 
-  async function appWarehouseCheck(req, warehouseId, identity, warehouseName, forApp = false) {
+  // The build step runs as the builder SP: only its identity is probed, and an SP that cannot be read is "could not check" (ok null).
+  async function appWarehouseCheck(req, warehouseId, warehouseName, forApp = false) {
     const [permissions, principal, warehouse] = await Promise.all([
       jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.0/permissions/sql/warehouses/${encodeURIComponent(warehouseId)}`),
-      loadTokenPrincipal(req),
+      loadBuilderPrincipal(req),
       warehouseName ? null : jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.0/sql/warehouses/${encodeURIComponent(warehouseId)}`),
     ]);
-    const identities = [identity, principal.userName, principal.applicationId, ...(principal.emails || []).map((e) => e && e.value)];
+    const identities = [principal.userName, principal.applicationId, ...(principal.emails || []).map((e) => e && e.value)];
     const groups = (principal.groups || []).map((g) => g && (g.display || g.value));
+    const members = {};
+    const via = permissions && permissions.ok ? I.grantingGroups(permissions.data, ['CAN_MANAGE', 'IS_OWNER']) : [];
+    await Promise.all(via.map(async (g) => {
+      const got = await jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.0/preview/scim/v2/Groups?attributes=displayName,members&filter=${encodeURIComponent(`displayName eq "${g.replace(/"/g, '')}"`)}`).catch(() => null);
+      const found = got && got.ok && Array.isArray(got.data && got.data.Resources) ? got.data.Resources[0] : null;
+      members[g] = found ? (found.members || []).map((m) => m && m.display) : null;
+    }));
     const name = warehouseName || (warehouse && warehouse.ok && warehouse.data.name) || warehouseId;
-    return I.warehouseManageCheck(permissions, identities, groups, name, forApp);
+    return I.warehouseManageCheck(permissions, identities, groups, name, forApp, members);
   }
 
   async function loadResultTableHolder(req, warehouseId, catalog, schema, table) {
@@ -542,9 +550,9 @@ function registerImplementRoutes(app, deps) {
     const access = I.outputAccess(rows, table, { builder, createsSchema, identity: builderName });
     const model = I.trainsModel(useCase)
       ? I.modelAccess(elsewhere ? modelRows : rows, modelName, { builder, createsSchema: !elsewhere && createsSchema, identity: builderName }) : null;
-    const warehouse = await appWarehouseCheck(req, warehouseId, access.identity, options.warehouseName);
+    const warehouse = await appWarehouseCheck(req, warehouseId, options.warehouseName);
     const own = Boolean(options.appWarehouse) && options.appWarehouse !== warehouseId;
-    const appWarehouse = own ? await appWarehouseCheck(req, options.appWarehouse, access.identity, '', true) : warehouse;
+    const appWarehouse = own ? await appWarehouseCheck(req, options.appWarehouse, '', true) : warehouse;
     const warnings = [...I.shareWarnings(table, rows, options.principals, { createsSchema }),
       ...I.shareWarehouseWarnings(warehouse, options.principals, options.viewed, options.warehouseName)];
     if (warnings.length) access.grant = { ...access.grant, warn: joinSentences(...warnings) };
