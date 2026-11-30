@@ -529,6 +529,18 @@ export default function ResultsPage({
     if (linkRef.current) openLinkedRun(linkRef.current);
   }, [inspireDb, warehouseId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // RC6-G-02: a runs list that failed (offline, busy) loads again by itself when the network returns, and on a 5 s, 10 s, 20 s... backoff while it stays down.
+  const reloadRuns = useRef(null);
+  reloadRuns.current = () => handleLoadSessions(!selectedSessionId);
+  useEffect(() => {
+    if (!sessionsError || sessionsLoading) return undefined;
+    const again = () => reloadRuns.current();
+    window.addEventListener('online', again);
+    const t = setTimeout(again, Math.min(60000, 5000 * 2 ** Math.min(retryN.current++, 4)));
+    return () => { window.removeEventListener('online', again); clearTimeout(t); };
+  }, [sessionsError, sessionsLoading]);
+  const retryN = useRef(0);
+
   const openLinkedRun = async (linked) => {
     if (!linked.valid) {
       setLinkNote(reviewLinkText(linked, inspireDb));
@@ -556,6 +568,7 @@ export default function ResultsPage({
       const loadedSessions = data.sessions || [];
       setSessions(loadedSessions);
       setSessionsLoaded(true);
+      retryN.current = 0;
 
       if (loadedSessions.length === 0) return; // show "no sessions" message
 
