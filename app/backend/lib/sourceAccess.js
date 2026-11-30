@@ -84,17 +84,17 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
   // REQ-408: `scope.wholeCatalogs` are the catalogs the run picked whole; the offer's dialog asks at catalog level for them.
   async function sourceAccess(req, warehouseId, tables, job = 'build', scope = {}) {
     const app = await appTokenOf(req);
-    // REQ-593: a read check that names `readToken` reads as that person; the App's token only names the principal a grant would go to.
+    // REQ-593: a read check that names `readToken` reads as that person (the launch check already probed every table with it, batched: only the policy reads are made here); the App's token only names the principal a grant would go to.
     const reader = scope.readToken || app;
     if (!reader) return { missing: [], policied: [], app_unreadable: unverifiedOffer(tables) };
     // REQ-324: the probes and the policy reads are independent of each other, so they run together, not one after another.
     const [probes, reads] = await Promise.all([
-      Promise.all(tables.map((table) => sqlRows(req.dbHost, reader, warehouseId, I.tableProbeStatement(table))
+      Promise.all(tables.map((table) => (scope.readToken ? null : sqlRows(req.dbHost, reader, warehouseId, I.tableProbeStatement(table))
         .then(() => null)
         .catch((err) => {
           const reason = I.tableAccessReason(table, err && err.message);
           return reason ? { table, reason, error: String(err.message || '').slice(0, 300) } : null;
-        }))),
+        })))),
       Promise.all(tables.map((t) => (scope.probeOnly ? { unreadable: false, policied: false } : abacRead(req, reader, t)))),
     ]);
     const lost = probes.filter(Boolean);

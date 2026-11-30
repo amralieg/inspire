@@ -90,18 +90,16 @@ test('launching with a session id that already exists neither runs it for you no
 
 // REQ-418 (D-SL-10B, D-SL-11): the App launches for everyone, so a launch with no signed-in person still starts. Nothing is attributed to a
 // person it cannot name: the launch is recorded without a launcher, and only App managers can stop it.
-test('a launch with no signed-in person starts as the App, is recorded with no launcher, and says only App managers can cancel it (REQ-418)', async () => {
+// REQ-593 (decided-spec sync, D-593-L7p): with no signed-in person the launch answers 401 "sign in"; it no longer starts as the App.
+test('a launch with no signed-in person is refused with the sign-in answer: no job, no launch row (REQ-593)', async () => {
   S.reset({ notebookPresent: true });
   const got = await S.request('POST', '/api/run', { signedIn: false, body: runParams('5004') });
-  assert.equal(got.status, 200, got.text);
-  // Every launch is recorded: with no person the launcher is recorded as unknown, so only App managers can stop it.
-  assert.equal(got.data.launcher_recorded, true);
-  assert.match(got.data.launcher_note, /launcher is recorded as unknown and only App managers can cancel it/);
+  assert.equal(got.status, 401, got.text);
+  assert.equal(got.data.launcher_recorded, undefined);
   const row = S.state.calls.find((c) => /INSERT INTO .*__inspire_launch/.test(String(c.statement || c.sql || '')));
-  assert.ok(row, 'the launch row is written');
-  assert.ok(JSON.stringify(row.parameters || row).includes('unknown'), 'the launcher is recorded as unknown');
+  assert.equal(row, undefined, 'no launch row is written');
   const jobCalls = S.state.calls.filter((c) => c.path.startsWith('/api/2.1/jobs/'));
-  assert.deepEqual(jobCalls.map((c) => [c.path, c.token]), [['/api/2.1/jobs/create', S.APP_TOKEN], ['/api/2.1/jobs/run-now', S.APP_TOKEN]]);
+  assert.deepEqual(jobCalls, [], 'no job is created');
 });
 
 test('a launch answers with the run and job ids as strings, small or past 2^53, so the App never sees one id in two types', async () => {
