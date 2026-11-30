@@ -45,7 +45,7 @@ import TechnicalDetails, { PlainMessage } from '../components/TechnicalDetails';
 import BusyNote from '../components/BusyNote';
 import { withStartDeadline } from '../lib/startDeadline';
 import { aiWording } from '../lib/aiWording';
-import { promptCacheText, sessionCache } from '../lib/runPlanClient';
+import { promptCacheText, sessionRead } from '../lib/runPlanClient';
 
 // Run lifecycle phases
 const PHASE_PENDING = 'PENDING';
@@ -55,7 +55,7 @@ const PHASE_TERMINATED = 'TERMINATED';
 const MONITOR_NO_PROGRESS = 'Inspire has saved no progress for this run yet. Each step shows here as soon as it is saved.';
 const MONITOR_NO_RUN_OPEN = 'No run is open here. Start a run or open one from Start to see it here.';
 
-export default function MonitorPage({ settings, sessionId, runId, launchNotes = [], launchDetails = [], onComplete, onGenerateData, onRunAgain = null }) {
+export default function MonitorPage({ settings, sessionId, runId, launchNotes = [], launchDetails = [], onComplete, onGenerateData, onOpenRuns, onRunAgain = null }) {
   const { databricksHost, token, warehouseId, inspireDatabase, showcase = '' } = settings;
 
   // Run-level state
@@ -67,10 +67,12 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   const unrecordedSinceRef = useRef(null);
   // REQ-592: the prompt-cache line of this session (null: no ledger rows, no line); a failed read leaves the line off.
   const [promptCache, setPromptCache] = useState(null);
+  const [planRunId, setPlanRunId] = useState(null);
+  const actRunId = runId || planRunId;
   useEffect(() => {
     if (!sessionId || showcase || !inspireDatabase || !warehouseId) { setPromptCache(null); return undefined; }
     let alive = true;
-    const read = () => sessionCache(sessionId, { token, databricksHost, inspireDatabase, warehouseId }).then((c) => { if (alive) setPromptCache(c); }).catch(() => {});
+    const read = () => sessionRead(sessionId, { token, databricksHost, inspireDatabase, warehouseId }).then((r) => { if (alive) { setPromptCache(r.cache); setPlanRunId(r.jobRunId); } }).catch(() => {});
     read();
     const timer = setInterval(read, 30000);
     return () => { alive = false; clearInterval(timer); };
@@ -301,7 +303,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
     setAgain({ busy: true, error: '' });
     const sid = newSessionId();
     try {
-      const data = await withStartDeadline((signal) => apiFetch(`/api/run/${runId}/again`, { method: 'POST', signal, body: JSON.stringify({ session_id: sid }) }), { label: 'The run' });
+      const data = await withStartDeadline((signal) => apiFetch(`/api/run/${actRunId}/again`, { method: 'POST', signal, body: JSON.stringify({ session_id: sid }) }), { label: 'The run' });
       setAgain({ busy: false, error: '' });
       onRunAgain(sid, data.run_id, Array.isArray(data.warnings) ? data.warnings : [], Array.isArray(data.warning_details) ? data.warning_details : []);
     } catch (e) {
@@ -411,14 +413,17 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   // REQ-511: the hero state, its one primary, and the More entries.
   const offline = Boolean(pollProblem?.transient);
   const heroState = !loaded && !noRunOpen ? 'loading' : isFailed ? 'failed' : isComplete ? 'done' : offline ? 'offline' : 'running';
-  const canRunAgain = Boolean(runId && onRunAgain && !showcase);
+  const canRunAgain = Boolean(actRunId && onRunAgain && !showcase);
   const recheck = () => { failuresRef.current = 0; setPollProblem(null); setPolling(true); };
   let heroPrimary = null;
   if (isComplete) heroPrimary = { label: 'Open in Review', onClick: onComplete };
   else if (isFailed && canRunAgain && runEndedBadly(runInfo)) heroPrimary = { label: 'Run again', onClick: runAgain, busy: again.busy };
+  else if (isFailed && canRunAgain && outcome.failed) heroPrimary = { label: 'Try again', onClick: runAgain, busy: again.busy };
   else if (pollProblem?.stop && offline && !isFailed) heroPrimary = { label: 'Check again', onClick: recheck };
   const menuItems = [];
   if (!showcase && runId && runInfo && (isPending || isRunning) && stopAllowed) menuItems.push({ label: 'Stop this run', onSelect: () => setStopOpen(true) });
+  if (!showcase && !runId && planRunId && (isPending || isRunning) && stopAllowed) menuItems.push({ label: 'Stop this run', onSelect: () => setStopOpen(true) });
+  if (!showcase && sessionId && onOpenRuns) menuItems.push({ label: 'All runs of this session', onSelect: onOpenRuns });
   if (!showcase) menuItems.push({ label: 'Run log', onSelect: () => setLogOpen(true) });
   if (totalCount > 0) menuItems.push({ label: 'Stage durations', onSelect: () => setDurationsOpen(true) });
   if (runInfo?.run_page_url) menuItems.push({ label: 'Notebook output', onSelect: () => window.open(runInfo.run_page_url, '_blank', 'noopener') });
@@ -547,8 +552,8 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
             }}
           />
         </div>
-        {!showcase && runId && runInfo && (isPending || isRunning) && (
-          <StopRunControl runId={runId} business={session?.business_name} apiFetch={apiFetch} open={stopOpen} onClose={() => setStopOpen(false)} onVerdict={setStopAllowed} />
+        {!showcase && actRunId && (runInfo || planRunId) && (isPending || isRunning) && (
+          <StopRunControl runId={actRunId} business={session?.business_name} apiFetch={apiFetch} open={stopOpen} onClose={() => setStopOpen(false)} onVerdict={setStopAllowed} />
         )}
         {!showcase && <RunLogPanel inspireDatabase={inspireDatabase} warehouseId={warehouseId} sessionId={session?.session_id || sessionId} apiFetch={apiFetch} open={logOpen} onOpenChange={setLogOpen}
           fallbackText={(steps || []).map((r) => [r.last_updated, aiWording(r.stage_name), aiWording(r.message)].filter(Boolean).join('  ')).join('\n')} />}
@@ -597,7 +602,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
               </p>
               {platformDetail && <TechnicalDetails items={[platformDetail]} className="mt-2" />}
               <div className="mt-3 text-xs" data-testid="monitor-failure-choices">
-                <ChoiceList choices={monitorFailureChoices({ cannotRead, unrecorded: runUnrecorded, runUrl: runInfo?.run_page_url || '', canRunAgain: Boolean(runId && onRunAgain && !showcase && runEndedBadly(runInfo)) })} mark="data-failure-choice" onPick={pickFailure} />
+                <ChoiceList choices={monitorFailureChoices({ cannotRead, unrecorded: runUnrecorded, runUrl: runInfo?.run_page_url || '', canRunAgain: Boolean(actRunId && onRunAgain && !showcase && runEndedBadly(runInfo)) })} mark="data-failure-choice" onPick={pickFailure} />
                 {again.busy && <p role="status" className="mt-2 text-text-secondary"><Loader2 size={14} className="inline animate-spin me-1" aria-hidden="true" />Starting the run again…</p>}
                 {again.error && <PlainMessage text={`Inspire could not run it again: ${again.error}`} securable="workspace" copy role="alert" data-run-again-error="" className="mt-2 text-error-fg" />}
                 {sent && <p role="status" className="mt-2 text-text-secondary select-all">{sent}</p>}

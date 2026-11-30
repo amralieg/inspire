@@ -13,9 +13,13 @@ export async function listRuns(sessionId, ctx = {}) {
 }
 
 // REQ-592: the prompt-cache figure of one session ({ hit_pct, saved_usd }, null parts are unknown), or null when the run has no ledger rows.
-export async function sessionCache(sessionId, ctx = {}) {
-  return (await fetchRuns(sessionId, ctx))?.cache?.[String(sessionId)] || null;
+// RC5-DIS-06: jobRunId is the Databricks run of the session's one plan row, or null when it has none or several (Monitor then cannot tell which to act on).
+export async function sessionRead(sessionId, ctx = {}) {
+  const got = await fetchRuns(sessionId, ctx);
+  const ids = (got?.runs || []).map((r) => r.job_run_id).filter((id) => id != null);
+  return { cache: got?.cache?.[String(sessionId)] || null, jobRunId: ids.length === 1 && (got.runs || []).length === 1 ? String(ids[0]) : null };
 }
+export const sessionCache = async (sessionId, ctx = {}) => (await sessionRead(sessionId, ctx)).cache;
 
 // The "Prompt cache" line: "Prompt cache: 60% cached · $0.42 saved", "Prompt cache: unknown", or '' (no line) for a run with no rows.
 export function promptCacheText(cache) {
