@@ -264,7 +264,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
         });
         const first = (r.runs || [])[0] || {};
         api.current.finish?.();
-        onLaunched?.(first.session_id, first.run_id, r.warnings || [], []);
+        onLaunched?.(r.session_id ?? first.session_id, first.job_run_id ?? first.run_id, r.warnings || [], []);
       } else {
         await api.current.start();
       }

@@ -16,7 +16,7 @@ import { useValueRead } from '../lib/useValueLedger';
 import { makeApiFetch, requestHeaders, responseError } from '../lib/apiClient';
 import { saveBlob } from '../lib/download';
 import { profileFileName, profileFileText } from '../lib/businessProfiles';
-import { buildFilterOf, portfolioCard, runAverageScore, runCounts, runLabel, runFilterText, runSearchHit, runsOfCard } from '../lib/reviewFigures';
+import { buildFilterOf, portfolioCard, runAverageScore, runCounts, runLabel, runFilterText, runSearchHit, runsOfCard, latestRunIds } from '../lib/reviewFigures';
 import { sessionCountsLine, sessionStatus } from '../lib/monitorState';
 import { compareUseCaseRank, computeHighPriorityCount, nameOfUseCase, qualityBarCountsOf } from '../lib/useCaseFields';
 import { PlainMessage } from '../components/TechnicalDetails';
@@ -302,6 +302,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
   const byFilter = runFilter ? runsOfCard(runFilter, sessions, portfolio) : sessions;
   // REQ-575: the search reads the run name and every use case title the list carries; each hit keeps the titles it matched.
   const hits = new Map();
+  const latestIds = latestRunIds(sessions);
   const filtered = query.trim() ? byFilter.filter((session) => {
     const overview = getListRowOverview(session);
     const hit = runSearchHit(runLabel(session), [...(overview?.searchTitles || []), ...(overview?.previewTitles || [])], query);
@@ -525,7 +526,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                     <div className="flex-1 min-w-0">
                       <p className="flex items-center gap-2 min-w-0">
                         <span dir="auto" className="text-base font-semibold text-text-primary truncate">{name}</span>
-                        <LatestRunBadge session={session} />
+                        <LatestRunBadge session={session} latest={latestIds.has(String(session.session_id))} />
                       </p>
                       {description && (
                         <p className="text-xs text-text-secondary truncate mt-0.5">{description}</p>

@@ -53,7 +53,7 @@ import { scopesFromObject, launchTableScopeText, filterValuesOf, labelAvailable,
 import { launchRelationshipsText, restoredRelationshipList } from '../lib/tableRelationships';
 import { PlainMessage } from '../components/TechnicalDetails';
 import LatestRunBadge from '../components/LatestRunBadge';
-import { runBusiness } from '../lib/reviewFigures';
+import { latestRunIds, runBusiness } from '../lib/reviewFigures';
 import OutputFolderCheck from '../components/OutputFolderCheck';
 import DiscoveryPromise from '../components/DiscoveryPromise';
 import { useOutputFolderCheck } from '../lib/outputFolderCheck';
@@ -299,6 +299,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const [prefillNote, setPrefillNote] = useState('');
 
   const [sessionsList, setSessionsList] = useState([]);
+  const latestIds = latestRunIds(sessionsList);
   const [overviewLoading, setOverviewLoading] = useState(false);
   const [overviewError, setOverviewError] = useState('');
   const [allCreatedUcs, setAllCreatedUcs] = useState([]);
@@ -1933,7 +1934,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="text-xs font-semibold text-text-primary truncate">{business}</span>
-                            <LatestRunBadge session={s} />
+                            <LatestRunBadge session={s} latest={latestIds.has(String(s.session_id))} />
                             <span className="text-xs font-mono text-text-tertiary bg-bg-subtle px-1.5 py-0.5 rounded border border-border shrink-0">
                               {sidStr}
                             </span>
