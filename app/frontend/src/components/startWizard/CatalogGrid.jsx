@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronRight, Database, FolderTree, KeyRound, Loader2, Table2 } from 'lucide-react';
 import { requestAccessFor } from '../../lib/accessRequest';
-import { splitTechnical } from '../../lib/plainText';
+import { PlainMessage } from '../TechnicalDetails';
 
 const ICON = { CATALOG: Database, SCHEMA: FolderTree, TABLE: Table2 };
 const CHILD = { CATALOG: 'SCHEMA', SCHEMA: 'TABLE' };
@@ -31,7 +31,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
     let live = true;
     apiFetch(`/api/catalogs?warehouse_id=${wh}&${FLAGS}`)
       .then((d) => { if (live) { const list = (d.catalogs || []).filter((c) => c.name).map((c) => rowOf('CATALOG', c.name, c.name, c)); setRows(list); onLoaded?.(list); } })
-      .catch((e) => { if (live) { setRows([]); setError(splitTechnical(e.message || 'The catalogs could not be listed.').plain); } });
+      .catch((e) => { if (live) { setRows([]); setError(e.message || 'The catalogs could not be listed.'); } });
     return () => { live = false; };
   }, [apiFetch, wh, onLoaded]);
 
@@ -43,7 +43,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
     const path = row.type === 'CATALOG' ? `/api/catalogs/${encodeURIComponent(c)}/schemas` : `/api/tables/${encodeURIComponent(c)}/${encodeURIComponent(s)}`;
     apiFetch(`${path}?warehouse_id=${wh}&${FLAGS}`)
       .then((d) => setKids((k) => ({ ...k, [row.fullName]: (row.type === 'CATALOG' ? d.schemas : d.tables || []).map((x) => rowOf(CHILD[row.type], x.full_name, x.name, x)) })))
-      .catch((e) => setKids((k) => ({ ...k, [row.fullName]: { error: splitTechnical(e.message || 'Could not read this.').plain } })));
+      .catch((e) => setKids((k) => ({ ...k, [row.fullName]: { error: e.message || 'Could not read this.' } })));
   }, [apiFetch, wh, open, kids]);
 
   const request = async (row) => {
@@ -53,7 +53,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
       const ok = Array.isArray(body?.results) && body.results.every((r) => r.sent);
       setSent((s) => ({ ...s, [row.fullName]: ok ? 'Request sent' : String(body?.error || body?.results?.[0]?.reason || 'Not sent') }));
     } catch (e) {
-      setSent((s) => ({ ...s, [row.fullName]: splitTechnical(e?.message || String(e)).plain }));
+      setSent((s) => ({ ...s, [row.fullName]: e?.message || String(e) }));
     }
   };
 
@@ -72,7 +72,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
               </button>
             ) : <span className="w-3.5" />}
             {row.accessible && onPick && <input type="checkbox" aria-label={row.type === 'CATALOG' ? row.label : row.fullName} checked={picked.includes(row.fullName)} onChange={() => onPick(row.fullName)} />}
-            <Icon size={16} aria-hidden className="text-db-red" />
+            <Icon size={16} aria-hidden className="text-db-red-fg" />
             <span className="text-sm text-text-primary">{row.label}</span>
           </span>
         </td>
@@ -92,7 +92,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
         </td>
       </tr>,
       ...(open[row.fullName] ? (!sub ? [<tr key={`${row.fullName}#`}><td colSpan={2} className="py-1 text-xs text-text-secondary" style={{ paddingInlineStart: `${(depth + 1) * 1.5 + 0.5}rem` }}><Loader2 size={14} className="me-1 inline animate-spin" aria-hidden />Loading</td></tr>]
-        : sub.error ? [<tr key={`${row.fullName}#`}><td colSpan={2} role="alert" className="py-1 text-xs text-error-fg" style={{ paddingInlineStart: `${(depth + 1) * 1.5 + 0.5}rem` }}>{sub.error}</td></tr>]
+        : sub.error ? [<tr key={`${row.fullName}#`}><td colSpan={2} className="py-1 text-xs" style={{ paddingInlineStart: `${(depth + 1) * 1.5 + 0.5}rem` }}><PlainMessage text={sub.error} role="alert" className="text-error-fg" /></td></tr>]
         : sub.flatMap((r) => line(r, depth + 1))) : []),
     ];
   };
@@ -100,7 +100,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
   if (rows === null) return <p className="text-sm text-text-secondary"><Loader2 size={14} className="me-1 inline animate-spin" aria-hidden />Loading your catalogs</p>;
   return (
     <div className="w-full min-w-0">
-      {error && <p role="alert" className="text-sm text-error-fg">{error}</p>}
+      {error && <PlainMessage text={error} role="alert" className="text-sm text-error-fg" />}
       {!error && rows.length === 0 && <p className="text-sm text-text-secondary">No catalogs found.</p>}
       {rows.length > 0 && (
         <table data-catalog-grid="" className="w-full table-fixed border-collapse text-start">
