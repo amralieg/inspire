@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { displayId } from '../../../../shared/useCaseId.mjs';
 import { liveCountText } from '../../lib/liveUseCases';
+import { reducedMotion } from '../../lib/motion';
 import ProvisionalCards from './ProvisionalCards';
 
 // REQ-511 Monitor C: the live use cases as cards, with one chip per domain that filters them.
@@ -12,7 +13,27 @@ const PRIORITY_TONE = [
 ];
 const toneOf = (priority) => (PRIORITY_TONE.find(([re]) => re.test(priority || '')) || [null, 'text-text-secondary bg-bg-subtle'])[1];
 
-export default function ArrivingNow({ useCases, live, empty, candidates = [] }) {
+// REQ-593 M2: while the run is live and nothing has landed, neutral placeholder names cycle (shimmer); they stand still under prefers-reduced-motion.
+const PLACEHOLDERS = ['Predict customer churn', 'Forecast demand by region', 'Detect unusual transactions', 'Score supplier risk', 'Recommend the next best offer', 'Spot equipment failures early'];
+function PlaceholderCards() {
+  const [at, setAt] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => { if (!reducedMotion()) setAt((i) => i + 1); }, 1500);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <ul role="list" aria-label="Example use cases, not yours yet" className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {[0, 1, 2].map((k) => (
+        <li key={k} className="min-w-0 rounded-lg border border-dashed border-border bg-bg p-3">
+          <span className="text-caption font-semibold uppercase tracking-wide text-text-tertiary">Example</span>
+          <p data-placeholder-use-case="" className="mt-1 text-sm font-medium italic leading-snug text-text-tertiary motion-safe:animate-pulse">{PLACEHOLDERS[(at + k) % PLACEHOLDERS.length]}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export default function ArrivingNow({ useCases, live, empty, candidates = [], deduped = true }) {
   const [domain, setDomain] = useState('');
   const domains = useMemo(() => {
     const counts = new Map();
@@ -26,7 +47,7 @@ export default function ArrivingNow({ useCases, live, empty, candidates = [] }) 
       <div className="mb-3 flex items-center gap-2">
         <h2 className="text-base font-semibold text-text-primary">Arriving now</h2>
         <span className="ms-auto text-xs text-text-secondary tabular-nums">
-          {useCases.length > 0 && <span data-testid="live-use-case-count">{liveCountText(useCases.length)}</span>}
+          {useCases.length > 0 && <span data-testid="live-use-case-count">{liveCountText(useCases.length, deduped)}</span>}
           {live && <span className="ms-1.5 inline-block h-1.5 w-1.5 rounded-full bg-db-red animate-pulse align-middle" aria-hidden="true" />}
         </span>
       </div>
@@ -42,6 +63,7 @@ export default function ArrivingNow({ useCases, live, empty, candidates = [] }) 
         </div>
       )}
       <ProvisionalCards candidates={candidates} useCases={useCases} />
+      {useCases.length === 0 && live && <PlaceholderCards />}
       {useCases.length === 0 ? (
         <p className="py-6 text-center text-sm text-text-secondary">{empty}</p>
       ) : (

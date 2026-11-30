@@ -503,7 +503,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                   <div data-run={sidStr} className="group relative flex w-full flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4 rounded-xl hover:bg-surface transition-colors duration-200">
                   <button
                     type="button"
-                    onClick={() => onViewResults(session.session_id, session.starting ? session.run_id : null)}
+                    onClick={() => onViewResults(session.session_id, session.starting ? session.run_id : null, status === 'running' || status === 'quiet')}
                     className="flex w-full min-w-0 items-center gap-4 text-start before:absolute before:inset-0 before:rounded-xl before:content-['']"
                   >
                     {/* Status indicator */}
@@ -579,7 +579,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                     </div>
 
                     <div data-run-aside="" className="flex shrink-0 items-start gap-3">
-                      <InspireScoreBadge row score={listOverview?.avgScore ?? null} />
+                      <InspireScoreBadge row avg score={listOverview?.avgScore ?? null} />
                       {allTotals && <div className="w-60 min-w-0"><RunValueLine value={runValueOf(sidStr)} compact /></div>}
                     </div>
                   </button>

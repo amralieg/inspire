@@ -95,7 +95,12 @@ export function liveDomainsOf(useCases) {
   return Array.from(domainMap.entries()).map(([domain_name, use_cases]) => ({ domain_name, use_cases }));
 }
 
-export function liveCountText(count) {
+// REQ-593 M3: the count is before dedup until the Use Cases Review step (the dedup) has ended; a run that is done has passed it, even with that step skipped.
+export function dedupFinished(steps, runDone = false) {
+  return runDone || (Array.isArray(steps) ? steps : []).some((s) => s?.stage_name === 'Review' && s?.step_name === 'Use Cases Review' && LIVE_STEP_STATUSES.includes(s?.status));
+}
+
+export function liveCountText(count, deduped = true) {
   const n = Number(count) || 0;
-  return `${n} use case${n === 1 ? '' : 's'} ${LIVE_COUNT_WORDS}`;
+  return `${n} use case${n === 1 ? '' : 's'} ${LIVE_COUNT_WORDS}${deduped ? '' : ', before dedup (duplicates may remain)'}`;
 }

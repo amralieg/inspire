@@ -14,6 +14,7 @@ import PlanStep from '../../src/components/startWizard/PlanStep';
 import MatchUseCasesStep from '../../src/components/startWizard/MatchUseCasesStep';
 import MatchReviewStep from '../../src/components/startWizard/MatchReviewStep';
 import RunsPlanStep from '../../src/components/startWizard/RunsPlanStep';
+import { MONITOR_TAB, REVIEW_TAB, opensMonitor, pageHash } from '../../src/lib/runPages';
 import { usePlanAdvance } from '../../src/lib/wizPlanClient';
 import LaunchPage from '../../src/pages/LaunchPage';
 import SetupWizard from '../../src/pages/SetupWizard';
@@ -258,7 +259,7 @@ function ChooseHarness() {
       <ChoosePage settings={SETTINGS} onNewExperiment={() => push('new')} onNoData={() => push('no-data')} demo={demo}
         onDemo={demo ? () => push('demo') : undefined}
         onLaunched={(sid, runId) => setLaunched((list) => [...list, `${sid}:${runId}`])}
-        onViewResults={(sid) => setOpened((list) => [...list, String(sid)])} />
+        onViewResults={(sid, rid, live) => { setOpened((list) => [...list, String(sid)]); window.location.hash = pageHash({ page: opensMonitor(rid, live) ? MONITOR_TAB : REVIEW_TAB, sessionId: sid }); }} />
       <output aria-label="Opened runs">{opened.join(',')}</output>
       <output aria-label="Start clicks" className="sr-only">{clicks.join(',')}</output>
       <output aria-label="Launched" className="sr-only">{launched.join(',')}</output>

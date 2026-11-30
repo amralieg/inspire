@@ -31,7 +31,7 @@ export function buildCell(status, { onImplement, onOpenMvp }) {
   if (kind === 'mvp' && status.group === 'in_progress') return { label: 'Building…', busy: true, run: onOpenMvp || null };
   if (kind === 'mvp' && status.group === 'failed') return { label: 'Rebuild MVP', run: onImplement || null };
   if (kind === 'mvp') return { label: 'Open MVP', run: onOpenMvp || onImplement || null, primary: true };
-  return { label: 'Build MVP', run: onImplement || null };
+  return { label: 'Build MVP', run: onImplement || null, red: true };
 }
 
 export default function UseCaseRow({
@@ -117,7 +117,7 @@ export default function UseCaseRow({
         )}
       </div>
       <div className="col-span-2 flex flex-col items-center gap-1.5 max-md:col-span-12 max-md:flex-row max-md:items-start">
-        <button type="button" disabled={!build.run} onClick={(e) => { e.stopPropagation(); build.run?.(); }} className={`${build.primary ? BTN_PRIMARY : BTN_OUTLINE} max-w-[148px] max-md:max-w-none max-md:flex-1`}>
+        <button type="button" disabled={!build.run} onClick={(e) => { e.stopPropagation(); build.run?.(); }} className={`${build.primary || build.red ? BTN_PRIMARY : BTN_OUTLINE} max-w-[148px] max-md:max-w-none max-md:flex-1`}>
           <BuildIcon size={14} className={build.busy ? 'animate-spin' : ''} aria-hidden />{build.label}
         </button>
         <div className="flex w-full max-w-[148px] flex-col items-stretch gap-1 max-md:max-w-none max-md:flex-1">
