@@ -1,9 +1,7 @@
-// REQ-520 P3 (art review AD-07, AD-12, AD-23, AD-25): geometry checks for the four remaining frontend polish items.
+// REQ-520 P3 (art review AD-07, AD-12, AD-23; AD-25 removed with the diagnostics note, REQ-595d): geometry checks for the three remaining frontend polish items.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultSpecFromUseCase } from '../../src/lib/implementWizard.js';
-import { HARNESS_INSPIRE_URL, HARNESS_USE_CASE, HARNESS_SETTINGS, HARNESS_SESSION_ID } from './implementFixtures.js';
-import { closeBrowser, openUi, painted, toView } from './uiSupport.mjs';
+import { closeBrowser, openUi, toView } from './uiSupport.mjs';
 import { REVIEW_RESULTS, REVIEW_STATE } from './reviewFixtures.js';
 
 test.after(closeBrowser);
@@ -71,28 +69,5 @@ test('AD-23: the "Build first" label does not touch any value-map dot', async ()
       }).map((c) => c.getAttribute('data-use-case-no'));
     });
     assert.deepEqual(hits, [], `dots overlapping the label: ${hits}`);
-  } finally { await ui.close(); }
-});
-
-test('AD-25: the build diagnostics note carries its own max-w-[75ch]; the page root has no descendant workaround', async () => {
-  const owner = ['owner', 'example.com'].join('@');
-  const spec = { ...defaultSpecFromUseCase(HARNESS_USE_CASE, { warehouseId: HARNESS_SETTINGS.warehouseId, inspireDatabase: HARNESS_SETTINGS.inspireDatabase, sessionId: HARNESS_SESSION_ID, owner }),
-    outputs: { dashboard: true, inspire_url: HARNESS_INSPIRE_URL } };
-  const state = { me: { userName: owner, displayName: 'Owner' }, buildStamp: { version: '1.5.0', shell: 'feedface00112233' },
-    history: [{ session_id: '42', use_case_id: 'N01-U01', spec_version: 1, status: 'failed', change_classes: 'initial', created_by: owner, spec_json: JSON.stringify(spec),
-      status_message: 'Preview run failed: boom', job_id: '77', implement_run_id: '5555', last_preview_run_id: '9001', notebook_path: `/Users/${owner}/inspire/Acme_implemented/N01-U01`,
-      created_at: '2026-11-08T10:00:00.000Z', updated_at: '2026-11-08T10:12:00.000Z' }], steps: [] };
-  const ui = await openUi('implement', state, '');
-  const { page } = ui;
-  try {
-    await page.locator('[data-progress-card] [data-diagnostics-download]').waitFor({ timeout: 15000 });
-    await painted(page);
-    const f = await page.evaluate(() => {
-      const note = document.querySelector('[data-diagnostics-note]');
-      return { noteClass: note.className, rootClass: document.querySelector('[data-implement-page]').className, maxWidth: getComputedStyle(note).maxWidth };
-    });
-    assert.ok(f.noteClass.includes('max-w-[75ch]'), `note class: ${f.noteClass}`);
-    assert.ok(!f.rootClass.includes('data-diagnostics-note'), `page root still carries the workaround: ${f.rootClass}`);
-    assert.notEqual(f.maxWidth, 'none');
   } finally { await ui.close(); }
 });

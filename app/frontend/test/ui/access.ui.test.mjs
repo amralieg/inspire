@@ -101,7 +101,7 @@ const HARNESS = {
   Setup: { open: 'setup', state: {}, opts: { mount: setupMount }, ready: (page) => page.locator('input, button').first().waitFor({ timeout: 20000 }) },
   'Generate data': { open: 'generate', state: {}, ready: (page) => page.locator('button[type="submit"]').waitFor({ timeout: 20000 }) },
   'Start a run': { open: 'launch', state: { catalogs: ['main'], schemas: { main: ['s'] }, tables: { 'main.s': ['orders'] } }, ready: (page) => page.locator('[data-discovery-panel]').waitFor({ timeout: 20000 }) },
-  'Build progress with diagnostics': { open: 'implement', state: DIAGNOSED, ready: (page) => page.locator('[data-progress-card] [data-diagnostics-download]').waitFor({ timeout: 20000 }) },
+  'Build progress with diagnostics': { open: 'implement', state: DIAGNOSED, ready: (page) => page.locator('[data-progress-card] [data-diagnostics-report]').waitFor({ timeout: 20000 }) },
 };
 
 async function openHarness(name, theme, size = SCREEN) {
@@ -137,11 +137,11 @@ for (const name of Object.keys(HARNESS)) {
   });
 }
 
-test('the diagnostics Download, Copy and Report issue controls each show the App ring at 3:1 or more in both themes', async () => {
+test('the diagnostics Report issue control shows the App ring at 3:1 or more in both themes (REQ-595d: the one diagnostics control)', async () => {
   for (const theme of ['light', 'dark']) {
     const ui = await openHarness('Build progress with diagnostics', theme);
     try {
-      for (const sel of ['[data-diagnostics-download]', '[data-diagnostics-copy]', '[data-diagnostics-report]']) {
+      for (const sel of ['[data-diagnostics-report]']) {
         await ui.page.locator(`[data-progress-card] ${sel}`).focus();
         await ui.page.keyboard.press('Shift+Tab');
         await ui.page.keyboard.press('Tab');

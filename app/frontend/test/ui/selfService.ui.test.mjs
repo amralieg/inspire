@@ -64,7 +64,7 @@ test('a Build page whose status could not be read offers Copy what to send and t
     const copied = await page.evaluate(() => window.__copied);
     assert.equal(copied.length, 1);
     assert.match(copied[0], /^Inspire could not read how this build is going: The SQL warehouse did not answer in time/);
-    assert.equal(await box.locator('[data-diagnostics-download]').count(), 1, 'the diagnostics are one click away');
+    assert.equal(await box.locator('[data-diagnostics-report]').count(), 1, 'the diagnostics are one click away (REQ-595d: Report issue)');
   } finally {
     await ui.close();
   }
