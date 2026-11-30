@@ -19,6 +19,7 @@ import {
 } from '../../lib/startWizard';
 import { PlainMessage } from '../TechnicalDetails';
 
+const NO_PICKS = [];
 const EMPTY_DRAFT = { path: '', businessName: '', profileId: '', dataChoice: '', catalogs: [], scopeCatalogs: null, advancedTab: 'goals', plan: null, joins: [], useCases: [], useCaseSource: 'paste' };
 const FORM_STEPS = ['business', 'goals', 'settings'];
 
@@ -225,7 +226,8 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   }, [draft.businessName]);
 
   const launchParams = useCallback(() => (api.current.launchParams ? api.current.launchParams() : {}), []);
-  const wiz = { slot, findPath, api: api.current, onState };
+  // The choose and match paths take the scope from the Data step grid (draft.chosen); the find path reads scopeCatalogs.
+  const wiz = { slot, findPath, api: api.current, onState, chosen: findPath ? undefined : draft.chosen || NO_PICKS };
   const lpStep = step.id === 'scope' ? 'business' : step.id === 'advanced' ? (draft.advancedTab === 'settings' ? 'settings' : 'goals')
     : FORM_STEPS.includes(step.id) || step.id === 'data' ? step.id : 'hold';
 
@@ -292,7 +294,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
       case 'business': return <SlotStep id="business" title="Which business is this for?" hint="Name the company or business unit. Load a saved profile to reuse earlier settings." setSlot={setSlot} />;
       case 'data': return (
         <>
-          <DataStep launchParams={launchParams} setSlot={setSlot} />
+          <DataStep {...stepProps} setSlot={setSlot} />
           {draft.path === PATH_DISCOVER && <div className="mt-5"><WizardJoins tables={joinTables} joins={draft.joins} setJoins={setDraft} settings={settings} inspireDatabase={launchParams()['02_inspire_database']} /></div>}
         </>
       );

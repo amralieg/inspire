@@ -516,7 +516,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   ]), [catalogs, schemas]);
   const scope = useMemo(() => pickedScope(selectedCatalogs, selectedSchemas.filter((s) => !inspireBlocked.has(s)), selectedTables, wholeCatalogs.filter((c) => !inspireBlocked.has(c))),
     [selectedCatalogs, selectedSchemas, selectedTables, wholeCatalogs, inspireBlocked]);
-  const scopeTables = useMemo(() => pickedTableNames(tableScopes, scope), [tableScopes, scope]);
+  const scopeTables = useMemo(() => (Array.isArray(wiz?.chosen) ? wiz.chosen.filter((n) => n.split('.').length === 3) : pickedTableNames(tableScopes, scope)), [tableScopes, scope, wiz?.chosen]);
   // The label is off whenever no picked table has a Row Group. The state follows that rule, and the typed text is kept for when a group comes back.
   useEffect(() => {
     if (dataFilterLabel.on && !labelAvailable(tableScopes, scopeTables)) setDataFilterLabel((l) => ({ ...l, on: false }));
@@ -527,13 +527,14 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const scopeText = scopeSummary(pickedAll);
   const leftOutCount = pickedAll.schemas.length - scope.schemas.length;
 
+  const chosenScope = Array.isArray(wiz?.chosen) ? wiz.chosen.join(',') : null; // the wizard's Data step grid picks, when it has them
   useEffect(() => {
     setParams((p) => ({
       ...p,
-      '01_uc_metadata': scope.entries.join(','),
+      '01_uc_metadata': chosenScope ?? scope.entries.join(','),
       ...(electionTouched ? {} : { '04_table_election': scope.tables.length ? 'All Tables' : 'Let Inspire Decides' }),
     }));
-  }, [scope, electionTouched]);
+  }, [scope, electionTouched, chosenScope]);
 
   // Load catalogs — host required; browser PAT optional when server has SP OAuth / DATABRICKS_TOKEN.
   useEffect(() => {
@@ -1130,11 +1131,12 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
 
   const tableSelectionWarning = useMemo(() => {
     const longer = 'so this run will likely take longer.';
-    if (scope.tables.length > TABLE_SELECTION_WARN_THRESHOLD) {
+    const picked = Array.isArray(wiz?.chosen) ? scopeTables.length : scope.tables.length; // the choose flow counts the grid's ticks
+    if (picked > TABLE_SELECTION_WARN_THRESHOLD) {
       return {
         show: true,
-        heading: `You selected ${scope.tables.length} tables, ${longer}`,
-        tableCount: scope.tables.length,
+        heading: `You selected ${picked} tables, ${longer}`,
+        tableCount: picked,
         scope: 'tables',
       };
     }
@@ -1163,7 +1165,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
       };
     }
     return { show: false };
-  }, [scope, tables, loadingTables]);
+  }, [scope, scopeTables, wiz?.chosen, tables, loadingTables]);
 
   /** Shown in the page `<h1>` — updates after a short typing pause or immediately on blur (“finished writing”). */
   const [headlineBusiness, setHeadlineBusiness] = useState('');
@@ -1812,7 +1814,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   ) : null;
   const wizParts = {
     business: nameField,
-    data: <>{ucField}{selectionWarning}</>,
+    data: selectionWarning,
     goals: <>{instructionsField}{prioritiesField}{domainsField}{strategyBlock}</>,
     settings: (
       <>

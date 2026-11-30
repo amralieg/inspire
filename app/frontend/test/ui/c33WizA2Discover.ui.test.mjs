@@ -102,7 +102,7 @@ test('REQ-577 5 / REQ-578: W2 offers Let Inspire find suitable data or Let me ch
     const data = dialog.locator('[data-wiz-step="data"]');
     await data.waitFor({ timeout: 10000 });
     assert.equal((await data.locator('[data-production-advice]').innerText()).trim(), PRODUCTION_CATALOG_ADVICE);
-    await data.locator('button[title="main"]').waitFor({ timeout: 15000 });
+    await data.getByRole('checkbox', { name: 'main', exact: true }).waitFor({ timeout: 15000 });
     assert.equal(await data.locator('[data-wiz-step="find"]').count(), 0);
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
@@ -114,7 +114,7 @@ test('REQ-577 6-8 / REQ-578: choose myself, Goals, Settings without Operation, R
   try {
     await toData(dialog);
     const data = dialog.locator('[data-wiz-step="data"]');
-    await data.locator('button[title="main"]').click();
+    await data.getByRole('checkbox', { name: 'main', exact: true }).check();
     await until(async () => !(await next(dialog).isDisabled()), 'Next is on once a catalog is picked', 15000);
     await next(dialog).click();
     const goals = dialog.locator('[data-wiz-step="goals"]');

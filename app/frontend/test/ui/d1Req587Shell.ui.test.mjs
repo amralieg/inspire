@@ -77,7 +77,7 @@ test('T-587-UI-02: W2 offers find or choose; Let me choose is today\'s flow; fin
     await business.getByPlaceholder(BUSINESS).fill('Example Co');
     await next(dialog).click();
     const data = dialog.locator('[data-wiz-step="data"]');
-    await data.locator('button[title="main"]').waitFor({ timeout: 15000 });
+    await data.getByRole('checkbox', { name: 'main', exact: true }).waitFor({ timeout: 15000 });
     assert.equal(await data.locator('[data-wiz-step="find"]').count(), 0, 'the choose flow shows the picker, not the find step');
     await dialog.getByRole('button', { name: 'Back', exact: true }).click();
     await dialog.getByRole('button', { name: 'Back', exact: true }).click();
@@ -130,7 +130,7 @@ test('T-587-UI-08 (UI half): W4-W7 placeholders by name, W8 advanced collapsed h
       await next(dialog).click();
       await dialog.locator('[data-wiz-step="business"]').getByPlaceholder(BUSINESS).fill('Example Co');
       await next(dialog).click();
-      await dialog.locator('[data-wiz-step="data"] button[title="main"]').click();
+      await dialog.locator('[data-wiz-step="data"]').getByRole('checkbox', { name: 'main', exact: true }).check();
       await until(async () => !(await next(dialog).isDisabled()), 'Next on', 15000);
       for (let i = 0; i < 3; i += 1) await next(dialog).click();
       await dialog.locator('[data-wiz-start]').click();

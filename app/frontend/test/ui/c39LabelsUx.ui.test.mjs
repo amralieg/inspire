@@ -48,10 +48,10 @@ test('REQ-585 8: choose myself, a picked dev-looking catalog shows the warning a
   const { made } = ui;
   try {
     const data = dialog.locator('[data-wiz-step="data"]');
-    await data.locator('button[title="main"]').click();
+    await data.getByRole('checkbox', { name: 'main', exact: true }).check();
     await until(async () => !(await next(dialog).isDisabled()), 'a catalog is picked', 15000);
     assert.equal(await dialog.locator('[data-wiz-dev-warning]').count(), 0, 'a production name shows no warning (must-keep)');
-    await data.locator('button[title="dev_sales"]').click();
+    await data.getByRole('checkbox', { name: 'dev_sales', exact: true }).check();
     const warning = dialog.locator('[data-wiz-dev-warning]');
     await until(async () => (await warning.count()) > 0, 'the dev warning shows', 10000);
     assert.match(await warning.first().innerText(), new RegExp(WARNING('dev_sales').replace(/[.;]/g, '\\$&')));
@@ -112,7 +112,7 @@ test('REQ-585 9: while a Let Inspire Decides launch labels the tables, the wizar
   const { ui, dialog } = await openWizard(EMPTY, mount);
   try {
     const data = dialog.locator('[data-wiz-step="data"]');
-    await data.locator('button[title="main"]').click();
+    await data.getByRole('checkbox', { name: 'main', exact: true }).check();
     await toReview(dialog);
     await dialog.locator('[data-wiz-start]').click();
     await until(() => runs.length === 1, 'the launch is pending', 20000);

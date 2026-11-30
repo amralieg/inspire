@@ -52,9 +52,9 @@ test('REQ-584: three picked tables show suggested joins; one removed, one added;
     await dialog.locator('[data-wiz-step="business"]').getByPlaceholder(BUSINESS).fill('Example Co');
     await next(dialog).click();
     const data = dialog.locator('[data-wiz-step="data"]');
-    await data.locator('button[title="main"]').click();
-    await data.locator('button[title="s"]').click();
-    for (const t of ['orders', 'customers', 'refunds']) await data.locator(`button[title="${t}"]`).click();
+    await data.getByRole('button', { name: 'Expand main', exact: true }).click();
+    await data.getByRole('button', { name: 'Expand main.s', exact: true }).click();
+    for (const t of ['orders', 'customers', 'refunds']) await data.getByRole('checkbox', { name: `main.s.${t}`, exact: true }).check();
     await idle(page);
 
     const joins = dialog.locator('[data-wiz-joins]');
@@ -128,9 +128,9 @@ test('RC0-1-04: Review says join suggestions are still loading, then shows them;
     await dialog.locator('[data-wiz-step="business"]').getByPlaceholder(BUSINESS).fill('Example Co');
     await next(dialog).click();
     const data = dialog.locator('[data-wiz-step="data"]');
-    await data.locator('button[title="main"]').click();
-    await data.locator('button[title="s"]').click();
-    for (const t of ['orders', 'customers', 'refunds']) await data.locator(`button[title="${t}"]`).click();
+    await data.getByRole('button', { name: 'Expand main', exact: true }).click();
+    await data.getByRole('button', { name: 'Expand main.s', exact: true }).click();
+    for (const t of ['orders', 'customers', 'refunds']) await data.getByRole('checkbox', { name: `main.s.${t}`, exact: true }).check();
     await dialog.locator('[data-wiz-joins-loading]').waitFor();
     await next(dialog).click();
     await dialog.locator('[data-wiz-step="goals"]').getByPlaceholder(/Focus on fraud detection/).fill('Reduce refunds');
@@ -167,12 +167,12 @@ test('RC0-1-03: while /api/catalogs is slow the picker shows a Loading catalogs 
     await next(dialog).click();
     await dialog.locator('[data-wiz-step="business"]').getByPlaceholder(BUSINESS).fill('Example Co');
     await next(dialog).click();
-    const note = dialog.locator('[data-catalogs-loading]');
+    const note = dialog.locator('[data-wiz-step="data"]').getByText(/Loading (your )?catalogs/); // the grid's own note (the old picker's carried data-catalogs-loading)
     await note.waitFor({ timeout: 15000 });
-    assert.match(await note.innerText(), /Loading catalogs/);
+    assert.match(await note.innerText(), /Loading (your )?catalogs/);
     assert.equal(await note.locator('svg.animate-spin, svg[class*="animate-spin"]').count(), 1, 'the note spins');
     release();
-    await dialog.locator('[data-wiz-step="data"] button[title="main"]').waitFor({ timeout: 15000 });
+    await dialog.locator('[data-wiz-step="data"]').getByRole('checkbox', { name: 'main', exact: true }).waitFor({ timeout: 15000 });
     assert.equal(await note.count(), 0);
   } finally { release(); await ui.close(); }
 });

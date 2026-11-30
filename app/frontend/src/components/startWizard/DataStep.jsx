@@ -1,6 +1,6 @@
 // REQ-577, REQ-578, REQ-587, REQ-593 W3/W6: the Data step of the choose flow ("I'll choose myself"): one Object | Access grid at the dialog's full width,
 // catalogs opening to schemas and tables. What the person ticks is draft.chosen (catalog, catalog.schema or catalog.schema.table names).
-// The shell's LaunchPage still draws its own picker into `slot`.
+// The launch reads draft.chosen (LaunchPage takes it as wiz.chosen); the old picker no longer shows here.
 import { PRODUCTION_CATALOG_ADVICE } from '../../lib/startWizard';
 import CatalogGrid from './CatalogGrid';
 import DevWarnings, { scopePicks } from './DevWarnings';
@@ -13,8 +13,8 @@ export default function DataStep({ draft, setDraft, apiFetch, settings, launchPa
       <h3 className="text-base font-bold text-text-primary">Which data should Inspire use?</h3>
       <p data-production-advice="" className="text-sm text-text-secondary">{PRODUCTION_CATALOG_ADVICE}</p>
       <DevWarnings picks={scopePicks(launchParams?.()['01_uc_metadata'])} />
+      <div ref={setSlot} />
       {apiFetch && <CatalogGrid apiFetch={apiFetch} warehouseId={settings?.warehouseId || ''} deep head="Object" picked={chosen} onPick={pick} />}
-      <div ref={setSlot} data-wiz-picker="" className="w-full" />
     </section>
   );
 }
