@@ -399,7 +399,7 @@ APP_DEPLOY_TRIES = 3
 def _workspace_file_text(api, path):
     resp = api("GET", f"/api/2.0/workspace/export?path={requests.utils.quote(_workspace_api_path(path))}&format=AUTO")
     if resp.status_code != 200:
-        return None, f"{resp.status_code} {resp.text[:200]}"
+        return None, f"{resp.status_code} {_api_message(resp)}"
     return base64.b64decode((resp.json() or {}).get("content") or "").decode("utf-8", "replace"), None
 
 
@@ -425,7 +425,7 @@ def _put_app_yaml(api, path, text):
     resp = api("POST", "/api/2.0/workspace/import",
                {"path": _workspace_api_path(path), "format": "AUTO", "overwrite": True, "content": base64.b64encode(text.encode("utf-8")).decode("ascii")})
     if resp.status_code not in (200, 201):
-        raise RuntimeError(f"Could not save {path} in the workspace ({resp.status_code} {resp.text[:200]}), so the App would start without "
+        raise RuntimeError(f"Could not save {path} in the workspace ({resp.status_code} {_api_message(resp)}), so the App would start without "
                            f"its settings. Run the installer again.")
 
 
@@ -775,7 +775,7 @@ def genie_code_install_check(api, notebook_text, person):
                 return f"✅ Inspire can build MVPs: Databricks AI reaches {model} through the {route} (checked as {person})"
             if resp.status_code == 429 or resp.status_code >= 500:
                 return f"⚠️ not checked: Unity Gateway was busy ({resp.status_code}); the first MVP build checks again before Genie starts"
-            refused.append(f"{model} through the {route}: {resp.status_code} {str(resp.text or '')[:120]}")
+            refused.append(f"{model} through the {route}: {resp.status_code} {_api_message(resp)}")
     except Exception as exc:
         return f"⚠️ not checked: Unity Gateway did not answer ({_error_words(exc)}); the first MVP build checks again before Genie starts"
     return (f"⚠️ Databricks AI reaches no model for {person} (tried {'; '.join(refused)}). I will build it myself still works: Inspire writes the "
@@ -805,7 +805,7 @@ def ensure_builder_service_principal(api, api_get):
     if not found:
         resp = api("POST", base, {"displayName": BUILDER_SP_NAME, "active": True})
         if resp.status_code >= 400:
-            raise RuntimeError(resp.text[:200])
+            raise RuntimeError(_api_message(resp))
         found = [resp.json()]
     return found[0].get("id", ""), found[0].get("applicationId", "")
 
@@ -824,7 +824,7 @@ def allow_builder_run_as(api, api_get, account_id, builder_app_id, app_sp_app_id
     resp = api("PUT", "/api/2.0/preview/accounts/access-control/rule-sets",
                {"account_id": account_id, "name": name, "rule_set": {"name": name, "etag": current.get("etag", ""), "grant_rules": rules}})
     if resp.status_code >= 400:
-        raise RuntimeError(resp.text[:200])
+        raise RuntimeError(_api_message(resp))
 
 
 def _account_id(w):
@@ -834,6 +834,15 @@ def _account_id(w):
     except Exception:
         tag = ""
     return tag or getattr(w.config, "account_id", "") or os.environ.get("DATABRICKS_ACCOUNT_ID", "")
+
+
+def _api_message(resp):
+    """An API refusal in full: its JSON `message` when it has one, else the whole text."""
+    try:
+        message = resp.json().get("message")
+    except Exception:
+        message = None
+    return str(message or resp.text or "")
 
 
 def _grant_builder(ctx):
@@ -847,17 +856,17 @@ def _grant_builder(ctx):
               + [f"GRANT {p} ON {on_schema} TO `{sp}`" for p in ("USE SCHEMA", "CREATE TABLE", "MODIFY", "SELECT", "MANAGE")]
               if _grant_error(ctx["w"], ctx["WAREHOUSE_ID"], sql)]
     resp = ctx["api"]("PATCH", f"/api/2.0/permissions/sql/warehouses/{ctx['WAREHOUSE_ID']}",
-                      {"access_control_list": [{"service_principal_name": sp, "permission_level": "CAN_USE"}]})
+                      {"access_control_list": [{"service_principal_name": sp, "permission_level": "CAN_MANAGE"}]})
     ok, said = _shared_output_access(ctx["api"], ctx["NOTEBOOK_PATH"], sp)
     print(f"  {BUILDER_SP_NAME}: catalog and schema grants {'✅' if not failed else '⚠️ refused: ' + '; '.join(failed)}; "
-          f"CAN_USE on the warehouse {'✅' if resp.status_code == 200 else '⚠️ ' + resp.text[:100]}; {'' if ok else '⚠️ '}{said}")
+          f"CAN_MANAGE on the warehouse, so builds can attach it to the Apps they make {'✅' if resp.status_code == 200 else '⚠️ ' + _api_message(resp)}; {'' if ok else '⚠️ '}{said}")
 
 
 def _create_app(api, app_name, description, scopes):
     body = {"name": app_name, "description": description}
     resp = api("POST", "/api/2.0/apps", dict(body, user_api_scopes=scopes) if scopes else body)
     if scopes and _scope_refused(resp.status_code, resp.text):
-        note = USER_SCOPES_REFUSED.format(why=resp.text[:300], scopes=", ".join(scopes))
+        note = USER_SCOPES_REFUSED.format(why=_api_message(resp), scopes=", ".join(scopes))
         return api("POST", "/api/2.0/apps", body), note
     return resp, ""
 
@@ -866,7 +875,7 @@ def _update_app(api, api_get, app_name, fields, sleep=None, polls=24):
     sleep = sleep or time.sleep
     resp = api("POST", f"/api/2.0/apps/{app_name}/update", {"update_mask": ",".join(fields), "app": dict(fields, name=app_name)})
     if resp.status_code >= 400:
-        return f"{resp.status_code} {resp.text[:300]}"
+        return f"{resp.status_code} {_api_message(resp)}"
     for _ in range(polls):
         state = (api_get(f"/api/2.0/apps/{app_name}/update").get("status") or {})
         if state.get("state") == "SUCCEEDED":
@@ -1243,7 +1252,7 @@ def step_schema_and_notebooks(ctx):
         body.update({"format": "JUPYTER", "language": "PYTHON"} if name.endswith(".ipynb") else {"format": "AUTO"})
         resp = api("POST", "/api/2.0/workspace/import", body)
         if resp.status_code not in (200, 201):
-            raise RuntimeError(f"❌ Agent publish failed for {dest}: {resp.status_code} {resp.text[:300]}")
+            raise RuntimeError(f"❌ Agent publish failed for {dest}: {resp.status_code} {_api_message(resp)}")
         print(f"Published to: ✅ {dest}")
     notebook_path = notebook_dest
 
@@ -1284,7 +1293,7 @@ def step_schema_and_notebooks(ctx):
             if gen_resp.status_code in (200, 201):
                 print(f"Published demo generator: ✅ {generate_demo_dest}")
             else:
-                print(f"Demo generator publish: ⚠️ {gen_resp.status_code} {gen_resp.text[:200]}")
+                print(f"Demo generator publish: ⚠️ {gen_resp.status_code} {_api_message(gen_resp)}")
         else:
             print(f"⚠️ Could not read demo generator from {generate_source}")
     else:
@@ -1296,7 +1305,7 @@ def step_schema_and_notebooks(ctx):
 def _deploy_once(api, api_get, app_name, source_folder, app_url):
     resp = api("POST", f"/api/2.0/apps/{app_name}/deployments", {"source_code_path": source_folder})
     if resp.status_code not in (200, 201):
-        raise RuntimeError(f"Deploy failed: {resp.text[:300]}")
+        raise RuntimeError(f"Deploy failed: {_api_message(resp)}")
     deploy_id = resp.json().get("deployment_id", "")
     said = ""
     for _ in range(30):
@@ -1375,7 +1384,7 @@ def step_create_app_and_find_sp(ctx):
         print(f"  ⚠️ {described}" if described else f"App description: ✅ {description}")
         note = _apply_user_scopes(api, api_get, app_name, scopes, current)
     else:
-        raise RuntimeError(f"Create failed: {resp.text[:300]}")
+        raise RuntimeError(f"Create failed: {_api_message(resp)}")
     if note:
         ctx["USER_SCOPES_NOTE"] = note
         print(f"  ⚠️ {note}")
@@ -1702,7 +1711,7 @@ def _grant_account_users(ctx):
     print(f"  Account users get USE SCHEMA on `{catalog}`.`{schema}` and USE CATALOG and USE SCHEMA on {_plural(len(others), 'data catalog')}, "
           f"which opens no data by itself: {len(grants) - len(failed):,} of {len(grants):,} ran {'✅' if not failed else '⚠️'}")
     for sql, error in failed.items():
-        print(f"  ⚠️ {sql}: {error[:160]}")
+        print(f"  ⚠️ {sql}: {error}")
     return failed
 
 
@@ -1714,7 +1723,7 @@ def _stop_on_refused_account_grants(failed, ctx=None):
               if not (" ON CATALOG `" in sql and f"ON CATALOG `{sql.split(' ON CATALOG `', 1)[1].split('`')[0]}` TO" in refused)}
     if failed:
         raise RuntimeError(f"New Apps cannot read Build results until account users hold: {'; '.join(failed)}"
-                           f" (first reason: {str(next(iter(failed.values())))[:160]}). "
+                           f" (first reason: {str(next(iter(failed.values())))}). "
                            "A catalog owner can run them. Inspire stopped before it deploys the new App version, so the App keeps its last working version. "
                            "Then run this installer again.")
 
@@ -1739,8 +1748,8 @@ def _lakebase_said(resp):
             break
     if isinstance(body, dict) and (body.get("message") or body.get("error_code")):
         code, message = str(body.get("error_code") or ""), " ".join(str(body.get("message") or "").split())
-        return f"{resp.status_code} {code}: {message[:400]}" if code and message else f"{resp.status_code} {code or message[:400]}"
-    return f"{resp.status_code} {' '.join(str(resp.text or '').split())[:400]}"
+        return f"{resp.status_code} {code}: {message}" if code and message else f"{resp.status_code} {code or message}"
+    return f"{resp.status_code} {' '.join(str(resp.text or '').split())}"
 
 
 def _lakebase_quota(resp):
@@ -1830,7 +1839,7 @@ def _lakebase_project_access(api, sp, project):
         return True, f"CAN_MANAGE on Lakebase project {project}, so the Apps Implement builds can read Lakebase: ✅"
     return False, (
         f"{sp} cannot use the Lakebase project {project}, because Databricks refused to give it Can Manage on that project "
-        f"({resp.text[:160]}). A workspace admin can give {sp} Can Manage on that project, or run this installer again; {LAKEBASE_DELTA}"
+        f"({_api_message(resp)}). A workspace admin can give {sp} Can Manage on that project, or run this installer again; {LAKEBASE_DELTA}"
     )
 
 
@@ -1838,7 +1847,7 @@ def _app_folder_access(api, folder, sp):
     found = api("GET", f"/api/2.0/workspace/get-status?path={folder}")
     object_id = found.json().get("object_id") if found.status_code == 200 else None
     if not object_id:
-        return (f"⚠️ Could not find {folder} ({found.text[:160]}), so {sp} may not be able to save MVPs there. "
+        return (f"⚠️ Could not find {folder} ({_api_message(found)}), so {sp} may not be able to save MVPs there. "
                 f"A workspace admin can give {sp} Can Manage on that folder")
     resp = api(
         "PATCH",
@@ -1847,7 +1856,7 @@ def _app_folder_access(api, folder, sp):
     )
     if resp.status_code == 200:
         return f"CAN_MANAGE on {folder}, so Implement can save every MVP there: ✅"
-    return (f"⚠️ {sp} cannot save MVPs in {folder} yet ({resp.text[:160]}). "
+    return (f"⚠️ {sp} cannot save MVPs in {folder} yet ({_api_message(resp)}). "
             f"A workspace admin can give {sp} Can Manage on that folder")
 
 
@@ -1863,7 +1872,7 @@ def _own_output_access(api, notebook_path):
     folder = _shared_output_folder(notebook_path)
     made = api("POST", "/api/2.0/workspace/mkdirs", {"path": folder})
     if made.status_code != 200:
-        return False, (f"{folder} could not be created as you ({made.status_code} {made.text[:160]}), so a run has no output folder. "
+        return False, (f"{folder} could not be created as you ({made.status_code} {_api_message(made)}), so a run has no output folder. "
                        "Create that folder in your workspace home, then run this installer again")
     return True, f"{folder} is your output folder, created under your own folder, so runs write there as you: ✅"
 
@@ -1872,12 +1881,12 @@ def _shared_output_access(api, notebook_path, sp):
     folder = _shared_output_folder(notebook_path)
     made = api("POST", "/api/2.0/workspace/mkdirs", {"path": folder})
     if made.status_code != 200:
-        return False, (f"{folder} could not be created ({made.text[:160]}), so a run has no folder the App can always write. "
+        return False, (f"{folder} could not be created ({_api_message(made)}), so a run has no folder the App can always write. "
                        f"A workspace admin can create it and give {sp} Can Manage on it")
     found = api("GET", f"/api/2.0/workspace/get-status?path={folder}")
     object_id = found.json().get("object_id") if found.status_code == 200 else None
     if not object_id:
-        return False, (f"Could not find {folder} ({found.text[:160]}), so a run has no folder the App can always write. "
+        return False, (f"Could not find {folder} ({_api_message(found)}), so a run has no folder the App can always write. "
                        f"A workspace admin can give {sp} Can Manage on it")
     resp = api(
         "PATCH",
@@ -1886,7 +1895,7 @@ def _shared_output_access(api, notebook_path, sp):
     )
     if resp.status_code == 200:
         return True, f"CAN_MANAGE on {folder} for {sp}, the folder a run falls back to when a person's own folder cannot take the App: ✅"
-    return False, (f"{sp} cannot write {folder} ({resp.text[:160]}), so a run has no folder the App can always write. "
+    return False, (f"{sp} cannot write {folder} ({_api_message(resp)}), so a run has no folder the App can always write. "
                    f"A workspace admin can give {sp} Can Manage on it")
 
 
@@ -1910,10 +1919,10 @@ def _grant_error(w, warehouse_id, sql):
 
 def _grants_failed_summary():
     """REQ-597 L2-2: the one list at the end of the install of every grant that was refused, who can give it, and the statement."""
-    lines = ["Grants that failed (the statement is the fix):"] if GRANTS_FAILED else []
+    lines = ["Grants the installer could not give (each line: the grant, who can give it, the statement):"] if GRANTS_FAILED else []
     for sql, error in GRANTS_FAILED.items():
         kind = re.search(r" ON (CATALOG|SCHEMA|TABLE|VOLUME|METASTORE|[A-Z ]+?) ", sql)
-        lines += [f"  {sql}", f"    {error[:160]}; an owner of the {kind.group(1).lower() if kind else 'object'} (or someone with MANAGE on it) can run it"]
+        lines += [f"  {sql}", f"    {error}; an owner of the {kind.group(1).lower() if kind else 'object'} (or someone with MANAGE on it) can run it"]
     GRANTS_FAILED.clear()
     return lines
 
@@ -1940,7 +1949,7 @@ def _revoke_dropped_catalogs(ctx, sp, targets):
     failed = _run_scan_grants(ctx["w"], ctx["WAREHOUSE_ID"], revokes)
     ctx["READ_REVOKED"] = [cat for cat in dropped if _scan_revoke(sp, cat) not in failed]
     for sql, error in failed.items():
-        print(f"  ⚠️ {sql}: {error[:160]}")
+        print(f"  ⚠️ {sql}: {error}")
     if failed:
         print("Permission Required: ask your admin to run these, so the App stops reading the catalogs you dropped:")
         for sql in failed:
@@ -2017,11 +2026,11 @@ def _grant_data_catalogs(ctx, sp):
     ctx["READ_REFUSED"] = [sql for sql in grants if sql in failed]
     _revoke_dropped_catalogs(ctx, sp, targets)
     if failed:
-        print(f"  Refused on {_plural(len(failed), 'catalog', 'catalogs')}, first reason: {next(iter(failed.values()))[:160]}")
+        print(f"  Refused on {_plural(len(failed), 'catalog', 'catalogs')}, first reason: {next(iter(failed.values()))}")
         print("Permission Required: ask your admin to grant this permission:")
         for sql in ctx["READ_REFUSED"]:
             print(sql)
-        raise RuntimeError(f"Inspire's App cannot read {_plural(len(failed), 'data catalog')} you picked (first reason: {str(next(iter(failed.values())))[:160]}). "
+        raise RuntimeError(f"Inspire's App cannot read {_plural(len(failed), 'data catalog')} you picked (first reason: {str(next(iter(failed.values())))}). "
                            f"A catalog owner runs {'; '.join(ctx['READ_REFUSED'])}, "
                            "or you pick other catalogs in the data-catalog setting. "
                            "Inspire stopped before it deploys the new App version, so the App keeps its last working version. "
@@ -2050,7 +2059,7 @@ def _ensure_value_ledger(w, warehouse_id, catalog, schema):
     sql = f"CREATE TABLE IF NOT EXISTS {table} ({columns})"
     error = _grant_error(w, warehouse_id, sql)
     if error:
-        raise RuntimeError(f"The installer could not create the value ledger {table}: {error[:160]}. "
+        raise RuntimeError(f"The installer could not create the value ledger {table}: {error}. "
                            "Run this installer again once the schema is writable for you.")
 
 
@@ -2183,7 +2192,7 @@ def grant_model_access(api, w, sp, notebook_text, gateway_get=None):
             resp = api("PATCH", f"/api/2.0/permissions/serving-endpoints/{endpoint_id}",
                        {"access_control_list": [{"service_principal_name": sp, "permission_level": "CAN_QUERY"}]})
             lines.append(f"  {name}: CAN_QUERY for the App's service principal ✅" if resp.status_code == 200
-                         else f"  ⚠️ {name}: CAN_QUERY not granted ({resp.status_code} {resp.text[:100]}); the App shows Permission Required until an admin grants it")
+                         else f"  ⚠️ {name}: CAN_QUERY not granted ({resp.status_code} {_api_message(resp)}); the App shows Permission Required until an admin grants it")
         else:
             lines.append(_grant_system_model(api, sp, name))
     if any("admin action" in line or "Permission Required" in line for line in lines):
@@ -2257,9 +2266,9 @@ def _grant_system_model(api, sp, name, service=None):
     command = f"databricks grants update model_service {service} --json '{{\"changes\": [{{\"principal\": \"{sp}\", \"add\": [\"EXECUTE\"]}}]}}'"
     if name == service:
         admin = " ".join([f"GRANT EXECUTE ON MODEL {service} TO `{sp}`;"] + [f"{sql} `{sp}`;" for *_x, sql in UNITY_USAGE_GRANTS])
-        return (f"  ⚠️ {name}: EXECUTE on {service} not granted ({resp.status_code} {resp.text[:100]}); "
+        return (f"  ⚠️ {name}: EXECUTE on {service} not granted ({resp.status_code} {_api_message(resp)}); "
                 f"Permission Required: a metastore admin runs {admin} Account users hold EXECUTE on system.ai models by default, so the App may be covered already.")
-    return (f"  ⚠️ {name}: EXECUTE on {service} not granted ({resp.status_code} {resp.text[:100]}); "
+    return (f"  ⚠️ {name}: EXECUTE on {service} not granted ({resp.status_code} {_api_message(resp)}); "
             f"Permission Required: a metastore admin runs `{command}`. Account users already hold EXECUTE on system.ai models by default, "
             "so the App may be covered already.")
 
@@ -2268,9 +2277,9 @@ def step_grant_permissions(ctx):
     users = ctx["api"]("PATCH", f"/api/2.0/permissions/sql/warehouses/{ctx['WAREHOUSE_ID']}",
                        {"access_control_list": [{"group_name": "users", "permission_level": "CAN_USE"}]})
     print(f"  CAN_USE on the warehouse for the users group, so every person who opens the App can run its queries: "
-          f"{'✅' if users.status_code == 200 else '⚠️ ' + users.text[:100]}")
+          f"{'✅' if users.status_code == 200 else '⚠️ ' + _api_message(users)}")
     if users.status_code != 200:
-        GRANTS_FAILED["Compute → SQL Warehouses → Permissions: give the users group Can use"] = users.text[:160]
+        GRANTS_FAILED["Compute → SQL Warehouses → Permissions: give the users group Can use"] = _api_message(users)
     _grant_builder(ctx)
     if ctx.get("SCHEMA_MODE"):
         return _schema_mode_access(ctx)
@@ -2290,7 +2299,7 @@ def step_grant_permissions(ctx):
         )
         print(
             "  CAN_MANAGE on warehouse, so Implement can attach it to the Apps it creates: "
-            f"{'✅' if resp.status_code == 200 else '⚠️ ' + resp.text[:100]}"
+            f"{'✅' if resp.status_code == 200 else '⚠️ ' + _api_message(resp)}"
         )
         visible, owners = set(ctx["available_catalogs"]), {}
         try:
@@ -2326,10 +2335,10 @@ def step_grant_permissions(ctx):
         ledger_failed = [failed[sql] for sql in _value_ledger_grants(sp, catalog, schema) if sql in failed]
         if ledger_failed:
             raise RuntimeError(f"The installer could not let {sp} read and change the value ledger {_value_ledger(catalog, schema)}: "
-                               f"{ledger_failed[0][:160]}. A catalog owner can run the GRANT, then run this installer again.")
+                               f"{ledger_failed[0]}. A catalog owner can run the GRANT, then run this installer again.")
         if lakebase_ready and lakebase_sql in failed:
             ctx["LAKEBASE_NOTE"] = (f"{sp} cannot use the catalog `{lakebase['catalog']}`, because {lakebase_sql} failed "
-                                    f"({str(failed[lakebase_sql])[:160]}). Its owner can run that grant, or run this installer again; {LAKEBASE_DELTA}")
+                                    f"({str(failed[lakebase_sql])}). Its owner can run that grant, or run this installer again; {LAKEBASE_DELTA}")
             print(f"  ⚠️ {ctx['LAKEBASE_NOTE']}")
 
         print(f"  {_catalog_access_for_new_apps(ctx, sp)}")
@@ -2351,7 +2360,7 @@ def step_grant_permissions(ctx):
         _grant_data_catalogs(ctx, sp)
         blocking = _blocking_read_grants(failed)
         if blocking:
-            shown = "; ".join(f"{sql}: {str(error)[:160]}" for sql, error in blocking.items())
+            shown = "; ".join(f"{sql}: {str(error)}" for sql, error in blocking.items())
             raise RuntimeError(f"{sp} could not be given read access to {_plural(len(blocking), 'grant')}: {shown}. "
                                "Inspire stopped before it deploys the new App version, so the App keeps its last working version. "
                                "A catalog owner can run the grant, then run this installer again.")
@@ -2440,7 +2449,7 @@ def _app_users_access(api, app_name):
             words = " ".join(str(body.get(k)) for k in ("error_code", "message") if isinstance(body, dict) and body.get(k))
         except Exception:
             words = ""
-        error = _error_words(words or f"HTTP {resp.status_code} {resp.text[:160]}")
+        error = _error_words(words or f"HTTP {resp.status_code} {_api_message(resp)}")
     except Exception as exc:
         error = _error_words(exc)
     return f"⚠️ Workspace users cannot open the App {app_name} yet ({error}). {manual}"
@@ -2453,7 +2462,7 @@ def _assets_folder_access(api, assets_path, sp, assets_parent=ASSETS_PARENT):
     found = api("GET", f"/api/2.0/workspace/get-status?path={folder}")
     object_id = found.json().get("object_id") if found.status_code == 200 else None
     if not object_id:
-        return (f"⚠️ Could not find {folder} ({found.text[:160]}), so runs may not read the Inspire assets. "
+        return (f"⚠️ Could not find {folder} ({_api_message(found)}), so runs may not read the Inspire assets. "
                 f"A workspace admin can give {sp} and the users group Can Read on that folder")
     resp = api(
         "PATCH",
@@ -2463,7 +2472,7 @@ def _assets_folder_access(api, assets_path, sp, assets_parent=ASSETS_PARENT):
     )
     if resp.status_code == 200:
         return f"CAN_READ on {folder} for {sp} and the users group, so every run reads the Inspire assets: ✅"
-    return (f"⚠️ Runs may not read the Inspire assets in {folder} yet ({resp.text[:160]}). "
+    return (f"⚠️ Runs may not read the Inspire assets in {folder} yet ({_api_message(resp)}). "
             f"A workspace admin can give {sp} and the users group Can Read on that folder")
 
 
@@ -2671,7 +2680,7 @@ def _create_catalog(ctx):
         fail = _error_words(exc)
     if fail:
         raise RuntimeError(f"Nothing was replaced: the installed Inspire App and its service principal are untouched. Catalog `{INSPIRE_CATALOG}` "
-                           f"could not be created. Databricks said: {fail[:300]}. Pick an existing catalog in {W_CAT}, "
+                           f"could not be created. Databricks said: {fail}. Pick an existing catalog in {W_CAT}, "
                            "or ask a metastore admin to set a default storage location.")
     print(f"  Created catalog `{INSPIRE_CATALOG}`")
 
@@ -2685,7 +2694,7 @@ def step_preflight(ctx):
     if found.status_code == 200:
         perm = api("GET", f"/api/2.0/permissions/apps/{app_name}")
         if perm.status_code != 200:
-            problems.append(f"You cannot manage the App {app_name} ({perm.status_code} {perm.text[:160]}). "
+            problems.append(f"You cannot manage the App {app_name} ({perm.status_code} {_api_message(perm)}). "
                             "Its owner can give you Can Manage on it.")
         else:
             other = _other_app_problem(api, app_name, found.json() or {})
@@ -2694,16 +2703,16 @@ def step_preflight(ctx):
     elif found.status_code == 404:
         listed = api("GET", "/api/2.0/apps?page_size=1")
         if listed.status_code != 200:
-            problems.append(f"You cannot create Databricks Apps here ({listed.status_code} {listed.text[:160]}). "
+            problems.append(f"You cannot create Databricks Apps here ({listed.status_code} {_api_message(listed)}). "
                             "A workspace admin can let you use Apps.")
     else:
-        problems.append(f"The App {app_name} could not be read ({found.status_code} {found.text[:160]}).")
+        problems.append(f"The App {app_name} could not be read ({found.status_code} {_api_message(found)}).")
     try:
         stmt = _wait_statement(w, w.statement_execution.execute_statement(
             warehouse_id=ctx["WAREHOUSE_ID"], statement="SELECT 1", wait_timeout="30s"))
         if not (stmt.status and stmt.status.state == StatementState.SUCCEEDED):
             detail = stmt.status.error.message if stmt.status and stmt.status.error else str(stmt.status)
-            problems.append(f"The SQL warehouse {ctx['WAREHOUSE_NAME']} does not run a query for you ({str(detail)[:160]}). "
+            problems.append(f"The SQL warehouse {ctx['WAREHOUSE_NAME']} does not run a query for you ({str(detail)}). "
                             "You need Can Use on it.")
     except Exception as exc:
         problems.append(f"The SQL warehouse {ctx['WAREHOUSE_NAME']} does not run a query for you ({_error_words(exc)}). "
@@ -2728,7 +2737,7 @@ def step_preflight(ctx):
                    if not problems else ()):
         made = api("POST", "/api/2.0/workspace/mkdirs", {"path": folder})
         if made.status_code != 200:
-            problems.append(f"You cannot write the workspace folder {folder} ({made.status_code} {made.text[:160]}). "
+            problems.append(f"You cannot write the workspace folder {folder} ({made.status_code} {_api_message(made)}). "
                             "A workspace admin can give you Can Manage on it.")
     if problems:
         raise RuntimeError("Nothing was replaced: the installed Inspire App and its service principal are untouched. "
