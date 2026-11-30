@@ -9823,11 +9823,12 @@ class DataLoader:
                  max_parallelism=10, schema_timeout_seconds=900, metadata_snapshot=""):
         self.spark = SparkSession.builder.getOrCreate()
         self.needs_access = []
-        if metadata_snapshot:
-            self._use_metadata_snapshot(metadata_snapshot)
+        self._snapshot = None
         self.max_parallelism = max_parallelism  # For parallel schema discovery and column loading
         self.schema_timeout_seconds = schema_timeout_seconds  # Timeout per schema query (15 minutes)
         self.logger = logger
+        if metadata_snapshot:
+            self._use_metadata_snapshot(metadata_snapshot)
         self.foreign_key_graph = defaultdict(list)
         self._metadata_lock = threading.RLock()
         self._table_columns = {}
@@ -10004,7 +10005,7 @@ class DataLoader:
         global INSPIRE_SNAPSHOT_TABLES
         with open(path, encoding="utf-8") as handle:
             snapshot = json.load(handle)
-        self.spark = SnapshotSpark(self.spark, snapshot)
+        self.spark, self._snapshot = SnapshotSpark(self.spark, snapshot), snapshot
         names = sorted({f"{row[0]}.{row[1]}.{row[2]}".lower() for views in snapshot["catalogs"].values()
                         for row in (views.get("tables") or {}).get("rows", [])})
         def readable(name):
@@ -10366,6 +10367,33 @@ class DataLoader:
                 self._load_tags(cat, sch, chunk)
         return loaded
 
+    def _snapshot_constraint_rows(self, cat, sch, names):
+        """REQ-593e: the primary- and foreign-key rows the SQL path joins in information_schema, joined here from the person's snapshot."""
+        def view(name):
+            body = next((v[name] for c, v in self._snapshot["catalogs"].items() if c.lower() == cat.lower() and name in v), None) or {"columns": [], "rows": []}
+            return [types.SimpleNamespace(**dict(zip([c[0] for c in body["columns"]], row))) for row in body["rows"]]
+        cid = lambda r: (r.constraint_catalog, r.constraint_schema, r.constraint_name)
+        kcus, rcs = view("key_column_usage"), {cid(r): r for r in view("referential_constraints")}
+        tcs = [r for r in view("table_constraints") if str(r.table_schema).lower() == sch.lower() and str(r.table_name).lower() in names]
+        pk, fk = [], []
+        for tc in tcs:
+            for k in sorted((k for k in kcus if cid(k) == cid(tc)), key=lambda k: k.ordinal_position):
+                if tc.constraint_type == "PRIMARY KEY":
+                    pk.append(types.SimpleNamespace(table_catalog=tc.table_catalog, table_schema=tc.table_schema, table_name=tc.table_name,
+                                                    column_name=k.column_name, ordinal_position=k.ordinal_position))
+                elif tc.constraint_type == "FOREIGN KEY" and cid(tc) in rcs:
+                    rc = rcs[cid(tc)]
+                    position = k.position_in_unique_constraint if k.position_in_unique_constraint is not None else k.ordinal_position
+                    ref = next((r for r in kcus if (r.constraint_catalog, r.constraint_schema, r.constraint_name) == (
+                        rc.unique_constraint_catalog, rc.unique_constraint_schema, rc.unique_constraint_name) and r.ordinal_position == position), None)
+                    fk.append(types.SimpleNamespace(
+                        table_catalog=k.table_catalog, table_schema=k.table_schema, table_name=k.table_name, column_name=k.column_name,
+                        ordinal_position=k.ordinal_position, constraint_name=tc.constraint_name, ref_constraint_catalog=rc.unique_constraint_catalog,
+                        ref_constraint_schema=rc.unique_constraint_schema, ref_constraint_name=rc.unique_constraint_name, ref_position=position,
+                        referenced_table_catalog=getattr(ref, "table_catalog", None), referenced_table_schema=getattr(ref, "table_schema", None),
+                        referenced_table_name=getattr(ref, "table_name", None), referenced_column_name=getattr(ref, "column_name", None)))
+        return pk, fk
+
     def _load_constraints(self, catalog, schema, tables):
         cat = inspire_normalize_identifier(str(catalog or ""))
         sch = inspire_normalize_identifier(str(schema or ""))
@@ -10379,7 +10407,8 @@ class DataLoader:
         in_sql, params = _sql_in_list_params(names, "t")
         params["schema"] = sch.lower()
         try:
-            pk_rows = _metadata_rows(
+            pk_rows, fk_rows = self._snapshot_constraint_rows(cat, sch, names) if self._snapshot else (None, None)
+            pk_rows = pk_rows if pk_rows is not None else _metadata_rows(
                 self.spark,
                 f"SELECT tc.table_catalog AS table_catalog, tc.table_schema AS table_schema, tc.table_name AS table_name, "
                 f"kcu.column_name AS column_name, kcu.ordinal_position AS ordinal_position "
@@ -10390,9 +10419,8 @@ class DataLoader:
                 f"WHERE tc.table_schema = :schema AND tc.table_name IN ({in_sql}) AND tc.constraint_type = 'PRIMARY KEY' "
                 f"ORDER BY tc.table_name, kcu.ordinal_position",
                 args=params, logger=self.logger, context=f"primary keys {cat}.{sch}")
-            fk_rows = None
             last_error = None
-            for ref_position in ("COALESCE(kcu.position_in_unique_constraint, kcu.ordinal_position)", "kcu.ordinal_position"):
+            for ref_position in ("COALESCE(kcu.position_in_unique_constraint, kcu.ordinal_position)", "kcu.ordinal_position") if fk_rows is None else ():
                 try:
                     fk_rows = _metadata_rows(
                         self.spark,
