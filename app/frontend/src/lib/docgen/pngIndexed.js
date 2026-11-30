@@ -6,7 +6,7 @@ import { unzlibSync, zlibSync } from 'fflate';
 const SIG = [137, 80, 78, 71, 13, 10, 26, 10];
 const u32 = (b, o) => ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
 
-// An 8-bit RGB or RGBA PNG to { w, h, rgb } (alpha is dropped: the page is drawn on white).
+// An 8-bit RGB or RGBA PNG to { w, h, rgb } (alpha is composited over white).
 export function decodePng(bytes) {
   if (SIG.some((v, i) => bytes[i] !== v)) throw new Error('Not a PNG.');
   let w = 0; let h = 0; let ch = 0; const idat = [];
@@ -30,7 +30,7 @@ export function decodePng(bytes) {
     }
   }
   const rgb = new Uint8Array(w * h * 3);
-  for (let i = 0, j = 0; i < px.length; i += ch) { rgb[j++] = px[i]; rgb[j++] = px[i + 1]; rgb[j++] = px[i + 2]; }
+  for (let i = 0, j = 0; i < px.length; i += ch) { const a = ch === 4 ? px[i + 3] : 255; for (let k = 0; k < 3; k++) rgb[j++] = Math.round((px[i + k] * a + 255 * (255 - a)) / 255); } // over white: a transparent pixel is (0,0,0,0), which would print black
   return { w, h, rgb };
 }
 
