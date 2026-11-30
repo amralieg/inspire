@@ -102,9 +102,9 @@ function createRunPlans(deps) {
   const LEDGER_MEMO_MS = 5 * 60 * 1000;
   const ledgerMissing = new Map();
 
-  const sql = async (ctx, owner, statement, parameters) => {
+  const sql = async (ctx, owner, statement, parameters, options) => {
     const req = ctx.reqFor(owner || null);
-    return deps.executeSql(req.dbHost, req.dbToken, ctx.warehouseId, statement, parameters);
+    return deps.executeSql(req.dbHost, req.dbToken, ctx.warehouseId, statement, parameters, options);
   };
   async function ensure(ctx) {
     const table = tableOf(ctx.inspireDatabase);
@@ -114,7 +114,7 @@ function createRunPlans(deps) {
   }
   async function rows(ctx) {
     try {
-      const got = deps.sqlResultToObjects(await sql(ctx, null, `SELECT plan_id, session_id, plan_json, status, job_run_id, updated_at, owner, launch_json FROM ${tableOf(ctx.inspireDatabase)}`));
+      const got = deps.sqlResultToObjects(await sql(ctx, null, `SELECT plan_id, session_id, plan_json, status, job_run_id, updated_at, owner, launch_json FROM ${tableOf(ctx.inspireDatabase)}`, null, { quietMissing: true }));
       return got.map((r) => {
         let plan = {};
         try { plan = parseExactJson(r.plan_json); } catch (_) { /* a row whose plan cannot be read keeps its status and is sorted last */ }
