@@ -514,8 +514,10 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
     ...catalogs.filter((c) => accessNeedOf(c).includes('inspire')).map((c) => c.name),
     ...schemas.filter((s) => accessNeedOf(s).includes('inspire')).map((s) => s.full_name),
   ]), [catalogs, schemas]);
-  const scope = useMemo(() => pickedScope(selectedCatalogs, selectedSchemas.filter((s) => !inspireBlocked.has(s)), selectedTables, wholeCatalogs.filter((c) => !inspireBlocked.has(c))),
-    [selectedCatalogs, selectedSchemas, selectedTables, wholeCatalogs, inspireBlocked]);
+  // RC5-DIS-08: the wizard's grid picks (catalog, catalog.schema, catalog.schema.table) are the scope Data Management expands to tables.
+  const gridPicks = (n, own) => (Array.isArray(wiz?.chosen) ? wiz.chosen.filter((x) => x.split('.').length === n) : own);
+  const scope = useMemo(() => pickedScope(Array.isArray(wiz?.chosen) ? [...new Set(wiz.chosen.map((x) => x.split('.')[0]))] : selectedCatalogs, gridPicks(2, selectedSchemas).filter((s) => !inspireBlocked.has(s)), gridPicks(3, selectedTables), gridPicks(1, wholeCatalogs).filter((c) => !inspireBlocked.has(c))),
+    [selectedCatalogs, selectedSchemas, selectedTables, wholeCatalogs, inspireBlocked, wiz?.chosen]); // eslint-disable-line react-hooks/exhaustive-deps
   const scopeTables = useMemo(() => (Array.isArray(wiz?.chosen) ? wiz.chosen.filter((n) => n.split('.').length === 3) : pickedTableNames(tableScopes, scope)), [tableScopes, scope, wiz?.chosen]);
   // The label is off whenever no picked table has a Row Group. The state follows that rule, and the typed text is kept for when a group comes back.
   useEffect(() => {
