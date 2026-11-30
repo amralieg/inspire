@@ -48,7 +48,7 @@ function fakeWarehouse(state) {
       }
       return { columns: ANSWER_COLUMNS, rows: [...latest.values()] };
     }
-    if ((sql.includes('ORDER BY create_at DESC') || sql.includes('business_rank'))) return { columns: ['session_id', 'business_name', 'create_at'], rows: state.sessions };
+    if ((sql.includes('ORDER BY create_at DESC') || sql.includes('business_rank'))) return { columns: ['session_id', 'business_name', 'create_at', 'business_rank'], rows: state.sessions };
     if (sql.includes('primary_table FROM')) return { columns: ['id', 'primary_table'], rows: state.useCases.map((id) => [id, state.noTable.includes(id) ? '' : 'c.s.orders']) };
     if (sql.includes('SELECT id, business_domain')) return { columns: ['id', 'business_domain', 'value_estimate'], rows: state.useCases.map((id) => [id, 'D', null]) };
     if (sql.includes('PARTITION BY use_case_id ORDER BY spec_version')) return { columns: ['use_case_id', 'spec'], rows: state.useCases.includes('C') ? [['C', JSON.stringify(RULE)]] : [] };
@@ -133,11 +133,15 @@ test('all runs: one row per run and all.totals is their sum', async () => {
   assert.ok(!body.truncated);
 });
 
-test('more sessions than the cap sets truncated and reads only the cap', async () => {
-  set({ useCases: ['A'], sessions: Array.from({ length: CAP + 1 }, (_, i) => [String(100 + i), `R${i}`, '2026-11-01']) });
+// RC6-SET-02 (T-SET-06): the runs list stays at the cap, but the all-runs total counts the latest run of every business, however many runs there are.
+test('more sessions than the list cap: the runs list is the cap, the total counts the latest run of every business', async () => {
+  const sessions = Array.from({ length: CAP + 3 }, (_, i) => [String(100 + i), `R${i}`, '2026-11-01', i === 1 ? 2 : 1]);  // R1 is an older run of a business
+  set({ useCases: ['A'], sessions, answersBySession: Object.fromEntries(sessions.map(([sid], i) => [sid, [saved('A', 1, (i + 1) * 1e6, { calculated: true })]])) });
   const { body } = await get(`/api/inspire/value/totals?${QUERY}`);
-  assert.equal(body.truncated, true);
+  assert.ok(!body.truncated);
   assert.equal(body.runs.length, CAP);
+  const every = sessions.reduce((sum, _s, i) => sum + (i === 1 ? 0 : (i + 1) * 1e6), 0);
+  assert.equal(usd(body.all.totals).amount, every);
 });
 
 test('a first-run database (no session table) answers 200 with no runs and first_run, never the SQL error', async () => {

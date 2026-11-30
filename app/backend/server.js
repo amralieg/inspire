@@ -72,7 +72,7 @@ const { registerScopeAssignRoute } = require('./lib/scopeAssign');
 const { registerScopeClassifyRoute } = require('./lib/scopeClassify');
 const { registerCandidateRoutes } = require('./lib/candidateRoutes');
 const { createLabelProgress, registerLabelProgressRoute } = require('./lib/labelProgress');
-const { loadSessionList, loadSessionOverviews, sessionListCap, SESSION_LIST_CAP } = require('./lib/reviewFigures');
+const { loadSessionList, loadSessionOverviews, sessionListCap, SESSION_LIST_CAP, PORTFOLIO_RUN_CAP } = require('./lib/reviewFigures');
 const { LIVE_STEP_STATUSES, liveDomainsOf, liveUseCasesOf } = require('../frontend/src/lib/liveUseCases.js');
 const { isInspireOwnName, isInspireOwnSchema } = require('../frontend/src/lib/inspireOwnObjects.js');
 const { executiveSummaryOf, parseResultsJson, runResultsStatement } = require('./lib/runSummary');
@@ -3276,15 +3276,20 @@ async function totalsOfSession(req, warehouse_id, parsedDb, sid, rows = null) {
 // FX-34 (W16 D2/D3/D9): the run value of every run the Start list shows and of all of them, computed once by valueTotals. /value/totals,
 // /value/estimates answers from here too, so the Start banner, bars and cards never disagree.
 async function runValuesOf(req, warehouse_id, parsedDb) {
-  const { rows, truncated, first_run } = await visibleSessionList(req, warehouse_id, parsedDb);
-  const sessions = rows.slice(0, SESSION_LIST_CAP).filter((row) => !invalidSessionId(row.session_id));
-  const sids = sessions.map((row) => String(row.session_id));
+  // RC6-SET-02: the runs list is the newest SESSION_LIST_CAP; the all-runs total counts the latest run of every business (rank 1) among every run.
+  const { rows, truncated, first_run } = await visibleSessionList(req, warehouse_id, parsedDb, PORTFOLIO_RUN_CAP);
+  const valid = rows.filter((row) => !invalidSessionId(row.session_id));
+  const sessions = valid.slice(0, SESSION_LIST_CAP);
+  const counted = valid.filter((row) => !(row.business_rank > 1)).map((row) => String(row.session_id));
+  const sids = [...new Set([...sessions.map((row) => String(row.session_id)), ...counted])];
   const read = sids.length ? await valueRowsOf(req, warehouse_id, parsedDb, sids) : null;
   const answers = await Promise.all(sids.map((sid) => totalsOfSession(req, warehouse_id, parsedDb, sid, splitBySession(read, sid))));
   const values = answers.map((a) => VT.runValueOf(a.use_cases, a.review));
-  const runs = sessions.map((row, i) => ({ session_id: String(row.session_id), name: row.business_name || '', created_at: row.create_at ?? null,
-    ...values[i], run_value: values[i] }));
-  return { runs, all: VT.mergedRunValueOf(answers.map((a) => a.use_cases)), truncated, first_run, byRun: Object.fromEntries(sids.map((sid, i) => [sid, values[i]])), answers, sids };
+  const at = (sid) => sids.indexOf(String(sid));
+  const runs = sessions.map((row) => ({ session_id: String(row.session_id), name: row.business_name || '', created_at: row.create_at ?? null,
+    ...values[at(row.session_id)], run_value: values[at(row.session_id)] }));
+  return { runs, all: VT.mergedRunValueOf(counted.map((sid) => answers[at(sid)].use_cases)), truncated, first_run,
+    byRun: Object.fromEntries(sessions.map((row) => [String(row.session_id), values[at(row.session_id)]])), answers, sids };
 }
 
 app.get('/api/inspire/value/totals', requireToken, async (req, res) => {
