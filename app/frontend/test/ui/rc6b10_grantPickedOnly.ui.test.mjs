@@ -29,7 +29,7 @@ test('RC6-B-10: the missing grant of one catalog lists that catalog only, one it
     await idle(page);
     await page.locator('[data-catalog-partial="cat007"] button').click();
     await page.locator('[data-permission-dialog]').waitFor({ timeout: 20000 });
-    await page.locator('[data-permission-advanced] summary').click();
+    await page.locator('[data-permission-advanced] > summary').click();
     const shown = await page.locator('[data-permission-statements]').allInnerTexts();
     const all = shown.join('\n');
     assert.match(all, /GRANT SELECT ON CATALOG `cat007`/);

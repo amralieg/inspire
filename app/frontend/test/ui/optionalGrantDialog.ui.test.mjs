@@ -55,6 +55,8 @@ test('an optional Lakebase grant opens Permission Required labelled optional, wi
     const text = await dialog.innerText();
     assert.match(text, /Optional: pages load faster once your admin runs this\./, 'the optional grant says it is optional');
     assert.doesNotMatch(text, /Ask your admin to grant this permission/, 'an optional grant is not presented as one the person must act on');
+    // REQ-313: Copy sits under Advanced; open it so the button is reachable.
+    await dialog.locator('details[data-permission-advanced=""]').evaluate((el) => { el.open = true; });
     assert.ok(await dialog.getByRole('button', { name: 'Copy', exact: true }).count(), 'the dialog keeps its Copy button');
     // Every dialog on the page is the optional one, so none of them says a grant is needed first.
     const all = await page.locator('[data-permission-dialog=""]').allInnerTexts();
