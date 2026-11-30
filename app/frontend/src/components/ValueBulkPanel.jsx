@@ -79,7 +79,7 @@ export default function ValueBulkPanel({ onEdit }) {
               {r.state === 'working' && <Loader2 size={14} className="me-1 inline motion-safe:animate-spin" aria-hidden />}
               {LABELS[r.state] || ''}
             </span>
-            {r.state === 'done' && reviewLineOf(r.review) && <span dir="auto" data-value-review="" className="basis-full text-[12px] text-text-secondary">{reviewLineOf(r.review)}</span>}
+            {r.state === 'done' && reviewLineOf(r.review, r.yearly?.total) && <span dir="auto" data-value-review="" className="basis-full text-[12px] text-text-secondary">{reviewLineOf(r.review, r.yearly?.total)}</span>}
           </li>
         ))}
       </ul>

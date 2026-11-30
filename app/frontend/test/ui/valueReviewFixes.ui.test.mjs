@@ -52,7 +52,9 @@ test('S2b: an approved plan, and a plan with no review (older server), are saved
 test('S3 (REQ-472 c): a card whose saved value carries a review shows the review line; a card with no saved value shows none', async () => {
   const plan = { ...PLAN, review: { approved: true, model: 'm1', reason: 'fits the business size', amount: 1000, anchor: null, tuned: false } };
   const answers = { ...initialAnswers(plan), calculated: true, plan };
-  const saved = { version: 1, answers, yearly: fakeYearly({ plan, answers }, { calculated: true }) };
+  const yearly = fakeYearly({ plan, answers }, { calculated: true });
+  plan.review.amount = yearly.total.amount; // RC2-W4-09: a review of the shown value keeps its prose; fixture value only
+  const saved = { version: 1, answers, yearly };
   const { ui, card, page } = await openCard(mountWizard({ saved }));
   try {
     // REQ-511: the review line lives in the reader (the full card), not the row.

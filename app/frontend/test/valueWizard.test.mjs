@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { sliderRange } from '../src/lib/valueWizard.js';
+import { sliderRange, reviewLineOf } from '../src/lib/valueWizard.js';
 
 test('slider ranges: pct 0-100 step 1; hours max(8, 3x) step 0.25; count max(10, 3x) step 1; money 3x rounded', () => {
   assert.deepEqual(sliderRange('pct', 60), { min: 0, max: 100, step: 1 });
@@ -30,4 +30,15 @@ test('no value formula lives in the browser wizard files', () => {
     assert.doesNotMatch(src, /\/\s*100\b/, `${f} divides by 100`);
     assert.doesNotMatch(src, /\bAMOUNTS\b/, f);
   }
+});
+
+test('RC2-W4-09: the review line never quotes a figure other than the value shown; the reviewed figure and the shown figure both come from the records', () => {
+  const total = { unit: 'USD', amount: 326800 };
+  const review = { approved: true, reason: 'About 537.6k of the value is finance time saved', amount: 600000 };
+  const line = reviewLineOf(review, total);
+  assert.doesNotMatch(line, /537\.6k/);
+  assert.match(line, /\$600K/);
+  assert.match(line, /\$326\.8K/);
+  assert.equal(reviewLineOf({ ...review, amount: 327000 }, total), 'Reviewed by Databricks AI: About 537.6k of the value is finance time saved');
+  assert.equal(reviewLineOf(review), 'Reviewed by Databricks AI: About 537.6k of the value is finance time saved');
 });

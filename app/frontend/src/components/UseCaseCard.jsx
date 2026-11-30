@@ -144,7 +144,7 @@ function UseCaseCardBody({
                 {!savedValue && !(showsCalculate && estimate?.status === 'set_rule') && <ValueEstimateLine uc={u} estimate={estimate} onSetRule={onSetRule} className="mt-1" />}
                 <ValueHow yearly={yearly} onOpen={onEdit} />
                 {/* REQ-472 (c): the saved value's model review, the same line the dialog shows. */}
-                {yearly && reviewLineOf(valueReview) && <p role="note" dir="auto" data-value-review="" className="mt-1 text-[12px] text-text-secondary">{reviewLineOf(valueReview)}</p>}
+                {yearly && reviewLineOf(valueReview, yearly.total) && <p role="note" dir="auto" data-value-review="" className="mt-1 text-[12px] text-text-secondary">{reviewLineOf(valueReview, yearly.total)}</p>}
                 {useCaseValue && (
                   <ValueBadge atStake={useCaseValue.at_stake} saved={useCaseValue.saved} measured={useCaseValue.measured} className="mt-2" compact />
                 )}
