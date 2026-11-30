@@ -6,7 +6,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { closeBrowser, openUi, toDocuments, toView } from './uiSupport.mjs';
 import { REVIEW_RESULTS, REVIEW_SESSIONS, REVIEW_STATE } from './reviewFixtures.js';
-import { trackingIdOf } from '../../src/lib/useCaseFields.js';
 
 test.after(closeBrowser);
 
@@ -55,7 +54,8 @@ test('(1) a finished run with no strategy PDF listed: exactly one save, a strate
     const svg = strategyPagesSvg({ businessName: 'Acme', useCases, values: {}, summary: [], foundations: REVIEW_RESULTS.foundations }).join('\n');
     for (const n of NAMES) assert.ok(svg.includes(n), `${n} is in the document`);
     for (const o of [...OBJECTIVES, 'Other use cases']) assert.ok(svg.includes(o), `heading ${o}`);
-    assert.ok(useCases.every((u) => svg.includes(trackingIdOf(u))), 'every use case id appears');
+    // RC3-W4b-02/03 (T-DOC-13): the use case ids were listed only on the Shared data foundations page, which is removed; no table name is printed.
+    for (const t of ['s.orders', 's.customers', 's.stock', 'Orders and customers']) assert.ok(!svg.includes(t), `foundation ${t} is not in the strategy document`);
     assert.ok(/Databricks AI/.test(svg) || !/Genie Code/.test(svg), 'the product wording rule holds');
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
