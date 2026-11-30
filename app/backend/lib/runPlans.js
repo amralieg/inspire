@@ -60,7 +60,7 @@ function check(node, value, at, problems) {
   }
   return problems;
 }
-const validatePlan = (plan) => check(schema, plan, 'plan', []);
+const validatePlan = (plan) => { const problems = []; check(schema, plan, 'plan', problems); return problems; }; // check() may return push()'s count, so read the list
 
 // ---- the store ----------------------------------------------------------------------------------------------------------------------
 
