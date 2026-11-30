@@ -294,7 +294,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
       case 'business': return <SlotStep id="business" title="Which business is this for?" hint="Name the company or business unit. Load a saved profile to reuse earlier settings." setSlot={setSlot} />;
       case 'data': return (
         <>
-          <DataStep {...stepProps} />
+          <DataStep {...stepProps} setSlot={setSlot} />
           {draft.path === PATH_DISCOVER && <div className="mt-5"><WizardJoins tables={joinTables} joins={draft.joins} setJoins={setDraft} settings={settings} inspireDatabase={launchParams()['02_inspire_database']} /></div>}
         </>
       );

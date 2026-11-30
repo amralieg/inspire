@@ -47,3 +47,32 @@ test('REQ-593 W5/W6: the choose flow Data step is the Object | Access grid and i
     assert.match(String(made.launches[0].params['01_uc_metadata']), /^alpha/, 'the launch reads the grid ticks');
   } finally { await ui.close(); }
 });
+
+test('REQ-593 W6: the choose flow Data step shows the table-count guidance above the threshold and not below it (must-fail on 0c880e05e)', async () => {
+  const names = Array.from({ length: 11 }, (_v, i) => `t${String(i).padStart(2, '0')}`);
+  const state = { ...EMPTY, catalogs: ['main'], schemas: { main: ['s'] }, tables: { 'main.s': names }, columnsByTable: {}, statements: {}, primaryKeys: [] };
+  const ui = await openUi('choose', state, '');
+  const { page } = ui;
+  try {
+    await page.locator('[data-start-new]').first().click();
+    const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
+    await dialog.waitFor({ timeout: 15000 });
+    await dialog.locator('[data-wiz-path="discover"]').click();
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-step="kind"] [data-wiz-kind="choose"]').click();
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-step="business"]').getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Example Co');
+    await next(dialog).click();
+    const data = dialog.locator('[data-wiz-step="data"]');
+    await data.getByRole('button', { name: 'Expand main', exact: true }).click();
+    await data.getByRole('button', { name: 'Expand main.s', exact: true }).click();
+    const warn = data.getByRole('status').filter({ hasText: /will likely take longer/ });
+    for (const t of names.slice(0, 10)) await data.getByRole('checkbox', { name: `main.s.${t}`, exact: true }).check();
+    assert.equal(await warn.count(), 0, 'ten tables: no guidance');
+    await data.getByRole('checkbox', { name: `main.s.${names[10]}`, exact: true }).check();
+    await until(async () => (await warn.count()) === 1, 'eleven tables: the guidance shows in the Data step', 10000);
+    assert.match(await warn.innerText(), /11 tables/);
+    await data.getByRole('checkbox', { name: `main.s.${names[10]}`, exact: true }).uncheck();
+    await until(async () => (await warn.count()) === 0, 'back to ten: the guidance is gone', 10000);
+  } finally { await ui.close(); }
+});

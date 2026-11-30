@@ -1131,11 +1131,12 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
 
   const tableSelectionWarning = useMemo(() => {
     const longer = 'so this run will likely take longer.';
-    if (scope.tables.length > TABLE_SELECTION_WARN_THRESHOLD) {
+    const picked = Array.isArray(wiz?.chosen) ? scopeTables.length : scope.tables.length; // the choose flow counts the grid's ticks
+    if (picked > TABLE_SELECTION_WARN_THRESHOLD) {
       return {
         show: true,
-        heading: `You selected ${scope.tables.length} tables, ${longer}`,
-        tableCount: scope.tables.length,
+        heading: `You selected ${picked} tables, ${longer}`,
+        tableCount: picked,
         scope: 'tables',
       };
     }
@@ -1164,7 +1165,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
       };
     }
     return { show: false };
-  }, [scope, tables, loadingTables]);
+  }, [scope, scopeTables, wiz?.chosen, tables, loadingTables]);
 
   /** Shown in the page `<h1>` — updates after a short typing pause or immediately on blur (“finished writing”). */
   const [headlineBusiness, setHeadlineBusiness] = useState('');
@@ -1813,7 +1814,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   ) : null;
   const wizParts = {
     business: nameField,
-    data: null,
+    data: selectionWarning,
     goals: <>{instructionsField}{prioritiesField}{domainsField}{strategyBlock}</>,
     settings: (
       <>
