@@ -5,7 +5,7 @@ import { displayId } from '../../shared/useCaseId.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { agentPdfPages } from '../src/lib/docgen/agentPdf.js';
+import { agentPdfPages, buildAgentPdf } from '../src/lib/docgen/agentPdf.js';
 import { buildAgentModel } from '../src/lib/docgen/agentModel.js';
 import { strategyPagesSvg } from '../src/lib/strategyDoc.js';
 import { moneyText } from '../src/lib/valueWizard.js';
@@ -140,4 +140,15 @@ test('(e) Generate docs (the pdf kind) and the strategy document use the agent P
   assert.ok(svgs.every((s) => typeof s === 'string' && s.includes('<foreignObject')), 'strategy pages are agent PDF pages');
   assert.ok(all.includes('class="uc') && all.includes('Value at stake per year'), 'strategy pages carry the agent use case card with value');
   for (const uc of UCS) assert.ok(all.includes(displayId(uc.No)) && all.includes(uc.Name), `${uc.No} is in the strategy document`);
+});
+
+test('(DOC-01) the raster PDF carries an invisible text layer: headings and body text are text, in reading order', async () => {
+  const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64').toString('base64');
+  const rasterize = async (svg, scale) => ({ dataUrl: `data:image/jpeg;base64,${jpeg}`, type: 'image/jpeg', width: Math.round(794 * scale), height: Math.round(1123 * scale) });
+  const bytes = await buildAgentPdf(ARGS, rasterize, { layout: null });
+  const s = Buffer.from(bytes).toString('latin1');
+  assert.ok(/ 3 Tr /.test(s) && /\/BaseFont \/Helvetica/.test(s), 'invisible text render mode and a font');
+  const at = (t) => s.indexOf(t);
+  assert.ok(at('(Executive Summary) Tj') > 0, 'the page heading is text');
+  assert.ok(at(`(${SUMMARY[0]}`) > at('(Executive Summary) Tj'), 'the body sentence is text, after its heading');
 });

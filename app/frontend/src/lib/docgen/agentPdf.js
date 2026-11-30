@@ -1036,6 +1036,11 @@ export const agentPdfSvgs = (args) => agentPdfPages(args).map((p) => p.svg);
 // to keep memory low, then jsPDF. rasterize is generateDocs.svgToPng (passed in, so this module stays free of the DOM and of a circular import).
 // C28 (REQ-566): a page is 794 CSS px = 595.5 pt wide, so 200 DPI needs 2.78 raster px per pt = a scale of 2.084; pdfFromImages places each page at its
 // natural size (raster / scale), so the DPI is real and not the 96 the raster size alone gave.
+// DOC-01: the text a page's XHTML holds, one line per block, in reading order (the invisible text layer of the raster PDF).
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+export const pageTextLines = (svg) => svg.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<\/(p|h\d|li|div|tr|td|th|article|section|figcaption|text)>|<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '')
+  .replace(/&(#x?[0-9a-f]+|\w+);/gi, (a, e) => (e[0] === '#' ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENTITIES[e] ?? a))
+  .split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
 export const PDF_RASTER = { scale: 2.1, type: 'image/jpeg', quality: 0.5 };
 // C33 (REQ-560): /api/inspire/docs/save takes at most 8 MiB (backend/lib/docFiles.js DOC_MAX_BYTES). A 200 DPI page is about 85 KB, so the PDF of
 // 20 or more use cases was refused ("The file is over 8 MB", 40 use cases of a 168 use case run).
@@ -1050,7 +1055,7 @@ export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES,
   const { pdfFromImages, pdfFromVectorPages } = await import('./pdfDoc.js');
   const images = [];
   for (const svg of svgs) images.push(await rasterPage(rasterize, svg, PDF_RASTER.scale, PDF_RASTER));
-  const raster = await pdfFromImages(images, PDF_RASTER.scale);
+  const raster = await pdfFromImages(images, PDF_RASTER.scale, svgs.map(pageTextLines));
   if (raster.length <= maxBytes) return raster;
   let vector = null;
   if (layout && !m.rtl) {
