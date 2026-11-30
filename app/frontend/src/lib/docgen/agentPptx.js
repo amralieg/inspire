@@ -190,7 +190,7 @@ function summary(d, m) {
   d.rect(s, 0.6, CT, 8.35, CB - CT, C.sand, { radius: 0.14 });
   d.rect(s, 0.6, CT, 0.1, CB - CT, C.teal);
   const first = m.executive.slice(0, 2).map((p) => W_(p, 22));
-  d.text(s, 0.95, CT + 0.2, 7.75, CB - CT - 0.4, first, { size: 22, spacing: 10, anchor: 'middle' });
+  d.text(s, 0.95, CT + 0.2, 7.75, CB - CT - 0.4, first, { size: 22, spacing: 10 });
   d.grid([9.2, CT, 3.53, CB - CT], m.headline.length, 1, 0.15, (i, x, y, w, h) => d.tile(s, x, y, w, h, m.headline[i][0], m.headline[i][1], { valueSize: 32 }));
 }
 
@@ -298,10 +298,9 @@ function useCaseInfo(d, m, v) {
   const s = d.new(std ? 'uc_card' : 'uc_info', v.title, { key: v.id });
   ucHead(d, s, v);
   const sol = v.narrative.find((n) => n[0] === 'solution')?.[2]; const why = v.narrative.find((n) => n[0] === 'statement')?.[2]; const ben = v.narrative.find((n) => n[0] === 'business_value')?.[2];
-  const score = v.metrics.find((x) => x[0] === 'inspire_score') || v.metrics[1];
-  const words = std ? 12 : 10;
+    const words = std ? 12 : 10;
   const parts = [['What', C.teal, 'gear6', W_(sol, words)], ['Why we do it', C.coral, 'lightningBolt', W_(why, words)], ['Benefit', C.green, 'upArrow', W_(ben, words)],
-    ['Value', C.gold, 'diamond', v.value.amount !== null ? v.value.text : d.ltr(score[2])]];
+    ['Value', C.gold, 'diamond', v.value.text]]; // no value: the card says so, never the score
   const bars = (v.value.projection || []).map((q) => parseMoney(q.likely)); const peak = Math.max(1, ...bars);
   d.grid([CM, CT, CW, CB - CT], 4, std ? 2 : 4, 0.25, (i, x, y, w, h) => {
     const [label, color, icon, body] = parts[i]; const last = i === 3;
@@ -310,7 +309,7 @@ function useCaseInfo(d, m, v) {
     const bx = std ? x + 0.3 : x + (w - 1.0) / 2;
     d.badge(s, bx, y + 0.3, 1.0, color, icon);
     d.text(s, std ? x + 1.55 : x + 0.2, std ? y + 0.3 : y + 1.4, std ? w - 1.75 : w - 0.4, std ? 1.0 : 0.5, label, { size: S.heading, color, bold: true, anchor: 'middle', align: std ? 'start' : 'center' });
-    const ty = std ? y + 1.5 : y + 2.0; const size = last ? 36 : std ? 20 : 16;
+    const ty = std ? y + 1.5 : y + 2.0; const size = last ? (v.value.amount === null ? 20 : 36) : std ? 20 : 16;
     d.text(s, x + 0.25, ty, w - 0.5, last && !std && bars.length ? 0.9 : y + h - ty - 0.2, body, { size, color: last ? C.teal : C.ink, bold: last, align: std ? 'start' : last ? 'center' : 'start', anchor: last ? 'middle' : 'top', ...(last ? { name: `story-hero:${v.value.amount}` } : {}) });
     if (last && !std) bars.forEach((n, k) => { const bh = Math.max(0.12, (h - 3.4) * (n / peak)); d.rect(s, x + 0.45 + k * ((w - 0.9) / 3), y + h - 0.3 - bh, (w - 0.9) / 3 - 0.12, bh, C.gold, { radius: 0.05 }); });
   });
@@ -323,7 +322,7 @@ function useCaseStory(d, m, v) {
   ucHead(d, s, v);
   const proj = val.projection; const shown = val.factors.slice(0, 3); const side = Boolean(val.story) || shown.length > 0;
   const LW = side ? 6.0 : CW; const RX = CM + LW + 0.25; const RW = W - CM - RX; const H = CB - CT; const sh = 2.2; // a box that has no content is not drawn; the others share the height
-  const heroH = proj.length ? sh : H; const dy = CT + sh + 0.2; const y0 = CT + (heroH - sh) / 2;
+  const heroH = proj.length ? sh : 3.4; const dy = CT + sh + 0.2; const y0 = CT + (heroH - sh) / 2;
   d.rect(s, CM, CT, LW, heroH, C.ice, { radius: 0.14 });
   d.rect(s, CM, CT, 0.09, heroH, C.teal);
   d.text(s, CM + 0.3, y0 + 0.05, LW - 0.5, 0.3, d.kicker(T('value_at_stake')), { color: C.teal_dark, bold: true });
@@ -445,7 +444,7 @@ function roadmap(d, m) {
   const s = d.new('roadmap', T('doc_roadmap'));
   d.header(s, T('doc_roadmap'));
   const steps = m.roadmap; const gap = 0.383;
-  d.grid([0.6, CT, 12.13, 3.7], steps.length, steps.length, gap, (i, x, y, w, h) => {
+  d.grid([0.6, CT, 12.13, 2.3], steps.length, steps.length, gap, (i, x, y, w, h) => {
     const accent = ACCENTS[i % 5];
     d.rect(s, x, y, w, h, C.sand, { radius: 0.14 });
     d.rect(s, x, y, w, 0.09, accent);
@@ -453,7 +452,7 @@ function roadmap(d, m) {
     d.text(s, x + 0.2, y + 1.0, w - 0.4, h - 1.2, steps[i][0], { size: 20, color: C.ink, bold: true }); // a step is its title: the step sentences would take the slide over its word budget
     if (i < steps.length - 1) s.addShape(d.rtl ? 'leftArrow' : 'rightArrow', { x: d.mx(x + w + 0.06, 0.26), y: y + h / 2, w: 0.26, h: 0.3, fill: { color: C.muted }, line: { type: 'none' } });
   });
-  const by = CT + 3.85;
+  const by = CT + 2.5;
   d.rect(s, 0.6, by, 12.13, CB - by, C.ice, { radius: 0.12 });
   d.rect(s, 0.6, by, 0.1, CB - by, C.teal);
   d.text(s, 0.95, by + 0.1, 11.55, CB - by - 0.2, W_(T('doc_closing_body'), 10), { size: 20, color: C.ink, anchor: 'middle' });
