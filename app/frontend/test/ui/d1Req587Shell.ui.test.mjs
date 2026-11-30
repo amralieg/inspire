@@ -348,7 +348,8 @@ test('RC3-W2b-04 / RC3-W1b-05: the Review Data row shows the table count, and a 
     await row.waitFor({ timeout: 15000 });
     assert.match(await row.innerText(), /Accessible/, 'the second look at the catalogs does not flip the answer');
     for (let i = 0; i < 3; i += 1) await next(dialog).click();
-    assert.match(await dialog.locator('[data-wiz-step="review"] dl').innerText(), /main: 100 tables/);
+    const dl = dialog.locator('[data-wiz-step="review"] dl');
+    await until(async () => /main: 100 tables/.test(await dl.innerText()), 'the Review Data row shows "main: 100 tables"');
   } finally { await ui.close(); }
 });
 
