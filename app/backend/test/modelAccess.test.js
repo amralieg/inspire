@@ -1,7 +1,7 @@
 // REQ-405: the App checks, before a run starts, that the run's identity can query a chat model, and names the grant when it cannot.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { modelAccessPermission, CANDIDATE_LIMIT } = require('../lib/modelAccess');
+const { modelAccessPermission, modelCheck, CANDIDATE_LIMIT } = require('../lib/modelAccess');
 
 const PRINCIPAL = '11111111-2222-3333-4444-555555555555';
 const chat = (name, id, state = { ready: 'READY' }) => ({ name, id, task: 'llm/v1/chat', state });
@@ -126,4 +126,17 @@ test('a refused foundation endpoint and a refused endpoint with an id are each n
   assert.ok(permission.steps.includes(`databricks api patch /api/2.0/permissions/serving-endpoints/id-gpt --json '{"access_control_list":[{"service_principal_name":"${PRINCIPAL}","permission_level":"CAN_QUERY"}]}'`));
   assert.ok(permission.steps.some((s) => s.includes('system.ai.claude-sonnet-4-6')));
   assert.ok(!permission.steps.join('\n').includes('undefined'));
+});
+
+// REQ-597 L1-2: a probe that threw is "could not check" (ok null), never a pass; no model the identity can call is ok false with one sentence.
+test('modelCheck: a thrown probe is ok null, a refusal from every model is ok false with the sentence, an answer is ok true', async () => {
+  const thrown = await modelCheck({ call: async () => { throw new Error('socket hang up'); }, principal: PRINCIPAL });
+  assert.equal(thrown.ok, null);
+  assert.equal(thrown.text, '');
+  const endpoints = [chat('databricks-claude-sonnet-4-6', 'id-46')];
+  const { call } = fakeCall({ listing: listed(endpoints), probes: { [invocations('databricks-claude-sonnet-4-6')]: 403 } });
+  const none = await modelCheck({ call, principal: PRINCIPAL });
+  assert.equal(none.ok, false);
+  assert.equal(none.text, 'Inspire cannot call any chat model: a metastore admin grants EXECUTE on the model to the App SP.');
+  assert.equal((await modelCheck({ call: fakeCall({ listing: listed(endpoints) }).call, principal: PRINCIPAL })).ok, true);
 });

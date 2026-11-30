@@ -38,7 +38,8 @@ test('the refusal for a person route with no sign-in names the route and the fix
   const body = P.noPersonTokenBody('POST /api/access-request');
   assert.equal(body.error, P.NO_PERSON_TOKEN);
   assert.match(body.error, /your own sign-in/);
-  assert.match(body.error, /re-run the Inspire installer/);
+  assert.match(body.error, /Ask an App manager to turn on user authorization\./); // REQ-597 L1-4
+  assert.doesNotMatch(body.error, /re-run the (Inspire )?installer/);
   assert.deepEqual(body.policy, { route: 'POST /api/access-request', identity: 'person', needs: P.IDENTITIES.person });
 });
 
