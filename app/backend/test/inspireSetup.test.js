@@ -889,6 +889,40 @@ test('the installer finds or creates one Inspire builder service principal, lets
   assert.equal(run.stdout.trim().split('\n').pop(), 'ok');
 });
 
+// REQ-593 L7i: the builder id reaches the deployed app.yaml only when the run_as grant went through; the account id comes from the notebook context tag.
+const RUNAS_GATE_PROBE = BUILDER_PROBE.split('for existing in')[0]
+  .replace('return types.SimpleNamespace(status_code=200, json=lambda: {"url": "https://app"}, text="")',
+           'return types.SimpleNamespace(status_code=(403 if (method == "PUT" and "rule-sets" in url and REFUSE[0]) else 200), json=lambda: {"url": "https://app"}, text="refused")')
+  .replace('written = []', 'written = []\nREFUSE = [False]')
+  .replace('wanted = {', 'wanted = {"_account_id", "_error_words", ')
+  .replace('ns = {"os": os,', 'tags = {"accountId": "TAGACC"}\nclass Opt:\n    def __init__(s, v): s.v = v\n    def get(s):\n        if s.v is None: raise ValueError("None.get")\n        return s.v\ndbutils = types.SimpleNamespace(notebook=types.SimpleNamespace(entry_point=types.SimpleNamespace(getDbutils=lambda: types.SimpleNamespace(notebook=lambda: types.SimpleNamespace(getContext=lambda: types.SimpleNamespace(tags=lambda: types.SimpleNamespace(get=lambda k: Opt(tags.get(k))))))))) \nns = {"dbutils": dbutils, "os": os,') + String.raw`
+cfg = lambda acc: types.SimpleNamespace(account_id=acc)
+os.environ.pop("DATABRICKS_ACCOUNT_ID", None)
+assert ns["_account_id"](types.SimpleNamespace(config=cfg(""))) == "TAGACC"
+assert ns["_account_id"](types.SimpleNamespace(config=cfg("CFG"))) == "CFG"
+tags.clear()
+os.environ["DATABRICKS_ACCOUNT_ID"] = "ENV"
+assert ns["_account_id"](types.SimpleNamespace(config=cfg(""))) == "ENV"
+del ns["dbutils"]
+assert ns["_account_id"](types.SimpleNamespace(config=cfg(""))) == "ENV", "no dbutils (tests) skips the tag"
+for refuse in (True, False):
+    REFUSE[0] = refuse
+    run(True)
+    env = written[-1][7] or {}
+    assert ("INSPIRE_BUILDER_SP_ID" in env) == (not refuse), (refuse, written)
+print("ok")
+`;
+
+test('the App env carries the builder id only when the run_as grant went through, and the account id is read from the notebook context tag (REQ-593)', (t) => {
+  if (spawnSync('python3', ['--version']).status !== 0) {
+    t.skip('python3 is not installed');
+    return;
+  }
+  const run = spawnSync('python3', ['-c', RUNAS_GATE_PROBE, INSTALLER], { encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr || run.stdout);
+  assert.equal(run.stdout.trim().split('\n').pop(), 'ok');
+});
+
 // REQ-593 L7e: the installer gives the builder what the build job needs, and a refusal warns without stopping the install.
 const BUILDER_GRANT_PROBE = String.raw`${INSTALLER_LOADER}
 import ast, os, sys, types
