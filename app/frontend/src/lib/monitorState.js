@@ -36,7 +36,8 @@ export function sessionCountsLine(sessions, now) {
   const done = list.filter(sessionSucceeded).length;
   const running = list.filter((s) => sessionStatus(s, now) === 'running').length;
   const quiet = list.filter((s) => sessionStatus(s, now) === 'quiet').length;
-  return [`${done} completed`, running && `${running} in progress`, quiet && `${quiet} with no news`].filter(Boolean).join(' · ');
+  const failed = list.filter(sessionFailed).length;
+  return [`${done} completed`, running && `${running} in progress`, quiet && `${quiet} with no news`, failed && `${failed} failed`].filter(Boolean).join(' · ');
 }
 
 export function quietLine(since, now) {

@@ -188,3 +188,27 @@ test('T-587-UI-11 (entry half): Match goes to Your use cases (paste, "N use case
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });
+
+// REQ-589 RC0-1-02: the launch endpoint answers { session_id, runs: [{ plan_id, status, job_run_id }] }; Start must hand that session and run to the shell, which opens the Monitor.
+test('RC0-1-02: Start passes the launch answer\'s session and job run id to the shell', async () => {
+  const served = (page) => page.addInitScript(() => {
+    window.__INSPIRE_RUN_PLAN_CLIENT__ = { launchPlan: async () => ({ session_id: '7', runs: [{ plan_id: 'p1', status: 'running', job_run_id: 99 }] }) };
+  });
+  const ui = await openUi('choose', EMPTY, '', { mount, init: served });
+  const { page } = ui;
+  try {
+    await page.locator('[data-start-new]').first().click();
+    const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
+    await dialog.waitFor({ timeout: 15000 });
+    await dialog.locator('[data-wiz-path="discover"]').click();
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-kind="find"]').click();
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-step="scope"]').getByPlaceholder(BUSINESS).fill('Example Co');
+    for (const id of ['tree', 'links', 'domains', 'runs']) { await next(dialog).click(); await dialog.locator(`[data-wiz-step="${id}"]`).waitFor(); }
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-start]').click();
+    await until(async () => (await page.locator('output[aria-label="Launched"]').innerText()) === '7:99', 'the shell is told session 7, run 99');
+    assert.deepEqual(errors(ui), []);
+  } finally { await ui.close(); }
+});
