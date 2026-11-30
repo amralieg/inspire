@@ -78,6 +78,7 @@ import ValueDisclaimer from '../components/ValueDisclaimer';
 import { anyValued } from '../lib/valueFooter';
 import { useValueRead } from '../lib/useValueLedger';
 import { BuildNextStep, RunValue } from '../components/BuildNext';
+import WaitingForAccess from '../components/WaitingForAccess';
 import CalculateValueDialog from '../components/CalculateValueDialog';
 import { tableOfUseCase, useCalculatedValues } from '../lib/calculatedValue';
 import { linkedUseCase, trackingIdOf } from '../lib/useCaseFields';
@@ -942,6 +943,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
   const [historyOpen, setHistoryOpen] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [waiting, setWaiting] = useState(null);
   const [writingNotebook, setWritingNotebook] = useState(false);
   const [overrides, setOverrides] = useState({});
   const [rerunBusy, setRerunBusy] = useState(false);
@@ -1165,8 +1167,10 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
     setSubmitBusy(true);
     setError('');
     setNotice('');
+    setWaiting(null);
     try {
       const data = await trackBuildSubmit(body.spec, () => apiPostJson(path, body), onBuildQueued);
+      if (data?.waiting_for_access) { setWaiting({ tables: data.tables || [], path, body }); return false; }
       onBuildQueued?.();
       // Every build starts here (Try again, roll back, Rebuild, App and notebook changes). A drawer that started it closes, so the docked
       // Build progress panel that opens is in view and its Close is reachable. A rejected submit keeps the drawer for its error.
@@ -2062,6 +2066,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
       )}
       {error && !built && <PlainMessage text={error} className={ERROR_BOX} copy />}
       {notice && <p role="status" className={`${NOTE_BOX} shrink-0`}>{notice}</p>}
+      {waiting && <WaitingForAccess tables={waiting.tables} onRetry={() => startVersion(waiting.path, waiting.body)} />}
       {built && (
         <>
           {error && !cardFailed && !features && !drawerTile && <PlainMessage text={error} className={`${ERROR_BOX} shrink-0`} copy actions={diagnostics?.actions} />}

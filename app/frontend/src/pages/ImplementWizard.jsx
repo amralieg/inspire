@@ -18,7 +18,7 @@ import DrawerShell from '../components/DrawerShell';
 import VibesEditor, { VibePrevious } from '../components/VibesEditor';
 import { MoneyRuleEditor } from '../components/MoneyRuleEditor.jsx';
 import SourceTables from '../components/SourceTables';
-import RequestAccessBar from '../components/RequestAccessBar';
+import WaitingForAccess from '../components/WaitingForAccess';
 import TabStrip, { tabPanel } from '../components/TabStrip';
 import AppSample, { paletteVars, pv } from '../components/AppSample';
 import { generationFolder, sharedFolderWarning } from '../lib/workspaceLinks';
@@ -2471,14 +2471,7 @@ export default function ImplementWizard({
             <button type="button" data-access-retry="" className="font-semibold underline" onClick={checkAgain}>Try again</button>
           </div>
         )}
-        {waitingTables.length > 0 && (
-          <div data-waiting-for-access="" role="status" className="bg-warning-bg border border-warning/30 rounded-md px-3 py-2 text-xs text-warning-fg space-y-1">
-            <p className="font-semibold">Waiting for access. Inspire cannot read these tables yet, so nothing was built.</p>
-            <ul>{waitingTables.map((t) => <li key={t.table}>{t.table}: owned by {t.owner || 'unknown'}</li>)}</ul>
-            <RequestAccessBar objects={waitingTables.map((t) => ({ type: 'table', full_name: t.table }))} onSent={() => {}} />
-            <button type="button" onClick={submit} className="px-3 py-1.5 rounded-md text-xs font-semibold border border-border hover:border-border-strong">Try again</button>
-          </div>
-        )}
+        {waitingTables.length > 0 && <WaitingForAccess tables={waitingTables} onRetry={submit} />}
         {footerErrors.length > 0 && (
           <div role="alert" className="bg-error-bg border border-error/20 rounded-md px-3 py-2 space-y-0.5">
             {footerErrors.map((e, i) => <PlainMessage key={`${i}-${e}`} text={e} onRetry={footerRetry.get(e) || null} copy={footerRetry.has(e)} className="text-xs text-error-fg" />)}

@@ -4,6 +4,7 @@ import ValueEstimateLine from './ValueEstimateLine';
 import { moneyText as boxMoneyText } from './ValueBox';
 import { AppReadAccess } from './AppReadAccess';
 import { PlainMessage } from './TechnicalDetails';
+import WaitingForAccess from './WaitingForAccess';
 import { raisePermissions } from '../lib/permissionBus';
 import { buildItems, buildNextOf, moneyText, nextSharingTables, valuedLine } from '../lib/buildNext';
 import { trackBuildSubmit } from '../lib/implementControl';
@@ -177,8 +178,8 @@ export function BuildNextStep({ apiFetch, apiPostJson, inspireDatabase, warehous
         notebook_path: notebookPath,
         spec,
       }), onQueued);
-      patch(row.id, { busy: false });
-      onBuilt(data);
+      patch(row.id, { busy: false, waiting: data?.waiting_for_access ? data.tables || [] : null });
+      if (!data?.waiting_for_access) onBuilt(data);
     } catch (e) {
       const refusal = e.body?.app_unreadable || null;
       patch(row.id, { busy: false, refusal, error: refusal ? '' : e.message });
@@ -230,6 +231,7 @@ export function BuildNextStep({ apiFetch, apiPostJson, inspireDatabase, warehous
                   </div>
                 )}
               </div>
+              {build.waiting && <WaitingForAccess tables={build.waiting} onRetry={() => buildNow(row)} />}
               {build.error && <PlainMessage text={`Inspire could not start the build: ${build.error}`} role="alert" className="text-[12px] text-error-fg" />}
               {build.permissions?.length > 0 && (
                 <button type="button" data-see-grant="" onClick={() => raisePermissions(build.permissions, {}, { explicit: true })}
