@@ -20,7 +20,7 @@ import ValueBadge from './ValueBadge';
 import CardValueLine from './CardValueLine';
 import { boxModel } from './ValueBox';
 import ValueHow from './ValueHow';
-import { reviewLineOf } from '../lib/valueWizard.js';
+import { reviewLineOf, shownYearly } from '../lib/valueWizard.js';
 import { UseCaseNameNotes, UseCaseNameTitle } from './UseCaseNameEditor';
 import { useUseCaseRename } from '../lib/useCaseRename';
 
@@ -144,14 +144,14 @@ function UseCaseCardBody({
                 {!savedValue && !(showsCalculate && estimate?.status === 'set_rule') && <ValueEstimateLine uc={u} estimate={estimate} onSetRule={onSetRule} className="mt-1" />}
                 <ValueHow yearly={yearly} onOpen={onEdit} />
                 {/* REQ-472 (c): the saved value's model review, the same line the dialog shows. */}
-                {yearly && reviewLineOf(valueReview) && <p role="note" dir="auto" data-value-review="" className="mt-1 text-[12px] text-text-secondary">{reviewLineOf(valueReview)}</p>}
+                {yearly && reviewLineOf(valueReview, yearly.total) && <p role="note" dir="auto" data-value-review="" className="mt-1 text-[12px] text-text-secondary">{reviewLineOf(valueReview, yearly.total)}</p>}
                 {useCaseValue && (
                   <ValueBadge atStake={useCaseValue.at_stake} saved={useCaseValue.saved} measured={useCaseValue.measured} className="mt-2" compact />
                 )}
               </div>
               <div data-card-boxes="" className="flex shrink-0 flex-wrap items-start gap-3 pb-3">
                 <InspireScoreBadge score={inspireScoreNum} />
-                <CardValueLine yearly={yearly} summary={valueSummary} canCalculate={canCalculate} onCalculate={onCalculate} onEdit={onEdit} calculating={calculating} />
+                <CardValueLine yearly={shownYearly(yearly, valueReview)} summary={valueSummary} canCalculate={canCalculate} onCalculate={onCalculate} onEdit={onEdit} calculating={calculating} />
               </div>
             </div>
             <div className="flex items-center gap-2 flex-wrap mt-2">
