@@ -845,6 +845,22 @@ test('Inspire may attach a warehouse to a new App only when it holds CAN MANAGE,
   assert.equal(I.warehouseManageCheck(acl(null), ['sp-1'], [], 'SQL').ok, false);
 });
 
+test('REQ-597 L1-6: a warehouse grant held through a group the check cannot resolve is ok null (never blocks), never ok false', () => {
+  const acl = (entries) => ({ ok: true, status: 200, data: { access_control_list: entries } });
+  const level = (permission_level) => ({ all_permissions: [{ permission_level }] });
+  const viaGroup = acl([{ group_name: 'admins', ...level('CAN_MANAGE') }]);
+  assert.equal(I.holdsLevel(viaGroup.data, ['sp-1'], [], ['CAN_MANAGE']), null);
+  assert.equal(I.warehouseManageCheck(viaGroup, ['sp-1'], [], 'SQL').ok, null);
+  assert.notEqual(I.appAccessCheck({ ok: true, detail: 't' }, I.warehouseManageCheck(viaGroup, ['sp-1'], [], 'SQL', true)).ok, false);
+});
+
+test('REQ-597 L1-7: when the identity that runs the build step cannot be probed, the warehouse check is ok null, never ok true', () => {
+  const acl = (entries) => ({ ok: true, status: 200, data: { access_control_list: entries } });
+  const level = (permission_level) => ({ all_permissions: [{ permission_level }] });
+  const manage = acl([{ service_principal_name: 'sp-1', ...level('CAN_MANAGE') }]);
+  for (const none of [[], [undefined, ''], ['  ']]) assert.equal(I.warehouseManageCheck(manage, none, ['admins'], 'SQL').ok, null);
+});
+
 test('App access combines the table and the warehouse and names every failing part', () => {
   const t = { ok: true, detail: 'table ok' };
   const w = { ok: true, detail: 'warehouse ok' };
