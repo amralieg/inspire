@@ -152,3 +152,25 @@ test('(DOC-01) the raster PDF carries an invisible text layer: headings and body
   assert.ok(at('(Executive Summary) Tj') > 0, 'the page heading is text');
   assert.ok(at(`(${SUMMARY[0]}`) > at('(Executive Summary) Tj'), 'the body sentence is text, after its heading');
 });
+
+test('(DOC-03, T-DOC-03) every design x Light/Dark x page: the page stylesheet parses whole and body text is 4.5:1 on the page ground', async () => {
+  const { resolveTheme, contrastRatio } = await import('../src/lib/docgen/docStyles.js');
+  const { DESIGNS } = await import('../src/lib/docgen/designs/model.js');
+  for (const id of Object.keys(DESIGNS)) for (const mode of ['light', 'dark']) {
+    const theme = { ...resolveTheme('executive', 'databricks', '', mode), design: id, tokens: DESIGNS[id].themes[mode], fonts: DESIGNS[id].fonts };
+    for (const p of agentPdfPages({ ...ARGS, theme })) {
+      const css = p.svg.match(/<style>([\s\S]*?)<\/style>/)[1];
+      let depth = 0; const stray = [];
+      for (const l of css.replace(/\/\*[\s\S]*?\*\//g, '').split('\n')) { if (l.trim() && depth === 0 && !l.includes('{')) stray.push(l); depth += (l.match(/{/g) || []).length - (l.match(/}/g) || []).length; }
+      assert.deepEqual(stray, [], `${stray[0]} ${id} ${mode} ${p.kind}: a stray line in the stylesheet swallows the next rule (the page ground)`);
+      const rule = (sel) => css.match(new RegExp(`(?:^|\\n)${sel.replace(/[.]/g, '\\.')} \\{[^}]*\\}`, 'g')) || [];
+      const bgs = rule('.ap').map((r) => r.match(/background: (#\w+)/)?.[1]).filter(Boolean);
+      const bg = p.svg.includes('class="ap bleed') ? null : bgs[0];
+      assert.ok(bgs.length, `${id} ${mode} ${p.kind}: the .ap page ground is set`);
+      if (bg) {
+        const ink = rule('.ap')[0].match(/color: (#\w+)/)[1];
+        assert.ok(contrastRatio(ink, bg) >= 4.5, `${id} ${mode} ${p.kind}: body ${ink} on ${bg}`);
+      }
+    }
+  }
+});

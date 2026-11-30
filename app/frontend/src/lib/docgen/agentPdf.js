@@ -227,7 +227,6 @@ table.found td { vertical-align: top; }
 .ap.nocaps .eyebrow, .ap.nocaps .uc .kick, .ap.nocaps .uc h5, .ap.nocaps .elite .k, .ap.nocaps .cover .kick, .ap.nocaps .closing .kick { letter-spacing: 0; text-transform: none; }
 .ap.rtl .cover .art, .ap.rtl .opener .band .art, .ap.rtl .closing .art { transform: scaleX(-1); }
 .ap.rtl [dir="ltr"] { text-align: right; }
-"""
 `;
 
 // The App's own lines: the page box that stands in for @page (header, footer, margins), and the value blocks C25 adds.
