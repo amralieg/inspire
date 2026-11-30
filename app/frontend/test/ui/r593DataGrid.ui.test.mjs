@@ -126,3 +126,30 @@ test('RC2-W1-02b: with checkboxes, a locked catalog row and an accessible one ha
     assert.ok(Math.abs(ok - locked) <= 1, `accessible icon at ${ok}, locked icon at ${locked}`);
   } finally { await ui.close(); }
 });
+
+test('RC3-W2b-02: while the catalogs load the Data step shows skeleton rows and a running count, not a bare "Loading your catalogs" (must-fail on the base)', async () => {
+  const mount = (app) => app.get('/api/catalogs', (req, res) => setTimeout(() => res.json({ catalogs: [{ name: 'alpha', readable: true, inspire_readable: true }], truncated: false }), 4500));
+  const ui = await openUi('wizStep', {}, '&step=data', { mount, ...withDraft({ dataChoice: 'choose' }) });
+  const { page } = ui;
+  try {
+    const step = page.locator('[data-wiz-step="data"]');
+    await until(async () => /Loading your catalogs[\s\S]*\b[1-9]\d* ?s\b/.test(await step.innerText()), 'a seconds count beside "Loading your catalogs"', 4000);
+    assert.ok(await step.locator('[data-grid-skeleton]').count() >= 3, 'skeleton rows while loading');
+  } finally { await ui.close(); }
+});
+
+test('RC3-W2b-04: catalogs that show Request Access are listed after the readable ones, with a one-line note that they cannot be ticked (must-fail on the base)', async () => {
+  const mount = (app) => app.get('/api/catalogs', (req, res) => res.json({ catalogs: [
+    { name: 'aaa_locked', readable: false, inspire_readable: false },
+    { name: 'alpha', readable: true, inspire_readable: true },
+    { name: 'beta', readable: true, inspire_readable: true },
+  ], truncated: false }));
+  const ui = await openUi('wizStep', {}, '&step=data', { mount, ...withDraft({ dataChoice: 'choose' }) });
+  const { page } = ui;
+  try {
+    const step = page.locator('[data-wiz-step="data"]');
+    await step.getByRole('table').waitFor({ timeout: 15000 });
+    assert.deepEqual(await step.locator('[data-grid-row]').evaluateAll((rows) => rows.map((r) => r.getAttribute('data-grid-row'))), ['alpha', 'beta', 'aaa_locked']);
+    assert.match(await step.innerText(), /cannot be ticked/);
+  } finally { await ui.close(); }
+});
