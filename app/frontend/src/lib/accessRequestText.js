@@ -61,7 +61,7 @@ export function groupRequestLinks(links) {
   return [...groups].map(([parent, items]) => {
     const kinds = new Set(items.map((i) => i.type));
     const noun = kinds.size === 1 ? { TABLE: 'table', SCHEMA: 'schema', VOLUME: 'volume', CATALOG: 'catalog' }[[...kinds][0]] || 'item' : 'item';
-    return { parent, items, label: items.length > 1 ? `${parent} \u2014 ${items.length} ${noun}s` : '' };
+    return { parent, items, label: items.length > 1 ? `${parent}: ${items.length} ${noun}s` : '' };
   });
 }
 

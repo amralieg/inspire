@@ -105,3 +105,74 @@ test('REQ-584: three picked tables show suggested joins; one removed, one added;
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });
+
+// REQ-589 RC0-1-04: the review never says "No joins" while the suggestions are still coming, and Goals shows what was chosen.
+test('RC0-1-04: Review says join suggestions are still loading, then shows them; Goals shows the chosen values or none set', async () => {
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const mount = (app) => app.post('/api/relationships', async (req, res) => {
+    if (req.body.table) return res.json({ tables: {}, suggestions: [], metric_views: [] });
+    await gate;
+    return res.json({ suggestions: SUGGESTED, labels: {}, metric_views: [] });
+  });
+  const ui = await openUi('choose', STATE, '', { mount });
+  const { page } = ui;
+  try {
+    await page.locator('[data-start-new]').first().click();
+    const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
+    await dialog.waitFor({ timeout: 15000 });
+    await dialog.locator('[data-wiz-path="discover"]').click();
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-kind="choose"]').click();
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-step="business"]').getByPlaceholder(BUSINESS).fill('Example Co');
+    await next(dialog).click();
+    const data = dialog.locator('[data-wiz-step="data"]');
+    await data.locator('button[title="main"]').click();
+    await data.locator('button[title="s"]').click();
+    for (const t of ['orders', 'customers', 'refunds']) await data.locator(`button[title="${t}"]`).click();
+    await dialog.locator('[data-wiz-joins-loading]').waitFor();
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-step="goals"]').getByPlaceholder(/Focus on fraud detection/).fill('Reduce refunds');
+    await next(dialog).click();
+    await next(dialog).click();
+    const review = dialog.locator('[data-wiz-step="review"]');
+    await review.waitFor();
+    let text = await review.innerText();
+    assert.match(text, /Join suggestions still loading/, 'the review says the joins are still loading');
+    assert.doesNotMatch(text, /No joins/, 'the review does not claim there are no joins');
+    assert.match(text, /Goals\s*Instructions/, 'Goals names the chosen kind of goal');
+    assert.doesNotMatch(text, /Instructions, priorities and domains/, 'Goals is not the generic label');
+    release();
+    await until(async () => /orders\.customer_id → customers\.customer_id/.test(await review.innerText()), 'the suggestions arrive on the review', 15000);
+    text = await review.innerText();
+    assert.doesNotMatch(text, /still loading/);
+  } finally { release(); await ui.close(); }
+});
+
+// REQ-589 RC0-1-03: a slow catalog list says what it is doing (a spinning note, in the list), and the list shows the moment the answer arrives.
+test('RC0-1-03: while /api/catalogs is slow the picker shows a Loading catalogs note, then the catalogs', async () => {
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const mount = (app) => app.get('/api/catalogs', async (req, res, next) => { await gate; next(); });
+  const ui = await openUi('choose', STATE, '', { mount });
+  const { page } = ui;
+  try {
+    await page.locator('[data-start-new]').first().click();
+    const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
+    await dialog.waitFor({ timeout: 15000 });
+    await dialog.locator('[data-wiz-path="discover"]').click();
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-kind="choose"]').click();
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-step="business"]').getByPlaceholder(BUSINESS).fill('Example Co');
+    await next(dialog).click();
+    const note = dialog.locator('[data-catalogs-loading]');
+    await note.waitFor({ timeout: 15000 });
+    assert.match(await note.innerText(), /Loading catalogs/);
+    assert.equal(await note.locator('svg.animate-spin, svg[class*="animate-spin"]').count(), 1, 'the note spins');
+    release();
+    await dialog.locator('[data-wiz-step="data"] button[title="main"]').waitFor({ timeout: 15000 });
+    assert.equal(await note.count(), 0);
+  } finally { release(); await ui.close(); }
+});

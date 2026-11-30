@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser, openUi, totalsQueryMissing } from './uiSupport.mjs';
-import { DEFAULTS, PLAN } from './valueWizardSupport.mjs';
+import { DEFAULTS, PLAN, withEstimates } from './valueWizardSupport.mjs';
 import { REVIEW_RESULTS, REVIEW_STATE } from './reviewFixtures.js';
 import { openReader } from './reviewRows.mjs';
 import { valueEstimateOf } from '../../src/lib/v130UseCase.js';
@@ -24,7 +24,7 @@ function mountWith({ answers = {}, totals = EMPTY_TOTALS, puts = [] } = {}) {
     app.get('/api/inspire/value/estimates', (_req, res) => res.json({ use_cases: {}, totals: null }));
     app.get('/api/inspire/value/yearly', (_req, res) => res.json({ use_cases: {} }));
     app.get('/api/inspire/value/totals', (req, res) => totalsQueryMissing(req, res) || res.json(totals));
-    app.get('/api/inspire/value/answers', (_req, res) => res.json({ answers }));
+    app.get('/api/inspire/value/answers', (_req, res) => res.json({ answers: withEstimates(answers) }));
     app.get('/api/inspire/value/answers/history', (_req, res) => res.json({ history: [] }));
     app.post('/api/inspire/value/case-plan', (req, res) => res.json({ plan: { ...PLAN, use_case_id: req.body.use_case_id, basis: 'use_case' } }));
     app.put('/api/inspire/value/answers', (req, res) => {

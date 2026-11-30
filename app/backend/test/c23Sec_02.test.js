@@ -14,7 +14,7 @@ test('SEC-02: a person probe that fails for a reason other than a denied read (t
 test('SEC-02: a launch with no sign-in token of the person (only the proxy email) is refused and starts no job', async () => {
   const got = await launch({ headers: { 'x-forwarded-email': PERSON_EMAIL } });
   assert.equal(got.jobs.length, 0, `a job started with no person token to check the read with: ${got.text}`);
-  assert.equal(got.status, 403, got.text);
+  assert.equal(got.status, 401, got.text);
 });
 
 test('SEC-02: a scope of more than 5000 tables is refused and starts no job', async () => {

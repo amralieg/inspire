@@ -213,6 +213,7 @@ TECHNICAL_CONTEXT = {
         {"prompt_name": "Assign_User_Domains", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Business Domains Clustering", "step_name": "User Domain Assignment", "progress_increment": 0.0},
         {"prompt_name": "canonicalize_sponsor_beneficiary_roles", "model_type": "worker", "model_size": "large", "temperature": 0.3, "stage_name": "Review", "step_name": "Sponsor Canonicalization", "progress_increment": 0.0},
         {"prompt_name": "q3_r13_invented_columns", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Review", "step_name": "Invented Column Check", "progress_increment": 0.0},
+        {"prompt_name": "Assign_Plan_Subdomains", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Business Domains Clustering", "step_name": "Plan Subdomain Assignment", "progress_increment": 0.0},
         {"prompt_name": "PlaceholderDomainRename", "model_type": "worker", "model_size": "large", "temperature": 0.3, "stage_name": "Business Domains Clustering", "step_name": "Placeholder Domain Rename", "progress_increment": 0.0},
         {"prompt_name": "value_proposal", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Use Cases Generation", "step_name": "Value Proposal", "progress_increment": 0.0},
         {"prompt_name": "ENDPOINT_PROBE", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Initialization", "step_name": "Endpoint Probe", "progress_increment": 0.0},
@@ -366,7 +367,7 @@ BEST_OF_BEST_WORKER_PREFIX = "BestOfBest"
 BEST_OF_BEST_STORY_TITLE = ("Use Case Prioritization", "Best of Best")
 BEST_OF_BEST_STORY_STARTED = "Inspire has started checking which use cases pass every Best of Best test"
 
-INLINE_PROMPT_NAMES = frozenset({"Assign_User_Domains", "canonicalize_sponsor_beneficiary_roles",
+INLINE_PROMPT_NAMES = frozenset({"Assign_User_Domains", "Assign_Plan_Subdomains", "canonicalize_sponsor_beneficiary_roles",
                                  "PlaceholderDomainRename", "ENDPOINT_PROBE", "label_column_roles", "q3_r13_invented_columns",
                                    "name_table_domains", "value_proposal"})
 
@@ -35822,9 +35823,9 @@ class StepLedger:
                                f"{inspire_sql_literal('One row per step of a Discover run: time, AI calls, tokens, retries and candidate counts.')}")
                 try:  # a ledger table made before the cache columns gains them; never a drop
                     existing = {str(getattr(row, "col_name", None) or row[0]).lower() for row in (self.spark.sql(f"DESCRIBE TABLE {self.ledger_table}").collect() or [])}
-                    missing = ", ".join(f"`{name}` {kind}" for name, kind in STEP_LEDGER_COLUMNS if name.lower() not in existing) if existing else ""
-                    if missing:
-                        self.spark.sql(f"ALTER TABLE {self.ledger_table} ADD COLUMNS ({missing})")
+                    failed = AtomicWriter.add_missing_columns(self.spark, self.ledger_table, STEP_LEDGER_COLUMNS, existing=existing, quote=True)[1] if existing else []
+                    if failed:
+                        self.logger.warning(f"Step ledger {self.ledger_table} could not gain the cache columns ({failed})")
                 except Exception as alter_error:
                     self.logger.warning(f"Step ledger {self.ledger_table} could not gain the cache columns ({redact_error(alter_error)})")
                 self._table_ready = True
@@ -36895,7 +36896,7 @@ class AtomicWriter:
                 status, percent = inspire_session_state_from_plans(statuses)
                 sets = [f"processing_status = '{status}'", f"completed_percent = {percent}", f"last_updated = TIMESTAMP('{ts}')",
                         f"completed_on = TIMESTAMP('{ts}')" if status != "running" else "completed_on = CAST(NULL AS TIMESTAMP)"]
-                where = f"session_id = {self.session_id}"
+                guard = ""
                 if results is not None and order:
                     saved_rows = inspire_rows(self.spark.sql(
                         f"SELECT to_json(results_json) AS saved_results FROM {self.session_table} WHERE session_id = {self.session_id}"))
@@ -36906,8 +36907,8 @@ class AtomicWriter:
                         saved = {}
                     merged = inspire_merge_plan_results(saved, results, order)
                     sets.append(f"results_json = parse_json({inspire_sql_literal(self._safe_json_str(merged))})")
-                    where += f" AND COALESCE(to_json(results_json), '') = {inspire_sql_literal(saved_text)}"
-                written = self._execute_session_write(f"UPDATE {self.session_table} SET {', '.join(sets)} WHERE {where}",
+                    guard = f" AND COALESCE(to_json(results_json), '') = {inspire_sql_literal(saved_text)}"
+                written = self._execute_session_write(f"UPDATE {self.session_table} SET {', '.join(sets)} WHERE session_id = {self.session_id}{guard}",
                                                       tag="plan_merge", wait=True, timeout=300.0)
                 if not written:
                     raise RuntimeError(self.session_write_failure("plan_merge"))
@@ -36926,11 +36927,11 @@ class AtomicWriter:
                     return True
                 error = "another planned run changed results_json first"
             except Exception as write_error:
-                if not inspire_is_write_conflict(write_error):
-                    self.logger.warning(f"AtomicWriter: the planned run {self.run_plan.get('plan_id')} could not publish to session "
-                                        f"{self.session_id}: {redact_error(write_error)}")
-                    return False
                 error = redact_error(write_error)
+                if not inspire_is_write_conflict(error):
+                    self.logger.warning(f"AtomicWriter: the planned run {self.run_plan.get('plan_id')} could not publish to session "
+                                        f"{self.session_id}: {error}")
+                    return False
             time.sleep(min(10.0, 0.5 * 2 ** (attempt - 1)) * (0.5 + random.random() / 2))
             self.logger.info(f"[G587 PLAN-MERGE RETRY] plan={self.run_plan.get('plan_id')} attempt={attempt}: {error}")
         self.logger.error(f"AtomicWriter: planned run {self.run_plan.get('plan_id')} could not merge into session {self.session_id} "
@@ -37531,7 +37532,7 @@ class AtomicWriter:
             progress_increment=1.0,
             message=message,
             status=status,
-            result_json=dict(getattr(self, "run_facts", None) or {}, session_id=inspire_session_id(self.session_id)),
+            result_json={**(getattr(self, "run_facts", None) or {}), "session_id": inspire_session_id(self.session_id)},
             step_id=pipeline_start_step_id
         )
         try:
@@ -38905,7 +38906,7 @@ class DatabricksInspire:
                 message=error_message or "Pipeline failed",
                 status="ended_error",
                 progress_increment=1.0,
-                result_json=dict(run_facts, session_id=inspire_session_id(self.session_id)),
+                result_json={**run_facts, "session_id": inspire_session_id(self.session_id)},
                 step_id=pipeline_start_step_id
             )
             self.atomic_writer.flush_pending(force=True, finalize=True, final_results_json=final_results_json, failed=True)
@@ -48243,6 +48244,12 @@ Start your response with the CSV header line: use_case_id,domain
                 _force_gc(self.logger, "after dedup")
 
                 final_consolidated_use_cases = self._assign_provisional_ids(final_consolidated_use_cases)
+                self._emit_missing_cards(final_consolidated_use_cases)
+                self._emit_pipeline_status(
+                    stage_name="Review", step_name="Use Cases Review", sub_step_name="Dedup", status="ended_success",
+                    message=f"Dedup kept {len(final_consolidated_use_cases)} use cases",
+                    result_json={"final_use_cases": [{"id": str(uc.get("stream_id") or uc.get("No") or ""), "name": str(uc.get("Name") or "")}
+                                                      for uc in final_consolidated_use_cases]})
                 InspireCandidateLedger.at(self, "advance", "Global Semantic Dedup", final_consolidated_use_cases, drop="overlapping")
                 self.logger.debug(f"Assigned provisional IDs to {inspire_plural(len(final_consolidated_use_cases), 'use case')}; "
                                   f"the final rank renumbers the selected set")
@@ -51483,6 +51490,24 @@ Only include entries for subdomains that need renaming. Start your response with
                 tuple(sorted(set(self._uc_table_refs(uc)))),
                 self._signature_family(self._technique_family(uc.get("Analytics Technique"))))
 
+    def _same_decision(self, a: tuple, b: tuple) -> bool:
+        """a and b are (signature, lever stems) from _uc_decision_key. One decision when the signatures are equal, or the
+        verb family and technique family match, the tables overlap and the lever (the title before "by", "per", "for"...)
+        of one is 2+ word stems contained in the other's (price/pricing; a qualifier such as "by market" is not the lever)."""
+        (sa, la), (sb, lb) = a, b
+        if sa == sb:
+            return True
+        if not sa[0] or sa[0] != sb[0] or sa[3] != sb[3] or not set(sa[2]) & set(sb[2]):
+            return False
+        return len(la & lb) >= 2 and (la <= lb or lb <= la)
+
+    def _uc_decision_key(self, uc: dict) -> tuple:
+        sig = self._uc_dedup_signature(uc)
+        text = str(uc.get("Name") or uc.get("usecase") or uc.get("use_case") or "").lower()
+        head = re.split(r"\s+(?:by|per|across|for|in|at|within|from|to|so that)\s+", text, maxsplit=1)[0]
+        _verb, objects = self._decision_object_key(head)
+        return sig, {tok[:4] for tok in objects}
+
     def _decision_object_key(self, text) -> tuple:
         clause = re.split(r"\s+(?:to|so that|in order to)\s+", str(text or "").lower(), maxsplit=1)[0]
         tokens = re.findall(r"[a-z0-9]+", clause)
@@ -51658,11 +51683,16 @@ Only include entries for subdomains that need renaming. Start your response with
                     + (-len(set(re.findall(r"`([A-Za-z_][A-Za-z0-9_.]*)`", design))),))
 
         rank_key = rank or _evidence_rank
-        groups = {}
+        groups = []
         for idx, uc in enumerate(use_cases):
-            groups.setdefault(self._uc_dedup_signature(uc), []).append((idx, uc))
+            key = self._uc_decision_key(uc)
+            home = next((g for g in groups if self._same_decision(g[0], key)), None)
+            if home is None:
+                groups.append((key, []))
+                home = groups[-1]
+            home[1].append((idx, uc))
         winners, merge_log = set(), []
-        for sig, members in groups.items():
+        for (sig, _lever), members in groups:
             ranked = sorted(members, key=lambda item: (rank_key(item[1]), item[0]))
             winners.add(ranked[0][0])
             for _idx, loser in ranked[1:]:
@@ -59065,7 +59095,15 @@ Only include entries for subdomains that need renaming. Start your response with
         used_ids.add(new_id)
         return new_id
 
-    def _emit_use_case_card(self, row: dict):
+    def _emit_use_case_card(self, row: dict, force: bool = False) -> bool:
+        """Show a card unless it repeats the decision of a card already shown (same rule as the dedup); force skips that check."""
+        sig = self._uc_decision_key(row)
+        with self.__dict__.setdefault("_card_lock", threading.Lock()):
+            shown = self.__dict__.setdefault("_card_signatures", [])
+            if not force and any(self._same_decision(sig, other) for other in shown):
+                return False
+            shown.append(sig)
+            self.__dict__.setdefault("_card_ids", set()).add(str(row.get('stream_id') or row.get('No') or ''))
         self._emit_pipeline_status(
             stage_name="Use Case Generation",
             step_name=f"Use case {row.get('No', 'UNKNOWN')}",
@@ -59073,6 +59111,13 @@ Only include entries for subdomains that need renaming. Start your response with
             message=f"Use case discovered: {row.get('No', 'UNKNOWN')}",
             status="ended_success",
             result_json={"use_cases": [self._build_use_case_step_payload(row)]})
+        return True
+
+    def _emit_missing_cards(self, kept: list) -> None:
+        """After the global dedup, show the card of every kept use case whose own card was skipped as a repeat."""
+        for uc in kept or []:
+            if str(uc.get('stream_id') or uc.get('No') or '') not in self.__dict__.get("_card_ids", ()):
+                self._emit_use_case_card(uc, force=True)
 
     def _renumber_batch_rows(self, parsed_rows: list, batch_num, batch_prefix: str, emitted_ids: set) -> list:
         """Give each row its stable batch id (stream_id is set once) and show a card for every row not streamed yet."""

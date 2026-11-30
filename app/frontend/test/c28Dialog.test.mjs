@@ -47,8 +47,7 @@ test('(c) the infographic interface: styles with id, name, thumbnail, and infogr
 test('(d) "Vibe your docs": 3 to 4 industry-agnostic examples, a last step before Review, and the page source wires a text box, examples and a logo upload', () => {
   assert.ok(O.VIBE_EXAMPLES.length >= 3 && O.VIBE_EXAMPLES.length <= 4);
   assert.ok(O.VIBE_EXAMPLES.every((s) => typeof s === 'string' && s.length > 15 && s.length < 200));
-  const dlg = read('../src/components/GenerateDocsDialog.jsx');
-  assert.match(dlg, /'vibe', 'review'/, 'Vibe is the last step before Review');
+  assert.match(read('../src/lib/docgen/docOptions.js'), /'vibe', 'review'/, 'Vibe is the last step before Review'); // REQ-593: the step list moved to docPages
   const pages = read('../src/components/GenerateDocsPages.jsx');
   assert.match(pages, /Vibe your docs/); assert.match(pages, /VIBE_EXAMPLES/); assert.match(pages, /type="file"/); assert.match(pages, /data-docs-vibe/);
 });
@@ -84,4 +83,83 @@ test('(g) an uploaded logo appears in the PDF cover SVG and the agent model; no 
   assert.ok(cover.svg.includes(LOGO.dataUrl), 'the cover svg holds the logo');
   const plain = agentPdfPages(ARGS)[0];
   assert.ok(!plain.svg.includes('data-doc-logo'));
+});
+
+// REQ-593 L5b (D8-D11, W1): the wizard opened from one use case, a layout step per document type, "Recommended", the file name, icons on every choice.
+const ONE = [uc('AI3-U7', 'Calculate Price Elasticity')];
+const fnBody = (src, name) => { const i = src.indexOf(`export function ${name}(`); const j = src.indexOf('\nexport function ', i + 1); return src.slice(i, j < 0 ? undefined : j); };
+
+test('(h) D8: opened for one use case, the wizard starts per use case and skips "Documents for" and "how many files"', () => {
+  assert.equal(O.defaultDocOptions('English', ONE.length).layout, 'each', 'one use case means one file per type');
+  assert.equal(O.defaultDocOptions('English', 2).layout, 'one');
+  const dlg = read('../src/components/GenerateDocsDialog.jsx');
+  const pages = read('../src/components/GenerateDocsPages.jsx');
+  assert.match(fnBody(pages, 'DocumentsPage'), /single/, 'the Documents page hides the "Documents for" row for one use case');
+  assert.match(fnBody(pages, 'LayoutPage'), /single/, 'the language page hides "How many files" for one use case');
+  assert.match(dlg, /single/);
+});
+
+test('(i) D9: one wizard step per selected document type, to pick its layout', () => {
+  const one = (kinds) => O.docPages({ ...O.defaultDocOptions('English', 1), kinds }, true);
+  const p = one(['pptx', 'pdf']);
+  assert.ok(p.includes('lay_pptx') && p.includes('lay_pdf') && !p.includes('lay_docx'));
+  assert.ok(p.indexOf('lay_pptx') > p.indexOf('documents') && p.indexOf('lay_pdf') < p.indexOf('review'));
+  assert.ok(one(['xlsx']).every((id) => !id.startsWith('lay_')), 'Excel has its columns step instead');
+  assert.deepEqual(O.docPages({ ...O.defaultDocOptions('English', 2), kinds: ['pptx', 'pdf', 'xlsx'] }, false).filter((id) => id.startsWith('lay_')), ['lay_pptx', 'lay_pdf'], 'several use cases get one layout step per selected type too');
+});
+
+test('(j) D10: each layout step marks the most suitable choice Recommended and preselects it (infographic for PowerPoint and PDF)', () => {
+  assert.equal(O.recommendedLayout('pptx'), 'infographic');
+  assert.equal(O.recommendedLayout('pdf'), 'infographic');
+  assert.notEqual(O.recommendedLayout('docx'), 'infographic');
+  const d = O.defaultDocOptions('English', 1);
+  assert.equal(O.layoutOf(d, 'pptx'), 'infographic', 'preselected');
+  assert.equal(O.layoutOf({ ...d, layouts: { pptx: 'standard' } }, 'pptx'), 'standard', 'a pick wins');
+  const pages = read('../src/components/GenerateDocsPages.jsx');
+  assert.match(fnBody(pages, 'LayoutStepPage'), /Recommended/);
+  assert.match(fnBody(pages, 'LayoutStepPage'), /INFOGRAPHIC_STYLES|InfographicPicker/, 'the step offers the infographic styles');
+});
+
+test('(k) D11: a per use case file is "<AI id>-<UC id> <Use Case Name>_<lang>.<ext>", no run name, invalid characters removed', () => {
+  const d = { ...O.defaultDocOptions('English', 1), layout: 'each', kinds: ['pptx', 'pdf'], businessName: 'Acme Run' };
+  const names = O.planFiles(d, ONE).map((f) => f.name);
+  assert.deepEqual(names, ['AI3-U7 Calculate Price Elasticity_en.pptx', 'AI3-U7 Calculate Price Elasticity_en.pdf']);
+  const odd = O.planFiles({ ...d, kinds: ['pptx'], languages: ['German'] }, [uc('AI3-U7', 'Cut: "cost" / risk? fast*|')]).map((f) => f.name);
+  assert.deepEqual(odd, ['AI3-U7 Cut cost risk fast_de.pptx']);
+  assert.ok(names.every((n) => !/Acme/.test(n)));
+});
+
+test('(l) W1: every choice in the wizard shows an icon', () => {
+  const pages = read('../src/components/GenerateDocsPages.jsx');
+  for (const fn of ['DocumentsPage', 'LayoutPage', 'IncludePage', 'LayoutStepPage', 'StylePage']) assert.match(fnBody(pages, fn), /\bIcon\b|<(Sun|Moon|Sparkles)\b/, `${fn} shows icons`);
+  assert.match(fnBody(pages, 'IncludePage'), /Icon/, 'each block card has its icon');
+  assert.match(fnBody(pages, 'LayoutPage'), /Icon/, 'each language-page choice has an icon');
+  assert.match(fnBody(pages, 'DocumentsPage'), /Icon[\s\S]*data-doc-scope|data-doc-scope[\s\S]*Icon/, 'the scope choices have icons');
+});
+
+test('(m) D14: the PDF layout step has an "Include infographic page" switch, on by default; includeInfographic is false only when turned off', () => {
+  const d = O.defaultDocOptions('English', 1);
+  assert.equal(d.includeInfographic, true, 'on by default');
+  const pdf = O.planFiles({ ...d, layout: 'each', kinds: ['pdf'], businessName: 'Acme' }, ONE);
+  assert.equal(pdf[0].includeInfographic, true, 'the PDF file plan carries it');
+  assert.equal(O.planFiles({ ...d, includeInfographic: false, layout: 'each', kinds: ['pdf'] }, ONE)[0].includeInfographic, false);
+  assert.equal(O.planFiles({ ...d, layout: 'one', kinds: ['pdf'], businessName: 'Acme' }, ARGS.useCases)[0].includeInfographic, true, 'the overall PDF too');
+  const pages = read('../src/components/GenerateDocsPages.jsx');
+  assert.match(fnBody(pages, 'LayoutStepPage'), /Include infographic page/);
+  assert.match(fnBody(pages, 'LayoutStepPage'), /includeInfographic/);
+  const gen = read('../src/lib/generateDocs.js');
+  assert.match(gen, /includeInfographic/, 'generateDocs hands the option to the PDF build');
+});
+
+test('(n) D9: the chosen layout (the recommended one by default) reaches the agent handed to the PDF and PPTX builders', async () => {
+  const run = async (layouts) => {
+    const seen = {};
+    const plan = ['pdf', 'pptx'].map((kind) => ({ name: `a.${kind}`, kind, language: 'English', useCaseIds: ['P01-U01'] }));
+    await G.generateDocs({ plan, options: { languages: ['English'], columns: [], style: 'clean', palette: 'default', layouts }, useCases: [{ ...uc('P01-U01', 'Predict late deliveries'), id: 'P01-U01', 'Tracking ID': 'P01-U01' }], values: {}, businessName: 'Acme',
+      folder: '/x', post: async () => ({}), inspireDatabase: 'd', warehouseId: 'w', sessionId: 1, onFile: () => {},
+      build: async (file, m, theme, options, agent) => { seen[file.kind] = agent.layout; return new Uint8Array([1]); } });
+    return seen;
+  };
+  assert.deepEqual(await run({}), { pdf: 'infographic', pptx: 'infographic' }, 'the recommended layout by default');
+  assert.deepEqual(await run({ pdf: 'standard' }), { pdf: 'standard', pptx: 'infographic' }, 'a pick wins, per type');
 });

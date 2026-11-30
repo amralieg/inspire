@@ -382,7 +382,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
       </ol>
       <div data-wizard-body="" className="max-h-[min(44rem,calc(100dvh-15rem))] min-h-[12rem] space-y-2 overflow-y-auto overscroll-contain pb-1">
         {measure && <div hidden={page !== 'data'}><MeasureSettings measure={measure} /></div>}
-        <div key={page} className="tab-panel-enter space-y-2">{body()}</div>
+        <div key={`${page}${(page === 'data' ? facts : ready) ? '' : ':wait'}`} className="tab-panel-enter space-y-2">{body()}</div>
       </div>
     </ModalDialog>
   );

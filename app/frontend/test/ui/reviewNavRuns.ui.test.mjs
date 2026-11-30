@@ -156,3 +156,19 @@ test('D17: select 3 cards in one run, switch to another run: nothing is selected
     await ui.close();
   }
 });
+
+// REQ-589 RC0-1-05: the badge goes where the card's own date says newest, not where a later answers save moved last_updated.
+test('RC0-1-05: Start puts Latest Run on the business\'s newest run by the dates it shows', async () => {
+  const sessions = [
+    full('301', 'Gamma Co', '2026-11-25T10:00:00Z', [2, 1], { last_updated: '2026-11-28T10:00:00Z' }),
+    full('302', 'Gamma Co', '2026-11-27T10:00:00Z', [2, 2], { last_updated: '2026-11-27T10:00:00Z' }),
+  ];
+  const ui = await openUi('choose', { ...REVIEW_STATE, sessions });
+  try {
+    await ui.page.locator('[data-run="301"]').waitFor();
+    const badged = await ui.page.locator('[data-run]').evaluateAll((els) => els.filter((el) => el.querySelector('[data-latest-run]')).map((el) => el.getAttribute('data-run')));
+    assert.deepEqual(badged, ['302']);
+  } finally {
+    await ui.close();
+  }
+});

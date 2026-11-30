@@ -222,4 +222,7 @@ test('the Start header counts every run: completed, in progress and no news, so 
   assert.equal(M.sessionCountsLine([done, done, live, quiet], NOW), '2 completed · 1 in progress · 1 with no news');
   assert.equal(M.sessionCountsLine([done], NOW), '1 completed');
   assert.equal(M.sessionCountsLine([], NOW), '0 completed');
+  // RC0-1-05: a failed run is a run too, so the chip adds up to the Totals run count.
+  const failed = { completed_percent: 100, completed_on: at(40 * MINUTE), processing_status: 'failed', last_updated: at(40 * MINUTE) };
+  assert.equal(M.sessionCountsLine([done, failed, failed], NOW), '1 completed · 2 failed');
 });

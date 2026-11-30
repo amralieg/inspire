@@ -22,7 +22,9 @@ import {
 import ChoiceList from '../components/ChoiceList';
 import { copyText } from '../lib/clipboard';
 import { COPIED_SEND_TEXT } from '../lib/plainText';
-import { requestHeaders, responseError } from '../lib/apiClient';
+import { makeApiPostJson, makeApiPutJson, requestHeaders, responseError } from '../lib/apiClient';
+import { useAutoValue } from '../lib/valueBulkRun';
+import { useCalculatedValues } from '../lib/calculatedValue';
 import StopRunControl from '../components/StopRunControl';
 import RunLogPanel from '../components/RunLogPanel';
 import RunStepper from '../components/RunStepper';
@@ -35,7 +37,7 @@ import { nameOfUseCase } from '../lib/useCaseFields';
 import { nextStepOf, runOutcomeOf } from '../lib/runOutcome';
 import { qualityBarCountText } from '../lib/qualityBarWording';
 import { newSessionId, runResultText, runStateText } from '../lib/runState';
-import { liveUseCasesOf } from '../lib/liveUseCases';
+import { dedupFinished, liveUseCasesOf } from '../lib/liveUseCases';
 import { candidatesDropped, candidatesWanted, fetchCandidates } from '../lib/candidates';
 import MatchMonitorBoxes from '../components/match/MatchMonitorBoxes';
 import { useFollowEnd } from '../lib/followEnd';
@@ -323,8 +325,9 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   };
   const elapsed = elapsedMs ? formatDuration(elapsedMs) : null;
 
+  const liveRaw = useMemo(() => liveUseCasesOf(steps), [steps]);
   useEffect(() => {
-    setLiveUseCases(liveUseCasesOf(steps).map((uc) => ({
+    setLiveUseCases(liveRaw.map((uc) => ({
       name: uc.Name || '',
       label: nameOfUseCase(uc),
       domain: uc['Business Domain'] || '',
@@ -332,7 +335,12 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
       quality: uc.Quality || '',
       id: displayId(uc.No || ''),
     })));
-  }, [steps]);
+  }, [liveRaw]);
+  // REQ-593 C4 B4: a use case that lands while the run streams gets its value on arrival, the same as on Results.
+  const apiPostJson = useMemo(() => makeApiPostJson({ token, databricksHost, showcase }), [token, databricksHost, showcase]);
+  const apiPutJson = useMemo(() => makeApiPutJson({ token, databricksHost, showcase }), [token, databricksHost, showcase]);
+  const calculated = useCalculatedValues({ apiFetch: showcase ? null : apiFetch, apiPostJson, apiPutJson, inspireDatabase, warehouseId, sessionId: session?.session_id || sessionId });
+  useAutoValue({ useCases: liveRaw, calculated, apiPostJson, apiPutJson, showcase, inspireDb: inspireDatabase, warehouseId, sessionId: session?.session_id || sessionId });
 
   // Group steps by stage, applying filters
   const { stages, stageNames, filteredCount, totalCount, statusCounts } = useMemo(() => {
@@ -417,7 +425,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
 
   return (
     <div className="w-full">
-      <MonitorHero state={heroState} subtitle="Follow Inspire as it reads your data and writes your use cases." primary={heroPrimary} menuItems={menuItems}>
+      <MonitorHero state={heroState} subtitle="Follow Inspire as it reads your data and writes your use cases." primary={heroPrimary} menuItems={menuItems} jobRunUrl={showcase ? '' : runInfo?.run_page_url || ''}>
       {promptCache && <p data-prompt-cache="" className="mb-3 text-caption text-text-secondary">{promptCacheText(promptCache)}</p>}
       {launchNotes.length > 0 && (
         <ul role="note" aria-label="What Inspire changed to start this run" data-testid="launch-notes"
@@ -615,7 +623,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
       {sessionId && !showcase && <MatchMonitorBoxes settings={settings} sessionId={sessionId} runId={runId} apiFetch={apiFetch} steps={steps} />}
       {(totalCount > 0 || isRunning || isPending) && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <ArrivingNow useCases={liveUseCases} live={isRunning} candidates={candidates}
+          <ArrivingNow useCases={liveUseCases} live={isRunning} afterDedup={dedupFinished(steps, isComplete)} candidates={candidates}
             empty={<BusyNote inline text={isPending && sessionOnly ? 'No step yet. Use cases show here as Inspire writes them.' : isPending ? 'Waiting for the run to start. Use cases show here as Inspire writes them.' : 'Waiting for the first step. Use cases show here as Inspire writes them.'} />} />
           <aside className="min-w-0 space-y-4">
             <ActivityFeed steps={isStaleSession ? [] : steps} live={stepsLive} />

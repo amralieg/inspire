@@ -59,7 +59,7 @@ const ARGS = { businessName: 'Acme', useCases: [VALUED, PLAIN], values: VALUES, 
 // Business text the card, the slide and the tile must carry; the labels are the agent's English.
 const BUSINESS_TEXT = [BIZ.statement, BIZ.solution, BIZ.businessValue, BIZ.beneficiary, BIZ.sponsor, BIZ.priority, BIZ.serve, BIZ.how, BIZ.source, BIZ.goal, BIZ.goalEvidence,
   BIZ.kpi, BIZ.kr, BIZ.measure, BIZ.financial, BIZ.nonFinancial, BIZ.estimate, BIZ.star];
-const BUSINESS_LABELS = ['Statement', 'Solution', 'Business Value', 'Sponsor', 'Beneficiary', 'Quality', 'Business Priority Alignment', 'What you get', 'Strategy', 'KPIs',
+const BUSINESS_LABELS = ['Problem/Opportunity', 'Solution', 'Benefits', 'Sponsor', 'Beneficiary', 'Quality', 'Business Priority Alignment', 'What you get', 'Strategy', 'KPIs',
   'Value estimate', 'Expected Key Results', 'Measures of Success', 'Financial Benefits', 'Non-Financial Benefits'];
 const STORY_TEXT = ['Fewer late trucks mean less expediting spend.', 'Expediting', '70%', 'Labour', '30%', '8,352 times a year × 1 person × 1.8 hours saved', '400 people × 2% of their time back'];
 const projectionText = YEARS.flatMap((y) => [y.low, y.likely, y.high].map((n) => moneyText('USD', n)));
@@ -117,11 +117,11 @@ test('(c) PPTX: the use case slides carry every business section exactly once an
     const [, kind = '', key = ''] = marker.split(':');
     slides.push({ kind, key, text: decode([...xml.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((x) => x[1]).join(' ')).replace(/\s+/g, ' ') });
   }
-  const ucKinds = new Set(['uc_info', 'uc_card', 'uc_story']);
+  const ucKinds = new Set(['uc_info', 'uc_card', 'uc_detail', 'uc_story']);
   const mine = slides.map((s, i) => ({ ...s, i })).filter((s) => ucKinds.has(s.kind) && s.key === 'P01-U01');
   // REQ-593 D4 D13: the PPTX use case is one short infographic (What, Why we do it, Benefit, Value; at most 60 words) and its story slide; the full business sections are on the PDF card (b).
   assert.ok(mine.some((s) => s.kind === 'uc_info'), 'the infographic slide');
-  for (const l of ['What', 'Why we do it', 'Benefit', 'Value']) assert.ok(mine[0].text.includes(l), `the infographic carries "${l}"`);
+  for (const l of ['Problem/Opportunity', 'Solution', 'Benefits', 'Value']) assert.ok(mine[0].text.includes(l), `the infographic carries "${l}"`);
   checkNoTechnical(slides.filter((s) => ucKinds.has(s.kind)).map((s) => s.text).join(' '), 'the PPTX use case slides');
   const story = mine.filter((s) => s.kind === 'uc_story');
   assert.equal(story.length, 1, 'one story slide');

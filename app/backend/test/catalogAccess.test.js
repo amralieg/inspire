@@ -233,7 +233,7 @@ test('on a route that runs as the person, Let Inspire read these tables probes a
 
 test('Discover names its own job when the App cannot read a table', () => {
   const offer = I.appReadGrantsOffer(['main.s.orders'], [I.accessPlan('main.s.orders', PERSON_READS, 'app-sp-id')], { name: 'inspire', id: 'app-sp-id' });
-  assert.match(I.appUnreadableMessage(offer, 'discover'), /^Discover cannot read a source table: Discover runs as the App inspire, and the App cannot read this table/);
+  assert.match(I.appUnreadableMessage(offer, 'discover'), /^Discover cannot read a source table: Discover reads as you, and you cannot read this table/);
   assert.match(I.appUnreadableMessage(offer), /^the build cannot read/);
 });
 

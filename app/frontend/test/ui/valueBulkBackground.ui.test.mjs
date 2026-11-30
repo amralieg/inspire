@@ -21,6 +21,9 @@ const yearlyOf = (amount, calculated = false) => ({ verb: 'REDUCE COST', period:
 const SAVED = { version: 3, answers: { shape: 2, currency: 'USD', attribution_pct: 100, drivers: {}, calculated: true }, yearly: yearlyOf(9000000, true),
   saved_at: '2026-11-20T10:42:00Z', saved_by: 'sara@example.com', stale: false };
 
+// REQ-593 C4: use cases with no saved value start a bulk run on their own, so the older fixtures save an estimate (calculated false) for each; a manual run still recalculates them.
+const ESTIMATES = Object.fromEntries(['N01-U01', 'N01-U02', 'N01-U03', 'N01-U04', 'N02-U01'].map((id) => [id, { ...SAVED, answers: { ...SAVED.answers, calculated: false }, yearly: yearlyOf(1000, false) }]));
+
 // state: { hold, plans: [{ id, res }], puts: [{ id, body, res }], planStatus: { <id>: 500 } }
 function mountBulk(state) {
   const answer = (list, id, send) => { const at = list.findIndex((e) => e.id === id); if (at >= 0) { const [e] = list.splice(at, 1); send(e.res); } };
@@ -35,7 +38,7 @@ function mountBulk(state) {
     app.get('/api/inspire/value/estimates', (_req, res) => res.json({ use_cases: {}, totals: null }));
     app.get('/api/inspire/value/yearly', (_req, res) => res.json({ use_cases: {} }));
     app.get('/api/inspire/value/totals', (_req, res) => res.json({ run: { totals: [], n: 0, n_calculated: 0, n_estimated: 0, n_none: 0, by_verb: [] }, use_cases: {} }));
-    app.get('/api/inspire/value/answers', (_req, res) => res.json({ answers: state.noSaved ? {} : { 'N01-U01': SAVED } }));
+    app.get('/api/inspire/value/answers', (_req, res) => res.json({ answers: state.fresh ? {} : state.noSaved ? ESTIMATES : { ...ESTIMATES, 'N01-U01': SAVED } }));
     app.get('/api/inspire/value/answers/history', (_req, res) => res.json({ history: [] }));
     app.post('/api/inspire/value/case-plan', (req, res) => {
       const id = req.body.use_case_id;
@@ -215,6 +218,42 @@ test('6: finished in the background, the bar says Value calculated: 4 of 4 done;
     assert.equal(await barOf(page).getByRole('button', { name: 'Open', exact: true }).count(), 1);
     await barOf(page).getByRole('button', { name: 'Dismiss', exact: true }).click();
     await barOf(page).waitFor({ state: 'detached' });
+    assert.deepEqual(ui.pageErrors, []);
+  } finally { await ui.close(); }
+});
+
+test('C4 B4: opening a board whose use cases have no saved value starts the bulk run with no click, and no card keeps the Calculate value placeholder', async () => {
+  const state = { fresh: true, plans: [], puts: [] };
+  const { ui, page } = await openBulk(state);
+  try {
+    const ids = ['N01-U01', 'N01-U02', 'N01-U03', 'N01-U04', 'N02-U01'];
+    await poll(() => ids.every((id) => state.started.includes(id)), 'all five use cases are queued without a click');
+    assert.equal(state.started.length, 5);
+    for (const id of ids) {
+      await poll(async () => (await page.locator(`[data-use-case-no="${id}"] [data-value-calculate]`).count()) === 0, `card ${id} has no Calculate value placeholder`);
+      await page.locator(`[data-use-case-no="${id}"] [data-value-amount]`).waitFor();
+    }
+    assert.deepEqual(ui.pageErrors, []);
+  } finally { await ui.close(); }
+});
+
+test('C4 B4: with the Monitor open during a run, a use case that lands is queued for its value with no click', async () => {
+  const state = { fresh: true, plans: [], puts: [] };
+  const ago = (ms) => new Date(Date.now() - ms).toISOString();
+  const row = (No, Name) => ({ No, Name, 'Business Domain': 'Supply', 'Tables Involved': 'main.s.orders' });
+  const steps = [{ step_id: '1', session_id: '42', stage_name: 'Generate', step_name: 'Use cases', sub_step_name: '', status: 'ended_success', message: '', progress_increment: 0,
+    last_updated: ago(30000), result_json: { rows: [row('N01-U01', 'Predict churn'), row('N01-U02', 'Score upsell')] } }];
+  const mount = (app) => {
+    mountBulk(state)(app);
+    app.get('/api/inspire/session', (_req, res) => res.json({ session: { session_id: '42', business_name: 'Acme Retail', create_at: ago(600000), processing_status: 'running', completed_percent: 37, completed_on: null, last_updated: ago(30000) } }));
+    app.get('/api/inspire/steps', (req, res) => res.json({ steps: req.query.since ? [] : steps }));
+    app.post('/api/inspire/ack', (_req, res) => res.json({ success: true }));
+  };
+  const ui = await openUi('monitor', {}, '&run=none', { mount });
+  try {
+    await ui.page.getByRole('region', { name: 'Arriving now' }).getByText('2 use cases so far').waitFor({ timeout: 15000 });
+    await poll(() => ['N01-U01', 'N01-U02'].every((id) => state.started.includes(id)), 'both landed use cases are queued without a click');
+    assert.equal(state.started.length, 2);
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });

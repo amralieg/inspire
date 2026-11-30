@@ -1029,7 +1029,7 @@ async function recordLaunchOrStop(host, token, record, cancelToken = token) {
   return { ...launch, warning: `Inspire started run ${record.runId} but could not record it, so Cancel and Run again may refuse it` };
 }
 
-async function triggerInspireNotebookJob(host, token, { params, notebook_path, cluster_id: askedClusterId, jobType = 'discovery', jobName: requestedJobName = '', useCaseIds = [], useCaseName = '', launchedBy = '', writeCheck = null, asker = null, scopePicks = undefined }) {
+async function triggerInspireNotebookJob(host, token, { params, notebook_path, cluster_id: askedClusterId, jobType = 'discovery', jobName: requestedJobName = '', useCaseIds = [], useCaseName = '', launchedBy = '', writeCheck = null, asker = null, scopePicks = undefined, runAs = '' }) {
   normalizeUseCasesQualityParams(params);
   // Discover has no Measure rule yet: it sends the reporting currency and today's rates (or the saved averages offline).
   // Implement sends its own rule's currency and rates from startVersion, so this only fills a Discover launch.
@@ -1122,6 +1122,7 @@ async function triggerInspireNotebookJob(host, token, { params, notebook_path, c
     }],
     ...inspireJobEnvironments(cluster_id),
     max_concurrent_runs: 1,
+    ...(runAs ? { run_as: { service_principal_name: runAs } } : {}),
   };
 
   let job_id;
@@ -2533,9 +2534,7 @@ async function launcherReadRefusal(req, scope, { emptyScopeRefuses = false, laun
   let notChecked = !warehouseId;
   if (!notChecked) {
     try {
-      const token = await appOwnToken();
-      if (!token) throw new Error('no App token to list the scope');
-      const { tables, more } = await scopeTables(dbFetch, req.dbHost, token, entries, SCOPE_PROBE_CEILING);
+      const { tables, more } = await scopeTables(dbFetch, req.dbHost, person, entries, SCOPE_PROBE_CEILING);
       if (more) notChecked = true; // an empty listing is nothing to read, not a probe that failed
       const probed = await probeScopeTables(req, person, warehouseId, tables);
       lost.push(...probed.lost);
@@ -2676,7 +2675,7 @@ async function writeGuardRefusal(req, scope) {
   const { catalogs, schemas, tables: picked } = ucMetadataParts(scope);
   const entries = [...picked, ...schemas, ...catalogs];
   if (!token || !principal || !entries.length) return null;
-  const { tables } = await scopeTables(dbFetch, req.dbHost, token, entries);
+  const { tables } = await scopeTables(dbFetch, req.dbHost, personTokenOf(req) || token, entries);
   const own = splitInspireDatabase(DEFAULT_INSPIRE_DB);
   const ownKey = own ? `${own.catalog}.${own.schema}`.toLowerCase() : '';
   const skip = (type, name) => {
@@ -2703,7 +2702,11 @@ async function policiedRefusal(req, policied) {
       + 'so the run did not start. Take them off your selection.' };
 }
 
-async function checkLaunchReads(req, params) {
+async function checkLaunchReads(launchReq, params) {
+  const person = personTokenOf(launchReq);
+  if (!person) throw Object.assign(new Error(RP.NO_PERSON_TOKEN), { statusCode: 401 });
+  // REQ-593: the launch only reads for the person; the job itself is still launched as the App by the caller.
+  const req = Object.assign(Object.create(launchReq), { dbToken: person, dbTokenKind: PERSON_TOKEN });
   return raceLaunchCheck((async () => {
     const dropped = await droppedCatalogRefusal(req, params);
     if (dropped) return { reads: { refusal: dropped, skipped: [], warnings: [] }, access: { permissions: [], warnings: [] }, model: [] };
@@ -2834,8 +2837,8 @@ async function launchDiscover(req, res, { params, notebook_path, cluster_id, pro
 const discoverAccess = createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken: appOwnToken });
 
 async function discoverAppAccess(req, scope) {
-  // REQ-418: Discover reads the picked tables as the App's service principal. A person's own grants never decide what it reads.
-  const token = await appOwnToken();
+  // REQ-593: Discover's launch check reads the picked tables with the signed-in person's own token, never the App's.
+  const token = personTokenOf(req);
   const { catalogs, schemas, tables: picked } = ucMetadataParts(scope);
   const entries = [...picked, ...schemas, ...catalogs];
   const none = { warnings: [], permissions: [] };
@@ -2846,7 +2849,12 @@ async function discoverAppAccess(req, scope) {
     const { tables: every, more } = await scopeTables(dbFetch, req.dbHost, token, entries, SCOPE_PROBE_CEILING);
     const tables = every.slice(0, APP_READ_PROBES);
     if (!tables.length) return none;
-    const found = await discoverAccess.sourceAccess(req, DEFAULT_WAREHOUSE_ID, tables, 'discover', { wholeCatalogs: catalogs });
+    // REQ-593e: the person's metadata read first; where it is whole, the job's own data read (the App's service principal) is the gap Request Access covers.
+    let found = await discoverAccess.sourceAccess(req, DEFAULT_WAREHOUSE_ID, tables, 'discover', { wholeCatalogs: catalogs, readToken: token });
+    if (!found.app_unreadable && !(found.missing || []).length) {
+      const job = await discoverAccess.sourceAccess(req, DEFAULT_WAREHOUSE_ID, tables, 'discover', { wholeCatalogs: catalogs, probeOnly: true });
+      found = { ...job, policied: found.policied };
+    }
     const policiedRest = [];
     for (let i = APP_READ_PROBES; i < every.length; i += APP_READ_PROBES) {
       const slice = await discoverAccess.sourceAccess(req, DEFAULT_WAREHOUSE_ID, every.slice(i, i + APP_READ_PROBES), 'discover', {});
@@ -4162,7 +4170,8 @@ app.get('/api/inspire/log', requireToken, async (req, res) => {
     const { catalog, schema } = parsedDb;
     const rows = await readValueRows(req, warehouse_id,
       `SELECT business_name FROM \`${catalog}\`.\`${schema}\`.\`__inspire_session\` WHERE session_id = ${session_id} LIMIT 1`);
-    if (!rows.length) return res.status(404).json({ error: `Session ${session_id} is not in ${catalog}.${schema}.` });
+    // REQ-593 C6: the Monitor asks for the log the moment the job is launched, before the job has written its session row: that is starting, not missing.
+    if (!rows.length) return res.json({ log_path: '', found: false, starting: true, text: '', truncated: false, size: 0 });
     // run_id reads the build-stage log of one implement run (log_implement_<run_id>.log); without it the session's live log.
     const runId = req.query.run_id === undefined ? '' : String(req.query.run_id);
     if (runId && !/^\d{1,19}$/.test(runId)) return res.status(400).json({ error: 'run_id must be numeric.' });

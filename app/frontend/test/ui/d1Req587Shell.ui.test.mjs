@@ -22,13 +22,20 @@ const mount = (app) => app.get('/api/inspire/scope/counts', (req, res) => {
   calls.push(req.query);
   res.json({ catalogs: Object.entries(COUNTS).map(([name, c]) => ({ name, ...c })) });
 });
+// RC0-2-03: the Runs step blocks an empty plan, so the find path's classifier and domain answers give the plan one table and one run.
+const TREE = { catalogs: [{ fqn: 'main', level: 'catalog', in: true, reason: '', children: [{ fqn: 'main.s', level: 'schema', in: true, reason: '', children: [{ fqn: 'main.s.orders', level: 'table', in: true, reason: '', comment: '', children: [] }] }] }] };
+const mountFind = (app) => {
+  mount(app);
+  app.post('/api/inspire/scope/classify', (req, res) => res.json(TREE));
+  app.post('/api/inspire/domains/propose', (req, res) => res.json({ domains: [{ name: 'Sales', tables: ['main.s.orders'], subdomains: [] }] }));
+};
 // The run plan client is d6's file; the page reads a test double from window while that file is missing or to observe the call.
 const init = (page) => page.addInitScript(() => {
   window.__launchCalls = [];
   window.__INSPIRE_RUN_PLAN_CLIENT__ = { launchPlan: async (runs, options) => { window.__launchCalls.push({ runs, options }); return { runs: [{ session_id: '7', run_id: '99' }] }; } };
 });
-async function openWizard() {
-  const ui = await openUi('choose', EMPTY, '', { mount, init });
+async function openWizard(withMount = mount) {
+  const ui = await openUi('choose', EMPTY, '', { mount: withMount, init });
   await ui.page.locator('[data-start-new]').first().click();
   const dialog = ui.page.getByRole('dialog', { name: WIZ_TITLE });
   await dialog.waitFor({ timeout: 15000 });
@@ -131,7 +138,7 @@ test('T-587-UI-08 (UI half): W4-W7 placeholders by name, W8 advanced collapsed h
       return Object.keys(ui.made.launches[0].params);
     } finally { await ui.close(); }
   })();
-  const { ui, dialog } = await openWizard();
+  const { ui, dialog } = await openWizard(mountFind);
   try {
     await dialog.locator('[data-wiz-path="discover"]').click();
     await next(dialog).click();
@@ -178,6 +185,30 @@ test('T-587-UI-11 (entry half): Match goes to Your use cases (paste, "N use case
     await until(async () => /3 use cases read/.test(await step.innerText()), '"3 use cases read" shows');
     await next(dialog).click();
     await dialog.locator('[data-wiz-step="scope"]').waitFor();
+    assert.deepEqual(errors(ui), []);
+  } finally { await ui.close(); }
+});
+
+// REQ-589 RC0-1-02: the launch endpoint answers { session_id, runs: [{ plan_id, status, job_run_id }] }; Start must hand that session and run to the shell, which opens the Monitor.
+test('RC0-1-02: Start passes the launch answer\'s session and job run id to the shell', async () => {
+  const served = (page) => page.addInitScript(() => {
+    window.__INSPIRE_RUN_PLAN_CLIENT__ = { launchPlan: async () => ({ session_id: '7', runs: [{ plan_id: 'p1', status: 'running', job_run_id: 99 }] }) };
+  });
+  const ui = await openUi('choose', EMPTY, '', { mount: mountFind, init: served });
+  const { page } = ui;
+  try {
+    await page.locator('[data-start-new]').first().click();
+    const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
+    await dialog.waitFor({ timeout: 15000 });
+    await dialog.locator('[data-wiz-path="discover"]').click();
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-kind="find"]').click();
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-step="scope"]').getByPlaceholder(BUSINESS).fill('Example Co');
+    for (const id of ['tree', 'links', 'domains', 'runs']) { await next(dialog).click(); await dialog.locator(`[data-wiz-step="${id}"]`).waitFor(); }
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-start]').click();
+    await until(async () => (await page.locator('output[aria-label="Launched"]').innerText()) === '7:99', 'the shell is told session 7, run 99');
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });

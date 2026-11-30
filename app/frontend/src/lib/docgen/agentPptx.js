@@ -476,8 +476,8 @@ function domainsListSlide(d, m) {
   const s = d.new('domains_list', T('doc_domains_list_title'));
   d.header(s, T('doc_domains_list_title'));
   const rows = domainsListOf(m.ranked).slice(0, 7); const hasValue = rows.some((r) => r.value);
-  const cols = [[T('doc_dl_count'), (r) => String(r.count)], ...(hasValue ? [[T('value_year'), (r) => (r.value ? r.value.text : '–')]] : []),
-    [T('doc_dl_best'), (r) => (r.bestScore === null ? '–' : r.bestScore.toFixed(1))]];
+  const cols = [[T('doc_dl_count'), (r) => String(r.count)], ...(hasValue ? [[T('value_year'), (r) => (r.value ? r.value.text : '-')]] : []),
+    [T('doc_dl_best'), (r) => (r.bestScore === null ? '-' : r.bestScore.toFixed(1))]];
   const NX = 0.6 + 1.3; const NW = 12.13 - 1.3 - cols.length * 2.3 - 0.2; const colX = (k) => 0.6 + 12.13 - 0.2 - (cols.length - k) * 2.3;
   cols.forEach(([label], k) => d.text(s, colX(k), CT, 2.2, 0.4, label, { color: C.muted, bold: true, align: 'center' }));
   d.grid([0.6, CT + 0.5, 12.13, CB - CT - 0.5], rows.length, 1, 0.12, (i, x, y, w, h) => {
