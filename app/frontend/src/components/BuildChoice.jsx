@@ -23,7 +23,7 @@ export default function BuildChoice({ build, onChange, best = null }) {
               className={`flex items-start gap-3 border rounded-lg p-4 glow-focus cursor-pointer ${checked ? 'border-db-red bg-db-red-50' : 'border-border hover:border-border-strong'}`}>
               <input type="radio" name="build-choice" value={choice.id} checked={checked} onChange={() => onChange(choice.id)} className="mt-1" />
               <span className="space-y-1.5">
-                <span className="flex items-center gap-1.5 text-sm font-semibold text-text-primary"><Icon data-choice-icon="" size={16} className="shrink-0 text-db-red" aria-hidden="true" />{choice.label}</span>
+                <span className="flex items-center gap-1.5 text-sm font-semibold text-text-primary"><Icon data-choice-icon="" size={16} className="shrink-0 text-db-red-fg" aria-hidden="true" />{choice.label}</span>
                 <span className="block text-[12px] text-text-secondary">{choice.blurb}</span>
                 <Recommended best={best} id={choice.id} />
               </span>
