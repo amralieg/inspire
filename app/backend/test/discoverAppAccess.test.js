@@ -147,7 +147,8 @@ test('SELECT works but the ABAC policy read, made with the person bearer, is ref
   assert.deepEqual(got.live.grants, [], 'the person cannot grant here, so nothing runs with the sign-in');
   const permissions = got.data.permissions || [];
   assert.equal(permissions.length, 1, JSON.stringify(got.data));
-  assert.deepEqual(permissions[0].statements, ['GRANT READ METADATA ON TABLE `main`.`s`.`orders` TO `sp-app-id`'], JSON.stringify(permissions[0]));
+  assert.deepEqual(permissions[0].statements, ['GRANT READ METADATA ON TABLE `main`.`s`.`orders` TO `pat.lee@example.com`'], JSON.stringify(permissions[0]));
+  assert.equal(got.data.request, 'person');
   assert.ok(policyReadsAsPerson(got), 'the policy read carries the person bearer');
 });
 
@@ -156,7 +157,8 @@ test('SEC-01 (W1): the READ METADATA grant is printed for the person, never run 
   assert.equal(got.status, 200, JSON.stringify(got.data));
   assert.deepEqual(got.live.grants, [], 'no grant runs with the sign-in');
   assert.equal(got.live.readMetadata, false);
-  assert.deepEqual((got.data.permissions || []).map((p) => p.statements), [['GRANT READ METADATA ON TABLE `main`.`s`.`orders` TO `sp-app-id`']], JSON.stringify(got.data));
+  assert.deepEqual((got.data.permissions || []).map((p) => p.statements), [['GRANT READ METADATA ON TABLE `main`.`s`.`orders` TO `pat.lee@example.com`']], JSON.stringify(got.data));
+  assert.equal(got.data.request, 'person');
   assert.ok(policyReadsAsPerson(got), 'the policy read carries the person bearer');
 });
 
