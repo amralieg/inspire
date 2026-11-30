@@ -420,6 +420,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   if (!showcase && runId && runInfo && (isPending || isRunning) && stopAllowed) menuItems.push({ label: 'Stop this run', onSelect: () => setStopOpen(true) });
   if (!showcase) menuItems.push({ label: 'Run log', onSelect: () => setLogOpen(true) });
   if (totalCount > 0) menuItems.push({ label: 'Stage durations', onSelect: () => setDurationsOpen(true) });
+  if (runInfo?.run_page_url) menuItems.push({ label: 'Notebook output', onSelect: () => window.open(runInfo.run_page_url, '_blank', 'noopener') });
   if (isComplete && canRunAgain) menuItems.push({ label: 'Start a new run', onSelect: () => { if (!again.busy) runAgain(); } });
 
   return (
@@ -622,7 +623,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
       {sessionId && !showcase && <MatchMonitorBoxes settings={settings} sessionId={sessionId} runId={runId} apiFetch={apiFetch} steps={steps} />}
       {(totalCount > 0 || isRunning || isPending) && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <ArrivingNow useCases={liveUseCases} live={isRunning} deduped={dedupFinished(steps, isComplete)} candidates={candidates}
+          <ArrivingNow useCases={liveUseCases} live={isRunning} afterDedup={dedupFinished(steps, isComplete)} candidates={candidates}
             empty={<BusyNote inline text={isPending && sessionOnly ? 'No step yet. Use cases show here as Inspire writes them.' : isPending ? 'Waiting for the run to start. Use cases show here as Inspire writes them.' : 'Waiting for the first step. Use cases show here as Inspire writes them.'} />} />
           <aside className="min-w-0 space-y-4">
             <ActivityFeed steps={isStaleSession ? [] : steps} live={stepsLive} />
