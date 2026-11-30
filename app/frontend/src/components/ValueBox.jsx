@@ -69,7 +69,7 @@ const TAGS = {
 
 // The status pill always sits inside the box (REQ-524): in the row (inset, REQ-511 A6) it is pinned at the bottom with the pencil inside; in the card box it
 // follows "Per year" in the flow, so it never rests on the border and overlaps no text.
-export default function ValueBox({ yearly = null, summary = null, status = '', canCalculate = false, onCalculate, onEdit, readOnly = false, inset = false, calculating = false }) {
+export default function ValueBox({ yearly = null, summary = null, status = '', canCalculate = false, onCalculate, onEdit, readOnly = false, inset = false, calculating = false, reason = '' }) {
   const glow = calculating ? { 'data-value-calculating': 'on' } : {};
   const m = boxModel({ yearly, summary, status });
   const SZ = inset ? ROW_BOX : BOX;
@@ -99,7 +99,7 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
   }
   if (m.state === 'none') {
     if (!canCalculate || readOnly) return null;
-    return (
+    const button = (
       <button type="button" data-value-box="" data-value-box-state="none" data-value-calculate="" {...glow} onClick={(e) => { e.stopPropagation(); onCalculate?.(); }} onKeyDown={stop}
         className={`${SZ} ${RED} cursor-pointer hover:bg-primary-solid-hover`}>
         <span className="text-[22px] leading-none text-white">+</span>
@@ -107,6 +107,8 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
         <span className="text-caption text-white">at stake</span>
       </button>
     );
+    // RC5-VAL-01: a row whose value was not measured says why, in the words the run recorded for it.
+    return reason ? <div className="flex flex-col items-center gap-1">{button}<p data-value-reason="" title={reason} className="line-clamp-2 w-[7.5rem] text-center text-caption text-text-secondary">{reason}</p></div> : button;
   }
   // REQ-593 B1 (supersedes REQ-576): the value box is solid brand red with white text; the status pill keeps its own light fill.
   const fill = RED;

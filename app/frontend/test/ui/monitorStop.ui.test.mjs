@@ -153,3 +153,22 @@ test('RC5-DIS-07 T-DIS-14: a run that finished with no use cases says run again 
     await until(() => calls.agains === 1, 'the run is started again');
   } finally { await ui.close(); }
 });
+
+// RC5-MON-01 T-593-M1-01: a finished plan run opened by session id (no run id) offers the one Open Job Run link, and More has no second copy of it.
+test('RC5-MON-01 T-593-M1-01: a finished run opened from the session list offers Open Job Run with the job run URL', async () => {
+  const url = 'https://workspace.example.com/#job/1/run/777';
+  const session = { session_id: '42', business_name: 'Acme Retail', completed_percent: 100, processing_status: 'done', completed_on: '2026-11-01T00:00:00Z',
+    results_json: { domains: [{ domain: 'Booking', use_cases: [{ No: 'N01-U01', Name: 'One' }] }], run_status: 'success' } };
+  const { mount } = sessionOnlyBackend({ rows: [ROW({ status: 'done' })], session });
+  const ui = await openUi('monitor', {}, '&run=none', { mount: (app) => {
+    mount(app);
+    app.get('/api/run/777', (_req, res) => res.json({ run_id: 777, run_name: 'Inspire Discover', life_cycle_state: 'TERMINATED', result_state: 'SUCCESS', run_page_url: url }));
+  } });
+  try {
+    const link = ui.page.getByRole('link', { name: 'Open Job Run' });
+    await link.waitFor({ timeout: 10000 });
+    assert.equal(await link.getAttribute('href'), url);
+    await ui.page.getByRole('button', { name: /^More$/ }).click();
+    assert.equal(await ui.page.getByRole('menuitem', { name: 'Notebook output' }).count(), 0, 'one control, not two');
+  } finally { await ui.close(); }
+});
