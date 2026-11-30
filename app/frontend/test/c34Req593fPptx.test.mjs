@@ -178,3 +178,13 @@ test('(h) RC2-W4-05: bar labels are text boxes, one line each', async () => {
     assert.ok(Number(cx) / 914400 >= (n.length - 10) * 0.14, `${n} box is ${(Number(cx) / 914400).toFixed(2)} in`);
   }
 });
+
+test('RC2-W4-10: the At a glance Value box reads "N of M use cases" and is the same text as in the PDF', () => {
+  const s = slides.find((x) => x.kind === 'infographic');
+  assert.ok(s, 'the At a glance slide');
+  const hit = s.runs.find((r) => /\b\d+ of \d+ use cases\b/.test(r));
+  assert.ok(hit, `an "N of M use cases" run in ${JSON.stringify(s.runs)}`);
+  assert.ok(!s.runs.some((r) => /^\s*\d+\s*\/\s*\d+\s*$/.test(r)), 'no bare "N / M" run');
+  const ig = agentPdfPages(ARGS).find((p) => p.kind === 'infographic');
+  assert.ok(norm(ig.svg.replace(/<[^>]+>/g, ' ')).includes(norm(hit)), 'the PDF carries the same text');
+});

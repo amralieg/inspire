@@ -330,6 +330,7 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .uc .cols > * { display: block; width: auto; }
 .uc .lcol { flex: 0 0 __LCOL__px; padding-__E__: 24px; }
 .uc .side { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 14px; padding: 0; }
+.uc .cols:has(.side > .stake:only-child) { flex-direction: column; gap: 10px; } .uc .cols:has(.side > .stake:only-child) > * { flex: none; } .uc .cols:has(.side > .stake:only-child) .side { width: calc(100% - __LCOL__px); }
 .uc h5 { font-size: __F_label__; letter-spacing: 1.2px; margin: 0 0 5px; }
 .uc .blk { margin-bottom: 11px; }
 .uc .lcol .blk:last-child { margin-bottom: 0; }
@@ -661,7 +662,8 @@ function cardPage(v, m, b) {
   const projHtml = proj.length || facs.length ? `<div class="pcard">${proj.length ? `<div class="pj"><h4>${esc(T('value_projection'))}</h4><table class="proj"><thead><tr><th>${esc(T('value_year'))}</th><th>${esc(T('value_low'))}</th><th>${esc(T('value_likely'))}</th><th>${esc(T('value_high'))}</th></tr></thead><tbody>`
     + `${proj.map((y) => `<tr><td>${esc(T('value_year_n', { n: y.year }))}</td><td dir="ltr">${b.html(y.low)}</td><td class="lk" dir="ltr">${b.html(y.likely)}</td><td dir="ltr">${b.html(y.high)}</td></tr>`).join('')}</tbody></table></div>` : ''}${facs.length ? `<div class="how"><h5>${esc(T('value_how'))}</h5>${facs.map((f) => `<div class="hf"><b${b.dir(f.name)}>${b.text(f.name)}</b> <span class="sh">${esc(f.share)}%</span>${f.formula ? `<div${b.dir(f.formula)}>${b.text(f.formula)}</div>` : ''}</div>`).join('')}</div>` : ''}</div>` : '';
   const charts = { html: `<div class="ucharts">${chartTypesFor(v).slice(0, 2).map((t) => ucChartSvg(t, v, { w: chartW, h: 150 })).join('')}</div>`, h: 164 };
-  const segH = (seg) => (seg.render ? seg.pad + (seg.extra ? seg.extra(seg.right) : 0) + Math.max(seg.left.reduce((a, x) => a + x.h, 0), seg.right.reduce((a, x) => a + x.h, 0)) : seg.h);
+  const stacked = (l, r) => l.length > 0 && r.length > 0 && r.every((x) => !x.fact); // a continuation page: the Value block sits under the story at the left edge (CSS .cols:has)
+  const segH = (seg) => (seg.render ? seg.pad + (seg.extra ? seg.extra(seg.right) : 0) + (seg === cols && stacked(seg.left, seg.right) ? (a, c) => a + c : Math.max)(seg.left.reduce((a, x) => a + x.h, 0), seg.right.reduce((a, x) => a + x.h, 0)) : seg.h);
   const segs = [top, charts, cols, ...(val ? [val] : []), { html: projHtml, h: projH }, foot];
   const total = 38 + 14 + segs.reduce((a, seg) => a + segH(seg), 0); // border, padding and the gap below the card
   const article = (list, n, first) => `<article class="uc${v.kind ? ` ${v.kind}` : ''}${n}" data-uc="${esc(v.id)}"${first ? ` id="uc-${esc(v.id)}"` : ''}><div class="main">${list.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join('')}</div></article>`;
@@ -680,7 +682,8 @@ function cardPage(v, m, b) {
       while (L.length || R.length) {
         const room = rem - seg.pad - (seg.extra ? seg.extra(R) : 0);
         const take = (list) => { let u = 0; const got = []; while (list.length && (u + list[0].h <= room || (!got.length && pagesOf.at(-1).length <= 1))) { u += list[0].h; got.push(list.shift()); } return got; };
-        const l = take(L); const r = take(R);
+        const l = take(L); let r = take(R);
+        if (seg === cols && stacked(l, r) && l.reduce((a, x) => a + x.h, 0) + r.reduce((a, x) => a + x.h, 0) > room) { R.unshift(...r); r = []; }
         if (!l.length && !r.length) { fresh(); continue; }
         const part = { ...seg, left: l, right: r }; pagesOf.at(-1).push(part); rem -= segH(part);
         if (L.length || R.length) fresh();
@@ -886,7 +889,7 @@ function infographicPage(m, b) {
   const body = box('why', 'compass', why, `<div class="igtiles">${tile('gauge', m.headline[3][0], m.headline[3][1])}</div>${bars(m.qualityRows.slice(0, 4).map(([, n, l]) => [l, n, String(n)]))}`)
     + box('what', 'target', field(top[0], 'solution'), `<div class="igtiles">${tile('layers', m.headline[0][0], m.headline[0][1])}${tile('compass', m.headline[1][0], m.headline[1][1])}</div>${bars(m.domains.slice(0, 4).map((d) => [d.name, d.useCases.length, String(d.useCases.length)]))}`)
     + box('benefit', 'badge-check', '', `<div class="igtiles">${tile('trending-up', m.headline[2][0], m.headline[2][1])}</div><div class="igflow">${steps.map(([, t], i) => `<div class="igstep"><b>${i + 1}</b><span${b.dir(t)}>${b.text(t)}</span></div>`).join('')}</div>`)
-    + box('value', 'dollar-sign', `${m.value.nWith} / ${m.total}`, `<div class="igtiles">${tile('wallet', hasValue ? m.value.total.text : T('info_not_calc'), T('value_total'))}</div>${bars(vd.map((d) => [d.name, d.amount, d.text]))}`);
+    + box('value', 'dollar-sign', T('info_value_n', { with: m.value.nWith, total: m.total }), `<div class="igtiles">${tile('wallet', hasValue ? m.value.total.text : T('info_not_calc'), T('value_total'))}</div>${bars(vd.map((d) => [d.name, d.amount, d.text]))}`);
   const hd = heading('value', T('info_title'), `${T('info_why')} \u00B7 ${T('info_what')} \u00B7 ${T('info_benefit')} \u00B7 ${T('info_value')}`);
   return { kind: 'infographic', section: '', room: ROOM, used: ROOM, parts: [`${hd.html}<div class="ig" style="height:${Math.floor(ROOM - hd.h - 8)}px">${body}</div>`] };
 }

@@ -297,3 +297,26 @@ test('RC2-W4-06: no model marker prints in the PDF', () => {
   assert.doesNotMatch(t, /totalPrice/);
   assert.match(t, /total price/);
 });
+
+test('RC2-W4-11: on a split use case card the Value block starts at the card content left edge, at the width it has beside the facts panel', { timeout: 300000 }, async () => {
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 794, height: 1123 } });
+    const seen = [];
+    for (const p of agentPdf.agentPdfPages(LONG_ARGS).filter((q) => /data-uc="AI01-UC01"/.test(q.svg))) {
+      await page.setContent(`<html><body style="margin:0">${p.svg}</body></html>`);
+      await page.evaluate(() => { const d = document.querySelector('foreignObject').firstElementChild; document.body.innerHTML = ''; document.body.appendChild(d); });
+      const r = await page.evaluate(() => {
+        const st = document.querySelector('.uc .stake'); const lc = document.querySelector('.uc .lcol'); const cols = document.querySelector('.uc .cols');
+        if (!st || !lc) return null;
+        return { alone: !document.querySelector('.uc .side .panel'), stakeLeft: st.getBoundingClientRect().left, stakeW: st.getBoundingClientRect().width, left: cols.getBoundingClientRect().left, colsW: cols.getBoundingClientRect().width, lcolW: lc.getBoundingClientRect().width };
+      });
+      if (r) seen.push(r);
+    }
+    const alone = seen.filter((r) => r.alone);
+    assert.ok(alone.length, `a continuation page (Value block, no facts panel) and a page with the facts panel: ${JSON.stringify(seen)}`);
+    for (const r of alone) assert.ok(Math.abs(r.stakeLeft - r.left) <= 2, `Value block left ${r.stakeLeft} vs content left ${r.left}`);
+    for (const r of alone) assert.ok(r.stakeW < r.colsW * 0.6 && r.stakeW > r.colsW * 0.3, `Value block width ${r.stakeW} of ${r.colsW}`);
+  } finally { await browser.close(); }
+});
