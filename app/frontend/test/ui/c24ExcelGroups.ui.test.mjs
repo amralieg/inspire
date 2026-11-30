@@ -133,13 +133,15 @@ test('(e) buildXlsx: named sheet and a column per strategy level from the use ca
     { ...UCS[1], 'Strategy Alignment': JSON.stringify([{ id: 'S3', path: 'Operate', evidence: 'e' }]) },
   ];
   const model = buildDocModel({ businessName: 'A', useCases: ucs, values: {}, options: defaultDocOptions('English') });
-  const buf = Buffer.from(await (await buildXlsx(model, ['id', 'name'], null, ucs)).arrayBuffer());
+  const buf = Buffer.from(await (await buildXlsx(model, ['id', 'name', 'strategy_levels'], null, ucs)).arrayBuffer());
   const sheets = await readXlsx(buf);
   assert.equal(sheets[0].sheet, 'Use cases');
   const rows = sheets[0].data;
   assert.deepEqual(rows[0], ['ID', 'Use case', 'Strategy level 1', 'Strategy level 2']);
   assert.deepEqual(rows[1].slice(2), ['Grow', 'Retention; Loyalty']);
   assert.deepEqual(rows[2].slice(2), ['Operate', null]);
-  const none = await readXlsx(Buffer.from(await (await buildXlsx(model, ['id', 'name'])).arrayBuffer()));
+  const off = await readXlsx(Buffer.from(await (await buildXlsx(model, ['id', 'name'], null, ucs)).arrayBuffer()));
+  assert.deepEqual(off[0].data[0], ['ID', 'Use case'], 'unticked: no strategy columns');
+  const none = await readXlsx(Buffer.from(await (await buildXlsx(model, ['id', 'name', 'strategy_levels'])).arrayBuffer()));
   assert.deepEqual(none[0].data[0], ['ID', 'Use case'], 'no strategy data: no strategy columns');
 });
