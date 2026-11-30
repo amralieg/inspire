@@ -28,8 +28,6 @@ const W_ = (t, n) => { // about n words, ending where a sentence or clause ends:
   }
   return out.join(' ');
 };
-// A disclaimer line cut to at most n words (a slide holds 60 words): the first sentence, stopped at its last clause end within n words, else at n minus any dangling small word.
-const cutWords = (t, n) => { const w = String(t ?? '').trim().split(/\s+/); const f = w.findIndex((x) => /[.!?]$/.test(x)); const s = f >= 0 && f < n ? w.slice(0, f + 1) : w.slice(0, n); if (s.length === w.length || f >= 0 && f < n) return s.join(' '); let k = s.length; for (let i = n; i >= 4; i -= 1) if (/[,;:]$/.test(s[i - 1])) { k = i; break; } const e = s.slice(0, k); while (e.length > 2 && /^(and|or|the|a|an|of|to|in|on|for|with|by|are|is|that|which|should|be|can|will|must)$/i.test(e.at(-1))) e.pop(); return `${e.join(' ').replace(/[,;:]$/, '')}.`; };
 const nWords = (t) => String(t ?? '').split(/\s+/).filter(Boolean).length;
 const INDEX_ROWS = 12; // _DOC_PPTX_INDEX_ROWS
 const FOUNDATION_ROWS = 6; // _DOC_PPTX_FOUNDATION_ROWS
@@ -497,16 +495,31 @@ function domainsListSlide(d, m) {
 }
 
 function disclaimerSlide(d, m) {
-  const s = d.new('disclaimer', m.disclaimerTitle);
-  d.header(s, m.disclaimerTitle);
-  const items = m.disclaimer; // the business value sentence is the last item, as in the PDF
-  let left = 58 - m.T('value_disclaimer').split(' ').length; let more = items.length - 1; // REQ-593 D4: at most 60 words a slide, the value sentence stays whole; each other line takes its share of what is left
-  d.grid([0.6, CT, 12.13, CB - CT], items.length, 1, 0.15, (i, x, y, w, h) => {
-    d.rect(s, x, y, w, h, C.sand, { radius: 0.12 });
-    d.rect(s, x, y, 0.09, h, ACCENTS[i % ACCENTS.length]);
-    d.badge(s, x + 0.3, y + (h - 0.6) / 2, 0.6, ACCENTS[i % ACCENTS.length], 'diamond');
-    d.text(s, x + 1.15, y, w - 1.4, h, (items[i] === m.T('value_disclaimer') ? items[i] : (() => { const t = cutWords(items[i], Math.max(3, Math.floor(left / more))); left -= nWords(t); more -= 1; return t; })()), { size: 18, color: C.body2, anchor: 'middle' });
-  });
+  const V = m.T('value_disclaimer'); const room = 58 - nWords(m.disclaimerTitle); // REQ-593 D4: at most 60 words a slide; the lines stay whole, in order, and a slide takes as many as fit
+  const pages = []; let used = 0;
+  for (const t of m.disclaimer.filter((x) => x !== V)) { if (!pages.length || used + nWords(t) > room) { pages.push([]); used = 0; } pages.at(-1).push(t); used += nWords(t); }
+  for (const items of pages) {
+    const s = d.new('disclaimer', m.disclaimerTitle);
+    d.header(s, m.disclaimerTitle);
+    d.grid([0.6, CT, 12.13, CB - CT], items.length, 1, 0.15, (i, x, y, w, h) => {
+      d.rect(s, x, y, w, h, C.sand, { radius: 0.12 });
+      d.rect(s, x, y, 0.09, h, ACCENTS[i % ACCENTS.length]);
+      d.badge(s, x + 0.3, y + (h - 0.6) / 2, 0.6, ACCENTS[i % ACCENTS.length], 'diamond');
+      d.text(s, x + 1.15, y, w - 1.4, h, items[i], { size: 18, color: C.body2, anchor: 'middle' });
+    });
+  }
+}
+
+// REQ-593f: the business value disclaimer on its own slide after the value slide.
+function valueDisclaimerSlide(d, m) {
+  const T = m.T;
+  const title = `${T('value_kicker')} · ${T('pdf_disclaimer_title')}`;
+  const s = d.new('value_disclaimer', title);
+  d.header(s, title);
+  d.rect(s, 0.6, CT, 12.13, CB - CT, C.sand, { radius: 0.14 });
+  d.rect(s, 0.6, CT, 0.1, CB - CT, C.gold);
+  d.badge(s, 1.1, CT + (CB - CT - 1.2) / 2, 1.2, C.gold, 'diamond');
+  d.text(s, 2.8, CT + 0.3, 9.6, CB - CT - 0.6, T('value_disclaimer'), { size: 24, color: C.ink, anchor: 'middle' });
 }
 
 function closing(d, m) {
@@ -567,7 +580,7 @@ export function buildAgentDeck(m) {
   for (let p = 0; p < pages; p += 1) indexSlide(d, m, m.ranked.slice(p * per, (p + 1) * per), p + 1, pages);
   methodology(d, m); glossary(d, m);
   if (m.foundations.length) foundationsSlide(d, m);
-  roadmap(d, m); disclaimerSlide(d, m); if (m.includeInfographic) infographicSlide(d, m); // PDF order: At a glance before closing
+  roadmap(d, m); disclaimerSlide(d, m); valueDisclaimerSlide(d, m); if (m.includeInfographic) infographicSlide(d, m); // PDF order: At a glance before closing
   closing(d, m);
   return d;
 }

@@ -73,11 +73,12 @@ test('(a) the info parts are Problem/Opportunity, Solution, Benefits: no "Why we
   }
 });
 
-test('(b) RC2-W4-04: ONE disclaimer slide carries the business value sentence, like the PDF section', () => {
+test('(b) RC2-W4-04: the business value sentence is on exactly ONE slide, of kind value_disclaimer, right after the last disclaimer slide', () => {
   const at = slides.map((s, i) => (norm(s.runs.join(' ')).includes(norm(disclaimer.full)) ? i : -1)).filter((i) => i >= 0);
   assert.equal(at.length, 1, `the disclaimer text is on ${at.length} slides`);
-  assert.equal(slides[at[0]].kind, 'disclaimer', 'it is the general disclaimer slide');
-  assert.equal(slides.filter((s) => /disclaimer/.test(s.kind)).length, 1, 'one disclaimer slide only');
+  assert.equal(slides[at[0]].kind, 'value_disclaimer', 'it is the value disclaimer slide');
+  const last = slides.map((s) => s.kind).lastIndexOf('disclaimer');
+  assert.equal(at[0], last + 1, 'right after the last general disclaimer slide');
 });
 
 test('(c) every use case has its details slide, with the PDF card fields, in the PDF order (domain order, then rank)', () => {
@@ -93,7 +94,7 @@ test('(c) every use case has its details slide, with the PDF card fields, in the
 });
 
 test('(d) the PPTX sections come in the PDF order', () => {
-  const PDF_OF = { summary: 'exec', top_index: 'portfolio', uc_info: 'cards', uc_card: 'cards', uc_detail: 'cards', uc_story: 'story', glossary: 'methodology', domains_list: 'domainslist' };
+  const PDF_OF = { summary: 'exec', top_index: 'portfolio', uc_info: 'cards', uc_card: 'cards', uc_detail: 'cards', uc_story: 'story', value_disclaimer: 'value', glossary: 'methodology', domains_list: 'domainslist' };
   const first = (kinds) => kinds.filter((k, i) => kinds.indexOf(k) === i);
   const pdf = first(agentPdfPages(ARGS).map((p) => p.kind));
   const pptx = first(slides.map((s) => PDF_OF[s.kind] || s.kind));
@@ -153,6 +154,16 @@ test('(e) RC2-W4-07: strategy prose never says Genie Code', async () => {
 test('(f) RC2-W4-04: the deck ends with the At a glance infographic before the closing slide, like the PDF', () => {
   assert.equal(slides.at(-1).kind, 'closing');
   assert.equal(slides.at(-2).kind, 'infographic');
+  assert.deepEqual(slides.slice(-5).map((s) => s.kind), ['disclaimer', 'disclaimer', 'value_disclaimer', 'infographic', 'closing']);
+});
+test('(h) L8g: every general disclaimer line is on a slide WHOLE, the liability sentence kept, at most 60 words a slide', async () => {
+  const { buildAgentModel } = await import('../src/lib/docgen/agentModel.js');
+  const m = buildAgentModel(ARGS);
+  const lines = m.disclaimer.filter((t) => t !== m.T('value_disclaimer'));
+  for (const t of lines) assert.ok(slides.some((s) => norm(s.runs.join(' ')).includes(norm(t))), `a line is cut: ${t.slice(0, 50)}`);
+  const lib = slides.find((s) => norm(s.runs.join(' ')).includes(norm(m.T('disclaimer'))));
+  assert.ok(lib && lib.kind === 'disclaimer' && /not liable/.test(lib.text), 'the liability sentence is kept');
+  for (const s of slides.filter((x) => x.kind === 'disclaimer')) assert.ok(s.runs.join(' ').split(/\s+/).filter(Boolean).length <= 60, 'at most 60 words');
 });
 test('(g) RC2-W4-05: the value story keeps its decimal amount ($1.2M a year), as the tile prints it', async () => {
   const v = { ...VALUES, 'N01-U01': { ...VALUES['N01-U01'], story: '$1.2M a year, mostly from Waste (70%).' } };
