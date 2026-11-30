@@ -5,6 +5,7 @@
 // 'unity-catalog' (Databricks API reference, Request For Access: "API scopes: unity-catalog"), which the Apps API does not grant as a
 // user scope (the workspace refused it on install, REQ-320). So a person's token may lack it: the send is then refused with a scope
 // error and the dialog falls back to the copyable SQL under Advanced, opened (REQ-313).
+const { plainScope } = require('./apiRefusal');
 const RFA_SCOPE = 'unity-catalog';
 const RFA_TYPES = new Set(['CATALOG', 'SCHEMA', 'TABLE', 'VOLUME']);
 const GRANT_RE = /^GRANT\s+(.+?)\s+ON\s+(CATALOG|SCHEMA|TABLE|VOLUME)\s+(.+?)\s+TO\s+(.+?);?$/i;
@@ -56,7 +57,7 @@ function destinationLabel(destination, securable) {
 
 function failureText(got) {
   const data = got?.data && typeof got.data === 'object' ? got.data : {};
-  return String(data.message || data.error || data.raw || `the workspace answered ${got ? got.status : 0}`);
+  return plainScope(String(data.message || data.error || data.raw || `the workspace answered ${got ? got.status : 0}`));
 }
 
 // The SCIM record of a grantee: a service principal named by its application id, else a user by name, else a group by name.

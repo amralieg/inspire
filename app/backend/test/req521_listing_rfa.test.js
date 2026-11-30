@@ -164,8 +164,8 @@ test('REQ-521: Request Access sends one batched request for the picked objects a
   });
 });
 
-test('REQ-521: a refused Request for Access marks every object not sent with the Databricks words', async () => {
-  const refused = () => [403, { error_code: 'PERMISSION_DENIED', message: 'Provided OAuth token does not have required scopes: unity-catalog' }];
+test('REQ-521: a refused Request for Access marks every object not sent with a plain reason', async () => {
+  const refused = () => [403, { error_code: 'PERMISSION_DENIED', message: 'Provided OAuth token does not have required scopes: unity-catalog [ReqId: abc-123]' }];
   await withInspire(async (url, workspace) => {
     const got = await post(url, { objects: PICKED.slice(0, 2) });
     assert.equal(got.status, 200, JSON.stringify(got.data));
@@ -174,7 +174,8 @@ test('REQ-521: a refused Request for Access marks every object not sent with the
     assert.equal(got.data.sent, false);
     for (const r of got.data.results) {
       assert.equal(r.sent, false, r.full_name);
-      assert.match(r.reason, /does not have required scopes: unity-catalog/, r.full_name);
+      assert.match(r.reason, /^Inspire cannot ask for access on your behalf here/, r.full_name);
+      assert.doesNotMatch(r.reason, /OAuth|ReqId/, r.full_name);
     }
   }, refused);
 });

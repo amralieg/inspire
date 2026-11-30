@@ -243,15 +243,16 @@ test('REQ-522: when the App account cannot be found, its rows are not sent and c
   }, { spResolved: false });
 });
 
-test('REQ-522: a refused Request for Access marks every posted row, person and App, not sent with the Databricks words', async () => {
-  const refused = () => [403, { error_code: 'PERMISSION_DENIED', message: 'Provided OAuth token does not have required scopes: unity-catalog' }];
+test('REQ-522: a refused Request for Access marks every posted row, person and App, not sent with a plain reason', async () => {
+  const refused = () => [403, { error_code: 'PERMISSION_DENIED', message: 'Provided OAuth token does not have required scopes: unity-catalog [ReqId: abc-123]' }];
   await withInspire(async (url) => {
     const got = await post(url, { objects: [{ type: 'CATALOG', full_name: 'vault', need: ['person', 'inspire'] }] });
     assert.equal(got.status, 200, JSON.stringify(got.data));
     assert.deepEqual(got.data.results.map((r) => r.for), ['person', 'inspire'], `REQ-522: Not implemented: no row per principal: ${JSON.stringify(got.data.results)}`);
     for (const r of got.data.results) {
       assert.equal(r.sent, false);
-      assert.match(r.reason, /does not have required scopes: unity-catalog/);
+      assert.match(r.reason, /^Inspire cannot ask for access on your behalf here/);
+      assert.doesNotMatch(r.reason, /OAuth|ReqId/);
     }
     assert.equal(got.data.sent, false);
   }, { rfa: refused });
