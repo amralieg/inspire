@@ -333,11 +333,12 @@ function useCaseSlide(d, m, v) {
     d.text(s, cx + 0.15, BY + 0.03, cw - 0.3, 0.3, 'Value by year', { bold: true, color: C.ink });
     const nums = proj.map((q) => parseMoney(q.likely)); const peak = Math.max(1, ...nums);
     const div = peak >= 1e9 ? 1e9 : peak >= 1e6 ? 1e6 : peak >= 1e3 ? 1e3 : 1;
+    const cur = /^[^\d]*/.exec(String(proj[0].likely))[0].trim(); const unit = { 1e3: 'K', 1e6: 'M', 1e9: 'B', 1: '' }[div];
     const labels = proj.map((q) => T('value_year_n', { n: q.year })); const values = nums.map((n) => Math.round((n / div) * 100) / 100);
     s.addChart(d.pptx.charts.BAR, [{ name: T('value_likely'), labels: d.rtl ? [...labels].reverse() : labels, values: d.rtl ? [...values].reverse() : values }], {
       x: d.mx(cx + 0.1, cw - 0.2), y: BY + 0.33, w: cw - 0.2, h: BH - 0.38, barDir: 'col', barGapWidthPct: 25, chartColors: [C.teal], showLegend: false,
       catAxisLabelFontSize: S.body, catAxisLabelColor: C.body, valAxisHidden: true, valGridLine: { style: 'none' }, catGridLine: { style: 'none' },
-      showValue: true, dataLabelFontSize: S.body, dataLabelFontBold: true, dataLabelColor: C.ink, dataLabelFormatCode: '0.0', dataLabelPosition: 'outEnd' });
+      showValue: true, dataLabelFontSize: S.body, dataLabelFontBold: true, dataLabelColor: C.ink, dataLabelFormatCode: `${cur ? `"${cur}"` : ''}0.0${unit ? `"${unit}"` : ''}`, dataLabelPosition: 'outEnd' });
     const tx = cx + cw + 0.2; const tw = W - CM - tx;
     const cell = (text, o = {}) => ({ text: d.ltr(text), options: { align: o.left ? d.align() : 'center', bold: o.bold, color: o.color || C.ink, fill: { color: o.fill || C.sand3 } } });
     const head = [cell(T('value_projection'), { left: true, bold: true, color: C.white, fill: C.teal }), ...['value_low', 'value_likely', 'value_high'].map((k) => cell(T(k), { bold: true, color: C.white, fill: C.teal }))];

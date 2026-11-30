@@ -120,6 +120,21 @@ test('(p3) a valued use case has the value chart and the projection, an unvalued
     assert.equal(s.names.some((n) => /^slide:/.test(n)) && s.runs.some((r) => r.trim() === 'Value by year'), valued, `${uc.No} value chart title`);
   }
 });
+test('(p3b) the Value by year bars print the currency and the K/M/B unit of the use case amount, like the projection table', async () => {
+  const zip = await JSZip.loadAsync(bytes);
+  const UNIT = { 300000: ['$', 'K'], 450000: ['$', 'M'], 1200000: ['$', 'M'] }; // the year 3 peak is 3x the amount: 900K, 1.35M, 3.6M
+  for (const uc of UCS.filter((u) => VALUES[u.No])) {
+    const i = slides.indexOf(ucOf(displayId(uc.No))[0]) + 1;
+    const rels = await zip.file(`ppt/slides/_rels/slide${i}.xml.rels`).async('string');
+    const chart = /Target="(?:\.\.)?\/(?:ppt\/)?charts\/(chart\d+\.xml)"/.exec(rels)?.[1];
+    assert.ok(chart, `${uc.No} links a chart`);
+    const xml = await zip.file(`ppt/charts/${chart}`).async('string');
+    const fmt = unxml([...xml.matchAll(/<c:dLbls>[\s\S]*?<c:numFmt formatCode="([^"]*)"/g)].map((x) => x[1]).join(' '));
+    const [cur, unit] = UNIT[VALUES[uc.No].amount];
+    assert.ok(fmt.includes(cur), `${uc.No} bar labels carry ${cur}: ${fmt}`);
+    assert.ok(fmt.includes(unit), `${uc.No} bar labels carry ${unit}: ${fmt}`);
+  }
+});
 test('(p4) no uc_story and no uc_detail slide', () => {
   assert.ok(!slides.some((s) => s.kind === 'uc_story' || s.kind === 'uc_detail'));
 });
