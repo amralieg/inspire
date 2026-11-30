@@ -41,10 +41,12 @@ export function liveUseCasesOf(steps) {
   // Order by result_json.event_at (step_id is a per-run counter and overlaps across plans); stable for ties and rows without it.
   const eventAt = (step) => String(step?.result_json?.event_at || step?.last_updated || '');
   const ordered = (Array.isArray(steps) ? steps : []).map((step, i) => [step, i]).sort((a, b) => eventAt(a[0]).localeCompare(eventAt(b[0])) || a[1] - b[1]).map(([step]) => step);
+  let finalSet = null;
   for (const step of ordered) {
     const rj = step?.result_json;
     if (!rj || typeof rj !== 'object') continue;
     const prompt = rj.prompt_name || '';
+    if (Array.isArray(rj.final_use_cases)) finalSet = rj.final_use_cases;
     for (const uc of Array.isArray(rj.use_cases) ? rj.use_cases : []) {
       if (!uc || typeof uc !== 'object') continue;
       put(uc.name ?? uc.Name, uc.id ?? uc.No, (existing) => ({
@@ -76,9 +78,12 @@ export function liveUseCasesOf(steps) {
       if (key) byKey.set(key, { ...byKey.get(key), _hasGenieCode: true });
     }
   }
+  // REQ-593 C5: once dedup has ended, a card the dedup removed leaves the list (matched by id or name; an empty final set removes nothing).
+  const kept = dedupFinished(steps) && finalSet?.length ? new Set(finalSet.flatMap((f) => [`#${f?.id}`, `n:${nameKey(f?.name)}`])) : null;
   const useCases = [];
   for (const uc of byKey.values()) {
     if (isPlaceholderUseCase(uc)) continue;
+    if (kept && !kept.has(`#${uc.No}`) && !kept.has(`n:${nameKey(uc.Name)}`)) continue;
     if (!uc['Business Domain'] && idToDomain[String(uc.No)]) uc['Business Domain'] = idToDomain[String(uc.No)];
     useCases.push(uc);
   }

@@ -252,7 +252,7 @@ class TestSignatureSharedByGates:
             src = ast.unparse(method_node("DatabricksInspire", m))
             assert "_uc_dedup_signature" in src or "_dedup_by_signature" in src, m
         shared = ast.unparse(method_node("DatabricksInspire", "_dedup_by_signature"))
-        assert "_uc_dedup_signature" in shared
+        assert "_uc_decision_key" in shared  # REQ-593: the key wraps _uc_dedup_signature and adds the lever stems
 
 
 class TestFindJoinPathContract:
