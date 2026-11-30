@@ -1657,7 +1657,7 @@ export default function ImplementWizard({
           </section>
         )}
 
-        {stepId === (standard ? 'delivery' : 'data') && (appUnreadable || appGrant) && <AppReadAccess offer={appUnreadable} result={appGrant} busy={granting} onGrant={grantAppRead} />}
+        {(stepId === (standard ? 'delivery' : 'data') || lastStep) && (appUnreadable || appGrant) && <AppReadAccess offer={appUnreadable} result={appGrant} busy={granting} onGrant={grantAppRead} />}
 
         {!(stepId === 'data' && mode === 'mvp' && sourcesFold) && foldLine('data', 'Source table', primaryChosen || 'not picked yet')}
         {stepId === 'data' && mode === 'mvp' && !isOpenSection('data') && <>{sourcesFold}{filtersFold}</>}
@@ -3236,8 +3236,8 @@ function AppFeaturesStep({ spec, onOption, best = {} }) {
                     <label key={String(c.id)} className="flex items-start gap-2 text-xs cursor-pointer">
                       <input type="radio" name="replace-edits" value={String(c.id)} className="mt-0.5" checked={Boolean(options.replace_edits) === c.id} onChange={() => onOption('replace_edits', c.id)} />
                       <span>
-                        <span className="inline-flex items-center gap-1 font-medium text-text-primary"><Pencil data-choice-icon="" size={14} className="shrink-0 text-db-red-fg" aria-hidden="true" />{c.label}</span>
-                        <span className="text-text-secondary">: {c.blurb}</span> <Recommended best={best.replace} id={c.id} />
+                        <span className="inline-flex items-center gap-1 font-medium text-text-primary"><Pencil data-choice-icon="" size={14} className="shrink-0 text-db-red-fg" aria-hidden="true" />{c.label}:</span>
+                        <span className="text-text-secondary"> {c.blurb}</span> <Recommended best={best.replace} id={c.id} />
                       </span>
                     </label>
                   ))}
@@ -3269,8 +3269,8 @@ function AppExperienceStep({ spec, onOption }) {
           <label key={c.id} className="flex items-start gap-2 text-xs cursor-pointer">
             <input type="radio" name="app-experience" value={c.id} className="mt-0.5" checked={(options.experience || experienceDefault(spec)) === c.id} onChange={() => onOption('experience', c.id)} />
             <span>
-              <span className="inline-flex items-center gap-1 font-medium text-text-primary"><Zap data-choice-icon="" size={14} className="shrink-0 text-db-red-fg" aria-hidden="true" />{c.label}</span>
-              <span className="text-text-secondary">: {c.blurb}</span>
+              <span className="inline-flex items-center gap-1 font-medium text-text-primary"><Zap data-choice-icon="" size={14} className="shrink-0 text-db-red-fg" aria-hidden="true" />{c.label}:</span>
+              <span className="text-text-secondary"> {c.blurb}</span>
             </span>
           </label>
         ))}
