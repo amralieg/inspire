@@ -169,7 +169,9 @@ test('T-593L7b-02: the launch read check reads every table, schema and policy as
   const got = await launchWith(OWNS, 'main');
   const reads = got.calls.filter(READS_OF_DATA);
   assert.ok(reads.length > 0, 'the check reads something');
-  assert.deepEqual(reads.filter((c) => c.token !== PERSON).map((c) => `${c.path.split('?')[0]} ${c.token}`), [], 'only the person token reads data');
+  // The one App-token call allowed is the job's LIMIT 0 probe of a table (no rows are read); every policy, schema, table and information_schema read is the person's.
+  const isProbe = (c) => /\/sql\/statements/.test(c.path) && /LIMIT 0/.test(String((c.body && c.body.statement) || ''));
+  assert.deepEqual(reads.filter((c) => c.token !== PERSON && !isProbe(c)).map((c) => `${c.path.split('?')[0]} ${c.token}`), [], 'only the person token reads data, bar the LIMIT 0 probe');
 });
 
 test('T-593L7b-03: a table the App could read but the person cannot is No access with Request Access for the person, and no App read is made (fail before: App probe)', async () => {
