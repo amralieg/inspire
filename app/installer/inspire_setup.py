@@ -812,7 +812,7 @@ def ensure_builder_service_principal(api, api_get):
 
 def allow_builder_run_as(api, api_get, account_id, builder_app_id, app_sp_app_id):
     """The App's service principal may set a job's run_as to the builder: the roles/servicePrincipal.user role on the builder's rule set.
-    GET then PUT keeps the rules already there and sends the etag. https://docs.databricks.com/api/workspace/accountaccesscontrolproxy/updateruleset"""
+    GET then PUT keeps the rules already there and sends the etag. (account access control proxy, updateRuleSet)"""
     if not account_id:
         raise RuntimeError("the account id is unknown (set DATABRICKS_ACCOUNT_ID)")
     name = f"accounts/{account_id}/servicePrincipals/{builder_app_id}/ruleSets/default"
