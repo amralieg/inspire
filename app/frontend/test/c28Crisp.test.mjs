@@ -150,3 +150,14 @@ test('b3: no overlap in any Word chart', async () => {
   for (const [name, svg] of charts) for (const p of await check(svg, ...dimsOf(svg))) bad.push(`${name}: ${p}`);
   assert.deepEqual(bad.slice(0, 20), [], `${bad.length} problems`);
 });
+
+test('a5: a page drawn with a transparent background is white in the indexed raster, not black (RC2-W4-01)', async () => {
+  const { zlibSync } = await import('fflate');
+  const { decodePng } = await import('../src/lib/docgen/pngIndexed.js');
+  const w = 4; const h = 2; const raw = new Uint8Array((w * 4 + 1) * h); // RGBA, filter 0, every pixel (0,0,0,0)
+  const u = (n) => [n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+  const crcT = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const ck = (type, d) => { const b = Uint8Array.from([...type].map((c) => c.charCodeAt(0)).concat([...d])); let c = 0xffffffff; for (const v of b) c = crcT[(c ^ v) & 255] ^ (c >>> 8); return [...u(d.length), ...b, ...u((c ^ 0xffffffff) >>> 0)]; };
+  const png = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10, ...ck('IHDR', [...u(w), ...u(h), 8, 6, 0, 0, 0]), ...ck('IDAT', zlibSync(raw)), ...ck('IEND', [])]);
+  assert.deepEqual([...decodePng(png).rgb], new Array(w * h * 3).fill(255));
+});
