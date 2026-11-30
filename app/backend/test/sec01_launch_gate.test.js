@@ -38,7 +38,7 @@ function workspaceFor(live) {
     const eff = url.pathname.match(/^\/api\/2\.1\/unity-catalog\/effective-permissions\/(catalog|schema|table)\/(.+)$/);
     if (eff) {
       const key = `${eff[1]}/${decodeURIComponent(eff[2])}`;
-      const held = (live.held && live.held[key]) || READ_ONLY_HELD;
+      const held = (live.held && live.held[key]) || (key === 'schema/main._inspire' ? [...READ_ONLY_HELD, 'CREATE_TABLE'] : READ_ONLY_HELD);
       live.effective.push(key);
       return [200, { privilege_assignments: [{ principal: url.searchParams.get('principal') || 'sp-app-id', privileges: held.map((privilege) => ({ privilege })) }] }];
     }
