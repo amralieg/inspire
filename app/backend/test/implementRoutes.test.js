@@ -1694,7 +1694,7 @@ test('capabilities: only the chosen kinds are probed (a spy on the GET calls)', 
   const get = async (path) => { paths.push(path); return { ok: true, status: 200, data: { Resources: [{ id: '55' }], access_control_list: [] } }; };
   await createCapabilityCheck()({ host: 'h1', get, builderId: BUILDER_ID, warehouseId: 'wh1', kinds: [] });
   assert.ok(!paths.some((p) => p.includes('/sql/warehouses/')), 'no kind chosen, no warehouse probe');
-  await createCapabilityCheck()({ host: 'h2', get, builderId: BUILDER_ID, warehouseId: 'wh1', folder: '/Shared/x', kinds: ['genie_space'] });
+  await createCapabilityCheck()({ host: 'h2', get, builderId: BUILDER_ID, warehouseId: 'wh1', kinds: ['genie_space'] });
   assert.ok(paths.some((p) => p.includes('/sql/warehouses/wh1')));
 });
 

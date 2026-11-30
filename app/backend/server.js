@@ -83,7 +83,7 @@ const TL = require('./lib/appTableLabels');
 const { replyContent } = require('./lib/appFeedback');
 const PM_ERROR = require('./lib/permissionError');
 const { apiRefusalText, logApiBody } = require('./lib/apiRefusal');
-const { jobCreateWho, discoverJobCheck } = require('./lib/capabilityCheck');
+const { jobCreateWho } = require('./lib/capabilityCheck');
 const { tableProbeStatement, tableAccessReason, isReadDenied, liveLogPath, implementTableName, parseImplementRow, builtTableScopeOf, builtFramingOf, builtTextOf, latestBuiltRowsSql, resultTableNameError, quoteTable } = require('./lib/inspireImplement');
 const { keepLongInteger, parseExactJson } = require('./lib/exactJson');
 const { int64Id, isInt64Id, jsonWithInt64Ids } = require('./lib/int64Id');
@@ -2314,9 +2314,6 @@ app.post('/api/demo-data/start', requireToken, async (req, res) => {
 app.post('/api/run/check', requireToken, async (req, res) => {
   try {
     const params = (req.body && req.body.params && typeof req.body.params === 'object') ? { ...req.body.params } : {};
-    // REQ-596: Start creates the Discover job as the App; a missing right to create jobs is named here, after the choices, before the run.
-    const cannotCreate = discoverJobCheck(await appMeOf(req.dbHost, await appOwnToken()));
-    if (cannotCreate) return PM_ERROR.sendFailure(res, 403, cannotCreate.text);
     const { reads, access, model } = await checkLaunchReads(req, params);
     if (reads.refusal) return PM_ERROR.sendFailure(res, reads.refusal.status, reads.refusal.message, refusalExtra(reads.refusal));
     res.json({ permissions: [...model, ...access.permissions], warnings: access.warnings });

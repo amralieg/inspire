@@ -36,7 +36,7 @@ const state = {
 
 function reset(overrides = {}) {
   Object.assign(state, {
-    managers: [], managerGroups: [], appEntitlements: undefined, personGroups: [], aclStatus: 200, personAppsScope: true, launchers: {}, sessionLaunchers: {}, history: [], calls: [],
+    managers: [], managerGroups: [], personGroups: [], aclStatus: 200, personAppsScope: true, launchers: {}, sessionLaunchers: {}, history: [], calls: [],
     launches: [], profiles: [], profileLinks: [], knownSessions: [], ledgerSessions: [], nextRunId: 501, holdFetch: null, createFailure: '', sessionRows: {}, groupParents: {}, indirectGroups: [], conflictOn: null, ucSchemas: null, ucTables: null, gatewayModelIds: null, gatewayChat: null,
     createdJob: null, sqlHook: null, modelReply: null, modelRateLimited: false, profileTablesMissing: false, presentPaths: [], notebookObjects: [], statusErrors: {}, catalogPaths: {}, catalogReasons: {}, catalogColumnMissing: false, catalogQueryError: '', runJobs: {}, runStates: null, runViewDenied: null, exportDenied: false, runOutputs: null, sessionList: [], usecases: [], usecaseColumns: null, tableColumns: {}, files: {}, sessionBusiness: {},
     ...folderModel({ folders: { '/Shared/demos': { id: 7, writers: '*' } } }),
@@ -315,7 +315,7 @@ async function stubFetch(url, opts = {}) {
       const type = (display) => ((state.indirectGroups || []).includes(display) ? 'indirect' : 'direct');
       return json({ userName: state.person || '', groups: state.personGroups.map((display) => ({ display, type: type(display) })) });
     }
-    return json({ userName: APP_SP, applicationId: APP_SP, displayName: APP_NAME, ...(state.appEntitlements ? { entitlements: state.appEntitlements.map((value) => ({ value })) } : {}) });
+    return json({ userName: APP_SP, applicationId: APP_SP, displayName: APP_NAME });
   }
   if (state.ucSchemas && u.pathname === '/api/2.1/unity-catalog/schemas') return json({ schemas: (state.ucSchemas[u.searchParams.get('catalog_name')] || []).map((name) => ({ name })) });
   if (state.ucTables && u.pathname === '/api/2.1/unity-catalog/tables') {

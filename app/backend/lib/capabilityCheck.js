@@ -5,7 +5,6 @@ const { capabilityText } = require('./apiRefusal');
 
 const TTL_MS = 10 * 60 * 1000;
 const USE = ['CAN_USE', 'CAN_MANAGE', 'IS_OWNER'];
-const EDIT = ['CAN_EDIT', 'CAN_MANAGE', 'IS_OWNER'];
 const KINDS_ON_WAREHOUSE = ['app', 'genie_space', 'dashboard', 'alert'];
 const enc = encodeURIComponent;
 
@@ -19,7 +18,7 @@ async function holds(get, path, who, levels, part) {
   return { ok: holdsLevel(got.data, who.identities, who.groups, levels) };
 }
 
-async function probe({ get, builderId, warehouseId, folder, kinds }) {
+async function probe({ get, builderId, warehouseId, kinds }) {
   const me = await get('/api/2.0/preview/scim/v2/Me');
   const app = me.ok ? me.data : {};
   const appWho = { label: labelOf(app) || 'The App', identities: [app.applicationId, app.userName, app.displayName], groups: (app.groups || []).map((g) => g && (g.display || g.value)) };
@@ -50,13 +49,6 @@ async function probe({ get, builderId, warehouseId, folder, kinds }) {
         grant: 'CAN_USE', resource: `SQL warehouse ${warehouseId}`, step: 'Can use under Permissions on the SQL warehouse' });
     }
   }
-  if (kinds.length && folder) {
-    const status = await get(`/api/2.0/workspace/get-status?path=${enc(folder)}`);
-    parts.push(status.ok && status.data.object_id !== undefined
-      ? { ...(await holds(get, `/api/2.0/permissions/directories/${enc(status.data.object_id)}`, builder, EDIT, 'the folder permissions')),
-        grant: 'CAN_EDIT', resource: `folder ${folder}`, step: 'Can edit under Permissions on that folder' }
-      : { ok: null, why: `the folder ${folder} could not be read (HTTP ${status.status || 'no answer'})` });
-  }
   const resource = parts.find((p) => p.ok === false) || parts.find((p) => p.ok === null) || parts[0];
 
   return [
@@ -65,26 +57,18 @@ async function probe({ get, builderId, warehouseId, folder, kinds }) {
   ].map(({ why, ...c }) => ({ ...c, text: c.ok === false ? capabilityText(c) : '' }));
 }
 
-// The Discover job is created on Start by the App; its entitlement is read from the App's own SCIM record. Null when nothing proves it missing.
-function discoverJobCheck(me) {
-  const entitlements = ((me && me.entitlements) || []).map((e) => e && e.value);
-  if (!entitlements.length || entitlements.includes('workspace-access')) return null;
-  const who = jobCreateWho(labelOf(me) || 'The App');
-  return { kind: 'discover_job', ok: false, ...who, text: capabilityText(who) };
-}
-
-// One cached answer per workspace host, builder, warehouse, folder and chosen kinds, for 10 minutes. `get(path)` is a GET with the App's token.
+// One cached answer per workspace host, builder, warehouse and chosen kinds, for 10 minutes. `get(path)` is a GET with the App's token.
 function createCapabilityCheck({ now = Date.now } = {}) {
   const cache = new Map();
-  return async function capabilitiesOf({ host, get, builderId, warehouseId, folder, kinds = [] }) {
+  return async function capabilitiesOf({ host, get, builderId, warehouseId, kinds = [] }) {
     const chosen = KINDS_ON_WAREHOUSE.filter((k) => kinds.includes(k));
-    const key = [host, builderId, warehouseId, folder, chosen].join('|');
+    const key = [host, builderId, warehouseId, chosen].join('|');
     const hit = cache.get(key);
     if (hit && now() - hit.at < TTL_MS) return hit.value;
-    const value = await probe({ get, builderId, warehouseId, folder, kinds: chosen });
+    const value = await probe({ get, builderId, warehouseId, kinds: chosen });
     cache.set(key, { at: now(), value });
     return value;
   };
 }
 
-module.exports = { createCapabilityCheck, discoverJobCheck, jobCreateWho, TTL_MS };
+module.exports = { createCapabilityCheck, jobCreateWho, TTL_MS };

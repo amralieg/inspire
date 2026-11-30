@@ -30,15 +30,3 @@ test('a launch the App can query a chat model for starts with no permission entr
   assert.equal(got.status, 200, got.text);
   assert.ok(S.state.createdJob, 'the job is created');
 });
-
-// REQ-596 (L11b): the Discover job is the one asset Start creates, so the run check Start already makes names a missing right to create jobs.
-test('the run check names the App when it may not create jobs, and says nothing when it may', async () => {
-  S.reset({ notebookPresent: true, appEntitlements: ['databricks-sql-access'] });
-  const refused = await S.request('POST', '/api/run/check', { body: { params: body().params } });
-  assert.equal(refused.status, 403, refused.text);
-  assert.match(refused.data.error, /lacks permission to create jobs on this workspace; an App manager can grant it with /);
-  S.reset({ notebookPresent: true, appEntitlements: ['workspace-access'] });
-  const fine = await S.request('POST', '/api/run/check', { body: { params: body().params } });
-  assert.equal(fine.status, 200, fine.text);
-  assert.ok(!JSON.stringify(fine.data).includes('create jobs'));
-});
