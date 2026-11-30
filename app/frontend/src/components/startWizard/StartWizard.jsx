@@ -15,7 +15,7 @@ import MatchUseCasesStep from './MatchUseCasesStep';
 import WizardJoins, { joinText, keptJoins, joinsInScope } from './WizardJoins';
 import { parseApiErrorMessage } from '../../lib/ucPermissionErrors';
 import {
-  COMING_TEXT, launchRunsOf, DATA_CHOOSE, DATA_FIND, DATA_TEXT, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn,
+  COMING_TEXT, launchRunsOf, planStartable, DATA_CHOOSE, DATA_FIND, DATA_TEXT, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn,
 } from '../../lib/startWizard';
 import { PlainMessage } from '../TechnicalDetails';
 
@@ -233,7 +233,8 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
       case 'start': return Boolean(draft.path);
       case 'kind': return Boolean(draft.dataChoice);
       case 'scope': return Boolean((draft.businessName || '').trim()) && ready.scope !== false;
-      case 'tree': case 'links': case 'domains': case 'runs': return true;
+      case 'tree': case 'links': case 'domains': return true;
+      case 'runs': return ready.runs !== false;
       case 'business': return Boolean((draft.businessName || '').trim());
       case 'data': return lp.hasData;
       case 'usecases': return ready.usecases === true;
@@ -303,7 +304,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   })();
   const error = startError || lp.launchError;
   const busy = starting || lp.launching;
-  const startable = Boolean(draft.businessName) && (findPath ? true : lp.hasData);
+  const startable = Boolean(draft.businessName) && (findPath ? !draft.runPlan || planStartable(draft.runPlan) : lp.hasData);
 
   const footer = (
     <>
