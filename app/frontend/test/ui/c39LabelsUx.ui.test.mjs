@@ -44,7 +44,7 @@ const toReview = async (dialog) => {
 };
 
 test('REQ-585 8: choose myself, a picked dev-looking catalog shows the warning and is kept in the launch (must-fail on the base)', async () => {
-  const { ui, dialog } = await openWizard({ ...EMPTY, catalogs: ['main', 'dev_sales'] });
+  const { ui, dialog } = await openWizard({ ...EMPTY, catalogs: ['main', 'dev_sales'] }, (app) => { app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'main', schemas: 1, tables: 3 }, { name: 'dev_sales', schemas: 1, tables: 2 }] })); });
   const { made } = ui;
   try {
     const data = dialog.locator('[data-wiz-step="data"]');
@@ -106,6 +106,7 @@ test('REQ-585 9: while a Let Inspire Decides launch labels the tables, the wizar
   let release;
   const held = new Promise((resolve) => { release = resolve; });
   const mount = (app) => {
+    app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'main', schemas: 1, tables: 3 }] }));
     app.get('/api/inspire/labels/progress', (req, res) => { polls.push(String(req.query.session_id || '')); res.json({ session_id: req.query.session_id, done: 3, total: 7, state: 'labelling' }); });
     app.post('/api/run', async (req, res) => { runs.push(req.body); await held; res.json({ run_id: 99 }); });
   };
