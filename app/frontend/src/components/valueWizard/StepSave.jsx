@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import ValueCharts from './ValueCharts.jsx';
 import TermsHeading from '../value/TermsHeading';
 import { driversOn, figureText, moneyText, partOf, totalText } from '../../lib/valueWizard.js';
 import { VALUE_DISCLAIMER, statusLabel } from '../../lib/valueLabels';
@@ -16,6 +17,7 @@ export default function StepSave({ plan, answers, yearly, calculated, saved = fa
           <p className="text-2xl font-extrabold tabular-nums text-text-primary">{totalText(yearly) || '...'}</p></div>
         <p className="text-[12px] text-text-secondary">Per year<br /><span className={`text-[12px] font-semibold ${calculated ? 'text-ok-fg' : 'text-warning-fg'}`}>{statusLabel(calculated)}</span></p>
       </div>
+      <ValueCharts plan={plan} answers={answers} yearly={yearly} range={plan?.review?.anchor} />
       <div data-accept-summary="" className="rounded-lg border border-border px-3 py-1 text-[12px] leading-[1.15] text-text-primary">
         <p className="text-[12px] font-semibold">Every kind in this value</p>
         <ul className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-x-4 gap-y-0">
@@ -36,14 +38,12 @@ export default function StepSave({ plan, answers, yearly, calculated, saved = fa
         </div>
       </div>
       <div data-accept-terms="" className="rounded-lg border-2 border-warning bg-warning-bg px-3 py-1">
-        <div className="flex flex-wrap items-center justify-between gap-x-4">
-          <TermsHeading />
-          <label className="flex cursor-pointer items-center gap-2 text-[13px] font-semibold text-text-primary">
-            <input type="checkbox" data-value-accept="" checked={saved || accepted} disabled={saved} onChange={(e) => setAccepted(e.target.checked)} className="h-4 w-4" />
-            I have read and accept these terms
-          </label>
-        </div>
+        <TermsHeading />
         <p data-value-disclaimer="" role="note" className="text-[12px] leading-snug text-text-primary">{VALUE_DISCLAIMER}</p>
+        <label className="flex cursor-pointer items-center gap-2 text-[13px] font-semibold text-text-primary">
+          <input type="checkbox" data-value-accept="" checked={saved || accepted} disabled={saved} onChange={(e) => setAccepted(e.target.checked)} className="h-4 w-4" />
+          I have read and accept these terms
+        </label>
       </div>
       {!saved && (
         <div className="flex flex-wrap items-center gap-3">

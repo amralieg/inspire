@@ -2,7 +2,7 @@ import { PlainMessage } from '../TechnicalDetails';
 import { DRIVER_ICONS, countText, likelyLineOf, moneyText, partOf, recordsOf, totalText } from '../../lib/valueWizard.js';
 import Ask from './Ask.jsx';
 import FormulaLine from './FormulaLine.jsx';
-import ValueChart from './ValueChart.jsx';
+import ValueCharts from './ValueCharts.jsx';
 
 const opTexts = { '=': 'is', '!=': 'is not', '>': 'is above', '>=': 'is at least', '<': 'is below', '<=': 'is at most', is_not_null: 'is filled' };
 const filterText = (f) => (f?.column ? ` where ${f.column} ${opTexts[f.op] || f.op}${f.op === 'is_not_null' ? '' : ` ${f.value}`}` : '');
@@ -60,7 +60,7 @@ export function StepKinds({ plan, answers, onToggle }) {
 }
 
 // Steps 3: one kind, its asks, its amount and the running total.
-export function StepKind({ driver, answers, yearly, onInput, status, error }) {
+export function StepKind({ plan, driver, answers, yearly, onInput, status, error }) {
   const stale = status === 'error';
   const part = stale ? null : partOf(yearly, driver.id);
   const unit = yearly?.total?.unit;
@@ -76,7 +76,7 @@ export function StepKind({ driver, answers, yearly, onInput, status, error }) {
       {/* FX-106: at laptop widths the inputs stand in one column and the formula, chart and confidence in the other, so the page fits the body with every input listed. */}
       <div className="min-w-0 space-y-1.5 lg:col-start-2 lg:row-start-2">
         <FormulaLine driver={driver} answers={answers} yearly={yearly} status={status} />
-        <ValueChart yearly={stale ? null : yearly} currentId={driver.id} />
+        <ValueCharts plan={plan} answers={answers} yearly={stale ? null : yearly} range={plan?.review?.anchor} />
       </div>
       <div className="grid grid-cols-1 gap-1.5 lg:col-start-1 lg:row-start-2">
         {driver.asks.map((a) => (
