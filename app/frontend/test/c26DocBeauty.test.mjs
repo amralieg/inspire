@@ -185,7 +185,7 @@ test('(i) REQ-593 D3 D13: every use case has one infographic slide with What, Wh
   assert.equal(info.length, a.useCases.length, 'one infographic slide per use case');
   for (const x of info) {
     const t = decode([...x.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((m) => m[1]).join(' '));
-    for (const w of ['What', 'Why we do it', 'Benefit', 'Value']) assert.ok(t.includes(w), `the infographic has no "${w}"`);
+    for (const w of ['Problem/Opportunity', 'Solution', 'Benefits', 'Value']) assert.ok(t.includes(w), `the infographic has no "${w}"`);
     const sh = shapesOf(x);
     assert.ok(sh.filter((s) => s.geom === 'ellipse' || s.t === 'pic').length >= 4, 'four graphics (one per part)');
   }
