@@ -183,6 +183,7 @@ test('REQ-593 L7g: Update the live App that waits for access shows the panel', a
     });
     await page.route('**/api/inspire/implement/submit', async (route) => {
       log.submits += 1;
+      if (log.submits > 1) return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'Retry refused by the server.' }) });
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(WAITING) });
     });
   };
@@ -200,7 +201,10 @@ test('REQ-593 L7g: Update the live App that waits for access shows the panel', a
     await reader.getByRole('textbox', { name: `Use case name for ${before}` }).press('Enter');
     await page.getByRole('button', { name: 'Update the live App to show the new name' }).click();
     await until(() => log.submits === 1, 'one build submitted');
-    await assertPanel(page);
+    const box = await assertPanel(page);
+    await box.getByRole('button', { name: 'Try again', exact: true }).click();
+    await until(() => log.submits === 2, 'Try again posts again');
+    await page.getByText(/Retry refused by the server/).first().waitFor({ timeout: 15000 });
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
