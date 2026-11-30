@@ -423,3 +423,12 @@ test('a schema tag value cut to the Unity Catalog length limit never ends with a
   for (const [, v] of got) assert.ok(v.length <= 256 && v === v.trim());
   assert.equal(I.useCaseSchemaTagsSql('main', 's', { inspire_business: '   ' }), '');
 });
+
+// RC2-W5-03: the App's own build grant (USE SCHEMA, CREATE TABLE, ...) on a schema it created must read as 'ours', or every open picks the next __N.
+test('a use case schema this App created and granted its build privileges on is ours on the next open, not stranded', () => {
+  const mine = [...tagged('_inspire_acme_n01_u01', { ...LINEAGE, inspire_session_id: '42' }), { kind: 'rights', schema_name: '', value: '' },
+    ...['USE SCHEMA', 'CREATE TABLE', 'CREATE MODEL', 'SELECT'].map((value) => ({ kind: 'schema_right', schema_name: '_inspire_acme_n01_u01', value })), RIGHT, ME];
+  const got = place(mine);
+  assert.deepEqual([got.table, got.create], [OWN, false]);
+  assert.equal(got.note, '');
+});

@@ -129,3 +129,8 @@ test('the App-side refusal for an unreadable policy opens with the same sentence
       ? [{ error_code: 'PERMISSION_DENIED', message: 'User does not have READ METADATA on Table' }, 403] : undefined) }));
   assert.equal(got.data.app_unreadable.text.startsWith("The App cannot read the access policies of the source table, so Inspire cannot tell whether the results keep them. "), true, got.data.app_unreadable.text);
 });
+
+// RC2-W5-02: for built-in samples the one instruction is the copy SQL, so the verdict never tells the person to ask a workspace admin.
+test('the built-in samples verdict names no admin ask beside the copy SQL', () => {
+  assert.doesNotMatch(require('../lib/inspireImplement').builtInSampleMessage(['samples.bakehouse.sales_transactions']), /workspace admin/);
+});
