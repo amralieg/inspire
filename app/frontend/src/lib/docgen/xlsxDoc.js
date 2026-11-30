@@ -47,14 +47,14 @@ const goalsByLevel = (uc) => {
 
 // REQ-525: only the header fill follows the theme (dark: its page colour); the cells stay on the white sheet.
 // rawUseCases: the saved use cases in the model's order, the source of the strategy paths.
-export async function buildXlsx(model, columnIds, theme = null, rawUseCases = null) {
+export async function buildXlsx(model, columnIds, theme = null, rawUseCases = null, levelNames = []) {
   const cols = (columnIds || []).filter((id) => CELL[id]);
   const withLevels = (columnIds || []).includes('strategy_levels'); // one pick: a column per strategy level
   const label = (id) => EXCEL_COLUMNS.find((c) => c.id === id)?.label || id;
   const strategy = withLevels && (rawUseCases || []).length === model.useCases.length ? rawUseCases.map(goalsByLevel) : [];
   const depth = Math.max(0, ...strategy.map((l) => l.length));
   const head = (v) => ({ value: v, fontWeight: 'bold', backgroundColor: theme?.headFill || '#1B3139', color: '#FFFFFF' });
-  const header = [...cols.map((id) => head(label(id))), ...Array.from({ length: depth }, (_, d) => head(`Strategy level ${d + 1}`))];
+  const header = [...cols.map((id) => head(label(id))), ...Array.from({ length: depth }, (_, d) => head(levelNames[d] || `Strategy level ${d + 1}`))];
   const rows = model.useCases.map((u, i) => [...cols.map((id) => (id === 'id' ? idCell(model, u) : CELL[id](u))), ...Array.from({ length: depth }, (_, d) => text((strategy[i][d] || []).join('; ')))]);
   return writeXlsxFile([header, ...rows], { sheet: 'Use cases', columns: [...cols.map((id) => ({ width: WIDTH[id] || 16 })), ...Array.from({ length: depth }, () => ({ width: 30 }))] }).toBlob();
 }

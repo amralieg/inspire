@@ -140,6 +140,8 @@ test('(e) buildXlsx: named sheet and a column per strategy level from the use ca
   assert.deepEqual(rows[0], ['ID', 'Use case', 'Strategy level 1', 'Strategy level 2']);
   assert.deepEqual(rows[1].slice(2), ['Grow', 'Retention; Loyalty']);
   assert.deepEqual(rows[2].slice(2), ['Operate', null]);
+  const named = await readXlsx(Buffer.from(await (await buildXlsx(model, ['id', 'name', 'strategy_levels'], null, ucs, ['Pillar', ''])).arrayBuffer())); // RC2-W4-08b: the run's level names head the columns, a missing one falls back
+  assert.deepEqual(named[0].data[0], ['ID', 'Use case', 'Pillar', 'Strategy level 2']);
   const off = await readXlsx(Buffer.from(await (await buildXlsx(model, ['id', 'name'], null, ucs)).arrayBuffer()));
   assert.deepEqual(off[0].data[0], ['ID', 'Use case'], 'unticked: no strategy columns');
   const none = await readXlsx(Buffer.from(await (await buildXlsx(model, ['id', 'name', 'strategy_levels'])).arrayBuffer()));
