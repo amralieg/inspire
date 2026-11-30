@@ -3,7 +3,7 @@
 import { buildDocModel } from './docgen/docModel.js';
 import { infographicSvg } from './docgen/docSvg.js';
 import { infographicFor } from './docgen/infographicApi.js';
-import { pickInfographic, SCENARIO_IDS } from './docgen/designs/infographicPick.js';
+import { fallbackPick, pickInfographic, SCENARIO_IDS } from './docgen/designs/infographicPick.js';
 import { buildAgentPdf, PDF_RASTER } from './docgen/agentPdf.js';
 import { rasterPage } from './docgen/pngIndexed.js';
 import { splitInfographic } from './docgen/designs/panelTiles.js';
@@ -11,6 +11,7 @@ import { agentLabelTexts, buildAgentModel } from './docgen/agentModel.js';
 import { resolveTheme } from './docgen/docStyles.js';
 import { storyFrom, storyTexts } from './docgen/storyParts.js';
 import { trackingIdOf } from './useCaseFields.js';
+import { moneyText } from './valueWizard.js';
 import { summaryOf } from './docgen/docModel.js';
 import { layoutOf, orderedColumns } from './docgen/docOptions.js';
 import { labelTexts, labelsFrom } from './docgen/docLabels.js';
@@ -108,17 +109,27 @@ export async function infographicPdf(m, theme, agent, rasterize, drawn = null) {
 
 // C28 (REQ-571): the SVG of one use case's infographic. The pick route chooses the scenario and writes the story (the vibe text guides it); any failure
 // (503, 502, junk, network) falls back to the local picker, so the file is always drawn. An explicitly chosen layout is sent as the scenario.
-export async function drawInfographic(useCase, { options = {}, theme = null, post = null, where = {} } = {}) {
+// `used` counts the concepts the batch has drawn: with AI choose, a concept already drawn gives way to the least used one (ties keep the pick's order),
+// so six use cases of one kind do not all get the same picture. `value` ({ amount, currency }) is the use case's value, drawn as the hero figure.
+export async function drawInfographic(useCase, { options = {}, theme = null, post = null, where = {}, used = {}, value = null } = {}) {
   const forced = SCENARIO_IDS.includes(options.infographicStyle) ? options.infographicStyle : '';
   const orientation = options.orientation || 'landscape';
-  const { pick } = await pickInfographic(useCase, { post, vibe: String(options.vibe ?? '').trim(), scenario: forced, orientation, where });
+  let { pick } = await pickInfographic(useCase, { post, vibe: String(options.vibe ?? '').trim(), scenario: forced, orientation, where });
+  if (!forced) {
+    const order = [pick.scenario, fallbackPick(useCase).scenario, 'isometric', 'beforeafter', ...SCENARIO_IDS];
+    const next = order.reduce((best, x) => ((used[x] || 0) < (used[best] || 0) ? x : best));
+    if (next !== pick.scenario) pick = { scenario: next };
+    used[next] = (used[next] || 0) + 1;
+  }
+  const hero = value && Number.isFinite(Number(value.amount)) ? moneyText(value.currency || 'USD', value.amount) : '';
+  if (hero) pick = { ...pick, hero: { value: hero, label: pick.hero?.label || 'a year' } };
   return infographicFor(useCase, { orientation, scenario: pick.scenario, content: pick, theme: theme || resolveTheme(options.style, options.palette, options.customColor, options.theme), logo: options.logo || '' });
 }
 
 async function makeFile(file, m, theme, options, agent, net = {}) {
   if (file.kind === 'infographic') {
     // C28 (REQ-570): one infographic per use case, picked by the model (or the local picker), drawn with the dialog's orientation, style, theme, vibe and logo.
-    const drawn = await drawInfographic(agent.useCases[0], { options: { ...options, vibe: agent.vibe, logo: agent.logo }, theme, post: net.post, where: net.where });
+    const drawn = await drawInfographic(agent.useCases[0], { options: { ...options, vibe: agent.vibe, logo: agent.logo }, theme, post: net.post, where: net.where, used: net.used, value: agent.values?.[trackingIdOf(agent.useCases[0])] });
     return infographicPdf(m, theme, agent, svgToPng, drawn);
   }
   if (file.kind === 'pdf') {
@@ -138,6 +149,7 @@ export async function generateDocs({ plan, options, useCases, values, businessNa
   const where = { inspire_database: inspireDatabase, warehouse_id: warehouseId, session_id: String(sessionId) };
   const saved = [];
   const ctx = docContext(options);
+  const used = {};
   for (const language of options.languages) {
     const files = plan.filter((f) => f.language === language);
     const halt = () => { files.forEach((f) => onFile(f.name, 'stopped')); };
@@ -167,7 +179,7 @@ export async function generateDocs({ plan, options, useCases, values, businessNa
         m.vibe = ctx.vibe; m.logo = ctx.logo ? { ...ctx.logo, png: file.kind === 'docx' ? await logoPng(ctx.logo) : null } : null;
         m.appUrl = typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}`.replace(/\/+$/, '') : '';
         const agent = { businessName, useCases: useCases.filter((uc) => file.useCaseIds.includes(trackingIdOf(uc))), values, summary, foundations, language, translated, levelNames, logo: ctx.logo, vibe: ctx.vibe, includeInfographic: options.includeInfographic !== false, layout: layoutOf(options, file.kind), theme };
-        const bytes = await toBytes(await build(file, m, theme, { ...options, orientation: file.orientation || options.orientation }, agent, { post, where }));
+        const bytes = await toBytes(await build(file, m, theme, { ...options, orientation: file.orientation || options.orientation }, agent, { post, where, used }));
         await post('/api/inspire/docs/save', { ...where, folder, name: file.name, content_base64: toBase64(bytes), use_case_ids: file.useCaseIds });
         saved.push(`${folder}/${file.name}`);
         onFile(file.name, 'done');
