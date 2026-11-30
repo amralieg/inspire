@@ -1037,7 +1037,7 @@ async function jobRefusedWho(host, token) {
   return jobCreateWho(me.displayName || me.applicationId || me.userName || 'The App');
 }
 
-async function triggerInspireNotebookJob(host, token, { params, notebook_path, cluster_id: askedClusterId, jobType = 'discovery', jobName: requestedJobName = '', useCaseIds = [], useCaseName = '', launchedBy = '', writeCheck = null, asker = null, scopePicks = undefined, runAs = '' }) {
+async function triggerInspireNotebookJob(host, token, { params, notebook_path, cluster_id: askedClusterId, jobType = 'discovery', jobName: requestedJobName = '', useCaseIds = [], useCaseName = '', launchedBy = '', writeCheck = null, runCheck = null, asker = null, scopePicks = undefined, runAs = '' }) {
   normalizeUseCasesQualityParams(params);
   // Discover has no Measure rule yet: it sends the reporting currency and today's rates (or the saved averages offline).
   // Implement sends its own rule's currency and rates from startVersion, so this only fills a Discover launch.
@@ -1107,6 +1107,8 @@ async function triggerInspireNotebookJob(host, token, { params, notebook_path, c
     warnings.push(...verdict.warnings);
     warningDetails.push(...(verdict.details || []));
   }
+  const refusedRun = runCheck && (await runCheck()).find((c) => c.ok === false);
+  if (refusedRun) throw Object.assign(new Error(refusedRun.text), { statusCode: 403, capabilities: [refusedRun] });
 
   const businessName = params['00_business_name'] || 'Run';
   const jobName = requestedJobName || `Inspire AI - ${businessName} - ${new Date().toISOString().slice(0, 19)}`;
@@ -2303,7 +2305,7 @@ app.post('/api/demo-data/start', requireToken, async (req, res) => {
   } catch (err) {
     const code = err.statusCode && Number.isFinite(err.statusCode) ? err.statusCode : 500;
     console.error('demo-data/start failed:', err.message);
-    PM_ERROR.sendFailure(res, code, err.message);
+    PM_ERROR.sendFailure(res, code, err.message, err.capabilities ? { capabilities: err.capabilities } : undefined);
   }
 });
 
@@ -2825,8 +2827,6 @@ async function launchDiscover(req, res, { params, notebook_path, cluster_id, pro
     const { reads, access, model } = await checkLaunchReads(req, params);
     if (reads.refusal) return PM_ERROR.sendFailure(res, reads.refusal.status, reads.refusal.message, refusalExtra(reads.refusal));
     if (model.length) return PM_ERROR.sendFailure(res, 403, MODEL_ACCESS_BLOCK, { permissions: model });
-    const refusedRun = (await runCapabilities(req, params)).find((c) => c.ok === false);
-    if (refusedRun) return PM_ERROR.sendFailure(res, 403, refusedRun.text, { capabilities: [refusedRun] });
     if (reads.scope) params['01_uc_metadata'] = reads.scope;
     await labelTablesBeforeLaunch(req, params).catch((err) => console.warn(`table labels: skipped (${err && err.message})`));
     const out = await triggerInspireNotebookJob(req.dbHost, req.dbToken, {
@@ -2836,6 +2836,7 @@ async function launchDiscover(req, res, { params, notebook_path, cluster_id, pro
       jobType: 'discovery',
       launchedBy: RP.forwardedPerson(req.headers),
       writeCheck: (writes) => outputWriteVerdict(req, writes),
+      runCheck: () => runCapabilities(req, params),
       asker: req,
     });
     // The run exists, so the answer never waits long on the profile link: past PROFILE_LINK_WAIT_MS the run id goes back and the link finishes on its own.
