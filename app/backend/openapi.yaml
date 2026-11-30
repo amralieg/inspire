@@ -1599,6 +1599,41 @@ paths:
           description: A parameter is missing or malformed
         '401':
           $ref: '#/components/responses/PersonSignInRequired'
+  /api/inspire/value/marketplace:
+    get:
+      tags: [Monitor]
+      summary: Marketplace listings that fit one value factor
+      description: |
+        Up to 3 Databricks Marketplace listings whose name or keywords share words with the factor. Each is installed (its catalog) or
+        request_access (the listing page of the workspace Marketplace). Read only; a workspace with no Marketplace gives an empty list.
+      parameters:
+        - $ref: '#/components/parameters/DatabricksHost'
+        - { name: factor, in: query, required: true, schema: { type: string }, description: The economic factor id. }
+        - { name: label, in: query, required: false, schema: { type: string }, description: The factor label, used to rank listings. }
+        - { name: series, in: query, required: false, schema: { type: string }, description: The series the factor reads, used to rank listings. }
+      responses:
+        '200':
+          description: The fitting listings, best first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  listings:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        name: { type: string }
+                        provider: { type: string }
+                        state: { type: string, enum: [installed, request_access] }
+                        catalog: { type: string, description: The installed catalog; set when state is installed. }
+                        url: { type: string, description: The listing page; set when state is request_access. }
+        '400':
+          description: The factor is missing
+        '401':
+          $ref: '#/components/responses/PersonSignInRequired'
   /api/inspire/value/estimate:
     post:
       tags: [Monitor]

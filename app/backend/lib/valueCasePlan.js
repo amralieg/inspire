@@ -17,10 +17,11 @@ const OTHER = 'Other';
 const OPS = ['=', '!=', '>', '>=', '<', '<=', 'is_not_null'];
 const AGGS = ['avg', 'sum_per_year'];
 const NUMERIC = /^(tinyint|smallint|int|integer|bigint|long|float|double|decimal|numeric|short|byte)/i;
-const VERBS = { time_saved: 'REDUCE COST', productivity: 'REDUCE COST', cost_cut: 'REDUCE COST', revenue_uplift: 'GROW REVENUE', risk_avoided: 'AVOID RISK' };
+const VERBS = { time_saved: 'REDUCE COST', productivity: 'REDUCE COST', cost_cut: 'REDUCE COST', revenue_uplift: 'GROW REVENUE', risk_avoided: 'AVOID RISK', brand_perception: 'GROW REVENUE', external_factor: 'GROW REVENUE' };
 const DEFAULTS = {
   events_per_year: 1000, people: 1, hours_saved: 1, cost_per_hour: 50, headcount: 10, cost_per_person_year: 60000, gain_pct: 10,
   base_revenue_per_year: 1000000, uplift_pct: 5, spend_per_year: 1000000, cut_pct: 10, incidents_per_year: 100, cost_per_incident: 1000, reduction_pct: 30,
+  customers_reached: 10000, value_per_customer: 200, retention_uplift_pct: 2, months_active: 6,
 };
 const DATA_BY_DEFAULT = ['incidents_per_year', 'events_per_year'];
 const DISCLAIMER = 'These figures are estimates built from the records Inspire counted and the numbers you confirm; they are not a forecast.';
@@ -54,6 +55,16 @@ function shell(columns, groupBy) {
 function fallbackPlan(columns, groupBy = '') {
   const plan = shell(columns || [], groupBy);
   return plan;
+}
+
+// REQ-594h: the plan with no model: the kind the use case names is ticked and every ask is priced from its default.
+const KIND_WORDS = [['time_saved', /\b(cost|hour|manual)/i], ['revenue_uplift', /\b(revenue|churn|sales|grow)/i], ['risk_avoided', /\b(loss|risk|fraud|late|failure)/i]];
+function defaultPlanOf(uc, columns, groupBy = '') {
+  const said = useCaseText(uc);
+  const on = (KIND_WORDS.find(([, re]) => re.test(said)) || KIND_WORDS[0])[0];
+  const plan = shell(columns || [], groupBy);
+  plan.drivers = plan.drivers.map((d) => ({ ...d, on: d.id === on, asks: d.asks.map((a) => ({ ...a, source: 'estimate', metric: undefined, default: DEFAULTS[a.id], why: '' })) }));
+  return { ...plan, model: null, basis: 'defaults' };
 }
 
 // ---- the model call ----
@@ -332,4 +343,4 @@ function isStale(plan, row) {
   return saved === 0 ? now > 0 : Math.abs(now - saved) / saved > 0.1;
 }
 
-module.exports = { PLAN_BASIS, currentCountSql, isStale, planMessages, planFrom, fallbackPlan, groupedSql, groupsFrom, yearlyOf, scaleToTarget, GROUP_MIN_RECORDS, GROUP_MAX_GROUPS, DISCLAIMER };
+module.exports = { PLAN_BASIS, currentCountSql, isStale, planMessages, planFrom, fallbackPlan, defaultPlanOf, groupedSql, groupsFrom, yearlyOf, scaleToTarget, GROUP_MIN_RECORDS, GROUP_MAX_GROUPS, DISCLAIMER };

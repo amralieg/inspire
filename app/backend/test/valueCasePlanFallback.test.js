@@ -40,6 +40,7 @@ test('case-plan route: a denied model and no endpoint both give model null and a
     assert.equal(got.data.plan.model, null);
     assert.equal(typeof got.data.plan.model_reason, 'string');
     assert.ok(got.data.plan.model_reason.length > 0);
-    assert.ok(got.data.plan.drivers.every((d) => d.on === false));
+    assert.equal(got.data.plan.drivers.filter((d) => d.on).length, 1, 'REQ-594h: the default plan ticks one kind');
+    assert.equal(got.data.plan.basis, 'defaults');
   }
 });

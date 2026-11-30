@@ -6,6 +6,7 @@ import { SERIES_ROUTE, SOURCES_ROUTE, blockedLine, citationLine, orderSources, s
 // REQ-507 L5: the Market data pages macro:offer, macro:series and macro:factor. Every fetch goes through the App (get(route, query)); the
 // server returns the series and the scaled factor, and this step only shows them and saves the factor with its source into the plan.
 const NEXT_AFTER = 'story:draft';
+const MARKETPLACE_ROUTE = '/api/inspire/value/marketplace';
 const btn = 'rounded-md border border-border px-3 py-1.5 text-[13px] font-semibold text-text-primary';
 
 export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, warehouseId, page, onPage }) {
@@ -21,6 +22,8 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState('');
+  const [listings, setListings] = useState([]);
+  const [waiting, setWaiting] = useState('');
 
   useEffect(() => {
     if (page !== 'macro:series' || sources.length) return undefined;
@@ -29,6 +32,15 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
       .catch(() => { if (live) setError('The list of data sources could not be loaded. You can keep your own estimates.'); });
     return () => { live = false; };
   }, [page, get, sources.length]);
+
+  // REQ-594d: Marketplace listings that fit the factor; none when the workspace has none or the call fails.
+  useEffect(() => {
+    if (page !== 'macro:series' || !target) return undefined;
+    let live = true;
+    Promise.resolve(get(MARKETPLACE_ROUTE, { factor: target.id, label: target.label || '' })).then((r) => { if (live) setListings(r?.listings || []); })
+      .catch(() => { if (live) setListings([]); });
+    return () => { live = false; };
+  }, [page, get, target?.id]);
 
   const ask = async (e) => {
     if (!target) return;
@@ -73,6 +85,19 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
             </button>
           ))}
         </div>
+        {listings.length > 0 && (
+          <ul data-marketplace-listings="" className="space-y-1 text-[12px] text-text-secondary">
+            {listings.map((l) => (
+              <li key={l.id} data-marketplace-listing={l.id} className="flex items-center gap-2">
+                <span><b className="text-text-primary">{l.name}</b>{l.provider ? ` by ${l.provider}` : ''}</span>
+                {l.state === 'installed'
+                  ? <span>{`Installed as ${l.catalog}`}</span>
+                  : <a className={btn} href={l.url} target="_blank" rel="noreferrer" onClick={() => setWaiting(l.id)}>Request Access</a>}
+                {waiting === l.id && <span>Waiting for access; re-check</span>}
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="flex gap-2">
           <label className="text-[12px] text-text-secondary">Country <input dir="auto" type="text" value={country} onChange={(e) => setCountry(e.target.value)} className="rounded border border-border px-2 py-1 text-[13px]" /></label>
           <label className="text-[12px] text-text-secondary">Indicator <input dir="auto" type="text" value={indicator} onChange={(e) => setIndicator(e.target.value)} className="rounded border border-border px-2 py-1 text-[13px]" /></label>

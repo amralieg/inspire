@@ -208,6 +208,8 @@ const DRIVER_SHAPE = {
   revenue_uplift: { mechanism: 'revenue', exposure: (i) => i.base_revenue_per_year, effect: (i) => i.uplift_pct / 100 },
   cost_cut: { mechanism: 'cost', exposure: (i) => i.spend_per_year, effect: (i) => i.cut_pct / 100 },
   risk_avoided: { mechanism: 'risk', exposure: (i) => i.incidents_per_year * i.cost_per_incident, effect: (i) => i.reduction_pct / 100 },
+  brand_perception: { mechanism: 'revenue', exposure: (i) => i.customers_reached * i.value_per_customer, effect: (i) => i.retention_uplift_pct / 100 },
+  external_factor: { mechanism: 'revenue', exposure: (i) => i.base_revenue_per_year * i.months_active / 12, effect: (i) => i.uplift_pct / 100 },
 };
 export function driverSpec(id, inputs, currency = 'USD') {
   const shape = DRIVER_SHAPE[id];

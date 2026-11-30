@@ -60,7 +60,7 @@ test('case-plan: a model that answers 403 still gives 200 with the fallback plan
   assert.equal(got.status, 200, JSON.stringify(got.data));
   assert.equal(got.data.plan.model, null);
   assert.equal(got.data.plan.case_filter, null);
-  assert.equal(got.data.plan.drivers.length, 5);
+  assert.equal(got.data.plan.drivers.length, 7);
   assert.ok(got.data.plan.groups.length >= 1);
 });
 
