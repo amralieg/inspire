@@ -25,6 +25,11 @@ function walk(nodes, overrides, parentIn, fn) {
     else if (own && !parentIn) reason = n.level === 'table' ? 'Schema left out' : 'Parent left out';
     const out = { ...n, in: eff, reason, overridden, children: [] };
     out.children = walk(n.children, overrides, eff, fn);
+    if (eff && out.children.length) { // partial: some of this node's tables are out
+      const kept = (l) => l.reduce((sum, c) => sum + (c.children.length ? kept(c.children) : (c.in ? (c.level === 'table' ? 1 : Number(c.tables) || 0) : 0)), 0);
+      const k = kept(out.children);
+      if (k < (Number(n.tables) || 0)) out.partial = `${k} of ${n.tables} tables`;
+    }
     if (fn) fn(out);
     return out;
   });

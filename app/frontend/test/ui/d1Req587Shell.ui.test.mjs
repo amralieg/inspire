@@ -281,3 +281,29 @@ for (const [name, answer, shown] of [
     } finally { await ui.close(); }
   });
 }
+
+test('RC2-W1-03: once every table is labelled the footer names the next phase instead of repeating "6 of 6" (must-fail on the base)', async () => {
+  const hang = (app) => {
+    mount(app);
+    app.get('/api/inspire/labels/progress', (req, res) => res.json({ done: 6, total: 6 }));
+    app.post('/api/run', () => {});
+  };
+  const { ui, dialog } = await openWizard(hang);
+  try {
+    await dialog.locator('[data-wiz-path="discover"]').click();
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-kind="choose"]').click();
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-step="business"]').getByPlaceholder(BUSINESS).fill('Example Co');
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-step="data"]').getByRole('checkbox', { name: 'main', exact: true }).check();
+    await until(async () => !(await next(dialog).isDisabled()), 'Next on', 15000);
+    for (let i = 0; i < 3; i += 1) await next(dialog).click();
+    await dialog.locator('[data-wiz-start]').click();
+    const status = dialog.locator('[data-wiz-label-progress]');
+    await status.waitFor({ timeout: 15000 });
+    assert.equal(await status.getAttribute('role'), 'status');
+    assert.match(await status.innerText(), /Creating the run\. This can take up to a minute\./);
+    assert.doesNotMatch(await status.innerText(), /6 of 6/);
+  } finally { await ui.close(); }
+});
