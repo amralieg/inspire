@@ -919,15 +919,11 @@ function registerImplementRoutes(app, deps) {
   async function relationshipsAcross(req, res, warehouseId) {
     const scope = RL.pickedTablesOf(req.body.tables);
     const token = appReadToken(req);
-    const byCatalog = new Map();
-    for (const name of scope) {
-      const catalog = name.split('.')[0];
-      byCatalog.set(catalog, [...(byCatalog.get(catalog) || []), name]);
-    }
-    const catalogs = [...byCatalog.keys()];
-    const per = (statement) => Promise.all(catalogs.map((catalog) => sqlRows(req.dbHost, token, warehouseId, statement(catalog, byCatalog.get(catalog)))));
+    const chunks = RL.scopeChunks(scope);
+    const catalogs = [...new Set(chunks.map((c) => c.catalog))];
+    const per = (statement) => Promise.all(chunks.map((c) => sqlRows(req.dbHost, token, warehouseId, statement(c.catalog, c.names))));
     const [catalogRows, keyRows, declaredRows] = await Promise.all([per(RL.scopeColumnsStatement), per(RL.scopeKeysStatement), per(RL.scopeDeclaredStatement)]);
-    const named = (rows, i) => rows.filter((r) => r.table_schema).map((r) => ({ ...r, table: `${catalogs[i]}.${r.table_schema}.${r.table_name}` }));
+    const named = (rows, i) => rows.filter((r) => r.table_schema).map((r) => ({ ...r, table: `${chunks[i].catalog}.${r.table_schema}.${r.table_name}` }));
     const columns = catalogRows.flatMap(named);
     const keys = keyRows.flatMap(named);
     const declared = declaredRows.flatMap(named);
@@ -952,24 +948,19 @@ function registerImplementRoutes(app, deps) {
       const token = appReadToken(req);
       const looked = await tableTypeOf(req, () => token, warehouseId, table);
       if (MV.isMetricViewType(looked.type)) return res.json({ tables: {}, suggestions: [], metric_views: [table] });
-      const byCatalog = new Map();
-      for (const name of scope) {
-        const catalog = name.split('.')[0];
-        byCatalog.set(catalog, [...(byCatalog.get(catalog) || []), name]);
-      }
-      const catalogs = [...byCatalog.keys()];
+      const chunks = RL.scopeChunks(scope);
       const reads = await I.readPickedTable(table, () => Promise.all([
-        Promise.all(catalogs.map((catalog) => sqlRows(req.dbHost, token, warehouseId, RL.scopeColumnsStatement(catalog, byCatalog.get(catalog))))),
-        Promise.all(catalogs.map((catalog) => sqlRows(req.dbHost, token, warehouseId, RL.scopeKeysStatement(catalog, byCatalog.get(catalog))))),
+        Promise.all(chunks.map((c) => sqlRows(req.dbHost, token, warehouseId, RL.scopeColumnsStatement(c.catalog, c.names)))),
+        Promise.all(chunks.map((c) => sqlRows(req.dbHost, token, warehouseId, RL.scopeKeysStatement(c.catalog, c.names)))),
         sqlRows(req.dbHost, token, warehouseId, RL.declaredKeysStatement(table)),
         sqlRows(req.dbHost, token, warehouseId, RL.declaredIntoStatement(table)),
       ]));
       const [catalogRows, keyRows, declared, into] = reads;
       const columns = catalogRows.flatMap((rows, i) => rows.map((r) => ({
-        table: `${catalogs[i]}.${r.table_schema}.${r.table_name}`, column_name: r.column_name,
+        table: `${chunks[i].catalog}.${r.table_schema}.${r.table_name}`, column_name: r.column_name,
       })));
       const keys = keyRows.flatMap((rows, i) => rows.filter((r) => r.table_schema).map((r) => ({
-        table: `${catalogs[i]}.${r.table_schema}.${r.table_name}`, column_name: r.column_name,
+        table: `${chunks[i].catalog}.${r.table_schema}.${r.table_name}`, column_name: r.column_name,
       })));
       if (!columns.some((c) => c.table.toLowerCase() === table.toLowerCase())) throw I.unreadableTableError(table);
       // The other table of a link the dialog is making: its columns are sent first, so the answer can always pair them.

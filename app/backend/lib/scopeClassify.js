@@ -8,6 +8,7 @@
 // (default 90 s) no new model call starts and the result is labelled partial. A failed model call leaves its nodes unsure, never an error.
 const { tablePrompt, parseTables } = require('./appTableLabels');
 const { replyContent } = require('./appFeedback');
+const { readCounts } = require('./scopeCounts');
 
 const UNSURE = 'unsure, kept';
 const PENDING = 'Not classified yet (time budget), kept';
@@ -89,15 +90,18 @@ async function classifyScope(deps, { catalogs: only = [], budgetMs = DEFAULT_BUD
     await Promise.all(Array.from({ length: Math.min(AT_ONCE, items.length) }, worker));
   };
 
+  // The catalogs and their table counts come from the scope step's own read (system and __ catalogs are not part of the scope).
+  const counted = new Map((await readCounts(deps.query)).map((c) => [c.name, c.tables]));
   const listed = await deps.query('SELECT catalog_name, comment FROM system.information_schema.catalogs');
   const wanted = new Set((only || []).map(text).filter(Boolean));
-  const cats = listed.map((r) => ({ name: text(r.catalog_name), comment: sameLine(r.comment) })).filter((c) => c.name && (!wanted.size || wanted.has(c.name)));
+  const cats = listed.map((r) => ({ name: text(r.catalog_name), comment: sameLine(r.comment) })).filter((c) => counted.has(c.name) && (!wanted.size || wanted.has(c.name)));
 
   // names and comments of schemas and tables, per catalog (information_schema only)
   const data = {};
   await pool(cats, async (c) => {
     const schemas = [];
     const tables = {};
+    let read = false;
     try {
       // the budget also bounds these reads: past it, no new read starts and the catalog stays in the tree unread
       if (over()) { skipped.reads += 1; throw new Error('budget'); }
@@ -108,9 +112,10 @@ async function classifyScope(deps, { catalogs: only = [], budgetMs = DEFAULT_BUD
       for (const r of await deps.query(`SELECT table_catalog, table_schema, table_name, table_type, comment FROM ${bt(c.name)}.information_schema.tables WHERE table_schema <> 'information_schema'`)) {
         (tables[text(r.table_schema)] ||= []).push({ name: text(r.table_name), comment: sameLine(r.comment) });
       }
+      read = true;
     } catch (err) { /* a catalog the App cannot read stays in the tree with what was read */ }
     for (const name of Object.keys(tables)) if (!schemas.some((s) => s.name === name)) schemas.push({ name, comment: '' });
-    data[c.name] = { schemas: schemas.filter((s) => s.name), tables };
+    data[c.name] = { schemas: schemas.filter((s) => s.name), tables, read };
   });
 
   // L1
@@ -123,7 +128,7 @@ async function classifyScope(deps, { catalogs: only = [], budgetMs = DEFAULT_BUD
       level: 'schema', name: s.name, fqn: `${c.name}.${s.name}`, in: false, reason: '', tables: (d.tables[s.name] || []).length, comment: s.comment,
       children: (d.tables[s.name] || []).map((t) => ({ level: 'table', name: t.name, fqn: `${c.name}.${s.name}.${t.name}`, in: false, reason: '', tables: 1, comment: t.comment })),
     }));
-    return { level: 'catalog', name: c.name, fqn: c.name, ...verdict, tables: schemas.reduce((n, s) => n + s.tables, 0), children: schemas };
+    return { level: 'catalog', name: c.name, fqn: c.name, ...verdict, tables: d.read ? schemas.reduce((n, s) => n + s.tables, 0) : counted.get(c.name), children: schemas };
   });
   const clean = (n) => { delete n.comment; (n.children || []).forEach(clean); };
 

@@ -36,6 +36,7 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
 
   useEffect(() => { if (fresh) setDraft({ runPlan: fresh }); }, [fresh]); // eslint-disable-line react-hooks/exhaustive-deps
   const selected = state.runs.filter((r) => r.selected).length;
+  const blocked = !state.runs.length ? 'No tables were placed in a run: go back to Data and narrow the scope.' : !selected ? 'No run is ticked: tick at least one run to start now.' : '';
   useEffect(() => { onReady?.(selected > 0); }, [selected, onReady]);
 
   const change = (next) => setDraft({ runPlan: withPlans(next, key, sessionId, state.plannedAt) });
@@ -112,6 +113,7 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
           <ul className="mt-1 list-disc ps-5 text-text-secondary">{state.unmapped.map((u) => <li key={u.ref}>{u.text}</li>)}</ul>
         </div>
       ) : null}
+      {blocked && <p data-runs-blocked role="alert" className="text-sm font-medium text-error-fg">{blocked}</p>}
       <p data-runs-footer className="text-sm font-medium text-text-primary">{footerText(state, state.runType)}</p>
     </section>
   );
