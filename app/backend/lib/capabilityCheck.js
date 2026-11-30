@@ -35,18 +35,18 @@ async function probe({ get, builderId, warehouseId, kinds }) {
       : { label: builderId, unknown: true, identities: [builderId], groups: [] };
   }
 
-  const implement = !builderId ? { ok: null, why: 'no builder service principal is set, so builds run as the App' }
-    : !builderSp ? { ok: null, why: 'the builder service principal could not be read' }
+  const implement = !builderId ? { ok: null, why: 'no builder is set, so builds run as the App' }
+    : !builderSp ? { ok: null, why: 'the builder could not be read' }
       : {
-        ...(await holds(get, `/api/2.0/permissions/servicePrincipals/${enc(builderSp.id)}`, appWho, USE, 'the builder service principal permissions')),
-        grant: 'the Service principal: User role', resource: `service principal ${builder.label}`,
-        step: `Permissions on the ${builder.label} service principal, role Service principal: User`,
+        ...(await holds(get, `/api/2.0/permissions/servicePrincipals/${enc(builderSp.id)}`, appWho, USE, 'the builder permissions')),
+        grant: 'the Service principal: User role', resource: `the builder ${builder.label}`,
+        step: `Permissions on ${builder.label}, role Service principal: User`,
       };
 
   const parts = [];
   if (kinds.length) {
     if (!warehouseId) parts.push({ ok: null, why: 'no SQL warehouse is picked' });
-    else if (builder.unknown) parts.push({ ok: null, why: 'the builder service principal could not be read' });
+    else if (builder.unknown) parts.push({ ok: null, why: 'the builder could not be read' });
     else {
       parts.push({ ...(await holds(get, `/api/2.0/permissions/sql/warehouses/${enc(warehouseId)}`, builder, USE, 'the SQL warehouse permissions')),
         grant: 'CAN_USE', resource: `SQL warehouse ${warehouseId}`, step: 'Can use under Permissions on the SQL warehouse' });

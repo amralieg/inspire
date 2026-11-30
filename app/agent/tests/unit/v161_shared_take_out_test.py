@@ -175,7 +175,7 @@ def test_a_shared_dashboard_inspire_may_not_change_says_how_to_take_this_use_cas
     inst._implement_builder_label = lambda: "Inspire Runner"
     with pytest.raises(agent_ns["ImplementBlocked"]) as raised:
         inst._implement_delete_output("dashboard", "dA", KEY, status={"merged_into": "dA"})
-    assert str(raised.value) == ("Inspire builds as Inspire Runner, which can open the dashboard dA that use case N01-U07 also uses but "
+    assert str(raised.value) == ("Inspire can open the dashboard dA that use case N01-U07 also uses but "
                                  "cannot change it, so Inspire did not take this use case's part out of it: ask its owner in the workspace to "
                                  "give Inspire Runner Can manage on it, then uninstall it again")
     assert _deleted(inst.calls) == []
