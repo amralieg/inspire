@@ -531,7 +531,7 @@ function infographicSlide(d, m) {
     ['info_why', 'lightningBolt', C.coral, hl[3], W_(purpose, 22)],
     ['info_what', 'gear6', C.teal, hl[0], line(top[0], 'solution', 22)],
     ['info_benefit', 'upArrow', C.green, hl[2], line(top[0], 'business_value', 22)],
-    ['info_value', 'diamond', C.gold, [hasValue ? m.value.total.text : T('info_not_calc'), T('value_total')], `${m.value.nWith} / ${m.total}`],
+    ['info_value', 'diamond', C.gold, [hasValue ? m.value.total.text : T('info_not_calc'), T('value_total')], T('info_value_n', { with: m.value.nWith, total: m.total })],
   ];
   d.grid([0.6, CT, 12.13, CB - CT], 4, 2, 0.25, (i, x, y, w, h) => {
     const [key, icon, color, [num, lab], text] = boxes[i];

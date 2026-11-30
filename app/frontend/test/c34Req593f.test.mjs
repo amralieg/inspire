@@ -157,3 +157,12 @@ test('(g6) on every use case page the card frame ends at least 8px above the foo
     }
   } finally { await browser.close(); }
 });
+
+// RC2-W4-10: the At a glance Value box says what the count counts, not a bare "1 / 2".
+test('RC2-W4-10: the At a glance Value box reads "N of M use cases", not a bare fraction', () => {
+  const ig = agentPdfPages(ARGS).find((p) => p.kind === 'infographic');
+  const box = flat(ig.svg).match(/\b\d+ of \d+ use cases[^.<]*/);
+  assert.ok(box, 'an "N of M use cases" text on the At a glance page');
+  const [, n, tot] = /(\d+) of (\d+)/.exec(box[0]);
+  assert.ok(!flat(ig.svg).includes(`${n} / ${tot}`), `no bare "${n} / ${tot}" text`);
+});
