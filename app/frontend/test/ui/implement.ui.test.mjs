@@ -275,7 +275,8 @@ test('a new App that could not get access is disabled up front with the reason, 
   const access = [sp('catalog', 'OWNER', 'admins', false), sp('schema', 'OWNER', 'data-eng', false), sp('catalog', 'USE_CATALOG', 'inspire-sp', true),
     sp('schema', 'USE_SCHEMA', 'inspire-sp', true), sp('schema', 'CREATE_TABLE', 'inspire-sp', true)];
   // D-SL-10B: the App's own principal needs CAN MANAGE on the warehouse; the harness default grants it, so this case withholds it to keep the warehouse in the sentence.
-  const ui = await openUi('wizard', { access, warehousePermissions: { access_control_list: [] }, me: { userName: OWNER, displayName: 'Owner' } });
+  // REQ-596: it keeps CAN USE, so the capability check after the choice lets the Genie Agent and the dashboard through and the sharing gap still shows.
+  const ui = await openUi('wizard', { access, warehousePermissions: { access_control_list: [{ service_principal_name: 'app-sp-id', all_permissions: [{ permission_level: 'CAN_USE' }] }] }, me: { userName: OWNER, displayName: 'Owner' } });
   const { page, made } = ui;
   try {
     await toData(page);
