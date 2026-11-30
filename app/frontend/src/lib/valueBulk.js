@@ -72,6 +72,8 @@ export const runReviewAfter = ({ apiPostJson, inspireDatabase, warehouseId, sess
 // The worker for one use case: the case plan, its defaults, then the same save the wizard's Calculate makes (calculated true, FX-34 D13).
 // save(id, table, answers) is the plain save (saveAnswers), so the worker needs no mounted page.
 export const valueWorker = ({ apiPostJson, inspireDatabase, warehouseId, sessionId, save }) => Object.assign(async (item) => {
+  // RC6-G-01: the server plans on a table; with none, no request is made and the row is skipped (status 422 reads as skipped).
+  if (!item.table) throw Object.assign(new Error('This use case names no table to plan its value on.'), { status: 422 });
   const got = await apiPostJson(CASE_PLAN_ROUTE, { inspire_database: inspireDatabase, warehouse_id: warehouseId, session_id: String(sessionId),
     use_case_id: item.id, table: item.table });
   if (!got?.plan) throw new Error('Inspire got no plan back for this use case.');
