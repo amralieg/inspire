@@ -162,7 +162,7 @@ const ROUTE_POLICY = {
   // SEC-04: a catalog or schema a person names is created with that person's own sign-in, never the App's; the person's own right decides.
   'POST /api/inspire/implement/create-schema': yours('create a catalog or schema with your own sign-in', ['sql']),
   'GET /api/inspire/implement/serving-endpoints': reads('list serving endpoints'),
-  'POST /api/run/check': reads('check the grants a run needs before it starts'),
+  'POST /api/run/check': personReads('check the grants a run needs before it starts, on the picked tables', ['sql', 'catalog.tables:read']),
   'POST /api/run': anyone('launch a run', 'launches the run as the App, which owns the job and its tracking tables'),
   // The App writes the output; this check also shares the person's own folder with the App, with the person's sign-in (OUTPUT_WRITE_SCOPES).
   'POST /api/output-folder/check': reads('check that the App can write to an output folder', { outputWrite: true, scopes: OUTPUT_WRITE_SCOPES }),
