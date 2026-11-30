@@ -381,6 +381,29 @@ test('RC5-DIS-05: a pick that holds 0 tables shows why on Review and Start stays
   } finally { await ui.close(); }
 });
 
+test('RC5-DIS-09: Review of a samples pick says value cannot be measured and shows the CREATE TABLE AS SELECT how-to; an owned catalog shows neither (must-fail on the base)', async () => {
+  const withSamples = (app) => { mount(app); app.get('/api/catalogs', (req, res) => res.json({ catalogs: [{ name: 'main', readable: true, inspire_readable: true }, { name: 'samples', readable: true, inspire_readable: true }], truncated: false })); };
+  const review = async (name) => {
+    const { ui, dialog } = await toReview(withSamples);
+    try {
+      await dialog.locator('[data-wiz-step="business"]').getByPlaceholder(BUSINESS).fill('Example Co');
+      await next(dialog).click();
+      await dialog.locator('[data-wiz-step="data"]').getByRole('checkbox', { name, exact: true }).check();
+      await until(async () => !(await next(dialog).isDisabled()), 'Next on', 15000);
+      for (let i = 0; i < 3; i += 1) await next(dialog).click();
+      const step = dialog.locator('[data-wiz-step="review"]');
+      await step.waitFor({ timeout: 15000 });
+      await until(async () => /tables?\b/.test(await step.innerText()), 'Review shows the count');
+      return await step.innerText();
+    } finally { await ui.close(); }
+  };
+  const text = await review('samples');
+  assert.match(text, /Value cannot be measured on the sample data/);
+  assert.match(text, /CREATE TABLE \.\.\. AS SELECT/);
+  const own = await review('main');
+  assert.doesNotMatch(own, /cannot be measured|CREATE TABLE/);
+});
+
 test('RC3-W2b-03 / RC3-W1b-06: within 1 s of pressing Start the footer says "Creating the run. This can take up to a minute." (must-fail on the base)', async () => {
   const hang = (app) => { mount(app); app.post('/api/run', () => {}); };
   const { ui, dialog } = await toReview(hang);

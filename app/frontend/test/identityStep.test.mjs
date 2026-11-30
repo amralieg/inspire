@@ -2,14 +2,15 @@
 // source has a row filter or column mask, or under Advanced settings once the App is built (Add/Remove/Vibe). Pure rules, no browser.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { APP_ACCESS_DEFAULT, APP_ACCESS_POLICY_WHY, appAccessShown, wizardSteps } from '../src/lib/implementWizard.js';
+import { APP_ACCESS_CHOICES, APP_ACCESS_DEFAULT, APP_ACCESS_POLICY_WHY, appAccessShown, wizardSteps } from '../src/lib/implementWizard.js';
 
 const appSpec = () => ({ outputs: { app: true, merge: { app: '' }, app_placement: 'domain', app_access: APP_ACCESS_DEFAULT } });
 const NONE = { grouping: false, firstRun: false };
 const where = (scope) => wizardSteps('mvp', appSpec(), scope).find((step) => step.id === 'where');
 
-test('a built App reads with its service principal by default', () => {
-  assert.equal(APP_ACCESS_DEFAULT, 'sp');
+test('a built App reads as each viewer (per-user) by default, and the service principal is the opt-in', () => {
+  assert.equal(APP_ACCESS_DEFAULT, 'user');
+  assert.equal(APP_ACCESS_CHOICES[0].id, 'user');
 });
 
 test('a source with no row filter or column mask hides the identity step, and the rest of the App panels stay', () => {

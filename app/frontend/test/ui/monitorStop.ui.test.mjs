@@ -100,3 +100,56 @@ test('the demo shows the recorded Monitor page but never offers Stop on it', () 
   assert.match(src('App.jsx'), /runId=\{inDemo \? null : runId\}/, 'a demo hands Monitor no run to stop');
   assert.match(src('pages/MonitorPage.jsx'), /if \(!showcase && runId && runInfo && \(isPending \|\| isRunning\) && stopAllowed\) menuItems\.push\(\{ label: 'Stop this run'/, 'Monitor offers Stop only outside a demo');
 });
+
+// RC5-DIS-06a/06b/07: Monitor opened from a session (no run id) finds its one run through the session's plan row.
+function sessionOnlyBackend({ rows, session, onAgain } = {}) {
+  const calls = { posts: 0, agains: 0 };
+  const mount = (app) => {
+    app.get('/api/inspire/runplans', (_req, res) => res.json({ runs: rows }));
+    app.get('/api/run/777/cancel', (_req, res) => res.json({ allowed: true }));
+    app.post('/api/run/777/cancel', (_req, res) => { calls.posts += 1; res.json({ ok: true }); });
+    app.post('/api/run/777/again', (_req, res) => { calls.agains += 1; res.json({ run_id: 888 }); });
+    app.get('/api/inspire/session', (_req, res) => res.json({ session }));
+    app.get('/api/inspire/steps', (_req, res) => res.json({ steps: [] }));
+  };
+  return { calls, mount };
+}
+const ROW = (extra = {}) => ({ plan_id: 'p1', status: 'running', job_run_id: '777', domain: 'Booking', ...extra });
+const LIVE_SESSION = { session_id: '42', business_name: 'Acme Retail', completed_percent: 40, processing_status: 'running', completed_on: null };
+
+test('RC5-DIS-06a T-DIS-12: a running session opened without a run id offers Stop in More, the confirm says what stops, and Keep it running sends nothing', async () => {
+  const { calls, mount } = sessionOnlyBackend({ rows: [ROW()], session: LIVE_SESSION });
+  const ui = await openUi('monitor', {}, '&run=none', { mount });
+  try {
+    await ui.page.getByRole('button', { name: /^More$/ }).click();
+    await ui.page.getByRole('menuitem', { name: 'Stop this run' }).click();
+    const confirm = ui.page.getByRole('group', { name: 'Stop this run' });
+    assert.match(await confirm.innerText(), /What the run already wrote stays/);
+    await confirm.getByRole('button', { name: 'Keep it running' }).click();
+    assert.equal(calls.posts, 0);
+  } finally { await ui.close(); }
+});
+
+test('RC5-DIS-06b T-587-UI-09: More names the runs page of the session and opens it', async () => {
+  const { mount } = sessionOnlyBackend({ rows: [ROW(), ROW({ plan_id: 'p2', status: 'deferred', job_run_id: null })], session: LIVE_SESSION });
+  const ui = await openUi('monitor', {}, '&run=none', { mount });
+  try {
+    await ui.page.getByRole('button', { name: /^More$/ }).click();
+    await ui.page.getByRole('menuitem', { name: 'All runs of this session' }).click();
+    await until(async () => (await ui.page.evaluate(() => window.__runsOpened)) === true, 'the runs page opens');
+    // two plan rows: Monitor cannot tell which one to stop, so it offers no Stop
+    await ui.page.getByRole('button', { name: /^More$/ }).click();
+    assert.equal(await ui.page.getByRole('menuitem', { name: 'Stop this run' }).count(), 0);
+  } finally { await ui.close(); }
+});
+
+test('RC5-DIS-07 T-DIS-14: a run that finished with no use cases says run again and offers Try again, which starts the run again', async () => {
+  const session = { session_id: '42', business_name: 'Acme Retail', completed_percent: 100, processing_status: 'done', completed_on: '2026-11-01T00:00:00Z',
+    results_json: { domains: [], run_status: 'success' } };
+  const { calls, mount } = sessionOnlyBackend({ rows: [ROW({ status: 'done' })], session });
+  const ui = await openUi('monitor', {}, '&run=none', { mount });
+  try {
+    await ui.page.getByRole('button', { name: 'Try again' }).first().click();
+    await until(() => calls.agains === 1, 'the run is started again');
+  } finally { await ui.close(); }
+});

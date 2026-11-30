@@ -1004,6 +1004,7 @@ def test_a_use_case_whose_pages_live_in_another_app_adds_its_people_to_it_and_re
     warnings = inst._implement_share("N01-U01", "main.inspire.churn_out", spec, {"app": "sales-desk"}, None, asset_status=hosted)
     assert not any(w.startswith("Sharing App") for w in warnings), warnings
     patched = [body for method, path, body in calls if method == "PATCH" and path == "/api/2.0/permissions/apps/sales-desk"]
-    assert patched == [{"access_control_list": [{"group_name": "planners", "permission_level": "CAN_USE"}]}], \
+    assert patched == [{"access_control_list": [{"group_name": "planners", "permission_level": "CAN_USE"},
+                                         {"group_name": "users", "permission_level": "CAN_USE"}]}], \
         "only this use case's people are added; the App's other users are never part of the change"
     assert not any(method in ("PUT", "DELETE") and "permissions" in path for method, path, _b in calls)

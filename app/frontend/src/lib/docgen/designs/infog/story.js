@@ -48,6 +48,7 @@ export function storyOf(row) {
     problem: st[0] || '', insight: st.slice(1).join(' '), statement: st.join(' '), facts: facts(clean(row.Statement)),
     stake: trimEnd(stake), stakeFacts: facts(stake), valueWhat, kpi: kpi ? { name: clean(kpi.name), dir: kpi.direction } : null,
     who: clean(row.Beneficiary), sponsor: clean(row.Sponsor), cadence: clean(row['Decision Cadence']),
+    solution: clean(row.Solution || row.method_summary || ''), benefit: bv.replace(/\s*At stake:.*$/, ''),
     screen: cap(trimEnd(serve.split(':')[0] || '')), screenDetail: cap(trimEnd((serve.split(':')[1] || '').trim())), steps: stepsOf(row),
   };
 }

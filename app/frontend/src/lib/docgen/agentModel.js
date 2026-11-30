@@ -234,7 +234,7 @@ export const DOC_COLORS = {
 const DEFAULT_COLORS = { ...DOC_COLORS };
 // RC3-W4b-01: the palette above is the Inspire original Light look. Any other wizard theme (the Dark mode, or another design's tokens and accents) re-derives
 // every key from the theme's page, ink, muted and three accents (docStyles.resolveTheme); the original Light theme returns {} and so stays byte-identical.
-const mix = (a, b, w) => { const c = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const [x, y] = [c(a), c(b)];
+export const mix = (a, b, w) => { const c = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const [x, y] = [c(a), c(b)];
   return x.map((v, i) => Math.round(v + (y[i] - v) * w).toString(16).padStart(2, '0')).join('').toUpperCase(); };
 export function agentPalette(t) {
   if (!t || (t.design === 'original' && t.mode === 'light' && t.paletteId === 'databricks')) return {};
@@ -308,7 +308,7 @@ const subdomainsOf = (members) => {
   return [...counts].sort((a, b) => b[1] - a[1] || order.indexOf(a[0]) - order.indexOf(b[0]));
 };
 // The value of one use case as the card shows it: the yearly amount, its basis and, for an estimate, the note.
-function valueView(v, T) {
+export function valueView(v, T) {
   if (!v) return { amount: null, text: T('value_none'), basis: '', note: '', story: '', factors: [], projection: [] };
   const top = (v.factors || []).filter((f) => f && f.name && Number(f.share) > 0).sort((a, b) => b.share - a.share)[0];
   const basis = [T(v.status === 'calculated' ? 'value_calculated' : 'value_estimated'), display(v.verb).toLowerCase(),

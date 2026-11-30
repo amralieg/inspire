@@ -131,3 +131,17 @@ test('REQ-408 must-keep: exact keeps the table-level view grant a viewer is give
   assert.deepEqual(PM.permissionRequired({ statements: [view], principal: APP, exact: true }).statements, [view]);
   assert.deepEqual(PM.permissionRequired({ statements: [view], principal: APP }).statements, [view]);
 });
+
+test('A9: a permission for the App principal carries the App name, so the dialog never shows the bare id', () => {
+  const was = [process.env.DATABRICKS_CLIENT_ID, process.env.DATABRICKS_APP_NAME];
+  process.env.DATABRICKS_CLIENT_ID = 'uuid-1';
+  process.env.DATABRICKS_APP_NAME = 'inspire-rc2g';
+  try {
+    assert.equal(PM.permissionRequired({ statements: ['GRANT USE CATALOG ON CATALOG `c` TO `uuid-1`'], principal: 'uuid-1' }).principal_name, 'the Inspire App (inspire-rc2g)');
+    assert.equal(PM.permissionRequired({ statements: ['GRANT USE CATALOG ON CATALOG `c` TO `bob`'], principal: 'bob' }).principal_name, undefined);
+  } finally {
+    [process.env.DATABRICKS_CLIENT_ID, process.env.DATABRICKS_APP_NAME] = was;
+    if (was[0] === undefined) delete process.env.DATABRICKS_CLIENT_ID;
+    if (was[1] === undefined) delete process.env.DATABRICKS_APP_NAME;
+  }
+});

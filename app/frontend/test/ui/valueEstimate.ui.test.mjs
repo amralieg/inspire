@@ -25,6 +25,9 @@ test('one helper reads the value line from the tracking text or the stored estim
   assert.deepEqual(valueEstimateOf(notMeasured), { text: NOT_MEASURED, measured: false, currency: null });
   assert.equal(valueEstimateOf({}), null);
   assert.equal(valueEstimateOf(null), null);
+  // RC5-TXT-01 b: a stored line that names a table by its full three-part name shows the table name only.
+  const raw = 'USD 35.6K\u201389.1K a year (measured: 146,476 USD Total Fare in the last 30 days, from fare_amount in demo_catalog._inspire.nyctaxi__trips; v1.2.3)';
+  assert.equal(valueEstimateOf({ value_estimate_text: raw }).text, raw.replace('demo_catalog._inspire.', ''));
   assert.equal(valueEstimateOf({ value_estimate_text: '  ', value_estimate: '{not json' }), null);
 });
 

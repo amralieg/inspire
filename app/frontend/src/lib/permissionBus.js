@@ -44,7 +44,31 @@ export function grantListKey(permissions) {
 // It never gates a build: the submit does not depend on the dialog being open or closed.
 export function grantAsk(p) {
   if (p?.optional) return 'Optional: pages load faster once your admin runs this.';
-  return p?.principal ? `For ${p.principal}` : 'For your admin';
+  return p?.principal ? `For ${p.principal_name || p.principal}` : 'For your admin';
+}
+
+// RC5-SEC-01: GRANT statements grouped by schema for display: the catalog and schema grants once, then one line per table. The SQL is unchanged.
+export function groupGrants(statements) {
+  const groups = new Map();
+  const slot = (schema) => groups.get(schema) || groups.set(schema, { schema, level: [], tables: [] }).get(schema);
+  const add = (list, v) => { if (!list.includes(v)) list.push(v); };
+  const catalogs = [];
+  for (const sql of statements || []) {
+    const m = /^GRANT ([A-Z ]+?) ON (CATALOG|SCHEMA|TABLE) ((?:`[^`]+`\.?)+) TO /.exec(String(sql).trim());
+    if (!m) continue;
+    const parts = m[3].split('`').filter((x) => x && x !== '.');
+    if (m[2] === 'CATALOG') catalogs.push([parts[0], m[1]]);
+    else if (m[2] === 'SCHEMA') add(slot(parts.join('.')).level, m[1]);
+    else {
+      const rows = slot(parts.slice(0, 2).join('.')).tables;
+      add((rows.find((r) => r.name === parts[2]) || rows[rows.push({ name: parts[2], privileges: [] }) - 1]).privileges, m[1]);
+    }
+  }
+  for (const [catalog, privilege] of catalogs) {
+    const own = [...groups.values()].filter((g) => g.schema.startsWith(`${catalog}.`));
+    for (const g of own.length ? own : [slot(catalog)]) g.level.unshift(privilege);
+  }
+  return [...groups.values()];
 }
 
 // REQ-300: Copy carries only the GRANT statements, each ending with a semicolon, across every grantee. A reason or a non-grant step never

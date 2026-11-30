@@ -98,12 +98,12 @@ test('SEC-01 (W1): a normal submit on a source Inspire can share builds, and nev
   });
 });
 
-test('with an empty target identity the plan lists the table as blocking with its owner, not as covered by you', async () => {
+test('with an empty target identity the plan lists the table with its owner, not blocking and not as covered by you', async () => {
   await withApp({ me: '' }, async (url, made) => {
     const got = await post(url, '/api/inspire/implement/plan');
     assert.equal(got.status, 200, JSON.stringify(got.data));
     assert.equal(got.data.summary.app_reads_by_you, undefined, JSON.stringify(got.data.summary.app_reads_by_you));
-    assert.equal(got.data.summary.app_reads.blocking, true);
+    assert.equal(got.data.summary.app_reads.blocking, undefined);
     assert.deepEqual(got.data.summary.app_reads.tables.map((t) => [t.table, t.owner]), [['main.s.orders', 'pat']]);
     assert.deepEqual(grantsRun(made), []);
   });

@@ -34432,6 +34432,7 @@ IMPLEMENT_NEVER_REVOKED = ("CAN_MANAGE", "IS_OWNER")
 IMPLEMENT_VIEWER_OUTPUTS = (("dashboard", "the dashboard"), ("genie_space", "the Genie Agent"))
 IMPLEMENT_SHARE_TARGETS = (("dashboard", "dashboards", "CAN_RUN"), ("genie_space", "genie", "CAN_RUN"), ("app", "apps", "CAN_USE"),
                            ("alert", "alertsv2", "CAN_RUN"))
+IMPLEMENT_USERS_GROUP = {"type": "group", "name": "users"}  # REQ-598: every workspace user, so every built asset is shared with it
 
 
 def implement_acl_levels(current) -> dict:
@@ -71888,6 +71889,7 @@ class JobLauncher:
         asked = implement_requester_principal(requester, self._implement_builder())  # REQ-597 L2-3: the person who asked is always shared with
         principals = [p for p in spec["sharing"]["principals"] + [asked] * (asked not in spec["sharing"]["principals"])
                       if inspire_principal_ok(str((p or {}).get("name") or "").strip())]
+        everyone = principals + [IMPLEMENT_USERS_GROUP] * (implement_principal_key(IMPLEMENT_USERS_GROUP) not in map(implement_principal_key, principals))
         warnings, told, own = [], [], {}
         readers = implement_and_list([label for name, label in IMPLEMENT_VIEWER_OUTPUTS if spec["outputs"].get(name) and assets.get(name)])
         warnings += self._implement_share_tables(result_table, principals, sources, readers)
@@ -71917,22 +71919,20 @@ class JobLauncher:
                         if asset_status is not None:
                             implement_record_people(asset_status, name, assets[name], [])
                         continue
-                    more, said = self._implement_unshare(uc_id, name, assets[name], principals, asset_status, own)
+                    more, said = self._implement_unshare(uc_id, name, assets[name], everyone, asset_status, own)
                     warnings, told = warnings + more, told + said
-                    if not principals:
-                        continue
                     with self._implement_asset_lock(name, assets[name] if name in IMPLEMENT_MERGE_OUTPUTS else "", uc_id, None):
-                        raised = self._implement_grant(kind, assets[name], principals, level)
+                        raised = self._implement_grant(kind, assets[name], everyone, level)
                         others = self._implement_shared_with(name, assets[name], (self.session_id, uc_id, 0))
                     if name in IMPLEMENT_MERGE_OUTPUTS and asset_status is not None:
                         implement_record_people(asset_status, name, assets[name],
-                                                list(raised or []) + implement_claimed_people(others, principals, raised))
+                                                list(raised or []) + implement_claimed_people(others, everyone, raised))
                 except Exception as error:
                     warnings.append(f"Sharing {IMPLEMENT_OUTPUT_LABELS[name]}: {redact_error(error)[:300]}")
         for entry in implement_kept_assets(asset_status):
             if entry["output"] in IMPLEMENT_MERGE_OUTPUTS and str(entry["id"]) != str(assets.get(entry["output"]) or ""):
                 try:
-                    more, said = self._implement_unshare(uc_id, entry["output"], entry["id"], principals, asset_status, own)
+                    more, said = self._implement_unshare(uc_id, entry["output"], entry["id"], everyone, asset_status, own)
                     warnings, told = warnings + more, told + said
                 except Exception as error:
                     warnings.append(f"Sharing {IMPLEMENT_OUTPUT_LABELS[entry['output']]}: {redact_error(error)[:300]}")
@@ -71950,11 +71950,11 @@ class JobLauncher:
                 except Exception as error:
                     warnings.append(f"Sharing the SQL warehouse {warehouse}: {redact_error(error)[:300]}. The people you "
                                     f"share with need CAN USE on it to open {' and '.join(labels)}")
-            if job_id:
-                try:
-                    self._implement_grant("jobs", int(job_id), principals, "CAN_VIEW")
-                except Exception as error:
-                    warnings.append(f"Sharing the job: {redact_error(error)[:300]}")
+        if job_id:
+            try:
+                self._implement_grant("jobs", int(job_id), everyone, "CAN_VIEW")
+            except Exception as error:
+                warnings.append(f"Sharing the job: {redact_error(error)[:300]}")
         if principals or warnings or told:
             done = f"shared with {inspire_plural(len(principals), 'principal')}" if principals else "shared with no one"
             self._implement_emit(uc_id, "Sharing", implement_compose(warnings) if warnings else "; ".join([done] + told),
@@ -73189,7 +73189,7 @@ class JobLauncher:
     def _implement_take_back(self, name: str, asset_id: str, key: tuple, holders: list, grants, needs, staying=None) -> dict:
         record = dict(grants) if isinstance(grants, dict) else {}
         level = implement_share_level(name)
-        needed = implement_needed_principals(holders, level)
+        needed = implement_needed_principals(holders + [{"principals": [IMPLEMENT_USERS_GROUP]}] * bool(holders), level)  # REQ-598
         mine = implement_needed_principals([{"principals": staying or []}], level)
         warnings, said = [], []
         if "people" in record:

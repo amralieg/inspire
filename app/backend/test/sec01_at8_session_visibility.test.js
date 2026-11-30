@@ -107,3 +107,17 @@ test('AT8 control: the launcher and a person who can read the scope both see and
     assert.equal(one.status, 200, `${person}: ${one.text.slice(0, 300)}`);
   }
 });
+
+test('RC5-G-01: listing N runs reads the launcher of all of them in ONE ledger query, not one per run', async () => {
+  await seed();
+  const extra = ['6003', '6004', '6005', '6006'];
+  S.state.sessionList.push(...extra.map((id) => ({ session_id: id, business_name: `Co${id}`, completed_percent: 100, create_at: '2026-11-18T10:00:00Z', business_runs: 1, business_rank: 1 })));
+  for (const id of extra) S.state.sessionLaunchers[id] = LAUNCHER;
+  S.state.calls.length = 0;
+  const t0 = Date.now();
+  const got = await S.request('GET', LIST, { person: LAUNCHER });
+  const ledger = S.state.calls.filter((c) => /__inspire_launch/.test(c.statement || '') && /launched_by/.test(c.statement || '') && !/INSERT/.test(c.statement || ''));
+  console.log(`RC5-G-01 list of ${listed(got).length} runs: ${ledger.length} launcher queries, ${Date.now() - t0} ms`);
+  assert.equal(listed(got).length, 6);
+  assert.equal(ledger.length, 1, `one launcher query for six runs, saw ${ledger.length}`);
+});

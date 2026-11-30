@@ -9,7 +9,6 @@ import { measureAnswersOf, measureRows, specWithMeasure } from '../lib/measureSe
 import BuildChoice from '../components/BuildChoice';
 import RequestAccessBar from '../components/RequestAccessBar';
 import { fetchSavedAnswers } from '../lib/calculatedValue';
-import { copyText } from '../lib/clipboard';
 import { displayId } from '../../../shared/useCaseId.mjs';
 import { defaultMoneyRule, moneySummaryOf } from '../lib/moneyDefaults.js';
 import { valueEstimateOf } from '../lib/v130UseCase.js';
@@ -66,8 +65,6 @@ import {
   readinessText,
   countedFor,
   tooFewRowsText,
-  dataMinimumRefusalText,
-  dataMinimumBlocks,
   columnsReadOf,
   filterTablesOutside,
   withoutTableFilters,
@@ -704,8 +701,7 @@ export default function ImplementWizard({
   const scopeGroups = scopeCounted ? readCounted.groups || null : null;
   const scopedProfile = narrowed ? withScopedRows(scopeProfile.profile, scopeCount, scopeGroups) : scopeProfile.profile;
   const scopedFirstRun = narrowed && scopeProfile.firstRun ? { ...scopeProfile.firstRun, profile: withScopedRows(scopeProfile.firstRun.profile, scopeCount, scopeGroups) } : scopeProfile.firstRun;
-  // On the last step the scope note is the build's refusal (REQ-255); earlier steps keep the plain scope sentence that never blocks.
-  const tooFewRows = lastStep ? dataMinimumRefusalText(readCounted) : tooFewRowsText(readCounted);
+  const tooFewRows = tooFewRowsText(readCounted);
 
   const q = useMemo(() => {
     const p = new URLSearchParams({
@@ -1141,7 +1137,7 @@ export default function ImplementWizard({
       const [pre, planned] = await Promise.allSettled([
         apiPostJson(`/api/inspire/implement/preflight?${q}&${checks.toString()}`, { spec: sent }, { raise: false }),
         planNow
-          ? apiPostJson('/api/inspire/implement/plan', { inspire_database: inspireDatabase, warehouse_id: warehouseId, session_id: String(sessionId), spec: sent })
+          ? apiPostJson('/api/inspire/implement/plan', { inspire_database: inspireDatabase, warehouse_id: warehouseId, session_id: String(sessionId), spec: sent }, { raise: false })
           : Promise.resolve(null),
       ]);
       if (cancelled) return;
@@ -1534,19 +1530,13 @@ export default function ImplementWizard({
   ].filter(([e]) => e));
   const accessVerdict = accessVerdictOf({ preflight, error: preflightError, busy: checksBusy, unread: appUnreadable });
   const unchanged = lastStep && accessVerdict === 'ok' && Boolean(plan?.unchanged);
-  // FX-52 + REQ-483: a source owned by someone else keeps Build off until Check again finds the access; tables the person covers never do.
-  const appReadsOthers = Boolean(lastStep && plan?.summary?.app_reads?.blocking);
-  const appReadsOwners = [...new Set([...(plan?.summary?.app_reads?.owners || []), ...(plan?.summary?.app_reads?.tables || []).map((t) => t.owner)].filter(Boolean))];
-  // SEC-01 W1: Inspire never grants on the person's behalf, so a source the new App cannot read always shows the table-level request.
-  const appReadsBlocked = appReadsOthers;
   const sourceRefused = accessVerdict === 'refused';
   // REQ-042: an App that cannot read a source is always an access refusal, even when the preflight also lists the table as missing for the App.
   const sourceAccessRefused = sourceRefused && (Boolean(appUnreadable) || !preflight?.checks?.sources?.missing);
   const storagePending = storageChecking(spec, lakebase);
-  const implementBlocked = busy || checksBusy || storagePending || !placeSettled || dataMinimumBlocks(readCounted) || schemaJob?.state === 'running' || schemaJob?.state === 'failed' || rebuildNeedsChoice(plan, rebuildAsIs) || sourceRefused
+  const implementBlocked = busy || checksBusy || storagePending || !placeSettled || schemaJob?.state === 'running' || schemaJob?.state === 'failed' || rebuildNeedsChoice(plan, rebuildAsIs) || sourceRefused
     || (!ownErrors.length && (!preflight || !checkEntries.every(([, c]) => c.ok) || (lastStep && (!plan || Boolean(planError)))))
-    || (lastStep && accessVerdict !== 'ok' && accessVerdict !== 'refused')
-    || appReadsBlocked;
+    || (lastStep && accessVerdict !== 'ok' && accessVerdict !== 'refused');
   const palette = (look?.palette_colors || []).find((p) => p.id === spec.outputs.app_look.palette) || null;
   const best = oneBestPerStep({
     build: bestBuild(),
@@ -2329,17 +2319,6 @@ export default function ImplementWizard({
 
             {folderWarning && <p role="note" aria-label="Where Inspire saves the MVP" className="text-xs text-warning-fg">{folderWarning}</p>}
             {plan?.summary?.app_reads?.text && <p role="note" aria-label="Data the new App cannot read" data-app-reads-warning="" className="text-xs text-warning-fg">{plan.summary.app_reads.text}</p>}
-            {appReadsBlocked && (
-              <section role="alert" aria-label="Data Inspire cannot share" data-app-reads-blocking="" className="space-y-2 rounded-lg border border-warning/40 bg-warning-bg p-3 text-[12px]">
-                <p className="font-semibold text-text-primary">Build waits until the App can read this data. Send this to {appReadsOwners.join(', ') || 'your data owner'}:</p>
-                <pre data-app-reads-grant="" className="whitespace-pre-wrap break-words font-mono text-xs text-text-primary">{(plan.summary.app_reads.grant || []).join(';\n')}</pre>
-                <div className="flex gap-2">
-                  <button type="button" className="rounded-md border border-border px-3 py-1 text-[12px]" onClick={() => copyText((plan.summary.app_reads.grant || []).join(';\n')).catch(() => null)}>Copy</button>
-                  <button type="button" className="rounded-md border border-border px-3 py-1 text-[12px]" onClick={checkAgain}>Check again</button>
-                </div>
-              </section>
-            )}
-
             {generalChecks.some(([, v]) => !v.ok || v.warn) && (
               <section className="space-y-1" aria-label="Access checks">
                 {generalChecks.filter(([, v]) => !v.ok || v.warn).map(([k, v]) => <CheckLine key={k} check={v} label={PREFLIGHT_LABELS[k] || k.replace(/_/g, ' ')} />)}

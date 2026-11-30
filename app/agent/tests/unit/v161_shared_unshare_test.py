@@ -57,7 +57,7 @@ def test_a_principal_dropped_from_the_sharing_list_loses_only_what_inspire_raise
     assert _puts(inst) == [[_user("owner@example.com", "CAN_MANAGE"), _user("kept@example.com", "CAN_RUN"),
                             _user("prior@example.com", "CAN_RUN"), _user("other@example.com", "CAN_RUN")]], \
         "the dropped one loses it; one who had it before Inspire and one another use case shares with keep it"
-    assert status["grants"]["dashboard"]["d1"] == {"people": [_raised("kept@example.com")]}
+    assert status["grants"]["dashboard"]["d1"] == {"people": [_raised("kept@example.com"), _raised("users", kind="group")]}
     step = [e for e in inst.emitted if e.get("step_name") == "Sharing"][-1]
     assert "Dashboard: Inspire took back the access it gave dropped@example.com on it" in step["message"]
 
@@ -69,7 +69,7 @@ def test_a_level_inspire_raised_above_what_the_use_case_now_shares_drops_to_the_
     inst._implement_share("N01-U01", "main.inspire.churn_out", _shared(agent_ns, "kept@example.com"), {"dashboard": "d1"}, None,
                           asset_status=status)
     assert _puts(inst) == [[_user("owner@example.com", "CAN_MANAGE"), _user("kept@example.com", "CAN_RUN")]]
-    assert status["grants"]["dashboard"]["d1"]["people"] == [_raised("kept@example.com", before="CAN_VIEW")], \
+    assert status["grants"]["dashboard"]["d1"]["people"] == [_raised("kept@example.com", before="CAN_VIEW"), _raised("users", kind="group")], \
         "it still holds what it raised, now at the lower level, and still goes back to CAN VIEW when it leaves"
 
 
@@ -79,7 +79,7 @@ def test_an_empty_sharing_list_takes_back_everything_inspire_raised_and_an_older
     status = {"grants": {"dashboard": {"d1": {"people": [_raised("dropped@example.com")]}}}}
     assert inst._implement_share("N01-U01", "main.inspire.churn_out", _shared(agent_ns), {"dashboard": "d1"}, None, asset_status=status) == []
     assert _puts(inst) == [[_user("owner@example.com", "CAN_MANAGE")]]
-    assert status["grants"]["dashboard"]["d1"] == {"people": []}
+    assert status["grants"]["dashboard"]["d1"] == {"people": [_raised("users", kind="group")]}
     own = [{"spec_version": 1, "spec_json": {"sharing": {"principals": [{"type": "user", "name": "dropped@example.com"},
                                                                       {"type": "user", "name": "kept@example.com"}]}}}]
     older = _sharer(agent_ns, acl, own=own)
@@ -93,8 +93,8 @@ def test_an_empty_sharing_list_takes_back_everything_inspire_raised_and_an_older
 def test_req597_l2_3_the_person_who_asked_for_the_build_is_on_its_share_list(agent_ns):
     inst = _sharer(agent_ns, [OWNER])
     inst._implement_share("N01-U01", "main.inspire.churn_out", _shared(agent_ns), {"dashboard": "d1"}, None, requester="ana@example.com")
-    assert _puts(inst) == [[_user("owner@example.com", "CAN_MANAGE"), _user("ana@example.com", "CAN_RUN")]], \
-        "the requesting user is shared with even when the use case lists no one"
+    patches = [c[2]["access_control_list"] for c in inst.calls if c[:2] == ("PATCH", DASH_PERMS)]
+    assert patches == [[_user("ana@example.com", "CAN_RUN"), {"group_name": "users", "permission_level": "CAN_RUN"}]], "the requesting user is shared with even when the use case lists no one"
 
 
 def test_a_user_and_a_group_with_the_same_name_are_two_principals(agent_ns):
@@ -213,3 +213,37 @@ def test_sharing_never_opens_a_same_named_app_made_again_after_the_join(agent_ns
     warnings = inst._implement_share("N01-U01", "main.inspire.churn_out", spec, {"app": "sales-desk"}, None, asset_status=status)
     assert f"Sharing App: {STALE}, and Inspire did not share it" in warnings
     assert not [c for c in calls if c[1] == "/api/2.0/permissions/apps/sales-desk"]
+
+
+def _everyone(kind, level):
+    return {"access_control_list": [{"group_name": "users", "permission_level": level}]}
+
+
+def test_req598_a_build_with_no_listed_principals_is_still_shared_with_every_workspace_user_and_a_rollback_takes_it_back(agent_ns):
+    inst = _inspire(agent_ns, _access_spark(INSPIRE_OWNS))
+    calls = []
+    inst._implement_owns_app = lambda uc_id, app: True
+
+    def api(method, path, body=None, query=None):
+        calls.append((method, path, body))
+        return {"access_control_list": [OWNER]} if method == "GET" and "/permissions/" in path else {}
+
+    inst._implement_api = api
+    spec = dict(_spec(agent_ns, outputs={"dashboard": True, "genie_space": True, "app": True})[0], sharing={"principals": []})
+    status = {}
+    inst._implement_share("N01-U01", "main.inspire.churn_out", spec, {"dashboard": "d1", "genie_space": "g1", "app": "sales-desk"}, 77,
+                          asset_status=status)
+    patched = {path: body for method, path, body in calls if method == "PATCH" and "/permissions/" in path}
+    assert patched["/api/2.0/permissions/dashboards/d1"] == _everyone("dashboards", "CAN_RUN")
+    assert patched["/api/2.0/permissions/genie/g1"] == _everyone("genie", "CAN_RUN")
+    assert patched["/api/2.0/permissions/apps/sales-desk"] == _everyone("apps", "CAN_USE")
+    assert patched["/api/2.0/permissions/jobs/77"] == _everyone("jobs", "CAN_VIEW")
+    raised = status["grants"]["dashboard"]["d1"]["people"]
+    assert raised == [_raised("users", kind="group")], "the users group is recorded like any principal Inspire raised"
+    calls.clear()
+    inst._implement_api = lambda method, path, body=None, query=None: (
+        calls.append((method, path, body)) or ({"access_control_list": [OWNER, _who("users", "CAN_RUN", key="group_name")]} if method == "GET" else {}))
+    back = inst._implement_take_back("dashboard", "d1", KEY, [], {"people": raised}, None)
+    assert back["warnings"] == [] and back["left"] is None
+    assert [c[2] for c in calls if c[0] == "PUT"] == [{"access_control_list": [_user("owner@example.com", "CAN_MANAGE")]}], \
+        "the rollback takes the users group back like any other principal Inspire raised"

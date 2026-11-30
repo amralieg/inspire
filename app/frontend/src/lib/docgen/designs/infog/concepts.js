@@ -2,13 +2,14 @@
 // portrait (1240 x 1754, A4). The two orientations re-flow the drawing (other positions, sizes and arrangement), never scale one picture.
 // Every page has the same story frame: the display id and technique, the title, the problem, the value made big, the concept's picture
 // (a process diagram with icons), who uses it and how often. Content comes from content.js (the AI pick, else the use case itself).
+import { AGENT_VALUE_EN as EN } from '../../agentModel.js';
 import { P, tint, f1, ribbon, badge, callout, blob, ring, curve, hex, pill, chevron } from './shapes.js';
 import { icon, iconDisc, distinctIcons } from './icons.js';
-import { textBlock, label, esc, wrap, tidy, measure, keepShown, shows, slot, hasText } from './text.js';
+import { textBlock, label, esc, wrap, tidy, measure, keepShown, shows, slot, hasText, phrase } from './text.js';
 import { chevronSteps, cycle, funnel, hubSpokes, decisionSplit } from './process.js';
 import { unitGrid } from './pictogram.js';
 import { dashboardScreen, dataStack, person, mapField, constellation } from './scenes.js';
-import { frame, hero, heroWidth, whoBlock, tagline, leader, spline } from './common.js';
+import { frame, hero, heroWidth, tagline, leader, spline } from './common.js';
 
 export const SIZE = { landscape: { w: 1240, h: 698 }, portrait: { w: 1240, h: 1754 } };
 const BOX = { landscape: { x: 40, y: 228, w: 1160, h: 330 }, portrait: { x: 48, y: 600, w: 1144, h: 900 } };
@@ -59,14 +60,22 @@ function miniFlow(x, y, w, steps0, o = {}) {
 
 // The steps the picture does not already show (a footer never repeats a line of the picture).
 const unused = (steps, ...shown) => { const seen = new Set(shown.flat().filter(Boolean).map(String)); return steps.filter((x) => !seen.has(x.label)); };
-const footSteps = (steps, ink) => (steps.length ? (x, y, w) => stepList(x, y, w, steps.slice(0, 3), { r: 16, size: 20, adapt: true, maxH: 112, gap: 4, ...(ink ? { ink } : {}) }).svg : null);
 
 // The page: header (id, technique, title, problem, the value), the concept's picture, the footer (who uses it, the screen or the logo).
-// What is on screen: the use case's own words; a stated screen that does not show whole, or a footer left with nothing else, takes the
-// plain generic line (like the generic stages of a use case that states too few, never a topic claim) so the band is never left empty.
-const SCREEN = 'The answer, ready to use';
-const screenOf = (c, w, size, bare) => (c.screen && shows(w, c.screen, { size, weight: 700, maxLines: 2 }) ? c.screen : c.screen || bare ? SCREEN : '');
+// The four parts (REQ-593 D13), each with its own icon: the problem, the solution, the benefits and the value, from the use case's own fields.
+// The labels come from the document labels (info_why, info_what, info_benefit, info_value), so they translate like the PDF and the deck.
+const first = (t, n) => phrase(String(t || '').split(/(?<=[.!?])\s/)[0], n);
+function fourParts(c, L, x, y, w, h, grid, o) {
+  const val = c.hero ? [c.hero.value, c.hero.label].filter(Boolean).join(' ') : L.notCalc;
+  const steps = c.steps.map((x) => x.label).slice(0, 2).join(', ');
+  const parts = [['why', 'alert', P.lava, [c.story.insight, c.problem]], ['what', 'brain', P.blue, [c.solution, steps]], ['benefit', 'trendUp', P.green, [c.benefit, c.heroNote, c.who]], ['value', 'coin', P.amber, [val]]];
+  const cw = (w - (grid[0] - 1) * 12) / grid[0]; const ch = (h - (grid[1] - 1) * 8) / grid[1];
+  return parts.map(([k, ic, col, cands], i) => { const px = x + (i % grid[0]) * (cw + 12); const py = y + Math.floor(i / grid[0]) * (ch + 8);
+    const ml = Math.floor((ch - 46) / (o.size * 1.22)) || 1; const text = cands.flatMap((t) => [first(t, 200), phrase(t, o.cap)]).find((t) => t && shows(cw, t, { size: o.size, weight: k === 'value' ? 800 : 400, maxLines: ml })) || '';
+    return `<g data-ig="${k}">${slot(iconDisc(ic, px + 20, py + 20, 20, col), label(px + 50, py + 28, L[k], { size: 20, weight: 800, color: o.ink }))}${textBlock(px, py + 46, cw, text, { size: o.size, weight: k === 'value' ? 800 : 400, color: o.muted, maxLines: ml }).svg}</g>`; }).join('');
+}
 function page(c, orient, concept, draw, o = {}) {
+  const L = { why: EN.info_why, what: EN.info_what, benefit: EN.info_benefit, value: EN.info_value, notCalc: EN.info_not_calc, ...o.labels };
   const { w, h } = SIZE[orient]; const box = BOX[orient]; const land = orient === 'landscape';
   const dark = !!o.dark; const ink = dark ? '#FFFFFF' : P.ink; const muted = dark ? '#C9D3DE' : P.body; const rule = dark ? '#2B3E54' : P.panel2;
   const k = { ink, muted, dark, accent: P.lava };
@@ -79,7 +88,7 @@ function page(c, orient, concept, draw, o = {}) {
     // A title too long for two lines takes up to four (the use case name is never cut) and the problem keeps the line left under it.
     const ts = [38, 32, 28, 24].find((z) => wrap(c.title, 700, z, 800).length <= 2) || 24; const long = wrap(c.title, 700, 24, 800).length > 2;
     const t = textBlock(48, 76, 700, c.title, { size: ts, weight: 800, color: ink, lh: 1.08, maxLines: long ? 4 : 2 }); b += t.svg;
-    const prL = textBlock(48, 76 + t.h + 12, 700, c.problem, { size: 21, color: muted, maxLines: long ? 1 : 2 }); b += prL.svg;
+    const prL = { h: 0 };
     if (c.hero) {
       b += hero(1192, 110, c.hero.value, fitSize(c.hero.value, 84, 400), 'url(#gHot)', 'end');
       if (c.hero.label) b += textBlock(1192, 124, 400, c.hero.label, { size: 22, weight: 700, color: ink, anchor: 'end', maxLines: 1 }).svg;
@@ -89,18 +98,8 @@ function page(c, orient, concept, draw, o = {}) {
     if (!c.hero) { const dy = Math.round((218 - (76 + t.h + 12 + prL.h) - 8) / 2); if (dy > 8) b = b.slice(0, hStart) + `<g transform="translate(0 ${dy})">${b.slice(hStart)}</g>`; }
     b += pic.svg;
     b += `<rect x="40" y="564" width="1160" height="2" fill="${rule}"/>`;
-    const who = whoBlock(48, 572, c, [P.blue, P.lava, P.green], { ph: 90, w: 320, size: 22, ink, muted, accent: P.lava, maxH: h - 572 }); b += who.svg;
-    // The middle of the footer: the picture's own footer, else (no value in the header to carry it) what changes for the person, else nothing.
-    const foot = pic.foot ? pic.foot(500, 580, 410) : '';
-    let mid = hasText(foot) ? foot : '';
-    if (!mid && !c.hero && c.heroNote) mid = slot(icon('target', 500, 583, 24, P.lava, 2) + label(532, 604, 'WHAT CHANGES', { size: 20, weight: 700, color: P.grey, spacing: 1.5 }), textBlock(500, 616, 410, c.heroNote, { size: 22, weight: 700, color: ink, maxLines: 3 }).svg);
-    b += mid;
+    b += fourParts(c, L, 48, 574, 1144, 118, [4, 1], { ink, muted, size: 20, cap: 52 });
     if (o.logo) b += `<image href="${esc(o.logo)}" x="1012" y="4" width="180" height="40" preserveAspectRatio="xMaxYMid meet"/>`;
-    // What is on screen sits at the right; with nothing in the middle it moves in beside who uses it (never an empty middle of the band).
-    const scr = (x, w) => slot(icon('monitor', x, 588, 30, P.lava, 2) + label(x + 40, 611, 'ON SCREEN', { size: 20, weight: 700, color: P.grey, spacing: 1.5 }), textBlock(x, 628, w, screenOf(c, w, 21, !mid && !who.svg), { size: 21, weight: 700, color: ink, maxLines: 2 }).svg);
-    if (mid || !who.svg) b += scr(932, 262);
-    else { const x0 = Math.max(500, who.right + 60); const tb = textBlock(x0, 628, 1192 - x0, screenOf(c, 1192 - x0, 21, false), { size: 21, weight: 700, maxLines: 2 });
-      const bw = Math.max(tb.w, 40 + measure('ON SCREEN', 20, 700) + 15); const x = Math.round(Math.max(x0, Math.min((who.right + 1192 - bw) / 2, who.right + 220))); b += scr(x, 1192 - x); }
   } else {
     const hStart = b.length;
     if (tag) b += pill(64, 60, tag, dark ? P.lava : P.ink, '#fff', 22).svg;
@@ -124,10 +123,8 @@ function page(c, orient, concept, draw, o = {}) {
     b += `<rect x="48" y="574" width="1144" height="2" fill="${rule}"/>`;
     b += pic.svg;
     b += `<rect x="48" y="1524" width="1144" height="2" fill="${rule}"/>`;
-    const who = whoBlock(64, 1548, c, [P.blue, P.lava, P.green], { ph: 130, w: 400, size: 28, ink, muted, accent: P.lava, maxH: h - 1548 - 24 }); b += who.svg;
-    const sw = o.logo ? 250 : 496;
-    b += slot(icon('monitor', 680, 1572, 34, P.lava, 2) + label(724, 1598, 'ON SCREEN', { size: 22, weight: 700, color: P.grey, spacing: 1.5 }), textBlock(680, 1620, sw, screenOf(c, sw, 26, !who.svg), { size: 26, weight: 700, color: ink, maxLines: 2 }).svg);
-    if (o.logo) b += `<image href="${esc(o.logo)}" x="956" y="1566" width="220" height="110" preserveAspectRatio="xMaxYMid meet"/>`;
+    b += fourParts(c, L, 64, 1544, 1112, 200, [2, 2], { ink, muted, size: 24, cap: 110 });
+    if (o.logo) b += `<image href="${esc(o.logo)}" x="1000" y="40" width="176" height="60" preserveAspectRatio="xMaxYMid meet"/>`;
   }
   return frame(concept, orient, w, h, '', b, { uc: c.no, concept, bg: dark ? P.ink : '#FBF9F6' });
 }
@@ -147,8 +144,7 @@ function journey(c, b, land, k) {
       stops += slot(`<circle cx="${f1(cx)}" cy="${cy}" r="40" fill="#fff" filter="url(#sh)"/>${iconDisc(x.icon, cx, cy, 32, cs[i % cs.length])}${badge(cx + 30, cy - 30, 16, String(i + 1), P.ink)}`,
         textBlock(lc, i % 2 ? b.y + 282 : b.y - 2, lw, x.label, { size: 20, weight: 600, color: P.ink, anchor: 'middle', maxLines: 2 }).svg); });
     s += road(ribbon(spline(pts), 46, '#3D4A5C', { edge: '#E6E0D6', dash: '16 14' }) + iconDisc('flag', b.x + 14, Y(0) + 60, 24, P.green) + iconDisc('target', b.x + b.w - 14, Y(n - 1) + (n % 2 ? 60 : -60), 24, P.lava), stops);
-    const pain = c.pain;
-    return { svg: s, foot: pain ? (x, y, w) => slot(`<rect x="${x}" y="${y}" width="${w}" height="112" rx="20" fill="${P.ink}"/>${icon('hourglass', x + 18, y + 18, 40, P.amber, 2.2)}`, `${label(x + 70, y + 40, pain.value, { size: 32, weight: 800, color: '#fff' })}${textBlock(x + 70, y + 52, w - 90, pain.label, { size: 20, color: '#DDE3EA', maxLines: 2 }).svg}`) : null };
+    return { svg: s };
   }
   const gap = (b.h - 300) / Math.max(1, n - 1); const X = (i) => b.x + (i % 2 ? 380 : 170); const Y = (i) => b.y + 70 + i * gap;
   const pts = [[b.x + 90, b.y - 10], ...st.map((_, i) => [X(i), Y(i)]), [b.x + 280, b.y + b.h - 170]]; let stops = '';
@@ -186,7 +182,7 @@ function cycleConcept(c, b, land, k) {
     const wheel = inWheel(cyc.svg, `<circle cx="${cx}" cy="${cy}" r="76" fill="#fff" filter="url(#sh)"/>${ring(cx, cy, 66, 10, 0.7, P.purple, tint(P.purple))}${hubv ? '' : steps(cx, cy, 44, 20)}`);
     s += slot(tagline(440, b.y + 30, 'refresh', loopLine(c.cadence, land ? 700 : 1100), P.purple), wheel);
     if (hubv) s += hero(cx, cy + 16, hubv.value, fitSize(hubv.value, 46, 110), 'url(#gViolet)', 'middle');
-    return { svg: s, foot: hubv ? (x, y, w) => slot(iconDisc('target', x + 30, y + 40, 30, P.purple), `${label(x + 74, y + 30, hubv.value, { size: 28, weight: 800, color: P.purple })}${textBlock(x + 74, y + 42, w - 74, hubv.label, { size: 20, color: P.body, maxLines: 2 }).svg}`) : null };
+    return { svg: s };
   }
   const cx = 620; const cy = b.y + 330; const rh = 190 / Math.ceil(n / 2);
   const cyc = cycle(cx, cy, 250, st, cs, { nodeR: 52, w: 16, text: (i, nd) => { const x0 = b.x + (i % 2) * 580; const y0 = b.y + 706 + Math.floor(i / 2) * rh;
@@ -223,8 +219,7 @@ function isometric(c, b, land, k) {
       s += slot(station(i, x, i === 0 ? y - 10 : y, 1) + iconDisc(icons[i] || 'sparkles', x - 104, b.y + 54, 22, cs[i]) + badge(x - 82, b.y + 34, 14, String(j + 1), P.ink),
         textBlock(x, b.y + 246, 266, labels[i], { ...lo, color: P.ink, anchor: 'middle' }).svg); });
     s += '</g>' + person(b.x + 1140, b.y + 236, 120, P.lava);
-    const r = c.ring;
-    return { svg: s, foot: r ? (x, y, w) => `${ring(x + 40, y + 44, 38, 12, r.value / 100, P.green, tint(P.green))}${label(x + 40, y + 51, r.raw, { size: 20, weight: 800, color: P.green, anchor: 'middle' })}${textBlock(x + 92, y + 4, w - 92, r.label, { size: 20, color: P.body, maxLines: 3 }).svg}` : null };
+    return { svg: s };
   }
   const pos = [[b.x + 260, b.y + 110], [b.x + 880, b.y + 300], [b.x + 260, b.y + 490], [b.x + 880, b.y + 680]];
   s += blob(b.x + 570, b.y + 450, 560, 420, '#EEF2F8', 4);
@@ -377,7 +372,7 @@ function funnelConcept(c, b, land, k) {
   if (land) {
     const sh = (310 - 10 * (n - 1)) / n;
     s += draw(b.x + 20, b.y + 10, 520, sh, 200, fitSize(stages.reduce((a, x) => (x.value.length > a.length ? x.value : a), '') || '0', 30, 120), 21, b.x + 610, b.x + b.w - b.x - 610, 2);
-    return { svg: s, foot: (x, y, w) => stepList(x, y, w, c.steps.slice(0, 3), { r: 16, size: 20, adapt: true, maxH: 112, gap: 4 }).svg };
+    return { svg: s };
   }
   // Two stages or fewer take taller bands, and the steps sit in the middle of the room the funnel leaves (never an empty band under it).
   const sh = Math.min(n >= 3 ? 130 : 200, (540 - 12 * (n - 1)) / n); const fe = b.y + 10 + n * sh + 12 * (n - 1);
@@ -395,7 +390,7 @@ function hub(c, b, land, k) {
   const ics = distinctIcons(spokes); const cs = [P.blue, P.green, P.amber, P.pink, P.purple, P.cyan];
   // The centre's name is the screen's, else (it does not show whole) the technique's.
   const centre = (w, size, maxLines) => [c.center, c.technique].find((t) => t && shows(w, t, { size, weight: 800, maxLines })) || '';
-  const ask = c.steps[0] ? c.steps[0].label : c.problem; const rest = unused(c.steps.slice(1), spokes, c.center); let s = '';
+  const ask = c.steps[0] ? c.steps[0].label : c.problem; let s = '';
   if (land) {
     s += slot(callout(b.x, b.y, 300, 104, b.x + 100, b.y + 132, '#fff', { r: 20, filter: 'sh' }) + icon('message', b.x + 16, b.y + 16, 28, P.lava, 2.2), textBlock(b.x + 54, b.y + 12, 234, ask, { size: 20, color: P.ink, maxLines: 3 }).svg);
     s += person(b.x + 100, b.y + 318, 186, P.lava);
@@ -407,7 +402,7 @@ function hub(c, b, land, k) {
     // The centre disc goes with the capability's name under it.
     p += slot(`<circle cx="${hx}" cy="${hy}" r="92" fill="#fff" filter="url(#sh)"/>${iconDisc('brain', hx, hy, 70, P.ink)}`, textBlock(hx, b.y + 252, 320, centre(320, 21, 2), { size: 21, weight: 800, color: P.ink, anchor: 'middle', maxLines: 2 }).svg);
     s += `<g data-process="hub">${p}</g>`;
-    return { svg: s, foot: footSteps(rest) };
+    return { svg: s };
   }
   s += person(b.x + 70, b.y + 220, 210, P.lava);
   const aq = textBlock(b.x + 236, 0, b.w - 276, ask, { size: 26, color: P.ink, maxLines: 3 }); const bh = Math.max(64, aq.h + 36);
@@ -439,7 +434,7 @@ function map(c, b, land, k) {
     const per = (330 - 50) / Math.max(1, places.length); let rows = '';
     places.forEach((t, i) => { const y = b.y + 50 + i * per; rows += slot(badge(b.x + 706, y + 16, 16, String(i + 1), cs[i]) + icon(ics[i], b.x + 734, y + 2, 28, cs[i], 2), textBlock(b.x + 778, y + 2, b.w - 778, t, { size: 21, weight: 600, color: P.ink, maxLines: per >= 56 ? 2 : 1 }).svg); });
     s += slot(tagline(b.x + 690, b.y + 28, 'pin', 'THE PLACES', P.lava), rows);
-    return { svg: s, foot: footSteps(unused(c.steps, places)) };
+    return { svg: s };
   }
   // The steps left for the row under the places, when one of them shows; else the map takes their room (never an empty band).
   const more = unused(c.steps, places); const d0 = textBlock.dropped; const hasMore = more.length > 0 && /<text/.test(miniFlow(b.x, 0, b.w, more, { r: 30, size: 20, maxLines: 2 })); textBlock.dropped = d0;
@@ -472,7 +467,7 @@ function network(c, b, land, k) {
     const gy = room ? b.y + 44 + (286 - sh) / 2 : b.y + (330 - sh) / 2;
     const cards = groups.map((t, i) => card(b.x + 720, gy + i * (ch + 10), b.w - 720, ch, t, i, 20)).join('');
     s += room ? slot(tagline(b.x + 720, b.y + 28, 'network', 'THE GROUPS FOUND', P.cyan), cards) : cards;
-    return { svg: s, foot: footSteps(unused(c.steps, groups), '#fff') };
+    return { svg: s };
   }
   // With no step left to show, the picture and the cards share the space the steps would take.
   const more = unused(c.steps, groups); const dy = more.length ? 0 : 60; const cy0 = b.y + dy;
@@ -503,7 +498,7 @@ function waterfall(c, b, land, k) {
       p += slot(iconDisc(ics[i], cx, iy, ir, isT ? P.ink : col), textBlock(cx, yB + 16, sw - 14, it.label, { size: ls, weight: isT ? 800 : 600, color: P.ink, anchor: 'middle', maxLines: lml }).svg); });
     return `<g data-process="bridge" data-chart="waterfall">${p}</g>`;
   };
-  if (land) return { svg: draw(b.x + 10, b.x + b.w - 10, b.y + 84, b.y + 224, b.y + 24, 20, 22, 20, 3), foot: (x, y, w) => stepList(x, y, w, c.steps.slice(0, 3), { r: 16, size: 20, adapt: true, maxH: 112, gap: 4 }).svg };
+  if (land) return { svg: draw(b.x + 10, b.x + b.w - 10, b.y + 84, b.y + 224, b.y + 24, 20, 22, 20, 3) };
   let s = draw(b.x + 10, b.x + b.w - 10, b.y + 130, b.y + 520, b.y + 40, 28, 28, 22, 3);
   s += slot(tagline(b.x, b.y + 690, 'route', 'HOW IT WORKS', P.lava), chevronSteps(b.x, b.y + 714, b.w, 70, c.steps, [P.cyan, P.blue, P.green, P.purple, P.amber], { size: 20, maxLines: 3 }).svg);
   return { svg: s };
@@ -532,7 +527,7 @@ function balance(c, b, land, k) {
     (i, nd) => textBlock(nd.x + 72, nd.y - 4 - vs * 0.92, Math.max(120, 1200 - nd.x - 72), VERB(opts[i], (v) => measure(v, vs, 800) <= Math.max(120, 1200 - nd.x - 72)), { size: vs, weight: 800, color: nd.color, maxLines: 1 }).svg + (opts[i].value ? label(nd.x + 72, nd.y + ls + 6, opts[i].value, { size: ls, weight: 600, color: P.ink }) : '')).svg;
   if (land) {
     const s = scale(b.x + 300, b.y + 120, 170, b.y + 300, 150, 24, 20, 300, 3) + split(b.x + 630, b.y + 10, 360, 310, 24, 22);
-    return { svg: s, foot: (x, y, w) => stepList(x, y, w, c.steps.slice(0, 3), { r: 16, size: 20, adapt: true, maxH: 112, gap: 4 }).svg };
+    return { svg: s };
   }
   let s = scale(620, b.y + 150, 330, b.y + 440, 220, 34, 24, 420, 3);
   s += slot(tagline(b.x, b.y + 520, 'scale', 'THE DECISION', P.lava), split(b.x + 60, b.y + 540, 640, 340, 34, 26));
@@ -544,6 +539,6 @@ export const RENDER = { journey, cycle: cycleConcept, isometric, pictogram, befo
 // One concept drawn for one content (contentFor) in one orientation.
 export function drawConcept(concept, c, orient = 'landscape', o = {}) {
   const fn = RENDER[concept] || RENDER.isometric; const id = RENDER[concept] ? concept : 'isometric';
-  const svg = page(c, orient === 'portrait' ? 'portrait' : 'landscape', id, fn, { logo: o.logo, dark: id === 'network' });
+  const svg = page(c, orient === 'portrait' ? 'portrait' : 'landscape', id, fn, { logo: o.logo, labels: o.labels, dark: id === 'network' });
   drawConcept.empty = page.empty; return svg;
 }

@@ -56,12 +56,13 @@ test('the App starts on with its Genie Agent on and the alert off, a policied so
     const access = page.getByRole('region', { name: 'App access' });
     const perUser = access.getByRole('radio', { name: /^Sensitive data: each person signs in as themselves \(per-user\)/ });
     const internal = access.getByRole('radio', { name: /^Internal data: everyone sees the same rows/ });
-    assert.deepEqual([await perUser.isChecked(), await internal.isChecked()], [false, true], 'the App starts on the service principal: everyone sees the same rows (REQ-418)');
+    assert.deepEqual([await perUser.isChecked(), await internal.isChecked()], [true, false], 'the App starts per-user: each viewer sees only what they can read (REQ-599)');
     await access.getByText('Each person sees only the rows their own access allows.', { exact: true }).waitFor();
     await access.getByText('The App reads with its own access, and Inspire lets it read the result table.', { exact: true }).waitFor();
     const accessWords = await access.evaluate((el) => { const copy = el.cloneNode(true); copy.querySelectorAll('[data-app-speed]').forEach((n) => n.remove()); return copy.textContent; });
     assert.doesNotMatch(accessWords, /Lakebase/, 'App access names no Lakebase outside its storage choice (must-exclude)');
     assert.equal(await access.getByRole('checkbox').count(), 0, 'what people can do is on its own step');
+    await internal.check();
     await goToStep(page, 'Who uses the App and storage');
     await openFolded(page, 'What people can do');
     assert.equal(await page.getByRole('region', { name: 'App features' }).getByRole('checkbox', { name: /^Send alerts/ }).isChecked(), false,
@@ -154,7 +155,7 @@ test('the App starts on with its Genie Agent on and the alert off, a policied so
 });
 
 test('App look has Style, Palette, Layout and Charts tabs over a sample page, App pages sit on Where it lives, that follows every pick, lists only the pages this App gets, and fits the step whole with every App option on', async () => {
-  const ui = await openUi('wizard', { me: { userName: OWNER, displayName: 'Owner' }, columns: DATED });
+  const ui = await openUi('wizard', { me: { userName: OWNER, displayName: 'Owner' }, columns: DATED, policies: POLICIED_SOURCE });
   const { page } = ui;
   try {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -331,7 +332,7 @@ const LOOK_LAYOUTS = ['Sidebar', 'Top tabs', 'Home cards'];
 const LOOK_VIEWS = [['fix', 'Things to fix'],['charts', 'Charts'], ['runs', 'Runs'], ['alerts', 'Alerts'], ['impact', 'Impact'], ['genie', 'Ask Genie']];
 
 async function withEveryAppLookOption(check) {
-  const ui = await openUi('wizard', { me: { userName: OWNER, displayName: 'Owner' }, columns: DATED });
+  const ui = await openUi('wizard', { me: { userName: OWNER, displayName: 'Owner' }, columns: DATED, policies: POLICIED_SOURCE });
   const { page } = ui;
   try {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -497,7 +498,7 @@ test('REQ-528: Inspire picks the App storage: Lakebase for a shared App, a per-u
     responses: { ...probe({ projects: [] }, 200).responses, [`GET /api/2.1/unity-catalog/functions/${fn}`]: [{ routine_definition: body, input_params: { parameters: [{ name: 'region' }] } }, 200] },
   });
 
-  await t.test('no source has a row filter or column mask: the App reads as its service principal, the access choice is not shown, and Lakebase is used (REQ-418)', async () => {
+  await t.test('no source has a row filter or column mask: the App opens as each viewer (REQ-599), the access choice is not shown, and Lakebase is used (REQ-418)', async () => {
     ui = await openUi('wizard', probe({ projects: [] }, 200));
     try {
       await toStorageByDefault(ui.page);
@@ -505,7 +506,7 @@ test('REQ-528: Inspire picks the App storage: Lakebase for a shared App, a per-u
       assert.equal(await review(ui.page), 'Fast pages (Lakebase)');
       await toStart(ui.page);
       assert.equal(submittedSpec(ui.made).outputs.app_backend, 'lakebase');
-      assert.equal(submittedSpec(ui.made).outputs.app_access, 'sp');
+      assert.equal(submittedSpec(ui.made).outputs.app_access, 'user', 'REQ-599: the default App opens as each viewer');
       assert.deepEqual(ui.pageErrors, []);
     } finally {
       await ui.close();
@@ -1177,7 +1178,7 @@ test('every wizard step but the App steps, Deliver with the App and where it goe
 });
 
 test('Send alerts is a build setting of a shared App: off until ticked, then sent with the build', async () => {
-  const ui = await openUi('wizard', { me: { userName: OWNER, displayName: 'Owner' }, responses: { 'GET /api/2.0/postgres/projects': [{ projects: [] }, 200] } });
+  const ui = await openUi('wizard', { me: { userName: OWNER, displayName: 'Owner' }, policies: POLICIED_SOURCE, responses: { 'GET /api/2.0/postgres/projects': [{ projects: [] }, 200] } });
   const { page, made } = ui;
   try {
     await toDelivery(page);
@@ -1204,6 +1205,7 @@ function manyApps(count) {
   const ids = Array.from({ length: count }, (_, i) => pad(i + 1));
   return {
     me: { userName: OWNER, displayName: 'Owner' },
+    policies: POLICIED_SOURCE,
     useCase: PLACE_UC,
     registry: ids.map((id) => ({ ...target('42', `N02-U${id}`, `Finance case ${id}`, { app: true, app_access: 'sp' }), app_name: `fin-app-${id}` })),
     appsByName: Object.fromEntries(ids.map((id) => [`fin-app-${id}`,
@@ -1353,6 +1355,7 @@ test('the App reads and saves with the SQL warehouse picked on App access, label
 test('a use case added to another use case\'s App shows that App\'s SQL warehouse locked and sends no warehouse of its own', async () => {
   const state = {
     ...MERGE_STATE,
+    policies: POLICIED_SOURCE,
     useCase: PLACE_UC,
     useCaseScope: PLACE_SCOPE,
     warehouses: { warehouses: [{ id: 'wh1', name: 'Shared SQL', state: 'RUNNING' }, { id: 'wh9', name: 'Sales SQL', state: 'RUNNING' }] },
@@ -1363,6 +1366,7 @@ test('a use case added to another use case\'s App shows that App\'s SQL warehous
   const { page, made } = ui;
   try {
     await toDelivery(page);
+    await toSharedAccess(page);
     await goToStep(page, 'App placement');
     // REQ-001/REQ-265 (D-WHERE): the Apps list shows once Add to an existing App is picked (it is always shown when no App can be joined).
     const joinRadio = placeStep(page).getByRole('radio', { name: /^Add to an existing App/ });
@@ -1445,7 +1449,7 @@ test('a result table the person cannot write says why on Data, with the reason t
 // REQ-265 pinned no App picked until Add was picked. D-SL-11 (REQ-418) made the default identity the App's service principal, so a use case
 // with no per-user choice may join the domain App by default; origin/dev (per-user default) still passes the old pin, see the report.
 test('REQ-265 (updated for D-SL-11): Where it lives lists the App to join with the domain App picked by default, and the list shows once it is', async () => {
-  const ui = await openUi('wizard', { ...MERGE_STATE, useCase: PLACE_UC, useCaseScope: PLACE_SCOPE });
+  const ui = await openUi('wizard', { ...MERGE_STATE, policies: POLICIED_SOURCE, useCase: PLACE_UC, useCaseScope: PLACE_SCOPE });
   const { page } = ui;
   try {
     await toDelivery(page);
@@ -1453,7 +1457,13 @@ test('REQ-265 (updated for D-SL-11): Where it lives lists the App to join with t
     await openFolded(page, 'Where it lives');
     const join = placeStep(page).getByRole('radio', { name: /^Add to an existing App/ });
     await placeStep(page).getByRole('radio', { name: /^Create a new App/ }).waitFor();
-    assert.equal(await join.isChecked(), true, 'the domain App is the default place for an SP use case (D-SL-11)');
+    assert.equal(await join.isChecked(), false, 'REQ-599: the default use case opens as each viewer, so it does not join an App that shows everyone the same rows');
+    await goToStep(page, 'App access');
+    await page.getByRole('region', { name: 'App access' }).getByRole('radio', { name: /^Internal data/ }).check();
+    await goToStep(page, 'Where it lives');
+    await openFolded(page, 'Where it lives');
+    assert.equal(await join.isEnabled(), true, 'an SP use case may join the domain App (D-SL-11)');
+    await join.check();
     await placeStep(page).locator('[data-app-target]').first().waitFor();
     assert.ok(await placeStep(page).locator('[data-app-target]').count() > 0, 'the list shows with the join card picked');
     assert.deepEqual(ui.pageErrors, []);

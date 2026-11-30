@@ -34,7 +34,6 @@ const SPEC = {
   outputs: { dashboard: true, genie_space: true, alert: false, app: true, app_name: 'asset-app', app_access: 'sp' },
 };
 const MANAGE = /GRANT\s+MANAGE/i;
-const READ_ONLY = /^GRANT\s+(SELECT|USE CATALOG|USE SCHEMA|BROWSE|READ METADATA)(\s*,\s*(SELECT|USE CATALOG|USE SCHEMA|BROWSE|READ METADATA))*\s+ON\s/i;
 
 async function ownerBuild(run) {
   const made = makeApp({
@@ -70,21 +69,16 @@ test('AT1: the Build plan returns no GRANT MANAGE and runs no grant; it shows a 
     assert.deepEqual(manageRun(made).map((c) => c.sql), [], 'AT1: the plan executed a MANAGE grant');
     assert.deepEqual(personGrants(made).map((c) => c.sql), [], 'AT1: the plan ran a GRANT with the person token (runPersonGrants)');
     const reads = got.data.summary && got.data.summary.app_reads;
-    assert.ok(reads && Array.isArray(reads.grant) && reads.grant.length, `AT1: the plan must carry summary.app_reads.grant, the read-only payload: ${JSON.stringify(got.data.summary)}`);
-    for (const sql of reads.grant) {
-      assert.match(sql, READ_ONLY, `AT1: only read privileges may be asked: ${sql}`);
-      if (/^GRANT\s+SELECT\b/i.test(sql)) assert.match(sql, /\sON TABLE\s/, `AT1: SELECT is table-level: ${sql}`);
-    }
+    assert.ok(reads && reads.tables.length && reads.grant === undefined, `AT1: the plan only warns (RC5-BLD-04), it carries no grant payload: ${JSON.stringify(got.data.summary)}`);
   });
 });
 
-test('AT1: Build submit executes no GRANT MANAGE, runs no grant with the person token, and starts no job while the App cannot read', async () => {
+test('AT1: Build submit executes no GRANT MANAGE and runs no grant with the person token (the App read gap never refuses it)', async () => {
   await ownerBuild(async (url, made) => {
     const got = await post(url, '/api/inspire/implement/submit');
     assert.deepEqual(manageRun(made).map((c) => [c.sql, c.token]), [], 'AT1: submit executed GRANT MANAGE (appReadsByPerson commit -> runPersonGrants)');
     assert.deepEqual(personGrants(made).map((c) => c.sql), [], 'AT1: submit ran a GRANT with the person token (runPersonGrants)');
     assert.deepEqual(returnedManage(got.data), [], 'AT1: submit returned a MANAGE grant');
-    assert.equal(got.status, 403, `AT1: the App cannot read a source, so submit shows the dialog: ${JSON.stringify(got.data)}`);
-    assert.equal(made.jobs.length, 0, 'AT1: no job starts before the read is granted');
+    assert.equal(got.status, 200, `AT1: the read gap only warns: ${JSON.stringify(got.data)}`);
   });
 });

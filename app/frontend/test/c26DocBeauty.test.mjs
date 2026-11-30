@@ -69,6 +69,16 @@ test('(b) PDF: no text below 11px (8pt) on an A4 page, and every page but the co
   }
 });
 
+test('RC5-DOC-04: PDF pages that are not the last, a cover or a divider are at least 50% filled, for 6 and for 1 use case', () => {
+  for (const n of [6, 1]) {
+    const pdf = agentPdfPages(argsOf(n));
+    for (const [i, p] of pdf.entries()) {
+      if (i === 0 || i === pdf.length - 1 || ['cover', 'divider'].includes(p.kind)) continue;
+      assert.ok(p.used / p.room >= 0.5, `${n} UC: PDF page ${i + 1} (${p.kind}) is only ${Math.round((100 * p.used) / p.room)}% filled`);
+    }
+  }
+});
+
 test('(c) PPTX: body text is at least 14pt, nothing below 12pt, and a use case takes one slide', async () => {
   const a = argsOf(6);
   const xs = await slides(await buildAgentPptx(a));
@@ -113,6 +123,17 @@ test('(e) Word: body text at least 11pt, a Heading 1 and a page break per use ca
   assert.ok(breaks >= a.useCases.length, `${breaks} page breaks for ${a.useCases.length} use cases`);
   const tables = (xml.match(/<w:tbl>/g) || []).length;
   assert.ok(tables >= a.useCases.length, `${tables} tables for ${a.useCases.length} use cases`);
+});
+
+test('RC5-DOC-05: the Word file has a Value story section per use case with the PDF story fields (basis, note, story, factors)', async () => {
+  const a = argsOf(3);
+  const xml = flat(await (await JSZip.loadAsync(await buildDocx(docModelOf(a), theme))).file('word/document.xml').async('string'));
+  const valued = buildAgentModel(a).ranked.filter((u) => u.value.amount !== null);
+  assert.equal(valued.length, 2);
+  assert.equal(xml.split('Value story').length - 1, valued.length, 'one Value story heading per valued use case');
+  for (const u of valued) {
+    for (const t of [u.value.basis, u.value.story, ...u.value.factors.map((f) => `${f.name} ${f.share}%`), ...u.value.factors.map((f) => f.formula)]) assert.ok(xml.includes(t), `the Word file lacks "${t}"`);
+  }
 });
 
 test('(f) the document model names the business domain, not the subdomain', () => {

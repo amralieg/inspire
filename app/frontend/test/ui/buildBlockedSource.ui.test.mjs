@@ -1,5 +1,4 @@
-// REQ-456/461 (FX-52, W18a D52): Review & build with a source Inspire cannot share shows the exact GRANT for the data owner, Copy and Check again;
-// Build stays off until Check again finds the access.
+// RC5-BLD-04: Review & build with a source Inspire cannot share keeps the warning, shows no blocking section and no GRANT box, and Build stays on.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser, goToStep, openUi, until, BUILD_IT } from './uiSupport.mjs';
@@ -7,33 +6,38 @@ import { closeBrowser, goToStep, openUi, until, BUILD_IT } from './uiSupport.mjs
 test.after(closeBrowser);
 
 const OWNER = ['owner', 'example.com'].join('@');
-const GRANT = 'GRANT MANAGE ON TABLE `main`.`s`.`orders` TO `inspire-sp`';
-const READS = { tables: [{ table: 'main.s.orders', owner: 'data-eng' }], text: 'Inspire cannot share main.s.orders (owned by data-eng) with the App this build makes', blocking: true, grant: [GRANT] };
+const READS = { tables: [{ table: 'main.s.orders', owner: 'data-eng' }], text: 'Inspire cannot share main.s.orders (owned by data-eng) with the App this build makes' };
 
-test('Build is off with the GRANT, Copy and Check again; Check again with the access granted turns Build on', async () => {
+test('RC5-BLD-04: the warning shows, no blocking section or GRANT box, and Build is on', async () => {
   const ui = await openUi('wizard', { me: { userName: OWNER, displayName: 'Owner' } });
   const { page } = ui;
-  let granted = false;
   try {
-    await ui.page.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => null);
     await page.route('**/api/inspire/implement/plan**', async (route) => {
       const response = await route.fetch();
       const json = await response.json();
-      const summary = { ...json.summary };
-      if (granted) delete summary.app_reads; else summary.app_reads = READS;
-      await route.fulfill({ response, json: { ...json, summary } });
+      await route.fulfill({ response, json: { ...json, summary: { ...json.summary, app_reads: READS } } });
     });
     await goToStep(page, 'Review & build');
-    const block = page.locator('[data-app-reads-blocking]');
-    await block.waitFor({ timeout: 20000 });
-    assert.ok((await block.innerText()).includes(GRANT), 'the exact GRANT is on the page');
-    await block.getByRole('button', { name: 'Copy', exact: true }).waitFor();
-    const build = page.getByRole('button', { name: BUILD_IT, exact: true });
-    assert.equal(await build.isDisabled(), true);
-    granted = true;
-    await block.getByRole('button', { name: 'Check again', exact: true }).click();
-    await block.waitFor({ state: 'detached', timeout: 20000 });
-    await until(async () => !(await build.isDisabled()), 'Build turns on');
+    await page.getByRole('note', { name: 'Data the new App cannot read' }).waitFor({ timeout: 20000 });
+    assert.equal(await page.locator('[data-app-reads-blocking]').count(), 0);
+    assert.equal(await page.locator('[data-app-reads-grant]').count(), 0);
+    await until(async () => !(await page.getByRole('button', { name: BUILD_IT, exact: true }).isDisabled()), 'Build is on');
     assert.deepEqual(ui.pageErrors, []);
+  } finally { await ui.close(); }
+});
+
+test('RC5-BLD-02: a refused plan check never opens Permission Required by itself', async () => {
+  const ui = await openUi('wizard', { me: { userName: OWNER, displayName: 'Owner' } });
+  const { page } = ui;
+  try {
+    let refused = 0;
+    await page.route('**/api/inspire/implement/plan**', async (route) => {
+      refused += 1;
+      await route.fulfill({ status: 403, json: { error: 'the build cannot read main.s.orders: builds run as the App app-x', app_unreadable: { tables: [{ table: 'main.s.orders' }] }, permissions: [{ principal: 'app-x', statements: ['GRANT SELECT ON TABLE main.s.orders TO `app-x`;'] }] } });
+    });
+    await goToStep(page, 'Review & build');
+    await until(async () => refused > 0, 'plan was refused');
+    await page.waitForTimeout(1000);
+    assert.equal(await page.locator('[data-permission-dialog]').count(), 0);
   } finally { await ui.close(); }
 });

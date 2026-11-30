@@ -44,6 +44,7 @@ import StrategyEditor from '../components/StrategyEditor';
 import { parseStrategicContext, splitPriorities, validateStrategicContextText, withPriorities } from '../lib/strategyContext';
 import UcPermissionErrorHelp from '../components/UcPermissionErrorHelp';
 import DataManagement from '../components/DataManagement';
+import useDataTables from '../components/useDataTables';
 import { groupLabelOf, warehouseLabel } from '../lib/implementWizard';
 import RequestAccessBar from '../components/RequestAccessBar';
 import { leftOutLine, typeCheckBusyOf, unusableReasonOf } from '../lib/tableUsability';
@@ -233,6 +234,7 @@ function restoredLabel(value) {
 const WIZ_PARAM_KEY = /^(0[2-9]|1[0-3]|16)_/;
 const NOOP = () => {};
 
+const NO_SCOPE = { catalogs: [], schemas: [], tables: [] };
 export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpenResults, step, wiz }) {
   const wizMode = Boolean(step);
   const { databricksHost, token, notebookPath, warehouseId, inspireDatabase, serverEnvHasPat } = settings;
@@ -514,9 +516,13 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
     ...catalogs.filter((c) => accessNeedOf(c).includes('inspire')).map((c) => c.name),
     ...schemas.filter((s) => accessNeedOf(s).includes('inspire')).map((s) => s.full_name),
   ]), [catalogs, schemas]);
-  const scope = useMemo(() => pickedScope(selectedCatalogs, selectedSchemas.filter((s) => !inspireBlocked.has(s)), selectedTables, wholeCatalogs.filter((c) => !inspireBlocked.has(c))),
-    [selectedCatalogs, selectedSchemas, selectedTables, wholeCatalogs, inspireBlocked]);
-  const scopeTables = useMemo(() => (Array.isArray(wiz?.chosen) ? wiz.chosen.filter((n) => n.split('.').length === 3) : pickedTableNames(tableScopes, scope)), [tableScopes, scope, wiz?.chosen]);
+  // RC5-DIS-08: the wizard's grid picks (catalog, catalog.schema, catalog.schema.table) are the scope Data Management expands to tables.
+  const gridPicks = (n, own) => (Array.isArray(wiz?.chosen) ? wiz.chosen.filter((x) => x.split('.').length === n) : own);
+  const scope = useMemo(() => pickedScope(Array.isArray(wiz?.chosen) ? [...new Set(wiz.chosen.map((x) => x.split('.')[0]))] : selectedCatalogs, gridPicks(2, selectedSchemas).filter((s) => !inspireBlocked.has(s)), gridPicks(3, selectedTables), gridPicks(1, wholeCatalogs).filter((c) => !inspireBlocked.has(c))),
+    [selectedCatalogs, selectedSchemas, selectedTables, wholeCatalogs, inspireBlocked, wiz?.chosen]); // eslint-disable-line react-hooks/exhaustive-deps
+  // RC5-JOIN-01: the wizard's grid pick of a schema or catalog expands to its tables (the listing Data Management reads), so Relationships sees them.
+  const wizListing = useDataTables({ scope: Array.isArray(wiz?.chosen) ? scope : NO_SCOPE, scopes: tableScopes, apiFetch, warehouseId });
+  const scopeTables = useMemo(() => (Array.isArray(wiz?.chosen) ? wizListing.tables : pickedTableNames(tableScopes, scope)), [tableScopes, scope, wiz?.chosen, wizListing.tables.join('\n')]); // eslint-disable-line react-hooks/exhaustive-deps
   // The label is off whenever no picked table has a Row Group. The state follows that rule, and the typed text is kept for when a group comes back.
   useEffect(() => {
     if (dataFilterLabel.on && !labelAvailable(tableScopes, scopeTables)) setDataFilterLabel((l) => ({ ...l, on: false }));

@@ -207,18 +207,17 @@ export const appAccessShown = (scope) => Boolean(scope?.policied || scope?.editi
 // The one plain line that says why the choice is asked: the source has a row filter or column mask (REQ-418).
 export const APP_ACCESS_POLICY_WHY = 'A source table has a row filter or column mask, so the App must say whose access decides which rows each person sees.';
 
-// The default (the App's service principal, REQ-418 D-SL-11) comes first.
+// The default (per-user, REQ-599) comes first; the App's service principal is the opt-in.
 export const APP_ACCESS_CHOICES = [
-  { id: 'sp', label: 'Internal data: everyone sees the same rows',
-    blurb: 'The App reads with its own access, and Inspire lets it read the result table.' },
   { id: 'user', label: 'Sensitive data: each person signs in as themselves (per-user)',
     blurb: 'Each person sees only the rows their own access allows.' },
+  { id: 'sp', label: 'Internal data: everyone sees the same rows',
+    blurb: 'The App reads with its own access, and Inspire lets it read the result table.' },
 ];
-export const APP_ACCESS_DEFAULT = 'sp';
+export const APP_ACCESS_DEFAULT = 'user';
 export const REMOVED_OUTPUT_DEFAULT = 'keep';
-// REQ-418 (D-SL-11): the default identity is the App's service principal, so everyone sees the same rows unless the source has a row filter or
-// column mask and the person chooses per-user (Advanced after the first version).
-export const APP_ACCESS_NOTE = 'The App reads with its own access, so everyone sees the same rows.';
+// REQ-599: the App opens as each viewer, so each person sees only what they can read and can request access.
+export const APP_ACCESS_NOTE = 'The App opens as each viewer, who sees what they can read or requests access.';
 
 // REQ-528: the person never picks the App's storage. Inspire uses Lakebase when the workspace has it and Inspire can use it, and Delta otherwise.
 export const LAKEBASE_CHECKING = 'Inspire is still checking whether fast pages are possible here';
@@ -1081,28 +1080,12 @@ export function dataMinimumShortfall(readiness) {
   return { have, minimum, forecast };
 }
 
-// The build-step refusal (REQ-255): the same words whether or not the scope is on screen. Shown beside the refused build.
-export function dataMinimumRefusalText(readiness) {
-  const short = dataMinimumShortfall(readiness);
-  if (!short || !(short.have > 0)) return '';
-  const { have, minimum, forecast } = short;
-  const what = forecast ? `${have.toLocaleString('en-US')} distinct dates` : `${have.toLocaleString('en-US')} rows`;
-  const way = forecast ? 'pick a coarser period (weekly or monthly) or use a table with more history' : 'use a source with more rows';
-  return `The data cannot meet the minimum this use case needs: it has ${what}, and at least ${minimum.toLocaleString('en-US')} are needed. Build is blocked. To go on, ${way}.`;
-}
-
-// The scope note on the steps before the build: one plain sentence that never blocks (the build's refusal is dataMinimumRefusalText, shown on the last step).
+// The scope note, the same on every step: one plain sentence that never blocks (RC5-BLD-01).
 export function tooFewRowsText(readiness) {
   const short = dataMinimumShortfall(readiness);
   if (!short || !(short.have > 0)) return '';
   const what = short.forecast ? `${short.have.toLocaleString('en-US')} distinct dates` : `${short.have.toLocaleString('en-US')} rows`;
   return `Only ${what} are in this scope, fewer than the ${short.minimum.toLocaleString('en-US')} this use case needs; you can still go on.`;
-}
-
-// The build is refused while the data has some rows but fewer than the minimum (the same count the build's check makes). Zero rows is
-// not refused here: the build treats an empty source as no data yet and lets Genie build the full method, as it always has.
-export function dataMinimumBlocks(readiness) {
-  return Boolean(dataMinimumShortfall(readiness)?.have > 0);
 }
 
 export function scopeNarrowing(scope) {
@@ -2998,7 +2981,7 @@ export function viewerRows(reads) {
       const need = /^GRANT (USE CATALOG|USE SCHEMA|SELECT|READ METADATA) /.exec(g)?.[1] || '';
       if (who && need) byViewer.set(who, [...new Set([...(byViewer.get(who) || []), need])]);
     }
-    for (const [viewer, needs] of byViewer) rows.push({ viewer, table: t.table, needs });
+    for (const [viewer, needs] of byViewer) rows.push({ viewer, table: t.table, needs, owner: t.owner || '' });
   }
   return rows;
 }

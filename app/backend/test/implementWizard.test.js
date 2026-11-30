@@ -906,10 +906,10 @@ test('the Apps to join list Recommended first, then Apps with other domains, the
   const mixed = appTarget('ops-desk', [holder('N01-U03', 'Acme', 'Customer'), holder('N02-U02', 'Acme', 'Finance')]);
   const same = appTarget('inspire-acme-customer', [holder('N01-U02', 'Acme', 'Customer')]);
   const fresh = w.withOutput(w.defaultSpecFromUseCase({ ...UC, business_domain: 'Customer' }, { businessName: 'Acme' }), 'app', true);
-  // REQ-418 (D-SL-11): a new use case reads as the App, so it joins a shared domain App; only a per-user use case is blocked from one.
-  assert.equal(w.appPlacementChoices(fresh, { app: [same] }, ACME)[0].block, '', 'a new use case reads as the App and can join a shared App');
-  assert.equal(w.appPlacementChoices(w.withAppAccess(fresh, 'user'), { app: [same] }, ACME)[0].block, 'inspire-acme-customer shows everyone the same rows',
-    'a per-user use case cannot join a shared App until someone picks that everyone sees the same rows (must-exclude)');
+  // REQ-599: a new use case is per user by default, so it cannot join a shared App until someone picks that everyone sees the same rows.
+  assert.equal(w.appPlacementChoices(fresh, { app: [same] }, ACME)[0].block, 'inspire-acme-customer shows everyone the same rows',
+    'a new use case is per user and cannot join a shared App (must-exclude)');
+  assert.equal(w.appPlacementChoices(w.withAppAccess(fresh, 'sp'), { app: [same] }, ACME)[0].block, '', 'a shared use case can join a shared App');
   const spec = w.withAppAccess(fresh, 'sp');
   const choices = w.appPlacementChoices(spec, { app: [other, mixed, same] }, ACME);
   assert.deepEqual(choices.map((c) => [c.target.id, c.fit, c.block]), [['inspire-acme-customer', 'recommended', ''], ['ops-desk', 'other_domains', ''], ['inspire-acme-finance', 'not_recommended', '']]);
@@ -1637,9 +1637,9 @@ test('App look lists every page with its switch: Things to fix and Ask Genie alw
   const state = (s) => w.appPagesOf(s).map((p) => [p.id, p.on, Boolean(p.fixed), p.off || '']);
   const fixText = (s) => w.appPagesOf(s).find((p) => p.id === 'fix').blurb;
   const withOutputs = (patch, options = {}) => ({ ...spec, outputs: { ...spec.outputs, ...patch, app_options: { ...spec.outputs.app_options, ...options } } });
-  // REQ-418 (D-SL-11): the default App reads with the App's service principal, so every page is on and Alerts waits for Send alerts.
-  assert.deepEqual(state(spec), [['fix', true, true, ''], ['runs', true, false, ''], ['alerts', false, false, ''], ['impact', true, false, ''], ['genie', true, true, '']],
-    'the default App reads as the App: every page on, and Alerts waits for Send alerts');
+  // REQ-599: the default App signs each viewer in as themselves, so every other page is on and Alerts is off with the per-user reason.
+  assert.deepEqual(state(spec), [['fix', true, true, ''], ['runs', true, false, ''], ['alerts', false, false, w.PER_USER_REASON], ['impact', true, false, ''], ['genie', true, true, '']],
+    'the default App is per user: every other page on, and Alerts off with the reason');
   assert.deepEqual(state(withOutputs({ app_access: 'user' }))[2], ['alerts', false, false, w.PER_USER_REASON], 'a per-user App does not send alerts (must-exclude)');
   assert.deepEqual(state(withOutputs({ app_access: 'sp' }))[2], ['alerts', false, false, ''], 'a shared App waits for Send alerts');
   assert.doesNotMatch(fixText(spec), /edit a record/);

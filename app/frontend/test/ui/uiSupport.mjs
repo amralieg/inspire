@@ -516,13 +516,18 @@ export async function toAppAccess(page) {
   await goToStep(page, 'App access');
 }
 
-// REQ-418: the App reads as its service principal (Internal data) by default. The access choice shows only for a policied source
-// (openUi({ policies })), so a test that only needs the shared default reaches the placement step and picks the choice only when it is shown.
+// REQ-599: the App opens as each viewer by default; a test that needs the App's own access (Internal data) opens a policied source
+// (openUi({ policies })), which shows the access choice, and this picks it. Without the choice it only reaches the placement step.
 export async function toSharedAccess(page) {
   await goToStep(page, 'App placement');
   await page.getByText('Finding the Apps Inspire built').waitFor({ state: 'detached' });
-  const access = page.getByRole('region', { name: 'App access' });
-  if (await access.count()) await access.getByRole('radio', { name: /^Internal data/ }).check();
+  if (await page.getByRole('button', { name: 'Change Who sees which rows', exact: true }).count()) {
+    await goToStep(page, 'App access');
+    await page.getByRole('region', { name: 'App access' }).getByRole('radio', { name: /^Internal data/ }).check();
+    await page.getByText('Finding the Apps Inspire built').waitFor({ state: 'detached' });
+    await goToStep(page, 'App placement');
+    await openFolded(page, 'Where it lives');
+  }
 }
 
 // The policies of the harness source tables (main.s.orders is row-filtered): the App's ABAC read returns them, so the access choice shows.

@@ -15,7 +15,7 @@ const planOf = (n, session) => ({
   core_tables: [`main.dom${n}.a`], planned_at: '2026-11-28T10:00:00Z',
 });
 const runRow = (n, session, status = 'done') => ({ plan_id: `p-${n}`, session_id: session, plan_json: JSON.stringify(planOf(n, session)), status, job_run_id: null, updated_at: '2026-11-28T10:00:00Z', owner: PERSON, launch_json: '{}' });
-const LEDGER_COLUMNS = ['session_id', 'n_rows', 'cache_read', 'input_total', 'saved_usd'];
+const LEDGER_COLUMNS = ['session_id', 'n_rows', 'cache_read', 'cache_write', 'input_total', 'saved_usd'];
 
 function setup({ ledger = [], ledgerError = null, rows = [runRow(1, '5001'), runRow(2, '5002')] } = {}) {
   const ledgerCalls = [];
@@ -115,4 +115,11 @@ test('T-592-UI-01: the monitor asks for one session and gets its figure even whe
   const got = await listAll({ sessionId: '5001' });
   assert.deepEqual(got.runs, []);
   assert.deepEqual(got.cache['5001'], { hit_pct: 60, saved_usd: 0.42 });
+});
+
+test('RC5-592-01: a failed run whose rows report no cache activity (0 read, 0 write) answers unknown, never 0%; 0 read with writes is a real 0%', async () => {
+  const none = setup({ ledger: [{ session_id: '5001', n_rows: '2', cache_read: '0', cache_write: '0', input_total: '50', saved_usd: '0' }] });
+  assert.deepEqual((await none.listAll()).cache['5001'], { hit_pct: null, saved_usd: null });
+  const real = setup({ ledger: [{ session_id: '5001', n_rows: '2', cache_read: '0', cache_write: '40', input_total: '50', saved_usd: '0' }] });
+  assert.deepEqual((await real.listAll()).cache['5001'], { hit_pct: 0, saved_usd: 0 });
 });

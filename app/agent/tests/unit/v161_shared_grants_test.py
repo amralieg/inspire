@@ -194,10 +194,11 @@ def test_sharing_records_what_it_raised_on_a_shared_dashboard_under_its_asset_lo
                                                             {"type": "user", "name": "new@example.com"}]})
     status = {"dashboard": {"state": "ready"}}
     inst._implement_share("N01-U01", "main.inspire.churn_out", spec, {"dashboard": "d1"}, None, asset_status=status)
-    assert status["grants"]["dashboard"]["d1"] == {"people": [_raised("new@example.com")]}
+    assert status["grants"]["dashboard"]["d1"] == {"people": [_raised("new@example.com"), _raised("users", kind="group")]}
     assert [e for e in events if e[0] != "update"] == [("lock", "dashboard", "d1"), ("unlock", "dashboard", "d1")]
     assert ("PATCH", "/api/2.0/permissions/dashboards/d1", {"access_control_list": [
-        {"user_name": "new@example.com", "permission_level": "CAN_RUN"}]}) in calls
+        {"user_name": "new@example.com", "permission_level": "CAN_RUN"},
+        {"group_name": "users", "permission_level": "CAN_RUN"}]}) in calls
 
 
 def test_sharing_also_records_a_principal_another_use_case_raised_so_whoever_leaves_last_takes_it_back(agent_ns):
@@ -205,7 +206,7 @@ def test_sharing_also_records_a_principal_another_use_case_raised_so_whoever_lea
     calls = []
 
     def api(method, path, body=None, query=None):
-        calls.append((method, path))
+        calls.append((method, path, body))
         if (method, path) == ("GET", "/api/2.0/permissions/dashboards/dA"):
             return {"access_control_list": [OWNER, _who("both@example.com", "CAN_RUN")]}
         return {}
@@ -217,8 +218,10 @@ def test_sharing_also_records_a_principal_another_use_case_raised_so_whoever_lea
     spec = dict(_spec(agent_ns)[0], sharing={"principals": [{"type": "user", "name": "both@example.com"}]})
     status = {}
     inst._implement_share("N01-U01", "main.inspire.churn_out", spec, {"dashboard": "dA"}, None, asset_status=status)
-    assert ("PATCH", "/api/2.0/permissions/dashboards/dA") not in calls, "it already runs it, so nothing is raised"
-    assert status["grants"]["dashboard"]["dA"] == {"people": [_raised("both@example.com", before="CAN_VIEW")]}, \
+    assert [c for c in calls if c[:2] == ("PATCH", "/api/2.0/permissions/dashboards/dA")] == [
+        ("PATCH", "/api/2.0/permissions/dashboards/dA", {"access_control_list": [{"group_name": "users", "permission_level": "CAN_RUN"}]})], \
+        "it already runs it, so nothing is raised for it; only the users group is"
+    assert status["grants"]["dashboard"]["dA"] == {"people": [_raised("users", kind="group"), _raised("both@example.com", before="CAN_VIEW")]}, \
         "the level it had before the other use case raised it is kept, so whichever of the two leaves last takes it back"
 
 
@@ -264,7 +267,7 @@ def test_a_build_keeps_the_record_of_the_service_principal_grants_its_app_deploy
     inst._implement_app = lambda context, runner: {"app_name": "churn-desk", "app_url": "https://churn-desk.example",
                                                    "_grants": {"name": "sp-1", "sql": ran, "genie": []}}
     inst._implement_dashboard = inst._implement_genie_space = inst._implement_alert = lambda c, r: pytest.fail("only the App is retried")
-    inst._implement_share = lambda uc, table, spec, assets, job_id, asset_status=None, sources=(): []
+    inst._implement_share = lambda uc, table, spec, assets, job_id, asset_status=None, sources=(), requester=None: []
     inst._implement_one_locked({"session_id": 5150, "use_case_id": "N01-U01", "spec_version": 3,
                                 "spec_json": dict(previous, retry_outputs=["app"])}, (5150, "N01-U01", 3))
     final = inst.updates[-1]

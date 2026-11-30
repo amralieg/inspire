@@ -2578,17 +2578,29 @@ function scopeTextOf(scope, tables) {
   return named.length ? named.join(',') : sessionScopeText(scope);
 }
 
-async function sessionHiddenFrom(req, sessionId, scope, { tables } = {}) {
+async function sessionHiddenFrom(req, sessionId, scope, { tables, launcher: known } = {}) {
   const person = RP.forwardedPerson(req.headers);
   // Fail closed: with no person nothing is shown; with no sign-in token only the person's own launches are (their reads cannot be probed).
   if (!person) return { status: 403, request: 'person', permissions: [], unreadable: [] };
-  const launcher = await readLaunchRecord(req, { kind: 'session', inspireDatabase: (await requestedInspireDb(req)).inspireDatabase, sessionId: String(sessionId) }).catch(() => null);
+  const launcher = known !== undefined ? known : await readLaunchRecord(req, { kind: 'session', inspireDatabase: (await requestedInspireDb(req)).inspireDatabase, sessionId: String(sessionId) }).catch(() => null);
   if (launcher && launcher === String(person).trim().toLowerCase()) return null;
   if (!forwardedTokenOf(req)) { // no sign-in token to probe reads with: only the launcher sees it
     // SEC-03 (c23): with no sign-in token the person's own listing cannot be asked, so no table name is shown.
     return { status: 403, request: 'person', permissions: [], unreadable: [] };
   }
   return launcherReadRefusal(req, scopeTextOf(scope, tables), { emptyScopeRefuses: true });
+}
+
+// RC5-G-01: the launchers of the listed sessions in one ledger read (null when it cannot be read: each session then asks for itself).
+async function launchersOf(req, ids) {
+  const table = L.launchTableName(DEFAULT_INSPIRE_DB);
+  const statement = table && DEFAULT_WAREHOUSE_ID ? L.sessionLaunchersStatement(table, (await requestedInspireDb(req)).inspireDatabase, ids) : null;
+  if (!statement) return null;
+  try {
+    const out = new Map();
+    for (const r of await launchSql(resolveHost(req), statement, await policyReadToken(req))) if (!out.has(String(r.session_id))) out.set(String(r.session_id), String(r.launched_by || '').trim().toLowerCase() || null);
+    return out;
+  } catch { return null; }
 }
 
 async function visibleSessions(req, warehouseId, parsedDb, sessions) {
@@ -2600,10 +2612,11 @@ async function visibleSessions(req, warehouseId, parsedDb, sessions) {
   const scopeRows = sqlResultToObjects(await executeSql(req.dbHost, await appOwnToken(), warehouseId,
     `SELECT session_id, catalogs, schemas_str, tables_str FROM \`${parsedDb.catalog}\`.\`${parsedDb.schema}\`.\`__inspire_session\` WHERE session_id IN (${ids.join(', ')})`));
   const scopes = new Map(scopeRows.map((r) => [String(r.session_id), r]));
+  const launchers = await launchersOf(req, ids);
   const verdicts = await Promise.all(sessions.map(async (s) => {
     const scope = scopes.get(String(s.session_id)) || {};
     try {
-      return !(await sessionHiddenFrom(req, s.session_id, scope));
+      return !(await sessionHiddenFrom(req, s.session_id, scope, launchers ? { launcher: launchers.get(String(s.session_id)) || null } : undefined));
     } catch {
       return false; // a check that cannot finish shows nothing
     }

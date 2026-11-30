@@ -47,7 +47,7 @@ function MonitorHarness({ run }) {
   return (
     <ThemeProvider><ValueBulkRunProvider>
       <MonitorPage key={runId ?? ''} settings={SETTINGS} update={() => {}} sessionId={bare ? null : HARNESS_SESSION_ID} runId={runId} onComplete={() => {}}
-        onResultsSession={() => {}} onOpenImplement={() => {}} onRunAgain={(_sid, rid) => setRunId(String(rid))} />
+        onResultsSession={() => {}} onOpenImplement={() => {}} onOpenRuns={() => { window.__runsOpened = true; }} onRunAgain={(_sid, rid) => setRunId(String(rid))} />
     </ValueBulkRunProvider></ThemeProvider>
   );
 }

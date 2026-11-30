@@ -45,27 +45,23 @@ const post = async (base, route) => {
   return { status: resp.status, data: await resp.json() };
 };
 
-test('the plan for a source Inspire cannot share is blocking and carries the exact GRANT for the data owner; the warning text is unchanged', async () => {
+test('RC5-BLD-04: the plan for a source Inspire cannot share only warns: no blocking flag, no GRANT box; the warning text is unchanged', async () => {
   await withInspireRows(READS_ONLY, async (url) => {
     const got = await post(url, '/api/inspire/implement/plan');
     assert.equal(got.status, 200, JSON.stringify(got.data));
     const reads = got.data.summary.app_reads;
-    assert.equal(reads.blocking, true);
-    assert.ok(Array.isArray(reads.grant) && reads.grant.length > 0, JSON.stringify(reads));
-    assert.ok(reads.grant.every((s) => /^GRANT (USE CATALOG|USE SCHEMA|SELECT) ON (CATALOG|SCHEMA|TABLE) `main`.* TO the new App's service principal$/.test(s)), JSON.stringify(reads.grant));
+    assert.equal(reads.blocking, undefined);
+    assert.equal(reads.grant, undefined);
     assert.deepEqual(reads.tables, [{ table: 'main.s.orders', owner: 'admins and data-eng' }]);
     assert.ok(got.data.warnings.some((w) => w.startsWith('Inspire cannot share main.s.orders (owned by admins and data-eng)')));
   });
 });
 
-test('submit refuses with 403 and the same GRANT, and starts no job (must-keep: a source Inspire manages builds)', async () => {
-  await withInspireRows(READS_ONLY, async (url, made) => {
-    const plan = await post(url, '/api/inspire/implement/plan');
+test('RC5-BLD-04: submit is never refused for a source Inspire cannot share (the Build page offers the grant after)', async () => {
+  await withInspireRows(READS_ONLY, async (url) => {
     const got = await post(url, '/api/inspire/implement/submit');
-    assert.equal(got.status, 403, JSON.stringify(got.data));
-    for (const s of plan.data.summary.app_reads.grant) assert.ok(got.data.error.includes(s), `${s} in ${got.data.error}`);
-    assert.equal(made.jobs.length, 0);
-    assert.ok(!made.sqlCalls.some((c) => String(c.sql).includes('INSERT INTO')));
+    assert.doesNotMatch(JSON.stringify(got.data), /cannot share|new App's service principal/, 'the App read gap never refuses the build');
+    assert.equal(got.data.request, undefined);
   });
   await withInspireRows(MANAGES, async (url, made) => {
     const plan = await post(url, '/api/inspire/implement/plan');

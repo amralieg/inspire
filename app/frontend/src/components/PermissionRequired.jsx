@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import ModalDialog from './ModalDialog';
-import { copyStepsText, copyText, grantAsk, grantListKey } from '../lib/permissionBus';
+import { copyStepsText, copyText, grantAsk, grantListKey, groupGrants } from '../lib/permissionBus';
 import { accessRequestResultText, checkAccessRequest, offerShown, sendAccessRequest, statementsOf } from '../lib/accessRequest';
 import { groupRequestLinks, linksOfRun, otherRequestLinks, requestFormLink, requestFormText } from '../lib/accessRequestText';
 import { Loader2 } from 'lucide-react';
@@ -162,7 +162,15 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
               {granted.map((p) => (
                 <div key={[...p.statements, ...(p.instructions || [])].join('|')} className="space-y-1">
                   <p className="text-xs font-semibold text-text-primary">{grantAsk(p)}</p>
-                  <pre data-permission-statements="" className="whitespace-pre-wrap break-all font-mono text-xs text-text-primary">{copyText([p])}</pre>
+                  <ul data-permission-groups="" className="space-y-1 font-mono text-xs text-text-primary break-all">
+                    {groupGrants(p.statements).map((g) => (
+                      <li key={g.schema}>{`${g.schema}: ${g.level.join(', ')}`}
+                        {g.tables.map((t) => <div key={t.name} className="ms-4">{`${t.name}: ${t.privileges.join(', ')}`}</div>)}
+                      </li>
+                    ))}
+                  </ul>
+                  <details open><summary className="cursor-pointer text-xs text-text-secondary">SQL</summary>
+                    <pre data-permission-statements="" className="whitespace-pre-wrap break-all font-mono text-xs text-text-primary">{copyText([p])}</pre></details>
                 </div>
               ))}
             </div>

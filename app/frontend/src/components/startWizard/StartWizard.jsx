@@ -160,6 +160,10 @@ function CheckLines({ lines }) {
   return lines.map((t) => <PlainMessage key={t} text={t} role="status" data-wiz-check="" className="whitespace-pre-line text-sm text-warning-fg" />);
 }
 
+// RC5-DIS-09: value cannot be measured on the built-in samples catalog; the how-to copies the tables into a catalog the person owns.
+const SAMPLES_NOTICE = 'Value cannot be measured on the sample data. To measure it, copy the tables with CREATE TABLE ... AS SELECT into a catalog you own, then pick your copy.';
+const inSamples = (picks) => (picks || []).some((n) => n === 'samples' || n.startsWith('samples.'));
+
 function ReviewStep({ draft, lp, tables, findPath, onEditStep, count, checked }) {
   const scope = lp.summary.scope ? `${lp.summary.scope}${count == null ? '' : `: ${count} table${count === 1 ? '' : 's'}`}` : 'Not set';
   const rows = [
@@ -174,6 +178,7 @@ function ReviewStep({ draft, lp, tables, findPath, onEditStep, count, checked })
       <h3 className="text-base font-bold text-text-primary">Check and start</h3>
       {count === 0 && <PlainMessage text={`${lp.summary.scope || 'The data you picked'} has no tables to discover. Edit the Data step and pick data that has tables.`} role="alert" data-wiz-check="" className="text-sm text-error-fg" />}
       <CheckLines lines={checked} />
+      {inSamples(draft.chosen) && <PlainMessage text={SAMPLES_NOTICE} role="status" data-wiz-samples="" className="text-sm text-warning-fg" />}
       <dl className="divide-y divide-border rounded-lg border border-border">
         {rows.map(([id, label, value]) => (
           <div key={id} className="flex items-start gap-3 px-4 py-3">

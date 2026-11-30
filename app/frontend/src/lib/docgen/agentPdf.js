@@ -354,7 +354,7 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .uc .cols { margin-bottom: 8px; }
 .ribbons { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .ribbons .ribbon { margin: 0; padding: 5px 12px; line-height: 18px; flex: 0 1 auto; }
-.ap .spread { display: flex; flex-direction: column; } .ap .spread > :last-child { margin-top: auto; }
+.ap .fit { display: flex; flex-direction: column; } .ap .fit > :is(table, .card, .grid2, .dlrow, .gap) { flex: 1 1 auto; } .ap .fit > .card { display: flex; flex-direction: column; } .ap .fit > .card > table { flex: 1 1 auto; }
 .uc.roomy .blk p { font-size: 15px; line-height: 1.55; }
 .uc.roomy .blk { margin-bottom: 22px; }
 .uc.roomy .blk li { font-size: 13.5px; }
@@ -1003,11 +1003,17 @@ export function pagesOf(m) {
   return withDocTheme(m.theme, () => withLabels(m.docLabels, () => pagesIn(m)));
 }
 function pagesIn(m) {
-  const pages = sections(m);
+  // RC5-DOC-04: a text or table page that is short shares its page with the next one when both fit; a section's first page is the page it now starts on.
+  const mergeable = (p) => !p.bleed && !p.grow && !p.sand && !p.noHeader && !['domain', 'cards', 'infographic'].includes(p.kind) && p.used < ROOM;
+  const pages = sections(m).reduce((acc, p) => {
+    const q = acc.at(-1);
+    if (q && mergeable(q) && mergeable(p) && q.used + 13 + p.used <= ROOM) { q.parts.push(`<div class="gap">${p.parts.join('')}</div>`); q.used += 13 + p.used; q.secs.push(p.section); } else acc.push({ ...p, secs: [p.section] });
+    return acc;
+  }, []);
   const css = agentPdfCss(m);
   const n = pages.length;
   const first = {};
-  pages.forEach((p, i) => { if (p.section && !(p.section in first)) first[p.section] = i + 1; });
+  pages.forEach((p, i) => p.secs.forEach((k) => { if (k && !(k in first)) first[k] = i + 1; }));
   const cls = ['ap', m.rtl ? 'rtl' : '', m.latinDisplay ? '' : 'nocaps'].filter(Boolean).join(' ');
   const dir = m.rtl ? 'rtl' : 'ltr';
   const pageNo = (i) => (m.rtl ? `\u200E${i} / ${n}\u200E` : `${i} / ${n}`);
@@ -1018,8 +1024,8 @@ function pagesIn(m) {
     if (!p.bleed && !p.grow && !['domain', 'cards'].includes(p.kind) && p.used < ROOM * 0.9) {
       const z = Math.min(ZOOM_MAX, Math.sqrt((ROOM * 0.94) / Math.max(p.used, 1)));
       page = `<div class="zoomed" style="zoom:${z.toFixed(3)}">${body}</div>`; usedNow = Math.min(ROOM, p.used * z * z);
-      // A page that is still short (a catalog of a few use cases) spreads its blocks over the page, the last at the foot, so no page is left more than a third empty.
-      if (usedNow < ROOM * 0.7) { page = `<div class="spread" style="zoom:${z.toFixed(3)};height:${Math.floor(ROOM / z)}px">${body}</div>`; usedNow = ROOM; }
+      // RC5-DOC-04: a page still short (a catalog of a few use cases) lets its rows and cards grow their padding (not their type) to fill 70% of the page.
+      if (usedNow < ROOM * 0.7) { page = `<div class="zoomed fit" style="zoom:${z.toFixed(3)};min-height:${Math.floor((ROOM * 0.7) / z)}px">${body}</div>`; usedNow = ROOM * 0.7; }
     }
     const hdr = p.bleed || p.noHeader ? '' : `<div class="hdr">${wordmark()}<span${bidiFor(m).dir(m.businessName)}>${esc(m.businessName)}</span></div>`;
     const ftr = p.bleed ? '' : `<div class="ftr"><span${bidiFor(m).dir(m.generatedBy)}>${esc(m.generatedBy)}</span><span class="pno">${pageNo(i + 1)}</span></div>`;
