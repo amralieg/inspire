@@ -26,6 +26,7 @@ const { HOSTED_NO_TOKEN } = require('./lib/hostedRun');
 const { ownServicePrincipalId } = require('./lib/inspireSpGrants');
 const { inspireJobEnvironmentChange, inspireJobEnvironmentWarning, inspireJobTestTagChange, inspireJobTestTagWarning, parseTableScopeText, withChosenTableScope, previewScopesOf } = require('./lib/inspireJobParams');
 const R = require('./lib/reviewFigures');
+const { createCapabilityCheck } = require('./lib/capabilityCheck');
 const A = require('./lib/useCaseAlerts');
 const P = require('./lib/requestPerson');
 const RP = require('./lib/routePolicy');
@@ -475,6 +476,17 @@ function registerImplementRoutes(app, deps) {
     return { apps: apps.ok || appsUnchecked, genie_spaces: spaces.ok, alerts: alerts.ok, genie_code: genieCode };
   }
 
+  // REQ-596: what the App and the builder may create, read once per 10 minutes with GET probes and the App's token.
+  const capabilityCheck = createCapabilityCheck();
+  async function loadCapabilities(req) {
+    const token = await appTokenOf(req);
+    const get = (path) => jsonOf(dbFetch, req.dbHost, token, path).catch(() => ({ ok: false, status: 0, data: {} }));
+    return capabilityCheck({ host: req.dbHost, get, builderId: String(process.env.INSPIRE_BUILDER_SP_ID || '').trim(), warehouseId: q(req, 'warehouse_id'), folder: q(req, 'folder') });
+  }
+  app.get('/api/inspire/implement/capabilities', requireToken, async (req, res) => {
+    try { res.json({ capabilities: await loadCapabilities(req) }); } catch (err) { sendError(res, err); }
+  });
+
   async function requireGenieCode(req) {
     const verdict = await loadGenieCode(req);
     if (verdict.available !== false) return;
@@ -700,12 +712,13 @@ function registerImplementRoutes(app, deps) {
       const warehouseId = warehouseOf(req);
       const { catalog, schema } = dbOf(req, splitInspireDatabase);
       const useCaseId = I.validateUseCaseId(q(req, 'use_case_id'));
-      const [session, useCase, history, person, features] = await Promise.all([
+      const [session, useCase, history, person, features, capabilities] = await Promise.all([
         loadSession(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid),
         loadUseCase(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId),
         loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId),
         personOf(req),
         loadFeatures(req),
+        loadCapabilities(req),
       ]);
       if (!useCase) return res.status(404).json({ error: `No use case ${useCaseId} in this session.` });
       const latest = history[0] || null;
@@ -736,6 +749,7 @@ function registerImplementRoutes(app, deps) {
         trains_model: I.trainsModel(useCase),
         evidence: I.parseEvidence(useCase.data_evidence),
         features,
+        capabilities,
         widgets: widgets.widgets,
         widget_source: widgets.source,
         widget_groups: I.groupWidgets(widgets.widgets),
@@ -1361,6 +1375,7 @@ function registerImplementRoutes(app, deps) {
         checks,
         ...(appName || mergeApp ? {} : { new_app: output ? output.app : unchecked }),
         features,
+        capabilities: await loadCapabilities(req),
         ...(moved ? { result_table_moved: moved } : {}),
         app_unreadable: displayOffer(verdict.app_unreadable),
       });

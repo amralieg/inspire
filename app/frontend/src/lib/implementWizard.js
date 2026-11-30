@@ -2177,14 +2177,17 @@ export function appInputsKey(spec, grantRound = 0) {
   return `${spec?.outputs?.app_name || ''}|${spec?.outputs?.merge?.app || ''}|${grantRound}`;
 }
 
-export function outputBlocks(features, outputCheck, assets = {}, preflight = null, remembered = null) {
+// REQ-596: a kind the capability check proved ok:false is blocked at the first step with the backend's one sentence; ok:null never blocks.
+export function outputBlocks(features, outputCheck, assets = {}, preflight = null, remembered = null, capabilities = []) {
   const on = features || {};
   const app = !on.apps ? blockOf(OFF_IN_WORKSPACE.app, OFF_DETAILS)
     : !assets?.app && checkBlock(appAccessRefusalOf(outputCheck, preflight) || remembered);
+  const cannot = (id) => { const c = (capabilities || []).find((x) => x.kind === id && x.ok === false); return c && blockOf(c.text, c.step); };
   return Object.fromEntries([
-    ['app', app],
-    ['genie_space', !on.genie_spaces && blockOf(OFF_IN_WORKSPACE.genie_space, OFF_DETAILS)],
-    ['alert', !on.alerts && blockOf(OFF_IN_WORKSPACE.alert, OFF_DETAILS)],
+    ['app', app || cannot('app')],
+    ['genie_space', (!on.genie_spaces && blockOf(OFF_IN_WORKSPACE.genie_space, OFF_DETAILS)) || cannot('genie_space')],
+    ['alert', (!on.alerts && blockOf(OFF_IN_WORKSPACE.alert, OFF_DETAILS)) || cannot('alert')],
+    ['dashboard', cannot('dashboard')],
   ].filter(([, block]) => block));
 }
 

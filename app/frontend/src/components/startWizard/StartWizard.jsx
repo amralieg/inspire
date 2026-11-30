@@ -200,6 +200,14 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const setDraft = useCallback((patch) => setDraftState((d) => ({ ...d, ...(typeof patch === 'function' ? patch(d) : patch) })), []);
   const [index, setIndex] = useState(0);
   const catalogCache = useRef({});
+  // REQ-596: the capability check runs before any choice; a Discover job the App may not create is shown at once, not after Start.
+  const [cannotRun, setCannotRun] = useState('');
+  useEffect(() => {
+    let live = true;
+    apiFetch(`/api/inspire/implement/capabilities?warehouse_id=${encodeURIComponent(settings.warehouseId || '')}`, { raise: false })
+      .then((c) => { const k = (c?.capabilities || []).find((x) => x.kind === 'discover_job'); if (live && k?.ok === false) setCannotRun(k.text); }).catch(() => {});
+    return () => { live = false; };
+  }, [apiFetch, settings.warehouseId]);
   const [ready, setReady] = useState({});
   const [lp, setLp] = useState({ business: '', hasData: false, profileId: '', launching: false, launchError: '', summary: {} });
   const [slot, setSlot] = useState(null);
@@ -372,7 +380,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
         dialogAttrs={{ 'data-start-wizard': '' }}>
         <Pills steps={steps} index={index} />
         <div className={showSide ? 'grid grid-cols-1 gap-5 md:grid-cols-[1fr_14rem]' : ''}>
-          <div className="min-w-0">{body}</div>
+          <div className="min-w-0">{cannotRun && <PlainMessage text={cannotRun} role="alert" data-wiz-capability="" className="mb-3 text-sm text-error-fg" />}{body}</div>
           {showSide && <SideCard draft={draft} lp={lp} />}
         </div>
       </ModalDialog>

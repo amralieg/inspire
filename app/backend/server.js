@@ -83,6 +83,7 @@ const TL = require('./lib/appTableLabels');
 const { replyContent } = require('./lib/appFeedback');
 const PM_ERROR = require('./lib/permissionError');
 const { apiRefusalText, logApiBody } = require('./lib/apiRefusal');
+const { jobCreateWho } = require('./lib/capabilityCheck');
 const { tableProbeStatement, tableAccessReason, isReadDenied, liveLogPath, implementTableName, parseImplementRow, builtTableScopeOf, builtFramingOf, builtTextOf, latestBuiltRowsSql, resultTableNameError, quoteTable } = require('./lib/inspireImplement');
 const { keepLongInteger, parseExactJson } = require('./lib/exactJson');
 const { int64Id, isInt64Id, jsonWithInt64Ids } = require('./lib/int64Id');
@@ -1029,6 +1030,12 @@ async function recordLaunchOrStop(host, token, record, cancelToken = token) {
   return { ...launch, warning: `Inspire started run ${record.runId} but could not record it, so Cancel and Run again may refuse it` };
 }
 
+// REQ-596: the identity a refused job call ran as (the App's service principal), read with the same token, for the refusal text.
+async function jobRefusedWho(host, token) {
+  const me = await dbFetch(host, token, '/api/2.0/preview/scim/v2/Me').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  return jobCreateWho(me.displayName || me.applicationId || me.userName || 'The App');
+}
+
 async function triggerInspireNotebookJob(host, token, { params, notebook_path, cluster_id: askedClusterId, jobType = 'discovery', jobName: requestedJobName = '', useCaseIds = [], useCaseName = '', launchedBy = '', writeCheck = null, asker = null, scopePicks = undefined, runAs = '' }) {
   normalizeUseCasesQualityParams(params);
   // Discover has no Measure rule yet: it sends the reporting currency and today's rates (or the saved averages offline).
@@ -1135,7 +1142,7 @@ async function triggerInspireNotebookJob(host, token, { params, notebook_path, c
   if (!createResp.ok) {
     const refusalBody = await createResp.text();
     logApiBody('Job create', createResp.status, refusalBody);
-    const err = new Error(apiRefusalText('create the job for this run', createResp.status, refusalBody));
+    const err = new Error(apiRefusalText('create the job for this run', createResp.status, refusalBody, createResp.status === 403 ? await jobRefusedWho(host, token) : null));
     err.statusCode = createResp.status;
     throw err;
   }
@@ -1154,7 +1161,7 @@ async function triggerInspireNotebookJob(host, token, { params, notebook_path, c
   if (!response.ok) {
     const refusalBody = await response.text();
     logApiBody('Job run', response.status, refusalBody);
-    const err = new Error(apiRefusalText('start the run', response.status, refusalBody));
+    const err = new Error(apiRefusalText('start the run', response.status, refusalBody, response.status === 403 ? await jobRefusedWho(host, token) : null));
     err.statusCode = response.status;
     throw err;
   }

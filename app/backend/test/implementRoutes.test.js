@@ -1639,3 +1639,106 @@ test('a build that needs Databricks AI is refused before any job exists when the
     assert.equal(made.jobs.length, 0, 'no job is created');
   });
 });
+
+// REQ-596: one read-only capability check at the first wizard step, cached 10 minutes per workspace host.
+const BUILDER_ID = 'builder-app-id';
+const CAP_QUERY = 'warehouse_id=wh1&folder=%2FShared%2Finspire';
+const aclOf = (who, level) => ({ access_control_list: [{ service_principal_name: who, all_permissions: [{ permission_level: level }] }] });
+function capabilityApp(extra = {}) {
+  return makeApp({
+    appToken: 'tok',
+    warehousePermissions: aclOf(BUILDER_ID, 'CAN_USE'),
+    responses: {
+      'GET /api/2.0/preview/scim/v2/ServicePrincipals': [{ Resources: [{ id: '55', applicationId: BUILDER_ID, displayName: 'Inspire builder' }] }],
+      'GET /api/2.0/permissions/servicePrincipals/55': [aclOf('app-sp-id', 'CAN_USE')],
+      'GET /api/2.0/workspace/get-status': [{ object_id: 9 }],
+      'GET /api/2.0/permissions/directories/9': [aclOf(BUILDER_ID, 'CAN_EDIT')],
+    },
+    ...extra,
+  });
+}
+async function withBuilder(fn) {
+  process.env.INSPIRE_BUILDER_SP_ID = BUILDER_ID;
+  try { await fn(); } finally { delete process.env.INSPIRE_BUILDER_SP_ID; }
+}
+const kindsOf = (got) => Object.fromEntries(got.data.capabilities.map((c) => [c.kind, c]));
+
+test('capabilities: a builder without CAN_USE on the warehouse blocks Genie, dashboard and alert with one sentence', async () => {
+  await withBuilder(async () => {
+    const { app } = capabilityApp({ warehousePermissions: aclOf('someone-else', 'CAN_USE') });
+    const srv = await listen(app);
+    try {
+      const got = await call(srv.url, `/api/inspire/implement/capabilities?${CAP_QUERY}`);
+      const k = kindsOf(got);
+      const text = 'Inspire builder lacks CAN_USE on SQL warehouse wh1; an App manager can grant it with Can use under Permissions on the SQL warehouse';
+      for (const kind of ['genie_space', 'dashboard', 'alert', 'app']) {
+        assert.equal(k[kind].ok, false, kind);
+        assert.equal(k[kind].text, text, kind);
+        assert.equal(k[kind].identity, 'Inspire builder');
+      }
+    } finally { await srv.close(); }
+  });
+});
+
+test('capabilities: every right held makes every proven kind ok', async () => {
+  await withBuilder(async () => {
+    const { app } = capabilityApp();
+    const srv = await listen(app);
+    try {
+      const k = kindsOf(await call(srv.url, `/api/inspire/implement/capabilities?${CAP_QUERY}`));
+      for (const kind of ['app', 'genie_space', 'dashboard', 'alert', 'implement_job']) assert.equal(k[kind].ok, true, kind);
+      assert.equal(k.schema.ok, null, 'the person-token schema right is not proven here');
+    } finally { await srv.close(); }
+  });
+});
+
+test('capabilities: a probe that answers 500 is ok null, never true or false', async () => {
+  await withBuilder(async () => {
+    const { app } = capabilityApp({ warehousePermissionsStatus: 500, warehousePermissions: { message: 'boom' } });
+    const srv = await listen(app);
+    try {
+      const k = kindsOf(await call(srv.url, `/api/inspire/implement/capabilities?${CAP_QUERY}`));
+      for (const kind of ['app', 'genie_space', 'dashboard', 'alert']) {
+        assert.equal(k[kind].ok, null, kind);
+        assert.match(k[kind].text, /could not check/i);
+      }
+    } finally { await srv.close(); }
+  });
+});
+
+test('capabilities: the builder lacking the service principal user role blocks the Implement job and names the App', async () => {
+  await withBuilder(async () => {
+    const { app } = capabilityApp({ responses: { ...capabilityApp().state.responses, 'GET /api/2.0/permissions/servicePrincipals/55': [aclOf('nobody', 'CAN_USE')] } });
+    const srv = await listen(app);
+    try {
+      const k = kindsOf(await call(srv.url, `/api/inspire/implement/capabilities?${CAP_QUERY}`));
+      assert.equal(k.implement_job.ok, false);
+      assert.equal(k.implement_job.identity, 'inspire-manual');
+      assert.match(k.implement_job.text, /^inspire-manual lacks .* on .*Inspire builder.*; an App manager can grant it with /);
+    } finally { await srv.close(); }
+  });
+});
+
+test('capabilities: a second call inside 10 minutes makes no new API call, and no probe writes', async () => {
+  await withBuilder(async () => {
+    const { app, fetches } = capabilityApp();
+    const srv = await listen(app);
+    try {
+      await call(srv.url, `/api/inspire/implement/capabilities?${CAP_QUERY}`);
+      const first = fetches.length;
+      assert.ok(first > 0);
+      await call(srv.url, `/api/inspire/implement/capabilities?${CAP_QUERY}`);
+      assert.equal(fetches.length, first, 'the cached answer makes no new call');
+      assert.ok(fetches.every((f) => !f.opts.method || String(f.opts.method).toUpperCase() === 'GET'), 'every probe is a GET');
+    } finally { await srv.close(); }
+  });
+});
+
+test('a job create refused with 403 names the App identity and the grant to add', () => {
+  const { apiRefusalText, capabilityText } = require('../lib/apiRefusal');
+  const { jobCreateWho } = require('../lib/capabilityCheck');
+  const text = apiRefusalText('create the job for this run', 403, '{"message":"User cannot create jobs"}', jobCreateWho('inspire-app'));
+  assert.match(text, /inspire-app/);
+  assert.match(text, /User cannot create jobs/);
+  assert.ok(text.includes(capabilityText(jobCreateWho('inspire-app'))), 'one shared sentence');
+});
