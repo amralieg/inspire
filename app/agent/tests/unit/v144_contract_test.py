@@ -597,8 +597,8 @@ def test_a_job_resource_the_app_cannot_get_is_a_warning_and_the_app_still_deploy
     inst, context, calls = _deploy(agent_ns, [app, RuntimeError("PERMISSION_DENIED: no CAN MANAGE on job 77")] + DEPLOYED)
     fields = inst._implement_deploy_app(context, "churn-desk", SHELL_FILES, READS, poll_s=0)
     assert fields["app_url"] == "https://churn-desk.example"
-    assert fields["_warnings"] == [f"{APP_LABEL}: Refresh now cannot start a run of job 77, because Inspire could not give the App's service "
-                                   "principal CAN MANAGE RUN on it: PERMISSION_DENIED: no CAN MANAGE on job 77. Give it CAN MANAGE RUN on "
+    assert fields["_warnings"] == [f"{APP_LABEL}: Refresh now cannot start a run of job 77, because Inspire could not give the App "
+                                   "CAN MANAGE RUN on it: PERMISSION_DENIED: no CAN MANAGE on job 77. Give it CAN MANAGE RUN on "
                                    "the job, or build the App again with Vibe/Add/Remove Features on the Build page"]
 
 

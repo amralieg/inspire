@@ -350,7 +350,6 @@ REVIEWED = {
         ('parse_strategic_context', 'json_error.msg'),
         ('run', 'label'),
         ('signal_sql', 'check'),
-        ('_implement_app_feedback_table', 'client_id'),
         ('_implement_app_feedback_table', 'table'),
         ('_implement_ledger_access', 'table'),
         ('assert_scope_sources', 'message'),
