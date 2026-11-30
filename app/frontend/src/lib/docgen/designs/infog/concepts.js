@@ -2,13 +2,14 @@
 // portrait (1240 x 1754, A4). The two orientations re-flow the drawing (other positions, sizes and arrangement), never scale one picture.
 // Every page has the same story frame: the display id and technique, the title, the problem, the value made big, the concept's picture
 // (a process diagram with icons), who uses it and how often. Content comes from content.js (the AI pick, else the use case itself).
+import { AGENT_VALUE_EN as EN } from '../../agentModel.js';
 import { P, tint, f1, ribbon, badge, callout, blob, ring, curve, hex, pill, chevron } from './shapes.js';
 import { icon, iconDisc, distinctIcons } from './icons.js';
-import { textBlock, label, esc, wrap, tidy, measure, keepShown, shows, slot, hasText } from './text.js';
+import { textBlock, label, esc, wrap, tidy, measure, keepShown, shows, slot, hasText, phrase } from './text.js';
 import { chevronSteps, cycle, funnel, hubSpokes, decisionSplit } from './process.js';
 import { unitGrid } from './pictogram.js';
 import { dashboardScreen, dataStack, person, mapField, constellation } from './scenes.js';
-import { frame, hero, heroWidth, whoBlock, tagline, leader, spline } from './common.js';
+import { frame, hero, heroWidth, tagline, leader, spline } from './common.js';
 
 export const SIZE = { landscape: { w: 1240, h: 698 }, portrait: { w: 1240, h: 1754 } };
 const BOX = { landscape: { x: 40, y: 228, w: 1160, h: 330 }, portrait: { x: 48, y: 600, w: 1144, h: 900 } };
@@ -62,11 +63,20 @@ const unused = (steps, ...shown) => { const seen = new Set(shown.flat().filter(B
 const footSteps = (steps, ink) => (steps.length ? (x, y, w) => stepList(x, y, w, steps.slice(0, 3), { r: 16, size: 20, adapt: true, maxH: 112, gap: 4, ...(ink ? { ink } : {}) }).svg : null);
 
 // The page: header (id, technique, title, problem, the value), the concept's picture, the footer (who uses it, the screen or the logo).
-// What is on screen: the use case's own words; a stated screen that does not show whole, or a footer left with nothing else, takes the
-// plain generic line (like the generic stages of a use case that states too few, never a topic claim) so the band is never left empty.
-const SCREEN = 'The answer, ready to use';
-const screenOf = (c, w, size, bare) => (c.screen && shows(w, c.screen, { size, weight: 700, maxLines: 2 }) ? c.screen : c.screen || bare ? SCREEN : '');
+// The four parts (REQ-593 D13), each with its own icon: the problem, the solution, the benefits and the value, from the use case's own fields.
+// The labels come from the document labels (info_why, info_what, info_benefit, info_value), so they translate like the PDF and the deck.
+const first = (t, n) => phrase(String(t || '').split(/(?<=[.!?])\s/)[0], n);
+function fourParts(c, L, x, y, w, h, grid, o) {
+  const val = c.hero ? [c.hero.value, c.hero.label].filter(Boolean).join(' ') : L.notCalc;
+  const steps = c.steps.map((x) => x.label).slice(0, 2).join(', ');
+  const parts = [['why', 'alert', P.lava, [c.story.insight, c.problem]], ['what', 'brain', P.blue, [c.solution, steps]], ['benefit', 'trendUp', P.green, [c.benefit, c.heroNote, c.who]], ['value', 'coin', P.amber, [val]]];
+  const cw = (w - (grid[0] - 1) * 12) / grid[0]; const ch = (h - (grid[1] - 1) * 8) / grid[1];
+  return parts.map(([k, ic, col, cands], i) => { const px = x + (i % grid[0]) * (cw + 12); const py = y + Math.floor(i / grid[0]) * (ch + 8);
+    const ml = Math.floor((ch - 46) / (o.size * 1.22)) || 1; const text = cands.flatMap((t) => [first(t, 200), phrase(t, o.cap)]).find((t) => t && shows(cw, t, { size: o.size, weight: k === 'value' ? 800 : 400, maxLines: ml })) || '';
+    return `<g data-ig="${k}">${slot(iconDisc(ic, px + 20, py + 20, 20, col), label(px + 50, py + 28, L[k], { size: 20, weight: 800, color: o.ink }))}${textBlock(px, py + 46, cw, text, { size: o.size, weight: k === 'value' ? 800 : 400, color: o.muted, maxLines: ml }).svg}</g>`; }).join('');
+}
 function page(c, orient, concept, draw, o = {}) {
+  const L = { why: EN.info_why, what: EN.info_what, benefit: EN.info_benefit, value: EN.info_value, notCalc: EN.info_not_calc, ...o.labels };
   const { w, h } = SIZE[orient]; const box = BOX[orient]; const land = orient === 'landscape';
   const dark = !!o.dark; const ink = dark ? '#FFFFFF' : P.ink; const muted = dark ? '#C9D3DE' : P.body; const rule = dark ? '#2B3E54' : P.panel2;
   const k = { ink, muted, dark, accent: P.lava };
@@ -79,7 +89,7 @@ function page(c, orient, concept, draw, o = {}) {
     // A title too long for two lines takes up to four (the use case name is never cut) and the problem keeps the line left under it.
     const ts = [38, 32, 28, 24].find((z) => wrap(c.title, 700, z, 800).length <= 2) || 24; const long = wrap(c.title, 700, 24, 800).length > 2;
     const t = textBlock(48, 76, 700, c.title, { size: ts, weight: 800, color: ink, lh: 1.08, maxLines: long ? 4 : 2 }); b += t.svg;
-    const prL = textBlock(48, 76 + t.h + 12, 700, c.problem, { size: 21, color: muted, maxLines: long ? 1 : 2 }); b += prL.svg;
+    const prL = { h: 0 };
     if (c.hero) {
       b += hero(1192, 110, c.hero.value, fitSize(c.hero.value, 84, 400), 'url(#gHot)', 'end');
       if (c.hero.label) b += textBlock(1192, 124, 400, c.hero.label, { size: 22, weight: 700, color: ink, anchor: 'end', maxLines: 1 }).svg;
@@ -89,18 +99,8 @@ function page(c, orient, concept, draw, o = {}) {
     if (!c.hero) { const dy = Math.round((218 - (76 + t.h + 12 + prL.h) - 8) / 2); if (dy > 8) b = b.slice(0, hStart) + `<g transform="translate(0 ${dy})">${b.slice(hStart)}</g>`; }
     b += pic.svg;
     b += `<rect x="40" y="564" width="1160" height="2" fill="${rule}"/>`;
-    const who = whoBlock(48, 572, c, [P.blue, P.lava, P.green], { ph: 90, w: 320, size: 22, ink, muted, accent: P.lava, maxH: h - 572 }); b += who.svg;
-    // The middle of the footer: the picture's own footer, else (no value in the header to carry it) what changes for the person, else nothing.
-    const foot = pic.foot ? pic.foot(500, 580, 410) : '';
-    let mid = hasText(foot) ? foot : '';
-    if (!mid && !c.hero && c.heroNote) mid = slot(icon('target', 500, 583, 24, P.lava, 2) + label(532, 604, 'WHAT CHANGES', { size: 20, weight: 700, color: P.grey, spacing: 1.5 }), textBlock(500, 616, 410, c.heroNote, { size: 22, weight: 700, color: ink, maxLines: 3 }).svg);
-    b += mid;
+    b += fourParts(c, L, 48, 574, 1144, 118, [4, 1], { ink, muted, size: 20, cap: 52 });
     if (o.logo) b += `<image href="${esc(o.logo)}" x="1012" y="4" width="180" height="40" preserveAspectRatio="xMaxYMid meet"/>`;
-    // What is on screen sits at the right; with nothing in the middle it moves in beside who uses it (never an empty middle of the band).
-    const scr = (x, w) => slot(icon('monitor', x, 588, 30, P.lava, 2) + label(x + 40, 611, 'ON SCREEN', { size: 20, weight: 700, color: P.grey, spacing: 1.5 }), textBlock(x, 628, w, screenOf(c, w, 21, !mid && !who.svg), { size: 21, weight: 700, color: ink, maxLines: 2 }).svg);
-    if (mid || !who.svg) b += scr(932, 262);
-    else { const x0 = Math.max(500, who.right + 60); const tb = textBlock(x0, 628, 1192 - x0, screenOf(c, 1192 - x0, 21, false), { size: 21, weight: 700, maxLines: 2 });
-      const bw = Math.max(tb.w, 40 + measure('ON SCREEN', 20, 700) + 15); const x = Math.round(Math.max(x0, Math.min((who.right + 1192 - bw) / 2, who.right + 220))); b += scr(x, 1192 - x); }
   } else {
     const hStart = b.length;
     if (tag) b += pill(64, 60, tag, dark ? P.lava : P.ink, '#fff', 22).svg;
@@ -124,10 +124,8 @@ function page(c, orient, concept, draw, o = {}) {
     b += `<rect x="48" y="574" width="1144" height="2" fill="${rule}"/>`;
     b += pic.svg;
     b += `<rect x="48" y="1524" width="1144" height="2" fill="${rule}"/>`;
-    const who = whoBlock(64, 1548, c, [P.blue, P.lava, P.green], { ph: 130, w: 400, size: 28, ink, muted, accent: P.lava, maxH: h - 1548 - 24 }); b += who.svg;
-    const sw = o.logo ? 250 : 496;
-    b += slot(icon('monitor', 680, 1572, 34, P.lava, 2) + label(724, 1598, 'ON SCREEN', { size: 22, weight: 700, color: P.grey, spacing: 1.5 }), textBlock(680, 1620, sw, screenOf(c, sw, 26, !who.svg), { size: 26, weight: 700, color: ink, maxLines: 2 }).svg);
-    if (o.logo) b += `<image href="${esc(o.logo)}" x="956" y="1566" width="220" height="110" preserveAspectRatio="xMaxYMid meet"/>`;
+    b += fourParts(c, L, 64, 1544, 1112, 200, [2, 2], { ink, muted, size: 24, cap: 110 });
+    if (o.logo) b += `<image href="${esc(o.logo)}" x="1000" y="40" width="176" height="60" preserveAspectRatio="xMaxYMid meet"/>`;
   }
   return frame(concept, orient, w, h, '', b, { uc: c.no, concept, bg: dark ? P.ink : '#FBF9F6' });
 }
@@ -544,6 +542,6 @@ export const RENDER = { journey, cycle: cycleConcept, isometric, pictogram, befo
 // One concept drawn for one content (contentFor) in one orientation.
 export function drawConcept(concept, c, orient = 'landscape', o = {}) {
   const fn = RENDER[concept] || RENDER.isometric; const id = RENDER[concept] ? concept : 'isometric';
-  const svg = page(c, orient === 'portrait' ? 'portrait' : 'landscape', id, fn, { logo: o.logo, dark: id === 'network' });
+  const svg = page(c, orient === 'portrait' ? 'portrait' : 'landscape', id, fn, { logo: o.logo, labels: o.labels, dark: id === 'network' });
   drawConcept.empty = page.empty; return svg;
 }
