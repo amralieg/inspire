@@ -1,14 +1,12 @@
 // REQ-585 8: one warning per picked catalog or schema whose name looks dev. The pick is kept; the warning only advises production data.
-import { devWarningText, looksDev } from '../../lib/devNames';
+import { devWarningLines } from '../../lib/devNames';
 
 export default function DevWarnings({ picks }) {
-  const dev = picks.filter((p) => looksDev(p.name));
-  if (!dev.length) return null;
+  const lines = devWarningLines(picks);
+  if (!lines.length) return null;
   return (
-    <ul className="space-y-1">
-      {dev.map((p) => (
-        <li key={`${p.kind}:${p.name}`} data-wiz-dev-warning="" role="status" className="text-sm text-warning-fg">{devWarningText(p.kind, p.name)}</li>
-      ))}
+    <ul className="mt-3 space-y-1">
+      {lines.map((line) => <li key={line} data-wiz-dev-warning="" role="status" className="text-sm text-warning-fg">{line}</li>)}
     </ul>
   );
 }

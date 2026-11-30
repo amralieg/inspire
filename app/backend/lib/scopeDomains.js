@@ -22,14 +22,14 @@ function messages(business, chunk, keep, add) {
   const system = [
     'You group Unity Catalog tables into business domains and subdomains. You see table names and comments only, never data rows.',
     `Rules: ${ruleText('domain')} ${ruleText('subdomain')} Between ${count.min} and ${count.max} domains, at most ${perDomain.max} subdomains per domain.`,
-    'Name domains and subdomains with business terms, never technical ones. Put each table in exactly one subdomain. Use only table names from the list.',
+    'Name domains and subdomains with business terms, never technical ones. Put each table in exactly one subdomain. Refer to each table by its number from the list, never by its name.',
     keep.length ? `Keep these domains and use them when a table fits: ${keep.join(', ')}.` : '',
     add.length ? `The person asked for these domains. Each must appear and receive the tables that belong to it: ${add.join(', ')}.` : '',
     'Answer with JSON only, no other text, in this shape:',
-    '{"domains":[{"name":"Domain","closest":"another domain it is most related to","subdomains":[{"name":"Two Words","tables":["catalog.schema.table"]}]}]}',
+    '{"domains":[{"name":"Domain","closest":"another domain it is most related to","subdomains":[{"name":"Two Words","tables":[1,2]}]}]}',
   ].filter(Boolean).join('\n');
-  const lines = chunk.map((t) => `${t.name} | ${t.comment.slice(0, COMMENT_MAX)}`);
-  return [{ role: 'system', content: system }, { role: 'user', content: `Business: ${business}\n\nTables (name | comment):\n${lines.join('\n')}` }];
+  const lines = chunk.map((t, i) => `${i + 1} | ${t.name} | ${t.comment.slice(0, COMMENT_MAX)}`);
+  return [{ role: 'system', content: system }, { role: 'user', content: `Business: ${business}\n\nTables (number | name | comment):\n${lines.join('\n')}` }];
 }
 
 // The ONE model call of the scope routes (domains/propose and usecases/assign): asks the model, parses the JSON object it answers with.
@@ -111,7 +111,11 @@ async function propose(deps, req) {
   const parts = [];
   for (let i = 0; i < tables.length; i += PROMPT_TABLE_MAX) {
     const seen = new Set([...keepNames, ...parts.flatMap((p) => p.domains.map((d) => text(d && d.name)))].filter(Boolean));
-    parts.push(await askJson(deps, req, messages(business, tables.slice(i, i + PROMPT_TABLE_MAX), [...seen].filter((n) => !add.includes(n)), add), MODEL_TOKENS, 'domains', 'domains'));
+    const chunk = tables.slice(i, i + PROMPT_TABLE_MAX);
+    const part = await askJson(deps, req, messages(business, chunk, [...seen].filter((n) => !add.includes(n)), add), MODEL_TOKENS, 'domains', 'domains');
+    // The model answers with the list numbers (a full three-part name per table overran its output limit); a number becomes its table name.
+    for (const d of part.domains) for (const s of (d && Array.isArray(d.subdomains) ? d.subdomains : [])) if (s && Array.isArray(s.tables)) s.tables = s.tables.map((t) => (chunk[Number(t) - 1] || { name: t }).name);
+    parts.push(part);
   }
   return { domains: settle(parts, real, keepNames) };
 }

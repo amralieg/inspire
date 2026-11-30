@@ -94,3 +94,6 @@ export function restoredRelationshipList(value) {
   }
   return kept;
 }
+
+// A link side as the person reads it: table.column; the full catalog.schema.table.column stays in the title.
+export const linkLabel = (side) => `${String(side.table).split('.').pop()}.${side.column}`;
