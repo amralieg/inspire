@@ -114,3 +114,15 @@ test('RC2-W1-02: a 90+ character catalog name is cut with an ellipsis and a titl
     await step.getByText('sales', { exact: true }).waitFor({ timeout: 15000 });
   } finally { await ui.close(); }
 });
+
+test('RC2-W1-02b: with checkboxes, a locked catalog row and an accessible one have their icon at the same left edge (must-fail on the base)', async () => {
+  const ui = await openUi('wizStep', {}, '&step=find', { mount: world(), ...withDraft({ catalogs: [] }) });
+  const { page } = ui;
+  try {
+    const step = page.locator('[data-wiz-step="find"]');
+    await step.getByRole('table').waitFor({ timeout: 15000 });
+    const x = async (name) => (await step.locator(`tr[data-grid-row="${name}"] svg`).first().boundingBox()).x;
+    const [ok, locked] = [await x('alpha'), await x('locked')];
+    assert.ok(Math.abs(ok - locked) <= 1, `accessible icon at ${ok}, locked icon at ${locked}`);
+  } finally { await ui.close(); }
+});
