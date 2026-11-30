@@ -77,3 +77,36 @@ test('REQ-593 W6: the choose flow Data step shows the table-count guidance above
     await until(async () => (await warn.count()) === 0, 'back to ten: the guidance is gone', 10000);
   } finally { await ui.close(); }
 });
+
+test('RC5-DIS-08: a catalog pick and a schema pick expand to their tables in Data Management and Relationships (must-fail on df9d1e961)', async () => {
+  const names = ['orders', 'customers', 'items'];
+  const state = { ...EMPTY, catalogs: ['main', 'other'], schemas: { main: ['s'], other: ['p'] }, tables: { 'main.s': names, 'other.p': names }, columnsByTable: {}, statements: {}, primaryKeys: [] };
+  for (const [pick, kind] of [['main', 'catalog'], ['other.p', 'schema']]) {
+    const ui = await openUi('choose', state, '', { mount: (app) => { app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'main', schemas: 1, tables: 3 }, { name: 'other', schemas: 1, tables: 3 }] })); } });
+    const { page } = ui;
+    try {
+      await page.locator('[data-start-new]').first().click();
+      const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
+      await dialog.waitFor({ timeout: 15000 });
+      await dialog.locator('[data-wiz-path="discover"]').click();
+      await next(dialog).click();
+      await dialog.locator('[data-wiz-step="kind"] [data-wiz-kind="choose"]').click();
+      await next(dialog).click();
+      await dialog.locator('[data-wiz-step="business"]').getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Example Co');
+      await next(dialog).click();
+      const data = dialog.locator('[data-wiz-step="data"]');
+      if (kind === 'schema') { await data.getByRole('button', { name: 'Expand other', exact: true }).click(); }
+      await data.getByRole('checkbox', { name: pick, exact: true }).check();
+      await until(async () => !(await next(dialog).isDisabled()), 'Next is on once a pick is ticked', 15000);
+      for (let i = 0; i < 6 && !(await dialog.locator('[data-wiz-more-settings]').count()); i += 1) await next(dialog).click();
+      await dialog.locator('[data-wiz-more-settings]').click();
+      await dialog.getByRole('button', { name: /Data Management \(optional\)/ }).click();
+      const dm = dialog.locator('[data-data-management]');
+      await dm.waitFor({ timeout: 15000 });
+      await until(async () => (await dm.locator('[data-list="source"]').getByRole('button').count()) === 3, `${kind} pick: three sources`, 15000);
+      assert.equal(await dm.locator('[data-list="target"]').getByRole('button').count(), 3, `${kind} pick: three targets`);
+      assert.equal(await dm.locator('[data-data-filters-empty]').count(), 0, `${kind} pick: not "Pick tables above"`);
+      assert.ok(await dm.getByPlaceholder(/column/i).count() > 0, `${kind} pick: the column search shows`);
+    } finally { await ui.close(); }
+  }
+});
