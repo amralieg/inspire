@@ -1,28 +1,19 @@
-const { allowTemplates, allowText, maskPrivate, nameLabels } = require('./redact');
+const { maskPrivate, nameLabels } = require('./redact');
 const IMPLEMENT_OUTPUT_LABELS = require('./implementOutputLabels.json');
 const { parseExactJson } = require('./exactJson');
-const { MVP_PHASE_WORDS, MVP_REPAIR_PHASE, MVP_WORKING_TEXTS, mvpFailureOf, mvpStages } = require('../../frontend/src/lib/mvpProgress.js');
+const { MVP_REPAIR_PHASE, mvpFailureOf, mvpStages } = require('../../frontend/src/lib/mvpProgress.js');
 const { statusWarnings } = require('../../frontend/src/lib/implementControl.js');
 const { splitTechnical } = require('../../frontend/src/lib/plainText.js');
 const STEP_LIMIT = 200;
 const FEED_NOTE_LIMIT = 60;
 const HISTORY_LIMIT = 10;
 const ISSUE_ERROR_LIMIT = 600;
+const TEXT_LIMIT = 2000;
 const STEP_FIELDS = ['phase', 'round', 'rounds', 'attempt', 'attempts', 'repair', 'terminal', 'failure', 'spec_version', 'status', 'error_code', 'error_class', 'code', 'sqlstate'];
 const STEP_NUMBER_FIELDS = new Set(['round', 'rounds', 'attempt', 'attempts', 'spec_version']);
-const STEP_TEXT_FIELDS = ['error', 'reason', 'why'];
-const AGENT_TEMPLATES = [
-  'Inspire has started {phase}', 'Inspire has completed {phase}', 'Inspire has completed {phase} with caution', 'Inspire needs attention while {phase}',
-  'Inspire is working on {phase}', 'In progress: {phase}', 'Completed: {phase}', 'Needs attention: {phase}', 'Completed with caution: {phase}',
-  'In progress', 'Completed', 'Needs attention', 'Completed with caution', 'Progress update', 'Inspire is processing your request',
-  'Inspire has started processing', 'Inspire has completed processing', 'Inspire has completed with caution', 'Inspire needs attention',
-  'Inspire pipeline started', 'Inspire pipeline completed', 'Inspire pipeline needs attention',
-  'Genie build round {n} of up to {n}', '{phase}: Genie round {n} of up to {n}', 'superseded by spec version {n} before it ran',
-  'Alert: creating it', 'uninstalling everything this use case built', '{phase} vibe not done',
-];
+const STEP_TEXT_FIELDS = ['error', 'error_message', 'exception', 'reason', 'why', 'stack', 'traceback', 'trace'];
 const ENUM_WORD = /^(?:[A-Z][A-Z0-9_]*(?:\.[A-Z0-9_]+)*|[a-z][a-z0-9_]*)$/;
 const ID_WORD = /^[A-Za-z0-9_-]{1,40}$/;
-const TEXT = '<text>';
 const COLUMN_KEY = /(?:^|_)(?:column|columns|col|cols|field|fields|measure|dimension|dimensions|group_by|order_by|partition_by)$/i;
 const TABLE_KEY = /(?:^|_)(?:table|tables|view|views|source|sources|result_table)$/i;
 const VALUE_KEY = /^(?:value|values|samples?|sample_values|examples?|top_values|distinct_values|min|max|target|targets|default|defaults)$/i;
@@ -129,8 +120,8 @@ function plainError(status, stage) {
     || (status.stalled && status.stalled.reason)
     || (latest.status === 'failed' ? latest.status_message : '')
     || '';
-  const { plain, details } = splitTechnical(raw);
-  return { plain, codes: [...new Set(details.filter((d) => ERROR_CODE.test(d)))] };
+  const { details } = splitTechnical(raw);
+  return { plain: raw, codes: [...new Set(details.filter((d) => ERROR_CODE.test(d)))] };
 }
 
 function buildDiagnostics(status, ctx = {}) {
@@ -138,15 +129,10 @@ function buildDiagnostics(status, ctx = {}) {
   const known = harvestNames(status, ctx);
   const masked = (text) => maskPrivate(str(text).replace(/\s+/g, ' ').trim(), { label, known, hosts: [ctx.host] });
   const useCase = ID_WORD.test(str(ctx.useCaseId)) ? str(ctx.useCaseId) : '';
-  const templates = allowTemplates([...AGENT_TEMPLATES, ...MVP_WORKING_TEXTS], [...MVP_PHASE_WORDS, useCase]);
-  const prose = (text) => allowText(masked(text), templates);
-  const word = (value) => {
-    const v = str(value).trim();
-    if (!v) return '';
-    return ENUM_WORD.test(v) && v.length <= 64 ? v : allowText(v, templates) === v ? v : TEXT;
-  };
-  const time = (value) => (/^[0-9][0-9TZ:.+ -]*$/.test(str(value).trim()) ? str(value).trim() : (str(value).trim() ? TEXT : ''));
-  const num = (value) => (/^\d+(?:\.\d+)?$/.test(str(value).trim()) ? str(value).trim() : TEXT);
+  const prose = (text) => masked(text).slice(0, TEXT_LIMIT);
+  const word = (value) => (ENUM_WORD.test(str(value).trim()) ? str(value).trim() : prose(value));
+  const time = prose;
+  const num = prose;
   const latest = status.latest || null;
   const stamp = ctx.stamp || {};
   const now = lastMoment(status);
@@ -297,13 +283,13 @@ function buildDiagnostics(status, ctx = {}) {
     '',
     'What I did before it happened:',
     '',
+    'Full technical report (paste it below):',
+    '',
   ].join('\n');
-  const id = useCase || 'build';
   return {
     text,
-    filename: `inspire-diagnostics-${id}${latest ? `-v${num(latest.spec_version)}` : ''}.txt`,
     issue: { title, body },
   };
 }
 
-module.exports = { AGENT_TEMPLATES, buildDiagnostics, cloudOf, harvestNames };
+module.exports = { buildDiagnostics, cloudOf, harvestNames };

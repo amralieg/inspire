@@ -3,7 +3,6 @@ import { displayId, sameUseCaseId } from '../../../shared/useCaseId.mjs';
 import Button from '../components/ui/Button';
 import UiPageHeader from '../components/ui/PageHeader';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { newIssueUrl } from '../lib/issues';
 import { FRAME } from '../lib/layout';
 import {
   AlertTriangle, AppWindow, ArrowRight, BellRing, CheckCircle2, ChevronDown, CircleDashed, ExternalLink, Hammer, History, LayoutDashboard, Loader2,
@@ -13,7 +12,7 @@ import {
   statusChip, statusReason, statusDetails, nextSpecFrom, retryableOutputs, lostTables, lostTablesText, genieQuestions, appStatusRows, editedNotebook,
   runProfileText, runStopped, cancelledByUser, versionActive, historyStatus, implementGroups, notebookRunEnded, notebookStatus, START_MVP_LABEL, IMPLEMENT_ACTIVE_STATUSES, IMPLEMENT_UNINSTALLED,
   vibesPreview, canBuildAgain, buildAgainChanges, buildAgainHint, resultTableMoveNote, IMPLEMENT_DONE_STATUSES, builtVersion, vibePreviousChoices, liveVersionForVibes, appVersionLines,
-  vibesProblems, OPEN_ALL_SETTINGS, VIBE_FEATURES_LABEL, CHANGE_CHOICES_LABEL, DATA_STOP_HINT, dataStopped, shownStatusMessage,
+  vibesProblems, VIBE_FEATURES_LABEL, CHANGE_CHOICES_LABEL, DATA_STOP_HINT, dataStopped, shownStatusMessage,
   swapParts,
   failureChoices, stoppedChoices, genieNotebookRequest, FAILURE_CHOICES_HEADING, FAILURE_ROUNDS_HEADING, TERMINAL_STOP_HINT, TERMINAL_NEEDS_CHANGE,
   unreliableHold, olderBuildNote, appReadsName, UNRELIABLE_REBUILD_NOTE, isAppUpdate, APP_UPDATED_TEXT, appReadsOf, appObjectsOf, appReadsChoices, appReadsText, appReadsOwners, viewerRows, tableRows, APP_READS_HEADING, APP_READS_CLEARED, protectionStopOf, protectionChoices, abacGrantText, grantGapPermissions, grantFailurePermissions, liveSourceNow, liveProtection, liveReads,
@@ -1095,7 +1094,6 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
   const stages = useMemo(() => mvpStages(stepsNow, latest, { now, stalled }), [stepsNow, latest, now, stalled]);
   const diagnostics = useBuildDiagnostics({
     apiFetch, query: `${qBase}&use_case_id=${encodeURIComponent(useCaseId)}`, enabled: built && !readOnly,
-    refreshKey: `${latest?.spec_version ?? ''}|${latest?.status ?? ''}|${stages.map((s) => s.state).join(',')}`,
   });
   const repair = useMemo(() => mvpRepairOf(stepsNow, latest), [stepsNow, latest]);
   const plan = useMemo(() => versionPlan(stepsNow, latest), [stepsNow, latest]);
@@ -1381,7 +1379,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
   const userCancel = cancelledByUser(latest);
   const choicesNow = protection ? protectionChoices(protection)
     : buildAgain && !dataStop && latest?.status === 'failed' && !userCancel ? (stopped
-      ? stoppedChoices(latest, { notebookUrl: notebook?.href || '', issueUrl: newIssueUrl })
+      ? stoppedChoices({ notebookUrl: notebook?.href || '' })
       : failureChoices(latest, { technique: fieldOf(item.uc || {}, 'Analytics Technique', 'analytics_technique'), notebookUrl: notebook?.href || '' })) : [];
   const writeNotebook = async () => {
     setWritingNotebook(true);
@@ -1436,7 +1434,6 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
       }
       return undefined;
     }
-    if (choice.id === 'scope') return openSettings();
     if (protection && choice.id === 'check') return recheckSources();
     if (protection && choice.id === 'grant') return grantSourceRead();
     if (protection && choice.id === 'access') return onEdit?.({ step: 'app_access' }, live);
@@ -1503,7 +1500,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
           )}
           {onEdit && (
             <Button type="button" size="sm" variant={buildAgain ? 'secondary' : 'primary'} onClick={openSettings}>
-              <Settings2 size={14} /> {OPEN_ALL_SETTINGS}
+              <Settings2 size={14} /> Change choices
             </Button>
           )}
           {buildRunUrl && (
