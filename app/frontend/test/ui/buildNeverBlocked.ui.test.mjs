@@ -1,5 +1,4 @@
-// REQ-483 (FX-78): a Build is never disabled by app read access. Tables the person owns are granted with their permissions
-// (green line, no "Send this to"); tables owned by someone else show the grant as a warning, owners named once.
+// REQ-483 (FX-78) + RC5-BLD-04: a Build is never disabled by app read access; a table the App cannot read only shows the warning.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BUILD_IT, closeBrowser, expandBuild, idle, openUi, toSummary, until } from './uiSupport.mjs';
@@ -11,7 +10,6 @@ test.after(closeBrowser);
 
 const ME = { me: { userName: ['owner', 'example.com'].join('@'), displayName: 'Owner' } };
 const GRANT = 'GRANT MANAGE ON TABLE `main`.`s`.`orders` TO `inspire-sp`';
-const GRANT_B = 'GRANT MANAGE ON TABLE `main`.`s`.`returns` TO `inspire-sp`';
 const BY_YOU = { tables: ['main.s.orders'], grant: [GRANT], text: 'When the build starts, Inspire uses your permissions to let the App it makes read main.s.orders' };
 
 async function open({ reads, byYou }) {
@@ -49,40 +47,30 @@ test('no source the App cannot read: Build is on, no "Send this to", no grant li
   } finally { await ui.close(); }
 });
 
-test('SEC-01 W1: a stale app_reads_by_you never covers a blocking table: Build stays off and the request shows', async () => {
-  const reads = { tables: [{ table: 'main.s.orders', owner: 'owner@example.com' }], owners: ['owner@example.com'], text: 'Inspire cannot share main.s.orders', blocking: true, grant: [GRANT] };
-  const { ui, page, submits } = await open({ reads, byYou: BY_YOU });
+test('RC5-BLD-04: a stale app_reads_by_you never covers a table the App cannot read: the warning shows and Build stays on', async () => {
+  const reads = { tables: [{ table: 'main.s.orders', owner: 'owner@example.com' }], text: 'Inspire cannot share main.s.orders' };
+  const { ui, page } = await open({ reads, byYou: BY_YOU });
   try {
-    await page.locator('[data-app-reads-blocking]').waitFor({ timeout: 15000 });
+    await page.getByRole('note', { name: 'Data the new App cannot read' }).waitFor({ timeout: 15000 });
     assert.equal(await page.locator('[data-app-reads-by-you]').count(), 0);
-    assert.equal(await page.getByRole('button', { name: BUILD_IT, exact: true }).isDisabled(), true);
-    assert.equal(submits.length, 0, 'nothing posts into the backend refusal');
+    assert.equal(await page.locator('[data-app-reads-blocking]').count(), 0);
+    assert.equal(await page.getByRole('button', { name: BUILD_IT, exact: true }).isDisabled(), false);
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
 
-test('a table owned by someone else: Build stays off, the grant SQL shows once, the owner is named once', async () => {
-  const reads = {
-    tables: [{ table: 'main.s.returns', owner: 'data-eng' }, { table: 'main.s.refunds', owner: 'data-eng' }],
-    owners: ['data-eng', 'data-eng'], text: 'Inspire cannot share main.s.returns', blocking: true, grant: [GRANT_B],
-  };
-  const { ui, page, submits } = await open({ reads });
+test('RC5-BLD-04: a table owned by someone else: the warning shows once, no GRANT box, Build stays on', async () => {
+  const reads = { tables: [{ table: 'main.s.returns', owner: 'data-eng' }, { table: 'main.s.refunds', owner: 'data-eng' }], text: 'Inspire cannot share main.s.returns' };
+  const { ui, page } = await open({ reads });
   try {
-    const box = page.locator('[data-app-reads-grant]');
-    await box.waitFor({ timeout: 15000 });
-    assert.equal(await box.count(), 1);
-    assert.equal((await page.locator('body').innerText()).split(GRANT_B).length - 1, 1, 'the grant SQL shows once');
-    const area = page.locator('[data-app-reads-blocking]');
-    const said = await area.innerText();
-    assert.equal(said.split('data-eng').length - 1, 1, 'the owner is named once');
-    assert.match(said, /Build waits until the App can read this data/);
-    assert.equal(await page.getByRole('button', { name: BUILD_IT, exact: true }).isDisabled(), true, 'Build stays off for tables someone else owns');
-    assert.equal(submits.length, 0, 'nothing posts into the backend refusal');
+    await page.getByRole('note', { name: 'Data the new App cannot read' }).waitFor({ timeout: 15000 });
+    assert.equal(await page.locator('[data-app-reads-grant]').count(), 0);
+    assert.equal(await page.locator('[data-app-reads-blocking]').count(), 0);
+    assert.equal(await page.getByRole('button', { name: BUILD_IT, exact: true }).isDisabled(), false, 'Build stays on for tables someone else owns');
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
 
-// REQ-593 (a/e): the build answers waiting_for_access: the page lists the tables with owners, offers Request Access (the one existing bar), and Try again posts the build again.
 test('REQ-593: a build that waits for access lists the tables and owners, offers Request Access, and Try again re-submits', async () => {
   const { ui, page, submits } = await open({});
   const waiting = { waiting_for_access: true, status: 'waiting for access', tables: [{ table: 'main.s.orders', owner: 'data-eng' }, { table: 'main.s.returns', owner: 'finance-ops' }] };
