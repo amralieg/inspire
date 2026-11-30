@@ -52,3 +52,21 @@ for (const width of [1280, 1440]) {
     }
   });
 }
+
+// RC5-VAL-01 T-593-C4-01: a row with no measured value keeps its Calculate button and shows the reason the run recorded for it.
+test('RC5-VAL-01: a row whose value was not measured shows its recorded reason beside the Calculate button', async () => {
+  const WHY = 'Value not measured yet: measure the total of order_amount over a time window.';
+  const rows = () => ({ ...REVIEW_RESULTS, domains: REVIEW_RESULTS.domains.map((d) => ({ ...d, use_cases: d.use_cases.map((uc) => (uc.No === 'N01-U01'
+    ? { ...uc, 'Value Estimate': { status: 'not measured yet', text: WHY }, value_estimate_text: WHY } : uc)) })) });
+  const ui = await openUi('results', { ...REVIEW_STATE, results: rows() }, '', { mount });
+  const { page } = ui;
+  try {
+    const list = page.getByRole('region', { name: 'Use case list' });
+    await list.locator('[data-use-case-row]').first().waitFor();
+    const row = list.locator('[data-use-case-row]').first();
+    await row.locator('[data-value-calculate]').waitFor();
+    assert.match(await row.locator('[data-value-reason]').innerText(), /Value not measured/);
+  } finally {
+    await ui.close();
+  }
+});
