@@ -187,3 +187,12 @@ def test_a_measured_value_from_a_column_rate_says_it_was_converted_with_that_col
     estimate = _estimate(ns, make_uc("N01-U01", KPIs=[_kpi(ns)], use_case_kind="forecast"))
     assert estimate["status"] == "measured"
     assert "converted with the rate in fx_rate" in estimate["short"], estimate["short"]
+
+
+def test_rc1_w6_02_measured_text_never_shows_a_three_part_table_name(ns):
+    """RC1-W6-02 / T-TXT-03: the measured value text names the table by its own name, never catalog.schema.table."""
+    kpi = _kpi(ns)
+    kpi["table"] = "demo_catalog._inspire.tpcds__store_sales"
+    text = ns["_inspire_measured_text"](kpi, 29589.0, kpi["baseline"], "USD")
+    assert "demo_catalog." not in text and "._inspire." not in text, text
+    assert "tpcds__store_sales" in text or "store sales" in text.lower(), text
