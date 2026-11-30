@@ -123,8 +123,8 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     const message = I.appUnreadableMessage(offer, job);
     // REQ-131, REQ-260: the exact GRANT statements travel as the Permission Required entry the App raises; the prose names the dialog
     const permissions = offer.grants.length ? [permissionRequired({ statements: offer.grants, principal: who.id, wholeCatalogs: scope.wholeCatalogs || [],
-      why: 'Inspire reads these source tables as the App, the same for every person.' })] : [];
-    const opener = policyLost.length ? `${I.abacUnreadableSentence(who.name || who.id, { app: true })}. ${message.charAt(0).toUpperCase()}${message.slice(1)}` : message;
+      why: scope.readToken ? 'Discover reads these source tables as you, and you cannot read them yet.' : 'Inspire reads these source tables as the App, the same for every person.' })] : [];
+    const opener = policyLost.length ? `${I.abacUnreadableSentence(who.name || who.id, { app: true, person: !!scope.readToken })}. ${message.charAt(0).toUpperCase()}${message.slice(1)}` : message;
     const text = opener + (builtIn.length ? `. ${I.builtInSampleMessage(builtIn)}` : '');
     // A table the App cannot read that a grant can cover is an offer, not a missing table (REQ-418: the App's own read decides).
     return { missing: lost.filter((m) => !shareable.includes(m.table)), policied, app_unreadable: { ...offer, permissions, builtin: builtIn, text } };
