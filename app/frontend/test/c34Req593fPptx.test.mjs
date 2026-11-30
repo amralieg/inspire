@@ -7,6 +7,7 @@ import { buildAgentPptx } from '../src/lib/docgen/agentPptx.js';
 import { agentPdfPages } from '../src/lib/docgen/agentPdf.js';
 import disclaimer from '../../backend/lib/valueDisclaimer.json' with { type: 'json' };
 
+import { moneyText } from '../src/lib/valueWizard.js';
 import { displayId } from '../../shared/useCaseId.mjs';
 // The same 2-domain fixture as c25AgentPdf.test.mjs.
 const full = (id, domain, sub, name, extra = {}) => ({
@@ -72,10 +73,11 @@ test('(a) the info parts are Problem/Opportunity, Solution, Benefits: no "Why we
   }
 });
 
-test('(b) the business value disclaimer is on exactly one slide, right after the value slide', () => {
+test('(b) RC2-W4-04: ONE disclaimer slide carries the business value sentence, like the PDF section', () => {
   const at = slides.map((s, i) => (norm(s.runs.join(' ')).includes(norm(disclaimer.full)) ? i : -1)).filter((i) => i >= 0);
   assert.equal(at.length, 1, `the disclaimer text is on ${at.length} slides`);
-  assert.equal(slides[at[0] - 1].kind, 'value', 'it follows the value slide');
+  assert.equal(slides[at[0]].kind, 'disclaimer', 'it is the general disclaimer slide');
+  assert.equal(slides.filter((s) => /disclaimer/.test(s.kind)).length, 1, 'one disclaimer slide only');
 });
 
 test('(c) every use case has its details slide, with the PDF card fields, in the PDF order (domain order, then rank)', () => {
@@ -91,9 +93,9 @@ test('(c) every use case has its details slide, with the PDF card fields, in the
 });
 
 test('(d) the PPTX sections come in the PDF order', () => {
-  const PDF_OF = { summary: 'exec', top_index: 'portfolio', uc_info: 'cards', uc_card: 'cards', uc_detail: 'cards', uc_story: 'story', value_disclaimer: 'value', glossary: 'methodology', domains_list: 'domainslist' };
+  const PDF_OF = { summary: 'exec', top_index: 'portfolio', uc_info: 'cards', uc_card: 'cards', uc_detail: 'cards', uc_story: 'story', glossary: 'methodology', domains_list: 'domainslist' };
   const first = (kinds) => kinds.filter((k, i) => kinds.indexOf(k) === i);
-  const pdf = first(agentPdfPages(ARGS).map((p) => p.kind)).filter((k) => k !== 'infographic');
+  const pdf = first(agentPdfPages(ARGS).map((p) => p.kind));
   const pptx = first(slides.map((s) => PDF_OF[s.kind] || s.kind));
   assert.deepEqual(pptx, pdf);
 });
@@ -137,4 +139,42 @@ test('(p3b) the Value by year bars print the currency and the K/M/B unit of the 
 });
 test('(p4) no uc_story and no uc_detail slide', () => {
   assert.ok(!slides.some((s) => s.kind === 'uc_story' || s.kind === 'uc_detail'));
+});
+
+test('(e) RC2-W4-07: strategy prose never says Genie Code', async () => {
+  const { purposeParas } = await import('../src/lib/docgen/storyParts.js');
+  const { buildAgentModel } = await import('../src/lib/docgen/agentModel.js');
+  const txt = purposeParas(buildAgentModel(ARGS)).join(' ');
+  assert.doesNotMatch(txt, /Genie Code/i);
+  assert.match(txt, /Databricks AI/);
+  const { AGENT_EN, LOCALES } = await import('../src/lib/docgen/agentModel.js');
+  for (const [k, v] of [...Object.entries(AGENT_EN), ...Object.entries(LOCALES)]) assert.doesNotMatch(String(v), /Genie Code/i, k);
+});
+test('(f) RC2-W4-04: the deck ends with the At a glance infographic before the closing slide, like the PDF', () => {
+  assert.equal(slides.at(-1).kind, 'closing');
+  assert.equal(slides.at(-2).kind, 'infographic');
+});
+test('(g) RC2-W4-05: the value story keeps its decimal amount ($1.2M a year), as the tile prints it', async () => {
+  const v = { ...VALUES, 'N01-U01': { ...VALUES['N01-U01'], story: '$1.2M a year, mostly from Waste (70%).' } };
+  const sl = await slidesOf(await buildAgentPptx({ ...ARGS, values: v }));
+  const t = sl.find((s) => s.kind === 'uc_info' && s.key === 'AI01-UC01').text;
+  assert.match(t, /Value story: \n\$1\.2M a year, mostly from Waste/);
+  assert.doesNotMatch(t, /\n2M a year/);
+});
+test('(h) RC2-W4-05: bar labels are text boxes, one line each', async () => {
+  const amount = 108933.33; // year 3 reads $326.8K, a seven-character label
+  const Y2 = [1, 2, 3].map((k) => ({ year: k, low: amount * k, likely: amount * k, high: amount * k }));
+  const b = await buildAgentPptx({ ...ARGS, values: { 'N01-U01': { ...VALUES['N01-U01'], amount, yearly: Y2 } } });
+  const sl = await slidesOf(b); const zip = await JSZip.loadAsync(b);
+  const i = sl.findIndex((x) => x.kind === 'uc_info' && x.key === 'AI01-UC01') + 1;
+  const rels = await zip.file(`ppt/slides/_rels/slide${i}.xml.rels`).async('string');
+  const xml = await zip.file(`ppt/charts/${/charts\/(chart\d+\.xml)/.exec(rels)[1]}`).async('string');
+  const labels = sl[i - 1].names.filter((n) => n.startsWith('bar-label:'));
+  assert.deepEqual(labels.map((n) => n.slice(10)), ['$108.9K', '$217.9K', '$326.8K'], 'one label per bar, the table text');
+  assert.doesNotMatch(xml, /<c:showVal val="1"/, 'the chart itself prints no wrapping labels');
+  const sx = await zip.file(`ppt/slides/slide${i}.xml`).async('string');
+  for (const n of labels) { // each box is wide enough for its text at 14 pt bold: 0.14 in a character
+    const cx = new RegExp(`name="${n.replace('$', '\\$')}"[\\s\\S]*?<a:ext cx="(\\d+)"`).exec(sx)[1];
+    assert.ok(Number(cx) / 914400 >= (n.length - 10) * 0.14, `${n} box is ${(Number(cx) / 914400).toFixed(2)} in`);
+  }
 });

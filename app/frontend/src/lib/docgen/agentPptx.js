@@ -14,7 +14,7 @@ const FONT = 'DM Sans'; const INK = '14263A'; // the template master (~/claude/t
 const ICONS = ['gear6', 'lightningBolt', 'upArrow', 'diamond', 'star5', 'cloud', 'heart', 'sun'];
 const W_ = (t, n) => { // about n words, ending where a sentence or clause ends: whole sentences up to n words; a longer first sentence stops before its last clause word (, ; : that which so) within n words, with a full stop
   const out = []; let used = 0;
-  for (const sent of String(t ?? '').trim().replace(/\s+/g, ' ').match(/[^.!?]+(?:[.!?]+(?=\s|$)|$)/g) || []) {
+  for (const sent of String(t ?? '').trim().replace(/\s+/g, ' ').match(/(?:[^.!?]|[.!?](?!\s|$))+(?:[.!?]+(?=\s|$)|$)/g) || []) {
     const q = sent.trim(); const c = q.split(' ').length;
     if (out.length && used + c > n) break;
     if (!out.length && c > n) {
@@ -337,9 +337,15 @@ function useCaseSlide(d, m, v) {
     const cur = /^[^\d]*/.exec(String(proj[0].likely))[0].trim(); const unit = { 1e3: 'K', 1e6: 'M', 1e9: 'B', 1: '' }[div];
     const labels = proj.map((q) => T('value_year_n', { n: q.year })); const values = nums.map((n) => Math.round((n / div) * 100) / 100);
     s.addChart(d.pptx.charts.BAR, [{ name: T('value_likely'), labels: d.rtl ? [...labels].reverse() : labels, values: d.rtl ? [...values].reverse() : values }], {
-      x: d.mx(cx + 0.1, cw - 0.2), y: BY + 0.33, w: cw - 0.2, h: BH - 0.38, barDir: 'col', barGapWidthPct: 25, chartColors: [C.teal], showLegend: false,
+      x: d.mx(cx + 0.1, cw - 0.2), y: BY + 0.33, w: cw - 0.2, h: BH - 0.38, barDir: 'col', barGapWidthPct: 25, layout: { x: 0.03, y: 0.02, w: 0.94, h: 0.78 }, valAxisMinVal: 0, valAxisMaxVal: Math.max(...values) * 1.3, chartColors: [C.teal], showLegend: false,
       catAxisLabelFontSize: S.body, catAxisLabelColor: C.body, valAxisHidden: true, valGridLine: { style: 'none' }, catGridLine: { style: 'none' },
-      showValue: true, dataLabelFontSize: S.body, dataLabelFontBold: true, dataLabelColor: C.ink, dataLabelFormatCode: `${cur ? `"${cur}"` : ''}${values.every(Number.isInteger) ? '0' : '0.0'}${unit ? `"${unit}"` : ''}`, dataLabelPosition: 'outEnd' });
+      showValue: false, dataLabelFontSize: S.body, dataLabelFontBold: true, dataLabelColor: C.ink, dataLabelFormatCode: `${cur ? `"${cur}"` : ''}${values.every(Number.isInteger) ? '0' : '0.0'}${unit ? `"${unit}"` : ''}`, dataLabelPosition: 'outEnd' });
+    // RC2-W4-05: the bar labels are text boxes sized from their text, so a label never wraps ("$130.\n7K"); the plot area is fixed, so each bar's place is known.
+    const fx = cx + 0.1; const fw = cw - 0.2; const fh = BH - 0.38; const top = Math.max(...values) * 1.3;
+    (d.rtl ? [...proj].reverse() : proj).forEach((q, i) => {
+      const lw = String(q.likely).length * 0.14 + 0.1; const bx = fx + fw * (0.03 + (0.94 * (i + 0.5)) / proj.length);
+      d.text(s, bx - lw / 2, BY + 0.33 + fh * (0.02 + 0.78 * (1 - values[d.rtl ? proj.length - 1 - i : i] / top)) - 0.34, lw, 0.32, d.ltr(q.likely), { bold: true, color: C.ink, align: 'center', anchor: 'bottom', pad: 0, name: `bar-label:${q.likely}` });
+    });
     const tx = cx + cw + 0.2; const tw = W - CM - tx;
     const cell = (text, o = {}) => ({ text: d.ltr(text), options: { align: o.left ? d.align() : 'center', bold: o.bold, color: o.color || C.ink, fill: { color: o.fill || C.sand3 } } });
     const head = [cell(T('value_projection'), { left: true, bold: true, color: C.white, fill: C.teal }), ...['value_low', 'value_likely', 'value_high'].map((k) => cell(T(k), { bold: true, color: C.white, fill: C.teal }))];
@@ -488,28 +494,16 @@ function domainsListSlide(d, m) {
   });
 }
 
-// REQ-593f: the business value disclaimer on its own slide after the value slide.
-function valueDisclaimerSlide(d, m) {
-  const T = m.T;
-  const title = `${T('value_kicker')} · ${T('pdf_disclaimer_title')}`;
-  const s = d.new('value_disclaimer', title);
-  d.header(s, title);
-  d.rect(s, 0.6, CT, 12.13, CB - CT, C.sand, { radius: 0.14 });
-  d.rect(s, 0.6, CT, 0.1, CB - CT, C.gold);
-  d.badge(s, 1.1, CT + (CB - CT - 1.2) / 2, 1.2, C.gold, 'diamond');
-  d.text(s, 2.8, CT + 0.3, 9.6, CB - CT - 0.6, T('value_disclaimer'), { size: 24, color: C.ink, anchor: 'middle' });
-}
-
 function disclaimerSlide(d, m) {
   const s = d.new('disclaimer', m.disclaimerTitle);
   d.header(s, m.disclaimerTitle);
-  const items = m.disclaimer.filter((x) => x !== m.T('value_disclaimer')); // the business value disclaimer has its own slide
+  const items = m.disclaimer; // the business value sentence is the last item, as in the PDF
   const per = Math.max(4, Math.floor(50 / items.length) - 2);
   d.grid([0.6, CT, 12.13, CB - CT], items.length, 1, 0.15, (i, x, y, w, h) => {
     d.rect(s, x, y, w, h, C.sand, { radius: 0.12 });
     d.rect(s, x, y, 0.09, h, ACCENTS[i % ACCENTS.length]);
     d.badge(s, x + 0.3, y + (h - 0.6) / 2, 0.6, ACCENTS[i % ACCENTS.length], String(i + 1));
-    d.text(s, x + 1.15, y, w - 1.4, h, W_(items[i], per), { size: 18, color: C.body2, anchor: 'middle' });
+    d.text(s, x + 1.15, y, w - 1.4, h, (items[i] === m.T('value_disclaimer') ? items[i] : W_(items[i], per)), { size: 18, color: C.body2, anchor: 'middle' });
   });
 }
 
@@ -522,6 +516,32 @@ function closing(d, m) {
   d.text(s, 1.5, 3.3, 10.33, 0.7, m.businessName, { size: S.title, color: C.gold, bold: true, align: 'center' });
   d.text(s, 1.5, 4.15, 10.33, 0.4, m.closingSummary, { size: S.lead, color: C.mint, align: 'center' });
   d.wordmark(s, 5.3, 4.95, 0.42, true);
+}
+
+// The At a glance slide, as the PDF's last page: Problem/Opportunity, Solution, Benefits, Value, each with its portfolio number and one line.
+function infographicSlide(d, m) {
+  const T = m.T; const top = m.top || [];
+  const title = T('info_title');
+  const s = d.new('infographic', title);
+  d.header(s, title);
+  const line = (u, k, n) => W_(u?.narrative?.find((e) => e[0] === k)?.[2] || '', n);
+  const purpose = purposeParas(m).map((p, i) => storyPick(m.story, `purpose|${i}`, p))[0] || m.executive[0] || '';
+  const hl = m.headline; const hasValue = m.value.total.amount > 0;
+  const boxes = [
+    ['info_why', 'lightningBolt', C.coral, hl[3], W_(purpose, 22)],
+    ['info_what', 'gear6', C.teal, hl[0], line(top[0], 'solution', 22)],
+    ['info_benefit', 'upArrow', C.green, hl[2], line(top[0], 'business_value', 22)],
+    ['info_value', 'diamond', C.gold, [hasValue ? m.value.total.text : T('info_not_calc'), T('value_total')], `${m.value.nWith} / ${m.total}`],
+  ];
+  d.grid([0.6, CT, 12.13, CB - CT], 4, 2, 0.25, (i, x, y, w, h) => {
+    const [key, icon, color, [num, lab], text] = boxes[i];
+    d.rect(s, x, y, w, h, C.sand, { radius: 0.14 });
+    d.badge(s, x + 0.25, y + 0.2, 0.6, color, icon);
+    d.text(s, x + 1.0, y + 0.2, w - 1.2, 0.6, T(key), { size: S.heading, color, bold: true, anchor: 'middle' });
+    d.text(s, x + 0.25, y + 0.9, w - 0.5, 0.6, String(num), { size: S.display, color: C.teal, bold: true, anchor: 'middle', name: `infographic:${key}` });
+    d.text(s, x + 0.25, y + 1.45, w - 0.5, 0.35, lab, { color: C.muted });
+    d.text(s, x + 0.25, y + 1.85, w - 0.5, h - 1.95, text, { color: C.ink });
+  });
 }
 
 // _build_presentation_deck: the slide order of the agent deck, plus the value slide after the domains.
@@ -539,13 +559,14 @@ export function buildAgentDeck(m) {
       useCaseSlide(d, m, v);
     }
   }
-  valueSlide(d, m); valueDisclaimerSlide(d, m);
+  valueSlide(d, m);
   const pages = Math.max(1, Math.ceil(m.ranked.length / INDEX_ROWS));
   const per = Math.max(1, Math.ceil(m.ranked.length / pages));
   for (let p = 0; p < pages; p += 1) indexSlide(d, m, m.ranked.slice(p * per, (p + 1) * per), p + 1, pages);
   methodology(d, m); glossary(d, m);
   if (m.foundations.length) foundationsSlide(d, m);
-  roadmap(d, m); disclaimerSlide(d, m); closing(d, m);
+  roadmap(d, m); disclaimerSlide(d, m); if (m.includeInfographic) infographicSlide(d, m); // PDF order: At a glance before closing
+  closing(d, m);
   return d;
 }
 

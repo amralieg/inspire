@@ -86,7 +86,7 @@ export function purposeParas(model) {
     `This catalog lists ${plural(n, 'AI use case', 'AI use cases')} that Inspire found in the data of ${name}, grouped into ${plural(d, 'business domain', 'business domains')}. It is written for the business sponsors who choose what to build, and for the data teams who build it on Databricks.`,
     'Use it to choose. Each use case says the problem it solves, the solution, who sponsors it, the business value and how success is measured. The scores rank the portfolio on one scale, so the strongest opportunities come first.',
     'Each use case page carries two charts. The first shows the kind of result its analytics technique produces (a forecast, a risk list, a segmentation, ...); it is labeled as an illustrative shape, not measured data. The second shows its real scores, or its value by year when the value is known.',
-    'A good way to start: pick one top opportunity and one quick win, confirm the data with its owners, then build the first version with Genie Code and measure the value it delivers.',
+    'A good way to start: pick one top opportunity and one quick win, confirm the data with its owners, then build the first version with Databricks AI and measure the value it delivers.',
   ];
 }
 
