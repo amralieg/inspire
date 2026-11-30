@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { FileText, Loader2, RefreshCw } from 'lucide-react';
 import { PlainMessage } from './TechnicalDetails';
 
-export function runLogQuery({ inspireDatabase, warehouseId, sessionId }) {
-  return `/api/inspire/log?${new URLSearchParams({ inspire_database: inspireDatabase, warehouse_id: warehouseId, session_id: String(sessionId) })}`;
+export function runLogQuery({ inspireDatabase, warehouseId, sessionId, planId = '' }) {
+  return `/api/inspire/log?${new URLSearchParams({ inspire_database: inspireDatabase, warehouse_id: warehouseId, session_id: String(sessionId), ...(planId ? { plan_id: planId } : {}) })}`;
 }
 
 // REQ-511: with `open` set, the page's More menu owns the Run log entry and this renders only the log, its Refresh and a way to hide it.
-export default function RunLogPanel({ inspireDatabase, warehouseId, sessionId, apiFetch, open: openProp, onOpenChange, fallbackText = '' }) {
+export default function RunLogPanel({ inspireDatabase, warehouseId, sessionId, planId = '', apiFetch, open: openProp, onOpenChange, fallbackText = '' }) {
   const controlled = openProp !== undefined;
   const [openOwn, setOpenOwn] = useState(false);
   const open = controlled ? openProp : openOwn;
@@ -20,7 +20,7 @@ export default function RunLogPanel({ inspireDatabase, warehouseId, sessionId, a
     setLoading(true);
     setError('');
     try {
-      setLog(await apiFetch(runLogQuery({ inspireDatabase, warehouseId, sessionId })));
+      setLog(await apiFetch(runLogQuery({ inspireDatabase, warehouseId, sessionId, planId })));
     } catch (err) {
       // REQ-511: a server without the log route (404) shows the step messages this page already holds; a refusal still shows only the refusal.
       if (err.status === 404 && fallbackText) setLog({ found: true, truncated: false, text: fallbackText });

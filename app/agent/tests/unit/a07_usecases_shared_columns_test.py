@@ -108,7 +108,7 @@ def test_c_cross_domain_rows_are_true_and_every_other_row_is_false(agent_ns, fun
     kept = agent_ns["DatabricksInspire"]._register_scan_ledger(run, cards)
     run.table_domains = {"domains": [{"id": "Alpha", "home": ["c.s.x"]}, {"id": "Beta", "home": ["c.s.y"]}]}
     run.loss_pools, run.domain_choices = [], {}
-    run._rank_domains("ok", kept)
+    run._cross_domain_step(kept)  # RC5-587-02: the cross-domain step is its own call, not part of the ranking
     run._tracking_replace_session(kept)
     flags = {r["id"]: r["cross_domain"] for r in _written(agent_ns, spark)}
     assert flags == {"UC-1": True, "UC-2": True, "UC-3": False}

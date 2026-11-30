@@ -8135,16 +8135,27 @@ class InspireSessionScan:
             self.backend.cache_put(self.session_id, fqn, fingerprint, value)
         return value
 
+    @staticmethod
+    def _row(run_id, card_id, statement, tables, kpi, domain):
+        return {"fingerprint": inspire_candidate_fingerprint(statement, tables, kpi), "run_id": str(run_id), "card_id": str(card_id),
+                "domain": str(domain or ""), "tables": sorted({str(t).replace("`", "").strip().lower() for t in tables or ()})}
+
     def register_candidate(self, run_id, card_id, statement, tables, kpi, domain=""):
-        fingerprint = inspire_candidate_fingerprint(statement, tables, kpi)
-        row = {"fingerprint": fingerprint, "run_id": str(run_id), "card_id": str(card_id), "domain": str(domain or ""),
-               "tables": sorted({str(t).replace("`", "").strip().lower() for t in tables or ()})}
+        row = self._row(run_id, card_id, statement, tables, kpi, domain)
+        fingerprint = row["fingerprint"]
         owner = self.backend.ledger_claim(self.session_id, row)
         if owner["run_id"] == row["run_id"]:  # a repeat inside one run is the run's own dedup, not a cross-run merge
             return {"fingerprint": fingerprint, "card_id": row["card_id"], "merged_into": None}
-        self.backend.ledger_add_merged(self.session_id, dict(row, merged_into=owner["card_id"]))
-        self._log(f"[SCAN-LEDGER] {row['card_id']} merged into {owner['card_id']}")
+        self.merge_into(row, owner["card_id"])
         return {"fingerprint": fingerprint, "card_id": owner["card_id"], "merged_into": owner["card_id"]}
+
+    def merge_into(self, row, keeper_id):
+        """The one way a card is recorded as merged into another: a later run's duplicate, or a card the global dedup removed."""
+        self.backend.ledger_add_merged(self.session_id, dict(row, merged_into=str(keeper_id)))
+        self._log(f"[SCAN-LEDGER] {row['card_id']} merged into {keeper_id}")
+
+    def merge_card(self, keeper_id, run_id, card_id, statement, tables, kpi, domain=""):
+        self.merge_into(self._row(run_id, card_id, statement, tables, kpi, domain), keeper_id)
 
     def ledger(self):
         return self.backend.ledger_rows(self.session_id)
@@ -8152,7 +8163,9 @@ class InspireSessionScan:
     def cross_domain(self):
         """Pairs of first-card candidates from different domains that share a measured table. Reads the ledger and the cache only."""
         measured = {m.lower() for m in self.backend.cache_tables(self.session_id)}
-        rows = sorted((r for r in self.ledger() if not r.get("merged_into")), key=lambda r: r["card_id"])
+        ledger = self.ledger()
+        merged = {r["card_id"] for r in ledger if r.get("merged_into")}
+        rows = sorted((r for r in ledger if r["card_id"] not in merged), key=lambda r: r["card_id"])
         combos = []
         for i, a in enumerate(rows):
             for b in rows[i + 1:]:
@@ -40011,6 +40024,8 @@ class DatabricksInspire:
             out["coverage_ledger"] = dict(coverage_ledger, check=inspire_coverage_check(coverage_ledger))
         if getattr(self, "domain_ranking", None) is not None:
             out["domain_ranking"] = self.domain_ranking
+        if getattr(self, "cross_domain_candidates", None) is not None:
+            out["cross_domain_candidates"] = self.cross_domain_candidates
         if getattr(self, "data_foundations", None) is not None:
             out["foundations"] = self.data_foundations
             out["delivery_order"] = list(getattr(self, "delivery_order", None) or [])
@@ -40273,6 +40288,39 @@ class DatabricksInspire:
             on_cache_hit()
         return value
 
+    @staticmethod
+    def _ledger_fields(uc):
+        tables = uc.get("Tables Involved") or uc.get("tables") or []
+        if isinstance(tables, str):
+            tables = [t for t in re.split(r"[,;\s]+", tables) if t]
+        return (uc.get("No"), uc.get("Statement") or uc.get("Name") or "", tables,
+                uc.get("KPI") or uc.get("Primary KPI") or "", uc.get("Business Domain") or uc.get("Domain") or "")
+
+    def _record_dedup_merges(self, all_use_cases: list, kept: list):
+        """RC5-DEDUP-01: a use case the dedup removed names the kept twin closest to it in merged_into, through the scan ledger."""
+        store = self._scan_store()
+        if store is None or not kept:
+            return
+        sig = {id(uc): self._uc_dedup_signature(uc) for uc in all_use_cases}
+        kept_ids = {id(uc) for uc in kept}
+        for uc in all_use_cases:
+            twin = None if id(uc) in kept_ids or uc.get("merged_into") else self._closest_dedup_twin(uc, kept, sig)
+            if twin is not None:
+                uc["merged_into"] = twin["No"]
+                self.__dict__.setdefault("_g7_merged_cards", {})[str(uc.get("No"))] = uc
+                store.merge_card(twin["No"], self._g7_run_id(), *self._ledger_fields(uc))
+
+    @staticmethod
+    def _closest_dedup_twin(loser, kept, sig):
+        def _jaccard(a, b):
+            a, b = set(a), set(b)
+            return len(a & b) / len(a | b) if (a | b) else 0.0
+        s = sig[id(loser)]
+        similarity = [_jaccard(s[1], sig[id(k)][1]) + _jaccard(s[2], sig[id(k)][2]) for k in kept]
+        best = max(similarity)
+        closest = [i for i, value in enumerate(similarity) if value == best]
+        return kept[closest[0]] if best > 0 and len(closest) == 1 else None
+
     def _register_scan_ledger(self, batch: list) -> list:
         """REQ-587 G7: enter the batch in the session candidate ledger; a candidate an earlier run of the session already produced
         gets merged_into = that card and is left out (no second card). A single run with no prior state keeps every candidate."""
@@ -40283,11 +40331,7 @@ class DatabricksInspire:
         run_id = self._g7_run_id()
         for uc in batch:
             try:
-                tables = uc.get("Tables Involved") or uc.get("tables") or []
-                if isinstance(tables, str):
-                    tables = [t for t in re.split(r"[,;\s]+", tables) if t]
-                got = store.register_candidate(run_id, uc.get("No"), uc.get("Statement") or uc.get("Name") or "", tables,
-                                               uc.get("KPI") or uc.get("Primary KPI") or "", uc.get("Business Domain") or uc.get("Domain") or "")
+                got = store.register_candidate(run_id, *self._ledger_fields(uc))
                 if got["merged_into"]:
                     uc["merged_into"] = got["merged_into"]
                     self.__dict__.setdefault("_g7_merged_cards", {})[str(uc.get("No"))] = uc  # written as a merged row, never a second card
@@ -43225,26 +43269,19 @@ Start your response with the CSV header line: use_case_id,domain
         if rank is not None:
             dropped = [uc for uc in all_use_cases if uc['No'] not in ids_to_keep]
             kept_use_cases = self._keep_stronger_dedup_twins(kept_use_cases, dropped, rank, context_label)
+        self._record_dedup_merges(all_use_cases, kept_use_cases)
         return kept_use_cases
 
     def _keep_stronger_dedup_twins(self, kept: list, dropped: list, rank, context_label: str) -> list:
         if not kept or not dropped:
             return kept
 
-        def _jaccard(a, b):
-            a, b = set(a), set(b)
-            return len(a & b) / len(a | b) if (a | b) else 0.0
-
         sig = {id(uc): self._uc_dedup_signature(uc) for uc in list(kept) + list(dropped)}
         winners = {id(uc): uc for uc in kept}
         for loser in dropped:
-            s = sig[id(loser)]
-            similarity = [_jaccard(s[1], sig[id(k)][1]) + _jaccard(s[2], sig[id(k)][2]) for k in kept]
-            best = max(similarity)
-            closest = [i for i, value in enumerate(similarity) if value == best]
-            if best <= 0 or len(closest) != 1:
+            twin = self._closest_dedup_twin(loser, kept, sig)
+            if twin is None:
                 continue
-            twin = kept[closest[0]]
             if rank(loser) < rank(winners[id(twin)]):
                 self._carry_user_request(loser, winners[id(twin)])
                 winners[id(twin)] = loser
@@ -43915,7 +43952,8 @@ Start your response with the CSV header line: use_case_id,domain
         elif getattr(self, "operation", None) == IMPLEMENT_OPERATION:
             kind, stamp = "implement", self._implement_param(IMPLEMENT_RUN_ID_PARAM)
         else:
-            return f"{stem}.{extension}"
+            token = inspire_run_plan_token(getattr(self, "run_plan", None))  # REQ-587: two plans of one session never share a file
+            return f"{stem}_plan_{token}.{extension}" if token else f"{stem}.{extension}"
         if not re.fullmatch(r"[0-9]{1,19}", stamp or ""):
             stamp = getattr(self, "_generate_run_stamp", None)
             if not stamp:
@@ -48058,11 +48096,12 @@ Start your response with the CSV header line: use_case_id,domain
                     all_use_cases = list(all_use_cases) + _pool_use_cases
                     if _pools["status"] != "off":
                         _reasons = Counter(row["reason"] for row in _pool_coverage if row["reason"])
-                        log_print(f"[LOSS-POOLS FIRED] {_pools['status']}: {inspire_plural(len(_pools['pools']), 'pool')}, "
-                                  f"{implement_number_text(sum(1 for p in _pools['pools'] if p.get('material') is not False))} material, "
-                                  f"{implement_number_text(sum(1 for row in _pool_coverage if row['candidates']))} covered ({inspire_plural(len(_pool_use_cases), 'new use case')}), "
-                                  f"reasons {dict(_reasons)}, {implement_number_text(len(_pools['skipped']))} skipped")
-                    self._rank_domains(_pools["status"], all_use_cases)
+                        self.logger.info(f"[LOSS-POOLS FIRED] {_pools['status']}: {inspire_plural(len(_pools['pools']), 'pool')}, "
+                                         f"{implement_number_text(sum(1 for p in _pools['pools'] if p.get('material') is not False))} material, "
+                                         f"{implement_number_text(sum(1 for row in _pool_coverage if row['candidates']))} covered ({inspire_plural(len(_pool_use_cases), 'new use case')}), "
+                                         f"reasons {dict(_reasons)}, {implement_number_text(len(_pools['skipped']))} skipped")
+                    self._cross_domain_step(all_use_cases)
+                    self._rank_domains(_pools["status"])
                 except SparkWorkCancelled:
                     raise
                 except Exception as _pool_error:
@@ -50882,7 +50921,24 @@ Only include entries for subdomains that need renaming. Start your response with
             state["status"] = "failed"
             self.logger.warning(f"[LOSS-POOLS] the enumerator could not start: {redact_error(error, max_chars=200)}")
 
-    def _rank_domains(self, loss_status, use_cases=None):
+    def _cross_domain_step(self, use_cases):
+        """REQ-587 G7, T-587-A-07: after each run, the cross-domain combinations come from the ledger and the cache, never a new scan.
+        Runs whenever the session scan store exists, whatever table_domains holds (an All Tables run has none)."""
+        self.cross_domain_candidates = None
+        try:
+            store = self._scan_store()
+            if store is None:
+                return
+            self.cross_domain_candidates = combos = store.cross_domain()
+            crossing = {str(no) for combo in combos for no in combo["candidates"]}
+            for uc in use_cases or ():
+                if str(uc.get("No")) in crossing:
+                    uc["cross_domain"] = True
+            self.logger.info(f"[CROSS-DOMAIN FIRED] {len(combos)} combinations from {len(store.ledger())} ledger cards")
+        except Exception as error:
+            self.logger.warning(f"[CROSS-DOMAIN] the cross-domain step failed and the run goes on: {redact_error(error, max_chars=200)}")
+
+    def _rank_domains(self, loss_status):
         """REQ-573 R9.2: ranks the table domains by the measured loss pools and stores self.domain_ranking (results_json.domain_ranking).
         No domain graph or any error: no ranking, a warning, never a raise."""
         self.domain_ranking = None
@@ -50892,13 +50948,6 @@ Only include entries for subdomains that need renaming. Start your response with
                 return None
             ranking = inspire_domain_ranking(table_domains, getattr(self, "loss_pools", None) or [],
                                              getattr(self, "domain_choices", None) or {}, loss_status)
-            store = self._scan_store()
-            if store is not None:  # REQ-587 G7: cross-domain combinations come from the ledger and the cache, never a new scan
-                ranking["cross_domain_candidates"] = store.cross_domain()
-                crossing = {str(no) for combo in ranking["cross_domain_candidates"] for no in combo["candidates"]}
-                for uc in use_cases or ():
-                    if str(uc.get("No")) in crossing:
-                        uc["cross_domain"] = True
             self.domain_ranking = ranking
             self.logger.info(
                 f"[DOMAIN-RANK FIRED] {inspire_plural(len(ranking['domains']), 'domain')}, deepened {ranking['deepened']}, suggested {ranking['suggested']}, "

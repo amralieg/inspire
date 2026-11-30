@@ -2977,11 +2977,17 @@ function jobRunsFrom(got, job = null) {
   };
 }
 
-function liveLogPath(inspireDatabase, businessName, sessionId, runId = '') {
+// RC5-RUN-03: a plan run of Discover writes log_plan_<token>.log; the token is the agent's inspire_run_plan_token.
+function planLogToken(planId) {
+  return str(planId).trim().replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^[._-]+|[._-]+$/g, '');
+}
+
+function liveLogPath(inspireDatabase, businessName, sessionId, runId = '', planId = '') {
   const parts = str(inspireDatabase).split('.');
   if (parts.length !== 2 || parts.some((p) => !p)) return null;
   const biz = str(businessName).replace(/[^A-Za-z0-9._-]+/g, '_');
-  const name = /^\d{1,19}$/.test(str(runId)) ? `log_implement_${str(runId)}.log` : 'log.log';
+  const token = planLogToken(planId);
+  const name = /^\d{1,19}$/.test(str(runId)) ? `log_implement_${str(runId)}.log` : token ? `log_plan_${token}.log` : 'log.log';
   return `/Volumes/${parts[0]}/${parts[1]}/vol_root/logs/${biz}/session_${sessionId}/${name}`;
 }
 
