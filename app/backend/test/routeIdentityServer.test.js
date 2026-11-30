@@ -58,7 +58,8 @@ test('SEC-02: with no forwarded token the data routes refuse 401 and read nothin
   const who = await S.request('POST', '/api/access-request', { person: NONOWNER, userToken: false, body: { statements: [] } });
   assert.equal(who.status, 401, who.text);
   assert.match(who.data.error, /your own sign-in/);
-  assert.match(who.data.error, /re-run the Inspire installer/);
+  assert.match(who.data.error, /Ask an App manager to turn on user authorization\./); // REQ-597 L1-4
+  assert.doesNotMatch(who.data.error, /re-run the (Inspire )?installer/);
   assert.equal(who.data.policy.identity, 'person');
   assert.doesNotMatch(who.text, new RegExp(APP_TOKEN));
   assert.deepEqual(S.state.calls.filter((c) => !['auth', 'policy'].includes(c.category) && c.token === APP_TOKEN
