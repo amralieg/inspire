@@ -133,3 +133,27 @@ test('(g5) the top of every use case page is tidy: score boxes equal and small, 
     }
   } finally { await browser.close(); }
 });
+
+// REQ-593g L5t: the card ends above the page footer (8 px gap) and nothing inside it runs past its bottom padding. Fails on 5646cbf30.
+test('(g6) on every use case page the card frame ends at least 8px above the footer, and its content stays inside the card', { timeout: 300000 }, async () => {
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 794, height: 1123 } });
+    const longVals = Object.fromEntries(Object.entries(values).map(([k, v]) => [k, { ...v, factors: [{ name: 'Margin kept', share: 0.6, formula: '8,352 times a year × 1 person × 1.8 hours saved × 62 USD an hour, kept at 70% after the pilot review' }, { name: 'Cost avoided', share: 0.4, formula: '400 people × 2% of their time back × 1,800 hours a year × 48 USD an hour' }] }]));
+    for (const p of [...ucPages(VARGS), ...ucPages({ ...ARGS, values: longVals })]) {
+      await page.setContent(`<html><body style="margin:0">${p.svg}</body></html>`);
+      await page.evaluate(() => { const d = document.querySelector('foreignObject').firstElementChild; document.body.innerHTML = ''; document.body.appendChild(d); });
+      const r = await page.evaluate(() => {
+        const card = document.querySelector('.content .uc').getBoundingClientRect();
+        const ftr = document.querySelector('.ftr').getBoundingClientRect();
+        const pad = parseFloat(getComputedStyle(document.querySelector('.content .uc')).paddingBottom);
+        let low = 0; for (const e of document.querySelectorAll('.content .uc *:not(svg *)')) { const b = e.getBoundingClientRect(); if (b.height) low = Math.max(low, b.bottom); }
+        return { gap: ftr.top - card.bottom, inner: card.bottom - pad - low };
+      });
+      const id = /data-uc="([^"]+)"/.exec(p.svg)?.[1];
+      assert.ok(r.gap >= 8, `${id}: card ends ${r.gap}px above the footer (needs 8)`);
+      assert.ok(r.inner >= -1, `${id}: content runs ${-r.inner}px into the card's bottom padding`);
+    }
+  } finally { await browser.close(); }
+});

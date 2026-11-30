@@ -255,6 +255,10 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .uc .pcard { display: flex; gap: 14px; align-items: center; margin-top: 10px; box-sizing: border-box; background: #__C_sand__; border: 1px solid #__C_sand2__; border-radius: 14px; padding: 10px 14px; }
 .uc h4 { font-size: __F_heading__; margin: 0 0 6px; }
 .uc .pcard h4 { margin: 0; flex: none; } .uc .pcard table.proj { flex: 1 1 auto; width: auto; }
+.uc .how { flex: 1 1 50%; min-width: 0; border-__S__: 1px solid #__C_sand2__; padding-__S__: 14px; }
+.uc .how h5 { margin: 0 0 4px; } .uc .how .hf { font-size: __F_small__; line-height: 1.35; margin-bottom: 5px; color: #__C_body2__; }
+.uc .how .hf b { color: #__C_ink__; } .uc .how .sh { font-weight: 700; color: #__C_teal__; }
+.uc .pcard .pj { flex: 1 1 45%; min-width: 0; } .uc .pcard .pj h4 { margin: 0 0 4px; } .uc .pcard .pj table.proj { width: 100%; }
 .uc table.proj { background: #__C_white__; border-radius: 10px; }
 .uc table.proj th { padding: 4px 8px; }
 .uc table.proj td { padding: 4px 8px; }
@@ -363,10 +367,14 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .uc.tight table.kv td { padding: 3px 0; }
 .uc.tight .stake .money { font-size: 32px; }
 .uc.tight .stake .why { margin-top: 3px; line-height: 1.35; }
-.uc.tight .val { margin-top: 6px; padding-top: 9px; }
+.uc.tight.tighter .blk p, .uc.tight.tighter .blk ul { font-size: 13.4px; line-height: 1.3; } .uc.tight.tighter .blk { margin-bottom: 4px; } .uc.tight.tighter .blk h5 { margin-bottom: 1px; } .uc.tight.tighter .blk li { margin-bottom: 1px; line-height: 1.3; } .uc.tight.tighter table.kv td { padding: 1px 0; font-size: 13.4px; }
+.uc.tight.tighter .stake { padding: 6px 14px; } .uc.tight.tighter .val { margin-top: 2px; padding-top: 4px; } .uc.tight.tighter .pcard { margin-top: 2px; padding: 4px 14px; } .uc.tight.tighter .stake .money { font-size: 28px; } .uc.tight.tighter .stake .why { font-size: 13.4px; line-height: 1.3; margin-top: 2px; } .uc.tight.tighter .foot { padding-top: 0; }
+.uc.tight.tighter { padding-top: 5px; padding-bottom: 5px; } .uc.tight.tighter .sub { margin-top: 2px; } .uc.tight.tighter .cols { margin: 0 0 2px; } .uc.tight.tighter .how .hf { font-size: 13.4px; line-height: 1.3; }
+.uc.tight .val { margin-top: 4px; padding-top: 6px; } .uc.tight .val .blk { margin-bottom: 4px; }
+.uc.tight .pcard { margin-top: 4px; padding: 5px 12px; } .uc.tight table.proj th, .uc.tight table.proj td { padding: 1px 8px; } .uc.tight .how .hf { margin-bottom: 3px; }
 .uc.tight .ucharts { margin-bottom: 6px; }
 .uc.tight .cols { margin: 2px 0 4px; } .uc.tight .foot { padding-top: 4px; }
-.btn { font-size: __F_label__; padding: 6px 14px; }
+.btn { font-size: __F_label__; padding: 6px 14px; } .ribbons .nb { margin-__S__: auto; align-self: center; }
 .ribbon { font-size: __F_small__; padding: 9px 14px; margin-bottom: 10px; }
 .ig { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 14px; }
 .igbox { display: flex; flex-direction: column; gap: 8px; background: #__C_sand__; border: 1px solid #__C_line__; border-radius: 14px; padding: 14px; overflow: hidden; }
@@ -628,20 +636,35 @@ function cardPage(v, m, b) {
   };
   const cols = { left, right, render: (l, r) => `<div class="cols txt"><div class="lcol">${l.map((x) => x.html).join('')}</div><div class="side">${renderSide(r)}</div></div>`, pad: 6,
     extra: (r) => (r.some((x) => x.fact) ? 28 : 0) + (r.length > 1 && r.some((x) => x.fact) ? 14 : 0) };
+  const valueItems = (facts) => facts.flatMap(([, label, items]) => items.map((item, i) => ({ label: i ? '' : label, html: `<li${b.dir(item)}>${b.text(item)}</li>`, h: (i ? 0 : h5H + 6) + textH(item, F.small, VCOL - 16) + 5 })));
+  const valueBlock = (items) => {
+    const groups = [];
+    for (const it of items) { if (it.label || !groups.length) groups.push({ label: it.label, items: [] }); groups[groups.length - 1].items.push(it.html); }
+    return groups.map((g) => `<div class="blk">${g.label ? `<h5>${esc(g.label)}</h5>` : ''}<ul>${g.items.join('')}</ul></div>`).join('');
+  };
+  // The value lists run in two columns, cut at the group boundary that balances their heights.
+  const valAll = [...valueItems(v.valueFacts.filter((f) => f[0] !== 'strategy' && DOC_VALUE_LEFT.includes(f[0]))), ...valueItems(v.valueFacts.filter((f) => f[0] !== 'strategy' && !DOC_VALUE_LEFT.includes(f[0])))];
+  const valSum = valAll.reduce((a, x) => a + x.h, 0);
+  let run = 0; let cut = valAll.length; let best = valSum;
+  for (const [i, x] of valAll.entries()) { if (x.label && i > 0 && Math.abs(valSum - 2 * run) < best) { best = Math.abs(valSum - 2 * run); cut = i; } run += x.h; }
+  const val = valAll.length ? { left: valAll.slice(0, cut), right: valAll.slice(cut), render: (l, r) => `<div class="val"><div>${valueBlock(l)}</div><div>${valueBlock(r)}</div></div>`, pad: 26 } : null;
   const foot = v.notebook ? { html: `<div class="foot"><span class="btn">${esc(T('doc_open_notebook'))} ↗</span></div>`, h: 10 + F.label * 1.5 + 10 } : { html: '', h: 0 };
   // C27 (REQ-564): two charts under the head; REQ-593g-2: a use case with a value adds its 3-year projection (low, likely, high a year) as a full-width row under the text.
   const chartW = Math.floor((CARD_IN - 14) / 2);
   const proj = s.projection;
-  const projH = proj.length ? 30 + Math.max(F.heading * 1.2, (F.label * 1.5 + 8) + proj.length * (F.small * 1.5 + 9)) : 0;
-  const projHtml = proj.length ? `<div class="pcard"><h4>${esc(T('value_projection'))}</h4><table class="proj"><thead><tr><th>${esc(T('value_year'))}</th><th>${esc(T('value_low'))}</th><th>${esc(T('value_likely'))}</th><th>${esc(T('value_high'))}</th></tr></thead><tbody>`
-    + `${proj.map((y) => `<tr><td>${esc(T('value_year_n', { n: y.year }))}</td><td dir="ltr">${b.html(y.low)}</td><td class="lk" dir="ltr">${b.html(y.likely)}</td><td dir="ltr">${b.html(y.high)}</td></tr>`).join('')}</tbody></table></div>` : '';
+  const facs = s.factors; const facW = Math.round(CARD_IN * 0.5) - 28; // REQ-593g L5s: how the value is worked out, each factor with its share and its formula
+  const facH = facs.length ? F.label * 1.5 + 6 + facs.reduce((a, f) => a + textH(`${f.name} ${f.share}%`, F.small, facW, 1.35, { bold: true }) + (f.formula ? textH(f.formula, F.small, facW, 1.35) : 0) + 5, 0) : 0;
+  const projH = proj.length || facs.length ? 30 + Math.max(F.heading * 1.2, proj.length ? F.heading * 1.2 + 4 + (F.label * 1.5 + 8) + proj.length * (F.small * 1.5 + 9) : 0, facH) : 0;
+  const projHtml = proj.length || facs.length ? `<div class="pcard">${proj.length ? `<div class="pj"><h4>${esc(T('value_projection'))}</h4><table class="proj"><thead><tr><th>${esc(T('value_year'))}</th><th>${esc(T('value_low'))}</th><th>${esc(T('value_likely'))}</th><th>${esc(T('value_high'))}</th></tr></thead><tbody>`
+    + `${proj.map((y) => `<tr><td>${esc(T('value_year_n', { n: y.year }))}</td><td dir="ltr">${b.html(y.low)}</td><td class="lk" dir="ltr">${b.html(y.likely)}</td><td dir="ltr">${b.html(y.high)}</td></tr>`).join('')}</tbody></table></div>` : ''}${facs.length ? `<div class="how"><h5>${esc(T('value_how'))}</h5>${facs.map((f) => `<div class="hf"><b${b.dir(f.name)}>${b.text(f.name)}</b> <span class="sh">${esc(f.share)}%</span>${f.formula ? `<div${b.dir(f.formula)}>${b.text(f.formula)}</div>` : ''}</div>`).join('')}</div>` : ''}</div>` : '';
   const charts = { html: `<div class="ucharts">${chartTypesFor(v).slice(0, 2).map((t) => ucChartSvg(t, v, { w: chartW, h: 150 })).join('')}</div>`, h: 164 };
   const segH = (seg) => (seg.render ? seg.pad + (seg.extra ? seg.extra(seg.right) : 0) + Math.max(seg.left.reduce((a, x) => a + x.h, 0), seg.right.reduce((a, x) => a + x.h, 0)) : seg.h);
-  const segs = [top, charts, cols, { html: projHtml, h: projH }, foot];
+  const segs = [top, charts, cols, ...(val ? [val] : []), { html: projHtml, h: projH }, foot];
   const total = 38 + 14 + segs.reduce((a, seg) => a + segH(seg), 0); // border, padding and the gap below the card
   const roomy = total <= ROOM * 0.8;
-  const tight = total > ROOM * 0.94; // a long card is set tighter, never cut or carried over: one page per use case
-  const article = `<article class="uc${v.kind ? ` ${v.kind}` : ''}${roomy ? ' roomy' : ''}${tight ? ' tight' : ''}" data-uc="${esc(v.id)}" id="uc-${esc(v.id)}"><div class="main">${segs.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join('')}</div></article>`;
+  const tight = total > ROOM * 0.94; const tighter = total > ROOM * 1.0;
+  if (tighter && v.notebook && ribbons.length) { top.html = `${top.html.slice(0, -6)}<span class="btn nb">${esc(T('doc_open_notebook'))} ↗</span></div>`; segs[segs.length - 1] = { html: '', h: 0 }; } // a long page puts the notebook button in the ribbon row
+  const article = `<article class="uc${v.kind ? ` ${v.kind}` : ''}${roomy ? ' roomy' : ''}${tight ? ' tight' : ''}${tighter ? ' tighter' : ''}" data-uc="${esc(v.id)}" id="uc-${esc(v.id)}"><div class="main">${segs.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join('')}</div></article>`;
   return { html: article, h: ROOM, grow: true };
 }
 
