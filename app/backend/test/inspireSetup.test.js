@@ -899,8 +899,8 @@ const RUNAS_GATE_PROBE = BUILDER_PROBE.split('for existing in')[0]
 cfg = lambda acc: types.SimpleNamespace(account_id=acc)
 os.environ.pop("DATABRICKS_ACCOUNT_ID", None)
 assert ns["_account_id"](types.SimpleNamespace(config=cfg(""))) == "TAGACC"
-assert ns["_account_id"](types.SimpleNamespace(config=cfg("CFG"))) == "CFG"
 tags.clear()
+assert ns["_account_id"](types.SimpleNamespace(config=cfg("CFG"))) == "CFG"
 os.environ["DATABRICKS_ACCOUNT_ID"] = "ENV"
 assert ns["_account_id"](types.SimpleNamespace(config=cfg(""))) == "ENV"
 del ns["dbutils"]

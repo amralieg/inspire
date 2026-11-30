@@ -827,6 +827,15 @@ def allow_builder_run_as(api, api_get, account_id, builder_app_id, app_sp_app_id
         raise RuntimeError(resp.text[:200])
 
 
+def _account_id(w):
+    """The account id: the notebook context tag, then the client config, then the environment (no dbutils outside a notebook)."""
+    try:
+        tag = dbutils.notebook.entry_point.getDbutils().notebook().getContext().tags().get("accountId").get()
+    except Exception:
+        tag = ""
+    return tag or getattr(w.config, "account_id", "") or os.environ.get("DATABRICKS_ACCOUNT_ID", "")
+
+
 def _grant_builder(ctx):
     """REQ-593: what the build job writes as the builder: its catalog and schema, the warehouse and the output folder. A refusal warns."""
     sp = ctx.get("BUILDER_SP_APP_ID")
@@ -1092,7 +1101,7 @@ def build_runtime_context(env):
         "w": w,
         "USER_EMAIL": user_email,
         "WORKSPACE_HOST": workspace_host,
-        "ACCOUNT_ID": getattr(w.config, "account_id", "") or os.environ.get("DATABRICKS_ACCOUNT_ID", ""),
+        "ACCOUNT_ID": _account_id(w),
         "WAREHOUSE_ID": warehouse_id,
         "WAREHOUSE_NAME": warehouse_name,
         "CATALOG": catalog,
@@ -1344,8 +1353,10 @@ def step_create_app_and_find_sp(ctx):
         print(f"  ⚠️ Could not create the {BUILDER_SP_NAME} service principal (an admin creates it): {_error_words(exc)}")
     data_env = {**installer_data_catalog_env(ctx.get("DATA_CATALOGS"), ctx.get("DATA_ALL_PICKED", False)),
                 **granted_catalog_env(ctx.get("DATA_CATALOGS"), catalog)}
-    wanted_yaml = write_app_yaml_deploy(app_yaml_path, inspire_db, warehouse_id, notebook_path, sp_name, ctx.get("ASSETS_PATH"),
-                                        ctx.get("TEST_TAG"), {**release_env, **data_env} or None)
+    def write_yaml(env):
+        return write_app_yaml_deploy(app_yaml_path, inspire_db, warehouse_id, notebook_path, sp_name, ctx.get("ASSETS_PATH"),
+                                     ctx.get("TEST_TAG"), {**env, **data_env} or None)
+    wanted_yaml = write_yaml(release_env)
     print("app.yaml: ✅")
 
     app_url = ""
@@ -1455,7 +1466,9 @@ def step_create_app_and_find_sp(ctx):
                 allow_builder_run_as(api, api_get, ctx.get("ACCOUNT_ID"), builder_app_id, new_sp_app_id)
                 print(f"  {BUILDER_SP_NAME}: the App may run builds as it ✅")
             except Exception as exc:
-                print(f"  ⚠️ The App may not run builds as {BUILDER_SP_NAME}: {_error_words(exc)}")
+                wanted_yaml = write_yaml({k: v for k, v in release_env.items() if k != "INSPIRE_BUILDER_SP_ID"})
+                print(f"  ⚠️ The App may not run builds as {BUILDER_SP_NAME}, so builds run as the App until an account admin gives it the "
+                      f"Service principal user role on {BUILDER_SP_NAME}: {_error_words(exc)}")
 
     ctx["app_url"] = app_url
     ctx["NEW_SP_APP_ID"] = new_sp_app_id
