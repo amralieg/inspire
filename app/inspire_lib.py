@@ -50928,7 +50928,7 @@ Only include entries for subdomains that need renaming. Start your response with
             for uc in use_cases or ():
                 if str(uc.get("No")) in crossing:
                     uc["cross_domain"] = True
-            self.logger.info(f"[CROSS-DOMAIN FIRED] {len(combos)} combinations from {len(store.ledger())} ledger cards")
+            self.logger.info(f"[CROSS-DOMAIN FIRED] {inspire_plural(len(combos), 'combination')} from {inspire_plural(len(store.ledger()), 'ledger card')}")
         except Exception as error:
             self.logger.warning(f"[CROSS-DOMAIN] the cross-domain step failed and the run goes on: {redact_error(error, max_chars=200)}")
 

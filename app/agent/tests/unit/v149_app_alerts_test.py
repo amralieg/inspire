@@ -535,7 +535,7 @@ def test_the_build_creates_the_alerts_folder_and_gives_the_app_service_principal
         {"compute_status": {"state": "ACTIVE"}, "service_principal_client_id": "sp-1"},
         RuntimeError("PERMISSION_DENIED: folder"), {"deployment_id": "dep1", "status": {"state": "SUCCEEDED"}}, {"url": "https://churn-desk.example/"}])
     fields = inst._implement_deploy_app(context, "churn-desk", files, READS, "g1", poll_s=0)
-    assert fields["_warnings"] == [f"App: people cannot set up alerts in it yet, because Inspire could not give its service principal CAN "
+    assert fields["_warnings"] == [f"App: people cannot set up alerts in it yet, because Inspire could not give the App CAN "
                                    f"MANAGE on the alerts folder {folder}: PERMISSION_DENIED: folder. Give it CAN MANAGE on that folder, or "
                                    "build the App again with Vibe/Add/Remove Features on the Build page"]
 
