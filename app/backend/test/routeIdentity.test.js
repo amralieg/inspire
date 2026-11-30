@@ -111,3 +111,30 @@ test('T-593C1-01: the launch read check reads the picked tables with the person,
   // The job launch itself stays the App's: Databricks Apps has no user scope for the Jobs API (docs: dev-tools/databricks-apps/auth).
   assert.equal(P.identityFor('POST /api/run'), 'app');
 });
+
+// REQ-593e: the App reads all metadata (schemas, columns, keys, tags) as the person and hands the job one snapshot; the App's own token only writes it.
+test('T-593L7d-01: launch reads information_schema with the person bearer, writes one snapshot, and hands its path to the job', async () => {
+  const MS = require('../lib/metadataSnapshot');
+  const sent = [];
+  const executeSql = async (host, token, warehouse, sql) => {
+    sent.push({ token, sql });
+    const view = /information_schema`?\.`?(\w+)/.exec(sql)[1];
+    const cols = { schemata: ['catalog_name', 'schema_name'], tables: ['table_catalog', 'table_schema', 'table_name', 'table_type'], columns: ['table_name', 'ordinal_position'] }[view] || ['x'];
+    return { manifest: { schema: { columns: cols.map((name) => ({ name, type_name: name === 'ordinal_position' ? 'LONG' : 'STRING' })) } }, result: { data_array: [cols.map((c) => (c === 'ordinal_position' ? '1' : 'a'))] } };
+  };
+  const writes = [];
+  const dbFetch = async (host, token, p, opts) => { writes.push({ token, p, body: JSON.parse(opts.body) }); return { ok: true, status: 200, text: async () => '{}', json: async () => ({}) }; };
+  const out = await MS.snapshotForLaunch({ host: 'h', warehouseId: 'w', personToken: 'PERSON', appToken: 'APP', scope: 'cat.sch,cat.other.tbl', folder: '/Workspace/Users/a/out', session: 's1', executeSql, dbFetch });
+  assert.ok(sent.length >= 8 && sent.every((s) => s.token === 'PERSON'), 'every information_schema statement runs with the person bearer');
+  for (const view of ['schemata', 'tables', 'columns', 'table_constraints', 'key_column_usage', 'referential_constraints', 'table_tags', 'column_tags']) {
+    assert.ok(sent.some((s) => s.sql.includes(`information_schema\`.\`${view}\``)), view);
+  }
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].token, 'APP');
+  assert.equal(out.path, '/Workspace/Users/a/out/.inspire_snapshots/s1.json');
+  const snap = JSON.parse(Buffer.from(writes[0].body.content, 'base64').toString());
+  assert.equal(snap.catalogs.cat.columns.rows[0][1], 1, 'integer columns stay numbers');
+  assert.ok(MS.INSPIRE_METADATA_SNAPSHOT_PARAM && require('../lib/inspireJobParams').INSPIRE_JOB_ONLY_PARAM_KEYS.includes(MS.INSPIRE_METADATA_SNAPSHOT_PARAM), 'the job receives the path');
+  const source = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+  assert.match(source, /snapshotForLaunch\(\{[^}]*personToken: personTokenOf\(req\)/s, 'launchDiscover hands the person token to the snapshot');
+});
