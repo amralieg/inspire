@@ -158,6 +158,7 @@ test('RC5-G-01: the Start shell shows while the runs list is still loading', asy
   const ui = await openUi('choose', state, '', { mount: (app) => { mount(app); app.get('/api/inspire/sessions', async (req, res, next) => { await new Promise((r) => setTimeout(r, 4000)); next(); }); } });
   try {
     await ui.page.locator('[data-runs-loading]').waitFor({ timeout: 3000 });
+    await ui.page.locator('[data-runs-loading] [role="status"]').waitFor({ timeout: 500 });
     assert.equal(await ui.page.locator('[data-start-new]').count() > 0, true, 'the start button is there while loading');
     assert.equal(await ui.page.getByRole('heading', { name: 'Welcome back' }).count(), 1, 'the page title is there while loading');
   } finally { await ui.close(); }

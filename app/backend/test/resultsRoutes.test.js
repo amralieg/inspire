@@ -22,7 +22,7 @@ const STEP_ROWS = [
 const asText = (v) => (typeof v === 'string' ? v : JSON.stringify(v));
 
 function fakeWarehouse() {
-  const state = { statements: [], session: null, completed: null };
+  const state = { statements: [], session: null, completed: null, delayMs: 0, inflight: 0, maxInflight: 0 };
   const answer = (sql) => {
     // SEC-02: the session check reads the scope row (one readable table) and probes the table with the person's token.
     if (/schemas_str, tables_str FROM/.test(sql)) return { columns: ['session_id', 'catalogs', 'schemas_str', 'tables_str'], rows: ((/session_id (?:=|IN) \(?([\d, ]+)\)?/.exec(sql) || [])[1] || '').split(',').map((x) => x.trim()).filter(Boolean).map((id) => [id, '', '', 'main.s.t']) };
@@ -43,11 +43,14 @@ function fakeWarehouse() {
   const server = http.createServer((req, res) => {
     let body = '';
     req.on('data', (chunk) => { body += chunk; });
-    req.on('end', () => {
+    req.on('end', async () => {
       const sent = body ? JSON.parse(body) : {};
       state.statements.push(sent);
       const { columns, rows, failed } = answer(String(sent.statement || ''));
       res.setHeader('Content-Type', 'application/json');
+      state.maxInflight = Math.max(state.maxInflight, ++state.inflight);
+      await new Promise((r) => setTimeout(r, state.delayMs));
+      state.inflight -= 1;
       if (failed) {
         res.end(JSON.stringify({ statement_id: `s${state.statements.length}`, status: { state: 'FAILED', error: { message: failed } } }));
         return;
@@ -174,6 +177,19 @@ test('GET /api/inspire/sessions lists 20 runs, or up to 1,000 with all=1 for Sta
   const other = await app.get(`${base}&all=yes`);
   assert.equal(other.body.sessions.length, 20, 'only all=1 asks for the long list');
   warehouse.state.runs = [];
+});
+
+// RC6-SET-01: the Start list reads the use case figures while the visibility checks run, so the waits overlap instead of adding up.
+test('GET /api/inspire/sessions reads the figures and the visibility scope at the same time', async () => {
+  reset(null, null);
+  warehouse.state.runs = [['100', 'Acme', '1', '1', '100']];
+  warehouse.state.delayMs = 150;
+  warehouse.state.maxInflight = 0;
+  try {
+    const got = await app.get('/api/inspire/sessions?inspire_database=c.s&warehouse_id=w1&all=1');
+    assert.equal(got.status, 200, JSON.stringify(got.body));
+    assert.ok(warehouse.state.maxInflight >= 2, `statements ran one after another (max in flight ${warehouse.state.maxInflight})`);
+  } finally { warehouse.state.delayMs = 0; warehouse.state.runs = []; }
 });
 
 test('GET /api/inspire/step-results answers no summary while results_json has none, whatever the step rows say', async () => {
