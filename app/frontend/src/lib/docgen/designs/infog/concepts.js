@@ -60,7 +60,6 @@ function miniFlow(x, y, w, steps0, o = {}) {
 
 // The steps the picture does not already show (a footer never repeats a line of the picture).
 const unused = (steps, ...shown) => { const seen = new Set(shown.flat().filter(Boolean).map(String)); return steps.filter((x) => !seen.has(x.label)); };
-const footSteps = (steps, ink) => (steps.length ? (x, y, w) => stepList(x, y, w, steps.slice(0, 3), { r: 16, size: 20, adapt: true, maxH: 112, gap: 4, ...(ink ? { ink } : {}) }).svg : null);
 
 // The page: header (id, technique, title, problem, the value), the concept's picture, the footer (who uses it, the screen or the logo).
 // The four parts (REQ-593 D13), each with its own icon: the problem, the solution, the benefits and the value, from the use case's own fields.
@@ -145,8 +144,7 @@ function journey(c, b, land, k) {
       stops += slot(`<circle cx="${f1(cx)}" cy="${cy}" r="40" fill="#fff" filter="url(#sh)"/>${iconDisc(x.icon, cx, cy, 32, cs[i % cs.length])}${badge(cx + 30, cy - 30, 16, String(i + 1), P.ink)}`,
         textBlock(lc, i % 2 ? b.y + 282 : b.y - 2, lw, x.label, { size: 20, weight: 600, color: P.ink, anchor: 'middle', maxLines: 2 }).svg); });
     s += road(ribbon(spline(pts), 46, '#3D4A5C', { edge: '#E6E0D6', dash: '16 14' }) + iconDisc('flag', b.x + 14, Y(0) + 60, 24, P.green) + iconDisc('target', b.x + b.w - 14, Y(n - 1) + (n % 2 ? 60 : -60), 24, P.lava), stops);
-    const pain = c.pain;
-    return { svg: s, foot: pain ? (x, y, w) => slot(`<rect x="${x}" y="${y}" width="${w}" height="112" rx="20" fill="${P.ink}"/>${icon('hourglass', x + 18, y + 18, 40, P.amber, 2.2)}`, `${label(x + 70, y + 40, pain.value, { size: 32, weight: 800, color: '#fff' })}${textBlock(x + 70, y + 52, w - 90, pain.label, { size: 20, color: '#DDE3EA', maxLines: 2 }).svg}`) : null };
+    return { svg: s };
   }
   const gap = (b.h - 300) / Math.max(1, n - 1); const X = (i) => b.x + (i % 2 ? 380 : 170); const Y = (i) => b.y + 70 + i * gap;
   const pts = [[b.x + 90, b.y - 10], ...st.map((_, i) => [X(i), Y(i)]), [b.x + 280, b.y + b.h - 170]]; let stops = '';
@@ -184,7 +182,7 @@ function cycleConcept(c, b, land, k) {
     const wheel = inWheel(cyc.svg, `<circle cx="${cx}" cy="${cy}" r="76" fill="#fff" filter="url(#sh)"/>${ring(cx, cy, 66, 10, 0.7, P.purple, tint(P.purple))}${hubv ? '' : steps(cx, cy, 44, 20)}`);
     s += slot(tagline(440, b.y + 30, 'refresh', loopLine(c.cadence, land ? 700 : 1100), P.purple), wheel);
     if (hubv) s += hero(cx, cy + 16, hubv.value, fitSize(hubv.value, 46, 110), 'url(#gViolet)', 'middle');
-    return { svg: s, foot: hubv ? (x, y, w) => slot(iconDisc('target', x + 30, y + 40, 30, P.purple), `${label(x + 74, y + 30, hubv.value, { size: 28, weight: 800, color: P.purple })}${textBlock(x + 74, y + 42, w - 74, hubv.label, { size: 20, color: P.body, maxLines: 2 }).svg}`) : null };
+    return { svg: s };
   }
   const cx = 620; const cy = b.y + 330; const rh = 190 / Math.ceil(n / 2);
   const cyc = cycle(cx, cy, 250, st, cs, { nodeR: 52, w: 16, text: (i, nd) => { const x0 = b.x + (i % 2) * 580; const y0 = b.y + 706 + Math.floor(i / 2) * rh;
@@ -221,8 +219,7 @@ function isometric(c, b, land, k) {
       s += slot(station(i, x, i === 0 ? y - 10 : y, 1) + iconDisc(icons[i] || 'sparkles', x - 104, b.y + 54, 22, cs[i]) + badge(x - 82, b.y + 34, 14, String(j + 1), P.ink),
         textBlock(x, b.y + 246, 266, labels[i], { ...lo, color: P.ink, anchor: 'middle' }).svg); });
     s += '</g>' + person(b.x + 1140, b.y + 236, 120, P.lava);
-    const r = c.ring;
-    return { svg: s, foot: r ? (x, y, w) => `${ring(x + 40, y + 44, 38, 12, r.value / 100, P.green, tint(P.green))}${label(x + 40, y + 51, r.raw, { size: 20, weight: 800, color: P.green, anchor: 'middle' })}${textBlock(x + 92, y + 4, w - 92, r.label, { size: 20, color: P.body, maxLines: 3 }).svg}` : null };
+    return { svg: s };
   }
   const pos = [[b.x + 260, b.y + 110], [b.x + 880, b.y + 300], [b.x + 260, b.y + 490], [b.x + 880, b.y + 680]];
   s += blob(b.x + 570, b.y + 450, 560, 420, '#EEF2F8', 4);
@@ -375,7 +372,7 @@ function funnelConcept(c, b, land, k) {
   if (land) {
     const sh = (310 - 10 * (n - 1)) / n;
     s += draw(b.x + 20, b.y + 10, 520, sh, 200, fitSize(stages.reduce((a, x) => (x.value.length > a.length ? x.value : a), '') || '0', 30, 120), 21, b.x + 610, b.x + b.w - b.x - 610, 2);
-    return { svg: s, foot: (x, y, w) => stepList(x, y, w, c.steps.slice(0, 3), { r: 16, size: 20, adapt: true, maxH: 112, gap: 4 }).svg };
+    return { svg: s };
   }
   // Two stages or fewer take taller bands, and the steps sit in the middle of the room the funnel leaves (never an empty band under it).
   const sh = Math.min(n >= 3 ? 130 : 200, (540 - 12 * (n - 1)) / n); const fe = b.y + 10 + n * sh + 12 * (n - 1);
@@ -393,7 +390,7 @@ function hub(c, b, land, k) {
   const ics = distinctIcons(spokes); const cs = [P.blue, P.green, P.amber, P.pink, P.purple, P.cyan];
   // The centre's name is the screen's, else (it does not show whole) the technique's.
   const centre = (w, size, maxLines) => [c.center, c.technique].find((t) => t && shows(w, t, { size, weight: 800, maxLines })) || '';
-  const ask = c.steps[0] ? c.steps[0].label : c.problem; const rest = unused(c.steps.slice(1), spokes, c.center); let s = '';
+  const ask = c.steps[0] ? c.steps[0].label : c.problem; let s = '';
   if (land) {
     s += slot(callout(b.x, b.y, 300, 104, b.x + 100, b.y + 132, '#fff', { r: 20, filter: 'sh' }) + icon('message', b.x + 16, b.y + 16, 28, P.lava, 2.2), textBlock(b.x + 54, b.y + 12, 234, ask, { size: 20, color: P.ink, maxLines: 3 }).svg);
     s += person(b.x + 100, b.y + 318, 186, P.lava);
@@ -405,7 +402,7 @@ function hub(c, b, land, k) {
     // The centre disc goes with the capability's name under it.
     p += slot(`<circle cx="${hx}" cy="${hy}" r="92" fill="#fff" filter="url(#sh)"/>${iconDisc('brain', hx, hy, 70, P.ink)}`, textBlock(hx, b.y + 252, 320, centre(320, 21, 2), { size: 21, weight: 800, color: P.ink, anchor: 'middle', maxLines: 2 }).svg);
     s += `<g data-process="hub">${p}</g>`;
-    return { svg: s, foot: footSteps(rest) };
+    return { svg: s };
   }
   s += person(b.x + 70, b.y + 220, 210, P.lava);
   const aq = textBlock(b.x + 236, 0, b.w - 276, ask, { size: 26, color: P.ink, maxLines: 3 }); const bh = Math.max(64, aq.h + 36);
@@ -437,7 +434,7 @@ function map(c, b, land, k) {
     const per = (330 - 50) / Math.max(1, places.length); let rows = '';
     places.forEach((t, i) => { const y = b.y + 50 + i * per; rows += slot(badge(b.x + 706, y + 16, 16, String(i + 1), cs[i]) + icon(ics[i], b.x + 734, y + 2, 28, cs[i], 2), textBlock(b.x + 778, y + 2, b.w - 778, t, { size: 21, weight: 600, color: P.ink, maxLines: per >= 56 ? 2 : 1 }).svg); });
     s += slot(tagline(b.x + 690, b.y + 28, 'pin', 'THE PLACES', P.lava), rows);
-    return { svg: s, foot: footSteps(unused(c.steps, places)) };
+    return { svg: s };
   }
   // The steps left for the row under the places, when one of them shows; else the map takes their room (never an empty band).
   const more = unused(c.steps, places); const d0 = textBlock.dropped; const hasMore = more.length > 0 && /<text/.test(miniFlow(b.x, 0, b.w, more, { r: 30, size: 20, maxLines: 2 })); textBlock.dropped = d0;
@@ -470,7 +467,7 @@ function network(c, b, land, k) {
     const gy = room ? b.y + 44 + (286 - sh) / 2 : b.y + (330 - sh) / 2;
     const cards = groups.map((t, i) => card(b.x + 720, gy + i * (ch + 10), b.w - 720, ch, t, i, 20)).join('');
     s += room ? slot(tagline(b.x + 720, b.y + 28, 'network', 'THE GROUPS FOUND', P.cyan), cards) : cards;
-    return { svg: s, foot: footSteps(unused(c.steps, groups), '#fff') };
+    return { svg: s };
   }
   // With no step left to show, the picture and the cards share the space the steps would take.
   const more = unused(c.steps, groups); const dy = more.length ? 0 : 60; const cy0 = b.y + dy;
@@ -501,7 +498,7 @@ function waterfall(c, b, land, k) {
       p += slot(iconDisc(ics[i], cx, iy, ir, isT ? P.ink : col), textBlock(cx, yB + 16, sw - 14, it.label, { size: ls, weight: isT ? 800 : 600, color: P.ink, anchor: 'middle', maxLines: lml }).svg); });
     return `<g data-process="bridge" data-chart="waterfall">${p}</g>`;
   };
-  if (land) return { svg: draw(b.x + 10, b.x + b.w - 10, b.y + 84, b.y + 224, b.y + 24, 20, 22, 20, 3), foot: (x, y, w) => stepList(x, y, w, c.steps.slice(0, 3), { r: 16, size: 20, adapt: true, maxH: 112, gap: 4 }).svg };
+  if (land) return { svg: draw(b.x + 10, b.x + b.w - 10, b.y + 84, b.y + 224, b.y + 24, 20, 22, 20, 3) };
   let s = draw(b.x + 10, b.x + b.w - 10, b.y + 130, b.y + 520, b.y + 40, 28, 28, 22, 3);
   s += slot(tagline(b.x, b.y + 690, 'route', 'HOW IT WORKS', P.lava), chevronSteps(b.x, b.y + 714, b.w, 70, c.steps, [P.cyan, P.blue, P.green, P.purple, P.amber], { size: 20, maxLines: 3 }).svg);
   return { svg: s };
@@ -530,7 +527,7 @@ function balance(c, b, land, k) {
     (i, nd) => textBlock(nd.x + 72, nd.y - 4 - vs * 0.92, Math.max(120, 1200 - nd.x - 72), VERB(opts[i], (v) => measure(v, vs, 800) <= Math.max(120, 1200 - nd.x - 72)), { size: vs, weight: 800, color: nd.color, maxLines: 1 }).svg + (opts[i].value ? label(nd.x + 72, nd.y + ls + 6, opts[i].value, { size: ls, weight: 600, color: P.ink }) : '')).svg;
   if (land) {
     const s = scale(b.x + 300, b.y + 120, 170, b.y + 300, 150, 24, 20, 300, 3) + split(b.x + 630, b.y + 10, 360, 310, 24, 22);
-    return { svg: s, foot: (x, y, w) => stepList(x, y, w, c.steps.slice(0, 3), { r: 16, size: 20, adapt: true, maxH: 112, gap: 4 }).svg };
+    return { svg: s };
   }
   let s = scale(620, b.y + 150, 330, b.y + 440, 220, 34, 24, 420, 3);
   s += slot(tagline(b.x, b.y + 520, 'scale', 'THE DECISION', P.lava), split(b.x + 60, b.y + 540, 640, 340, 34, 26));
