@@ -54,3 +54,11 @@ test('the prompt names no industry and says the explicit inputs win', () => {
   assert.match(user.content, /Acme/);
   assert.match(user.content, /500000000/);
 });
+
+test('REQ-594 L7: the saved review keeps the plausibility and the run value carries it to the panel', () => {
+  const VT = require('../lib/valueTotals');
+  const row = { use_case_id: VR.RUN_REVIEW_ID, answers: { review: { ai_checked: true, reason: 'r', scales: {}, plausibility: 'scaled' } } };
+  const saved = VR.savedReviewOf([row], (r) => ({ answers: r.answers }));
+  assert.equal(saved.plausibility, 'scaled');
+  assert.equal(VT.runValueOf({}, saved).review.plausibility, 'scaled');
+});

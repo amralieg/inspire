@@ -70,3 +70,12 @@ test('T-594-j-02: the verdict is deterministic from the scores: weighted sum, a 
   assert.match(system.content, /senior principal/i);
   assert.match(system.content, /explicit/i, 'the prompt says the explicit user input wins');
 });
+
+test('REQ-594 L7: the docs model and the Monitor feed real MVP and document counts to consultantSaved', async () => {
+  const { buildAgentModel } = await import('../src/lib/docgen/agentModel.js');
+  const uc = (No, extra = {}) => ({ No, Name: `Case ${No}`, usecase: `Case ${No}`, 'Business Domain': 'Sales', Subdomain: 'S', ...extra });
+  const m = buildAgentModel({ businessName: 'Acme', useCases: [uc('N01-U01', { notebook_path: '/Workspace/a.ipynb' }), uc('N01-U02')], values: {}, summary: [], foundations: [], language: 'English', date: '2026-11-30' });
+  assert.equal(m.value.consultant.hours, 2 * 6 + 1 * 80 + 1 * 16, '2 use cases, 1 MVP (a notebook), 1 document');
+  const monitor = (await import('node:fs')).readFileSync(new URL('../src/pages/MonitorPage.jsx', import.meta.url), 'utf8');
+  assert.match(monitor, /consultantSaved\(\{[^}]*mvps:/, 'Monitor passes the MVP count');
+});
