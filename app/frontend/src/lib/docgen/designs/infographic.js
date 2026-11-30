@@ -12,7 +12,7 @@ export { SCENARIO_IDS };
 export const DIMS = { landscape: { W: SIZE.landscape.w, H: SIZE.landscape.h }, portrait: { W: SIZE.portrait.w, H: SIZE.portrait.h } };
 
 // The infographic of one use case: { svg, scenario, width, height }.
-export function renderInfographic(useCase, { orientation = 'landscape', scenario = '', content = null, theme = null, logo = '', rtl = false } = {}) {
+export function renderInfographic(useCase, { orientation = 'landscape', scenario = '', content = null, theme = null, logo = '', rtl = false, labels = null } = {}) {
   const row = useCase && typeof useCase === 'object' ? useCase : {};
   const orient = orientation === 'portrait' ? 'portrait' : 'landscape';
   const pick = content && typeof content === 'object' ? content : null;
@@ -28,7 +28,7 @@ export function renderInfographic(useCase, { orientation = 'landscape', scenario
     const tried = new Set();
     for (const x of [want, fallbackPick(row).scenario, 'beforeafter', 'isometric', 'pictogram', ...SCENARIO_IDS]) {
       if (tried.has(x)) continue; tried.add(x);
-      const s = drawConcept(x, contentFor(row, x, x === want ? pick : null), orient, { logo: logo || '' });
+      const s = drawConcept(x, contentFor(row, x, x === want ? pick : null), orient, { logo: logo || '', labels });
       if (!svg) { svg = s; id = x; }
       if (!drawConcept.empty) { svg = s; id = x; break; }
     }

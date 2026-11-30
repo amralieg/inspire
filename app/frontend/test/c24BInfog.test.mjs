@@ -103,3 +103,21 @@ for (const valued of [false, true]) for (const id of IDS) for (const mode of ['l
     for (const f of Object.keys(zip.files).filter((x) => /^ppt\/charts\/chart\d+\.xml$/.test(x))) assert.ok(!/\.\.\.|…/.test(await zip.file(f).async('string')), `${f} has no ellipsis in its labels`);
   });
 }
+
+// RC5-DOC-06 (REQ-593 D13): the standalone use case infographic carries four parts, each with its own graphic; an unvalued use case says so.
+test('B7: the use case infographic has Problem/Opportunity, Solution, Benefits and Value, each with its own icon; unvalued shows "Not calculated yet"', async () => {
+  const { infographicFor } = await import('../src/lib/docgen/designs/infographic.js');
+  const { AGENT_VALUE_EN: EN } = await import('../src/lib/docgen/agentModel.js');
+  const uc = { ...UCS[1], 'Business Value': 'Cuts waste. At stake: $1.2M a year.', Solution: 'Sample: a model ranks the best moves. It runs daily.' };
+  const bare = { ...uc, 'Business Value': 'Cuts waste.' };
+  for (const orientation of ['landscape', 'portrait']) {
+    const svg = infographicFor(uc, { orientation }); const t = textOf(svg);
+    for (const [k, key] of [['why', 'info_why'], ['what', 'info_what'], ['benefit', 'info_benefit'], ['value', 'info_value']]) {
+      assert.ok(t.includes(EN[key]), `${orientation}: label ${EN[key]}`);
+      const part = new RegExp(`<g data-ig="${k}">(.*?)(?=<g data-ig=|</svg>)`, 's').exec(svg);
+      assert.ok(part && /data-icon="/.test(part[1]), `${orientation}: ${k} has its own icon`);
+    }
+    assert.ok(textOf(infographicFor(bare, { orientation })).includes(EN.info_not_calc), `${orientation}: unvalued shows ${EN.info_not_calc}`);
+  }
+  assert.ok(textOf(infographicFor(uc, { labels: { why: 'Problema', what: 'Solucion', benefit: 'Beneficios', value: 'Valor' } })).includes('Beneficios'), 'translated labels');
+});

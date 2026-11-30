@@ -51,7 +51,7 @@ export function baseContent(row, pick = null) {
   const icons = distinctIcons(steps);
   return {
     no: displayId(row && row.No), title: str(p.title) || s.title || 'Use case', technique: s.technique || s.kind, problem: str(p.problem) || s.problem,
-    hero, heroNote: s.valueWhat, who: str(p.who) || s.who, cadence: str(p.cadence) || s.cadence, sponsor: s.sponsor, screen: s.screen,
+    hero, heroNote: s.valueWhat, solution: s.solution, benefit: s.benefit, who: str(p.who) || s.who, cadence: str(p.cadence) || s.cadence, sponsor: s.sponsor, screen: s.screen,
     steps: steps.slice(0, 5).map((label, i) => ({ label, icon: icons[i] })), facts, story: s,
   };
 }
