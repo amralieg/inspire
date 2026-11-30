@@ -363,3 +363,16 @@ test('RC3-W2b-03 / RC3-W1b-06: within 1 s of pressing Start the footer says "Cre
     assert.match(await dialog.locator('[data-wiz-label-progress]').innerText(), /Creating the run\. This can take up to a minute\./);
   } finally { await ui.close(); }
 });
+
+test('RC3-W2b-06: the Review step shows the run check\'s warning before Start, not only after the run began (must-fail on the base)', async () => {
+  const WARN = '100 source tables are in the built-in samples catalog and the App cannot read them right now: ask a workspace admin to let the App read the samples catalog';
+  const { ui, dialog } = await toReview(mount);
+  try {
+    await ui.page.route('**/api/run/check', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ permissions: [], warnings: [WARN] }) }));
+    await pickMain(dialog);
+    for (let i = 0; i < 3; i += 1) await next(dialog).click();
+    const review = dialog.locator('[data-wiz-step="review"]');
+    await review.getByText(/the App cannot read them right now/).waitFor({ timeout: 5000 });
+    assert.equal(ui.made.launches.length, 0, 'no run was sent to show it');
+  } finally { await ui.close(); }
+});
