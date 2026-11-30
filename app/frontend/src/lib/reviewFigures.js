@@ -243,12 +243,20 @@ export function runFiguresOf(session, portfolio) {
   return null;
 }
 
+// REQ-595a: a missing value sorts last in both directions; sign is 1 for low to high and -1 for high to low.
+export const compareNullsLast = (x, y, sign) => (x == null ? (y == null ? 0 : 1) : y == null ? -1 : sign * (x < y ? -1 : x > y ? 1 : 0));
+
 export function runFigureParts(figures) {
   if (!figures) return [];
   const parts = [plural(figures.use_cases ?? 0, 'use case'), plural(figures.domains ?? 0, 'domain')];
   if (figures.subdomains != null) parts.push(plural(figures.subdomains, 'subdomain'));
   if (figures.best_of_best != null) parts.push(`${figures.best_of_best} Best of Best`);
-  if (figures.mvps_started != null) parts.push(`${plural(figures.mvps_started, 'MVP')}, ${figures.mvps_live ?? 0} live`);
+  if (figures.mvps_started != null) {
+    // REQ-595b: only live MVPs count as built; failed builds are named apart.
+    if (figures.mvps_live > 0) parts.push(`${plural(Number(figures.mvps_live), 'MVP')} built`);
+    if (figures.mvps_building > 0) parts.push(`${figures.mvps_building} building`);
+    if (figures.mvps_failed > 0) parts.push(`${plural(Number(figures.mvps_failed), 'build')} stopped`);
+  }
   if (figures.live_assets != null) parts.push(plural(figures.live_assets, 'live asset'));
   return parts;
 }

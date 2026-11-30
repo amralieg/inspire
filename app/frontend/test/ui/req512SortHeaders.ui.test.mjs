@@ -75,7 +75,7 @@ test('S3: the Score, Value and # headers put the rows in that order both ways', 
 
     await clickHead(list, 'value');
     await list.page().waitForTimeout(300);
-    const amount = (nos) => nos.map((n) => TOTALS.use_cases[n]?.amount || 0);
+    const amount = (nos) => nos.map((n) => TOTALS.use_cases[n]?.amount || Infinity); // REQ-595a: no value sorts last
     const v = amount(await order(list));
     assert.deepEqual(v, [...v].sort((a, b) => a - b), 'Value ascending');
 
