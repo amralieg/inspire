@@ -15,6 +15,7 @@ import MatchUseCasesStep from './MatchUseCasesStep';
 import WizardJoins, { joinText, keptJoins, joinsInScope } from './WizardJoins';
 import { SCOPE_OPS, scopesFromObject } from '../../lib/tableScope';
 import { newSessionId } from '../../lib/runState';
+import { plural } from '../../lib/plural';
 import { parseApiErrorMessage } from '../../lib/ucPermissionErrors';
 import {
   COMING_TEXT, launchRunsOf, planStartable, DATA_CHOOSE, DATA_FIND, DATA_TEXT, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn,
@@ -206,12 +207,16 @@ function ReviewStep({ draft, lp, tables, findPath, onEditStep, count, checked })
   );
 }
 
-function SideCard({ draft, lp }) {
+// RC6-DIS-11 (T-DIS-03): count chips of the ticked data: catalogs, schemas, and the tables they hold.
+function SideCard({ draft, lp, count }) {
+  const chosen = Array.isArray(draft.chosen) ? draft.chosen : [];
+  const chips = [['catalog', 0], ['schema', 1]].map(([w, dots]) => [w, chosen.filter((n) => n.split('.').length - 1 === dots).length]).filter(([, n]) => n);
   return (
     <aside data-wiz-side="" className="rounded-lg border border-border bg-bg-subtle/50 p-4 text-sm">
       <h4 className="text-xs font-bold text-text-secondary">Your discovery so far</h4>
       <p className="mt-2 break-words text-text-primary">{draft.businessName || lp.business || 'No business yet'}</p>
       <p className="mt-1 text-xs text-text-secondary">{PATH_TEXT[draft.path]}</p>
+      {chosen.length > 0 && <p data-wiz-chips="" className="mt-2 flex flex-wrap gap-1 text-xs text-text-primary">{[...chips.map(([w, n]) => plural(n, w)), count != null && `holds ${plural(count, 'table')}`].filter(Boolean).map((t) => <span key={t} className="rounded-full border border-border px-2 py-0.5">{t}</span>)}</p>}
     </aside>
   );
 }
@@ -314,7 +319,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   // RC5-DIS-05: the table count of the pick, read once here so Review shows it and Start waits for a pick that holds tables (Inspire's own tables are not counted, REQ-387).
   // RC5-597-04: the one run check answers both the Data step and Review, so a catalog is never ticked as readable and then refused at Review.
   const checked = useRunCheck(apiFetch, settings.warehouseId, launchParams, !findPath && lp.hasData && (step.id === 'data' || last));
-  const count = useTableCount(apiFetch, settings.warehouseId, last && !findPath && Array.isArray(draft.chosen) ? draft.chosen : []);
+  const count = useTableCount(apiFetch, settings.warehouseId, (last || step.id === 'data') && !findPath && Array.isArray(draft.chosen) ? draft.chosen : []);
 
   const start = async () => {
     let pollTimer = null;
@@ -414,7 +419,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
         <Pills steps={steps} index={index} />
         <div className={showSide ? 'grid grid-cols-1 gap-5 md:grid-cols-[1fr_14rem]' : ''}>
           <div className="min-w-0">{body}</div>
-          {showSide && <SideCard draft={draft} lp={lp} />}
+          {showSide && <SideCard draft={draft} lp={lp} count={count} />}
         </div>
       </ModalDialog>
       <div hidden>

@@ -14,7 +14,7 @@ const FLAGS = 'include_unreadable=1';
 // Accessible = the App's own identity can read it (REQ-418: discovery and the build read as the App), among what the person sees (REQ-521).
 // Unprobed (null) falls back to what the person reads. `need` says who must be given access.
 function rowOf(type, fullName, label, raw) {
-  const person = raw.readable !== false;
+  const person = raw.readable !== false && raw.request !== 'person'; // request:'person' = the listing's own read probe refused it
   const app = raw.inspire_readable;
   const accessible = app === true || (app == null && person);
   return { type, fullName, label, accessible, need: person || app === true ? ['inspire'] : ['person', 'inspire'], owner: typeof raw.owner === 'string' ? raw.owner : '' };
