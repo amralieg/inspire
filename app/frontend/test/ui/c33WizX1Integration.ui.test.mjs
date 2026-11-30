@@ -12,7 +12,7 @@ test.after(closeBrowser);
 const BUSINESS = 'e.g. Contoso, Acme Corp, Retail Division';
 const EMPTY = { sessions: [], portfolioRuns: [{ runs: '0', businesses: '0' }], portfolioUseCases: [], portfolioMvps: [] };
 const errors = (ui) => ui.pageErrors.filter((line) => !/status of 40[13]/.test(line));
-const next = (dialog) => dialog.getByRole('button', { name: 'Next', exact: true });
+const next = (dialog) => dialog.getByRole('button', { name: /^(Next|Find suitable for me)$/ }); // the find-path Scope button carries its own name (RC5-APX-04)
 const nextWhenReady = async (dialog, what) => {
   await until(async () => !(await next(dialog).isDisabled()), `${what} is ready`, 20000);
   await next(dialog).click();

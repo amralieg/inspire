@@ -4,7 +4,7 @@
 // draft.plan.runs; writes draft.domains = [{ name, userNamed, tables: [name], subdomains: [{ name, tables: [name] }], closest? }].
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { makeApiPostJson } from '../../lib/apiClient';
-import { DOMAIN_RULES, MERGE_BELOW_TABLES, domainCountProblem, problemText, validateName } from '../../../../shared/domainRules.mjs';
+import { DOMAIN_RULES, DOMAIN_TABLES_MAX, MERGE_BELOW_TABLES, domainCountProblem, problemText, validateName } from '../../../../shared/domainRules.mjs';
 import { PlainMessage } from '../TechnicalDetails';
 
 export const DOMAINS_ROUTE = '/api/inspire/domains/propose';
@@ -43,6 +43,11 @@ export function mergeDomain(domains, name, into) {
   if (!small || !domains.some((d) => d.name === into)) return domains;
   return moveTables(domains, name, into, small.tables).filter((d) => d.name !== name);
 }
+
+// One batch's answer folded into the domains found so far: same domain name and same subdomain name join their tables.
+const joinBy = (list, add, merge) => add.reduce((out, x) => (out.some((y) => y.name === x.name) ? out.map((y) => (y.name === x.name ? merge(y, x) : y)) : [...out, x]), list);
+const joinDomains = (found, more) => joinBy(found, more, (a, b) => ({ ...a, tables: [...(a.tables || []), ...(b.tables || [])],
+  subdomains: joinBy(a.subdomains || [], b.subdomains || [], (s, t) => ({ ...s, tables: [...(s.tables || []), ...(t.tables || [])] })) }));
 
 const asDomain = (d) => ({ userNamed: false, ...d, tables: d.tables || [], subdomains: (d.subdomains || []).map((s) => ({ ...s, tables: s.tables || [] })) });
 
@@ -140,8 +145,9 @@ function Domain({ domain, domains, onChange }) {
   );
 }
 
-export default function DomainsStep({ draft, setDraft, settings, onReady }) {
+export default function DomainsStep({ draft, setDraft, settings, onReady, onSettled }) {
   const [loading, setLoading] = useState(false);
+  const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
   const [adding, setAdding] = useState(false);
   const [addError, setAddError] = useState('');
@@ -159,9 +165,15 @@ export default function DomainsStep({ draft, setDraft, settings, onReady }) {
     setError('');
     try {
       const post = makeApiPostJson({ token: settings?.token, databricksHost: settings?.databricksHost });
-      const got = await post(DOMAINS_ROUTE, { business_name: business, tables, ...extra });
-      if (mine !== asked.current) return false;
-      setDraft({ domains: (got.domains || []).map(asDomain).map((d) => (manual.has(d.name) ? { ...d, userNamed: true } : d)) });
+      let found = [];
+      for (let at = 0; at < tables.length; at += DOMAIN_TABLES_MAX) {
+        setProgress(Math.min(at + DOMAIN_TABLES_MAX, tables.length));
+        const keep = joinBy(extra.domains || [], found.map((d) => ({ name: d.name })), (a) => a); // the names found so far keep the batches consistent
+        const got = await post(DOMAINS_ROUTE, { business_name: business, tables: tables.slice(at, at + DOMAIN_TABLES_MAX), ...extra, ...(keep.length ? { domains: keep } : {}) });
+        if (mine !== asked.current) return false;
+        found = joinDomains(found, got.domains || []);
+      }
+      setDraft({ domains: found.map(asDomain).map((d) => (manual.has(d.name) ? { ...d, userNamed: true } : d)) });
       return true;
     } catch (err) {
       if (mine !== asked.current) return false;
@@ -182,6 +194,8 @@ export default function DomainsStep({ draft, setDraft, settings, onReady }) {
   const countProblem = domainCountProblem(domains.length);
   useEffect(() => { onReady?.(!loading && !error && domains.length > 0 && namesOk && !countProblem); }, [onReady, loading, error, domains.length, namesOk, countProblem]);
 
+  useEffect(() => { onSettled?.(!loading && !error && domains.length > 0); }, [onSettled, loading, error, domains.length]); // the shell's Next waits for this, not for valid names
+
   const add = async (name) => {
     const ok = await propose({ add: [name], domains: domains.map((d) => ({ name: d.name, user_named: d.userNamed, tables: d.tables })) });
     if (ok) { setAdding(false); setNewName(''); }
@@ -198,7 +212,7 @@ export default function DomainsStep({ draft, setDraft, settings, onReady }) {
   const total = domains.reduce((n, d) => n + d.tables.length, 0);
   return (
     <section data-wiz-step="domains" className="space-y-4">
-      {loading && <p role="status" className="text-sm text-text-primary">Grouping {plural(tables.length, 'table')} into domains</p>}
+      {loading && <p role="status" className="text-sm text-text-primary">{tables.length > DOMAIN_TABLES_MAX ? `Grouping tables ${progress} of ${tables.length}` : `Grouping ${plural(tables.length, 'table')} into domains`}</p>}
       {!loading && error && (
         <div role="alert" className="space-y-2">
           <PlainMessage text={error} className="text-sm text-error-fg" />

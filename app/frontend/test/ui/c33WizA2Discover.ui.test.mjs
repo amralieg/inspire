@@ -15,7 +15,7 @@ const EMPTY = { sessions: [], portfolioRuns: [{ runs: '0', businesses: '0' }], p
 const errors = (ui) => ui.pageErrors.filter((line) => !/status of 40[13]/.test(line));
 const pillsOf = async (dialog) => (await dialog.locator('ol[aria-label="Steps"] li').allInnerTexts()).map((t) => t.replace(/^\s*\d+\.\s*/, '').replace(/\s+/g, ' ').trim());
 const current = (dialog) => dialog.locator('ol[aria-label="Steps"] [aria-current="step"]').innerText();
-const next = (dialog) => dialog.getByRole('button', { name: 'Next', exact: true });
+const next = (dialog) => dialog.getByRole('button', { name: /^(Next|Find suitable for me)$/ }); // the find-path Scope button carries its own name (RC5-APX-04)
 
 const CLASSIFY = { partial: false, catalogs: [{ level: 'catalog', name: 'main', fqn: 'main', env: 'prod', kind: 'business', in: true, reason: 'Production business catalog', tables: 1, children: [
   { level: 'schema', name: 'sales', fqn: 'main.sales', kind: 'business', in: true, reason: 'Business schema', tables: 1, children: [{ level: 'table', name: 'orders', fqn: 'main.sales.orders', in: true, reason: 'Business table', tables: 1 }] },

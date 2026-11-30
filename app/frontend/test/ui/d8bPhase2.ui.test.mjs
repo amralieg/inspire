@@ -45,7 +45,7 @@ const init = (page) => page.addInitScript(() => {
   window.__INSPIRE_RUN_PLAN_CLIENT__ = { launchPlan: async () => ({ runs: [{ session_id: '7', run_id: '99' }] }) };
 });
 const errors = (ui) => ui.pageErrors.filter((line) => !/status of 40[134]/.test(line));
-const next = (dialog) => dialog.getByRole('button', { name: 'Next', exact: true });
+const next = (dialog) => dialog.getByRole('button', { name: /^(Next|Find suitable for me)$/ }); // the find-path Scope button carries its own name (RC5-APX-04)
 const back = (dialog) => dialog.getByRole('button', { name: 'Back', exact: true });
 async function openWizard() {
   for (const k of Object.keys(seen)) seen[k].length = 0;

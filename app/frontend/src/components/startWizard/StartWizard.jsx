@@ -285,7 +285,8 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
       case 'start': return Boolean(draft.path);
       case 'kind': return Boolean(draft.dataChoice);
       case 'scope': return Boolean((draft.businessName || '').trim()) && ready.scope !== false;
-      case 'tree': case 'links': case 'domains': return true;
+      case 'tree': case 'links': return ready[step.id] !== false; // loading or an error leaves the step's onReady false
+      case 'domains': return ready.domainsSettled !== false; // loading or an error; invalid names do not block Next
       case 'runs': return ready.runs !== false;
       case 'business': return Boolean((draft.businessName || '').trim());
       case 'data': return lp.hasData;
@@ -294,6 +295,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
       default: return false;
     }
   })();
+  const nextLabel = step.id !== 'scope' ? 'Next' : draft.path === PATH_DISCOVER && draft.dataChoice === DATA_FIND ? 'Find suitable for me' : 'Classify';
   const last = index === steps.length - 1 && steps.length > 1 && step.id !== 'kind';
   // RC5-DIS-05: the table count of the pick, read once here so Review shows it and Start waits for a pick that holds tables (Inspire's own tables are not counted, REQ-387).
   // RC5-597-04: the one run check answers both the Data step and Review, so a catalog is never ticked as readable and then refused at Review.
@@ -341,7 +343,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
       case 'start': return <StartStep draft={draft} setDraft={setDraft} onNoData={onNoData} />;
       case 'kind': return <DiscoverKindStep draft={draft} setDraft={setDraft} />;
       case 'scope': return <ScopeStep {...stepProps} onReady={readyFor('scope')} setSlot={setSlot} />;
-      case 'tree': case 'links': case 'domains': case 'runs': return <GuidedStep key={step.id} id={step.id} props={{ ...stepProps, draft: step.id === 'links' ? linksDraft : guidedDraft, onReady: readyFor(step.id) }} />;
+      case 'tree': case 'links': case 'domains': case 'runs': return <GuidedStep key={step.id} id={step.id} props={{ ...stepProps, draft: step.id === 'links' ? linksDraft : guidedDraft, onReady: readyFor(step.id), onSettled: readyFor('domainsSettled') }} />;
       case 'advanced': return <AdvancedStep draft={draft} setDraft={setDraft} setSlot={setSlot} />;
       case 'business': return <SlotStep id="business" title="Which business is this for?" hint="Name the company or business unit. Load a saved profile to reuse earlier settings." setSlot={setSlot} />;
       case 'data': return (
@@ -375,7 +377,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
           {busy ? <><Loader2 size={14} className="animate-spin" aria-hidden /> Starting the run...</> : <><Play size={14} aria-hidden /> {findPath ? 'Start Selected Runs Now' : draft.path === PATH_MATCH ? 'Start matching' : 'Start discovery'}</>}
         </Button>
       ) : (
-        <Button aria-label="Next" onClick={() => setIndex((i) => Math.min(steps.length - 1, i + 1))} disabled={!canNext}>{step.id === 'scope' ? 'Classify' : 'Next'}</Button>
+        <Button aria-label={nextLabel === 'Classify' ? 'Next' : nextLabel} onClick={() => setIndex((i) => Math.min(steps.length - 1, i + 1))} disabled={!canNext}>{nextLabel}</Button>
       )}
     </>
   );

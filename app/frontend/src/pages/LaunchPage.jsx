@@ -1191,7 +1191,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
 
   const nameField = (
             <Field label="Business Name" required icon={Building2} hint="The company or business unit to analyze">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className={`flex flex-col gap-3 ${wizMode ? '' : 'sm:flex-row sm:items-center'}`}>
                 <input dir="auto"
                   type="text"
                   aria-label="Business Name"
