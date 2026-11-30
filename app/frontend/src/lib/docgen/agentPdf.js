@@ -339,7 +339,7 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .uc table.kv td { padding: 4px 0; line-height: 1.4; }
 .uc table.kv td.k { width: 40%; font-size: __F_small__; }
 .uc .stake { margin-top: auto; background: #__C_ice__; border-radius: 12px; border-__S__: 4px solid #__C_gold__; padding: 12px 16px; }
-.uc .stake h5 { margin-bottom: 2px; }
+.uc .stake h5 { margin-bottom: 2px; } .uc .stake .hd { display: flex; gap: 8px; align-items: baseline; margin-bottom: 2px; } .uc .stake .hd h5 { margin: 0; } .uc .stake .hd span { font-size: __F_small__; line-height: 1; color: #__C_muted__; }
 .uc .stake .money { font-family: __DISPLAY__; font-size: __F_card_title__; font-weight: 700; color: #__C_teal_dark__; line-height: 1.12; }
 .uc .stake .money.none { font-family: __BODY__; font-size: __F_small__; color: #__C_muted__; }
 .uc .stake .why { font-size: __F_small__; color: #__C_body__; margin-top: 6px; line-height: 1.45; }
@@ -629,7 +629,7 @@ function cardPage(v, m, b) {
   const why = s.amount === null ? '' : [[T('value_basis'), s.basis], s.note ? [T('value_note'), s.note] : null, s.story ? [T('value_story'), s.story] : null].filter(Boolean);
   const whyW = RCOL - 34;
   right.push({
-    html: `<div class="stake"><h5>${esc(T('value_kicker'))}</h5><div class="money${s.amount === null ? ' none' : ''}">${b.html(s.text)}</div>`
+    html: `<div class="stake"><div class="hd"><h5>${esc(T('value_kicker'))}</h5><span>${esc(T('value_at_stake'))}</span></div><div class="money${s.amount === null ? ' none' : ''}">${b.html(s.text)}</div>`
       + `${why ? why.map(([k, t]) => `<div class="why"><b>${esc(k)}</b>: ${b.html(t)}</div>`).join('') : ''}</div>`,
     h: 36 + h5H + (s.amount === null ? F.small * 1.5 : F.card_title * 1.15) + (why ? why.reduce((a, [k, t]) => a + 6 + textH(`${k}: ${t}`, F.small, whyW), 0) : 0),
   });
