@@ -60,9 +60,12 @@ async function slidesOf(bytes) {
     const xml = await zip.file(`ppt/slides/slide${i}.xml`).async('string');
     const names = [...xml.matchAll(/<p:cNvPr [^>]*name="([^"]*)"/g)].map((x) => unxml(x[1]));
     const runs = [...xml.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((x) => unxml(x[1]));
+    const rels = await zip.file(`ppt/slides/_rels/slide${i}.xml.rels`).async('string');
+    const nf = /notesSlides\/(notesSlide\d+\.xml)/.exec(rels)?.[1];
+    const notes = nf ? [...(await zip.file(`ppt/notesSlides/${nf}`).async('string')).matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((x) => unxml(x[1])).join('\n') : '';
     const marker = names.find((x) => x.startsWith('slide:')) || '';
     const [, kind = '', key = ''] = marker.split(':');
-    out.push({ kind, key, names, runs, text: runs.join('\n') });
+    out.push({ kind, key, names, runs, notes, text: runs.join('\n') });
   }
   return out;
 }
@@ -79,7 +82,7 @@ test('(a) the slide sequence is the agent deck order, with the value slide after
   assert.deepEqual(seq, ['cover', 'contents', 'summary', 'purpose', 'domains_list', 'guide', 'portfolio', 'top_index',
     'domain:1', 'uc_info:AI01-UC01', 'uc_info:AI01-UC02', // REQ-593 D3 D4 D13: one infographic slide per use case, no overflow slide; REQ-593g: one slide per use case with the PDF page's fields, no details or story slide
     'domain:2', 'uc_info:AI02-UC01', 'uc_info:AI02-UC02',
-    'value', 'index', 'methodology', 'glossary', 'roadmap', 'disclaimer', 'disclaimer', 'value_disclaimer', 'infographic', 'closing']);
+    'value', 'index', 'methodology', 'glossary', 'roadmap', 'disclaimer', 'infographic', 'closing']);
   assert.ok(slides[0].text.includes('Acme') && slides[0].text.includes('Strategic AI Use Cases Powered by Databricks AI'), 'the cover');
   assert.ok(slides.find((s) => s.kind === 'summary').text.includes(SUMMARY[0]), 'the executive summary');
   assert.ok(slides.find((s) => s.kind === 'contents').text.includes('Value at stake'), 'the contents list the value slide');
@@ -115,9 +118,9 @@ test('(c) the use case slide of a valued use case shows the value a year with it
     if (v) {
       assert.ok(hasLabel(s, 'Value at stake per year'), `${uc.No} has the value block`);
       assert.ok(s.text.includes(moneyText(v.currency, v.amount)), `${uc.No} shows ${moneyText(v.currency, v.amount)}`);
-      assert.ok(hasLabel(s, 'Basis'), `${uc.No} shows its basis`);
-      assert.equal(hasLabel(s, 'Estimate note'), v.status === 'estimated', `${uc.No} shows the estimate note only for an estimate`); // REQ-593g: restored, the one slide keeps the value content of the old story slide
-    } else assert.ok(!hasLabel(s, 'Basis'), `${uc.No} prints no value block`);
+      assert.ok(/Basis: /.test(s.notes), `${uc.No} has its basis in the notes (DOC-02: 60 words a slide)`);
+      assert.equal(/Estimate note: /.test(s.notes), v.status === 'estimated', `${uc.No} shows the estimate note only for an estimate`); // REQ-593g: restored, the one slide keeps the value content of the old story slide
+    } else assert.ok(!/Basis: /.test(s.notes), `${uc.No} prints no value block`);
   }
 });
 
@@ -164,7 +167,7 @@ const shapesOf = async (kind, key = '') => {
 
 test('(f) REQ-593 L5i: the look round 2: a use case with no value says so, the summary text starts at the top, no roadmap card or value box is mostly empty', async () => {
   // 1: the Value card of a use case with no value never shows its Inspire Score as the value.
-  const card = (await shapesOf('uc_info', 'AI02-UC02')).find((s) => s.text.includes('Value at stake per year')).text; // REQ-593g: the scores row shows the Inspire Score, the value box never does
+  const card = (await shapesOf('uc_info', 'AI02-UC02')).filter((s) => s.x > 6 && s.y >= 2.2).map((s) => s.text).join('\n'); // REQ-593g: the scores row shows the Inspire Score, the value box never does
   assert.ok(card.includes('Value not calculated yet'), 'the Value card says the value is not calculated');
   assert.ok(!/5\.1/.test(card), 'the Value card does not show the Inspire Score');
   // 2: the executive summary text is anchored at the top of its box.
@@ -177,7 +180,7 @@ test('(f) REQ-593 L5i: the look round 2: a use case with no value says so, the s
   for (const c of cards) assert.ok(c.h <= 2.6 || road.some((o) => o !== c && o.text.includes('Pick the use cases')), `a step card ${c.h.toFixed(1)} in tall is not mostly empty`);
   // 4: the value box of a value slide is no taller than its content (amount and basis).
   for (const id of ['AI01-UC02', 'AI02-UC01']) {
-    const box = (await shapesOf('uc_info', id)).filter((s) => s.geom === 'roundRect' && s.y >= 5 && s.w < 4).sort((a, b) => b.h - a.h)[0];
+    const box = (await shapesOf('uc_info', id)).filter((s) => s.geom === 'roundRect' && s.x > 6 && s.y < 4).sort((a, b) => b.h - a.h)[0];
     assert.ok(box.h <= 2.0, `${id}: the value box is ${box.h.toFixed(1)} in tall, more than its content needs`);
   }
 });
