@@ -169,3 +169,54 @@ test('RC6-W0-01 REQ-597 A7: a Request Access row says which grant is missing and
     assert.match(await step.locator('[data-grid-row="owned_locked"]').innerText(), /USE CATALOG.*Dana Data/);
   } finally { await ui.close(); }
 });
+
+// RC6-DIS-11 / T-DIS-03: the side card "Your discovery so far" shows chips with the counts of what is ticked: "1 schema", "holds N tables" (must-fail on the base).
+test('RC6-DIS-11: ticking a schema and then a whole catalog puts count chips in the discovery summary', async () => {
+  const ui = await openUi('choose', { sessions: [], portfolioRuns: [{ runs: '0', businesses: '0' }], portfolioUseCases: [], portfolioMvps: [] }, '', { mount: (app) => {
+    world()(app);
+    app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'alpha', schemas: 2, tables: 7 }] }));
+  } });
+  try {
+    await ui.page.locator('[data-start-new]').first().click();
+    const dialog = ui.page.getByRole('dialog', { name: /Start New Discovery/ });
+    await dialog.waitFor({ timeout: 15000 });
+    const next = () => dialog.getByRole('button', { name: /^Next$/ });
+    await dialog.locator('[data-wiz-path="discover"]').click();
+    await next().click();
+    await dialog.locator('[data-wiz-step="kind"] [data-wiz-kind="choose"]').click();
+    await next().click();
+    await dialog.locator('[data-wiz-step="business"]').getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Example Co');
+    await next().click();
+    const step = dialog.locator('[data-wiz-step="data"]');
+    await step.getByRole('table').waitFor({ timeout: 15000 });
+    await step.getByRole('button', { name: /Expand alpha$/i }).click();
+    await step.getByRole('checkbox', { name: 'alpha.sales' }).click();
+    const side = dialog.locator('[data-wiz-side]');
+    await until(async () => /1 schema/.test(await side.innerText()) && /holds 1 table\b/.test(await side.innerText()), `schema chips, got: ${await side.innerText()}`, 8000);
+    await step.getByRole('checkbox', { name: 'alpha', exact: true }).click();
+    await until(async () => /1 catalog/.test(await side.innerText()) && /holds 7 tables/.test(await side.innerText()), `catalog chips, got: ${await side.innerText()}`, 8000);
+  } finally { await ui.close(); }
+});
+
+// RC6-AUD-02 / T-AUD-03-01: a table the person's own read probe refused (the listing marks it request:'person') is Request Access with no checkbox, never Accessible.
+test('RC6-AUD-02: a listed table the person cannot read shows Request Access and cannot be ticked', async () => {
+  const ui = await openUi('wizStep', {}, '&step=data', { mount: (app) => {
+    app.get('/api/catalogs', (_req, res) => res.json({ catalogs: [{ name: 'alpha', readable: true, inspire_readable: true }], truncated: false }));
+    app.get('/api/catalogs/:catalog/schemas', (req, res) => res.json({ schemas: [{ name: 'sales', full_name: `${req.params.catalog}.sales`, readable: true, inspire_readable: true }] }));
+    app.get('/api/tables/:catalog/:schema', (req, res) => res.json({ tables: [
+      { name: 'orders', full_name: 'alpha.sales.orders', readable: true, pickable: false, request: 'person', inspire_readable: null },
+      { name: 'items', full_name: 'alpha.sales.items', readable: true, pickable: true, inspire_readable: null },
+    ], count: 2, metric_views: [] }));
+  }, ...withDraft({ dataChoice: 'choose' }) });
+  try {
+    const step = ui.page.locator('[data-wiz-step="data"]');
+    await step.getByRole('table').waitFor({ timeout: 15000 });
+    await step.getByRole('button', { name: /Expand alpha$/i }).click();
+    await step.getByRole('button', { name: /Expand alpha.sales$/i }).click();
+    await step.getByText('orders', { exact: true }).waitFor({ timeout: 15000 });
+    const orders = step.locator('[data-grid-row="alpha.sales.orders"]');
+    assert.equal(await orders.getByRole('button', { name: /Request Access/ }).count(), 1, 'the refused table asks for access');
+    assert.equal(await orders.getByRole('checkbox').count(), 0, 'and cannot be ticked');
+    assert.equal(await step.locator('[data-grid-row="alpha.sales.items"]').getByRole('checkbox').count(), 1, 'a readable table is still ticked');
+  } finally { await ui.close(); }
+});
