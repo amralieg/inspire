@@ -155,6 +155,10 @@ function answerSql(body) {
     const who = state.launchers[paramOf(body, 'run_id')];
     return sqlResult(['launched_by'], who ? [[who]] : []);
   }
+  if (/^\s*SELECT\b/i.test(sql) && sql.includes('__inspire_launch') && sql.includes('session_id IN (:s0')) {
+    const ids = (body.parameters || []).filter((p) => /^s\d+$/.test(p.name)).map((p) => p.value);
+    return sqlResult(['session_id', 'launched_by'], ids.filter((id) => state.sessionLaunchers[id]).map((id) => [id, state.sessionLaunchers[id]]));
+  }
   if (/^\s*SELECT\b/i.test(sql) && sql.includes('__inspire_launch') && sql.includes('session_id = :session_id')) {
     const who = state.sessionLaunchers[paramOf(body, 'session_id')];
     return sqlResult(['launched_by'], who ? [[who]] : []);

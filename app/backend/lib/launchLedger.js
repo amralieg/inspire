@@ -82,6 +82,17 @@ function sessionLauncherStatement(table, inspireDatabase, sessionId) {
   };
 }
 
+// The launchers of many sessions in one read (the first row of each session wins, as in sessionLauncherStatement).
+function sessionLaunchersStatement(table, inspireDatabase, sessionIds) {
+  const ids = sessionIds.filter(isInt64Id);
+  if (!ids.length || !splitInspireDatabase(inspireDatabase)) return null;
+  return {
+    sql: `SELECT CAST(session_id AS STRING) AS session_id, launched_by FROM ${table} WHERE inspire_database = :inspire_database AND session_id IN (${ids.map((_, i) => `:s${i}`).join(', ')}) `
+      + 'AND opened_session ORDER BY launched_at',
+    parameters: [{ name: 'inspire_database', value: String(inspireDatabase).trim().toLowerCase(), type: 'STRING' }, ...ids.map((id, i) => ({ name: `s${i}`, value: String(id), type: 'STRING' }))],
+  };
+}
+
 function sessionKnownStatements(table, inspireDatabase, sessionId) {
   const sessions = quoted(inspireDatabase, '__inspire_session');
   if (!sessions || !isInt64Id(sessionId)) return null;
@@ -169,6 +180,7 @@ module.exports = {
   sessionGenieRunStatement,
   jobIdOf,
   sessionLauncherStatement,
+  sessionLaunchersStatement,
   sessionKnownStatements,
   checkedOutputStatement,
   startingLaunchStatement,
