@@ -173,19 +173,18 @@ test('a CAN MANAGE grant on the App through a nested group refuses a person outs
   assert.ok(probes().length > 0, 'the App probe runs for a nested manager too');
 });
 
-test('a launch with no person sign-in still runs as the App: no 401, the App token on every write check, and the shared folder when there is no own folder', async () => {
+// REQ-593 (decided-spec sync, D-593-L7p): a launch with no person token answers 401 "sign in" and creates nothing; it no longer runs as the App.
+test('a launch with no person sign-in is refused with 401: no job, no write check, no call that carried a person token', async () => {
   S.reset({ notebookPresent: true });
   const got = await launch(undefined, { signedIn: false });
-  assert.equal(got.status, 200, got.text);
-  assert.equal(S.state.createdJob.tasks[0].notebook_task.base_parameters['11_generation_path'], '/Workspace/Shared/demos', 'the shared folder is the one the notebook saves to');
-  assert.ok(S.state.createdJob, 'the job was created');
-  assert.deepEqual([...new Set(probes().map((c) => c.token))], [S.APP_TOKEN]);
+  assert.equal(got.status, 401, got.text);
+  assert.equal(S.state.createdJob, null, 'no job was created');
+  assert.deepEqual(probes(), [], 'no write check ran');
   assert.equal(S.state.calls.filter((c) => c.token === S.PERSON_TOKEN).length, 0, 'no call carried a person token');
   S.reset({ notebookPresent: true });
   const signedInNoToken = await launch(undefined, { userToken: false });
-  assert.equal(signedInNoToken.status, 200, `no 401 when only the person's token is missing: ${signedInNoToken.text}`);
-  assert.deepEqual(signedInNoToken.data.warnings, [SHARED_ONLY(ME)]);
-  assert.equal(S.state.createdJob.tasks[0].notebook_task.base_parameters['11_generation_path'], '/Workspace/Shared/demos');
+  assert.equal(signedInNoToken.status, 401, `only the person's token is missing: ${signedInNoToken.text}`);
+  assert.equal(S.state.createdJob, null, 'no job was created');
 });
 
 test('the output folder check answers the same verdict a launch would, without launching anything, for a manager too', async () => {

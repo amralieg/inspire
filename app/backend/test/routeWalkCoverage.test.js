@@ -191,7 +191,7 @@ test('every person route takes its token through requireToken, so its declared i
     'POST /api/data-management/columns', 'POST /api/grouping/profile', 'POST /api/inspire/domains/propose', 'POST /api/inspire/implement/create-schema', 'POST /api/inspire/implement/grant-access', 'POST /api/inspire/implement/group-counts',
     'POST /api/inspire/implement/readiness', 'POST /api/inspire/implement/swaps', 'POST /api/inspire/plan/sort', 'POST /api/inspire/scope/classify', 'POST /api/inspire/usecases/assign', 'POST /api/inspire/value/case-plan', 'POST /api/inspire/value/estimate',
     'POST /api/inspire/value/filter', 'POST /api/inspire/value/scope', 'POST /api/money/currency-rates', 'POST /api/money/rate-sample',
-    'POST /api/money/value-preview', 'POST /api/relationships', 'PUT /api/inspire/value/answers'], 'the person routes');
+    'POST /api/money/value-preview', 'POST /api/relationships', 'POST /api/run/check', 'PUT /api/inspire/value/answers'], 'the person routes');
   assert.deepEqual(person.filter((key) => !/^\s*,\s*(rejectUnsafeQueryPath\s*,\s*)?requireToken\b/.test(tails.get(key))), []);
 });
 
