@@ -25,8 +25,10 @@ function stores() {
     const rows = rowsOf(sql);
     if (/^\s*CREATE\s+TABLE/i.test(sql)) return S.sqlResult(['ok'], [['1']]);
     if (/^\s*INSERT\s+INTO/i.test(sql)) {
-      rows.push({ plan_id: paramOf(body, 'plan_id'), session_id: paramOf(body, 'session_id'), plan_json: paramOf(body, 'plan_json'), status: paramOf(body, 'status'),
-        job_run_id: null, owner: paramOf(body, 'owner') ?? null, launch_json: paramOf(body, 'launch_json') ?? '{}', updated_at: new Date().toISOString() });
+      for (let i = 0; paramOf(body, `plan_id${i}`) !== undefined; i += 1) {
+        rows.push({ plan_id: paramOf(body, `plan_id${i}`), session_id: paramOf(body, `session_id${i}`), plan_json: paramOf(body, `plan_json${i}`), status: paramOf(body, `status${i}`),
+          job_run_id: null, owner: paramOf(body, `owner${i}`) ?? null, launch_json: paramOf(body, `launch_json${i}`) ?? '{}', updated_at: new Date().toISOString() });
+      }
       return S.sqlResult(['num_affected_rows'], [['1']]);
     }
     if (/^\s*UPDATE\b/i.test(sql)) {
