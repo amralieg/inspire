@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Check, FileSpreadsheet, FileText, Globe, Image as ImageIcon, Plus, Presentation, Sparkles, Upload, X } from 'lucide-react';
-import { checkLogo, logoTypeOf, CONTENT_BLOCKS, EXCEL_COLUMNS, EXCEL_GROUPS, kindsForLayout, LOGO_TYPES, ORIENTATIONS, orderedColumns, VIBE_EXAMPLES } from '../lib/docgen/docOptions.js';
+import { BarChart3, BookOpen, Calculator, Check, ClipboardList, File, FileSpreadsheet, FileText, Files, Globe, Image as ImageIcon, LayoutTemplate, Layers, LayoutGrid, Lightbulb, ListChecks, MessageCircleQuestion, Moon, Plus, Presentation, RectangleHorizontal, RectangleVertical, ShieldAlert, Sparkles, Star, Sun, Target, TrendingUp, Upload, X } from 'lucide-react';
+import { checkLogo, logoTypeOf, CONTENT_BLOCKS, EXCEL_COLUMNS, EXCEL_GROUPS, kindsForLayout, LAYOUT_CHOICES, layoutOf, LOGO_TYPES, ORIENTATIONS, orderedColumns, recommendedLayout, VIBE_EXAMPLES } from '../lib/docgen/docOptions.js';
+import Recommended from './Recommended';
 import { INFOGRAPHIC_STYLES } from '../lib/docgen/infographicApi.js';
 import { DOC_PALETTES, DOC_STYLES, DOC_THEMES, resolveTheme } from '../lib/docgen/docStyles.js';
 import { DOCUMENT_LANGUAGE_CHOICES } from '../constants/documentLanguages.js';
@@ -19,7 +20,13 @@ const toggle = (list, id) => (list.includes(id) ? list.filter((x) => x !== id) :
 const card = (on) => `rounded-xl border p-3 text-start transition-colors motion-safe:duration-150 ${on ? 'border-db-red bg-db-red-50 shadow-sm' : 'border-border bg-surface hover:bg-bg-subtle'}`;
 const tick = (on) => `mt-0.5 inline-block h-4 w-4 shrink-0 rounded border ${on ? 'border-primary-solid bg-primary-solid' : 'border-border-strong bg-surface'}`;
 
-export const TITLES = { documents: 'Documents', layout: 'Layout and language', include: 'What to include', style: 'Style and color', columns: 'Excel columns', vibe: 'Vibe your docs', review: 'Review' };
+// W1: an icon for each block, theme, orientation and scope choice.
+const BLOCK_ICONS = { use_case_story: BookOpen, value_story: TrendingUp, value_projection: BarChart3, value_formula: Calculator, inspire_score: Star, strategy_link: Target, genie_questions: MessageCircleQuestion, build_status: ListChecks, next_steps: ClipboardList, disclaimer: ShieldAlert };
+const THEME_ICONS = { light: Sun, dark: Moon };
+const ORIENTATION_ICONS = { landscape: RectangleHorizontal, portrait: RectangleVertical };
+const chip = (on, Icon) => <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${on ? 'bg-primary-solid text-white' : 'bg-bg-subtle text-text-secondary'}`}><Icon size={16} aria-hidden /></span>;
+
+export const TITLES = { lay_pptx: 'PowerPoint layout', lay_pdf: 'PDF layout', lay_docx: 'Word layout', lay_infographic: 'Infographic layout', documents: 'Documents', layout: 'Layout and language', include: 'What to include', style: 'Style and color', columns: 'Excel columns', vibe: 'Vibe your docs', review: 'Review' };
 
 // The strip above every page and above the progress: the use cases it is for and the steps. `made` ticks every step (the files are being made).
 export function DocsHeader({ names, pages, pageId, made = false }) {
@@ -43,21 +50,21 @@ export function DocsHeader({ names, pages, pageId, made = false }) {
   );
 }
 
-export function DocumentsPage({ options, set }) {
+export function DocumentsPage({ options, set, single = false }) {
   const each = options.layout === 'each';
   const offered = kindsForLayout(options.layout);
   // C28 (REQ-570): overall documents are Excel, PDF and PowerPoint; one document per use case also offers the infographic and Word.
   const pickScope = (layout) => set({ layout, kinds: options.kinds.filter((k) => kindsForLayout(layout).includes(k)) });
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Documents for">
+      {!single && <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Documents for">
         <span className="text-sm font-semibold text-text-primary" aria-hidden>Documents for</span>
-        {[['one', 'Overall', 'All selected use cases together'], ['each', 'Each use case', 'One document per use case, with the infographic']].map(([v, label, hint]) => (
+        {[['one', 'Overall', 'All selected use cases together', Layers], ['each', 'Each use case', 'One document per use case, with the infographic', LayoutGrid]].map(([v, label, hint, Icon]) => (
           <button key={v} type="button" role="radio" aria-checked={options.layout === v} data-doc-scope={v} title={hint} onClick={() => pickScope(v)}
-            className={`${card(options.layout === v)} px-4 py-1.5 text-sm font-semibold text-text-primary`}>{label}</button>
+            className={`${card(options.layout === v)} inline-flex items-center gap-2 px-4 py-1.5 text-sm font-semibold text-text-primary`}><Icon size={16} aria-hidden />{label}</button>
         ))}
-      </div>
-      <p className="text-xs text-text-secondary">{each ? 'Each use case gets its own files, and the infographic is made one per use case.' : 'The overall documents are Excel, PDF and PowerPoint. Pick "Each use case" for the infographic.'}</p>
+      </div>}
+      {!single && <p className="text-xs text-text-secondary">{each ? 'Each use case gets its own files, and the infographic is made one per use case.' : 'The overall documents are Excel, PDF and PowerPoint. Pick "Each use case" for the infographic.'}</p>}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {Object.entries(KIND_INFO).filter(([id]) => offered.includes(id)).map(([id, info]) => {
           const { label, hint, Icon } = info;
@@ -77,22 +84,23 @@ export function DocumentsPage({ options, set }) {
   );
 }
 
-export function LayoutPage({ options, set, eachApplies, count }) {
+export function LayoutPage({ options, set, eachApplies, count, single = false }) {
   const { languages } = options;
   const setLang = (i, v) => set({ languages: languages.map((l, j) => (j === i ? v : l)) });
   const free = DOCUMENT_LANGUAGE_CHOICES.find((l) => !languages.includes(l));
   return (
     <div className="space-y-5">
-      <fieldset className="space-y-2">
+      {!single && <fieldset className="space-y-2">
         <legend className="text-sm font-bold text-text-primary">How many files</legend>
-        {[['one', 'One file for all selected', `All ${plural(count, 'use case')} together`], ['each', 'One file for each use case', `${plural(count, 'file')} for each document type`]].map(([v, label, hint]) => (
+        {[['one', 'One file for all selected', `All ${plural(count, 'use case')} together`, Files], ['each', 'One file for each use case', `${plural(count, 'file')} for each document type`, File]].map(([v, label, hint, Icon]) => (
           <label key={v} className={`${card(options.layout === v)} flex cursor-pointer items-start gap-3`}>
             <input type="radio" name="docs-layout" value={v} checked={options.layout === v} onChange={() => set({ layout: v, kinds: options.kinds.filter((k) => kindsForLayout(v).includes(k)) })} className="mt-1" />
+            {chip(options.layout === v, Icon)}
             <span><span className="block text-sm font-bold text-text-primary">{label}</span><span className="block text-xs text-text-secondary">{hint}</span></span>
           </label>
         ))}
         {!eachApplies && <p className="text-xs text-text-secondary">This applies to PowerPoint, the PDF brief and Word. Excel is always one file.</p>}
-      </fieldset>
+      </fieldset>}
       <div className="space-y-2">
         <p className="flex items-center gap-2 text-sm font-bold text-text-primary"><Globe size={14} aria-hidden /> Languages</p>
         {languages.map((l, i) => (
@@ -122,9 +130,10 @@ export function IncludePage({ options, set }) {
     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
       {CONTENT_BLOCKS.map((b) => {
         const on = options.blocks.includes(b.id);
+        const Icon = BLOCK_ICONS[b.id] || Lightbulb;
         return (
           <button key={b.id} type="button" role="checkbox" aria-checked={on} data-doc-block={b.id} onClick={() => set({ blocks: toggle(options.blocks, b.id) })} className={`${card(on)} flex items-start gap-2 py-2`}>
-            <span className={tick(on)} aria-hidden />
+            {chip(on, Icon)}
             <span className="min-w-0"><span className="block text-sm font-semibold text-text-primary">{b.label}</span><span className="block text-xs text-text-secondary">{b.hint}</span></span>
           </button>
         );
@@ -136,6 +145,74 @@ export function IncludePage({ options, set }) {
 // REQ-526: a small picture of each design's own infographic (an inline data image, no network).
 const thumbOf = (svg) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 
+// C29 (REQ-571) and REQ-593 D10: the infographic orientation and style choices, shared by the Style page and the per-type layout steps.
+export function InfographicPicker({ options, set, recommendAi = false }) {
+  return (
+    <div className="space-y-2" data-docs-infographic-options="">
+          <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Infographic orientation">
+            <span className="text-sm font-semibold text-text-primary" aria-hidden>Infographic</span>
+            {ORIENTATIONS.map((o) => {
+              const Icon = ORIENTATION_ICONS[o.id];
+              return <button key={o.id} type="button" role="radio" aria-checked={(options.orientation || 'landscape') === o.id} data-doc-orientation={o.id} onClick={() => set({ orientation: o.id })} className={`${card((options.orientation || 'landscape') === o.id)} inline-flex items-center gap-2 px-4 py-1.5 text-sm font-semibold text-text-primary`}><Icon size={16} aria-hidden />{o.label}</button>;
+            })}
+          </div>
+          {/* C29 (REQ-571): "Let the AI choose" (the default) picks the concept per use case; choosing one of the 12 forces it. Thumbnails are drawn by the library for the chosen orientation. */}
+          <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Infographic style">
+            <button type="button" role="radio" aria-checked={!options.infographicStyle} data-doc-infographic-style="" onClick={() => set({ infographicStyle: '' })} className={`${card(!options.infographicStyle)} py-2`}>
+              <span className="flex items-center gap-1.5 text-xs font-bold text-text-primary"><Sparkles size={14} aria-hidden />Let the AI choose</span>
+              <span className="block text-xs text-text-secondary">The best concept for each use case</span>
+              {recommendAi && <Recommended best={{ id: 'ai' }} id="ai" why={false} />}
+            </button>
+            {INFOGRAPHIC_STYLES.map((s) => {
+              const on = options.infographicStyle === s.id;
+              const pic = (s.thumbnails && s.thumbnails[options.orientation || 'landscape']) || s.thumbnail || '';
+              return (
+                <button key={s.id} type="button" role="radio" aria-checked={on} data-doc-infographic-style={s.id} onClick={() => set({ infographicStyle: s.id })} className={`${card(on)} py-2`} title={s.description}>
+                  {pic && <img data-doc-infographic-thumb="" src={pic.startsWith('data:') ? pic : thumbOf(pic)} alt="" className="mb-1 max-h-28 w-auto rounded border border-border" />}
+                  <span className="block text-xs font-bold text-text-primary">{s.name}</span>
+                </button>
+              );
+            })}
+          </div>
+    </div>
+  );
+}
+
+// REQ-593 D9 and D10: one step per document type. It picks that type's layout (the recommended one is preselected and badged) and, for the infographic layout, its style.
+export function LayoutStepPage({ kind, options, set }) {
+  const mine = layoutOf(options, kind);
+  const infographicKind = kind === 'infographic';
+  return (
+    <div className="space-y-3" data-docs-layout-step={kind}>
+      {!infographicKind && (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup" aria-label={`${KIND_INFO[kind].label} layout`}>
+          {LAYOUT_CHOICES.map((c) => {
+            const Icon = c.id === 'infographic' ? ImageIcon : LayoutTemplate;
+            return (
+              <button key={c.id} type="button" role="radio" aria-checked={mine === c.id} data-doc-layout={c.id} onClick={() => set({ layouts: { ...options.layouts, [kind]: c.id } })} className={`${card(mine === c.id)} flex items-start gap-3`}>
+                {chip(mine === c.id, Icon)}
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold text-text-primary">{c.label}</span>
+                  <span className="block text-xs text-text-secondary">{c.hint}</span>
+                  <Recommended best={{ id: recommendedLayout(kind) }} id={c.id} why={false} />
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {kind === 'pdf' && (
+        <label className={`${card(options.includeInfographic !== false)} flex cursor-pointer items-center gap-3`}>
+          {chip(options.includeInfographic !== false, ImageIcon)}
+          <input type="checkbox" role="switch" data-doc-include-infographic="" checked={options.includeInfographic !== false} onChange={(e) => set({ includeInfographic: e.target.checked })} />
+          <span><span className="block text-sm font-bold text-text-primary">Include infographic page</span><span className="block text-xs text-text-secondary">Adds one infographic page to the PDF</span></span>
+        </label>
+      )}
+      {(infographicKind || mine === 'infographic') && <InfographicPicker options={options} set={set} recommendAi />}
+    </div>
+  );
+}
+
 export function StylePage({ options, set, svg, thumbs = {}, infographic = false }) {
   const theme = resolveTheme(options.style, options.palette, options.customColor, options.theme);
   return (
@@ -144,39 +221,16 @@ export function StylePage({ options, set, svg, thumbs = {}, infographic = false 
         <div>
           <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Theme">
             <span className="text-sm font-semibold text-text-primary" aria-hidden>Theme</span>
-            {DOC_THEMES.map((t) => (
-              <button key={t.id} type="button" role="radio" aria-checked={(options.theme || 'light') === t.id} data-doc-theme={t.id} onClick={() => set({ theme: t.id })} className={`${card((options.theme || 'light') === t.id)} px-4 py-1.5 text-sm font-semibold text-text-primary`}>{t.label}</button>
-            ))}
+            {DOC_THEMES.map((t) => {
+              const Icon = THEME_ICONS[t.id] || Sun;
+              return (
+                <button key={t.id} type="button" role="radio" aria-checked={(options.theme || 'light') === t.id} data-doc-theme={t.id} onClick={() => set({ theme: t.id })} className={`${card((options.theme || 'light') === t.id)} inline-flex items-center gap-2 px-4 py-1.5 text-sm font-semibold text-text-primary`}><Icon size={16} aria-hidden />{t.label}</button>
+              );
+            })}
           </div>
           <p className="mt-1 text-xs text-text-secondary">Applies to PDF and PowerPoint files; Word is always white. Excel sheets stay light.</p>
         </div>
-        {infographic && (
-          <div className="space-y-2" data-docs-infographic-options="">
-            <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Infographic orientation">
-              <span className="text-sm font-semibold text-text-primary" aria-hidden>Infographic</span>
-              {ORIENTATIONS.map((o) => (
-                <button key={o.id} type="button" role="radio" aria-checked={(options.orientation || 'landscape') === o.id} data-doc-orientation={o.id} onClick={() => set({ orientation: o.id })} className={`${card((options.orientation || 'landscape') === o.id)} px-4 py-1.5 text-sm font-semibold text-text-primary`}>{o.label}</button>
-              ))}
-            </div>
-            {/* C29 (REQ-571): "Let the AI choose" (the default) picks the concept per use case; choosing one of the 12 forces it. Thumbnails are drawn by the library for the chosen orientation. */}
-            <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Infographic style">
-              <button type="button" role="radio" aria-checked={!options.infographicStyle} data-doc-infographic-style="" onClick={() => set({ infographicStyle: '' })} className={`${card(!options.infographicStyle)} py-2`}>
-                <span className="block text-xs font-bold text-text-primary">Let the AI choose</span>
-                <span className="block text-xs text-text-secondary">The best concept for each use case</span>
-              </button>
-              {INFOGRAPHIC_STYLES.map((s) => {
-                const on = options.infographicStyle === s.id;
-                const pic = (s.thumbnails && s.thumbnails[options.orientation || 'landscape']) || s.thumbnail || '';
-                return (
-                  <button key={s.id} type="button" role="radio" aria-checked={on} data-doc-infographic-style={s.id} onClick={() => set({ infographicStyle: s.id })} className={`${card(on)} py-2`} title={s.description}>
-                    {pic && <img data-doc-infographic-thumb="" src={pic.startsWith('data:') ? pic : thumbOf(pic)} alt="" className="mb-1 max-h-28 w-auto rounded border border-border" />}
-                    <span className="block text-xs font-bold text-text-primary">{s.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
+        {infographic && <InfographicPicker options={options} set={set} />}
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Style">
           {DOC_STYLES.map((s) => (
             <button key={s.id} type="button" role="radio" aria-checked={options.style === s.id} data-doc-style={s.id} onClick={() => set({ style: s.id })} className={`${card(options.style === s.id)} py-2`}>

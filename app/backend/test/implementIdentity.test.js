@@ -103,3 +103,47 @@ test('the submit refuses with 409 and the same plain sentence as the preflight w
     assert.deepEqual(insertedBy(made), [], 'no build row is written');
   });
 });
+
+// REQ-593 L7c: the build runs as the one Inspire builder service principal, once the person has granted it SELECT on the use case tables.
+const BUILDER = 'b1d2e3f4-0000-4000-8000-00000000b11d';
+const BUILD_USE_CASE = { id: 'N01-U01', use_case: 'Predict churn', primary_table: 'main.s.orders', tables_involved: 'main.s.orders' };
+const withBuilder = async (overrides, run) => {
+  process.env.INSPIRE_BUILDER_SP_ID = BUILDER;
+  try {
+    await withApp({ useCase: BUILD_USE_CASE, forwardedToken: 'person-tok', ...overrides }, run);
+  } finally {
+    delete process.env.INSPIRE_BUILDER_SP_ID;
+  }
+};
+
+test('a build grants the builder SELECT on each use case table with the person’s own token, then runs the job as the builder', async () => {
+  await withBuilder({}, async (url, made) => {
+    const got = await call(url, '/api/inspire/implement/submit', { method: 'POST', body: { ...DB, spec: BASE } });
+    assert.equal(got.status, 200, JSON.stringify(got.data));
+    const grants = made.sqlCalls.filter((c) => /^GRANT SELECT ON TABLE/.test(c.sql));
+    assert.deepEqual(grants.map((c) => [c.sql, c.token]), [[`GRANT SELECT ON TABLE main.s.orders TO \`${BUILDER}\``, 'person-tok']]);
+    assert.deepEqual(made.jobs.map((j) => j.runAs), [BUILDER]);
+  });
+});
+
+test('a table the person cannot grant answers "waiting for access" with the table and its owner, starts no job and writes no version, and is no error', async () => {
+  await withBuilder({ sqlErrors: { 'GRANT SELECT': 'PERMISSION_DENIED: only the owner may grant' }, tableOwners: [{ table_name: 'orders', table_owner: OWNER }] }, async (url, made) => {
+    const got = await call(url, '/api/inspire/implement/submit', { method: 'POST', body: { ...DB, spec: BASE } });
+    assert.equal(got.status, 200, JSON.stringify(got.data));
+    assert.equal(got.data.waiting_for_access, true);
+    assert.equal(got.data.status, 'waiting for access');
+    assert.deepEqual(got.data.tables.map((t) => t.table), ['main.s.orders']);
+    assert.ok('owner' in got.data.tables[0]);
+    assert.deepEqual([made.jobs.length, insertedBy(made)], [0, []]);
+  });
+});
+
+test('the Genie-notebook rebuild grants the builder SELECT on the use case tables too, then runs as the builder', async () => {
+  await withBuilder({}, async (url, made) => {
+    const got = await call(url, '/api/inspire/generate-genie', { method: 'POST', body: { ...DB, use_case_ids: ['N01-U01'] } });
+    assert.equal(got.status, 200, JSON.stringify(got.data));
+    const grants = made.sqlCalls.filter((c) => /^GRANT SELECT ON TABLE/.test(c.sql));
+    assert.deepEqual(grants.map((c) => [c.sql, c.token]), [[`GRANT SELECT ON TABLE main.s.orders TO \`${BUILDER}\``, 'person-tok']]);
+    assert.deepEqual(made.jobs.map((j) => j.runAs), [BUILDER]);
+  });
+});

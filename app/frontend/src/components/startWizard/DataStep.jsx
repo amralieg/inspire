@@ -1,15 +1,20 @@
-// REQ-577, REQ-578, REQ-587: the Data step of the earlier flow (Let me choose): the catalog and table picker that the shell's LaunchPage draws into
-// `slot`. Find or choose is asked on W2 (DiscoverKindStep) and the find path has its own guided steps, so this step shows the picker only.
+// REQ-577, REQ-578, REQ-587, REQ-593 W3/W6: the Data step of the choose flow ("I'll choose myself"): one Object | Access grid at the dialog's full width,
+// catalogs opening to schemas and tables. What the person ticks is draft.chosen (catalog, catalog.schema or catalog.schema.table names).
+// The shell's LaunchPage still draws its own picker into `slot`.
 import { PRODUCTION_CATALOG_ADVICE } from '../../lib/startWizard';
+import CatalogGrid from './CatalogGrid';
 import DevWarnings, { scopePicks } from './DevWarnings';
 
-export default function DataStep({ launchParams, setSlot }) {
+export default function DataStep({ draft, setDraft, apiFetch, settings, launchParams, setSlot }) {
+  const chosen = Array.isArray(draft?.chosen) ? draft.chosen : [];
+  const pick = (name) => setDraft({ chosen: chosen.includes(name) ? chosen.filter((n) => n !== name) : [...chosen, name] });
   return (
-    <section data-wiz-step="data" className="space-y-4">
+    <section data-wiz-step="data" className="w-full space-y-4">
       <h3 className="text-base font-bold text-text-primary">Which data should Inspire use?</h3>
       <p data-production-advice="" className="text-sm text-text-secondary">{PRODUCTION_CATALOG_ADVICE}</p>
       <DevWarnings picks={scopePicks(launchParams?.()['01_uc_metadata'])} />
-      <div ref={setSlot} data-wiz-picker="" />
+      {apiFetch && <CatalogGrid apiFetch={apiFetch} warehouseId={settings?.warehouseId || ''} deep head="Object" picked={chosen} onPick={pick} />}
+      <div ref={setSlot} data-wiz-picker="" className="w-full" />
     </section>
   );
 }

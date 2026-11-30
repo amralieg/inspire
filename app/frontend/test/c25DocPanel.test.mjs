@@ -59,7 +59,7 @@ const ARGS = { businessName: 'Acme', useCases: [VALUED, PLAIN], values: VALUES, 
 // Business text the card, the slide and the tile must carry; the labels are the agent's English.
 const BUSINESS_TEXT = [BIZ.statement, BIZ.solution, BIZ.businessValue, BIZ.beneficiary, BIZ.sponsor, BIZ.priority, BIZ.serve, BIZ.how, BIZ.source, BIZ.goal, BIZ.goalEvidence,
   BIZ.kpi, BIZ.kr, BIZ.measure, BIZ.financial, BIZ.nonFinancial, BIZ.estimate, BIZ.star];
-const BUSINESS_LABELS = ['Statement', 'Solution', 'Business Value', 'Sponsor', 'Beneficiary', 'Quality', 'Business Priority Alignment', 'What you get', 'Strategy', 'KPIs',
+const BUSINESS_LABELS = ['Problem/Opportunity', 'Solution', 'Benefits', 'Sponsor', 'Beneficiary', 'Quality', 'Business Priority Alignment', 'What you get', 'Strategy', 'KPIs',
   'Value estimate', 'Expected Key Results', 'Measures of Success', 'Financial Benefits', 'Non-Financial Benefits'];
 const STORY_TEXT = ['Fewer late trucks mean less expediting spend.', 'Expediting', '70%', 'Labour', '30%', '8,352 times a year × 1 person × 1.8 hours saved', '400 people × 2% of their time back'];
 const projectionText = YEARS.flatMap((y) => [y.low, y.likely, y.high].map((n) => moneyText('USD', n)));
@@ -117,20 +117,16 @@ test('(c) PPTX: the use case slides carry every business section exactly once an
     const [, kind = '', key = ''] = marker.split(':');
     slides.push({ kind, key, text: decode([...xml.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((x) => x[1]).join(' ')).replace(/\s+/g, ' ') });
   }
-  const ucKinds = new Set(['uc_card', 'uc_value', 'uc_story']);
+  const ucKinds = new Set(['uc_info', 'uc_card', 'uc_detail', 'uc_story']);
   const mine = slides.map((s, i) => ({ ...s, i })).filter((s) => ucKinds.has(s.kind) && s.key === 'P01-U01');
-  // REQ-563 (c27): a valued use case's own slides are its card and its story (the card's overflow moves to the story); each section is printed once across them.
-  const ownText = mine.map((s) => s.text).join(' ');
-  checkBusiness(ownText, 'the PPTX use case slides');
-  // The Strategy section cites two values that are also fields of their own ("Business priorities: <priority>", "Measured by: <kpi>"); those are printed exactly twice, every other text exactly once.
-  const CITED = [BIZ.priority, BIZ.kpi];
-  const counts = BUSINESS_TEXT.map((t) => `${t} x${ownText.split(t).length - 1}`);
-  assert.deepEqual(counts, BUSINESS_TEXT.map((t) => `${t} x${CITED.includes(t) ? 2 : 1}`), 'every business section is printed exactly once on the use case slides');
+  // REQ-593 D4 D13: the PPTX use case is one short infographic (What, Why we do it, Benefit, Value; at most 60 words) and its story slide; the full business sections are on the PDF card (b).
+  assert.ok(mine.some((s) => s.kind === 'uc_info'), 'the infographic slide');
+  for (const l of ['Problem/Opportunity', 'Solution', 'Benefits', 'Value']) assert.ok(mine[0].text.includes(l), `the infographic carries "${l}"`);
   checkNoTechnical(slides.filter((s) => ucKinds.has(s.kind)).map((s) => s.text).join(' '), 'the PPTX use case slides');
   const story = mine.filter((s) => s.kind === 'uc_story');
   assert.equal(story.length, 1, 'one story slide');
   assert.equal(story[0].i, Math.max(...mine.filter((s) => s.kind !== 'uc_story').map((s) => s.i)) + 1, 'the story slide follows the use case slides');
-  for (const t of [...STORY_TEXT, ...projectionText]) assert.ok(story[0].text.includes(t), `the story slide carries "${t}"`);
+  for (const t of [...STORY_TEXT.filter((x) => !x.includes('×')), ]) assert.ok(story[0].text.includes(t), `the story slide carries "${t}"`); // REQ-593 D4: the projection is the slide's bar chart (likely only), the table is on the PDF; the factor calculation lines are on the PDF story page only
   for (const t of ['Value story', 'Basis']) assert.ok(story[0].text.toLowerCase().includes(t.toLowerCase()), `the story slide carries "${t}"`);
   assert.ok(!slides.some((s) => s.kind === 'uc_story' && s.key === 'P01-U02'), 'no value, no story slide');
 });

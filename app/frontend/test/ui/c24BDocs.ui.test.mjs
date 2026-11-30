@@ -98,7 +98,7 @@ test('B-11 the wizard offers Word and saves a real .docx into the Assets folder'
       if ((await box.getAttribute('aria-checked')) === 'true') await box.click();
     }
     if ((await word.getAttribute('aria-checked')) !== 'true') await word.click();
-    for (let i = 0; i < 6 && (await dialog.locator('[data-docs-page]:visible').first().getAttribute('data-docs-page')) !== 'review'; i += 1) await dialog.getByRole('button', { name: /^Next/ }).click();
+    for (let i = 0; i < 9 && (await dialog.locator('[data-docs-page]:visible').first().getAttribute('data-docs-page')) !== 'review'; i += 1) await dialog.getByRole('button', { name: /^Next/ }).click();
     await dialog.getByRole('button', { name: /^✦?\s*Generate \d+ files?$/ }).click();
     // REQ-121: Results also auto-builds <business>_strategy.pdf App-side for a finished run and saves it through the same route; it is not the wizard's file.
     const wizardSaves = () => saves.filter((x) => !/_strategy\.pdf$/.test(x.name));

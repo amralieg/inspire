@@ -84,7 +84,7 @@ test('X3: each page of the Generate docs wizard enters with motion', async () =>
     await page.waitForTimeout(400);
     await watch(page, '[data-docs-page]');
     await dialog.getByRole('button', { name: /^Next/ }).click();
-    await dialog.locator('[data-docs-page="layout"]').waitFor({ timeout: 10000 });
+    await dialog.locator('[data-docs-page^="lay_"]').waitFor({ timeout: 10000 });
     await page.waitForTimeout(400);
     const a = await seen(page);
     assert.ok(moved(a), `the Layout page enters with a 120 ms+ animation, saw ${JSON.stringify(a)}`);

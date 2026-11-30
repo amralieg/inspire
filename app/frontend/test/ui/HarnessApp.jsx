@@ -9,11 +9,15 @@ import LandingPage from '../../src/pages/LandingPage';
 import RunPage from '../../src/pages/RunPage';
 import ChoosePage from '../../src/pages/ChoosePage';
 import FindDataStep from '../../src/components/startWizard/FindDataStep';
+import DiscoverKindStep from '../../src/components/startWizard/DiscoverKindStep';
+import DataStep from '../../src/components/startWizard/DataStep';
 import LinksStep from '../../src/components/startWizard/LinksStep';
 import PlanStep from '../../src/components/startWizard/PlanStep';
 import MatchUseCasesStep from '../../src/components/startWizard/MatchUseCasesStep';
 import MatchReviewStep from '../../src/components/startWizard/MatchReviewStep';
 import RunsPlanStep from '../../src/components/startWizard/RunsPlanStep';
+import { MONITOR_TAB, REVIEW_TAB, opensMonitor, pageHash } from '../../src/lib/runPages';
+import AdvancedStep from '../../src/components/startWizard/AdvancedStep';
 import { usePlanAdvance } from '../../src/lib/wizPlanClient';
 import LaunchPage from '../../src/pages/LaunchPage';
 import SetupWizard from '../../src/pages/SetupWizard';
@@ -41,10 +45,10 @@ function MonitorHarness({ run }) {
   const bare = run === 'bare';
   const [runId, setRunId] = useState(run === 'none' || bare ? null : '777');
   return (
-    <ThemeProvider>
+    <ThemeProvider><ValueBulkRunProvider>
       <MonitorPage key={runId ?? ''} settings={SETTINGS} update={() => {}} sessionId={bare ? null : HARNESS_SESSION_ID} runId={runId} onComplete={() => {}}
         onResultsSession={() => {}} onOpenImplement={() => {}} onRunAgain={(_sid, rid) => setRunId(String(rid))} />
-    </ThemeProvider>
+    </ValueBulkRunProvider></ThemeProvider>
   );
 }
 
@@ -258,7 +262,7 @@ function ChooseHarness() {
       <ChoosePage settings={SETTINGS} onNewExperiment={() => push('new')} onNoData={() => push('no-data')} demo={demo}
         onDemo={demo ? () => push('demo') : undefined}
         onLaunched={(sid, runId) => setLaunched((list) => [...list, `${sid}:${runId}`])}
-        onViewResults={(sid) => setOpened((list) => [...list, String(sid)])} />
+        onViewResults={(sid, rid, live) => { setOpened((list) => [...list, String(sid)]); window.location.hash = pageHash({ page: opensMonitor(rid, live) ? MONITOR_TAB : REVIEW_TAB, sessionId: sid }); }} />
       <output aria-label="Opened runs">{opened.join(',')}</output>
       <output aria-label="Start clicks" className="sr-only">{clicks.join(',')}</output>
       <output aria-label="Launched" className="sr-only">{launched.join(',')}</output>
@@ -268,7 +272,7 @@ function ChooseHarness() {
 
 // c33 (REQ-577, REQ-578, REQ-579): one lane B or C wizard step alone. The draft starts from window.__WIZ_DRAFT__ (a test init script);
 // "Wizard draft" shows it as JSON, "Step ready" shows the last onReady value, "Harness start" runs the registered start.
-const WIZ_STEPS = { links: LinksStep, find: FindDataStep, plan: PlanStep, usecases: MatchUseCasesStep, matchReview: MatchReviewStep, runsPlan: RunsPlanStep };
+const WIZ_STEPS = { links: LinksStep, find: FindDataStep, data: DataStep, kind: DiscoverKindStep, plan: PlanStep, usecases: MatchUseCasesStep, matchReview: MatchReviewStep, runsPlan: RunsPlanStep, advanced: AdvancedStep };
 // REQ-587 W6: the glob keeps the bundle building before DomainsStep.jsx exists (the test then fails on the missing step).
 const DOMAINS_STEP = Object.values(import.meta.glob('../../src/components/startWizard/DomainsStep.jsx', { eager: true }))[0]?.default || null;
 if (DOMAINS_STEP) WIZ_STEPS.domains = DOMAINS_STEP;

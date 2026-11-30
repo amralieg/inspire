@@ -7,6 +7,8 @@ import { ValueCheckNote } from './ValueCheckNote.jsx';
 // REQ-438: the value box beside the Inspire score box on a card (REQ-524: the filled one; the score box is plain). Same size as the score box. States: none, estimated, calculated,
 // out of date (stale), no data. Pure display: the numbers come from the server (answers, totals), never from a formula here.
 const stop = (e) => e.stopPropagation();
+// REQ-593 B1: solid brand red under white text (the light red in dark mode too, white on the dark-mode primary is 3.3:1).
+const RED = 'border-solid border-primary-solid bg-primary-solid text-white';
 export const BOX = 'relative flex h-[6.25rem] w-[8.5rem] shrink-0 flex-col items-center justify-center rounded-xl border-2 text-center leading-tight';
 
 // REQ-516: the Review row's compact box, the same size for the score and the value.
@@ -89,9 +91,9 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
     }
     return (
       <button type="button" data-value-box="" data-value-box-state="not_estimated" data-value-calculate="" {...glow} title={why} onClick={(e) => { e.stopPropagation(); onCalculate?.(); }} onKeyDown={stop}
-        className={`${SZ} cursor-pointer border-dashed border-warning/60 bg-surface hover:bg-warning-bg`}>
-        <span className="text-caption font-semibold text-text-primary">Not estimated</span>
-        <span className="text-caption font-semibold text-db-red-fg">Calculate again</span>
+        className={`${SZ} ${RED} cursor-pointer hover:bg-primary-solid-hover`}>
+        <span className="text-caption font-semibold text-white">Not estimated</span>
+        <span className="text-caption font-semibold text-white">Calculate again</span>
       </button>
     );
   }
@@ -99,17 +101,17 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
     if (!canCalculate || readOnly) return null;
     return (
       <button type="button" data-value-box="" data-value-box-state="none" data-value-calculate="" {...glow} onClick={(e) => { e.stopPropagation(); onCalculate?.(); }} onKeyDown={stop}
-        className={`${SZ} cursor-pointer border-dashed border-db-red/40 bg-surface hover:bg-db-red-50`}>
-        <span className="text-[22px] leading-none text-db-red-fg">+</span>
-        <span className="text-caption font-semibold text-db-red-fg">Calculate value</span>
-        <span className="text-caption text-text-secondary">at stake</span>
+        className={`${SZ} ${RED} cursor-pointer hover:bg-primary-solid-hover`}>
+        <span className="text-[22px] leading-none text-white">+</span>
+        <span className="text-caption font-semibold text-white">Calculate value</span>
+        <span className="text-caption text-white">at stake</span>
       </button>
     );
   }
-  // REQ-576: the value box is a neutral card (surface, thin border, strong ink); no red fill, so the green and amber status pill never sits on red.
-  const fill = 'border-border bg-surface text-text-secondary';
-  const amt = 'text-text-primary';
-  const sub = 'text-text-secondary';
+  // REQ-593 B1 (supersedes REQ-576): the value box is solid brand red with white text; the status pill keeps its own light fill.
+  const fill = RED;
+  const amt = 'text-white';
+  const sub = 'text-white';
   const [tag, tagCls] = TAGS[m.state];
   const text = moneyText(m.unit, amount);
   const note = <ValueCheckNote check={yearly?.check} notCounted={!m.calculated && m.state !== 'measured'} />;

@@ -1,4 +1,4 @@
-// c29_runcard (REQ-576): the value disclaimer shows once at the top of each page, above the first value, and no value box has a red fill
+// c29_runcard (REQ-576): the value disclaimer shows once at the top of each page, above the first value, and no run or total box has a red fill (REQ-593 B1: the use case value box is red now)
 // (no green or amber on red): the box is a neutral card, its status dot has >= 3:1 against it and its amount >= 4.5:1, in light and dark.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -46,7 +46,7 @@ const probe = (page) => page.evaluate(({ boxes, disclaimers }) => {
   const firstTop = Math.min(...values.map((el) => el.getBoundingClientRect().top + window.scrollY));
   const disc = q(disclaimers);
   const red = [];
-  for (const box of q(boxes)) for (let e = box; e && e !== document.body; e = e.parentElement) {
+  for (const box of q(boxes).filter((b) => !b.hasAttribute('data-value-box'))) for (let e = box; e && e !== document.body; e = e.parentElement) {
     const p = parse(getComputedStyle(e).backgroundColor);
     if (p.a > 0.5 && p.rgb[0] > p.rgb[1] + 60 && p.rgb[0] > p.rgb[2] + 60) { red.push(`${box.tagName}[${[...box.attributes].map((a) => a.name).filter((n) => n.startsWith('data-')).join(',')}] <- ${e.tagName}.${String(e.className).slice(0, 60)} ${p.rgb}`); break; }
   }

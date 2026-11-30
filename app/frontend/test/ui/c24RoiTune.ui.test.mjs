@@ -67,7 +67,7 @@ test('C24 (b): a use case with a computed value shows the ROI (3 yr) box beside 
 test('C24 (c): no value, or a projection with no ROI (gross only), shows no ROI box', async () => {
   const none = await openCard(mountWizard({}));
   try {
-    await none.card.locator('[data-value-calculate]').waitFor({ timeout: 15000 });
+    await none.card.locator('[data-value-box][data-value-yearly]').waitFor({ timeout: 15000 }); // REQ-593 B4: the fresh card holds an estimate with no ROI
     assert.equal(await none.card.locator('[data-roi-box]').count(), 0);
   } finally { await none.ui.close(); }
   const gross = await openCard(mountWizard({ saved: entry(yearly(null)) }));

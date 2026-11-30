@@ -3092,6 +3092,9 @@ export const APP_READ_ACTION = 'Let Inspire read these tables';
 
 export const SOURCE_REFUSED_REASON = 'The App cannot read its sources yet, so the build cannot start. Grant access first, then build.';
 
+// REQ-593 C2: the tables the App cannot read go to Request Access (the data owner), never to a dead-end line. Built-in samples cannot be requested.
+export const sourceRequestObjects = (unread) => (unread?.tables || []).filter((t) => !(unread.builtin || []).includes(t)).map((full_name) => ({ type: 'TABLE', full_name }));
+
 export const ACCESS_CHECKING = 'Checking access';
 export const ACCESS_UNKNOWN = 'Could not check access';
 

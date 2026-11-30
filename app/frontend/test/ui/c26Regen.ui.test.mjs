@@ -58,7 +58,7 @@ async function finishWizard(page, id) {
   await label(page, id).click();
   const dialog = page.getByRole('dialog', { name: /Generate documents/ });
   await dialog.waitFor();
-  for (let i = 0; i < 6 && (await dialog.locator('[data-docs-page]:visible').first().getAttribute('data-docs-page')) !== 'review'; i += 1) await dialog.getByRole('button', { name: /^Next/ }).click();
+  for (let i = 0; i < 9 && (await dialog.locator('[data-docs-page]:visible').first().getAttribute('data-docs-page')) !== 'review'; i += 1) await dialog.getByRole('button', { name: /^Next/ }).click();
   await dialog.getByRole('button', { name: /^✦?\s*Generate \d+ files?$/ }).click();
 }
 

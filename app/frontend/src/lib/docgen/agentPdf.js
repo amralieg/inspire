@@ -723,8 +723,8 @@ function sections(m) {
     const desc = storyPick(m.story, `domain|${d.domain}`, d.description.replace(/;.*$/, '.'));
     const c = ACCENTS[i % ACCENTS.length];
     return { html: `<div class="dlrow"><i class="sw" style="background:#${c}"></i><div class="dn"${b.dir(d.domain)}>${b.text(d.domain)}</div><div class="dd"${b.dir(desc)}>${b.text(desc)}</div>`
-      + `<div class="dk"><b>${d.count}</b>${esc(T('doc_dl_count'))}</div>${dlValue ? `<div class="dk"><b dir="ltr">${d.value ? esc(d.value.text) : '\u2013'}</b>${esc(T('value_year'))}</div>` : ''}`
-      + `<div class="dk"><b dir="ltr">${d.bestScore === null ? '\u2013' : esc(d.bestScore.toFixed(1))}</b>${esc(T('doc_dl_best'))}</div></div>`,
+      + `<div class="dk"><b>${d.count}</b>${esc(T('doc_dl_count'))}</div>${dlValue ? `<div class="dk"><b dir="ltr">${d.value ? esc(d.value.text) : '-'}</b>${esc(T('value_year'))}</div>` : ''}`
+      + `<div class="dk"><b dir="ltr">${d.bestScore === null ? '-' : esc(d.bestScore.toFixed(1))}</b>${esc(T('doc_dl_best'))}</div></div>`,
     h: 5 + 14 + Math.max(textH(d.domain, F.body, 150, 1.5, { bold: true }), textH(desc, F.small, dlW, 1.4), F.heading * 1.2 + F.label * 1.25) };
   });
   const dlLead = T('doc_domains_list_lead');
@@ -912,7 +912,7 @@ function valuePages(out, m, b) {
   const head = { html: `<div class="valpage" data-total-amount="${v.total.amount}" data-currency="${esc(v.total.currency)}"></div>${heading('value', T('value_kicker'), T('value_title')).html}<p class="lead">${esc(lead)}</p><div class="vnote disc">${esc(T('value_disclaimer'))}</div>${stats.html}`,
     h: heading('value', '', T('value_title')).h + textH(lead, F.lead, CW) + 8 + textH(T('value_disclaimer'), F.small, CW) + 12 + stats.h };
   const maxAmount = Math.max(1, ...v.byDomain.map((d) => d.amount));
-  const bars = v.byDomain.map((d) => `<tr data-domain-amount="${d.amount}"><td class="nm">${b.html(d.name)}</td><td><div class="track"><div class="fill" style="width:${Math.max(d.amount ? 4 : 0, (100 * d.amount) / maxAmount).toFixed(1)}%"></div></div></td><td class="n">${b.html(d.amount ? d.text : '\u2013')}</td></tr>`).join('');
+  const bars = v.byDomain.map((d) => `<tr data-domain-amount="${d.amount}"><td class="nm">${b.html(d.name)}</td><td><div class="track"><div class="fill" style="width:${Math.max(d.amount ? 4 : 0, (100 * d.amount) / maxAmount).toFixed(1)}%"></div></div></td><td class="n">${b.html(d.amount ? d.text : '-')}</td></tr>`).join('');
   const barsH = v.byDomain.reduce((a, d) => a + 7 + textH(d.name, F.small, CW * 0.34), 0);
   const blocks = [card(`<h4>${esc(T('value_per_domain'))}</h4><table class="bars vbars">${bars}</table>`, F.heading * 1.16 + 6 + barsH + 13, 'gap')];
   const cols = [['rank', T('doc_rank'), 0.07], ['id', 'ID', 0.155], ['title', T('usecase'), 0.315], ['domain', T('domain'), 0.16], ['amount', T('value_year'), 0.14], ['status', T('value_status'), 0.16]];

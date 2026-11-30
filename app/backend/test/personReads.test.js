@@ -25,7 +25,8 @@ const SEES = {
   [PERSON]: {
     catalogs: ['main'],
     schemas: { main: ['s', 'information_schema'] },
-    tables: { 'main.s': ['orders', 'returns'], 'main.information_schema': ['tables'] },
+    tables: { 'main.s': ['orders', 'returns', 'salaries_view'], 'main.secret': ['ledger'], 'main.information_schema': ['tables'] },
+    browseOnly: { 'main.s': ['salaries_view'], 'main.secret': ['ledger'] },
     files: ['/Shared/strategy.json', '/Volumes/main/s/v/strategy.json'],
   },
 };
@@ -168,9 +169,9 @@ test('a run skips a chosen table the App cannot read and says so, is refused onl
     assert.equal(ok.data.run_id, '99');
     const reads = workspace.calls.filter((c) => /^\/api\/2\.1\/unity-catalog\/tables\//.test(c.path));
     assert.deepEqual(reads.map((c) => `${c.token} ${c.path}`).sort(), [
-      `${SP_TOKEN} /api/2.1/unity-catalog/tables/main.s.missing`,
-      `${SP_TOKEN} /api/2.1/unity-catalog/tables/main.s.orders`, `${SP_TOKEN} /api/2.1/unity-catalog/tables/main.s.returns`],
-      'each chosen table is checked with the App’s token, after the same strip the agent does');
+      `${PERSON} /api/2.1/unity-catalog/tables/main.s.missing`,
+      `${PERSON} /api/2.1/unity-catalog/tables/main.s.orders`, `${PERSON} /api/2.1/unity-catalog/tables/main.s.returns`],
+      'each chosen table is checked with the person’s token, after the same strip the agent does');
     assert.equal(ok.data.warnings, undefined, 'nothing skipped, nothing to say');
     assert.deepEqual(launched(workspace).map((c) => [c.path, c.token]), [['/api/2.1/jobs/create', SP_TOKEN], ['/api/2.1/jobs/run-now', SP_TOKEN]]);
     const created = launched(workspace)[0].body;
@@ -187,15 +188,15 @@ test('a whole schema or catalog runs on the tables the App can read, names the s
     assert.deepEqual(schema.data.warning_details, ["Tables the App can't read: main.s.salaries_view"]);
     assert.equal(scopeOf(workspace), 'main.s.orders,main.s.returns', 'a browse-only table is left out of the run');
     const listed = workspace.calls.filter((c) => c.path.startsWith('/api/2.1/unity-catalog/tables?'));
-    assert.ok(listed.some((c) => c.token === SP_TOKEN && new URL(`http://x${c.path}`).searchParams.get('include_browse') === 'true'),
-      'the App lists the schema with its browse-only tables included, so each one is checked');
-    assert.deepEqual([...new Set(listed.map((c) => c.token))], [SP_TOKEN], 'every schema listing is the App\u2019s');
+    assert.ok(listed.some((c) => c.token === PERSON && new URL(`http://x${c.path}`).searchParams.get('include_browse') === 'true'),
+      'the person lists the schema with its browse-only tables included, so each one is checked');
+    assert.deepEqual([...new Set(listed.map((c) => c.token))], [PERSON], 'every schema listing is the person\u2019s');
   });
   await withInspire(async (url, workspace) => {
     const catalog = await launch(url, { '01_uc_metadata': 'main' });
     assert.equal(catalog.status, 200, JSON.stringify(catalog.data));
-    assert.deepEqual(catalog.data.warnings, ["Skipped 2 tables the App can't read."]);
-    assert.deepEqual(catalog.data.warning_details, ["Tables the App can't read: main.s.salaries_view and main.secret.ledger"]);
+    assert.deepEqual(catalog.data.warnings, ["Skipped 1 table the App can't read."]);
+    assert.deepEqual(catalog.data.warning_details, ["Tables the App can't read: main.s.salaries_view"]);
     assert.equal(scopeOf(workspace), 'main.s.orders,main.s.returns');
     assert.ok(!workspace.calls.some((c) => c.path.includes('schema_name=information_schema')), 'the catalog’s information_schema is not a table the run reads');
   });
@@ -227,7 +228,7 @@ test('a strategy or use case file the App cannot read refuses the run, and one t
     const volume = await launch(url, { ...tables, '10_strategic_context': '/Volumes/main/s/v/strategy.json' });
     assert.equal(volume.status, 200, JSON.stringify(volume.data));
     const checks = workspace.calls.filter((c) => /strategy|use_cases/.test(decodeURIComponent(c.path)));
-    assert.deepEqual([...new Set(checks.map((c) => c.token))], [SP_TOKEN], 'every file check is the App’s');
+    assert.deepEqual([...new Set(checks.map((c) => c.token))], [PERSON], 'every file check is the person’s');
     assert.ok(checks.some((c) => c.method === 'HEAD' && c.path === '/api/2.0/fs/files/Volumes/main/s/v/strategy.json'));
     assert.ok(checks.some((c) => c.path === `/api/2.0/workspace/get-status?path=${encodeURIComponent('/Shared/strategy.json')}`));
   });
@@ -237,8 +238,8 @@ test('a strategy or use case file the App cannot read refuses the run, and one t
 test('with no forwarded person token the run is refused and says to sign in, and a check of the App the workspace cannot answer still starts the run and says what was not checked', async () => {
   await withInspire(async (url, workspace) => {
     const none = await launch(url, { '01_uc_metadata': 'main.s.orders' }, {});
-    assert.equal(none.status, 403, JSON.stringify(none.data));
-    assert.match(none.data.error, /Sign in to the workspace and open Inspire through its Apps URL/);
+    assert.equal(none.status, 401, JSON.stringify(none.data));
+    assert.equal(none.data.error, NO_PERSON_TOKEN);
     assert.deepEqual(launched(workspace), [], 'no job is created');
   });
   await withInspire(async (url, workspace) => {

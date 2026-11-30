@@ -758,7 +758,7 @@ def test_guard_extracts_the_agents_sql_surface(notebook_audit):
     assert len(executed) >= 45, f"only {len(executed)} executed SQL statements extracted; the extractor regressed"
     joined = "\n".join(sql for _, sql in executed)
     for expected in ("`information_schema`.`columns`", "`information_schema`.`table_constraints`",
-                     "DESCRIBE TABLE", "SHOW SCHEMAS", "SHOW TABLES", "ADD COLUMNS"):  # REQ-592 sends AI calls over REST, so no SQL ai_query( is left
+                     "DESCRIBE TABLE", "SHOW SCHEMAS", "SHOW TABLES", "RENAME COLUMN"):  # REQ-592: AI calls go over REST; new columns go through the shared helper
         assert expected in joined, f"extractor did not resolve the statement containing {expected!r}"
 
 

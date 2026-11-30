@@ -10,8 +10,9 @@ test.after(closeBrowser);
 const text = async (loc) => (await loc.innerText()).replace(/\s+/g, ' ').trim();
 const TITLE = /^Calculating Value at Stake for Predict churn$/;
 async function open(page, card) {
-  await card.locator('[data-value-calculate]').waitFor({ timeout: 15000 });
-  await card.locator('[data-value-calculate]').click();
+  const opener = card.locator('[data-value-edit], [data-value-calculate]').first(); // REQ-593 B4: a fresh card holds an estimate; its edit button opens the wizard
+  await opener.waitFor({ timeout: 15000 });
+  await opener.click();
   const dialog = page.getByRole('dialog', { name: TITLE });
   await dialog.waitFor();
   return dialog;

@@ -160,6 +160,14 @@ test('a failed statement still throws the warehouse message, and chunked results
     console.warn = warn;
   }
   assert.ok(warned.some((line) => line.includes('SQL failed: TABLE_OR_VIEW_NOT_FOUND x')), 'the App log says why a statement failed');
+  warned.length = 0;
+  console.warn = (line) => warned.push(String(line));
+  try {
+    await assert.rejects(warehouse(['RUNNING', 'FAILED']).executeSql('h', 't', 'wh', 'SELECT 1', null, { quietMissing: true }), /TABLE_OR_VIEW_NOT_FOUND x/);
+  } finally {
+    console.warn = warn;
+  }
+  assert.equal(warned.filter((line) => line.includes('SQL failed')).length, 0, 'a read that expects a missing table does not log it as a failure');
   const chunks = [];
   const dbFetch = async (_h, _t, apiPath) => {
     chunks.push(apiPath);

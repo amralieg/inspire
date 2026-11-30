@@ -14,6 +14,7 @@
 //         launchRun(req, body) -> { status, body, params }, readRun(req, runId) -> { ok, data }, now() }
 const crypto = require('node:crypto');
 const { replyContent } = require('./appFeedback');
+const { personTokenOf } = require('./requestPerson');
 const RP = require('./routePolicy');
 const { looksDev } = require('../../frontend/src/lib/devNames.js');
 const { parseExactJson } = require('./exactJson');
@@ -50,29 +51,37 @@ function planTable(inspireDatabase) {
 function sendFailure(res, err) {
   const status = err && err.statusCode ? err.statusCode : 500;
   if (!err || !err.statusCode) console.warn(`   plan route failed: ${String(err && err.message).slice(0, 300)}`);
-  res.status(status).json({ error: err && err.statusCode ? err.message : 'The plan could not be built. Try again.' });
+  res.status(status).json({ error: err && err.statusCode ? err.message : 'The plan could not be built. Try again.', ...(err && err.unreadable ? { unreadable: err.unreadable } : {}) });
 }
 
 // ---- sort ------------------------------------------------------------------------------------------------------------------------
 
+// A catalog the person cannot read is named in `unreadable` and skipped; the readable ones carry on (REQ-593 C3).
 async function readMetadata(deps, req, warehouseId, catalogs) {
   const tables = new Map();
+  const unreadable = [];
   for (const catalog of catalogs) {
     if (!NAME_PART.test(catalog)) throw fail(400, `"${catalog}" is not a catalog name.`);
-    const tableRows = deps.sqlResultToObjects(await deps.executeSql(req.dbHost, req.dbToken, warehouseId,
-      `SELECT table_catalog, table_schema, table_name, table_type, comment FROM ${bt(catalog)}.information_schema.tables WHERE table_schema <> 'information_schema'`));
-    for (const r of tableRows) {
-      const name = `${r.table_catalog || catalog}.${r.table_schema}.${r.table_name}`;
-      tables.set(name, { table: name, comment: text(r.comment), columns: [] });
-    }
-    const columnRows = deps.sqlResultToObjects(await deps.executeSql(req.dbHost, req.dbToken, warehouseId,
-      `SELECT table_catalog, table_schema, table_name, column_name, data_type, comment FROM ${bt(catalog)}.information_schema.columns WHERE table_schema <> 'information_schema'`));
-    for (const r of columnRows) {
-      const t = tables.get(`${r.table_catalog || catalog}.${r.table_schema}.${r.table_name}`);
-      if (t) t.columns.push({ name: text(r.column_name), type: text(r.data_type), comment: text(r.comment) });
+    try {
+      const tableRows = deps.sqlResultToObjects(await deps.executeSql(req.dbHost, req.dbToken, warehouseId,
+        `SELECT table_catalog, table_schema, table_name, table_type, comment FROM ${bt(catalog)}.information_schema.tables WHERE table_schema <> 'information_schema'`));
+      const columnRows = deps.sqlResultToObjects(await deps.executeSql(req.dbHost, req.dbToken, warehouseId,
+        `SELECT table_catalog, table_schema, table_name, column_name, data_type, comment FROM ${bt(catalog)}.information_schema.columns WHERE table_schema <> 'information_schema'`));
+      for (const r of tableRows) {
+        const name = `${r.table_catalog || catalog}.${r.table_schema}.${r.table_name}`;
+        tables.set(name, { table: name, comment: text(r.comment), columns: [] });
+      }
+      for (const r of columnRows) {
+        const t = tables.get(`${r.table_catalog || catalog}.${r.table_schema}.${r.table_name}`);
+        if (t) t.columns.push({ name: text(r.column_name), type: text(r.data_type), comment: text(r.comment) });
+      }
+    } catch (err) {
+      if (err.statusCode) throw err;
+      console.warn(`   plan sort: reading ${catalog} failed: ${String(err.message).slice(0, 300)}`);
+      unreadable.push(catalog);
     }
   }
-  return [...tables.values()];
+  return { tables: [...tables.values()], unreadable };
 }
 
 function sortMessages(business, tables) {
@@ -150,15 +159,8 @@ async function sort(deps, req) {
   const warehouseId = text(body.warehouse_id);
   if (!warehouseId) throw fail(400, 'warehouse_id is required.');
   const business = text(body.business_name);
-  let all;
-  try {
-    all = await readMetadata(deps, req, warehouseId, catalogs);
-  } catch (err) {
-    if (err.statusCode) throw err;
-    console.warn(`   plan sort: reading metadata failed: ${String(err.message).slice(0, 300)}`);
-    throw fail(502, 'Inspire could not read the table names of these catalogs. Check that the App can read them and try again.');
-  }
-  if (!all.length) throw fail(400, 'These catalogs hold no tables Inspire can read.');
+  const { tables: all, unreadable } = await readMetadata(deps, req, warehouseId, catalogs);
+  if (!all.length && unreadable.length) throw Object.assign(fail(403, 'You have no access to these catalogs yet. Request Access to them.'), { unreadable });
   // Find suitable data only: the ticked catalogs are kept; the tables of dev-looking schemas are left out by name, unless that leaves nothing.
   const prod = all.filter((t) => !looksDev(t.table.split('.')[1]));
   const useful = prod.length ? prod : all;
@@ -178,7 +180,7 @@ async function sort(deps, req) {
     }
     if (Array.isArray(part.left_out)) merged.left_out.push(...part.left_out);
   }
-  return buildPlan(merged, useful, catalogs, all.length, devTables);
+  return { ...buildPlan(merged, useful, catalogs, all.length, devTables), unreadable };
 }
 
 // ---- store -----------------------------------------------------------------------------------------------------------------------
@@ -214,7 +216,11 @@ async function launch(deps, req, { name, tables, params, profileId, notebookPath
   return { ok: true, session_id: sessionId, run_id: String(got.body.run_id) };
 }
 
+// REQ-593: a plan's reads and launch run for the person; with no person token the route answers 401 and never stands in the App.
+const needPerson = (req) => { if (!personTokenOf(req)) throw fail(401, RP.NO_PERSON_TOKEN); };
+
 async function start(deps, req) {
+  needPerson(req);
   const body = req.body || {};
   const warehouseId = text(body.warehouse_id);
   if (!warehouseId) throw fail(400, 'warehouse_id is required.');
@@ -255,6 +261,7 @@ async function start(deps, req) {
 const atOf = (r) => { const t = Date.parse(r.event_at); return Number.isNaN(t) ? 0 : t; };
 
 async function advance(deps, req) {
+  needPerson(req);
   const body = req.body || {};
   const warehouseId = text(body.warehouse_id);
   if (!warehouseId) throw fail(400, 'warehouse_id is required.');

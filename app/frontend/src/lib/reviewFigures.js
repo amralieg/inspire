@@ -203,6 +203,20 @@ export function isLatestRun(session) {
   return Boolean(runBusiness(session)) && Number(session?.business_runs) >= 2 && Number(session?.business_rank) === 1;
 }
 
+// Start: the Latest Run badge of each business with two or more runs (the server's count), on its newest completed run by the date the card shows.
+export function latestRunIds(sessions) {
+  const runs = new Map();
+  for (const s of sessions || []) {
+    const key = runBusiness(s).toLowerCase();
+    if (!key) continue;
+    const got = runs.get(key) || { many: false, id: '', t: -Infinity };
+    got.many ||= Number(s.business_runs) >= 2;
+    if (sessionSucceeded(s) && runTime(s) > got.t) { got.id = String(s.session_id); got.t = runTime(s); }
+    runs.set(key, got);
+  }
+  return new Set([...runs.values()].filter((r) => r.many && r.id).map((r) => r.id));
+}
+
 export function runDate(session) {
   // The run's own date, the one Start shows: completion, else start. last_updated moves with every answers save, so it is the last resort.
   return session?.completed_on || session?.create_at || session?.last_updated || '';

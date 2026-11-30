@@ -3436,9 +3436,9 @@ function builtInSampleMessage(tables) {
 }
 
 
-function abacUnreadableSentence(label, { app = false } = {}) {
+function abacUnreadableSentence(label, { app = false, person = false } = {}) {
   const name = str(label).trim();
-  const who = app ? 'The App' : (name || 'The build');
+  const who = person ? 'You' : app ? 'The App' : (name || 'The build');
   return `${who} cannot read the access policies of the source table, so Inspire cannot tell whether the results keep them`;
 }
 
@@ -3457,8 +3457,9 @@ function appReadGrantsOffer(tables, plans, app) {
 }
 
 const APP_READ_JOBS = {
-  build: { who: 'the build', runs: 'builds run', grant: 'Use Let Inspire read these tables to run' },
-  discover: { who: 'Discover', runs: 'Discover runs', grant: 'Run with your sign-in' },
+  build: { who: 'the build', runs: 'builds run as the App', reader: 'the App', grant: 'Use Let Inspire read these tables to run' },
+  // REQ-593 (L7l): Discover reads as the person, so the text names the person, not the App.
+  discover: { who: 'Discover', runs: 'Discover reads as you', reader: 'you', grant: 'Run with your sign-in' },
 };
 
 
@@ -3474,10 +3475,10 @@ function appUnreadableMessage(offer, job = 'build') {
   const app = offer.app.name && offer.app.name !== offer.app.id ? ` ${offer.app.name}` : '';
   const count = one ? 'a source table' : `${offer.tables.length} source tables`;
   // REQ-418: the App's service principal reads for every person, so the message names the App's read, never the person's own access.
-  const head = `${words.who} cannot read ${count}: ${words.runs} as the App${app}, and the App cannot read `
+  const head = `${words.who} cannot read ${count}: ${words.runs}${words.reader === 'you' ? '' : app}, and ${words.reader} cannot read `
     + `${one ? 'this table' : 'these tables'}`;
-  if (!offer.grants.length) return `${head}, and Inspire finds no missing grant to name: ask your data owner why the App cannot read ${one ? 'it' : 'them'}`;
-  return `${head}. ${offer.can_grant ? words.grant : 'Ask your data owner to give the App access'}: the details for your admin are in Permission Required`;
+  if (!offer.grants.length) return `${head}, and Inspire finds no missing grant to name: ask your data owner why ${words.reader} cannot read ${one ? 'it' : 'them'}`;
+  return `${head}. ${offer.can_grant ? words.grant : `Ask your data owner to give ${words.reader} access`}: the details for your admin are in Permission Required`;
 }
 
 const APP_READ_GRANT = /^GRANT (USE CATALOG|USE SCHEMA|SELECT|READ METADATA) ON (CATALOG|SCHEMA|TABLE) (`[^`]+`(?:\.`[^`]+`){0,2}) TO `([^`]+)`$/;

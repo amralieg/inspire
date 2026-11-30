@@ -1,7 +1,7 @@
 // REQ-441: the bulk runner. Fake worker with promises the test releases by hand.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { VALUE_BULK_WORKERS, runBulk } from '../src/lib/valueBulk.js';
+import { VALUE_BULK_WORKERS, autoValueItems, runBulk } from '../src/lib/valueBulk.js';
 
 const tick = () => new Promise((r) => setImmediate(r));
 const ids = (n) => Array.from({ length: n }, (_, i) => ({ id: `U${i + 1}` }));
@@ -95,4 +95,22 @@ test('saveAnswers PUTs the same route and body useCalculatedValues.run sent, and
   assert.equal(got, reply);
   assert.deepEqual(calls, [[ANSWERS_ROUTE, { inspire_database: 'main.inspire', warehouse_id: 'wh1', session_id: '42', use_case_id: 'N01-U02', table: 'main.s.orders', answers }]]);
   await assert.rejects(saveAnswers(async () => ({}), { inspireDatabase: 'd', warehouseId: 'w', sessionId: 1 }, 'U', 't', {}), /no value back/);
+});
+
+// REQ-593 C4 B4: use cases that land with no saved value join the bulk queue on their own; a saved one and a queued one never run again.
+const ucs = (ids) => ids.map((id) => ({ id, table: `t_${id}`, name: id }));
+const autoOf = (list, saved = {}, queued = new Set()) => autoValueItems(list, { idOf: (u) => u.id, tableOf: (u) => u.table, nameOf: (u) => u.name, saved, queued }).map((i) => i.id);
+
+test('C4: five freshly landed use cases with no saved value are all queued, a saved one is not', () => {
+  assert.deepEqual(autoOf(ucs(['A', 'B', 'C', 'D', 'E'])), ['A', 'B', 'C', 'D', 'E']);
+  assert.deepEqual(autoOf(ucs(['A', 'B', 'C']), { B: { yearly: { total: { amount: 1 } } } }), ['A', 'C']);
+});
+
+test('C4: a use case that lands later joins the queue once, and one already queued is not run again', () => {
+  const queued = new Set();
+  const first = autoValueItems(ucs(['A', 'B']), { idOf: (u) => u.id, tableOf: (u) => u.table, nameOf: (u) => u.name, saved: {}, queued });
+  first.forEach((i) => queued.add(i.id));
+  assert.deepEqual(autoOf(ucs(['A', 'B', 'C']), {}, queued), ['C']);
+  assert.deepEqual(autoOf(ucs(['A', 'B', 'C']), {}, new Set(['A', 'B', 'C'])), []);
+  assert.deepEqual(autoOf([{ id: 'X', table: '', name: 'X' }]), [], 'a use case with no table cannot be estimated');
 });

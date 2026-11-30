@@ -99,6 +99,9 @@ function pageLink(text) {
 
 const part = (value) => encodeURIComponent(String(value));
 
+// REQ-593 M4: a run that is starting (has a run id) or still going opens Monitor; a finished one opens Review.
+export const opensMonitor = (runId, live) => Boolean(runId || live);
+
 export function pageHash(route) {
   const page = route?.page;
   if (route?.demo && DEMO_HASHES[page]) {

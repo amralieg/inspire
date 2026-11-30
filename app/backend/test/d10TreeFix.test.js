@@ -58,7 +58,7 @@ test('d10-10: the budget also bounds the information_schema reads and the result
   const deps = {
     now: () => t,
     query: async (sql) => {
-      if (/information_schema\.catalogs/i.test(sql)) { t += 600; return cats.map((c) => ({ catalog_name: c, comment: '' })); }
+      if (/information_schema\.catalogs|GROUP BY/i.test(sql)) { t += 600; return cats.map((c) => ({ catalog_name: c, comment: '' })); }
       reads.push({ at: t, sql });
       t += 600; // a slow reader
       if (/\.schemata/i.test(sql)) return [{ schema_name: 's1', comment: '' }];

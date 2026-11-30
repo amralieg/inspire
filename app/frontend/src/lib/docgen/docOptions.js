@@ -1,5 +1,6 @@
 // FX-113 (REQ-503): wizard options and the file plan (wireframe frames 2a and 2c).
-import { trackingIdOf } from '../useCaseFields.js';
+import { nameOfUseCase, trackingIdOf } from '../useCaseFields.js';
+import { DOCUMENT_LANGUAGE_CHOICES } from '../../constants/documentLanguages.js';
 
 export const DOC_KINDS = ['infographic', 'pptx', 'pdf', 'xlsx', 'docx'];
 // C24 (RC7-B-11): Word is offered and starts unticked, so the files a run makes by default stay the four it made before.
@@ -60,10 +61,23 @@ export const EXCEL_GROUPS = COLUMN_GROUPS.map((g) => ({ id: g.id, label: g.label
 // The ticked columns in the sheet order (an unknown id is dropped).
 export const orderedColumns = (ids) => EXCEL_COLUMNS.map((c) => c.id).filter((id) => (ids || []).includes(id));
 
-export function defaultDocOptions(language = 'English') {
+// REQ-593 (D9, D10): a document type with its own layout step, and the layout that suits it best (preselected, badged Recommended).
+export const LAYOUT_CHOICES = [{ id: 'infographic', label: 'Infographic layout', hint: 'Big numbers, icons and pictures; little text' }, { id: 'standard', label: 'Standard pages', hint: 'Headings and text, page by page' }];
+const RECOMMENDED_LAYOUT = { pptx: 'infographic', pdf: 'infographic', infographic: 'infographic', docx: 'standard' };
+export const recommendedLayout = (kind) => RECOMMENDED_LAYOUT[kind] || 'standard';
+export const layoutOf = (options, kind) => options.layouts?.[kind] || recommendedLayout(kind);
+// The wizard's steps. D9: every run has one layout step per selected document type after the documents step; Excel has its columns step.
+export function docPages(options) {
+  const lay = DOC_KINDS.filter((k) => k !== 'xlsx' && options.kinds.includes(k)).map((k) => `lay_${k}`);
+  return ['documents', ...lay, 'layout', 'include', 'style', ...(options.kinds.includes('xlsx') ? ['columns'] : []), 'vibe', 'review'];
+}
+
+export function defaultDocOptions(language = 'English', count = 2) {
   return {
     kinds: [...DEFAULT_KINDS],
-    layout: 'one',
+    layout: count === 1 ? 'each' : 'one', // D8: one use case means one file per type
+    includeInfographic: true, // D14: the PDF ends with the infographic page unless the person turns it off
+    layouts: {}, // D9: the layout picked per document type; none picked means the recommended one
     languages: [language],
     blocks: ['use_case_story', 'value_story', 'value_projection', 'inspire_score', 'disclaimer'],
     columns: orderedColumns(['id', 'name', 'inspire_score', 'value', 'value_status', 'domain', 'statement', 'use_case_story', 'business_value', 'sponsor', 'beneficiary', 'technique', 'kpis', 'key_results', 'tables']),
@@ -78,31 +92,37 @@ export function defaultDocOptions(language = 'English') {
   };
 }
 
+// D11: the file name part from a use case id and name: characters invalid in file names removed.
+const fileSafe = (s) => String(s ?? '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '').replace(/\s+/g, ' ').trim();
+const LANG_CODES = Object.fromEntries(['en', 'fr', 'de', 'es', 'hi', 'zh', 'ja', 'ar', 'pt', 'ru', 'sv', 'da', 'nb', 'fi', 'it', 'pl', 'ro', 'uk', 'nl', 'ko', 'id', 'ms', 'ta'].map((c, i) => [DOCUMENT_LANGUAGE_CHOICES[i], c]));
 const safe = (s) => String(s ?? '').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
 
 // Infographic: one PDF per use case (C28), none for the overall run. PowerPoint and the PDF brief follow the layout. Excel: one. Repeated per language.
-export function planFiles(options, useCases) {
+export function planFiles(options, useCases = []) {
   const ids = (useCases || []).map((u, i) => trackingIdOf(u) || String(i + 1));
   const kinds = (options.kinds || []).filter((k) => k !== 'infographic' || options.layout === 'each'); // C28: no overall infographic
   const biz = safe(options.businessName) || 'Inspire';
   const multi = (options.languages || []).length > 1;
   const out = [];
   const seen = new Set();
-  const push = (kind, ext, stem, useCaseIds, language, extra = {}) => {
+  const push = (kind, ext, stem, useCaseIds, language, extra = {}, i = -1) => {
     const lang = multi ? `_${safe(language)}` : '';
-    let name = `${biz}_${stem}${lang}.${ext}`;
-    for (let n = 2; seen.has(name); n += 1) name = `${biz}_${stem}${lang}_${n}.${ext}`;
+    // D11: a per use case file is named by its use case ("AI3-U7 Calculate Price Elasticity_en.pptx"); the overall files keep the run name.
+    const base = i < 0 ? `${biz}_${stem}${lang}` : `${fileSafe(ids[i])} ${fileSafe(nameOfUseCase(useCases[i]))}_${LANG_CODES[language] || 'en'}`;
+    let name = `${base}.${ext}`;
+    for (let n = 2; seen.has(name); n += 1) name = `${base}_${n}.${ext}`;
     seen.add(name);
     out.push({ kind, ext, name, useCaseIds, language, ...extra });
   };
+  const pdfExtra = { includeInfographic: options.includeInfographic !== false };
   for (const language of options.languages || []) {
     for (const kind of kinds) {
-      if (kind === 'infographic') ids.forEach((id) => push(kind, 'pdf', `infographic_${safe(id)}`, [id], language, { orientation: options.orientation === 'portrait' ? 'portrait' : 'landscape' }));
+      if (kind === 'infographic') ids.forEach((id, i) => push(kind, 'pdf', '', [id], language, { orientation: options.orientation === 'portrait' ? 'portrait' : 'landscape' }, i));
       else if (kind === 'xlsx') push(kind, 'xlsx', 'use_cases', ids, language);
       else if (kind === 'pptx' || kind === 'pdf' || kind === 'docx') {
         const stem = kind === 'pptx' ? 'deck' : 'brief';
-        if (options.layout === 'each') ids.forEach((id) => push(kind, kind, `${stem}_${safe(id)}`, [id], language));
-        else push(kind, kind, stem, ids, language);
+        if (options.layout === 'each') ids.forEach((id, i) => push(kind, kind, stem, [id], language, kind === 'pdf' ? pdfExtra : {}, i));
+        else push(kind, kind, stem, ids, language, kind === 'pdf' ? pdfExtra : {});
       }
     }
   }

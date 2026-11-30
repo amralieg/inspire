@@ -80,25 +80,28 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
 
   // REQ-418: what the App's service principal can read of the tables, and which of them carry a row filter or column mask. Every read is the
   // App's own; a person's grants are never asked. The person's sign-in is used only to run a grant (grantSourceAccess, appReads).
+  // REQ-593: `scope.probeOnly` makes the App's token run the LIMIT 0 probes alone: no policy read is made with it.
   // REQ-408: `scope.wholeCatalogs` are the catalogs the run picked whole; the offer's dialog asks at catalog level for them.
   async function sourceAccess(req, warehouseId, tables, job = 'build', scope = {}) {
     const app = await appTokenOf(req);
-    if (!app) return { missing: [], policied: [], app_unreadable: unverifiedOffer(tables) };
+    // REQ-593: a read check that names `readToken` reads as that person (the launch check already probed every table with it, batched: only the policy reads are made here); the App's token only names the principal a grant would go to.
+    const reader = scope.readToken || app;
+    if (!reader) return { missing: [], policied: [], app_unreadable: unverifiedOffer(tables) };
     // REQ-324: the probes and the policy reads are independent of each other, so they run together, not one after another.
     const [probes, reads] = await Promise.all([
-      Promise.all(tables.map((table) => sqlRows(req.dbHost, app, warehouseId, I.tableProbeStatement(table))
+      Promise.all(tables.map((table) => (scope.readToken ? null : sqlRows(req.dbHost, reader, warehouseId, I.tableProbeStatement(table))
         .then(() => null)
         .catch((err) => {
           const reason = I.tableAccessReason(table, err && err.message);
           return reason ? { table, reason, error: String(err.message || '').slice(0, 300) } : null;
-        }))),
-      Promise.all(tables.map((t) => abacRead(req, app, t))),
+        })))),
+      Promise.all(tables.map((t) => (scope.probeOnly ? { unreadable: false, policied: false } : abacRead(req, reader, t)))),
     ]);
     const lost = probes.filter(Boolean);
     const policyLost = tables.filter((_t, i) => reads[i].unreadable);
     const policied = tables.filter((_t, i) => reads[i].policied);
     if (!lost.length && !policyLost.length) return { missing: [], policied, app_unreadable: null };
-    const who = await appIdentity(req, app);
+    const who = await appIdentity(req, reader);
     // A table that is gone is missing, never a grant the App lacks: only a read the App is denied can be offered (REQ-418).
     const gone = lost.filter((m) => m.reason === 'not found');
     const denied = lost.filter((m) => m.reason !== 'not found').map((m) => m.table);
@@ -116,13 +119,13 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     const grantRowsToken = P.forwardedTokenOf(req) || app;
     const rows = await Promise.all(shareable.map((t) => accessRowsOf(req, grantRowsToken, warehouseId, t)));
     // The live policy refusal is the truth for READ METADATA: it is asked for even where the grant rows say it is held.
-    const offer = I.appReadGrantsOffer(shareable, shareable.map((t, i) => I.accessPlan(t, rows[i], who.id, { needs: I.IMPLEMENT_SOURCE_NEEDS,
+    const offer = I.appReadGrantsOffer(shareable, shareable.map((t, i) => I.accessPlan(t, rows[i], who.id, { needs: scope.readToken ? I.IMPLEMENT_ABAC_READ_NEEDS : I.IMPLEMENT_SOURCE_NEEDS,
       refused: policyLost.includes(t) ? I.IMPLEMENT_ABAC_READ_NEEDS.map(([privilege]) => privilege) : [] })), who);
     const message = I.appUnreadableMessage(offer, job);
     // REQ-131, REQ-260: the exact GRANT statements travel as the Permission Required entry the App raises; the prose names the dialog
     const permissions = offer.grants.length ? [permissionRequired({ statements: offer.grants, principal: who.id, wholeCatalogs: scope.wholeCatalogs || [],
-      why: 'Inspire reads these source tables as the App, the same for every person.' })] : [];
-    const opener = policyLost.length ? `${I.abacUnreadableSentence(who.name || who.id, { app: true })}. ${message.charAt(0).toUpperCase()}${message.slice(1)}` : message;
+      why: scope.readToken ? 'Discover reads these source tables as you, and you cannot read them yet.' : 'Inspire reads these source tables as the App, the same for every person.' })] : [];
+    const opener = policyLost.length ? `${I.abacUnreadableSentence(who.name || who.id, { app: true, person: !!scope.readToken })}. ${message.charAt(0).toUpperCase()}${message.slice(1)}` : message;
     const text = opener + (builtIn.length ? `. ${I.builtInSampleMessage(builtIn)}` : '');
     // A table the App cannot read that a grant can cover is an offer, not a missing table (REQ-418: the App's own read decides).
     return { missing: lost.filter((m) => !shareable.includes(m.table)), policied, app_unreadable: { ...offer, permissions, builtin: builtIn, text } };

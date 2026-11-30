@@ -71,16 +71,16 @@ async function slidesOf(bytes) {
 const bytes = await buildAgentPptx(ARGS);
 const slides = await slidesOf(bytes);
 // REQ-563 (c27): a use case no longer repeats its header and value line over three slides: card, then (valued) the value story; an overflow slide only when the card has spill.
-const ucSlides = (id) => slides.filter((s) => (s.kind === 'uc_card' || s.kind === 'uc_value' || s.kind === 'uc_story') && s.key === id);
+const ucSlides = (id) => slides.filter((s) => (s.kind === 'uc_info' || s.kind === 'uc_card' || s.kind === 'uc_story') && s.key === id);
 const hasLabel = (s, label) => s.runs.some((r) => r.trim().replace(/:$/, '').toLowerCase() === label.toLowerCase());
 
 test('(a) the slide sequence is the agent deck order, with the value slide after the last domain and before the index', () => {
   assert.ok(bytes instanceof Uint8Array && bytes.length > 1000, 'a pptx file');
   const seq = slides.map((s) => (s.key ? `${s.kind}:${s.key}` : s.kind));
-  assert.deepEqual(seq, ['cover', 'contents', 'summary', 'guide', 'portfolio', 'top_index',
-    'domain:1', 'uc_card:AI01-UC01', 'uc_story:AI01-UC01', 'uc_card:AI01-UC02', 'uc_story:AI01-UC02',
-    'domain:2', 'uc_card:AI02-UC01', 'uc_story:AI02-UC01', 'uc_card:AI02-UC02', 'uc_value:AI02-UC02', // the unvalued use case's card spills one overflow slide
-    'value', 'index', 'methodology', 'glossary', 'foundations', 'roadmap', 'disclaimer', 'closing']);
+  assert.deepEqual(seq, ['cover', 'contents', 'summary', 'purpose', 'domains_list', 'guide', 'portfolio', 'top_index',
+    'domain:1', 'uc_info:AI01-UC01', 'uc_detail:AI01-UC01', 'uc_story:AI01-UC01', 'uc_info:AI01-UC02', 'uc_detail:AI01-UC02', 'uc_story:AI01-UC02', // REQ-593 D3 D4 D13: one infographic slide per use case, no overflow slide; REQ-593f: a details slide after each infographic
+    'domain:2', 'uc_info:AI02-UC01', 'uc_detail:AI02-UC01', 'uc_story:AI02-UC01', 'uc_info:AI02-UC02', 'uc_detail:AI02-UC02',
+    'value', 'value_disclaimer', 'index', 'methodology', 'glossary', 'foundations', 'roadmap', 'disclaimer', 'closing']);
   assert.ok(slides[0].text.includes('Acme') && slides[0].text.includes('Strategic AI Use Cases Powered by Databricks AI'), 'the cover');
   assert.ok(slides.find((s) => s.kind === 'summary').text.includes(SUMMARY[0]), 'the executive summary');
   assert.ok(slides.find((s) => s.kind === 'contents').text.includes('Value at stake'), 'the contents list the value slide');
@@ -97,16 +97,16 @@ test('(a) the slide sequence is the agent deck order, with the value slide after
 test('(b) the use case slides (card and story together) carry every label of the old uc_card and uc_value slides, the ribbons and the notebook button', () => {
   for (const uc of UCS) {
     const pair = ucSlides(displayId(uc.No));
-    assert.deepEqual(pair.map((s) => s.kind), VALUES[uc.No] ? ['uc_card', 'uc_story'] : ['uc_card', 'uc_value'], `${uc.No} has its card and ${VALUES[uc.No] ? 'its story slide' : 'one overflow slide (no value, no story)'}`);
-    for (const label of OLD_UC_CARD_LABELS) assert.ok(pair.some((s) => hasLabel(s, label)), `${uc.No} shows the label ${label}`);
+    assert.deepEqual(pair.map((s) => s.kind), VALUES[uc.No] ? ['uc_info', 'uc_story'] : ['uc_info'], `${uc.No} has its infographic and ${VALUES[uc.No] ? 'its story slide' : 'no other slide (no value, no story)'}`);
+    // REQ-593 D4: at most 60 words a slide, so the long labels and texts of the old card are gone; the infographic prints the title and the four parts (c26DocBeauty (i)).
     const card = pair[0].text;
-    assert.ok(card.includes(uc.Name) && card.includes(uc.Statement) && card.includes(uc['Business Value']), `${uc.No} prints its title and text`);
+    assert.ok(card.includes(uc.Name.split(' ')[0]), `${uc.No} prints its title`);
     assert.ok(card.includes('Open the Genie notebook'), `${uc.No} has the notebook button`);
   }
   const first = ucSlides('AI01-UC01')[0].text;
   assert.ok(first.includes('Meets your quality bar') && first.includes('Best of Best #1'), 'meets-bar and Best of Best ribbons');
-  const cover = ucSlides('AI02-UC02')[0].text;
-  assert.ok(cover.includes('no use case above the bar') && !cover.includes('Meets your quality bar'), 'coverage ribbon, not meeting the bar');
+  const cover = ucSlides('AI02-UC02')[0].text; // REQ-593 D4: the ribbon is the label, the long note is gone
+  assert.ok(cover.includes('Coverage pick') && !cover.includes('Meets your quality bar'), 'coverage ribbon, not meeting the bar');
 });
 
 test('(c) the story slide of a valued use case shows the value a year with its basis and, for an estimate, the estimate note; the card does not repeat the value line', () => {
@@ -121,7 +121,7 @@ test('(c) the story slide of a valued use case shows the value a year with its b
       assert.ok(s.text.includes(moneyText(v.currency, v.amount)), `${uc.No} story shows ${moneyText(v.currency, v.amount)}`);
       assert.ok(hasLabel(s, 'Basis'), `${uc.No} story shows its basis`);
       assert.equal(hasLabel(s, 'Estimate note'), v.status === 'estimated', `${uc.No} story shows the estimate note only for an estimate`);
-      assert.ok(!hasLabel(card, 'Value at stake per year') && !card.text.includes(moneyText(v.currency, v.amount)), `${uc.No} card does not repeat the value line`);
+      assert.ok(!hasLabel(card, 'Value at stake per year'), `${uc.No} card does not repeat the value block`); // REQ-593 D13: the infographic's Value part prints the amount
     } else {
       assert.ok(!rest.some((x) => x.kind === 'uc_story'), `${uc.No} has no story slide`);
       // The card no longer prints a value line; "Value not calculated yet" is on the one value slide, locked in (d).
@@ -157,4 +157,36 @@ test('(e) right-to-left languages build, and Generate docs (the pptx kind) uses 
   assert.doesNotMatch(branch, /pptxDoc\.js/, 'the pptx kind no longer builds the old deck');
   const src = fs.readFileSync(new URL('../src/lib/docgen/agentPptx.js', import.meta.url), 'utf8');
   assert.match(src, /from '\.\/agentModel\.js'/, 'the deck reads the agent document model');
+});
+
+// REQ-593 L5i (D1-D6 look round 2): the shapes of a slide (geometry in inches, text, vertical anchor) read back from the file.
+const shapesOf = async (kind, key = '') => {
+  const zip = await JSZip.loadAsync(bytes);
+  const n = slides.findIndex((s) => s.kind === kind && s.key === key) + 1;
+  const xml = await zip.file(`ppt/slides/slide${n}.xml`).async('string');
+  return [...xml.matchAll(/<p:sp>([\s\S]*?)<\/p:sp>/g)].map((m) => {
+    const o = m[1]; const g = (re) => Number((o.match(re) || [0, 0])[1]) / 914400;
+    return { x: g(/<a:off x="(-?\d+)"/), y: g(/<a:off [^>]*y="(-?\d+)"/), w: g(/<a:ext cx="(\d+)"/), h: g(/<a:ext [^>]*cy="(\d+)"/), geom: (o.match(/prstGeom prst="(\w+)"/) || [])[1],
+      anchor: (o.match(/<a:bodyPr[^>]*anchor="(\w+)"/) || [])[1], text: unxml([...o.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((x) => x[1]).join(' ')) };
+  });
+};
+
+test('(f) REQ-593 L5i: the look round 2: a use case with no value says so, the summary text starts at the top, no roadmap card or value box is mostly empty', async () => {
+  // 1: the Value card of a use case with no value never shows its Inspire Score as the value.
+  const card = (await shapesOf('uc_info', 'AI02-UC02')).map((s) => s.text).join('\n');
+  assert.ok(card.includes('Value not calculated yet'), 'the Value card says the value is not calculated');
+  assert.ok(!/5\.1/.test(card), 'the Value card does not show the Inspire Score');
+  // 2: the executive summary text is anchored at the top of its box.
+  const sum = (await shapesOf('summary')).find((s) => s.text.includes(SUMMARY[0]));
+  assert.equal(sum.anchor, 't', 'the summary text is anchored at the top');
+  // 3: no roadmap step card is taller than 2.6 in (a title and a number only), or it holds the step description.
+  const road = await shapesOf('roadmap');
+  const cards = road.filter((s) => s.geom === 'roundRect' && s.w < 3);
+  assert.equal(cards.length, 5, 'five step cards');
+  for (const c of cards) assert.ok(c.h <= 2.6 || road.some((o) => o !== c && o.text.includes('Pick the use cases')), `a step card ${c.h.toFixed(1)} in tall is not mostly empty`);
+  // 4: the hero box of a value story is no taller than its content (hero, basis, and the 3-year bars when there are any).
+  for (const id of ['AI01-UC02', 'AI02-UC01']) {
+    const hero = (await shapesOf('uc_story', id)).filter((s) => s.geom === 'roundRect').sort((a, b) => b.h - a.h)[0];
+    assert.ok(hero.h <= 3.6, `${id}: the value box is ${hero.h.toFixed(1)} in tall, more than its content needs`);
+  }
 });
