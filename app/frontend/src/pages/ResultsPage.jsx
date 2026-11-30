@@ -2376,7 +2376,7 @@ export default function ResultsPage({
           useCases={docsUcs}
           values={docValuesOf({ byId: calculated.byId, totals: valueTotals })}
           businessName={runBusiness(selectedSession)} language={docLanguageOf(selectedSession)} folder={generationPath} summary={summaryParagraphs} foundations={foundationsList}
-          apiPostJson={apiPostJson} inspireDatabase={inspireDb} warehouseId={warehouseId} sessionId={selectedSessionId}
+          apiPostJson={apiPostJson} inspireDatabase={inspireDb} warehouseId={warehouseId} sessionId={selectedSessionId} levelNames={strategy.levelNames}
           onReadOnly={showcase ? () => setDemoRefusal(readOnlyReason(true)) : undefined}
           onSaved={() => { setDocsMadeIds((prev) => new Set([...prev, ...docsUcs.map(trackingIdOf)])); loadArtifacts(generationPath); refreshUsecasesForSession(selectedSessionId); }}
           onClose={() => setDocsUcs(null)} />

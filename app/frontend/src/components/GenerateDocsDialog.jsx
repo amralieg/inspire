@@ -20,7 +20,7 @@ const btn = 'inline-flex items-center gap-1.5 rounded-md border border-border px
 const primary = 'inline-flex items-center gap-1.5 rounded-md bg-linear-to-r from-primary-solid to-primary-solid-hover px-4 py-1.5 text-sm font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-50';
 
 // REQ-503: the Generate docs wizard. Pages: documents, layout, include, style, columns (Excel only), review; then the files are made and saved.
-export default function GenerateDocsDialog({ useCases, values, businessName, summary, foundations, language, folder, apiPostJson, inspireDatabase, warehouseId, sessionId, onSaved, onReadOnly, onClose }) {
+export default function GenerateDocsDialog({ useCases, values, businessName, summary, foundations, language, folder, apiPostJson, inspireDatabase, warehouseId, sessionId, levelNames, onSaved, onReadOnly, onClose }) {
   const single = useCases.length === 1; // D8: opened for one use case: its documents are implied, so "Documents for" and "how many files" are skipped
   const [options, setOptions] = useState(() => defaultDocOptions(language, useCases.length));
   const [pageId, setPageId] = useState('documents');
@@ -53,7 +53,7 @@ export default function GenerateDocsDialog({ useCases, values, businessName, sum
   // REQ-525: the files are made by the app-level run (lib/docsRun), so they keep going when this dialog is hidden; its panel shows the progress.
   const generate = () => {
     if (onReadOnly) { onReadOnly(); onClose(); return; }
-    docsRun.start({ plan, options, useCases, values, businessName, summary, foundations, folder, post: apiPostJson, inspireDatabase, warehouseId, sessionId, names, pages, onSaved });
+    docsRun.start({ plan, options, useCases, values, businessName, summary, foundations, folder, post: apiPostJson, inspireDatabase, warehouseId, sessionId, levelNames, names, pages, onSaved });
     onClose();
   };
   const busy = Boolean(docsRun.run?.running);

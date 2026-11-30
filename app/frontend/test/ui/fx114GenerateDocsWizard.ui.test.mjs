@@ -104,15 +104,15 @@ test('W2: the wizard is split into pages: one section per page, an Excel columns
       assert.ok(box && box.y >= 0 && box.y + box.height <= 800 + 1, `page ${seen.at(-1)} fits: ${JSON.stringify(box)}`);
     };
     seen.push(await currentPage(dialog)); await fits();
-    for (let i = 0; i < 6 && (await currentPage(dialog)) !== 'review'; i += 1) { await next(dialog); seen.push(await currentPage(dialog)); await fits(); }
-    assert.deepEqual(seen, ['documents', 'layout', 'include', 'style', 'columns', 'vibe', 'review']); // C28: Vibe your docs is the last step
+    for (let i = 0; i < 9 && (await currentPage(dialog)) !== 'review'; i += 1) { await next(dialog); seen.push(await currentPage(dialog)); await fits(); }
+    assert.deepEqual(seen, ['documents', 'lay_pptx', 'lay_pdf', 'layout', 'include', 'style', 'columns', 'vibe', 'review']); // C28: Vibe your docs is the last step
     // Back to Documents, turn Excel off: the Excel columns page is gone.
-    for (let i = 0; i < 6 && (await currentPage(dialog)) !== 'documents'; i += 1) await dialog.getByRole('button', { name: /^Back/ }).click();
+    for (let i = 0; i < 9 && (await currentPage(dialog)) !== 'documents'; i += 1) await dialog.getByRole('button', { name: /^Back/ }).click();
     await dialog.locator('[data-doc-kind="xlsx"]').click();
     assert.equal(await on(dialog.locator('[data-doc-kind="xlsx"]')), false);
     const without = [await currentPage(dialog)];
-    for (let i = 0; i < 6 && (await currentPage(dialog)) !== 'review'; i += 1) { await next(dialog); without.push(await currentPage(dialog)); }
-    assert.deepEqual(without, ['documents', 'layout', 'include', 'style', 'vibe', 'review']);
+    for (let i = 0; i < 9 && (await currentPage(dialog)) !== 'review'; i += 1) { await next(dialog); without.push(await currentPage(dialog)); }
+    assert.deepEqual(without, ['documents', 'lay_pptx', 'lay_pdf', 'layout', 'include', 'style', 'vibe', 'review']);
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();
@@ -124,7 +124,7 @@ test('W3: layout and language, the content blocks, eight styles with palettes an
   const { page } = ui;
   try {
     const dialog = await openWizard(page);
-    await next(dialog);
+    await next(dialog); await next(dialog); await next(dialog); // L5b: the PowerPoint and PDF layout pages come first
     assert.equal(await currentPage(dialog), 'layout');
     assert.equal(await dialog.locator('input[type=radio][name="docs-layout"][value="one"]').isChecked(), true, 'one file for all by default');
     assert.equal(await dialog.locator('input[type=radio][name="docs-layout"][value="each"]').count(), 1);
@@ -166,7 +166,7 @@ test('W4: Generate saves one real file per planned file into the Assets folder, 
   const { page } = ui;
   try {
     const dialog = await openWizard(page);
-    for (let i = 0; i < 6 && (await currentPage(dialog)) !== 'review'; i += 1) await next(dialog);
+    for (let i = 0; i < 9 && (await currentPage(dialog)) !== 'review'; i += 1) await next(dialog);
     const plan = planFiles({ ...defaultDocOptions('English'), businessName: 'Acme' }, PICKED.map((p) => ({ No: p.id })));
     assert.equal(await dialog.locator('[data-doc-plan-file]').count(), plan.length, 'the review lists the planned files');
     await dialog.getByRole('button', { name: new RegExp(`^✦?\\s*Generate ${plan.length} files$`) }).click();
@@ -209,7 +209,7 @@ test('W5: a second language is translated through the App once and adds a file s
     await next(dialog);
     await dialog.getByRole('button', { name: /Add a language/ }).click();
     await dialog.locator('select[data-docs-language]').nth(1).selectOption('Arabic');
-    for (let i = 0; i < 6 && (await currentPage(dialog)) !== 'review'; i += 1) await next(dialog);
+    for (let i = 0; i < 9 && (await currentPage(dialog)) !== 'review'; i += 1) await next(dialog);
     const plan = planFiles({ ...defaultDocOptions('English'), kinds: ['xlsx'], languages: ['English', 'Arabic'], businessName: 'Acme' },
       PICKED.map((p) => ({ No: p.id })));
     assert.equal(await dialog.locator('[data-doc-plan-file]').count(), plan.length);
