@@ -64397,7 +64397,8 @@ class JobLauncher:
             except Exception as error:
                 warnings.append(f"Schedule: {redact_error(error)[:500]}")
         if plan["sharing"]:
-            warnings += self._implement_share(uc_id, result_table, spec, assets, job_id, asset_status, sources=allowed)
+            warnings += self._implement_share(uc_id, result_table, spec, assets, job_id, asset_status, sources=allowed,
+                                       requester=target.get("created_by"))
         elif shown:
             warnings += self._implement_share_reads(result_table, [str((p or {}).get("name") or "").strip()
                                                                    for p in spec["sharing"]["principals"]])
@@ -71883,8 +71884,10 @@ class JobLauncher:
                              {"cron": cron, "enabled": bool(schedule.get("enabled"))})
 
     def _implement_share(self, uc_id: str, result_table: str, spec: dict, assets: dict, job_id, asset_status: dict = None,
-                         sources=()) -> list:
-        principals = [p for p in spec["sharing"]["principals"] if inspire_principal_ok(str((p or {}).get("name") or "").strip())]
+                         sources=(), requester=None) -> list:
+        asked = implement_requester_principal(requester, self._implement_builder())  # REQ-597 L2-3: the person who asked is always shared with
+        principals = [p for p in spec["sharing"]["principals"] + [asked] * (asked not in spec["sharing"]["principals"])
+                      if inspire_principal_ok(str((p or {}).get("name") or "").strip())]
         warnings, told, own = [], [], {}
         readers = implement_and_list([label for name, label in IMPLEMENT_VIEWER_OUTPUTS if spec["outputs"].get(name) and assets.get(name)])
         warnings += self._implement_share_tables(result_table, principals, sources, readers)

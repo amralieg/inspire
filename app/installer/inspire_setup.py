@@ -844,7 +844,7 @@ def _grant_builder(ctx):
     catalog, schema = ctx["CATALOG"], ctx["SCHEMA"]
     on_schema = f"SCHEMA `{catalog}`.`{schema}`"
     failed = [sql for sql in [f"GRANT USE CATALOG ON CATALOG `{catalog}` TO `{sp}`"]
-              + [f"GRANT {p} ON {on_schema} TO `{sp}`" for p in ("USE SCHEMA", "CREATE TABLE", "MODIFY", "SELECT")]
+              + [f"GRANT {p} ON {on_schema} TO `{sp}`" for p in ("USE SCHEMA", "CREATE TABLE", "MODIFY", "SELECT", "MANAGE")]
               if _grant_error(ctx["w"], ctx["WAREHOUSE_ID"], sql)]
     resp = ctx["api"]("PATCH", f"/api/2.0/permissions/sql/warehouses/{ctx['WAREHOUSE_ID']}",
                       {"access_control_list": [{"service_principal_name": sp, "permission_level": "CAN_USE"}]})
@@ -1896,12 +1896,26 @@ def _shown(names, limit=SCAN_SHOWN):
     return head + (f" and {len(names) - limit} more" if len(names) > limit else "")
 
 
+GRANTS_FAILED = {}
+
+
 def _grant_error(w, warehouse_id, sql):
     try:
         _run_statement(w, warehouse_id, sql)
         return ""
     except Exception as exc:
-        return _error_words(exc, None)
+        GRANTS_FAILED[sql] = _error_words(exc, None)
+        return GRANTS_FAILED[sql]
+
+
+def _grants_failed_summary():
+    """REQ-597 L2-2: the one list at the end of the install of every grant that was refused, who can give it, and the statement."""
+    lines = ["Grants that failed (the statement is the fix):"] if GRANTS_FAILED else []
+    for sql, error in GRANTS_FAILED.items():
+        kind = re.search(r" ON (CATALOG|SCHEMA|TABLE|VOLUME|METASTORE|[A-Z ]+?) ", sql)
+        lines += [f"  {sql}", f"    {error[:160]}; an owner of the {kind.group(1).lower() if kind else 'object'} (or someone with MANAGE on it) can run it"]
+    GRANTS_FAILED.clear()
+    return lines
 
 
 def _scan_grant(sp, cat):
@@ -2251,6 +2265,12 @@ def _grant_system_model(api, sp, name, service=None):
 
 
 def step_grant_permissions(ctx):
+    users = ctx["api"]("PATCH", f"/api/2.0/permissions/sql/warehouses/{ctx['WAREHOUSE_ID']}",
+                       {"access_control_list": [{"group_name": "users", "permission_level": "CAN_USE"}]})
+    print(f"  CAN_USE on the warehouse for the users group, so every person who opens the App can run its queries: "
+          f"{'✅' if users.status_code == 200 else '⚠️ ' + users.text[:100]}")
+    if users.status_code != 200:
+        GRANTS_FAILED["Compute → SQL Warehouses → Permissions: give the users group Can use"] = users.text[:160]
     _grant_builder(ctx)
     if ctx.get("SCHEMA_MODE"):
         return _schema_mode_access(ctx)
@@ -2391,6 +2411,8 @@ def step_render_done(ctx):
         print(f"  Lakebase:    {ctx['LAKEBASE_SUMMARY']}")
     if ctx.get("GENIE_CODE_SUMMARY"):
         print(f"  Databricks AI:  {ctx['GENIE_CODE_SUMMARY']}")
+    for line in _grants_failed_summary():
+        print(line)
     print("=" * 60)
 
     displayHTML(

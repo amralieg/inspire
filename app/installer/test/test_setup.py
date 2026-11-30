@@ -893,6 +893,38 @@ class GrantPlanTest(unittest.TestCase):
             self.assertIn(f"  {sql}\n", before_first)
         self.assertIn("Inspire's App will get read access (USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA) on: sales", before_scan(executed))
 
+    def test_req597_l2_1_the_users_group_gets_can_use_on_the_warehouse(self):
+        """REQ-597 L2-1: the warehouse grants went only to service principals, so a person who opens the App could not use it."""
+        api, calls = lakebase_api()
+        self.grant([], listed=("main",), api=api)
+        users = ("PATCH", "/api/2.0/permissions/sql/warehouses/wh", {"access_control_list": [{"group_name": "users", "permission_level": "CAN_USE"}]})
+        self.assertIn(users, calls)
+
+    def test_req597_l2_2_every_refused_grant_is_in_one_summary_with_its_statement_and_who_can_give_it(self):
+        """REQ-597 L2-2: a refused grant was one line among a thousand; the end of the install lists them all once."""
+        sql = "GRANT MANAGE ON SCHEMA `main`.`_inspire` TO `builder-sp`"
+        setup._grant_error(Workspace(warehouse=FAILED), "wh", sql)
+        out = io.StringIO()
+        ctx = {"api_get": lambda path: {"url": APP_URL}, "APP_NAME": "inspire-ai", "INSPIRE_DB": "main._inspire", "WAREHOUSE_NAME": "wh",
+               "RELEASE_VERSION": "v1.3.0"}
+        with contextlib.redirect_stdout(out), mock.patch.object(setup, "displayHTML", lambda html: None, create=True):
+            setup.step_render_done(ctx)
+        said = out.getvalue()
+        self.assertEqual(said.count("Grants that failed"), 1)
+        after = said.split("Grants that failed", 1)[1]
+        self.assertEqual(after.count(sql), 1, "the exact statement appears once in the summary")
+        self.assertIn("PERMISSION_DENIED", after)
+        self.assertIn("owner of the schema", after, "it names who can give the grant")
+
+    def test_req597_l2_4_the_builder_service_principal_gets_manage_on_the_inspire_schema(self):
+        """REQ-597 L2-4: without MANAGE on the schema the builder cannot revoke what it granted, so an uninstall failed."""
+        w = Workspace()
+        api, _calls = recording(lambda m, p, b: Resp(200, {"object_id": 1}))
+        ctx = context(api, w, BUILDER_SP_APP_ID="builder-sp", NOTEBOOK_PATH="/Shared/inspire-ai/dbx_inspire_ai_agent")
+        with contextlib.redirect_stdout(io.StringIO()):
+            setup._grant_builder(ctx)
+        self.assertIn("GRANT MANAGE ON SCHEMA `main`.`_inspire` TO `builder-sp`", w.statements)
+
 
 class LargeWorkspaceGrantTest(unittest.TestCase):
     def install(self, count, refused=()):
