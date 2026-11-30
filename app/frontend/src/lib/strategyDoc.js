@@ -29,10 +29,20 @@ export function groupByObjective(useCases) {
   return out;
 }
 
+// RC3-W4b-02: the strategy document is business-only. A "'a.b' schema" phrase goes, and a sentence that names one of the use case's tables goes (the Shared data foundations page, which lists tables and joins, is left out).
+const SCHEMA_RE = /\s*(?:\b(?:in|from|using|on|of)\s+)?(?:the\s+)?['"`]?\b\w+\.\w+['"`]?\s+(?:schema|catalog|database)\b/gi;
+export function businessOnlyUseCase(uc) {
+  const tables = String(uc?.['Tables Involved'] ?? '').split(/[,;]/).map((t) => t.trim().split('.').pop().replace(/[_\s]+/g, '[_ ]')).filter(Boolean);
+  const tableRe = tables.length ? new RegExp(`\\b(?:${tables.join('|')})\\b`, 'i') : null;
+  const clean = (v) => String(v).replace(SCHEMA_RE, '').split(/(?<=[.!?])\s+/).filter((x) => !(tableRe && tableRe.test(x))).join(' ');
+  return Object.fromEntries(Object.entries(uc || {}).map(([k, v]) => [k, typeof v === 'string' && k !== 'Tables Involved' ? clean(v) : v]));
+}
+const businessArgs = (a) => ({ ...a, useCases: (a.useCases || []).map(businessOnlyUseCase), foundations: [] });
+
 // Every page of the strategy document as an SVG string: the agent PDF with one opener per objective (in place of the domains),
 // each followed by the cards of its use cases.
 export function strategyPagesSvg({ businessName, useCases, values, summary, foundations }) {
-  return agentPdfSvgs({ businessName, useCases, values, summary, foundations, groups: groupByObjective, groupLabelKey: 'objective_label' });
+  return agentPdfSvgs({ ...businessArgs({ businessName, useCases, values, summary, foundations }), groups: groupByObjective, groupLabelKey: 'objective_label' });
 }
 
 export const strategyFileName = (businessName) => `${String(businessName || 'inspire').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'inspire'}_strategy.pdf`;
@@ -51,7 +61,7 @@ export function strategyDocNeeded({ session, useCases, rootFiles, tree }) {
 }
 
 export async function saveStrategyDoc({ post, folder, businessName, useCases, values, summary, foundations, inspireDatabase, warehouseId, sessionId }) {
-  const bytes = await buildAgentPdf({ businessName, useCases, values, summary, foundations, groups: groupByObjective, groupLabelKey: 'objective_label' }, svgToPng);
+  const bytes = await buildAgentPdf({ ...businessArgs({ businessName, useCases, values, summary, foundations }), groups: groupByObjective, groupLabelKey: 'objective_label' }, svgToPng);
   // No use_case_ids: this document does not mark any use case as documented.
   const name = strategyFileName(businessName);
   const saved = await post('/api/inspire/docs/save', {
