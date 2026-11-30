@@ -82,7 +82,10 @@ test('(c) every use case has its details slide, with the PDF card fields, in the
   const details = slides.filter((s) => s.kind === 'uc_detail');
   assert.deepEqual([...new Set(details.map((s) => s.key))], [...new Set(pdfIds)], 'one details slide per use case in the PDF card order');
   const first = details.find((s) => s.key === 'AI01-UC01').text;
-  for (const f of ['Statement', 'Solution', 'Business Value', 'Sponsor', 'Beneficiary', 'Analytics Technique']) assert.ok(first.includes(f), `the details slide has ${f}`);
+  for (const f of ['Sponsor', 'Beneficiary', 'Analytics Technique']) assert.ok(first.includes(f), `the details slide has ${f}`);
+  const info = slides.find((s) => s.kind === 'uc_info' && s.key === 'AI01-UC01').text;
+  for (const f of ['Problem/Opportunity', 'Solution', 'Benefits', 'Value']) assert.ok(info.includes(f), `the use case slide has ${f}`);
+  for (const s of slides) assert.ok(!/\b(Statement|Business Value)\b/.test(s.text), `${s.kind}:${s.key}: an old card label is left`);
   for (const uc of UCS) assert.ok(slides.some((s) => s.kind === 'uc_detail' && s.text.includes(displayId(uc.No))), `${uc.No} is on a details slide`);
 });
 
