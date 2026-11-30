@@ -733,7 +733,7 @@
      "ink": "#b8c2c6"
     },
     "violet": {
-     "line": "#7b5bff",
+     "line": "#7f60ff",
      "head": "#463294",
      "bd": "#37228c",
      "bg": "#140a3e",
@@ -1263,7 +1263,7 @@
      "ink": "#99d1ff"
     },
     "amber": {
-     "line": "#5263ff",
+     "line": "#5b6bff",
      "head": "#202da7",
      "bd": "#262e78",
      "bg": "#000742",
@@ -1841,12 +1841,12 @@
      "ink": "#81fd96"
     },
     "green": {
-     "line": "#5b6bf2",
+     "line": "#5e6ef2",
      "head": "#2d389a",
      "bd": "#2e3470",
      "bg": "#0a0f43",
      "tile": "#0d155b",
-     "ink": "#818efd"
+     "ink": "#8591fd"
     },
     "teal": {
      "line": "#ae4cf0",
@@ -2443,7 +2443,7 @@
      "ink": "#b6bec9"
     },
     "violet": {
-     "line": "#9450ec",
+     "line": "#9959ed",
      "head": "#5c2f98",
      "bd": "#4b2f6f",
      "bg": "#1a0d2b",
