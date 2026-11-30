@@ -48243,6 +48243,7 @@ Start your response with the CSV header line: use_case_id,domain
                 _force_gc(self.logger, "after dedup")
 
                 final_consolidated_use_cases = self._assign_provisional_ids(final_consolidated_use_cases)
+                self._emit_missing_cards(final_consolidated_use_cases)
                 self._emit_pipeline_status(
                     stage_name="Review", step_name="Use Cases Review", sub_step_name="Dedup", status="ended_success",
                     message=f"Dedup kept {len(final_consolidated_use_cases)} use cases",
@@ -59093,14 +59094,15 @@ Only include entries for subdomains that need renaming. Start your response with
         used_ids.add(new_id)
         return new_id
 
-    def _emit_use_case_card(self, row: dict) -> bool:
-        """Show a card unless it repeats the decision of a card already shown (same rule as the dedup)."""
+    def _emit_use_case_card(self, row: dict, force: bool = False) -> bool:
+        """Show a card unless it repeats the decision of a card already shown (same rule as the dedup); force skips that check."""
         sig = self._uc_decision_key(row)
         with self.__dict__.setdefault("_card_lock", threading.Lock()):
             shown = self.__dict__.setdefault("_card_signatures", [])
-            if any(self._same_decision(sig, other) for other in shown):
+            if not force and any(self._same_decision(sig, other) for other in shown):
                 return False
             shown.append(sig)
+            self.__dict__.setdefault("_card_ids", set()).add(str(row.get('stream_id') or row.get('No') or ''))
         self._emit_pipeline_status(
             stage_name="Use Case Generation",
             step_name=f"Use case {row.get('No', 'UNKNOWN')}",
@@ -59109,6 +59111,12 @@ Only include entries for subdomains that need renaming. Start your response with
             status="ended_success",
             result_json={"use_cases": [self._build_use_case_step_payload(row)]})
         return True
+
+    def _emit_missing_cards(self, kept: list) -> None:
+        """After the global dedup, show the card of every kept use case whose own card was skipped as a repeat."""
+        for uc in kept or []:
+            if str(uc.get('stream_id') or uc.get('No') or '') not in self.__dict__.get("_card_ids", ()):
+                self._emit_use_case_card(uc, force=True)
 
     def _renumber_batch_rows(self, parsed_rows: list, batch_num, batch_prefix: str, emitted_ids: set) -> list:
         """Give each row its stable batch id (stream_id is set once) and show a card for every row not streamed yet."""
