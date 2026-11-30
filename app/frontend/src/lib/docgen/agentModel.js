@@ -182,7 +182,7 @@ export const AGENT_EN = {
 // C25: the labels the documents add for value (not in the agent's table; same key style, translated the same way).
 export const AGENT_VALUE_EN = {
   value_at_stake: 'Value at stake per year', value_basis: 'Basis', value_note: 'Estimate note', value_story: 'Value story',
-  info_what: 'What', info_why: 'Why we do it', info_benefit: 'Benefit', info_value: 'Value', info_not_calc: 'Not calculated yet', info_title: 'At a glance',
+  info_what: 'Solution', info_why: 'Problem/Opportunity', info_benefit: 'Benefits', info_value: 'Value', info_not_calc: 'Not calculated yet', info_title: 'At a glance',
   value_none: 'Value not calculated yet', value_calculated: 'Calculated from the saved value answers', value_estimated: 'Estimated by Inspire from the run',
   value_mostly: 'mostly from {driver} ({share}%)', value_note_body: 'Estimated value, not a promised value. Your business value team must validate it.',
   value_kicker: 'Value', value_title: 'Value at stake', value_lead: 'The yearly value of the use cases in this catalog, by domain and by use case. {with} of {total} use cases have a value.',
