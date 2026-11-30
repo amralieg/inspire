@@ -951,7 +951,7 @@ want = [f"GRANT {p} ON {o} TO {q('BUILDERAPP')}" for p, o in
         [("USE CATALOG", "CATALOG " + q("main")), ("USE SCHEMA", "SCHEMA " + q("main", "inspire")), ("CREATE TABLE", "SCHEMA " + q("main", "inspire")),
          ("MODIFY", "SCHEMA " + q("main", "inspire")), ("SELECT", "SCHEMA " + q("main", "inspire")), ("MANAGE", "SCHEMA " + q("main", "inspire"))]]
 assert sorted(sql) == sorted(want), sql
-assert calls == [("PATCH", "/api/2.0/permissions/sql/warehouses/wh", {"access_control_list": [{"service_principal_name": "BUILDERAPP", "permission_level": "CAN_USE"}]})], calls
+assert calls == [("PATCH", "/api/2.0/permissions/sql/warehouses/wh", {"access_control_list": [{"service_principal_name": "BUILDERAPP", "permission_level": "CAN_MANAGE"}]})], calls
 assert shared == [("/S/nb", "BUILDERAPP")], shared
 sql.clear(); calls.clear()
 ns["_grant_builder"]({**ctx, "BUILDER_SP_APP_ID": ""})
