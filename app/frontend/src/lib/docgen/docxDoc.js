@@ -34,7 +34,7 @@ const stylesXml = (face, accent, ink) => `<?xml version="1.0" encoding="UTF-8" s
 const TEAL = K.teal; const DARK = K.teal_dark;
 const DOMAIN_FILLS = [K.teal, K.coral, K.gold_dark, K.teal_mid, K.green, K.wine, '2E6F9E', '6B4E9B'];
 const chartH = (u, i) => ((u.value ? UC_CHART_H : UC_CHART_H_NO_VALUE)[i] ?? 190);
-const IN = 914400; const PAGE_IN = 6.5; const UC_CHART_IN = PAGE_IN; const UC_CHART_H = [495, 190]; const UC_CHART_H_NO_VALUE = [570, 390]; // C29: the second chart starts page 2 (a use case is two pages). Measured on the real LibreOffice render (c29PageFill2): page 1 is the head plus the tall first chart, page 2 the short second chart plus all the words; a use case with no value band or projection has a taller first chart and a shorter second one (its head is smaller, its words are the same).
+const IN = 914400; const PAGE_IN = 6.5; const UC_CHART_IN = PAGE_IN; const UC_CHART_H = [455, 190]; const UC_CHART_H_NO_VALUE = [570, 390]; // C29: the second chart starts page 2 (a use case is two pages). Measured on the real LibreOffice render (c29PageFill2): page 1 is the head plus the tall first chart, page 2 the short second chart plus all the words; a use case with no value band or projection has a taller first chart and a shorter second one (its head is smaller, its words are the same).
 const bytesOf = (r) => (r && r.bytes ? r.bytes : r);
 const dims = (svg, w, h) => { const m = /<svg[^>]*\bwidth="(\d+(?:\.\d+)?)"[^>]*\bheight="(\d+(?:\.\d+)?)"/.exec(svg); return m ? { w: Number(m[1]), h: Number(m[2]) } : { w, h }; };
 const fmt1 = (v) => (Number.isFinite(Number(v)) && v !== null ? Number(v).toFixed(1) : '');
@@ -183,7 +183,15 @@ export async function buildDocx(m, theme = {}, { chartPng, views } = {}) {
         if (chips.length) tiles(chips, { bigSize: u.quality && chips.length > 3 ? 36 : 40, pad: 70 });
         if (u.value) {
           const runs = run(LB('{0} a year').replace('{0}', u.value.text), { bold: true, color: DARK, size: 32 }) + (u.value.verb ? run(`   ${u.value.verb}`, { color: GREY }) : '');
-          body.push(paraXml(runs, { shade: K.sand, edge: K.gold, after: 160, before: 60 }));
+          const story = has(m, 'value_story') ? valueView(u.value, T).story : '';
+          body.push(paraXml(runs, { shade: K.sand, edge: K.gold, after: story ? 0 : 160, before: 60 }));
+          if (story) body.push(paraXml(run(story), { shade: K.sand, edge: K.gold, after: 160 }));
+        }
+        if (has(m, 'value_story') && u.value) { // the PDF's value story (agentModel.valueView): basis, note, story and how the value is worked out
+          const vv = valueView(u.value, T);
+          para(T('value_story'), { style: 'Heading2' });
+          const lines = [[T('value_basis'), vv.basis], [T('value_note'), vv.note]].filter(([, t]) => t).map(([k, t]) => `${k}: ${t}`);
+          para([...lines, vv.factors.map((f) => `${f.name} ${f.share}%${f.formula ? `: ${f.formula}` : ''}`).join('; ')].filter(Boolean).join('  '));
         }
         // C29: the words follow the two charts on the same page (no forced page break), so a use case page is full, not half empty.
         picture(`${u.id}|0`, `${u.name}: ${(ucTypes.get(u.id) || [])[0] || 'chart'}`); picture(`${u.id}|1`, `${u.name}: ${(ucTypes.get(u.id) || [])[1] || 'chart'}`, true);
@@ -193,13 +201,6 @@ export async function buildDocx(m, theme = {}, { chartPng, views } = {}) {
           const facts = [['Sponsor', u.sponsor], ['Beneficiary', u.beneficiary], ['Technique', u.technique]].filter(([, v]) => v).map(([l, v]) => [LB(l), v])
             .concat(extraParts(u).map(([l, items]) => [LB(l), partLines(items)]));
           if (facts.length) table(facts, [2600, W - 2600], { head: false, labelCol: true });
-        }
-        if (has(m, 'value_story') && u.value) { // the PDF's value story (agentModel.valueView): basis, note, story and how the value is worked out
-          const vv = valueView(u.value, T);
-          para(T('value_story'), { style: 'Heading2' });
-          [[T('value_basis'), vv.basis], [T('value_note'), vv.note]].filter(([, t]) => t).forEach(([k, t]) => para(`${k}: ${t}`));
-          if (vv.story) para(vv.story);
-          vv.factors.forEach((f) => para(`${f.name} ${f.share}%${f.formula ? `: ${f.formula}` : ''}`));
         }
         if (has(m, 'value_projection') && u.value && u.value.yearly.length) {
           para(LB('Three-year projection'), { style: 'Heading2' });
