@@ -83,3 +83,17 @@ test('a logo whose browser type is empty is read by its extension; a real GIF st
   assert.equal(logoTypeOf({ name: 'a.png', type: 'image/png' }), 'image/png');
   assert.equal(logoTypeOf({ name: 'a.gif', type: 'image/gif' }), 'image/gif');
 });
+
+// RC6-DOC-06: a per-use-case infographic file is made (it once failed with "i.T is not a function": the labels asked the raw doc args for T).
+test('(g) RC6-DOC-06 one infographic file per use case is made, with no failure', async () => {
+  const drawn = fakeBrowser(); const saved = []; const files = [];
+  const post = async (url, body) => { if (url.includes('infographic-pick')) throw new Error('503'); saved.push(body); return { path: `${body.folder}/${body.name}`, name: body.name, size: 1 }; };
+  const options = { ...defaultDocOptions('English'), layout: 'each', kinds: ['infographic'], businessName: 'Acme' };
+  const plan = planFiles(options, USE_CASES);
+  assert.equal(plan.length, USE_CASES.length);
+  await generateDocs({ plan, options, useCases: USE_CASES, values: {}, businessName: 'Acme', summary: [], foundations: [], folder: '/f', post, inspireDatabase: 'main.inspire', warehouseId: 'wh', sessionId: '42',
+    onFile: (name, state, message) => files.push({ name, state, message }) });
+  assert.deepEqual(files.filter((f) => f.state === 'failed'), []);
+  assert.equal(saved.length, USE_CASES.length);
+  assert.ok(drawn.length >= USE_CASES.length);
+});
