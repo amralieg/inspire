@@ -280,6 +280,26 @@ test('the MVP tiles count the use cases by their MVP, a tile or the MVP filter n
   }
 });
 
+test('RC6-G-02: a runs list that failed offline loads by itself when the network returns, with no click', async () => {
+  let up = false;
+  const mount = (app) => app.get('/api/inspire/sessions', (_req, res, next) => (up ? next() : res.status(502).json({ error: SLOW_WAREHOUSE_MESSAGE })));
+  const ui = await openUi('results', STATE, '', { mount });
+  const { page, made } = ui;
+  try {
+    await page.getByText('Could not load the runs').waitFor();
+    await page.waitForTimeout(1500);
+    assert.equal(await page.getByText('Could not load the runs').count(), 1, 'still down: the error stays');
+    up = true;
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await page.getByText('Could not load the runs').waitFor({ state: 'detached', timeout: 5000 });
+    await ready(page);
+    await page.getByRole('button', { name: 'Change run' }).click();
+    await page.locator('button', { hasText: made.state.session.business_name }).first().waitFor();
+  } finally {
+    await ui.close();
+  }
+});
+
 test('a warehouse too slow to answer shows its own message with Retry, and Retry brings the sessions back', async () => {
   const ui = await openUi('results', { ...STATE, sessionsErrors: [SLOW_WAREHOUSE_MESSAGE] });
   const { page, made } = ui;
