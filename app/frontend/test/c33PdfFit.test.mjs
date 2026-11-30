@@ -147,7 +147,7 @@ test('REQ-593 D3 D13 D14: the PDF has an infographic page (What, Why we do it, B
   const pages = agentPdf.agentPdfPages(ARGS);
   const ig = pages.filter((p) => p.kind === 'infographic');
   assert.equal(ig.length, 1, 'one infographic page by default');
-  assert.equal(pages.at(-1).kind, 'infographic', 'appended last');
+  assert.equal(pages.at(-2).kind, 'infographic', 'comes before the closing page (RC2-W4-04 spec sync: was appended last)');
   const svg = ig[0].svg;
   for (const k of IG_PARTS) assert.match(svg, new RegExp(`data-ig="${k}"`), `part ${k}`);
   for (const label of ['Problem/Opportunity', 'Solution', 'Benefits', 'Value']) assert.ok(svg.includes(`>${label}<`), `label ${label}`);
@@ -161,7 +161,7 @@ test('REQ-593 D3 D13 D14: the PDF has an infographic page (What, Why we do it, B
   assert.ok(/data-ig="value"[\s\S]*?Not calculated yet/.test(svg), 'no value: "Not calculated yet"');
   const off = agentPdf.agentPdfPages({ ...ARGS, includeInfographic: false });
   assert.equal(off.filter((p) => p.kind === 'infographic').length, 0, 'switched off');
-  assert.equal(agentPdf.agentPdfPages({ ...ARGS, includeInfographic: true }).at(-1).kind, 'infographic');
+  assert.equal(agentPdf.agentPdfPages({ ...ARGS, includeInfographic: true }).at(-2).kind, 'infographic');
 });
 
 // REQ-593 D12: in the browser, boxes in one row share top and height, boxes in one column share left and width (infographic boxes and every stat tile row).
