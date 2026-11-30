@@ -3,7 +3,7 @@
 // after the last domain's cards and before the index. The pages are cut here (a deterministic height model stands in for the paged
 // media the agent had), each page is an A4 SVG holding XHTML, and the browser draws them to PNG for jsPDF.
 import {
-  buildAgentModel, agentOutline, DOC_COLORS, DOC_BRAND, DOC_QUALITY_ORDER, DOC_INDEX_COLUMNS, DOC_VALUE_LEFT,
+  buildAgentModel, agentOutline, withDocTheme, DOC_COLORS, DOC_BRAND, DOC_QUALITY_ORDER, DOC_INDEX_COLUMNS, DOC_VALUE_LEFT,
   qualityColor, docJoin, scoreText,
 } from './agentModel.js';
 import { chartTypesFor, ucChartSvg, portfolioChartSvg } from './designs/ucCharts.js';
@@ -36,7 +36,7 @@ a { color: #__C_teal__; text-decoration: none; }
 .eyebrow { color: #__C_coral__; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; font-size: __F_label__; }
 .title { font-size: __F_title__; margin: 5px 0 0; }
 .rule { height: 3px; width: 54px; background: #__C_gold__; margin: 9px 0 13px; border-radius: 2px; }
-.eyebrow.pillb { display: inline-block; color: #__C_white__; border-radius: 20px; padding: 3px 12px; letter-spacing: 1.6px; }
+.eyebrow.pillb { display: inline-block; color: #__C_on_teal__; border-radius: 20px; padding: 3px 12px; letter-spacing: 1.6px; }
 .rule.wide { width: 140px; height: 5px; border-radius: 3px; }
 .ucharts { display: flex; justify-content: space-between; margin: 2px 0 12px; }
 .ucharts svg, .pcharts svg { display: block; flex: none; height: auto; max-width: 100%; }
@@ -56,7 +56,7 @@ a { color: #__C_teal__; text-decoration: none; }
 .grid2 > * { display: table-cell; vertical-align: top; }
 .grid2.gap { margin-top: 13px; }
 .gap { margin-top: 13px; }
-.card { background: #__C_white__; border: 1px solid #__C_line__; border-radius: 14px; padding: 12px 14px; break-inside: avoid; }
+.card { background: #__C_page__; border: 1px solid #__C_line__; border-radius: 14px; padding: 12px 14px; break-inside: avoid; }
 .card.soft { background: #__C_sand__; }
 .sheet.sand .card.soft { background: #__C_sand2__; border-color: #__C_line__; }
 .card h4 { font-size: __F_heading__; margin-bottom: 6px; color: #__C_ink__; }
@@ -64,16 +64,16 @@ a { color: #__C_teal__; text-decoration: none; }
 .muted { color: #__C_muted__; }
 table.stats { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 8px 0; margin-left: -8px; margin-right: -8px; }
 table.stats td { background: #__C_sand__; border-radius: 11px; padding: 8px 6px; text-align: center; vertical-align: middle; }
-.sheet.sand table.stats td { background: #__C_white__; border: 1px solid #__C_line__; }
+.sheet.sand table.stats td { background: #__C_page__; border: 1px solid #__C_line__; }
 table.stats .v { font-family: __DISPLAY__; font-size: __F_heading__; font-weight: 700; color: #__C_teal__; line-height: 1.15; hyphens: manual; }
 table.stats .l { font-size: __F_label__; color: #__C_muted__; margin-top: 2px; line-height: 1.25; }
 table.stats.big .v { font-size: __F_title__; }
-.pill { display: inline-block; padding: 1px 8px; border-radius: 20px; font-size: __F_label__; font-weight: 700; color: #__C_white__; white-space: nowrap; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 20px; font-size: __F_label__; font-weight: 700; color: #__C_on_teal__; white-space: nowrap; }
 .chips { margin-top: 2px; }
 .chip { display: inline-block; background: #__C_sand2__; border-radius: 7px; padding: 2px 8px; margin: 0 0 4px; margin-__E__: 4px; font-size: __F_small__; color: #__C_teal__; }
 .chip b { color: #__C_ink__; }
 .cover { page: cover; position: relative; height: 297mm; padding: 17mm 17mm; color: #__C_white__; overflow: hidden;
-  background: linear-gradient(150deg, #__C_teal_dark__ 0%, #__C_teal__ 46%, #__C_teal_mid__ 100%); }
+  background: linear-gradient(150deg, #__C_hero_a__ 0%, #__C_hero_b__ 46%, #__C_hero_c__ 100%); }
 .cover .art { position: absolute; top: 0; __E__: 0; width: 150mm; height: 150mm; }
 .cover .net { position: absolute; bottom: 0; left: 0; width: 210mm; height: 70mm; }
 .cover .inner { position: relative; }
@@ -92,7 +92,7 @@ table.stats.big .v { font-size: __F_title__; }
 .toc { display: table; width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 12px 10px; margin: -10px -12px 0; }
 .toc .tr { display: table-row; }
 .toc .it { display: table-cell; background: #__C_sand__; border-radius: 14px; padding: 12px 14px; vertical-align: top; }
-.toc .n { display: inline-block; width: 30px; height: 30px; border-radius: 9px; color: #__C_white__; text-align: center; line-height: 30px; font-family: __DISPLAY__; font-weight: 700; font-size: __F_body__; margin-__E__: 10px; vertical-align: top; }
+.toc .n { display: inline-block; width: 30px; height: 30px; border-radius: 9px; color: #__C_on_teal__; text-align: center; line-height: 30px; font-family: __DISPLAY__; font-weight: 700; font-size: __F_body__; margin-__E__: 10px; vertical-align: top; }
 .toc .tx { display: inline-block; width: 68%; vertical-align: top; }
 .toc .t { font-weight: 700; font-size: __F_lead__; color: #__C_ink__; }
 .toc .s { font-size: __F_small__; color: #__C_muted__; margin-top: 2px; }
@@ -109,7 +109,7 @@ table.stats.big .v { font-size: __F_title__; }
 .modes .mrow { padding: 6px 0; border-bottom: 1px solid #__C_line__; font-size: __F_body__; }
 .modes .mrow:last-child { border-bottom: none; }
 .modes .mrow b { color: #__C_teal__; }
-.modes .mrow.on { background: #__C_white__; border-radius: 9px; padding: 6px 8px; border: 1px solid #__C_gold__; }
+.modes .mrow.on { background: #__C_page__; border-radius: 9px; padding: 6px 8px; border: 1px solid #__C_gold__; }
 .tag { display: inline-block; background: #__C_gold__; color: #__C_gold_ink__; border-radius: 6px; padding: 0 6px; font-size: __F_label__; font-weight: 700; margin-__S__: 6px; }
 table.bars { width: 100%; border-collapse: collapse; font-size: __F_small__; }
 table.bars td { padding: 3px 4px; border-bottom: 1px solid #__C_sand2__; vertical-align: middle; }
@@ -127,7 +127,7 @@ table.qrows tr:last-child td { border-bottom: none; }
 table.qrows td.n { text-align: __E__; font-weight: 700; }
 table.index { width: 100%; border-collapse: collapse; font-size: __F_small__; table-layout: fixed; }
 table.index thead { display: table-header-group; }
-table.index th { background: #__C_teal__; color: #__C_white__; padding: 5px 6px; text-align: __S__; font-weight: 600; font-size: __F_label__; }
+table.index th { background: #__C_teal__; color: #__C_on_teal__; padding: 5px 6px; text-align: __S__; font-weight: 600; font-size: __F_label__; }
 table.index td { padding: 5px 6px; border-bottom: 1px solid #__C_line__; vertical-align: middle; }
 table.index tr { break-inside: avoid; }
 table.index tbody tr:nth-child(even) td { background: #__C_sand3__; }
@@ -141,7 +141,7 @@ table.index td.ix-quality, table.index td.ix-inspire_score { text-align: center;
 table.index td.ix-inspire_score { white-space: nowrap; font-weight: 700; color: #__C_teal__; }
 .opener { page: opener; break-before: page; }
 .opener .band { position: relative; overflow: hidden; color: #__C_white__; margin: -19mm -15mm 0; padding: 12mm 15mm 11mm;
-  background: linear-gradient(150deg, #__C_teal_dark__ 0%, #__C_teal__ 50%, #__C_teal_mid__ 100%); }
+  background: linear-gradient(150deg, #__C_hero_a__ 0%, #__C_hero_b__ 50%, #__C_hero_c__ 100%); }
 .opener .band .art { position: absolute; top: -6mm; __E__: -6mm; width: 96mm; height: 96mm; }
 .opener .band .in { position: relative; }
 .opener .band .wordmark { display: block; margin-bottom: 6mm; }
@@ -156,11 +156,11 @@ table.index td.ix-inspire_score { white-space: nowrap; font-weight: 700; color: 
 .opener .overview p { font-size: __F_body__; line-height: 1.6; color: #__C_body2__; }
 .opener .overview p.first { font-size: __F_lead__; color: #__C_ink__; }
 .opener h4 { font-size: __F_heading__; margin-bottom: 7px; }
-.uc { break-inside: avoid; border: 1px solid #__C_line__; border-radius: 14px; padding: 11px 14px; margin: 0 0 10px; background: #__C_white__; }
+.uc { break-inside: avoid; border: 1px solid #__C_line__; border-radius: 14px; padding: 11px 14px; margin: 0 0 10px; background: #__C_page__; }
 .uc .main { break-inside: avoid; }
 .uc .head { display: table; width: 100%; }
 .uc .head > * { display: table-cell; vertical-align: top; }
-.uc .badge { width: 40px; height: 40px; border-radius: 11px; background: #__C_teal__; color: #__C_white__; font-family: __DISPLAY__; font-weight: 700; font-size: __F_heading__; text-align: center; vertical-align: middle; }
+.uc .badge { width: 40px; height: 40px; border-radius: 11px; background: #__C_teal__; color: #__C_on_teal__; font-family: __DISPLAY__; font-weight: 700; font-size: __F_heading__; text-align: center; vertical-align: middle; }
 .uc .badge.elite { background: #__C_gold__; color: #__C_gold_ink__; }
 .uc .badge.coverage { background: #__C_coral__; }
 .uc .hd { padding-__S__: 12px; }
@@ -200,22 +200,22 @@ table.found td { vertical-align: top; }
 .steps { list-style: none; margin: 0; padding: 0; }
 .steps li { position: relative; padding: 7px 0; padding-__S__: 36px; border-bottom: 1px solid #__C_line__; font-size: __F_body__; line-height: 1.4; }
 .steps li:last-child { border-bottom: none; }
-.steps li .k { position: absolute; __S__: 0; top: 6px; width: 24px; height: 24px; background: #__C_teal__; color: #__C_white__; border-radius: 50%; text-align: center; line-height: 24px; font-weight: 700; font-family: __DISPLAY__; font-size: __F_body__; }
+.steps li .k { position: absolute; __S__: 0; top: 6px; width: 24px; height: 24px; background: #__C_teal__; color: #__C_on_teal__; border-radius: 50%; text-align: center; line-height: 24px; font-weight: 700; font-family: __DISPLAY__; font-size: __F_body__; }
 .steps li b { color: #__C_ink__; }
 .gloss .g { padding: 5px 0; border-bottom: 1px solid #__C_line__; font-size: __F_small__; }
 .gloss .g:last-child { border-bottom: none; }
 .gloss .g b { color: #__C_teal__; }
 .roadlist { display: flex; flex-direction: column; gap: 10px; }
 .rstep { display: flex; gap: 14px; align-items: flex-start; background: #__C_sand__; border-radius: 14px; padding: 14px 16px; border-inline-start: 5px solid #__C_teal__; }
-.rstep .k { flex: none; width: 30px; height: 30px; border-radius: 50%; color: #__C_white__; text-align: center; line-height: 30px; font-weight: 700; font-family: __DISPLAY__; }
+.rstep .k { flex: none; width: 30px; height: 30px; border-radius: 50%; color: #__C_on_teal__; text-align: center; line-height: 30px; font-weight: 700; font-family: __DISPLAY__; }
 .rstep h4 { font-size: __F_lead__; margin: 0 0 4px; }
 .rstep p { font-size: __F_body__; color: #__C_body__; margin: 0; }
 .callout { background: #__C_ice__; border-__S__: 4px solid #__C_teal__; border-radius: 12px; padding: 12px 14px; font-size: __F_lead__; color: #__C_ink__; }
 .disc .item { position: relative; padding: 11px 0; padding-__S__: 44px; border-bottom: 1px solid #__C_line__; font-size: __F_lead__; line-height: 1.55; color: #__C_body2__; }
 .disc .item:last-child { border-bottom: none; }
-.disc .item .k { position: absolute; __S__: 0; top: 10px; width: 30px; height: 30px; border-radius: 9px; background: #__C_teal__; color: #__C_white__; text-align: center; line-height: 30px; font-weight: 700; font-family: __DISPLAY__; }
+.disc .item .k { position: absolute; __S__: 0; top: 10px; width: 30px; height: 30px; border-radius: 9px; background: #__C_teal__; color: #__C_on_teal__; text-align: center; line-height: 30px; font-weight: 700; font-family: __DISPLAY__; }
 .closing { page: closing; break-before: page; position: relative; height: 297mm; padding: 0 22mm; color: #__C_white__; overflow: hidden;
-  background: linear-gradient(150deg, #__C_teal_dark__ 0%, #__C_teal__ 46%, #__C_teal_mid__ 100%); text-align: center; }
+  background: linear-gradient(150deg, #__C_hero_a__ 0%, #__C_hero_b__ 46%, #__C_hero_c__ 100%); text-align: center; }
 .closing .art { position: absolute; bottom: -10mm; __S__: -10mm; width: 130mm; height: 130mm; }
 .closing .in { position: relative; padding-top: 80mm; }
 .closing .kick { letter-spacing: 3px; text-transform: uppercase; font-size: __F_label__; font-weight: 700; color: #__C_mint2__; }
@@ -232,9 +232,9 @@ table.found td { vertical-align: top; }
 
 // The App's own lines: the page box that stands in for @page (header, footer, margins), and the value blocks C25 adds.
 const PAGE_CSS = `
-.ap { position: relative; width: 794px; height: 1123px; overflow: hidden; background: #__C_white__; margin: 0; }
+.ap { position: relative; width: 794px; height: 1123px; overflow: hidden; background: #__C_page__; margin: 0; }
 .ap.sand { background: #__C_sand__; }
-.ap.bleed { background: #__C_teal__; }
+.ap.bleed { background: #__C_hero_b__; }
 .ap > .content { position: absolute; top: 72px; left: 57px; width: 680px; height: 979px; }
 .ap.bleed > .content { top: 0; left: 0; width: 794px; height: 1123px; }
 .ap .hdr, .ap .ftr { position: absolute; left: 57px; right: 57px; display: flex; justify-content: space-between; font-size: __F_label__; }
@@ -259,7 +259,7 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .uc .how h5 { margin: 0 0 4px; } .uc .how .hf { font-size: __F_small__; line-height: 1.35; margin-bottom: 5px; color: #__C_body2__; }
 .uc .how .hf b { color: #__C_ink__; } .uc .how .sh { font-weight: 700; color: #__C_teal__; }
 .uc .pcard .pj { flex: 1 1 45%; min-width: 0; } .uc .pcard .pj h4 { margin: 0 0 4px; } .uc .pcard .pj table.proj { width: 100%; }
-.uc table.proj { background: #__C_white__; border-radius: 10px; }
+.uc table.proj { background: #__C_page__; border-radius: 10px; }
 .uc table.proj th { padding: 4px 8px; }
 .uc table.proj td { padding: 4px 8px; }
 .uc table.proj tbody tr:nth-child(even) td { background: #__C_sand3__; }
@@ -283,7 +283,7 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .opener h4 { font-size: __F_heading__; margin-bottom: 7px; }
 .opener .chip { font-size: __F_small__; padding: 4px 10px; margin-bottom: 6px; }
 .opener h4.dch { margin: 4px 0 10px; }
-.opener .dvs { flex: none; margin-top: 14px; padding: 14px 18px 8px; border: 1px solid #__C_sand2__; border-radius: 14px; background: #__C_white__; }
+.opener .dvs { flex: none; margin-top: 14px; padding: 14px 18px 8px; border: 1px solid #__C_sand2__; border-radius: 14px; background: #__C_page__; }
 .opener .dvs h4 { margin-bottom: 8px; }
 .opener .dvr { display: flex; align-items: center; gap: 12px; height: 26px; }
 .opener .dvr .nm { flex: 0 0 30%; font-size: __F_small__; color: #__C_body__; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -295,7 +295,7 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .opener .dcs { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
 .opener.cont .dcs { margin-top: 4px; }
 .dc { flex: 1 1 0; min-height: 58px; max-height: 230px; display: flex; align-items: center; gap: 16px; background: #__C_sand__; border: 1px solid #__C_sand2__; border-radius: 14px; padding: 8px 18px; }
-.dc .rk { flex: none; width: 44px; height: 44px; line-height: 44px; border-radius: 12px; background: #__C_teal__; color: #__C_white__; text-align: center; font-family: __DISPLAY__; font-weight: 700; font-size: __F_heading__; }
+.dc .rk { flex: none; width: 44px; height: 44px; line-height: 44px; border-radius: 12px; background: #__C_teal__; color: #__C_on_teal__; text-align: center; font-family: __DISPLAY__; font-weight: 700; font-size: __F_heading__; }
 .dc .rk.elite { background: #__C_gold__; color: #__C_gold_ink__; }
 .dc .rk.coverage { background: #__C_coral__; }
 .dc .dt { flex: 1; min-width: 0; }
@@ -387,7 +387,7 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .iggfx { display: flex; flex-direction: column; gap: 7px; flex: 1; }
 .iggfx > * { flex: 1 1 auto; }
 .igtiles { display: flex; gap: 8px; }
-.igtile { flex: 1; display: flex; align-items: center; gap: 8px; background: #__C_white__; border: 1px solid #__C_line__; border-radius: 11px; padding: 8px; }
+.igtile { flex: 1; display: flex; align-items: center; gap: 8px; background: #__C_page__; border: 1px solid #__C_line__; border-radius: 11px; padding: 8px; }
 .igtile .v { font-size: __F_title__; font-weight: 700; color: #__C_teal__; line-height: 1.1; }
 .igtile .l { font-size: __F_small__; color: #__C_ink__; }
 .igbarrow { display: flex; align-items: center; gap: 6px; font-size: __F_small__; color: #__C_ink__; }
@@ -396,8 +396,8 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .igbar i { display: block; height: 100%; background: #__C_teal__; }
 .igflow { display: flex; flex-direction: column; gap: 4px; }
 .igflow .igstep { flex: 1 1 auto; align-items: center; }
-.igstep { display: flex; gap: 8px; align-items: flex-start; background: #__C_white__; border: 1px solid #__C_line__; border-radius: 10px; padding: 6px 8px; font-size: __F_small__; color: #__C_ink__; }
-.igstep b { background: #__C_teal__; color: #__C_white__; border-radius: 50%; min-width: 20px; height: 20px; text-align: center; line-height: 20px; }
+.igstep { display: flex; gap: 8px; align-items: flex-start; background: #__C_page__; border: 1px solid #__C_line__; border-radius: 10px; padding: 6px 8px; font-size: __F_small__; color: #__C_ink__; }
+.igstep b { background: #__C_teal__; color: #__C_on_teal__; border-radius: 50%; min-width: 20px; height: 20px; text-align: center; line-height: 20px; }
 `;
 
 const BODY_STACK = 'Inter, "Helvetica Neue", Helvetica, Arial, sans-serif';
@@ -412,8 +412,10 @@ const F = { numeral: 64, hero: 48, display: 38, title: 28, card_title: 38, card_
 // _pdf_css: the agent's sheet with its tokens filled in for one direction.
 export function agentPdfCss(m) {
   const [start, end] = m.rtl ? ['right', 'left'] : ['left', 'right'];
+  const fonts = m.theme && m.theme.design !== 'original' ? m.theme.fonts : null; // RC3-W4b-01: another design brings its own fonts
+  const body = fonts?.body || BODY_STACK; const display = fonts?.display || DISPLAY_STACK;
   const css = (AGENT_PDF_CSS + PAGE_CSS).replace(/__S__/g, start).replace(/__E__/g, end).replace(/__GDIR__/g, m.rtl ? '270deg' : '90deg')
-    .replace(/__LCOL__/g, String(LCOL)).replace(/__BODY__/g, BODY_STACK).replace(/__DISPLAY__/g, m.latinDisplay ? DISPLAY_STACK : BODY_STACK);
+    .replace(/__LCOL__/g, String(LCOL)).replace(/__BODY__/g, body).replace(/__DISPLAY__/g, m.latinDisplay ? display : body);
   return css.replace(/__C_(\w+?)__/g, (_, k) => DOC_COLORS[k].toLowerCase()).replace(/__F_(\w+?)__/g, (_, k) => `${F[k].toFixed(1)}px`);
 }
 
@@ -698,7 +700,7 @@ function cardPage(v, m, b) {
 }
 
 // ---- the sections, in the order of _catalog_pdf_html, plus the value page after the last domain ----
-const ACCENTS = ['teal', 'coral', 'gold_dark', 'teal_mid', 'green', 'amber'].map((k) => DOC_COLORS[k].toLowerCase());
+const accents = () => ['teal', 'coral', 'gold_dark', 'teal_mid', 'green', 'amber'].map((k) => DOC_COLORS[k].toLowerCase());
 const MIN_SHARE = 1.5;
 function shares(counts) {
   const c = counts.map((n) => Math.max(0, Math.trunc(n || 0)));
@@ -737,7 +739,7 @@ function sections(m) {
   const base = agentOutline(m); const at = base.findIndex((o) => o[0] === 'executive') + 1;
   const outline = [...base.slice(0, at), ...(hasPurpose ? [['purpose', T('doc_purpose_title'), T('doc_purpose_kicker')]] : []),
     ['domainslist', T('doc_domains_list_title'), `${m.domains.length} ${T('doc_domains')}`], ...base.slice(at)];
-  const tile = ([key, title, sub], i) => `<div class="it"><span class="n" style="background:#${ACCENTS[i % ACCENTS.length]}">${String(i + 1).padStart(2, '0')}</span>`
+  const tile = ([key, title, sub], i) => `<div class="it"><span class="n" style="background:#${accents()[i % 6]}">${String(i + 1).padStart(2, '0')}</span>`
     + `<span class="tx"><span class="t">${esc(title)}</span><div class="s"${b.dir(sub)}>${b.text(sub)}</div></span><a class="pgn">@@PG:${key}@@</a></div>`;
   const tw = CW / 2 - 28 - 40;
   const rows = []; let tocH = 0;
@@ -773,7 +775,7 @@ function sections(m) {
   const dlW = CW - 20 - 10 - 150 - (dlValue ? 3 : 2) * (64 + 12) - 12;
   const dlRows = dl.map((d, i) => {
     const desc = storyPick(m.story, `domain|${d.domain}`, d.description.replace(/;.*$/, '.'));
-    const c = ACCENTS[i % ACCENTS.length];
+    const c = accents()[i % 6];
     return { html: `<div class="dlrow"><i class="sw" style="background:#${c}"></i><div class="dn"${b.dir(d.domain)}>${b.text(d.domain)}</div><div class="dd"${b.dir(desc)}>${b.text(desc)}</div>`
       + `<div class="dk"><b>${d.count}</b>${esc(T('doc_dl_count'))}</div>${dlValue ? `<div class="dk"><b dir="ltr">${d.value ? esc(d.value.text) : '-'}</b>${esc(T('value_year'))}</div>` : ''}`
       + `<div class="dk"><b dir="ltr">${d.bestScore === null ? '-' : esc(d.bestScore.toFixed(1))}</b>${esc(T('doc_dl_best'))}</div></div>`,
@@ -855,7 +857,7 @@ function sections(m) {
   }
   // Roadmap
   const rw = CW - 96;
-  const road = m.roadmap.map(([t, x], i) => `<div class="rstep" style="border-inline-start-color:#${ACCENTS[i % ACCENTS.length]}"><span class="k" style="background:#${ACCENTS[i % ACCENTS.length]}">${i + 1}</span><div><h4>${esc(t)}</h4><p>${esc(x)}</p></div></div>`).join('');
+  const road = m.roadmap.map(([t, x], i) => `<div class="rstep" style="border-inline-start-color:#${accents()[i % 6]}"><span class="k" style="background:#${accents()[i % 6]}">${i + 1}</span><div><h4>${esc(t)}</h4><p>${esc(x)}</p></div></div>`).join('');
   const roadH = m.roadmap.reduce((a, [t, x]) => a + 38 + textH(t, F.lead, rw, 1.16, { bold: true }) + 6 + textH(x, F.body, rw), 0);
   flow(out, 'roadmap', { head: heading('roadmap', T('doc_next_steps'), T('doc_roadmap')), extra: { section: 'roadmap' }, blocks: [
     { html: `<div class="roadlist">${road}</div>`, h: roadH },
@@ -1014,7 +1016,7 @@ export function agentPdfPages(args) {
 }
 export function pagesOf(m) {
   // C28: the document's labels are in force while its pages are drawn, so the chart texts speak its language.
-  return withLabels(m.docLabels, () => pagesIn(m));
+  return withDocTheme(m.theme, () => withLabels(m.docLabels, () => pagesIn(m)));
 }
 function pagesIn(m) {
   const pages = sections(m);

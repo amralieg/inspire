@@ -5,7 +5,7 @@
 // Every slide's first shape is named slide:<kind>[:<key>] so the slide sequence can be read back from the file.
 import PptxGenJS from 'pptxgenjs';
 import { purposeParas, domainsListOf, storyPick } from './storyParts.js';
-import { buildAgentModel, agentOutline, DOC_COLORS as C, DOC_INDEX_COLUMNS, DOC_QUALITY_ORDER, DOC_VALUE_LEFT, DOC_BRAND, qualityColor } from './agentModel.js';
+import { buildAgentModel, agentOutline, DOC_COLORS as C, withDocTheme, DOC_INDEX_COLUMNS, DOC_QUALITY_ORDER, DOC_VALUE_LEFT, DOC_BRAND, qualityColor } from './agentModel.js';
 
 const W = 13.333;
 const S = { numeral: 60, hero: 44, display: 32, title: 28, card_title: 28, heading: 16, lead: 16, body: 14 }; // C26: titles 28-32, labels 14, body 14-16, hero 40-60; nothing below 14 pt
@@ -32,7 +32,7 @@ const nWords = (t) => String(t ?? '').split(/\s+/).filter(Boolean).length;
 const INDEX_ROWS = 12; // _DOC_PPTX_INDEX_ROWS
 const FOUNDATION_ROWS = 6; // _DOC_PPTX_FOUNDATION_ROWS
 const DECK_ALL = 15; // _DOC_TOP_LIMIT["deck_all"]: up to this many use cases, every one gets its slides
-const ACCENTS = [C.teal, C.coral, C.gold, C.teal_mid, C.green, C.amber];
+const ACCENTS = () => [C.teal, C.coral, C.gold, C.teal_mid, C.green, C.amber]; // read per call: the themed palette
 const MODES = [['Good', 'value_mode_good', 'doc_mode_good_body'], ['High', 'value_mode_high', 'doc_mode_high_body'], ['Ultra High', 'value_mode_ultra_high', 'doc_mode_ultra_body']];
 const chipW = (label) => Math.min(4.6, 0.45 + String(label).length * 0.11);
 // Height in inches of text set at size pt in a box w inches wide (average glyph 0.52 em, line 1.2 em): lets a block get the box it needs instead of shrinking.
@@ -46,12 +46,13 @@ const pick = (paras, w, h, sizes = [20, 18, 16, 14]) => sizes.find((z) => height
 class Deck {
   constructor(m) {
     this.m = m; this.T = m.T; this.rtl = m.rtl;
+    const themed = m.theme && m.theme.design !== 'original'; this.font = themed ? m.theme.fonts.body.split(',')[0].replace(/['"]/g, '').trim() : FONT; this.ink = themed || m.theme?.mode === 'dark' ? C.ink : INK; this.themed = themed;
     this.pptx = new PptxGenJS();
-    this.pptx.layout = 'LAYOUT_WIDE';
-    this.pptx.defineSlideMaster({ title: 'INSPIRE_DECK', background: { color: C.white },
+    this.pptx.layout = 'LAYOUT_WIDE'; this.pptx.masterSlide.background = { color: C.page }; // the master carries the ground too
+    this.pptx.defineSlideMaster({ title: 'INSPIRE_DECK', background: { color: C.page },
       objects: [{ rect: { x: 0, y: 7.05, w: W, h: 0.02, fill: { color: C.line } } },
-        { text: { text: DOC_BRAND.wordmark, options: { x: 0.5, y: 7.1, w: 5, h: 0.3, fontFace: FONT, fontSize: 12, color: INK } } }],
-      slideNumber: { x: 12.3, y: 7.1, w: 0.55, h: 0.3, fontFace: FONT, fontSize: 12, color: INK } });
+        { text: { text: DOC_BRAND.wordmark, options: { x: 0.5, y: 7.1, w: 5, h: 0.3, fontFace: this.font, fontSize: 12, color: this.ink } } }],
+      slideNumber: { x: 12.3, y: 7.1, w: 0.55, h: 0.3, fontFace: this.font, fontSize: 12, color: this.ink } });
     if (m.rtl) this.pptx.rtlMode = true;
     this.slides = [];
   }
@@ -59,12 +60,12 @@ class Deck {
   kicker(v) { return this.m.latinDisplay ? String(v ?? '').toUpperCase() : String(v ?? ''); }
   ltr(v) { return this.rtl ? `‎${v}‎` : String(v); }
   align(a = 'start') { return a === 'center' ? 'center' : (a === 'start') !== this.rtl ? 'left' : 'right'; }
-  new(kind, title, { key = '', background = C.white, dark = false } = {}) {
+  new(kind, title, { key = '', background = C.page, dark = false } = {}) {
     const s = this.pptx.addSlide({ masterName: 'INSPIRE_DECK' });
     s.background = { color: background };
     s.addShape('rect', { x: 0, y: 0, w: 0.01, h: 0.01, fill: { color: C.white, transparency: 100 }, line: { type: 'none' }, objectName: `slide:${kind}${key === '' ? '' : `:${key}`}` });
-    if (dark) s.addShape('rect', { x: 0, y: 0, w: W, h: 7.5, fill: { color: C.teal_dark }, line: { type: 'none' } });
-    if (dark) s.addShape('rect', { x: 0, y: 3.75, w: W, h: 3.75, fill: { color: C.teal_mid, transparency: 70 }, line: { type: 'none' } });
+    if (dark) s.addShape('rect', { x: 0, y: 0, w: W, h: 7.5, fill: { color: C.hero_a }, line: { type: 'none' } });
+    if (dark) s.addShape('rect', { x: 0, y: 3.75, w: W, h: 3.75, fill: { color: C.hero_c, transparency: 70 }, line: { type: 'none' } });
     this.slides.push({ kind, ...(key === '' ? {} : { key: String(key) }), title: String(title ?? '') });
     return s;
   }
@@ -81,7 +82,7 @@ class Deck {
     paras.forEach((p, i) => p.forEach(([t, o = {}], j) => runs.push({
       text: String(t ?? ''), options: { bold: o.bold ?? bold, italic: o.italic ?? italic, color: o.color || color, ...(o.size ? { fontSize: o.size } : {}), ...(j === p.length - 1 && i < paras.length - 1 ? { breakLine: true } : {}) },
     })));
-    s.addText(runs, { x: this.mx(x, w), y, w, h, fontSize: size, color, align: this.align(align), valign: anchor, margin: pad, paraSpaceAfter: paras.length > 1 ? spacing : 0,
+    s.addText(runs, { x: this.mx(x, w), y, w, h, fontSize: size, color, ...(this.themed ? { fontFace: this.font } : {}), align: this.align(align), valign: anchor, margin: pad, paraSpaceAfter: paras.length > 1 ? spacing : 0,
       ...(fill ? { shape: 'roundRect', rectRadius: 0.12, fill: { color: fill }, line: { type: 'none' } } : {}),
       ...(this.rtl ? { rtlMode: true } : {}), ...(name ? { objectName: name } : {}) });
   }
@@ -101,12 +102,12 @@ class Deck {
   // a filled circle with a white icon shape, or a short label (a rank, a step number) inside.
   badge(s, x, y, size, fill, icon) {
     if (/^\d{1,3}$/.test(icon)) { // the label sits in the circle itself: one shape
-      s.addText(icon, { shape: 'ellipse', x: this.mx(x, size), y, w: size, h: size, fill: { color: fill }, line: { type: 'none' }, fontSize: size >= 0.8 ? S.heading : S.body, color: C.white, bold: true, align: 'center', valign: 'middle', margin: 0, ...(this.rtl ? { rtlMode: true } : {}) });
+      s.addText(icon, { shape: 'ellipse', x: this.mx(x, size), y, w: size, h: size, fill: { color: fill }, line: { type: 'none' }, fontSize: size >= 0.8 ? S.heading : S.body, color: C.on_teal, bold: true, align: 'center', valign: 'middle', margin: 0, ...(this.rtl ? { rtlMode: true } : {}) });
       return;
     }
     this.rect(s, x, y, size, size, fill, { oval: true });
     const g = size * 0.46;
-    s.addShape(icon, { x: this.mx(x + (size - g) / 2, g), y: y + (size - g) / 2, w: g, h: g, fill: { color: C.white }, line: { type: 'none' } });
+    s.addShape(icon, { x: this.mx(x + (size - g) / 2, g), y: y + (size - g) / 2, w: g, h: g, fill: { color: C.on_teal }, line: { type: 'none' } });
   }
   lead(s, text, italic = false) {
     if (!text) return CT;
@@ -128,11 +129,11 @@ class Deck {
     let cols = DOC_INDEX_COLUMNS.map(([k, labelKey, w]) => [k, labelKey ? T(labelKey) : 'ID', w * 12.13]);
     if (this.rtl) cols = [...cols].reverse();
     const center = (k) => ['rank', 'quality', 'inspire_score'].includes(k);
-    const head = cols.map(([k, l]) => ({ text: l, options: { bold: true, color: C.white, fill: { color: C.teal }, align: center(k) ? 'center' : this.align() } }));
+    const head = cols.map(([k, l]) => ({ text: l, options: { bold: true, color: C.on_teal, fill: { color: C.teal }, align: center(k) ? 'center' : this.align() } }));
     const rows = views.map((v, i) => cols.map(([k]) => {
       const flag = v.coverage ? `${v.coverage[0]} · ` : '';
-      const base = { fill: { color: i % 2 ? C.sand3 : C.white }, align: center(k) ? 'center' : this.align() };
-      if (k === 'quality') return { text: v.quality || T('doc_not_scored'), options: { ...base, bold: true, color: C.white, fill: { color: qualityColor(v.quality) } } };
+      const base = { fill: { color: i % 2 ? C.sand3 : C.page }, align: center(k) ? 'center' : this.align() };
+      if (k === 'quality') return { text: v.quality || T('doc_not_scored'), options: { ...base, bold: true, color: C.on_teal, fill: { color: qualityColor(v.quality) } } };
       const val = { rank: String(v.rank), id: v.id, title: `${flag}${v.title}`, domain: v.domain, inspire_score: this.ltr(v.metrics[1][2]) }[k];
       const style = { rank: [C.teal, true], id: [C.coral, true], title: [C.ink, false], domain: [C.body, false], inspire_score: [C.teal, true] }[k];
       return { text: val, options: { ...base, color: style[0], bold: style[1] } };
@@ -142,7 +143,7 @@ class Deck {
     const longest = Math.max(0, ...views.map((v) => String(v.title).length));
     const fontSize = rowH >= 0.38 && longest * 0.125 < titleW - 0.2 ? 16 : S.body;
     s.addTable([head, ...rows], { x: 0.6, y, w: 12.13, colW: cols.map((c) => c[2]), h: 0.42 + rowH * rows.length, rowH: [0.42, ...rows.map(() => rowH)], fontSize, valign: 'middle',
-      border: { type: 'none' }, margin: 0.05, ...(this.rtl ? { rtlMode: true } : {}) });
+      border: { type: 'none' }, margin: 0.05, ...(this.themed ? { fontFace: this.font } : {}), ...(this.rtl ? { rtlMode: true } : {}) });
   }
 }
 
@@ -183,7 +184,7 @@ function contents(d, m) {
   d.grid([0.6, CT, 12.13, CB - CT], outline.length, 3, 0.15, (i, x, y, w, h) => { // 3 columns: 12 entries fit 4 rows
     const [, title, subtitle] = outline[i];
     d.rect(s, x, y, w, h, C.sand, { radius: 0.14 });
-    d.badge(s, x + 0.2, y + (h - 0.7) / 2, 0.7, ACCENTS[i % ACCENTS.length], ICONS[i % ICONS.length]);
+    d.badge(s, x + 0.2, y + (h - 0.7) / 2, 0.7, ACCENTS()[i % ACCENTS().length], ICONS[i % ICONS.length]);
     d.text(s, x + 1.05, y + 0.1, w - 1.15, subs ? h * 0.5 : h - 0.2, title, { size, color: C.ink, bold: true, anchor: 'middle' });
     if (subs) d.text(s, x + 1.05, y + h * 0.6, w - 1.15, h * 0.3, subtitle, { color: C.muted });
   });
@@ -210,7 +211,7 @@ function guide(d, m) {
     [T(mode[1]), T(mode[2])], [T('doc_elite_score_title'), T('doc_elite_score_body')]];
   d.grid([0.6, CT, 12.13, CB - CT], 4, 2, 0.2, (i, x, y, w, h) => {
     d.rect(s, x, y, w, h, C.sand, { radius: 0.14 });
-    d.badge(s, x + 0.3, y + 0.3, 0.9, ACCENTS[i], ICONS[i + 4]);
+    d.badge(s, x + 0.3, y + 0.3, 0.9, ACCENTS()[i], ICONS[i + 4]);
     d.text(s, x + 1.4, y + 0.3, w - 1.6, 0.9, W_(cards[i][0], 4), { size: 20, color: C.ink, bold: true, anchor: 'middle' });
     d.text(s, x + 0.3, y + 1.4, w - 0.6, h - 1.6, W_(cards[i][1], 8), { size: 18 });
   });
@@ -220,7 +221,7 @@ function portfolio(d, m) {
   const T = m.T;
   const s = d.new('portfolio', T('doc_portfolio_glance'));
   d.header(s, T('doc_portfolio_glance'));
-  d.rect(s, 0.6, 1.8, 7.0, 4.95, C.white, { radius: 0.14, line: [C.line, 1] });
+  d.rect(s, 0.6, 1.8, 7.0, 4.95, C.page, { radius: 0.14, line: [C.line, 1] });
   d.text(s, 0.85, 1.95, 6.5, 0.36, T('doc_per_domain'), { size: S.heading, color: C.ink, bold: true });
   const limit = 11;
   const shown = m.domains.slice(0, m.domains.length <= limit ? limit : limit - 1);
@@ -261,21 +262,21 @@ function domainSlide(d, m, dom) {
   const T = m.T;
   const number = String(dom.index).padStart(2, '0');
   const s = d.new('domain', dom.name, { key: dom.index });
-  d.rect(s, 0.6, 0.4, 12.13, 1.7, C.teal_dark, { radius: 0.14 });
+  d.rect(s, 0.6, 0.4, 12.13, 1.7, C.hero_a, { radius: 0.14 });
   d.text(s, 0.85, 0.55, 1.8, 1.4, number, { size: S.numeral, color: C.mint2, bold: true, anchor: 'middle' });
   d.text(s, 2.7, 0.55, 4.0, 1.4, W_(dom.name, 5), { size: S.title, color: C.white, bold: true, anchor: 'middle' });
   const stats = dom.stats.slice(0, 3);
-  d.grid([6.9, 0.65, 5.63, 1.1], stats.length, 3, 0.15, (i, x, y, w, h) => d.tile(s, x, y, w, h, stats[i][0], W_(stats[i][1], 3), { fill: C.white }));
+  d.grid([6.9, 0.65, 5.63, 1.1], stats.length, 3, 0.15, (i, x, y, w, h) => d.tile(s, x, y, w, h, stats[i][0], W_(stats[i][1], 3), { fill: C.page }));
   d.rect(s, 0.6, 2.3, 12.13, 1.3, C.sand, { radius: 0.14 });
   d.badge(s, 0.85, 2.3 + 0.25, 0.85, C.teal, 'gear6');
   d.text(s, 1.95, 2.35, 10.6, 1.25, W_(dom.overview, 18), { size: 18, anchor: 'middle' });
   const top = dom.top.slice(0, 3);
   d.text(s, 0.6, 3.68, 12.13, 0.34, T('doc_top_opportunities'), { size: S.heading, color: C.ink, bold: true });
   d.grid([0.6, 4.1, 12.13, CB - 4.1], top.length, Math.max(1, top.length), 0.2, (i, x, y, w, h) => {
-    d.rect(s, x, y, w, h, C.white, { radius: 0.14, line: [C.line, 1] });
-    d.rect(s, x, y, w, 0.1, ACCENTS[i % ACCENTS.length]);
+    d.rect(s, x, y, w, h, C.page, { radius: 0.14, line: [C.line, 1] });
+    d.rect(s, x, y, w, 0.1, ACCENTS()[i % ACCENTS().length]);
     const one = top.length === 1; // one opportunity: badge, title and score side by side across the width
-    d.badge(s, x + 0.3, one ? y + (h - 0.8) / 2 : y + 0.35, 0.8, ACCENTS[i % ACCENTS.length], String(top[i].rank));
+    d.badge(s, x + 0.3, one ? y + (h - 0.8) / 2 : y + 0.35, 0.8, ACCENTS()[i % ACCENTS().length], String(top[i].rank));
     if (one) d.text(s, x + 1.4, y + 0.2, w - 4.4, h - 0.3, W_(top[i].title, 6), { size: S.display, color: C.ink, bold: true, anchor: 'middle' });
     else d.text(s, x + 0.3, y + 1.3, w - 0.6, h - 2.2, W_(top[i].title, 6), { size: 18, color: C.ink, bold: true });
     d.text(s, one ? x + w - 3.0 : x + 0.3, one ? y + 0.2 : y + h - 0.8, one ? 2.7 : w - 0.6, one ? h - 0.3 : 0.6, d.ltr(top[i].metrics[1][2]), { size: S.display, color: C.teal, bold: true, anchor: 'middle', align: one ? 'end' : 'start' });
@@ -293,7 +294,7 @@ function ucHead(d, s, v) {
   d.badge(s, CM, 0.3, 0.8, { elite: C.gold, coverage: C.coral }[v.kind] || C.teal, String(v.rank));
   d.text(s, 1.55, 0.06, W - CM - 1.55, 0.3, d.kicker([v.domain, v.subdomain].filter(Boolean).join(' · ')), { color: C.coral, bold: true, anchor: 'middle' });
   d.text(s, 1.55, 0.36, W - CM - 1.55, 0.55, d.ltr(`${v.id} · ${W_(v.title, 7)}`), { size: 24, color: C.ink, bold: true, anchor: 'middle' });
-  const pills = [[v.meetsBar, C.green, C.white], [v.star, C.gold, C.gold_ink], [v.coverage?.[0], C.coral, C.white], [v.notebook && `${d.m.T('doc_open_notebook')} ↗`, C.teal, C.white]].filter((q) => q[0]);
+  const pills = [[v.meetsBar, C.green, C.on_teal], [v.star, C.gold, C.gold_ink], [v.coverage?.[0], C.coral, C.on_teal], [v.notebook && `${d.m.T('doc_open_notebook')} ↗`, C.teal, C.on_teal]].filter((q) => q[0]);
   const fit = Math.min(1, (W - CM - 1.55 - 0.1 * pills.length) / Math.max(1, pills.reduce((n, q) => n + chipW(q[0]), 0))); let x = 1.55;
   for (const [label, fill, color] of pills) { const w = chipW(label) * fit; d.chip(s, x, 0.95, w, label, fill, color); x += w + 0.1; }
 }
@@ -330,7 +331,7 @@ function useCaseSlide(d, m, v) {
   d.text(s, CM + 0.15, BY + 0.88, 3.4, BH - 0.92, [[[`${T('value_basis')}: `, { bold: true }], [W_(val.basis, 10), {}]], ...(val.note ? [[[`${T('value_note')}: `, { bold: true }], [W_(val.note, 8), {}]]] : [])], { color: C.ink, spacing: 2 });
   if (proj.length) {
     const cx = CM + 3.9; const cw = 4.0;
-    d.rect(s, cx, BY, cw, BH, C.white, { radius: 0.12, line: [C.line, 1] });
+    d.rect(s, cx, BY, cw, BH, C.page, { radius: 0.12, line: [C.line, 1] });
     d.text(s, cx + 0.15, BY + 0.03, cw - 0.3, 0.3, 'Value by year', { bold: true, color: C.ink });
     const nums = proj.map((q) => parseMoney(q.likely)); const peak = Math.max(1, ...nums);
     const div = peak >= 1e9 ? 1e9 : peak >= 1e6 ? 1e6 : peak >= 1e3 ? 1e3 : 1;
@@ -348,10 +349,10 @@ function useCaseSlide(d, m, v) {
     });
     const tx = cx + cw + 0.2; const tw = W - CM - tx;
     const cell = (text, o = {}) => ({ text: d.ltr(text), options: { align: o.left ? d.align() : 'center', bold: o.bold, color: o.color || C.ink, fill: { color: o.fill || C.sand3 } } });
-    const head = [cell(T('value_projection'), { left: true, bold: true, color: C.white, fill: C.teal }), ...['value_low', 'value_likely', 'value_high'].map((k) => cell(T(k), { bold: true, color: C.white, fill: C.teal }))];
+    const head = [cell(T('value_projection'), { left: true, bold: true, color: C.on_teal, fill: C.teal }), ...['value_low', 'value_likely', 'value_high'].map((k) => cell(T(k), { bold: true, color: C.on_teal, fill: C.teal }))];
     const body = proj.map((q) => [cell(T('value_year_n', { n: q.year }), { left: true, bold: true }), cell(q.low), cell(q.likely, { bold: true, color: C.teal }), cell(q.high)]);
     const rh = Math.min(0.4, BH / (proj.length + 1)); const c0 = Math.min(1.3, tw * 0.3);
-    s.addTable([head, ...body], { x: d.mx(tx, tw), y: BY, w: tw, colW: [c0, (tw - c0) / 3, (tw - c0) / 3, (tw - c0) / 3], rowH: [rh, ...body.map(() => rh)], fontSize: S.body, valign: 'middle', border: { type: 'none' }, margin: 0.04, ...(d.rtl ? { rtlMode: true } : {}) });
+    s.addTable([head, ...body], { x: d.mx(tx, tw), y: BY, w: tw, colW: [c0, (tw - c0) / 3, (tw - c0) / 3, (tw - c0) / 3], rowH: [rh, ...body.map(() => rh)], fontSize: S.body, valign: 'middle', border: { type: 'none' }, margin: 0.04, ...(d.themed ? { fontFace: d.font } : {}), ...(d.rtl ? { rtlMode: true } : {}) });
   }
   notes(s, T, v);
 }
@@ -371,7 +372,7 @@ function valueSlide(d, m) {
   const tiles = [[v.total.text, T('value_total'), `value-total:${v.total.amount}`], [`${v.nWith}/${m.total}`, T('value_with')]];
   d.grid([0.6, CT, 12.13, 1.3], 2, 2, 0.2, (i, x, y, w, h) => d.tile(s, x, y, w, h, tiles[i][0], W_(tiles[i][1], 3), { valueSize: 32, name: tiles[i][2] }));
   const y0 = CT + 1.5; const h = CB - y0;
-  d.rect(s, 0.6, y0, 5.965, h, C.white, { radius: 0.14, line: [C.line, 1] });
+  d.rect(s, 0.6, y0, 5.965, h, C.page, { radius: 0.14, line: [C.line, 1] });
   d.text(s, 0.85, y0 + 0.1, 5.4, 0.4, W_(T('value_per_domain'), 3), { size: S.heading, color: C.ink, bold: true });
   const shown = v.byDomain.slice(0, 4); const peak = Math.max(1, ...shown.map((x) => x.amount)); const step = (h - 0.7) / Math.max(1, shown.length);
   shown.forEach((dom, i) => {
@@ -386,7 +387,7 @@ function valueSlide(d, m) {
   const best = [...v.top.slice(0, v.without.length ? 3 : 4).map((u) => [u, true]), ...v.without.slice(0, 1).map((u) => [u, false])]; const bstep = (h - 0.7) / Math.max(1, best.length);
   best.forEach(([u, valued], i) => {
     const y = y0 + 0.6 + i * bstep;
-    d.badge(s, 6.95, y + (bstep - 0.5) / 2, 0.5, valued ? ACCENTS[i % ACCENTS.length] : C.grey, valued ? String(u.rank) : 'cloud');
+    d.badge(s, 6.95, y + (bstep - 0.5) / 2, 0.5, valued ? ACCENTS()[i % ACCENTS().length] : C.grey, valued ? String(u.rank) : 'cloud');
     d.text(s, 7.6, y, valued ? 3.3 : 2.5, bstep, W_(u.title, 4), { size: 14, color: C.ink, anchor: 'middle' });
     d.text(s, valued ? 10.9 : 10.1, y, valued ? 1.6 : 2.4, bstep, u.value.text, { size: valued ? 16 : 14, color: valued ? C.teal : C.muted, bold: valued, anchor: 'middle', align: 'end' });
   });
@@ -406,8 +407,8 @@ function methodology(d, m) {
   const steps = m.methodSteps; const per = Math.max(3, Math.floor(50 / steps.length) - 2);
   d.grid([0.6, CT, 12.13, CB - CT], steps.length, steps.length, 0.3, (i, x, y, w, h) => {
     d.rect(s, x, y, w, h, C.sand, { radius: 0.14 });
-    d.rect(s, x, y, w, 0.1, ACCENTS[i % ACCENTS.length]);
-    d.badge(s, x + (w - 0.8) / 2, y + 0.35, 0.8, ACCENTS[i % ACCENTS.length], String(i + 1));
+    d.rect(s, x, y, w, 0.1, ACCENTS()[i % ACCENTS().length]);
+    d.badge(s, x + (w - 0.8) / 2, y + 0.35, 0.8, ACCENTS()[i % ACCENTS().length], String(i + 1));
     d.text(s, x + 0.15, y + 1.4, w - 0.3, h - 1.6, W_(steps[i], per), { size: 16, align: 'center' });
     if (i < steps.length - 1) s.addShape(d.rtl ? 'leftArrow' : 'rightArrow', { x: d.mx(x + w + 0.02, 0.26), y: y + h / 2 - 0.15, w: 0.26, h: 0.3, fill: { color: C.muted }, line: { type: 'none' } });
   });
@@ -419,7 +420,7 @@ function glossary(d, m) {
   const terms = m.glossary.slice(0, 4);
   d.grid([0.6, CT, 12.13, CB - CT], terms.length, 2, 0.2, (i, x, y, w, h) => {
     d.rect(s, x, y, w, h, C.sand, { radius: 0.14 });
-    d.badge(s, x + 0.25, y + 0.25, 0.6, ACCENTS[i % ACCENTS.length], String(i + 1));
+    d.badge(s, x + 0.25, y + 0.25, 0.6, ACCENTS()[i % ACCENTS().length], String(i + 1));
     d.text(s, x + 1.0, y + 0.2, w - 1.2, 0.7, W_(terms[i][0], 2), { size: S.heading, color: C.teal, bold: true, anchor: 'middle' });
     d.text(s, x + 0.25, y + 1.05, w - 0.5, h - 1.2, W_(terms[i][1], 4), { size: 16 });
   });
@@ -433,7 +434,7 @@ function foundationsSlide(d, m) {
   const rows = m.foundations.slice(0, FOUNDATION_ROWS);
   const h = Math.min(rows.length < 3 ? 2.4 : 1.1, (6.9 - top - 0.1 * (rows.length - 1)) / Math.max(1, rows.length));
   rows.forEach((r, i) => {
-    const y = top + i * (h + 0.1); const accent = ACCENTS[i % ACCENTS.length];
+    const y = top + i * (h + 0.1); const accent = ACCENTS()[i % ACCENTS().length];
     d.rect(s, 0.6, y, 12.13, h, C.sand, { radius: 0.12 });
     d.rect(s, 0.6, y, 0.09, h, accent);
     d.text(s, 0.85, y, 0.75, h, r.id, { size: 18, color: accent, bold: true, anchor: 'middle' });
@@ -450,7 +451,7 @@ function roadmap(d, m) {
   d.header(s, T('doc_roadmap'));
   const steps = m.roadmap; const gap = 0.383;
   d.grid([0.6, CT, 12.13, 2.3], steps.length, steps.length, gap, (i, x, y, w, h) => {
-    const accent = ACCENTS[i % 5];
+    const accent = ACCENTS()[i % 5];
     d.rect(s, x, y, w, h, C.sand, { radius: 0.14 });
     d.rect(s, x, y, w, 0.09, accent);
     d.badge(s, x + 0.2, y + 0.25, 0.6, accent, String(i + 1));
@@ -471,7 +472,7 @@ function purposeSlide(d, m) {
   const paras = purposeParas(m).map((p, i) => storyPick(m.story, `purpose|${i}`, p));
   d.grid([0.6, CT, 12.13, CB - CT], paras.length, 2, 0.2, (i, x, y, w, h) => {
     d.rect(s, x, y, w, h, C.sand, { radius: 0.14 });
-    d.badge(s, x + 0.3, y + 0.3, 0.8, ACCENTS[i % ACCENTS.length], ICONS[i % ICONS.length]);
+    d.badge(s, x + 0.3, y + 0.3, 0.8, ACCENTS()[i % ACCENTS().length], ICONS[i % ICONS.length]);
     d.text(s, x + 1.4, y + 0.2, w - 1.6, h - 0.4, W_(paras[i], 11), { size: 18, anchor: 'middle' });
   });
 }
@@ -488,7 +489,7 @@ function domainsListSlide(d, m) {
   cols.forEach(([label], k) => d.text(s, colX(k), CT, 2.2, 0.4, label, { color: C.muted, bold: true, align: 'center' }));
   d.grid([0.6, CT + 0.5, 12.13, CB - CT - 0.5], rows.length, 1, 0.12, (i, x, y, w, h) => {
     d.rect(s, x, y, w, h, C.sand, { radius: 0.12 });
-    d.badge(s, x + 0.25, y + (h - 0.6) / 2, 0.6, ACCENTS[i % ACCENTS.length], String(i + 1));
+    d.badge(s, x + 0.25, y + (h - 0.6) / 2, 0.6, ACCENTS()[i % ACCENTS().length], String(i + 1));
     d.text(s, NX, y, NW, h, W_(rows[i].domain, 4), { size: 20, color: C.ink, bold: true, anchor: 'middle' });
     cols.forEach(([, f], k) => d.text(s, colX(k), y, 2.2, h, d.ltr(f(rows[i])), { size: 20, color: C.teal, bold: true, anchor: 'middle', align: 'center' }));
   });
@@ -503,8 +504,8 @@ function disclaimerSlide(d, m) {
     d.header(s, m.disclaimerTitle);
     d.grid([0.6, CT, 12.13, CB - CT], items.length, 1, 0.15, (i, x, y, w, h) => {
       d.rect(s, x, y, w, h, C.sand, { radius: 0.12 });
-      d.rect(s, x, y, 0.09, h, ACCENTS[i % ACCENTS.length]);
-      d.badge(s, x + 0.3, y + (h - 0.6) / 2, 0.6, ACCENTS[i % ACCENTS.length], 'diamond');
+      d.rect(s, x, y, 0.09, h, ACCENTS()[i % ACCENTS().length]);
+      d.badge(s, x + 0.3, y + (h - 0.6) / 2, 0.6, ACCENTS()[i % ACCENTS().length], 'diamond');
       d.text(s, x + 1.15, y, w - 1.4, h, items[i], { size: 18, color: C.body2, anchor: 'middle' });
     });
   }
@@ -561,7 +562,8 @@ function infographicSlide(d, m) {
 
 // _build_presentation_deck: the slide order of the agent deck, plus the value slide after the domains.
 
-export function buildAgentDeck(m) {
+export const buildAgentDeck = (m) => withDocTheme(m.theme, () => buildDeck(m));
+function buildDeck(m) {
   const d = new Deck(m);
   const chosen = new Set(m.top.map((v) => v.uc));
   const inDeck = (v) => m.total <= DECK_ALL || chosen.has(v.uc) || String(v.uc?.elite_status ?? '').toUpperCase() === 'DOMAIN_COVERAGE_PICK'
