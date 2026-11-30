@@ -70,3 +70,11 @@ test('wire: the dialog payload (options.style, options.theme) reaches the saved 
   assert.ok(bytes, 'a deck was saved');
   assert.equal((await bgOf(bytes)).bg, hex(theme('editorial_ink', 'dark').bg));
 });
+
+test('PPTX: Dark on the original design draws the footer wordmark and slide number in the theme ink, not the fixed navy', async () => {
+  const zip = await JSZip.loadAsync(await buildAgentPptx({ ...A, theme: theme('original', 'dark') }));
+  const layouts = await Promise.all(Object.keys(zip.files).filter((f) => /slideLayouts\/slideLayout\d+\.xml$/.test(f)).map((f) => zip.file(f).async('string')));
+  const xml = layouts.join('');
+  assert.ok(!/14263A/i.test(xml), 'no fixed navy ink on the dark ground');
+  assert.ok(xml.toLowerCase().includes(hex(theme('original', 'dark').ink)), 'the footer uses the theme ink');
+});
