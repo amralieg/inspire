@@ -191,6 +191,15 @@ test('L1 filter: the "Last 12 months" card posts a structured window with no phr
   assert.ok(!reached(bad, 'DELETE'));
 });
 
+test('L1 filter (RC5-BLD-03): a window on a date column with no values is not a 422; it is reported as unmatched and the filters still count', async () => {
+  const empty = { ...FACTS, dated_rows: '0', first_day: null, last_day: null, c0_first: null, c0_last: null, c1_first: null, c1_last: null };
+  const made = appWith({ statements: { 'orders`': (sql) => (sql.includes('rows_before') ? { rows: [COUNTS] } : { rows: [empty] }) } });
+  const got = await call(made, 'POST', '/api/inspire/value/filter', { ...BASE, date_column: 'transaction_time', filters: [], window: { column: 'transaction_time', last_n: 12, unit: 'month' } });
+  assert.equal(got.status, 200, JSON.stringify(got.data));
+  assert.equal(got.data.scope.window, null);
+  assert.equal(got.data.unmatched.length, 1);
+});
+
 // ---- case-plan with the chosen scope ----
 
 const SCOPE = { phrase: 'leave out test orders', filters: [{ column: 'order_type', op: '!=', values: ['test'] }], window: { column: 'transaction_time', start: '2025-10-01', end: '2026-09-30' },

@@ -2973,7 +2973,8 @@ function registerImplementRoutes(app, deps) {
       if (picked.window) {
         const lastDay = facts && (facts.date_candidates.find((c) => c.column === picked.window.column) || {}).last;
         window = lastDay ? VS.resolveWindow(picked.window, lastDay) : null;
-        if (!window) throw I.badRequest(`${picked.window.column} has no dates, so there is no last day to count back from.`, 422);
+        // RC5-BLD-03: a date column with no values has no last day: the window is reported as unmatched (like an unknown column), never a 422.
+        if (!window) picked.unmatched.push({ phrase: `last ${picked.window.last_n} ${picked.window.unit}s of ${picked.window.column}`, column: picked.window.column, close: [] });
       }
       const scope = { filters: picked.filters, window };
       const made = VS.scopeCountSql(GP, base.scopes, base.table, scope);
