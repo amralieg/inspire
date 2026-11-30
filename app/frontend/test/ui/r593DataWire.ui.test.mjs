@@ -14,6 +14,7 @@ const mount = (app) => {
     { name: 'alpha', readable: true, inspire_readable: true },
     { name: 'locked', readable: false, inspire_readable: false },
   ], truncated: false }));
+  app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'alpha', schemas: 1, tables: 3 }] }));
 };
 
 test('REQ-593 W5/W6: the choose flow Data step is the Object | Access grid and its ticks are the launch scope (must-fail on the base)', async () => {
