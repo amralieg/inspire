@@ -1137,7 +1137,7 @@ export default function ImplementWizard({
       const [pre, planned] = await Promise.allSettled([
         apiPostJson(`/api/inspire/implement/preflight?${q}&${checks.toString()}`, { spec: sent }, { raise: false }),
         planNow
-          ? apiPostJson('/api/inspire/implement/plan', { inspire_database: inspireDatabase, warehouse_id: warehouseId, session_id: String(sessionId), spec: sent })
+          ? apiPostJson('/api/inspire/implement/plan', { inspire_database: inspireDatabase, warehouse_id: warehouseId, session_id: String(sessionId), spec: sent }, { raise: false })
           : Promise.resolve(null),
       ]);
       if (cancelled) return;
