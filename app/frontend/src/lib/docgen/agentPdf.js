@@ -245,7 +245,7 @@ const PAGE_CSS = `
 table.bars.vbars td.n { width: 24%; text-align: __E__; white-space: nowrap; }
 table.bars.vbars td.nm { width: 34%; }
 table.index td.ix-amount { white-space: nowrap; font-weight: 700; color: #__C_teal__; text-align: __E__; }
-.vnote { font-size: __F_small__; color: #__C_muted__; margin-top: 8px; }
+.vnote { font-size: __F_small__; color: #__C_muted__; margin-top: 8px; } .vnote.disc { color: #__C_body__; }
 .story .kick { font-size: __F_label__; color: #__C_muted__; margin-bottom: 4px; }
 .story .sum { display: table; width: 100%; table-layout: fixed; background: #__C_ice__; border-radius: 10px; border-__S__: 3px solid #__C_gold__; margin-bottom: 13px; }
 .story .sum > * { display: table-cell; vertical-align: middle; padding: 8px 12px; }
@@ -721,8 +721,8 @@ function cardPieces(v, m, b, sn) {
   const charts = chartsOf(chartH);
   // D3/D9: layout 'infographic' adds the What / Why / Benefit / Value strip of this use case (the helpers of the infographic page), 'standard' leaves it out.
   const sw = (CARD_IN - 3 * 8) / 4;
-  const sTexts = sn === null ? [] : [igField(v, 'solution', sn), igField(v, 'statement', sn), igField(v, 'business_value', sn)].map((t) => (sn ? t : ''));
-  const strip = sn === null ? null : { html: `<div class="ucs" data-ucig="${esc(v.id)}">${[['what', 'target'], ['why', 'compass'], ['benefit', 'badge-check']].map(([k, ic], i) => igBox(b, T, k, ic, sTexts[i])).join('')}`
+  const sTexts = sn === null ? [] : [igField(v, 'statement', sn), igField(v, 'solution', sn), igField(v, 'business_value', sn)].map((t) => (sn ? t : ''));
+  const strip = sn === null ? null : { html: `<div class="ucs" data-ucig="${esc(v.id)}">${[['why', 'compass'], ['what', 'target'], ['benefit', 'badge-check']].map(([k, ic], i) => igBox(b, T, k, ic, sTexts[i])).join('')}`
     + `${igBox(b, T, 'value', 'dollar-sign', '', igTile(b, '', v.value.text, ''))}</div><!--/ucig-->`, h: 50 + Math.max(...sTexts.map((t) => textH(t, F.small, sw - 36, 1.4)), textH(String(v.value.text).replace(/<[^>]*>/g, ''), 16, sw - 34, 1.1) + 10) + 20 };
   const segs = [top, charts, cols, ...(val ? [val] : []), ...(strip ? [strip] : []), foot];
   const segH = (seg) => (seg.render ? seg.pad + (seg.extra ? seg.extra(seg.right) : 0) + Math.max(seg.left.reduce((a, x) => a + x.h, 0), seg.right.reduce((a, x) => a + x.h, 0)) : seg.h);
@@ -995,7 +995,7 @@ function sections(m) {
   return out;
 }
 
-// REQ-593 D13: the infographic page, four parts (What, Why we do it, Benefit, Value), each with its own graphic (icon and number tiles, bars, a flow), the text from the use cases' fields.
+// REQ-593 D13: the infographic page, four parts (Problem/Opportunity, Solution, Benefits, Value), each with its own graphic (icon and number tiles, bars, a flow), the text from the use cases' fields.
 // D3/D9: the same helpers draw the strip of each use case (igBox, igTile); one renderer, two sizes.
 const igClip = (t, n = 130) => { const x = String(t ?? '').split(/(?<=[.!?\u061F\u3002])\s/)[0].trim(); return x.length > n ? `${x.slice(0, n - 3).replace(/\s+\S*$/, '')}...` : x; };
 const igField = (u, k, n) => igClip(u?.narrative?.find((e) => e[0] === k)?.[2], n);
@@ -1011,11 +1011,11 @@ function infographicPage(m, b) {
   const steps = top.slice(0, 3).map((u, i) => [u.title, field(u, 'business_value', 78) || field(u, 'solution', 78)]).filter((s) => s[1]);
   const vd = m.value.byDomain.filter((d) => d.amount > 0).sort((a, c) => c.amount - a.amount).slice(0, 4);
   const hasValue = m.value.total.amount > 0;
-  const body = box('what', 'target', field(top[0], 'statement'), `<div class="igtiles">${tile('layers', m.headline[0][0], m.headline[0][1])}${tile('compass', m.headline[1][0], m.headline[1][1])}</div>${bars(m.domains.slice(0, 4).map((d) => [d.name, d.useCases.length, String(d.useCases.length)]))}`)
-    + box('why', 'compass', why, `<div class="igtiles">${tile('gauge', m.headline[3][0], m.headline[3][1])}</div>${bars(m.qualityRows.slice(0, 4).map(([, n, l]) => [l, n, String(n)]))}`)
+  const body = box('why', 'compass', why, `<div class="igtiles">${tile('gauge', m.headline[3][0], m.headline[3][1])}</div>${bars(m.qualityRows.slice(0, 4).map(([, n, l]) => [l, n, String(n)]))}`)
+    + box('what', 'target', field(top[0], 'statement'), `<div class="igtiles">${tile('layers', m.headline[0][0], m.headline[0][1])}${tile('compass', m.headline[1][0], m.headline[1][1])}</div>${bars(m.domains.slice(0, 4).map((d) => [d.name, d.useCases.length, String(d.useCases.length)]))}`)
     + box('benefit', 'badge-check', '', `<div class="igtiles">${tile('trending-up', m.headline[2][0], m.headline[2][1])}</div><div class="igflow">${steps.map(([, t], i) => `<div class="igstep"><b>${i + 1}</b><span${b.dir(t)}>${b.text(t)}</span></div>`).join('')}</div>`)
     + box('value', 'dollar-sign', `${m.value.nWith} / ${m.total}`, `<div class="igtiles">${tile('wallet', hasValue ? m.value.total.text : T('info_not_calc'), T('value_total'))}</div>${bars(vd.map((d) => [d.name, d.amount, d.text]))}`);
-  const hd = heading('value', T('info_title'), `${T('info_what')} \u00B7 ${T('info_why')} \u00B7 ${T('info_benefit')} \u00B7 ${T('info_value')}`);
+  const hd = heading('value', T('info_title'), `${T('info_why')} \u00B7 ${T('info_what')} \u00B7 ${T('info_benefit')} \u00B7 ${T('info_value')}`);
   return { kind: 'infographic', section: '', room: ROOM, used: ROOM, parts: [`${hd.html}<div class="ig" style="height:${Math.floor(ROOM - hd.h - 8)}px">${body}</div>`] };
 }
 
@@ -1086,8 +1086,8 @@ function valuePages(out, m, b) {
   const half = CW / 2 - 6 - 28;
   const stats = statsTable([[v.total.text, T('value_total')], [`${v.nWith} / ${m.total}`, T('value_with')], [String(v.byDomain.filter((d) => d.n).length), T('value_domains')]], b, 'big');
   const lead = T('value_lead', { with: v.nWith, total: m.total });
-  const head = { html: `<div class="valpage" data-total-amount="${v.total.amount}" data-currency="${esc(v.total.currency)}"></div>${heading('value', T('value_kicker'), T('value_title')).html}<p class="lead">${esc(lead)}</p>${stats.html}`,
-    h: heading('value', '', T('value_title')).h + textH(lead, F.lead, CW) + 12 + stats.h };
+  const head = { html: `<div class="valpage" data-total-amount="${v.total.amount}" data-currency="${esc(v.total.currency)}"></div>${heading('value', T('value_kicker'), T('value_title')).html}<p class="lead">${esc(lead)}</p><div class="vnote disc">${esc(T('value_disclaimer'))}</div>${stats.html}`,
+    h: heading('value', '', T('value_title')).h + textH(lead, F.lead, CW) + 8 + textH(T('value_disclaimer'), F.small, CW) + 12 + stats.h };
   const maxAmount = Math.max(1, ...v.byDomain.map((d) => d.amount));
   const bars = v.byDomain.map((d) => `<tr data-domain-amount="${d.amount}"><td class="nm">${b.html(d.name)}</td><td><div class="track"><div class="fill" style="width:${Math.max(d.amount ? 4 : 0, (100 * d.amount) / maxAmount).toFixed(1)}%"></div></div></td><td class="n">${b.html(d.amount ? d.text : '\u2013')}</td></tr>`).join('');
   const barsH = v.byDomain.reduce((a, d) => a + 7 + textH(d.name, F.small, CW * 0.34), 0);
