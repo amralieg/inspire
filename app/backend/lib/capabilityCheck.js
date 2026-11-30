@@ -71,4 +71,20 @@ function createCapabilityCheck({ now = Date.now } = {}) {
   };
 }
 
-module.exports = { createCapabilityCheck, jobCreateWho, TTL_MS };
+// REQ-597: the run scope, probed when Start run is pressed. GET probes only; a probe that cannot be read is ok:null and never blocks.
+const answer = (ok, text) => ({ ok, text: ok === false ? text : '' });
+async function runProbe({ get, getPerson, warehouseId, database }) {
+  const [catalog, schema] = String(database || '').split('.');
+  const [jobs, person, app] = await Promise.all([get('/api/2.1/jobs/list?limit=1'), getPerson('/api/2.0/preview/scim/v2/Me'), get('/api/2.0/preview/scim/v2/Me')]);
+  const acl = warehouseId && person.ok ? await get(`/api/2.0/permissions/sql/warehouses/${enc(warehouseId)}`) : { ok: false };
+  const sp = app.ok && app.data.applicationId;
+  const grants = catalog && schema && sp ? await get(`/api/2.1/unity-catalog/effective-permissions/schema/${enc(`${catalog}.${schema}`)}?principal=${enc(sp)}`) : { ok: false };
+  const held = grants.ok && (grants.data.privilege_assignments || []).some((a) => a.principal === sp && (a.privileges || []).some((x) => ['CREATE_TABLE', 'ALL_PRIVILEGES'].includes(x.privilege)));
+  return [
+    { kind: 'create_job', ...answer(jobs.ok ? true : jobs.status === 403 ? false : null, "Inspire's service principal cannot create jobs: an admin turns on Workspace access for it, then Check again.") },
+    { kind: 'warehouse_use', ...answer(acl.ok && (acl.data.access_control_list || []).length ? holdsLevel(acl.data, [person.data.userName], (person.data.groups || []).map((g) => g && g.display), USE) : null, 'You cannot use the SQL warehouse Inspire runs on: ask its manager for Can use.') },
+    { kind: 'output_schema', ...answer(grants.ok && (grants.data.privilege_assignments || []).length ? held : null, `The SP cannot write to ${catalog}.${schema}: its owner runs the GRANT.`) },
+  ];
+}
+
+module.exports = { createCapabilityCheck, runProbe, jobCreateWho, TTL_MS };

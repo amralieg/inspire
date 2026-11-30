@@ -50,7 +50,8 @@ async function spGrantedCatalogs(dbFetch, host, token, principal, listed = null)
     const lacking = held ? CATALOG_READ.filter(([privilege]) => !held.has('ALL_PRIVILEGES') || privilege === 'READ METADATA')
       .filter(([privilege]) => !held.has(privilege.replace(/ /g, '_'))) : [];
     const missing = readStatements(c.name, principal, lacking);
-    names.set(key(c.name), { name: c.name, missing, inspireReadable: readsEverything(held, ['USE_CATALOG', 'USE_SCHEMA', 'SELECT']) });
+    const reads = readsEverything(held, ['USE_CATALOG', 'USE_SCHEMA', 'SELECT']);
+    names.set(key(c.name), { name: c.name, missing, inspireReadable: reads === false && held.has('USE_CATALOG') ? null : reads }); // RC3-W2b-04: USE CATALOG only (the install catalog is granted per schema): the schema rows decide
   }));
   return { names, truncated: Boolean(listed.truncated) };
 }

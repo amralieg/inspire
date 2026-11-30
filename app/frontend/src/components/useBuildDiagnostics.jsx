@@ -3,6 +3,7 @@ import { Bug, Check, Copy, ExternalLink } from 'lucide-react';
 import { copyText } from '../lib/clipboard';
 import { PlainMessage } from './TechnicalDetails';
 import ModalDialog from './ModalDialog';
+import BusyNote from './BusyNote';
 import { REPORT_ISSUE_NOTE, newIssueUrl } from '../lib/issues';
 
 const BUTTON_CLASS = 'shrink-0 inline-flex h-8 items-center justify-center gap-1.5 px-3 rounded-lg whitespace-nowrap text-xs font-semibold border border-border bg-surface text-text-primary hover:bg-bg-subtle disabled:opacity-60';
@@ -14,7 +15,7 @@ export default function useBuildDiagnostics({ apiFetch, query, enabled = true })
   const [copied, setCopied] = useState(false);
   if (!enabled) return null;
 
-  const copy = (text) => copyText(text).then(() => setCopied(true), () => setCopied(false));
+  const copy = (text) => { setCopied(false); copyText(text).then(() => setCopied(true), () => setCopied(false)); };
   const open = () => {
     const answer = apiFetch(`/api/inspire/implement/diagnostics?${query}`);
     setCopied(false);
@@ -43,7 +44,7 @@ export default function useBuildDiagnostics({ apiFetch, query, enabled = true })
             )}>
             <p className="text-caption text-text-secondary">{REPORT_ISSUE_NOTE}</p>
             {shown.error && <PlainMessage text={shown.error} className="text-error-fg" />}
-            {shown.pending && <p role="status" className="text-caption text-text-secondary">Reading the build report...</p>}
+            {shown.pending && <BusyNote className="text-caption text-text-secondary" text="Reading the build report..." />}
             {shown.text && <pre data-diagnostics-text="" tabIndex={0} aria-label="Report text" className="max-h-[50dvh] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-bg-subtle p-3 font-mono text-xs text-text-primary">{shown.text}</pre>}
           </ModalDialog>
         )}

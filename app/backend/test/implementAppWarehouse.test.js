@@ -314,3 +314,28 @@ test('the build SQL warehouse is picked by name from the list, keeps a saved id 
   assert.equal(w.warehouseListNote(null, ''), '', 'still loading is not an empty list (must-exclude)');
   assert.equal(w.warehouseListNote([], ''), 'Inspire found no SQL warehouse you can use. Type the warehouse id, or ask an admin for CAN USE on one.');
 });
+
+const GROUP_ACL = { 'GET /api/2.0/permissions/sql/warehouses/wh2': [{ access_control_list: [{ group_name: 'admins', all_permissions: [{ permission_level: 'CAN_MANAGE' }] }] }] };
+const BUILDER_IN_DEVS = { appMe: { applicationId: 'app-sp-id', displayName: 'inspire-manual', groups: [{ display: 'devs' }] } };
+const groupsOf = (members, status = 200) => ({ 'GET /api/2.0/preview/scim/v2/Groups': [{ Resources: [{ displayName: 'admins', members }] }, status] });
+
+test('REQ-597 L1-6: the build SQL warehouse is managed through a nested group when a SCIM lookup shows the builder group in the granting group', async () => {
+  const run = async (lookup) => {
+    let got;
+    await withApp({ ...BUILDER_IN_DEVS, responses: { ...WH2_NAME, ...GROUP_ACL, ...lookup } }, async (url) => {
+      got = (await preflight(url, 'app_name=churn-desk&app_warehouse=wh2')).data.checks.app_warehouse.ok;
+    });
+    return got;
+  };
+  assert.equal(await run(groupsOf([{ display: 'devs' }])), true);
+  assert.equal(await run(groupsOf([{ display: 'ops' }])), false);
+  assert.equal(await run(groupsOf([], 403)), null);
+});
+
+test('REQ-597 L1-7: the build-step warehouse check reads only the identity that runs the step, and is ok null when that identity cannot be probed', async () => {
+  const person = { dbToken: 'person-tok', tokenKind: 'person', appToken: '', me: {}, appMe: { applicationId: 'app-sp-id', displayName: 'inspire-manual' } };
+  await withApp({ ...person, responses: { ...WH2_NAME, ...WH2_MANAGED } }, async (url) => {
+    const got = await preflight(url, 'app_name=churn-desk&app_warehouse=wh2');
+    assert.equal(got.data.checks.app_warehouse.ok, null, JSON.stringify(got.data.checks.app_warehouse));
+  });
+});

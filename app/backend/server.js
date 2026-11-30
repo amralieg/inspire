@@ -78,12 +78,12 @@ const { isInspireOwnName, isInspireOwnSchema } = require('../frontend/src/lib/in
 const { executiveSummaryOf, parseResultsJson, runResultsStatement } = require('./lib/runSummary');
 const { appReadPermissions, permissionRequired, readStatementsFor } = require('./lib/permissions');
 const { spGrantedCatalogs, grantedCatalogList, inspireStateOf, schemaInspireStates, PICKER_PROBE_CAP, partialPermission, droppedCatalogs, pickableRows, heldWrites } = require('./lib/spCatalogs');
-const { planModelAccess, selfCheckRecord, MODEL_CHECK_ROUTE, invokeChatModel, appChatModels, gatewayModels } = require('./lib/modelAccess');
+const { modelCheck, selfCheckRecord, MODEL_CHECK_ROUTE, invokeChatModel, appChatModels, gatewayModels } = require('./lib/modelAccess');
 const TL = require('./lib/appTableLabels');
 const { replyContent } = require('./lib/appFeedback');
 const PM_ERROR = require('./lib/permissionError');
 const { apiRefusalText, logApiBody } = require('./lib/apiRefusal');
-const { jobCreateWho } = require('./lib/capabilityCheck');
+const { jobCreateWho, runProbe } = require('./lib/capabilityCheck');
 const { tableProbeStatement, tableAccessReason, isReadDenied, liveLogPath, implementTableName, parseImplementRow, builtTableScopeOf, builtFramingOf, builtTextOf, latestBuiltRowsSql, resultTableNameError, quoteTable } = require('./lib/inspireImplement');
 const { keepLongInteger, parseExactJson } = require('./lib/exactJson');
 const { int64Id, isInt64Id, jsonWithInt64Ids } = require('./lib/int64Id');
@@ -1037,7 +1037,7 @@ async function jobRefusedWho(host, token) {
   return jobCreateWho(me.displayName || me.applicationId || me.userName || 'The App');
 }
 
-async function triggerInspireNotebookJob(host, token, { params, notebook_path, cluster_id: askedClusterId, jobType = 'discovery', jobName: requestedJobName = '', useCaseIds = [], useCaseName = '', launchedBy = '', writeCheck = null, asker = null, scopePicks = undefined, runAs = '' }) {
+async function triggerInspireNotebookJob(host, token, { params, notebook_path, cluster_id: askedClusterId, jobType = 'discovery', jobName: requestedJobName = '', useCaseIds = [], useCaseName = '', launchedBy = '', writeCheck = null, runCheck = null, asker = null, scopePicks = undefined, runAs = '' }) {
   normalizeUseCasesQualityParams(params);
   // Discover has no Measure rule yet: it sends the reporting currency and today's rates (or the saved averages offline).
   // Implement sends its own rule's currency and rates from startVersion, so this only fills a Discover launch.
@@ -1107,6 +1107,8 @@ async function triggerInspireNotebookJob(host, token, { params, notebook_path, c
     warnings.push(...verdict.warnings);
     warningDetails.push(...(verdict.details || []));
   }
+  const refusedRun = runCheck && (await runCheck()).find((c) => c.ok === false);
+  if (refusedRun) throw Object.assign(new Error(refusedRun.text), { statusCode: 403, capabilities: [refusedRun] });
 
   const businessName = params['00_business_name'] || 'Run';
   const jobName = requestedJobName || `Inspire AI - ${businessName} - ${new Date().toISOString().slice(0, 19)}`;
@@ -2303,7 +2305,7 @@ app.post('/api/demo-data/start', requireToken, async (req, res) => {
   } catch (err) {
     const code = err.statusCode && Number.isFinite(err.statusCode) ? err.statusCode : 500;
     console.error('demo-data/start failed:', err.message);
-    PM_ERROR.sendFailure(res, code, err.message);
+    PM_ERROR.sendFailure(res, code, err.message, err.capabilities ? { capabilities: err.capabilities } : undefined);
   }
 });
 
@@ -2316,7 +2318,7 @@ app.post('/api/run/check', requireToken, async (req, res) => {
     const params = (req.body && req.body.params && typeof req.body.params === 'object') ? { ...req.body.params } : {};
     const { reads, access, model } = await checkLaunchReads(req, params);
     if (reads.refusal) return PM_ERROR.sendFailure(res, reads.refusal.status, reads.refusal.message, refusalExtra(reads.refusal));
-    res.json({ permissions: [...model, ...access.permissions], warnings: access.warnings });
+    res.json({ permissions: [...model, ...access.permissions], warnings: access.warnings, capabilities: await runCapabilities(req, params) });
   } catch (err) {
     const code = err.statusCode && Number.isFinite(err.statusCode) ? err.statusCode : 500;
     PM_ERROR.sendFailure(res, code, err.message);
@@ -2397,9 +2399,9 @@ const modelCall = (host, token) => (method, path, body) => jsonOf(dbFetch, host,
   body === undefined ? { method } : { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
 async function checkModelAccess(host, token, principal) {
-  const plan = await planModelAccess({ call: modelCall(host, token), principal });
-  modelAccessRecord = selfCheckRecord(plan, principal);
-  return plan.permission ? [plan.permission] : [];
+  const { plan, why } = await modelCheck({ call: modelCall(host, token), principal });
+  modelAccessRecord = plan ? selfCheckRecord(plan, principal) : { state: 'unchecked', reason: `The model check could not run: ${why}` };
+  return plan && plan.permission ? [plan.permission] : [];
 }
 
 async function discoverModelAccess(req) {
@@ -2710,6 +2712,13 @@ async function policiedRefusal(req, policied) {
       + 'so the run did not start. Take them off your selection.' };
 }
 
+// REQ-597: the run-scope probes (jobs, warehouse use, output schema), bounded; a probe that fails or times out answers nothing, never a refusal.
+async function runCapabilities(req, params) {
+  const [app, person] = [await appOwnToken(), personTokenOf(req)];
+  const get = (token) => (path) => jsonOf(dbFetch, req.dbHost, token, path).catch(() => ({ ok: false, status: 0, data: {} }));
+  return answeredWithin(runProbe({ get: get(app), getPerson: get(person), warehouseId: DEFAULT_WAREHOUSE_ID, database: params['02_inspire_database'] }).catch(() => []), 5000, []);
+}
+
 async function checkLaunchReads(launchReq, params) {
   const person = personTokenOf(launchReq);
   if (!person) throw Object.assign(new Error(RP.NO_PERSON_TOKEN), { statusCode: 401 });
@@ -2827,6 +2836,7 @@ async function launchDiscover(req, res, { params, notebook_path, cluster_id, pro
       jobType: 'discovery',
       launchedBy: RP.forwardedPerson(req.headers),
       writeCheck: (writes) => outputWriteVerdict(req, writes),
+      runCheck: () => runCapabilities(req, params),
       asker: req,
     });
     // The run exists, so the answer never waits long on the profile link: past PROFILE_LINK_WAIT_MS the run id goes back and the link finishes on its own.
