@@ -2,6 +2,7 @@
 // never from the installer's pick (INSPIRE_DATA_CATALOGS only seeds the grants). A catalog the principal can see but cannot fully read
 // (for example USE CATALOG without SELECT) is listed with the exact GRANT lines it is missing, for the Permission Required dialog.
 const { listCatalogs } = require('./ucReads');
+const { mapLimit } = require('./mapLimit');
 const { parseExactJson } = require('./exactJson');
 const { permissionRequired, readStatements } = require('./permissions');
 
@@ -45,14 +46,14 @@ async function spGrantedCatalogs(dbFetch, host, token, principal, listed = null)
     }
   }
   const names = new Map();
-  await Promise.all((listed.items || []).filter((c) => c && c.name && !String(c.name).startsWith('__')).map(async (c) => {
+  await mapLimit((listed.items || []).filter((c) => c && c.name && !String(c.name).startsWith('__')), 16, async (c) => {
     const held = await heldOn(dbFetch, host, token, c.name, principal);
     const lacking = held ? CATALOG_READ.filter(([privilege]) => !held.has('ALL_PRIVILEGES') || privilege === 'READ METADATA')
       .filter(([privilege]) => !held.has(privilege.replace(/ /g, '_'))) : [];
     const missing = readStatements(c.name, principal, lacking);
     const reads = readsEverything(held, ['USE_CATALOG', 'USE_SCHEMA', 'SELECT']);
     names.set(key(c.name), { name: c.name, missing, inspireReadable: reads === false && held.has('USE_CATALOG') ? null : reads }); // RC3-W2b-04: USE CATALOG only (the install catalog is granted per schema): the schema rows decide
-  }));
+  });
   return { names, truncated: Boolean(listed.truncated) };
 }
 
