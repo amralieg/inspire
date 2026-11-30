@@ -81,6 +81,19 @@ def test_a_regeneration_writes_its_logs_beside_the_discover_logs_of_its_session(
     assert target["dst_path"] == target["parent_dir"] + "/" + names[0] and target["parent_dir"].endswith("/session_4242")
 
 
+def test_two_plans_of_one_session_write_their_own_discover_logs(agent_ns):
+    def planned(plan_id):
+        run = make_inspire(agent_ns, inspire_database="c.s", base_output_dir="/Shared/demos/tpcds_retail", spark=DeniedVolumeSpark(),
+                           w_client=_client(FakeWorkspaceApi()))
+        run.run_plan = {"plan_id": plan_id, "session_id": "4242"}
+        return run
+    first, second = planned("plan-A"), planned("plan/B")
+    assert first._run_log_name("log", "log") == "log_plan_plan-A.log"
+    assert second._run_log_name("log", "log") == "log_plan_plan_B.log"
+    assert first._run_log_name("ailogs", "jsonl") == "ailogs_plan_plan-A.jsonl"
+    assert first._resolve_live_log_target()["dst_path"].endswith("/session_4242/log_plan_plan-A.log")
+
+
 def test_each_implement_run_writes_its_own_log_named_by_its_job_run_so_no_run_overwrites_another(agent_ns):
     import re
     operation = agent_ns["IMPLEMENT_OPERATION"]

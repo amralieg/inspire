@@ -125,7 +125,7 @@ def test_b_unplanned_run_reads_every_time(agent_ns):
     assert profiled == ["c.s.hub", "c.s.hub"]
 
 
-def test_c_cross_domain_step_issues_no_new_scan(agent_ns):
+def test_c_cross_domain_step_issues_no_new_scan(agent_ns, caplog):
     backend = agent_ns["InspireScanMemoryBackend"]()
     profiled = []
     details = [("c", "s", "hub", "id", "bigint", "")]
@@ -135,12 +135,31 @@ def test_c_cross_domain_step_issues_no_new_scan(agent_ns):
     run1._g7_scan_store.register_candidate("plan-A", "UC-1", "Alpha idea", ["c.s.hub", "c.s.x"], "k1", "Alpha")
     run1._g7_scan_store.register_candidate("plan-A", "UC-2", "Beta idea", ["c.s.hub", "c.s.y"], "k2", "Beta")
     before = list(profiled)
-    run1.table_domains = {"domains": [{"id": "Alpha", "home": ["c.s.x"]}, {"id": "Beta", "home": ["c.s.y"]}]}
-    run1.loss_pools, run1.domain_choices = [], {}
-    cls._rank_domains(run1, "ok")
+    # RC5-587-02: an "All Tables" run has no table_domains; the step still runs from the ledger and the cache
+    run1.table_domains = {}
+    ucs = [{"No": "UC-1"}, {"No": "UC-2"}, {"No": "UC-3"}]
+    with caplog.at_level(logging.INFO, logger="a07_wired"):
+        cls._cross_domain_step(run1, ucs)
     assert profiled == before
-    combos = run1.domain_ranking["cross_domain_candidates"]
+    combos = run1.cross_domain_candidates
     assert len(combos) == 1 and set(combos[0]["candidates"]) == {"UC-1", "UC-2"} and "c.s.hub" in combos[0]["tables"]
+    assert [u.get("cross_domain") for u in ucs] == [True, True, None]
+    assert "[CROSS-DOMAIN FIRED] 1 combinations from 2 ledger cards" in caplog.text
+
+
+def test_c_unplanned_run_has_no_cross_domain_step(agent_ns):
+    cls = agent_ns["DatabricksInspire"]
+    run = _bare(agent_ns)
+    cls._cross_domain_step(run, [{"No": "UC-1"}])
+    assert not getattr(run, "cross_domain_candidates", None)
+
+
+def test_c_loss_pools_marker_reaches_the_run_log_file(agent_ns):
+    import os
+    import re
+    lib = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "agent", "inspire_lib.py")
+    text = open(lib, encoding="utf-8").read()
+    assert re.findall(r'log_print\(f?"\[[A-Z0-9_ -]+ FIRED', text) == [], "a FIRED marker written with log_print never reaches the log file"
 
 
 def _uc(no, statement="Reduce churn by early outreach"):
@@ -199,3 +218,19 @@ def test_f_unplanned_single_run_is_unchanged(agent_ns, tmp_path, quiet_root_logg
     unplanned_kept = _bare(agent_ns, None, None)
     ucs = [_uc("UC-1"), _uc("UC-2")]
     assert agent_ns["DatabricksInspire"]._register_scan_ledger(unplanned_kept, ucs) == ucs
+
+
+def test_d_global_dedup_names_the_keeper_on_every_removed_use_case(agent_ns):
+    backend = agent_ns["InspireScanMemoryBackend"]()
+    cls = agent_ns["DatabricksInspire"]
+    run = _bare(agent_ns, "plan-A", backend)
+    ucs = [_uc("UC-1", "Reduce churn by early outreach"), _uc("UC-2", "Cut churn through proactive outreach"),
+           _uc("UC-3", "Lower churn with early customer outreach")]
+    ucs = cls._register_scan_ledger(run, ucs)
+    assert len(ucs) == 3
+    kept = cls._parse_dedup_response(run, "use_case_id,honesty_score,honesty_justification\nUC-1,90,keep\n", ucs, "Global Deduplication")
+    assert [u["No"] for u in kept] == ["UC-1"]
+    assert [u.get("merged_into") for u in ucs] == [None, "UC-1", "UC-1"]
+    assert set(run._g7_merged_cards) == {"UC-2", "UC-3"}
+    merged = {r["card_id"] for r in run._g7_scan_store.ledger() if r.get("merged_into") == "UC-1"}
+    assert merged == {"UC-2", "UC-3"}
