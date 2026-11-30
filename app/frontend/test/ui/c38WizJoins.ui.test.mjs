@@ -30,7 +30,12 @@ const STATE = {
   statements: {}, primaryKeys: [],
 };
 
-test('REQ-584: three picked tables show suggested joins; one removed, one added; the review names them and the launch carries both', async () => {
+// T-JOIN-03: the same walk whether the person ticks the three tables or the one schema holding them.
+const PICKS = {
+  'three tables': async (data) => { for (const t of ['orders', 'customers', 'refunds']) await data.getByRole('checkbox', { name: `main.s.${t}`, exact: true }).check(); },
+  'the schema holding them': async (data) => { await data.getByRole('checkbox', { name: 'main.s', exact: true }).check(); },
+};
+for (const [pickName, pick] of Object.entries(PICKS)) test(`REQ-584: ${pickName} show suggested joins; one removed, one added; the review names them and the launch carries both`, async () => {
   const asked = [];
   const mount = (app) => app.post('/api/relationships', (req, res) => {
     asked.push(req.body);
@@ -54,7 +59,7 @@ test('REQ-584: three picked tables show suggested joins; one removed, one added;
     const data = dialog.locator('[data-wiz-step="data"]');
     await data.getByRole('button', { name: 'Expand main', exact: true }).click();
     await data.getByRole('button', { name: 'Expand main.s', exact: true }).click();
-    for (const t of ['orders', 'customers', 'refunds']) await data.getByRole('checkbox', { name: `main.s.${t}`, exact: true }).check();
+    await pick(data);
     await idle(page);
 
     const joins = dialog.locator('[data-wiz-joins]');
