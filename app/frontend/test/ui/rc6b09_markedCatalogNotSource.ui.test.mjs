@@ -57,3 +57,32 @@ test('RC6-B-09: keyboard-selecting a marked catalog adds no chip and a readable 
     await ui.close();
   }
 });
+
+// RC1-W6-03: ticking a catalog leaves the catalog list as it was: same count, same order, the ticked row where it stood.
+test('RC1-W6-03: ticking a catalog keeps the list count and order', async () => {
+  const names = Array.from({ length: 85 }, (_, i) => `cat_${String(i).padStart(2, '0')}`);
+  const ui = await openUi('launch', {}, '', { mount: (app) => {
+    app.get('/api/catalogs', (_req, res) => res.json({ catalogs: names.map((name, i) => ({ name, inspire_readable: i % 8 !== 7, readable: true })), truncated: false, spGrants: true }));
+    app.get('/api/catalogs/:catalog/schemas', (_req, res) => res.json({ schemas: [] }));
+    app.get('/api/tables/:catalog/:schema', (_req, res) => res.json({ tables: [], count: 0, metric_views: [] }));
+  } });
+  const { page } = ui;
+  try {
+    await page.getByPlaceholder(BUSINESS).fill('Acme');
+    await page.locator('button[title="cat_00"]').waitFor({ timeout: 15000 });
+    await idle(page);
+    const snap = () => page.evaluate(() => {
+      const list = [...document.querySelectorAll('button[title^="cat_"]')].map((b) => b.title);
+      const n = [...document.querySelectorAll('p')].map((p) => p.textContent.trim()).find((t) => /^\d+ items?$/.test(t));
+      return { list, n };
+    });
+    const before = await snap();
+    await page.locator('button[title="cat_30"]').click();
+    await idle(page);
+    const after = await snap();
+    assert.equal(after.n, before.n, 'the item count stays');
+    assert.deepEqual(after.list, before.list, 'the order stays');
+  } finally {
+    await ui.close();
+  }
+});
