@@ -277,6 +277,7 @@ import {
   SUMMARY_STEP,
   nextStepAfter,
   APP_LOOK_DEFAULT,
+  APP_READ_ACTION,
 } from '../lib/implementWizard';
 import { raisePermissions } from '../lib/permissionBus';
 import {
@@ -1657,7 +1658,7 @@ export default function ImplementWizard({
           </section>
         )}
 
-        {(stepId === (standard ? 'delivery' : 'data') || lastStep) && (appUnreadable || appGrant) && <AppReadAccess offer={appUnreadable} result={appGrant} busy={granting} onGrant={grantAppRead} />}
+        {(stepId === (standard ? 'delivery' : 'data') ? (appUnreadable || appGrant) : (lastStep && appGrant)) && <AppReadAccess offer={appUnreadable} result={appGrant} busy={granting} onGrant={grantAppRead} />}
 
         {!(stepId === 'data' && mode === 'mvp' && sourcesFold) && foldLine('data', 'Source table', primaryChosen || 'not picked yet')}
         {stepId === 'data' && mode === 'mvp' && !isOpenSection('data') && <>{sourcesFold}{filtersFold}</>}
@@ -2535,7 +2536,7 @@ export default function ImplementWizard({
                 {busy ? 'Starting…' : 'Generate notebook'}
               </Button>
             ) : sourceAccessRefused ? (
-              <SourceRefusal unread={appUnreadable} />
+              <SourceRefusal unread={appUnreadable} busy={granting} onGrant={grantAppRead} />
             ) : (
               <Button
                 type="button"
@@ -3376,10 +3377,11 @@ function LayoutPreview({ layout, palette, theme }) {
 }
 
 // REQ-593 C2: the plain reason with the Request Access button for the tables the App cannot read.
-function SourceRefusal({ unread }) {
+function SourceRefusal({ unread, busy, onGrant }) {
   return (
     <div className="flex flex-col items-end gap-1">
       <p data-source-refused="" className="text-xs text-warning-fg">{unread?.builtin?.length ? SAMPLES_REFUSED_REASON : SOURCE_REFUSED_REASON}</p>
+      {onGrant && unread?.can_grant && <button type="button" disabled={busy} onClick={onGrant} className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-primary-solid disabled:opacity-70">{busy ? 'Granting with your sign-in' : APP_READ_ACTION}</button>}
       {sourceRequestObjects(unread).length > 0 && <RequestAccessBar objects={sourceRequestObjects(unread)} onSent={() => {}} />}
     </div>
   );

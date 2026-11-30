@@ -204,7 +204,8 @@ data_manage = [p for p in patched if "/unity-catalog/permissions/" in p[1]]
 assert data_manage == [], data_manage
 assert "MANAGE for Inspire's App, so it can share your data" not in said, said
 patched = [p for p in patched if p not in data_manage]
-assert patched == [("PATCH", "/api/2.0/permissions/sql/warehouses/wh", manage),
+assert patched == [("PATCH", "/api/2.0/permissions/sql/warehouses/wh", {"access_control_list": [{"group_name": "users", "permission_level": "CAN_USE"}]}),
+                   ("PATCH", "/api/2.0/permissions/sql/warehouses/wh", manage),
                    ("PATCH", "/api/2.0/permissions/database-projects/inspire-apps", manage),
                    ("GET", "/api/2.0/workspace/get-status?path=/Shared/inspire-ai", None),
                    ("PATCH", "/api/2.0/permissions/directories/77", manage),
@@ -948,7 +949,7 @@ bt = chr(96)
 q = lambda *n: ".".join(bt + x + bt for x in n)
 want = [f"GRANT {p} ON {o} TO {q('BUILDERAPP')}" for p, o in
         [("USE CATALOG", "CATALOG " + q("main")), ("USE SCHEMA", "SCHEMA " + q("main", "inspire")), ("CREATE TABLE", "SCHEMA " + q("main", "inspire")),
-         ("MODIFY", "SCHEMA " + q("main", "inspire")), ("SELECT", "SCHEMA " + q("main", "inspire"))]]
+         ("MODIFY", "SCHEMA " + q("main", "inspire")), ("SELECT", "SCHEMA " + q("main", "inspire")), ("MANAGE", "SCHEMA " + q("main", "inspire"))]]
 assert sorted(sql) == sorted(want), sql
 assert calls == [("PATCH", "/api/2.0/permissions/sql/warehouses/wh", {"access_control_list": [{"service_principal_name": "BUILDERAPP", "permission_level": "CAN_USE"}]})], calls
 assert shared == [("/S/nb", "BUILDERAPP")], shared

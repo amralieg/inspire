@@ -27,7 +27,7 @@ function workspaceFor(opts, live) {
       return [200, call.token === SP_TOKEN ? { userName: 'sp-app-id', applicationId: 'sp-app-id', displayName: 'inspire-app' } : { userName: PERSON_EMAIL }];
     }
     const eff = url.pathname.match(/^\/api\/2\.1\/unity-catalog\/effective-permissions\/(catalog|schema|table)\/(.+)$/);
-    if (eff) return [200, { privilege_assignments: [{ principal: 'sp-app-id', privileges: ['USE_CATALOG', 'USE_SCHEMA', 'SELECT'].map((privilege) => ({ privilege })) }] }];
+    if (eff) return [200, { privilege_assignments: [{ principal: 'sp-app-id', privileges: (eff[1] === 'schema' && decodeURIComponent(eff[2]).startsWith('main._inspire') ? ['USE_CATALOG', 'USE_SCHEMA', 'SELECT', 'CREATE_TABLE'] : ['USE_CATALOG', 'USE_SCHEMA', 'SELECT']).map((privilege) => ({ privilege })) }] }];
     const policy = url.pathname.match(/^\/api\/2\.1\/unity-catalog\/policies\/table\/(.+)$/);
     if (policy) {
       return (opts.policied || []).includes(decodeURIComponent(policy[1])) ? [200, { policies: [{ policy_type: 'POLICY_TYPE_ROW_FILTER' }] }] : [404, {}];
