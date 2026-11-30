@@ -120,3 +120,27 @@ test('RC1-W2-07: a catalog listed without its tables counts its table total in t
     assert.equal(await step.locator('[data-tree-warning]').count(), 0, 'a catalog whose row shows In, 2 tables has no 0-tables warning');
   } finally { await ui.close(); }
 });
+
+test('RC2-W2-02: a catalog row with some tables switched out shows its partial state and an indeterminate tick (must-fail on the base)', async () => {
+  const tt = (name) => t('c.s', name, true);
+  const part = { partial: false, catalogs: [
+    { level: 'catalog', name: 'c', fqn: 'c', env: 'prod', kind: 'business', in: true, reason: 'Production business catalog', tables: 3, children: [
+      { level: 'schema', name: 's', fqn: 'c.s', kind: 'business', in: true, reason: 'Business schema', tables: 3, children: [tt('a'), tt('b'), tt('c')] },
+    ] },
+  ] };
+  const { ui, step } = await open(part);
+  try {
+    const state = (fqn) => node(step, fqn).locator('[data-tree-state]').innerText();
+    const mixed = (fqn) => node(step, fqn).getByRole('checkbox').evaluate((el) => el.indeterminate);
+    assert.equal((await state('c')).trim(), 'In');
+    assert.equal(await mixed('c'), false);
+    await expand(step, 'c');
+    await expand(step, 'c.s');
+    await node(step, 'c.s.a').getByRole('checkbox').uncheck();
+    assert.match(await state('c'), /In, 2 of 3 tables/);
+    assert.match(await state('c.s'), /In, 2 of 3 tables/);
+    assert.equal(await mixed('c'), true);
+    await node(step, 'c.s.a').getByRole('checkbox').check();
+    assert.equal((await state('c')).trim(), 'In');
+  } finally { await ui.close(); }
+});
