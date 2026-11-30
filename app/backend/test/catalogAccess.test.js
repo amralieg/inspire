@@ -445,7 +445,8 @@ test('a built-in sample catalog the App cannot read is named as not shareable an
       body: { tables: ['samples.bakehouse.sales_transactions'] } });
     assert.equal(got.status, 403, JSON.stringify(got.data));
     assert.match(got.data.error, /built-in samples catalog and the App cannot read it/);
-    assert.doesNotMatch(got.data.error, /CREATE TABLE|copy/i);
+    assert.match(got.data.error, /copy with the SQL shown, then pick your copy as the source/);
+    assert.doesNotMatch(got.data.error, /CREATE TABLE/i);
     assert.deepEqual(grants, [], 'nothing is granted on a system catalog');
   });
 });

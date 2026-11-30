@@ -99,7 +99,7 @@ test('a built-in sample the App cannot read gets one plain sentence with no gran
   assert.ok(offer, 'the preflight names the sample as unreadable');
   assert.equal(offer.can_grant, false, 'no grant button for a sample Databricks owns');
   assert.deepEqual(offer.grants, []);
-  assert.equal(offer.text, 'samples.bakehouse.sales_transactions is in the built-in samples catalog and the App cannot read it right now: ask a workspace admin to let the App read the samples catalog');
+  assert.equal(offer.text, 'samples.bakehouse.sales_transactions is in the built-in samples catalog and the App cannot read it: copy with the SQL shown, then pick your copy as the source');
   assert.doesNotMatch(offer.text, /GRANT|PERMISSION_DENIED|READ METADATA/);
 });
 
