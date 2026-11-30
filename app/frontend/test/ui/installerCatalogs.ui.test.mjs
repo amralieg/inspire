@@ -52,6 +52,8 @@ test('the Catalogs list is what the App can read now, whatever the installer pic
     assert.equal(await page.locator('[data-catalog-partial="main"]').count(), 0, 'a fully granted catalog is not (must-keep)');
     await page.locator('[data-catalog-partial="hr"] button').click();
     await page.locator('[data-permission-dialog]').waitFor({ timeout: 20000 });
+    // REQ-313: the statements sit under Advanced; open it so the text reads.
+    await page.locator('[data-permission-dialog] details[data-permission-advanced=""]').evaluate((el) => { el.open = true; });
     assert.match(await page.locator('[data-permission-statements]').first().innerText(), /GRANT SELECT ON CATALOG `hr` TO `app-principal`/);
     assert.deepEqual(ui.pageErrors, []);
   } finally {

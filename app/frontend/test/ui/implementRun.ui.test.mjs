@@ -235,7 +235,7 @@ test('the wizard offers Inside Inspire as not recommended, then locks per-user a
     assert.equal(inserted.length, 1);
     const [sent] = inserted;
     assert.deepEqual([sent.outputs.app_placement, sent.outputs.app_access, sent.outputs.app_backend, sent.outputs.app_name, sent.outputs.app_warehouse_id,
-      sent.outputs.merge.app], ['inspire', 'sp', 'delta', '', 'wh1', '']);
+      sent.outputs.merge.app], ['inspire', 'user', 'delta', '', 'wh1', '']);
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();

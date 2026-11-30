@@ -71,7 +71,7 @@ test('a person who cannot grant the App reads sees no dialog on load; See the gr
     await card.locator('[data-app-reads-primary="copy"]').click();
     const dialog = page.locator(DIALOG);
     await dialog.waitFor({ timeout: 15000 });
-    assert.match(await dialog.innerText(), /GRANT SELECT/);
+    assert.match(await dialog.textContent(), /GRANT SELECT/); // REQ-313: the SQL sits in the closed Advanced drawer, so textContent
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();
