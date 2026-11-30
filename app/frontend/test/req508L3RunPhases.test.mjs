@@ -119,3 +119,11 @@ test('no rows at all: every phase is todo while the run is live (must-keep: noth
   assert.deepEqual(new Set(runPhasesOf([], { ended: false }).map((p) => p.state)), new Set(['todo']));
   assert.deepEqual(new Set(runPhasesOf(undefined, { ended: false }).map((p) => p.state)), new Set(['todo']));
 });
+
+test('RC1-W3-03: a run that has ended shows no spinner: a step still "started" is done, or error for a failed run', async () => {
+  const { runPhasesOf } = await load();
+  const rows = FULL.slice(0, 7).map((s) => row(s, 'ended_success')).concat([row('Executive Readout', 'started')]);
+  assert.equal(states(runPhasesOf(rows, { ended: true })).readout, 'done');
+  assert.equal(states(runPhasesOf(rows, { ended: false })).readout, 'active');
+  assert.equal(states(runPhasesOf(rows, { ended: true, failed: true })).readout, 'error');
+});

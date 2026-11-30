@@ -175,3 +175,55 @@ test('REQ-593 B2: Build MVP is a red primary button in the row and in the bulk b
     assert.ok(red(rgb(bulkBg)), `Build MVP for 1 is red, got ${bulkBg}`);
   } finally { await ui.close(); }
 });
+
+// RC1-W3-01 (rc.1 walk): at 1280x800 the name column collapsed to 76px and the name broke one or two letters per line, with the quality pill cut off.
+test('RC1-W3-01: at 1280x800 the name column is >= 200px, the name breaks at word boundaries only and the quality pill is whole', async () => {
+  const { ui, row } = await openReview(1280, 800);
+  try {
+    const r = row('N01-U02');
+    const name = await r.locator('[data-row-name]').evaluate((e) => {
+      const w = e.getBoundingClientRect().width;
+      const probe = document.createElement('span'); probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font:inherit'; e.appendChild(probe);
+      const widest = Math.max(...e.textContent.split(/\s+/).map((word) => { probe.textContent = word; return probe.getBoundingClientRect().width; }));
+      probe.remove();
+      return { w, widest, wrap: getComputedStyle(e).overflowWrap, wb: getComputedStyle(e).wordBreak };
+    });
+    assert.ok(name.w >= 200, `the name column is ${name.w}px at 1280`);
+    assert.ok(name.widest <= name.w, `a word (${name.widest}px) fits the name column (${name.w}px)`);
+    const chip = r.locator('[data-testid="quality-bar-chip"]').first();
+    await chip.waitFor({ timeout: 10000 });
+    const cut = await chip.evaluate((e) => e.scrollWidth - e.clientWidth);
+    assert.ok(cut <= 0, `the quality pill is cut off by ${cut}px`);
+  } finally { await ui.close(); }
+});
+
+// RC1-W3-02 (rc.1 walk): the status pill on the red value box had a 10% tint, so it showed dark text on red. Every pill is >= 4.5:1 against what it sits on.
+test('RC1-W3-02: the pill on the red value box has a solid fill and text >= 4.5:1 against it, in light and dark', async () => {
+  const { ui, page, row } = await openReview();
+  try {
+    for (const dark of [false, true]) {
+      await setDark(page, dark);
+      const tag = row('N01-U01').locator('[data-value-box] [data-value-tag]');
+      await tag.waitFor({ timeout: 10000 });
+      const got = await tag.evaluate((e) => ({ bg: getComputedStyle(e).backgroundColor, ink: getComputedStyle(e).color }));
+      const a = Number((got.bg.match(/[\d.]+/g) || [])[3] ?? 1);
+      assert.equal(a, 1, `the pill fill is solid, got ${got.bg} (dark=${dark})`);
+      assert.ok(contrast(rgb(got.ink), rgb(got.bg)) >= 4.5, `pill text ${got.ink} on ${got.bg} >= 4.5:1 (dark=${dark})`);
+    }
+  } finally { await ui.close(); }
+});
+
+// RC1-W6-04: the longest verb ("INCREASE REVENUE") was cut off by the 120px row value box.
+test('RC1-W6-04: the value box verb "INCREASE REVENUE" fits inside the row box', async () => {
+  const { ui, row } = await openReview(1280, 800);
+  try {
+    const got = await row('N01-U01').locator('[data-value-box]').evaluate((box) => {
+      const verb = box.querySelector('[data-value-verb]');
+      verb.textContent = 'INCREASE REVENUE';
+      const b = box.getBoundingClientRect(); const v = verb.getBoundingClientRect();
+      return { left: v.left - b.left, right: b.right - v.right, over: verb.scrollWidth - verb.clientWidth, boxOver: box.scrollHeight - box.clientHeight };
+    });
+    assert.ok(got.left >= 0 && got.right >= 0, `the verb sticks out of the box (${got.left}px left, ${got.right}px right)`);
+    assert.ok(got.boxOver <= 0, `the box content overflows by ${got.boxOver}px`);
+  } finally { await ui.close(); }
+});
