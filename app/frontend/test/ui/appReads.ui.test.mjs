@@ -86,6 +86,8 @@ test('a build whose App cannot read its data ends as action needed; a person who
     // REQ-131, REQ-260: the grant commands open in Permission Required; no clipboard copy path for GRANT SQL
     await card.locator('[data-app-reads-primary="copy"]').click();
     const copy = page.locator('[data-permission-dialog] [data-permission-statements]');
+    // REQ-313: the statements sit under Advanced; open it so the text reads.
+    await page.locator('[data-permission-dialog] details[data-permission-advanced=""]').evaluate((el) => { el.open = true; });
     await copy.waitFor({ timeout: 15000 });
     assert.equal(sqlStatementsOf(await copy.textContent()).sort().join('\n'),
       [CATALOG, SCHEMA, SELECT, METADATA, SELECT_RETURNS, METADATA_RETURNS].sort().join('\n'));
