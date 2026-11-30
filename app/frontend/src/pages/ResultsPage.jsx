@@ -429,9 +429,9 @@ export default function ResultsPage({
       const data = await apiFetch(`/api/inspire/implement/history?${q}`);
       const spec = renameRestyleSpec(data.history, id, nameOfUseCase(uc));
       if (!spec) throw new Error('This use case has no built App to update.');
-      const data = await trackBuildSubmit(spec, () => apiPostJson('/api/inspire/implement/submit', { spec }));
-      setWaitingBuild(data?.waiting_for_access ? { tables: data.tables || [], uc } : null);
-      if (!data?.waiting_for_access) setImplementRefresh((n) => n + 1);
+      const res = await trackBuildSubmit(spec, () => apiPostJson('/api/inspire/implement/submit', { spec }));
+      setWaitingBuild(res?.waiting_for_access ? { tables: res.tables || [], uc } : null);
+      if (!res?.waiting_for_access) setImplementRefresh((n) => n + 1);
     },
     [apiFetch, apiPostJson, inspireDb, warehouseId, selectedSessionId]
   );
