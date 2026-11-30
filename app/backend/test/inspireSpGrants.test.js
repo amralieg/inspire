@@ -41,7 +41,10 @@ test('closing grep: every SCIM principal query in the backend is a reviewed site
   }
   // REQ-301: the owner check reads each audience email's identity id with one Users lookup by userName (sourceAccess.js identityIdsOf).
   // It never filters by display name and never queries service principals, so Inspire is still never found by its name.
-  assert.deepEqual([...files].sort(), ['implementRoutes.js', 'lib/sourceAccess.js'], 'the principal searches are the sharing picker (typed text) and the owner identity lookup by email (REQ-301)');
+  // REQ-596: the capability check reads the builder service principal by applicationId (never by name) to probe its grants.
+  assert.deepEqual([...files].sort(), ['implementRoutes.js', 'lib/capabilityCheck.js', 'lib/sourceAccess.js'], 'the principal searches are the sharing picker (typed text), the owner identity lookup by email (REQ-301) and the builder probe by applicationId (REQ-596)');
+  const probe = fs.readFileSync(path.join(backend, 'lib', 'capabilityCheck.js'), 'utf8');
+  assert.ok(probe.includes('applicationId eq') && !/displayName (co|eq)/.test(probe), 'the builder probe filters by applicationId only');
   const picker = fs.readFileSync(path.join(backend, 'implementRoutes.js'), 'utf8');
   assert.ok(!/ServicePrincipals/.test(picker), 'the sharing picker never queries service principals');
   const access = fs.readFileSync(path.join(backend, 'lib', 'sourceAccess.js'), 'utf8');

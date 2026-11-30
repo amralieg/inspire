@@ -2177,7 +2177,7 @@ export function appInputsKey(spec, grantRound = 0) {
   return `${spec?.outputs?.app_name || ''}|${spec?.outputs?.merge?.app || ''}|${grantRound}`;
 }
 
-// REQ-596: a kind the capability check proved ok:false is blocked at the first step with the backend's one sentence; ok:null never blocks.
+// REQ-596: a chosen kind the capability check proved ok:false is blocked with the backend's one sentence; ok:null never blocks.
 export function outputBlocks(features, outputCheck, assets = {}, preflight = null, remembered = null, capabilities = []) {
   const on = features || {};
   const app = !on.apps ? blockOf(OFF_IN_WORKSPACE.app, OFF_DETAILS)

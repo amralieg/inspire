@@ -1,5 +1,5 @@
-// REQ-596: what the App and the Inspire builder may create, read with GET probes only (never a create, grant or retry), so the wizards
-// can refuse a kind at the first step. ok:null means "not proven read-only", never a green.
+// REQ-596: what the App and the Inspire builder may create, read with GET probes only (never a create, grant or retry), for the kinds the
+// person chose, so a wizard can refuse a kind after the choice. ok:null means "not proven read-only", never a green.
 const { holdsLevel } = require('./inspireImplement');
 const { capabilityText } = require('./apiRefusal');
 
@@ -19,7 +19,7 @@ async function holds(get, path, who, levels, part) {
   return { ok: holdsLevel(got.data, who.identities, who.groups, levels) };
 }
 
-async function probe({ get, builderId, warehouseId, folder }) {
+async function probe({ get, builderId, warehouseId, folder, kinds }) {
   const me = await get('/api/2.0/preview/scim/v2/Me');
   const app = me.ok ? me.data : {};
   const appWho = { label: labelOf(app) || 'The App', identities: [app.applicationId, app.userName, app.displayName], groups: (app.groups || []).map((g) => g && (g.display || g.value)) };
@@ -33,11 +33,6 @@ async function probe({ get, builderId, warehouseId, folder }) {
       : { label: builderId, unknown: true, identities: [builderId], groups: [] };
   }
 
-  const job = (kind, resource, hold) => ({ kind, identity: appWho.label, resource, ...hold });
-  const entitlements = (app.entitlements || []).map((e) => e && e.value);
-  const discover = entitlements.length && !entitlements.includes('workspace-access')
-    ? { ok: false, ...jobCreateWho(appWho.label) }
-    : { ok: null, why: 'creating a job cannot be proven without creating one' };
   const implement = !builderId ? { ok: null, why: 'no builder service principal is set, so builds run as the App' }
     : !builderSp ? { ok: null, why: 'the builder service principal could not be read' }
       : {
@@ -47,14 +42,15 @@ async function probe({ get, builderId, warehouseId, folder }) {
       };
 
   const parts = [];
-  if (!warehouseId) parts.push({ ok: null, why: 'no SQL warehouse is picked' });
-  else if (builder.unknown) parts.push({ ok: null, why: 'the builder service principal could not be read' });
-  else {
-    parts.push({ ...(await holds(get, `/api/2.0/permissions/sql/warehouses/${enc(warehouseId)}`, builder, USE, 'the SQL warehouse permissions')),
-      grant: 'CAN_USE', resource: `SQL warehouse ${warehouseId}`, step: 'Can use under Permissions on the SQL warehouse' });
+  if (kinds.length) {
+    if (!warehouseId) parts.push({ ok: null, why: 'no SQL warehouse is picked' });
+    else if (builder.unknown) parts.push({ ok: null, why: 'the builder service principal could not be read' });
+    else {
+      parts.push({ ...(await holds(get, `/api/2.0/permissions/sql/warehouses/${enc(warehouseId)}`, builder, USE, 'the SQL warehouse permissions')),
+        grant: 'CAN_USE', resource: `SQL warehouse ${warehouseId}`, step: 'Can use under Permissions on the SQL warehouse' });
+    }
   }
-  if (!folder) parts.push({ ok: null, why: 'no workspace folder is named yet' });
-  else {
+  if (kinds.length && folder) {
     const status = await get(`/api/2.0/workspace/get-status?path=${enc(folder)}`);
     parts.push(status.ok && status.data.object_id !== undefined
       ? { ...(await holds(get, `/api/2.0/permissions/directories/${enc(status.data.object_id)}`, builder, EDIT, 'the folder permissions')),
@@ -62,27 +58,33 @@ async function probe({ get, builderId, warehouseId, folder }) {
       : { ok: null, why: `the folder ${folder} could not be read (HTTP ${status.status || 'no answer'})` });
   }
   const resource = parts.find((p) => p.ok === false) || parts.find((p) => p.ok === null) || parts[0];
-  const resourceKind = (kind) => ({ kind, identity: builder.label, ...resource, ok: resource.ok });
 
   return [
-    job('discover_job', 'this workspace', discover),
-    job('implement_job', '', implement),
-    ...KINDS_ON_WAREHOUSE.map(resourceKind),
-    { kind: 'schema', identity: 'you', ok: null, why: 'your own sign-in checks it when you pick the schema' },
-  ].map(({ why, ...c }) => ({ ...c, text: c.ok === false ? capabilityText(c) : c.ok === null ? `could not check: ${why}` : '' }));
+    { kind: 'implement_job', identity: appWho.label, resource: '', ...implement },
+    ...kinds.map((kind) => ({ kind, identity: builder.label, ...resource })),
+  ].map(({ why, ...c }) => ({ ...c, text: c.ok === false ? capabilityText(c) : '' }));
 }
 
-// One cached answer per workspace host and warehouse, for 10 minutes. `get(path)` is a GET with the App's token.
+// The Discover job is created on Start by the App; its entitlement is read from the App's own SCIM record. Null when nothing proves it missing.
+function discoverJobCheck(me) {
+  const entitlements = ((me && me.entitlements) || []).map((e) => e && e.value);
+  if (!entitlements.length || entitlements.includes('workspace-access')) return null;
+  const who = jobCreateWho(labelOf(me) || 'The App');
+  return { kind: 'discover_job', ok: false, ...who, text: capabilityText(who) };
+}
+
+// One cached answer per workspace host, builder, warehouse, folder and chosen kinds, for 10 minutes. `get(path)` is a GET with the App's token.
 function createCapabilityCheck({ now = Date.now } = {}) {
   const cache = new Map();
-  return async function capabilitiesOf({ host, get, builderId, warehouseId, folder }) {
-    const key = [host, builderId, warehouseId].join('|');
+  return async function capabilitiesOf({ host, get, builderId, warehouseId, folder, kinds = [] }) {
+    const chosen = KINDS_ON_WAREHOUSE.filter((k) => kinds.includes(k));
+    const key = [host, builderId, warehouseId, folder, chosen].join('|');
     const hit = cache.get(key);
     if (hit && now() - hit.at < TTL_MS) return hit.value;
-    const value = await probe({ get, builderId, warehouseId, folder });
+    const value = await probe({ get, builderId, warehouseId, folder, kinds: chosen });
     cache.set(key, { at: now(), value });
     return value;
   };
 }
 
-module.exports = { createCapabilityCheck, jobCreateWho, TTL_MS };
+module.exports = { createCapabilityCheck, discoverJobCheck, jobCreateWho, TTL_MS };

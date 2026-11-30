@@ -896,7 +896,7 @@ export default function ImplementWizard({
   const appAccessOk = [outputCheck?.app, preflight?.checks?.app_access, preflight?.new_app].some((c) => c?.ok === true);
   useEffect(() => { if (liveAppRefusal) setSeenAppRefusal({ key: appKey, refusal: liveAppRefusal }); else if (appAccessOk) setSeenAppRefusal(null); }, [liveAppRefusal, appAccessOk, appKey]);
   const keptAppRefusal = seenAppRefusal?.key === appKey ? seenAppRefusal.refusal : null;
-  const capabilities = preflight?.capabilities || context?.capabilities;
+  const capabilities = preflight?.capabilities;
   const blocks = useMemo(() => outputBlocks(features, outputCheck, context?.assets, preflight, keptAppRefusal, capabilities), [features, outputCheck, context?.assets, preflight, keptAppRefusal, capabilities]);
   // The verdict is dropped while a check runs (no stale reason shows), but an output it blocked stays locked until the new verdict lands.
   const [blockedAtVerdict, setBlockedAtVerdict] = useState({});

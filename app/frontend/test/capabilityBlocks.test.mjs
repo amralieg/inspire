@@ -1,25 +1,42 @@
-// REQ-596: the Build wizard's first step disables a kind the capability check proved ok:false, before any choice, with the backend's sentence.
+// REQ-596: after the choice, a kind the capability check proved ok:false is blocked with the backend's sentence; passes and ok:null show nothing.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { outputBlocks, blockedOutputProblems } from '../src/lib/implementWizard.js';
 
 const ON = { apps: true, genie_spaces: true, alerts: true };
 const TEXT = 'Inspire builder lacks CAN_USE on SQL warehouse wh1; an App manager can grant it with Can use under Permissions on the SQL warehouse';
-const capabilities = [
+const failing = [
   { kind: 'app', ok: true, text: '' },
   { kind: 'genie_space', ok: false, identity: 'Inspire builder', text: TEXT },
-  { kind: 'alert', ok: null, text: 'could not check: the permissions API answered HTTP 500' },
+  { kind: 'alert', ok: null, text: '' },
 ];
 
-test('a kind with ok:false is blocked at the first step with the capability sentence; ok:null and ok:true are not', () => {
-  const blocks = outputBlocks(ON, null, {}, null, null, capabilities);
+test('a kind with ok:false is blocked with the capability sentence; ok:null and ok:true are not', () => {
+  const blocks = outputBlocks(ON, null, {}, null, null, failing);
   assert.equal(blocks.genie_space.why, TEXT);
-  assert.equal(blocks.alert, undefined, 'could not check never disables');
+  assert.equal(blocks.alert, undefined, 'could not check never blocks');
   assert.equal(blocks.app, undefined);
 });
 
 test('a capability block makes a ticked kind a problem on the delivery step', () => {
-  const blocks = outputBlocks(ON, null, {}, null, null, capabilities);
-  const problems = blockedOutputProblems({ outputs: { genie_space: true } }, blocks);
+  const problems = blockedOutputProblems({ outputs: { genie_space: true } }, outputBlocks(ON, null, {}, null, null, failing));
   assert.ok(problems.some((p) => p.includes(TEXT)));
+});
+
+test('every chosen kind granted, or a probe that could not run, shows no capability block at all', () => {
+  const granted = ['app', 'genie_space', 'dashboard', 'alert', 'implement_job'].map((kind) => ({ kind, ok: true, text: '' }));
+  assert.deepEqual(outputBlocks(ON, null, {}, null, null, granted), {});
+  assert.deepEqual(outputBlocks(ON, null, {}, null, null, granted.map((c) => ({ ...c, ok: null }))), {});
+});
+
+test('the Start wizard makes no capabilities request and renders no capability element on mount', () => {
+  const src = readFileSync(new URL('../src/components/startWizard/StartWizard.jsx', import.meta.url), 'utf8');
+  assert.ok(!src.includes('implement/capabilities'));
+  assert.ok(!src.includes('data-wiz-capability'));
+});
+
+test('the Build wizard reads capabilities only from the preflight, never from the step-1 context', () => {
+  const src = readFileSync(new URL('../src/pages/ImplementWizard.jsx', import.meta.url), 'utf8');
+  assert.ok(!src.includes('context?.capabilities'));
 });

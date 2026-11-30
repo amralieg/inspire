@@ -83,7 +83,7 @@ const TL = require('./lib/appTableLabels');
 const { replyContent } = require('./lib/appFeedback');
 const PM_ERROR = require('./lib/permissionError');
 const { apiRefusalText, logApiBody } = require('./lib/apiRefusal');
-const { jobCreateWho } = require('./lib/capabilityCheck');
+const { jobCreateWho, discoverJobCheck } = require('./lib/capabilityCheck');
 const { tableProbeStatement, tableAccessReason, isReadDenied, liveLogPath, implementTableName, parseImplementRow, builtTableScopeOf, builtFramingOf, builtTextOf, latestBuiltRowsSql, resultTableNameError, quoteTable } = require('./lib/inspireImplement');
 const { keepLongInteger, parseExactJson } = require('./lib/exactJson');
 const { int64Id, isInt64Id, jsonWithInt64Ids } = require('./lib/int64Id');
@@ -1031,8 +1031,9 @@ async function recordLaunchOrStop(host, token, record, cancelToken = token) {
 }
 
 // REQ-596: the identity a refused job call ran as (the App's service principal), read with the same token, for the refusal text.
+const appMeOf = (host, token) => dbFetch(host, token, '/api/2.0/preview/scim/v2/Me').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
 async function jobRefusedWho(host, token) {
-  const me = await dbFetch(host, token, '/api/2.0/preview/scim/v2/Me').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  const me = await appMeOf(host, token);
   return jobCreateWho(me.displayName || me.applicationId || me.userName || 'The App');
 }
 
@@ -2313,6 +2314,9 @@ app.post('/api/demo-data/start', requireToken, async (req, res) => {
 app.post('/api/run/check', requireToken, async (req, res) => {
   try {
     const params = (req.body && req.body.params && typeof req.body.params === 'object') ? { ...req.body.params } : {};
+    // REQ-596: Start creates the Discover job as the App; a missing right to create jobs is named here, after the choices, before the run.
+    const cannotCreate = discoverJobCheck(await appMeOf(req.dbHost, await appOwnToken()));
+    if (cannotCreate) return PM_ERROR.sendFailure(res, 403, cannotCreate.text);
     const { reads, access, model } = await checkLaunchReads(req, params);
     if (reads.refusal) return PM_ERROR.sendFailure(res, reads.refusal.status, reads.refusal.message, refusalExtra(reads.refusal));
     res.json({ permissions: [...model, ...access.permissions], warnings: access.warnings });
