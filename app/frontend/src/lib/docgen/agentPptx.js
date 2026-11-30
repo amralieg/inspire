@@ -4,6 +4,7 @@
 // its basis and estimate note, and one value slide sits after the last domain and before the index.
 // Every slide's first shape is named slide:<kind>[:<key>] so the slide sequence can be read back from the file.
 import PptxGenJS from 'pptxgenjs';
+import { purposeParas, domainsListOf, storyPick } from './storyParts.js';
 import { buildAgentModel, agentOutline, DOC_COLORS as C, DOC_INDEX_COLUMNS, DOC_QUALITY_ORDER, DOC_VALUE_LEFT, DOC_BRAND, qualityColor } from './agentModel.js';
 
 const W = 13.333;
@@ -172,7 +173,8 @@ function cover(d, m) {
 function contents(d, m) {
   const s = d.new('contents', m.T('doc_contents'));
   d.header(s, m.T('doc_contents'));
-  const outline = agentOutline(m);
+  const T = m.T; const base = agentOutline(m); const at = base.findIndex((o) => o[0] === 'executive') + 1; // the PDF's contents: purpose and domains list follow the executive summary
+  const outline = [...base.slice(0, at), ['purpose', T('doc_purpose_title'), T('doc_purpose_kicker')], ['domainslist', T('doc_domains_list_title'), `${m.domains.length} ${T('doc_domains')}`], ...base.slice(at)];
   d.grid([0.6, CT, 12.13, CB - CT], outline.length, 2, 0.15, (i, x, y, w, h) => {
     const [, title, subtitle] = outline[i];
     d.rect(s, x, y, w, h, C.sand, { radius: 0.14 });
@@ -298,9 +300,9 @@ function useCaseInfo(d, m, v) {
   const s = d.new(std ? 'uc_card' : 'uc_info', v.title, { key: v.id });
   ucHead(d, s, v);
   const sol = v.narrative.find((n) => n[0] === 'solution')?.[2]; const why = v.narrative.find((n) => n[0] === 'statement')?.[2]; const ben = v.narrative.find((n) => n[0] === 'business_value')?.[2];
-    const words = std ? 12 : 10;
-  const parts = [['What', C.teal, 'gear6', W_(sol, words)], ['Why we do it', C.coral, 'lightningBolt', W_(why, words)], ['Benefit', C.green, 'upArrow', W_(ben, words)],
-    ['Value', C.gold, 'diamond', v.value.text]]; // no value: the card says so, never the score
+    const words = std ? 12 : 10; const T = m.T;
+  const parts = [[T('info_why'), C.coral, 'lightningBolt', W_(why, words)], [T('info_what'), C.teal, 'gear6', W_(sol, words)], [T('info_benefit'), C.green, 'upArrow', W_(ben, words)],
+    [T('info_value'), C.gold, 'diamond', v.value.text]]; // Problem/Opportunity, Solution, Benefits, Value (labels from the model); no value: the card says so, never the score
   const bars = (v.value.projection || []).map((q) => parseMoney(q.likely)); const peak = Math.max(1, ...bars);
   d.grid([CM, CT, CW, CB - CT], 4, std ? 2 : 4, 0.25, (i, x, y, w, h) => {
     const [label, color, icon, body] = parts[i]; const last = i === 3;
@@ -313,6 +315,35 @@ function useCaseInfo(d, m, v) {
     d.text(s, x + 0.25, ty, w - 0.5, last && !std && bars.length ? 0.9 : y + h - ty - 0.2, body, { size, color: last ? C.teal : C.ink, bold: last, align: std ? 'start' : last ? 'center' : 'start', anchor: last ? 'middle' : 'top', ...(last ? { name: `story-hero:${v.value.amount}` } : {}) });
     if (last && !std) bars.forEach((n, k) => { const bh = Math.max(0.12, (h - 3.4) * (n / peak)); d.rect(s, x + 0.45 + k * ((w - 0.9) / 3), y + h - 0.3 - bh, (w - 0.9) / 3 - 0.12, bh, C.gold, { radius: 0.05 }); });
   });
+}
+
+// REQ-593f: the details of one use case, the fields of the PDF card: statement, solution and business value, the facts and the Inspire Score.
+// A slide holds at most 60 words, so each text is cut to its first words and the whole card (every field, every list) is in the speaker notes.
+const cut = (t, n) => String(t ?? '').trim().split(/\s+/).slice(0, n).join(' ');
+function useCaseDetail(d, m, v) {
+  const s = d.new('uc_detail', v.title, { key: v.id });
+  d.badge(s, CM, 0.3, 0.8, { elite: C.gold, coverage: C.coral }[v.kind] || C.teal, String(v.rank));
+  d.text(s, 1.55, 0.2, W - CM - 1.55, 0.7, W_(v.title, 7), { size: 24, color: C.ink, bold: true, anchor: 'middle' });
+  d.text(s, 1.55, 0.9, W - CM - 1.55, 0.4, [v.id, v.domain].filter(Boolean).join(' · '), { color: C.muted, bold: true });
+  const LW = 7.6; const RX = CM + LW + 0.25; const RW = W - CM - RX; const H = CB - CT;
+  v.narrative.slice(0, 3).forEach(([, label, value], i, all) => {
+    const gap = 0.2; const h = (H - gap * (all.length - 1)) / all.length; const y = CT + i * (h + gap); const accent = ACCENTS[i % ACCENTS.length];
+    d.rect(s, CM, y, LW, h, C.sand, { radius: 0.14 });
+    d.rect(s, CM, y, 0.1, h, accent);
+    d.text(s, CM + 0.35, y + 0.12, LW - 0.6, 0.4, label, { size: S.heading, color: accent === C.gold ? C.gold_ink : accent, bold: true });
+    d.text(s, CM + 0.35, y + 0.55, LW - 0.6, h - 0.7, W_(value, 8), { size: 18, color: C.ink });
+  });
+  const score = v.metrics.find((q) => q[0] === 'inspire_score');
+  const rows = [...v.facts.filter((f) => f[0] !== 'kind').slice(0, 3), ...(score ? [score] : [])]; const rh = (H - 0.4) / Math.max(1, rows.length);
+  d.rect(s, RX, CT, RW, H, C.ice, { radius: 0.14 });
+  rows.forEach(([, label, value], i) => {
+    const y = CT + 0.2 + i * rh;
+    d.text(s, RX + 0.3, y, RW - 0.6, 0.4, label, { color: C.teal_dark, bold: true });
+    d.text(s, RX + 0.3, y + 0.45, RW - 0.6, rh - 0.55, d.ltr(cut(value, 4)), { size: 20, color: C.ink, bold: true });
+  });
+  const val = v.value;
+  s.addNotes([`${v.id} ${v.title}`, ...v.narrative.map(([, l, t]) => `${l}: ${t}`), ...v.facts.map(([, l, t]) => `${l}: ${t}`), ...v.metrics.map(([, l, t]) => `${l}: ${t}`),
+    ...v.valueFacts.map(([, l, items]) => `${l}: ${items.join('; ')}`), `${m.T('value_at_stake')}: ${val.text}`].join('\n'));
 }
 
 // REQ-561 / C26: the value story slide: the hero amount with its basis and the 3-year bars, the story, and the drivers as bars.
@@ -458,15 +489,59 @@ function roadmap(d, m) {
   d.text(s, 0.95, by + 0.1, 11.55, CB - by - 0.2, W_(T('doc_closing_body'), 10), { size: 20, color: C.ink, anchor: 'middle' });
 }
 
+// REQ-593f: what the catalog is for (the PDF purpose page): its four paragraphs, each cut to its first sentence.
+function purposeSlide(d, m) {
+  const T = m.T;
+  const s = d.new('purpose', T('doc_purpose_title'));
+  d.header(s, T('doc_purpose_title'));
+  const paras = purposeParas(m).map((p, i) => storyPick(m.story, `purpose|${i}`, p));
+  d.grid([0.6, CT, 12.13, CB - CT], paras.length, 2, 0.2, (i, x, y, w, h) => {
+    d.rect(s, x, y, w, h, C.sand, { radius: 0.14 });
+    d.badge(s, x + 0.3, y + 0.3, 0.8, ACCENTS[i % ACCENTS.length], ICONS[i % ICONS.length]);
+    d.text(s, x + 1.4, y + 0.2, w - 1.6, h - 0.4, W_(paras[i], 11), { size: 18, anchor: 'middle' });
+  });
+}
+
+// REQ-593f: the business domains list (the PDF domains-list page): each domain with its use cases, value and best score.
+function domainsListSlide(d, m) {
+  const T = m.T;
+  const s = d.new('domains_list', T('doc_domains_list_title'));
+  d.header(s, T('doc_domains_list_title'));
+  const rows = domainsListOf(m.ranked).slice(0, 7); const hasValue = rows.some((r) => r.value);
+  const cols = [[T('doc_dl_count'), (r) => String(r.count)], ...(hasValue ? [[T('value_year'), (r) => (r.value ? r.value.text : '–')]] : []),
+    [T('doc_dl_best'), (r) => (r.bestScore === null ? '–' : r.bestScore.toFixed(1))]];
+  const NX = 0.6 + 1.3; const NW = 12.13 - 1.3 - cols.length * 2.3 - 0.2; const colX = (k) => 0.6 + 12.13 - 0.2 - (cols.length - k) * 2.3;
+  cols.forEach(([label], k) => d.text(s, colX(k), CT, 2.2, 0.4, label, { color: C.muted, bold: true, align: 'center' }));
+  d.grid([0.6, CT + 0.5, 12.13, CB - CT - 0.5], rows.length, 1, 0.12, (i, x, y, w, h) => {
+    d.rect(s, x, y, w, h, C.sand, { radius: 0.12 });
+    d.badge(s, x + 0.25, y + (h - 0.6) / 2, 0.6, ACCENTS[i % ACCENTS.length], String(i + 1));
+    d.text(s, NX, y, NW, h, W_(rows[i].domain, 4), { size: 20, color: C.ink, bold: true, anchor: 'middle' });
+    cols.forEach(([, f], k) => d.text(s, colX(k), y, 2.2, h, d.ltr(f(rows[i])), { size: 20, color: C.teal, bold: true, anchor: 'middle', align: 'center' }));
+  });
+}
+
+// REQ-593f: the business value disclaimer on its own slide after the value slide.
+function valueDisclaimerSlide(d, m) {
+  const T = m.T;
+  const title = `${T('value_kicker')} · ${T('pdf_disclaimer_title')}`;
+  const s = d.new('value_disclaimer', title);
+  d.header(s, title);
+  d.rect(s, 0.6, CT, 12.13, CB - CT, C.sand, { radius: 0.14 });
+  d.rect(s, 0.6, CT, 0.1, CB - CT, C.gold);
+  d.badge(s, 1.1, CT + (CB - CT - 1.2) / 2, 1.2, C.gold, 'diamond');
+  d.text(s, 2.8, CT + 0.3, 9.6, CB - CT - 0.6, T('value_disclaimer'), { size: 24, color: C.ink, anchor: 'middle' });
+}
+
 function disclaimerSlide(d, m) {
   const s = d.new('disclaimer', m.disclaimerTitle);
   d.header(s, m.disclaimerTitle);
-  const per = Math.max(4, Math.floor(50 / m.disclaimer.length) - 2);
-  d.grid([0.6, CT, 12.13, CB - CT], m.disclaimer.length, 1, 0.15, (i, x, y, w, h) => {
+  const items = m.disclaimer.filter((x) => x !== m.T('value_disclaimer')); // the business value disclaimer has its own slide
+  const per = Math.max(4, Math.floor(50 / items.length) - 2);
+  d.grid([0.6, CT, 12.13, CB - CT], items.length, 1, 0.15, (i, x, y, w, h) => {
     d.rect(s, x, y, w, h, C.sand, { radius: 0.12 });
     d.rect(s, x, y, 0.09, h, ACCENTS[i % ACCENTS.length]);
     d.badge(s, x + 0.3, y + (h - 0.6) / 2, 0.6, ACCENTS[i % ACCENTS.length], String(i + 1));
-    d.text(s, x + 1.15, y, w - 1.4, h, W_(m.disclaimer[i], per), { size: 18, color: C.body2, anchor: 'middle' });
+    d.text(s, x + 1.15, y, w - 1.4, h, W_(items[i], per), { size: 18, color: C.body2, anchor: 'middle' });
   });
 }
 
@@ -489,15 +564,16 @@ export function buildAgentDeck(m) {
   const inDeck = (v) => m.total <= DECK_ALL || chosen.has(v.uc) || String(v.uc?.elite_status ?? '').toUpperCase() === 'DOMAIN_COVERAGE_PICK'
     || String(v.uc?.best_of_best ?? '').trim().toUpperCase() === 'Y';
   const deckCount = m.ranked.filter(inDeck).length;
-  cover(d, m); contents(d, m); summary(d, m); guide(d, m); portfolio(d, m); topIndex(d, m, deckCount);
+  cover(d, m); contents(d, m); summary(d, m); purposeSlide(d, m); domainsListSlide(d, m); guide(d, m); portfolio(d, m); topIndex(d, m, deckCount);
   for (const dom of m.domains) {
     domainSlide(d, m, dom);
     for (const v of dom.useCases.filter(inDeck)) {
       useCaseInfo(d, m, v);
+      useCaseDetail(d, m, v);
       if (v.value.amount !== null) useCaseStory(d, m, v);
     }
   }
-  valueSlide(d, m);
+  valueSlide(d, m); valueDisclaimerSlide(d, m);
   const pages = Math.max(1, Math.ceil(m.ranked.length / INDEX_ROWS));
   const per = Math.max(1, Math.ceil(m.ranked.length / pages));
   for (let p = 0; p < pages; p += 1) indexSlide(d, m, m.ranked.slice(p * per, (p + 1) * per), p + 1, pages);
