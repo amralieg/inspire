@@ -36,6 +36,7 @@ import ActivityFeed from '../components/monitor/ActivityFeed';
 import EveryStepDialog from '../components/monitor/EveryStepDialog';
 import StageDurationsDialog from '../components/monitor/StageDurationsDialog';
 import { nameOfUseCase, hasShippedGenieCode } from '../lib/useCaseFields';
+import RequestAccessBar from '../components/RequestAccessBar';
 import { nextStepOf, runOutcomeOf } from '../lib/runOutcome';
 import { qualityBarCountText } from '../lib/qualityBarWording';
 import { newSessionId, runResultText, runStateText } from '../lib/runState';
@@ -280,6 +281,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
     : (phase === PHASE_RUNNING && !isComplete && !isFailed);
   const stepsLive = isPending || isRunning;
   const isWarning = isComplete && outcome.warning;
+  const unreadTables = (session?.results_json?.data_access?.tables_unreadable || []).map(String); // RC6-593-01: Request Access for the tables the run could not read
   const isCleanComplete = isComplete && !isWarning;
 
   let statusLabel = 'Initializing';
@@ -483,6 +485,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
                 }`} text={statusDetail} {...(isFailed ? { 'data-testid': 'monitor-failure-reason' } : {})} />
               )}
               <TechnicalDetails items={statusDetails} className="mt-1" />
+              {isWarning && unreadTables.length > 0 && <div className="mt-1"><RequestAccessBar objects={unreadTables.map((full_name) => ({ type: 'TABLE', full_name }))} onSent={() => {}} /></div>}
               {runInfo?.started_by && <p data-started-by="" className="mt-0.5 text-xs text-text-tertiary">Started by {runInfo.started_by}</p>}
               {heroState === 'offline' && <p className="mt-1 text-xs text-warning-fg" data-offline-note="">Databricks is not answering right now. Inspire keeps the use cases it already has on screen.</p>}
               {pollProblem && (
