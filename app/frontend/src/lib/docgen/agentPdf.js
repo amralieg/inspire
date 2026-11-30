@@ -367,14 +367,14 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .uc.tight table.kv td { padding: 3px 0; }
 .uc.tight .stake .money { font-size: 32px; }
 .uc.tight .stake .why { margin-top: 3px; line-height: 1.35; }
-.uc.tighter .blk p, .uc.tighter .blk ul { font-size: 12.4px; line-height: 1.3; } .uc.tighter .blk { margin-bottom: 4px; } .uc.tighter .blk h5 { margin-bottom: 1px; } .uc.tighter .blk li { margin-bottom: 1px; line-height: 1.3; } .uc.tighter table.kv td { padding: 1px 0; font-size: 12.4px; }
-.uc.tighter .stake { padding: 8px 14px; } .uc.tighter .stake .money { font-size: 28px; } .uc.tighter .stake .why { font-size: 12.4px; line-height: 1.3; margin-top: 2px; } .uc.tighter .foot { padding-top: 0; }
-.uc.tighter .sub { margin-top: 2px; } .uc.tighter .how .hf { font-size: 12.4px; line-height: 1.3; }
+.uc.tighter .blk p, .uc.tighter .blk ul { font-size: 13.4px; line-height: 1.3; } .uc.tighter .blk { margin-bottom: 4px; } .uc.tighter .blk h5 { margin-bottom: 1px; } .uc.tighter .blk li { margin-bottom: 1px; line-height: 1.3; } .uc.tighter table.kv td { padding: 1px 0; font-size: 13.4px; }
+.uc.tighter .stake { padding: 8px 14px; } .uc.tighter .stake .money { font-size: 28px; } .uc.tighter .stake .why { font-size: 13.4px; line-height: 1.3; margin-top: 2px; } .uc.tighter .foot { padding-top: 0; }
+.uc.tighter .sub { margin-top: 2px; } .uc.tighter .cols { margin: 0 0 2px; } .uc.tighter .ucharts { margin-bottom: 4px; } .uc.tighter .ribbons { margin-bottom: 6px; } .uc.tighter .how .hf { font-size: 13.4px; line-height: 1.3; }
 .uc.tight .val { margin-top: 4px; padding-top: 6px; } .uc.tight .val .blk { margin-bottom: 4px; }
 .uc.tight .pcard { margin-top: 4px; padding: 5px 12px; } .uc.tight table.proj th, .uc.tight table.proj td { padding: 1px 8px; } .uc.tight .how .hf { margin-bottom: 3px; }
 .uc.tight .ucharts { margin-bottom: 6px; }
 .uc.tight .cols { margin: 2px 0 4px; } .uc.tight .foot { padding-top: 4px; }
-.btn { font-size: __F_label__; padding: 6px 14px; }
+.btn { font-size: __F_label__; padding: 6px 14px; } .ribbons .nb { margin-__S__: auto; align-self: center; }
 .ribbon { font-size: __F_small__; padding: 9px 14px; margin-bottom: 10px; }
 .ig { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 14px; }
 .igbox { display: flex; flex-direction: column; gap: 8px; background: #__C_sand__; border: 1px solid #__C_line__; border-radius: 14px; padding: 14px; overflow: hidden; }
@@ -663,6 +663,7 @@ function cardPage(v, m, b) {
   const total = 38 + 14 + segs.reduce((a, seg) => a + segH(seg), 0); // border, padding and the gap below the card
   const roomy = total <= ROOM * 0.8;
   const tight = total > ROOM * 0.94; const tighter = total > ROOM * 1.0;
+  if (tighter && v.notebook && ribbons.length) { top.html = `${top.html.slice(0, -6)}<span class="btn nb">${esc(T('doc_open_notebook'))} ↗</span></div>`; segs[segs.length - 1] = { html: '', h: 0 }; } // a long page puts the notebook button in the ribbon row
   const article = `<article class="uc${v.kind ? ` ${v.kind}` : ''}${roomy ? ' roomy' : ''}${tight ? ' tight' : ''}${tighter ? ' tighter' : ''}" data-uc="${esc(v.id)}" id="uc-${esc(v.id)}"><div class="main">${segs.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join('')}</div></article>`;
   return { html: article, h: ROOM, grow: true };
 }
