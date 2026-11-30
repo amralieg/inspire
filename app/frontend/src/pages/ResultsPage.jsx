@@ -111,8 +111,8 @@ import { boxModel } from '../components/ValueBox';
 import ValueBulkPanel, { ValueBulkBar, ValueBulkProgress } from '../components/ValueBulkPanel';
 import GenerateDocsPanel, { DocsRunProgress } from '../components/GenerateDocsPanel';
 import { useDocsRun } from '../lib/docsRun.jsx';
-import { useValueBulkRun } from '../lib/valueBulkRun';
-import { SKIP_CALCULATED, SKIP_NO_TABLE, autoValueItems, isCalculated, valueWorker } from '../lib/valueBulk';
+import { useAutoValue, useValueBulkRun } from '../lib/valueBulkRun';
+import { SKIP_CALCULATED, SKIP_NO_TABLE, isCalculated, valueWorker } from '../lib/valueBulk';
 import { saveAnswers, tableOfUseCase, useCalculatedValues } from '../lib/calculatedValue';
 import { kindFilterLabel, kindFilterOptions, matchesKindFilter } from '../lib/useCaseKind';
 import { MVP_FILTERS, START_MVP_LABEL, implementState, mvpFilterMatches, notebookRunEnded, notebookStatus, versionActive } from '../lib/implementWizard';
@@ -678,17 +678,7 @@ export default function ResultsPage({
   }, [bulkHere, calculated.absorb]); // eslint-disable-line react-hooks/exhaustive-deps
   // REQ-464: the use cases of the run that are being worked on now; their value boxes glow.
   const bulkWorking = useMemo(() => new Set((bulkHere?.rows || []).filter((r) => r.state === 'working').map((r) => r.id)), [bulkHere]);
-  // REQ-593 C4 B4: use cases with no saved value (on arrival, or landing later while the run streams) join the bulk run on their own, in the background.
-  const autoQueued = useRef({ session: '', ids: new Set() });
-  useEffect(() => {
-    if (showcase || !calculated.loaded || !inspireDb || !warehouseId || !selectedSessionId) return;
-    if (autoQueued.current.session !== String(selectedSessionId)) autoQueued.current = { session: String(selectedSessionId), ids: new Set() };
-    const items = autoValueItems(builtUseCases, { idOf: trackingIdOf, tableOf: tableOfUseCase, nameOf: nameOfUseCase, saved: calculated.byId, queued: autoQueued.current.ids });
-    if (!items.length) return;
-    items.forEach((it) => autoQueued.current.ids.add(it.id));
-    const where = { inspireDatabase: inspireDb, warehouseId, sessionId: selectedSessionId };
-    bulkRun.enqueue({ sessionId: selectedSessionId, items, worker: valueWorker({ apiPostJson, ...where, save: (id, table, answers) => saveAnswers(apiPutJson, where, id, table, answers) }) });
-  }, [builtUseCases, calculated.loaded, calculated.byId, showcase, inspireDb, warehouseId, selectedSessionId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useAutoValue({ useCases: builtUseCases, calculated, apiPostJson, apiPutJson, showcase, inspireDb, warehouseId, sessionId: selectedSessionId });
   const { hide: hideBulk } = bulkRun;
   useEffect(() => () => hideBulk(), [hideBulk]);
   const scrollToCard = useCallback((id) => {

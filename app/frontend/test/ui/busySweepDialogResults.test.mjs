@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { closeBrowser } from './uiSupport.mjs';
-import { mountWizard, openCard, next } from './valueWizardSupport.mjs';
+import { mountWizard, openCard, openWizard, next } from './valueWizardSupport.mjs';
 
 test.after(closeBrowser);
 
@@ -51,10 +51,7 @@ const hangingPlan = (app) => {
 test('the Calculate value dialog loading state spins in the body and the footer, and says still working after 8 s', async () => {
   const { ui, card, page } = await openCard(hangingPlan);
   try {
-    await card.locator('[data-value-calculate]').waitFor({ timeout: 15000 });
-    await card.locator('[data-value-calculate]').click();
-    const dialog = page.getByRole('dialog', { name: /^Calculating Value at Stake for / });
-    await dialog.waitFor();
+    const dialog = await openWizard(page, card);
     // REQ-544 (a691437c5, CalculateValueDialog.jsx:258-288): the dialog is five steps and opens on Data; the plan is asked after it, so click Next
     // (at most 5 times) until the plan's loading state shows. Each round waits for a step page or the loading state, whichever is on screen.
     const body = dialog.locator('[data-wizard-loading]', { hasText: /plan the value/ });

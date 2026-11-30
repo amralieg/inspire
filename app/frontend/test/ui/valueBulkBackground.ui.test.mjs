@@ -236,3 +236,24 @@ test('C4 B4: opening a board whose use cases have no saved value starts the bulk
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
+
+test('C4 B4: with the Monitor open during a run, a use case that lands is queued for its value with no click', async () => {
+  const state = { fresh: true, plans: [], puts: [] };
+  const ago = (ms) => new Date(Date.now() - ms).toISOString();
+  const row = (No, Name) => ({ No, Name, 'Business Domain': 'Supply', 'Tables Involved': 'main.s.orders' });
+  const steps = [{ step_id: '1', session_id: '42', stage_name: 'Generate', step_name: 'Use cases', sub_step_name: '', status: 'ended_success', message: '', progress_increment: 0,
+    last_updated: ago(30000), result_json: { rows: [row('N01-U01', 'Predict churn'), row('N01-U02', 'Score upsell')] } }];
+  const mount = (app) => {
+    mountBulk(state)(app);
+    app.get('/api/inspire/session', (_req, res) => res.json({ session: { session_id: '42', business_name: 'Acme Retail', create_at: ago(600000), processing_status: 'running', completed_percent: 37, completed_on: null, last_updated: ago(30000) } }));
+    app.get('/api/inspire/steps', (req, res) => res.json({ steps: req.query.since ? [] : steps }));
+    app.post('/api/inspire/ack', (_req, res) => res.json({ success: true }));
+  };
+  const ui = await openUi('monitor', {}, '&run=none', { mount });
+  try {
+    await ui.page.getByRole('region', { name: 'Arriving now' }).getByText('2 use cases so far').waitFor({ timeout: 15000 });
+    await poll(() => ['N01-U01', 'N01-U02'].every((id) => state.started.includes(id)), 'both landed use cases are queued without a click');
+    assert.equal(state.started.length, 2);
+    assert.deepEqual(ui.pageErrors, []);
+  } finally { await ui.close(); }
+});

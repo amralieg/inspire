@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser, openUi } from './uiSupport.mjs';
-import { DEFAULTS, PLAN, fakeYearly, goTo, openCard, openWizard } from './valueWizardSupport.mjs';
+import { DEFAULTS, PLAN, fakeYearly, goTo, openCard, openWizard, withEstimates } from './valueWizardSupport.mjs';
 import { REVIEW_RESULTS, REVIEW_STATE } from './reviewFixtures.js';
 
 test.after(closeBrowser);
@@ -19,7 +19,7 @@ function mount({ puts, check }) {
     app.get('/api/showcase', (_req, res) => res.json({}));
     app.get('/api/inspire/value', (_req, res) => res.json({ use_cases: {}, run: { at_stake: [], saved: [], mvps_measured: 0 } }));
     app.get('/api/inspire/value/yearly', (_req, res) => res.json({ use_cases: {} }));
-    app.get('/api/inspire/value/answers', (_req, res) => res.json({ answers: {} }));
+    app.get('/api/inspire/value/answers', (_req, res) => res.json({ answers: withEstimates() }));
     app.get('/api/inspire/value/answers/history', (_req, res) => res.json({ history: [] }));
     app.post('/api/inspire/value/case-plan', (_req, res) => res.json({ plan: check ? { ...PLAN, value_check: { amount: 23400, low: 100000, high: 100000000 } } : PLAN }));
     app.post('/api/inspire/value/preview', (req, res) => res.json({ yearly: small(req.body) }));
