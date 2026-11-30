@@ -93,8 +93,8 @@ def test_an_empty_sharing_list_takes_back_everything_inspire_raised_and_an_older
 def test_req597_l2_3_the_person_who_asked_for_the_build_is_on_its_share_list(agent_ns):
     inst = _sharer(agent_ns, [OWNER])
     inst._implement_share("N01-U01", "main.inspire.churn_out", _shared(agent_ns), {"dashboard": "d1"}, None, requester="ana@example.com")
-    assert _puts(inst) == [[_user("owner@example.com", "CAN_MANAGE"), _user("ana@example.com", "CAN_RUN")]], \
-        "the requesting user is shared with even when the use case lists no one"
+    patches = [c[2]["access_control_list"] for c in inst.calls if c[:2] == ("PATCH", DASH_PERMS)]
+    assert patches == [[_user("ana@example.com", "CAN_RUN")]], "the requesting user is shared with even when the use case lists no one"
 
 
 def test_a_user_and_a_group_with_the_same_name_are_two_principals(agent_ns):
