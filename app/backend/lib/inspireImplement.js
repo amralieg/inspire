@@ -3644,7 +3644,7 @@ function accessGapMessage(who, gaps) {
 }
 
 // SEC-01 (W1): what a new App lacks to read a source is asked as read-only, table-level grants for the new App; Inspire never asks for MANAGE.
-const NEW_APP_PRINCIPAL = "the new App's service principal";
+const NEW_APP_PRINCIPAL = 'the new App';
 function appAccessPermission(gaps, app = '') {
   const principal = app ? `\`${app}\`` : NEW_APP_PRINCIPAL;
   const statements = [...new Set((gaps || []).filter((g) => g.privilege).map((g) => `GRANT ${g.privilege} ON ${g.level.toUpperCase()} ${g.object} TO ${principal}`))]; // PERMISSION_DIALOG

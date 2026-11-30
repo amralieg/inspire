@@ -20176,8 +20176,8 @@ def inspire_identity_text(who, label="") -> str:
     if not _INSPIRE_APPLICATION_ID_RE.fullmatch(who):
         return who
     if label and label.lower() != who.lower():
-        return f"the Inspire App ({label})"
-    return "the Inspire App"
+        return f"the Inspire App {label} (application id {who})"
+    return f"the Inspire App (application id {who})"
 
 
 def inspire_read_grants(tables, who, per_schema: bool = False) -> list:
@@ -34007,7 +34007,7 @@ def implement_abac_denied(error) -> bool:
 
 def implement_abac_denied_sentence(denial: dict) -> str:
     principal = str(denial.get("label") or denial.get("principal") or "").strip()
-    who = (f"The App ({principal})" if principal else "The App") if str(denial.get("principal") or "").lower().startswith("app-") else (principal or "The build")
+    who = "The App" if str(denial.get("principal") or "").lower().startswith("app-") else (principal or "The build")
     line = f"{who} cannot read the access policies of the source table, so Inspire cannot tell whether the results keep them"
     if _implement_plain_table(denial["table"]).split(".")[0] in IMPLEMENT_BUILT_IN_CATALOGS:
         return (f"{line}. The source table is in the built-in samples catalog: "
