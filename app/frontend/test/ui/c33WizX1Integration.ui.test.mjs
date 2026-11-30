@@ -74,8 +74,8 @@ test('REQ-577: the find path sorts the data into a plan and starts it through th
     await until(() => m.launches.length === 1, 'one run-plan launch', 20000);
     const body = m.launches[0];
     assert.equal(body.params['00_business_name'], 'Example Co');
-    assert.deepEqual(body.runs.map((r) => r.domain), ['Order'], 'the launched plan holds the domain of the tree result (was: plan.runs names equal the sorted plan)');
-    assert.deepEqual(body.runs[0].core_tables, IN_TABLES);
+    assert.deepEqual(body.runs.map((r) => r.plan.domain), ['Order'], 'the launched plan holds the domain of the tree result (was: plan.runs names equal the sorted plan)');
+    assert.deepEqual(body.runs[0].plan.core_tables, IN_TABLES);
     assert.equal(body.params['15_operation'], 'Discover Use Cases');
     await until(async () => (await page.locator('output[aria-label="Launched"]').innerText()) === '9101:99', 'the Start page hears run 1');
     assert.equal(made.launches.length, 0, 'no direct POST /api/run: the plan route launches run 1');
@@ -104,8 +104,8 @@ test('REQ-578 / REQ-579: the match path takes the use cases and data and starts 
     await dialog.locator('[data-wiz-start]').click();
     await until(() => m.launches.length === 1, 'one run-plan launch', 20000);
     const body = m.launches[0];
-    assert.deepEqual(body.runs[0].user_use_cases.map((u) => [u.ref, u.text]), [['1', 'Forecast weekly demand'], ['2', 'Reduce customer churn']], 'the launched run carries the use cases (was: match/start use_cases input_no and name)');
-    assert.match(String(body.runs[0].core_tables[0]), /^main/, 'the data is the picked catalog (was: 01_uc_metadata starts with main)');
+    assert.deepEqual(body.runs[0].plan.user_use_cases.map((u) => [u.ref, u.text]), [['1', 'Forecast weekly demand'], ['2', 'Reduce customer churn']], 'the launched run carries the use cases (was: match/start use_cases input_no and name)');
+    assert.match(String(body.runs[0].plan.core_tables[0]), /^main/, 'the data is the picked catalog (was: 01_uc_metadata starts with main)');
     assert.equal(body.params['15_operation'], 'Match Use Cases');
     await until(async () => (await page.locator('output[aria-label="Launched"]').innerText()) === '9101:99', 'the Start page hears the Match run');
     assert.equal(made.launches.length, 0, 'no direct POST /api/run: the plan route launches');

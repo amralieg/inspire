@@ -226,6 +226,33 @@ test('T-587-UI-08: a schema-invalid plan is refused and nothing is stored or lau
   assert.equal(Object.keys(S.state.runJobs).length, 0);
 });
 
+test('RC3-W2b-01: the wizard launch body (session pending, one selected, three deferred) answers 200 with one session id', async () => {
+  S.reset({ managers: [PERSON], notebookPresent: true, notebookObjects: ['/Shared/inspire-test-app/dbx_inspire_ai_agent'] });
+  const db = store();
+  S.state.sqlHook = db.hook;
+  const body = LAUNCH_BODY();
+  body.runs = body.runs.map((r, i) => ({ selected: i === 0, plan: { ...r.plan, session_id: 'pending' } }));
+  const got = await S.request('POST', '/api/inspire/runplans/launch', { person: PERSON, body });
+  assert.equal(got.status, 200, got.text);
+  assert.equal(new Set(db.rows.map((r) => r.session_id)).size, 1, 'one session id');
+  assert.notEqual(db.rows[0].session_id, 'pending');
+  assert.deepEqual(db.rows.map((r) => r.status), ['running', 'deferred', 'deferred', 'deferred']);
+});
+
+test('RC3-W2b-01: a run with no plan, or a plan with no plan_id, is a 400 with a plain message, never a 500', async () => {
+  S.reset({ managers: [PERSON], notebookPresent: true, notebookObjects: ['/Shared/inspire-test-app/dbx_inspire_ai_agent'] });
+  const db = store();
+  S.state.sqlHook = db.hook;
+  for (const bad of [{ selected: true }, null, { selected: true, plan: null }, { selected: true, plan: { ...planOf(1), plan_id: undefined } }]) {
+    const body = LAUNCH_BODY();
+    body.runs[1] = bad;
+    const got = await S.request('POST', '/api/inspire/runplans/launch', { person: PERSON, body });
+    assert.equal(got.status, 400, got.text);
+    assert.doesNotMatch(got.text, /Cannot read properties/);
+  }
+  assert.equal(db.rows.length, 0);
+});
+
 test('T-587-UI-08: the shipped schema is the agreed draft', async () => {
   const file = path.join(__dirname, '..', '..', 'shared', 'run_plan.schema.json');
   assert.ok(fs.existsSync(file), 'app/shared/run_plan.schema.json exists');
