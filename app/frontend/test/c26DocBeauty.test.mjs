@@ -69,7 +69,7 @@ test('(b) PDF: no text below 11px (8pt) on an A4 page, and every page but the co
   }
 });
 
-test('(c) PPTX: body text is at least 14pt, nothing below 12pt, and a use case takes at most two slides (its card and its value story)', async () => {
+test('(c) PPTX: body text is at least 14pt, nothing below 12pt, and a use case takes one slide', async () => {
   const a = argsOf(6);
   const xs = await slides(await buildAgentPptx(a));
   const sizes = xs.flatMap((x) => [...x.matchAll(/ sz="(\d+)"/g)].map((m) => Number(m[1])));
@@ -78,11 +78,11 @@ test('(c) PPTX: body text is at least 14pt, nothing below 12pt, and a use case t
   // REQ-563 (c27): count only the use case slides (card, overflow, story); the cover, contents, executive, how-to-read, portfolio, domain, value, index,
   // methodology, roadmap and disclaimer slides may name a use case too.
   const kindOf = (x) => (decode(x).match(/<p:cNvPr [^>]*name="slide:([^":]*)/) || [])[1];
-  const UC_KINDS = ['uc_card', 'uc_value', 'uc_story'];
+  const UC_KINDS = ['uc_card', 'uc_info', 'uc_value', 'uc_story'];
   assert.ok(xs.some((x) => UC_KINDS.includes(kindOf(x))), 'the use case slides are marked');
   for (const u of a.useCases) {
     const own = xs.filter((x) => UC_KINDS.includes(kindOf(x)) && decode(x).includes(u.Name));
-    assert.ok(own.length <= 2, `${u.Name} takes ${own.length} slides`);
+    assert.ok(own.length <= 1, `${u.Name} takes ${own.length} slides`);
   }
 });
 
@@ -143,7 +143,7 @@ for (const layout of LAYOUTS) test(`(g) REQ-593 D4-D6 (${layout}): each content 
     const kind = kindOfXml(x); if (FREE.includes(kind)) return;
     const sh = shapesOf(x); const tag = `slide ${i + 1} ${kind}`;
     const words = sh.reduce((a, s) => a + s.words, 0);
-    if (words > 60 && !TABLES.includes(kind)) bad.push(`${tag}: ${words} words`);
+    if (words > 60 && !TABLES.includes(kind) && !/^uc_/.test(kind)) bad.push(`${tag}: ${words} words`); // REQ-593g: the use case slide carries the PDF page's fields, no word limit
     if (!sh.some((s) => s.t === 'pic' || ['ellipse', 'roundRect', 'triangle', 'rightArrow', 'chevron', 'pie', 'donut'].includes(s.geom) || (s.t === 'graphicFrame'))) bad.push(`${tag}: no graphic`);
     const N = 60; let hit = 0; const cells = new Set();
     for (const s of sh) if (s.w > 0.3 && s.h > 0.1) for (let a = 0; a < N; a += 1) for (let b = 0; b < N; b += 1) {

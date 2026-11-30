@@ -75,13 +75,14 @@ class Deck {
     });
   }
   // paragraphs: a string, a list of strings, or a list of paragraphs, each a list of [text, options] runs.
-  text(s, x, y, w, h, paragraphs, { size = S.body, color = C.body, bold = false, italic = false, align = 'start', anchor = 'top', spacing = 4, name } = {}) {
+  text(s, x, y, w, h, paragraphs, { size = S.body, color = C.body, bold = false, italic = false, align = 'start', anchor = 'top', spacing = 4, name, fill = null, pad = 0.04 } = {}) {
     const paras = (Array.isArray(paragraphs) ? paragraphs : [paragraphs]).map((p) => (Array.isArray(p) ? p : [[p, {}]]));
     const runs = [];
     paras.forEach((p, i) => p.forEach(([t, o = {}], j) => runs.push({
-      text: String(t ?? ''), options: { bold: o.bold ?? bold, italic: o.italic ?? italic, color: o.color || color, ...(j === p.length - 1 && i < paras.length - 1 ? { breakLine: true } : {}) },
+      text: String(t ?? ''), options: { bold: o.bold ?? bold, italic: o.italic ?? italic, color: o.color || color, ...(o.size ? { fontSize: o.size } : {}), ...(j === p.length - 1 && i < paras.length - 1 ? { breakLine: true } : {}) },
     })));
-    s.addText(runs, { x: this.mx(x, w), y, w, h, fontSize: size, color, align: this.align(align), valign: anchor, margin: 0.04, paraSpaceAfter: paras.length > 1 ? spacing : 0,
+    s.addText(runs, { x: this.mx(x, w), y, w, h, fontSize: size, color, align: this.align(align), valign: anchor, margin: pad, paraSpaceAfter: paras.length > 1 ? spacing : 0,
+      ...(fill ? { shape: 'roundRect', rectRadius: 0.12, fill: { color: fill }, line: { type: 'none' } } : {}),
       ...(this.rtl ? { rtlMode: true } : {}), ...(name ? { objectName: name } : {}) });
   }
   wordmark(s, x, y, h, light) {
@@ -287,106 +288,71 @@ const parseMoney = (t) => {
   return m ? Number(m[1].replace(/,/g, '')) * ({ K: 1e3, M: 1e6, B: 1e9 }[(m[2] || '').toUpperCase()] || 1) : 0;
 };
 
-// The use case slide header: rank badge and title; returns the words it puts on the slide.
+// The use case slide header: rank badge, domain kicker and the title led by the UC id; the ribbons and the notebook button in one row under it.
 function ucHead(d, s, v) {
   d.badge(s, CM, 0.3, 0.8, { elite: C.gold, coverage: C.coral }[v.kind] || C.teal, String(v.rank));
-  d.text(s, 1.55, 0.2, W - CM - 1.55, 0.7, W_(v.title, 7), { size: 24, color: C.ink, bold: true, anchor: 'middle' });
-  // The ribbons and the notebook button: one row under the title, squeezed to fit the margins.
+  d.text(s, 1.55, 0.06, W - CM - 1.55, 0.3, d.kicker([v.domain, v.subdomain].filter(Boolean).join(' · ')), { color: C.coral, bold: true, anchor: 'middle' });
+  d.text(s, 1.55, 0.36, W - CM - 1.55, 0.55, d.ltr(`${v.id} · ${W_(v.title, 7)}`), { size: 24, color: C.ink, bold: true, anchor: 'middle' });
   const pills = [[v.meetsBar, C.green, C.white], [v.star, C.gold, C.gold_ink], [v.coverage?.[0], C.coral, C.white], [v.notebook && `${d.m.T('doc_open_notebook')} ↗`, C.teal, C.white]].filter((q) => q[0]);
   const fit = Math.min(1, (W - CM - 1.55 - 0.1 * pills.length) / Math.max(1, pills.reduce((n, q) => n + chipW(q[0]), 0))); let x = 1.55;
   for (const [label, fill, color] of pills) { const w = chipW(label) * fit; d.chip(s, x, 0.95, w, label, fill, color); x += w + 0.1; }
-  return nWords([W_(v.title, 7), ...pills.map((q) => q[0])].join(' '));
 }
 
-// REQ-593 D3 D13: What, Why we do it, Benefit and Value, each part with its own graphic. 'infographic' (agent.layout, the default) is four columns
-// with icons and the value bars; 'standard' is two by two cards of heading and text.
-function useCaseInfo(d, m, v) {
-  const std = m.layout === 'standard';
-  const s = d.new(std ? 'uc_card' : 'uc_info', v.title, { key: v.id });
+// REQ-593g (STORY A, FIELDS A): one slide per use case with the PDF page's fields: the scores, the ribbons, Problem/Opportunity, Solution, Benefits, the facts,
+// the value story, and for a valued use case the value box, the Value by year chart and the projection (Year 1-3 by Low, Likely, High).
+function useCaseSlide(d, m, v) {
+  const T = m.T; const val = v.value; const valued = val.amount !== null;
+  const s = d.new(m.layout === 'standard' ? 'uc_card' : 'uc_info', v.title, { key: v.id });
   ucHead(d, s, v);
-  const sol = v.narrative.find((n) => n[0] === 'solution')?.[2]; const why = v.narrative.find((n) => n[0] === 'statement')?.[2]; const ben = v.narrative.find((n) => n[0] === 'business_value')?.[2];
-    const words = std ? 12 : 10; const T = m.T;
-  const parts = [[T('info_why'), C.coral, 'lightningBolt', W_(why, words)], [T('info_what'), C.teal, 'gear6', W_(sol, words)], [T('info_benefit'), C.green, 'upArrow', W_(ben, words)],
-    [T('info_value'), C.gold, 'diamond', v.value.text]]; // Problem/Opportunity, Solution, Benefits, Value (labels from the model); no value: the card says so, never the score
-  const bars = (v.value.projection || []).map((q) => parseMoney(q.likely)); const peak = Math.max(1, ...bars);
-  d.grid([CM, CT, CW, CB - CT], 4, std ? 2 : 4, 0.25, (i, x, y, w, h) => {
-    const [label, color, icon, body] = parts[i]; const last = i === 3;
-    d.rect(s, x, y, w, h, C.sand, { radius: 0.14 });
-    d.rect(s, x, y, w, 0.1, color);
-    const bx = std ? x + 0.3 : x + (w - 1.0) / 2;
-    d.badge(s, bx, y + 0.3, 1.0, color, icon);
-    d.text(s, std ? x + 1.55 : x + 0.2, std ? y + 0.3 : y + 1.4, std ? w - 1.75 : w - 0.4, std ? 1.0 : 0.5, label, { size: S.heading, color, bold: true, anchor: 'middle', align: std ? 'start' : 'center' });
-    const ty = std ? y + 1.5 : y + 2.0; const size = last ? (v.value.amount === null ? 20 : 36) : std ? 20 : 16;
-    d.text(s, x + 0.25, ty, w - 0.5, last && !std && bars.length ? 0.9 : y + h - ty - 0.2, body, { size, color: last ? C.teal : C.ink, bold: last, align: std ? 'start' : last ? 'center' : 'start', anchor: last ? 'middle' : 'top', ...(last ? { name: `story-hero:${v.value.amount}` } : {}) });
-    if (last && !std) bars.forEach((n, k) => { const bh = Math.max(0.12, (h - 3.4) * (n / peak)); d.rect(s, x + 0.45 + k * ((w - 0.9) / 3), y + h - 0.3 - bh, (w - 0.9) / 3 - 0.12, bh, C.gold, { radius: 0.05 }); });
+  const keep = ['quality', 'inspire_score', 'quality_score_header', 'doc_bob_score', 'priority_score']; const tiles = keep.map((k) => v.metrics.find((q) => q[0] === k)).filter(Boolean);
+  d.grid([CM, 1.4, CW, 0.72], tiles.length, Math.max(1, tiles.length), 0.15, (i, x, y, w, h) =>
+    d.text(s, x, y, w, h, [[[d.ltr(tiles[i][2]), { size: 18, bold: true, color: C.teal }]], [[tiles[i][1], { color: C.muted }]]], { fill: C.sand, align: 'center', anchor: 'middle', spacing: 0 }));
+  const part = (k) => v.narrative.find((n) => n[0] === k)?.[2];
+  const parts = [[T('info_why'), part('statement'), C.coral, 'lightningBolt'], [T('info_what'), part('solution'), C.teal, 'gear6'], [T('info_benefit'), part('business_value'), C.green, 'upArrow']];
+  const LW = 6.3; const RX = CM + LW + 0.25; const RW = W - CM - RX; const Y0 = 2.3; const B1 = valued ? 4.95 : CB; const ph = (B1 - Y0) / 3;
+  parts.forEach(([label, text, color, icon], i) => {
+    const y = Y0 + i * ph;
+    d.badge(s, CM, y + 0.05, 0.5, color, icon);
+    d.text(s, CM + 0.65, y, LW - 0.65, ph - 0.05, [[[label, { bold: true, color }]], [[W_(text, valued ? 15 : 22), {}]]], { spacing: 2, color: C.ink });
   });
-}
-
-// REQ-593f: the details of one use case: what the PDF card shows beside the info slide's parts (its scores, facts and value facts), each value whole.
-// The tiles follow the card order while the slide stays within 60 words; the whole card, with the info labels, is in the speaker notes.
-function useCaseDetail(d, m, v) {
-  const s = d.new('uc_detail', v.title, { key: v.id });
-  const head = ucHead(d, s, v);
-  const T = m.T; const LABEL = { statement: T('info_why'), solution: T('info_what'), business_value: T('info_benefit') };
-  const all = [['id', v.id, [v.domain, v.subdomain].filter(Boolean).join(' · ')], ...v.metrics.filter((q) => ['inspire_score', 'priority_score'].includes(q[0])), ...v.facts, ...v.valueFacts.filter((f) => f[2].length).map(([k, l, items]) => [k, l, items.join('; ')])];
-  let budget = 60 - head; const tiles = [];
-  for (const f of all) { const n = nWords(f[1]) + nWords(f[2]); if (tiles.length < 12 && nWords(f[2]) <= 8 && n <= budget) { tiles.push(f); budget -= n; } }
-  while (tiles.length > 3 && tiles.length % 3 && (tiles.length > 8 || tiles.length % 2)) tiles.pop(); // full rows only: 3 or 2 columns, so the boxes line up
-  const cols = tiles.length <= 3 ? tiles.length : tiles.length % 3 ? 2 : 3; const rows = Math.ceil(tiles.length / cols); const gap = 0.2;
-  const tw = (CW - gap * (cols - 1)) / cols - 0.5; const vh = (CB - CT - gap * (rows - 1)) / rows - 0.7;
-  const size = Math.min(20, ...tiles.map((f) => pick(d.ltr(f[2]), tw, vh, [20, 18, 16, 14])));
-  d.grid([CM, CT, CW, CB - CT], tiles.length, cols, gap, (i, x, y, w, h) => {
-    const [, label, value] = tiles[i]; const accent = ACCENTS[i % ACCENTS.length];
-    d.rect(s, x, y, w, h, C.sand, { radius: 0.14 });
-    d.rect(s, x, y, 0.1, h, accent);
-    d.text(s, x + 0.3, y + 0.12, w - 0.5, 0.4, label, { color: accent === C.gold ? C.gold_ink : accent, bold: true });
-    d.text(s, x + 0.3, y + 0.55, w - 0.5, h - 0.7, d.ltr(value), { size, color: C.ink, bold: true });
-  });
-  s.addNotes([`${v.id} ${v.title}`, ...v.narrative.map(([k, l, t]) => `${LABEL[k] || l}: ${t}`), ...v.metrics.map(([, l, t]) => `${l}: ${t}`), ...v.facts.map(([, l, t]) => `${l}: ${t}`),
-    ...v.valueFacts.map(([, l, items]) => `${l}: ${items.join('; ')}`), `${T('value_at_stake')}: ${v.value.text}`].join('\n'));
-}
-
-// REQ-561 / C26: the value story slide: the hero amount with its basis and the 3-year bars, the story, and the drivers as bars.
-function useCaseStory(d, m, v) {
-  const T = m.T; const val = v.value;
-  const s = d.new('uc_story', v.title, { key: v.id });
-  ucHead(d, s, v);
-  const proj = val.projection; const shown = val.factors.slice(0, 3); const side = Boolean(val.story) || shown.length > 0;
-  const LW = side ? 6.0 : CW; const RX = CM + LW + 0.25; const RW = W - CM - RX; const H = CB - CT; const sh = 2.2; // a box that has no content is not drawn; the others share the height
-  const heroH = proj.length ? sh : 3.4; const dy = CT + sh + 0.2; const y0 = CT + (heroH - sh) / 2;
-  d.rect(s, CM, CT, LW, heroH, C.ice, { radius: 0.14 });
-  d.rect(s, CM, CT, 0.09, heroH, C.teal);
-  d.text(s, CM + 0.3, y0 + 0.05, LW - 0.5, 0.3, d.kicker(T('value_at_stake')), { color: C.teal_dark, bold: true });
-  d.text(s, CM + 0.3, y0 + 0.35, LW - 0.5, 0.85, val.text, { size: 54, color: C.teal, bold: true, anchor: 'middle', name: `story-hero:${val.amount}` });
-  d.text(s, CM + 0.3, y0 + 1.25, LW - 0.5, 0.85, [[[`${T('value_basis')}: `, { bold: true }], [W_(val.basis, 10), {}]], ...(val.note ? [[[`${T('value_note')}: `, { bold: true }], [W_(val.note, 8), {}]]] : [])], { color: C.body, spacing: 2 });
+  const fact = (k) => v.facts.find((f) => f[0] === k); const rows = ['sponsor', 'beneficiary', 'analytics_technique', 'kind'].map(fact).filter(Boolean);
+  d.text(s, RX, Y0, RW, 1.5, rows.map((f) => [[`${f[1]}: `, { bold: true, color: C.teal }], [W_(f[2], 9), {}]]), { fill: C.sand, pad: 0.2, spacing: 3, color: C.ink, anchor: 'middle' });
+  const sy = Y0 + 1.6;
+  d.text(s, RX, sy, RW, B1 - sy, valued
+    ? [[[`${T('value_story')}: `, { bold: true, color: C.teal }], [W_(val.story || val.note, 18), {}]]]
+    : [[[`${T('value_at_stake')}: `, { bold: true, color: C.teal }], [val.text, {}]]], { fill: valued ? C.ice : C.sand, pad: 0.25, anchor: 'middle', color: C.ink });
+  if (!valued) return notes(s, T, v);
+  const BY = 5.05; const BH = CB - BY; const proj = val.projection;
+  d.rect(s, CM, BY, 3.7, BH, C.ice, { radius: 0.12 });
+  d.text(s, CM + 0.15, BY + 0.05, 3.4, 0.3, d.kicker(T('value_at_stake')), { color: C.teal_dark, bold: true });
+  d.text(s, CM + 0.15, BY + 0.38, 3.4, 0.6, val.text, { size: 32, color: C.teal, bold: true, anchor: 'middle', name: `story-hero:${val.amount}` });
+  d.text(s, CM + 0.15, BY + 1.0, 3.4, BH - 1.05, [[[`${T('value_basis')}: `, { bold: true }], [W_(val.basis, 10), {}]]], { color: C.ink });
   if (proj.length) {
-    d.rect(s, CM, dy, LW, CB - dy, C.ice, { radius: 0.14 });
+    const cx = CM + 3.9; const cw = 4.0;
+    d.rect(s, cx, BY, cw, BH, C.white, { radius: 0.12, line: [C.line, 1] });
+    d.text(s, cx + 0.15, BY + 0.03, cw - 0.3, 0.3, 'Value by year', { bold: true, color: C.ink });
     const nums = proj.map((q) => parseMoney(q.likely)); const peak = Math.max(1, ...nums);
-    const [div] = peak >= 1e9 ? [1e9] : peak >= 1e6 ? [1e6] : peak >= 1e3 ? [1e3] : [1];
+    const div = peak >= 1e9 ? 1e9 : peak >= 1e6 ? 1e6 : peak >= 1e3 ? 1e3 : 1;
     const labels = proj.map((q) => T('value_year_n', { n: q.year })); const values = nums.map((n) => Math.round((n / div) * 100) / 100);
     s.addChart(d.pptx.charts.BAR, [{ name: T('value_likely'), labels: d.rtl ? [...labels].reverse() : labels, values: d.rtl ? [...values].reverse() : values }], {
-      x: d.mx(CM + 0.3, LW - 0.6), y: dy + 0.15, w: LW - 0.6, h: CB - dy - 0.3, barDir: 'col', barGapWidthPct: 25, chartColors: [C.teal], showLegend: false,
+      x: d.mx(cx + 0.1, cw - 0.2), y: BY + 0.33, w: cw - 0.2, h: BH - 0.38, barDir: 'col', barGapWidthPct: 25, chartColors: [C.teal], showLegend: false,
       catAxisLabelFontSize: S.body, catAxisLabelColor: C.body, valAxisHidden: true, valGridLine: { style: 'none' }, catGridLine: { style: 'none' },
       showValue: true, dataLabelFontSize: S.body, dataLabelFontBold: true, dataLabelColor: C.ink, dataLabelFormatCode: '0.0', dataLabelPosition: 'outEnd' });
+    const tx = cx + cw + 0.2; const tw = W - CM - tx;
+    const cell = (text, o = {}) => ({ text: d.ltr(text), options: { align: o.left ? d.align() : 'center', bold: o.bold, color: o.color || C.ink, fill: { color: o.fill || C.sand3 } } });
+    const head = [cell(T('value_projection'), { left: true, bold: true, color: C.white, fill: C.teal }), ...['value_low', 'value_likely', 'value_high'].map((k) => cell(T(k), { bold: true, color: C.white, fill: C.teal }))];
+    const body = proj.map((q) => [cell(T('value_year_n', { n: q.year }), { left: true, bold: true }), cell(q.low), cell(q.likely, { bold: true, color: C.teal }), cell(q.high)]);
+    const rh = Math.min(0.4, BH / (proj.length + 1)); const c0 = Math.min(1.3, tw * 0.3);
+    s.addTable([head, ...body], { x: d.mx(tx, tw), y: BY, w: tw, colW: [c0, (tw - c0) / 3, (tw - c0) / 3, (tw - c0) / 3], rowH: [rh, ...body.map(() => rh)], fontSize: S.body, valign: 'middle', border: { type: 'none' }, margin: 0.04, ...(d.rtl ? { rtlMode: true } : {}) });
   }
-  const both = Boolean(val.story) && shown.length > 0; const storyH = both ? sh : H; const howY = both ? dy : CT; const howH = both ? CB - dy : H;
-  if (val.story) {
-    d.rect(s, RX, CT, RW, storyH, C.sand, { radius: 0.14 });
-    d.badge(s, RX + 0.25, CT + 0.25, 0.7, C.coral, 'lightningBolt');
-    d.text(s, RX + 1.15, CT + 0.15, RW - 1.35, storyH - 0.3, [[[`${T('value_story')}  `, { bold: true, color: C.teal }], [W_(val.story, 16), {}]]], { size: S.lead, anchor: 'middle' });
-  }
-  if (shown.length) {
-    d.rect(s, RX, howY, RW, howH, C.white, { radius: 0.14, line: [C.line, 1] });
-    d.text(s, RX + 0.25, howY + 0.1, RW - 0.5, 0.4, d.kicker(T('value_how')), { color: C.teal, bold: true });
-    const rowH = Math.min(1.2, (howH - 0.7) / shown.length);
-    shown.forEach((f, i) => {
-      const fy = howY + 0.6 + i * rowH; const nameW = RW * 0.4; const barW = RW - nameW - 1.3;
-      d.text(s, RX + 0.25, fy, nameW, rowH, W_(f.name, 3), { color: C.ink, bold: true, anchor: 'middle' });
-      d.rect(s, RX + 0.25 + nameW, fy + rowH / 2 - 0.1, barW, 0.2, C.sand2, { radius: 0.1 });
-      d.rect(s, RX + 0.25 + nameW, fy + rowH / 2 - 0.1, Math.max(0.06, (barW * f.share) / 100), 0.2, C.teal, { radius: 0.1 });
-      d.text(s, RX + RW - 0.95, fy, 0.75, rowH, d.ltr(`${f.share}%`), { color: C.teal, bold: true, anchor: 'middle', align: 'end' });
-    });
-  }
+  notes(s, T, v);
+}
+
+// The speaker notes carry the whole card.
+function notes(s, T, v) {
+  const LABEL = { statement: T('info_why'), solution: T('info_what'), business_value: T('info_benefit') };
+  s.addNotes([`${v.id} ${v.title}`, ...v.narrative.map(([k, l, t]) => `${LABEL[k] || l}: ${t}`), ...v.metrics.map(([, l, t]) => `${l}: ${t}`), ...v.facts.map(([, l, t]) => `${l}: ${t}`),
+    ...v.valueFacts.map(([, l, items]) => `${l}: ${items.join('; ')}`), `${T('value_at_stake')}: ${v.value.text}`].join('\n'));
 }
 
 // The value slide, after the last domain and before the index: the total, the value per domain and the top use cases.
@@ -568,9 +534,7 @@ export function buildAgentDeck(m) {
   for (const dom of m.domains) {
     domainSlide(d, m, dom);
     for (const v of dom.useCases.filter(inDeck)) {
-      useCaseInfo(d, m, v);
-      useCaseDetail(d, m, v);
-      if (v.value.amount !== null) useCaseStory(d, m, v);
+      useCaseSlide(d, m, v);
     }
   }
   valueSlide(d, m); valueDisclaimerSlide(d, m);

@@ -30,10 +30,11 @@ const UCS = [
   full('N02-U01', 'Operations', 'Stock', 'Spot late suppliers', { 'Inspire Score': 8.2 }),
   full('N02-U02', 'Operations', 'Stock', 'Cover a quiet domain', { 'Inspire Score': 5.1, elite_status: 'DOMAIN_COVERAGE_PICK', coverage_pick_reason: 'no use case above the bar' }),
 ];
+const Y = (n) => [1, 2, 3].map((k) => ({ year: k, low: n * k * 0.6, likely: n * k, high: n * k * 1.4 })); // REQ-593g: the three-year projection
 const VALUES = {
-  'N01-U01': { amount: 1200000, currency: 'USD', status: 'calculated', verb: 'CUT COST', story: '', factors: [{ name: 'Waste', share: 0.7 }, { name: 'Labour', share: 0.3 }] },
-  'N01-U02': { amount: 300000, currency: 'USD', status: 'estimated', verb: 'GROW REVENUE', story: '', factors: [] },
-  'N02-U01': { amount: 450000, currency: 'USD', status: 'estimated', verb: 'AVOID RISK', story: '', factors: [] },
+  'N01-U01': { amount: 1200000, yearly: Y(1200000), currency: 'USD', status: 'calculated', verb: 'CUT COST', story: '', factors: [{ name: 'Waste', share: 0.7 }, { name: 'Labour', share: 0.3 }] },
+  'N01-U02': { amount: 300000, yearly: Y(300000), currency: 'USD', status: 'estimated', verb: 'GROW REVENUE', story: '', factors: [] },
+  'N02-U01': { amount: 450000, yearly: Y(450000), currency: 'USD', status: 'estimated', verb: 'AVOID RISK', story: '', factors: [] },
 };
 const FOUNDATIONS = [{ id: 'F1', name: 'Orders and customers', tables: ['main.s.orders', 'main.s.customers'], use_case_count: 3,
   joins: [{ left: 'main.s.orders.customer_id', right: 'main.s.customers.id' }], use_cases: ['N01-U01', 'N01-U02', 'N02-U01'] }];
@@ -61,13 +62,13 @@ const bytes = await buildAgentPptx(ARGS);
 const slides = await slidesOf(bytes);
 const norm = (s) => s.replace(/\s+/g, ' ').trim();
 
-test('(a) the info parts are Problem/Opportunity, Solution, Benefits, Value: no "Why we do it", no part titled "What"', () => {
+test('(a) the info parts are Problem/Opportunity, Solution, Benefits: no "Why we do it", no part titled "What"', () => {
   const info = slides.filter((s) => s.kind === 'uc_info');
   assert.ok(info.length >= UCS.length - 1, 'the infographic slides exist');
   for (const s of slides) assert.ok(!s.text.includes('Why we do it'), `slide ${s.kind}:${s.key} still says "Why we do it"`);
   for (const s of info) {
     assert.ok(!s.runs.some((r) => r.trim() === 'What'), `${s.key}: a part is still titled "What"`);
-    for (const label of ['Problem/Opportunity', 'Solution', 'Benefits', 'Value']) assert.ok(s.runs.some((r) => r.trim() === label), `${s.key}: label ${label}`);
+    for (const label of ['Problem/Opportunity', 'Solution', 'Benefits']) assert.ok(s.runs.some((r) => r.trim() === label), `${s.key}: label ${label}`);
   }
 });
 
@@ -79,14 +80,14 @@ test('(b) the business value disclaimer is on exactly one slide, right after the
 
 test('(c) every use case has its details slide, with the PDF card fields, in the PDF order (domain order, then rank)', () => {
   const pdfIds = agentPdfPages(ARGS).filter((p) => p.kind === 'cards').flatMap((p) => [...p.svg.matchAll(/data-uc="([^"]+)"/g)].map((q) => q[1]));
-  const details = slides.filter((s) => s.kind === 'uc_detail');
+  const details = slides.filter((s) => s.kind === 'uc_info');
   assert.deepEqual([...new Set(details.map((s) => s.key))], [...new Set(pdfIds)], 'one details slide per use case in the PDF card order');
   const first = details.find((s) => s.key === 'AI01-UC01').text;
   for (const f of ['Sponsor', 'Beneficiary', 'Analytics Technique']) assert.ok(first.includes(f), `the details slide has ${f}`);
   const info = slides.find((s) => s.kind === 'uc_info' && s.key === 'AI01-UC01').text;
-  for (const f of ['Problem/Opportunity', 'Solution', 'Benefits', 'Value']) assert.ok(info.includes(f), `the use case slide has ${f}`);
+  for (const f of ['Problem/Opportunity', 'Solution', 'Benefits']) assert.ok(info.includes(f), `the use case slide has ${f}`);
   for (const s of slides) assert.ok(!/\b(Statement|Business Value)\b/.test(s.text), `${s.kind}:${s.key}: an old card label is left`);
-  for (const uc of UCS) assert.ok(slides.some((s) => s.kind === 'uc_detail' && s.text.includes(displayId(uc.No))), `${uc.No} is on a details slide`);
+  for (const uc of UCS) assert.ok(slides.some((s) => s.kind === 'uc_info' && s.text.includes(displayId(uc.No))), `${uc.No} is on its use case slide`);
 });
 
 test('(d) the PPTX sections come in the PDF order', () => {
@@ -95,4 +96,30 @@ test('(d) the PPTX sections come in the PDF order', () => {
   const pdf = first(agentPdfPages(ARGS).map((p) => p.kind)).filter((k) => k !== 'infographic');
   const pptx = first(slides.map((s) => PDF_OF[s.kind] || s.kind));
   assert.deepEqual(pptx, pdf);
+});
+
+// REQ-593g (decided FIELDS A, STORY A): one slide per use case, the UC id in its title, the PDF page's fields, the value chart and the projection.
+const ucOf = (id) => slides.filter((s) => ['uc_info', 'uc_card', 'uc_detail', 'uc_story'].includes(s.kind) && s.key === id);
+test('(p1) exactly one use case slide per use case, its title starts with the UC id', () => {
+  for (const uc of UCS) {
+    const mine = ucOf(displayId(uc.No));
+    assert.equal(mine.length, 1, `${uc.No} has ${mine.length} slides`);
+    assert.ok(mine[0].runs.some((r) => r.startsWith(`${displayId(uc.No)} · `)), `${uc.No}: title starts with its id`);
+  }
+});
+test('(p2) the slide has the three parts, the facts and the value box; no old labels', () => {
+  const t = ucOf('AI01-UC01')[0].text;
+  for (const f of ['Problem/Opportunity', 'Solution', 'Benefits', 'Beneficiary', 'Analytics Technique', 'Use Case Kind', 'Value at stake per year', 'Basis']) assert.ok(t.toLowerCase().includes(f.toLowerCase()), `has ${f}`);
+  for (const f of ['What you get', 'KPIs', 'Expected Key Results', 'Value estimate', 'Measures of Success', 'Financial Benefits', 'Non-Financial Benefits']) assert.ok(!t.includes(f), `no old label ${f}`);
+});
+test('(p3) a valued use case has the value chart and the projection, an unvalued one has neither', () => {
+  for (const uc of UCS) {
+    const s = ucOf(displayId(uc.No))[0]; const valued = Boolean(VALUES[uc.No]);
+    const proj = ['Year 1', 'Year 2', 'Year 3', 'Low', 'Likely', 'High'].every((w) => s.runs.some((r) => r.trim() === w));
+    assert.equal(proj, valued, `${uc.No} projection ${valued ? 'present' : 'absent'}`);
+    assert.equal(s.names.some((n) => /^slide:/.test(n)) && s.runs.some((r) => r.trim() === 'Value by year'), valued, `${uc.No} value chart title`);
+  }
+});
+test('(p4) no uc_story and no uc_detail slide', () => {
+  assert.ok(!slides.some((s) => s.kind === 'uc_story' || s.kind === 'uc_detail'));
 });
