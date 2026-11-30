@@ -10008,7 +10008,7 @@ class DataLoader:
         self.spark, self._snapshot = SnapshotSpark(self.spark, snapshot), snapshot
         names = sorted({f"{row[0]}.{row[1]}.{row[2]}".lower() for views in snapshot["catalogs"].values()
                         for row in (views.get("tables") or {}).get("rows", [])})
-        def readable(name):
+        def snapshot_readable(name):
             try:
                 self.spark.sql(f"SELECT 1 FROM {inspire_quote_qualified_name(name)} LIMIT 0").collect()
                 return True
@@ -10017,7 +10017,7 @@ class DataLoader:
             except Exception:
                 return False
         with _SafeExecutorContext(max_workers=min(max(len(names), 1), METADATA_PARALLELISM), thread_name_prefix="snap_read", logger=self.logger, name="SnapshotReadable") as ctx:
-            checked = [future.result() for future in [ctx.submit(readable, name) for name in names]]
+            checked = [future.result() for future in [ctx.submit(snapshot_readable, name) for name in names]]
         self.needs_access = [name for name, ok in zip(names, checked) if not ok]
         INSPIRE_SNAPSHOT_TABLES = frozenset(name for name, ok in zip(names, checked) if ok)
         self.logger.info(f"Metadata snapshot: {len(names)} tables, {len(self.needs_access)} need access for the App's principal")

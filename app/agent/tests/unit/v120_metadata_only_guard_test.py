@@ -435,6 +435,8 @@ def is_reviewed_one_value_read(function, kind, target, sql):
 def implement_permits(function, kind, target, sql, implement=None):
     if is_reviewed_one_value_read(function, kind, target, sql):
         return True
+    if function == "snapshot_readable" and kind == "read":  # REQ-593e: the one zero-row probe of whether the App's principal can read a table the snapshot lists
+        return bool(ZERO_ROW_PROBE.search(sql))
     if not (IMPLEMENT_FUNCTION.match(function or "") if implement is None else implement):
         return False
     return bool(IMPLEMENT_RESULT_PLACEHOLDER.match(target)) or (kind == "read" and bool(ZERO_ROW_PROBE.search(sql)))
