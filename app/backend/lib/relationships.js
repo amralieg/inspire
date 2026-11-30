@@ -78,6 +78,17 @@ function declaredIntoStatement(name) {
   };
 }
 
+/** The picked scope as [{ catalog, names }]: one entry per catalog, split so a statement binds two parameters per table under the warehouse limit (10,000). */
+const SCOPE_CHUNK = 4000;
+function scopeChunks(scope) {
+  const byCatalog = new Map();
+  for (const name of scope) {
+    const catalog = name.split('.')[0];
+    byCatalog.set(catalog, [...(byCatalog.get(catalog) || []), name]);
+  }
+  return [...byCatalog].flatMap(([catalog, all]) => Array.from({ length: Math.ceil(all.length / SCOPE_CHUNK) }, (_, i) => ({ catalog, names: all.slice(i * SCOPE_CHUNK, (i + 1) * SCOPE_CHUNK) })));
+}
+
 /** The bound predicate that picks the tables named (catalog.schema.table) in one catalog: one clause per table, values as parameters. */
 function scopePredicate(names) {
   const parameters = [];
@@ -307,5 +318,5 @@ function fitPayload(result, focus) {
 
 module.exports = {
   SOURCE_DECLARED, SOURCE_NAME, pickedTableOf, pickedTablesOf, singularOf, declaredKeysStatement, declaredIntoStatement,
-  scopeColumnsStatement, scopeKeysStatement, scopeDeclaredStatement, tableLabelsStatement, labelsOfRows, relationshipsOfTable, relationshipsAcross, fitPayload, PAYLOAD_LIMIT_BYTES,
+  scopeChunks, scopeColumnsStatement, scopeKeysStatement, scopeDeclaredStatement, tableLabelsStatement, labelsOfRows, relationshipsOfTable, relationshipsAcross, fitPayload, PAYLOAD_LIMIT_BYTES,
 };
