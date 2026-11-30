@@ -147,12 +147,13 @@ export const isDeterministicFailure = (err) => Number(err?.status) >= 400 && Num
 
 // REQ-472 (FX-62): the one line that says whether a model reviewed the plan's value. No review (an older server) says nothing.
 // RC2-W4-09: the reason is model prose with its own figures. When the reviewed figure is not the value shown (shown = { unit, amount }), the line names both from the records and drops the prose.
+export const reviewCovers = (review, shown) => {
+  const [a, b] = [Number(review?.amount), Number(shown?.amount)];
+  return !(review?.amount != null && shown?.amount != null && Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) > 0.01 * Math.max(Math.abs(a), Math.abs(b)));
+};
 export const reviewLineOf = (review, shown) => {
   if (!review || typeof review !== 'object') return '';
-  const [a, b] = [Number(review.amount), Number(shown?.amount)];
-  if (review.amount != null && shown?.amount != null && Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) > 0.01 * Math.max(Math.abs(a), Math.abs(b))) {
-    return `${review.approved ? 'Reviewed by Databricks AI' : 'Not approved by a model review'} at ${moneyText(shown.unit, a)} a year, before the saved value of ${moneyText(shown.unit, b)}.`;
-  }
+  if (!reviewCovers(review, shown)) return `${review.approved ? 'Databricks AI reviewed' : 'A model review did not approve'} ${moneyText(shown.unit, Number(review.amount))} a year; the saved value of ${moneyText(shown.unit, Number(shown.amount))} has not been reviewed.`;
   return review.approved ? `Reviewed by Databricks AI: ${review.reason}` : `Not approved by a model review: ${review.reason}. Saved as an estimate.`;
 };
 // REQ-474: the AI's likely value of the use case, one line.

@@ -20,7 +20,7 @@ import ValueBadge from './ValueBadge';
 import CardValueLine from './CardValueLine';
 import { boxModel } from './ValueBox';
 import ValueHow from './ValueHow';
-import { reviewLineOf } from '../lib/valueWizard.js';
+import { reviewCovers, reviewLineOf } from '../lib/valueWizard.js';
 import { UseCaseNameNotes, UseCaseNameTitle } from './UseCaseNameEditor';
 import { useUseCaseRename } from '../lib/useCaseRename';
 
@@ -151,7 +151,7 @@ function UseCaseCardBody({
               </div>
               <div data-card-boxes="" className="flex shrink-0 flex-wrap items-start gap-3 pb-3">
                 <InspireScoreBadge score={inspireScoreNum} />
-                <CardValueLine yearly={yearly} summary={valueSummary} canCalculate={canCalculate} onCalculate={onCalculate} onEdit={onEdit} calculating={calculating} />
+                <CardValueLine yearly={yearly && !reviewCovers(valueReview, yearly.total) ? { ...yearly, calculated: false } : yearly} summary={valueSummary} canCalculate={canCalculate} onCalculate={onCalculate} onEdit={onEdit} calculating={calculating} />
               </div>
             </div>
             <div className="flex items-center gap-2 flex-wrap mt-2">

@@ -70,6 +70,20 @@ test('S3 (REQ-472 c): a card whose saved value carries a review shows the review
   } finally { await ui.close(); }
 });
 
+test('S3b (RC2-W4-09): a review of another amount than the saved value shows no REVIEWED badge and says the saved value was not reviewed', async () => {
+  const plan = { ...PLAN, review: { approved: true, model: 'm1', reason: 'fits', amount: 600000, anchor: null, tuned: false } };
+  const answers = { ...initialAnswers(plan), calculated: true, plan };
+  const yearly = fakeYearly({ plan, answers }, { calculated: true });
+  const { ui, card, page } = await openCard(mountWizard({ saved: { version: 1, answers, yearly } }));
+  try {
+    const reader = await openReader(page, card);
+    await reader.locator('[data-value-review]').waitFor({ timeout: 15000 });
+    assert.match(await flat(reader.locator('[data-value-review]')), /has not been reviewed\.$/);
+    assert.doesNotMatch(await flat(reader.locator('[data-value-tag]')), /REVIEWED/);
+    assert.deepEqual(ui.pageErrors, []);
+  } finally { await ui.close(); }
+});
+
 const OWNER = ['owner', 'example.com'].join('@');
 const ME = { me: { userName: OWNER, displayName: 'Owner' } };
 // The default rule's value reads the amount column, which this table no longer lists.
