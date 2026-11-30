@@ -17,6 +17,7 @@ const EMPTY = { sessions: [], portfolioRuns: [{ runs: '0', businesses: '0' }], p
 const COUNTS = { main: { schemas: 10, tables: 100 }, sales: { schemas: 20, tables: 2000 }, sandbox: { schemas: 3, tables: 30 } };
 const errors = (ui) => ui.pageErrors.filter((line) => !/status of 40[13]|status of 404/.test(line));
 const next = (dialog) => dialog.getByRole('button', { name: /^(Next|Find suitable for me)$/ }); // the find-path Scope button carries its own name (RC5-APX-04)
+const SHARED = ['Classify', 'Links', 'Domains', 'Runs', 'Advanced'];
 const calls = [];
 const mount = (app) => app.get('/api/inspire/scope/counts', (req, res) => {
   calls.push(req.query);
@@ -61,8 +62,8 @@ test('T-587-UI-01: W1 asks one question with two options; Next waits for a pick;
   } finally { await ui.close(); }
 });
 
-test('T-587-UI-02: W2 offers find or choose; Let me choose is today\'s flow; find goes to W3', async () => {
-  const { ui, dialog } = await openWizard();
+test('T-587-UI-02: W2 offers find or choose; REQ-600 supersedes "choose is the old flow": choose differs only by its data step', async () => {
+  const { ui, dialog } = await openWizard(mountFind);
   try {
     await dialog.locator('[data-wiz-path="discover"]').click();
     await next(dialog).click();
@@ -71,21 +72,75 @@ test('T-587-UI-02: W2 offers find or choose; Let me choose is today\'s flow; fin
     assert.match(await kind.locator('[data-wiz-kind="find"]').innerText(), /Let Inspire find suitable data/);
     assert.match(await kind.locator('[data-wiz-kind="choose"]').innerText(), /Let me choose/);
     await kind.locator('[data-wiz-kind="choose"]').click();
-    assert.deepEqual(await pillsOf(dialog), ['Start', 'Which data?', 'Business', 'Data', 'Goals', 'Settings', 'Review']);
-    await next(dialog).click();
-    const business = dialog.locator('[data-wiz-step="business"]');
-    await business.getByPlaceholder(BUSINESS).fill('Example Co');
+    assert.deepEqual(await pillsOf(dialog), ['Start', 'Which data?', 'Data', ...SHARED]);
     await next(dialog).click();
     const data = dialog.locator('[data-wiz-step="data"]');
     await data.getByRole('checkbox', { name: 'main', exact: true }).waitFor({ timeout: 15000 });
     assert.equal(await data.locator('[data-wiz-step="find"]').count(), 0, 'the choose flow shows the picker, not the find step');
     await dialog.getByRole('button', { name: 'Back', exact: true }).click();
-    await dialog.getByRole('button', { name: 'Back', exact: true }).click();
     await kind.locator('[data-wiz-kind="find"]').click();
+    assert.deepEqual(await pillsOf(dialog), ['Start', 'Which data?', 'Scope', ...SHARED]);
     await next(dialog).click();
     await dialog.locator('[data-wiz-step="scope"]').waitFor();
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
+});
+
+// REQ-600 (T-600-01): both data choices end in the same Classify, Links, Domains, Runs, Advanced steps; Advanced is closed and opt-in.
+test('T-600-01: Let me choose and Let Inspire decide share Classify, Links, Domains, Runs, Advanced; goals and settings sit in the closed Advanced step', async () => {
+  const { ui, dialog } = await openWizard(mountFind);
+  try {
+    await dialog.locator('[data-wiz-path="discover"]').click();
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-kind="choose"]').click();
+    await next(dialog).click();
+    const data = dialog.locator('[data-wiz-step="data"]');
+    await data.getByPlaceholder(BUSINESS).fill('Example Co');
+    await data.getByRole('checkbox', { name: 'main', exact: true }).check();
+    await until(async () => !(await next(dialog).isDisabled()), 'Next on after a pick', 15000);
+    for (const id of ['tree', 'links', 'domains', 'runs', 'advanced']) {
+      await next(dialog).click();
+      await dialog.locator(`[data-wiz-step="${id}"]`).waitFor();
+      for (const gone of ['goals', 'settings', 'review']) assert.equal(await dialog.locator(`[data-wiz-step="${gone}"]`).count(), 0, `no ${gone} step in the happy path`);
+    }
+    assert.equal(await dialog.locator('details[data-wiz-advanced]').evaluate((el) => el.open), false, 'Advanced is closed by default');
+    assert.equal(await dialog.locator('[data-wiz-start]').isDisabled(), false, 'Advanced is never required');
+    await dialog.locator('[data-wiz-start]').click();
+    await until(async () => (await ui.page.evaluate(() => window.__launchCalls.length)) === 1, 'Start launches the plan');
+    assert.deepEqual(errors(ui), []);
+  } finally { await ui.close(); }
+});
+
+// REQ-603 (T-603-01): Links read starts when Classify finishes, on both paths, without opening the Links step.
+test('T-603-01: finishing Classify starts the Links read without a click, on both paths', async () => {
+  for (const kind of ['find', 'choose']) {
+    let reads = 0;
+    const two = JSON.parse(JSON.stringify(TREE));
+    two.catalogs[0].children[0].children.push({ fqn: 'main.s.items', level: 'table', in: true, reason: '', comment: '', children: [] });
+    const mountLinks = (app) => {
+      mountFind(app);
+      app.post('/api/inspire/scope/classify', (req, res) => res.json(two));
+      app.post('/api/relationships', (req, res) => { reads += 1; res.json({ suggestions: [] }); });
+    };
+    const { ui, dialog } = await openWizard(mountLinks);
+    try {
+      await dialog.locator('[data-wiz-path="discover"]').click();
+      await next(dialog).click();
+      await dialog.locator(`[data-wiz-kind="${kind}"]`).click();
+      await next(dialog).click();
+      if (kind === 'find') await dialog.locator('[data-wiz-step="scope"]').getByPlaceholder(BUSINESS).fill('Example Co');
+      else {
+        const data = dialog.locator('[data-wiz-step="data"]');
+        await data.getByPlaceholder(BUSINESS).fill('Example Co');
+        await data.getByRole('checkbox', { name: 'main', exact: true }).check();
+      }
+      await until(async () => !(await next(dialog).isDisabled()), 'Next on', 15000);
+      await next(dialog).click();
+      await dialog.locator('[data-wiz-step="tree"]').waitFor();
+      await until(() => reads > 0, `${kind}: the links were read while the person is still on Classify`, 10000);
+      assert.deepEqual(errors(ui), []);
+    } finally { await ui.close(); }
+  }
 });
 
 test('T-587-UI-03: W3 defaults to the whole Unity Catalog with live counts; Advanced is closed and lists the catalogs; untick one', async () => {
