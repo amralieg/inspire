@@ -363,7 +363,8 @@ function valueSlide(d, m) {
   d.header(s, T('value_title'));
   const tiles = [[v.total.text, T('value_total'), `value-total:${v.total.amount}`], [`${v.nWith}/${m.total}`, T('value_with')]];
   d.grid([0.6, CT, 12.13, 1.3], 2, 2, 0.2, (i, x, y, w, h) => d.tile(s, x, y, w, h, tiles[i][0], W_(tiles[i][1], 3), { valueSize: 32, name: tiles[i][2] }));
-  const y0 = CT + 1.5; const h = CB - y0;
+  const y0 = CT + 1.5; const h = CB - y0 - (v.consultant ? 0.6 : 0);
+  if (v.consultant) d.text(s, 0.6, CB - 0.55, 12.13, 0.55, `${v.consultant.title}: ${v.consultant.line} ${v.consultant.rate}`, { size: 12, color: C.muted, anchor: 'middle' });
   d.rect(s, 0.6, y0, 5.965, h, C.page, { radius: 0.14, line: [C.line, 1] });
   d.text(s, 0.85, y0 + 0.1, 5.4, 0.4, W_(T('value_per_domain'), 3), { size: S.heading, color: C.ink, bold: true });
   const shown = v.byDomain.slice(0, 4); const peak = Math.max(1, ...shown.map((x) => x.amount)); const step = (h - 0.7) / Math.max(1, shown.length);

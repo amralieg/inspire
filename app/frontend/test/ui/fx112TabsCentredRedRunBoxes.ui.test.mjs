@@ -51,7 +51,7 @@ test('REQ-505, REQ-576: each run with a value shows it in a neutral box with str
   try {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.getByRole('button', { name: 'Get Started', exact: true }).first().click();
-    for (const [sid, want] of [['42', '$3.1M'], ['50', '$20M+']]) {
+    for (const [sid, want] of [['42', '$3.1M'], ['50', '$25M']]) {
       const box = page.locator(`[data-run="${sid}"] [data-run-value-box]`);
       await box.waitFor({ timeout: 20000 });
       const [r, g, b] = rgb(await box.evaluate((el) => getComputedStyle(el).backgroundColor));

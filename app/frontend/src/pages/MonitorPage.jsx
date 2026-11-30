@@ -35,7 +35,7 @@ import ArrivingNow from '../components/monitor/ArrivingNow';
 import ActivityFeed from '../components/monitor/ActivityFeed';
 import EveryStepDialog from '../components/monitor/EveryStepDialog';
 import StageDurationsDialog from '../components/monitor/StageDurationsDialog';
-import { nameOfUseCase } from '../lib/useCaseFields';
+import { nameOfUseCase, hasShippedGenieCode } from '../lib/useCaseFields';
 import { nextStepOf, runOutcomeOf } from '../lib/runOutcome';
 import { qualityBarCountText } from '../lib/qualityBarWording';
 import { newSessionId, runResultText, runStateText } from '../lib/runState';
@@ -346,6 +346,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
       priority: uc.Priority || '',
       quality: uc.Quality || '',
       id: displayId(uc.No || ''),
+      mvp: hasShippedGenieCode(uc) || Boolean(String(uc.notebook_path ?? '').trim()),
     })));
   }, [liveRaw]);
   // REQ-593 C4 B4: a use case that lands while the run streams gets its value on arrival, the same as on Results.
@@ -640,7 +641,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
           <ArrivingNow useCases={liveUseCases} live={isRunning} afterDedup={dedupFinished(steps, isComplete)} candidates={candidates}
             empty={<BusyNote inline text={isPending && sessionOnly ? 'No step yet. Use cases show here as Inspire writes them.' : isPending ? 'Waiting for the run to start. Use cases show here as Inspire writes them.' : 'Waiting for the first step. Use cases show here as Inspire writes them.'} />} />
           <aside className="min-w-0 space-y-4">
-            <ConsultantSavedBox got={consultantSaved({ use_cases: liveUseCases.length }, consultantPrefs().overrides)} />
+            <ConsultantSavedBox got={consultantSaved({ use_cases: liveUseCases.length, mvps: liveUseCases.filter((u) => u.mvp).length }, consultantPrefs().overrides)} />
             <ActivityFeed steps={isStaleSession ? [] : steps} live={stepsLive} />
             {totalCount > 0 && (
               <button type="button" onClick={() => setStepsOpen(true)} aria-haspopup="dialog"

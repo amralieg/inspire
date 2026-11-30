@@ -1,4 +1,4 @@
-// FX-89 (REQ-487, REQ-488, REQ-489): the Runs page all-runs panel is the number only; each run has a red box with its total ("$20M+" over 20M,
+// FX-89 (REQ-487, REQ-488, REQ-489): the Runs page all-runs panel is the number only; each run has a red box with its total ("$25M" for 25M, no cap, REQ-594i,
 // "Not calculated" when none); no label reads as a cost ("Value of this run"); every value disclaimer has a warning icon before it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -36,7 +36,7 @@ test('the Runs page: number-only all-runs panel, a neutral value box on every ru
     const panel = page.locator('[data-value-all-panel]');
     await panel.locator('[data-total-amount]').first().waitFor({ timeout: 20000 });
     assert.equal(await panel.locator('table, tr, [data-all-runs-row]').count(), 0, 'REQ-487: no per-run table in the all-runs panel');
-    for (const [sid, want] of [['42', '$3.1M'], ['50', '$20M+'], ['51', 'Not calculated']]) {
+    for (const [sid, want] of [['42', '$3.1M'], ['50', '$25M'], ['51', 'Not calculated']]) {
       const box = page.locator(`[data-run="${sid}"] [data-run-value-box]`);
       await box.waitFor({ timeout: 20000 });
       assert.ok((await text(box)).includes(want), `REQ-488: run ${sid} box shows ${want}, got "${await text(box)}"`);
