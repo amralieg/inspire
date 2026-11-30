@@ -2716,7 +2716,7 @@ function registerImplementRoutes(app, deps) {
   // table. One grouped SQL reads the counts. A model that cannot answer gives the fallback plan, never a 5xx.
   // The reason a model gave no plan, in words the person can act on: a refusal names the grant, any other answer carries the model's own words.
   function modelRefusal(endpoint, got) {
-    if (got.status === 401 || got.status === 403) return `The App cannot query the model ${endpoint}. Give the App's service principal Can query on that serving endpoint (or EXECUTE on its system.ai model service).`;
+    if (got.status === 401 || got.status === 403) return `The App cannot query the model ${endpoint}. Give the Inspire App Can query on that serving endpoint (or EXECUTE on its system.ai model service).`;
     const said = String((got.data && (got.data.message || got.data.error)) || '').trim().replace(/[.\s]+$/, '');
     return `The model ${endpoint} answered HTTP ${got.status || 'error'}${said ? `: ${said}` : ''}.`;
   }

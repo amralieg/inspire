@@ -35,17 +35,17 @@ def test_gone_and_unreadable_tables_each_get_their_own_reason(agent_ns):
                                                          {"table": "main.s.b", "reason": "no read access"},
                                                          {"table": "main.s.d", "reason": "no read access"}], APP_ID, "inspire-app")
     assert text.startswith("the preview cannot run because this source table is missing, so open Edit, Data step, "
-                           "and swap it for a table with the same role or remove it, and this run reads source tables as the "
-                           f"service principal inspire-app (application id {APP_ID}), which cannot read 2 source tables. "
+                           "and swap it for a table with the same role or remove it, and this run reads source tables as "
+                           "the Inspire App (inspire-app), which cannot read 2 source tables. "
                            "Ask your data owner of those tables to grant USE CATALOG, USE SCHEMA and SELECT on them to that identity")
     assert "GRANT" not in text, "REQ-260: no GRANT in the sentence"
 
 
 @pytest.mark.parametrize("who,label,named", [
     ("someone@example.com", "Some One", "someone@example.com"),
-    (APP_ID, APP_ID, f"the service principal with application id {APP_ID}"),
-    (APP_ID, "", f"the service principal with application id {APP_ID}"),
-    (APP_ID.upper(), "inspire-app", f"the service principal inspire-app (application id {APP_ID.upper()})"),
+    (APP_ID, APP_ID, "the Inspire App"),
+    (APP_ID, "", "the Inspire App"),
+    (APP_ID.upper(), "inspire-app", "the Inspire App (inspire-app)"),
     ("not-an-application-id", "x", "not-an-application-id"),
 ])
 def test_the_identity_is_named_the_way_it_runs(agent_ns, who, label, named):

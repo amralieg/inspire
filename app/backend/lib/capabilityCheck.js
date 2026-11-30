@@ -12,7 +12,7 @@ const KINDS_ON_WAREHOUSE = ['app', 'genie_space', 'dashboard', 'alert'];
 const enc = encodeURIComponent;
 
 const labelOf = (p) => String((p && (p.displayName || p.applicationId || p.userName)) || '').trim();
-const jobCreateWho = (identity) => ({ identity, grant: 'permission to create jobs', resource: 'this workspace', step: 'the Workspace access entitlement and Allow unrestricted cluster creation (or serverless) for the App service principal' });
+const jobCreateWho = (identity) => ({ identity, grant: 'permission to create jobs', resource: 'this workspace', step: 'the Workspace access entitlement and Allow unrestricted cluster creation (or serverless) for the Inspire App' });
 
 // A permissions ACL read: true or false when it answered, else null with the reason.
 async function holds(get, path, who, levels, part) {
@@ -88,7 +88,7 @@ async function runProbe({ get, getPerson, warehouseId, database }) {
   const grants = catalog && schema && sp ? await get(`/api/2.1/unity-catalog/effective-permissions/schema/${enc(`${catalog}.${schema}`)}?principal=${enc(sp)}`) : { ok: false };
   const held = grants.ok && (grants.data.privilege_assignments || []).some((a) => a.principal === sp && (a.privileges || []).some((x) => ['CREATE_TABLE', 'ALL_PRIVILEGES'].includes(x.privilege)));
   return [
-    { kind: 'create_job', ...answer(jobs.ok ? true : jobs.status === 403 ? false : null, "Inspire's service principal cannot create jobs: an admin turns on Workspace access for it, then Check again.") },
+    { kind: 'create_job', ...answer(jobs.ok ? true : jobs.status === 403 ? false : null, "The Inspire App cannot create jobs: an admin turns on Workspace access for it, then Check again.") },
     { kind: 'warehouse_use', ...answer(acl.ok && (acl.data.access_control_list || []).length ? holdsLevel(acl.data, [person.data.userName], (person.data.groups || []).map((g) => g && g.display), USE) : null, 'You cannot use the SQL warehouse Inspire runs on: ask its manager for Can use.') },
     { kind: 'output_schema', ...answer(grants.ok && (grants.data.privilege_assignments || []).length ? held : null, `The SP cannot write to ${catalog}.${schema}: its owner runs the GRANT.`) },
   ];

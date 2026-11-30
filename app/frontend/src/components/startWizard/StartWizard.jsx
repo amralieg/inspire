@@ -88,7 +88,6 @@ function StartStep({ draft, setDraft, onNoData }) {
       </div>
       {onNoData && (
         <p className="text-xs text-text-secondary">
-          No data to point at yet?{' '}
           <button type="button" data-wiz-no-data="" onClick={onNoData} className="font-semibold text-primary-fg hover:underline">Try it on sample tables</button>
         </p>
       )}

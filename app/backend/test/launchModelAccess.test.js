@@ -32,7 +32,7 @@ test('a launch the App can query a chat model for starts with no permission entr
 });
 
 // REQ-597 (L1-1, L1-3, L1-5): the run-scope capability probes run on Start run, are GET-only, and refuse before any job exists.
-const JOBS_TEXT = "Inspire's service principal cannot create jobs: an admin turns on Workspace access for it, then Check again.";
+const JOBS_TEXT = "The Inspire App cannot create jobs: an admin turns on Workspace access for it, then Check again.";
 const WAREHOUSE_TEXT = 'You cannot use the SQL warehouse Inspire runs on: ask its manager for Can use.';
 const SCHEMA_TEXT = 'The SP cannot write to main.inspire: its owner runs the GRANT.';
 const kindOf = (got, kind) => ((got.data && got.data.capabilities) || []).find((c) => c.kind === kind);
