@@ -19,6 +19,7 @@ import { saveBlob } from '../lib/download';
 import { profileFileName, profileFileText } from '../lib/businessProfiles';
 import { buildFilterOf, portfolioCard, runAverageScore, runCounts, runLabel, runFilterText, runSearchHit, runsOfCard, runsNewestFirst, latestRunIds, runBusiness } from '../lib/reviewFigures';
 import { sessionCountsLine, sessionStatus } from '../lib/monitorState';
+import { liveDomainsOf, liveUseCasesOf } from '../lib/liveUseCases';
 import { compareUseCaseRank, computeHighPriorityCount, nameOfUseCase, qualityBarCountsOf } from '../lib/useCaseFields';
 import { PlainMessage } from '../components/TechnicalDetails';
 import InspireScoreBadge from '../components/InspireScoreBadge';
@@ -294,6 +295,15 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
     })();
   }, [token, databricksHost, warehouseId, inspireDatabase, showcase]);
 
+  // RC5-587-01: a run still going counts its use cases and domains from the steps Monitor and Review read; the list row holds only finished runs' rows.
+  const [live, setLive] = useState({});
+  const runningIds = sessions.filter((s) => ['running', 'quiet'].includes(sessionStatus(s, loadedAt))).map((s) => String(s.session_id)).join(',');
+  useEffect(() => {
+    if (!runningIds || !inspireDatabase || !warehouseId) return;
+    runningIds.split(',').forEach((sid) => apiFetch(`/api/inspire/steps?${new URLSearchParams({ inspire_database: inspireDatabase, warehouse_id: warehouseId, session_id: sid })}`)
+      .then((d) => { const ucs = liveUseCasesOf(d?.steps); if (ucs.length) setLive((prev) => ({ ...prev, [sid]: { total: ucs.length, domains: liveDomainsOf(ucs).length } })); }, () => {}));
+  }, [runningIds, apiFetch, inspireDatabase, warehouseId]);
+
   const toggleQuickView = (session, isQuickOpen, legacySummary, listOverview, sidStr) => {
     if (isQuickOpen) {
       setExpandedQuickView(null);
@@ -318,16 +328,18 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
   }) : byFilter;
   const listed = runFilter || query.trim() || showAll ? filtered : filtered.slice(0, 5);
 
+  const startButton = (
+    <Button data-start-new="" data-variant="primary" onClick={() => setWizardOpen(true)}>
+      <Rocket size={16} aria-hidden /> {START_NEW_DISCOVERY}
+    </Button>
+  );
+
   if (loading) {
     return (
       <div className="min-h-[calc(100vh-64px)] flex items-start justify-center pt-12 pb-16 px-6">
         <div data-runs-loading="" className="mx-auto w-full max-w-[1440px] space-y-6">
           {slow && <BusyNote className="flex justify-center text-sm text-text-secondary" text="Loading your runs" />}
-          <div className="text-center space-y-3">
-            <div className="skeleton w-40 h-5 mx-auto rounded-full" />
-            <div className="skeleton w-64 h-9 mx-auto rounded-lg" />
-            <div className="skeleton w-52 h-4 mx-auto rounded" />
-          </div>
+          <PageHeader icon={Rocket} title="Welcome back" subtitle="Pick up where you left off or start a new run." actions={startButton} />
           <div className="skeleton w-full h-20 rounded-2xl" />
           <div className="space-y-2">
             {[1, 2, 3, 4].map(i => <SkeletonCard key={i} />)}
@@ -337,11 +349,6 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
     );
   }
 
-  const startButton = (
-    <Button data-start-new="" data-variant="primary" onClick={() => setWizardOpen(true)}>
-      <Rocket size={16} aria-hidden /> {START_NEW_DISCOVERY}
-    </Button>
-  );
   const wizard = wizardOpen && (
     <Suspense fallback={null}>
       <StartWizard settings={settings} apiFetch={apiFetch} onClose={() => setWizardOpen(false)}
@@ -469,7 +476,8 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
               const isCompleted = status === 'finished';
               const sidStr = String(session.session_id);
               const legacySummary = getSessionSummary(session);
-              const listOverview = getListRowOverview(session);
+              const listRow = getListRowOverview(session);
+              const listOverview = live[sidStr] ? { unread: {}, previewTitles: [], ...listRow, ...live[sidStr], meets: null, high: null, below: null } : listRow;
               const panelSummary = legacySummary || buildSummaryFromUclist(quickViewUcsBySession[sidStr]);
               const canQuickView = !!(legacySummary || listOverview?.total > 0);
               const counts = runCounts(listOverview, portfolio, session, { running: status === 'running' || status === 'quiet', mvpError: portfolioError });
