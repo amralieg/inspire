@@ -2997,7 +2997,7 @@ export function viewerRows(reads) {
       const need = /^GRANT (USE CATALOG|USE SCHEMA|SELECT|READ METADATA) /.exec(g)?.[1] || '';
       if (who && need) byViewer.set(who, [...new Set([...(byViewer.get(who) || []), need])]);
     }
-    for (const [viewer, needs] of byViewer) rows.push({ viewer, table: t.table, needs });
+    for (const [viewer, needs] of byViewer) rows.push({ viewer, table: t.table, needs, owner: t.owner || '' });
   }
   return rows;
 }

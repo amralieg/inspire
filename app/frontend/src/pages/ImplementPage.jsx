@@ -1602,7 +1602,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
           {readsLeft.tables.length > 0 && <p>{`Ask ${appReadsOwners(readsLeft)} to grant access. The exact commands are in Permission Required.`}</p>}
           {readsLeft.tables.length > 0 && readsLeft.viewers && (
             <ul aria-label="Viewers who still need access" data-viewer-rows="" className="list-disc ps-5 space-y-0.5">
-              {viewerRows(readsLeft).map((r) => <li key={`${r.viewer}|${r.table}`} data-viewer-row={r.viewer}>{`Ask your admin to grant ${r.viewer} access to ${appReadsName(r.table)}`}</li>)}
+              {viewerRows(readsLeft).map((r) => <li key={`${r.viewer}|${r.table}`} data-viewer-row={r.viewer}>{`Ask ${r.owner || 'your admin'} to grant ${r.viewer} access to ${appReadsName(r.table)}`}</li>)}
             </ul>
           )}
           {readsLeft.tables.length > 0 && !readsLeft.viewers && (
