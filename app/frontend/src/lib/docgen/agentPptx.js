@@ -17,8 +17,10 @@ const W_ = (t, n) => { // about n words, ending where a sentence or clause ends:
     const q = sent.trim(); const c = q.split(' ').length;
     if (out.length && used + c > n) break;
     if (!out.length && c > n) {
-      const w = q.split(' '); let k = 0;
-      for (let i = Math.max(5, Math.ceil(n / 2)); i <= Math.min(n, c - 1); i += 1) if (/[,;:]$/.test(w[i - 1]) || /^(that|which|so)$/.test(w[i])) k = i;
+      const w = q.split(' '); let k = 0; const lo = Math.max(5, Math.ceil(n / 2));
+      for (let i = lo; i <= Math.min(n, c - 1); i += 1) if (/[,;:]$/.test(w[i - 1]) || /^(that|which|so)$/.test(w[i])) k = i;
+      for (let i = n + 1; !k && i < c; i += 1) if (/[,;:]$/.test(w[i - 1])) k = i; // no clause end within n words: the first one after
+      for (let i = lo; !k && i < c; i += 1) if (/^(that|which|so|and|before)$/.test(w[i])) k = i;
       out.push(k ? `${w.slice(0, k).join(' ').replace(/[,;:]$/, '')}.` : q); break;
     }
     out.push(q); used += c;
@@ -95,8 +97,11 @@ class Deck {
   }
   // a filled circle with a white icon shape, or a short label (a rank, a step number) inside.
   badge(s, x, y, size, fill, icon) {
+    if (/^\d{1,3}$/.test(icon)) { // the label sits in the circle itself: one shape
+      s.addText(icon, { shape: 'ellipse', x: this.mx(x, size), y, w: size, h: size, fill: { color: fill }, line: { type: 'none' }, fontSize: size >= 0.8 ? S.heading : S.body, color: C.white, bold: true, align: 'center', valign: 'middle', margin: 0, ...(this.rtl ? { rtlMode: true } : {}) });
+      return;
+    }
     this.rect(s, x, y, size, size, fill, { oval: true });
-    if (/^\d{1,3}$/.test(icon)) { this.text(s, x, y, size, size, icon, { size: size >= 0.8 ? S.heading : S.body, color: C.white, bold: true, align: 'center', anchor: 'middle' }); return; }
     const g = size * 0.46;
     s.addShape(icon, { x: this.mx(x + (size - g) / 2, g), y: y + (size - g) / 2, w: g, h: g, fill: { color: C.white }, line: { type: 'none' } });
   }
@@ -359,7 +364,7 @@ function valueSlide(d, m) {
   const T = m.T; const v = m.value;
   const s = d.new('value', T('value_title'));
   d.header(s, T('value_title'));
-  const tiles = [[v.total.text, T('value_total'), `value-total:${v.total.amount}`], [`${v.nWith} / ${m.total}`, T('value_with')]];
+  const tiles = [[v.total.text, T('value_total'), `value-total:${v.total.amount}`], [`${v.nWith}/${m.total}`, T('value_with')]];
   d.grid([0.6, CT, 12.13, 1.3], 2, 2, 0.2, (i, x, y, w, h) => d.tile(s, x, y, w, h, tiles[i][0], W_(tiles[i][1], 3), { valueSize: 32, name: tiles[i][2] }));
   const y0 = CT + 1.5; const h = CB - y0;
   d.rect(s, 0.6, y0, 5.965, h, C.white, { radius: 0.14, line: [C.line, 1] });
@@ -377,7 +382,7 @@ function valueSlide(d, m) {
   const best = [...v.top.slice(0, v.without.length ? 3 : 4).map((u) => [u, true]), ...v.without.slice(0, 1).map((u) => [u, false])]; const bstep = (h - 0.7) / Math.max(1, best.length);
   best.forEach(([u, valued], i) => {
     const y = y0 + 0.6 + i * bstep;
-    d.badge(s, 6.95, y + (bstep - 0.5) / 2, 0.5, valued ? ACCENTS[i % ACCENTS.length] : C.grey, String(u.rank));
+    d.badge(s, 6.95, y + (bstep - 0.5) / 2, 0.5, valued ? ACCENTS[i % ACCENTS.length] : C.grey, valued ? String(u.rank) : 'cloud');
     d.text(s, 7.6, y, valued ? 3.3 : 2.5, bstep, W_(u.title, 4), { size: 14, color: C.ink, anchor: 'middle' });
     d.text(s, valued ? 10.9 : 10.1, y, valued ? 1.6 : 2.4, bstep, u.value.text, { size: valued ? 16 : 14, color: valued ? C.teal : C.muted, bold: valued, anchor: 'middle', align: 'end' });
   });

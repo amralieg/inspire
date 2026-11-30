@@ -258,7 +258,7 @@ test('(o) REQ-593 D4: the top use cases slide lists min(use cases, 12) rows', as
 
 test('(p) REQ-593 D5: one opportunity or one foundation fills its slide: a single row of content, a tall foundation row', async () => {
   const xs = await LOOKS(estimated(argsOf(2)));
-  const dom = xs.find((s) => s.kind === 'domain'); const card = dom.sh.filter((s) => s.geom === 'roundRect' && s.w > 11 && s.h > 2 && s.y > 3.9)[0];
+  const dom = xs.find((s) => (s.kind || '').startsWith('domain')); const card = dom.sh.filter((s) => s.geom === 'roundRect' && s.w > 11 && s.h > 2 && s.y > 3.9)[0];
   assert.ok(card, 'the opportunity card');
   const inner = dom.sh.filter((o) => inside(o, card) && o.words > 0 || (o.geom === 'ellipse' && inside(o, card)));
   for (let a = 0; a < inner.length; a += 1) for (let b = a + 1; b < inner.length; b += 1) assert.ok(inner[a].x + inner[a].w <= inner[b].x + 0.02 || inner[b].x + inner[b].w <= inner[a].x + 0.02, 'badge, title and score sit side by side, not stacked');
