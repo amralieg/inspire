@@ -141,3 +141,56 @@ test('SEC-01 (W1): the READ METADATA grant is printed for the person, never run 
   assert.equal(got.live.readMetadata, false);
   assert.deepEqual((got.data.permissions || []).map((p) => p.statements), [['GRANT READ METADATA ON TABLE `main`.`s`.`orders` TO `sp-app-id`']], JSON.stringify(got.data));
 });
+
+// REQ-593a/d (L7b): every table, schema or catalog read of the launch check carries the person's token; the App's token reads none of them.
+const READS_OF_DATA = (call) => /^\/api\/2\.1\/unity-catalog\/(schemas|tables|policies)/.test(call.path.split('?')[0])
+  || /information_schema|LIMIT 0/.test(String((call.body && call.body.statement) || ''));
+
+test('T-593L7b-02: the launch read check reads every table, schema and policy as the person, never as the App (fail before: App probes)', async () => {
+  const got = await launchWith(OWNS, 'main');
+  const reads = got.calls.filter(READS_OF_DATA);
+  assert.ok(reads.length > 0, 'the check reads something');
+  assert.deepEqual(reads.filter((c) => c.token !== PERSON).map((c) => `${c.path.split('?')[0]} ${c.token}`), [], 'only the person token reads data');
+});
+
+test('T-593L7b-03: a table the App could read but the person cannot is No access with Request Access for the person, and no App read is made (fail before: App probe)', async () => {
+  const live = { appReads: true, grants: [], policy: '', readMetadata: false };
+  const base = workspaceFor(OWNS, live);
+  const denyPerson = (call) => (/LIMIT 0/.test(String((call.body && call.body.statement) || '')) && call.token === PERSON ? DENIED('main.s.orders') : base(call));
+  const workspace = await fakeWorkspace(denyPerson);
+  let inspire = null;
+  try {
+    inspire = await startInspire({ DATABRICKS_HOST: workspace.url, NOTEBOOK_PATH: '/Shared/inspire/dbx_inspire_ai_agent', ...APP_ENV });
+    const resp = await fetch(`${inspire.url}/api/run/check`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...signedIn },
+      body: JSON.stringify({ params: { '00_business_name': 'Acme', '02_inspire_database': 'main._inspire', '01_uc_metadata': 'main.s.orders' } }) });
+    const data = await resp.json();
+    assert.equal(resp.status, 403, JSON.stringify(data));
+    assert.equal(data.request, 'person');
+    assert.deepEqual(data.unreadable, ['main.s.orders']);
+    assert.ok((data.permissions || []).some((p) => p.principal === PERSON_EMAIL), JSON.stringify(data.permissions));
+    assert.equal(workspace.calls.filter((c) => c.token === SP_TOKEN && READS_OF_DATA(c)).length, 0, 'the App reads no table');
+  } finally {
+    if (inspire) await inspire.stop();
+    await workspace.close();
+  }
+});
+
+test('T-593L7b-04: with no person token the launch check and the launch answer 401 with the sign-in wording and never fall back to the App (fail before: 403 or 200)', async () => {
+  const workspace = await fakeWorkspace(workspaceFor(OWNS, { appReads: true, grants: [], policy: '', readMetadata: false }));
+  let inspire = null;
+  try {
+    inspire = await startInspire({ DATABRICKS_HOST: workspace.url, NOTEBOOK_PATH: '/Shared/inspire/dbx_inspire_ai_agent', ...APP_ENV });
+    for (const route of ['/api/run/check', '/api/run', '/api/inspire/plan/start']) {
+      const resp = await fetch(`${inspire.url}${route}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-forwarded-email': PERSON_EMAIL },
+        body: JSON.stringify({ warehouse_id: 'wh', inspire_database: 'main._inspire', plan: { runs: [{ run_no: 1, name: 'r', tables: ['main.s.orders'] }] },
+          params: { '00_business_name': 'Acme', '02_inspire_database': 'main._inspire', '01_uc_metadata': 'main.s.orders' } }) });
+      const data = await resp.json();
+      assert.equal(resp.status, 401, `${route} ${JSON.stringify(data)}`);
+      assert.match(data.error, /your own sign-in/, route);
+    }
+    assert.equal(workspace.calls.filter((c) => c.token === SP_TOKEN && READS_OF_DATA(c)).length, 0, 'no App read stands in for the person');
+  } finally {
+    if (inspire) await inspire.stop();
+    await workspace.close();
+  }
+});
