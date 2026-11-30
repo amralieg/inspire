@@ -2666,7 +2666,7 @@ function registerImplementRoutes(app, deps) {
     const entries = found.map((r) => ({ kind: 'money', unit: String(r.currency ?? ''), amount: Number(r.stake) })).filter((e) => e.unit && e.amount > 0);
     const basis = found[0] || {};
     // RC6-B-08: a date kept as text where no value parses gives no days: the period scales the sample, never a SQL error or a wrong number.
-    const unscaled = !dateColumn || (textDate && found.length && !(Number(basis.days) > 0));
+    const unscaled = !dateColumn || (found.length && !(Number(basis.days) > 0));
     const read = VY.yearlyOf({ entries, sampled: basis.sampled, eligible: basis.eligible, days: unscaled ? period.days : basis.days, kpi: answers.kpi, rule: money.rule });
     const yearly = read && unscaled ? { ...read, period_days: period.days, period_assumed: period.assumed } : read;
     if (!yearly) throw I.badRequest(`Inspire read a sample of ${table} and found no record that counts toward the value, so it shows no number.`, 422);
@@ -2878,8 +2878,8 @@ function registerImplementRoutes(app, deps) {
           const countSql = VCP.currentCountSql(GP, scopes, { ...plan, table, ...dated });
           population = sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, warehouseId, countSql.sql, countSql.parameters, { rowLimit: 1, byteLimit: GP.PROFILE_BYTE_LIMIT, waitTimeout: '50s' }))[0] || {};
         }
-        // RC6-B-08 / c25_nodate: a date kept as text where no value parses gives no days: the period scales the counts, and the plan says which.
-        if (!period && textDate && population.records !== undefined && !(Number(population.days) > 0)) period = VY.periodOf(req.body?.period_days);
+        // RC6-B-08 / c25_nodate / RC5-BLD-03: a date column (text or not) where no value parses gives no days: the period scales the counts, and the plan says which.
+        if (!period && population.records !== undefined && !(Number(population.days) > 0)) period = VY.periodOf(req.body?.period_days);
         if (period) population = { ...population, days: period.days };
         read = { key: readKey, counted: VCP.groupsFrom(rows, plan, population) };
         return { plan, counted: read.counted };

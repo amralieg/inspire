@@ -5,6 +5,9 @@ const { capabilityText } = require('./apiRefusal');
 
 const TTL_MS = 10 * 60 * 1000;
 const USE = ['CAN_USE', 'CAN_MANAGE', 'IS_OWNER'];
+const MANAGE = ['CAN_MANAGE', 'IS_OWNER'];
+// REQ-597 B1: the Databricks Apps resources page says the user adding a resource needs Can manage on the resource and the app.
+const APP_WAREHOUSE_TEXT = "Inspire's build identity cannot attach the SQL warehouse to the App: an admin gives it Can manage on the warehouse, then Check again.";
 const KINDS_ON_WAREHOUSE = ['app', 'genie_space', 'dashboard', 'alert'];
 const enc = encodeURIComponent;
 
@@ -50,11 +53,15 @@ async function probe({ get, builderId, warehouseId, kinds }) {
     }
   }
   const resource = parts.find((p) => p.ok === false) || parts.find((p) => p.ok === null) || parts[0];
+  const manage = kinds.includes('app') && warehouseId && !builder.unknown && resource.ok === true
+    ? await holds(get, `/api/2.0/permissions/sql/warehouses/${enc(warehouseId)}`, builder, MANAGE, 'the SQL warehouse permissions') : null;
+  const appResource = manage && manage.ok === false
+    ? { ...manage, grant: 'CAN_MANAGE', resource: `SQL warehouse ${warehouseId}`, step: 'Can manage under Permissions on the SQL warehouse', text: APP_WAREHOUSE_TEXT } : resource;
 
   return [
     { kind: 'implement_job', identity: appWho.label, resource: '', ...implement },
-    ...kinds.map((kind) => ({ kind, identity: builder.label, ...resource })),
-  ].map(({ why, ...c }) => ({ ...c, text: c.ok === false ? capabilityText(c) : '' }));
+    ...kinds.map((kind) => ({ kind, identity: builder.label, ...(kind === 'app' ? appResource : resource) })),
+  ].map(({ why, ...c }) => ({ ...c, text: c.ok === false ? c.text || capabilityText(c) : '' }));
 }
 
 // One cached answer per workspace host, builder, warehouse and chosen kinds, for 10 minutes. `get(path)` is a GET with the App's token.

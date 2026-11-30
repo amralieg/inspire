@@ -1716,7 +1716,7 @@ test('capabilities: only the chosen kinds are probed (a spy on the GET calls)', 
 
 test('capabilities: every chosen kind granted leaves nothing failing', async () => {
   await withBuilder(async () => {
-    const { app } = capabilityApp();
+    const { app } = capabilityApp({ warehousePermissions: aclOf(BUILDER_ID, 'CAN_MANAGE') });
     const srv = await listen(app);
     try {
       const got = await call(srv.url, `/api/inspire/implement/preflight?${Q}&${OUT}&${ALL}`);
