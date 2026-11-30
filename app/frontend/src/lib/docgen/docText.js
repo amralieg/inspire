@@ -6,12 +6,14 @@ const TAG_RE = /\[\s*([A-Z_]+)\s*(?::\s*([^\[\]]*?))?\s*\]/g;
 // W4-06: a model's own markers are not for the reader: "[ASSUMPTION ...]" (with or without a colon) and the sentence "... UNKNOWN FROM METADATA." are dropped.
 const MARKER_RE = /\[\s*ASSUMPTION\b[^\[\]]*\]\s*|[^.!?\n]*\bUNKNOWN FROM METADATA\b[^.!?\n]*[.!?]?/g;
 
-// RC3-W4b-02: a "'a.b' schema" phrase is a data location, not business text.
-const SCHEMA_RE = /\s*(?:\b(?:in|from|using|on|of)\s+)?(?:the\s+)?['"`]?\b\w+\.\w+['"`]?\s+(?:schema|catalog|database)\b/gi;
+// RC3-W4b-02: an "'a.b' schema" is a data location, not business text: "using the 'a.b' schema" goes as a phrase, and a sentence still naming one goes whole, like a marker.
+const SCHEMA_AT_RE = /\s*\b(?:in|from|using|on|of|across|within)\s+(?:the\s+)?['"`]?\b\w+\.\w+['"`]?\s+(?:schema|catalog|database)\b/gi;
+const SCHEMA_RE = /[^.!?\n]*['"`]?\b\w+\.\w+['"`]?\s+(?:schema|catalog|database)\b[^.!?\n]*[.!?]?/gi;
 
 export function plainDocText(value) {
   return String(value ?? '')
     .replace(MARKER_RE, '')
+    .replace(SCHEMA_AT_RE, '')
     .replace(SCHEMA_RE, '')
     .replace(TAG_RE, (all, tag, body) => {
       const word = TAG_WORDS[tag];

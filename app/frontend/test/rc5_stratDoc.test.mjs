@@ -47,3 +47,9 @@ test('RC3-W4b-02/03: brief, deck and strategy print no placeholder, table, schem
     assert.match(t, /Saves money\./, kind);
   }
 });
+
+test('RC3-W4b-02: a sentence naming a schema is dropped whole, never left as a fragment', async () => {
+  const { plainDocText } = await import('../src/lib/docgen/docText.js');
+  const out = plainDocText("Bakeries focus on loyal customers. The 'samples.bakehouse' schema suggests a priority around operational data. Waste is the top cost.");
+  assert.equal(out, 'Bakeries focus on loyal customers. Waste is the top cost.');
+});
