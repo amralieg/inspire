@@ -5,7 +5,8 @@
 // Every slide's first shape is named slide:<kind>[:<key>] so the slide sequence can be read back from the file.
 import PptxGenJS from 'pptxgenjs';
 import { purposeParas, domainsListOf, storyPick } from './storyParts.js';
-import { buildAgentModel, agentOutline, DOC_COLORS as C, withDocTheme, DOC_INDEX_COLUMNS, DOC_QUALITY_ORDER, DOC_VALUE_LEFT, DOC_BRAND, qualityColor } from './agentModel.js';
+import { fit } from './docStyles.js';
+import { buildAgentModel, mix, agentOutline, DOC_COLORS as C, withDocTheme, DOC_INDEX_COLUMNS, DOC_QUALITY_ORDER, DOC_VALUE_LEFT, DOC_BRAND, qualityColor } from './agentModel.js';
 
 const W = 13.333;
 const S = { numeral: 60, hero: 44, display: 32, title: 28, card_title: 28, heading: 16, lead: 16, body: 14 }; // C26: titles 28-32, labels 14, body 14-16, hero 40-60; nothing below 14 pt
@@ -28,6 +29,7 @@ const W_ = (t, n) => { // about n words, ending where a sentence or clause ends:
   }
   return out.join(' ');
 };
+const hero = (c) => fit(`#${c}`, [`#${C.hero_a}`, `#${mix(`#${C.hero_a}`, `#${C.hero_c}`, 0.3)}`]).slice(1); // DOC-03: text on the cover and closing ground reads at 4.5:1 on it, whichever design
 const nWords = (t) => String(t ?? '').split(/\s+/).filter(Boolean).length;
 const INDEX_ROWS = 12; // _DOC_PPTX_INDEX_ROWS
 const DECK_ALL = 15; // _DOC_TOP_LIMIT["deck_all"]: up to this many use cases, every one gets its slides
@@ -87,7 +89,7 @@ class Deck {
   }
   wordmark(s, x, y, h, light) {
     this.rect(s, x, y + h / 2 - 0.07, 0.14, 0.14, C.gold, { oval: true });
-    this.text(s, x + 0.22, y, 4.0, h, [[[`${DOC_BRAND.maker} `, { color: light ? C.mint2 : C.muted }], [DOC_BRAND.product, { color: light ? C.white : C.teal, bold: true }]]], { size: S.heading, anchor: 'middle' });
+    this.text(s, x + 0.22, y, 4.0, h, [[[`${DOC_BRAND.maker} `, { color: light ? hero(C.mint2) : C.muted }], [DOC_BRAND.product, { color: light ? C.white : C.teal, bold: true }]]], { size: S.heading, anchor: 'middle' });
   }
   header(s, title) {
     this.text(s, 0.6, 0.4, 12.13, 0.7, title, { size: S.title, color: C.ink, bold: true, anchor: 'middle' });
@@ -153,10 +155,10 @@ function cover(d, m) {
   d.rect(s, 11.05, 1.25, 0.62, 0.62, C.gold, { oval: true, alpha: 0.9 });
   d.wordmark(s, 0.75, 0.45, 0.42, true);
   if (m.logo?.dataUrl) s.addImage({ data: m.logo.dataUrl, x: 10.9, y: 0.4, w: 1.9, h: 0.8, sizing: { type: 'contain', w: 1.9, h: 0.8 }, objectName: 'cover:logo' }); // C28 (REQ-572)
-  d.text(s, 0.75, 1.12, 8.6, 0.32, d.kicker(`${T('doc_catalog_kicker')} · ${d.ltr(m.date)}`), { color: C.mint2, bold: true });
+  d.text(s, 0.75, 1.12, 8.6, 0.32, d.kicker(`${T('doc_catalog_kicker')} · ${d.ltr(m.date)}`), { color: hero(C.mint2), bold: true });
   d.text(s, 0.75, 1.5, 8.3, 1.75, T('pptx_main_title'), { size: S.hero, color: C.white, bold: true });
-  d.text(s, 0.75, 3.35, 8.3, 0.34, T('doc_prepared_for'), { size: S.lead, color: C.mint2 });
-  d.text(s, 0.75, 3.67, 8.3, 0.72, m.businessName, { size: S.display, color: C.gold, bold: true });
+  d.text(s, 0.75, 3.35, 8.3, 0.34, T('doc_prepared_for'), { size: S.lead, color: hero(C.mint2) });
+  d.text(s, 0.75, 3.67, 8.3, 0.72, m.businessName, { size: S.display, color: hero(C.gold), bold: true });
   if (m.mode) {
     const label = `${T('doc_quality_mode')}: ${m.modeLabel}`;
     const w = Math.min(5.5, chipW(label) + 0.3);
@@ -167,9 +169,9 @@ function cover(d, m) {
     const x = 0.75 + i * 2.85;
     d.rect(s, x, 5.15, 2.65, 1.3, C.white, { radius: 0.14, alpha: 0.12 });
     d.text(s, x + 0.2, 5.2, 2.25, 0.7, value, { size: S.display, color: C.white, bold: true, anchor: 'middle' });
-    d.text(s, x + 0.2, 5.9, 2.25, 0.5, label, { color: C.mint2, bold: true });
+    d.text(s, x + 0.2, 5.9, 2.25, 0.5, label, { color: hero(C.mint2), bold: true });
   });
-  d.text(s, 0.75, 6.75, 11.8, 0.32, m.generatedBy, { color: C.mint2 });
+  d.text(s, 0.75, 6.75, 11.8, 0.32, m.generatedBy, { color: hero(C.mint2) });
 }
 
 function contents(d, m) {
@@ -486,10 +488,10 @@ function closing(d, m) {
   const T = m.T;
   const s = d.new('closing', T('doc_closing_title'), { dark: true });
   for (const [x, y, size, alpha] of [[0.15, 3.9, 3.4, 0.08], [0.9, 4.75, 2.6, 0.08], [10.0, 0.15, 3.1, 0.07]]) d.rect(s, x, y, size, size, C.white, { oval: true, alpha });
-  d.text(s, 1.5, 1.6, 10.33, 0.34, d.kicker(T('doc_next_steps')), { color: C.mint2, bold: true, align: 'center' });
+  d.text(s, 1.5, 1.6, 10.33, 0.34, d.kicker(T('doc_next_steps')), { color: hero(C.mint2), bold: true, align: 'center' });
   d.text(s, 1.5, 2.05, 10.33, 1.2, T('doc_closing_title'), { size: S.hero, color: C.white, bold: true, align: 'center' });
-  d.text(s, 1.5, 3.3, 10.33, 0.7, m.businessName, { size: S.title, color: C.gold, bold: true, align: 'center' });
-  d.text(s, 1.5, 4.15, 10.33, 0.4, m.closingSummary, { size: S.lead, color: C.mint, align: 'center' });
+  d.text(s, 1.5, 3.3, 10.33, 0.7, m.businessName, { size: S.title, color: hero(C.gold), bold: true, align: 'center' });
+  d.text(s, 1.5, 4.15, 10.33, 0.4, m.closingSummary, { size: S.lead, color: hero(C.mint), align: 'center' });
   d.wordmark(s, 5.3, 4.95, 0.42, true);
 }
 

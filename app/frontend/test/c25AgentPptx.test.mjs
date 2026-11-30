@@ -184,3 +184,40 @@ test('(f) REQ-593 L5i: the look round 2: a use case with no value says so, the s
     assert.ok(box.h <= 2.0, `${id}: the value box is ${box.h.toFixed(1)} in tall, more than its content needs`);
   }
 });
+
+// DOC-03 (T-DOC-03, T-593-D1-01): the cover and closing text reads at 4.5:1 on its own ground, in every design, Light and Dark.
+const slideXml = async (bytes, kind) => { const zip = await JSZip.loadAsync(bytes); const n = agentPptxSlides(ARGS).findIndex((s) => s.kind === kind) + 1; return zip.file(`ppt/slides/slide${n}.xml`).async('string'); };
+test('(DOC-03) every design x Light/Dark: cover and closing text is 4.5:1 on the slide ground', async () => {
+  const { resolveTheme, contrastRatio } = await import('../src/lib/docgen/docStyles.js');
+  const { DESIGNS } = await import('../src/lib/docgen/designs/model.js');
+  const mixHex = (a, b, w) => [0, 2, 4].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - w) + parseInt(b.slice(i, i + 2), 16) * w).toString(16).padStart(2, '0')).join('');
+  for (const id of Object.keys(DESIGNS)) for (const mode of ['light', 'dark']) {
+    const b = await buildAgentPptx({ ...ARGS, theme: resolveTheme(id, 'databricks', '', mode) });
+    for (const kind of ['cover', 'closing']) {
+      const xml = await slideXml(b, kind);
+      const sps = xml.match(/<p:sp>[\s\S]*?<\/p:sp>/g);
+      const geo = (o) => { const n = (re) => Number(o.match(re)[1]) / 914400; return { x: n(/<a:off x="(-?\d+)"/), y: n(/<a:off x="-?\d+" y="(-?\d+)"/), w: n(/<a:ext cx="(\d+)"/), h: n(/<a:ext cx="\d+" cy="(\d+)"/) }; };
+      const hero = sps.filter((o) => /<a:ext cx="1219\d+" cy="(6858000|3429000)"/.test(o)).map((o) => o.match(/<a:srgbClr val="(\w{6})"/)[1]); // the ground, then the lower half washed with hero_c at 30%
+      const wash = mixHex(hero[0], hero[1], 0.3);
+      const solid = sps.map((o) => ({ ...geo(o), fill: (o.match(/<p:spPr>[\s\S]*?<a:solidFill><a:srgbClr val="(\w{6})"(\/>|><a:alpha)/) || [])[1], alpha: /<a:alpha/.test(o), text: /<a:t>/.test(o) })).filter((r) => r.fill && !r.alpha && !r.text && r.w < 12);
+      for (const o of sps) {
+        const t = [...o.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((x) => x[1]).join(' ').trim(); const col = (o.match(/<a:rPr[^>]*>\s*<a:solidFill><a:srgbClr val="(\w{6})"/) || [])[1];
+        if (!t || !col) continue;
+        const g = geo(o); const cx = g.x + g.w / 2; const cy = g.y + g.h / 2;
+        const under = solid.filter((r) => cx >= r.x && cx <= r.x + r.w && cy >= r.y && cy <= r.y + r.h).pop();
+        const ground = under ? under.fill : (cy < 3.75 ? hero[0] : wash);
+        assert.ok(contrastRatio(`#${col}`, `#${ground}`) >= 4.5, `${id} ${mode} ${kind}: "${t.slice(0, 30)}" ${col} on ${ground} = ${contrastRatio(`#${col}`, `#${ground}`).toFixed(2)}`);
+      }
+    }
+  }
+});
+
+test('(DOC-03) a use case slide: no label box intersects its body box', async () => {
+  const sh = await shapesOf('uc_info', 'AI02-UC02');
+  const texts = sh.filter((s) => s.text && s.w > 0 && s.h > 0);
+  for (const label of ['Solution', 'Benefits']) assert.ok(texts.some((s) => s.text.includes(label)), `${label} is on the slide`);
+  for (let i = 0; i < texts.length; i += 1) for (let j = i + 1; j < texts.length; j += 1) {
+    const a = texts[i]; const b = texts[j];
+    assert.ok(!(a.x < b.x + b.w - 0.01 && b.x < a.x + a.w - 0.01 && a.y < b.y + b.h - 0.01 && b.y < a.y + a.h - 0.01), `"${a.text.slice(0, 20)}" overlaps "${b.text.slice(0, 20)}"`);
+  }
+});
