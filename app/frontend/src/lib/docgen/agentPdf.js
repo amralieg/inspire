@@ -395,8 +395,12 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .uc.roomy table.kv td { padding: 8px 0; font-size: 13.5px; }
 .uc.roomy .sub { font-size: 14.5px; }
 .ucs { display: flex; gap: 8px; margin-top: 10px; }
-.ucs .igbox { flex: 1 1 0; min-width: 0; padding: 10px; gap: 6px; }
-.ucs .igbox h3 { font-size: __F_lead__; }
+.ucs .igbox { flex: 1 1 0; min-width: 0; padding: 8px 10px; gap: 4px; }
+.ucs .igbox h3 { font-size: __F_small__; margin: 0; }
+.ucs .igbox p { margin: 0; }
+.ucs .igbox svg { width: 20px; height: 20px; flex: none; }
+.ucs .igtile { padding: 4px 6px; }
+.ucs .igtile .v { font-size: 16px; }
 .uc.hasig .ucs { margin-top: auto; }
 .uc.hasig .val { margin-top: 12px; }
 .uc.cont.hasig .val { margin-top: auto; }
@@ -644,7 +648,7 @@ function wordsChunks(text, size, width) {
   return out;
 }
 
-function cardPieces(v, m, b) {
+function cardPieces(v, m, b, sn) {
   const T = m.T;
   const textH = (...a) => textHBase(...a) * CARD_CAL; // measured against the browser (tools/measure.mjs): the card model ran about 12% tall
   const kicker = [v.id, v.domain, v.subdomain].filter(Boolean).join(' · ');
@@ -710,21 +714,22 @@ function cardPieces(v, m, b) {
   const val = v.valueFacts.length ? { left: valLeft, right: valRight, render: (l, r) => `<div class="val"><div>${valueBlock(l)}</div><div>${valueBlock(r)}</div></div>`, pad: 26 } : null;
   const foot = v.notebook ? { html: `<div class="foot"><span class="btn">${esc(T('doc_open_notebook'))} ↗</span></div>`, h: 10 + F.label * 1.5 + 10 } : { html: '', h: 0 };
   // C27 (REQ-564): two charts under the head: the lead one shows the kind of result its technique gives, the second its scores or value years.
-  const chartW = Math.floor((CARD_IN - 14) / 2); const chartH = 188;
+  const chartW = Math.floor((CARD_IN - 14) / 2); const chartH = sn === null ? 188 : 140; // the strip takes the height of the charts' legend rows
   const charts = { html: `<div class="ucharts">${chartTypesFor(v).slice(0, 2).map((t) => ucChartSvg(t, v, { w: chartW, h: chartH })).join('')}</div>`, h: chartH + 14 };
   // D3/D9: layout 'infographic' adds the What / Why / Benefit / Value strip of this use case (the helpers of the infographic page), 'standard' leaves it out.
   const sw = (CARD_IN - 3 * 8) / 4;
-  const sTexts = [igField(v, 'solution', 100), igField(v, 'statement', 100), igField(v, 'business_value', 100)];
-  const strip = m.layout === 'standard' ? null : { html: `<div class="ucs" data-ucig="${esc(v.id)}">${[['what', 'target'], ['why', 'compass'], ['benefit', 'badge-check']].map(([k, ic], i) => igBox(b, T, k, ic, sTexts[i])).join('')}`
-    + `${igBox(b, T, 'value', 'dollar-sign', '', igTile(b, 'wallet', v.value.text, T('value_at_stake')))}</div><!--/ucig-->`, h: 22 + 34 + Math.max(60, ...sTexts.map((t) => textH(t, F.small, sw - 28, 1.4))) + 10 };
+  const sTexts = sn === null ? [] : [igField(v, 'solution', sn), igField(v, 'statement', sn), igField(v, 'business_value', sn)].map((t) => (sn ? t : ''));
+  const strip = sn === null ? null : { html: `<div class="ucs" data-ucig="${esc(v.id)}">${[['what', 'target'], ['why', 'compass'], ['benefit', 'badge-check']].map(([k, ic], i) => igBox(b, T, k, ic, sTexts[i])).join('')}`
+    + `${igBox(b, T, 'value', 'dollar-sign', '', igTile(b, '', v.value.text, ''))}</div><!--/ucig-->`, h: 50 + Math.max(...sTexts.map((t) => textH(t, F.small, sw - 36, 1.4)), textH(String(v.value.text).replace(/<[^>]*>/g, ''), 16, sw - 34, 1.1) + 10) + 20 };
   const segs = [top, charts, cols, ...(val ? [val] : []), ...(strip ? [strip] : []), foot];
   const segH = (seg) => (seg.render ? seg.pad + (seg.extra ? seg.extra(seg.right) : 0) + Math.max(seg.left.reduce((a, x) => a + x.h, 0), seg.right.reduce((a, x) => a + x.h, 0)) : seg.h);
   const shell = 38 + 14; // border, padding and the gap below the card
   const total = shell + segs.reduce((a, seg) => a + segH(seg), 0);
   const roomy = total <= ROOM * 0.8;
-  const tight = total > ROOM && total <= ROOM * 1.14; // a card a little over a page is set tighter instead of cut
+  const cap14 = strip ? 1.2 : 1.14;
+  const tight = total > ROOM && total <= ROOM * cap14; // a card a little over a page is set tighter instead of cut
   const article = (inner, cont) => `<article class="uc${v.kind ? ` ${v.kind}` : ''}${cont ? ' cont' : ''}${roomy ? ' roomy' : ''}${tight ? ' tight' : ''}${strip ? ' hasig' : ''}" data-uc="${esc(v.id)}"${cont ? '' : ` id="uc-${esc(v.id)}"`}><div class="main">${inner}</div></article>`;
-  if (total <= ROOM * (tight ? 1.14 : 1)) return [{ html: article(segs.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join(''), false), h: total, grow: true }];
+  if (total <= ROOM * (tight ? cap14 : 1)) return [{ html: article(segs.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join(''), false), h: total, grow: true }];
   // Too tall for one page: pieces of at most a page each, the next ones headed by the id and the title.
   const contHead = { html: `<div class="kick">${b.html(kicker)}</div><h3${b.dir(v.title)}>${b.text(v.title)}</h3>`, h: F.label * 1.5 + textH(v.title, F.card_name, CARD_IN, 1.16, { bold: true }) + 14 };
   const cap = ROOM;
@@ -922,9 +927,16 @@ function sections(m) {
     out.push(...openerPage(d, m, b));
     // REQ-561: a use case with a value is followed by its value story page; the cards before it are cut onto their pages first.
     let pending = [];
-    const flush = () => { if (pending.length) flow(out, 'cards', { blocks: pending, extra: { domain: d.index } }); pending = []; };
+    // D3/D9: the strip fills space the cards leave empty: the longest strip text whose pages are no more than without the strip (shorter texts, then labels only).
+    const flush = () => {
+      if (!pending.length) return;
+      const run = (sn, to) => flow(to, 'cards', { blocks: pending.flatMap((v) => cardPieces(v, m, b, sn)), extra: { domain: d.index } });
+      let sn = m.layout === 'standard' ? null : 0;
+      if (sn !== null) { const base = []; run(null, base); for (const n of [100, 70, 45]) { const t = []; run(n, t); if (t.length <= base.length) { sn = n; break; } } }
+      run(sn, out); pending = [];
+    };
     for (const v of d.useCases) {
-      pending.push(...cardPieces(v, m, b));
+      pending.push(v);
       if (v.value.amount !== null) { flush(); storyPage(out, v, m, b, d.index); }
     }
     flush();
@@ -981,7 +993,7 @@ function sections(m) {
 const igClip = (t, n = 130) => { const x = String(t ?? '').split(/(?<=[.!?\u061F\u3002])\s/)[0].trim(); return x.length > n ? `${x.slice(0, n - 3).replace(/\s+\S*$/, '')}...` : x; };
 const igField = (u, k, n) => igClip(u?.narrative?.find((e) => e[0] === k)?.[2], n);
 const igIco = (name) => `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24">${icon(name, 0, 0, 24, `#${DOC_COLORS.teal.toLowerCase()}`)}</svg>`;
-const igTile = (b, name, v, l) => `<div class="igtile">${igIco(name)}<div><div class="v">${b.html(v)}</div><div class="l">${esc(l)}</div></div></div>`;
+const igTile = (b, name, v, l) => `<div class="igtile">${name ? igIco(name) : ''}<div><div class="v">${b.html(v)}</div>${l ? `<div class="l">${esc(l)}</div>` : ''}</div></div>`;
 const igBox = (b, T, k, name, text, gfx, attr = `data-ig="${k}"`) => `<div class="igbox" ${attr}><div class="ighd">${igIco(name)}<h3>${esc(T(`info_${k}`))}</h3></div>${text ? `<p${b.dir(text)}>${b.text(text)}</p>` : ''}${gfx ? `<div class="iggfx">${gfx}</div>` : ''}</div>`;
 function infographicPage(m, b) {
   const T = m.T; const top = m.top || [];
