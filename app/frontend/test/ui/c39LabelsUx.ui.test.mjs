@@ -125,3 +125,56 @@ test('REQ-585 9: while a Let Inspire Decides launch labels the tables, the wizar
     assert.deepEqual(errors(ui), []);
   } finally { release(); await ui.close(); }
 });
+
+// RC6-WIZ-03: Start Selected Runs Now on the find path shows "n of N tables" while the run plan launches (the launch labels the tables first).
+const CLASSIFY = { partial: false, catalogs: [{ level: 'catalog', name: 'main', fqn: 'main', env: 'prod', kind: 'business', in: true, reason: 'Production business catalog', tables: 2, children: [
+  { level: 'schema', name: 'sales', fqn: 'main.sales', kind: 'business', in: true, reason: 'Business schema', tables: 2, children: [
+    { level: 'table', name: 'orders', fqn: 'main.sales.orders', in: true, reason: 'Business table', tables: 1 },
+    { level: 'table', name: 'invoices', fqn: 'main.sales.invoices', in: true, reason: 'Business table', tables: 1 },
+  ] },
+] }] };
+const IN_TABLES = ['main.sales.orders', 'main.sales.invoices'];
+const IN_TABLES_F = ['main.sales.orders', 'main.sales.invoices'];
+test('RC6-WIZ-03: the find path launch asks for the labelling progress of the session it sends and shows "n of N tables" (must-fail on the base)', async () => {
+  const launches = [];
+  const polls = [];
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  const mount = (app) => {
+    app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'main', schemas: 1, tables: 2 }] }));
+    app.post('/api/inspire/scope/classify', (_req, res) => res.json(CLASSIFY));
+    app.post('/api/relationships', (_req, res) => res.json({ suggestions: [] }));
+    app.post('/api/inspire/domains/propose', (_req, res) => res.json({ domains: [{ name: 'Order', tables: IN_TABLES_F, subdomains: [] }] }));
+    app.get('/api/inspire/labels/progress', (req, res) => { polls.push(String(req.query.session_id || '')); res.json({ session_id: req.query.session_id, done: 3, total: 7, state: 'labelling' }); });
+    app.post('/api/inspire/runplans/launch', async (req, res) => { launches.push(req.body); await held; res.json({ session_id: '9101', runs: [{ session_id: '9101', run_id: 99, status: 'running' }] }); });
+  };
+  const ui = await openUi('choose', EMPTY, '', { mount });
+  try {
+    await ui.page.locator('[data-start-new]').first().click();
+    const dialog = ui.page.getByRole('dialog', { name: WIZ_TITLE });
+    await dialog.locator('[data-wiz-path="discover"]').click();
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-step="kind"] [data-wiz-kind="find"]').click();
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-step="scope"]').getByPlaceholder(BUSINESS).fill('Example Co');
+    for (const id of ['tree', 'links', 'domains', 'runs']) {
+      await next(dialog).click();
+      const step = dialog.locator(`[data-wiz-step="${id === 'runs' ? 'runsPlan' : id}"]`);
+      await step.waitFor({ timeout: 15000 });
+      if (id === 'tree') await step.locator('[data-tree-totals]').waitFor({ timeout: 15000 });
+      if (id === 'domains') await step.locator('[data-domain="Order"]').waitFor({ timeout: 15000 });
+      await until(async () => !/Loading this step/.test(await step.innerText()), `${id} loaded`, 20000);
+    }
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-step="advanced"]').waitFor();
+    await dialog.locator('[data-wiz-start]').click();
+    await until(() => launches.length === 1, 'the launch is pending', 20000);
+    const sent = new Set(launches[0].runs.map((r) => r.plan.session_id));
+    assert.equal(sent.size, 1, 'every run of the launch carries one session id');
+    const [sid] = [...sent];
+    assert.ok(sid && sid !== 'pending', `the wizard names the session before the launch: ${sid}`);
+    await until(async () => /\b3 of 7 tables\b/.test(await dialog.innerText()), 'the wizard shows 3 of 7 tables', 15000);
+    assert.ok(polls.length > 0 && polls.every((id) => id === sid), `polled with the launch's session id: ${polls}`);
+    release();
+  } finally { release(); await ui.close(); }
+});

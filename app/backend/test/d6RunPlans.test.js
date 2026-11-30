@@ -49,8 +49,9 @@ const row = (n, status, extra = {}) => ({ plan_id: `p-${n}`, session_id: SESSION
 
 // ---- the queue, driven by the backend tick with no request in sight -----------------------------------------------------------
 
-function fakeDeps(db, { runStates = {}, failLaunch = new Set() } = {}) {
+function fakeDeps(db, { runStates = {}, failLaunch = new Set(), launchMs = 0 } = {}) {
   const launched = [];
+  const flight = { now: 0, max: 0 };
   const reqFor = [];
   let next = 9000;
   const sqlRows = (statement, parameters = []) => {
@@ -69,6 +70,7 @@ function fakeDeps(db, { runStates = {}, failLaunch = new Set() } = {}) {
       const planLine = String(body.params['08_generation_instructions'] || '').split('\n').find((l) => l.startsWith('- RUN PLAN: ')) || '';
       const id = planLine.replace('- RUN PLAN: ', '');
       launched.push({ id, body });
+      if (launchMs) { flight.now += 1; flight.max = Math.max(flight.max, flight.now); await new Promise((r) => setTimeout(r, launchMs)); flight.now -= 1; }
       if (failLaunch.has(id)) return { status: 500, body: { error: 'nope' } };
       next += 1;
       return { status: 200, body: { run_id: String(next) } };
@@ -77,7 +79,7 @@ function fakeDeps(db, { runStates = {}, failLaunch = new Set() } = {}) {
     cancelRun: async () => ({ ok: true }),
     now: () => new Date('2026-11-28T10:30:00Z'),
   };
-  return { deps, launched, reqFor, runStates };
+  return { deps, launched, reqFor, runStates, flight };
 }
 const load = () => {
   let mod;
@@ -100,6 +102,16 @@ test('T-587-UI-09: a tick starts at most 2 queued runs of a session, in plan ord
   assert.ok(asked.includes(PERSON), 'the launch is made as the owner of the row, through reqFor, not through a browser request');
   await plans.tick(CTX(() => ({ headers: {} })));
   assert.equal(f.launched.length, 2, 'two running: nothing more starts');
+});
+
+test('RC6-DIS-02: the two launches of a session start together, so the run ids exist after one launch time, not the sum (must-fail on the base)', async () => {
+  const db = store([row(1, 'queued'), row(2, 'queued')]);
+  const f = fakeDeps(db, { launchMs: 60 });
+  const t0 = Date.now();
+  await load().createRunPlans(f.deps).tick(CTX(() => ({ headers: {} })));
+  assert.equal(f.flight.max, 2, 'both launches are in flight at once');
+  assert.ok(Date.now() - t0 < 110, `two 60 ms launches took ${Date.now() - t0} ms`);
+  assert.deepEqual(statusOf(db), { 'p-1': 'running', 'p-2': 'running' });
 });
 
 test('T-587-UI-09: a finished run frees its slot and the next queued run starts (must-fail on the base)', async () => {

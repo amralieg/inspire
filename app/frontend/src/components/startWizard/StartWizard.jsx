@@ -14,6 +14,7 @@ import AdvancedStep from './AdvancedStep';
 import MatchUseCasesStep from './MatchUseCasesStep';
 import WizardJoins, { joinText, keptJoins, joinsInScope } from './WizardJoins';
 import { SCOPE_OPS, scopesFromObject } from '../../lib/tableScope';
+import { newSessionId } from '../../lib/runState';
 import { parseApiErrorMessage } from '../../lib/ucPermissionErrors';
 import {
   COMING_TEXT, launchRunsOf, planStartable, DATA_CHOOSE, DATA_FIND, DATA_TEXT, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn,
@@ -227,6 +228,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const [slot, setSlot] = useState(null);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState('');
+  const [findProgress, setFindProgress] = useState(null);
   const api = useRef({});
   const startFn = useRef(null);
   const lpBusiness = useRef('');
@@ -315,6 +317,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const count = useTableCount(apiFetch, settings.warehouseId, last && !findPath && Array.isArray(draft.chosen) ? draft.chosen : []);
 
   const start = async () => {
+    let pollTimer = null;
     setStarting(true);
     setStartError('');
     try {
@@ -327,7 +330,13 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
         const client = await planClient();
         // W7 (RunsPlanStep) writes draft.runPlan.runs[i] { plan, selected }: the ticked plans launch, the unticked ones are deferred.
         const planned = draft.runPlan && Array.isArray(draft.runPlan.runs) ? draft.runPlan.runs : null;
-        const runs = planned ? launchRunsOf(draft.runPlan) : draft.runs || [];
+        // RC6-WIZ-03: the wizard names the session, so it can ask how many tables the launch has labelled while the launch is pending.
+        const sid = newSessionId();
+        const runs = (planned ? launchRunsOf(draft.runPlan) : draft.runs || []).map((run) => ({ ...run, plan: { ...run.plan, session_id: sid } }));
+        const poll = () => apiFetch(`/api/inspire/labels/progress?session_id=${encodeURIComponent(sid)}`, { raise: false })
+          .then((got) => { if (got && got.total > 0) setFindProgress({ done: got.done, total: got.total }); }).catch(() => {});
+        poll();
+        pollTimer = setInterval(poll, 1000);
         const r = await client.launchPlan(runs, {
           joins: draft.joins, removedLinks: draft.removed_links, params: p, businessName: draft.businessName, path: draft.path, catalogs: draft.scopeCatalogs, useCases: draft.useCases, tree: draft.tree, domains: draft.domains,
           profileId: api.current.profileId || draft.profileId, inspireDatabase: p['02_inspire_database'], warehouseId: settings.warehouseId,
@@ -341,6 +350,8 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
     } catch (err) {
       setStartError(parseApiErrorMessage(err.message));
     } finally {
+      clearInterval(pollTimer);
+      setFindProgress(null);
       setStarting(false);
     }
   };
@@ -374,13 +385,14 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   })();
   const error = startError || lp.launchError;
   const busy = starting || lp.launching;
+  const progress = findProgress || lp.labelProgress;
   const startable = Boolean(draft.businessName) && count !== 0 && (findPath ? !draft.runPlan || planStartable(draft.runPlan) : lp.hasData);
 
   const footer = (
     <>
       {error && <PlainMessage text={error} role="alert" data-wiz-error="" className="me-auto text-xs text-error-fg" />}
       {busy && (
-        <span data-wiz-label-progress="" role="status" className="text-xs text-text-secondary">{lp.labelProgress?.total > 0 && lp.labelProgress.done < lp.labelProgress.total ? `Labelling tables: ${lp.labelProgress.done} of ${lp.labelProgress.total} tables` : 'Creating the run. This can take up to a minute.'}</span>
+        <span data-wiz-label-progress="" role="status" className="text-xs text-text-secondary">{progress?.total > 0 && progress.done < progress.total ? `Labelling tables: ${progress.done} of ${progress.total} tables` : 'Creating the run. This can take up to a minute.'}</span>
       )}
       <Button variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
       {index > 0 && <Button variant="secondary" onClick={() => setIndex((i) => Math.max(0, i - 1))} disabled={busy}>Back</Button>}
