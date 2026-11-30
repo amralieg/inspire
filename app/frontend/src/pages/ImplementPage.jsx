@@ -1295,12 +1295,14 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
     }
     const sent = vibes;
     keepCollected([]);
+    // RC6-VIB-01: the submit answer can take about a minute, so the dialog closes on the click; a refused submit brings it back with its error.
+    setFeatures(null);
     if (!(await submitChecked(rebuildSpec(latest, vibes, builtOn, previous)))) {
       keepCollected(sent);
+      setFeatures((prev) => prev || { at: 1, seed: null });
       return;
     }
     setPrevious('');
-    setFeatures(null);
   };
 
   const detailsBody = (id) => {

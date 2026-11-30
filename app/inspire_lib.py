@@ -34391,10 +34391,13 @@ def implement_app_mark_protected(files: dict, protected: dict, blocked=()) -> di
 
 def implement_app_mark_sources(files: dict, read_tables, skip=()) -> dict:
     # SEC-01 W6: the App settings list every source table the pages read (never the result table), so the shell can check the viewer reads them.
-    sources = sorted({str(t) for t in read_tables or () if t and t not in (skip or ())})
-    if not sources or IMPLEMENT_APP_SETTINGS_FILE not in files:
+    if IMPLEMENT_APP_SETTINGS_FILE not in files:
         return files
     settings = json.loads(files[IMPLEMENT_APP_SETTINGS_FILE])
+    # RC6-APP-01: a page that reads only its own result table still names the scope tables, so the viewer gate does not refuse every route.
+    sources = sorted({str(t) for t in [*(read_tables or ()), *(s.get("table") for s in settings.get("scope_sources") or [])] if t and t not in (skip or ())})
+    if not sources:
+        return files
     settings["sources"] = sources
     return dict(files, **{IMPLEMENT_APP_SETTINGS_FILE: json.dumps(settings, indent=2)})
 
