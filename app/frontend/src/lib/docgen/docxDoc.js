@@ -5,7 +5,7 @@ import JSZip from 'jszip';
 import { moneyText } from '../valueWizard.js';
 import { LB, withLabels } from './docLabels.js';
 import { extraParts, partLines } from './docModel.js';
-import { DOC_COLORS as K, qualityColor, AGENT_EN } from './agentModel.js';
+import { DOC_COLORS as K, qualityColor, AGENT_EN, agentText, valueView } from './agentModel.js';
 import { chartTypesFor, ucChartSvg, portfolioChartSvg } from './designs/ucCharts.js';
 import { execSummaryParas, purposeParas, domainsListOf, storyPick } from './storyParts.js';
 
@@ -111,7 +111,7 @@ export async function buildDocx(m, theme = {}, { chartPng, views } = {}) {
     gap(80);
   };
   const split = (n) => Array.from({ length: n }, (_, i) => Math.floor(W / n) + (i === n - 1 ? W % n : 0));
-  const story = (u) => has(m, 'value_story') && u.value?.story && u.value.story !== 'Story not approved yet' ? u.value.story : '';
+  const T = (k, v) => LB(agentText(null, k, v));
   const band = (text, fill, { size = 40, pageBreak = false, style = 'Heading1', edge = K.gold, before = 0 } = {}) => body.push(paraXml(run(text, { bold: true, color: 'FFFFFF', size }), { style, pageBreak, shade: fill, edge, flat: true, before, after: 160, keepNext: true }));
 
   // Domains in the order they first appear, each with its use cases.
@@ -181,8 +181,7 @@ export async function buildDocx(m, theme = {}, { chartPng, views } = {}) {
         if (chips.length) tiles(chips, { bigSize: u.quality && chips.length > 3 ? 36 : 40, pad: 70 });
         if (u.value) {
           const runs = run(LB('{0} a year').replace('{0}', u.value.text), { bold: true, color: DARK, size: 32 }) + (u.value.verb ? run(`   ${u.value.verb}`, { color: GREY }) : '');
-          body.push(paraXml(runs, { shade: K.sand, edge: K.gold, after: story(u) ? 0 : 160, before: 60 }));
-          if (story(u)) body.push(paraXml(run(story(u)), { shade: K.sand, edge: K.gold, after: 160 }));
+          body.push(paraXml(runs, { shade: K.sand, edge: K.gold, after: 160, before: 60 }));
         }
         // C29: the words follow the two charts on the same page (no forced page break), so a use case page is full, not half empty.
         picture(`${u.id}|0`, `${u.name}: ${(ucTypes.get(u.id) || [])[0] || 'chart'}`); picture(`${u.id}|1`, `${u.name}: ${(ucTypes.get(u.id) || [])[1] || 'chart'}`, true);
@@ -192,6 +191,13 @@ export async function buildDocx(m, theme = {}, { chartPng, views } = {}) {
           const facts = [['Sponsor', u.sponsor], ['Beneficiary', u.beneficiary], ['Technique', u.technique]].filter(([, v]) => v).map(([l, v]) => [LB(l), v])
             .concat(extraParts(u).map(([l, items]) => [LB(l), partLines(items)]));
           if (facts.length) table(facts, [2600, W - 2600], { head: false, labelCol: true });
+        }
+        if (has(m, 'value_story') && u.value) { // the PDF's value story (agentModel.valueView): basis, note, story and how the value is worked out
+          const vv = valueView(u.value, T);
+          para(T('value_story'), { style: 'Heading2' });
+          [[T('value_basis'), vv.basis], [T('value_note'), vv.note]].filter(([, t]) => t).forEach(([k, t]) => para(`${k}: ${t}`));
+          if (vv.story) para(vv.story);
+          vv.factors.forEach((f) => para(`${f.name} ${f.share}%${f.formula ? `: ${f.formula}` : ''}`));
         }
         if (has(m, 'value_projection') && u.value && u.value.yearly.length) {
           para(LB('Three-year projection'), { style: 'Heading2' });

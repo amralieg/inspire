@@ -115,6 +115,17 @@ test('(e) Word: body text at least 11pt, a Heading 1 and a page break per use ca
   assert.ok(tables >= a.useCases.length, `${tables} tables for ${a.useCases.length} use cases`);
 });
 
+test('RC5-DOC-05: the Word file has a Value story section per use case with the PDF story fields (basis, note, story, factors)', async () => {
+  const a = argsOf(3);
+  const xml = flat(await (await JSZip.loadAsync(await buildDocx(docModelOf(a), theme))).file('word/document.xml').async('string'));
+  const valued = buildAgentModel(a).ranked.filter((u) => u.value.amount !== null);
+  assert.equal(valued.length, 2);
+  assert.equal(xml.split('Value story').length - 1, valued.length, 'one Value story heading per valued use case');
+  for (const u of valued) {
+    for (const t of [u.value.basis, u.value.story, ...u.value.factors.map((f) => `${f.name} ${f.share}%`), ...u.value.factors.map((f) => f.formula)]) assert.ok(xml.includes(t), `the Word file lacks "${t}"`);
+  }
+});
+
 test('(f) the document model names the business domain, not the subdomain', () => {
   const a = argsOf(3);
   const m = docModelOf(a);
