@@ -113,3 +113,21 @@ def test_c_cross_domain_rows_are_true_and_every_other_row_is_false(agent_ns, fun
     flags = {r["id"]: r["cross_domain"] for r in _written(agent_ns, spark)}
     assert flags == {"UC-1": True, "UC-2": True, "UC-3": False}
     assert all(isinstance(v, bool) for v in flags.values())
+
+
+def test_d_a_planned_run_writes_its_merged_rows_under_its_own_ai_number(agent_ns, functions_stub):
+    """RC6-GEN-01: the replaceWhere of a planned run holds only ids of its AI number, so a merged row keeps no batch id."""
+    backend = agent_ns["InspireScanMemoryBackend"]()
+    cls = agent_ns["DatabricksInspire"]
+    spark = FakeSpark()
+    run1, run2 = _run(agent_ns, backend, "plan-A", FakeSpark()), _run(agent_ns, backend, "plan-B", spark)
+    run2.run_plan = {"plan_id": "plan-B", "session_id": str(SESSION), "order": 2}
+    run1._tracking_replace_session(cls._register_scan_ledger(run1, [_uc("AI-P1_1-U1", "Reduce churn by early outreach")]))
+    batch = [_uc("AI-P1_2-U8", "reduce  churn by early outreach!"), _uc("AI-P1_2-U2", "Forecast weekly demand", tables="c.s.d", kpi="Demand")]
+    kept = cls._register_scan_ledger(run2, batch)
+    assert [u["No"] for u in kept] == ["AI-P1_2-U2"]
+    kept = run2._number_by_domain(kept)
+    run2._tracking_replace_session(kept)
+    table = {r["id"]: r for r in _written(agent_ns, spark)}
+    assert len(table) == 2 and all(i.startswith("AI02-UC") for i in table), sorted(table)
+    assert sorted(i for i, r in table.items() if r["merged_into"]) == ["AI02-UC02"]
