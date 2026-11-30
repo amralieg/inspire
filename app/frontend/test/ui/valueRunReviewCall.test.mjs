@@ -32,8 +32,8 @@ test('a run with nothing done does not ask for a review, and a failing review do
   assert.equal(rows[0].state, 'done');
 });
 
-test('the build-next money text caps at 20M+ through the one helper', async () => {
+test('the build-next money text shows the real amount', async () => {
   const { moneyText } = await import('../../src/lib/buildNext.js');
-  assert.equal(moneyText({ currency: 'USD', amount: 25000000 }), '$20M+');
+  assert.equal(moneyText({ currency: 'USD', amount: 25000000 }), 'USD 25M');
   assert.equal(moneyText({ currency: 'USD', amount: 1500000 }), 'USD 1.5M');
 });

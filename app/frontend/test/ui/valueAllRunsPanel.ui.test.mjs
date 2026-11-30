@@ -1,4 +1,4 @@
-// REQ-480 (FX-75): the all-runs panel shows totals only, and any amount of 20M or more reads "20M+".
+// REQ-480 (FX-75): the all-runs panel shows totals only, and a large amount reads in full.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
@@ -29,13 +29,12 @@ const REPLY = { runs: [
 ], all: value(2e6, 3e6), cap: 20 };
 const html = (props = {}) => bundle.renderToStaticMarkup(bundle.createElement(bundle.AllRunsValuePanel, { reply: { ...REPLY, ...props } }));
 
-test('25,000,000 renders as $20M+, and smaller amounts are unchanged', () => {
-  assert.equal(bundle.moneyText('USD', 25000000), '$20M+');
-  assert.equal(bundle.moneyText('USD', 20000000), '$20M+');
-  assert.notEqual(bundle.moneyText('USD', 19000000), '$20M+');
+test('25,000,000 renders as the real amount, no cap', () => {
+  assert.equal(bundle.moneyText('USD', 25000000), '$25M');
+  assert.equal(bundle.moneyText('USD', 20000000), '$20M');
   const big = value(25e6, 0);
-  assert.match(html({ all: big, runs: [{ session_id: '1', name: 'Big', ...big, run_value: big }] }), /\$20M\+/);
-  assert.doesNotMatch(html({ all: big, runs: [{ session_id: '1', name: 'Big', ...big, run_value: big }] }), /\$25M/);
+  assert.match(html({ all: big, runs: [{ session_id: '1', name: 'Big', ...big, run_value: big }] }), /\$25M/);
+  assert.doesNotMatch(html({ all: big, runs: [{ session_id: '1', name: 'Big', ...big, run_value: big }] }), /20M\+/);
 });
 
 test('the all-runs panel has no By run bar or legend', () => {

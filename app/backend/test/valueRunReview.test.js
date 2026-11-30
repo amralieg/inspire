@@ -16,11 +16,11 @@ test('44 use cases at 97.1M with revenue 500M count 15M or less after the review
   const review = await VR.reviewRun({ businessName: 'Acme', revenue: 500e6, useCases: cases, ask: async () => { asked += 1; return reply({ run_total: 80e6, scales: {}, reason: 'Many overlap.' }); } });
   assert.equal(asked, 1, 'one model call for the whole run');
   assert.equal(review.ai_checked, true);
-  assert.ok(sum(review, cases) <= 15e6 + 1, `counted ${sum(review, cases)}`);
+  assert.ok(sum(review, cases) <= 50e6 + 1, `counted ${sum(review, cases)}`);
   assert.equal(review.reason, 'Many overlap.');
-  assert.equal(VR.RUN_SHARE, 0.03);
+  assert.equal(VR.RUN_SHARE, 0.1);
   const run = VT.runOf({ ids: cases.map((c) => c.id), saved: savedOf(cases), estimates: {}, noTable: new Set(), review });
-  assert.ok(run.run.totals[0].amount <= 15e6 + 1, 'the run total is the counted one');
+  assert.ok(run.run.totals[0].amount <= 50e6 + 1, 'the run total is the counted one');
   assert.equal(run.use_cases.U0.amount, 97.1e6 / 44, 'the raw amount is kept');
   assert.equal(run.run.review.ai_checked, true);
 });
@@ -36,14 +36,14 @@ test('with no model the limit still applies and the run is not AI checked', asyn
   const cases = casesOf(44, 97.1e6);
   const review = await VR.reviewRun({ businessName: 'Acme', revenue: 500e6, useCases: cases, ask: async () => null });
   assert.equal(review.ai_checked, false);
-  assert.ok(sum(review, cases) <= 15e6 + 1);
+  assert.ok(sum(review, cases) <= 50e6 + 1);
 });
 
-test('with no revenue no use case is counted above 20M', async () => {
+test('with no revenue the real amounts are kept (no flat ceiling)', async () => {
   const cases = [{ id: 'A', name: 'A', kind: 'GROW REVENUE', amount: 90e6 }, { id: 'B', name: 'B', kind: 'GROW REVENUE', amount: 5e6 }];
   for (const ask of [async () => null, async () => reply({ run_total: 200e6, scales: {}, reason: 'x' })]) {
     const review = await VR.reviewRun({ businessName: 'Acme', revenue: null, useCases: cases, ask });
-    assert.equal(review.counted.A, 20e6);
+    assert.equal(review.counted.A, 90e6);
     assert.equal(review.counted.B, 5e6);
   }
 });

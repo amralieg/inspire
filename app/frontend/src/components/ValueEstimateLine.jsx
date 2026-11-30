@@ -1,10 +1,7 @@
 import { valueEstimateOf } from '../lib/v130UseCase';
-import { moneyText } from './ValueBox';
-import { VALUE_DISPLAY_CAP } from '../lib/valueLedger';
 
 // REQ-078: the rule-based estimate from /api/inspire/value/estimates. Measured money is never shown as an estimate.
-// REQ-480: 20M or more reads "20M+" through the one money helper; below it the full number stays.
-const amountText = (n, currency) => (Number(n) >= VALUE_DISPLAY_CAP ? moneyText(currency, n) : `${Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 })} ${currency}`);
+const amountText = (n, currency) => `${Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 })} ${currency}`;
 
 function RuleEstimateLine({ estimate, className, onSetRule, oneLine = false }) {
   const base = `text-xs leading-snug text-text-secondary ${oneLine ? 'truncate' : ''} ${className}`;
