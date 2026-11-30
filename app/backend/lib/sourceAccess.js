@@ -80,6 +80,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
 
   // REQ-418: what the App's service principal can read of the tables, and which of them carry a row filter or column mask. Every read is the
   // App's own; a person's grants are never asked. The person's sign-in is used only to run a grant (grantSourceAccess, appReads).
+  // REQ-593: `scope.probeOnly` makes the App's token run the LIMIT 0 probes alone: no policy read is made with it.
   // REQ-408: `scope.wholeCatalogs` are the catalogs the run picked whole; the offer's dialog asks at catalog level for them.
   async function sourceAccess(req, warehouseId, tables, job = 'build', scope = {}) {
     const app = await appTokenOf(req);
@@ -94,7 +95,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
           const reason = I.tableAccessReason(table, err && err.message);
           return reason ? { table, reason, error: String(err.message || '').slice(0, 300) } : null;
         }))),
-      Promise.all(tables.map((t) => abacRead(req, reader, t))),
+      Promise.all(tables.map((t) => (scope.probeOnly ? { unreadable: false, policied: false } : abacRead(req, reader, t)))),
     ]);
     const lost = probes.filter(Boolean);
     const policyLost = tables.filter((_t, i) => reads[i].unreadable);
