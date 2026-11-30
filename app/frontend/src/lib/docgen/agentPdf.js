@@ -368,8 +368,8 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .uc.tight .stake .money { font-size: 32px; }
 .uc.tight .stake .why { margin-top: 3px; line-height: 1.35; }
 .uc.tighter .blk p, .uc.tighter .blk ul { font-size: 13.4px; line-height: 1.3; } .uc.tighter .blk { margin-bottom: 4px; } .uc.tighter .blk h5 { margin-bottom: 1px; } .uc.tighter .blk li { margin-bottom: 1px; line-height: 1.3; } .uc.tighter table.kv td { padding: 1px 0; font-size: 13.4px; }
-.uc.tighter .stake { padding: 8px 14px; } .uc.tighter .stake .money { font-size: 28px; } .uc.tighter .stake .why { font-size: 13.4px; line-height: 1.3; margin-top: 2px; } .uc.tighter .foot { padding-top: 0; }
-.uc.tighter .sub { margin-top: 2px; } .uc.tighter .cols { margin: 0 0 2px; } .uc.tighter .ucharts { margin-bottom: 4px; } .uc.tighter .ribbons { margin-bottom: 6px; } .uc.tighter .how .hf { font-size: 13.4px; line-height: 1.3; }
+.uc.tighter .stake { padding: 6px 14px; } .uc.tighter .val { margin-top: 2px; padding-top: 4px; } .uc.tighter .pcard { margin-top: 2px; } .uc.tighter .stake .money { font-size: 28px; } .uc.tighter .stake .why { font-size: 13.4px; line-height: 1.3; margin-top: 2px; } .uc.tighter .foot { padding-top: 0; }
+.uc.tighter .sub { margin-top: 2px; } .uc.tighter .cols { margin: 0 0 2px; } .uc.tighter .how .hf { font-size: 13.4px; line-height: 1.3; }
 .uc.tight .val { margin-top: 4px; padding-top: 6px; } .uc.tight .val .blk { margin-bottom: 4px; }
 .uc.tight .pcard { margin-top: 4px; padding: 5px 12px; } .uc.tight table.proj th, .uc.tight table.proj td { padding: 1px 8px; } .uc.tight .how .hf { margin-bottom: 3px; }
 .uc.tight .ucharts { margin-bottom: 6px; }
