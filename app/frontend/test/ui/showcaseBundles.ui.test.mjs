@@ -347,6 +347,31 @@ test('with more than one demo, the demo bar lists them and switches to the use c
   }
 });
 
+test('RC6-DEM-01: Build of the NYC Taxi and TPC-DS demos shows each use case the value Review shows, never "Set a money rule"', async () => {
+  const ui = await openDemoApp(SHOWCASE_DIR);
+  const { page } = ui;
+  try {
+    const settle = apiWatch(page);
+    page.on('response', async (r) => { if (process.env.C18DBG && /value\/(totals|estimates)/.test(r.url())) console.log('RESP', r.status(), r.url().slice(-90), (await r.text().catch(()=>'')).slice(0,80)); });
+    await openShowcase(page);
+    const pick = demoBar(page).getByRole('combobox', { name: 'Choose a demo' });
+    for (const id of ['nyctaxi', 'tpcds-retail']) {
+      await pick.selectOption(id);
+      await cardsOf(page).first().waitFor({ timeout: 60000 });
+      await tabButton(page, 'implement').click();
+      await page.getByRole('heading', { name: 'Build', exact: true }).waitFor();
+      await settle();
+      const text = await page.locator('main').innerText();
+      assert.ok(!text.includes('Set a money rule to see the value at stake'), `${id} Build asks for a money rule although Review values it`);
+      assert.ok(/a year \(/.test(text), `${id} Build shows the yearly value of its use cases`);
+      await tabButton(page, 'choose').click();
+      await pick.selectOption(id).catch(() => null);
+    }
+  } finally {
+    await ui.close();
+  }
+});
+
 test('with one demo the demo bar offers no list to pick from', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inspire-demo-one-'));
   fs.copyFileSync(path.join(SHOWCASE_DIR, FILES[0]), path.join(dir, FILES[0]));

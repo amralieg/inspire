@@ -429,7 +429,8 @@ export default function ImplementPage({ settings, sessionId, focusId = null, foc
   }).toString(), [settings.inspireDatabase, settings.warehouseId, sessionId]);
   // REQ-078: each card reads its rule estimate here, the same route Review and Build next read. A measured figure is never replaced.
   // A showcase or demo run makes no workspace call: its read is skipped, as ChoosePage and ResultsPage skip theirs.
-  const estimates = useValueRead(apiFetch, `/api/inspire/value/estimates?${qBase}`, refreshKey);
+  // RC6-DEM-01: the demo cannot set a rule, so it reads no estimates; its rows show the value totals Review reads.
+  const estimates = useValueRead(apiFetch, readOnly ? '' : `/api/inspire/value/estimates?${qBase}`, refreshKey);
   // FX-39b (W16 D27): the value totals are what Review's card and Build next read; the list and the detail show that amount first.
   const totals = useValueRead(apiFetch, `/api/inspire/value/totals?${qBase}`, refreshKey);
   const valued = totals?.use_cases || null;
