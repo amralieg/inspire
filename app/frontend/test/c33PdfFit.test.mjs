@@ -147,7 +147,7 @@ test('REQ-593 D3 D13 D14: the PDF has an infographic page (What, Why we do it, B
   const pages = agentPdf.agentPdfPages(ARGS);
   const ig = pages.filter((p) => p.kind === 'infographic');
   assert.equal(ig.length, 1, 'one infographic page by default');
-  assert.equal(pages.at(-1).kind, 'infographic', 'appended last');
+  assert.equal(pages.at(-2).kind, 'infographic', 'comes before the closing page (RC2-W4-04 spec sync: was appended last)');
   const svg = ig[0].svg;
   for (const k of IG_PARTS) assert.match(svg, new RegExp(`data-ig="${k}"`), `part ${k}`);
   for (const label of ['Problem/Opportunity', 'Solution', 'Benefits', 'Value']) assert.ok(svg.includes(`>${label}<`), `label ${label}`);
@@ -161,7 +161,7 @@ test('REQ-593 D3 D13 D14: the PDF has an infographic page (What, Why we do it, B
   assert.ok(/data-ig="value"[\s\S]*?Not calculated yet/.test(svg), 'no value: "Not calculated yet"');
   const off = agentPdf.agentPdfPages({ ...ARGS, includeInfographic: false });
   assert.equal(off.filter((p) => p.kind === 'infographic').length, 0, 'switched off');
-  assert.equal(agentPdf.agentPdfPages({ ...ARGS, includeInfographic: true }).at(-1).kind, 'infographic');
+  assert.equal(agentPdf.agentPdfPages({ ...ARGS, includeInfographic: true }).at(-2).kind, 'infographic');
 });
 
 // REQ-593 D12: in the browser, boxes in one row share top and height, boxes in one column share left and width (infographic boxes and every stat tile row).
@@ -226,4 +226,74 @@ test('REQ-593 L5g: each infographic box is filled evenly (no gap over 28 px betw
     }));
     for (const x of gaps) { assert.ok(x.above <= 28, `${x.k}: ${x.above}px empty above the graphic`); assert.ok(x.below <= 28, `${x.k}: ${x.below}px empty under the graphic`); }
   } finally { await browser.close(); }
+});
+
+// RC2-W4-02/03/04/06 (rc.2 run feedback 03): a REAL run writes far longer texts than the recorded demo (Solution and Benefits of 900 to 1100 characters,
+// a Priority alignment of 800 with a model marker in it). The page held none of it: text ran over the footer, the Value part never showed.
+// The fixture is generic: two use cases with the lengths of the real run (taken from its xlsx), no business names.
+const LONG = (s, n) => Array.from({ length: n }, (_, i) => s.replace('#', String(i + 1))).join(' ');
+const longUc = (id, domain, name, extra = {}) => ({
+  No: id, Name: name, usecase: name, 'Business Domain': domain, Subdomain: 'Analysis', type: 'Opportunity', 'Analytics Technique': 'Decomposition',
+  Statement: `Teams cannot attribute period-over-period ${'totalPrice'} changes to price, volume, or mix shifts, making it impossible to assign accountability.`,
+  Solution: LONG('Step # splits the period into two equal parts, then computes each effect from unit price, quantity and product, joined to the location table to add context such as name and size.', 5),
+  'Business Value': LONG('Benefit # gives the manager a structured bridge that separates how much of the change came from price movement, from quantity shifts and from mix, which replaces guesswork with a quantified decomposition.', 5),
+  Beneficiary: 'Finance Manager', Sponsor: 'Chief Financial Officer',
+  'Business Priority Alignment': "[ASSUMPTION inferred from the business name 'Acme Retail' only, not evidenced by the metadata] Near-term priorities likely include: understanding sales performance across locations using the transactions data, analyzing customer demographics and purchasing patterns from the customers table, evaluating location-level profitability and operational consistency via the locations table, and establishing baseline analytics and reporting capabilities to inform operational and strategic decisions. Specific named priorities are UNKNOWN FROM METADATA.",
+  'Strategic Goals Alignment': 'Enable Data-Driven Decisions, Increase Revenue', 'Tables Involved': 'main.s.orders, main.s.customers',
+  Quality: 'Ultra High', 'Quality Score': 4.5, 'Inspire Score': 8.9, elite_score: 8.1, bob_score: 8.4, Priority: 8.7, Value: 4.3, Feasibility: 4.4,
+  use_case_kind: 'forecast', kind_label: 'Forecast', kind_family_label: 'Predict', serving_summary: 'A weekly bridge per location', method_summary: 'Decomposition of the change into price, volume and mix effects',
+  KPIs: [{ name: 'Total Revenue', direction: 'increase', unit: 'currency' }, { name: 'Average Unit Price', direction: 'maintain', unit: 'currency' }],
+  'Expected Key Results': [{ statement: 'Deliver a variance driver bridge per location each reporting period from the current value to a target set once the current value is measured within a time frame the sponsor sets' }],
+  notebook_path: `/Workspace/out/${id}.ipynb`, ...extra,
+});
+const LONG_ARGS = { businessName: 'Acme Retail', language: 'English', date: '2026-11-30', foundations: [], summary: ['Acme sells through stores.'],
+  useCases: [longUc('N01-U01', 'Finance', 'Decompose Revenue Variance by Driver'), longUc('N02-U01', 'Customer', 'Find Duplicate Customer Records', { 'Business Priority Alignment': 'Increase Revenue' })],
+  values: { 'N01-U01': { amount: 326841, currency: 'USD', status: 'calculated', verb: 'CUT COST', story: 'Acting on revenue variance returns about 0.3M a year once it runs every week.',
+    yearly: [1, 2, 3].map((y) => ({ year: y, low: 100000 * y, likely: 130000 * y, high: 160000 * y })), factors: [{ name: 'Margin kept', share: 0.6, formula: 'a x b' }, { name: 'Cost avoided', share: 0.4, formula: 'c x d' }] } } };
+const flatText = (svg) => svg.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/\s+/g, ' ');
+
+test('RC2-W4-02 W4-03: a use case with the long texts of a real run keeps every word inside the page (or on a next page), shows a Value part, and every page is 55% filled', { timeout: 300000 }, async () => {
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 794, height: 1123 } });
+    const pages = agentPdf.agentPdfPages(LONG_ARGS);
+    const mine = pages.filter((p) => /<article[^>]*data-uc="AI01-UC01"|data-uc="AI01-UC01"/.test(p.svg));
+    assert.ok(mine.length >= 1, 'the long use case has page(s)');
+    const alltext = mine.map((p) => flatText(p.svg)).join(' ');
+    for (const w of ['Step 5 splits', 'Benefit 5 gives', 'Deliver a variance driver bridge']) assert.ok(alltext.includes(w), `"${w}" is printed whole`);
+    assert.ok(mine.some((p) => />\s*Value\s*<\/h5>/.test(p.svg)), 'a Value heading');
+    assert.ok(mine.some((p) => /Acting on revenue variance returns/.test(p.svg)), 'the value text');
+    const none = pages.filter((p) => /data-uc="AI02-UC01"/.test(p.svg)).map((p) => p.svg).join('');
+    assert.match(none, />\s*Value\s*<\/h5>[\s\S]*?Value not calculated yet/, 'a use case with no value says so under its Value heading');
+    const bad = [];
+    for (const [i, p] of pages.entries()) {
+      await page.setContent(`<html><body style="margin:0">${p.svg}</body></html>`);
+      await page.evaluate(() => { const d = document.querySelector('foreignObject').firstElementChild; document.body.innerHTML = ''; document.body.appendChild(d); });
+      const r = await page.evaluate(() => {
+        const ct = document.querySelector('.content'); const cb = ct.getBoundingClientRect();
+        let low = cb.top; let over = 0;
+        for (const e of ct.querySelectorAll('*:not(svg *):not(svg)')) { const b = e.getBoundingClientRect(); if (!b.height) continue; low = Math.max(low, b.bottom); if (b.bottom > cb.bottom + 1) over += 1; }
+        const card = document.querySelector('.content .uc'); const clipped = card ? card.scrollHeight > card.clientHeight + 2 : false;
+        return { fill: (low - cb.top) / cb.height, over, clipped, bleed: document.querySelector('.ap').classList.contains('bleed'), over2: ct.scrollHeight > ct.clientHeight + 2 };
+      });
+      if (r.bleed) continue;
+      if (r.fill < 0.55) bad.push(`p${i + 1} ${p.kind} fill ${Math.round(r.fill * 100)}%`);
+      if (r.over || r.clipped || r.over2) bad.push(`p${i + 1} ${p.kind} overflows`);
+    }
+    assert.deepEqual(bad, []);
+  } finally { await browser.close(); }
+});
+
+test('RC2-W4-04: the At a glance page comes before the closing page (the PPTX order)', () => {
+  const kinds = agentPdf.agentPdfPages(LONG_ARGS).map((p) => p.kind);
+  assert.ok(kinds.indexOf('infographic') > 0 && kinds.indexOf('infographic') < kinds.indexOf('closing'), kinds.join(','));
+  assert.equal(kinds.at(-1), 'closing');
+});
+
+test('RC2-W4-06: no model marker prints in the PDF', () => {
+  const t = agentPdf.agentPdfPages(LONG_ARGS).map((p) => flatText(p.svg)).join(' ');
+  assert.doesNotMatch(t, /ASSUMPTION|UNKNOWN FROM METADATA|\[ESTIMATE/);
+  assert.doesNotMatch(t, /totalPrice/);
+  assert.match(t, /total price/);
 });

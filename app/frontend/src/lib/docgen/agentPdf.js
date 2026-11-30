@@ -339,7 +339,7 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .uc table.kv td { padding: 4px 0; line-height: 1.4; }
 .uc table.kv td.k { width: 40%; font-size: __F_small__; }
 .uc .stake { margin-top: auto; background: #__C_ice__; border-radius: 12px; border-__S__: 4px solid #__C_gold__; padding: 12px 16px; }
-.uc .stake h5 { margin-bottom: 2px; }
+.uc .stake h5 { margin-bottom: 2px; } .uc .stake .hd { display: flex; gap: 8px; align-items: baseline; margin-bottom: 2px; } .uc .stake .hd h5 { margin: 0; } .uc .stake .hd span { font-size: __F_small__; line-height: 1; color: #__C_muted__; }
 .uc .stake .money { font-family: __DISPLAY__; font-size: __F_card_title__; font-weight: 700; color: #__C_teal_dark__; line-height: 1.12; }
 .uc .stake .money.none { font-family: __BODY__; font-size: __F_small__; color: #__C_muted__; }
 .uc .stake .why { font-size: __F_small__; color: #__C_body__; margin-top: 6px; line-height: 1.45; }
@@ -350,9 +350,11 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .uc .blk li { margin: 0 0 3px; line-height: 1.45; color: #__C_body2__; }
 .uc .foot { margin-top: auto; padding-top: 10px; }
 .uc .val { margin-top: auto; }
+.uc.cont .val { margin-top: 10px; }
 .uc .cols { margin-bottom: 8px; }
 .ribbons { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .ribbons .ribbon { margin: 0; padding: 5px 12px; line-height: 18px; flex: 0 1 auto; }
+.ap .spread { display: flex; flex-direction: column; } .ap .spread > :last-child { margin-top: auto; }
 .uc.roomy .blk p { font-size: 15px; line-height: 1.55; }
 .uc.roomy .blk { margin-bottom: 22px; }
 .uc.roomy .blk li { font-size: 13.5px; }
@@ -496,6 +498,7 @@ export function linesOf(text, size, width, { bold = false, upper = false, spacin
 const textHBase = (text, size, width, lh = 1.5, o) => linesOf(text, size, width, o) * size * lh;
 const textH = textHBase;
 const CARD_CAL = 0.84;
+const SQUEEZE = 1.5; // the card height by the model above which the tight styles do not fit it on one page (measured: 1.75 of the model took 1.34 pages; every card up to 1.6 fits)
 
 // ---- the shared pieces of the agent sheet (_pdf_wordmark, heading, stats_table, _pdf_index_table) ----
 // C28 (REQ-572): the person's logo, a data URL image (PNG, SVG or JPEG) on the cover; the page needs no network for it.
@@ -613,7 +616,7 @@ function cardPage(v, m, b) {
   const top = { html: headHtml + metricsHtml + (ribbons.length ? `<div class="ribbons">${ribbons.map((r) => r.html).join('')}</div>` : ''), h: headH + metricsH + rw };
   // The narrative (left) and the facts panel with the value at stake (right): one item per block, long texts cut into sentence chunks.
   const left = v.narrative.map(([, label, value]) => ({
-    html: `<div class="blk"><h5>${esc(label)}</h5><p${b.dir(value)}>${b.text(value)}</p></div>`, h: h5H + textH(value, F.body, COL) + 14,
+    html: `<div class="blk"><h5>${esc(label)}</h5><p${b.dir(value)}>${b.text(value)}</p></div>`, h: h5H + textH(value, F.body, COL) + 14, label, value,
   }));
   const strat = v.valueFacts.find((f) => f[0] === 'strategy'); // the Strategy section: serves goal, priorities, measured by
   if (strat) left.push({ html: `<div class="blk"><h5>${esc(strat[1])}</h5>${strat[2].map((t) => `<p${b.dir(t)}>${b.text(t)}</p>`).join('')}</div>`, h: h5H + strat[2].reduce((a, t) => a + textH(t, F.body, COL), 0) + 14 });
@@ -626,7 +629,7 @@ function cardPage(v, m, b) {
   const why = s.amount === null ? '' : [[T('value_basis'), s.basis], s.note ? [T('value_note'), s.note] : null, s.story ? [T('value_story'), s.story] : null].filter(Boolean);
   const whyW = RCOL - 34;
   right.push({
-    html: `<div class="stake"><h5>${esc(T('value_at_stake'))}</h5><div class="money${s.amount === null ? ' none' : ''}">${b.html(s.text)}</div>`
+    html: `<div class="stake"><div class="hd"><h5>${esc(T('value_kicker'))}</h5><span>${esc(T('value_at_stake'))}</span></div><div class="money${s.amount === null ? ' none' : ''}">${b.html(s.text)}</div>`
       + `${why ? why.map(([k, t]) => `<div class="why"><b>${esc(k)}</b>: ${b.html(t)}</div>`).join('') : ''}</div>`,
     h: 36 + h5H + (s.amount === null ? F.small * 1.5 : F.card_title * 1.15) + (why ? why.reduce((a, [k, t]) => a + 6 + textH(`${k}: ${t}`, F.small, whyW), 0) : 0),
   });
@@ -661,11 +664,34 @@ function cardPage(v, m, b) {
   const segH = (seg) => (seg.render ? seg.pad + (seg.extra ? seg.extra(seg.right) : 0) + Math.max(seg.left.reduce((a, x) => a + x.h, 0), seg.right.reduce((a, x) => a + x.h, 0)) : seg.h);
   const segs = [top, charts, cols, ...(val ? [val] : []), { html: projHtml, h: projH }, foot];
   const total = 38 + 14 + segs.reduce((a, seg) => a + segH(seg), 0); // border, padding and the gap below the card
+  const article = (list, n, first) => `<article class="uc${v.kind ? ` ${v.kind}` : ''}${n}" data-uc="${esc(v.id)}"${first ? ` id="uc-${esc(v.id)}"` : ''}><div class="main">${list.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join('')}</div></article>`;
+  if (total > ROOM * SQUEEZE) { // T-DOC-09: a card the tight styles cannot fit goes on over as many pages as it needs, cut between items (long texts between sentences), never at the page's end
+    const chunk = (it) => {
+      if (!it.label || it.h <= ROOM * 0.25) return [it];
+      const parts = String(it.value).split(/(?<=[.!?\u061F\u3002])\s+/).filter(Boolean);
+      return parts.map((t, k) => ({ html: `<div class="blk">${k ? '' : `<h5>${esc(it.label)}</h5>`}<p${b.dir(t)}>${b.text(t)}</p></div>`, h: (k ? 0 : h5H) + textH(t, F.body, COL) + (k === parts.length - 1 ? 14 : 0) }));
+    };
+    const cont = { html: `<div class="kick">${b.html(`${kicker} · ${v.title}`)}</div>`, h: F.label * 1.5 + 12 };
+    const cap = Math.min(ROOM - 52, (total / Math.ceil(total / ROOM)) * 1.08 + 40); const pagesOf = [[top, charts]]; let rem = cap - top.h - charts.h; // the pages are filled evenly, no stub at the end
+    const fresh = () => { pagesOf.push([cont]); rem = cap - cont.h; };
+    for (const seg of segs.slice(2)) {
+      if (!seg.render) { if (seg.h && seg.h > rem && pagesOf.at(-1).length > 1) fresh(); if (seg.h) { pagesOf.at(-1).push(seg); rem -= seg.h; } continue; }
+      let L = seg === cols ? left.flatMap(chunk) : seg.left.slice(); let R = seg.right.slice();
+      while (L.length || R.length) {
+        const room = rem - seg.pad - (seg.extra ? seg.extra(R) : 0);
+        const take = (list) => { let u = 0; const got = []; while (list.length && (u + list[0].h <= room || (!got.length && pagesOf.at(-1).length <= 1))) { u += list[0].h; got.push(list.shift()); } return got; };
+        const l = take(L); const r = take(R);
+        if (!l.length && !r.length) { fresh(); continue; }
+        const part = { ...seg, left: l, right: r }; pagesOf.at(-1).push(part); rem -= segH(part);
+        if (L.length || R.length) fresh();
+      }
+    }
+    return pagesOf.map((list, k) => ({ html: article(list, k ? ' cont' : '', k === 0), h: ROOM, grow: true }));
+  }
   const roomy = total <= ROOM * 0.8;
-  const tight = total > ROOM * 0.94; const tighter = total > ROOM * 1.0;
+  const tight = total > ROOM * 0.94; const tighter = total > ROOM;
   if (tighter && v.notebook && ribbons.length) { top.html = `${top.html.slice(0, -6)}<span class="btn nb">${esc(T('doc_open_notebook'))} ↗</span></div>`; segs[segs.length - 1] = { html: '', h: 0 }; } // a long page puts the notebook button in the ribbon row
-  const article = `<article class="uc${v.kind ? ` ${v.kind}` : ''}${roomy ? ' roomy' : ''}${tight ? ' tight' : ''}${tighter ? ' tighter' : ''}" data-uc="${esc(v.id)}" id="uc-${esc(v.id)}"><div class="main">${segs.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join('')}</div></article>`;
-  return { html: article, h: ROOM, grow: true };
+  return { html: article(segs, `${roomy ? ' roomy' : ''}${tight ? ' tight' : ''}${tighter ? ' tighter' : ''}`, true), h: ROOM, grow: true };
 }
 
 // ---- the sections, in the order of _catalog_pdf_html, plus the value page after the last domain ----
@@ -793,7 +819,7 @@ function sections(m) {
   for (const d of m.domains) {
     out.push(...openerPage(d, m, b));
     // REQ-593g: one page per use case, its id in the kicker.
-    flow(out, 'cards', { blocks: d.useCases.map((v) => cardPage(v, m, b)), extra: { domain: d.index } });
+    flow(out, 'cards', { blocks: d.useCases.flatMap((v) => [cardPage(v, m, b)].flat()), extra: { domain: d.index } });
   }
   valuePages(out, m, b);
   // Index
@@ -834,11 +860,11 @@ function sections(m) {
   // Disclaimer: each item is a block, so a long list goes on over pages.
   const items = m.disclaimer.map((x, i) => ({ html: `<div class="card disc"><div class="item"><span class="k">${i + 1}</span>${esc(x)}</div></div>`, h: 26 + 22 + textH(x, F.lead, CW - 28 - 44, 1.55) }));
   flow(out, 'disclaimer', { head: heading('disclaimer', DOC_BRAND.wordmark, m.disclaimerTitle), extra: { section: 'disclaimer', sand: true }, blocks: items });
+  if (m.includeInfographic) out.push(infographicPage(m, b)); // the At a glance page comes before the closing page, as in the PPTX
   // Closing
   out.push({ kind: 'closing', bleed: true, room: H, used: 700, parts: [`<section class="closing">${artSvg('rings')}<div class="in"><div class="kick">${esc(T('doc_next_steps'))}</div>`
     + `<h2>${esc(T('doc_closing_title'))}</h2><div class="gold">${b.html(m.businessName)}</div><div class="sum">${b.text(m.closingSummary)}</div>${wordmark('light big')}`
     + `<div class="meta">${b.html(m.generatedBy)}</div></div></section>`] });
-  if (m.includeInfographic) out.push(infographicPage(m, b));
   return out;
 }
 
@@ -1003,6 +1029,8 @@ function pagesIn(m) {
     if (!p.bleed && !p.grow && !['domain', 'cards'].includes(p.kind) && p.used < ROOM * 0.9) {
       const z = Math.min(ZOOM_MAX, Math.sqrt((ROOM * 0.94) / Math.max(p.used, 1)));
       page = `<div class="zoomed" style="zoom:${z.toFixed(3)}">${body}</div>`; usedNow = Math.min(ROOM, p.used * z * z);
+      // A page that is still short (a catalog of a few use cases) spreads its blocks over the page, the last at the foot, so no page is left more than a third empty.
+      if (usedNow < ROOM * 0.7) { page = `<div class="spread" style="zoom:${z.toFixed(3)};height:${Math.floor(ROOM / z)}px">${body}</div>`; usedNow = ROOM; }
     }
     const hdr = p.bleed || p.noHeader ? '' : `<div class="hdr">${wordmark()}<span${bidiFor(m).dir(m.businessName)}>${esc(m.businessName)}</span></div>`;
     const ftr = p.bleed ? '' : `<div class="ftr"><span${bidiFor(m).dir(m.generatedBy)}>${esc(m.generatedBy)}</span><span class="pno">${pageNo(i + 1)}</span></div>`;
