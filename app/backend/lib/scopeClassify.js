@@ -55,8 +55,8 @@ function parseSchemas(reply, items) {
 
 const ENV_WORD = { p: 'prod', d: 'dev' };
 const KIND_WORD = { b: 'business', t: 'technical' };
-function catalogVerdict(v) {
-  if (v && v.env === 'd') return { in: false, reason: 'Dev, test or sandbox catalog', env: 'dev', kind: KIND_WORD[v.kind] || null };
+function catalogVerdict(v, picked) {
+  if (v && v.env === 'd') return { in: !!picked, reason: picked ? 'Picked by you' : 'Dev, test or sandbox catalog', env: 'dev', kind: KIND_WORD[v.kind] || null };
   if (v && v.kind === 't') return { in: false, reason: 'Technical catalog (platform, logs or system)', env: ENV_WORD[v.env] || null, kind: 'technical' };
   if (v && v.env === 'p' && v.kind === 'b') return { in: true, reason: 'Production business catalog', env: 'prod', kind: 'business' };
   return { in: true, reason: UNSURE, unsure: true, env: v ? ENV_WORD[v.env] || null : null, kind: v ? KIND_WORD[v.kind] || null : null };
@@ -123,7 +123,7 @@ async function classifyScope(deps, { catalogs: only = [], budgetMs = DEFAULT_BUD
   const catVerdicts = l1.reply != null ? parseCatalogs(l1.reply, cats) : {};
   const nodes = cats.map((c) => {
     const d = data[c.name];
-    const verdict = l1.late ? { in: true, reason: PENDING, pending: true, env: null, kind: null } : catalogVerdict(catVerdicts[c.name]);
+    const verdict = l1.late ? { in: true, reason: PENDING, pending: true, env: null, kind: null } : catalogVerdict(catVerdicts[c.name], wanted.has(c.name));
     const schemas = d.schemas.map((s) => ({
       level: 'schema', name: s.name, fqn: `${c.name}.${s.name}`, in: false, reason: '', tables: (d.tables[s.name] || []).length, comment: s.comment,
       children: (d.tables[s.name] || []).map((t) => ({ level: 'table', name: t.name, fqn: `${c.name}.${s.name}.${t.name}`, in: false, reason: '', tables: 1, comment: t.comment })),
