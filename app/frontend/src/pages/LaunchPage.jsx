@@ -1005,10 +1005,11 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const wizHasData = Boolean(params['01_uc_metadata']);
   const wizProfile = loadedProfile ? loadedProfile.profile_id : '';
   const wizOnState = wiz?.onState;
+  const wizTableScope = launchTableScopeText(tableScopes, scope, dataFilterLabel.on ? (dataFilterLabel.text ?? groupLabelOf(filterValuesOf(tableScopes, scopeTables))) : ''); // RC6-DIS-01: what Review lists
   useEffect(() => {
     wizOnState?.({ business: wizBusiness, hasData: wizHasData, profileId: wizProfile, launching, launchError, labelProgress,
-      summary: { quality: params['05_use_cases_quality'], discovery: params['03_discovery_type'], scope: params['01_uc_metadata'], goals: [params['06_business_domains'] && `Domains: ${params['06_business_domains']}`, params['07_business_priorities'] && `Priorities: ${params['07_business_priorities']}`, params['08_generation_instructions'] && 'Instructions set'].filter(Boolean).join('; ') }, tables: scopeTables });
-  }, [wizOnState, scopeTables, wizBusiness, wizHasData, wizProfile, launching, launchError, labelProgress, params['05_use_cases_quality'], params['03_discovery_type'], params['01_uc_metadata'], params['06_business_domains'], params['07_business_priorities'], params['08_generation_instructions']]);
+      summary: { tableScope: wizTableScope, quality: params['05_use_cases_quality'], discovery: params['03_discovery_type'], scope: params['01_uc_metadata'], goals: [params['06_business_domains'] && `Domains: ${params['06_business_domains']}`, params['07_business_priorities'] && `Priorities: ${params['07_business_priorities']}`, params['08_generation_instructions'] && 'Instructions set'].filter(Boolean).join('; ') }, tables: scopeTables });
+  }, [wizOnState, wizTableScope, scopeTables, wizBusiness, wizHasData, wizProfile, launching, launchError, labelProgress, params['05_use_cases_quality'], params['03_discovery_type'], params['01_uc_metadata'], params['06_business_domains'], params['07_business_priorities'], params['08_generation_instructions']]);
 
   // Get Started asks to save the settings as a profile. A loaded profile whose settings are unchanged runs without asking.
   const handleLaunch = () => {
