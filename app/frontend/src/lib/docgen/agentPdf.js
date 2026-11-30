@@ -17,7 +17,7 @@ import { domLayout } from './pdfLayout.js';
 const AGENT_PDF_CSS = `
 * { box-sizing: border-box; }
 .ap { font-family: __BODY__; color: #__C_ink__; font-size: __F_body__; line-height: 1.5; }
-
+p, li, td { -webkit-font-smoothing: none; } /* T-593 c27: body text in solid ink, no grey edge shades: at 200 DPI it reads as sharp and its page PNG is ~30% smaller */
 * { border-spacing: 0; }
 h1, h2, h3, h4, h5 { font-family: __DISPLAY__; font-weight: 700; line-height: 1.16; margin: 0; }
 p { margin: 0 0 7px; }
@@ -1012,7 +1012,7 @@ function infographicPage(m, b) {
   const vd = m.value.byDomain.filter((d) => d.amount > 0).sort((a, c) => c.amount - a.amount).slice(0, 4);
   const hasValue = m.value.total.amount > 0;
   const body = box('why', 'compass', why, `<div class="igtiles">${tile('gauge', m.headline[3][0], m.headline[3][1])}</div>${bars(m.qualityRows.slice(0, 4).map(([, n, l]) => [l, n, String(n)]))}`)
-    + box('what', 'target', field(top[0], 'statement'), `<div class="igtiles">${tile('layers', m.headline[0][0], m.headline[0][1])}${tile('compass', m.headline[1][0], m.headline[1][1])}</div>${bars(m.domains.slice(0, 4).map((d) => [d.name, d.useCases.length, String(d.useCases.length)]))}`)
+    + box('what', 'target', field(top[0], 'solution'), `<div class="igtiles">${tile('layers', m.headline[0][0], m.headline[0][1])}${tile('compass', m.headline[1][0], m.headline[1][1])}</div>${bars(m.domains.slice(0, 4).map((d) => [d.name, d.useCases.length, String(d.useCases.length)]))}`)
     + box('benefit', 'badge-check', '', `<div class="igtiles">${tile('trending-up', m.headline[2][0], m.headline[2][1])}</div><div class="igflow">${steps.map(([, t], i) => `<div class="igstep"><b>${i + 1}</b><span${b.dir(t)}>${b.text(t)}</span></div>`).join('')}</div>`)
     + box('value', 'dollar-sign', `${m.value.nWith} / ${m.total}`, `<div class="igtiles">${tile('wallet', hasValue ? m.value.total.text : T('info_not_calc'), T('value_total'))}</div>${bars(vd.map((d) => [d.name, d.amount, d.text]))}`);
   const hd = heading('value', T('info_title'), `${T('info_why')} \u00B7 ${T('info_what')} \u00B7 ${T('info_benefit')} \u00B7 ${T('info_value')}`);

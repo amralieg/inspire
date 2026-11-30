@@ -314,7 +314,7 @@ function useCaseView(uc, d, ctx) {
     if (finite(value) === null) continue;
     metrics.push([key, T(key), scoreText(value, scale, T)]);
   }
-  const narrative = [['statement', T('statement'), d.statement || missing], ['solution', T('solution'), d.solution || missing], ['business_value', T('business_value'), d.businessValue || missing]];
+  const narrative = [['statement', T('info_why'), d.statement || missing], ['solution', T('info_what'), d.solution || missing], ['business_value', T('info_benefit'), d.businessValue || missing]];
   const facts = [
     ['sponsor', T('sponsor'), d.sponsor || missing], ['beneficiary', T('beneficiary'), d.beneficiary || missing],
     ['business_priority_alignment', T('business_priority_alignment'), d.priorityAlignment || missing],

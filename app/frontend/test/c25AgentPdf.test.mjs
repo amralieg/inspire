@@ -16,7 +16,7 @@ import { moneyText } from '../src/lib/valueWizard.js';
 // ENGLISH_TRANSLATIONS 19551-19889.
 const OLD_UC_CARD_LABELS = [
   // _USE_CASE_VIEW_TEXT (narrative blocks)
-  'Statement', 'Solution', 'Business Value',
+  'Problem/Opportunity', 'Solution', 'Benefits',
   // _USE_CASE_VIEW_FACTS, plus data_filters, kind and key_measure_note inserted by _use_case_view
   'Sponsor', 'Beneficiary', 'Business Priority Alignment', 'Strategic Goals Alignment', 'Analytics Technique', 'Type',
   'Use Case Kind', 'Key measure', // REQ-561: Tables Involved, Data Foundations and Data Filters are technical and no longer on the card
