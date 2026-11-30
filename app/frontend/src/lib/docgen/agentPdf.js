@@ -17,7 +17,7 @@ import { domLayout } from './pdfLayout.js';
 const AGENT_PDF_CSS = `
 * { box-sizing: border-box; }
 .ap { font-family: __BODY__; color: #__C_ink__; font-size: __F_body__; line-height: 1.5; }
-
+p, li, td { -webkit-font-smoothing: none; } /* T-593 c27: body text in solid ink, no grey edge shades: at 200 DPI it reads as sharp and its page PNG is ~30% smaller */
 * { border-spacing: 0; }
 h1, h2, h3, h4, h5 { font-family: __DISPLAY__; font-weight: 700; line-height: 1.16; margin: 0; }
 p { margin: 0 0 7px; }
