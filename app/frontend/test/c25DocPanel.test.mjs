@@ -123,12 +123,12 @@ test('(c) PPTX: the use case slides carry every business section exactly once an
   assert.ok(mine.some((s) => s.kind === 'uc_info'), 'the infographic slide');
   for (const l of ['Problem/Opportunity', 'Solution', 'Benefits', 'Value']) assert.ok(mine[0].text.includes(l), `the infographic carries "${l}"`);
   checkNoTechnical(slides.filter((s) => ucKinds.has(s.kind)).map((s) => s.text).join(' '), 'the PPTX use case slides');
-  const story = mine.filter((s) => s.kind === 'uc_story');
-  assert.equal(story.length, 1, 'one story slide');
-  assert.equal(story[0].i, Math.max(...mine.filter((s) => s.kind !== 'uc_story').map((s) => s.i)) + 1, 'the story slide follows the use case slides');
+  const story = mine.filter((s) => s.kind === 'uc_info'); // REQ-593g: one slide per use case carries the value story (no uc_story slide)
+  assert.equal(mine.length, 1, 'one slide per use case');
   for (const t of [...STORY_TEXT.filter((x) => !x.includes('×')), ]) assert.ok(story[0].text.includes(t), `the story slide carries "${t}"`); // REQ-593 D4: the projection is the slide's bar chart (likely only), the table is on the PDF; the factor calculation lines are on the PDF story page only
   for (const t of ['Value story', 'Basis']) assert.ok(story[0].text.toLowerCase().includes(t.toLowerCase()), `the story slide carries "${t}"`);
-  assert.ok(!slides.some((s) => s.kind === 'uc_story' && s.key === 'P01-U02'), 'no value, no story slide');
+  assert.ok(!slides.some((s) => s.kind === 'uc_story'), 'no story slide'); // REQ-593g
+  assert.ok(!slides.some((s) => s.key === 'P01-U02' && /Value story/i.test(s.text) && /Basis/.test(s.text)), 'no value, no value story');
 });
 
 for (const style of ['original', 'midnight']) {
