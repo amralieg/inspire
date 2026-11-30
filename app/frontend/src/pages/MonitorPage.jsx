@@ -22,7 +22,9 @@ import {
 import ChoiceList from '../components/ChoiceList';
 import { copyText } from '../lib/clipboard';
 import { COPIED_SEND_TEXT } from '../lib/plainText';
-import { requestHeaders, responseError } from '../lib/apiClient';
+import { makeApiPostJson, makeApiPutJson, requestHeaders, responseError } from '../lib/apiClient';
+import { useAutoValue } from '../lib/valueBulkRun';
+import { useCalculatedValues } from '../lib/calculatedValue';
 import StopRunControl from '../components/StopRunControl';
 import RunLogPanel from '../components/RunLogPanel';
 import RunStepper from '../components/RunStepper';
@@ -323,8 +325,9 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   };
   const elapsed = elapsedMs ? formatDuration(elapsedMs) : null;
 
+  const liveRaw = useMemo(() => liveUseCasesOf(steps), [steps]);
   useEffect(() => {
-    setLiveUseCases(liveUseCasesOf(steps).map((uc) => ({
+    setLiveUseCases(liveRaw.map((uc) => ({
       name: uc.Name || '',
       label: nameOfUseCase(uc),
       domain: uc['Business Domain'] || '',
@@ -332,7 +335,12 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
       quality: uc.Quality || '',
       id: displayId(uc.No || ''),
     })));
-  }, [steps]);
+  }, [liveRaw]);
+  // REQ-593 C4 B4: a use case that lands while the run streams gets its value on arrival, the same as on Results.
+  const apiPostJson = useMemo(() => makeApiPostJson({ token, databricksHost, showcase }), [token, databricksHost, showcase]);
+  const apiPutJson = useMemo(() => makeApiPutJson({ token, databricksHost, showcase }), [token, databricksHost, showcase]);
+  const calculated = useCalculatedValues({ apiFetch: showcase ? null : apiFetch, apiPostJson, apiPutJson, inspireDatabase, warehouseId, sessionId: session?.session_id || sessionId });
+  useAutoValue({ useCases: liveRaw, calculated, apiPostJson, apiPutJson, showcase, inspireDb: inspireDatabase, warehouseId, sessionId: session?.session_id || sessionId });
 
   // Group steps by stage, applying filters
   const { stages, stageNames, filteredCount, totalCount, statusCounts } = useMemo(() => {

@@ -68,6 +68,12 @@ export function mountScopeRoutes(app) {
   });
 }
 
+const ESTIMATE_ANSWERS = { drivers: { risk_avoided: { on: true, inputs: { reduction_pct: 60 } } }, calculated: false, plan: PLAN };
+const ESTIMATES = Object.fromEntries(['N01-U01', 'N01-U02', 'N01-U03', 'N01-U04', 'N02-U01', 'N02-U02', 'N09-U09'].map((id) =>
+  [id, { version: 1, answers: ESTIMATE_ANSWERS, yearly: fakeYearly({ plan: PLAN, answers: ESTIMATE_ANSWERS }) }]));
+
+export const withEstimates = (answers = {}) => ({ ...ESTIMATES, ...answers });
+
 export function mountWizard({ plans = [], previews = [], puts = [], posts = [], saved = null, history = [], planReply = null, previewDelay = 0, putReply = null } = {}) {
   return (app) => {
     mountScopeRoutes(app);
@@ -75,7 +81,8 @@ export function mountWizard({ plans = [], previews = [], puts = [], posts = [], 
     app.get('/api/showcase', (_req, res) => res.json({}));
     app.get('/api/inspire/value', (_req, res) => res.json({ use_cases: {}, run: { at_stake: [], saved: [], mvps_measured: 0 } }));
     app.get('/api/inspire/value/yearly', (_req, res) => res.json({ use_cases: {} }));
-    app.get('/api/inspire/value/answers', (_req, res) => res.json({ answers: saved ? { 'N01-U01': saved } : {} }));
+    // REQ-593 B4: a use case that lands gets its value on arrival, so every fixture use case already has a saved estimate (calculated false); the wizard opens from its value box.
+    app.get('/api/inspire/value/answers', (_req, res) => res.json({ answers: withEstimates(saved ? { 'N01-U01': saved } : {}) }));
     app.get('/api/inspire/value/answers/history', (_req, res) => res.json({ history }));
     app.post('/api/inspire/value/case-plan', (req, res) => {
       plans.push(req.body);
@@ -106,8 +113,10 @@ export async function openCard(mount) {
   return { ui, card, page: ui.page };
 }
 export const openWizard = async (page, card) => {
-  await card.locator('[data-value-calculate]').waitFor({ timeout: 15000 });
-  await card.locator('[data-value-calculate]').click();
+  // REQ-593 B4: a fresh use case already holds a saved estimate, so the wizard opens from the value box's edit button (the placeholder only shows after a failed auto run).
+  const opener = card.locator('[data-value-edit], [data-value-calculate]').first();
+  await opener.waitFor({ timeout: 15000 });
+  await opener.click();
   const dialog = page.getByRole('dialog', { name: /^Calculating Value at Stake for / });
   await dialog.waitFor();
   return dialog;

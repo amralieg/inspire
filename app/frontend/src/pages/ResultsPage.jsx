@@ -111,7 +111,7 @@ import { boxModel } from '../components/ValueBox';
 import ValueBulkPanel, { ValueBulkBar, ValueBulkProgress } from '../components/ValueBulkPanel';
 import GenerateDocsPanel, { DocsRunProgress } from '../components/GenerateDocsPanel';
 import { useDocsRun } from '../lib/docsRun.jsx';
-import { useValueBulkRun } from '../lib/valueBulkRun';
+import { useAutoValue, useValueBulkRun } from '../lib/valueBulkRun';
 import { SKIP_CALCULATED, SKIP_NO_TABLE, isCalculated, valueWorker } from '../lib/valueBulk';
 import { saveAnswers, tableOfUseCase, useCalculatedValues } from '../lib/calculatedValue';
 import { kindFilterLabel, kindFilterOptions, matchesKindFilter } from '../lib/useCaseKind';
@@ -681,6 +681,7 @@ export default function ResultsPage({
   }, [bulkHere, calculated.absorb]); // eslint-disable-line react-hooks/exhaustive-deps
   // REQ-464: the use cases of the run that are being worked on now; their value boxes glow.
   const bulkWorking = useMemo(() => new Set((bulkHere?.rows || []).filter((r) => r.state === 'working').map((r) => r.id)), [bulkHere]);
+  useAutoValue({ useCases: builtUseCases, calculated, apiPostJson, apiPutJson, showcase, inspireDb, warehouseId, sessionId: selectedSessionId });
   const { hide: hideBulk } = bulkRun;
   useEffect(() => () => hideBulk(), [hideBulk]);
   const scrollToCard = useCallback((id) => {
