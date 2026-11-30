@@ -41,7 +41,7 @@ export default function RunTables({ rows, label, rowAttr, actions }) {
               <tr key={r.name} {...{ [rowAttr]: r.name }}>
                 <td className="px-3 py-1.5 text-text-primary">{r.name}</td>
                 <td className="px-3 py-1.5 text-text-secondary">{r.comment}</td>
-                <td className="px-3 py-1.5"><div className="flex items-center gap-2">{actions(r)}</div></td>
+                <td className="px-3 py-1.5"><div className="flex flex-wrap items-center gap-2">{actions(r)}</div></td>
               </tr>
             ))}
             {!shown.length && <tr><td colSpan={3} className="px-3 py-2 text-text-secondary">No tables.</td></tr>}
