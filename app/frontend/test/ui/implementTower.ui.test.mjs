@@ -1809,3 +1809,25 @@ test('the stop confirm is a modal at 1024x700: Escape cancels it with nothing se
     await ui.close();
   }
 });
+
+// RC6-VIB-01: the submit answer can take about a minute; the dialog closes on the click, not on the answer.
+test('Rebuild closes the Vibe/Add/Remove Features dialog on the click while the server is still answering', async () => {
+  const ui = await openTower();
+  const { page, made } = ui;
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  await page.route('**/api/inspire/implement/submit', async (route) => { await held; await route.continue(); });
+  try {
+    await openFeatures(page);
+    await mvpBox(page).fill('Answer in Arabic');
+    await addVibes(page).click();
+    await rebuildButton(page).click();
+    await dialog(page).waitFor({ state: 'detached', timeout: 5000 });
+    release();
+    await until(() => made.jobs.length === 1, 'the build after the answer');
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    release();
+    await ui.close();
+  }
+});

@@ -49,7 +49,7 @@ test('Copy steps copies the steps only: the Share step and the CLI line, never a
 
 // REQ-597-A9/A10, RC5-SEC-01: the heading names the App by its name, never its id; the grants group by grantee and schema.
 import { groupGrants } from '../src/lib/permissionBus.js';
-import { viewerRows } from '../src/lib/implementWizard.js';
+import { viewerRows, tableRows, appReadsName } from '../src/lib/implementWizard.js';
 
 const UUID = '37572bbd-9a36-4dc7-afe0-916aaf41041e';
 const sel = (t) => `GRANT SELECT ON TABLE \`c\`.\`s\`.\`${t}\` TO \`${UUID}\``;
@@ -74,4 +74,15 @@ test('SEC-01: 2 tables give one USE CATALOG, one USE SCHEMA and one line per tab
 test('SEC-01: SELECT on the schema shows once for the schema, with no per-table lines', () => {
   const got = groupGrants(['GRANT USE SCHEMA ON SCHEMA `c`.`s` TO `x`', 'GRANT SELECT ON SCHEMA `c`.`s` TO `x`']);
   assert.deepEqual(got, [{ schema: 'c.s', level: ['USE SCHEMA', 'SELECT'], tables: [] }]);
+});
+
+// RC6-BLD-05: views named alike in person copy ("this use case's working copy of its data") give one line per viewer, not one per view.
+test('RC6-BLD-05: viewerRows and tableRows give one row per viewer and shown name, however many working views the App reads', () => {
+  const view = (n) => `amr_cat._inspire.uc_${n}__implement_scope`;
+  const grants = (t) => ['admins', 'users'].map((who) => `GRANT SELECT ON TABLE \`amr_cat\`.\`_inspire\`.\`${t.split('.')[2]}\` TO \`${who}\``);
+  const reads = { tables: [view(1), view(2), view(3), 'amr_cat._inspire.uc_out_reasons'].map((table) => ({ table, owner: '', grants: grants(table) })) };
+  assert.deepEqual(viewerRows(reads).map((r) => `${r.viewer}|${appReadsName(r.table)}`),
+    ["admins|this use case's working copy of its data", "users|this use case's working copy of its data",
+      'admins|amr_cat._inspire.uc_out_reasons', 'users|amr_cat._inspire.uc_out_reasons']);
+  assert.equal(tableRows(reads).filter((r) => appReadsName(r.table).startsWith('this use case')).length, 1);
 });

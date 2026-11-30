@@ -2983,7 +2983,8 @@ export function viewerRows(reads) {
     }
     for (const [viewer, needs] of byViewer) rows.push({ viewer, table: t.table, needs, owner: t.owner || '' });
   }
-  return rows;
+  // RC6-BLD-05: views shown under one name ("working copy of its data") are one line per viewer.
+  return rows.filter((r, i) => rows.findIndex((o) => o.viewer === r.viewer && appReadsName(o.table) === appReadsName(r.table)) === i);
 }
 
 // D-NAMES: a source table keeps its name in person copy. Inspire's own working views (…__implement_scope, …__signal, __inspire_*) are named by
@@ -2995,7 +2996,8 @@ export function appReadsName(table) {
 
 // One row per table of a service-principal App: the read grants it still needs on that table.
 export function tableRows(reads) {
-  return (reads?.tables || []).map((t) => ({ table: t.table, needs: [...new Set((t.grants || []).map((g) => /^GRANT (USE CATALOG|USE SCHEMA|SELECT|READ METADATA) /.exec(g)?.[1]).filter(Boolean))] }));
+  const rows = (reads?.tables || []).map((t) => ({ table: t.table, needs: [...new Set((t.grants || []).map((g) => /^GRANT (USE CATALOG|USE SCHEMA|SELECT|READ METADATA) /.exec(g)?.[1]).filter(Boolean))] }));
+  return rows.filter((r, i) => rows.findIndex((o) => appReadsName(o.table) === appReadsName(r.table)) === i);
 }
 
 export function appReadsOwners(reads) {
