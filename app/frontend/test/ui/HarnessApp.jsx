@@ -262,7 +262,7 @@ function ChooseHarness() {
       <ChoosePage settings={SETTINGS} onNewExperiment={() => push('new')} onNoData={() => push('no-data')} demo={demo}
         onDemo={demo ? () => push('demo') : undefined}
         onLaunched={(sid, runId) => setLaunched((list) => [...list, `${sid}:${runId}`])}
-        onViewResults={(sid, rid, live) => { setOpened((list) => [...list, String(sid)]); window.location.hash = pageHash({ page: opensMonitor(rid, live) ? MONITOR_TAB : REVIEW_TAB, sessionId: sid }); }} />
+        onViewResults={(sid, rid, live) => { setOpened((list) => [...list, String(sid)]); window.location.hash = pageHash({ page: opensMonitor(rid, live) ? MONITOR_TAB : REVIEW_TAB, sessionId: sid, runId: rid }); }} />
       <output aria-label="Opened runs">{opened.join(',')}</output>
       <output aria-label="Start clicks" className="sr-only">{clicks.join(',')}</output>
       <output aria-label="Launched" className="sr-only">{launched.join(',')}</output>

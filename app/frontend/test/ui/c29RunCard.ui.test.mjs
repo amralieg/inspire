@@ -116,13 +116,15 @@ test('REQ-575 d: the score column sits on the inline end, right in left-to-right
 
 // REQ-593 M4, B3 (Amr 29 Nov): a run still going opens Monitor, a finished one opens Review; the run card score box reads Avg Inspire Score.
 test('REQ-593 M4: clicking a running run opens Monitor, a done run opens Review', async () => {
-  const live = { ...sessions[0], session_id: '90', business_name: 'Delta Live', processing_status: 'processing', completed_percent: 40, completed_on: null, last_updated: ago(1000) };
+  const live = { ...sessions[0], session_id: '90', business_name: 'Delta Live', processing_status: 'processing', completed_percent: 40, completed_on: null, last_updated: ago(1000), run_id: '555' };
   const ui = await openUi('choose', { ...state, sessions: [live, ...sessions] }, '', { mount });
   try {
     const { page } = ui;
     await page.locator('[data-run="90"]').waitFor({ timeout: 20000 });
     await page.locator('[data-run="90"] button').first().click();
+    // RC6-DIS-03: the card hands Monitor the run it knows, so More offers Stop whatever the URL.
     await page.waitForFunction(() => /^#\/monitor/.test(window.location.hash), null, { timeout: 10000 });
+    assert.equal(await page.evaluate(() => window.location.hash), '#/monitor/90/555');
     await page.goBack();
     await page.locator('[data-run="81"] button').first().click();
     await page.waitForFunction(() => /^#\/review/.test(window.location.hash), null, { timeout: 10000 });
