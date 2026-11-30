@@ -50,7 +50,8 @@ export function useBuildRows(apiFetch, inspireDatabase, warehouseId, sessionId, 
     if (!sessionId || !inspireDatabase || !warehouseId) return undefined;
     let cancelled = false;
     const q = new URLSearchParams({ inspire_database: inspireDatabase, warehouse_id: warehouseId, session_id: String(sessionId) });
-    const estimates = showcase ? apiFetch(`/api/inspire/value/estimates?${q}`).catch(() => ({ use_cases: {} })) : apiFetch(`/api/inspire/value/estimates?${q}`);
+    // RC6-DEM-01: the demo cannot set a rule, so its rows read the value totals Review reads and never ask for a rule.
+    const estimates = showcase ? Promise.resolve({ use_cases: {} }) : apiFetch(`/api/inspire/value/estimates?${q}`);
     const totals = apiFetch(`/api/inspire/value/totals?${q}`).catch(() => ({ use_cases: {} }));
     Promise.all([apiFetch(`/api/inspire/usecases?${q}`), apiFetch(`/api/inspire/implement/history?${q}`), estimates, totals])
       .then(([cases, history, estimates, totals]) => {
