@@ -39,8 +39,9 @@ const bytesOf = (r) => (r && r.bytes ? r.bytes : r);
 const dims = (svg, w, h) => { const m = /<svg[^>]*\bwidth="(\d+(?:\.\d+)?)"[^>]*\bheight="(\d+(?:\.\d+)?)"/.exec(svg); return m ? { w: Number(m[1]), h: Number(m[2]) } : { w, h }; };
 const fmt1 = (v) => (Number.isFinite(Number(v)) && v !== null ? Number(v).toFixed(1) : '');
 
+// consultant: the agent model's value.consultant (REQ-594k W4), not on the doc model.
 // views: the agent use case views (buildAgentModel(...).ranked), which carry the scores the portfolio charts plot.
-export async function buildDocx(m, theme = {}, { chartPng, views } = {}) {
+export async function buildDocx(m, theme = {}, { chartPng, views, consultant } = {}) {
   const accent = TEAL;
   const ink = '374151';
   const face = String(theme.font || 'Calibri').split(',')[0].replace(/['"]/g, '').trim() || 'Calibri';
@@ -150,7 +151,7 @@ export async function buildDocx(m, theme = {}, { chartPng, views } = {}) {
     execSummaryParas(m).forEach((p, i) => para(storyPick(m.story, `exec|${i}`, p)));
     picture('portfolio0', 'Value or use cases by business domain');
 
-    if (m.value.consultant) { para(m.value.consultant.title, { style: 'Heading2' }); para(m.value.consultant.line); para(m.value.consultant.rate); } // REQ-594k W4
+    if (consultant) { para(consultant.title, { style: 'Heading2' }); para(consultant.line); para(consultant.rate); } // REQ-594k W4
 
     // Purpose and domains.
     para(LB('What this catalog is for'), { style: 'Heading1', pageBreak: true });
