@@ -216,9 +216,8 @@ export const APP_ACCESS_CHOICES = [
 ];
 export const APP_ACCESS_DEFAULT = 'user';
 export const REMOVED_OUTPUT_DEFAULT = 'keep';
-// REQ-418 (D-SL-11): the default identity is the App's service principal, so everyone sees the same rows unless the source has a row filter or
-// column mask and the person chooses per-user (Advanced after the first version).
-export const APP_ACCESS_NOTE = 'The App reads with its own access, so everyone sees the same rows.';
+// REQ-599: the App opens as each viewer, so each person sees only what they can read and can request access.
+export const APP_ACCESS_NOTE = 'The App opens as each viewer, who sees what they can read or requests access.';
 
 // REQ-528: the person never picks the App's storage. Inspire uses Lakebase when the workspace has it and Inspire can use it, and Delta otherwise.
 export const LAKEBASE_CHECKING = 'Inspire is still checking whether fast pages are possible here';

@@ -83,7 +83,7 @@ test('a new spec has the Genie Agent and App on and the dashboard and alert off,
   const perUser = { ...fresh, outputs: { ...fresh.outputs, app_access: 'user' } };
   assert.equal(w.appBackendOf(perUser, { state: 'available' }), 'delta', 'a per-user App reads Delta tables even where Lakebase is offered');
   assert.equal(w.appBackendOf(fresh, { state: 'absent' }), 'delta');
-  assert.match(w.APP_ACCESS_NOTE, /^The App reads with its own access, so everyone sees the same rows\.$/);
+  assert.match(w.APP_ACCESS_NOTE, /^The App opens as each viewer, who sees what they can read or requests access\.$/);
   for (const note of [w.APP_ACCESS_NOTE, w.FRESH_HELP]) assert.ok(note.split(' ').length <= 15, `${note} is over 15 words (must-fail on the long copy)`);
   assert.match(w.APP_ACCESS_CHOICES.find((c) => c.id === 'sp').blurb, /^The App reads with its own access/);
   assert.deepEqual(fresh.outputs.app_look, { style: 'a', layout: 'sidebar', palette: 'default', theme: 'light' });

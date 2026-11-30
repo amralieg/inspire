@@ -142,8 +142,8 @@ test('the wizard warns on Summary when Inspire cannot share a picked table with 
   ];
   const manages = [{ ...readsOnly[0], principal: 'inspire-sp', mine: 'true' }, ...readsOnly.slice(1, 3)];
   for (const [rows, shared, warned] of [[readsOnly, true, true], [manages, true, false], [readsOnly, false, false]]) {
-    // REQ-418: the App reads as its service principal unless the person picks per-user on a policied source; only that App reads as each viewer.
-    const ui = await openUi('wizard', { accessBySchema: { s: rows }, ...(shared ? {} : { policies: POLICIED_SOURCE }) });
+    // REQ-599: the App opens as each viewer by default; the service principal is an opt-in picked on the access choice, which a policied source shows.
+    const ui = await openUi('wizard', { accessBySchema: { s: rows }, policies: POLICIED_SOURCE });
     try {
       if (shared) await toSharedAccess(ui.page);
       else {
