@@ -154,6 +154,25 @@ def test_streamed_card_that_duplicates_an_emitted_card_is_not_emitted(ns):
         "Optimize Property Base Pricing", "Segment Properties by Guest Capacity Profile"]
 
 
+def test_dedup_keeper_whose_variant_was_skipped_still_gets_exactly_one_card(ns):
+    """REQ-593 C5 follow-up: the first-shown variant loses on score; the kept variant must still show one card, before Review."""
+    obj = make_inspire(ns)
+    shown = []
+    obj._emit_pipeline_status = lambda **kw: shown.append(kw)
+    obj._build_use_case_step_payload = lambda row: {"id": row["No"]}
+    rows = _pricing_fixture()
+    for row in rows:
+        row["stream_id"] = row["No"]
+        obj._emit_use_case_card(row)
+    kept, _ = obj._dedup_by_signature(rows, "duplicate decision")
+    obj._emit_missing_cards(kept)
+    obj._emit_missing_cards(kept)
+    ids = sorted(c["result_json"]["use_cases"][0]["id"] for c in shown)
+    assert ids == sorted(set(ids)) and set(u["No"] for u in kept) <= set(ids) and "P2" in ids
+    run = ast.unparse(method_node("DatabricksInspire", "_run_core"))
+    assert 0 <= run.index("_emit_missing_cards(") < run.index("'Use Cases Review'")
+
+
 class _SummaryAgent:
     def __init__(self):
         self.vars = None
