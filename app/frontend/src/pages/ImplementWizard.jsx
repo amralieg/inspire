@@ -18,6 +18,7 @@ import DrawerShell from '../components/DrawerShell';
 import VibesEditor, { VibePrevious } from '../components/VibesEditor';
 import { MoneyRuleEditor } from '../components/MoneyRuleEditor.jsx';
 import SourceTables from '../components/SourceTables';
+import RequestAccessBar from '../components/RequestAccessBar';
 import TabStrip, { tabPanel } from '../components/TabStrip';
 import AppSample, { paletteVars, pv } from '../components/AppSample';
 import { generationFolder, sharedFolderWarning } from '../lib/workspaceLinks';
@@ -483,6 +484,7 @@ export default function ImplementWizard({
   const [context, setContext] = useState(null);
   const [loading, setLoading] = useState(true);
   const [errors, setErrors] = useState([]);
+  const [waitingTables, setWaitingTables] = useState([]);
   const [attempted, setAttempted] = useState({ data: false, delivery: false });
   const [checking, setChecking] = useState('');
   const [advanced, setAdvanced] = useState({ data: false, results: false, fresh: false, delivery: false, app_place: false, app_access: false, app_options: false, app_pages: false, summary: false });
@@ -1350,6 +1352,7 @@ export default function ImplementWizard({
 
   const submit = async () => {
     setErrors([]);
+    setWaitingTables([]);
     if (blockedBy(stepId) || submitted.current || storagePending) return;
     submitted.current = true;
     setBusy(true);
@@ -1363,6 +1366,12 @@ export default function ImplementWizard({
         spec: sent,
         rebuild_as_is: rebuildAsIs,
       }, { signal }), { label: 'The build' }), onQueued);
+      if (data?.waiting_for_access) {
+        submitted.current = false;
+        endStartingBuild();
+        setWaitingTables(Array.isArray(data.tables) ? data.tables : []);
+        return;
+      }
       clearWizardDraft(draftKey);
       onImplemented(data);
     } catch (e) {
@@ -2460,6 +2469,14 @@ export default function ImplementWizard({
           <div role="alert" data-access-verdict={accessVerdict} className="flex items-center justify-between gap-3 bg-error-bg border border-error/20 rounded-md px-3 py-2 text-xs text-error-fg">
             <span>{ACCESS_UNKNOWN}</span>
             <button type="button" data-access-retry="" className="font-semibold underline" onClick={checkAgain}>Try again</button>
+          </div>
+        )}
+        {waitingTables.length > 0 && (
+          <div data-waiting-for-access="" role="status" className="bg-warning-bg border border-warning/30 rounded-md px-3 py-2 text-xs text-warning-fg space-y-1">
+            <p className="font-semibold">Waiting for access. Inspire cannot read these tables yet, so nothing was built.</p>
+            <ul>{waitingTables.map((t) => <li key={t.table}>{t.table}: owned by {t.owner || 'unknown'}</li>)}</ul>
+            <RequestAccessBar objects={waitingTables.map((t) => ({ type: 'table', full_name: t.table }))} onSent={() => {}} />
+            <button type="button" onClick={submit} className="px-3 py-1.5 rounded-md text-xs font-semibold border border-border hover:border-border-strong">Try again</button>
           </div>
         )}
         {footerErrors.length > 0 && (
