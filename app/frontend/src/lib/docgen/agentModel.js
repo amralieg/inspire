@@ -308,7 +308,7 @@ const subdomainsOf = (members) => {
   return [...counts].sort((a, b) => b[1] - a[1] || order.indexOf(a[0]) - order.indexOf(b[0]));
 };
 // The value of one use case as the card shows it: the yearly amount, its basis and, for an estimate, the note.
-function valueView(v, T) {
+export function valueView(v, T) {
   if (!v) return { amount: null, text: T('value_none'), basis: '', note: '', story: '', factors: [], projection: [] };
   const top = (v.factors || []).filter((f) => f && f.name && Number(f.share) > 0).sort((a, b) => b.share - a.share)[0];
   const basis = [T(v.status === 'calculated' ? 'value_calculated' : 'value_estimated'), display(v.verb).toLowerCase(),
