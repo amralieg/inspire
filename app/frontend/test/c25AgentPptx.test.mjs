@@ -116,6 +116,7 @@ test('(c) the use case slide of a valued use case shows the value a year with it
       assert.ok(hasLabel(s, 'Value at stake per year'), `${uc.No} has the value block`);
       assert.ok(s.text.includes(moneyText(v.currency, v.amount)), `${uc.No} shows ${moneyText(v.currency, v.amount)}`);
       assert.ok(hasLabel(s, 'Basis'), `${uc.No} shows its basis`);
+      assert.equal(hasLabel(s, 'Estimate note'), v.status === 'estimated', `${uc.No} shows the estimate note only for an estimate`); // REQ-593g: restored, the one slide keeps the value content of the old story slide
     } else assert.ok(!hasLabel(s, 'Basis'), `${uc.No} prints no value block`);
   }
 });
