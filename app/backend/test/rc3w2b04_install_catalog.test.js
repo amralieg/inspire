@@ -18,3 +18,22 @@ test('RC3-W2b-04: a catalog with USE CATALOG only (schema-level grants) is not m
   assert.notEqual(names.get('inst').inspireReadable, false, 'the install catalog reads as unreadable');
   assert.equal(names.get('none').inspireReadable, false);
 });
+
+// RC6-WIZ-02: one effective-permissions read per catalog, never hundreds at once (a workspace with ~250 catalogs answered 429 and the
+// retry back-off made the Data step wait ~24 s).
+test('RC6-WIZ-02: the per-catalog grant reads run at most 16 at once, and every catalog is still read', async () => {
+  let live = 0;
+  let peak = 0;
+  let reads = 0;
+  const slow = async () => {
+    live += 1; reads += 1; peak = Math.max(peak, live);
+    await new Promise((done) => setTimeout(done, 2));
+    live -= 1;
+    return { ok: true, text: async () => JSON.stringify({ privilege_assignments: [] }) };
+  };
+  const items = Array.from({ length: 80 }, (_, i) => ({ name: `c${i}` }));
+  const { names } = await spGrantedCatalogs(slow, 'h', 't', 'sp', { items, truncated: false });
+  assert.equal(names.size, 80);
+  assert.equal(reads, 80);
+  assert.ok(peak <= 16, `${peak} grant reads in flight at once`);
+});
