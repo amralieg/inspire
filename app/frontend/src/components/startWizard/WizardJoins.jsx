@@ -1,7 +1,7 @@
 // REQ-584 (U9): the suggested joins across the tables the wizard will read, pre-filled, each removable, with "Add a join" (the Relationships
 // section's pickers). Names only: the backend suggests by declared key and column name. The person's decisions live in draft.joins as
 // [{ from, to, source, removed? }]: a suggestion the person removes stays in the list with removed: true, so the launch can say so.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Undo2, X } from 'lucide-react';
 import RelationshipsSection from '../RelationshipsSection';
 import { sameLink } from '../../lib/tableRelationships';
@@ -49,18 +49,22 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
   const tablesKey = keyOf(tables);
   const together = useMemo(() => (a, b) => (groups || [tables]).some((g) => g.includes(a) && g.includes(b)), [groups, tables]);
 
+  // Leaving the step does not drop the answer: the review still waits for it.
+  const alive = useRef(true);
+  useEffect(() => () => { alive.current = false; }, []);
   useEffect(() => {
-    if (tables.length < 2) { setState({ status: 'idle', error: '' }); return undefined; }
+    if (tables.length < 2) { setState({ status: 'idle', error: '' }); setJoins({ joinsLoading: false }); return undefined; }
     let cancelled = false;
     setState({ status: 'loading', error: '' });
+    setJoins({ joinsLoading: true });
     postText(`/api/relationships?warehouse_id=${encodeURIComponent(warehouseId || '')}`, {
       body: JSON.stringify({ tables, inspire_database: inspireDatabase || undefined }),
     }).then((d) => {
-      if (cancelled) return;
+      if (cancelled && alive.current) return;
       const found = (d.suggestions || []).filter((s) => together(s.from.table, s.to.table));
-      setJoins((prev) => ({ joins: mergeSuggestions(prev.joins, found, removedLinks) }));
-      setState({ status: 'done', error: '' });
-    }).catch((e) => { if (!cancelled) setState({ status: 'error', error: e.message || 'The joins could not be read.' }); });
+      setJoins((prev) => ({ joins: mergeSuggestions(prev.joins, found, removedLinks), joinsLoading: false }));
+      if (!cancelled) setState({ status: 'done', error: '' });
+    }).catch((e) => { if (!cancelled || !alive.current) setJoins({ joinsLoading: false }); if (!cancelled) setState({ status: 'error', error: e.message || 'The joins could not be read.' }); });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tablesKey, warehouseId, inspireDatabase, attempt, postText]);
