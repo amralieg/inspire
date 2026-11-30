@@ -970,6 +970,7 @@ const SP_STATE = {
   me: { userName: 'inspire-sp', groups: [{ display: 'users' }] },
   warehousePermissions: { access_control_list: [{ service_principal_name: 'inspire-sp', all_permissions: [{ permission_level: 'CAN_USE' }] },
     { group_name: 'admins', all_permissions: [{ permission_level: 'CAN_MANAGE' }] }] },
+  responses: { 'GET /api/2.0/preview/scim/v2/Groups': [{ Resources: [{ displayName: 'admins', members: [] }] }] },
 };
 const CANNOT_MANAGE = 'Inspire cannot manage wh1, so it cannot give a new App access to it: ask the warehouse owner to grant Inspire CAN MANAGE on it, or re-run the Inspire installer';
 

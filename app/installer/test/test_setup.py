@@ -910,8 +910,8 @@ class GrantPlanTest(unittest.TestCase):
         with contextlib.redirect_stdout(out), mock.patch.object(setup, "displayHTML", lambda html: None, create=True):
             setup.step_render_done(ctx)
         said = out.getvalue()
-        self.assertEqual(said.count("Grants that failed"), 1)
-        after = said.split("Grants that failed", 1)[1]
+        self.assertEqual(said.count("Grants the installer could not give"), 1)
+        after = said.split("Grants the installer could not give", 1)[1]
         self.assertEqual(after.count(sql), 1, "the exact statement appears once in the summary")
         self.assertIn("PERMISSION_DENIED", after)
         self.assertIn("owner of the schema", after, "it names who can give the grant")
@@ -924,6 +924,27 @@ class GrantPlanTest(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             setup._grant_builder(ctx)
         self.assertIn("GRANT MANAGE ON SCHEMA `main`.`_inspire` TO `builder-sp`", w.statements)
+
+    def builder_grant(self, warehouse_resp):
+        api, calls = recording(lambda m, p, b: warehouse_resp if "/sql/warehouses/" in p else Resp(200, {"object_id": 1}))
+        ctx = context(api, Workspace(), BUILDER_SP_APP_ID="builder-sp", NOTEBOOK_PATH="/Shared/inspire-ai/dbx_inspire_ai_agent")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            setup._grant_builder(ctx)
+        return calls, out.getvalue()
+
+    def test_req597_b1_the_builder_gets_can_manage_on_the_warehouse_so_builds_can_attach_it_to_apps(self):
+        """REQ-597 B1: CAN_USE could not attach the warehouse as an App resource ("the user adding the resource must have Can manage")."""
+        calls, said = self.builder_grant(Resp(200))
+        body = {"access_control_list": [{"service_principal_name": "builder-sp", "permission_level": "CAN_MANAGE"}]}
+        self.assertIn(("PATCH", "/api/2.0/permissions/sql/warehouses/wh", body), calls)
+        self.assertIn("CAN_MANAGE on the warehouse, so builds can attach it to the Apps they make", said)
+
+    def test_req597_b_a_refusal_is_shown_whole_not_cut_mid_word(self):
+        """REQ-597 b: resp.text[:100] cut a 403 mid-word."""
+        message = " ".join(f"word{i:03d}" for i in range(40))[:300]
+        calls, said = self.builder_grant(Resp(403, {"message": message}, text=json.dumps({"error_code": "PERMISSION_DENIED", "message": message})))
+        self.assertIn(message, said)
 
 
 class LargeWorkspaceGrantTest(unittest.TestCase):

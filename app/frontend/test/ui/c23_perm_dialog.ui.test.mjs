@@ -42,7 +42,7 @@ test('c23: 40 links across 3 catalogs show as 3 parent rows in a scrollable box,
     assert.equal(style.max, '256px', 'max height 16rem');
     assert.notEqual(style.border, '0px', 'the box is bordered');
     const text = await page.locator('[data-request-links]').innerText();
-    assert.match(text, /ops_catalog — 13 tables/);
+    assert.match(text, /ops_catalog: 13 tables/);
     assert.doesNotMatch(text, /not_in_run_catalog/);
     const tag = await rows.first().evaluate((el) => el.tagName);
     assert.equal(tag, 'LI', 'each row is its own element');
