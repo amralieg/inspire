@@ -23,11 +23,16 @@ function platformReasonOf(body) {
 }
 
 // What a person reads when a call to the service fails: the reason the service gave, else a plain status sentence.
-function apiRefusalText(action, status, body) {
+// REQ-596: the one sentence for a missing right: who lacks which grant on what, and how an App manager adds it.
+const capabilityText = ({ identity, grant, resource, step }) => `${identity} lacks ${grant} on ${resource}; an App manager can grant it with ${step}`;
+
+// `who` ({ identity, grant, resource, step }) names the identity a 403 refused and the grant to add.
+function apiRefusalText(action, status, body, who = null) {
   const code = Number(status);
   const reason = platformReasonOf(body);
   if (code === 403) {
     const because = reason ? `${reason}. ` : '';
+    if (who) return `Inspire could not ${action}: ${because}${capabilityText(who)}.`;
     return `Inspire could not ${action}: ${because}Your sign-in or the App lacks a permission it needs. `
       + 'Ask an App manager to check the grants, then try again.';
   }
@@ -40,4 +45,4 @@ function logApiBody(action, status, body) {
   console.error(`${action} failed (HTTP ${status}): ${String(body || '').slice(0, 1200)}`);
 }
 
-module.exports = { apiRefusalText, logApiBody, platformReasonOf };
+module.exports = { apiRefusalText, capabilityText, logApiBody, platformReasonOf };

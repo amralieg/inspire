@@ -2034,7 +2034,7 @@ export function sectionErrors(section, spec, extras = {}) {
     if (extras.trainsModel !== false) errors.push(...profileProblems(spec.config.profiles, ['retrain']));
   }
   if (section === 'use_it') {
-    errors.push(...blockedOutputProblems(spec, extras.outputBlocks || {}));
+    errors.push(...blockedOutputProblems(spec, extras.outputBlocks || {}, extras.capabilities));
     errors.push(...mergePickProblems(spec, extras, MERGE_OUTPUTS.filter((name) => name !== 'app')));
   }
   if (section === 'app_place' && spec.outputs.app) {
@@ -2177,14 +2177,17 @@ export function appInputsKey(spec, grantRound = 0) {
   return `${spec?.outputs?.app_name || ''}|${spec?.outputs?.merge?.app || ''}|${grantRound}`;
 }
 
-export function outputBlocks(features, outputCheck, assets = {}, preflight = null, remembered = null) {
+// REQ-596: a chosen kind the capability check proved ok:false is blocked with the backend's one sentence; ok:null never blocks.
+export function outputBlocks(features, outputCheck, assets = {}, preflight = null, remembered = null, capabilities = []) {
   const on = features || {};
   const app = !on.apps ? blockOf(OFF_IN_WORKSPACE.app, OFF_DETAILS)
     : !assets?.app && checkBlock(appAccessRefusalOf(outputCheck, preflight) || remembered);
+  const cannot = (id) => { const c = (capabilities || []).find((x) => x.kind === id && x.ok === false); return c && blockOf(c.text, c.step); };
   return Object.fromEntries([
-    ['app', app],
-    ['genie_space', !on.genie_spaces && blockOf(OFF_IN_WORKSPACE.genie_space, OFF_DETAILS)],
-    ['alert', !on.alerts && blockOf(OFF_IN_WORKSPACE.alert, OFF_DETAILS)],
+    ['app', app || cannot('app')],
+    ['genie_space', (!on.genie_spaces && blockOf(OFF_IN_WORKSPACE.genie_space, OFF_DETAILS)) || cannot('genie_space')],
+    ['alert', (!on.alerts && blockOf(OFF_IN_WORKSPACE.alert, OFF_DETAILS)) || cannot('alert')],
+    ['dashboard', cannot('dashboard')],
   ].filter(([, block]) => block));
 }
 
@@ -2204,9 +2207,10 @@ export function droppedOutputs(before, after, blocks = {}) {
     .map((o) => ({ id: o.id, label: o.label, why: blocks[o.id].why }));
 }
 
-export function blockedOutputProblems(spec, blocks = {}) {
+// REQ-596: the App may not set run_as to the builder (implement_job ok:false) blocks every build with its one sentence; ok:null never blocks.
+export function blockedOutputProblems(spec, blocks = {}, capabilities = []) {
   const { none } = affordable(IMPLEMENT_OUTPUTS.map((o) => o.id), blocks, () => '', (id) => IMPLEMENT_OUTPUTS.find((o) => o.id === id).label);
-  return [...(none ? [none] : []), ...IMPLEMENT_OUTPUTS.filter((o) => spec?.outputs?.[o.id] && blocks[o.id])
+  return [...(none ? [none] : []), ...(capabilities || []).filter((c) => c.kind === 'implement_job' && c.ok === false).map((c) => c.text), ...IMPLEMENT_OUTPUTS.filter((o) => spec?.outputs?.[o.id] && blocks[o.id])
     .map((o) => `${o.label} cannot be built: ${blocks[o.id].why} Turn it off on ${DELIVERY_LABEL}, or ${blocks[o.id].details === OFF_DETAILS ? 'ask a workspace admin to turn it on' : 'ask an admin to run the grant under Details'}`)];
 }
 

@@ -26,6 +26,7 @@ const { HOSTED_NO_TOKEN } = require('./lib/hostedRun');
 const { ownServicePrincipalId } = require('./lib/inspireSpGrants');
 const { inspireJobEnvironmentChange, inspireJobEnvironmentWarning, inspireJobTestTagChange, inspireJobTestTagWarning, parseTableScopeText, withChosenTableScope, previewScopesOf } = require('./lib/inspireJobParams');
 const R = require('./lib/reviewFigures');
+const { createCapabilityCheck } = require('./lib/capabilityCheck');
 const A = require('./lib/useCaseAlerts');
 const P = require('./lib/requestPerson');
 const RP = require('./lib/routePolicy');
@@ -473,6 +474,14 @@ function registerImplementRoutes(app, deps) {
     ]);
     const appsUnchecked = !apps.ok && apps.status >= 500;
     return { apps: apps.ok || appsUnchecked, genie_spaces: spaces.ok, alerts: alerts.ok, genie_code: genieCode };
+  }
+
+  // REQ-596: what the App and the builder may create for the kinds chosen, read with GET probes and the App's token (cached 10 minutes).
+  const capabilityCheck = createCapabilityCheck();
+  async function loadCapabilities(req, kinds) {
+    const token = await appTokenOf(req);
+    const get = (path) => jsonOf(dbFetch, req.dbHost, token, path).catch(() => ({ ok: false, status: 0, data: {} }));
+    return capabilityCheck({ host: req.dbHost, get, builderId: String(process.env.INSPIRE_BUILDER_SP_ID || '').trim(), warehouseId: q(req, 'warehouse_id'), kinds });
   }
 
   async function requireGenieCode(req) {
@@ -1361,6 +1370,7 @@ function registerImplementRoutes(app, deps) {
         checks,
         ...(appName || mergeApp ? {} : { new_app: output ? output.app : unchecked }),
         features,
+        capabilities: await loadCapabilities(req, [appName || mergeApp ? 'app' : '', wantsGenie && 'genie_space', wantsDashboard && 'dashboard', wantsAlert && 'alert'].filter(Boolean)),
         ...(moved ? { result_table_moved: moved } : {}),
         app_unreadable: displayOffer(verdict.app_unreadable),
       });

@@ -896,13 +896,14 @@ export default function ImplementWizard({
   const appAccessOk = [outputCheck?.app, preflight?.checks?.app_access, preflight?.new_app].some((c) => c?.ok === true);
   useEffect(() => { if (liveAppRefusal) setSeenAppRefusal({ key: appKey, refusal: liveAppRefusal }); else if (appAccessOk) setSeenAppRefusal(null); }, [liveAppRefusal, appAccessOk, appKey]);
   const keptAppRefusal = seenAppRefusal?.key === appKey ? seenAppRefusal.refusal : null;
-  const blocks = useMemo(() => outputBlocks(features, outputCheck, context?.assets, preflight, keptAppRefusal), [features, outputCheck, context?.assets, preflight, keptAppRefusal]);
+  const capabilities = preflight?.capabilities;
+  const blocks = useMemo(() => outputBlocks(features, outputCheck, context?.assets, preflight, keptAppRefusal, capabilities), [features, outputCheck, context?.assets, preflight, keptAppRefusal, capabilities]);
   // The verdict is dropped while a check runs (no stale reason shows), but an output it blocked stays locked until the new verdict lands.
   const [blockedAtVerdict, setBlockedAtVerdict] = useState({});
   useEffect(() => { if (!checksBusy) setBlockedAtVerdict(blocks); }, [checksBusy, blocks]);
   const appRefusal = liveAppRefusal || keptAppRefusal;
   const extras = { columnsByTable, widgets: context?.widgets || [], trainsModel, mergeTargets: targets, held: context?.assets || {}, appLook: look, built, placeSettled,
-    lakebase, warehouses, kpiOptions, settings: settingsList, sourceTables, scopeSteps: stepScope, scopeProfile: scopeProfile.profile, outputBlocks: blocks };
+    lakebase, warehouses, kpiOptions, settings: settingsList, sourceTables, scopeSteps: stepScope, scopeProfile: scopeProfile.profile, outputBlocks: blocks, capabilities };
   const chartDates = appInputDates(columnsByTable, sourceTables);
   const ownErrors = stepErrors(stepId, spec, extras, mode);
   const resultAuto = advanced.results || Boolean(placeNote) || outputCheck?.write?.ok === false;
