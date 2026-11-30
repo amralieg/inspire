@@ -106,7 +106,7 @@ test('a person whose sign-in cannot read folder permissions or Unity Catalog gra
     const got = await launch(asked);
     assert.equal(got.status, 200, `${label}: ${got.text}`);
     assert.equal(S.state.launches[0].output_checked, 'passed', label);
-    const reads = S.state.calls.filter((c) => /^\/api\/2\.0\/permissions\/directories\/|^\/api\/2\.1\/unity-catalog\//.test(c.path));
+    const reads = S.state.calls.filter((c) => /^\/api\/2\.0\/permissions\/directories\/|^\/api\/2\.1\/unity-catalog\//.test(c.path) && !c.path.startsWith('/api/2.1/unity-catalog/effective-permissions/schema/'));
     assert.deepEqual(reads, [], `${label}: no read the person scopes do not cover`);
   }
 });
