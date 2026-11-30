@@ -308,6 +308,13 @@ class DroppedCatalogRevokeTest(unittest.TestCase):
         self.assertIn("Permission Required", out)
         self.assertIn("REVOKE USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA ON CATALOG `c` FROM `SP`", out)
 
+    def test_many_refused_revokes_print_one_summary_and_a_short_list_not_every_statement(self):
+        cats = [f"c{i}" for i in range(216)]
+        _ctx, _ran, out = self.run_grants(["a"], ["a"] + cats, refuse=("REVOKE",))
+        self.assertIn("216 catalogs", out)
+        self.assertLess(len(out.splitlines()), 40)
+        self.assertLess(len("\n".join(setup._grants_failed_summary())), 5000)
+
     def test_the_record_is_the_granted_list_in_app_yaml_and_falls_back_to_the_older_pick_list(self):
         import os as _os
         import tempfile as _t
