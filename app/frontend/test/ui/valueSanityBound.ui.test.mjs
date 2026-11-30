@@ -1,6 +1,5 @@
-// FX-51 (REQ-448, W18a D50): a value outside 100K-100M is never shown as calculated. A bulk row whose plan carries value_check is saved as an
-// estimate and says "Check this value: ... is outside the usual 100K-100M range" with Edit; a person's own Save of such a number is allowed
-// and shows the same note once.
+// FX-51 (REQ-448, W18a D50): a value outside 100K-100M is never shown as calculated; a person's own Save of such a number is allowed
+// and shows the same note once. (REQ-467 removed the bulk Calculate rows.)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser, openUi } from './uiSupport.mjs';
@@ -29,39 +28,6 @@ function mount({ puts, check }) {
     });
   };
 }
-
-test('FX-51: a bulk row whose plan is outside the range is saved as an estimate and shows the note with Edit', async () => {
-  const puts = [];
-  const ui = await openUi('results', { ...REVIEW_STATE, results: REVIEW_RESULTS }, '', { mount: mount({ puts, check: true }) });
-  const page = ui.page;
-  try {
-    await page.getByRole('region', { name: 'Use case list' }).locator('[data-use-case-row]').first().waitFor();
-    await page.getByRole('checkbox', { name: 'Select Predict churn', exact: true }).check();
-    await page.getByRole('button', { name: 'Calculate value for 1', exact: true }).click();
-    const row = page.getByRole('dialog', { name: 'Calculating value' }).locator('[data-bulk-row="N01-U01"][data-bulk-state="done"]');
-    await row.waitFor({ timeout: 15000 });
-    assert.equal(puts.length, 1);
-    assert.equal(puts[0].answers.calculated, false, 'an out-of-range value is not saved as calculated');
-    assert.match(await text(row), NOTE);
-    assert.doesNotMatch(await text(row), /per year/);
-    assert.equal(await row.getByRole('button', { name: 'Edit', exact: true }).count(), 1);
-  } finally { await ui.close(); }
-});
-
-test('FX-51: a bulk row in range is saved as calculated with no note', async () => {
-  const puts = [];
-  const ui = await openUi('results', { ...REVIEW_STATE, results: REVIEW_RESULTS }, '', { mount: mount({ puts, check: false }) });
-  const page = ui.page;
-  try {
-    await page.getByRole('region', { name: 'Use case list' }).locator('[data-use-case-row]').first().waitFor();
-    await page.getByRole('checkbox', { name: 'Select Predict churn', exact: true }).check();
-    await page.getByRole('button', { name: 'Calculate value for 1', exact: true }).click();
-    const row = page.getByRole('dialog', { name: 'Calculating value' }).locator('[data-bulk-row="N01-U01"][data-bulk-state="done"]');
-    await row.waitFor({ timeout: 15000 });
-    assert.equal(puts[0].answers.calculated, true);
-    assert.doesNotMatch(await text(row), /Check this value/);
-  } finally { await ui.close(); }
-});
 
 test('FX-51: a person Save of an out-of-range number is allowed and the dialog shows the note once', async () => {
   const puts = [];

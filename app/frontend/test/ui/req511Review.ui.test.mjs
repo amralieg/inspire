@@ -2,7 +2,7 @@
 // Contract: each use case is one row [data-use-case-row] in region "Use case list" (data-use-case-no / data-use-case-id kept), in this column order:
 // tick | # | favourite | name (>= 17px, Rename pencil, statement, chips) | Build MVP | Generate docs | score box [data-score-box] | value box [data-value-box].
 // No Domain or MVP column. Headers are buttons with aria-sort (#, Use case, MVP, Docs, Score, Value); Docs sorts by docs_generated_at (R3 field, mocked). An empty value box is the dashed [data-value-calculate].
-// Ticking rows shows role=toolbar "Actions for the selected use cases" with Build MVP / Generate docs / Calculate value for N and Clear.
+// Ticking rows shows role=toolbar "Actions for the selected use cases" with Build MVP / Generate docs and Clear.
 // The run box [data-run-box] (region "This run") holds the run name and [data-run-total-value]; there is no Build next panel, and the run name/total hooks ([data-run-heading], [data-run-header-value]) only live inside the run box.
 // A row click opens the reader [data-review-reader] with the full use case. Nothing overlaps at 1440 and 1280, and no max-width cap below 1300px.
 import test from 'node:test';
@@ -172,7 +172,7 @@ test('6: Score and Value headers sort the rows both ways and say so in aria-sort
   } finally { await ui.close(); }
 });
 
-test('7: ticking 2 rows shows the bulk toolbar with Build MVP, Generate docs and Calculate value for 2, and Clear hides it', async () => {
+test('7: ticking 2 rows shows the bulk toolbar with Build MVP, Generate docs and Clear, and no Calculate for all (REQ-467); Clear hides it', async () => {
   const { ui, page, row } = await openReview();
   try {
     await row('N01-U02').getByRole('checkbox').first().check();
@@ -180,7 +180,10 @@ test('7: ticking 2 rows shows the bulk toolbar with Build MVP, Generate docs and
     const bar = page.getByRole('toolbar', { name: 'Actions for the selected use cases' });
     await bar.waitFor({ timeout: 10000 });
     assert.match(await bar.innerText(), /2 selected/);
-    for (const name of [/^Build MVP for 2/, /^Generate docs for 2/, /^Calculate value for 2/, /^Clear/]) await bar.getByRole('button', { name }).waitFor();
+    for (const name of [/^Build MVP for 2/, /^Generate docs for 2/, /^Clear/]) await bar.getByRole('button', { name }).waitFor();
+    // REQ-467: value is calculated per card (defaults in one click, then Edit); no bulk Calculate button and no global progress bar.
+    assert.equal(await bar.getByRole('button', { name: /^Calculate/ }).count(), 0, 'no bulk Calculate button');
+    assert.equal(await page.locator('[data-bulk-bg]').count(), 0, 'no global value progress bar');
     await bar.getByRole('button', { name: /^Clear/ }).click();
     await bar.waitFor({ state: 'hidden' });
   } finally { await ui.close(); }

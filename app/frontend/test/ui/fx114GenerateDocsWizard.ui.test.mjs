@@ -1,4 +1,4 @@
-// FX-114 (REQ-503): "✦ Generate docs" sits beside "Calculate value for N" when one or more use cases are selected, and is hidden when none is.
+// FX-114 (REQ-503): "✦ Generate docs" shows in the selection toolbar when one or more use cases are selected, and is hidden when none is.
 // It opens a multi-page wizard (approved wireframe v2: "do not stuff too many things in one page, split into pages inside the wizard"):
 // Documents, Layout and language, What to include, Style and color (live SVG preview), Excel columns (only when Excel is chosen), Review and
 // generate. Files are made in the browser (runtime A) and saved through POST /api/inspire/docs/save (FX-115, mocked here), one per planned
@@ -66,7 +66,7 @@ async function openWizard(page) {
   return dialog;
 }
 
-test('W1: Generate docs shows beside "Calculate value for N" only while one or more use cases are selected', async () => {
+test('W1: Generate docs shows only while one or more use cases are selected', async () => {
   const ui = await openResults(backend().mount);
   const { page } = ui;
   try {
@@ -76,7 +76,6 @@ test('W1: Generate docs shows beside "Calculate value for N" only while one or m
     await bar.waitFor();
     await genButton(page).waitFor();
     assert.match((await genButton(page).innerText()).trim(), /^Generate docs for 1$/);
-    assert.equal(await bar.getByRole('button', { name: 'Calculate value for 1', exact: true }).count(), 1, 'Calculate value stays');
     await page.getByRole('checkbox', { name: 'Select Predict churn', exact: true }).uncheck();
     await poll(async () => (await genButton(page).count()) === 0, 'Generate docs hidden again');
     assert.deepEqual(ui.pageErrors, []);
