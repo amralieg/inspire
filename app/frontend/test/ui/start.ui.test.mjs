@@ -153,12 +153,12 @@ test('Businesses, Runs and the use case cards filter the runs list in place with
   const ui = await openStart();
   const { page } = ui;
   try {
-    assert.deepEqual(await rows(page), ['42', '41', '50', '51', '60'], 'the first page of runs');
+    assert.deepEqual(await rows(page), ['42', '50', '51', '60', '61'], 'the first page of runs');
     const cases = [
       ['businesses', 'Showing: the latest run of each of 3 businesses', ['42', '50', '51']],
-      ['runs', 'Showing: all 6 runs', ['42', '41', '50', '51', '60', '61']],
-      ['use_cases', 'Showing: the 3 runs that found use cases', ['42', '41', '50']],
-      ['domains', 'Showing: the 3 runs that found domains', ['42', '41', '50']],
+      ['runs', 'Showing: all 6 runs', ['42', '50', '51', '60', '61', '41']],
+      ['use_cases', 'Showing: the 3 runs that found use cases', ['42', '50', '41']],
+      ['domains', 'Showing: the 3 runs that found domains', ['42', '50', '41']],
       ['best_of_best', 'Showing: the 2 runs with Best of Best use cases', ['42', '41']],
     ];
     for (const [key, text, want] of cases) {
@@ -174,7 +174,7 @@ test('Businesses, Runs and the use case cards filter the runs list in place with
     assert.equal(await card(page, 'businesses').getAttribute('aria-pressed'), 'false', 'one filter at a time');
     await chip(page).getByRole('button', { name: 'Clear' }).click();
     await chip(page).waitFor({ state: 'detached' });
-    assert.deepEqual(await rows(page), ['42', '41', '50', '51', '60']);
+    assert.deepEqual(await rows(page), ['42', '50', '51', '60', '61']);
     assert.equal(await card(page, 'best_of_best').getAttribute('aria-pressed'), 'false');
     await card(page, 'runs').click();
     await chip(page).waitFor();
@@ -285,7 +285,7 @@ test('a card with a count of 0 is shown, says why, and never navigates or filter
       await page.clock.runFor(500);
       assert.equal(await page.getByRole('heading', { name: 'Build', exact: true }).count(), 0, `${key} at 0 never opens Build`);
       assert.equal(await page.locator('[data-run-filter], [data-build-filter]').count(), 0, `${key} at 0 sets no filter`);
-      assert.deepEqual(await rows(page), ['42', '41', '50', '51', '60']);
+      assert.deepEqual(await rows(page), ['42', '50', '51', '60', '61']);
     }
     await page.clock.resume();
     assert.equal(await totals(page).locator('button[data-portfolio-card]').count(), 9, 'the 9 cards with a count are buttons');
@@ -308,7 +308,7 @@ test('totals that cannot be read say why on Start, and the runs list still works
     assert.match(await totals(page).getByRole('alert').innerText(), /^Inspire could not count across the runs: User does not have SELECT on __inspire_session, so ask your data owner or a workspace admin to give you access\.$/);
     assert.equal(await totals(page).locator('[data-portfolio-card]').count(), 0);
     await page.locator('[data-run="42"]').waitFor();
-    assert.deepEqual(await rows(page), ['42', '41', '50', '51', '60']);
+    assert.deepEqual(await rows(page), ['42', '50', '51', '60', '61']);
     assert.deepEqual(ui.pageErrors.filter((e) => !/status of (500|403)/.test(e)), []);
   } finally {
     await ui.close();
@@ -375,6 +375,8 @@ test('each Start run row counts its use cases, quality, priority and MVPs built,
     const counts = (sid) => page.locator(`[data-run="${sid}"] [data-run-counts] [data-run-count]`)
       .evaluateAll((els) => els.map((el) => [el.getAttribute('data-run-count'), el.textContent.replace(/\s+/g, ' ').trim()]));
     await page.locator('[data-run="42"] [data-run-count="mvps_built"]').waitFor({ timeout: 20000 });
+    await page.getByRole('button', { name: /Show 1 more run/ }).click(); // run 41 is the oldest, so it is the sixth row
+    await page.locator('[data-run="41"] [data-run-count="mvps_built"]').waitFor({ timeout: 20000 });
     const mvps = async (sid) => Object.fromEntries((await counts(sid)).filter(([key]) => key.startsWith('mvps_')));
     assert.deepEqual(await mvps('42'), { mvps_built: '2 MVPs built', mvps_building: '2 building', mvps_failed: '1 failed' });
     assert.deepEqual(await mvps('41'), { mvps_built: '1 MVP built', mvps_building: '0 building', mvps_failed: '0 failed' });
@@ -585,6 +587,7 @@ test('REQ-096 every run card shows its value, and Not calculated where the run h
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.getByRole('button', { name: 'Get Started', exact: true }).first().click();
     await page.locator('[data-run="42"] [data-run-value] [data-run-value-total]').waitFor({ timeout: 20000 });
+    await page.getByRole('button', { name: /Show 1 more run/ }).click(); // run 41 is the oldest, so it is the sixth row
     const without = page.locator('[data-run="41"] [data-run-value]');
     assert.equal(await without.count(), 1, 'run 41 has a value line');
     assert.equal((await without.locator('[data-run-value-state="not-calculated"]').innerText()).trim(), 'Not calculated', 'run 41 says Not calculated');
