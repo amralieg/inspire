@@ -22,7 +22,7 @@ def test_a_gone_table_asks_for_a_swap_in_the_singular_and_the_plural(agent_ns):
 
 def test_an_unreadable_table_names_the_inspire_app_and_its_grants_and_never_asks_for_a_swap(agent_ns):
     text = agent_ns["implement_missing_tables_message"]([{"table": "main.s.b", "reason": "no read access"}], APP_ID, "inspire-app")
-    assert text == ("the preview cannot run because this run reads source tables as the Inspire App inspire-app (application id " + APP_ID + "), "
+    assert text == ("the preview cannot run because this run reads source tables as the Inspire App (application id " + APP_ID + "), "
                     "which cannot read this source table. Ask your data owner of that table to grant "
                     "USE CATALOG, USE SCHEMA and SELECT on it to that identity")
     assert "swap" not in text and "missing" not in text
@@ -36,7 +36,7 @@ def test_gone_and_unreadable_tables_each_get_their_own_reason(agent_ns):
                                                          {"table": "main.s.d", "reason": "no read access"}], APP_ID, "inspire-app")
     assert text.startswith("the preview cannot run because this source table is missing, so open Edit, Data step, "
                            "and swap it for a table with the same role or remove it, and this run reads source tables as "
-                           "the Inspire App inspire-app (application id a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d), which cannot read 2 source tables. "
+                           "the Inspire App (application id a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d), which cannot read 2 source tables. "
                            "Ask your data owner of those tables to grant USE CATALOG, USE SCHEMA and SELECT on them to that identity")
     assert "GRANT" not in text, "REQ-260: no GRANT in the sentence"
 
@@ -45,7 +45,7 @@ def test_gone_and_unreadable_tables_each_get_their_own_reason(agent_ns):
     ("someone@example.com", "Some One", "someone@example.com"),
     (APP_ID, APP_ID, f"the Inspire App (application id {APP_ID})"),
     (APP_ID, "", f"the Inspire App (application id {APP_ID})"),
-    (APP_ID.upper(), "inspire-app", f"the Inspire App inspire-app (application id {APP_ID.upper()})"),
+    (APP_ID.upper(), "inspire-app", f"the Inspire App (application id {APP_ID.upper()})"),
     ("not-an-application-id", "x", "not-an-application-id"),
 ])
 def test_the_identity_is_named_the_way_it_runs(agent_ns, who, label, named):
@@ -81,7 +81,7 @@ def test_the_preview_stops_on_an_unreadable_table_naming_the_run_identity_and_ke
         inst._implement_source_checks((5150, "N01-U01", 3), {}, {}, status)
     assert str(raised.value) == agent_ns["implement_missing_tables_message"](
         [{"table": "main.s.a", "reason": "not found"}, {"table": "main.s.b", "reason": "no read access"}], APP_ID, "inspire-app")
-    assert "the Inspire App inspire-app (application id a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d), which cannot read this source table" in str(raised.value)
+    assert "the Inspire App (application id a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d), which cannot read this source table" in str(raised.value)
     assert [(m["table"], m["reason"]) for m in status["data"]["missing_tables"]] == [("main.s.a", "not found"),
                                                                                     ("main.s.b", "no read access")]
 
@@ -124,7 +124,7 @@ def test_discover_names_who_cannot_read_a_table_and_keeps_going_for_the_readable
     assert "main.s.orders" in evidence["profiles"] and "main.s.customers" not in evidence["profiles"]
     grants = (f"GRANT USE CATALOG ON CATALOG `main` TO `{APP_ID}`; GRANT USE SCHEMA ON SCHEMA `main`.`s` TO `{APP_ID}`; "
               f"GRANT SELECT ON SCHEMA `main`.`s` TO `{APP_ID}`")  # REQ-408: the dialog asks at schema level
-    reason = ("Discover reads source tables as the Inspire App inspire-app (application id " + APP_ID + "), which cannot read "
+    reason = ("Discover reads source tables as the Inspire App (application id " + APP_ID + "), which cannot read "
               "this source table. Ask your data owner of that table to grant USE CATALOG, USE SCHEMA and SELECT on it to that identity")
     access = evidence["data_access"]
     assert access["tables_skipped"] == {"main.s.customers": "denied"}

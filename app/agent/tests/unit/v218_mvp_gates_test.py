@@ -9,7 +9,7 @@
    instead of failing; when the default filters hide records, it still goes back to the builder.
 3. An ask for columns no source table has ("each driver's name and license number") now names the missing column before
    Genie builds, from the same matcher that checks the other asks.
-4. The identity Inspire builds as could not manage the App it was about to change, and found out only at deploy, after the
+4. Inspire could not manage the App it was about to change, and found out only at deploy, after the
    whole build. Every output Inspire is about to change is checked before the build, and one it cannot manage stops at
    once, naming the permission and who can grant it.
 """
@@ -324,7 +324,7 @@ def test_an_app_the_builder_cannot_manage_stops_before_the_build_naming_the_gran
     locked, calls, emitted = _locked(agent_ns, {"/api/2.0/permissions/apps/churn-desk": denied,
                                                 "/api/2.0/apps/churn-desk": {"creator": "App Owner"}})
     assert set(locked) == {"app"}
-    assert locked["app"] == ("Inspire builds as Build Robot, which can open the App churn-desk of this use case but cannot change it, "
+    assert locked["app"] == ("Inspire can open the App churn-desk of this use case but cannot change it, "
                              "so Inspire did not change it: ask App Owner, who created it, or a workspace admin to give Build Robot "
                              "Can manage on it, or delete it so Inspire builds a new one, then build again")
     assert ("GET", "/api/2.0/permissions/dashboards/d1") in calls and ("GET", "/api/2.0/permissions/genie/g1") in calls

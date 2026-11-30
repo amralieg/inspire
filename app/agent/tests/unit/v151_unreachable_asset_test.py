@@ -19,12 +19,12 @@ ROUNDS = 3
 
 
 def _note(label, noun, asset_id):
-    return (f"{label}: Inspire builds as {BUILDER}, which cannot open the {noun} {asset_id} this use case had, so Inspire built a new "
+    return (f"{label}: Inspire cannot open the {noun} {asset_id} this use case had, so Inspire built a new "
             f"one in {FOLDER}; the {noun} {asset_id} keeps what Inspire built there before and is no longer refreshed for it")
 
 
 def _locked(noun, asset_id):
-    return (f"Inspire builds as {BUILDER}, which can open the {noun} {asset_id} of this use case but cannot change it, so Inspire did "
+    return (f"Inspire can open the {noun} {asset_id} of this use case but cannot change it, so Inspire did "
             f"not change it: give {BUILDER} Can manage on it, or delete it so Inspire builds a new one, then build again")
 
 
@@ -124,7 +124,7 @@ def test_an_alert_inspire_cannot_open_is_made_again_and_the_job_runs_the_new_one
 
 
 def _joined(noun, asset_id):
-    return (f"Inspire builds as {BUILDER}, which can open the {noun} {asset_id} this use case is added to but cannot change it, so "
+    return (f"Inspire can open the {noun} {asset_id} this use case is added to but cannot change it, so "
             f"Inspire did not change it: give {BUILDER} Can manage on it, or add this use case to another one, then build again")
 
 
@@ -175,11 +175,11 @@ def test_a_grant_message_whose_build_identity_has_no_name_still_names_who_needs_
              agent_ns["implement_unreachable_asset_note"](identity, "dashboard", "d1", FOLDER),
              agent_ns["implement_folder_denied_message"](identity, FOLDER)]
     assert texts == [
-        "The identity Inspire builds as can open the alert al-1 of this use case but cannot change it, so Inspire did not change it: "
+        "Inspire can open the alert al-1 of this use case but cannot change it, so Inspire did not change it: "
         "give that identity Can manage on it, or delete it so Inspire builds a new one, then build again",
-        f"The identity Inspire builds as cannot open the dashboard d1 this use case had, so Inspire built a new one in {FOLDER}; the "
+        f"Inspire cannot open the dashboard d1 this use case had, so Inspire built a new one in {FOLDER}; the "
         "dashboard d1 keeps what Inspire built there before and is no longer refreshed for it",
-        f"The identity Genie builds as cannot open {FOLDER}, the folder of the Inspire App that holds every MVP: ask a workspace admin "
+        f"Genie cannot open {FOLDER}, the folder of the Inspire App that holds every MVP: ask a workspace admin "
         "to give that identity Can manage on that folder, or run the Inspire workspace installer again, which gives it that access, then "
         "build again"]
-    assert agent_ns["implement_builds_as"](f"  {BUILDER} ") == (f"Inspire builds as {BUILDER}, which", BUILDER)
+    assert agent_ns["implement_builds_as"](f"  {BUILDER} ") == (f"Inspire", BUILDER)

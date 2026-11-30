@@ -42,7 +42,7 @@ def test_a_build_the_folder_refuses_names_the_folder_the_identity_and_the_share_
     inst = _inspire(agent_ns, PermissionDenied(DENIED))
     assert inst._implement_one({"session_id": 5150, "use_case_id": "N01-U01", "spec_version": 2}) == "failed"
     message = inst.updates[-1]["status_message"]
-    assert message == (f"Genie builds as app-abc123 inspire-app, which cannot open {APP_FOLDER}, the folder of the Inspire App that holds "
+    assert message == (f"Genie cannot open {APP_FOLDER}, the folder of the Inspire App that holds "
                        "every MVP: ask a workspace admin to give app-abc123 inspire-app Can manage on that folder, or run the Inspire "
                        "workspace installer again, which gives it that access, then build again")
     assert "1234567890123456" not in message and SP_ID not in message
@@ -53,7 +53,7 @@ def test_a_build_the_folder_refuses_names_the_folder_the_identity_and_the_share_
 def test_without_a_display_name_the_message_names_the_identity_inspire_builds_as(agent_ns):
     inst = _inspire(agent_ns, PermissionDenied(DENIED), display_name="")
     inst._implement_one({"session_id": 5150, "use_case_id": "N01-U01", "spec_version": 2})
-    assert inst.updates[-1]["status_message"].startswith(f"Genie builds as {SP_ID}, which cannot open {APP_FOLDER}, ")
+    assert inst.updates[-1]["status_message"].startswith(f"Genie cannot open {APP_FOLDER}, ")
 
 
 @pytest.mark.parametrize("text", [
@@ -70,4 +70,4 @@ def test_other_failures_keep_their_own_words(agent_ns, text):
 def test_the_same_words_from_a_plain_runtime_error_are_also_translated(agent_ns):
     inst = _inspire(agent_ns, RuntimeError(DENIED))
     inst._implement_one({"session_id": 5150, "use_case_id": "N01-U01", "spec_version": 2})
-    assert inst.updates[-1]["status_message"].startswith("Genie builds as app-abc123 inspire-app, which cannot open ")
+    assert inst.updates[-1]["status_message"].startswith("Genie cannot open ")

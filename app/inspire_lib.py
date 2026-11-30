@@ -20185,8 +20185,6 @@ def inspire_identity_text(who, label="") -> str:
         return "an identity Inspire could not read"
     if not _INSPIRE_APPLICATION_ID_RE.fullmatch(who):
         return who
-    if label and label.lower() != who.lower():
-        return f"the Inspire App {label} (application id {who})"
     return f"the Inspire App (application id {who})"
 
 
@@ -33106,10 +33104,7 @@ _IMPLEMENT_FOLDER_DENIED_RE = re.compile(r"does not have \w+ permissions? on \d+
 
 
 def implement_builds_as(identity: str, builder: str = "Inspire") -> tuple:
-    name = " ".join(str(identity or "").split())
-    if name:
-        return f"{builder} builds as {name}, which", name
-    return f"The identity {builder} builds as", "that identity"
+    return builder, " ".join(str(identity or "").split()) or "that identity"
 
 
 def implement_folder_denied_message(identity: str, folder: str) -> str:
@@ -70225,7 +70220,7 @@ class JobLauncher:
         try:
             name = " ".join(str(getattr(self.w_client.current_user.me(), "display_name", "") or "").split())
         except Exception as error:
-            self.logger.warning(f"[IMPLEMENT-FOLDER] the name of the identity Inspire builds as could not be read: "
+            self.logger.warning(f"[IMPLEMENT-FOLDER] the name of the App could not be read: "
                                 f"{redact_error(error)[:300]}")
             name = ""
         return name or self._implement_builder()

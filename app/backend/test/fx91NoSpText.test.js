@@ -62,7 +62,7 @@ test('static scan: the route files and the capability answers hold no "service p
   for (const f of ['server.js', 'implementRoutes.js', 'lib/capabilityCheck.js']) {
     const lines = fs.readFileSync(path.join(__dirname, '..', f), 'utf8').split('\n');
     lines.forEach((l, i) => {
-      if (/^\s*(\/\/|\/\*|\*)/.test(l) || /\.env|builder service principal|Service principal: User|service principal \$\{builder/.test(l)) return;
+      if (/^\s*(\/\/|\/\*|\*)/.test(l) || /\.env|Service principal: User/.test(l)) return;
       if (/service principal/i.test(l)) hits.push(`${f}:${i + 1}`);
     });
   }
