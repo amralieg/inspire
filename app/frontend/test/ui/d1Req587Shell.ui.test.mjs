@@ -212,3 +212,46 @@ test('RC0-1-02: Start passes the launch answer\'s session and job run id to the 
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });
+
+// RC1-W1-03: Start discovery never closes the wizard without a run. A check that answers permissions or an error keeps the wizard open with the reason.
+const startChoose = async (ui, check) => {
+  const { page } = ui;
+  await page.route('**/api/run/check', check);
+  await page.locator('[data-start-new]').first().click();
+  const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
+  await dialog.waitFor({ timeout: 15000 });
+  await dialog.locator('[data-wiz-path="discover"]').click();
+  await next(dialog).click();
+  await dialog.locator('[data-wiz-kind="choose"]').click();
+  await next(dialog).click();
+  await dialog.locator('[data-wiz-step="business"]').getByPlaceholder(BUSINESS).fill('Example Co');
+  await next(dialog).click();
+  await dialog.locator('[data-wiz-step="data"] button[title="main"]').click();
+  await until(async () => !(await next(dialog).isDisabled()), 'Next on', 15000);
+  for (let i = 0; i < 3; i += 1) await next(dialog).click();
+  await dialog.locator('[data-wiz-start]').click();
+  return dialog;
+};
+const GRANT = [{ principal: 'Example Co users', why: 'Read the tables', statements: ['GRANT SELECT ON CATALOG main TO `users`'] }];
+for (const [name, answer, shown] of [
+  ['permissions', { status: 200, json: { permissions: GRANT, warnings: [] } }, /GRANT SELECT ON CATALOG main/],
+  ['a 500 error', { status: 500, json: { error: 'The launch check failed inside the App' } }, /The launch check failed inside the App/],
+]) {
+  test(`RC1-W1-03: a check that answers ${name} keeps the wizard open and shows it, and no run starts`, async () => {
+    const ui = await openUi('choose', EMPTY, '', { mount, init });
+    try {
+      const dialog = await startChoose(ui, (route) => route.fulfill({ status: answer.status, contentType: 'application/json', body: JSON.stringify(answer.json) }));
+      await ui.page.getByText(shown).first().waitFor({ state: 'visible', timeout: 15000 });
+      // the text is on top: the person can read it, nothing (the wizard scrim included) covers it
+      const covered = await ui.page.getByText(shown).first().evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return !(top && (el === top || el.contains(top) || top.contains(el)));
+      });
+      assert.equal(covered, false, 'the reason is not hidden behind another dialog');
+      assert.equal(ui.made.launches.length, 0, 'no run was sent');
+      assert.equal(await dialog.count(), 1, 'the wizard is still open');
+      assert.equal(await dialog.locator('[data-wiz-start]').isDisabled(), false, 'Start is usable again');
+    } finally { await ui.close(); }
+  });
+}
