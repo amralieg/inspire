@@ -159,7 +159,7 @@ export function BuildNextStep({ apiFetch, apiPostJson, inspireDatabase, warehous
       const context = await apiFetch(`/api/inspire/implement/context?${scope()}&use_case_id=${encodeURIComponent(focusId)}`);
       const sourceColumns = await sourceColumnsOf(row);
       const spec = specForSibling(liveSpecs[focusId], ucOf(row), { warehouseId, inspireDatabase, sessionId, businessName: context?.business_name || '', sourceColumns });
-      const pre = await apiPostJson(`/api/inspire/implement/preflight?${scope()}&use_case_id=${encodeURIComponent(spec.use_case_id)}&${preflightParams(spec)}`, { spec }, { raise: false });
+      const pre = await apiPostJson(`/api/inspire/implement/preflight?${scope()}&use_case_id=${encodeURIComponent(spec.use_case_id)}&${preflightParams(spec)}&capabilities=1`, { spec }, { raise: false });
       if (pre.app_unreadable) {
         patch(row.id, { busy: false, refusal: pre.app_unreadable });
         return;

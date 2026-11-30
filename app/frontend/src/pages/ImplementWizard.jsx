@@ -1124,6 +1124,7 @@ export default function ImplementWizard({
   const specKey = JSON.stringify(sent);
   const ownErrorsKey = ownErrors.join('|');
   const buildStep = mode === 'mvp';
+  const assetsChosen = stepId !== 'how';
   const appBlocked = Boolean(appUnreadable);
   const planReady = steps.filter((s) => BUILD_STEP_IDS.includes(s.id)).every((s) => !stepErrors(s.id, spec, extras, mode).length);
   useEffect(() => {
@@ -1136,6 +1137,7 @@ export default function ImplementWizard({
     const timer = setTimeout(async () => {
       const planNow = lastStep && !ownErrorsKey && planReady && !appBlocked;
       const checks = preflightParams(spec);
+      if (assetsChosen) checks.set('capabilities', '1');
       const [pre, planned] = await Promise.allSettled([
         apiPostJson(`/api/inspire/implement/preflight?${q}&${checks.toString()}`, { spec: sent }, { raise: false }),
         planNow
@@ -1156,7 +1158,7 @@ export default function ImplementWizard({
       setChecksBusy(false);
     }, 400);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [buildStep, specKey, ownErrorsKey, planReady, q, grantRound, appBlocked, lastStep]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [buildStep, specKey, ownErrorsKey, planReady, q, grantRound, appBlocked, lastStep, assetsChosen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const nameApp = (value) => {
     appNameTyped.current = true;

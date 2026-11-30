@@ -1379,7 +1379,7 @@ function registerImplementRoutes(app, deps) {
         checks,
         ...(appName || mergeApp ? {} : { new_app: output ? output.app : unchecked }),
         features,
-        capabilities: await loadCapabilities(req, [appName || mergeApp ? 'app' : '', wantsGenie && 'genie_space', wantsDashboard && 'dashboard', wantsAlert && 'alert'].filter(Boolean)),
+        ...(q(req, 'capabilities') === '1' ? { capabilities: await loadCapabilities(req, [appName || mergeApp ? 'app' : '', wantsGenie && 'genie_space', wantsDashboard && 'dashboard', wantsAlert && 'alert'].filter(Boolean)) } : {}),
         ...(moved ? { result_table_moved: moved } : {}),
         app_unreadable: displayOffer(verdict.app_unreadable),
       });
