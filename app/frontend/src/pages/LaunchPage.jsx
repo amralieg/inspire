@@ -973,6 +973,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
     } catch (err) {
       setLaunchError(parseApiErrorMessage(err.message));
       setLaunching(false);
+      raisePermissions(err.body?.permissions, {}, { explicit: true }); // RC6-SEC-01: a refused check with grants opens the same dialog (Request access, Copy)
       return;
     }
     await startRun();

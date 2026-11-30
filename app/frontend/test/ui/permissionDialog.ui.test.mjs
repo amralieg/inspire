@@ -149,3 +149,26 @@ test('a folder the App cannot write to shows See the grant under the output chec
     await ui.close();
   }
 });
+
+// RC6-SEC-01: a run check the server refuses with 403 and grants opens the same Permission Required dialog (Request access, Copy) as a 200 with grants; the run does not start.
+test('a 403 run check that carries grants opens Permission Required with Request access (RC6-SEC-01)', async () => {
+  const refuse = (app) => app.post('/api/run/check', (_req, res) => res.status(403).json({ error: 'You cannot read 1 table of this scope, so the run did not start.', permissions: [PERMISSION] }));
+  const ui = await openUi('launch', { ...STATE, accessCheck: { offered: true, destinations: ['owner@example.com'], reason: '' } }, '', { mount: refuse });
+  const { page, made } = ui;
+  try {
+    await page.getByPlaceholder(BUSINESS).fill('Acme');
+    await page.locator('button[title="main"]').click();
+    await page.locator('button[title="s"]').click();
+    await page.locator('button[title="orders"]').click();
+    await idle(page);
+    await until(async () => !(await page.getByRole('button', { name: 'Get Started' }).isDisabled()), 'Get Started opens');
+    await page.getByRole('button', { name: 'Get Started' }).click();
+    await page.locator('[data-launch-run-unsaved]').click();
+    const dialog = page.locator('[data-permission-dialog=""]');
+    await dialog.waitFor({ timeout: 15000 });
+    assert.equal(await dialog.getByRole('button', { name: 'Request access' }).count(), 1, 'Request access is offered');
+    assert.equal(made.launches.filter((l) => !l.check).length, 0, 'the run did not start');
+  } finally {
+    await ui.close();
+  }
+});

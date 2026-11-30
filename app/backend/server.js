@@ -2563,9 +2563,9 @@ async function launcherReadRefusal(req, scope, { emptyScopeRefuses = false, laun
   return lostTablesRefusal(req, lost, {
     why: (names) => `Discover starts only while you can read ${names.join(', ')}, and you can no longer read ${names.length === 1 ? 'it' : 'them'}.`,
     message: (names, hidden, owners) => (names.length
-      ? `You can no longer read ${countText(names.length + hidden)} of this scope, so the run did not start. Take them off your selection, or ask the owner of each to grant you SELECT:\n`
+      ? `You cannot read ${countText(names.length + hidden)} of this scope, so the run did not start. Take them off your selection, or ask the owner of each to grant you SELECT:\n`
         + `${names.map((n) => `- ${n}${owners.get(n) ? ` (owner: ${owners.get(n)})` : ''}`).join('\n')}${hidden ? `\n- and ${countText(hidden)} more you cannot see` : ''}`
-      : `You can no longer read ${countText(hidden)} of this scope, so the run did not start. Take the tables you cannot read off your selection, or ask whoever owns them for access.`) });
+      : `You cannot read ${countText(hidden)} of this scope, so the run did not start. Take the tables you cannot read off your selection, or ask whoever owns them for access.`) });
 }
 
 // SEC-01 (W7): a session is shown only to its launcher (launchLedger launched_by) or to a person who can read every table in its scope with their

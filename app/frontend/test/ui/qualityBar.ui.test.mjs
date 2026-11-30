@@ -205,3 +205,24 @@ test('the Monitor stays green when the bar is met, and still shows how many were
     await ui.close();
   }
 });
+
+// RC6-593-01 (T-593-C2-01): a run that finished with tables the App could not read offers a working Request Access button beside the warning.
+test('the Monitor warning for unreadable source tables has a Request Access button that asks for those tables (RC6-593-01)', async () => {
+  const unread = { ...NONE_MEET, data_access: { ...NONE_MEET.data_access, tables_unreadable: ['main.s.orders', 'main.s.items'], unreadable_reason: 'Discover reads source tables as the Inspire App, which cannot read 2 source tables.' } };
+  const asked = [];
+  const mount = (app) => {
+    monitorBackend(unread)(app);
+    app.post('/api/access-request', (req, res) => { asked.push(req.body.objects); res.json({ results: req.body.objects.map((o) => ({ full_name: o.full_name, sent: true, destinations: ['owner@example.com'] })) }); });
+  };
+  const ui = await openUi('monitor', { results: unread, useCases: [] }, '&run=none', { mount });
+  const { page } = ui;
+  try {
+    const card = page.locator('[data-testid="monitor-status"]');
+    await card.getByText('Completed with a warning', { exact: true }).waitFor({ timeout: 10000 });
+    await card.getByRole('button', { name: 'Request Access', exact: true }).click();
+    await card.getByText(/Request sent to owner@example\.com/).first().waitFor({ timeout: 10000 });
+    assert.deepEqual(asked[0].map((o) => o.full_name), ['main.s.orders', 'main.s.items']);
+  } finally {
+    await ui.close();
+  }
+});
