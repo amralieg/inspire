@@ -39,6 +39,7 @@ import {
 import PageHeader from '../components/ui/PageHeader';
 import MoreMenu from '../components/ui/MoreMenu';
 import Button from '../components/ui/Button';
+import BusyNote from '../components/BusyNote';
 import StrategyEditor from '../components/StrategyEditor';
 import { parseStrategicContext, splitPriorities, validateStrategicContextText, withPriorities } from '../lib/strategyContext';
 import UcPermissionErrorHelp from '../components/UcPermissionErrorHelp';
@@ -998,8 +999,8 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const wizOnState = wiz?.onState;
   useEffect(() => {
     wizOnState?.({ business: wizBusiness, hasData: wizHasData, profileId: wizProfile, launching, launchError, labelProgress,
-      summary: { quality: params['05_use_cases_quality'], discovery: params['03_discovery_type'], scope: params['01_uc_metadata'] }, tables: scopeTables });
-  }, [wizOnState, scopeTables, wizBusiness, wizHasData, wizProfile, launching, launchError, labelProgress, params['05_use_cases_quality'], params['03_discovery_type'], params['01_uc_metadata']]);
+      summary: { quality: params['05_use_cases_quality'], discovery: params['03_discovery_type'], scope: params['01_uc_metadata'], goals: [params['06_business_domains'] && `Domains: ${params['06_business_domains']}`, params['07_business_priorities'] && `Priorities: ${params['07_business_priorities']}`, params['08_generation_instructions'] && 'Instructions set'].filter(Boolean).join('; ') }, tables: scopeTables });
+  }, [wizOnState, scopeTables, wizBusiness, wizHasData, wizProfile, launching, launchError, labelProgress, params['05_use_cases_quality'], params['03_discovery_type'], params['01_uc_metadata'], params['06_business_domains'], params['07_business_priorities'], params['08_generation_instructions']]);
 
   // Get Started asks to save the settings as a profile. A loaded profile whose settings are unchanged runs without asking.
   const handleLaunch = () => {
@@ -1357,8 +1358,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                             : !token && !serverEnvHasPat
                               ? 'Inspire cannot sign in to the workspace. Ask whoever installed Inspire to run inspire_installer.py again.'
                               : loadingCatalogs
-                                // busy-ok: the label above this list shows a spinning Loader2 while it loads
-                                ? 'Loading...'
+                                ? <BusyNote inline data-catalogs-loading="" text="Loading catalogs..." />
                                 : catalogBrowseError || catalogsWhy
                                   ? 'Inspire could not list the catalogs. The message above says why.'
                                   : !showEverything && shownCatalogs.length === 0 && (catalogs.length > 0 || !grantsListed)

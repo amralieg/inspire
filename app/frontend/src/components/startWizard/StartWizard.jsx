@@ -112,7 +112,8 @@ const findText = (plan) => {
 };
 
 // REQ-584: the joins kept, named, and how many were taken out.
-const joinsText = (joins, tables) => {
+const joinsText = (joins, tables, loading) => {
+  if (loading) return 'Join suggestions still loading';
   const kept = keptJoins(joins, tables);
   const out = joinsInScope(joins, tables).length - kept.length;
   if (!kept.length && !out) return 'No joins';
@@ -123,8 +124,8 @@ function ReviewStep({ draft, lp, tables, findPath, onEditStep }) {
   const rows = [
     ['business', 'Business', draft.businessName || lp.business || 'Not set'],
     ['data', 'Data', draft.dataChoice === DATA_FIND ? findText(draft.plan) : (lp.summary.scope || 'Not set')],
-    ...(tables.length > 1 ? [['joins', 'Joins', joinsText(draft.joins, tables)]] : []),
-    ['goals', 'Goals', 'Instructions, priorities and domains'],
+    ...(tables.length > 1 ? [['joins', 'Joins', joinsText(draft.joins, tables, draft.joinsLoading)]] : []),
+    ['goals', 'Goals', lp.summary.goals || 'none set'],
     ['settings', 'Settings', [lp.summary.discovery, lp.summary.quality].filter(Boolean).join(', ') || 'Default settings'],
   ];
   return (
