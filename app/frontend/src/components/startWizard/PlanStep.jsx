@@ -21,7 +21,7 @@ function Progress({ business }) {
     <div role="status" className="space-y-3">
       <p className="text-sm font-medium text-text-primary">{planFinding(business)} <span className="text-text-secondary">{percent}%</span></p>
       <div role="progressbar" aria-label="Plan progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="h-2 overflow-hidden rounded-full bg-bg-subtle">
-        <div className="h-full rounded-full bg-db-red transition-all duration-500" style={{ width: `${Math.max(percent, 4)}%` }} />
+        <div className="h-full rounded-full bg-db-red transition-[width] duration-500" style={{ width: `${Math.max(percent, 4)}%` }} />
       </div>
       <ul className="space-y-1.5 text-sm">
         {PLAN_STAGES.map((line, i) => {

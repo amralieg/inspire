@@ -77,7 +77,7 @@ function StartStep({ draft, setDraft, onNoData }) {
         {[PATH_DISCOVER, PATH_MATCH].map((id) => (
           <button key={id} type="button" data-wiz-path={id} aria-pressed={draft.path === id} onClick={() => setDraft({ path: id })}
             className={`rounded-lg border p-4 text-start transition-smooth glow-focus ${draft.path === id ? 'border-db-red/40 bg-db-red-50' : 'border-border bg-surface hover:border-border-strong'}`}>
-            {id === PATH_DISCOVER ? <Sparkles size={22} aria-hidden className="mb-2 text-db-red-fg" /> : <ListChecks size={22} aria-hidden className="mb-2 text-db-red-fg" />}
+            {id === PATH_DISCOVER ? <Sparkles size={20} aria-hidden className="mb-2 text-db-red-fg" /> : <ListChecks size={20} aria-hidden className="mb-2 text-db-red-fg" />}
             <span className="block text-sm font-semibold text-text-primary">{PATH_TEXT[id]}</span>
             <span className="mt-1 block text-xs text-text-secondary">
               {id === PATH_DISCOVER ? 'Inspire reads your data and proposes the use cases it supports.' : 'Bring the use cases you have and see how well your data supports each one.'}

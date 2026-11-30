@@ -84,14 +84,14 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
           ) : (
             <span className="inline-flex items-center gap-2">
               <button type="button" disabled={note === 'Sending'} onClick={() => request(row)} className="glow-focus inline-flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-xs font-semibold hover:border-border-strong">
-                <KeyRound size={12} aria-hidden /> Request Access
+                <KeyRound size={14} aria-hidden /> Request Access
               </button>
               {note && note !== 'Sending' && <span role="alert" className="text-xs text-error-fg">{note}</span>}
             </span>
           )}
         </td>
       </tr>,
-      ...(open[row.fullName] ? (!sub ? [<tr key={`${row.fullName}#`}><td colSpan={2} className="py-1 text-xs text-text-secondary" style={{ paddingInlineStart: `${(depth + 1) * 1.5 + 0.5}rem` }}><Loader2 size={12} className="me-1 inline animate-spin" aria-hidden />Loading</td></tr>]
+      ...(open[row.fullName] ? (!sub ? [<tr key={`${row.fullName}#`}><td colSpan={2} className="py-1 text-xs text-text-secondary" style={{ paddingInlineStart: `${(depth + 1) * 1.5 + 0.5}rem` }}><Loader2 size={14} className="me-1 inline animate-spin" aria-hidden />Loading</td></tr>]
         : sub.error ? [<tr key={`${row.fullName}#`}><td colSpan={2} role="alert" className="py-1 text-xs text-error-fg" style={{ paddingInlineStart: `${(depth + 1) * 1.5 + 0.5}rem` }}>{sub.error}</td></tr>]
         : sub.flatMap((r) => line(r, depth + 1))) : []),
     ];

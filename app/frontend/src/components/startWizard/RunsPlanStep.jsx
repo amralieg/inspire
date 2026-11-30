@@ -68,7 +68,7 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
               {isMatch ? <span className="rounded-full border border-border px-2 py-0.5">Match Run</span> : (
                 <button type="button" data-run-mode={r.selected ? 'now' : 'deferred'} aria-pressed={r.selected} onClick={() => toggleMode(r.id)}
                   className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-semibold ${r.selected ? 'border-db-red/40 bg-db-red-50 text-db-red-fg' : 'border-border bg-bg-subtle text-text-secondary'}`}>
-                  {r.selected ? <Play size={12} aria-hidden /> : <Clock size={12} aria-hidden />}{r.selected ? 'Run Now' : 'Deferred'}
+                  {r.selected ? <Play size={14} aria-hidden /> : <Clock size={14} aria-hidden />}{r.selected ? 'Run Now' : 'Deferred'}
                 </button>
               )}
             </div>
