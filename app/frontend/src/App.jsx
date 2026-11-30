@@ -651,6 +651,7 @@ export default function App() {
               onResultsSession={inDemo ? noop : onResultsSession}
               onOpenImplement={openImplement}
               onGenerateData={inDemo ? undefined : () => nav('generate-data')}
+              onOpenRuns={inDemo ? undefined : () => nav('runs')}
               onRunAgain={inDemo ? null : onLaunched}
             />
           </div>
