@@ -673,7 +673,7 @@ function cardPage(v, m, b) {
     const chunk = (it) => {
       if (!it.label || it.h <= ROOM * 0.25) return [it];
       const parts = String(it.value).split(/(?<=[.!?\u061F\u3002])\s+/).filter(Boolean);
-      return parts.map((t, k) => ({ html: `<div class="blk">${k ? '' : `<h5>${esc(it.label)}</h5>`}<p${b.dir(t)}>${b.text(t)}</p></div>`, h: (k ? 0 : h5H) + textH(t, F.body, COL) + (k === parts.length - 1 ? 14 : 0) }));
+      return parts.map((t, k) => ({ html: `<div class="blk"${k < parts.length - 1 ? ' style="margin-bottom:0"' : ''}>${k ? '' : `<h5>${esc(it.label)}</h5>`}<p${b.dir(t)}>${b.text(t)}</p></div>`, h: (k ? 0 : h5H) + textH(t, F.body, COL) + (k === parts.length - 1 ? 14 : 0) }));
     };
     const cont = { html: `<div class="kick">${b.html(`${kicker} · ${v.title}`)}</div>`, h: F.label * 1.5 + 12 };
     const cap = Math.min(ROOM - 52, (total / Math.ceil(total / ROOM)) * 1.08 + 40); const pagesOf = [[top, charts]]; let rem = cap - top.h - charts.h; // the pages are filled evenly, no stub at the end
