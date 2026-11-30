@@ -16,7 +16,7 @@ const BUSINESS = 'e.g. Contoso, Acme Corp, Retail Division';
 const EMPTY = { sessions: [], portfolioRuns: [{ runs: '0', businesses: '0' }], portfolioUseCases: [], portfolioMvps: [], catalogs: ['main', 'sales', 'sandbox'] };
 const COUNTS = { main: { schemas: 10, tables: 100 }, sales: { schemas: 20, tables: 2000 }, sandbox: { schemas: 3, tables: 30 } };
 const errors = (ui) => ui.pageErrors.filter((line) => !/status of 40[13]|status of 404/.test(line));
-const next = (dialog) => dialog.getByRole('button', { name: 'Next', exact: true });
+const next = (dialog) => dialog.getByRole('button', { name: /^(Next|Find suitable for me)$/ }); // the find-path Scope button carries its own name (RC5-APX-04)
 const calls = [];
 const mount = (app) => app.get('/api/inspire/scope/counts', (req, res) => {
   calls.push(req.query);
@@ -108,8 +108,8 @@ test('T-587-UI-03: W3 defaults to the whole Unity Catalog with live counts; Adva
     assert.deepEqual(names, ['main', 'sales', 'sandbox'], 'every readable catalog is listed');
     await scope.locator('[data-wiz-scope-catalog="sandbox"] input').uncheck();
     await until(async () => /2 catalogs, 30 schemas, 2,100 tables/.test(await scope.innerText()), 'the counts follow the unticked catalog');
-    assert.equal(await next(dialog).innerText(), 'Classify', 'the scope step ends with Classify');
-    assert.equal(await next(dialog).isDisabled(), true, 'Classify waits for a business name');
+    assert.equal(await next(dialog).innerText(), 'Find suitable for me', 'the find-path scope step ends with Find suitable for me (T-593-W4-01)');
+    assert.equal(await next(dialog).isDisabled(), true, 'Find suitable for me waits for a business name');
     await scope.getByPlaceholder(BUSINESS).fill('Example Co');
     await next(dialog).click();
     await dialog.locator('[data-wiz-step="tree"]').waitFor();

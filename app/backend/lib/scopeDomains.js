@@ -8,9 +8,8 @@
 // deps: { requireToken, chatModel(req, messages, maxTokens) -> { endpoint, got } | { reason } }
 const { replyContent } = require('./appFeedback');
 const { parseExactJson } = require('./exactJson');
-const { validateName, ruleText, DOMAIN_RULES } = require('../../shared/domainRules.mjs');
+const { validateName, ruleText, DOMAIN_RULES, DOMAIN_TABLES_MAX: TABLES_MAX } = require('../../shared/domainRules.mjs');
 
-const TABLES_MAX = 3000;
 const PROMPT_TABLE_MAX = 300;
 const MODEL_TOKENS = 8000;
 const COMMENT_MAX = 160;

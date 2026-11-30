@@ -28,7 +28,7 @@ const mount = (app) => {
 const init = (page) => page.addInitScript(() => {
   window.__INSPIRE_RUN_PLAN_CLIENT__ = { launchPlan: async () => ({ runs: [{ session_id: '7', run_id: '99' }] }) };
 });
-const next = (dialog) => dialog.getByRole('button', { name: 'Next', exact: true });
+const next = (dialog) => dialog.getByRole('button', { name: /^(Next|Find suitable for me)$/ }); // the find-path Scope button carries its own name (RC5-APX-04)
 
 test('c17: the Runs step fits 1280x800 and the left-out list is searchable', async () => {
   const ui = await openUi('choose', EMPTY, '', { mount, init });

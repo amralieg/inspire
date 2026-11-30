@@ -5,6 +5,8 @@ import RULES from './domain_rules.json' with { type: 'json' };
 export const DOMAIN_RULES = RULES;
 // A domain under this many tables is offered for merge (design critique 3, "about 8").
 export const MERGE_BELOW_TABLES = 8;
+// The most tables one domains/propose request takes; the backend refuses more and the wizard sends batches of this size.
+export const DOMAIN_TABLES_MAX = 3000;
 export const PROBLEM_TEXT = {
   empty: 'A name is needed.',
   spacing: 'Remove extra spaces.',

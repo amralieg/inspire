@@ -16,12 +16,24 @@ const RESULT = { partial: false, catalogs: [{ level: 'catalog', name: 'main', fq
 ] }] };
 const IN_TABLES = ['main.sales.orders', 'main.sales.invoices'];
 const seen = { classify: [], propose: [], assign: [] };
+// RC5-APX-05: `mode.big` classifies 7000 tables, `mode.fail` makes domains/propose answer 500.
+const mode = { big: 0, fail: false };
+const bigResult = (n) => ({ partial: false, catalogs: [{ level: 'catalog', name: 'main', fqn: 'main', env: 'prod', kind: 'business', in: true, reason: 'Production business catalog', tables: n, children: [
+  { level: 'schema', name: 'sales', fqn: 'main.sales', kind: 'business', in: true, reason: 'Business schema', tables: n, children: Array.from({ length: n }, (_, i) => tbl(`t${i}`)) },
+] }] });
+const NAMES = ['Alpha', 'Beta', 'Gamma'];
 const mount = (app) => {
   app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'main', schemas: 1, tables: 3 }, { name: 'sales', schemas: 1, tables: 1 }] }));
-  app.post('/api/inspire/scope/classify', (req, res) => { seen.classify.push(req.body); res.json(RESULT); });
+  app.post('/api/inspire/scope/classify', (req, res) => { seen.classify.push(req.body); res.json(mode.big ? bigResult(mode.big) : RESULT); });
   app.post('/api/relationships', (_req, res) => res.json({ suggestions: [] }));
   app.post('/api/inspire/domains/propose', (req, res) => {
     seen.propose.push(req.body);
+    if (mode.fail) { res.status(500).json({ error: 'The domains could not be proposed.' }); return; }
+    if (mode.big) {
+      const name = NAMES[seen.propose.length - 1];
+      res.json({ domains: [{ name, tables: req.body.tables.map((t) => t.name), subdomains: [{ name: `${name} One`, tables: req.body.tables.map((t) => t.name) }] }] });
+      return;
+    }
     res.json({ domains: [{ name: 'Order', tables: IN_TABLES, subdomains: [{ name: 'Order Capture', tables: IN_TABLES.slice(0, 1) }, { name: 'Order Billing', tables: IN_TABLES.slice(1) }] }] });
   });
   app.post('/api/inspire/usecases/assign', (req, res) => {
@@ -33,10 +45,11 @@ const init = (page) => page.addInitScript(() => {
   window.__INSPIRE_RUN_PLAN_CLIENT__ = { launchPlan: async () => ({ runs: [{ session_id: '7', run_id: '99' }] }) };
 });
 const errors = (ui) => ui.pageErrors.filter((line) => !/status of 40[134]/.test(line));
-const next = (dialog) => dialog.getByRole('button', { name: 'Next', exact: true });
+const next = (dialog) => dialog.getByRole('button', { name: /^(Next|Find suitable for me)$/ }); // the find-path Scope button carries its own name (RC5-APX-04)
 const back = (dialog) => dialog.getByRole('button', { name: 'Back', exact: true });
 async function openWizard() {
   for (const k of Object.keys(seen)) seen[k].length = 0;
+  mode.big = 0; mode.fail = false;
   const ui = await openUi('choose', EMPTY, '', { mount, init });
   await ui.page.locator('[data-start-new]').first().click();
   const dialog = ui.page.getByRole('dialog', { name: WIZ_TITLE });
@@ -120,4 +133,47 @@ test('d8b-f: the W3 Advanced catalog picker shows the production-catalog advice 
       assert.ok((await scope.innerText()).includes(PRODUCTION_CATALOG_ADVICE), `${path}: the advice shows in the picker`);
     } finally { await ui.close(); }
   }
+});
+
+test('d8b-g: RC5-APX-03/04 the find-path Business Name fills its row at 1280x800 and the Scope button reads "Find suitable for me"', async () => {
+  const { ui, dialog } = await openWizard();
+  try {
+    await ui.page.setViewportSize({ width: 1280, height: 800 });
+    await toScope(dialog, 'discover');
+    const input = dialog.locator('[data-wiz-step="scope"]').getByPlaceholder(BUSINESS);
+    const row = await input.evaluate((el) => ({ input: el.getBoundingClientRect().width, row: el.parentElement.getBoundingClientRect().width }));
+    assert.ok(row.input >= 0.9 * row.row, `Business Name is ${row.input}px of a ${row.row}px row`);
+    assert.equal(await dialog.getByRole('button', { name: 'Find suitable for me', exact: true }).count(), 1, 'the Scope button is named Find suitable for me');
+  } finally { await ui.close(); }
+});
+
+test('d8b-h: RC5-APX-05 7000 tables go to domains/propose in batches of 3000 that carry the earlier names, and the Runs step is reached', async () => {
+  const { ui, dialog } = await openWizard();
+  try {
+    mode.big = 7000;
+    await toScope(dialog, 'discover');
+    await next(dialog).click();
+    await stepNamed(dialog, 'tree').locator('[data-tree-totals]').waitFor({ timeout: 60000 });
+    await next(dialog).click();
+    await next(dialog).click();
+    await stepNamed(dialog, 'domains').locator('[data-domain="Gamma"]').waitFor({ timeout: 60000 });
+    assert.deepEqual(seen.propose.map((b) => b.tables.length), [3000, 3000, 1000]);
+    assert.deepEqual(seen.propose.map((b) => (b.domains || []).map((d) => d.name)), [[], ['Alpha'], ['Alpha', 'Beta']]);
+    await next(dialog).click();
+    await stepNamed(dialog, 'runs').waitFor({ timeout: 30000 });
+  } finally { await ui.close(); }
+});
+
+test('d8b-i: RC5-APX-05 a failed domains proposal shows the error and Next is disabled', async () => {
+  const { ui, dialog } = await openWizard();
+  try {
+    mode.fail = true;
+    await toScope(dialog, 'discover');
+    await next(dialog).click();
+    await stepNamed(dialog, 'tree').locator('[data-tree-totals]').waitFor({ timeout: 15000 });
+    await next(dialog).click();
+    await next(dialog).click();
+    await stepNamed(dialog, 'domains').getByRole('alert').waitFor({ timeout: 15000 });
+    assert.equal(await next(dialog).isDisabled(), true, 'Next is disabled while the step shows an error');
+  } finally { await ui.close(); }
 });
