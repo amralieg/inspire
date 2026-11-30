@@ -663,6 +663,7 @@ function cardPage(v, m, b) {
   const total = 38 + 14 + segs.reduce((a, seg) => a + segH(seg), 0); // border, padding and the gap below the card
   const roomy = total <= ROOM * 0.8;
   const tight = total > ROOM * 0.94; const tighter = total > ROOM * 1.0;
+  if (tighter) charts.html = `<div class="ucharts">${chartTypesFor(v).slice(0, 2).map((t) => ucChartSvg(t, v, { w: chartW, h: 112 })).join('')}</div>`; // L5t: a long page draws its charts shorter so the card ends above the footer
   if (tighter && v.notebook && ribbons.length) { top.html = `${top.html.slice(0, -6)}<span class="btn nb">${esc(T('doc_open_notebook'))} ↗</span></div>`; segs[segs.length - 1] = { html: '', h: 0 }; } // a long page puts the notebook button in the ribbon row
   const article = `<article class="uc${v.kind ? ` ${v.kind}` : ''}${roomy ? ' roomy' : ''}${tight ? ' tight' : ''}${tighter ? ' tighter' : ''}" data-uc="${esc(v.id)}" id="uc-${esc(v.id)}"><div class="main">${segs.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join('')}</div></article>`;
   return { html: article, h: ROOM, grow: true };
