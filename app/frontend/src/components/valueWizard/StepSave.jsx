@@ -52,9 +52,9 @@ export default function StepSave({ plan, answers, yearly, calculated, saved = fa
             <input type="checkbox" checked={include} onChange={(e) => setInclude(e.target.checked)} className="h-4 w-4" />
             Include this story in generated docs
           </label>
+          {!accepted && <p id="story-tick-hint" className="ms-auto text-xs text-text-secondary">Tick accept to proceed</p>}
           <button type="button" disabled={!accepted || busy} onClick={() => onAccept({ include })} aria-describedby={accepted ? undefined : 'story-tick-hint'}
             className="ms-auto rounded-lg bg-primary-solid px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-40">Accept and save</button>
-          {!accepted && <p id="story-tick-hint" className="w-full text-xs text-text-secondary">Tick accept to proceed</p>}
         </div>
       )}
       {children}
