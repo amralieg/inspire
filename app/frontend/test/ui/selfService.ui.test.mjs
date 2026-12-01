@@ -140,8 +140,8 @@ test('a failed run on Monitor offers to open the run and to copy what to send, w
   try {
     const choices = page.locator('[data-testid="monitor-failure-choices"]');
     await choices.waitFor({ timeout: 15000 });
-    assert.deepEqual(await choices.locator('[data-failure-choice]').evaluateAll((els) => els.map((e) => e.dataset.failureChoice)), ['again', 'open', 'copy']);
-    assert.equal(await choices.getByRole('link', { name: /Open the run in Databricks/ }).getAttribute('href'), 'https://workspace.example.com/#job/1/run/777');
+    assert.deepEqual(await choices.locator('[data-failure-choice]').evaluateAll((els) => els.map((e) => e.dataset.failureChoice)), ['copy']); // REQ-608 runs#14: Run again is the header button only; runs#15: Open Job Run is the header link only
+    assert.equal(await page.getByRole('link', { name: /Open Job Run/ }).getAttribute('href'), 'https://workspace.example.com/#job/1/run/777');
     await choices.getByRole('button', { name: 'Copy what to send' }).click();
     await choices.getByText(COPIED_SEND_TEXT).waitFor();
     const [copied] = await page.evaluate(() => window.__copied);
@@ -171,12 +171,12 @@ test('Run again on a failed Monitor run starts it again in a new session and Mon
   const { page } = ui;
   try {
     const choices = page.locator('[data-testid="monitor-failure-choices"]');
-    await choices.getByRole('button', { name: 'Run again' }).click();
+    await page.locator('[data-monitor-hero]').getByRole('button', { name: 'Run again' }).click();
     const refused = choices.locator('[data-run-again-error]');
     await refused.waitFor({ timeout: 15000 });
     assert.match(await refused.innerText(), /^Inspire could not run it again: Only the person who launched run 777, or an App manager, can run it again\./);
     refuse = false;
-    await choices.getByRole('button', { name: 'Run again' }).click();
+    await page.locator('[data-monitor-hero]').getByRole('button', { name: 'Run again' }).click();
     await page.locator('[data-testid="monitor-status"]').getByText('Running', { exact: true }).waitFor({ timeout: 15000 });
     assert.equal(asked.length, 2);
     assert.match(asked[1].session_id, /^\d{13,19}$/);
@@ -196,7 +196,7 @@ test('a refused Run again on a Monitor run asks your workspace admin, never the 
   const ui = await openUi('monitor', {}, '', { mount, init: (page) => page.addInitScript(CLIPBOARD) });
   try {
     const choices = ui.page.locator('[data-testid="monitor-failure-choices"]');
-    await choices.getByRole('button', { name: 'Run again' }).click();
+    await ui.page.locator('[data-monitor-hero]').getByRole('button', { name: 'Run again' }).click();
     const refused = choices.locator('[data-run-again-error]');
     await refused.waitFor({ timeout: 15000 });
     const sentence = await refused.innerText();

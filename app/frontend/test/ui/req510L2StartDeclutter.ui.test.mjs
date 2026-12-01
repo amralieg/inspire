@@ -49,18 +49,14 @@ test('Start: at most 60 words above the fold and exactly one primary action, "St
   }
 });
 
-test('Start: "View all runs" and "Value across all runs" move into the page More menu; the all-runs panel opens from it', async () => {
+test('Start: "View all runs" and "Value across all runs" are visible header buttons (REQ-608 home#1); the all-runs panel opens from the latter', async () => {
   const ui = await open('choose', { sessions: REVIEW_SESSIONS });
   const { page } = ui;
   try {
     await page.locator('[data-run="42"]').waitFor({ timeout: 20000 });
-    const items = await itemsOf(page, page, /^More$/);
-    assert.ok(items, 'Start has one More menu');
-    for (const want of ['View all runs', 'Value across all runs']) assert.ok(items.includes(want), `More holds "${want}" (got ${JSON.stringify(items)})`);
-    assert.equal(await shownOutsideMenus(page.getByRole('button', { name: /^View all/ })), 0, 'View all is no longer an inline link');
-    assert.equal(await shownOutsideMenus(page.getByRole('button', { name: /ACROSS ALL RUNS/i })), 0, 'the all-runs panel is folded away');
-    await page.getByRole('button', { name: 'More', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Value across all runs' }).click();
+    assert.equal(await page.getByRole('button', { name: 'View all runs' }).isVisible(), true);
+    assert.equal(await page.getByRole('button', { name: 'More', exact: true }).count(), 0, 'no page-level More menu');
+    await page.getByRole('button', { name: 'Value across all runs' }).click();
     await page.getByText(/across all runs/i).first().waitFor({ timeout: 10000 });
     assert.deepEqual(ui.pageErrors, []);
   } finally {

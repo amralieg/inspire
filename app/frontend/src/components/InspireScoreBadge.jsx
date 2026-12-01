@@ -3,7 +3,9 @@ import { BOX, ROW_BOX } from './ValueBox';
 // REQ-516, REQ-524: the score box is uncoloured (surface, border token, primary text) in the Review row and in the side panel; the value box beside it is the filled one.
 // The row box is the compact size, the side panel box is the card size.
 export default function InspireScoreBadge({ score, row = false, avg = false }) {
-  if (score == null) return null;
+  if (score == null && !(row && !avg)) return null;
+  // REQ-608 results#2: a row with no score says so instead of leaving an empty cell.
+  if (score == null) return <div data-score-box="" className={`${ROW_BOX} border-border bg-bg-subtle text-text-tertiary`}><span className="text-caption">Not scored</span></div>;
   return (
     <div className="shrink-0 flex flex-col items-center gap-1">
       <div

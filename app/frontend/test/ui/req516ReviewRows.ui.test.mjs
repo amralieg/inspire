@@ -68,7 +68,7 @@ test('1: a row with a 2-line statement is 140-180px tall at 1440', async () => {
   } finally { await ui.close(); }
 });
 
-test('2: the score box is uncoloured, the value box is solid red (REQ-593 B1), white text >= 4.5:1 in light and dark', async () => {
+test('2: the score box is uncoloured, the value box is neutral with ink text >= 4.5:1 in light and dark (value#9)', async () => {
   const { ui, page, row } = await openReview();
   try {
     for (const dark of [false, true]) {
@@ -76,9 +76,8 @@ test('2: the score box is uncoloured, the value box is solid red (REQ-593 B1), w
       const score = await paints(row('N01-U01').locator('[data-score-box]'));
       const value = await paints(row('N01-U01').locator('[data-value-box]'));
       assert.notEqual(score.bg, score.primary, `score box is not the primary colour (dark=${dark})`);
-      // REQ-593 B1 (supersedes REQ-576): the value box is solid brand red with a white amount.
-      assert.ok(rgb(value.bg)[0] > rgb(value.bg)[1] + 60, `value box is red (dark=${dark})`);
-      assert.deepEqual(rgb(value.text), [255, 255, 255], `value amount is white (dark=${dark})`);
+      // REQ-608 value#9 (supersedes REQ-593 B1): the value box is neutral and the amount is ink; red stays for the primary.
+      assert.ok(!(rgb(value.bg)[0] > rgb(value.bg)[1] + 60), `value box is not red (dark=${dark})`);
       const c = contrast(rgb(value.text), rgb(value.bg));
       assert.ok(c >= 4.5, `ink on the value box ${c.toFixed(2)}:1 >= 4.5 (dark=${dark})`);
     }
@@ -151,11 +150,10 @@ test('REQ-593 B1: the value box is solid red with white text >= 4.5:1, with a va
         assert.equal(await box.getAttribute('data-value-box-state'), state);
         const got = await box.evaluate((e) => ({ bg: getComputedStyle(e).backgroundColor, style: getComputedStyle(e).borderTopStyle,
           ink: [...e.querySelectorAll('span')].filter((s) => s.textContent.trim() && !s.hasAttribute('data-value-tag')).map((s) => getComputedStyle(s).color) }));
-        assert.ok(red(rgb(got.bg)), `${no} solid red fill, got ${got.bg} (dark=${dark})`);
+        assert.ok(!red(rgb(got.bg)), `${no} neutral fill (value#9, implement#9), got ${got.bg} (dark=${dark})`);
         assert.equal(got.style, 'solid', `${no} border is solid`);
         for (const ink of got.ink) {
-          assert.deepEqual(rgb(ink), [255, 255, 255], `${no} text is white, got ${ink}`);
-          assert.ok(contrast(rgb(ink), rgb(got.bg)) >= 4.5, `${no} white on red >= 4.5:1 (dark=${dark})`);
+          assert.ok(contrast(rgb(ink), rgb(got.bg)) >= 4.5, `${no} ink on the neutral tile >= 4.5:1 (dark=${dark})`);
         }
       }
     }
@@ -165,7 +163,8 @@ test('REQ-593 B1: the value box is solid red with white text >= 4.5:1, with a va
 test('REQ-593 B2: Build MVP is a red primary button in the row and in the bulk bar', async () => {
   const { ui, page, row } = await openReview();
   try {
-    const btn = row('N01-U02').getByRole('button', { name: /^Build MVP$/ });
+    // REQ-608 results#1: only the first row's Build MVP is the filled red primary; the others are outlined.
+    const btn = page.locator('[data-use-case-row]').first().getByRole('button', { name: /^(Build|Open) MVP$/ });
     const bg = await btn.evaluate((e) => getComputedStyle(e).backgroundColor);
     assert.ok(red(rgb(bg)), `Build MVP is red, got ${bg}`);
     assert.deepEqual(rgb(await btn.evaluate((e) => getComputedStyle(e).color)), [255, 255, 255]);

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, Pencil } from 'lucide-react';
 import OptionCards from '../OptionCards';
 
@@ -6,14 +6,18 @@ import OptionCards from '../OptionCards';
 // (so this file never imports the wizard); Keep hides it and hands back the values the section had when it mounted, so the wizard restores them.
 const CHOICES = [{ id: 'keep', label: 'Keep', icon: Check }, { id: 'edit', label: 'Edit', icon: Pencil }];
 
-export default function MeasureSettings({ measure }) {
+export default function MeasureSettings({ measure, collapsed = false }) {
   const snapshot = useRef(measure?.values);
   const [editing, setEditing] = useState(Boolean(measure?.open));
+  const root = useRef(null);
+  useEffect(() => { if (editing && root.current) root.current.open = true; }, [editing]); // a collapsed box opens when it is in Edit
   if (!measure) return null;
   const keep = () => { setEditing(false); measure.onKeep?.(snapshot.current); };
+  const Root = collapsed ? 'details' : 'section';
+  const title = 'How the MVP measures it';
   return (
-    <section data-measure-settings="" aria-label="How the MVP measures it" className="max-w-full space-y-2 rounded-lg border border-border bg-bg-subtle px-3 py-2">
-      <h4 className="text-[13px] font-semibold text-text-primary">How the MVP measures it</h4>
+    <Root data-measure-settings="" aria-label={title} ref={root} className="max-w-full space-y-2 rounded-lg border border-border bg-bg-subtle px-3 py-2">
+      {collapsed ? <summary className="min-h-6 cursor-pointer text-[13px] font-semibold text-text-primary">{title}</summary> : <h4 className="text-[13px] font-semibold text-text-primary">{title}</h4>}
       <dl className="grid grid-cols-[minmax(0,14rem)_minmax(0,1fr)] gap-x-3 gap-y-1 text-[12px]">
         {measure.rows.map((r) => (
           <div key={r.id} data-measure-row={r.id} className="contents">
@@ -26,6 +30,6 @@ export default function MeasureSettings({ measure }) {
       <OptionCards label="Keep or edit the measure settings" options={CHOICES} value={editing ? 'edit' : 'keep'} columns={2}
         onChange={(id) => (id === 'keep' ? keep() : setEditing(true))} />
       {editing && <div data-measure-editor="" className="border-t border-border pt-2">{measure.editor}</div>}
-    </section>
+    </Root>
   );
 }

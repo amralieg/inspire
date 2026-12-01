@@ -2,7 +2,6 @@
 export const CONSULTANT_DEFAULTS = { rate_per_hour: 250, currency: 'USD', hours_per_use_case: 6, hours_per_mvp: 80, hours_per_doc: 16 };
 export const CONSULTANT_COPY = 'Typical rates; change them in Settings';
 const KEY_ON = 'inspire_value_enabled';
-const KEY_RATE = 'inspire_consultant_rate';
 
 const n = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 0);
 
@@ -12,15 +11,21 @@ export function consultantSaved(counts = {}, overrides = {}) {
   return { hours, amount: hours * c.rate_per_hour, currency: c.currency, rate_per_hour: c.rate_per_hour };
 }
 
-// Settings (W6): the tick defaults to on; the rate falls back to the default when empty or not a positive number.
+// Settings (W6) and the Review card (REQ-609): the tick defaults to on; the rate and the hours each fall back to the typical figure when empty or not a positive number.
+const KEYS = { rate_per_hour: 'inspire_consultant_rate', hours_per_use_case: 'inspire_consultant_hours_uc', hours_per_mvp: 'inspire_consultant_hours_mvp', hours_per_doc: 'inspire_consultant_hours_doc' };
 export function consultantPrefs(storage = globalThis.localStorage) {
-  let on = true; let rate;
-  try { on = storage?.getItem(KEY_ON) !== 'false'; rate = n(storage?.getItem(KEY_RATE)); } catch { /* no storage */ }
-  return { enabled: on, overrides: rate ? { rate_per_hour: rate } : {} };
+  let on = true; const overrides = {};
+  try { on = storage?.getItem(KEY_ON) !== 'false'; for (const [k, key] of Object.entries(KEYS)) { const v = n(storage?.getItem(key)); if (v) overrides[k] = v; } } catch { /* no storage */ }
+  return { enabled: on, overrides };
 }
-export function setConsultantPrefs({ enabled, rate }, storage = globalThis.localStorage) {
+// A positive number is saved; null or an empty value clears the figure back to the typical one.
+export function setConsultantPrefs({ enabled, ...figures }, storage = globalThis.localStorage) {
   try {
     if (enabled !== undefined) storage.setItem(KEY_ON, String(enabled));
-    if (rate !== undefined) storage.setItem(KEY_RATE, String(rate));
+    for (const [k, key] of Object.entries(KEYS)) {
+      const v = figures[k === 'rate_per_hour' ? 'rate' : k];
+      if (v === undefined) continue;
+      if (n(v)) storage.setItem(key, String(n(v))); else storage.removeItem(key);
+    }
   } catch { /* no storage */ }
 }

@@ -8,26 +8,14 @@ import { mountReq507 } from './req507Support.mjs';
 
 test.after(closeBrowser);
 
-const REM = 16;
 const body = (dialog) => dialog.locator('[data-wizard-body]');
-// Pixels between the last content of the page and the bottom of the body (0 when the body scrolls).
-const voidBelow = (dialog) => body(dialog).evaluate((el) => {
-  if (el.scrollHeight > el.clientHeight + 1) return 0;
-  const panel = el.querySelector('.tab-panel-enter');
-  const last = panel.lastElementChild || panel;
-  return Math.round(el.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom);
-});
-
-test('C23 (a): the wizard body has no fixed height and a max height', async () => {
+// REQ-608 value#5 F1 replaces the old sizing: the dialog frame is fixed (DrawerShell fixed), so the body scrolls and the footer never moves.
+test('C23 (a): the wizard body is the scroll area of a fixed frame; the footer stays in view', async () => {
   const { ui, card, page } = await openCard(mountReq507({}));
   try {
     const dialog = await openWizard(page, card);
     await dialog.locator('[data-wizard-page]').first().waitFor({ timeout: 15000 });
-    const cls = await body(dialog).getAttribute('class');
-    assert.doesNotMatch(cls, /(^|\s)h-\[/, `fixed height in: ${cls}`);
-    assert.match(cls, /(^|\s)max-h-\[/, `no max height in: ${cls}`);
-    const minPx = parseFloat(await body(dialog).evaluate((el) => getComputedStyle(el).minHeight));
-    assert.ok(minPx <= 16 * REM, `min height ${minPx}px is at most 16rem`);
+    assert.equal(await body(dialog).evaluate((el) => getComputedStyle(el).overflowY), 'auto');
     // Footer stays in view and below the body on every page.
     for (const p of ['data', 'kinds', 'driver:risk_avoided', 'story', 'terms']) {
       await goTo(dialog, p);
@@ -37,18 +25,6 @@ test('C23 (a): the wizard body has no fixed height and a max height', async () =
       const vh = page.viewportSize().height;
       assert.ok(n.y >= b.y + b.height - 1, `footer button below the body at ${p}`);
       assert.ok(n.y + n.height <= vh, `footer in view at ${p}`);
-    }
-  } finally { await ui.close(); }
-});
-
-test('C23: short pages leave no empty band taller than 4rem above the footer', async () => {
-  const { ui, card, page } = await openCard(mountReq507({}));
-  try {
-    const dialog = await openWizard(page, card);
-    for (const p of ['data', 'kinds', 'driver:risk_avoided', 'terms']) {
-      await goTo(dialog, p);
-      const gap = await voidBelow(dialog);
-      assert.ok(gap <= 4 * REM, `void of ${gap}px at ${p}`);
     }
   } finally { await ui.close(); }
 });

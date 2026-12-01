@@ -60,7 +60,7 @@ test('c17: the Runs step fits 1280x800 and the left-out list is searchable', asy
       const right = c.getBoundingClientRect().right;
       return [...c.querySelectorAll('[data-run-table-row]')].map((row) => ({
         exclude: row.querySelector('button[aria-label^="Exclude"]').getBoundingClientRect().right - right,
-        move: row.querySelector('select[aria-label$="to run"]').getBoundingClientRect().right - right,
+        move: [...row.querySelectorAll('button[data-run-chip]')].pop().getBoundingClientRect().right - right,
       }));
     });
     assert.equal(edges.length, 5);
@@ -72,6 +72,7 @@ test('c17: the Runs step fits 1280x800 and the left-out list is searchable', asy
     });
     assert.deepEqual(scroll, [], 'no sideways scroll in the step or its ancestors');
     const left = step.locator('[data-left-out]');
+    await left.getByRole('button', { name: 'View' }).click(); // docs#13
     const row = left.locator(`[data-left-out-row="${LEFT}"]`);
     await row.waitFor();
     const search = left.getByRole('searchbox', { name: 'Search tables left out' });

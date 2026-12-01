@@ -55,13 +55,13 @@ test('1: no value: Calculate value opens the dialog; no Skip, no Keep', async ()
   } finally { await ui.close(); }
 });
 
-test('2: a calculated value shows the amount, Edit and the pencil; Edit opens the dialog with 5 measure rows, Keep checked, no editor', async () => {
+test('2: a calculated value shows the amount and Edit (no pencil, value#10); Edit opens the dialog with 5 measure rows, Keep checked, no editor', async () => {
   const { ui, panel, dialog } = await openPanel(calculated());
   try {
     await panel.locator('[data-value-box]').waitFor({ timeout: 15000 });
     assert.equal((await panel.locator('[data-value-amount]').innerText()).trim(), '$2.39M');
     assert.equal(await button(panel, 'Edit').isVisible(), true);
-    assert.equal(await panel.locator('[data-value-edit]').count(), 1);
+    assert.equal(await panel.locator('[data-value-edit]').count(), 0); // value#10: the Edit button is the one edit control, no pencil
     await button(panel, 'Edit').click();
     await dialog.waitFor();
     await goTo(dialog, 'scope:facts');
@@ -79,7 +79,8 @@ test('3: Edit shows the editor and changes the spec; Keep restores the opening v
   try {
     await button(panel, 'Edit').click();
     await goTo(dialog, 'scope:facts');
-    await dialog.locator('[data-option-card="edit"]').click();
+    await dialog.locator('[data-measure-settings] summary').click(); // REQ-608 value#7: the box starts collapsed
+    await dialog.locator('[data-option-card="edit"]').click(); // REQ-608 value#3: Edit is an icon card
     const editor = dialog.locator('[data-measure-editor]');
     await editor.waitFor();
     assert.equal(await holdoutOn(page), false);
@@ -99,7 +100,8 @@ test('4: Accept and save sends one PUT with the toggled holdout and the panel mo
   try {
     await button(panel, 'Edit').click();
     await goTo(dialog, 'scope:facts');
-    await dialog.locator('[data-option-card="edit"]').click();
+    await dialog.locator('[data-measure-settings] summary').click(); // REQ-608 value#7: the box starts collapsed
+    await dialog.locator('[data-option-card="edit"]').click(); // REQ-608 value#3: Edit is an icon card
     await dialog.locator('[data-measure-editor]').getByLabel('Hold back').check();
     await goTo(dialog, 'terms');
     await dialog.locator('[data-preview-state="ready"]').waitFor({ timeout: 15000 });

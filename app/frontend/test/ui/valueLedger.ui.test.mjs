@@ -106,6 +106,9 @@ test('the run header shows the run value from the totals, with its counts; the p
     assert.match(await header.innerText(), /1 reviewed calculation · 1 provisional estimate/);
     // REQ-576: the header no longer repeats it; the page shows it once at the top.
     assert.equal(await header.locator('[data-value-disclaimer]').count(), 0);
+    // REQ-609: the disclaimer is one line in the value card ("An estimate, not a promise. Why?"); Why? opens the full text, once.
+    assert.equal(await page.locator('[data-value-disclaimer]').count(), 0);
+    await header.getByRole('button', { name: 'Why?' }).click();
     assert.equal(await page.locator('[data-value-disclaimer]').count(), 1);
     assert.deepEqual(ui.pageErrors, []);
   } finally {
@@ -120,9 +123,8 @@ test('Start shows one value panel across runs, each run card carries its run val
     valueHits.length = 0;
     await page.getByRole('button', { name: 'Get Started', exact: true }).first().click();
     await page.locator('[data-run="42"]').waitFor({ timeout: 20000 });
-    // REQ-510 L2: the all-runs value panel opens from the Start More menu.
-    await page.getByRole('button', { name: 'More', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Value across all runs' }).click();
+    // REQ-608 home#1: the all-runs value panel opens from a visible header button.
+    await page.getByRole('button', { name: 'Value across all runs' }).click();
     const banner = page.locator('[data-value-overall]');
     await banner.waitFor({ timeout: 15000 });
     assert.equal(await banner.count(), 1, 'one value panel');

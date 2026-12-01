@@ -9,7 +9,7 @@ import { splitTechnical } from '../../src/lib/plainText.js';
 test.after(closeBrowser);
 
 const BUSINESS = 'e.g. Contoso, Acme Corp, Retail Division';
-const SHOW = 'Show everything';
+const SHOW = "Show tables I can't read yet"; // runs#7
 const REQUEST = 'Request Access';
 const STATE = {};
 const GRANT = 'GRANT SELECT ON CATALOG `ops` TO `11111111-2222-4333-8444-555555555555`';

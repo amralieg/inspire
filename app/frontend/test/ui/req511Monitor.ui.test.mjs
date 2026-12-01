@@ -90,14 +90,13 @@ test('Monitor C running: Stop this run and Run log live in More; Stop still asks
   const { page } = ui;
   try {
     await heroIn(page, 'running');
-    assert.equal(await shownOutsideMenus(page.getByRole('button', { name: 'Stop this run' })), 0, 'Stop is not a standalone button');
+    assert.equal(await hero(page).getByRole('button', { name: 'Stop this run' }).count(), 1, 'Stop is a visible header button (REQ-608 runs#12)');
     assert.equal(await shownOutsideMenus(page.getByRole('button', { name: /^Show the run log$/ })), 0, 'the run log toggle is not a standalone button');
     const items = await itemsOf(page, hero(page));
     assert.ok(items, 'the hero has a More menu');
-    assert.ok(items.includes('Stop this run'), `More holds Stop this run: [${items}]`);
+    assert.ok(!items.includes('Stop this run'), 'Stop is no longer in More (REQ-608 runs#12)');
     assert.ok(items.some((t) => /^Run log$/.test(t)), `More holds Run log: [${items}]`);
-    await hero(page).getByRole('button', { name: /^More$/ }).click();
-    await page.getByRole('menuitem', { name: 'Stop this run' }).click();
+    await hero(page).getByRole('button', { name: 'Stop this run' }).click();
     await page.getByRole('button', { name: 'Stop the run' }).waitFor({ timeout: 5000 });
     assert.equal(await page.getByRole('button', { name: 'Keep it running' }).count(), 1, 'the confirm keeps its way out');
     await page.getByRole('button', { name: 'Keep it running' }).click();
@@ -250,7 +249,7 @@ test('Monitor C: Every step opens a sheet with search and a status filter, in pl
 
 // NoFunctionLost (req509 coverage, monitor index F065, F171-F196, F451-F453): every Monitor function the C layout moves stays one click away.
 const RUNNING_CHECKLIST = [
-  ['F185 F193 Stop this run', { role: 'menuitem', name: 'Stop this run' }, 'more'],
+  ['F185 F193 Stop this run', { role: 'button', name: 'Stop this run' }, 'main'],
   ['F190 Run log', { role: 'menuitem', name: /^Run log$/ }, 'more'],
   ['F186 Stage durations', { role: 'menuitem', name: 'Stage durations' }, 'more'],
   ['F187 Open Job Run', { role: 'link', name: 'Open Job Run' }, 'main'],

@@ -255,7 +255,7 @@ export function ConsultantSavedBox({ got: raw, currency = '', className = '' }) 
   const got = k && k !== 1 ? { ...raw, currency, amount: raw.amount * k, rate_per_hour: raw.rate_per_hour * k } : raw;
   return (
     <div data-inspire-value-box="" data-consultant-saved="" className={`inline-flex min-w-[8rem] flex-col rounded-lg border border-border bg-surface px-3 py-1.5 ${className}`}>
-      <span className="font-semibold uppercase tracking-wide text-text-secondary">Consultant cost saved</span>
+      <span className="font-semibold uppercase tracking-wide text-text-secondary">Discovery effort saved</span>
       <span className="text-[18px] font-extrabold tabular-nums text-success-fg">{moneyText(got.currency, got.amount)}</span>
       <span className="text-caption text-text-secondary">{`${got.hours} hours at ${moneyText(got.currency, got.rate_per_hour)} an hour`}</span>
       <span className="text-caption text-text-secondary">{CONSULTANT_COPY}</span>

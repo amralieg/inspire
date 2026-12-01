@@ -7,7 +7,7 @@ export default function ChoiceList({ heading = null, choices, mark = 'data-choic
   return (
     <div aria-label={heading || undefined} className="space-y-1.5">
       {heading && <p className={`font-semibold ${tone}`}>{heading}</p>}
-      <ul className="grid gap-1.5 sm:grid-cols-2">
+      <ul className={`grid gap-1.5 ${choices.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
         {choices.map((choice) => (
           <li key={choice.id} {...{ [mark]: choice.id }} className="rounded-lg border border-border bg-bg-subtle px-2.5 py-2 space-y-1">
             {choice.url ? (
