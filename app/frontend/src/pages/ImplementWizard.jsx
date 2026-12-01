@@ -2477,8 +2477,8 @@ export default function ImplementWizard({
             {dataCheckAt > 0 && (
               <p data-data-progress="" className="whitespace-nowrap text-xs text-text-secondary">{dataCheckingText(dataCheckSeconds)}</p>
             )}
-            {lastStep && checksBusy && !sourceAccessRefused && (
-              <p data-access-progress="" className="whitespace-nowrap text-xs text-text-secondary">{accessCheckingText(checkSeconds)}</p>
+            {lastStep && !sourceAccessRefused && (
+              <p data-access-progress="" aria-hidden={!checksBusy} className={`whitespace-nowrap text-xs tabular-nums text-text-secondary ${checksBusy ? '' : 'invisible'}`}>{accessCheckingText(checksBusy ? checkSeconds : 0)}</p>
             )}
             {lastStep && (
               <p role="status" data-access-verdict={accessVerdict === 'pending' ? 'pending' : undefined} className="sr-only">
