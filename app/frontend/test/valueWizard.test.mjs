@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { sliderRange, reviewLineOf, reviewCovers } from '../src/lib/valueWizard.js';
+import { sliderRange, reviewLineOf, reviewCovers, likelyLineOf } from '../src/lib/valueWizard.js';
 
 test('slider ranges: pct 0-100 step 1; hours max(8, 3x) step 0.25; count max(10, 3x) step 1; money 3x rounded', () => {
   assert.deepEqual(sliderRange('pct', 60), { min: 0, max: 100, step: 1 });
@@ -44,4 +44,10 @@ test('RC2-W4-09: the review line never quotes a figure other than the value show
   assert.equal(reviewCovers({ ...review, amount: 327000 }, total), true);
   assert.equal(reviewLineOf({ ...review, amount: 327000 }, total), 'Reviewed by Databricks AI: About 537.6k of the value is finance time saved');
   assert.equal(reviewLineOf(review), 'Reviewed by Databricks AI: About 537.6k of the value is finance time saved');
+});
+
+test('RC11-C-03: the likely-value line states the amount only; the model reason carries figures the dialog does not show', () => {
+  const line = likelyLineOf({ amount: 150000, currency: 'USD', reason: 'within the anchor range with a 7.5% uplift' });
+  assert.equal(line, 'Likely value (AI): $150K');
+  assert.doesNotMatch(line, /7\.5%/);
 });

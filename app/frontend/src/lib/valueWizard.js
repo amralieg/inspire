@@ -159,4 +159,4 @@ export const reviewLineOf = (review, shown) => {
   return review.approved ? `Reviewed by Databricks AI: ${review.reason}` : `Not approved by a model review: ${review.reason}. Saved as an estimate.`;
 };
 // REQ-474: the AI's likely value of the use case, one line.
-export const likelyLineOf = (likely) => (likely && Number.isFinite(Number(likely.amount)) ? `Likely value (AI): ${moneyText(likely.currency, likely.amount)}${likely.reason ? `, ${likely.reason}` : ''}` : '');
+export const likelyLineOf = (likely) => (likely && Number.isFinite(Number(likely.amount)) ? `Likely value (AI): ${moneyText(likely.currency, likely.amount)}` : '');

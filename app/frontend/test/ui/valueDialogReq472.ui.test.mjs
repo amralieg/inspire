@@ -120,7 +120,7 @@ test('D6: Likely value shows on the Kinds page; an old stored Economic trend rea
   try {
     const dialog = await open(page, card);
     await goTo(dialog, 'kinds');
-    assert.match(await text(dialog.locator('[data-likely-value]')), /Likely value \(AI\): .*250K.*, fits the volume/);
+    assert.match(await text(dialog.locator('[data-likely-value]')), /Likely value \(AI\): \$250K$/);
     await goTo(dialog, 'factors');
     const factors = dialog.locator('[data-factor]');
     assert.equal(await factors.count(), 1, 'the old trend is one factor');

@@ -6,6 +6,7 @@ const VP = require('./valuePlausibility');
 const OV = require('./valueOverlap');
 const { PLAN_BASIS } = require('./valueCasePlan');
 const { sameUseCaseId } = require('../../shared/useCaseId.mjs');
+const { reviewCovers } = require('../../frontend/src/lib/valueWizard.js');
 
 const round2 = (n) => Math.round(n * 100) / 100;
 const finite = (v) => v !== null && v !== undefined && v !== '' && typeof v !== 'boolean' && Number.isFinite(Number(v));
@@ -60,7 +61,9 @@ function useCaseOf({ id = '', saved = null, estimate = null, measured = null, ha
   const amount = yearly && yearly.total && yearly.total.amount;
   if (finite(amount)) {
     const shape2 = Boolean(saved.answers && saved.answers.shape === 2);
-    const calculated = shape2 && Boolean(yearly.calculated ?? saved.answers.calculated);
+    // RC11-C-02: a plan review of another amount leaves the saved value unreviewed; one rule with the card (reviewCovers).
+    const reviewed = reviewCovers(saved.answers && saved.answers.plan && saved.answers.plan.review, { amount });
+    const calculated = shape2 && reviewed && Boolean(yearly.calculated ?? saved.answers.calculated);
     // FX-48b (W17 D42): an older-shape saved estimate (no shape 2, so no plan) was made for no use case's own data either: the W10 run's six
     // equal $791,561.47 cards were such rows (one typed driver set and the default 1-per-record rule over one table). Same rule as shape 2.
     if (!calculated && !ownPlan(saved, id)) {
