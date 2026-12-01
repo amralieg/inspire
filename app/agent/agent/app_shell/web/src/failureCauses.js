@@ -29,6 +29,8 @@ export const FAILURE_CAUSES = [
     text: () => 'Inspire lost its connection to Databricks, so try again in a minute and ask a workspace admin if it keeps happening' },
   { kind: 'signed_out', test: /\bInvalid access token\b|\b(?:access )?token (?:has |is )?expired\b|\bexpired (?:access )?token\b|\bCredential was not sent\b|\bUNAUTHENTICATED\b|\(HTTP 401\)|\bNo authentication token available\b/i,
     text: () => 'your Databricks sign-in has expired, so reload the page to sign in again' },
+  { kind: 'scope', test: /does not have required scopes|missing the required OAuth scope/i,
+    text: () => 'Inspire cannot ask for access on your behalf here, so ask the data owner to grant it' },
   { kind: 'app_limit', test: /\bmaximum number of apps\b|\bapps? (?:quota|limit) (?:is |has been )?(?:reached|exceeded)\b|\breached the (?:maximum|limit) (?:number )?of apps\b/i,
     text: () => 'this workspace has reached its limit of Apps, so delete an App you no longer use or ask a workspace admin to raise the limit' },
   { kind: 'quota', test: /\bRESOURCE_EXHAUSTED\b|\bQUOTA_EXCEEDED\b|\bquota (?:is |has been )?(?:exceeded|reached)\b|\b(?:exceeded|reached) (?:the |its |your )?(?:\w+ )?quota\b/i,

@@ -10,6 +10,7 @@ import { buildItems, buildNextOf, moneyText, nextSharingTables, valuedLine } fro
 import { trackBuildSubmit } from '../lib/implementControl';
 import { appGrantText, moneyRuleColumns, preflightParams, primaryTableOf, specForSibling } from '../lib/implementWizard';
 import { joinSentences } from '../lib/sentences';
+import { unifiedTotal } from './ValueTotalsPanel';
 import { STATUS_LABELS } from '../lib/valueLabels';
 import { displayId } from '../../../shared/useCaseId.mjs';
 
@@ -76,7 +77,8 @@ export function useBuildRows(apiFetch, inspireDatabase, warehouseId, sessionId, 
 }
 
 function StakeLine({ progress }) {
-  const stake = progress.atStake.map(moneyText).join(' + ');
+  const one = unifiedTotal(progress.atStake);
+  const stake = one ? moneyText(one) : progress.atStake.map(moneyText).join(' + ');
   return (
     <p data-build-progress="" className="text-[13px] text-text-primary">
       <span className="font-semibold tabular-nums">{progress.live} of {progress.total}</span> use cases live
