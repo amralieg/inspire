@@ -5,6 +5,7 @@ import Badge from './ui/Badge';
 import { valueChips } from '../lib/valueLedger';
 import { plural as pluralOf } from '../lib/plural';
 import { STATUS_LABELS, statusCounts, statusLabelOf } from '../lib/valueLabels';
+import AVERAGES from '../../../backend/lib/fxAverages.json';
 import { consultantSaved, consultantPrefs, CONSULTANT_COPY } from '../lib/consultantSaved';
 
 // REQ-439: a total box, a calculated vs estimated bar, a second bar, and a table. Used for one run and for all runs.
@@ -212,14 +213,26 @@ export function RunValueKinds({ value, className = '' }) {
 // The Start bars, the run card and the Review header all render it, so they cannot disagree.
 // REQ-594i: why the total may differ from the sum of the use cases (the run review sets plausibility).
 const PLAUSIBILITY_NOTE = { unchecked: 'Unchecked: no business size', scaled: 'Scaled to 10% of revenue' };
+// REQ-103: several currencies read as ONE figure in the chosen currency (default: the largest), at the saved average rates (backend/lib/fxRates.js
+// uses the same file); null when a code has no saved rate, so the per-currency sum stays.
+const PER_USD = { ...AVERAGES.per_usd, ...AVERAGES.pegged.per_usd };
+const fxTo = (from, to) => (from === to ? 1 : PER_USD[from] && PER_USD[to] ? PER_USD[to] / PER_USD[from] : null);
+export function unifiedTotal(totals, chosen = '') {
+  const list = totals || [];
+  const to = chosen || [...list].sort((a, b) => b.amount - a.amount)[0]?.currency;
+  if (list.length < 2 || list.some((t) => fxTo(t.currency, to) === null)) return null;
+  return { currency: to, amount: list.reduce((a, t) => a + t.amount * fxTo(t.currency, to), 0) };
+}
 export function RunValueTotal({ value, neutral = false }) {
   const totals = value?.totals || [];
   if (!totals.length) return <Badge data-run-value-state="not-calculated">Not calculated</Badge>;
   // Green when the total is calculated, amber when any of it is only estimated.
   const calculated = Number(value?.n_calculated) > 0 && !(Number(value?.n_estimated) > 0);
+  const one = unifiedTotal(totals, value?.currency);
   return (
     <span data-run-value-total="" data-run-value-state={calculated ? 'calculated' : 'estimated'} className={neutral ? 'text-text-primary' : calculated ? 'text-success-fg' : 'text-warning-fg'}>
-      {totals.map((t) => moneyText(t.currency, t.amount)).join(' + ')}
+      {one ? moneyText(one.currency, one.amount) : totals.map((t) => moneyText(t.currency, t.amount)).join(' + ')}
+      {one && <span data-run-fx="" className="ms-1 text-caption font-normal text-text-secondary">at saved average rates</span>}
       {value?.review && value.review.ai_checked === false && <span data-run-not-ai-checked="" className="ms-1 text-caption font-normal text-text-secondary">Not checked by AI</span>}
       {PLAUSIBILITY_NOTE[value?.review?.plausibility] && <span data-run-plausibility={value.review.plausibility} className="ms-1 text-caption font-normal text-text-secondary">{PLAUSIBILITY_NOTE[value.review.plausibility]}</span>}
     </span>
@@ -234,8 +247,10 @@ const shortCounts = (value) => {
 };
 
 // REQ-594k (530 W1/W3): what the run saved against consultant cost, green, with the honesty line under the figure. Nothing when the Settings tick is off.
-export function ConsultantSavedBox({ got, className = '' }) {
-  if (!consultantPrefs().enabled || !got.amount) return null;
+export function ConsultantSavedBox({ got: raw, currency = '', className = '' }) {
+  if (!consultantPrefs().enabled || !raw.amount) return null;
+  const k = currency ? fxTo(raw.currency, currency) : 1; // REQ-103: shown in the chosen currency
+  const got = k && k !== 1 ? { ...raw, currency, amount: raw.amount * k, rate_per_hour: raw.rate_per_hour * k } : raw;
   return (
     <div data-inspire-value-box="" data-consultant-saved="" className={`inline-flex min-w-[8rem] flex-col rounded-lg border border-border bg-surface px-3 py-1.5 ${className}`}>
       <span className="font-semibold uppercase tracking-wide text-text-secondary">Consultant cost saved</span>
@@ -278,7 +293,7 @@ export function RunValueLine({ value, label = 'Business value at stake', classNa
         </div>
       )}
       <RunValueKinds value={value} className="mt-1" />
-      {totals.length > 0 && <ConsultantSavedBox got={consultantSaved({ use_cases: value?.n ?? Number(value?.n_calculated || 0) + Number(value?.n_estimated || 0), mvps: value?.n_mvps }, consultantPrefs().overrides)} className="mt-1 ms-2 align-top" />}
+      {totals.length > 0 && <ConsultantSavedBox got={consultantSaved({ use_cases: value?.n ?? Number(value?.n_calculated || 0) + Number(value?.n_estimated || 0), mvps: value?.n_mvps }, consultantPrefs().overrides)} currency={unifiedTotal(totals, value?.currency)?.currency} className="mt-1 ms-2 align-top" />}
     </div>
   );
 }
