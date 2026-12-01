@@ -40,7 +40,7 @@ test('a saved Data Filters pick that is a metric view is dropped from the scope 
     }, [START_DRAFT_PREFIX, VIEW]);
     await reloaded(page);
     await page.getByRole('button', { name: /Advanced Settings/ }).click();
-    await page.getByRole('button', { name: /Data Management \(optional\)/ }).click();
+    await page.getByRole('button', { name: /Focus on part of your data/ }).click(); await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2: by hand shows the column search
     // REQ-370: the metric view is named once in the Data Management line, and the dropped filter says so in one whole sentence.
     const line = page.locator('[data-metric-views-left-out]');
     await line.waitFor({ timeout: 15000 });

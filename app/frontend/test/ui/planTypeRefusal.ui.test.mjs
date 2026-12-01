@@ -103,7 +103,7 @@ test('a picker row whose type check is busy shows Try again, and Try again lists
     await idle(page);
     // The Launch picker disables a busy table, so the schema is picked and its tables are listed in Data Filters instead.
     await page.getByRole('button', { name: /Advanced Settings/ }).click();
-    await page.getByRole('button', { name: /Data Management \(optional\)/ }).click();
+    await page.getByRole('button', { name: /Focus on part of your data/ }).click(); await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2: by hand shows the column search
     await page.getByRole('searchbox', { name: 'Search column names' }).fill('brand_name');
     await page.locator('[data-search-empty]').waitFor({ timeout: 15000 });
     assert.equal(await page.locator(`[data-scope-row="${PICKER_TABLE}"]`).count(), 0, 'a busy table is not searched while its type check is busy');

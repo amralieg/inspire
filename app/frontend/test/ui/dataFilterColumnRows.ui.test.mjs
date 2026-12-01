@@ -37,7 +37,7 @@ async function openSearch(page) {
   await page.locator('button[title="segment_rollup"]').click();
   await idle(page);
   await page.getByRole('button', { name: /Advanced Settings/ }).click();
-  await page.getByRole('button', { name: /Data Management \(optional\)/ }).click();
+  await page.getByRole('button', { name: /Focus on part of your data/ }).click(); await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2: by hand shows the column search
   await page.getByRole('searchbox', { name: 'Search column names' }).waitFor({ timeout: 15000 });
   await until(async () => (await page.locator('[data-search-hint]').count()) === 1, 'the search hint shows once the columns are read', 15000);
 }
@@ -144,10 +144,11 @@ test('REQ-385: unticked, every row shows catalog.schema.table.column, and the ch
     await page.reload();
     await page.getByPlaceholder(BUSINESS).waitFor({ timeout: 20000 });
     await idle(page);
-    for (const name of [/Advanced Settings/, /Data Management \(optional\)/]) {
+    for (const name of [/Advanced Settings/, /Focus on part of your data/]) {
       const toggle = page.getByRole('button', { name });
       if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
     }
+    await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2
     assert.equal(await page.getByRole('checkbox', { name: 'Collapse names' }).isChecked(), false, 'the untick is remembered in this browser');
     await page.getByRole('searchbox', { name: 'Search column names' }).fill('brand');
     await page.locator('[data-column-hit="brand"]').first().waitFor({ timeout: 10000 });

@@ -9,8 +9,6 @@ test.after(closeBrowser);
 const BUSINESS = 'e.g. Contoso, Acme Corp, Retail Division';
 const ORDERS = 'main.s.orders';
 const RETURNS = 'main.s.returns';
-const LABEL_BOX = 'Use case labeling enhanced using filters';
-const LABEL_REASON = 'Add a row group above to label your use cases.';
 const VIEWPORTS = [{ width: 1440, height: 900 }, { width: 1280, height: 800 }];
 const ORDER_COLUMNS = ['brand_name', 'location', 'total_sales', 'store_id'].map((column_name, i) => ({
   column_name, data_type: i === 2 ? 'DOUBLE' : 'STRING', ordinal_position: i + 1,
@@ -65,9 +63,16 @@ async function openPickedOrders(page) {
   await page.locator('button[title="orders"]').click();
   await idle(page);
   await page.getByRole('button', { name: /Advanced Settings/ }).click();
-  await page.getByRole('button', { name: /Data Management \(optional\)/ }).click();
+  await page.getByRole('button', { name: /Focus on part of your data/ }).click(); await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2: by hand shows the column search
   await search(page).waitFor({ timeout: 15000 });
 }
+
+// REQ-612 G9': the label is its own Advanced row, closed by default.
+const openLabel = async (page) => {
+  const row = page.getByRole('button', { name: /Name the use cases for/ });
+  if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
+  return page.getByRole('textbox', { name: 'Use case label', exact: true });
+};
 
 async function loadGroups(page, column, table = ORDERS) {
   await rowOf(page, column, table).getByRole('button', { name: `Load groups on ${column} in ${table.split('.').pop()}` }).click();
@@ -84,9 +89,10 @@ test('Data Management is an optional section, collapsed by default, and a search
     await page.locator('button[title="orders"]').click();
     await idle(page);
     await page.getByRole('button', { name: /Advanced Settings/ }).click();
-    const toggle = page.getByRole('button', { name: /Data Management \(optional\)/ });
+    const toggle = page.getByRole('button', { name: /Focus on part of your data/ });
     assert.equal(await toggle.getAttribute('aria-expanded'), 'false', 'collapsed by default');
     await toggle.click();
+    await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2
     await search(page).fill('brand');
     await page.locator('[data-column-hit="brand_name"]').first().waitFor({ timeout: 15000 });
     assert.deepEqual(await rowsListed(page, 'brand_name'), [ORDERS], 'the search lists the picked table');
@@ -110,7 +116,8 @@ test('a row filter found by search counts the rows and reaches the run with ever
         columns: ['brand_name', 'location', 'total_sales', 'store_id'],
         rows: [{ column: 'brand_name', op: '=', values: ['Northwind'] }],
       },
-    }, 'the run reads every column with the row filter, and no label because the box is not ticked');
+      use_case_label: 'Northwind',
+    }, 'the run reads every column with the row filter; the label follows the filter value (REQ-612 G9\')');
   } finally {
     await ui.close();
   }
@@ -160,21 +167,18 @@ test('a row filter that keeps 0 rows blocks Get Started with the reason, and rem
   }
 });
 
-test('the label is filled in from the picked Row Groups only: a row filter alone leaves it empty, groups fill it', async () => {
+test("the label is filled in from the filter values (G9'): a row filter fills it, a picked group adds no second copy", async () => {
   const ui = await openUi('launch', STATE);
   const { page, made } = ui;
   try {
     await openPickedOrders(page);
-    const text = page.getByRole('textbox', { name: 'Use case label', exact: true });
-    assert.equal(await text.isDisabled(), true, 'the label box is disabled while no Row Group is picked');
+    const text = await openLabel(page);
+    assert.equal(await text.isDisabled(), false, 'the label box is usable with no filter');
     await findColumn(page, 'brand_name');
     await addFilter(page, 'brand_name', 'Northwind');
-    await until(async () => (await inUseOf(page).innerText()).includes('120 rows match'), 'the brand filter counts its rows');
-    assert.equal(await text.inputValue(), '', 'a row filter alone names nothing: the label stays empty');
+    await until(async () => (await text.inputValue()) === 'Northwind', 'a row filter prefills the label');
     await loadGroups(page, 'brand_name');
     await page.locator('[data-group-value="Northwind"]').check();
-    await until(async () => (await text.inputValue()) === 'Northwind', 'the picked group prefills the label, the row filter does not add to it');
-    await page.getByRole('checkbox', { name: 'Use case labeling enhanced using filters' }).check();
     await text.fill('Northwind Cafe');
     const params = await launchOf(page, made);
     const scope = JSON.parse(params['17_table_scope']);
@@ -212,72 +216,21 @@ test('REQ-125: once a Row Group is picked, Load groups on another column of the 
   }
 });
 
-test('with no Row Group the label box is disabled and says why, and a plain row filter does not enable it', async () => {
-  const ui = await openUi('launch', STATE);
-  const { page } = ui;
-  try {
-    await openPickedOrders(page);
-    const box = page.getByRole('checkbox', { name: LABEL_BOX });
-    assert.equal(await box.isDisabled(), true, 'no picked table has a Row Group: the tick box is disabled');
-    assert.equal(await page.getByRole('textbox', { name: 'Use case label', exact: true }).isDisabled(), true, 'the label text is disabled too');
-    assert.equal(await page.locator('[data-use-case-label-reason]').innerText(), LABEL_REASON, 'the reason is shown in one line');
-    await findColumn(page, 'brand_name');
-    await addFilter(page, 'brand_name', 'Northwind');
-    await until(async () => (await inUseOf(page).innerText()).includes('120 rows match'), 'the brand filter counts its rows');
-    assert.equal(await box.isDisabled(), true, 'a row filter is not a Row Group: the box stays disabled');
-  } finally {
-    await ui.close();
-  }
-});
-
-test('a Row Group enables the label box, and the launch text carries use_case_label', async () => {
+test("a picked Row Group prefills the label, and the typed label stays when the group goes away (G9')", async () => {
   const ui = await openUi('launch', STATE);
   const { page, made } = ui;
   try {
     await openPickedOrders(page);
     await findColumn(page, 'brand_name');
     await loadGroups(page, 'brand_name');
-    const text = page.getByRole('textbox', { name: 'Use case label', exact: true });
+    const text = await openLabel(page);
     await page.locator('[data-group-value="Northwind"]').check();
     await until(async () => (await text.inputValue()) === 'Northwind', 'the picked group prefills the label');
-    const box = page.getByRole('checkbox', { name: LABEL_BOX });
-    assert.equal(await box.isDisabled(), false, 'a Row Group makes the box usable');
-    assert.equal(await page.locator('[data-use-case-label-reason]').count(), 0, 'no reason is shown once the label is available');
-    await box.check();
-    await text.fill('Northwind Cafe');
-    const params = await launchOf(page, made);
-    assert.equal(JSON.parse(params['17_table_scope']).use_case_label, 'Northwind Cafe', 'the label reaches the table scope');
-  } finally {
-    await ui.close();
-  }
-});
-
-test('a label ticked before its Row Group went away is not on and is not sent, and the typed text comes back with the group', async () => {
-  const ui = await openUi('launch', STATE);
-  const { page, made } = ui;
-  try {
-    await openPickedOrders(page);
-    await findColumn(page, 'brand_name');
-    await loadGroups(page, 'brand_name');
-    const text = page.getByRole('textbox', { name: 'Use case label', exact: true });
-    const box = page.getByRole('checkbox', { name: LABEL_BOX });
-    await page.locator('[data-group-value="Northwind"]').check();
-    await box.check();
     await text.fill('Northwind Cafe');
     await page.locator('[data-group-value="Northwind"]').uncheck();
-    await until(async () => box.isDisabled(), 'the group went away: the box is disabled');
-    assert.equal(await box.isChecked(), false, 'the box does not look on without a Row Group');
-    assert.equal(await page.locator('[data-use-case-label-reason]').innerText(), LABEL_REASON);
-    assert.equal(await text.inputValue(), 'Northwind Cafe', 'the typed label is kept while the box is off');
-    await page.locator('[data-group-value="Northwind"]').check();
-    await until(async () => box.isDisabled().then((d) => !d), 'the group is back: the box is usable again');
-    assert.equal(await box.isChecked(), false, 'it comes back unticked, not on by itself');
-    assert.equal(await text.inputValue(), 'Northwind Cafe', 'the typed label comes back with the group');
-    await page.locator('[data-group-value="Northwind"]').uncheck();
-    await until(async () => box.isDisabled(), 'the group went away again before the launch');
+    assert.equal(await text.inputValue(), 'Northwind Cafe', 'the typed label is kept without the group');
     const params = await launchOf(page, made);
-    const sent = params['17_table_scope'] ? JSON.parse(params['17_table_scope']) : {};
-    assert.equal('use_case_label' in sent, false, 'no label is sent without a Row Group');
+    assert.equal(JSON.parse(params['17_table_scope']).use_case_label, 'Northwind Cafe', 'the label does not depend on a filter');
   } finally {
     await ui.close();
   }
@@ -343,7 +296,7 @@ test('the label names more than three picked groups as the first two and the res
     await openPickedOrders(page);
     await findColumn(page, 'brand_name');
     await loadGroups(page, 'brand_name');
-    const text = page.getByRole('textbox', { name: 'Use case label', exact: true });
+    const text = await openLabel(page);
     for (const value of ['Northwind', 'Costa', 'Tokyo Tidbits']) await page.locator(`[data-group-value="${value}"]`).check();
     await until(async () => (await text.inputValue()) === 'Northwind, Costa and Tokyo Tidbits', 'three groups join with commas and and');
     await page.locator('[data-group-value="Golden Gate Ginger"]').check();
@@ -393,7 +346,7 @@ async function pickThen(page, pick) {
   await pick(page);
   await idle(page);
   await page.getByRole('button', { name: /Advanced Settings/ }).click();
-  await page.getByRole('button', { name: /Data Management \(optional\)/ }).click();
+  await page.getByRole('button', { name: /Focus on part of your data/ }).click(); await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2: by hand shows the column search
   await search(page).waitFor({ timeout: 15000 });
   await findColumn(page, 'brand_name');
 }

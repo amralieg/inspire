@@ -77,6 +77,7 @@ const SAMPLES = [
   { key: 'POST /api/data-management/columns', rule: 'any', method: 'POST', path: '/api/data-management/columns?warehouse_id=wh1', body: { scope: { catalogs: ['main'], schemas: [], tables: [] }, q: 'id' } },
   { key: 'POST /api/inspire/implement/swaps', rule: 'any', method: 'POST', path: '/api/inspire/implement/swaps', body: {} },
   { key: 'POST /api/inspire/implement/readiness', rule: 'any', method: 'POST', path: '/api/inspire/implement/readiness', body: {} },
+  { key: 'POST /api/inspire/implement/describe-focus', rule: 'any', method: 'POST', path: '/api/inspire/implement/describe-focus', body: { description: 'one group', tables: ['main.sales.orders'] } },
   { key: 'POST /api/inspire/implement/group-counts', rule: 'any', method: 'POST', path: '/api/inspire/implement/group-counts', body: { table: 'main.sales.orders', columns: ['region'] } },
   { key: 'POST /api/inspire/implement/grant-access', rule: 'owners', method: 'POST', path: `/api/inspire/implement/grant-access?${qs({ ...UC, kind: 'source_tables' })}`, body: { tables: ['main.sales.orders'] } },
   { key: 'POST /api/inspire/implement/preflight', rule: 'owners', method: 'POST', path: `/api/inspire/implement/preflight?${qs(UC)}&result_table=main.inspire.churn_out`, body: { spec: {} } },

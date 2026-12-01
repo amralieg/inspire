@@ -68,6 +68,7 @@ const VE = require('./lib/valueEstimate');
 const VDC = require('./lib/valueDriversCalc');
 const VA = require('./lib/valueAnswers');
 const VR = require('./lib/valueReview');
+const DF = require('./lib/dataFocus');
 const VCP = require('./lib/valueCasePlan');
 const ML = require('./lib/marketplaceListings');
 const { projectionOf } = require('./lib/valueProjection');
@@ -1192,6 +1193,27 @@ function registerImplementRoutes(app, deps) {
         reason = I.groupEmptyReason(counted[0], column);
       }
       res.json({ truncated, reason, groups: kept.map((r) => ({ ...r, records: Number(r.records) || 0 })) });
+    } catch (err) {
+      sendError(res, err);
+    }
+  });
+
+  // REQ-612: describe the rows to keep in words; the model proposes filters, lib/dataFocus.js drops every value the column does not hold.
+  app.post('/api/inspire/implement/describe-focus', requireToken, async (req, res) => {
+    try {
+      const warehouseId = warehouseOf(req);
+      const description = String(req.body?.description || '').trim();
+      const tables = [...new Set((Array.isArray(req.body?.tables) ? req.body.tables : []).map((t) => String(t).trim()).filter(Boolean))].slice(0, 20);
+      if (!description || !tables.length) return res.status(400).json({ error: 'describe the rows to keep and pick at least one table' });
+      const token = appReadToken(req);
+      for (const table of tables) await refuseMetricView(req, warehouseId, table, { unknownType: true });
+      res.json(await DF.proposeFocus({
+        description,
+        tables,
+        readColumns: (table) => sqlRows(req.dbHost, token, warehouseId, DF.commentedColumnsStatement(table)),
+        readValues: async (table, column) => (await sqlRows(req.dbHost, token, warehouseId, I.columnValuesStatement(table, column, DF.TOP_VALUES))).map((r) => r.value).filter((v) => v != null && v !== ''),
+        ask: (messages) => askChatModel(req, messages, FB.JSON_ANSWER_MAX_TOKENS),
+      }));
     } catch (err) {
       sendError(res, err);
     }

@@ -23,7 +23,7 @@ test('RC6-B-01: the Relationships empty state and helper text on the Start page 
     await page.getByPlaceholder(BUSINESS).fill('Acme');
     await idle(page);
     await page.getByRole('button', { name: /Advanced Settings/ }).click();
-    await page.getByRole('button', { name: /Data Management \(optional\)/ }).click();
+    await page.getByRole('button', { name: /Focus on part of your data/ }).click(); await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2: by hand shows the column search
     await page.locator('[data-relationships-empty]').waitFor({ timeout: 15000 });
     await page.locator('[data-data-filters-empty]').waitFor({ timeout: 15000 });
     const sizeOf = (sel) => page.locator(sel).evaluate((e) => getComputedStyle(e).fontSize);
