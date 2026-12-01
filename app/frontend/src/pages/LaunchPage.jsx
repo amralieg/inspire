@@ -1279,7 +1279,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                 <button
                   type="button"
                   onClick={() => setPickerExpanded(!pickerExpanded)}
-                  className="flex items-center gap-2 mb-2 w-full min-h-6 text-xs font-semibold text-text-secondary hover:text-text-primary transition-smooth"
+                  className="flex items-center gap-2 mb-2 min-h-6 text-xs font-semibold text-text-secondary hover:text-text-primary transition-smooth"
                 >
                   <div className={`transition-transform duration-200 ${pickerExpanded ? 'rotate-180' : ''}`}>
                     <ChevronDown size={14} />
