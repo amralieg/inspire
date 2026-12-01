@@ -30,6 +30,7 @@ const { createCapabilityCheck } = require('./lib/capabilityCheck');
 const A = require('./lib/useCaseAlerts');
 const P = require('./lib/requestPerson');
 const RP = require('./lib/routePolicy');
+const { createLabelProgress } = require('./lib/labelProgress');
 const U = require('./lib/ucReads');
 const G = require('../frontend/src/lib/tableName.js');
 const GR = require('./lib/groupingRule');
@@ -179,6 +180,7 @@ function registerImplementRoutes(app, deps) {
     runDefaults = () => ({}),
     isManager = async () => false,
     appToken = async () => '',
+    labelProgress = createLabelProgress(),
     appId = '',
     genieCodeCheck = GC.createGenieCodeCheck(),
     appBaseUrl = (req) => I.inspireBaseUrl(process.env.DATABRICKS_APP_URL)
@@ -944,8 +946,14 @@ function registerImplementRoutes(app, deps) {
     const token = appReadToken(req);
     const chunks = RL.scopeChunks(scope);
     const catalogs = [...new Set(chunks.map((c) => c.catalog))];
-    const per = (statement) => Promise.all(chunks.map((c) => sqlRows(req.dbHost, token, warehouseId, statement(c.catalog, c.names))));
-    const [catalogRows, keyRows, declaredRows] = await Promise.all([per(RL.scopeColumnsStatement), per(RL.scopeKeysStatement), per(RL.scopeDeclaredStatement)]);
+    // REQ-602: the Links wait counts its reads (3 per catalog chunk) at GET /api/inspire/labels/progress for the request's progress_id.
+    const [catalogRows, keyRows, declaredRows] = await labelProgress.track(req.body.progress_id, RP.forwardedPerson(req.headers || {}), (onProgress) => {
+      const total = chunks.length * 3;
+      let done = 0;
+      onProgress({ done, total });
+      const per = (statement) => Promise.all(chunks.map((c) => sqlRows(req.dbHost, token, warehouseId, statement(c.catalog, c.names)).finally(() => { done += 1; onProgress({ done, total }); })));
+      return Promise.all([per(RL.scopeColumnsStatement), per(RL.scopeKeysStatement), per(RL.scopeDeclaredStatement)]);
+    });
     const named = (rows, i) => rows.filter((r) => r.table_schema).map((r) => ({ ...r, table: `${chunks[i].catalog}.${r.table_schema}.${r.table_name}` }));
     const columns = catalogRows.flatMap(named);
     const keys = keyRows.flatMap(named);

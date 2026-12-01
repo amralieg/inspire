@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
+import { makeApiFetch } from '../lib/apiClient';
 
 // REQ-482: a wait state always moves. A business reads static "Reading..." text as an app that stopped answering.
 // REQ-602: a wait never names a duration (it can be longer). It shows a progress bar: done of total when the total is known, else the time so far.
@@ -22,6 +23,22 @@ export function useElapsed(afterMs = 0) {
 export function Elapsed({ afterMs = 1000 }) {
   const seconds = useElapsed(afterMs);
   return seconds === null ? null : <span data-elapsed="">{`. ${seconds} s so far.`}</span>;
+}
+
+// REQ-602: the server's own count for a request that carried this progress id (GET /api/inspire/labels/progress, polled each second); 0 of 0 until it knows.
+export function useServerCount(settings, id) {
+  const [count, setCount] = useState({ done: 0, total: 0 });
+  useEffect(() => {
+    setCount({ done: 0, total: 0 });
+    if (!id) return undefined;
+    const read = makeApiFetch({ token: settings?.token, databricksHost: settings?.databricksHost });
+    const poll = () => read(`/api/inspire/labels/progress?session_id=${encodeURIComponent(id)}`, { raise: false })
+      .then((got) => { if (got && got.total > 0) setCount({ done: got.done, total: got.total }); }).catch(() => {});
+    poll();
+    const timer = setInterval(poll, 1000);
+    return () => clearInterval(timer);
+  }, [id, settings?.token, settings?.databricksHost]);
+  return count;
 }
 
 // done and total known: a filled bar with aria-valuenow. Unknown total: an indeterminate bar (no aria-valuenow) that keeps moving.

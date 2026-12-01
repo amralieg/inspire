@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, Play, Sparkles, ListChecks } from 'lucide-react';
 import ModalDialog from '../ModalDialog';
-import BusyNote, { Elapsed, ProgressBar } from '../BusyNote';
+import BusyNote, { Elapsed, ProgressBar, useServerCount } from '../BusyNote';
 import Button from '../ui/Button';
 import LaunchPage from '../../pages/LaunchPage';
 import DataStep from './DataStep';
@@ -164,7 +164,9 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const [slot, setSlot] = useState(null);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState('');
-  const [findProgress, setFindProgress] = useState(null);
+  const [findId, setFindId] = useState(null);
+  const findCount = useServerCount(settings, findId);
+  const findProgress = findCount.total > 0 ? findCount : null;
   const api = useRef({});
   const startFn = useRef(null);
   const lpBusiness = useRef('');
@@ -249,7 +251,6 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const last = index === steps.length - 1 && steps.length > 1 && step.id !== 'kind';
 
   const start = async () => {
-    let pollTimer = null;
     setStarting(true);
     setStartError('');
     try {
@@ -265,10 +266,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
         // RC6-WIZ-03: the wizard names the session, so it can ask how many tables the launch has labelled while the launch is pending.
         const sid = newSessionId();
         const runs = (planned ? launchRunsOf(draft.runPlan) : draft.runs || []).map((run) => ({ ...run, plan: { ...run.plan, session_id: sid } }));
-        const poll = () => apiFetch(`/api/inspire/labels/progress?session_id=${encodeURIComponent(sid)}`, { raise: false })
-          .then((got) => { if (got && got.total > 0) setFindProgress({ done: got.done, total: got.total }); }).catch(() => {});
-        poll();
-        pollTimer = setInterval(poll, 1000);
+        setFindId(sid);
         const r = await client.launchPlan(runs, {
           joins: draft.joins, removedLinks: draft.removed_links, params: p, businessName: draft.businessName, path: draft.path, catalogs: draft.scopeCatalogs, useCases: draft.useCases, tree: draft.tree, domains: draft.domains,
           profileId: api.current.profileId || draft.profileId, inspireDatabase: p['02_inspire_database'], warehouseId: settings.warehouseId,
@@ -282,8 +280,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
     } catch (err) {
       setStartError(parseApiErrorMessage(err.message));
     } finally {
-      clearInterval(pollTimer);
-      setFindProgress(null);
+      setFindId(null);
       setStarting(false);
     }
   };

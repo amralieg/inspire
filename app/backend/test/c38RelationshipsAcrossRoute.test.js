@@ -59,3 +59,22 @@ test('must-keep: a bad table name in the list is still refused', async () => {
     assert.equal((await post(srv, { tables: ['orders'] })).status, 400);
   } finally { srv.close?.(); }
 });
+
+// REQ-602 / T-602-01 (c19_602): the Links wait fills a real bar. POST /api/relationships with `tables` and a progress_id counts its reads
+// as they finish; the same person reads done of total at GET /api/inspire/labels/progress?session_id=<progress_id> (the launch labelling
+// counter), ending done of total, state done.
+test('T-602-01: the many-table read with a progress_id leaves done of total readable at GET /api/inspire/labels/progress (fails on 0b97ccde9)', async () => {
+  const S = require('./support/serverApp');
+  try {
+    S.reset();
+    S.state.sqlHook = (sql) => (/information_schema/i.test(sql) ? S.sqlResult(['table_schema', 'table_name', 'column_name'], [['s', 'orders', 'customer_id'], ['s', 'customers', 'customer_id']]) : null);
+    const id = '6020000000000002';
+    const got = await S.request('POST', `/api/relationships?warehouse_id=${S.APP_WAREHOUSE}`, { person: 'l@example.com', body: { tables: ['main.s.orders', 'main.s.customers'], progress_id: id } });
+    assert.equal(got.status, 200, got.text);
+    const read = await S.request('GET', `/api/inspire/labels/progress?session_id=${id}`, { person: 'l@example.com' });
+    assert.equal(read.status, 200, read.text);
+    assert.ok(read.data.total > 0, `a total is known: ${read.text}`);
+    assert.equal(read.data.done, read.data.total, read.text);
+    assert.equal(read.data.state, 'done', read.text);
+  } finally { S.stopServer(); }
+});

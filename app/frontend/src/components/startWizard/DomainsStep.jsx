@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { makeApiPostJson } from '../../lib/apiClient';
 import { DOMAIN_RULES, MERGE_BELOW_TABLES, domainCountProblem, problemText, validateName } from '../../../../shared/domainRules.mjs';
 import { PlainMessage } from '../TechnicalDetails';
+import BusyNote from '../BusyNote';
 
 export const DOMAINS_ROUTE = '/api/inspire/domains/propose';
 const DOMAIN_CHUNK = 300; // tables per request: one model answer each (the backend prompt holds 300)
@@ -249,10 +250,7 @@ export default function DomainsStep({ draft, setDraft, settings, onReady, onSett
   return (
     <section data-wiz-step="domains" className="space-y-4">
       {loading && (
-        <div className="space-y-1">
-          <p role="status" className="text-sm text-text-primary">{merging ? 'Merging duplicate domains' : progress.total > 1 ? `Grouping tables: chunk ${Math.min(progress.done + 1, progress.total)} of ${progress.total}` : `Grouping ${plural(tables.length, 'table')} into domains`}</p>
-          {progress.total > 1 && <progress role="progressbar" aria-label="Chunks done" max={progress.total} value={progress.done} aria-valuemax={progress.total} aria-valuenow={progress.done} className="w-full" />}
-        </div>
+        <BusyNote bar done={progress.done} total={progress.total} className="text-sm text-text-primary" text={merging ? 'Merging duplicate domains' : progress.total > 1 ? `Grouping tables: chunk ${Math.min(progress.done + 1, progress.total)} of ${progress.total}` : `Grouping ${plural(tables.length, 'table')} into domains`} />
       )}
       {!loading && note.merged && <p data-domains-dedupe className="text-sm text-text-secondary">Merged {note.merged.from} domains into {note.merged.to}.</p>}
       {!loading && note.skipped > 0 && !error && <p data-domains-skipped role="note" className="text-sm text-text-secondary">{note.skipped} of {note.total} chunks skipped: the model did not answer for them, so their tables are not grouped yet. Add a domain to regroup.</p>}
