@@ -68,6 +68,6 @@ test('the Calculate value dialog loading state spins in the body and the footer,
     assert.equal(await footer.locator('[class*="animate-spin"]').count(), 1, 'the footer spins');
     assert.equal(await dialog.locator('[data-busy-still]').count(), 0, 'no still-working line at 0 s');
     await dialog.locator('[data-busy-still]').first().waitFor({ timeout: 12000 });
-    assert.match(await dialog.innerText(), /Still working\. This can take up to a minute\./);
+    assert.match(await dialog.innerText(), /Still working\. \d+ s so far\./);
   } finally { await ui.close(); }
 });

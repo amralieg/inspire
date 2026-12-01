@@ -49,7 +49,8 @@ async function open() {
   return page;
 }
 
-const STILL = /Still working\. This can take up to a minute\./;
+// REQ-602 supersedes "up to a minute": the still line gives the time so far.
+const STILL = /Still working\. \d+ s so far\./;
 
 test('BusyNote shows a spinning element and the text at once, and the still-working line only after 8 s', async () => {
   const page = await open();

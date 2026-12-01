@@ -59,6 +59,21 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
     setOverrides(next);
     setDraft({ tree: exportExclusions(result, next), treeOverrides: next });
   };
+  // Select all / Deselect all: every node in, or every catalog out (its schemas and tables go out with it).
+  const everyFqn = [];
+  const collect = (list) => list.forEach((n) => { everyFqn.push(n.fqn); collect(n.children || []); });
+  if (result) collect(result.catalogs || []);
+  const setAll = (inn) => {
+    const next = (inn ? everyFqn : (result.catalogs || []).map((c) => c.fqn)).reduce((acc, fqn) => setNode(result, acc, fqn, inn), {});
+    setOverrides(next);
+    setDraft({ tree: exportExclusions(result, next), treeOverrides: next });
+  };
+  // The Out list: every table Inspire (or the user) left out, searchable; a tick brings one back In with its parents.
+  const [find, setFind] = useState('');
+  const outTables = [];
+  const gather = (list) => list.forEach((n) => { if (n.level === 'table' && !n.in) outTables.push(n); gather(n.children); });
+  if (evaluated) gather(evaluated.nodes);
+  const shownOut = outTables.filter((n) => n.fqn.toLowerCase().includes(find.trim().toLowerCase()));
   const rows = [];
   const flatten = (list) => list.forEach((n) => {
     rows.push(n);
@@ -72,7 +87,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
         <h2 className="text-lg font-semibold text-text-primary">What should Inspire leave out?</h2>
         <p className="mt-1 text-sm text-text-secondary">Inspire sorted your catalogs, schemas and tables from their names and comments. Tick what should be in and untick what should be out. A node it was unsure about is kept.</p>
       </div>
-      {!result && !error && <BusyNote text="Classifying your catalogs" className="text-sm text-text-secondary" />}
+      {!result && !error && <BusyNote bar text="Classifying your catalogs" className="text-sm text-text-secondary" />}
       {error && (
         <div role="alert" className="text-sm text-error-fg">
           <PlainMessage as="span" text={error} />{' '}
@@ -85,6 +100,10 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
           <p data-tree-totals aria-live="polite" className="text-sm font-medium text-text-primary">{totalsLine(evaluated.totals)}</p>
           {evaluated.warnings.map((w) => <p key={w.fqn} data-tree-warning role="status" className="text-sm text-warning-fg">{w.text}</p>)}
           {rows.length === 0 && <p className="text-sm text-text-secondary">No catalogs found. Check that the App can read your catalogs.</p>}
+          <div className="flex gap-2">
+            <button type="button" className="rounded border border-border px-2 py-1 text-sm" onClick={() => setAll(true)}>Select all</button>
+            <button type="button" className="rounded border border-border px-2 py-1 text-sm" onClick={() => setAll(false)}>Deselect all</button>
+          </div>
           <ul className="space-y-1">
             {rows.map((n) => { const Icon = ICON[n.level] || Table2; return (
               <li key={n.fqn} data-tree-node={n.fqn} className={`flex flex-wrap items-center gap-2 rounded border border-border px-2 py-1 text-sm ${INDENT[n.level] || ''}`}>
@@ -101,6 +120,20 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
               </li>
             ); })}
           </ul>
+          <div data-tree-out="" className="space-y-2">
+            <h3 className="text-sm font-semibold text-text-primary">Left out ({outTables.length} table{outTables.length === 1 ? '' : 's'})</h3>
+            <input type="search" aria-label="Search the left-out tables" placeholder="Search the left-out tables" value={find} onChange={(e) => setFind(e.target.value)} className="w-full rounded border border-border px-2 py-1 text-sm" />
+            {shownOut.length === 0 && <p className="text-sm text-text-secondary">{outTables.length ? 'No left-out table matches.' : 'Nothing is left out.'}</p>}
+            <ul className="space-y-1">
+              {shownOut.map((n) => (
+                <li key={n.fqn} data-tree-out-row={n.fqn} className="flex flex-wrap items-center gap-2 rounded border border-border px-2 py-1 text-sm">
+                  <input type="checkbox" aria-label={`Bring back ${n.fqn}`} checked={false} onChange={() => toggle(n)} />
+                  <span className="font-medium text-text-primary">{n.fqn}</span>
+                  <span className="text-text-secondary">{n.reason}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </>
       )}
     </section>

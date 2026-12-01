@@ -305,8 +305,9 @@ test('RC2-W1-03: once every table is labelled the footer names the next phase in
     const status = dialog.locator('[data-wiz-label-progress]');
     await status.waitFor({ timeout: 15000 });
     assert.equal(await status.getAttribute('role'), 'status');
-    assert.match(await status.innerText(), /Creating the run\. This can take up to a minute\./);
-    assert.doesNotMatch(await status.innerText(), /6 of 6/);
+    assert.match(await status.innerText(), /Creating the run/);
+    assert.equal(await status.getByRole('progressbar').count(), 1, 'REQ-602: a bar, no fixed duration');
+    assert.doesNotMatch(await status.innerText(), /minute|6 of 6/);
   } finally { await ui.close(); }
 });
 
@@ -404,7 +405,7 @@ test('RC5-DIS-09: Review of a samples pick says value cannot be measured and sho
   assert.doesNotMatch(own, /cannot be measured|CREATE TABLE/);
 });
 
-test('RC3-W2b-03 / RC3-W1b-06: within 1 s of pressing Start the footer says "Creating the run. This can take up to a minute." (must-fail on the base)', async () => {
+test('RC3-W2b-03 / RC3-W1b-06: within 1 s of pressing Start the footer says "Creating the run" with a progress bar, no duration (REQ-602 supersedes the "up to a minute" wording)', async () => {
   const hang = (app) => { mount(app); app.post('/api/run', () => {}); };
   const { ui, dialog } = await toReview(hang);
   try {
@@ -412,7 +413,8 @@ test('RC3-W2b-03 / RC3-W1b-06: within 1 s of pressing Start the footer says "Cre
     for (let i = 0; i < 3; i += 1) await next(dialog).click();
     await dialog.locator('[data-wiz-start]').click();
     await dialog.locator('[data-wiz-label-progress]').waitFor({ timeout: 1000 });
-    assert.match(await dialog.locator('[data-wiz-label-progress]').innerText(), /Creating the run\. This can take up to a minute\./);
+    assert.match(await dialog.locator('[data-wiz-label-progress]').innerText(), /Creating the run/);
+    assert.equal(await dialog.locator('[data-wiz-label-progress]').getByRole('progressbar').count(), 1);
   } finally { await ui.close(); }
 });
 
