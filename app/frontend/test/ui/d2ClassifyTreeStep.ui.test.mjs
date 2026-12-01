@@ -144,3 +144,36 @@ test('RC2-W2-02: a catalog row with some tables switched out shows its partial s
     assert.equal((await state('c')).trim(), 'In');
   } finally { await ui.close(); }
 });
+
+// REQ-601 / T-601-01: an Out list of the tables Inspire left out (searchable), each brought back In by a tick; Select all / Deselect all over the tree.
+test('T-601-01: the Out list shows the left-out tables, searches them, brings one back In; Select all / Deselect all work (must-fail on the base)', async () => {
+  const { ui, step } = await open();
+  try {
+    const out = step.locator('[data-tree-out]');
+    assert.deepEqual((await out.locator('[data-tree-out-row]').evaluateAll((els) => els.map((e) => e.getAttribute('data-tree-out-row')))).sort(), ['main.audit.a1', 'main.sales.order_copy', 'solo.logs.l1']);
+    await out.getByRole('searchbox').fill('order');
+    assert.equal(await out.locator('[data-tree-out-row]').count(), 1);
+    await out.getByRole('checkbox', { name: 'Bring back main.sales.order_copy' }).click();
+    assert.equal((await step.locator('[data-tree-totals]').innerText()).trim(), '3 in, 2 out, Overrides: 1');
+    await out.getByRole('searchbox').fill('');
+    assert.equal(await out.locator('[data-tree-out-row]').count(), 2, 'the table that came back In leaves the Out list');
+    await step.getByRole('button', { name: 'Select all', exact: true }).click();
+    assert.match((await step.locator('[data-tree-totals]').innerText()).trim(), /^5 in, 0 out/);
+    assert.equal(await out.locator('[data-tree-out-row]').count(), 0);
+    await step.getByRole('button', { name: 'Deselect all' }).click();
+    assert.match((await step.locator('[data-tree-totals]').innerText()).trim(), /^0 in, 5 out/);
+    assert.equal(await out.locator('[data-tree-out-row]').count(), 5);
+  } finally { await ui.close(); }
+});
+
+// REQ-602 / T-602-01: the Classify wait is a real progress bar with the time so far, never a fixed duration.
+test('T-602-01: while Classify runs there is a progress bar and the time so far, and no "up to a minute" text (must-fail on the base)', async () => {
+  const ui = await openUi('wizStep', {}, '&step=tree', { mount: (app) => app.post('/api/inspire/scope/classify', () => {}) });
+  try {
+    const step = ui.page.locator('[data-wiz-step="tree"]');
+    await step.getByRole('progressbar').waitFor({ timeout: 15000 });
+    await step.locator('[data-busy-still]').waitFor({ timeout: 15000 });
+    assert.match(await step.innerText(), /\d+ s so far/);
+    assert.doesNotMatch(await step.innerText(), /minute/);
+  } finally { await ui.close(); }
+});

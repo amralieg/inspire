@@ -4,7 +4,7 @@ import ModalDialog from './ModalDialog';
 import { expireStartingBuild, startingBuild, subscribeStartingBuild } from '../lib/implementControl';
 
 export const STARTING_TEXT = 'Starting your build';
-export const STARTING_SLOW_TEXT = 'Still starting. This can take a minute.';
+export const STARTING_SLOW_TEXT = 'Still starting.';
 const SLOW_MS = 20000;
 
 // REQ-486: the cover over the screen from the final Build click until the Build page shows this build's progress.
@@ -28,7 +28,7 @@ export default function BuildStarting() {
           <h2 id="build-starting-title" className="text-sm font-semibold text-text-primary">{STARTING_TEXT}</h2>
         </div>
       )} bare>
-      {waited > SLOW_MS && <p data-build-starting-slow="" className="px-8 pb-6 pt-3 text-center text-xs text-text-secondary">{STARTING_SLOW_TEXT}</p>}
+      {waited > SLOW_MS && <p data-build-starting-slow="" className="px-8 pb-6 pt-3 text-center text-xs text-text-secondary">{`${STARTING_SLOW_TEXT} ${Math.floor(waited / 1000)} s so far.`}</p>}
       {waited <= SLOW_MS && <div className="pb-6" />}
     </ModalDialog>
   );

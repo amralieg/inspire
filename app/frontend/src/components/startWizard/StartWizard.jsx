@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, Play, Sparkles, ListChecks } from 'lucide-react';
 import ModalDialog from '../ModalDialog';
-import BusyNote from '../BusyNote';
+import BusyNote, { Elapsed, ProgressBar } from '../BusyNote';
 import Button from '../ui/Button';
 import LaunchPage from '../../pages/LaunchPage';
 import DataStep from './DataStep';
@@ -397,7 +397,10 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
     <>
       {error && <PlainMessage text={error} role="alert" data-wiz-error="" className="me-auto text-xs text-error-fg" />}
       {busy && (
-        <span data-wiz-label-progress="" role="status" className="text-xs text-text-secondary">{progress?.total > 0 && progress.done < progress.total ? `Labelling tables: ${progress.done} of ${progress.total} tables` : 'Creating the run. This can take up to a minute.'}</span>
+        <span data-wiz-label-progress="" role="status" className="text-xs text-text-secondary">
+          {progress?.total > 0 && progress.done < progress.total ? `Labelling tables: ${progress.done} of ${progress.total} tables` : <>Creating the run<Elapsed /></>}
+          <ProgressBar done={progress?.done} total={progress?.total} label="Creating the run" />
+        </span>
       )}
       <Button variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
       {index > 0 && <Button variant="secondary" onClick={() => setIndex((i) => Math.max(0, i - 1))} disabled={busy}>Back</Button>}
