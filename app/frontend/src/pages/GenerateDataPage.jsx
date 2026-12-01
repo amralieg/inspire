@@ -12,13 +12,15 @@ import {
 import { responseError } from '../lib/apiClient';
 import { plural } from '../lib/plural';
 import { DEMO_GENERATED_TABLES, DEMO_KIND_SIGNAL_TABLES, demoSchemaError, demoTablesTotal } from '../lib/demoData';
-import { DISCOVERY_MODE_TEXT, DISCOVERY_TYPE_DEFAULT, DISCOVERY_TYPE_VALID } from '../lib/discoveryType';
+import { DISCOVERY_AI_ENHANCED, DISCOVERY_MODE_TEXT, DISCOVERY_TYPE_DEFAULT, DISCOVERY_STANDARD, DISCOVERY_TYPE_VALID } from '../lib/discoveryType';
 import { WIZARD } from '../lib/layout';
 import TechnicalDetails from '../components/TechnicalDetails';
 import { PlainMessage } from '../components/TechnicalDetails';
 import PageHeader from '../components/ui/PageHeader';
 import Button from '../components/ui/Button';
 import { withStartDeadline } from '../lib/startDeadline';
+
+const MODE_ICON = { [DISCOVERY_STANDARD]: Database, [DISCOVERY_AI_ENHANCED]: Sparkles };
 
 function demoTablesLine(tables) {
   if (!tables) return 'Write the demo Delta tables with UC table and column comments';
@@ -102,15 +104,6 @@ export default function GenerateDataPage({ settings, onBack, onLaunched }) {
           {inspireDatabase ? <> in <code className="font-mono text-xs">{inspireDatabase.split('.')[0]}</code></> : ''} and finds use cases in them.
         </>} />
 
-      {!canCallApi && (
-        <div className="mb-6 p-4 rounded-lg border border-warning/30 bg-warning-bg flex gap-3">
-          <AlertCircle size={16} className="text-warning-fg shrink-0 mt-0.5" />
-          <p className="text-sm text-text-primary">
-            Connect your workspace first in Workspace setup.
-          </p>
-        </div>
-      )}
-
       <form onSubmit={handleSubmit} className="space-y-6 bg-surface border border-border rounded-xl p-6 shadow-sm">
         <div>
           <label className="flex items-center gap-2 text-xs font-bold text-text-primary mb-2">
@@ -173,6 +166,7 @@ export default function GenerateDataPage({ settings, onBack, onLaunched }) {
               <label key={mode} data-demo-discovery={mode}
                 className={`p-3 rounded-xl border cursor-pointer transition-smooth ${discoveryType === mode ? 'border-db-red/30 bg-db-red-50' : 'border-border hover:border-border-strong'}`}>
                 <span className="flex items-center gap-2 text-xs font-semibold text-text-primary">
+                  {(() => { const Icon = MODE_ICON[mode]; return Icon && <Icon size={16} aria-hidden className="text-db-red-fg" />; })()}
                   <input type="radio" name="demo-discovery" value={mode} checked={discoveryType === mode} onChange={() => setDiscoveryType(mode)} />
                   {mode}
                 </span>
@@ -217,8 +211,8 @@ export default function GenerateDataPage({ settings, onBack, onLaunched }) {
           </div>
         )}
 
-        <div className="flex justify-end">
-          <Button type="submit" data-variant="primary" disabled={submitting || !canCallApi} className="w-full sm:w-auto sm:min-w-[16rem] py-3">
+        <div className="flex flex-col items-end gap-2">
+          <Button type="submit" data-variant="primary" disabled={submitting || !canCallApi} aria-describedby={canCallApi ? undefined : 'demo-connect-note'} className="w-full sm:w-auto sm:min-w-[16rem] py-3">
             {submitting ? (
               <>
                 <Loader2 size={16} className="animate-spin" />
@@ -231,6 +225,12 @@ export default function GenerateDataPage({ settings, onBack, onLaunched }) {
               </>
             )}
           </Button>
+          {!canCallApi && (
+            <p id="demo-connect-note" className="flex items-center gap-2 text-xs text-warning-fg">
+              <AlertCircle size={14} aria-hidden className="shrink-0" />
+              Connect your workspace first in Workspace setup.
+            </p>
+          )}
         </div>
       </form>
     </div>

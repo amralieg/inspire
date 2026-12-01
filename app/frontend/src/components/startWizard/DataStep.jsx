@@ -1,4 +1,4 @@
-// REQ-577, REQ-578, REQ-587, REQ-593 W3/W6, REQ-606: the one Data step. A segmented choice (find or choose, draft.dataChoice) sits above either the scope body
+// REQ-577, REQ-578, REQ-587, REQ-593 W3/W6, REQ-606: the one Data step. Two icon cards (find or choose, draft.dataChoice) sits above either the scope body
 // (find) or the Object | Access grid (choose) under one sticky selection bar: counts, a one-line warning with "Why?", and "View all".
 // What the person ticks is draft.chosen (the highest fully-ticked catalog, catalog.schema or catalog.schema.table names); the launch reads it
 // (LaunchPage takes it as wiz.chosen). The shell draws the heading and the business name; every prop after apiFetch is optional.
@@ -49,7 +49,7 @@ export default function DataStep({ draft, setDraft, apiFetch, settings, onReady,
   useEffect(() => { if (choice !== DATA_FIND) onReady?.(ready); }, [onReady, choice, ready]); // find: the scope body reports its own
   return (
     <section data-wiz-step="data" className="w-full space-y-4">
-      <KindChoice draft={draft} setDraft={setDraft} compact />
+      <KindChoice draft={draft} setDraft={setDraft} />
       {choice === DATA_FIND && apiFetch && <ScopeStep embedded draft={draft} setDraft={setDraft} settings={settings} apiFetch={apiFetch} onReady={onReady} />}
       {choice === DATA_CHOOSE && <SelectionBar chosen={chosen} count={count} checks={checks} />}
       {choice === DATA_CHOOSE && apiFetch && <CatalogGrid apiFetch={apiFetch} warehouseId={settings?.warehouseId || ''} deep cache={catalogCache} head="Object" picked={chosen} onChange={(next) => setDraft({ chosen: next })} />}
