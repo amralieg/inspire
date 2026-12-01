@@ -2031,10 +2031,12 @@ test('Summary lists every chosen option with the step that changes it, holds no 
   assert.deepEqual(dropped.find((r) => r.id === 'dropped'), { id: 'dropped', step: 'delivery', label: 'Not built', value: 'App: Needs access Inspire does not have yet.' });
   const list = w.wizardSteps('mvp', withApp);
   assert.equal(w.nextStepAfter(list, 'data'), 'first_run');
-  assert.equal(w.nextStepAfter(list, 'results', { backToSummary: true, visited: ['how', 'data', 'delivery', 'first_run', 'where'] }), 'summary',
+  assert.equal(w.nextStepAfter(list, 'results', { backToSummary: true, visited: ['how', 'data', 'delivery', 'first_run', 'features', 'where'] }), 'summary', // sync implement#2 ea5d53ac2
+
     'Change then Next goes back to Summary');
-  assert.equal(w.nextStepAfter(list, 'delivery', { backToSummary: true, visited: ['how', 'data', 'delivery', 'first_run'] }), 'where',
-    'ticking the App on Change walks Where it lives, which holds every App panel, before Summary');
+  assert.equal(w.nextStepAfter(list, 'delivery', { backToSummary: true, visited: ['how', 'data', 'delivery', 'first_run'] }), 'features',
+    'ticking the App on Change walks What people can do, then Where it lives, before Summary'); // sync implement#2 ea5d53ac2
+  assert.equal(w.nextStepAfter(list, 'features', { backToSummary: true, visited: ['how', 'data', 'delivery', 'first_run', 'features'] }), 'where');
   assert.equal(w.nextStepAfter(list, 'where', { backToSummary: true, visited: ['how', 'data', 'delivery', 'where'] }), 'summary');
   assert.equal(w.nextStepAfter(list, 'summary'), 'summary');
   assert.equal(w.appRenamedText('churn-desk', 'churn-desk-2'), "'churn-desk' is used by another App in this workspace, so Inspire named this App 'churn-desk-2'.");
