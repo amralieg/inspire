@@ -29,8 +29,8 @@ class _LaunchSession:
 
     def sql(self, statement):
         self.statements.append(" ".join(str(statement).split()))
-        if "LIMIT 0" in statement:
-            return type("Empty", (), {"columns": self.own_columns or list(self.distinct) + ["region"]})()
+        if "DESCRIBE TABLE" in statement:
+            return _Rows([{"col_name": name, "data_type": "string", "comment": ""} for name in self.own_columns or list(self.distinct) + ["region"]])
         for column, count in self.distinct.items():
             if f"`{column}`" in statement:
                 return _Rows([{"distinct_values": count}])
@@ -50,7 +50,7 @@ def test_a_generated_notebook_checks_one_value_for_a_non_all_grouping_without_a_
     group_launch = {"session": session, "table": "main.sales.orders", "passed": ["region", "channel"], "joins": {}}
     held = notebook["inspire_group_one_value_held"](frame, ["region", "channel"], None, group_launch)
     assert held == ["channel"], "channel holds one value in the Launch scope, region does not"
-    counts = [s for s in session.statements if "LIMIT 0" not in s]
+    counts = [s for s in session.statements if "DESCRIBE TABLE" not in s]
     assert len(counts) == 2 and all("COUNT(DISTINCT" in s for s in counts)
 
 
@@ -59,7 +59,7 @@ def test_a_generated_notebook_refuses_a_one_value_count_that_fails_twice_instead
 
     class Broken(_LaunchSession):
         def sql(self, statement):
-            if "LIMIT 0" in statement:
+            if "DESCRIBE TABLE" in statement:
                 return super().sql(statement)
             raise RuntimeError("warehouse stopped")
 
