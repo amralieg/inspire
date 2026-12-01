@@ -395,3 +395,32 @@ test('a use case card offers only Open notebook for its notebook: no preview, no
     }
   }
 });
+
+test('REQ-605 / T-605-01: at 1440 and 1280 the Score and Value boxes of the first 3 rows sit centred under their SCORE and VALUE headers', async () => {
+  const ui = await openUi('results', STATE);
+  const { page } = ui;
+  try {
+    await ready(page);
+    for (const width of [1440, 1280]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.waitForTimeout(300);
+      const headOf = async (key) => { const b = await page.locator(`[data-use-case-head] [data-sort-head="${key}"]`).boundingBox(); return b.x + b.width / 2; };
+      for (const [key, sel] of [['score', '[data-score-box]'], ['value', '[data-value-box]']]) {
+        const h = await headOf(key);
+        let seen = 0;
+        for (let i = 0; i < 3; i += 1) {
+          const box = cards(page).nth(i).locator(sel).first();
+          if (!(await box.count())) continue;
+          seen += 1;
+          const b = await box.boundingBox();
+          const c = b.x + b.width / 2;
+          assert.ok(Math.abs(c - h) <= 8, `${width}px row ${i} ${key} box centre ${c.toFixed(1)} vs header centre ${h.toFixed(1)}`);
+        }
+        assert.ok(seen > 0, `${key} box measured in at least one of the first 3 rows`);
+      }
+    }
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});
