@@ -23,6 +23,8 @@ test('Results with a calculated run total shows the footer text from the one dis
   const ui = await openUi('results', { ...REVIEW_STATE, results: REVIEW_RESULTS }, '', { mount: mountWith(RUN_VALUE) });
   try {
     // REQ-576: the one disclaimer moved from the footer to the top of the page.
+    // REQ-609: the full text opens from "Why?" in the value card.
+    await ui.page.getByRole('button', { name: 'Why?' }).click();
     const footer = ui.page.locator('[data-value-disclaimer]');
     await footer.waitFor({ timeout: 15000 });
     assert.equal((await footer.innerText()).trim(), FULL);

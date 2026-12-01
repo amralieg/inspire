@@ -3,7 +3,7 @@ import { Archive, ArchiveRestore, FileText, Heart, Sparkles, Star, ArrowRight, L
 import MoreMenu from '../ui/MoreMenu';
 import InspireScoreBadge from '../InspireScoreBadge';
 import ValueBox from '../ValueBox';
-import RoiBox from '../value/RoiBox';
+import RoiBox, { roiOf } from '../value/RoiBox';
 import QualityBarChip from '../QualityBarChip';
 import { UseCaseNameTitle, UseCaseRenameButton } from '../UseCaseNameEditor';
 import { useUseCaseRename, NAME_TEXT_CLASS } from '../../lib/useCaseRename';
@@ -24,6 +24,8 @@ const BTN = 'inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-
 // Dark mode keeps the light red under white text (white on the dark-mode primary is 3.3:1).
 const BTN_PRIMARY = `${BTN} border-primary-solid bg-primary-solid text-white hover:bg-primary-solid-hover`;
 const BTN_OUTLINE = `${BTN} border-border bg-surface text-text-primary hover:bg-bg-subtle`;
+// REQ-608 results#1: Generate docs is a text link, not a second button.
+const BTN_LINK = 'inline-flex min-h-6 w-full items-center justify-center gap-1.5 rounded-md px-2 text-xs font-semibold whitespace-nowrap text-text-secondary underline-offset-2 hover:text-text-primary hover:underline disabled:opacity-60';
 const CHIP = 'inline-flex items-center gap-1 text-caption font-semibold px-2 py-0.5 rounded-md border shrink-0 leading-none';
 
 // What the Build MVP cell says and does, by the MVP state (D4: the status column is gone, the label carries it).
@@ -78,7 +80,7 @@ export default function UseCaseRow({
       <div className="max-md:col-start-2 max-md:row-start-1">
         <button type="button" onClick={(e) => { e.stopPropagation(); onToggleFavorite?.(); }} aria-pressed={isFavorite}
           title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
-          className={`transition-smooth ${isFavorite ? 'text-db-red-fg' : 'text-text-tertiary hover:text-db-red-fg'}`}>
+          className={`inline-flex h-6 w-6 items-center justify-center transition-smooth ${isFavorite ? 'text-db-red-fg' : 'text-text-tertiary hover:text-db-red-fg'}`}>
           <Heart size={16} className={isFavorite ? 'fill-current' : ''} />
         </button>
       </div>
@@ -118,7 +120,7 @@ export default function UseCaseRow({
         )}
       </div>
       <div className="col-span-2 flex flex-col items-center gap-1.5 max-md:col-span-12 max-md:flex-row max-md:items-start">
-        <button type="button" disabled={!build.run} onClick={(e) => { e.stopPropagation(); build.run?.(); }} className={`${build.primary || build.red ? BTN_PRIMARY : BTN_OUTLINE} max-w-[144px] max-md:max-w-none max-md:flex-1`}>
+        <button type="button" disabled={!build.run} onClick={(e) => { e.stopPropagation(); build.run?.(); }} className={`${(build.primary || build.red) && index === 0 ? BTN_PRIMARY : BTN_OUTLINE} max-w-[144px] max-md:max-w-none max-md:flex-1`}>
           <BuildIcon size={14} className={build.busy ? 'animate-spin' : ''} aria-hidden />{build.label}
         </button>
         <div className="flex w-full max-w-[144px] flex-col items-stretch gap-1 max-md:max-w-none max-md:flex-1">
@@ -131,7 +133,7 @@ export default function UseCaseRow({
               ]} />
             </div>
           ) : (
-            <button type="button" disabled={!onGenerateDocs} onClick={(e) => { e.stopPropagation(); onGenerateDocs?.(); }} className={BTN_OUTLINE}>
+            <button type="button" disabled={!onGenerateDocs} onClick={(e) => { e.stopPropagation(); onGenerateDocs?.(); }} className={BTN_LINK}>
               <FileText size={14} aria-hidden />{docsLabel}
             </button>
           )}
@@ -140,12 +142,12 @@ export default function UseCaseRow({
       </div>
       <div className="flex justify-center max-md:col-span-6 max-md:justify-start max-md:pb-3"><InspireScoreBadge row score={inspireScoreFromUc(uc)} /></div>
       <div className="flex justify-center max-md:col-span-6 max-md:justify-end max-md:pb-3"><ValueBox inset yearly={shownYearly(yearly, valueReview)} summary={valueSummary} canCalculate={canCalculate} calculating={calculating} onCalculate={calculate} onEdit={onEdit} reason={(() => { const est = valueEstimateOf(uc); return est && !est.measured ? est.text : ''; })()} /></div>
-      <div className="flex justify-center max-md:col-span-6 max-md:justify-end empty:max-md:hidden"><RoiBox inset yearly={yearly} /></div>
+      <div className="flex justify-center max-md:col-span-6 max-md:justify-end empty:max-md:hidden">{roiOf(yearly) === null ? <span data-roi-empty="" aria-label="No ROI yet" className="text-text-tertiary max-md:hidden">–</span> : <RoiBox inset yearly={yearly} />}</div>
       <div className="flex justify-end max-md:col-start-12 max-md:row-start-1">
         {typeof onToggleArchive === 'function' && (
           <button type="button" data-row-archive={isArchived ? 'archived' : 'active'} onClick={(e) => { e.stopPropagation(); onToggleArchive(); }}
             aria-label={isArchived ? 'Move this row back to Active' : 'Move this row to Archived'} title={isArchived ? 'Unarchive: move it back to Active' : 'Archive: hide it from the Active list'}
-            className="text-text-tertiary transition-smooth hover:text-text-primary">
+            className="inline-flex h-6 w-6 items-center justify-center text-text-tertiary transition-smooth hover:text-text-primary">
             {isArchived ? <ArchiveRestore size={16} /> : <Archive size={16} />}
           </button>
         )}

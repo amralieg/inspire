@@ -53,7 +53,7 @@ const SCREENS = [
     ['F080', b(/^Back$/), 'main'],
   ], []],
   ['Monitor', 'monitor', {}, { mount: monitorMount }, 'h1', [], [
-    ['F193', { role: 'menuitem', name: 'Stop this run' }, 'more'],
+    ['F193', { role: 'button', name: 'Stop this run' }, 'main'],
     ['F190', { role: 'menuitem', name: 'Run log' }, 'more'],
   ]],
   ['Review', 'results', REVIEW_STATE, {}, '[data-use-case-no="N01-U01"]', [
