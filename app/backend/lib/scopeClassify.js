@@ -1,7 +1,7 @@
 'use strict';
 // d2 (REQ-587 W4, REQ-589): the classification tree. U8 v2 extended up two levels: L1 catalogs (prod or dev, business or technical),
 // L2 schemas of the catalogs kept (business or technical), L3 tables of the schemas kept (the existing table classifier in appTableLabels.js).
-//   POST /api/inspire/scope/classify { warehouse_id, catalogs?: [], budget_ms? }
+//   POST /api/inspire/scope/classify { warehouse_id, catalogs?: [], picks?: [fqn], budget_ms? }
 //   -> { partial, partial_note?, catalogs: [node] }, node = { level, name, fqn, in, reason, unsure?, pending?, inherited?, tables, env?, kind?, children }
 // Rules (D587-4): names and comments only (information_schema, never a column list or a data row); an unsure node is kept with the reason
 // "unsure, kept"; every node has a reason; every node has its table count; tables are classified one batch per schema; past the budget
@@ -77,7 +77,7 @@ function tableVerdict(v) {
 
 // deps: { query(sql) -> rows[], ask(prompt) -> text (may throw), now() -> ms }.
 // REQ-602: onProgress({ done, total }) counts the catalog reads, the catalog call, the schema calls and the table batches; the total grows as each stage is known.
-async function classifyScope(deps, { catalogs: only = [], budgetMs = DEFAULT_BUDGET_MS, onProgress = () => {} } = {}) {
+async function classifyScope(deps, { catalogs: only = [], picks = [], budgetMs = DEFAULT_BUDGET_MS, onProgress = () => {} } = {}) {
   const startedAt = deps.now();
   const budget = Number(budgetMs) > 0 ? Number(budgetMs) : DEFAULT_BUDGET_MS;
   const over = () => deps.now() - startedAt >= budget;
@@ -99,6 +99,10 @@ async function classifyScope(deps, { catalogs: only = [], budgetMs = DEFAULT_BUD
   const [countRows, listed] = await Promise.all([readCounts(deps.query), deps.query('SELECT catalog_name, comment FROM system.information_schema.catalogs')]);
   const counted = new Map(countRows.map((c) => [c.name, c.tables]));
   const wanted = new Set((only || []).map(text).filter(Boolean));
+  // picks (Let me choose): fqns of catalogs, schemas or tables; the tree holds a pick, what is under it, and the parents of a pick.
+  const pickList = (picks || []).map(text).filter(Boolean);
+  const under = (fqn) => !pickList.length || pickList.some((p) => fqn === p || fqn.startsWith(`${p}.`));
+  const parentOfPick = (fqn) => pickList.some((p) => p.startsWith(`${fqn}.`));
   const cats = listed.map((r) => ({ name: text(r.catalog_name), comment: sameLine(r.comment) })).filter((c) => counted.has(c.name) && (!wanted.size || wanted.has(c.name)));
 
   // names and comments of schemas and tables, per catalog (information_schema only)
@@ -112,11 +116,12 @@ async function classifyScope(deps, { catalogs: only = [], budgetMs = DEFAULT_BUD
       // the budget also bounds these reads: past it, no new read starts and the catalog stays in the tree unread
       if (over()) { skipped.reads += 1; throw new Error('budget'); }
       for (const r of await deps.query(`SELECT catalog_name, schema_name, comment FROM ${bt(c.name)}.information_schema.schemata WHERE schema_name <> 'information_schema'`)) {
-        schemas.push({ name: text(r.schema_name), comment: sameLine(r.comment) });
+        const name = text(r.schema_name);
+        if (under(`${c.name}.${name}`) || parentOfPick(`${c.name}.${name}`)) schemas.push({ name, comment: sameLine(r.comment) });
       }
       if (over()) { skipped.reads += 1; throw new Error('budget'); }
       for (const r of await deps.query(`SELECT table_catalog, table_schema, table_name, table_type, comment FROM ${bt(c.name)}.information_schema.tables WHERE table_schema <> 'information_schema'`)) {
-        (tables[text(r.table_schema)] ||= []).push({ name: text(r.table_name), comment: sameLine(r.comment) });
+        if (under(`${c.name}.${text(r.table_schema)}.${text(r.table_name)}`)) (tables[text(r.table_schema)] ||= []).push({ name: text(r.table_name), comment: sameLine(r.comment) });
       }
       read = true;
     } catch (err) { /* a catalog the App cannot read stays in the tree with what was read */ }
@@ -203,7 +208,7 @@ function registerScopeClassifyRoute(app, deps, { requireToken } = deps) {
       };
       let result;
       try {
-        result = await deps.labelProgress.track(body.progress_id, RP.forwardedPerson(req.headers || {}), (onProgress) => classifyScope({ query, ask, now: deps.now ? () => deps.now().getTime() : Date.now }, { catalogs: body.catalogs, budgetMs: body.budget_ms, onProgress }));
+        result = await deps.labelProgress.track(body.progress_id, RP.forwardedPerson(req.headers || {}), (onProgress) => classifyScope({ query, ask, now: deps.now ? () => deps.now().getTime() : Date.now }, { catalogs: body.catalogs, picks: body.picks, budgetMs: body.budget_ms, onProgress }));
       } catch (err) { throw fail(502, 'The catalogs could not be read. Try again.'); }
       res.json(result);
     } catch (err) {

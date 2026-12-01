@@ -26,7 +26,17 @@ const RESULT = {
     ] },
   ],
 };
-const mountOf = (result, seen = []) => (app) => app.post('/api/inspire/scope/classify', (req, res) => { seen.push(req.body); res.json(result); });
+// The server asks about the picks only (backend d2ScopeClassify): the mock answers like it, keeping a pick, what is under it and its parents.
+const narrow = (result, picks) => {
+  if (!picks || !picks.length) return result;
+  const go = (list) => (list || []).flatMap((n) => {
+    if (picks.some((p) => n.fqn === p || n.fqn.startsWith(`${p}.`))) return [n];
+    const kids = go(n.children);
+    return kids.length ? [{ ...n, children: kids, tables: kids.reduce((sum, k) => sum + (k.level === 'table' ? 1 : Number(k.tables) || 0), 0) }] : [];
+  });
+  return { ...result, catalogs: go(result.catalogs) };
+};
+const mountOf = (result, seen = []) => (app) => app.post('/api/inspire/scope/classify', (req, res) => { seen.push(req.body); res.json(narrow(result, req.body.picks)); });
 const draftOf = async (page) => JSON.parse(await page.locator('output[aria-label="Wizard draft"]').innerText());
 const errors = (ui) => ui.pageErrors.filter((line) => !/status of 40[13]/.test(line));
 
