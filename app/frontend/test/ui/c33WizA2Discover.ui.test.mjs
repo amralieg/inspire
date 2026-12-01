@@ -100,9 +100,9 @@ test('REQ-577 5 / REQ-578: the Data step holds the find or choose segmented choi
     assert.equal(await choose.getAttribute('aria-pressed'), 'true');
     assert.deepEqual(await pillsOf(dialog), PILLS, 'REQ-600: choosing myself differs from find only inside the data step');
     await data.getByRole('checkbox', { name: 'main', exact: true }).waitFor({ timeout: 15000 });
-    await data.getByRole('checkbox', { name: 'dev_sandbox', exact: true }).check(); // REQ-606 T-606-12: the advice waits behind Why? on the one-line warning
-    await data.getByRole('button', { name: 'Why?' }).click();
-    assert.equal((await data.locator('[data-production-advice]').innerText()).trim(), PRODUCTION_CATALOG_ADVICE);
+    assert.equal((await data.locator('[data-production-advice]').innerText()).trim(), PRODUCTION_CATALOG_ADVICE, 'RC11-B3-02: the advice shows on the choose picker before anything is ticked');
+    await data.getByRole('checkbox', { name: 'dev_sandbox', exact: true }).check();
+    assert.equal(await data.locator('[data-production-advice]').count(), 1, 'one copy of the advice, still one after a dev pick');
     assert.equal(await data.locator('[data-wiz-step="find"]').count(), 0);
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
