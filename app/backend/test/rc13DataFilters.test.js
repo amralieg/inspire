@@ -32,28 +32,30 @@ test('the label rides in the scope object under its reserved key, and is never r
   assert.equal(T.scopesFromObject(SCOPE).label, undefined, 'no label key means no label');
 });
 
-test('the label is written only when a picked table has a picked row group to name; a row filter alone names nothing', async () => {
+test('the label is written whenever it is not blank, with a row filter or a row group (REQ-612: independent of any filter)', async () => {
   const T = await lib('tableScope.js');
   const text = T.serializeTableScopes(GROUPED, [ORDERS], 'Northwind');
   assert.deepEqual(JSON.parse(text), { ...GROUPED, use_case_label: 'Northwind' });
-  assert.equal(T.serializeTableScopes(SCOPE, [ORDERS], 'Northwind'), JSON.stringify(SCOPE), 'a row filter alone writes no label');
+  // sync REQ-612 21db30d4f
+  assert.deepEqual(JSON.parse(T.serializeTableScopes(SCOPE, [ORDERS], 'Northwind')), { ...SCOPE, use_case_label: 'Northwind' }, 'a row filter alone still writes the label');
   const columnsOnly = { [ORDERS]: { columns: ['brand_name'], rows: [] } };
-  assert.equal(T.serializeTableScopes(columnsOnly, [ORDERS], 'Northwind'), JSON.stringify(columnsOnly), 'no row filter, no label written');
+  // sync REQ-612 21db30d4f
+  assert.deepEqual(JSON.parse(T.serializeTableScopes(columnsOnly, [ORDERS], 'Northwind')), { ...columnsOnly, use_case_label: 'Northwind' }, 'no row filter or group, the label is still written');
   assert.equal(T.serializeTableScopes(GROUPED, [ORDERS], '   '), JSON.stringify(GROUPED), 'a blank label is not written');
-  assert.equal(T.serializeTableScopes(GROUPED, [WEB], 'Northwind'), '', 'a table no longer picked drops its scope and the label');
+  assert.deepEqual(JSON.parse(T.serializeTableScopes(GROUPED, [WEB], 'Northwind')), { use_case_label: 'Northwind' }, 'a table no longer picked drops its scope, and the label stays on its own'); // sync REQ-612 21db30d4f
 });
 
-test('the label prefill is the picked row groups only, joined naturally, for picked tables only', async () => {
+test('the label prefill is the is / is one of values and groups, joined naturally, for picked tables only', async () => {
   const T = await lib('tableScope.js');
   const W = await lib('implementWizard.js');
   const labelOf = (scopes, tables) => W.groupLabelOf(T.filterValuesOf(scopes, tables));
   assert.equal(labelOf(GROUPED, [ORDERS]), 'Northwind');
-  assert.equal(labelOf(SCOPE, [ORDERS]), '', 'a row filter alone prefills nothing');
+  assert.equal(labelOf(SCOPE, [ORDERS]), 'Northwind', 'a row filter alone prefills its value'); // sync REQ-612 21db30d4f
   const several = {
     [ORDERS]: { columns: ['a'], rows: [{ column: 'brand_name', op: 'in', values: ['Northwind', 'Costa'], group: true }] },
     [WEB]: { columns: ['b'], rows: [{ column: 'region', op: '=', values: ['EMEA'] }, { column: 'region', op: 'in', values: ['EMEA', 'APAC'], group: true }] },
   };
-  assert.equal(labelOf(several, [ORDERS, WEB]), 'Northwind and Costa and 2 more', 'the groups of every picked table, more than three as two and the rest counted; the row filter names nothing');
+  assert.equal(labelOf(several, [ORDERS, WEB]), 'Northwind and Costa and 2 more', 'the groups of every picked table, more than three as two and the rest counted; the values of every picked table count');
   assert.equal(labelOf(several, [ORDERS]), 'Northwind and Costa');
   assert.equal(labelOf({ [ORDERS]: { columns: ['a'], rows: [] } }, [ORDERS]), '', 'no row filter, nothing to prefill');
   assert.deepEqual(T.filteredTablesOf(several, [ORDERS, WEB]), [ORDERS, WEB]);

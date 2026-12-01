@@ -23,13 +23,13 @@ test('a strategy saved last session is prefilled only when it is valid', () => {
   assert.match(page, /validateStrategicContextText\(savedStrategy\)\.length/);
 });
 
-test('the output folder check blocks only a refusal: a failed call or an unclear answer lets Get Started go on with a note (must-exclude)', async () => {
+test('the output folder check blocks only a refusal: a failed call or an unclear answer lets Start run go on with a note (must-exclude)', async () => {
   const O = await lib('lib/outputFolderCheck.js');
   const refused = O.outputCheckVerdict('/Users/someone@example.com/x', null, { status: 403, message: 'You cannot write to /Users/someone@example.com/x.' });
   assert.equal(refused.state, 'refused');
   const failed = O.outputCheckVerdict('/Users/someone@example.com/x', null, { status: 502, message: 'warehouse stopped' });
   assert.equal(failed.state, 'unchecked');
-  assert.equal(failed.text, 'Inspire could not check the output folder (warehouse stopped). Get Started still works, and the run checks the folder again.');
+  assert.equal(failed.text, 'Inspire could not check the output folder (warehouse stopped). Start run still works, and the run checks the folder again.'); // sync results#21 fe2afb762
   assert.equal(O.outputCheckVerdict('/x', { allowed: false }, null).state, 'unchecked');
   const passed = O.outputCheckVerdict('/Shared/demos', { allowed: true, folder: '/Users/someone@example.com/inspire_output', warnings: ['/Shared/demos is locked, so Inspire saves to /Users/someone@example.com/inspire_output.', ''] }, null);
   assert.deepEqual([passed.state, passed.folder, passed.warnings], ['passed', '/Users/someone@example.com/inspire_output', ['/Shared/demos is locked, so Inspire saves to /Users/someone@example.com/inspire_output.']]);
