@@ -92,7 +92,8 @@ test('REQ-577 5 / REQ-578: the Data step holds the find or choose segmented choi
     const data = dialog.locator('[data-wiz-step="data"]');
     const find = dialog.locator('[data-wiz-kind="find"]');
     const choose = dialog.locator('[data-wiz-kind="choose"]');
-    assert.ok((await find.innerText()).length > 0 && (await choose.innerText()).length > 0, 'both choices are labelled');
+    assert.ok((await find.innerText()).includes(KIND_TEXT.find));
+    assert.ok((await choose.innerText()).includes(KIND_TEXT.choose));
     assert.equal(await find.getAttribute('aria-pressed'), 'true');
     assert.deepEqual(await pillsOf(dialog), PILLS, 'the find choice shows the same six steps');
     await choose.click();
