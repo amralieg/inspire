@@ -125,10 +125,10 @@ def test_user_excluded_kinds_reach_the_generation_directives_and_no_other_prompt
                                                                  "interpretation_status": "ok"})
     obj.user_generation_instructions = "no forecasting, no pricing"
     base = obj._get_generation_instruction_for_prompt("BASE_USE_CASE_GEN_PROMPT")
-    assert "- EXCLUDED USE CASE KINDS (never propose a use case of these kinds): forecast; pricing" in base
-    assert "EXCLUDED USE CASE KINDS" not in obj._get_generation_instruction_for_prompt("SUMMARY_GEN_PROMPT")
-    obj.parsed_generation_instructions = {"use_case_kinds": {"asked": ["anomaly"], "excluded": []}, "interpretation_status": "ok"}
-    assert "EXCLUDED USE CASE KINDS" not in obj._get_generation_instruction_for_prompt("BASE_USE_CASE_GEN_PROMPT")
+    # sync REQ-613 f96eac6a0: the parsed EXCLUDED USE CASE KINDS line is no longer built; the user's verbatim text reaches every prompt
+    assert base.startswith("### USER INSTRUCTIONS: MUST BE FOLLOWED AT ALL TIMES") and "no forecasting, no pricing" in base
+    assert "EXCLUDED USE CASE KINDS" not in base
+    assert "no forecasting, no pricing" in obj._get_generation_instruction_for_prompt("SUMMARY_GEN_PROMPT")
 
 
 def _row(no, technique, kind=None, honesty=False):
