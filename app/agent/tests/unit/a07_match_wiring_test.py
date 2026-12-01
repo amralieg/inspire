@@ -177,3 +177,14 @@ def test_must_fail_an_implement_run_states_no_run_type(agent_ns):
     writer = _finalize(agent_ns, agent_ns["IMPLEMENT_OPERATION"])
     assert "run_type" not in writer.flushed[-1]["final_results_json"]
     assert "run_type" not in writer.steps[-1]["result_json"]
+
+
+# F4. the real G2 gates keep a user use case: the person wrote the text, so it has no Solution or Analytics Technique to require
+def test_the_real_g2_gates_keep_a_user_use_case(agent_ns):
+    from a07_match_parity_test import TABLES, TEXT
+    inst = make_inst(agent_ns)
+    inst._record_gate_ledger = lambda *args, **kwargs: None
+    card = agent_ns["inspire_candidate"](TEXT, "user", ref="r1", tables=TABLES, domain="Sales")
+    assert inst._phaseG_run_quality_gates([card], COLUMNS) == [card]
+    generated = agent_ns["inspire_candidate"](TEXT, "generated", ref="r2", tables=TABLES, domain="Sales")
+    assert inst._phaseG_run_quality_gates([generated], COLUMNS) == [], "a generated card with no Solution is still dropped"
