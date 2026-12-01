@@ -34,13 +34,13 @@ test('the API error parser reads error, message and error_message, stringifies a
   assert.equal(apiErrorDetail({}), '');
 });
 
-test('a refusal says Get Started stopped only when it came from Get Started, and a list read never does (must-exclude)', async () => {
+test('a refusal says Start run stopped only when it came from Start run, and a list read never does (must-exclude)', async () => {
   const { interpretUcPermissionError } = await import(libUrl);
   const raw = "PERMISSION_DENIED: User does not have USE CATALOG on Catalog 'main'.";
-  assert.match(interpretUcPermissionError(raw, { context: 'launch' }).userMessage, /^Get Started stopped/);
+  assert.match(interpretUcPermissionError(raw, { context: 'launch' }).userMessage, /^Start run stopped/); // sync results#21 fe2afb762
   for (const opts of [{}, { context: 'catalog_browse' }]) {
     const out = interpretUcPermissionError(raw, opts);
-    assert.doesNotMatch(out.userMessage, /Get Started/, JSON.stringify(opts));
+    assert.doesNotMatch(out.userMessage, /Start run/, JSON.stringify(opts)); // sync results#21 fe2afb762
     assert.equal(out.userMessage.split(/(?<=\.)\s+(?=[A-Z])/).length, 1);
   }
   assert.equal(interpretUcPermissionError('{"error_code":"REQUEST_LIMIT_EXCEEDED","message":"Exceeded rate limit for /api/2.1/unity-catalog/catalogs."}', { context: 'catalog_browse' }).isPermissionIssue, false,

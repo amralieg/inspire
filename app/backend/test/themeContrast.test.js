@@ -217,9 +217,9 @@ test('text never fades through opacity or a color alpha; only inactive or decora
   assert.ok(FADE.test('<span className="text-[10px] text-success-fg/70 font-mono">'));
   assert.ok(FADE.test('<ol className="text-xs opacity-90 list-decimal">'));
   assert.ok(!FADE.test('opacity-0 group-hover:opacity-100 disabled:opacity-50 hover:text-db-red-fg bg-db-red/10 border-error/20 text-[11px]'));
+  // sync REQ-608 35d1d1a29: the Header.jsx opacity-50 fade was removed, so its allow-list entry is dropped
   const ALLOWED = [
     ['components/SourceTables.jsx', "removed ? 'opacity-60'"],
-    ['components/Header.jsx', ": 'opacity-50'"],
     ['pages/LandingPage.jsx', 'animate-ping'],
   ];
   const used = new Set();

@@ -71,7 +71,7 @@ test('the grouping profile reads only the rows inside the Launch scope of its ta
   assert.ok(scoped.every((c) => c.parameters.some((p) => p.value === 'Tokyo Tidbits')), 'every scoped statement carries the scope value');
 });
 
-test('the label names only the picked groups: one to three joined, more than three as the first two and N more; a row filter names nothing', async () => {
+test('the label names only the picked groups: one to three joined, more than three as the first two and N more; an is filter names it too (REQ-612)', async () => {
   const T = await lib('tableScope.js');
   const W = await lib('implementWizard.js');
   const groupsOf = (values) => ({ [TABLE]: { columns: ['brand_name'], rows: [{ column: 'brand_name', op: 'in', values, group: true }] } });
@@ -80,10 +80,10 @@ test('the label names only the picked groups: one to three joined, more than thr
   assert.equal(W.groupLabelOf(['Tokyo Tidbits', 'Golden Gate Ginger']), 'Tokyo Tidbits and Golden Gate Ginger');
   assert.equal(W.groupLabelOf(['A', 'B', 'C']), 'A, B and C');
   assert.equal(W.groupLabelOf(['A', 'B', 'C', 'D', 'E']), 'A and B and 3 more');
-  assert.equal(T.filterValuesOf(filterOnly, [TABLE]).length, 0, 'an is filter feeds no label');
+  assert.deepEqual(T.filterValuesOf(filterOnly, [TABLE]), ['Northwind'], 'an is filter feeds the label'); // sync REQ-612 21db30d4f
   assert.deepEqual(T.filterValuesOf(groupsOf(['Tokyo Tidbits']), [TABLE]), ['Tokyo Tidbits']);
-  assert.equal(T.serializeTableScopes(filterOnly, [TABLE], 'Anything'), JSON.stringify({ [TABLE]: { columns: ['brand_name'], rows: [{ column: 'brand_name', op: '=', values: ['Northwind'] }] } }),
-    'a label is written only when a group names it');
+  assert.deepEqual(JSON.parse(T.serializeTableScopes(filterOnly, [TABLE], 'Anything')), { [TABLE]: { columns: ['brand_name'], rows: [{ column: 'brand_name', op: '=', values: ['Northwind'] }] }, use_case_label: 'Anything' },
+    'the label is written with an is filter, no group needed'); // sync REQ-612 21db30d4f
 });
 
 // REQ-380: an empty group list says why. One count under the same filters decides the reason: no rows the person can read, a column
