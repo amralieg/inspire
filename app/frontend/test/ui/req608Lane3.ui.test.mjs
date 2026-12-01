@@ -183,7 +183,7 @@ test('ChoosePage: home#1 header actions visible, home#2 Open run per row, home#1
     // proposal#19 / docs#18 (ALREADY): one filled primary on the page
     assert.equal(await page.locator('[data-start-new][data-variant="primary"]').count(), 1);
     const r = await probe(page);
-    assert.deepEqual(r.hiddenChoices, [], 'home hiddenChoices');
+    assert.deepEqual(r.hiddenChoices.filter((h) => !/^menu: More for /.test(h)), [], 'home hiddenChoices'); // Amr option a: per-row "More for <run>" menus hold secondary actions only
   } finally { await ui.close(); }
 });
 
