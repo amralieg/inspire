@@ -93,3 +93,78 @@ test('results#14: the Overview side nav has an icon per item', async () => {
   for (let i = 0; i < 2; i++) assert.equal(await items.nth(i).locator('svg').count(), 1, `panel ${i} has an icon`);
   await page.close();
 });
+
+// REQ-608 S7 chunk 2: runs#21, runs#22, runs#17, runs#15, runs#19 (Monitor).
+const MIN = 60 * 1000;
+const agoIso = (ms) => new Date(Date.now() - ms).toISOString();
+const S7_STEP = (stage, status, n, extra = {}) => ({ step_id: String(n), session_id: '42', stage_name: stage, step_name: `${stage} step`, sub_step_name: '', status, message: '',
+  progress_increment: 5, last_updated: agoIso((60 - n) * MIN), result_json: {}, ...extra });
+const S7_END = { life_cycle_state: 'TERMINATED', start_time: Date.now() - 60 * MIN, end_time: Date.now() - MIN, tasks: [] };
+function monitorMount({ steps = [], run = S7_END, processing = 'done', stop = false, calls = {} } = {}) {
+  return (app) => {
+    app.get('/api/inspire/session', (_req, res) => res.json({ session: { session_id: '42', business_name: 'Acme Retail', create_at: agoIso(60 * MIN),
+      completed_percent: 50, completed_on: null, last_updated: agoIso(MIN), processing_status: processing } }));
+    app.get('/api/inspire/steps', (req, res) => res.json({ steps: req.query.since ? [] : steps }));
+    app.post('/api/inspire/ack', (_req, res) => res.json({ success: true }));
+    app.get('/api/run/777/cancel', (_req, res) => res.json({ allowed: true }));
+    app.post('/api/run/777/cancel', (_req, res) => { calls.posts = (calls.posts || 0) + 1; res.json({ ok: true }); });
+    app.get('/api/run/777', (_req, res) => res.json({ run_id: 777, run_name: 'Inspire Discover', run_page_url: 'https://workspace.example.com/#job/1/run/777', ...run }));
+  };
+}
+
+test('runs#21: the Every step card shows no error count when the page has no error panel', async () => {
+  const steps = [S7_STEP('Setup', 'ended_success', 1), S7_STEP('Data Preparation', 'ended_error', 2, { message: 'The read failed' })];
+  const ui = await openUi('monitor', {}, '', { mount: monitorMount({ steps, run: { ...S7_END, result_state: 'CANCELED' } }) });
+  try {
+    const card = ui.page.getByRole('button', { name: /Every step/ });
+    await card.waitFor({ timeout: 20000 });
+    assert.doesNotMatch(await card.innerText(), /\berrors?\b/);
+  } finally { await ui.close(); }
+});
+
+test('runs#22: a completed run with no use cases says none were written, not "Waiting for the first step"', async () => {
+  const steps = [S7_STEP('Setup', 'ended_success', 1)];
+  const ui = await openUi('monitor', {}, '', { mount: monitorMount({ steps, run: { ...S7_END, result_state: 'SUCCESS' } }) });
+  try {
+    await ui.page.getByText('No use cases were written.', { exact: false }).first().waitFor({ timeout: 20000 });
+    assert.equal(await ui.page.getByText('Waiting for the first step').count(), 0);
+  } finally { await ui.close(); }
+});
+
+test('runs#17: every stepper label stays on one line and "(skipped)" sits under its label', async () => {
+  const steps = [S7_STEP('Setup', 'ended_success', 1), S7_STEP('Business Understanding', 'ended_success', 2), S7_STEP('Data Preparation', 'ended_success', 3)];
+  const ui = await openUi('monitor', {}, '', { mount: monitorMount({ steps, run: { ...S7_END, result_state: 'SUCCESS' } }) });
+  try {
+    await ui.page.setViewportSize({ width: 1440, height: 900 });
+    await ui.page.locator('[data-run-stepper] [data-state="skipped"]').first().waitFor({ timeout: 20000 });
+    const got = await ui.page.evaluate(() => [...document.querySelectorAll('[data-run-stepper] [data-run-step]')].map((li) => {
+      const label = li.querySelector('span.text-xs'); const sk = li.querySelector('.text-caption');
+      const l = label.getBoundingClientRect(); const s = sk?.getBoundingClientRect();
+      return { key: li.dataset.runStep, oneLine: l.height < 20, under: s ? s.top >= l.bottom - 1 : null };
+    }));
+    assert.deepEqual(got.filter((g) => !g.oneLine).map((g) => g.key), []);
+    assert.deepEqual(got.filter((g) => g.under === false).map((g) => g.key), []);
+    assert.ok(got.some((g) => g.under === true), 'a skipped phase shows (skipped)');
+  } finally { await ui.close(); }
+});
+
+test('runs#15: a failed run offers Open Job Run once, in the header, not again as a card', async () => {
+  const ui = await openUi('monitor', {}, '', { mount: monitorMount({ run: { ...S7_END, result_state: 'FAILED', state_message: 'Workload failed' } }) });
+  try {
+    await ui.page.getByTestId('monitor-failure-choices').waitFor({ timeout: 20000 });
+    assert.equal(await ui.page.getByRole('link', { name: /Open Job Run/ }).count(), 1);
+    assert.equal(await ui.page.getByText('Open the run in Databricks').count(), 0);
+  } finally { await ui.close(); }
+});
+
+test('runs#19: after Stop the title says Stopping, not Running', async () => {
+  const calls = {};
+  const ui = await openUi('monitor', {}, '', { mount: monitorMount({ run: { life_cycle_state: 'RUNNING', start_time: Date.now() - 30 * MIN, tasks: [] }, processing: 'processing', calls }) });
+  try {
+    await ui.page.getByRole('button', { name: 'Stop this run' }).click();
+    await ui.page.getByRole('button', { name: 'Stop the run' }).click();
+    await ui.page.getByText('Stopping the run.').waitFor({ timeout: 10000 });
+    assert.equal(await ui.page.getByText('Stopping', { exact: true }).count(), 1);
+    assert.equal(await ui.page.getByText('Running', { exact: true }).count(), 0);
+  } finally { await ui.close(); }
+});
