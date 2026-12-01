@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import react from '@vitejs/plugin-react';
 import { ensureDist } from './freshDist.mjs';
+const TEST_HOST = process.env.INSPIRE_TEST_HOST || '127.0.0.1'; // sync Q-C22-5
 const INBOX_ROWS = 50;
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -306,8 +307,8 @@ export async function serveDist({ prefix = '/', headers = () => ({}) } = {}) {
       res.end('missing');
     }
   });
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  origin = `http://127.0.0.1:${server.address().port}`;
+  await new Promise((r) => server.listen(0, TEST_HOST, r));
+  origin = `http://${TEST_HOST}:${server.address().port}`;
   return { base: `${origin}${prefix}`, origin, close: () => server.close() };
 }
 

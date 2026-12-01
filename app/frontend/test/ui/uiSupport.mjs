@@ -21,6 +21,7 @@ const VCP = createRequire(import.meta.url)('../../../backend/lib/valueCasePlan.j
 export const CURRENT_BUILD =createRequire(import.meta.url)('../../../backend/lib/appShell.js').bundledBuildStamp();
 const UNKNOWN_BUILD = { version: '', shell: '' };
 
+export const TEST_HOST = process.env.INSPIRE_TEST_HOST || '127.0.0.1'; // sync Q-C22-5
 export const PREBUNDLED_ENV = 'INSPIRE_UI_PREBUNDLED';
 
 // GET /api/inspire/value/totals needs the Inspire Database and warehouse, like server.js; a stub that skips this check hid a live 400.
@@ -106,13 +107,13 @@ function optimizerLogger() {
 
 async function startServers() {
   const backend = http.createServer(dispatch);
-  await new Promise((resolve) => backend.listen(0, '127.0.0.1', resolve));
-  const url = `http://127.0.0.1:${backend.address().port}`;
+  await new Promise((resolve) => backend.listen(0, TEST_HOST, resolve));
+  const url = `http://${TEST_HOST}:${backend.address().port}`;
   try {
     const vite = await createServer({
       ...viteOptions(VITE_CACHE_DIR),
       customLogger: optimizerLogger(),
-      server: { host: '127.0.0.1', port: 0, proxy: { '/api': url, '/showcase': url, '/run': url }, hmr: false },
+      server: { host: TEST_HOST, port: 0, proxy: { '/api': url, '/showcase': url, '/run': url }, hmr: false },
     });
     vite.middlewares.stack.unshift({ route: '', handle: traceRequests });
     try {
@@ -121,7 +122,7 @@ async function startServers() {
       await vite.close();
       throw e;
     }
-    return { backend, vite, origin: `http://127.0.0.1:${vite.httpServer.address().port}` };
+    return { backend, vite, origin: `http://${TEST_HOST}:${vite.httpServer.address().port}` };
   } catch (e) {
     backend.closeAllConnections();
     await new Promise((resolve) => backend.close(resolve));

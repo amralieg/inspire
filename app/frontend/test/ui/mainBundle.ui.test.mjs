@@ -6,6 +6,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { TEST_HOST } from './uiSupport.mjs'; // sync Q-C22-5
 
 const frontend = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const DIST = path.join(frontend, 'dist');
@@ -49,8 +50,8 @@ async function serve(dir) {
   app.use('/api', (_req, res) => res.status(404).json({ error: 'not in this test' }));
   app.use(express.static(dir));
   app.get('/{*rest}', (_req, res) => res.sendFile(path.join(dir, 'index.html')));
-  const server = await new Promise((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
-  return { loads, base: `http://127.0.0.1:${server.address().port}`, close: () => new Promise((r) => server.close(r)) };
+  const server = await new Promise((resolve) => { const s = app.listen(0, TEST_HOST, () => resolve(s)); });
+  return { loads, base: `http://${TEST_HOST}:${server.address().port}`, close: () => new Promise((r) => server.close(r)) };
 }
 
 function copyDist() {

@@ -6,6 +6,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { TEST_HOST } from './uiSupport.mjs'; // sync Q-C22-5
 const { BOOT_GUARD_SCRIPT_HASH } = createRequire(import.meta.url)('../../../backend/lib/bootGuardCsp.js');
 
 const backend = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'backend');
@@ -34,11 +35,11 @@ async function startInspire(python, warehouseUrl) {
   app.get('/api/secret', (req, res) => { inspireHits.push(req.url); res.json({ secret: 'service principal data' }); });
   app.get('/', (_req, res) => res.type('html').send(`<!doctype html><title>Inspire</title><iframe id="run" src="/run/${ID}/#/${page.id}"></iframe>`));
   app.get('/plain', (_req, res) => res.type('html').send('<!doctype html><title>No policy</title><p>no policy</p>'));
-  const server = await new Promise((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
+  const server = await new Promise((resolve) => { const s = app.listen(0, TEST_HOST, () => resolve(s)); });
   const record = { id: ID, source: ROOT, version: 1, warehouse_id: 'wh2', page: page.id, published_at: '2026-10-31T05:00:00Z' };
   hosted.setListed([{ kind: 'inspire', id: ID, hosted: record, owners: [HOSTED_OWNER] }], { key: 'db' });
   return {
-    page, hosted, inspireHits, base: `http://127.0.0.1:${server.address().port}`,
+    page, hosted, inspireHits, base: `http://${TEST_HOST}:${server.address().port}`,
     close: async () => {
       hosted.stopAll();
       await new Promise((resolve) => server.close(resolve));
