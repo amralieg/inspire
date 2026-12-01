@@ -49,6 +49,8 @@ V113_PLACEHOLDERS = {
 }
 
 ALLOWED_ADDITIONS = {"BUSINESS_CONTEXT_WORKER_PROMPT": {"data_scope"},
+                     "GOAL_ALIGNMENT_FILTER_PROMPT": {"generation_instructions_section"},  # sync REQ-613 724d8492c
+                     "USE_CASE_TRANSLATE_PROMPT": {"generation_instructions_section"},  # sync REQ-613 724d8492c
                      "SUMMARY_GEN_PROMPT": {"quality_bar_section"},
                      "BEST_OF_BEST_SCORING_PROMPT": {"schema_details", "strategic_initiative", "value_chain", "revenue_model"},
                      "BASE_USE_CASE_GEN_PROMPT": {"industry", "kinds_checklist_section", "text_detail"},
@@ -64,7 +66,8 @@ REMOVED_PROMPTS = {"USE_CASE_QUALITY_SCORE_PROMPT", "USE_CASE_VALUE_SCORE_PROMPT
 
 STRATEGY_BLIND = {"strategic_goals", "business_priorities"}
 REMOVED_PLACEHOLDERS = {"SUMMARY_GEN_PROMPT": {"total_cases"}, "BASE_USE_CASE_GEN_PROMPT": STRATEGY_BLIND,
-                        "COMBINED_VALUE_QUALITY_SCORE_PROMPT": STRATEGY_BLIND, "BEST_OF_BEST_SCORING_PROMPT": STRATEGY_BLIND}
+                        "COMBINED_VALUE_QUALITY_SCORE_PROMPT": STRATEGY_BLIND, "BEST_OF_BEST_SCORING_PROMPT": STRATEGY_BLIND,
+                        "GOAL_ALIGNMENT_FILTER_PROMPT": {"goal_description"}}  # sync REQ-613 724d8492c: filter reads the verbatim text
 
 NEW_PROMPTS = {"USE_CASE_FULL_TEXT_PROMPT": {"business_name", "business_context", "generation_instructions_section", "use_cases_json"},
                "MATCH_BREAKDOWN_PROMPT": {"use_case_name", "use_case_description", "business_name", "generation_instructions_section"},
@@ -80,7 +83,8 @@ NEW_PROMPTS = {"USE_CASE_FULL_TEXT_PROMPT": {"business_name", "business_context"
                "THEME_ASSIGNMENT_PROMPT": {"use_cases_listing", "existing_themes_section", "method_families",
                                            "generation_instructions_section", "theme_budget"},
                "SIGNAL_CHECK_PROMPT": {"schema_details", "use_cases_listing", "generation_instructions_section"},
-               "DATA_FILTER_LABEL_RENAME_PROMPT": {"label_intro", "label_rule", "strategy_name_rule", "names_json", "retry_note"},
+               "DATA_FILTER_LABEL_RENAME_PROMPT": {"label_intro", "label_rule", "strategy_name_rule", "names_json", "retry_note",
+                                              "generation_instructions_section"},  # sync REQ-613 724d8492c
                "LOSS_POOL_CANDIDATE_PROMPT": {"business_name", "generation_instructions_section", "pools_json", "techniques"}}
 
 

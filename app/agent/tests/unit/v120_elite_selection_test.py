@@ -333,6 +333,7 @@ def test_judge_runs_in_batches_with_per_batch_schema_context_and_instructions(ns
     obj = inspire(ns)
     obj.parsed_generation_instructions = {"goal_setting": {"has_goal": True, "goal_description": "Lift repeat orders"},
                                           "interpretation_status": "ok", "per_prompt_instructions": {}}
+    obj.user_generation_instructions = "Lift repeat orders"  # sync REQ-613 724d8492c
     tables_seen = []
     real = obj._build_schema_markdown_for_validation
 
@@ -351,7 +352,7 @@ def test_judge_runs_in_batches_with_per_batch_schema_context_and_instructions(ns
     v = calls[0]["vars"]
     assert "business_priorities" not in v and "strategic_goals" not in v and v["revenue_model"] == "Order revenue"
     assert "Grow repeat orders" not in json.dumps(v)
-    assert "GOAL: Lift repeat orders" in v["generation_instructions_section"]
+    assert "Lift repeat orders" in v["generation_instructions_section"]  # sync REQ-613 724d8492c: verbatim text
     assert v["min_dimension_score"] == 8 and v["near_miss_band"] == 1
     assert v["allowed_value_tiers"] == '"Transformational" or "Material"'
     assert "Best-of-Best gate scores" in v["use_cases_to_judge"] and "D19=8" in v["use_cases_to_judge"]

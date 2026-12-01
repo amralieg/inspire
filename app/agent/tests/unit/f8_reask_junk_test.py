@@ -225,6 +225,6 @@ def test_the_call_site_emits_that_row_and_passes_the_name_length_step(agent_ns):
     notebook = os.path.join(os.path.dirname(os.path.dirname(here)), "agent", "dbx_inspire_ai_agent.ipynb")
     with open(notebook, encoding="utf-8") as handle:
         source = "".join(json.load(handle)["cells"][1]["source"])
-    assert "step_name=NAME_LENGTH_REASK_STEP))" in source
+    assert "step_name=NAME_LENGTH_REASK_STEP, instructions=instructions))" in source  # sync REQ-613 724d8492c
     assert "_name_length_message = name_length_step_message(name_length_stats)" in source
     assert 'step_name=NAME_LENGTH_STEP_TITLE,' in source and 'status="ended_warning", message=_name_length_message' in source

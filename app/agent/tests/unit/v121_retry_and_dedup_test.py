@@ -443,7 +443,8 @@ def test_a_valid_elite_answer_is_asked_once_without_a_correction(agent_ns):
 
 def test_goal_filter_drops_of_unverified_use_cases_are_an_error(agent_ns):
     obj = make_inspire(agent_ns, lambda name, prompt_vars, skip_cache: "", parsed_generation_instructions={
-        "goal_setting": {"has_goal": True, "goal_description": "Reduce fraud losses"}})
+        "goal_setting": {"has_goal": True, "goal_description": "Reduce fraud losses"}},
+        user_generation_instructions="Reduce fraud losses")  # sync REQ-613 724d8492c
     obj.logger = RecordingLogger()
     assert obj._filter_use_cases_by_goal_alignment([make_uc("U1")]) == []
     assert obj.logger.matching("received no YES/NO verdict after retries, so the filter removed", "ERROR")

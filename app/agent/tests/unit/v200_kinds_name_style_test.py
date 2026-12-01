@@ -155,9 +155,12 @@ def test_the_example_rows_in_the_prompt_follow_the_name_rules(agent_ns):
 
 
 def test_a_naming_rule_in_generation_instructions_reaches_the_generation_prompt(agent_ns):
-    assert "naming_rules" in agent_ns["GENERATION_DIRECTIVE_CATEGORIES_BY_PROMPT"]["BASE_USE_CASE_GEN_PROMPT"]
-    interpreter = agent_ns["PROMPT_TEMPLATES"]["GENERAL_INSTRUCTION_INTERPRETER_PROMPT"]
-    assert "Naming Rules" in interpreter and interpreter.count('"naming_rules": ""') == 2
+    # sync REQ-613 f96eac6a0: the naming rule is no longer parsed into a category; the verbatim text reaches the prompt.
+    rule = "Always name use cases with a verb first and never use the word Optimize."
+    agent = make(agent_ns, user_generation_instructions=rule, parsed_generation_instructions={})
+    text = agent._get_generation_instruction_for_prompt("BASE_USE_CASE_GEN_PROMPT")
+    assert rule in text and "MUST BE FOLLOWED AT ALL TIMES" in text
+    assert "{generation_instructions_section}" in agent_ns["PROMPT_TEMPLATES"]["BASE_USE_CASE_GEN_PROMPT"]
 
 
 def test_the_headline_rules_are_unchanged(agent_ns):

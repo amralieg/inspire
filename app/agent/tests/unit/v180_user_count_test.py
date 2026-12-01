@@ -241,8 +241,13 @@ def test_the_scorer_sees_the_requests_and_only_a_known_request_id_is_kept(agent_
 def test_one_tagger_names_the_requests_and_the_interpreter_no_longer_routes_them_to_the_signal_check(agent_ns):
     interpreter = agent_ns["PROMPT_TEMPLATES"]["GENERAL_INSTRUCTION_INTERPRETER_PROMPT"]
     assert "user_requested" not in interpreter
-    categories = agent_ns["GENERATION_DIRECTIVE_CATEGORIES_BY_PROMPT"]
-    assert [name for name, keys in categories.items() if "use_case_requests" in keys] == ["COMBINED_VALUE_QUALITY_SCORE_PROMPT"]
+    # sync REQ-613 f96eac6a0: no per-prompt categories; only the scorer section carries the request line, the rest carry the verbatim input
+    inst = _inspire(agent_ns, requests=[{"id": "R1", "ask": "forecasting use cases", "minimum": 3}],
+                    user_generation_instructions="at least 3 forecasting use cases")
+    tagged = [name for name in agent_ns["PROMPT_TEMPLATES"]
+              if "REQUESTED USE CASES R1" in inst._get_generation_instruction_for_prompt(name)]
+    assert tagged == ["COMBINED_VALUE_QUALITY_SCORE_PROMPT"]
+    assert "at least 3 forecasting use cases" in inst._get_generation_instruction_for_prompt("BASE_USE_CASE_GEN_PROMPT")
 
 
 def test_the_best_of_best_prompt_names_the_same_trim_target(agent_ns):
