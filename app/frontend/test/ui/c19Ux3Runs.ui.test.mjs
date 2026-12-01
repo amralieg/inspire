@@ -1,0 +1,90 @@
+// c19 ux_3 acceptance (REQ-606 findings 8, 9, 11, 12, 13; T-606-14..18): the Runs list. Written first; must fail on 0423dd0ba.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { closeBrowser, openUi } from './uiSupport.mjs';
+import { DOMAINS, HUBS } from './d5RunPlannerFixtures.mjs';
+
+test.after(closeBrowser);
+
+const open = (draft) => openUi('wizStep', {}, '&step=runsPlan', { init: (page) => page.addInitScript((d) => { window.__WIZ_DRAFT__ = d; }, draft) });
+const DISCOVER = { path: 'discover', domains: DOMAINS, hubs: HUBS };
+const tables = (schema, n) => Array.from({ length: n }, (_, i) => `main.${schema}.t${String(i + 1).padStart(2, '0')}`);
+const ORDERED = { path: 'discover', hubs: [], domains: [
+  { name: 'Sales', tables: tables('sal', 20), signal: 10, signalText: 'discounts' },
+  { name: 'Finance', tables: tables('fin', 20), signal: 90, signalText: 'write-offs' },
+  { name: 'Supply Chain', tables: tables('sup', 20), signal: 50, signalText: 'delays' },
+] };
+const rowsOf = async (page) => {
+  const step = page.locator('[data-wiz-step="runsPlan"]');
+  await step.waitFor({ timeout: 15000 });
+  return { step, rows: step.locator('[data-run-row]') };
+};
+
+test('T-606-14: each run row has one control for run now (its checkbox); the mode is plain text that follows it', async () => {
+  const ui = await open(DISCOVER);
+  try {
+    const { rows } = await rowsOf(ui.page);
+    const row = rows.nth(0);
+    assert.equal(await row.locator('input[type="checkbox"]').count(), 1);
+    assert.equal(await row.locator('[data-run-mode]').evaluate((el) => el.tagName === 'BUTTON' || el.closest('button') !== null), false, 'the mode is not a button');
+    const modes = () => rows.evaluateAll((els) => els.map((el) => el.querySelector('[data-run-mode]').textContent.trim()));
+    const box = row.locator('input[type="checkbox"]');
+    const first = (await box.isChecked()) ? 'Runs now' : 'Waits';
+    assert.equal((await modes())[0], first);
+    await box.click();
+    assert.equal((await modes())[0], first === 'Runs now' ? 'Waits' : 'Runs now');
+  } finally { await ui.close(); }
+});
+
+test('T-606-15: no Up/Down buttons; the handle is a focusable "Reorder run N" button, Alt+ArrowDown moves it and keeps focus, >= 24x24', async () => {
+  const ui = await open(ORDERED);
+  try {
+    const { step, rows } = await rowsOf(ui.page);
+    assert.equal(await step.getByRole('button', { name: /Move run \d+ (up|down)/ }).count(), 0);
+    const handle = step.getByRole('button', { name: 'Reorder run 1' });
+    assert.equal(await handle.count(), 1);
+    const box = await handle.boundingBox();
+    assert.ok(box.width >= 24 && box.height >= 24, `handle is ${box.width}x${box.height}`);
+    await handle.focus();
+    await ui.page.keyboard.press('Alt+ArrowDown');
+    assert.match(await rows.nth(1).innerText(), /2\.\s*Sales/);
+    const focused = await ui.page.evaluate(() => { const a = document.activeElement; return { name: a.getAttribute('aria-label'), row: a.closest('[data-run-row]')?.innerText.slice(0, 12) }; });
+    assert.equal(focused.name, 'Reorder run 2');
+    assert.match(focused.row, /2\.\s*Sales/);
+  } finally { await ui.close(); }
+});
+
+test('T-606-16: runs follow the Domains order and the 2 highest-signal runs are ticked', async () => {
+  const ui = await open(ORDERED);
+  try {
+    const { rows } = await rowsOf(ui.page);
+    const names = await rows.evaluateAll((els) => els.map((el) => el.querySelector('b').textContent.replace(/^\d+\.\s*/, '')));
+    assert.deepEqual(names, ['Sales', 'Finance', 'Supply Chain']);
+    assert.deepEqual(await rows.evaluateAll((els) => els.map((el) => el.querySelector('input[type="checkbox"]').checked)), [false, true, true]);
+  } finally { await ui.close(); }
+});
+
+test('T-606-17: a merge offer sits inside the run row it merges and accepting it merges', async () => {
+  const ui = await open(DISCOVER);
+  try {
+    const { step, rows } = await rowsOf(ui.page);
+    const offer = step.locator('[data-run-row] [data-merge-offer]');
+    assert.equal(await offer.count(), 1);
+    assert.equal(await step.locator('[data-merge-offer]').count(), 1);
+    assert.match(await rows.filter({ has: offer }).innerText(), /Facilities/);
+    await offer.getByRole('button', { name: /merge/i }).click();
+    await step.locator('[data-run-row]').nth(4).waitFor();
+    assert.equal(await step.locator('[data-run-row]').count(), 5);
+    assert.equal(await step.locator('[data-merge-offer]').count(), 0);
+  } finally { await ui.close(); }
+});
+
+test('T-606-18: the step draws no [data-runs-footer]; footerText matches the row labels', async () => {
+  const ui = await open(DISCOVER);
+  try {
+    const { step } = await rowsOf(ui.page);
+    assert.equal(await step.locator('[data-runs-footer]').count(), 0);
+    const { planRuns, footerText } = await import('../../src/lib/runPlanner.js');
+    assert.equal(footerText(planRuns({ domains: DOMAINS, hubs: HUBS }), 'Discover'), '2 run now, 4 waits');
+  } finally { await ui.close(); }
+});
