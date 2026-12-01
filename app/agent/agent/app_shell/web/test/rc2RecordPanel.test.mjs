@@ -23,10 +23,15 @@ test('the drawer title is the use case action in the singular, then "for", then 
 });
 
 // REQ-302: the goal line states the use case goal in plain words.
-test('the goal line says what the user is there to do, from the use case question', () => {
-  assert.equal(goalLine('Which cards carry risky payments, and which to hold?'), 'Your job is to answer: Which cards carry risky payments, and which to hold?');
-  assert.equal(goalLine('  '), '');
-  assert.equal(goalLine(undefined), '');
+// Amr verbatim: clearly state the goal "Your job is to <...>, now look at this record <record data>".
+test('the goal line says what the user is there to do, from the use case question, then points at this record', () => {
+  const goal = goalLine('Which cards carry risky payments, and which to hold?', 'card 71b5bbb38b, franchise 3000046');
+  assert.match(goal, /^Your job is to /, 'the goal opens with "Your job is to"');
+  assert.ok(goal.includes('Which cards carry risky payments, and which to hold'), 'the goal carries the use case question');
+  assert.match(goal, /now look at this record:? card 71b5bbb38b, franchise 3000046/i, 'the goal then says to look at this record, named by its data');
+  assert.equal(goalLine('  ', 'card 71b5bbb38b'), '');
+  assert.equal(goalLine(undefined, 'card 71b5bbb38b'), '');
+  assert.match(read('Records.jsx'), /goalLine\(useCase\?\.question,\s*[^)\s]/, 'the drawer passes the record identifier to the goal line');
 });
 
 // REQ-306: a money value is a clean number, and an estimate is a note.
