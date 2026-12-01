@@ -7,8 +7,8 @@ import { kpiTargetOf, withKpiTarget } from './targetKpi.js';
 // and the saved answers (PUT /api/inspire/value/answers), and list them as the read-only rows of "How the MVP measures it".
 export const MEASURE_FIELDS = ['money', 'kpi', 'holdout'];
 
-const LABELS = { currency: 'Currency',
-  window: 'Periods and statuses', off: 'Turn it off', kpi: 'Target KPI', holdout: 'Hold back' };
+export const MEASURE_LABELS = { currency: 'Currency',
+  window: 'Periods and statuses', off: 'Value stops when the use case is off', kpi: 'Target KPI', holdout: 'Hold back a control group' };
 const isMap = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 
 // The untouched default hold back (every new spec carries it) is no answer yet: with no money and no KPI picked it stays out of the saved answers,
@@ -34,7 +34,7 @@ export function specWithMeasure(spec, answers) {
 export function measureRows(spec) {
   const parts = [...moneyPartsOf(), 'kpi', 'holdout'];
   const summaryOf = (id) => (id === 'kpi' || id === 'holdout' ? impactPartSummary(spec || {}, id) : moneySummaryOf(spec?.money, id));
-  return parts.map((id) => ({ id, label: LABELS[id], summary: String(summaryOf(id) ?? '') }));
+  return parts.map((id) => ({ id, label: MEASURE_LABELS[id], summary: String(summaryOf(id) ?? '') }));
 }
 
 // The measure fields a saved answers object carries, so a Save from a place that does not edit them keeps them.

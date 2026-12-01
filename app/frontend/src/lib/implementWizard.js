@@ -68,7 +68,7 @@ const IMPACT_FOCUS = ['kpi', 'holdout', MEASURE_IMPACT_PART];
 // The decision a focus opens on the impact screen, or null when it does not open the impact screen.
 // The one-line summary of an impact decision, shown on its fold line and on the Review & build rows.
 export const impactPartSummary = (spec, part) => (part === 'kpi' ? (kpiTargetOf(spec) || 'Inspire picks')
-  : holdoutOf(spec).enabled ? `On, ${holdoutPercentText(spec) || '?'}% kept aside` : 'Off');
+  : holdoutOf(spec).enabled ? `Yes, ${holdoutPercentText(spec) || '?'}% kept aside` : 'No');
 export const impactPartOf = (focus) => (IMPACT_FOCUS.includes(focus?.step) ? (focus.step === 'holdout' ? 'holdout' : 'kpi') : null);
 
 // REQ-473: no screen asks the Gains only sign any more, so a saved Gains only rule with no sign takes the default movement (losses) and builds.

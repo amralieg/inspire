@@ -5,7 +5,7 @@ import { withStartDeadline } from '../lib/startDeadline';
 import { nameOfUseCase } from '../lib/useCaseFields';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { moneyPartsOf } from '../lib/moneyParts.js';
-import { measureAnswersOf, measureRows, specWithMeasure } from '../lib/measureSettings.js';
+import { MEASURE_LABELS as MONEY_PART_LABEL, measureAnswersOf, measureRows, specWithMeasure } from '../lib/measureSettings.js';
 import BuildChoice from '../components/BuildChoice';
 import RequestAccessBar from '../components/RequestAccessBar';
 import { fetchSavedAnswers } from '../lib/calculatedValue';
@@ -14,6 +14,7 @@ import { defaultMoneyRule, moneySummaryOf } from '../lib/moneyDefaults.js';
 import { valueEstimateOf } from '../lib/v130UseCase.js';
 import { Check, Layers, PlusCircle, Database, Table2, Pencil, ClipboardCheck, Zap, Settings2, Archive, Loader2, NotebookPen, X, ChevronLeft, ChevronRight, LayoutDashboard, Sparkles, AppWindow, Bell, Lock, UserRound, KeyRound } from 'lucide-react';
 import ModalDialog from '../components/ModalDialog';
+import OptionCards from '../components/OptionCards';
 import DrawerShell from '../components/DrawerShell';
 import VibesEditor, { VibePrevious } from '../components/VibesEditor';
 import { MoneyRuleEditor } from '../components/MoneyRuleEditor.jsx';
@@ -452,7 +453,6 @@ function CheckLine({ check, label }) {
   );
 }
 
-const MONEY_PART_LABEL = { currency: 'Currency', window: 'Periods and statuses', off: 'Turn it off', kpi: 'Target KPI', holdout: 'Hold back' };
 
 export default function ImplementWizard({
   uc,
@@ -1486,8 +1486,9 @@ export default function ImplementWizard({
   if (loading) {
     return (
       <Overlay title={title} uc={uc} steps={steps} stepsReady={false} step={stepIndex} onClose={cancel}>
-        <div className="flex items-center gap-2 p-8 text-sm text-text-secondary">
-          <Loader2 size={16} className="animate-spin" /> Loading the use case…
+        <div data-wizard-loading="" className="min-h-[356px] space-y-3 p-8 text-sm text-text-secondary">
+          <p className="flex items-center gap-2"><Loader2 size={16} className="animate-spin" /> Loading the use case…</p>
+          {[3 / 4, 1 / 2, 2 / 3].map((w) => <span key={w} aria-hidden="true" className="block h-10 animate-pulse rounded-md bg-bg-subtle" style={{ width: `${w * 100}%` }} />)}
         </div>
       </Overlay>
     );
@@ -2779,22 +2780,20 @@ function AppPlacementStep({ spec, targets, targetsError, onTargetsRetry, heldApp
           )}
           {fresh && !listing && (
             <div className="ps-7 space-y-3">
-              <div role="radiogroup" aria-label="How Inspire organizes Apps" data-choice="app-policy" className="grid grid-cols-1 sm:grid-cols-3 gap-x-4 gap-y-1.5">
-                {APP_OWN_PLACEMENTS.map((p) => {
-                  const off = newAppPlacementBlock(spec, targets, scope, p.id);
-                  return (
-                    <label key={p.id} className={`flex items-start gap-2 ${off ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
-                      <input type="radio" name="app-policy" value={p.id} className="mt-0.5" checked={placement === p.id} disabled={Boolean(off)}
-                        onChange={() => onNew(p.id)} />
-                      <span className="text-xs text-text-secondary">
-                        <span className="inline-flex items-center gap-1 text-[12px] font-medium text-text-primary"><Settings2 data-choice-icon="" size={14} className="shrink-0 text-db-red-fg" aria-hidden="true" />{p.label}</span>{placement === p.id && `. ${p.blurb}`}
-                        <span className="block"><Recommended best={best?.policy} id={p.id} /></span>
-                        {off && <span data-placement-off={p.id} className="block">{off}</span>}
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
+              {/* implement#15 B5, #16 H3: icon cards; an option that cannot be used is not a card, its reason is helper text under them. */}
+              {(() => {
+                const blocks = APP_OWN_PLACEMENTS.map((p) => [p, newAppPlacementBlock(spec, targets, scope, p.id)]);
+                return (
+                  <>
+                    <OptionCards label="How Inspire organizes Apps" data-choice="app-policy" value={placement} onChange={onNew}
+                      options={blocks.filter(([p, off]) => !off || placement === p.id).map(([p]) => ({ id: p.id, label: p.label, icon: POLICY_ICONS[p.id] || Settings2,
+                        detail: <>{p.blurb}<span className="block"><Recommended best={best?.policy} id={p.id} /></span></> }))} />
+                    {blocks.filter(([p, off]) => off && placement !== p.id).map(([p, off]) => (
+                      <p key={p.id} data-placement-off={p.id} className="text-xs text-text-secondary">{p.label}: {off}</p>
+                    ))}
+                  </>
+                );
+              })()}
               <AppNameField name={name} nameCheck={nameCheck} onName={onName} />
             </div>
           )}
@@ -3201,6 +3200,7 @@ function AppStorageStep({ spec, lakebase, warehouses, warehousesError, onWarehou
   );
 }
 
+const POLICY_ICONS = { domain: Layers, use_case: AppWindow, business: Database };
 const FEATURE_ICONS = { modify: Pencil, decisions: ClipboardCheck, alerts: Bell };
 
 // implement#2 A1, #3 B5, #16 H3: its own step with its own question; each option is an icon card (a multi pick, so role=checkbox)
@@ -3744,7 +3744,7 @@ function Overlay({ title, uc, steps, stepsReady = true, step, part = null, reach
                 );
               })}
             </ol>
-            {stepsReady && part && <p data-step-part="" className="shrink-0 text-xs text-text-secondary">Step {step + 1} of {steps.length} · part {part.at} of {part.of}</p>}
+            {stepsReady && part && <p data-step-part="" className="shrink-0 text-xs text-text-secondary">Step {step + 1} of {steps.length}</p>}
             </div>
             {stepsReady && <span className="sr-only">Step {step + 1} of {steps.length}</span>}
           </>
