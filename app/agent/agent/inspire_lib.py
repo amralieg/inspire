@@ -6033,7 +6033,7 @@ def _reask_answer_names(raw, misses, label) -> tuple:
     return None, "is a JSON list, but no name in it fits the rule (" + ("; ".join(problems) or "no Ref names a miss") + ")"
 
 
-def reask_data_filter_names(run_worker, misses, label, strategy_rule="", step_name="DataFilterLabel_Reask") -> list:
+def reask_data_filter_names(run_worker, misses, label, strategy_rule="", step_name="DataFilterLabel_Reask", instructions="") -> list:
     """One LLM re-ask for only the use case names that missed the label or the word limit, through the agent's own run_worker with
     its cache bypassed: a re-ask must not replay the answer that missed. The call asks for the JSON array schema (run_worker's
     response_schema), so the endpoint returns the list. Returns one new name per miss, aligned by position, or None where no usable
@@ -6050,6 +6050,7 @@ def reask_data_filter_names(run_worker, misses, label, strategy_rule="", step_na
         try:
             raw = run_worker(step_name=step_name, worker_prompt_path="DATA_FILTER_LABEL_RENAME_PROMPT",
                              prompt_vars={**label_prompt_vars(label), "strategy_name_rule": strategy_rule,
+                                           "generation_instructions_section": instructions,
                                            "names_json": json.dumps(payload, ensure_ascii=False, indent=1),
                                            "retry_note": retry_note},
                              response_schema=JSON_ARRAY_RESPONSE_SCHEMA, skip_cache=True)
@@ -13080,7 +13081,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "ced656b36a61d63f6e5f07b715fcbc4230c6b04016a5c1aaef9a37bb722dcea6", "size": 2042292}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "bc026444b4621f6a7e15d1f52618e6eea0623388ed8e217fa5741b76cc311322", "size": 1251}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "13e1b1de716372cc8d583e4557bfd2b5fee7add124f4e52a525452379f43ae04", "size": 269073}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "fca5e989323d42850997cf437e3b3d3b850c645b8d6527581efc63ba47491140", "size": 298863}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "ced656b36a61d63f6e5f07b715fcbc4230c6b04016a5c1aaef9a37bb722dcea6", "size": 2042292}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "bc026444b4621f6a7e15d1f52618e6eea0623388ed8e217fa5741b76cc311322", "size": 1251}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "7bbb7bf3a8302c9a93db403921ea105123361b804fd14d6df9e691c3d1f8278c", "size": 269147}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "fca5e989323d42850997cf437e3b3d3b850c645b8d6527581efc63ba47491140", "size": 298863}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -18325,7 +18326,8 @@ class TranslationService:
             batch_for_translation = [self._translation_payload(uc) for uc in use_case_batch]
             prompt_vars = {
                 "json_payload": json.dumps(batch_for_translation, indent=2, ensure_ascii=False),
-                "target_language": target_language
+                "target_language": target_language,
+                "generation_instructions_section": self._get_generation_instruction_for_prompt("USE_CASE_TRANSLATE_PROMPT")
             }
             self.logger.info(f"⏳ [Batch {batch_num}] Waiting for LLM response (translating {inspire_plural(len(use_case_batch), 'use case')} to {target_language})...")
             response_raw = self.ai_agent.run_worker(
@@ -48344,15 +48346,16 @@ Start your response with the CSV header line: use_case_id,domain
             try:
                 ensure_scope_statements(final_consolidated_use_cases, lambda uc: self._genie_involved_tables(uc))
                 strategy_rule = strategy_name_rule(getattr(self, "strategy_tree", None))
+                instructions = self._get_generation_instruction_for_prompt("DATA_FILTER_LABEL_RENAME_PROMPT")
                 label_stats = ensure_data_filter_labels(
                     final_consolidated_use_cases, lambda uc: self._genie_involved_tables(uc), DATA_FILTER_LABEL["text"], INSPIRE_TABLE_SCOPES,
                     reask=lambda misses: reask_data_filter_names(self.ai_agent.run_worker, misses, DATA_FILTER_LABEL["text"],
-                                                                 strategy_rule=strategy_rule))
+                                                                 strategy_rule=strategy_rule, instructions=instructions))
                 label_carrying_before = label_carrying_ids(final_consolidated_use_cases, DATA_FILTER_LABEL["text"])
                 name_length_stats = ensure_name_lengths(
                     final_consolidated_use_cases,
                     reask=lambda misses: reask_data_filter_names(self.ai_agent.run_worker, misses, DATA_FILTER_LABEL["text"], strategy_rule=strategy_rule,
-                                                                 step_name=NAME_LENGTH_REASK_STEP))
+                                                                 step_name=NAME_LENGTH_REASK_STEP, instructions=instructions))
                 label_stats = count_label_in_final_names(label_stats, final_consolidated_use_cases, DATA_FILTER_LABEL["text"],
                                                                           label_carrying_before)
                 log_name_fix_lines(self.logger, label_stats, DATA_FILTER_LABEL["text"], name_length_stats)

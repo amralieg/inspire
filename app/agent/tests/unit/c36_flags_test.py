@@ -157,6 +157,7 @@ def offline_run(ns, tmp, mode="Good", user_domains=None, flags=None, expect_erro
         obj.session_id = 77
         obj.industries = []
         obj.parsed_generation_instructions = json.loads(json.dumps(GOAL))
+        obj.user_generation_instructions = GOAL["goal_setting"]["goal_description"]  # REQ-613 H3': the goal filter reads the verbatim text
         obj._interpret_generation_instructions = lambda: obj.parsed_generation_instructions
         by_no = {}
         real_generate = obj._process_batch_with_retry

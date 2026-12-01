@@ -916,8 +916,8 @@ def test_F17_repair_only_uses_known_tables(agent_ns):
 
 
 def _goal_obj(agent_ns, responder):
-    return make_inspire(agent_ns, responder, parsed_generation_instructions={
-        "goal_setting": {"has_goal": True, "goal_description": "Reduce fraud losses"}})
+    return make_inspire(agent_ns, responder, user_generation_instructions="Reduce fraud losses", parsed_generation_instructions={
+        "goal_setting": {"has_goal": True, "goal_description": "Reduce fraud losses"}})  # REQ-613 H3': filter reads the verbatim text
 
 
 def _goal_ids(prompt_vars):

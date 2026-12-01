@@ -42,12 +42,13 @@ class _Harness:
         self.parsed_generation_instructions = dict(PARSED if parsed is None else parsed)
         self.ai_agent = _Agent(reply)
         self.ns = ns
-        cls = ns["DatabricksInspire"]
-        for name in ("_get_generation_instruction_for_prompt", "_filter_use_cases_by_goal_alignment", "_prompt_overhead_chars",
-                     "_score_with_split_retry", "_scoring_task_timeout", "_kind_catalog", "_kind_id_of", "_user_kind_directives"):
-            if name in cls.__dict__:
-                setattr(self, name, cls.__dict__[name].__get__(self, _Harness))
         self._log_funnel_stage = lambda *a, **k: None
+
+    def __getattr__(self, name):
+        member = self.ns["DatabricksInspire"].__dict__.get(name)
+        if member is None or not callable(member):
+            raise AttributeError(name)
+        return member.__get__(self, _Harness)
 
 
 @pytest.mark.parametrize("prompt", PROMPTS)
