@@ -373,7 +373,7 @@ test('swapping every samples source clears the samples banner and footer, even w
     return { rows: [] };
   } };
   let contextCalls = 0;
-  let preflightCalls = 0;
+  let failPreflight = false;
   let holding = false;
   let release;
   const gate = new Promise((r) => { release = r; });
@@ -385,7 +385,7 @@ test('swapping every samples source clears the samples banner and footer, even w
       await gate;
       return route.fulfill({ response: real });
     });
-    await page.route('**/api/inspire/implement/preflight?*', (route) => (++preflightCalls === 1
+    await page.route('**/api/inspire/implement/preflight?*', (route) => (failPreflight
       ? route.fulfill({ status: 500, json: { error: 'Cannot reach the Databricks workspace (fetch failed)' } }) : route.fallback()));
   };
   const ui = await openUi('wizard', { me: { userName: OWNER, displayName: 'Owner' }, useCase, swapRows, statements }, '', { init });
@@ -400,14 +400,16 @@ test('swapping every samples source clears the samples banner and footer, even w
       await page.locator(`[data-table="${table}"]`).getByText(`instead of ${table}`).waitFor();
     }
     await page.locator('[data-samples-build-copy]').waitFor({ state: 'detached', timeout: 15000 });
+    failPreflight = true;
     await goToStep(page, 'Review & build');
     await page.locator('[data-access-retry]').waitFor({ timeout: 15000 });
     holding = true;
     const before = contextCalls;
     await page.locator('[data-access-retry]').click();
-    await until(() => preflightCalls >= 2 && contextCalls > before, 'the retry checks');
+    await until(() => contextCalls > before, 'the retry checks');
     release();
     await page.waitForTimeout(1500);
+    await goToStep(page, 'Data');
     assert.equal(await page.getByText('built-in samples catalog', { exact: false }).count(), 0, 'no samples banner');
     assert.equal(await page.getByText('sample tables cannot be shared', { exact: false }).count(), 0, 'no samples footer');
   } finally {
