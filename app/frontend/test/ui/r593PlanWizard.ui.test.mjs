@@ -45,10 +45,7 @@ test('W2: at 1280x800 the wizard dialog is at least 1100px wide and the Business
   const { ui, dialog } = await openWizard();
   try {
     await dialog.locator('[data-wiz-path="discover"]').click();
-    await next(dialog).click();
-    await dialog.locator('[data-wiz-kind="find"]').click();
-    await next(dialog).click();
-    const input = dialog.locator('[data-wiz-step="scope"]').getByPlaceholder(BUSINESS);
+    const input = dialog.locator('[data-wiz-step="start"]').getByPlaceholder(BUSINESS);
     await input.waitFor();
     assert.ok((await dialog.boundingBox()).width >= 1100, 'dialog width');
     assert.ok((await input.boundingBox()).width >= 360, 'business name width');
@@ -149,26 +146,29 @@ test('P4: the top 2 runs by signal read Runs now, the rest Waits, and each is sw
   } finally { await ui.close(); }
 });
 
-test('P5: the settings of the last step sit in a collapsed Advanced settings section', async () => {
-  const ui = await openUi('wizStep', {}, '&step=advanced', {});
+test('P5: the settings of the last step sit in a collapsed More settings (optional) section', async () => {
+  const ui = await openUi('wizStep', {}, '&step=review', {});
   try {
-    const adv = ui.page.locator('[data-wiz-step="advanced"] details[data-wiz-advanced]');
+    const adv = ui.page.locator('[data-wiz-step="review"] details[data-wiz-advanced]');
     await adv.waitFor({ timeout: 15000 });
-    assert.equal((await adv.locator('summary').innerText()).trim(), 'Advanced settings');
+    assert.equal((await adv.locator('summary').innerText()).trim(), 'More settings (optional)');
     assert.equal(await adv.evaluate((el) => el.open), false);
   } finally { await ui.close(); }
 });
 
-test('P6: the primary button reads Start Selected Runs Now and the launch carries every run with its selected flag', async () => {
+test('P6: the primary button reads Start N runs and the launch carries every run with its selected flag', async () => {
   const { ui, dialog } = await openWizard(mountFind);
   try {
     await dialog.locator('[data-wiz-path="discover"]').click();
+    await dialog.getByPlaceholder(BUSINESS).fill('Example Co');
     await next(dialog).click();
     await dialog.locator('[data-wiz-kind="find"]').click();
-    await next(dialog).click();
-    await dialog.locator('[data-wiz-step="scope"]').getByPlaceholder(BUSINESS).fill('Example Co');
-    for (const id of ['tree', 'links', 'domains', 'runs', 'advanced']) { await next(dialog).click(); await dialog.locator(`[data-wiz-step="${id}"]`).waitFor(); }
-    assert.equal((await dialog.locator('[data-wiz-start]').innerText()).trim(), 'Start Selected Runs Now');
+    for (const id of ['tree', 'links', 'domains', 'review']) {
+      await until(async () => !(await next(dialog).isDisabled()), 'Next on', 20000);
+      await next(dialog).click();
+      await dialog.locator(`[data-wiz-step="${id}"]`).waitFor();
+    }
+    assert.match((await dialog.locator('[data-wiz-start]').innerText()).trim(), /^Start 1 run$/);
   } finally { await ui.close(); }
   const plan = (id) => ({ plan_id: id });
   assert.equal(typeof startWizard.launchRunsOf, 'function', 'one helper builds the launch runs');

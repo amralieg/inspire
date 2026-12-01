@@ -39,11 +39,11 @@ test('c17: the Runs step fits 1280x800 and the left-out list is searchable', asy
     const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
     await dialog.waitFor({ timeout: 15000 });
     await dialog.locator('[data-wiz-path="discover"]').click();
+    await dialog.getByPlaceholder(BUSINESS).fill('Example Co');
     await next(dialog).click();
-    await dialog.locator('[data-wiz-kind="find"]').click();
-    await next(dialog).click();
-    await dialog.locator('[data-wiz-step="scope"]').getByPlaceholder(BUSINESS).fill('Example Co');
-    for (const id of ['tree', 'links', 'domains', 'runsPlan']) {
+    await dialog.locator('[data-wiz-step="data"]').locator('[data-wiz-kind="find"]').click();
+    for (const id of ['tree', 'links', 'domains', 'review']) {
+      await until(async () => !(await next(dialog).isDisabled()), 'Next on', 20000);
       await next(dialog).click();
       const step = dialog.locator(`[data-wiz-step="${id}"]`);
       await step.waitFor();
@@ -51,7 +51,8 @@ test('c17: the Runs step fits 1280x800 and the left-out list is searchable', asy
       if (id === 'domains') await step.locator('[data-domain="Operations"]').waitFor({ timeout: 15000 });
       await until(async () => !/Loading this step/.test(await step.innerText()), `${id} loaded`);
     }
-    const step = dialog.locator('[data-wiz-step="runsPlan"]');
+    // REQ-606: the runs list sits in Review & start.
+    const step = dialog.locator('[data-wiz-step="review"]');
     const card = step.locator('[data-run-row]').filter({ hasText: '5 core tables' });
     await card.locator('summary', { hasText: 'Show tables' }).click();
     await card.locator('[data-run-table-row]').first().waitFor();
@@ -66,7 +67,7 @@ test('c17: the Runs step fits 1280x800 and the left-out list is searchable', asy
     for (const e of edges) { assert.ok(e.exclude <= 0, `Exclude inside the card (over by ${e.exclude})`); assert.ok(e.move <= 0, `Move to run inside the card (over by ${e.move})`); }
     const scroll = await page.evaluate(() => {
       const bad = [];
-      for (let el = document.querySelector('[data-wiz-step="runsPlan"]'); el; el = el.parentElement) if (el.scrollWidth > el.clientWidth + 1) bad.push(`${el.tagName}.${String(el.className).slice(0, 40)} ${el.scrollWidth}>${el.clientWidth}`);
+      for (let el = document.querySelector('[data-wiz-step="review"]'); el; el = el.parentElement) if (el.scrollWidth > el.clientWidth + 1) bad.push(`${el.tagName}.${String(el.className).slice(0, 40)} ${el.scrollWidth}>${el.clientWidth}`);
       return bad;
     });
     assert.deepEqual(scroll, [], 'no sideways scroll in the step or its ancestors');
