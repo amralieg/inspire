@@ -14044,7 +14044,7 @@ GENIE_SOURCE_READ_RULE = ("Read every source table only with `inspire_read_sourc
                           "argument of that call, never in spark.table, spark.read or the text of a SQL query, and run any SQL over the "
                           "DataFrames it returns, for example through createOrReplaceTempView.")
 GENIE_TRAINING_READ_RULE = ("The First run scope limits only the records a run scores, never what a model learns from: read the rows a "
-                            "model trains on, and the history its features and labels come from, with "
+                            "model trains on, the reference period a detector or baseline learns normal from, and the history its features and labels come from, with "
                             "`inspire_read_source('<catalog>.<schema>.<table>', purpose='training')`, which returns the whole table, so "
                             "the training profile stays the full history; a preview then keeps its fixed sample through "
                             "inspire_training_sample, and a data window, row filter or training profile the user set still applies as "
