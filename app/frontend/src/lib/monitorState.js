@@ -98,7 +98,7 @@ export function mergeSteps(previous, incoming) {
     const held = byId.get(id);
     if (!held || replaces(held, step)) byId.set(id, step);
   }
-  // A start row and its end or skip row carry different event_ids; the end settles the open start of the same step and plan.
+  // A start row and its end or skip row carry different event_ids; the end settles the open start of the same step and plan; no start follows an end of one step_id: each start takes a fresh id (inspire_lib.py:37062) and an ended round is terminal (inspire_lib.py:66064, 66150).
   const planStep = (step) => `${step?.result_json?.plan_id ?? ''}:${step.step_id}`;
   const settled = new Set([...byId.values()].filter(stepEnded).map(planStep));
   return [...byId.values()].filter((step) => stepEnded(step) || !settled.has(planStep(step))).sort((a, b) => String(a.last_updated || '').localeCompare(String(b.last_updated || '')));
