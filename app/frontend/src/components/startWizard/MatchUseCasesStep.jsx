@@ -1,5 +1,5 @@
-// REQ-578: Your use cases (Match path): the business name, then the use cases pasted ("name: description" per line), uploaded (CSV, XLSX, TXT)
-// or copied from a previous run. Writes draft.businessName, draft.useCases and draft.useCaseSource.
+// REQ-578: Your use cases (Match path): the use cases pasted ("name: description" per line), uploaded (CSV, XLSX, TXT)
+// or copied from a previous run. Writes draft.useCases and draft.useCaseSource.
 // Props (lib/startWizard.js): draft, setDraft, settings, apiFetch, onReady.
 import { useEffect, useRef, useState } from 'react';
 import { MATCH_INPUT_MAX } from '../../lib/startWizard';
@@ -8,7 +8,6 @@ import { formatWhen } from '../../lib/formatWhen';
 import BusyNote from '../BusyNote';
 import { PlainMessage } from '../TechnicalDetails';
 
-const BUSINESS_HINT = 'e.g. Contoso, Acme Corp, Retail Division';
 const field = 'w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary';
 const button = 'rounded-lg border border-border bg-surface px-3 py-1.5 text-sm text-text-primary hover:border-db-red';
 
@@ -25,9 +24,8 @@ export default function MatchUseCasesStep({ draft, setDraft, settings, apiFetch,
   const live = useRef({});
   live.current = { setDraft, onReady, draft };
 
-  const business = String(draft.businessName || '');
   const { total, useCases } = numberUseCases(items);
-  const ready = Boolean(business.trim() && useCases.length);
+  const ready = useCases.length > 0;
 
   useEffect(() => { live.current.setDraft({ useCases, useCaseSource: source }); }, [items, source]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { live.current.onReady?.(ready); }, [ready]);
@@ -75,7 +73,6 @@ export default function MatchUseCasesStep({ draft, setDraft, settings, apiFetch,
         .map((r) => ({ name: r.Name || r.name || r.use_case || '', description: r.statement || r.Statement || '' })).filter((u) => String(u.name).trim());
       if (!list.length) { setProblem(`Run ${run.business_name || sid} has no use cases to copy.`); return; }
       take(list, 'run');
-      if (!business.trim() && run.business_name) setDraft({ businessName: String(run.business_name) });
       setRunsOpen(false);
     } catch (err) {
       setProblem(err && err.message ? err.message : 'Inspire could not read the use cases of that run.');
@@ -84,11 +81,6 @@ export default function MatchUseCasesStep({ draft, setDraft, settings, apiFetch,
 
   return (
     <section data-wiz-step="usecases" className="space-y-5">
-      <div>
-        <label htmlFor="match-business" className="block text-sm font-medium text-text-primary">Your business</label>
-        <input id="match-business" dir="auto" type="text" aria-label="Business name" value={business} placeholder={BUSINESS_HINT}
-          onChange={(e) => setDraft({ businessName: e.target.value })} className={`${field} mt-1`} />
-      </div>
       <div>
         <label htmlFor="match-use-cases" className="block text-sm font-medium text-text-primary">Your use cases</label>
         <p className="mt-0.5 text-xs text-text-secondary">One use case on each line, as name: description. Up to {MATCH_INPUT_MAX}.</p>
