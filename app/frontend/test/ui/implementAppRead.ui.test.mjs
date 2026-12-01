@@ -84,7 +84,7 @@ test('Let Inspire read these tables runs the exact grants with the person sign-i
     const reasonLine = panel.locator('p').filter({ hasText: /^the build cannot read a source table/ }).first();
     await reasonLine.waitFor({ timeout: 15000 });
     const reason = await reasonLine.textContent();
-    assert.match(reason, /^the build cannot read a source table: builds run as the Inspire App \(inspire-manual\), and the App cannot read this table/);
+    assert.match(reason, /^the build cannot read a source table: Inspire needs read access to this table/);
     assert.doesNotMatch(reason.split('Ask your data owner')[0], /main\.s\.orders/, 'the sentence names no id; the statements sit in Permission Required');
     assert.doesNotMatch(reason, /swap/i);
     await until(async () => (await grantsNeeded(panel)).length === 3, 'the three statements reach the Permission Required channel (REQ-131)');
@@ -137,7 +137,7 @@ test('a person who cannot grant sees the named reason and the statements with no
     await ui2.page.route('**/api/inspire/implement/grant-access*', async (route) => { later.rows = READS; await route.continue(); });
     await dismissDialog(ui2.page); await action.click();
     const result = panel.getByRole('status', { name: 'Grant result' });
-    await result.getByText(/^Your grant was refused: the build cannot read a source table: builds run as the Inspire App \(inspire-manual\), and the App cannot read this table/).waitFor({ timeout: 15000 });
+    await result.getByText(/^Your grant was refused: the build cannot read a source table: Inspire needs read access to this table/).waitFor({ timeout: 15000 });
     assert.match(await result.locator('p').first().textContent(), /the details for your admin are in Permission Required$/);
     assert.doesNotMatch(await result.textContent(), /GRANT /, 'the refusal prose names no GRANT (REQ-260)');
     await until(async () => (await grantsNeeded(panel)).length === 3, 'the three statements reach the Permission Required channel (REQ-131)');
