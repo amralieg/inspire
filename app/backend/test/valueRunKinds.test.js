@@ -31,3 +31,38 @@ test('several runs merge to one value that adds saved, kinds and MVPs', () => {
   assert.deepEqual(v.kinds, [{ kind: 'time', unit: 'hours', amount: 240 }]);
   assert.equal(v.n_mvps, 4);
 });
+
+// REQ-103 (c19_fx): the server attaches the rates it used to the run value, from fxRates.js (today's, else saved averages); typed wins.
+const mixedUse = { a: { status: 'calculated', currency: 'AED', amount: 1000, calculated: 1000, estimated: 0 }, b: { status: 'calculated', currency: 'USD', amount: 500, calculated: 500, estimated: 0 } };
+const FXR = require('../lib/fxRates');
+const bothRates = async (fetchImpl, sourceUrl) => {
+  const v = VT.runValueOf(mixedUse);
+  const fx = await FXR.currencyRates({ base: v.totals[0].currency, codes: v.totals.map((t) => t.currency), fetchImpl, sourceUrl });
+  return { v, fx };
+};
+test('REQ-103: online, the run value carries today\'s rates and says so', async () => {
+  const { v, fx } = await bothRates(async () => ({ ok: true, json: async () => ({ date: '2026-12-01', rates: { AED: 3.6725, USD: 1 } }) }), 'http://fx.test');
+  const out = VT.withFx(v, fx);
+  assert.equal(out.rates_source, 'today');
+  assert.equal(out.currency, v.totals[0].currency);
+  assert.deepEqual(out.rates, fx.rates);
+});
+test('REQ-103: a typed rate wins over today\'s for that code', async () => {
+  const { v, fx } = await bothRates(async () => ({ ok: true, json: async () => ({ date: '2026-12-01', rates: { AED: 3.6725, USD: 1 } }) }), 'http://fx.test');
+  const base = v.totals[0].currency;
+  const other = v.totals.find((t) => t.currency !== base).currency;
+  const out = VT.withFx(v, fx, { [other]: 9 });
+  assert.equal(out.rates[other], 9);
+  assert.equal(out.rates_source, 'typed');
+});
+test('REQ-103: offline, the rates are the saved averages', async () => {
+  const { v, fx } = await bothRates(async () => { throw new Error('offline'); }, 'http://fx.test');
+  const out = VT.withFx(v, fx);
+  assert.equal(out.rates_source, 'average');
+  assert.deepEqual(out.rates, fx.rates);
+});
+test('REQ-103: a code with no rate anywhere has no rate, so the per-currency sum stays', async () => {
+  const v = VT.runValueOf({ ...mixedUse, c: { status: 'calculated', currency: 'ZZZ', amount: 5, calculated: 5, estimated: 0 } });
+  const fx = await FXR.currencyRates({ base: v.totals[0].currency, codes: v.totals.map((t) => t.currency), fetchImpl: async () => { throw new Error('offline'); }, sourceUrl: 'http://fx.test' });
+  assert.equal(VT.withFx(v, fx).rates.ZZZ, undefined);
+});
