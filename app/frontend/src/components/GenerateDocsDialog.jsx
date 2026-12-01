@@ -14,7 +14,7 @@ import { trackingIdOf } from '../lib/useCaseFields.js';
 const SUBTITLES = {
   lay_pptx: 'Pick how the slides look.', lay_pdf: 'Pick how the PDF looks.', lay_docx: 'Pick how the Word file looks.', lay_infographic: 'Pick an infographic style.',
   documents: 'Which documents do you want?', layout: 'One file or one per use case, and in which languages.', include: 'Pick what each use case shows.',
-  style: 'Pick a look. The picture on the right is your real infographic.', columns: 'Pick the columns of the Excel sheet.', vibe: 'Add your own words and your logo, if you like.', review: 'These files will be made and saved to Assets.',
+  style: 'Pick a look. The picture on the right is your real infographic.', columns: 'Pick the columns of the Excel sheet.', vibe: 'Add your own words and your logo, if you like.', review: 'These files will be made and saved to Documents.',
 };
 const btn = 'inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm text-text-secondary hover:bg-bg-subtle disabled:opacity-50';
 const primary = 'inline-flex items-center gap-1.5 rounded-md bg-linear-to-r from-primary-solid to-primary-solid-hover px-4 py-1.5 text-sm font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-50';

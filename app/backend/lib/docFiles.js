@@ -26,10 +26,10 @@ function normalised(p) {
 
 function docFileProblem({ generationPath, folder, name, bytes }) {
   const gen = normalised(generationPath);
-  if (!gen || gen === '/') return problem(400, 'This run has no generation path, so there is no Assets folder to save into.');
+  if (!gen || gen === '/') return problem(400, 'This run has no generation path, so there is no Documents folder to save into.');
   const dir = normalised(folder);
   if (!dir) return problem(400, 'The folder must be an absolute path without "..".');
-  if (dir !== gen && !dir.startsWith(`${gen}/`)) return problem(403, 'The folder is outside this run’s Assets folder.');
+  if (dir !== gen && !dir.startsWith(`${gen}/`)) return problem(403, 'The folder is outside this run’s Documents folder.');
   const file = String(name == null ? '' : name);
   if (!file || file.includes('/') || file.includes('\\') || file.includes('..') || file.startsWith('.')) return problem(400, 'The file name must be a plain name without folders.');
   const ext = (/\.([A-Za-z0-9]+)$/.exec(file) || [])[1];

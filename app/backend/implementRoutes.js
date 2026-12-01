@@ -3746,7 +3746,7 @@ function registerImplementRoutes(app, deps) {
         : await dbFetch(req.dbHost, token, '/api/2.0/workspace/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: target, format: 'AUTO', content: encoded, overwrite: true }) });
       if (!saved.ok) {
         const why = await saved.text().catch(() => '');
-        if (PM_ERROR.accessDenied(why)) throw Object.assign(new Error('The App cannot write into this run’s Assets folder.'), { statusCode: 403 });
+        if (PM_ERROR.accessDenied(why)) throw Object.assign(new Error('The App cannot write into this run’s Documents folder.'), { statusCode: 403 });
         throw I.badRequest(`The file could not be saved (HTTP ${saved.status}).`, 502);
       }
       if (useCaseIds.length) {

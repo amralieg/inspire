@@ -346,7 +346,7 @@ export function ColumnsPage({ options, set }) {
 export function ReviewPage({ plan, count, options }) {
   return (
     <div className="space-y-2">
-      <p className="text-sm text-text-secondary">{plan.length} {plan.length === 1 ? 'file' : 'files'} from {count} use {count === 1 ? 'case' : 'cases'}, saved to this run's Assets.</p>
+      <p className="text-sm text-text-secondary">{plan.length} {plan.length === 1 ? 'file' : 'files'} from {count} use {count === 1 ? 'case' : 'cases'}, saved to this run's Documents.</p>
       {options && <p data-doc-review-style="" className="text-xs text-text-secondary">Style: {(DOC_STYLES.find((s) => s.id === options.style) || DOC_STYLES[0]).label}</p>}
       {options?.vibe?.trim() && <p data-doc-review-vibe="" className="text-xs text-text-secondary">Vibe: {options.vibe.trim()}</p>}
       {options?.logo && <p data-doc-review-logo="" className="text-xs text-text-secondary">Logo: {options.logo.name}</p>}
