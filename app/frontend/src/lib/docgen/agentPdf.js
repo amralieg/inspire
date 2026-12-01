@@ -43,12 +43,6 @@ a { color: #__C_teal__; text-decoration: none; }
 .ucharts svg:not(:only-child), .pcharts svg:not(:only-child) { width: calc(50% - 7px); }
 .pcharts svg:only-child { width: 100%; }
 .pcharts { display: flex; justify-content: space-between; margin: 4px 0 14px; }
-.dlrow { display: flex; align-items: center; gap: 12px; padding: 7px 10px; border-radius: 10px; margin-bottom: 5px; background: #__C_sand__; }
-.dlrow .sw { flex: none; width: 10px; align-self: stretch; border-radius: 5px; }
-.dlrow .dn { flex: 0 0 150px; font-weight: 700; font-size: __F_body__; color: #__C_ink__; }
-.dlrow .dd { flex: 1; font-size: __F_small__; color: #__C_body__; line-height: 1.4; }
-.dlrow .dk { flex: 0 0 64px; white-space: nowrap; text-align: center; font-size: __F_label__; color: #__C_muted__; line-height: 1.25; }
-.dlrow .dk b { display: block; font-family: __DISPLAY__; font-size: __F_heading__; color: #__C_teal__; }
 .purp p { font-size: __F_lead__; line-height: 1.6; }
 .purp p.first::first-line { font-weight: 700; }
 .lead { font-size: __F_lead__; color: #__C_body__; margin-bottom: 12px; }
@@ -354,7 +348,7 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .uc .cols { margin-bottom: 8px; }
 .ribbons { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .ribbons .ribbon { margin: 0; padding: 5px 12px; line-height: 18px; flex: 0 1 auto; }
-.ap .fit { display: flex; flex-direction: column; } .ap .fit > :is(table, .card, .grid2, .dlrow, .gap) { flex: 1 1 auto; } .ap .fit > .card { display: flex; flex-direction: column; } .ap .fit > .card > table { flex: 1 1 auto; }
+.ap .fit { display: flex; flex-direction: column; } .ap .fit > :is(table, .card, .grid2, .gap) { flex: 1 1 auto; } .ap .fit > .card { display: flex; flex-direction: column; } .ap .fit > .card > table { flex: 1 1 auto; }
 .uc.roomy .blk p { font-size: 15px; line-height: 1.55; }
 .uc.roomy .blk { margin-bottom: 22px; }
 .uc.roomy .blk li { font-size: 13.5px; }
@@ -507,13 +501,13 @@ const SQUEEZE = 1.5; // the card height by the model above which the tight style
 const logoImg = (m) => (m.logo?.dataUrl ? `<img data-doc-logo="" class="clogo" alt="" src="${esc(m.logo.dataUrl)}"/>` : '');
 const wordmark = (extra = '') => `<span class="wordmark ${extra}" dir="ltr"><i class="mark"></i>${esc(DOC_BRAND.maker)} <b>${esc(DOC_BRAND.product)}</b></span>`;
 // C27 (REQ-564): each section header carries its own deck colour: the eyebrow as a coloured pill and a two-colour rule under the title.
-const SECTION_TONES = { contents: ['teal', 'gold_dark'], executive: ['coral', 'gold_dark'], purpose: ['teal_mid', 'green'], domainslist: ['gold_dark', 'coral'], guide: ['green', 'teal_mid'],
+const SECTION_TONES = { contents: ['teal', 'gold_dark'], executive: ['coral', 'gold_dark'], purpose: ['teal_mid', 'green'], guide: ['green', 'teal_mid'],
   portfolio: ['amber', 'coral'], value: ['green', 'gold_dark'], index: ['teal', 'teal_mid'], methodology: ['teal_mid', 'gold_dark'], roadmap: ['coral', 'amber'], disclaimer: ['teal', 'coral'] };
 const toneOf = (section) => (SECTION_TONES[section] || ['teal', 'gold']).map((k) => `#${DOC_COLORS[k].toLowerCase()}`);
 const heading = (section, eyebrow, title) => {
   const [c1, c2] = toneOf(section);
   return {
-    html: `<div class="sechd" data-section="${section === 'domainslist' ? 'domains-list' : section}"><div class="eyebrow pillb" style="background:${c1}">${esc(eyebrow)}</div>`
+    html: `<div class="sechd" data-section="${section}"><div class="eyebrow pillb" style="background:${c1}">${esc(eyebrow)}</div>`
       + `<h2 class="title" id="sec-${section}">${esc(title)}</h2><div class="rule wide" style="background:linear-gradient(90deg, ${c1} 0 45%, ${c2} 45% 100%)"></div></div>`,
     h: F.label * 1.5 + 11 + textH(title, F.title, CW, 1.16, { bold: true }) + 25,
   };
