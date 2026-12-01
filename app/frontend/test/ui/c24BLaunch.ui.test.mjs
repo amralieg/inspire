@@ -31,7 +31,7 @@ test('B-06: with Show everything off the catalog list holds only catalogs Inspir
     await page.locator('button[title="main"]').waitFor({ timeout: 15000 });
     assert.equal(await page.locator('button[title="dim"]').count(), 1, 'a catalog whose Inspire access is not known yet is still listed');
     assert.equal(await page.locator('button[title="ops"]').count(), 0, 'a catalog Inspire needs access to is not listed by default');
-    await page.getByRole('checkbox', { name: 'Show everything', exact: true }).check();
+    await page.getByRole('checkbox', { name: "Show tables I can't read yet", exact: true }).check();
     await page.locator('button[title="ops"]').waitFor({ timeout: 15000 });
   } finally {
     await ui.close();
@@ -43,7 +43,7 @@ test('B-07: three schemas picked read as "3 schemas" in the basket and the foote
   const { page, made } = ui;
   try {
     await page.getByPlaceholder(BUSINESS).fill('Acme');
-    await page.getByRole('checkbox', { name: 'Show everything', exact: true }).check();
+    await page.getByRole('checkbox', { name: "Show tables I can't read yet", exact: true }).check();
     await page.locator('button[title="main"]').click();
     for (const s of ['a', 'b', 'c']) {
       await page.locator(`button[title="${s}"]`).click();

@@ -68,11 +68,9 @@ test('runs#6: the Tables header carries no internal "primary selection" suffix',
 }));
 
 test('runs#7: the checkbox says it reveals tables the person cannot read, with one helper line', () => withPage(async (page) => {
-  await page.getByRole('button', { name: /Browse catalogs/ }).click();
-  const box = page.getByLabel("Show tables I can't read yet");
+  const box = page.getByRole('checkbox', { name: "Show tables I can't read yet", exact: true });
   await box.waitFor();
-  const label = page.locator('label').filter({ has: box });
-  assert.match(await label.innerText(), /ask for access/i, 'one helper line next to the checkbox');
+  assert.match(await page.locator('#show-unreadable-help').innerText(), /ask for access/i, 'one helper line under the checkbox');
   assert.equal(await page.getByText('Show everything', { exact: true }).count(), 0);
 }));
 
