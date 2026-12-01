@@ -25,18 +25,18 @@ test('B1: the cover reads Strategic AI Use Cases, Databricks', () => {
   const head = paras.slice(0, 15).map(text).join(' ');
   assert.match(head, /Strategic AI Use Cases/i); assert.match(head, /Databricks/);
 });
-test('B2: the executive summary is a heading, 180+ words, then a page break', () => {
+// c19 REQ-564 (Amr verbatim: "execu summey very short, not in own page, no domains list"): fails on 7a60eef90.
+test('B2: REQ-564 the executive summary is a heading and 80 words or fewer, with no page break before the next section', () => {
   const i = headingAt(/Executive summary/i); assert.ok(i >= 0, 'heading');
   const j = paras.findIndex((p, k) => k > i && /w:pStyle w:val="Heading/.test(p));
   const body = paras.slice(i + 1, j);
-  assert.ok(body.map(text).join(' ').split(' ').filter((w) => /[A-Za-z]{2,}/.test(w)).length >= 180, 'summary length');
-  assert.ok(/w:type="page"|w:pageBreakBefore/.test([...body, paras[j]].join('')), 'own page');
+  const n = body.map(text).join(' ').split(' ').filter((w) => /[A-Za-z]{2,}/.test(w)).length;
+  assert.ok(n <= 80, `summary words ${n} <= 80`);
+  assert.ok(!/w:type="page"|w:pageBreakBefore/.test([...body, paras[j]].join('')), 'not its own page');
 });
 test('B3: a purpose section', () => { assert.ok(headingAt(/What this (catalog|document) is for/i) >= 0); });
-test('B4: a business domains list names every domain', () => {
-  const i = headingAt(/Business domains/i); assert.ok(i >= 0, 'heading');
-  const after = flat(xml.slice(xml.indexOf(paras[i])));
-  for (const d of DOMAINS) assert.ok(after.includes(d), d);
+test('B4: REQ-564 no business domains list section', () => {
+  assert.equal(headingAt(/Business domains/i), -1, 'no Business domains heading');
 });
 test('B5: a chart picture per use case, 6+ chart types, from the shared chart contract', () => {
   const media = Object.keys(zip.files).filter((f) => f.startsWith('word/media/'));

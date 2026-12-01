@@ -1,5 +1,6 @@
 // C27 (REQ-564, Amr 27 Nov: "MAKE THE PDF colorful, exciting, with tons of graph that are different per use case, or depends on the
 // use case"; "execu summary very short, not in own page, no domains list, what it is for"). Fails on 49c0dc3b7.
+// c19 (REQ-564 re-read by Amr: summary very short, not its own page, no domains list): A1 and A3 fail on 7a60eef90.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { agentPdfPages } from '../src/lib/docgen/agentPdf.js';
@@ -9,23 +10,28 @@ import { sameUseCaseId } from '../../shared/useCaseId.mjs';
 const pages = agentPdfPages(ARGS);
 const all = pages.map((p) => p.svg).join('\n');
 
-test('A1: the executive summary has its own page, at least 180 words, and a chart', () => {
-  const exec = pages.filter((p) => /Executive Summary/i.test(flat(p.svg)));
-  assert.ok(exec.length >= 1, 'an executive summary page');
-  const p = exec.find((x) => !/Contents/.test(flat(x.svg).slice(0, 200))) || exec[0];
-  assert.ok(!/How to read this catalog|Portfolio at a glance/.test(flat(p.svg)), 'no other section on the summary page');
-  assert.ok(words(p.svg) >= 180, `summary words ${words(p.svg)} >= 180`);
-  assert.ok(charts(p.svg).length >= 1, 'the summary page has a chart');
+// c19 REQ-564 (Amr verbatim: "execu summey very short, not in own page, no domains list") overrides the C27 reading (own page, 180+ words).
+const execSeg = (svg) => { const s = svg.indexOf('data-section="executive"'); const e = svg.indexOf('class="sechd"', s + 30); return svg.slice(s, e < 0 ? undefined : e); };
+const prose = (h) => h.replace(/<svg[\s\S]*?<\/svg>/g, ' ').replace(/<table[\s\S]*?<\/table>/g, ' ');
+test('A1: REQ-564 the executive summary is very short (80 words or fewer) and is not on its own page', () => {
+  const at = pages.filter((p) => /data-section="executive"/.test(p.svg));
+  assert.equal(at.length, 1, 'the summary sits on one page');
+  const svg = at[0].svg;
+  assert.ok(/Executive Summary/i.test(flat(execSeg(svg))), 'the summary heading');
+  const n = words(prose(execSeg(svg)));
+  assert.ok(n <= 80, `summary words ${n} <= 80`);
+  const others = [...svg.matchAll(/data-section="([^"]+)"/g)].map((x) => x[1]).filter((k) => k !== 'executive');
+  assert.ok(others.length >= 1, 'another section shares the summary page');
 });
 
 test('A2: a "What this catalog is for" page', () => {
   assert.ok(pages.some((p) => /data-section="purpose"/.test(p.svg) && /What this catalog is for/i.test(flat(p.svg))));
 });
 
-test('A3: a domains list page names every business domain', () => {
-  const p = pages.find((x) => /data-section="domains-list"/.test(x.svg));
-  assert.ok(p, 'a domains-list page');
-  for (const d of DOMAINS) assert.ok(flat(p.svg).includes(d), `lists ${d}`);
+test('A3: REQ-564 no business domains list: no domains-list page and no contents entry for it', () => {
+  assert.ok(!pages.some((x) => /data-section="domains-?list"/.test(x.svg)), 'no domains-list section');
+  const toc = pages.find((x) => /data-section="contents"/.test(x.svg));
+  assert.ok(toc && !/Business domains/i.test(flat(toc.svg).replace(/\d+ business domains/gi, '')), 'no Business domains entry in the contents');
 });
 
 test('A4: every use case has at least 2 charts, the chart types depend on the use case, 6+ types in all', () => {
