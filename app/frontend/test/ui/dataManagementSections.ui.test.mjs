@@ -106,3 +106,38 @@ test('the Relationships lists offer only tables: no metric view is in the Source
     await ui.close();
   }
 });
+
+// REQ-370 #4: the column read shows one progress line; it is replaced by the answer, or by a plain error with Try again. Never an endless spinner.
+test('the column search shows one progress line while reading, then the answer replaces it; a failed read shows an error with Try again instead', async () => {
+  let mode = 'slow';
+  const mount = (app) => app.post('/api/data-management/columns', (req, res, next) => {
+    if (mode === 'fail') return res.status(500).json({ error: 'The warehouse is not reachable right now.' });
+    return setTimeout(next, 1500);
+  });
+  const ui = await openUi('launch', STATE, '', { mount });
+  const { page } = ui;
+  try {
+    await page.getByPlaceholder(BUSINESS).fill('Acme');
+    await page.locator('button[title="main"]').click();
+    await page.locator('button[title="s"]').click();
+    await page.locator('button[title="orders"]').click();
+    await idle(page);
+    await page.getByRole('button', { name: /Advanced Settings/ }).click();
+    await page.getByRole('button', { name: /Data Management \(optional\)/ }).click();
+    await page.locator('[data-data-management]').waitFor({ timeout: 15000 });
+    await page.getByRole('searchbox', { name: 'Search column names' }).fill('brand');
+    const progress = page.locator('[data-search-loading]');
+    await progress.waitFor({ timeout: 10000 });
+    assert.equal(await progress.count(), 1, 'one progress line while reading');
+    await page.locator('[data-column-hit="brand"]').first().waitFor({ timeout: 15000 });
+    assert.equal(await progress.count(), 0, 'the progress line is gone once the read finishes');
+    mode = 'fail';
+    await page.getByRole('searchbox', { name: 'Search column names' }).fill('order');
+    const alert = page.locator('[data-column-search] [role="alert"]').first();
+    await alert.waitFor({ timeout: 15000 });
+    assert.equal(await progress.count(), 0, 'no progress line beside the error');
+    assert.equal(await page.locator('[data-column-search]').getByRole('button', { name: 'Try again' }).count(), 1, 'Try again is offered');
+  } finally {
+    await ui.close();
+  }
+});
