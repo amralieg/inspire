@@ -409,7 +409,7 @@ test('RC5-DIS-05: a pick that holds 0 tables shows why on Review and Start stays
   const { ui, dialog } = await toReview(empty);
   try {
     await dialog.locator('[data-wiz-step="data"]').getByRole('checkbox', { name: 'main', exact: true }).check();
-    // REQ-606: the sentence "<scope> has no tables to discover" left with the side card; the selection bar shows the count "0 tables" and Next waits.
+    await dialog.locator('[data-wiz-check]').filter({ hasText: /has no tables to discover/ }).waitFor({ timeout: 15000 });
     await until(async () => /0 tables/.test(await dialog.locator('[data-wiz-selection-counts]').innerText()), 'the selection bar says 0 tables', 15000);
     assert.equal(await next(dialog).isDisabled(), true, 'Next on the Data step waits for a pick that holds tables');
   } finally { await ui.close(); }

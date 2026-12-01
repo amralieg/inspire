@@ -285,7 +285,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   // The Links step reads table names; draft.tables holds { name, comment }.
   const linksDraft = useMemo(() => ({ ...guidedDraft, tables: Array.isArray(draft.tables) ? draft.tables.map((t) => t.name) : draft.tables }), [guidedDraft, draft.tables]);
   const stepProps = { draft, setDraft, settings, apiFetch, registerStart, launchParams, onEditStep, catalogCache };
-  const dataChecks = [...checked, ...(inSamples(draft.chosen) ? [SAMPLES_NOTICE] : [])];
+  const dataChecks = [...(count === 0 ? [`${lp.summary.scope || 'The data you picked'} has no tables to discover. Pick data that has tables.`] : []), ...checked, ...(inSamples(draft.chosen) ? [SAMPLES_NOTICE] : [])];
   const body = (() => {
     switch (step.id) {
       case 'start': return <StartStep draft={draft} setDraft={setDraft} onNoData={onNoData} setSlot={setSlot} />;
