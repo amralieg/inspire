@@ -171,7 +171,7 @@ export function BulkBar({ picked, matching, total, capped = false, allOnPage, ow
   return (
     <div className="bulk" role="region" aria-label="Selected records">
       {matching ? <b>All {over}{integer(matching.total)} open records selected{matching.closed ? `. ${integer(matching.closed)} closed stay as they are` : ''}</b> : <b>{n} selected:</b>}
-      {closes('done') && <SaveButton write="bulk:done" ref={anchors.done} onClick={toggle('done')} aria-expanded={open === 'done'} data-bulk="done" className="btn btn--pri"><Icon name="check" size={14} />{matching ? 'Resolve all' : 'Resolve'}</SaveButton>}
+      {closes('done') && <SaveButton write="bulk:done" ref={anchors.done} onClick={toggle('done')} aria-expanded={open === 'done'} data-bulk="done" className="btn btn--pri"><Icon name="check" size={14} />{matching ? 'Mark all as done' : 'Resolve'}</SaveButton>}
       {closes('dismissed') && <SaveButton write="bulk:dismiss" ref={anchors.dismiss} onClick={toggle('dismiss')} aria-expanded={open === 'dismiss'} data-bulk="dismiss">{matching ? 'Not an issue for all' : 'Not an issue'}</SaveButton>}
       <SaveButton write="bulk:snooze" ref={anchors.snooze} onClick={toggle('snooze')} aria-expanded={open === 'snooze'} data-bulk="snooze">Later</SaveButton>
       <MoreMenu buttonRef={anchors.more} items={[
