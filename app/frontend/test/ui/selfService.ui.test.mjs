@@ -140,8 +140,8 @@ test('a failed run on Monitor offers to open the run and to copy what to send, w
   try {
     const choices = page.locator('[data-testid="monitor-failure-choices"]');
     await choices.waitFor({ timeout: 15000 });
-    assert.deepEqual(await choices.locator('[data-failure-choice]').evaluateAll((els) => els.map((e) => e.dataset.failureChoice)), ['open', 'copy']); // REQ-608 runs#14: Run again is the header button only
-    assert.equal(await choices.getByRole('link', { name: /Open the run in Databricks/ }).getAttribute('href'), 'https://workspace.example.com/#job/1/run/777');
+    assert.deepEqual(await choices.locator('[data-failure-choice]').evaluateAll((els) => els.map((e) => e.dataset.failureChoice)), ['copy']); // REQ-608 runs#14: Run again is the header button only; runs#15: Open Job Run is the header link only
+    assert.equal(await page.getByRole('link', { name: /Open Job Run/ }).getAttribute('href'), 'https://workspace.example.com/#job/1/run/777');
     await choices.getByRole('button', { name: 'Copy what to send' }).click();
     await choices.getByText(COPIED_SEND_TEXT).waitFor();
     const [copied] = await page.evaluate(() => window.__copied);

@@ -12,12 +12,14 @@ function Step({ phase, column }) {
   const Icon = ICON[phase.state];
   return (
     <li data-run-step={phase.key} data-run-step-column={column} data-state={phase.state} aria-label={`${phase.label}: ${WORDS[phase.state]}`}
-      className="flex items-center gap-2 min-w-0">
-      <Icon size={14} aria-hidden="true" className={`shrink-0 ${TONE[phase.state]} ${phase.state === 'active' ? 'animate-spin' : ''}`} />
-      <span className={`text-xs ${phase.state === 'todo' || phase.state === 'skipped' ? 'text-text-tertiary' : 'text-text-primary font-medium'}`}>
-        {phase.label}
+      className="flex items-start gap-2 min-w-0">
+      <Icon size={14} aria-hidden="true" className={`mt-0.5 shrink-0 ${TONE[phase.state]} ${phase.state === 'active' ? 'animate-spin' : ''}`} />
+      <span className="min-w-0">
+        <span className={`block text-xs ${phase.state === 'todo' || phase.state === 'skipped' ? 'text-text-tertiary' : 'text-text-primary font-medium'}`}>
+          {phase.label}
+        </span>
+        {phase.state === 'skipped' && <span className="block text-caption text-text-tertiary">(skipped)</span>}
       </span>
-      {phase.state === 'skipped' && <span className="text-caption text-text-tertiary">(skipped)</span>}
     </li>
   );
 }
@@ -28,7 +30,7 @@ export default function RunStepper({ steps, ended = false, failed = false }) {
   const columns = [...new Set(RUN_PHASES.map((p) => p.column))];
   return (
     <ol role="list" data-run-stepper="" aria-label="Run steps"
-      className="mb-4 grid grid-cols-1 gap-2 rounded-xl border border-border bg-surface px-4 py-3 sm:grid-cols-2 lg:grid-cols-7">
+      className="mb-4 grid grid-cols-1 gap-2 rounded-xl border border-border bg-surface px-4 py-3 sm:grid-cols-2 lg:grid-cols-4">
       {columns.map((col) => {
         const inCol = phases.filter((p) => p.column === col);
         return inCol.length > 1 ? (

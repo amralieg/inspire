@@ -3,7 +3,7 @@ import { Loader2, Square } from 'lucide-react';
 import { PlainMessage } from './TechnicalDetails';
 
 // REQ-511: with `open` set, the page's More menu owns the Stop entry and this renders only the confirm (and the refusal), reporting the verdict through onVerdict.
-export default function StopRunControl({ runId, business, apiFetch, open, onClose, onVerdict }) {
+export default function StopRunControl({ runId, business, apiFetch, open, onClose, onVerdict, onStopped }) {
   const controlled = open !== undefined;
   const [verdict, setVerdict] = useState(null);
   const [confirmingOwn, setConfirming] = useState(false);
@@ -30,6 +30,7 @@ export default function StopRunControl({ runId, business, apiFetch, open, onClos
     try {
       await apiFetch(`/api/run/${runId}/cancel`, { method: 'POST' });
       setStopped(true);
+      onStopped?.();
     } catch (err) {
       sent.current = false;
       setError(err.message || 'Inspire could not stop this run.');

@@ -103,7 +103,7 @@ const S7_END = { life_cycle_state: 'TERMINATED', start_time: Date.now() - 60 * M
 function monitorMount({ steps = [], run = S7_END, processing = 'done', stop = false, calls = {} } = {}) {
   return (app) => {
     app.get('/api/inspire/session', (_req, res) => res.json({ session: { session_id: '42', business_name: 'Acme Retail', create_at: agoIso(60 * MIN),
-      completed_percent: 50, completed_on: null, last_updated: agoIso(MIN), processing_status: processing } }));
+      completed_percent: run.result_state === 'SUCCESS' ? 100 : 50, completed_on: run.result_state === 'SUCCESS' ? agoIso(MIN) : null, last_updated: agoIso(MIN), processing_status: processing } }));
     app.get('/api/inspire/steps', (req, res) => res.json({ steps: req.query.since ? [] : steps }));
     app.post('/api/inspire/ack', (_req, res) => res.json({ success: true }));
     app.get('/api/run/777/cancel', (_req, res) => res.json({ allowed: true }));
@@ -153,7 +153,7 @@ test('runs#15: a failed run offers Open Job Run once, in the header, not again a
   try {
     await ui.page.getByTestId('monitor-failure-choices').waitFor({ timeout: 20000 });
     assert.equal(await ui.page.getByRole('link', { name: /Open Job Run/ }).count(), 1);
-    assert.equal(await ui.page.getByText('Open the run in Databricks').count(), 0);
+    assert.equal(await ui.page.locator('[data-failure-choice]').filter({ hasText: 'Open the run in Databricks' }).count(), 0);
   } finally { await ui.close(); }
 });
 

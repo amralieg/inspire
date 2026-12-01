@@ -92,7 +92,7 @@ test('REQ-581 U2 regression: started, success, warning and error steps render as
     await everyStepButton(page).waitFor({ timeout: 20000 });
     const summary = (await everyStepButton(page).innerText()).replace(/\s+/g, ' ');
     assert.match(summary, /1 in progress/);
-    assert.match(summary, /1 error\b/);
+    assert.doesNotMatch(summary, /\berror/); // REQ-608 runs#21: the card drops the error count (no error panel on the page)
     const dialog = await openEveryStep(page);
     for (const stage of ['Setup', 'Business Understanding', 'Data Preparation', 'Use Cases Generation']) await expandStage(page, stage);
     for (const [name, label] of [['Read the settings', 'Success'], ['Business context', 'Warning'], ['Read the tables', 'Error'], ['Write use cases', 'In Progress']]) {
