@@ -92,6 +92,19 @@ export function tablesIn(result, tree) {
   go(result && result.catalogs, false);
   return tables;
 }
+// RC11-B2-01: on the choose path the classifier answer (whole catalogs) shows only what was picked: a node under a pick, or a parent of one.
+// A parent's table count becomes the count of the tables kept under it. `picks` null (find path) keeps everything.
+export function pickedOnly(result, picks) {
+  if (!result || !Array.isArray(picks)) return result;
+  const under = (fqn) => picks.some((p) => fqn === p || fqn.startsWith(`${p}.`));
+  const go = (list) => (list || []).flatMap((n) => {
+    if (under(n.fqn)) return [n];
+    const kids = go(n.children);
+    if (!kids.length) return [];
+    return [{ ...n, children: kids, tables: kids.reduce((sum, k) => sum + (k.level === 'table' ? 1 : Number(k.tables) || 0), 0) }];
+  });
+  return { ...result, catalogs: go(result.catalogs) };
+}
 // W4-W7 steps are loaded by name; a missing file shows this line and never blocks Next.
 export const COMING_TEXT = 'This step is coming in this build.';
 
