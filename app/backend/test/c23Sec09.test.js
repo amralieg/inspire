@@ -1,4 +1,5 @@
 const test = require('node:test');
+const { HOST } = require('./support/testHost'); // sync Q-C22-5
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -26,8 +27,8 @@ function hostedRun() {
 async function serve(hosted) {
   const app = express();
   app.all('/run/:id/{*rest}', hosted.proxy);
-  const server = await new Promise((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
-  return { base: `http://127.0.0.1:${server.address().port}`, close: () => new Promise((resolve) => server.close(resolve)) };
+  const server = await new Promise((resolve) => { const s = app.listen(0, HOST, () => resolve(s)); });
+  return { base: `http://${HOST}:${server.address().port}`, close: () => new Promise((resolve) => server.close(resolve)) };
 }
 
 function directives(csp) {

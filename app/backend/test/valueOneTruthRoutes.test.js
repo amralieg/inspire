@@ -1,6 +1,7 @@
 // FX-34 (REQ-448, REQ-454; W16 D2/D3/D5/D9): one run value. Every value route returns the run value valueTotals computes, so the
 // Start banner, the run cards, the Review header and the Business panel cannot disagree; the case plan is planned for one use case.
 const test = require('node:test');
+const { HOST } = require('./support/testHost'); // sync Q-C22-5
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const { startInspire } = require('./support/serverProcess');
@@ -45,7 +46,7 @@ function fakeWarehouse() {
       res.end(JSON.stringify({ statement_id: 's', status: { state: 'SUCCEEDED' }, manifest: { schema: { columns: columns.map((name) => ({ name })) }, total_chunk_count: 1 }, result: { data_array: rows } }));
     });
   });
-  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({ server, url: `http://127.0.0.1:${server.address().port}` })));
+  return new Promise((resolve) => server.listen(0, HOST, () => resolve({ server, url: `http://${HOST}:${server.address().port}` })));
 }
 
 let warehouse;

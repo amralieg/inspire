@@ -1,4 +1,5 @@
 const { spawn } = require('node:child_process');
+const { HOST } = require('./testHost'); // sync Q-C22-5
 const http = require('node:http');
 const path = require('node:path');
 const { folderAnswer, folderModel } = require('./workspaceFolders');
@@ -40,9 +41,9 @@ async function fakeWorkspace(answer, { folders = SHARED_FOLDERS } = {}) {
     res.writeHead(status, { 'Content-Type': 'application/json', ...(headers || {}) });
     res.end(JSON.stringify(data));
   });
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  await new Promise((resolve) => server.listen(0, HOST, resolve));
   return {
-    url: `http://127.0.0.1:${server.address().port}`,
+    url: `http://${HOST}:${server.address().port}`,
     calls,
     model,
     close: () => new Promise((resolve) => { server.close(resolve); server.closeAllConnections?.(); }),
@@ -72,7 +73,7 @@ async function startInspire(env, { readyMs = 90000, command = [process.execPath,
   for (;;) {
     if (child.exitCode !== null) throw new Error(`server.js exited with ${child.exitCode}: ${output.slice(-3000)}`);
     const listening = output.match(LISTENING);
-    if (listening) url = `http://127.0.0.1:${listening[1]}`;
+    if (listening) url = `http://${HOST}:${listening[1]}`;
     // Ready means the router answers JSON, not only that the port is open: /api/defaults is a JSON route, so an HTML answer (the SPA fallback
     // or an error page) keeps the harness waiting; a JSON 401 (SEC-14: a server with no App credential refuses it) still means the router is up instead of racing the first test request.
     const ready = url ? await Promise.all([fetch(`${url}/api/health`, { signal: AbortSignal.timeout(5000) }).then((resp) => resp.ok, () => false),

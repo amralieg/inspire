@@ -1,4 +1,5 @@
 const { EventEmitter } = require('node:events');
+const { HOST } = require('./testHost'); // sync Q-C22-5
 const http = require('node:http');
 const { appShellFiles, appShellPayload, bundledAppShellText } = require('../../lib/appShell');
 
@@ -51,14 +52,14 @@ async function fakeWarehouse() {
       res.end(JSON.stringify({ message: `the fake workspace has no ${req.method} ${req.url}` }));
     });
   });
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  return { calls, url: `http://127.0.0.1:${server.address().port}`, close: () => new Promise((resolve) => server.close(resolve)) };
+  await new Promise((resolve) => server.listen(0, HOST, resolve));
+  return { calls, url: `http://${HOST}:${server.address().port}`, close: () => new Promise((resolve) => server.close(resolve)) };
 }
 
 function fakePageChild(port) {
   const child = new EventEmitter();
   child.stderr = new EventEmitter();
-  if (port != null) setImmediate(() => child.stderr.emit('data', `INFO:     Uvicorn running on http://127.0.0.1:${port} (Press CTRL+C to quit)\n`));
+  if (port != null) setImmediate(() => child.stderr.emit('data', `INFO:     Uvicorn running on http://${HOST}:${port} (Press CTRL+C to quit)\n`));
   child.kills = [];
   child.exitCode = null;
   child.signalCode = null;

@@ -1,4 +1,5 @@
 const test = require('node:test');
+const { HOST } = require('./support/testHost'); // sync Q-C22-5
 const assert = require('node:assert/strict');
 const { fileNames } = require('./support/sourceFiles');
 
@@ -317,8 +318,8 @@ test('the tag value limit follows the cloud the workspace reports in its discove
     }
     res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ cloud: served }));
   });
-  await new Promise((resolve) => discovery.listen(0, '127.0.0.1', resolve));
-  const host = `http://127.0.0.1:${discovery.address().port}`;
+  await new Promise((resolve) => discovery.listen(0, HOST, resolve));
+  const host = `http://${HOST}:${discovery.address().port}`;
   const useCaseIds = Array.from({ length: 20 }, (_, i) => `N${String(i + 1).padStart(2, '0')}-U01`);
   const launch = () => inspireJobTags({ runType: 'implement', params: { '14_session_id': '42' }, businessName: 'b'.repeat(90), notebookFilename: 'n'.repeat(90), useCaseIds });
   try {

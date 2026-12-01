@@ -1,4 +1,5 @@
 const http = require('node:http');
+const { HOST } = require('./testHost'); // sync Q-C22-5
 const { folderAnswer, folderModel } = require('./workspaceFolders');
 const { BELOW_BAR_ELITE_STATUSES, HIGH_PRIORITY_SQL, MEETS_BAR_SQL } = require('../../lib/reviewFigures');
 const { rowsMatching } = require('./sqlRule');
@@ -425,7 +426,7 @@ function startServer() {
   global.fetch = stubFetch;
   for (const level of ['log', 'info', 'warn', 'error']) console[level] = (...args) => { state.logs.push(args.map(String).join(' ')); };
   const { app } = require('../../server');
-  started = new Promise((resolve) => { const s = http.createServer(app).listen(0, '127.0.0.1', () => resolve({ server: s, port: s.address().port })); });
+  started = new Promise((resolve) => { const s = http.createServer(app).listen(0, HOST, () => resolve({ server: s, port: s.address().port })); });
   return started;
 }
 
@@ -440,7 +441,7 @@ async function request(method, path, { person = 'nonowner@example.com', body, he
   }
   const payload = body === undefined ? undefined : JSON.stringify(body);
   return new Promise((resolve, reject) => {
-    const req = http.request({ host: '127.0.0.1', port, method, path, headers: payload ? { ...sent, 'content-length': Buffer.byteLength(payload) } : sent }, (res) => {
+    const req = http.request({ host: HOST, port, method, path, headers: payload ? { ...sent, 'content-length': Buffer.byteLength(payload) } : sent }, (res) => {
       let text = '';
       res.setEncoding('utf8');
       res.on('data', (chunk) => { text += chunk; });

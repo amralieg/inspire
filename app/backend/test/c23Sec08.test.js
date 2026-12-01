@@ -1,4 +1,5 @@
 const test = require('node:test');
+const { HOST } = require('./support/testHost'); // sync Q-C22-5
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -27,7 +28,7 @@ async function serve(sources) {
   const { files } = shellFolder(ROOT, { settings: { sources } });
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'c23-sec08-'));
   const up = http.createServer((_req, res) => res.end('ok'));
-  await new Promise((r) => up.listen(0, '127.0.0.1', r));
+  await new Promise((r) => up.listen(0, HOST, r));
   const checks = [];
   const hosted = H.createHostedRun({
     spawn: () => fakePageChild(up.address().port), pickPython: async () => '/opt/venv/bin/python3', tmpRoot: tmp, env: { PATH: '/usr/bin' },
@@ -37,8 +38,8 @@ async function serve(sources) {
   hosted.useSessionCheck(async (_req, sessionId, scope) => { checks.push({ sessionId, scope }); return null; });
   const app = express();
   app.all('/run/:id/{*rest}', hosted.proxy);
-  const server = await new Promise((r) => { const s = app.listen(0, '127.0.0.1', () => r(s)); });
-  return { checks, base: `http://127.0.0.1:${server.address().port}`, close: async () => { server.close(); up.close(); hosted.stopAll(); } };
+  const server = await new Promise((r) => { const s = app.listen(0, HOST, () => r(s)); });
+  return { checks, base: `http://${HOST}:${server.address().port}`, close: async () => { server.close(); up.close(); hosted.stopAll(); } };
 }
 
 // SEC-08: the viewer gate is told the tables the page itself reads (its `sources` setting), not only the session id.

@@ -1,4 +1,5 @@
 const test = require('node:test');
+const { HOST } = require('./support/testHost'); // sync Q-C22-5
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const express = require('express');
@@ -28,8 +29,8 @@ async function startApp(overrides = {}) {
   let ran = 0;
   app.get('/api/run/:runId', (_req, res) => { ran += 1; res.json({ ok: true }); });
   app.post('/api/run/:runId/again', (_req, res) => { ran += 1; res.json({ ok: true }); });
-  const server = await new Promise((resolve) => { const s = http.createServer(app).listen(0, '127.0.0.1', () => resolve(s)); });
-  const base = `http://127.0.0.1:${server.address().port}`;
+  const server = await new Promise((resolve) => { const s = http.createServer(app).listen(0, HOST, () => resolve(s)); });
+  const base = `http://${HOST}:${server.address().port}`;
   const get = async (p) => { const r = await realFetch(`${base}${p}`); return { status: r.status, data: await r.json() }; };
   const post = async (p) => { const r = await realFetch(`${base}${p}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); return { status: r.status, data: await r.json() }; };
   return { guard, get, post, ran: () => ran, stop: () => new Promise((resolve) => server.close(resolve)) };
