@@ -41,6 +41,16 @@ const init = (page) => page.addInitScript(() => {
   window.__launchCalls = [];
   window.__INSPIRE_RUN_PLAN_CLIENT__ = { launchPlan: async (runs, options) => { window.__launchCalls.push({ runs, options }); return { runs: [{ session_id: '7', run_id: '99' }] }; } };
 });
+// REQ-606: Start takes the path and the business name; Next opens Data, where the find|choose segmented choice sits.
+const toChoose = async (dialog) => {
+  await dialog.locator('[data-wiz-path="discover"]').click();
+  await dialog.getByPlaceholder(BUSINESS).fill('Example Co');
+  await next(dialog).click();
+  const data = dialog.locator('[data-wiz-step="data"]');
+  await data.waitFor({ timeout: 15000 });
+  await data.locator('[data-wiz-kind="choose"]').click();
+  return data;
+};
 const toLinks = async (dialog) => {
   await until(async () => !(await next(dialog).isDisabled()), 'Next on after the picks', 15000);
   await next(dialog).click();
@@ -72,12 +82,7 @@ for (const [pickName, pick] of Object.entries(PICKS)) test(`REQ-584: ${pickName}
     await page.locator('[data-start-new]').first().click();
     const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
     await dialog.waitFor({ timeout: 15000 });
-    await dialog.locator('[data-wiz-path="discover"]').click();
-    await next(dialog).click();
-    await dialog.locator('[data-wiz-kind="choose"]').click();
-    await next(dialog).click();
-    const data = dialog.locator('[data-wiz-step="data"]');
-    await data.getByPlaceholder(BUSINESS).fill('Example Co'); // REQ-600: the name sits on the data step
+    const data = await toChoose(dialog); // REQ-606: the name sits on Start, the choose|find choice on Data
     await data.getByRole('button', { name: 'Expand main', exact: true }).click();
     await data.getByRole('button', { name: 'Expand main.s', exact: true }).click();
     await pick(data);
@@ -114,7 +119,7 @@ for (const [pickName, pick] of Object.entries(PICKS)) test(`REQ-584: ${pickName}
     assert.equal(await joins.locator('[data-wiz-link][data-link-from="main.s.refunds.customer_id"][data-link-to="main.s.orders.customer_id"]').count(), 1, 'the list names the join added');
     assert.match(await joins.innerText(), /Removed \(1\)/);
 
-    for (let i = 0; i < 3; i += 1) await next(dialog).click(); // Domains, Runs, Advanced
+    for (let i = 0; i < 2; i += 1) { await until(async () => !(await next(dialog).isDisabled()), 'Next on', 20000); await next(dialog).click(); } // Domains, Review & start
     await dialog.locator('[data-wiz-start]').click();
     await until(async () => (await page.evaluate(() => window.__launchCalls.length)) === 1, 'one run was sent', 20000);
     const sent = (await page.evaluate(() => window.__launchCalls[0])).options.joins; // REQ-600: launchPlan carries the joins
@@ -143,12 +148,7 @@ test('RC0-1-04: the Links step says join suggestions are still loading, then sho
     await page.locator('[data-start-new]').first().click();
     const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
     await dialog.waitFor({ timeout: 15000 });
-    await dialog.locator('[data-wiz-path="discover"]').click();
-    await next(dialog).click();
-    await dialog.locator('[data-wiz-kind="choose"]').click();
-    await next(dialog).click();
-    const data = dialog.locator('[data-wiz-step="data"]');
-    await data.getByPlaceholder(BUSINESS).fill('Example Co'); // REQ-600: the name sits on the data step
+    const data = await toChoose(dialog); // REQ-606: the name sits on Start, the choose|find choice on Data
     await data.getByRole('button', { name: 'Expand main', exact: true }).click();
     await data.getByRole('button', { name: 'Expand main.s', exact: true }).click();
     for (const t of ['orders', 'customers', 'refunds']) await data.getByRole('checkbox', { name: `main.s.${t}`, exact: true }).check();
@@ -176,11 +176,7 @@ test('RC0-1-03: while /api/catalogs is slow the picker shows a Loading catalogs 
     await page.locator('[data-start-new]').first().click();
     const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
     await dialog.waitFor({ timeout: 15000 });
-    await dialog.locator('[data-wiz-path="discover"]').click();
-    await next(dialog).click();
-    await dialog.locator('[data-wiz-kind="choose"]').click();
-    await next(dialog).click();
-    await dialog.locator('[data-wiz-step="data"]').getByPlaceholder(BUSINESS).fill('Example Co'); // REQ-600: the name sits on the data step
+    await toChoose(dialog); // REQ-606: the name sits on Start, the choose|find choice on Data
     const note = dialog.locator('[data-wiz-step="data"]').getByText(/Loading (your )?catalogs/); // the grid's own note (the old picker's carried data-catalogs-loading)
     await note.waitFor({ timeout: 15000 });
     assert.match(await note.innerText(), /Loading (your )?catalogs/);
@@ -191,23 +187,18 @@ test('RC0-1-03: while /api/catalogs is slow the picker shows a Loading catalogs 
   } finally { release(); await ui.close(); }
 });
 
-// RC3-W2b-05 / RC3-W2b-04 (walk defects): the Links step says why no joins are suggested, and the Data step side card counts a catalog the scope counts do not list.
-async function toData(mount) {
+// RC3-W2b-05 / RC3-W2b-04 (walk defects): the Links step says why no joins are suggested, and the Data step selection bar counts a catalog the scope counts do not list.
+async function openData(mount) {
   const ui = await openUi('choose', STATE, '', { mount: withPlan(mount) });
   await ui.page.locator('[data-start-new]').first().click();
   const dialog = ui.page.getByRole('dialog', { name: WIZ_TITLE });
   await dialog.waitFor({ timeout: 15000 });
-  await dialog.locator('[data-wiz-path="discover"]').click();
-  await next(dialog).click();
-  await dialog.locator('[data-wiz-kind="choose"]').click();
-  await next(dialog).click();
-  await dialog.locator('[data-wiz-step="data"]').getByPlaceholder(BUSINESS).fill('Example Co'); // REQ-600: the name sits on the data step
-  return { ui, dialog, data: dialog.locator('[data-wiz-step="data"]') };
+  return { ui, dialog, data: await toChoose(dialog) };
 }
 
 test('RC3-W2b-05: when the App cannot read the picked tables the joins panel says so in one sentence, not only "No joins suggested"', async () => {
   const mount = (app) => app.post('/api/relationships', (req, res) => res.json({ suggestions: [], labels: {}, metric_views: [], unreadable: Object.keys(COLUMNS) }));
-  const { ui, dialog, data } = await toData(mount);
+  const { ui, dialog, data } = await openData(mount);
   try {
     await data.getByRole('button', { name: 'Expand main', exact: true }).click();
     await data.getByRole('button', { name: 'Expand main.s', exact: true }).click();
@@ -219,14 +210,14 @@ test('RC3-W2b-05: when the App cannot read the picked tables the joins panel say
   } finally { await ui.close(); }
 });
 
-test('RC3-W2b-04: the Review Data row shows the table count of a ticked catalog the scope counts do not list', async () => {
+test('RC3-W2b-04: the Data step selection bar shows the table count of a ticked catalog the scope counts do not list', async () => {
   const mount = (app) => app.get('/api/inspire/scope/counts', (req, res) => res.json({ catalogs: [] }));
-  const { ui, dialog, data } = await toData(mount);
+  const { ui, dialog, data } = await openData(mount);
   try {
     await data.getByRole('checkbox', { name: 'main', exact: true }).check();
     await until(async () => !(await next(dialog).isDisabled()), 'Next on', 15000);
-    // REQ-600: no Review step; the Data step's side card is where the ticked catalog and its count show
-    const side = dialog.locator('[data-wiz-side]');
-    await until(async () => /1 catalog/.test(await side.innerText()) && /holds 3 tables/.test(await side.innerText()), 'the side card shows the ticked catalog and "holds 3 tables"', 15000);
+    // REQ-606: no side card; the Data step's selection bar shows the ticked catalog and its count
+    const bar = dialog.locator('[data-wiz-selection-counts]');
+    await until(async () => /1 catalog/.test(await bar.innerText()) && /3 tables/.test(await bar.innerText()), 'the selection bar shows the ticked catalog and "3 tables"', 15000);
   } finally { await ui.close(); }
 });

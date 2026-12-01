@@ -13,7 +13,8 @@ const BUSINESS = 'e.g. Contoso, Acme Corp, Retail Division';
 const errors = (ui) => ui.pageErrors.filter((line) => !/status of 40[13]/.test(line));
 const draftOf = async (page) => JSON.parse(await page.locator('output[aria-label="Wizard draft"]').innerText());
 const ready = (page) => page.locator('output[aria-label="Step ready"]').innerText();
-const DRAFT = { path: 'match', businessName: '', useCases: [] };
+// REQ-606: the business name is asked on Start (Next waits for it), so the draft that reaches this step already holds it.
+const DRAFT = { path: 'match', businessName: 'Example Co', useCases: [] };
 const open = (state = {}, extra = {}) => openUi('wizStep', state, '&step=usecases', { ...extra, init: (page) => page.addInitScript((d) => { window.__WIZ_DRAFT__ = d; }, DRAFT) });
 
 test('REQ-578: pasted use cases are numbered from 1, the text after a colon is the description, and Next needs a business and one use case (must-fail on the base)', async () => {
@@ -26,9 +27,8 @@ test('REQ-578: pasted use cases are numbered from 1, the text after a colon is t
     const box = step.getByRole('textbox', { name: 'Your use cases' });
     await box.fill('Forecast weekly demand: Predict units per store and week\n\n  Reduce customer churn  \nPlan staff rosters: Match staff to expected visits\n');
     await step.getByText('3 use cases read').waitFor({ timeout: 5000 });
-    assert.equal(await ready(page), 'no', 'not ready without a business name');
-    await step.getByPlaceholder(BUSINESS).fill('Example Co');
-    await until(async () => (await ready(page)) === 'yes', 'ready with a business and use cases');
+    assert.equal(await step.getByPlaceholder(BUSINESS).count(), 0, 'REQ-606: the business field is on Start only, not on this step');
+    await until(async () => (await ready(page)) === 'yes', 'ready with a business (from Start) and use cases');
     const draft = await draftOf(page);
     assert.equal(draft.businessName, 'Example Co');
     assert.equal(draft.useCaseSource, 'paste');
@@ -48,7 +48,6 @@ test(`REQ-578: more than ${MATCH_INPUT_MAX} use cases are cut to ${MATCH_INPUT_M
   const { page } = ui;
   try {
     const step = page.locator('[data-wiz-step="usecases"]');
-    await step.getByPlaceholder(BUSINESS).fill('Example Co');
     await step.getByRole('textbox', { name: 'Your use cases' }).fill(Array.from({ length: MATCH_INPUT_MAX + 5 }, (_, i) => `Use case ${i + 1}`).join('\n'));
     await step.getByText(`${MATCH_INPUT_MAX} use cases read`).waitFor({ timeout: 5000 });
     assert.match(await step.innerText(), new RegExp(`only the first ${MATCH_INPUT_MAX}`, 'i'));
@@ -104,7 +103,7 @@ test('REQ-578: use cases can be copied from a previous run (must-fail on the bas
     assert.equal(draft.useCaseSource, 'run');
     assert.deepEqual(draft.useCases.map((u) => [u.input_no, u.name, u.description]),
       [[1, 'Plan rosters', 'Plan staff rosters from expected visits'], [2, 'Price promotions', 'Set promotion prices from past uplift']], 'GET /api/inspire/usecases of that run: Name and statement');
-    assert.equal(draft.businessName, 'Delta Run', 'the run business fills an empty business name');
+    assert.equal(draft.businessName, 'Example Co', 'REQ-606: the business named on Start stays; copying a run does not replace it');
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });
