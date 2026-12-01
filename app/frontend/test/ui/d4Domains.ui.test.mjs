@@ -168,3 +168,17 @@ test('T-604-01: 9,000 tables stream in chunks with progress, a retried and a ski
     assert.deepEqual(errors(ui).filter((line) => !/status of 502/.test(line)), [], 'only the three deliberate 502s');
   } finally { await ui.close(); }
 });
+
+// REQ-602 / T-602-01 (c19_602): a catalog small enough for one chunk (the usual case) still shows the shared progress bar with done of
+// total while the domains are proposed; no wait is a bare line of text.
+test('T-602-01: a one-chunk Domains wait shows a progress bar with done of total (fails on 0b97ccde9)', async () => {
+  const ui = await open((app) => app.post(ROUTE, () => {}));
+  try {
+    const step = ui.page.locator('[data-wiz-step="domains"]');
+    const bar = step.getByRole('progressbar');
+    await until(async () => (await bar.count()) === 1, 'the one-chunk wait shows a progress bar', 15000);
+    assert.equal(await bar.getAttribute('aria-valuemax'), '1', 'one chunk: the total is 1');
+    assert.equal(await bar.getAttribute('aria-valuenow'), '0', 'none done yet');
+    assert.doesNotMatch(await step.innerText(), /minute/);
+  } finally { await ui.close(); }
+});

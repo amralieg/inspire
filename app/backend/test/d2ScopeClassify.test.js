@@ -184,3 +184,40 @@ test('RC1-W2-05 / T-LBL-02: a catalog the user ticked is never put out as dev, t
     assert.equal(find(unpicked.catalogs, 'sandbox').in, false, 'with no ticked catalogs a dev catalog stays out');
   } finally { delete TABLE_VERDICT.d2; }
 });
+
+// REQ-602 / T-602-01 (c19_602): the Classify wait fills a real bar. classifyScope reports { done, total } as its work finishes (done never
+// goes back, ends equal to total), and POST /api/inspire/scope/classify with a progress_id makes that count readable by the same person
+// at GET /api/inspire/labels/progress?session_id=<progress_id> (the launch labelling counter), ending done of total, state done.
+test('T-602-01: classifyScope reports done of total as it works, ending at total (fails on 0b97ccde9)', async () => {
+  const { classifyScope } = load();
+  const w = world();
+  const seen = [];
+  await classifyScope(w.deps, { budgetMs: 90000, onProgress: (p) => seen.push({ ...p }) });
+  assert.ok(seen.length >= 2, `the count moves at least twice (got ${seen.length})`);
+  const last = seen[seen.length - 1];
+  assert.ok(last.total > 0, 'a total is known');
+  assert.equal(last.done, last.total, 'it ends done of total');
+  for (let i = 1; i < seen.length; i += 1) assert.ok(seen[i].done >= seen[i - 1].done, 'done never goes back');
+  assert.ok(seen.some((p) => p.done > 0 && p.done < last.total), 'an in-between count is reported while it works');
+});
+
+test('T-602-01: POST classify with a progress_id leaves done of total readable at GET /api/inspire/labels/progress (fails on 0b97ccde9)', async () => {
+  S.reset();
+  S.state.sqlHook = (sql) => {
+    if (!/information_schema/i.test(sql)) return null;
+    const rows = rowsFor(sql);
+    const cols = rows.length ? Object.keys(rows[0]) : ['catalog_name'];
+    return S.sqlResult(cols, rows.map((r) => cols.map((c) => r[c])));
+  };
+  S.state.modelReply = (body) => answer((body.messages || []).map((m) => (typeof m.content === 'string' ? m.content : '')).join('\n'));
+  const id = '6020000000000001';
+  const got = await S.request('POST', '/api/inspire/scope/classify', { person: 'l@example.com', body: { warehouse_id: S.APP_WAREHOUSE, progress_id: id } });
+  assert.equal(got.status, 200, got.text);
+  const read = await S.request('GET', `/api/inspire/labels/progress?session_id=${id}`, { person: 'l@example.com' });
+  assert.equal(read.status, 200, read.text);
+  assert.ok(read.data.total > 0, `a total is known: ${read.text}`);
+  assert.equal(read.data.done, read.data.total, read.text);
+  assert.equal(read.data.state, 'done', read.text);
+  const other = await S.request('GET', `/api/inspire/labels/progress?session_id=${id}`, { person: 'someone@example.com' });
+  assert.equal(other.data.total, 0, 'another person reads 0 of 0');
+});

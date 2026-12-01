@@ -94,3 +94,31 @@ test('T-587-UI-05: an added link has source user and 4-part names', async () => 
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });
+
+// REQ-602 / T-602-01 (c19_602): the Links wait shows a progress bar with done of total from the server count (the request carries a
+// progress id, the step polls GET /api/inspire/labels/progress for it), and the bar moves.
+test('T-602-01: while the links are read the Links step shows a progress bar with done of total that moves (fails on 0b97ccde9)', async () => {
+  const bodies = [];
+  const polled = [];
+  let reads = 0;
+  const mountWait = (app) => {
+    app.post('/api/relationships', (req) => { bodies.push(req.body); });
+    app.get('/api/inspire/labels/progress', (req, res) => {
+      polled.push(String(req.query.session_id));
+      reads += 1;
+      res.json({ session_id: String(req.query.session_id), done: Math.min(reads, 2), total: 3, state: 'labelling' });
+    });
+  };
+  const ui = await openUi('wizStep', {}, '&step=links', { mount: mountWait, init: (page) => page.addInitScript((d) => { window.__WIZ_DRAFT__ = d; }, { tables: TABLES }) });
+  try {
+    const step = ui.page.locator('[data-wiz-step="links"]');
+    const bar = step.getByRole('progressbar');
+    await until(async () => (await bar.count()) === 1 && (await bar.getAttribute('aria-valuemax')) === '3', 'the Links wait shows a bar that knows the total (3)', 15000);
+    const first = Number(await bar.getAttribute('aria-valuenow'));
+    await until(async () => Number(await bar.getAttribute('aria-valuenow')) > first, 'the bar moves as the server counts', 15000);
+    assert.match(await step.innerText(), /\d of 3/, 'the count is written beside the bar');
+    assert.doesNotMatch(await step.innerText(), /minute/);
+    assert.ok(bodies[0] && String(bodies[0].progress_id || '').length > 0, 'the links request carries a progress id');
+    assert.ok(polled.includes(String(bodies[0].progress_id)), 'the step polls the progress of that id');
+  } finally { await ui.close(); }
+});
