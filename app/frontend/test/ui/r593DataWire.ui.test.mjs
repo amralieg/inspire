@@ -22,6 +22,13 @@ const init = (page) => page.addInitScript(() => {
 
 const EMPTY = { sessions: [], portfolioRuns: [{ runs: '0', businesses: '0' }], portfolioUseCases: [], portfolioMvps: [] };
 const next = (dialog) => dialog.getByRole('button', { name: 'Next', exact: true });
+// REQ-600: from the Data step, five Next clicks reach Advanced; open it, pick Settings, then More settings holds Data Management.
+const openSettings = async (dialog) => {
+  for (let i = 0; i < 5; i += 1) await next(dialog).click();
+  await dialog.locator('details[data-wiz-advanced] summary').click();
+  await dialog.getByRole('button', { name: 'Settings', exact: true }).click();
+  await dialog.locator('[data-wiz-more-settings]').click();
+};
 const mount = (app) => {
   app.get('/api/catalogs', (_req, res) => res.json({ catalogs: [
     { name: 'alpha', readable: true, inspire_readable: true },
@@ -113,8 +120,7 @@ test('RC5-DIS-08: a catalog pick and a schema pick expand to their tables in Dat
       if (kind === 'schema') { await data.getByRole('button', { name: 'Expand other', exact: true }).click(); }
       await data.getByRole('checkbox', { name: pick, exact: true }).check();
       await until(async () => !(await next(dialog).isDisabled()), 'Next is on once a pick is ticked', 15000);
-      for (let i = 0; i < 6 && !(await dialog.locator('[data-wiz-more-settings]').count()); i += 1) await next(dialog).click();
-      await dialog.locator('[data-wiz-more-settings]').click();
+      await openSettings(dialog); // REQ-600: Classify..Advanced, then the closed Advanced step's Settings tab
       await dialog.getByRole('button', { name: /Data Management \(optional\)/ }).click();
       const dm = dialog.locator('[data-data-management]');
       await dm.waitFor({ timeout: 15000 });
@@ -149,8 +155,7 @@ test('RC6-DIS-01: Review lists the row filters and the use case label, and separ
     await data.getByRole('checkbox', { name: 'main.s.orders', exact: true }).check();
     await data.getByRole('checkbox', { name: 'main.s.returns', exact: true }).check();
     await until(async () => !(await next(dialog).isDisabled()), 'Next is on once tables are ticked', 15000);
-    for (let i = 0; i < 6 && !(await dialog.locator('[data-wiz-more-settings]').count()); i += 1) await next(dialog).click();
-    await dialog.locator('[data-wiz-more-settings]').click();
+    await openSettings(dialog); // REQ-600: Classify..Advanced, then the closed Advanced step's Settings tab
     await dialog.getByRole('button', { name: /Data Management \(optional\)/ }).click();
     await dialog.getByRole('searchbox', { name: 'Search column names' }).fill('brand_name');
     const row = dialog.locator('[data-column-hit="brand_name"][data-scope-row="main.s.orders"]');
