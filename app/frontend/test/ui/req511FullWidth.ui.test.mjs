@@ -106,7 +106,8 @@ for (const width of [1440, 1920]) {
           assert.ok(facts.own >= Math.min(width, 1488) - 48 - 280, `${name}: content is ${facts.own}px, needs at least ${Math.min(width, 1488) - 48 - 280}`);
         } else {
           assert.deepEqual(facts.caps, [], `${name}: no ancestor caps the width`);
-          assert.ok(facts.own >= width - 48 - 280, `${name}: content is ${facts.own}px, needs at least ${width - 48 - 280} (viewport less px-6 and a 280px rail)`);
+          // sync runs#12 6f58045bf: the visible Stop this run button makes the Monitor actions row 339px (+16px gap), so the heading takes the rest of the frame.
+          assert.ok(facts.own >= width - 48 - 355, `${name}: content is ${facts.own}px, needs at least ${width - 48 - 355} (viewport less px-6 and the 355px actions row)`);
         }
         assert.deepEqual(ui.pageErrors, []);
       } finally {

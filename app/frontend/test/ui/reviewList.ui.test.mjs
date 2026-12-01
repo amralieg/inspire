@@ -50,7 +50,8 @@ test('the Review list sorts, searches, clears and expands the way its labels say
     assert.match(text, /1 use case\b/);
 
     await toView(page, 'Use cases');
-    const sort = page.locator('select').filter({ has: page.locator('option', { hasText: 'Sort: Name' }) });
+    // sync runs#29/results#4 254f55cd0: the Sort select is now four icon chips (a radiogroup named Sort); same orders, same labels.
+    const sort = { selectOption: ({ label }) => page.getByRole('radiogroup', { name: 'Sort' }).getByRole('radio', { name: new RegExp(`^${label.replace('Sort: ', '').replace(/ \(.*$/, '')}`) }).click() };
     await sort.selectOption({ label: 'Sort: Name' });
     assert.deepEqual(await shownNames(page), ['Alpha basket', 'Middle stock', 'Twin one', 'Twin two', 'Zeta churn'], 'Sort: Name sorts by name, Best of Best included');
     await sort.selectOption({ label: 'Sort: Domain' });
@@ -205,7 +206,8 @@ test('on a run whose priority is a number, the priority pills, the priority filt
     await pill('High').click();
     assert.deepEqual(await shownNames(page), ['Alpha basket'], 'the High filter shows the High use case and not the 6.0 (must-exclude)');
     await pill('High').click();
-    const sort = page.locator('select').filter({ has: page.locator('option', { hasText: 'Sort: Name' }) });
+    // sync runs#29/results#4 254f55cd0: the Sort select is now four icon chips (a radiogroup named Sort); same orders, same labels.
+    const sort = { selectOption: ({ label }) => page.getByRole('radiogroup', { name: 'Sort' }).getByRole('radio', { name: new RegExp(`^${label.replace('Sort: ', '').replace(/ \(.*$/, '')}`) }).click() };
     await sort.selectOption({ label: 'Sort: Priority tier' });
     assert.deepEqual(await shownNames(page), ['Zeta churn', 'Twin one', 'Alpha basket', 'Middle stock'], 'Sort: Priority tier orders by the tier of each score');
     assert.deepEqual(ui.pageErrors, []);

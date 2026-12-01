@@ -30,9 +30,8 @@ test('the Runs page: number-only all-runs panel, a neutral value box on every ru
   try {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.getByRole('button', { name: 'Get Started', exact: true }).first().click();
-    // REQ-510: the all-runs value panel opens from the page More menu.
-    await page.getByRole('button', { name: 'More', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Value across all runs' }).click();
+    // sync home#1 2f8fc635d: the all-runs value panel opens from a visible header button, not the More menu.
+    await page.getByRole('button', { name: 'Value across all runs', exact: true }).click();
     const panel = page.locator('[data-value-all-panel]');
     await panel.locator('[data-total-amount]').first().waitFor({ timeout: 20000 });
     assert.equal(await panel.locator('table, tr, [data-all-runs-row]').count(), 0, 'REQ-487: no per-run table in the all-runs panel');

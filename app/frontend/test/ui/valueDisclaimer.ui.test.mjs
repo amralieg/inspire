@@ -54,6 +54,10 @@ test('the run value in the Review header, the value across runs and each run car
     const header = results.page.locator('[data-run-header-value]');
     await header.locator('[data-run-value-total]').waitFor({ timeout: 15000 });
     assert.equal(await header.locator('[data-value-disclaimer]').count(), 0, 'the header does not repeat the disclaimer (REQ-576)');
+    // sync REQ-609 edb926ed9: the Review header holds the disclaimer behind its "Why?" toggle (closed by default), and it shows once when opened.
+    assert.equal(await results.page.locator('[data-value-disclaimer]').count(), 0, 'closed: no disclaimer text until Why? is chosen');
+    await header.getByRole('button', { name: 'Why?', exact: true }).click();
+    assert.equal(await results.page.locator('[data-value-disclaimer]').count(), 1, 'opened: it shows once');
     assert.equal((await results.page.locator('[data-value-disclaimer]').innerText()).trim(), FULL, 'the page carries it once at the top');
   } finally {
     await results.close();
@@ -62,9 +66,8 @@ test('the run value in the Review header, the value across runs and each run car
   try {
     await choose.page.getByRole('button', { name: 'Get Started', exact: true }).first().click();
     await choose.page.locator('[data-run="42"]').waitFor({ timeout: 20000 });
-    // REQ-510 L2: the all-runs value panel opens from the Start More menu.
-    await choose.page.getByRole('button', { name: 'More', exact: true }).click();
-    await choose.page.getByRole('menuitem', { name: 'Value across all runs' }).click();
+    // sync home#1 2f8fc635d: the all-runs value panel opens from a visible header button, not the More menu.
+    await choose.page.getByRole('button', { name: 'Value across all runs', exact: true }).click();
     const overall = choose.page.locator('[data-value-overall]');
     await overall.waitFor({ timeout: 20000 });
     // REQ-576: the panel does not repeat the disclaimer; the page carries it once at the top.

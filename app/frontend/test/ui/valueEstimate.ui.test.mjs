@@ -56,16 +56,17 @@ test('the catalog list shows the value line on each card, bold when measured and
   }
 });
 
-test('the Build list tile and the Build header show the same value line', async () => {
+test('the Build header shows the value line once and the Build list tile does not repeat it', async () => {
   const ui = await openUi('implement', { useCase: { ...HARNESS_USE_CASE, ...measured } });
   const { page } = ui;
   try {
     await page.getByRole('heading', { name: 'Build', exact: true }).waitFor();
     const tile = page.getByRole('navigation', { name: 'Use cases' }).getByRole('button').filter({ hasText: 'Predict churn' });
-    await tile.locator('[data-value-estimate="measured"]').waitFor({ timeout: 15000 });
-    assert.equal((await tile.locator('[data-value-estimate]').innerText()).trim(), MEASURED);
+    // sync s5 c1 027de09b3: value once; the Build list tile no longer repeats the estimate line, only the Build header shows it.
+    await page.locator('[data-value-estimate="measured"]').first().waitFor({ timeout: 15000 });
+    assert.equal(await tile.locator('[data-value-estimate]').count(), 0, 'the tile carries no value line');
     const all = await page.locator('[data-value-estimate="measured"]').allInnerTexts();
-    assert.ok(all.length >= 2 && all.every((text) => text.trim() === MEASURED), JSON.stringify(all));
+    assert.ok(all.length === 1 && all.every((text) => text.trim() === MEASURED), JSON.stringify(all));
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();

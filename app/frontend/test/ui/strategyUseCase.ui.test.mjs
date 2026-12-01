@@ -10,6 +10,8 @@ test.after(closeBrowser);
 const list = (page) => page.getByRole('region', { name: 'Use case list' });
 const cards = (page) => list(page).locator('[data-use-case-row]');
 const card = (page, name) => cards(page).filter({ hasText: name });
+// sync results#6 254f55cd0: the Strategy, level, KPI and priority panels start open and their choices are OptionCards (a radiogroup named like the panel).
+const pick = (page, title, name) => page.getByRole('radiogroup', { name: title }).getByRole('radio', { name });
 const panel = (page, title) => page.getByRole('button', { name: new RegExp(`^${title}\\b`) }).first();
 const NAMES = ['Predict churn', 'Score upsell', 'Segment shoppers', 'Price elasticity', 'Forecast stock', 'Spot late suppliers'];
 const shown = async (page) => (await cards(page).allInnerTexts()).map((text) => NAMES.find((n) => text.includes(n))).sort();
@@ -94,21 +96,19 @@ test('the Strategy and Business priorities filters slice the list by goal, by pr
   const { page } = ui;
   try {
     await ready(page);
-    await panel(page, 'Strategy').click();
-    await page.getByRole('button', { name: /^Sell more\b/ }).click();
+    await pick(page, 'Strategy', /^Sell more\b/).click();
     await card(page, 'Predict churn').waitFor({ state: 'detached' });
     assert.deepEqual(await shown(page), ['Score upsell']);
-    await page.getByRole('button', { name: /^Grow\b/ }).click();
+    await pick(page, 'Strategy', /^Grow\b/).click();
     await card(page, 'Predict churn').waitFor();
     assert.deepEqual(await shown(page), ['Predict churn', 'Score upsell']);
-    await page.getByRole('button', { name: new RegExp(`^${V.STRATEGY_NOT_TIED}`) }).click();
+    await pick(page, 'Strategy', new RegExp(`^${V.STRATEGY_NOT_TIED}`)).click();
     await card(page, 'Predict churn').waitFor({ state: 'detached' });
     assert.deepEqual(await shown(page), ['Price elasticity']);
-    await page.getByRole('button', { name: /^All use cases\b/ }).click();
+    await pick(page, 'Strategy', /^All use cases\b/).click();
     await card(page, 'Forecast stock').waitFor();
 
-    await panel(page, 'Business priorities').click();
-    await page.getByRole('button', { name: /^Cut churn\b/ }).click();
+    await pick(page, 'Business priorities', /^Cut churn\b/).click();
     await card(page, 'Score upsell').waitFor({ state: 'detached' });
     assert.deepEqual(await shown(page), ['Predict churn']);
     assert.deepEqual(ui.pageErrors, []);
@@ -180,25 +180,26 @@ test('with the user own level names, each card and detail names the entry at eve
     await closeReader(page);
 
     await panel(page, 'Theme').click();
-    await page.getByRole('button', { name: /^Run lean\b/ }).click();
+    await pick(page, 'Theme', /^Run lean\b/).click();
     await card(page, 'Predict churn').waitFor({ state: 'detached' });
     assert.deepEqual(await shown(page), ['Forecast stock']);
-    await page.getByRole('button', { name: /^Grow\b/ }).click();
+    await pick(page, 'Theme', /^Grow\b/).click();
     await card(page, 'Predict churn').waitFor();
     assert.deepEqual(await shown(page), ['Predict churn', 'Score upsell']);
 
     await panel(page, 'Ambition').click();
+    // Ambition lists more than six choices (with Not tied), so it stays a button list; toggling the picked one clears it.
     await page.getByRole('button', { name: /^Sell more\b/ }).click();
     await card(page, 'Predict churn').waitFor({ state: 'detached' });
     assert.deepEqual(await shown(page), ['Score upsell']);
     await page.getByRole('button', { name: /^Sell more\b/ }).click();
-    await page.getByRole('button', { name: /^Grow\b/ }).click();
+    await pick(page, 'Theme', /^All use cases\b/).click();
     await card(page, 'Forecast stock').waitFor();
 
     await panel(page, 'KPIs').click();
-    const kpiButtons = await page.getByRole('button', { name: /^(Churn rate|Save rate|Basket size)\b/ }).allInnerTexts();
+    const kpiButtons = await pick(page, 'KPIs', /^(Churn rate|Save rate|Basket size)\b/).allInnerTexts();
     assert.deepEqual(kpiButtons.map((t) => t.split('\n')[0].trim()), ['Churn rate', 'Basket size', 'Save rate'], 'your KPIs first, then proposed ones');
-    await page.getByRole('button', { name: /^Churn rate\b/ }).click();
+    await pick(page, 'KPIs', /^Churn rate\b/).click();
     await card(page, 'Score upsell').waitFor({ state: 'detached' });
     assert.deepEqual(await shown(page), ['Forecast stock', 'Predict churn'], 'a KPI name matches whatever its case');
     assert.deepEqual(ui.pageErrors, []);
@@ -251,12 +252,12 @@ test('a three-level strategy gets one filter per level the user named, the one n
     }
     assert.equal(await page.getByRole('button', { name: /^Strategy\b/ }).count(), 0, 'no single Strategy tree next to the level filters');
     await panel(page, 'Objective').click();
-    await page.getByRole('button', { name: /^Win repeat buyers\b/ }).waitFor();
+    await pick(page, 'Objective', /^Win repeat buyers\b/).waitFor();
     await panel(page, 'Pillar').click();
-    await page.getByRole('button', { name: /^Grow\b/ }).click();
+    await pick(page, 'Pillar', /^Grow\b/).click();
     await card(page, 'Predict churn').waitFor();
     assert.deepEqual(await shown(page), ['Predict churn', 'Score upsell']);
-    await page.getByRole('button', { name: /^All use cases\b/ }).first().click();
+    await pick(page, 'Pillar', /^All\b/).click();
     await card(page, 'Forecast stock').waitFor();
     assert.deepEqual(ui.pageErrors, []);
   } finally {
