@@ -36,13 +36,14 @@ test('the Runs page: number-only all-runs panel, a neutral value box on every ru
     const panel = page.locator('[data-value-all-panel]');
     await panel.locator('[data-total-amount]').first().waitFor({ timeout: 20000 });
     assert.equal(await panel.locator('table, tr, [data-all-runs-row]').count(), 0, 'REQ-487: no per-run table in the all-runs panel');
-    for (const [sid, want] of [['42', '$3.1M'], ['50', '$25M'], ['51', 'Not calculated']]) {
+    for (const [sid, want] of [['42', '$3.1M'], ['50', '$25M']]) {
       const box = page.locator(`[data-run="${sid}"] [data-run-value-box]`);
       await box.waitFor({ timeout: 20000 });
       assert.ok((await text(box)).includes(want), `REQ-488: run ${sid} box shows ${want}, got "${await text(box)}"`);
       // REQ-576 (supersedes the REQ-488 red-themed box): a neutral card with a thin border token, never a red fill or border.
       assert.ok(/border-border/.test(await box.getAttribute('class')) && !/db-red|primary-solid/.test(await box.getAttribute('class')), 'REQ-576: neutral border');
     }
+    assert.ok((await text(page.locator('[data-run="51"] [data-run-value]'))).includes('Not calculated'), 'home#9: run 51 says Not calculated'); // c21 ui6
     assert.ok(!/Value of this run/i.test(await page.locator('body').innerText()), 'REQ-489: "Value of this run" appears nowhere');
     assert.equal(await page.locator('[aria-label="Value of this run"]').count(), 0);
     const disclaimers = page.locator('[data-value-disclaimer]');

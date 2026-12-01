@@ -57,9 +57,9 @@ function RoiCard({ roi }) {
     <div aria-label="Expected ROI" role="group" data-run-roi="" className={CARD}>
       <span className={CAP}>Expected ROI · 3 years</span>
       <span className="my-0.5 text-[28px] font-extrabold leading-tight tabular-nums text-text-primary">{has ? `${Math.round(roi.roi * 100).toLocaleString('en-US')}%` : 'No cost yet'}</span>
-      <span className="text-caption text-text-secondary">{has ? `${roi.costed} of ${roi.total} have a cost; ${roi.left_out} left out` : `None of ${roi?.total ?? 0} has a cost to return against`}</span>
+      <span className="text-caption text-text-secondary">{has ? `If you build the ${roi.total} use cases that meet your bar` : `None of ${roi?.total ?? 0} has a cost to return against`}</span>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
-        <span className="text-caption text-text-secondary">Use cases that meet the bar.</span>
+        <span className="text-caption text-text-secondary">{has ? `${roi.costed} of ${roi.total} have a cost; ${roi.left_out} left out.` : 'Use cases that meet the bar.'}</span>
         {has && <Toggle open={open} onClick={() => setOpen(!open)}>See the sums</Toggle>}
       </div>
       {open && has && (

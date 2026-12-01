@@ -26,7 +26,6 @@ import { plural, shown } from '../lib/plural';
 import ImplementStatusBadge from '../components/ImplementStatusBadge';
 import ImplementWizard from './ImplementWizard';
 import { AssetPanel, AssetTile, BuildControls, ConfirmDialog, NotebookPanel } from '../components/ImplementControlTower';
-import MoreMenu from '../components/ui/MoreMenu';
 import UseCaseDrawer from '../components/UseCaseDrawer';
 import TechnicalDetails, { PlainMessage } from '../components/TechnicalDetails';
 import QualityBarChip from '../components/QualityBarChip';
@@ -302,7 +301,6 @@ function Rail({ groups, listLoading, query, assets = [], mvp = '', assetLabels =
                 <h2 className="text-xs font-bold text-text-primary">{group.label}<span className="sr-only"> ({group.items.length})</span></h2>
                 <p className="text-xs text-text-secondary">{look.hint}</p>
               </div>
-              <span className="text-xs font-mono font-semibold text-text-secondary bg-bg-subtle rounded-md px-1.5 py-0.5" aria-hidden>{group.items.length}</span>
             </div>
             <div className="p-1.5 space-y-0.5">
               {group.items.map((item) => {
@@ -340,11 +338,11 @@ function Rail({ groups, listLoading, query, assets = [], mvp = '', assetLabels =
 
 function BuildFilterStrip({ filter, sessionId, onPickRun, onClear }) {
   return (
-    <section aria-label="Filter from Start" data-build-filter={filter.key} className="rounded-xl border border-db-red/30 bg-db-red-50 px-3 py-2.5 space-y-2">
+    <section aria-label="Filter from Start" data-build-filter={filter.key} className="rounded-xl border border-border bg-bg-subtle px-3 py-2.5 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p role="status" className="min-w-0 text-[12px] font-medium text-db-red-fg">{buildFilterText(filter, sessionId)}</p>
+        <p role="status" className="min-w-0 text-[12px] font-medium text-text-primary">{buildFilterText(filter, sessionId)}</p>
         <button type="button" onClick={onClear}
-          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-db-red/30 bg-surface px-2 py-1 text-xs font-semibold text-db-red-fg hover:bg-db-red-50">
+          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border bg-surface px-2 py-1 text-xs font-semibold text-text-primary hover:bg-bg-subtle">
           <XCircle size={14} aria-hidden /> Clear
         </button>
       </div>
@@ -1998,7 +1996,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
           )}
           {/* REQ-545: the More menu sits in the same row as the other actions, its panel is drawn on the page layer, so the rail resizer cannot cover it. */}
           {item.uc && (
-            <div><MoreMenu items={[{ label: 'Use case details', onSelect: () => setDetailsOpen(true) }]} /></div>
+            <Button type="button" size="sm" data-use-case-details="" onClick={() => setDetailsOpen(true)}>Use case details</Button>
           )}
         </div>
         {item.uc && (valuedLine(valueTotal)

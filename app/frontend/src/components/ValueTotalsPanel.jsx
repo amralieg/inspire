@@ -289,10 +289,7 @@ export function RunValueLine({ value, label = 'Business value at stake', classNa
           )}
         </div>
       ) : (
-        <div data-run-value-box="" className="inline-flex min-w-[8rem] flex-col gap-1 rounded-lg border border-dashed border-border bg-surface px-3 py-1.5">
-          <span className="font-semibold uppercase tracking-wide text-text-primary">{label}</span>
-          <RunValueTotal value={value} />
-        </div>
+        <RunValueTotal value={value} />
       )}
       <RunValueKinds value={value} className="mt-1" />
       {totals.length > 0 && <ConsultantSavedBox got={consultantSaved({ use_cases: value?.n ?? Number(value?.n_calculated || 0) + Number(value?.n_estimated || 0), mvps: value?.n_mvps }, consultantPrefs().overrides)} currency={unifiedTotal(totals, value?.currency)?.currency} className="mt-1 ms-2 align-top" />}

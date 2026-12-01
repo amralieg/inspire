@@ -119,7 +119,7 @@ export function scheduleWords(cron) {
 
 function jobRow(entry, spec) {
   const scheduled = Boolean(spec?.schedule?.enabled);
-  const schedule = { label: scheduled ? 'Pause the schedule' : 'Resume the schedule', on: scheduled };
+  const schedule = { label: scheduled ? 'Pause' : 'Resume', on: scheduled };
   const withHoldout = (detail) => [detail, holdoutText(spec)].filter(Boolean).join('. ');
   if (!entry?.ok) {
     const row = unreadable(entry);
@@ -544,7 +544,7 @@ export function assetUninstall(id, latest, live, name = '') {
   const others = Array.isArray(shared?.use_cases) ? shared.use_cases : [];
   const target = String(name || shared?.id || '').trim();
   return {
-    label: others.length && target ? `Remove from ${target}` : 'Uninstall',
+    label: others.length && target ? `Remove from ${target}` : `Uninstall the ${OUTPUT_LABELS[id] || 'asset'}`,
     others,
     target,
     unknown: Boolean(live) && !live.shared,

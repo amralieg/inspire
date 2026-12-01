@@ -21,8 +21,7 @@ const runPane = (page) => page.getByRole('region', { name: 'Run and schedule', e
 const historyPane = (page) => page.getByRole('region', { name: 'History', exact: true });
 const historyToggle = (page) => historyPane(page).getByRole('button', { name: /^History/ });
 async function openUseCaseDetails(page) {
-  await page.locator('[aria-label="Use case"]').getByRole('button', { name: 'More', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Use case details' }).click();
+  await page.getByRole('button', { name: 'Use case details', exact: true }).click(); // home#4
 }
 const focusedName = (page) => page.evaluate(() => document.activeElement?.getAttribute('aria-label') || document.activeElement?.textContent?.trim() || '');
 const VIEW_IDS = ['build', ...TILE_IDS];
@@ -2268,9 +2267,9 @@ test('each output drawer shows its asset live, the App drawer stops the App thro
     assert.equal(made.jobs.length, 0, 'stopping the App starts no Inspire run');
 
     await showView(page, 'dashboard');
-    await assetPanel(page, 'dashboard').getByRole('button', { name: 'Uninstall', exact: true }).click();
+    await assetPanel(page, 'dashboard').getByRole('button', { name: 'Uninstall the Dashboard', exact: true }).click(); // home#5
     const dialog = page.getByRole('dialog', { name: 'Uninstall the Dashboard' });
-    const confirm = dialog.getByRole('button', { name: 'Uninstall', exact: true });
+    const confirm = dialog.getByRole('button', { name: 'Uninstall the Dashboard', exact: true }); // home#5
     assert.equal(await confirm.isDisabled(), true);
     await dialog.getByText('You can add it back from its tile.', { exact: false }).waitFor();
     assert.equal(await dialog.getByText('Edit tab', { exact: false }).count(), 0, 'the dialog points at a button that exists');
@@ -2468,14 +2467,14 @@ test('every asset drawer, Build progress and the Uninstall dialog read at 4.5:1 
       assert.ok(measured >= 60, `${mode}: measured ${measured} text elements across the views`);
       await showView(page, 'dashboard');
       const plain = await lowContrast(page);
-      await dashboard.getByRole('button', { name: 'Uninstall', exact: true }).click();
+      await dashboard.getByRole('button', { name: 'Uninstall the Dashboard', exact: true }).click(); // home#5
       const dialog = page.getByRole('dialog', { name: 'Uninstall the Dashboard' });
       await dialog.getByLabel('Type the use case id to confirm').fill('N01');
       const withDialog = await lowContrast(page);
       assert.ok(withDialog.checked > plain.checked, `${mode}: the dialog was measured`);
       assert.deepEqual(withDialog.low, [], `${mode} Uninstall dialog`);
       await dialog.getByLabel('Type the use case id to confirm').fill('N01-U01');
-      const confirm = dialog.getByRole('button', { name: 'Uninstall', exact: true });
+      const confirm = dialog.getByRole('button', { name: 'Uninstall the Dashboard', exact: true }); // home#5
       assert.equal(await confirm.isEnabled(), true, 'the right id enables the confirm');
       const armed = await lowContrast(page);
       assert.ok(armed.checked > withDialog.checked, `${mode}: the enabled confirm was measured`);

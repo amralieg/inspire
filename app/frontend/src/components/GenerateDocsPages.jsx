@@ -26,7 +26,7 @@ const THEME_ICONS = { light: Sun, dark: Moon };
 const ORIENTATION_ICONS = { landscape: RectangleHorizontal, portrait: RectangleVertical };
 const chip = (on, Icon) => <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${on ? 'bg-primary-solid text-white' : 'bg-bg-subtle text-text-secondary'}`}><Icon size={16} aria-hidden /></span>;
 
-export const TITLES = { lay_pptx: 'PowerPoint layout', lay_pdf: 'PDF layout', lay_docx: 'Word layout', lay_infographic: 'Infographic layout', documents: 'Documents', layout: 'Layout and language', include: 'What to include', style: 'Style and color', columns: 'Excel columns', vibe: 'Vibe your docs', review: 'Review' };
+export const TITLES = { lay_pptx: 'PowerPoint layout', lay_pdf: 'PDF layout', lay_docx: 'Word layout', lay_infographic: 'Infographic layout', documents: 'Documents', layout: 'Layout and language', include: 'What to include', style: 'Style and color', columns: 'Excel columns', vibe: 'Your wording', review: 'Review' };
 
 // The strip above every page and above the progress: the use cases it is for and the steps. `made` ticks every step (the files are being made).
 export function DocsHeader({ names, pages, pageId, made = false }) {
@@ -38,10 +38,10 @@ export function DocsHeader({ names, pages, pageId, made = false }) {
         <Sparkles size={14} className="shrink-0 text-db-red-fg" aria-hidden />
         <span className="min-w-0 truncate" title={names.join(', ')}>{shownNames.join(', ')}{names.length > shownNames.length ? ` and ${names.length - shownNames.length} more` : ''}</span>
       </p>
-      <ol className="mt-2 flex flex-wrap items-center gap-1.5" aria-label="Steps">
+      <ol className="mt-2 flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1" aria-label="Steps">
         {pages.map((p, i) => (
           <li key={p} data-docs-step={p} aria-current={p === pageId ? 'step' : undefined}
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${p === pageId ? 'bg-primary-solid text-white' : i < at || made ? 'bg-db-red-100 text-db-red-fg' : 'bg-bg-subtle text-text-secondary'}`}>
+            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${p === pageId ? 'bg-primary-solid text-white' : i < at || made ? 'bg-db-red-100 text-db-red-fg' : 'bg-bg-subtle text-text-secondary'}`}>
             {(i < at || made) ? <Check size={14} aria-hidden /> : <span aria-hidden>{i + 1}</span>}{TITLES[p]}
           </li>
         ))}
@@ -64,8 +64,8 @@ export function DocumentsPage({ options, set, single = false }) {
             className={`${card(options.layout === v)} inline-flex items-center gap-2 px-4 py-1.5 text-sm font-semibold text-text-primary`}><Icon size={16} aria-hidden />{label}</button>
         ))}
       </div>}
-      {!single && <p className="text-xs text-text-secondary">{each ? 'Each use case gets its own files, and the infographic is made one per use case.' : 'The overall documents are Excel, PDF and PowerPoint. Pick "Each use case" for the infographic.'}</p>}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      {!single && <p className="text-xs text-text-secondary">{each ? 'Each use case gets its own files, and the infographic is made one per use case.' : 'The overall documents are Excel, PDF and PowerPoint. "Each use case" also makes an infographic.'}</p>}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {Object.entries(KIND_INFO).filter(([id]) => offered.includes(id)).map(([id, info]) => {
           const { label, hint, Icon } = info;
           const on = options.kinds.includes(id);

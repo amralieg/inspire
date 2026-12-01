@@ -5,7 +5,7 @@ import { inspireScoreFromUc, nameOfUseCase, scoreOf, trackingIdOf } from '../../
 // No chart palette in index.css, so the domains take a fixed ordered list of semantic tokens, each at least 3:1 on the surface in both themes.
 const COLORS = ['primary', 'info-fg', 'success-fg', 'warning-fg', 'neutral', 'info'].map((t) => `var(--color-${t})`);
 const AXIS = 'var(--color-text-secondary)';
-const W = 900, H = 380, L = 64, R = 24, T = 24, B = 56, FLOOR = 24;
+const W = 900, H = 380, L = 84, R = 24, T = 24, B = 56, FLOOR = 24;
 const PLOT_W = W - L - R, PLOT_H = H - T - B;
 
 function money(amount, currency) {
@@ -59,14 +59,14 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
         <rect x={x(7)} y={T} width={x(10) - x(7)} height={y(maxValue * 0.5) - T} fill="var(--color-success)" fillOpacity="0.08" stroke="var(--color-success)" strokeDasharray="4 4" />
         <text x={x(7) + 8} y={T - 10} fontSize="12" fill="var(--color-success-fg)">Build first</text>
         <line x1={L} x2={W - R} y1={floorY + 10} y2={floorY + 10} stroke="var(--color-border-strong)" strokeDasharray="3 3" />
-        <text x={L - 8} y={floorY + 14} fontSize="12" textAnchor="end" fill={AXIS}>No value</text>
+        <text x={L - 16} y={floorY + 14} fontSize="12" textAnchor="end" fill={AXIS}>No value</text>
         <line x1={L} x2={L} y1={T} y2={H - B} stroke="var(--color-border-strong)" />
         {[0, 2, 4, 6, 8, 10].map((s) => <text key={s} x={x(s)} y={H - B + 32} fontSize="12" textAnchor="middle" fill={AXIS}>{s}</text>)}
         <text x={L + PLOT_W / 2} y={H - 6} fontSize="12" textAnchor="middle" fill={AXIS}>Inspire score</text>
         {maxValue > 0 && [0.5, 1].map((f) => <text key={f} x={L - 8} y={y(maxValue * f) + 4} fontSize="12" textAnchor="end" fill={AXIS}>{money(maxValue * f)}</text>)}
         <text transform={`translate(14 ${T + PLOT_H / 2}) rotate(-90)`} fontSize="12" textAnchor="middle" fill={AXIS}>Yearly value</text>
         {visible.map((p, i) => {
-          const r = p.feas != null ? 6 + (Math.min(10, Math.max(0, p.feas)) / 10) * 8 : 9;
+          const r = p.feas != null ? 12 + (Math.min(10, Math.max(0, p.feas)) / 10) * 6 : 12; // results#15: 24 px hit area at least
           const c = colorOf(p.domain);
           return (
             <circle key={`${p.id || p.no}:${i}`} data-map-point="" data-use-case-no={p.no} data-valued={p.amount != null ? 'true' : 'false'}

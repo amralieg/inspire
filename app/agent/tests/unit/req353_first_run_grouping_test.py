@@ -17,12 +17,12 @@ FIRST_RUN = pd.DataFrame({"paymentMethod": ["visa"] * 4, "amount": [1, 2, 3, 4]}
 
 
 class _Table(FakeSpark):
-    """A fake session whose Launch table has these columns (the probe `SELECT * ... LIMIT 0` reads them)."""
+    """A fake session whose Launch table has these columns (the probe `DESCRIBE TABLE` reads them)."""
 
     def sql(self, statement, *args, **kwargs):
         frame = super().sql(statement, *args, **kwargs)
-        if "LIMIT 0" in statement:
-            frame.columns = ["paymentMethod", "amount", "customer_id"]
+        if "DESCRIBE TABLE" in statement:
+            frame.rows = [{"col_name": name, "data_type": "string", "comment": ""} for name in ["paymentMethod", "amount", "customer_id"]]
         return frame
 
 

@@ -1,12 +1,12 @@
 import { useEffect, useId, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { PORTFOLIO_GROUPS, portfolioCardAction } from '../lib/reviewFigures';
 import { PlainMessage } from './TechnicalDetails';
 
 const STATS_OPEN_KEY = 'inspire_start_stats_open';
 
 const GROUP_COLUMNS = { 5: 'sm:grid-cols-5', 6: 'sm:grid-cols-3 lg:grid-cols-6' };
-const CARD = 'flex h-full w-full min-w-0 flex-col items-start rounded-lg border px-3 py-2 text-start';
+const CARD = 'relative flex h-full w-full min-w-0 flex-col items-start rounded-lg border px-3 py-2 text-start';
 
 export function usePortfolio(apiFetch, inspireDatabase, warehouseId, tick = 0) {
   const [state, setState] = useState({ portfolio: null, error: '' });
@@ -80,9 +80,10 @@ export default function PortfolioCards({ portfolio, error, sessions, active = ''
                           aria-pressed={card.opens === 'runs' ? on : undefined}
                           onClick={() => onCard(card.key)}
                           className={`${CARD} transition-smooth ${
-                            on ? 'border-db-red/50 bg-db-red-50' : 'border-border bg-bg hover:border-db-red/40 hover:bg-db-red-50/40'}`}
+                            on ? 'border-border bg-db-red-50' : 'border-border bg-bg hover:border-db-red/40 hover:bg-db-red-50/40'}`}
                         >
                           <CardFigure card={card} totals={totals} />
+                          <ChevronRight size={14} aria-hidden data-card-chevron="" className="absolute end-2 top-2 text-text-tertiary" />
                         </button>
                       ) : (
                         <div data-portfolio-card={card.key} data-card-off="" title={action.why || undefined} className={`${CARD} border-border bg-bg`}>
