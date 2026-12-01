@@ -3,6 +3,7 @@
 // reads "N in, M out, Overrides: K" and the exclusions go to draft.tree (G2 plan shape). Logic: lib/classifyTree.js.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Database, FolderTree, Table2 } from 'lucide-react';
+import { DATA_CHOOSE, pickedOnly } from '../../lib/startWizard';
 import { evaluateTree, exportExclusions, setNode, totalsLine } from '../../lib/classifyTree';
 import { postOf } from '../../lib/matchClient';
 import BusyNote, { useServerCount } from '../BusyNote';
@@ -21,7 +22,9 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
   // shows them again and asks nothing; the shell reads the tables from them.
   const treeScope = `${warehouseId}\n${scopeKey}`;
   const kept = draft?.treeScope === treeScope && draft.treeResult ? draft : null;
-  const [result, setResult] = useState(kept ? kept.treeResult : null);
+  const [answer, setAnswer] = useState(kept ? kept.treeResult : null);
+  const picks = draft?.dataChoice === DATA_CHOOSE && Array.isArray(draft.chosen) ? draft.chosen : null;
+  const result = useMemo(() => pickedOnly(answer, picks), [answer, picks]);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [progressId, setProgressId] = useState('');
@@ -44,7 +47,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
       asked.current = { key, promise: postOf(settings)('/api/inspire/scope/classify', { warehouse_id: warehouseId, progress_id, ...(scope.length ? { catalogs: scope } : {}) }) };
     }
     asked.current.promise
-      .then((data) => { if (!cancelled) { fromDraft.current = false; setResult(data); setOverrides({}); } })
+      .then((data) => { if (!cancelled) { fromDraft.current = false; setAnswer(data); setOverrides({}); } })
       .catch((err) => { if (!cancelled) setError(err.message || 'The catalogs could not be classified.'); });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -54,7 +57,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
 
   // The draft is written in the same event as the click (never one render later), and once when the classification arrives.
   useEffect(() => {
-    if (result && !fromDraft.current) setDraft({ tree: exportExclusions(result, {}), treeResult: result, treeOverrides: {}, treeScope });
+    if (result && !fromDraft.current) setDraft({ tree: exportExclusions(result, {}), treeResult: answer, treeOverrides: {}, treeScope });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result]);
   useEffect(() => { onReady?.(Boolean(result)); }, [onReady, result]);
@@ -93,7 +96,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
       {error && (
         <div role="alert" className="text-sm text-error-fg">
           <PlainMessage as="span" text={error} />{' '}
-          <button type="button" className="underline" onClick={() => { setResult(null); setAttempt((n) => n + 1); }}>Try again</button>
+          <button type="button" className="underline" onClick={() => { setAnswer(null); setAttempt((n) => n + 1); }}>Try again</button>
         </div>
       )}
       {result && result.partial && <p data-tree-partial className="text-sm text-text-secondary">{result.partial_note || 'Some nodes are not classified yet and are kept.'}</p>}

@@ -229,11 +229,24 @@ test('T-606-07: the footer left shows business, tables and domains after Start a
       const body = m.launches[0];
       assert.equal(body.params['00_business_name'], 'Example Co');
       assert.equal(body.params['15_operation'], 'Discover Use Cases');
+      assert.equal(body.params['03_discovery_type'], 'Standard Discovery', `${kind}: AI Enhanced Discovery is opt-in only (REQ-600, RC11-B1-05)`);
       assert.deepEqual(body.runs.map((r) => r.plan.domain), ['Orders', 'Billing']);
       assert.deepEqual(body.runs.map((r) => r.plan.core_tables), [TABLES.slice(0, 1), TABLES.slice(1)]);
       assert.deepEqual(errors(ui), []);
     } finally { await ui.close(); }
   }
+});
+
+// RC11-B1-01: the footer counts belong to the data choice. Switching to Let me choose after the find path read the tables drops the find counts.
+test('T-606-07: switching the data choice clears the tables and domains the footer counted for the other choice (RC11-B1-01)', async () => {
+  const { ui, dialog } = await openWizard();
+  try {
+    await walk(dialog, { kind: 'find', until: 'tree' });
+    await until(async () => /2 tables/.test(await dialog.locator('[data-wiz-footer-left]').innerText()), 'the footer counts the found tables', 15000);
+    await dialog.getByRole('button', { name: 'Back' }).click();
+    await dialog.locator('[data-wiz-kind="choose"]').click({ timeout: 8000 });
+    await until(async () => !/tables?/.test(await dialog.locator('[data-wiz-footer-left]').innerText().catch(() => '')), 'the footer drops the find counts', 8000);
+  } finally { await ui.close(); }
 });
 
 test('T-606-07 match: the Match launch carries the use cases and the Match operation from Review & start', async () => {
