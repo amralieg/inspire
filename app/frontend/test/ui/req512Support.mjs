@@ -25,10 +25,10 @@ export function mountReview(app) {
   app.get('/api/inspire/value/answers/history', (_req, res) => res.json({ history: [] }));
 }
 
-export async function openReview({ width = 1440, height = 900 } = {}) {
+export async function openReview({ width = 1440, height = 900, mount = null } = {}) {
   // The wizard's context read answers with the stored row of the use case it asked for; without these rows the stub answers one fixed use case.
   const useCases = SCORED.domains.flatMap((d) => d.use_cases).map((u) => ({ id: u.No, use_case: u.Name, name_with_technique: u.Name, primary_table: u['Tables Involved'], tables_involved: u['Tables Involved'] }));
-  const ui = await openUi('results', { ...REVIEW_STATE, useCases, results: SCORED }, '', { mount: mountReview });
+  const ui = await openUi('results', { ...REVIEW_STATE, useCases, results: SCORED }, '', { mount: (app) => { mount?.(app); mountReview(app); } });
   await ui.page.setViewportSize({ width, height });
   const list = ui.page.getByRole('region', { name: 'Use case list' });
   await list.locator('[data-use-case-row]').first().waitFor({ timeout: 15000 });

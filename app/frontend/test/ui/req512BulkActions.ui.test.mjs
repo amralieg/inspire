@@ -47,3 +47,18 @@ test('B2: Build MVP for 2 opens the MVP wizard for the first picked use case and
     assert.deepEqual(r.ui.pageErrors, []);
   } finally { await r.ui.close(); }
 });
+
+test('B3: Calculate value for 2 asks the value calculation for exactly those 2 use cases; with none picked the bar is absent', async () => {
+  const asked = [];
+  const r = await openReview({ mount: (app) => app.post('/api/inspire/value/case-plan', (req, _res, next) => { asked.push(req.body?.use_case_id); next(); }) });
+  try {
+    assert.equal(await r.page.getByRole('toolbar', { name: 'Actions for the selected use cases' }).count(), 0, 'no bar with nothing picked');
+    const { bar } = await pickTwo(r);
+    await r.page.waitForTimeout(500);
+    asked.length = 0;
+    await bar.getByRole('button', { name: /^Calculate value for 2/ }).click();
+    await r.page.waitForTimeout(1500);
+    assert.deepEqual([...new Set(asked)].sort(), PICK, `the calculation was asked for the two picked: ${asked}`);
+    assert.deepEqual(r.ui.pageErrors, []);
+  } finally { await r.ui.close(); }
+});
