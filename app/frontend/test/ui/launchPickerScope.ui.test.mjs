@@ -12,7 +12,7 @@ const STATE = {
 };
 const launchOf = async (page, made) => {
   await idle(page);
-  await page.getByRole('button', { name: 'Get Started' }).click();
+  await page.getByRole('button', { name: 'Start run' }).click();
   await page.locator('[data-launch-run-unsaved]').click();
   await until(() => made.launches.length === 1, 'the launch was sent once');
   return made.launches[0].params;
@@ -35,7 +35,7 @@ test('a schema picked then unpicked leaves nothing in scope: "Nothing picked yet
     assert.equal(await page.getByText(SCOPE_IN).count(), 0, 'no line says anything is in scope');
     await page.getByText('Nothing picked yet', { exact: true }).waitFor({ timeout: 15000 });
     assert.equal(await page.getByText('Selected Metadata', { exact: true }).count(), 0, 'the basket stays hidden with nothing picked');
-    assert.equal(await page.getByRole('button', { name: 'Get Started' }).isDisabled(), true, 'Launch is disabled with nothing picked');
+    assert.equal(await page.getByRole('button', { name: 'Start run' }).isDisabled(), true, 'Launch is disabled with nothing picked');
     await page.locator('[data-launch-block]').waitFor({ timeout: 15000 });
   } finally {
     await ui.close();
@@ -77,7 +77,7 @@ test('a table picked under an opened catalog then unpicked from the basket leave
     await page.getByText('Nothing picked yet', { exact: true }).waitFor({ timeout: 15000 });
     await idle(page);
     assert.equal(await page.getByText(WHOLE_CATALOG).count(), 0, 'the opened catalog is not read whole once its table is unpicked');
-    assert.equal(await page.getByRole('button', { name: 'Get Started' }).isDisabled(), true);
+    assert.equal(await page.getByRole('button', { name: 'Start run' }).isDisabled(), true);
   } finally {
     await ui.close();
   }

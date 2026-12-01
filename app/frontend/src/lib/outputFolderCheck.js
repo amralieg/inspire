@@ -4,7 +4,7 @@ export const OUTPUT_CHECK_DELAY_MS = 500;
 export const OUTPUT_CHECK_URL = '/api/output-folder/check';
 
 const CHECKING = { state: 'checking', text: '', folder: '', checked: '', warnings: [], details: [] };
-const UNCHECKED_TAIL = 'Get Started still works, and the run checks the folder again.';
+const UNCHECKED_TAIL = 'Start run still works, and the run checks the folder again.';
 const lines = (items) => (Array.isArray(items) ? items.filter((item) => item != null).map(String).filter(Boolean) : []);
 
 export function outputCheckRequest(generationPath) {

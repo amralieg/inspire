@@ -13,7 +13,7 @@ async function openLaunch() {
   const ui = await openUi('launch');
   await ui.page.setViewportSize({ width: 1440, height: 900 });
   await ui.page.locator('h1').first().waitFor({ timeout: 20000 });
-  await ui.page.getByRole('button', { name: 'Get Started', exact: true }).waitFor({ timeout: 20000 });
+  await ui.page.getByRole('button', { name: 'Start run', exact: true }).waitFor({ timeout: 20000 });
   await ui.page.waitForTimeout(1500);
   return ui;
 }
@@ -28,7 +28,7 @@ test('Launch: at most 60 words and 12 controls above the fold, and no more than 
     // 12: runs#8 turned the one More menu into two visible header buttons (+1), and the Show-tables checkbox keeps its place.
     assert.ok(f.controls.length <= 12, `Launch controls above the fold ${f.controls.length} > 12 (${describe(f)})`);
     assert.ok(f.primaries.length <= 1, `at most one primary (${describe(f)})`);
-    if (f.primaries.length) assert.deepEqual(f.primaries, ['Get Started'], 'the one primary is Get Started');
+    if (f.primaries.length) assert.deepEqual(f.primaries, ['Start run'], 'the one primary is Start run');
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();

@@ -96,7 +96,7 @@ test('link journey: link two tables, the launch carries it, a reload keeps it, R
     await page.locator(`[data-relationship="${LINK}"]`).waitFor({ timeout: 15000 });
     await page.getByRole('button', { name: `Remove relationship ${LINK}` }).click();
     assert.match(await page.locator('[data-links-empty]').innerText(), /No links yet/);
-    await page.getByRole('button', { name: 'Get Started' }).click();
+    await page.getByRole('button', { name: 'Start run' }).click();
     await page.getByRole('button', { name: 'Run without saving' }).click();
     await until(() => made.launches.length === 1, 'the launch was sent once');
     assert.ok(!made.launches[0].params['18_table_relationships'], 'a removed link is not sent');
@@ -114,7 +114,7 @@ test('link journey: the launch carries the link that was made', async () => {
     await openSection(page);
     await linkAmount(page);
     await page.locator(`[data-relationship="${LINK}"]`).waitFor({ timeout: 5000 });
-    await page.getByRole('button', { name: 'Get Started' }).click();
+    await page.getByRole('button', { name: 'Start run' }).click();
     await page.getByRole('button', { name: 'Run without saving' }).click();
     await until(() => made.launches.length === 1, 'the launch was sent once');
     const sent = made.launches[0].params['18_table_relationships'];

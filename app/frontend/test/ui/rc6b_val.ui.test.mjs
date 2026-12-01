@@ -99,7 +99,7 @@ test('RC6-B-06: the Save profile dialog has a Profile name input prefilled with 
     await page.locator('button[title="orders"]').click();
     await idle(page);
     await waitForLaunchReady(page);
-    await page.getByRole('button', { name: 'Get Started' }).click();
+    await page.getByRole('button', { name: 'Start run' }).click();
     const input = page.getByLabel('Profile name');
     await input.waitFor({ timeout: 10000 });
     assert.equal(await input.inputValue(), 'Draft Corp');

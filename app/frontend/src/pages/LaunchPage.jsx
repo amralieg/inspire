@@ -309,7 +309,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const [quickViewSid, setQuickViewSid] = useState(null);
   const [quickViewCache, setQuickViewCache] = useState({});
   const [quickViewLoading, setQuickViewLoading] = useState(null);
-  /** Experiments list + quick view — collapsed by default to keep Get Started above the fold */
+  /** Experiments list + quick view — collapsed by default to keep Start run above the fold */
   const [experimentsOverviewExpanded, setExperimentsOverviewExpanded] = useState(false);
   // Page More: the past-runs overview and the privacy note stay off the form until picked (REQ-510 L3).
   const [showRecentRuns, setShowRecentRuns] = useState(false);
@@ -1083,7 +1083,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
     if (!live) return '';
     const percent = Number(live.completed_percent) > 0 ? ` (${Math.round(Number(live.completed_percent))}% done)` : '';
     const started = formatWhen(utcDate(live.create_at));
-    return `${runBusiness(live)} already has a run going${percent}${started ? `, started ${started}` : ''}. Get Started starts a second run next to it, and each run keeps its own use cases.`;
+    return `${runBusiness(live)} already has a run going${percent}${started ? `, started ${started}` : ''}. Start run starts a second run next to it, and each run keeps its own use cases.`;
   }, [params['00_business_name'], sessionsList]); // eslint-disable-line react-hooks/exhaustive-deps
   const advancedProblem = !effectiveDb ? 'Set the Inspire Database.'
     : strategyProblems.length ? `Fix the strategy: ${strategyProblems[0]}`
@@ -1202,7 +1202,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                 <p data-launch-profile-note="" role="status" className="mt-2 text-xs text-text-secondary">
                   {sameSettings(draftForm, loadedProfile.spec)
                     ? `This run uses the profile ${loadedProfile.name}.`
-                    : `You changed the profile ${loadedProfile.name}. Get Started asks whether to save these settings.`}
+                    : `You changed the profile ${loadedProfile.name}. Start run asks whether to save these settings.`}
                 </p>
               )}
               {profilesError && <PlainMessage text={profilesError} role="alert" data-launch-profile-error="" className="mt-2 text-xs text-error-fg" />}
@@ -1295,7 +1295,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                 {pickerExpanded && (
                   <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                     {/* Catalogs */}
-                    <div>
+                    <div className="flex flex-col">
                       <div className="flex items-center gap-1.5 mb-2">
                         <span className="text-xs font-semibold text-text-secondary">Catalogs</span>
                         {loadingCatalogs && <Loader2 size={14} className="animate-spin text-text-tertiary" />}
@@ -1357,7 +1357,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                     </div>
 
                     {/* Schemas */}
-                    <div>
+                    <div className="flex flex-col">
                       <div className="flex items-center gap-1.5 mb-2">
                         <span className="text-xs font-semibold text-text-secondary">Schemas</span>
                         {loadingSchemas && <Loader2 size={14} className="animate-spin text-text-tertiary" />}
@@ -1384,7 +1384,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                     </div>
 
                     {/* Tables */}
-                    <div>
+                    <div className="flex flex-col">
                       <div className="flex items-center gap-1.5 mb-2">
                         <span className="text-xs font-semibold text-text-secondary">Tables</span>
                                                 {loadingTables && <Loader2 data-tables-loading="" size={14} className="animate-spin text-text-tertiary" />}
@@ -2160,7 +2160,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
             ) : (
               <>
                 <Play size={16} />
-                Get Started
+                Start run
               </>
             )}
           </Button>
@@ -2276,7 +2276,7 @@ function listSchemaTables(schemaFullName, apiFetch, warehouseId, showEverything 
 
 function PickerList({ items, selected, onToggle, getKey, getLabel, extraOf = () => null, disabledReasonOf = () => '', request = null, onTryAgain, searchValue, onSearch, searchPlaceholder, emptyText }) {
   return (
-    <div className="rounded-lg border border-border bg-bg overflow-hidden flex flex-col min-h-0">
+    <div data-picker-list="" className="rounded-lg border border-border bg-bg overflow-hidden flex flex-col min-h-0 flex-1">
       {(items.length > 0 || searchValue) && (
       <div className="relative shrink-0">
         <Search size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-text-tertiary" />
@@ -2294,7 +2294,7 @@ function PickerList({ items, selected, onToggle, getKey, getLabel, extraOf = () 
           {items.length} item{items.length === 1 ? '' : 's'}
         </p>
       )}
-      <div className="max-h-[min(22rem,55vh)] overflow-y-auto p-1.5 min-h-0">
+      <div className="max-h-[min(22rem,55vh)] flex-1 overflow-y-auto p-1.5 min-h-0">
         {items.length === 0 ? (
           <p className="text-xs text-text-tertiary p-2 text-center">{emptyText}</p>
         ) : (

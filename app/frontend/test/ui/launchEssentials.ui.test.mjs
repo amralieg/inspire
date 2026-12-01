@@ -59,7 +59,7 @@ test('a Get Started that cannot start yet says what is missing next to it, and t
   const ui = await openUi('launch', { catalogs: ['main'], schemas: { main: ['s'] }, tables: { 'main.s': ['orders'] } });
   const { page, pageErrors, made } = ui;
   try {
-    const start = page.getByRole('button', { name: 'Get Started' });
+    const start = page.getByRole('button', { name: 'Start run' });
     const note = page.locator('[data-launch-block]');
     await page.locator('button[title="main"]').waitFor({ timeout: 15000 });
     assert.equal(await start.isDisabled(), true);
@@ -103,7 +103,7 @@ test('Advanced Settings stays closed by default, keeps what was set in it after 
     await page.locator('button[title="main"]').click();
     await page.locator('button[title="s"]').click();
     await page.locator('button[title="orders"]').click();
-    await page.getByRole('button', { name: 'Get Started' }).click();
+    await page.getByRole('button', { name: 'Start run' }).click();
     await page.locator('[data-launch-run-unsaved]').click();
     await until(() => made.launches.length === 1, 'the launch was sent once');
     assert.equal(made.launches[0].params['06_business_domains'], 'Sales, Finance');

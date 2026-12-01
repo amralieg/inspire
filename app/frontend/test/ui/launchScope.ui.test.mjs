@@ -12,7 +12,7 @@ const STATE = {
 };
 const launchOf = async (page, made) => {
   await idle(page);
-  await page.getByRole('button', { name: 'Get Started' }).click();
+  await page.getByRole('button', { name: 'Start run' }).click();
   await page.locator('[data-launch-run-unsaved]').click();
   await until(() => made.launches.length === 1, 'the launch was sent once');
   return made.launches[0].params;
@@ -137,7 +137,7 @@ test('a business with a run still going is told before a second run starts, and 
     assert.equal(await note.count(), 0, 'a finished run of the business raises no note');
     await page.getByPlaceholder(BUSINESS).fill(' acme ');
     await note.waitFor({ timeout: 15000 });
-    assert.match(await note.innerText(), /^Acme already has a run going \(35% done\), started .+\. Get Started starts a second run next to it, and each run keeps its own use cases\.$/);
+    assert.match(await note.innerText(), /^Acme already has a run going \(35% done\), started .+\. Start run starts a second run next to it, and each run keeps its own use cases\.$/);
     assert.doesNotMatch(await note.innerText(), /9001/);
     await page.locator('button[title="main"]').click();
     const params = await launchOf(page, made);

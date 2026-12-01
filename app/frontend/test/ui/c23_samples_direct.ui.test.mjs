@@ -26,8 +26,8 @@ test('a run on samples shows no "Samples cannot measure value" panel and no Copy
     assert.equal(await page.locator('[data-samples-offer]').count(), 0);
     assert.equal(await page.locator('[data-samples-copy]').count(), 0, 'no Copy button');
     assert.equal(await page.getByRole('button', { name: /Copy into/ }).count(), 0);
-    await until(async () => !(await page.getByRole('button', { name: 'Get Started' }).isDisabled()), 'Get Started is ready with no samples choice');
-    await page.getByRole('button', { name: 'Get Started' }).click();
+    await until(async () => !(await page.getByRole('button', { name: 'Start run' }).isDisabled()), 'Get Started is ready with no samples choice');
+    await page.getByRole('button', { name: 'Start run' }).click();
     await page.locator('[data-launch-run-unsaved]').click();
     await until(() => made.launches.length === 1, 'the run was sent once');
     assert.equal(made.launches[0].params['01_uc_metadata'], 'samples.bakehouse.sales_transactions');
