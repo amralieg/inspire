@@ -78,12 +78,12 @@ const TONES = {
 };
 
 const USE_CASES = [
-  { title: 'Predict Customer Churn', priority: 'Ultra High', domain: 'Customer Intelligence', tone: 'red' },
-  { title: 'Detect Fraud Patterns', priority: 'Ultra High', domain: 'Risk & Compliance', tone: 'warning' },
-  { title: 'Forecast Inventory Demand', priority: 'Very High', domain: 'Operations', tone: 'success' },
-  { title: 'Optimize Revenue Leakage', priority: 'Very High', domain: 'Financial Analytics', tone: 'info' },
-  { title: 'Classify Customer Segments', priority: 'High', domain: 'Customer Intelligence', tone: 'red' },
-  { title: 'Predict Equipment Failure', priority: 'High', domain: 'Operations', tone: 'success' },
+  { title: 'Predict Customer Churn', priority: 'Ultra High', tone: 'red' },
+  { title: 'Detect Fraud Patterns', priority: 'Ultra High', tone: 'warning' },
+  { title: 'Forecast Inventory Demand', priority: 'Very High', tone: 'success' },
+  { title: 'Optimize Revenue Leakage', priority: 'Very High', tone: 'info' },
+  { title: 'Classify Customer Segments', priority: 'High', tone: 'red' },
+  { title: 'Predict Equipment Failure', priority: 'High', tone: 'success' },
 ];
 
 const STEP_ICONS = { choose: Rocket, monitor: Activity, results: BarChart3, implement: Wrench, run: PlayCircle };
@@ -520,7 +520,6 @@ function UseCaseCard({ uc, index, visible, palette }) {
       <div className="w-2 h-2 rounded-full shrink-0" style={{ background: TONES[uc.tone].dot }} />
       <div className="flex-1 min-w-0">
         <p className="text-sm font-semibold truncate" style={{ color: palette.text }}>{uc.title}</p>
-        <p className="text-xs" style={{ color: palette.textMuted }}>{uc.domain}</p>
       </div>
       <span className="text-xs font-bold px-2.5 py-1 rounded-full shrink-0" style={{ background: TONES[uc.tone].bg, color: TONES[uc.tone].fg }}>
         {uc.priority}
@@ -549,16 +548,16 @@ const C = {
 
 const START_GLOW = '0 0 0 1px rgba(255,54,33,0.3), 0 4px 12px rgba(255,54,33,0.2), 0 8px 30px rgba(255,54,33,0.15), 0 20px 60px rgba(255,54,33,0.1)';
 
-function LandingActions({ onStart, large = false, className = '', style }) {
-  const size = large ? 'px-10 py-5 text-base' : 'px-8 py-4 text-sm';
+function LandingActions({ onStart, large = false, className = '', style }) { // the one filled button is the hero's; the closing one is a text link (home#14)
+  const size = large ? 'min-h-6 text-base' : 'px-8 py-4 text-sm';
   const icon = large ? 18 : 16;
   return (
     <div role="group" aria-label="Get started" data-landing-actions="" className={`flex flex-wrap items-center gap-3 ${className}`} style={style}>
       <button
         type="button"
         onClick={onStart}
-        className={`group inline-flex items-center gap-2.5 bg-linear-to-r from-primary-solid to-primary-solid-hover text-white font-bold rounded-xl transition-[opacity,transform] duration-300 hover:-translate-y-0.5 ${size}`}
-        style={{ boxShadow: START_GLOW }}
+        className={`group inline-flex items-center gap-2.5 font-bold transition-[opacity,transform] duration-300 ${large ? 'text-db-red-fg underline underline-offset-4' : 'bg-linear-to-r from-primary-solid to-primary-solid-hover text-white rounded-xl hover:-translate-y-0.5'} ${size}`}
+        style={large ? undefined : { boxShadow: START_GLOW }}
       >
         Get Started
         <ArrowRight size={icon} aria-hidden="true" className="group-hover:translate-x-0.5 transition-transform duration-300" />
@@ -631,11 +630,11 @@ export default function LandingPage({ onStart, onOpenSetup, releaseTag = '' }) {
       >
 
         {/* ═══ SECTION 1: Hero ═══ */}
-        <section className="h-screen relative flex items-center justify-center overflow-hidden">
+        <section className="h-screen relative flex items-center justify-center overflow-hidden py-12">
           <FloatingSchemas opacity={0.03} />
           {/* Ambient glow */}
-          <div className={`pointer-events-none absolute inset-0 ${LANDING}`}><div className="absolute top-[-20%] start-[-10%] w-[60%] h-[60%] rounded-full bg-db-red/[0.05] blur-[150px] animate-ambient-float" aria-hidden="true" /></div>
-          <div className={`pointer-events-none absolute inset-0 ${LANDING}`}><div className="absolute bottom-[-10%] end-[10%] w-[40%] h-[40%] rounded-full bg-db-red/[0.03] blur-[120px] animate-ambient-float-delayed" aria-hidden="true" /></div>
+          <div className={`pointer-events-none absolute inset-0 overflow-hidden ${LANDING}`}><div className="absolute top-[-20%] start-[-10%] w-[60%] h-[60%] rounded-full bg-db-red/[0.05] blur-[150px] animate-ambient-float" aria-hidden="true" /></div>
+          <div className={`pointer-events-none absolute inset-0 overflow-hidden ${LANDING}`}><div className="absolute bottom-[-10%] end-[10%] w-[40%] h-[40%] rounded-full bg-db-red/[0.03] blur-[120px] animate-ambient-float-delayed" aria-hidden="true" /></div>
 
           <div className={`relative z-10 ${LANDING} pt-20`}>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
@@ -678,7 +677,7 @@ export default function LandingPage({ onStart, onOpenSetup, releaseTag = '' }) {
                       <button
                         type="button"
                         onClick={onOpenSetup}
-                        className="text-db-red-fg font-medium hover:underline"
+                        className="inline-flex min-h-6 items-center text-db-red-fg font-medium hover:underline"
                       >
                         Workspace setup
                       </button>
@@ -714,7 +713,7 @@ export default function LandingPage({ onStart, onOpenSetup, releaseTag = '' }) {
         </section>
 
         {/* ═══ SECTION 2: Neural Constellation — "Analyze" ═══ */}
-        <section className="h-screen relative flex items-center justify-center overflow-hidden">
+        <section className="h-screen relative flex items-center justify-center overflow-hidden py-12">
           <FloatingSchemas opacity={0.02} />
           <div className="absolute inset-0" style={{ background: `linear-gradient(to bottom, ${C.pageBg}, ${C.pageBg})` }} />
 
@@ -737,23 +736,13 @@ export default function LandingPage({ onStart, onOpenSetup, releaseTag = '' }) {
                 palette={C}
               />
             </div>
-
-            {/* Domain legend */}
-            <div className={`flex justify-center gap-6 mt-6 transition-[opacity,transform] duration-700 ${section >= 1 && progress > 0.3 ? 'opacity-100' : 'opacity-0'}`}>
-              {DOMAIN_NAMES.map((name, i) => (
-                <div key={name} className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full" style={{ background: DOMAIN_COLORS[i] }} />
-                  <span className="text-xs" style={{ color: C.textMuted }}>{name}</span>
-                </div>
-              ))}
-            </div>
           </div>
         </section>
 
         {/* ═══ SECTION 3: How it works ═══ */}
-        <section className="h-screen relative flex items-center justify-center overflow-hidden">
+        <section className="h-screen relative flex items-center justify-center overflow-hidden py-12">
           <div className="absolute inset-0" style={{ background: C.pageBg }} />
-          <div className={`pointer-events-none absolute inset-0 ${LANDING}`}><div className="absolute top-[30%] end-[5%] w-[30%] h-[30%] rounded-full bg-db-red/[0.03] blur-[100px]" aria-hidden="true" /></div>
+          <div className={`pointer-events-none absolute inset-0 overflow-hidden ${LANDING}`}><div className="absolute top-[30%] end-[5%] w-[30%] h-[30%] rounded-full bg-db-red/[0.03] blur-[100px]" aria-hidden="true" /></div>
 
           <div className={`relative z-10 ${LANDING}`}>
             <div className="text-center mb-12">
@@ -794,11 +783,11 @@ export default function LandingPage({ onStart, onOpenSetup, releaseTag = '' }) {
         </section>
 
         {/* ═══ SECTION 4: The Inspire Agent ═══ */}
-        <section className="h-screen relative flex items-center justify-center overflow-hidden">
+        <section className="h-screen relative flex items-center justify-center overflow-hidden py-12">
           <div className="absolute inset-0" style={{ background: C.pageBg }} />
           {/* Subtle blue-ish glow to match the robot's lighting */}
-          <div className={`pointer-events-none absolute inset-0 ${LANDING}`}><div className="absolute top-[20%] start-[30%] w-[40%] h-[50%] rounded-full bg-info/[0.06] blur-[120px]" aria-hidden="true" /></div>
-          <div className={`pointer-events-none absolute inset-0 ${LANDING}`}><div className="absolute bottom-[10%] end-[20%] w-[25%] h-[30%] rounded-full bg-db-red/[0.04] blur-[100px]" aria-hidden="true" /></div>
+          <div className={`pointer-events-none absolute inset-0 overflow-hidden ${LANDING}`}><div className="absolute top-[20%] start-[30%] w-[40%] h-[50%] rounded-full bg-info/[0.06] blur-[120px]" aria-hidden="true" /></div>
+          <div className={`pointer-events-none absolute inset-0 overflow-hidden ${LANDING}`}><div className="absolute bottom-[10%] end-[20%] w-[25%] h-[30%] rounded-full bg-db-red/[0.04] blur-[100px]" aria-hidden="true" /></div>
 
           <div className={`relative z-10 ${LANDING}`}>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
@@ -838,7 +827,7 @@ export default function LandingPage({ onStart, onOpenSetup, releaseTag = '' }) {
         </section>
 
         {/* ═══ SECTION 5: What you get ═══ */}
-        <section className="h-screen relative flex items-center justify-center overflow-hidden">
+        <section className="h-screen relative flex items-center justify-center overflow-hidden py-12">
           <div className="absolute inset-0" style={{ background: C.pageBg }} />
           <FloatingSchemas opacity={0.015} />
 
@@ -864,9 +853,9 @@ export default function LandingPage({ onStart, onOpenSetup, releaseTag = '' }) {
         </section>
 
         {/* ═══ SECTION 6: CTA — "Start" ═══ */}
-        <section className="h-screen relative flex items-center justify-center overflow-hidden">
+        <section className="h-screen relative flex items-center justify-center overflow-hidden py-12">
           <div className="absolute inset-0" style={{ background: C.pageBg }} />
-          <div className={`pointer-events-none absolute inset-0 ${LANDING}`}><div className="absolute top-[40%] start-[40%] w-[30%] h-[30%] rounded-full bg-db-red/[0.06] blur-[120px]" aria-hidden="true" /></div>
+          <div className={`pointer-events-none absolute inset-0 overflow-hidden ${LANDING}`}><div className="absolute top-[40%] start-[40%] w-[30%] h-[30%] rounded-full bg-db-red/[0.06] blur-[120px]" aria-hidden="true" /></div>
 
           <div className="relative z-10 text-center max-w-2xl mx-auto px-6">
             <h2 className={`text-4xl sm:text-5xl lg:text-6xl font-bold tracking-[-0.03em] leading-[1.1] mb-6 transition-[opacity,transform] duration-1000 ${section >= 5 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
@@ -882,7 +871,7 @@ export default function LandingPage({ onStart, onOpenSetup, releaseTag = '' }) {
             <LandingActions
               onStart={onStart}
               large
-              className={`justify-center transition-[opacity,transform] duration-700 ${section >= 5 ? 'opacity-100 scale-100' : 'opacity-0 scale-95'}`}
+              className={`justify-center transition-[opacity,transform] duration-700 ${section >= 5 ? 'opacity-100' : 'opacity-0'}`}
               style={{ transitionDelay: '400ms' }}
             />
 
@@ -896,7 +885,7 @@ export default function LandingPage({ onStart, onOpenSetup, releaseTag = '' }) {
           <footer role="contentinfo" aria-label="About Inspire" data-landing-about=""
             className="absolute bottom-0 inset-x-0 mx-auto max-w-[75ch] z-10 px-6 pb-5 text-center text-xs leading-relaxed" style={{ color: C.textFaint }}>
             Inspire is open source and provided as is. Databricks Support does not cover it: ask questions and request features on the{' '}
-            <a href={INSPIRE_ISSUES_URL} target="_blank" rel="noreferrer" className="underline hover:text-db-red-fg">Inspire GitHub Issues page</a>.
+            <a href={INSPIRE_ISSUES_URL} target="_blank" rel="noreferrer" className="inline-flex min-h-6 items-center underline hover:text-db-red-fg">Inspire GitHub Issues page</a>.
             {releaseTag && <span data-release-tag="" className="block mt-1 font-mono">{releaseTag}</span>}
           </footer>
         </section>
