@@ -33,7 +33,7 @@ const GROUP_BIG = Array.from({ length: 501 }, (_, i) => ({ brand_name: `brand ${
 
 const launchOf = async (page, made) => {
   await idle(page);
-  await page.getByRole('button', { name: 'Get Started' }).click();
+  await page.getByRole('button', { name: 'Start run' }).click();
   await page.locator('[data-launch-run-unsaved]').click();
   await until(() => made.launches.length === 1, 'the launch was sent once');
   return made.launches[0].params;
@@ -149,7 +149,7 @@ test('a row filter that keeps 0 rows blocks Get Started with the reason, and rem
     await page.getByRole('button', { name: 'Add value' }).click();
     await page.getByRole('button', { name: 'Add filter' }).click();
     await until(async () => (await inUseOf(page).innerText()).includes('0 rows match'), 'the table says the filter keeps 0 rows');
-    assert.equal(await page.getByRole('button', { name: 'Get Started' }).isDisabled(), true, 'a 0-row scope blocks the launch');
+    assert.equal(await page.getByRole('button', { name: 'Start run' }).isDisabled(), true, 'a 0-row scope blocks the launch');
     assert.match(await inUseOf(page).locator('[role="alert"]').innerText(), /its row filters keep 0 rows, so Inspire will not run them. Change a filter/);
     await page.getByRole('button', { name: 'Remove row filter on brand_name in orders: is Nobody' }).click();
     await until(async () => (await inUseOf(page).count()) === 0, 'removing the filter leaves no table filter');

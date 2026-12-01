@@ -148,7 +148,7 @@ test('REQ-522: a catalog or table Inspire cannot read is never a run source; the
     assert.equal((await need(page, 'main.s.noapp').innerText()).trim(), 'Inspire needs access');
     await page.locator('button[title="orders"]').click();
     await idle(page);
-    await page.getByRole('button', { name: 'Get Started' }).click();
+    await page.getByRole('button', { name: 'Start run' }).click();
     await page.locator('[data-launch-run-unsaved]').click();
     await until(() => made.launches.length === 1, 'the launch was sent once');
     assert.equal(made.launches[0].params['01_uc_metadata'], 'main.s.orders', 'neither ops (whole) nor main.s.noapp is a run source');
@@ -212,7 +212,7 @@ test('REQ-522 must-keep: when Inspire reads everything you read, the picker and 
     await page.locator('button[title="orders"]').click();
     await idle(page);
     assert.equal(await need(page, 'main').count() + await need(page, 'main.s').count() + await need(page, 'main.s.orders').count(), 0);
-    await page.getByRole('button', { name: 'Get Started' }).click();
+    await page.getByRole('button', { name: 'Start run' }).click();
     await page.locator('[data-launch-run-unsaved]').click();
     await until(() => made.launches.length === 1, 'the launch was sent once');
     assert.equal(made.launches[0].params['01_uc_metadata'], 'main.s.orders');

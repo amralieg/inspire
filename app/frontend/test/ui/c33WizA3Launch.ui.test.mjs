@@ -49,8 +49,8 @@ test('REQ-578: a saved draft that says Generate Use Cases launches as Discover U
     const toggle = page.getByRole('button', { name: /Advanced Settings/ });
     if (await toggle.count()) await toggle.click();
     assert.equal(await page.getByText('Operation', { exact: true }).count(), 0, 'no Operation label');
-    await until(async () => !(await page.getByRole('button', { name: 'Get Started' }).isDisabled()), 'Get Started is ready', 15000);
-    await page.getByRole('button', { name: 'Get Started' }).click();
+    await until(async () => !(await page.getByRole('button', { name: 'Start run' }).isDisabled()), 'Get Started is ready', 15000);
+    await page.getByRole('button', { name: 'Start run' }).click();
     await page.locator('[data-launch-run-unsaved]').click();
     await until(() => made.launches.length === 1, 'the run was sent once', 15000);
     assert.equal(made.launches[0].params['15_operation'], 'Discover Use Cases');

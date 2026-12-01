@@ -26,12 +26,12 @@ async function openLaunch(checkPermissions) {
   await page.locator('button[title="s"]').click();
   await page.locator('button[title="orders"]').click();
   await idle(page);
-  await until(async () => !(await page.getByRole('button', { name: 'Get Started' }).isDisabled()), 'Get Started opens');
+  await until(async () => !(await page.getByRole('button', { name: 'Start run' }).isDisabled()), 'Get Started opens');
   return { ui, page, made };
 }
 
 async function openDialog(page) {
-  await page.getByRole('button', { name: 'Get Started' }).click();
+  await page.getByRole('button', { name: 'Start run' }).click();
   await page.locator('[data-launch-run-unsaved]').click();
   const dialog = page.locator('[data-permission-dialog=""]');
   await dialog.waitFor({ timeout: 15000 });

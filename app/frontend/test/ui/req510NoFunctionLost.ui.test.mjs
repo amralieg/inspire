@@ -42,7 +42,7 @@ const SCREENS = [
     ['F076', { role: 'menuitem', name: 'Quick view' }, ROW51],
   ]],
   ['Launch', 'launch', {}, {}, 'h1', [
-    ['F118', b(/^Get Started$/), 'main'],
+    ['F118', b(/^Start run$/), 'main'],
     ['F092', { role: 'textbox', name: /Business Name|Acme Corp/i }, 'main'],
     // runs#8: Recent runs and the privacy note are visible icon buttons, no longer in More.
     ['F088', { role: 'button', name: 'Recent runs' }, 'main'],

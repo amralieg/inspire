@@ -13,7 +13,7 @@ const STATE = {
 const dialog = (page) => page.locator('[data-launch-save-profile]');
 const picker = (page) => page.locator('[data-launch-profile]');
 const pickedLine = (page) => page.getByText('Selected Metadata', { exact: true }).locator('xpath=..');
-const getStarted = (page) => page.getByRole('button', { name: 'Get Started' });
+const getStarted = (page) => page.getByRole('button', { name: 'Start run' });
 
 // The form a profile saved from the Start page carries: every key the draft carries (a missing one would read as the default), plus the touch flags.
 const SAVED_SPEC = {

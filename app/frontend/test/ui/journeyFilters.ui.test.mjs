@@ -59,7 +59,7 @@ async function addFilter(page, table, column, op, values) {
 const noSideways = (page) => page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
 
 async function launched(page, made) {
-  await page.getByRole('button', { name: 'Get Started' }).click();
+  await page.getByRole('button', { name: 'Start run' }).click();
   await page.getByRole('button', { name: 'Run without saving' }).click();
   await until(() => made.launches.length === 1, 'the launch was sent once');
   const text = made.launches[0].params['17_table_scope'];
@@ -251,7 +251,7 @@ test('error state: counting the rows of a filtered table fails with a 500, and t
     await addFilter(page, 'orders', 'brand', null, ['Acme']);
     await page.locator('[data-filters-in-use]').waitFor({ timeout: 5000 });
     await idle(page);
-    assert.equal(await page.getByRole('button', { name: 'Get Started' }).isVisible(), true);
+    assert.equal(await page.getByRole('button', { name: 'Start run' }).isVisible(), true);
     const text = await page.locator('[data-data-filters]').innerText();
     assert.doesNotMatch(text, /undefined|NaN|\[object/, 'no raw value leaks into the screen');
     assert.deepEqual(pageErrors.filter((e) => !/500/.test(e)), []);

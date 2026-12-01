@@ -17,14 +17,14 @@ test('a launch whose check never answers ends the spinner with the reason, and t
   const { page, pageErrors, made } = ui;
   try {
     await PICK(page);
-    const button = page.getByRole('button', { name: /Get Started|Starting the run/ });
-    await page.getByRole('button', { name: 'Get Started' }).click();
+    const button = page.getByRole('button', { name: /Start run|Starting the run/ });
+    await page.getByRole('button', { name: 'Start run' }).click();
     await page.locator('[data-launch-run-unsaved]').click();
     await page.getByText('Starting the run…').waitFor({ timeout: 15000 });
     await page.clock.fastForward(241000);
     await page.getByText(/did not answer within 4 minutes/).waitFor({ timeout: 15000 });
     assert.equal(await page.getByText('Starting the run…').count(), 0, 'the spinner stops at the deadline (must-exclude)');
-    assert.match(await button.first().innerText(), /Get Started/);
+    assert.match(await button.first().innerText(), /Start run/);
     assert.equal(made.launches.length, 0, 'no launch was sent after the check stalled');
     assert.deepEqual(pageErrors, []);
   } finally {
@@ -38,7 +38,7 @@ test('a launch the backend refuses shows the backend reason and stops the spinne
   const { page, made } = ui;
   try {
     await PICK(page);
-    await page.getByRole('button', { name: 'Get Started' }).click();
+    await page.getByRole('button', { name: 'Start run' }).click();
     await page.locator('[data-launch-run-unsaved]').click();
     await page.getByText('Cluster configuration is invalid for this workspace').waitFor({ timeout: 15000 });
     assert.equal(await page.getByText('Starting the run…').count(), 0);

@@ -23,7 +23,7 @@ async function openLaunch(checkPermissions) {
   await page.locator('button[title="s"]').click();
   await page.locator('button[title="orders"]').click();
   await idle(page);
-  await until(async () => !(await page.getByRole('button', { name: 'Get Started' }).isDisabled()), 'Get Started opens');
+  await until(async () => !(await page.getByRole('button', { name: 'Start run' }).isDisabled()), 'Get Started opens');
   return { ui, page, made };
 }
 
@@ -33,7 +33,7 @@ const openAdvanced = (dialog) => dialog.locator('details[data-permission-advance
 test('a run whose grants are missing opens Permission Required before the run starts, with the statements and the principal', async () => {
   const { ui, page, made } = await openLaunch([PERMISSION]);
   try {
-    await page.getByRole('button', { name: 'Get Started' }).click();
+    await page.getByRole('button', { name: 'Start run' }).click();
     await page.locator('[data-launch-run-unsaved]').click();
     const dialog = page.locator('[data-permission-dialog=""]');
     await dialog.waitFor({ timeout: 15000 });
@@ -51,13 +51,13 @@ test('a run whose grants are missing opens Permission Required before the run st
 test('Close returns to Launch and starts nothing', async () => {
   const { ui, page, made } = await openLaunch([PERMISSION]);
   try {
-    await page.getByRole('button', { name: 'Get Started' }).click();
+    await page.getByRole('button', { name: 'Start run' }).click();
     await page.locator('[data-launch-run-unsaved]').click();
     await page.locator('[data-permission-dialog=""]').waitFor({ timeout: 15000 });
     await page.locator('[data-permission-dialog=""]').getByRole('button', { name: 'Close' }).click();
     assert.equal(await page.locator('[data-permission-dialog=""]').count(), 0, 'the dialog closes');
     assert.equal(made.launches.filter((l) => !l.check).length, 0, 'the run did not start');
-    assert.equal(await page.getByRole('button', { name: 'Get Started' }).count(), 1, 'the page is still Launch');
+    assert.equal(await page.getByRole('button', { name: 'Start run' }).count(), 1, 'the page is still Launch');
   } finally {
     await ui.close();
   }
@@ -66,7 +66,7 @@ test('Close returns to Launch and starts nothing', async () => {
 test('Start anyway starts the run after the dialog', async () => {
   const { ui, page, made } = await openLaunch([PERMISSION]);
   try {
-    await page.getByRole('button', { name: 'Get Started' }).click();
+    await page.getByRole('button', { name: 'Start run' }).click();
     await page.locator('[data-launch-run-unsaved]').click();
     const dialog = page.locator('[data-permission-dialog=""]');
     await dialog.waitFor({ timeout: 15000 });
@@ -82,7 +82,7 @@ test('Copy puts every statement on the clipboard and shows Copied', async () => 
   const { ui, page } = await openLaunch([PERMISSION]);
   try {
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(page.url()).origin });
-    await page.getByRole('button', { name: 'Get Started' }).click();
+    await page.getByRole('button', { name: 'Start run' }).click();
     await page.locator('[data-launch-run-unsaved]').click();
     const dialog = page.locator('[data-permission-dialog=""]');
     await dialog.waitFor({ timeout: 15000 });
@@ -101,7 +101,7 @@ test('when the clipboard is refused, Copy selects the statements and falls back 
       Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('denied')) }, configurable: true });
       document.execCommand = () => true;
     });
-    await page.getByRole('button', { name: 'Get Started' }).click();
+    await page.getByRole('button', { name: 'Start run' }).click();
     await page.locator('[data-launch-run-unsaved]').click();
     const dialog = page.locator('[data-permission-dialog=""]');
     await dialog.waitFor({ timeout: 15000 });
@@ -117,7 +117,7 @@ test('when the clipboard is refused, Copy selects the statements and falls back 
 test('a run with nothing to grant starts with no dialog', async () => {
   const { ui, page, made } = await openLaunch([]);
   try {
-    await page.getByRole('button', { name: 'Get Started' }).click();
+    await page.getByRole('button', { name: 'Start run' }).click();
     await page.locator('[data-launch-run-unsaved]').click();
     await until(async () => made.launches.filter((l) => !l.check).length === 1, 'the run starts');
     assert.equal(await page.locator('[data-permission-dialog=""]').count(), 0);
@@ -161,8 +161,8 @@ test('a 403 run check that carries grants opens Permission Required with Request
     await page.locator('button[title="s"]').click();
     await page.locator('button[title="orders"]').click();
     await idle(page);
-    await until(async () => !(await page.getByRole('button', { name: 'Get Started' }).isDisabled()), 'Get Started opens');
-    await page.getByRole('button', { name: 'Get Started' }).click();
+    await until(async () => !(await page.getByRole('button', { name: 'Start run' }).isDisabled()), 'Get Started opens');
+    await page.getByRole('button', { name: 'Start run' }).click();
     await page.locator('[data-launch-run-unsaved]').click();
     const dialog = page.locator('[data-permission-dialog=""]');
     await dialog.waitFor({ timeout: 15000 });

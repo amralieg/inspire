@@ -706,7 +706,7 @@ export async function until(check, what, timeout = 10000) {
  *  Its label does not change while it is held, so idle() and a visible-button wait do not cover it. Waits until it is on; the caller's
  *  assertion still fails with its own message if it stays off. */
 export async function waitForLaunchReady(page, timeout = 10000) {
-  const launch = page.getByRole('button', { name: 'Get Started' });
+  const launch = page.getByRole('button', { name: 'Start run' });
   await until(async () => !(await launch.isDisabled()), 'the output-folder check settled and Get Started is on', timeout);
 }
 

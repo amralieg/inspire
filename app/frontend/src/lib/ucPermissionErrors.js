@@ -91,7 +91,7 @@ export function interpretUcPermissionError(message, opts = {}) {
 
   if (JOB_SIGNAL.test(text) || opts.context === 'launch') {
     adminBullets.push(
-      'Databricks Jobs, to create and run one-off jobs (Get Started submits a notebook job):',
+      'Databricks Jobs, to create and run one-off jobs (Start run submits a notebook job):',
       '  Grant **Can Manage** (or workspace-equivalent) on Jobs, or add the user to a group with job create/run rights.',
       '  Workspace read on `/Shared/inspire-ai/` (or run `inspire_installer.py` once to publish notebooks and grant the App).',
     );
@@ -100,7 +100,7 @@ export function interpretUcPermissionError(message, opts = {}) {
   const userMessage =
     opts.context !== 'launch'
       ? 'Inspire cannot list your Unity Catalog data with your sign-in, so copy the message for your admin and ask them for the access listed under Details.'
-      : 'Get Started stopped because your sign-in is missing a Unity Catalog or workspace permission, so copy the message for your admin and ask them for the access listed under Details.';
+      : 'Start run stopped because your sign-in is missing a Unity Catalog or workspace permission, so copy the message for your admin and ask them for the access listed under Details.';
 
   const adminEmailText = [
     'Hi, I need Unity Catalog permissions to run Inspire AI (Get Started).',

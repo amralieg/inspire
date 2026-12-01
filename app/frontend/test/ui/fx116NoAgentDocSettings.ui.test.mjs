@@ -21,7 +21,7 @@ function launchBackend() {
   };
   return { calls, mount };
 }
-const launchButton = (page) => page.getByRole('button', { name: 'Get Started' });
+const launchButton = (page) => page.getByRole('button', { name: 'Start run' });
 async function launchOnce(ui, calls) {
   const { page } = ui;
   await page.getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Acme Retail');
