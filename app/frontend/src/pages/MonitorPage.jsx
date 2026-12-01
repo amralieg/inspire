@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { ConsultantSavedBox } from '../components/ValueTotalsPanel';
 import { consultantSaved, consultantPrefs } from '../lib/consultantSaved';
 import {
-  Activity,
   CheckCircle2,
   Clock,
   Loader2,
@@ -539,11 +538,6 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
                 Databricks job: {isWarning ? 'Finished with a warning' : runStateText(runInfo.life_cycle_state, runInfo.result_state)}
               </span>
             )}
-            {isRunning && (
-              <span className="font-mono text-lg font-bold text-db-red-fg">
-                {Math.round(percent)}%
-              </span>
-            )}
           </div>
         </div>
 
@@ -572,20 +566,6 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
         {!showcase && <RunLogPanel inspireDatabase={inspireDatabase} warehouseId={warehouseId} sessionId={session?.session_id || sessionId} planId={planId} apiFetch={apiFetch} open={logOpen} onOpenChange={setLogOpen}
           fallbackText={(steps || []).map((r) => [r.last_updated, aiWording(r.stage_name), aiWording(r.message)].filter(Boolean).join('  ')).join('\n')} />}
 
-        {/* Latest activity line */}
-        {latestStep && isRunning && (
-          <div className="mt-3 flex items-center gap-2">
-            <Activity size={14} className="text-db-red-fg shrink-0 animate-pulse" />
-            <p className="text-caption text-text-secondary font-mono truncate">
-              <span className="text-text-tertiary">{aiWording(latestStep.stage_name)}</span>
-              {' → '}
-              <span className="text-text-primary font-medium">{aiWording(latestStep.step_name)}</span>
-              {latestStep.sub_step_name && (
-                <span className="text-text-tertiary">: {aiWording(latestStep.sub_step_name)}</span>
-              )}
-            </p>
-          </div>
-        )}
         {runInfo?.run_name && !(latestStep && isRunning) && (
           <p className="text-caption text-text-tertiary mt-3" title={runInfo.run_name}>{runTitle(runInfo, session?.business_name)}</p>
         )}
