@@ -310,9 +310,9 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const selectedRuns = (draft.runPlan?.runs || []).filter((r) => r.selected).length;
   const footer = (
     <>
-      {index > 0 && (
+      {(index > 0 || !canNext) && (
         <span data-wiz-footer-left="" className="me-auto text-xs text-text-secondary">
-          {last && draft.runPlan ? <span data-runs-footer="">{footerText(draft.runPlan)}</span> : known}
+          {index === 0 ? (!draft.path ? 'Pick one to continue' : 'Enter a business name to continue') : last && draft.runPlan ? <span data-runs-footer="">{footerText(draft.runPlan)}</span> : known}
         </span>
       )}
       {error && <PlainMessage text={error} open role="alert" data-wiz-error="" className="me-auto text-xs text-error-fg" />}
