@@ -7,6 +7,19 @@ import { WIZ_TITLE } from '../../src/lib/startWizard.js';
 
 test.after(closeBrowser);
 
+// REQ-600: both data choices end in Classify..Advanced and launch through launchPlan; the page reads a double that records the call.
+// REQ-600: the classifier and domains answers give the Runs step one run, so the walk to Start is not blocked by an empty plan.
+const treeOf = (cats) => ({ catalogs: cats.map(([c, sch, tabs]) => ({ fqn: c, level: 'catalog', in: true, reason: '', children: [{ fqn: `${c}.${sch}`, level: 'schema', in: true, reason: '', children: tabs.map((t) => ({ fqn: `${c}.${sch}.${t}`, level: 'table', in: true, reason: '', comment: '', children: [] })) }] })) });
+const withFind = (fn, cats = [['alpha', 's', ['orders']]]) => (app) => {
+  if (fn) fn(app);
+  app.post('/api/inspire/scope/classify', (req, res) => res.json(treeOf(cats)));
+  app.post('/api/inspire/domains/propose', (req, res) => res.json({ domains: [{ name: 'Sales', tables: cats.flatMap(([c, sch, tabs]) => tabs.map((t) => `${c}.${sch}.${t}`)), subdomains: [] }] }));
+};
+const init = (page) => page.addInitScript(() => {
+  window.__launchCalls = [];
+  window.__INSPIRE_RUN_PLAN_CLIENT__ = { launchPlan: async (runs, options) => { window.__launchCalls.push({ runs, options }); return { runs: [{ session_id: '7', run_id: '99' }] }; } };
+});
+
 const EMPTY = { sessions: [], portfolioRuns: [{ runs: '0', businesses: '0' }], portfolioUseCases: [], portfolioMvps: [] };
 const next = (dialog) => dialog.getByRole('button', { name: 'Next', exact: true });
 const mount = (app) => {
@@ -18,8 +31,10 @@ const mount = (app) => {
 };
 
 test('REQ-593 W5/W6: the choose flow Data step is the Object | Access grid and its ticks are the launch scope (must-fail on the base)', async () => {
-  const ui = await openUi('choose', EMPTY, '', { mount });
-  const { page, made } = ui;
+  const ui = await openUi('choose', EMPTY, '', { mount: withFind(mount), init });
+  const { page } = ui;
+  let classifyBody = '';
+  page.on('request', (r) => { if (/scope\/classify/.test(r.url())) classifyBody = r.postData() || ''; });
   try {
     await page.locator('[data-start-new]').first().click();
     const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
@@ -28,8 +43,7 @@ test('REQ-593 W5/W6: the choose flow Data step is the Object | Access grid and i
     await next(dialog).click();
     await dialog.locator('[data-wiz-step="kind"] [data-wiz-kind="choose"]').click();
     await next(dialog).click();
-    await dialog.locator('[data-wiz-step="business"]').getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Example Co');
-    await next(dialog).click();
+    await dialog.locator('[data-wiz-step="data"]').getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Example Co'); // REQ-600: the name sits on the data step
     const data = dialog.locator('[data-wiz-step="data"]');
     const grid = data.getByRole('table');
     await grid.waitFor({ timeout: 15000 });
@@ -39,13 +53,16 @@ test('REQ-593 W5/W6: the choose flow Data step is the Object | Access grid and i
     assert.equal(await data.getByRole('table').count(), 1, 'one list');
     await data.getByRole('checkbox', { name: 'alpha', exact: true }).check();
     await until(async () => !(await next(dialog).isDisabled()), 'Next is on once a catalog is ticked', 15000);
-    for (let i = 0; i < 3; i += 1) await next(dialog).click();
-    const review = dialog.locator('[data-wiz-step="review"]');
-    await review.waitFor();
-    assert.match(await review.innerText(), /alpha/, 'Review shows the ticked catalog'); // (c)
+    // REQ-600 supersedes the Review step: the ticked catalog shows in the side card on the Data step
+    const side = dialog.locator('[data-wiz-side]');
+    await until(async () => /1 catalog/.test(await side.innerText()) && /holds 3 tables/.test(await side.innerText()), 'the side card shows the ticked catalog and its table count'); // (c)
+    for (let i = 0; i < 5; i += 1) await next(dialog).click();
     await dialog.locator('[data-wiz-start]').click();
-    await until(() => made.launches.length === 1, 'one run was sent', 20000);
-    assert.match(String(made.launches[0].params['01_uc_metadata']), /^alpha/, 'the launch reads the grid ticks');
+    await until(async () => (await page.evaluate(() => window.__launchCalls.length)) === 1, 'one run was sent', 20000);
+    const call = await page.evaluate(() => window.__launchCalls[0]);
+    // REQ-600: the grid ticks are the scope the classifier is asked about, and the planned run holds that scope's tables
+    assert.match(String(classifyBody), /alpha/, 'the launch reads the grid ticks');
+    assert.deepEqual(call.runs[0].plan.core_tables, ['alpha.s.orders']);
   } finally { await ui.close(); }
 });
 
@@ -62,8 +79,7 @@ test('REQ-593 W6: the choose flow Data step shows the table-count guidance above
     await next(dialog).click();
     await dialog.locator('[data-wiz-step="kind"] [data-wiz-kind="choose"]').click();
     await next(dialog).click();
-    await dialog.locator('[data-wiz-step="business"]').getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Example Co');
-    await next(dialog).click();
+    await dialog.locator('[data-wiz-step="data"]').getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Example Co'); // REQ-600: the name sits on the data step
     const data = dialog.locator('[data-wiz-step="data"]');
     await data.getByRole('button', { name: 'Expand main', exact: true }).click();
     await data.getByRole('button', { name: 'Expand main.s', exact: true }).click();
@@ -82,7 +98,7 @@ test('RC5-DIS-08: a catalog pick and a schema pick expand to their tables in Dat
   const names = ['orders', 'customers', 'items'];
   const state = { ...EMPTY, catalogs: ['main', 'other'], schemas: { main: ['s'], other: ['p'] }, tables: { 'main.s': names, 'other.p': names }, columnsByTable: {}, statements: {}, primaryKeys: [] };
   for (const [pick, kind] of [['main', 'catalog'], ['other.p', 'schema']]) {
-    const ui = await openUi('choose', state, '', { mount: (app) => { app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'main', schemas: 1, tables: 3 }, { name: 'other', schemas: 1, tables: 3 }] })); } });
+    const ui = await openUi('choose', state, '', { mount: withFind((app) => { app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'main', schemas: 1, tables: 3 }, { name: 'other', schemas: 1, tables: 3 }] })); }, [['main', 's', names], ['other', 'p', names]]), init });
     const { page } = ui;
     try {
       await page.locator('[data-start-new]').first().click();
@@ -92,8 +108,7 @@ test('RC5-DIS-08: a catalog pick and a schema pick expand to their tables in Dat
       await next(dialog).click();
       await dialog.locator('[data-wiz-step="kind"] [data-wiz-kind="choose"]').click();
       await next(dialog).click();
-      await dialog.locator('[data-wiz-step="business"]').getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Example Co');
-      await next(dialog).click();
+      await dialog.locator('[data-wiz-step="data"]').getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Example Co'); // REQ-600: the name sits on the data step
       const data = dialog.locator('[data-wiz-step="data"]');
       if (kind === 'schema') { await data.getByRole('button', { name: 'Expand other', exact: true }).click(); }
       await data.getByRole('checkbox', { name: pick, exact: true }).check();
@@ -117,7 +132,7 @@ test('RC6-DIS-01: Review lists the row filters and the use case label, and separ
     columnsByTable: { 'main.s.orders': cols(['brand_name', 'store_id']), 'main.s.returns': cols(['brand_name']) },
     valuesByColumn: { brand_name: ['Northwind', 'Costa'] }, readinessByFilter: { Northwind: '120', Costa: '80' },
     groupCountsByColumn: { brand_name: [{ brand_name: 'Northwind', records: '120' }, { brand_name: 'Costa', records: '80' }] } };
-  const ui = await openUi('choose', state, '', { mount: (app) => { app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'main', schemas: 1, tables: 2 }] })); } });
+  const ui = await openUi('choose', state, '', { mount: withFind((app) => { app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'main', schemas: 1, tables: 2 }] })); }, [['main', 's', ['orders', 'returns']]]), init });
   const { page } = ui;
   try {
     await page.locator('[data-start-new]').first().click();
@@ -127,8 +142,7 @@ test('RC6-DIS-01: Review lists the row filters and the use case label, and separ
     await next(dialog).click();
     await dialog.locator('[data-wiz-step="kind"] [data-wiz-kind="choose"]').click();
     await next(dialog).click();
-    await dialog.locator('[data-wiz-step="business"]').getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Example Co');
-    await next(dialog).click();
+    await dialog.locator('[data-wiz-step="data"]').getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Example Co'); // REQ-600: the name sits on the data step
     const data = dialog.locator('[data-wiz-step="data"]');
     await data.getByRole('button', { name: 'Expand main', exact: true }).click();
     await data.getByRole('button', { name: 'Expand main.s', exact: true }).click();
@@ -148,10 +162,9 @@ test('RC6-DIS-01: Review lists the row filters and the use case label, and separ
     await dialog.locator('[data-row-groups="brand_name"] [data-group-value="Northwind"]').check();
     await dialog.getByRole('checkbox', { name: 'Use case labeling enhanced using filters' }).check();
     await dialog.getByRole('textbox', { name: 'Use case label', exact: true }).fill('Walk label');
-    for (let i = 0; i < 6 && !(await dialog.locator('[data-wiz-step="review"]').count()); i += 1) await next(dialog).click();
-    const review = dialog.locator('[data-wiz-step="review"]');
+    const review = dialog.locator('[data-wiz-side]'); // REQ-600: no Review step; the open wizard is the place to read the filters
     await review.waitFor();
-    const text = await review.innerText();
+    const text = await dialog.innerText();
     assert.match(text, /brand_name is Northwind/, 'Review lists the row filter');
     assert.match(text, /Walk label/, 'Review lists the use case label');
     assert.match(text, /main\.s\.orders, main\.s\.returns/, 'table names are separated by ", "');
