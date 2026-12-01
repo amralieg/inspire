@@ -216,23 +216,25 @@ const PLAUSIBILITY_NOTE = { unchecked: 'Unchecked: no business size', scaled: 'S
 // REQ-103: several currencies read as ONE figure in the chosen currency (default: the largest), at the saved average rates (backend/lib/fxRates.js
 // uses the same file); null when a code has no saved rate, so the per-currency sum stays.
 const PER_USD = { ...AVERAGES.per_usd, ...AVERAGES.pegged.per_usd };
-const fxTo = (from, to) => (from === to ? 1 : PER_USD[from] && PER_USD[to] ? PER_USD[to] / PER_USD[from] : null);
-export function unifiedTotal(totals, chosen = '') {
+// The rates the server used (value.rates, units of value.currency per 1 code) come first; the saved averages here are the offline fallback.
+const fxTo = (from, to, sent) => (from === to ? 1 : sent?.rates?.[from] && sent.currency === to ? sent.rates[from] : PER_USD[from] && PER_USD[to] ? PER_USD[to] / PER_USD[from] : null);
+const FX_LABEL = { today: "at today's rates", typed: 'at your rates' };
+export function unifiedTotal(totals, chosen = '', sent = null) {
   const list = totals || [];
   const to = chosen || [...list].sort((a, b) => b.amount - a.amount)[0]?.currency;
-  if (list.length < 2 || list.some((t) => fxTo(t.currency, to) === null)) return null;
-  return { currency: to, amount: list.reduce((a, t) => a + t.amount * fxTo(t.currency, to), 0) };
+  if (list.length < 2 || list.some((t) => fxTo(t.currency, to, sent) === null)) return null;
+  return { currency: to, amount: list.reduce((a, t) => a + t.amount * fxTo(t.currency, to, sent), 0) };
 }
 export function RunValueTotal({ value, neutral = false }) {
   const totals = value?.totals || [];
   if (!totals.length) return <Badge data-run-value-state="not-calculated">Not calculated</Badge>;
   // Green when the total is calculated, amber when any of it is only estimated.
   const calculated = Number(value?.n_calculated) > 0 && !(Number(value?.n_estimated) > 0);
-  const one = unifiedTotal(totals, value?.currency);
+  const one = unifiedTotal(totals, value?.currency, value);
   return (
     <span data-run-value-total="" data-run-value-state={calculated ? 'calculated' : 'estimated'} className={neutral ? 'text-text-primary' : calculated ? 'text-success-fg' : 'text-warning-fg'}>
       {one ? moneyText(one.currency, one.amount) : totals.map((t) => moneyText(t.currency, t.amount)).join(' + ')}
-      {one && <span data-run-fx="" className="ms-1 text-caption font-normal text-text-secondary">at saved average rates</span>}
+      {one && <span data-run-fx="" className="ms-1 text-caption font-normal text-text-secondary">{FX_LABEL[value?.rates_source] || 'at saved average rates'}</span>}
       {value?.review && value.review.ai_checked === false && <span data-run-not-ai-checked="" className="ms-1 text-caption font-normal text-text-secondary">Not checked by AI</span>}
       {PLAUSIBILITY_NOTE[value?.review?.plausibility] && <span data-run-plausibility={value.review.plausibility} className="ms-1 text-caption font-normal text-text-secondary">{PLAUSIBILITY_NOTE[value.review.plausibility]}</span>}
     </span>

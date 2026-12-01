@@ -208,6 +208,14 @@ function runValueOf(useCases, review = null) {
     saved: s.saved, kinds: s.kinds, n_mvps: s.n_mvps, ...(s.review ? { review: s.review } : {}) };
 }
 
+// REQ-103: the rates the unified total uses, from fxRates.currencyRates (today's, else the saved averages); rates the user typed win.
+// rates[code] = units of `currency` per 1 code; no entry for a code no source knows, so its per-currency sum stays.
+function withFx(value, fx, typed = {}) {
+  if (!fx || (value.totals || []).length < 2) return value;
+  const used = (value.totals || []).map((t) => t.currency).filter((c) => typed[c] !== undefined);
+  return { ...value, currency: fx.base, rates: { ...fx.rates, ...typed }, rates_source: used.length ? 'typed' : fx.offline ? 'average' : 'today' };
+}
+
 // The run value of several runs as one: the same pool of money in two runs counts once.
 function mergedRunValueOf(useCasesByRun) {
   const all = {};
@@ -215,4 +223,4 @@ function mergedRunValueOf(useCasesByRun) {
   return runValueOf(all);
 }
 
-module.exports = { answersSql, sessionsSql, tablesSql, useCaseOf, totalsOf, summarize, mergeRuns, runOf, runValueOf, mergedRunValueOf, NOT_ESTIMATED_REASON };
+module.exports = { answersSql, sessionsSql, tablesSql, useCaseOf, totalsOf, summarize, mergeRuns, runOf, runValueOf, withFx, mergedRunValueOf, NOT_ESTIMATED_REASON };
