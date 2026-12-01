@@ -49,7 +49,8 @@ test('D-uae-06: the Review header total is the number of use cases the list show
     const shown = await cards.count();
     assert.ok(shown > tableRows().length, `the list holds more use cases (${shown}) than the stale table rows`);
     const text = (await box.innerText()).replace(/\s+/g, ' ');
-    assert.match(text, new RegExp(`Use cases ${shown}\\b`, 'i'), `header "${text}" counts the ${shown} use cases of the list`);
+    // sync REQ-611 A bfd2859ea: the run box has no "Use cases" figure; its Value calculated "x of N" carries the header total.
+    assert.match(text, new RegExp(`Value calculated \\d+ of ${shown}\\b`, 'i'), `header "${text}" counts the ${shown} use cases of the list`);
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();

@@ -3,7 +3,6 @@
 // and the item box lies fully inside the viewport.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STUDIO_STATE } from './implementFixtures.js';
 import { closeBrowser, openUi } from './uiSupport.mjs';
 
 test.after(closeBrowser);
@@ -43,20 +42,10 @@ function assertClear(found, where) {
   }
 }
 
+// sync home#1 2f8fc635d (Choose header), REQ-510 L3 fc104692d (Launch), home#4 4eea43b8a (Implement use-case More): those More menus were removed in src, so their sites are deleted.
 const SITES = [
-  { name: 'Choose header', open: ['choose', {}, ''], trigger: /^More$/ },
   { name: 'Choose run row', open: ['choose', {}, '', { mount: (app) => app.get('/api/inspire/sessions', (_req, res) => res.json({ sessions: [SESSION] })) }], wait: (p) => p.getByText('Acme Retail').first().waitFor(), trigger: /^More for /, scope: undefined },
-  { name: 'Launch', open: ['launch', {}, ''], trigger: /^More$/ },
   { name: 'Monitor', open: ['monitor', {}, '&run=none'], trigger: /^More$/ },
-  { name: 'Implement', open: ['implement', STUDIO_STATE, ''], trigger: /^More$/, scope: '[aria-label="Use case"]' },
-  // The pane is only ~250 px wide here, so the 12rem panel reaches back over the rail resizer unless the menu is placed by the viewport.
-  { name: 'Implement, narrow window, rail at its widest', sizes: [{ width: 800, height: 700 }], open: ['implement', STUDIO_STATE, ''], trigger: /^More$/, scope: '[aria-label="Use case"]',
-    prep: async (page) => { const bar = page.getByRole('separator', { name: 'Resize the use case list' }); await bar.focus(); await page.keyboard.press('End'); } },
-  { name: 'Implement, nothing built yet', open: ['implement', { ...STUDIO_STATE, history: [] }, ''], trigger: /^More$/, scope: '[aria-label="Use case"]' },
-  { name: 'Implement, nothing built yet, rail at its widest', open: ['implement', { ...STUDIO_STATE, history: [] }, ''], trigger: /^More$/, scope: '[aria-label="Use case"]',
-    prep: async (page) => { const bar = page.getByRole('separator', { name: 'Resize the use case list' }); await bar.focus(); await page.keyboard.press('End'); } },
-  { name: 'Implement, rail at its widest', open: ['implement', STUDIO_STATE, ''], trigger: /^More$/, scope: '[aria-label="Use case"]',
-    prep: async (page) => { const bar = page.getByRole('separator', { name: 'Resize the use case list' }); await bar.focus(); await page.keyboard.press('End'); } },
 ];
 
 for (const site of SITES) {

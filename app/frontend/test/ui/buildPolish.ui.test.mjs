@@ -59,7 +59,7 @@ test('REQ-146 the Best-of-Best short-list label counts only the use cases that m
 
 // REQ-143 (Amr, verbatim: "Genie progress overlay the page not push it to the side"): the Build progress drawer overlays the page at
 // every width. Opening it never squeezes the page: the page box and every card's x position stay the same, the drawer closes with
-// its Close button and with Escape, and after it closes the card's Vibe/Add button is clickable.
+// its Close button and with Escape, and after it closes the card's Add or change features button is clickable.
 test('REQ-143 / RC7-C-05 the Build progress drawer floats over the page, never pushing it, at 1024, 1280, 1440 and 1920: nothing sits under it, and it closes by Close and Escape', async () => {
   const ui = await openUi('implement', STUDIO_STATE);
   const { page } = ui;
@@ -102,12 +102,12 @@ test('REQ-143 / RC7-C-05 the Build progress drawer floats over the page, never p
       await dialog.waitFor();
       await page.keyboard.press('Escape');
       await dialog.waitFor({ state: 'detached', timeout: 5000 });
-      const vibe = page.locator('[data-use-case-pane]').getByRole('button', { name: /^Vibe\/Add/ }).first();
-      assert.ok(await vibe.count() > 0, 'the card has a Vibe/Add button');
+      const vibe = page.locator('[data-use-case-pane]').getByRole('button', { name: /^Add or change features/ }).first(); // sync value#13 c5d147fd6
+      assert.ok(await vibe.count() > 0, 'the card has an Add or change features button');
       await vibe.evaluate((el) => el.scrollIntoView({ block: 'center' }));
       const r = await vibe.boundingBox();
       const hit = await vibe.evaluate((el, [x, y]) => el.contains(document.elementFromPoint(x, y)), [r.x + r.width / 2, r.y + r.height / 2]);
-      assert.equal(hit, true, `after the drawer closes, the Vibe/Add button is clickable at ${width}px`);
+      assert.equal(hit, true, `after the drawer closes, the Add or change features button is clickable at ${width}px`);
     }
     assert.deepEqual(ui.pageErrors, []);
   } finally {

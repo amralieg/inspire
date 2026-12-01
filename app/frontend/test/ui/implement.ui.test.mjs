@@ -1852,7 +1852,7 @@ test('Use case details on the Implement page open the full use case in a drawer 
     await page.locator('[data-progress-card]').waitFor();
     assert.equal(await page.locator('[data-mvp-progress]').count(), 1, 'the docked Genie panel stays open through a click outside it');
     assert.equal(await page.locator('[data-mvp-panel]').count(), 0, 'no asset drawer opened behind it');
-    assert.equal(await focusedName(page), 'More', 'the focus comes back to the More button that opened it');
+    assert.equal(await focusedName(page), 'Use case details', 'the focus comes back to the visible Use case details button that opened it'); // sync home#4 4eea43b8a
     await openUseCaseDetails(page);
     await drawer.getByRole('button', { name: 'Close', exact: true }).click();
     await drawer.waitFor({ state: 'detached' });
