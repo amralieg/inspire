@@ -1838,6 +1838,8 @@ test('Use case details on the Implement page open the full use case in a drawer 
   const ui = await openUi('implement', STUDIO_STATE);
   const { page } = ui;
   try {
+    // REQ-608 value#11: Open App joins the header row, so a wider window keeps More clear of the docked progress panel.
+    await page.setViewportSize({ width: 1920, height: 1080 });
     await page.getByRole('heading', { name: 'Build', exact: true }).waitFor();
     await showView(page, 'build');
     await openUseCaseDetails(page);

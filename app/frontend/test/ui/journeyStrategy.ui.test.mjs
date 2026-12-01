@@ -29,7 +29,7 @@ async function openStrategy(page) {
 }
 
 async function launch(page, made) {
-  await page.getByRole('button', { name: 'Get Started' }).click();
+  await page.getByRole('button', { name: 'Start run' }).click();
   await page.locator('[data-launch-run-unsaved]').click();
   await until(() => made.launches.length === 1, 'the launch was sent once');
   const text = made.launches[0].params['10_strategic_context'];
@@ -125,7 +125,7 @@ test('problems are named in plain words and block Get Started until fixed: an un
   try {
     await pickData(page);
     const section = await openStrategy(page);
-    const start = page.getByRole('button', { name: 'Get Started' });
+    const start = page.getByRole('button', { name: 'Start run' });
     await section.getByRole('button', { name: /Pillar/ }).first().click();
     await until(() => start.isDisabled(), 'an unnamed entry blocks the launch');
     assert.match(await section.getByRole('button', { name: /Strategy \(optional\)/ }).innerText(), /1 problem/);
@@ -154,7 +154,7 @@ test('a sponsor with no role is shown as a problem in the editor, so Get Started
     await section.getByRole('button', { name: 'Sponsor', exact: true }).click();
     await section.getByPlaceholder('Name (optional)').fill('A. Person');
     assert.match(await section.innerText(), /Sponsor 1 has no role\./, 'the editor names the problem');
-    const start = page.getByRole('button', { name: 'Get Started' });
+    const start = page.getByRole('button', { name: 'Start run' });
     await idle(page);
     assert.equal(await start.isDisabled(), true, 'Get Started waits while the editor shows a problem');
     assert.match(await section.getByRole('button', { name: /Strategy \(optional\)/ }).innerText(), /1 problem/, 'the header counts it');

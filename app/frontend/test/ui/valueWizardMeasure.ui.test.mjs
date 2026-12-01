@@ -68,7 +68,7 @@ test('2: a calculated value shows the amount and Edit (no pencil, value#10); Edi
     const section = dialog.locator('[data-measure-settings]');
     await section.waitFor();
     assert.equal(await section.locator('[data-measure-row]').count(), 5);
-    assert.equal(await section.locator('[data-measure-keep]').getAttribute('aria-checked'), 'true');
+    assert.equal(await section.locator('[data-option-card="keep"]').getAttribute('aria-checked'), 'true');
     assert.equal(await dialog.locator('[data-measure-editor]').count(), 0);
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
@@ -80,16 +80,16 @@ test('3: Edit shows the editor and changes the spec; Keep restores the opening v
     await button(panel, 'Edit').click();
     await goTo(dialog, 'scope:facts');
     await dialog.locator('[data-measure-settings] summary').click(); // REQ-608 value#7: the box starts collapsed
-    await dialog.locator('[data-measure-edit]').click();
+    await dialog.locator('[data-option-card="edit"]').click(); // REQ-608 value#3: Edit is an icon card
     const editor = dialog.locator('[data-measure-editor]');
     await editor.waitFor();
     assert.equal(await holdoutOn(page), false);
     await editor.getByLabel('Hold back').check();
     assert.equal(await holdoutOn(page), true);
-    await dialog.locator('[data-measure-keep]').click();
+    await dialog.locator('[data-option-card="keep"]').click();
     assert.equal(await holdoutOn(page), false, 'Keep restores the opening value');
     assert.equal(await dialog.locator('[data-measure-editor]').count(), 0);
-    assert.equal(await dialog.locator('[data-measure-edit]').isEnabled(), true);
+    assert.equal(await dialog.locator('[data-option-card="edit"]').isEnabled(), true);
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
@@ -101,7 +101,7 @@ test('4: Accept and save sends one PUT with the toggled holdout and the panel mo
     await button(panel, 'Edit').click();
     await goTo(dialog, 'scope:facts');
     await dialog.locator('[data-measure-settings] summary').click(); // REQ-608 value#7: the box starts collapsed
-    await dialog.locator('[data-measure-edit]').click();
+    await dialog.locator('[data-option-card="edit"]').click(); // REQ-608 value#3: Edit is an icon card
     await dialog.locator('[data-measure-editor]').getByLabel('Hold back').check();
     await goTo(dialog, 'terms');
     await dialog.locator('[data-preview-state="ready"]').waitFor({ timeout: 15000 });
@@ -150,7 +150,7 @@ test('7: measure.open "holdout" opens the dialog on mount with the section in Ed
     await dialog.waitFor({ timeout: 15000 });
     await goTo(dialog, 'scope:facts');
     await dialog.locator('[data-measure-editor]').waitFor();
-    assert.equal(await dialog.locator('[data-measure-edit]').getAttribute('aria-checked'), 'true');
+    assert.equal(await dialog.locator('[data-option-card="edit"]').getAttribute('aria-checked'), 'true');
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });

@@ -71,7 +71,7 @@ export default function GenerateDocsDialog({ useCases, values, businessName, sum
     <ModalDialog titleId="generate-docs-title" title="Generate documents" onClose={onClose} widthClass="max-w-3xl" footer={footer}>
       <DocsHeader names={names} pages={pages} pageId={pageId} />
       <section key={pageId} data-docs-page={pageId} aria-label={TITLES[pageId]} className="tab-panel-enter space-y-3">
-        <div><h3 className="text-sm font-bold text-text-primary">{TITLES[pageId]}</h3><p className="text-xs text-text-secondary">{SUBTITLES[pageId]}</p></div>
+        <div><h3 className="text-sm font-bold text-text-primary">{pageId === 'documents' ? SUBTITLES.documents : TITLES[pageId]}</h3>{pageId !== 'documents' && <p className="text-xs text-text-secondary">{SUBTITLES[pageId]}</p>}</div>
         {pageId === 'documents' && <DocumentsPage options={options} set={set} single={single} />}
         {pageId.startsWith('lay_') && <LayoutStepPage kind={pageId.slice(4)} options={options} set={set} />}
         {pageId === 'layout' && <LayoutPage options={options} set={set} count={useCases.length} single={single} eachApplies={options.kinds.some((k) => k === 'pptx' || k === 'pdf' || k === 'docx')} />}

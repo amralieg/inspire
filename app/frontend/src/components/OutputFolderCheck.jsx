@@ -21,7 +21,7 @@ export default function OutputFolderCheck({ check, where = '', id }) {
     return (
       <p id={id} role="status" data-output-check="checking" className="flex items-center gap-1.5 text-xs text-text-tertiary mt-2">
         <Loader2 size={14} className="animate-spin shrink-0" />
-        Checking that you can write to the output folder. Get Started waits for this check.
+        Checking that you can write to the output folder. Start run waits for this check.
       </p>
     );
   }
@@ -55,7 +55,7 @@ export default function OutputFolderCheck({ check, where = '', id }) {
       <div className="min-w-0">
         <p className="break-words">{check.text}</p>
         <p className="mt-1 text-text-secondary">
-          {`Get Started stays off until the output folder check passes${where ? `. ${where}` : ''}.`}
+          {`Start run stays off until the output folder check passes${where ? `. ${where}` : ''}.`}
         </p>
         {check.permissions?.length > 0 && (
           <button type="button" data-see-grant="" onClick={() => raisePermissions(check.permissions, {}, { explicit: true })}

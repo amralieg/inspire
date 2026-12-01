@@ -1,48 +1,26 @@
-// REQ-316 / REQ-126: the use case label names the Row Groups of the picked tables, so it is available only when a picked table has
-// a Row Group. labelAvailable is the one rule: the Launch box is disabled without it, and the serialiser writes use_case_label only with it.
+// REQ-612 G9' / REQ-613: the use case label is independent of any filter. The serialiser writes use_case_label whenever the label is
+// not empty (with or without a row filter or a Row Group); filterValuesOf prefills it from the "is" and "is one of" values only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { labelAvailable, serializeTableScopes } from '../src/lib/tableScope.js';
+import { filterValuesOf, serializeTableScopes } from '../src/lib/tableScope.js';
 
 const T = 'main.s.orders';
 const OTHER = 'main.s.other';
 const FILTER = { column: 'brand_name', op: '=', values: ['Northwind'] };
-const GROUP = { column: 'brand_name', op: 'in', values: ['Northwind'], group: true };
+const RANGE = { column: 'total_sales', op: '>=', values: ['100'] };
+const GROUP = { column: 'brand_name', op: 'in', values: ['Costa'], group: true };
 const scopesOf = (table, ...rows) => ({ [table]: { columns: ['brand_name'], rows } });
 
-test('no picked table has a Row Group: the label is not available, and a plain row filter does not count', () => {
-  assert.equal(labelAvailable(scopesOf(T), [T]), false, 'a table with no rows');
-  assert.equal(labelAvailable(scopesOf(T, FILTER), [T]), false, 'a row filter alone');
+test('the serialiser writes the label with no scope, a row filter or a Row Group, and drops an empty label', () => {
+  assert.deepEqual(JSON.parse(serializeTableScopes({}, [T], 'Acme')), { use_case_label: 'Acme' }, 'no scope at all');
+  assert.equal(JSON.parse(serializeTableScopes(scopesOf(T, FILTER), [T], 'Acme')).use_case_label, 'Acme', 'a row filter');
+  assert.equal(JSON.parse(serializeTableScopes(scopesOf(T, GROUP), [T], 'Acme')).use_case_label, 'Acme', 'a Row Group');
+  assert.equal(serializeTableScopes({}, [T], '  '), '', 'an empty label with no scope sends nothing');
+  assert.equal('use_case_label' in JSON.parse(serializeTableScopes(scopesOf(T, FILTER), [T], '')), false, 'an empty label is not sent');
 });
 
-test('a Row Group on a picked table makes the label available', () => {
-  assert.equal(labelAvailable(scopesOf(T, FILTER, GROUP), [T]), true);
-});
-
-test('a Row Group on a table that is not picked does not make the label available', () => {
-  assert.equal(labelAvailable(scopesOf(OTHER, GROUP), [T]), false);
-});
-
-test('the serialiser writes use_case_label exactly when labelAvailable holds', () => {
-  const on = JSON.parse(serializeTableScopes(scopesOf(T, GROUP), [T], 'Northwind Cafe'));
-  assert.equal(on.use_case_label, 'Northwind Cafe');
-  assert.deepEqual(on[T].rows, [GROUP]);
-
-  const filterOnly = JSON.parse(serializeTableScopes(scopesOf(T, FILTER), [T], 'Northwind Cafe'));
-  assert.equal('use_case_label' in filterOnly, false, 'a row filter alone: the label is dropped, the scope is kept');
-  assert.equal(filterOnly[T].rows.length, 1);
-
-  const noRows = JSON.parse(serializeTableScopes(scopesOf(T), [T], 'Northwind Cafe'));
-  assert.equal('use_case_label' in noRows, false, 'a table with no Row Group: the label is dropped, the column pick is kept');
-  assert.equal(serializeTableScopes({}, [T], 'Northwind Cafe'), '', 'no scope at all: nothing is sent');
-});
-
-test('the group on an unpicked table does not carry the label, so the label is not written for a table the run does not read', () => {
-  assert.equal(serializeTableScopes(scopesOf(OTHER, GROUP), [T], 'Northwind Cafe'), '');
-});
-
-test('removing the Row Group drops the label from the text, and adding it back restores the label from the same typed text', () => {
-  assert.equal('use_case_label' in JSON.parse(serializeTableScopes(scopesOf(T, FILTER), [T], 'Northwind Cafe')), false);
-  const back = JSON.parse(serializeTableScopes(scopesOf(T, GROUP), [T], 'Northwind Cafe'));
-  assert.equal(back.use_case_label, 'Northwind Cafe');
+test('the label prefills from is / is one of values and groups of picked tables, never from a range or an unpicked table', () => {
+  assert.deepEqual(filterValuesOf(scopesOf(T, FILTER, GROUP), [T]), ['Northwind', 'Costa']);
+  assert.deepEqual(filterValuesOf(scopesOf(T, RANGE), [T]), []);
+  assert.deepEqual(filterValuesOf(scopesOf(OTHER, FILTER), [T]), []);
 });

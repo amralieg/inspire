@@ -124,7 +124,7 @@ test('RC5-DIS-08: a catalog pick and a schema pick expand to their tables in Dat
       await data.getByRole('checkbox', { name: pick, exact: true }).check();
       await until(async () => !(await next(dialog).isDisabled()), 'Next is on once a pick is ticked', 15000);
       await openSettings(dialog); // REQ-600: Classify..Advanced, then the closed Advanced step's Settings tab
-      await dialog.getByRole('button', { name: /Data Management \(optional\)/ }).click();
+      await dialog.getByRole('button', { name: /Focus on part of your data/ }).click(); await dialog.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2: by hand shows the column search
       const dm = dialog.locator('[data-data-management]');
       await dm.waitFor({ timeout: 15000 });
       await until(async () => (await dm.locator('[data-list="source"]').getByRole('button').count()) === 3, `${kind} pick: three sources`, 15000);
@@ -156,7 +156,7 @@ test('RC6-DIS-01: Review lists the row filters and the use case label, and separ
     await data.getByRole('checkbox', { name: 'main.s.returns', exact: true }).check();
     await until(async () => !(await next(dialog).isDisabled()), 'Next is on once tables are ticked', 15000);
     await openSettings(dialog); // REQ-600: Classify..Advanced, then the closed Advanced step's Settings tab
-    await dialog.getByRole('button', { name: /Data Management \(optional\)/ }).click();
+    await dialog.getByRole('button', { name: /Focus on part of your data/ }).click(); await dialog.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2: by hand shows the column search
     await dialog.getByRole('searchbox', { name: 'Search column names' }).fill('brand_name');
     const row = dialog.locator('[data-column-hit="brand_name"][data-scope-row="main.s.orders"]');
     await row.waitFor({ timeout: 15000 });
@@ -165,7 +165,7 @@ test('RC6-DIS-01: Review lists the row filters and the use case label, and separ
     await dialog.getByRole('button', { name: 'Add filter' }).click();
     await row.getByRole('button', { name: 'Load groups on brand_name in orders' }).click();
     await dialog.locator('[data-row-groups="brand_name"] [data-group-value="Northwind"]').check();
-    await dialog.getByRole('checkbox', { name: 'Use case labeling enhanced using filters' }).check();
+    await dialog.getByRole('button', { name: /Name the use cases for/ }).click(); // REQ-612 G9': its own Advanced row, no tick box
     await dialog.getByRole('textbox', { name: 'Use case label', exact: true }).fill('Walk label');
     const text = await dialog.innerText();
     // REQ-606: the side card that listed them is gone; the filter shows in the Data Management panel and the label stays in its field

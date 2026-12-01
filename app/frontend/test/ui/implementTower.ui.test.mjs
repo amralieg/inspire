@@ -687,7 +687,10 @@ test('the use case list sits on the left; on the right the name, then Vibe/Add/R
       assert.equal(await name.getByRole('progressbar').count(), 0, 'no progress bar while nothing builds');
       const buttons = await Promise.all(['Vibe/Add/Remove Features (0)', 'Uninstall this use case']
         .map((label) => name.getByRole('button', { name: label, exact: true }).boundingBox()));
+      // REQ-608 value#11: Open App joins the row, so More sits under the docked progress panel; close it to open the menu, then reopen it.
+      await closeBuild(page);
       const details = await itemsOf(page, pane, /^More$/);
+      await expandBuild(page);
       assert.ok(details && details.includes('Use case details'), `the use case More holds "Use case details" (got ${JSON.stringify(details)})`);
       assert.equal(await pane.getByRole('button', { name: /^Edit MVP/ }).count(), 0, 'Vibe/Add/Remove Features replaces Edit MVP');
       const [heading, tiles, progress] = await Promise.all([name.locator('h2'), pane.locator('[data-asset-tiles]'), pane.locator('[data-progress-card]')].map((el) => el.boundingBox()));
@@ -713,7 +716,7 @@ test('the use case list sits on the left; on the right the name, then Vibe/Add/R
   }
 });
 
-test('every tile opens its asset in a new tab from its name and from a visible Open button, has its Versions and per-asset actions, a drawer never carries a vibe box, and the Notebook tile has its Uninstall', async () => {
+test('every tile opens its asset in a new tab from its name and from a visible Open button, has its Versions and per-asset actions, a drawer never carries a vibe box, and the Notebook tile has no Uninstall (value#15: the header has the only one)', async () => {
   const ui = await openTower({ ...STATE, job: MVP_JOB, useCase: { ...HARNESS_USE_CASE, has_genie_code: 'Y', notebook_path: '/Users/owner@example.com/inspire/Acme/N01-U01' } });
   const { page } = ui;
   try {
@@ -741,8 +744,8 @@ test('every tile opens its asset in a new tab from its name and from a visible O
       seen[id].box = await panel(page).locator('textarea').count();
       seen[id].add = await panel(page).getByRole('button', { name: /^Add vibes?$/ }).count();
     }
-    const each = { open: ['_blank', true], button: ['Open', '_blank', 'noreferrer', true, true, true], sizes: 1, versions: 1, uninstall: 1, box: 0, add: 0 };
-    assert.deepEqual(seen, { app: each, dashboard: each, genie_space: each, alert: each, notebook: each, job: { ...each, uninstall: 0 } });
+    const each = { uninstall: 0, open: ['_blank', true], button: ['Open', '_blank', 'noreferrer', true, true, true], sizes: 1, versions: 1, box: 0, add: 0 };
+    assert.deepEqual(seen, { app: each, dashboard: each, genie_space: each, alert: each, notebook: each, job: each });
     assert.match(await page.locator('[data-asset-tile="job"] [data-tile-open="asset"]').getAttribute('href'), /#job\/77$/);
     assert.deepEqual(ui.pageErrors, []);
   } finally {

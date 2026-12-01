@@ -16,7 +16,7 @@ function launchBackend() {
   return { calls, mount };
 }
 
-const launchButton = (page) => page.getByRole('button', { name: 'Get Started' });
+const launchButton = (page) => page.getByRole('button', { name: 'Start run' });
 const DOC_OPTIONS = [/^PDF Catalog/, /^Presentation/, /^Excel/];
 
 async function readyToLaunch(page) {

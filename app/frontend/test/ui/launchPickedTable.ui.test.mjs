@@ -16,7 +16,7 @@ const STATE = {
 const launchOf = async (page, made) => {
   await idle(page);
   const block = await page.locator('#launch-block').count() ? await page.locator('#launch-block').innerText() : '';
-  const btn = page.getByRole('button', { name: 'Get Started' });
+  const btn = page.getByRole('button', { name: 'Start run' });
   await waitForLaunchReady(page);
   assert.equal(await btn.isDisabled(), false, `Get Started is disabled (block: '${block}', described by: ${await btn.getAttribute('aria-describedby')})`);
   const before = made.launches.length;

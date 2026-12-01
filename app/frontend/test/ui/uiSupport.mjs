@@ -706,7 +706,7 @@ export async function until(check, what, timeout = 10000) {
  *  Its label does not change while it is held, so idle() and a visible-button wait do not cover it. Waits until it is on; the caller's
  *  assertion still fails with its own message if it stays off. */
 export async function waitForLaunchReady(page, timeout = 10000) {
-  const launch = page.getByRole('button', { name: 'Get Started' });
+  const launch = page.getByRole('button', { name: 'Start run' });
   await until(async () => !(await launch.isDisabled()), 'the output-folder check settled and Get Started is on', timeout);
 }
 
@@ -904,8 +904,8 @@ export async function openMeasureSettings(page, part = '') {
     }
     // REQ-472 (d): the dialog opens on Kinds of value; the measure section sits on the next step, Your data.
     if (!(await page.locator('[data-measure-settings]').count())) await page.getByRole('dialog', { name: /^Calculating Value at Stake for / }).getByRole('button', { name: 'Next', exact: true }).click();
-    if (!(await page.locator('[data-measure-edit]').isVisible())) await page.locator('[data-measure-settings] summary').click(); // REQ-608 value#7: collapsed at first
-    await page.locator('[data-measure-edit]').click();
+    if (!(await page.locator('[data-option-card="edit"]').isVisible())) await page.locator('[data-measure-settings] summary').click(); // REQ-608 value#7: collapsed at first
+    await page.locator('[data-option-card="edit"]').click(); // REQ-608 value#3: Edit is an icon card
   }
   if (part) await onMoneyPart(page, part);
 }

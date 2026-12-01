@@ -52,7 +52,7 @@ test('B-07: three schemas picked read as "3 schemas" in the basket and the foote
     assert.equal(await page.getByText('3 schemas', { exact: true }).count() >= 2, true, 'the basket and the footer chip both say 3 schemas');
     assert.equal(await page.getByText('1 schema', { exact: true }).count(), 0, 'no count says 1 schema');
     assert.match(await page.locator('[data-scope-unread]').innerText(), /2 .*Inspire/, 'the basket says 2 of them are not read until Inspire has access');
-    await page.getByRole('button', { name: 'Get Started' }).click();
+    await page.getByRole('button', { name: 'Start run' }).click();
     await page.locator('[data-launch-run-unsaved]').click();
     for (let i = 0; i < 100 && made.launches.length === 0; i += 1) await page.waitForTimeout(100);
     assert.equal(made.launches[0].params['01_uc_metadata'], 'main.a', 'the run reads only the schema Inspire can read');

@@ -32,7 +32,7 @@ async function openFilter(page) {
   await page.locator('button[title="customers"]').click();
   await idle(page);
   await page.getByRole('button', { name: /Advanced Settings/ }).click();
-  await page.getByRole('button', { name: /Data Management \(optional\)/ }).click();
+  await page.getByRole('button', { name: /Focus on part of your data/ }).click(); await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2: by hand shows the column search
   await page.getByRole('searchbox', { name: 'Search column names' }).waitFor({ timeout: 15000 });
 }
 

@@ -25,7 +25,7 @@ test('Load groups refused for the signed-in person opens Permission Required wit
     await page.locator('button[title="customers"]').click();
     await idle(page);
     await page.getByRole('button', { name: /Advanced Settings/ }).click();
-    await page.getByRole('button', { name: /Data Management \(optional\)/ }).click();
+    await page.getByRole('button', { name: /Focus on part of your data/ }).click(); await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2: by hand shows the column search
     await page.getByRole('searchbox', { name: 'Search column names' }).fill('gender');
     const row = page.locator(`[data-column-hit="gender"][data-scope-row="${ORDERS}"]`);
     await row.waitFor({ timeout: 15000 });
@@ -56,7 +56,7 @@ test('a column-list refusal opens Permission Required once from the shared error
     await page.locator('button[title="customers"]').click();
     await idle(page);
     await page.getByRole('button', { name: /Advanced Settings/ }).click();
-    await page.getByRole('button', { name: /Data Management \(optional\)/ }).click();
+    await page.getByRole('button', { name: /Focus on part of your data/ }).click(); await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2: by hand shows the column search
     // The column search reads the columns of the picked scope (REQ-370), so the refusal comes with the first search.
     await page.getByRole('searchbox', { name: 'Search column names' }).fill('name');
     const dialog = page.locator('[data-permission-dialog=""]');

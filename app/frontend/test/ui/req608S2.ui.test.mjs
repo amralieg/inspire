@@ -25,7 +25,7 @@ test('runs#1: the basket is the one summary; no green Metadata Selected bar', ()
 }));
 
 test('runs#2: Get Started stays put while picks are added, inside the viewport', () => withPage(async (page) => {
-  const btn = page.getByRole('button', { name: 'Get Started' });
+  const btn = page.getByRole('button', { name: 'Start run' }); // results#21
   const top1 = (await btn.boundingBox()).y;
   await page.locator('button[title="s"]').click();
   await page.locator('button[title="salaries"]').click();
@@ -84,10 +84,32 @@ test('runs#8: Recent runs and the privacy note are visible icon buttons in the h
 }));
 
 test('runs#9: exactly one visible Get Started button on the page', () => withPage(async (page) => {
-  const all = await page.getByRole('button', { name: 'Get Started' }).all();
+  const all = await page.getByRole('button', { name: 'Start run' }).all(); // results#21: the primary is named by the outcome
   let visible = 0;
   for (const b of all) if (await b.isVisible()) visible += 1;
   assert.equal(visible, 1);
+}));
+
+// REQ-608 s2 chunk 3: runs#11, results#19-#21 (results#19 and #20 repeat runs#5 and #6; proposal#3 is covered by c19Ux1Shell T-606-02).
+test('runs#11: the Catalogs, Schemas and Tables lists share one height, also while Tables is empty', () => withPage(async (page) => {
+  const lists = page.locator('[data-picker-list]');
+  assert.equal(await lists.count(), 3);
+  const h = [];
+  for (let i = 0; i < 3; i += 1) h.push((await lists.nth(i).boundingBox()).height);
+  assert.ok(Math.abs(h[0] - h[1]) < 1 && Math.abs(h[1] - h[2]) < 1, `list heights ${h.join(', ')}`);
+}));
+
+test('results#19: the "Hide catalog browser" toggle is at least 24px high', () => withPage(async (page) => {
+  assert.ok((await page.getByRole('button', { name: 'Hide catalog browser' }).boundingBox()).height >= 24);
+}));
+
+test('results#20: no "primary selection" text anywhere on the page', () => withPage(async (page) => {
+  assert.equal(await page.getByText(/primary selection/i).count(), 0);
+}));
+
+test('results#21: the footer primary is "Start run", not a second "Get Started"', () => withPage(async (page) => {
+  assert.equal(await page.getByRole('button', { name: 'Start run' }).count(), 1);
+  assert.equal(await page.getByRole('button', { name: 'Get Started', exact: true }).count(), 0);
 }));
 
 test('runs#10: the page title stays "Get Started" while the business name is typed', () => withPage(async (page) => {

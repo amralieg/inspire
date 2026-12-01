@@ -55,7 +55,7 @@ async function readyToLaunch(page) {
   await page.locator('button[title="main"]').first().click();
 }
 
-const launchButton = (page) => page.getByRole('button', { name: 'Get Started' });
+const launchButton = (page) => page.getByRole('button', { name: 'Start run' });
 const nearLaunch = (page) => page.locator('#output-folder-check-launch');
 
 async function setPath(page, value) {
@@ -77,7 +77,7 @@ test('a folder the person cannot write keeps Get Started off and shows the refus
     await nearLaunch(page).waitFor({ timeout: 15000 });
     await until(async () => (await nearLaunch(page).getAttribute('data-output-check')) === 'refused', 'the refusal next to Get Started');
     assert.equal(await nearLaunch(page).getByText(REFUSAL, { exact: true }).count(), 1);
-    assert.match(await nearLaunch(page).innerText(), /Get Started stays off until the output folder check passes\. Change Generation Path in Advanced Settings above\./);
+    assert.match(await nearLaunch(page).innerText(), /Start run stays off until the output folder check passes\. Change Generation Path in Advanced Settings above\./);
     assert.equal(await page.getByRole('button', { name: /Advanced Settings/ }).getAttribute('aria-expanded'), 'true', 'the refusal opens Advanced Settings');
     assert.equal(await launchButton(page).isDisabled(), true, 'Get Started is off while the folder is refused');
     assert.deepEqual(calls.checks, [''], 'the default folder is checked once, left blank so the App picks the person\'s own folder');
@@ -134,7 +134,7 @@ test('changing a passed folder turns Get Started off at once, and a check that c
     const field = page.locator('#output-folder-check-field');
     await until(async () => (await field.getAttribute('data-output-check')) === 'unchecked', 'the note under the field');
     assert.equal(await nearLaunch(page).count(), 0, 'nothing holds Get Started');
-    assert.match(await field.innerText(), /^Inspire could not check the output folder \(.*upstream timeout\)\. Get Started still works, and the run checks the folder again\.$/);
+    assert.match(await field.innerText(), /^Inspire could not check the output folder \(.*upstream timeout\)\. Start run still works, and the run checks the folder again\.$/);
     assert.equal(await launchButton(page).isDisabled(), false, 'a check that could not answer never holds Get Started');
     await setPath(page, BOSS_FOLDER);
     await until(async () => (await page.locator('#output-folder-check-field').getAttribute('data-output-check')) === 'passed', 'the manager skip');

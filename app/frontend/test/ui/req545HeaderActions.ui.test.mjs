@@ -20,6 +20,7 @@ const probe = (page) => page.evaluate(() => {
     scoreTitle: score ? score.getAttribute('title') : null,
     h2: box(header.querySelector('h2')),
     meta: box(header.querySelector('[data-use-case-meta]')),
+    open: box(header.querySelector('[data-open-app]')),
     vibe: box(header.querySelector('[data-vibe-features]')),
     uninstall: box(byText(/Uninstall this use case/)),
     start: box(byText(/Start Use Case MVP/)),
@@ -46,10 +47,11 @@ for (const [width, height] of [[1440, 900], [1280, 800]]) {
         if (f.value) assert.ok(b.top < f.value.top, `b) ${name} is above the value line`);
       }
       assert.ok(f.more, 'More exists');
-      const tops = [f.vibe.top, f.uninstall.top, f.more.top];
+      const tops = [f.open.top, f.vibe.top, f.uninstall.top, f.more.top];
       assert.ok(Math.max(...tops) - Math.min(...tops) <= 4, `c) one row, tops ${tops}`);
-      assert.ok(f.vibe.left < f.uninstall.left && f.uninstall.left < f.more.left, 'c) order Vibe, Uninstall, More');
-      assert.ok(Math.abs(f.vibe.left - f.h2.left) <= 8, `d) left-aligned, vibe ${f.vibe.left} h2 ${f.h2.left}`);
+      assert.ok(f.open.left < f.vibe.left && f.vibe.left < f.uninstall.left && f.uninstall.left < f.more.left, 'c) order Open App, Vibe, Uninstall, More (value#11)');
+      assert.ok(Math.abs(f.open.left - f.h2.left) <= 8, `d) left-aligned, first action ${f.open.left} h2 ${f.h2.left}`);
+      assert.ok(f.vibe.left - f.open.right <= 16, 'e) gap Open App to Vibe');
       assert.ok(f.uninstall.left - f.vibe.right <= 16, `e) gap Vibe to Uninstall ${f.uninstall.left - f.vibe.right}`);
       assert.ok(f.more.left - f.uninstall.right <= 16, `e) gap Uninstall to More ${f.more.left - f.uninstall.right}`);
       assert.deepEqual(ui.pageErrors, []);
