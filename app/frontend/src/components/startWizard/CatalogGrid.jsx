@@ -1,9 +1,12 @@
 // REQ-593 W5/W6: the one grid of the Data steps. Catalogs as Catalog | Access (find-for-me, `deep` off) or Object | Access with every catalog opening
 // to its schemas and every schema to its tables (choose, `deep` on). Children are read when a row opens. A row the person cannot read shows
 // Request Access, which files one request for that object through lib/accessRequest.js.
+// REQ-606: with `onChange` (the choose grid) a tick is tri-state: a parent shows checked when it or an ancestor is picked and indeterminate when only
+// some of what it holds is; `picked` stores the highest fully-ticked ancestor, so ticking every schema of a catalog stores the catalog.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronRight, Database, FolderTree, KeyRound, Loader2, Table2 } from 'lucide-react';
 import { requestAccessFor } from '../../lib/accessRequest';
+import { devWarningText, looksDev } from '../../lib/devNames';
 import { PlainMessage } from '../TechnicalDetails';
 
 const ICON = { CATALOG: Database, SCHEMA: FolderTree, TABLE: Table2 };
@@ -20,7 +23,7 @@ function rowOf(type, fullName, label, raw) {
   return { type, fullName, label, accessible, need: person || app === true ? ['inspire'] : ['person', 'inspire'], owner: typeof raw.owner === 'string' ? raw.owner : '' };
 }
 
-export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picked = [], onPick, onLoaded, head = 'Catalog', cache }) {
+export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picked = [], onPick, onChange, onLoaded, head = 'Catalog', cache }) {
   const [rows, setRows] = useState(null);
   const [secs, setSecs] = useState(0);
   const own = useRef({});
@@ -68,6 +71,27 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
     }
   };
 
+  const parentOf = (n) => n.slice(0, Math.max(0, n.lastIndexOf('.')));
+  const covered = (n) => picked.some((p) => p === n || n.startsWith(`${p}.`));
+  const change = (name) => {
+    let next;
+    if (covered(name)) { // untick: the ticked ancestor gives way to its other children
+      const top = picked.find((p) => name.startsWith(`${p}.`)) || name;
+      next = picked.filter((p) => p !== top);
+      for (let at = top; at !== name;) {
+        const via = name.split('.').slice(0, at.split('.').length + 1).join('.');
+        next.push(...(Array.isArray(kids[at]) ? kids[at] : []).filter((k) => k.accessible && k.fullName !== via).map((k) => k.fullName));
+        at = via;
+      }
+    } else { // tick: a parent whose every child is now ticked takes their place
+      next = [...picked.filter((p) => !p.startsWith(`${name}.`)), name];
+      for (let up = parentOf(name); up && Array.isArray(kids[up]) && kids[up].every((k) => k.accessible && next.includes(k.fullName)); up = parentOf(up)) {
+        next = [...next.filter((p) => !p.startsWith(`${up}.`)), up];
+      }
+    }
+    onChange(next);
+  };
+
   const line = (row, depth) => {
     const Icon = ICON[row.type];
     const canOpen = deep && CHILD[row.type];
@@ -78,27 +102,34 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
         <td className="py-2 pe-2" style={{ paddingInlineStart: `${depth * 1.5 + 0.5}rem` }}>
           <span className="flex min-w-0 items-center gap-2">
             {canOpen ? (
-              <button type="button" aria-expanded={Boolean(open[row.fullName])} aria-label={`${open[row.fullName] ? 'Collapse' : 'Expand'} ${row.fullName}`} onClick={() => toggle(row)} className="glow-focus shrink-0 rounded">
+              <button type="button" aria-expanded={Boolean(open[row.fullName])} aria-label={`${open[row.fullName] ? 'Collapse' : 'Expand'} ${row.fullName}`} onClick={() => toggle(row)} className="glow-focus flex size-6 shrink-0 items-center justify-center rounded">
                 {open[row.fullName] ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}
               </button>
-            ) : <span className="w-3.5 shrink-0" />}
-            {onPick && !row.accessible && <span className="w-[13px] shrink-0" />}
-            {row.accessible && onPick && <input type="checkbox" aria-label={row.type === 'CATALOG' ? row.label : row.fullName} className="shrink-0" checked={picked.includes(row.fullName)} onChange={() => onPick(row.fullName)} />}
+            ) : <span className="w-6 shrink-0" />}
+            {(onPick || onChange) && !row.accessible && <span className="w-6 shrink-0" />}
+            {row.accessible && (onPick || onChange) && (
+              <label className="flex size-6 shrink-0 cursor-pointer items-center justify-center">
+                <input type="checkbox" aria-label={row.type === 'CATALOG' ? row.label : row.fullName} checked={onChange ? covered(row.fullName) : picked.includes(row.fullName)}
+                  ref={(el) => { if (el && onChange) el.indeterminate = !covered(row.fullName) && picked.some((p) => p.startsWith(`${row.fullName}.`)); }}
+                  onChange={() => (onChange ? change(row.fullName) : onPick(row.fullName))} />
+              </label>
+            )}
             <Icon size={16} aria-hidden className="shrink-0 text-db-red-fg" />
             <span data-grid-name="" title={row.label} onClick={canOpen ? () => toggle(row) : undefined} className={`min-w-0 truncate text-sm text-text-primary${canOpen ? ' cursor-pointer' : ''}`}>{row.label}</span>
+            {deep && row.type !== 'TABLE' && looksDev(row.label) && <span data-wiz-dev-warning="" title={devWarningText(row.type.toLowerCase(), row.label)} className="shrink-0 rounded-full border border-warning/35 bg-warning-bg px-2 text-xs font-semibold text-warning-fg">Dev</span>}
           </span>
         </td>
         <td className="py-2 pe-2 text-sm">
           {row.accessible ? (
-            <span className="inline-flex items-center gap-1 text-success-fg"><CheckCircle2 size={14} aria-hidden /> Accessible</span>
+            <span data-grid-status="" className="inline-flex items-center gap-1 text-success-fg"><CheckCircle2 size={14} aria-hidden /> Accessible</span>
           ) : note === 'Request sent' ? (
             <span role="status" className="inline-flex items-center gap-1 text-success-fg"><CheckCircle2 size={14} aria-hidden /> Request sent</span>
           ) : (
-            <span className="inline-flex items-center gap-2">
-              <button type="button" disabled={note === 'Sending'} onClick={() => request(row)} className="glow-focus inline-flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-xs font-semibold hover:border-border-strong">
-                <KeyRound size={14} aria-hidden /> Request Access
+            <span data-grid-status="" title={`Missing ${GRANT[row.type]}; ${row.owner || 'your data owner'} gives it.`} className="whitespace-nowrap text-xs text-text-secondary">
+              No access ·{' '}
+              <button type="button" aria-label="Request Access" disabled={note === 'Sending'} onClick={() => request(row)} className="glow-focus inline-block min-h-6 rounded-md border border-border px-2 align-middle text-xs font-semibold text-text-primary hover:border-border-strong">
+                <KeyRound size={14} aria-hidden className="me-1 inline" />Request
               </button>
-              <span data-grid-missing="" className="text-xs text-text-secondary">Missing {GRANT[row.type]}; {row.owner || 'your data owner'} gives it.</span>
               {note && note !== 'Sending' && <PlainMessage as="span" role="alert" text={note} className="text-xs text-error-fg" />}
             </span>
           )}
@@ -123,7 +154,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
     <div className="w-full min-w-0">
       {error && <PlainMessage text={error} role="alert" className="text-sm text-error-fg" />}
       {!error && rows.length === 0 && <p className="text-sm text-text-secondary">No catalogs found.</p>}
-      {onPick && ordered.some((r) => !r.accessible) && <p data-grid-locked-note="" className="mb-2 text-xs text-text-secondary">Rows marked Request Access cannot be ticked until you have access.</p>}
+      {(onPick || onChange) && ordered.some((r) => !r.accessible) && <p data-grid-locked-note="" className="mb-2 text-xs text-text-secondary">Rows marked Request Access cannot be ticked until you have access.</p>}
       {rows.length > 0 && (
         <table data-catalog-grid="" className="w-full table-fixed border-collapse text-start">
           <thead><tr className="text-xs text-text-secondary"><th scope="col" className="py-1 text-start font-semibold">{head}</th><th scope="col" className="w-44 py-1 text-start font-semibold">Access</th></tr></thead>

@@ -6,6 +6,18 @@ import { closeBrowser, openUi, until } from './uiSupport.mjs';
 import { WIZ_TITLE } from '../../src/lib/startWizard.js';
 
 test.after(closeBrowser);
+// REQ-606 nav rule: click the choose button wherever it shows, press Next until the Data step shows, fill the business name wherever its field shows.
+const toData = async (dialog) => {
+  const data = dialog.locator('[data-wiz-step="data"]');
+  const choose = dialog.locator('[data-wiz-kind="choose"]');
+  for (let i = 0; i < 6 && !(await data.isVisible()); i++) {
+    if (await choose.isVisible()) await choose.click();
+    await next(dialog).click();
+  }
+  if (await choose.isVisible() && (await choose.getAttribute('aria-pressed')) !== 'true') await choose.click();
+  const name = dialog.getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division');
+  if (await name.count()) await name.fill('Example Co');
+};
 
 // REQ-600: both data choices end in Classify..Advanced and launch through launchPlan; the page reads a double that records the call.
 // REQ-600: the classifier and domains answers give the Runs step one run, so the walk to Start is not blocked by an empty plan.
@@ -48,9 +60,7 @@ test('REQ-593 W5/W6: the choose flow Data step is the Object | Access grid and i
     await dialog.waitFor({ timeout: 15000 });
     await dialog.locator('[data-wiz-path="discover"]').click();
     await next(dialog).click();
-    await dialog.locator('[data-wiz-step="kind"] [data-wiz-kind="choose"]').click();
-    await next(dialog).click();
-    await dialog.locator('[data-wiz-step="data"]').getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Example Co'); // REQ-600: the name sits on the data step
+    await toData(dialog);
     const data = dialog.locator('[data-wiz-step="data"]');
     const grid = data.getByRole('table');
     await grid.waitFor({ timeout: 15000 });
@@ -76,7 +86,7 @@ test('REQ-593 W5/W6: the choose flow Data step is the Object | Access grid and i
 test('REQ-593 W6: the choose flow Data step shows the table-count guidance above the threshold and not below it (must-fail on 0c880e05e)', async () => {
   const names = Array.from({ length: 11 }, (_v, i) => `t${String(i).padStart(2, '0')}`);
   const state = { ...EMPTY, catalogs: ['main'], schemas: { main: ['s'] }, tables: { 'main.s': names }, columnsByTable: {}, statements: {}, primaryKeys: [] };
-  const ui = await openUi('choose', state, '');
+  const ui = await openUi('choose', state, '', { mount: (app) => app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'main', schemas: 1, tables: 11 }] })) });
   const { page } = ui;
   try {
     await page.locator('[data-start-new]').first().click();
@@ -84,9 +94,7 @@ test('REQ-593 W6: the choose flow Data step shows the table-count guidance above
     await dialog.waitFor({ timeout: 15000 });
     await dialog.locator('[data-wiz-path="discover"]').click();
     await next(dialog).click();
-    await dialog.locator('[data-wiz-step="kind"] [data-wiz-kind="choose"]').click();
-    await next(dialog).click();
-    await dialog.locator('[data-wiz-step="data"]').getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Example Co'); // REQ-600: the name sits on the data step
+    await toData(dialog);
     const data = dialog.locator('[data-wiz-step="data"]');
     await data.getByRole('button', { name: 'Expand main', exact: true }).click();
     await data.getByRole('button', { name: 'Expand main.s', exact: true }).click();
@@ -113,9 +121,7 @@ test('RC5-DIS-08: a catalog pick and a schema pick expand to their tables in Dat
       await dialog.waitFor({ timeout: 15000 });
       await dialog.locator('[data-wiz-path="discover"]').click();
       await next(dialog).click();
-      await dialog.locator('[data-wiz-step="kind"] [data-wiz-kind="choose"]').click();
-      await next(dialog).click();
-      await dialog.locator('[data-wiz-step="data"]').getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Example Co'); // REQ-600: the name sits on the data step
+      await toData(dialog);
       const data = dialog.locator('[data-wiz-step="data"]');
       if (kind === 'schema') { await data.getByRole('button', { name: 'Expand other', exact: true }).click(); }
       await data.getByRole('checkbox', { name: pick, exact: true }).check();
@@ -134,11 +140,11 @@ test('RC5-DIS-08: a catalog pick and a schema pick expand to their tables in Dat
 
 test('RC6-DIS-01: Review lists the row filters and the use case label, and separates table names with ", " (must-fail on 20708f699)', async () => {
   const cols = (names) => names.map((column_name, i) => ({ column_name, data_type: 'STRING', ordinal_position: i + 1 }));
-  const state = { ...EMPTY, catalogs: ['main'], schemas: { main: ['s'] }, tables: { 'main.s': ['orders', 'returns'] }, primaryKeys: [], statements: {},
+  const state = { ...EMPTY, catalogs: ['main'], schemas: { main: ['s'] }, tables: { 'main.s': ['orders', 'returns', 'items'] }, primaryKeys: [], statements: {},
     columnsByTable: { 'main.s.orders': cols(['brand_name', 'store_id']), 'main.s.returns': cols(['brand_name']) },
     valuesByColumn: { brand_name: ['Northwind', 'Costa'] }, readinessByFilter: { Northwind: '120', Costa: '80' },
     groupCountsByColumn: { brand_name: [{ brand_name: 'Northwind', records: '120' }, { brand_name: 'Costa', records: '80' }] } };
-  const ui = await openUi('choose', state, '', { mount: withFind((app) => { app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'main', schemas: 1, tables: 2 }] })); }, [['main', 's', ['orders', 'returns']]]), init });
+  const ui = await openUi('choose', state, '', { mount: withFind((app) => { app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'main', schemas: 1, tables: 3 }] })); }, [['main', 's', ['orders', 'returns', 'items']]]), init });
   const { page } = ui;
   try {
     await page.locator('[data-start-new]').first().click();
@@ -146,9 +152,7 @@ test('RC6-DIS-01: Review lists the row filters and the use case label, and separ
     await dialog.waitFor({ timeout: 15000 });
     await dialog.locator('[data-wiz-path="discover"]').click();
     await next(dialog).click();
-    await dialog.locator('[data-wiz-step="kind"] [data-wiz-kind="choose"]').click();
-    await next(dialog).click();
-    await dialog.locator('[data-wiz-step="data"]').getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Example Co'); // REQ-600: the name sits on the data step
+    await toData(dialog);
     const data = dialog.locator('[data-wiz-step="data"]');
     await data.getByRole('button', { name: 'Expand main', exact: true }).click();
     await data.getByRole('button', { name: 'Expand main.s', exact: true }).click();
