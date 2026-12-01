@@ -1,9 +1,10 @@
+import { Archive, ListChecks } from 'lucide-react';
 import { favoriteKeyOf, trackingIdOf } from './useCaseFields.js';
 
 export const ARCHIVE_STORAGE_KEY = 'inspire_archived_use_cases_v1';
 export const ARCHIVE_VIEWS = [
-  { id: 'active', label: 'Active' },
-  { id: 'archived', label: 'Archived' },
+  { id: 'active', label: 'Active', icon: ListChecks },
+  { id: 'archived', label: 'Archived', icon: Archive },
 ];
 
 export function archiveKeyOf(sessionId, uc) {
