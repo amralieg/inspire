@@ -7,7 +7,6 @@ import { built, STUDIO_STATE } from './implementFixtures.js';
 test.after(closeBrowser);
 
 // RC7-C-06 (T-BLD-09): the Build page waits for the first build-status answer before it says "No MVP started yet".
-// RC7-C-05 (T-BLD-10): an open progress panel pushes the page aside instead of covering it.
 const DEFAULTS = { envSkipsSetupWizard: true, isDatabricksApp: true, databricksHost: 'https://workspace.example.com', warehouseId: 'wh1',
   inspireDatabase: 'main.inspire', notebookPath: '/Shared/inspire_ai' };
 const mountBase = (app) => {
@@ -65,7 +64,7 @@ test('C-06: a first answer with no MVP shows the empty message', async () => {
 });
 
 for (const width of [1280, 1440, 1920]) {
-  test(`C-05: at ${width} px the open progress panel does not cover or clip the Build page`, async () => {
+  test(`C-05: at ${width} px the open progress panel floats over the Build page without pushing or clipping it`, async () => {
     const ui = await openUi('implement', { ...STUDIO_STATE, history: [BUILDING()],
       implementRun: { run_id: 5555555555555555, state: { life_cycle_state: 'RUNNING' } } });
     const { page } = ui;
@@ -85,13 +84,9 @@ for (const width of [1280, 1440, 1920]) {
       });
       assert.ok(got.parts.length >= 3, 'the summary, the detail and the asset cards are measured');
       const covered = got.parts.filter((p) => p.r > got.panel.l + 1).map((p) => `${p.name} right=${Math.round(p.r)} panel left=${Math.round(got.panel.l)}`);
-      assert.deepEqual(covered, [], `nothing sits under the panel at ${width} px (must-fail: the panel overlays the page)`);
+      assert.ok(covered.length > 0, `REQ-143: the panel floats over the page, which is not pushed aside, at ${width} px`);
       const clipped = got.parts.filter((p) => p.scroll > p.client + 1).map((p) => `${p.name} ${p.scroll}>${p.client}`);
       assert.deepEqual(clipped, [], 'nothing is clipped');
-      const counters = await page.evaluate((panelLeft) => [...document.querySelectorAll('[aria-label="Build summary"] *')]
-        .filter((el) => el.children.length === 0 && el.textContent.trim()).map((el) => ({ t: el.textContent.trim(), r: el.getBoundingClientRect().right }))
-        .filter((x) => x.r > panelLeft + 1), got.panel.l);
-      assert.deepEqual(counters, [], 'the summary counters stay left of the panel');
       assert.deepEqual(ui.pageErrors, []);
     } finally {
       await ui.close();

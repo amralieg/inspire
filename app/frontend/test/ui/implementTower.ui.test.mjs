@@ -1481,7 +1481,7 @@ test('Build progress opens pinned to the right under the App header, full window
       assert.ok(Math.abs(box.y - 56) <= 1 && Math.abs(box.height - (height - 56)) <= 2, `at ${width}x${height} the panel runs from under the App header to the bottom of the window ${JSON.stringify(box)}`);
       assert.ok(Math.abs(box.x + box.width - width) <= 1, `at ${width}x${height} the panel is pinned to the right edge ${JSON.stringify(box)}`);
       // The drawer overlays the Build page ("Genie progress overlay the page not push it to the side"): the use case stays under it.
-      assert.ok(useCase.x + useCase.width <= box.x + 1, `RC7-C-05: at ${width}x${height} the use case is pushed aside by the panel, not covered ${JSON.stringify({ useCase, box })}`);
+      assert.ok(useCase.x + useCase.width > box.x, `REQ-143: at ${width}x${height} the panel floats over the use case, the page is not pushed aside ${JSON.stringify({ useCase, box })}`);
       assert.ok(box.width >= 400 && box.width <= Math.round(width * 0.4) + 1, `at ${width}x${height} the panel is 400px or more and at most 40% of the window (${box.width} px)`);
       const room = await log.evaluate((el) => ({ scroll: el.scrollHeight, client: el.clientHeight, overflow: getComputedStyle(el).overflowY,
         page: document.scrollingElement.scrollHeight - window.innerHeight }));
@@ -1639,7 +1639,7 @@ test('a Build page with short content ends where its content ends: the list and 
         assert.equal(await page.locator('[data-progress-card]').getAttribute('data-progress-open'), 'false', `${name}: page load keeps the progress panel closed, so it covers nothing`);
         await page.locator('[data-progress-card] [data-progress-show]').click();
         assert.equal(await page.locator('[data-progress-card]').getAttribute('data-progress-open'), 'true', `${name}: Show progress opens it`);
-        await page.locator('[data-progress-card] [data-progress-show]').click();
+        await page.locator('[data-progress-panel]').getByRole('button', { name: 'Close', exact: true }).click();
         assert.equal(await page.locator('[data-progress-card]').getAttribute('data-progress-open'), 'false', `${name}: the progress panel is folded`);
       }
       for (const [width, height] of [[1440, 900], [1920, 1080]]) {

@@ -8,40 +8,6 @@ test.after(closeBrowser);
 
 const ROOT = new URL('../../../', import.meta.url);
 
-// REQ-143: the Genie progress drawer overlays the Build page. The page keeps its full width when the drawer opens.
-test('REQ-143 / RC7-C-05 the Build progress drawer pushes the page aside: the use case pane gives way to the drawer, never sits under it, at 1440x900 and 1920x1080', async () => {
-  const ui = await openUi('implement', STUDIO_STATE);
-  const { page } = ui;
-  try {
-    await page.getByRole('heading', { name: 'Build', exact: true }).waitFor();
-    for (const [width, height] of [[1440, 900], [1920, 1080]]) {
-      await page.setViewportSize({ width, height });
-      const card = page.locator('[data-progress-card]');
-      const dialog = page.locator('[data-progress-dock] [data-progress-panel] [role="dialog"]');
-      if (width === 1440) assert.equal(await card.getAttribute('data-progress-open'), 'false', 'page load keeps the drawer closed');
-      if (await card.getAttribute('data-progress-open') === 'false') await card.locator('[data-progress-show]').click();
-      await dialog.waitFor();
-      assert.equal(await card.getAttribute('data-progress-open'), 'true', `Show progress opens the drawer at ${width}px`);
-      const paddingEnd = await page.locator('[data-implement-page]').evaluate((el) => parseFloat(getComputedStyle(el).paddingRight));
-      const openPane = await page.locator('[data-use-case-pane]').boundingBox();
-      const dock = await page.locator('[data-progress-dock]').evaluate((el) => getComputedStyle(el).position);
-      assert.equal(dock, 'fixed', 'the drawer is fixed over the page');
-      const box = await dialog.boundingBox();
-      assert.ok(openPane.x + openPane.width <= box.x + 1, `the use case pane ends before the drawer at ${width}px`);
-      assert.ok(Math.abs(paddingEnd - (24 + box.width)) <= 2, `the page reserves the drawer's width at ${width}px (padding-right ${paddingEnd}, drawer ${box.width})`);
-      await dialog.getByRole('button', { name: 'Close', exact: true }).click();
-      await dialog.waitFor({ state: 'detached' });
-      const closedPane = await page.locator('[data-use-case-pane]').boundingBox();
-      assert.ok(closedPane.width > openPane.width + 1,
-        `the use case pane takes the width back when the drawer closes (open ${Math.round(openPane.width)}px, closed ${Math.round(closedPane.width)}px) at ${width}px`);
-      await page.locator('[data-progress-show]').click();
-      await dialog.waitFor();
-    }
-  } finally {
-    await ui.close();
-  }
-});
-
 // REQ-145: the selected use case header wraps cleanly: no overlapping action buttons, a two-line title, and "· v1" on the domain line.
 test('REQ-145 the selected use case header: title wraps to two lines with a tooltip, version stays on the domain line, action buttons do not overlap', async () => {
   const ui = await openUi('implement', STUDIO_STATE);

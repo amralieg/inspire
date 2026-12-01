@@ -581,20 +581,8 @@ export default function ImplementPage({ settings, sessionId, focusId = null, foc
   };
   const [progressDock, setProgressDock] = useState(null);
   const pageLoading = listLoading || !railLoaded;
-  // RC7-C-05: the progress panel is fixed to the right edge, so the page keeps clear of it by the panel's own width (it reflows, nothing is covered).
-  const [dockWidth, setDockWidth] = useState(0);
-  useEffect(() => {
-    if (!progressDock) return undefined;
-    const read = () => setDockWidth(Math.round(progressDock.getBoundingClientRect().width));
-    read();
-    const watch = new ResizeObserver(read);
-    watch.observe(progressDock);
-    return () => watch.disconnect();
-  }, [progressDock]);
-
   return (
-    <div className={`${FRAME} py-6 space-y-4 md:flex md:flex-col md:[&>:not(:last-child)]:shrink-0 md:max-h-[calc(100dvh-3.5rem-1px)] md:has-[[data-progress-open=true]]:h-[calc(100dvh-3.5rem-1px)]`} data-implement-page=""
-      style={dockWidth ? { paddingInlineEnd: `calc(1.5rem + ${dockWidth}px)` } : undefined}>
+    <div className={`${FRAME} py-6 space-y-4 md:flex md:flex-col md:[&>:not(:last-child)]:shrink-0 md:max-h-[calc(100dvh-3.5rem-1px)] md:has-[[data-progress-open=true]]:h-[calc(100dvh-3.5rem-1px)]`} data-implement-page="">
       <PageHeader summary={summary} loading={listLoading} query={query} onQuery={setQuery} />
       {!listError && <SummaryBanner summary={summary} loading={pageLoading} />}
       {filter && <BuildFilterStrip filter={filter} sessionId={sessionId} onPickRun={onPickRun} onClear={clearFilter} />}
