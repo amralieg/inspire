@@ -1,0 +1,246 @@
+// c19 ux_1 (REQ-606, T-606-01..07): the wizard shell. Six steps from step 1 on both data choices, business and profile on Start, a fixed-size dialog with the
+// stepper and heading outside the scroll area, one heading per step, no side card, and a Review & start step. The data choice buttons are the Data step's
+// (lane ux_2): this file clicks [data-wiz-kind=X] wherever it shows and presses Next until the target step shows (c19_ux_iface.md nav rule).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { closeBrowser, openUi, until } from './uiSupport.mjs';
+import { WIZ_TITLE, WIZ_TITLE_MATCH } from '../../src/lib/startWizard.js';
+
+test.after(closeBrowser);
+
+const BUSINESS = 'e.g. Contoso, Acme Corp, Retail Division';
+const EMPTY = { sessions: [], portfolioRuns: [{ runs: '0', businesses: '0' }], portfolioUseCases: [], portfolioMvps: [], catalogs: ['main', 'sales', 'sandbox'] };
+const errors = (ui) => ui.pageErrors.filter((line) => !/status of 40[13]|status of 404/.test(line));
+const HEADING = { start: 'Start a new discovery', data: 'Which data should Inspire use?', tree: 'Classify: what should Inspire leave out?', links: 'Links between your tables',
+  domains: 'Domains Inspire proposes', review: 'Review and start', usecases: 'Your use cases' };
+const LABELS = ['Start', 'Data', 'Classify', 'Links', 'Domains', 'Review & start'];
+const MATCH_LABELS = ['Start', 'Your use cases', ...LABELS.slice(1)];
+const TABLES = ['main.sales.orders', 'main.sales.invoices'];
+const CLASSIFY = { partial: false, catalogs: [{ level: 'catalog', name: 'main', fqn: 'main', env: 'prod', kind: 'business', in: true, reason: 'Production business catalog', tables: 2, children: [
+  { level: 'schema', name: 'sales', fqn: 'main.sales', kind: 'business', in: true, reason: 'Business schema', tables: 2, children: TABLES.map((fqn) => ({ level: 'table', name: fqn.split('.')[2], fqn, in: true, reason: 'Business table', tables: 1 })) },
+] }] };
+const DOMAINS = { domains: [{ name: 'Orders', tables: TABLES.slice(0, 1), subdomains: [] }, { name: 'Billing', tables: TABLES.slice(1), subdomains: [] }] };
+
+function mounts() {
+  const launches = [];
+  const mount = (app) => {
+    app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'main', schemas: 1, tables: 2 }, { name: 'sales', schemas: 1, tables: 5 }] }));
+    app.post('/api/inspire/scope/classify', (_req, res) => res.json(CLASSIFY));
+    app.post('/api/relationships', (_req, res) => res.json({ suggestions: [] }));
+    app.post('/api/inspire/domains/propose', (_req, res) => res.json(DOMAINS));
+    app.post('/api/inspire/usecases/assign', (req, res) => res.json({ use_cases: (req.body.use_cases || []).map((u) => ({ ref: u.ref, domain: 'Orders', tables: TABLES, reason: 'Uses orders' })) }));
+    app.post('/api/inspire/runplans/launch', (req, res) => { launches.push(req.body); res.json({ runs: (req.body.runs || []).map((r, i) => ({ session_id: i ? null : '9101', run_id: i ? null : 99, status: i ? 'waiting' : 'running' })) }); });
+  };
+  return { launches, mount };
+}
+
+async function openWizard(path = 'discover', size = null) {
+  const m = mounts();
+  const ui = await openUi('choose', EMPTY, '', { mount: m.mount });
+  if (size) await ui.page.setViewportSize(size);
+  await ui.page.locator('[data-start-new]').first().click();
+  const dialog = ui.page.getByRole('dialog', { name: WIZ_TITLE });
+  await dialog.waitFor({ timeout: 15000 });
+  return { ui, dialog, m, path };
+}
+const stepper = async (dialog) => (await dialog.locator('ol[aria-label="Steps"] li').allInnerTexts()).map((t) => t.replace(/^\s*\d+\.\s*/, '').replace(/\s+/g, ' ').trim());
+const heading = (dialog) => dialog.locator('[data-wiz-heading]');
+const primary = (dialog) => dialog.getByRole('button', { name: /^(Next|Start (\d+ runs?|matching))$/ });
+const idOfHeading = async (dialog) => { const t = (await heading(dialog).first().innerText({ timeout: 8000 })).trim(); return Object.keys(HEADING).find((k) => HEADING[k] === t); };
+
+// Does what the step needs (a path, the business name, the data choice, a picked catalog, the use cases), then presses Next. `each(id)` runs on every step.
+async function walk(dialog, { path = 'discover', kind = 'find', until: stop = 'review', each = async () => {}, tick = true } = {}) {
+  let seen = '';
+  for (let i = 0; i < 9; i += 1) {
+    await until(async () => (await idOfHeading(dialog)) !== seen && Boolean(await idOfHeading(dialog)), 'the next step shows', 15000);
+    const id = await idOfHeading(dialog);
+    seen = id;
+    if (id === 'start') {
+      await dialog.locator(`[data-wiz-path="${path}"]`).click();
+      if (tick) await dialog.getByPlaceholder(BUSINESS).fill('Example Co');
+    }
+    if (id === 'usecases') await dialog.getByRole('textbox', { name: 'Your use cases' }).fill('Forecast weekly demand: Predict units per store and week\nReduce customer churn');
+    if (id === 'data') {
+      await dialog.locator(`[data-wiz-kind="${kind}"]`).click({ timeout: 8000 });
+      if (kind === 'choose') await dialog.getByRole('checkbox', { name: 'main', exact: true }).check({ timeout: 15000 });
+    }
+    await each(id);
+    if (id === stop) return id;
+    await until(async () => !(await primary(dialog).isDisabled()), `Next is on at ${id}`, 20000);
+    await primary(dialog).click();
+  }
+  throw new Error(`never reached ${stop}`);
+}
+
+test('T-606-01: the stepper is Start, Data, Classify, Links, Domains, Review & start before a path, on find, choose and match, and never changes length', async () => {
+  for (const [path, kind, want] of [['discover', 'find', LABELS], ['discover', 'choose', LABELS], ['match', 'find', MATCH_LABELS]]) {
+    const { ui, dialog } = await openWizard();
+    try {
+      if (path === 'discover' && kind === 'find') assert.deepEqual(await stepper(dialog), LABELS, 'before a path is picked');
+      const seen = [];
+      await walk(dialog, { path: path === 'match' ? 'match' : 'discover', kind, each: async () => { seen.push(await stepper(dialog)); } });
+      assert.ok(seen.length >= 6, `${path}/${kind} walked ${seen.length} steps`);
+      seen.forEach((s) => assert.deepEqual(s, want, `${path}/${kind}`));
+      await dialog.getByRole('button', { name: 'Back', exact: true }).click();
+      assert.deepEqual(await stepper(dialog), want, 'after Back');
+      assert.deepEqual(errors(ui), []);
+    } finally { await ui.close(); }
+  }
+});
+
+test('T-606-02: business name and saved profile show on Start only; Next from Start waits for a name (discover and match)', async () => {
+  for (const path of ['discover', 'match']) {
+    const { ui, dialog } = await openWizard();
+    try {
+      await dialog.locator(`[data-wiz-path="${path}"]`).click();
+      assert.equal(await dialog.getByPlaceholder(BUSINESS).count(), 1, 'the name is on Start');
+      assert.equal(await dialog.locator('[data-launch-profile]').count(), 1, 'the saved profile is on Start');
+      assert.equal(await primary(dialog).isDisabled(), true, 'Next waits for the name');
+      await dialog.getByPlaceholder(BUSINESS).fill('Example Co');
+      assert.equal(await primary(dialog).isDisabled(), false);
+      await walk(dialog, { path, kind: 'find', tick: false, each: async (id) => {
+        if (id === 'start') return;
+        assert.equal(await dialog.getByPlaceholder(BUSINESS).count(), 0, `no name field on ${id}`);
+        assert.equal(await dialog.locator('[data-launch-profile]').count(), 0, `no profile on ${id}`);
+        assert.equal(await dialog.getByRole('textbox', { name: /business name/i }).count(), 0, `no business textbox on ${id}`);
+      } });
+      assert.deepEqual(errors(ui), []);
+    } finally { await ui.close(); }
+  }
+});
+
+for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }]) {
+  test(`T-606-03: ${size.width}x${size.height}: the dialog and the Next button stay put on all 6 steps of both data choices; the stepper and heading stay in view`, async () => {
+    for (const kind of ['find', 'choose']) {
+      const { ui, dialog } = await openWizard('discover', size);
+      try {
+        const boxes = [];
+        await walk(dialog, { kind, each: async (id) => {
+          const d = await dialog.boundingBox();
+          const b = await primary(dialog).boundingBox();
+          boxes.push({ id, top: d.y, height: d.height, width: d.width, btnTop: b.y, btnRight: b.x + b.width });
+          const h = await heading(dialog).first().evaluate((el) => { let p = el.parentElement; while (p) { if (/auto|scroll/.test(getComputedStyle(p).overflowY)) return true; p = p.parentElement; } return false; });
+          assert.equal(h, false, `the heading is outside every scroll area on ${id}`);
+          const list = await dialog.locator('ol[aria-label="Steps"]').evaluate((el) => { let p = el.parentElement; while (p) { if (/auto|scroll/.test(getComputedStyle(p).overflowY)) return true; p = p.parentElement; } return false; });
+          assert.equal(list, false, `the stepper is outside every scroll area on ${id}`);
+          await dialog.locator(`[data-wiz-step="${id}"]`).first().evaluate((el) => { let p = el.parentElement; while (p && !/auto|scroll/.test(getComputedStyle(p).overflowY)) p = p.parentElement; if (p) p.scrollTop = p.scrollHeight; });
+          const after = await heading(dialog).first().boundingBox();
+          assert.ok(after.y >= d.y && after.y + after.height <= d.y + d.height, `the heading stays inside the dialog after scrolling on ${id}`);
+        } });
+        assert.equal(boxes.length, 6, `${kind}: six steps`);
+        const [first] = boxes;
+        assert.ok(Math.abs(first.height - Math.min(820, size.height * 0.92)) <= 1.5, `${kind}: fixed height ${first.height}`);
+        for (const b of boxes) for (const key of ['top', 'height', 'width', 'btnTop', 'btnRight']) assert.ok(Math.abs(b[key] - first[key]) <= 1, `${kind}: ${key} moved on ${b.id}: ${b[key]} vs ${first[key]}`);
+        assert.deepEqual(errors(ui), []);
+      } finally { await ui.close(); }
+    }
+  });
+}
+
+test('T-606-04: [data-wiz-heading] shows the decided text for each step and no step draws a second heading', async () => {
+  for (const [path, ids] of [['discover', ['start', 'data', 'tree', 'links', 'domains', 'review']], ['match', ['start', 'usecases', 'data', 'tree', 'links', 'domains', 'review']]]) {
+    const { ui, dialog } = await openWizard();
+    try {
+      const seen = [];
+      await walk(dialog, { path, kind: 'find', each: async (id) => {
+        seen.push(id);
+        assert.equal((await heading(dialog).first().innerText()).trim(), HEADING[id]);
+        if (['start', 'review', 'usecases'].includes(id)) {
+          const others = await dialog.locator('h2, h3').evaluateAll((els) => els.filter((e) => e.id !== 'start-wizard-title' && !e.hasAttribute('data-wiz-heading')).map((e) => e.textContent));
+          assert.deepEqual(others, [], `no second h2/h3 on ${id}`);
+          assert.equal(await heading(dialog).count(), 1);
+        }
+      } });
+      assert.deepEqual(seen, ids);
+      assert.deepEqual(errors(ui), []);
+    } finally { await ui.close(); }
+  }
+});
+
+test('T-606-05: no side card and no comma list of picked names on any step, on both data choices', async () => {
+  for (const kind of ['find', 'choose']) {
+    const { ui, dialog } = await openWizard();
+    try {
+      await walk(dialog, { kind, each: async (id) => {
+        assert.equal(await dialog.locator('[data-wiz-side]').count(), 0, `${kind}: no side card on ${id}`);
+        if (kind === 'choose' && id === 'data') { await dialog.getByRole('checkbox', { name: 'sales', exact: true }).check({ timeout: 15000 }); }
+        const text = await dialog.innerText();
+        assert.doesNotMatch(text, /\bmain\s*,\s*sales\b|\bsales\s*,\s*main\b|main\.sales\.orders\s*,/, `${kind}: no comma list of names on ${id}`);
+        assert.doesNotMatch(text, /Your discovery so far|holds \d+ tables/, `${kind}: no side card text on ${id}`);
+      } });
+      assert.deepEqual(errors(ui), []);
+    } finally { await ui.close(); }
+  }
+});
+
+test('T-606-06: Review & start shows the four cards with Edit, the runs list, a closed More settings, and the button text', async () => {
+  for (const kind of ['find', 'choose']) {
+    const { ui, dialog } = await openWizard();
+    try {
+      await walk(dialog, { kind });
+      const review = dialog.locator('[data-wiz-step="review"]');
+      await review.waitFor();
+      for (const [card, value] of [['Business', /Example Co/], ['Data', kind === 'find' ? /Unity Catalog|catalog/i : /1 catalog/], ['Classify and links', /2 tables/], ['Domains', /2 domains/]]) {
+        const box = review.locator('section, div, article').filter({ has: dialog.getByText(card, { exact: true }) }).filter({ has: dialog.getByRole('button', { name: `Edit ${card}` }) }).last();
+        assert.match(await box.innerText(), value, `${kind}: ${card} card value`);
+      }
+      assert.equal(await review.getByText('Runs', { exact: true }).count(), 1, 'a Runs subheading');
+      assert.equal(await review.locator('[data-run-row]').count(), 2, 'the runs list');
+      const more = review.locator('details[data-wiz-advanced]');
+      assert.equal(await more.evaluate((el) => el.open), false, `${kind}: More settings is closed`);
+      assert.match(await more.locator('summary').innerText(), /More settings \(optional\)/);
+      await more.locator('summary').click();
+      await more.getByRole('button', { name: 'Goals', exact: true }).waitFor();
+      await more.getByRole('button', { name: 'Settings', exact: true }).click();
+      await more.getByRole('button', { name: /Data Management \(optional\)/ }).waitFor({ timeout: 15000 });
+      assert.equal((await primary(dialog).innerText()).trim(), 'Start 2 runs');
+      await review.locator('[data-run-row] input[type=checkbox]').first().uncheck();
+      assert.equal((await primary(dialog).innerText()).trim(), 'Start 1 run');
+      await dialog.getByRole('button', { name: 'Edit Domains' }).click();
+      await dialog.locator('[data-wiz-step="domains"]').first().waitFor();
+      assert.equal((await heading(dialog).first().innerText()).trim(), HEADING.domains, 'Edit opens its step');
+      assert.deepEqual(errors(ui), []);
+    } finally { await ui.close(); }
+  }
+  const { ui, dialog } = await openWizard();
+  try {
+    await walk(dialog, { path: 'match' });
+    assert.equal((await primary(dialog).innerText()).trim(), 'Start matching');
+  } finally { await ui.close(); }
+});
+
+test('T-606-07: the footer left shows business, tables and domains after Start and the runs count on review; the launch body is the same plan', async () => {
+  for (const kind of ['find', 'choose']) {
+    const { ui, dialog, m } = await openWizard();
+    try {
+      let onData = '';
+      await walk(dialog, { kind, each: async (id) => {
+        if (id === 'start') assert.equal(await dialog.locator('[data-wiz-footer-left]').count(), 0, 'nothing on Start yet');
+        if (id === 'domains') onData = await dialog.locator('[data-wiz-footer-left]').innerText();
+      } });
+      assert.match(onData, /^Example Co · 2 tables · 2 domains$/, `${kind}: footer on Domains`);
+      assert.match(await dialog.locator('[data-wiz-footer-left] [data-runs-footer]').innerText(), /^2 selected run now, 0 deferred$/, `${kind}: footer on review`);
+      await dialog.getByRole('button', { name: /^Start 2 runs$/ }).click();
+      await until(() => m.launches.length === 1, 'one run-plan launch', 20000);
+      const body = m.launches[0];
+      assert.equal(body.params['00_business_name'], 'Example Co');
+      assert.equal(body.params['15_operation'], 'Discover Use Cases');
+      assert.deepEqual(body.runs.map((r) => r.plan.domain), ['Orders', 'Billing']);
+      assert.deepEqual(body.runs.map((r) => r.plan.core_tables), [TABLES.slice(0, 1), TABLES.slice(1)]);
+      assert.deepEqual(errors(ui), []);
+    } finally { await ui.close(); }
+  }
+});
+
+test('T-606-07 match: the Match launch carries the use cases and the Match operation from Review & start', async () => {
+  const { ui, dialog, m } = await openWizard();
+  try {
+    await walk(dialog, { path: 'match', kind: 'find' });
+    await until(async () => !(await primary(dialog).isDisabled()), 'Start matching is on', 20000);
+    await primary(dialog).click();
+    await until(() => m.launches.length === 1, 'one run-plan launch', 20000);
+    assert.deepEqual(m.launches[0].runs[0].plan.user_use_cases.map((u) => [u.ref, u.text]), [['1', 'Forecast weekly demand'], ['2', 'Reduce customer churn']]);
+    assert.equal(m.launches[0].params['15_operation'], 'Match Use Cases');
+    assert.deepEqual(errors(ui), []);
+  } finally { await ui.close(); }
+});
