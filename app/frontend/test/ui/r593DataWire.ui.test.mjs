@@ -10,13 +10,13 @@ test.after(closeBrowser);
 const toData = async (dialog) => {
   const data = dialog.locator('[data-wiz-step="data"]');
   const choose = dialog.locator('[data-wiz-kind="choose"]');
+  const name = dialog.getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division');
   for (let i = 0; i < 6 && !(await data.isVisible()); i++) {
+    if (await name.count()) await name.fill('Example Co');
     if (await choose.isVisible()) await choose.click();
     await next(dialog).click();
   }
   if (await choose.isVisible() && (await choose.getAttribute('aria-pressed')) !== 'true') await choose.click();
-  const name = dialog.getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division');
-  if (await name.count()) await name.fill('Example Co');
 };
 
 // REQ-600: both data choices end in Classify..Advanced and launch through launchPlan; the page reads a double that records the call.
@@ -34,9 +34,9 @@ const init = (page) => page.addInitScript(() => {
 
 const EMPTY = { sessions: [], portfolioRuns: [{ runs: '0', businesses: '0' }], portfolioUseCases: [], portfolioMvps: [] };
 const next = (dialog) => dialog.getByRole('button', { name: 'Next', exact: true });
-// REQ-600: from the Data step, five Next clicks reach Advanced; open it, pick Settings, then More settings holds Data Management.
+// REQ-606: from the Data step, four Next clicks reach Review & start; open it, pick Settings, then More settings holds Data Management.
 const openSettings = async (dialog) => {
-  for (let i = 0; i < 5; i += 1) await next(dialog).click();
+  for (let i = 0; i < 4; i += 1) await next(dialog).click();
   await dialog.locator('details[data-wiz-advanced] summary').click();
   await dialog.getByRole('button', { name: 'Settings', exact: true }).click();
   await dialog.locator('[data-wiz-more-settings]').click();
@@ -59,7 +59,6 @@ test('REQ-593 W5/W6: the choose flow Data step is the Object | Access grid and i
     const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
     await dialog.waitFor({ timeout: 15000 });
     await dialog.locator('[data-wiz-path="discover"]').click();
-    await next(dialog).click();
     await toData(dialog);
     const data = dialog.locator('[data-wiz-step="data"]');
     const grid = data.getByRole('table');
@@ -70,10 +69,10 @@ test('REQ-593 W5/W6: the choose flow Data step is the Object | Access grid and i
     assert.equal(await data.getByRole('table').count(), 1, 'one list');
     await data.getByRole('checkbox', { name: 'alpha', exact: true }).check();
     await until(async () => !(await next(dialog).isDisabled()), 'Next is on once a catalog is ticked', 15000);
-    // REQ-600 supersedes the Review step: the ticked catalog shows in the side card on the Data step
-    const side = dialog.locator('[data-wiz-side]');
-    await until(async () => /1 catalog/.test(await side.innerText()) && /holds 3 tables/.test(await side.innerText()), 'the side card shows the ticked catalog and its table count'); // (c)
-    for (let i = 0; i < 5; i += 1) await next(dialog).click();
+    // REQ-606: the side card is gone; the Data step's selection bar shows the ticked catalog and its table count
+    const side = dialog.locator('[data-wiz-selection-counts]');
+    await until(async () => /1 catalog/.test(await side.innerText()) && /3 tables/.test(await side.innerText()), 'the selection bar shows the ticked catalog and its table count'); // (c)
+    for (let i = 0; i < 4; i += 1) await next(dialog).click();
     await dialog.locator('[data-wiz-start]').click();
     await until(async () => (await page.evaluate(() => window.__launchCalls.length)) === 1, 'one run was sent', 20000);
     const call = await page.evaluate(() => window.__launchCalls[0]);
@@ -93,7 +92,6 @@ test('REQ-593 W6: the choose flow Data step shows the table-count guidance above
     const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
     await dialog.waitFor({ timeout: 15000 });
     await dialog.locator('[data-wiz-path="discover"]').click();
-    await next(dialog).click();
     await toData(dialog);
     const data = dialog.locator('[data-wiz-step="data"]');
     await data.getByRole('button', { name: 'Expand main', exact: true }).click();
@@ -120,7 +118,6 @@ test('RC5-DIS-08: a catalog pick and a schema pick expand to their tables in Dat
       const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
       await dialog.waitFor({ timeout: 15000 });
       await dialog.locator('[data-wiz-path="discover"]').click();
-      await next(dialog).click();
       await toData(dialog);
       const data = dialog.locator('[data-wiz-step="data"]');
       if (kind === 'schema') { await data.getByRole('button', { name: 'Expand other', exact: true }).click(); }
@@ -151,7 +148,6 @@ test('RC6-DIS-01: Review lists the row filters and the use case label, and separ
     const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
     await dialog.waitFor({ timeout: 15000 });
     await dialog.locator('[data-wiz-path="discover"]').click();
-    await next(dialog).click();
     await toData(dialog);
     const data = dialog.locator('[data-wiz-step="data"]');
     await data.getByRole('button', { name: 'Expand main', exact: true }).click();
@@ -171,11 +167,10 @@ test('RC6-DIS-01: Review lists the row filters and the use case label, and separ
     await dialog.locator('[data-row-groups="brand_name"] [data-group-value="Northwind"]').check();
     await dialog.getByRole('checkbox', { name: 'Use case labeling enhanced using filters' }).check();
     await dialog.getByRole('textbox', { name: 'Use case label', exact: true }).fill('Walk label');
-    const review = dialog.locator('[data-wiz-side]'); // REQ-600: no Review step; the open wizard is the place to read the filters
-    await review.waitFor();
     const text = await dialog.innerText();
-    assert.match(text, /brand_name is Northwind/, 'Review lists the row filter');
-    assert.match(text, /Walk label/, 'Review lists the use case label');
-    assert.match(text, /main\.s\.orders, main\.s\.returns/, 'table names are separated by ", "');
+    // REQ-606: the side card that listed them is gone; the filter shows in the Data Management panel and the label stays in its field
+    assert.match(text, /brand_name:? is Northwind/, 'the dialog lists the row filter');
+    assert.equal(await dialog.getByRole('textbox', { name: 'Use case label', exact: true }).inputValue(), 'Walk label', 'the use case label is kept');
+    assert.doesNotMatch(text, /main\.s\.orders, main\.s\.returns/, 'REQ-606: no comma list of table names (T-606-05)');
   } finally { await ui.close(); }
 });

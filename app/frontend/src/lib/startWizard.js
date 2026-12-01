@@ -43,6 +43,8 @@ export const PATH_TEXT = {
   [PATH_MATCH]: 'Match use cases to existing data',
 };
 
+/** Show guidance when explicit table selection exceeds this count (Data step bar and LaunchPage). */
+export const TABLE_SELECTION_WARN_THRESHOLD = 10;
 export const DATA_FIND = 'find';
 export const DATA_CHOOSE = 'choose';
 export const DATA_TEXT = {

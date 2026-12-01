@@ -1,14 +1,41 @@
 // REQ-587 W8: today's launch options under a collapsed Advanced. Goals (instructions, priorities, domains) and Settings are the shell's form
 // parts, drawn into the slot one at a time; the tab is draft.advancedTab. Nothing is added or dropped against the earlier flow.
 import { useState } from 'react';
+import { DATA_CHOOSE } from '../../lib/startWizard';
+import { plural } from '../../lib/plural';
 
 const TABS = [['goals', 'Goals'], ['settings', 'Settings']];
 
-export default function AdvancedStep({ draft, setDraft, setSlot, children }) {
+// REQ-606: what the person chose, one card per earlier step, each with Edit.
+function cardsOf(draft) {
+  const picks = draft.dataChoice === DATA_CHOOSE && Array.isArray(draft.chosen) ? draft.chosen : null;
+  const cats = picks ? new Set(picks.map((x) => x.split('.')[0])).size : Array.isArray(draft.scopeCatalogs) ? draft.scopeCatalogs.length : 0;
+  const links = Array.isArray(draft.joins) ? draft.joins.length : 0;
+  return [
+    ['Business', 'start', draft.businessName],
+    ['Data', 'data', picks || cats ? `${plural(cats, 'catalog')}${picks ? `, ${picks.length} picked` : ''}` : 'The whole Unity Catalog'],
+    ['Classify and links', 'tree', `${plural(Array.isArray(draft.tables) ? draft.tables.length : 0, 'table')}, ${plural(links, 'link')}`],
+    ['Domains', 'domains', plural(Array.isArray(draft.domains) ? draft.domains.length : 0, 'domain')],
+  ];
+}
+
+export default function AdvancedStep({ draft, setDraft, setSlot, onEditStep, children }) {
   const [open, setOpen] = useState(false);
   const tab = draft.advancedTab || 'goals';
   return (
     <section data-wiz-step="review" className="space-y-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {cardsOf(draft).map(([label, id, value]) => (
+          <div key={label} className="flex items-start gap-3 rounded-lg border border-border px-4 py-3">
+            <div className="min-w-0 flex-1">
+              <span className="block text-xs font-semibold text-text-secondary">{label}</span>
+              <span className="block break-words text-sm text-text-primary">{value}</span>
+            </div>
+            <button type="button" aria-label={`Edit ${label}`} onClick={() => onEditStep?.(id)} className="shrink-0 text-sm font-semibold text-primary-fg hover:underline">Edit</button>
+          </div>
+        ))}
+      </div>
+      <h4 className="text-sm font-semibold text-text-primary">Runs</h4>
       {children}
       <p className="text-sm text-text-secondary">Inspire runs the plan you built. The options below are the same ones as before; leave them closed to use the defaults.</p>
       <details data-wiz-advanced="" open={open} className="rounded-lg border border-border px-4 py-2">
