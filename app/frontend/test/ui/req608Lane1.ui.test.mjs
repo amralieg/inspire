@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
-import { viteOptions, VITE_CACHE_DIR } from './uiSupport.mjs';
+import { viteOptions, VITE_CACHE_DIR, TEST_HOST } from './uiSupport.mjs';
+// sync Q-C22-5
 import { chromium } from 'playwright';
 
 const frontend = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -13,11 +14,11 @@ test.after(async () => { if (browser) await browser.close(); if (server) await s
 
 let server;
 async function open(width = 1280, height = 800) {
-  if (!server) { server = await createServer({ ...viteOptions(VITE_CACHE_DIR), server: { port: 0, host: '127.0.0.1' } }); await server.listen(); }
+  if (!server) { server = await createServer({ ...viteOptions(VITE_CACHE_DIR), server: { port: 0, host: TEST_HOST } }); await server.listen(); }
   if (!browser) browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width, height } });
   page.on('pageerror', (e) => console.log('PAGEERR', e.message));
-  await page.goto(`http://127.0.0.1:${server.config.server.port ?? server.httpServer.address().port}/test/ui/req608Lane1Harness.html`);
+  await page.goto(`http://${TEST_HOST}:${server.config.server.port ?? server.httpServer.address().port}/test/ui/req608Lane1Harness.html`);
   await page.waitForFunction(() => typeof window.show === 'function');
   return page;
 }
