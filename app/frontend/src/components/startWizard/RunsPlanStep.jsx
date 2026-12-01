@@ -62,25 +62,24 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
         {state.runs.map((r, i) => (
           <li key={r.id} data-run-row={r.id} draggable onDragStart={() => setDragFrom(i)} onDragOver={(e) => e.preventDefault()} onDrop={() => drop(i)} onDragEnd={() => setDragFrom(-1)}
             className="flex flex-wrap items-start gap-3 rounded-xl border border-border bg-surface p-3">
-            <button type="button" data-run-handle aria-label={`Reorder run ${i + 1}`} onKeyDown={(e) => onHandleKey(e, i, r.id)} className="inline-flex size-7 shrink-0 cursor-grab select-none items-center justify-center rounded text-text-secondary">⋮⋮</button>
+            <button type="button" data-run-handle aria-label={`Reorder run ${i + 1}`} aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" title="Drag, or Alt+Up / Alt+Down" onKeyDown={(e) => onHandleKey(e, i, r.id)} className="inline-flex size-7 shrink-0 cursor-grab select-none items-center justify-center rounded text-text-secondary">⋮⋮</button>
             <input type="checkbox" checked={r.selected} aria-label={`Run ${r.domain}${r.subdomains.length ? ` ${r.subdomains.join(' ')}` : ''}`} onChange={() => change(toggleRun(state, r.id))} className="mt-1" />
-            <div className="min-w-0 flex-1 text-sm text-text-primary">
+            <div data-run-info className="min-w-0 flex-1 text-sm text-text-primary">
               <p><b>{i + 1}. {[r.domain, ...r.subdomains].join(' / ')}</b> · {plural(r.coreTables.length, 'core table')}{r.contextTables.length ? ` + ${r.contextTables.length} shared hubs` : ''}</p>
               {isMatch ? (
                 <p className="text-text-secondary">Use cases: {r.useCases[0].text}{r.useCases.length > 1 ? ` (+${r.useCases.length - 1})` : ''}</p>
               ) : r.signalText ? <p className="text-text-secondary">Signal: {r.signalText}</p> : null}
+              {offerOf(r) && (
+                <p data-merge-offer={offerOf(r).domain} className="text-text-secondary">{offerOf(r).domain} has only {plural(offerOf(r).tableCount, 'table')}.{' '}
+                  <button type="button" className="text-db-red-fg underline underline-offset-2" onClick={() => setDraft({ domains: mergeDomains(input, offerOf(r).domain, offerOf(r).into).domains })}>Merge into {offerOf(r).into}</button>
+                </p>
+              )}
             </div>
             <div className="flex shrink-0 items-center gap-1 text-xs">
               {isMatch ? <span className="rounded-full border border-border px-2 py-0.5">Match Run</span> : (
-                <span data-run-mode={r.selected ? 'now' : 'deferred'} className={`rounded-full border px-2.5 py-0.5 font-semibold ${r.selected ? 'border-db-red/40 bg-db-red-50 text-db-red-fg' : 'border-border bg-bg-subtle text-text-secondary'}`}>{r.selected ? 'Runs now' : 'Waits'}</span>
+                <span data-run-mode={r.selected ? 'now' : 'deferred'} className={`font-semibold ${r.selected ? 'text-db-red-fg' : 'text-text-secondary'}`}>{r.selected ? 'Runs now' : 'Waits'}</span>
               )}
             </div>
-            {offerOf(r) && (
-              <div data-merge-offer={offerOf(r).domain} className="flex basis-full items-center justify-between rounded-lg border border-border bg-bg-subtle p-2 text-sm text-text-primary">
-                <span>{offerOf(r).domain} has only {plural(offerOf(r).tableCount, 'table')}. Merge it into {offerOf(r).into}?</span>
-                <button type="button" className="text-db-red-fg underline underline-offset-2" onClick={() => setDraft({ domains: mergeDomains(input, offerOf(r).domain, offerOf(r).into).domains })}>Merge into {offerOf(r).into}</button>
-              </div>
-            )}
             <details className="min-w-0 basis-full text-sm">
               <summary className="cursor-pointer text-text-secondary">Show tables</summary>
               <div className="mt-2">
