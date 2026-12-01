@@ -1382,11 +1382,13 @@ def inspire_group_launch_one_value(session, table, columns, joins=None):
 
 def inspire_group_one_value_held(frame, columns, spark_frame, group_launch=None):
     """The Grouping columns that hold one value. A First run narrows the records, so when `group_launch` (from inspire_group_launch) is
-    given, a column of the table or a column that a join brings in is counted in the Launch scope, the count the wizard made. A count
+    given, a column of the Launch table or a column that a join brings in is counted in the Launch scope, the count the wizard made. A count
     that fails twice raises, so the run stops."""
     launch_one = {}
     if group_launch is not None:
-        counted = [column for column in columns if column in group_launch["passed"] or column in group_launch["joins"]]
+        own = {str(name).lower() for name in group_launch["session"].sql(
+            f"SELECT * FROM {inspire_scoped_read_source(group_launch['table'])} LIMIT 0").columns}
+        counted = [column for column in columns if column.lower() in own and column in group_launch["passed"] or column in group_launch["joins"]]
         joins = {column: group_launch["joins"][column] for column in counted if column in group_launch["joins"]}
         one, unchecked = inspire_group_launch_one_value(group_launch["session"], group_launch["table"], counted, joins)
         if unchecked:
