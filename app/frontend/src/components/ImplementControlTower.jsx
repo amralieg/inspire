@@ -204,13 +204,13 @@ const TILE_DANGER = `${FIT_BUTTON} border border-error/40 bg-surface text-error-
 export function AssetTile({
   id, label, icon = null, tile = null, state = null, href = '', reason = '', row = null, uninstall = null, removeLabel = '', onUninstall = null, failed = null,
   active, actionBusy, submitBusy, readOnly = false, useCaseId, onAction, onToggleSchedule, onRetry, onRemove, onAdd = null, onVersions, onShowBuild, onOpenRun = null,
-  building = false,
+  building = false, checkingOf = '',
 }) {
   const output = tile?.output || { id, label };
   const kind = tile?.kind || (!state ? 'off' : state.tone === 'error' ? 'failed' : 'live');
   const failing = kind === 'failed' || Boolean(failed);
   const settled = failed || tile?.kind === 'failed' ? TILE_LOOK.failed : tile ? tileState(tile) : state || TILE_LOOK.off;
-  const shown = building && !failing ? TILE_LOOK.building : settled;
+  const shown = building && !failing ? TILE_LOOK.building : settled.label === TILE_LOOK.checking.label && checkingOf ? { ...settled, label: `Checking ${checkingOf}` } : settled;
   const live = tile ? tile.row || null : row;
   const controls = useAssetControls({ output, row: live, uninstall, useCaseId, submitBusy, actionBusy, onAction, onRemove });
   const Icon = icon || ASSET_ICONS[id];
