@@ -46,3 +46,15 @@ test('T-591-UI-01 an overlap re-read of already merged rows adds no duplicates',
   const first = mergeSteps([], [a, b]);
   assert.equal(mergeSteps(first, [a, b]).length, 2);
 });
+
+test('T-591-UI-01 a start row and its skipped or ended row (different event_id, same step_id) are one step, never No end recorded', async () => {
+  const { mergeSteps } = await load();
+  for (const end of ['skipped', 'completed', 'failed']) {
+    const start = row(7, '2026-11-30T10:00:01.000Z', { plan_id: 'p1' }, 'running', 'e-start');
+    const done = row(7, '2026-11-30T10:00:02.000Z', { plan_id: 'p1' }, end, 'e-end');
+    for (const out of [mergeSteps(mergeSteps([], [start]), [done]), mergeSteps([], [done, start])]) {
+      assert.equal(out.length, 1, `${end}: start row stayed open next to its end row`);
+      assert.equal(out[0].status, end);
+    }
+  }
+});
