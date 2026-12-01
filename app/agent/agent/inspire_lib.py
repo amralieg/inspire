@@ -40844,7 +40844,7 @@ class DatabricksInspire:
         lines = table_scope_directive_lines()
         if prompt_name == "COMBINED_VALUE_QUALITY_SCORE_PROMPT":
             for request in parse_use_case_requests(parsed.get("use_case_requests")).values():
-                lines.append(f"- REQUESTED USE CASES {request['id']}: set user_request to {request['id']} for every use case that serves it")
+                lines.append(f"- REQUESTED USE CASES {request['id']}: {request['ask']} (at least {implement_number_text(request['minimum'])})" + (f', the use case named "{request["name"]}"' if request.get("name") else "") + f"; set user_request to {request['id']} for every use case that serves it (the user's instruction MUST BE FOLLOWED AT ALL TIMES when you discover the use cases)")
         feedback_lines = []
         if prompt_name == "REVIEW_USE_CASES_PROMPT":
             feedback_lines = [f"- {item['title']} on `{item['primary_table']}`"
