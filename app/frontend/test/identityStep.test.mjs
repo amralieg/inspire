@@ -16,7 +16,8 @@ test('a built App reads as each viewer (per-user) by default, and the service pr
 test('a source with no row filter or column mask hides the identity step, and the rest of the App panels stay', () => {
   const step = where({ ...NONE, policied: false, editing: false });
   assert.equal(step.panels.includes('app_access'), false);
-  assert.ok(step.panels.includes('app_place') && step.panels.includes('app_features') && step.panels.includes('app_look'));
+  assert.ok(step.panels.includes('app_place') && step.panels.includes('app_look'));
+  assert.equal(step.panels.includes('app_features'), false, 'app_features has its own What people can do step'); // sync implement#2 ea5d53ac2
 });
 
 test('a source with a row filter or column mask shows the identity step, with its one plain line', () => {

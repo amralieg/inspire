@@ -96,9 +96,9 @@ test('a business with an App for all its use cases joins it, cannot create a sec
     await place.getByRole('radio', { name: /^Create a new App/ }).check();
     const policy = place.getByRole('radiogroup', { name: 'How Inspire organizes Apps' });
     const all = policy.getByRole('radio', { name: /^One App for all use cases/ });
-    assert.deepEqual([await all.isDisabled(), await all.isChecked()], [true, false], 'a second App for all use cases cannot be created');
-    assert.equal(await policy.locator('[data-placement-off="business"]').textContent(),
-      'inspire-hub-acme is the App for all use cases of Acme: add this use case to it');
+    assert.equal(await all.count(), 0, 'a second App for all use cases cannot be created: it is not offered as a card'); // sync implement#15 bbf9b5d20
+    assert.equal(await policy.locator('xpath=..').locator('[data-placement-off="business"]').textContent(),
+      'One App for all use cases: inspire-hub-acme is the App for all use cases of Acme: add this use case to it');
     await policy.getByRole('radio', { name: /^One App per use case/ }).check();
     await page.getByLabel('App name').fill('inspire-hub-acme-03');
     await next();

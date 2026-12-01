@@ -54,12 +54,12 @@ test('runs#4: the basket is neutral, red is not used as selection state', () => 
   assert.doesNotMatch(cls, /db-red/);
 }));
 
-test('runs#5: the browser toggle is a 24px-high, full-width target', () => withPage(async (page) => {
+test('runs#5: the browser toggle is a 24px-high target sized to its label', () => withPage(async (page) => {
   const toggle = page.getByRole('button', { name: /Hide catalog browser|Browse catalogs/ });
   const tb = await toggle.boundingBox();
   const parent = await toggle.evaluate((el) => el.parentElement.getBoundingClientRect().width);
   assert.ok(tb.height >= 24, `toggle height ${tb.height}`);
-  assert.ok(tb.width >= parent - 1, `toggle width ${tb.width} of ${parent}`);
+  assert.ok(tb.width >= 24 && tb.width < parent, `toggle width ${tb.width} of ${parent}: sized to its label, not the whole column`); // sync REQ-520 70bfc6e51
 }));
 
 // REQ-608 s2 chunk 2: runs#6-#10 and results#18.

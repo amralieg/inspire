@@ -24,7 +24,7 @@ async function reachStorage(warehouses) {
     const ui = await openUi('wizard', { ...ME, warehouses: { warehouses } });
     try {
       await toStorage(ui.page);
-      await ui.page.getByText('Step 6 of 7', { exact: true }).waitFor({ timeout: 20000 });
+      await ui.page.locator('[data-step-part]', { hasText: 'Step 6 of 7' }).waitFor({ timeout: 20000 }); // sync home#4 4eea43b8a (visible step label plus an sr-only copy)
       await ui.page.getByText(APP_STORAGE_LABEL).first().waitFor({ timeout: 20000 });
       return ui;
     } catch (e) {

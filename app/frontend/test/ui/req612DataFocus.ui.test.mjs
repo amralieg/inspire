@@ -43,7 +43,7 @@ test('G2 three icon cards: Use all rows is the default; by hand shows the column
     await row.click();
     const cards = page.locator('[data-option-cards] [role="radio"]');
     assert.deepEqual(await cards.evaluateAll((els) => els.map((e) => e.querySelector('span.text-sm')?.textContent)),
-      ['Use all rows', 'Describe what to keep', 'Set filters by hand']);
+      ['No profile', 'Use all rows', 'Describe what to keep', 'Set filters by hand']); // sync proposal#22 6c0f9f9c3 (profile cards also match span.text-sm)
     assert.equal(await page.locator('[data-option-card="all"]').getAttribute('aria-checked'), 'true', 'default is all rows');
     assert.equal(await page.getByRole('searchbox', { name: 'Search column names' }).count(), 0, 'no column search while all rows');
     await page.locator('[data-option-card="hand"]').click();
@@ -75,7 +75,7 @@ test('G2b "Use all rows" keeps the hand-set filters: the launch sends none while
     await page.locator('[data-filters-in-use] [data-scope-condition="brand_name"]').waitFor({ timeout: 15000 });
     await page.locator('[data-option-card="all"]').click();
     await idle(page);
-    await page.getByRole('button', { name: 'Get Started' }).click();
+    await page.getByRole('button', { name: 'Start run' }).click(); // sync results#21 fe2afb762
     await page.locator('[data-launch-run-unsaved]').click();
     await until(() => made.launches.length === 1, 'the launch was sent once');
     assert.equal('17_table_scope' in made.launches[0].params, false, 'all rows sends no filters');
@@ -129,7 +129,7 @@ test('G4 each filter is a card: table, column, chips, rows kept with a bar, why;
     await card.getByRole('button', { name: 'Add Northwind to brand_name in orders' }).waitFor();
     await card.getByRole('checkbox', { name: /Use the filter on brand_name in orders/ }).uncheck();
     await idle(page);
-    await page.getByRole('button', { name: 'Get Started' }).click();
+    await page.getByRole('button', { name: 'Start run' }).click(); // sync results#21 fe2afb762
     await page.locator('[data-launch-run-unsaved]').click();
     await until(() => made.launches.length === 1, 'sent');
     assert.equal('17_table_scope' in made.launches[0].params, false, 'a switched-off filter is not read');
@@ -144,7 +144,7 @@ test('G4 a ticked filter reaches the one scope list; a table with no match keeps
     await page.locator('[data-focus-filter="main.s.orders"]').waitFor({ timeout: 15000 });
     assert.match(await page.locator('[data-focus-nomatch="main.s.returns"]').innerText(), /keeps every row/);
     await idle(page);
-    await page.getByRole('button', { name: 'Get Started' }).click();
+    await page.getByRole('button', { name: 'Start run' }).click(); // sync results#21 fe2afb762
     await page.locator('[data-launch-run-unsaved]').click();
     await until(() => made.launches.length === 1, 'sent');
     assert.deepEqual(JSON.parse(made.launches[0].params['17_table_scope'])['main.s.orders'].rows, [{ column: 'brand_name', op: '=', values: ['Costa'] }]);
@@ -192,7 +192,7 @@ test('G7 "Edit by hand" opens the by-hand card with the same filter filled in; s
     await page.getByRole('searchbox', { name: 'Search column names' }).waitFor({ timeout: 15000 });
     assert.match(await page.locator('[data-data-management]').innerText(), /brand_name[\s\S]*Costa/, 'the same filter is filled in');
     await idle(page);
-    await page.getByRole('button', { name: 'Get Started' }).click();
+    await page.getByRole('button', { name: 'Start run' }).click(); // sync results#21 fe2afb762
     await page.locator('[data-launch-run-unsaved]').click();
     await until(() => made.launches.length === 1, 'sent');
     assert.deepEqual(JSON.parse(made.launches[0].params['17_table_scope'])['main.s.orders'].rows, [{ column: 'brand_name', op: '=', values: ['Costa'] }]);
