@@ -396,7 +396,9 @@ def test_the_prompt_is_registered_and_tells_the_model_the_user_wins(agent_ns):
     template = agent_ns["PROMPT_TEMPLATES"][name]
     assert "the user directive wins without exception" in template and "never write SQL" in template
     assert name in agent_ns["LLM_JSON_FORMAT_PROMPTS"] and name in agent_ns["PROMPT_STORY_TITLES"]
-    assert name in agent_ns["PROMPT_STORY_STARTED_MESSAGES"] and name in agent_ns["GENERATION_DIRECTIVE_CATEGORIES_BY_PROMPT"]
+    assert name in agent_ns["PROMPT_STORY_STARTED_MESSAGES"]
+    # sync REQ-613 f96eac6a0: category constant removed; the verbatim section reaches the prompt via its template field
+    assert "{generation_instructions_section}" in template
     configs = [m for m in agent_ns["TECHNICAL_CONTEXT"]["prompts_models"] if m.get("prompt_name") == name]
     assert len(configs) == 1 and configs[0]["temperature"] == 0.0
     assert agent_ns["TECHNICAL_CONTEXT"]["runtime"]["deep_signal_budget_seconds"] == 600

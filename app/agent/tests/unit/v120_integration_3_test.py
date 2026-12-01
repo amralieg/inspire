@@ -466,7 +466,6 @@ def test_every_prompt_registry_names_a_real_prompt(ns):
         "PROMPT_STORY_TITLES": set(ns["PROMPT_STORY_TITLES"]),
         "PROMPT_STORY_STARTED_MESSAGES": set(ns["PROMPT_STORY_STARTED_MESSAGES"]),
         "COMPACT_OUTPUT_PROMPTS": set(ns["COMPACT_OUTPUT_PROMPTS"]),
-        "GENERATION_DIRECTIVE_CATEGORIES_BY_PROMPT": set(ns["GENERATION_DIRECTIVE_CATEGORIES_BY_PROMPT"]),
     }
     inline = set(ns["INLINE_PROMPT_NAMES"])
     source = agent_source()

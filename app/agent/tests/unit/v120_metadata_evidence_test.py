@@ -971,7 +971,8 @@ def test_h5_user_table_ignores_are_enforced_and_reach_the_prompt(agent_ns):
     assert "tmp_scratch" not in call["vars"]["tables_markdown"]
     assert call["vars"]["generation_instructions_section"] == obj._get_generation_instruction_for_prompt(
         "FILTER_BUSINESS_TABLES_PROMPT")
-    assert "IGNORE TABLES matching `tmp_*` (prefix)" in call["prompt"]
+    # sync REQ-613 f96eac6a0: the parsed IGNORE TABLES line is no longer built; the user's verbatim text under the header reaches the prompt
+    assert "### USER INSTRUCTIONS: MUST BE FOLLOWED AT ALL TIMES" in call["prompt"] and "IGNORE TABLES matching" not in call["prompt"]
     assert call["prompt"].count("Ignore scratch tables and the job logs.") == 1
     assert "Ignore scratch tables" not in call["vars"]["additional_context_section"]
     assert call["prompt"].count("Goals are not exclusions") == 1

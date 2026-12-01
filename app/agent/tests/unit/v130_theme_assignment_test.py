@@ -235,7 +235,7 @@ def test_the_prompt_is_registered_everywhere_a_prompt_must_be_and_the_merge_pass
         assert field in template
     assert "Never make a catch-all theme" in template and "exactly once" in template
     assert name in agent_ns["LLM_JSON_FORMAT_PROMPTS"] and name in agent_ns["PROMPT_STORY_TITLES"]
-    assert name in agent_ns["GENERATION_DIRECTIVE_CATEGORIES_BY_PROMPT"]
+    # sync REQ-613 f96eac6a0: the category constant is gone; the {generation_instructions_section} field asserted above is what carries the verbatim text
     configs = [m for m in agent_ns["TECHNICAL_CONTEXT"]["prompts_models"] if m.get("prompt_name") == name]
     assert len(configs) == 1 and configs[0]["temperature"] == 0.0 and configs[0]["progress_increment"] == 0.0
     assert "THEME_MERGE_PROMPT" not in agent_ns["PROMPT_TEMPLATES"]

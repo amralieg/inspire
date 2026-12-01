@@ -390,8 +390,11 @@ def test_judge_story_titles_progress_and_interpreter_registration(ns):
     assert ns["PROMPT_STORY_TITLES"][JUDGE] == ("Use Case Prioritization", "Elite Selection")
     assert ns["PROMPT_STORY_STARTED_MESSAGES"][JUDGE] == "Inspire has started the Ultra High elite selection"
     assert JUDGE in ns["MULTI_ENTITY_PROGRESS_PROMPTS"]
-    assert ns["GENERATION_DIRECTIVE_CATEGORIES_BY_PROMPT"][JUDGE] == \
-        ns["GENERATION_DIRECTIVE_CATEGORIES_BY_PROMPT"]["BEST_OF_BEST_SCORING_PROMPT"]
+    # sync REQ-613 f96eac6a0: the category constant is gone; the judge gets the user's verbatim instructions through its template field
+    assert "{generation_instructions_section}" in ns["PROMPT_TEMPLATES"][JUDGE]
+    stub = type("S", (), {"user_generation_instructions": "Keep only Brand A.", "parsed_generation_instructions": {}})()
+    section = ns["DatabricksInspire"].__dict__["_get_generation_instruction_for_prompt"](stub, JUDGE)
+    assert section.startswith("### USER INSTRUCTIONS: MUST BE FOLLOWED AT ALL TIMES") and "Keep only Brand A." in section
     interpreter = ns["PROMPT_TEMPLATES"]["GENERAL_INSTRUCTION_INTERPRETER_PROMPT"]
     assert interpreter.count(f'"{JUDGE}"') == 2 and f"| `{JUDGE}` |" in interpreter
 
