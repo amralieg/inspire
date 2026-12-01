@@ -131,7 +131,8 @@ test('ticking the App does not tick the Genie Agent, and the Genie Agent unticks
   const off = w.withOutput(withGenie, 'app', false);
   assert.deepEqual([off.outputs.app, off.outputs.genie_space], [false, true], 'unticking the App leaves the Genie Agent as it is');
   assert.deepEqual(w.withOutput(spec, 'alert', true).outputs.alert_recipients, w.defaultAlertRecipients(spec));
-  assert.deepEqual(w.wizardSteps('mvp', ticked).map((s) => s.id), ['how', 'delivery', 'data', 'first_run', 'where', 'summary'], 'ticking the App adds one step, Where it lives, which holds the App panels (REQ-002)');
+  // sync implement#2 ea5d53ac2: the App adds What people can do and Where it lives.
+  assert.deepEqual(w.wizardSteps('mvp', ticked).map((s) => s.id), ['how', 'delivery', 'data', 'first_run', 'features', 'where', 'summary'], 'ticking the App adds two steps, What people can do and Where it lives, which hold the App panels (REQ-002)');
   assert.deepEqual(w.wizardSteps('mvp', off).map((s) => s.id), ['how', 'delivery', 'data', 'first_run', 'summary'], 'with Apps unticked no App step shows');
   assert.deepEqual(w.stepErrors('delivery', ticked), [], 'an App without a Genie Agent has no delivery error (REQ-152)');
 });
@@ -173,9 +174,12 @@ test('a use case that joins an existing App skips App access and App look, shows
   assert.deepEqual([w.joinsApp(joined), w.joinsApp(fresh), w.joinsApp({ ...joined, outputs: { ...joined.outputs, app: false } }), w.joinsApp(null)], [true, false, false, false]);
   assert.deepEqual(w.wizardSteps('mvp', joined).find((s) => s.id === 'where').panels, ['app_place'], 'a joined App keeps its own sign-in, data source, pages and look: only where it goes is picked on Where it lives (REQ-002)');
   // REQ-418 (D-SL-11): the identity choice is hidden unless a source is policied, so a new App picks every other App panel.
-  assert.deepEqual(w.wizardSteps('mvp', fresh).find((s) => s.id === 'where').panels, w.APP_PANELS.filter((p) => p !== 'app_access'),
-    'a new App picks every App panel on Where it lives except the hidden identity choice (REQ-002, REQ-418)');
-  assert.deepEqual(w.wizardSteps('mvp', joined).map((s) => s.id), w.wizardSteps('mvp', fresh).map((s) => s.id), 'the step list is the same shape, the joined App only holds fewer panels (must-exclude: App steps)');
+  // sync implement#2 ea5d53ac2: app_features is its own step, not a Where it lives panel.
+  assert.deepEqual(w.wizardSteps('mvp', fresh).find((s) => s.id === 'where').panels, w.APP_PANELS.filter((p) => p !== 'app_access' && p !== 'app_features'),
+    'a new App picks every App panel on Where it lives except the hidden identity choice and the features step (REQ-002, REQ-418)');
+  assert.deepEqual(w.wizardSteps('mvp', fresh).find((s) => s.id === 'features').panels, ['app_features'], 'a new App picks its features on What people can do');
+  // sync implement#2 ea5d53ac2: a joined App has no What people can do step; the rest of the list is the same.
+  assert.deepEqual(w.wizardSteps('mvp', joined).map((s) => s.id), w.wizardSteps('mvp', fresh).map((s) => s.id).filter((id) => id !== 'features'), 'the step list is the same shape without What people can do, the joined App only holds fewer panels (must-exclude: App steps)');
   assert.deepEqual(w.stepErrors('delivery', joined, { mergeTargets: targets }), [], 'no hidden App owner blocks Next');
   assert.deepEqual(w.advancedWithErrors('delivery', joined, { mergeTargets: targets }), []);
   assert.deepEqual(w.stepErrors('delivery', fresh, { mergeTargets: targets }), ['App owners must be email addresses: nope'], 'a new App still checks its owners');
