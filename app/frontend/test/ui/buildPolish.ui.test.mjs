@@ -94,7 +94,7 @@ test('REQ-146 the Best-of-Best short-list label counts only the use cases that m
 // REQ-143 (Amr, verbatim: "Genie progress overlay the page not push it to the side"): the Build progress drawer overlays the page at
 // every width. Opening it never squeezes the page: the page box and every card's x position stay the same, the drawer closes with
 // its Close button and with Escape, and after it closes the card's Vibe/Add button is clickable.
-test('REQ-143 / RC7-C-05 the Build progress drawer pushes the page aside at 1024, 1280, 1440 and 1920: nothing sits under it, and it closes by Close and Escape', async () => {
+test('REQ-143 / RC7-C-05 the Build progress drawer floats over the page, never pushing it, at 1024, 1280, 1440 and 1920: nothing sits under it, and it closes by Close and Escape', async () => {
   const ui = await openUi('implement', STUDIO_STATE);
   const { page } = ui;
   const boxes = () => page.evaluate(() => {
@@ -121,7 +121,14 @@ test('REQ-143 / RC7-C-05 the Build progress drawer pushes the page aside at 1024
       const open = await boxes();
       const drawer = await dialog.boundingBox();
       assert.ok(open.page[0] === closed.page[0], `the page keeps its left edge at ${width}px`);
-      assert.ok(open.pane[0] + open.pane[1] <= drawer.x + 1, `the use case pane ends before the drawer at ${width}px (pane ${open.pane}, drawer ${drawer.x})`);
+      assert.deepEqual(open.page, closed.page, `the page width is unchanged while the drawer is open at ${width}px`);
+      assert.deepEqual(open.pane, closed.pane, `the use case pane is not squeezed at ${width}px`);
+      assert.equal(await page.locator('[data-implement-page]').evaluate((el) => el.style.paddingInlineEnd), '', `the page has no end padding for the drawer at ${width}px`);
+      assert.ok(drawer.x + drawer.width > open.page[0] + open.page[1] - 1, `the drawer floats over the page's right edge at ${width}px`);
+      const closeBtn = dialog.getByRole('button', { name: 'Close', exact: true });
+      assert.equal(await closeBtn.isVisible(), true, `Close is visible at ${width}px`);
+      await closeBtn.focus();
+      assert.equal(await closeBtn.evaluate((el) => el === document.activeElement), true, `Close is focusable at ${width}px`);
       assert.ok(open.pane[0] === closed.pane[0], `the use case pane keeps its left edge at ${width}px`);
       await dialog.getByRole('button', { name: 'Close', exact: true }).click();
       await dialog.waitFor({ state: 'detached' });
