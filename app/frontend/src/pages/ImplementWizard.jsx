@@ -12,7 +12,7 @@ import { fetchSavedAnswers } from '../lib/calculatedValue';
 import { displayId } from '../../../shared/useCaseId.mjs';
 import { defaultMoneyRule, moneySummaryOf } from '../lib/moneyDefaults.js';
 import { valueEstimateOf } from '../lib/v130UseCase.js';
-import { Check, Layers, PlusCircle, Database, Table2, Pencil, Zap, Settings2, Archive, Loader2, NotebookPen, X, ChevronLeft, ChevronRight, LayoutDashboard, Sparkles, AppWindow, Bell, Lock, UserRound, KeyRound } from 'lucide-react';
+import { Check, Layers, PlusCircle, Database, Table2, Pencil, ClipboardCheck, Zap, Settings2, Archive, Loader2, NotebookPen, X, ChevronLeft, ChevronRight, LayoutDashboard, Sparkles, AppWindow, Bell, Lock, UserRound, KeyRound } from 'lucide-react';
 import ModalDialog from '../components/ModalDialog';
 import DrawerShell from '../components/DrawerShell';
 import VibesEditor, { VibePrevious } from '../components/VibesEditor';
@@ -140,6 +140,7 @@ import {
   buildWarehouseNote,
   joinedWarehouseText,
   APP_OPTIONS,
+  FEATURES_QUESTION,
   APP_EXPERIENCE_CHOICES,
   APP_EXPERIENCE_DEFAULT,
   APP_EXPERIENCE_QUESTION,
@@ -1963,8 +1964,7 @@ export default function ImplementWizard({
                   return (
                     <div key={item.id} data-output={item.id} data-blocked={cannot ? '' : undefined} onClick={cardClick} className={`border rounded-lg p-3 space-y-2 ${on ? 'border-db-red/50 bg-db-red-50/40' : 'border-border'} ${cannot && !on ? 'border-dashed bg-bg cursor-not-allowed' : 'cursor-pointer'}`}>
                       <div className="relative">
-                        <label className="flex items-start gap-3 cursor-pointer">
-                          <input type="checkbox" value={item.id} className="mt-0.5" checked={on} disabled={(cannot || lockedWhileChecking) && !on} onChange={(e) => toggleOutput(item.id, e.target.checked)} />
+                        <button type="button" role="checkbox" aria-checked={on} data-output-card={item.id} disabled={(cannot || lockedWhileChecking) && !on} onClick={() => toggleOutput(item.id, !on)} className="flex w-full items-start gap-3 text-start glow-focus">
                           <span className="flex-1">
                             <span className="flex items-center gap-2 text-sm font-semibold text-text-primary">
                               <Icon size={14} /> {item.label}
@@ -1975,7 +1975,8 @@ export default function ImplementWizard({
                             {cannot && on && <span className="block text-xs mt-1 text-error-fg">It cannot be built, so turn it off.</span>}
                             <span className="block mt-1"><Recommended best={best.output} id={item.id} /></span>
                           </span>
-                        </label>
+                          {on && <Check size={16} aria-hidden data-option-check="" className="shrink-0 text-db-red-fg" />}
+                        </button>
                       </div>
                       {cannot && <div className="ps-7"><BlockedReason block={block} id={item.id} /></div>}
                       {noAppAccess && appRefusal.offer && (
@@ -2224,14 +2225,11 @@ export default function ImplementWizard({
 
         {foldLine('app_features', 'What people can do', APP_OPTIONS.filter((o) => spec.outputs.app_options[o.id]).map((o) => o.label).join(', ') || 'nothing')}
         {shows('app_features') && isOpenSection('app_features') && (
-          <Advanced open={advanced.app_options} onToggle={() => toggleAdvanced('app_options')} what="what people can do in the App"
-            summary={`What people can do: ${APP_OPTIONS.filter((o) => spec.outputs.app_options[o.id]).map((o) => o.label).join(', ') || 'nothing'}`}>
-            <AppFeaturesStep
-              spec={spec}
-              onOption={(key, value) => setSpec((prev) => withAppOption(prev, key, value))}
-              best={{ option: best.appOption, replace: best.replaceEdits }}
-            />
-          </Advanced>
+          <AppFeaturesStep
+            spec={spec}
+            onOption={(key, value) => setSpec((prev) => withAppOption(prev, key, value))}
+            best={{ option: best.appOption, replace: best.replaceEdits }}
+          />
         )}
 
         {foldLine('app_experience', APP_EXPERIENCE_QUESTION, APP_EXPERIENCE_CHOICES.find((c) => c.id === (spec.outputs.app_options.experience || experienceDefault(spec)))?.label || '')}
@@ -2485,13 +2483,13 @@ export default function ImplementWizard({
           >
             <ChevronLeft size={14} /> Back
           </button>
-          <div className="relative flex items-center gap-2">
-            {/* The Build button already reads Checking access while the check runs, so the status is announced, not shown. Absolute, so it takes no room and the footer keeps its height. */}
+          <div className="flex items-center gap-2">
+            {/* implement#10 G4: the status is helper text beside the primary button, inside the footer row. */}
             {dataCheckAt > 0 && (
-              <p data-data-progress="" className="absolute bottom-full end-0 mb-1 whitespace-nowrap text-xs text-text-secondary">{dataCheckingText(dataCheckSeconds)}</p>
+              <p data-data-progress="" className="whitespace-nowrap text-xs text-text-secondary">{dataCheckingText(dataCheckSeconds)}</p>
             )}
             {lastStep && checksBusy && !sourceAccessRefused && (
-              <p data-access-progress="" className="absolute bottom-full end-0 mb-1 whitespace-nowrap text-xs text-text-secondary">{accessCheckingText(checkSeconds)}</p>
+              <p data-access-progress="" className="whitespace-nowrap text-xs text-text-secondary">{accessCheckingText(checkSeconds)}</p>
             )}
             {lastStep && (
               <p role="status" data-access-verdict={accessVerdict === 'pending' ? 'pending' : undefined} className="sr-only">
@@ -3203,40 +3201,49 @@ function AppStorageStep({ spec, lakebase, warehouses, warehousesError, onWarehou
   );
 }
 
+const FEATURE_ICONS = { modify: Pencil, decisions: ClipboardCheck, alerts: Bell };
+
+// implement#2 A1, #3 B5, #16 H3: its own step with its own question; each option is an icon card (a multi pick, so role=checkbox)
+// with the label bold and the blurb on its own line under it.
 function AppFeaturesStep({ spec, onOption, best = {} }) {
   const access = spec.outputs.app_access;
   const options = spec.outputs.app_options;
   return (
     <section className="space-y-4" aria-label="App features">
       <fieldset className="space-y-2">
-        <legend className={LEGEND}>
-          What people can do in the App<span className="ms-2 normal-case tracking-normal font-normal text-xs">Record decisions starts on; the others stay off unless you turn them on.</span>
-        </legend>
-        <div data-choice="app-options" data-choice-multi="" className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 pt-1">
-          {APP_OPTIONS.filter((o) => appOptionShown(spec, o.id)).map((o) => (
-            <div key={o.id}>
-              <label className="flex items-start gap-2.5 cursor-pointer">
-                <input type="checkbox" value={o.id} className="mt-0.5" checked={Boolean(options[o.id])} onChange={(e) => onOption(o.id, e.target.checked)} />
-                <span className="text-xs text-text-secondary">
-                  <span className="text-[12px] font-medium text-text-primary">{o.label}</span>. {o.blurb} <Recommended best={best.option} id={o.id} />
-                </span>
-              </label>
-              {o.id === 'modify' && appOptionShown(spec, 'replace_edits') && (
-                <div role="radiogroup" aria-label={REPLACE_EDITS_QUESTION} data-choice="replace-edits" className="ms-6 mt-2 border-s-2 border-border ps-3 space-y-1">
-                  <p className="text-[12px] font-medium text-text-primary">{REPLACE_EDITS_QUESTION}</p>
-                  {REPLACE_EDITS_CHOICES.map((c) => (
-                    <label key={String(c.id)} className="flex items-start gap-2 text-xs cursor-pointer">
-                      <input type="radio" name="replace-edits" value={String(c.id)} className="mt-0.5" checked={Boolean(options.replace_edits) === c.id} onChange={() => onOption('replace_edits', c.id)} />
-                      <span>
-                        <span className="inline-flex items-center gap-1 font-medium text-text-primary"><Pencil data-choice-icon="" size={14} className="shrink-0 text-db-red-fg" aria-hidden="true" />{c.label}:</span>
-                        <span className="text-text-secondary"> {c.blurb}</span> <Recommended best={best.replace} id={c.id} />
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
+        <legend className="text-sm font-semibold text-text-primary">{FEATURES_QUESTION}</legend>
+        <p className="text-xs text-text-secondary">Record decisions starts on; the others stay off unless you turn them on.</p>
+        <div data-choice="app-options" data-choice-multi="" role="group" aria-label={FEATURES_QUESTION} className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-3">
+          {APP_OPTIONS.filter((o) => appOptionShown(spec, o.id)).map((o) => {
+            const on = Boolean(options[o.id]);
+            const Icon = FEATURE_ICONS[o.id] || Pencil;
+            return (
+              <div key={o.id} className="space-y-2">
+                <button type="button" role="checkbox" aria-checked={on} data-option-card={o.id} onClick={() => onOption(o.id, !on)}
+                  className={`relative flex min-h-14 w-full flex-col items-start gap-1 rounded-lg border p-4 text-start transition-smooth glow-focus ${on ? 'border-db-red/40 bg-db-red-50' : 'border-border bg-surface hover:border-border-strong'}`}>
+                  <Icon size={20} aria-hidden className="text-db-red-fg" />
+                  <span className="block text-sm font-bold text-text-primary">{o.label}</span>
+                  <span className="block text-xs text-text-secondary">{o.blurb}</span>
+                  <Recommended best={best.option} id={o.id} />
+                  {on && <Check size={16} aria-hidden data-option-check="" className="absolute end-3 top-3 text-db-red-fg" />}
+                </button>
+                {o.id === 'modify' && appOptionShown(spec, 'replace_edits') && (
+                  <div role="radiogroup" aria-label={REPLACE_EDITS_QUESTION} data-choice="replace-edits" className="border-s-2 border-border ps-3 space-y-1">
+                    <p className="text-[12px] font-medium text-text-primary">{REPLACE_EDITS_QUESTION}</p>
+                    {REPLACE_EDITS_CHOICES.map((c) => (
+                      <label key={String(c.id)} className="flex items-start gap-2 text-xs cursor-pointer">
+                        <input type="radio" name="replace-edits" value={String(c.id)} className="mt-0.5" checked={Boolean(options.replace_edits) === c.id} onChange={() => onOption('replace_edits', c.id)} />
+                        <span>
+                          <span className="inline-flex items-center gap-1 font-medium text-text-primary"><Pencil data-choice-icon="" size={14} className="shrink-0 text-db-red-fg" aria-hidden="true" />{c.label}:</span>
+                          <span className="text-text-secondary"> {c.blurb}</span> <Recommended best={best.replace} id={c.id} />
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
         <details className="text-xs text-text-secondary">
           <summary className="cursor-pointer select-none font-medium">What every App offers</summary>
