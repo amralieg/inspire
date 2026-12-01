@@ -2,7 +2,7 @@
 //   POST /api/inspire/runplans/launch  { inspire_database, warehouse_id, params, notebook_path, cluster_id, profile_id, runs: [{ selected, plan }] }
 //        every plan is checked against app/shared/run_plan.schema.json first (400, nothing stored); selected runs are stored queued, the rest deferred.
 //   GET  /api/inspire/runplans?inspire_database&warehouse_id[&session_id]   the person's runs with state and progress
-//   POST /api/inspire/runplans/start   { planId }   deferred -> queued, and it runs when the session has a free slot
+//   POST /api/inspire/runplans/start   { planId }   deferred or failed -> queued, and it runs when the session has a free slot
 //   POST /api/inspire/runplans/cancel  { planId }
 //   POST /api/inspire/runplans/tick    advance the queue now (the App also ticks on a timer, so it moves with no browser open)
 // A run is launched through deps.launchRun (the launch form's own checks and job). The job gets 14_session_id and one "- RUN PLAN: <plan_id>" line
@@ -204,7 +204,7 @@ function createRunPlans(deps) {
 
   const start = (ctx) => serial(async () => {
     const row = await mine(ctx, ctx.planId, ctx.owner);
-    if (row.status !== 'deferred') throw fail(409, `This run is ${row.status}, so it cannot be started.`);
+    if (!['deferred', 'failed'].includes(row.status)) throw fail(409, `This run is ${row.status}, so it cannot be started.`);
     await setStatus(ctx, row, 'queued');
     const after = (await advance(ctx, row.session_id)).find((r) => r.plan_id === row.plan_id);
     return { plan_id: row.plan_id, status: after.status };

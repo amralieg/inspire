@@ -25,7 +25,7 @@ function PlaceholderCards() {
     <ul role="list" aria-label="Example use cases, not yours yet" className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {[0, 1, 2].map((k) => (
         <li key={k} className="min-w-0 rounded-lg border border-dashed border-border bg-bg p-3">
-          <span className="text-caption font-semibold uppercase tracking-wide text-text-tertiary">Example</span>
+          <span className="text-caption font-semibold uppercase tracking-wide text-text-tertiary">Example, not a result</span>
           <p data-placeholder-use-case="" className="mt-1 text-sm font-medium italic leading-snug text-text-tertiary motion-safe:animate-pulse">{PLACEHOLDERS[(at + k) % PLACEHOLDERS.length]}</p>
         </li>
       ))}
