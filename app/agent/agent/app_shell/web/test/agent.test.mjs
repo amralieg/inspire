@@ -205,12 +205,12 @@ test('without a chat model the panel says so and asks the Genie Agent as before'
 });
 
 test('a refused question shows the refusal and offers no rating', async () => {
-  const refused = { ...DONE_TURN, answer: 'This is not related to this use case.', steps: [], actions: [], confirm: null, genie: null, refused: true };
+  const refused = { ...DONE_TURN, answer: 'Sorry, I can only help with questions about this use case.', steps: [], actions: [], confirm: null, genie: null, refused: true };
   const { routes } = agentRoutes(refused);
   const { page, seen, context } = await openApp(browser, served.base, appInfo(), { routes });
   try {
     await askAgent(page, 'What is the capital of China?');
-    await page.getByText('This is not related to this use case.').waitFor();
+    await page.getByText('Sorry, I can only help with questions about this use case.').waitFor();
     assert.equal(await page.locator('.genie [data-rating]').count(), 0);
     assert.equal(seen.records.length > 0 && lastFilters(seen).region, undefined);
   } finally {
