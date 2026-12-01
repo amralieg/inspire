@@ -43,6 +43,10 @@ test('D1: overall offers Excel, PDF, PowerPoint; Each use case adds infographic 
     while ((await page_(dialog)) !== 'style') await next();
     assert.equal(await dialog.locator('[data-doc-orientation]').count(), 2, 'Landscape and Portrait');
     assert.ok(await dialog.locator('[data-doc-infographic-style]').count() >= 1, 'a style picker');
+    // c19 REQ-571 ("show me example or syules in the doc generation"): every one of the 12 styles shows its example picture.
+    const thumbs = dialog.locator('[data-doc-infographic-style] img[data-doc-infographic-thumb]');
+    assert.ok(await thumbs.count() >= 12, `style examples ${await thumbs.count()}`);
+    assert.ok((await thumbs.evaluateAll((els) => els.filter((e) => e.naturalWidth > 0 && /^data:image\//.test(e.getAttribute('src'))).length)) >= 12, 'each example picture draws');
     await dialog.locator('[data-doc-orientation="portrait"]').click();
     await shot('3_style_infographic');
     while ((await page_(dialog)) !== 'vibe') await next();
