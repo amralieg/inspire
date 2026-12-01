@@ -58,9 +58,9 @@ function useCasesSql(table, sid) {
 // The latest spec of every use case in the session, which carries its Measure rule (money) and its result table (config).
 function latestSpecsSql(table, sid) {
   const many = listed(sid);
-  return `WITH named AS (SELECT ${many ? 'CAST(session_id AS STRING) AS session_id, ' : ''}use_case_id, CAST(spec_json AS STRING) AS spec, `
+  return `WITH named AS (SELECT ${many ? 'CAST(session_id AS STRING) AS session_id, ' : ''}use_case_id, CAST(spec_json AS STRING) AS spec, CAST(updated_at AS STRING) AS updated_at, `
     + `ROW_NUMBER() OVER (PARTITION BY ${many ? 'session_id, ' : ''}use_case_id ORDER BY spec_version DESC) AS latest FROM ${table} WHERE session_id ${many ? `IN (${idList(sid)})` : `= ${sid}`}) `
-    + `SELECT ${many ? 'session_id, ' : ''}use_case_id, spec FROM named WHERE latest = 1`;
+    + `SELECT ${many ? 'session_id, ' : ''}use_case_id, spec, updated_at FROM named WHERE latest = 1`;
 }
 
 // The KPI baseline a use case was measured at, in its own result table's summary (written when its App measures the KPI).
@@ -126,4 +126,17 @@ function mergeTotals(list) {
   return { estimated };
 }
 
-module.exports = { estimateOf, totalsOf, useCasesSql, latestSpecsSql, baselineSql, parseSpec, discoveredMeasured, estimatesFor, sessionsSql, mergeTotals };
+// REQ-103: the rates a user typed are in each latest spec's money rule (typed: no rate table or column). The newest updated_at wins per code
+// and base; a spec with no updated_at counts as oldest, and among equals the later row wins.
+function typedRatesOf(specRows, base) {
+  const got = {};
+  for (const row of specRows || []) {
+    const m = (parseSpec(row.spec) || {}).money;
+    if (!m || m.currency !== 'convert' || m.base !== base || m.rate_table !== undefined || m.rate_column !== undefined) continue;
+    const at = String(row.updated_at || '');
+    for (const [code, rate] of Object.entries(m.rates || {})) if (Number(rate) > 0 && !(got[code] && got[code].at > at)) got[code] = { rate: Number(rate), at };
+  }
+  return Object.fromEntries(Object.entries(got).map(([code, v]) => [code, v.rate]));
+}
+
+module.exports = { typedRatesOf, estimateOf, totalsOf, useCasesSql, latestSpecsSql, baselineSql, parseSpec, discoveredMeasured, estimatesFor, sessionsSql, mergeTotals };
