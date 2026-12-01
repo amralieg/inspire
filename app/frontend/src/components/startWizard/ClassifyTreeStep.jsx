@@ -3,7 +3,7 @@
 // reads "N in, M out, Overrides: K" and the exclusions go to draft.tree (G2 plan shape). Logic: lib/classifyTree.js.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Database, FolderTree, Table2 } from 'lucide-react';
-import { DATA_CHOOSE, pickedOnly } from '../../lib/startWizard';
+import { DATA_CHOOSE } from '../../lib/startWizard';
 import { evaluateTree, exportExclusions, setNode, totalsLine } from '../../lib/classifyTree';
 import { postOf } from '../../lib/matchClient';
 import BusyNote, { useServerCount } from '../BusyNote';
@@ -17,14 +17,13 @@ const INDENT = { catalog: 'ps-0', schema: 'ps-6', table: 'ps-12' };
 export default function ClassifyTreeStep({ draft, setDraft, settings, onReady }) {
   const warehouseId = settings?.warehouseId || '';
   const scope = Array.isArray(draft?.catalogs) ? draft.catalogs : [];
-  const scopeKey = scope.join('\n');
+  const picks = draft?.dataChoice === DATA_CHOOSE && Array.isArray(draft.chosen) ? draft.chosen : null;
+  const scopeKey = [...scope, ...(picks || [])].join('\n');
   // The answer and the overrides live in the draft (draft.treeResult, draft.treeOverrides, draft.treeScope), so coming back to this step for the same scope
   // shows them again and asks nothing; the shell reads the tables from them.
   const treeScope = `${warehouseId}\n${scopeKey}`;
   const kept = draft?.treeScope === treeScope && draft.treeResult ? draft : null;
-  const [answer, setAnswer] = useState(kept ? kept.treeResult : null);
-  const picks = draft?.dataChoice === DATA_CHOOSE && Array.isArray(draft.chosen) ? draft.chosen : null;
-  const result = useMemo(() => pickedOnly(answer, picks), [answer, picks]);
+  const [result, setAnswer] = useState(kept ? kept.treeResult : null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [progressId, setProgressId] = useState('');
@@ -44,7 +43,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
     if (asked.current.key !== key) {
       const progress_id = newSessionId();
       setProgressId(progress_id);
-      asked.current = { key, promise: postOf(settings)('/api/inspire/scope/classify', { warehouse_id: warehouseId, progress_id, ...(scope.length ? { catalogs: scope } : {}) }) };
+      asked.current = { key, promise: postOf(settings)('/api/inspire/scope/classify', { warehouse_id: warehouseId, progress_id, ...(scope.length ? { catalogs: scope } : {}), ...(picks && picks.length ? { picks } : {}) }) };
     }
     asked.current.promise
       .then((data) => { if (!cancelled) { fromDraft.current = false; setAnswer(data); setOverrides({}); } })
@@ -57,7 +56,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
 
   // The draft is written in the same event as the click (never one render later), and once when the classification arrives.
   useEffect(() => {
-    if (result && !fromDraft.current) setDraft({ tree: exportExclusions(result, {}), treeResult: answer, treeOverrides: {}, treeScope });
+    if (result && !fromDraft.current) setDraft({ tree: exportExclusions(result, {}), treeResult: result, treeOverrides: {}, treeScope });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result]);
   useEffect(() => { onReady?.(Boolean(result)); }, [onReady, result]);

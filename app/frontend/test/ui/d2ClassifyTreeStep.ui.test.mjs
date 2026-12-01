@@ -26,7 +26,17 @@ const RESULT = {
     ] },
   ],
 };
-const mountOf = (result, seen = []) => (app) => app.post('/api/inspire/scope/classify', (req, res) => { seen.push(req.body); res.json(result); });
+// The server asks about the picks only (backend d2ScopeClassify): the mock answers like it, keeping a pick, what is under it and its parents.
+const narrow = (result, picks) => {
+  if (!picks || !picks.length) return result;
+  const go = (list) => (list || []).flatMap((n) => {
+    if (picks.some((p) => n.fqn === p || n.fqn.startsWith(`${p}.`))) return [n];
+    const kids = go(n.children);
+    return kids.length ? [{ ...n, children: kids, tables: kids.reduce((sum, k) => sum + (k.level === 'table' ? 1 : Number(k.tables) || 0), 0) }] : [];
+  });
+  return { ...result, catalogs: go(result.catalogs) };
+};
+const mountOf = (result, seen = []) => (app) => app.post('/api/inspire/scope/classify', (req, res) => { seen.push(req.body); res.json(narrow(result, req.body.picks)); });
 const draftOf = async (page) => JSON.parse(await page.locator('output[aria-label="Wizard draft"]').innerText());
 const errors = (ui) => ui.pageErrors.filter((line) => !/status of 40[13]/.test(line));
 
@@ -207,10 +217,12 @@ test('T-602-01: the Classify bar shows the server count, done of total, and it m
 
 // RC11-B2-01: with Let me choose the step lists only what was picked (a table, or a schema or catalog and what is under it), never the whole catalog.
 test('RC11-B2-01: on the choose path Classify shows only the picked tables and counts only them', async () => {
-  const ui = await openUi('wizStep', {}, '&step=tree', { mount: mountOf(RESULT), init: (page) => page.addInitScript(() => { window.__WIZ_DRAFT__ = { dataChoice: 'choose', chosen: ['main.sales.orders'] }; }) });
+  const seen = [];
+  const ui = await openUi('wizStep', {}, '&step=tree', { mount: mountOf(RESULT, seen), init: (page) => page.addInitScript(() => { window.__WIZ_DRAFT__ = { dataChoice: 'choose', chosen: ['main.sales.orders'] }; }) });
   try {
     const step = ui.page.locator('[data-wiz-step="tree"]');
     await step.locator('[data-tree-totals]').waitFor({ timeout: 15000 });
+    assert.deepEqual(seen[0] && seen[0].picks, ['main.sales.orders'], 'the request carries the picks, so the server asks the model about them only');
     assert.equal(await node(step, 'solo').count(), 0, 'a catalog with no pick is not listed');
     await expand(step, 'main');
     assert.equal(await node(step, 'main.audit').count(), 0, 'a schema with no pick is not listed');
