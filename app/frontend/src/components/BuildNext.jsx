@@ -29,7 +29,7 @@ export function RunValue({ row, onMeasure }) {
       </p>
     );
   }
-  if (row.estimate) return <ValueEstimateLine estimate={row.estimate} onSetRule={onMeasure ? () => onMeasure(row.id) : undefined} oneLine />;
+  if (row.estimate) return <ValueEstimateLine uc={row.uc} estimate={row.estimate} onSetRule={onMeasure ? () => onMeasure(row.id) : undefined} oneLine />;
   if (row.uc && row.est) return <ValueEstimateLine uc={row.uc} oneLine />;
   return (
     <p data-value-estimate="not-calculated" className="text-xs leading-snug text-text-secondary">
