@@ -60,7 +60,10 @@ function useCaseOf({ id = '', saved = null, estimate = null, measured = null, ha
   const amount = yearly && yearly.total && yearly.total.amount;
   if (finite(amount)) {
     const shape2 = Boolean(saved.answers && saved.answers.shape === 2);
-    const calculated = shape2 && Boolean(yearly.calculated ?? saved.answers.calculated);
+    // RC11-C-02: a plan review of another amount (1%) leaves the saved value unreviewed, the same rule the card shows (shownYearly).
+    const review = saved.answers && saved.answers.plan && saved.answers.plan.review;
+    const reviewed = !(review && Number.isFinite(Number(review.amount)) && Math.abs(Number(review.amount) - Number(amount)) > 0.01 * Math.max(Math.abs(Number(review.amount)), Math.abs(Number(amount))));
+    const calculated = shape2 && reviewed && Boolean(yearly.calculated ?? saved.answers.calculated);
     // FX-48b (W17 D42): an older-shape saved estimate (no shape 2, so no plan) was made for no use case's own data either: the W10 run's six
     // equal $791,561.47 cards were such rows (one typed driver set and the default 1-per-record rule over one table). Same rule as shape 2.
     if (!calculated && !ownPlan(saved, id)) {
