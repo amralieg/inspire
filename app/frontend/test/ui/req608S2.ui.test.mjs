@@ -61,3 +61,47 @@ test('runs#5: the browser toggle is a 24px-high, full-width target', () => withP
   assert.ok(tb.height >= 24, `toggle height ${tb.height}`);
   assert.ok(tb.width >= parent - 1, `toggle width ${tb.width} of ${parent}`);
 }));
+
+// REQ-608 s2 chunk 2: runs#6-#10 and results#18.
+test('runs#6: the Tables header carries no internal "primary selection" suffix', () => withPage(async (page) => {
+  assert.equal(await page.getByText('primary selection').count(), 0);
+}));
+
+test('runs#7: the checkbox says it reveals tables the person cannot read, with one helper line', () => withPage(async (page) => {
+  const box = page.getByRole('checkbox', { name: "Show tables I can't read yet", exact: true });
+  await box.waitFor();
+  assert.match(await page.locator('#show-unreadable-help').innerText(), /ask for access/i, 'one helper line under the checkbox');
+  assert.equal(await page.getByText('Show everything', { exact: true }).count(), 0);
+}));
+
+test('runs#8: Recent runs and the privacy note are visible icon buttons in the header, no More menu', () => withPage(async (page) => {
+  assert.equal(await page.getByRole('button', { name: 'More' }).count(), 0, 'no More menu');
+  for (const name of ['Recent runs', 'How Inspire keeps your data private']) {
+    const b = page.getByRole('button', { name });
+    const bb = await b.boundingBox();
+    assert.ok(bb && bb.width >= 24 && bb.height >= 24, `${name} is a visible target of 24px or more`);
+  }
+}));
+
+test('runs#9: exactly one visible Get Started button on the page', () => withPage(async (page) => {
+  const all = await page.getByRole('button', { name: 'Get Started' }).all();
+  let visible = 0;
+  for (const b of all) if (await b.isVisible()) visible += 1;
+  assert.equal(visible, 1);
+}));
+
+test('runs#10: the page title stays "Get Started" while the business name is typed', () => withPage(async (page) => {
+  await page.waitForTimeout(700);
+  assert.equal(await page.locator('h1').first().innerText(), 'Get Started');
+  assert.equal(await page.getByText(/Discovering use cases for/).count(), 0);
+}));
+
+test('results#18: the discovery box is one line plus Privacy details, shorter than the cards', () => withPage(async (page) => {
+  const panel = page.locator('[data-discovery-panel]');
+  await panel.waitFor();
+  assert.doesNotMatch(await panel.innerText(), /recommended/i);
+  const card = await page.locator('[data-discovery-option]').first().boundingBox();
+  const pb = await panel.boundingBox();
+  assert.ok(pb.height < card.height, `box ${pb.height} is shorter than a card ${card.height}`);
+  assert.equal(await panel.locator('summary').innerText(), 'Privacy details');
+}));

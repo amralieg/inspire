@@ -18,14 +18,15 @@ async function openLaunch() {
   return ui;
 }
 
-test('Launch: at most 60 words and 10 controls above the fold, and no more than one primary button', async () => {
+test('Launch: at most 60 words and 12 controls above the fold, and no more than one primary button', async () => {
   const ui = await openLaunch();
   const { page } = ui;
   try {
     const f = await screenFacts(page);
     assert.ok(f.bodyWords <= 60, `Launch body words ${f.bodyWords} > 60 (${describe(f)})`);
-    // 9 + 1: REQ-521 added the "Show everything" checkbox to the picker, which is open by default (owner ask, newest).
-    assert.ok(f.controls.length <= 10, `Launch controls above the fold ${f.controls.length} > 10 (${describe(f)})`);
+    // 9 + 1: REQ-521 added the "Show tables I can't read yet" checkbox (runs#7) to the picker, which is open by default (owner ask, newest).
+    // 12: runs#8 turned the one More menu into two visible header buttons (+1), and the Show-tables checkbox keeps its place.
+    assert.ok(f.controls.length <= 12, `Launch controls above the fold ${f.controls.length} > 12 (${describe(f)})`);
     assert.ok(f.primaries.length <= 1, `at most one primary (${describe(f)})`);
     if (f.primaries.length) assert.deepEqual(f.primaries, ['Get Started'], 'the one primary is Get Started');
     assert.deepEqual(ui.pageErrors, []);
@@ -34,13 +35,11 @@ test('Launch: at most 60 words and 10 controls above the fold, and no more than 
   }
 });
 
-test('Launch: "Recent runs" and "How Inspire keeps your data private" live in the More menu, not inline', async () => {
+test('Launch: "Recent runs" and "How Inspire keeps your data private" are visible header buttons (runs#8), not on the form', async () => {
   const ui = await openLaunch();
   const { page } = ui;
   try {
-    const items = await itemsOf(page, page, /^More$/);
-    assert.ok(items, 'Launch has one More menu');
-    for (const want of ['Recent runs', 'How Inspire keeps your data private']) assert.ok(items.includes(want), `More holds "${want}" (got ${JSON.stringify(items)})`);
+    for (const want of ['Recent runs', 'How Inspire keeps your data private']) assert.ok(await page.getByRole('button', { name: want }).isVisible(), `"${want}" is a visible button`);
     assert.equal(await shownOutsideMenus(page.getByRole('region', { name: 'Discovery Overview' })), 0, 'the past-runs overview is not on the form');
     assert.equal(await shownOutsideMenus(page.getByText('How Inspire checks your data and keeps it private')), 0, 'the privacy note is not inline');
   } finally {
@@ -48,17 +47,15 @@ test('Launch: "Recent runs" and "How Inspire keeps your data private" live in th
   }
 });
 
-test('Launch: More > Recent runs opens the run overview with its list; More > privacy shows the note (one click each)', async () => {
+test('Launch: the Recent runs button opens the run overview with its list; the privacy button shows the note (one click each)', async () => {
   const ui = await openLaunch();
   const { page } = ui;
   try {
-    await page.getByRole('button', { name: 'More', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Recent runs' }).click();
+    await page.getByRole('button', { name: 'Recent runs' }).click();
     const overview = page.getByRole('region', { name: /Recent runs|Discovery Overview/ });
     await overview.waitFor({ timeout: 10000 });
     assert.equal(await overview.locator('[aria-expanded="false"]').count(), 0, 'the overview opens expanded, so its runs show');
-    await page.getByRole('button', { name: 'More', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'How Inspire keeps your data private' }).click();
+    await page.getByRole('button', { name: 'How Inspire keeps your data private' }).click();
     await page.getByText(/private/i).filter({ hasNot: page.getByRole('menuitem') }).first().waitFor({ timeout: 10000 });
     assert.deepEqual(ui.pageErrors, []);
   } finally {
