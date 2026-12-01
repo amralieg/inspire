@@ -1192,7 +1192,7 @@ export default function ImplementWizard({
       const data = await apiFetch(`/api/inspire/implement/context?${contextQ}`);
       setContext(data);
       setAppGrant({ ...got, text: appGrantText(got) });
-      setAppUnreadable(data.app_unreadable || got.app_unreadable || null);
+      setAppUnreadable(got.app_unreadable || null);
       setGrantRound((n) => n + 1);
     } catch (e) {
       setAppGrant({ ran: [], failed: [], error: e.message });
@@ -1524,7 +1524,6 @@ export default function ImplementWizard({
     try {
       const data = await apiFetch(`/api/inspire/implement/context?${contextQ}`);
       setContext(data);
-      setAppUnreadable(data.app_unreadable || null);
     } catch (e) {
       setErrors([e.message]);
     }
