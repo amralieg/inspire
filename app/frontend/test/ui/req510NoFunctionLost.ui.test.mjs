@@ -67,9 +67,8 @@ const SCREENS = [
   ]],
   ['Build', 'implement', { useCase: HARNESS_USE_CASE }, {}, 'h1', [
     ['F307', { role: 'searchbox', name: 'Search use cases' }, 'main'],
-  ], [
-    ['F314', { role: 'menuitem', name: 'Use case details' }, { menu: /^More$/, scope: '[aria-label="Use case"]' }],
-  ]],
+    ['F314', { role: 'button', name: 'Use case details' }, 'main'], // home#4
+  ], []],
   ['Run', 'run', REVIEW_STATE, {}, 'h1', [
     ['F457', b(/deployed use cases again/), 'main'],
   ], []],

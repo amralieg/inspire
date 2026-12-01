@@ -156,10 +156,10 @@ test('the build page has one tile per asset in a fixed order; each asset opens a
     assert.equal(await panel(page).locator('textarea').count(), 0, 'no part has a vibe box of its own');
     const live = panel(page).locator('[data-asset-panel="app"]');
     await live.getByRole('link', { name: /^Open/ }).waitFor();
-    await live.getByRole('button', { name: 'Uninstall', exact: true }).waitFor();
+    await live.getByRole('button', { name: 'Uninstall the App', exact: true }).waitFor();
     await showAsset(page, 'genie_space');
     const agent = panel(page).locator('[data-asset-panel="genie_space"]');
-    assert.equal(await agent.getByRole('button', { name: 'Uninstall', exact: true }).isDisabled(), false, 'the App does not hold the Genie Agent (REQ-152)');
+    assert.equal(await agent.getByRole('button', { name: 'Uninstall the Genie Agent', exact: true }).isDisabled(), false, 'the App does not hold the Genie Agent (REQ-152)'); // home#5
     assert.equal(await agent.locator('[data-uninstall-blocked]').count(), 0);
     await showAsset(page, 'app');
     const card = await pick(page, PAGE);
@@ -687,11 +687,7 @@ test('the use case list sits on the left; on the right the name, then Add or cha
       assert.equal(await name.getByRole('progressbar').count(), 0, 'no progress bar while nothing builds');
       const buttons = await Promise.all(['Add or change features (0)', 'Uninstall this use case']
         .map((label) => name.getByRole('button', { name: label, exact: true }).boundingBox()));
-      // REQ-608 value#11: Open App joins the row, so More sits under the docked progress panel; close it to open the menu, then reopen it.
-      await closeBuild(page);
-      const details = await itemsOf(page, pane, /^More$/);
-      await expandBuild(page);
-      assert.ok(details && details.includes('Use case details'), `the use case More holds "Use case details" (got ${JSON.stringify(details)})`);
+      assert.equal(await pane.getByRole('button', { name: 'Use case details', exact: true }).count(), 1, 'Use case details is a visible button (home#4)');
       assert.equal(await pane.getByRole('button', { name: /^Edit MVP/ }).count(), 0, 'Add or change features replaces Edit MVP');
       const [heading, tiles, progress] = await Promise.all([name.locator('h2'), pane.locator('[data-asset-tiles]'), pane.locator('[data-progress-card]')].map((el) => el.boundingBox()));
       assert.ok(buttons.every((b) => Math.abs(b.y - buttons[0].y) <= 1), 'the two buttons share one row');
@@ -766,12 +762,12 @@ test('the App tab of an App another use case shares offers Remove from it, says 
   const { page, made } = ui;
   try {
     await showAsset(page, 'dashboard');
-    await page.locator('[data-asset-panel="dashboard"]').getByRole('button', { name: 'Uninstall', exact: true }).waitFor({ timeout: 15000 });
+    await page.locator('[data-asset-panel="dashboard"]').getByRole('button', { name: 'Uninstall the Dashboard', exact: true }).waitFor({ timeout: 15000 }); // home#5
     await showAsset(page, 'app');
     const app = page.locator('[data-asset-panel="app"]');
     const remove = app.getByRole('button', { name: 'Remove from churn-desk', exact: true });
     await remove.waitFor({ timeout: 15000 });
-    assert.equal(await app.getByRole('button', { name: 'Uninstall', exact: true }).count(), 0, 'a shared App is never offered for deletion');
+    assert.equal(await app.getByRole('button', { name: 'Uninstall the App', exact: true }).count(), 0, 'a shared App is never offered for deletion'); // home#5
     await remove.click();
     const dialog = page.getByRole('dialog', { name: 'Remove this use case from churn-desk' });
     await dialog.getByText("Inspire takes this use case's pages out of churn-desk in a new version of this MVP and keeps the other outputs. "

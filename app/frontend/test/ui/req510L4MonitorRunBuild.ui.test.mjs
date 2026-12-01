@@ -55,7 +55,7 @@ test('Monitor (REQ-511 design): Stop this run and Run log live in More, no secon
   }
 });
 
-test('Build: at most 40 words above the fold; "Use case details" moves into the use case More menu; one primary', async () => {
+test('Build: at most 40 words above the fold; "Use case details" is a visible button (home#4); one primary', async () => {
   const ui = await open('implement', { useCase: HARNESS_USE_CASE });
   const { page } = ui;
   try {
@@ -64,9 +64,7 @@ test('Build: at most 40 words above the fold; "Use case details" moves into the 
     const pane = page.getByRole('region', { name: 'Use case' });
     if (!(await pane.getByRole('button').count())) await page.getByRole('navigation', { name: 'Use cases' }).getByRole('button', { name: /Predict churn/ }).first().click();
     await pane.getByRole('button').first().waitFor({ timeout: 15000 });
-    assert.equal(await shownOutsideMenus(pane.getByRole('button', { name: 'Use case details', exact: true })), 0, 'Use case details is not an inline button');
-    const items = await itemsOf(page, pane, /^More$/);
-    assert.ok(items && items.includes('Use case details'), `the use case More holds "Use case details" (got ${JSON.stringify(items)})`);
+    assert.equal(await pane.getByRole('button', { name: 'Use case details', exact: true }).count(), 1, 'Use case details is a visible button (home#4)');
     const after = await screenFacts(page);
     assert.ok(after.primaries.length <= 1, `at most one primary on Build (${describe(after)})`);
     assert.deepEqual(ui.pageErrors, []);

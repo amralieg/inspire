@@ -1,10 +1,11 @@
 // REQ-587 W8: today's launch options under a collapsed Advanced. Goals (instructions, priorities, domains) and Settings are the shell's form
 // parts, drawn into the slot one at a time; the tab is draft.advancedTab. Nothing is added or dropped against the earlier flow.
 import { useState } from 'react';
+import { ListChecks, SlidersHorizontal } from 'lucide-react';
 import { DATA_CHOOSE } from '../../lib/startWizard';
 import { plural } from '../../lib/plural';
 
-const TABS = [['goals', 'Goals'], ['settings', 'Settings']];
+const TABS = [['goals', 'Goals', ListChecks], ['settings', 'Settings', SlidersHorizontal]];
 
 // REQ-606: what the person chose, one card per earlier step, each with Edit.
 function cardsOf(draft) {
@@ -31,7 +32,7 @@ export default function AdvancedStep({ draft, setDraft, setSlot, onEditStep, chi
               <span className="block text-xs font-semibold text-text-secondary">{label}</span>
               <span className="block break-words text-sm text-text-primary">{value}</span>
             </div>
-            <button type="button" aria-label={`Edit ${label}`} onClick={() => onEditStep?.(id)} className="shrink-0 text-sm font-semibold text-primary-fg hover:underline">Edit</button>
+            <button type="button" aria-label={`Edit ${label}`} onClick={() => onEditStep?.(id)} className="inline-flex min-h-6 min-w-6 shrink-0 items-center justify-center text-sm font-semibold text-primary-fg hover:underline">Edit</button>
           </div>
         ))}
       </div>
@@ -39,12 +40,12 @@ export default function AdvancedStep({ draft, setDraft, setSlot, onEditStep, chi
       {children}
       <p className="text-sm text-text-secondary">Inspire runs the plan you built. The options below are the same ones as before; leave them closed to use the defaults.</p>
       <details data-wiz-advanced="" open={open} className="rounded-lg border border-border px-4 py-2">
-        <summary onClick={(e) => { e.preventDefault(); setOpen((v) => !v); }} className="cursor-pointer text-sm font-semibold text-text-primary">More settings (optional)</summary>
+        <summary onClick={(e) => { e.preventDefault(); setOpen((v) => !v); }} className="flex min-h-6 cursor-pointer items-center text-sm font-semibold text-text-primary">More settings (optional)</summary>
         <div className="mt-3 space-y-4">
           <div className="flex gap-2">
-            {TABS.map(([id, label]) => (
+            {TABS.map(([id, label, Icon]) => (
               <button key={id} type="button" aria-pressed={tab === id} onClick={() => setDraft({ advancedTab: id })}
-                className={`rounded-lg border px-3 py-1.5 text-sm ${tab === id ? 'border-db-red/40 bg-db-red-50 font-semibold' : 'border-border bg-surface'}`}>{label}</button>
+                className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm ${tab === id ? 'border-db-red/40 bg-db-red-50 font-semibold' : 'border-border bg-surface'}`}><Icon size={14} aria-hidden />{label}</button>
             ))}
           </div>
           <div ref={setSlot} />

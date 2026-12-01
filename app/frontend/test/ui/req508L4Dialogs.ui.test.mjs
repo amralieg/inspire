@@ -27,9 +27,8 @@ test('the Use case details drawer opens on the overlay layer (z 50) over a black
   const ui = await openUi('implement', { useCase: HARNESS_USE_CASE });
   const { page } = ui;
   try {
-    const trigger = page.locator('[aria-label="Use case"]').getByRole('button', { name: 'More', exact: true });
-    await trigger.click();
-    await page.getByRole('menuitem', { name: 'Use case details' }).click();
+    const trigger = page.getByRole('button', { name: 'Use case details', exact: true }); // home#4
+    await page.getByRole('button', { name: 'Use case details', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: /^Use case details: / });
     await dialog.waitFor({ timeout: 15000 });
     const got = await layerOf(dialog);
@@ -72,8 +71,7 @@ test('with prefers-reduced-motion the drawer opens with no motion longer than 80
   const ui = await openUi('implement', { useCase: HARNESS_USE_CASE }, '', { init: (page) => page.emulateMedia({ reducedMotion: 'reduce' }) });
   const { page } = ui;
   try {
-    await page.locator('[aria-label="Use case"]').getByRole('button', { name: 'More', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Use case details' }).click();
+    await page.getByRole('button', { name: 'Use case details', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: /^Use case details: / });
     await dialog.waitFor({ timeout: 15000 });
     const got = await layerOf(dialog);
