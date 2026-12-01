@@ -94,7 +94,7 @@ const assertPillInside = (m, what) => {
   assert.ok(!hit(m.tag, m.amount), `${what}: the pill does not touch the amount`);
 };
 
-test('REQ-524: side panel, the value box is filled with white text, the score box is uncoloured, the pill sits inside', async () => {
+test('REQ-524: side panel, the value box is neutral with dark text, the score box is uncoloured, the pill sits inside', async () => {
   const ui = await openUi('results', { ...REVIEW_STATE, results: REVIEW_RESULTS }, '', { mount: mountReviewed });
   const { page } = ui;
   try {
@@ -106,9 +106,9 @@ test('REQ-524: side panel, the value box is filled with white text, the score bo
     await page.waitForTimeout(700);
     const v = await paint(value);
     const s = await paint(reader.locator('[data-score-box]').first());
-    // REQ-593 B1 (supersedes REQ-576): the value box is the solid red token, the amount is white.
-    assert.equal(v.bg, v.primary, 'the value box is the primary-solid colour');
-    assert.equal(v.amount, 'rgb(255, 255, 255)', 'the amount is white');
+    // sync value#9 ffec4efba (supersedes REQ-593 B1): the value box is the neutral surface and the amount is dark ink; red stays for the primary.
+    assert.equal(v.bg, v.surface, 'the value box is the surface colour');
+    assert.ok(v.amount.match(/\d+/g).slice(0, 3).every((n) => Number(n) < 100), `the amount is dark ink: ${v.amount}`);
     assert.equal(s.bg, s.surface, 'the score box is the surface colour');
     assertPillInside(await rects(value), 'side panel');
     assert.deepEqual(ui.pageErrors, []);
@@ -130,7 +130,7 @@ test('REQ-524: the MVP value panel pill sits inside its box', async () => {
   } finally { await ui.close(); }
 });
 
-test('REQ-524 must-keep: the Review row value box is still filled and its score box uncoloured', async () => {
+test('REQ-524 must-keep: the Review row value box is neutral and its score box uncoloured', async () => {
   const ui = await openUi('results', { ...REVIEW_STATE, results: REVIEW_RESULTS }, '', { mount: mountReviewed });
   const { page } = ui;
   try {
@@ -138,7 +138,7 @@ test('REQ-524 must-keep: the Review row value box is still filled and its score 
     await row.locator('[data-value-yearly]').waitFor({ timeout: 15000 });
     const v = await paint(row.locator('[data-value-box]'));
     const s = await paint(row.locator('[data-score-box]'));
-    assert.equal(v.bg, v.primary, 'REQ-593 B1 (supersedes REQ-576): the value box is the primary fill');
+    assert.equal(v.bg, v.surface, 'sync value#9 ffec4efba (supersedes REQ-593 B1): the value box is the neutral surface'); // sync value#9 ffec4efba
     assert.equal(s.bg, s.surface);
   } finally { await ui.close(); }
 });
