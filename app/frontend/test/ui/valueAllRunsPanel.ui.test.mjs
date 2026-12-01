@@ -64,3 +64,17 @@ test('REQ-594 L7: the run line says Unchecked: no business size or Scaled to 10%
   assert.match(line('scaled'), /Scaled to 10% of revenue/);
   assert.doesNotMatch(line('within'), /Unchecked|Scaled to/);
 });
+
+// c19 REQ-103 (Amr: "Unify all measures in one currency the user chooses; a currency conversion table defaulted to today's rate; saved
+// historical average rates when there is no internet"). Fails on 7a60eef90: the run total reads "AED 1M + $1M".
+test('REQ-103: a run total in two currencies reads as ONE figure in the chosen currency, converted at the saved average when no today rate came', () => {
+  const mixed = { totals: [{ currency: 'AED', amount: 1e6, calculated: 1e6, estimated: 0 }, { currency: 'USD', amount: 1e6, calculated: 1e6, estimated: 0 }],
+    currency: 'AED', n: 2, n_calculated: 2, n_estimated: 0, n_measured: 0, n_none: 0, n_shared: 0 };
+  const out = bundle.renderToStaticMarkup(bundle.createElement(bundle.RunValueLine, { value: mixed }));
+  const total = (/data-run-value-total=""[^>]*>([\s\S]*?)<\/span>/.exec(out) || [])[1] || '';
+  assert.doesNotMatch(total, / \+ /, `one figure, not a currency sum: ${total}`);
+  assert.doesNotMatch(out, /\bUSD\b|\$/, 'no USD figure once AED is chosen');
+  assert.match(total, /AED/);
+  assert.match(total, /4\.67?M|4,672,500/, `1M AED + 1M USD at the saved 3.6725 is 4.67M AED: ${total}`);
+  assert.match(out, /average/i, 'says the saved average rate was used');
+});

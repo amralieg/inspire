@@ -196,7 +196,7 @@ function RejectAsk({ name, write, run }) {
     <span className="row-ask" role="group" aria-label={`Reject ${name}`} onClick={(e) => e.stopPropagation()}>
       <label><span>Why reject {name}?</span>
         <input dir="auto" type="text" value={reason} onChange={(e) => setReason(e.target.value)} aria-label={`Reason for rejecting ${name}`} data-row-reject-reason /></label>
-      <SaveButton write={write} className="btn btn--sm btn--pri" disabled={blank} onClick={async () => { if (await run(reason)) setAsking(false); }}>Reject</SaveButton>
+      <SaveButton write={write} className="btn btn--sm btn--pri" disabled={blank} why={missingWhy(['a reason'])} onClick={async () => { if (await run(reason)) setAsking(false); }}>Reject</SaveButton>
       <button type="button" className="btn btn--sm" onClick={stop(() => setAsking(false))}>Keep it</button>
     </span>
   );
@@ -392,7 +392,7 @@ function Drawer({ queue = null, meta, row: given, onClose, history, canModify, t
   }, [focusOwner, acting]);
   const details = recordDetails(meta, row, unit, kind);
   const heading = recordHeading(actionPhrase(useCase?.title), title);
-  const goal = goalLine(useCase?.question);
+  const goal = goalLine(useCase?.question, title);
   // REQ-506: three actions in the open (Resolve, Not an issue, Later) and More for the rest.
   const ways = closingChoices(choices).map((c) => ({ c, kind: statusKind(c.status), text: isDefaultChoice(c) ? QUICK_CLOSE[statusKind(c.status)][0] : c.label }));
   const resolveWay = ways.find((w) => w.kind === 'done');

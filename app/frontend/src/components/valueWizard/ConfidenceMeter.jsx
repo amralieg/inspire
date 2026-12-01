@@ -1,16 +1,16 @@
-// REQ-495: how much of this value the user stands behind (the share set on the last page), as a meter with the percent.
-export default function ConfidenceMeter({ pct }) {
-  const n = Number(pct);
-  if (!Number.isFinite(n)) return null;
-  const v = Math.min(100, Math.max(0, n));
-  const tone = v >= 70 ? 'bg-ok' : v >= 40 ? 'bg-warning' : 'bg-error';
+// REQ-495: the Low/Medium/High confidence the user chose, drawn as three steps that light up to the chosen level.
+const LEVELS = ['low', 'medium', 'high'];
+const TONE = { low: 'bg-error', medium: 'bg-warning', high: 'bg-ok' };
+export default function ConfidenceMeter({ level }) {
+  const at = LEVELS.indexOf(String(level || '').toLowerCase());
+  if (at < 0) return null;
+  const name = LEVELS[at];
   return (
-    <section data-confidence-meter="" className="flex min-w-0 items-center gap-2 rounded-lg border border-border px-3 py-1.5">
-      <h4 className="shrink-0 text-[12px] font-semibold text-text-primary">Your confidence in this value</h4>
-      <div role="meter" aria-label="Your confidence in this value" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(v)} className="h-3 min-w-0 flex-1 overflow-hidden rounded-full bg-bg-subtle">
-        <div className={`h-full ${tone}`} style={{ width: `${v}%` }} />
-      </div>
-      <span className="shrink-0 text-base font-extrabold tabular-nums text-text-primary">{Math.round(v)}%</span>
-    </section>
+    <span data-confidence-visual="" data-confidence-level={name} className="ms-4 inline-flex items-center gap-2">
+      <span className="inline-flex gap-0.5" aria-hidden="true">
+        {LEVELS.map((l, i) => <i key={l} data-confidence-step={l} {...(i <= at ? { 'data-on': '' } : {})} className={`inline-block h-2.5 w-5 rounded-sm ${i <= at ? TONE[name] : 'bg-bg-subtle'}`} />)}
+      </span>
+      <span className="font-semibold capitalize">{name} confidence</span>
+    </span>
   );
 }

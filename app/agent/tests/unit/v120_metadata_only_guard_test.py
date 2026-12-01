@@ -770,13 +770,19 @@ def test_guard_extracts_the_agents_sql_surface(notebook_audit):
 RUNTIME_DATASET_SQL_REVIEWED = {("implement_genie_default_values", "spark.sql(sql)")}
 
 
+# REQ-593e: SnapshotSpark.sql answers metadata SQL from the person's snapshot by renaming `<cat>.information_schema.<view>` to a temp view
+# and forwarding the otherwise unchanged statement; the callers' literal SQL is audited where it is written. This exemption covers
+# only that one forwarding call.
+SNAPSHOT_SPARK_REVIEWED = {("sql", "self._spark.sql(self._VIEW.sub(swap, query), *args, **kwargs)")}
+
+
 def queue_worker_sites(unresolved):
     return [u for u in unresolved if u[1] in QUEUED_SQL_WORKERS and u[2] == "self.spark.sql(sql)"]
 
 
 def queued_worker_leftovers(unresolved):
     queued = queue_worker_sites(unresolved)
-    return [u for u in unresolved if u not in queued and (u[1], u[2]) not in RUNTIME_DATASET_SQL_REVIEWED]
+    return [u for u in unresolved if u not in queued and (u[1], u[2]) not in RUNTIME_DATASET_SQL_REVIEWED | SNAPSHOT_SPARK_REVIEWED]
 
 
 def test_every_executed_sql_call_site_is_resolved(notebook_audit):
@@ -785,6 +791,17 @@ def test_every_executed_sql_call_site_is_resolved(notebook_audit):
     assert not leftovers, "SQL call sites whose statement cannot be traced to a literal:\n" + "\n".join(
         f"line {line} in {func}: {call} -> {reasons}" for line, func, call, reasons in leftovers)
     assert len(queue_worker_sites(unresolved)) <= 1, "only the single-writer queue worker may execute queued SQL"
+
+
+def test_snapshot_spark_exemption_covers_only_its_one_forwarding_call(notebook_audit):
+    _, unresolved, _, _ = notebook_audit
+    site = next(iter(SNAPSHOT_SPARK_REVIEWED))
+    assert [u for u in unresolved if (u[1], u[2]) == site], "the reviewed forwarding call is no longer in the agent"
+    # MUST FAIL: another forwarding call, or the same call under another function, is still unresolved
+    assert queued_worker_leftovers([(1, "sql", "self._spark.sql(query)", ["x"]), (2, "other", site[1], ["x"])]) != []
+    # MUST FAIL: a row read written inside the wrapper is flagged
+    source = _inject(agent_source(), ("    def sql(self, query, *args, **kwargs):\n", "        self._spark.sql('SELECT * FROM main.sales.orders').collect()\n"))
+    assert "main.sales.orders" in {target for _, _, target, _ in audit(source)[2]}
 
 
 def test_the_runtime_dataset_exemption_is_the_reviewed_app_shell_entry_point():

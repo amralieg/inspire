@@ -6,11 +6,11 @@ import { copyText } from '../lib/clipboard';
 const CHOICE_BUTTON = 'inline-flex h-7 items-center gap-1.5 px-2.5 rounded-lg whitespace-nowrap text-caption font-semibold border border-border bg-surface text-text-primary hover:bg-bg-subtle disabled:opacity-60';
 const COPIED_MS = 2500;
 
-export default function TechnicalDetails({ items, label = DETAILS_LABEL, className = '' }) {
+export default function TechnicalDetails({ items, label = DETAILS_LABEL, className = '', open = false }) {
   const lines = (Array.isArray(items) ? items : [items]).map((item) => String(item ?? '').trim()).filter(Boolean);
   if (!lines.length) return null;
   return (
-    <details data-technical-details="" className={`text-caption text-text-tertiary ${className}`}>
+    <details data-technical-details="" open={open} className={`text-caption text-text-tertiary ${className}`}>
       <summary className="cursor-pointer hover:text-text-secondary">{label}</summary>
       <pre className="mt-2 p-2 rounded-lg bg-surface border border-border text-caption text-text-secondary whitespace-pre-wrap break-words font-mono">
         {lines.join('\n')}
@@ -55,7 +55,7 @@ export function CopySendChoice({ text }) {
 }
 
 // securable names the object a refusal is on, as the caller knows it: 'compute' or 'workspace' ask the workspace admin, and omitted means data.
-export function PlainMessage({ text, after = '', as: Tag = 'p', className = '', onRetry = null, copy = false, actions = null, securable = '', ...rest }) {
+export function PlainMessage({ text, after = '', as: Tag = 'p', className = '', onRetry = null, copy = false, actions = null, securable = '', open = false, ...rest }) {
   const split = splitTechnical(text, { securable });
   const { details } = split;
   const plain = split.plain && after ? `${split.plain}${/[.!?…]$/.test(split.plain) ? '' : '.'} ${after}` : split.plain;
@@ -66,7 +66,7 @@ export function PlainMessage({ text, after = '', as: Tag = 'p', className = '', 
     return (
       <>
         {plain && <Tag className={className} {...rest}>{plain}</Tag>}
-        <TechnicalDetails items={details} />
+        <TechnicalDetails items={details} open={open} />
       </>
     );
   }
@@ -78,7 +78,7 @@ export function PlainMessage({ text, after = '', as: Tag = 'p', className = '', 
         {sendable && <CopySendChoice text={sendText(plain, details)} />}
         {actions}
       </div>
-      <TechnicalDetails items={details} />
+      <TechnicalDetails items={details} open={open} />
     </div>
   );
 }

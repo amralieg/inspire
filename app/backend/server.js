@@ -2787,10 +2787,7 @@ function answeredWithin(work, ms, late) {
 const labelProgress = createLabelProgress();
 async function labelTablesBeforeLaunch(req, params) {
   const sessionId = String(params['14_session_id'] || '');
-  labelProgress.begin(sessionId, RP.forwardedPerson(req.headers));
-  try {
-    return await labelTablesNow(req, params, (p) => labelProgress.update(sessionId, p));
-  } finally { labelProgress.finish(sessionId); }
+  return labelProgress.track(sessionId, RP.forwardedPerson(req.headers), (onProgress) => labelTablesNow(req, params, onProgress));
 }
 async function labelTablesNow(req, params, onProgress) {
   const token = (await appOwnToken()) || req.dbToken;
@@ -3696,6 +3693,7 @@ const implementApi = registerImplementRoutes(app, {
   hostedRun,
   runDefaults: () => ({ inspireDatabase: DEFAULT_INSPIRE_DB, warehouseId: DEFAULT_WAREHOUSE_ID }),
   appToken: appOwnToken,
+  labelProgress,
   appId: SP_CLIENT_ID,
   sessionHidden,
   visibleSessions: visibleSessionsOf,
@@ -3739,7 +3737,7 @@ async function wizChatModel(req, messages, maxTokens) {
 async function wizReadRun(req, runId) {
   return jsonOf(dbFetch, req.dbHost, (await appOwnToken()) || req.dbToken, `/api/2.1/jobs/runs/get?run_id=${encodeURIComponent(String(runId))}`);
 }
-const wizDeps = { requireToken, executeSql, ensureTableColumns, sqlResultToObjects, chatModel: wizChatModel, launchRun: wizLaunchRun, readRun: wizReadRun, now: () => new Date() };
+const wizDeps = { requireToken, labelProgress, executeSql, ensureTableColumns, sqlResultToObjects, chatModel: wizChatModel, launchRun: wizLaunchRun, readRun: wizReadRun, now: () => new Date() };
 registerWizPlanRoutes(app, wizDeps);
 registerScopeCountsRoutes(app, wizDeps);
 registerMatchRoutes(app, wizDeps);

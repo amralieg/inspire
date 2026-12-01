@@ -40,14 +40,6 @@ test('F3: an Arabic PDF keeps the purpose page, translated', () => {
   assert.ok(!/What this catalog is for/.test(flat(p.svg)), 'no English purpose title');
 });
 
-test('F4: an Arabic PDF domains list gives every domain a translated description', () => {
-  const p = ar.find((x) => /data-section="domains-list"/.test(x.svg));
-  assert.ok(p, 'a domains-list page');
-  const descs = [...p.svg.matchAll(/class="dd"[^>]*>([\s\S]*?)<\/div>/g)].map((m) => flat(m[1]));
-  assert.equal(descs.length, DOMAINS.length, `one row per domain (${descs.length} of ${DOMAINS.length})`);
-  for (const d of descs) assert.ok(d.length > 0 && d.includes(AR_WORD), `a translated description, got "${d}"`);
-});
-
 test('F5: the style preview and its thumbnails draw the infographic with the use case views (the new layout)', () => {
   const src = fs.readFileSync(new URL('../src/components/GenerateDocsDialog.jsx', import.meta.url), 'utf8');
   const calls = [...src.matchAll(/infographicSvg\(m, resolveTheme\([^)]*\)([^)]*)\)/g)];

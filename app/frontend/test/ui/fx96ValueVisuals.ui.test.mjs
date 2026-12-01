@@ -65,6 +65,24 @@ test('V2 (REQ-495): the chart has one bar per part of the yearly total, and the 
   } finally { await ui.close(); }
 });
 
+// c19 REQ-495 ("the value calcuations needs graphs, digrams, and it need to show the custome confidence"): the answer is shown as a picture
+// with the value it qualifies, not only asked. Fails on 7a60eef90: the review step prints "Confidence: high" as plain text.
+test('V2b (REQ-495): the chosen confidence is drawn as a Low/Medium/High visual beside the value on the review step', async () => {
+  const { ui, card, page } = await openCard(mountWizard());
+  try {
+    const dialog = await openWizard(page, card);
+    await goTo(dialog, 'economics:cost');
+    await dialog.getByRole('radiogroup', { name: 'How confident are you in this value?' }).getByRole('radio', { name: 'High' }).check();
+    await goTo(dialog, 'terms');
+    const visual = dialog.locator('[data-confidence-visual]');
+    await visual.waitFor({ timeout: 15000 });
+    assert.equal(await visual.getAttribute('data-confidence-level'), 'high');
+    assert.match(await text(visual), /High confidence/i);
+    assert.equal(await visual.locator('[data-confidence-step]').count(), 3, 'Low, Medium and High steps');
+    assert.equal(await visual.locator('[data-confidence-step][data-on]').count(), 3, 'High lights all three steps');
+  } finally { await ui.close(); }
+});
+
 for (const [w, h] of [[1280, 800], [1440, 900]]) {
   test(`V3: nothing overflows the dialog at ${w} px`, async () => {
     const { ui, card, page } = await openCard(mount);

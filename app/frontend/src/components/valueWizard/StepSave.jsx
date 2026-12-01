@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import ValueCharts from './ValueCharts.jsx';
+import ConfidenceMeter from './ConfidenceMeter.jsx';
 import TermsHeading from '../value/TermsHeading';
 import { driversOn, figureText, moneyText, partOf, totalText } from '../../lib/valueWizard.js';
 import { VALUE_DISCLAIMER, statusLabel } from '../../lib/valueLabels';
@@ -33,7 +34,7 @@ export default function StepSave({ plan, answers, yearly, calculated, saved = fa
         </ul>
         <div className="flex flex-wrap items-baseline justify-between gap-x-4">
           <p>Share caused by this use case: <span className="font-semibold">{Number(answers.attribution_pct ?? 100)}%</span>
-            {answers.confidence && <span className="ms-4">Confidence: <span className="font-semibold capitalize">{answers.confidence}</span></span>}</p>
+            <ConfidenceMeter level={answers.confidence} /></p>
           <p className="font-semibold">{yearly?.verb || 'Value'} per year: {totalText(yearly) || '...'} ({statusLabel(calculated)})</p>
         </div>
       </div>

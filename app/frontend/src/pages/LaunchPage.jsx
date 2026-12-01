@@ -39,7 +39,7 @@ import {
 import PageHeader from '../components/ui/PageHeader';
 import MoreMenu from '../components/ui/MoreMenu';
 import Button from '../components/ui/Button';
-import BusyNote from '../components/BusyNote';
+import BusyNote, { useServerCount } from '../components/BusyNote';
 import StrategyEditor from '../components/StrategyEditor';
 import { parseStrategicContext, splitPriorities, validateStrategicContextText, withPriorities } from '../lib/strategyContext';
 import UcPermissionErrorHelp from '../components/UcPermissionErrorHelp';
@@ -287,7 +287,9 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   // ── Launch state ──
   const [launching, setLaunching] = useState(false);
   const [launchError, setLaunchError] = useState('');
-  const [labelProgress, setLabelProgress] = useState(null); // REQ-585 9: { done, total } of the tables the App has labelled for the launch
+  const [launchId, setLaunchId] = useState(null); // REQ-585 9: the pending launch's session id; useServerCount reads how many tables the App has labelled for it
+  const labelCount = useServerCount(settings, launchId);
+  const labelProgress = labelCount.total > 0 ? labelCount : null;
   const [catalogBrowseError, setCatalogBrowseError] = useState('');
   const [schemasReadError, setSchemasReadError] = useState('');
   const [tablesReadError, setTablesReadError] = useState('');
@@ -930,11 +932,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
 
     const startRun = async () => {
       // REQ-585 9: while the launch request is pending, ask how many tables the App has labelled so far.
-      const sessionId = finalParams['14_session_id'];
-      const poll = () => apiFetch(`/api/inspire/labels/progress?session_id=${encodeURIComponent(sessionId)}`, { raise: false })
-        .then((got) => { if (got && got.total > 0) setLabelProgress({ done: got.done, total: got.total }); }).catch(() => {});
-      poll();
-      const pollTimer = setInterval(poll, 1000);
+      setLaunchId(finalParams['14_session_id']);
       try {
         const data = await withStartDeadline((signal) => apiFetch('/api/run', {
           method: 'POST',
@@ -953,8 +951,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
       } catch (err) {
         setLaunchError(parseApiErrorMessage(err.message));
       } finally {
-        clearInterval(pollTimer);
-        setLabelProgress(null);
+        setLaunchId(null);
         setLaunching(false);
       }
     };

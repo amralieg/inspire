@@ -42,8 +42,13 @@ test('at 1440x900 Reject asks the reason in the row and writes it; Approve write
     await row.locator('[data-row-reject]').click();
     const submit = row.locator('.row-ask button.btn--pri');
     assert.equal(await submit.isDisabled(), true, 'Reject stays off until a reason is typed');
+    // REQ-054: a disabled Save button says what is missing, in the row, and the hint goes once the reason is typed.
+    const why = row.locator('[data-save-missing]');
+    assert.equal(await why.count(), 1, 'the disabled Reject says what is missing');
+    assert.match(await why.textContent(), /reason/i, 'the hint names the missing reason');
     await row.locator('[data-row-reject-reason]').fill('outside policy');
     assert.equal(await submit.isDisabled(), false);
+    assert.equal(await why.count(), 0, 'the hint goes once the reason is typed');
     await submit.click();
     await page.waitForTimeout(300);
     assert.equal(writes.length, 1, 'one click, one write');

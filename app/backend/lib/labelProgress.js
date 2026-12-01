@@ -17,6 +17,12 @@ function createLabelProgress(now = () => Date.now()) {
       const e = entries.get(String(sessionId));
       if (e && !e.finishedAt) { e.done = Number(done) || 0; e.total = Number(total) || 0; }
     },
+    // REQ-602: run `work(onProgress)` with the count of `sessionId` kept for `owner`; a missing or bad id just runs it unreported.
+    async track(sessionId, owner, work) {
+      if (!isInt64Id(String(sessionId || ''))) return work(() => {});
+      this.begin(sessionId, owner);
+      try { return await work((p) => this.update(sessionId, p)); } finally { this.finish(sessionId); }
+    },
     finish(sessionId) { const e = entries.get(String(sessionId)); if (e) e.finishedAt = now(); },
     read(sessionId, owner) {
       prune();

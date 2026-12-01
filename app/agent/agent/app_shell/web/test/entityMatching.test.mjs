@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { openMore } from './moreMenu.mjs';
-import { DECIDE, appInfo, idle, openApp, serveDist } from './harness.mjs';
+import { DECIDE, appInfo, idle, openApp, serveDist, until } from './harness.mjs';
 // REQ-506: no side rail; a section opens by its hash.
 const goRail = (page, id) => page.evaluate((s) => { location.hash = `#/${location.hash.split('/')[1]}/${s}`; }, id);
 import { LAYOUT_B_CASES, kindRoutes } from './exampleRoutes.mjs';
@@ -243,6 +243,40 @@ test('entity matching group: Take all suggestions merges every suggested pair, k
   assert.equal(await rowCount(page), before, 'no row disappears after the group action');
   assert.equal(await page.locator('[data-choice-row] [data-decided]').count(), merged.length, 'every merged pair shows its outcome');
   assert.ok(await page.locator(`[data-choice-row="${review[0]}"] [data-choice]`).count() > 0, 'a pair left for review keeps its buttons');
+  await context.close();
+  assert.deepEqual(seen.errors.filter((e) => !/Failed to load resource/.test(e)), []);
+});
+
+// REQ-288: "a bulk batch can be undone from Recent changes" on the page where the bulk merge was made.
+test('entity matching group: after Take all suggestions, Recent changes on the same page lists the batch and Undo reverses it', async () => {
+  const state = { rows: DUP_ROWS.map((r) => ({ ...r })) };
+  const h = dupListing(state);
+  const batches = ({ json }) => json(200, { limit: 20, batches: h.acts.map((a, i) => ({ batch_id: batchId(i + 1), editor: 'dana', at: '2026-10-27T09:20:00Z',
+    count: a.record_keys.length, values: a.values, undoes: null, note: '', undone: h.undos.some((u) => u.batch_id === batchId(i + 1)), can_undo: true })).reverse() });
+  const info = appInfo(DECIDE, 1, {}, `examples/${DUP_PAGE}`);
+  const base = kindRoutes(CASE.data(), state.rows, [], JSON.parse(readFileSync(join(HERE, '..', '..', 'examples', DUP_PAGE), 'utf8')));
+  const { page, context, seen } = await openApp(browser, served.base, info,
+    { routes: { ...base, records: h.records, 'records/act': h.act, 'records/undo': h.undo, 'records/batches': batches }, hash: DASH });
+  await page.locator('[data-choice-row]').first().waitFor();
+  await idle(page);
+  await page.locator('[data-take-all]').click();
+  await idle(page);
+  await page.waitForTimeout(300);
+  const merged = page.locator('[data-choice-row] [data-decided]');
+  assert.ok(await merged.count() > 0, 'the bulk merge closed some pairs');
+  const recent = page.getByRole('button', { name: 'Recent changes' });
+  assert.equal(await recent.count(), 1, 'the page that made the bulk merge offers Recent changes');
+  await recent.click();
+  const dialog = page.getByRole('dialog', { name: 'Recent changes' });
+  await dialog.locator('.batches li').first().waitFor();
+  const first = dialog.locator('.batches li').first();
+  await first.getByRole('button', { name: 'Undo' }).click();
+  await until(() => h.undos.length === 1);
+  assert.equal(h.undos[0].batch_id, batchId(h.acts.length), 'the newest batch is undone once');
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await idle(page);
+  await page.waitForTimeout(300);
+  assert.equal(await merged.count(), 0, 'every pair of the undone batch is open again');
   await context.close();
   assert.deepEqual(seen.errors.filter((e) => !/Failed to load resource/.test(e)), []);
 });

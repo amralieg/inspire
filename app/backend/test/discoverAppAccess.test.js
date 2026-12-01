@@ -65,8 +65,8 @@ function workspaceFor(personRows, live) {
   };
 }
 
-async function launchWith(personRows, scope = 'main.s.orders', { policy = '', denied = false } = {}) {
-  const live = { appReads: false, denied, grants: [], policy, readMetadata: false };
+async function launchWith(personRows, scope = 'main.s.orders', { policy = '', denied = false, readMetadata = false } = {}) {
+  const live = { appReads: false, denied, grants: [], policy, readMetadata };
   const workspace = await fakeWorkspace(workspaceFor(personRows, live));
   let inspire = null;
   try {
@@ -161,6 +161,21 @@ test('SEC-01 (W1, REQ-418): the READ METADATA grant is printed for the App, neve
   assert.equal(got.live.readMetadata, false);
   assert.deepEqual((got.data.permissions || []).map((p) => p.statements), [['GRANT READ METADATA ON TABLE `main`.`s`.`orders` TO `sp-app-id`']], JSON.stringify(got.data));
   assert.ok(policyReadsAsApp(got), 'the policy read carries the App bearer');
+});
+
+// REQ-138: the installer granted the App catalog-level read (USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA). The tables
+// inherit it, so the App's policy read succeeds: Discover starts with no grant run, no Permission Required, and no warning or raw SQL.
+const INSTALLER_CATALOG_READ = ['USE_CATALOG', 'USE_SCHEMA', 'SELECT', 'BROWSE', 'READ_METADATA']
+  .map((privilege) => ({ level: 'catalog', privilege, principal: 'sp-app-id', mine: 'false', me: PERSON_EMAIL }));
+
+test('REQ-138: an inherited catalog-level READ METADATA of the App is honoured: no table grant, no Permission Required, no warning', async () => {
+  const got = await launchWith([...READS, ...INSTALLER_CATALOG_READ], 'main.s.orders', { policy: 'refused', readMetadata: true });
+  assert.equal(got.status, 200, JSON.stringify(got.data));
+  assert.ok(runCreated(got), 'Discover starts');
+  assert.deepEqual(got.live.grants, [], 'no grant runs, with any sign-in');
+  assert.deepEqual(got.data.permissions || [], [], 'nothing to ask for');
+  assert.doesNotMatch(JSON.stringify(got.data), /GRANT |READ METADATA/, 'no raw SQL or privilege in the answer the UI shows');
+  assert.deepEqual((got.data.warnings || []).filter((w) => /grant|permission|privilege|access|cannot read/i.test(w)), [], 'no access banner text when access is fine');
 });
 
 // REQ-593a/d (L7b): every table, schema or catalog read of the launch check carries the person's token; the App's token reads none of them.

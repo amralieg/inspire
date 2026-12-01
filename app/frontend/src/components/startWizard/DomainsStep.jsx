@@ -6,9 +6,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { makeApiPostJson } from '../../lib/apiClient';
 import { DOMAIN_RULES, MERGE_BELOW_TABLES, domainCountProblem, problemText, validateName } from '../../../../shared/domainRules.mjs';
 import { PlainMessage } from '../TechnicalDetails';
+import BusyNote from '../BusyNote';
 
 export const DOMAINS_ROUTE = '/api/inspire/domains/propose';
-const DOMAIN_CHUNK = 300; // tables per request: one model answer each (the backend prompt holds 300)
+const chunkSize = (n) => Math.min(300, Math.max(8, Math.ceil(n / 6))); // tables per request: about 6 answers show progress; the backend prompt holds 300
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const BTN = 'rounded-lg border border-border px-3 py-1.5 text-sm';
 const SOFT = new Set(['word_count', 'plural']);
@@ -47,8 +48,9 @@ export function mergeDomain(domains, name, into) {
 
 // One batch's answer folded into the domains found so far: same domain name and same subdomain name join their tables.
 const joinBy = (list, add, merge) => add.reduce((out, x) => (out.some((y) => y.name === x.name) ? out.map((y) => (y.name === x.name ? merge(y, x) : y)) : [...out, x]), list);
-const joinDomains = (found, more) => joinBy(found, more, (a, b) => ({ ...a, tables: [...(a.tables || []), ...(b.tables || [])],
-  subdomains: joinBy(a.subdomains || [], b.subdomains || [], (s, t) => ({ ...s, tables: [...(s.tables || []), ...(t.tables || [])] })) }));
+const union = (a = [], b = []) => [...a, ...b.filter((t) => !a.some((x) => (x?.name ?? x) === (t?.name ?? t)))]; // each table once
+const joinDomains = (found, more) => joinBy(found, more, (a, b) => ({ ...a, tables: union(a.tables, b.tables),
+  subdomains: joinBy(a.subdomains || [], b.subdomains || [], (s, t) => ({ ...s, tables: union(s.tables, t.tables) })) }));
 
 // The dedupe/merge pass: names that differ only in case join, then the smallest domains fold into their closest until the limit holds.
 function mergeDuplicates(found) {
@@ -177,7 +179,8 @@ export default function DomainsStep({ draft, setDraft, settings, onReady, onSett
   const propose = useCallback(async (extra = {}) => {
     const manual = new Set(extra.add || []);
     const mine = ++asked.current;
-    const total = Math.ceil(tables.length / DOMAIN_CHUNK);
+    const size = chunkSize(tables.length);
+    const total = Math.ceil(tables.length / size);
     setLoading(true);
     setError('');
     setNote({ skipped: 0, total, merged: null });
@@ -191,7 +194,7 @@ export default function DomainsStep({ draft, setDraft, settings, onReady, onSett
       for (let i = 0; i < total; i += 1) {
         const keep = joinBy(extra.domains || [], found.map((d) => ({ name: d.name })), (a) => a); // the names found so far keep the chunks consistent
         try {
-          const got = await ask({ business_name: business, tables: tables.slice(i * DOMAIN_CHUNK, (i + 1) * DOMAIN_CHUNK), ...extra, ...(keep.length ? { domains: keep } : {}) });
+          const got = await ask({ business_name: business, tables: tables.slice(i * size, (i + 1) * size), ...extra, ...(keep.length ? { domains: keep } : {}) });
           if (mine !== asked.current) return false;
           found = joinDomains(found, got.domains || []);
           setDraft({ domains: found.map(asDomain) }); // each domain shows as soon as its chunk answers
@@ -205,7 +208,7 @@ export default function DomainsStep({ draft, setDraft, settings, onReady, onSett
       }
       if (!found.length) throw failure || new Error('');
       setMerging(true);
-      await new Promise((r) => setTimeout(r, 0)); // lets the "Merging" line show before the pass runs
+      await new Promise((r) => setTimeout(r, 60)); // lets the "Merging" line paint before the pass runs
       if (mine !== asked.current) return false;
       const merged = mergeDuplicates(found);
       setDraft({ domains: merged.map(asDomain).map((d) => (manual.has(d.name) ? { ...d, userNamed: true } : d)) });
@@ -249,10 +252,7 @@ export default function DomainsStep({ draft, setDraft, settings, onReady, onSett
   return (
     <section data-wiz-step="domains" className="space-y-4">
       {loading && (
-        <div className="space-y-1">
-          <p role="status" className="text-sm text-text-primary">{merging ? 'Merging duplicate domains' : progress.total > 1 ? `Grouping tables: chunk ${Math.min(progress.done + 1, progress.total)} of ${progress.total}` : `Grouping ${plural(tables.length, 'table')} into domains`}</p>
-          {progress.total > 1 && <progress role="progressbar" aria-label="Chunks done" max={progress.total} value={progress.done} aria-valuemax={progress.total} aria-valuenow={progress.done} className="w-full" />}
-        </div>
+        <BusyNote bar done={progress.done} total={progress.total} className="text-sm text-text-primary" text={merging ? 'Merging duplicate domains' : progress.total > 1 ? `Grouping tables: chunk ${Math.min(progress.done + 1, progress.total)} of ${progress.total}` : `Grouping ${plural(tables.length, 'table')} into domains`} />
       )}
       {!loading && note.merged && <p data-domains-dedupe className="text-sm text-text-secondary">Merged {note.merged.from} domains into {note.merged.to}.</p>}
       {!loading && note.skipped > 0 && !error && <p data-domains-skipped role="note" className="text-sm text-text-secondary">{note.skipped} of {note.total} chunks skipped: the model did not answer for them, so their tables are not grouped yet. Add a domain to regroup.</p>}

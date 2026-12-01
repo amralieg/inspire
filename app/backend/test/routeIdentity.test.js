@@ -126,10 +126,11 @@ test('T-593L7d-01: launch reads information_schema with the person bearer, write
   for (const view of ['schemata', 'tables', 'columns', 'table_constraints', 'key_column_usage', 'referential_constraints', 'table_tags', 'column_tags', 'row_filters', 'column_masks']) {
     assert.ok(sent.some((s) => s.sql.includes(`information_schema\`.\`${view}\``)), view);
   }
-  assert.equal(writes.length, 1);
-  assert.equal(writes[0].token, 'APP');
+  const contentWrites = writes.filter((w) => w.body.content);
+  assert.equal(contentWrites.length, 1);
+  assert.equal(contentWrites[0].token, 'APP');
   assert.equal(out.path, '/Workspace/Users/a/out/.inspire_snapshots/s1.json');
-  const snap = JSON.parse(Buffer.from(writes[0].body.content, 'base64').toString());
+  const snap = JSON.parse(Buffer.from(contentWrites[0].body.content, 'base64').toString());
   assert.equal(snap.catalogs.cat.columns.rows[0][1], 1, 'integer columns stay numbers');
   assert.ok(MS.INSPIRE_METADATA_SNAPSHOT_PARAM && require('../lib/inspireJobParams').INSPIRE_JOB_ONLY_PARAM_KEYS.includes(MS.INSPIRE_METADATA_SNAPSHOT_PARAM), 'the job receives the path');
   const source = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
