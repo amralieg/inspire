@@ -25,8 +25,12 @@ class _LaunchSession:
     def __init__(self, distinct):
         self.distinct, self.statements = distinct, []
 
+    own_columns = None  # the columns of the scope table; None means every column named is its own
+
     def sql(self, statement):
         self.statements.append(" ".join(str(statement).split()))
+        if "LIMIT 0" in statement:
+            return type("Empty", (), {"columns": self.own_columns or list(self.distinct) + ["region"]})()
         for column, count in self.distinct.items():
             if f"`{column}`" in statement:
                 return _Rows([{"distinct_values": count}])
@@ -46,7 +50,8 @@ def test_a_generated_notebook_checks_one_value_for_a_non_all_grouping_without_a_
     group_launch = {"session": session, "table": "main.sales.orders", "passed": ["region", "channel"], "joins": {}}
     held = notebook["inspire_group_one_value_held"](frame, ["region", "channel"], None, group_launch)
     assert held == ["channel"], "channel holds one value in the Launch scope, region does not"
-    assert len(session.statements) == 2 and all("COUNT(DISTINCT" in s for s in session.statements)
+    counts = [s for s in session.statements if "LIMIT 0" not in s]
+    assert len(counts) == 2 and all("COUNT(DISTINCT" in s for s in counts)
 
 
 def test_a_generated_notebook_refuses_a_one_value_count_that_fails_twice_instead_of_passing_it(agent_ns):
@@ -54,9 +59,25 @@ def test_a_generated_notebook_refuses_a_one_value_count_that_fails_twice_instead
 
     class Broken(_LaunchSession):
         def sql(self, statement):
+            if "LIMIT 0" in statement:
+                return super().sql(statement)
             raise RuntimeError("warehouse stopped")
 
     frame = pd.DataFrame({"region": ["north", "south"]})
     group_launch = {"session": Broken({}), "table": "main.sales.orders", "passed": ["region"], "joins": {}}
     with pytest.raises(RuntimeError, match="could not count the values of region"):
         notebook["inspire_group_one_value_held"](frame, ["region"], None, group_launch)
+
+
+def test_a_grouping_column_the_records_carry_from_a_join_is_counted_in_the_records_not_in_the_launch_table(agent_ns):
+    """RC11-D-04: the records hold `gender` (joined in by the build) but the Launch-scope table does not, so counting it there failed twice."""
+    notebook = _generated(agent_ns)
+    notebook["INSPIRE_SCOPE"] = {"table": "main.sales.transactions", "scope": "records"}
+    session = _LaunchSession({"gender": 99, "channel": 1})
+    session.own_columns = ["channel", "customerid"]
+    frame = pd.DataFrame({"gender": ["f", "m"], "channel": ["web", "web"], "customerid": [1, 2]})
+    group_launch = notebook["inspire_group_launch"](session, ["gender", "channel", "customerid"], ["gender", "channel"], ["gender", "channel"],
+                                                    {"gender": "gender", "channel": "channel"})
+    held = notebook["inspire_group_one_value_held"](frame, ["gender", "channel"], None, group_launch)
+    assert held == ["channel"]
+    assert not any("`gender`" in s and "COUNT(DISTINCT" in s for s in session.statements)

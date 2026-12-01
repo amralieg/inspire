@@ -16,13 +16,23 @@ PLACEHOLDER = "a data value"
 FIRST_RUN = pd.DataFrame({"paymentMethod": ["visa"] * 4, "amount": [1, 2, 3, 4]})
 
 
+class _Table(FakeSpark):
+    """A fake session whose Launch table has these columns (the probe `SELECT * ... LIMIT 0` reads them)."""
+
+    def sql(self, statement, *args, **kwargs):
+        frame = super().sql(statement, *args, **kwargs)
+        if "LIMIT 0" in statement:
+            frame.columns = ["paymentMethod", "amount", "customer_id"]
+        return frame
+
+
 # The Launch count is the reviewed one-value read (REQ-263), which names its count distinct_values.
 def _launch(distinct):
     def answer(statement):
         if "COUNT(DISTINCT" in statement and "paymentMethod" in statement:
             return [{"distinct_values": distinct}]
         return []
-    return FakeSpark(responder=answer)
+    return _Table(responder=answer)
 
 
 def _restricted_first_run(agent_ns):
@@ -63,7 +73,7 @@ def test_a_launch_count_that_fails_twice_stops_the_run_instead_of_reading_the_fi
 
     with pytest.raises(agent_ns["InspireRunStop"]) as stopped:
         agent_ns["inspire_group_records"](FIRST_RUN.copy(), group_by="paymentMethod", out=lambda *_a: None,
-                                          spark_session=FakeSpark(responder=broken))
+                                          spark_session=_Table(responder=broken))
     shown = agent_ns["inspire_error_line"](stopped.value)
     assert "could not be checked for one value in this data" in shown and ONE_VALUE_TEXT not in shown, shown
 
@@ -87,7 +97,7 @@ def _joined_launch(distinct):
         if "COUNT(DISTINCT" in statement and "LEFT JOIN" in statement and "customers" in statement:
             return [{"distinct_values": distinct}]
         return []
-    return FakeSpark(responder=answer)
+    return _Table(responder=answer)
 
 
 def test_a_joined_grouping_column_is_counted_in_the_launch_scope_under_a_first_run(agent_ns, monkeypatch):
