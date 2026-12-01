@@ -120,9 +120,8 @@ test('Start shows one value panel across runs, each run card carries its run val
     valueHits.length = 0;
     await page.getByRole('button', { name: 'Get Started', exact: true }).first().click();
     await page.locator('[data-run="42"]').waitFor({ timeout: 20000 });
-    // REQ-510 L2: the all-runs value panel opens from the Start More menu.
-    await page.getByRole('button', { name: 'More', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Value across all runs' }).click();
+    // REQ-608 home#1: the all-runs value panel opens from a visible header button.
+    await page.getByRole('button', { name: 'Value across all runs' }).click();
     const banner = page.locator('[data-value-overall]');
     await banner.waitFor({ timeout: 15000 });
     assert.equal(await banner.count(), 1, 'one value panel');

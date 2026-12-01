@@ -1,5 +1,5 @@
 import { Fragment, Suspense, lazy, useState, useEffect, useCallback, useMemo } from 'react';
-import { Rocket, BarChart3, Loader2, AlertCircle, Clock, CheckCircle2, ArrowRight, ChevronRight, ChevronDown, ChevronUp, Eye, Target, FileText, Sparkles, X, Search } from 'lucide-react';
+import { Rocket, BarChart3, Loader2, AlertCircle, Clock, CheckCircle2, ArrowRight, ChevronDown, ChevronUp, Eye, Target, FileText, Sparkles, X, Search } from 'lucide-react';
 import BusyNote from '../components/BusyNote';
 import PageHeader from '../components/ui/PageHeader';
 import MoreMenu from '../components/ui/MoreMenu';
@@ -401,10 +401,10 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
         {/* ── Header ── */}
         <div className="space-y-3">
           <PageHeader icon={Rocket} title="Welcome back" subtitle="Pick up where you left off or start a new run."
-            actions={<MoreMenu items={[
-              { label: 'View all runs', onSelect: () => onViewResults(null) },
-              ...(allTotals?.all ? [{ label: 'Value across all runs', onSelect: () => setShowValue(true) }] : []),
-            ]} />} />
+            actions={<div className="flex items-center gap-2">
+              <Button variant="secondary" size="sm" onClick={() => onViewResults(null)}>View all runs</Button>
+              {allTotals?.all && <Button variant="secondary" size="sm" onClick={() => setShowValue(true)}>Value across all runs</Button>}
+            </div>} />
           {!error && <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-bg-subtle border border-border rounded-full">
             <BarChart3 size={14} className="text-db-red-fg" />
             <span className="text-xs font-medium text-text-secondary">
@@ -541,13 +541,14 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                       {description && (
                         <p className="text-xs text-text-secondary truncate mt-0.5">{description}</p>
                       )}
-                      <div className="flex items-center gap-2 mt-1">
+                      <div data-run-meta="" className="flex items-center gap-2 mt-1">
                         {date && (
                           <span className="flex items-center gap-1 text-xs text-text-tertiary">
                             <Clock size={14} />
                             {formatDate(date)}
                           </span>
                         )}
+                        {listOverview?.total > 0 && <span className="text-xs text-text-tertiary">{listOverview.total} use {listOverview.total === 1 ? 'case' : 'cases'}</span>}
                         {mode && (
                           <span className="text-xs px-1.5 py-0.5 rounded bg-bg-subtle text-text-tertiary font-mono">
                             {mode}
@@ -598,8 +599,9 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                   <RunCountChips items={counts.items} active={runFilter}
                     onToggle={(key) => setRunFilter((prev) => (prev === key ? '' : key))} />
                     <div className="relative z-10 ms-auto flex flex-shrink-0 items-center gap-2">
+                      <Button variant="secondary" size="sm" aria-label={`Open run ${name}`} onClick={() => onViewResults(session.session_id, session.starting || status === 'running' || status === 'quiet' || status === 'failed' ? session.run_id : null, status === 'running' || status === 'quiet' || status === 'failed')}>Open run</Button>
                       <div className="relative z-10">
-                        <MoreMenu label={`More for ${name}`} items={[
+                        <MoreMenu label={`More for ${name}${date ? `, ${formatDate(date)}` : ''}`} items={[
                           { label: 'Download profile', disabled: !session.profile_id, onSelect: () => downloadProfile(session.profile_id, sidStr) },
                           { label: 'Go to Build', disabled: !buildFilter, onSelect: () => onOpenBuild?.(buildFilter) },
                           ...(canQuickView ? [{ label: isQuickOpen ? 'Hide quick view' : 'Quick view', onSelect: () => toggleQuickView(session, isQuickOpen, legacySummary, listOverview, sidStr) }] : []),
@@ -657,7 +659,6 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                       ) : null}
 
                       {!isQuickOpen && <SessionSparkline session={session} />}
-                      <ChevronRight size={16} aria-hidden="true" className={`text-text-tertiary transition-transform ${isQuickOpen ? 'rotate-90' : 'group-hover:text-text-secondary'}`} />
                     </div>
                   </div>
 
