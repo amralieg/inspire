@@ -1125,19 +1125,26 @@ export default function ImplementWizard({
   const assetsChosen = stepId !== 'how';
   const appBlocked = Boolean(appUnreadable);
   const planReady = steps.filter((s) => BUILD_STEP_IDS.includes(s.id)).every((s) => !stepErrors(s.id, spec, { ...extras, outputBlocks: {}, capabilities: [] }, mode).length); // RC6-W0-02: without the verdict, which this check produces
+  const defaultsLoading = !context || scopeProfile.state === 'loading'; // no choice made yet: nothing to check
+  const preflightReq = useRef({ key: '', promise: null });
   useEffect(() => {
-    if (!buildStep || resultTableProblems(spec.config.result_table).length) return undefined;
+    if (!buildStep || defaultsLoading || resultTableProblems(spec.config.result_table).length) return undefined;
     let cancelled = false;
     setChecksBusy(true);
-    // The verdict of the previous spec is dropped now, so no check result shows while this one runs.
-    setPreflight(null);
-    setPreflightError('');
+    const checks = preflightParams(spec);
+    if (assetsChosen) checks.set('capabilities', '1');
+    const url = `/api/inspire/implement/preflight?${q}&${checks.toString()}`;
+    const key = `${url}|${grantRound}|${specKey}`;
+    // The verdict of the previous spec is dropped now, so no check result shows while this one runs. The same request is never sent twice.
+    if (preflightReq.current.key !== key) {
+      setPreflight(null);
+      setPreflightError('');
+    }
     const timer = setTimeout(async () => {
       const planNow = lastStep && !ownErrorsKey && planReady && !appBlocked;
-      const checks = preflightParams(spec);
-      if (assetsChosen) checks.set('capabilities', '1');
+      if (preflightReq.current.key !== key) preflightReq.current = { key, promise: apiPostJson(url, { spec: sent }, { raise: false }) };
       const [pre, planned] = await Promise.allSettled([
-        apiPostJson(`/api/inspire/implement/preflight?${q}&${checks.toString()}`, { spec: sent }, { raise: false }),
+        preflightReq.current.promise,
         planNow
           ? apiPostJson('/api/inspire/implement/plan', { inspire_database: inspireDatabase, warehouse_id: warehouseId, session_id: String(sessionId), spec: sent }, { raise: false })
           : Promise.resolve(null),
@@ -1156,7 +1163,7 @@ export default function ImplementWizard({
       setChecksBusy(false);
     }, 400);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [buildStep, specKey, ownErrorsKey, planReady, q, grantRound, appBlocked, lastStep, assetsChosen]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [buildStep, specKey, ownErrorsKey, planReady, q, grantRound, appBlocked, lastStep, assetsChosen, defaultsLoading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const nameApp = (value) => {
     appNameTyped.current = true;
