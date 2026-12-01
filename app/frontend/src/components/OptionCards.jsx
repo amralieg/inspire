@@ -33,7 +33,7 @@ export default function OptionCards({ options, value, onChange, label, columns, 
             data-option-card={o.id} tabIndex={i === stop ? 0 : -1} onClick={() => onChange?.(o.id)} onKeyDown={(e) => onKey(e, i)}
             className={`relative flex min-h-14 min-w-6 flex-col items-start gap-1 rounded-lg border p-4 text-start transition-smooth glow-focus disabled:opacity-50 ${on ? 'border-db-red bg-surface ring-1 ring-db-red/40' : 'border-border bg-surface hover:border-border-strong'}`}>
             {Icon && <Icon size={20} aria-hidden className="text-db-red-fg" />}
-            <span className="block text-sm font-bold text-text-primary">{o.label}</span>
+            <span dir="auto" className="block text-sm font-bold text-text-primary">{o.label}</span>
             {o.detail && <span className="block text-xs text-text-secondary">{o.detail}</span>}
             {on && <Check size={16} aria-hidden data-option-check="" className="absolute end-3 top-3 text-db-red-fg" />}
           </button>

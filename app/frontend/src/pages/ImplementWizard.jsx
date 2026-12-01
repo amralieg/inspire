@@ -3500,7 +3500,7 @@ function AppLookStep({ spec, look, lookError, onLookRetry, palette, title, stake
                   {all.length > PALETTES_SHOWN && (
                     <label className="relative block">
                       <Search size={14} aria-hidden className="pointer-events-none absolute start-2 top-1/2 -translate-y-1/2 text-text-tertiary" />
-                      <input type="search" aria-label="Search palettes" placeholder="Search all palettes" value={paletteQuery} onChange={(e) => setPaletteQuery(e.target.value)}
+                      <input type="search" dir="auto" aria-label="Search palettes" placeholder="Search all palettes" value={paletteQuery} onChange={(e) => setPaletteQuery(e.target.value)}
                         className="w-full rounded-md border border-border bg-surface py-1.5 ps-7 pe-2 text-xs" />
                     </label>
                   )}
