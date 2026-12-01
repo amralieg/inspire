@@ -124,3 +124,47 @@ test('T-587-UI-06: a domain under 8 tables is offered for merge, and merging mov
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });
+
+// T-604-01 (REQ-604): 9,000 tables go to the model in chunks; each domain shows as soon as its chunk answers, with a progress bar (chunks done/total);
+// a failing chunk is retried once, then skipped with a note; a dedupe/merge pass shows as its own line; never "did not return domains".
+test('T-604-01: 9,000 tables stream in chunks with progress, a retried and a skipped chunk, then a dedupe line', async () => {
+  const CHUNK = 300;
+  const big = Array.from({ length: 9000 }, (_, i) => ({ name: `main.sales.t${i}` }));
+  const letters = (i) => `x${'abcdefghijklmnopqrtuvwxyz'[i % 25]}${'abcdefghijklmnopqrtuvwxyz'[Math.floor(i / 25)]}`; // never ends in s (plural)
+  const calls = {};
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const answer = (chunk) => ({ domains: [dom('Customer', chunk.slice(0, 100), ['Customer Profile', 'Customer Service']),
+    dom(`Zone${letters(Number(chunk[0].name.slice(12)) / CHUNK)}`, chunk.slice(100), ['Zone Alpha', 'Zone Beta'])] });
+  const ui = await openUi('wizStep', {}, '&step=domains', {
+    mount: (app) => app.post(ROUTE, async (req, res) => {
+      const at = Number(req.body.tables[0].name.slice(12)) / CHUNK;
+      calls[at] = (calls[at] || 0) + 1;
+      if (at === 1) await gate;
+      if (at === 7 || (at === 4 && calls[at] === 1)) return res.status(502).json({ error: 'The model did not return domains. Try again.' });
+      return res.json(answer(req.body.tables));
+    }),
+    init: (page) => page.addInitScript((d) => { window.__WIZ_DRAFT__ = d; }, { businessName: 'Example Co', dataChoice: 'find', tables: big }),
+  });
+  const { page } = ui;
+  try {
+    const step = page.locator('[data-wiz-step="domains"]');
+    await step.locator('[data-domain="Customer"]').waitFor({ timeout: 20000 });
+    const bar = step.getByRole('progressbar');
+    assert.equal(await bar.getAttribute('aria-valuemax'), '30', 'chunks total');
+    assert.equal(await bar.getAttribute('aria-valuenow'), '1', 'one chunk done while the second is still being asked');
+    assert.equal(await step.locator('[data-domain^="Zone"]').count(), 1, 'the first chunk\'s domains are on screen already');
+    release();
+    await step.locator('[data-domains-dedupe]').waitFor({ timeout: 60000 });
+    assert.match(await step.locator('[data-domains-dedupe]').innerText(), /Merged \d+ domains into 25/);
+    assert.match(await step.locator('[data-domains-skipped]').innerText(), /1 of 30 chunks skipped/);
+    assert.equal(calls[4], 2, 'a failed chunk is retried once');
+    assert.equal(calls[7], 2, 'a chunk that fails twice is skipped, not retried again');
+    assert.equal(await step.getByText(/did not return domains/).count(), 0);
+    const d = (await draftOf(page)).domains;
+    assert.equal(d.length, 25);
+    assert.equal(d.reduce((n, x) => n + x.tables.length, 0), 9000 - CHUNK, 'every table of the 29 answered chunks is kept');
+    await until(async () => (await ready(page)) === 'yes', 'ready');
+    assert.deepEqual(errors(ui).filter((line) => !/status of 502/.test(line)), [], 'only the three deliberate 502s');
+  } finally { await ui.close(); }
+});
