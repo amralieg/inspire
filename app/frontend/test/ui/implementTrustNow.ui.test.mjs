@@ -23,7 +23,7 @@ test('an MVP built on an older release says so on its Build page with the rebuil
     await note.waitFor({ timeout: 15000 });
     assert.equal((await note.textContent()).trim(), NOTE);
     const action = page.locator('[data-rebuild-note] button');
-    assert.equal((await action.textContent()).trim(), 'Vibe/Add/Remove Features');
+    assert.equal((await action.textContent()).trim(), 'Add or change features');
     await idle(page);
     assert.equal(wrote(made), false, 'opening the page never rebuilds');
   } finally {

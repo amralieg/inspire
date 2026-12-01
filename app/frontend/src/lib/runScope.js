@@ -126,7 +126,7 @@ export function runScopeSetting(setting) {
 export const RUN_SCOPE_UNRECORDED = `The earlier build did not record which ${FIRST_RUN_LABEL} it meant, so Inspire shows the one it suggests for this table.`;
 export const RUN_SCOPE_UNRECORDED_HIDDEN = `The earlier build did not record which ${FIRST_RUN_LABEL} it meant, and Inspire could not suggest one for this table, so this build `
   + 'runs on everything.';
-export const RUN_SCOPE_OLD_APP = `This App was built before ${FIRST_RUN_LABEL} had its choices, so it cannot save one. To change ${FIRST_RUN_LABEL}, open Vibe/Add/Remove Features, `
+export const RUN_SCOPE_OLD_APP = `This App was built before ${FIRST_RUN_LABEL} had its choices, so it cannot save one. To change ${FIRST_RUN_LABEL}, open Add or change features, `
   + 'then Open all settings; the next build gives the App the choices.';
 const RUN_SCOPE_WORDS = [[/\b(records?|rows?)\b/, 'records', SCOPE_RECORDS], [/\bdays?\b/, 'recent', SCOPE_DAYS]];
 

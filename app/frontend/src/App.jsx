@@ -667,6 +667,7 @@ export default function App() {
                 sessionId={inDemo ? demo.showcase.session_id : sessionId}
                 onSessionChange={inDemo ? noop : onResultsSession}
                 onOpenImplement={openImplement}
+                onStart={inDemo ? null : () => nav('choose')}
                 link={inDemo ? null : reviewLink.link}
                 notice={inDemo ? '' : reviewLink.notice}
               />

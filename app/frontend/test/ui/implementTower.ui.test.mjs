@@ -169,7 +169,7 @@ test('the build page has one tile per asset in a fixed order; each asset opens a
     assert.equal(await card.getByRole('heading').textContent(), 'Page: Decisions');
     await card.getByText('The rows to act on, with their filters', { exact: true }).waitFor();
     assert.match(await card.locator('[data-live]').textContent(), /^Version 3, built .+/);
-    assert.equal(await card.locator('[data-built-with], [data-held-ask]').count(), 0, 'the asks a part holds are listed in Vibe/Add/Remove Features, not on the part');
+    assert.equal(await card.locator('[data-built-with], [data-held-ask]').count(), 0, 'the asks a part holds are listed in Add or change features, not on the part');
     assert.equal(await card.locator('textarea').count(), 0);
     const versions = panel(page).getByRole('region', { name: 'Versions' });
     await versions.getByText('Roll back puts the whole App of an earlier version live again').waitFor();
@@ -249,7 +249,7 @@ test('the Features drawer says plainly which waiting ask Inspire will not build,
   }
 });
 
-test('Vibe/Add/Remove Features opens one tall box for the whole use case: Add vibe keeps an ask in this browser, spaces, a repeat and an ask over the limit add nothing, nothing is written or started, the button counts it, and Take it out lets it go', async () => {
+test('Add or change features opens one tall box for the whole use case: Add vibe keeps an ask in this browser, spaces, a repeat and an ask over the limit add nothing, nothing is written or started, the button counts it, and Take it out lets it go', async () => {
   const ui = await openTower();
   const { page, made } = ui;
   try {
@@ -261,11 +261,11 @@ test('Vibe/Add/Remove Features opens one tall box for the whole use case: Add vi
     }
     await showAsset(page, 'build');
     assert.equal(await page.locator('textarea').count(), 0, 'no vibe box on the page itself');
-    assert.equal(await text(features(page)), 'Vibe/Add/Remove Features (0)');
+    assert.equal(await text(features(page)), 'Add or change features (0)');
     assert.equal(await features(page).getAttribute('data-collected'), '0');
     assert.doesNotMatch(await features(page).getAttribute('class'), /edit-mvp-invite/, 'no invitation while nothing waits');
     await openFeatures(page);
-    await dialog(page).getByRole('heading', { name: `Vibe/Add/Remove Features: ${HARNESS_USE_CASE.Name}`, exact: true }).waitFor();
+    await dialog(page).getByRole('heading', { name: `Add or change features: ${HARNESS_USE_CASE.Name}`, exact: true }).waitFor();
     assert.equal(await dialog(page).locator('textarea').count(), 1, 'one box for the whole use case');
     await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
     const size = await mvpBox(page).evaluate((el) => ({ height: el.getBoundingClientRect().height, resize: getComputedStyle(el).resize }));
@@ -289,7 +289,7 @@ test('Vibe/Add/Remove Features opens one tall box for the whole use case: Add vi
     assert.deepEqual(await waiting(page), [['ask', '“Put the rows to act on first”']], 'the same ask twice is kept once');
 
     await closeAsset(page);
-    assert.equal(await text(features(page)), 'Vibe/Add/Remove Features (1)');
+    assert.equal(await text(features(page)), 'Add or change features (1)');
     assert.equal(await features(page).getAttribute('data-collected'), '1');
     assert.match(await features(page).getAttribute('class'), /edit-mvp-invite/);
     assert.equal(await features(page).evaluate((el) => getComputedStyle(el).animationName), 'editMvpInvite', 'the button pulses to invite the click');
@@ -329,7 +329,7 @@ test('the asks you add and the held asks you remove survive a reload; Rebuild wi
     await dialog(page).getByRole('button', { name: 'Remove “Arabic labels”', exact: true }).click();
     await page.reload();
     await features(page).and(page.locator('[data-collected="3"]')).waitFor({ timeout: 15000 });
-    assert.equal(await text(features(page)), 'Vibe/Add/Remove Features (3)');
+    assert.equal(await text(features(page)), 'Add or change features (3)');
     await openFeatures(page);
     assert.deepEqual(await waiting(page), [['ask', '“Put the rows to act on first,\n  then a map by region”'], ['ask', '“Show the last 12 weeks”'],
       ['remove', 'Take out of the Dashboard: “Arabic labels”']], 'the browser kept them');
@@ -387,7 +387,7 @@ test('Rebuild takes the asks it sends out of Changes waiting at the click, befor
   }
 });
 
-test('closing Vibe/Add/Remove Features or the settings it opens without building keeps every ask you added, and Open all settings carries them to the Vibes step', async () => {
+test('closing Add or change features or the settings it opens without building keeps every ask you added, and Open all settings carries them to the Vibes step', async () => {
   const ui = await openTower();
   const { page, made } = ui;
   try {
@@ -418,7 +418,7 @@ test('Built with lists the asks each part holds with Remove on each: a removed a
     await dialog(page).getByRole('button', { name: 'Remove “A map by region”', exact: true }).click();
     assert.deepEqual((await heldOf(page, 'Weekly trend chart')).map(([state]) => state), ['held', 'removing']);
     assert.deepEqual(await waiting(page), [['remove', 'Take out of the Weekly trend chart: “A map by region”']]);
-    assert.equal(await text(features(page)), 'Vibe/Add/Remove Features (1)');
+    assert.equal(await text(features(page)), 'Add or change features (1)');
     assert.deepEqual(Object.values(await storedVibes(page)), [[{ kind: 'remove', id: CHART, label: 'Weekly trend chart', text: 'A map by region' }]]);
     assert.deepEqual([made.jobs.length, insertsOf(made).length], [0, 0], 'Remove writes nothing until Rebuild');
     await dialog(page).getByRole('button', { name: 'Keep “A map by region”', exact: true }).click();
@@ -633,7 +633,7 @@ test('while a version rebuilds the picked asset, it reads Rebuilding with the th
     assert.deepEqual(await waiting(page), [['ask', '“Add a filter by region”']], 'the ask waits for the next build');
     assert.equal(await rebuildButton(page).isDisabled(), true);
     await closeAsset(page);
-    assert.equal(await text(features(page)), 'Vibe/Add/Remove Features (1)');
+    assert.equal(await text(features(page)), 'Add or change features (1)');
     assert.doesNotMatch(await features(page).getAttribute('class'), /edit-mvp-invite/, 'no invitation while the build runs');
     assert.equal(made.jobs.length, 0);
     assert.deepEqual(ui.pageErrors, []);
@@ -672,7 +672,7 @@ test('an App this use case was taken out of says whose App it was and who keeps 
   }
 });
 
-test('the use case list sits on the left; on the right the name, then Vibe/Add/Remove Features and Uninstall this use case (Use case details sits in the use case More menu), then one row of tiles, then Build progress filling the rest', async () => {
+test('the use case list sits on the left; on the right the name, then Add or change features and Uninstall this use case (Use case details sits in the use case More menu), then one row of tiles, then Build progress filling the rest', async () => {
   const ui = await openTower();
   const { page } = ui;
   try {
@@ -685,17 +685,17 @@ test('the use case list sits on the left; on the right the name, then Vibe/Add/R
       const name = pane.locator('[data-pinned-name]');
       assert.equal(await name.locator('h2').textContent(), HARNESS_USE_CASE.Name);
       assert.equal(await name.getByRole('progressbar').count(), 0, 'no progress bar while nothing builds');
-      const buttons = await Promise.all(['Vibe/Add/Remove Features (0)', 'Uninstall this use case']
+      const buttons = await Promise.all(['Add or change features (0)', 'Uninstall this use case']
         .map((label) => name.getByRole('button', { name: label, exact: true }).boundingBox()));
       // REQ-608 value#11: Open App joins the row, so More sits under the docked progress panel; close it to open the menu, then reopen it.
       await closeBuild(page);
       const details = await itemsOf(page, pane, /^More$/);
       await expandBuild(page);
       assert.ok(details && details.includes('Use case details'), `the use case More holds "Use case details" (got ${JSON.stringify(details)})`);
-      assert.equal(await pane.getByRole('button', { name: /^Edit MVP/ }).count(), 0, 'Vibe/Add/Remove Features replaces Edit MVP');
+      assert.equal(await pane.getByRole('button', { name: /^Edit MVP/ }).count(), 0, 'Add or change features replaces Edit MVP');
       const [heading, tiles, progress] = await Promise.all([name.locator('h2'), pane.locator('[data-asset-tiles]'), pane.locator('[data-progress-card]')].map((el) => el.boundingBox()));
       assert.ok(buttons.every((b) => Math.abs(b.y - buttons[0].y) <= 1), 'the two buttons share one row');
-      assert.ok(buttons[0].x < buttons[1].x, 'in the order Vibe/Add/Remove Features, Uninstall this use case');
+      assert.ok(buttons[0].x < buttons[1].x, 'in the order Add or change features, Uninstall this use case');
       assert.ok(heading.y < tiles.y && buttons[0].y + buttons[0].height <= tiles.y, 'the tiles sit below the header');
       const spots = await pane.locator('[data-asset-tile]').evaluateAll((items) => items.map((li) => {
         const b = li.getBoundingClientRect();
@@ -1814,7 +1814,7 @@ test('the stop confirm is a modal at 1024x700: Escape cancels it with nothing se
 });
 
 // RC6-VIB-01: the submit answer can take about a minute; the dialog closes on the click, not on the answer.
-test('Rebuild closes the Vibe/Add/Remove Features dialog on the click while the server is still answering', async () => {
+test('Rebuild closes the Add or change features dialog on the click while the server is still answering', async () => {
   const ui = await openTower();
   const { page, made } = ui;
   let release;

@@ -831,7 +831,7 @@ test('a build whose job ended before Inspire picked the version up says so in pl
     await page.getByRole('heading', { name: 'Build', exact: true }).waitFor();
     await expandBuild(page);
     const failed = page.getByRole('region', { name: 'Build failed' });
-    await failed.getByText('The build job ended before Inspire started building v2. Rebuild in Vibe/Add/Remove Features submits a new version.',
+    await failed.getByText('The build job ended before Inspire started building v2. Rebuild in Add or change features submits a new version.',
       { exact: true }).waitFor();
     assert.equal(await failed.locator('p').first().innerText(), 'The build stopped');
     assert.doesNotMatch(await failed.innerText(), /Finished|still queued/, 'the raw job state stays out of the panel');
@@ -857,7 +857,7 @@ test('a version whose run stopped reads as Stopped with the reason and the run, 
   const ui = await openUi('implement', { ...STUDIO_STATE, history: [stopped, built()], implementRun: run });
   const { page } = ui;
   // REQ-231 (950f54476): no Stop record in the control log, so the CANCELED run reads as stopped outside Inspire, never by a person.
-  const why = 'the run building v2 ended (stopped outside Inspire) while v2 was still filling. Rebuild in Vibe/Add/Remove Features submits a new version.';
+  const why = 'the run building v2 ended (stopped outside Inspire) while v2 was still filling. Rebuild in Add or change features submits a new version.';
   try {
     await page.getByRole('heading', { name: 'Build', exact: true }).waitFor();
     await expandBuild(page);
@@ -1515,7 +1515,7 @@ test('no output drawer has a rebuild button of its own, a failed output keeps it
       rebuilds[id] = await viewOf(page, id).getByRole('button', { name: /^Rebuild/ }).count();
       retries[id] = (await viewOf(page, id).getByRole('button', { name: /^Retry the / }).evaluateAll((els) => els.map((b) => b.getAttribute('aria-label') || b.textContent.trim())));
     }
-    assert.deepEqual(rebuilds, { app: 0, dashboard: 0, alert: 0, genie_space: 0, notebook: 0 }, 'a built output is rebuilt with Vibe/Add/Remove Features, not a button of its own');
+    assert.deepEqual(rebuilds, { app: 0, dashboard: 0, alert: 0, genie_space: 0, notebook: 0 }, 'a built output is rebuilt with Add or change features, not a button of its own');
     assert.deepEqual(retries, { app: [], dashboard: [], alert: [], genie_space: ['Retry the Genie Agent'], notebook: [] });
     await showView(page, 'job');
     assert.deepEqual((await runPane(page).getByRole('button', { name: /^Retry the / }).allTextContents()).map((t) => t.trim()),
@@ -1892,7 +1892,7 @@ test('a use case with no MVP offers to start one, reads no result table, and the
 
 const EDITED_AT = Date.UTC(2026, 9, 25, 5, 0, 0);
 const EDITED_REASON = 'the notebook /tmp/out/acme_implemented/Sales/N01-U01 was edited after Inspire last built it, so this version did not '
-  + 'rebuild it: rebuild it with Vibe/Add/Remove Features on the Build page to overwrite those edits, or keep them and change only the outputs or the schedule';
+  + 'rebuild it: rebuild it with Add or change features on the Build page to overwrite those edits, or keep them and change only the outputs or the schedule';
 
 const editedVersion = () => {
   const spec = builtSpec();
@@ -2403,8 +2403,8 @@ test('the whole Implement page, the use case details and the wizard read at 4.5:
       await showView(page, 'build');
       await openFeatures(page);
       const features = await lowContrast(page, ['[data-vibe-features-dialog]']);
-      assert.ok(features.checked >= 5, `${mode}: measured ${features.checked} Vibe/Add/Remove Features elements`);
-      assert.deepEqual(features.low, [], `${mode} Vibe/Add/Remove Features`);
+      assert.ok(features.checked >= 5, `${mode}: measured ${features.checked} Add or change features elements`);
+      assert.deepEqual(features.low, [], `${mode} Add or change features`);
       await closeAsset(page);
       await openUseCaseDetails(page);
       const details = await lowContrast(page, ['[role="dialog"]']);

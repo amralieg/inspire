@@ -300,7 +300,7 @@ const features = (page) => page.locator('[data-vibe-features]');
 const versionIds = (scope) => scope.getByRole('region', { name: 'Versions' }).locator('[data-version]').evaluateAll((rows) => rows.map((r) => r.dataset.version));
 const rollbacks = (page) => page.locator('[data-mvp-panel]').getByRole('button', { name: /^Roll back to version / });
 
-test('the one vibe box sits in Vibe/Add/Remove Features with its gray example in full on a desktop, a laptop and a phone, and no asset drawer has a box of its own', async () => {
+test('the one vibe box sits in Add or change features with its gray example in full on a desktop, a laptop and a phone, and no asset drawer has a box of its own', async () => {
   const ui = await openVibes();
   const { page } = ui;
   try {
@@ -322,7 +322,7 @@ test('the one vibe box sits in Vibe/Add/Remove Features with its gray example in
   }
 });
 
-test('each asset drawer holds only its own card, the asks each part was built with list in Vibe/Add/Remove Features, and an added ask waits there until Rebuild', async () => {
+test('each asset drawer holds only its own card, the asks each part was built with list in Add or change features, and an added ask waits there until Rebuild', async () => {
   const ui = await openVibes();
   const { page, made } = ui;
   try {
@@ -452,7 +452,7 @@ test('while a version builds or a submit is on its way, every roll back in every
   }
 });
 
-test('the asset drawers, their cards and versions, and Vibe/Add/Remove Features fit a 1440x900 screen and read at 4.5:1 in light and dark', async () => {
+test('the asset drawers, their cards and versions, and Add or change features fit a 1440x900 screen and read at 4.5:1 in light and dark', async () => {
   const ui = await openVibes();
   const { page } = ui;
   const fits = (id) => page.evaluate((which) => {
@@ -492,7 +492,7 @@ test('the asset drawers, their cards and versions, and Vibe/Add/Remove Features 
   }
 });
 
-test('a notebook ask the notes hold is removed in Vibe/Add/Remove Features and built without it, and a vibe on a rebuild needs keep or remove before Start', async () => {
+test('a notebook ask the notes hold is removed in Add or change features and built without it, and a vibe on a rebuild needs keep or remove before Start', async () => {
   const history = HISTORY.map((row, i) => (i ? row : {
     ...row,
     spec_json: JSON.stringify({ ...JSON.parse(row.spec_json), data: { ...JSON.parse(row.spec_json).data, notes: 'Score on the last 90 days\nCount returns by week' } }),

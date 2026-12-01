@@ -306,8 +306,8 @@ test('the demo replays every view from the bundle with no workspace call, refuse
     assert.equal(await page.locator('[data-asset-filter="alert"]').isDisabled(), false);
     await page.locator('[data-progress-card]').waitFor();
     assert.equal(await page.locator('[data-mvp-panel]').count(), 0, 'a ready MVP opens on its tiles and its Build progress, with no drawer open');
-    for (const name of ['Vibe/Add/Remove Features (0)', 'Uninstall this use case', START_MVP_LABEL]) assert.equal(await page.getByRole('button', { name, exact: true }).count(), 0, name);
-    assert.equal(await page.locator('[data-vibe-features]').count(), 0, 'no Vibe/Add/Remove Features, with or without vibes waiting');
+    for (const name of ['Add or change features (0)', 'Uninstall this use case', START_MVP_LABEL]) assert.equal(await page.getByRole('button', { name, exact: true }).count(), 0, name);
+    assert.equal(await page.locator('[data-vibe-features]').count(), 0, 'no Add or change features, with or without vibes waiting');
 
     let vibeCards = 0;
     const toMvp = [];
@@ -566,7 +566,7 @@ async function sweepView(page, id) {
   assert.deepEqual(offending, [], `the ${id} view: every enabled control only reads`);
   const unexplained = controls.filter((c) => !c.enabled && !readsOnly(c) && c.title !== SHOWCASE_NOTE).map((c) => `${c.name}: ${c.title || 'no title'}`);
   assert.deepEqual(unexplained, [], `the ${id} view: every disabled write says why, in the words of the demo bar`);
-  assert.equal(await page.locator('[data-vibe-box], [data-vibe-features], [data-vibe-features-dialog]').count(), 0, `the ${id} view has no vibe box and no Vibe/Add/Remove Features`);
+  assert.equal(await page.locator('[data-vibe-box], [data-vibe-features], [data-vibe-features-dialog]').count(), 0, `the ${id} view has no vibe box and no Add or change features`);
   assert.equal(await page.locator('textarea').count(), 0, `the ${id} view has no box to type in`);
   assert.equal(await page.getByRole('button', { name: /^(Add vibes?|(Remove|Keep) “)/ }).count(), 0, `the ${id} view has no Add vibe and no Remove on an ask`);
   return controls;
@@ -589,7 +589,7 @@ test('the demo disables every control that writes in Build progress, on every ti
     }
     await showView(page, 'notebook');
     assert.equal(await page.locator('[data-mvp-panel="notebook"]').getByRole('region', { name: 'Target KPI', exact: true }).locator('p').textContent(),
-      'No target KPI yet: this version was built before Inspire tracked one. The next version Inspire builds picks one.', 'the demo never points at Vibe/Add/Remove Features, which it hides');
+      'No target KPI yet: this version was built before Inspire tracked one. The next version Inspire builds picks one.', 'the demo never points at Add or change features, which it hides');
     assert.deepEqual([...reads].sort(), ['Check the live status now', 'Close', 'Close the asset', 'Genie Agent: Failed. Show why', 'Hide progress', 'History', 'More',
       'Search use cases', 'Show progress', 'Versions of the asset', 'asset filter', 'use case list'], 'the controls left enabled are the ones that read');
     await showView(page, 'dashboard');
