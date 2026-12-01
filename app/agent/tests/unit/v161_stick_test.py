@@ -161,10 +161,10 @@ def test_a_run_whose_model_missed_acceptance_writes_no_actionable_row_and_says_i
 
 @pytest.mark.parametrize("found,accepted,given,reason", [
     ({"records": 4}, False, "", "No model passed this use case's acceptance check in the last run; the run did not say which threshold "
-     "the model missed or what it measured, so build the notebook again with Vibe/Add/Remove Features on the Build page so it names them."),
+     "the model missed or what it measured, so build the notebook again with Add or change features on the Build page so it names them."),
     ({"records": 4}, False, "the candidate did not clear the out-of-time acceptance thresholds",
      "the candidate did not clear the out-of-time acceptance thresholds; the run did not say which threshold the model missed or what it "
-     "measured, so build the notebook again with Vibe/Add/Remove Features on the Build page so it names them."),
+     "measured, so build the notebook again with Add or change features on the Build page so it names them."),
     ({"records": 4}, False, "  AUC 0.55 is below 0.60.  ", "AUC 0.55 is below 0.60."),
     ({"records": 3, "flagged_records": 3, "top_flag": "data ends 2026-08-31"}, None, "",
      "Every record has a data quality issue, most often: data ends 2026-08-31."),

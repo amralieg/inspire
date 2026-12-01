@@ -401,7 +401,7 @@ def test_an_old_page_that_now_fails_is_kept_and_named_while_this_pages_failure_g
     assert seen["deployed"], "this use case publishes its own page although another page of the App no longer works"
     kept = [w for w in fields.get("_warnings") or [] if "no longer works at the default filters" in w]
     assert kept == ["App: page 'Sales desk' of use case N01-U07 no longer works at the default filters, so the App keeps it as it "
-                    "was. To fix it: build that use case again with Vibe/Add/Remove Features on the Build page or remove the page"], fields
+                    "was. To fix it: build that use case again with Add or change features on the Build page or remove the page"], fields
     failing[:] = ["page n01_u01_s5150: kpi:revenue failed: DIVIDE_BY_ZERO"]
     seen["deployed"].clear()
     with pytest.raises(RuntimeError) as raised:

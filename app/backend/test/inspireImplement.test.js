@@ -311,7 +311,7 @@ test('only the failed record Inspire wrote for an ended run reads as stopped aga
 
 test('an edit from a stale version is a conflict', () => {
   assert.throws(() => planSubmission([row(3, 'ready'), row(2, 'ready')], spec({ based_on_version: 2 }).spec),
-    (err) => err.statusCode === 409 && err.message === 'v3 was built after the version you edited (v2); reopen Vibe/Add/Remove Features to see it and rebuild again');
+    (err) => err.statusCode === 409 && err.message === 'v3 was built after the version you edited (v2); reopen Add or change features to see it and rebuild again');
 });
 
 test('the next version follows the newest row, whatever its status', () => {

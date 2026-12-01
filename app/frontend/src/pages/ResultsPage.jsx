@@ -203,7 +203,6 @@ export default function ResultsPage({
     return () => clearTimeout(t);
   }, [sessionsLoading]);
   const [sessionsError, setSessionsError] = useState('');
-  const [sessionsLoaded, setSessionsLoaded] = useState(false);
   const [selectedSessionId, setSelectedSessionId] = useState(null);
   const latestId = useMemo(() => latestRunId(sessions), [sessions]);
   const [results, setResults] = useState(null);
@@ -576,7 +575,6 @@ export default function ResultsPage({
       const data = await apiFetch(`/api/inspire/sessions?${q}`);
       const loadedSessions = data.sessions || [];
       setSessions(loadedSessions);
-      setSessionsLoaded(true);
       retryN.current = 0;
 
       if (loadedSessions.length === 0) return; // show "no sessions" message
@@ -1250,7 +1248,6 @@ export default function ResultsPage({
     setError('');
     setExpandedUseCase(null);
     setSelectedSessionId(null);
-    setSessionsLoaded(false);
     setIsProgressive(false);
   };
   const runCalculated = builtUseCases.filter((uc) => !isArchivedUc(uc) && isCalculated(calculated.byId[trackingIdOf(uc)])).length;

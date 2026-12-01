@@ -105,7 +105,7 @@ test('Rebuild is named by the number of vibes waiting, and the build-running and
   assert.equal(C.REBUILD_WAITS, 'A build is running. Vibes you add wait for the next build.');
   assert.equal(C.REBUILD_NOTHING, 'Add a vibe or take one out first: nothing changed since the last build.');
   assert.equal(C.rebuildLabel([{ kind: 'ask', text: 'a' }, { kind: 'ask', text: 'b' }, { kind: 'remove', id: 'app', text: 'c' }]), 'Rebuild with 3 vibes');
-  assert.equal(C.vibeFeaturesLabel(null), 'Vibe/Add/Remove Features (0)');
+  assert.equal(C.vibeFeaturesLabel(null), 'Add or change features (0)');
 });
 
 test('the backend and the App name the same way to all settings, so no text points at a button that is gone', async () => {

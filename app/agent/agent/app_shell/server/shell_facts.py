@@ -788,7 +788,7 @@ def ledger_saved_since_sql(table: str, result_table: str, use_case_id: str, sinc
 
 
 def rebuild_action(what: str, first: bool = False, page: str = "the Build page") -> str:
-    text = f"build {what} again with Vibe/Add/Remove Features on {page}"
+    text = f"build {what} again with Add or change features on {page}"
     return text[:1].upper() + text[1:] if first else text
 
 
