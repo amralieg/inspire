@@ -183,8 +183,8 @@ test('RC6-W0-01 REQ-597 A7: a Request Access row says which grant is missing and
   } finally { await ui.close(); }
 });
 
-// RC6-DIS-11 / T-DIS-03: the side card "Your discovery so far" shows chips with the counts of what is ticked: "1 schema", "holds N tables" (must-fail on the base).
-test('RC6-DIS-11: ticking a schema and then a whole catalog puts count chips in the discovery summary', async () => {
+// RC6-DIS-11 / T-DIS-03: the Data step's selection bar (REQ-606; was the side card "Your discovery so far") shows the counts of what is ticked: "1 schema", "holds N tables" (must-fail on the base).
+test('RC6-DIS-11: ticking a schema and then a whole catalog puts the counts in the selection bar', async () => {
   const ui = await openUi('choose', { sessions: [], portfolioRuns: [{ runs: '0', businesses: '0' }], portfolioUseCases: [], portfolioMvps: [] }, '', { mount: (app) => {
     world()(app);
     app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'alpha', schemas: 2, tables: 7 }] }));
@@ -195,16 +195,18 @@ test('RC6-DIS-11: ticking a schema and then a whole catalog puts count chips in 
     await dialog.waitFor({ timeout: 15000 });
     const next = () => dialog.getByRole('button', { name: /^Next$/ });
     await dialog.locator('[data-wiz-path="discover"]').click();
+    await dialog.getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Example Co'); // REQ-606: the name is on Start
+    await until(async () => !(await next().isDisabled()), 'Next is on once Start has a name', 10000);
     await next().click();
     await toData(dialog);
     const step = dialog.locator('[data-wiz-step="data"]');
     await step.getByRole('table').waitFor({ timeout: 15000 });
     await step.getByRole('button', { name: /Expand alpha$/i }).click();
     await step.getByRole('checkbox', { name: 'alpha.sales' }).click();
-    const side = dialog.locator('[data-wiz-side]');
-    await until(async () => /1 schema/.test(await side.innerText()) && /holds 1 table\b/.test(await side.innerText()), `schema chips, got: ${await side.innerText()}`, 8000);
+    const side = dialog.locator('[data-wiz-selection-counts]'); // REQ-606 T-606-10: the sticky selection bar shows the counts (was the side card chips "holds N tables")
+    await until(async () => /1 schema/.test(await side.innerText()) && /\b1 table\b/.test(await side.innerText()), `schema counts, got: ${await side.innerText()}`, 8000);
     await step.getByRole('checkbox', { name: 'alpha', exact: true }).click();
-    await until(async () => /1 catalog/.test(await side.innerText()) && /holds 7 tables/.test(await side.innerText()), `catalog chips, got: ${await side.innerText()}`, 8000);
+    await until(async () => /1 catalog/.test(await side.innerText()) && /\b7 tables\b/.test(await side.innerText()), `catalog counts, got: ${await side.innerText()}`, 8000);
   } finally { await ui.close(); }
 });
 

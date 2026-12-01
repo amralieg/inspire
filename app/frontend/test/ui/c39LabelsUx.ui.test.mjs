@@ -41,21 +41,20 @@ async function openWizard(state, mount, extra = {}) {
   const dialog = ui.page.getByRole('dialog', { name: WIZ_TITLE });
   await dialog.waitFor({ timeout: 15000 });
   await dialog.locator('[data-wiz-path="discover"]').click();
-  await next(dialog).click();
-  await dialog.locator('[data-wiz-kind="choose"]').click();
-  await next(dialog).click();
-  await dialog.locator('[data-wiz-step="data"]').getByPlaceholder(BUSINESS).fill('Example Co'); // REQ-600: the name sits on the data step
+  await dialog.getByPlaceholder(BUSINESS).fill('Example Co'); // REQ-606: the name sits on Start
+  await nextWhenReady(dialog, 'Start');
+  await dialog.locator('[data-wiz-kind="choose"]').click(); // REQ-606: the find|choose choice is on the Data step
   return { ui, dialog };
 }
-const toReview = async (dialog) => { // REQ-600: Data, then Classify, Links, Domains, Runs, Advanced (no Review step)
+const toReview = async (dialog) => { // REQ-606: Data, then Classify, Links, Domains, Review & start (the runs list is on Review)
   await nextWhenReady(dialog, 'Data');
-  for (const id of ['tree', 'links', 'domains', 'runsPlan']) {
+  for (const id of ['tree', 'links', 'domains']) {
     const step = dialog.locator(`[data-wiz-step="${id}"]`);
     await step.waitFor({ timeout: 15000 });
     await until(async () => !/Loading this step/.test(await step.innerText()), `${id} loaded`, 20000);
     await nextWhenReady(dialog, id);
   }
-  await dialog.locator('[data-wiz-step="advanced"]').waitFor();
+  await dialog.locator('[data-wiz-step="review"]').waitFor();
 };
 
 test('REQ-585 8: choose myself, a picked dev-looking catalog shows the warning and is kept in the launch (must-fail on the base)', async () => {
@@ -66,9 +65,9 @@ test('REQ-585 8: choose myself, a picked dev-looking catalog shows the warning a
     const data = dialog.locator('[data-wiz-step="data"]');
     await data.getByRole('checkbox', { name: 'main', exact: true }).check();
     await until(async () => !(await next(dialog).isDisabled()), 'a catalog is picked', 15000);
-    assert.equal(await dialog.locator('[data-wiz-dev-warning]').count(), 0, 'a production name shows no warning (must-keep)');
+    assert.equal(await dialog.locator('[data-wiz-selection-warning]').count(), 0, 'a production name shows no warning (must-keep)'); // REQ-606 T-606-12: the dev pill sits on the row, the one-line warning in the selection bar
     await data.getByRole('checkbox', { name: 'dev_sales', exact: true }).check();
-    const warning = dialog.locator('[data-wiz-dev-warning]');
+    const warning = dialog.locator('[data-wiz-selection-warning]');
     await until(async () => (await warning.count()) > 0, 'the dev warning shows', 10000);
     assert.match(await warning.first().innerText(), new RegExp(WARNING('dev_sales').replace(/[.;]/g, '\\$&')));
     await toReview(dialog);
@@ -93,11 +92,10 @@ test('REQ-585 8 / REQ-583: Find suitable data, a ticked demo-looking catalog sho
     const dialog = ui.page.getByRole('dialog', { name: WIZ_TITLE });
     await dialog.waitFor({ timeout: 15000 });
     await dialog.locator('[data-wiz-path="discover"]').click();
-    await next(dialog).click();
+    await dialog.getByPlaceholder(BUSINESS).fill('Example Co');
+    await nextWhenReady(dialog, 'Start');
     await dialog.locator('[data-wiz-kind="find"]').click();
-    await next(dialog).click();
-    const scope = dialog.locator('[data-wiz-step="scope"]');
-    await scope.getByPlaceholder(BUSINESS).fill('Example Co');
+    const scope = dialog.locator('[data-wiz-step="data"]'); // REQ-606: the find scope is inside the Data step
     await scope.getByText('Advanced: choose catalogs').click();
     const box = (name) => scope.getByRole('checkbox', { name, exact: true });
     await box('main').waitFor({ timeout: 10000 });
@@ -172,20 +170,19 @@ test('RC6-WIZ-03: the find path launch asks for the labelling progress of the se
     await ui.page.locator('[data-start-new]').first().click();
     const dialog = ui.page.getByRole('dialog', { name: WIZ_TITLE });
     await dialog.locator('[data-wiz-path="discover"]').click();
-    await next(dialog).click();
-    await dialog.locator('[data-wiz-step="kind"] [data-wiz-kind="find"]').click();
-    await next(dialog).click();
-    await dialog.locator('[data-wiz-step="scope"]').getByPlaceholder(BUSINESS).fill('Example Co');
-    for (const id of ['tree', 'links', 'domains', 'runs']) {
-      await next(dialog).click();
-      const step = dialog.locator(`[data-wiz-step="${id === 'runs' ? 'runsPlan' : id}"]`);
+    await dialog.getByPlaceholder(BUSINESS).fill('Example Co');
+    await nextWhenReady(dialog, 'Start');
+    await dialog.locator('[data-wiz-kind="find"]').click();
+    for (const id of ['tree', 'links', 'domains']) {
+      await nextWhenReady(dialog, 'the previous step');
+      const step = dialog.locator(`[data-wiz-step="${id}"]`);
       await step.waitFor({ timeout: 15000 });
       if (id === 'tree') await step.locator('[data-tree-totals]').waitFor({ timeout: 15000 });
       if (id === 'domains') await step.locator('[data-domain="Order"]').waitFor({ timeout: 15000 });
       await until(async () => !/Loading this step/.test(await step.innerText()), `${id} loaded`, 20000);
     }
-    await next(dialog).click();
-    await dialog.locator('[data-wiz-step="advanced"]').waitFor();
+    await nextWhenReady(dialog, 'Domains');
+    await dialog.locator('[data-wiz-step="review"]').waitFor();
     const before = polls.length; // REQ-602: earlier steps poll with their own ids; only the polls after Start belong to the launch
     await dialog.locator('[data-wiz-start]').click();
     await until(() => launches.length === 1, 'the launch is pending', 20000);
