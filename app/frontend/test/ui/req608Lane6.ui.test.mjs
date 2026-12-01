@@ -29,7 +29,7 @@ const card = (page, name) => page.locator(`[aria-label="${name}"]`);
 
 test('REQ-609 count: the consultant card counts the run (32 use cases, 0 MVPs, 1 document) = 208 hours, $52.0K', async () => {
   const page = await open(() => window.showHeader());
-  const text = await card(page, 'Consultant cost saved').innerText();
+  const text = await card(page, 'Discovery effort saved').innerText();
   assert.match(text, /\$52(\.0)?K/); assert.match(text, /208 hours/);
   await page.close();
 });
@@ -47,7 +47,7 @@ test('REQ-609 row 1: name, date and Refresh sit left; the three counts share one
 
 test('REQ-609 row 2: two cards of equal height, also when a breakdown is open', async () => {
   const page = await open(() => window.showHeader());
-  const h = () => page.evaluate(() => ['Business value at stake', 'Consultant cost saved'].map((n) => Math.round(document.querySelector(`[aria-label="${n}"]`).getBoundingClientRect().height)));
+  const h = () => page.evaluate(() => ['Business value at stake', 'Discovery effort saved'] /* REQ-611 A: renamed */.map((n) => Math.round(document.querySelector(`[aria-label="${n}"]`).getBoundingClientRect().height)));
   const a = await h(); assert.equal(a[0], a[1]);
   await page.getByRole('button', { name: /See and edit the hours/ }).click();
   const b = await h(); assert.equal(b[0], b[1]); assert.ok(b[0] > a[0]);
@@ -66,7 +66,7 @@ test('REQ-609 disclaimer: one line in the value card; Why? opens the full text',
 
 test('REQ-609 edit: hours per use case/MVP/doc and the rate are editable; Save persists; Settings shows the same component and values; Reset restores typical', async () => {
   const page = await open(() => { localStorage.clear(); window.showHeader(); });
-  const c = card(page, 'Consultant cost saved');
+  const c = card(page, 'Discovery effort saved');
   await page.getByRole('button', { name: /See and edit the hours/ }).click();
   for (const l of ['Use cases written', 'MVPs built', 'Documents written']) assert.ok(await c.getByText(l, { exact: true }).isVisible(), l);
   await c.getByLabel('Hours for each use cases written').fill('10');

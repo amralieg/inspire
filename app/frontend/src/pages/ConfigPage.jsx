@@ -356,7 +356,7 @@ export default function ConfigPage({ settings, update, onConfigured }) {
         <section className="bg-surface border border-border rounded-lg px-5 py-4">
           <label className="flex items-center gap-2 text-sm font-semibold text-text-primary">
             <input type="checkbox" data-setting="inspire_value_enabled" checked={consultantOn} onChange={(e) => saveConsultantOn(e.target.checked)} />
-            Show consultant cost saved
+            Show discovery effort saved
           </label>
           <p className="mt-1 mb-3 text-caption text-text-secondary">{CONSULTANT_COPY}</p>
           <ConsultantHours />

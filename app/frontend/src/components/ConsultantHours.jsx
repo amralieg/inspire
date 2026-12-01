@@ -46,7 +46,7 @@ export function ConsultantHours({ counts, onDraft, className = '' }) {
         <button type="button" onClick={() => { setConsultantPrefs({ rate: draft.rate_per_hour, hours_per_use_case: draft.hours_per_use_case, hours_per_mvp: draft.hours_per_mvp, hours_per_doc: draft.hours_per_doc }); setSaved(true); }}
           className="inline-flex min-h-8 items-center rounded-md bg-primary-solid px-3 text-sm font-semibold text-primary-fg hover:bg-primary-hover">Save for all runs</button>
       </div>
-      <p role="status" className="mt-2 text-caption text-text-secondary">{saved ? 'Saved. Every run and Settings use these values.' : counts ? 'The same values are in Settings, under Consultant cost.' : 'Every run uses these values.'}</p>
+      <p role="status" className="mt-2 text-caption text-text-secondary">{saved ? 'Saved. Every run and Settings use these values.' : counts ? 'The same values are in Settings, under Discovery effort saved.' : 'Every run uses these values.'}</p>
     </div>
   );
 }
