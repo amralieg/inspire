@@ -17724,11 +17724,12 @@ class TranslationService:
         "value_descriptive_analytics": "Descriptive Analytics"
     }
 
-    def __init__(self, ai_agent, logger=None):
+    def __init__(self, ai_agent, logger=None, instructions_for=lambda prompt_name: ""):
         """
         Initializes the TranslationService with an AIAgent instance.
         """
         self.ai_agent = ai_agent
+        self.instructions_for = instructions_for
         self.logger = logger or logging.getLogger(self.__class__.__name__)
         self.translation_cache = {}
         self._translation_cache_lock = threading.Lock()
@@ -18327,7 +18328,7 @@ class TranslationService:
             prompt_vars = {
                 "json_payload": json.dumps(batch_for_translation, indent=2, ensure_ascii=False),
                 "target_language": target_language,
-                "generation_instructions_section": self._get_generation_instruction_for_prompt("USE_CASE_TRANSLATE_PROMPT")
+                "generation_instructions_section": self.instructions_for("USE_CASE_TRANSLATE_PROMPT")
             }
             self.logger.info(f"⏳ [Batch {batch_num}] Waiting for LLM response (translating {inspire_plural(len(use_case_batch), 'use case')} to {target_language})...")
             response_raw = self.ai_agent.run_worker(
@@ -39238,7 +39239,7 @@ class DatabricksInspire:
         )
         self.ai_agent.enable_llm_cache(self.session_id)
 
-        self.translation_service = TranslationService(ai_agent=self.ai_agent, logger=self.logger)
+        self.translation_service = TranslationService(ai_agent=self.ai_agent, logger=self.logger, instructions_for=self._get_generation_instruction_for_prompt)
 
         # === NEW: Column Registry (Bitmap Technique) ===
         self.column_id_map = {}   # FQN -> ID
