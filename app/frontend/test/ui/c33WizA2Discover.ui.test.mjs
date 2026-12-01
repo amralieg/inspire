@@ -32,15 +32,21 @@ const planMount = (app) => {
   // the Match path assigns its use cases before the Runs step (d8b mount shape)
   app.post('/api/inspire/usecases/assign', (req, res) => res.json({ use_cases: (req.body.use_cases || []).map((u) => ({ ref: u.ref, domain: 'Order', tables: ['main.sales.orders'], reason: 'Uses orders' })) }));
 };
+// REQ-600: both data choices launch through launchPlan; the page reads a double that records the call.
+const init = (page) => page.addInitScript(() => {
+  window.__launchCalls = [];
+  window.__INSPIRE_RUN_PLAN_CLIENT__ = { launchPlan: async (runs, options) => { window.__launchCalls.push({ runs, options }); return { runs: [{ session_id: '7', run_id: '99' }] }; } };
+});
+const CHOOSE_PILLS = ['Start', 'Which data?', 'Data', 'Classify', 'Links', 'Domains', 'Runs', 'Advanced']; // REQ-600: no Business, Goals, Settings or Review step
 async function openWizard(state = EMPTY) {
-  const ui = await openUi('choose', state, '', { mount: planMount });
+  const ui = await openUi('choose', state, '', { mount: planMount, init });
   await ui.page.locator('[data-start-new]').first().click();
   const dialog = ui.page.getByRole('dialog', { name: WIZ_TITLE });
   await dialog.waitFor({ timeout: 15000 });
   return { ui, dialog };
 }
 
-// REQ-587 W1 -> W2: pick Discover, then Let me choose (today's flow); lands on Business.
+// REQ-587 W1 -> W2: pick Discover, then Let me choose (today's flow); lands on Data (REQ-600: the Business Name sits on the Data step).
 async function toChoose(dialog) {
   await dialog.locator('[data-wiz-path="discover"]').click();
   await next(dialog).click();
@@ -50,30 +56,31 @@ async function toChoose(dialog) {
 
 async function toData(dialog) {
   await toChoose(dialog);
-  await dialog.locator('[data-wiz-step="business"]').getByPlaceholder(BUSINESS).fill('Example Co');
-  await next(dialog).click();
   await dialog.locator('[data-wiz-step="data"]').waitFor({ timeout: 10000 });
+  await dialog.locator('[data-wiz-step="data"]').getByPlaceholder(BUSINESS).fill('Example Co');
 }
 
-test('REQ-577 3-4: Discover (Let me choose) shows Start, Which data?, Business, Data, Goals, Settings, Review; Business needs a name and keeps it (must-fail on the base)', async () => {
+test('REQ-577 3-4: Discover (Let me choose) shows Start, Which data?, Data, Classify, Links, Domains, Runs, Advanced; Data needs a name and keeps it (REQ-600) (must-fail on the base)', async () => {
   const { ui, dialog } = await openWizard();
   try {
     await dialog.locator('[data-wiz-path="discover"]').click();
     assert.deepEqual(await pillsOf(dialog), ['Start', 'Which data?'], 'W2 asks find or choose first');
     await next(dialog).click();
     await dialog.locator('[data-wiz-step="kind"] [data-wiz-kind="choose"]').click();
-    assert.deepEqual(await pillsOf(dialog), ['Start', 'Which data?', 'Business', 'Data', 'Goals', 'Settings', 'Review']);
+    assert.deepEqual(await pillsOf(dialog), CHOOSE_PILLS);
     await next(dialog).click();
-    const business = dialog.locator('[data-wiz-step="business"]');
-    await business.getByText('Which business is this for?').waitFor();
+    const business = dialog.locator('[data-wiz-step="data"]'); // REQ-600: the Business Name field sits on the Data step
+    await business.getByRole('textbox', { name: /Business Name/ }).waitFor(); // REQ-600: the Business step and its heading 'Which business is this for?' are gone
     assert.ok(await business.getByText('Load a saved profile').count() > 0, 'a saved profile can be loaded here');
     assert.equal(await next(dialog).isDisabled(), true, 'Next waits for a business name');
     await business.getByPlaceholder(BUSINESS).fill('Example Co');
-    assert.equal(await next(dialog).isDisabled(), false);
+    assert.equal(await next(dialog).isDisabled(), true, 'a name alone is not enough: Next also waits for a data pick');
     assert.match(await dialog.innerText(), /Your discovery so far[\s\S]*Example Co/, 'the side card shows the business');
+    await business.getByRole('checkbox', { name: 'main', exact: true }).check();
+    await until(async () => !(await next(dialog).isDisabled()), 'Next is on once the name and a pick are set', 15000);
     await next(dialog).click();
     await dialog.getByRole('button', { name: 'Back', exact: true }).click();
-    assert.equal(await dialog.locator('[data-wiz-step="business"]').getByPlaceholder(BUSINESS).inputValue(), 'Example Co', 'Back keeps what was typed');
+    assert.equal(await dialog.locator('[data-wiz-step="data"]').getByPlaceholder(BUSINESS).inputValue(), 'Example Co', 'Back keeps what was typed');
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });
@@ -95,9 +102,7 @@ test('REQ-577 5 / REQ-578: W2 offers Let Inspire find suitable data or Let me ch
     assert.deepEqual(await pillsOf(dialog), ['Start', 'Which data?', 'Scope', 'Classify', 'Links', 'Domains', 'Runs', 'Advanced'], 'the find choice shows the guided steps');
     await choose.click();
     assert.equal(await choose.getAttribute('aria-pressed'), 'true');
-    assert.deepEqual(await pillsOf(dialog), ['Start', 'Which data?', 'Business', 'Data', 'Goals', 'Settings', 'Review'], 'no Plan step when choosing myself');
-    await next(dialog).click();
-    await dialog.locator('[data-wiz-step="business"]').getByPlaceholder(BUSINESS).fill('Example Co');
+    assert.deepEqual(await pillsOf(dialog), CHOOSE_PILLS, 'REQ-600: choosing myself differs from find only in the data step');
     await next(dialog).click();
     const data = dialog.locator('[data-wiz-step="data"]');
     await data.waitFor({ timeout: 10000 });
@@ -110,39 +115,37 @@ test('REQ-577 5 / REQ-578: W2 offers Let Inspire find suitable data or Let me ch
 
 test('REQ-577 6-8 / REQ-578: choose myself, Goals, Settings without Operation, Review and start launches one Discover run (must-fail on the base)', async () => {
   const { ui, dialog } = await openWizard();
-  const { page, made } = ui;
+  const { page } = ui;
+  let classifyBody = '';
+  page.on('request', (r) => { if (/scope\/classify/.test(r.url())) classifyBody = r.postData() || ''; });
   try {
     await toData(dialog);
     const data = dialog.locator('[data-wiz-step="data"]');
     await data.getByRole('checkbox', { name: 'main', exact: true }).check();
     await until(async () => !(await next(dialog).isDisabled()), 'Next is on once a catalog is picked', 15000);
-    await next(dialog).click();
-    const goals = dialog.locator('[data-wiz-step="goals"]');
-    await goals.waitFor();
-    for (const label of ['Generation instructions', 'Business priorities']) assert.ok(await goals.getByText(label, { exact: false }).count() > 0, `${label} is on Goals`);
-    await next(dialog).click();
-    const settings = dialog.locator('[data-wiz-step="settings"]');
-    await settings.getByText('Discovery type', { exact: false }).first().waitFor();
-    await settings.getByRole('button', { name: /More settings/ }).click();
-    assert.equal(await settings.getByText('Operation', { exact: true }).count(), 0, 'Operation is gone from the settings (REQ-578)');
+    assert.match(await dialog.innerText(), /Your discovery so far[\s\S]*Example Co/, 'REQ-600: no Review step, the side card shows the business'); // was Review "Example Co"
+    for (const id of ['tree', 'links', 'domains', 'runs', 'advanced']) {
+      await next(dialog).click();
+      await dialog.locator(`[data-wiz-step="${id}"]`).waitFor({ timeout: 10000 });
+    }
+    // REQ-600: Goals and Settings are the tabs of the one collapsed Advanced step
+    const advanced = dialog.locator('[data-wiz-step="advanced"]');
+    await advanced.locator('summary').click();
+    for (const label of ['Generation instructions', 'Business priorities']) assert.ok(await advanced.getByText(label, { exact: false }).count() > 0, `${label} is on Goals`);
+    await advanced.getByRole('button', { name: 'Settings', exact: true }).click();
+    await advanced.getByText('Discovery type', { exact: false }).first().waitFor();
+    await advanced.getByRole('button', { name: /More settings/ }).click();
+    assert.equal(await advanced.getByText('Operation', { exact: true }).count(), 0, 'Operation is gone from the settings (REQ-578)');
     assert.doesNotMatch(await dialog.innerText(), /Generate Use Cases/, 'no Generate Use Cases anywhere in the wizard');
-    assert.equal(await settings.locator('select option', { hasText: 'Generate Use Cases' }).count(), 0);
-    await next(dialog).click();
-    const review = dialog.locator('[data-wiz-step="review"]');
-    await review.getByText('Check and start').waitFor();
-    assert.match(await review.innerText(), /Example Co/);
-    await review.locator('[data-wiz-edit="business"]').click();
-    assert.equal(await current(dialog).then((t) => /Business/.test(t)), true, 'Edit jumps back to Business');
-    for (let i = 0; i < 4; i += 1) await next(dialog).click();
-    await dialog.locator('[data-wiz-step="review"]').waitFor();
+    assert.equal(await advanced.locator('select option', { hasText: 'Generate Use Cases' }).count(), 0);
     await dialog.locator('[data-wiz-start]').click();
-    await until(() => made.launches.length === 1, 'one run was sent', 20000);
-    const params = made.launches[0].params;
-    assert.equal(params['15_operation'], 'Discover Use Cases');
-    assert.equal(params['00_business_name'], 'Example Co');
-    assert.match(String(params['01_uc_metadata'] || ''), /^main/);
+    await until(async () => (await page.evaluate(() => window.__launchCalls.length)) === 1, 'one run was sent', 20000);
+    const call = await page.evaluate(() => window.__launchCalls[0]);
+    assert.equal(call.options.params['15_operation'], 'Discover Use Cases');
+    assert.equal(call.options.params['00_business_name'], 'Example Co');
+    assert.match(classifyBody, /main/, 'REQ-600: the ticked catalog is the scope the launch plan is built from'); // was 01_uc_metadata ^main
     await until(async () => (await page.locator('output[aria-label="Launched"]').innerText()).endsWith(':99'), 'the Start page hears the launch (run 99)', 15000);
-    assert.equal(made.launches.length, 1, 'exactly one launch');
+    assert.equal(await page.evaluate(() => window.__launchCalls.length), 1, 'exactly one launch');
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });
