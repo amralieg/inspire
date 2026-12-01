@@ -39,7 +39,7 @@ def test_a_refusal_names_what_it_can_answer_with_examples_from_the_scope(tmp_pat
     assert 2 <= len(lines) <= shell_agent.SCOPE_EXAMPLES, turn["answer"]
     assert any("sales transactions" in line for line in lines), "an example names the source table in words"
     assert all(line.endswith("?") for line in lines)
-    assert turn["answer"].split("\n")[0].startswith(shell_agent.OFF_TOPIC + " I can answer")
+    assert turn["answer"].split("\n")[0].startswith(shell_agent.OFF_TOPIC + " Try asking")
 
 
 def test_the_examples_come_from_the_scope_measure_table_and_column():

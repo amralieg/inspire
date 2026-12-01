@@ -83,7 +83,7 @@ PAGE_KIND_FAMILY = {"anomaly": "outlier", "forecast": "forecast", "segmentation"
 NAMED_KEYS = 200
 AGENT_CHIPS = ("Tell me what to do", "What is the value at stake?", "Why should I act on the top record?",
                "Draft a message for the top record", "Show the top records as a table")
-OFF_TOPIC = "This is not related to this use case."
+OFF_TOPIC = "Sorry, I can only help with questions about this use case."
 ALL_ROWS = "every row of every run"
 SCOPE_EXAMPLES = 3
 NO_MODEL = ("Genie answers with SQL from its Genie Agent only: this workspace serves no chat model the App can use, so Genie cannot "
@@ -763,7 +763,7 @@ def scope_examples(sources, kpis=None) -> list:
 def refusal_text(examples) -> str:
     if not examples:
         return OFF_TOPIC + " Ask about this use case's data, its page or its records."
-    return OFF_TOPIC + " I can answer questions about this use case's data, for example:\n" + "\n".join(f"- {q}" for q in examples)
+    return OFF_TOPIC + " Try asking, for example:\n" + "\n".join(f"- {q}" for q in examples)
 
 
 def with_scopes(answer: str, clashes: list, notes: list) -> str:
