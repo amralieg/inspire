@@ -150,6 +150,7 @@ const ROUTE_POLICY = {
   'POST /api/inspire/implement/swaps': personReads('look up table swaps', ['sql', 'catalog.tables:read']),
   'POST /api/inspire/implement/readiness': personReads('check data readiness', ['sql', 'catalog.tables:read']),
   'POST /api/inspire/implement/group-counts': personReads('count the rows of each group in scope', ['sql']),
+  'POST /api/inspire/implement/describe-focus': personReads('turn a description of the rows to keep into filters', ['sql']),
   // A grant on a build's source tables changes what the App's principal can read, so it needs the build's owner (or the session's
   // launcher before the first build) or an App manager. UC still enforces the person's own GRANT rights on each object.
   'POST /api/inspire/implement/grant-access': { ...yours('grant read access with your own sign-in', ['sql']), rule: 'owners',

@@ -27,6 +27,7 @@ const NOT_WALKED = {
   'POST /api/inspire/implement/alerts/pause': 'pauses an alert; no non-owner harness row walks it yet, and the route samples prove the owners refusal',
   'POST /api/inspire/implement/grant-access': 'runs grants only with the person own sign-in; no non-owner harness row walks it yet, and the route samples prove the sign-in refusal',
   'POST /api/inspire/implement/app-reads': 'runs only the read grants the build recorded for its App, with the person own sign-in; no non-owner harness row walks it yet, and the route tests prove the sign-in refusal',
+  'POST /api/inspire/implement/describe-focus': 'reads column values with the person own sign-in and asks the model for filters, changes nothing; dataFocus.test.js proves the dropped values',
   'POST /api/inspire/implement/create-schema': 'creates a catalog or schema with the person own sign-in and records the requester; no non-owner harness row walks it yet, and the route tests prove the person create and the requester record',
   'GET /api/inspire/implement/feedback': 'lists the issues reported from a built use case’s App, each person seeing only their own; no non-owner harness row walks it yet, and the feedback route tests prove the per-person view',
   'POST /api/inspire/implement/feedback/status': 'changes the status of a reported issue for owners only; no non-owner harness row walks it yet, and the route samples prove the owners refusal',
@@ -189,7 +190,7 @@ test('every person route takes its token through requireToken, so its declared i
     'GET /api/catalogs', 'GET /api/catalogs/:catalog/schemas', 'GET /api/inspire/implement/columns', 'GET /api/inspire/implement/principals',
     'GET /api/inspire/implement/table-lookup', 'GET /api/inspire/implement/values', 'GET /api/inspire/scope/counts', 'GET /api/inspire/value/answers', 'GET /api/tables/:catalog/:schema',
     'GET /api/workspace/export', 'GET /api/workspace/list', 'GET /api/workspace/status', 'POST /api/access-request', 'POST /api/access-request/check',
-    'POST /api/data-management/columns', 'POST /api/grouping/profile', 'POST /api/inspire/domains/propose', 'POST /api/inspire/implement/create-schema', 'POST /api/inspire/implement/grant-access', 'POST /api/inspire/implement/group-counts',
+    'POST /api/data-management/columns', 'POST /api/grouping/profile', 'POST /api/inspire/domains/propose', 'POST /api/inspire/implement/create-schema', 'POST /api/inspire/implement/describe-focus', 'POST /api/inspire/implement/grant-access', 'POST /api/inspire/implement/group-counts',
     'POST /api/inspire/implement/readiness', 'POST /api/inspire/implement/swaps', 'POST /api/inspire/plan/sort', 'POST /api/inspire/scope/classify', 'POST /api/inspire/usecases/assign', 'POST /api/inspire/value/case-plan', 'POST /api/inspire/value/estimate',
     'POST /api/inspire/value/filter', 'POST /api/inspire/value/scope', 'POST /api/money/currency-rates', 'POST /api/money/rate-sample',
     'POST /api/money/value-preview', 'POST /api/relationships', 'POST /api/run/check', 'PUT /api/inspire/value/answers'], 'the person routes');
