@@ -7,8 +7,9 @@ import { ValueCheckNote } from './ValueCheckNote.jsx';
 // REQ-438: the value box beside the Inspire score box on a card (REQ-524: the filled one; the score box is plain). Same size as the score box. States: none, estimated, calculated,
 // out of date (stale), no data. Pure display: the numbers come from the server (answers, totals), never from a formula here.
 const stop = (e) => e.stopPropagation();
-// REQ-593 B1: solid brand red under white text (the light red in dark mode too, white on the dark-mode primary is 3.3:1).
-const RED = 'border-solid border-primary-solid bg-primary-solid text-white';
+// implement#9 / value#9 (REQ-608): red is for the one primary action; the value tile and the Calculate tile are neutral and outlined.
+const NEUTRAL = 'border-solid border-border bg-surface text-text-primary';
+const OUTLINE = `${NEUTRAL} cursor-pointer hover:bg-bg-subtle`;
 export const BOX = 'relative flex h-[6.25rem] w-[8.5rem] shrink-0 flex-col items-center justify-center rounded-xl border-2 text-center leading-tight';
 
 // REQ-516: the Review row's compact box, the same size for the score and the value.
@@ -91,9 +92,9 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
     }
     return (
       <button type="button" data-value-box="" data-value-box-state="not_estimated" data-value-calculate="" {...glow} title={why} onClick={(e) => { e.stopPropagation(); onCalculate?.(); }} onKeyDown={stop}
-        className={`${SZ} ${RED} cursor-pointer hover:bg-primary-solid-hover`}>
-        <span className="text-caption font-semibold text-white">Not estimated</span>
-        <span className="text-caption font-semibold text-white">Calculate again</span>
+        className={`${SZ} ${OUTLINE}`}>
+        <span className="text-caption font-semibold">Not estimated</span>
+        <span className="text-caption font-semibold">Calculate again</span>
       </button>
     );
   }
@@ -101,19 +102,19 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
     if (!canCalculate || readOnly) return null;
     const button = (
       <button type="button" data-value-box="" data-value-box-state="none" data-value-calculate="" {...glow} onClick={(e) => { e.stopPropagation(); onCalculate?.(); }} onKeyDown={stop}
-        className={`${SZ} ${RED} cursor-pointer hover:bg-primary-solid-hover`}>
-        <span className="text-[22px] leading-none text-white">+</span>
-        <span className="text-caption font-semibold text-white">Calculate value</span>
-        <span className="text-caption text-white">at stake</span>
+        className={`${SZ} ${OUTLINE}`}>
+        <span className="text-[22px] leading-none">+</span>
+        <span className="text-caption font-semibold">Calculate value</span>
+        <span className="text-caption">at stake</span>
       </button>
     );
     // RC5-VAL-01: a row whose value was not measured says why, in the words the run recorded for it.
     return reason ? <div className="flex flex-col items-center gap-1">{button}<p data-value-reason="" title={reason} className="line-clamp-2 w-[7.5rem] text-center text-caption text-text-secondary">{reason}</p></div> : button;
   }
   // REQ-593 B1 (supersedes REQ-576): the value box is solid brand red with white text; the status pill keeps its own light fill.
-  const fill = RED;
-  const amt = 'text-white';
-  const sub = 'text-white';
+  const fill = NEUTRAL;
+  const amt = 'text-text-primary';
+  const sub = 'text-text-secondary';
   const [tag, tagCls] = TAGS[m.state];
   const text = moneyText(m.unit, amount);
   const note = <ValueCheckNote check={yearly?.check} notCounted={!m.calculated && m.state !== 'measured'} />;

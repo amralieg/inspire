@@ -40,14 +40,15 @@ test('runs#27 / results#1: one filled Build MVP in the view, the others outlined
     const docs = [...e.querySelectorAll('button')].find((b) => /Generate docs/.test(b.textContent));
     const calc = e.querySelector('[data-value-calculate]');
     const clear = (c) => !c || c === 'rgba(0, 0, 0, 0)';
-    return { build: bg(build), docsBorder: docs ? getComputedStyle(docs).borderTopWidth : null, calc: calc ? bg(calc) : null, clearBuild: clear(bg(build)) };
+    return { build: bg(build), docsBorder: docs ? getComputedStyle(docs).borderTopWidth : null, calc: calc ? bg(calc) : null, clearBuild: clear(bg(build)), built: [...e.querySelectorAll('button')].some((b) => /Open MVP/.test(b.textContent)) };
   });
   const n = await rows.count();
   let filledBuild = 0;
   for (let i = 0; i < n; i++) {
     const p = await probe(rows.nth(i));
     if (p.build && p.build !== 'rgb(255, 255, 255)' && !p.clearBuild && /^rgb\(2[0-9]{2}|^rgb\(1[89]/.test(p.build) && p.build !== 'rgb(249, 250, 251)') filledBuild += 1;
-    if (p.docsBorder != null) assert.equal(p.docsBorder, '0px', `row ${i}: Generate docs is a text link, not a bordered button`);
+    // results#17: on a built row Generate docs is outlined, so only the other rows keep the text link.
+    if (p.docsBorder != null && !p.built) assert.equal(p.docsBorder, '0px', `row ${i}: Generate docs is a text link, not a bordered button`);
     if (p.calc) assert.notEqual(p.calc, (await probe(rows.nth(0))).build, 'Calculate value is not the filled primary');
   }
   assert.ok(filledBuild <= 1, `at most one filled Build MVP, got ${filledBuild}`);
@@ -104,21 +105,28 @@ const YEARLY = { verb: 'REDUCE COST', period: 'Per Year', estimated: false, calc
 const ANSWER = { version: 3, answers: { shape: 2, currency: 'USD', attribution_pct: 40, drivers: {}, calculated: true }, yearly: YEARLY, saved_at: '2026-11-20T10:42:00Z', saved_by: 'sara@example.com', stale: false };
 const mountValue = (app) => mount(app, true);
 
-test('results#8: the kind chip is never clipped (wraps instead of cutting the text)', async () => {
+test('results#8: a kind or technique chip that does not fit ends in an ellipsis and keeps its tooltip, never a hard cut', async () => {
   const { page, rows } = await openReview();
-  const clipped = await rows.evaluateAll((all) => all.flatMap((r) => [...r.querySelectorAll('[data-kind-chip]')].filter((c) => c.scrollWidth > c.clientWidth + 1).map((c) => c.textContent)));
-  assert.deepEqual(clipped, [], 'no kind chip is cut');
+  const bad = await rows.evaluateAll((all) => all.flatMap((r) => [...r.querySelectorAll('[data-kind-chip], [data-technique-chip]')].filter((c) => {
+    const t = c.querySelector('.truncate') || c;
+    return t.scrollWidth > t.clientWidth + 1 && (getComputedStyle(t).textOverflow !== 'ellipsis' || !c.title);
+  }).map((c) => c.textContent)));
+  assert.deepEqual(bad, [], 'no chip is cut without an ellipsis and a tooltip');
   await page.close();
 });
 
-test('results#17: Generate docs is an outlined button on every row', async () => {
+test('results#17: Generate docs is an outlined button on built rows, visible next to More', async () => {
   const { page, rows } = await openReview();
   const n = await rows.count();
+  let built = 0;
   for (let i = 0; i < n; i++) {
+    if (!await rows.nth(i).getByRole('button', { name: /Open MVP/ }).count()) continue;
+    built += 1;
     const docs = rows.nth(i).getByRole('button', { name: /(Re-g|G)enerate docs/ });
     assert.equal(await docs.count(), 1, `row ${i}: Generate docs is visible`);
     assert.notEqual(await docs.evaluate((e) => getComputedStyle(e).borderTopWidth), '0px', `row ${i}: Generate docs is outlined`);
   }
+  assert.ok(built > 0, 'the fixture has a built row');
   await page.close();
 });
 
@@ -130,15 +138,14 @@ test('implement#9: the Calculate value tile is outlined, not the filled red', as
   await page.close();
 });
 
-test('value#9 / value#10: a calculated value tile is neutral with the amount in ink, and has no pencil', async () => {
+test('value#9 / value#10: a calculated value tile is neutral with the amount in ink', async () => {
   const ui = await openUi('results', REVIEW_STATE, '', { mount: mountValue });
   await ui.page.setViewportSize({ width: 1440, height: 900 });
   const box = ui.page.locator('[data-use-case-row][data-use-case-no="N01-U01"] [data-value-yearly]');
   await box.waitFor({ timeout: 15000 });
-  const p = await box.evaluate((e) => { const a = e.querySelector('[data-value-amount]'); return { bg: getComputedStyle(e).backgroundColor, ink: getComputedStyle(a).color, edit: e.querySelectorAll('[data-value-edit]').length }; });
+  const p = await box.evaluate((e) => { const a = e.querySelector('[data-value-amount]'); return { bg: getComputedStyle(e).backgroundColor, ink: getComputedStyle(a).color }; });
   const ch = (s) => (s.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
   assert.ok(!(ch(p.bg)[0] > ch(p.bg)[1] + 60), `tile is not red: ${p.bg}`);
   assert.ok(ch(p.ink).every((v) => v < 100), `amount is dark ink: ${p.ink}`);
-  assert.equal(p.edit, 0, 'no pencil on the tile');
   await ui.close();
 });

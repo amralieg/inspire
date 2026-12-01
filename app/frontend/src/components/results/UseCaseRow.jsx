@@ -100,14 +100,14 @@ export default function UseCaseRow({
           <QualityBarChip uc={uc} />
         </div>
         {subtitle && <p data-row-statement="" dir="auto" title={subtitle} className="mt-1 line-clamp-2 text-[13.5px] leading-[19px] text-text-secondary">{subtitle}</p>}
-        <div className="mt-1.5 flex min-w-0 flex-nowrap gap-1.5 overflow-hidden [&>*]:min-w-0 [&>*]:max-w-full [&>*]:shrink [&>*]:truncate">
+        <div className="mt-1.5 flex min-w-0 flex-nowrap gap-1.5 overflow-hidden [&>*]:min-w-0 [&>*]:max-w-full [&>*]:shrink">
           {kind && (
             <span data-kind-chip={kind.id} data-kind-family={kind.family} className={`${CHIP} border-border text-text-primary`} style={kindChipStyle(kind.color)} title={`${kind.familyLabel}: ${kind.question}`}>
-              {kind.familyLabel} · {kind.label}
+              <span className="truncate">{kind.familyLabel} · {kind.label}</span>
             </span>
           )}
           {kind?.informational && <span data-kind-informational="" className={`${CHIP} border-border bg-bg-subtle text-text-secondary`}>{KIND_INFORMATIONAL_LABEL}</span>}
-          {kind && technique && <span data-technique-chip={technique} dir="auto" className={`${CHIP} border-border text-text-secondary`} style={kindChipStyle(kind.color)}>{technique}</span>}
+          {kind && technique && <span data-technique-chip={technique} dir="auto" title={technique} className={`${CHIP} border-border text-text-secondary`} style={kindChipStyle(kind.color)}><span className="truncate">{technique}</span></span>}
         </div>
         <PendingChips kinds={pendingKinds} />
         {(uc.merged_into || uc.cross_domain) && (
@@ -124,18 +124,17 @@ export default function UseCaseRow({
           <BuildIcon size={14} className={build.busy ? 'animate-spin' : ''} aria-hidden />{build.label}
         </button>
         <div className="flex w-full max-w-[144px] flex-col items-stretch gap-1 max-md:max-w-none max-md:flex-1">
-          {assetLinks.length > 0 ? (
-            // REQ-516 / REQ-510 L5: a built row keeps 7 controls, so Generate docs and the asset links share one More menu.
+          {/* results#17: Generate docs is a visible outlined button on built rows (a text link otherwise); More holds only the asset links, and only when there are two or more. */}
+          <button type="button" disabled={!onGenerateDocs} onClick={(e) => { e.stopPropagation(); onGenerateDocs?.(); }} className={assetLinks.length > 0 ? `${BTN_OUTLINE} max-w-[144px]` : BTN_LINK}>
+            <FileText size={14} aria-hidden />{docsLabel}
+          </button>
+          {assetLinks.length === 1 && (
+            <button type="button" onClick={(e) => { e.stopPropagation(); window.open(assetLinks[0].url, '_blank', 'noopener,noreferrer'); }} className={BTN_LINK}>{assetLinks[0].label}</button>
+          )}
+          {assetLinks.length > 1 && (
             <div data-row-more="" className="flex justify-center" onClick={(e) => e.stopPropagation()}>
-              <MoreMenu label="More" items={[
-                { label: docsLabel, onSelect: onGenerateDocs, disabled: !onGenerateDocs },
-                ...assetLinks.map((link) => ({ label: link.label, onSelect: () => window.open(link.url, '_blank', 'noopener,noreferrer') })),
-              ]} />
+              <MoreMenu label="More" items={assetLinks.map((link) => ({ label: link.label, onSelect: () => window.open(link.url, '_blank', 'noopener,noreferrer') }))} />
             </div>
-          ) : (
-            <button type="button" disabled={!onGenerateDocs} onClick={(e) => { e.stopPropagation(); onGenerateDocs?.(); }} className={BTN_LINK}>
-              <FileText size={14} aria-hidden />{docsLabel}
-            </button>
           )}
           {docsMade && <span data-docs-made="" className="inline-flex items-center justify-center gap-1 text-caption font-medium text-success-fg"><Check size={14} aria-hidden />Docs made</span>}
         </div>
