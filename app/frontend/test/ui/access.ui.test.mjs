@@ -257,7 +257,7 @@ test('under right to left the arrows and chevrons point the reading way, an open
     const ltr = await read();
     assert.ok(ltr.some((s) => s.startsWith('open')) && ltr.some((s) => s.startsWith('shut')), `Review draws open and shut chevrons: ${ltr}`);
     assert.ok(ltr.every((s) => s.includes(' none ')), `left to right nothing mirrors: ${ltr}`);
-    await page.evaluate(() => { document.documentElement.dir = 'rtl'; return Promise.all(document.getAnimations().map((a) => a.finished)); });
+    await page.evaluate(() => { document.documentElement.dir = 'rtl'; return Promise.allSettled(document.getAnimations().map((a) => a.finished)); });
     const rtl = await read();
     assert.deepEqual(rtl.filter((s) => !/^shut -1 1 none$|^open -1 1 -90deg$/.test(s)), [], `right to left every arrow mirrors: ${rtl}`);
   } finally {
