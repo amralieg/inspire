@@ -32,7 +32,7 @@ export default function GenerateDocsPanel({ onGoToAssets, onView, onDownload }) 
       ) : (
         <>
           <button type="button" onClick={dismiss} className={btn}>Close</button>
-          {done > 0 && <button type="button" onClick={() => { dismiss(); onGoToAssets?.(); }} className={primary}>Go to Assets</button>}
+          {done > 0 && <button type="button" onClick={() => { dismiss(); onGoToAssets?.(); }} className={primary}>Go to Documents</button>}
         </>
       )}>
       <DocsHeader names={run.names} pages={run.pages} pageId="progress" made />
@@ -57,7 +57,7 @@ export default function GenerateDocsPanel({ onGoToAssets, onView, onDownload }) 
                   <span className="flex items-center gap-3">
                     {isViewable(f) && <button type="button" className={link} aria-label={`View ${f.name}`} onClick={() => onView?.(`${run.folder}/${f.name}`, f.name)}><Eye size={14} aria-hidden /> View</button>}
                     <button type="button" className={link} aria-label={`Download ${f.name}`} onClick={() => onDownload?.(`${run.folder}/${f.name}`, f.name)}><Download size={14} aria-hidden /> Download</button>
-                    <button type="button" className={link} aria-label={`Go to asset ${f.name}`} onClick={() => { dismiss(); onGoToAssets?.(`${run.folder}/${f.name}`); }}><FolderOpen size={14} aria-hidden /> Go to asset</button>
+                    <button type="button" className={link} aria-label={`Go to document ${f.name}`} onClick={() => { dismiss(); onGoToAssets?.(`${run.folder}/${f.name}`); }}><FolderOpen size={14} aria-hidden /> Go to document</button>
                   </span>
                 )}
                 {s.state === 'failed' && <PlainMessage as="span" dir="auto" text={s.message} className="basis-full text-xs text-error-fg" />}

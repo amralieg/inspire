@@ -168,8 +168,10 @@ test('W4: Generate saves one real file per planned file into the Assets folder, 
     for (let i = 0; i < 9 && (await currentPage(dialog)) !== 'review'; i += 1) await next(dialog);
     const plan = planFiles({ ...defaultDocOptions('English'), businessName: 'Acme' }, PICKED.map((p) => ({ No: p.id })));
     assert.equal(await dialog.locator('[data-doc-plan-file]').count(), plan.length, 'the review lists the planned files');
+    assert.ok(!/Assets/i.test(await dialog.innerText()), 'RC11-C2-02 (REQ-568): the review says Documents, never Assets');
     await dialog.getByRole('button', { name: new RegExp(`^✦?\\s*Generate ${plan.length} files$`) }).click();
     await poll(async () => (await dialog.innerText()).includes(`${plan.length} files ready`), `${plan.length} files ready`, 90000);
+    assert.ok(!/Assets/i.test(await dialog.innerText()), 'the result says Documents, never Assets');
     // REQ-121: the run also saves the auto-built strategy PDF (strategyDoc.js:41), exactly once.
     assert.equal(be.calls.saves.filter((s) => s.name === 'Acme_strategy.pdf').length, 1, 'the strategy PDF saves exactly once');
     assert.deepEqual(be.calls.saves.map((s) => s.name).sort(), [...plan.map((f) => f.name), 'Acme_strategy.pdf'].sort(), 'one save per planned file plus the strategy PDF, named as planned');
@@ -187,7 +189,7 @@ test('W4: Generate saves one real file per planned file into the Assets folder, 
     assert.equal(be.calls.translates.length, 0, 'English needs no translation');
     const marked = await page.evaluate(() => JSON.parse(sessionStorage.getItem('inspire:new-docs:42') || '[]'));
     assert.deepEqual([...marked].sort(), be.calls.saves.map((s) => `${s.folder}/${s.name}`).sort(), 'the saved paths are marked new for Assets');
-    await dialog.getByRole('button', { name: 'Go to Assets' }).click();
+    await dialog.getByRole('button', { name: 'Go to Documents' }).click();
     await dialog.waitFor({ state: 'hidden' });
     assert.equal(await page.locator('[data-results-nav-item="overview"]').getAttribute('aria-selected'), 'true');
     assert.equal(await page.locator('[data-overview-panel="documents"]').getAttribute('aria-current'), 'page');

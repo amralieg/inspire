@@ -3746,13 +3746,13 @@ function registerImplementRoutes(app, deps) {
         : await dbFetch(req.dbHost, token, '/api/2.0/workspace/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: target, format: 'AUTO', content: encoded, overwrite: true }) });
       if (!saved.ok) {
         const why = await saved.text().catch(() => '');
-        if (PM_ERROR.accessDenied(why)) throw Object.assign(new Error('The App cannot write into this run’s Assets folder.'), { statusCode: 403 });
+        if (PM_ERROR.accessDenied(why)) throw Object.assign(new Error('The App cannot write into this run’s Documents folder.'), { statusCode: 403 });
         throw I.badRequest(`The file could not be saved (HTTP ${saved.status}).`, 502);
       }
       if (useCaseIds.length) {
         const table = `\`${catalog}\`.\`${schema}\`.\`__inspire_usecases\``;
         const parameters = [{ name: 'sid', value: String(sid), type: 'STRING' }, ...useCaseIds.map((id, i) => ({ name: `id${i}`, value: id, type: 'STRING' }))];
-        await ensureTableColumns(req.dbHost, req.dbToken, warehouseId, table, [['docs_generated_at', 'TIMESTAMP']]);
+        if (!(await implementColumnsOf(req.dbHost, req.dbToken, warehouseId, table)).has('docs_generated_at')) await ensureTableColumns(req.dbHost, req.dbToken, warehouseId, table, [['docs_generated_at', 'TIMESTAMP']]);
         await executeSql(req.dbHost, req.dbToken, warehouseId, `UPDATE ${table} SET docs_generated_at = current_timestamp() WHERE session_id = CAST(:sid AS BIGINT) AND id IN (${useCaseIds.map((_, i) => `:id${i}`).join(', ')})`, parameters);
       }
       return res.json({ path: target, name, size: bytes.length, ...(useCaseIds.length ? { use_case_ids: useCaseIds } : {}) });
