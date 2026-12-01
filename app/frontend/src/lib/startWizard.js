@@ -104,13 +104,14 @@ export function tablesIn(result, tree) {
 export const COMING_TEXT = 'This step is coming in this build.';
 
 // The step pills. Before a path is picked only Start shows, so the count never changes once it shows (Build wizard rule).
-// REQ-587: Discover asks find or choose (W2) first. Find and Match share the guided steps W3-W8; choose keeps the earlier flow.
-const GUIDED = [STEP.scope, STEP.tree, STEP.links, STEP.domains, STEP.runs, STEP.advanced];
+// REQ-587, REQ-600: Discover asks find or choose (W2) first. The two differ only in the data step (find: scope, choose: data); Classify, Links,
+// Domains, Runs and the closed Advanced step (goals, settings, instructions) are the same for both, and for Match.
+const SHARED = [STEP.tree, STEP.links, STEP.domains, STEP.runs, STEP.advanced];
 export function stepsOf(path, dataChoice = '') {
-  if (path === PATH_MATCH) return [STEP.start, STEP.usecases, ...GUIDED];
+  if (path === PATH_MATCH) return [STEP.start, STEP.usecases, STEP.scope, ...SHARED];
   if (path !== PATH_DISCOVER) return [STEP.start];
-  if (dataChoice === DATA_FIND) return [STEP.start, STEP.kind, ...GUIDED];
-  if (dataChoice === DATA_CHOOSE) return [STEP.start, STEP.kind, STEP.business, STEP.data, STEP.goals, STEP.settings, STEP.review];
+  if (dataChoice === DATA_FIND) return [STEP.start, STEP.kind, STEP.scope, ...SHARED];
+  if (dataChoice === DATA_CHOOSE) return [STEP.start, STEP.kind, STEP.data, ...SHARED];
   return [STEP.start, STEP.kind];
 }
 

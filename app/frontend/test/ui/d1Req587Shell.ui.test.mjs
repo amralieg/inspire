@@ -118,8 +118,9 @@ test('T-603-01: finishing Classify starts the Links read without a click, on bot
     const two = JSON.parse(JSON.stringify(TREE));
     two.catalogs[0].children[0].children.push({ fqn: 'main.s.items', level: 'table', in: true, reason: '', comment: '', children: [] });
     const mountLinks = (app) => {
-      mountFind(app);
+      mount(app);
       app.post('/api/inspire/scope/classify', (req, res) => res.json(two));
+      app.post('/api/inspire/domains/propose', (req, res) => res.json({ domains: [] }));
       app.post('/api/relationships', (req, res) => { reads += 1; res.json({ suggestions: [] }); });
     };
     const { ui, dialog } = await openWizard(mountLinks);

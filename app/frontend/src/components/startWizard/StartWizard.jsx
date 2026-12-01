@@ -12,19 +12,15 @@ import DiscoverKindStep from './DiscoverKindStep';
 import ScopeStep from './ScopeStep';
 import AdvancedStep from './AdvancedStep';
 import MatchUseCasesStep from './MatchUseCasesStep';
-import WizardJoins, { joinText, keptJoins, joinsInScope } from './WizardJoins';
-import { SCOPE_OPS, scopesFromObject } from '../../lib/tableScope';
 import { newSessionId } from '../../lib/runState';
 import { plural } from '../../lib/plural';
 import { parseApiErrorMessage } from '../../lib/ucPermissionErrors';
 import {
-  COMING_TEXT, launchRunsOf, planStartable, DATA_CHOOSE, DATA_FIND, DATA_TEXT, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn,
+  COMING_TEXT, launchRunsOf, planStartable, DATA_CHOOSE, DATA_FIND, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn,
 } from '../../lib/startWizard';
 import { PlainMessage } from '../TechnicalDetails';
 
-const NO_PICKS = [];
 const EMPTY_DRAFT = { path: '', businessName: '', profileId: '', dataChoice: '', catalogs: [], scopeCatalogs: null, advancedTab: 'goals', plan: null, joins: [], useCases: [], useCaseSource: 'paste' };
-const FORM_STEPS = ['business', 'goals', 'settings'];
 
 // REQ-587 W4-W7 are other lanes' components, loaded by these exact names. A glob only lists the files that exist, so a missing one shows
 // "coming in this build" and the build still runs. The props are { draft, setDraft } plus the shell's step props.
@@ -98,31 +94,6 @@ function StartStep({ draft, setDraft, onNoData }) {
   );
 }
 
-function SlotStep({ id, title, hint, setSlot }) {
-  return (
-    <section data-wiz-step={id} className="space-y-4">
-      <h3 className="text-base font-bold text-text-primary">{title}</h3>
-      {hint && <p className="text-sm text-text-secondary">{hint}</p>}
-      <div ref={setSlot} />
-    </section>
-  );
-}
-
-// c33 integration (REQ-577): the review names the plan the Find step made, so the person sees how many runs Start launches.
-const findText = (plan) => {
-  const n = plan && Array.isArray(plan.runs) ? plan.runs.length : 0;
-  return n ? `${DATA_TEXT[DATA_FIND]}: plan of ${n} run${n === 1 ? '' : 's'}` : DATA_TEXT[DATA_FIND];
-};
-
-// REQ-584: the joins kept, named, and how many were taken out.
-const joinsText = (joins, tables, loading) => {
-  if (loading) return 'Join suggestions still loading';
-  const kept = keptJoins(joins, tables);
-  const out = joinsInScope(joins, tables).length - kept.length;
-  if (!kept.length && !out) return 'No joins';
-  return `${kept.length ? kept.map(joinText).join(', ') : 'No joins kept'}${out ? ` (${out} removed)` : ''}`;
-};
-
 // RC3-W2b-04: the table count of what was ticked: a table is one, a schema its own count, a catalog its count from the scope counts.
 function useTableCount(apiFetch, warehouseId, picks) {
   const [count, setCount] = useState(null);
@@ -144,67 +115,6 @@ function useTableCount(apiFetch, warehouseId, picks) {
     return () => { live = false; };
   }, [apiFetch, warehouseId, key]); // eslint-disable-line react-hooks/exhaustive-deps
   return count;
-}
-
-// RC3-W2b-06: the run check the launch makes, asked before Start so a warning (for example tables the App cannot read) shows while the person can still change the data.
-function useRunCheck(apiFetch, warehouseId, launchParams, on) {
-  const [lines, setLines] = useState([]);
-  const body = on ? JSON.stringify({ params: launchParams(), warehouse_id: warehouseId }) : '';
-  useEffect(() => {
-    let live = true;
-    setLines([]);
-    if (body) apiFetch('/api/run/check', { raise: false, method: 'POST', body }).then((c) => { if (live) setLines([c?.error, ...(Array.isArray(c?.warnings) ? c.warnings : [])].filter((x) => typeof x === 'string' && x)); }).catch(() => {});
-    return () => { live = false; };
-  }, [apiFetch, body]);
-  return lines;
-}
-
-function CheckLines({ lines }) {
-  return lines.map((t) => <PlainMessage key={t} text={t} role="status" data-wiz-check="" className="whitespace-pre-line text-sm text-warning-fg" />);
-}
-
-// RC5-DIS-09: value cannot be measured on the built-in samples catalog; the how-to copies the tables into a catalog the person owns.
-const SAMPLES_NOTICE = 'Value cannot be measured on the sample data. To measure it, copy the tables with CREATE TABLE ... AS SELECT into a catalog you own, then pick your copy.';
-const inSamples = (picks) => (picks || []).some((n) => n === 'samples' || n.startsWith('samples.'));
-
-// RC6-DIS-01: the row filters and the use case label of the run, one line per table, read from the 17_table_scope text the launch sends.
-const SCOPE_OP_LABEL = Object.fromEntries(SCOPE_OPS.map((o) => [o.op, o.label]));
-function filterLines(scope) {
-  const { scopes, label } = scopesFromObject(scope);
-  const lines = Object.entries(scopes).map(([table, e]) => [table, e.rows.filter((r) => !r.group).map((r) => `${r.column} ${SCOPE_OP_LABEL[r.op] || r.op} ${r.values.join(' and ')}`)])
-    .filter(([, f]) => f.length).map(([table, f]) => `${table.split('.').pop()}: ${f.join('; ')}`);
-  return { filters: lines.join('; '), label: label || '' };
-}
-
-function ReviewStep({ draft, lp, tables, findPath, onEditStep, count, checked }) {
-  const scope = lp.summary.scope ? `${lp.summary.scope}${count == null ? '' : `: ${count} table${count === 1 ? '' : 's'}`}` : 'Not set';
-  const { filters, label } = filterLines(lp.summary.tableScope);
-  const rows = [
-    ['business', 'Business', draft.businessName || lp.business || 'Not set'],
-    ['data', 'Data', draft.dataChoice === DATA_FIND ? findText(draft.plan) : scope.replace(/,(?=\S)/g, ', ')],
-    ...(filters ? [['filters', 'Row filters', filters]] : []),
-    ...(label ? [['label', 'Use case label', label]] : []),
-    ...(tables.length > 1 ? [['joins', 'Joins', joinsText(draft.joins, tables, draft.joinsLoading)]] : []),
-    ['goals', 'Goals', lp.summary.goals || 'none set'],
-    ['settings', 'Settings', [lp.summary.discovery, lp.summary.quality].filter(Boolean).join(', ') || 'Default settings'],
-  ];
-  return (
-    <section data-wiz-step="review" className="space-y-4">
-      <h3 className="text-base font-bold text-text-primary">Check and start</h3>
-      {count === 0 && <PlainMessage text={`${lp.summary.scope || 'The data you picked'} has no tables to discover. Edit the Data step and pick data that has tables.`} role="alert" data-wiz-check="" className="text-sm text-error-fg" />}
-      <CheckLines lines={checked} />
-      {inSamples(draft.chosen) && <PlainMessage text={SAMPLES_NOTICE} role="status" data-wiz-samples="" className="text-sm text-warning-fg" />}
-      <dl className="divide-y divide-border rounded-lg border border-border">
-        {rows.map(([id, label, value]) => (
-          <div key={id} className="flex items-start gap-3 px-4 py-3">
-            <dt className="w-24 shrink-0 text-xs font-semibold text-text-secondary">{label}</dt>
-            <dd className="min-w-0 flex-1 break-words text-sm text-text-primary">{value}</dd>
-            <button type="button" data-wiz-edit={id} onClick={() => onEditStep(id === 'joins' ? (findPath ? 'plan' : 'data') : id === 'filters' || id === 'label' ? 'settings' : id)} className="shrink-0 text-xs font-semibold text-primary-fg hover:underline">Edit</button>
-          </div>
-        ))}
-      </dl>
-    </section>
-  );
 }
 
 // RC6-DIS-11 (T-DIS-03): count chips of the ticked data: catalogs, schemas, and the tables they hold.
@@ -241,8 +151,8 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
 
   const steps = stepsOf(draft.path, draft.dataChoice);
   const step = steps[Math.min(index, steps.length - 1)];
-  // REQ-587: the guided steps W3-W8 run on the find path of Discover and on Match; the launch options then leave out the two data keys they replace.
-  const findPath = draft.path === PATH_MATCH || (draft.path === PATH_DISCOVER && draft.dataChoice === DATA_FIND);
+  // REQ-587, REQ-600: the guided steps run on both Discover data choices and on Match; the launch options then leave out the two data keys they replace.
+  const findPath = draft.path === PATH_MATCH || (draft.path === PATH_DISCOVER && Boolean(draft.dataChoice));
   // Match: the use cases get their tables and domain when the person reaches the runs step. assignUseCases reads { ref, text } use cases and the
   // domains; the draft's use cases are numbered { input_no, name, description }, so each is sent under its number and the answer is merged back.
   const atRuns = draft.path === PATH_MATCH && index === steps.findIndex((x) => x.id === 'runs');
@@ -262,12 +172,11 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   }, [atRuns, setDraft]);
 
   // W5 and W6 read draft.tables: the tables the W4 tree leaves in, taken from the tree step's own classifier answer (no second request).
-  useEffect(() => { if (draft.treeResult && Array.isArray(draft.tree)) setDraft({ tables: tablesIn(draft.treeResult, draft.tree) }); }, [draft.treeResult, draft.tree, setDraft]);
-
-  // REQ-584: the tables the joins are about. The find path reads them from the plan (a join counts inside one run), the choose path from the picker.
-  const planGroups = useMemo(() => (draft.plan && Array.isArray(draft.plan.runs) ? draft.plan.runs.map((r) => (r.tables || []).map((t) => t.table)) : []), [draft.plan]);
-  const joinTables = useMemo(() => (draft.path !== PATH_DISCOVER ? [] : findPath ? [...new Set(planGroups.flat())] : (lp.tables || [])), [draft.path, findPath, planGroups, lp.tables]);
-  useEffect(() => { if (!findPath) api.current.setRelationships?.(draft.joins || []); }, [draft.joins, findPath, lp.tables]);
+  // REQ-600: on the choose path the classifier reads the picked catalogs and the tables left in are those under a pick.
+  const picks = draft.dataChoice === DATA_CHOOSE && Array.isArray(draft.chosen) ? draft.chosen : null;
+  useEffect(() => {
+    if (draft.treeResult && Array.isArray(draft.tree)) setDraft({ tables: tablesIn(draft.treeResult, draft.tree).filter((t) => !picks || picks.some((p) => t.name === p || t.name.startsWith(`${p}.`))) });
+  }, [draft.treeResult, draft.tree, picks, setDraft]);
 
   const readyFor = useCallback((id) => {
     if (!readyFns.current[id]) {
@@ -295,9 +204,9 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
 
   const launchParams = useCallback(() => (api.current.launchParams ? api.current.launchParams() : {}), []);
   // The choose and match paths take the scope from the Data step grid (draft.chosen); the find path reads scopeCatalogs.
-  const wiz = { slot, findPath, api: api.current, onState, chosen: findPath ? undefined : draft.chosen || NO_PICKS };
-  const lpStep = step.id === 'scope' ? 'business' : step.id === 'advanced' ? (draft.advancedTab === 'settings' ? 'settings' : 'goals')
-    : FORM_STEPS.includes(step.id) || step.id === 'data' ? step.id : 'hold';
+  const wiz = { slot, findPath, api: api.current, onState };
+  const lpStep = step.id === 'scope' || step.id === 'data' ? 'business' : step.id === 'advanced' ? (draft.advancedTab === 'settings' ? 'settings' : 'goals')
+    : 'hold';
 
   const canNext = (() => {
     switch (step.id) {
@@ -307,19 +216,14 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
       case 'tree': case 'links': return ready[step.id] !== false; // loading or an error leaves the step's onReady false
       case 'domains': return ready.domainsSettled !== false; // loading or an error; invalid names do not block Next
       case 'runs': return ready.runs !== false;
-      case 'business': return Boolean((draft.businessName || '').trim());
-      case 'data': return lp.hasData;
+      case 'data': return Boolean((draft.businessName || '').trim()) && Array.isArray(draft.chosen) && draft.chosen.length > 0;
       case 'usecases': return ready.usecases === true;
-      case 'goals': case 'settings': return true;
       default: return false;
     }
   })();
   const nextLabel = step.id !== 'scope' ? 'Next' : draft.path === PATH_DISCOVER && draft.dataChoice === DATA_FIND ? 'Find suitable for me' : 'Classify';
   const last = index === steps.length - 1 && steps.length > 1 && step.id !== 'kind';
-  // RC5-DIS-05: the table count of the pick, read once here so Review shows it and Start waits for a pick that holds tables (Inspire's own tables are not counted, REQ-387).
-  // RC5-597-04: the one run check answers both the Data step and Review, so a catalog is never ticked as readable and then refused at Review.
-  const checked = useRunCheck(apiFetch, settings.warehouseId, launchParams, !findPath && lp.hasData && (step.id === 'data' || last));
-  const count = useTableCount(apiFetch, settings.warehouseId, (last || step.id === 'data') && !findPath && Array.isArray(draft.chosen) ? draft.chosen : []);
+  const count = useTableCount(apiFetch, settings.warehouseId, step.id === 'data' && Array.isArray(draft.chosen) ? draft.chosen : []);
 
   const start = async () => {
     let pollTimer = null;
@@ -362,7 +266,8 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   };
 
   // W4 and W6 take the scope as draft.catalogs (names); the shell keeps it as scopeCatalogs (null is the whole Unity Catalog).
-  const guidedDraft = useMemo(() => ({ ...draft, catalogs: Array.isArray(draft.scopeCatalogs) ? draft.scopeCatalogs : [] }), [draft]);
+  // The choose path classifies the catalogs of the picks (draft.chosen); the tables left in are narrowed to the picks above.
+  const guidedDraft = useMemo(() => ({ ...draft, catalogs: picks ? [...new Set(picks.map((x) => x.split('.')[0]))] : Array.isArray(draft.scopeCatalogs) ? draft.scopeCatalogs : [] }), [draft, picks]);
   // The Links step reads table names; draft.tables holds { name, comment }.
   const linksDraft = useMemo(() => ({ ...guidedDraft, tables: Array.isArray(draft.tables) ? draft.tables.map((t) => t.name) : draft.tables }), [guidedDraft, draft.tables]);
   const stepProps = { draft, setDraft, settings, apiFetch, registerStart, launchParams, onEditStep, catalogCache };
@@ -371,19 +276,9 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
       case 'start': return <StartStep draft={draft} setDraft={setDraft} onNoData={onNoData} />;
       case 'kind': return <DiscoverKindStep draft={draft} setDraft={setDraft} />;
       case 'scope': return <ScopeStep {...stepProps} onReady={readyFor('scope')} setSlot={setSlot} />;
-      case 'tree': case 'links': case 'domains': case 'runs': return <GuidedStep key={step.id} id={step.id} props={{ ...stepProps, draft: step.id === 'links' ? linksDraft : guidedDraft, onReady: readyFor(step.id), onSettled: readyFor('domainsSettled') }} />;
+      case 'tree': case 'domains': case 'runs': return <GuidedStep key={step.id} id={step.id} props={{ ...stepProps, draft: guidedDraft, onReady: readyFor(step.id), onSettled: readyFor('domainsSettled') }} />;
       case 'advanced': return <AdvancedStep draft={draft} setDraft={setDraft} setSlot={setSlot} />;
-      case 'business': return <SlotStep id="business" title="Which business is this for?" hint="Name the company or business unit. Load a saved profile to reuse earlier settings." setSlot={setSlot} />;
-      case 'data': return (
-        <>
-          <DataStep {...stepProps} setSlot={setSlot} />
-          <CheckLines lines={checked} />
-          {draft.path === PATH_DISCOVER && <div className="mt-5"><WizardJoins tables={joinTables} joins={draft.joins} setJoins={setDraft} settings={settings} inspireDatabase={launchParams()['02_inspire_database']} /></div>}
-        </>
-      );
-      case 'goals': return <SlotStep id="goals" title="What should the use cases aim for?" setSlot={setSlot} />;
-      case 'settings': return <SlotStep id="settings" title="How should Inspire run?" setSlot={setSlot} />;
-      case 'review': return <ReviewStep draft={draft} lp={lp} tables={joinTables} findPath={findPath} onEditStep={onEditStep} count={count} checked={checked} />;
+      case 'data': return <DataStep {...stepProps} setSlot={setSlot} />;
       case 'usecases': return <MatchUseCasesStep {...stepProps} onReady={readyFor('usecases')} />;
       default: return null;
     }
@@ -391,7 +286,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const error = startError || lp.launchError;
   const busy = starting || lp.launching;
   const progress = findProgress || lp.labelProgress;
-  const startable = Boolean(draft.businessName) && count !== 0 && (findPath ? !draft.runPlan || planStartable(draft.runPlan) : lp.hasData);
+  const startable = Boolean(draft.businessName) && (!draft.runPlan || planStartable(draft.runPlan));
 
   const footer = (
     <>
@@ -418,7 +313,13 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
         dialogAttrs={{ 'data-start-wizard': '' }}>
         <Pills steps={steps} index={index} />
         <div className={showSide ? 'grid grid-cols-1 gap-5 md:grid-cols-[1fr_14rem]' : ''}>
-          <div className="min-w-0">{body}</div>
+          <div className="min-w-0">
+            {body}
+            {/* REQ-603: the Links read starts when Classify finishes, so the one Links step stays mounted (hidden) from then on. */}
+            {(step.id === 'links' || (Array.isArray(draft.tables) && draft.tables.length > 1)) && (
+              <div hidden={step.id !== 'links'}><GuidedStep id="links" props={{ ...stepProps, draft: linksDraft, onReady: readyFor('links') }} /></div>
+            )}
+          </div>
           {showSide && <SideCard draft={draft} lp={lp} count={count} />}
         </div>
       </ModalDialog>
