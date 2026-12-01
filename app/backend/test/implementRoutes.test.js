@@ -282,9 +282,10 @@ test('a version whose run ended while it was still active is written failed once
     assert.equal(got.data.spec_version, 2);
     assert.ok(made.fetches.some((f) => f.path === '/api/2.1/jobs/runs/get?run_id=5555555555555555'));
   });
-  await withApp({ history: fresh(), implementRun: { run_id: 5555555555555555, state: { life_cycle_state: 'RUNNING' } } }, async (url, made) => {
-    await call(url, `/api/inspire/implement/status?${Q}`);
+  await withApp({ history: fresh(), implementRun: { run_id: 5555555555555555, run_page_url: 'https://x/run/5555555555555555', state: { life_cycle_state: 'RUNNING' } } }, async (url, made) => {
+    const got = await call(url, `/api/inspire/implement/status?${Q}`);
     assert.equal(endedWrites(made).length, 0, 'a running build is never written as ended');
+    assert.equal(got.data.build_run_url, 'https://x/run/5555555555555555', 'a running build names its run so the page can link it');
   });
   const recorded = [{ ...fresh()[0], status: 'failed', status_message: reason, ended_by: 'user' }];
   await withApp({ history: recorded, implementRun: ended }, async (url, made) => {

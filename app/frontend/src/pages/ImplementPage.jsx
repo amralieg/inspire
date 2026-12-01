@@ -1477,7 +1477,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
       {buildAgain && !protection && <p className="text-error-fg">{dataStop ? DATA_STOP_HINT : terminal ? TERMINAL_STOP_HINT : buildAgainHint(latest)}</p>}
       <ChoiceList heading={FAILURE_CHOICES_HEADING} choices={choicesNow} mark="data-failure-choice" tone="text-error-fg" disabled={locked || writingNotebook}
         title={lockedReason} busy={writingNotebook ? 'notebook' : ''} onPick={pickChoice} />
-      {(buildAgain || onEdit || buildRunUrl) && (
+      {(buildAgain || onEdit) && (
         <div className="flex flex-wrap gap-2">
           {buildAgain && !dataStop && !terminal && (
             <Button type="button" disabled={locked} title={lockedReason || undefined} onClick={() => sendAgain()} size="sm">
@@ -1493,11 +1493,6 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
             <Button type="button" size="sm" variant={buildAgain ? 'secondary' : 'primary'} onClick={openSettings}>
               <Settings2 size={14} /> Change choices
             </Button>
-          )}
-          {buildRunUrl && (
-            <a data-run-link="" className={OUTLINE_BUTTON} href={buildRunUrl} target="_blank" rel="noreferrer">
-              {stopped ? 'Open the run that stopped' : 'Open the run'} <ExternalLink size={14} />
-            </a>
           )}
         </div>
       )}
@@ -2061,7 +2056,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
           {collectError && <PlainMessage text={collectError} className={`${ERROR_BOX} shrink-0`} />}
           {tileRow}
           {!readOnly && <ReportedIssues issues={issues} locked={locked ? lockedReason || 'Wait for this run to finish' : ''} onDraft={openFeatures} />}
-          <MvpProgress useCaseId={useCaseId} stages={stages} summary={progress} chip={chip} reason={reason} reasonDetails={missing.length || edited ? '' : statusDetails(latest)} toneClass={toneClass} version={latest?.spec_version} typical={typicalBuildText(builds)} sorted={sorted}
+          <MvpProgress useCaseId={useCaseId} stages={stages} summary={progress} chip={chip} reason={reason} reasonDetails={missing.length || edited ? '' : statusDetails(latest)} toneClass={toneClass} version={latest?.spec_version} typical={typicalBuildText(builds)} sorted={sorted} runUrl={readOnly ? '' : buildRunUrl}
             stop={stop} logRef={logRef} view={progressView} warnings={statusWarnings(latest).length} attention={needsAttention ? attention : null}
             diagnostics={diagnostics}>
             <VibeChecklist checklist={checklist} assets={latest?.asset_status} readOnly={readOnly} locked={locked} lockedReason={lockedReason} busy={submitBusy}

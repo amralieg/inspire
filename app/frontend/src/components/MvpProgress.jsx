@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useId } from 'react';
-import { AlertTriangle, ArrowRight, Check, CheckCircle2, Circle, Loader2, PanelRightOpen, X, XCircle } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Check, CheckCircle2, Circle, ExternalLink, Loader2, PanelRightOpen, X, XCircle } from 'lucide-react';
 import DrawerShell from './DrawerShell';
 import TechnicalDetails, { PlainMessage } from './TechnicalDetails';
 import { splitTechnical } from '../lib/plainText';
@@ -164,7 +164,7 @@ function Heading({ title, active, tone, line, lineClass }) {
 }
 
 export default function MvpProgress({
-  useCaseId = null, stages, summary, chip, reason, reasonDetails = '', toneClass, version, typical = '', sorted = null, stop = null, logRef = null, view, warnings = 0, attention = null, diagnostics = null, children,
+  useCaseId = null, stages, summary, chip, reason, reasonDetails = '', toneClass, version, typical = '', sorted = null, runUrl = '', stop = null, logRef = null, view, warnings = 0, attention = null, diagnostics = null, children,
 }) {
   const panelId = useId();
   // REQ-486: this use case's progress is on screen, so the "Starting your build" cover can go.
@@ -189,6 +189,11 @@ export default function MvpProgress({
               <PanelRightOpen size={14} aria-hidden /> {view.open ? 'Hide progress' : 'Show progress'}
             </button>
             {diagnostics?.actions}
+            {runUrl && (
+              <a data-build-job-link="" className={SHOW_CLASS} href={runUrl} target="_blank" rel="noreferrer">
+                Follow the job in Databricks <ExternalLink size={14} aria-hidden />
+              </a>
+            )}
           </div>
           {diagnostics?.note}
         </div>
