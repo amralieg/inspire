@@ -3786,27 +3786,6 @@ BUSINESS_CONTEXT_SCOPE_NAMES = 40
 
 
 
-GENERATION_DIRECTIVE_CATEGORIES_BY_PROMPT = {
-    "FILTER_BUSINESS_TABLES_PROMPT": ("table_ignores", "table_joins"),
-    "BASE_USE_CASE_GEN_PROMPT": ("goal_setting", "table_joins", "forced_techniques", "construct_exclusions", "change_management_posture", "data_characteristics",
-                                 "use_case_kinds", "naming_rules"),
-    "COMBINED_VALUE_QUALITY_SCORE_PROMPT": ("goal_setting", "forced_techniques", "construct_exclusions", "data_characteristics",
-                                            "use_case_requests"),
-    "STRATEGY_ALIGNMENT_PROMPT": ("goal_setting",),
-    "BEST_OF_BEST_SCORING_PROMPT": ("goal_setting", "forced_techniques", "construct_exclusions", "change_management_posture", "data_characteristics"),
-    "ULTRA_HIGH_ELITE_JUDGE_PROMPT": ("goal_setting", "forced_techniques", "construct_exclusions", "change_management_posture", "data_characteristics"),
-    "REVIEW_USE_CASES_PROMPT": ("goal_setting", "construct_exclusions", "data_characteristics"),
-    "DOMAIN_FINDER_PROMPT": ("goal_setting",),
-    "SUBDOMAIN_DETECTOR_PROMPT": ("goal_setting",),
-    "USE_CASE_GENIE_CODE_INSTRUCTION_GEN_PROMPT": ("goal_setting", "table_joins", "forced_techniques", "construct_exclusions", "change_management_posture", "data_characteristics"),
-    "SUMMARY_GEN_PROMPT": ("goal_setting",),
-    "THEME_ASSIGNMENT_PROMPT": (),
-    "SIGNAL_CHECK_PROMPT": ("goal_setting", "data_characteristics"),
-    "LOSS_POOL_CANDIDATE_PROMPT": ("goal_setting", "table_joins", "forced_techniques", "construct_exclusions", "change_management_posture", "data_characteristics"),
-    "MATCH_PIECES_PROMPT": ("goal_setting", "table_joins", "construct_exclusions", "data_characteristics"),
-    "USE_CASE_FULL_TEXT_PROMPT": ("goal_setting", "forced_techniques", "construct_exclusions", "change_management_posture", "data_characteristics"),
-}
-
 USE_CASE_NAME_VERBS = ("Call", "Catch", "Set", "Test", "Rebalance", "Staff", "Serve", "Pick", "Explain", "Bring", "Keep", "Cut", "Choose",
                        "Break up", "Ask", "Send", "Quote", "Flag", "Reprice", "Review", "Win back", "Size")
 USE_CASE_NAME_OWNER_VERBS = frozenset(
@@ -6054,7 +6033,7 @@ def _reask_answer_names(raw, misses, label) -> tuple:
     return None, "is a JSON list, but no name in it fits the rule (" + ("; ".join(problems) or "no Ref names a miss") + ")"
 
 
-def reask_data_filter_names(run_worker, misses, label, strategy_rule="", step_name="DataFilterLabel_Reask") -> list:
+def reask_data_filter_names(run_worker, misses, label, strategy_rule="", step_name="DataFilterLabel_Reask", instructions="") -> list:
     """One LLM re-ask for only the use case names that missed the label or the word limit, through the agent's own run_worker with
     its cache bypassed: a re-ask must not replay the answer that missed. The call asks for the JSON array schema (run_worker's
     response_schema), so the endpoint returns the list. Returns one new name per miss, aligned by position, or None where no usable
@@ -6071,6 +6050,7 @@ def reask_data_filter_names(run_worker, misses, label, strategy_rule="", step_na
         try:
             raw = run_worker(step_name=step_name, worker_prompt_path="DATA_FILTER_LABEL_RENAME_PROMPT",
                              prompt_vars={**label_prompt_vars(label), "strategy_name_rule": strategy_rule,
+                                           "generation_instructions_section": instructions,
                                            "names_json": json.dumps(payload, ensure_ascii=False, indent=1),
                                            "retry_note": retry_note},
                              response_schema=JSON_ARRAY_RESPONSE_SCHEMA, skip_cache=True)
@@ -6097,7 +6077,7 @@ def _without_label(name, label) -> str:
 
 
 def ensure_data_filter_labels(use_cases, involved=lambda uc: [], label="", scopes=None, reask=None) -> dict:
-    """Every use case that reads a filtered table is named for its filters (REQ-175). A label of 1 or 2 words is written into
+    """Every use case that reads a filtered table is named for its filters (REQ-175); with a label and no filter, every use case is. A label of 1 or 2 words is written into
     the name. A longer label is never written into a name: it goes to the subtitle (uc["scope_label"]). A name that breaks its
     rule, or is over six words, is re-asked once for all the misses together, through `reask`. A name still wrong after the
     re-ask is repaired deterministically: the label is inserted (short label) or taken out (long label). A user-named use case
@@ -6112,7 +6092,7 @@ def ensure_data_filter_labels(use_cases, involved=lambda uc: [], label="", scope
         if not isinstance(uc, dict):
             continue
         tables = [uc.get("Primary Table") or uc.get("primary_table")] + list(involved(uc) or [])
-        if not any(inspire_table_scope_key(t) in filtered for t in tables if t):
+        if filtered and not any(inspire_table_scope_key(t) in filtered for t in tables if t):
             continue
         if " ".join(str(uc.get("user_use_case_name") or "").split()):
             stats["kept_user_named"] += 1
@@ -6234,6 +6214,8 @@ def apply_chosen_table_scope(data, database="") -> None:
 
 
 TABLE_SCOPE_DIRECTIVE_PREFIXES = ("- TABLE SCOPE of ", "- USE CASE LABEL (the user ticked", "- DOMAIN PIN: ", "- DOMAIN EXCLUDE: ", "- DOMAIN LAUNCH: ", "- RUN PLAN: ")
+USER_INSTRUCTIONS_HEADER = ("USER INSTRUCTIONS: MUST BE FOLLOWED AT ALL TIMES WHEN YOU DISCOVER THE USE CASES. "
+                           "A use case that breaks them is wrong and must not be produced or kept.")
 STRUCTURED_DIRECTIVES_HEADING = "**Structured user directives (parsed from the user's Generation Instructions):**"
 
 
@@ -13099,7 +13081,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "ced656b36a61d63f6e5f07b715fcbc4230c6b04016a5c1aaef9a37bb722dcea6", "size": 2042292}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "bc026444b4621f6a7e15d1f52618e6eea0623388ed8e217fa5741b76cc311322", "size": 1251}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "13e1b1de716372cc8d583e4557bfd2b5fee7add124f4e52a525452379f43ae04", "size": 269073}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "fca5e989323d42850997cf437e3b3d3b850c645b8d6527581efc63ba47491140", "size": 298863}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "ced656b36a61d63f6e5f07b715fcbc4230c6b04016a5c1aaef9a37bb722dcea6", "size": 2042292}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "bc026444b4621f6a7e15d1f52618e6eea0623388ed8e217fa5741b76cc311322", "size": 1251}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "7bbb7bf3a8302c9a93db403921ea105123361b804fd14d6df9e691c3d1f8278c", "size": 269147}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "fca5e989323d42850997cf437e3b3d3b850c645b8d6527581efc63ba47491140", "size": 298863}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -18344,7 +18326,8 @@ class TranslationService:
             batch_for_translation = [self._translation_payload(uc) for uc in use_case_batch]
             prompt_vars = {
                 "json_payload": json.dumps(batch_for_translation, indent=2, ensure_ascii=False),
-                "target_language": target_language
+                "target_language": target_language,
+                "generation_instructions_section": self._get_generation_instruction_for_prompt("USE_CASE_TRANSLATE_PROMPT")
             }
             self.logger.info(f"⏳ [Batch {batch_num}] Waiting for LLM response (translating {inspire_plural(len(use_case_batch), 'use case')} to {target_language})...")
             response_raw = self.ai_agent.run_worker(
@@ -40694,7 +40677,7 @@ class DatabricksInspire:
             "use_case_requests": [],
             "use_case_kinds": {"asked": [], "excluded": []},
             "naming_rules": "",
-            "per_prompt_instructions": {name: "" for name in GENERATION_DIRECTIVE_CATEGORIES_BY_PROMPT},
+            "per_prompt_instructions": {},
         }
         if not raw_instructions.strip():
             self.logger.info("No generation instructions provided - skipping interpretation")
@@ -40787,9 +40770,6 @@ class DatabricksInspire:
 
                 if not isinstance(parsed.get("per_prompt_instructions"), dict):
                     parsed["per_prompt_instructions"] = default_result["per_prompt_instructions"]
-                for pname in default_result["per_prompt_instructions"]:
-                    if pname not in parsed["per_prompt_instructions"]:
-                        parsed["per_prompt_instructions"][pname] = ""
 
                 goal = parsed.get("goal_setting", {})
                 if isinstance(goal, dict) and goal.get("has_goal"):
@@ -40852,102 +40832,31 @@ class DatabricksInspire:
         return failed_result
 
     def _get_generation_instruction_for_prompt(self, prompt_name: str) -> str:
-        """Get the formatted generation instruction section for a specific prompt."""
-        header = "### NON-NEGOTIABLE GENERATION INSTRUCTIONS (MUST FOLLOW STRICTLY)"
+        """The user's Generation Instructions, verbatim, under one header (REQ-613), plus the table scope and feedback lines.
+        The interpreter's parse is never put into a prompt: code acts on it, the model reads the user's own words."""
         parsed = getattr(self, "parsed_generation_instructions", {}) or {}
-        per_prompt = parsed.get("per_prompt_instructions", {}) or {}
-        instruction = str(per_prompt.get(prompt_name, "") or "").strip()
-        if instruction.startswith(header):
-            return with_current_table_scope(instruction)
-
-        def _text(value):
-            return str(value or "").strip()
-
-        def _entries(value):
-            if isinstance(value, list):
-                return value
-            return [value] if _text(value) else []
-
-        lines = []
-        for category in GENERATION_DIRECTIVE_CATEGORIES_BY_PROMPT.get(prompt_name, ()):
-            value = parsed.get(category)
-            if category == "goal_setting":
-                if isinstance(value, dict) and value.get("has_goal") and _text(value.get("goal_description")):
-                    lines.append(f"- GOAL: {_text(value.get('goal_description'))}")
-            elif category == "table_joins":
-                for join in _entries(value):
-                    if not (isinstance(join, dict) and _text(join.get("left_table")) and _text(join.get("right_table"))):
-                        continue
-                    columns = join.get("join_columns")
-                    columns = ", ".join(_text(c) for c in columns if _text(c)) if isinstance(columns, list) else _text(columns)
-                    on_clause = f" on {columns}" if columns else ""
-                    join_type = _text(join.get("join_type")) or "inner"
-                    lines.append(f"- TABLE JOIN: `{_text(join.get('left_table'))}` and `{_text(join.get('right_table'))}` are joined{on_clause} ({join_type} join) and must be treated as one unit")
-            elif category == "forced_techniques":
-                for item in _entries(value):
-                    technique = _text(item.get("technique")) if isinstance(item, dict) else _text(item)
-                    if technique:
-                        context = _text(item.get("context")) if isinstance(item, dict) else ""
-                        lines.append(f"- REQUIRED TECHNIQUE: {technique}" + (f" ({context})" if context else ""))
-            elif category == "table_ignores":
-                for item in _entries(value):
-                    pattern = _text(item.get("pattern")) if isinstance(item, dict) else _text(item)
-                    if pattern:
-                        kind = _text(item.get("type")) if isinstance(item, dict) else ""
-                        lines.append(f"- IGNORE TABLES matching `{pattern}`" + (f" ({kind})" if kind else ""))
-            elif category == "construct_exclusions":
-                items = [_text(x) for x in _entries(value) if _text(x)]
-                if items:
-                    lines.append("- CONSTRUCTS THAT DO NOT EXIST IN THIS BUSINESS (never frame a use case around them): " + "; ".join(items))
-            elif category == "change_management_posture":
-                posture = _text(value).lower()
-                if posture:
-                    mandate = {
-                        "conservative": " -- every Solution MUST name a baseline fallback or rollback trigger",
-                        "experimental": " -- every Solution MUST name a pilot scope",
-                    }.get(posture, "")
-                    lines.append(f"- CHANGE-MANAGEMENT POSTURE: {posture}{mandate}")
-            elif category == "data_characteristics":
-                if isinstance(value, dict):
-                    for table_name, note in value.items():
-                        if _text(table_name) and _text(note):
-                            lines.append(f"- DATA CHARACTERISTIC of `{_text(table_name)}`: {_text(note)} -- technique selection MUST respect it")
-                else:
-                    for note in _entries(value):
-                        if _text(note):
-                            lines.append(f"- DATA CHARACTERISTIC: {_text(note)} -- technique selection MUST respect it")
-            elif category == "use_case_kinds":
-                excluded = sorted(self._user_kind_directives(parsed=parsed)[1])
-                if excluded:
-                    lines.append("- EXCLUDED USE CASE KINDS (never propose a use case of these kinds): " + "; ".join(excluded))
-            elif category == "use_case_requests":
-                for request in parse_use_case_requests(value).values():
-                    named = f', the use case named "{request["name"]}"' if request.get("name") else ""
-                    lines.append(f"- REQUESTED USE CASES {request['id']}: {request['ask']} (at least {implement_number_text(request['minimum'])}){named}; "
-                                 f"set user_request to {request['id']} for every use case that serves it")
-            elif category == "naming_rules":
-                if _text(value):
-                    lines.append(f"- NAMING RULE (the user's own words; it replaces Inspire's Name rules): {_text(value)}")
-
-        raw_instructions = _text(getattr(self, "user_generation_instructions", ""))
-        verbatim = raw_instructions if parsed.get("interpretation_status") != "ok" else ""
+        saved = str((parsed.get("per_prompt_instructions") or {}).get(prompt_name, "") or "").strip()
+        if saved.startswith("### "):
+            return with_current_table_scope(saved)
+        raw = str(getattr(self, "user_generation_instructions", "") or "").strip()
+        lines = table_scope_directive_lines()
+        if prompt_name == "COMBINED_VALUE_QUALITY_SCORE_PROMPT":
+            for request in parse_use_case_requests(parsed.get("use_case_requests")).values():
+                lines.append(f"- REQUESTED USE CASES {request['id']}: set user_request to {request['id']} for every use case that serves it")
         feedback_lines = []
         if prompt_name == "REVIEW_USE_CASES_PROMPT":
             feedback_lines = [f"- {item['title']} on `{item['primary_table']}`"
                               for item in list((getattr(self, "feedback_rejected", None) or {}).values())[:50]]
-        lines = lines + table_scope_directive_lines()
-        if not (instruction or lines or verbatim or feedback_lines):
+        if not (raw or lines or feedback_lines):
             return "*(No additional generation instructions provided)*"
-        parts = [header, "", "The following instructions were provided by the user and MUST be followed without exception. Violating any of these instructions is an IMPLEMENTATION FAILURE."]
-        if instruction:
-            parts += ["", instruction]
+        parts = ["### " + USER_INSTRUCTIONS_HEADER]
+        if raw:
+            parts += ["", raw]
         if lines:
-            parts += ["", "**Structured user directives (parsed from the user's Generation Instructions):**"] + lines
+            parts += ["", STRUCTURED_DIRECTIVES_HEADING] + lines
         if feedback_lines:
             parts += ["", "**Use cases the user rejected in earlier runs (from feedback). DROP any use case that is the "
                           "same decision as one of them:**"] + feedback_lines
-        if verbatim:
-            parts += ["", "**User Generation Instructions (verbatim; they could not be parsed, so apply every part that is relevant to this task):**", verbatim]
         return "\n".join(parts)
 
     def _prompt_overhead_chars(self, prompt_name: str, template: str = None) -> int:
@@ -40958,8 +40867,8 @@ class DatabricksInspire:
         return len(USER_DIRECTIVE_SUPREMACY_PREAMBLE) + len(template) + len(instructions)
 
     def _filter_use_cases_by_goal_alignment(self, use_cases: list, stage: str = "goal_alignment") -> list:
-        """Hard filter: keep only use cases the LLM classifies as aligned (YES) with the user's goal.
-        Only triggered when the interpreter extracted has_goal=True; logs the funnel stage either way.
+        """Hard filter: keep only use cases the LLM judges (YES) to follow the user's Generation Instructions, given verbatim.
+        Runs whenever the instructions are not empty (REQ-613); logs the funnel stage either way.
 
         Every UC without a YES/NO verdict (empty answer, unknown verdict, failed or timed-out batch)
         is re-classified in smaller batches with the LLM cache bypassed. A UC still unverified after
@@ -40967,15 +40876,8 @@ class DatabricksInspire:
         aligned. If the LLM rejects every UC, the result is empty.
         """
         n_in = len(use_cases or [])
-        parsed = getattr(self, "parsed_generation_instructions", {}) or {}
-        goal = parsed.get("goal_setting", {})
-        if not (isinstance(goal, dict) and goal.get("has_goal")):
-            self._log_funnel_stage(stage, n_in, n_in)
-            return use_cases
-
-        goal_desc = goal.get("goal_description", "") or ""
-        if not goal_desc.strip():
-            self.logger.warning("has_goal is True but goal_description is empty - skipping goal filter")
+        goal_desc = str(getattr(self, "user_generation_instructions", "") or "").strip()
+        if not goal_desc:
             self._log_funnel_stage(stage, n_in, n_in)
             return use_cases
 
@@ -40999,7 +40901,7 @@ class DatabricksInspire:
             return f"| {_id} | {_name} | {_desc} |\n"
 
         context_limit = get_max_context_chars("English", "GOAL_ALIGNMENT_FILTER_PROMPT")
-        base_prompt_size = self._prompt_overhead_chars("GOAL_ALIGNMENT_FILTER_PROMPT") + len(goal_desc) + 500
+        base_prompt_size = self._prompt_overhead_chars("GOAL_ALIGNMENT_FILTER_PROMPT") + 500
         avg_row = max(1, sum(len(_row(uc)) for uc in use_cases) // len(use_cases))
         batch_size = max(1, int((context_limit * 0.85 - base_prompt_size) / avg_row))
 
@@ -41010,7 +40912,8 @@ class DatabricksInspire:
             response_raw = self.ai_agent.run_worker(
                 step_name=f"Goal_Alignment_Filter_{batch_label}",
                 worker_prompt_path="GOAL_ALIGNMENT_FILTER_PROMPT",
-                prompt_vars={"goal_description": goal_desc, "use_cases_table": use_cases_table},
+                prompt_vars={"generation_instructions_section": self._get_generation_instruction_for_prompt("GOAL_ALIGNMENT_FILTER_PROMPT"),
+                             "use_cases_table": use_cases_table},
                 response_schema=None,
                 timeout_override=120,
                 skip_cache=skip_cache
@@ -48254,8 +48157,7 @@ Start your response with the CSV header line: use_case_id,domain
                     unique_use_cases = self._filter_use_cases_by_goal_alignment(unique_use_cases, stage="goal_alignment_post_catchall")
                 else:
                     self.logger.info("[FLAGS] discover_goal_filter_second is off: the second goal filter is skipped")
-                    _goal = (getattr(self, "parsed_generation_instructions", {}) or {}).get("goal_setting", {})
-                    if isinstance(_goal, dict) and _goal.get("has_goal") and str(_goal.get("goal_description") or "").strip():
+                    if str(getattr(self, "user_generation_instructions", "") or "").strip():
                         StepLedger.skip_active(step_ledger_labels("GOAL_ALIGNMENT_FILTER_PROMPT")[0], "goal_alignment_post_catchall")
                 if len(unique_use_cases) < _pre_2nd_goal:
                     self.logger.info(f"🎯 Goal filter (2nd pass) removed {inspire_plural(_pre_2nd_goal - len(unique_use_cases), 'additional use case')}")
@@ -48444,15 +48346,16 @@ Start your response with the CSV header line: use_case_id,domain
             try:
                 ensure_scope_statements(final_consolidated_use_cases, lambda uc: self._genie_involved_tables(uc))
                 strategy_rule = strategy_name_rule(getattr(self, "strategy_tree", None))
+                instructions = self._get_generation_instruction_for_prompt("DATA_FILTER_LABEL_RENAME_PROMPT")
                 label_stats = ensure_data_filter_labels(
                     final_consolidated_use_cases, lambda uc: self._genie_involved_tables(uc), DATA_FILTER_LABEL["text"], INSPIRE_TABLE_SCOPES,
                     reask=lambda misses: reask_data_filter_names(self.ai_agent.run_worker, misses, DATA_FILTER_LABEL["text"],
-                                                                 strategy_rule=strategy_rule))
+                                                                 strategy_rule=strategy_rule, instructions=instructions))
                 label_carrying_before = label_carrying_ids(final_consolidated_use_cases, DATA_FILTER_LABEL["text"])
                 name_length_stats = ensure_name_lengths(
                     final_consolidated_use_cases,
                     reask=lambda misses: reask_data_filter_names(self.ai_agent.run_worker, misses, DATA_FILTER_LABEL["text"], strategy_rule=strategy_rule,
-                                                                 step_name=NAME_LENGTH_REASK_STEP))
+                                                                 step_name=NAME_LENGTH_REASK_STEP, instructions=instructions))
                 label_stats = count_label_in_final_names(label_stats, final_consolidated_use_cases, DATA_FILTER_LABEL["text"],
                                                                           label_carrying_before)
                 log_name_fix_lines(self.logger, label_stats, DATA_FILTER_LABEL["text"], name_length_stats)
