@@ -71,7 +71,7 @@ test('REQ-600: Standard Discovery is the default, AI Enhanced Discovery is a pla
     await page.locator('button[title="main"]').click();
     await page.locator('button[title="s"]').click();
     await page.locator('button[title="orders"]').click();
-    await page.getByRole('button', { name: 'Get Started' }).click();
+    await page.getByRole('button', { name: 'Start run' }).click();
     await page.locator('[data-launch-run-unsaved]').click();
     await until(() => made.launches.length === 1, 'the launch was sent once');
     assert.equal(made.launches[0].params['03_discovery_type'], 'Standard Discovery', 'Standard Discovery is the default');
@@ -91,7 +91,7 @@ test('picking AI Enhanced Discovery launches with it', async () => {
     await page.locator('button[title="main"]').click();
     await page.locator('button[title="s"]').click();
     await page.locator('button[title="orders"]').click();
-    await page.getByRole('button', { name: 'Get Started' }).click();
+    await page.getByRole('button', { name: 'Start run' }).click();
     await page.locator('[data-launch-run-unsaved]').click();
     await until(() => made.launches.length === 1, 'the launch was sent once');
     assert.equal(made.launches[0].params['03_discovery_type'], 'AI Enhanced Discovery');

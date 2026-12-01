@@ -193,7 +193,7 @@ test('T-606-06: Review & start shows the four cards with Edit, the runs list, a 
       await more.getByRole('button', { name: 'Goals', exact: true }).waitFor();
       await more.getByRole('button', { name: 'Settings', exact: true }).click();
       await more.locator('[data-wiz-more-settings]').click(); // LaunchPage's own inner toggle (lane ux_2 file) still sits above Data Management
-      await more.getByRole('button', { name: /Data Management \(optional\)/ }).waitFor({ timeout: 15000 });
+      await more.getByRole('button', { name: /Focus on part of your data/ }).waitFor({ timeout: 15000 });
       assert.equal((await primary(dialog).innerText()).trim(), 'Start 2 runs');
       await review.locator('[data-run-row] input[type=checkbox]').first().uncheck();
       assert.equal((await primary(dialog).innerText()).trim(), 'Start 1 run');

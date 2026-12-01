@@ -17,7 +17,7 @@ const DOC_OPTIONS = ['PDF Catalog', 'Presentation', 'Excel'];
 const offered = (page, name) => page.getByRole('button', { name: new RegExp(`^${name}`) }).count();
 const launchOf = async (page, made) => {
   await idle(page);
-  await page.getByRole('button', { name: 'Get Started' }).click();
+  await page.getByRole('button', { name: 'Start run' }).click();
   await page.locator('[data-launch-run-unsaved]').click();
   await until(() => made.launches.length === 1, 'the launch was sent once');
   return made.launches[0].params;

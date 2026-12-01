@@ -28,7 +28,7 @@ test('Data Management holds Relationships then Data filter, and no Data Filters 
     await page.locator('button[title="orders"]').click();
     await idle(page);
     await page.getByRole('button', { name: /Advanced Settings/ }).click();
-    await page.getByRole('button', { name: /Data Management \(optional\)/ }).click();
+    await page.getByRole('button', { name: /Focus on part of your data/ }).click(); await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2: by hand shows the column search
     await page.locator('[data-data-management]').waitFor({ timeout: 15000 });
     const headings = await page.locator('[data-data-management] h3').allInnerTexts();
     assert.deepEqual(headings, ['Relationships', 'Data filter']);
@@ -68,7 +68,7 @@ test('a 550-table pick with 8 metric views: one line names the metric views, its
     await page.locator('button[title="s"]').click();
     await idle(page);
     await page.getByRole('button', { name: /Advanced Settings/ }).click();
-    await page.getByRole('button', { name: /Data Management \(optional\)/ }).click();
+    await page.getByRole('button', { name: /Focus on part of your data/ }).click(); await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2: by hand shows the column search
     const line = page.locator('[data-metric-views-left-out]');
     await line.waitFor({ timeout: 15000 });
     assert.equal(await page.locator('[data-metric-views-left-out] p').innerText(),
@@ -96,7 +96,7 @@ test('the Relationships lists offer only tables: no metric view is in the Source
     await page.locator('button[title="s"]').click();
     await idle(page);
     await page.getByRole('button', { name: /Advanced Settings/ }).click();
-    await page.getByRole('button', { name: /Data Management \(optional\)/ }).click();
+    await page.getByRole('button', { name: /Focus on part of your data/ }).click(); await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2: by hand shows the column search
     await page.locator('[data-data-management] [data-metric-views-left-out]').waitFor({ timeout: 15000 });
     const names = await page.locator('[data-list="source"] button').allInnerTexts();
     assert.equal(names.length, 550, 'every real table is listed, with its filter box for a long list');
@@ -123,7 +123,7 @@ test('the column search shows one progress line while reading, then the answer r
     await page.locator('button[title="orders"]').click();
     await idle(page);
     await page.getByRole('button', { name: /Advanced Settings/ }).click();
-    await page.getByRole('button', { name: /Data Management \(optional\)/ }).click();
+    await page.getByRole('button', { name: /Focus on part of your data/ }).click(); await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2: by hand shows the column search
     await page.locator('[data-data-management]').waitFor({ timeout: 15000 });
     await page.getByRole('searchbox', { name: 'Search column names' }).fill('brand');
     const progress = page.locator('[data-search-loading]');

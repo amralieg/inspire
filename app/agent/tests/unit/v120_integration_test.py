@@ -195,7 +195,7 @@ def test_r2_call_ai_query_prefixes_the_preamble_exactly_once(agent_ns):
     agent._call_ai_query("Rename this placeholder domain.", "Inline")
     agent._call_ai_query(pre + "Already carries the preamble.", "InlinePrefixed")
     agent.run_worker(step_name="t", worker_prompt_path="GOAL_ALIGNMENT_FILTER_PROMPT",
-                     prompt_vars={"goal_description": "g", "use_cases_table": "| ID |"}, response_schema=None)
+                     prompt_vars={"generation_instructions_section": "g", "use_cases_table": "| ID |"}, response_schema=None)
     assert [name for name, _ in agent.sent] == ["Inline", "InlinePrefixed", "GOAL_ALIGNMENT_FILTER_PROMPT"]
     for name, prompt in agent.sent:
         assert prompt.startswith(pre) and prompt.count(pre) == 1, name
@@ -512,13 +512,14 @@ def test_r9_every_prompt_size_estimate_counts_the_preamble_and_instructions(agen
     assert "self._generation_prompt_base_size(" in run_pipeline_source(), "run + _run_core"
     assert "self._generation_prompt_base_size(" in ast.unparse(method_node("DatabricksInspire", "_process_batch_with_retry"))
     obj = _inspire(agent_ns, ai_agent=types.SimpleNamespace(prompt_templates=dict(agent_ns["PROMPT_TEMPLATES"])),
-                   parsed_generation_instructions={"per_prompt_instructions": {"DOMAIN_FINDER_PROMPT": "Z" * 3000},
-                                                   "interpretation_status": "ok"})
+                   parsed_generation_instructions={"interpretation_status": "ok"},
+                   user_generation_instructions="Z" * 3000)  # REQ-613 H1': the verbatim text, not a per-prompt paraphrase
     template = agent_ns["PROMPT_TEMPLATES"]["DOMAIN_FINDER_PROMPT"]
     overhead = obj._prompt_overhead_chars("DOMAIN_FINDER_PROMPT")
     assert overhead >= len(agent_ns["USER_DIRECTIVE_SUPREMACY_PREAMBLE"]) + len(template) + 3000
     assert obj._prompt_overhead_chars("GOAL_ALIGNMENT_FILTER_PROMPT") == (
-        len(agent_ns["USER_DIRECTIVE_SUPREMACY_PREAMBLE"]) + len(agent_ns["PROMPT_TEMPLATES"]["GOAL_ALIGNMENT_FILTER_PROMPT"]))
+        len(agent_ns["USER_DIRECTIVE_SUPREMACY_PREAMBLE"]) + len(agent_ns["PROMPT_TEMPLATES"]["GOAL_ALIGNMENT_FILTER_PROMPT"])
+        + len(obj._get_generation_instruction_for_prompt("GOAL_ALIGNMENT_FILTER_PROMPT")))  # REQ-613: the goal prompt carries the section
 
 
 def test_r10_table_filter_uses_only_the_shared_instruction_renderer():
@@ -548,7 +549,7 @@ def test_r10_filter_prompt_renders_the_user_instructions_once(agent_ns):
     obj._filter_business_tables(details)
     call = agent.calls[0]
     assert call["prompt"].count(raw) == 1
-    assert "IGNORE TABLES matching `tmp_*` (prefix)" in call["prompt"]
+    assert "IGNORE TABLES matching" not in call["prompt"]  # REQ-613 H1': the parse never goes into a prompt
     assert raw not in call["vars"]["additional_context_section"]
     assert call["prompt"].count("Goals are not exclusions") == 1
     assert obj.table_classification_status["main.ops.tmp_scratch"] == "user_ignored"
@@ -716,9 +717,9 @@ def test_r13_d1_12_best_of_best_receives_its_rendered_generation_instructions(ag
                             "bob_justification_short": "ok"} for i in ids])
 
     agent = _ScoringAgent(respond)
-    parsed = {"per_prompt_instructions": {"BEST_OF_BEST_SCORING_PROMPT": "Never lower goal-aligned use cases on D12."},
-              "interpretation_status": "ok"}
-    obj = _inspire(agent_ns, ai_agent=agent, parsed_generation_instructions=parsed, storage_manager=_BobStorage())
+    parsed = {"interpretation_status": "ok"}
+    obj = _inspire(agent_ns, ai_agent=agent, parsed_generation_instructions=parsed, storage_manager=_BobStorage(),
+                   user_generation_instructions="Never lower goal-aligned use cases on D12.")  # REQ-613 H1': verbatim
     obj._score_best_of_best([_uc("U1")], [("c", "s", "orders", "amount", "decimal", "")], business_context="B")
     bob = [c for c in agent.calls if c["path"] == "BEST_OF_BEST_SCORING_PROMPT"]
     assert bob and "Never lower goal-aligned use cases on D12." in bob[0]["vars"]["generation_instructions_section"]

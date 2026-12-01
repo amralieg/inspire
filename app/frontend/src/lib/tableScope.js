@@ -127,17 +127,11 @@ function sentTableScopes(scopes, pickedTables = []) {
   return out;
 }
 
-// The one rule for the use case label: it names the Row Groups of the picked tables, so it is available only when a picked
-// table has a Row Group. The label box is disabled without one, and the serialiser writes the label only with one.
-export function labelAvailable(scopes, pickedTables = []) {
-  return Object.values(sentTableScopes(scopes, pickedTables)).some((entry) => entry.rows.some(isGroupRow));
-}
-
 // The table scope object a launch sends (as text, below); Review reads this object, so the browser never parses it back (RC6-DIS-01).
 export function tableScopeObject(scopes, pickedTables = [], label = '') {
   const out = sentTableScopes(scopes, pickedTables);
   const labelText = text(label);
-  if (labelText && labelAvailable(scopes, pickedTables)) out[USE_CASE_LABEL_KEY] = labelText;
+  if (labelText) out[USE_CASE_LABEL_KEY] = labelText; // REQ-612 G9': the label is independent of any filter
   return out;
 }
 export function serializeTableScopes(scopes, pickedTables = [], label = '') {
@@ -152,14 +146,14 @@ export function launchTableScopeText(scopes, picks = {}, label = '') {
 }
 export const launchTableScope = (scopes, picks = {}, label = '') => tableScopeObject(scopes, pickedTableNames(scopes, picks), label);
 
-// The values the label is prefilled from: the values of the "is" and "is one of" row filters on the picked tables.
+// The values the label is prefilled from: the values of the "is" and "is one of" row filters (typed or picked groups) on the picked tables.
 export function filterValuesOf(scopes, pickedTables = []) {
   const picked = new Set(pickedTables.map(scopeKeyOf));
   const values = [];
   for (const [table, entry] of Object.entries(scopes || {})) {
     if (!picked.has(scopeKeyOf(table))) continue;
     for (const row of normalizeTableScope(entry).rows) {
-      if (isGroupRow(row)) values.push(...row.values.filter(Boolean));
+      if (row.op === '=' || row.op === 'in') values.push(...row.values.filter(Boolean));
     }
   }
   return [...new Set(values)];

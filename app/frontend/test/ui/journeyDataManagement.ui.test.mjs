@@ -36,10 +36,11 @@ async function pick(page, tables = ['orders', 'customers']) {
 }
 
 async function openSection(page) {
-  for (const name of [/Advanced Settings/, /Data Management \(optional\)/]) {
+  for (const name of [/Advanced Settings/, /Focus on part of your data/]) {
     const toggle = page.getByRole('button', { name });
     if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
   }
+  await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2
   await page.locator('[data-data-management]').waitFor({ timeout: 15000 });
 }
 
@@ -63,9 +64,10 @@ test('Data Management opens and closes, keeps its two sections in order, and sta
   try {
     await pick(page);
     await page.getByRole('button', { name: /Advanced Settings/ }).click();
-    const toggle = page.getByRole('button', { name: /Data Management \(optional\)/ });
+    const toggle = page.getByRole('button', { name: /Focus on part of your data/ });
     assert.equal(await toggle.getAttribute('aria-expanded'), 'false', 'starts closed so the default page is unchanged');
     await toggle.click();
+    await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2
     assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
     assert.deepEqual(await page.locator('[data-data-management] h3').allInnerTexts(), ['Relationships', 'Data filter']);
     assert.match(await page.locator('[data-links-empty]').innerText(), /No links yet/);
@@ -96,7 +98,7 @@ test('link journey: link two tables, the launch carries it, a reload keeps it, R
     await page.locator(`[data-relationship="${LINK}"]`).waitFor({ timeout: 15000 });
     await page.getByRole('button', { name: `Remove relationship ${LINK}` }).click();
     assert.match(await page.locator('[data-links-empty]').innerText(), /No links yet/);
-    await page.getByRole('button', { name: 'Get Started' }).click();
+    await page.getByRole('button', { name: 'Start run' }).click();
     await page.getByRole('button', { name: 'Run without saving' }).click();
     await until(() => made.launches.length === 1, 'the launch was sent once');
     assert.ok(!made.launches[0].params['18_table_relationships'], 'a removed link is not sent');
@@ -114,7 +116,7 @@ test('link journey: the launch carries the link that was made', async () => {
     await openSection(page);
     await linkAmount(page);
     await page.locator(`[data-relationship="${LINK}"]`).waitFor({ timeout: 5000 });
-    await page.getByRole('button', { name: 'Get Started' }).click();
+    await page.getByRole('button', { name: 'Start run' }).click();
     await page.getByRole('button', { name: 'Run without saving' }).click();
     await until(() => made.launches.length === 1, 'the launch was sent once');
     const sent = made.launches[0].params['18_table_relationships'];

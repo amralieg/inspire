@@ -39,7 +39,7 @@ async function openRelationships(page, extra = []) {
   for (const table of extra) await page.locator(`button[title="${table}"]`).click();
   await idle(page);
   await page.getByRole('button', { name: /Advanced Settings/ }).click();
-  await page.getByRole('button', { name: /Data Management \(optional\)/ }).click();
+  await page.getByRole('button', { name: /Focus on part of your data/ }).click(); await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2: by hand shows the column search
   await page.locator('[data-relationships]').waitFor({ timeout: 15000 });
 }
 
@@ -188,7 +188,7 @@ test('a wide 550-table pick: the Link dialog says how many tables have their col
     await page.locator('button[title="s"]').click();
     await idle(page);
     await page.getByRole('button', { name: /Advanced Settings/ }).click();
-    await page.getByRole('button', { name: /Data Management \(optional\)/ }).click();
+    await page.getByRole('button', { name: /Focus on part of your data/ }).click(); await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2: by hand shows the column search
     await source(page, 't001').click();
     await target(page, 't002').click();
     await page.getByRole('button', { name: 'Link', exact: true }).click();
@@ -230,7 +230,7 @@ test('REQ-382: long names truncate, Source and Target stay equal and inside the 
     await page.locator('button[title="t"]').click();
     await idle(page);
     await page.getByRole('button', { name: /Advanced Settings/ }).click();
-    await page.getByRole('button', { name: /Data Management \(optional\)/ }).click();
+    await page.getByRole('button', { name: /Focus on part of your data/ }).click(); await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2: by hand shows the column search
     await page.locator('[data-relationships]').waitFor({ timeout: 15000 });
     assert.equal(await source(page, LONG).getAttribute('title'), `main.s.${LONG}`, 'the full name is on hover');
     assert.equal(await source(page, 's.orders').count(), 1, 'a shared name shows its schema in the Source list');

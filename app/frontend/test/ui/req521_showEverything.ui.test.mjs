@@ -136,7 +136,7 @@ test('REQ-521: schemas and tables can be requested together; a refused one stays
     assert.equal(await requestBox(page, 'main.s.salaries').isChecked(), true, 'a refused object stays picked so it can be sent again');
     assert.equal(await requestBox(page, 'main.secret').isChecked(), false);
     await idle(page);
-    await page.getByRole('button', { name: 'Get Started' }).click();
+    await page.getByRole('button', { name: 'Start run' }).click();
     await page.locator('[data-launch-run-unsaved]').click();
     await until(() => made.launches.length === 1, 'the launch was sent once');
     assert.equal(made.launches[0].params['01_uc_metadata'], 'main.s.orders', 'only the readable pick is a run source');
@@ -172,7 +172,7 @@ test('REQ-521 must-keep: with the box unticked, a readable table is picked and r
     await idle(page);
     assert.equal(await page.getByRole('checkbox', { name: /^Request access to / }).count(), 0, 'no request box for readable objects');
     assert.equal(await page.getByRole('button', { name: REQUEST, exact: true }).count(), 0);
-    await page.getByRole('button', { name: 'Get Started' }).click();
+    await page.getByRole('button', { name: 'Start run' }).click();
     await page.locator('[data-launch-run-unsaved]').click();
     await until(() => made.launches.length === 1, 'the launch was sent once');
     assert.equal(made.launches[0].params['01_uc_metadata'], 'main.s.orders');

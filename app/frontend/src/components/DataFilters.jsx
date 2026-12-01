@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { PlainMessage } from './TechnicalDetails';
-import { groupLabelOf } from '../lib/implementWizard';
 import { raisePermissions } from '../lib/permissionBus';
 import { METRIC_VIEW_REFUSAL } from '../lib/pickProblem';
 import { leftOutLine } from '../lib/tableUsability';
 import {
-  SCOPE_OPS, columnKindOf, filterValuesOf, isGroupRow, labelAvailable, normalizeTableScope, scopeKeyOf, scopeOpOf, scopeProblems, tableScopeOf,
+  SCOPE_OPS, columnKindOf, isGroupRow, normalizeTableScope, scopeKeyOf, scopeOpOf, scopeProblems, tableScopeOf,
 } from '../lib/tableScope';
 import BusyNote from './BusyNote';
 
@@ -218,33 +217,6 @@ function RowGroups({ column, picked, loaded, onLoad, onPick }) {
   );
 }
 
-function UseCaseLabel({ scopes, tables, label, onLabel }) {
-  const available = labelAvailable(scopes, tables);
-  const prefill = groupLabelOf(filterValuesOf(scopes, tables));
-  const shown = label.text == null ? prefill : label.text;
-  return (
-    <div data-use-case-label className="rounded-xl border border-border p-3 space-y-2">
-      <label className="flex items-center gap-2 font-semibold text-text-primary">
-        <input type="checkbox" data-use-case-label-on checked={label.on && available} disabled={!available}
-          onChange={(e) => onLabel({ ...label, on: e.target.checked })} />
-        Use case labeling enhanced using filters
-      </label>
-      <input dir="auto" type="text" aria-label="Use case label" data-use-case-label-text value={shown} disabled={!label.on || !available}
-        placeholder={!available ? 'Add a row group to fill in the label' : label.on ? 'Pick row groups, then the label fills in here' : 'Tick the box above to use a label'}
-        onChange={(e) => onLabel({ ...label, text: e.target.value })}
-        className={`${FIELD} h-9 w-full disabled:opacity-50`} />
-      {label.text != null && label.on && available && (
-        <button type="button" className={BUTTON} onClick={() => onLabel({ ...label, text: null })}>Use the group values</button>
-      )}
-      {!available && <p data-use-case-label-reason className="text-text-secondary">Add a row group above to label your use cases.</p>}
-      <p className="text-text-tertiary">
-        Inspire puts this label in the name of every use case that reads a filtered table, for example
-        &quot;Improve Contoso customer experience using segmentation&quot;.
-      </p>
-    </div>
-  );
-}
-
 // One matching column in one table (REQ-384, REQ-385): one dotted name, catalog.schema.table.column with the column highlighted, then its type
 // in small text, then the Read box, the filter on it (if any), Row filter, and Load groups (categorical columns only). The <..> part
 // (catalog.schema) expands in place for this row when `collapsed`. `applyAll` is the Apply to all action, set on the first row of a
@@ -294,7 +266,7 @@ function HitRow({ hit, term, rows, read, onRead, valuesOf, loadValues, groupOf, 
   );
 }
 
-export default function DataFilters({ scope, scopes, tables, listing, onScopes, label, onLabel, apiFetch, warehouseId, onProblems, onMetricViews }) {
+export default function DataFilters({ scope, scopes, tables, listing, onScopes, apiFetch, warehouseId, onProblems, onMetricViews }) {
   const [query, setQuery] = useState('');
   const [columnsOf, setColumnsOf] = useState({});
   const [valuesOf, setValuesOf] = useState({});
@@ -464,11 +436,8 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
     return list;
   };
   const problems = tables.map(problemsOf).flat();
-  const labelProblem = label.on && labelAvailable(scopes, tables) && !(label.text ?? groupLabelOf(filterValuesOf(scopes, tables))).trim()
-    ? ['Use case labeling is ticked but the label is empty: type the label or untick the box.'] : [];
-  const allProblems = [...problems, ...labelProblem];
-  const allKey = allProblems.join('\n');
-  useEffect(() => { if (onProblems) onProblems(allProblems); }, [allKey, onProblems]); // eslint-disable-line react-hooks/exhaustive-deps
+  const allKey = problems.join('\n');
+  useEffect(() => { if (onProblems) onProblems(problems); }, [allKey, onProblems]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Every change to one or more tables' filters is one write. The write is a functional update: it is applied to the scopes as they are
   // when it lands, so a change made while a column read was in flight is kept (REQ-370).
@@ -693,7 +662,6 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
           </div>
         </>
       )}
-      {tables.length > 0 && <UseCaseLabel scopes={scopes} tables={tables} label={label} onLabel={onLabel} />}
     </div>
   );
 }

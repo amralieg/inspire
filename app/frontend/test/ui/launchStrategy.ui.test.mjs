@@ -49,7 +49,7 @@ test('the Strategy (optional) section renames a level, imports a pasted list thr
     await section.getByRole('button', { name: 'Use this' }).click();
     assert.equal(await section.getByTestId('strategy-paste').count(), 0);
     await pickData(page);
-    await page.getByRole('button', { name: 'Get Started' }).click();
+    await page.getByRole('button', { name: 'Start run' }).click();
     await page.locator('[data-launch-run-unsaved]').click();
     await until(() => made.launches.length === 1, 'the launch was sent once');
     const sent = JSON.parse(made.launches[0].params['10_strategic_context']);
@@ -75,7 +75,7 @@ test('with the strategy left alone the launch sends no strategy, and a level nam
     await quiet.page.locator('button[title="main"]').waitFor({ timeout: 20000 });
     assert.equal(await quiet.page.getByTestId('launch-strategy').count(), 0, 'the strategy sits closed inside Advanced Settings');
     await pickData(quiet.page);
-    await quiet.page.getByRole('button', { name: 'Get Started' }).click();
+    await quiet.page.getByRole('button', { name: 'Start run' }).click();
     await quiet.page.locator('[data-launch-run-unsaved]').click();
     await until(() => quiet.made.launches.length === 1, 'the launch was sent once');
     assert.equal(quiet.made.launches[0].params['10_strategic_context'], '', 'no strategy is invented (must-exclude)');
@@ -90,7 +90,7 @@ test('with the strategy left alone the launch sends no strategy, and a level nam
     await section.getByLabel('Paste your strategy').fill('Customer\n  Win loyalty');
     await section.getByRole('button', { name: 'Use this' }).click();
     await pickData(page);
-    const start = page.getByRole('button', { name: 'Get Started' });
+    const start = page.getByRole('button', { name: 'Start run' });
     await until(async () => !(await start.isDisabled()), 'Get Started opens with a clean strategy');
     await section.getByLabel('Level 2 name').fill('pillar');
     assert.match(await section.innerText(), /The level name "pillar" is used twice/);
