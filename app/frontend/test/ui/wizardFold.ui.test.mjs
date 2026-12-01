@@ -19,13 +19,11 @@ test('steps fold one at a time: the first section opens, Next folds it and opens
     await page.setViewportSize({ width: 1440, height: 900 });
     await goToStep(page, 'Who uses the App');
     assert.equal(await folded(page, 'Who sees which rows'), 0, 'the first section is open');
-    assert.equal(await folded(page, 'What people can do'), 1, 'the later sections are folded');
+    // implement#2 A1: What people can do is its own step, not a section of this one.
+
     assert.equal(await folded(page, APP_STORAGE_LABEL), 1);
     await next(page);
     assert.equal(await folded(page, 'Who sees which rows'), 1, 'Next folds the section it ends');
-    assert.equal(await folded(page, 'What people can do'), 0, 'Next opens the following section');
-    await next(page);
-    assert.equal(await folded(page, 'What people can do'), 1);
     assert.equal(await folded(page, 'How people start in the App'), 0, 'the App experience screen opens after features (REQ-328, D-EXP)');
     await next(page);
     assert.equal(await folded(page, 'How people start in the App'), 1);

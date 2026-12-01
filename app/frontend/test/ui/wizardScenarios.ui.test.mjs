@@ -155,7 +155,7 @@ const COMBOS = [
   // REQ-514: the App is always built, so the two App-off combinations are gone; the extras are the only choices left on What to deliver.
   ['alert-dashboard', { 'What to deliver': both(check(/^Dashboard/), check(/^Alert/)) }],
   ['per-user', { 'Who uses the App and storage': radio(/^Sensitive data/) }],
-  ['per-user-edit', { 'Who uses the App and storage': both(radio(/^Sensitive data/), inFold('What people can do', check(/^Let people edit data/))) }],
+  ['per-user-edit', { 'Who uses the App and storage': both(radio(/^Sensitive data/), async (page) => { await goToStep(page, 'App features'); await check(/^Let people edit data/)(page); }) }],
   ['one-app-per-use-case', { 'Where it lives': radio(/^One App per use case/) }],
   ['inside-inspire', { 'Where it lives': radio(/^Inside Inspire/) }],
   ['schedule-off-holdout-off', { 'First run': freshPress('Run once now'), Measure: impactUncheck(/^Hold back/) }],

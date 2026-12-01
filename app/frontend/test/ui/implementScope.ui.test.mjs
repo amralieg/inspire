@@ -52,7 +52,7 @@ test('a first build asks Data groups on their own step with the reason and the c
   try {
     await toStep(page, 'Data groups');
     // REQ-457: How to build is step 1 and Measure is no longer a step, so the step lists and numbers changed.
-    assert.deepEqual(await stepBar(page), ['1. How to build', '2. What to deliver', '3. Data & results', '4. Data groups', '5. First run', '6. Where it lives', '7. Review & build']);
+    assert.deepEqual(await stepBar(page), ['1. How to build', '2. What to deliver', '3. Data & results', '4. Data groups', '5. First run', '6. What people can do', '7. Where it lives', '8. Review & build']);
     await page.setViewportSize({ width: 1440, height: 900 });
     assert.deepEqual(await page.locator('[data-wizard-header] ol').evaluate((ol) => ({ overflow: ol.scrollWidth > ol.clientWidth + 1,
       rows: new Set([...ol.children].map((li) => Math.round(li.getBoundingClientRect().top))).size })), { overflow: false, rows: 1 },
@@ -219,7 +219,7 @@ test('Next on Data waits for a slow read and then opens the Data groups step wit
     await page.getByRole('button', { name: /Reading the table/ }).waitFor({ state: 'detached', timeout: 30000 });
     await onStep(page, 'Data groups');
     assert.equal(await page.locator('[aria-current="step"]').innerText(), '4. Data groups', 'Next lands on the Data groups step once the table is read');
-    assert.deepEqual(await stepBar(page), ['1. How to build', '2. What to deliver', '3. Data & results', '4. Data groups', '5. First run', '6. Where it lives', '7. Review & build']);
+    assert.deepEqual(await stepBar(page), ['1. How to build', '2. What to deliver', '3. Data & results', '4. Data groups', '5. First run', '6. What people can do', '7. Where it lives', '8. Review & build']);
     assert.deepEqual(await checkedChoice(page, 'data-grouping-choice'), ['region, country']);
     await goToStep(page, 'First run');
     await page.locator('[data-first-run-choice="all"] input').check();
@@ -408,7 +408,7 @@ test('a technique Data groups do not apply to asks only for the first run, and a
   const { page } = ui;
   try {
     await toStep(page, 'First run');
-    assert.deepEqual(await stepBar(page), ['1. How to build', '2. What to deliver', '3. Data & results', '4. First run', '5. Where it lives', '6. Review & build'], 'no Data groups step when groups do not apply (must-exclude)');
+    assert.deepEqual(await stepBar(page), ['1. How to build', '2. What to deliver', '3. Data & results', '4. First run', '5. What people can do', '6. Where it lives', '7. Review & build'], 'no Data groups step when groups do not apply (must-exclude)');
     assert.equal(await page.locator('[data-first-run-held]').textContent(), 'main.sales.orders holds 800 records, so the First run covers all of it.');
     assert.deepEqual(await checkedChoice(page, 'data-first-run-choice'), ['records'], 'a profile that still says all is never the default');
     assert.equal(await page.locator('[data-first-run-covers]').textContent(), 'The First run covers all 800 records of main.sales.orders, since it holds no more than 1,000 records.');

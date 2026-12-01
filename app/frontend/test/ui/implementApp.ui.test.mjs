@@ -64,19 +64,19 @@ test('the App starts on with its Genie Agent on and the alert off, a policied so
     assert.equal(await access.getByRole('checkbox').count(), 0, 'what people can do is on its own step');
     await internal.check();
     await goToStep(page, 'Who uses the App and storage');
-    await openFolded(page, 'What people can do');
+    await goToStep(page, 'App features');
     assert.equal(await page.getByRole('region', { name: 'App features' }).getByRole('checkbox', { name: /^Send alerts/ }).isChecked(), false,
       'the default App sends no alerts until ticked');
     await goToStep(page, 'App access');
     await internal.check();
     await goToStep(page, 'Who uses the App and storage');
-    await openFolded(page, 'What people can do');
+    await goToStep(page, 'App features');
     const features = page.getByRole('region', { name: 'App features' });
-    assert.deepEqual(await features.getByRole('checkbox').evaluateAll((boxes) => boxes.map((b) => [b.closest('label').querySelector('span span').textContent, b.checked])),
+    assert.deepEqual(await features.getByRole('checkbox').evaluateAll((boxes) => boxes.map((b) => [b.querySelector('span.font-bold').textContent, b.getAttribute('aria-checked') === 'true'])),
       [['Let people edit data', false], ['Record decisions', true], ['Send alerts', false]], 'record decisions start on, the other options off, and none is a download');
-    await features.locator('label', { hasText: 'Record decisions' })
+    await features.getByRole('checkbox', { name: /^Record decisions/ })
       .getByText('They own, track and dismiss each flagged record (the action tracker).', { exact: false }).waitFor();
-    assert.equal(await features.locator('label', { hasText: 'Let people edit data' }).getByText('action tracker', { exact: false }).count(), 0);
+    assert.equal(await features.getByRole('checkbox', { name: /^Let people edit data/ }).getByText('action tracker', { exact: false }).count(), 0);
     await features.locator('summary', { hasText: 'What every App offers' }).click();
     const offers = features.getByRole('note', { name: 'What every App offers' });
     await offers.getByText('Refresh now: only the owners of this use case can run it now, the person who asks for this version and the App owners it names. '
@@ -87,7 +87,7 @@ test('the App starts on with its Genie Agent on and the alert off, a policied so
     await openFolded(page, 'Who sees which rows');
     await perUser.check();
     await goToStep(page, 'Who uses the App and storage');
-    await openFolded(page, 'What people can do');
+    await goToStep(page, 'App features');
     assert.equal(await features.getByRole('checkbox', { name: /^Record decisions/ }).isChecked(), true, 'per-user keeps record decisions');
     assert.equal(await features.getByRole('checkbox', { name: /^Send alerts/ }).count(), 0, 'per-user hides alerts');
     await features.locator('details').evaluate((d) => { d.open = true; });
@@ -299,7 +299,7 @@ test('App look has Style, Palette, Layout and Charts tabs over a sample page, Ap
     await shown({ 'app-sample': 'genie' });
 
     await goToStep(page, 'Who uses the App and storage');
-    await openFolded(page, 'What people can do');
+    await goToStep(page, 'App features');
     const features = page.getByRole('region', { name: 'App features' });
     await features.getByRole('checkbox', { name: /^Record decisions/ }).check();
     await features.getByRole('checkbox', { name: /^Send alerts/ }).check();
@@ -340,7 +340,7 @@ async function withEveryAppLookOption(check) {
     await toSharedAccess(page);
     await goToStep(page, 'Who uses the App and storage');
     await goToStep(page, 'Who uses the App and storage');
-    await openFolded(page, 'What people can do');
+    await goToStep(page, 'App features');
     const features = page.getByRole('region', { name: 'App features' });
     await features.getByRole('checkbox', { name: /^Record decisions/ }).check();
     await features.getByRole('checkbox', { name: /^Send alerts/ }).check();
@@ -823,6 +823,7 @@ test('the App is picked on Deliver under the App tile: it lists the Apps Inspire
     // REQ-001/REQ-265 (D-WHERE): the Apps list is the detail of the join card; it shows once that card is picked.
     await perUserUse(page);
     await goToStep(page, 'App placement');
+    await openFolded(page, 'Where it lives');
     await placeStep(page).getByRole('radio', { name: /^Add to an existing App/ }).check();
     await placeStep(page).locator('[data-app-target]').first().waitFor();
     assert.deepEqual([await targetRadio(page, 'ops-desk').isChecked(), await targetRadio(page, 'ops-desk').isDisabled()], [false, true],
@@ -1146,7 +1147,6 @@ test('every wizard step but the App steps, Deliver with the App and where it goe
     await measure(page, '5-app-pages');
     await readable('app pages');
     await goToStep(page, 'App features');
-    await openFolded(page, 'What people can do');
     await page.getByRole('region', { name: 'App features' }).getByRole('checkbox', { name: /^Let people edit data/ }).check();
     await goToStep(page, 'Where it lives');
     await openFolded(page, 'App look');
@@ -1184,13 +1184,13 @@ test('Send alerts is a build setting of a shared App: off until ticked, then sen
     await toDelivery(page);
     await toSharedAccess(page);
     await goToStep(page, 'Who uses the App and storage');
-    await openFolded(page, 'What people can do');
+    await goToStep(page, 'App features');
     const features = page.getByRole('region', { name: 'App features' });
     const alerts = features.getByRole('checkbox', { name: /^Send alerts/ });
     assert.equal(await alerts.isChecked(), false, 'alerts start off');
-    await features.locator('label', { hasText: 'Send alerts' })
+    await features.getByRole('checkbox', { name: /^Send alerts/ })
       .getByText('People set up email alerts on what the App shows, each on its own schedule, sent only to people in this workspace.', { exact: false }).waitFor();
-    assert.doesNotMatch(await features.locator('label', { hasText: 'Send alerts' }).textContent(), /\u2014|\u2013/);
+    assert.doesNotMatch(await features.getByRole('checkbox', { name: /^Send alerts/ }).textContent(), /\u2014|\u2013/);
     await alerts.check();
     await startWhenReady(page);
     assert.equal(submittedSpec(made).outputs.app_options.alerts, true);

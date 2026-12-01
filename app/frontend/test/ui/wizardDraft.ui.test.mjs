@@ -9,7 +9,7 @@ test.after(closeBrowser);
 const ME = { me: { userName: OWNER, displayName: 'Owner' }, policies: POLICIED_SOURCE }; // D-SL-11: the access choice shows for a row-filtered source
 const STATE = { ...ME, useCase: { ...HARNESS_USE_CASE, genie_instruction: GROUPING_INSTRUCTION } };
 // REQ-457: How to build is step 1 and Measure is no longer a step, so the step lists and numbers changed.
-const WITH_APP = ['1. How to build', '2. What to deliver', '3. Data & results', '4. Data groups', '5. First run', '6. Where it lives', '7. Review & build'];
+const WITH_APP = ['1. How to build', '2. What to deliver', '3. Data & results', '4. Data groups', '5. First run', '6. What people can do', '7. Where it lives', '8. Review & build'];
 const drafts = (page) => page.evaluate((prefix) => Object.keys(localStorage).filter((k) => k.startsWith(prefix)), WIZARD_DRAFT_PREFIX);
 const draftNote = (page) => page.locator('[data-wizard-draft]');
 const checked = (page, selector) => page.locator(selector).evaluateAll((all) => all.filter((i) => i.checked).map((i) => i.value));
@@ -42,8 +42,8 @@ const PICKS = {
     },
   },
   'What to deliver': {
-    pick: async (page) => { await page.locator('[data-output="dashboard"] input').setChecked(true); return 'on'; },
-    read: async (page) => [(await page.locator('[data-output="dashboard"] input').isChecked()) ? 'on' : 'off'],
+    pick: async (page) => { await page.locator('[data-output="dashboard"] [data-output-card]').setChecked(true); return 'on'; },
+    read: async (page) => [(await page.locator('[data-output="dashboard"] [data-output-card]').isChecked()) ? 'on' : 'off'],
   },
   // Where it lives holds the App access and the App look now (REQ-002): one pick, both values in order.
   'Where it lives': {

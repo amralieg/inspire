@@ -9,7 +9,7 @@ test.after(closeBrowser);
 
 const ME = { me: { userName: OWNER, displayName: 'Owner' }, policies: POLICIED_SOURCE }; // D-SL-11: the access choice shows for a row-filtered source
 // REQ-457: How to build is step 1 and Measure is no longer a step, so the step lists and numbers changed.
-const WITH_APP = ['1. How to build', '2. What to deliver', '3. Data & results', '4. Data groups', '5. First run', '6. Where it lives', '7. Review & build'];
+const WITH_APP = ['1. How to build', '2. What to deliver', '3. Data & results', '4. Data groups', '5. First run', '6. What people can do', '7. Where it lives', '8. Review & build'];
 const NO_APP = ['1. How to build', '2. What to deliver', '3. Data & results', '4. First run', '5. Review & build'];
 const next = (page) => page.getByRole('button', { name: 'Next' }).click();
 const builtLine = (page) => page.locator('[data-built-sentence]').innerText();

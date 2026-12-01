@@ -79,7 +79,7 @@ test('the wizard opens on Use case with no MVP or notebook choice, Deliver ticks
   const ui = await openUi('wizard', { me: { userName: OWNER, displayName: 'Owner' }, policies: POLICIED_SOURCE });
   const { page, made } = ui;
   // REQ-457: How to build is step 1 and Measure is no longer a step, so the step lists and numbers changed.
-  const withApp = ['1. How to build', '2. What to deliver', '3. Data & results', '4. First run', '5. Where it lives', '6. Review & build'];
+  const withApp = ['1. How to build', '2. What to deliver', '3. Data & results', '4. First run', '5. What people can do', '6. Where it lives', '7. Review & build'];
   try {
     await goToStep(page, 'Data');
     await stepsAre(page, withApp);
@@ -1607,7 +1607,6 @@ test('a version saved while the App offered downloads retries its App and opens 
     await toDelivery(edit.page);
     await toAppAccess(edit.page);
     await goToStep(edit.page, 'App features');
-    await openFolded(edit.page, 'What people can do');
     const features = edit.page.getByRole('region', { name: 'App features' });
     assert.equal(await features.getByRole('checkbox', { name: /^Let people edit data/ }).isChecked(), true, 'the saved choices come back');
     await features.getByRole('checkbox', { name: /^Record decisions/ }).check();
@@ -2029,7 +2028,7 @@ test('with a Databricks AI route, the wizard walks the MVP steps and no note sho
   const ui = await openUi('wizard', { me: { userName: OWNER, displayName: 'Owner' } });
   try {
     await goToStep(ui.page, 'Data');
-    await stepsAre(ui.page, ['1. How to build', '2. What to deliver', '3. Data & results', '4. First run', '5. Where it lives', '6. Review & build']);
+    await stepsAre(ui.page, ['1. How to build', '2. What to deliver', '3. Data & results', '4. First run', '5. What people can do', '6. Where it lives', '7. Review & build']);
     assert.equal(await ui.page.getByRole('note', { name: GENIE_CODE_OFF_TITLE }).count(), 0);
   } finally {
     await ui.close();
