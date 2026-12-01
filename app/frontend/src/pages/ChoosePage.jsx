@@ -333,7 +333,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
       <div className="min-h-[calc(100vh-64px)] flex items-start justify-center pt-12 pb-16 px-6">
         <div data-runs-loading="" className="mx-auto w-full max-w-[1440px] space-y-6">
           <BusyNote className="flex justify-center text-sm text-text-secondary" text="Loading your runs" />
-          <PageHeader icon={Rocket} title="Welcome back" subtitle="Pick up where you left off or start a new run." actions={startButton} />
+          <PageHeader icon={Rocket} title="Welcome back" subtitle="Pick up where you left off or start a new run." />
           <div className="skeleton w-full h-20 rounded-2xl" />
           <div className="space-y-2">
             {[1, 2, 3, 4].map(i => <SkeletonCard key={i} />)}

@@ -127,8 +127,8 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
           </ul>
           <div data-tree-out="" className="space-y-2">
             <h3 className="text-sm font-semibold text-text-primary">Left out ({outTables.length} table{outTables.length === 1 ? '' : 's'})</h3>
-            <input type="search" aria-label="Search the left-out tables" placeholder="Search the left-out tables" value={find} onChange={(e) => setFind(e.target.value)} className="w-full rounded border border-border px-2 py-1 text-sm" />
-            {shownOut.length === 0 && <p className="text-sm text-text-secondary">{outTables.length ? 'No left-out table matches.' : 'Nothing is left out.'}</p>}
+            <input dir="auto" type="search" aria-label="Search the tables left out" placeholder="Search the tables left out" value={find} onChange={(e) => setFind(e.target.value)} className="w-full rounded border border-border px-2 py-1 text-sm" />
+            {shownOut.length === 0 && <p className="text-sm text-text-secondary">{outTables.length ? 'No table left out matches.' : 'Nothing is left out.'}</p>}
             <ul className="space-y-1">
               {shownOut.map((n) => (
                 <li key={n.fqn} data-tree-out-row={n.fqn} className="flex flex-wrap items-center gap-2 rounded border border-border px-2 py-1 text-sm">
