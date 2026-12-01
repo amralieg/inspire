@@ -40,7 +40,7 @@ test('D27: the Build list and detail show the calculated value, not "Set a money
     await page.waitForTimeout(500);
     const text = await page.locator('[data-implement-page]').innerText();
     assert.doesNotMatch(text, /Set a money rule/, 'no ask for a rule next to a calculated value (must-exclude)');
-    assert.match(await page.locator('nav[aria-label="Use cases"]').innerText(), /3\.1M|3,100,000/, 'the list shows the card amount');
+    assert.doesNotMatch(await page.locator('nav[aria-label="Use cases"]').innerText(), /3\.1M|3,100,000|Set a money rule/, 'the value is shown once, in the header, not on the list row'); // sync value#12 027de09b3
     assert.match(await page.locator('[aria-label="Use case"]').innerText(), /3\.1M|3,100,000/, 'the detail shows the card amount');
     assert.deepEqual(ui.pageErrors, []);
   } finally {

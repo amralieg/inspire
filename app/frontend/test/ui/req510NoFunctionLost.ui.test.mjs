@@ -33,9 +33,10 @@ const SCREENS = [
   ], []],
   ['Start', 'choose', { sessions: REVIEW_SESSIONS }, {}, '[data-run="42"]', [
     ['F066', b(/Start New Discovery/), 'main'],
+    // sync home#1 2f8fc635d: View all runs and Value across all runs are visible header buttons, not in More.
+    ['F069', b(/^View all runs$/), 'main'],
+    ['N-value-all-runs', b(/^Value across all runs$/), 'main'],
   ], [
-    ['F069', { role: 'menuitem', name: 'View all runs' }, 'more'],
-    ['N-value-all-runs', { role: 'menuitem', name: 'Value across all runs' }, 'more'],
     ['F074', { role: 'menuitem', name: 'Download profile' }, ROW42],
     ['F075', { role: 'menuitem', name: 'Go to Build' }, ROW42],
     ['F077', { role: 'menuitem', name: 'Delete run' }, ROW42],
