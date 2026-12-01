@@ -94,6 +94,27 @@ function StartStep({ draft, setDraft, onNoData }) {
   );
 }
 
+// RC3-W2b-06: the run check the launch makes, asked before Start so a warning (for example tables the App cannot read) shows while the person can still change the data.
+function useRunCheck(apiFetch, warehouseId, launchParams, on) {
+  const [lines, setLines] = useState([]);
+  const body = on ? JSON.stringify({ params: launchParams(), warehouse_id: warehouseId }) : '';
+  useEffect(() => {
+    let live = true;
+    setLines([]);
+    if (body) apiFetch('/api/run/check', { raise: false, method: 'POST', body }).then((c) => { if (live) setLines([c?.error, ...(Array.isArray(c?.warnings) ? c.warnings : [])].filter((x) => typeof x === 'string' && x)); }).catch(() => {});
+    return () => { live = false; };
+  }, [apiFetch, body]);
+  return lines;
+}
+
+function CheckLines({ lines }) {
+  return lines.map((t) => <PlainMessage key={t} text={t} role="status" data-wiz-check="" className="whitespace-pre-line text-sm text-warning-fg" />);
+}
+
+// RC5-DIS-09: value cannot be measured on the built-in samples catalog; the how-to copies the tables into a catalog the person owns.
+const SAMPLES_NOTICE = 'Value cannot be measured on the sample data. To measure it, copy the tables with CREATE TABLE ... AS SELECT into a catalog you own, then pick your copy.';
+const inSamples = (picks) => (picks || []).some((n) => n === 'samples' || n.startsWith('samples.'));
+
 // RC3-W2b-04: the table count of what was ticked: a table is one, a schema its own count, a catalog its count from the scope counts.
 function useTableCount(apiFetch, warehouseId, picks) {
   const [count, setCount] = useState(null);
@@ -208,6 +229,9 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const lpStep = step.id === 'scope' || step.id === 'data' ? 'business' : step.id === 'advanced' ? (draft.advancedTab === 'settings' ? 'settings' : 'goals')
     : 'hold';
 
+  const count = useTableCount(apiFetch, settings.warehouseId, draft.dataChoice === DATA_CHOOSE && Array.isArray(draft.chosen) ? draft.chosen : []);
+  // RC5-597-04: the one run check answers the Data step, so a catalog is never ticked as readable and then refused later.
+  const checked = useRunCheck(apiFetch, settings.warehouseId, () => ({ ...launchParams(), '01_uc_metadata': (draft.chosen || []).join(',') }), draft.dataChoice === DATA_CHOOSE && Array.isArray(draft.chosen) && draft.chosen.length > 0 && step.id === 'data');
   const canNext = (() => {
     switch (step.id) {
       case 'start': return Boolean(draft.path);
@@ -216,14 +240,13 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
       case 'tree': case 'links': return ready[step.id] !== false; // loading or an error leaves the step's onReady false
       case 'domains': return ready.domainsSettled !== false; // loading or an error; invalid names do not block Next
       case 'runs': return ready.runs !== false;
-      case 'data': return Boolean((draft.businessName || '').trim()) && Array.isArray(draft.chosen) && draft.chosen.length > 0;
+      case 'data': return Boolean((draft.businessName || '').trim()) && Array.isArray(draft.chosen) && draft.chosen.length > 0 && count !== 0;
       case 'usecases': return ready.usecases === true;
       default: return false;
     }
   })();
   const nextLabel = step.id !== 'scope' ? 'Next' : draft.path === PATH_DISCOVER && draft.dataChoice === DATA_FIND ? 'Find suitable for me' : 'Classify';
   const last = index === steps.length - 1 && steps.length > 1 && step.id !== 'kind';
-  const count = useTableCount(apiFetch, settings.warehouseId, step.id === 'data' && Array.isArray(draft.chosen) ? draft.chosen : []);
 
   const start = async () => {
     let pollTimer = null;
@@ -278,7 +301,14 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
       case 'scope': return <ScopeStep {...stepProps} onReady={readyFor('scope')} setSlot={setSlot} />;
       case 'tree': case 'domains': case 'runs': return <GuidedStep key={step.id} id={step.id} props={{ ...stepProps, draft: guidedDraft, onReady: readyFor(step.id), onSettled: readyFor('domainsSettled') }} />;
       case 'advanced': return <AdvancedStep draft={draft} setDraft={setDraft} setSlot={setSlot} />;
-      case 'data': return <DataStep {...stepProps} setSlot={setSlot} />;
+      case 'data': return (
+        <>
+          <DataStep {...stepProps} setSlot={setSlot} />
+          {count === 0 && <PlainMessage text={`${lp.summary.scope || 'The data you picked'} has no tables to discover. Pick data that has tables.`} role="alert" data-wiz-check="" className="text-sm text-error-fg" />}
+          <CheckLines lines={checked} />
+          {inSamples(draft.chosen) && <PlainMessage text={SAMPLES_NOTICE} role="status" data-wiz-samples="" className="text-sm text-warning-fg" />}
+        </>
+      );
       case 'usecases': return <MatchUseCasesStep {...stepProps} onReady={readyFor('usecases')} />;
       default: return null;
     }
@@ -286,11 +316,11 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const error = startError || lp.launchError;
   const busy = starting || lp.launching;
   const progress = findProgress || lp.labelProgress;
-  const startable = Boolean(draft.businessName) && (!draft.runPlan || planStartable(draft.runPlan));
+  const startable = Boolean(draft.businessName) && count !== 0 && (!draft.runPlan || planStartable(draft.runPlan));
 
   const footer = (
     <>
-      {error && <PlainMessage text={error} role="alert" data-wiz-error="" className="me-auto text-xs text-error-fg" />}
+      {error && <PlainMessage text={error} open role="alert" data-wiz-error="" className="me-auto text-xs text-error-fg" />}
       {busy && (
         <span data-wiz-label-progress="" role="status" className="text-xs text-text-secondary">{progress?.total > 0 && progress.done < progress.total ? `Labelling tables: ${progress.done} of ${progress.total} tables` : 'Creating the run. This can take up to a minute.'}</span>
       )}
