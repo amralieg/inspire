@@ -714,8 +714,9 @@ export default function ImplementWizard({
     return p.toString();
   }, [inspireDatabase, warehouseId, sessionId, spec.use_case_id]);
 
-  // The result table is the build's own output: the context verdict must skip it, so the wizard names it.
-  const contextQ = `${q}&result_table=${encodeURIComponent(spec.config?.result_table || '')}`;
+  // The result table is the build's own output: the context verdict must skip it, so the wizard names it. Once loaded, the current
+  // swaps and removals go too, so a re-read checks the sources the build reads now (RC11-D-01, REQ-042).
+  const contextQ = `${q}&result_table=${encodeURIComponent(spec.config?.result_table || '')}${context ? `&data=${encodeURIComponent(JSON.stringify({ tables: spec.data.tables || {}, removed_tables: spec.data.removed_tables || [] }))}` : ''}`;
 
   const patch = (path, value) => {
     setSpec((prev) => {
@@ -1524,6 +1525,7 @@ export default function ImplementWizard({
     try {
       const data = await apiFetch(`/api/inspire/implement/context?${contextQ}`);
       setContext(data);
+      setAppUnreadable(data.app_unreadable || null);
     } catch (e) {
       setErrors([e.message]);
     }

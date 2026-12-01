@@ -1376,6 +1376,18 @@ test('context names each source table that is gone, checking the use case\'s own
     assert.deepEqual(got.data.missing_tables, []);
     assert.deepEqual(probesOf(made), ['SELECT * FROM `main`.`s`.`orders` LIMIT 0', 'SELECT * FROM `main`.`s`.`returns` LIMIT 0']);
   });
+  // RC11-D-01, REQ-042: Check again sends the wizard's current swaps, so a swapped-out sample the App cannot read is not the verdict.
+  const SAMPLE = { ...TWO_TABLES, primary_table: 'samples.bakehouse.sales', tables_involved: 'samples.bakehouse.sales' };
+  const noSample = { probeErrors: { '`samples`.`bakehouse`.`sales`': "[INSUFFICIENT_PERMISSIONS] Insufficient privileges: User does not have SELECT on Table 'samples.bakehouse.sales'." } };
+  await withApp({ useCase: SAMPLE, ...noSample }, async (url, made) => {
+    const saved = await call(url, `/api/inspire/implement/context?${Q}`);
+    assert.deepEqual(saved.data.app_unreadable.tables, ['samples.bakehouse.sales'], 'without a swap the sample is the verdict');
+    const now = encodeURIComponent(JSON.stringify({ tables: { 'samples.bakehouse.sales': 'main.s.sales_copy' } }));
+    const got = await call(url, `/api/inspire/implement/context?${Q}&data=${now}`);
+    assert.equal(got.status, 200, JSON.stringify(got.data));
+    assert.equal(got.data.app_unreadable, null, 'the swapped table is the verdict, not the original sample');
+    assert.ok(probesOf(made).includes('SELECT * FROM `main`.`s`.`sales_copy` LIMIT 0'), 'the swapped table is read');
+  });
 });
 
 test('context names each output the use case had that no longer exists, and only those', async () => {
