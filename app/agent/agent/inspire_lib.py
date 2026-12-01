@@ -52209,9 +52209,12 @@ Only include entries for subdomains that need renaming. Start your response with
 
     def _phaseG_run_quality_gates(self, use_cases: list, full_schema_details: list) -> list:
         """Run G2 deterministic quality gates. Idempotent. A gate that raises is logged with a short
-        traceback and the UCs it should have checked are kept but marked `gate_unverified`."""
+        traceback and the UCs it should have checked are kept but marked `gate_unverified`. A user use case is the person's own
+        text (no Solution, Technique or owner to check): it skips the gates and is kept."""
+        users = [uc for uc in use_cases if uc.get("source") == "user"]
+        use_cases = [uc for uc in use_cases if uc.get("source") != "user"]
         if not use_cases:
-            return use_cases
+            return users
         before = len(use_cases)
         steps = (
             ("G2_schema_completeness", lambda ucs: self._phaseG_validate_schema_completeness(ucs)),
@@ -52227,7 +52230,7 @@ Only include entries for subdomains that need renaming. Start your response with
                 continue
             self._record_gate_ledger(gate, n_in, len(use_cases))
         self.logger.info(f"Phase G gates: {before} -> {inspire_plural(len(use_cases), 'use case')}")
-        return use_cases
+        return use_cases + users
 
     def _phaseQ1_validate_grounding(self, use_cases: list, full_schema_details: list) -> tuple:
         """Phase Q1 GROUNDING (deterministic, metadata only). Returns (kept, dropped).
@@ -53153,10 +53156,11 @@ Only include entries for subdomains that need renaming. Start your response with
         """Run Q1..Q5 against the consolidated portfolio and return the survivors. Every gate's
         in/out/drop reasons go to processing_honesty["gate_ledger"]. A gate that raises is logged
         with a short traceback and the UCs it should have checked are kept but marked
-        `uc["gate_unverified"]`."""
-        if not use_cases:
-            return use_cases
-        kept = use_cases
+        `uc["gate_unverified"]`. A user use case skips the gates and is kept (see _phaseG_run_quality_gates)."""
+        users = [uc for uc in use_cases if uc.get("source") == "user"]
+        kept = [uc for uc in use_cases if uc.get("source") != "user"]
+        if not kept:
+            return users
         q1_dropped, q2_merged, q3_dropped, q5_dropped = [], [], [], []
         n_in = len(kept)
         try:
@@ -53212,7 +53216,7 @@ Only include entries for subdomains that need renaming. Start your response with
             q5_reasons[k] = q5_reasons.get(k, 0) + 1
         honesty["q5_drop_reasons"] = q5_reasons
         honesty["q5_decision_verb_flagged"] = sum(1 for uc in kept if uc.get("decision_verb_flag"))
-        return kept
+        return kept + users
 
     def _canonicalize_sponsor_beneficiary_roles(self, use_cases: list) -> list:
         """LLM-driven canonicalization of Sponsor and Beneficiary field values.
