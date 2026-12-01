@@ -21,6 +21,7 @@ test('proposal#22: 1-6 saved profiles show as cards with No profile first; 7+ fa
   try {
     const { page } = ui;
     const group = page.locator('[data-launch-profile]');
+    await group.locator('[data-option-card="profile-2"]').waitFor({ timeout: 10000 });
     assert.equal(await group.locator('select').count() + await page.locator('select[data-launch-profile]').count(), 0, 'no select at 2 profiles');
     const ids = await group.locator('[data-option-card]').evaluateAll((els) => els.map((e) => e.getAttribute('data-option-card')));
     assert.deepEqual(ids, ['', 'profile-1', 'profile-2'], 'No profile first, then each saved profile');
@@ -31,7 +32,8 @@ test('proposal#22: 1-6 saved profiles show as cards with No profile first; 7+ fa
   } finally { await ui.close(); }
   const many = await openLaunch(7);
   try {
-    assert.equal(await many.page.locator('select[data-launch-profile]').count(), 1, 'a combobox at 7 profiles');
+    await many.page.locator('select[data-launch-profile]').waitFor({ timeout: 10000 });
+    assert.equal(await many.page.locator('[data-option-card]').count(), 0, 'no cards at 7 profiles');
   } finally { await many.close(); }
 });
 

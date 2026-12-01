@@ -11,7 +11,8 @@ const STATE = {
   tables: { 'main.s': ['orders', 'customers'], 'main.x': ['stock'], 'samples.bakehouse': ['sales'] },
 };
 const dialog = (page) => page.locator('[data-launch-save-profile]');
-const picker = (page) => page.locator('[data-launch-profile]');
+const picker = (page) => ({ selectOption: (id) => page.locator(`[data-launch-profile] [data-option-card="${id}"]`).click(),
+  inputValue: () => page.locator('[data-launch-profile] [aria-checked="true"]').getAttribute('data-option-card') }); // proposal#22: cards, not a select
 const pickedLine = (page) => page.getByText('Selected Metadata', { exact: true }).locator('xpath=..');
 const getStarted = (page) => page.getByRole('button', { name: 'Start run' });
 
@@ -181,8 +182,8 @@ test('the profile list shows each profile with who saved it and when', async () 
   const { page } = ui;
   try {
     await getStarted(page).waitFor({ timeout: 20000 });
-    const label = await page.locator('[data-launch-profile] option', { hasText: 'Acme retail' }).textContent();
-    assert.match(label, /^Acme retail: updated by amr@x on /);
+    const label = await page.locator('[data-launch-profile] [data-option-card="profile-1"]').innerText();
+    assert.match(label.replace(/\s+/g, ' '), /^Acme retail updated by amr@x on /);
     assert.doesNotMatch(label, /—/);
   } finally {
     await ui.close();
@@ -236,7 +237,7 @@ test('a reload keeps the picked profile: the run after it still uses the profile
   }
 });
 
-const pickedOption = (page) => picker(page).evaluate((el) => el.selectedOptions[0]?.textContent ?? '');
+const pickedOption = (page) => page.locator('[data-launch-profile] [aria-checked="true"] span').first().innerText();
 
 test('a catalog picked whole stops being whole once a table under it is picked, so the saved profile omits it and restore reads the same two tables (REQ-388, must-fail before)', async () => {
   let savedSpec = null;
