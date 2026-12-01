@@ -5,7 +5,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Database, FolderTree, Table2 } from 'lucide-react';
 import { evaluateTree, exportExclusions, setNode, totalsLine } from '../../lib/classifyTree';
 import { postOf } from '../../lib/matchClient';
-import BusyNote from '../BusyNote';
+import BusyNote, { useServerCount } from '../BusyNote';
+import { newSessionId } from '../../lib/runState';
 import { PlainMessage } from '../TechnicalDetails';
 
 const plural = (n) => `${n} table${n === 1 ? '' : 's'}`;
@@ -23,6 +24,8 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
   const [result, setResult] = useState(kept ? kept.treeResult : null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const [progressId, setProgressId] = useState('');
+  const count = useServerCount(settings, progressId);
   const [overrides, setOverrides] = useState(kept?.treeOverrides || {});
   const [open, setOpen] = useState({});
   const asked = useRef({ key: '', promise: null });
@@ -36,7 +39,9 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
     // remount of the same step (React StrictMode) reuses the call in flight instead of classifying twice.
     const key = `${warehouseId}\n${scopeKey}\n${attempt}`;
     if (asked.current.key !== key) {
-      asked.current = { key, promise: postOf(settings)('/api/inspire/scope/classify', { warehouse_id: warehouseId, ...(scope.length ? { catalogs: scope } : {}) }) };
+      const progress_id = newSessionId();
+      setProgressId(progress_id);
+      asked.current = { key, promise: postOf(settings)('/api/inspire/scope/classify', { warehouse_id: warehouseId, progress_id, ...(scope.length ? { catalogs: scope } : {}) }) };
     }
     asked.current.promise
       .then((data) => { if (!cancelled) { fromDraft.current = false; setResult(data); setOverrides({}); } })
@@ -87,7 +92,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
         <h2 className="text-lg font-semibold text-text-primary">What should Inspire leave out?</h2>
         <p className="mt-1 text-sm text-text-secondary">Inspire sorted your catalogs, schemas and tables from their names and comments. Tick what should be in and untick what should be out. A node it was unsure about is kept.</p>
       </div>
-      {!result && !error && <BusyNote bar text="Classifying your catalogs" className="text-sm text-text-secondary" />}
+      {!result && !error && <BusyNote bar done={count.done} total={count.total} text="Classifying your catalogs" className="text-sm text-text-secondary" />}
       {error && (
         <div role="alert" className="text-sm text-error-fg">
           <PlainMessage as="span" text={error} />{' '}

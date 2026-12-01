@@ -7,6 +7,8 @@ import RelationshipsSection from '../RelationshipsSection';
 import { linkLabel, sameLink } from '../../lib/tableRelationships';
 import { makeApiPostText } from '../../lib/apiClient';
 import { PlainMessage } from '../TechnicalDetails';
+import BusyNote, { useServerCount } from '../BusyNote';
+import { newSessionId } from '../../lib/runState';
 
 const BUTTON = 'inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-border bg-surface px-3 text-xs font-semibold text-text-primary hover:bg-bg-subtle disabled:opacity-50';
 const short = (table) => String(table).split('.').pop();
@@ -47,6 +49,10 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
   const [adding, setAdding] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const tablesKey = keyOf(tables);
+  // One id per read (StrictMode runs the effect twice with the same one), so the bar polls the id the request carries.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const progress_id = useMemo(() => newSessionId(), [tablesKey, warehouseId, inspireDatabase, attempt]);
+  const count = useServerCount(settings, state.status === 'loading' ? progress_id : '');
   const together = useMemo(() => (a, b) => (groups || [tables]).some((g) => g.includes(a) && g.includes(b)), [groups, tables]);
 
   // Leaving the step does not drop the answer: the review still waits for it.
@@ -58,7 +64,7 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
     setState({ status: 'loading', error: '' });
     setJoins({ joinsLoading: true });
     postText(`/api/relationships?warehouse_id=${encodeURIComponent(warehouseId || '')}`, {
-      body: JSON.stringify({ tables, inspire_database: inspireDatabase || undefined }),
+      body: JSON.stringify({ tables, inspire_database: inspireDatabase || undefined, progress_id }),
     }).then((d) => {
       if (cancelled && alive.current) return;
       const found = (d.suggestions || []).filter((s) => together(s.from.table, s.to.table));
@@ -99,7 +105,7 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
         <h4 id="wiz-joins-title" className="text-sm font-bold text-text-primary">How your tables join</h4>
         <p className="mt-1 text-xs text-text-secondary">Inspire suggests joins by column name and declared keys. Remove the ones that are wrong, or add your own.</p>
       </div>
-      {state.status === 'loading' && <p data-wiz-joins-loading="" role="status" className="text-xs text-text-secondary">Looking for joins between your tables</p>}
+      {state.status === 'loading' && <BusyNote bar data-wiz-joins-loading="" text="Looking for joins between your tables" done={count.done} total={count.total} className="text-xs text-text-secondary" />}
       {state.status === 'error' && (
         <div role="alert" className="text-xs text-error-fg">
           <PlainMessage as="span" text={state.error} />{' '}
