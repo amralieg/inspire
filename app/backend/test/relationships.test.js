@@ -163,3 +163,11 @@ test('a specific key name on both tables (customer_no) is suggested', () => {
   });
   assert.deepEqual(got.suggestions, [{ from: { table: ORDERS, column: 'customer_no' }, to: { table: CUSTOMERS, column: 'customer_no' }, source: 'matching column name' }]);
 });
+
+test('REQ-584 U9: <entity>ID columns and prefixed table names match with no declared keys (samples.bakehouse shape)', () => {
+  const C = 'samples.bakehouse.sales_customers', F = 'samples.bakehouse.sales_franchises', T = 'samples.bakehouse.sales_transactions';
+  const got = R.relationshipsAcross({ columns: [col(C, 'customerID'), col(C, 'first_name'), col(F, 'franchiseID'), col(F, 'name'),
+    col(T, 'transactionID'), col(T, 'customerID'), col(T, 'franchiseID')] });
+  assert.deepEqual(got.suggestions.map((s) => `${s.from.table}.${s.from.column}>${s.to.table}.${s.to.column}`), [
+    `${T}.customerID>${C}.customerID`, `${T}.franchiseID>${F}.franchiseID`]);
+});

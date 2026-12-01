@@ -200,16 +200,17 @@ function addNameMatches(add, byTable, table) {
   const pCols = byTable.get(low(table))?.columns || [];
   const keysOf = (name) => byTable.get(low(name))?.keys || [];
   // A <other>_id column names the other table's key: its same-name column, its id, or its single primary key.
+  const namesTable = (c, short) => [short, short.split('_').pop()].some((w) => low(c).replace(/_/g, '') === `${singularOf(w).replace(/_/g, '')}id`);
   const singleKey = (name) => (keysOf(name).length === 1 ? keysOf(name)[0] : null);
   for (const other of byTable.values()) {
     if (low(other.name) === low(table)) continue;
     const otherShort = shortOf(other.name);
-    for (const column of pCols.filter((c) => low(c) === `${singularOf(otherShort)}_id`)) {
+    for (const column of pCols.filter((c) => namesTable(c, otherShort))) {
       const target = findName(other.columns, column) || singleKey(other.name) || findName(other.columns, 'id');
       if (target) add({ table, column }, { table: other.name, column: findName(other.columns, target) || target }, SOURCE_NAME);
     }
     const thisShort = shortOf(table);
-    for (const column of other.columns.filter((c) => low(c) === `${singularOf(thisShort)}_id`)) {
+    for (const column of other.columns.filter((c) => namesTable(c, thisShort))) {
       const target = findName(pCols, column) || singleKey(table) || findName(pCols, 'id');
       if (target) add({ table: other.name, column }, { table, column: findName(pCols, target) || target }, SOURCE_NAME);
     }
