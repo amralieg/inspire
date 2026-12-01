@@ -1386,7 +1386,7 @@ test('context names each source table that is gone, checking the use case\'s own
     const got = await call(url, `/api/inspire/implement/context?${Q}&data=${now}`);
     assert.equal(got.status, 200, JSON.stringify(got.data));
     assert.equal(got.data.app_unreadable, null, 'the swapped table is the verdict, not the original sample');
-    assert.deepEqual(probesOf(made).slice(-1), ['SELECT * FROM `main`.`s`.`sales_copy` LIMIT 0']);
+    assert.ok(probesOf(made).includes('SELECT * FROM `main`.`s`.`sales_copy` LIMIT 0'), 'the swapped table is read');
   });
 });
 

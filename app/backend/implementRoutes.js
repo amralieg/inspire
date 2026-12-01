@@ -737,7 +737,9 @@ function registerImplementRoutes(app, deps) {
         goneMergeAssets(req, assets),
         wholeCatalogsOf(req, warehouseId, catalog, schema, sid),
       ]);
-      const verdict = await sourceVerdict(req, warehouseId, useCase, latest, q(req, 'result_table') || ownSchema?.table || '', { wholeCatalogs });
+      // RC11-D-01, REQ-042: `data` carries the wizard's current swaps and removals, so the verdict reads the sources the build would read now.
+      const current = q(req, 'data') ? { ...latest, spec_json: { ...latest?.spec_json, data: JSON.parse(q(req, 'data')) } } : latest;
+      const verdict = await sourceVerdict(req, warehouseId, useCase, current, q(req, 'result_table') || ownSchema?.table || '', { wholeCatalogs });
       const { missing, app_unreadable: appUnreadable, policied } = verdict;
       const family = I.executionFamily(useCase.code_structure_mandate);
       res.json({
