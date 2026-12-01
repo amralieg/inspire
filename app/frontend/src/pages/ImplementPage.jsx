@@ -1859,6 +1859,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
   const tileProps = {
     active, actionBusy, submitBusy, readOnly, useCaseId, onAction: runControl, onToggleSchedule: toggleSchedule, onRetry: retryOutput, onRemove: removeOutput,
     onShowBuild: showBuild, onOpenRun,
+    checkingOf: `${tiles.filter((t) => t.kind === 'checking').length + (live ? 0 : 1)} of ${ASSET_TILES.length}`,
   };
 
   const tileRow = (

@@ -53,7 +53,7 @@ function RunRow({ run, busy, onOpen, onStart, onCancel }) {
       </span>
       {/* REQ-608 runs#23/#24: three fixed action slots, Open then Cancel then the one filled action on the right. */}
       <Button variant="secondary" size="sm" className="col-start-3 w-full" onClick={() => onOpen?.(run)}>Open</Button>
-      {live && <Button variant="secondary" size="sm" className="col-start-4 w-full" disabled={busy} onClick={() => onCancel(run)}>Cancel</Button>}
+      {live && <Button variant="danger" size="sm" className="col-start-4 w-full" disabled={busy} onClick={() => onCancel(run)}>Cancel</Button>}
       {(state === 'deferred' || state === 'failed') && (
         <Button size="sm" className="col-start-5 w-full" disabled={busy || missing.length > 0} onClick={() => onStart(run)}>{state === 'failed' ? 'Run again' : 'Start'}</Button>
       )}
