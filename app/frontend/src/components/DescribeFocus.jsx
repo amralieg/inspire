@@ -28,7 +28,7 @@ export default function DescribeFocus({ tables, onScopes, apiFetch, warehouseId,
       const filters = (got.filters || []).map((f) => ({ ...f, on: true, ask: (f.maybe || []).length > 0, picks: [...f.values, ...(f.maybe || [])] }));
       setFound({ filters, tables: got.tables || tables });
       setStatus(filters.length ? 'found' : 'none');
-    } catch (e) {
+    } catch {
       setStatus('error');
     }
   };
