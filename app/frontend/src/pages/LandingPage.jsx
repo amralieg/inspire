@@ -871,7 +871,7 @@ export default function LandingPage({ onStart, onOpenSetup, releaseTag = '' }) {
             <LandingActions
               onStart={onStart}
               large
-              className={`justify-center transition-[opacity,transform] duration-700 ${section >= 5 ? 'opacity-100 scale-100' : 'opacity-0 scale-95'}`}
+              className={`justify-center transition-[opacity,transform] duration-700 ${section >= 5 ? 'opacity-100' : 'opacity-0'}`}
               style={{ transitionDelay: '400ms' }}
             />
 
