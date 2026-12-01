@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Hand, Rows3, Sparkles } from 'lucide-react';
 import OptionCards from './OptionCards';
 import DataFilters from './DataFilters';
+import DescribeFocus from './DescribeFocus';
 import RelationshipsSection from './RelationshipsSection';
 import useDataTables from './useDataTables';
 
@@ -31,7 +32,7 @@ const FOCUS_OPTIONS = [
 ];
 
 // Data Management (REQ-361): two sections in order. Relationships first (how the picked tables join), then the Data filter.
-export default function DataManagement({ scope, scopes, relationships, onRelationships, apiFetch, warehouseId, mode, onMode, ...rest }) {
+export default function DataManagement({ scope, scopes, relationships, onRelationships, apiFetch, warehouseId, mode, onMode, picked, onLeaveOut, ...rest }) {
   const listing = useDataTables({ scope, scopes, apiFetch, warehouseId });
   return (
     <div data-data-management className="space-y-6 text-xs">
@@ -45,6 +46,7 @@ export default function DataManagement({ scope, scopes, relationships, onRelatio
       <section aria-labelledby="data-management-filter" data-section="data-filter" className="space-y-2">
         <h3 id="data-management-filter" className="text-sm font-bold text-text-primary">Data filter</h3>
         <OptionCards label="How Inspire keeps rows" options={FOCUS_OPTIONS} value={mode} onChange={onMode} />
+        {mode === 'describe' && <DescribeFocus tables={listing.tables} onScopes={rest.onScopes} apiFetch={apiFetch} warehouseId={warehouseId} onMode={onMode} picked={picked} onLeaveOut={onLeaveOut} />}
         {mode === 'hand' && <DataFilters scope={scope} scopes={scopes} tables={listing.tables} listing={listing} apiFetch={apiFetch} warehouseId={warehouseId}
           onMetricViews={listing.addMetricViews} {...rest} />}
       </section>

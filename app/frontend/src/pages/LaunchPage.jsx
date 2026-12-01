@@ -1678,6 +1678,8 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                       apiFetch={apiFetch}
                       warehouseId={warehouseId}
                       onProblems={setDataFilterProblems}
+                      picked={selectedTables}
+                      onLeaveOut={(t) => setSelectedTables((p) => p.filter((n) => n !== t))}
                       mode={focusMode}
                       onMode={(m) => { setFocusMode(m); if (m === 'all') setDataFilterProblems([]); }}
                     />
