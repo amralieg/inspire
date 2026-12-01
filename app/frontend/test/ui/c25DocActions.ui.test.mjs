@@ -94,7 +94,7 @@ test('G1: a generated PDF can be viewed in place, downloaded with its name, and 
     await viewer.waitFor({ state: 'detached' });
     const [download] = await Promise.all([page.waitForEvent('download'), panel.getByRole('button', { name: `Download ${name}`, exact: true }).click()]);
     assert.equal(download.suggestedFilename(), name);
-    await panel.getByRole('button', { name: `Go to asset ${name}`, exact: true }).click();
+    await panel.getByRole('button', { name: `Go to document ${name}`, exact: true }).click();
     assert.match(page.url(), /view=overview/);
     await page.locator('[data-asset-focus]').filter({ hasText: name }).first().waitFor();
     assert.deepEqual(ui.pageErrors, []);

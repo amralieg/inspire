@@ -98,6 +98,8 @@ test('docFiles: the pure check behind save, with a size limit the workspace impo
   assert.equal(over && over.status, 413);
   assert.equal(docFileProblem({ generationPath: GEN, folder: `${GEN}_x`, name: 'Acme_brief.pdf', bytes: PDF }).status >= 400, true);
   assert.equal(docFileProblem({ generationPath: '', folder: FOLDER, name: 'Acme_brief.pdf', bytes: PDF }).status >= 400, true, 'a run with no generation path saves nothing');
+  // RC11-C2-02 (REQ-568): the place is Documents, never Assets, in every message a person reads.
+  for (const refused of [docFileProblem({ generationPath: '', folder: FOLDER, name: 'Acme_brief.pdf', bytes: PDF }), docFileProblem({ generationPath: GEN, folder: `${GEN}_x`, name: 'Acme_brief.pdf', bytes: PDF })]) assert.ok(/Documents/.test(refused.error) && !/Assets/i.test(refused.error), refused.error);
   const vol = '/Volumes/main/s/out';
   assert.equal(docFileProblem({ generationPath: vol, folder: `${vol}/acme`, name: 'Acme_deck.pptx', bytes: ZIP }), null, 'a Volume generation path is allowed');
 });

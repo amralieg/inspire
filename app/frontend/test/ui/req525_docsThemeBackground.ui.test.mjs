@@ -172,7 +172,7 @@ test('B4 (must-keep): a run left open in the dialog shows every row, "N files re
     const dialog = await startMaking(page);
     await poll(async () => (await dialog.innerText()).includes(`${PLAN.length} files ready`), 'files ready', 90000);
     assert.equal(await barOf(page).count(), 0, 'no progress line while the dialog is shown');
-    await dialog.getByRole('button', { name: 'Go to Assets' }).click();
+    await dialog.getByRole('button', { name: 'Go to Documents' }).click();
     await dialog.waitFor({ state: 'detached' });
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
