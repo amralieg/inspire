@@ -5,7 +5,7 @@ import Button from '../ui/Button';
 
 // REQ-511 Monitor C: the hero holds the page header, the run stepper and the status card (children), the screen's one More menu, and at most one primary.
 // state is running | done | failed | offline; primary is { label, onClick, busy } or null.
-export default function MonitorHero({ state, subtitle, primary, menuItems, jobRunUrl = '', children }) {
+export default function MonitorHero({ state, subtitle, primary, secondary = null, menuItems, jobRunUrl = '', children }) {
   return (
     <section data-monitor-hero="" data-state={state} aria-label="This run" className="mb-6">
       {/* PageHeader renders a <header>, which the REQ-510 probes treat as chrome, so the primary and More sit beside it, not inside it. */}
@@ -18,6 +18,7 @@ export default function MonitorHero({ state, subtitle, primary, menuItems, jobRu
               <ExternalLink size={14} aria-hidden="true" />Open Job Run
             </a>
           )}
+          {secondary && <Button variant="danger" data-variant="danger" onClick={secondary.onClick}>{secondary.label}</Button>}
           {primary && (
             <Button data-variant="primary" onClick={primary.onClick} disabled={primary.busy} className="px-4">
               {primary.busy && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}

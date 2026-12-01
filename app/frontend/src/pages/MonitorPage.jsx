@@ -323,10 +323,6 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   };
   const pickFailure = (choice) => {
     setSent('');
-    if (choice.id === 'again') {
-      if (!again.busy) runAgain();
-      return;
-    }
     if (choice.id === 'read') {
       setRunReadError('');
       setRunUnrecorded(false);
@@ -432,9 +428,11 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   else if (isFailed && canRunAgain && runEndedBadly(runInfo)) heroPrimary = { label: 'Run again', onClick: runAgain, busy: again.busy };
   else if (isFailed && canRunAgain && outcome.failed) heroPrimary = { label: 'Try again', onClick: runAgain, busy: again.busy };
   else if (pollProblem?.stop && offline && !isFailed) heroPrimary = { label: 'Check again', onClick: recheck };
+  else if (isStopped && canRunAgain) heroPrimary = { label: 'Start a new run', onClick: runAgain, busy: again.busy }; // REQ-608 runs#13
+  // REQ-608 runs#12: a running run's Stop sits visible in the header, outlined and destructive, not in More.
+  const canStop = !showcase && (runId ? runInfo : planRunId) && (isPending || isRunning) && stopAllowed;
+  const heroSecondary = canStop ? { label: 'Stop this run', onClick: () => setStopOpen(true) } : null;
   const menuItems = [];
-  if (!showcase && runId && runInfo && (isPending || isRunning) && stopAllowed) menuItems.push({ label: 'Stop this run', onSelect: () => setStopOpen(true) });
-  if (!showcase && !runId && planRunId && (isPending || isRunning) && stopAllowed) menuItems.push({ label: 'Stop this run', onSelect: () => setStopOpen(true) });
   if (!showcase && sessionId && onOpenRuns) menuItems.push({ label: 'All runs of this session', onSelect: onOpenRuns });
   if (!showcase) menuItems.push({ label: 'Run log', onSelect: () => setLogOpen(true) });
   if (totalCount > 0) menuItems.push({ label: 'Stage durations', onSelect: () => setDurationsOpen(true) });
@@ -443,7 +441,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
 
   return (
     <div className="w-full">
-      <MonitorHero state={heroState} subtitle="Follow Inspire as it reads your data and writes your use cases." primary={heroPrimary} menuItems={menuItems} jobRunUrl={showcase ? '' : runInfo?.run_page_url || ''}>
+      <MonitorHero state={heroState} subtitle="Follow Inspire as it reads your data and writes your use cases." primary={heroPrimary} secondary={heroSecondary} menuItems={menuItems} jobRunUrl={showcase ? '' : runInfo?.run_page_url || ''}>
       {promptCache && <p data-prompt-cache="" className="mb-3 text-caption text-text-secondary">{promptCacheText(promptCache)}</p>}
       {launchNotes.length > 0 && (
         <ul role="note" aria-label="What Inspire changed to start this run" data-testid="launch-notes"
@@ -553,7 +551,8 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
           <div
             className={`h-full rounded-full transition-[width] duration-700 ease-out ${
               isWarning ? 'bg-warning' :
-              isComplete || isStopped ? 'bg-success' :
+              isComplete ? 'bg-success' :
+              isStopped ? 'bg-text-tertiary' :
               isFailed ? 'bg-error' :
               isPending ? 'bg-text-tertiary animate-pulse' :
               isQuiet ? 'bg-text-tertiary' :
@@ -615,7 +614,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
               </p>
               {platformDetail && <TechnicalDetails items={[platformDetail]} className="mt-2" />}
               <div className="mt-3 text-xs" data-testid="monitor-failure-choices">
-                <ChoiceList choices={monitorFailureChoices({ cannotRead, unrecorded: runUnrecorded, runUrl: runInfo?.run_page_url || '', canRunAgain: Boolean(actRunId && onRunAgain && !showcase && runEndedBadly(runInfo)) })} mark="data-failure-choice" onPick={pickFailure} />
+                <ChoiceList choices={monitorFailureChoices({ cannotRead, unrecorded: runUnrecorded, runUrl: runInfo?.run_page_url || '' })} mark="data-failure-choice" onPick={pickFailure} />
                 {again.busy && <p role="status" className="mt-2 text-text-secondary"><Loader2 size={14} className="inline animate-spin me-1" aria-hidden="true" />Starting the run again…</p>}
                 {again.error && <PlainMessage text={`Inspire could not run it again: ${again.error}`} securable="workspace" copy role="alert" data-run-again-error="" className="mt-2 text-error-fg" />}
                 {sent && <p role="status" className="mt-2 text-text-secondary select-all">{sent}</p>}

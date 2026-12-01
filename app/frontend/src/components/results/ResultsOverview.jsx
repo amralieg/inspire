@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BookOpen, Download, ExternalLink, Eye, FileText, Loader2, Plus } from 'lucide-react';
+import { BookOpen, Download, ExternalLink, Eye, FileText, Folder, Loader2, Plus } from 'lucide-react';
 import { artifactTreeFiles, fileActions, fileDateText, fileSizeText, fileTypeText, hasStrategyDocument, overallDocsByFormat } from '../../lib/artifactFiles';
 import BusyNote from '../BusyNote';
 import { isViewable } from '../../lib/docView';
@@ -119,17 +119,17 @@ function OverviewDocuments({
   );
 }
 
-const PANELS = [{ id: 'story', label: 'Story' }, { id: 'documents', label: 'Documents' }];
+const PANELS = [{ id: 'story', label: 'Story', icon: BookOpen }, { id: 'documents', label: 'Documents', icon: Folder }];
 
 /** The Overview of Results (C28, REQ-568): a left panel with Story (the business and value content, `children`) and Documents. The run's outcome strip sits above both. */
 export default function ResultsOverview({ panel, onPanel, outcomeBar, children, ...documents }) {
   return (
     <div className="grid grid-cols-1 gap-5 md:grid-cols-[12rem_minmax(0,1fr)]">
       <nav aria-label="Overview sections" data-overview-nav="" className="flex gap-1 md:flex-col md:self-start">
-        {PANELS.map(({ id, label }) => (
+        {PANELS.map(({ id, label, icon: Icon }) => (
           <button key={id} type="button" data-overview-panel={id} aria-current={panel === id ? 'page' : undefined} onClick={() => onPanel(id)}
-            className={`rounded-lg px-3 py-2 text-start text-sm font-semibold transition-smooth ${panel === id ? 'bg-db-red-50 text-db-red-fg' : 'text-text-secondary hover:bg-bg-subtle'}`}>
-            {label}
+            className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-start text-sm font-semibold transition-smooth ${panel === id ? 'bg-db-red-50 text-db-red-fg' : 'text-text-secondary hover:bg-bg-subtle'}`}>
+            <Icon size={16} aria-hidden />{label}
           </button>
         ))}
       </nav>

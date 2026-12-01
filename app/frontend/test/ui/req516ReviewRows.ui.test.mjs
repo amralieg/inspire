@@ -165,7 +165,8 @@ test('REQ-593 B1: the value box is solid red with white text >= 4.5:1, with a va
 test('REQ-593 B2: Build MVP is a red primary button in the row and in the bulk bar', async () => {
   const { ui, page, row } = await openReview();
   try {
-    const btn = row('N01-U02').getByRole('button', { name: /^Build MVP$/ });
+    // REQ-608 results#1: only the first row's Build MVP is the filled red primary; the others are outlined.
+    const btn = page.locator('[data-use-case-row]').first().getByRole('button', { name: /^(Build|Open) MVP$/ });
     const bg = await btn.evaluate((e) => getComputedStyle(e).backgroundColor);
     assert.ok(red(rgb(bg)), `Build MVP is red, got ${bg}`);
     assert.deepEqual(rgb(await btn.evaluate((e) => getComputedStyle(e).color)), [255, 255, 255]);
