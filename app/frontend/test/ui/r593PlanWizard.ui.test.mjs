@@ -130,17 +130,22 @@ test('P3: a run expands to the same table, with Move to run and Exclude', async 
   } finally { await ui.close(); }
 });
 
-test('P4: the top 2 runs read Run Now, the rest Deferred, and each can be switched', async () => {
+test('P4: the top 2 runs by signal read Runs now, the rest Waits, and each is switched by its checkbox (REQ-606 findings 8, 12)', async () => {
   const ui = await openRuns();
   const { page } = ui;
   try {
     const modes = () => page.locator('[data-run-mode]').allInnerTexts().then((l) => l.map((t) => t.trim()));
+    const box = (i) => page.locator('[data-run-row]').nth(i).locator('input[type="checkbox"]');
     await page.locator('[data-run-mode]').first().waitFor({ timeout: 15000 });
-    assert.deepEqual(await modes(), ['Run Now', 'Run Now', 'Deferred', 'Deferred', 'Deferred', 'Deferred']);
-    await page.locator('[data-run-mode]').nth(2).click();
-    assert.deepEqual((await modes()).slice(0, 4), ['Run Now', 'Run Now', 'Run Now', 'Deferred']);
-    await page.locator('[data-run-mode]').nth(0).click();
-    assert.deepEqual((await modes()).slice(0, 3), ['Deferred', 'Run Now', 'Run Now']);
+    const start = await modes();
+    assert.equal(start.length, 6);
+    assert.equal(start.filter((m) => m === 'Runs now').length, 2);
+    assert.equal(start.filter((m) => m === 'Waits').length, 4);
+    const off = start.indexOf('Waits');
+    await box(off).click();
+    assert.equal((await modes())[off], 'Runs now');
+    await box(off).click();
+    assert.equal((await modes())[off], 'Waits');
   } finally { await ui.close(); }
 });
 
