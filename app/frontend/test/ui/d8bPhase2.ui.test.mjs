@@ -57,21 +57,19 @@ async function openWizard() {
   return { ui, dialog };
 }
 async function toScope(dialog, path) {
+  // REQ-606 nav: the business name is typed on Start, Match then adds its use cases, and the Data step holds the find choice.
   await dialog.locator(`[data-wiz-path="${path}"]`).click();
+  await dialog.getByPlaceholder(BUSINESS).fill('Example Co');
   await next(dialog).click();
-  if (path === 'discover') {
-    await dialog.locator('[data-wiz-kind="find"]').click();
-    await next(dialog).click();
-    await dialog.locator('[data-wiz-step="scope"]').getByPlaceholder(BUSINESS).fill('Example Co');
-  } else {
+  if (path === 'match') {
     const step = dialog.locator('[data-wiz-step="usecases"]');
     await step.waitFor();
-    await step.getByPlaceholder(BUSINESS).fill('Example Co');
     await step.locator('textarea').fill('Cut late deliveries: shorten last mile\nSpot duplicate invoices: flag repeats\nPredict churn: find who will leave');
     await until(async () => /3 use cases read/.test(await step.innerText()), '3 use cases read');
     await next(dialog).click();
   }
-  await dialog.locator('[data-wiz-step="scope"]').waitFor();
+  await dialog.locator('[data-wiz-kind="find"]').click();
+  await dialog.locator('[data-wiz-step="data"]').waitFor();
 }
 // the shell's step id is runs; RunsPlanStep marks its section runsPlan
 const stepNamed = (dialog, id) => dialog.locator(`[data-wiz-step="${id === 'runs' ? 'runsPlan' : id}"]`);
@@ -127,7 +125,7 @@ test('d8b-f: the W3 Advanced catalog picker shows the production-catalog advice 
     const { ui, dialog } = await openWizard();
     try {
       await toScope(dialog, path);
-      const scope = stepNamed(dialog, 'scope');
+      const scope = stepNamed(dialog, 'data');
       await scope.locator('details[data-wiz-scope-advanced] summary').click();
       await scope.locator('[data-wiz-scope-catalog]').first().waitFor();
       assert.ok((await scope.innerText()).includes(PRODUCTION_CATALOG_ADVICE), `${path}: the advice shows in the picker`);
@@ -139,11 +137,13 @@ test('d8b-g: RC5-APX-03/04 the find-path Business Name fills its row at 1280x800
   const { ui, dialog } = await openWizard();
   try {
     await ui.page.setViewportSize({ width: 1280, height: 800 });
-    await toScope(dialog, 'discover');
-    const input = dialog.locator('[data-wiz-step="scope"]').getByPlaceholder(BUSINESS);
+    await dialog.locator('[data-wiz-path="discover"]').click();
+    const input = dialog.getByPlaceholder(BUSINESS); // REQ-606: the name is on Start
     const row = await input.evaluate((el) => ({ input: el.getBoundingClientRect().width, row: el.parentElement.getBoundingClientRect().width }));
     assert.ok(row.input >= 0.9 * row.row, `Business Name is ${row.input}px of a ${row.row}px row`);
-    assert.equal(await dialog.getByRole('button', { name: 'Find suitable for me', exact: true }).count(), 1, 'the Scope button is named Find suitable for me');
+    // REQ-606 supersedes RC5-APX-04: the Data step has no button of its own; the footer button is Next
+    await toScope(dialog, 'discover');
+    assert.equal(await dialog.getByRole('button', { name: 'Next', exact: true }).count(), 1, 'the one footer button is Next');
   } finally { await ui.close(); }
 });
 
