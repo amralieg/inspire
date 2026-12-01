@@ -106,11 +106,11 @@ test('T-587-UI-09: a tick starts at most 2 queued runs of a session, in plan ord
 
 test('RC6-DIS-02: the two launches of a session start together, so the run ids exist after one launch time, not the sum (must-fail on the base)', async () => {
   const db = store([row(1, 'queued'), row(2, 'queued')]);
-  const f = fakeDeps(db, { launchMs: 60 });
+  const f = fakeDeps(db, { launchMs: 300 });
   const t0 = Date.now();
   await load().createRunPlans(f.deps).tick(CTX(() => ({ headers: {} })));
   assert.equal(f.flight.max, 2, 'both launches are in flight at once');
-  assert.ok(Date.now() - t0 < 110, `two 60 ms launches took ${Date.now() - t0} ms`);
+  assert.ok(Date.now() - t0 < 500, `two 300 ms launches took ${Date.now() - t0} ms`);
   assert.deepEqual(statusOf(db), { 'p-1': 'running', 'p-2': 'running' });
 });
 
