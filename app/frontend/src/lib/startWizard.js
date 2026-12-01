@@ -59,7 +59,7 @@ export const NO_DATA_ROWS_NOTE = 'Inspire reads table names, columns and comment
 export const STEP = {
   start: { id: 'start', label: 'Start', heading: 'Start a new discovery' },
   usecases: { id: 'usecases', label: 'Your use cases', heading: 'Your use cases' },
-  data: { id: 'data', label: 'Data', heading: 'Which data should Inspire use?' },
+  data: { id: 'data', label: 'Data', heading: 'Data: which data should Inspire use?' },
   tree: { id: 'tree', label: 'Classify', heading: 'Classify: what should Inspire leave out?' },
   links: { id: 'links', label: 'Links', heading: 'Links between your tables' },
   domains: { id: 'domains', label: 'Domains', heading: 'Domains Inspire proposes' },

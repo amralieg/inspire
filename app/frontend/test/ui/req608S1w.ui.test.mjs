@@ -26,7 +26,7 @@ async function walk(ui, stops) {
   await page.locator('[data-start-new]').first().click();
   const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
   await dialog.waitFor({ timeout: 15000 });
-  const measure = () => dialog.evaluate((d) => {
+  const measure = async () => { await page.waitForTimeout(500); return dialog.evaluate((d) => {
     const r = d.getBoundingClientRect(); const nb = [...d.querySelectorAll('button')].find((b) => /^Next$|Find suitable/.test(b.textContent.trim()));
     const pills = d.querySelector('ol[aria-label="Steps"]'); const head = d.querySelector('[data-wiz-heading]');
     const scroller = d.querySelector('.overflow-y-auto');
@@ -34,7 +34,7 @@ async function walk(ui, stops) {
       pillsInScroll: Boolean(scroller && scroller.contains(pills)), headInScroll: Boolean(scroller && scroller.contains(head)),
       labels: [...pills.querySelectorAll('li')].map((li) => li.textContent.replace(/^\s*\d+\.\s*/, '').trim()), current: pills.querySelector('[aria-current]')?.textContent.replace(/^\s*\d+\.\s*/, '').trim(),
       heading: head.textContent.trim(), text: d.innerText };
-  });
+  }); };
   const out = [await measure()];
   await dialog.locator('[data-wiz-path="discover"]').click();
   out.push(await measure());
