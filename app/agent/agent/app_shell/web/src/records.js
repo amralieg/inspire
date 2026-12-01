@@ -355,9 +355,9 @@ export function actionPhrase(name) {
 export const recordHeading = (phrase, name) => (phrase ? `${phrase} for ${name}` : name);
 
 /** REQ-302: the goal under the title, taken from the use case question. */
-export function goalLine(question) {
+export function goalLine(question, record = '') {
   const text = String(question ?? '').replace(/\s+/g, ' ').trim();
-  return text ? `Your job is to answer: ${text}` : '';
+  return text ? `Your job is to answer: ${text}, now look at this record: ${record}` : '';
 }
 
 export function savingText(amount, currency, kind = '') {
