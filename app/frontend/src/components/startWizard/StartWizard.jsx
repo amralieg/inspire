@@ -18,8 +18,10 @@ import { parseApiErrorMessage } from '../../lib/ucPermissionErrors';
 import {
   COMING_TEXT, launchRunsOf, planStartable, DATA_CHOOSE, DATA_FIND, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn,
 } from '../../lib/startWizard';
+import { SCOPE_OPS, scopesFromObject } from '../../lib/tableScope';
 import { PlainMessage } from '../TechnicalDetails';
 
+const NO_PICKS = [];
 const EMPTY_DRAFT = { path: '', businessName: '', profileId: '', dataChoice: '', catalogs: [], scopeCatalogs: null, advancedTab: 'goals', plan: null, joins: [], useCases: [], useCaseSource: 'paste' };
 
 // REQ-587 W4-W7 are other lanes' components, loaded by these exact names. A glob only lists the files that exist, so a missing one shows
@@ -138,16 +140,29 @@ function useTableCount(apiFetch, warehouseId, picks) {
   return count;
 }
 
+// RC6-DIS-01: the row filters and the use case label of the run, read from the table scope object the launch sends.
+const SCOPE_OP_LABEL = Object.fromEntries(SCOPE_OPS.map((o) => [o.op, o.label]));
+function filterLines(obj) {
+  const { scopes, label } = scopesFromObject(obj);
+  const lines = Object.entries(scopes).map(([table, e]) => [table, e.rows.filter((r) => !r.group).map((r) => `${r.column} ${SCOPE_OP_LABEL[r.op] || r.op} ${r.values.join(' and ')}`)])
+    .filter(([, f]) => f.length).map(([table, f]) => `${table.split('.').pop()}: ${f.join('; ')}`);
+  return { filters: lines.join('; '), label: label || '' };
+}
+
 // RC6-DIS-11 (T-DIS-03): count chips of the ticked data: catalogs, schemas, and the tables they hold.
 function SideCard({ draft, lp, count }) {
   const chosen = Array.isArray(draft.chosen) ? draft.chosen : [];
   const chips = [['catalog', 0], ['schema', 1]].map(([w, dots]) => [w, chosen.filter((n) => n.split('.').length - 1 === dots).length]).filter(([, n]) => n);
+  const { filters, label } = filterLines(lp.summary.tableScope);
   return (
     <aside data-wiz-side="" className="rounded-lg border border-border bg-bg-subtle/50 p-4 text-sm">
       <h4 className="text-xs font-bold text-text-secondary">Your discovery so far</h4>
       <p className="mt-2 break-words text-text-primary">{draft.businessName || lp.business || 'No business yet'}</p>
       <p className="mt-1 text-xs text-text-secondary">{PATH_TEXT[draft.path]}</p>
       {chosen.length > 0 && <p data-wiz-chips="" className="mt-2 flex flex-wrap gap-1 text-xs text-text-primary">{[...chips.map(([w, n]) => plural(n, w)), count != null && `holds ${plural(count, 'table')}`].filter(Boolean).map((t) => <span key={t} className="rounded-full border border-border px-2 py-0.5">{t}</span>)}</p>}
+      {chosen.length > 0 && lp.summary.scope && <p className="mt-1 break-words text-xs text-text-secondary">{lp.summary.scope.replace(/,(?=\S)/g, ', ')}</p>}
+      {filters && <p className="mt-1 break-words text-xs text-text-secondary">{`Row filters: ${filters}`}</p>}
+      {label && <p className="mt-1 break-words text-xs text-text-secondary">{`Use case label: ${label}`}</p>}
     </aside>
   );
 }
@@ -227,7 +242,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
 
   const launchParams = useCallback(() => (api.current.launchParams ? api.current.launchParams() : {}), []);
   // The choose and match paths take the scope from the Data step grid (draft.chosen); the find path reads scopeCatalogs.
-  const wiz = { slot, findPath, api: api.current, onState };
+  const wiz = { slot, findPath, api: api.current, onState, chosen: draft.dataChoice === DATA_CHOOSE ? draft.chosen || NO_PICKS : undefined };
   const lpStep = step.id === 'scope' || step.id === 'data' ? 'business' : step.id === 'advanced' ? (draft.advancedTab === 'settings' ? 'settings' : 'goals')
     : 'hold';
 

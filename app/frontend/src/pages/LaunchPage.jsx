@@ -1819,8 +1819,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
     />
   ) : null;
   const wizParts = {
-    business: nameField,
-    data: selectionWarning,
+    business: <>{nameField}{selectionWarning}</>,
     goals: <>{instructionsField}{prioritiesField}{domainsField}{strategyBlock}</>,
     settings: (
       <>
@@ -1835,7 +1834,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
             {pathField}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">{electionField}{qualityField}</div>
             {genieRow}
-            {!wiz?.findPath && dataFilterBlock}
+            {dataFilterBlock}
           </div>
         )}
       </>
