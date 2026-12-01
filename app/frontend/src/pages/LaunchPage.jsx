@@ -1813,7 +1813,8 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
 
   return (
     <>
-    <div className={`${WIZARD} py-8`}>
+    <div className="flex h-[calc(100dvh-57px)] flex-col">{/* runs#2: Get Started is pinned in its own row; only the body scrolls */}
+    <div className="min-h-0 flex-1 overflow-y-auto"><div className={`${WIZARD} py-8`}>
       {/* Page Header */}
       <div className="mb-8">
         <PageHeader className="mb-2" icon={Rocket}
@@ -2170,7 +2171,8 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
           </p>
         )}
       </div>
-      <div className="sticky bottom-0 z-10 border-t border-border bg-surface py-3">
+    </div></div>
+      <div className={`${WIZARD} border-t border-border bg-surface py-3`}>
         <div className="flex justify-end">
           <Button size="md" className="w-full sm:w-auto sm:min-w-[16rem] py-3.5 font-bold"
             onClick={handleLaunch}
