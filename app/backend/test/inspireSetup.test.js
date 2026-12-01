@@ -166,9 +166,10 @@ assert "GRANT MANAGE ON SCHEMA \x60main\x60.\x60_inspire\x60 TO \x60SP\x60" in e
 assert [s for s in executed if "\x60sales\x60" in s and "\x60account users\x60" not in s] == ["GRANT USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA ON CATALOG \x60sales\x60 TO \x60SP\x60"], executed
 assert "Inspire's App will get read access (USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA) on: sales\n" in said, said
 assert not [s for s in executed if "samples" in s], executed
-# REQ-456/458: account users get only USE SCHEMA on the Inspire schema and USE CATALOG / USE SCHEMA on the data catalog; never SELECT or anything that opens data
+# REQ-456/458 (d186f960e): account users get USE CATALOG on the Inspire catalog, USE SCHEMA on the Inspire schema and USE CATALOG / USE SCHEMA on the data catalog; never SELECT or anything that opens data
 account = [s for s in executed if "\x60account users\x60" in s]
-assert sorted(account) == sorted(["GRANT USE SCHEMA ON SCHEMA \x60main\x60.\x60_inspire\x60 TO \x60account users\x60",
+assert sorted(account) == sorted(["GRANT USE CATALOG ON CATALOG \x60main\x60 TO \x60account users\x60",
+                                  "GRANT USE SCHEMA ON SCHEMA \x60main\x60.\x60_inspire\x60 TO \x60account users\x60",
                                   "GRANT USE SCHEMA ON CATALOG \x60sales\x60 TO \x60account users\x60",
                                   "GRANT USE CATALOG ON CATALOG \x60sales\x60 TO \x60account users\x60"]), account
 assert not [s for s in executed if s.startswith("GRANT MANAGE ON CATALOG")], executed
