@@ -644,7 +644,7 @@ for (const [name, profile] of [['the data qualifies for Data groups', PROFILE], 
         const steps = (await stepBar(page)).map((s) => s.replace(/^\d+\. /, ''));
         const groups = profile === PROFILE ? ['Data groups'] : [];
         // On a rebuild the First run step stays for its schedule only: the run-scope questions are hidden, the schedule can still change.
-        assert.deepEqual(steps, ['How to build', 'What to deliver', 'Data & results', ...groups, 'First run', 'Where it lives', 'Review & build'],
+        assert.deepEqual(steps, ['How to build', 'What to deliver', 'Data & results', ...groups, 'First run', 'What people can do', 'Where it lives', 'Review & build'], // implement#2 A1: its own step in Advanced
           'the First run step is kept on a rebuild for its schedule, and Data groups only when the data qualifies');
         assert.equal(await page.locator('[data-first-run-choice]').count(), 0, 'no First run choice anywhere');
         await goToStep(page, 'First run');
