@@ -176,22 +176,22 @@ test('T-587-UI-03: W3 defaults to the whole Unity Catalog with live counts; Adva
 test('T-587-UI-08 (UI half): W4-W7 placeholders by name, W8 advanced collapsed holds every launch option, Start calls launchPlan', async () => {
   const wizard = fs.readFileSync(path.join(SRC, 'components', 'startWizard', 'StartWizard.jsx'), 'utf8');
   for (const name of ['ClassifyTreeStep', 'LinksStep', 'DomainsStep', 'RunsPlanStep']) assert.match(wizard, new RegExp(`\\b${name}\\.jsx`), `${name} is loaded by name`);
-  // the set of launch options today: what the choose flow sends, minus the two data keys the guided steps replace
+  // REQ-600: the launch options the choose path sends; the find path must send the same set (both end in the same steps)
   const choose = await (async () => {
-    const { ui, dialog } = await openWizard();
+    const { ui, dialog } = await openWizard(mountFind);
     try {
       await dialog.locator('[data-wiz-path="discover"]').click();
       await next(dialog).click();
       await dialog.locator('[data-wiz-kind="choose"]').click();
       await next(dialog).click();
-      await dialog.locator('[data-wiz-step="business"]').getByPlaceholder(BUSINESS).fill('Example Co');
-      await next(dialog).click();
-      await dialog.locator('[data-wiz-step="data"]').getByRole('checkbox', { name: 'main', exact: true }).check();
+      const data = dialog.locator('[data-wiz-step="data"]');
+      await data.getByPlaceholder(BUSINESS).fill('Example Co');
+      await data.getByRole('checkbox', { name: 'main', exact: true }).check();
       await until(async () => !(await next(dialog).isDisabled()), 'Next on', 15000);
-      for (let i = 0; i < 3; i += 1) await next(dialog).click();
+      for (let i = 0; i < 5; i += 1) await next(dialog).click();
       await dialog.locator('[data-wiz-start]').click();
-      await until(() => ui.made.launches.length === 1, 'the choose flow launched');
-      return Object.keys(ui.made.launches[0].params);
+      await until(async () => (await ui.page.evaluate(() => window.__launchCalls.length)) === 1, 'the choose flow launched');
+      return Object.keys((await ui.page.evaluate(() => window.__launchCalls[0])).options.params);
     } finally { await ui.close(); }
   })();
   const { ui, dialog } = await openWizard(mountFind);
@@ -221,8 +221,8 @@ test('T-587-UI-08 (UI half): W4-W7 placeholders by name, W8 advanced collapsed h
     await until(async () => (await ui.page.evaluate(() => window.__launchCalls.length)) === 1, 'Start calls launchPlan once');
     const call = await ui.page.evaluate(() => window.__launchCalls[0]);
     const sent = Object.keys(call.options.params).sort();
-    const today = choose.filter((k) => !['01_uc_metadata', '04_table_election'].includes(k)).sort();
-    assert.deepEqual(sent, today, 'the launch options reachable from W8 equal today\'s set (none lost, none added)');
+    const today = choose.sort();
+    assert.deepEqual(sent, today, 'the launch options reachable from W8 equal the choose path\'s set (REQ-600: one flow)');
     assert.equal(call.options.businessName, 'Example Co');
     // RC3-W2b-01: the server reads runs as [{ selected, plan }] (ticked and unticked); bare plans answer 400 and no run starts.
     assert.ok(call.runs.length > 0 && call.runs.every((r) => typeof r.selected === 'boolean' && r.plan && r.plan.plan_id), `launchPlan gets every planned run as { selected, plan }: ${JSON.stringify(call.runs).slice(0, 200)}`);
