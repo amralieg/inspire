@@ -36,9 +36,12 @@ import {
   Sparkles,
   AlertTriangle,
   History,
+  Ban,
+  Bookmark,
 } from 'lucide-react';
 import PageHeader from '../components/ui/PageHeader';
 import Button from '../components/ui/Button';
+import OptionCards from '../components/OptionCards';
 import BusyNote, { useServerCount } from '../components/BusyNote';
 import StrategyEditor from '../components/StrategyEditor';
 import { parseStrategicContext, splitPriorities, validateStrategicContextText, withPriorities } from '../lib/strategyContext';
@@ -884,7 +887,13 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
     }
   };
 
-  const profileLabel = (p) => `${p.name}: updated by ${p.updated_by || 'someone'} on ${formatWhen(p.updated_at, 'an unknown date')}`;
+  const profileDetail = (p) => `updated by ${p.updated_by || 'someone'} on ${formatWhen(p.updated_at, 'an unknown date')}`;
+  const profileLabel = (p) => `${p.name}: ${profileDetail(p)}`;
+  // B5: 1-6 saved profiles are icon cards, "No profile" first; the loaded one stays listed even when the list does not carry it (REQ-390).
+  const profileCards = [{ id: '', label: 'No profile', icon: Ban, disabled: profileBusy || launching },
+    ...[...(loadedProfile ? [loadedProfile] : []), ...profiles.filter((p) => p.profile_id !== loadedProfile?.profile_id)].map((p) => ({
+      id: p.profile_id, icon: Bookmark, disabled: profileBusy || launching, detail: profileDetail(p),
+      label: p.profile_id === loadedProfile?.profile_id && !sameSettings(draftForm, loadedProfile.spec) ? `${p.name} (changed)` : p.name }))];
   const profileNamed = (name) => profiles.find((p) => String(p.name).trim().toLowerCase() === String(name || '').trim().toLowerCase()) || null;
 
   const saveAndRun = async () => {
@@ -1184,6 +1193,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                 />
                 <label className="flex shrink-0 items-center gap-2 text-xs font-medium text-text-primary">
                   <span className="whitespace-nowrap">{wizMode ? 'Load a saved profile' : 'Profile'}</span>
+                  {profiles.length >= 7 ? (
                   <select data-launch-profile="" aria-label="Business profile"
                     value={loadedProfile?.profile_id || ''}
                     disabled={profileBusy || launching}
@@ -1198,6 +1208,10 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                     )}
                     {profiles.filter((p) => p.profile_id !== loadedProfile?.profile_id).map((p) => <option key={p.profile_id} value={p.profile_id}>{profileLabel(p)}</option>)}
                   </select>
+                  ) : (
+                  <OptionCards data-launch-profile="" label="Business profile" className="w-full sm:w-auto" value={loadedProfile?.profile_id || ''} onChange={pickProfile}
+                    columns={Math.min(profileCards.length, 3)} options={profileCards} />
+                  )}
                 </label>
               </div>
               {loadedProfile && (
