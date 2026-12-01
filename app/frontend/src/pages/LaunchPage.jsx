@@ -1809,17 +1809,8 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                 </FieldSection>
   );
 
-  const selectionWarning = tableSelectionWarning.show ? (
-    <TableSelectionGuidanceWarning
-      heading={tableSelectionWarning.heading}
-      tableCount={tableSelectionWarning.tableCount}
-      scope={tableSelectionWarning.scope}
-      idealMax={TABLE_SELECTION_IDEAL_MAX}
-      compact
-    />
-  ) : null;
   const wizParts = {
-    business: <>{nameField}{selectionWarning}</>,
+    business: <>{nameField}</>,
     goals: <>{instructionsField}{prioritiesField}{domainsField}{strategyBlock}</>,
     settings: (
       <>

@@ -1,13 +1,13 @@
 // REQ-587 W3: the scope. The whole Unity Catalog is the default, with live counts from GET /api/inspire/scope/counts. Advanced (closed) lists the
 // catalogs to untick. Writes draft.scopeCatalogs: null = the whole Unity Catalog, else the names left in. The business name is the shell's
-// form part, drawn into the slot. Props: draft, setDraft, settings, apiFetch, onReady, setSlot.
+// form part on the start step. Props: draft, setDraft, settings, apiFetch, onReady; `embedded` = inside the Data step (REQ-606).
 import { useEffect, useState } from 'react';
 import { PRODUCTION_CATALOG_ADVICE, SCOPE_NOTE, scopeCountsText } from '../../lib/startWizard';
 import BusyNote from '../BusyNote';
 import DevWarnings from './DevWarnings';
 import { PlainMessage } from '../TechnicalDetails';
 
-export default function ScopeStep({ draft, setDraft, settings, apiFetch, onReady, setSlot }) {
+export default function ScopeStep({ draft, setDraft, settings, apiFetch, onReady, embedded = false }) {
   const [catalogs, setCatalogs] = useState(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -34,8 +34,7 @@ export default function ScopeStep({ draft, setDraft, settings, apiFetch, onReady
   };
 
   return (
-    <section data-wiz-step="scope" className="space-y-4">
-      <h3 className="text-base font-bold text-text-primary">What should Inspire look at?</h3>
+    <section data-wiz-step={embedded ? undefined : 'scope'} className="space-y-4">
       <div className="rounded-lg border border-border p-4">
         <p className="text-sm font-semibold text-text-primary">{included ? 'Selected catalogs' : 'The whole Unity Catalog'}</p>
         {catalogs === null && <BusyNote text="Counting your catalogs" className="mt-1 text-sm text-text-secondary" />}
@@ -71,7 +70,6 @@ export default function ScopeStep({ draft, setDraft, settings, apiFetch, onReady
         )}
         {open && <DevWarnings picks={(included || names).map((name) => ({ kind: 'catalog', name }))} />}
       </details>
-      <div ref={setSlot} />
     </section>
   );
 }

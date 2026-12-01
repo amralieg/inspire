@@ -6,6 +6,18 @@ import assert from 'node:assert/strict';
 import { closeBrowser, openUi, until } from './uiSupport.mjs';
 
 test.after(closeBrowser);
+// REQ-606 nav rule: click the choose button wherever it shows, press Next until the Data step shows, fill the business name wherever its field shows.
+const toData = async (dialog) => {
+  const data = dialog.locator('[data-wiz-step="data"]');
+  const choose = dialog.locator('[data-wiz-kind="choose"]');
+  for (let i = 0; i < 6 && !(await data.isVisible()); i++) {
+    if (await choose.isVisible()) await choose.click();
+    await next().click();
+  }
+  if (await choose.isVisible() && (await choose.getAttribute('aria-pressed')) !== 'true') await choose.click();
+  const name = dialog.getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division');
+  if (await name.count()) await name.fill('Example Co');
+};
 
 const withDraft = (draft) => ({ init: (page) => page.addInitScript((d) => { window.__WIZ_DRAFT__ = d; }, draft) });
 const draftOf = async (page) => JSON.parse(await page.locator('output[aria-label="Wizard draft"]').innerText());
@@ -183,10 +195,8 @@ test('RC6-DIS-11: ticking a schema and then a whole catalog puts count chips in 
     const next = () => dialog.getByRole('button', { name: /^Next$/ });
     await dialog.locator('[data-wiz-path="discover"]').click();
     await next().click();
-    await dialog.locator('[data-wiz-step="kind"] [data-wiz-kind="choose"]').click();
-    await next().click();
+    await toData(dialog);
     const step = dialog.locator('[data-wiz-step="data"]');
-    await step.getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Example Co'); // REQ-600: the name sits on the data step
     await step.getByRole('table').waitFor({ timeout: 15000 });
     await step.getByRole('button', { name: /Expand alpha$/i }).click();
     await step.getByRole('checkbox', { name: 'alpha.sales' }).click();
