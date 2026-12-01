@@ -177,3 +177,30 @@ test('T-602-01: while Classify runs there is a progress bar and the time so far,
     assert.doesNotMatch(await step.innerText(), /minute/);
   } finally { await ui.close(); }
 });
+
+// REQ-602 / T-602-01 (c19_602): the Classify bar is a real count. The request carries a progress id; the step polls the progress of that
+// id (GET /api/inspire/labels/progress, the launch labelling counter) and the bar shows done of total and moves as the server counts.
+test('T-602-01: the Classify bar shows the server count, done of total, and it moves while the classification runs (fails on 0b97ccde9)', async () => {
+  const bodies = [];
+  const polled = [];
+  let reads = 0;
+  const mount = (app) => {
+    app.post('/api/inspire/scope/classify', (req) => { bodies.push(req.body); });
+    app.get('/api/inspire/labels/progress', (req, res) => {
+      polled.push(String(req.query.session_id));
+      reads += 1;
+      res.json({ session_id: String(req.query.session_id), done: Math.min(reads, 3), total: 4, state: 'labelling' });
+    });
+  };
+  const ui = await openUi('wizStep', {}, '&step=tree', { mount });
+  try {
+    const step = ui.page.locator('[data-wiz-step="tree"]');
+    const bar = step.getByRole('progressbar');
+    await until(async () => (await bar.count()) === 1 && (await bar.getAttribute('aria-valuemax')) === '4', 'the bar knows the total (4)', 15000);
+    const first = Number(await bar.getAttribute('aria-valuenow'));
+    await until(async () => Number(await bar.getAttribute('aria-valuenow')) > first, 'the bar moves as the server counts', 15000);
+    assert.match(await step.innerText(), /\d of 4/, 'the count is written beside the bar');
+    assert.ok(bodies[0] && String(bodies[0].progress_id || '').length > 0, 'the classify request carries a progress id');
+    assert.ok(polled.includes(String(bodies[0].progress_id)), 'the step polls the progress of that id');
+  } finally { await ui.close(); }
+});

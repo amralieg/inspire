@@ -9,6 +9,7 @@
 const { tablePrompt, parseTables } = require('./appTableLabels');
 const { replyContent } = require('./appFeedback');
 const { readCounts } = require('./scopeCounts');
+const RP = require('./routePolicy');
 const { isInspireOwnSchema } = require('../../frontend/src/lib/inspireOwnObjects.js');
 
 const UNSURE = 'unsure, kept';
@@ -75,11 +76,14 @@ function tableVerdict(v) {
 }
 
 // deps: { query(sql) -> rows[], ask(prompt) -> text (may throw), now() -> ms }.
-async function classifyScope(deps, { catalogs: only = [], budgetMs = DEFAULT_BUDGET_MS } = {}) {
+// REQ-602: onProgress({ done, total }) counts the catalog reads, the catalog call, the schema calls and the table batches; the total grows as each stage is known.
+async function classifyScope(deps, { catalogs: only = [], budgetMs = DEFAULT_BUDGET_MS, onProgress = () => {} } = {}) {
   const startedAt = deps.now();
   const budget = Number(budgetMs) > 0 ? Number(budgetMs) : DEFAULT_BUDGET_MS;
   const over = () => deps.now() - startedAt >= budget;
   let skipped = { schemas: 0, tables: 0, reads: 0 };
+  const count = { done: 0, total: 0 };
+  const step = (more = 0, finished = 0) => { count.total += more; count.done += finished; onProgress({ ...count }); };
   // One model call; null when the budget is spent or the call failed (its nodes stay unsure or pending).
   const ask = async (prompt) => {
     if (over()) return { late: true };
@@ -99,6 +103,7 @@ async function classifyScope(deps, { catalogs: only = [], budgetMs = DEFAULT_BUD
 
   // names and comments of schemas and tables, per catalog (information_schema only)
   const data = {};
+  step(cats.length + 1);
   await pool(cats, async (c) => {
     const schemas = [];
     const tables = {};
@@ -117,10 +122,12 @@ async function classifyScope(deps, { catalogs: only = [], budgetMs = DEFAULT_BUD
     } catch (err) { /* a catalog the App cannot read stays in the tree with what was read */ }
     for (const name of Object.keys(tables)) if (!schemas.some((s) => s.name === name)) schemas.push({ name, comment: '' });
     data[c.name] = { schemas: schemas.filter((s) => s.name && !isInspireOwnSchema(s.name)), tables, read };
+    step(0, 1);
   });
 
   // L1
   const l1 = await ask(catalogPrompt(cats));
+  step(0, 1);
   const catVerdicts = l1.reply != null ? parseCatalogs(l1.reply, cats) : {};
   const nodes = cats.map((c) => {
     const d = data[c.name];
@@ -141,21 +148,24 @@ async function classifyScope(deps, { catalogs: only = [], budgetMs = DEFAULT_BUD
   // L2: the schemas of every catalog kept
   const kept = nodes.filter((n) => n.in);
   nodes.filter((n) => !n.in).forEach((n) => leftOut(n, 'Catalog'));
+  step(kept.length);
   await pool(kept, async (cat) => {
-    if (!cat.children.length) return;
+    if (!cat.children.length) return step(0, 1);
     const got = await ask(schemaPrompt(cat.name, cat.children.map((s) => ({ name: s.name, comment: s.comment }))));
     const verdicts = got.reply != null ? parseSchemas(got.reply, cat.children) : {};
     cat.children.forEach((s) => {
       if (got.late) { Object.assign(s, { in: true, reason: PENDING, pending: true }); skipped.schemas += 1; } else Object.assign(s, schemaVerdict(verdicts[s.name]));
       if (!s.in) leftOut(s, 'Schema');
     });
+    step(0, 1);
   });
 
   // L3: one batch per schema kept (a schema over BATCH tables is sent in several)
   const jobs = [];
   kept.forEach((cat) => cat.children.filter((s) => s.in).forEach((s) => jobs.push(s)));
+  step(jobs.reduce((n, s) => n + Math.ceil(s.children.length / BATCH), 0));
   await pool(jobs, async (s) => {
-    if (s.pending) { s.children.forEach((t) => Object.assign(t, { in: true, reason: PENDING, pending: true })); skipped.tables += s.children.length; return; }
+    if (s.pending) { s.children.forEach((t) => Object.assign(t, { in: true, reason: PENDING, pending: true })); skipped.tables += s.children.length; step(0, Math.ceil(s.children.length / BATCH)); return; }
     for (let i = 0; i < s.children.length; i += BATCH) {
       const slice = s.children.slice(i, i + BATCH);
       const batch = slice.map((t) => ({ fqn: t.fqn, comment: t.comment, columns: [] }));
@@ -164,6 +174,7 @@ async function classifyScope(deps, { catalogs: only = [], budgetMs = DEFAULT_BUD
       slice.forEach((t) => {
         if (got.late) { Object.assign(t, { in: true, reason: PENDING, pending: true }); skipped.tables += 1; } else Object.assign(t, tableVerdict(labels[t.fqn]));
       });
+      step(0, 1);
     }
   });
 
@@ -192,7 +203,7 @@ function registerScopeClassifyRoute(app, deps, { requireToken } = deps) {
       };
       let result;
       try {
-        result = await classifyScope({ query, ask, now: deps.now ? () => deps.now().getTime() : Date.now }, { catalogs: body.catalogs, budgetMs: body.budget_ms });
+        result = await deps.labelProgress.track(body.progress_id, RP.forwardedPerson(req.headers || {}), (onProgress) => classifyScope({ query, ask, now: deps.now ? () => deps.now().getTime() : Date.now }, { catalogs: body.catalogs, budgetMs: body.budget_ms, onProgress }));
       } catch (err) { throw fail(502, 'The catalogs could not be read. Try again.'); }
       res.json(result);
     } catch (err) {
