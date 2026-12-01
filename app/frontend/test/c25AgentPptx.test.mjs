@@ -79,7 +79,7 @@ const hasLabel = (s, label) => s.runs.some((r) => r.trim().replace(/:$/, '').toL
 test('(a) the slide sequence is the agent deck order, with the value slide after the last domain and before the index', () => {
   assert.ok(bytes instanceof Uint8Array && bytes.length > 1000, 'a pptx file');
   const seq = slides.map((s) => (s.key ? `${s.kind}:${s.key}` : s.kind));
-  assert.deepEqual(seq, ['cover', 'contents', 'summary', 'purpose', 'domains_list', 'guide', 'portfolio', 'top_index',
+  assert.deepEqual(seq, ['cover', 'contents', 'summary', 'guide', 'portfolio', 'top_index',
     'domain:1', 'uc_info:AI01-UC01', 'uc_info:AI01-UC02', // REQ-593 D3 D4 D13: one infographic slide per use case, no overflow slide; REQ-593g: one slide per use case with the PDF page's fields, no details or story slide
     'domain:2', 'uc_info:AI02-UC01', 'uc_info:AI02-UC02',
     'value', 'index', 'methodology', 'glossary', 'roadmap', 'disclaimer', 'infographic', 'closing']);

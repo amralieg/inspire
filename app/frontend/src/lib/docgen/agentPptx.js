@@ -4,7 +4,7 @@
 // its basis and estimate note, and one value slide sits after the last domain and before the index.
 // Every slide's first shape is named slide:<kind>[:<key>] so the slide sequence can be read back from the file.
 import PptxGenJS from 'pptxgenjs';
-import { purposeParas, domainsListOf, storyPick } from './storyParts.js';
+import { purposeParas, storyPick } from './storyParts.js';
 import { fit } from './docStyles.js';
 import { buildAgentModel, mix, agentOutline, DOC_COLORS as C, withDocTheme, DOC_INDEX_COLUMNS, DOC_QUALITY_ORDER, DOC_VALUE_LEFT, DOC_BRAND, qualityColor } from './agentModel.js';
 
@@ -178,8 +178,8 @@ function cover(d, m) {
 function contents(d, m) {
   const s = d.new('contents', m.T('doc_contents'));
   d.header(s, m.T('doc_contents'));
-  const T = m.T; const base = agentOutline(m); const at = base.findIndex((o) => o[0] === 'executive') + 1; // the PDF's contents: purpose and domains list follow the executive summary
-  const outline = [...base.slice(0, at), ['purpose', T('doc_purpose_title'), T('doc_purpose_kicker')], ['domainslist', T('doc_domains_list_title'), `${m.domains.length} ${T('doc_domains')}`], ...base.slice(at)];
+  const T = m.T; const base = agentOutline(m); const at = base.findIndex((o) => o[0] === 'executive') + 1; 
+  const outline = [...base.slice(0, at), ...base.slice(at)];
   const subs = outline.reduce((n, o) => n + nWords(o[1]) + nWords(o[2]), 1) <= 60; // whole titles; the subtitles only when every one fits the 60-word slide
   const rows = Math.ceil(outline.length / 3); const tw = (12.13 - 0.3) / 3 - 1.15; const th = (CB - CT - 0.15 * (rows - 1)) / rows - 0.2;
   const size = Math.min(...outline.map((o) => pick(o[1], tw, subs ? th * 0.5 : th, [20, 18, 16, 14])));
@@ -199,7 +199,7 @@ function summary(d, m) {
   d.header(s, T('pdf_exec_summary'));
   d.rect(s, 0.6, CT, 8.35, CB - CT, C.sand, { radius: 0.14 });
   d.rect(s, 0.6, CT, 0.1, CB - CT, C.teal);
-  const first = m.executive.slice(0, 2).map((p) => W_(p, 22));
+  const first = [...m.executive.slice(0, 2), purposeParas(m).map((p, i) => storyPick(m.story, `purpose|${i}`, p))[0]].filter(Boolean).map((p) => W_(p, 22)); // the PDF's exec page: the short summary, then what the catalog is for
   d.text(s, 0.95, CT + 0.2, 7.75, CB - CT - 0.4, first, { size: 22, spacing: 10 });
   d.grid([9.2, CT, 3.53, CB - CT], m.headline.length, 1, 0.15, (i, x, y, w, h) => d.tile(s, x, y, w, h, m.headline[i][0], m.headline[i][1], { valueSize: 32 }));
 }
@@ -438,37 +438,6 @@ function roadmap(d, m) {
   d.text(s, 0.95, by + 0.1, 11.55, CB - by - 0.2, W_(T('doc_closing_body'), 10), { size: 20, color: C.ink, anchor: 'middle' });
 }
 
-// REQ-593f: what the catalog is for (the PDF purpose page): its four paragraphs, each cut to its first sentence.
-function purposeSlide(d, m) {
-  const T = m.T;
-  const s = d.new('purpose', T('doc_purpose_title'));
-  d.header(s, T('doc_purpose_title'));
-  const paras = purposeParas(m).map((p, i) => storyPick(m.story, `purpose|${i}`, p));
-  d.grid([0.6, CT, 12.13, CB - CT], paras.length, 2, 0.2, (i, x, y, w, h) => {
-    d.rect(s, x, y, w, h, C.sand, { radius: 0.14 });
-    d.badge(s, x + 0.3, y + 0.3, 0.8, ACCENTS()[i % ACCENTS().length], ICONS[i % ICONS.length]);
-    d.text(s, x + 1.4, y + 0.2, w - 1.6, h - 0.4, W_(paras[i], 11), { size: 18, anchor: 'middle' });
-  });
-}
-
-// REQ-593f: the business domains list (the PDF domains-list page): each domain with its use cases, value and best score.
-function domainsListSlide(d, m) {
-  const T = m.T;
-  const s = d.new('domains_list', T('doc_domains_list_title'));
-  d.header(s, T('doc_domains_list_title'));
-  const rows = domainsListOf(m.ranked).slice(0, 7); const hasValue = rows.some((r) => r.value);
-  const cols = [[T('doc_dl_count'), (r) => String(r.count)], ...(hasValue ? [[T('value_year'), (r) => (r.value ? r.value.text : '-')]] : []),
-    [T('doc_dl_best'), (r) => (r.bestScore === null ? '-' : r.bestScore.toFixed(1))]];
-  const NX = 0.6 + 1.3; const NW = 12.13 - 1.3 - cols.length * 2.3 - 0.2; const colX = (k) => 0.6 + 12.13 - 0.2 - (cols.length - k) * 2.3;
-  cols.forEach(([label], k) => d.text(s, colX(k), CT, 2.2, 0.4, label, { color: C.muted, bold: true, align: 'center' }));
-  d.grid([0.6, CT + 0.5, 12.13, CB - CT - 0.5], rows.length, 1, 0.12, (i, x, y, w, h) => {
-    d.rect(s, x, y, w, h, C.sand, { radius: 0.12 });
-    d.badge(s, x + 0.25, y + (h - 0.6) / 2, 0.6, ACCENTS()[i % ACCENTS().length], String(i + 1));
-    d.text(s, NX, y, NW, h, W_(rows[i].domain, 4), { size: 20, color: C.ink, bold: true, anchor: 'middle' });
-    cols.forEach(([, f], k) => d.text(s, colX(k), y, 2.2, h, d.ltr(f(rows[i])), { size: 20, color: C.teal, bold: true, anchor: 'middle', align: 'center' }));
-  });
-}
-
 // DOC-02 (T-593-F-02, T-593-D6): ONE disclaimer slide of at most 60 words. The value sentence comes first, then the figures line, then the other lines while they fit whole; the speaker notes carry every line.
 function disclaimerSlide(d, m) {
   const V = m.T('value_disclaimer'); let room = 58 - nWords(m.disclaimerTitle);
@@ -531,7 +500,7 @@ function buildDeck(m) {
   const inDeck = (v) => m.total <= DECK_ALL || chosen.has(v.uc) || String(v.uc?.elite_status ?? '').toUpperCase() === 'DOMAIN_COVERAGE_PICK'
     || String(v.uc?.best_of_best ?? '').trim().toUpperCase() === 'Y';
   const deckCount = m.ranked.filter(inDeck).length;
-  cover(d, m); contents(d, m); summary(d, m); purposeSlide(d, m); domainsListSlide(d, m); guide(d, m); portfolio(d, m); topIndex(d, m, deckCount);
+  cover(d, m); contents(d, m); summary(d, m); guide(d, m); portfolio(d, m); topIndex(d, m, deckCount);
   for (const dom of m.domains) {
     domainSlide(d, m, dom);
     for (const v of dom.useCases.filter(inDeck)) {
