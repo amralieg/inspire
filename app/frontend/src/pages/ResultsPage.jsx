@@ -156,6 +156,8 @@ function formatSessionDate(dateStr) {
 const PIPELINE_STAGES = ['Setup', 'Business Understanding', 'Use Case Design', 'Domain Mapping', 'Prioritization', 'Implementation', 'Executive Readout'];
 
 import ValueDisclaimer from '../components/ValueDisclaimer';
+import RunHeader from '../components/results/RunHeader';
+import { runRoi } from '../lib/valueModel';
 import { FRAME } from '../lib/layout';
 import { anyValued } from '../lib/valueFooter';
 import { displayId } from '../../../shared/useCaseId.mjs';
@@ -1342,37 +1344,16 @@ export default function ResultsPage({
           {linkNote && <p role="alert" data-review-link-note="" className="rounded-lg border border-warning/30 bg-warning-bg px-3 py-2 text-[12px] font-medium text-warning-fg">{linkNote}</p>}
         </div>
       )}
-      {(valueTotals?.run?.totals?.length > 0 || anyValued(valueTotals?.use_cases)) && <ValueDisclaimer className="mb-3" />}
+      {(embedded || !results) && (valueTotals?.run?.totals?.length > 0 || anyValued(valueTotals?.use_cases)) && <ValueDisclaimer className="mb-3" />}
       {/* c33 (REQ-578, REQ-579): the per-piece review and Accept of a Match session; lane C owns the component. */}
       {!embedded && !showcase && selectedSessionId && <MatchResultsPanel settings={settings} sessionId={String(selectedSessionId)} apiFetch={apiFetch} />}
       {!embedded && results && (
-        <section aria-label="This run" data-run-box="" className="mb-3 mt-4 flex flex-wrap items-center gap-x-7 gap-y-3 rounded-2xl border border-db-red/20 bg-linear-to-r from-db-red-50 to-surface px-5 py-3.5">
-          <div data-run-heading="" className="min-w-0">
-            <p className="text-caption font-semibold uppercase tracking-[0.18em] text-text-secondary">This run</p>
-            <h2 className="text-xl font-bold tracking-tight text-text-primary sm:text-2xl" title={resultsPageTitle || undefined}>
-              <button type="button" aria-label={`Change run: ${resultsPageTitle}`} title="Switch to another run" onClick={changeRun}
-                className="group inline-flex items-center gap-2 break-words rounded-md py-0.5 pe-1 text-start hover:text-db-red-fg">
-                {resultsPageTitle}
-                <RefreshCw size={14} className="shrink-0 text-text-tertiary group-hover:text-db-red-fg" aria-hidden />
-              </button>
-            </h2>
-            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-text-secondary">
-              <span data-run-business="">{runBusiness(selectedSession) || displayCleanText(results.business_name) || 'No business name'}</span>
-              {runDate(selectedSession) && <span>· {selectedSession?.completed_on ? 'Completed' : 'Started'} {formatSessionDate(runDate(selectedSession))}</span>}
-              <LatestRunBadge session={selectedSession} latest={String(selectedSessionId) === latestId} />
-            </p>
-          </div>
-          {/* FX-34 (REQ-448, W16 D9): the header says the run value the Business panel and the Start card say. */}
-          {valueTotals?.run && <div data-run-total-value="" data-run-header-value=""><RunValueLine value={valueTotals.run_value || valueTotals.run} /></div>}
-          <dl className="ms-auto flex gap-7">
-            {[['Use cases', archiveCounts.active], ['Value calculated', `${runCalculated} of ${archiveCounts.active}`], ['MVPs live', runMvpsLive]].map(([label, n]) => (
-              <div key={label}>
-                <dt className="text-caption font-semibold uppercase tracking-[0.06em] text-text-tertiary">{label}</dt>
-                <dd className="mt-0.5 text-[17px] font-bold tabular-nums text-text-primary">{n}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
+        <RunHeader title={resultsPageTitle} business={runBusiness(selectedSession) || displayCleanText(results.business_name) || 'No business name'}
+          dateText={runDate(selectedSession) ? `${selectedSession?.completed_on ? 'Completed' : 'Started'} ${formatSessionDate(runDate(selectedSession))}` : ''}
+          badge={<LatestRunBadge session={selectedSession} latest={String(selectedSessionId) === latestId} />} onChangeRun={changeRun}
+          stats={[['Use cases', archiveCounts.active], ['Avg Inspire score', avgInspireScore == null ? '-' : avgInspireScore.toFixed(1)], ['Value calculated', `${runCalculated} of ${archiveCounts.active}`], ['MVPs live', runMvpsLive]]}
+          value={valueTotals?.run ? (valueTotals.run_value || valueTotals.run) : null} counts={{ use_cases: archiveCounts.active, mvps: runMvpsLive, docs: 1 }}
+          roi={runRoi(builtUseCases.filter((uc) => !isArchivedUc(uc)).map((uc) => ({ uc, yearly: calculated.byId[trackingIdOf(uc)]?.yearly || measuredYearly?.use_cases?.[trackingIdOf(uc)] || null })))} />
       )}
       {embedded && filteredUseCases.length > 0 && (
         <div className="flex items-center gap-2 mb-4">
