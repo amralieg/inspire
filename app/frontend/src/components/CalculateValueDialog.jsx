@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PlainMessage } from './TechnicalDetails';
-import ModalDialog from './ModalDialog';
+import DrawerShell from './DrawerShell';
 import BusyNote from './BusyNote';
 import ValueHistory from './ValueHistory';
 import MeasureSettings from './valueWizard/MeasureSettings.jsx';
@@ -360,7 +360,17 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
 
   const step = mainStepOf(page);
   return (
-    <ModalDialog titleId="calculate-value-title" title={dialogTitleFor(nameOfUseCase(uc))} onClose={onClose} closeLabel={done ? 'Dismiss' : 'Close'} widthClass="max-w-4xl"
+    <DrawerShell fixed label={dialogTitleFor(nameOfUseCase(uc))} title={<h2 id="calculate-value-title" className="text-base font-bold text-text-primary">{dialogTitleFor(nameOfUseCase(uc))}</h2>} onClose={onClose} closeLabel={done ? 'Dismiss' : 'Close'} closeButtonLabel={done ? 'Dismiss' : 'Close'}
+      bodyProps={{ 'data-wizard-body': '' }}
+      below={(
+        <ol aria-label="Steps" className="mt-3 flex gap-1 text-[12px]">
+          {STEPS.map((name, k) => (
+            <li key={name} aria-current={k === step ? 'step' : undefined} className={`flex flex-1 items-center gap-1.5 ${k === step ? 'font-semibold text-text-primary' : 'text-text-secondary'}`}>
+              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-caption ${k === step ? 'border-primary-solid bg-primary-solid text-white' : k < step ? 'border-ok text-ok' : 'border-border'}`}>{k < step ? '✓' : k + 1}</span>{name}
+            </li>
+          ))}
+        </ol>
+      )}
       footer={(
         <>
           {ready && <FormulaFooter plan={plan} answers={answers} yearly={yearly} status={preview.status} />}
@@ -376,18 +386,11 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
           )}
         </>
       )}>
-      {/* C23: header, steps and footer stay in view; only this body scrolls, and it is as tall as its page (max and min height, no fixed one) so no void is left. */}
-      <ol aria-label="Steps" className="flex gap-1 text-[12px]">
-        {STEPS.map((name, k) => (
-          <li key={name} aria-current={k === step ? 'step' : undefined} className={`flex flex-1 items-center gap-1.5 ${k === step ? 'font-semibold text-text-primary' : 'text-text-secondary'}`}>
-            <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-caption ${k === step ? 'border-primary-solid bg-primary-solid text-white' : k < step ? 'border-ok text-ok' : 'border-border'}`}>{k < step ? '✓' : k + 1}</span>{name}
-          </li>
-        ))}
-      </ol>
-      <div data-wizard-body="" className="max-h-[min(44rem,calc(100dvh-15rem))] min-h-[12rem] space-y-2 overflow-y-auto overscroll-contain pb-1">
-        {measure && <div hidden={page !== 'data'}><MeasureSettings measure={measure} /></div>}
+      {/* REQ-608 F1: the frame is fixed; header, steps and footer stay in view and only this body scrolls. */}
+      <div className="space-y-2">
         <div key={`${page}${(page === 'data' ? facts : ready) ? '' : ':wait'}`} className="tab-panel-enter space-y-2">{body()}</div>
+        {measure && <div hidden={page !== 'data'}><MeasureSettings measure={measure} collapsed /></div>}
       </div>
-    </ModalDialog>
+    </DrawerShell>
   );
 }

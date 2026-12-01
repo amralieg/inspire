@@ -188,7 +188,7 @@ export const AGENT_VALUE_EN = {
   value_none: 'Value not calculated yet', value_calculated: 'Calculated from the saved value answers', value_estimated: 'Estimated by Inspire from the run',
   value_mostly: 'mostly from {driver} ({share}%)', value_note_body: 'Estimated value, not a promised value. Your business value team must validate it.',
   value_kicker: 'Value', value_title: 'Value at stake', value_lead: 'The yearly value of the use cases in this catalog, by domain and by use case. {with} of {total} use cases have a value.',
-  value_produced: 'How this portfolio was produced', value_produced_body: '{hours} hours of consultant work, about {amount}.', value_total: 'Total value per year', value_with: 'With a value', info_value_n: '{with} of {total} use cases have a value', value_domains: 'Domains with a value', value_per_domain: 'Value per domain',
+  value_produced: 'Discovery effort saved', value_produced_body: '{hours} hours of discovery effort, about {amount}.', value_total: 'Total value per year', value_with: 'With a value', info_value_n: '{with} of {total} use cases have a value', value_domains: 'Domains with a value', value_per_domain: 'Value per domain',
   value_top: 'Top use cases by value', value_without: 'Use cases without a value', value_year: 'Value a year', value_status: 'Basis',
   value_calculated_short: 'Calculated', value_estimated_short: 'Estimated', value_other_currency: 'Values in another currency are not added to the total: {list}.',
   doc_purpose_kicker: 'About this catalog', doc_purpose_title: 'What this catalog is for', doc_domains_list_kicker: 'The portfolio', doc_domains_list_title: 'Business domains',
@@ -461,7 +461,7 @@ export function buildAgentModel({ businessName, useCases, values, summary, found
   const otherCurrency = withValue.filter((u) => docOf.get(u).value.currency !== currency).map((u) => trackingIdOf(u));
   const valueTop = [...withValue].filter((u) => docOf.get(u).value.currency === currency).sort((a, b) => amountOf(b) - amountOf(a) || compareFinalRank(a, b)).slice(0, TOP_LIMIT.value).map((u) => views.get(u));
   const prefs = consultantPrefs();
-  const saved = prefs.enabled ? consultantSaved({ use_cases: ranked.length, mvps: ranked.filter((u) => views.get(u).notebook).length, docs: 1 }, prefs.overrides) : null; // REQ-594k: the "How this portfolio was produced" figure
+  const saved = prefs.enabled ? consultantSaved({ use_cases: ranked.length, mvps: ranked.filter((u) => views.get(u).notebook).length, docs: 1 }, prefs.overrides) : null; // REQ-594k: the "Discovery effort saved" figure
   const model = {
     language, lang: LOCALES[language] || 'en', rtl: isRtl(language), latinDisplay: !NON_LATIN_LANGUAGES.includes(language), T, labels,
     docLabels: translated ? labelsFrom(translated) : {}, story: translated ? storyFrom(translated) : {},

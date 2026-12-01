@@ -1,5 +1,6 @@
 import { amountText, countText, moneyText } from './valueWizard.js';
 import { DEFAULT_RAMP } from './valueStory.js';
+import { meetsBar } from './docgen/agentModel.js';
 
 // REQ-594: the pure model the value dialog draws from (plan, answers, yearly). It names terms, picks charts and grades RAG;
 // every amount is the server's (valueCasePlan yearlyOf, valueProjection projectionOf), never computed twice.
@@ -62,4 +63,14 @@ export function chartSetOf({ yearly }) {
   const parts = yearly?.parts || [];
   const top = parts.reduce((a, p) => (!a || p.amount > a.amount ? p : a), null);
   return [LEAD[top?.verb], parts.length > 1 && 'parts_bars', 'projection_bars'].filter(Boolean);
+}
+
+// REQ-611 C: the run's expected ROI over the use cases that meet the bar and have a server projection: (sum value - sum cost) / sum cost over 3 years,
+// never a mean of ratios. A use case with no cost is left out (and counted). items: [{ uc, yearly }].
+export function runRoi(items) {
+  const rows = items.filter(({ uc, yearly }) => meetsBar(uc) && yearly?.projection).map(({ yearly }) => ({ ...yearly.projection, currency: yearly.currency }));
+  const costed = rows.filter((p) => Number(p.cost_3y) > 0 && !p.gross_only);
+  const value = costed.reduce((s, p) => s + Number(p.gross_3y || 0), 0);
+  const cost = costed.reduce((s, p) => s + Number(p.cost_3y), 0);
+  return { roi: cost > 0 ? (value - cost) / cost : null, value, cost, costed: costed.length, total: rows.length, left_out: rows.length - costed.length, currency: costed[0]?.currency || '' };
 }

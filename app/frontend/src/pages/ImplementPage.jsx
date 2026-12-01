@@ -5,7 +5,7 @@ import UiPageHeader from '../components/ui/PageHeader';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FRAME } from '../lib/layout';
 import {
-  AlertTriangle, AppWindow, ArrowRight, BellRing, CheckCircle2, ChevronDown, CircleDashed, ExternalLink, Hammer, History, LayoutDashboard, Loader2,
+  AlertTriangle, AppWindow, ArrowRight, BellRing, CheckCircle2, ChevronDown, ChevronRight, CircleDashed, ExternalLink, Hammer, History, LayoutDashboard, Loader2,
   NotebookPen, Pencil, RefreshCw, Rocket, RotateCcw, Search, Settings2, Sparkles, Square, Trash2, XCircle,
 } from 'lucide-react';
 import {
@@ -277,7 +277,7 @@ function RailProgress({ item, progress }) {
   );
 }
 
-function Rail({ groups, listLoading, query, assets = [], mvp = '', assetLabels = [], shownId, progress = {}, estimates = null, valued = null, onSelect }) {
+function Rail({ groups, listLoading, query, assets = [], mvp = '', assetLabels = [], shownId, progress = {}, onSelect }) {
   const mvpWords = mvp === 'live' ? 'a live MVP' : 'an MVP';
   const assetWords = assetLabels.map((label) => `${/^[AEIOU]/.test(label) ? 'an' : 'a'} ${label}`).join(' or ');
   return (
@@ -324,11 +324,8 @@ function Rail({ groups, listLoading, query, assets = [], mvp = '', assetLabels =
                         <ImplementStatusBadge state={item.state} />
                         <QualityBarChip uc={item.uc} />
                       </span>
-                      <OutputIcons latest={item.latest} />
+                      {group.id === 'not_started' ? <ChevronRight data-row-start="" size={16} aria-hidden className="shrink-0 text-text-tertiary" /> : <OutputIcons latest={item.latest} />}
                     </div>
-                    {item.uc && (valuedLine(valued?.[item.id])
-                      ? <RunValue row={{ id: item.id, value: valued[item.id] }} />
-                      : <ValueEstimateLine uc={item.uc} estimate={estimates?.use_cases?.[item.id] ?? null} className="mt-1 line-clamp-2 text-xs" />)}
                     {building && <RailProgress item={item} progress={progress[item.id]} />}
                   </button>
                 );
@@ -609,7 +606,7 @@ export default function ImplementPage({ settings, sessionId, focusId = null, foc
           {!pageLoading && <AssetFilters counts={assetCounts} assets={assetFilters} onToggle={toggleAsset} />}
           <Rail groups={groups} listLoading={pageLoading} query={query} assets={assetFilters} mvp={mvpFilter}
             assetLabels={assetCounts.filter((entry) => assetFilters.includes(entry.id)).map((entry) => entry.label)}
-            shownId={shownId} progress={progress} estimates={estimates} valued={valued} onSelect={select} />
+            shownId={shownId} progress={progress} onSelect={select} />
         </div>
         <PaneResizer width={railPx} onWidth={(width) => setRailPx(paneWidth(RAIL_WIDTH, width))} limits={RAIL_WIDTH} label="Resize the use case list" data-rail-resizer="" className="self-stretch" />
         <section ref={paneRef} aria-label="Use case" className="relative flex-1 min-w-0 space-y-4 md:self-stretch md:min-h-0 md:overflow-y-auto">
@@ -1802,18 +1799,9 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
   const notebookBody = () => (
     <>
       {notebook ? (
-        <NotebookPanel notebook={notebook} kpi={kpiView}>
-          {!readOnly && (
-            <button type="button" disabled={active || submitBusy} onClick={() => setUninstalling(true)} className={DANGER_BUTTON}>
-              <Trash2 size={14} /> Uninstall
-            </button>
-          )}
-        </NotebookPanel>
+        <NotebookPanel notebook={notebook} kpi={kpiView} />
       ) : (
         <p className={`${PANEL_CLASS} p-4 text-[12px] text-text-secondary`}>This version has no Databricks AI notebook.</p>
-      )}
-      {notebook && !readOnly && (
-        <p className="text-xs text-text-secondary">Every output reads the notebook&apos;s result tables, so uninstalling the notebook uninstalls the whole MVP.</p>
       )}
       <TargetKpiCard view={kpiView} readOnly={readOnly} builtBefore={builtOn != null} scope={scopeFacts} />
       <UseCaseSettings view={settingsView} error={settingsError} readOnly={readOnly} impact={liveImpact(money?.run, tracked?.impact || rowImpact(latest))} scope={scopeProfile}
@@ -1879,7 +1867,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
         if (id === 'notebook') {
           return (
             <AssetTile key={id} id={id} label={label} {...tileProps} building={building.has(id)} state={notebook?.state || NO_NOTEBOOK} href={notebook?.href || notebook?.runUrl || ''} reason={notebook?.state?.detail || ''}
-              removeLabel="Uninstall" onUninstall={readOnly || !notebook ? null : () => setUninstalling(true)} onVersions={() => openDrawer(id)} />
+              onVersions={() => openDrawer(id)} />
           );
         }
         if (id === 'job') {
@@ -1982,7 +1970,14 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
             </Button>
           )) : built ? (
             <>
-              <Button type="button" size="sm" variant={vibes.length ? 'primary' : 'secondary'} data-vibe-features="" data-collected={vibes.length} onClick={() => openFeatures()}
+              {/* REQ-608 value#11: a Ready MVP's next step is one filled primary first in the row; the rest are secondary. */}
+              {latest?.app_url && (
+                <a data-open-app="" href={latest.app_url} target="_blank" rel="noreferrer"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-md bg-primary-solid px-2.5 py-1.5 text-xs font-semibold text-primary-fg hover:bg-primary-hover glow-focus">
+                  <ExternalLink size={14} /> Open App
+                </a>
+              )}
+              <Button type="button" size="sm" variant={vibes.length && !latest?.app_url ? 'primary' : 'secondary'} data-vibe-features="" data-collected={vibes.length} onClick={() => openFeatures()}
                 className={vibes.length > 0 && !active ? 'edit-mvp-invite' : ''}>
                 <Pencil size={14} /> {vibeFeaturesLabel(vibes)}
               </Button>

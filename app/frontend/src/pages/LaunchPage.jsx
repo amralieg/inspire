@@ -35,9 +35,9 @@ import {
   ExternalLink,
   Sparkles,
   AlertTriangle,
+  History,
 } from 'lucide-react';
 import PageHeader from '../components/ui/PageHeader';
-import MoreMenu from '../components/ui/MoreMenu';
 import Button from '../components/ui/Button';
 import BusyNote, { useServerCount } from '../components/BusyNote';
 import StrategyEditor from '../components/StrategyEditor';
@@ -317,7 +317,6 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
 
   // ── Metadata picker state ──
   const [pickerExpanded, setPickerExpanded] = useState(true);
-  const [metadataPreviewExpanded, setMetadataPreviewExpanded] = useState(false);
 
   // ── Multiselects ──
   const [priorityChecks, setPriorityChecks] = useState(start.priorityChecks);
@@ -1169,21 +1168,6 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
     return { show: false };
   }, [scope, scopeTables, wiz?.chosen, tables, loadingTables]);
 
-  /** Shown in the page `<h1>` — updates after a short typing pause or immediately on blur (“finished writing”). */
-  const [headlineBusiness, setHeadlineBusiness] = useState('');
-  useEffect(() => {
-    const raw = (params['00_business_name'] || '').trim();
-    if (!raw) {
-      setHeadlineBusiness('');
-      return undefined;
-    }
-    const id = setTimeout(() => setHeadlineBusiness(raw), 400);
-    return () => clearTimeout(id);
-  }, [params['00_business_name']]);
-
-  const launchPageHeading = headlineBusiness
-    ? `Discovering use cases for ${headlineBusiness}`
-    : 'Get Started';
 
   const nameField = (
             <Field label="Business Name" required icon={Building2} hint="The company or business unit to analyze">
@@ -1194,7 +1178,6 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                   placeholder="e.g. Contoso, Acme Corp, Retail Division"
                   value={params['00_business_name']}
                   onChange={(e) => updateParam('00_business_name', e.target.value)}
-                  onBlur={(e) => setHeadlineBusiness((e.target.value || '').trim())}
                   className="min-w-0 flex-1 w-full ps-10 pe-4 py-2.5 text-sm border border-border rounded-lg bg-surface text-text-primary placeholder:text-text-tertiary glow-focus transition-smooth"
                 />
                 <label className="flex shrink-0 items-center gap-2 text-xs font-medium text-text-primary">
@@ -1235,10 +1218,10 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                   <p data-scope-empty="" className="mb-3 text-xs text-text-tertiary">Nothing picked yet</p>
                 )}
                 {pickedAll.entries.length > 0 && (
-                  <div className="mb-3 rounded-lg border border-db-red/20 bg-db-red-50/50 p-3">
+                  <div className="mb-3 rounded-lg border border-border bg-bg-subtle p-3">
                     <div className="flex items-center gap-2 mb-2">
-                      <ShoppingCart size={14} className="text-db-red-fg" />
-                      <span className="text-xs font-bold text-db-red-fg">Selected Metadata</span>
+                      <ShoppingCart size={14} className="text-text-secondary" />
+                      <span className="text-xs font-bold text-text-primary">Selected Metadata</span>
                       <span className="text-xs text-text-tertiary ms-auto">
                         {scopeText}
                       </span>
@@ -1250,10 +1233,10 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                     )}
                     <div className="max-h-32 overflow-y-auto flex flex-wrap gap-1">
                       {selectedTables.map((t, i) => (
-                        <span key={`${i}-${t}`} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-xs font-medium border border-db-red/20">
+                        <span key={`${i}-${t}`} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface text-text-primary text-xs font-medium border border-border">
                           <Table2 size={14} />
                           {t.split('.').pop()}
-                          <button aria-label={`Remove ${t}`} onClick={() => setPickedChildren(selectedSchemas, selectedTables.filter((x) => x !== t))} className="hover:text-db-red-fg ms-0.5"><X size={14} /></button>
+                          <button aria-label={`Remove ${t}`} onClick={() => setPickedChildren(selectedSchemas, selectedTables.filter((x) => x !== t))} className="hover:text-text-primary ms-0.5"><X size={14} /></button>
                           {tableScopeOf(tableScopes, t) && (
                             <span data-table-scope-summary={t} className="text-text-secondary ms-0.5">{tableScopeSummary(tableScopeOf(tableScopes, t))}</span>
                           )}
@@ -1262,51 +1245,45 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                       {selectedSchemas.map((s, i) => (
                         <span key={`${i}-${s}`} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-bg-subtle text-text-secondary text-xs font-medium border border-border">
                           {s}
-                          <button aria-label={`Remove ${s}`} onClick={() => setPickedChildren(selectedSchemas.filter((x) => x !== s), selectedTables)} className="hover:text-db-red-fg ms-0.5"><X size={14} /></button>
+                          <button aria-label={`Remove ${s}`} onClick={() => setPickedChildren(selectedSchemas.filter((x) => x !== s), selectedTables)} className="hover:text-text-primary ms-0.5"><X size={14} /></button>
                         </span>
                       ))}
                       {selectedCatalogs.filter((c) => !inspireBlocked.has(c)).map((c, i) => (
                         <span key={`${i}-${c}`} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-bg-subtle text-text-secondary text-xs font-medium border border-border">
                           <Database size={14} />
                           {c}
-                          <button aria-label={`Remove ${c}`} onClick={() => { setSelectedCatalogs((p) => p.filter((x) => x !== c)); setWholeCatalogs((p) => p.filter((x) => x !== c)); setSelectedSchemas((p) => p.filter((x) => !x.startsWith(c + '.'))); }} className="hover:text-db-red-fg ms-0.5"><X size={14} /></button>
+                          <button aria-label={`Remove ${c}`} onClick={() => { setSelectedCatalogs((p) => p.filter((x) => x !== c)); setWholeCatalogs((p) => p.filter((x) => x !== c)); setSelectedSchemas((p) => p.filter((x) => !x.startsWith(c + '.'))); }} className="hover:text-text-primary ms-0.5"><X size={14} /></button>
                         </span>
                       ))}
                     </div>
                   </div>
                 )}
 
-                {tableSelectionWarning.show && (
-                  <TableSelectionGuidanceWarning
-                    heading={tableSelectionWarning.heading}
-                    tableCount={tableSelectionWarning.tableCount}
-                    scope={tableSelectionWarning.scope}
-                    idealMax={TABLE_SELECTION_IDEAL_MAX}
-                  />
-                )}
-
                 {/* Collapsible picker toggle */}
                 <button
                   type="button"
                   onClick={() => setPickerExpanded(!pickerExpanded)}
-                  className="flex items-center gap-2 mb-2 text-xs font-semibold text-text-secondary hover:text-text-primary transition-smooth"
+                  className="flex items-center gap-2 mb-2 w-full min-h-6 text-xs font-semibold text-text-secondary hover:text-text-primary transition-smooth"
                 >
                   <div className={`transition-transform duration-200 ${pickerExpanded ? 'rotate-180' : ''}`}>
                     <ChevronDown size={14} />
                   </div>
                   {pickerExpanded ? 'Hide catalog browser' : 'Browse catalogs'}
                   {!pickerExpanded && pickedAll.entries.length > 0 && (
-                    <span className="text-xs text-db-red-fg font-medium ms-1">
+                    <span className="text-xs text-text-secondary font-medium ms-1">
                       ({scopeText} selected)
                     </span>
                   )}
                 </button>
 
                 {pickerExpanded && (
-                  <label className="flex items-center gap-2 mb-2 text-xs text-text-secondary">
-                    <input type="checkbox" checked={showEverything} onChange={(e) => changeShowEverything(e.target.checked)} />
-                    Show everything
-                  </label>
+                  <div className="mb-2 text-xs text-text-secondary">
+                    <label className="flex items-center gap-2">
+                      <input type="checkbox" aria-describedby="show-unreadable-help" checked={showEverything} onChange={(e) => changeShowEverything(e.target.checked)} />
+                      Show tables I can't read yet
+                    </label>
+                    <p id="show-unreadable-help" className="ms-6 text-text-tertiary">Lists tables you cannot read, so you can ask for access.</p>
+                  </div>
                 )}
                 {pickerExpanded && (
                   <RequestAccessBar
@@ -1368,7 +1345,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                                 : catalogBrowseError || catalogsWhy
                                   ? 'Inspire could not list the catalogs. The message above says why.'
                                   : !showEverything && shownCatalogs.length === 0 && (catalogs.length > 0 || !grantsListed)
-                                    ? 'You can read no catalog yet. Tick Show everything to ask for access.'
+                                    ? `You can read no catalog yet. Tick "Show tables I can't read yet" to ask for access.`
                                   : grantsListed && catalogs.length === 0
                                     ? 'Inspire can read no catalog yet. Ask whoever installed Inspire to run the installer again with the catalogs you need.'
                                     : 'No catalogs found'
@@ -1410,8 +1387,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                     <div>
                       <div className="flex items-center gap-1.5 mb-2">
                         <span className="text-xs font-semibold text-text-secondary">Tables</span>
-                        <span className="text-xs text-text-tertiary">primary selection</span>
-                        {loadingTables && <Loader2 data-tables-loading="" size={14} className="animate-spin text-text-tertiary" />}
+                                                {loadingTables && <Loader2 data-tables-loading="" size={14} className="animate-spin text-text-tertiary" />}
                       </div>
                       {pickableTables.length > 0 && (
                         <button
@@ -1447,27 +1423,13 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                   </div>
                 )}
 
-                {/* UC Metadata preview — collapsible & scrollable */}
-                {params['01_uc_metadata'] && (
-                  <div className="mt-3 rounded-lg border border-success/20 bg-success-bg overflow-hidden">
-                    <button
-                      type="button"
-                      onClick={() => setMetadataPreviewExpanded(!metadataPreviewExpanded)}
-                      className="w-full flex items-center gap-2 px-4 py-2.5 text-start hover:bg-success/5 transition-smooth"
-                    >
-                      <CheckCircle2 size={14} className="text-success-fg shrink-0" />
-                      <p className="text-xs text-success-fg font-semibold uppercase tracking-wider flex-1">Metadata Selected</p>
-                      <span className="text-xs text-success-fg font-mono">
-                        {scopeText}
-                      </span>
-                      <ChevronDown size={14} className={`text-success-fg transition-transform duration-200 ${metadataPreviewExpanded ? 'rotate-180' : ''}`} />
-                    </button>
-                    {metadataPreviewExpanded && (
-                      <div className="px-4 pb-3 max-h-32 overflow-y-auto">
-                        <p className="text-xs text-text-primary font-mono break-all leading-relaxed">{params['01_uc_metadata']}</p>
-                      </div>
-                    )}
-                  </div>
+                {tableSelectionWarning.show && (
+                  <TableSelectionGuidanceWarning
+                    heading={tableSelectionWarning.heading}
+                    tableCount={tableSelectionWarning.tableCount}
+                    scope={tableSelectionWarning.scope}
+                    idealMax={TABLE_SELECTION_IDEAL_MAX}
+                  />
                 )}
               </Field>
   );
@@ -1832,11 +1794,16 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
       {/* Page Header */}
       <div className="mb-8">
         <PageHeader className="mb-2" icon={Rocket}
-          title={<span className="block line-clamp-2 wrap-break-word" title={headlineBusiness ? launchPageHeading : undefined} aria-live="polite">{launchPageHeading}</span>}
-          actions={<MoreMenu items={[
-            { label: 'Recent runs', onSelect: () => { setShowRecentRuns(true); setExperimentsOverviewExpanded(true); } },
-            { label: 'How Inspire keeps your data private', onSelect: () => setShowPrivacyNote(true) },
-          ]} />} />
+          title="Get Started"
+          actions={[
+            ['Recent runs', History, () => { setShowRecentRuns(true); setExperimentsOverviewExpanded(true); }],
+            ['How Inspire keeps your data private', Shield, () => setShowPrivacyNote(true)],
+          ].map(([label, Icon, onClick]) => (
+            <button key={label} type="button" aria-label={label} title={label} onClick={onClick}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border text-text-secondary hover:text-text-primary hover:border-border-strong glow-focus transition-smooth">
+              <Icon size={16} aria-hidden="true" />
+            </button>
+          ))} />
         {draftBack && (
           <div role="note" aria-label="Your draft" data-launch-draft="" className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-info/20 bg-info-bg px-3 py-2 text-[12px] text-text-primary">
             <span>{DRAFT_BACK_NOTE}</span>
@@ -2139,17 +2106,6 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
       {/* Launch Footer */}
       <div className="mt-8 pt-6 border-t border-border">
         {/* Summary chips */}
-        {tableSelectionWarning.show && (
-          <div className="mb-5">
-            <TableSelectionGuidanceWarning
-              heading={tableSelectionWarning.heading}
-              tableCount={tableSelectionWarning.tableCount}
-              scope={tableSelectionWarning.scope}
-              idealMax={TABLE_SELECTION_IDEAL_MAX}
-              compact
-            />
-          </div>
-        )}
 
         {canLaunch && (
           <div className="flex flex-wrap items-center gap-2 mb-5">
@@ -2188,6 +2144,8 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
             <span className="min-w-0 break-words">{liveRunNote}</span>
           </p>
         )}
+      </div>
+      <div className="sticky bottom-0 z-10 border-t border-border bg-surface py-3">
         <div className="flex justify-end">
           <Button size="md" className="w-full sm:w-auto sm:min-w-[16rem] py-3.5 font-bold"
             onClick={handleLaunch}
@@ -2424,48 +2382,52 @@ function TableSelectionGuidanceWarning({
   tableCount,
   scope = 'tables',
   idealMax,
-  compact = false,
 }) {
   const overIdeal = tableCount != null && tableCount >= idealMax;
   const isBroadScope = scope === 'schemas' || scope === 'catalogs';
 
   return (
     <div
-      className={`rounded-lg border border-warning/35 bg-warning-bg ${compact ? 'p-3' : 'p-4 mb-3'}`}
+      className={`rounded-lg border border-warning/35 bg-warning-bg p-3 mb-3`}
       role="status"
     >
       <div className="flex gap-2.5">
-        <AlertCircle size={compact ? 16 : 18} className="text-warning-fg shrink-0 mt-0.5" />
+        <AlertCircle size={16} className="text-warning-fg shrink-0 mt-0.5" />
         <div className="min-w-0 space-y-2 text-sm text-text-secondary leading-relaxed">
           <p className="font-semibold text-warning-fg">
             {heading}
           </p>
+          <details data-why="" className="text-xs">
+            <summary className="cursor-pointer min-h-6 font-semibold text-text-secondary">Why?</summary>
+            <div className="space-y-2 pt-1">
           {isBroadScope && (
-            <p className="text-xs text-text-primary">
-              You selected a {scope === 'catalogs' ? 'whole catalog' : 'whole schema'} without naming individual
-              tables. Inspire will scan everything in scope. For faster, higher-quality discovery, open the table
-              list and pick a focused set instead.
+              <p className="text-xs text-text-primary">
+                You selected a {scope === 'catalogs' ? 'whole catalog' : 'whole schema'} without naming individual
+                tables. Inspire will scan everything in scope. For faster, higher-quality discovery, open the table
+                list and pick a focused set instead.
+              </p>
+            )}
+            <p>
+              For the best outcomes, select a <strong className="text-text-primary">small set of tables</strong>{' '}
+              (ideally fewer than {idealMax}) in <strong className="text-text-primary">one business domain</strong>{' '}
+              (for example, all sales-related tables).
             </p>
-          )}
-          <p>
-            For the best outcomes, select a <strong className="text-text-primary">small set of tables</strong>{' '}
-            (ideally fewer than {idealMax}) in <strong className="text-text-primary">one business domain</strong>{' '}
-            (for example, all sales-related tables).
-          </p>
-          <ul className="list-disc ps-4 space-y-1 text-xs sm:text-sm">
-            <li>
-              Prefer <strong className="text-text-primary">transactional</strong> tables that change often with new
-              data (for example <span className="font-mono text-xs">sales_transactions</span>).
-            </li>
-            <li>
-              Static reference tables add little value (for example{' '}
-              <span className="font-mono text-xs">store_location</span>).
-            </li>
-            <li>
-              If relationships are not visible in metadata (no primary/foreign keys), describe joins in{' '}
-              <strong className="text-text-primary">Generation Instructions</strong> below.
-            </li>
-          </ul>
+            <ul className="list-disc ps-4 space-y-1 text-xs sm:text-sm">
+              <li>
+                Prefer <strong className="text-text-primary">transactional</strong> tables that change often with new
+                data (for example <span className="font-mono text-xs">sales_transactions</span>).
+              </li>
+              <li>
+                Static reference tables add little value (for example{' '}
+                <span className="font-mono text-xs">store_location</span>).
+              </li>
+              <li>
+                If relationships are not visible in metadata (no primary/foreign keys), describe joins in{' '}
+                <strong className="text-text-primary">Generation Instructions</strong> below.
+              </li>
+            </ul>
+</div>
+          </details>
           {overIdeal && (
             <p className="text-xs font-medium text-warning-fg">
               You are at or above {idealMax} tables. Consider narrowing to the transactional tables of a single domain

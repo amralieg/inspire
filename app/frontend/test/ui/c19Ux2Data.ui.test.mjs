@@ -33,16 +33,16 @@ test('T-606-08: one Data step with two segmented buttons; no own heading and no 
     await find.waitFor({ timeout: 15000 });
     assert.equal(await find.getAttribute('aria-pressed'), 'true');
     assert.equal(await choose.getAttribute('aria-pressed'), 'false');
-    await step.locator('[data-wiz-scope-advanced]').waitFor({ timeout: 15000 });
+    await step.getByRole('radiogroup', { name: 'Catalog scope' }).waitFor({ timeout: 15000 }); // docs#11: the scope cards
     assert.equal(await step.getByRole('table').count(), 0);
     await choose.click();
     await step.getByRole('table').waitFor({ timeout: 15000 });
     assert.equal(await choose.getAttribute('aria-pressed'), 'true');
     assert.equal(await find.getAttribute('aria-pressed'), 'false');
     assert.equal((await draftOf(page)).dataChoice, 'choose');
-    assert.equal(await step.locator('[data-wiz-scope-advanced]').count(), 0);
+    assert.equal(await step.getByRole('radiogroup', { name: 'Catalog scope' }).count(), 0);
     await find.click();
-    await step.locator('[data-wiz-scope-advanced]').waitFor({ timeout: 15000 });
+    await step.getByRole('radiogroup', { name: 'Catalog scope' }).waitFor({ timeout: 15000 });
     assert.equal(await step.locator('h2, h3').count(), 0, 'the shell draws the heading');
     assert.equal(await step.getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').count(), 0, 'no business name field');
   } finally { await ui.close(); }

@@ -168,6 +168,9 @@ test('T-587-UI-09: Start refuses a run that is not deferred and a run of someone
   const plans = load().createRunPlans(fakeDeps(db).deps);
   await assert.rejects(() => plans.start({ ...CTX(() => ({ headers: {} })), planId: 'p-1', owner: PERSON }), (e) => e.statusCode === 409);
   await assert.rejects(() => plans.start({ ...CTX(() => ({ headers: {} })), planId: 'p-2', owner: PERSON }), (e) => e.statusCode === 404);
+  // REQ-608 runs#26: Run again on a failed run starts it again.
+  const again = store([row(5, 'failed')]);
+  assert.equal((await load().createRunPlans(fakeDeps(again).deps).start({ ...CTX(() => ({ headers: {} })), planId: 'p-5', owner: PERSON })).status, 'running');
 });
 
 test('T-587-UI-09: Cancel moves a deferred or queued run to cancelled and a running run is cancelled in Databricks too (must-fail on the base)', async () => {

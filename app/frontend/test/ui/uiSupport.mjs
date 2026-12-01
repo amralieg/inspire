@@ -904,8 +904,9 @@ export async function openMeasureSettings(page, part = '') {
       if (await calculate.count()) await calculate.first().click(); else await edit.click();
     }
     // REQ-472 (d): the dialog opens on Kinds of value; the measure section sits on the next step, Your data.
-    if (!(await page.locator('[data-measure-edit]').isVisible())) await page.getByRole('dialog', { name: /^Calculating Value at Stake for / }).getByRole('button', { name: 'Next', exact: true }).click();
-    await page.locator('[data-measure-edit]').click();
+    if (!(await page.locator('[data-measure-settings]').count())) await page.getByRole('dialog', { name: /^Calculating Value at Stake for / }).getByRole('button', { name: 'Next', exact: true }).click();
+    if (!(await page.locator('[data-option-card="edit"]').isVisible())) await page.locator('[data-measure-settings] summary').click(); // REQ-608 value#7: collapsed at first
+    await page.locator('[data-option-card="edit"]').click(); // REQ-608 value#3: Edit is an icon card
   }
   if (part) await onMoneyPart(page, part);
 }

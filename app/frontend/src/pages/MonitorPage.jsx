@@ -105,6 +105,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   const [durationsOpen, setDurationsOpen] = useState(false);
   const [stopOpen, setStopOpen] = useState(false);
   const [stopAllowed, setStopAllowed] = useState(true);
+  const [stopSent, setStopSent] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   const [autoScroll, setAutoScroll] = useState(true);
 
@@ -293,6 +294,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   else if (pollProblem?.transient && !session && !runInfo) { statusLabel = 'Connection lost'; statusDetail = 'Inspire cannot reach the workspace right now, so it cannot show this run. It keeps checking and shows the run as soon as it is back.'; }
   else if (isPending && sessionOnly) { statusLabel = 'Waiting'; statusDetail = MONITOR_NO_PROGRESS; }
   else if (isPending) { statusLabel = 'Starting'; statusDetail = 'Databricks is starting the run...'; }
+  else if (isRunning && stopSent) { statusLabel = 'Stopping'; statusDetail = 'What the run already wrote stays.'; }
   else if (isRunning) { statusLabel = 'Running'; statusDetail = isStaleSession || !session ? 'Inspire is getting ready...' : `${Math.round(percent)}% complete`; }
   else if (isQuiet) { statusLabel = 'Quiet'; statusDetail = quietLine(quietSince, now); }
   else if (isWarning) { statusLabel = 'Completed with a warning'; statusDetail = outcome.message || 'The run finished with a warning.'; }
@@ -323,10 +325,6 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   };
   const pickFailure = (choice) => {
     setSent('');
-    if (choice.id === 'again') {
-      if (!again.busy) runAgain();
-      return;
-    }
     if (choice.id === 'read') {
       setRunReadError('');
       setRunUnrecorded(false);
@@ -432,9 +430,11 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   else if (isFailed && canRunAgain && runEndedBadly(runInfo)) heroPrimary = { label: 'Run again', onClick: runAgain, busy: again.busy };
   else if (isFailed && canRunAgain && outcome.failed) heroPrimary = { label: 'Try again', onClick: runAgain, busy: again.busy };
   else if (pollProblem?.stop && offline && !isFailed) heroPrimary = { label: 'Check again', onClick: recheck };
+  else if (isStopped && canRunAgain) heroPrimary = { label: 'Start a new run', onClick: runAgain, busy: again.busy }; // REQ-608 runs#13
+  // REQ-608 runs#12: a running run's Stop sits visible in the header, outlined and destructive, not in More.
+  const canStop = !showcase && (runId ? runInfo : planRunId) && (isPending || isRunning) && stopAllowed;
+  const heroSecondary = canStop ? { label: 'Stop this run', onClick: () => setStopOpen(true) } : null;
   const menuItems = [];
-  if (!showcase && runId && runInfo && (isPending || isRunning) && stopAllowed) menuItems.push({ label: 'Stop this run', onSelect: () => setStopOpen(true) });
-  if (!showcase && !runId && planRunId && (isPending || isRunning) && stopAllowed) menuItems.push({ label: 'Stop this run', onSelect: () => setStopOpen(true) });
   if (!showcase && sessionId && onOpenRuns) menuItems.push({ label: 'All runs of this session', onSelect: onOpenRuns });
   if (!showcase) menuItems.push({ label: 'Run log', onSelect: () => setLogOpen(true) });
   if (totalCount > 0) menuItems.push({ label: 'Stage durations', onSelect: () => setDurationsOpen(true) });
@@ -443,7 +443,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
 
   return (
     <div className="w-full">
-      <MonitorHero state={heroState} subtitle="Follow Inspire as it reads your data and writes your use cases." primary={heroPrimary} menuItems={menuItems} jobRunUrl={showcase ? '' : runInfo?.run_page_url || ''}>
+      <MonitorHero state={heroState} subtitle="Follow Inspire as it reads your data and writes your use cases." primary={heroPrimary} secondary={heroSecondary} menuItems={menuItems} jobRunUrl={showcase ? '' : runInfo?.run_page_url || ''}>
       {promptCache && <p data-prompt-cache="" className="mb-3 text-caption text-text-secondary">{promptCacheText(promptCache)}</p>}
       {launchNotes.length > 0 && (
         <ul role="note" aria-label="What Inspire changed to start this run" data-testid="launch-notes"
@@ -553,7 +553,8 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
           <div
             className={`h-full rounded-full transition-[width] duration-700 ease-out ${
               isWarning ? 'bg-warning' :
-              isComplete || isStopped ? 'bg-success' :
+              isComplete ? 'bg-success' :
+              isStopped ? 'bg-text-tertiary' :
               isFailed ? 'bg-error' :
               isPending ? 'bg-text-tertiary animate-pulse' :
               isQuiet ? 'bg-text-tertiary' :
@@ -566,7 +567,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
           />
         </div>
         {!showcase && actRunId && (runInfo || planRunId) && (isPending || isRunning) && (
-          <StopRunControl runId={actRunId} business={session?.business_name} apiFetch={apiFetch} open={stopOpen} onClose={() => setStopOpen(false)} onVerdict={setStopAllowed} />
+          <StopRunControl runId={actRunId} business={session?.business_name} apiFetch={apiFetch} open={stopOpen} onClose={() => setStopOpen(false)} onVerdict={setStopAllowed} onStopped={() => setStopSent(true)} />
         )}
         {!showcase && <RunLogPanel inspireDatabase={inspireDatabase} warehouseId={warehouseId} sessionId={session?.session_id || sessionId} planId={planId} apiFetch={apiFetch} open={logOpen} onOpenChange={setLogOpen}
           fallbackText={(steps || []).map((r) => [r.last_updated, aiWording(r.stage_name), aiWording(r.message)].filter(Boolean).join('  ')).join('\n')} />}
@@ -615,7 +616,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
               </p>
               {platformDetail && <TechnicalDetails items={[platformDetail]} className="mt-2" />}
               <div className="mt-3 text-xs" data-testid="monitor-failure-choices">
-                <ChoiceList choices={monitorFailureChoices({ cannotRead, unrecorded: runUnrecorded, runUrl: runInfo?.run_page_url || '', canRunAgain: Boolean(actRunId && onRunAgain && !showcase && runEndedBadly(runInfo)) })} mark="data-failure-choice" onPick={pickFailure} />
+                <ChoiceList choices={monitorFailureChoices({ cannotRead, unrecorded: runUnrecorded })} mark="data-failure-choice" onPick={pickFailure} />
                 {again.busy && <p role="status" className="mt-2 text-text-secondary"><Loader2 size={14} className="inline animate-spin me-1" aria-hidden="true" />Starting the run again…</p>}
                 {again.error && <PlainMessage text={`Inspire could not run it again: ${again.error}`} securable="workspace" copy role="alert" data-run-again-error="" className="mt-2 text-error-fg" />}
                 {sent && <p role="status" className="mt-2 text-text-secondary select-all">{sent}</p>}
@@ -643,7 +644,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
       {(totalCount > 0 || isRunning || isPending) && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <ArrivingNow useCases={liveUseCases} live={isRunning} afterDedup={dedupFinished(steps, isComplete)} candidates={candidates}
-            empty={isFailed ? 'No use cases were written before the run failed.' : <BusyNote inline text={isPending && sessionOnly ? 'No step yet.' : isPending ? 'Waiting for the run to start.' : 'Waiting for the first step.'} />} />
+            empty={isFailed ? 'No use cases were written before the run failed.' : finished ? 'No use cases were written.' : <BusyNote inline text={isPending && sessionOnly ? 'No step yet.' : isPending ? 'Waiting for the run to start.' : 'Waiting for the first step.'} />} />
           <aside className="min-w-0 space-y-4">
             <ConsultantSavedBox got={consultantSaved({ use_cases: liveUseCases.length, mvps: liveUseCases.filter((u) => u.mvp).length }, consultantPrefs().overrides)} />
             <ActivityFeed steps={isStaleSession ? [] : steps} live={stepsLive} />
@@ -656,7 +657,6 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
                   <span className="block text-xs text-text-secondary">
                     {stageNames.length} stage{stageNames.length !== 1 ? 's' : ''} &middot; {totalCount} step{totalCount !== 1 ? 's' : ''}
                     {statusCounts.running > 0 && <> &middot; <span className="text-info-fg font-medium">{statusCounts.running} in progress</span></>}
-                    {statusCounts.error > 0 && <> &middot; <span className="text-error-fg font-medium">{statusCounts.error} error{statusCounts.error > 1 ? 's' : ''}</span></>}
                   </span>
                 </span>
               </button>

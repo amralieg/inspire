@@ -30,8 +30,7 @@ test('Launch Quick view lists the plain use case name, never the name with its t
   const { page } = ui;
   try {
     // REQ-510 L3: the run overview opens, expanded, from More > Recent runs.
-    await page.getByRole('button', { name: 'More', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Recent runs' }).click();
+    await page.getByRole('button', { name: 'Recent runs' }).click(); // runs#8: a header button
     const run = page.locator('li[data-run="42"]');
     // REQ-510 L3: More > Recent runs opens the latest run's Quick view already; click only when it is not open.
     const quick = run.getByRole('button', { name: /Quick view/ });
