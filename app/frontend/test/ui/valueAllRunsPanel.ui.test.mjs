@@ -78,3 +78,25 @@ test('REQ-103: a run total in two currencies reads as ONE figure in the chosen c
   assert.match(total, /4\.67?M|4,672,500/, `1M AED + 1M USD at the saved 3.6725 is 4.67M AED: ${total}`);
   assert.match(out, /average/i, 'says the saved average rate was used');
 });
+
+// REQ-103 (c19_fx): the unified total uses the rates the server attached to the run value, and the label names them.
+const mixedWith = (extra) => ({ totals: [{ currency: 'AED', amount: 1e6, calculated: 1e6, estimated: 0 }, { currency: 'USD', amount: 1e6, calculated: 1e6, estimated: 0 }],
+  currency: 'AED', n: 2, n_calculated: 2, n_estimated: 0, n_measured: 0, n_none: 0, n_shared: 0, ...extra });
+const fxLine = (extra) => bundle.renderToStaticMarkup(bundle.createElement(bundle.RunValueLine, { value: mixedWith(extra) }));
+test('REQ-103: online, the total uses the run value rates and says "at today\'s rates"', () => {
+  const out = fxLine({ rates: { USD: 4 }, rates_source: 'today' });
+  assert.match(out, /4M|4,000,000/);
+  assert.match(out, /at today(&#x27;|')s rates/);
+});
+test('REQ-103: the rates the user typed read "at your rates"', () => {
+  const out = fxLine({ rates: { USD: 5 }, rates_source: 'typed' });
+  assert.match(out, /5M|5,000,000/);
+  assert.match(out, /at your rates/);
+});
+test('REQ-103: offline (saved averages) reads "at saved average rates"', () => {
+  assert.match(fxLine({ rates: { USD: 3.6725 }, rates_source: 'average' }), /at saved average rates/);
+});
+test('REQ-103: a code with no rate anywhere keeps the per-currency sum', () => {
+  const out = bundle.renderToStaticMarkup(bundle.createElement(bundle.RunValueLine, { value: mixedWith({ totals: [{ currency: 'AED', amount: 1e6, calculated: 1e6, estimated: 0 }, { currency: 'ZZZ', amount: 5, calculated: 5, estimated: 0 }], rates: { }, rates_source: 'today' }) }));
+  assert.match(out, / \+ /);
+});

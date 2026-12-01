@@ -43,6 +43,13 @@ const { INSPIRE_DB_SHAPE, USE_CASE_ID_SHAPE, splitInspireDatabase, isTimestampTe
 const { valueLedgerTable, valueSessionSql, valueOfSession, qualified: qualifiedInspireTable } = require('./lib/inspireValue');
 const VE = require('./lib/valueEstimate');
 const VT = require('./lib/valueTotals');
+const FX = require('./lib/fxRates');
+// REQ-103: a run value with the rates its unified total uses; the base is the largest currency, the default the page shows.
+const withRates = async (value, specRows = []) => {
+  if (value.totals.length < 2) return value;
+  const base = [...value.totals].sort((a, b) => b.amount - a.amount)[0].currency;
+  return VT.withFx(value, await FX.currencyRates({ base, codes: value.totals.map((t) => t.currency) }), VE.typedRatesOf(specRows, base));
+};
 const VA_ANSWERS = require('./lib/valueAnswers');
 const VR_REVIEW = require('./lib/valueReview');
 const { normalizeUseCaseName, renameStatement } = require('./lib/useCaseName');
@@ -3225,7 +3232,7 @@ app.get('/api/inspire/value/estimates', requireToken, async (req, res) => {
     const sid = String(session_id).trim();
     const read = await valueRowsOf(req, warehouse_id, parsedDb, sid);
     const one = await totalsOfSession(req, warehouse_id, parsedDb, sid, read);
-    res.json({ ...one.estimates, run_value: VT.runValueOf(one.use_cases, one.review), disclaimer: VALUE_DISCLAIMER.full });
+    res.json({ ...one.estimates, run_value: await withRates(VT.runValueOf(one.use_cases, one.review), one.specRows), disclaimer: VALUE_DISCLAIMER.full });
   } catch (err) {
     PM_ERROR.sendFailure(res, PM_ERROR.failureStatus(err), err.message);
   }
@@ -3272,7 +3279,7 @@ async function totalsOfSession(req, warehouse_id, parsedDb, sid, rows = null) {
   const measured = await implementApi.measuredYearlyOf(req, warehouse_id, sid, parsedDb, { ledgerRows: read.ledgerRows, specRows: read.specRows, tableRows: read.tables });
   const tables = Object.fromEntries(read.tables.map((row) => [String(row.id), String(row.primary_table || '')]));
   const review = VR_REVIEW.savedReviewOf(read.answerRows, VA_ANSWERS.versionOf);
-  return { ...VT.runOf({ ids: read.tables.map((row) => String(row.id)), saved, estimates, measured, noTable, tables, ledger: valueOfSession(read.ledgerRows).use_cases, review }), estimates: estimated };
+  return { ...VT.runOf({ ids: read.tables.map((row) => String(row.id)), saved, estimates, measured, noTable, tables, ledger: valueOfSession(read.ledgerRows).use_cases, review }), estimates: estimated, specRows: read.specRows };
 }
 
 // FX-34 (W16 D2/D3/D9): the run value of every run the Start list shows and of all of them, computed once by valueTotals. /value/totals,
@@ -3286,11 +3293,11 @@ async function runValuesOf(req, warehouse_id, parsedDb) {
   const sids = [...new Set([...sessions.map((row) => String(row.session_id)), ...counted])];
   const read = sids.length ? await valueRowsOf(req, warehouse_id, parsedDb, sids) : null;
   const answers = await Promise.all(sids.map((sid) => totalsOfSession(req, warehouse_id, parsedDb, sid, splitBySession(read, sid))));
-  const values = answers.map((a) => VT.runValueOf(a.use_cases, a.review));
+  const values = await Promise.all(answers.map((a) => withRates(VT.runValueOf(a.use_cases, a.review), a.specRows)));
   const at = (sid) => sids.indexOf(String(sid));
   const runs = sessions.map((row) => ({ session_id: String(row.session_id), name: row.business_name || '', created_at: row.create_at ?? null,
     ...values[at(row.session_id)], run_value: values[at(row.session_id)] }));
-  return { runs, all: VT.mergedRunValueOf(counted.map((sid) => answers[at(sid)].use_cases)), truncated, first_run,
+  return { runs, all: await withRates(VT.mergedRunValueOf(counted.map((sid) => answers[at(sid)].use_cases)), counted.flatMap((sid) => answers[at(sid)].specRows)), truncated, first_run,
     byRun: Object.fromEntries(sessions.map((row) => [String(row.session_id), values[at(row.session_id)]])), answers, sids };
 }
 
@@ -3308,8 +3315,8 @@ app.get('/api/inspire/value/totals', requireToken, async (req, res) => {
     }
     if (invalidSessionId(session_id)) return res.status(400).json({ error: 'session_id must be numeric.' });
     if (await refuseHiddenSession(req, res, session_id)) return;
-    const { estimates: _estimates, ...one } = await totalsOfSession(req, warehouse_id, parsedDb, String(session_id).trim());
-    res.json({ ...one, run_value: VT.runValueOf(one.use_cases, one.review), disclaimer: VALUE_DISCLAIMER.full });
+    const { estimates: _estimates, specRows, ...one } = await totalsOfSession(req, warehouse_id, parsedDb, String(session_id).trim());
+    res.json({ ...one, run_value: await withRates(VT.runValueOf(one.use_cases, one.review), specRows), disclaimer: VALUE_DISCLAIMER.full });
   } catch (err) {
     PM_ERROR.sendFailure(res, PM_ERROR.failureStatus(err), err.message);
   }
