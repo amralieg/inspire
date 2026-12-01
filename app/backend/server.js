@@ -2588,7 +2588,7 @@ function scopeTextOf(scope, tables) {
   return named.length ? named.join(',') : sessionScopeText(scope);
 }
 
-async function sessionHiddenFrom(req, sessionId, scope, { tables, launcher: known } = {}) {
+async function sessionHiddenFrom(req, sessionId, scope, { tables, launcher: known, checked } = {}) {
   const person = RP.forwardedPerson(req.headers);
   // Fail closed: with no person nothing is shown; with no sign-in token only the person's own launches are (their reads cannot be probed).
   if (!person) return { status: 403, request: 'person', permissions: [], unreadable: [] };
@@ -2598,7 +2598,10 @@ async function sessionHiddenFrom(req, sessionId, scope, { tables, launcher: know
     // SEC-03 (c23): with no sign-in token the person's own listing cannot be asked, so no table name is shown.
     return { status: 403, request: 'person', permissions: [], unreadable: [] };
   }
-  return launcherReadRefusal(req, scopeTextOf(scope, tables), { emptyScopeRefuses: true });
+  const text = scopeTextOf(scope, tables); // RC11-A-01: runs sharing one scope share one check (a list passes `checked`)
+  if (!checked) return launcherReadRefusal(req, text, { emptyScopeRefuses: true });
+  if (!checked.has(text)) checked.set(text, launcherReadRefusal(req, text, { emptyScopeRefuses: true }));
+  return checked.get(text);
 }
 
 // RC5-G-01: the launchers of the listed sessions in one ledger read (null when it cannot be read: each session then asks for itself).
@@ -2625,10 +2628,11 @@ async function visibleSessions(req, warehouseId, parsedDb, sessions) {
     launchersOf(req, ids),
   ]);
   const scopes = new Map(scopeRows.map((r) => [String(r.session_id), r]));
+  const checked = new Map();
   const verdicts = await Promise.all(sessions.map(async (s) => {
     const scope = scopes.get(String(s.session_id)) || {};
     try {
-      return !(await sessionHiddenFrom(req, s.session_id, scope, launchers ? { launcher: launchers.get(String(s.session_id)) || null } : undefined));
+      return !(await sessionHiddenFrom(req, s.session_id, scope, { checked, ...(launchers ? { launcher: launchers.get(String(s.session_id)) || null } : {}) }));
     } catch {
       return false; // a check that cannot finish shows nothing
     }

@@ -27,6 +27,7 @@ const SCOPE_COLS = ['session_id', 'business_name', 'processing_status', 'complet
 // Layered on the shared stub: the reader's own token cannot read main.s.orders (SQL or Unity Catalog), and every read of
 // __inspire_session that names the scope columns answers them for the asked sessions.
 let wrapped = false;
+let scopeProbes = 0;
 async function wrapFetch() {
   await S.startServer();
   if (wrapped) return;
@@ -50,12 +51,12 @@ async function wrapFetch() {
       return answer({ error_code: 'PERMISSION_DENIED', message: "User does not have SELECT on Table 'main.s.orders'." }, 403);
     }
     if (u.pathname === '/api/2.0/sql/statements' && /__inspire_session/.test(sql) && /\btables_str\b/.test(sql) && !/business_rank/.test(sql)) {
-      const ids = [...new Set((sql.match(/\b600[12]\b/g) || []).concat((body.parameters || []).map((p) => String(p.value)).filter((v) => SCOPE[v])))];
+      const ids = [...new Set((sql.match(/\b600[1-8]\b/g) || []).concat((body.parameters || []).map((p) => String(p.value)).filter((v) => SCOPE[v])))];
       const rows = ids.filter((id) => SCOPE[id]).map((id) => SCOPE_COLS.map((c) => (c === 'session_id' ? id
         : ({ processing_status: 'Done', completed_percent: '100', create_at: '2026-11-20T10:00:00Z', catalogs: '', schemas_str: '', ...SCOPE[id] })[c] ?? null)));
       return answer(sqlResult(SCOPE_COLS, rows));
     }
-    if (u.pathname === '/api/2.0/sql/statements' && /LIMIT 0/.test(sql)) return answer(sqlResult(['x'], []));
+    if (u.pathname === '/api/2.0/sql/statements' && /LIMIT 0/.test(sql)) { scopeProbes += 1; return answer(sqlResult(['x'], [])); }
     return base(url, opts);
   };
 }
@@ -120,4 +121,16 @@ test('RC5-G-01: listing N runs reads the launcher of all of them in ONE ledger q
   console.log(`RC5-G-01 list of ${listed(got).length} runs: ${ledger.length} launcher queries, ${Date.now() - t0} ms`);
   assert.equal(listed(got).length, 6);
   assert.equal(ledger.length, 1, `one launcher query for six runs, saw ${ledger.length}`);
+});
+
+test('RC11-A-01: listing N runs of one shared scope checks that scope once for a non-launcher, not once per run', async () => {
+  await seed();
+  const extra = ['6003', '6004', '6005', '6006', '6007', '6008'];
+  S.state.sessionList.push(...extra.map((id) => ({ session_id: id, business_name: `Co${id}`, completed_percent: 100, create_at: '2026-11-18T10:00:00Z', business_runs: 1, business_rank: 1 })));
+  for (const id of extra) { S.state.sessionLaunchers[id] = LAUNCHER; SCOPE[id] = { business_name: `Co${id}`, tables_str: 'main.s.public' }; }
+  S.state.knownSessions.push(...extra);
+  scopeProbes = 0;
+  const got = await S.request('GET', LIST, { person: COLLEAGUE });
+  assert.equal(listed(got).length, 8, JSON.stringify(listed(got)));
+  assert.ok(scopeProbes <= 2, `the 7 runs of scope main.s.public and 1 of main.s.orders need 2 probes, saw ${scopeProbes}`);
 });
