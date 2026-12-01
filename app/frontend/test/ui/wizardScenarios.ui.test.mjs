@@ -147,7 +147,7 @@ const check = (name) => async (page) => page.getByRole('checkbox', { name }).fir
 const radio = (name) => async (page) => page.getByRole('radio', { name }).first().check();
 const press = (name) => async (page) => page.getByRole('button', { name, exact: true }).first().click();
 const inFold = (what, fn) => async (page) => { await openFolded(page, what); await fn(page); };
-const freshPress = (name) => async (page) => { await openRow(page, 'Keep it fresh'); await page.getByRole('group', { name: 'Keep it fresh', exact: true }).getByRole('button', { name, exact: true }).click(); };
+const freshPress = (name) => async (page) => { await openRow(page, 'Keep it fresh'); await page.getByRole('radiogroup', { name: 'Keep it fresh', exact: true }).getByRole('radio', { name: new RegExp(`^${name}`) }).click(); };
 const impactUncheck = (name) => async (page) => { await goToMeasureImpact(page); await page.getByRole('group', { name: 'Measure impact' }).getByRole('checkbox', { name }).uncheck(); };
 const both = (...fns) => async (page) => { for (const fn of fns) await fn(page); };
 
@@ -428,8 +428,8 @@ test('Change on a Summary row opens that step, keeps every earlier answer and Ba
     await settle(page);
     assert.equal(await current(page), 'First run');
     await openRow(page, 'Keep it fresh');
-    assert.equal(await page.getByRole('button', { name: 'Weekly', exact: true }).getAttribute('aria-pressed'), 'true');
-    await press('Run once now')(page);
+    assert.equal(await page.getByRole('radio', { name: /^Weekly/ }).getAttribute('aria-checked'), 'true');
+    await page.getByRole('radio', { name: /^Run once now/ }).click(); // implement#11 B5
     await page.getByRole('button', { name: 'Back to Summary' }).click();
     await settle(page);
     assert.equal(await current(page), 'Review & build');

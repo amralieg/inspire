@@ -13,7 +13,7 @@ const WITH_APP = ['1. How to build', '2. What to deliver', '3. Data & results', 
 const drafts = (page) => page.evaluate((prefix) => Object.keys(localStorage).filter((k) => k.startsWith(prefix)), WIZARD_DRAFT_PREFIX);
 const draftNote = (page) => page.locator('[data-wizard-draft]');
 const checked = (page, selector) => page.locator(selector).evaluateAll((all) => all.filter((i) => i.checked).map((i) => i.value));
-const pressed = (page, choice) => page.locator(`[data-choice="${choice}"] [data-option][aria-pressed="true"]`).evaluateAll((all) => all.map((b) => b.dataset.option));
+const pressed = (page, choice) => page.locator(`[data-choice="${choice}"] [data-option-card][aria-checked="true"]`).evaluateAll((all) => all.map((b) => b.dataset.optionCard)); // implement#11 B5: icon cards
 
 async function pickOther(page, name) {
   const radios = page.locator(`input[type="radio"][name="${name}"]:not(:checked):not(:disabled)`);
@@ -32,7 +32,7 @@ const PICKS = {
     pick: async (page) => {
       await page.locator('[data-first-run-choice="all"] input[type="radio"]').check();
       await openFolded(page, 'Keep it fresh');
-      await page.locator('[data-choice="freshness"] [data-option="weekly"]').click();
+      await page.locator('[data-choice="freshness"] [data-option-card="weekly"]').click();
       return ['all', 'weekly'];
     },
     read: async (page) => {

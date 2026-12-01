@@ -91,7 +91,7 @@ test('What to deliver is the first step, Data and results is one page, and Where
     await snap(page, 'restructure-look');
 
     await goToStep(page, 'Run it');
-    await page.getByRole('group', { name: 'Keep it fresh' }).waitFor().catch(() => {});
+    await page.getByRole('radiogroup', { name: 'Keep it fresh' }).waitFor().catch(() => {});
     await snap(page, 'restructure-run');
 
     await goToStep(page, 'Review & build');
@@ -150,10 +150,10 @@ test('Keep it fresh sits on First run, Run it no longer shows Measure impact, an
   const { page } = ui;
   try {
     await goToStep(page, 'Data & results');
-    assert.equal(await page.getByRole('group', { name: 'Keep it fresh' }).count(), 0, 'Data & results no longer holds Keep it fresh (must-exclude)');
+    assert.equal(await page.getByRole('radiogroup', { name: 'Keep it fresh' }).count(), 0, 'Data & results no longer holds Keep it fresh (must-exclude)');
     await goToStep(page, 'Run it');
     await openFolded(page, 'Keep it fresh');
-    await page.getByRole('group', { name: 'Keep it fresh' }).waitFor();
+    await page.getByRole('radiogroup', { name: 'Keep it fresh' }).waitFor();
     assert.equal(await page.getByRole('group', { name: 'Measure impact' }).count(), 0, 'Run it no longer shows Measure impact (must-exclude)');
     await goToMeasureImpact(page);
     await page.getByRole('group', { name: 'Measure impact' }).waitFor();

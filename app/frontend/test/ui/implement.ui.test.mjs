@@ -115,10 +115,10 @@ test('the wizard opens on Use case with no MVP or notebook choice, Deliver ticks
     await dataToResults(page);
     await goToStep(page, 'Keep it fresh');
     await openRow(page, 'Keep it fresh');
-    const fresh = page.getByRole('group', { name: 'Keep it fresh' });
-    assert.equal(await fresh.getByRole('button', { name: 'Daily' }).getAttribute('aria-pressed'), 'true', 'Keep it fresh starts on Daily');
-    await fresh.getByRole('button', { name: 'Weekly' }).click();
-    assert.equal(await fresh.getByRole('button', { name: 'Weekly' }).getAttribute('aria-pressed'), 'true');
+    const fresh = page.getByRole('radiogroup', { name: 'Keep it fresh' }); // implement#11 B5: icon cards
+    assert.equal(await fresh.getByRole('radio', { name: /^Daily/ }).getAttribute('aria-checked'), 'true', 'Keep it fresh starts on Daily');
+    await fresh.getByRole('radio', { name: /^Weekly/ }).click();
+    assert.equal(await fresh.getByRole('radio', { name: /^Weekly/ }).getAttribute('aria-checked'), 'true');
     assert.equal(made.jobs.length, 0);
     await goToStep(page, 'App placement');
     assert.equal(await page.getByLabel('App name').inputValue(), 'inspire-hub-acme', 'a new App of a use case with no domain is the business Hub');
@@ -1986,16 +1986,16 @@ test('Edit after notebook edits asks on Summary whether to overwrite them, and o
       await goToStep(fresh.page, 'Where it lives');
       await openFolded(fresh.page, 'App look');
       await fresh.page.getByRole('region', { name: 'App look' }).getByRole('tab', { name: 'Palette', exact: true }).click();
-      return fresh.page.getByRole('region', { name: 'App look' }).getByRole('group', { name: 'Light or dark' });
+      return fresh.page.getByRole('region', { name: 'App look' }).getByRole('radiogroup', { name: 'Light or dark' });
     };
-    await (await lookStep()).getByRole('button', { name: 'Dark' }).click();
+    await (await lookStep()).getByRole('radio', { name: 'Dark' }).click(); // implement#7 B5
     await toSummary(fresh.page);
     await fresh.page.waitForFunction(() => {
       const start = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'All Good, Build it Now');
       return start && !start.disabled;
     });
     assert.equal(await note.count(), 0, 'a changed look is something to build');
-    await (await lookStep()).getByRole('button', { name: 'Light' }).click();
+    await (await lookStep()).getByRole('radio', { name: 'Light' }).click();
     await toSummary(fresh.page);
     await note.waitFor();
     await note.getByRole('button', { name: 'Go to the Build page' }).click();

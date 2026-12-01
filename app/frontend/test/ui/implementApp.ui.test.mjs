@@ -115,16 +115,19 @@ test('the App starts on with its Genie Agent on and the alert off, a policied so
     await lookTab('Layout');
     assert.equal(await look.getByRole('radio', { name: /^Sidebar/ }).isChecked(), true, 'the sidebar is the default');
     await lookTab('Palette');
-    assert.deepEqual(await look.locator('[data-swatch]').evaluateAll((els) => els.map((e) => e.dataset.swatch)), SHELL.palettes, 'the 13 shell palettes, in order');
+    // implement#8 B5: five palette cards, the rest through the search
+    assert.deepEqual(await look.locator('[data-swatch]').evaluateAll((els) => els.map((e) => e.dataset.swatch)), SHELL.palettes.slice(0, 5), 'the first 5 shell palettes, in order');
+    await look.getByRole('searchbox', { name: 'Search palettes' }).fill('');
     assert.equal(await look.getByRole('radio', { name: 'Default', exact: true }).isChecked(), true);
-    const mode = look.getByRole('group', { name: 'Light or dark' });
-    assert.equal(await mode.getByRole('button', { name: 'Light' }).getAttribute('aria-pressed'), 'true');
+    const mode = look.getByRole('radiogroup', { name: 'Light or dark' }); // implement#7 B5: icon cards
+    assert.equal(await mode.getByRole('radio', { name: 'Light' }).getAttribute('aria-checked'), 'true');
     const nordic = SHELL.palette_colors.find((p) => p.id === 'nordic');
     await lookTab('Style');
     await look.getByText('Style C', { exact: true }).click();
     await lookTab('Palette');
-    await look.getByText('Nordic', { exact: true }).click();
-    await mode.getByRole('button', { name: 'Dark' }).click();
+    await look.getByRole('searchbox', { name: 'Search palettes' }).fill('nordic');
+    await look.getByRole('radio', { name: 'Nordic', exact: true }).click();
+    await mode.getByRole('radio', { name: 'Dark' }).click();
     await lookTab('Layout');
     await look.getByText('Home cards', { exact: true }).click();
     assert.equal(await look.locator('[data-preview="layout-home"]').evaluate((el) => getComputedStyle(el).backgroundColor), rgb(nordic.dark.base.bg),
@@ -168,7 +171,7 @@ test('App look has Style, Palette, Layout and Charts tabs over a sample page, Ap
     const tab = (name) => tabs.getByRole('tab', { name, exact: true });
     const sample = look.locator('[data-app-sample]');
     const shown = (attrs) => look.locator(`[data-app-sample]${Object.entries(attrs).map(([k, v]) => `[data-${k}="${v}"]`).join('')}`).waitFor();
-    await look.locator('[data-swatch="mono"]').waitFor({ state: 'attached' });
+    await look.locator('[data-swatch="default"]').waitFor({ state: 'attached' });
     assert.deepEqual(await tabs.getByRole('tab').allTextContents(), ['Style', 'Palette', 'Layout', 'Charts']);
     assert.equal(await tab('Style').getAttribute('aria-selected'), 'true');
     assert.equal(await look.getByRole('tabpanel').count(), 1, 'only the chosen tab panel shows');
@@ -187,7 +190,7 @@ test('App look has Style, Palette, Layout and Charts tabs over a sample page, Ap
     await shown({ 'sample-style': 'b' });
     assert.equal(await topBar(), rgb(def.light.base['brand-wash']), 'style B tints the top bar');
     await tab('Palette').click();
-    await look.getByRole('group', { name: 'Light or dark' }).getByRole('button', { name: 'Dark' }).click();
+    await look.getByRole('radiogroup', { name: 'Light or dark' }).getByRole('radio', { name: 'Dark' }).click();
     await shown({ 'sample-style': 'b', 'sample-theme': 'dark' });
     assert.equal(await sample.evaluate((el) => getComputedStyle(el).backgroundColor), rgb(def.dark.base.bg), 'the sample draws in the mode picked');
 
@@ -356,9 +359,9 @@ async function withEveryAppLookOption(check) {
     const pages = page.getByRole('region', { name: 'App pages' }).getByRole('group', { name: 'Pages of the App' });
     await goToStep(page, 'Where it lives');
     await openFolded(page, 'App look');
-    await look.locator('[data-swatch="mono"]').waitFor({ state: 'attached' });
+    await look.locator('[data-swatch="default"]').waitFor({ state: 'attached' });
     await tab('Palette').click();
-    await look.getByRole('group', { name: 'Light or dark' }).getByRole('button', { name: 'Dark' }).click();
+    await look.getByRole('radiogroup', { name: 'Light or dark' }).getByRole('radio', { name: 'Dark' }).click();
     await shown({ 'sample-theme': 'dark' });
     await tab('Charts').click();
     for (const kind of ['split', 'scatter']) await look.locator(`[data-chart-kind="${kind}"] input`).check();
@@ -435,8 +438,9 @@ for (const style of ['a', 'b', 'c']) {
         await tab('Style').click();
         await look.getByText(`Style ${style.toUpperCase()}`, { exact: true }).click();
         await tab('Palette').click();
-        await look.getByRole('group', { name: 'Light or dark' }).getByRole('button', { name: theme === 'dark' ? 'Dark' : 'Light' }).click();
-        await look.locator(`[data-swatch="${palette}"]`).click();
+        await look.getByRole('radiogroup', { name: 'Light or dark' }).getByRole('radio', { name: theme === 'dark' ? 'Dark' : 'Light' }).click();
+        await look.getByRole('searchbox', { name: 'Search palettes' }).fill(palette);
+        await look.locator(`[data-option-card="${palette}"]`).click();
         for (const [view, control] of LOOK_VIEWS) {
           if (view === 'charts') {
             await goToStep(page, 'Where it lives');
@@ -1150,7 +1154,7 @@ test('every wizard step but the App steps, Deliver with the App and where it goe
     await page.getByRole('region', { name: 'App features' }).getByRole('checkbox', { name: /^Let people edit data/ }).check();
     await goToStep(page, 'Where it lives');
     await openFolded(page, 'App look');
-    await page.locator('[data-swatch="mono"]').waitFor({ state: 'attached' });
+    await page.locator('[data-swatch="default"]').waitFor({ state: 'attached' });
     const lookTabs = page.getByRole('tablist', { name: 'App look sections' });
     for (const name of ['Palette', 'Layout', 'Charts']) {
       await lookTabs.getByRole('tab', { name, exact: true }).click();
@@ -1158,7 +1162,7 @@ test('every wizard step but the App steps, Deliver with the App and where it goe
     }
     await goToStep(page, 'Keep it fresh');
     await openRow(page, 'Keep it fresh');
-    await page.getByRole('group', { name: 'Keep it fresh' }).waitFor();
+    await page.getByRole('radiogroup', { name: 'Keep it fresh' }).waitFor();
     await goToMeasureImpact(page);
     const holdout = page.getByRole('group', { name: 'Measure impact' }).getByRole('checkbox', { name: /^Hold back a share of records/ });
     await holdout.waitFor();

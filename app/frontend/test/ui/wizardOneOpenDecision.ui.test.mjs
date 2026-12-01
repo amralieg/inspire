@@ -22,7 +22,7 @@ test('Data and results opens on the source tables, and Keep it fresh sits behind
     await openFolded(page, 'Source tables');
     await page.getByRole('heading', { name: 'Source tables' }).waitFor();
     await goToStep(page, 'Run it');
-    assert.equal(await page.getByRole('group', { name: 'Keep it fresh' }).count(), 0, 'Keep it fresh is behind its Change row');
+    assert.equal(await page.getByRole('radiogroup', { name: 'Keep it fresh' }).count(), 0, 'Keep it fresh is behind its Change row');
     assert.equal(await changeRow(page, 'Keep it fresh').getAttribute('aria-expanded'), 'false', 'the Keep it fresh row is closed');
     assert.equal((await openDecisions(page)).includes('freshness'), false, 'Keep it fresh is not open on First run before its Change row is opened');
     assert.deepEqual(ui.pageErrors, []);

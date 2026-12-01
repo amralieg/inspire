@@ -12,7 +12,7 @@ import { fetchSavedAnswers } from '../lib/calculatedValue';
 import { displayId } from '../../../shared/useCaseId.mjs';
 import { defaultMoneyRule, moneySummaryOf } from '../lib/moneyDefaults.js';
 import { valueEstimateOf } from '../lib/v130UseCase.js';
-import { Check, Layers, PlusCircle, Database, Table2, Pencil, ClipboardCheck, Zap, Settings2, Archive, Loader2, NotebookPen, X, ChevronLeft, ChevronRight, LayoutDashboard, Sparkles, AppWindow, Bell, Lock, UserRound, KeyRound } from 'lucide-react';
+import { Check, Layers, PlusCircle, Database, Table2, Pencil, ClipboardCheck, Zap, Settings2, Archive, Loader2, NotebookPen, X, ChevronLeft, ChevronRight, LayoutDashboard, Sparkles, AppWindow, Bell, Lock, UserRound, KeyRound, Sun, Moon, Play, CalendarClock, CalendarDays, Palette, Search, PanelLeft, PanelTop, LayoutGrid } from 'lucide-react';
 import ModalDialog from '../components/ModalDialog';
 import OptionCards from '../components/OptionCards';
 import DrawerShell from '../components/DrawerShell';
@@ -1855,22 +1855,10 @@ export default function ImplementWizard({
               <p className="text-xs text-text-secondary">{FRESH_HELP}</p>
               <p data-run-it="" className="text-[12px] text-text-secondary">{RUN_IT_TITLE}</p>
               <div data-choice="freshness" className="space-y-2">
-              <div role="group" aria-label="Keep it fresh" className="inline-flex rounded-lg border border-border overflow-hidden">
-                {[...FRESHNESS_OPTIONS, ...(freshness === 'custom' ? [{ id: 'custom', label: 'Custom' }] : [])].map((option) => (
-                  <button
-                    key={option.id}
-                    type="button"
-                    data-option={option.id}
-                    aria-pressed={freshness === option.id}
-                    disabled={option.id === 'custom'}
-                    onClick={() => setSpec((prev) => withFreshness(prev, option.id))}
-                    className={`px-4 py-1.5 text-xs font-medium border-e border-border last:border-e-0 ${freshness === option.id ? 'bg-primary-subtle text-db-red-fg' : 'bg-surface text-text-secondary hover:text-text-primary'}`}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-              <BestOf best={best.freshness} label={FRESHNESS_OPTIONS.find((o) => o.id === best.freshness.id)?.label} />
+              <OptionCards label="Keep it fresh" columns={3}
+                value={freshness} onChange={(id) => setSpec((prev) => withFreshness(prev, id))}
+                options={[...FRESHNESS_OPTIONS, ...(freshness === 'custom' ? [{ id: 'custom', label: 'Custom' }] : [])].map((o) => ({ id: o.id, label: o.label, icon: FRESH_ICONS[o.id] || CalendarClock,
+                  disabled: o.id === 'custom', detail: <Recommended best={best.freshness} id={o.id} why={false} /> }))} />
               </div>
               <p className="text-xs text-text-tertiary">
                 {freshness === 'off'
@@ -3200,6 +3188,10 @@ function AppStorageStep({ spec, lakebase, warehouses, warehousesError, onWarehou
   );
 }
 
+const FRESH_ICONS = { off: Play, daily: CalendarClock, weekly: CalendarDays };
+const THEME_ICONS = { light: Sun, dark: Moon };
+const LAYOUT_ICONS = { sidebar: PanelLeft, tabs: PanelTop, home: LayoutGrid };
+const PALETTES_SHOWN = 5; // implement#8: the 5 most used palettes show as cards, a search finds the rest
 const POLICY_ICONS = { domain: Layers, use_case: AppWindow, business: Database };
 const FEATURE_ICONS = { modify: Pencil, decisions: ClipboardCheck, alerts: Bell };
 
@@ -3385,12 +3377,13 @@ function SourceRefusal({ unread, busy, onGrant }) {
   );
 }
 
-function LookCard({ name, value, checked, onChange, label, best = null, blurb = '', children }) {
+function LookCard({ name, value, checked, onChange, label, best = null, blurb = '', icon: Icon = null, children }) {
   return (
     <label className={`block border rounded-lg p-2 space-y-1.5 glow-focus cursor-pointer ${checked ? 'border-db-red bg-db-red-50' : 'border-border hover:border-border-strong'}`}>
       {children}
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <input type="radio" name={name} value={value} checked={checked} onChange={onChange} />
+        {Icon && <Icon size={16} aria-hidden data-layout-icon="" className="text-db-red-fg" />}
         <span className="text-[12px] font-semibold text-text-primary">{label}</span>
         <Recommended best={best} id={value} why={false} />
       </span>
@@ -3445,6 +3438,7 @@ function AppPagesStep({ spec, look, onPage, view: lookView, onView, open = false
 
 function AppLookStep({ spec, look, lookError, onLookRetry, palette, title, stake, dates = null, onLook, onChart, onInspireCharts, best = {}, view: lookView, onView }) {
   const chosen = spec.outputs.app_look;
+  const [paletteQuery, setPaletteQuery] = useState('');
   const palettes = look?.palette_colors || [];
   const tab = lookView.tab;
   const setTab = (next) => onView({ ...lookView, tab: next });
@@ -3485,41 +3479,41 @@ function AppLookStep({ spec, look, lookError, onLookRetry, palette, title, stake
         <div className="grid grid-cols-[1fr_auto] items-start gap-5">
           <fieldset data-choice="app-palette" className="space-y-2">
             <legend className={LEGEND}>Palette</legend>
-            <div className="grid grid-cols-7 gap-1.5 pt-1">
-              {(palettes.length ? palettes : (look?.palettes || [])).map((p) => {
-                const id = typeof p === 'string' ? p : p.id;
-                const colors = typeof p === 'string' ? null : p[chosen.theme === 'dark' ? 'dark' : 'light'];
-                const checked = chosen.palette === id;
-                return (
-                  <label key={id} className={`block rounded-md p-1 glow-focus cursor-pointer ${checked ? 'bg-db-red-50 ring-2 ring-db-red' : 'hover:bg-bg-subtle'}`}>
-                    <input type="radio" name="app-palette" value={id} className="sr-only" checked={checked} onChange={() => onLook('palette', id)} />
-                    <span aria-hidden="true" data-swatch={id} className="flex h-6 gap-px overflow-hidden rounded p-[3px]"
-                      style={colors ? { background: colors.base.bg, border: `1px solid ${colors.base['line-strong'] || colors.base.line}` } : undefined}>
-                      {colors && Object.values(colors.hues).map((hue, i) => <span key={i} className="block flex-1 rounded-sm" style={{ background: hue.line }} />)}
-                    </span>
-                    <span className="mt-1 block text-center text-xs text-text-secondary">{lookLabel('palette', id)}</span>
-                  </label>
-                );
-              })}
-              {!look && !lookError && Array.from({ length: 13 }, (_, i) => <span key={i} aria-hidden="true" className="block h-[46px] rounded-md bg-bg-subtle animate-pulse" />)}
-            </div>
+            {(() => {
+              const all = (palettes.length ? palettes : (look?.palettes || [])).map((p) => (typeof p === 'string' ? { id: p } : p));
+              const q = paletteQuery.trim().toLowerCase();
+              const shown = q ? all.filter((p) => `${p.id} ${lookLabel('palette', p.id)}`.toLowerCase().includes(q))
+                : all.filter((p, i) => i < PALETTES_SHOWN || p.id === chosen.palette);
+              return (
+                <>
+                  <OptionCards label="Palette" columns={PALETTES_SHOWN} className="pt-1" value={chosen.palette} onChange={(id) => onLook('palette', id)}
+                    options={shown.map((p) => {
+                      const colors = p[chosen.theme === 'dark' ? 'dark' : 'light'];
+                      return { id: p.id, label: lookLabel('palette', p.id), icon: Palette,
+                        detail: (
+                          <span aria-hidden="true" data-swatch={p.id} className="flex h-6 gap-px overflow-hidden rounded p-[3px]"
+                            style={colors ? { background: colors.base.bg, border: `1px solid ${colors.base['line-strong'] || colors.base.line}` } : undefined}>
+                            {colors && Object.values(colors.hues).map((hue, i) => <span key={i} className="block flex-1 rounded-sm" style={{ background: hue.line }} />)}
+                          </span>
+                        ) };
+                    })} />
+                  {all.length > PALETTES_SHOWN && (
+                    <label className="relative block">
+                      <Search size={14} aria-hidden className="pointer-events-none absolute start-2 top-1/2 -translate-y-1/2 text-text-tertiary" />
+                      <input type="search" aria-label="Search palettes" placeholder="Search all palettes" value={paletteQuery} onChange={(e) => setPaletteQuery(e.target.value)}
+                        className="w-full rounded-md border border-border bg-surface py-1.5 ps-7 pe-2 text-xs" />
+                    </label>
+                  )}
+                  {!shown.length && q && <p className="text-xs text-text-secondary">No palette matches.</p>}
+                </>
+              );
+            })()}
+            {!look && !lookError && <div className="grid grid-cols-5 gap-3">{Array.from({ length: PALETTES_SHOWN }, (_, i) => <span key={i} aria-hidden="true" className="block h-[88px] rounded-lg bg-bg-subtle animate-pulse" />)}</div>}
           </fieldset>
           <fieldset data-choice="app-theme" className="space-y-2">
             <legend className={LEGEND}>Mode</legend>
-            <div role="group" aria-label="Light or dark" className="inline-flex rounded-lg border border-border overflow-hidden mt-1">
-              {APP_THEMES.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  data-option={t.id}
-                  aria-pressed={chosen.theme === t.id}
-                  onClick={() => onLook('theme', t.id)}
-                  className={`px-4 py-1.5 text-xs font-medium border-e border-border last:border-e-0 ${chosen.theme === t.id ? 'bg-primary-subtle text-db-red-fg' : 'bg-surface text-text-secondary hover:text-text-primary'}`}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
+            <OptionCards label="Light or dark" columns={2} className="mt-1" value={chosen.theme} onChange={(id) => onLook('theme', id)}
+              options={APP_THEMES.map((t) => ({ id: t.id, label: t.label, icon: THEME_ICONS[t.id] }))} />
           </fieldset>
         </div>
       </div>
@@ -3528,7 +3522,7 @@ function AppLookStep({ spec, look, lookError, onLookRetry, palette, title, stake
           <legend className={LEGEND}>Layout</legend>
           <div data-choice="app-layout" className="grid grid-cols-3 gap-3 pt-1">
             {APP_LAYOUTS.map((l) => (
-              <LookCard key={l.id} name="app-layout" value={l.id} checked={chosen.layout === l.id} onChange={() => onLook('layout', l.id)} label={l.label} best={best.layout} blurb={l.blurb}>
+              <LookCard key={l.id} name="app-layout" value={l.id} checked={chosen.layout === l.id} onChange={() => onLook('layout', l.id)} label={l.label} best={best.layout} blurb={l.blurb} icon={LAYOUT_ICONS[l.id]}>
                 <LayoutPreview layout={l.id} palette={palette} theme={chosen.theme} />
               </LookCard>
             ))}
