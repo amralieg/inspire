@@ -171,6 +171,14 @@ def test_the_prompt_asks_for_eight_sections_with_parameters_and_the_threshold_li
     text = inst._genie_threshold_text(spec)
     assert "(widget `min_join_coverage`)" in text and "(widget `min_reference_rows`)" in text
     assert "read from the widget of the same name" in text
+    # RC11-D-06: a 17-day, 3,332-row table got reference_days 180 / scored_days 30 from Genie, so the reference window
+    # [as_of - 180, as_of - 30) held 0 rows while Inspire's own check counted every row (reference_rows = n) and passed.
+    window = next((line for line in text.splitlines() if line.startswith("- the reference window")), "")
+    assert "every row dated before the scored window, never a fixed number of days" in window, text
+    assert "starts no earlier than the day after the date of the `min_reference_rows`-th oldest row" in window
+    assert "the first and last date the data holds" in window, "a reference that truly cannot fill names the data span"
+    assert "always precedes the scored window" not in agent_ns["TECHNIQUE_IMPLEMENTATION_GUIDANCE"]["Anomaly Detection"]
+    assert "- the reference window" not in inst._genie_threshold_text(spec_for(agent_ns, "Forecasting")[1])
 
 
 def test_a_generated_instruction_always_carries_the_parameters_table(agent_ns):
