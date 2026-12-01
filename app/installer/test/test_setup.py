@@ -570,8 +570,8 @@ class CatalogAccessTest(unittest.TestCase):
         return setup._catalog_access_for_new_apps(ctx, "SP"), executed
 
     def test_every_shared_case_decides_the_same_in_the_installer(self):
-        for case in CASES["new_apps"]:
-            decision = setup._new_apps_catalog_decision(case["setting"], CASES["catalog"], case["account_users"], case["person"], case["below"],
+        for case in (c for c in CASES["new_apps"] if c["setting"] != "off"):  # the installer has no off setting (REQ-458); the App keeps its own
+            decision = setup._new_apps_catalog_decision(CASES["catalog"], case["account_users"], case["person"], case["below"],
                                                         case["inspire_manages"])
             self.assertEqual(decision, (case["decision"], case["real"]), case["name"])
 
@@ -581,7 +581,7 @@ class CatalogAccessTest(unittest.TestCase):
             self.assertIn(f"`main`.information_schema.{view}", CASES["below_sql"])
 
     def test_the_installer_grants_use_catalog_to_account_users_only_when_the_shared_case_says_grant(self):
-        for case in CASES["new_apps"]:
+        for case in (c for c in CASES["new_apps"] if c["setting"] != "off"):
             said, executed = self.access(case)
             granted = CASES["grant_sql"] in executed
             self.assertEqual(granted, case["decision"] == "grant", case["name"])
