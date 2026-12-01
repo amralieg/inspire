@@ -126,7 +126,7 @@ test('d8b-f: the W3 Advanced catalog picker shows the production-catalog advice 
     try {
       await toScope(dialog, path);
       const scope = stepNamed(dialog, 'data');
-      await scope.locator('details[data-wiz-scope-advanced] summary').click();
+      await scope.getByRole('radio', { name: /Choose catalogs/ }).click(); // docs#11: icon card, not a disclosure
       await scope.locator('[data-wiz-scope-catalog]').first().waitFor();
       assert.ok((await scope.innerText()).includes(PRODUCTION_CATALOG_ADVICE), `${path}: the advice shows in the picker`);
     } finally { await ui.close(); }

@@ -96,7 +96,7 @@ test('REQ-585 8 / REQ-583: Find suitable data, a ticked demo-looking catalog sho
     await nextWhenReady(dialog, 'Start');
     await dialog.locator('[data-wiz-kind="find"]').click();
     const scope = dialog.locator('[data-wiz-step="data"]'); // REQ-606: the find scope is inside the Data step
-    await scope.getByText('Advanced: choose catalogs').click();
+    await scope.getByRole('radio', { name: /Choose catalogs/ }).click(); // docs#11
     const box = (name) => scope.getByRole('checkbox', { name, exact: true });
     await box('main').waitFor({ timeout: 10000 });
     // leave only main ticked: no dev-looking name is in scope, so no warning (must-keep)

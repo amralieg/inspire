@@ -44,10 +44,10 @@ const SCREENS = [
   ['Launch', 'launch', {}, {}, 'h1', [
     ['F118', b(/^Get Started$/), 'main'],
     ['F092', { role: 'textbox', name: /Business Name|Acme Corp/i }, 'main'],
-  ], [
-    ['F088', { role: 'menuitem', name: 'Recent runs' }, 'more'],
-    ['N-privacy', { role: 'menuitem', name: 'How Inspire keeps your data private' }, 'more'],
-  ]],
+    // runs#8: Recent runs and the privacy note are visible icon buttons, no longer in More.
+    ['F088', { role: 'button', name: 'Recent runs' }, 'main'],
+    ['N-privacy', { role: 'button', name: 'How Inspire keeps your data private' }, 'main'],
+  ], []],
   ['Generate data', 'generate', {}, {}, 'h1', [
     ['F086', b(/^Generate data & run Inspire$/), 'main'],
     ['F080', b(/^Back$/), 'main'],

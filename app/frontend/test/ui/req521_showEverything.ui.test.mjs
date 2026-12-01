@@ -8,9 +8,9 @@ import { closeBrowser, idle, openUi, until } from './uiSupport.mjs';
 test.after(closeBrowser);
 
 const BUSINESS = 'e.g. Contoso, Acme Corp, Retail Division';
-const SHOW = 'Show everything';
+const SHOW = "Show tables I can't read yet"; // runs#7
 const REQUEST = 'Request Access';
-const NOTHING_READABLE = 'You can read no catalog yet. Tick Show everything to ask for access.';
+const NOTHING_READABLE = `You can read no catalog yet. Tick "Show tables I can't read yet" to ask for access.`;
 const STATE = {};
 
 // The contract of /api/catalogs, /api/catalogs/:c/schemas and /api/tables/:c/:s with include_unreadable=1 (backend test req521_listing_rfa).

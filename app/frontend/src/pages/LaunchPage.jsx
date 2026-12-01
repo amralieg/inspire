@@ -35,9 +35,9 @@ import {
   ExternalLink,
   Sparkles,
   AlertTriangle,
+  History,
 } from 'lucide-react';
 import PageHeader from '../components/ui/PageHeader';
-import MoreMenu from '../components/ui/MoreMenu';
 import Button from '../components/ui/Button';
 import BusyNote, { useServerCount } from '../components/BusyNote';
 import StrategyEditor from '../components/StrategyEditor';
@@ -1173,21 +1173,6 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
     return { show: false };
   }, [scope, scopeTables, wiz?.chosen, tables, loadingTables]);
 
-  /** Shown in the page `<h1>` — updates after a short typing pause or immediately on blur (“finished writing”). */
-  const [headlineBusiness, setHeadlineBusiness] = useState('');
-  useEffect(() => {
-    const raw = (params['00_business_name'] || '').trim();
-    if (!raw) {
-      setHeadlineBusiness('');
-      return undefined;
-    }
-    const id = setTimeout(() => setHeadlineBusiness(raw), 400);
-    return () => clearTimeout(id);
-  }, [params['00_business_name']]);
-
-  const launchPageHeading = headlineBusiness
-    ? `Discovering use cases for ${headlineBusiness}`
-    : 'Get Started';
 
   const nameField = (
             <Field label="Business Name" required icon={Building2} hint="The company or business unit to analyze">
@@ -1198,7 +1183,6 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                   placeholder="e.g. Contoso, Acme Corp, Retail Division"
                   value={params['00_business_name']}
                   onChange={(e) => updateParam('00_business_name', e.target.value)}
-                  onBlur={(e) => setHeadlineBusiness((e.target.value || '').trim())}
                   className="min-w-0 flex-1 w-full ps-10 pe-4 py-2.5 text-sm border border-border rounded-lg bg-surface text-text-primary placeholder:text-text-tertiary glow-focus transition-smooth"
                 />
                 <label className="flex shrink-0 items-center gap-2 text-xs font-medium text-text-primary">
@@ -1298,10 +1282,13 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                 </button>
 
                 {pickerExpanded && (
-                  <label className="flex items-center gap-2 mb-2 text-xs text-text-secondary">
-                    <input type="checkbox" checked={showEverything} onChange={(e) => changeShowEverything(e.target.checked)} />
-                    Show everything
-                  </label>
+                  <div className="mb-2 text-xs text-text-secondary">
+                    <label className="flex items-center gap-2">
+                      <input type="checkbox" aria-describedby="show-unreadable-help" checked={showEverything} onChange={(e) => changeShowEverything(e.target.checked)} />
+                      Show tables I can't read yet
+                    </label>
+                    <p id="show-unreadable-help" className="ms-6 text-text-tertiary">Lists tables you cannot read, so you can ask for access.</p>
+                  </div>
                 )}
                 {pickerExpanded && (
                   <RequestAccessBar
@@ -1363,7 +1350,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                                 : catalogBrowseError || catalogsWhy
                                   ? 'Inspire could not list the catalogs. The message above says why.'
                                   : !showEverything && shownCatalogs.length === 0 && (catalogs.length > 0 || !grantsListed)
-                                    ? 'You can read no catalog yet. Tick Show everything to ask for access.'
+                                    ? `You can read no catalog yet. Tick "Show tables I can't read yet" to ask for access.`
                                   : grantsListed && catalogs.length === 0
                                     ? 'Inspire can read no catalog yet. Ask whoever installed Inspire to run the installer again with the catalogs you need.'
                                     : 'No catalogs found'
@@ -1405,8 +1392,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                     <div>
                       <div className="flex items-center gap-1.5 mb-2">
                         <span className="text-xs font-semibold text-text-secondary">Tables</span>
-                        <span className="text-xs text-text-tertiary">primary selection</span>
-                        {loadingTables && <Loader2 data-tables-loading="" size={14} className="animate-spin text-text-tertiary" />}
+                                                {loadingTables && <Loader2 data-tables-loading="" size={14} className="animate-spin text-text-tertiary" />}
                       </div>
                       {pickableTables.length > 0 && (
                         <button
@@ -1818,11 +1804,16 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
       {/* Page Header */}
       <div className="mb-8">
         <PageHeader className="mb-2" icon={Rocket}
-          title={<span className="block line-clamp-2 wrap-break-word" title={headlineBusiness ? launchPageHeading : undefined} aria-live="polite">{launchPageHeading}</span>}
-          actions={<MoreMenu items={[
-            { label: 'Recent runs', onSelect: () => { setShowRecentRuns(true); setExperimentsOverviewExpanded(true); } },
-            { label: 'How Inspire keeps your data private', onSelect: () => setShowPrivacyNote(true) },
-          ]} />} />
+          title="Get Started"
+          actions={[
+            ['Recent runs', History, () => { setShowRecentRuns(true); setExperimentsOverviewExpanded(true); }],
+            ['How Inspire keeps your data private', Shield, () => setShowPrivacyNote(true)],
+          ].map(([label, Icon, onClick]) => (
+            <button key={label} type="button" aria-label={label} title={label} onClick={onClick}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border text-text-secondary hover:text-text-primary hover:border-border-strong glow-focus transition-smooth">
+              <Icon size={16} aria-hidden="true" />
+            </button>
+          ))} />
         {draftBack && (
           <div role="note" aria-label="Your draft" data-launch-draft="" className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-info/20 bg-info-bg px-3 py-2 text-[12px] text-text-primary">
             <span>{DRAFT_BACK_NOTE}</span>

@@ -55,13 +55,13 @@ test('1: no value: Calculate value opens the dialog; no Skip, no Keep', async ()
   } finally { await ui.close(); }
 });
 
-test('2: a calculated value shows the amount, Edit and the pencil; Edit opens the dialog with 5 measure rows, Keep checked, no editor', async () => {
+test('2: a calculated value shows the amount and Edit (no pencil, value#10); Edit opens the dialog with 5 measure rows, Keep checked, no editor', async () => {
   const { ui, panel, dialog } = await openPanel(calculated());
   try {
     await panel.locator('[data-value-box]').waitFor({ timeout: 15000 });
     assert.equal((await panel.locator('[data-value-amount]').innerText()).trim(), '$2.39M');
     assert.equal(await button(panel, 'Edit').isVisible(), true);
-    assert.equal(await panel.locator('[data-value-edit]').count(), 1);
+    assert.equal(await panel.locator('[data-value-edit]').count(), 0); // value#10: the Edit button is the one edit control, no pencil
     await button(panel, 'Edit').click();
     await dialog.waitFor();
     await goTo(dialog, 'scope:facts');
