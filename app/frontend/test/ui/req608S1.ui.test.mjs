@@ -35,7 +35,7 @@ async function openPanel(s = state()) {
   await dialog.locator('[data-wizard-page="scope:choice"]').waitFor({ timeout: 15000 });
   return { ui, dialog };
 }
-const box = (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, height: r.height }; });
+const box = (loc) => loc.evaluate(async (el) => { await Promise.all(el.closest('[role=dialog]')?.getAnimations().map((a) => a.finished) || []); const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, height: r.height }; });
 
 test('value#5 F1: the dialog keeps one size and its footer stays put from the Data step to the next', async () => {
   const { ui, dialog } = await openPanel();
