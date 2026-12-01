@@ -49,7 +49,7 @@ test('(d) "Vibe your docs": 3 to 4 industry-agnostic examples, a last step befor
   assert.ok(O.VIBE_EXAMPLES.every((s) => typeof s === 'string' && s.length > 15 && s.length < 200));
   assert.match(read('../src/lib/docgen/docOptions.js'), /'vibe', 'review'/, 'Vibe is the last step before Review'); // REQ-593: the step list moved to docPages
   const pages = read('../src/components/GenerateDocsPages.jsx');
-  assert.match(pages, /Vibe your docs/); assert.match(pages, /VIBE_EXAMPLES/); assert.match(pages, /type="file"/); assert.match(pages, /data-docs-vibe/);
+  assert.match(pages, /Your wording/); assert.match(pages, /VIBE_EXAMPLES/); assert.match(pages, /type="file"/); assert.match(pages, /data-docs-vibe/);
 });
 
 test('(e) logo checks: PNG, SVG, JPEG only and size-limited', () => {

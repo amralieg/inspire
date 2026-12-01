@@ -32,7 +32,7 @@ test('home#4 "Use case details" is a visible button, not a More menu item', () =
 
 test('home#5 a per-card uninstall names the asset; the header keeps the whole use case', () => {
   const latest = { spec_json: { outputs: { dashboard: true } } };
-  assert.equal(assetUninstall('dashboard', latest, null, '').label, 'Uninstall the dashboard');
+  assert.equal(assetUninstall('dashboard', latest, null, '').label, 'Uninstall the Dashboard');
   assert.match(page, /Uninstall this use case/);
 });
 

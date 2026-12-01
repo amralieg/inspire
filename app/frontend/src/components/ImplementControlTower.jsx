@@ -104,7 +104,7 @@ export function RowControls({ row, active, actionBusy, submitBusy, readOnly = fa
         );
       })}
       {row.schedule && (
-        <button type="button" disabled={locked} title={lockedReason || named(row.schedule.label)} onClick={onToggleSchedule} className={`${base} border border-border bg-surface text-text-primary`}>
+        <button type="button" disabled={locked} title={lockedReason || `${row.schedule.label} the schedule`} onClick={onToggleSchedule} className={`${base} border border-border bg-surface text-text-primary`}>
           {row.schedule.on ? <Pause size={14} className="shrink-0" /> : <Play size={14} className="shrink-0" />} {fitted(fit, row.schedule.label)}
         </button>
       )}
