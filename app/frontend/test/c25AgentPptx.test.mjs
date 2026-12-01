@@ -222,9 +222,9 @@ test('(DOC-03) a use case slide: no label box intersects its body box', async ()
   }
 });
 
-test('REQ-594 L7: the value slide has "How this portfolio was produced" with hours, amount and the rate line', () => {
+test('REQ-594 L7: the value slide has "Discovery effort saved" with hours, amount and the rate line', () => {
   const s = slides.find((x) => x.kind === 'value');
-  assert.ok(s.text.includes('How this portfolio was produced'));
+  assert.ok(s.text.includes('Discovery effort saved'));
   assert.ok(s.text.includes('360 hours') && s.text.includes(moneyText('USD', 90000)));
   assert.ok(s.text.includes('Typical rates; change them in Settings'));
 });

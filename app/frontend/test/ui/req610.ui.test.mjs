@@ -10,8 +10,8 @@ import { chromium } from 'playwright';
 let browser; let server;
 test.after(async () => { if (browser) await browser.close(); if (server) await server.close(); });
 async function open() {
-  server = await createServer({ ...viteOptions(VITE_CACHE_DIR), server: { port: 0, host: '127.0.0.1' } }); await server.listen();
-  browser = await chromium.launch();
+  if (!server) { server = await createServer({ ...viteOptions(VITE_CACHE_DIR), server: { port: 0, host: '127.0.0.1' } }); await server.listen(); }
+  if (!browser) browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   page.on('pageerror', (e) => console.log('PAGEERR', e.message));
   await page.goto(`http://127.0.0.1:${server.config.server.port ?? server.httpServer.address().port}/test/ui/req610Harness.html`);
