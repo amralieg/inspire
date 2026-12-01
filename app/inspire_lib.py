@@ -17724,12 +17724,13 @@ class TranslationService:
         "value_descriptive_analytics": "Descriptive Analytics"
     }
 
-    def __init__(self, ai_agent, logger=None, instructions_for=lambda prompt_name: ""):
+    def __init__(self, ai_agent, logger=None, instructions_for=None):
         """
         Initializes the TranslationService with an AIAgent instance.
+        instructions_for: prompt name -> the user's verbatim instructions section (REQ-613).
         """
         self.ai_agent = ai_agent
-        self.instructions_for = instructions_for
+        self.instructions_for = instructions_for or (lambda _prompt_name: "")
         self.logger = logger or logging.getLogger(self.__class__.__name__)
         self.translation_cache = {}
         self._translation_cache_lock = threading.Lock()
