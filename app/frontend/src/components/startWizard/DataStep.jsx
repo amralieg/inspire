@@ -34,7 +34,7 @@ function SelectionBar({ chosen, count, checks }) {
             <button type="button" aria-expanded={why} onClick={() => setWhy((v) => !v)} className="glow-focus shrink-0 font-semibold underline">Why?</button>
           </div>
         )}
-        {why && warning && <p data-production-advice="" className="mt-1 text-xs text-text-secondary">{PRODUCTION_CATALOG_ADVICE}</p>}
+        {(why || !warning) && <p data-production-advice="" className="mt-1 text-xs text-text-secondary">{PRODUCTION_CATALOG_ADVICE}</p>}
         {all && <ul data-wiz-selection-all="" className="mt-2 max-h-40 space-y-0.5 overflow-auto text-xs text-text-primary">{chosen.map((n) => <li key={n} className="break-all">{n}</li>)}</ul>}
       </div>
       {checks.map((t) => <PlainMessage key={t} text={t} role="status" data-wiz-check="" className="whitespace-pre-line text-sm text-warning-fg" />)}
