@@ -88,12 +88,13 @@ export default function MatchUseCasesStep({ draft, setDraft, settings, apiFetch,
           placeholder={'Forecast weekly demand: Predict units per store and week\nReduce customer churn'} className={`${field} mt-1 font-mono`} />
         <p className="mt-1 text-sm text-text-secondary" aria-live="polite">
           {useCases.length === 1 ? '1 use case read' : `${useCases.length} use cases read`}
+          {useCases.length === 0 && <span className="ms-2 text-text-primary">Add at least one use case to continue</span>}
           {total > MATCH_INPUT_MAX && <span className="text-warning-fg"> . Only the first {MATCH_INPUT_MAX} of {total} are kept.</span>}
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={button} onClick={() => fileRef.current && fileRef.current.click()}>Upload a file</button>
-        <input ref={fileRef} type="file" accept=".csv,.xlsx,.txt" className="sr-only" aria-label="Upload use cases (CSV, XLSX or TXT)" onChange={upload} />
+        <input ref={fileRef} type="file" accept=".csv,.xlsx,.txt" hidden aria-label="Upload use cases (CSV, XLSX or TXT)" onChange={upload} />
         <button type="button" className={button} aria-expanded={runsOpen} onClick={openRuns}>From a previous run</button>
         <span className="text-xs text-text-secondary">CSV, XLSX or TXT: a name column, then a description column.</span>
       </div>

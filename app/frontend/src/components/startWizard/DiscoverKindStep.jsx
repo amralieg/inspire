@@ -10,7 +10,7 @@ export function KindChoice({ draft, setDraft }) {
     <div role="group" aria-label="Which data should Inspire use?" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {[DATA_FIND, DATA_CHOOSE].map((id) => { const Icon = ICON[id]; return (
         <button key={id} type="button" data-wiz-kind={id} aria-pressed={draft.dataChoice === id} onClick={() => setDraft(id === draft.dataChoice ? {} : { dataChoice: id, treeResult: null, tree: null, tables: null, domains: null })}
-          className={`rounded-lg border text-start transition-smooth glow-focus p-4 ${draft.dataChoice === id ? 'border-db-red/40 bg-db-red-50' : 'border-border bg-surface hover:border-border-strong'}`}>
+          className={`rounded-lg border text-start transition-smooth glow-focus p-4 ${draft.dataChoice === id ? 'border-db-red bg-surface ring-1 ring-db-red/40' : 'border-border bg-surface hover:border-border-strong'}`}>
           <Icon size={20} aria-hidden data-wiz-kind-icon="" className="mb-1 text-db-red-fg" />
           <span className="block text-sm font-semibold text-text-primary">{KIND_TEXT[id]}</span>
           <span className="mt-1 block text-xs text-text-secondary">{KIND_HINT[id]}</span>

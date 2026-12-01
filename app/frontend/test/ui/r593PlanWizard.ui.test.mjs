@@ -86,6 +86,7 @@ test('P2: left-out tables are a searchable, sortable table and each can be inclu
   try {
     const left = page.locator('[data-left-out]');
     await left.waitFor({ timeout: 15000 });
+    await left.getByRole('button', { name: 'View' }).click(); // docs#13: left-out collapses to a count with View
     const names = () => left.locator('[data-left-out-row]').evaluateAll((els) => els.map((el) => el.getAttribute('data-left-out-row')));
     assert.equal((await names()).length, 4);
     await left.getByRole('button', { name: 'Table', exact: true }).click();
@@ -97,9 +98,9 @@ test('P2: left-out tables are a searchable, sortable table and each can be inclu
     await left.getByRole('searchbox').fill('staging');
     assert.deepEqual((await names()).sort(), ['main.stage.beta', 'main.stage.mid']);
     await left.getByRole('searchbox').fill('');
-    const pick = left.locator('select[aria-label="Include main.misc.alpha in a run"]');
-    assert.equal(await pick.locator('option:not([value=""])').count(), 6, 'the picker lists every run');
-    await pick.selectOption({ label: await pick.locator('option:not([value=""])').nth(2).innerText() });
+    const pick = left.locator('button[data-run-chip][aria-label^="Include main.misc.alpha in run"]'); // docs#12: one chip per run
+    assert.equal(await pick.count(), 6, 'a chip per run');
+    await pick.nth(2).click();
     await until(async () => (await names()).length === 3, 'the table left the left-out list');
     const draft = await draftOf(page);
     assert.equal(draft.runPlan.runs.filter((r) => r.plan.core_tables.includes('main.misc.alpha')).length, 1, 'it sits in exactly one run');
@@ -115,13 +116,13 @@ test('P3: a run expands to the same table, with Move to run and Exclude', async 
     const rows = row.locator('[data-run-table-row]');
     assert.equal(await rows.count(), 24);
     assert.ok(await row.getByRole('searchbox').count() === 1 && await row.getByRole('button', { name: 'Table', exact: true }).count() === 1, 'same search and sort');
-    const move = row.locator('select[aria-label="Move main.ord.t01 to run"]');
-    await move.selectOption({ label: await move.locator('option:not([value=""])').first().innerText() });
+    await row.locator('button[data-run-chip][aria-label^="Move main.ord.t01 to run"]').first().click(); // proposal#23: chips, not a select
     await until(async () => (await rows.count()) === 23, 'Move to run takes the table out of this run');
     await row.getByRole('button', { name: 'Exclude main.ord.t02' }).click();
     await until(async () => (await rows.count()) === 22, 'Exclude takes the table out of this run');
     const draft = await draftOf(page);
     assert.ok(!runOf(draft, 'Orders').plan.core_tables.includes('main.ord.t02'));
+    await page.locator('[data-left-out]').getByRole('button', { name: 'View' }).click();
     assert.equal(await page.locator('[data-left-out-row="main.ord.t02"]').count(), 1, 'the excluded table is left out');
     assert.equal(draft.runPlan.runs.filter((r) => r.plan.core_tables.includes('main.ord.t01')).length, 1, 'the moved table sits in exactly one run');
   } finally { await ui.close(); }
