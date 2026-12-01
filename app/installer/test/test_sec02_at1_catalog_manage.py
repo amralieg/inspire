@@ -60,7 +60,7 @@ def test_D6_the_stop_message_names_no_manage_on_a_customer_catalog(label, extra)
 
 @pytest.mark.parametrize("label,extra", CUSTOMER)
 def test_D6_the_new_apps_catalog_line_names_no_manage_on_a_customer_catalog(label, extra, no_rows):
-    said = setup._catalog_access_for_new_apps(dict(ctx_for(extra), NEW_APPS_CATALOG_ACCESS=setup.NEW_APPS_OFF), SP)
+    said = setup._catalog_access_for_new_apps(ctx_for(extra), SP)
     assert "USE CATALOG" in said, said
     assert not MANAGE_CATALOG.search(said), f"D6 {label}: Not implemented: the new-Apps line offers MANAGE ON CATALOG: {said}"
 
