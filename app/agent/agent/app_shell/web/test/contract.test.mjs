@@ -139,7 +139,7 @@ test('Select all matching under a limit acts on what the limit shows: the match 
       await page.getByRole('checkbox', { name: 'Select every record on this page' }).check();
       await fromMore(page, 'Select all 50 matching');
       assert.equal(await page.locator('.bulk b').innerText(), 'All 50 open records selected', 'the count is what the limit shows, not the 60 that match');
-      await page.getByRole('button', { name: 'Resolve all', exact: true }).click();
+      await page.getByRole('button', { name: 'Mark all as done', exact: true }).click();
       await page.locator('textarea[name="bulk_note"]').fill(C.act_match.request.body.values.note);
     }
     await page.getByRole('button', { name: 'Resolve 50 open records?' }).click();

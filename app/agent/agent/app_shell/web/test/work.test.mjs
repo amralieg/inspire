@@ -66,7 +66,7 @@ test('Select all matching acts on every matching record with the load time and t
   assert.equal(await page.locator('.bulk b').innerText(), 'All 30 open records selected');
   assert.equal(await page.locator('.bulk-asof').innerText(), 'As of Oct 27, 2026, 09:29 AM UTC. A record that changes after that is left as it is.');
   const loaded = seen.records.at(-1);
-  await page.getByRole('button', { name: 'Resolve all' }).click();
+  await page.getByRole('button', { name: 'Mark all as done' }).click();
   assert.equal(await page.locator('textarea[name="bulk_note"]').getAttribute('maxlength'), '500');
   await page.locator('textarea[name="bulk_note"]').fill('Closed the promo for all of them');
   await page.getByRole('button', { name: 'Resolve 30 open records?' }).click();

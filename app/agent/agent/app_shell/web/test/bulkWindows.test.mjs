@@ -15,11 +15,14 @@ const MY = 'inspire-app-my';
 const COUNTS = { open: 2, all: 5, mine: 1, choices: {} };
 
 function routesFor(writes) {
+  let closed = false;
+  const asDone = (rs) => rs.map((r) => (closed && r._inspire_status !== 'Done' ? { ...r, action_status: 'Done', _inspire_status: 'Done' } : r));
   return tracked({
-    records: lister(ROWS, { actions: true, changes: true, summary: SUMMARY, as_of_us: AS_OF, status_counts: COUNTS }),
+    records: lister((body) => asDone(ROWS.slice(body.offset, body.offset + body.limit)), { actions: true, changes: true, summary: SUMMARY, as_of_us: AS_OF, status_counts: COUNTS }, ROWS.length),
     'records/act': ({ route, json }) => {
       const body = actBody(route);
       writes.push(body);
+      closed = true;
       return json(200, { written: body.record_keys || [], conflicts: [], batch_id: `b${'0'.repeat(31)}2` });
     },
   }).routes;
@@ -42,11 +45,11 @@ test('Act on all the open records is visible in the Everything window too, and s
   await context.close();
 });
 
-test('Resolve all confirms the open count, says the closed records stay, and writes only open records', async () => {
+test('Mark all as done confirms the open count, says the closed records stay, and writes only open records', async () => {
   const writes = [];
   const { page, context } = await openEverything(writes);
   await page.locator('[data-act-all]').click();
-  await page.getByRole('button', { name: 'Resolve all', exact: true }).click();
+  await page.getByRole('button', { name: 'Mark all as done', exact: true }).click();
   await page.getByText(/closed records? stays? as /).waitFor();
   assert.match(await page.locator('[data-closed-note]').innerText(), /^\d+ closed records? stays? as/);
   await page.getByRole('button', { name: 'Resolve 2 open records?' }).click();
@@ -64,7 +67,7 @@ test('with My actions on, the same control reads Select my N open and covers onl
   await clear.waitFor();
   assert.match((await clear.innerText()).trim(), /^Select my \d+ open$/);
   await clear.click();
-  await page.getByRole('button', { name: 'Resolve all', exact: true }).click();
+  await page.getByRole('button', { name: 'Mark all as done', exact: true }).click();
   await page.getByRole('button', { name: /^Resolve \d+ open records\?$/ }).click();
   await until(() => writes.length === 1);
   assert.equal(writes[0].match.view.mine, true, 'the queue is the person\'s own records');
@@ -86,5 +89,17 @@ test('Clear my queue is a visible button in the list header that confirms, write
   assert.deepEqual(writes[0].match.view.column_filters, { action_status: OPEN_STATUSES });
   assert.deepEqual(writes[0].values, { action_status: 'Done' });
   await page.locator('.toast button', { hasText: 'Undo' }).waitFor();
+  await context.close();
+});
+
+test('Mark all as done in the person\'s queue leaves every listed row done, not only a new label', async () => {
+  const writes = [];
+  const { page, context } = await openEverything(writes);
+  await page.getByRole('button', { name: 'My actions' }).click();
+  await page.locator('[data-act-all]').click();
+  await page.getByRole('button', { name: 'Mark all as done', exact: true }).click();
+  await page.getByRole('button', { name: /^Resolve \d+ open records\?$/ }).click();
+  await until(() => writes.length === 1);
+  await page.waitForFunction(() => { const t = [...document.querySelectorAll('.card--table tbody tr')]; return t.length > 0 && t.every((r) => /\bDone\b/.test(r.innerText)); });
   await context.close();
 });
