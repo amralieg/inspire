@@ -331,7 +331,10 @@ function currentCountSql(GP, scopes, plan) {
     const where = whereOf(f, b, plan.date_column, plan.scope, plan.date_text === true);
     if (!plan.date_column) return `SELECT COUNT(*) AS records, ${Math.max(1, Math.round(Number(plan.period_days)) || VY.ASSUMED_DAYS)} AS days FROM ${from}${where}`;
     const d = VY.dateRead(quote(plan.date_column), plan.date_text === true);
-    return `SELECT COUNT(*) AS records, DATEDIFF(MAX(${d}), MIN(${d})) + 1 AS days FROM ${from}${where}`;
+    // RC11-C-03: the days are what the whole table covers, not what the filtered rows span: a filter that keeps a few rows would scale them over a day or a decade.
+    const span = `DATEDIFF(MAX(${d}), MIN(${d})) + 1`;
+    const days = f ? `(SELECT ${span} FROM ${from}${whereOf(null, binder(), plan.date_column, plan.scope, plan.date_text === true)})` : span;
+    return `SELECT COUNT(*) AS records, ${days} AS days FROM ${from}${where}`;
   }, b.parameters);
 }
 
