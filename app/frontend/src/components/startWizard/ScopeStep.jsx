@@ -1,9 +1,11 @@
-// REQ-587 W3: the scope. The whole Unity Catalog is the default, with live counts from GET /api/inspire/scope/counts. Advanced (closed) lists the
+// REQ-587 W3: the scope. The whole Unity Catalog is the default, with live counts from GET /api/inspire/scope/counts. The second card lists the
 // catalogs to untick. Writes draft.scopeCatalogs: null = the whole Unity Catalog, else the names left in. The business name is the shell's
-// form part on the start step. Props: draft, setDraft, settings, apiFetch, onReady; `embedded` = inside the Data step (REQ-606).
+// form part on the start step. Two icon cards pick the mode; the catalog list opens under "Choose catalogs" (docs#11). Props: draft, setDraft, settings, apiFetch, onReady; `embedded` = inside the Data step (REQ-606).
 import { useEffect, useState } from 'react';
+import { Database, ListChecks } from 'lucide-react';
 import { PRODUCTION_CATALOG_ADVICE, SCOPE_NOTE, scopeCountsText } from '../../lib/startWizard';
 import BusyNote from '../BusyNote';
+import OptionCards from '../OptionCards';
 import DevWarnings from './DevWarnings';
 import { PlainMessage } from '../TechnicalDetails';
 
@@ -14,6 +16,7 @@ export default function ScopeStep({ draft, setDraft, settings, apiFetch, onReady
   const [open, setOpen] = useState(false);
   const warehouseId = settings?.warehouseId || '';
   const included = Array.isArray(draft.scopeCatalogs) ? draft.scopeCatalogs : null;
+  const some = open || !!included;
 
   useEffect(() => {
     let cancelled = false;
@@ -35,28 +38,27 @@ export default function ScopeStep({ draft, setDraft, settings, apiFetch, onReady
 
   return (
     <section data-wiz-step={embedded ? undefined : 'scope'} className="space-y-4">
+      <OptionCards label="Catalog scope" value={some ? 'some' : 'whole'} columns={2}
+        onChange={(id) => { if (id === 'whole') { setOpen(false); setDraft({ scopeCatalogs: null }); } else setOpen(true); }}
+        options={[{ id: 'whole', label: 'The whole Unity Catalog', icon: Database }, { id: 'some', label: 'Choose catalogs', icon: ListChecks }]} />
       <div className="rounded-lg border border-border p-4">
-        <p className="text-sm font-semibold text-text-primary">{included ? 'Selected catalogs' : 'The whole Unity Catalog'}</p>
-        {catalogs === null && <BusyNote text="Counting your catalogs" className="mt-1 text-sm text-text-secondary" />}
-        {catalogs && !error && <p data-wiz-scope-counts="" className="mt-1 text-sm text-text-secondary">{scopeCountsText(catalogs, included)}</p>}
+        {catalogs === null && <BusyNote text="Counting your catalogs" className="text-sm text-text-secondary" />}
+        {catalogs && !error && <p data-wiz-scope-counts="" className="text-sm text-text-secondary">{scopeCountsText(catalogs, included)}</p>}
         {error && (
-          <div role="alert" className="mt-1 text-sm text-error-fg">
+          <div role="alert" className="text-sm text-error-fg">
             <PlainMessage as="span" text={error} />{' '}
             <button type="button" className="underline" onClick={() => { setCatalogs(null); setError(''); setAttempt((n) => n + 1); }}>Try again</button>
           </div>
         )}
         <p className="mt-1 text-xs text-text-secondary">{SCOPE_NOTE}</p>
       </div>
-      <details data-wiz-scope-advanced="" open={open} className="rounded-lg border border-border px-4 py-2">
-        <summary onClick={(e) => { e.preventDefault(); setOpen((v) => !v); }} className="cursor-pointer text-sm font-semibold text-text-primary">Advanced: choose catalogs</summary>
-        {open && <p data-production-advice="" className="mt-3 text-sm text-text-secondary">{PRODUCTION_CATALOG_ADVICE}</p>}
-        {open && (
+      {some && (
+        <div data-wiz-scope-advanced="" className="rounded-lg border border-border px-4 py-3">
+          <p data-production-advice="" className="text-sm text-text-secondary">{PRODUCTION_CATALOG_ADVICE}</p>
           <div className="mt-3 flex gap-3 text-sm">
-            <button type="button" className="underline" onClick={() => setDraft({ scopeCatalogs: [] })}>Clear all</button>
-            <button type="button" className="underline" onClick={() => setDraft({ scopeCatalogs: null })}>Select all</button>
+            <button type="button" className="inline-flex min-h-6 items-center underline" onClick={() => setDraft({ scopeCatalogs: [] })}>Clear all</button>
+            <button type="button" className="inline-flex min-h-6 items-center underline" onClick={() => setDraft({ scopeCatalogs: null })}>Select all</button>
           </div>
-        )}
-        {open && (
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             {(catalogs || []).map((c) => (
               <li key={c.name}>
@@ -67,9 +69,9 @@ export default function ScopeStep({ draft, setDraft, settings, apiFetch, onReady
               </li>
             ))}
           </ul>
-        )}
-        {open && <DevWarnings picks={(included || names).map((name) => ({ kind: 'catalog', name }))} />}
-      </details>
+          <DevWarnings picks={(included || names).map((name) => ({ kind: 'catalog', name }))} />
+        </div>
+      )}
     </section>
   );
 }

@@ -64,6 +64,7 @@ test('RunsPlanStep: proposal#23/docs#12 run chips instead of selects, docs#13 le
     const row = step.locator('[data-run-table-row]').first();
     await row.waitFor();
     assert.equal(await step.locator('select').count(), 0, 'B5: no select in the Runs step');
+    assert.equal(await step.getByRole('button', { name: 'Description', exact: true }).count(), 0, 'docs#16: no Description column when every comment is empty');
     const chips = row.locator('button[data-run-chip]');
     assert.equal(await chips.count(), 5, 'docs#12: one chip per other run');
     assert.match(await chips.first().innerText(), /^→ /);

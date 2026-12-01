@@ -58,7 +58,7 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
 
   return (
     <section data-wiz-step="runsPlan" className="space-y-4">
-      <h3 className="text-base font-semibold text-text-primary">Runs to start</h3>
+      <h4 className="text-base font-semibold text-text-primary">Runs to start</h4>
       <p className="text-sm text-text-secondary">One run per domain; a large domain splits into subdomain runs. Drag to reorder, then tick the runs to start now. The rest wait on the Runs page.</p>
       <ol className="space-y-2">
         {state.runs.map((r, i) => (

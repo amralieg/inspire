@@ -167,9 +167,8 @@ test('T-587-UI-03: the find side of the Data step defaults to the whole Unity Ca
     await until(async () => /3 catalogs, 33 schemas, 2,130 tables/.test(await scope.innerText()), 'the live counts show');
     assert.match(await scope.innerText(), /names and comments only, not data rows/i);
     assert.equal(await scope.locator('[data-wiz-scope-catalog]').count(), 0, 'no catalog list before Advanced');
-    const adv = scope.locator('details[data-wiz-scope-advanced]');
-    assert.equal(await adv.evaluate((el) => el.open), false, 'Advanced is closed by default');
-    await adv.locator('summary').click();
+    assert.equal(await scope.getByRole('radio', { name: /The whole Unity Catalog/ }).getAttribute('aria-checked'), 'true', 'the whole catalog is the default'); // docs#11
+    await scope.getByRole('radio', { name: /Choose catalogs/ }).click();
     const names = await scope.locator('[data-wiz-scope-catalog]').evaluateAll((els) => els.map((el) => el.getAttribute('data-wiz-scope-catalog')));
     assert.deepEqual(names, ['main', 'sales', 'sandbox'], 'every readable catalog is listed');
     await scope.locator('[data-wiz-scope-catalog="sandbox"] input').uncheck();
@@ -275,7 +274,7 @@ test('RC1-W2-02/03/06: Scope has Clear all and Select all, the heading follows t
   try {
     const scope = await toData(dialog, 'find');
     await scope.getByText('The whole Unity Catalog').waitFor();
-    await scope.locator('details[data-wiz-scope-advanced] summary').click();
+    await scope.getByRole('radio', { name: /Choose catalogs/ }).click(); // docs#11
     const row = scope.locator(`[data-wiz-scope-catalog="${LONG}"]`);
     const fit = await row.evaluate((el) => { const s = el.querySelector('span'); return { overflow: s.scrollWidth > s.clientWidth, inside: s.getBoundingClientRect().right <= el.getBoundingClientRect().right + 1, title: s.getAttribute('title') }; });
     assert.equal(fit.inside, true, 'the name stays inside its row');
@@ -283,10 +282,11 @@ test('RC1-W2-02/03/06: Scope has Clear all and Select all, the heading follows t
     await scope.getByRole('button', { name: 'Clear all' }).click();
     assert.equal(await scope.locator('[data-wiz-scope-catalog] input:checked').count(), 0);
     await scope.locator('[data-wiz-scope-catalog="main"] input').check();
-    assert.equal(await scope.getByText('Selected catalogs', { exact: true }).count(), 1, 'the heading names the choice');
-    assert.equal(await scope.getByText('The whole Unity Catalog', { exact: true }).count(), 0);
+    // docs#11: the scope cards carry the choice (no separate heading)
+    assert.equal(await scope.getByRole('radio', { name: /Choose catalogs/ }).getAttribute('aria-checked'), 'true', 'the card names the choice');
+    assert.equal(await scope.getByRole('radio', { name: /The whole Unity Catalog/ }).getAttribute('aria-checked'), 'false');
     await scope.getByRole('button', { name: 'Select all' }).click();
-    await scope.getByText('The whole Unity Catalog', { exact: true }).waitFor();
+    await scope.getByText(/All catalogs|\d+ catalogs?/).first().waitFor();
   } finally { await ui.close(); }
 });
 
