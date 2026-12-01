@@ -203,16 +203,16 @@ function Table({ look, title, head, rows }) {
 function PageTitle({ look, title, sub }) {
   return (
     <div className="min-w-0">
-      <p className={`truncate font-semibold leading-tight ${look.style === 'c' ? 'text-[14px]' : 'text-caption'}`} style={{ color: pv('ink'), ...(look.style === 'c' ? SERIF : {}) }}>{title}</p>
+      {title && <p className={`truncate font-semibold leading-tight ${look.style === 'c' ? 'text-[14px]' : 'text-caption'}`} style={{ color: pv('ink'), ...(look.style === 'c' ? SERIF : {}) }}>{title}</p>}
       <p className="truncate text-caption" style={{ color: pv('muted') }}>{sub}</p>
     </div>
   );
 }
 
-function FixPage({ look, title, compact, s }) {
+function FixPage({ look, compact, s }) {
   return (
     <>
-      <PageTitle look={look} title={title} sub="Updated Oct 27, 06:00 · 128 records to fix" />
+      <PageTitle look={look} sub="Updated Oct 27, 06:00 · 128 records to fix" />
       <Kpis look={look} s={s} />
       {!compact && (
         <div className="grid h-[68px] grid-cols-2 gap-1.5">
@@ -226,12 +226,12 @@ function FixPage({ look, title, compact, s }) {
   );
 }
 
-function Body({ look, view, title, charts, s }) {
+function Body({ look, view, charts, s }) {
   if (view === 'charts') {
     const shown = charts.filter((id) => CHART_CARDS[id]);
     return (
       <>
-        <PageTitle look={look} title={title} sub="Charts drawn from this use case's results" />
+        <PageTitle look={look} sub="Charts drawn from this use case's results" />
         <div className={`grid min-h-0 flex-1 auto-rows-fr gap-1.5 ${shown.length > 4 ? 'grid-cols-3' : 'grid-cols-2'}`}>
           {shown.map((id) => {
             const [name, hue, draw] = CHART_CARDS[id];
@@ -283,7 +283,7 @@ function Body({ look, view, title, charts, s }) {
       </>
     );
   }
-  return <FixPage look={look} title={title} s={s} compact={view === 'genie' || look.layout === 'home'} />;
+  return <FixPage look={look} s={s} compact={view === 'genie' || look.layout === 'home'} />;
 }
 
 function GeniePanel() {
@@ -370,7 +370,7 @@ export default function AppSample({ palette, look, appName, title, view = 'fix',
         {look.layout === 'sidebar' && <SideNav look={look} title={title} impact={impact} />}
         <div className="flex min-w-0 flex-1 flex-col gap-1.5 overflow-hidden p-2">
           {look.layout === 'home' && <HomeCards look={look} title={title} impact={impact} s={s} />}
-          <Body look={look} view={view} title={title} charts={charts} s={s} />
+          <Body look={look} view={view} charts={charts} s={s} />
         </div>
         {view === 'genie' && <GeniePanel />}
       </div>
