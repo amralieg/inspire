@@ -69,13 +69,13 @@ export default function Header({
                       ? 'text-db-red-fg bg-db-red-50'
                       : can
                         ? 'text-text-secondary hover:text-text-primary hover:bg-bg-subtle'
-                        : 'text-text-disabled cursor-not-allowed'
+                        : 'text-text-tertiary cursor-not-allowed' // home#3: a locked tab keeps 4.5:1 text; its title holds the reason
                     }
                   `}
                 >
                   <span className="flex items-center gap-1.5">
                     {item.step && (
-                      <span className={`text-xs font-mono ${active ? 'text-db-red-fg' : can ? 'text-text-tertiary' : 'opacity-50'}`}>
+                      <span className={`text-xs font-mono ${active ? 'text-db-red-fg' : 'text-text-tertiary'}`}>
                         {String(item.step).padStart(2, '0')}
                       </span>
                     )}

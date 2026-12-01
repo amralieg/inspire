@@ -106,6 +106,9 @@ test('the run header shows the run value from the totals, with its counts; the p
     assert.match(await header.innerText(), /1 reviewed calculation · 1 provisional estimate/);
     // REQ-576: the header no longer repeats it; the page shows it once at the top.
     assert.equal(await header.locator('[data-value-disclaimer]').count(), 0);
+    // REQ-609: the disclaimer is one line in the value card ("An estimate, not a promise. Why?"); Why? opens the full text, once.
+    assert.equal(await page.locator('[data-value-disclaimer]').count(), 0);
+    await header.getByRole('button', { name: 'Why?' }).click();
     assert.equal(await page.locator('[data-value-disclaimer]').count(), 1);
     assert.deepEqual(ui.pageErrors, []);
   } finally {
