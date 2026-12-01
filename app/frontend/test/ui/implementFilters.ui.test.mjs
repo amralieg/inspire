@@ -102,7 +102,7 @@ test('a scope under the forecast minimum shows one plain warning on the data ste
     await openFilters(page);
     await page.getByRole('button', { name: 'Next', exact: true }).click();
     await page.locator('[data-too-few-rows]').waitFor();
-    assert.equal(await page.locator('[data-too-few-rows]').innerText(), 'Only 30 rows are in this scope, fewer than the 60 this use case needs; you can still go on.');
+    assert.equal(await page.locator('[data-too-few-rows]').innerText(), 'The data cannot meet the minimum this use case needs: it has 30 rows, and at least 60 are needed. Build is blocked. To go on, use a source with more rows.');
     await page.getByRole('button', { name: 'Back', exact: true }).click();
     await onStep(page, 'Data');
     await page.locator('[data-too-few-rows]').waitFor();
