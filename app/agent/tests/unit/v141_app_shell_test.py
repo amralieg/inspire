@@ -523,7 +523,7 @@ def healing(tmp_path, answer, failure=OLD_COLUMN, succeed_after=None):
     plain, runs, asked = sp_ws.run_sql, {}, []
 
     def run_sql(warehouse, sql, params, limit=5000):
-        if "FROM main.pricing.loss_trend" in sql and sql.lstrip().startswith("SELECT") and "LIMIT 0" in sql and "loss_amount" not in sql:
+        if sql.startswith("SELECT * FROM") and "`loss_trend` LIMIT 0" in sql:
             return {"columns": [{"name": n, "type": "STRING"} for n in ("as_of_date", "month", "loss_amount", "revenue")], "rows": [], "truncated": False}
         if "FROM main.pricing.loss_trend" in sql and "loss_amount" not in sql and "LIMIT 0" not in sql and "low_0 AS low" not in sql and not sql.startswith("SELECT v FROM"):
             runs[sql] = runs.get(sql, 0) + 1
@@ -584,6 +584,7 @@ def test_a_timed_out_tile_is_run_once_more_and_never_asks_the_model(tmp_path):
     status, data = call(s, "POST", "page", body={"page": "n01_u05"})
     assert data["charts"]["loss_trend"]["rows"] and "chart:loss_trend" not in data["errors"] and asked == []
     assert max(runs.values()) == 2 and min(runs.values()) == 2
+    (tmp_path / "again").mkdir()
     s, asked, runs = healing(tmp_path / "again", {"sql": FIXED_SQL, "said": "x."}, "Statement timed out")
     status, data = call(s, "POST", "page", body={"page": "n01_u05"})
     assert shell_sql.run_error_code(data["errors"]["chart:loss_trend"]) == "timed_out" and asked == [] and max(runs.values()) == 2

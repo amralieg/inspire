@@ -125,6 +125,11 @@ FINAL_NOTE = "Answer now from what you have, without calling a tool."
 DRAFT_ROWS = 10
 DRAFT_TOKENS = 600
 DRAFT_TIMEOUT_S = 30
+REPAIR_SYSTEM = ("One tile of a data page failed to read its data. Fix the single read-only SQL query that feeds it, using the error and only the "
+                 "columns listed for the tables it reads. The person's filters and the page's meaning win: keep the same measures and grain, never drop "
+                 "a filter, and read no table the query does not already read. Reply with JSON only: "
+                 '{"sql": "<the replacement query>", "said": "<one plain sentence saying what changed, with no codes>"}.')
+REPAIR_SAID = "Inspire adjusted this part of the page to match the changed data."
 DRAFT_ATTEMPTS = 20
 DRAFT_SUBJECT_CHARS = 120
 DRAFT_BODY_CHARS = 900
@@ -1619,6 +1624,17 @@ class Agent:
                 turn.model = candidate[1]
                 return choice["message"]
         raise HttpError(409, NO_MODEL, code="no_model")
+
+    def repair_sql(self, ws, who: str, page_id: str, error: str, sql: str, columns: dict) -> tuple:
+        message = self.complete(ws, who, Turn(who, page_id), {"messages": [
+            {"role": "system", "content": REPAIR_SYSTEM}, {"role": "user", "content": "Fix this query:\n" + as_data({"error": error, "sql": sql, "columns": columns})}],
+            "max_tokens": DRAFT_TOKENS, "temperature": 0}, timeout=DRAFT_TIMEOUT_S)
+        text = str(message.get("content") or "")
+        data = json.loads(text[text.find("{"):text.rfind("}") + 1])
+        if not isinstance(data, dict):
+            raise ValueError("did not come back as a query")
+        said = dashless(cut(data.get("said") or "", 200))
+        return str(data.get("sql") or ""), said if said and not shell_sql.RAW_ERROR.search(said) else REPAIR_SAID
 
     def ready_model(self, headers: dict) -> str:
         """The chat model this App can use for this caller, or "" when none answers. Cached per caller for MODELS_TTL_S."""
