@@ -34,7 +34,8 @@ test('the wizard drops the previous preflight verdict when a new check starts, s
 });
 
 test('the wizard names the build output table on every context call, so the context verdict never probes it as a source', () => {
-  assert.match(WIZARD, /const contextQ = `\$\{q\}&result_table=\$\{encodeURIComponent\(spec\.config\?\.result_table \|\| ''\)\}`;/);
+  // sync a9e9f5274: the context call also carries the current swaps and removals once loaded; result_table stays on every call.
+  assert.match(WIZARD, /const contextQ = `\$\{q\}&result_table=\$\{encodeURIComponent\(spec\.config\?\.result_table \|\| ''\)\}\$\{context \? `&data=\$\{encodeURIComponent\(JSON\.stringify\(\{ tables: spec\.data\.tables \|\| \{\}, removed_tables: spec\.data\.removed_tables \|\| \[\] \}\)\)\}` : ''\}`;/);
   const calls = WIZARD.match(/implement\/context\?\$\{[a-zA-Z]+\}/g) || [];
   assert.ok(calls.length >= 2, 'the context is fetched on load and on Grant');
   assert.deepEqual(calls.filter((c) => !c.endsWith('contextQ}')), [], 'every context call carries the output table');

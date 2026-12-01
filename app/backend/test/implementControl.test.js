@@ -652,9 +652,10 @@ test('the dashboard, Genie Agent, alert and job rows read their live state and o
   const running = one('job', { ok: true, schedule: { cron: '0 0 6 * * ?', timezone: 'UTC', paused: true }, active_runs: [{ run_id: 5, url: 'https://w/run/5' }] });
   assert.deepEqual([running.state, running.detail, running.url, actionsOf(running), running.removable],
     [{ label: '1 running', tone: 'busy' }, 'Schedule paused: every day at 06:00 (UTC)', 'https://w/run/5', ['job:cancel'], false]);
-  assert.deepEqual(running.schedule, { label: 'Pause the schedule', on: true }, 'the schedule button follows the spec the agent applies');
+  // sync value#13 c5d147fd6/cdeb1569c: the schedule button reads Pause / Resume.
+  assert.deepEqual(running.schedule, { label: 'Pause', on: true }, 'the schedule button follows the spec the agent applies');
   const idle = one('job', { ok: true, schedule: null, active_runs: [] }, { ...LATEST, spec_json: { ...LATEST.spec_json, schedule: { enabled: false } } });
-  assert.deepEqual([idle.state.label, idle.detail, idle.actions, idle.schedule.label], ['Idle', 'No schedule', [], 'Resume the schedule']);
+  assert.deepEqual([idle.state.label, idle.detail, idle.actions, idle.schedule.label], ['Idle', 'No schedule', [], 'Resume']);
   const blind = one('job', { ok: true, schedule: null, active_runs: null, runs_error: 'HTTP 403' });
   assert.deepEqual([blind.state.label, blind.detail, blind.actions], ['Runs unknown', 'No schedule. Inspire cannot read its runs: HTTP 403', []]);
 });

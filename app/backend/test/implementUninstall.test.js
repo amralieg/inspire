@@ -16,12 +16,13 @@ const AGENT = { id: 'genie_space', label: 'Genie Agent' };
 test('an asset only this use case holds is uninstalled, and one another use case shares is removed from it by name', async () => {
   const C = await lib('implementControl.js');
   const alone = C.assetUninstall('app', latest({ app: true }), live({}), 'churn-desk');
-  assert.deepEqual(alone, { label: 'Uninstall', others: [], target: 'churn-desk', unknown: false });
+  // sync home#8 4eea43b8a: the label names the asset (Uninstall the App).
+  assert.deepEqual(alone, { label: 'Uninstall the App', others: [], target: 'churn-desk', unknown: false });
   const hub = C.assetUninstall('app', latest({ app: true, merge: { app: 'sales-hub' } }), live({ app: HUB }), 'sales-hub');
   assert.equal(hub.label, 'Remove from sales-hub');
   assert.deepEqual(hub.others.map((u) => u.use_case_id), ['N01-U02']);
   assert.equal(C.assetUninstall('app', latest({ app: true }), live({ app: HUB })).label, 'Remove from sales-hub', 'the shared id names it when the row has no name');
-  assert.equal(C.assetUninstall('dashboard', latest({ dashboard: true }), live({ app: HUB }), 'Churn').label, 'Uninstall',
+  assert.equal(C.assetUninstall('dashboard', latest({ dashboard: true }), live({ app: HUB }), 'Churn').label, 'Uninstall the Dashboard',
     'another output being shared changes nothing here');
 });
 
@@ -49,7 +50,8 @@ test('the confirm text says what is deleted, what is taken out of a shared asset
   assert.match(C.uninstallText(APP, { name: 'x' }, { ...hub, others: [{ name: 'A' }, { use_case_id: 'N09-U09' }, { name: '  ' }] }), /stays for A and AI09-UC09\. If no other/,
     'a holder with no name is named by its id, and an empty one is dropped');
   const unknown = C.assetUninstall('app', latest({ app: true }), { shared: null, shared_error: 'no SELECT' }, 'churn-desk');
-  assert.deepEqual([unknown.label, unknown.unknown], ['Uninstall', true]);
+  // sync home#8 4eea43b8a
+  assert.deepEqual([unknown.label, unknown.unknown], ['Uninstall the App', true]);
   assert.match(C.uninstallText(APP, { name: 'churn-desk' }, unknown), /could not check whether other use cases share it, so it checks again first/);
   assert.doesNotMatch(C.uninstallText(APP, { name: 'churn-desk' }, unknown), /checks again when the job runs/, 'the check is said once');
   assert.equal(C.assetUninstall('app', latest({ app: true }), null, 'x').unknown, false, 'no live status yet is not a failed check');

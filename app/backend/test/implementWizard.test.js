@@ -195,11 +195,15 @@ test('each Full MVP step runs the checks of every section it shows, and only tho
   const deliver = w.IMPLEMENT_STEPS.find((s) => s.id === 'delivery');
   assert.deepEqual([deliver.sections, deliver.panels], [['use_it', 'app_owners', 'alert'], ['delivery']], 'What to deliver holds only the outputs');
   // REQ-418 (D-SL-11): the identity choice is asked only when a source has a row filter or column mask; every other Where panel is always there.
-  const withoutIdentity = w.APP_PANELS.filter((p) => p !== 'app_access');
+  // sync implement#2 ea5d53ac2: app_features moved out of Where it lives into its own step, What people can do.
+  const withoutIdentity = w.APP_PANELS.filter((p) => p !== 'app_access' && p !== 'app_features');
   const where = w.wizardSteps('mvp', { outputs: { app: true } }).find((s) => s.id === 'where');
-  assert.deepEqual([where.label, where.sections, where.panels], ['Where it lives', withoutIdentity, withoutIdentity], 'where the App goes, its pages, who uses it, its features, storage and look are one step, after Measure (REQ-002)');
+  assert.deepEqual([where.label, where.sections, where.panels], ['Where it lives', withoutIdentity, withoutIdentity], 'where the App goes, its pages, who uses it, storage and look are one step, after Measure (REQ-002)');
+  const features = w.wizardSteps('mvp', { outputs: { app: true } }).find((s) => s.id === 'features');
+  assert.deepEqual([features.label, features.sections, features.panels], ['What people can do', ['app_features'], ['app_features']], 'the App features are their own step, before Where it lives');
   const policied = w.wizardSteps('mvp', { outputs: { app: true } }, { policied: true }).find((s) => s.id === 'where');
-  assert.deepEqual(policied.sections, w.APP_PANELS, 'a policied source shows the identity choice in Where it lives (REQ-418)');
+  // sync implement#2 ea5d53ac2
+  assert.deepEqual(policied.sections, w.APP_PANELS.filter((p) => p !== 'app_features'), 'a policied source shows the identity choice in Where it lives (REQ-418)');
   assert.equal(w.wizardSteps('mvp', { outputs: { app: false } }).some((s) => s.id === 'where'), false, 'Where it lives is skipped when no App is chosen');
   assert.equal(w.APP_PAGES_STEP, undefined, 'the App pages are part of Where it lives, not a step of their own (must-exclude)');
   assert.equal(w.APP_LOOK_STEP, undefined, 'the App look is part of Where it lives, not a step of its own (REQ-002, must-exclude)');
@@ -1139,14 +1143,16 @@ test('Edit opens the wizard on the step it was asked for, and on Data otherwise,
   assert.equal(w.initialStepIndex({ step: 'stake' }), 4, 'the Measure step is gone: an old link lands on Review & build');
   for (const old of ['summary', 'review', 'vibes', 'settings']) assert.equal(w.initialStepIndex({ step: old }), 4, `${old} lands on Review & build`);
   const withApp = { outputs: { app: true } };
-  for (const old of ['app', 'app_access', 'app_features', 'app_storage', 'app_look', 'app_place', 'app_pages']) assert.equal(w.initialStepIndex({ step: old }, 'mvp', withApp), 4, `${old} lands on Where it lives (REQ-002)`);
+  // sync implement#2 ea5d53ac2: app_features lands on its own step, What people can do (index 4); the rest on Where it lives (5).
+  for (const old of ['app', 'app_access', 'app_storage', 'app_look', 'app_place', 'app_pages']) assert.equal(w.initialStepIndex({ step: old }, 'mvp', withApp), 5, `${old} lands on Where it lives (REQ-002)`);
+  assert.equal(w.initialStepIndex({ step: 'app_features' }, 'mvp', withApp), 4, 'app_features lands on What people can do');
   const joined = { outputs: { app: true, merge: { app: 'finance-desk' } } };
   assert.equal(w.initialStepIndex({ step: 'app_look' }, 'mvp', joined), 4, 'a joined App has no App steps, so its links land on Where it lives');
   assert.equal(w.stepIndexOf(w.wizardSteps('mvp', joined), 'app_pages'), 4);
   assert.equal(w.stepIndexOf(w.wizardSteps('mvp', joined), 'app_access'), 4);
   assert.equal(w.wizardSteps('mvp', joined).some((s) => s.id === 'app' || s.id === 'app_look'), false, 'the App it joins keeps its sign-in, pages and look (must-exclude)');
   assert.equal(w.initialStepIndex({ step: 'run' }, 'mvp', withApp), 3, 'an old Run it link lands on First run, which holds its schedule');
-  assert.equal(w.initialStepIndex({ step: 'review' }, 'mvp', withApp), 5);
+  assert.equal(w.initialStepIndex({ step: 'review' }, 'mvp', withApp), 6); // sync implement#2 ea5d53ac2
   assert.equal(w.initialStepIndex({ step: 'app_place' }), 1, 'with no App the old placement link lands on What to deliver, where the App is ticked');
   assert.equal(w.initialStepIndex({ step: 'nope' }), 0);
   assert.equal(w.initialStepIndex(null), 0);
@@ -1167,8 +1173,9 @@ test('Data groups are a step of their own after Data, First run follows them onl
   assert.equal(w.wizardSteps('mvp', null, { grouping: false, firstRun: true }).some((s) => s.id === 'grouping'), false, 'no Data groups step when groups do not apply (must-exclude)');
   assert.deepEqual(w.wizardSteps('mvp', null, { grouping: true, firstRun: false }).map((s) => s.id), ['how', 'delivery', 'data', 'grouping', 'first_run', 'summary'], 'runs 2 onward have no First run step');
   assert.deepEqual(w.wizardSteps('mvp').map((s) => s.id), ['how', 'delivery', 'data', 'first_run', 'summary'], 'no profile, no Data groups and no First run');
+  // sync implement#2 ea5d53ac2: What people can do is its own step between First run and Where it lives.
   assert.deepEqual(w.wizardSteps('mvp', { outputs: { app: true } }, both).map((s) => s.label),
-    ['How to build', 'What to deliver', 'Data & results', 'Data groups', 'First run', 'Where it lives', 'Review & build']);
+    ['How to build', 'What to deliver', 'Data & results', 'Data groups', 'First run', 'What people can do', 'Where it lives', 'Review & build']);
   for (const scope of [both, { grouping: false, firstRun: false }]) {
     for (const spec of [null, { outputs: { app: true } }, { outputs: { app: true, merge: { app: 'finance-desk' } } }]) {
       const listed = w.wizardSteps('mvp', spec, scope);
@@ -1177,7 +1184,7 @@ test('Data groups are a step of their own after Data, First run follows them onl
     }
   }
   assert.equal(w.WIZARD_STEPS_MAX, 10);
-  assert.equal(w.wizardSteps('mvp', { outputs: { app: true } }, both).length, 7, 'every step at once is 7, under the cap');
+  assert.equal(w.wizardSteps('mvp', { outputs: { app: true } }, both).length, 8, 'every step at once is 8, under the cap'); // sync implement#2 ea5d53ac2
   assert.deepEqual(w.wizardSteps('notebook', null, both).map((s) => s.id), ['data', 'notebook'], 'with Databricks AI off only the notebook is written');
   const before = w.wizardSteps('mvp');
   const after = w.wizardSteps('mvp', null, both);
@@ -1978,8 +1985,9 @@ test('a column Data Classification tagged class.* with no value is never the res
 
 test('a fresh Full MVP lists every step and the wizard offers no shortcut that hides them', async () => {
   const w = await load();
+  // sync implement#2 ea5d53ac2
   assert.deepEqual(w.wizardSteps('mvp', { outputs: { app: true } }, { grouping: true, firstRun: true }).map((s) => s.label),
-    ['How to build', 'What to deliver', 'Data & results', 'Data groups', 'First run', 'Where it lives', 'Review & build']);
+    ['How to build', 'What to deliver', 'Data & results', 'Data groups', 'First run', 'What people can do', 'Where it lives', 'Review & build']);
   assert.deepEqual(w.wizardSteps('mvp', { outputs: { app: false, dashboard: true } }, { grouping: true, firstRun: true }).map((s) => s.label),
     ['How to build', 'What to deliver', 'Data & results', 'Data groups', 'First run', 'Review & build'], 'with Apps unticked both App steps are hidden');
   assert.equal(w.BUILD_IT_LABEL, 'All Good, Build it Now');
@@ -1997,10 +2005,11 @@ test('Summary lists every chosen option with the step that changes it, holds no 
   const built = 'The MVP: Dashboard, Genie Agent, the result table and the notebook that fills it';
   assert.deepEqual(w.pickedSummary(picked, ['main.s.orders', 'main.s.returns']).map((r) => [r.id, r.value, r.step]), [
     ['outputs', built, 'delivery'], ['data', 'main.s.orders, main.s.returns', 'data'], ['result', 'main.inspire.churn_out', 'data'],
-    ['kpi', 'Inspire picks', 'summary'], ['holdout', 'On, 10% kept aside', 'summary'], ['schedule', 'Daily, runs every day at 06:00 UTC', 'first_run']]);
+    // sync value#8 bbf9b5d20: the holdout row reads "Yes, 10% kept aside"
+    ['kpi', 'Inspire picks', 'summary'], ['holdout', 'Yes, 10% kept aside', 'summary'], ['schedule', 'Daily, runs every day at 06:00 UTC', 'first_run']]);
   assert.equal(w.builtSentence(picked), `${built}.`);
   const bare = w.pickedSummary({ ...picked, config: { ...picked.config, result_table: '' }, schedule: { enabled: true, cron: '0 15 3 * * ?', timezone: 'UTC' } }, []);
-  assert.deepEqual(bare.map((r) => r.value), [built, 'none', 'not named yet', 'Inspire picks', 'On, 10% kept aside', 'Custom, runs every day at 03:15 UTC']);
+  assert.deepEqual(bare.map((r) => r.value), [built, 'none', 'not named yet', 'Inspire picks', 'Yes, 10% kept aside', 'Custom, runs every day at 03:15 UTC']);
   assert.equal(w.pickedSummary({ ...picked, schedule: { enabled: false } }).find((r) => r.id === 'schedule').value, 'Run once now');
   const withApp = { ...picked, outputs: { ...picked.outputs, app: true, app_name: 'churn-desk-2' } };
   const full = w.pickedSummary(withApp, ['a'], { grouping: 'region · 4 groups', firstRun: 'about 1,000 records', settings: 'Act now share 0.05' });
@@ -2009,7 +2018,9 @@ test('Summary lists every chosen option with the step that changes it, holds no 
   const steps = w.wizardSteps('mvp', withApp, { grouping: true, firstRun: true }).map((s) => s.id);
   for (const row of full) assert.ok(steps.includes(row.step), `${row.id} changes on a step the wizard shows`);
   assert.equal(full.find((r) => r.id === 'grouping').step, 'grouping', 'Data groups change on Data groups');
-  assert.deepEqual(full.filter((r) => r.step === 'where').map((r) => r.id), ['app', 'app_access', 'app_features', 'app_look'], 'the App rows change on Where it lives (REQ-002)');
+  // sync implement#2 ea5d53ac2: the App features row changes on What people can do.
+  assert.deepEqual(full.filter((r) => r.step === 'where').map((r) => r.id), ['app', 'app_access', 'app_look'], 'the other App rows change on Where it lives (REQ-002)');
+  assert.equal(full.find((r) => r.id === 'app_features').step, 'features', 'the App features row changes on What people can do');
   assert.equal(full.find((r) => r.id === 'app_features').value, 'Record decisions');
   assert.equal(full.some((r) => /capacity|settings|vibes/i.test(`${r.id} ${r.label}`)), false, 'no Team capacity, settings or vibes row (must-exclude)');
   assert.deepEqual(full.find((r) => r.id === 'app'), { id: 'app', step: 'where', label: 'App', value: 'One App per business domain: churn-desk-2' });
