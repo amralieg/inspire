@@ -5,15 +5,16 @@ import { withStartDeadline } from '../lib/startDeadline';
 import { nameOfUseCase } from '../lib/useCaseFields';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { moneyPartsOf } from '../lib/moneyParts.js';
-import { measureAnswersOf, measureRows, specWithMeasure } from '../lib/measureSettings.js';
+import { MEASURE_LABELS as MONEY_PART_LABEL, measureAnswersOf, measureRows, specWithMeasure } from '../lib/measureSettings.js';
 import BuildChoice from '../components/BuildChoice';
 import RequestAccessBar from '../components/RequestAccessBar';
 import { fetchSavedAnswers } from '../lib/calculatedValue';
 import { displayId } from '../../../shared/useCaseId.mjs';
 import { defaultMoneyRule, moneySummaryOf } from '../lib/moneyDefaults.js';
 import { valueEstimateOf } from '../lib/v130UseCase.js';
-import { Check, Layers, PlusCircle, Database, Table2, Pencil, Zap, Settings2, Archive, Loader2, NotebookPen, X, ChevronLeft, ChevronRight, LayoutDashboard, Sparkles, AppWindow, Bell, Lock, UserRound, KeyRound } from 'lucide-react';
+import { Check, Layers, PlusCircle, Database, Table2, Pencil, ClipboardCheck, Zap, Settings2, Archive, Loader2, NotebookPen, X, ChevronLeft, ChevronRight, LayoutDashboard, Sparkles, AppWindow, Bell, Lock, UserRound, KeyRound, Sun, Moon, Play, CalendarClock, CalendarDays, Palette, Search, PanelLeft, PanelTop, LayoutGrid } from 'lucide-react';
 import ModalDialog from '../components/ModalDialog';
+import OptionCards from '../components/OptionCards';
 import DrawerShell from '../components/DrawerShell';
 import VibesEditor, { VibePrevious } from '../components/VibesEditor';
 import { MoneyRuleEditor } from '../components/MoneyRuleEditor.jsx';
@@ -140,6 +141,7 @@ import {
   buildWarehouseNote,
   joinedWarehouseText,
   APP_OPTIONS,
+  FEATURES_QUESTION,
   APP_EXPERIENCE_CHOICES,
   APP_EXPERIENCE_DEFAULT,
   APP_EXPERIENCE_QUESTION,
@@ -451,7 +453,6 @@ function CheckLine({ check, label }) {
   );
 }
 
-const MONEY_PART_LABEL = { currency: 'Currency', window: 'Periods and statuses', off: 'Turn it off', kpi: 'Target KPI', holdout: 'Hold back' };
 
 export default function ImplementWizard({
   uc,
@@ -1485,8 +1486,9 @@ export default function ImplementWizard({
   if (loading) {
     return (
       <Overlay title={title} uc={uc} steps={steps} stepsReady={false} step={stepIndex} onClose={cancel}>
-        <div className="flex items-center gap-2 p-8 text-sm text-text-secondary">
-          <Loader2 size={16} className="animate-spin" /> Loading the use case…
+        <div data-wizard-loading="" className="min-h-[356px] space-y-3 p-8 text-sm text-text-secondary">
+          <p className="flex items-center gap-2"><Loader2 size={16} className="animate-spin" /> Loading the use case…</p>
+          {[3 / 4, 1 / 2, 2 / 3].map((w) => <span key={w} aria-hidden="true" className="block h-10 animate-pulse rounded-md bg-bg-subtle" style={{ width: `${w * 100}%` }} />)}
         </div>
       </Overlay>
     );
@@ -1853,22 +1855,10 @@ export default function ImplementWizard({
               <p className="text-xs text-text-secondary">{FRESH_HELP}</p>
               <p data-run-it="" className="text-[12px] text-text-secondary">{RUN_IT_TITLE}</p>
               <div data-choice="freshness" className="space-y-2">
-              <div role="group" aria-label="Keep it fresh" className="inline-flex rounded-lg border border-border overflow-hidden">
-                {[...FRESHNESS_OPTIONS, ...(freshness === 'custom' ? [{ id: 'custom', label: 'Custom' }] : [])].map((option) => (
-                  <button
-                    key={option.id}
-                    type="button"
-                    data-option={option.id}
-                    aria-pressed={freshness === option.id}
-                    disabled={option.id === 'custom'}
-                    onClick={() => setSpec((prev) => withFreshness(prev, option.id))}
-                    className={`px-4 py-1.5 text-xs font-medium border-e border-border last:border-e-0 ${freshness === option.id ? 'bg-primary-subtle text-db-red-fg' : 'bg-surface text-text-secondary hover:text-text-primary'}`}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-              <BestOf best={best.freshness} label={FRESHNESS_OPTIONS.find((o) => o.id === best.freshness.id)?.label} />
+              <OptionCards label="Keep it fresh" columns={3}
+                value={freshness} onChange={(id) => setSpec((prev) => withFreshness(prev, id))}
+                options={[...FRESHNESS_OPTIONS, ...(freshness === 'custom' ? [{ id: 'custom', label: 'Custom' }] : [])].map((o) => ({ id: o.id, label: o.label, icon: FRESH_ICONS[o.id] || CalendarClock,
+                  disabled: o.id === 'custom', detail: <Recommended best={best.freshness} id={o.id} why={false} /> }))} />
               </div>
               <p className="text-xs text-text-tertiary">
                 {freshness === 'off'
@@ -1963,8 +1953,7 @@ export default function ImplementWizard({
                   return (
                     <div key={item.id} data-output={item.id} data-blocked={cannot ? '' : undefined} onClick={cardClick} className={`border rounded-lg p-3 space-y-2 ${on ? 'border-db-red/50 bg-db-red-50/40' : 'border-border'} ${cannot && !on ? 'border-dashed bg-bg cursor-not-allowed' : 'cursor-pointer'}`}>
                       <div className="relative">
-                        <label className="flex items-start gap-3 cursor-pointer">
-                          <input type="checkbox" value={item.id} className="mt-0.5" checked={on} disabled={(cannot || lockedWhileChecking) && !on} onChange={(e) => toggleOutput(item.id, e.target.checked)} />
+                        <button type="button" role="checkbox" aria-checked={on} data-output-card={item.id} disabled={(cannot || lockedWhileChecking) && !on} onClick={() => toggleOutput(item.id, !on)} className="flex w-full items-start gap-3 text-start glow-focus">
                           <span className="flex-1">
                             <span className="flex items-center gap-2 text-sm font-semibold text-text-primary">
                               <Icon size={14} /> {item.label}
@@ -1975,7 +1964,8 @@ export default function ImplementWizard({
                             {cannot && on && <span className="block text-xs mt-1 text-error-fg">It cannot be built, so turn it off.</span>}
                             <span className="block mt-1"><Recommended best={best.output} id={item.id} /></span>
                           </span>
-                        </label>
+                          {on && <Check size={16} aria-hidden data-option-check="" className="shrink-0 text-db-red-fg" />}
+                        </button>
                       </div>
                       {cannot && <div className="ps-7"><BlockedReason block={block} id={item.id} /></div>}
                       {noAppAccess && appRefusal.offer && (
@@ -2224,14 +2214,11 @@ export default function ImplementWizard({
 
         {foldLine('app_features', 'What people can do', APP_OPTIONS.filter((o) => spec.outputs.app_options[o.id]).map((o) => o.label).join(', ') || 'nothing')}
         {shows('app_features') && isOpenSection('app_features') && (
-          <Advanced open={advanced.app_options} onToggle={() => toggleAdvanced('app_options')} what="what people can do in the App"
-            summary={`What people can do: ${APP_OPTIONS.filter((o) => spec.outputs.app_options[o.id]).map((o) => o.label).join(', ') || 'nothing'}`}>
-            <AppFeaturesStep
-              spec={spec}
-              onOption={(key, value) => setSpec((prev) => withAppOption(prev, key, value))}
-              best={{ option: best.appOption, replace: best.replaceEdits }}
-            />
-          </Advanced>
+          <AppFeaturesStep
+            spec={spec}
+            onOption={(key, value) => setSpec((prev) => withAppOption(prev, key, value))}
+            best={{ option: best.appOption, replace: best.replaceEdits }}
+          />
         )}
 
         {foldLine('app_experience', APP_EXPERIENCE_QUESTION, APP_EXPERIENCE_CHOICES.find((c) => c.id === (spec.outputs.app_options.experience || experienceDefault(spec)))?.label || '')}
@@ -2485,13 +2472,13 @@ export default function ImplementWizard({
           >
             <ChevronLeft size={14} /> Back
           </button>
-          <div className="relative flex items-center gap-2">
-            {/* The Build button already reads Checking access while the check runs, so the status is announced, not shown. Absolute, so it takes no room and the footer keeps its height. */}
+          <div className="flex items-center gap-2">
+            {/* implement#10 G4: the status is helper text beside the primary button, inside the footer row. */}
             {dataCheckAt > 0 && (
-              <p data-data-progress="" className="absolute bottom-full end-0 mb-1 whitespace-nowrap text-xs text-text-secondary">{dataCheckingText(dataCheckSeconds)}</p>
+              <p data-data-progress="" className="whitespace-nowrap text-xs text-text-secondary">{dataCheckingText(dataCheckSeconds)}</p>
             )}
             {lastStep && checksBusy && !sourceAccessRefused && (
-              <p data-access-progress="" className="absolute bottom-full end-0 mb-1 whitespace-nowrap text-xs text-text-secondary">{accessCheckingText(checkSeconds)}</p>
+              <p data-access-progress="" className="whitespace-nowrap text-xs text-text-secondary">{accessCheckingText(checkSeconds)}</p>
             )}
             {lastStep && (
               <p role="status" data-access-verdict={accessVerdict === 'pending' ? 'pending' : undefined} className="sr-only">
@@ -2781,22 +2768,20 @@ function AppPlacementStep({ spec, targets, targetsError, onTargetsRetry, heldApp
           )}
           {fresh && !listing && (
             <div className="ps-7 space-y-3">
-              <div role="radiogroup" aria-label="How Inspire organizes Apps" data-choice="app-policy" className="grid grid-cols-1 sm:grid-cols-3 gap-x-4 gap-y-1.5">
-                {APP_OWN_PLACEMENTS.map((p) => {
-                  const off = newAppPlacementBlock(spec, targets, scope, p.id);
-                  return (
-                    <label key={p.id} className={`flex items-start gap-2 ${off ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
-                      <input type="radio" name="app-policy" value={p.id} className="mt-0.5" checked={placement === p.id} disabled={Boolean(off)}
-                        onChange={() => onNew(p.id)} />
-                      <span className="text-xs text-text-secondary">
-                        <span className="inline-flex items-center gap-1 text-[12px] font-medium text-text-primary"><Settings2 data-choice-icon="" size={14} className="shrink-0 text-db-red-fg" aria-hidden="true" />{p.label}</span>{placement === p.id && `. ${p.blurb}`}
-                        <span className="block"><Recommended best={best?.policy} id={p.id} /></span>
-                        {off && <span data-placement-off={p.id} className="block">{off}</span>}
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
+              {/* implement#15 B5, #16 H3: icon cards; an option that cannot be used is not a card, its reason is helper text under them. */}
+              {(() => {
+                const blocks = APP_OWN_PLACEMENTS.map((p) => [p, newAppPlacementBlock(spec, targets, scope, p.id)]);
+                return (
+                  <>
+                    <OptionCards label="How Inspire organizes Apps" data-choice="app-policy" value={placement} onChange={onNew}
+                      options={blocks.filter(([p, off]) => !off || placement === p.id).map(([p]) => ({ id: p.id, label: p.label, icon: POLICY_ICONS[p.id] || Settings2,
+                        detail: <>{p.blurb}<span className="block"><Recommended best={best?.policy} id={p.id} /></span></> }))} />
+                    {blocks.filter(([p, off]) => off && placement !== p.id).map(([p, off]) => (
+                      <p key={p.id} data-placement-off={p.id} className="text-xs text-text-secondary">{p.label}: {off}</p>
+                    ))}
+                  </>
+                );
+              })()}
               <AppNameField name={name} nameCheck={nameCheck} onName={onName} />
             </div>
           )}
@@ -3203,40 +3188,54 @@ function AppStorageStep({ spec, lakebase, warehouses, warehousesError, onWarehou
   );
 }
 
+const FRESH_ICONS = { off: Play, daily: CalendarClock, weekly: CalendarDays };
+const THEME_ICONS = { light: Sun, dark: Moon };
+const LAYOUT_ICONS = { sidebar: PanelLeft, tabs: PanelTop, home: LayoutGrid };
+const PALETTES_SHOWN = 5; // implement#8: the 5 most used palettes show as cards, a search finds the rest
+const POLICY_ICONS = { domain: Layers, use_case: AppWindow, business: Database };
+const FEATURE_ICONS = { modify: Pencil, decisions: ClipboardCheck, alerts: Bell };
+
+// implement#2 A1, #3 B5, #16 H3: its own step with its own question; each option is an icon card (a multi pick, so role=checkbox)
+// with the label bold and the blurb on its own line under it.
 function AppFeaturesStep({ spec, onOption, best = {} }) {
   const access = spec.outputs.app_access;
   const options = spec.outputs.app_options;
   return (
     <section className="space-y-4" aria-label="App features">
       <fieldset className="space-y-2">
-        <legend className={LEGEND}>
-          What people can do in the App<span className="ms-2 normal-case tracking-normal font-normal text-xs">Record decisions starts on; the others stay off unless you turn them on.</span>
-        </legend>
-        <div data-choice="app-options" data-choice-multi="" className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 pt-1">
-          {APP_OPTIONS.filter((o) => appOptionShown(spec, o.id)).map((o) => (
-            <div key={o.id}>
-              <label className="flex items-start gap-2.5 cursor-pointer">
-                <input type="checkbox" value={o.id} className="mt-0.5" checked={Boolean(options[o.id])} onChange={(e) => onOption(o.id, e.target.checked)} />
-                <span className="text-xs text-text-secondary">
-                  <span className="text-[12px] font-medium text-text-primary">{o.label}</span>. {o.blurb} <Recommended best={best.option} id={o.id} />
-                </span>
-              </label>
-              {o.id === 'modify' && appOptionShown(spec, 'replace_edits') && (
-                <div role="radiogroup" aria-label={REPLACE_EDITS_QUESTION} data-choice="replace-edits" className="ms-6 mt-2 border-s-2 border-border ps-3 space-y-1">
-                  <p className="text-[12px] font-medium text-text-primary">{REPLACE_EDITS_QUESTION}</p>
-                  {REPLACE_EDITS_CHOICES.map((c) => (
-                    <label key={String(c.id)} className="flex items-start gap-2 text-xs cursor-pointer">
-                      <input type="radio" name="replace-edits" value={String(c.id)} className="mt-0.5" checked={Boolean(options.replace_edits) === c.id} onChange={() => onOption('replace_edits', c.id)} />
-                      <span>
-                        <span className="inline-flex items-center gap-1 font-medium text-text-primary"><Pencil data-choice-icon="" size={14} className="shrink-0 text-db-red-fg" aria-hidden="true" />{c.label}:</span>
-                        <span className="text-text-secondary"> {c.blurb}</span> <Recommended best={best.replace} id={c.id} />
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
+        <legend className="text-sm font-semibold text-text-primary">{FEATURES_QUESTION}</legend>
+        <p className="text-xs text-text-secondary">Record decisions starts on; the others stay off unless you turn them on.</p>
+        <div data-choice="app-options" data-choice-multi="" role="group" aria-label={FEATURES_QUESTION} className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-3">
+          {APP_OPTIONS.filter((o) => appOptionShown(spec, o.id)).map((o) => {
+            const on = Boolean(options[o.id]);
+            const Icon = FEATURE_ICONS[o.id] || Pencil;
+            return (
+              <div key={o.id} className="space-y-2">
+                <button type="button" role="checkbox" aria-checked={on} data-option-card={o.id} onClick={() => onOption(o.id, !on)}
+                  className={`relative flex min-h-14 w-full flex-col items-start gap-1 rounded-lg border p-4 text-start transition-smooth glow-focus ${on ? 'border-db-red/40 bg-db-red-50' : 'border-border bg-surface hover:border-border-strong'}`}>
+                  <Icon size={20} aria-hidden className="text-db-red-fg" />
+                  <span className="block text-sm font-bold text-text-primary">{o.label}</span>
+                  <span className="block text-xs text-text-secondary">{o.blurb}</span>
+                  <Recommended best={best.option} id={o.id} />
+                  {on && <Check size={16} aria-hidden data-option-check="" className="absolute end-3 top-3 text-db-red-fg" />}
+                </button>
+                {o.id === 'modify' && appOptionShown(spec, 'replace_edits') && (
+                  <div role="radiogroup" aria-label={REPLACE_EDITS_QUESTION} data-choice="replace-edits" className="border-s-2 border-border ps-3 space-y-1">
+                    <p className="text-[12px] font-medium text-text-primary">{REPLACE_EDITS_QUESTION}</p>
+                    {REPLACE_EDITS_CHOICES.map((c) => (
+                      <label key={String(c.id)} className="flex items-start gap-2 text-xs cursor-pointer">
+                        <input type="radio" name="replace-edits" value={String(c.id)} className="mt-0.5" checked={Boolean(options.replace_edits) === c.id} onChange={() => onOption('replace_edits', c.id)} />
+                        <span>
+                          <span className="inline-flex items-center gap-1 font-medium text-text-primary"><Pencil data-choice-icon="" size={14} className="shrink-0 text-db-red-fg" aria-hidden="true" />{c.label}:</span>
+                          <span className="text-text-secondary"> {c.blurb}</span> <Recommended best={best.replace} id={c.id} />
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
         <details className="text-xs text-text-secondary">
           <summary className="cursor-pointer select-none font-medium">What every App offers</summary>
@@ -3378,12 +3377,13 @@ function SourceRefusal({ unread, busy, onGrant }) {
   );
 }
 
-function LookCard({ name, value, checked, onChange, label, best = null, blurb = '', children }) {
+function LookCard({ name, value, checked, onChange, label, best = null, blurb = '', icon: Icon = null, children }) {
   return (
     <label className={`block border rounded-lg p-2 space-y-1.5 glow-focus cursor-pointer ${checked ? 'border-db-red bg-db-red-50' : 'border-border hover:border-border-strong'}`}>
       {children}
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <input type="radio" name={name} value={value} checked={checked} onChange={onChange} />
+        {Icon && <Icon size={16} aria-hidden data-layout-icon="" className="text-db-red-fg" />}
         <span className="text-[12px] font-semibold text-text-primary">{label}</span>
         <Recommended best={best} id={value} why={false} />
       </span>
@@ -3438,6 +3438,7 @@ function AppPagesStep({ spec, look, onPage, view: lookView, onView, open = false
 
 function AppLookStep({ spec, look, lookError, onLookRetry, palette, title, stake, dates = null, onLook, onChart, onInspireCharts, best = {}, view: lookView, onView }) {
   const chosen = spec.outputs.app_look;
+  const [paletteQuery, setPaletteQuery] = useState('');
   const palettes = look?.palette_colors || [];
   const tab = lookView.tab;
   const setTab = (next) => onView({ ...lookView, tab: next });
@@ -3478,41 +3479,41 @@ function AppLookStep({ spec, look, lookError, onLookRetry, palette, title, stake
         <div className="grid grid-cols-[1fr_auto] items-start gap-5">
           <fieldset data-choice="app-palette" className="space-y-2">
             <legend className={LEGEND}>Palette</legend>
-            <div className="grid grid-cols-7 gap-1.5 pt-1">
-              {(palettes.length ? palettes : (look?.palettes || [])).map((p) => {
-                const id = typeof p === 'string' ? p : p.id;
-                const colors = typeof p === 'string' ? null : p[chosen.theme === 'dark' ? 'dark' : 'light'];
-                const checked = chosen.palette === id;
-                return (
-                  <label key={id} className={`block rounded-md p-1 glow-focus cursor-pointer ${checked ? 'bg-db-red-50 ring-2 ring-db-red' : 'hover:bg-bg-subtle'}`}>
-                    <input type="radio" name="app-palette" value={id} className="sr-only" checked={checked} onChange={() => onLook('palette', id)} />
-                    <span aria-hidden="true" data-swatch={id} className="flex h-6 gap-px overflow-hidden rounded p-[3px]"
-                      style={colors ? { background: colors.base.bg, border: `1px solid ${colors.base['line-strong'] || colors.base.line}` } : undefined}>
-                      {colors && Object.values(colors.hues).map((hue, i) => <span key={i} className="block flex-1 rounded-sm" style={{ background: hue.line }} />)}
-                    </span>
-                    <span className="mt-1 block text-center text-xs text-text-secondary">{lookLabel('palette', id)}</span>
-                  </label>
-                );
-              })}
-              {!look && !lookError && Array.from({ length: 13 }, (_, i) => <span key={i} aria-hidden="true" className="block h-[46px] rounded-md bg-bg-subtle animate-pulse" />)}
-            </div>
+            {(() => {
+              const all = (palettes.length ? palettes : (look?.palettes || [])).map((p) => (typeof p === 'string' ? { id: p } : p));
+              const q = paletteQuery.trim().toLowerCase();
+              const shown = q ? all.filter((p) => `${p.id} ${lookLabel('palette', p.id)}`.toLowerCase().includes(q))
+                : all.filter((p, i) => i < PALETTES_SHOWN || p.id === chosen.palette);
+              return (
+                <>
+                  <OptionCards label="Palette" columns={PALETTES_SHOWN} className="pt-1" value={chosen.palette} onChange={(id) => onLook('palette', id)}
+                    options={shown.map((p) => {
+                      const colors = p[chosen.theme === 'dark' ? 'dark' : 'light'];
+                      return { id: p.id, label: lookLabel('palette', p.id), icon: Palette,
+                        detail: (
+                          <span aria-hidden="true" data-swatch={p.id} className="flex h-6 gap-px overflow-hidden rounded p-[3px]"
+                            style={colors ? { background: colors.base.bg, border: `1px solid ${colors.base['line-strong'] || colors.base.line}` } : undefined}>
+                            {colors && Object.values(colors.hues).map((hue, i) => <span key={i} className="block flex-1 rounded-sm" style={{ background: hue.line }} />)}
+                          </span>
+                        ) };
+                    })} />
+                  {all.length > PALETTES_SHOWN && (
+                    <label className="relative block">
+                      <Search size={14} aria-hidden className="pointer-events-none absolute start-2 top-1/2 -translate-y-1/2 text-text-tertiary" />
+                      <input type="search" aria-label="Search palettes" placeholder="Search all palettes" value={paletteQuery} onChange={(e) => setPaletteQuery(e.target.value)}
+                        className="w-full rounded-md border border-border bg-surface py-1.5 ps-7 pe-2 text-xs" />
+                    </label>
+                  )}
+                  {!shown.length && q && <p className="text-xs text-text-secondary">No palette matches.</p>}
+                </>
+              );
+            })()}
+            {!look && !lookError && <div className="grid grid-cols-5 gap-3">{Array.from({ length: PALETTES_SHOWN }, (_, i) => <span key={i} aria-hidden="true" className="block h-[88px] rounded-lg bg-bg-subtle animate-pulse" />)}</div>}
           </fieldset>
           <fieldset data-choice="app-theme" className="space-y-2">
             <legend className={LEGEND}>Mode</legend>
-            <div role="group" aria-label="Light or dark" className="inline-flex rounded-lg border border-border overflow-hidden mt-1">
-              {APP_THEMES.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  data-option={t.id}
-                  aria-pressed={chosen.theme === t.id}
-                  onClick={() => onLook('theme', t.id)}
-                  className={`px-4 py-1.5 text-xs font-medium border-e border-border last:border-e-0 ${chosen.theme === t.id ? 'bg-primary-subtle text-db-red-fg' : 'bg-surface text-text-secondary hover:text-text-primary'}`}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
+            <OptionCards label="Light or dark" columns={2} className="mt-1" value={chosen.theme} onChange={(id) => onLook('theme', id)}
+              options={APP_THEMES.map((t) => ({ id: t.id, label: t.label, icon: THEME_ICONS[t.id] }))} />
           </fieldset>
         </div>
       </div>
@@ -3521,7 +3522,7 @@ function AppLookStep({ spec, look, lookError, onLookRetry, palette, title, stake
           <legend className={LEGEND}>Layout</legend>
           <div data-choice="app-layout" className="grid grid-cols-3 gap-3 pt-1">
             {APP_LAYOUTS.map((l) => (
-              <LookCard key={l.id} name="app-layout" value={l.id} checked={chosen.layout === l.id} onChange={() => onLook('layout', l.id)} label={l.label} best={best.layout} blurb={l.blurb}>
+              <LookCard key={l.id} name="app-layout" value={l.id} checked={chosen.layout === l.id} onChange={() => onLook('layout', l.id)} label={l.label} best={best.layout} blurb={l.blurb} icon={LAYOUT_ICONS[l.id]}>
                 <LayoutPreview layout={l.id} palette={palette} theme={chosen.theme} />
               </LookCard>
             ))}
@@ -3737,7 +3738,7 @@ function Overlay({ title, uc, steps, stepsReady = true, step, part = null, reach
                 );
               })}
             </ol>
-            {stepsReady && part && <p data-step-part="" className="shrink-0 text-xs text-text-secondary">Step {step + 1} of {steps.length} · part {part.at} of {part.of}</p>}
+            {stepsReady && part && <p data-step-part="" className="shrink-0 text-xs text-text-secondary">Step {step + 1} of {steps.length}</p>}
             </div>
             {stepsReady && <span className="sr-only">Step {step + 1} of {steps.length}</span>}
           </>

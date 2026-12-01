@@ -9,7 +9,7 @@ test.after(closeBrowser);
 
 const ME = { me: { userName: OWNER, displayName: 'Owner' }, policies: POLICIED_SOURCE }; // D-SL-11: the access choice shows for a row-filtered source
 // REQ-457: How to build is step 1 and Measure is no longer a step, so the step lists and numbers changed.
-const WITH_APP = ['1. How to build', '2. What to deliver', '3. Data & results', '4. Data groups', '5. First run', '6. Where it lives', '7. Review & build'];
+const WITH_APP = ['1. How to build', '2. What to deliver', '3. Data & results', '4. Data groups', '5. First run', '6. What people can do', '7. Where it lives', '8. Review & build'];
 const NO_APP = ['1. How to build', '2. What to deliver', '3. Data & results', '4. First run', '5. Review & build'];
 const next = (page) => page.getByRole('button', { name: 'Next' }).click();
 const builtLine = (page) => page.locator('[data-built-sentence]').innerText();
@@ -95,7 +95,7 @@ test('with the App picked the wizard reads Data, Data groups, First run, Results
     await shot(page, '04-first-run', false);
     await page.locator('[data-step-go="data"]').click();
     await onStep(page, 'Data & results');
-    assert.equal(await page.getByRole('group', { name: 'Keep it fresh' }).count(), 0, 'Results holds only where the result table lives');
+    assert.equal(await page.getByRole('radiogroup', { name: 'Keep it fresh' }).count(), 0, 'Results holds only where the result table lives');
     await onePerQuestion(page, 'Results');
     await shot(page, '05-results', false);
     await goToStep(page, 'What to deliver');
@@ -137,8 +137,8 @@ test('with the App picked the wizard reads Data, Data groups, First run, Results
     await onePerQuestion(page, 'App look');
     await goToStep(page, 'First run');
     await openFolded(page, 'Keep it fresh');
-    const fresh = page.getByRole('group', { name: 'Keep it fresh' });
-    assert.equal(await fresh.getByRole('button', { name: 'Daily' }).getAttribute('aria-pressed'), 'true', 'Keep it fresh is on, Daily, by default');
+    const fresh = page.getByRole('radiogroup', { name: 'Keep it fresh' }); // implement#11 B5: icon cards
+    assert.equal(await fresh.getByRole('radio', { name: /^Daily/ }).getAttribute('aria-checked'), 'true', 'Keep it fresh is on, Daily, by default');
     await goToStep(page, 'Run it');
     await openFolded(page, 'Keep it fresh');
     assert.equal(await page.locator('[data-run-it]').count(), 1, 'Run it is gone: the Keep it fresh question now sits in First run, the step that starts the build');

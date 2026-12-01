@@ -47,7 +47,7 @@ export function moneySummaryOf(money, part) {
     const statuses = money.statuses?.length ? `statuses ${money.statuses.join(', ')}` : 'every status';
     return `${windowText(money.window)}, ${statuses}`;
   }
-  if (part === 'off') return money.off ? 'Off: no money total is shown' : 'On';
+  if (part === 'off') return money.off ? 'No: no money total is shown' : 'Yes';
   return '';
 }
 

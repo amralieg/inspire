@@ -8,7 +8,7 @@ test.after(closeBrowser);
 const OWNER = ['owner', 'example.com'].join('@');
 const ME = { me: { userName: OWNER, displayName: 'Owner' } };
 // REQ-457: How to build is the first step and Measure is no longer a step.
-const FULL_MVP_STEPS = ['How to build', 'What to deliver', 'Data & results', 'First run', 'Where it lives', 'Review & build'];
+const FULL_MVP_STEPS = ['How to build', 'What to deliver', 'Data & results', 'First run', 'What people can do', 'Where it lives', 'Review & build']; // implement#2 A1: its own step
 const next = (page) => page.getByRole('button', { name: 'Next' }).click();
 const startButton = (page) => page.getByRole('button', { name: BUILD_IT, exact: true });
 const stepLabels = async (page) => (await page.locator('[data-wizard-header] ol li').allTextContents()).map((l) => l.replace(/^\d+\. /, ''));
@@ -75,7 +75,7 @@ test('Data & results, Run it and App show the business settings and keep the tec
     await page.getByRole('heading', { name: 'Source tables' }).waitFor();
     await openFolded(page, 'Result table');
     for (const label of ['Table name', 'Catalog', 'Schema']) await shown(label);
-    assert.equal(await page.getByRole('group', { name: 'Keep it fresh' }).count(), 0, 'Results holds only where the result table lives');
+    assert.equal(await page.getByRole('radiogroup', { name: 'Keep it fresh' }).count(), 0, 'Results holds only where the result table lives');
     await next(page);
     await onStep(page, 'First run');
     assert.equal(await page.getByRole('group', { name: 'Measure impact' }).count(), 0, 'Results holds only where the result table lives');

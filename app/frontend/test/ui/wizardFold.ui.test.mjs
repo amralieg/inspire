@@ -19,13 +19,11 @@ test('steps fold one at a time: the first section opens, Next folds it and opens
     await page.setViewportSize({ width: 1440, height: 900 });
     await goToStep(page, 'Who uses the App');
     assert.equal(await folded(page, 'Who sees which rows'), 0, 'the first section is open');
-    assert.equal(await folded(page, 'What people can do'), 1, 'the later sections are folded');
+    // implement#2 A1: What people can do is its own step, not a section of this one.
+
     assert.equal(await folded(page, APP_STORAGE_LABEL), 1);
     await next(page);
     assert.equal(await folded(page, 'Who sees which rows'), 1, 'Next folds the section it ends');
-    assert.equal(await folded(page, 'What people can do'), 0, 'Next opens the following section');
-    await next(page);
-    assert.equal(await folded(page, 'What people can do'), 1);
     assert.equal(await folded(page, 'How people start in the App'), 0, 'the App experience screen opens after features (REQ-328, D-EXP)');
     await next(page);
     assert.equal(await folded(page, 'How people start in the App'), 1);
@@ -43,9 +41,9 @@ test('Keep it fresh defaults to Daily inside First run, and Run it is not a step
     await goToStep(page, 'First run');
     assert.equal(await page.locator('[aria-current="step"]').innerText().then((t) => t.includes('First run')), true);
     if (await folded(page, 'Keep it fresh')) await page.getByRole('button', { name: 'Change Keep it fresh', exact: true }).click();
-    const daily = page.locator('[data-option="daily"]');
-    assert.equal(await daily.getAttribute('aria-pressed'), 'true', 'Daily stays the default');
-    assert.equal(await page.locator('[data-option="off"]').innerText().then((t) => t.trim()), 'Run once now', 'the off option reads Run once now');
+    const daily = page.locator('[data-option-card="daily"]'); // implement#11 B5: icon cards
+    assert.equal(await daily.getAttribute('aria-checked'), 'true', 'Daily stays the default');
+    assert.equal(await page.locator('[data-option-card="off"]').innerText().then((t) => t.trim()), 'Run once now', 'the off option reads Run once now');
     assert.equal(await page.locator('[data-wizard-header] ol li', { hasText: 'Run it' }).count(), 0, 'no Run it step (must-exclude)');
   } finally {
     await page.close();

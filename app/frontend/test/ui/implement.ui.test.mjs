@@ -78,7 +78,7 @@ test('the wizard opens on Use case with no MVP or notebook choice, Deliver ticks
   const ui = await openUi('wizard', { me: { userName: OWNER, displayName: 'Owner' }, policies: POLICIED_SOURCE });
   const { page, made } = ui;
   // REQ-457: How to build is step 1 and Measure is no longer a step, so the step lists and numbers changed.
-  const withApp = ['1. How to build', '2. What to deliver', '3. Data & results', '4. First run', '5. Where it lives', '6. Review & build'];
+  const withApp = ['1. How to build', '2. What to deliver', '3. Data & results', '4. First run', '5. What people can do', '6. Where it lives', '7. Review & build'];
   try {
     await goToStep(page, 'Data');
     await stepsAre(page, withApp);
@@ -115,10 +115,10 @@ test('the wizard opens on Use case with no MVP or notebook choice, Deliver ticks
     await dataToResults(page);
     await goToStep(page, 'Keep it fresh');
     await openRow(page, 'Keep it fresh');
-    const fresh = page.getByRole('group', { name: 'Keep it fresh' });
-    assert.equal(await fresh.getByRole('button', { name: 'Daily' }).getAttribute('aria-pressed'), 'true', 'Keep it fresh starts on Daily');
-    await fresh.getByRole('button', { name: 'Weekly' }).click();
-    assert.equal(await fresh.getByRole('button', { name: 'Weekly' }).getAttribute('aria-pressed'), 'true');
+    const fresh = page.getByRole('radiogroup', { name: 'Keep it fresh' }); // implement#11 B5: icon cards
+    assert.equal(await fresh.getByRole('radio', { name: /^Daily/ }).getAttribute('aria-checked'), 'true', 'Keep it fresh starts on Daily');
+    await fresh.getByRole('radio', { name: /^Weekly/ }).click();
+    assert.equal(await fresh.getByRole('radio', { name: /^Weekly/ }).getAttribute('aria-checked'), 'true');
     assert.equal(made.jobs.length, 0);
     await goToStep(page, 'App placement');
     assert.equal(await page.getByLabel('App name').inputValue(), 'inspire-hub-acme', 'a new App of a use case with no domain is the business Hub');
@@ -1606,7 +1606,6 @@ test('a version saved while the App offered downloads retries its App and opens 
     await toDelivery(edit.page);
     await toAppAccess(edit.page);
     await goToStep(edit.page, 'App features');
-    await openFolded(edit.page, 'What people can do');
     const features = edit.page.getByRole('region', { name: 'App features' });
     assert.equal(await features.getByRole('checkbox', { name: /^Let people edit data/ }).isChecked(), true, 'the saved choices come back');
     await features.getByRole('checkbox', { name: /^Record decisions/ }).check();
@@ -1987,16 +1986,16 @@ test('Edit after notebook edits asks on Summary whether to overwrite them, and o
       await goToStep(fresh.page, 'Where it lives');
       await openFolded(fresh.page, 'App look');
       await fresh.page.getByRole('region', { name: 'App look' }).getByRole('tab', { name: 'Palette', exact: true }).click();
-      return fresh.page.getByRole('region', { name: 'App look' }).getByRole('group', { name: 'Light or dark' });
+      return fresh.page.getByRole('region', { name: 'App look' }).getByRole('radiogroup', { name: 'Light or dark' });
     };
-    await (await lookStep()).getByRole('button', { name: 'Dark' }).click();
+    await (await lookStep()).getByRole('radio', { name: 'Dark' }).click(); // implement#7 B5
     await toSummary(fresh.page);
     await fresh.page.waitForFunction(() => {
       const start = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'All Good, Build it Now');
       return start && !start.disabled;
     });
     assert.equal(await note.count(), 0, 'a changed look is something to build');
-    await (await lookStep()).getByRole('button', { name: 'Light' }).click();
+    await (await lookStep()).getByRole('radio', { name: 'Light' }).click();
     await toSummary(fresh.page);
     await note.waitFor();
     await note.getByRole('button', { name: 'Go to the Build page' }).click();
@@ -2030,7 +2029,7 @@ test('with a Databricks AI route, the wizard walks the MVP steps and no note sho
   const ui = await openUi('wizard', { me: { userName: OWNER, displayName: 'Owner' } });
   try {
     await goToStep(ui.page, 'Data');
-    await stepsAre(ui.page, ['1. How to build', '2. What to deliver', '3. Data & results', '4. First run', '5. Where it lives', '6. Review & build']);
+    await stepsAre(ui.page, ['1. How to build', '2. What to deliver', '3. Data & results', '4. First run', '5. What people can do', '6. Where it lives', '7. Review & build']);
     assert.equal(await ui.page.getByRole('note', { name: GENIE_CODE_OFF_TITLE }).count(), 0);
   } finally {
     await ui.close();

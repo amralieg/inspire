@@ -47,6 +47,9 @@ export const CHANGE_LABEL = 'Change';
 const DELIVERY_STEP = { id: 'delivery', label: DELIVERY_LABEL, sections: ['use_it', 'app_owners', 'alert'], advanced: ['app_owners', 'alert'], panels: ['delivery'] };
 // Where it lives holds every App panel (REQ-002): where, pages, who uses it, what people can do, storage and look.
 export const APP_PANELS = ['app_place', 'app_pages', 'app_access', 'app_features', 'app_experience', 'app_storage', 'app_look'];
+// implement#2 A1: "What people can do" is its own step in Advanced (Standard keeps it inside Look).
+export const FEATURES_QUESTION = 'What can people do in the App?';
+const FEATURES_STEP = { id: 'features', label: 'What people can do', sections: ['app_features'], advanced: [], panels: ['app_features'] };
 const WHERE_STEP = { id: 'where', label: WHERE_LABEL, sections: APP_PANELS, advanced: [], panels: APP_PANELS };
 const DATA_STEP = { id: 'data', label: DATA_RESULTS_LABEL, sections: ['use_case', 'data', 'configure', 'results'], advanced: ['data', 'configure', 'results'], panels: ['data', 'results'] };
 export const GROUPING_STEP = { id: 'grouping', label: 'Data groups', sections: ['grouping'], advanced: [], panels: ['grouping'] };
@@ -65,7 +68,7 @@ const IMPACT_FOCUS = ['kpi', 'holdout', MEASURE_IMPACT_PART];
 // The decision a focus opens on the impact screen, or null when it does not open the impact screen.
 // The one-line summary of an impact decision, shown on its fold line and on the Review & build rows.
 export const impactPartSummary = (spec, part) => (part === 'kpi' ? (kpiTargetOf(spec) || 'Inspire picks')
-  : holdoutOf(spec).enabled ? `On, ${holdoutPercentText(spec) || '?'}% kept aside` : 'Off');
+  : holdoutOf(spec).enabled ? `Yes, ${holdoutPercentText(spec) || '?'}% kept aside` : 'No');
 export const impactPartOf = (focus) => (IMPACT_FOCUS.includes(focus?.step) ? (focus.step === 'holdout' ? 'holdout' : 'kpi') : null);
 
 // REQ-473: no screen asks the Gains only sign any more, so a saved Gains only rule with no sign takes the default movement (losses) and builds.
@@ -101,11 +104,11 @@ export const NOTEBOOK_STEPS = [
 
 const STEP_ALIASES = {
   use_case: DATA_STEP.id, choose: DATA_STEP.id, review: SUMMARY_STEP.id, measure: SUMMARY_STEP.id, impact: SUMMARY_STEP.id, stake: SUMMARY_STEP.id, kpi: SUMMARY_STEP.id, holdout: SUMMARY_STEP.id, money: SUMMARY_STEP.id, vibes: SUMMARY_STEP.id,
-  settings: SUMMARY_STEP.id, app_place: WHERE_STEP.id, app_access: WHERE_STEP.id, app_features: WHERE_STEP.id, app_experience: WHERE_STEP.id, app_storage: WHERE_STEP.id, app_look: WHERE_STEP.id, app: WHERE_STEP.id,
+  settings: SUMMARY_STEP.id, app_place: WHERE_STEP.id, app_access: WHERE_STEP.id, app_features: FEATURES_STEP.id, app_experience: WHERE_STEP.id, app_storage: WHERE_STEP.id, app_look: WHERE_STEP.id, app: WHERE_STEP.id,
   results: DATA_STEP.id, app_pages: WHERE_STEP.id, fresh: FIRST_RUN_STEP.id, schedule: FIRST_RUN_STEP.id, run: FIRST_RUN_STEP.id,
 };
 export const opensOnImpact = (focus) => IMPACT_FOCUS.includes(focus?.step);
-const STEP_FALLBACKS = { [GROUPING_STEP.id]: DATA_STEP.id, [WHERE_STEP.id]: DELIVERY_STEP.id };
+const STEP_FALLBACKS = { [GROUPING_STEP.id]: DATA_STEP.id, [FEATURES_STEP.id]: WHERE_STEP.id, [WHERE_STEP.id]: DELIVERY_STEP.id };
 
 function heldStepOf(steps, id) {
   let want = id;
@@ -146,8 +149,11 @@ export function wizardSteps(mode, spec = null, scope = NO_SCOPE_STEPS) {
     const step = whereStepFor(scope);
     const where = app ? [{ ...step, sections: joined ? ['app_place'] : step.sections, panels: joined ? ['app_place'] : step.panels }] : [];
     if (scope?.build === BUILD_STANDARD) return standardSteps(spec, scope, where);
+    const panelsOf = (w) => w.panels.filter((p) => p !== 'app_features');
+    const advancedWhere = where.map((w) => ({ ...w, sections: w.sections.filter((x) => x !== 'app_features'), panels: panelsOf(w) }));
+    const features = where.some((w) => w.panels.includes('app_features')) ? [FEATURES_STEP] : [];
     return [HOW_STEP, DELIVERY_STEP, DATA_STEP, ...(scope?.grouping ? [GROUPING_STEP] : []), firstRunStepOf(scope),
-      ...where, SUMMARY_STEP];
+      ...features, ...advancedWhere, SUMMARY_STEP];
   }
   if (mode === 'notebook') return NOTEBOOK_STEPS;
   throw new Error(`unknown implement mode '${mode}'`);
@@ -2756,7 +2762,7 @@ export function pickedSummary(spec, sourceTables = [], more = {}) {
     ...(app && !joined ? [
       row('app_access', 'where', 'App access', APP_ACCESS_CHOICES.find((c) => c.id === outputs.app_access)?.label || 'not picked yet'),
       ...(more.storage ? [row('app_storage', SUMMARY_STEP.id, 'App storage', more.storage)] : []),
-      row('app_features', 'where', 'App features', APP_OPTIONS.filter((o) => outputs.app_options?.[o.id] && appOptionShown(spec, o.id)).map((o) => o.label).join(', ') || 'none'),
+      row('app_features', 'features', 'App features', APP_OPTIONS.filter((o) => outputs.app_options?.[o.id] && appOptionShown(spec, o.id)).map((o) => o.label).join(', ') || 'none'),
       row('app_look', 'where', 'App look', lookText({ ...APP_LOOK_DEFAULT, ...(outputs.app_look || {}) })),
     ] : []),
   ];

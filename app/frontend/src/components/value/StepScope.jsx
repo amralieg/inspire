@@ -42,8 +42,8 @@ export default function StepScope({ page, facts, scope, onScope, onFacts, post, 
           <button key={c.id} type="button" data-scope-choice={c.id} data-option={c.recommended ? 'true' : c.id} data-recommended={c.recommended ? 'true' : undefined} aria-pressed={chosen === c.id}
             onClick={() => onScope({ ...(scopeOfChoice(c.id, facts) || { phrase: c.label, filters: [], window: null }), choice: c.id })}
             className={`${card} ${chosen === c.id ? 'border-primary-solid bg-bg-subtle' : 'border-border bg-surface'}`}>
-            {(() => { const Icon = SCOPE_ICON[c.id]; return <Icon size={20} aria-hidden className="mb-1 text-db-red-fg" />; })()}
             {c.recommended && <span className="mb-1 inline-block rounded-full bg-success-bg border border-success/30 px-1.5 py-px text-caption font-semibold text-success-fg whitespace-nowrap">{RECOMMENDED}</span>}
+            {(() => { const Icon = SCOPE_ICON[c.id]; return <Icon size={20} aria-hidden className="mb-1 text-db-red-fg" />; })()}
             <span className="block font-semibold">{c.label}</span>
             <span className="block text-[12px] text-text-secondary">
               {c.id === 'all' && 'All records'}

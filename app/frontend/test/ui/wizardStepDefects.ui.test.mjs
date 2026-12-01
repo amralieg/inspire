@@ -32,7 +32,8 @@ test('D29: Data & results says the source once, hides the result table with Hide
     const toggle = page.locator('button[aria-expanded="true"][aria-label$="result table"]');
     assert.equal((await toggle.innerText()).trim(), 'Hide', 'the open result table row hides with Hide, not Close');
     assert.notEqual(await where(page), before, 'Next shows where the person is now');
-    assert.match(await page.locator('[data-step-part]').innerText(), /^Step 3 of 6 · part 2 of 2$/);
+    // implement#14: the header no longer counts parts; 7 steps since implement#2 made What people can do its own step.
+    assert.match(await page.locator('[data-step-part]').innerText(), /^Step 3 of 7$/);
     assert.deepEqual(pageErrors, []);
   } finally {
     await ui.close();
@@ -92,7 +93,7 @@ test('D31 and D32: Keep it fresh and Schedule do not say the same thing twice, a
     await next(page).click();
     await page.locator('[data-setting="Schedule (Quartz cron)"]').waitFor();
     assert.equal((await bodyText(page)).match(/06:00/g)?.length, 1, 'and once on the Schedule part');
-    assert.match(await page.locator('[data-step-part]').innerText(), /part 3 of 3$/);
+    assert.match(await page.locator('[data-step-part]').innerText(), /^Step \d+ of \d+$/);
   } finally {
     await ui.close();
   }

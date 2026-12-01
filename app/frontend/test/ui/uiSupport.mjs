@@ -439,7 +439,7 @@ export async function pollNow(page, route = '/api/inspire/implement/status', eve
 const STEP_HOLDING = {
   'Who uses the App': 'Where it lives', [APP_STORAGE_LABEL]: 'Where it lives', 'Who uses the App and storage': 'Where it lives', 'Run it': 'First run', 'Schedule': 'First run',
   'Use case': 'Data & results', Data: 'Data & results', Results: 'Data & results', Summary: 'Review & build', 'What to build': 'What to deliver', Delivery: 'What to deliver', App: 'Where it lives', 'App placement': 'Where it lives', 'App access': 'Where it lives',
-  'App features': 'Where it lives', 'App pages': 'Where it lives', 'App look': 'Where it lives', Measure: 'Review & build', 'Keep it fresh': 'First run', Vibes: 'Review & build',
+  'App features': 'What people can do', 'App pages': 'Where it lives', 'App look': 'Where it lives', Measure: 'Review & build', 'Keep it fresh': 'First run', Vibes: 'Review & build',
 };
 const exactly = (label) => {
   const body = label === 'Data & results' ? 'Data(?: & results)?' : label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -828,6 +828,7 @@ export function choicesShown(page) {
     const selected = [
       ...inside('input[type="radio"][value]:checked, input[type="checkbox"][value]:checked').map((i) => i.value),
       ...inside('[data-option][aria-pressed="true"]').map((b) => b.dataset.option),
+      ...inside('[data-option-card][aria-checked="true"]').map((b) => b.dataset.optionCard),
       ...inside('select').map((s) => s.value),
       ...(g.hasAttribute('data-choice-value') ? [g.dataset.choiceValue] : []),
     ];

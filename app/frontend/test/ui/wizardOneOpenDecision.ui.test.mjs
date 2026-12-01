@@ -22,7 +22,7 @@ test('Data and results opens on the source tables, and Keep it fresh sits behind
     await openFolded(page, 'Source tables');
     await page.getByRole('heading', { name: 'Source tables' }).waitFor();
     await goToStep(page, 'Run it');
-    assert.equal(await page.getByRole('group', { name: 'Keep it fresh' }).count(), 0, 'Keep it fresh is behind its Change row');
+    assert.equal(await page.getByRole('radiogroup', { name: 'Keep it fresh' }).count(), 0, 'Keep it fresh is behind its Change row');
     assert.equal(await changeRow(page, 'Keep it fresh').getAttribute('aria-expanded'), 'false', 'the Keep it fresh row is closed');
     assert.equal((await openDecisions(page)).includes('freshness'), false, 'Keep it fresh is not open on First run before its Change row is opened');
     assert.deepEqual(ui.pageErrors, []);
@@ -100,9 +100,8 @@ test('Who uses the App opens who sees which rows, and what people can do in the 
     await openFolded(page, APP_STORAGE_LABEL);
     assert.equal(await page.getByRole('radio', { name: /Lakebase|Delta/ }).count(), 0, 'REQ-528: no storage choice');
     await goToStep(page, 'Who uses the App');
-    assert.equal(await page.locator('[data-choice="app-options"]').count(), 0, 'the App features are behind their Change row');
-    assert.equal(await changeRow(page, 'What people can do').getAttribute('aria-expanded'), 'false', 'the App features row is closed');
-    await changeRow(page, 'What people can do').click();
+    assert.equal(await page.locator('[data-choice="app-options"]').count(), 0, 'the App features are on their own step (implement#2 A1)');
+    await goToStep(page, 'App features');
     await page.locator('[data-choice="app-options"]').waitFor();
     assert.deepEqual(ui.pageErrors, []);
   } finally {

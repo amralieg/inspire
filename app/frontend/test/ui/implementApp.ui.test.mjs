@@ -64,19 +64,19 @@ test('the App starts on with its Genie Agent on and the alert off, a policied so
     assert.equal(await access.getByRole('checkbox').count(), 0, 'what people can do is on its own step');
     await internal.check();
     await goToStep(page, 'Who uses the App and storage');
-    await openFolded(page, 'What people can do');
+    await goToStep(page, 'App features');
     assert.equal(await page.getByRole('region', { name: 'App features' }).getByRole('checkbox', { name: /^Send alerts/ }).isChecked(), false,
       'the default App sends no alerts until ticked');
     await goToStep(page, 'App access');
     await internal.check();
     await goToStep(page, 'Who uses the App and storage');
-    await openFolded(page, 'What people can do');
+    await goToStep(page, 'App features');
     const features = page.getByRole('region', { name: 'App features' });
-    assert.deepEqual(await features.getByRole('checkbox').evaluateAll((boxes) => boxes.map((b) => [b.closest('label').querySelector('span span').textContent, b.checked])),
+    assert.deepEqual(await features.getByRole('checkbox').evaluateAll((boxes) => boxes.map((b) => [b.querySelector('span.font-bold').textContent, b.getAttribute('aria-checked') === 'true'])),
       [['Let people edit data', false], ['Record decisions', true], ['Send alerts', false]], 'record decisions start on, the other options off, and none is a download');
-    await features.locator('label', { hasText: 'Record decisions' })
+    await features.getByRole('checkbox', { name: /^Record decisions/ })
       .getByText('They own, track and dismiss each flagged record (the action tracker).', { exact: false }).waitFor();
-    assert.equal(await features.locator('label', { hasText: 'Let people edit data' }).getByText('action tracker', { exact: false }).count(), 0);
+    assert.equal(await features.getByRole('checkbox', { name: /^Let people edit data/ }).getByText('action tracker', { exact: false }).count(), 0);
     await features.locator('summary', { hasText: 'What every App offers' }).click();
     const offers = features.getByRole('note', { name: 'What every App offers' });
     await offers.getByText('Refresh now: only the owners of this use case can run it now, the person who asks for this version and the App owners it names. '
@@ -87,7 +87,7 @@ test('the App starts on with its Genie Agent on and the alert off, a policied so
     await openFolded(page, 'Who sees which rows');
     await perUser.check();
     await goToStep(page, 'Who uses the App and storage');
-    await openFolded(page, 'What people can do');
+    await goToStep(page, 'App features');
     assert.equal(await features.getByRole('checkbox', { name: /^Record decisions/ }).isChecked(), true, 'per-user keeps record decisions');
     assert.equal(await features.getByRole('checkbox', { name: /^Send alerts/ }).count(), 0, 'per-user hides alerts');
     await features.locator('details').evaluate((d) => { d.open = true; });
@@ -115,16 +115,19 @@ test('the App starts on with its Genie Agent on and the alert off, a policied so
     await lookTab('Layout');
     assert.equal(await look.getByRole('radio', { name: /^Sidebar/ }).isChecked(), true, 'the sidebar is the default');
     await lookTab('Palette');
-    assert.deepEqual(await look.locator('[data-swatch]').evaluateAll((els) => els.map((e) => e.dataset.swatch)), SHELL.palettes, 'the 13 shell palettes, in order');
+    // implement#8 B5: five palette cards, the rest through the search
+    assert.deepEqual(await look.locator('[data-swatch]').evaluateAll((els) => els.map((e) => e.dataset.swatch)), SHELL.palettes.slice(0, 5), 'the first 5 shell palettes, in order');
+    await look.getByRole('searchbox', { name: 'Search palettes' }).fill('');
     assert.equal(await look.getByRole('radio', { name: 'Default', exact: true }).isChecked(), true);
-    const mode = look.getByRole('group', { name: 'Light or dark' });
-    assert.equal(await mode.getByRole('button', { name: 'Light' }).getAttribute('aria-pressed'), 'true');
+    const mode = look.getByRole('radiogroup', { name: 'Light or dark' }); // implement#7 B5: icon cards
+    assert.equal(await mode.getByRole('radio', { name: 'Light' }).getAttribute('aria-checked'), 'true');
     const nordic = SHELL.palette_colors.find((p) => p.id === 'nordic');
     await lookTab('Style');
     await look.getByText('Style C', { exact: true }).click();
     await lookTab('Palette');
-    await look.getByText('Nordic', { exact: true }).click();
-    await mode.getByRole('button', { name: 'Dark' }).click();
+    await look.getByRole('searchbox', { name: 'Search palettes' }).fill('nordic');
+    await look.getByRole('radio', { name: 'Nordic', exact: true }).click();
+    await mode.getByRole('radio', { name: 'Dark' }).click();
     await lookTab('Layout');
     await look.getByText('Home cards', { exact: true }).click();
     assert.equal(await look.locator('[data-preview="layout-home"]').evaluate((el) => getComputedStyle(el).backgroundColor), rgb(nordic.dark.base.bg),
@@ -168,7 +171,7 @@ test('App look has Style, Palette, Layout and Charts tabs over a sample page, Ap
     const tab = (name) => tabs.getByRole('tab', { name, exact: true });
     const sample = look.locator('[data-app-sample]');
     const shown = (attrs) => look.locator(`[data-app-sample]${Object.entries(attrs).map(([k, v]) => `[data-${k}="${v}"]`).join('')}`).waitFor();
-    await look.locator('[data-swatch="mono"]').waitFor({ state: 'attached' });
+    await look.locator('[data-swatch="default"]').waitFor({ state: 'attached' });
     assert.deepEqual(await tabs.getByRole('tab').allTextContents(), ['Style', 'Palette', 'Layout', 'Charts']);
     assert.equal(await tab('Style').getAttribute('aria-selected'), 'true');
     assert.equal(await look.getByRole('tabpanel').count(), 1, 'only the chosen tab panel shows');
@@ -187,7 +190,7 @@ test('App look has Style, Palette, Layout and Charts tabs over a sample page, Ap
     await shown({ 'sample-style': 'b' });
     assert.equal(await topBar(), rgb(def.light.base['brand-wash']), 'style B tints the top bar');
     await tab('Palette').click();
-    await look.getByRole('group', { name: 'Light or dark' }).getByRole('button', { name: 'Dark' }).click();
+    await look.getByRole('radiogroup', { name: 'Light or dark' }).getByRole('radio', { name: 'Dark' }).click();
     await shown({ 'sample-style': 'b', 'sample-theme': 'dark' });
     assert.equal(await sample.evaluate((el) => getComputedStyle(el).backgroundColor), rgb(def.dark.base.bg), 'the sample draws in the mode picked');
 
@@ -299,7 +302,7 @@ test('App look has Style, Palette, Layout and Charts tabs over a sample page, Ap
     await shown({ 'app-sample': 'genie' });
 
     await goToStep(page, 'Who uses the App and storage');
-    await openFolded(page, 'What people can do');
+    await goToStep(page, 'App features');
     const features = page.getByRole('region', { name: 'App features' });
     await features.getByRole('checkbox', { name: /^Record decisions/ }).check();
     await features.getByRole('checkbox', { name: /^Send alerts/ }).check();
@@ -340,7 +343,7 @@ async function withEveryAppLookOption(check) {
     await toSharedAccess(page);
     await goToStep(page, 'Who uses the App and storage');
     await goToStep(page, 'Who uses the App and storage');
-    await openFolded(page, 'What people can do');
+    await goToStep(page, 'App features');
     const features = page.getByRole('region', { name: 'App features' });
     await features.getByRole('checkbox', { name: /^Record decisions/ }).check();
     await features.getByRole('checkbox', { name: /^Send alerts/ }).check();
@@ -356,9 +359,9 @@ async function withEveryAppLookOption(check) {
     const pages = page.getByRole('region', { name: 'App pages' }).getByRole('group', { name: 'Pages of the App' });
     await goToStep(page, 'Where it lives');
     await openFolded(page, 'App look');
-    await look.locator('[data-swatch="mono"]').waitFor({ state: 'attached' });
+    await look.locator('[data-swatch="default"]').waitFor({ state: 'attached' });
     await tab('Palette').click();
-    await look.getByRole('group', { name: 'Light or dark' }).getByRole('button', { name: 'Dark' }).click();
+    await look.getByRole('radiogroup', { name: 'Light or dark' }).getByRole('radio', { name: 'Dark' }).click();
     await shown({ 'sample-theme': 'dark' });
     await tab('Charts').click();
     for (const kind of ['split', 'scatter']) await look.locator(`[data-chart-kind="${kind}"] input`).check();
@@ -435,8 +438,9 @@ for (const style of ['a', 'b', 'c']) {
         await tab('Style').click();
         await look.getByText(`Style ${style.toUpperCase()}`, { exact: true }).click();
         await tab('Palette').click();
-        await look.getByRole('group', { name: 'Light or dark' }).getByRole('button', { name: theme === 'dark' ? 'Dark' : 'Light' }).click();
-        await look.locator(`[data-swatch="${palette}"]`).click();
+        await look.getByRole('radiogroup', { name: 'Light or dark' }).getByRole('radio', { name: theme === 'dark' ? 'Dark' : 'Light' }).click();
+        await look.getByRole('searchbox', { name: 'Search palettes' }).fill(palette);
+        await look.locator(`[data-option-card="${palette}"]`).click();
         for (const [view, control] of LOOK_VIEWS) {
           if (view === 'charts') {
             await goToStep(page, 'Where it lives');
@@ -823,6 +827,7 @@ test('the App is picked on Deliver under the App tile: it lists the Apps Inspire
     // REQ-001/REQ-265 (D-WHERE): the Apps list is the detail of the join card; it shows once that card is picked.
     await perUserUse(page);
     await goToStep(page, 'App placement');
+    await openFolded(page, 'Where it lives');
     await placeStep(page).getByRole('radio', { name: /^Add to an existing App/ }).check();
     await placeStep(page).locator('[data-app-target]').first().waitFor();
     assert.deepEqual([await targetRadio(page, 'ops-desk').isChecked(), await targetRadio(page, 'ops-desk').isDisabled()], [false, true],
@@ -1146,11 +1151,10 @@ test('every wizard step but the App steps, Deliver with the App and where it goe
     await measure(page, '5-app-pages');
     await readable('app pages');
     await goToStep(page, 'App features');
-    await openFolded(page, 'What people can do');
     await page.getByRole('region', { name: 'App features' }).getByRole('checkbox', { name: /^Let people edit data/ }).check();
     await goToStep(page, 'Where it lives');
     await openFolded(page, 'App look');
-    await page.locator('[data-swatch="mono"]').waitFor({ state: 'attached' });
+    await page.locator('[data-swatch="default"]').waitFor({ state: 'attached' });
     const lookTabs = page.getByRole('tablist', { name: 'App look sections' });
     for (const name of ['Palette', 'Layout', 'Charts']) {
       await lookTabs.getByRole('tab', { name, exact: true }).click();
@@ -1158,7 +1162,7 @@ test('every wizard step but the App steps, Deliver with the App and where it goe
     }
     await goToStep(page, 'Keep it fresh');
     await openRow(page, 'Keep it fresh');
-    await page.getByRole('group', { name: 'Keep it fresh' }).waitFor();
+    await page.getByRole('radiogroup', { name: 'Keep it fresh' }).waitFor();
     await goToMeasureImpact(page);
     const holdout = page.getByRole('group', { name: 'Measure impact' }).getByRole('checkbox', { name: /^Hold back a share of records/ });
     await holdout.waitFor();
@@ -1184,13 +1188,13 @@ test('Send alerts is a build setting of a shared App: off until ticked, then sen
     await toDelivery(page);
     await toSharedAccess(page);
     await goToStep(page, 'Who uses the App and storage');
-    await openFolded(page, 'What people can do');
+    await goToStep(page, 'App features');
     const features = page.getByRole('region', { name: 'App features' });
     const alerts = features.getByRole('checkbox', { name: /^Send alerts/ });
     assert.equal(await alerts.isChecked(), false, 'alerts start off');
-    await features.locator('label', { hasText: 'Send alerts' })
+    await features.getByRole('checkbox', { name: /^Send alerts/ })
       .getByText('People set up email alerts on what the App shows, each on its own schedule, sent only to people in this workspace.', { exact: false }).waitFor();
-    assert.doesNotMatch(await features.locator('label', { hasText: 'Send alerts' }).textContent(), /\u2014|\u2013/);
+    assert.doesNotMatch(await features.getByRole('checkbox', { name: /^Send alerts/ }).textContent(), /\u2014|\u2013/);
     await alerts.check();
     await startWhenReady(page);
     assert.equal(submittedSpec(made).outputs.app_options.alerts, true);

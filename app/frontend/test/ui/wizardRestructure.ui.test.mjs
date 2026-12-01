@@ -7,7 +7,7 @@ test.after(closeBrowser);
 const OWNER = ['owner', 'example.com'].join('@');
 const ME = { me: { userName: OWNER, displayName: 'Owner' }, policies: POLICIED_SOURCE }; // D-SL-11: the access choice shows for a row-filtered source
 // REQ-457: How to build is the first step and Measure is no longer a step.
-const STEPS = ['How to build', 'What to deliver', 'Data & results', 'First run', 'Where it lives', 'Review & build'];
+const STEPS = ['How to build', 'What to deliver', 'Data & results', 'First run', 'What people can do', 'Where it lives', 'Review & build'];
 const stepLabels = async (page) => (await page.locator('[data-wizard-header] ol li').allTextContents()).map((l) => l.replace(/^\d+\. /, '').trim());
 const viewports = [{ width: 1280, height: 800 }, { width: 1440, height: 900 }];
 const snap = async (page, name) => {
@@ -32,7 +32,7 @@ test('the step count reads the same total on every step for a fixed scope', asyn
     }
     const all = new Set(totals.map((t) => t.split(' of ')[1]));
     assert.equal(all.size, 1, `the total never changes: ${totals.join(' | ')}`);
-    assert.match(totals[0], /^Step 2 of 6$/, 'What to deliver is step 2 of 6 (How to build is 1) with the App on: the App panels are one step (REQ-002)');
+    assert.match(totals[0], /^Step 2 of 7$/, 'What to deliver is step 2 of 7 (How to build is 1) with the App on: What people can do is its own step (implement#2)');
   } finally {
     await ui.close();
   }
@@ -79,7 +79,7 @@ test('What to deliver is the first step, Data and results is one page, and Where
     await goToStep(page, 'Who uses the App');
     await openFolded(page, 'Who sees which rows');
     await page.getByRole('region', { name: 'App access' }).waitFor();
-    await openFolded(page, 'What people can do');
+    await goToStep(page, 'App features');
     await page.getByRole('region', { name: 'App features' }).waitFor();
     assert.equal(await page.getByRole('region', { name: 'App pages' }).count(), 0, 'Who uses the App no longer holds the pages');
     await snap(page, 'restructure-who');
@@ -91,7 +91,7 @@ test('What to deliver is the first step, Data and results is one page, and Where
     await snap(page, 'restructure-look');
 
     await goToStep(page, 'Run it');
-    await page.getByRole('group', { name: 'Keep it fresh' }).waitFor().catch(() => {});
+    await page.getByRole('radiogroup', { name: 'Keep it fresh' }).waitFor().catch(() => {});
     await snap(page, 'restructure-run');
 
     await goToStep(page, 'Review & build');
@@ -150,10 +150,10 @@ test('Keep it fresh sits on First run, Run it no longer shows Measure impact, an
   const { page } = ui;
   try {
     await goToStep(page, 'Data & results');
-    assert.equal(await page.getByRole('group', { name: 'Keep it fresh' }).count(), 0, 'Data & results no longer holds Keep it fresh (must-exclude)');
+    assert.equal(await page.getByRole('radiogroup', { name: 'Keep it fresh' }).count(), 0, 'Data & results no longer holds Keep it fresh (must-exclude)');
     await goToStep(page, 'Run it');
     await openFolded(page, 'Keep it fresh');
-    await page.getByRole('group', { name: 'Keep it fresh' }).waitFor();
+    await page.getByRole('radiogroup', { name: 'Keep it fresh' }).waitFor();
     assert.equal(await page.getByRole('group', { name: 'Measure impact' }).count(), 0, 'Run it no longer shows Measure impact (must-exclude)');
     await goToMeasureImpact(page);
     await page.getByRole('group', { name: 'Measure impact' }).waitFor();

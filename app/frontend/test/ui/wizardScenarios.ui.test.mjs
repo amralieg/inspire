@@ -147,7 +147,7 @@ const check = (name) => async (page) => page.getByRole('checkbox', { name }).fir
 const radio = (name) => async (page) => page.getByRole('radio', { name }).first().check();
 const press = (name) => async (page) => page.getByRole('button', { name, exact: true }).first().click();
 const inFold = (what, fn) => async (page) => { await openFolded(page, what); await fn(page); };
-const freshPress = (name) => async (page) => { await openRow(page, 'Keep it fresh'); await page.getByRole('group', { name: 'Keep it fresh', exact: true }).getByRole('button', { name, exact: true }).click(); };
+const freshPress = (name) => async (page) => { await openRow(page, 'Keep it fresh'); await page.getByRole('radiogroup', { name: 'Keep it fresh', exact: true }).getByRole('radio', { name: new RegExp(`^${name}`) }).click(); };
 const impactUncheck = (name) => async (page) => { await goToMeasureImpact(page); await page.getByRole('group', { name: 'Measure impact' }).getByRole('checkbox', { name }).uncheck(); };
 const both = (...fns) => async (page) => { for (const fn of fns) await fn(page); };
 
@@ -155,7 +155,7 @@ const COMBOS = [
   // REQ-514: the App is always built, so the two App-off combinations are gone; the extras are the only choices left on What to deliver.
   ['alert-dashboard', { 'What to deliver': both(check(/^Dashboard/), check(/^Alert/)) }],
   ['per-user', { 'Who uses the App and storage': radio(/^Sensitive data/) }],
-  ['per-user-edit', { 'Who uses the App and storage': both(radio(/^Sensitive data/), inFold('What people can do', check(/^Let people edit data/))) }],
+  ['per-user-edit', { 'Who uses the App and storage': both(radio(/^Sensitive data/), async (page) => { await goToStep(page, 'App features'); await check(/^Let people edit data/)(page); }) }],
   ['one-app-per-use-case', { 'Where it lives': radio(/^One App per use case/) }],
   ['inside-inspire', { 'Where it lives': radio(/^Inside Inspire/) }],
   ['schedule-off-holdout-off', { 'First run': freshPress('Run once now'), Measure: impactUncheck(/^Hold back/) }],
@@ -428,8 +428,8 @@ test('Change on a Summary row opens that step, keeps every earlier answer and Ba
     await settle(page);
     assert.equal(await current(page), 'First run');
     await openRow(page, 'Keep it fresh');
-    assert.equal(await page.getByRole('button', { name: 'Weekly', exact: true }).getAttribute('aria-pressed'), 'true');
-    await press('Run once now')(page);
+    assert.equal(await page.getByRole('radio', { name: /^Weekly/ }).getAttribute('aria-checked'), 'true');
+    await page.getByRole('radio', { name: /^Run once now/ }).click(); // implement#11 B5
     await page.getByRole('button', { name: 'Back to Summary' }).click();
     await settle(page);
     assert.equal(await current(page), 'Review & build');

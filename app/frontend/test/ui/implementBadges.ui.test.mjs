@@ -59,8 +59,8 @@ test('every choice in the wizard shows exactly one Recommended badge, and it sit
     await page.getByRole('checkbox', { name: /^Alert/ }).check();
     await goToStep(page, 'Keep it fresh');
     await openRow(page, 'Keep it fresh');
-    const fresh = page.getByRole('group', { name: 'Keep it fresh' });
-    assert.equal(await fresh.getByRole('button', { name: 'Daily' }).getAttribute('aria-pressed'), 'true', 'Keep it fresh starts on Daily, where the badge is');
+    const fresh = page.getByRole('radiogroup', { name: 'Keep it fresh' }); // implement#11 B5: icon cards
+    assert.equal(await fresh.getByRole('radio', { name: /^Daily/ }).getAttribute('aria-checked'), 'true', 'Keep it fresh starts on Daily, where the badge is');
     assertOneBadgeOnDefault((await choicesShown(page)).filter((c) => c.choice === 'freshness'), 'Keep it fresh with an alert');
     await page.locator('[data-choice="freshness"] [data-recommended="daily"]').waitFor();
     assert.deepEqual(ui.pageErrors, []);

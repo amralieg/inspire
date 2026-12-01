@@ -47,7 +47,7 @@ async function readable(page, selectors, name) {
 }
 
 // REQ-457: How to build is step 1 and Measure is no longer a step, so the step lists and numbers changed.
-const STEPS_WITH_APP = ['1. How to build', '2. What to deliver', '3. Data & results', '4. First run', '5. Where it lives', '6. Review & build'];
+const STEPS_WITH_APP = ['1. How to build', '2. What to deliver', '3. Data & results', '4. First run', '5. What people can do', '6. Where it lives', '7. Review & build'];
 const boxLabels = (panel) => panel.locator('textarea').evaluateAll((boxes) => boxes.map((b) => b.getAttribute('aria-label')));
 
 async function grayExamples(page, panel) {
