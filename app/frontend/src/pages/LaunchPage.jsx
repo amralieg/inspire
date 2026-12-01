@@ -45,13 +45,14 @@ import { parseStrategicContext, splitPriorities, validateStrategicContextText, w
 import UcPermissionErrorHelp from '../components/UcPermissionErrorHelp';
 import DataManagement from '../components/DataManagement';
 import useDataTables from '../components/useDataTables';
-import { groupLabelOf, warehouseLabel } from '../lib/implementWizard';
+import { warehouseLabel } from '../lib/implementWizard';
+import UseCaseLabel, { useCaseLabelOf } from '../components/UseCaseLabel';
 import RequestAccessBar from '../components/RequestAccessBar';
 import { leftOutLine, typeCheckBusyOf, unusableReasonOf } from '../lib/tableUsability';
 import TypeCheckBusyTryAgain from '../components/TypeCheckBusyTryAgain';
 import ModalDialog from '../components/ModalDialog';
 import { sameSettings } from '../lib/businessProfiles';
-import { scopesFromObject, launchTableScopeText, launchTableScope, filterValuesOf, labelAvailable, pickedTableNames, tableBrowseQuery, accessNeedOf, accessNeedText, INSPIRE_NEED_TITLE, MAX_ACCESS_OBJECTS, tableScopeOf, tableScopeSummary, usableRows } from '../lib/tableScope';
+import { scopesFromObject, launchTableScopeText, launchTableScope, pickedTableNames, tableBrowseQuery, accessNeedOf, accessNeedText, INSPIRE_NEED_TITLE, MAX_ACCESS_OBJECTS, tableScopeOf, tableScopeSummary, usableRows } from '../lib/tableScope';
 import { launchRelationshipsText, restoredRelationshipList } from '../lib/tableRelationships';
 import { PlainMessage } from '../components/TechnicalDetails';
 import LatestRunBadge from '../components/LatestRunBadge';
@@ -176,12 +177,13 @@ const defaultParams = (inspireDatabase) => ({
   '14_session_id': '',
   '16_best_of_best_count': '',
 });
+const INSTRUCTIONS_MAX = 2000; // H5: the box blocks typing past it, so nothing is cut silently
 const DRAFT_PARAMS = ['00_business_name', '03_discovery_type', '04_table_election', '05_use_cases_quality', '06_business_domains', '08_generation_instructions',
   '11_generation_path', '13_generate_genie_code_for', '16_best_of_best_count'];
 const FOCUS_SUMMARY = { all: 'All rows', describe: 'Describe what to keep', hand: 'By hand' }; // REQ-612 G1
 const FORM_DEFAULTS = {
   priorityChecks: {}, customPriorities: [], strategyBase: '',
-  selectedCatalogs: [], wholeCatalogs: [], selectedSchemas: [], selectedTables: [], tableScopes: {}, dataFilterLabel: { on: false, text: null }, relationships: [],
+  selectedCatalogs: [], wholeCatalogs: [], selectedSchemas: [], selectedTables: [], tableScopes: {}, dataFilterLabel: { text: null }, relationships: [],
   electionTouched: false, discoveryTouched: false, strategyTouched: false, prioritiesTouched: false,
 };
 const FLAGS = ['electionTouched', 'discoveryTouched', 'strategyTouched', 'prioritiesTouched'];
@@ -221,10 +223,9 @@ function restoredForm(draft) {
   };
 }
 
-function restoredLabel(value) {
-  const on = !!(value && typeof value === 'object' && value.on === true);
-  const text = value && typeof value === 'object' && typeof value.text === 'string' ? value.text : null;
-  return { on, text };
+function restoredLabel(value) { // a draft saved with the old tick box off (on: false) meant no label
+  const v = value && typeof value === 'object' ? value : {};
+  return { text: v.on === false ? '' : typeof v.text === 'string' ? v.text : null };
 }
 
 // REQ-577: with a `step`, LaunchPage renders only that Start New Discovery step's part of the form, into wiz.slot, and the shell drives it
@@ -525,10 +526,6 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   // RC5-JOIN-01: the wizard's grid pick of a schema or catalog expands to its tables (the listing Data Management reads), so Relationships sees them.
   const wizListing = useDataTables({ scope: Array.isArray(wiz?.chosen) ? scope : NO_SCOPE, scopes: tableScopes, apiFetch, warehouseId });
   const scopeTables = useMemo(() => (Array.isArray(wiz?.chosen) ? wizListing.tables : pickedTableNames(tableScopes, scope)), [tableScopes, scope, wiz?.chosen, wizListing.tables.join('\n')]); // eslint-disable-line react-hooks/exhaustive-deps
-  // The label is off whenever no picked table has a Row Group. The state follows that rule, and the typed text is kept for when a group comes back.
-  useEffect(() => {
-    if (dataFilterLabel.on && !labelAvailable(tableScopes, scopeTables)) setDataFilterLabel((l) => ({ ...l, on: false }));
-  }, [dataFilterLabel.on, tableScopes, scopeTables]);
   // RC7-B-07: the basket and the footer count what the person picked; `scope` is what the run reads (a schema Inspire cannot read yet is left out of it).
   const pickedAll = useMemo(() => pickedScope(selectedCatalogs, selectedSchemas, selectedTables, wholeCatalogs.filter((c) => !inspireBlocked.has(c))),
     [selectedCatalogs, selectedSchemas, selectedTables, wholeCatalogs, inspireBlocked]);
@@ -925,7 +922,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
     // Always auto-generate session ID
     finalParams['14_session_id'] = newSessionId();
     const tableScopeText = launchTableScopeText(tableScopes, scope,
-      dataFilterLabel.on ? (dataFilterLabel.text ?? groupLabelOf(filterValuesOf(tableScopes, scopeTables))) : '');
+      useCaseLabelOf(dataFilterLabel, tableScopes, scopeTables));
     if (tableScopeText) finalParams['17_table_scope'] = tableScopeText;
     // REQ-373: the joins the person drew between the tables the run reads; sent only when one applies.
     const relationshipText = launchRelationshipsText(relationships, scopeTables);
@@ -1004,7 +1001,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const wizHasData = Boolean(params['01_uc_metadata']);
   const wizProfile = loadedProfile ? loadedProfile.profile_id : '';
   const wizOnState = wiz?.onState;
-  const wizTableScope = useMemo(() => launchTableScope(tableScopes, scope, dataFilterLabel.on ? (dataFilterLabel.text ?? groupLabelOf(filterValuesOf(tableScopes, scopeTables))) : ''), [tableScopes, scope, dataFilterLabel, scopeTables]); // RC6-DIS-01: what Review lists
+  const wizTableScope = useMemo(() => launchTableScope(tableScopes, scope, useCaseLabelOf(dataFilterLabel, tableScopes, scopeTables)), [tableScopes, scope, dataFilterLabel, scopeTables]); // RC6-DIS-01: what Review lists
   useEffect(() => {
     wizOnState?.({ business: wizBusiness, hasData: wizHasData, profileId: wizProfile, launching, launchError, labelProgress,
       summary: { tableScope: wizTableScope, quality: params['05_use_cases_quality'], discovery: params['03_discovery_type'], scope: params['01_uc_metadata'], goals: [params['06_business_domains'] && `Domains: ${params['06_business_domains']}`, params['07_business_priorities'] && `Priorities: ${params['07_business_priorities']}`, params['08_generation_instructions'] && 'Instructions set'].filter(Boolean).join('; ') }, tables: scopeTables });
@@ -1444,12 +1441,14 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                 <Target size={14} className="absolute start-3 top-3 text-text-tertiary" />
                 <textarea dir="auto"
                   rows={4}
+                  maxLength={INSTRUCTIONS_MAX}
                   placeholder="Focus on fraud detection, join orders with customers on customer_id, exclude staging tables..."
                   value={params['08_generation_instructions']}
                   onChange={(e) => updateParam('08_generation_instructions', e.target.value)}
                   className="w-full ps-9 pe-4 py-2.5 text-sm border border-border rounded-lg bg-surface text-text-primary placeholder:text-text-tertiary glow-focus transition-smooth resize-none"
                 />
               </div>
+              <p data-instructions-count className="mt-1 text-end text-xs text-text-tertiary">{String(params['08_generation_instructions'] || '').length} of {INSTRUCTIONS_MAX}</p>
             </FieldSection>
   );
   const discoveryField = (
@@ -1625,6 +1624,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                 )}
               </div>
   );
+  const labelBlock = <UseCaseLabel scopes={tableScopes} tables={scopeTables} label={dataFilterLabel} onLabel={setDataFilterLabel} />;
   const dataFilterBlock = (
               <div className="border border-border rounded-xl overflow-hidden" data-testid="launch-data-filters">
                 <button
@@ -1657,8 +1657,6 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                       scope={scope}
                       scopes={handScopes}
                       onScopes={setTableScopes}
-                      label={dataFilterLabel}
-                      onLabel={setDataFilterLabel}
                       relationships={relationships}
                       onRelationships={setRelationships}
                       apiFetch={apiFetch}
@@ -1788,6 +1786,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">{electionField}{qualityField}</div>
             {genieRow}
             {dataFilterBlock}
+            {labelBlock}
           </div>
         )}
       </>
@@ -2093,6 +2092,8 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
               {strategyBlock}
 
               {dataFilterBlock}
+
+              {labelBlock}
 
               {/* Inspire Database */}
               {dbField}

@@ -64,8 +64,9 @@ test("G9' its own Advanced row, closed, summary Off; usable with Use all rows an
     assert.equal(await row.getAttribute('aria-expanded'), 'false', 'closed by default');
     assert.match(await row.innerText(), /Off/, 'the closed row says Off');
     assert.equal(await page.getByRole('checkbox', { name: /Use case labeling enhanced using filters/ }).count(), 0, 'no tick box: the row is the switch');
-    await openRow(page);
+    await page.getByRole('button', { name: FOCUS }).click();
     assert.equal(await page.locator('[data-option-card="all"]').getAttribute('aria-checked'), 'true', 'the focus mode is all rows');
+    await openRow(page);
     assert.equal(await labelBox(page).isDisabled(), false, 'usable with no filter and Use all rows');
     await labelBox(page).fill('Acme Cafe');
     assert.match(await row.innerText(), /Acme Cafe/, 'the closed row shows the label');

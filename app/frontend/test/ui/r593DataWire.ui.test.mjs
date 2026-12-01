@@ -165,7 +165,7 @@ test('RC6-DIS-01: Review lists the row filters and the use case label, and separ
     await dialog.getByRole('button', { name: 'Add filter' }).click();
     await row.getByRole('button', { name: 'Load groups on brand_name in orders' }).click();
     await dialog.locator('[data-row-groups="brand_name"] [data-group-value="Northwind"]').check();
-    await dialog.getByRole('checkbox', { name: 'Use case labeling enhanced using filters' }).check();
+    await dialog.getByRole('button', { name: /Name the use cases for/ }).click(); // REQ-612 G9': its own Advanced row, no tick box
     await dialog.getByRole('textbox', { name: 'Use case label', exact: true }).fill('Walk label');
     const text = await dialog.innerText();
     // REQ-606: the side card that listed them is gone; the filter shows in the Data Management panel and the label stays in its field
