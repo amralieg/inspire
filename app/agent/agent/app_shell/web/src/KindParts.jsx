@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useState } from 'react';
 import { getRecords } from './api.js';
 import { cellText, formatValue, integer, isKeyColumn, numberOf } from './format.js';
 import { IN_PROGRESS, NEW, UNDO_CLOSE, isClosed, undoWordOf, statusKind, actError, canDecide, choiceLabel, choiceValues, listAsOf, matchOf, noDecisionText, pageDecides, recordKeyOf, rowChoiceId, statusChoices, undoBatchOf } from './records.js';
-import { QueueBulk, useActs } from './Work.jsx';
+import { BatchesDialog, QueueBulk, useActs } from './Work.jsx';
 const RecordPanel = lazy(() => import('./Records.jsx').then((m) => ({ default: m.RecordPanel })));
 import { useList } from './Layouts.jsx';
 import { Icon } from './icons.jsx';
@@ -113,8 +113,9 @@ function choiceFields(page, row) {
     ...(reasons.length ? { Reasons: reasons.join('; ') } : {}) };
 }
 
+const labelOf = (s) => String(s?.label ?? s?.record_key ?? '');
+
 export function useChoices(page, onChanged) {
-  const labelOf = (s) => String(s?.label ?? s?.record_key ?? '');
   const acts = useActs({ pageId: page.id, similarBy: [], onActed: onChanged, labelOf });
   const [error, setError] = useState('');
   const run = async (key, body, values, said, inside = false) => {
@@ -140,7 +141,8 @@ export function useChoices(page, onChanged) {
       group.picked.push(r);
       byChoice.set(choice.id, group);
     });
-    for (const { choice, picked } of byChoice.values()) {
+    // Smaller groups first (stable): the biggest batch is the newest in Recent changes, and a stop part-way never loses it.
+    for (const { choice, picked } of [...byChoice.values()].sort((a, b) => a.picked.length - b.picked.length)) {
       const keys = picked.map((r) => String(recordKeyOf(r)));
       if (!(await run('all', { record_keys: keys, seen: Object.fromEntries(picked.map((r) => [String(recordKeyOf(r)), String(r._inspire_version)])) },
         choiceValues(choice, 'the ★ suggestion'), `${choice.label} on ${plural(keys.length, '★ suggestion')}`, true))) return;
@@ -234,6 +236,17 @@ function ListShell({ page, app, title, hint, section, list, empty, actions, erro
 
 export const TAKE_ALL = 'take-all';
 
+// REQ-288: a bulk batch is undone from the same page's Recent changes, the one dialog the record list uses.
+function RecentChanges({ page, choices, undo }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="btn btn--sm" onClick={() => setOpen(true)}><Icon name="history" size={13} />Recent changes</button>
+      {open && <BatchesDialog choices={choices} pageId={page.id} onClose={() => setOpen(false)} onUndo={undo} labelOf={labelOf} />}
+    </>
+  );
+}
+
 export function TakeAll({ count, onClick }) {
   if (!count) return null;
   return <SaveButton write={TAKE_ALL} className="btn btn--sm btn--pri" onClick={onClick} data-take-all data-tour="bulk">{count === 1 ? 'Take the ★ suggestion' : `Take all ${integer(count)} ★ suggestions`}</SaveButton>;
@@ -272,7 +285,7 @@ export function RecList({ page, app, filters, ready, nonce, onChanged }) {
     <ListShell page={page} app={app} title={meta.title || 'Recommendations'} hint={meta.hint} section="rec_list" list={list} error={decide.error}
       filters={filters} view={view} onChanged={onChanged} opened={opened}
       empty={search ? `Nothing matches ${search}.` : 'No recommendations for these filters.'}
-      actions={<><Lookup label={who} value={search} onLook={setSearch} />{can && <TakeAll count={open} onClick={() => decide.takeAll(shownRows, suggest)} />}</>}>
+      actions={<><Lookup label={who} value={search} onLook={setSearch} />{can && <><TakeAll count={open} onClick={() => decide.takeAll(shownRows, suggest)} /><RecentChanges page={page} choices={choices} undo={decide.undo} /></>}</>}>
       {groups.map(([entity, items]) => (
         <div key={entity} className="rec-entity" data-rec-entity={entity}>
           <h3>{entity}<AskGenie kind="recommendation" title={entity} context={tableContext(`The top offers for ${entity}, best first.`, items, (row) => choiceFields(page, row))} /></h3>
@@ -304,7 +317,7 @@ export function ChoiceList({ page, app, filters, ready, nonce, onChanged, sectio
   return (
     <ListShell page={page} app={app} title={meta.title || 'Decide each one'} hint={meta.hint} section={section} list={list} error={decide.error}
       filters={filters} onChanged={onChanged} opened={opened}
-      empty="Nothing to decide for these filters." actions={can && <TakeAll count={open} onClick={() => decide.takeAll(rows, suggest)} />}>
+      empty="Nothing to decide for these filters." actions={can && <><TakeAll count={open} onClick={() => decide.takeAll(rows, suggest)} /><RecentChanges page={page} choices={choices} undo={decide.undo} /></>}>
       {meta.group && clustersOf(rows, meta.group.column).map(([name, items]) => (
         <ClusterBar key={name} page={page} app={app} name={name} items={items} decide={decide} can={can} />
       ))}
