@@ -11700,12 +11700,18 @@ GENIE_FAMILY_SPECS = {
                       "returns rows on the real tables, and writes one row per measure and entity; nothing is registered")},
 }
 
+GENIE_REFERENCE_WINDOW_RULE = ("- the reference window is every row dated before the scored window, never a fixed number of days "
+                               "before as_of_date, so `reference_rows` counts the history the data holds: the scored window covers the "
+                               "newest days up to as_of_date that one decision cycle reviews, and starts no earlier than the day after the "
+                               "date of the `min_reference_rows`-th oldest row, so the reference holds at least `min_reference_rows` rows "
+                               "whenever the data does; when it still fails, the stop reason adds the first and last date the data holds, "
+                               "such as \"; the data spans <first date> to <last date>\"")
 FAMILY_F_SHORTFALL_GUIDANCE = ("If data is insufficient: {units} below the minimum rows are left out of the findings and counted{kept}; "
                                "fewer reportable {units} than `min_reportable_groups`, or fewer periods than `min_periods`, stop the run at "
                                "the readiness gate.")
 TECHNIQUE_IMPLEMENTATION_GUIDANCE = {
     "Anomaly Detection": (
-        "Method: Isolation Forest, or Local Outlier Factor with novelty=True, from scikit-learn on numeric signals, fitted on a reference window that always precedes the scored window.\n"
+        "Method: Isolation Forest, or Local Outlier Factor with novelty=True, from scikit-learn on numeric signals, fitted on the reference window, every row dated before the scored window.\n"
         "Baseline: a robust z-score rule (median and MAD) on the same signals.\n"
         "Accept: the alerts fit the review budget, the top alerts of two fits with different seeds agree at the stability threshold, and precision on any known cases is not below the baseline.\n"
         "If data is insufficient: too few reference rows or mostly missing key signals stop the run at the readiness gate; never score with a detector trained on a thin window."
@@ -60653,6 +60659,8 @@ class JobLauncher:
                             else "and every listed column; ")
                          + f"when it cannot, skip that table, still write the decision list, and print: "
                          f"\"{INSPIRE_COMPANION_SKIP_TEXT.format(suffix=suffix)}<why>\"")
+        if family == "B":
+            lines.append(GENIE_REFERENCE_WINDOW_RULE)
         if family == "F":
             lines.append("- a group is the unit the findings compare and report, such as a store, a category, a segment, a tier or a "
                          "period; the entities a Pareto, a network or a ranking scores are rows inside those groups, never groups "
