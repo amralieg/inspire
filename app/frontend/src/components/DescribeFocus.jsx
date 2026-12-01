@@ -11,10 +11,12 @@ const queryOf = (warehouseId, table) => `warehouse_id=${encodeURIComponent(wareh
 const rowOf = (f) => ({ column: f.column, op: f.values.length > 1 ? 'in' : '=', values: f.values });
 const isLive = (f) => f.on && !f.ask && f.values.length > 0;
 
-export default function DescribeFocus({ tables, onScopes, apiFetch, warehouseId, onMode, picked = [], onLeaveOut }) {
-  const [text, setText] = useState('');
-  const [status, setStatus] = useState('idle');
-  const [found, setFound] = useState({ filters: [], tables: [] });
+// text, status and found live in the parent (focus/setFocus) so the proposals survive a switch of card.
+export default function DescribeFocus({ tables, onScopes, apiFetch, warehouseId, onMode, picked = [], onLeaveOut, focus, setFocus }) {
+  const { text, status, found } = focus;
+  const setText = (v) => setFocus((p) => ({ ...p, text: v }));
+  const setStatus = (v) => setFocus((p) => ({ ...p, status: v }));
+  const setFound = (f) => setFocus((p) => ({ ...p, found: typeof f === 'function' ? f(p.found) : f }));
   const [counts, setCounts] = useState({});
   const applied = useRef(new Set());
   const asked = useRef(new Set());
@@ -131,6 +133,7 @@ export default function DescribeFocus({ tables, onScopes, apiFetch, warehouseId,
         className="w-full rounded-lg border border-border bg-surface p-2 text-xs text-text-primary" />
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className={BUTTON} disabled={!text.trim() || status === 'busy' || !tables.length} onClick={find}><Sparkles size={14} aria-hidden />Find filters</button>
+        {status === 'found' && <button type="button" className={BUTTON} onClick={() => onMode('hand')}>Edit by hand</button>}
         <span className="text-text-tertiary">Inspire reads column names, comments and the top 40 values of each text column. It does not change your data.</span>
       </div>
       {status === 'busy' && <BusyNote text={`Reading the text columns of ${tables.length} table${tables.length === 1 ? '' : 's'}`} />}

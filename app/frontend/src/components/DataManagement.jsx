@@ -34,6 +34,7 @@ const FOCUS_OPTIONS = [
 // Data Management (REQ-361): two sections in order. Relationships first (how the picked tables join), then the Data filter.
 export default function DataManagement({ scope, scopes, relationships, onRelationships, apiFetch, warehouseId, mode, onMode, picked, onLeaveOut, ...rest }) {
   const listing = useDataTables({ scope, scopes, apiFetch, warehouseId });
+  const [focus, setFocus] = useState({ text: '', status: 'idle', found: { filters: [], tables: [] } }); // Describe state, kept while the card is switched
   return (
     <div data-data-management className="space-y-6 text-xs">
       {listing.metricViews.length > 0 && <MetricViewsLine names={listing.metricViews} />}
@@ -46,7 +47,7 @@ export default function DataManagement({ scope, scopes, relationships, onRelatio
       <section aria-labelledby="data-management-filter" data-section="data-filter" className="space-y-2">
         <h3 id="data-management-filter" className="text-sm font-bold text-text-primary">Data filter</h3>
         <OptionCards label="How Inspire keeps rows" options={FOCUS_OPTIONS} value={mode} onChange={onMode} />
-        {mode === 'describe' && <DescribeFocus tables={listing.tables} onScopes={rest.onScopes} apiFetch={apiFetch} warehouseId={warehouseId} onMode={onMode} picked={picked} onLeaveOut={onLeaveOut} />}
+        {mode === 'describe' && <DescribeFocus tables={listing.tables} onScopes={rest.onScopes} apiFetch={apiFetch} warehouseId={warehouseId} onMode={onMode} picked={picked} onLeaveOut={onLeaveOut} focus={focus} setFocus={setFocus} />}
         {mode === 'hand' && <DataFilters scope={scope} scopes={scopes} tables={listing.tables} listing={listing} apiFetch={apiFetch} warehouseId={warehouseId}
           onMetricViews={listing.addMetricViews} {...rest} />}
       </section>
