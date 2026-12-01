@@ -105,3 +105,46 @@ test('value#4 C1: the record count and date range are printed once; the All data
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
+
+// ---- chunk 2: proposal#4, proposal#25 (Data step choice), home#19, home#20 (I don't have data) ----
+test('proposal#4/#25 C2 B5: the Data step find-or-choose is 2 icon cards with their hint, not a segmented row', async () => {
+  const ui = await openUi('wizStep', {}, '&step=data', { init: (page) => page.addInitScript(() => { window.__WIZ_DRAFT__ = {}; }) });
+  try {
+    const step = ui.page.locator('[data-wiz-step="data"]');
+    await step.waitFor({ timeout: 15000 });
+    const cards = step.locator('button[data-wiz-kind]');
+    assert.equal(await cards.count(), 2);
+    for (const c of await cards.all()) {
+      assert.equal(await c.locator('svg').count(), 1);
+      assert.ok((await c.boundingBox()).height >= 56, 'card is 56px or taller');
+      assert.ok((await c.innerText()).split('\n').length >= 2, 'label and hint');
+    }
+    assert.equal(await step.getByText('Which data should Inspire use?').count(), 0, 'the heading is not repeated inside the step');
+    assert.deepEqual(ui.pageErrors, []);
+  } finally { await ui.close(); }
+});
+
+test('home#19 B5: each Discovery Type card has one icon next to its radio and label', async () => {
+  const ui = await openUi('generate', {}, '');
+  try {
+    for (const mode of ['Standard Discovery', 'AI Enhanced Discovery']) {
+      const card = ui.page.locator(`[data-demo-discovery="${mode}"]`);
+      assert.equal(await card.locator('input[type=radio]').count(), 1);
+      assert.equal(await card.locator('svg').count(), 1, `${mode} has an icon`);
+    }
+    assert.deepEqual(ui.pageErrors, []);
+  } finally { await ui.close(); }
+});
+
+test('home#20 A4: with no workspace the reason is the helper line under the disabled button, not a banner above the form', async () => {
+  const ui = await openUi('generate', {}, '&step=noauth');
+  try {
+    const submit = ui.page.locator('button[type="submit"]');
+    assert.equal(await submit.isDisabled(), true);
+    const note = ui.page.getByText('Connect your workspace first in Workspace setup.');
+    assert.equal(await note.count(), 1);
+    assert.ok((await note.boundingBox()).y > (await submit.boundingBox()).y, 'the reason sits below the button');
+    assert.equal(await submit.getAttribute('aria-describedby'), await note.getAttribute('id'));
+    assert.deepEqual(ui.pageErrors, []);
+  } finally { await ui.close(); }
+});
