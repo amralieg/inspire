@@ -104,10 +104,10 @@ function OverviewDocuments({
       {withDocs.length === 0 && docsPending && <p data-pending-artifact="docs" className="text-xs text-text-secondary">Documents {PENDING_TEXT}.</p>}
       {withDocs.length === 0 && !docsPending && <p className="text-xs text-text-secondary">No use case has documents yet. Tick use cases on the Use cases tab and choose Generate docs.</p>}
       <ul className="grid gap-1">
-        {withDocs.map((uc) => {
+        {withDocs.map((uc, i) => {
           const id = trackingIdOf(uc);
           return (
-            <li key={id} data-doc-use-case={id} className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2">
+            <li key={`${id}:${i}`} data-doc-use-case={id} className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2">
               <span className="font-mono text-caption text-text-tertiary">{id}</span>
               <span dir="auto" className="min-w-0 flex-1 truncate text-xs font-medium text-text-primary">{nameOfUseCase(uc)}</span>
               <button type="button" aria-label={`Open the documents of ${id}`} onClick={() => openUseCase(uc)} className={`${link} text-info-fg`}><BookOpen size={14} aria-hidden /> Open documents</button>

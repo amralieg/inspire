@@ -710,7 +710,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                             const ucTechnique = uc['Analytics Technique'] || '';
                             const [priorityDot, priorityChip] = PRIORITY_TONES[ucPriority] || ['bg-neutral', 'bg-neutral-bg text-neutral-fg'];
                             return (
-                              <div key={uc.No || i} className="flex items-center gap-3 px-3 py-2 rounded-lg bg-bg-subtle/50 hover:bg-bg-subtle transition-colors">
+                              <div key={`${uc.No}:${i}`} className="flex items-center gap-3 px-3 py-2 rounded-lg bg-bg-subtle/50 hover:bg-bg-subtle transition-colors">
                                 <div className={`w-1.5 h-1.5 rounded-full shrink-0 ${priorityDot}`} />
                                 <div className="flex-1 min-w-0">
                                   <p className="text-xs font-medium text-text-primary truncate">{ucName}</p>

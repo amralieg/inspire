@@ -46,8 +46,8 @@ export default function OverviewTable({ useCases, valueTotals, openUseCase, onDo
               </th>))}</tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
-              <tr key={trackingIdOf(r.uc) || r.id} className="border-t border-border/60">
+            {rows.map((r, i) => (
+              <tr key={`${trackingIdOf(r.uc) || r.id}:${i}`} className="border-t border-border/60">
                 <td className="px-1"><button type="button" onClick={() => openUseCase?.(r.uc)} className="min-h-[28px] text-db-red-fg underline">{r.id}</button></td>
                 <td className="px-1">{r.domain}</td>
                 <td className="px-1">{r.name}</td>
