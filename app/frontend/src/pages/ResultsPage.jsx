@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo, Fragment } from 'react';
 import {
+  ArrowDownAZ,
+  ArrowDownWideNarrow,
   Loader2,
   AlertCircle,
   Search,
@@ -47,6 +49,7 @@ import { usePortfolio } from '../components/PortfolioCards';
 import UseCaseCard from '../components/UseCaseCard';
 import HelpMeChoose from '../components/HelpMeChoose';
 import Button from '../components/ui/Button';
+import OptionCards from '../components/OptionCards';
 import UseCaseRow, { ROW_GRID } from '../components/results/UseCaseRow';
 import ReviewReader from '../components/results/ReviewReader';
 import { AllRunsValuePanel, RunValueLine, RunValuePanel } from '../components/ValueTotalsPanel';
@@ -153,6 +156,8 @@ function formatSessionDate(dateStr) {
 }
 
 /* The Assets run bar's fixed stages; the run stepper above the section tabs carries each phase's real state. */
+// REQ-608 runs#29: the four row orders, shown as chips. The column sorts live on the list headers.
+const SORT_ORDERS = [{ id: 'inspire', label: 'Inspire score', icon: ArrowDownWideNarrow }, { id: 'priority', label: 'Priority tier', icon: Flag }, { id: 'domain', label: 'Domain', icon: Layers }, { id: 'name', label: 'Name', icon: ArrowDownAZ }];
 const PIPELINE_STAGES = ['Setup', 'Business Understanding', 'Use Case Design', 'Domain Mapping', 'Prioritization', 'Implementation', 'Executive Readout'];
 
 import ValueDisclaimer from '../components/ValueDisclaimer';
@@ -317,9 +322,10 @@ export default function ResultsPage({
     };
   }, []);
   const [beneficiaryPanelOpen, setBeneficiaryPanelOpen] = useState(false);
-  const [sponsorPanelOpen, setSponsorPanelOpen] = useState(false);
-  const [strategyPanelOpen, setStrategyPanelOpen] = useState(false);
-  const [bizPriorityPanelOpen, setBizPriorityPanelOpen] = useState(false);
+  // REQ-608 results#6: Sponsors, Strategy and Business priorities start open; their few choices are visible.
+  const [sponsorPanelOpen, setSponsorPanelOpen] = useState(true);
+  const [strategyPanelOpen, setStrategyPanelOpen] = useState(true);
+  const [bizPriorityPanelOpen, setBizPriorityPanelOpen] = useState(true);
   const [levelPanelOpen, setLevelPanelOpen] = useState({});
   const [kpiPanelOpen, setKpiPanelOpen] = useState(false);
   // Only one card expanded at a time
@@ -813,9 +819,9 @@ export default function ResultsPage({
     docs: (a, b) => cmp(String(a.docs_generated_at || ''), String(b.docs_generated_at || '')),
     score: (a, b) => cmp(inspireScoreFromUc(a) ?? -Infinity, inspireScoreFromUc(b) ?? -Infinity),
   };
-  // The six column headers are sort buttons (REQ-512 item 35) and the one Sort control offers the same sorts (REQ-510 L5, 24 controls cap): "<key>:<dir>" options.
+  // The six column headers are sort buttons (REQ-512 item 35) and the Sort chips offer the four row orders.
   const COLUMN_SORT_LABELS = [['no', '#'], ['name', 'Use case'], ['mvp', 'MVP'], ['docs', 'Docs'], ['score', 'Score'], ['value', 'Value']];
-  // A header click sorts that column ascending, a second click flips it; the Sort select reads the same colSort state.
+  // A header click sorts that column ascending, a second click flips it; a column sort replaces the picked Sort chip.
   const toggleColSort = (key) => setColSort((cur) => ({ key, dir: cur?.key === key && cur.dir === 'asc' ? 'desc' : 'asc' }));
   const ariaSortOf = (key) => (colSort?.key === key ? (colSort.dir === 'asc' ? 'ascending' : 'descending') : 'none');
   if (colSort) {
@@ -1351,7 +1357,7 @@ export default function ResultsPage({
         <RunHeader title={resultsPageTitle} business={runBusiness(selectedSession) || displayCleanText(results.business_name) || 'No business name'}
           dateText={runDate(selectedSession) ? `${selectedSession?.completed_on ? 'Completed' : 'Started'} ${formatSessionDate(runDate(selectedSession))}` : ''}
           badge={<LatestRunBadge session={selectedSession} latest={String(selectedSessionId) === latestId} />} onChangeRun={changeRun}
-          stats={[['Use cases', archiveCounts.active], ['Avg Inspire score', avgInspireScore == null ? '-' : avgInspireScore.toFixed(1)], ['Value calculated', `${runCalculated} of ${archiveCounts.active}`], ['MVPs live', runMvpsLive]]}
+          stats={[['Avg Inspire score', avgInspireScore == null ? '-' : avgInspireScore.toFixed(1)], ['Value calculated', `${runCalculated} of ${archiveCounts.active}`], ['MVPs live', runMvpsLive]]}
           value={valueTotals?.run ? (valueTotals.run_value || valueTotals.run) : null} counts={{ use_cases: archiveCounts.active, mvps: runMvpsLive, docs: 1 }}
           roi={runRoi(builtUseCases.filter((uc) => !isArchivedUc(uc)).map((uc) => ({ uc, yearly: calculated.byId[trackingIdOf(uc)]?.yearly || measuredYearly?.use_cases?.[trackingIdOf(uc)] || null })))} />
       )}
@@ -1596,7 +1602,7 @@ export default function ResultsPage({
                   >
                     {view.id === 'archived' && <Archive size={14} />}
                     {view.label}
-                    <span className="text-caption font-medium">{archiveCounts[view.id]}</span>
+                    {view.id !== 'active' && <span className="text-caption font-medium">{archiveCounts[view.id]}</span>}
                   </button>
                 ))}
               </div>
@@ -1616,7 +1622,7 @@ export default function ResultsPage({
                   <div className="min-w-0 flex-1">
                     <span className="text-xs font-bold text-text-primary">Domains</span>
                     <p className="text-caption text-text-tertiary mt-0.5">
-                      {domains.length} domain{domains.length !== 1 ? 's' : ''} &middot; {builtUseCases.length} use cases
+                      {domains.length} domain{domains.length !== 1 ? 's' : ''}
                     </p>
                     {!domainPanelOpen && (filterDomain !== 'all' || filterSubdomain !== 'all') && (
                       <p
@@ -1652,9 +1658,6 @@ export default function ResultsPage({
                       filterDomain === 'all' ? 'text-db-red-fg' : 'text-text-primary'
                     }`}>
                       All Domains
-                    </span>
-                    <span className={`text-caption font-mono tabular-nums ${filterDomain === 'all' ? 'text-db-red-fg' : 'text-text-tertiary'}`}>
-                      {builtUseCases.length}
                     </span>
                   </button>
 
@@ -2040,25 +2043,8 @@ export default function ResultsPage({
                   )}
 
                   {/* Sort */}
-                  <select
-                    aria-label="Sort"
-                    value={colSort ? `${colSort.key}:${colSort.dir}` : sortBy}
-                    onChange={(e) => {
-                      const [key, dir] = e.target.value.split(':');
-                      if (dir) setColSort({ key, dir });
-                      else { setColSort(null); setSortBy(key); }
-                    }}
-                    className="px-2 py-1.5 text-caption border border-border rounded-lg bg-bg text-text-primary focus:border-db-red/30 transition-smooth"
-                  >
-                    <option value="inspire">Sort: Inspire score (high → low)</option>
-                    <option value="priority">Sort: Priority tier</option>
-                    <option value="domain">Sort: Domain</option>
-                    <option value="name">Sort: Name</option>
-                    {COLUMN_SORT_LABELS.flatMap(([key, label]) => [
-                      <option key={`${key}:asc`} value={`${key}:asc`}>{`Sort: ${label} (low → high)`}</option>,
-                      <option key={`${key}:desc`} value={`${key}:desc`}>{`Sort: ${label} (high → low)`}</option>,
-                    ])}
-                  </select>
+                  <OptionCards label="Sort" columns={4} className="basis-full" value={colSort ? null : sortBy}
+                    onChange={(id) => { setColSort(null); setSortBy(id); }} options={SORT_ORDERS} />
 
                   {hasActiveFilters && (
                     <button

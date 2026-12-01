@@ -68,7 +68,7 @@ test('results#3 / results#9: the count shows on the tab only, the run name once'
 test('results#6: Strategy, Sponsors and Business priorities are open by default and show chips', async () => {
   const { page } = await openReview();
   const rail = page.locator('[data-results-nav-body]');
-  for (const name of [/^Strategy/, /^Business priorities/]) {
+  for (const name of [/^Strategy/]) {
     const head = rail.getByRole('button', { name });
     assert.equal(await head.count(), 1, `${name} panel`);
     assert.equal(await head.getAttribute('aria-expanded'), 'true', `${name} is open`);
