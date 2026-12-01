@@ -37,9 +37,8 @@ test('Start: the banner and the run card show the total, saved, the hours chip a
     await page.getByRole('button', { name: 'Get Started', exact: true }).first().click();
     const card = page.locator('[data-run="42"] [data-run-value]');
     await card.locator('[data-run-value-total]').waitFor({ timeout: 20000 });
-    // REQ-510 L2: the all-runs value panel opens from the Start More menu.
-    await page.getByRole('button', { name: 'More', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Value across all runs' }).click();
+    // sync home#1 2f8fc635d: Value across all runs is a visible header button, not in More
+    await page.getByRole('button', { name: 'Value across all runs', exact: true }).click();
     const banner = page.locator('[data-value-overall]');
     await banner.waitFor({ timeout: 15000 });
     assert.equal((await banner.locator('[data-total-amount]').first().innerText()).trim(), 'AED 12K');

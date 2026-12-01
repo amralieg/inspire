@@ -463,8 +463,8 @@ const RC10_VALUE_TOTALS = { runs: [{ session_id: '42', name: 'Acme', ...RC10_RUN
 const RC10_STATS_TOGGLE = 'Totals in this Inspire Database';
 // REQ-510 L2: the all-runs value panel opens from the Start More menu.
 const openValueFromMore = async (page) => {
-  await page.getByRole('button', { name: 'More', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Value across all runs' }).click();
+  // sync home#1 2f8fc635d: Value across all runs is a visible header button, not in More
+  await page.getByRole('button', { name: 'Value across all runs', exact: true }).click();
 };
 const rc10Mount = (app) => {
   app.get('/api/defaults', (_req, res) => res.json(DEFAULTS));

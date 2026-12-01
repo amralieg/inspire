@@ -54,7 +54,11 @@ test('the run value in the Review header, the value across runs and each run car
     const header = results.page.locator('[data-run-header-value]');
     await header.locator('[data-run-value-total]').waitFor({ timeout: 15000 });
     assert.equal(await header.locator('[data-value-disclaimer]').count(), 0, 'the header does not repeat the disclaimer (REQ-576)');
-    assert.equal((await results.page.locator('[data-value-disclaimer]').innerText()).trim(), FULL, 'the page carries it once at the top');
+    // sync REQ-609 Why?: the header carries the disclaimer once, behind its Why? link
+    assert.equal(await results.page.locator('[data-value-disclaimer]').count(), 0, 'the disclaimer is closed until Why? is pressed');
+    await header.getByRole('button', { name: 'Why?', exact: true }).click();
+    assert.equal(await results.page.locator('[data-value-disclaimer]').count(), 1, 'the page carries it once');
+    assert.equal((await results.page.locator('[data-value-disclaimer]').innerText()).trim(), FULL, 'the Why? text is the full disclaimer');
   } finally {
     await results.close();
   }
@@ -62,9 +66,8 @@ test('the run value in the Review header, the value across runs and each run car
   try {
     await choose.page.getByRole('button', { name: 'Get Started', exact: true }).first().click();
     await choose.page.locator('[data-run="42"]').waitFor({ timeout: 20000 });
-    // REQ-510 L2: the all-runs value panel opens from the Start More menu.
-    await choose.page.getByRole('button', { name: 'More', exact: true }).click();
-    await choose.page.getByRole('menuitem', { name: 'Value across all runs' }).click();
+    // sync home#1 2f8fc635d: Value across all runs is a visible header button, not in More
+    await choose.page.getByRole('button', { name: 'Value across all runs', exact: true }).click();
     const overall = choose.page.locator('[data-value-overall]');
     await overall.waitFor({ timeout: 20000 });
     // REQ-576: the panel does not repeat the disclaimer; the page carries it once at the top.

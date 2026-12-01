@@ -462,7 +462,7 @@ test('the demo replays every view from the bundle with no workspace call, refuse
     await demoBar(page).getByText(SHOWCASE_NOTE).waitFor();
 
     await tabButton(page, 'results').click();
-    await page.getByRole('button', { name: /^Change run/ }).click();
+    await page.getByRole('button', { name: /^Refresh/ }).click(); // sync REQ-609 edb926ed9: Change run is the header Refresh button
     const runCards = page.getByRole('group', { name: 'Runs' }).locator('button[data-run]');
     await runCards.first().waitFor();
     assert.deepEqual(await runCards.evaluateAll((els) => els.map((el) => el.getAttribute('data-run'))), ['42'], 'Review lists the demo run alone');
@@ -529,7 +529,8 @@ const DEMO_WRITES = {
   app: [/^Stop the App$/, /^Switch to Lakebase$/],
   dashboard: [/^Unpublish$/, /^Roll back to version 1$/, /^Try again with the missing thing$/],
   genie_space: [/^Retry the Genie Agent$/],
-  job: [/^(Pause|Resume) the schedule$/, /^Remove v1$/, /^Top K$/, /^Preview re-run$/, /^Schedule on$/],
+  // sync docs#5,7,8 4eea43b8a: the schedule button reads Pause or Resume; "the schedule" moved to its title
+  job: [/^(Pause|Resume)$/, /^Remove v1$/, /^Top K$/, /^Preview re-run$/, /^Schedule on$/],
 };
 
 async function openDemoBuild(history) {
@@ -590,8 +591,9 @@ test('the demo disables every control that writes in Build progress, on every ti
     await showView(page, 'notebook');
     assert.equal(await page.locator('[data-mvp-panel="notebook"]').getByRole('region', { name: 'Target KPI', exact: true }).locator('p').textContent(),
       'No target KPI yet: this version was built before Inspire tracked one. The next version Inspire builds picks one.', 'the demo never points at Add or change features, which it hides');
-    assert.deepEqual([...reads].sort(), ['Check the live status now', 'Close', 'Close the asset', 'Genie Agent: Failed. Show why', 'Hide progress', 'History', 'More',
-      'Search use cases', 'Show progress', 'Versions of the asset', 'asset filter', 'use case list'], 'the controls left enabled are the ones that read');
+    assert.deepEqual([...reads].sort(), ['Check the live status now', 'Close', 'Close the asset', 'Genie Agent: Failed. Show why', 'Hide progress', 'History',
+      // sync docs#5,7,8 home#4,5,6,7,8 4eea43b8a: the Build More menu is the visible Use case details button
+      'Search use cases', 'Show progress', 'Use case details', 'Versions of the asset', 'asset filter', 'use case list'], 'the controls left enabled are the ones that read');
     await showView(page, 'dashboard');
     const card = page.locator('[data-vibe-card="dashboard"]');
     assert.equal(await card.count(), 1, 'the dashboard card still shows what was asked and how it was checked');
