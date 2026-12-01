@@ -65,12 +65,13 @@ def test_the_prompt_directive_has_no_label_when_unticked(labelled):
     assert any("TABLE SCOPE of" in line for line in labelled["table_scope_directive_lines"]()), "the scope itself still reaches the prompt"
 
 
-def test_a_label_with_no_row_filter_to_name_adds_no_directive(labelled):
+def test_a_label_with_no_row_filter_still_adds_the_directive(labelled):
     columns_only = {ORDERS: {"columns": ["order_id"], "rows": []}}
     labelled["INSPIRE_TABLE_SCOPES"].update(labelled["parse_table_scopes"](_text(columns_only)))
     labelled["DATA_FILTER_LABEL"]["text"] = "Northwind"
-    assert not [line for line in labelled["table_scope_directive_lines"]() if "USE CASE LABEL" in line], \
-        "a column-only scope filters no rows, so there is no filtered table to name"
+    # REQ-612 G9' decision: the label is its own step, independent of any filter
+    lines = [line for line in labelled["table_scope_directive_lines"]() if "USE CASE LABEL" in line]
+    assert len(lines) == 1 and '"Northwind"' in lines[0]
 
 
 @pytest.mark.parametrize("name, label, expected", [

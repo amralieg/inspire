@@ -6193,10 +6193,10 @@ def table_scope_directive_lines() -> list:
                      "table MUST say in its statement that it covers only that scope, and MUST NOT state anything about rows outside it.")
     filtered = [scope["table"] for scope in INSPIRE_TABLE_SCOPES.values() if scope["rows"]]
     label = DATA_FILTER_LABEL["text"]
-    if label and filtered:
-        named = " or ".join(f"`{t}`" for t in filtered)
-        lines.append(f"- USE CASE LABEL (the user ticked Use case labeling enhanced using filters): every use case whose tables include "
-                     f"{named}, a table with a row filter, MUST carry the label \"{label}\" in both its `usecase` and its `Name`, worked in naturally, the way "
+    if label:
+        named = f"{' or '.join(f'`{t}`' for t in filtered)}, a table with a row filter," if filtered else "any table,"
+        lines.append(f"- USE CASE LABEL (the user named the use cases in Advanced settings): every use case whose tables include "
+                     f"{named} MUST carry the label \"{label}\" in both its `usecase` and its `Name`, worked in naturally, the way "
                      "\"Improve Contoso customer experience using segmentation\" carries \"Contoso\". Use the label text exactly as written. "
                      "If this guidance conflicts with an explicit user directive, the user directive WINS without exception.")
     return lines
