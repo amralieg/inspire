@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Download, Search } from 'lucide-react';
+import Button from '../ui/Button';
 import { displayId } from '../../../../shared/useCaseId.mjs';
 import { inspireScoreFromUc, nameOfUseCase, trackingIdOf } from '../../lib/useCaseFields';
 import { compareNullsLast } from '../../lib/reviewFigures';
@@ -32,9 +33,9 @@ export default function OverviewTable({ useCases, valueTotals, openUseCase, onDo
           <Search size={14} aria-hidden />
           <input type="search" aria-label="Search use cases" placeholder="Search ID, domain or use case" value={query} onChange={(e) => setQuery(e.target.value)} className="min-h-[28px] w-full bg-transparent outline-none" />
         </label>
-        <button type="button" onClick={() => onDownload(rows.map((r) => r.uc))} className="inline-flex min-h-[28px] items-center gap-1.5 rounded-lg bg-db-red px-3 text-sm font-semibold text-white">
+        <Button onClick={() => onDownload(rows.map((r) => r.uc))} className="min-h-[28px]">
           <Download size={14} aria-hidden /> Download Excel
-        </button>
+        </Button>
       </div>
       <div className="max-h-[420px] overflow-auto">
         <table className="w-full text-sm">

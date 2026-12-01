@@ -141,7 +141,7 @@ export default function UseCaseRow({
       </div>
       <div className="flex justify-center max-md:col-span-6 max-md:justify-start max-md:pb-3"><InspireScoreBadge row score={inspireScoreFromUc(uc)} /></div>
       <div className="flex justify-center max-md:col-span-6 max-md:justify-end max-md:pb-3"><ValueBox inset yearly={shownYearly(yearly, valueReview)} summary={valueSummary} canCalculate={canCalculate} calculating={calculating} onCalculate={calculate} onEdit={onEdit} reason={(() => { const est = valueEstimateOf(uc); return est && !est.measured ? est.text : ''; })()} /></div>
-      <div className="flex justify-center max-md:col-span-6 max-md:justify-end empty:max-md:hidden">{roiOf(yearly) === null ? <span data-roi-empty="" aria-label="No ROI yet" className="text-text-tertiary max-md:hidden">–</span> : <RoiBox inset yearly={yearly} />}</div>
+      <div className="flex justify-center max-md:col-span-6 max-md:justify-end empty:max-md:hidden">{roiOf(yearly) === null ? <span data-roi-empty="" aria-label="No ROI yet" className="text-text-tertiary max-md:hidden">-</span> : <RoiBox inset yearly={yearly} />}</div>
       <div className="flex justify-end max-md:col-start-12 max-md:row-start-1">
         {typeof onToggleArchive === 'function' && (
           <button type="button" data-row-archive={isArchived ? 'archived' : 'active'} onClick={(e) => { e.stopPropagation(); onToggleArchive(); }}

@@ -2055,13 +2055,13 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
             {/* Business Name */}
             {nameField}
 
-            {/* UC Metadata — Catalog/Schema/Table pickers with shopping basket */}
+            {/* UC Metadata - Catalog/Schema/Table pickers with shopping basket */}
             {ucField}
 
-            {/* Generation Instructions — optional */}
+            {/* Generation Instructions - optional */}
             {instructionsField}
 
-            {/* Discovery Type — v1.3.0 widget 03_discovery_type */}
+            {/* Discovery Type - v1.3.0 widget 03_discovery_type */}
             {discoveryField}
 
           </div>
