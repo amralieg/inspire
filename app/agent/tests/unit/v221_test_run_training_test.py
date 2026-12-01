@@ -178,6 +178,9 @@ def test_the_build_requires_and_accepts_a_training_read_for_a_model_on_a_first_r
 def test_the_genie_rules_tell_a_model_to_read_training_rows_unnarrowed(agent_ns):
     rule = agent_ns["GENIE_TRAINING_READ_RULE"]
     assert "purpose='training'" in rule and "First run" in rule
+    # a reference period (a detector's, a control limit's, a baseline's) is read for training: on a First run scope of the
+    # recent period it would otherwise hold 0 rows and stop the readiness gate on data that ended long ago
+    assert "reference period" in rule
 
 
 def _first_build(agent_ns, reason, counts=None):
