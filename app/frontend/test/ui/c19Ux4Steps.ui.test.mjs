@@ -82,9 +82,9 @@ test('T-606-21: each domain row has one actions menu (Rename, Move tables, Merge
     for (const name of ['Rename domain', 'Move tables']) assert.equal(await asset.getByRole('button', { name }).count(), 0, `${name} is not an outlined button`);
     assert.equal(await asset.getByRole('button', { name: /^Merge into/ }).count(), 0, 'Merge into is not a button in the row');
     assert.equal(await asset.locator('button.underline').count(), 0, 'no underlined link');
-    assert.equal(await asset.getByRole('button', { name: 'Domain actions' }).count(), 1, 'one menu button per domain row');
-    await asset.getByRole('button', { name: 'Domain actions' }).click();
-    const items = await page.getByRole('menu', { name: 'Domain actions' }).getByRole('menuitem').allInnerTexts();
+    assert.equal(await asset.getByRole('button', { name: 'Domain actions', exact: true }).count(), 1, 'one menu button per domain row');
+    await asset.getByRole('button', { name: 'Domain actions', exact: true }).click();
+    const items = await page.getByRole('menu', { name: 'Domain actions', exact: true }).getByRole('menuitem').allInnerTexts();
     assert.deepEqual(items.map((t) => t.trim()).map((t) => t.replace(/^Merge into .*/, 'Merge into')), ['Rename domain', 'Move tables', 'Merge into']);
     await page.keyboard.press('Escape');
     const sub = asset.locator('[data-subdomain="Asset Register"]');

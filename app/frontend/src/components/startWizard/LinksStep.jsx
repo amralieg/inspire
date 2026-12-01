@@ -27,7 +27,6 @@ export default function LinksStep({ draft, setDraft, settings, onReady, launchPa
 
   return (
     <section data-wiz-step="links" className="space-y-4">
-      <h3 className="text-base font-bold text-text-primary">Links between your tables</h3>
       <p className="text-sm text-text-secondary">Best effort from declared keys first, then obvious key names. Remove wrong links or add missing ones. A link you remove is never added back.</p>
       {tables.length < 2
         ? <p data-wiz-links-none="" className="text-sm text-text-secondary">Pick at least two tables to see links.</p>

@@ -25,6 +25,8 @@ const errors = (ui) => ui.pageErrors.filter((line) => !/status of 40[13]/.test(l
 const draftOf = async (page) => JSON.parse(await page.locator('output[aria-label="Wizard draft"]').innerText());
 const ready = (page) => page.locator('output[aria-label="Step ready"]').innerText();
 const open = (mount) => openUi('wizStep', {}, '&step=domains', { mount, init: (page) => page.addInitScript((d) => { window.__WIZ_DRAFT__ = d; }, DRAFT) });
+// REQ-606 ux_4: domain and subdomain actions sit in one row menu; this opens it and picks the item.
+const act = async (row, menu, item) => { await row.getByRole('button', { name: menu, exact: true }).first().click(); await row.page().getByRole('menuitem', { name: item }).click(); };
 const counts = async (page) => Object.fromEntries(await page.locator('[data-domain]').evaluateAll((els) => els.map((el) => [el.getAttribute('data-domain'), el.querySelector('[data-domain-count]').textContent.trim()])));
 
 test('T-587-UI-06: Customers is refused as a domain and Billing as a subdomain, each with its rule; a valid name is accepted', async () => {
@@ -34,7 +36,7 @@ test('T-587-UI-06: Customers is refused as a domain and Billing as a subdomain, 
     const step = page.locator('[data-wiz-step="domains"]');
     await step.locator('[data-domain="Customer"]').waitFor({ timeout: 15000 });
     const customer = step.locator('[data-domain="Customer"]');
-    await customer.getByRole('button', { name: 'Rename domain' }).click();
+    await act(customer, 'Domain actions', 'Rename domain');
     await customer.getByLabel('Domain name').fill('Customers');
     await customer.getByRole('button', { name: 'Save name' }).click();
     await customer.getByRole('alert').waitFor();
@@ -46,7 +48,7 @@ test('T-587-UI-06: Customers is refused as a domain and Billing as a subdomain, 
     assert.equal((await draftOf(page)).domains[0].name, 'Client');
 
     const sub = step.locator('[data-domain="Order"] [data-subdomain="Order Capture"]');
-    await sub.getByRole('button', { name: 'Rename subdomain' }).click();
+    await act(sub, 'Subdomain actions', 'Rename subdomain');
     await sub.getByLabel('Subdomain name').fill('Billing');
     await sub.getByRole('button', { name: 'Save name' }).click();
     await sub.getByRole('alert').waitFor();
@@ -96,7 +98,7 @@ test('T-587-UI-06: moving 3 tables between domains updates both counts', async (
     assert.match((await counts(page)).Customer, /12 tables/);
     assert.match((await counts(page)).Order, /10 tables/);
     const from = step.locator('[data-domain="Customer"]');
-    await from.getByRole('button', { name: 'Move tables' }).click();
+    await act(from, 'Domain actions', 'Move tables');
     for (const t of CUSTOMER.slice(0, 3)) await from.getByLabel(t, { exact: true }).check();
     await from.getByLabel('Move to').selectOption('Order');
     await from.getByRole('button', { name: 'Move', exact: true }).click();
@@ -117,11 +119,14 @@ test('T-587-UI-06: a domain under 8 tables is offered for merge, and merging mov
   try {
     const step = page.locator('[data-wiz-step="domains"]');
     await step.locator('[data-domain="Asset"]').waitFor({ timeout: 15000 });
-    assert.equal(await step.locator('[data-domain="Customer"]').getByRole('button', { name: /^Merge into/ }).count(), 0, 'a domain of 8 or more is not offered');
+    await step.locator('[data-domain="Customer"]').getByRole('button', { name: 'Domain actions', exact: true }).click();
+    assert.equal(await page.getByRole('menuitem', { name: /^Merge into/ }).count(), 0, 'a domain of 8 or more is not offered');
+    await page.keyboard.press('Escape');
     const small = step.locator('[data-domain="Asset"]');
     await small.getByText(/small/i).waitFor();
     await until(async () => (await ready(page)) === 'yes', 'ready with 3 valid domains');
-    await small.getByRole('button', { name: /^Merge into/ }).click();
+    await small.getByRole('button', { name: 'Domain actions', exact: true }).click();
+    await page.getByRole('menuitem', { name: /^Merge into/ }).click();
     await until(async () => (await draftOf(page)).domains.length === 2, 'Asset merged away');
     const d = (await draftOf(page)).domains;
     assert.equal(d.reduce((n, x) => n + x.tables.length, 0), 28, 'no table lost');
@@ -217,8 +222,9 @@ test('T-602-02: 28 tables stream in chunks, the first chunk shows while the next
     assert.ok(Number(await bar.getAttribute('aria-valuemax')) >= 2, 'the bar counts the chunks');
     assert.equal(await bar.getAttribute('aria-valuenow'), '1', 'one chunk done while the second is still asked');
     release();
-    await step.locator('[data-domains-dedupe]').waitFor({ timeout: 30000 });
-    assert.match(await step.locator('[data-domains-dedupe]').innerText(), /Merged \d+ domains into 3/);
+    // REQ-606 spec sync: a 3-into-3 merge is a no-op and shows no line (the line shows only when more domains join than remain).
+    await until(async () => (await ready(page)) === 'yes', 'the merge pass is done', 30000);
+    assert.equal(await step.locator('[data-domains-dedupe]').count(), 0, 'a no-op merge shows no line');
     assert.equal(await page.evaluate(() => window.__sawMerging), true, 'the merging state was on screen');
     const asked = bodies.flatMap((b) => b.tables.map((t) => t.name));
     assert.equal(asked.length, 28, 'each table is asked once');
