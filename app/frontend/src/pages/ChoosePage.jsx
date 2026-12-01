@@ -322,8 +322,8 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
   }) : byFilter;
   const listed = runFilter || query.trim() || showAll ? filtered : filtered.slice(0, 5);
 
-  const startButton = (
-    <Button data-start-new="" data-variant="primary" onClick={() => setWizardOpen(true)}>
+  const startButton = (variant = 'primary') => (
+    <Button data-start-new="" data-variant={variant} variant={variant} onClick={() => setWizardOpen(true)}>
       <Rocket size={16} aria-hidden /> {START_NEW_DISCOVERY}
     </Button>
   );
@@ -356,10 +356,10 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
       <>
       <div className="min-h-[calc(100vh-64px)] flex items-start justify-center pt-12 pb-16 px-6">
         <div className="mx-auto w-full max-w-[1440px] space-y-6">
-          <PageHeader icon={Rocket} title="Get started with Inspire AI" subtitle="Start your first discovery to see your use cases here." actions={startButton} />
+          <PageHeader icon={Rocket} title="Get started with Inspire AI" subtitle="Start your first discovery to see your use cases here." actions={startButton('secondary')} />
           <div className="w-full space-y-6">
             <p className="max-w-[75ch] text-sm text-text-secondary">
-              Start from your own Unity Catalog data, or look at the demo first.
+              Start from your own Unity Catalog data{demo ? ', or look at the demo first' : ''}.
             </p>
             {demo && (
               <div className="space-y-3">
@@ -370,7 +370,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
             <div data-runs-none="" className="rounded-xl border border-dashed border-border px-5 py-6 text-center">
               <p className="text-sm font-semibold text-text-primary">No runs of your own yet</p>
               <p className="mt-1 text-xs text-text-secondary">Start a discovery on your data. Your runs show up here.</p>
-              <div className="mt-4 flex justify-center">{startButton}</div>
+              <div className="mt-4 flex justify-center">{startButton()}</div>
             </div>
           </div>
         </div>
@@ -413,7 +413,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
           </div>}
         </div>
 
-        <div className="flex justify-start">{startButton}</div>
+        <div className="flex justify-start">{startButton()}</div>
 
         {anyRunValue(allTotals) && <ValueDisclaimer />}
         {allTotals?.all && showValue && <AllRunsValuePanel reply={allTotals} total={sessions.length} />}

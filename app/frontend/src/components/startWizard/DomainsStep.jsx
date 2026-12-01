@@ -7,11 +7,13 @@ import { makeApiPostJson } from '../../lib/apiClient';
 import { DOMAIN_RULES, MERGE_BELOW_TABLES, domainCountProblem, problemText, validateName } from '../../../../shared/domainRules.mjs';
 import { PlainMessage } from '../TechnicalDetails';
 import BusyNote from '../BusyNote';
+import MoreMenu from '../ui/MoreMenu';
 
 export const DOMAINS_ROUTE = '/api/inspire/domains/propose';
 const chunkSize = (n) => Math.min(300, Math.max(8, Math.ceil(n / 6))); // tables per request: about 6 answers show progress; the backend prompt holds 300
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const BTN = 'rounded-lg border border-border px-3 py-1.5 text-sm';
+const menuOf = (label, items) => <MoreMenu label={label} items={items} />; // the one row-action style, for domains and subdomains
 const SOFT = new Set(['word_count', 'plural']);
 
 export function tablesOf(draft) {
@@ -101,8 +103,8 @@ function Subdomain({ sub, onRename }) {
       {editing
         ? <NameEditor label="Subdomain name" initial={sub.name} kind="subdomain" onSave={(name) => { onRename(name); setEditing(false); }} onCancel={() => setEditing(false)} />
         : (
-          <span>{sub.name} <span className="text-text-secondary">({sub.tables.length})</span>{' '}
-            <button type="button" className="underline" onClick={() => setEditing(true)}>Rename subdomain</button></span>
+          <span className="inline-flex flex-wrap items-center gap-2">{sub.name} <span className="text-text-secondary">({sub.tables.length})</span>
+            {menuOf('Subdomain actions', [{ label: 'Rename subdomain', onSelect: () => setEditing(true) }])}</span>
         )}
     </li>
   );
@@ -132,16 +134,16 @@ function Domain({ domain, domains, onChange }) {
           ? <NameEditor label="Domain name" initial={domain.name} kind="domain" onSave={(name, userNamed) => { rename(name, userNamed); setRenaming(false); }} onCancel={() => setRenaming(false)} />
           : <b className="text-text-primary">{domain.name}</b>}
         <span data-domain-count className="text-sm text-text-secondary">{plural(domain.tables.length, 'table')}</span>
-        {!renaming && <button type="button" className={BTN} onClick={() => setRenaming(true)}>Rename domain</button>}
-        <button type="button" className={BTN} disabled={!others.length} onClick={() => setMoving((on) => !on)}>Move tables</button>
+        {menuOf('Domain actions', [
+          { label: 'Rename domain', disabled: renaming, onSelect: () => setRenaming(true) },
+          { label: 'Move tables', disabled: !others.length, onSelect: () => setMoving((on) => !on) },
+          ...(small && into ? [{ label: `Merge into ${into}`, onSelect: () => onChange(mergeDomain(domains, domain.name, into)) }] : []),
+        ])}
       </div>
       {domain.subdomains.length > 0 && (
         <ul className="space-y-1 ps-4">{domain.subdomains.map((s) => <Subdomain key={s.name} sub={s} onRename={(name) => renameSub(s, name)} />)}</ul>
       )}
-      {small && into && (
-        <p className="text-sm text-text-secondary">Small: under {MERGE_BELOW_TABLES} tables.{' '}
-          <button type="button" className={BTN} onClick={() => onChange(mergeDomain(domains, domain.name, into))}>Merge into {into}</button></p>
-      )}
+      {small && into && <p className="text-sm text-text-secondary">Small: under {MERGE_BELOW_TABLES} tables. Merge it from the actions menu.</p>}
       {moving && (
         <div className="space-y-2 rounded-lg border border-border p-3">
           <ul className="max-h-48 overflow-auto text-sm">
@@ -254,8 +256,6 @@ export default function DomainsStep({ draft, setDraft, settings, onReady, onSett
       {loading && (
         <BusyNote bar done={progress.done} total={progress.total} className="text-sm text-text-primary" text={merging ? 'Merging duplicate domains' : progress.total > 1 ? `Grouping tables: chunk ${Math.min(progress.done + 1, progress.total)} of ${progress.total}` : `Grouping ${plural(tables.length, 'table')} into domains`} />
       )}
-      {!loading && note.merged && <p data-domains-dedupe className="text-sm text-text-secondary">Merged {note.merged.from} domains into {note.merged.to}.</p>}
-      {!loading && note.skipped > 0 && !error && <p data-domains-skipped role="note" className="text-sm text-text-secondary">{note.skipped} of {note.total} chunks skipped: the model did not answer for them, so their tables are not grouped yet. Add a domain to regroup.</p>}
       {!loading && error && (
         <div role="alert" className="space-y-2">
           <PlainMessage text={error} className="text-sm text-error-fg" />
@@ -264,7 +264,9 @@ export default function DomainsStep({ draft, setDraft, settings, onReady, onSett
       )}
       {!error && domains.length > 0 && (
         <>
-          <h2 className="text-lg font-semibold text-text-primary">Proposed domains</h2>
+          <p className="text-sm text-text-primary">{plural(domains.length, 'domain')}, {plural(subCount, 'subdomain')}, {plural(total, 'table')}</p>
+          {!loading && note.merged && note.merged.from > note.merged.to && <p data-domains-dedupe className="text-sm text-text-secondary">Merged {note.merged.from} domains into {note.merged.to}.</p>}
+          {!loading && note.skipped > 0 && <p data-domains-skipped role="note" className="text-sm text-text-secondary">{note.skipped} of {note.total} chunks skipped: the model did not answer for them, so their tables are not grouped yet. Add a domain to regroup.</p>}
           <p className="text-sm text-text-secondary">{problemText('word_count', 'domain')} {problemText('word_count', 'subdomain')}</p>
           <ul className="space-y-3">{domains.map((d) => <Domain key={d.name} domain={d} domains={domains} onChange={(next) => setDraft({ domains: next })} />)}</ul>
           {countProblem && <p role="alert" className="text-sm text-error-fg">{countProblem} Between {DOMAIN_RULES.domain_count.min} and {DOMAIN_RULES.domain_count.max}.</p>}
@@ -276,7 +278,6 @@ export default function DomainsStep({ draft, setDraft, settings, onReady, onSett
               {addError && <PlainMessage role="alert" text={addError} className="w-full text-sm text-error-fg" />}
             </div>
           ) : <button type="button" className={BTN} onClick={() => setAdding(true)}>Add domain</button>}
-          <p className="text-sm text-text-primary">{plural(domains.length, 'domain')}, {plural(subCount, 'subdomain')}, {plural(total, 'table')}</p>
         </>
       )}
     </section>

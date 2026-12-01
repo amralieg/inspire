@@ -100,11 +100,7 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
 
   const noun = linksMode ? 'link' : 'join';
   return (
-    <section data-wiz-joins="" aria-labelledby="wiz-joins-title" className="space-y-3 rounded-lg border border-border p-4">
-      <div>
-        <h4 id="wiz-joins-title" className="text-sm font-bold text-text-primary">How your tables join</h4>
-        <p className="mt-1 text-xs text-text-secondary">Inspire suggests joins by column name and declared keys. Remove the ones that are wrong, or add your own.</p>
-      </div>
+    <section data-wiz-joins="" aria-label="How your tables join" className="space-y-3 rounded-lg border border-border p-4">
       {state.status === 'loading' && <BusyNote bar data-wiz-joins-loading="" text="Looking for joins between your tables" done={count.done} total={count.total} className="text-xs text-text-secondary" />}
       {state.status === 'error' && (
         <div role="alert" className="text-xs text-error-fg">

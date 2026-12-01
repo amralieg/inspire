@@ -88,10 +88,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
 
   return (
     <section data-wiz-step="tree" className="space-y-4">
-      <div>
-        <h2 className="text-lg font-semibold text-text-primary">What should Inspire leave out?</h2>
-        <p className="mt-1 text-sm text-text-secondary">Inspire sorted your catalogs, schemas and tables from their names and comments. Tick what should be in and untick what should be out. A node it was unsure about is kept.</p>
-      </div>
+      <p className="text-sm text-text-secondary">Inspire sorted your catalogs, schemas and tables from their names and comments. Tick what should be in and untick what should be out. A node it was unsure about is kept.</p>
       {!result && !error && <BusyNote bar done={count.done} total={count.total} text="Classifying your catalogs" className="text-sm text-text-secondary" />}
       {error && (
         <div role="alert" className="text-sm text-error-fg">
