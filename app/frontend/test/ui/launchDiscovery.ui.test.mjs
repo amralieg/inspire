@@ -19,16 +19,16 @@ const WHY = [
 const QUALITY = 'A use case you asked for is always kept, and it shows why the data may be thin.';
 const FALSE_CLAIMS = [/nothing is shared/i, /\bunless\b/i, /outside model/i, /\bDeep\b/, /\u2014/];
 
-test('AI Enhanced Discovery is recommended and the default, both modes are explained, and the launch sends the new name', async () => {
+test('REQ-600: Standard Discovery is the default, AI Enhanced Discovery is a plain opt-in choice, both modes are explained, and the launch sends Standard', async () => {
   const ui = await openUi('launch', { catalogs: ['main'], schemas: { main: ['s'] }, tables: { 'main.s': ['orders'] } });
   const { page, pageErrors, made } = ui;
   try {
     const panel = page.locator('[data-discovery-panel]');
     await panel.waitFor({ timeout: 20000 });
-    assert.equal(await page.locator('[data-discovery-badge="AI Enhanced Discovery"]').innerText(), 'Recommended');
-    assert.equal(await page.locator('[data-discovery-badge="Standard Discovery"]').count(), 0, 'only AI Enhanced Discovery carries the label (must-exclude)');
-    assert.match(await panel.innerText(), /AI Enhanced Discovery is recommended/);
-    assert.doesNotMatch(await panel.innerText(), /Standard Discovery is recommended/);
+    assert.equal(await page.locator('[data-discovery-badge]').count(), 0, 'no mode carries a Recommended label (must-exclude)');
+    assert.doesNotMatch(await panel.innerText(), /recommended|best results/i);
+    assert.equal(await page.getByRole('button', { name: /^Standard Discovery/ }).getAttribute('aria-pressed'), 'true', 'Standard Discovery starts selected');
+    assert.equal(await page.getByRole('button', { name: /^AI Enhanced Discovery/ }).getAttribute('aria-pressed'), 'false', 'AI Enhanced Discovery starts unselected');
     const more = page.locator('[data-discovery-more]');
     assert.equal(await more.evaluate((d) => d.open), false, 'the longer explanation starts folded, so the section reads in a few lines (must-exclude)');
     assert.equal(await page.locator('[data-discovery-panel-part="why"]').isVisible(), false);
@@ -46,7 +46,7 @@ test('AI Enhanced Discovery is recommended and the default, both modes are expla
     assert.ok((await standard.innerText()).includes(DISCOVERY_MODE_TEXT['Standard Discovery']));
     assert.ok((await enhanced.innerText()).includes(DISCOVERY_MODE_TEXT['AI Enhanced Discovery']));
     assert.deepEqual(await page.locator('[data-discovery-option]').evaluateAll((els) => els.map((el) => el.dataset.discoveryOption)),
-      ['AI Enhanced Discovery', 'Standard Discovery'], 'AI Enhanced Discovery is the left option');
+      ['Standard Discovery', 'AI Enhanced Discovery'], 'Standard Discovery is the left option');
     const look = (loc) => loc.evaluate((el) => { el.getAnimations().forEach((a) => a.finish()); return { pressed: el.getAttribute('aria-pressed'), border: getComputedStyle(el).borderColor, bg: getComputedStyle(el).backgroundColor }; });
     const green = await page.evaluate(() => {
       const probe = Object.assign(document.createElement('div'), { className: 'border border-success bg-success-bg' });
@@ -63,9 +63,8 @@ test('AI Enhanced Discovery is recommended and the default, both modes are expla
     const off = await look(enhanced);
     assert.equal(off.pressed, 'false');
     assert.notEqual(off.bg, green.bg, 'must-exclude: the option not selected is not green');
-    await enhanced.click();
-    assert.match(await enhanced.innerText(), /\(default\)/);
-    assert.doesNotMatch(await standard.innerText(), /\(default\)|Recommended/);
+    assert.doesNotMatch(await enhanced.innerText(), /\(default\)|Recommended/);
+    assert.doesNotMatch(await standard.innerText(), /Recommended/);
     const shown = [await panel.innerText(), await standard.innerText(), await enhanced.innerText()].join('\n');
     for (const claim of FALSE_CLAIMS) assert.doesNotMatch(shown, claim);
     await page.getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Acme');
@@ -75,19 +74,19 @@ test('AI Enhanced Discovery is recommended and the default, both modes are expla
     await page.getByRole('button', { name: 'Get Started' }).click();
     await page.locator('[data-launch-run-unsaved]').click();
     await until(() => made.launches.length === 1, 'the launch was sent once');
-    assert.equal(made.launches[0].params['03_discovery_type'], 'AI Enhanced Discovery', 'AI Enhanced Discovery is the default');
+    assert.equal(made.launches[0].params['03_discovery_type'], 'Standard Discovery', 'Standard Discovery is the default');
     assert.deepEqual(pageErrors, []);
   } finally {
     await ui.close();
   }
 });
 
-test('picking Standard Discovery launches with it', async () => {
+test('picking AI Enhanced Discovery launches with it', async () => {
   const ui = await openUi('launch', { catalogs: ['main'], schemas: { main: ['s'] }, tables: { 'main.s': ['orders'] } });
   const { page, pageErrors, made } = ui;
   try {
     await page.locator('[data-discovery-panel]').waitFor({ timeout: 20000 });
-    await page.getByRole('button', { name: /^Standard Discovery/ }).click();
+    await page.getByRole('button', { name: /^AI Enhanced Discovery/ }).click();
     await page.getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Acme');
     await page.locator('button[title="main"]').click();
     await page.locator('button[title="s"]').click();
@@ -95,7 +94,7 @@ test('picking Standard Discovery launches with it', async () => {
     await page.getByRole('button', { name: 'Get Started' }).click();
     await page.locator('[data-launch-run-unsaved]').click();
     await until(() => made.launches.length === 1, 'the launch was sent once');
-    assert.equal(made.launches[0].params['03_discovery_type'], 'Standard Discovery');
+    assert.equal(made.launches[0].params['03_discovery_type'], 'AI Enhanced Discovery');
     assert.deepEqual(pageErrors, []);
   } finally {
     await ui.close();

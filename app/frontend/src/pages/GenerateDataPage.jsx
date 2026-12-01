@@ -12,7 +12,7 @@ import {
 import { responseError } from '../lib/apiClient';
 import { plural } from '../lib/plural';
 import { DEMO_GENERATED_TABLES, DEMO_KIND_SIGNAL_TABLES, demoSchemaError, demoTablesTotal } from '../lib/demoData';
-import { DISCOVERY_BADGE, DISCOVERY_MODE_TEXT, DISCOVERY_RECOMMENDED, DISCOVERY_TYPE_VALID } from '../lib/discoveryType';
+import { DISCOVERY_MODE_TEXT, DISCOVERY_TYPE_DEFAULT, DISCOVERY_TYPE_VALID } from '../lib/discoveryType';
 import { WIZARD } from '../lib/layout';
 import TechnicalDetails from '../components/TechnicalDetails';
 import { PlainMessage } from '../components/TechnicalDetails';
@@ -32,7 +32,7 @@ export default function GenerateDataPage({ settings, onBack, onLaunched }) {
 
   const [description, setDescription] = useState('');
   const [businessName, setBusinessName] = useState('');
-  const [discoveryType, setDiscoveryType] = useState(DISCOVERY_RECOMMENDED);
+  const [discoveryType, setDiscoveryType] = useState(DISCOVERY_TYPE_DEFAULT);
   const [demoSchema, setDemoSchema] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -175,7 +175,6 @@ export default function GenerateDataPage({ settings, onBack, onLaunched }) {
                 <span className="flex items-center gap-2 text-xs font-semibold text-text-primary">
                   <input type="radio" name="demo-discovery" value={mode} checked={discoveryType === mode} onChange={() => setDiscoveryType(mode)} />
                   {mode}
-                  {mode === DISCOVERY_RECOMMENDED && <span data-discovery-badge={mode} className="ms-1 rounded-full bg-success-bg px-2 py-0.5 text-xs font-semibold text-success-fg">{DISCOVERY_BADGE}</span>}
                 </span>
                 <span className="block text-xs text-text-tertiary leading-snug mt-1">{DISCOVERY_MODE_TEXT[mode]}</span>
               </label>

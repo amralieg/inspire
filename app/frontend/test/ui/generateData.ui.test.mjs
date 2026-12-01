@@ -46,7 +46,8 @@ test('the page counts every table the demo writes and sends the chosen discovery
   try {
     await page.getByText(/builds\s+18 tables/).first().waitFor({ timeout: 20000 });
     assert.equal(await page.getByText(/five tables/).count(), 0);
-    assert.equal(await page.locator('[data-demo-discovery="AI Enhanced Discovery"] input').isChecked(), true);
+    assert.equal(await page.locator('[data-demo-discovery="Standard Discovery"] input').isChecked(), true, 'REQ-600: Standard is the default');
+    assert.equal(await page.locator('[data-demo-discovery="AI Enhanced Discovery"] input').isChecked(), false);
     await page.getByPlaceholder(/./).first().fill('Acme');
     await page.locator('textarea').fill('A retailer with stores and an online shop');
     await page.locator('#demo-schema').fill('bad name');

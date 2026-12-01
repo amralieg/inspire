@@ -57,7 +57,6 @@ import { PlainMessage } from '../components/TechnicalDetails';
 import LatestRunBadge from '../components/LatestRunBadge';
 import { latestRunIds, runBusiness } from '../lib/reviewFigures';
 import OutputFolderCheck from '../components/OutputFolderCheck';
-import DiscoveryPromise from '../components/DiscoveryPromise';
 import { useOutputFolderCheck } from '../lib/outputFolderCheck';
 import { DRAFT_BACK_NOTE, DRAFT_START_OVER, START_DRAFT_STAMP, START_DRAFT_STEP, clearWizardDraft, readWizardDraft, startDraftKey, writeWizardDraft } from '../lib/wizardDraft';
 import { newSessionId } from '../lib/runState';
@@ -69,7 +68,7 @@ import { placeholderWords } from '../lib/placeholderWords';
 import { inspireScoreFromUc, nameOfUseCase } from '../lib/useCaseFields';
 import { counted } from '../lib/plural';
 import { catalogListNote, droppedCatalogNames, pickedScope, scopeSummary, typedCatalog, wholeCatalogsWithoutPicks } from '../lib/catalogList';
-import { DISCOVERY_AI_ENHANCED, DISCOVERY_MODE_TEXT, DISCOVERY_BADGE, DISCOVERY_PRIVACY, DISCOVERY_RECOMMENDED, DISCOVERY_STANDARD, discoveryTypeOf } from '../lib/discoveryType';
+import { DISCOVERY_AI_ENHANCED, DISCOVERY_MODE_TEXT, DISCOVERY_PRIVACY, DISCOVERY_STANDARD, DISCOVERY_TYPE_DEFAULT, discoveryTypeOf } from '../lib/discoveryType';
 import { WIZARD } from '../lib/layout';
 import { raisePermissions, grantOfCatalog } from '../lib/permissionBus';
 import { withStartDeadline } from '../lib/startDeadline';
@@ -79,16 +78,16 @@ const QUALITY_OPTIONS = ['Good', 'High', 'Ultra High'];
 
 const DISCOVERY_OPTIONS = [
   {
-    key: DISCOVERY_AI_ENHANCED,
-    icon: Sparkles,
-    desc: DISCOVERY_MODE_TEXT[DISCOVERY_AI_ENHANCED],
-  },
-  {
     key: DISCOVERY_STANDARD,
     icon: Lock,
     desc: DISCOVERY_MODE_TEXT[DISCOVERY_STANDARD],
   },
-].map((opt) => (opt.key === DISCOVERY_RECOMMENDED ? { ...opt, badge: DISCOVERY_BADGE } : opt));
+  {
+    key: DISCOVERY_AI_ENHANCED,
+    icon: Sparkles,
+    desc: DISCOVERY_MODE_TEXT[DISCOVERY_AI_ENHANCED],
+  },
+];
 const DISCOVERY_PANEL = [
   {
     key: 'why',
@@ -165,7 +164,7 @@ const defaultParams = (inspireDatabase) => ({
   '00_business_name': '',
   '01_uc_metadata': '',
   '02_inspire_database': inspireDatabase || '',
-  '03_discovery_type': DISCOVERY_RECOMMENDED,
+  '03_discovery_type': DISCOVERY_TYPE_DEFAULT,
   '04_table_election': 'Let Inspire Decides',
   '05_use_cases_quality': 'Good',
   '06_business_domains': '',
@@ -246,7 +245,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const [loadedProfile, setLoadedProfile] = useState(start.profile || null);
 
   // ── Widget params (must match notebook widget names exactly) ──
-  const [params, setParams] = useState(() => ({ ...defaultParams(inspireDatabase), ...(wiz ? { '03_discovery_type': DISCOVERY_STANDARD } : {}), ...(draft ? draft.params : {}) }));
+  const [params, setParams] = useState(() => ({ ...defaultParams(inspireDatabase), ...(draft ? draft.params : {}) }));
 
   // ── Catalog/Schema pickers ──
   const [catalogs, setCatalogs] = useState([]);
@@ -1509,12 +1508,6 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                       <span className={`flex items-center gap-1.5 text-xs font-semibold ${active ? 'text-success-fg' : 'text-text-primary'}`}>
                         <Icon size={14} className={active ? 'text-success-fg' : 'text-text-tertiary'} />
                         {opt.key}
-                        {opt.key === DISCOVERY_RECOMMENDED && <span className="text-xs font-normal text-text-tertiary">(default)</span>}
-                        {opt.badge && (
-                          <span data-discovery-badge={opt.key} className="ms-1 rounded-full bg-success-bg px-2 py-0.5 text-xs font-semibold text-success-fg">
-                            {opt.badge}
-                          </span>
-                        )}
                       </span>
                       <p className="text-xs text-text-tertiary leading-snug mt-1">{opt.desc}</p>
                       {active && <CheckCircle2 size={14} className="absolute top-2.5 end-2.5 text-success-fg" />}
@@ -1523,7 +1516,6 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                 })}
               </div>
               <div data-discovery-panel className="mt-2.5 rounded-xl border border-success/30 bg-success-bg p-3.5">
-                <DiscoveryPromise className="text-xs max-w-[75ch]" />
                 <details data-discovery-more="" open={showPrivacyNote} onToggle={(e) => setShowPrivacyNote(e.currentTarget.open)} className="mt-2">
                   <summary className="cursor-pointer text-xs font-semibold text-success-fg">Privacy details</summary>
                 <div className="mt-2 grid grid-cols-1 gap-2.5 md:grid-cols-3">
@@ -2168,7 +2160,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
             {pickedAll.catalogs.length > 0 && <Chip icon={<Database size={14} />}>{counted(pickedAll.catalogs.length, 'catalog')}</Chip>}
             <Chip icon={<Sliders size={14} />}>{params['05_use_cases_quality']}</Chip>
             <Chip icon={params['03_discovery_type'] === DISCOVERY_AI_ENHANCED ? <Sparkles size={14} /> : <Lock size={14} />}>
-              {params['03_discovery_type'] || DISCOVERY_RECOMMENDED}
+              {params['03_discovery_type'] || DISCOVERY_TYPE_DEFAULT}
             </Chip>
             {strategyBase && <Chip icon={<Target size={14} />}>Strategy set</Chip>}
             <Chip icon={<Star size={14} />}>
