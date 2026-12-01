@@ -29,8 +29,10 @@ async function where(region, over) {
   const found = await region.evaluate((el, target) => {
     const view = { top: 0, bottom: window.innerHeight, left: 0, right: window.innerWidth };
     const r = !target && el === document.scrollingElement ? view : (target || el).getBoundingClientRect();
-    const top = Math.max(r.top, 0);
-    const bottom = Math.min(r.bottom, window.innerHeight);
+    let top = Math.max(r.top, 0);
+    let bottom = Math.min(r.bottom, window.innerHeight);
+    // A region inside a scrolling body is seen only where that body shows it, never under a pinned footer outside the body.
+    for (let a = (target || el).parentElement; a && a !== document.documentElement; a = a.parentElement) if (/auto|scroll|hidden|clip/.test(getComputedStyle(a).overflowY)) { const c = a.getBoundingClientRect(); top = Math.max(top, c.top); bottom = Math.min(bottom, c.bottom); }
     const left = Math.max(r.left, 0);
     const right = Math.min(r.right, window.innerWidth);
     const x = left + (right - left) / 2;
@@ -50,7 +52,9 @@ async function reach(page, region) {
   for (let i = 0; i < 30; i += 1) {
     const r = await region.evaluate((el) => {
       const b = el.getBoundingClientRect();
-      return { top: b.top, bottom: b.bottom, h: window.innerHeight, w: window.innerWidth, left: b.left };
+      let h = window.innerHeight;
+      for (let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) if (/auto|scroll|hidden|clip/.test(getComputedStyle(a).overflowY)) { const c = a.getBoundingClientRect(); h = Math.min(h, c.bottom); }
+      return { top: b.top, bottom: b.bottom, h, w: window.innerWidth, left: b.left };
     });
     const seen = Math.min(r.bottom, r.h) - Math.max(r.top, 0);
     if (seen >= Math.min(160, r.bottom - r.top)) return;
@@ -191,8 +195,9 @@ export async function aimCentre(page, target) {
     const r = el.getBoundingClientRect();
     const left = Math.max(r.left, 0);
     const right = Math.min(r.right, window.innerWidth);
-    const top = Math.max(r.top, 0);
-    const bottom = Math.min(r.bottom, window.innerHeight);
+    let top = Math.max(r.top, 0);
+    let bottom = Math.min(r.bottom, window.innerHeight);
+    for (let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) if (/auto|scroll|hidden|clip/.test(getComputedStyle(a).overflowY)) { const c = a.getBoundingClientRect(); top = Math.max(top, c.top); bottom = Math.min(bottom, c.bottom); }
     return { x: (left + right) / 2, y: (top + bottom) / 2 };
   });
   await aimWheel(page, point.x, point.y);
