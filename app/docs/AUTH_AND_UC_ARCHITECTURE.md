@@ -224,7 +224,7 @@ Results are **merged by name** (REST first, SQL adds missing entries). Response 
 
 - **End users** do not receive the App SP’s client secret in normal flow; it stays in **App env / Databricks-managed resource**.
 - **BROWSE** on non-Inspire catalogs lets the App SP see the tables it may read through the picker, the Discover job and the pre-run read check. Every one of them runs as the App SP. **USE_SCHEMA** and **SELECT** there are for builds, which run as the App SP. `SCAN_CATALOGS` in the installer limits them to the catalogs you scan.
-- When the App SP still cannot read a source table the person can read, the plan, submit and rerun refusals name the App SP and the grants an owner runs, and `POST /api/inspire/implement/grant-access` lets a person who owns or holds MANAGE run them with that person's own token. The same action grants `USE CATALOG` on the Inspire catalog to account users, so the Apps Implement builds can read their result tables, only when nothing below the catalog is granted to account users. `NEW_APPS_CATALOG_ACCESS` in the installer does the same at install time.
+- When the App SP still cannot read a source table the person can read, the plan, submit and rerun refusals name the App SP and the grants an owner runs, and `POST /api/inspire/implement/grant-access` lets a person who owns or holds MANAGE run them with that person's own token. The same action grants `USE CATALOG` on the Inspire catalog to account users, so the Apps Implement builds can read their result tables, only when nothing below the catalog is granted to account users. The installer grants USE CATALOG and USE SCHEMA to account users at install time, always.
 - **Production** host pinning avoids calling the wrong workspace with a valid token.
 
 ---

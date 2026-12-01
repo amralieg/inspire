@@ -613,7 +613,7 @@ class EntryTest(StarterCase):
         installed, failure = self.ns["inspire_install_main"]()
         self.assertIsNone(failure)
         self.assertNotIn("scan_catalogs", seen[0])
-        self.assertIn("new_apps_catalog_access", seen[0])
+        self.assertNotIn("new_apps_catalog_access", seen[0])
 
     def test_the_module_must_match_its_line_in_the_manifest(self):
         out = self.release()

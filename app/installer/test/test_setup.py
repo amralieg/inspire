@@ -570,8 +570,8 @@ class CatalogAccessTest(unittest.TestCase):
         return setup._catalog_access_for_new_apps(ctx, "SP"), executed
 
     def test_every_shared_case_decides_the_same_in_the_installer(self):
-        for case in CASES["new_apps"]:
-            decision = setup._new_apps_catalog_decision(case["setting"], CASES["catalog"], case["account_users"], case["person"], case["below"],
+        for case in (c for c in CASES["new_apps"] if c["setting"] != "off"):  # the installer has no off setting (REQ-458); the App keeps its own
+            decision = setup._new_apps_catalog_decision(CASES["catalog"], case["account_users"], case["person"], case["below"],
                                                         case["inspire_manages"])
             self.assertEqual(decision, (case["decision"], case["real"]), case["name"])
 
@@ -581,7 +581,7 @@ class CatalogAccessTest(unittest.TestCase):
             self.assertIn(f"`main`.information_schema.{view}", CASES["below_sql"])
 
     def test_the_installer_grants_use_catalog_to_account_users_only_when_the_shared_case_says_grant(self):
-        for case in CASES["new_apps"]:
+        for case in (c for c in CASES["new_apps"] if c["setting"] != "off"):
             said, executed = self.access(case)
             granted = CASES["grant_sql"] in executed
             self.assertEqual(granted, case["decision"] == "grant", case["name"])
@@ -599,8 +599,6 @@ class CatalogAccessTest(unittest.TestCase):
         below = next(c for c in CASES["new_apps"] if c["name"] == "a real table grant")
         self.assertIn("account users already hold SELECT on table main.sales.orders, which USE CATALOG would open to every account user",
                       self.access(below)[0])
-        off = next(c for c in CASES["new_apps"] if c["decision"] == "off")
-        self.assertIn("NEW_APPS_CATALOG_ACCESS is off", self.access(off)[0])
 
     def test_an_unreadable_listing_or_a_refused_grant_grants_nothing_and_names_the_owner_statements(self):
         case = CASES["new_apps"][0]
@@ -646,12 +644,9 @@ class CatalogAccessTest(unittest.TestCase):
     def test_the_metadata_only_set_is_the_shared_one(self):
         self.assertEqual(setup.METADATA_ONLY_PRIVILEGES, tuple(CASES["metadata_only"]))
 
-    def test_the_setting_is_account_users_or_off(self):
-        self.assertEqual([setup._new_apps_setting(v) for v in ("account users", " Account Users ", "off", "OFF")],
-                         ["account users", "account users", "off", "off"])
-        for bad in ("all", "", None, ["off"], "users"):
-            with self.assertRaises(ValueError):
-                setup._new_apps_setting(bad)
+    def test_there_is_no_off_setting_the_installer_never_reads_one(self):
+        """REQ-458: no mode split; the grants always run."""
+        self.assertFalse(hasattr(setup, "_new_apps_setting") or hasattr(setup, "NEW_APPS_OFF"))
 
 
 def agent_lib_text():
@@ -785,12 +780,14 @@ class GrantPlanTest(unittest.TestCase):
             self.grant([], listed=("main",), fresh={"SP": ("USE_CATALOG",)})
         self.assertIn("CREATE SCHEMA", str(raised.exception))
 
-    def test_the_probe_passes_when_account_users_hold_use_catalog_and_warns_only_when_the_setting_is_off(self):
+    def test_the_probe_passes_when_account_users_hold_use_catalog_and_stops_with_the_exact_grant_for_any_setting(self):
         _, _, _, said = self.grant([], listed=("main",))
         line = next(l for l in said.splitlines() if "New Apps can read Build results in `main`" in l)
         self.assertTrue(line.endswith("✅"), line)
-        _, _, _, said = self.grant([], listed=("main",), fresh={"account users": ()}, setting="off")
-        self.assertIn("⚠️", next(l for l in said.splitlines() if "New Apps cannot read Build results in `main`" in l))
+        for setting in ("off", "account users"):
+            with self.assertRaises(RuntimeError) as raised:
+                self.grant([], listed=("main",), fresh={"account users": ()}, setting=setting)
+            self.assertIn("GRANT USE CATALOG ON CATALOG `main` TO `account users`", str(raised.exception))
 
     def test_one_behaviour_for_every_install_schema_mode_stops_too_and_never_says_so(self):
         """REQ-456/REQ-458 override REQ-113's no-stop contract for the catalog and schema traverse grants."""
@@ -806,6 +803,18 @@ class GrantPlanTest(unittest.TestCase):
         self.assertIn("GRANT USE SCHEMA ON SCHEMA `main`.`_inspire` TO `account users`", sql)
         for catalog in ("sales", "finance"):
             self.assertIn(f"GRANT USE CATALOG ON CATALOG `{catalog}` TO `account users`", sql)
+
+    def test_with_any_setting_use_catalog_and_use_schema_are_granted_on_the_inspire_and_data_catalogs_to_account_users_and_the_sp(self):
+        """REQ-458 (Amr 11-21): the installer MUST grant USE CATALOG and USE SCHEMA on both Inspire and data, whatever the setting."""
+        for setting in ("account users", "off"):
+            _, _, executed, _ = self.grant(["sales"], setting=setting)
+            sql = [text for text, _ in executed]
+            for who in ("account users", "SP"):
+                self.assertIn(f"GRANT USE CATALOG ON CATALOG `main` TO `{who}`", sql, (setting, who))
+                self.assertIn(f"GRANT USE SCHEMA ON SCHEMA `main`.`_inspire` TO `{who}`", sql, (setting, who))
+            self.assertIn("GRANT USE CATALOG ON CATALOG `sales` TO `account users`", sql, setting)
+            self.assertIn("GRANT USE SCHEMA ON CATALOG `sales` TO `account users`", sql, setting)
+            self.assertTrue(any(t.startswith(SCAN_PREFIX + "`sales` TO `SP`") for t in sql), (setting, sql))
 
     def test_account_users_also_get_use_schema_on_every_data_catalog_and_a_refusal_names_it(self):
         """REQ-456: catalog-level USE SCHEMA inherits to the data catalog's schemas and opens no data; SELECT is never granted to account users."""
@@ -1773,12 +1782,10 @@ class RuntimeContextTest(unittest.TestCase):
                           "/Workspace/Shared/inspire-ai/assets/v1.3.0", "inspire-ai", ["admins"]))
         self.assertNotIn("/Users/", ctx["BUNDLE_ROOT"])
 
-    def test_new_apps_catalog_access_comes_from_the_installer_and_is_account_users_when_an_installer_sends_none(self):
+    def test_new_apps_catalog_access_is_not_a_setting_any_more(self):
         base = {"manifest": {"version": "v1.3.0"}, "files": {"inspire-app.zip": "/z", "inspire-assets.tar": "/t"}, "settings": {}}
-        self.assertEqual(self.context(base)[0]["NEW_APPS_CATALOG_ACCESS"], "account users")
-        self.assertEqual(self.context(dict(base, new_apps_catalog_access="off"))[0]["NEW_APPS_CATALOG_ACCESS"], "off")
-        with self.assertRaises(ValueError):
-            self.context(dict(base, new_apps_catalog_access="everyone"))
+        self.assertNotIn("NEW_APPS_CATALOG_ACCESS", self.context(base)[0])
+        self.assertNotIn("NEW_APPS_CATALOG_ACCESS", self.context(dict(base, new_apps_catalog_access="off"))[0])
 
     def test_the_bundle_step_unpacks_the_app_into_the_shared_app_folder(self):
         unpacked = []

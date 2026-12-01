@@ -23,7 +23,6 @@ INSPIRE_SCHEMA_OFF = ""
 # REQ-456, REQ-458: one behaviour for every install. The installer grants USE CATALOG and USE SCHEMA, probes them, and stops with the exact GRANTs.
 SCHEMA_MODE_CATALOG_NOTE = ("the installer grants the App's service principal and account users USE CATALOG and USE SCHEMA with your sign-in, "
                             "checks them, and stops before the deploy with the exact GRANT statements when one is missing")
-NEW_APPS_OFF = "off"
 # REQ-456: privileges that open no data. Shared with the App (IMPLEMENT_METADATA_ONLY_PRIVILEGES); both read catalog_access_cases.json.
 METADATA_ONLY_PRIVILEGES = ("BROWSE", "READ METADATA")
 SYSTEM_SCHEMA = "information_schema"
@@ -1127,7 +1126,6 @@ def build_runtime_context(env):
         "BUNDLE_ROOT": f"{folders['APPS_PARENT']}/{app_name}",
         "DATA_CATALOGS": picked_data or [],
         "DATA_ALL_PICKED": picked_data_all,
-        "NEW_APPS_CATALOG_ACCESS": _new_apps_setting(env.get("new_apps_catalog_access", NEW_APPS_ACCOUNT_USERS)),
         "ASSETS_TAR": assets_tar,
         "TEST_TAG": str(settings.get("test_tag") or "").strip(),
         "ASSETS_ROOT": f"{folders['ASSETS_PARENT']}/{release_version}",
@@ -1531,13 +1529,6 @@ def step_deploy_source(ctx):
         print(f"  {line}")
 
 
-def _new_apps_setting(value):
-    word = value.strip().lower() if isinstance(value, str) else ""
-    if word not in (NEW_APPS_ACCOUNT_USERS, NEW_APPS_OFF):
-        raise ValueError(f'NEW_APPS_CATALOG_ACCESS must be "{NEW_APPS_ACCOUNT_USERS}" or "{NEW_APPS_OFF}", not {str(value)[:80]!r}.')
-    return word
-
-
 def _privilege_word(value):
     return str(value or "").strip().upper().replace("_", " ")
 
@@ -1565,13 +1556,11 @@ def _real_grants(catalog, account_users, below):
     return list(dict.fromkeys(real))
 
 
-def _new_apps_catalog_decision(setting, catalog, account_users, person, below, inspire_manages):
+def _new_apps_catalog_decision(catalog, account_users, person, below, inspire_manages):
     if {_privilege_word(p) for p in account_users or []} & {"USE CATALOG", "ALL PRIVILEGES"}:
         return "held", []
     if inspire_manages:
         return "inspire", []
-    if setting == NEW_APPS_OFF:
-        return "off", []
     if not _can_grant(person):
         return "owner", []
     real = _real_grants(catalog, account_users, below)
@@ -1593,7 +1582,6 @@ def _statement_rows(w, warehouse_id, sql):
 
 def _catalog_access_for_new_apps(ctx, sp):
     w, warehouse_id, catalog = ctx["w"], ctx["WAREHOUSE_ID"], ctx["CATALOG"]
-    setting = ctx.get("NEW_APPS_CATALOG_ACCESS", NEW_APPS_ACCOUNT_USERS)
     need = f"⚠️ Apps that Implement creates cannot read result tables in `{catalog}` yet: their service principals need USE CATALOG"
     use_ask = f"GRANT USE CATALOG ON CATALOG `{catalog}` TO `{NEW_APPS_ACCOUNT_USERS}`"
     owners = (f"A catalog owner can run {use_ask}" if _customer_catalog(ctx)
@@ -1610,20 +1598,18 @@ def _catalog_access_for_new_apps(ctx, sp):
         person = _person_privileges(*_catalog_privileges(ctx, catalog))
     except Exception:
         person = []
-    decision, real = _new_apps_catalog_decision(setting, catalog, account_users, person, [], inspire)
+    decision, real = _new_apps_catalog_decision(catalog, account_users, person, [], inspire)
     if decision == "grant":
         try:
             below = _statement_rows(w, warehouse_id, _below_catalog_sql(catalog))
         except Exception as exc:
             return (f"{need}, and what account users hold below catalog `{catalog}` could not be read ({_error_words(exc, 120)}), "
                     f"so the installer granted nothing to account users. {owners}")
-        decision, real = _new_apps_catalog_decision(setting, catalog, account_users, person, below, inspire)
+        decision, real = _new_apps_catalog_decision(catalog, account_users, person, below, inspire)
     if decision == "held":
         return f"New Apps can use catalog `{catalog}`: account users hold USE CATALOG ✅"
     if decision == "inspire":
         return f"New Apps can use catalog `{catalog}`: Inspire can grant them USE CATALOG ✅"
-    if decision == "off":
-        return f"{need}, which account users do not hold, and NEW_APPS_CATALOG_ACCESS is off, so the installer grants it to nobody. {owners}"
     if decision == "below":
         shown = real[:REAL_GRANTS_SHOWN] + ([f"{len(real) - REAL_GRANTS_SHOWN} more"] if len(real) > REAL_GRANTS_SHOWN else [])
         return (f"{need}, which account users do not hold, and the installer did not grant it: account users already hold "
@@ -1680,29 +1666,26 @@ def _new_apps_probe(ctx, sp):
 
 def _new_apps_access_check(ctx, sp):
     """REQ-456, REQ-458: the same check for every install, whatever catalog or schema was picked. It stops the install before the deploy
-    and prints the exact GRANT statements, unless the person turned new-App access off (then it only warns)."""
+    and prints the exact GRANT statements."""
     ok, line, statements = _new_apps_probe(ctx, sp)
     ctx["NEW_APPS_PROBE"] = line
     print(f"  {line}")
-    if ok or ctx.get("NEW_APPS_CATALOG_ACCESS", NEW_APPS_ACCOUNT_USERS) == NEW_APPS_OFF:
+    if ok:
         return
     catalog = ctx["CATALOG"]
     manage = f"GRANT MANAGE ON CATALOG `{catalog}` TO `{sp}`"
     needed = [sql for sql in statements if sql != manage]
     own = "" if _customer_catalog(ctx) else f", or, because `{catalog}` is Inspire's own catalog, {manage} so Inspire can grant it"
-    raise RuntimeError(f"{line[3:] if line.startswith('⚠️ ') else line}. A catalog owner runs {' and '.join(needed)} (opens no data){own}. Or pick another catalog, or set "
-                       f'NEW_APPS_CATALOG_ACCESS = "{NEW_APPS_OFF}" to accept that Build cannot share results. '
+    raise RuntimeError(f"{line[3:] if line.startswith('⚠️ ') else line}. A catalog owner runs {' and '.join(needed)} (opens no data){own}. Or pick another catalog. "
                        "Inspire stopped before it deploys the new App version, so the App keeps its last working version. "
                        "Then run this installer again.")
 
 def _grant_account_users(ctx):
     """REQ-456, REQ-458: new Apps hold only what account users hold, so account users get USE SCHEMA on the Inspire schema and USE CATALOG on
     every data catalog the person picked. Neither opens data by itself: the App's own schema and table grants stay per App. Returns the refusals."""
-    setting = ctx.get("NEW_APPS_CATALOG_ACCESS", NEW_APPS_ACCOUNT_USERS)
-    if setting == NEW_APPS_OFF:
-        return {}
     catalog, schema = ctx["CATALOG"], ctx["SCHEMA"]
-    grants = [f"GRANT USE SCHEMA ON SCHEMA `{catalog}`.`{schema}` TO `{NEW_APPS_ACCOUNT_USERS}`"]
+    grants = [f"GRANT USE CATALOG ON CATALOG `{catalog}` TO `{NEW_APPS_ACCOUNT_USERS}`",
+              f"GRANT USE SCHEMA ON SCHEMA `{catalog}`.`{schema}` TO `{NEW_APPS_ACCOUNT_USERS}`"]
     others = [cat for cat in ctx.get("DATA_CATALOGS") or [] if cat != catalog]
     # catalog-level USE SCHEMA inherits to every schema of the catalog and opens no data; SELECT is never granted to account users
     grants += [f"GRANT {p} ON CATALOG `{cat}` TO `{NEW_APPS_ACCOUNT_USERS}`" for cat in others for p in ("USE CATALOG", "USE SCHEMA")]
