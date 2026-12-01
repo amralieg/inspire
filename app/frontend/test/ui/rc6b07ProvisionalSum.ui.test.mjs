@@ -41,3 +41,13 @@ test('a shared value counted once reads the plain reason naming the other use ca
   assert.match(out, /data-provisional-note[^>]*>[^<]*counted once under Churn/);
   assert.match(legend(out), /Provisional estimate \$24K/);
 });
+
+test('RC11-C-02: the reviewed share of the split is part of the total: it names the counted amount, never a raw sum above the total', () => {
+  const run = { ...RUN, totals: [{ currency: 'USD', amount: 3110000, calculated: 3110000, estimated: 0 }], n: 2, n_calculated: 2, n_estimated: 0 };
+  const out = html(run, {
+    A: { status: 'calculated', amount: 6000000, currency: 'USD', counted: true, counted_amount: 1500000 },
+    B: { status: 'calculated', amount: 7600000, currency: 'USD', counted: true, counted_amount: 1610000 },
+  });
+  assert.match(legend(out), /Reviewed calculation \$3\.11M/);
+  assert.doesNotMatch(legend(out), /\$13\.6M/);
+});

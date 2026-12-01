@@ -225,3 +225,12 @@ test('a single-run read never sends the same statement twice', async () => {
   const dup = keys.filter((k, i) => keys.indexOf(k) !== i);
   assert.deepEqual(dup, [], `${keys.length} statements, ${dup.length} repeated`);
 });
+
+test('RC11-C-02: a saved value the plan review did not cover is a provisional estimate in the totals, as on the card', () => {
+  const answers = (review) => ({ shape: 2, currency: 'USD', calculated: true, plan: { basis: 'use_case', use_case_id: 'U1', review } });
+  const yearly = { verb: 'REDUCE COST', calculated: true, currency: 'USD', total: { unit: 'USD', amount: 275100 }, parts: [{ id: 'p', verb: 'REDUCE COST', amount: 275100 }] };
+  const of = (review) => VT.useCaseOf({ id: 'U1', saved: { answers: answers(review), yearly } }).status;
+  assert.equal(of({ approved: true, amount: 458500, reason: 'fits' }), 'estimated');
+  assert.equal(of({ approved: true, amount: 275000, reason: 'fits' }), 'calculated');
+  assert.equal(of(undefined), 'calculated');
+});
