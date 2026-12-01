@@ -22,7 +22,7 @@ function useWide() {
 
 const KEEP_OPEN = '[aria-modal="true"], [role="menu"], [role="listbox"], [data-radix-popper-content-wrapper]';
 
-export default function DrawerShell({ label, closeLabel, closeButtonLabel = 'Close', focusKey = null, focusOnOpen = true, onClose, title, actions = null, below = null, footer = null, center = false, side = false, dock = null, bodyRef = null, bodyProps = {}, children, ...rest }) {
+export default function DrawerShell({ label, closeLabel, closeButtonLabel = 'Close', focusKey = null, focusOnOpen = true, onClose, title, actions = null, below = null, footer = null, center = false, fixed = false, side = false, dock = null, bodyRef = null, bodyProps = {}, children, ...rest }) {
   const panelRef = useRef(null);
   const openerRef = useRef(null);
   const openedByPerson = useRef(false);
@@ -41,7 +41,7 @@ export default function DrawerShell({ label, closeLabel, closeButtonLabel = 'Clo
   const wide = useWide();
   const docked = Boolean(side && dock && wide);
   const [width, setWidth] = useState(() => loadPaneWidth(DRAWER_WIDTH));
-  useEffect(() => { if (!center) savePaneWidth(DRAWER_WIDTH, width); }, [width, center]);
+  useEffect(() => { if (!center && !fixed) savePaneWidth(DRAWER_WIDTH, width); }, [width, center, fixed]);
 
   useEffect(() => {
     if (openedByPerson.current && focusOnOpen) panelRef.current?.focus({ preventScroll: true });
@@ -81,12 +81,13 @@ export default function DrawerShell({ label, closeLabel, closeButtonLabel = 'Clo
       role="dialog"
       aria-modal={side ? 'false' : 'true'}
       aria-label={label}
-      className={`relative flex w-full flex-col bg-surface shadow-e3 outline-none ${side ? 'pointer-events-auto' : ''} ${
-        center ? 'max-h-[92dvh] max-w-[44rem] rounded-lg border border-border dialog-enter'
+      className={`relative flex ${fixed ? '' : 'w-full'} flex-col bg-surface shadow-e3 outline-none ${side ? 'pointer-events-auto' : ''} ${
+        fixed ? 'h-[min(820px,92vh)] w-[min(1280px,94vw)] rounded-lg border border-border dialog-enter'
+        : center ? 'max-h-[92dvh] max-w-[44rem] rounded-lg border border-border dialog-enter'
           : `drawer-enter h-full border-s border-border md:w-[var(--drawer-width)] ${side ? 'md:max-w-[40vw]' : 'md:max-w-[calc(100vw-3rem)]'}`}`}
-      style={center ? undefined : { '--drawer-width': `${width}px` }}
+      style={center || fixed ? undefined : { '--drawer-width': `${width}px` }}
     >
-      {!center && (
+      {!center && !fixed && (
         <PaneResizer width={width} onWidth={(next) => setWidth(paneWidth(DRAWER_WIDTH, next))} limits={DRAWER_WIDTH} grows={-1}
           label="Resize this panel" data-drawer-resizer="" className="absolute inset-y-0 -start-1.5 z-10" />
       )}
@@ -118,7 +119,7 @@ export default function DrawerShell({ label, closeLabel, closeButtonLabel = 'Clo
   if (docked) return createPortal(<div className="flex h-full min-h-0 md:shrink-0" {...rest}>{panel}</div>, dock);
   return (
     <BodyPortal>
-      <div className={`fixed inset-0 flex ${side ? 'z-drawer pointer-events-none' : 'z-overlay'} ${center ? 'items-center justify-center p-4' : 'justify-end'}`} {...rest}>
+      <div className={`fixed inset-0 flex ${side ? 'z-drawer pointer-events-none' : 'z-overlay'} ${center || fixed ? 'items-center justify-center p-4' : 'justify-end'}`} {...rest}>
         {panel}
       </div>
     </BodyPortal>
