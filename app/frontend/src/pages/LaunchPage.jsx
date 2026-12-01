@@ -178,6 +178,7 @@ const defaultParams = (inspireDatabase) => ({
 });
 const DRAFT_PARAMS = ['00_business_name', '03_discovery_type', '04_table_election', '05_use_cases_quality', '06_business_domains', '08_generation_instructions',
   '11_generation_path', '13_generate_genie_code_for', '16_best_of_best_count'];
+const FOCUS_SUMMARY = { all: 'All rows', describe: 'Describe what to keep', hand: 'By hand' }; // REQ-612 G1
 const FORM_DEFAULTS = {
   priorityChecks: {}, customPriorities: [], strategyBase: '',
   selectedCatalogs: [], wholeCatalogs: [], selectedSchemas: [], selectedTables: [], tableScopes: {}, dataFilterLabel: { on: false, text: null }, relationships: [],
@@ -277,6 +278,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const [dataFilterLabel, setDataFilterLabel] = useState(start.dataFilterLabel);
   const [relationships, setRelationships] = useState(start.relationships);
   const [showDataFilters, setShowDataFilters] = useState(false);
+  const [focusMode, setFocusMode] = useState(Object.keys(start.tableScopes || {}).length ? 'hand' : 'all'); // REQ-612 G2
   const [dataFilterProblems, setDataFilterProblems] = useState([]);
   const [loadingTables, setLoadingTables] = useState(false);
   const [tableSearch, setTableSearch] = useState('');
@@ -728,6 +730,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
     setSelectedSchemas(form.selectedSchemas);
     setSelectedTables(form.selectedTables);
     setTableScopes(form.tableScopes);
+    setFocusMode(Object.keys(form.tableScopes || {}).length ? 'hand' : 'all');
     setDataFilterLabel(form.dataFilterLabel);
     setRelationships(form.relationships || []);
     setElectionTouched(form.electionTouched);
@@ -1073,7 +1076,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
     : !effectiveDb ? 'Set the Inspire Database in Advanced Settings to get started.'
       : !params['01_uc_metadata'] ? 'Pick at least one catalog, schema or table under Unity Catalog Metadata to get started.'
         : strategyProblems.length ? `Fix the strategy first, in Advanced Settings under Strategy (optional): ${strategyProblems[0]}`
-          : dataFilterProblems.length ? `Fix the data filters first, in Advanced Settings under Data Management (optional): ${dataFilterProblems[0]}`
+          : dataFilterProblems.length ? `Fix the data filters first, in Advanced Settings under Focus on part of your data: ${dataFilterProblems[0]}`
           : bestOfBestInvalid ? 'Best of Best stars takes a whole number from 0 to 100. Fix it in Advanced Settings.' : '';
   const canLaunch = !launchBlock;
   const liveRunNote = useMemo(() => {
@@ -1644,19 +1647,20 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                 >
                   <Table2 size={14} className="text-text-tertiary mt-0.5 shrink-0" />
                   <span className="min-w-0">
-                    <span className="block text-xs font-bold text-text-primary">Data Management (optional)</span>
+                    <span className="block text-xs font-bold text-text-primary">Focus on part of your data</span>
                     <span className="block text-xs text-text-tertiary">
-                      The columns Inspire reads and the rows it keeps, per table you picked. Leave it empty to read every column and every row.
+                      The columns Inspire reads and the rows it keeps, per table you picked. Leave it on all rows to read every column and every row.
                     </span>
                   </span>
+                  <span data-focus-summary className="ms-auto text-xs text-text-secondary">{FOCUS_SUMMARY[focusMode]}</span>
                   {dataFilterProblems.length > 0 && (
-                    <span className="ms-auto text-xs font-semibold text-db-red-fg">
+                    <span className="text-xs font-semibold text-db-red-fg">
                       {`${dataFilterProblems.length} problem${dataFilterProblems.length > 1 ? 's' : ''}`}
                     </span>
                   )}
                   <ChevronDown
                     size={14}
-                    className={`text-text-tertiary transition-transform duration-200 ${dataFilterProblems.length > 0 ? '' : 'ms-auto'} ${showDataFilters ? 'rotate-180' : ''}`}
+                    className={`text-text-tertiary transition-transform duration-200 ${showDataFilters ? 'rotate-180' : ''}`}
                   />
                 </button>
                 {showDataFilters && (
@@ -1672,6 +1676,8 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                       apiFetch={apiFetch}
                       warehouseId={warehouseId}
                       onProblems={setDataFilterProblems}
+                      mode={focusMode}
+                      onMode={(m) => { setFocusMode(m); if (m === 'all') { setTableScopes({}); setDataFilterProblems([]); } }}
                     />
                   </div>
                 )}

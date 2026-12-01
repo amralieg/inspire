@@ -26,7 +26,7 @@ test('the Launch Data Management scope has no "Open to List Tables" and no resiz
     await page.locator('button[title="orders"]').click();
     await idle(page);
     await page.getByRole('button', { name: /Advanced Settings/ }).click();
-    await page.getByRole('button', { name: /Data Management \(optional\)/ }).click();
+    await page.getByRole('button', { name: /Focus on part of your data/ }).click(); await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2: by hand shows the column search
     await page.getByRole('searchbox', { name: 'Search column names' }).fill('brand');
     await page.locator('[data-column-hit="brand_name"]').first().waitFor({ timeout: 15000 });
     assert.doesNotMatch(await bodyText(page), OPEN_TO_LIST);

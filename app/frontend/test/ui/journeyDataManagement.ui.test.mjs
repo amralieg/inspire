@@ -36,10 +36,11 @@ async function pick(page, tables = ['orders', 'customers']) {
 }
 
 async function openSection(page) {
-  for (const name of [/Advanced Settings/, /Data Management \(optional\)/]) {
+  for (const name of [/Advanced Settings/, /Focus on part of your data/]) {
     const toggle = page.getByRole('button', { name });
     if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
   }
+  await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2
   await page.locator('[data-data-management]').waitFor({ timeout: 15000 });
 }
 
@@ -63,9 +64,10 @@ test('Data Management opens and closes, keeps its two sections in order, and sta
   try {
     await pick(page);
     await page.getByRole('button', { name: /Advanced Settings/ }).click();
-    const toggle = page.getByRole('button', { name: /Data Management \(optional\)/ });
+    const toggle = page.getByRole('button', { name: /Focus on part of your data/ });
     assert.equal(await toggle.getAttribute('aria-expanded'), 'false', 'starts closed so the default page is unchanged');
     await toggle.click();
+    await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2
     assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
     assert.deepEqual(await page.locator('[data-data-management] h3').allInnerTexts(), ['Relationships', 'Data filter']);
     assert.match(await page.locator('[data-links-empty]').innerText(), /No links yet/);

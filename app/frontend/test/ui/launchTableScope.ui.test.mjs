@@ -65,7 +65,7 @@ async function openPickedOrders(page) {
   await page.locator('button[title="orders"]').click();
   await idle(page);
   await page.getByRole('button', { name: /Advanced Settings/ }).click();
-  await page.getByRole('button', { name: /Data Management \(optional\)/ }).click();
+  await page.getByRole('button', { name: /Focus on part of your data/ }).click(); await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2: by hand shows the column search
   await search(page).waitFor({ timeout: 15000 });
 }
 
@@ -84,9 +84,10 @@ test('Data Management is an optional section, collapsed by default, and a search
     await page.locator('button[title="orders"]').click();
     await idle(page);
     await page.getByRole('button', { name: /Advanced Settings/ }).click();
-    const toggle = page.getByRole('button', { name: /Data Management \(optional\)/ });
+    const toggle = page.getByRole('button', { name: /Focus on part of your data/ });
     assert.equal(await toggle.getAttribute('aria-expanded'), 'false', 'collapsed by default');
     await toggle.click();
+    await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2
     await search(page).fill('brand');
     await page.locator('[data-column-hit="brand_name"]').first().waitFor({ timeout: 15000 });
     assert.deepEqual(await rowsListed(page, 'brand_name'), [ORDERS], 'the search lists the picked table');
@@ -393,7 +394,7 @@ async function pickThen(page, pick) {
   await pick(page);
   await idle(page);
   await page.getByRole('button', { name: /Advanced Settings/ }).click();
-  await page.getByRole('button', { name: /Data Management \(optional\)/ }).click();
+  await page.getByRole('button', { name: /Focus on part of your data/ }).click(); await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2: by hand shows the column search
   await search(page).waitFor({ timeout: 15000 });
   await findColumn(page, 'brand_name');
 }

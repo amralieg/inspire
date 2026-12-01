@@ -31,7 +31,7 @@ test('REQ-305: four matching columns in two of the three picked tables read "4 c
     for (const t of ['orders', 'customers', 'segment_rollup']) await page.locator(`button[title="${t}"]`).click();
     await idle(page);
     await page.getByRole('button', { name: /Advanced Settings/ }).click();
-    await page.getByRole('button', { name: /Data Management \(optional\)/ }).click();
+    await page.getByRole('button', { name: /Focus on part of your data/ }).click(); await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2: by hand shows the column search
     await page.getByRole('searchbox', { name: 'Search column names' }).waitFor({ timeout: 15000 });
     await until(async () => (await page.locator('[data-search-hint]').count()) === 1, 'the search hint shows', 15000);
     await page.getByRole('searchbox', { name: 'Search column names' }).fill('segment');

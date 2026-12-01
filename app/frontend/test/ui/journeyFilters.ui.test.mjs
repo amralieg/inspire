@@ -34,10 +34,11 @@ async function pick(page, tables = ['orders', 'customers']) {
 }
 
 async function openSection(page, ready = true) {
-  for (const name of [/Advanced Settings/, /Data Management \(optional\)/]) {
+  for (const name of [/Advanced Settings/, /Focus on part of your data/]) {
     const toggle = page.getByRole('button', { name });
     if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
   }
+  await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2
   if (ready) await page.getByRole('searchbox', SEARCH).waitFor({ timeout: 15000 });
 }
 

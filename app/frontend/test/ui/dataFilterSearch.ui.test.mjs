@@ -39,7 +39,7 @@ async function openSearch(page) {
   await page.locator('button[title="customers"]').click();
   await idle(page);
   await page.getByRole('button', { name: /Advanced Settings/ }).click();
-  await page.getByRole('button', { name: /Data Management \(optional\)/ }).click();
+  await page.getByRole('button', { name: /Focus on part of your data/ }).click(); await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2: by hand shows the column search
   await page.getByRole('searchbox', { name: 'Search column names' }).waitFor({ timeout: 15000 });
   await until(async () => (await page.locator('[data-search-hint]').count()) === 1, 'the search hint shows once the columns are read', 15000);
 }
@@ -197,10 +197,11 @@ async function reopenSearch(page) {
   await page.getByPlaceholder(BUSINESS).waitFor({ timeout: 20000 });
   await idle(page);
   // A reload may restore the Advanced panel open, so each disclosure is opened only when it is closed.
-  for (const name of [/Advanced Settings/, /Data Management \(optional\)/]) {
+  for (const name of [/Advanced Settings/, /Focus on part of your data/]) {
     const toggle = page.getByRole('button', { name });
     if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
   }
+  await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2
   await page.getByRole('searchbox', { name: 'Search column names' }).fill('amount');
 }
 
@@ -261,7 +262,7 @@ test('a schema of 550 tables: the search finds a column in the last table, with 
     await page.locator('button[title="s"]').click();
     await idle(page);
     await page.getByRole('button', { name: /Advanced Settings/ }).click();
-    await page.getByRole('button', { name: /Data Management \(optional\)/ }).click();
+    await page.getByRole('button', { name: /Focus on part of your data/ }).click(); await page.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2: by hand shows the column search
     await page.getByRole('searchbox', { name: 'Search column names' }).waitFor({ timeout: 15000 });
     assert.equal(await page.locator('[data-tables-not-searched]').count(), 0, 'no table is left out of the search');
     await page.getByRole('searchbox', { name: 'Search column names' }).fill('zz_only');
