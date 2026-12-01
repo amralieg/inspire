@@ -31,7 +31,7 @@ function RunRow({ run, busy, onOpen, onStart, onCancel }) {
   const state = run.status;
   const live = state === 'running' || state === 'queued' || state === 'deferred' || state === 'planned';
   return (
-    <li data-run-row={run.plan_id} className="flex flex-wrap items-center gap-3 rounded-lg border border-border px-3 py-2 text-[12px]">
+    <li data-run-row={run.plan_id} className="grid grid-cols-[minmax(0,1fr)_10rem_repeat(3,6rem)] items-center gap-3 rounded-lg border border-border px-3 py-2 text-[12px]">
       <span className="min-w-0 flex-1">
         <span className="block font-semibold text-text-primary">{run.domain || run.plan_id}</span>
         <span className={`block ${STATE_TONE[state] || 'text-text-secondary'}`}>{STATE_LABEL[state] || state}</span>
@@ -42,7 +42,7 @@ function RunRow({ run, busy, onOpen, onStart, onCancel }) {
           </span>
         )}
       </span>
-      <span className="flex w-40 flex-col gap-1">
+      <span className="flex flex-col gap-1">
         <span
           role="progressbar" aria-label={`Progress of ${run.domain || run.plan_id}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}
           className="h-1.5 w-full overflow-hidden rounded-full bg-bg-subtle"
@@ -51,9 +51,12 @@ function RunRow({ run, busy, onOpen, onStart, onCancel }) {
         </span>
         <span className="text-text-secondary">{total ? `${done} of ${total}` : 'No progress yet'}</span>
       </span>
-      <Button variant="secondary" size="sm" onClick={() => onOpen?.(run)}>Open</Button>
-      {state === 'deferred' && <Button size="sm" disabled={busy} onClick={() => onStart(run)}>Start</Button>}
-      {live && <Button variant="secondary" size="sm" disabled={busy} onClick={() => onCancel(run)}>Cancel</Button>}
+      {/* REQ-608 runs#23/#24: three fixed action slots, Open then Cancel then the one filled action on the right. */}
+      <Button variant="secondary" size="sm" className="col-start-3 w-full" onClick={() => onOpen?.(run)}>Open</Button>
+      {live && <Button variant="secondary" size="sm" className="col-start-4 w-full" disabled={busy} onClick={() => onCancel(run)}>Cancel</Button>}
+      {(state === 'deferred' || state === 'failed') && (
+        <Button size="sm" className="col-start-5 w-full" disabled={busy || missing.length > 0} onClick={() => onStart(run)}>{state === 'failed' ? 'Run again' : 'Start'}</Button>
+      )}
     </li>
   );
 }
