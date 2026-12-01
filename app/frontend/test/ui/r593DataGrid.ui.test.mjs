@@ -220,3 +220,35 @@ test('RC6-AUD-02: a listed table the person cannot read shows Request Access and
     assert.equal(await step.locator('[data-grid-row="alpha.sales.items"]').getByRole('checkbox').count(), 1, 'a readable table is still ticked');
   } finally { await ui.close(); }
 });
+
+// C19-OAUTH (Amr 23:55Z screenshot): Request Access refused with the workspace's raw OAuth scope error must not print that string beside the
+// button. The row shows one plain sentence; the raw text sits only under the collapsed Technical details (must-fail on 0b97ccde9).
+test('C19-OAUTH: a Request Access refused for a missing OAuth scope shows one plain sentence, the raw scope text only under collapsed Technical details (must-fail on 0b97ccde9)', async () => {
+  const RAW = "Provided OAuth token does not have required scopes: 'unity-catalog' [ReqId: abc-123]";
+  const mount = (app) => {
+    app.get('/api/catalogs', (req, res) => res.json({ catalogs: [
+      { name: 'alpha', readable: true, inspire_readable: true },
+      { name: 'locked', readable: false, inspire_readable: false },
+    ], truncated: false }));
+    app.post('/api/access-request', (req, res) => res.status(403).json({ error: RAW }));
+  };
+  const ui = await openUi('wizStep', {}, '&step=data', { mount, ...withDraft({ dataChoice: 'choose' }) });
+  const { page } = ui;
+  try {
+    const step = page.locator('[data-wiz-step="data"]');
+    await step.getByRole('table').waitFor({ timeout: 15000 });
+    const row = step.locator('[data-grid-row="locked"]');
+    await row.getByRole('button', { name: /Request Access/ }).click();
+    const alert = row.getByRole('alert');
+    await alert.first().waitFor({ timeout: 15000 });
+    const said = (await alert.first().innerText()).trim();
+    assert.ok(said.length > 0, 'the refusal is told in the row');
+    assert.doesNotMatch(said, /OAuth|ReqId|required scopes|unity-catalog/i, `the row sentence is plain, got: ${said}`);
+    assert.match(said, /^[^.!?]+[.!?]?$/, `one sentence, got: ${said}`);
+    assert.doesNotMatch(await row.innerText(), /OAuth|ReqId|required scopes/i, 'no raw scope text is visible anywhere in the row');
+    const details = row.locator('[data-technical-details]');
+    assert.equal(await details.count(), 1, 'the raw text is kept under Technical details');
+    assert.equal(await details.evaluate((d) => d.open), false, 'Technical details stay collapsed');
+    assert.match(await details.evaluate((d) => d.textContent), /does not have required scopes/, 'the raw scope text is inside Technical details');
+  } finally { await ui.close(); }
+});
