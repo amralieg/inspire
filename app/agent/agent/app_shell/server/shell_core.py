@@ -3574,7 +3574,7 @@ class Shell:
         if counted:
             jobs[("scope", "counts")] = (lambda s=counted[0], p=counted[1]: self.run(ws, who, s, p, 1))
         done, errors = self._parallel(jobs, probe)
-        fixed = self.self_fix(ws, who, page, jobs, done, errors, rebuild)
+        fixed = self.self_fix(ws, who, page, jobs, done, errors, rebuild) if probe is None else {}
         scoped = done.pop(("scope", "runs"), None)
         errors.pop(("scope", "runs"), None)
         counts = done.pop(("scope", "counts"), None)
