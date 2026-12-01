@@ -29,6 +29,7 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
   const key = useMemo(() => JSON.stringify(input), [input]);
   const sessionId = String(draft?.sessionId || PENDING_SESSION);
   const [dragFrom, setDragFrom] = useState(-1);
+  const [showLeft, setShowLeft] = useState(false);
   const [focusId, setFocusId] = useState(''); // the run whose handle keeps focus after a keyboard move
   const stored = draft?.runPlan && draft.runPlan.key === key ? draft.runPlan : null;
   const fresh = useMemo(() => (stored ? null : withPlans(planRuns(input), key, sessionId, new Date().toISOString())), [stored, input, key, sessionId]);
@@ -57,6 +58,7 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
 
   return (
     <section data-wiz-step="runsPlan" className="space-y-4">
+      <h3 className="text-base font-semibold text-text-primary">Runs to start</h3>
       <p className="text-sm text-text-secondary">One run per domain; a large domain splits into subdomain runs. Drag to reorder, then tick the runs to start now. The rest wait on the Runs page.</p>
       <ol className="space-y-2">
         {state.runs.map((r, i) => (
@@ -71,7 +73,7 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
               ) : r.signalText ? <p className="text-text-secondary">Signal: {r.signalText}</p> : null}
               {offerOf(r) && (
                 <p data-merge-offer={offerOf(r).domain} className="text-text-secondary">{offerOf(r).domain} has only {plural(offerOf(r).tableCount, 'table')}.{' '}
-                  <button type="button" className="text-db-red-fg underline underline-offset-2" onClick={() => setDraft({ domains: mergeDomains(input, offerOf(r).domain, offerOf(r).into).domains })}>Merge into {offerOf(r).into}</button>
+                  <button type="button" className="inline-flex min-h-6 items-center text-db-red-fg underline underline-offset-2" onClick={() => setDraft({ domains: mergeDomains(input, offerOf(r).domain, offerOf(r).into).domains })}>Merge into {offerOf(r).into}</button>
                 </p>
               )}
             </div>
@@ -85,10 +87,7 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
               <div className="mt-2">
                 <RunTables rows={rowsOf(r.coreTables)} label={`Search tables in ${runName(r)}`} rowAttr="data-run-table-row" actions={(t) => (
                   <>
-                    <select aria-label={`Move ${t.name} to run`} value="" onChange={(e) => e.target.value && change(moveTable(state, t.name, e.target.value))} className="w-40 max-w-full rounded-lg border border-border bg-surface px-2 py-1 text-xs">
-                      <option value="">Move to run</option>
-                      {state.runs.filter((o) => o.id !== r.id).map((o) => <option key={o.id} value={o.id}>{o.order}. {runName(o)}</option>)}
-                    </select>
+                    {state.runs.filter((o) => o.id !== r.id).map((o) => <button key={o.id} type="button" data-run-chip aria-label={`Move ${t.name} to run ${runName(o)}`} onClick={() => change(moveTable(state, t.name, o.id))} className="rounded-lg border border-border px-2 py-1 text-xs">→ {runName(o)}</button>)}
                     <button type="button" aria-label={`Exclude ${t.name}`} onClick={() => change(moveTable(state, t.name, ''))} className="rounded-lg border border-border px-2 py-1 text-xs">Exclude</button>
                   </>
                 )} />
@@ -99,13 +98,13 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
       </ol>
       {state.leftOut?.length > 0 && (
         <div data-left-out="" className="space-y-2 rounded-xl border border-border bg-surface p-3">
-          <p className="text-sm font-semibold text-text-primary">Left out: {plural(state.leftOut.length, 'table')}</p>
-          <RunTables rows={rowsOf(state.leftOut)} label="Search tables left out" rowAttr="data-left-out-row" actions={(t) => (
-            <select aria-label={`Include ${t.name} in a run`} value="" onChange={(e) => e.target.value && change(moveTable(state, t.name, e.target.value))} className="w-40 max-w-full rounded-lg border border-border bg-surface px-2 py-1 text-xs">
-              <option value="">Include in a run</option>
-              {state.runs.map((o) => <option key={o.id} value={o.id}>{o.order}. {runName(o)}</option>)}
-            </select>
-          )} />
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm font-semibold text-text-primary">Left out: {plural(state.leftOut.length, 'table')}</p>
+            <button type="button" aria-expanded={showLeft} onClick={() => setShowLeft((v) => !v)} className="rounded-lg border border-border px-2 py-1 text-xs">{showLeft ? 'Hide' : 'View'}</button>
+          </div>
+          {showLeft && <RunTables rows={rowsOf(state.leftOut)} label="Search tables left out" rowAttr="data-left-out-row" actions={(t) => (
+            state.runs.map((o) => <button key={o.id} type="button" data-run-chip aria-label={`Include ${t.name} in run ${runName(o)}`} onClick={() => change(moveTable(state, t.name, o.id))} className="rounded-lg border border-border px-2 py-1 text-xs">→ {runName(o)}</button>)
+          )} />}
         </div>
       )}
       {isMatch && state.unmapped.length ? (
