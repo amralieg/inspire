@@ -78,6 +78,8 @@ async function snapshotForLaunch({ host, warehouseId, personToken, appToken, sco
   const [call, body] = volume
     ? [`/api/2.0/fs/files${path}?overwrite=true`, { content: text }]
     : ['/api/2.0/workspace/import', { path: wsPath, format: 'AUTO', overwrite: true, content: Buffer.from(text).toString('base64') }];
+  // Workspace import needs its folder to exist (mkdirs makes the parents too); a volume PUT makes its own.
+  if (!volume) await dbFetch(host, appToken, '/api/2.0/workspace/mkdirs', { method: 'POST', body: JSON.stringify({ path: wsPath.replace(/\/[^/]+$/, '') }) });
   const response = await dbFetch(host, appToken, call, { method: volume ? 'PUT' : 'POST', body: volume ? text : JSON.stringify(body) });
   if (!response.ok) throw Object.assign(new Error(`Inspire could not save the metadata it read as you (HTTP ${response.status})`), { statusCode: 502 });
   return { path: volume ? path : (path.startsWith('/Workspace') ? path : `/Workspace${path}`), snapshot };

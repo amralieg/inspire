@@ -50,14 +50,22 @@ function folderAnswer(model, { method, pathname, searchParams, body, token }, wr
     const p = fsDirectory ? fsPathOf(pathname) : String(asked.path || '');
     if (model.scopeless) return [403, { error_code: 403, message: 'Provided OAuth token does not have required scopes: workspace' }];
     if (!fsDirectory && Object.hasOwn(model.folders, p) && (model.folders[p].type || 'DIRECTORY') === 'DIRECTORY') return [200, {}];
-    if (!writable(parentOf(p), token)) return [403, { error_code: 'PERMISSION_DENIED', message: `no permission to create ${p}` }];
+    // mkdirs makes missing parents, so the nearest folder that exists decides the right.
+    let base = parentOf(p);
+    while (!fsDirectory && base && !Object.hasOwn(model.folders, base)) base = parentOf(base);
+    if (!writable(fsDirectory ? parentOf(p) : base, token)) return [403, { error_code: 'PERMISSION_DENIED', message: `no permission to create ${p}` }];
     model.created.push(p);
     if (!fsDirectory) {
-      const parent = model.folders[parentOf(p)];
+      const parent = model.folders[base];
       const ids = Object.values(model.folders).map((f) => Number(f.id) || 0);
       model.folders[p] = { id: Math.max(900, ...ids) + 1, writers: Array.isArray(parent.writers) ? [...parent.writers] : parent.writers };
     }
     return [fsDirectory ? 201 : 200, {}];
+  }
+  if (pathname === '/api/2.0/workspace/import') { // a file lands only in a folder that exists and the caller may write
+    const p = String(asked.path || '');
+    if (!Object.hasOwn(model.folders, parentOf(p))) return [404, { error_code: 'RESOURCE_DOES_NOT_EXIST', message: `The parent folder of ${p} does not exist` }];
+    return writable(parentOf(p), token) ? [200, {}] : [403, { error_code: 'PERMISSION_DENIED', message: `no permission to write ${p}` }];
   }
   if (pathname === '/api/2.0/workspace/delete' || (fsDirectory && method === 'DELETE')) {
     const p = fsDirectory ? fsPathOf(pathname) : String(asked.path || '');

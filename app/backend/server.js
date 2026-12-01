@@ -2850,7 +2850,7 @@ async function launchDiscover(req, res, { params, notebook_path, cluster_id, pro
     if (model.length) return PM_ERROR.sendFailure(res, 403, MODEL_ACCESS_BLOCK, { permissions: model });
     if (reads.scope) params['01_uc_metadata'] = reads.scope;
     // REQ-593e: the metadata the job works from is read here as the person; no person token (local runs) leaves the job on its own reads.
-    if (personTokenOf(req) && DEFAULT_WAREHOUSE_ID && !ucMetadataParts(params['01_uc_metadata']).path) {
+    if (personTokenOf(req) && DEFAULT_WAREHOUSE_ID && /[^,\s]/.test(String(params['01_uc_metadata'] || '')) && !ucMetadataParts(params['01_uc_metadata']).path) {
       params[MS.INSPIRE_METADATA_SNAPSHOT_PARAM] = (await MS.snapshotForLaunch({
         host: req.dbHost, warehouseId: DEFAULT_WAREHOUSE_ID, personToken: personTokenOf(req), appToken: req.dbToken, executeSql, dbFetch,
         scope: params['01_uc_metadata'], folder: discoverWrites(params, cachedNotebookPath || DEFAULT_NOTEBOOK_PATH).folders[0], session: params['14_session_id'],
