@@ -24,7 +24,8 @@ const probe = (page) => page.evaluate(() => {
     vibe: box(header.querySelector('[data-vibe-features]')),
     uninstall: box(byText(/Uninstall this use case/)),
     start: box(byText(/Start Use Case MVP/)),
-    more: box(byText(/^More/)),
+    // sync home#6 4eea43b8a: the Implement header has no More menu; the last action is the visible Use case details button.
+    more: box(byText(/^Use case details/)),
     value: box(header.querySelector('[data-value-estimate]')),
   };
 });

@@ -22,9 +22,10 @@ test('What to deliver only picks what gets built, Where it lives places the App 
     await shot(page, 'what-to-deliver-1440x900', false);
     assert.equal(await page.getByRole('radio', { name: /^One App per use case/ }).count(), 0, 'placement is not on What to deliver (must-exclude)');
 
+    // sync ea5d53ac2: the What people can do step sits between First run and Where it lives.
     const labels = await stepLabels(page);
     const at = (label) => labels.indexOf(label);
-    assert.ok(at('How to build') === 0 && at('What to deliver') === 1 && at('Where it lives') === at('First run') + 1 && labels.filter((l) => l === 'Where it lives').length === 1 && !labels.includes('Who uses the App and storage') && !labels.includes('App look'),
+    assert.ok(at('How to build') === 0 && at('What to deliver') === 1 && at('What people can do') === at('First run') + 1 && at('Where it lives') === at('What people can do') + 1 && labels.filter((l) => l === 'Where it lives').length === 1 && !labels.includes('Who uses the App and storage') && !labels.includes('App look'),
       `How to build first (REQ-457a), then What to deliver, then Where it lives after First run (the Measure step left the wizard, REQ-453), which holds every App panel (REQ-002): ${labels.join(' | ')}`);
 
     await goToStep(page, 'Where it lives');
