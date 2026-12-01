@@ -129,7 +129,7 @@ export default function DescribeFocus({ tables, onScopes, apiFetch, warehouseId,
   return (
     <div data-describe-focus className="space-y-3">
       <label htmlFor="describe-focus-text" className="block font-bold text-text-primary">Describe the rows to keep</label>
-      <textarea id="describe-focus-text" dir="auto" value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder="For example: only the Starbucks brand, in the UAE"
+      <textarea id="describe-focus-text" dir="auto" value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder="For example: only one brand, in one country"
         className="w-full rounded-lg border border-border bg-surface p-2 text-xs text-text-primary" />
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className={BUTTON} disabled={!text.trim() || status === 'busy' || !tables.length} onClick={find}><Sparkles size={14} aria-hidden />Find filters</button>

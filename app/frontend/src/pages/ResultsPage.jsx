@@ -1432,7 +1432,7 @@ export default function ResultsPage({
               <p className="text-xs text-text-tertiary mt-1.5 max-w-xs mx-auto">
                 Start a discovery to point Inspire at your catalog and find use cases in your data.
               </p>
-              {onStart && <button type="button" onClick={onStart} className="mt-4 inline-flex min-h-6 items-center px-4 py-2 text-sm font-semibold text-white bg-db-red rounded-lg hover:opacity-90 transition-smooth">Start New Discovery</button>}
+              {onStart && <Button onClick={onStart} className="mt-4 min-h-6">Start New Discovery</Button>}
             </div>
           )}
 
