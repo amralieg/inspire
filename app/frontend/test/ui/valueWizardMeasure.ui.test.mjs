@@ -79,6 +79,7 @@ test('3: Edit shows the editor and changes the spec; Keep restores the opening v
   try {
     await button(panel, 'Edit').click();
     await goTo(dialog, 'scope:facts');
+    await dialog.locator('[data-measure-settings] summary').click(); // REQ-608 value#7: the box starts collapsed
     await dialog.locator('[data-measure-edit]').click();
     const editor = dialog.locator('[data-measure-editor]');
     await editor.waitFor();
@@ -99,6 +100,7 @@ test('4: Accept and save sends one PUT with the toggled holdout and the panel mo
   try {
     await button(panel, 'Edit').click();
     await goTo(dialog, 'scope:facts');
+    await dialog.locator('[data-measure-settings] summary').click(); // REQ-608 value#7: the box starts collapsed
     await dialog.locator('[data-measure-edit]').click();
     await dialog.locator('[data-measure-editor]').getByLabel('Hold back').check();
     await goTo(dialog, 'terms');
