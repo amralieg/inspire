@@ -204,3 +204,19 @@ test('T-602-01: the Classify bar shows the server count, done of total, and it m
     assert.ok(polled.includes(String(bodies[0].progress_id)), 'the step polls the progress of that id');
   } finally { await ui.close(); }
 });
+
+// RC11-B2-01: with Let me choose the step lists only what was picked (a table, or a schema or catalog and what is under it), never the whole catalog.
+test('RC11-B2-01: on the choose path Classify shows only the picked tables and counts only them', async () => {
+  const ui = await openUi('wizStep', {}, '&step=tree', { mount: mountOf(RESULT), init: (page) => page.addInitScript(() => { window.__WIZ_DRAFT__ = { dataChoice: 'choose', chosen: ['main.sales.orders'] }; }) });
+  try {
+    const step = ui.page.locator('[data-wiz-step="tree"]');
+    await step.locator('[data-tree-totals]').waitFor({ timeout: 15000 });
+    assert.equal(await node(step, 'solo').count(), 0, 'a catalog with no pick is not listed');
+    await expand(step, 'main');
+    assert.equal(await node(step, 'main.audit').count(), 0, 'a schema with no pick is not listed');
+    await expand(step, 'main.sales');
+    assert.equal(await node(step, 'main.sales.orders').count(), 1);
+    assert.equal(await node(step, 'main.sales.order_copy').count(), 0, 'a table that was not picked is not listed');
+    assert.match((await step.locator('[data-tree-totals]').innerText()).trim(), /^1 in, 0 out/);
+  } finally { await ui.close(); }
+});

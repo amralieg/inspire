@@ -246,7 +246,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const [loadedProfile, setLoadedProfile] = useState(start.profile || null);
 
   // ── Widget params (must match notebook widget names exactly) ──
-  const [params, setParams] = useState(() => ({ ...defaultParams(inspireDatabase), ...(draft ? draft.params : {}) }));
+  const [params, setParams] = useState(() => ({ ...defaultParams(inspireDatabase), ...(wiz ? { '03_discovery_type': DISCOVERY_STANDARD } : {}), ...(draft ? draft.params : {}) }));
 
   // ── Catalog/Schema pickers ──
   const [catalogs, setCatalogs] = useState([]);
