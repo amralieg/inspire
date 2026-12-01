@@ -66,3 +66,23 @@ test('S1w: one fixed dialog; stepper and heading outside the scroll area; same s
     for (const m of [data, tree]) assert.doesNotMatch(m.text, /\bholds\b/i);
   } finally { await ui.close(); }
 });
+
+// REQ-608 S1 chunk 4: home#18 (Next is the one primary button; while disabled, text says what unlocks it). proposal#1 is met on base: DataStep shows counts + View all.
+test('S1w c4: step 1 a helper line says what unlocks the disabled Next', async () => {
+  const ui = await openUi('choose', EMPTY, '', { mount });
+  try {
+    const { page } = ui;
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.locator('[data-start-new]').first().click();
+    const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
+    await dialog.waitFor({ timeout: 15000 });
+    const nextBtn = dialog.getByRole('button', { name: 'Next', exact: true });
+    assert.match(await dialog.locator('[data-wiz-footer-left]').innerText(), /Pick one to continue/);
+    await dialog.locator('[data-wiz-path="discover"]').click();
+    assert.match(await dialog.locator('[data-wiz-footer-left]').innerText(), /business name/i);
+    await dialog.getByPlaceholder(BUSINESS).fill('Example Co');
+    assert.equal(await dialog.locator('[data-wiz-footer-left]').count(), 0, 'no helper once Next is enabled');
+    assert.equal(await nextBtn.isDisabled(), false);
+    assert.equal(await nextBtn.evaluate((b) => getComputedStyle(b).backgroundColor !== getComputedStyle(document.body).backgroundColor), true, 'enabled Next is filled');
+  } finally { await ui.close(); }
+});
