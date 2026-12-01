@@ -66,3 +66,20 @@ test('3: a refused save (folder outside the run) and a bad use case id write no 
     assert.equal(flagWrites(h.made).length, 0);
   } finally { await srv.close(); }
 });
+
+// RC11-C2-01: a save never alters the use case table while its column is already there (an ALTER is a metadata commit on the table a running Discover
+// job writes, which held the save at "Making"). Only a table that lacks the column is altered.
+test('4 (must-fail): a save into a table that already has docs_generated_at runs no ALTER; a table without it gets the column', async () => {
+  const h = harness();
+  h.made.state.useCaseColumns = ['id', 'docs_generated_at'];
+  const srv = await listen(h.made.app);
+  try {
+    const r = await save(srv, { use_case_ids: ['N01-U01'] });
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    assert.equal(h.made.altered.length, 0, `no ALTER, got ${JSON.stringify(h.made.altered)}`);
+    assert.equal(flagWrites(h.made).length, 1);
+    h.made.state.useCaseColumns = ['id'];
+    await save(srv, { use_case_ids: ['N01-U01'] });
+    assert.equal(h.made.altered.length, 1, 'a missing column is added');
+  } finally { await srv.close(); }
+});
