@@ -144,7 +144,7 @@ def test_c_cross_domain_step_issues_no_new_scan(agent_ns, caplog):
     combos = run1.cross_domain_candidates
     assert len(combos) == 1 and set(combos[0]["candidates"]) == {"UC-1", "UC-2"} and "c.s.hub" in combos[0]["tables"]
     assert [u.get("cross_domain") for u in ucs] == [True, True, None]
-    assert "[CROSS-DOMAIN FIRED] 1 combinations from 2 ledger cards" in caplog.text
+    assert "[CROSS-DOMAIN FIRED] 1 combination from 2 ledger cards" in caplog.text
 
 
 def test_c_unplanned_run_has_no_cross_domain_step(agent_ns):
