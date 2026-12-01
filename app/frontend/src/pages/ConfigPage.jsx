@@ -4,7 +4,8 @@ import { responseError } from '../lib/apiClient';
 import { PlainMessage } from '../components/TechnicalDetails';
 import PageHeader from '../components/ui/PageHeader';
 import Button from '../components/ui/Button';
-import { consultantPrefs, setConsultantPrefs, CONSULTANT_DEFAULTS, CONSULTANT_COPY } from '../lib/consultantSaved';
+import { consultantPrefs, setConsultantPrefs, CONSULTANT_COPY } from '../lib/consultantSaved';
+import { ConsultantHours } from '../components/ConsultantHours';
 import {
   Settings,
   Key,
@@ -32,8 +33,8 @@ export default function ConfigPage({ settings, update, onConfigured }) {
   const [publishStatus, setPublishStatus] = useState(null); // null | 'loading' | 'done' | 'error'
   const [publishMessage, setPublishMessage] = useState('');
   const [dbcInfo, setDbcInfo] = useState(null);
-  const [consultant, setConsultant] = useState(() => ({ enabled: consultantPrefs().enabled, rate: consultantPrefs().overrides.rate_per_hour || CONSULTANT_DEFAULTS.rate_per_hour }));
-  const saveConsultant = (next) => { setConsultant(next); setConsultantPrefs({ enabled: next.enabled, rate: next.rate }); };
+  const [consultantOn, setConsultantOn] = useState(() => consultantPrefs().enabled);
+  const saveConsultantOn = (enabled) => { setConsultantOn(enabled); setConsultantPrefs({ enabled }); };
 
   const apiFetch = useCallback(
     async (url, opts = {}) => {
@@ -354,16 +355,11 @@ export default function ConfigPage({ settings, update, onConfigured }) {
         {/* REQ-594k (530 W6): the consultant-cost figure shown with each run */}
         <section className="bg-surface border border-border rounded-lg px-5 py-4">
           <label className="flex items-center gap-2 text-sm font-semibold text-text-primary">
-            <input type="checkbox" data-setting="inspire_value_enabled" checked={consultant.enabled} onChange={(e) => saveConsultant({ ...consultant, enabled: e.target.checked })} />
+            <input type="checkbox" data-setting="inspire_value_enabled" checked={consultantOn} onChange={(e) => saveConsultantOn(e.target.checked)} />
             Show consultant cost saved
           </label>
-          <label className="mt-2 flex items-center gap-2 text-xs text-text-secondary">
-            Hourly rate
-            <input type="number" min="1" data-setting="consultant_rate" value={consultant.rate} onChange={(e) => saveConsultant({ ...consultant, rate: e.target.value })}
-              className="w-24 rounded-md border border-border bg-surface px-2 py-1 text-sm text-text-primary" />
-            {CONSULTANT_DEFAULTS.currency}
-          </label>
-          <p className="mt-1 text-caption text-text-secondary">{CONSULTANT_COPY}</p>
+          <p className="mt-1 mb-3 text-caption text-text-secondary">{CONSULTANT_COPY}</p>
+          <ConsultantHours />
         </section>
         </div>
 

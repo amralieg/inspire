@@ -55,15 +55,17 @@ const probe = (page) => page.evaluate(({ boxes, disclaimers }) => {
   return { n: disc.length, discTop: disc.length ? disc[0].getBoundingClientRect().top + window.scrollY : null, firstTop, nValues: values.length, red, dots, amounts };
 }, { boxes: BOXES, disclaimers: DISCLAIMERS });
 
-async function check(ui, label, { needDots = false } = {}) {
+async function check(ui, label, { needDots = false, why = false } = {}) {
   const { page } = ui;
   for (const dark of [false, true]) {
     await setDark(page, dark);
+    // REQ-609: the Review header carries the disclaimer in its value card; Why? opens the one full text.
+    if (why) { const b = page.getByRole('button', { name: 'Why?' }); if (await b.getAttribute('aria-expanded') === 'false') await b.click(); }
     const p = await probe(page);
     const at = `${label} (dark=${dark})`;
     assert.ok(p.nValues > 0, `${at}: the page shows a value`);
     assert.equal(p.n, 1, `${at}: exactly one disclaimer node, found ${p.n}`);
-    assert.ok(p.discTop < p.firstTop, `${at}: the disclaimer top ${p.discTop} is above the first value ${p.firstTop}`);
+    if (!why) assert.ok(p.discTop < p.firstTop, `${at}: the disclaimer top ${p.discTop} is above the first value ${p.firstTop}`);
     assert.deepEqual(p.red, [], `${at}: no value box or ancestor has a red fill`);
     if (needDots) assert.ok(p.dots.length > 0, `${at}: a status dot is shown`);
     for (const d of p.dots) assert.ok(contrast(d.dot, d.bg) >= 3, `${at}: dot ${d.dot} on ${d.bg} is ${contrast(d.dot, d.bg).toFixed(2)}:1, needs 3:1`);
@@ -86,10 +88,10 @@ test('REQ-576 b: Results, use cases view and Overview story, one disclaimer at t
     const { page } = ui;
     await page.locator('[data-run-header-value] [data-run-value-box]').waitFor({ timeout: 20000 });
     await page.getByRole('region', { name: 'Use case list' }).locator('[data-value-box]').first().waitFor({ timeout: 20000 });
-    await check(ui, 'results use cases', { needDots: true });
+    await check(ui, 'results use cases', { needDots: true, why: true });
     await toView(page, 'Overview');
     await page.locator('[data-value-total]').first().waitFor({ timeout: 20000 });
-    await check(ui, 'results overview', { needDots: true });
+    await check(ui, 'results overview', { needDots: true, why: true });
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });

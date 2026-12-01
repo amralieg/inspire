@@ -69,17 +69,17 @@ test('REQ-609 edit: hours per use case/MVP/doc and the rate are editable; Save p
   const c = card(page, 'Consultant cost saved');
   await page.getByRole('button', { name: /See and edit the hours/ }).click();
   for (const l of ['Use cases written', 'MVPs built', 'Documents written']) assert.ok(await c.getByText(l, { exact: true }).isVisible(), l);
-  await c.getByLabel('Hours for each use case written').fill('10');
-  await c.getByLabel('Hours for each document written').fill('20');
+  await c.getByLabel('Hours for each use cases written').fill('10');
+  await c.getByLabel('Hours for each documents written').fill('20');
   assert.match(await c.innerText(), /340 hours/); // 32 x 10 + 0 x 80 + 1 x 20
   await c.getByRole('button', { name: 'Save for all runs' }).click();
   const saved = await page.evaluate(() => JSON.stringify(Object.entries(localStorage)));
   assert.match(saved, /10/); assert.match(saved, /20/);
   await page.evaluate(() => window.showSettings());
-  assert.equal(await page.getByLabel('Hours for each use case written').inputValue(), '10');
-  assert.equal(await page.getByLabel('Hours for each document written').inputValue(), '20');
+  assert.equal(await page.getByLabel('Hours for each use cases written').inputValue(), '10');
+  assert.equal(await page.getByLabel('Hours for each documents written').inputValue(), '20');
   await page.getByRole('button', { name: 'Reset to typical' }).click();
-  assert.equal(await page.getByLabel('Hours for each use case written').inputValue(), '6');
+  assert.equal(await page.getByLabel('Hours for each use cases written').inputValue(), '6');
   await page.close();
 });
 
