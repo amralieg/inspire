@@ -102,7 +102,8 @@ test('REQ-577 5 / REQ-578: the Data step holds the find or choose segmented choi
     await data.getByRole('checkbox', { name: 'main', exact: true }).waitFor({ timeout: 15000 });
     assert.equal((await data.locator('[data-production-advice]').innerText()).trim(), PRODUCTION_CATALOG_ADVICE, 'RC11-B3-02: the advice shows on the choose picker before anything is ticked');
     await data.getByRole('checkbox', { name: 'dev_sandbox', exact: true }).check();
-    assert.equal(await data.locator('[data-production-advice]').count(), 1, 'one copy of the advice, still one after a dev pick');
+    await data.getByRole('button', { name: 'Why?' }).click(); // REQ-606 T-606-12: with a dev warning the one copy of the advice waits behind Why?
+    assert.equal(await data.locator('[data-production-advice]').count(), 1, 'one copy of the advice after a dev pick');
     assert.equal(await data.locator('[data-wiz-step="find"]').count(), 0);
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
