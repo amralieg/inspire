@@ -173,3 +173,28 @@ test('G5 several matches ask first with Inspire picks ticked; nothing is read un
     await page.getByRole('searchbox', { name: 'Search column names' }).waitFor({ timeout: 15000 });
   } finally { await ui.close(); }
 });
+
+test('G7 "Edit by hand" opens the by-hand card with the same filter filled in; switching cards keeps the Describe proposals', async () => {
+  const ui = await openUi('launch', STATE);
+  const { page, made } = ui;
+  try {
+    await describeWith(page, { filters: [COSTA], label: '', tables: ['main.s.orders'] });
+    await page.locator('[data-focus-filter="main.s.orders"]').waitFor({ timeout: 15000 });
+    await idle(page);
+    // proposals survive a card switch (DescribeFocus unmounts)
+    await page.locator('[data-option-card="all"]').click();
+    await page.locator('[data-option-card="describe"]').click();
+    await page.locator('[data-focus-filter="main.s.orders"]').waitFor({ timeout: 5000 });
+    assert.equal(await page.getByRole('textbox', { name: 'Describe the rows to keep' }).inputValue(), 'only Costa');
+    await idle(page);
+    await page.getByRole('button', { name: 'Edit by hand' }).click();
+    await page.locator('[data-option-card="hand"][aria-checked="true"]').waitFor({ timeout: 15000 });
+    await page.getByRole('searchbox', { name: 'Search column names' }).waitFor({ timeout: 15000 });
+    assert.match(await page.locator('[data-data-management]').innerText(), /brand_name[\s\S]*Costa/, 'the same filter is filled in');
+    await idle(page);
+    await page.getByRole('button', { name: 'Get Started' }).click();
+    await page.locator('[data-launch-run-unsaved]').click();
+    await until(() => made.launches.length === 1, 'sent');
+    assert.deepEqual(JSON.parse(made.launches[0].params['17_table_scope'])['main.s.orders'].rows, [{ column: 'brand_name', op: '=', values: ['Costa'] }]);
+  } finally { await ui.close(); }
+});
