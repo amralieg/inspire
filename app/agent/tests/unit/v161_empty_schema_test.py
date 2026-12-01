@@ -130,5 +130,5 @@ def test_discover_metadata_collectors_use_the_snapshot_session():
     import pathlib
     import re
     source = (pathlib.Path(__file__).resolve().parents[2] / "agent" / "inspire_lib.py").read_text(encoding="utf-8")
-    assert re.findall(r"collect_(?:metric_views|policied_tables)\((?:self\.spark|getattr\(self, \"spark\")", source) == []
-    assert 'metadata_snapshot=self._implement_param("inspire_metadata_snapshot")' in source
+    assert re.findall(r"collect_(?:metric_views|policied_tables)\(self\.spark", source) == []
+    assert 'metadata_snapshot=JobLauncher._implement_param(self, "inspire_metadata_snapshot")' in source

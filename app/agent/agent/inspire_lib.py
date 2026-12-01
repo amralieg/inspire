@@ -7230,6 +7230,38 @@ def _metadata_rows(spark_session, query, args=None, logger=None, context="metada
     return _with_metadata_retries(spark_session, lambda: spark_session.sql(query).collect(), logger, context)
 
 
+# REQ-593e: the tables a run may read rows from, set once a metadata snapshot is loaded (None = no snapshot, no limit).
+INSPIRE_SNAPSHOT_TABLES = None
+
+
+class SnapshotSpark:
+    """The App read the run's metadata as the person (information_schema views, one snapshot file). Metadata SQL is answered from that
+    snapshot through temp views; SHOW and DESCRIBE, and any view the snapshot lacks, are refused so the job's own identity never lists a table."""
+    _VIEW = re.compile(r"(`[^`]+`|\w+)\s*\.\s*`?information_schema`?\s*\.\s*`?(\w+)`?", re.I)
+
+    def __init__(self, spark, snapshot):
+        self._spark, self._names = spark, {}
+        for index, (catalog, views) in enumerate(sorted((snapshot.get("catalogs") or {}).items())):
+            for view, body in views.items():
+                name = f"_inspire_snap_{index}_{view}"
+                ddl = ", ".join(f"`{column}` {kind}" for column, kind in body["columns"])
+                spark.createDataFrame([tuple(row) for row in body["rows"]], ddl).createOrReplaceTempView(name)
+                self._names[(catalog.lower(), view.lower())] = name
+
+    def sql(self, query, *args, **kwargs):
+        if re.match(r"\s*(SHOW|DESCRIBE|DESC)\b", query, re.I):
+            raise RuntimeError("not read: the metadata snapshot lists what this run may see")
+        def swap(match):
+            key = (match.group(1).strip("`").lower(), match.group(2).lower())
+            if key not in self._names:
+                raise RuntimeError(f"{key[0]}.information_schema.{key[1]} is not in the metadata snapshot")
+            return self._names[key]
+        return self._spark.sql(self._VIEW.sub(swap, query), *args, **kwargs)
+
+    def __getattr__(self, name):
+        return getattr(self._spark, name)
+
+
 def profile_column_parts(profile, name_of=None):
     """REQ-373: the evidence sentences one profile's columns read as. name_of names a column in the sentence (default: the column
     itself); a joined dataset passes a table-qualified name. Shared by the per-table lines and the joined-dataset line."""
@@ -8227,6 +8259,10 @@ class DeepEvidence:
         held = [t for t in (table if isinstance(table, (list, tuple)) else [table]) if self.is_policied(t)]
         if held:
             raise DeepEvidencePolicied(f"{held[0]} has a row filter or column mask, so Discover reads its metadata only")
+        outside = [t for t in (table if isinstance(table, (list, tuple)) else [table]) if INSPIRE_SNAPSHOT_TABLES is not None
+                   and str(t).count(".") == 2 and str(t).replace("`", "").lower() not in INSPIRE_SNAPSHOT_TABLES]
+        if outside:
+            raise DeepEvidencePolicied(f"{outside[0]} is not a table this run may read: the person cannot see it, or the App cannot read it")
         assert_scoped_reads(sql, f"{kind} on {table}", scopes)
         left = self.budget_left(budget)
         if left <= 0:
@@ -9795,11 +9831,15 @@ class DataLoader:
     # === MODIFIED: Added tables parameter + memory optimization features ===
     def __init__(self, catalogs: str, schemas: str, tables: str, logger: logging.Logger,
                  enable_two_pass=True, enable_column_sampling=True, streaming_batch_size=1000,
-                 max_parallelism=10, schema_timeout_seconds=900):
+                 max_parallelism=10, schema_timeout_seconds=900, metadata_snapshot=""):
         self.spark = SparkSession.builder.getOrCreate()
+        self.needs_access = []
+        self._snapshot = None
         self.max_parallelism = max_parallelism  # For parallel schema discovery and column loading
         self.schema_timeout_seconds = schema_timeout_seconds  # Timeout per schema query (15 minutes)
         self.logger = logger
+        if metadata_snapshot:
+            self._use_metadata_snapshot(metadata_snapshot)
         self.foreign_key_graph = defaultdict(list)
         self._metadata_lock = threading.RLock()
         self._table_columns = {}
@@ -9969,6 +10009,29 @@ class DataLoader:
         self.current_table_idx = 0   # Current position in all_table_tuples (single-pass mode)
         self._tables_initialized = False
         self._size_analysis_complete = False
+
+    def _use_metadata_snapshot(self, path):
+        """REQ-593e: metadata comes from the snapshot the App read as the person. A table in it that the App's principal cannot read is listed in
+        needs_access (its metadata stays, its rows are never read); the rest are the only tables a data read may touch."""
+        global INSPIRE_SNAPSHOT_TABLES
+        with open(path, encoding="utf-8") as handle:
+            snapshot = json.load(handle)
+        self.spark, self._snapshot = SnapshotSpark(self.spark, snapshot), snapshot
+        names = sorted({f"{row[0]}.{row[1]}.{row[2]}".lower() for views in snapshot["catalogs"].values()
+                        for row in (views.get("tables") or {}).get("rows", [])})
+        def snapshot_readable(name):
+            try:
+                self.spark.sql(f"SELECT 1 FROM {inspire_quote_qualified_name(name)} LIMIT 0").collect()
+                return True
+            except SparkWorkCancelled:
+                raise
+            except Exception:
+                return False
+        with _SafeExecutorContext(max_workers=min(max(len(names), 1), METADATA_PARALLELISM), thread_name_prefix="snap_read", logger=self.logger, name="SnapshotReadable") as ctx:
+            checked = [future.result() for future in [ctx.submit(snapshot_readable, name) for name in names]]
+        self.needs_access = [name for name, ok in zip(names, checked) if not ok]
+        INSPIRE_SNAPSHOT_TABLES = frozenset(name for name, ok in zip(names, checked) if ok)
+        self.logger.info(f"Metadata snapshot: {len(names)} tables, {len(self.needs_access)} need access for the App's principal")
 
     def _check_catalog_capability(self, catalog_name: str) -> bool:
         try:
@@ -10315,6 +10378,33 @@ class DataLoader:
                 self._load_tags(cat, sch, chunk)
         return loaded
 
+    def _snapshot_constraint_rows(self, cat, sch, names):
+        """REQ-593e: the primary- and foreign-key rows the SQL path joins in information_schema, joined here from the person's snapshot."""
+        def view(name):
+            body = next((v[name] for c, v in self._snapshot["catalogs"].items() if c.lower() == cat.lower() and name in v), None) or {"columns": [], "rows": []}
+            return [types.SimpleNamespace(**dict(zip([c[0] for c in body["columns"]], row))) for row in body["rows"]]
+        cid = lambda r: (r.constraint_catalog, r.constraint_schema, r.constraint_name)
+        kcus, rcs = view("key_column_usage"), {cid(r): r for r in view("referential_constraints")}
+        tcs = [r for r in view("table_constraints") if str(r.table_schema).lower() == sch.lower() and str(r.table_name).lower() in names]
+        pk, fk = [], []
+        for tc in tcs:
+            for k in sorted((k for k in kcus if cid(k) == cid(tc)), key=lambda k: k.ordinal_position):
+                if tc.constraint_type == "PRIMARY KEY":
+                    pk.append(types.SimpleNamespace(table_catalog=tc.table_catalog, table_schema=tc.table_schema, table_name=tc.table_name,
+                                                    column_name=k.column_name, ordinal_position=k.ordinal_position))
+                elif tc.constraint_type == "FOREIGN KEY" and cid(tc) in rcs:
+                    rc = rcs[cid(tc)]
+                    position = k.position_in_unique_constraint if k.position_in_unique_constraint is not None else k.ordinal_position
+                    ref = next((r for r in kcus if (r.constraint_catalog, r.constraint_schema, r.constraint_name) == (
+                        rc.unique_constraint_catalog, rc.unique_constraint_schema, rc.unique_constraint_name) and r.ordinal_position == position), None)
+                    fk.append(types.SimpleNamespace(
+                        table_catalog=k.table_catalog, table_schema=k.table_schema, table_name=k.table_name, column_name=k.column_name,
+                        ordinal_position=k.ordinal_position, constraint_name=tc.constraint_name, ref_constraint_catalog=rc.unique_constraint_catalog,
+                        ref_constraint_schema=rc.unique_constraint_schema, ref_constraint_name=rc.unique_constraint_name, ref_position=position,
+                        referenced_table_catalog=getattr(ref, "table_catalog", None), referenced_table_schema=getattr(ref, "table_schema", None),
+                        referenced_table_name=getattr(ref, "table_name", None), referenced_column_name=getattr(ref, "column_name", None)))
+        return pk, fk
+
     def _load_constraints(self, catalog, schema, tables):
         cat = inspire_normalize_identifier(str(catalog or ""))
         sch = inspire_normalize_identifier(str(schema or ""))
@@ -10328,7 +10418,8 @@ class DataLoader:
         in_sql, params = _sql_in_list_params(names, "t")
         params["schema"] = sch.lower()
         try:
-            pk_rows = _metadata_rows(
+            pk_rows, fk_rows = self._snapshot_constraint_rows(cat, sch, names) if self._snapshot else (None, None)
+            pk_rows = pk_rows if pk_rows is not None else _metadata_rows(
                 self.spark,
                 f"SELECT tc.table_catalog AS table_catalog, tc.table_schema AS table_schema, tc.table_name AS table_name, "
                 f"kcu.column_name AS column_name, kcu.ordinal_position AS ordinal_position "
@@ -10339,9 +10430,8 @@ class DataLoader:
                 f"WHERE tc.table_schema = :schema AND tc.table_name IN ({in_sql}) AND tc.constraint_type = 'PRIMARY KEY' "
                 f"ORDER BY tc.table_name, kcu.ordinal_position",
                 args=params, logger=self.logger, context=f"primary keys {cat}.{sch}")
-            fk_rows = None
             last_error = None
-            for ref_position in ("COALESCE(kcu.position_in_unique_constraint, kcu.ordinal_position)", "kcu.ordinal_position"):
+            for ref_position in ("COALESCE(kcu.position_in_unique_constraint, kcu.ordinal_position)", "kcu.ordinal_position") if fk_rows is None else ():
                 try:
                     fk_rows = _metadata_rows(
                         self.spark,
@@ -39286,7 +39376,8 @@ class DatabricksInspire:
                         enable_column_sampling=True,    # Sample wide tables
                         streaming_batch_size=1000,      # Stream in chunks of 1000 tables
                         max_parallelism=self.scan_parallelism,
-                        schema_timeout_seconds=900      # 15 min timeout per schema
+                        schema_timeout_seconds=900,     # 15 min timeout per schema
+                        metadata_snapshot=JobLauncher._implement_param(self, "inspire_metadata_snapshot"),  # REQ-593e: metadata the App read as the person
                     )
                     self.data_loader.set_person_relationships(parse_person_relationships(kwargs.get("table_relationships", "")), parse_person_removed_relationships(kwargs.get("table_relationships", "")))
 
@@ -39952,6 +40043,9 @@ class DatabricksInspire:
             if getattr(self, "run_plan_end_reason", ""):
                 results["run_end_reason"] = self.run_plan_end_reason
             results["metadata_unavailable"] = metadata_report
+            needs_access = list(getattr(getattr(self, "data_loader", None), "needs_access", None) or [])
+            if needs_access:
+                results["needs_access"] = needs_access  # REQ-593e: tables the person sees and the App's principal cannot read; Request Access
             results["llm_endpoint_health"] = endpoint_health
             gate_drops = self._quality_gate_drop_list(results)
             if gate_drops:
@@ -41227,12 +41321,13 @@ class DatabricksInspire:
                     "data_access": {"discovery_type": discovery_type, "tables_read": [], "tables_read_count": 0,
                                     "statements": 0, "rows_sent_to_ai": 0,
                                     "aggregates_sent_to_ai": discovery_ai_sees_aggregates(discovery_type)}}
+        metadata_spark = getattr(getattr(self, "data_loader", None), "spark", None) or self.spark  # REQ-593e: the person's snapshot when one is loaded
         try:
-            evidence["metric_views"] = collect_metric_views(self.spark, {(c, s) for c, s, _t in tables}, self.logger)
+            evidence["metric_views"] = collect_metric_views(metadata_spark, {(c, s) for c, s, _t in tables}, self.logger)
         except Exception as error:
             self.logger.warning(f"Metric views unavailable: {redact_error(error, max_chars=200)}")
         try:
-            evidence["policied"] = collect_policied_tables(self.spark, {(c, s) for c, s, _t in tables}, self.logger)
+            evidence["policied"] = collect_policied_tables(metadata_spark, {(c, s) for c, s, _t in tables}, self.logger)
         except Exception as error:
             self.logger.warning(f"Policied tables unavailable: {redact_error(error, max_chars=200)}")
         evidence["usage"] = collect_usage_signals(self.spark, fqns, self.logger, days=rt["usage_signal_days"])

@@ -45,7 +45,8 @@ const INSPIRE_NOTEBOOK_WIDGET_KEYS = [
 const IMPLEMENT_RUN_ID_PARAM = 'inspire_implement_run_id';
 const IMPLEMENT_INSPIRE_CLIENT_PARAM = 'inspire_app_client_id';
 // REQ-113: '1' tells the notebook the job runs as the signed-in person, so it grants the App's principal nothing.
-const INSPIRE_JOB_ONLY_PARAM_KEYS = [IMPLEMENT_RUN_ID_PARAM, IMPLEMENT_INSPIRE_CLIENT_PARAM];
+// REQ-593e: the path of the metadata snapshot the App read as the person (lib/metadataSnapshot.js).
+const INSPIRE_JOB_ONLY_PARAM_KEYS = [IMPLEMENT_RUN_ID_PARAM, IMPLEMENT_INSPIRE_CLIENT_PARAM, 'inspire_metadata_snapshot'];
 const INSPIRE_ASSETS_PARAM = 'inspire_assets_path';
 const INSPIRE_TEST_TAG = 'dbx_inspire_ai_test';
 
