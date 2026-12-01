@@ -53,7 +53,7 @@ const HOSTED_DECISION_VERSION = 1;
 const HOSTED_DECISION_TIMEOUT_MS = 120 * 1000;
 const HOSTED_DECISION_MAX_BYTES = 8 * 1024 * 1024;
 const HOSTED_DECISION_TEXT = { stopped: 'Inspire stopped recording the decision', step: 'the decision step', purpose: 'to record the decision' };
-const HOSTED_DECISION_REBUILD = 'build the use case again with Vibe/Add/Remove Features on Inspire\'s Build page so its page carries the current App shell';
+const HOSTED_DECISION_REBUILD = 'build the use case again with Add or change features on Inspire\'s Build page so its page carries the current App shell';
 const HOSTED_TMP_ROOT = path.join(os.tmpdir(), 'inspire_hosted');
 const HOSTED_LISTENING_RE = /Uvicorn running on https?:\/\/127\.0\.0\.1:(\d+)/;
 const HOSTED_SECRET_PATTERNS = [/\b[A-Za-z0-9+/_-]{40,}={0,2}/g];

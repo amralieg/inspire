@@ -21,7 +21,7 @@ export { allowedRule, allowedText, widgetProblems, widgetSetProblems, widgetValu
 export const START_MVP_LABEL = 'Start Use Case MVP with Genie';
 // REQ-273: an MVP whose publish failed (or is not published) opens the wizard again with its last choices, without uninstalling.
 export const CHANGE_CHOICES_LABEL = 'Change choices and build again';
-export const VIBE_FEATURES_LABEL = 'Vibe/Add/Remove Features';
+export const VIBE_FEATURES_LABEL = 'Add or change features';
 export const OPEN_ALL_SETTINGS = 'Open all settings';
 
 export const MVP_MODE_LABEL = 'Inspire builds the MVP';
@@ -2854,7 +2854,7 @@ export function stoppedChoices({ notebookUrl = '' } = {}) {
   ];
 }
 
-export const DATA_STOP_HINT = 'Trying again stops on the same data. Change the ask in Vibe/Add/Remove Features, or the tables and columns in all settings, then rebuild.';
+export const DATA_STOP_HINT = 'Trying again stops on the same data. Change the ask in Add or change features, or the tables and columns in all settings, then rebuild.';
 
 export function dataStopped(latest) {
   const message = String(latest?.status_message || '').trim();

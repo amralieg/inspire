@@ -15,7 +15,7 @@ test('a build whose run is not reliable is never shown as ready, and says why an
     assert.doesNotMatch(state.label, /ready/i);
     const said = W.statusReason(row(status, { reason: REASON, spec_version: 3 }));
     assert.equal(said, `The latest run's results are not reliable yet: ${REASON}. The App is not published until a run passes. `
-      + 'Next step: change the data or the method so the run passes what it missed, then build again with Vibe/Add/Remove Features.');
+      + 'Next step: change the data or the method so the run passes what it missed, then build again with Add or change features.');
   }
   const groups = W.implementGroups([{ id: 'N01-U01', Name: 'x' }], [row('ready_with_warnings', { reason: REASON, spec_version: 3 })], null);
   assert.equal(groups.find((g) => g.id === 'attention').items.length, 1, 'it sits under Needs attention, not Ready');
@@ -26,7 +26,7 @@ test('a first build whose run is not reliable says the App is published with the
   const W = await lib('implementWizard.js');
   const said = W.statusReason(row('ready_with_warnings', { reason: REASON, spec_version: 3, app: W.UNTRUSTED_APP_PUBLISHED, monitor: true }));
   assert.equal(said, `The latest run's results are not reliable yet: ${REASON}. The App is published with a Results not trusted yet banner `
-    + 'and every row in Monitor until a run passes. Next step: change the data or the method so the run passes what it missed, then build again with Vibe/Add/Remove Features.');
+    + 'and every row in Monitor until a run passes. Next step: change the data or the method so the run passes what it missed, then build again with Add or change features.');
   assert.doesNotMatch(said, /not published/);
   const stopped = W.statusReason(row('ready_with_warnings', { reason: REASON, spec_version: 3, app: W.UNTRUSTED_APP_PUBLISHED }));
   assert.match(stopped, /The App is published with a Results not trusted yet banner until a run passes/);

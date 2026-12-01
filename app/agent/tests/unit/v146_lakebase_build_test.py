@@ -23,7 +23,7 @@ APPS_POSTGRES_ENV = {"PGAPPNAME", "PGDATABASE", "PGHOST", "PGPORT", "PGSSLMODE",
 CHOICE_ERROR = ("choose where the App reads its data: 'lakebase' (its pages load instantly) or 'delta' (Delta tables, its pages take a "
                 "few seconds to load), not {}")
 FALLBACK = (f"{APP_LABEL}: it reads Delta tables, so its pages take a few seconds to load, because Inspire could not set up Lakebase: {{}}. Build the "
-            "App again with Vibe/Add/Remove Features on the Build page, to switch it to Lakebase")
+            "App again with Add or change features on the Build page, to switch it to Lakebase")
 SP_NOTE = (f"{APP_LABEL}: it reads Delta tables, not Lakebase, because each viewer signs in as themselves and Lakebase does not carry Unity "
            "Catalog row filters, column masks or grants to each viewer")
 
@@ -376,7 +376,7 @@ def test_a_job_that_cannot_take_the_sync_task_and_a_copy_that_cannot_be_removed_
     inst, fields, _calls = _after(agent_ns, held=old, answers=[RuntimeError("PERMISSION_DENIED: job 77"),
                                                                 RuntimeError("TEMPORARILY_UNAVAILABLE: busy")])
     assert fields["_warnings"] == [f"{APP_LABEL}: Lakebase copies the result only when someone saves a change in the App, because Inspire could "
-                                   "not add the Lakebase sync to job 77: PERMISSION_DENIED: job 77. Build the App again with Vibe/Add/Remove Features on the Build page to add it"]
+                                   "not add the Lakebase sync to job 77: PERMISSION_DENIED: job 77. Build the App again with Add or change features on the Build page to add it"]
     assert any("the Lakebase copy churn_desk.old_t, which the App no longer reads, could not be removed: TEMPORARILY_UNAVAILABLE"
                in w for w in _lines(inst, "WARNING"))
 
@@ -1254,7 +1254,7 @@ def test_a_caller_who_is_not_the_owner_gets_the_exact_grant_the_owner_runs(agent
     warning = out["warnings"][0]
     assert warning.startswith(PERMISSION_HEAD) and "the identity Inspire runs as" in warning
     # REQ-260: the GRANT moves to Permission Required; the sentence stays plain and names no statement or identity.
-    assert warning.endswith(". Ask the Lakebase project owner to grant the access listed under Permission Required, then build the App again with Vibe/Add/Remove Features on the Build page to switch it to Lakebase")
+    assert warning.endswith(". Ask the Lakebase project owner to grant the access listed under Permission Required, then build the App again with Add or change features on the Build page to switch it to Lakebase")
     assert refusal.statement not in warning and LAKEBASE_CALLER not in warning
     assert refusal.statement.startswith("GRANT ") and refusal.statement.endswith(f'TO "{LAKEBASE_CALLER}"')
     entry = out["permissions"][0]
@@ -1271,7 +1271,7 @@ def test_the_grant_for_a_schema_or_table_names_that_object_not_the_database(agen
     _inst, out, _seen, _reader, _pg = _app_lakebase(agent_ns, tmp_path, checks=(["permission denied for schema churn_desk"],),
                                                     builder=LAKEBASE_CALLER)
     assert out["permissions"][0]["statements"] == [f'GRANT ALL PRIVILEGES ON SCHEMA churn_desk TO "{LAKEBASE_CALLER}"']
-    assert out["warnings"][0].endswith(". Ask the Lakebase project owner to grant the access listed under Permission Required, then build the App again with Vibe/Add/Remove Features on the Build page to switch it to Lakebase")
+    assert out["warnings"][0].endswith(". Ask the Lakebase project owner to grant the access listed under Permission Required, then build the App again with Add or change features on the Build page to switch it to Lakebase")
 
 
 def test_a_failure_that_is_not_a_postgres_refusal_gets_the_rebuild_sentence_and_no_grant(agent_ns, tmp_path):
@@ -1287,5 +1287,5 @@ def test_a_caller_with_no_identity_gets_the_rebuild_sentence_and_no_grant_to_run
     assert out["kind"] == "delta" and "permissions" not in out
     warning = out["warnings"][0]
     assert warning.startswith(PERMISSION_HEAD) and "<identity>" not in warning
-    assert warning.endswith("can grant. Build the App again with Vibe/Add/Remove Features on the Build page, to switch it to Lakebase")
+    assert warning.endswith("can grant. Build the App again with Add or change features on the Build page, to switch it to Lakebase")
     assert "Ask the Lakebase project owner" not in warning

@@ -159,7 +159,7 @@ function UseCaseCardBody({
                 <span
                   data-kind-chip={kind.id}
                   data-kind-family={kind.family}
-                  className="text-caption px-2 py-0.5 rounded-full border font-semibold leading-none text-text-primary border-border"
+                  className="max-w-full truncate text-caption px-2 py-0.5 rounded-full border font-semibold leading-none text-text-primary border-border"
                   style={kindChipStyle(kind.color)}
                   title={`${kind.familyLabel}: ${kind.question}`}
                 >
@@ -179,7 +179,8 @@ function UseCaseCardBody({
                 <span
                   data-technique-chip={technique}
                   dir="auto"
-                  className="text-caption px-2 py-0.5 rounded-full border leading-none text-text-secondary border-border"
+                  title={technique}
+                  className="max-w-full truncate text-caption px-2 py-0.5 rounded-full border leading-none text-text-secondary border-border"
                   style={kindChipStyle(kind.color)}
                 >
                   {technique}

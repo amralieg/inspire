@@ -92,7 +92,7 @@ def test_the_fallback_asks_the_owner_to_run_the_statement_then_build_again(agent
     text = agent_ns["implement_lakebase_fallback"](str(refusal), refusal.statement)
     assert text.startswith(f"{APP_LABEL}: it reads Delta tables, so its pages take a few seconds to load, because Inspire could not set up Lakebase: ")
     # REQ-260: the GRANT is listed under Permission Required, not in the person-facing sentence.
-    assert text.endswith(". Ask the Lakebase project owner to grant the access listed under Permission Required, then build the App again with Vibe/Add/Remove Features on the Build page to switch it to Lakebase")
+    assert text.endswith(". Ask the Lakebase project owner to grant the access listed under Permission Required, then build the App again with Add or change features on the Build page to switch it to Lakebase")
     assert refusal.statement not in text
     assert "build the App again" in text and "Build the App again" not in text
 
@@ -218,4 +218,4 @@ def test_the_reason_for_a_refusal_with_no_identity_asks_the_owner_to_run_nothing
     obj._implement_builder = lambda: ""
     reason = obj._implement_lakebase_reason(RuntimeError(DENIED), "x")
     assert reason.startswith("the identity Inspire runs as cannot create objects in the database databricks_postgres")
-    assert "ask the Lakebase project owner" not in reason and reason.endswith("build the App again with Vibe/Add/Remove Features on the Build page")
+    assert "ask the Lakebase project owner" not in reason and reason.endswith("build the App again with Add or change features on the Build page")

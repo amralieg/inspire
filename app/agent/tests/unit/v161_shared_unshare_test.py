@@ -151,7 +151,7 @@ def test_the_app_service_principal_loses_its_lakebase_reads_of_a_departed_pages_
     # REQ-260 / D-NAMES (288d9e21e): the warning names the copy in plain words and never shows the REVOKE statement.
     assert warnings == [f"{APP_LABEL}: removing the App's read access to the Lakebase copy sales_desk.n01_u01__t_aaaa1111 failed, so the App "
                         "may still read that copy: the identity Inspire runs as has no rights on the Lakebase table "
-                        "n01_u01__t_aaaa1111; build the App again with Vibe/Add/Remove Features on the Build page"]
+                        "n01_u01__t_aaaa1111; build the App again with Add or change features on the Build page"]
     assert left["lakebase"]["tables"] == ["sales_desk.n01_u01__t_aaaa1111"]
 
 

@@ -43,7 +43,7 @@ test('a version that left an asked output undelivered reads MVP incomplete in on
   const said = `Genie Agent not built: ${REASON}; Notebook: Genie set Minimum usable rows to 1, not 0`;
   const latest = row('ready_with_warnings', missing(), { status_message: said });
   assert.deepEqual(W.statusChip(latest.status, null, latest), { label: W.UNDELIVERED_LABEL, tone: 'warning' });
-  assert.equal(W.statusReason(latest), 'The MVP is incomplete: Inspire could not build the Genie Agent. Rebuild in Vibe/Add/Remove Features to try again.');
+  assert.equal(W.statusReason(latest), 'The MVP is incomplete: Inspire could not build the Genie Agent. Rebuild in Add or change features to try again.');
   assert.equal(W.statusDetails(latest), said);
   assert.equal(P.statusProgress({ latest, steps: [] }).percent, 100);
   const older = row('ready_with_warnings', missing(2), { status_message: said });

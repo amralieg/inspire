@@ -70,7 +70,7 @@ def test_the_training_text_says_it_trained_on_a_sample_and_scored_the_scope(fres
 def test_a_small_mvp_test_run_that_shrank_training_is_named_with_where_to_change_it(fresh_ns):
     cause = fresh_ns["inspire_unreliable_cause"](False, NARROWED, COARSE, {"trains_model": True})
     assert cause.startswith(fresh_ns["INSPIRE_CAUSE_LEAD"]) and "First run" in cause
-    assert "choose Run on everything on the Run page" in cause and "Vibe/Add/Remove Features on the Build page" not in cause
+    assert "choose Run on everything on the Run page" in cause and "Add or change features on the Build page" not in cause
 
 
 def test_the_first_run_line_counts_the_records_it_left_out_and_names_the_full_run(fresh_ns):

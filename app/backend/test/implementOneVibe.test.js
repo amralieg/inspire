@@ -128,7 +128,7 @@ function heldLatest(version = 3) {
   };
 }
 
-test('the next version the wizard or Vibe/Add/Remove Features builds carries the notebook asks and every part\'s asks the latest version holds, and never the vibe it was built with', async () => {
+test('the next version the wizard or Add or change features builds carries the notebook asks and every part\'s asks the latest version holds, and never the vibe it was built with', async () => {
   const W = await lib('implementWizard.js');
   const latest = heldLatest();
   const fallback = W.defaultSpecFromUseCase({ use_case_id: 'N01-U01', Name: 'Predict churn' }, { warehouseId: 'wh1', inspireDatabase: 'main.inspire', sessionId: '42' });
@@ -203,8 +203,8 @@ test('the Build page collects asks for the whole MVP, once each, and a held ask 
   entries = C.collectRemoval(entries, 'dashboard', 'Dashboard', 'Arabic labels');
   entries = C.collectRemoval(entries, 'dashboard', 'Dashboard', 'Arabic labels');
   assert.equal(entries.length, 2);
-  assert.equal(C.vibeFeaturesLabel(entries), 'Vibe/Add/Remove Features (2)');
-  assert.equal(C.vibeFeaturesLabel([]), 'Vibe/Add/Remove Features (0)');
+  assert.equal(C.vibeFeaturesLabel(entries), 'Add or change features (2)');
+  assert.equal(C.vibeFeaturesLabel([]), 'Add or change features (0)');
   assert.equal(C.rebuildLabel(entries), 'Rebuild with 2 vibes');
   assert.equal(C.rebuildLabel(entries.slice(0, 1)), 'Rebuild with 1 vibe');
   assert.equal(C.rebuildLabel([]), 'Rebuild');

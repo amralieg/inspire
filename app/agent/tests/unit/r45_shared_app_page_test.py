@@ -49,7 +49,7 @@ def test_the_kept_page_warning_names_the_use_case_to_rebuild_and_says_the_page_s
     warn = lambda pages: agent_ns["implement_app_kept_warning"](pages, "App")
     [text] = warn([OTHER])
     assert text == ("App: page 'Sales desk' of use case N01-U07 no longer works at the default filters, so the App keeps it as it was. "
-                    "To fix it: build that use case again with Vibe/Add/Remove Features on the Build page or remove the page"), text
+                    "To fix it: build that use case again with Add or change features on the Build page or remove the page"), text
     assert warn([]) == []
     [two] = warn([OTHER, OTHER_LONG, OTHER])
     assert two.startswith("App: pages 'Sales desk' of use case N01-U07 and 'Stock desk' of use case N01-U09 no longer work at the "

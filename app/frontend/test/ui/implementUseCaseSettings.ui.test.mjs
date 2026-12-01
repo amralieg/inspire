@@ -138,7 +138,7 @@ test('the Build page shows the settings as built, read only, with the reason, wh
     const panel = (await openAsset(ui.page, 'notebook')).getByRole('region', { name: 'Settings', exact: true });
     await panel.locator('[data-setting="act_now_share"]').waitFor({ timeout: 15000 });
     assert.equal(await panel.locator('[data-settings-why]').textContent(),
-      'This MVP has no App, so its settings change in all settings (Vibe/Add/Remove Features, then Open all settings), where the Settings step saves them without rebuilding the notebook.');
+      'This MVP has no App, so its settings change in all settings (Add or change features, then Open all settings), where the Settings step saves them without rebuilding the notebook.');
     assert.equal(await panel.locator('[data-setting="act_now_share"] [data-setting-value]').textContent(), '5%');
     assert.equal(await panel.locator('[data-setting="act_now_share"] [data-setting-source]').textContent(),
       "Inspire's default: the top 5% of the records that pass the decision test are Act now and the next 15% Review");

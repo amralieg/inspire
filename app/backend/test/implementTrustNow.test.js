@@ -56,11 +56,11 @@ test('a scheduled run that turns unreliable after the build shows on the Build t
     assert.deepEqual(read.parameters, [{ name: 'uc0', value: 'N01-U01', type: 'STRING' }]);
     assert.deepEqual(W.implementState(latest), { group: 'held', label: W.UNRELIABLE_LABEL, tone: 'warning', kind: 'mvp', hold: 'untrusted' }); // REQ-295: hold kind added
     assert.equal(W.statusReason(latest), `The latest run's results are not reliable yet: ${LATER}. Its App pages show Results not trusted yet until a run passes. `
-      + 'Next step: change the data or the method so the run passes what it missed, then build again with Vibe/Add/Remove Features.');
+      + 'Next step: change the data or the method so the run passes what it missed, then build again with Add or change features.');
     assert.doesNotMatch(W.statusReason(latest), /not published/, 'this App was published before the run turned unreliable');
     assert.equal(rebuilt(got.made), false, 'reading the status never rebuilds');
   }
-  assert.equal(W.UNRELIABLE_REBUILD_NOTE, 'The newest run says its results are not reliable yet. Next step: change the data or the method so the run passes what it missed, then build again with Vibe/Add/Remove Features.');
+  assert.equal(W.UNRELIABLE_REBUILD_NOTE, 'The newest run says its results are not reliable yet. Next step: change the data or the method so the run passes what it missed, then build again with Add or change features.');
   assert.doesNotMatch(W.UNRELIABLE_REBUILD_NOTE, /fix what it names/i);
 });
 

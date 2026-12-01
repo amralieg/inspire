@@ -175,6 +175,7 @@ export default function ResultsPage({
   onSessionChange,
   link = null,
   notice = '',
+  onStart = null,
 }) {
   const {
     databricksHost,
@@ -202,7 +203,6 @@ export default function ResultsPage({
     return () => clearTimeout(t);
   }, [sessionsLoading]);
   const [sessionsError, setSessionsError] = useState('');
-  const [sessionsLoaded, setSessionsLoaded] = useState(false);
   const [selectedSessionId, setSelectedSessionId] = useState(null);
   const latestId = useMemo(() => latestRunId(sessions), [sessions]);
   const [results, setResults] = useState(null);
@@ -575,7 +575,6 @@ export default function ResultsPage({
       const data = await apiFetch(`/api/inspire/sessions?${q}`);
       const loadedSessions = data.sessions || [];
       setSessions(loadedSessions);
-      setSessionsLoaded(true);
       retryN.current = 0;
 
       if (loadedSessions.length === 0) return; // show "no sessions" message
@@ -1249,7 +1248,6 @@ export default function ResultsPage({
     setError('');
     setExpandedUseCase(null);
     setSelectedSessionId(null);
-    setSessionsLoaded(false);
     setIsProgressive(false);
   };
   const runCalculated = builtUseCases.filter((uc) => !isArchivedUc(uc) && isCalculated(calculated.byId[trackingIdOf(uc)])).length;
@@ -1425,15 +1423,16 @@ export default function ResultsPage({
           )}
 
           {/* No sessions found */}
-          {!sessionsLoading && sessionsLoaded && sessions.length === 0 && !sessionsError && (
+          {!sessionsLoading && sessions.length === 0 && !sessionsError && (
             <div className="bg-surface border border-border rounded-xl p-10 text-center">
               <div className="w-14 h-14 rounded-2xl bg-bg-subtle flex items-center justify-center mx-auto mb-4">
                 <FileText size={24} className="text-text-tertiary" />
               </div>
-              <p className="text-sm font-semibold text-text-primary">No runs yet</p>
+              <p className="text-sm font-semibold text-text-primary">No review yet</p>
               <p className="text-xs text-text-tertiary mt-1.5 max-w-xs mx-auto">
-                Go to Start and point Inspire at your catalog to find use cases in your data.
+                Start a discovery to point Inspire at your catalog and find use cases in your data.
               </p>
+              {onStart && <button type="button" onClick={onStart} className="mt-4 inline-flex min-h-6 items-center px-4 py-2 text-sm font-semibold text-white bg-db-red rounded-lg hover:opacity-90 transition-smooth">Start New Discovery</button>}
             </div>
           )}
 

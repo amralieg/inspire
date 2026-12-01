@@ -6,7 +6,7 @@
  "ended_by": null,
  "older_build": "",
  "latest_run": {
-  "not_reliable": "No model passed this use case's acceptance check in the last run: Minimum backtest folds is 3, and this run measured 0. This may come from a setting you can change: the model learned only from the First run scope, about 1,000 records of inspire_kinds_rc7._inspire.sales_transactions, in 3 whole groups so no group is cut: paymentMethod = amex, 204 records; paymentMethod = visa, 190 records; paymentMethod = mastercard, 189 records, because this notebook reads its training rows through the First run; choose all for First run on the Run page, or build the notebook again with Vibe/Add/Remove Features on the Build page so the model trains on the full history and the First run limits only what it scores."
+  "not_reliable": "No model passed this use case's acceptance check in the last run: Minimum backtest folds is 3, and this run measured 0. This may come from a setting you can change: the model learned only from the First run scope, about 1,000 records of inspire_kinds_rc7._inspire.sales_transactions, in 3 whole groups so no group is cut: paymentMethod = amex, 204 records; paymentMethod = visa, 190 records; paymentMethod = mastercard, 189 records, because this notebook reads its training rows through the First run; choose all for First run on the Run page, or build the notebook again with Add or change features on the Build page so the model trains on the full history and the First run limits only what it scores."
  },
  "asset_status": {
   "delivery": {
@@ -20,7 +20,7 @@
   "not_reliable": {
    "app": "published",
    "monitor": true,
-   "reason": "No model passed this use case's acceptance check in the last run: Minimum backtest folds is 3, and this run measured 0. This may come from a setting you can change: the model learned only from the First run scope, about 1,000 records of inspire_kinds_rc7._inspire.sales_transactions, in 3 whole groups so no group is cut: paymentMethod = amex, 204 records; paymentMethod = visa, 190 records; paymentMethod = mastercard, 189 records, because this notebook reads its training rows through the First run; choose all for First run on the Run page, or build the notebook again with Vibe/Add/Remove Features on the Build page so the model trains on the full history and the First run limits only what it scores.",
+   "reason": "No model passed this use case's acceptance check in the last run: Minimum backtest folds is 3, and this run measured 0. This may come from a setting you can change: the model learned only from the First run scope, about 1,000 records of inspire_kinds_rc7._inspire.sales_transactions, in 3 whole groups so no group is cut: paymentMethod = amex, 204 records; paymentMethod = visa, 190 records; paymentMethod = mastercard, 189 records, because this notebook reads its training rows through the First run; choose all for First run on the Run page, or build the notebook again with Add or change features on the Build page so the model trains on the full history and the First run limits only what it scores.",
    "spec_version": 1
   },
   "app": {

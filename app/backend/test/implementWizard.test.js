@@ -1389,7 +1389,7 @@ test('a build whose job ended before Inspire picked the version up says so in pl
   const latest = { spec_version: 2, use_case_id: 'N01-U01', status: 'failed', status_message: 'the run building v2 ended (Finished) while v2 was still queued' };
   const queued = { run_id: '5555555555555555', run_url: 'https://x/run/5555555555555555', reason: latest.status_message, ended: true };
   const reason = w.statusReason(latest, queued);
-  assert.equal(reason, 'The build job ended before Inspire started building v2. Rebuild in Vibe/Add/Remove Features submits a new version.');
+  assert.equal(reason, 'The build job ended before Inspire started building v2. Rebuild in Add or change features submits a new version.');
   assert.doesNotMatch(reason, /Finished|still queued/, 'the raw job state is not shown to the person');
   const choices = w.stoppedChoices({ notebookUrl: '' });
   assert.deepEqual(choices.map((c) => c.id), ['notebook'], 'REQ-595c: one stopped choice; Report issue lives in the diagnostics dialog');
@@ -1413,7 +1413,7 @@ test('a stalled version reads as stopped, frees the Implement page actions, says
   assert.deepEqual(w.statusChip('filling', stalled), { label: 'Stopped', tone: 'error' });
   assert.deepEqual(w.statusChip('building_outputs'), { label: 'building outputs', tone: 'busy' });
   assert.deepEqual(w.statusChip('ready', stalled), { label: 'Ready', tone: 'success' });
-  assert.equal(w.statusReason(latest, stalled), 'the run building v4 ended (CANCELED) while v4 was still filling. Rebuild in Vibe/Add/Remove Features submits a new version.');
+  assert.equal(w.statusReason(latest, stalled), 'the run building v4 ended (CANCELED) while v4 was still filling. Rebuild in Add or change features submits a new version.');
   assert.equal(w.statusReason(latest), '');
   assert.equal(w.statusReason({ status: 'failed', status_message: 'boom' }, stalled), 'boom');
   assert.equal(w.historyStatus({ spec_version: 3, status: 'previewing' }, latest), 'stopped before it finished');
@@ -1424,7 +1424,7 @@ test('a stalled version reads as stopped, frees the Implement page actions, says
   const ended = { ...stalled, ended: true };
   assert.deepEqual(w.statusChip('failed', ended), { label: 'Stopped', tone: 'error' }, 'the failed record Inspire wrote for the ended run');
   assert.deepEqual(w.statusChip('failed', stalled), { label: 'Failed', tone: 'error' });
-  assert.equal(w.statusReason(recorded, ended), 'the run building v4 ended (CANCELED) while v4 was still filling. Rebuild in Vibe/Add/Remove Features submits a new version.');
+  assert.equal(w.statusReason(recorded, ended), 'the run building v4 ended (CANCELED) while v4 was still filling. Rebuild in Add or change features submits a new version.');
   assert.equal(w.historyStatus(recorded, recorded, ended), 'stopped before it finished');
   assert.equal(w.historyStatus(recorded, recorded, stalled), 'failed');
   assert.equal(w.historyStatus({ spec_version: 3, status: 'failed' }, recorded, ended), 'failed', 'an older failed version stays failed');
