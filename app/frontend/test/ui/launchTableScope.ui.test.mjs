@@ -188,6 +188,30 @@ test('the label is filled in from the picked Row Groups only: a row filter alone
   }
 });
 
+test('REQ-125: once a Row Group is picked, Load groups on another column of the table lists only the subgroups of the picked group', async () => {
+  const groupCountsWhen = { Northwind: { location: [{ location: 'Store 1', records: '25' }] } };
+  const ui = await openUi('launch', { ...STATE, groupCountsWhen });
+  const { page } = ui;
+  try {
+    await openPickedOrders(page);
+    await findColumn(page, 'location');
+    await loadGroups(page, 'location');
+    const shown = () => page.locator('[data-row-groups="location"] [data-group-value]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('data-group-value')));
+    assert.deepEqual(await shown(), ['Store 1', 'Store 2'], 'with no group picked every location is listed');
+    await rowOf(page, 'location', ORDERS).getByRole('button', { name: 'Load groups on location in orders' }).click();
+    await findColumn(page, 'brand_name');
+    await loadGroups(page, 'brand_name');
+    await page.locator('[data-group-value="Northwind"]').check();
+    await findColumn(page, 'location');
+    await loadGroups(page, 'location');
+    await until(async () => JSON.stringify(await shown()) === JSON.stringify(['Store 1']), 'location lists only the subgroups of Northwind');
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});
+
 test('with no Row Group the label box is disabled and says why, and a plain row filter does not enable it', async () => {
   const ui = await openUi('launch', STATE);
   const { page } = ui;
