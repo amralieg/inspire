@@ -168,3 +168,52 @@ test('runs#19: after Stop the title says Stopping, not Running', async () => {
     assert.equal(await ui.page.getByText('Running', { exact: true }).count(), 0);
   } finally { await ui.close(); }
 });
+
+// REQ-608 S7 chunk 3: runs#20 (Arriving now example cards), runs#23, #24, #25, #26 (Runs page).
+const RUNS7 = [
+  { plan_id: 'r-run', session_id: '1', domain: 'Alpha', status: 'running', progress: { done: 3, total: 10 } },
+  { plan_id: 'r-def', session_id: '1', domain: 'Beta', status: 'deferred', missing_tables: ['main.x.gone'] },
+  { plan_id: 'r-ok', session_id: '1', domain: 'Gamma', status: 'deferred' },
+  { plan_id: 'r-fail', session_id: '1', domain: 'Delta', status: 'failed' },
+  { plan_id: 'r-done', session_id: '1', domain: 'Epsilon', status: 'done' },
+];
+const mountRuns7 = (app) => app.get('/api/inspire/runplans', (_req, res) => res.json({ runs: RUNS7, cache: {} }));
+const row7 = (page, id) => page.locator(`[data-run-row="${id}"]`);
+
+test('runs#20: the example cards under Arriving now say they are not a result', async () => {
+  const ui = await openUi('monitor', {}, '', { mount: monitorMount({ steps: [S7_STEP('Setup', 'started', 1)], run: { life_cycle_state: 'RUNNING', start_time: Date.now() - MIN, tasks: [] }, processing: 'processing' }) });
+  try {
+    const card = ui.page.locator('[data-placeholder-use-case]').first();
+    await card.waitFor({ timeout: 20000 });
+    assert.match(await card.locator('xpath=..').innerText(), /Example, not a result/i);
+  } finally { await ui.close(); }
+});
+
+test('runs#23: the progress and action columns sit at the same x in every group', async () => {
+  const ui = await openUi('runs', {}, '', { mount: mountRuns7 });
+  try {
+    await row7(ui.page, 'r-run').waitFor({ timeout: 15000 });
+    const xs = await ui.page.evaluate(() => ['r-run', 'r-def', 'r-fail', 'r-done'].map((id) => {
+      const r = document.querySelector(`[data-run-row="${id}"]`);
+      const left = (el) => Math.round(el.getBoundingClientRect().left);
+      return { bar: left(r.querySelector('[role=progressbar]')), open: left([...r.querySelectorAll('button')].find((b) => b.textContent === 'Open')) };
+    }));
+    assert.equal(new Set(xs.map((x) => x.bar)).size, 1, JSON.stringify(xs));
+    assert.equal(new Set(xs.map((x) => x.open)).size, 1, JSON.stringify(xs));
+  } finally { await ui.close(); }
+});
+
+test('runs#24 / #25 / #26: buttons run Open, Cancel, Start; Start is off with missing tables; a failed run offers Run again', async () => {
+  const ui = await openUi('runs', {}, '', { mount: mountRuns7 });
+  try {
+    await row7(ui.page, 'r-def').waitFor({ timeout: 15000 });
+    const names = (id) => row7(ui.page, id).locator('button').allInnerTexts();
+    assert.deepEqual(await names('r-ok'), ['Open', 'Cancel', 'Start']);
+    const start = row7(ui.page, 'r-def').getByRole('button', { name: 'Start' });
+    assert.equal(await start.isDisabled(), true);
+    assert.match(await row7(ui.page, 'r-def').innerText(), /Missing tables: main\.x\.gone/);
+    assert.equal(await row7(ui.page, 'r-ok').getByRole('button', { name: 'Start' }).isDisabled(), false);
+    assert.deepEqual(await names('r-fail'), ['Open', 'Run again']);
+    assert.deepEqual(await names('r-done'), ['Open']);
+  } finally { await ui.close(); }
+});
