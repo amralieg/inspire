@@ -193,7 +193,8 @@ def test_6_goal_filter_rows_record_candidates_for_both_calls(ns):
         return "\n".join(f"{i},{'NO' if i.endswith('9') else 'YES'}" for i in ids)
 
     owner = make_inspire(ns, responder, parsed_generation_instructions={
-        "goal_setting": {"has_goal": True, "goal_description": "Reduce fraud losses"}})
+        "goal_setting": {"has_goal": True, "goal_description": "Reduce fraud losses"}},
+        user_generation_instructions="Reduce fraud losses")  # sync REQ-613 724d8492c
     _target(owner)
     ledger = ns["StepLedger"].start(owner)
     first = [make_uc(f"U{i}") for i in range(1, 8)] + [make_uc("U19")]
