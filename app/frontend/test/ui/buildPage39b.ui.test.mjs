@@ -73,11 +73,11 @@ const finishedBuild = (n, minutes) => built({ use_case_id: `N0${n}-U01`, status:
   updated_at: new Date(Date.parse('2026-10-25T04:00:00Z') + minutes * 60 * 1000).toISOString() });
 const runningBuild = () => built({ status: 'building_outputs', status_message: 'building outputs', implement_run_id: '5555555555555555',
   created_at: new Date(Date.now() - 26 * 60 * 1000).toISOString(), updated_at: new Date().toISOString(), ...NOTHING_BUILT });
-async function progressLine(finished) {
+async function progressLine(finished, selector = '[data-progress-line]') {
   const ui = await openUi('implement', { ...STUDIO_STATE, history: [runningBuild(), ...finished], implementRun: { run_id: 5555555555555555, state: { life_cycle_state: 'RUNNING' } } });
   try {
     await ui.page.getByRole('heading', { name: 'Build', exact: true }).waitFor();
-    const line = ui.page.locator('[data-progress-line]').first();
+    const line = ui.page.locator(selector).first();
     await line.waitFor({ timeout: 20000 });
     await ui.page.waitForTimeout(500);
     return await line.innerText();
@@ -117,4 +117,11 @@ test('D37: after a 401 the Build page stops polling and shows Reload', async () 
   } finally {
     await ui.close();
   }
+});
+
+// RC11-D-03 (T-BLD-10): the Build progress card of a running build also says how long builds here usually take, from the same measured median.
+test('RC11-D-03: the Build progress card of a running build shows the measured typical duration, and none without 3 finished builds', async () => {
+  const text = await progressLine([finishedBuild(2, 10), finishedBuild(3, 12), finishedBuild(4, 14), finishedBuild(5, 30)], '[data-progress-card]');
+  assert.match(text, /usually take about 13 min \(median of 4\)/, `the progress card shows the measured median (card: ${text})`);
+  assert.doesNotMatch(await progressLine([], '[data-progress-card]'), /usually/i, 'no typical figure without measured builds');
 });

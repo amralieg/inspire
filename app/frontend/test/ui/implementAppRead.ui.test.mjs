@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { APP_READ_ACTION, NEW_APPS_ACCESS_ACTION } from '../../src/lib/implementWizard.js';
-import { closeBrowser, dataToResults, onStep, openUi, until, goToStep } from './uiSupport.mjs';
+import { HARNESS_USE_CASE } from './implementFixtures.js';
+import { closeBrowser, dataToResults, onStep, openUi, until, goToStep, openFolded } from './uiSupport.mjs';
 
 test.after(closeBrowser);
 
@@ -84,7 +85,7 @@ test('Let Inspire read these tables runs the exact grants with the person sign-i
     const reasonLine = panel.locator('p').filter({ hasText: /^the build cannot read a source table/ }).first();
     await reasonLine.waitFor({ timeout: 15000 });
     const reason = await reasonLine.textContent();
-    assert.match(reason, /^the build cannot read a source table: builds run as the Inspire App \(inspire-manual\), and the App cannot read this table/);
+    assert.match(reason, /^the build cannot read a source table: Inspire needs read access to this table/);
     assert.doesNotMatch(reason.split('Ask your data owner')[0], /main\.s\.orders/, 'the sentence names no id; the statements sit in Permission Required');
     assert.doesNotMatch(reason, /swap/i);
     await until(async () => (await grantsNeeded(panel)).length === 3, 'the three statements reach the Permission Required channel (REQ-131)');
@@ -137,7 +138,7 @@ test('a person who cannot grant sees the named reason and the statements with no
     await ui2.page.route('**/api/inspire/implement/grant-access*', async (route) => { later.rows = READS; await route.continue(); });
     await dismissDialog(ui2.page); await action.click();
     const result = panel.getByRole('status', { name: 'Grant result' });
-    await result.getByText(/^Your grant was refused: the build cannot read a source table: builds run as the Inspire App \(inspire-manual\), and the App cannot read this table/).waitFor({ timeout: 15000 });
+    await result.getByText(/^Your grant was refused: the build cannot read a source table: Inspire needs read access to this table/).waitFor({ timeout: 15000 });
     assert.match(await result.locator('p').first().textContent(), /the details for your admin are in Permission Required$/);
     assert.doesNotMatch(await result.textContent(), /GRANT /, 'the refusal prose names no GRANT (REQ-260)');
     await until(async () => (await grantsNeeded(panel)).length === 3, 'the three statements reach the Permission Required channel (REQ-131)');
@@ -354,6 +355,63 @@ test('Standard: a samples source shows the copy SQL on the What step and the foo
     const refused = page.locator('[data-source-refused]');
     if (await refused.count()) assert.doesNotMatch(await refused.innerText(), /Data step/);
     assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});
+
+// RC11-D-01: once no source is in the samples catalog (both swapped), the built-in samples banner and footer clear on every later step,
+// also when a context check that started before the swaps lands after them (it still names the original tables).
+test('swapping every samples source clears the samples banner and footer, even when a late context check lands after the swaps', async () => {
+  const A = 'samples.bakehouse.sales_transactions';
+  const B = 'samples.bakehouse.sales_customers';
+  const useCase = { ...HARNESS_USE_CASE, primary_table: A, tables_involved: `${A},${B}` };
+  const swapRows = [{ table_catalog: 'main', table_schema: 's2', table_name: 'copy_v2', matched: '5', total: '6' },
+    { table_catalog: 'main', table_schema: 's2', table_name: 'copy_v3', matched: '5', total: '6' }];
+  const statements = { 'LIMIT 0': (sql, _p, token) => {
+    if (/`samples`/.test(sql) && token === APP_TOKEN) throw new Error("[INSUFFICIENT_PERMISSIONS] Insufficient privileges: User does not have SELECT on Table 'samples.bakehouse.x'.");
+    return { rows: [] };
+  } };
+  let contextCalls = 0;
+  let failPreflight = false;
+  let holding = false;
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const init = async (page) => {
+    await page.route('**/api/inspire/implement/context?*', async (route) => {
+      contextCalls += 1;
+      if (!holding) return route.fallback();
+      const real = await route.fetch();
+      await gate;
+      return route.fulfill({ response: real });
+    });
+    await page.route('**/api/inspire/implement/preflight?*', (route) => (failPreflight
+      ? route.fulfill({ status: 500, json: { error: 'Cannot reach the Databricks workspace (fetch failed)' } }) : route.fallback()));
+  };
+  const ui = await openUi('wizard', { me: { userName: OWNER, displayName: 'Owner' }, useCase, swapRows, statements }, '', { init });
+  const { page } = ui;
+  try {
+    await goToStep(page, 'Data');
+    await page.locator('[data-samples-build-copy]').waitFor({ timeout: 15000 });
+    await openFolded(page, 'Source tables');
+    for (const [table, copy] of [[A, 'main.s2.copy_v2'], [B, 'main.s2.copy_v3']]) {
+      await page.locator(`[data-table="${table}"]`).getByRole('button', { name: 'Change' }).click();
+      await page.getByLabel(`Table to use for ${table}`, { exact: true }).selectOption(copy);
+      await page.locator(`[data-table="${table}"]`).getByText(`instead of ${table}`).waitFor();
+    }
+    await page.locator('[data-samples-build-copy]').waitFor({ state: 'detached', timeout: 15000 });
+    failPreflight = true;
+    await goToStep(page, 'Review & build');
+    await page.locator('[data-access-retry]').waitFor({ timeout: 15000 });
+    holding = true;
+    const before = contextCalls;
+    await page.locator('[data-access-retry]').click();
+    await until(() => contextCalls > before, 'the retry checks');
+    release();
+    await page.waitForTimeout(1500);
+    await goToStep(page, 'Data');
+    assert.equal(await page.getByText('built-in samples catalog', { exact: false }).count(), 0, 'no samples banner');
+    assert.equal(await page.getByText('sample tables cannot be shared', { exact: false }).count(), 0, 'no samples footer');
   } finally {
     await ui.close();
   }
