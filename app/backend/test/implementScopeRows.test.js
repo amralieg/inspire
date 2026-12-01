@@ -26,9 +26,9 @@ test('every technique maps to a family that carries a numeric min_rows in kinds.
   }
 });
 
-test('a scope with fewer rows than the analysis minimum gets one plain sentence that never blocks', () => {
+test('a scope with fewer rows than the analysis minimum gets one plain sentence that blocks Build (REQ-255)', () => {
   assert.equal(tooFewRowsText({ row_count: 12, minimum_rows: 30 }),
-    'Only 12 rows are in this scope, fewer than the 30 this use case needs; you can still go on.');
+    'The data cannot meet the minimum this use case needs: it has 12 rows, and at least 30 are needed. Build is blocked. To go on, use a source with more rows.');
   assert.equal(tooFewRowsText({ row_count: 30, minimum_rows: 30 }), '', 'exactly the minimum is enough');
   assert.equal(tooFewRowsText({ row_count: 4000, minimum_rows: 30 }), '');
   assert.equal(tooFewRowsText({ row_count: 0, minimum_rows: 30 }), '', 'an empty scope has its own warning');
@@ -77,7 +77,7 @@ test('each execution family carries the minimum rows the analysis needs, set in 
 });
 
 test('a scope under the forecast minimum warns, one over it does not', () => {
-  assert.match(tooFewRowsText({ row_count: 30, minimum_rows: analysisMinimumRows('Forecasting') }), /Only 30 rows/);
+  assert.match(tooFewRowsText({ row_count: 30, minimum_rows: analysisMinimumRows('Forecasting') }), /it has 30 rows/);
   assert.equal(tooFewRowsText({ row_count: 61, minimum_rows: analysisMinimumRows('Forecasting') }), '');
 });
 
@@ -159,5 +159,5 @@ test('a too-few-rows sentence only quotes the count of the scope on screen, neve
   const scopeB = { ...scopeA, filters: [{ table: 'main.s.orders', column: 'status', op: 'in', values: ['silver'] }] };
   const readiness = { scope: scopeA, row_count: 12, minimum_rows: 30 };
   assert.equal(tooFewRowsText(countedFor(readiness, scopeB)), '', 'the count of gold is not quoted for silver');
-  assert.match(tooFewRowsText(countedFor(readiness, scopeA)), /Only 12 rows/);
+  assert.match(tooFewRowsText(countedFor(readiness, scopeA)), /it has 12 rows/);
 });
