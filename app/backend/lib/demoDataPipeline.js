@@ -13,7 +13,7 @@ const {
 } = require('./inspireJobParams');
 
 const { DEMO_GENERATED_TABLES, DEMO_KIND_SIGNAL_TABLES, demoSchemaError, demoTablesPlanned } = require('../../frontend/src/lib/demoData.js');
-const { DISCOVERY_RECOMMENDED, discoveryTypeOf } = require('../../frontend/src/lib/discoveryType.js');
+const { DISCOVERY_TYPE_DEFAULT, discoveryTypeOf } = require('../../frontend/src/lib/discoveryType.js');
 
 const GENERATE_NOTEBOOK_NAME = 'dbx_generate_demo_data';
 
@@ -246,7 +246,7 @@ async function triggerDemoDataPipeline(
     throw new Error('inspire_database must be catalog._inspire');
   }
 
-  const discovery = String(discoveryType || '').trim() ? discoveryTypeOf(discoveryType) : DISCOVERY_RECOMMENDED;
+  const discovery = String(discoveryType || '').trim() ? discoveryTypeOf(discoveryType) : DISCOVERY_TYPE_DEFAULT;
   if (!discovery) throw Object.assign(new Error(`discovery_type must be one of Standard Discovery or AI Enhanced Discovery, not ${discoveryType}`), { statusCode: 400 });
   const schemaError = demoSchemaError(askedSchema);
   if (schemaError) throw Object.assign(new Error(schemaError), { statusCode: 400 });

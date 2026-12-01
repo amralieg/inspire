@@ -9,21 +9,11 @@ export const DISCOVERY_TYPE_ALIASES = {
   'AI Enhanced': DISCOVERY_AI_ENHANCED,
 };
 
-export const DISCOVERY_RECOMMENDED = DISCOVERY_AI_ENHANCED;
-export const DISCOVERY_BADGE = 'Recommended';
 export const DISCOVERY_MODE_TEXT = {
   [DISCOVERY_STANDARD]: 'Counts decide each use case. The AI sees metadata only, no counts.',
   [DISCOVERY_AI_ENHANCED]: 'Also shows the counts to the AI to sharpen each use case. No data row is sent.',
 };
 export const DISCOVERY_PRIVACY = 'Only counts are read, never a data row, and the values of personal columns are never read. Standard Discovery keeps every count away from the AI. AI Enhanced Discovery shows the counts to the AI. The AI runs on Databricks model serving, so your data never leaves Databricks.';
-export const DISCOVERY_PROMISE = {
-  title: `${DISCOVERY_RECOMMENDED} is recommended: it gives the best results`,
-  lines: [
-    'It groups your data and counts each group, so every use case fits the data you really have.',
-    'No row of your data is ever shared with the AI. The AI sees only metadata, such as table and column names, and those counts.',
-  ],
-};
-
 export function discoveryTypeOf(value) {
   const text = String(value ?? '').trim();
   if (!text) return '';
