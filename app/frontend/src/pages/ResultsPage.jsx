@@ -1512,8 +1512,7 @@ export default function ResultsPage({
               <Loader2 size={16} className="animate-spin text-db-red-fg" />
             </div>
             <div>
-              <p className="text-sm font-semibold text-text-primary">Analyzing results...</p>
-              <p className="text-xs text-text-tertiary">Hydrating use cases, domains, and scores</p>
+              <p className="text-sm font-semibold text-text-primary">Loading your use cases and scores.</p>
             </div>
           </div>
 

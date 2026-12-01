@@ -83,3 +83,13 @@ test('results#7: heart, archive and rename hit areas are at least 24x24', async 
   for (const [name, w, h] of sizes) assert.ok(w >= 24 && h >= 24, `${name} is ${w}x${h}`);
   await page.close();
 });
+
+test('results#14: the Overview side nav has an icon per item', async () => {
+  const { page } = await openReview();
+  await page.locator('[data-results-nav-item="overview"]').click();
+  const items = page.locator('[data-overview-panel]');
+  await items.first().waitFor({ timeout: 15000 });
+  assert.equal(await items.count(), 2);
+  for (let i = 0; i < 2; i++) assert.equal(await items.nth(i).locator('svg').count(), 1, `panel ${i} has an icon`);
+  await page.close();
+});
