@@ -1,4 +1,5 @@
 const test = require('node:test');
+const { HOST } = require('./support/testHost'); // sync Q-C22-5
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -321,7 +322,7 @@ async function shellLike() {
       res.end(JSON.stringify({ ok: true, url: req.url }));
     }
   });
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  await new Promise((resolve) => server.listen(0, HOST, resolve));
   return { port: server.address().port, close: () => new Promise((resolve) => server.close(resolve)) };
 }
 

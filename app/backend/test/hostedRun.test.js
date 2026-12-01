@@ -1,4 +1,5 @@
 const test = require('node:test');
+const { HOST } = require('./support/testHost'); // sync Q-C22-5
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -58,7 +59,7 @@ async function upstream() {
       res.end(JSON.stringify({ ok: true, url: req.url }));
     });
   });
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  await new Promise((resolve) => server.listen(0, HOST, resolve));
   return { seen, port: server.address().port, close: () => new Promise((resolve) => server.close(resolve)) };
 }
 
@@ -110,8 +111,8 @@ async function setup({ folders = {}, health = async () => true, max, idleMs, hea
   const app = express();
   app.all('/run/:id/{*rest}', (req, _res, next) => { req.dbHost = 'https://workspace.example.com'; req.dbToken = 'sp-token'; next(); }, hosted.proxy);
   app.get('/run/:id', hosted.redirect);
-  const server = await new Promise((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
-  const base = `http://127.0.0.1:${server.address().port}`;
+  const server = await new Promise((resolve) => { const s = app.listen(0, HOST, () => resolve(s)); });
+  const base = `http://${HOST}:${server.address().port}`;
   const close = async () => {
     await new Promise((resolve) => server.close(resolve));
     await up.close();
@@ -733,8 +734,8 @@ test('with no forwarded token the viewer gate answers 401 before the workspace t
   const reached = [];
   const app = express();
   app.all('/run/:id/{*rest}', hosted.viewerGate, (req, res) => { reached.push(req.url); res.status(500).type('text/plain').send('the workspace is not set up'); });
-  const server = await new Promise((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
-  const base = `http://127.0.0.1:${server.address().port}`;
+  const server = await new Promise((resolve) => { const s = app.listen(0, HOST, () => resolve(s)); });
+  const base = `http://${HOST}:${server.address().port}`;
   try {
     for (const url of ['/run/n01-u01-a/', '/run/BAD_ID/x', '/run/n01-u01-a/static/%2e%2e/x']) {
       const got = await call(base, url);

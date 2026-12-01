@@ -1,4 +1,5 @@
 const test = require('node:test');
+const { HOST } = require('./support/testHost'); // sync Q-C22-5
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -60,8 +61,8 @@ test('the real App shell from the bundled notebook runs as a page Inside Inspire
   });
   const app = express();
   app.all('/run/:id/{*rest}', (req, _res, next) => { req.dbHost = 'https://workspace.example.com'; req.dbToken = 'sp-token'; next(); }, hosted.proxy);
-  const server = await new Promise((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
-  const base = `http://127.0.0.1:${server.address().port}`;
+  const server = await new Promise((resolve) => { const s = app.listen(0, HOST, () => resolve(s)); });
+  const base = `http://${HOST}:${server.address().port}`;
   const record = { id: 'n01-u05-real', source: ROOT, version: 1, warehouse_id: 'wh2', page: page.id, published_at: '2026-10-31T05:00:00Z' };
   const viewer = { 'x-forwarded-access-token': 'fake-user-token', 'x-forwarded-email': OWNER, 'x-forwarded-preferred-username': 'Owner' };
   let pid = null;
@@ -70,7 +71,7 @@ test('the real App shell from the bundled notebook runs as a page Inside Inspire
     const health = await get(base, `/run/${record.id}/health`, viewer);
     assert.equal(health.status, 200, `${health.text}\n${hosted.stateOf(record.id, { owner: true }).stderr?.join('\n') || ''}`);
     assert.deepEqual(JSON.parse(health.text), { ok: true, pages: 1 });
-    assert.equal(health.headers['content-security-policy'], H.hostedCsp(`http://127.0.0.1:${server.address().port}`, record.id));
+    assert.equal(health.headers['content-security-policy'], H.hostedCsp(`http://${HOST}:${server.address().port}`, record.id));
     assert.equal(health.headers['x-content-type-options'], 'nosniff');
     pid = hosted.runs.get(record.id).child.pid;
     const info = await get(base, `/run/${record.id}/api/app`, viewer);
@@ -125,8 +126,8 @@ test('a decision on a real page Inside Inspire reaches the page\'s own shell, wh
   hosted.useDecisions(async () => ({ result_table: named, writer: { token: 'inspire-own-token', warehouse: 'wh1' } }));
   const app = express();
   app.all('/run/:id/{*rest}', (req, _res, next) => { req.dbHost = warehouse.url; req.dbToken = 'user-token'; next(); }, hosted.proxy);
-  const server = await new Promise((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
-  const base = `http://127.0.0.1:${server.address().port}`;
+  const server = await new Promise((resolve) => { const s = app.listen(0, HOST, () => resolve(s)); });
+  const base = `http://${HOST}:${server.address().port}`;
   const record = { id: 'n01-u05-real', source: ROOT, version: 1, warehouse_id: 'wh2', page: built.page.id, published_at: '2026-10-31T05:00:00Z' };
   const before = { ...record, id: 'n01-u05-old', source: OLD_ROOT };
   const viewer = { 'x-forwarded-access-token': 'fake-user-token', 'x-forwarded-email': OWNER, 'content-type': 'application/json' };

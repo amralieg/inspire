@@ -1,4 +1,5 @@
 const test = require('node:test');
+const { HOST } = require('./support/testHost'); // sync Q-C22-5
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -178,7 +179,7 @@ test('a request body that carries the session id as a bare JSON number keeps all
   const http = require('node:http');
   const payload = `{"inspire_database":"${S.APP_DB}","warehouse_id":"${S.APP_WAREHOUSE}","session_id":${HALF},"use_case_ids":["N01-U01"]}`;
   const got = await new Promise((resolve, reject) => {
-    const req = http.request({ host: '127.0.0.1', port, method: 'POST', path: '/api/inspire/sync-genie-flags', headers: {
+    const req = http.request({ host: HOST, port, method: 'POST', path: '/api/inspire/sync-genie-flags', headers: {
       'content-type': 'application/json', 'content-length': Buffer.byteLength(payload), 'x-forwarded-email': 'manager@example.com',
       'x-forwarded-preferred-username': 'manager@example.com', 'x-forwarded-access-token': S.PERSON_TOKEN } }, (res) => {
       let text = '';

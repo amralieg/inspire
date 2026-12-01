@@ -1,4 +1,5 @@
 const test = require('node:test');
+const { HOST } = require('./support/testHost'); // sync Q-C22-5
 const assert = require('node:assert/strict');
 const S = require('./support/serverApp');
 const X = require('../lib/crossSite');
@@ -32,7 +33,7 @@ test('a page on another site, another App on the same domain included, cannot la
 
 test('Inspire pages, tools without browser headers, and reads from anywhere still work', async () => {
   const { port } = await S.startServer();
-  for (const headers of [{ 'sec-fetch-site': 'same-origin' }, { 'sec-fetch-site': 'none' }, {}, { origin: `http://127.0.0.1:${port}` }]) {
+  for (const headers of [{ 'sec-fetch-site': 'same-origin' }, { 'sec-fetch-site': 'none' }, {}, { origin: `http://${HOST}:${port}` }]) {
     S.reset({ notebookPresent: true });
     const got = await S.request('POST', '/api/run', { body: launch, headers });
     assert.equal(got.status, 200, `${JSON.stringify(headers)}: ${got.text.slice(0, 200)}`);

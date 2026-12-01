@@ -1,6 +1,7 @@
 // REQ-440 (B3): a use case whose MVP measured money in the ledger is "measured" in the value totals, ahead of saved answers and estimates.
 // Its amount is the measured yearly (the same builder GET /api/inspire/value/yearly uses).
 const test = require('node:test');
+const { HOST } = require('./support/testHost'); // sync Q-C22-5
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const { startInspire } = require('./support/serverProcess');
@@ -62,7 +63,7 @@ function fakeWarehouse(state) {
       res.end(JSON.stringify({ statement_id: 's', status: { state: 'SUCCEEDED' }, manifest: { schema: { columns: columns.map((name) => ({ name })) }, total_chunk_count: 1 }, result: { data_array: rows } }));
     });
   });
-  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({ server, url: `http://127.0.0.1:${server.address().port}` })));
+  return new Promise((resolve) => server.listen(0, HOST, () => resolve({ server, url: `http://${HOST}:${server.address().port}` })));
 }
 
 const state = { answersBySession: {}, ledgerBySession: {}, sessions: [], useCases: [] };

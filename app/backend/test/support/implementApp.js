@@ -1,4 +1,5 @@
 const express = require('express');
+const { HOST } = require('./testHost'); // sync Q-C22-5
 const { registerImplementRoutes } = require('../../implementRoutes');
 const { IMPLEMENT_COLUMNS } = require('../../lib/inspireImplement');
 const { noPersonTokenBody } = require('../../lib/routePolicy');
@@ -510,11 +511,11 @@ function json(data, status = 200, orgId = ORG_ID) {
 
 async function listen(app) {
   const server = await new Promise((resolve) => {
-    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    const s = app.listen(0, HOST, () => resolve(s));
   });
   const { port } = server.address();
   return {
-    url: `http://127.0.0.1:${port}`,
+    url: `http://${HOST}:${port}`,
     close: () => new Promise((resolve, reject) => server.close((err) => (err ? reject(err) : resolve()))),
   };
 }

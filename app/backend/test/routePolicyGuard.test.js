@@ -1,4 +1,5 @@
 const test = require('node:test');
+const { HOST } = require('./support/testHost'); // sync Q-C22-5
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
@@ -108,8 +109,8 @@ test('a route registered without a policy entry is refused before its handler ru
   app.post('/api/unlisted', (_req, res) => { ran += 1; res.json({ ok: true }); });
   app.post('/api/inspire/ack', (_req, res) => { ran += 1; res.json({ ok: true }); });
   assert.deepEqual(guard.registered(), ['POST /api/inspire/ack', 'POST /api/unlisted']);
-  const server = await new Promise((resolve) => { const s = http.createServer(app).listen(0, '127.0.0.1', () => resolve(s)); });
-  const post = (p) => realFetch(`http://127.0.0.1:${server.address().port}${p}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  const server = await new Promise((resolve) => { const s = http.createServer(app).listen(0, HOST, () => resolve(s)); });
+  const post = (p) => realFetch(`http://${HOST}:${server.address().port}${p}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
   try {
     const unlisted = await post('/api/unlisted');
     assert.equal(unlisted.status, 403);

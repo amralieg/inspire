@@ -1,4 +1,5 @@
 const test = require('node:test');
+const { HOST } = require('./support/testHost'); // sync Q-C22-5
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const { startInspire } = require('./support/serverProcess');
@@ -59,7 +60,7 @@ function fakeWarehouse() {
         manifest: { schema: { columns: columns.map((name) => ({ name })) }, total_chunk_count: 1 }, result: { data_array: rows } }));
     });
   });
-  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({ server, state, url: `http://127.0.0.1:${server.address().port}` })));
+  return new Promise((resolve) => server.listen(0, HOST, () => resolve({ server, state, url: `http://${HOST}:${server.address().port}` })));
 }
 
 async function startApp(warehouseUrl) {

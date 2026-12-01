@@ -1,5 +1,6 @@
 // FX-34b (REQ-078, REQ-096, REQ-451): the one run value also carries what was saved, the non-money kinds, and the number of MVPs it is from.
 const test = require('node:test');
+const { HOST } = require('./support/testHost'); // sync Q-C22-5
 const assert = require('node:assert/strict');
 const VT = require('../lib/valueTotals');
 
@@ -93,7 +94,7 @@ const warehouse = () => new Promise((resolve) => {
       res.end(JSON.stringify({ statement_id: 's', status: { state: 'SUCCEEDED' }, manifest: { schema: { columns: out.columns.map((name) => ({ name })) }, total_chunk_count: 1 }, result: { data_array: out.rows } }));
     });
   });
-  server.listen(0, '127.0.0.1', () => resolve({ server, url: `http://127.0.0.1:${server.address().port}` }));
+  server.listen(0, HOST, () => resolve({ server, url: `http://${HOST}:${server.address().port}` }));
 });
 test('REQ-103: typed rates in the use cases\' specs reach the run value; the latest edit wins; no typed rows keeps today\'s or the average', async () => {
   const wh = await warehouse();
