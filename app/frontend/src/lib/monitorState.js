@@ -98,7 +98,10 @@ export function mergeSteps(previous, incoming) {
     const held = byId.get(id);
     if (!held || replaces(held, step)) byId.set(id, step);
   }
-  return [...byId.values()].sort((a, b) => String(a.last_updated || '').localeCompare(String(b.last_updated || '')));
+  // A start row and its end or skip row carry different event_ids; the end settles the open start of the same step and plan.
+  const planStep = (step) => `${step?.result_json?.plan_id ?? ''}:${step.step_id}`;
+  const settled = new Set([...byId.values()].filter(stepEnded).map(planStep));
+  return [...byId.values()].filter((step) => stepEnded(step) || !settled.has(planStep(step))).sort((a, b) => String(a.last_updated || '').localeCompare(String(b.last_updated || '')));
 }
 
 const RUN_TERMINAL = new Set(['TERMINATED', 'INTERNAL_ERROR', 'SKIPPED']);
