@@ -30,12 +30,34 @@ const STATE = {
   statements: {}, primaryKeys: [],
 };
 
+// REQ-600: the joins panel is the Links step (after Data and Classify); the classifier and domains answers carry the picked tables, and the launch is one launchPlan call.
+const TREE = { catalogs: [{ fqn: 'main', level: 'catalog', in: true, reason: '', children: [{ fqn: 'main.s', level: 'schema', in: true, reason: '', children: Object.keys(COLUMNS).map((fqn) => ({ fqn, level: 'table', in: true, reason: '', comment: '', children: [] })) }] }] };
+const withPlan = (fn) => (app) => {
+  fn(app);
+  app.post('/api/inspire/scope/classify', (_req, res) => res.json(TREE));
+  app.post('/api/inspire/domains/propose', (_req, res) => res.json({ domains: [{ name: 'Sales', tables: Object.keys(COLUMNS), subdomains: [] }] }));
+};
+const init = (page) => page.addInitScript(() => {
+  window.__launchCalls = [];
+  window.__INSPIRE_RUN_PLAN_CLIENT__ = { launchPlan: async (runs, options) => { window.__launchCalls.push({ runs, options }); return { runs: [{ session_id: '7', run_id: '99' }] }; } };
+});
+const toLinks = async (dialog) => {
+  await until(async () => !(await next(dialog).isDisabled()), 'Next on after the picks', 15000);
+  await next(dialog).click();
+  const tree = dialog.locator('[data-wiz-step="tree"]');
+  await tree.waitFor({ timeout: 15000 });
+  await tree.locator('[data-tree-totals]').waitFor({ timeout: 15000 });
+  await until(async () => !(await next(dialog).isDisabled()), 'Classify is ready', 20000);
+  await next(dialog).click();
+  await dialog.locator('[data-wiz-step="links"]').waitFor({ timeout: 15000 });
+};
+
 // T-JOIN-03: the same walk whether the person ticks the three tables or the one schema holding them.
 const PICKS = {
   'three tables': async (data) => { for (const t of ['orders', 'customers', 'refunds']) await data.getByRole('checkbox', { name: `main.s.${t}`, exact: true }).check(); },
   'the schema holding them': async (data) => { await data.getByRole('checkbox', { name: 'main.s', exact: true }).check(); },
 };
-for (const [pickName, pick] of Object.entries(PICKS)) test(`REQ-584: ${pickName} show suggested joins; one removed, one added; the review names them and the launch carries both`, async () => {
+for (const [pickName, pick] of Object.entries(PICKS)) test(`REQ-584: ${pickName} show suggested joins; one removed, one added; the Links step names them and the launch carries both`, async () => {
   const asked = [];
   const mount = (app) => app.post('/api/relationships', (req, res) => {
     asked.push(req.body);
@@ -44,8 +66,8 @@ for (const [pickName, pick] of Object.entries(PICKS)) test(`REQ-584: ${pickName}
     }
     return res.json({ suggestions: SUGGESTED, labels: {}, metric_views: [] });
   });
-  const ui = await openUi('choose', STATE, '', { mount });
-  const { page, made } = ui;
+  const ui = await openUi('choose', STATE, '', { mount: withPlan(mount), init });
+  const { page } = ui;
   try {
     await page.locator('[data-start-new]').first().click();
     const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
@@ -54,25 +76,25 @@ for (const [pickName, pick] of Object.entries(PICKS)) test(`REQ-584: ${pickName}
     await next(dialog).click();
     await dialog.locator('[data-wiz-kind="choose"]').click();
     await next(dialog).click();
-    await dialog.locator('[data-wiz-step="business"]').getByPlaceholder(BUSINESS).fill('Example Co');
-    await next(dialog).click();
     const data = dialog.locator('[data-wiz-step="data"]');
+    await data.getByPlaceholder(BUSINESS).fill('Example Co'); // REQ-600: the name sits on the data step
     await data.getByRole('button', { name: 'Expand main', exact: true }).click();
     await data.getByRole('button', { name: 'Expand main.s', exact: true }).click();
     await pick(data);
     await idle(page);
+    await toLinks(dialog); // REQ-600: the suggested joins are the Links step's rows
 
     const joins = dialog.locator('[data-wiz-joins]');
     await joins.waitFor({ timeout: 15000 });
-    await until(async () => (await joins.locator('[data-wiz-join]').count()) === 3, 'three suggested joins show', 15000);
+    await until(async () => (await joins.locator('[data-wiz-link]').count()) === 3, 'three suggested joins show', 15000);
     assert.deepEqual([...asked.filter((b) => !b.table).at(-1).tables].sort(), Object.keys(COLUMNS).sort(), 'the last call asks about all three tables');
 
     // Remove one by keyboard (Enter on its button).
     const gone = 'refunds.customer_id → customers.customer_id';
-    const removeButton = joins.getByRole('button', { name: `Remove join ${gone}` });
+    const removeButton = joins.getByRole('button', { name: 'Remove link main.s.refunds.customer_id to main.s.customers.customer_id' });
     await removeButton.focus();
     await page.keyboard.press('Enter');
-    await until(async () => (await joins.locator('[data-wiz-join]').count()) === 2, 'the removed join leaves the list');
+    await until(async () => (await joins.locator('[data-wiz-link]').count()) === 2, 'the removed join leaves the list');
     assert.equal(await joins.locator(`[data-wiz-join-removed="${gone}"]`).count(), 1, 'a removed join stays listed, with Restore');
 
     // Add one by click: refunds.customer_id -> orders.customer_id (not suggested).
@@ -86,21 +108,16 @@ for (const [pickName, pick] of Object.entries(PICKS)) test(`REQ-584: ${pickName}
     await link.getByRole('button', { name: 'Link', exact: true }).click();
     await link.getByRole('button', { name: 'Close', exact: true }).click();
     await joins.locator('[data-wiz-join-add]').click();
-    await until(async () => (await joins.locator('[data-wiz-join]').count()) === 3, 'the added join is listed');
+    await until(async () => (await joins.locator('[data-wiz-link]').count()) === 3, 'the added join is listed');
+    // REQ-600: no Review step; the Links step names the kept join, the added join and the removed count
+    assert.equal(await joins.locator('[data-wiz-link][data-link-from="main.s.orders.customer_id"][data-link-to="main.s.customers.customer_id"]').count(), 1, 'the list names a join kept');
+    assert.equal(await joins.locator('[data-wiz-link][data-link-from="main.s.refunds.customer_id"][data-link-to="main.s.orders.customer_id"]').count(), 1, 'the list names the join added');
+    assert.match(await joins.innerText(), /Removed \(1\)/);
 
-    await next(dialog).click();
-    await next(dialog).click();
-    await next(dialog).click();
-    const review = dialog.locator('[data-wiz-step="review"]');
-    await review.waitFor();
-    const text = await review.innerText();
-    assert.match(text, /orders\.customer_id → customers\.customer_id/, 'the review names a join kept');
-    assert.match(text, /refunds\.customer_id → orders\.customer_id/, 'the review names the join added');
-    assert.match(text, /1 removed/);
-
+    for (let i = 0; i < 3; i += 1) await next(dialog).click(); // Domains, Runs, Advanced
     await dialog.locator('[data-wiz-start]').click();
-    await until(() => made.launches.length === 1, 'one run was sent', 20000);
-    const sent = JSON.parse(made.launches[0].params['18_table_relationships']);
+    await until(async () => (await page.evaluate(() => window.__launchCalls.length)) === 1, 'one run was sent', 20000);
+    const sent = (await page.evaluate(() => window.__launchCalls[0])).options.joins; // REQ-600: launchPlan carries the joins
     const name = (j) => `${j.from.table}.${j.from.column}>${j.to.table}.${j.to.column}`;
     const removed = sent.filter((j) => j.removed === true).map(name);
     assert.deepEqual(removed, ['main.s.refunds.customer_id>main.s.customers.customer_id'], 'the removed suggestion is sent as removed:true');
@@ -112,7 +129,7 @@ for (const [pickName, pick] of Object.entries(PICKS)) test(`REQ-584: ${pickName}
 });
 
 // REQ-589 RC0-1-04: the review never says "No joins" while the suggestions are still coming, and Goals shows what was chosen.
-test('RC0-1-04: Review says join suggestions are still loading, then shows them; Goals shows the chosen values or none set', async () => {
+test('RC0-1-04: the Links step says join suggestions are still loading, then shows them', async () => {
   let release;
   const gate = new Promise((r) => { release = r; });
   const mount = (app) => app.post('/api/relationships', async (req, res) => {
@@ -120,7 +137,7 @@ test('RC0-1-04: Review says join suggestions are still loading, then shows them;
     await gate;
     return res.json({ suggestions: SUGGESTED, labels: {}, metric_views: [] });
   });
-  const ui = await openUi('choose', STATE, '', { mount });
+  const ui = await openUi('choose', STATE, '', { mount: withPlan(mount) });
   const { page } = ui;
   try {
     await page.locator('[data-start-new]').first().click();
@@ -130,28 +147,21 @@ test('RC0-1-04: Review says join suggestions are still loading, then shows them;
     await next(dialog).click();
     await dialog.locator('[data-wiz-kind="choose"]').click();
     await next(dialog).click();
-    await dialog.locator('[data-wiz-step="business"]').getByPlaceholder(BUSINESS).fill('Example Co');
-    await next(dialog).click();
     const data = dialog.locator('[data-wiz-step="data"]');
+    await data.getByPlaceholder(BUSINESS).fill('Example Co'); // REQ-600: the name sits on the data step
     await data.getByRole('button', { name: 'Expand main', exact: true }).click();
     await data.getByRole('button', { name: 'Expand main.s', exact: true }).click();
     for (const t of ['orders', 'customers', 'refunds']) await data.getByRole('checkbox', { name: `main.s.${t}`, exact: true }).check();
+    await toLinks(dialog); // REQ-600: the joins read runs from Classify; the Links step is where they show
+    const joins = dialog.locator('[data-wiz-joins]');
     await dialog.locator('[data-wiz-joins-loading]').waitFor();
-    await next(dialog).click();
-    await dialog.locator('[data-wiz-step="goals"]').getByPlaceholder(/Focus on fraud detection/).fill('Reduce refunds');
-    await next(dialog).click();
-    await next(dialog).click();
-    const review = dialog.locator('[data-wiz-step="review"]');
-    await review.waitFor();
-    let text = await review.innerText();
-    assert.match(text, /Join suggestions still loading/, 'the review says the joins are still loading');
-    assert.doesNotMatch(text, /No joins/, 'the review does not claim there are no joins');
-    assert.match(text, /Goals\s*Instructions/, 'Goals names the chosen kind of goal');
-    assert.doesNotMatch(text, /Instructions, priorities and domains/, 'Goals is not the generic label');
+    let text = await joins.innerText();
+    assert.match(text, /Looking for joins between your tables/, 'the step says the joins are still loading');
+    assert.doesNotMatch(text, /No joins/, 'the step does not claim there are no joins');
     release();
-    await until(async () => /orders\.customer_id → customers\.customer_id/.test(await review.innerText()), 'the suggestions arrive on the review', 15000);
-    text = await review.innerText();
-    assert.doesNotMatch(text, /still loading/);
+    await until(async () => (await joins.locator('[data-wiz-link][data-link-from="main.s.orders.customer_id"][data-link-to="main.s.customers.customer_id"]').count()) === 1, 'the suggestions arrive on the Links step', 15000);
+    text = await joins.innerText();
+    assert.doesNotMatch(text, /Looking for joins/);
   } finally { release(); await ui.close(); }
 });
 
@@ -170,8 +180,7 @@ test('RC0-1-03: while /api/catalogs is slow the picker shows a Loading catalogs 
     await next(dialog).click();
     await dialog.locator('[data-wiz-kind="choose"]').click();
     await next(dialog).click();
-    await dialog.locator('[data-wiz-step="business"]').getByPlaceholder(BUSINESS).fill('Example Co');
-    await next(dialog).click();
+    await dialog.locator('[data-wiz-step="data"]').getByPlaceholder(BUSINESS).fill('Example Co'); // REQ-600: the name sits on the data step
     const note = dialog.locator('[data-wiz-step="data"]').getByText(/Loading (your )?catalogs/); // the grid's own note (the old picker's carried data-catalogs-loading)
     await note.waitFor({ timeout: 15000 });
     assert.match(await note.innerText(), /Loading (your )?catalogs/);
@@ -182,9 +191,9 @@ test('RC0-1-03: while /api/catalogs is slow the picker shows a Loading catalogs 
   } finally { release(); await ui.close(); }
 });
 
-// RC3-W2b-05 / RC3-W2b-04 (walk defects): the Data step says why no joins are suggested, and the Review Data row counts a catalog the scope counts do not list.
+// RC3-W2b-05 / RC3-W2b-04 (walk defects): the Links step says why no joins are suggested, and the Data step side card counts a catalog the scope counts do not list.
 async function toData(mount) {
-  const ui = await openUi('choose', STATE, '', { mount });
+  const ui = await openUi('choose', STATE, '', { mount: withPlan(mount) });
   await ui.page.locator('[data-start-new]').first().click();
   const dialog = ui.page.getByRole('dialog', { name: WIZ_TITLE });
   await dialog.waitFor({ timeout: 15000 });
@@ -192,8 +201,7 @@ async function toData(mount) {
   await next(dialog).click();
   await dialog.locator('[data-wiz-kind="choose"]').click();
   await next(dialog).click();
-  await dialog.locator('[data-wiz-step="business"]').getByPlaceholder(BUSINESS).fill('Example Co');
-  await next(dialog).click();
+  await dialog.locator('[data-wiz-step="data"]').getByPlaceholder(BUSINESS).fill('Example Co'); // REQ-600: the name sits on the data step
   return { ui, dialog, data: dialog.locator('[data-wiz-step="data"]') };
 }
 
@@ -204,6 +212,7 @@ test('RC3-W2b-05: when the App cannot read the picked tables the joins panel say
     await data.getByRole('button', { name: 'Expand main', exact: true }).click();
     await data.getByRole('button', { name: 'Expand main.s', exact: true }).click();
     for (const t of ['orders', 'customers', 'refunds']) await data.getByRole('checkbox', { name: `main.s.${t}`, exact: true }).check();
+    await toLinks(dialog); // REQ-600: the joins panel is the Links step
     const joins = dialog.locator('[data-wiz-joins]');
     await until(async () => /cannot read/i.test(await joins.innerText().catch(() => '')), 'the panel says the App cannot read the tables', 15000);
     assert.doesNotMatch(await joins.innerText(), /No joins suggested/);
@@ -216,8 +225,8 @@ test('RC3-W2b-04: the Review Data row shows the table count of a ticked catalog 
   try {
     await data.getByRole('checkbox', { name: 'main', exact: true }).check();
     await until(async () => !(await next(dialog).isDisabled()), 'Next on', 15000);
-    for (let i = 0; i < 3; i += 1) await next(dialog).click();
-    const dl = dialog.locator('[data-wiz-step="review"] dl');
-    await until(async () => /main: 3 tables/.test(await dl.innerText()), 'the Review Data row shows "main: 3 tables"', 15000);
+    // REQ-600: no Review step; the Data step's side card is where the ticked catalog and its count show
+    const side = dialog.locator('[data-wiz-side]');
+    await until(async () => /1 catalog/.test(await side.innerText()) && /holds 3 tables/.test(await side.innerText()), 'the side card shows the ticked catalog and "holds 3 tables"', 15000);
   } finally { await ui.close(); }
 });

@@ -185,9 +185,8 @@ test('RC6-DIS-11: ticking a schema and then a whole catalog puts count chips in 
     await next().click();
     await dialog.locator('[data-wiz-step="kind"] [data-wiz-kind="choose"]').click();
     await next().click();
-    await dialog.locator('[data-wiz-step="business"]').getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Example Co');
-    await next().click();
     const step = dialog.locator('[data-wiz-step="data"]');
+    await step.getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Example Co'); // REQ-600: the name sits on the data step
     await step.getByRole('table').waitFor({ timeout: 15000 });
     await step.getByRole('button', { name: /Expand alpha$/i }).click();
     await step.getByRole('checkbox', { name: 'alpha.sales' }).click();

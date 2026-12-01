@@ -2,7 +2,7 @@
 // 8: a catalog the person picks is kept. When its name looks dev (lib/devNames.js), the Data step warns
 //    "<name> looks like a dev catalog; Inspire advises production data." and the catalog still goes out with the launch.
 // 9: while a Let Inspire Decides launch is pending, the wizard polls GET /api/inspire/labels/progress?session_id=<the run's 14_session_id>
-//    and shows "n of N tables".
+//    and shows "n of N tables". REQ-600/602: the launch is one launchPlan call; earlier steps poll with their own ids, the launch with its session id.
 // Neutral fixture names only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,8 +22,21 @@ const nextWhenReady = async (dialog, what) => {
 };
 const WARNING = (name) => `${name} looks like a dev catalog; Inspire advises production data.`;
 
-async function openWizard(state, mount) {
-  const ui = await openUi('choose', state, '', { mount });
+// REQ-600: the classifier and domains answers give the Runs step one run, so the walk from Data to Start is not blocked by an empty plan.
+const TREE = { catalogs: [{ fqn: 'main', level: 'catalog', in: true, reason: '', children: [{ fqn: 'main.s', level: 'schema', in: true, reason: '', children: [{ fqn: 'main.s.orders', level: 'table', in: true, reason: '', comment: '', children: [] }] }] }] };
+const withPlan = (fn) => (app) => {
+  fn(app);
+  app.post('/api/inspire/scope/classify', (_req, res) => res.json(TREE));
+  app.post('/api/relationships', (_req, res) => res.json({ suggestions: [] }));
+  app.post('/api/inspire/domains/propose', (_req, res) => res.json({ domains: [{ name: 'Sales', tables: ['main.s.orders'], subdomains: [] }] }));
+};
+const init = (page) => page.addInitScript(() => {
+  window.__launchCalls = [];
+  window.__INSPIRE_RUN_PLAN_CLIENT__ = { launchPlan: async (runs, options) => { window.__launchCalls.push({ runs, options }); return { runs: [{ session_id: '7', run_id: '99' }] }; } };
+});
+
+async function openWizard(state, mount, extra = {}) {
+  const ui = await openUi('choose', state, '', { mount: withPlan(mount), ...extra });
   await ui.page.locator('[data-start-new]').first().click();
   const dialog = ui.page.getByRole('dialog', { name: WIZ_TITLE });
   await dialog.waitFor({ timeout: 15000 });
@@ -31,21 +44,24 @@ async function openWizard(state, mount) {
   await next(dialog).click();
   await dialog.locator('[data-wiz-kind="choose"]').click();
   await next(dialog).click();
-  await dialog.locator('[data-wiz-step="business"]').getByPlaceholder(BUSINESS).fill('Example Co');
-  await next(dialog).click();
-  await dialog.locator('[data-wiz-step="data"]').waitFor({ timeout: 10000 });
+  await dialog.locator('[data-wiz-step="data"]').getByPlaceholder(BUSINESS).fill('Example Co'); // REQ-600: the name sits on the data step
   return { ui, dialog };
 }
-const toReview = async (dialog) => {
+const toReview = async (dialog) => { // REQ-600: Data, then Classify, Links, Domains, Runs, Advanced (no Review step)
   await nextWhenReady(dialog, 'Data');
-  await nextWhenReady(dialog, 'Goals');
-  await nextWhenReady(dialog, 'Settings');
-  await dialog.locator('[data-wiz-step="review"]').waitFor();
+  for (const id of ['tree', 'links', 'domains', 'runsPlan']) {
+    const step = dialog.locator(`[data-wiz-step="${id}"]`);
+    await step.waitFor({ timeout: 15000 });
+    await until(async () => !/Loading this step/.test(await step.innerText()), `${id} loaded`, 20000);
+    await nextWhenReady(dialog, id);
+  }
+  await dialog.locator('[data-wiz-step="advanced"]').waitFor();
 };
 
 test('REQ-585 8: choose myself, a picked dev-looking catalog shows the warning and is kept in the launch (must-fail on the base)', async () => {
-  const { ui, dialog } = await openWizard({ ...EMPTY, catalogs: ['main', 'dev_sales'] }, (app) => { app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'main', schemas: 1, tables: 3 }, { name: 'dev_sales', schemas: 1, tables: 2 }] })); });
-  const { made } = ui;
+  const { ui, dialog } = await openWizard({ ...EMPTY, catalogs: ['main', 'dev_sales'] }, (app) => { app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'main', schemas: 1, tables: 3 }, { name: 'dev_sales', schemas: 1, tables: 2 }] })); }, { init });
+  const classifyBodies = [];
+  ui.page.on('request', (r) => { if (/scope\/classify/.test(r.url())) classifyBodies.push(r.postData() || ''); });
   try {
     const data = dialog.locator('[data-wiz-step="data"]');
     await data.getByRole('checkbox', { name: 'main', exact: true }).check();
@@ -57,10 +73,10 @@ test('REQ-585 8: choose myself, a picked dev-looking catalog shows the warning a
     assert.match(await warning.first().innerText(), new RegExp(WARNING('dev_sales').replace(/[.;]/g, '\\$&')));
     await toReview(dialog);
     await dialog.locator('[data-wiz-start]').click();
-    await until(() => made.launches.length === 1, 'one run was sent', 20000);
-    const scope = String(made.launches[0].params['01_uc_metadata'] || '');
-    assert.match(scope, /(^|,)\s*dev_sales\b/, `the dev-looking catalog is kept, not dropped: ${scope}`);
-    assert.match(scope, /(^|,)\s*main\b/);
+    await until(async () => (await ui.page.evaluate(() => window.__launchCalls.length)) === 1, 'one run was sent', 20000);
+    const scope = classifyBodies.join(' '); // REQ-600: the picked catalogs are the scope the classifier is asked about, before the launch
+    assert.match(scope, /dev_sales/, `the dev-looking catalog is kept, not dropped: ${scope}`);
+    assert.match(scope, /\bmain\b/);
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });
@@ -108,18 +124,21 @@ test('REQ-585 9: while a Let Inspire Decides launch labels the tables, the wizar
   const mount = (app) => {
     app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'main', schemas: 1, tables: 3 }] }));
     app.get('/api/inspire/labels/progress', (req, res) => { polls.push(String(req.query.session_id || '')); res.json({ session_id: req.query.session_id, done: 3, total: 7, state: 'labelling' }); });
-    app.post('/api/run', async (req, res) => { runs.push(req.body); await held; res.json({ run_id: 99 }); });
+    app.post('/api/inspire/runplans/launch', async (req, res) => { runs.push(req.body); await held; res.json({ session_id: '9101', runs: [{ session_id: '9101', run_id: 99, status: 'running' }] }); });
   };
   const { ui, dialog } = await openWizard(EMPTY, mount);
   try {
     const data = dialog.locator('[data-wiz-step="data"]');
     await data.getByRole('checkbox', { name: 'main', exact: true }).check();
     await toReview(dialog);
+    const before = polls.length; // REQ-602: earlier steps poll with their own ids; only the polls after Start belong to the launch
     await dialog.locator('[data-wiz-start]').click();
     await until(() => runs.length === 1, 'the launch is pending', 20000);
-    assert.equal(runs[0].params['04_table_election'], 'Let Inspire Decides', 'a whole catalog launches as Let Inspire Decides');
+    const sid = String(runs[0].runs[0].plan.session_id);
+    assert.ok(sid && sid !== 'pending', `the wizard names the session before the launch: ${sid}`);
     await until(async () => /\b3 of 7 tables\b/.test(await dialog.innerText()), 'the wizard shows 3 of 7 tables', 15000);
-    assert.ok(polls.length > 0 && polls.every((id) => id === String(runs[0].params['14_session_id'])), `polled with the run's session id: ${polls}`);
+    const mine = polls.slice(before);
+    assert.ok(mine.length > 0 && mine.every((id) => id === sid), `polled with the launch's session id: ${mine}`);
     release();
     await until(async () => (await ui.page.locator('output[aria-label="Launched"]').innerText()).endsWith(':99'), 'the Start page hears the launch', 15000);
     assert.deepEqual(errors(ui), []);
@@ -167,6 +186,7 @@ test('RC6-WIZ-03: the find path launch asks for the labelling progress of the se
     }
     await next(dialog).click();
     await dialog.locator('[data-wiz-step="advanced"]').waitFor();
+    const before = polls.length; // REQ-602: earlier steps poll with their own ids; only the polls after Start belong to the launch
     await dialog.locator('[data-wiz-start]').click();
     await until(() => launches.length === 1, 'the launch is pending', 20000);
     const sent = new Set(launches[0].runs.map((r) => r.plan.session_id));
@@ -174,7 +194,8 @@ test('RC6-WIZ-03: the find path launch asks for the labelling progress of the se
     const [sid] = [...sent];
     assert.ok(sid && sid !== 'pending', `the wizard names the session before the launch: ${sid}`);
     await until(async () => /\b3 of 7 tables\b/.test(await dialog.innerText()), 'the wizard shows 3 of 7 tables', 15000);
-    assert.ok(polls.length > 0 && polls.every((id) => id === sid), `polled with the launch's session id: ${polls}`);
+    const mine = polls.slice(before);
+    assert.ok(mine.length > 0 && mine.every((id) => id === sid), `polled with the launch's session id: ${mine}`);
     release();
   } finally { release(); await ui.close(); }
 });
