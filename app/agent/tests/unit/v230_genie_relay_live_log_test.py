@@ -6,7 +6,7 @@ import threading
 import time
 import types
 
-from v120_artifacts_support import CapturingLogger
+from v120_artifacts_support import TEST_HOST, CapturingLogger
 from v120_runtime_reliability_test import FakeConnectSpark, RecordingLogger, make_agent, use_roster
 from v220_genie_crash_test import USER, AnthropicRoute, _post, _runner, _scripted_genie
 from v229_genie_relay_stream_test import RESPONSES, SlowRoute, _fired, _relay
@@ -145,10 +145,10 @@ class CleanCutRoute:
                 self.wfile.write(b"0\r\n\r\n")
                 self.wfile.flush()
 
-        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.server = http.server.ThreadingHTTPServer((TEST_HOST, 0), Handler)  # sync Q-C22-5
         self.server.daemon_threads = True
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
-        self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
+        self.base = f"http://{TEST_HOST}:{self.server.server_address[1]}"
 
     def close(self):
         self.server.shutdown()

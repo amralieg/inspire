@@ -13,7 +13,7 @@ import types
 
 import pytest
 
-from v120_artifacts_support import CapturingLogger, FakeWorkspaceApi, make_inspire
+from v120_artifacts_support import TEST_HOST, CapturingLogger, FakeWorkspaceApi, make_inspire
 from v220_genie_crash_test import USER, AnthropicRoute, _post, _runner, _scripted_genie
 
 RESPONSES = "/ai-gateway/mlflow/v1/responses"
@@ -59,10 +59,10 @@ class SlowRoute:
                 self.wfile.write(f"{len(done):x}\r\n".encode() + done + b"\r\n0\r\n\r\n")
                 self.wfile.flush()
 
-        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.server = http.server.ThreadingHTTPServer((TEST_HOST, 0), Handler)  # sync Q-C22-5
         self.server.daemon_threads = True
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
-        self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
+        self.base = f"http://{TEST_HOST}:{self.server.server_address[1]}"
 
     def close(self):
         self.server.shutdown()
@@ -101,10 +101,10 @@ class _RefusedV4:
         self.made.append(loopback)
         if loopback == "127.0.0.1":
             probe = socket.socket()
-            probe.bind(("127.0.0.1", 0))
+            probe.bind((TEST_HOST, 0))
             port = probe.getsockname()[1]
             probe.close()
-            return types.SimpleNamespace(base=f"http://127.0.0.1:{port}", stop=lambda: None)
+            return types.SimpleNamespace(base=f"http://{TEST_HOST}:{port}", stop=lambda: None)
         return self.ns["GenieCodeRelay"].shared(host, logger, loopback)
 
 

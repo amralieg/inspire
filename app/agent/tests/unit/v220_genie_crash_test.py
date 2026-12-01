@@ -14,7 +14,7 @@ import urllib.request
 
 import pytest
 
-from v120_artifacts_support import CapturingLogger, make_inspire
+from v120_artifacts_support import TEST_HOST, CapturingLogger, make_inspire
 
 THINKING_FINAL = "messages.77: The final block in an assistant message cannot be `thinking`."
 PREFILL = "This model does not support assistant message prefill. The conversation must end with a user message."
@@ -60,9 +60,9 @@ class AnthropicRoute:
                     self.wfile.write(f"event: {event}\ndata: {json.dumps({'type': event})}\n\n".encode())
                     self.wfile.flush()
 
-        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.server = http.server.ThreadingHTTPServer((TEST_HOST, 0), Handler)  # sync Q-C22-5
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
-        self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
+        self.base = f"http://{TEST_HOST}:{self.server.server_address[1]}"
 
     def close(self):
         self.server.shutdown()
@@ -265,14 +265,14 @@ def test_the_codex_route_calls_the_gateway_directly_and_never_starts_the_relay(a
 def _closed_port():
     import socket
     probe = socket.socket()
-    probe.bind(("127.0.0.1", 0))
+    probe.bind((TEST_HOST, 0))
     port = probe.getsockname()[1]
     probe.close()
     return port
 
 
 @pytest.mark.parametrize("relay_of", [
-    lambda ns: types.SimpleNamespace(base=f"http://127.0.0.1:{_closed_port()}", stop=lambda: None),
+    lambda ns: types.SimpleNamespace(base=f"http://{TEST_HOST}:{_closed_port()}", stop=lambda: None),
     lambda ns: ns["GenieCodeRelay"]("http://127.0.0.1:1", CapturingLogger()),
 ])
 def test_a_relay_genie_code_cannot_get_an_answer_through_is_dropped_before_genie_runs(agent_ns, tmp_path, relay_of):

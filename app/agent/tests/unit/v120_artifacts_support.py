@@ -8,6 +8,8 @@ import sys
 import threading
 import types
 
+# sync Q-C22-5: the address tests bind and connect to (serverless refuses 127.0.0.1; the runner exports the job IP)
+TEST_HOST = os.environ.get("INSPIRE_TEST_HOST", "127.0.0.1")
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 
