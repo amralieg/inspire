@@ -254,6 +254,8 @@ function HitRow({ hit, term, rows, read, onRead, valuesOf, loadValues, groupOf, 
   const name = hit.column;
   const conditions = rows.map((f, index) => ({ f, index })).filter(({ f }) => f.column === name);
   const categorical = columnKindOf(hit.type) === 'categorical';
+  const groupsMissing = categorical && groupsOpen && !groupState(hit.table, name);
+  useEffect(() => { if (groupsMissing) onLoadGroups(hit.table, name); }, [groupsMissing]);
   return (
     <li data-column-hit={name} data-scope-row={hit.table} className="flex flex-wrap items-start gap-2 border-t border-border pt-2">
       <div className="flex flex-wrap items-baseline gap-x-2 min-w-0">
@@ -278,11 +280,7 @@ function HitRow({ hit, term, rows, read, onRead, valuesOf, loadValues, groupOf, 
           loadValues={loadValues} onCommit={(condition) => onAdd(hit.table, condition)} />
         {categorical && (
           <button type="button" className={BUTTON} aria-expanded={groupsOpen} aria-label={`Load groups on ${name} in ${shortName(hit.table)}`}
-            onClick={() => {
-              const open = !groupsOpen;
-              setGroupsOpen(open);
-              if (open && !groupState(hit.table, name)) onLoadGroups(hit.table, name);
-            }}>Load groups</button>
+            onClick={() => setGroupsOpen(!groupsOpen)}>Load groups</button>
         )}
       </div>
       {categorical && groupsOpen && (
@@ -548,6 +546,7 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
   const pickGroups = (table, name, values) => {
     const rows = rowsOf(table);
     const others = rows.filter((f) => !(isGroupRow(f) && f.column === name));
+    setGroupsOf((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => k === groupKey(table, name) || !k.startsWith(`${table}\u0000`))));
     commitRows([{ table, rows: values.length ? [...others, { column: name, op: 'in', values, group: true }] : others }]);
   };
   const groupOf = (table, name) => rowsOf(table).find((f) => isGroupRow(f) && f.column === name)?.values || [];
