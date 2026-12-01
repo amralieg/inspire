@@ -2212,7 +2212,7 @@ export default function ResultsPage({
                             onChange={(e) => setBulkPicked(e.target.checked ? new Set(filteredUseCases.map((uc) => trackingIdOf(uc)).filter(Boolean)) : new Set())} />
                         )}
                       </div>
-                      {[['no', '#', ''], ['', '', ''], ['name', 'Use case', ''], ['mvp-docs', 'MVP / Docs', 'col-span-2 text-center'], ['score', 'Score', 'text-center'], ['value', 'Value', 'text-center'], ['', '', '']].map(([key, label, cls], i) => (
+                      {[['', '#', ''], ['', '', ''], ['name', 'Use case', ''], ['mvp-docs', 'MVP / Docs', 'col-span-2 text-center'], ['score', 'Score', 'text-center'], ['value', 'Value', 'text-center'], ['', '', '']].map(([key, label, cls], i) => (
                         key === 'mvp-docs' ? (
                           <div key={key} className={`${cls} flex items-center justify-center gap-1.5`}>
                             {[['mvp', 'MVP'], ['docs', 'Docs']].map(([k, l], n) => (
@@ -2226,7 +2226,7 @@ export default function ResultsPage({
                           <button type="button" key={key} data-sort-head={key} aria-sort={ariaSortOf(key)} onClick={() => toggleColSort(key)} className={`${cls} uppercase font-semibold tracking-[0.06em] ${key === 'no' || key === 'name' ? 'text-start' : ''} ${colSort?.key === key ? 'text-text-primary' : ''}`}>
                             {label}{colSort?.key === key ? (colSort.dir === 'asc' ? ' ▲' : ' ▼') : ''}
                           </button>
-                        ) : <div key={`gap${i}`} />
+                        ) : <div key={`gap${i}`} className="uppercase font-semibold tracking-[0.06em]">{label}</div>
                       ))}
                     </div>
                     <div className="space-y-1.5">
