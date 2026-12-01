@@ -62,7 +62,8 @@ test('Review: Archive moves a card from Active to Archived, the counts follow, U
     const before = await shownNos(page);
     assert.ok(before.length >= 2, 'the fixture shows at least 2 use cases');
     assert.equal(await view(page, 'active').getAttribute('aria-pressed'), 'true', 'Active is the default view');
-    assert.match(await view(page, 'active').innerText(), new RegExp(`${before.length}$`));
+    // REQ-608 results#3: Active repeats no count (the tab carries it).
+    assert.doesNotMatch(await view(page, 'active').innerText(), /\d/);
     assert.match(await view(page, 'archived').innerText(), /0$/);
 
     const builtCard = cardOf(page, 'N01-U01');

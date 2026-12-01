@@ -58,7 +58,7 @@ const SCREENS = [
   ]],
   ['Review', 'results', REVIEW_STATE, {}, '[data-use-case-no="N01-U01"]', [
     ['F211', { role: 'textbox', name: /Search/i }, 'main'],
-    ['F220', { role: 'combobox', name: 'Sort' }, 'main'],
+    ['F220', { role: 'radiogroup', name: 'Sort' }, 'main'],
     ['F200', b(/^Active/), 'main'],
   ], [
     ['F219', { role: 'combobox', name: 'Value' }, { disclose: /^More filters/ }],

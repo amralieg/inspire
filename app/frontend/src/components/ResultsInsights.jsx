@@ -7,6 +7,7 @@ import {
 import { scoreText } from '../lib/reviewFigures';
 import { plural } from '../lib/plural';
 import DataGrid from './DataGrid';
+import OptionCards from './OptionCards';
 
 const LIST_PREVIEW = 5;
 
@@ -37,6 +38,7 @@ export function SidebarFilterPanel({ title, subtitle, icon, open, onToggle, allL
       <button
         type="button"
         onClick={onToggle}
+        aria-expanded={open}
         className="flex w-full shrink-0 items-start gap-2 border-b border-border bg-linear-to-b from-db-red-50 to-surface px-3 py-3 text-start transition-smooth hover:from-db-red-50/80"
       >
         <ChevronRight
@@ -54,7 +56,12 @@ export function SidebarFilterPanel({ title, subtitle, icon, open, onToggle, allL
           )}
         </div>
       </button>
-      {open && (
+      {open && options.length <= 6 && (
+        // REQ-608 results#6: 6 or fewer choices are icon chips, one pick; the picked chip again is not a second click away from All.
+        <OptionCards label={title} columns={1} className="p-1.5" value={value} onChange={onChange}
+          options={[{ id: 'all', label: allLabel, detail: `${allCount}`, icon: Icon }, ...options.map((o) => ({ id: o.value, label: o.label, detail: `${o.count} use case${o.count !== 1 ? 's' : ''}`, icon: Icon }))]} />
+      )}
+      {open && options.length > 6 && (
         <div className="p-1.5 space-y-0.5">
           <button
             type="button"

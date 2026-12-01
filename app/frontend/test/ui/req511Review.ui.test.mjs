@@ -98,11 +98,9 @@ test('2: A6 column order: name, Build MVP, Generate docs, score box, value box o
     assert.ok(build.y >= name.y - 40 && build.y < name.y + name.height + 40, 'Build MVP is in its own column, not stacked under the name');
     // REQ-510 L5 (24 controls cap): the six headers are labels; their sorts are options of the one Sort control.
     const heads = (await list.locator('[data-sort-head]').allInnerTexts()).map((t) => t.replace(/[▲▼]/g, '').trim());
-    const sortOptions = await page.getByRole('combobox', { name: 'Sort', exact: true }).locator('option').allInnerTexts();
-    for (const h of ['#', 'Use case', 'MVP', 'Docs', 'Score', 'Value']) {
-      assert.ok(heads.some((t) => t.toLowerCase().startsWith(h.toLowerCase())), `header ${h} in ${JSON.stringify(heads)}`);
-      assert.ok(sortOptions.some((t) => t.startsWith(`Sort: ${h} (`)), `Sort offers ${h}: ${JSON.stringify(sortOptions)}`);
-    }
+    // REQ-608 runs#29: the Sort control is chips of the four orders; the six column sorts are these headers.
+    assert.ok(await page.getByRole('radiogroup', { name: 'Sort' }).getByRole('radio').count() >= 2, 'Sort chips are visible');
+    for (const h of ['#', 'Use case', 'MVP', 'Docs', 'Score', 'Value']) assert.ok(heads.some((t) => t.toLowerCase().startsWith(h.toLowerCase())), `header ${h} in ${JSON.stringify(heads)}`);
     assert.ok(!heads.some((t) => /^domain/i.test(t)), 'no Domain column');
   } finally { await ui.close(); }
 });
@@ -157,7 +155,12 @@ test('6: Score and Value headers sort the rows both ways and say so in aria-sort
   const { ui, page, list } = await openReview();
   try {
     // REQ-510 L5: the Score and Value sorts are options of the one Sort control; the header shows the direction (▲ low → high, ▼ high → low).
-    const sort = page.getByRole('combobox', { name: 'Sort', exact: true });
+    // REQ-608 runs#29: the Sort select is now four chips; a column sort is the list header (first click ascending, second descending).
+    const sort = { selectOption: async (v) => {
+      const [k, d] = v.split(':');
+      const head = list.locator(`[data-sort-head="${k}"]`);
+      for (let i = 0; i < 2 && (await head.getAttribute('aria-sort')) !== (d === 'asc' ? 'ascending' : 'descending'); i++) await head.click();
+    } };
     const byScore = (nos) => nos.map((n) => Number(SCORES[n]));
     await sort.selectOption('score:asc');
     const s1 = byScore(await order(list));
@@ -262,7 +265,12 @@ test('12: the Docs column marks the use cases with generated docs and sorts by i
     await row(DOCS_MADE).locator('[data-docs-made]').waitFor({ timeout: 10000 });
     assert.equal(await list.locator('[data-docs-made]').count(), 1, 'only the use case with docs is marked');
     // REQ-510 L5: the Docs sort is two options of the one Sort control.
-    const sort = page.getByRole('combobox', { name: 'Sort', exact: true });
+    // REQ-608 runs#29: the Sort select is now four chips; a column sort is the list header (first click ascending, second descending).
+    const sort = { selectOption: async (v) => {
+      const [k, d] = v.split(':');
+      const head = list.locator(`[data-sort-head="${k}"]`);
+      for (let i = 0; i < 2 && (await head.getAttribute('aria-sort')) !== (d === 'asc' ? 'ascending' : 'descending'); i++) await head.click();
+    } };
     await sort.selectOption('docs:desc');
     const a = await order(list);
     assert.ok(a[0] === DOCS_MADE || a.at(-1) === DOCS_MADE, `docs first or last: ${a}`);
