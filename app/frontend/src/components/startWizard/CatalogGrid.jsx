@@ -99,7 +99,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
                 <KeyRound size={14} aria-hidden /> Request Access
               </button>
               <span data-grid-missing="" className="text-xs text-text-secondary">Missing {GRANT[row.type]}; {row.owner || 'your data owner'} gives it.</span>
-              {note && note !== 'Sending' && <span role="alert" className="text-xs text-error-fg">{note}</span>}
+              {note && note !== 'Sending' && <PlainMessage as="span" role="alert" text={note} className="text-xs text-error-fg" />}
             </span>
           )}
         </td>
