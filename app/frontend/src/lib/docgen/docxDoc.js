@@ -7,7 +7,7 @@ import { LB, withLabels } from './docLabels.js';
 import { extraParts, partLines } from './docModel.js';
 import { DOC_COLORS as K, qualityColor, AGENT_EN, agentText, valueView } from './agentModel.js';
 import { chartTypesFor, ucChartSvg, portfolioChartSvg } from './designs/ucCharts.js';
-import { execSummaryParas, purposeParas, domainsListOf, storyPick } from './storyParts.js';
+import { execSummaryParas, purposeParas, domainsListOf, storyPick, shortSentences } from './storyParts.js';
 
 const has = (m, id) => m.blocks.includes(id);
 const esc = (s) => String(s ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -141,26 +141,21 @@ export async function buildDocx(m, theme = {}, { chartPng, views, consultant } =
     tiles(tl, { bigSize: 52 });
 
     // Contents
-    const rows = [[LB('Executive summary'), 'Why it matters and where to start'], [LB('What this catalog is for'), 'How to read and use it'], [LB('Business domains'), `${groups.length} ${LB('domains')}`]]
+    const rows = [[LB('Executive summary'), 'Why it matters and where to start'], [LB('What this catalog is for'), 'How to read and use it']]
       .concat(groups.map((g) => [g.domain, `${g.ucs.length} ${LB('use cases')}`]), [['Methodology', 'How the use cases were made']]);
     band(LB('Contents'), DARK, { pageBreak: true });
     table([['', 'Section', 'In it'], ...rows.map((r, i) => [String(i + 1), r[0], r[1]])], [800, 5200, W - 6000], { band: true });
 
-    // Executive summary: its own page, a short story and the portfolio pictures.
+    // Executive summary: a few lines (REQ-564), then the purpose section on the same page.
     para(LB('Executive summary'), { style: 'Heading1', pageBreak: true });
-    execSummaryParas(m).forEach((p, i) => para(storyPick(m.story, `exec|${i}`, p)));
-    picture('portfolio0', 'Value or use cases by business domain');
+    execSummaryParas(m).slice(0, 1).forEach((p, i) => para(shortSentences(storyPick(m.story, `exec|${i}`, p))));
 
     if (consultant) { para(consultant.title, { style: 'Heading2' }); para(consultant.line); para(consultant.rate); } // REQ-594k W4
 
     // Purpose and domains.
-    para(LB('What this catalog is for'), { style: 'Heading1', pageBreak: true });
+    para(LB('What this catalog is for'), { style: 'Heading1' });
     purposeParas(m).forEach((p, i) => para(storyPick(m.story, `purpose|${i}`, p)));
     picture('portfolio1', 'Priority against feasibility');
-    para(LB('Business domains'), { style: 'Heading1', pageBreak: true });
-    const anyV = dl.some((d) => d.value);
-    table([['Domain', LB('use cases'), ...(anyV ? [LB('Value a year')] : []), 'Best score', 'What it covers'], ...dl.map((d) => [d.domain, String(d.count), ...(anyV ? [d.value ? d.value.text : ''] : []), d.bestScore != null ? fmt1(d.bestScore) : '', d.description || ''])],
-      anyV ? [1900, 800, 1300, 900, W - 4900] : [2100, 900, 1000, W - 4000], { band: true });
 
     // One banner per domain, then its use cases.
     let no = 0;

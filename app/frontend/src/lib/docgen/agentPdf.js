@@ -7,7 +7,7 @@ import {
   qualityColor, docJoin, scoreText,
 } from './agentModel.js';
 import { chartTypesFor, ucChartSvg, portfolioChartSvg } from './designs/ucCharts.js';
-import { execSummaryParas, purposeParas, domainsListOf, storyPick } from './storyParts.js';
+import { execSummaryParas, purposeParas, storyPick, shortSentences } from './storyParts.js';
 import { withLabels } from './docLabels.js';
 import { rasterPage } from './pngIndexed.js';
 import { icon } from './designs/core.js';
@@ -736,8 +736,7 @@ function sections(m) {
   // C28: the purpose page stays in every language; another language prints its translation (and drops the page when none came back).
   const hasPurpose = m.language === 'English' || purposeParas(m).some((_, i) => m.story?.[`story|purpose|${i}`]);
   const base = agentOutline(m); const at = base.findIndex((o) => o[0] === 'executive') + 1;
-  const outline = [...base.slice(0, at), ...(hasPurpose ? [['purpose', T('doc_purpose_title'), T('doc_purpose_kicker')]] : []),
-    ['domainslist', T('doc_domains_list_title'), `${m.domains.length} ${T('doc_domains')}`], ...base.slice(at)];
+  const outline = [...base.slice(0, at), ...(hasPurpose ? [['purpose', T('doc_purpose_title'), T('doc_purpose_kicker')]] : []), ...base.slice(at)];
   const tile = ([key, title, sub], i) => `<div class="it"><span class="n" style="background:#${accents()[i % 6]}">${String(i + 1).padStart(2, '0')}</span>`
     + `<span class="tx"><span class="t">${esc(title)}</span><div class="s"${b.dir(sub)}>${b.text(sub)}</div></span><a class="pgn">@@PG:${key}@@</a></div>`;
   const tw = CW / 2 - 28 - 40;
@@ -753,41 +752,17 @@ function sections(m) {
   // (English; another language keeps the translated session summary). A bar notice stays first.
   const notices = m.executive.slice(0, Math.max(0, m.executive.length - (m.summary?.length || 2)));
   const english = m.language === 'English';
-  const exec = para([...notices, ...(english ? execSummaryParas(m).map((p, i) => storyPick(m.story, `exec|${i}`, p)) : execFor(m, notices.length))], F.body + 1, CW, 1.55);
+  const execAll = [...notices, ...(english ? execSummaryParas(m).map((p, i) => storyPick(m.story, `exec|${i}`, p)) : execFor(m, notices.length))];
+  const exec = para([...notices, shortSentences(execAll[notices.length])], F.body + 1, CW, 1.55);
   const stats = statsTable(m.headline, b, 'big');
-  const pw = Math.floor((CW - 14) / 2); const ph = 220;
-  const valued = m.ranked.some((u) => u.value.amount !== null);
-  const pcharts = { html: `<div class="pcharts">${[valued ? 'domain-value' : 'domain-donut', 'top'].map((t) => portfolioChartSvg(t, m.ranked, { w: pw, h: ph })).join('')}</div>`, h: ph + 18 };
+  const pw = Math.floor((CW - 14) / 2);
+  // c19 REQ-564: the summary is a few lines and the purpose section follows on the same page.
+  const short = exec.map((p) => ({ html: `<div class="txt exec">${p.html}</div>`, h: p.h }));
+  const pp = hasPurpose ? para(purposeParas(m).map((p, i) => storyPick(m.story, `purpose|${i}`, p)), F.lead, CW, 1.6) : [];
+  const ph2 = 230; const hp = heading('purpose', T('doc_purpose_kicker'), T('doc_purpose_title'));
   flow(out, 'exec', { head: { html: heading('executive', T('doc_exec_kicker'), T('pdf_exec_summary')).html + stats.html, h: heading('executive', '', T('pdf_exec_summary')).h + stats.h + 13 },
-    blocks: [pcharts, ...exec.map((p) => ({ html: `<div class="txt exec">${p.html}</div>`, h: p.h }))], extra: { section: 'executive', cls: 'exec' } });
-  // C27: what this catalog is for (data-section="purpose"), with the priority matrix and the quality mix.
-  if (hasPurpose) {
-    const pp = para(purposeParas(m).map((p, i) => storyPick(m.story, `purpose|${i}`, p)), F.lead, CW, 1.6);
-    const ph2 = 230;
-    flow(out, 'purpose', { head: heading('purpose', T('doc_purpose_kicker'), T('doc_purpose_title')), extra: { section: 'purpose' },
-      blocks: [...pp.map((p) => ({ html: `<div class="txt purp">${p.html}</div>`, h: p.h + 2 })),
-        { html: `<div class="pcharts">${['matrix', 'quality-mix'].map((t) => portfolioChartSvg(t, m.ranked, { w: pw, h: ph2 })).join('')}</div>`, h: ph2 + 18 }] });
-  }
-  // C27: the business domains list (data-section="domains-list"): every domain with its use cases, value, best score and what it covers.
-  const dl = domainsListOf(m.ranked);
-  const dlValue = dl.some((d) => d.value);
-  const dlW = CW - 20 - 10 - 150 - (dlValue ? 3 : 2) * (64 + 12) - 12;
-  const dlRows = dl.map((d, i) => {
-    const desc = storyPick(m.story, `domain|${d.domain}`, d.description.replace(/;.*$/, '.'));
-    const c = accents()[i % 6];
-    return { html: `<div class="dlrow"><i class="sw" style="background:#${c}"></i><div class="dn"${b.dir(d.domain)}>${b.text(d.domain)}</div><div class="dd"${b.dir(desc)}>${b.text(desc)}</div>`
-      + `<div class="dk"><b>${d.count}</b>${esc(T('doc_dl_count'))}</div>${dlValue ? `<div class="dk"><b dir="ltr">${d.value ? esc(d.value.text) : '-'}</b>${esc(T('value_year'))}</div>` : ''}`
-      + `<div class="dk"><b dir="ltr">${d.bestScore === null ? '-' : esc(d.bestScore.toFixed(1))}</b>${esc(T('doc_dl_best'))}</div></div>`,
-    h: 5 + 14 + Math.max(textH(d.domain, F.body, 150, 1.5, { bold: true }), textH(desc, F.small, dlW, 1.4), F.heading * 1.2 + F.label * 1.25) };
-  });
-  const dlLead = T('doc_domains_list_lead');
-  // The domain chart takes the room the rows leave (up to 250 px); with too little room it is left out, so the list stays on one page when it can.
-  const dlHead = heading('domainslist', '', T('doc_domains_list_title')).h + textH(dlLead, F.lead, CW) + 12;
-  const dlFree = ROOM - dlHead - dlRows.reduce((a, r) => a + r.h, 0) - 18 - 8;
-  const dlChartH = Math.min(250, dlFree >= 140 ? dlFree : 250);
-  flow(out, 'domainslist', { head: { html: heading('domainslist', T('doc_domains_list_kicker'), T('doc_domains_list_title')).html + `<p class="lead">${esc(dlLead)}</p>`,
-    h: dlHead }, extra: { section: 'domainslist' },
-    blocks: [...dlRows, ...(dlFree >= 140 || dlFree < 0 ? [{ html: `<div class="pcharts">${portfolioChartSvg(valued ? 'domain-value' : 'domain-donut', m.ranked, { w: CW, h: dlChartH })}</div>`, h: dlChartH + 18 }] : [])] });
+    blocks: [...short, ...(hasPurpose ? [{ html: hp.html, h: hp.h }, ...pp.map((p) => ({ html: `<div class="txt purp">${p.html}</div>`, h: p.h + 2 })),
+      { html: `<div class="pcharts">${['matrix', 'quality-mix'].map((t) => portfolioChartSvg(t, m.ranked, { w: pw, h: ph2 })).join('')}</div>`, h: ph2 + 18 }] : [])], extra: { section: 'executive', cls: 'exec' } });
   // How to read
   const half = CW / 2 - 6 - 28;
   const legend = DOC_QUALITY_ORDER.map((l) => `<span><i class="dot" style="background:#${qualityColor(l).toLowerCase()}"></i>${esc(l)} <b>${m.qualityCounts[l]}</b></span>`).join('');

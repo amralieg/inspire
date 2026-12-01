@@ -102,3 +102,5 @@ export function storyTexts(model) {
 }
 export const storyFrom = (translated) => Object.fromEntries(Object.entries(translated || {}).filter(([k, v]) => k.startsWith(STORY_PREFIX) && typeof v === 'string' && v.trim()));
 export const storyPick = (story, key, english) => story?.[`${STORY_PREFIX}${key}`] || english;
+
+export const shortSentences = (t) => { const out = []; let n = 0; for (const x of String(t || '').match(/[^.!?]+[.!?]+\s*|[^.!?]+$/g) || []) { n += x.split(/\s+/).filter(Boolean).length; if (out.length && n > 60) break; out.push(x); } return out.join('').trim(); }; // REQ-564: whole sentences up to about 60 words
