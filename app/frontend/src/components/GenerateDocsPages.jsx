@@ -38,10 +38,10 @@ export function DocsHeader({ names, pages, pageId, made = false }) {
         <Sparkles size={14} className="shrink-0 text-db-red-fg" aria-hidden />
         <span className="min-w-0 truncate" title={names.join(', ')}>{shownNames.join(', ')}{names.length > shownNames.length ? ` and ${names.length - shownNames.length} more` : ''}</span>
       </p>
-      <ol className="mt-2 flex flex-wrap items-center gap-1.5" aria-label="Steps">
+      <ol className="mt-2 flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1" aria-label="Steps">
         {pages.map((p, i) => (
           <li key={p} data-docs-step={p} aria-current={p === pageId ? 'step' : undefined}
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${p === pageId ? 'bg-primary-solid text-white' : i < at || made ? 'bg-db-red-100 text-db-red-fg' : 'bg-bg-subtle text-text-secondary'}`}>
+            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${p === pageId ? 'bg-primary-solid text-white' : i < at || made ? 'bg-db-red-100 text-db-red-fg' : 'bg-bg-subtle text-text-secondary'}`}>
             {(i < at || made) ? <Check size={14} aria-hidden /> : <span aria-hidden>{i + 1}</span>}{TITLES[p]}
           </li>
         ))}
