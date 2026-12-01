@@ -131,3 +131,16 @@ test('a page that cannot load at all says so once, and no card keeps loading bes
   assert.ok(seen.errors.every((e) => /502/.test(e)), `only the failed read is logged: ${seen.errors}`);
   await context.close();
 });
+
+test('a line the App fixed shows once at the top, its card shows the chart with no failure note, and a card that was not fixed still shows Try again', async () => {
+  const line = 'A column was renamed, so this chart now reads its new name.';
+  const { page, seen, context } = await openApp(browser, served.base, appInfo(), { fixed: { 'chart:loss_trend': line, 'chart:channel_mix': line }, errors: { 'chart:pareto': OTHER },
+    hash: '#/n01_u05/dashboard', ready: '[data-fixed-note]' });
+  const notes = await page.locator('[data-fixed-note]').evaluateAll((all) => all.map((n) => n.innerText));
+  assert.deepEqual(notes, [line], 'the same line shows once');
+  assert.equal(await page.locator('[data-card="loss_trend"] canvas').count(), 1, 'the fixed card shows its chart');
+  assert.equal(await page.locator('[data-card="loss_trend"] [data-retry]').count(), 0, 'the fixed card has no failure note');
+  assert.equal(await page.locator('[data-card="pareto"] [data-retry]').count(), 1, 'a card that was not fixed keeps Try again');
+  assert.deepEqual(seen.errors, []);
+  await context.close();
+});

@@ -2368,6 +2368,7 @@ class Shell:
         self.stamps, self.reads, self.stamp_lock, self.inflight = {}, collections.OrderedDict(), threading.Lock(), {}
         self.lookups, self.owners, self.stamp_pool = {}, {}, ThreadPoolExecutor(max_workers=STAMP_WORKERS)
         self.pool = ThreadPoolExecutor(max_workers=WORKERS)
+        self.healed, self.heal_lock = {}, threading.Lock()
         self.list_pool = ThreadPoolExecutor(max_workers=LIST_WORKERS)
         self.state_pool = ThreadPoolExecutor(max_workers=STAMP_WORKERS)
         self.head_pool = ThreadPoolExecutor(max_workers=STAMP_WORKERS)
@@ -3557,7 +3558,8 @@ class Shell:
         except (QueryError, HttpError):
             names = set()  # an unreadable table keeps its own error on the KPI, with no scope line
         jobs, sqls = {}, {}
-        for kind, item_id, sql, params in shell_sql.page_queries(page, values or {}, tables, previous, types, sorts, searches, names):
+        rebuild = lambda p: shell_sql.page_queries(p, values or {}, tables, previous, types, sorts, searches, names)  # noqa: E731
+        for kind, item_id, sql, params in rebuild(page):
             sqls[(kind, item_id)] = sql
             if (kind, item_id) not in failed:
                 limit = shell_sql.CAPS["kpi_rows" if kind == "kpi" else "table_rows" if kind == "table" else "chart_rows"]
@@ -3572,12 +3574,13 @@ class Shell:
         if counted:
             jobs[("scope", "counts")] = (lambda s=counted[0], p=counted[1]: self.run(ws, who, s, p, 1))
         done, errors = self._parallel(jobs, probe)
+        fixed = self.self_fix(ws, who, page, jobs, done, errors, rebuild)
         scoped = done.pop(("scope", "runs"), None)
         errors.pop(("scope", "runs"), None)
         counts = done.pop(("scope", "counts"), None)
         errors.pop(("scope", "counts"), None)
         errors.update(failed)
-        out = {"kpis": {}, "charts": {}, "tables": {}, "errors": {}, "served": served_by(done), "catching_up": self.catching_up(),
+        out = {"kpis": {}, "charts": {}, "tables": {}, "errors": {}, "fixed": fixed, "served": served_by(done), "catching_up": self.catching_up(),
                "scope": shell_sql.scope_view(scoped) if scoped is not None else None, "money_note": page.get("money_note") or ""}
         for (kind, item_id), result in done.items():
             if kind == "kpi":
@@ -3611,6 +3614,57 @@ class Shell:
                     out["kpis"].setdefault(kpi["id"], {})["left_out"] = line
         out["zero_state"] = self.zero_state(page, ws, who, out["charts"], rows_checked(scoped[0]) if scoped else None) if out["charts"] else None
         return out
+
+    def self_fix(self, ws, who, page: dict, jobs: dict, done: dict, errors: dict, rebuild) -> dict:
+        # REQ-AUD-10: REQ-101's policy at runtime. A slow tile is run once more; a refusal or a missing table is left to its own state; a
+        # broken read gets one model repair per dataset and failing SQL. The repair is kept in memory only, never written to the page.
+        fixed = {}
+        for key in [k for k in errors if k[0] in ("kpi", "chart", "table")]:
+            kind, item_id = key
+            code = shell_sql.run_error_code(errors[key])
+            if code in ("timed_out", "no_compute"):
+                try:
+                    done[key] = jobs[key]()
+                    del errors[key]
+                except (QueryError, HttpError, ValueError, KeyError):
+                    pass
+                continue
+            if code not in ("", "missing_column") or (not code and not shell_sql.RAW_ERROR.search(errors[key])):
+                continue
+            name = shell_sql._item(page, kind + "s", item_id).get("dataset")
+            old = shell_sql._dataset(page, name) if name else ""
+            ask = (page["id"], name, hashlib.sha1(old.encode()).hexdigest())
+            with self.heal_lock:
+                known, first = self.healed.get(ask, ()), ask not in self.healed
+                self.healed.setdefault(ask, ())
+            try:
+                if first:
+                    print(f"[APP-SELF-FIX FIRED] {code or 'sql'} {page['id']}/{name}: {errors[key][:300]}", file=sys.stderr, flush=True)
+                    known = self.repair(ws, who, page, name, old, errors[key])
+                    self.healed[ask] = known
+                if not known:
+                    continue
+                patched = dict(page, datasets=[dict(d, sql=known[0]) if d.get("name") == name else d for d in page["datasets"]])
+                sql, params = next(q[2:] for q in rebuild(patched) if q[:2] == key)
+                limit = shell_sql.CAPS["kpi_rows" if kind == "kpi" else "table_rows" if kind == "table" else "chart_rows"]
+                done[key] = self.run(ws, who, sql, params, limit)
+            except (QueryError, HttpError, ValueError, KeyError):
+                self.healed[ask] = ()
+                continue
+            del errors[key]
+            fixed[f"{kind}:{item_id}"] = known[1]
+        return fixed
+
+    def repair(self, ws, who, page: dict, name: str, old: str, error: str) -> tuple:
+        columns = {}
+        for table in sorted(self.read_tables(old) or ())[:6]:
+            try:
+                columns[table] = [c.get("name") for c in self.run(ws, who, *shell_sql.schema_query(table), 1, OPTIONS_TTL_S)["columns"]]
+            except (QueryError, HttpError, ValueError):
+                columns[table] = []
+        new, said = self.agent.repair_sql(ws, who, page["id"], error, old, columns)
+        problems = shell_sql.repair_problems(name, old, new, self.read_tables)
+        return () if problems else (shell_sql.clean_sql(new), said)
 
     def data_through_date(self, ws, who, page: dict) -> str:
         # The newest date the page's date filter reads from its data: the date a KPI with no rows behind it is missing data after.

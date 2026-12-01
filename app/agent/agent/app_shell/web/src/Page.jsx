@@ -329,6 +329,7 @@ export default function Page({ app, page, meta, state, onState, look = EMPTY_LOO
           <PageLink pageId={page.id} meta={meta} state={state} view={shown} address={address} />
         </div>
       )}
+      {shown === 'dashboard' && [...new Set(Object.values(data?.fixed || {}))].map((line) => <p key={line} className="kpi-scope scope-banner" data-fixed-note>{line}</p>)}
       {shown === 'dashboard' && (
         <Dashboard app={app} page={page} meta={meta} state={state} onState={onState} view={view} onView={onView} hubPage={hubPage} laidOut={laidOut} work={work}
           onRetry={retry} onRetryMeta={onRetryMeta} onRetrySummary={onRetrySummary}

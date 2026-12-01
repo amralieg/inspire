@@ -581,6 +581,15 @@ def dataset_sql_problems(name: str, sql: str) -> list:
     return problems
 
 
+def repair_problems(name: str, old: str, new: str, reads) -> list:
+    """What is wrong with a replacement dataset SQL: a write, or a read of a table the original did not read (`reads` maps SQL to its tables)."""
+    problems = dataset_sql_problems(name, new)
+    before, after = reads(clean_sql(old)), reads(clean_sql(new))
+    if not problems and (before is None or after is None or not set(after) <= set(before)):
+        problems.append(f"dataset {name} reads a table the original did not")
+    return problems
+
+
 def clean_sql(sql: str) -> str:
     return str(sql or "").strip().rstrip(";").strip()
 

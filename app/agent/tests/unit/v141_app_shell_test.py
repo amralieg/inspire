@@ -513,6 +513,89 @@ def test_page_errors_are_per_tile(tmp_path):
     assert status == 502 and out == {"error": "warehouse stopped"}
 
 
+OLD_COLUMN = "UNRESOLVED_COLUMN.WITH_SUGGESTION: [UNRESOLVED_COLUMN.WITH_SUGGESTION] A column `loss` cannot be resolved. SQLSTATE: 42703"
+FIXED_SQL = "SELECT as_of_date, month, category, channel, region, loss_amount AS loss, revenue, discounts FROM main.pricing.loss_trend"
+
+
+def healing(tmp_path, answer, failure=OLD_COLUMN, succeed_after=None):
+    """A shell whose reads of the trend dataset fail with `failure` until the SQL names the renamed column; `answer` is the fake model's reply."""
+    s, sp_ws, _user, _made = shell(tmp_path)
+    plain, runs, asked = sp_ws.run_sql, {}, []
+
+    def run_sql(warehouse, sql, params, limit=5000):
+        if sql.startswith("SELECT * FROM") and "`loss_trend` LIMIT 0" in sql:
+            return {"columns": [{"name": n, "type": "STRING"} for n in ("as_of_date", "month", "loss_amount", "revenue")], "rows": [], "truncated": False}
+        if "FROM main.pricing.loss_trend" in sql and "loss_amount" not in sql and "LIMIT 0" not in sql and "low_0 AS low" not in sql and not sql.startswith("SELECT v FROM"):
+            runs[sql] = runs.get(sql, 0) + 1
+            if succeed_after is None or runs[sql] <= succeed_after:
+                raise shell_db.QueryError(failure)
+        return plain(warehouse, sql, params, limit)
+
+    def complete(ws, who, turn, body, timeout=60):
+        asked.append(body)
+        return {"content": json.dumps(answer) if isinstance(answer, dict) else answer}
+
+    sp_ws.run_sql, s.agent.complete = run_sql, complete
+    return s, asked, runs
+
+
+def test_a_renamed_column_is_fixed_once_by_the_model_and_the_fix_is_kept(tmp_path):
+    said = {"sql": FIXED_SQL, "said": "A column was renamed, so this chart now reads its new name."}
+    s, asked, _runs = healing(tmp_path, said)
+    status, data = call(s, "POST", "page", body={"page": "n01_u05"})
+    assert status == 200 and "chart:loss_trend" not in data["errors"]
+    assert data["charts"]["loss_trend"]["rows"], "the fixed chart shows its rows"
+    line = data["fixed"]["chart:loss_trend"]
+    assert line == said["said"] and not shell_sql.RAW_ERROR.search(line)
+    assert len(asked) == 1
+    prompt = json.dumps(asked[0]["messages"])
+    assert "loss_amount" in prompt and "main.pricing.loss_trend" in prompt, "the model sees the failing SQL and the current columns"
+    for other in ("loss_desk_out", "pricing.items"):
+        assert other not in prompt, "no table outside the failing SQL reaches the model"
+    status, again = call(s, "POST", "page", body={"page": "n01_u05"})
+    assert "chart:loss_trend" not in again["errors"] and again["fixed"]["chart:loss_trend"] == said["said"]
+    assert len(asked) == 1, "the next page load reuses the fix with no model call"
+
+
+@pytest.mark.parametrize("answer", [
+    {"sql": "DELETE FROM main.pricing.loss_trend", "said": "Cleaned up."},
+    {"sql": "SELECT loss_amount AS loss FROM main.pricing.other_table", "said": "Read another table."},
+    {"sql": "SELECT loss AS loss FROM main.pricing.loss_trend", "said": "Tried again."},
+])
+def test_a_model_answer_that_is_unsafe_or_still_fails_changes_nothing(tmp_path, answer):
+    s, asked, _runs = healing(tmp_path, answer)
+    for _ in range(2):
+        status, data = call(s, "POST", "page", body={"page": "n01_u05"})
+        assert status == 200 and "chart:loss_trend" in data["errors"] and data["fixed"] == {}
+    assert len(asked) == 1, "a failed attempt is remembered and never retried"
+
+
+@pytest.mark.parametrize("failure", ["[INSUFFICIENT_PERMISSIONS] Insufficient privileges: User does not have SELECT on Table `main`.`pricing`.`loss_trend`",
+                                     "[TABLE_OR_VIEW_NOT_FOUND] The table or view `main`.`pricing`.`loss_trend` cannot be found."])
+def test_access_and_missing_table_errors_never_reach_the_model(tmp_path, failure):
+    s, asked, _runs = healing(tmp_path, {"sql": FIXED_SQL, "said": "x."}, failure)
+    status, data = call(s, "POST", "page", body={"page": "n01_u05"})
+    assert status == 200 and "chart:loss_trend" in data["errors"] and data["fixed"] == {}
+    assert asked == []
+
+
+def test_a_timed_out_tile_is_run_once_more_and_never_asks_the_model(tmp_path):
+    s, asked, runs = healing(tmp_path, {"sql": FIXED_SQL, "said": "x."}, "Statement timed out", succeed_after=1)
+    status, data = call(s, "POST", "page", body={"page": "n01_u05"})
+    assert data["charts"]["loss_trend"]["rows"] and "chart:loss_trend" not in data["errors"] and asked == []
+    assert max(runs.values()) == 2 and min(runs.values()) == 2
+    (tmp_path / "again").mkdir()
+    s, asked, runs = healing(tmp_path / "again", {"sql": FIXED_SQL, "said": "x."}, "Statement timed out")
+    status, data = call(s, "POST", "page", body={"page": "n01_u05"})
+    assert shell_sql.run_error_code(data["errors"]["chart:loss_trend"]) == "timed_out" and asked == [] and max(runs.values()) == 2
+
+
+def test_the_repair_prompt_names_no_industry():
+    text = shell_agent.REPAIR_SYSTEM.lower()
+    for word in ("pricing", "loss", "revenue", "retail", "bank", "claim", "patient", "customer", "order", "sales"):
+        assert word not in text, word
+
+
 def test_bad_requests(tmp_path):
     s, _sp, _user, _made = shell(tmp_path)
     assert call(s, "POST", "page", body={"page": "nope"})[0] == 404
