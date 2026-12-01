@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
+import { Check, Pencil } from 'lucide-react';
+import OptionCards from '../OptionCards';
 
 // REQ-457: "How the MVP measures it". One read-only row per measure setting, then Keep (default) or Edit. Edit shows the editor the wizard passes
 // (so this file never imports the wizard); Keep hides it and hands back the values the section had when it mounted, so the wizard restores them.
-const choice = (on) => `rounded-md border px-3 py-1 text-sm ${on ? 'border-primary-solid bg-primary-solid text-white' : 'border-border text-text-secondary hover:bg-bg-subtle'}`;
+const CHOICES = [{ id: 'keep', label: 'Keep', icon: Check }, { id: 'edit', label: 'Edit', icon: Pencil }];
 
 export default function MeasureSettings({ measure, collapsed = false }) {
   const snapshot = useRef(measure?.values);
@@ -24,10 +26,9 @@ export default function MeasureSettings({ measure, collapsed = false }) {
           </div>
         ))}
       </dl>
-      <div role="radiogroup" aria-label="Keep or edit the measure settings" className="flex gap-2">
-        <button type="button" role="radio" aria-checked={!editing} data-measure-keep="" className={choice(!editing)} onClick={keep}>Keep</button>
-        <button type="button" role="radio" aria-checked={editing} data-measure-edit="" className={choice(editing)} onClick={() => setEditing(true)}>Edit</button>
-      </div>
+      {/* REQ-608 value#3: Keep and Edit are two icon option cards. */}
+      <OptionCards label="Keep or edit the measure settings" options={CHOICES} value={editing ? 'edit' : 'keep'} columns={2}
+        onChange={(id) => (id === 'keep' ? keep() : setEditing(true))} />
       {editing && <div data-measure-editor="" className="border-t border-border pt-2">{measure.editor}</div>}
     </Root>
   );

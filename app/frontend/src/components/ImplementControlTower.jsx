@@ -202,7 +202,7 @@ const TILE_BUTTON = `${FIT_BUTTON} border border-border bg-surface text-text-pri
 const TILE_DANGER = `${FIT_BUTTON} border border-error/40 bg-surface text-error-fg`;
 
 export function AssetTile({
-  id, label, icon = null, tile = null, state = null, href = '', reason = '', row = null, uninstall = null, removeLabel = '', onUninstall = null, failed = null,
+  id, label, icon = null, tile = null, state = null, href = '', reason = '', row = null, uninstall = null, failed = null,
   active, actionBusy, submitBusy, readOnly = false, useCaseId, onAction, onToggleSchedule, onRetry, onRemove, onAdd = null, onVersions, onShowBuild, onOpenRun = null,
   building = false,
 }) {
@@ -269,18 +269,6 @@ export function AssetTile({
         {!off && onVersions && (
           <button type="button" data-tile-versions="" onClick={onVersions} aria-label={`Versions of the ${label}`} title="Versions" className={TILE_BUTTON}>
             <History size={14} className="shrink-0" /> {fitted(true, 'Versions')}
-          </button>
-        )}
-        {controls.canRemove && (
-          <button type="button" data-tile-uninstall="" disabled={locked || Boolean(uninstall.blocked)} title={uninstall.blocked || lockedReason || uninstall.label}
-            onClick={controls.ask} aria-label={`${uninstall.label} the ${label}`} className={TILE_DANGER}>
-            <Trash2 size={14} className="shrink-0" /> {fitted(true, uninstall.label)}
-          </button>
-        )}
-        {onUninstall && (
-          <button type="button" data-tile-uninstall="" disabled={locked} title={lockedReason || removeLabel} onClick={onUninstall}
-            aria-label={`${removeLabel} the ${label}`} className={TILE_DANGER}>
-            <Trash2 size={14} className="shrink-0" /> {fitted(true, removeLabel)}
           </button>
         )}
       </div>
