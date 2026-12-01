@@ -3752,7 +3752,7 @@ function registerImplementRoutes(app, deps) {
       if (useCaseIds.length) {
         const table = `\`${catalog}\`.\`${schema}\`.\`__inspire_usecases\``;
         const parameters = [{ name: 'sid', value: String(sid), type: 'STRING' }, ...useCaseIds.map((id, i) => ({ name: `id${i}`, value: id, type: 'STRING' }))];
-        await ensureTableColumns(req.dbHost, req.dbToken, warehouseId, table, [['docs_generated_at', 'TIMESTAMP']]);
+        if (!(await implementColumnsOf(req.dbHost, req.dbToken, warehouseId, table)).has('docs_generated_at')) await ensureTableColumns(req.dbHost, req.dbToken, warehouseId, table, [['docs_generated_at', 'TIMESTAMP']]);
         await executeSql(req.dbHost, req.dbToken, warehouseId, `UPDATE ${table} SET docs_generated_at = current_timestamp() WHERE session_id = CAST(:sid AS BIGINT) AND id IN (${useCaseIds.map((_, i) => `:id${i}`).join(', ')})`, parameters);
       }
       return res.json({ path: target, name, size: bytes.length, ...(useCaseIds.length ? { use_case_ids: useCaseIds } : {}) });
