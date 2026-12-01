@@ -1,25 +1,40 @@
-// RC5-BLD-01 (one verdict on every step: the row minimum is a note that says "you can still go on", never a block) and REQ-256 (source refusal wording).
-// Fail before: the last step said "Build is blocked" and dataMinimumBlocks disabled Build while step 3 said "you can still go on".
+// REQ-255 (DECIDED 1 Dec 2026: Amr's original ask, refuse up front when the data minimum is not met; undoes RC5-BLD-01 "you can still go on")
+// and REQ-256 (source refusal wording). One verdict on every step: the same refusal, and Build is blocked.
+// Fail before (7a60eef90): the note said "you can still go on", dataMinimumBlocks did not exist and Build stayed enabled.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import * as W from '../src/lib/implementWizard.js';
 
 const { tooFewRowsText, SOURCE_REFUSED_REASON } = W;
 
 const forecast17 = { row_count: 3333, period_count: 17, minimum_rows: 60, skipped: false };
 
-test('a forecast with 17 distinct dates against a 60 minimum gets one note on every step: both numbers, "you can still go on", no block', () => {
-  assert.equal(tooFewRowsText(forecast17), 'Only 17 distinct dates are in this scope, fewer than the 60 this use case needs; you can still go on.');
-  assert.equal(W.dataMinimumBlocks, undefined, 'no function turns the row minimum into a block');
-  assert.equal(W.dataMinimumRefusalText, undefined, 'no second, blocking wording for the last step');
+test('a forecast with 17 distinct dates against a 60 minimum is refused up front: both numbers, the way forward, never "you can still go on"', () => {
+  const text = tooFewRowsText(forecast17);
+  assert.match(text, /17 distinct dates/);
+  assert.match(text, /at least 60/);
+  assert.match(text, /cannot be built|Build is blocked/i);
+  assert.match(text, /coarser period|more history/);
+  assert.doesNotMatch(text, /you can still go on/i);
+  assert.equal(typeof W.dataMinimumBlocks, 'function', 'one helper turns the shortfall into a block');
+  assert.equal(W.dataMinimumBlocks(forecast17), true);
+  assert.equal(W.dataMinimumRefusalText, undefined, 'one wording on every step, no second text for the last step');
 });
 
-test('enough distinct dates, an unchecked count, an empty source or no minimum give no note', () => {
-  assert.equal(tooFewRowsText({ row_count: 70, period_count: 61, minimum_rows: 60 }), '');
+test('a kind that counts rows is refused below its minimum; enough dates, an unchecked count, an empty source or no minimum are never refused', () => {
   assert.match(tooFewRowsText({ row_count: 40, minimum_rows: 100 }), /40 rows/);
-  assert.equal(tooFewRowsText({ skipped: true, unchecked: 'could not count', minimum_rows: 60 }), '');
-  assert.equal(tooFewRowsText(null), '');
-  assert.equal(tooFewRowsText({ row_count: 0, period_count: 0, minimum_rows: 60 }), '', 'an empty source is no data yet');
+  assert.equal(W.dataMinimumBlocks?.({ row_count: 40, minimum_rows: 100 }), true);
+  for (const ok of [{ row_count: 70, period_count: 61, minimum_rows: 60 }, { skipped: true, unchecked: 'could not count', minimum_rows: 60 }, null, { row_count: 0, period_count: 0, minimum_rows: 60 }]) {
+    assert.equal(tooFewRowsText(ok), '');
+    assert.equal(W.dataMinimumBlocks?.(ok), false, JSON.stringify(ok));
+  }
+});
+
+test('the wizard disables Build while the data minimum is not met', () => {
+  const src = readFileSync(new URL('../src/pages/ImplementWizard.jsx', import.meta.url), 'utf8');
+  assert.match(src, /dataMinimumBlocks\(/, 'ImplementWizard calls dataMinimumBlocks');
+  assert.doesNotMatch(src, /you can still go on/i);
 });
 
 test('the source refusal keeps the grant wording (the built-in samples copy wording is gone, D-c23-01)', () => {
