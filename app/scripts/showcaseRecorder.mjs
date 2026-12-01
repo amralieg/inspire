@@ -353,7 +353,7 @@ export async function walkAssets(page, settle, { log = () => {} } = {}) {
 }
 
 async function walkReviewRuns(page, settle) {
-  await page.getByRole('button', { name: /^Change run/ }).click();
+  await page.getByRole('button', { name: /^Refresh: change run/ }).click();
   const runs = page.getByRole('group', { name: 'Runs' }).locator('button[data-run]');
   await runs.first().waitFor({ timeout: 120000 });
   await settle();
@@ -361,7 +361,7 @@ async function walkReviewRuns(page, settle) {
   for (let i = n - 1; i >= 0; i -= 1) {
     await runs.nth(i).click();
     await settle();
-    if (i > 0) await page.getByRole('button', { name: /^Change run/ }).click();
+    if (i > 0) await page.getByRole('button', { name: /^Refresh: change run/ }).click();
   }
   return n;
 }
