@@ -69,12 +69,8 @@ test('REQ-505, REQ-576: each run with a value shows it in a neutral box with str
     await none.waitFor({ timeout: 20000 });
     assert.equal((await none.innerText()).trim(), 'Not calculated');
     assert.ok((await none.getAttribute('class')).includes('bg-neutral-bg'), 'a run with no value is a neutral Badge');
-    // e6f34abbe (REQ-510) restored the labelled box for a run with no total, dashed, so it is never a filled red box (REQ-505 title).
-    const noneBox = page.locator('[data-run="51"] [data-run-value-box]');
-    assert.equal(await noneBox.count(), 1);
-    assert.equal(await noneBox.evaluate((el) => getComputedStyle(el).borderTopStyle), 'dashed', 'a run with no value shows a dashed box');
-    const [nr, ng, nb] = rgb(await noneBox.evaluate((el) => getComputedStyle(el).backgroundColor));
-    assert.ok(!(nr >= 180 && ng <= 90 && nb <= 90), 'a run with no value has no filled red value box (must-exclude)');
+    // home#9 (c21 ui6): a run with no total is one muted line, no repeated box.
+    assert.equal(await page.locator('[data-run="51"] [data-run-value-box]').count(), 0);
     const [r, g, b] = rgb(await none.evaluate((el) => getComputedStyle(el).backgroundColor));
     assert.ok(!(r >= 180 && g <= 90 && b <= 90), 'a run with no value is not a filled red box');
     assert.deepEqual(ui.pageErrors, []);

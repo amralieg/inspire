@@ -49,13 +49,11 @@ test('runs#28 / docs#1: value tiles are neutral; the empty tile is an outlined n
   const none = html(b.ValueBox, { canCalculate: true, onCalculate() {} });
   assert.match(none, /data-value-box-state="none"/);
   assert.doesNotMatch(none, /db-red|primary-solid|bg-error/);
-  const yearly = { calculated: true, currency: 'USD', likely: 1e6, parts: [{ verb: 'AVOID RISK', amount: 1e6 }] };
   for (const verb of ['AVOID RISK', 'REDUCE COST']) {
     const tile = html(b.ValueBox, { summary: { status: 'calculated', verb, currency: 'USD', amount: 1e6 }, inset: true });
     assert.match(tile, /data-value-box=""/);
     assert.doesNotMatch(tile.match(/<div data-value-box[^>]*>/)[0], /db-red|primary-solid|bg-error/, `${verb} tile`);
   }
-  void yearly;
 });
 
 test('runs#31: the run heading shows the catalog title once as visible text', () => {

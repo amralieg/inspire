@@ -1600,7 +1600,7 @@ export default function ResultsPage({
                       archiveView === view.id ? 'bg-db-red-50 text-db-red-fg border border-db-red/20' : 'text-text-secondary border border-transparent hover:bg-bg-subtle'
                     }`}
                   >
-                    {view.id === 'archived' && <Archive size={14} />}
+                    <view.icon size={14} />
                     {view.label}
                     {view.id !== 'active' && <span className="text-caption font-medium">{archiveCounts[view.id]}</span>}
                   </button>
