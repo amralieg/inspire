@@ -88,7 +88,7 @@ test('Generate data explains in plain words and keeps table locations under Deta
     const text = await shownText(page);
     assert.doesNotMatch(text, JARGON);
     assert.doesNotMatch(text, /inspire_demo_\*|\(recommended\)/, 'locations and the old badge stay out of the page text (must-exclude)');
-    assert.equal(await page.locator('[data-discovery-badge]').innerText(), 'Recommended');
+    assert.equal(await page.locator('[data-discovery-badge]').count(), 0, 'REQ-600: no mode is badged Recommended');
     assert.match(await page.locator('[data-technical-details]').first().textContent(), /Tables: .*inspire_demo_\*/);
   } finally {
     await ui.close();
