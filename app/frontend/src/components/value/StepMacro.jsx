@@ -93,7 +93,7 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
                 {l.state === 'installed'
                   ? <span>{`Installed as ${l.catalog}`}</span>
                   : <a className={btn} href={l.url} target="_blank" rel="noreferrer" onClick={() => setWaiting(l.id)}>Request Access</a>}
-                {waiting === l.id && <span>Waiting for access; re-check</span>}
+                {waiting === l.id && <span>Access requested: re-check once it is approved</span>}
               </li>
             ))}
           </ul>
