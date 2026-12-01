@@ -80,7 +80,7 @@ test('the demo job keeps the person\u2019s discovery choice, schema name and out
   assert.equal(discover.notebook_task.base_parameters['11_generation_path'], '/Workspace/Users/pat/out');
   assert.equal(chosen.result.pipeline.demo_schema_planned, 'main.retail_demo');
   const unset = await demoRun('', { resolveWorkspaceNotebookObjectPath: resolve });
-  assert.equal(unset.payload.tasks[1].notebook_task.base_parameters['03_discovery_type'], 'AI Enhanced Discovery', 'no choice gets the recommended mode the Launch page starts on');
+  assert.equal(unset.payload.tasks[1].notebook_task.base_parameters['03_discovery_type'], 'Standard Discovery', 'no choice gets the mode the Launch page starts on (REQ-600: Standard)');
   assert.match(unset.payload.tasks[0].notebook_task.base_parameters.demo_schema, /^inspire_demo_acme_retail_/);
   for (const [extra, why] of [[{ discoveryType: 'Quick' }, /discovery_type must be one of/], [{ demoSchema: 'bad-name;drop' }, /letters, digits and underscores/],
     [{ demoSchema: 'information_schema' }, /system schema/]]) {
