@@ -71,7 +71,7 @@ test('T-606-17: a merge offer sits inside the run row it merges and accepting it
     const offer = step.locator('[data-run-row] [data-merge-offer]');
     assert.equal(await offer.count(), 1);
     assert.equal(await step.locator('[data-merge-offer]').count(), 1);
-    assert.match(await rows.filter({ has: offer }).innerText(), /Facilities/);
+    assert.match(await rows.filter({ has: ui.page.locator('[data-merge-offer]') }).innerText(), /Facilities/);
     await offer.getByRole('button', { name: /merge/i }).click();
     await step.locator('[data-run-row]').nth(4).waitFor();
     assert.equal(await step.locator('[data-run-row]').count(), 5);

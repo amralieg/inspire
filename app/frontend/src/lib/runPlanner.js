@@ -79,8 +79,7 @@ const renumber = (runs) => runs.map((r, i) => ({ ...r, order: i + 1 }));
 export function planRuns(input) {
   const { domains = [], hubs: hubList = [], links = [], userUseCases = [], runType = 'Discover', tables = [] } = input || {};
   const hubs = new Set(hubList);
-  const sorted = domains.flatMap((d) => domainRuns(d, hubList, hubs))
-    .sort((a, b) => b.signal - a.signal || a.id.localeCompare(b.id));
+  const sorted = domains.flatMap((d) => domainRuns(d, hubList, hubs)); // REQ-606 finding 12: Domains order; the signal only picks the preselected runs
   const seen = new Map();
   let runs = renumber(sorted.map((r) => {
     const n = (seen.get(r.id) || 0) + 1;
@@ -102,7 +101,8 @@ export function planRuns(input) {
     }
     runs = renumber(runs.map((r, i) => ({ ...r, useCases: placed[i], selected: true })).filter((r) => r.useCases.length));
   } else {
-    runs = runs.map((r, i) => ({ ...r, selected: i < PRESELECTED }));
+    const top = new Set([...runs].sort((a, b) => b.signal - a.signal || a.id.localeCompare(b.id)).slice(0, PRESELECTED).map((r) => r.id));
+    runs = runs.map((r) => ({ ...r, selected: top.has(r.id) }));
   }
   const inRuns = new Set(runs.flatMap((r) => [...r.coreTables, ...r.contextTables]));
   return { runType, runs, unmapped, mergeOffers: offersOf(domains, hubs, links), useCaseTotal: cases.length, leftOut: uniq(tables).filter((t) => !inRuns.has(t)) };
@@ -147,7 +147,7 @@ export function footerText(state, runType) {
     return `${plural(n, 'run')}, ${placed} of ${state.useCaseTotal} use cases placed`;
   }
   const sel = state.runs.filter((r) => r.selected).length;
-  return `${sel} selected run now, ${n - sel} deferred`;
+  return `${sel} run now, ${n - sel} waits`;
 }
 
 // G2 plan objects (plan_version 1), one per run, in run order. The caller supplies the clock and the session.

@@ -34,13 +34,14 @@ test('T-587-UI-07: hubs are context, never counted, never a subject', async () =
   }
 });
 
-test('T-587-UI-07: runs are ordered by the measured signal and only the top 2 are selected', async () => {
+test('T-606-16: runs follow the Domains order (REQ-606 finding 12, supersedes the signal order of T-587-UI-07) and only the top 2 by signal are selected', async () => {
   const { planRuns } = await load();
   const { runs } = planRuns(input());
-  assert.deepEqual(runs.map(label), ['Orders', 'Customers/Customer Service', 'Finance', 'Inventory/Warehouse Stock/Store Stock', 'Customers/Loyalty Program/Contact Preferences', 'Facilities']);
-  assert.deepEqual(runs.map((r) => r.selected), [true, true, false, false, false, false]);
-  assert.equal(runs[0].signalText, 'late deliveries, returns');
-  assert.ok(runs.every((r, i) => i === 0 || runs[i - 1].signal >= r.signal));
+  assert.deepEqual(runs.map(label), ['Finance', 'Facilities', 'Orders', 'Customers/Customer Service', 'Customers/Loyalty Program/Contact Preferences', 'Inventory/Warehouse Stock/Store Stock']);
+  assert.deepEqual(runs.map((r) => r.selected), [false, false, true, true, false, false]);
+  assert.equal(runs[2].signalText, 'late deliveries, returns');
+  const top = [...runs].sort((a, b) => b.signal - a.signal).slice(0, 2);
+  assert.ok(top.every((r) => r.selected), 'the 2 highest-signal runs are ticked');
 });
 
 test('T-587-UI-07: no run mixes domains; a domain under about 8 tables is offered for merge, not merged', async () => {
@@ -59,16 +60,16 @@ test('T-587-UI-07: no run mixes domains; a domain under about 8 tables is offere
 test('T-587-UI-07: reorder and toggle keep the footer counts right', async () => {
   const { planRuns, reorderRuns, toggleRun, footerText } = await load();
   const s = planRuns(input());
-  assert.equal(footerText(s, 'Discover'), '2 selected run now, 4 deferred');
+  assert.equal(footerText(s, 'Discover'), '2 run now, 4 waits');
   const dragged = reorderRuns(s, 2, 0);
-  assert.equal(label(dragged.runs[0]), 'Finance');
+  assert.equal(label(dragged.runs[0]), 'Orders');
   assert.deepEqual(dragged.runs.map((r) => r.order), [1, 2, 3, 4, 5, 6]);
-  assert.equal(footerText(dragged, 'Discover'), '2 selected run now, 4 deferred', 'selection stays with each run');
-  const un = toggleRun(dragged, dragged.runs[1].id);
-  assert.equal(footerText(un, 'Discover'), '1 selected run now, 5 deferred');
+  assert.equal(footerText(dragged, 'Discover'), '2 run now, 4 waits', 'selection stays with each run');
+  const un = toggleRun(dragged, dragged.runs[0].id);
+  assert.equal(footerText(un, 'Discover'), '1 run now, 5 waits');
   const on = toggleRun(un, un.runs[5].id);
-  assert.equal(footerText(on, 'Discover'), '2 selected run now, 4 deferred');
-  assert.equal(s.runs[0].selected, true, 'the input state is not mutated');
+  assert.equal(footerText(on, 'Discover'), '2 run now, 4 waits');
+  assert.equal(s.runs[2].selected, true, 'the input state is not mutated');
 });
 
 test('T-587-UI-07: same input, same plan (deterministic) and every run is a valid G2 plan object', async () => {
@@ -92,13 +93,13 @@ test('T-587-UI-07: same input, same plan (deterministic) and every run is a vali
 test('T-587-UI-11: Match places a use case on a run only when its tables are there; the rest is "No supporting data"', async () => {
   const { planRuns, toPlanObjects, footerText } = await load();
   const s = planRuns(input({ userUseCases: USE_CASES, runType: 'Match' }));
-  assert.deepEqual(s.runs.map(label), ['Orders', 'Customers/Customer Service', 'Finance'], 'a run with no use case is not proposed');
-  assert.deepEqual(s.runs[0].useCases.map((u) => u.ref), ['u1', 'u5']);
-  assert.deepEqual(s.runs[1].useCases.map((u) => u.ref), ['u3'], 'a tie goes to the run earlier in value order');
+  assert.deepEqual(s.runs.map(label), ['Finance', 'Orders', 'Customers/Customer Service'], 'a run with no use case is not proposed (Domains order, REQ-606 finding 12)');
+  assert.deepEqual(s.runs[1].useCases.map((u) => u.ref), ['u1', 'u5']);
+  assert.deepEqual(s.runs[2].useCases.map((u) => u.ref), ['u3'], 'a tie goes to the run earlier in order');
   assert.deepEqual(s.unmapped.map((u) => u.ref), ['u4'], 'never forced into a run');
   assert.equal(footerText(s, 'Match'), '3 runs, 4 of 5 use cases placed');
   const plans = toPlanObjects(s, { sessionId: '42', runType: 'Match', plannedAt: '2026-11-28T12:00:00.000Z' });
   for (const p of plans) assert.ok(validate(p), JSON.stringify(validate.errors));
-  assert.equal(plans[0].run_type, 'Match');
-  assert.deepEqual(plans[0].user_use_cases.map((u) => u.ref), ['u1', 'u5']);
+  assert.equal(plans[1].run_type, 'Match');
+  assert.deepEqual(plans[1].user_use_cases.map((u) => u.ref), ['u1', 'u5']);
 });
