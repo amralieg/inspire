@@ -30,7 +30,7 @@ export default function OverviewTable({ useCases, valueTotals, openUseCase, onDo
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <label className="flex min-h-[28px] flex-1 items-center gap-2 rounded-lg border border-border px-2 text-sm">
           <Search size={14} aria-hidden />
-          <input type="search" aria-label="Search use cases" placeholder="Search ID, domain or use case" value={query} onChange={(e) => setQuery(e.target.value)} className="min-h-[28px] w-full bg-transparent outline-none" />
+          <input type="search" dir="auto" aria-label="Search use cases" placeholder="Search ID, domain or use case" value={query} onChange={(e) => setQuery(e.target.value)} className="min-h-[28px] w-full bg-transparent outline-none" />
         </label>
         <button type="button" onClick={() => onDownload(rows.map((r) => r.uc))} className="inline-flex min-h-[28px] items-center gap-1.5 rounded-lg bg-db-red px-3 text-sm font-semibold text-white">
           <Download size={14} aria-hidden /> Download Excel
