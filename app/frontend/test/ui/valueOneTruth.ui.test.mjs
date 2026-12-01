@@ -44,8 +44,8 @@ test('2a: the Start bars, the Start panel, the run card, the Review header and t
     const { page } = start;
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.getByRole('button', { name: 'Get Started', exact: true }).first().click();
-    // REQ-510 L2: the all-runs value panel opens from the Value across all runs header button.
-    await page.getByRole('button', { name: 'Value across all runs' }).click(); // sync home#1 2f8fc635d
+    // sync home#1 2f8fc635d: Value across all runs is a visible header button, not in More
+    await page.getByRole('button', { name: 'Value across all runs', exact: true }).click();
     const panelTotal = page.locator('[data-value-all-panel] [data-total-amount]').first();
     await panelTotal.waitFor({ timeout: 20000 });
     assert.equal(await page.locator('[data-value-all-panel] [data-all-runs-row]').count(), 0, 'no per-run table in the all-runs panel');

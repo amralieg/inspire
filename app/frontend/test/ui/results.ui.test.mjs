@@ -63,8 +63,8 @@ test('the Results page is the list it was before the grid: the sidebar and the f
     assert.match(await cards(page).first().innerText(), /Spot late suppliers/);
     await page.getByRole('button', { name: 'Clear', exact: true }).click();
     assert.equal(await cards(page).count(), 6);
-    await panel(page, 'Sponsors').click();
-    await page.getByRole('button', { name: /^Head of Sales\b/ }).click();
+    // sync results#6 254f55cd0: Sponsors starts open, so its choice is already visible as a radio chip
+    await page.getByRole('radio', { name: /^Head of Sales\b/ }).click();
     assert.equal(await cards(page).count(), 1);
     assert.match(await cards(page).first().innerText(), /Score upsell/);
     await page.getByRole('button', { name: 'Clear', exact: true }).click();
