@@ -48,3 +48,12 @@ test('case-plan route: more than 5,000 groups cannot change the record count or 
     await srv.close();
   }
 });
+
+test('RC11-C-03: with a case filter the days come from the whole table, never from the filtered rows', () => {
+  const plan = { ...withGrouping(), table: 'c.s.t', date_column: 'event_date', case_filter: { column: 'kind', op: '=', value: 'fraud' } };
+  const { sql } = VCP.currentCountSql(GP, {}, plan);
+  const [head, tail] = sql.split(' AS days FROM ');
+  assert.match(head, /AS records, \(SELECT DATEDIFF\(MAX\(`event_date`\), MIN\(`event_date`\)\) \+ 1 FROM [^)]*`event_date` IS NOT NULL\)$/);
+  assert.doesNotMatch(head, /`kind`/);
+  assert.match(tail, /WHERE `kind` = :/);
+});
