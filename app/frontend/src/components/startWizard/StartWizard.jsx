@@ -16,6 +16,8 @@ import {
   COMING_TEXT, launchRunsOf, planStartable, DATA_CHOOSE, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn,
 } from '../../lib/startWizard';
 import { PlainMessage } from '../TechnicalDetails';
+import { plural } from '../../lib/plural';
+import { footerText } from '../../lib/runPlanner';
 
 const NO_PICKS = [];
 const EMPTY_DRAFT = { path: '', businessName: '', profileId: '', dataChoice: '', catalogs: [], scopeCatalogs: null, advancedTab: 'goals', plan: null, joins: [], useCases: [], useCaseSource: 'paste' };
@@ -289,7 +291,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
       case 'start': return <StartStep draft={draft} setDraft={setDraft} onNoData={onNoData} setSlot={setSlot} />;
       case 'tree': case 'domains': return <GuidedStep key={step.id} id={step.id} props={{ ...stepProps, draft: guidedDraft, onReady: readyFor(step.id), onSettled: readyFor('domainsSettled') }} />;
       case 'review': return (
-        <AdvancedStep draft={draft} setDraft={setDraft} setSlot={setSlot}>
+        <AdvancedStep draft={draft} setDraft={setDraft} setSlot={setSlot} onEditStep={onEditStep}>
           <GuidedStep key="runs" id="runs" props={{ ...stepProps, draft: guidedDraft, onReady: readyFor('runs') }} />
         </AdvancedStep>
       );
@@ -303,8 +305,16 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const progress = findProgress || lp.labelProgress;
   const startable = named && count !== 0 && (!draft.runPlan || planStartable(draft.runPlan));
 
+  // I6: left of the buttons, "<business> · N tables · K domains" after Start; the runs count on review.
+  const known = [draft.businessName, Array.isArray(draft.tables) && plural(draft.tables.length, 'table'), Array.isArray(draft.domains) && plural(draft.domains.length, 'domain')].filter(Boolean).join(' · ');
+  const selectedRuns = (draft.runPlan?.runs || []).filter((r) => r.selected).length;
   const footer = (
     <>
+      {index > 0 && (
+        <span data-wiz-footer-left="" className="me-auto text-xs text-text-secondary">
+          {last && draft.runPlan ? <span data-runs-footer="">{footerText(draft.runPlan)}</span> : known}
+        </span>
+      )}
       {error && <PlainMessage text={error} open role="alert" data-wiz-error="" className="me-auto text-xs text-error-fg" />}
       {busy && (
         <span data-wiz-label-progress="" role="status" className="text-xs text-text-secondary">
@@ -316,7 +326,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
       {index > 0 && <Button variant="secondary" onClick={() => setIndex((i) => Math.max(0, i - 1))} disabled={busy}>Back</Button>}
       {last ? (
         <Button data-wiz-start="" onClick={start} disabled={busy || !startable}>
-          {busy ? <><Loader2 size={14} className="animate-spin" aria-hidden /> Starting the run...</> : <><Play size={14} aria-hidden /> {findPath ? 'Start Selected Runs Now' : draft.path === PATH_MATCH ? 'Start matching' : 'Start discovery'}</>}
+          {busy ? <><Loader2 size={14} className="animate-spin" aria-hidden /> Starting the run...</> : <><Play size={14} aria-hidden /> {draft.path === PATH_MATCH ? 'Start matching' : findPath ? `Start ${plural(selectedRuns, 'run')}` : 'Start discovery'}</>}
         </Button>
       ) : (
         <Button onClick={() => setIndex((i) => Math.min(steps.length - 1, i + 1))} disabled={!canNext}>Next</Button>

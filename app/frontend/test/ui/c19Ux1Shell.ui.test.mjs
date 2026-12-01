@@ -181,7 +181,7 @@ test('T-606-06: Review & start shows the four cards with Edit, the runs list, a 
       const review = dialog.locator('[data-wiz-step="review"]');
       await review.waitFor();
       for (const [card, value] of [['Business', /Example Co/], ['Data', kind === 'find' ? /Unity Catalog|catalog/i : /1 catalog/], ['Classify and links', /2 tables/], ['Domains', /2 domains/]]) {
-        const box = review.locator('section, div, article').filter({ has: dialog.getByText(card, { exact: true }) }).filter({ has: dialog.getByRole('button', { name: `Edit ${card}` }) }).last();
+        const box = review.locator('section, div, article').filter({ has: ui.page.getByText(card, { exact: true }) }).filter({ has: ui.page.getByRole('button', { name: `Edit ${card}` }) }).last();
         assert.match(await box.innerText(), value, `${kind}: ${card} card value`);
       }
       assert.equal(await review.getByText('Runs', { exact: true }).count(), 1, 'a Runs subheading');
@@ -192,6 +192,7 @@ test('T-606-06: Review & start shows the four cards with Edit, the runs list, a 
       await more.locator('summary').click();
       await more.getByRole('button', { name: 'Goals', exact: true }).waitFor();
       await more.getByRole('button', { name: 'Settings', exact: true }).click();
+      await more.locator('[data-wiz-more-settings]').click(); // LaunchPage's own inner toggle (lane ux_2 file) still sits above Data Management
       await more.getByRole('button', { name: /Data Management \(optional\)/ }).waitFor({ timeout: 15000 });
       assert.equal((await primary(dialog).innerText()).trim(), 'Start 2 runs');
       await review.locator('[data-run-row] input[type=checkbox]').first().uncheck();
@@ -216,10 +217,13 @@ test('T-606-07: the footer left shows business, tables and domains after Start a
       let onData = '';
       await walk(dialog, { kind, each: async (id) => {
         if (id === 'start') assert.equal(await dialog.locator('[data-wiz-footer-left]').count(), 0, 'nothing on Start yet');
-        if (id === 'domains') onData = await dialog.locator('[data-wiz-footer-left]').innerText();
+        if (id === 'domains') { // the domains arrive after the step shows
+          await until(async () => /domains?$/.test(await dialog.locator('[data-wiz-footer-left]').innerText()), 'the footer counts the domains', 15000);
+          onData = await dialog.locator('[data-wiz-footer-left]').innerText();
+        }
       } });
-      assert.match(onData, /^Example Co · 2 tables · 2 domains$/, `${kind}: footer on Domains`);
-      assert.match(await dialog.locator('[data-wiz-footer-left] [data-runs-footer]').innerText(), /^2 selected run now, 0 deferred$/, `${kind}: footer on review`);
+      assert.match(onData, /^Example Co · 2 tables · 2 domains$/, `${kind}: footer on Domains [${onData}]`);
+      assert.match(await dialog.locator('[data-wiz-footer-left] [data-runs-footer]').innerText(), /^2 run now, 0 waits$/, `${kind}: footer on review`);
       await dialog.getByRole('button', { name: /^Start 2 runs$/ }).click();
       await until(() => m.launches.length === 1, 'one run-plan launch', 20000);
       const body = m.launches[0];

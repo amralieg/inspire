@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { TABLE_ELECTION_BY_PLAN } from '../lib/startWizard';
+import { TABLE_ELECTION_BY_PLAN, TABLE_SELECTION_WARN_THRESHOLD } from '../lib/startWizard';
 import {
   Play,
   Loader2,
@@ -110,8 +110,6 @@ const DISCOVERY_PANEL = [
   },
 ];
 const TABLE_ELECTION = ['Let Inspire Decides', 'All Tables', 'Transactional Only'];
-/** Show guidance when explicit table selection exceeds this count. */
-const TABLE_SELECTION_WARN_THRESHOLD = 10;
 /** Documented sweet spot for discovery quality and runtime. */
 const TABLE_SELECTION_IDEAL_MAX = 25;
 const BUSINESS_PRIORITIES = [

@@ -4,7 +4,7 @@
 // (LaunchPage takes it as wiz.chosen). The shell draws the heading and the business name; every prop after apiFetch is optional.
 import { useEffect, useState } from 'react';
 import { AlertCircle } from 'lucide-react';
-import { DATA_CHOOSE, DATA_FIND, PRODUCTION_CATALOG_ADVICE } from '../../lib/startWizard';
+import { DATA_CHOOSE, DATA_FIND, PRODUCTION_CATALOG_ADVICE, TABLE_SELECTION_WARN_THRESHOLD } from '../../lib/startWizard';
 import { devWarningLines } from '../../lib/devNames';
 import { plural } from '../../lib/plural';
 import { PlainMessage } from '../TechnicalDetails';
@@ -12,7 +12,6 @@ import CatalogGrid from './CatalogGrid';
 import { KindChoice } from './DiscoverKindStep';
 import ScopeStep from './ScopeStep';
 
-const WARN_OVER = 10; // the same table count LaunchPage warns above (TABLE_SELECTION_WARN_THRESHOLD)
 
 function SelectionBar({ chosen, count, checks }) {
   const [why, setWhy] = useState(false);
@@ -20,7 +19,7 @@ function SelectionBar({ chosen, count, checks }) {
   const level = (n) => chosen.filter((x) => x.split('.').length === n).length;
   const counts = [level(1) && plural(level(1), 'catalog'), level(2) && plural(level(2), 'schema'), chosen.length > 0 && typeof count === 'number' && plural(count, 'table')].filter(Boolean).join(' · ');
   const warning = [...devWarningLines(chosen.filter((n) => n.split('.').length < 3).map((name) => ({ kind: name.includes('.') ? 'schema' : 'catalog', name }))),
-    typeof count === 'number' && count > WARN_OVER && `${plural(count, 'table')} picked, so this run will likely take longer.`].filter(Boolean).join(' ');
+    typeof count === 'number' && count > TABLE_SELECTION_WARN_THRESHOLD && `${plural(count, 'table')} picked, so this run will likely take longer.`].filter(Boolean).join(' ');
   return (
     <>
       <div data-wiz-selection="" className="sticky top-0 z-10 rounded-lg border border-border bg-surface px-3 py-2 text-sm">
