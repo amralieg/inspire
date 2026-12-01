@@ -1348,7 +1348,7 @@ export default function ImplementWizard({
   };
 
   const markTouched = (e) => {
-    if (e.target?.closest?.('input, select, textarea, [data-option], [data-draft-change]')) touched.current = true;
+    if (e.target?.closest?.('input, select, textarea, [role="checkbox"], [role="radio"], [data-option],[data-draft-change]')) touched.current = true;
   };
 
   const startOver = () => {
