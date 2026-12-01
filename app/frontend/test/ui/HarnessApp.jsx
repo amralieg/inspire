@@ -122,7 +122,7 @@ function HarnessContent({ open, discoveryType, step, run }) {
   if (open === 'generate') {
     return (
       <ThemeProvider>
-        <GenerateDataPage settings={{ ...SETTINGS, inspireDatabase: 'main._inspire' }} onBack={() => {}} />
+        <GenerateDataPage settings={{ ...SETTINGS, ...(step === 'noauth' ? { token: '', databricksHost: '', serverEnvHasPat: false } : {}), inspireDatabase: 'main._inspire' }} onBack={() => {}} />
       </ThemeProvider>
     );
   }
