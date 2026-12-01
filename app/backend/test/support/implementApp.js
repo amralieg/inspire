@@ -309,6 +309,10 @@ function makeApp(overrides = {}, { mount } = {}) {
       if (sql.startsWith('SELECT COUNT(*) AS rows_read')) return { rows: [state.groupReasonRow || { rows_read: '1200', with_value: '1200' }] };
       if (sql.includes(' GROUP BY ') && sql.includes(' AS records FROM ')) {
         const grouped = (/CAST\(`([^`]+)` AS STRING\) AS/.exec(sql) || [])[1] || '';
+        // REQ-125: groupCountsWhen[value][column] answers a group read narrowed by an already picked group of another column.
+        const when = state.groupCountsWhen || {};
+        const narrowed = (parameters || []).map((p) => String(p.value)).find((v) => Object.hasOwn(when, v));
+        if (narrowed !== undefined && when[narrowed][grouped]) return { rows: when[narrowed][grouped] };
         return { rows: (state.groupCountsByColumn || {})[grouped] || state.groupCounts || [] };
       }
       if (sql.startsWith('SELECT COUNT(*) AS row_count')) {

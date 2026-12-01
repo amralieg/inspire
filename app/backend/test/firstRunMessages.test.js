@@ -25,3 +25,35 @@ test('the first-run states are not errors, and the empty session list says so pl
   assert.doesNotMatch(server, /Run Inspire once/);
   assert.match(server, /first_run: true/);
 });
+
+// REQ-139 (runs the routes, not a grep): on a fresh install the Inspire schema has no tables yet. Every home-page read answers
+// 200 with the empty first-run state, and nothing the browser receives names an internal table or asks to "run Inspire once".
+test('REQ-139: on a fresh install the home-page reads answer the empty first-run state, never a missing-table error', async (t) => {
+  const S = require('./support/serverApp');
+  t.after(() => S.stopServer());
+  await S.startServer();
+  S.reset({});
+  const base = global.fetch;
+  global.fetch = async (url, opts = {}) => {
+    let body = {};
+    try { body = typeof opts.body === 'string' ? JSON.parse(opts.body) : {}; } catch { body = {}; }
+    const sql = String(body.statement || '');
+    if (new URL(String(url)).pathname === '/api/2.0/sql/statements' && /__inspire_/.test(sql)) {
+      const failed = { statement_id: 's1', status: { state: 'FAILED', error: { message: `[TABLE_OR_VIEW_NOT_FOUND] The table or view \`${S.APP_DB.replace('.', '`.`')}\`.\`__inspire_session\` cannot be found.` } } };
+      return { ok: true, status: 200, headers: new Map([['content-type', 'application/json']]), json: async () => failed, text: async () => JSON.stringify(failed) };
+    }
+    return base(url, opts);
+  };
+  t.after(() => { global.fetch = base; });
+  const q = `inspire_database=${S.APP_DB}&warehouse_id=${S.APP_WAREHOUSE}`;
+  const sessions = await S.request('GET', `/api/inspire/sessions?${q}`, {});
+  assert.equal(sessions.status, 200, sessions.text.slice(0, 300));
+  assert.deepEqual(sessions.data.sessions, []);
+  assert.equal(sessions.data.first_run, true);
+  const results = await S.request('GET', `/api/inspire/results?${q}`, {});
+  assert.equal(results.status, 200, results.text.slice(0, 300));
+  assert.equal(results.data.first_run, true);
+  for (const got of [sessions, results]) {
+    assert.doesNotMatch(got.text, /__inspire_|not found|cannot be found|Run Inspire once/i, 'no internal table name or missing-table text reaches the browser');
+  }
+});
