@@ -232,6 +232,7 @@ function restoredLabel(value) {
 const WIZ_PARAM_KEY = /^(0[2-9]|1[0-3]|16)_/;
 const NOOP = () => {};
 
+const NO_SCOPES = {};
 const NO_SCOPE = { catalogs: [], schemas: [], tables: [] };
 export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpenResults, step, wiz }) {
   const wizMode = Boolean(step);
@@ -274,11 +275,12 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   // ends it, and Try again checks the flag before it lists a schema, so a late answer for a schema no longer picked is dropped.
   const tablesLoad = useRef(null);
   const [selectedTables, setSelectedTables] = useState(start.selectedTables);
-  const [tableScopes, setTableScopes] = useState(start.tableScopes);
+  const [handScopes, setTableScopes] = useState(start.tableScopes);
   const [dataFilterLabel, setDataFilterLabel] = useState(start.dataFilterLabel);
   const [relationships, setRelationships] = useState(start.relationships);
   const [showDataFilters, setShowDataFilters] = useState(false);
   const [focusMode, setFocusMode] = useState(Object.keys(start.tableScopes || {}).length ? 'hand' : 'all'); // REQ-612 G2
+  const tableScopes = focusMode === 'all' ? NO_SCOPES : handScopes; // REQ-612: all rows sends no filters but keeps the hand picks
   const [dataFilterProblems, setDataFilterProblems] = useState([]);
   const [loadingTables, setLoadingTables] = useState(false);
   const [tableSearch, setTableSearch] = useState('');
@@ -709,9 +711,9 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const [prioritiesTouched, setPrioritiesTouched] = useState(start.prioritiesTouched);
 
   const draftForm = useMemo(() => draftFormOf(params, {
-    priorityChecks, customPriorities, strategyBase, selectedCatalogs, wholeCatalogs, selectedSchemas, selectedTables, tableScopes, dataFilterLabel, relationships,
+    priorityChecks, customPriorities, strategyBase, selectedCatalogs, wholeCatalogs, selectedSchemas, selectedTables, tableScopes: handScopes, dataFilterLabel, relationships,
     electionTouched, discoveryTouched, strategyTouched, prioritiesTouched,
-  }), [params, priorityChecks, customPriorities, strategyBase, selectedCatalogs, wholeCatalogs, selectedSchemas, selectedTables, tableScopes, dataFilterLabel, relationships,
+  }), [params, priorityChecks, customPriorities, strategyBase, selectedCatalogs, wholeCatalogs, selectedSchemas, selectedTables, handScopes, dataFilterLabel, relationships,
     electionTouched, discoveryTouched, strategyTouched, prioritiesTouched]);
   useEffect(() => {
     if (wizMode) return;
@@ -1667,7 +1669,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                   <div className="px-4 pb-4 pt-1 border-t border-border">
                     <DataManagement
                       scope={scope}
-                      scopes={tableScopes}
+                      scopes={handScopes}
                       onScopes={setTableScopes}
                       label={dataFilterLabel}
                       onLabel={setDataFilterLabel}
@@ -1677,7 +1679,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                       warehouseId={warehouseId}
                       onProblems={setDataFilterProblems}
                       mode={focusMode}
-                      onMode={(m) => { setFocusMode(m); if (m === 'all') { setTableScopes({}); setDataFilterProblems([]); } }}
+                      onMode={(m) => { setFocusMode(m); if (m === 'all') setDataFilterProblems([]); }}
                     />
                   </div>
                 )}
