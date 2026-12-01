@@ -221,3 +221,16 @@ test('T-602-01: POST classify with a progress_id leaves done of total readable a
   const other = await S.request('GET', `/api/inspire/labels/progress?session_id=${id}`, { person: 'someone@example.com' });
   assert.equal(other.data.total, 0, 'another person reads 0 of 0');
 });
+
+// RC11-B2-01 root cause: with picks (Let me choose) the model sees only the picked tables, never the rest of the catalog.
+test('RC11-B2-01: picks (a table, a schema) classify and return only those tables with the picked counts', async () => {
+  const { classifyScope } = load();
+  const w = world();
+  const out = await classifyScope(w.deps, { catalogs: ['main'], picks: ['main.sales.orders', 'main.stuff'] });
+  const main = find(out.catalogs, 'main');
+  assert.deepEqual(main.children.map((s) => s.fqn).sort(), ['main.sales', 'main.stuff'], 'a schema with no pick is not returned');
+  assert.deepEqual(find(out.catalogs, 'main.sales').children.map((t) => t.fqn), ['main.sales.orders']);
+  assert.equal(find(out.catalogs, 'main.sales').tables, 1);
+  assert.equal(main.tables, 2, 'the catalog counts the picked tables only');
+  assert.ok(w.asks.every((p) => !/order_copy|job_log|mystery|\ba1\b|\ba2\b/.test(p)), 'the model sees no unpicked table');
+});

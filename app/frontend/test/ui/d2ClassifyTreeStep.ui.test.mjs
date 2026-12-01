@@ -207,10 +207,12 @@ test('T-602-01: the Classify bar shows the server count, done of total, and it m
 
 // RC11-B2-01: with Let me choose the step lists only what was picked (a table, or a schema or catalog and what is under it), never the whole catalog.
 test('RC11-B2-01: on the choose path Classify shows only the picked tables and counts only them', async () => {
-  const ui = await openUi('wizStep', {}, '&step=tree', { mount: mountOf(RESULT), init: (page) => page.addInitScript(() => { window.__WIZ_DRAFT__ = { dataChoice: 'choose', chosen: ['main.sales.orders'] }; }) });
+  const seen = [];
+  const ui = await openUi('wizStep', {}, '&step=tree', { mount: mountOf(RESULT, seen), init: (page) => page.addInitScript(() => { window.__WIZ_DRAFT__ = { dataChoice: 'choose', chosen: ['main.sales.orders'] }; }) });
   try {
     const step = ui.page.locator('[data-wiz-step="tree"]');
     await step.locator('[data-tree-totals]').waitFor({ timeout: 15000 });
+    assert.deepEqual(seen[0] && seen[0].picks, ['main.sales.orders'], 'the request carries the picks, so the server asks the model about them only');
     assert.equal(await node(step, 'solo').count(), 0, 'a catalog with no pick is not listed');
     await expand(step, 'main');
     assert.equal(await node(step, 'main.audit').count(), 0, 'a schema with no pick is not listed');
