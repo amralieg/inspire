@@ -30,7 +30,7 @@ const mount = (app) => {
     seen.propose.push(req.body);
     if (mode.fail) { res.status(500).json({ error: 'The domains could not be proposed.' }); return; }
     if (mode.big) {
-      const name = NAMES[seen.propose.length - 1];
+      const name = NAMES[seen.propose.length - 1] || `Domain ${seen.propose.length}`; // REQ-604: 7000 tables are 24 batches of at most 300
       res.json({ domains: [{ name, tables: req.body.tables.map((t) => t.name), subdomains: [{ name: `${name} One`, tables: req.body.tables.map((t) => t.name) }] }] });
       return;
     }
@@ -147,7 +147,7 @@ test('d8b-g: RC5-APX-03/04 the find-path Business Name fills its row at 1280x800
   } finally { await ui.close(); }
 });
 
-test('d8b-h: RC5-APX-05 7000 tables go to domains/propose in batches of 3000 that carry the earlier names, and the Runs step is reached', async () => {
+test('d8b-h: RC5-APX-05 + REQ-604 7000 tables go to domains/propose in batches of 300 that carry the earlier names, and the Runs step is reached', async () => {
   const { ui, dialog } = await openWizard();
   try {
     mode.big = 7000;
@@ -156,9 +156,11 @@ test('d8b-h: RC5-APX-05 7000 tables go to domains/propose in batches of 3000 tha
     await stepNamed(dialog, 'tree').locator('[data-tree-totals]').waitFor({ timeout: 60000 });
     await next(dialog).click();
     await next(dialog).click();
-    await stepNamed(dialog, 'domains').locator('[data-domain="Gamma"]').waitFor({ timeout: 60000 });
-    assert.deepEqual(seen.propose.map((b) => b.tables.length), [3000, 3000, 1000]);
-    assert.deepEqual(seen.propose.map((b) => (b.domains || []).map((d) => d.name)), [[], ['Alpha'], ['Alpha', 'Beta']]);
+    await stepNamed(dialog, 'domains').locator('[data-domain="Domain 24"]').waitFor({ timeout: 60000 });
+    // REQ-604 (later than RC5-APX-05's 3000): batches of 300, every batch carries the names found before it.
+    assert.deepEqual(seen.propose.map((b) => b.tables.length), [...Array(23).fill(300), 100]);
+    const named = seen.propose.map((_, i) => NAMES[i] || `Domain ${i + 1}`);
+    assert.deepEqual(seen.propose.map((b) => (b.domains || []).map((d) => d.name)), named.map((_, i) => named.slice(0, i)));
     await next(dialog).click();
     await stepNamed(dialog, 'runs').waitFor({ timeout: 30000 });
   } finally { await ui.close(); }
