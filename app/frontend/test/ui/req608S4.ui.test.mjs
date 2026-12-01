@@ -1,6 +1,7 @@
 // REQ-608 lane 4 (ImplementWizard UI flow findings): fail-first assertions per finding id.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { measureRows } from '../../src/lib/measureSettings.js';
 import { closeBrowser, goToStep, openUi } from './uiSupport.mjs';
 
 test.after(closeBrowser);
@@ -66,4 +67,76 @@ test('implement#10 G4: the data-check status sits in the footer row, not absolut
     assert.notEqual(await line.evaluate((el) => getComputedStyle(el).position), 'absolute');
     await line.waitFor({ state: 'detached', timeout: 30000 });
   } finally { await ui.close(); }
+});
+
+test('implement#12 A6: the loading dialog shows the same steps and the same height as the loaded wizard', async () => {
+  let release;
+  const held = new Promise((done) => { release = done; });
+  const ui = await openUi('wizard', ME, '', {
+    init: async (page) => { await page.route('**/api/inspire/implement/context?*', async (route) => { await held; await route.continue(); }); },
+  });
+  const { page } = ui;
+  try {
+    const dialog = page.locator('[role="dialog"]');
+    await page.locator('[data-wizard-header] ol li').first().waitFor({ timeout: 15000 });
+    const labels = () => page.locator('[data-wizard-header] ol li').allTextContents();
+    const height = async () => (await dialog.boundingBox()).height;
+    const loadingLabels = await labels();
+    const loadingHeight = await height();
+    release();
+    await page.getByText('Loading the use case').waitFor({ state: 'detached', timeout: 15000 });
+    await page.locator('[data-step-bar-loading]').waitFor({ state: 'detached', timeout: 15000 });
+    // Data groups is the one conditional step: only the table read can drop it (RC6-BLD-01), so it is not compared.
+    const plain = (all) => all.map((l) => l.replace(/^\d+\. /, '')).filter((l) => l !== 'Data groups');
+    assert.deepEqual(plain(loadingLabels), plain(await labels()), 'the loading stepper lists the steps the loaded wizard lists');
+    assert.ok(Math.abs(loadingHeight - (await height())) <= 2, `loading height ${loadingHeight} vs loaded ${await height()}`);
+    assert.deepEqual(ui.pageErrors, []);
+  } finally { release(); await ui.close(); }
+});
+
+test('implement#14 H1: the step header reads "Step N of M" with no "part" count', async () => {
+  const ui = await openUi('wizard', ME);
+  const { page } = ui;
+  try {
+    await goToStep(page, 'Data');
+    const part = page.locator('[data-step-part]');
+    await part.waitFor({ timeout: 15000 });
+    assert.match(await part.innerText(), /^Step \d+ of \d+$/);
+    assert.deepEqual(ui.pageErrors, []);
+  } finally { await ui.close(); }
+});
+
+test('implement#15 B5/#16 H3: the App policy is icon option cards, a blocked one is not a card, no stray full stop before a blurb', async () => {
+  const ui = await openUi('wizard', ME);
+  const { page } = ui;
+  try {
+    await goToStep(page, 'Where it lives');
+    const place = page.getByRole('region', { name: 'App placement' });
+    await place.waitFor({ timeout: 15000 });
+    await place.getByRole('radio', { name: /^Create a new App/ }).check();
+    const group = place.locator('[data-choice="app-policy"]');
+    await group.waitFor({ timeout: 15000 });
+    assert.equal(await group.locator('input[type="radio"]').count(), 0, 'cards, not radio inputs');
+    const cards = group.locator('[data-option-card]');
+    const n = await cards.count();
+    assert.ok(n >= 1 && n <= 3, `${n} cards`);
+    assert.equal(await cards.evaluateAll((els) => els.filter((e) => e.querySelector('svg')).length), n, 'each card has an icon');
+    assert.equal(await group.locator('[data-option-card][disabled]').count(), 0, 'a blocked option is not a disabled card');
+    assert.doesNotMatch(await group.innerText(), /(^|\n|\s)\.\s/, 'no stray full stop before a blurb');
+    const lines = await cards.first().evaluate((el) => [...el.querySelectorAll('span.block')].map((s) => s.textContent.trim()).filter(Boolean));
+    assert.ok(lines.length >= 2 && !/\.\s*$/.test(lines[0]), `label and blurb on separate lines: ${JSON.stringify(lines)}`);
+    assert.deepEqual(ui.pageErrors, []);
+  } finally { await ui.close(); }
+});
+
+test('value#8 H1: the measure rows say what they mean, in Yes and No', () => {
+  const rows = (spec) => Object.fromEntries(measureRows(spec).map((r) => [r.id, r]));
+  const on = rows({ holdout: { enabled: true, share: 0.1 }, money: { rule: 'sum', off: false } });
+  assert.equal(on.off.label, 'Value stops when the use case is off');
+  assert.equal(on.holdout.label, 'Hold back a control group');
+  assert.match(on.holdout.summary, /^Yes, /);
+  assert.equal(on.off.summary, 'Yes');
+  const off = rows({ holdout: { enabled: false }, money: { rule: 'sum', off: true } });
+  assert.equal(off.holdout.summary, 'No');
+  assert.match(off.off.summary, /^No/);
 });
