@@ -89,6 +89,9 @@ function getSessionSummary(session) {
   return { total: useCases.length, high: computeHighPriorityCount(useCases), meets, below, domains: domains.size, domainNames: [...domains], useCases };
 }
 
+// home#11: a run is shown as this many equal steps of its progress percent.
+const RUN_STEPS = 8;
+
 function DemoRow({ demo, onDemo }) {
   const name = demo.title || demo.business || 'Demo';
   return (
@@ -98,7 +101,6 @@ function DemoRow({ demo, onDemo }) {
           <span data-run-demo-badge="" className="rounded-full border border-border bg-surface px-2 py-0.5 text-xs font-semibold text-text-secondary">Demo</span>
           <span className="truncate text-sm font-semibold text-text-primary">{name}</span>
         </div>
-        {demo.summary && <p className="text-xs text-text-secondary">{demo.summary}</p>}
       </div>
       {onDemo && <Button variant="secondary" size="sm" onClick={onDemo}><Eye size={14} aria-hidden /> Open the demo</Button>}
     </div>
@@ -627,12 +629,15 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                         </div>
                       )}
                       {status === 'running' && (
-                        <div className="w-16 h-1.5 rounded-full bg-bg-subtle overflow-hidden">
-                          <div
-                            className="h-full rounded-full bg-db-red transition-[width] duration-500"
-                            style={{ width: `${session.completed_percent || 0}%` }}
-                          />
-                        </div>
+                        <>
+                          <div className="w-16 h-1.5 rounded-full bg-bg-subtle overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-db-red transition-[width] duration-500"
+                              style={{ width: `${session.completed_percent || 0}%` }}
+                            />
+                          </div>
+                          <span className="text-xs tabular-nums text-text-secondary">step {Math.min(RUN_STEPS, Math.floor((Number(session.completed_percent) || 0) / 100 * RUN_STEPS) + 1)} of {RUN_STEPS}</span>
+                        </>
                       )}
 
                       {deleteError && deleteError.sessionId === session.session_id && (
