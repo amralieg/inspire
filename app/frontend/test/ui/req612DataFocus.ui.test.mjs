@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { closeBrowser, idle, openUi } from './uiSupport.mjs';
+import { closeBrowser, idle, openUi, until } from './uiSupport.mjs';
 
 test.after(closeBrowser);
 
@@ -54,5 +54,30 @@ test('G2 three icon cards: Use all rows is the default; by hand shows the column
     assert.match(await row.innerText(), /Describe/);
     await page.locator('[data-option-card="all"]').click();
     assert.match(await row.innerText(), /All rows/);
+  } finally { await ui.close(); }
+});
+
+test('G2b "Use all rows" keeps the hand-set filters: the launch sends none while all rows, and by hand shows them again', async () => {
+  const ui = await openUi('launch', STATE);
+  const { page, made } = ui;
+  try {
+    await pickOrders(page);
+    await page.getByRole('button', { name: FOCUS }).click();
+    await page.locator('[data-option-card="hand"]').click();
+    await page.getByRole('searchbox', { name: 'Search column names' }).fill('brand_name');
+    await page.locator('[data-column-hit="brand_name"]').first().waitFor({ timeout: 15000 });
+    await page.getByRole('button', { name: 'Row filter on brand_name in orders' }).click();
+    await page.locator('[data-scope-value="Costa"]').click();
+    await page.getByRole('button', { name: 'Add filter' }).click();
+    assert.equal(await page.locator('[data-filters-in-use] [data-scope-condition="brand_name"]').count(), 1);
+    await page.locator('[data-option-card="all"]').click();
+    await page.locator('[data-option-card="hand"]').click();
+    await page.locator('[data-filters-in-use] [data-scope-condition="brand_name"]').waitFor({ timeout: 15000 });
+    await page.locator('[data-option-card="all"]').click();
+    await idle(page);
+    await page.getByRole('button', { name: 'Get Started' }).click();
+    await page.locator('[data-launch-run-unsaved]').click();
+    await until(() => made.launches.length === 1, 'the launch was sent once');
+    assert.equal('17_table_scope' in made.launches[0].params, false, 'all rows sends no filters');
   } finally { await ui.close(); }
 });
