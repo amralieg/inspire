@@ -112,8 +112,8 @@ import { ValueBulkBar } from '../components/ValueBulkBar';
 import GenerateDocsPanel, { DocsRunProgress } from '../components/GenerateDocsPanel';
 import { useDocsRun } from '../lib/docsRun.jsx';
 import { useAutoValue, useValueBulkRun } from '../lib/valueBulkRun';
-import { isCalculated } from '../lib/valueBulk';
-import { tableOfUseCase, useCalculatedValues } from '../lib/calculatedValue';
+import { isCalculated, valueWorker } from '../lib/valueBulk';
+import { saveAnswers, tableOfUseCase, useCalculatedValues } from '../lib/calculatedValue';
 import { kindFilterLabel, kindFilterOptions, matchesKindFilter } from '../lib/useCaseKind';
 import { MVP_FILTERS, START_MVP_LABEL, implementState, mvpFilterMatches, notebookRunEnded, notebookStatus, versionActive } from '../lib/implementWizard';
 import { buildUseCaseList } from '../lib/useCaseList';
@@ -842,6 +842,12 @@ export default function ResultsPage({
     setBuildQueue({ ...buildQueue, left: rest });
     startImplement(next);
     return true;
+  };
+  // REQ-512: the ticked use cases get the same value calculation the auto run gives a card (valueWorker), as one bulk run.
+  const calculateValues = () => {
+    const where = { inspireDatabase: inspireDb, warehouseId, sessionId: selectedSessionId };
+    bulkRun.start({ sessionId: selectedSessionId, items: pickedUseCases().map((uc) => ({ id: trackingIdOf(uc), name: nameOfUseCase(uc), table: tableOfUseCase(uc) })),
+      worker: valueWorker({ apiPostJson, ...where, save: (id, table, answers) => saveAnswers(apiPutJson, where, id, table, answers) }) });
   };
   const pickedUseCases = () => filteredUseCases.filter((uc) => bulkIds.includes(trackingIdOf(uc)));
   const cardKeys = new Map();
@@ -2205,7 +2211,7 @@ export default function ResultsPage({
               {docsRun.run?.sessionId === String(selectedSessionId ?? '') && <DocsRunProgress />}
               {bulkOn && filteredUseCases.length > 0 && (
                 <ValueBulkBar shown={filteredUseCases.filter((uc) => trackingIdOf(uc)).length} selected={bulkIds.length}
-                  onGenerate={() => setDocsUcs(pickedUseCases())} allDocsMade={bulkIds.length > 0 && pickedUseCases().every((uc) => uc.docs_generated_at || docsMadeIds.has(trackingIdOf(uc)))} onBuild={canImplement ? () => startBuildQueue(pickedUseCases()) : null}
+                  onGenerate={() => setDocsUcs(pickedUseCases())} allDocsMade={bulkIds.length > 0 && pickedUseCases().every((uc) => uc.docs_generated_at || docsMadeIds.has(trackingIdOf(uc)))} onBuild={canImplement ? () => startBuildQueue(pickedUseCases()) : null} onCalculate={calculateValues}
                   onClear={() => setBulkPicked(new Set())}
                   onSelectAll={(on) => setBulkPicked(on ? new Set(filteredUseCases.map((uc) => trackingIdOf(uc)).filter(Boolean)) : new Set())} />
               )}

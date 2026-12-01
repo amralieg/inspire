@@ -172,7 +172,7 @@ test('6: Score and Value headers sort the rows both ways and say so in aria-sort
   } finally { await ui.close(); }
 });
 
-test('7: ticking 2 rows shows the bulk toolbar with Build MVP, Generate docs and Clear, and no Calculate for all (REQ-467); Clear hides it', async () => {
+test('7: ticking 2 rows shows the bulk toolbar with Build MVP, Calculate value, Generate docs and Clear (REQ-512 item 36 supersedes REQ-467); Clear hides it', async () => {
   const { ui, page, row } = await openReview();
   try {
     await row('N01-U02').getByRole('checkbox').first().check();
@@ -181,8 +181,7 @@ test('7: ticking 2 rows shows the bulk toolbar with Build MVP, Generate docs and
     await bar.waitFor({ timeout: 10000 });
     assert.match(await bar.innerText(), /2 selected/);
     for (const name of [/^Build MVP for 2/, /^Generate docs for 2/, /^Clear/]) await bar.getByRole('button', { name }).waitFor();
-    // REQ-467: value is calculated per card (defaults in one click, then Edit); no bulk Calculate button and no global progress bar.
-    assert.equal(await bar.getByRole('button', { name: /^Calculate/ }).count(), 0, 'no bulk Calculate button');
+    assert.equal(await bar.getByRole('button', { name: /^Calculate value for 2/ }).count(), 1, 'the bar has Calculate value for 2');
     assert.equal(await page.locator('[data-bulk-bg]').count(), 0, 'no global value progress bar');
     await bar.getByRole('button', { name: /^Clear/ }).click();
     await bar.waitFor({ state: 'hidden' });
