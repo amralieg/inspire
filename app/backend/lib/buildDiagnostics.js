@@ -178,7 +178,7 @@ function buildDiagnostics(status, ctx = {}) {
     ['Job', [latest && latest.status === 'failed' && latest.status_message, ...((status.runs && status.runs.runs) || []).filter((r) => r.message && /FAIL|ERROR|CANCEL/i.test(r.state)).map((r) => r.message),
       status.runs && status.runs.ok === false && status.runs.error, status.run_error && `${status.run_error.message || ''} ${status.run_error.trace || ''}`]],
     ['Genie', (status.feed || []).filter((f) => f.kind === 'error').map((f) => f.text)],
-    ['App', [app && !app.ok && app.error, app && app.ok && /CRASH|FAIL|ERROR/i.test(`${app.app_state} ${app.deployment_state}`) && [app.app_message, app.deployment_message].join(' ')]],
+    [IMPLEMENT_OUTPUT_LABELS.app, [app && !app.ok && app.error, app && app.ok && /CRASH|FAIL|ERROR/i.test(`${app.app_state} ${app.deployment_state}`) && [app.app_message, app.deployment_message].join(' ')]],
   ].flatMap(([name, items]) => [...new Set(items.filter((t) => t && String(t).trim()).map(prose))].map((t) => `- ${name}: ${t}`));
   if (sources.length) { section('Errors'); add(...sources); }
 

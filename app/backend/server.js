@@ -1136,7 +1136,7 @@ async function triggerInspireNotebookJob(host, token, { params, notebook_path, c
       task_key: 'inspire_notebook',
       notebook_task: {
         notebook_path: resolvedPath,
-        base_parameters: await spillLargeParams(params, (sql, parameters) => executeSql(host, token, DEFAULT_WAREHOUSE_ID, sql, parameters), () => crypto.randomUUID()),
+        base_parameters: await spillLargeParams(params, (sql, parameters) => executeSql(host, token, DEFAULT_WAREHOUSE_ID, sql, parameters)),
         source: 'WORKSPACE',
       },
       ...inspireTaskCompute(cluster_id),

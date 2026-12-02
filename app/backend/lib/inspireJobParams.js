@@ -579,7 +579,7 @@ function agentNotebookFor({ jobType, operation } = {}) {
  *  one row of the Inspire Database (the notebook reads it back by inspire_params_ref); the rest, and 02_inspire_database, stay inline. */
 const PARAMS_BUDGET = 9000;
 const PARAMS_TABLE = '__inspire_launch_params';
-async function spillLargeParams(params, execute, newRef) {
+async function spillLargeParams(params, execute, newRef = () => require('crypto').randomUUID()) {
   const size = (o) => JSON.stringify(o).length;
   if (size(params) <= PARAMS_BUDGET) return params;
   const table = quoted(params['02_inspire_database'], PARAMS_TABLE);
