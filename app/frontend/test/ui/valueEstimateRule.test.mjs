@@ -126,3 +126,12 @@ test('the drawer value section keeps a measured figure over a route answer', () 
   assert.match(html, /data-value-estimate="measured"/);
   assert.doesNotMatch(html, /Set a money rule/);
 });
+
+// c24_val4 (RC11D-C1-03, T-VAL-11-a): a use case with a saved value shows that value in the side panel, not "Set a money rule".
+test('T-VAL-11-a the side panel shows the saved value and no money-rule line', () => {
+  const yearly = { verb: 'INCREASE REVENUE', total: { unit: 'USD', amount: 15e6 }, calculated: false, estimated: true };
+  const html = drawer({ info: info(notMeasuredUc), uc: notMeasuredUc, valueEstimate: { status: 'set_rule' }, yearly });
+  assert.match(html, /data-value-box/);
+  assert.match(html, /15,?000,?000|15M/);
+  assert.doesNotMatch(html, /Set a money rule/);
+});
