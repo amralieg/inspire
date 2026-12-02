@@ -36,6 +36,7 @@ const {
   normalizeV130UseCaseFields,
   agentNotebookFor,
   isInspireDefaultNotebook,
+  spillLargeParams,
 } = require('./lib/inspireJobParams');
 const JC = require('./lib/jobCurrency');
 const { notebookParamsFromSessionForGenerateRun } = require('./lib/inspireSessionParams');
@@ -1135,7 +1136,7 @@ async function triggerInspireNotebookJob(host, token, { params, notebook_path, c
       task_key: 'inspire_notebook',
       notebook_task: {
         notebook_path: resolvedPath,
-        base_parameters: params,
+        base_parameters: await spillLargeParams(params, (sql, parameters) => executeSql(host, token, DEFAULT_WAREHOUSE_ID, sql, parameters), () => crypto.randomUUID()),
         source: 'WORKSPACE',
       },
       ...inspireTaskCompute(cluster_id),

@@ -2666,6 +2666,25 @@ def recreate_deferred_widgets(deferred):
             log_print(f"⚠️ Widget '{label}' could not be recreated: {redact_error(e)}", level="WARNING")
 
 
+def load_launch_params(widgets=None, session=None):
+    """REQ-617: the App saves launch values past Databricks' 10,000-character limit in one row of the Inspire Database and sends
+    inspire_params_ref. Restore them as widgets before any widget is read; with no ref nothing is read."""
+    widgets = widgets or dbutils.widgets
+    try:
+        ref = str(widgets.get("inspire_params_ref") or "").strip()
+    except Exception:
+        return {}
+    if not ref:
+        return {}
+    catalog, _, schema = str(widgets.get("02_inspire_database")).strip().partition(".")
+    table = ".".join(f"`{p.strip('`')}`" for p in (catalog, schema, "__inspire_launch_params"))
+    rows = (session or spark).sql(f"SELECT params FROM {table} WHERE ref = :ref", {"ref": ref}).collect()
+    values = json.loads(rows[0][0])
+    for name, value in values.items():
+        widgets.text(name, value, name)
+    return values
+
+
 def create_widgets():
     """
     Creates widgets if they don't exist. Retains existing widget values.
@@ -2689,6 +2708,7 @@ def create_widgets():
     """
 
     log_print("Creating widgets (retaining existing values)...")
+    load_launch_params()
 
     widget_errors = []
     deferred_widgets = []

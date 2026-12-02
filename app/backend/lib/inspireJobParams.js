@@ -3,6 +3,7 @@ const { parseExactJson } = require('./exactJson');
 const { parseStrategicContext, validateStrategy } = require('../../frontend/src/lib/strategyContext.js');
 const { scopesFromObject, serializeTableScopes, scopeKeyOf } = require('../../frontend/src/lib/tableScope.js');
 const { relationshipsFromObject } = require('../../frontend/src/lib/tableRelationships.js');
+const { quoted } = require('./launchLedger');
 
 const INSPIRE_AGENT_VERSION = 'v1.6.2';
 /** The release a person sees: the installer stamps INSPIRE_RELEASE_TAG (e.g. v1.5.3-rc.2) into app.yaml; the package version is the fallback. */
@@ -574,7 +575,34 @@ function agentNotebookFor({ jobType, operation } = {}) {
   throw new Error(`No agent notebook for jobType "${jobType}"`);
 }
 
+/** REQ-617: Databricks refuses a run whose parameter values pass 10,000 characters together. Past the budget the largest values are saved in
+ *  one row of the Inspire Database (the notebook reads it back by inspire_params_ref); the rest, and 02_inspire_database, stay inline. */
+const PARAMS_BUDGET = 9000;
+const PARAMS_TABLE = '__inspire_launch_params';
+async function spillLargeParams(params, execute, newRef) {
+  const size = (o) => JSON.stringify(o).length;
+  if (size(params) <= PARAMS_BUDGET) return params;
+  const table = quoted(params['02_inspire_database'], PARAMS_TABLE);
+  if (!table) return params;
+  const ref = newRef();
+  const kept = { ...params, inspire_params_ref: ref };
+  const spilled = {};
+  const big = Object.keys(params).filter((k) => k !== '02_inspire_database' && typeof params[k] === 'string').sort((a, b) => params[b].length - params[a].length);
+  for (const k of big) {
+    if (size(kept) <= PARAMS_BUDGET) break;
+    spilled[k] = params[k];
+    delete kept[k];
+  }
+  await execute(`CREATE TABLE IF NOT EXISTS ${table} (ref STRING, params STRING, created_at TIMESTAMP)`);
+  await execute(`INSERT INTO ${table} VALUES (:ref, :params, current_timestamp())`, [
+    { name: 'ref', value: ref, type: 'STRING' },
+    { name: 'params', value: JSON.stringify(spilled), type: 'STRING' },
+  ]);
+  return kept;
+}
+
 module.exports = {
+  spillLargeParams,
   AGENT_NOTEBOOKS,
   agentNotebookFor,
   isInspireDefaultNotebook,

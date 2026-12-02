@@ -141,3 +141,41 @@ def test_item4_a_build_with_no_vibe_of_its_own_never_lists_earlier_asks_as_unmet
     _run(inst, spec)
     final = inst.updates[-1]
     assert "unmet ask" not in final["status_message"], final["status_message"]
+
+
+class _Widgets:
+    def __init__(self, **values):
+        self.values = dict(values)
+
+    def get(self, name):
+        if name not in self.values:
+            raise Exception(f"InputWidgetNotDefined: {name}")
+        return self.values[name]
+
+    def text(self, name, default, label=None):
+        self.values.setdefault(name, default)
+
+
+class _Spark:
+    def __init__(self, params):
+        self.queries, self.params = [], params
+
+    def sql(self, query, args=None):
+        self.queries.append((query, args))
+        params = self.params
+
+        class _Rows:
+            def collect(self):
+                return [(json.dumps(params),)]
+        return _Rows()
+
+
+def test_item5_a_launch_with_a_params_ref_gets_its_saved_values_as_widgets_and_one_without_reads_nothing(agent_ns):
+    """REQ-617: the App moves values past Databricks' 10,000-character limit to one row; the notebook restores them exactly."""
+    saved = {"08_generation_instructions": "RUN PLAN: " + "x" * 14000, "01_uc_metadata": "a.b.c,a.b.d"}
+    widgets, spark = _Widgets(**{"02_inspire_database": "main._inspire", "inspire_params_ref": "r-1"}), _Spark(saved)
+    assert agent_ns["load_launch_params"](widgets, spark) == saved
+    assert all(widgets.get(k) == v for k, v in saved.items())
+    assert "`main`.`_inspire`.`__inspire_launch_params`" in spark.queries[0][0] and spark.queries[0][1] == {"ref": "r-1"}
+    plain, quiet = _Widgets(**{"02_inspire_database": "main._inspire"}), _Spark(saved)
+    assert agent_ns["load_launch_params"](plain, quiet) == {} and quiet.queries == []
