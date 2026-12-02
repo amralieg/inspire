@@ -180,3 +180,123 @@ test('RC5-G-01: the Start shell shows while the runs list is still loading', asy
     assert.equal(await ui.page.getByRole('heading', { name: 'Welcome back' }).count(), 1, 'the page title is there while loading');
   } finally { await ui.close(); }
 });
+
+// GR-2 / GR-5 (REQ-630, REQ-631, REQ-633): three aligned metric boxes on every run row, an overall band, a Recent | Value sort, run status and run stats.
+import { moneyText } from '../../src/lib/valueWizard.js';
+import { consultantSaved } from '../../src/lib/consultantSaved.js';
+
+const gr = (id, name, scores, { status = 'done', pct = 100, ageMin = 10 } = {}) => {
+  const list = ucs(scores, scores.map((_, i) => `${name} case ${i + 1}`));
+  const fin = pct >= 100;
+  return { id, list, session: {
+    session_id: id, business_name: name, completed_percent: pct, processing_status: status, create_at: ago(60000 * ageMin), last_updated: ago(60000 * ageMin), completed_on: fin ? ago(60000 * ageMin) : null,
+    business_runs: 1, business_rank: 1,
+    usecase_overview: { total: list.length, high: 1, meets: 2, below: 0, domains: 2, unread: {}, avg_inspire_score: mean(list), preview_use_cases: [], use_case_titles: list.map((u) => u.Name) } } };
+};
+const grState = (runs, amounts) => ({
+  sessions: runs.map((r) => r.session), portfolioRuns: [{ runs: String(runs.length), businesses: String(runs.length) }],
+  portfolioUseCases: runs.map((r) => ({ sid: r.id, is_total: '0', use_cases: String(r.list.length), domains: '2', subdomains: '2', best_of_best: '0' })),
+  portfolioMvps: runs.map((r) => ({ sid: r.id, is_total: '0', mvps_started: '2', mvps_live: '2', mvps_building: '0', mvps_failed: '0', apps: '1', dashboards: '1', genie_spaces: '0', alerts: '0' })),
+  amounts });
+const grMount = (amounts) => (app) => app.get('/api/inspire/value/totals', (req, res) => totalsQueryMissing(req, res) || res.json({
+  runs: Object.entries(amounts).map(([sid, amount]) => ({ session_id: sid, run_value: value(amount) })), all: value(Object.values(amounts).reduce((a, b) => a + b, 0)), truncated: false, cap: 20 }));
+const grOpen = async (runs, amounts) => {
+  const ui = await openUi('choose', grState(runs, amounts), '', { mount: grMount(amounts) });
+  await ui.page.locator(`[data-run="${runs[0].id}"] [data-metric]`).first().waitFor({ timeout: 20000 });
+  return ui;
+};
+const metrics = (page, sid) => page.locator(`[data-run="${sid}"] [data-metric]`).evaluateAll((els) => els.map((el) => [el.getAttribute('data-metric'), Math.round(el.getBoundingClientRect().left * 10) / 10]));
+const A = gr('91', 'Alpha Bakery', [8.0, 7.0, 6.5, 9.2], { ageMin: 30 });
+const B = gr('92', 'Beta Foods', [5.1, 6.3, 4.4], { ageMin: 10 });
+const C = gr('93', 'Gamma Retail', [3.0, 4.0, 5.0], { ageMin: 20 });
+const THREE = [A, B, C];
+const AMOUNTS = { 91: 48e6, 93: 21e6 };
+
+test('GR-2 1: every run row has exactly three metric boxes (score, value, saved) on shared columns', async () => {
+  const ui = await grOpen(THREE, AMOUNTS);
+  try {
+    const first = await metrics(ui.page, '91');
+    assert.deepEqual(first.map(([m]) => m), ['score', 'value', 'saved']);
+    for (const sid of ['92', '93']) {
+      const got = await metrics(ui.page, sid);
+      assert.deepEqual(got.map(([m]) => m), ['score', 'value', 'saved'], `run ${sid} boxes`);
+      got.forEach(([, x], i) => assert.ok(Math.abs(x - first[i][1]) <= 1, `run ${sid} box ${i} left ${x} vs ${first[i][1]}`));
+    }
+  } finally { await ui.close(); }
+});
+
+test('GR-2 2: the overall band shows score, value, saved from all runs', async () => {
+  const ui = await grOpen(THREE, AMOUNTS);
+  try {
+    const band = ui.page.locator('[data-overall]');
+    assert.deepEqual(await band.locator('[data-metric]').evaluateAll((els) => els.map((el) => el.getAttribute('data-metric'))), ['score', 'value', 'saved']);
+    const all = [...A.list, ...B.list, ...C.list];
+    assert.match(await band.locator('[data-metric="score"]').innerText(), new RegExp(mean(all).toFixed(1).replace('.', '\\.')));
+    assert.ok((await band.locator('[data-metric="value"]').innerText()).includes(moneyText('USD', 69e6)), 'overall value 69M');
+    const saved = consultantSaved({ use_cases: all.length, mvps: 6 }).amount;
+    assert.ok((await band.locator('[data-metric="saved"]').innerText()).includes(moneyText('USD', saved)), `overall saved ${saved}`);
+  } finally { await ui.close(); }
+});
+
+test('GR-2 3: Value sort orders 48M, 21M, none; Recent orders by date; the choice survives a reload', async () => {
+  const ui = await grOpen(THREE, AMOUNTS);
+  try {
+    const { page } = ui;
+    const sort = page.locator('[data-run-sort]');
+    assert.deepEqual(await rows(page), ['92', '93', '91'], 'Recent default');
+    await sort.getByRole('button', { name: 'Value', exact: true }).click();
+    assert.deepEqual(await rows(page), ['91', '93', '92']);
+    await page.reload();
+    await page.locator('[data-run="91"] [data-metric]').first().waitFor({ timeout: 20000 });
+    assert.deepEqual(await rows(page), ['91', '93', '92'], 'reload keeps Value');
+    await sort.getByRole('button', { name: 'Recent', exact: true }).click();
+    assert.deepEqual(await rows(page), ['92', '93', '91']);
+  } finally { await ui.close(); }
+});
+
+test('GR-2 4: a run with no value shows a dash and "not calculated yet" in its value box', async () => {
+  const ui = await grOpen(THREE, AMOUNTS);
+  try {
+    const box = ui.page.locator('[data-run="92"] [data-metric="value"]');
+    const text = await box.innerText();
+    assert.match(text, /—/);
+    assert.match(text, /not calculated yet/);
+  } finally { await ui.close(); }
+});
+
+const MIX = [A, gr('94', 'Delta Running', [9.9, 9.8], { status: 'running', pct: 40, ageMin: 2 }), gr('95', 'Echo Deferred', [9.7], { status: 'deferred', pct: 0, ageMin: 3 }), gr('96', 'Foxtrot Cancelled', [9.6], { status: 'cancelled', pct: 20, ageMin: 4 })];
+const MIX_AMOUNTS = { 91: 48e6, 94: 100e6, 95: 100e6, 96: 100e6 };
+
+test('GR-5 1: running, deferred, cancelled and done rows each carry a status chip and the same three box columns', async () => {
+  const ui = await grOpen(MIX, MIX_AMOUNTS);
+  try {
+    const first = await metrics(ui.page, '91');
+    const want = { 91: 'finished', 94: 'running', 95: 'deferred', 96: 'cancelled' };
+    for (const [sid, status] of Object.entries(want)) {
+      assert.equal(await ui.page.locator(`[data-run="${sid}"] [data-run-status]`).getAttribute('data-run-status'), status, `run ${sid} status`);
+      const got = await metrics(ui.page, sid);
+      assert.deepEqual(got.map(([m]) => m), ['score', 'value', 'saved'], `run ${sid} boxes`);
+      got.forEach(([, x], i) => assert.ok(Math.abs(x - first[i][1]) <= 1, `run ${sid} box ${i} aligned`));
+    }
+    assert.match(await ui.page.locator('[data-run="95"] [data-metric="value"]').innerText(), /deferred/);
+  } finally { await ui.close(); }
+});
+
+test('GR-5 2: each row has a stats line with its use cases and MVPs counts', async () => {
+  const ui = await grOpen(MIX, MIX_AMOUNTS);
+  try {
+    const text = await ui.page.locator('[data-run="91"] [data-run-stats]').innerText();
+    assert.match(text, /4 use cases/);
+    assert.match(text, /2 MVPs built/);
+  } finally { await ui.close(); }
+});
+
+test('GR-5 3: the overall band counts only finished runs', async () => {
+  const ui = await grOpen(MIX, MIX_AMOUNTS);
+  try {
+    const band = ui.page.locator('[data-overall]');
+    assert.ok((await band.locator('[data-metric="value"]').innerText()).includes(moneyText('USD', 48e6)), 'value only from the finished run');
+    assert.match(await band.locator('[data-metric="score"]').innerText(), new RegExp(mean(A.list).toFixed(1).replace('.', '\\.')));
+    assert.match(await band.innerText(), /across 4 use cases in 1 run/);
+  } finally { await ui.close(); }
+});
