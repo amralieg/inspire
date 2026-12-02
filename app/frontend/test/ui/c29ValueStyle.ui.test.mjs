@@ -140,6 +140,7 @@ test('GR-3 3: at 1280 px the figures row has no empty cell, its last box ends at
   const ui = await openUi('results', { ...REVIEW_STATE, results: REVIEW_RESULTS }, '', { mount });
   try {
     await ui.page.setViewportSize({ width: 1280, height: 900 });
+    await toView(ui.page, 'Overview');
     await ui.page.locator('[aria-label="Figures of this run"] [data-stat]').first().waitFor({ timeout: 20000 });
     const f = await ui.page.evaluate(() => {
       const row = document.querySelector('[aria-label="Figures of this run"]');
