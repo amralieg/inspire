@@ -8,6 +8,7 @@ import { DOMAIN_RULES, MERGE_BELOW_TABLES, domainCountProblem, problemText, vali
 import { PlainMessage } from '../TechnicalDetails';
 import BusyNote from '../BusyNote';
 import MoreMenu from '../ui/MoreMenu';
+import DomainIcon from '../DomainIcon';
 
 export const DOMAINS_ROUTE = '/api/inspire/domains/propose';
 const chunkSize = (n) => Math.min(100, Math.max(8, Math.ceil(n / 6))); // tables per request: about 6 answers show progress; a model call over 100 tables outlasts the Apps proxy's request limit
@@ -132,7 +133,7 @@ function Domain({ domain, domains, onChange }) {
       <div className="flex flex-wrap items-center gap-2">
         {renaming
           ? <NameEditor label="Domain name" initial={domain.name} kind="domain" onSave={(name, userNamed) => { rename(name, userNamed); setRenaming(false); }} onCancel={() => setRenaming(false)} />
-          : <b className="text-text-primary">{domain.name}</b>}
+          : <b className="inline-flex items-center gap-1.5 text-text-primary"><DomainIcon domain={domain.name} size={16} className="text-db-red-fg" />{domain.name}</b>}
         <span data-domain-count className="text-sm text-text-secondary">{plural(domain.tables.length, 'table')}</span>
         {menuOf('Domain actions', [
           { label: 'Rename domain', disabled: renaming, onSelect: () => setRenaming(true) },
