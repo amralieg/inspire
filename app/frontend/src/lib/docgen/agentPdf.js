@@ -13,6 +13,7 @@ import { rasterPage } from './pngIndexed.js';
 import { BRAND_NAME, NOVA_SVG, runUrl, useCaseUrl as caseUrl } from '../brand.js';
 import { icon } from './designs/core.js';
 import { domLayout } from './pdfLayout.js';
+import { METRIC_HEX } from '../metricStyle.js';
 
 // The agent's _PDF_CSS (6a7361a39) without the @page rules, which the page box below replaces; html is the page root .ap.
 const AGENT_PDF_CSS = `
@@ -136,7 +137,7 @@ table.index td.ix-domain { overflow-wrap: normal; word-break: normal; hyphens: m
 table.index td.ix-title a { color: #__C_ink__; }
 table.index .ixflag { display: inline-block; background: #__C_note__; color: #__C_note_ink__; border-radius: 6px; padding: 0 5px; font-size: __F_label__; font-weight: 700; margin-__E__: 4px; }
 table.index td.ix-quality, table.index td.ix-inspire_score { text-align: center; }
-table.index td.ix-inspire_score { white-space: nowrap; font-weight: 700; color: #__C_teal__; }
+table.index td.ix-inspire_score { white-space: nowrap; font-weight: 700; color: #__M_score__; }
 .opener { page: opener; break-before: page; }
 .opener .band { position: relative; overflow: hidden; color: #__C_white__; margin: -19mm -15mm 0; padding: 12mm 15mm 11mm;
   background: linear-gradient(150deg, #__C_hero_a__ 0%, #__C_hero_b__ 50%, #__C_hero_c__ 100%); }
@@ -241,7 +242,7 @@ const PAGE_CSS = `
 .uc.cont .kick { color: #__C_muted__; }
 table.bars.vbars td.n { width: 24%; text-align: __E__; white-space: nowrap; }
 table.bars.vbars td.nm { width: 34%; }
-table.index td.ix-amount { white-space: nowrap; font-weight: 700; color: #__C_teal__; text-align: __E__; }
+table.index td.ix-amount { white-space: nowrap; font-weight: 700; color: #__M_value__; text-align: __E__; }
 .vnote { font-size: __F_small__; color: #__C_muted__; margin-top: 8px; } .vnote.disc { color: #__C_body__; }
 table.proj { width: 100%; border-collapse: collapse; font-size: __F_small__; }
 table.proj th { text-align: __E__; padding: 3px 6px; color: #__C_muted__; font-size: __F_label__; border-bottom: 1px solid #__C_line__; }
@@ -286,7 +287,7 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .opener .dvr .nm { flex: 0 0 30%; font-size: __F_small__; color: #__C_body__; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .opener .dvr .tr { flex: 1 1 0; height: 10px; border-radius: 5px; background: #__C_sand2__; overflow: hidden; }
 .opener .dvr .tr i { display: block; height: 100%; background: #__C_teal_mid__; border-radius: 5px; opacity: .55; }
-.opener .dvr .am { flex: 0 0 70px; text-align: __E__; font-size: __F_small__; color: #__C_body__; white-space: nowrap; }
+.opener .dvr .am { flex: 0 0 70px; text-align: __E__; font-size: __F_small__; color: #__M_value__; white-space: nowrap; }
 .opener .dvr.me .nm, .opener .dvr.me .am { color: #__C_ink__; font-weight: 700; }
 .opener .dvr.me .tr i { background: #__C_teal__; opacity: 1; }
 .opener .dcs { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -413,7 +414,7 @@ export function agentPdfCss(m) {
   const body = fonts?.body || BODY_STACK; const display = fonts?.display || DISPLAY_STACK;
   const css = (AGENT_PDF_CSS + PAGE_CSS).replace(/__S__/g, start).replace(/__E__/g, end).replace(/__GDIR__/g, m.rtl ? '270deg' : '90deg')
     .replace(/__LCOL__/g, String(LCOL)).replace(/__BODY__/g, body).replace(/__DISPLAY__/g, m.latinDisplay ? display : body);
-  return css.replace(/__C_(\w+?)__/g, (_, k) => DOC_COLORS[k].toLowerCase()).replace(/__F_(\w+?)__/g, (_, k) => `${F[k].toFixed(1)}px`);
+  return css.replace(/__M_(\w+?)__/g, (_, k) => METRIC_HEX[k].slice(1).toLowerCase()).replace(/__C_(\w+?)__/g, (_, k) => DOC_COLORS[k].toLowerCase()).replace(/__F_(\w+?)__/g, (_, k) => `${F[k].toFixed(1)}px`);
 }
 
 // ---- text: XML escaping and the agent's bidi rules (_doc_bidi, _doc_bidi_html, _doc_bidi_text, _doc_isolate_ltr) ----
@@ -522,7 +523,7 @@ const heading = (section, eyebrow, title) => {
   };
 };
 function statsTable(items, b, extra = '', width = CW, big = extra === 'big') {
-  const cells = items.map(([v, l]) => `<td><div class="v">${b.html(v)}</div><div class="l">${esc(l)}</div></td>`).join('');
+  const cells = items.map(([v, l, mt]) => `<td><div class="v"${mt ? ` style="color:${METRIC_HEX[mt]}"` : ''}>${b.html(v)}</div><div class="l">${esc(l)}</div></td>`).join('');
   const cw = width / Math.max(1, items.length) - 20;
   const vs = big ? F.title : F.heading;
   const h = 16 + Math.max(...items.map(([v, l]) => textH(v, vs, cw, 1.15, { bold: true }) + 2 + textH(l, F.label, cw, 1.25)));
@@ -608,7 +609,7 @@ function cardPage(v, m, b) {
     + `${sponsor ? `<div class="spon"><b>${esc(sponsor[1])}</b> ${b.html(sponsor[2])}</div>` : ''}</div></div><div class="band"></div>`;
   const headH = Math.max(56, F.label * 1.5 + 2 + textH(v.title, F.card_name, hdW, 1.16, { bold: true }) + (v.subtitle ? 5 + textH(v.subtitle, F.body, hdW) : 0)
     + (sponsor ? 5 + textH(`${sponsor[1]} ${sponsor[2]}`, F.small, hdW) : 0)) + 24;
-  const metricsHtml = `<table class="stats chipsrow"><tr>${v.metrics.map(([, l, val]) => `<td><div class="v">${b.html(val)}</div><div class="l">${esc(l)}</div></td>`).join('')}</tr></table>`;
+  const metricsHtml = `<table class="stats chipsrow"><tr>${v.metrics.map(([k, l, val]) => `<td><div class="v"${k === 'inspire_score' ? ` style="color:${METRIC_HEX.score}"` : ''}>${b.html(val)}</div><div class="l">${esc(l)}</div></td>`).join('')}</tr></table>`;
   const metricsH = 58;
   const ribbons = [];
   const ribbonH = (t) => 24 + textH(t, F.small, CARD_IN - 30, 1.5, { bold: true });
@@ -759,7 +760,7 @@ function sections(m) {
   const english = m.language === 'English';
   const execAll = [...notices, ...(english ? execSummaryParas(m).map((p, i) => storyPick(m.story, `exec|${i}`, p)) : execFor(m, notices.length))];
   const exec = para([...notices, shortSentences(execAll[notices.length])], F.body + 1, CW, 1.55);
-  const stats = statsTable(m.headline, b, 'big');
+  const stats = statsTable(m.headline.map((h, i) => (i === 3 ? [...h, 'score'] : h)), b, 'big');
   const pw = Math.floor((CW - 14) / 2);
   // c19 REQ-564: the summary is a few lines and the purpose section follows on the same page.
   const short = exec.map((p) => ({ html: `<div class="txt exec">${p.html}</div>`, h: p.h }));
@@ -869,8 +870,8 @@ function openerPage(d, m, b) {
   const number = String(d.index).padStart(2, '0');
   const subtitle = docJoin(d.subdomains.slice(0, 5).map(([n]) => n), m.language);
   const chips = d.subdomains.slice(0, 12).map(([n, c]) => `<span class="chip">${b.html(n)} <b>${c}</b></span>`).join('');
-  const tiles = [...(d.value && d.value.amount > 0 ? [[d.value.text, T('value_year')]] : []), ...d.stats];
-  const cells = tiles.map(([v, l]) => `<td><div class="v">${b.html(v)}</div><div class="l">${esc(l)}</div></td>`).join('');
+  const tiles = [...(d.value && d.value.amount > 0 ? [[d.value.text, T('value_year'), 'value']] : []), ...d.stats];
+  const cells = tiles.map(([v, l, mt]) => `<td><div class="v"${mt ? ` style="color:${METRIC_HEX[mt]}"` : ''}>${b.html(v)}</div><div class="l">${esc(l)}</div></td>`).join('');
   const label = T(m.groupLabelKey);
   const firstSentence = (t) => { const x = String(t ?? '').split(/(?<=[.!?؟。])\s/)[0].trim(); return x.length > 150 ? `${x.slice(0, 147).replace(/\s+\S*$/, '')}...` : x; };
   const dcard = (v) => {
@@ -925,7 +926,7 @@ function openerPage(d, m, b) {
 function valuePages(out, m, b) {
   const T = m.T; const v = m.value;
   const half = CW / 2 - 6 - 28;
-  const stats = statsTable([[v.total.text, T('value_total')], [`${v.nWith} / ${m.total}`, T('value_with')], [String(v.byDomain.filter((d) => d.n).length), T('value_domains')]], b, 'big');
+  const stats = statsTable([[v.total.text, T('value_total'), 'value'], [`${v.nWith} / ${m.total}`, T('value_with')], [String(v.byDomain.filter((d) => d.n).length), T('value_domains')]], b, 'big');
   const lead = T('value_lead', { with: v.nWith, total: m.total });
   const head = { html: `<div class="valpage" data-total-amount="${v.total.amount}" data-currency="${esc(v.total.currency)}"></div>${heading('value', T('value_kicker'), T('value_title')).html}<p class="lead">${esc(lead)}</p><div class="vnote disc">${esc(T('value_disclaimer'))}</div>${stats.html}`,
     h: heading('value', '', T('value_title')).h + textH(lead, F.lead, CW) + 8 + textH(T('value_disclaimer'), F.small, CW) + 12 + stats.h };
@@ -946,7 +947,7 @@ function valuePages(out, m, b) {
     }),
   });
   const c = v.consultant;
-  if (c) blocks.push(card(`<h4>${esc(c.title)}</h4><p>${esc(c.line)}</p><div class="vnote">${esc(c.rate)}</div>`, F.heading * 1.16 + 6 + textH(c.line, F.small, CW) + 8 + textH(c.rate, F.small, CW) + 13, 'gap'));
+  if (c) blocks.push(card(`<h4 style="color:${METRIC_HEX.saved}">${esc(c.title)}</h4><p>${esc(c.line)}</p><div class="vnote">${esc(c.rate)}</div>`, F.heading * 1.16 + 6 + textH(c.line, F.small, CW) + 8 + textH(c.rate, F.small, CW) + 13, 'gap'));
   if (v.top.length) { const t = tableHtml(tableOf(v.top, true)); blocks.push(card(`<h4>${esc(T('value_top'))}</h4>${t.html}`, F.heading * 1.16 + 6 + t.h + 13, 'gap')); }
   const notes = [];
   if (v.otherCurrency.length) notes.push(T('value_other_currency', { list: v.otherCurrency.join(', ') }));

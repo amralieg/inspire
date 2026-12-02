@@ -4,6 +4,7 @@ import { EXCEL_COLUMNS } from './docOptions.js';
 import { buildDocModel } from './docModel.js';
 import { BRAND_NAME, novaPng, runUrl, useCaseUrl as caseLink } from '../brand.js';
 import { METRIC_HEX } from '../metricStyle.js';
+import { consultantSaved, consultantPrefs } from '../consultantSaved.js';
 import { PRIORITY_BANDS } from '../useCaseFields.js';
 import { v130View, STRATEGY_PATH_SEPARATOR } from '../v130UseCase.js';
 
@@ -106,6 +107,12 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
   const run = runUrl(model.appUrl, model.sessionId);
   if (run) { const c = link(run, `Open this run in ${BRAND_NAME}`); sum.getCell('B5').value = c.value; sum.getCell('B5').font = c.font; }
   [['Use cases', us.length], ['Domains', domains.length], ['Total value', model.total?.text || '']].forEach(([k, v], i) => { sum.getCell(`A${7 + i}`).value = k; sum.getCell(`A${7 + i}`).font = { bold: true }; sum.getCell(`B${7 + i}`).value = v; sum.getCell(`B${7 + i}`).alignment = { horizontal: 'left' }; });
+  const prefs = consultantPrefs(); // REQ-631: the discovery cost saved, the same figure the other exports show, in green
+  if (prefs.enabled) {
+    const got = consultantSaved({ use_cases: us.length, docs: 1 }, prefs.overrides);
+    Object.assign(sum.getCell('A10'), { value: 'Discovery cost saved', font: { bold: true } });
+    Object.assign(sum.getCell('B10'), { value: got.amount, numFmt: MONEY, font: { bold: true, color: { argb: `FF${tone('saved')}` } }, alignment: { horizontal: 'left' } });
+  }
   sum.getCell('A11').value = 'Top 10 by score'; sum.getCell('A11').font = { bold: true, size: 12 };
   ['ID', 'Use case', 'Domain', 'Score', 'Value (USD)'].forEach((h, i) => { const c = sum.getCell(12, i + 1); c.value = h; c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = fill(i === 3 ? tone('score') : i === 4 ? tone('value') : headFill); });
   top.forEach((u, i) => ['id', 'name', 'domain', 'inspire_score', 'value'].forEach((id, k) => put(sum.getCell(13 + i, k + 1), CELL[id](u, model))));

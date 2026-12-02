@@ -8,6 +8,7 @@ import { domainColors, qualityTone, readiness } from './panelTiles.js';
 import { paletteOf } from './palette.js';
 import { NOT_YET } from './ucPage.js';
 import { LB } from '../docLabels.js';
+import { METRIC_HEX } from '../metricStyle.js';
 
 const PAD = 40;
 const MAX_ROWS = 12; const MAX_SLICES = 6;
@@ -94,7 +95,7 @@ export function scoreInfographic(m, th, { W = 794 } = {}, { id, fonts }) {
       const lab = T(PAD + 18, ry + 14, u.name, { size: 12, fill: P.ink, bg: panelBg, font: body, maxW: labelW, lh: 15, ctx: 'bar label' });
       const rh = Math.max(28, lab.h + 10); const cy = ry + rh / 2 - 2;
       inner += lab.svg + rect(bx, cy - 5, bw, 10, P.track, { rx: round ? 5 : 0 }) + rect(bx, cy - 5, Math.max(3, (u.score / 10) * bw), 10, P.cats[i % P.cats.length], { rx: round ? 5 : 0, extra: ` data-bar="${u.score.toFixed(2)}"` });
-      inner += t(PAD + CW - 18, cy + 4, u.score.toFixed(1), { size: 12, weight: 700, fill: P.ink, bg: panelBg, anchor: 'end', font: body, ctx: 'bar value' });
+      inner += t(PAD + CW - 18, cy + 4, u.score.toFixed(1), { size: 12, weight: 700, fill: METRIC_HEX.score, bg: panelBg, anchor: 'end', font: body, ctx: 'bar value' });
       ry += rh;
     });
     const ph = ry - y + 8;

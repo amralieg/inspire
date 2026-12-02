@@ -4,6 +4,7 @@
 import { t, T, rect, line, circle, icon, svgDoc, textW, runW, money, VERB_ICON, DISCLAIMER, wrap, nLines, fitSummary, fitRows, has, verbColors, iconName } from '../core.js';
 import { ucPage, factCols, NOT_YET } from '../ucPage.js';
 import { hbars, donut, legend, quadrant, meter } from '../charts.js';
+import { METRIC_HEX } from '../../metricStyle.js';
 
 const DISPLAY = "Fraunces, 'Iowan Old Style', Georgia, serif";
 const BODY = "Inter, 'Helvetica Neue', Arial, sans-serif";
@@ -51,7 +52,7 @@ function ucCard(u, i, x, y, w, h, th, m, desc = false) {
   s += t(x + 12, y + 62, u.short, { size: 14, weight: 700, fill: th.ink, bg: th.card, maxW: w - 24, lines: 2, lh: 17, font: DISPLAY, kind: 'serif', ctx: 'card title' });
   if (desc && u.statement) s += t(x + 12, y + descY(u, w), u.statement, { size: 12, fill: th.body, bg: th.card, maxW: w - 24, lh: 15, font: BODY, ctx: 'card desc' });
   s += line(x + 12, y + h - 30, x + w - 12, y + h - 30, th.line, 1);
-  s += t(x + 12, y + h - 11, u.value.yearText, { size: 14, weight: 700, fill: th.mode === 'dark' ? th.tealMid : th.teal, bg: th.card, font: BODY, ctx: 'card value' });
+  s += t(x + 12, y + h - 11, u.value.yearText, { size: 14, weight: 700, fill: METRIC_HEX.value, bg: th.card, font: BODY, ctx: 'card value' });
   if (has(m, 'inspire_score')) s += t(x + w - 12, y + h - 11, `Score ${u.score.toFixed(1)}`, { size: 12, weight: 700, fill: th.body, bg: th.card, anchor: 'end', font: BODY, ctx: 'card score' });
   return s;
 }
@@ -235,8 +236,8 @@ function briefPage1(m, th) {
       const ex = (nLines(u.name, 250, 13, 'sans', 700) - 1) * 16; const ry = y0 + 24 + i * 32 + sink; sink += ex;
       s += T(P, ry + 16, u.name, { size: 13, weight: 700, fill: th.ink, bg: th.page, font: BODY, maxW: 250, lh: 16, ctx: 'start name' }).svg;
       s += t(P + 262, ry + 16, u.domain, { size: 12, fill: th.muted, bg: th.page, font: BODY, maxW: 78, lines: 1, ctx: 'start domain' });
-      s += t(P + 420 - (has(m, 'inspire_score') ? 40 : 0), ry + 16, u.value.text, { size: 13, weight: 700, fill: th.teal, bg: th.page, anchor: 'end', font: BODY, ctx: 'start value' });
-      if (has(m, 'inspire_score')) s += t(P + 420, ry + 16, u.score.toFixed(1), { size: 13, fill: th.ink, bg: th.page, anchor: 'end', font: BODY, ctx: 'start score' });
+      s += t(P + 420 - (has(m, 'inspire_score') ? 40 : 0), ry + 16, u.value.text, { size: 13, weight: 700, fill: METRIC_HEX.value, bg: th.page, anchor: 'end', font: BODY, ctx: 'start value' });
+      if (has(m, 'inspire_score')) s += t(P + 420, ry + 16, u.score.toFixed(1), { size: 13, fill: METRIC_HEX.score, bg: th.page, anchor: 'end', font: BODY, ctx: 'start score' });
       s += line(P, ry + 24 + ex, P + 420, ry + 24 + ex, th.line);
     });
   }
@@ -277,13 +278,13 @@ function ucSkin(m, th, u, showScore) {
     tile: (y) => {
       let s = rect(P, y, CW, 92, th.card, { rx: 14, stroke: th.line });
       if (u.value) {
-        s += t(P + 20, y + 48, u.value.text, { size: 32, weight: 700, fill: valueInk, bg: th.card, font: DISPLAY, kind: 'serif', ctx: 'uc value' });
+        s += t(P + 20, y + 48, u.value.text, { size: 32, weight: 700, fill: METRIC_HEX.value, bg: th.card, font: DISPLAY, kind: 'serif', ctx: 'uc value' });
         s += t(P + 20, y + 72, `${u.value.status || 'estimated'} a year`, { size: 12, fill: th.muted, bg: th.card, font: BODY, ctx: 'uc value l' });
       } else s += t(P + 20, y + 52, NOT_YET, { size: 18, weight: 700, fill: th.muted, bg: th.card, font: DISPLAY, kind: 'serif', ctx: 'uc nv' });
       if (showScore && u.score != null) {
         s += line(P + 250, y + 16, P + 250, y + 76, th.line, 1) + t(P + 270, y + 32, 'Inspire score', { size: 12, weight: 700, fill: th.muted, bg: th.card, caps: true, ls: 1, font: BODY, ctx: 'uc score l' });
         s += rect(P + 270, y + 44, 150, 10, th.barTrack, { rx: 5 }) + rect(P + 270, y + 44, (u.score / 10) * 150, 10, 'url(#aBar)', { rx: 5 });
-        s += t(P + 270, y + 78, u.score.toFixed(1), { size: 20, weight: 700, fill: th.ink, bg: th.card, font: DISPLAY, kind: 'serif', ctx: 'uc score' }) + t(P + 270 + runW(u.score.toFixed(1), 20, 700) + 6, y + 78, 'of 10', { size: 12, fill: th.muted, bg: th.card, font: BODY, ctx: 'uc score of' });
+        s += t(P + 270, y + 78, u.score.toFixed(1), { size: 20, weight: 700, fill: METRIC_HEX.score, bg: th.card, font: DISPLAY, kind: 'serif', ctx: 'uc score' }) + t(P + 270 + runW(u.score.toFixed(1), 20, 700) + 6, y + 78, 'of 10', { size: 12, fill: METRIC_HEX.score, bg: th.card, font: BODY, ctx: 'uc score of' });
       }
       if (u.verb) {
         s += line(P + 450, y + 16, P + 450, y + 76, th.line, 1) + circle(P + 484, y + 46, 18, th.sand2) + icon(VERB_ICON[u.verb] || 'target', P + 473, y + 35, 22, th.coralText, 2);
