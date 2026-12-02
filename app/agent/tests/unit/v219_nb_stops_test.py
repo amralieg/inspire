@@ -39,6 +39,20 @@ def test_a_zero_row_preview_stop_is_kept_as_built_and_a_real_shortfall_is_not(ag
     assert not no_data("History holds too few past examples of the outcome (11); at least 200 are needed to learn from.")
 
 
+FITTING = ("The model cannot run because the leakage-safe fitting period has 0 rows and the scoring period has 1,000 rows "
+           "(the data holds 3,332 dated rows and the First run scores 1,000)")
+
+
+def test_an_empty_fitting_period_over_data_that_holds_rows_is_not_no_data_and_the_reference_rule_reads_the_whole_table(agent_ns):
+    assert not agent_ns["implement_no_data"](FITTING, "B")
+    assert agent_ns["implement_no_data"](EMPTY, "B")
+    rule = agent_ns["GENIE_REFERENCE_WINDOW_RULE"]
+    assert "purpose='training'" in rule and "whole table" in rule
+    inst = _flow_inspire(agent_ns, [])
+    inst._genie_involved_tables = lambda uc: ["main.sales.orders"]
+    assert inst._implement_stop_repair("N01-U01", {}, _spec(agent_ns), {"family": "B"}, FITTING, _fill(), {}).get("kind") != "empty"
+
+
 def test_the_stop_repair_returns_empty_for_no_rows_and_a_repair_for_a_count_shortfall(agent_ns):
     inst = _flow_inspire(agent_ns, [])
     inst._genie_involved_tables = lambda uc: ["main.sales.orders"]
