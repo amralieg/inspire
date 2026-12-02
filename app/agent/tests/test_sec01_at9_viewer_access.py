@@ -96,3 +96,33 @@ def test_AT9_with_select_on_every_source_the_data_endpoints_answer_200(tmp_path)
         assert "permissions" not in out, f"{path}: no dialog once the viewer can read: {out}"
         assert "tok-viewer" in made and any("LIMIT 0" in sql for sql, _p, _l in viewer.sql), \
             f"AT9: Not implemented: {path}: no read check ran with the viewer's token (W6): {viewer.sql}"
+
+
+BASE = "main.pricing.loss_base"
+
+
+class ScopeViewer(FakeWorkspace):
+    """The viewer reads the App's scope view, never the base table behind it: no page reads BASE directly."""
+
+    def run_sql(self, warehouse, sql, params, limit=5000):
+        if BASE in sql.replace("`", ""):
+            self.sql.append((sql, params, limit))
+            raise shell_db.QueryError(f"PERMISSION_DENIED: User does not have SELECT on Table '{BASE}'")
+        return super().run_sql(warehouse, sql, params, limit)
+
+
+def test_AT9_a_source_that_no_page_reads_directly_is_not_probed_for_the_viewer(tmp_path):
+    # RC11K-K14-01: the build lists every use-case table in `sources` (scope_sources), but the audience is granted only the App's views,
+    # so a viewer was refused on every route for a base table no page reads. The gate probes only what a page reads directly.
+    sp, viewer, made = FakeWorkspace(), ScopeViewer(), []
+
+    def user_factory(host, token):
+        made.append(token)
+        return viewer
+
+    settings = dict(copy.deepcopy(SETTINGS), sources=[OPEN, BASE])
+    s = shell_core.Shell(app_dir(tmp_path, settings), env=dict(ENV), sp_factory=lambda: sp, user_factory=user_factory)
+    for method, path, query, body in DATA_ENDPOINTS[:2]:
+        status, out = call(s, method, path, query, HEADERS, body)
+        assert status == 200, f"AT9: {path} refused a viewer over {BASE}, which no page reads: {str(out)[:300]}"
+        assert "permissions" not in out, f"AT9: {path}: no access dialog for a table no page reads: {out}"
