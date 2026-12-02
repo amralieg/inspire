@@ -86,7 +86,7 @@ async function resolvePrincipal(call, grantee, cache) {
   return found;
 }
 
-// REQ-645: the signed-in person's SCIM record, read with the App's call; null when SCIM does not know them (their grants then go as the requester).
+// REQ-645: the signed-in person's SCIM record, read with the App's call; null when SCIM does not know them (their grants are then copy-only, never sent as the App).
 const resolvePerson = (call, who) => (who ? resolvePrincipal(call, who, new Map()) : null);
 
 // REQ-315: a table with no destination of its own inherits its schema's, then its catalog's. The first level that names one wins.
@@ -114,7 +114,7 @@ async function checkAccessRequest({ call, personCall = call, who, statements, ho
   return { ...got, links: await personLinks(personCall, linksOf(statements, host, scope)) };
 }
 
-async function checkOffer({ call, who, statements, person = null }) {
+async function checkOffer({ call, who, statements, person }) {
   if (!who) return { offered: false, destinations: [], reason: NO_PERSON, pending: [] };
   const requests = requestsOf(statements);
   if (!requests.length) return { offered: false, destinations: [], reason: NO_GRANT, pending: [] };
@@ -136,7 +136,7 @@ async function checkOffer({ call, who, statements, person = null }) {
     if (!destinations.length) continue;
     const isPerson = request.grantee.toLowerCase() === String(who).toLowerCase();
     const principal = isPerson ? person : await resolvePrincipal(call, request.grantee, cache);
-    if (!isPerson && !principal) {
+    if (principal === null) {
       unresolved = true;
       continue;
     }

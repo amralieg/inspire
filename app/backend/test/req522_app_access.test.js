@@ -51,7 +51,7 @@ function list(key, url) {
 // REQ-645: the person's token never carries the 'unity-catalog' scope (the Apps API refuses it as a user scope), so every
 // Request for Access call made with it is refused, the way the workspace refuses it live.
 const SCOPE_REFUSED = [403, { error_code: 'PERMISSION_DENIED', message: "Provided OAuth token does not have required scopes: 'unity-catalog' [ReqId: abc-123]" }];
-function answerWith({ rfa = () => [200, { responses: [] }], spResolved = true, probes = [], personRfaScoped = false } = {}) {
+function answerWith({ rfa = () => [200, { responses: [] }], spResolved = true, probes = [], personRfaScoped = false, personResolved = true } = {}) {
   return (call) => {
     const url = new URL(`http://x${call.path}`);
     if (personRfaScoped && call.token === PERSON && url.pathname.startsWith('/api/3.0/rfa/')) return SCOPE_REFUSED;
@@ -63,7 +63,7 @@ function answerWith({ rfa = () => [200, { responses: [] }], spResolved = true, p
     }
     if (url.pathname === '/api/2.0/preview/scim/v2/Users') {
       const mine = (url.searchParams.get('filter') || '') === `userName eq "${PERSON_EMAIL}"`;
-      return [200, { Resources: mine ? [{ id: PERSON_SCIM, userName: PERSON_EMAIL }] : [] }];
+      return [200, { Resources: mine && personResolved ? [{ id: PERSON_SCIM, userName: PERSON_EMAIL }] : [] }];
     }
     if (url.pathname.startsWith('/api/2.0/preview/scim/v2/')) return [200, { Resources: [] }];
     if (call.token !== SP_TOKEN && url.pathname === `${UC}/catalogs`) return [200, { catalogs: list('catalogs', url) }];
@@ -253,6 +253,16 @@ test('REQ-522: when the App account cannot be found, its rows are not sent and c
     assert.equal(posts[0].body.requests.length, 1);
     assert.deepEqual(posts[0].body.requests[0].behalf_of, { id: PERSON_SCIM, principal_type: 'USER_PRINCIPAL' }, 'the person request names the person (REQ-645)');
   }, { spResolved: false });
+});
+
+test('REQ-645: when SCIM does not know the signed-in person, the person grant is not sent (no empty behalf_of, never the App) and is copy-only', async () => {
+  await withInspire(async (url, workspace) => {
+    const got = await post(url, { objects: [{ type: 'CATALOG', full_name: 'hr' }] });
+    assert.equal(got.status, 200, JSON.stringify(got.data));
+    assert.equal(rfaPosts(workspace).length, 0, 'nothing is posted for an unresolved person');
+    assert.deepEqual(got.data.results.map((r) => [r.full_name, r.for, r.sent]), [['hr', 'person', false]]);
+    assert.ok((got.data.results[0].statements || []).length, JSON.stringify(got.data.results));
+  }, { personResolved: false });
 });
 
 test('REQ-522: a refused Request for Access marks every posted row, person and App, not sent with a plain reason', async () => {
