@@ -19,7 +19,7 @@ const { heldOn } = require('./lib/spCatalogs');
 const { moneyStatements, moneyView, moneyWithheld } = require('./lib/implementMoney');
 const FB = require('./lib/appFeedback');
 const { eitherIdFound, eitherIdRows, savedIdOf } = require('./lib/useCaseLookup');
-const { sameUseCaseId } = require('../shared/useCaseId.mjs');
+const { sameUseCaseId, storedForms } = require('../shared/useCaseId.mjs');
 const { specVibeAsks } = require('../frontend/src/lib/vibeLimits.js');
 const { chosenTableScopes } = require('../frontend/src/lib/tableScope.js');
 const { HOSTED_NO_TOKEN } = require('./lib/hostedRun');
@@ -2113,7 +2113,7 @@ function registerImplementRoutes(app, deps) {
     const useCaseId = I.validateUseCaseId(q(req, 'use_case_id'));
     const history = await loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId);
     const stepTable = `\`${catalog}\`.\`${schema}\`.\`__inspire_step\``;
-    const stepStmt = stepsStatement(stepTable, sid, q(req, 'since') || (history[0] && history[0].created_at) || '');
+    const stepStmt = stepsStatement(stepTable, sid, q(req, 'since') || (history[0] && history[0].created_at) || '', undefined, { stage: I.IMPLEMENT_OPERATION, forms: storedForms(useCaseId).filter(Boolean) });
     let steps = [];
     try {
       steps = I.filterImplementSteps(await sqlRows(req.dbHost, req.dbToken, warehouseId, stepStmt), useCaseId);

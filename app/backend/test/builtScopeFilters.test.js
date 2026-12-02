@@ -83,3 +83,22 @@ test('a readable build record leaves the use case unflagged (must-keep)', async 
   const got = await S.request('GET', LIST, { person: 'amr@example.com' });
   assert.equal(got.data.usecases[0].build_scope_unread, false);
 });
+
+// REQ-619: the Results list of a 600 use case session read every built version's whole spec (outputs, widgets, notebooks), only to take data.table_scope from it.
+test('the Results list reads only the Table Scope of each latest build, never the whole spec (REQ-619, must-fail before)', () => {
+  const { latestBuiltRowsSql } = require('../lib/inspireImplement');
+  const sql = latestBuiltRowsSql('`c`.`s`.`__inspire_implement`', ['42']);
+  assert.equal(/to_json\(spec_json\)/.test(sql), false, 'the whole spec_json must not be read');
+  assert.match(sql, /spec_json:data\.table_scope/);
+});
+
+test('the Results list of 600 use cases answers in under 2 s (REQ-619)', async () => {
+  const SID = '77';
+  const rows = Array.from({ length: 600 }, (_, i) => ({ session_id: SID, id: `N${i}-U01`, use_case: `Case ${i}`, statement: 'x'.repeat(2000), solution: 'y'.repeat(2000), high_level_design: 'z'.repeat(4000), primary_table: 'main.s.t', tables_involved: '' }));
+  S.reset({ listedUseCases: rows, sessionTableScopes: {}, history: [], implementReadError: '' });
+  const t0 = Date.now();
+  const got = await S.request('GET', `/api/inspire/usecases?inspire_database=main.inspire&warehouse_id=wh1&session_id=${SID}`, { person: 'amr@example.com' });
+  assert.equal(got.status, 200);
+  assert.equal(got.data.usecases.length, 600);
+  assert.ok(Date.now() - t0 < 2000, `took ${Date.now() - t0} ms`);
+});

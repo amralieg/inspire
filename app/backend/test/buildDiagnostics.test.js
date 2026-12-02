@@ -244,3 +244,21 @@ test('a failed run with no status message still shows the run error and its task
     assert.deepEqual([EMAIL, IP, HOME].filter((s) => text.includes(s)), [], text);
   });
 });
+
+// REQ-619: a session of 600 use cases. The step table holds every Discover step and every use case's build steps; the report reads only this use case's build steps.
+test('Report issue in a session of 600 use cases reads only this use case build steps, stays small, and still names the Job, Genie and App errors (REQ-619)', async () => {
+  const others = Array.from({ length: 600 * 6 }, (_, i) => ({ ...step('Plan', 'ended_success', '2026-11-08T10:02:00.000Z', `other ${i}`), step_id: `o${i}`, result_json: JSON.stringify({ use_case_id: `N${String(2 + (i % 599)).padStart(2, '0')}-U01` }) }));
+  const discover = Array.from({ length: 3000 }, (_, i) => ({ step_id: `d${i}`, stage_name: 'Discover Use Cases', step_name: `step ${i}`, sub_step_name: '', status: 'ended_success', message: 'x'.repeat(200), last_updated: '2026-11-08T10:02:00.000Z', result_json: '{}' }));
+  const state = { ...STATE, steps: [...discover, ...others, ...STATE.steps] };
+  await withApp(state, async (url, made) => {
+    const t0 = Date.now();
+    const { text } = (await get(`${url}/api/inspire/implement/diagnostics?${Q}`)).data;
+    assert.ok(Date.now() - t0 < 2000, 'the report answers in under 2 s');
+    const read = made.sqlCalls.find((c) => c.sql.includes('__inspire_step'));
+    assert.match(read.sql, /stage_name = :stage/, 'the step read is narrowed by stage in SQL');
+    assert.match(JSON.stringify(read.parameters), /Implement Use Cases/);
+    assert.match(read.sql, /LIKE :f0/, 'and by this use case id in SQL');
+    assert.ok(Buffer.byteLength(text) < 100 * 1024, `the report stays under 100 KB, is ${Buffer.byteLength(text)}`);
+    for (const source of ['- Job: ', '- Genie: ', '- App: ']) assert.ok(text.includes(source), `${source} in:\n${text.slice(0, 1500)}`);
+  });
+});
