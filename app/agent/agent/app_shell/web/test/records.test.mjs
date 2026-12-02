@@ -145,6 +145,9 @@ test('history marks the fields each version changed', () => {
   assert.deepEqual(added[0].set.map((c) => c.field.name), ['entity_id', 'entity_label']);
   assert.equal(whoText({ changed_by: 'run 77' }), 'the job, run 77');
   assert.equal(whoText({ changed_by: '' }), 'someone');
+  // RC11K-K16-01: a raw principal id is never shown where a name belongs; the Cycle card's "Last change by" goes through whoText too.
+  assert.doesNotMatch(whoText({ changed_by: '24987b09-1027-4afe-8aef-1f6c66d07383' }), /24987b09/);
+  assert.match(readFileSync(new URL('../src/PlanVersions.jsx', import.meta.url), 'utf8'), /Last change by \$\{whoText\(/);
 });
 
 test('labels come from the page, then from the column name', () => {

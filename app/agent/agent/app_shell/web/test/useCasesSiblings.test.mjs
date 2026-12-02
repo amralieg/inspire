@@ -20,6 +20,10 @@ test('the use case switcher lists the Apps a sibling build added after this page
   await page.locator('[data-switcher]').click();
   await page.locator('[data-sibling="N09-U01"]').waitFor();
   assert.equal(await page.locator('[data-sibling="N09-U01"] b').textContent(), 'Sibling desk');
+  // RC11K-K14-04: a sibling is a styled row like the use case rows, never a bare UA link (blue, underlined).
+  const row = await page.locator('[data-sibling="N09-U01"]').evaluate((el) => { const c = getComputedStyle(el); return { line: c.textDecorationLine, color: c.color }; });
+  assert.equal(row.line, 'none', 'sibling row is not underlined');
+  assert.notEqual(row.color, 'rgb(0, 0, 238)', 'sibling row is not the default link blue');
   assert.deepEqual(seen.errors, []);
   await context.close();
 });
