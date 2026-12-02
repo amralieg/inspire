@@ -1,4 +1,5 @@
 import base64
+import contextlib
 import logging
 import os
 import time
@@ -282,6 +283,36 @@ def test_an_app_build_holds_the_lock_of_the_app_it_changes_for_the_whole_step(ag
     with pytest.raises(RuntimeError, match="deploy failed"):
         inst._implement_app(context, None)
     assert table.rows[KEY] == {}, "a failed App step releases the lock"
+
+
+def test_an_app_name_another_use_case_takes_while_this_build_waits_is_renamed_never_refused(agent_ns):
+    """RC11K-Db2a3-04: two use cases of one session ask for the same App name. The first creates it while the second waits for the
+    App lock, so the second must pick its name once it holds the lock (its own hash name), never deploy onto the first one's App."""
+    inst = _inspire(agent_ns, FakeSpark())
+    apps = {}
+
+    def api(method, path, body=None, query=None):
+        if method == "GET" and path.startswith("/api/2.0/apps/"):
+            name = path.rsplit("/", 1)[-1]
+            if name not in apps:
+                raise RuntimeError("RESOURCE_DOES_NOT_EXIST")
+            return apps[name]
+        return {}
+
+    @contextlib.contextmanager
+    def lock(kind, asset, uc_id, spec_version):
+        apps["churn-desk"] = {"description": "Inspire use case N01-U02 (session 5150): Another use case"}
+        yield
+
+    inst._implement_api = api
+    inst._implement_asset_lock = lock
+    seen = []
+    inst._implement_app_locked = lambda context, runner, name: seen.append(name) or {"app_name": name}
+    context = _output_context(agent_ns, app=True, app_name="churn-desk")
+    inst._implement_app(context, None)
+    assert seen and seen[0].startswith("churn-desk-") and len(seen[0]) == len("churn-desk-") + 4, \
+        f"the App another use case took while this build waited is renamed for this use case, not reused: {seen}"
+    assert context.get("app_renamed"), "the rename is told to the person"
 
 
 def test_a_page_joining_a_hub_locks_only_the_app_and_never_the_hub_s_genie_agent(agent_ns, tmp_path, monkeypatch):
