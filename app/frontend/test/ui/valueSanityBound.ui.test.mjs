@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser, openUi } from './uiSupport.mjs';
-import { DEFAULTS, PLAN, fakeYearly, goTo, openCard, openWizard, withEstimates } from './valueWizardSupport.mjs';
+import { DEFAULTS, PLAN, fakeYearly, calcNowFrom, goTo, openCard, openWizard, withEstimates } from './valueWizardSupport.mjs';
 import { REVIEW_RESULTS, REVIEW_STATE } from './reviewFixtures.js';
 
 test.after(closeBrowser);
@@ -34,11 +34,13 @@ test('FX-51: a person Save of an out-of-range number is allowed and the dialog s
   const { ui, card, page } = await openCard(mount({ puts, check: false }));
   try {
     const dialog = await openWizard(page, card);
-    await goTo(dialog, 'save'); // REQ-507: the approval on terms is the one PUT
-    await dialog.locator('[data-preview-state="ready"]').waitFor({ timeout: 15000 });
-    assert.equal(await dialog.locator('[data-value-range-note]').count(), 1);
-    assert.match(await text(dialog.locator('[data-value-range-note]')), NOTE);
-    assert.equal(puts.length, 1);
+    await goTo(dialog, 'save'); // REQ-507: the approval on terms is the one PUT; T-VAL-04: the dialog then closes
+    const again = await openWizard(page, card);
+    await goTo(again, 'terms');
+    await calcNowFrom(again); // the note shows on the page after a save; Accept and save closes the dialog first
+    assert.equal(await again.locator('[data-value-range-note]').count(), 1);
+    assert.match(await text(again.locator('[data-value-range-note]')), NOTE);
+    assert.equal(puts.length, 2);
     assert.equal(puts[0].answers.calculated, true, 'their own Save stays their choice');
   } finally { await ui.close(); }
 });
