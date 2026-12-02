@@ -40,3 +40,8 @@ test('REQ-629: a finished run writes both tags, keeps every other tag, and an un
   assert.equal(updates.length, 2);
   assert.equal(updates[1].body.new_settings.tags[STAKE], '2500');
 });
+
+test('REQ-629: two polls of the same terminal run refresh once', () => {
+  const { firstRefresh } = require('../lib/runValueTags');
+  assert.deepEqual([firstRefresh('55'), firstRefresh('55'), firstRefresh('56')], [true, false, true]);
+});

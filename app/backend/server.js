@@ -2979,7 +2979,7 @@ app.get('/api/run/:runId', requireToken, async (req, res) => {
       run_id: t.run_id || null,
       ...(t.state?.result_state === 'FAILED' && t.run_id ? { error: await taskErrorOf(req, t.run_id) } : {}),
     })));
-    if (state.result_state && req.runLaunch?.session_id) refreshSessionValueTags(req, req.runLaunch.session_id, DEFAULT_WAREHOUSE_ID, req.runLaunch.inspire_database);
+    if (state.result_state && req.runLaunch?.session_id && RVT.firstRefresh(data.run_id)) refreshSessionValueTags(req, req.runLaunch.session_id, DEFAULT_WAREHOUSE_ID, req.runLaunch.inspire_database);
     res.json({
       run_id: data.run_id,
       life_cycle_state: state.life_cycle_state || 'UNKNOWN',

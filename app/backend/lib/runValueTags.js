@@ -30,4 +30,8 @@ async function refreshJobValueTags({ dbFetch, host, token, jobId, atStake, count
   return put.ok;
 }
 
-module.exports = { COST_TAG, STAKE_TAG, valueTagParts, unifiedAmount, refreshJobValueTags };
+// A terminal run is polled by every page that shows it: its tags are refreshed once per process, a value save refreshes again on its own.
+const refreshedRuns = new Set();
+const firstRefresh = (runId) => !refreshedRuns.has(String(runId)) && !!refreshedRuns.add(String(runId));
+
+module.exports = { firstRefresh, COST_TAG, STAKE_TAG, valueTagParts, unifiedAmount, refreshJobValueTags };
