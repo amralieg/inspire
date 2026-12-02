@@ -29,7 +29,8 @@ export function counterTitle(data) {
 // REQ-506: the chip next to the user's name, "+$3,000" and "#2 of 9". Nothing here makes a number up.
 export function chipLines(counter, leaders) {
   if (!counter || !counter.shown) return { value: 'Value not set', rank: '', set: false };
-  const value = `+${wholeMoney(counter.mine ? counter.mine.value : 0, counter.currency)}`;
+  const mine = counter.mine ? counter.mine.value : 0;
+  const value = mine ? `+${wholeMoney(mine, counter.currency)}` : `${wholeMoney(0, counter.currency)} so far`;
   const rank = leaders && leaders.shown && leaders.me && leaders.me.rank ? `#${leaders.me.rank} of ${leaders.people}` : '';
   return { value, rank, set: true };
 }

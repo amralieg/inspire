@@ -278,6 +278,18 @@ export default function Page({ app, page, meta, state, onState, look = EMPTY_LOO
   const kpiGapLine = kpiRun?.kpi_name ? `${kpiRun.kpi_name}: ${kpiGapText(kpiGap({ latest: kpiRun.kpi_latest, target: kpiTarget, direction: kpiRun.kpi_direction }), kpiRun.kpi_unit)}` : '';
   const cameFrom = useRef('');
   if (shown !== 'settings') cameFrom.current = feedbackSectionOf(shown);
+  const focusBar = focusSpec && !(workMode === 'all' && opened) && (
+    <div className="focus-mode" data-focus-mode role="group" aria-label="Work mode">
+      <button type="button" aria-pressed={workMode === 'one'} onClick={() => switchTo('one')}>One by one</button>
+      <button type="button" aria-pressed={workMode === 'all'} onClick={() => switchTo('all', opened)}>All records</button>
+    </div>
+  );
+  const focusView = (
+    <Suspense fallback={<Skeleton height={160} />}>
+      <Focus app={app} page={page} spec={focusSpec} filters={filters} prefs={mine} start={start} onCount={setQueued} onPlace={setPlace}
+        onSwitch={(key) => switchTo('all', key)} onChanged={() => setNonce((n) => n + 1)} />
+    </Suspense>
+  );
   const report = { section: feedbackSectionOf(shown), filters: describeFilters(state, meta?.filters, meta?.columns), recordKey: opened };
   const style = styleOfPage(page);
   const headKpi = page.kpis[0]
@@ -346,29 +358,20 @@ export default function Page({ app, page, meta, state, onState, look = EMPTY_LOO
             </Suspense>
           ) : null} />
       )}
-      {shown === 'work' && !mode.queue && (
-        <ModeView mode={mode.id} part="Work" app={app} page={page} meta={meta} state={state} onState={onState} ready={ready} tableCard={tableCard} genie={genie}
+      {shown === 'work' && !mode.queue && (<>
+        {focusBar}
+        {workMode === 'one' ? focusView : <ModeView mode={mode.id} part="Work" app={app} page={page} meta={meta} state={state} onState={onState} ready={ready} tableCard={tableCard} genie={genie}
           views={<PageLink pageId={page.id} meta={meta} state={state} view={shown} address={address} />} notify={notifyButton} onGo={(to) => go(to)}
-          onRun={freshness.ask} running={freshness.busy} />
-      )}
+          onRun={freshness.ask} running={freshness.busy} />}
+      </>)}
       {shown === 'work' && mode.queue && (
         <Overview app={app} page={page} hubPage={hubPage} entry={hubEntry} live={live} summary={summary} view={view} onFix={fix} kpisCard={kpisOf(page.kpis)} />
       )}
       {shown === 'work' && mode.queue && (
         <Suspense fallback={<Waiting />}>        <WorkPage meta={meta} state={state} onState={onState} onRetryMeta={onRetryMeta} pageId={page.id} reasons={reasonFilters(entry, summary)} plan={plan} tab={tabNow} choices={choices}
           counts={queue?.data?.status_counts} onTab={(id) => go('work', { tab: id, focus: focused })} focus={focused} onClearFocus={() => go('work', { tab: tabNow })}>
-          {focusSpec && !(workMode === 'all' && opened) && (
-            <div className="focus-mode" data-focus-mode role="group" aria-label="Work mode">
-              <button type="button" aria-pressed={workMode === 'one'} onClick={() => switchTo('one')}>One by one</button>
-              <button type="button" aria-pressed={workMode === 'all'} onClick={() => switchTo('all', opened)}>All records</button>
-            </div>
-          )}
-          {workMode === 'one' ? (
-            <Suspense fallback={<Skeleton height={160} />}>
-              <Focus app={app} page={page} spec={focusSpec} filters={filters} prefs={mine} start={start} onCount={setQueued} onPlace={setPlace}
-                onSwitch={(key) => switchTo('all', key)} onChanged={() => setNonce((n) => n + 1)} />
-            </Suspense>
-          ) : records({ ready: ready && (!listed || live.done), tab: tabNow || undefined, focus: focused || undefined, section: 'records', onTab: (id) => go('work', { tab: id }),
+          {focusBar}
+          {workMode === 'one' ? focusView : records({ ready: ready && (!listed || live.done), tab: tabNow || undefined, focus: focused || undefined, section: 'records', onTab: (id) => go('work', { tab: id }),
             focusSpec, ...(openRow ? { openKey: openRow } : {}) })}
         </WorkPage></Suspense>
       )}
