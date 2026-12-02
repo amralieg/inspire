@@ -206,6 +206,8 @@ export default function ResultsPage({
   const [selectedSessionId, setSelectedSessionId] = useState(null);
   const latestId = useMemo(() => latestRunId(sessions), [sessions]);
   const [results, setResults] = useState(null);
+  // The run's output path comes with its results, so the docs folder is set before the (slower) runs list has the run.
+  const [runPath, setRunPath] = useState('');
   const [pendingArtifacts, setPendingArtifacts] = useState([]);
   // REQ-126: the steps the run recorded, the same rows the Monitor reads; the Review step bar is built from them.
   const [runSteps, setRunSteps] = useState({ session: '', steps: [] });
@@ -470,6 +472,7 @@ export default function ResultsPage({
         const data = await apiFetch(`/api/inspire/results?${q}`);
         if (!data?.results || typeof data.results !== 'object') return;
         setResults(data.results);
+        setRunPath(String(data.generation_path || ''));
         setPendingArtifacts(Array.isArray(data.pending_artifacts) ? data.pending_artifacts : []);
       } catch {
         /* ignore */
@@ -603,6 +606,7 @@ export default function ResultsPage({
     setLoading(true);
     setError('');
     setResults(null);
+    setRunPath('');
     setUsecases(null);
     setIsProgressive(false);
     setArtifactsRootFiles(null);
@@ -638,6 +642,7 @@ export default function ResultsPage({
           if (ucData.usecases?.length > 0) loadedUsecases = ucData.usecases;
         } catch { /* silent */ }
         setResults(data.results);
+        setRunPath(String(data.generation_path || ''));
         setPendingArtifacts(Array.isArray(data.pending_artifacts) ? data.pending_artifacts : []);
         setUsecases(loadedUsecases);
         return 'found';
@@ -1198,7 +1203,7 @@ export default function ResultsPage({
   // Find generation path from selected session
   const selectedSession = sessions.find(s => String(s.session_id) === String(selectedSessionId));
   const generationPath = generationFolder({
-    generationPath: selectedSession?.generation_path || selectedSession?.widget_values?.generation_path || '',
+    generationPath: selectedSession?.generation_path || selectedSession?.widget_values?.generation_path || runPath,
     notebookPath: settings?.notebookPath || '',
     businessName: runBusiness(selectedSession),
   });

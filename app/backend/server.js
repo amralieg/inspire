@@ -3919,14 +3919,14 @@ app.get('/api/inspire/results', requireToken, async (req, res) => {
     let sql;
     if (session_id) {
       if (await refuseHiddenSession(req, res, session_id)) return;
-      sql = `SELECT results_json, completed_on, session_id FROM ${table} WHERE session_id = ${session_id} LIMIT 1`;
+      sql = `SELECT results_json, completed_on, session_id, generation_path FROM ${table} WHERE session_id = ${session_id} LIMIT 1`;
     } else {
       // Get the latest completed session this person may see (SEC-02 F4): the newest ones are checked in order.
       const latest = sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, warehouse_id,
         `SELECT session_id FROM ${table} WHERE results_json IS NOT NULL AND completed_on IS NOT NULL AND COALESCE(LOWER(processing_status), '') <> 'failed' ORDER BY completed_on DESC LIMIT 20`));
       const visible = await visibleSessionsOf(req, latest);
       if (!visible.length) return res.json({ results: null, found: false, message: 'No completed session found.' });
-      sql = `SELECT results_json, completed_on, session_id FROM ${table} WHERE session_id = ${String(visible[0].session_id).replace(/\D/g, '')} LIMIT 1`;
+      sql = `SELECT results_json, completed_on, session_id, generation_path FROM ${table} WHERE session_id = ${String(visible[0].session_id).replace(/\D/g, '')} LIMIT 1`;
     }
 
     const result = await executeSql(req.dbHost, req.dbToken, warehouse_id, sql);
@@ -3954,6 +3954,7 @@ app.get('/api/inspire/results', requireToken, async (req, res) => {
       found: true,
       session_id: rows[0].session_id,
       completed_on: rows[0].completed_on,
+      generation_path: rows[0].generation_path || '',
       pending_artifacts,
     });
   } catch (err) {

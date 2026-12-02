@@ -103,6 +103,22 @@ test('G1: a generated PDF can be viewed in place, downloaded with its name, and 
   }
 });
 
+test('G1b: the docs folder comes with the run, so it is set while the runs list has not loaded the run yet (service principal home, UUID path)', async () => {
+  const sp = '/Workspace/Users/24987b09-1027-4afe-8aef-1f6c66d07383/inspire_output';
+  const be = backend([]);
+  const mount = (app) => { app.get('/api/inspire/results', (_req, res) => res.json({ results: REVIEW_RESULTS, found: true, generation_path: sp })); be.mount(app); };
+  const sessions = REVIEW_SESSIONS.map((s) => ({ ...s, generation_path: '', widget_values: { generation_path: '' } }));
+  const ui = await openUi('results', { ...REVIEW_STATE, sessions, results: REVIEW_RESULTS }, '', { mount });
+  try {
+    const panel = await generateOnly(ui.page, 'pdf');
+    const name = await panel.locator('[data-doc-file]').first().getAttribute('data-doc-file');
+    await poll(() => be.state.saves.some((x) => x.name === name), 'the file is saved');
+    assert.ok(be.state.saves.every((x) => x.folder === sp || x.folder.startsWith(`${sp}/`)), `folders: ${JSON.stringify(be.state.saves.map((x) => x.folder))}`);
+  } finally {
+    await ui.close();
+  }
+});
+
 test('G2: a Documents PDF has View (modal iframe, same address) and Download (named)', async () => {
   const pdf = asset('Acme-dbx_inspire.pdf');
   const be = backend([pdf]);
