@@ -35,6 +35,7 @@ import ActivityFeed from '../components/monitor/ActivityFeed';
 import EveryStepDialog from '../components/monitor/EveryStepDialog';
 import StageDurationsDialog from '../components/monitor/StageDurationsDialog';
 import { nameOfUseCase, hasShippedGenieCode } from '../lib/useCaseFields';
+import { buildUseCaseList } from '../lib/useCaseList';
 import RequestAccessBar from '../components/RequestAccessBar';
 import { nextStepOf, runOutcomeOf } from '../lib/runOutcome';
 import { qualityBarCountText } from '../lib/qualityBarWording';
@@ -336,7 +337,9 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   };
   const elapsed = elapsedMs ? formatDuration(elapsedMs) : null;
 
-  const liveRaw = useMemo(() => liveUseCasesOf(steps), [steps]);
+  // RC11D-C3-01: a finished run lists the kept use cases (the list Results reads), not the step candidates.
+  const keptRaw = useMemo(() => (isComplete && Array.isArray(session?.results_json?.domains) ? buildUseCaseList(session.results_json, null).map((uc) => ({ ...uc, 'Business Domain': uc['Business Domain'] || uc._domain || '' })) : null), [isComplete, session?.results_json]);
+  const liveRaw = useMemo(() => keptRaw || liveUseCasesOf(steps), [keptRaw, steps]);
   useEffect(() => {
     setLiveUseCases(liveRaw.map((uc) => ({
       name: uc.Name || '',

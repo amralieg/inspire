@@ -335,3 +335,22 @@ test('REQ-593 M3: the count says before dedup until the dedup stage ends, then r
     assert.match(await finalRegion(done.page).getByTestId('live-use-case-count').innerText(), /^5 use cases$/);
   } finally { await done.close(); }
 });
+
+test('T-C3-01-b (RC11D-C3-01): a finished run lists its kept use cases, not the step candidates: 33 candidates, 24 kept, 24 cards', async () => {
+  const candidates = Array.from({ length: 33 }, (_, i) => ({ id: `N01-U${String(i + 1).padStart(2, '0')}`, name: `Candidate use case ${i + 1}`, business_domain: i % 2 ? 'Customer' : 'Supply chain', priority: 'Medium' }));
+  const kept = candidates.slice(0, 24);
+  const results = { quality_bar: { found: 24, meets: 24 }, domains: [
+    { domain_name: 'Customer', use_cases: kept.filter((_, i) => i % 2).map((u) => ({ No: u.id, Name: u.name, Priority: 'Medium' })) },
+    { domain_name: 'Supply chain', use_cases: kept.filter((_, i) => i % 2 === 0).map((u) => ({ No: u.id, Name: u.name, Priority: 'Medium' })) },
+  ] };
+  const steps = doneSteps().map((s) => (s.step_name === 'Use Case Generation step' ? { ...s, result_json: { use_cases: candidates } } : s));
+  const ui = await openMonitor(steps, ENDED, { results });
+  try {
+    await heroIn(ui.page, 'done');
+    const region = finalRegion(ui.page);
+    await region.waitFor({ timeout: 15000 });
+    assert.equal(await region.getByRole('heading', { name: 'Use cases', exact: true }).count(), 1);
+    assert.match(await region.getByTestId('live-use-case-count').innerText(), /^24 use cases$/);
+    assert.equal(await region.locator('[data-live-use-case]').count(), 24, 'cards == heading count == the kept list');
+  } finally { await ui.close(); }
+});
