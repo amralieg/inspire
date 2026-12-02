@@ -12591,8 +12591,8 @@ GENIE_VALUE_AT_STAKE_BASIS = {
     "measured": ("This use case acts on measured amounts, so the formula prices what the data already shows is lost, overpaid or "
                  "at risk now, never a forecast.",
                  ", and `act_now_amount` and `review_amount` come from the value at stake in the first full test run, such as the "
-                 "amounts at stake on the records at its 95th and 80th percentiles, each rounded to 2 significant digits, and the "
-                 "summary states them with that reason"),
+                 "amounts at stake at the 95th and 80th percentiles of the records with a stake above 0, each rounded to 2 significant "
+                 "digits, and the summary states them with that reason"),
     "predicted": ("This use case acts on a prediction, so the formula is the predicted probability, share or change times the "
                   "amount it applies to, such as the chance a customer leaves times their sales over the last 12 months.", ""),
 }
@@ -12601,8 +12601,8 @@ GENIE_IMPACT_STAKE_BASIS = {
     "measured": ("This use case acts on measured amounts, so the formula counts the {unit} the data already shows is lost or at risk "
                  "now, never a forecast.",
                  ": `act_now_amount` and `review_amount` come from the {unit} at stake in the first full test run, such as the amounts "
-                 "at stake on the records at its 95th and 80th percentiles, each rounded to 2 significant digits, and the summary states "
-                 "them with that reason"),
+                 "at stake at the 95th and 80th percentiles of the records with a stake above 0, each rounded to 2 significant digits, and "
+                 "the summary states them with that reason"),
     "predicted": ("This use case acts on a prediction, so the formula is the predicted probability, share or change times the {unit} "
                   "it applies to, such as the chance a case misses its target times the {unit} that miss costs.", ""),
 }
