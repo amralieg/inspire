@@ -24,6 +24,7 @@ const DEFAULTS = {
   customers_reached: 10000, value_per_customer: 200, retention_uplift_pct: 2, months_active: 6,
 };
 const DATA_BY_DEFAULT = ['incidents_per_year', 'events_per_year'];
+const MAX_YEARLY_USD = 1e10; // REQ-654: the most one use case can be worth in a year; no business case is larger
 const DISCLAIMER = 'These figures are estimates built from the records Inspire counted and the numbers you confirm; they are not a forecast.';
 const ID_SHAPE = /^[a-z][a-z0-9_]{0,30}$/;
 
@@ -36,6 +37,14 @@ function askOf(def, input, source) {
   if (source) return { ...base, ...source };
   if (DATA_BY_DEFAULT.includes(input.id)) return { ...base, source: 'data', metric: 'records' };
   return { ...base, source: 'estimate', default: DEFAULTS[input.id], why: '' };
+}
+
+// REQ-654: a data ask must fit its input. A record count feeds a count; a yearly sum feeds a yearly total (`..._per_year`); an average feeds a per-unit input.
+// Anything else multiplies a total by a total (a yearly sum used as a cost per hour), the root of $1344873046875B.
+function fits(input, metric, metrics) {
+  const total = /_per_year$/.test(input.id);
+  if (metric === 'records') return input.kind === 'count';
+  return ((metrics || []).find((m) => m.id === metric) || {}).agg === 'sum_per_year' ? total : !total;
 }
 
 function baseGroupings(columns, asked) {
@@ -134,7 +143,7 @@ function planFrom(data, columns, groupBy = '') {
     for (const a of Array.isArray(d.asks) ? d.asks : []) {
       const input = a && def.inputs.find((i) => i.id === a.id);
       if (!input || asked.has(input.id) || (a.kind !== undefined && a.kind !== input.kind)) continue;
-      if (a.source === 'data' && metricIds.has(String(a.metric))) asked.set(input.id, askOf(def, input, { source: 'data', metric: String(a.metric) }));
+      if (a.source === 'data' && metricIds.has(String(a.metric)) && fits(input, String(a.metric), plan.metrics)) asked.set(input.id, askOf(def, input, { source: 'data', metric: String(a.metric) }));
       else if (a.source === 'estimate' && Number.isFinite(Number(a.default)) && a.default !== null && a.default !== '' && Number(a.default) >= 0 && (input.kind !== 'pct' || Number(a.default) <= 100)) {
         asked.set(input.id, askOf(def, input, { source: 'estimate', default: Number(a.default), why: text(a.why, 160) }));
       }
@@ -291,11 +300,20 @@ function yearlyOf(plan, answers) {
     total = round2(total + amount);
     parts.push({ id: e.id, label: e.label, pct: e.pct, amount, per_group: false, inputs: [] });
   }
+  // REQ-654: no yearly value passes the hard cap or the business revenue the user gave; the parts shrink in step so they still add up.
+  const rate = currency === 'USD' ? 1 : VP.AVERAGE_PER_USD[currency];
+  const limit = Math.min(MAX_YEARLY_USD * (Number.isFinite(rate) && rate > 0 ? rate : 1), Number(plan && plan.business_revenue) > 0 ? Number(plan.business_revenue) : Infinity);
+  const capped = total > limit;
+  if (capped) {
+    const k = limit / total;
+    for (const p of parts) p.amount = round2(p.amount * k);
+    total = round2(limit);
+  }
   const calculated = Boolean(answers && answers.calculated);
   const grouping = (plan.groupings || []).find((g) => g.column === plan.grouping);
   const yearly = {
     verb: largest ? largest.verb : 'VALUE AT STAKE', period: VY.PERIOD, estimated: !calculated, calculated, currency,
-    total: { unit: currency, amount: total },
+    total: { unit: currency, amount: total }, capped,
     parts,
     groups: { grouping_label: grouping ? grouping.label : '', covered: groups.length, of: allGroups.length },
     case_noun: plan.case_noun || 'record', attribution_pct: attribution, tuned_from_data: tuned,
@@ -346,4 +364,4 @@ function isStale(plan, row) {
   return saved === 0 ? now > 0 : Math.abs(now - saved) / saved > 0.1;
 }
 
-module.exports = { PLAN_BASIS, currentCountSql, isStale, planMessages, planFrom, fallbackPlan, defaultPlanOf, groupedSql, groupsFrom, yearlyOf, scaleToTarget, GROUP_MIN_RECORDS, GROUP_MAX_GROUPS, DISCLAIMER };
+module.exports = { PLAN_BASIS, currentCountSql, isStale, planMessages, planFrom, fallbackPlan, defaultPlanOf, groupedSql, groupsFrom, yearlyOf, scaleToTarget, MAX_YEARLY_USD, GROUP_MIN_RECORDS, GROUP_MAX_GROUPS, DISCLAIMER };
