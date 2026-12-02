@@ -194,7 +194,7 @@ def test_a_run_writes_a_new_version_only_for_a_changed_record_and_keeps_the_tabl
             f"`rank` = u.`rank`, `run_id` = u.`run_id`, valid_from = {NOW}, changed_by = concat('run ', u.run_id) "
             f"WHEN MATCHED AND {unedited} THEN UPDATE SET valid_to = {NOW}, is_current = FALSE") in sql
     assert (f"u._inspire_record_key, {NOW}, NULL, TRUE, 'run', concat('run ', u.run_id)) WHEN NOT MATCHED BY SOURCE AND "
-            f"t.use_case_id = 'N01-U01' AND t.is_current AND {unedited} THEN UPDATE SET valid_to = {NOW}, is_current = FALSE") in sql
+            f"t.use_case_id = 'N01-U01' AND NOT (t.run_id <=> 'r-2') AND t.is_current AND {unedited} THEN UPDATE SET valid_to = {NOW}, is_current = FALSE") in sql
     log = tables.spark.statements[tables.index(f"INSERT INTO {QUOTED_LOG} SELECT n.*")]
     assert tables.index(f"INSERT INTO {QUOTED_LOG} SELECT n.*") > merge
     assert (f"FROM {QUOTED} AS t WHERE t.use_case_id = 'N01-U01' AND t.is_current AND t.change_source = 'run' AND "

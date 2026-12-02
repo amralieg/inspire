@@ -1713,7 +1713,7 @@ def inspire_compared_sql(left, right, kind):
 
 
 def inspire_history_merge_sql(table, stage, columns, key_names, use_case_id, replace_edits, ai=None, derived=None, now="current_timestamp()",
-                              kept=(), kinds=None, stamp=True):
+                              kept=(), kinds=None, stamp=True, run_id=None):
     target, source = inspire_table_name(table), inspire_table_name(stage)
     key = inspire_record_key_sql(key_names, "s")
     picked = inspire_stage_columns_sql(columns, derived, "s")
@@ -1773,8 +1773,8 @@ def inspire_history_merge_sql(table, stage, columns, key_names, use_case_id, rep
             f"record_key, valid_from, valid_to, is_current, change_source, changed_by) VALUES ({', '.join(values)}, {actions}, "
             + "".join(f"{inspire_column(c, 'u')}, " for c in reasoning) +
             f"u._inspire_record_key, {now}, NULL, TRUE, 'run', concat('run ', u.run_id)) "
-            f"WHEN NOT MATCHED BY SOURCE AND t.use_case_id = {inspire_sql_literal(use_case_id)} AND t.is_current AND "
-            f"{replaceable('t')} THEN UPDATE {close}")
+            f"WHEN NOT MATCHED BY SOURCE AND t.use_case_id = {inspire_sql_literal(use_case_id)} AND "
+            f"NOT (t.run_id <=> {inspire_sql_literal(run_id)}) AND t.is_current AND {replaceable('t')} THEN UPDATE {close}")
 
 
 def inspire_run_log_table(table):
@@ -4263,7 +4263,7 @@ def inspire_merge_run(spark, table, stage, out=print, ai=None, ai_cap=INSPIRE_AI
         now_us = inspire_now_us(spark)
         now = inspire_now_sql(now_us)
         merge = inspire_history_merge_sql(table, stage, columns, key_names, use_case_id, replace_edits, ai, derived, now, left_null,
-                                          now_schema, stamped)
+                                          now_schema, stamped, run_id)
         merged = inspire_sql_retrying(spark, merge, table, f"run {run_id} merged into it", "the merge", out)
         scope_key = inspire_run_scope_key()
         scope_keys = inspire_scope_keys(spark, table, scope_key, out) if stamped or has_log else None
