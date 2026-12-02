@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { closeBrowser, openUi, until } from './uiSupport.mjs';
+import { closeBrowser, idle, openUi, until } from './uiSupport.mjs';
 
 test.after(closeBrowser);
 
@@ -64,6 +64,21 @@ test('a run that has not written its log yet says so', async () => {
     await ui.page.getByRole('button', { name: /^More$/ }).click();
     await ui.page.getByRole('menuitem', { name: 'Run log' }).click();
     await ui.page.getByText('The run has not written its log yet. Refresh in a minute.').waitFor({ timeout: 10000 });
+  } finally {
+    await ui.close();
+  }
+});
+
+test('the Monitor with no run open never asks for the log of session "null"', async () => {
+  const { calls, mount } = logBackend(() => [200, { found: true, truncated: false, text: 'x', size: 1 }]);
+  const ui = await openUi('monitor', {}, '&run=bare', { mount });
+  try {
+    const more = ui.page.getByRole('button', { name: /^More$/ });
+    if (await more.count()) await more.click();
+    const item = ui.page.getByRole('menuitem', { name: 'Run log' });
+    if (await item.count()) await item.click();
+    await idle(ui.page);
+    assert.deepEqual(calls.reads.filter((r) => !/^\d+$/.test(String(r.session_id))), []);
   } finally {
     await ui.close();
   }

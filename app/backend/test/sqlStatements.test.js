@@ -346,3 +346,37 @@ test('the page deadline is under the 120 s Apps proxy limit and the access check
   assert.ok(PAGE_SQL_DEADLINE_MS < 120000, `page deadline ${PAGE_SQL_DEADLINE_MS} ms`);
   assert.ok(ACCESS_CHECK_DEADLINE_MS < 60000, `access check deadline ${ACCESS_CHECK_DEADLINE_MS} ms`);
 });
+
+// Databricks documents 429 as retryable: the transport (withBusyRetry in dbFetch) waits with bounded backoff, and a queue that stays full
+// reaches the page as a plain 503, never a 500 with the warehouse's raw RESOURCE_EXHAUSTED text.
+const { withBusyRetry } = require('../lib/busyRetry');
+const QUEUE_FULL = JSON.stringify({ error_code: 'RESOURCE_EXHAUSTED', message: 'The warehouse statement queue is full. Please retry later or contact Databricks if the problem persists.' });
+
+function busyWarehouse(answers) {
+  let n = 0;
+  const waits = [];
+  const dbFetch = async (_h, _t, apiPath, options = {}) => withBusyRetry(async () => {
+    n += 1;
+    if (answers[Math.min(n, answers.length) - 1] === 429) return { ok: false, status: 429, text: async () => QUEUE_FULL };
+    return { ok: true, status: 200, json: async () => ({ statement_id: 's1', status: { state: 'SUCCEEDED' }, manifest: {}, result: { data_array: [['1']] } }), text: async () => '' };
+  }, { method: options.method, sleep: async (ms) => { waits.push(ms); } });
+  return { executeSql: createExecuteSql(dbFetch), waits, tries: () => n };
+}
+
+test('a 429 then an answer succeeds after one bounded wait', async () => {
+  const w = busyWarehouse([429, 200]);
+  assert.deepEqual((await w.executeSql('h', 't', 'wh', 'SELECT 1')).result.data_array, [['1']]);
+  assert.equal(w.waits.length, 1);
+  assert.ok(w.waits[0] <= 30000);
+});
+
+test('a queue that stays full answers 503 in plain words with no RESOURCE_EXHAUSTED text', async () => {
+  const w = busyWarehouse([429]);
+  await assert.rejects(w.executeSql('h', 't', 'wh', 'SELECT 1'), (err) => {
+    assert.equal(err.statusCode, 503);
+    assert.equal(err.message, 'The SQL warehouse is busy; try again in a minute.');
+    assert.doesNotMatch(err.message, /RESOURCE_EXHAUSTED|SQL failed/);
+    return true;
+  });
+  assert.ok(w.waits.reduce((a, b) => a + b, 0) <= 30000, 'bounded total wait');
+});

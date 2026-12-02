@@ -57,3 +57,11 @@ def test_the_llm_client_marks_its_warning_rows_and_cancelled_workers(agent_ns):
     [row] = rows
     assert row["status"] == "ended_warning" and row["result_json"]["runtime_event"] is True and row["result_json"]["model"] == "m"
     assert '"error": redact_error(e, max_chars=300), "cancelled": cancelled}' in agent_source()
+
+
+def test_the_closing_done_step_never_reads_as_completed_done(agent_ns):
+    obj, recorded = _recording(agent_ns)
+    obj._pipeline_open_steps = lambda: {}
+    for status in ("ended_warning", "ended_success"):
+        obj._emit_pipeline_status("Implement", "Done", "uc1", "the use case is implemented", status)
+    assert [r["message"].split(":")[0] for r in recorded] == ["Inspire has completed with caution", "Inspire has completed processing"], recorded
