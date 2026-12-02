@@ -231,8 +231,8 @@ test('T-606-07: the footer left shows business, tables and domains after Start a
       assert.equal(body.params['00_business_name'], 'Example Co');
       assert.equal(body.params['15_operation'], 'Discover Use Cases');
       assert.equal(body.params['03_discovery_type'], 'Standard Discovery', `${kind}: AI Enhanced Discovery is opt-in only (REQ-600, RC11-B1-05)`);
-      assert.deepEqual(body.runs.map((r) => r.plan.domain), ['Orders', 'Billing']);
-      assert.deepEqual(body.runs.map((r) => r.plan.core_tables), [TABLES.slice(0, 1), TABLES.slice(1)]);
+      assert.deepEqual(body.runs.map((r) => r.plan.domain), ['Billing', 'Orders'], 'REQ-648: runs ranked by business fit (signal), Billing first');
+      assert.deepEqual(body.runs.map((r) => r.plan.core_tables), [TABLES.slice(1), TABLES.slice(0, 1)]);
       assert.deepEqual(errors(ui), []);
     } finally { await ui.close(); }
   }
