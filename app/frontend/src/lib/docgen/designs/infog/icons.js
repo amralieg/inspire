@@ -1,3 +1,4 @@
+import { WORDS } from '../../../iconWords.js';
 // REQ-574 / REQ-571: business-neutral line icons for the infographic library (lucide-style: viewBox 24, round caps, stroke only).
 // icon(name, x, y, size, color) draws one icon as a <g data-icon> so tests can count them.
 export const ICONS = {
@@ -74,19 +75,6 @@ export function iconDisc(name, cx, cy, r, fill, stroke = '#ffffff') {
   const s = r * 1.1;
   return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}"/>${icon(name, cx - s / 2, cy - s / 2, s, stroke, 2)}`;
 }
-
-// Picks a business-neutral icon from words in a sentence (generic verbs and nouns only).
-const WORDS = [
-  [/forecast|predict|trend|rise/i, 'trendUp'], [/learn|model|cluster|similar/i, 'brain'], [/solver|optimi|pick|plan/i, 'sliders'],
-  [/score|chance|risk|probab/i, 'gauge'], [/match|check|test|control|flag/i, 'shield'], [/\bcalls?\b|phone/i, 'phone'], [/list|queue/i, 'checklist'],
-  [/map|location|site|place|catchment/i, 'pin'], [/network|link|node|ring|communit/i, 'network'], [/time|wait|hour|day|week/i, 'clock'],
-  [/bill|payment|cash/i, 'receipt'], [/margin|cost|price|spend|\$/i, 'coin'], [/compare|peer|bench|baseline/i, 'scale'],
-  [/question|ask|answer|summar/i, 'message'], [/dashboard|view|cockpit|explorer|readout|desk|lab/i, 'monitor'],
-  [/split|bridge|driver|decompos/i, 'bars'], [/event|log|path|step|flow/i, 'route'], [/accept|override|approve|call\b|keep/i, 'check'],
-  [/ship|deliver|transport/i, 'truck'], [/contract|agreement|terms/i, 'document'],
-  [/sales|order|buy|basket/i, 'cart'], [/group|segment|customer|member|account|people/i, 'users'], [/data|table|history|year/i, 'database'],
-];
-export const iconFor = (text, fallback = 'sparkles') => (WORDS.find(([re]) => re.test(String(text || ''))) || [0, fallback])[1];
 
 // Icons for a list of labels, each one different (first matching word not used yet, then a neutral fallback).
 export function distinctIcons(labels, fallback = ['database', 'brain', 'monitor', 'users', 'check', 'sparkles', 'layers', 'target']) {

@@ -2,7 +2,7 @@
 // One LaunchPage stays mounted for the whole wizard and draws the form part of each step (business, picker, goals, settings) into the
 // step's slot, so what the person typed survives Back and Next. Lane B (Find, Plan) and lane C (Match) steps are separate components.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Loader2, Play, Sparkles, ListChecks, X } from 'lucide-react';
+import { Database, FileText, Layers, ListChecks, Loader2, Network, Play, Rocket, Sparkles, Split, X } from 'lucide-react';
 import ModalDialog from '../ModalDialog';
 import BusyNote, { Elapsed, ProgressBar, useServerCount } from '../BusyNote';
 import Button from '../ui/Button';
@@ -54,13 +54,17 @@ function GuidedStep({ id, props }) {
   );
 }
 
+// GI-5 (REQ-626): one icon per step, on its pill and its heading.
+const STEP_ICON = { start: Rocket, usecases: FileText, data: Database, tree: Split, links: Network, domains: Layers, review: ListChecks };
+const StepIcon = ({ id, size }) => { const Icon = STEP_ICON[id] || Sparkles; return <Icon size={size} aria-hidden className="shrink-0" />; };
+
 function Pills({ steps, index }) {
   return (
     <ol aria-label="Steps" className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs">
       {steps.map((item, i) => (
         <li key={item.id} aria-current={i === index ? 'step' : undefined}
           className={`shrink-0 whitespace-nowrap rounded-full ${i === index ? 'bg-db-red-50 text-db-red-fg font-semibold' : i < index ? 'text-text-primary' : 'text-text-tertiary'}`}>
-          <span className="inline-flex items-center gap-1 px-1 py-1">{i + 1}. {item.label}</span>
+          <span className="inline-flex items-center gap-1 px-1 py-1"><StepIcon id={item.id} size={12} />{i + 1}. {item.label}</span>
         </li>
       ))}
     </ol>
@@ -68,7 +72,7 @@ function Pills({ steps, index }) {
 }
 
 // REQ-606: the fixed header (title, Close, stepper, heading) sits outside the scrolling body.
-function WizHeader({ titleId, title, onClose, steps, index, heading }) {
+function WizHeader({ titleId, title, onClose, steps, index, heading, stepId }) {
   return (
     <div className="shrink-0 space-y-3 border-b border-border px-5 pt-5 pb-3">
       <div className="flex items-start gap-3">
@@ -76,7 +80,7 @@ function WizHeader({ titleId, title, onClose, steps, index, heading }) {
         <button type="button" onClick={onClose} aria-label="Close" title="Close (Esc)" className="shrink-0 rounded-md p-1.5 text-text-secondary hover:bg-bg-subtle"><X size={16} /></button>
       </div>
       <Pills steps={steps} index={index} />
-      <h3 data-wiz-heading="" className="text-base font-bold text-text-primary">{heading}</h3>
+      <h3 data-wiz-heading="" className="flex items-center gap-2 text-base font-bold text-text-primary"><StepIcon id={stepId} size={18} />{heading}</h3>
     </div>
   );
 }
@@ -337,7 +341,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
     <>
       <ModalDialog titleId="start-wizard-title" title={draft.path === PATH_MATCH ? WIZ_TITLE_MATCH : WIZ_TITLE} onClose={onClose} widthClass="h-[min(820px,92vh)] max-w-[min(1280px,94vw)]" footer={footer}
         dialogAttrs={{ 'data-start-wizard': '' }}
-        header={<WizHeader titleId="start-wizard-title" title={draft.path === PATH_MATCH ? WIZ_TITLE_MATCH : WIZ_TITLE} onClose={onClose} steps={steps} index={index} heading={step.heading} />}>
+        header={<WizHeader titleId="start-wizard-title" title={draft.path === PATH_MATCH ? WIZ_TITLE_MATCH : WIZ_TITLE} onClose={onClose} steps={steps} index={index} heading={step.heading} stepId={step.id} />}>
         <div>
           <div className="min-w-0">
             {body}

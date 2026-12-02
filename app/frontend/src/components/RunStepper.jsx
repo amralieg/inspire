@@ -2,7 +2,7 @@ import { AlertTriangle, Check, Circle, Loader2, Minus, X } from 'lucide-react';
 import { RUN_PHASES, runPhasesOf } from '../lib/runPhases';
 
 // REQ-508 L3: the one run stepper (Monitor and Review). Colour is success only for done, danger for failed, neutral for todo and skipped.
-const WORDS = { todo: 'not started', active: 'running', done: 'done', warning: 'done with warnings', error: 'failed', skipped: 'skipped' };
+const STATE_WORDS = { todo: 'not started', active: 'running', done: 'done', warning: 'done with warnings', error: 'failed', skipped: 'skipped' };
 const TONE = {
   todo: 'text-text-tertiary', active: 'text-info-fg', done: 'text-success-fg', warning: 'text-warning-fg', error: 'text-error-fg', skipped: 'text-text-tertiary',
 };
@@ -11,7 +11,7 @@ const ICON = { todo: Circle, active: Loader2, done: Check, warning: AlertTriangl
 function Step({ phase, column }) {
   const Icon = ICON[phase.state];
   return (
-    <li data-run-step={phase.key} data-run-step-column={column} data-state={phase.state} aria-label={`${phase.label}: ${WORDS[phase.state]}`}
+    <li data-run-step={phase.key} data-run-step-column={column} data-state={phase.state} aria-label={`${phase.label}: ${STATE_WORDS[phase.state]}`}
       className="flex items-start gap-2 min-w-0">
       <Icon size={14} aria-hidden="true" className={`mt-0.5 shrink-0 ${TONE[phase.state]} ${phase.state === 'active' ? 'animate-spin' : ''}`} />
       <span className="min-w-0">

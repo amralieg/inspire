@@ -5,6 +5,7 @@ import { CheckCircle2, Circle, Loader2 } from 'lucide-react';
 import { PLAN_STAGES, planFinding } from '../../lib/startWizard';
 import { sortTables } from '../../lib/wizPlanClient';
 import { PlainMessage } from '../TechnicalDetails';
+import DomainIcon from '../DomainIcon';
 
 const STAGE_MS = 4000;
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -100,7 +101,7 @@ export default function PlanStep({ draft, setDraft, settings, apiFetch, onReady 
               <li key={`${run.run_no}-${run.name}`} data-plan-run={run.run_no} className="rounded-xl border border-border p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <p className="text-sm font-semibold text-text-primary">{run.run_no}. {run.name}</p>
+                    <p className="flex items-center gap-2 text-sm font-semibold text-text-primary"><DomainIcon domain={run.name} size={16} className="text-db-red-fg" />{run.run_no}. {run.name}</p>
                     <p className="text-sm text-text-secondary">{plural(run.tables.length, 'table')}</p>
                   </div>
                   <div className="flex gap-2">

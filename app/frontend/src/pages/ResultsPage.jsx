@@ -16,7 +16,6 @@ import {
   RefreshCw,
   Heart,
   Calendar,
-  Building2,
   Layers,
   CheckCircle2,
   Copy,
@@ -42,6 +41,7 @@ import {
 import GlassCard from '../components/GlassCard';
 import BusyNote from '../components/BusyNote';
 import DomainSunburst from '../components/DomainSunburst';
+import DomainIcon from '../components/DomainIcon';
 import PriorityHeatmap from '../components/PriorityHeatmap';
 import { SkeletonCard, SkeletonStats } from '../components/SkeletonLoader';
 import { DataAccessBadge, InsightsGrid, SidebarFilterPanel } from '../components/ResultsInsights';
@@ -1688,10 +1688,10 @@ export default function ResultsPage({
                                 : 'hover:bg-bg-subtle border border-transparent'
                             }`}
                           >
-                            <div className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
+                            <div data-domain-tile={d} className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
                               active ? 'bg-db-red/10' : 'bg-bg-subtle'
                             }`}>
-                              <Building2 size={14} className={active ? 'text-db-red-fg' : 'text-text-tertiary'} />
+                              <DomainIcon domain={d} className={active ? 'text-db-red-fg' : 'text-text-tertiary'} />
                             </div>
                             <div className="flex-1 min-w-0">
                               <span dir="auto" className={`text-caption font-semibold block truncate ${
@@ -2358,7 +2358,7 @@ export default function ResultsPage({
         </p>
       )}
       {readerIndex >= 0 && (
-        <ReviewReader onClose={() => setExpandedUseCase(null)}>
+        <ReviewReader domain={String(filteredUseCases[readerIndex]._domain || '')} onClose={() => setExpandedUseCase(null)}>
           <UseCaseCard {...cardPropsFor(filteredUseCases[readerIndex], readerIndex)} expanded onToggle={() => setExpandedUseCase(null)} />
         </ReviewReader>
       )}
