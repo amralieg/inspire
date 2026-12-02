@@ -20,16 +20,12 @@ test('a button that changes the spec saves the draft: removing a filter left on 
   const { page, pageErrors } = ui;
   try {
     await goToStep(page, 'Data');
-    const changeFilters = page.getByRole('button', { name: 'Change Table filters', exact: true });
-    if (await changeFilters.count()) await changeFilters.click();
-    await block(page, 'main.s.orders').getByLabel('Filter rows of main.s.orders by column').selectOption('status');
-    await block(page, 'main.s.orders').getByRole('button', { name: 'Load values' }).first().click();
-    await block(page, 'main.s.orders').getByRole('checkbox', { name: 'gold', exact: true }).first().check();
+    // REQ-670: no Filter rows by column control; the draft carries the filters (an older draft or the run scope).
     await page.waitForFunction((prefix) => Object.keys(localStorage).some((k) => k.startsWith(prefix)), WIZARD_DRAFT_PREFIX);
     await page.evaluate((prefix) => {
       const key = Object.keys(localStorage).find((k) => k.startsWith(prefix));
       const draft = JSON.parse(localStorage.getItem(key));
-      draft.spec.data.filters.push({ table: 'main.s.gone', column: 'status', op: 'in', values: ['x'] });
+      draft.spec.data.filters = [{ table: 'main.s.orders', column: 'status', op: 'in', values: ['gold'] }, { table: 'main.s.gone', column: 'status', op: 'in', values: ['x'] }];
       localStorage.setItem(key, JSON.stringify(draft));
     }, WIZARD_DRAFT_PREFIX);
     await page.reload();
