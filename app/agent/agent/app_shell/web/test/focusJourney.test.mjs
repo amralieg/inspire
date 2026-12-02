@@ -216,3 +216,15 @@ test('(j) with reduced motion nothing in the step has a transition or animation 
   assert.equal(await stepBox(page).locator('[data-viz]').first().getAttribute('data-motion-state'), 'static');
   await context.close();
 });
+
+// RC11K-K06-01: a forecast-contract page is not a queue (modes.js), so Page.jsx never mounts Focus and the mode switch for it, though the page carries a focus spec.
+test('(k) a forecast-contract page that carries a focus spec offers One by one on Work, like a queue page', async () => {
+  const info = appInfo(DECIDE, 1, TABLE);
+  info.pages[0].layout = { id: 'forecast_cockpit', contract: 'forecast' };
+  const { page, context } = await openFocus({ info });
+  await page.waitForLoadState('networkidle');
+  await page.locator('main h1, main h2').first().waitFor();
+  assert.equal(await button(page, 'One by one').count(), 1, 'the One by one / All records switch is on the page');
+  assert.equal(await wizard(page).count(), 1, 'the wizard opens at item 1');
+  await context.close();
+});

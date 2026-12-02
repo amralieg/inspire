@@ -33,7 +33,9 @@ test('chipLines reads the value and the rank in a few characters', () => {
   assert.deepEqual(words.chipLines(COUNTER, { ...LEADERS, me: { rank: null, value: 0, records: 0 } }), { value: '+$3,000', rank: '', set: true });
   assert.deepEqual(words.chipLines({ shown: false }, null), { value: 'Value not set', rank: '', set: false });
   assert.deepEqual(words.chipLines(null, null), { value: 'Value not set', rank: '', set: false });
-  assert.deepEqual(words.chipLines({ ...COUNTER, mine: null }, null), { value: '+$0', rank: '', set: true }, 'a viewer with no email still sees a chip');
+  // RC11K-K06-02: nothing saved yet is "$0 so far", never a gain sign on zero beside a yearly value of $1,000,000 in the title.
+  assert.deepEqual(words.chipLines({ ...COUNTER, mine: null }, null), { value: '$0 so far', rank: '', set: true }, 'a viewer with no email still sees a chip');
+  assert.deepEqual(words.chipLines({ ...COUNTER, mine: { cases: 0, value: 0 } }, null), { value: '$0 so far', rank: '', set: true });
 });
 
 const ENTRY = `

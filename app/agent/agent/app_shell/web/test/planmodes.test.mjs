@@ -485,3 +485,14 @@ test('in the App a forecast page names a Plan menu item between Accuracy and the
   assert.deepEqual(seen.errors, []);
   await context.close();
 });
+
+// RC11K-K06-02: a version written by an App account holds that account's id (a UUID); the card must not print it as a person.
+test('the version card never prints a raw account id as "Last change by"', async () => {
+  const id = '24987b09-1027-4afe-8aef-1f6c66d07383';
+  const versions = versionRoutes('plan', { versions: [{ plan_id: PID, number: 1, label: 'Version 1', status: 'Draft', overrides: [], changed_by: id }] });
+  const { page, context } = await open('plan', 'work', { ...plannerRoutes([], []), ...versions.routes });
+  const meta = page.locator('[data-version-meta]');
+  await meta.waitFor();
+  assert.doesNotMatch(await meta.innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/i, 'no raw id on screen');
+  await context.close();
+});
