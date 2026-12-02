@@ -1,9 +1,9 @@
 // FX-113 (REQ-503), REQ-622, REQ-623: the Excel: Summary, Use cases, By domain and Data used. The universal entry works in Node (tests) and in the browser (Vite).
-import ExcelJS from 'exceljs';
 import JSZip from 'jszip';
 import { EXCEL_COLUMNS } from './docOptions.js';
 import { buildDocModel } from './docModel.js';
 import { BRAND_NAME, novaPng, runUrl, useCaseUrl as caseLink } from '../brand.js';
+import { METRIC_HEX } from '../metricStyle.js';
 import { PRIORITY_BANDS } from '../useCaseFields.js';
 import { v130View, STRATEGY_PATH_SEPARATOR } from '../v130UseCase.js';
 
@@ -27,7 +27,7 @@ const CELL = {
   inspire_score: (u) => { const b = bandOf(u.score); return { value: Number.isFinite(u.score) ? u.score : null, numFmt: '0.0', fill: b?.[2], font: b ? { bold: true, color: { argb: `FF${b[3]}` } } : undefined }; },
   quality: (u) => ({ value: u.quality || bandOf(u.score)?.[1] || '' }),
   priority: (u) => ({ value: Number.isFinite(u.priorityScore) ? PRIORITY_BANDS.find(([min]) => u.priorityScore >= min)[1] : '' }),
-  value: (u) => ({ value: u.value ? u.value.amount : null, numFmt: MONEY }),
+  value: (u) => ({ value: u.value ? u.value.amount : null, numFmt: MONEY, font: { color: { argb: `FF${tone('value')}` } } }),
   value_status: (u) => ({ value: u.value ? u.value.status : 'not calculated yet' }),
   y1: (u) => ({ value: yearOf(u, 1), numFmt: MONEY }), y2: (u) => ({ value: yearOf(u, 2), numFmt: MONEY }), y3: (u) => ({ value: yearOf(u, 3), numFmt: MONEY }),
   type: (u) => ({ value: u.type }), technique: (u) => ({ value: u.technique }), sponsor: (u) => ({ value: u.sponsor }), beneficiary: (u) => ({ value: u.beneficiary }),
@@ -52,6 +52,9 @@ const goalsByLevel = (uc) => {
   return levels;
 };
 
+// REQ-631: the headline figures wear their colours: value red, score blue, discovery cost saved green (METRIC_HEX); header fills and the value numbers use them.
+const tone = (m) => METRIC_HEX[m].replace('#', '');
+const TONE = { inspire_score: 'score', value: 'value', y1: 'value', y2: 'value', y3: 'value' };
 const fill = (argb) => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: `FF${argb}` } });
 const base64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
 const put = (cell, c) => {
@@ -62,11 +65,11 @@ const put = (cell, c) => {
   if (c.fill) cell.fill = fill(c.fill);
 };
 // One sheet from a header (strings) and rows (arrays of cell objects), with the header's fill, its widths, and optionally the frozen header row and ID column plus a filter on every column.
-function sheet(wb, name, header, rows, { widths = [], headFill, frozen = false } = {}) {
+function sheet(wb, name, header, rows, { widths = [], headFill, frozen = false, tones = [] } = {}) {
   const ws = wb.addWorksheet(name, frozen ? { views: [{ state: 'frozen', xSplit: 1, ySplit: 1 }] } : {});
   ws.columns = header.map((_, i) => ({ width: widths[i] || 16 }));
   const head = ws.addRow(header);
-  head.eachCell((c) => { c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = fill(headFill); c.alignment = { vertical: 'middle', wrapText: true }; });
+  head.eachCell((c, k) => { c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = fill(tones[k - 1] ? tone(tones[k - 1]) : headFill); c.alignment = { vertical: 'middle', wrapText: true }; });
   rows.forEach((r, i) => {
     const row = ws.addRow([]);
     r.forEach((c, k) => { put(row.getCell(k + 1), c); if (i % 2 && !c.fill) row.getCell(k + 1).fill = fill('F6F4F0'); }); // banded rows
@@ -84,6 +87,7 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
   const strategy = withLevels && (rawUseCases || []).length === model.useCases.length ? rawUseCases.map(goalsByLevel) : [];
   const depth = Math.max(0, ...strategy.map((l) => l.length));
   const headFill = (theme?.headFill || '#1B3139').replace('#', '');
+  const { default: ExcelJS } = await import('exceljs'); // lazy: the main bundle does not carry the writer
   const wb = new ExcelJS.Workbook();
   const us = model.useCases;
   const money = (n) => ({ value: n, numFmt: MONEY });
@@ -103,14 +107,14 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
   if (run) { const c = link(run, `Open this run in ${BRAND_NAME}`); sum.getCell('B5').value = c.value; sum.getCell('B5').font = c.font; }
   [['Use cases', us.length], ['Domains', domains.length], ['Total value', model.total?.text || '']].forEach(([k, v], i) => { sum.getCell(`A${7 + i}`).value = k; sum.getCell(`A${7 + i}`).font = { bold: true }; sum.getCell(`B${7 + i}`).value = v; sum.getCell(`B${7 + i}`).alignment = { horizontal: 'left' }; });
   sum.getCell('A11').value = 'Top 10 by score'; sum.getCell('A11').font = { bold: true, size: 12 };
-  ['ID', 'Use case', 'Domain', 'Score', 'Value (USD)'].forEach((h, i) => { const c = sum.getCell(12, i + 1); c.value = h; c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = fill(headFill); });
+  ['ID', 'Use case', 'Domain', 'Score', 'Value (USD)'].forEach((h, i) => { const c = sum.getCell(12, i + 1); c.value = h; c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = fill(i === 3 ? tone('score') : i === 4 ? tone('value') : headFill); });
   top.forEach((u, i) => ['id', 'name', 'domain', 'inspire_score', 'value'].forEach((id, k) => put(sum.getCell(13 + i, k + 1), CELL[id](u, model))));
 
   // Use cases: every ticked column, then the strategy levels, then the extra columns.
   const head = [...cols.map(label), ...Array.from({ length: depth }, (_, d) => levelNames[d] || `Strategy level ${d + 1}`), ...extra.map((x) => x.key)];
   const rows = us.map((u, i) => [...cols.map((id) => CELL[id](u, model)), ...Array.from({ length: depth }, (_, d) => ({ value: (strategy[i][d] || []).join('; ') })), ...extra.map((x) => ({ value: x.cells[i] }))]);
   const widths = [...cols.map((id) => WIDTH[id] || 16), ...Array.from({ length: depth }, () => 30), ...extra.map(() => 24)];
-  sheet(wb, 'Use cases', head, rows, { widths, headFill, frozen: true });
+  sheet(wb, 'Use cases', head, rows, { widths, headFill, frozen: true, tones: cols.map((id) => TONE[id]) });
 
   // By domain: one row per domain; its top use case is linked.
   const groups = new Map();
@@ -121,7 +125,7 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
     return [{ value: d }, { value: list.length }, { value: scored.length ? scored.reduce((s, u) => s + u.score, 0) / scored.length : null, numFmt: '0.0' }, money(list.reduce((s, u) => s + (u.value?.amount || 0), 0)),
       link(caseLink(model.appUrl, model.sessionId, best.id), `${best.id} ${best.name}`)];
   });
-  sheet(wb, 'By domain', ['Domain', 'Use cases', 'Average score', 'Total value (USD)', 'Top use case'], byDomain, { widths: [28, 12, 14, 20, 60], headFill });
+  sheet(wb, 'By domain', ['Domain', 'Use cases', 'Average score', 'Total value (USD)', 'Top use case'], byDomain, { widths: [28, 12, 14, 20, 60], headFill, tones: [null, null, 'score', 'value'] });
 
   // Data used: one row per table, with the use cases that use it.
   const used = new Map();
