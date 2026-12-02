@@ -56,3 +56,15 @@ test('the built-in answers have the live empty-state shape the pages render', as
     assert.deepEqual([sc.scenarios, sc.decisions], [[], []]);
   } finally { await srv.close(); }
 });
+
+test('a docs_<id> folder list the recording lacks answers as an empty folder, and any other unrecorded request still misses', async () => {
+  const srv = await serve();
+  const id = Object.keys(S.loadShowcases())[0];
+  const get = (q) => fetch(`${srv.url}/api/workspace/list?path=${encodeURIComponent(q)}`, { headers: { [S.SHOWCASE_HEADER]: id } });
+  try {
+    const empty = await get('/Workspace/Users/x/inspire/docs_abc123');
+    assert.equal(empty.status, 200);
+    assert.deepEqual(await empty.json(), { files: [], resolved_path: '/Workspace/Users/x/inspire/docs_abc123' });
+    assert.equal((await get('/Workspace/Users/x/inspire/other_folder')).status, 404);
+  } finally { await srv.close(); }
+});
