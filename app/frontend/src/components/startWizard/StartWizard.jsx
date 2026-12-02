@@ -64,7 +64,7 @@ function Pills({ steps, index }) {
       {steps.map((item, i) => (
         <li key={item.id} aria-current={i === index ? 'step' : undefined}
           className={`shrink-0 whitespace-nowrap rounded-full ${i === index ? 'bg-db-red-50 text-db-red-fg font-semibold' : i < index ? 'text-text-primary' : 'text-text-tertiary'}`}>
-          <span className="inline-flex items-center gap-1 px-1 py-1"><StepIcon id={item.id} size={12} />{i + 1}. {item.label}</span>
+          <span className="inline-flex items-center gap-1 px-1 py-1"><StepIcon id={item.id} size={14} />{i + 1}. {item.label}</span>
         </li>
       ))}
     </ol>
@@ -80,7 +80,7 @@ function WizHeader({ titleId, title, onClose, steps, index, heading, stepId }) {
         <button type="button" onClick={onClose} aria-label="Close" title="Close (Esc)" className="shrink-0 rounded-md p-1.5 text-text-secondary hover:bg-bg-subtle"><X size={16} /></button>
       </div>
       <Pills steps={steps} index={index} />
-      <h3 data-wiz-heading="" className="flex items-center gap-2 text-base font-bold text-text-primary"><StepIcon id={stepId} size={18} />{heading}</h3>
+      <h3 data-wiz-heading="" className="flex items-center gap-2 text-base font-bold text-text-primary"><StepIcon id={stepId} size={16} />{heading}</h3>
     </div>
   );
 }

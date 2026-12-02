@@ -116,7 +116,7 @@ export default function UseCaseRow({
         )}
         {domainParts.length > 0 && (
           <p data-row-domain="" className="mt-1 flex items-center gap-1 truncate text-xs leading-4 text-text-tertiary">
-            <DomainIcon domain={domainParts[0]} size={12} />
+            <DomainIcon domain={domainParts[0]} size={14} />
             {domainParts.map((part, i) => <span key={i}>{i > 0 && ' · '}<bdi>{part}</bdi></span>)}
           </p>
         )}
