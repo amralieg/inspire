@@ -25,7 +25,6 @@ const BTN = 'inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-
 // Dark mode keeps the light red under white text (white on the dark-mode primary is 3.3:1).
 const BTN_PRIMARY = `${BTN} border-primary-solid bg-primary-solid text-white hover:bg-primary-solid-hover`;
 const BTN_OUTLINE = `${BTN} border-border bg-surface text-text-primary hover:bg-bg-subtle`;
-// REQ-608 results#1: Generate docs is a text link, not a second button.
 const BTN_LINK = 'inline-flex min-h-6 w-full items-center justify-center gap-1.5 rounded-md px-2 text-xs font-semibold whitespace-nowrap text-text-secondary underline-offset-2 hover:text-text-primary hover:underline disabled:opacity-60';
 const CHIP = 'inline-flex items-center gap-1 text-caption font-semibold px-2 py-0.5 rounded-md border shrink-0 leading-none';
 
@@ -126,8 +125,8 @@ export default function UseCaseRow({
           <BuildIcon size={14} className={build.busy ? 'animate-spin' : ''} aria-hidden />{build.label}
         </button>
         <div className="flex w-full max-w-[144px] flex-col items-stretch gap-1 max-md:max-w-none max-md:flex-1">
-          {/* results#17: Generate docs is a visible outlined button on built rows (a text link otherwise); More holds only the asset links, and only when there are two or more. */}
-          <button type="button" disabled={!onGenerateDocs} onClick={(e) => { e.stopPropagation(); onGenerateDocs?.(); }} className={assetLinks.length > 0 ? `${BTN_OUTLINE} max-w-[144px]` : BTN_LINK}>
+          {/* results#17: Generate docs is a visible outlined button on every row; More holds only the asset links, and only when there are two or more. */}
+          <button type="button" disabled={!onGenerateDocs} onClick={(e) => { e.stopPropagation(); onGenerateDocs?.(); }} className={`${BTN_OUTLINE} max-w-[144px]`}>
             <FileText size={14} aria-hidden />{docsLabel}
           </button>
           {assetLinks.length === 1 && (
