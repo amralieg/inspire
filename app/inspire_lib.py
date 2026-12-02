@@ -72182,6 +72182,8 @@ class JobLauncher:
         except Exception as error:
             if implement_is_not_found(error) or "FEATURE_DISABLED" in str(error).upper() or "NOT_IMPLEMENTED" in str(error).upper():
                 return []
+            if implement_abac_denied(error) and _implement_plain_table(table).split(".")[0] in IMPLEMENT_BUILT_IN_CATALOGS:
+                return []  # REQ-669: the Databricks-owned samples catalog has no policies and no one can grant READ METADATA there
             if denied is not None and implement_abac_denied(error):
                 denied.append(redact_error(error, table)[:300])
                 return None

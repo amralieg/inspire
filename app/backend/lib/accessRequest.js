@@ -1,10 +1,9 @@
 // Request for Access (Unity Catalog, REST /api/3.0/rfa): a request asks the owner of a securable for the privileges a GRANT in the
-// Permission Required dialog names. It goes out with the signed-in person's own token. The person's own grants leave behalf_of empty,
-// so the requester is that person. A grant to the App or another principal names that principal as behalf_of (its SCIM id), so the
+// Permission Required dialog names. REQ-645 (supersedes SEC-02 person-token sending): it goes out with the App token, because the person's token
+// never holds the 'unity-catalog' scope. Every grant, the person's own included, names its principal as behalf_of (its SCIM id), so the
 // owner sees who the access is for. A principal that cannot be resolved stays copy-only. The API needs the user-app scope
 // 'unity-catalog' (Databricks API reference, Request For Access: "API scopes: unity-catalog"), which the Apps API does not grant as a
-// user scope (the workspace refused it on install, REQ-320). So a person's token may lack it: the send is then refused with a scope
-// error and the dialog falls back to the copyable SQL under Advanced, opened (REQ-313).
+// user scope (the workspace refused it on install, REQ-320). A refused send falls back to the copyable SQL under Advanced, opened (REQ-313).
 const { plainScope } = require('./apiRefusal');
 const RFA_SCOPE = 'unity-catalog';
 const RFA_TYPES = new Set(['CATALOG', 'SCHEMA', 'TABLE', 'VOLUME']);
@@ -87,6 +86,9 @@ async function resolvePrincipal(call, grantee, cache) {
   return found;
 }
 
+// REQ-645: the signed-in person's SCIM record, read with the App's call; null when SCIM does not know them (their grants are then copy-only, never sent as the App).
+const resolvePerson = (call, who) => (who ? resolvePrincipal(call, who, new Map()) : null);
+
 // REQ-315: a table with no destination of its own inherits its schema's, then its catalog's. The first level that names one wins.
 function parentsOf(securable) {
   const parts = String(securable.full_name || '').split('.');
@@ -107,12 +109,12 @@ async function destinationsOfChain(call, securable) {
 }
 
 // Reads the destinations of each requestable securable once (with its parents), resolves each grantee, and keeps the requests that can be sent.
-async function checkAccessRequest({ call, who, statements, host, scope }) {
-  const got = await checkOffer({ call, who, statements });
-  return { ...got, links: await personLinks(call, linksOf(statements, host, scope)) };
+async function checkAccessRequest({ call, personCall = call, who, statements, host, scope, person }) {
+  const got = await checkOffer({ call, who, statements, person });
+  return { ...got, links: await personLinks(personCall, linksOf(statements, host, scope)) };
 }
 
-async function checkOffer({ call, who, statements }) {
+async function checkOffer({ call, who, statements, person }) {
   if (!who) return { offered: false, destinations: [], reason: NO_PERSON, pending: [] };
   const requests = requestsOf(statements);
   if (!requests.length) return { offered: false, destinations: [], reason: NO_GRANT, pending: [] };
@@ -133,8 +135,8 @@ async function checkOffer({ call, who, statements }) {
     const destinations = destinationsOfSecurable.get(`${request.securable.type}:${request.securable.full_name}`) || [];
     if (!destinations.length) continue;
     const isPerson = request.grantee.toLowerCase() === String(who).toLowerCase();
-    const principal = isPerson ? null : await resolvePrincipal(call, request.grantee, cache);
-    if (!isPerson && !principal) {
+    const principal = isPerson ? person : await resolvePrincipal(call, request.grantee, cache);
+    if (principal === null) {
       unresolved = true;
       continue;
     }
@@ -147,7 +149,7 @@ async function checkOffer({ call, who, statements }) {
   return { offered: false, destinations: [], reason: reason || NO_DESTINATION, pending: [] };
 }
 
-// One request object per principal (the API needs each principal once per call). The person's own grants carry no behalf_of.
+// One request object per principal (the API needs each principal once per call). Every grant names its principal (REQ-645).
 function requestBodyOf(pending) {
   const byPrincipal = new Map();
   for (const request of pending) {
@@ -219,9 +221,9 @@ function linksOf(statements, host, scope) {
 }
 
 // Sends the requests the check kept. Destinations are read first, so no request is sent where none is set.
-async function sendAccessRequest({ call, who, statements, host, scope }) {
-  const check = await checkOffer({ call, who, statements });
-  const links = () => personLinks(call, linksOf(statements, host, scope));
+async function sendAccessRequest({ call, personCall = call, who, statements, host, scope, person }) {
+  const check = await checkOffer({ call, who, statements, person });
+  const links = () => personLinks(personCall, linksOf(statements, host, scope));
   if (!check.offered) return { sent: false, destinations: [], reason: check.reason, links: await links() };
   const got = await call('/api/3.0/rfa/requests', { method: 'POST', body: JSON.stringify(requestBodyOf(check.pending)) });
   if (!got.ok) return { sent: false, destinations: [], reason: failureText(got), links: await links() };
@@ -276,7 +278,7 @@ function objectStatements(objects, who) {
 
 // One batched request for the picked objects: the person as requester and, where asked, the App through behalf_of. Answers per object per
 // principal (person before inspire); the existing RfA path does the work. Grantees are built here only: `who` and `app`.
-async function sendObjectRequest({ call, who, objects, app = '' }) {
+async function sendObjectRequest({ call, who, objects, app = '', person }) {
   const row = (o, role, sent, reason, destinations = [], extra = {}) => ({ type: o.type, full_name: o.full_name, for: role, sent, destinations, reason, ...extra });
   const wanted = objects.flatMap((o) => (o.need || ['person']).map((role) => ({ o, role })));
   const summary = (rows) => {
@@ -291,7 +293,7 @@ async function sendObjectRequest({ call, who, objects, app = '' }) {
   const live = wanted.filter(({ o, role }) => granteeOf[role] && destinationsOf.get(`${o.type}:${o.full_name}`).labels.length);
   const statementsOf = (o, role) => objectStatements([o], granteeOf[role]);
   let check = { pending: [] };
-  if (live.length) check = await checkOffer({ call, who, statements: live.flatMap(({ o, role }) => statementsOf(o, role)) });
+  if (live.length) check = await checkOffer({ call, who, person, statements: live.flatMap(({ o, role }) => statementsOf(o, role)) });
   let posted = null;
   if (check.pending.length) posted = await call('/api/3.0/rfa/requests', { method: 'POST', body: JSON.stringify(requestBodyOf(check.pending)) });
   const inPending = (o, role) => check.pending.some((p) => p.securable.type === o.type && p.securable.full_name === o.full_name
@@ -316,6 +318,6 @@ async function builderIdentity(call, builder) {
 module.exports = {
   builderIdentity,
   MAX_OBJECTS, checkObjects, objectStatements, sendObjectRequest,
-  RFA_SCOPE, COMMENT, NO_DESTINATION, NO_PRINCIPAL, requestsOf, parseGrant, destinationsPath, destinationLabel, requestBodyOf,
+  RFA_SCOPE, COMMENT, NO_DESTINATION, NO_PRINCIPAL, requestsOf, parseGrant, destinationsPath, destinationLabel, requestBodyOf, resolvePerson,
   checkAccessRequest, sendAccessRequest, explorerUrl, linksOf, inScope,
 };
