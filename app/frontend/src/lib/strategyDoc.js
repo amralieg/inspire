@@ -1,38 +1,16 @@
 // C24 (RC7-B-13, REQ-121): the run's strategy document, built by the App when Results opens a finished run that lists none.
-// One PDF with every use case, grouped by strategy objective (no objective: "Other use cases"), made with the same agent PDF generator as
-// Generate docs (C25, REQ-559: the objectives take the place of the domains) and saved once through the docs save route.
+// One PDF with every use case, grouped by domain as Review is, made with the same agent PDF generator as Generate docs (REQ-559) and saved
+// once through the docs save route. RC11D-C2-03: not grouped by strategy objective, which put the objectives on the cover as domains.
 // There is no agent writer and no button (the FX-116 guards stay).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { agentPdfSvgs, buildAgentPdf } from './docgen/agentPdf.js';
 import { markNewDocs, svgToPng, toBase64 } from './generateDocs.js';
 import { hasStrategyDocument, artifactTreeFiles } from './artifactFiles.js';
 import { sessionFailed, sessionFinished } from './monitorState.js';
-import { strategyGoals, v130View } from './v130UseCase.js';
 
-export const OTHER_USE_CASES = 'Other use cases';
-
-// The objective of a use case: the last segment of the first strategy path it is aligned to ('' when it has none).
-export const objectiveOf = (uc) => strategyGoals(v130View(uc))[0]?.name || '';
-
-// Use cases grouped by objective in first-seen order; those with no objective come last.
-export function groupByObjective(useCases) {
-  const groups = new Map();
-  const none = [];
-  for (const uc of useCases || []) {
-    const name = objectiveOf(uc);
-    if (!name) { none.push(uc); continue; }
-    if (!groups.has(name)) groups.set(name, []);
-    groups.get(name).push(uc);
-  }
-  const out = [...groups].map(([name, items]) => ({ name, items }));
-  if (none.length) out.push({ name: OTHER_USE_CASES, items: none });
-  return out;
-}
-
-// Every page of the strategy document as an SVG string: the agent PDF with one opener per objective (in place of the domains),
-// each followed by the cards of its use cases.
+// Every page of the strategy document as an SVG string: the agent PDF with one opener per domain, each followed by the cards of its use cases.
 export function strategyPagesSvg({ businessName, useCases, values, summary, foundations }) {
-  return agentPdfSvgs({ businessName, useCases, values, summary, foundations, groups: groupByObjective, groupLabelKey: 'objective_label' });
+  return agentPdfSvgs({ businessName, useCases, values, summary, foundations });
 }
 
 export const strategyFileName = (businessName) => `${String(businessName || 'inspire').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'inspire'}_strategy.pdf`;
@@ -51,7 +29,7 @@ export function strategyDocNeeded({ session, useCases, rootFiles, tree }) {
 }
 
 export async function saveStrategyDoc({ post, folder, businessName, useCases, values, summary, foundations, inspireDatabase, warehouseId, sessionId }) {
-  const bytes = await buildAgentPdf({ businessName, useCases, values, summary, foundations, groups: groupByObjective, groupLabelKey: 'objective_label' }, svgToPng);
+  const bytes = await buildAgentPdf({ businessName, useCases, values, summary, foundations }, svgToPng);
   // No use_case_ids: this document does not mark any use case as documented.
   const name = strategyFileName(businessName);
   const saved = await post('/api/inspire/docs/save', {

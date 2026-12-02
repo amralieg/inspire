@@ -90,7 +90,7 @@ export async function pdfFromImages(images, scale = 1, texts = []) {
 // ---- C33 (REQ-560, D5): a PDF page held as vectors, from the operations pdfLayout.domLayout reads: shapes as paths, text as real text ----
 const FONTS = [['Helvetica', 'Helvetica-Bold', 'Helvetica-Oblique', 'Helvetica-BoldOblique'], ['Times-Roman', 'Times-Bold', 'Times-Italic', 'Times-BoldItalic']];
 const CP1252 = { '\u20AC': 0x80, '\u201A': 0x82, '\u0192': 0x83, '\u201E': 0x84, '\u2026': 0x85, '\u2020': 0x86, '\u2021': 0x87, '\u02C6': 0x88, '\u2030': 0x89, '\u0160': 0x8A, '\u2039': 0x8B, '\u0152': 0x8C, '\u017D': 0x8E, '\u2018': 0x91, '\u2019': 0x92, '\u201C': 0x93, '\u201D': 0x94, '\u2022': 0x95, '\u2013': 0x96, '\u2014': 0x97, '\u02DC': 0x98, '\u2122': 0x99, '\u0161': 0x9A, '\u203A': 0x9B, '\u0153': 0x9C, '\u017E': 0x9E, '\u0178': 0x9F };
-const SUBSTITUTES = { '\u2192': '->', '\u2190': '<-', '\u2265': '>=', '\u2264': '<=', '\u2212': '-', '\u2009': ' ', '\u202F': ' ', '\u2007': ' ', '\u2002': ' ', '\u2003': ' ', '\u2713': 'v', '\u2714': 'v', '\u25CF': '\u2022', '\u00B7': '\u00B7' };
+const SUBSTITUTES = { '\u2191': 'up', '\u2193': 'down', '\u2192': '->', '\u2190': '<-', '\u2265': '>=', '\u2264': '<=', '\u2212': '-', '\u2009': ' ', '\u202F': ' ', '\u2007': ' ', '\u2002': ' ', '\u2003': ' ', '\u2713': 'v', '\u2714': 'v', '\u25CF': '\u2022', '\u00B7': '\u00B7' };
 // A text as a PDF string in WinAnsi (the encoding of the 14 standard fonts). A letter it has no code for is written "?" and counted in lost.
 export function winAnsi(text) {
   let out = ''; let lost = 0;
