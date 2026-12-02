@@ -234,4 +234,6 @@ test('RC11-C-02: a saved value the plan review did not cover is a provisional es
   assert.equal(of({ approved: true, amount: 458500, reason: 'fits' }), 'estimated');
   assert.equal(of({ approved: true, amount: 275000, reason: 'fits' }), 'calculated');
   assert.equal(of(undefined), 'calculated');
+  // T-VAL-05-a: the save stamps accepted_amount with its total, so a review of another amount still reads Reviewed.
+  assert.equal(of({ approved: true, amount: 458500, accepted_amount: 275100, reason: 'fits' }), 'calculated');
 });

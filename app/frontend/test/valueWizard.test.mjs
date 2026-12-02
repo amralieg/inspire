@@ -42,6 +42,7 @@ test('RC2-W4-09: the review line never quotes a figure other than the value show
   assert.equal(line, 'Databricks AI reviewed $600K a year; the saved value of $326.8K has not been reviewed.');
   assert.equal(reviewCovers(review, total), false);
   assert.equal(reviewCovers({ ...review, amount: 327000 }, total), true);
+  assert.equal(reviewCovers({ ...review, accepted_amount: 326800 }, total), true, 'T-VAL-05-a: the saved total the save stamped');
   assert.equal(reviewLineOf({ ...review, amount: 327000 }, total), 'Reviewed by Databricks AI: About 537.6k of the value is finance time saved');
   assert.equal(reviewLineOf(review), 'Reviewed by Databricks AI: About 537.6k of the value is finance time saved');
 });

@@ -26,6 +26,20 @@ test('W1: the wizard reads the records first, calls case-plan once after the Fil
   } finally { await ui.close(); }
 });
 
+test('T-VAL-04-a: Accept and save closes the dialog, and the card shows the saved value', async () => {
+  const puts = [];
+  const { ui, card, page } = await openCard(mountWizard({ puts }));
+  try {
+    const dialog = await openWizard(page, card);
+    await goTo(dialog, 'terms');
+    await dialog.locator('[data-value-accept]').check();
+    await dialog.getByRole('button', { name: 'Accept and save' }).click();
+    await dialog.waitFor({ state: 'hidden', timeout: 5000 });
+    assert.equal(puts.length, 1);
+    await card.locator('[data-value-qualifier]').getByText('Reviewed calculation').waitFor({ timeout: 15000 });
+  } finally { await ui.close(); }
+});
+
 test('W2: on a kind page a slider moves the number box, one preview follows the debounce, and the amount takes the reply; typing moves the slider', async () => {
   const previews = [];
   const { ui, card, page } = await openCard(mountWizard({ previews }));
