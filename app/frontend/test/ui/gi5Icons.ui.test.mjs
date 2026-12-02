@@ -42,7 +42,7 @@ test('GI-5 1a: every wizard step title and step pill has an svg icon, and every 
       if (step === 'data') {
         await dialog.locator('[data-wiz-kind="find"]').click();
         assert.equal(await dialog.locator('[data-wiz-kind] svg').count(), 2, 'kind cards');
-        assert.equal(await dialog.locator('[data-option-card]').count(), await dialog.locator('[data-option-card] svg').count(), 'scope cards');
+        assert.equal(await dialog.locator('[data-option-card]').count(), await dialog.locator('[data-option-card] svg:not([data-option-check])').count(), 'scope cards');
         assert.ok(await dialog.locator('[data-option-card]').count() >= 2, 'scope cards shown');
       }
       if (!(await next(dialog).count())) break;
@@ -75,7 +75,7 @@ test('GI-5 2: each use case row, the reader title and each domain tile show [dat
       const icon = rows.nth(i).locator('[data-domain-icon]');
       assert.equal(await icon.count(), 1, `row ${i} icon`);
       assert.equal(await icon.getAttribute('data-domain-icon'), iconFor(domain));
-      assert.equal(await icon.locator('xpath=self::svg | .//svg').count(), 1);
+      assert.equal(await icon.evaluate((el) => (el.tagName.toLowerCase() === 'svg' ? 1 : el.querySelectorAll('svg').length)), 1);
     }
     const reader = await openReader(page, rows.first());
     const head = page.locator('[data-review-reader] [data-domain-icon]');
