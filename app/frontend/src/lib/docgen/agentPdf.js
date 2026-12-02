@@ -1042,13 +1042,7 @@ export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES,
   const m = modelOf(args);
   const svgs = pagesOf(m).map((p) => p.svg);
   const { pdfFromImages, pdfFromVectorPages } = await import('./pdfDoc.js');
-  const images = [];
-  for (const svg of svgs) images.push(await rasterPage(rasterize, svg, PDF_RASTER.scale, PDF_RASTER));
-  const links = [];
-  for (const svg of svgs) links.push(layout && svg.includes('<a href=') ? (await layout(svg)).links : []);
-  const raster = await pdfFromImages(images, PDF_RASTER.scale, svgs.map(pageTextLines), links);
-  if (raster.length <= maxBytes) return raster;
-  let vector = null;
+  let vector = null; let raster = null;
   if (layout && !m.rtl) {
     const pages = [];
     const imageScale = Math.max(1, Math.min(VECTOR_IMAGE_SCALE, (VECTOR_IMAGE_SCALE * 300) / svgs.length)); // c25_export: a catalog of 600 use cases is 724 pages of charts, 9.4 MiB at scale 2; past 300 pages the charts shrink
@@ -1060,6 +1054,14 @@ export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES,
     }
     vector = (await pdfFromVectorPages(pages)).bytes;
     if (vector.length <= maxBytes) return vector;
+  } else {
+    // REQ-666: the raster PDF is only for a right-to-left language or no layout (outside a browser).
+    const images = [];
+    for (const svg of svgs) images.push(await rasterPage(rasterize, svg, PDF_RASTER.scale, PDF_RASTER));
+    const links = [];
+    for (const svg of svgs) links.push(layout && svg.includes('<a href=') ? (await layout(svg)).links : []);
+    raster = await pdfFromImages(images, PDF_RASTER.scale, svgs.map(pageTextLines), links);
+    if (raster.length <= maxBytes) return raster;
   }
   const n = (args.useCases || []).length;
   const mb = (b) => (b / (1024 * 1024)).toFixed(1);
