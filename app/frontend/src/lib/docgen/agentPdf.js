@@ -668,7 +668,7 @@ function cardPage(v, m, b) {
   const projH = proj.length || facs.length ? 30 + Math.max(F.heading * 1.2, proj.length ? F.heading * 1.2 + 4 + (F.label * 1.5 + 8) + proj.length * (F.small * 1.5 + 9) : 0, facH) : 0;
   const projHtml = proj.length || facs.length ? `<div class="pcard">${proj.length ? `<div class="pj"><h4>${esc(T('value_projection'))}</h4><table class="proj"><thead><tr><th>${esc(T('value_year'))}</th><th>${esc(T('value_low'))}</th><th>${esc(T('value_likely'))}</th><th>${esc(T('value_high'))}</th></tr></thead><tbody>`
     + `${proj.map((y) => `<tr><td>${esc(T('value_year_n', { n: y.year }))}</td><td dir="ltr">${b.html(y.low)}</td><td class="lk" dir="ltr">${b.html(y.likely)}</td><td dir="ltr">${b.html(y.high)}</td></tr>`).join('')}</tbody></table></div>` : ''}${facs.length ? `<div class="how"><h5>${esc(T('value_how'))}</h5>${facs.map((f) => `<div class="hf"><b${b.dir(f.name)}>${b.text(f.name)}</b> <span class="sh">${esc(f.share)}%</span>${f.formula ? `<div${b.dir(f.formula)}>${b.text(f.formula)}</div>` : ''}</div>`).join('')}</div>` : ''}</div>` : '';
-  const charts = { html: `<div class="ucharts">${chartTypesFor(v).slice(0, 2).map((t) => ucChartSvg(t, v, { w: chartW, h: 150 })).join('')}</div>`, h: 164 };
+  const charts = { html: `<div class="ucharts">${chartTypesFor(v).slice(0, 2).map((t) => ucChartSvg(t, v, { w: chartW, h: 150 }).replace(/ data-uc="[^"]*"/, '')).join('')}</div>`, h: 164 };
   const stacked = (l, r) => l.length > 0 && r.length > 0 && r.every((x) => !x.fact); // (+10: the stacked gap in the CSS) a continuation page: the Value block sits under the story at the left edge (CSS .cols:has)
   const segH = (seg) => (seg.render ? seg.pad + (seg.extra ? seg.extra(seg.right) : 0) + (seg === cols && stacked(seg.left, seg.right) ? (a, c) => a + c + 10 : Math.max)(seg.left.reduce((a, x) => a + x.h, 0), seg.right.reduce((a, x) => a + x.h, 0)) : seg.h);
   const segs = [top, charts, cols, ...(val ? [val] : []), { html: projHtml, h: projH }, foot];
@@ -804,7 +804,7 @@ function sections(m) {
   for (const d of m.domains) {
     out.push(...openerPage(d, m, b));
     // REQ-593g: one page per use case, its id in the kicker.
-    flow(out, 'cards', { blocks: d.useCases.flatMap((v) => [cardPage(v, m, b)].flat()), extra: { domain: d.index } });
+    for (const v of d.useCases) flow(out, 'cards', { blocks: [cardPage(v, m, b)].flat(), extra: { domain: d.index } });
   }
   valuePages(out, m, b);
   // Index
@@ -910,16 +910,17 @@ function openerPage(d, m, b) {
   const chunks = []; for (let i = 0; i < list.length; i += perPage) chunks.push(list.slice(i, i + perPage));
   const nextPer = Math.max(1, Math.floor((ROOM - 70) / DC_MIN));
   if (chunks.length > 1) { const rest = list.slice(perPage); chunks.length = 1; for (let i = 0; i < rest.length; i += nextPer) chunks.push(rest.slice(i, i + nextPer)); }
-  const first = { kind: 'domain', domain: d.index, section: d.index === 1 ? 'domains' : '', noHeader: true, room: ROOM, used: ROOM, parts: [
+  // REQ-668: exactly two pages per domain: the separator (number and name) and a one-page summary; the use cases follow one page each.
+  const sep = { kind: 'domain', domain: d.index, section: d.index === 1 ? 'domains' : '', noHeader: true, room: ROOM, used: ROOM, parts: [
     `<section class="opener"${d.index === 1 ? ' id="sec-domains"' : ''}><div class="band">${artSvg('rings')}<div class="in">${wordmark('light')}<div class="num">${number}</div>`
-    + `<div class="eyebrow">${esc(label)} ${number}</div><h2 id="domain-${d.index}">${b.html(d.name)}</h2>${subtitle ? `<div class="sub">${b.html(subtitle)}</div>` : ''}</div></div>`
+    + `<div class="eyebrow">${esc(label)} ${number}</div><h2 id="domain-${d.index}">${b.html(d.name)}</h2>${subtitle ? `<div class="sub">${b.html(subtitle)}</div>` : ''}</div></div></section>`] };
+  const sum = { kind: 'domain', domain: d.index, room: ROOM, used: ROOM, parts: [
+    `<section class="opener cont"><div class="eyebrow">${esc(label)} ${number}</div><h2 class="title">${b.html(d.name)}</h2><div class="rule"></div>`
     + `<div class="body"><table class="stats big domstats"><tr>${cells}</tr></table>`
     + `<div class="orow"><div class="overview txt"><h4>${esc(T('doc_domain_overview'))}</h4>${d.overview.map((p, i) => `<p class="${i ? '' : 'first'}"${b.dir(p)}>${b.text(p)}</p>`).join('')}</div>`
     + `${chips ? `<div class="cov"><h4>${esc(T('doc_what_it_covers'))}</h4><div class="chips">${chips}</div></div>` : ''}</div>`
     + `<h4 class="dch">${esc(T('doc_top_opportunities'))}</h4><div class="dcs">${chunks[0].map(dcard).join('')}</div>${vblock}</div></section>`] };
-  const more = chunks.slice(1).map((c) => ({ kind: 'domain', domain: d.index, room: ROOM, used: ROOM, parts: [
-    `<section class="opener cont"><div class="eyebrow">${esc(label)} ${number}</div><h2 class="title">${b.html(d.name)}</h2><div class="rule"></div><div class="dcs">${c.map(dcard).join('')}</div></section>`] }));
-  return [first, ...more];
+  return [sep, sum];
 }
 
 // C25: the value page. The total a year, the value per domain, the top use cases by value and the use cases without a value.
