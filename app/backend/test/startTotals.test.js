@@ -161,7 +161,7 @@ test('each Start run row counts its use cases, quality, priority and MVPs, numbe
   assert.equal(quality(unread).n, null, 'an unread quality count is not counted');
   assert.equal(shown(unread).includes('quality bar not counted'), true, 'the missing quality count says so');
   assert.match(unread.why.join(' '), /Quality is not counted: no elite_status column/, 'and says why it is missing');
-  assert.equal(shown(runCounts(overview, portfolio, SESSIONS[0], { running: true }))[0], '8 use cases so far');
+  assert.equal(shown(runCounts(overview, portfolio, SESSIONS[0], { running: true }))[0], '8 use cases so far, before dedup (duplicates may remain)', 'REQ-593 M3: a running count says dedup has not run yet');
   const belowOnly = runCounts({ total: 1, high: 0, meets: 0, below: 1, domains: 1 }, null, SESSIONS[0]).items;
   assert.equal(belowOnly.find((i) => i.key === 'quality_bar').title, '0 of 1 use case meets the quality bar',
     'a use case below the bar is not counted as meeting it');
