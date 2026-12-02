@@ -1,0 +1,1 @@
+import{a2 as e,pm as t}from"./index-CIJJzlsq.js";const r=a=>e({token:a?.token,databricksHost:a?.databricksHost,showcase:a?.showcase||""}),n=(a,s)=>a(`${t.matchResult}?${new URLSearchParams(Object.fromEntries(Object.entries(s).filter(([,c])=>c!=null&&c!=="")))}`,{raise:!1}),i=(a,s)=>a(t.matchDecision,s),m=(a,s)=>a(t.matchAccept,s);export{m as a,r as p,n as r,i as s};
