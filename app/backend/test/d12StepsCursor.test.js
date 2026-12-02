@@ -40,3 +40,9 @@ test('T-591-UI-01 any other query failure is not swallowed by the fallback', asy
   assert.equal(typeof lib.queryStepRows, 'function', 'queryStepRows missing');
   await assert.rejects(() => lib.queryStepRows(async () => { throw new Error('warehouse stopped'); }, '`c`.`s`.`t`', '123', ''), /warehouse stopped/);
 });
+
+test('REQ-619 narrowing with no stored forms filters by stage only (no empty AND ())', () => {
+  const s = stepsStatement('`c`.`s`.`__inspire_step`', '123', '', undefined, { stage: 'Implement Use Cases', forms: [] });
+  assert.equal(s.sql.includes('()'), false);
+  assert.match(s.sql, /stage_name = :stage/);
+});

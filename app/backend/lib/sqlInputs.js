@@ -29,7 +29,8 @@ function stepsStatement(table, sessionId, since, columns = STEP_COLUMNS, only = 
   // only: { stage, forms } narrows the read to one stage and to the rows that name the use case (any stored form of its id), so a session of
   // hundreds of use cases never sends every other use case's steps (REQ-619).
   const narrow = only ? [{ name: 'stage', value: only.stage, type: 'STRING' }, ...only.forms.map((f, i) => ({ name: `f${i}`, value: `%${String(f).replace(/[\\%_]/g, '\\$&')}%`, type: 'STRING' }))] : [];
-  const where = only ? ` AND stage_name = :stage AND (${only.forms.map((_, i) => `result_json LIKE :f${i} OR step_name LIKE :f${i} OR sub_step_name LIKE :f${i}`).join(' OR ')})` : '';
+  const byForm = only && only.forms.length ? ` AND (${only.forms.map((_, i) => `result_json LIKE :f${i} OR step_name LIKE :f${i} OR sub_step_name LIKE :f${i}`).join(' OR ')})` : '';
+  const where = only ? ` AND stage_name = :stage${byForm}` : '';
   if (sessionId && since) {
     return {
       sql: `SELECT ${columns} FROM ${table} WHERE session_id = ${sessionId} AND last_updated > CAST(:since AS TIMESTAMP) - INTERVAL 5 SECONDS${where} ORDER BY last_updated, step_id`,
