@@ -10,7 +10,7 @@ import { SkeletonCard } from '../components/SkeletonLoader';
 import LatestRunBadge from '../components/LatestRunBadge';
 import PortfolioCards, { usePortfolio } from '../components/PortfolioCards';
 import { AllRunsValuePanel } from '../components/ValueTotalsPanel';
-import { OverallBand, RunBoxes, RunColumnHeads, RunSort, runAmount } from '../components/RunMetrics';
+import { OverallBand, RunBoxes, RunSort, runAmount } from '../components/RunMetrics';
 import { valueQuery } from '../lib/valueLedger';
 import ValueDisclaimer from '../components/ValueDisclaimer';
 import { anyRunValue } from '../lib/valueFooter';
@@ -348,7 +348,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
       <div className="min-h-[calc(100vh-64px)] flex items-start justify-center pt-12 pb-16 px-6">
         <div data-runs-loading="" className="mx-auto w-full max-w-[1440px] space-y-6">
           <BusyNote className="flex justify-center text-sm text-text-secondary" text="Loading your runs" />
-          <PageHeader icon={Rocket} title="Welcome back" subtitle="Pick up where you left off or start a new run." />
+          <PageHeader icon={Rocket} title="Welcome back" subtitle="Open a run or start a new one." />
           <div className="skeleton w-full h-20 rounded-2xl" />
           <div className="space-y-2">
             {[1, 2, 3, 4].map(i => <SkeletonCard key={i} />)}
@@ -415,7 +415,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
 
         {/* ── Header ── */}
         <div className="space-y-3">
-          <PageHeader icon={Rocket} title="Welcome back" subtitle="Pick up where you left off or start a new run."
+          <PageHeader icon={Rocket} title="Welcome back" subtitle="Open a run or start a new one."
             actions={<div className="flex items-center gap-2">
               <Button variant="secondary" size="sm" onClick={() => onViewResults(null)}>View all runs</Button>
               {allTotals?.all && <Button variant="secondary" size="sm" onClick={() => setShowValue(true)}>Value across all runs</Button>}
@@ -473,7 +473,6 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
           )}
 
           <div className="space-y-2">
-            {listed.length > 0 && <RunColumnHeads />}
             {demo && !query.trim() && !runFilter && <DemoRow demo={demo} onDemo={onDemo} />}
             {listed.map((session) => {
               const status = sessionStatus(session, loadedAt);

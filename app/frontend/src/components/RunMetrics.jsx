@@ -3,8 +3,9 @@ import { Clock, CircleDollarSign } from 'lucide-react';
 import StatBox from './StatBox';
 import { ConsultantHours } from './ConsultantHours';
 import { moneyText } from './ValueBox';
-import { unifiedTotal } from './ValueTotalsPanel';
+import { unifiedTotal, RunValueKinds } from './ValueTotalsPanel';
 import { consultantSaved, consultantPrefs } from '../lib/consultantSaved';
+import Badge from './ui/Badge';
 import { plural } from '../lib/plural';
 
 // REQ-630/631/633: the three metric boxes of a run (score blue, value red, saved green) in fixed columns, the overall band above the list,
@@ -20,26 +21,28 @@ export const runAmount = (value) => {
 };
 const money = (a) => (a ? moneyText(a.currency, a.amount) : null);
 
-export function RunColumnHeads() {
-  return (
-    <div data-run-heads="" aria-hidden="true" className={`${RUN_COLS} w-[42rem] shrink-0 ms-auto pe-5 text-caption font-semibold uppercase tracking-wide text-text-tertiary`}>
-      <span>Average score</span><span>Total value</span><span>Discovery cost saved</span>
-    </div>
-  );
-}
-
 export function RunBoxes({ status, score, value, valueKnown, uses, mvps }) {
   const waiting = WAITING[status];
   const amount = waiting ? null : runAmount(value);
   const got = consultantSaved({ use_cases: uses, mvps }, consultantPrefs().overrides);
   const none = (why) => ({ value: null, context: why });
+  const calculated = Number(value?.n_calculated) > 0 && !(Number(value?.n_estimated) > 0);
+  const counts = [Number(value?.n_calculated) > 0 && `${value.n_calculated} calculated`, Number(value?.n_estimated) > 0 && `${value.n_estimated} ${Number(value.n_estimated) === 1 ? 'estimate' : 'estimates'}`].filter(Boolean).join(' + ') || '0 estimates';
   const scoreBox = waiting ? none(waiting) : score == null ? none('not scored') : { value: score.toFixed(1), context: 'average Inspire score' };
-  const valueBox = waiting ? none(waiting) : !valueKnown ? none('loading') : amount ? { value: money(amount), context: Number(value?.n_calculated) > 0 && !(Number(value?.n_estimated) > 0) ? 'calculated' : 'provisional' } : none('not calculated yet');
+  const valueBox = waiting ? none(waiting) : !valueKnown ? none('loading') : amount ? { value: money(amount), context: (
+    <>
+    <span title={`${calculated ? 'calculated' : 'provisional'} (${counts})`} className="flex flex-wrap items-center gap-x-1.5">
+      <span data-run-dot="" aria-hidden="true" className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: calculated ? 'var(--color-success-fg)' : 'var(--color-warning-fg)' }} />
+      <span data-run-phrase="" className="whitespace-nowrap">{calculated ? 'calculated' : 'provisional'}</span>
+      <span data-run-phrase="" className="whitespace-nowrap">{`· ${counts}`}</span>
+    </span>
+    <RunValueKinds value={value} className="mt-0.5" />
+    </>) } : none(<Badge data-run-value-state="not-calculated">not calculated yet</Badge>);
   const savedBox = waiting ? none(waiting) : !consultantPrefs().enabled || !got.amount ? none('not counted') : { value: moneyText(got.currency, got.amount), context: `${got.hours} consultant hours` };
   return (
-    <div data-run-boxes="" className={`${RUN_COLS} w-[42rem] shrink-0`}>
-      <StatBox metric="score" label="Average score" {...scoreBox} />
-      <StatBox metric="value" label="Total value" {...valueBox} />
+    <div data-run-boxes="" data-run-value="" className={`${RUN_COLS} w-[42rem] shrink-0`}>
+      <StatBox metric="score" label="Average score" hooks={{ 'data-score-box': '' }} {...scoreBox} />
+      <StatBox metric="value" label="Total value" hooks={{ ...(amount && !waiting ? { 'data-run-value-box': '' } : {}) }} figureHooks={amount && !waiting ? { 'data-run-value-total': '', 'data-run-value-state': calculated ? 'calculated' : 'estimated' } : {}} {...valueBox} />
       <StatBox metric="saved" label="Discovery cost saved" {...savedBox} />
     </div>
   );
@@ -64,11 +67,11 @@ export function OverallBand({ runs, valueKnown }) {
   return (
     <div data-overall="" className="space-y-3">
       <div className={`${RUN_COLS} !gap-4`}>
-        <StatBox metric="score" size="lg" label="Overall average score" value={score == null ? null : score.toFixed(1)} context={score == null ? 'no scored use case yet' : across} />
+        <StatBox metric="score" size="lg" label="Overall score" value={score == null ? null : score.toFixed(1)} context={score == null ? 'none scored' : across} />
         <StatBox metric="value" size="lg" label="Overall value" value={money(total)}
-          context={!valueKnown ? 'loading' : `3-year value of ${plural(withValue.length, 'run')} with value · ${runs.length - withValue.length} not calculated`} />
-        <StatBox metric="saved" size="lg" label="Overall discovery cost saved" value={got.amount ? moneyText(got.currency, got.amount) : null}
-          context={<>{`${got.hours} consultant hours × ${moneyText(got.currency, got.rate_per_hour)}/h`} <button type="button" data-overall-change="" className="underline" onClick={() => setEditing((on) => !on)}>Change</button></>} />
+          context={!valueKnown ? 'loading' : <span title={`3-year value of ${plural(withValue.length, 'run')} with value`}>{`${runs.length - withValue.length} not calculated`}</span>} />
+        <StatBox metric="saved" size="lg" label="Overall saved" value={got.amount ? moneyText(got.currency, got.amount) : null}
+          context={<>{`${got.hours} h × ${moneyText(got.currency, got.rate_per_hour)}/h`} <button type="button" data-overall-change="" className="underline" onClick={() => setEditing((on) => !on)}>Change</button></>} />
       </div>
       {editing && <div className="rounded-lg border border-border bg-surface p-3"><ConsultantHours counts={counts} onDraft={setDraft} /></div>}
     </div>
