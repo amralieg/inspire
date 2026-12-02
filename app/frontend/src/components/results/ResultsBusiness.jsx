@@ -1,6 +1,6 @@
-import { AlertCircle, Boxes, Building2, CheckCircle2, ChevronRight, FileText, Layers, LayoutGrid, Loader2, ShieldAlert, Sparkles, Star, Target, Wrench } from 'lucide-react';
+import { AlertCircle, Boxes, Building2, CheckCircle2, ChevronRight, FileText, Layers, LayoutGrid, Loader2, ShieldAlert, Star, Target, Wrench } from 'lucide-react';
 import { DataAccessBadge, InsightsGrid } from '../../components/ResultsInsights';
-import GlassCard from '../../components/GlassCard';
+import StatBox from '../../components/StatBox';
 import { RunValuePanel } from '../../components/ValueTotalsPanel';
 import { displayCleanText, nameOfUseCase, trackingIdOf } from '../../lib/useCaseFields';
 import { mvpCounts } from '../../lib/implementWizard';
@@ -49,22 +49,6 @@ function MvpTiles({ counts, active, onPick }) {
         </button>
       ))}
     </div>
-  );
-}
-
-function StatCard({ label, value, icon: Icon, renderValue }) {
-  return (
-    <GlassCard tilt className="p-4" data-stat={label}>
-      <div className="flex items-center gap-2 mb-1.5">
-        <div className="flex h-5 w-5 items-center justify-center rounded-md bg-db-red/10 ring-1 ring-inset ring-db-red/15">
-          <Icon size={14} className="text-db-red-fg" />
-        </div>
-        <span className="text-caption font-semibold uppercase tracking-[0.18em] text-text-tertiary">{label}</span>
-      </div>
-      <div data-stat-value="" className="text-2xl font-bold text-text-primary tabular-nums tracking-tight">
-        {renderValue != null ? renderValue : Number(value) || 0}
-      </div>
-    </GlassCard>
   );
 }
 
@@ -127,24 +111,24 @@ export default function ResultsBusiness({
 
             {/* Stats */}
             <section aria-label="Figures of this run" className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-              <StatCard label="Use Cases" value={allUseCases.length} icon={FileText} />
-              <StatCard label="Domains" value={domains.length} icon={Building2} />
-              <StatCard label="Subdomains" value={uniqueSubdomainCount} icon={LayoutGrid} />
-              <StatCard label="Best of Best" value={starredCount} icon={Star} />
-              <StatCard
+              <StatBox label="Use Cases" value={allUseCases.length} icon={FileText} />
+              <StatBox label="Domains" value={domains.length} icon={Building2} />
+              <StatBox label="Subdomains" value={uniqueSubdomainCount} icon={LayoutGrid} />
+              <StatBox label="Best of Best" value={starredCount} icon={Star} />
+              <StatBox
                 label="High Priority"
                 value={highPriorityCount}
                 icon={Target}
                 renderValue={noneMeetsBar ? 'n/a' : undefined}
               />
-              <StatCard label="Techniques" value={techniqueCount} icon={Wrench} />
-              <StatCard
+              <StatBox label="Techniques" value={techniqueCount} icon={Wrench} />
+              <StatBox
                 label="Avg Inspire score"
                 value={0}
-                icon={Sparkles}
+                metric="score"
                 renderValue={avgInspireScore != null ? avgInspireScore.toFixed(1) : 'n/a'}
               />
-              <StatCard
+              <StatBox
                 label="Live assets"
                 value={selectedFigures?.live_assets ?? 0}
                 icon={Boxes}
