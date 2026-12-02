@@ -15,7 +15,7 @@ export default function ProjectionChart({ projection, economics, currency, showP
     <section {...(embedded ? {} : { 'data-projection-chart': '' })} aria-label="Value over 3 years" className="min-w-0 space-y-1 rounded-lg border border-border px-3 py-1.5">
       <div className="grid grid-cols-3 gap-2">
         {rows.map((r, i) => (
-          <div key={r.year} {...(embedded ? {} : { 'data-projection-bar': r.year, 'data-projection-year': r.year })} className="min-w-0 text-[12px]">
+          <div key={r.year} {...(embedded ? {} : { 'data-projection-bar': r.year, 'data-projection-year': r.year })} className="min-w-0 text-sm">
             <p className="font-semibold text-text-secondary">{`Y${r.year}`}</p>
             <div className="relative h-8 rounded-sm bg-bg-subtle">
               <span className="absolute inset-x-1 bottom-0 bg-ok transition-[height,width] duration-300" style={{ height: pct(r.gross) }} />
@@ -33,7 +33,7 @@ export default function ProjectionChart({ projection, economics, currency, showP
         ))}
       </div>
       {showPayback && payback !== undefined && (
-        <p data-payback="" data-rag={ragOf('payback', payback)} className="flex items-center gap-1.5 text-[13px] font-semibold text-text-primary">
+        <p data-payback="" data-rag={ragOf('payback', payback)} className="flex items-center gap-1.5 text-sm font-semibold text-text-primary">
           <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${DOT[ragOf('payback', payback)]}`} />Payback {paybackText(payback)}
         </p>
       )}

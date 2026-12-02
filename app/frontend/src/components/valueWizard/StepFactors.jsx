@@ -29,33 +29,33 @@ export default function StepFactors({ plan, answers, yearly, onFactor, status, e
     <div data-wizard-page="factors" className="space-y-2">
       <div>
         <h3 className="text-sm font-bold text-text-primary">Market and customer factors</h3>
-        <p className="text-[12px] text-text-secondary">Outside signals can lift or lower the revenue this use case wins. Include the ones you believe in and move the slider to your own view. Costs and risks are not changed.</p>
+        <p className="text-sm text-text-secondary">Outside signals can lift or lower the revenue this use case wins. Include the ones you believe in and move the slider to your own view. Costs and risks are not changed.</p>
       </div>
-      {status === 'error' && <PlainMessage text={error} role="alert" dir="auto" className="rounded-md border border-error/30 bg-error-bg px-3 py-1.5 text-[12px] text-error-fg" />}
+      {status === 'error' && <PlainMessage text={error} role="alert" dir="auto" className="rounded-md border border-error/30 bg-error-bg px-3 py-1.5 text-sm text-error-fg" />}
       <div className="grid grid-cols-2 gap-2">
         {factors.map((f, k) => {
           const mine = answers.economic_factors?.[f.id] || { on: false, pct: Number(f.likely_pct) };
           const pct = Number(mine.pct);
           return (
             <section key={f.id} data-factor={f.id} aria-label={f.label} className={`space-y-1.5 rounded-lg border px-3 py-2 ${mine.on ? 'border-primary-solid ring-1 ring-primary-solid' : 'border-border'}`}>
-              <label className="flex items-center gap-2 text-[13px] font-semibold text-text-primary">
+              <label className="flex items-center gap-2 text-sm font-semibold text-text-primary">
                 <input type="checkbox" aria-label={`Include ${f.label}`} checked={Boolean(mine.on)} onChange={() => onFactor(f.id, { on: !mine.on })} />
                 <span className="min-w-0 flex-1">{f.label}</span>
                 <span data-factor-pct="" className="tabular-nums">{signed(pct)}</span>
               </label>
-              {f.why && <p className="text-[12px] text-text-secondary">{f.why}</p>}
+              {f.why && <p className="text-sm text-text-secondary">{f.why}</p>}
               <input type="range" aria-label={`${f.label} slider`} min={Number(f.min_pct)} max={Number(f.max_pct)} step={1} value={pct}
                 onChange={(e) => onFactor(f.id, { pct: Number(e.target.value) })} className="m-0 w-full accent-primary-solid" />
-              <div className="flex justify-between text-caption text-text-secondary"><span>{signed(Number(f.min_pct))}</span><span>{signed(Number(f.max_pct))}</span></div>
+              <div className="flex justify-between text-sm text-text-secondary"><span>{signed(Number(f.min_pct))}</span><span>{signed(Number(f.max_pct))}</span></div>
               <EffectBar pct={pct} f={f} on={Boolean(mine.on)} />
-              <p data-factor-amount="" className="text-[12px] tabular-nums text-text-secondary">
+              <p data-factor-amount="" className="text-sm tabular-nums text-text-secondary">
                 {mine.on ? (effects[k] ? `${effects[k].amount >= 0 ? '+' : ''}${moneyText(unit, effects[k].amount)} per year` : stale ? 'Not set' : '...') : 'Not included'}
               </p>
             </section>
           );
         })}
       </div>
-      <div data-factors-total="" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-bg-subtle px-3 py-2 text-[13px] text-text-primary">
+      <div data-factors-total="" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-bg-subtle px-3 py-2 text-sm text-text-primary">
         <span>Total effect of the factors: <b className="tabular-nums">{stale ? 'Not set' : `${sum >= 0 ? '+' : ''}${moneyText(unit, sum) || '...'}`} per year</b></span>
         <span>Running total: <b data-run-total="" className="tabular-nums">{stale ? 'Not set' : totalText(yearly) || '...'} per year</b></span>
       </div>

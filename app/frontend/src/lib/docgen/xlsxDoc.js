@@ -1,6 +1,6 @@
 // FX-113 (REQ-503), REQ-622, REQ-623: the Excel: Summary, Use cases, By domain and Data used. The universal entry works in Node (tests) and in the browser (Vite).
 import JSZip from 'jszip';
-import { EXCEL_COLUMNS } from './docOptions.js';
+import { EXCEL_COLUMNS, DEFAULT_EXCEL_COLUMNS } from './docOptions.js';
 import { buildDocModel } from './docModel.js';
 import { BRAND_NAME, novaPng, runUrl, useCaseUrl as caseLink } from '../brand.js';
 import { METRIC_HEX } from '../metricStyle.js';
@@ -146,17 +146,8 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
   return zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', compression: 'DEFLATE' });
 }
 
-// REQ-610 E: every key of the use case objects as a column: nested keys joined with '.', arrays of scalars one per line, arrays of objects as JSON.
-const flat = (v, key, out) => {
-  if (v == null) out[key] = '';
-  else if (Array.isArray(v)) out[key] = v.some((x) => x && typeof x === 'object') ? JSON.stringify(v) : v.join('\n');
-  else if (typeof v === 'object') Object.entries(v).forEach(([k, x]) => flat(x, `${key}.${k}`, out));
-  else out[key] = String(v);
-};
-// The EXCEL_COLUMNS first, then every other key (first seen first); rows keep the order of `useCases`.
+// REQ-656: the one-click workbook holds the 19 default columns (no raw-key dump).
 export function buildUseCasesXlsx(useCases, values, businessName, theme = null) {
   const model = buildDocModel({ businessName, useCases, values, options: { languages: ['English'] } });
-  const rows = (useCases || []).map((uc) => { const out = {}; Object.entries(uc || {}).forEach(([k, v]) => flat(v, k, out)); return out; });
-  const keys = [...new Set(rows.flatMap((r) => Object.keys(r)))];
-  return buildXlsx(model, EXCEL_COLUMNS.map((c) => c.id), theme, useCases, [], keys.map((key) => ({ key, cells: rows.map((r) => r[key] ?? '') })));
+  return buildXlsx(model, DEFAULT_EXCEL_COLUMNS, theme, useCases);
 }

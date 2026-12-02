@@ -149,7 +149,7 @@ test('(e) buildXlsx: named sheet and a column per strategy level from the use ca
   assert.deepEqual(none.data[0], ['ID', 'Use case'], 'no strategy data: no strategy columns');
 });
 
-// GI-2 (REQ-622, REQ-623): the Excel is 4 sheets; the Use cases sheet has a filter on every column, a frozen header and ID, every field as a column, and linked IDs.
+// GI-2 (REQ-622, REQ-623, REQ-656): the Excel is 4 sheets; the Use cases sheet has a filter on every column, a frozen header and ID, 15-20 useful columns by default (REQ-656 supersedes 'every field'), and linked IDs.
 const NOVA = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 const DOMAINS = ['Supply chain', 'Sales', 'Finance', 'Operations', 'People', 'Risk', 'Service'];
 const BIG = Array.from({ length: 600 }, (_, i) => ({
@@ -165,7 +165,7 @@ const sheetsOf = async (blob) => {
   const xml = Object.fromEntries(await Promise.all(names.map(async (n, i) => [n, await zip.file(`xl/worksheets/sheet${i + 1}.xml`).async('string')])));
   return { zip, names, xml, strings: (await zip.file('xl/sharedStrings.xml')?.async('string')) || '' };
 };
-test('GI-2 the workbook: 4 sheets, filter and frozen header and ID, every field a column, linked IDs, Summary with mark and run link', async () => {
+test('GI-2 the workbook: 4 sheets, filter and frozen header and ID, 15-20 columns by default, linked IDs, Summary with mark and run link', async () => {
   const model = { ...buildDocModel({ businessName: 'Acme', useCases: BIG, values: BIG_VALUES, options: defaultDocOptions('English') }), appUrl: 'https://x.app', sessionId: '42', nova: { bytes: NOVA } };
   const blob = await buildXlsx(model, defaultDocOptions('English').columns, null, BIG);
   const out = process.env.GI_XLSX_OUT;
@@ -179,15 +179,13 @@ test('GI-2 the workbook: 4 sheets, filter and frozen header and ID, every field 
   const book = await readXlsx(Buffer.from(await blob.arrayBuffer()));
   const data = (name) => book.find((s) => s.sheet === name).data;
   const rows = data('Use cases');
-  assert.ok(rows[0].length >= 28, `${rows[0].length} columns`);
-  for (const h of ['Domain', 'Score', 'Value (USD)', 'Sponsor', 'Tables', 'KPIs', 'Open']) assert.ok(rows[0].includes(h), `header ${h}`);
+  assert.ok(rows[0].length >= 15 && rows[0].length <= 20, `REQ-656: 15-20 columns, got ${rows[0].length}`);
+  for (const h of ['Domain', 'Score', 'Value (USD)', 'Sponsor', 'Tables', 'KPIs']) assert.ok(rows[0].includes(h), `header ${h}`);
+  assert.ok(!rows[0].includes('Open'), 'REQ-656: no Open column; the ID cell is the link');
   assert.equal(rows.length, 601);
   const id = model.useCases[0].id;
   const url = `https://x.app/#/review/42/${id}`;
   assert.match(uc, new RegExp(`<c r="A2"[^>]*>\\s*<f>HYPERLINK\\("${url.replace(/[/.#]/g, '\\$&')}"`), 'A2 links the use case');
-  const open = rows[0].indexOf('Open');
-  const col = (n) => (n < 26 ? String.fromCharCode(65 + n) : `A${String.fromCharCode(65 + n - 26)}`);
-  assert.match(uc, new RegExp(`<c r="${col(open)}2"[^>]*>\\s*<f>HYPERLINK\\("${url.replace(/[/.#]/g, '\\$&')}"`), 'the Open cell links the same URL');
   assert.match(uc, /<fill>|<cols>/);
   const sum = xml.Summary;
   assert.ok(`${sum}${strings}`.includes('go/inspire'), 'Summary names go/inspire');

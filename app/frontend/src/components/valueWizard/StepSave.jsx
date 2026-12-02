@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import StepQuestion from './StepQuestion.jsx';
 import ValueCharts from './ValueCharts.jsx';
 import ConfidenceMeter from './ConfidenceMeter.jsx';
 import TermsHeading from '../value/TermsHeading';
@@ -7,20 +7,19 @@ import { VALUE_DISCLAIMER, statusLabel } from '../../lib/valueLabels';
 
 // REQ-544, step 5: the terms, a read-only line per ticked kind with the total, the Accept tick and "Accept and save" (the one PUT). After the
 // save the same page shows the total and its status, and the children (range note, history with undo). Numbers are edited on the earlier steps.
-export default function StepSave({ plan, answers, yearly, calculated, saved = false, busy = false, onAccept, children }) {
-  const [accepted, setAccepted] = useState(false);
-  const [include, setInclude] = useState(answers.story?.include_in_docs !== false);
+export default function StepSave({ plan, answers, yearly, calculated, saved = false, accepted, onAccepted, include, onInclude, children }) {
   const unit = yearly?.total?.unit;
   return (
-    <div data-wizard-page={saved ? 'save' : 'terms'} className="space-y-1.5">
+    <div data-wizard-page={saved ? 'save' : 'terms'} className="flex flex-1 flex-col space-y-1.5">
+      <StepQuestion question="Do you accept these figures as a first estimate?" explainer="These are the numbers from your answers. Accepting keeps them as the value for this use case; you can reopen and change them later." example="accept now, then adjust a number once you have a measured one." />
       <div data-save-total="" className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-bg-subtle px-4 py-1">
-        <div><p className="text-caption font-semibold uppercase tracking-wide text-text-secondary">{yearly?.verb || 'Value'}</p>
+        <div><p className="text-sm font-semibold uppercase tracking-wide text-text-secondary">{yearly?.verb || 'Value'}</p>
           <p className="text-2xl font-extrabold tabular-nums text-text-primary">{totalText(yearly) || '...'}</p></div>
-        <p className="text-[12px] text-text-secondary">Per year<br /><span className={`text-[12px] font-semibold ${calculated ? 'text-ok-fg' : 'text-warning-fg'}`}>{statusLabel(calculated)}</span></p>
+        <p className="text-sm text-text-secondary">Per year<br /><span className={`text-sm font-semibold ${calculated ? 'text-ok-fg' : 'text-warning-fg'}`}>{statusLabel(calculated)}</span></p>
       </div>
       <ValueCharts plan={plan} answers={answers} yearly={yearly} range={plan?.review?.anchor} wide />
-      <div data-accept-summary="" className="rounded-lg border border-border px-3 py-1 text-[12px] leading-[1.15] text-text-primary">
-        <p className="text-[12px] font-semibold">Every kind in this value</p>
+      <div data-accept-summary="" className="rounded-lg border border-border px-3 py-1 text-sm leading-[1.15] text-text-primary">
+        <p className="text-sm font-semibold">Every kind in this value</p>
         <ul className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-x-4 gap-y-0">
           {driversOn(plan, answers).map((d) => {
             const part = partOf(yearly, d.id);
@@ -38,23 +37,21 @@ export default function StepSave({ plan, answers, yearly, calculated, saved = fa
           <p className="font-semibold">{yearly?.verb || 'Value'} per year: {totalText(yearly) || '...'} ({statusLabel(calculated)})</p>
         </div>
       </div>
-      <div data-accept-terms="" className="rounded-lg border-2 border-warning bg-warning-bg px-3 py-1">
+      <div data-accept-terms="" className="flex flex-1 flex-col justify-center rounded-lg border-2 border-warning bg-warning-bg px-3 py-1">
         <TermsHeading />
-        <p data-value-disclaimer="" role="note" className="text-[12px] leading-snug text-text-primary">{VALUE_DISCLAIMER}</p>
-        <label className="flex cursor-pointer items-center gap-2 text-[13px] font-semibold text-text-primary">
-          <input type="checkbox" data-value-accept="" checked={saved || accepted} disabled={saved} onChange={(e) => setAccepted(e.target.checked)} className="h-4 w-4" />
+        <p data-value-disclaimer="" role="note" className="text-sm leading-snug text-text-primary">{VALUE_DISCLAIMER}</p>
+        <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-text-primary">
+          <input type="checkbox" data-value-accept="" checked={saved || accepted} disabled={saved} onChange={(e) => onAccepted(e.target.checked)} className="h-4 w-4" />
           I have read and accept these terms
         </label>
       </div>
       {!saved && (
         <div className="flex flex-wrap items-center gap-3">
-          <label className="flex cursor-pointer items-center gap-2 text-[13px] text-text-primary">
-            <input type="checkbox" checked={include} onChange={(e) => setInclude(e.target.checked)} className="h-4 w-4" />
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-text-primary">
+            <input type="checkbox" checked={include} onChange={(e) => onInclude(e.target.checked)} className="h-4 w-4" />
             Include this story in generated docs
           </label>
-          {!accepted && <p id="story-tick-hint" className="ms-auto text-xs text-text-secondary">Tick accept to proceed</p>}
-          <button type="button" disabled={!accepted || busy} onClick={() => onAccept({ include })} aria-describedby={accepted ? undefined : 'story-tick-hint'}
-            className="ms-auto rounded-lg bg-primary-solid px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-40">Accept and save</button>
+          {!accepted && <p id="story-tick-hint" className="ms-auto text-sm text-text-secondary">Tick accept to proceed</p>}
         </div>
       )}
       {children}

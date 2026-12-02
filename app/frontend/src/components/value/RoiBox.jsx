@@ -13,9 +13,9 @@ export default function RoiBox({ yearly = null, inset = false }) {
   return (
     <div data-roi-box="" title={VALUE_DISCLAIMER} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}
       className={`${inset ? ROW_BOX : BOX} border-border bg-surface text-text-primary`}>
-      <span className="text-caption font-semibold uppercase tracking-wide text-text-secondary">ROI (3 yr)</span>
+      <span className="text-sm font-semibold uppercase tracking-wide text-text-secondary">ROI (3 yr)</span>
       <span data-roi-amount="" className="text-[22px] leading-6 font-extrabold tabular-nums">{`${Math.round(roi * 100).toLocaleString('en-US')}%`}</span>
-      <span className="text-caption text-text-secondary">After cost</span>
+      <span className="text-sm text-text-secondary">After cost</span>
     </div>
   );
 }

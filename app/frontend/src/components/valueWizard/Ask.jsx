@@ -19,7 +19,7 @@ export function Controls({ ask, value, onChange, range, currency, row = false })
     <div className={row ? 'flex flex-wrap items-center justify-end gap-x-2 gap-y-1' : 'flex flex-col items-end gap-1'}>
       {/* REQ-450/451: the number follows the slider on every input, with its unit; the server amount follows after the debounce. */}
       <span data-live-value="" data-unit="" aria-live="off" className="text-sm font-semibold tabular-nums text-text-primary">{`${amountText(value)} ${unitOf(ask, currency)}`}</span>
-      {implausible && <span data-plausibility="" role="note" className="max-w-[14rem] text-end text-caption text-warning-fg">{`${amountText(value)}% is far above what is usual. Check it before you rely on it.`}</span>}
+      {implausible && <span data-plausibility="" role="note" className="max-w-[14rem] text-end text-sm text-warning-fg">{`${amountText(value)}% is far above what is usual. Check it before you rely on it.`}</span>}
       <input type="range" aria-label={`${ask.label} slider`} min={r.min} max={r.max} step={r.step} value={Number(value) || 0}
         onChange={(e) => type(e.target.value)} className={`${WIDTH} m-0 accent-primary-solid`} />
       <input type="number" aria-label={ask.label} min={0} step="any" value={draft} aria-invalid={bad} onChange={(e) => type(e.target.value)}
@@ -34,8 +34,8 @@ export default function Ask({ ask, value, onChange, dataValue, currency, compact
   return (
     <div data-ask={ask.id} className={`grid items-center gap-x-3 gap-y-0.5 rounded-lg border border-border ${compact ? 'grid-cols-[1fr_auto] px-2.5 py-1.5' : 'grid-cols-[1fr_auto] px-3 py-2'}`}>
       <div className="min-w-0">
-        <p className="text-[13px] font-semibold text-text-primary">{ask.label}</p>
-        <p className="text-[12px] text-text-secondary">{fromData ? `${ask.help ? `${ask.help} ` : ''}Read from your data.` : ask.why || ask.help}</p>
+        <p className="text-sm font-semibold text-text-primary">{ask.label}</p>
+        <p className="text-sm text-text-secondary">{fromData ? `${ask.help ? `${ask.help} ` : ''}Read from your data.` : ask.why || ask.help}</p>
       </div>
       {fromData ? (
         <span data-from-data="" className="rounded-md border border-ok/30 bg-ok-bg px-2 py-1 text-sm font-semibold tabular-nums text-ok-fg">{figureText(ask.kind, dataValue, currency) || '...'}{ask.kind === 'money' ? '' : ` ${unitOf(ask, currency)}`}</span>

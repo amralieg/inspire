@@ -9,11 +9,11 @@ export default function FormulaDiagram({ driver, inputs, part, currency, amount 
       {parts.map((p, k) => (
         <span key={k} className="contents">
           {k > 0 && <span data-diagram-op="" className="text-base font-bold text-text-secondary">×</span>}
-          <span data-diagram-input={k} title={p} className="min-w-0 line-clamp-1 break-words rounded-md border border-border bg-bg px-2 py-1 text-[12px] font-semibold tabular-nums text-text-primary">{p}</span>
+          <span data-diagram-input={k} title={p} className="min-w-0 line-clamp-1 break-words rounded-md border border-border bg-bg px-2 py-1 text-sm font-semibold tabular-nums text-text-primary">{p}</span>
         </span>
       ))}
       <span data-diagram-op="" className="text-base font-bold text-text-secondary">=</span>
-      <span data-diagram-result="" className="shrink-0 rounded-md border border-primary-solid bg-bg-subtle px-2.5 py-1 text-[12px] font-extrabold tabular-nums text-text-primary">{amount}</span>
+      <span data-diagram-result="" className="shrink-0 rounded-md border border-primary-solid bg-bg-subtle px-2.5 py-1 text-sm font-extrabold tabular-nums text-text-primary">{amount}</span>
     </div>
   );
 }

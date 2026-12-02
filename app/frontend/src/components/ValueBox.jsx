@@ -127,8 +127,8 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
       <span data-value-period="" className={`text-caption ${sub}`}>Per year</span>
       {!readOnly && onEdit && m.state !== 'measured' && (
         <button type="button" data-value-edit="" aria-label="Edit value" title="Edit value" onClick={(e) => { e.stopPropagation(); onEdit(); }}
-          className={`absolute ${inset ? 'end-0.5 top-0.5 h-[16px] w-[16px]' : '-end-2.5 -top-2.5 h-[26px] w-[26px]'} flex items-center justify-center rounded-full border border-border bg-surface text-text-secondary shadow hover:border-primary-solid hover:text-db-red-fg`}>
-          <Pencil size={inset ? 9 : 13} />
+          className={`absolute ${inset ? 'end-0.5 top-0.5' : '-end-2.5 -top-2.5'} flex min-h-[28px] items-center gap-1 rounded-full border border-text-primary bg-surface px-2 text-sm font-semibold text-text-primary shadow hover:border-primary-solid hover:text-db-red-fg`}>
+          <Pencil size={13} />Edit
         </button>
       )}
       <span data-value-tag="" className={`${inset ? 'absolute bottom-1' : 'mt-1'} rounded-full border px-2 py-px text-caption font-bold tracking-wide ${tagCls}`}>{tag}</span>
