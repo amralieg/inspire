@@ -115,7 +115,7 @@ import { ValueBulkBar } from '../components/ValueBulkBar';
 import GenerateDocsPanel, { DocsRunProgress } from '../components/GenerateDocsPanel';
 import { useDocsRun } from '../lib/docsRun.jsx';
 import { useAutoValue, useValueBulkRun } from '../lib/valueBulkRun';
-import { isCalculated } from '../lib/valueBulk';
+import { failedReasons, isCalculated } from '../lib/valueBulk';
 import { tableOfUseCase, useCalculatedValues } from '../lib/calculatedValue';
 import { kindFilterLabel, kindFilterOptions, matchesKindFilter } from '../lib/useCaseKind';
 import { MVP_FILTERS, START_MVP_LABEL, implementState, mvpFilterMatches, notebookRunEnded, notebookStatus, versionActive } from '../lib/implementWizard';
@@ -700,6 +700,7 @@ export default function ResultsPage({
     if (any) setValueTick((n) => n + 1);
   }, [bulkHere, calculated.absorb]); // eslint-disable-line react-hooks/exhaustive-deps
   // REQ-464: the use cases of the run that are being worked on now; their value boxes glow.
+  const bulkWhy = useMemo(() => failedReasons(bulkHere?.rows || []), [bulkHere]);
   const bulkWorking = useMemo(() => new Set((bulkHere?.rows || []).filter((r) => r.state === 'working').map((r) => r.id)), [bulkHere]);
   useAutoValue({ useCases: builtUseCases, calculated, apiPostJson, apiPutJson, showcase, inspireDb, warehouseId, sessionId: selectedSessionId });
   const scrollToCard = useCallback((id) => {
@@ -1298,6 +1299,7 @@ export default function ResultsPage({
       valueReview: calculated.byId[tid]?.answers?.plan?.review || null,
       canCalculate: Boolean(runValueUrl && tid && !showcase),
       calculating: Boolean(tid && bulkWorking.has(tid)),
+      valueWhy: (tid && bulkWhy[tid]) || '',
       onCalculate: () => openCalc(uc),
       onEdit: runValueUrl && tid && !showcase ? () => openCalc(uc) : undefined,
       onSetRule: canImplement ? () => startImplement(uc) : undefined,

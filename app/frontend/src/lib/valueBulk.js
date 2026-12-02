@@ -13,6 +13,9 @@ export const autoValueItems = (ucs, saved) => ucs.flatMap((uc) => {
   return id && !saved[id]?.yearly ? [{ id, name: nameOfUseCase(uc), table: tableOfUseCase(uc) }] : [];
 });
 
+// RC11D-A2e-01: the reason of each use case the run could not value, by id (the row shows it beside Calculate value).
+export const failedReasons = (rows) => Object.fromEntries(rows.filter((r) => r.state === 'failed' || r.state === 'skipped').map((r) => [r.id, r.message || r.reason]));
+
 // FX-51 (REQ-448): one use case is usually worth 100K-100M a year. A value outside it, or 0, is never shown or saved as calculated.
 export const VALUE_LOW = 100000;
 export const VALUE_HIGH = 100000000;
