@@ -50,7 +50,7 @@ test('REQ-609 row 2: two cards of equal height, also when a breakdown is open', 
   const page = await open(() => window.showHeader());
   const h = () => page.evaluate(() => ['Business value at stake', 'Discovery effort saved'] /* REQ-611 A: renamed */.map((n) => Math.round(document.querySelector(`[aria-label="${n}"]`).getBoundingClientRect().height)));
   const a = await h(); assert.equal(a[0], a[1]);
-  await page.getByRole('button', { name: /See and edit the hours/ }).click();
+  await page.getByRole('button', { name: 'Why?' }).click();
   const b = await h(); assert.equal(b[0], b[1]); assert.ok(b[0] > a[0]);
   await page.close();
 });
@@ -68,7 +68,7 @@ test('REQ-609 disclaimer: one line in the value card; Why? opens the full text',
 test('REQ-609 edit: hours per use case/MVP/doc and the rate are editable; Save persists; Settings shows the same component and values; Reset restores typical', async () => {
   const page = await open(() => { localStorage.clear(); window.showHeader(); });
   const c = card(page, 'Discovery effort saved');
-  await page.getByRole('button', { name: /See and edit the hours/ }).click();
+  await page.getByRole('button', { name: 'Why?' }).click();
   for (const l of ['Use cases written', 'MVPs built', 'Documents written']) assert.ok(await c.getByText(l, { exact: true }).isVisible(), l);
   await c.getByLabel('Hours for each use cases written').fill('10');
   await c.getByLabel('Hours for each documents written').fill('20');
@@ -86,7 +86,7 @@ test('REQ-609 edit: hours per use case/MVP/doc and the rate are editable; Save p
 
 test('REQ-609 probe: the header has no small targets, no low contrast', async () => {
   const page = await open(() => window.showHeader());
-  await page.getByRole('button', { name: /See and edit the hours/ }).click();
+  await page.getByRole('button', { name: 'Why?' }).click();
   const r = JSON.parse(await page.evaluate(PROBE));
   assert.equal(r.smallTargets.length, 0, JSON.stringify(r.smallTargets)); assert.equal(r.lowContrast.length, 0, JSON.stringify(r.lowContrast));
   assert.equal(r.duplicates.length, 0, JSON.stringify(r.duplicates));

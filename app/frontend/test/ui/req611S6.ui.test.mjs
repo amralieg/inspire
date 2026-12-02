@@ -54,7 +54,7 @@ test('REQ-611 A: the card reads "Discovery effort saved", no user-facing "Consul
   const page = await open(() => window.showHeader(window.sample()));
   assert.equal(await card(page, 'Discovery effort saved').count(), 1);
   assert.doesNotMatch(await page.locator('body').innerText(), /onsultant/);
-  await page.getByRole('button', { name: /See and edit the hours/ }).click();
+  await page.getByRole('button', { name: 'Why?' }).click();
   assert.doesNotMatch(await page.locator('body').innerText(), /onsultant/);
   await page.close();
 });
