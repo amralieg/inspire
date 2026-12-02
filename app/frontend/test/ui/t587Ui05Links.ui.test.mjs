@@ -136,3 +136,35 @@ test('V5: the Links progressbar has aria-valuenow, aria-valuemin and aria-valuem
     for (const a of ['aria-valuenow', 'aria-valuemin', 'aria-valuemax']) assert.notEqual(await bar.getAttribute(a), null, `${a} is set`);
   } finally { await ui.close(); }
 });
+
+// RC11K-K00-01 (1440x900): the Links table fits the dialog; From, To and Found by are all inside the dialog's right edge.
+test('RC11K-K00-01: at 1440x900 the Links table fits the dialog, and Found by is visible without scrolling', async () => {
+  const ui = await open({ tables: TABLES });
+  const { page } = ui;
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const step = page.locator('[data-wiz-step="links"]');
+    await until(async () => (await step.locator('[data-wiz-link]').count()) === 3, 'three links show', 15000);
+    const dialog = await page.locator('[data-start-wizard]').boundingBox();
+    const found = await page.getByRole('table', { name: 'Links kept' }).getByRole('columnheader', { name: 'Found by' }).boundingBox();
+    assert.ok(found, 'the Found by column is rendered');
+    assert.ok(found.x + found.width <= dialog.x + dialog.width, `Found by ends at ${found.x + found.width}, dialog ends at ${dialog.x + dialog.width}`);
+    assert.deepEqual(errors(ui), []);
+  } finally { await ui.close(); }
+});
+
+// RC11K-K00-02: Back on Links leaves the step within 4 s, and the step after Remove does not block it.
+test('RC11K-K00-02: after a Remove, Back leaves Links for Classify within 4 s', async () => {
+  const ui = await open({ tables: TABLES });
+  const { page } = ui;
+  try {
+    const step = page.locator('[data-wiz-step="links"]');
+    await until(async () => (await step.locator('[data-wiz-link]').count()) === 3, 'three links show', 15000);
+    await step.locator('[data-wiz-link]').first().getByRole('button', { name: /Remove/ }).click();
+    await until(async () => (await step.locator('[data-wiz-link]').count()) === 2, 'the removed link leaves the list');
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await until(async () => step.first().isHidden(), 'Back leaves the Links step', 4000);
+    assert.equal(await page.getByText('Classify: what should Inspire leave out?').first().isVisible(), true, 'Back shows Classify');
+    assert.deepEqual(errors(ui), []);
+  } finally { await ui.close(); }
+});
