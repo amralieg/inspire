@@ -6,11 +6,12 @@ body{font:14px/1.5 Inter,-apple-system,'Segoe UI',system-ui,sans-serif;-webkit-f
 :where(td.num,th.num){unicode-bidi:isolate;direction:ltr}
 :where(code,pre,kbd,samp){unicode-bidi:isolate;direction:ltr}
 button,input,select,textarea{font:inherit;color:inherit}
+select{background:var(--card)}
 .i{flex:none;vertical-align:-3px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .stage{container:app/inline-size;position:relative;min-height:100vh;background:var(--bg);color:var(--ink);margin:0 auto;transition:background .2s,color .2s}
 .app{display:flex;flex-direction:column;min-height:inherit}
-.top{position:sticky;top:0;z-index:30;display:flex;flex-wrap:nowrap;align-items:center;gap:10px;padding:10px max(24px,calc((100% - 1320px) / 2 + 24px));background:var(--card);border-bottom:1px solid var(--line);white-space:nowrap}
+.top{position:sticky;top:0;z-index:30;display:flex;flex-wrap:nowrap;align-items:center;gap:10px;padding:10px max(24px,calc((100% - 1440px) / 2 + 24px));background:var(--card);border-bottom:1px solid var(--line);white-space:nowrap}
 .top>*{flex:none}
 .top>.mark{flex:0 2 auto;min-width:96px}
 .fresh-pt{display:none;align-items:flex-start;gap:6px;color:var(--muted);font-size:13px}
