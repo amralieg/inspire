@@ -163,7 +163,7 @@ export function artifactTreeFiles(rootFiles, tree) {
 // business can hold several runs' files. A file in another run's docs folder is not listed; every other file (the agent's outputs) stays.
 export const sessionDocsFolder = (generationPath, sessionId) => `${String(generationPath || '').replace(/\/+$/, '')}/docs_${sessionId}`;
 export const sessionOwnFiles = (files, sessionId) => (Array.isArray(files) ? files : []).filter((f) => {
-  const m = /\/docs_(\d+)\/[^/]+$/.exec(String(f?.path || ''));
+  const m = /\/docs_(\d+)(?:\/[^/]+)?$/.exec(String(f?.path || ''));
   return !m || m[1] === String(sessionId);
 });
 

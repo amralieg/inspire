@@ -22,7 +22,7 @@ export function strategyDocNeeded({ session, useCases, rootFiles, tree }) {
   if (!Array.isArray(rootFiles)) return false;
   const loaded = (dir) => tree?.[dir.path] && !tree[dir.path].loading;
   const folders = [];
-  const walk = (files) => { for (const f of files || []) if (f?.is_directory) { folders.push(f); if (loaded(f)) walk(tree[f.path].files); } };
+  const walk = (files) => { for (const f of sessionOwnFiles(files || [], session?.session_id)) if (f?.is_directory) { folders.push(f); if (loaded(f)) walk(tree[f.path].files); } };
   walk(rootFiles);
   if (!folders.every(loaded)) return false;
   return !hasStrategyDocument(sessionOwnFiles(artifactTreeFiles(rootFiles, tree), session?.session_id));

@@ -186,8 +186,8 @@ export async function generateDocs({ plan, options, useCases, values, businessNa
         m.appUrl = typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}`.replace(/\/+$/, '') : '';
         const agent = { appUrl: m.appUrl, sessionId: m.sessionId, businessName, useCases: useCases.filter((uc) => file.useCaseIds.includes(trackingIdOf(uc))), values, summary, foundations, language, translated, levelNames, logo: ctx.logo, vibe: ctx.vibe, includeInfographic: options.includeInfographic !== false, layout: layoutOf(options, file.kind), theme };
         const bytes = await toBytes(await build(file, m, theme, { ...options, orientation: file.orientation || options.orientation }, agent, { post, where, used }));
-        await post('/api/inspire/docs/save', { ...where, folder, name: file.name, content_base64: toBase64(bytes), use_case_ids: file.useCaseIds });
-        saved.push(`${folder}/${file.name}`);
+        const made = await post('/api/inspire/docs/save', { ...where, folder, name: file.name, content_base64: toBase64(bytes), use_case_ids: file.useCaseIds });
+        saved.push(made?.path || `${folder}/${file.name}`);
         onFile(file.name, 'done');
       } catch (e) {
         onFile(file.name, 'failed', e?.message || 'The file could not be made.');
