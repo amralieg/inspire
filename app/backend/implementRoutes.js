@@ -43,7 +43,7 @@ const {
   clearedText, emptyScopeWarningOf, nextAppName, ownSchemaClashNote, readinessScope, removeTable, skippedAsksText, withoutSkippedAsks,
 } = require('../frontend/src/lib/implementWizard.js');
 const { canonicalDiscoveryType } = require('../frontend/src/lib/discoveryType.js');
-const { runWithRequestDeadline } = require('./lib/sqlStatements');
+const { runWithRequestDeadline, ACCESS_CHECK_DEADLINE_MS } = require('./lib/sqlStatements');
 const { fsApiPath } = require('./lib/workspacePaths');
 const { int64Id, isInt64Id, requireInt64Id, jsonWithInt64Ids } = require('./lib/int64Id');
 const { parseExactJson } = require('./lib/exactJson');
@@ -1420,8 +1420,9 @@ function registerImplementRoutes(app, deps) {
       sendError(res, err);
     }
   }
-  app.get('/api/inspire/implement/preflight', requireToken, preflightOf);
-  app.post('/api/inspire/implement/preflight', requireToken, preflightOf);
+  const preflightWithin = (req, res) => runWithRequestDeadline(() => preflightOf(req, res), ACCESS_CHECK_DEADLINE_MS);
+  app.get('/api/inspire/implement/preflight', requireToken, preflightWithin);
+  app.post('/api/inspire/implement/preflight', requireToken, preflightWithin);
 
   app.get('/api/inspire/implement/destinations', requireToken, async (req, res) => {
     try {

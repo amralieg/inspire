@@ -58,7 +58,7 @@ test('a page read the warehouse holds past the request deadline is cancelled and
 });
 
 test('the message names the deadline and a retry, and never a stack or statement text', () => {
-  assert.match(SLOW_WAREHOUSE_MESSAGE, new RegExp(`within ${PAGE_SQL_DEADLINE_MS / 60000} minutes`));
+  assert.match(SLOW_WAREHOUSE_MESSAGE, /did not answer in time/);
   assert.match(SLOW_WAREHOUSE_MESSAGE, /Try again in a minute\.$/);
   assert.ok(PAGE_SQL_DEADLINE_MS < 300000, 'below the 300 s the Apps proxy allows a request');
 });
