@@ -19,7 +19,7 @@ import { saveBlob } from '../lib/download';
 import { profileFileName, profileFileText } from '../lib/businessProfiles';
 import { buildFilterOf, portfolioCard, runAverageScore, runCounts, runLabel, runFilterText, runSearchHit, runsOfCard, runsNewestFirst, latestRunIds, runBusiness } from '../lib/reviewFigures';
 import { sessionCountsLine, sessionStatus } from '../lib/monitorState';
-import { liveDomainsOf, liveUseCasesOf } from '../lib/liveUseCases';
+import { dedupFinished, liveDomainsOf, liveUseCasesOf } from '../lib/liveUseCases';
 import { compareUseCaseRank, computeHighPriorityCount, nameOfUseCase, qualityBarCountsOf } from '../lib/useCaseFields';
 import { PlainMessage } from '../components/TechnicalDetails';
 import InspireScoreBadge from '../components/InspireScoreBadge';
@@ -297,7 +297,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
   useEffect(() => {
     if (!runningIds || !inspireDatabase || !warehouseId) return;
     runningIds.split(',').forEach((sid) => apiFetch(`/api/inspire/steps?${new URLSearchParams({ inspire_database: inspireDatabase, warehouse_id: warehouseId, session_id: sid })}`)
-      .then((d) => { const ucs = liveUseCasesOf(d?.steps); if (ucs.length) setLive((prev) => ({ ...prev, [sid]: { total: ucs.length, domains: liveDomainsOf(ucs).length } })); }, () => {}));
+      .then((d) => { const ucs = liveUseCasesOf(d?.steps); if (ucs.length) setLive((prev) => ({ ...prev, [sid]: { total: ucs.length, domains: liveDomainsOf(ucs).length, deduped: dedupFinished(d?.steps) } })); }, () => {}));
   }, [runningIds, apiFetch, inspireDatabase, warehouseId]);
 
   const toggleQuickView = (session, isQuickOpen, legacySummary, listOverview, sidStr) => {

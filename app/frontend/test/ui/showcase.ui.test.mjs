@@ -454,7 +454,7 @@ test('the demo replays every view from the bundle with no workspace call, refuse
     await page.keyboard.press('Escape');
     await page.getByRole('dialog', { name: 'Every step' }).waitFor({ state: 'hidden' });
     // REQ-511: the "Use cases of <run>" heading is gone; the whole Monitor page must still never show the internal run number.
-    await page.getByRole('region', { name: 'Arriving now' }).waitFor();
+    await page.getByRole('region', { name: 'Use cases', exact: true }).waitFor();
     assert.doesNotMatch(await page.locator('main').innerText(), /\brun 42\b|\brun #?\d/i, 'the use cases are named by the business and start, never by the internal run number');
     // REQ-511: the hero says "Completed" (statusLabel) where the old banner said "Run completed".
     await page.getByText('Completed', { exact: true }).first().waitFor();

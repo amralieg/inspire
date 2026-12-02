@@ -105,7 +105,10 @@ export function dedupFinished(steps, runDone = false) {
   return runDone || (Array.isArray(steps) ? steps : []).some((s) => s?.stage_name === 'Review' && s?.step_name === 'Use Cases Review' && LIVE_STEP_STATUSES.includes(s?.status));
 }
 
-export function liveCountText(count, deduped = true) {
+export const BEFORE_DEDUP_NOTE = 'before dedup (duplicates may remain)';
+
+// A finished run (done) shows the final count with no "so far".
+export function liveCountText(count, deduped = true, done = false) {
   const n = Number(count) || 0;
-  return `${n} use case${n === 1 ? '' : 's'} ${LIVE_COUNT_WORDS}${deduped ? '' : ', before dedup (duplicates may remain)'}`;
+  return `${n} use case${n === 1 ? '' : 's'}${done ? '' : ` ${LIVE_COUNT_WORDS}${deduped ? '' : `, ${BEFORE_DEDUP_NOTE}`}`}`;
 }

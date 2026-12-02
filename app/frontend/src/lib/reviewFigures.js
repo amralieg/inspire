@@ -2,6 +2,7 @@ import OUTPUT_LABELS from '../../../backend/lib/implementOutputLabels.json' with
 import { displayCleanText, inspireScoreFromUc } from './useCaseFields.js';
 import { qualityBarCountText } from './qualityBarWording.js';
 import { sessionSucceeded } from './monitorState.js';
+import { BEFORE_DEDUP_NOTE } from './liveUseCases.js';
 
 export const LATEST_RUN_LABEL = 'Latest Run';
 
@@ -116,12 +117,13 @@ export function runCounts(overview, portfolio, session, { running = false, mvpEr
     why.push(`Use cases are not counted: ${overview.error}`);
   } else if (overview) {
     const total = countOf(overview.total) || 0;
+    const tail = overview.deduped === true ? '' : `, ${BEFORE_DEDUP_NOTE}`;
     if (!total && running) return { items: [], note: 'No use cases yet', why: [] };
     if (!total) {
       items.push(item('use_cases', 0, 'use case', 'use cases'));
     } else {
       items.push(
-        item('use_cases', total, running ? 'use case so far' : 'use case', running ? 'use cases so far' : 'use cases'),
+        item('use_cases', total, running ? `use case so far${tail}` : 'use case', running ? `use cases so far${tail}` : 'use cases'),
         qualityItem(total, overview.meets, session?.bar_mode || ''),
         item('high_priority', countOf(overview.high), 'high priority'),
         item('domains', countOf(overview.domains), 'domain', 'domains'),

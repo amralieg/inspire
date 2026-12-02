@@ -52,7 +52,7 @@ test('RC11D-C3-01: a finished run shows the final kept count, with no so far and
   assert.equal(liveCountText(1, false, true), '1 use case');
   assert.equal(liveCountText(5, true), '5 use cases so far');
   const mon = readFileSync(new URL('../src/pages/MonitorPage.jsx', import.meta.url), 'utf8');
-  assert.match(mon, /<ArrivingNow[^>]*finalCount=\{isComplete \? outcome\.found : null\}/);
+  assert.match(mon, /<ArrivingNow[^>]*finalCount=\{isComplete \? \(outcome\.found \|\| liveUseCases\.length\) : null\}/);
   const arr = readFileSync(new URL('../src/components/monitor/ArrivingNow.jsx', import.meta.url), 'utf8');
   assert.match(arr, /finalCount != null \? 'Use cases' : 'Arriving now'/);
   assert.match(arr, /liveCountText\(finalCount \?\? useCases\.length, afterDedup, finalCount != null\)/);
