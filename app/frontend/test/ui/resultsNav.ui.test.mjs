@@ -74,7 +74,7 @@ test('the Domains tree folds and unfolds, and a domain narrows the cards', async
   }
 });
 
-test('Overview shows the executive summary, the figure tiles and the MVPs group, and no cards; an MVP tile leads back to the cards it filters', async () => {
+test('Overview shows the executive summary first, then the figure tiles, then the value map, with no use-case table, no build order and no cards; an MVP tile leads back to the cards it filters', async () => {
   const ui = await open();
   const { page } = ui;
   try {
@@ -84,6 +84,16 @@ test('Overview shows the executive summary, the figure tiles and the MVPs group,
     await figures(page).waitFor();
     await mvps(page).waitFor();
     assert.equal(await figures(page).locator('[data-stat="Use Cases"]').count(), 1);
+    // REQ-657 (Amr 2 Dec: "Executve summary at bottom, are you serious, should be top, with starts, then graph"): the summary, then the figures, then the value map.
+    const order = await page.evaluate(() => ['[data-executive-summary]', 'section[aria-label="Figures of this run"]', '[data-value-map]']
+      .map((sel) => { const el = document.querySelector(sel); return el ? Math.round(el.getBoundingClientRect().top + window.scrollY) : null; }));
+    assert.ok(order.every((y) => y != null), `summary, figures and value map all show on Overview: ${order}`);
+    assert.ok(order[0] < order[1] && order[1] < order[2], `REQ-657: executive summary first, then the figures, then the graph (tops ${order})`);
+    // REQ-657: no use-case table on Overview (neither the All use cases table nor the per-use-case value rows), no Suggested build order, no Download Excel.
+    assert.equal(await page.locator('[data-overview-table]').count(), 0, 'REQ-657: no All use cases table on Overview');
+    assert.equal(await page.locator('[data-value-run-panel] table, [data-value-row]').count(), 0, 'REQ-657: no per-use-case value table on Overview');
+    assert.equal(await page.getByText('Suggested build order').count(), 0, 'REQ-657: no Suggested build order on Overview');
+    assert.equal(await page.getByRole('button', { name: /Download Excel/ }).count(), 0, 'REQ-657: Download Excel is not on Overview (it moves to Use cases, lane sw4b)');
     assert.equal(await cards(page).count(), 0);
     assert.equal(await list(page).count(), 0);
     assert.equal(await download(page, 'Acme-catalog.pdf').count(), 0);

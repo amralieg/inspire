@@ -171,7 +171,8 @@ test('3: How we got this number lists each part with data and estimate chips and
   } finally { await ui.close(); }
 });
 
-test('4: the run panel shows $6.7M, 1 calculated / 2 estimated, four rows and the run total, and a row click scrolls to its card', async () => {
+// REQ-657 supersedes: the run panel keeps its total and counts, but no per-use-case rows (Amr: no use-case table on Overview).
+test('4: the run panel shows $6.7M and 1 calculated / 2 estimated, with no per-use-case rows', async () => {
   const { ui, page } = await openCard({ answers: {}, totals: RUN_TOTALS });
   try {
     await toView(page, 'Overview');
@@ -179,16 +180,7 @@ test('4: the run panel shows $6.7M, 1 calculated / 2 estimated, four rows and th
     await panel.waitFor({ timeout: 15000 });
     assert.equal(await text(panel.locator('[data-value-total] [data-total-amount]')), '$6.7M');
     assert.match(await text(panel), /1 reviewed calculation · 2 provisional estimates/);
-    assert.equal(await panel.locator('tr[data-value-row]').count(), 4);
-    assert.equal(await text(panel.locator('[data-value-run-total]')), 'Run total $6.7M');
-    await panel.locator('tr[data-value-row="N01-U04"]').click();
-    const target = page.locator('[data-use-case-no="N01-U04"]');
-    await target.waitFor();
-    await page.waitForFunction(() => {
-      const r = document.querySelector('[data-use-case-no="N01-U04"]')?.getBoundingClientRect();
-      return r && r.top >= 0 && r.bottom <= window.innerHeight;
-    }, null, { timeout: 5000 });
-    assert.equal(await target.getAttribute('data-value-pulse'), 'on', 'the card pulses');
+    assert.equal(await panel.locator('table, tr[data-value-row]').count(), 0, 'REQ-657: no use-case rows in the run panel');
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
