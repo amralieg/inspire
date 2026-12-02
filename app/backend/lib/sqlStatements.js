@@ -62,7 +62,7 @@ function readDeadline(sql) {
 }
 
 function sqlDeadlineError(statementId) {
-  return Object.assign(new Error(SLOW_WAREHOUSE_MESSAGE), { code: 'SQL_DEADLINE', statementId });
+  return Object.assign(new Error(SLOW_WAREHOUSE_MESSAGE), { code: 'SQL_DEADLINE', statusCode: 503, statementId });
 }
 
 function sqlCancelledError(statementId) {
