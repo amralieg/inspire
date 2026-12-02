@@ -86,7 +86,7 @@ const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =
 const SOURCES = walk(SRC).filter((f) => /\.(jsx?|mjs)$/.test(f) && !f.includes(`${path.sep}lib${path.sep}docgen${path.sep}`));
 
 test('the doc libraries load only when a person generates: no static import of pptxDoc, xlsxDoc, pdfDoc or their packages outside lib/docgen; the wizard imports them dynamically', () => {
-  const STATIC = /^\s*import\s[^;]*?from\s+['"]([^'"]*(?:docgen\/(?:pptxDoc|xlsxDoc|pdfDoc)(?:\.js)?|pptxgenjs|jspdf|write-excel-file[^'"]*))['"]/gm;
+  const STATIC = /^\s*import\s[^;]*?from\s+['"]([^'"]*(?:docgen\/(?:pptxDoc|xlsxDoc|pdfDoc)(?:\.js)?|pptxgenjs|jspdf|exceljs|write-excel-file[^'"]*))['"]/gm;
   const found = [];
   for (const f of SOURCES) for (const m of fs.readFileSync(f, 'utf8').matchAll(STATIC)) found.push(`${path.relative(SRC, f)}: ${m[1]}`);
   assert.deepEqual(found, [], 'static imports that would put the doc libraries in the main bundle');
