@@ -759,16 +759,23 @@ function sections(m) {
   const notices = m.executive.slice(0, Math.max(0, m.executive.length - (m.summary?.length || 2)));
   const english = m.language === 'English';
   const execAll = [...notices, ...(english ? execSummaryParas(m).map((p, i) => storyPick(m.story, `exec|${i}`, p)) : execFor(m, notices.length))];
-  const exec = para([...notices, shortSentences(execAll[notices.length])], F.body + 1, CW, 1.55);
   const stats = statsTable(m.headline.map((h, i) => (i === 3 ? [...h, 'score'] : h)), b, 'big');
   const pw = Math.floor((CW - 14) / 2);
   // c19 REQ-564: the summary is a few lines and the purpose section follows on the same page.
-  const short = exec.map((p) => ({ html: `<div class="txt exec">${p.html}</div>`, h: p.h }));
+  // REQ-667: four headed parts: the situation (the summary), the top opportunities with their value, the first moves, the risks (counts the run already has).
+  const part = (key, lines) => { const ps = para(lines, F.body + 1, CW, 1.5); return [{ html: `<h4>${esc(T(key))}</h4>`, h: F.heading * 1.16 + 6 }, ...ps.map((p) => ({ html: `<div class="txt exec">${p.html}</div>`, h: p.h }))]; };
+  const noValue = m.total - m.value.nWith;
+  const short = [...part('doc_exec_situation', [...notices, shortSentences(execAll[notices.length])]),
+    ...part('doc_exec_opportunities', m.ranked.slice(0, 3).map((v) => `${v.id} ${v.title}${v.value.amount !== null ? `: ${v.value.text}` : ''}`)),
+    ...part('doc_exec_moves', m.ranked.slice(0, 3).map((v, i) => `${i + 1}. ${v.title}`)),
+    ...part('doc_exec_risks', [T('value_disclaimer'), ...(noValue ? [T('doc_exec_risk_novalue', { count: noValue, total: m.total })] : []), ...(m.unscored ? [T('doc_exec_risk_unscored', { count: m.unscored })] : [])])];
   const pp = hasPurpose ? para(purposeParas(m).map((p, i) => storyPick(m.story, `purpose|${i}`, p)), F.lead, CW, 1.6) : [];
   const ph2 = 230; const hp = heading('purpose', T('doc_purpose_kicker'), T('doc_purpose_title'));
   flow(out, 'exec', { head: { html: heading('executive', T('doc_exec_kicker'), T('pdf_exec_summary')).html + stats.html, h: heading('executive', '', T('pdf_exec_summary')).h + stats.h + 13 },
-    blocks: [...short, ...(hasPurpose ? [{ html: hp.html, h: hp.h }, ...pp.map((p) => ({ html: `<div class="txt purp">${p.html}</div>`, h: p.h + 2 })),
-      { html: `<div class="pcharts">${['matrix', 'quality-mix'].map((t) => portfolioChartSvg(t, m.ranked, { w: pw, h: ph2 })).join('')}</div>`, h: ph2 + 18 }] : [])], extra: { section: 'executive', cls: 'exec' } });
+    blocks: short, extra: { section: 'executive', cls: 'exec' } });
+  // REQ-667: the purpose and the two portfolio charts are their own page, so the executive summary stays one page.
+  if (hasPurpose) flow(out, 'purpose', { head: hp, blocks: [...pp.map((p) => ({ html: `<div class="txt purp">${p.html}</div>`, h: p.h + 2 })),
+    { html: `<div class="pcharts">${['matrix', 'quality-mix'].map((t) => portfolioChartSvg(t, m.ranked, { w: pw, h: ph2 })).join('')}</div>`, h: ph2 + 18 }], extra: { section: 'purpose' } });
   // How to read
   const half = CW / 2 - 6 - 28;
   const legend = DOC_QUALITY_ORDER.map((l) => `<span><i class="dot" style="background:#${qualityColor(l).toLowerCase()}"></i>${esc(l)} <b>${m.qualityCounts[l]}</b></span>`).join('');
