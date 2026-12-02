@@ -164,7 +164,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
             {rows.filter((r) => r.accessible).flatMap((r) => line(r, 0))}
             {locked.length > 0 && (
               <tr className="border-t border-border"><td colSpan={2} className="py-1">
-                <button type="button" data-grid-locked-toggle="" aria-expanded={showLocked} onClick={() => setShowLocked((v) => !v)} className="glow-focus inline-flex min-h-6 items-center gap-1 rounded text-sm font-semibold text-primary-fg hover:underline">
+                <button type="button" data-grid-locked-toggle="" aria-expanded={showLocked} onClick={() => setShowLocked((v) => !v)} className="glow-focus inline-flex min-h-6 items-center gap-1 rounded text-sm font-semibold text-primary hover:underline">
                   {showLocked ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}Show {plural(locked.length, 'catalog')} you cannot read
                 </button>
               </td></tr>
