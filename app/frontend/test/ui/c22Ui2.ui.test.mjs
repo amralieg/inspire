@@ -60,10 +60,17 @@ test('T-UX-W3: 3 saved profiles show as cards and 8 as the dropdown', async () =
   try {
     await few.page.locator('[data-launch-profile] [data-option-card="profile-3"]').waitFor({ timeout: 10000 });
     assert.equal(await few.page.locator('select[data-launch-profile]').count(), 0, 'no dropdown at 3 profiles');
+    assert.equal(await few.page.getByRole('searchbox', { name: 'Search profiles' }).count(), 0, 'no search box at 3 profiles');
   } finally { await few.close(); }
   const many = await openLaunch(8);
   try {
     await many.page.locator('select[data-launch-profile]').waitFor({ timeout: 10000 });
     assert.equal(await many.page.locator('[data-option-card]').count(), 0, 'no cards at 8 profiles');
+    const box = many.page.getByRole('searchbox', { name: 'Search profiles' });
+    assert.equal(await box.getAttribute('placeholder'), 'Search 8 profiles');
+    await box.fill('profile 3');
+    assert.deepEqual(await many.page.locator('select[data-launch-profile] option').evaluateAll((o) => o.map((x) => x.value)), ['', 'profile-3']);
+    await many.page.getByRole('button', { name: 'Profile 2', exact: true }).click();
+    await many.page.waitForFunction(() => document.querySelector('select[data-launch-profile]').value === 'profile-2', null, { timeout: 10000 });
   } finally { await many.close(); }
 });
