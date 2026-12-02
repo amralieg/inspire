@@ -1,7 +1,7 @@
 // REQ-593 P2/P3: one searchable, sortable table of tables, used for the tables left out and inside each run.
 // rows: [{ name, comment }]; actions(row) draws the last cell. `label` names the search box.
 import { useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, Search } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Search } from 'lucide-react';
 
 const COLUMNS = [['Table', (r) => r.name], ['Description', (r) => r.comment || '']];
 
@@ -29,8 +29,8 @@ export default function RunTables({ rows, label, rowAttr, actions }) {
             <tr>
               {columns.map(([name], i) => (
                 <th key={name} scope="col" aria-sort={sort.col === i ? (sort.dir > 0 ? 'ascending' : 'descending') : 'none'} className="px-3 py-1.5 text-start font-semibold">
-                  <button type="button" onClick={() => click(i)} className="inline-flex min-h-6 items-center gap-1">
-                    {name}{sort.col === i && (sort.dir > 0 ? <ArrowUp size={14} aria-hidden /> : <ArrowDown size={14} aria-hidden />)}
+                  <button type="button" aria-label={`Sort by ${name}`} onClick={() => click(i)} className="inline-flex min-h-6 items-center gap-1">
+                    {name}{sort.col !== i ? <ArrowUpDown size={14} aria-hidden /> : sort.dir > 0 ? <ArrowUp size={14} aria-hidden /> : <ArrowDown size={14} aria-hidden />}
                   </button>
                 </th>
               ))}
