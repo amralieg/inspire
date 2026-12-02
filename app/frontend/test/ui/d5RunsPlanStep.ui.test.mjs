@@ -10,7 +10,7 @@ test.after(closeBrowser);
 const errors = (ui) => ui.pageErrors.filter((line) => !/status of (40[13]|500)/.test(line));
 const open = (draft) => openUi('wizStep', {}, '&step=runsPlan', { init: (page) => page.addInitScript((d) => { window.__WIZ_DRAFT__ = d; }, draft) });
 const out = (page, name) => page.locator(`output[aria-label="${name}"]`).innerText();
-const counts = async (step) => { const modes = await step.locator('[data-run-mode]').allInnerTexts(); const now = modes.filter((m) => m.trim() === 'Runs now').length; return `${now} run now, ${modes.length - now} waits`; }; // the footer text is drawn by the wizard shell (REQ-606 I6)
+const counts = async (step) => { const modes = await step.locator('[data-run-mode]').allInnerTexts(); const now = modes.filter((m) => m.trim() === 'Runs now').length; return `${now} start now, ${modes.length - now} waits`; }; // the footer text is drawn by the wizard shell (REQ-606 I6)
 const DISCOVER = { path: 'discover', domains: DOMAINS, hubs: HUBS };
 
 test('T-587-UI-07: runs show in Domains order (REQ-606 finding 12), top 2 by signal ticked, hubs as "+ N shared hubs", footer counts, drag and tick work', async () => {
@@ -29,7 +29,7 @@ test('T-587-UI-07: runs show in Domains order (REQ-606 finding 12), top 2 by sig
     assert.match(await rows.nth(3).innerText(), /Customers \/ Customer Service/);
     const ticks = () => rows.evaluateAll((els) => els.map((el) => el.querySelector('input[type="checkbox"]').checked));
     assert.deepEqual(await ticks(), [false, false, true, true, false, false], 'only the top 2 by signal are preselected');
-    assert.equal(await counts(step), '2 run now, 4 waits');
+    assert.equal(await counts(step), '2 start now, 4 waits');
     await until(async () => (await out(page, 'Step ready')) === 'yes', 'ready with a selection');
 
     // drag run 3 (Orders) above run 1
@@ -37,13 +37,13 @@ test('T-587-UI-07: runs show in Domains order (REQ-606 finding 12), top 2 by sig
     await until(async () => /1\.\s*Orders/.test(await rows.nth(0).innerText()), 'Orders is run 1 after the drag');
     assert.match(await rows.nth(1).innerText(), /2\.\s*Finance/);
     assert.deepEqual(await ticks(), [true, false, false, true, false, false], 'a run keeps its tick when it moves');
-    assert.ok((await counts(step)) === '2 run now, 4 waits');
+    assert.ok((await counts(step)) === '2 start now, 4 waits');
 
     await rows.nth(0).locator('input[type="checkbox"]').uncheck();
-    assert.ok((await counts(step)) === '1 run now, 5 waits');
+    assert.ok((await counts(step)) === '1 start now, 5 waits');
     await rows.nth(5).locator('input[type="checkbox"]').check();
     await rows.nth(0).locator('input[type="checkbox"]').check();
-    assert.ok((await counts(step)) === '3 run now, 3 waits');
+    assert.ok((await counts(step)) === '3 start now, 3 waits');
 
     const draft = JSON.parse(await out(page, 'Wizard draft'));
     assert.equal(draft.runPlan.runs.length, 6);

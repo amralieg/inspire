@@ -36,7 +36,7 @@ const RESULT = {
 test('T-587-UI-04: the totals line counts tables in and out and starts at zero overrides (must-fail on the base)', async () => {
   const L = await load();
   const e = L.evaluateTree(RESULT, {});
-  assert.equal(L.totalsLine(e.totals), '2 in, 5 out, Overrides: 0');
+  assert.equal(L.totalsLine(e.totals), '2 in, 5 out, 0 changed by you');
 });
 
 test('T-587-UI-04: every node has an effective in/out and a reason; an out node under an out parent says so (must-fail on the base)', async () => {
@@ -55,12 +55,12 @@ test('T-587-UI-04: every node has an effective in/out and a reason; an out node 
 test('T-587-UI-04: an override updates the totals at once; including a table includes its schema and catalog; K counts the overrides (must-fail on the base)', async () => {
   const L = await load();
   let o = L.setNode(RESULT, {}, 'main.sales.orders', false);
-  assert.equal(L.totalsLine(L.evaluateTree(RESULT, o).totals), '1 in, 6 out, Overrides: 1');
+  assert.equal(L.totalsLine(L.evaluateTree(RESULT, o).totals), '1 in, 6 out, 1 changed by you');
   o = L.setNode(RESULT, o, 'main.sales.order_copy', true);
-  assert.equal(L.totalsLine(L.evaluateTree(RESULT, o).totals), '2 in, 5 out, Overrides: 2');
+  assert.equal(L.totalsLine(L.evaluateTree(RESULT, o).totals), '2 in, 5 out, 2 changed by you');
   o = L.setNode(RESULT, o, 'sandbox.dev1.d1', true);
   const e = L.evaluateTree(RESULT, o);
-  assert.equal(L.totalsLine(e.totals), '3 in, 4 out, Overrides: 5', 'the table, its schema and its catalog are switched in');
+  assert.equal(L.totalsLine(e.totals), '3 in, 4 out, 5 changed by you', 'the table, its schema and its catalog are switched in');
   o = L.setNode(RESULT, o, 'main.sales.order_copy', false);
   assert.equal(L.evaluateTree(RESULT, o).totals.overrides, 4, 'putting a node back to the classifier state removes its override');
 });
@@ -68,9 +68,9 @@ test('T-587-UI-04: an override updates the totals at once; including a table inc
 test('T-587-UI-04: excluding a catalog takes its tables out; including it again brings back the classified ones (must-fail on the base)', async () => {
   const L = await load();
   const o = L.setNode(RESULT, {}, 'main', false);
-  assert.equal(L.totalsLine(L.evaluateTree(RESULT, o).totals), '0 in, 7 out, Overrides: 1');
+  assert.equal(L.totalsLine(L.evaluateTree(RESULT, o).totals), '0 in, 7 out, 1 changed by you');
   const back = L.setNode(RESULT, o, 'main', true);
-  assert.equal(L.totalsLine(L.evaluateTree(RESULT, back).totals), '2 in, 5 out, Overrides: 0');
+  assert.equal(L.totalsLine(L.evaluateTree(RESULT, back).totals), '2 in, 5 out, 0 changed by you');
 });
 
 test('T-587-UI-04: a business catalog left with 0 tables gets a warning, a catalog with tables does not (must-fail on the base)', async () => {
