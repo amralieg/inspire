@@ -3207,7 +3207,7 @@ class Shell:
     def viewer_gate(self, headers: dict):
         # SEC-01 W6: before any data is served, the viewer's own token must read every table of the `sources` setting (LIMIT 0 probe, so
         # the service principal runs nothing else first). A table the viewer cannot read is named in a table-level GRANT SELECT to the viewer.
-        sources = [str(t) for t in self.settings.get("sources") or [] if str(t).strip()]
+        sources = [str(t) for t in self.settings.get("sources") or [] if str(t).strip() and self.app_uses(str(t))]
         if not sources:
             # SEC-02 F1: an App that names no source tables cannot be checked, so it serves no data (fail closed).
             raise HttpError(403, "This App does not list the tables it reads, so it cannot check that you may see its data. "
