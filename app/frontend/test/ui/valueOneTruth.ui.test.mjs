@@ -33,10 +33,6 @@ const mount = (app) => {
   app.get('/api/inspire/value/answers/history', (_req, res) => res.json({ history: [] }));
 };
 const text = async (loc) => (await loc.innerText()).replace(/\s+/g, ' ').trim();
-const money = (t) => {
-  const m = /\$([\d.,]+)([KMB]?)/.exec(t);
-  return m ? Number(m[1].replace(/,/g, '')) * ({ K: 1e3, M: 1e6, B: 1e9 }[m[2]] || 1) : NaN;
-};
 
 test('2a: the Start bars, the Start panel, the run card, the Review header and the Business panel show the same run total', async () => {
   const start = await openUi('app', REVIEW_STATE, '', { mount });
@@ -74,7 +70,7 @@ test('2a: the Start bars, the Start panel, the run card, the Review header and t
   } finally { await review.close(); }
 });
 
-test('2b: the Business rows show counted-in amounts that sum to the run total, and the bar shows both shares', async () => {
+test('2b: the run panel shows no use-case rows (REQ-657), and the bar shows both shares and the left-out sum', async () => {
   const ui = await openUi('results', { ...REVIEW_STATE, results: REVIEW_RESULTS }, '', { mount });
   try {
     const { page } = ui;
@@ -82,20 +78,12 @@ test('2b: the Business rows show counted-in amounts that sum to the run total, a
     await toView(page, 'Overview');
     const panel = page.locator('[data-value-run-panel]');
     await panel.waitFor({ timeout: 15000 });
-    const counted = await panel.locator('[data-value-row] [data-value-counted]').allInnerTexts();
-    assert.equal(counted.length, 4, `four rows with a value show a counted-in amount: ${counted.join(' | ')}`);
-    const sum = counted.reduce((s, t) => s + (money(t) || 0), 0);
-    assert.equal(Math.round(sum), 9200000, `visible parts ${counted.join(' + ')} add up to the total`);
-    assert.match(await text(panel.locator('[data-value-row="N01-U03"] [data-value-counted]')), /\$0/, 'the shared row adds $0');
+    assert.equal(await panel.locator('[data-value-row]').count(), 0, 'REQ-657: no use-case rows in the run panel');
     const legend = await text(panel.locator('[data-bar-legend="Reviewed calculations vs provisional estimates"]'));
     assert.match(legend, /Reviewed calculation \$6\.8M/);
     assert.match(legend, /Provisional estimate \$4\.7M/);
-    // RC7-B-14 (c0b89fef4): the split names raw sums; one line names the left-out sum; counted = provisional - left out = 2.4M stays visible in the rows.
+    // RC7-B-14 (c0b89fef4): the split names raw sums; one line names the left-out sum.
     assert.match(await text(panel.locator('[data-left-out]')), /\$2\.3M left out of the total/);
-    const provisionalCounted = await panel.locator('[data-value-row]').evaluateAll((rows) => rows.filter((r) => /provisional estimate/i.test(r.innerText))
-      .map((r) => r.querySelector('[data-value-counted]')?.innerText || ''));
-    assert.equal(Math.round(provisionalCounted.reduce((t, x) => t + (money(x) || 0), 0)), 2400000, `provisional rows count in $2.4M: ${provisionalCounted.join(' + ')}`);
-    assert.match(await text(panel.locator('[data-value-row="N02-U01"]')), /not estimated/i, 'an old estimate says it is not estimated');
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });

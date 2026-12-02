@@ -139,10 +139,9 @@ test('on a phone the Arabic card and its details wrap inside the card instead of
 test('every Arabic value on the Review page sits in an element that sets or isolates its own direction', async () => {
   const ui = await openArabic();
   try {
-    const order = ui.page.getByRole('list', { name: 'Suggested build order' });
+    // REQ-657: Overview lists no use case (no build order); the Use cases view below carries the Arabic name, so the check still covers it.
     await toView(ui.page, 'Overview');
-    await order.waitFor();
-    assert.match(await order.innerText(), new RegExp(AR.name), 'the build order lists the Arabic use case, so the check covers it');
+    await ui.page.locator('section[aria-label="Figures of this run"]').waitFor();
     const { unisolated } = await ui.page.locator('body').evaluate(layout);
     assert.deepEqual(unisolated, []);
     // REQ-444: the page is split into 2 views; the same check covers the other two.

@@ -5,17 +5,6 @@ import { RunValuePanel } from '../../components/ValueTotalsPanel';
 import { displayCleanText, nameOfUseCase, trackingIdOf } from '../../lib/useCaseFields';
 import { mvpCounts } from '../../lib/implementWizard';
 import ValueMap from './ValueMap';
-import OverviewTable from './OverviewTable';
-import { docValuesOf } from '../../lib/docgen/docValues';
-
-// REQ-610 E: the table's rows (in its sort order) as one Excel with every key of the use cases.
-async function downloadExcel(useCases, valueTotals) {
-  const { buildUseCasesXlsx } = await import('../../lib/docgen/xlsxDoc.js');
-  const url = URL.createObjectURL(await buildUseCasesXlsx(useCases, docValuesOf({ totals: valueTotals }), ''));
-  const a = Object.assign(document.createElement('a'), { href: url, download: 'inspire_use_cases.xlsx' });
-  a.click();
-  URL.revokeObjectURL(url);
-}
 
 const MVP_TILES = [
   { id: 'has', label: 'MVPs started', icon: Layers },
@@ -54,20 +43,10 @@ function MvpTiles({ counts, active, onPick }) {
 
 /** The Story of the Overview of Results: the run's value at stake, the executive summary, the figure tiles, the MVPs group and the insights. Moved from ResultsPage. */
 export default function ResultsBusiness({
-  allUseCases, avgInspireScore, describeUseCase, domains, domainsSummary, feedbackState, filterMvp, hasMvpData, highPriorityCount, mvpStateOf, noneMeetsBar, onRunValueRow, onShowUseCases, openUseCase, results, selectedFigures, setFilterMvp, showRunValue, starredCount, summaryParagraphs, techniqueCount, uniqueSubdomainCount, v130Session, valueTotals,
+  allUseCases, avgInspireScore, domains, domainsSummary, feedbackState, filterMvp, hasMvpData, highPriorityCount, mvpStateOf, noneMeetsBar, onRunValueRow, onShowUseCases, openUseCase, results, selectedFigures, setFilterMvp, showRunValue, starredCount, summaryParagraphs, techniqueCount, uniqueSubdomainCount, v130Session, valueTotals,
 }) {
   return (
     <>
-        {/* REQ-510 L5: the chart comes first, so the page opens on one picture and the value breakdown follows below the fold. */}
-        {allUseCases.length > 0 && <ValueMap useCases={allUseCases} valueTotals={valueTotals} openUseCase={openUseCase} onRunValueRow={onRunValueRow} />}
-
-        {allUseCases.length > 0 && <OverviewTable useCases={allUseCases} valueTotals={valueTotals} openUseCase={openUseCase} onDownload={(rows) => downloadExcel(rows, valueTotals)} />}
-
-        {showRunValue && results && valueTotals?.run && (
-          <RunValuePanel run={valueTotals.run} useCases={valueTotals.use_cases}
-            nameOf={(id) => { const u = allUseCases.find((x) => trackingIdOf(x) === id); return u ? nameOfUseCase(u) : id; }} onRow={onRunValueRow} />
-        )}
-
             {(summaryParagraphs.length > 0 || domainsSummary) && (
             <div
               id="executive-summary"
@@ -144,14 +123,21 @@ export default function ResultsBusiness({
             )}
 
 
+        {/* REQ-510 L5: the chart comes first, so the page opens on one picture and the value breakdown follows below the fold. */}
+        {allUseCases.length > 0 && <ValueMap useCases={allUseCases} valueTotals={valueTotals} openUseCase={openUseCase} onRunValueRow={onRunValueRow} />}
+
+
+        {showRunValue && results && valueTotals?.run && (
+          <RunValuePanel run={valueTotals.run} useCases={valueTotals.use_cases}
+            nameOf={(id) => { const u = allUseCases.find((x) => trackingIdOf(x) === id); return u ? nameOfUseCase(u) : id; }} />
+        )}
+
             {v130Session && (
               <>
                 <DataAccessBadge results={results} />
                 <InsightsGrid
                   results={results}
                   feedback={feedbackState}
-                  describe={describeUseCase}
-                  onOpenUseCase={openUseCase}
                 />
               </>
             )}

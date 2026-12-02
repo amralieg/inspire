@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { moneyText } from './ValueBox';
-import { ValueCheckNote } from './ValueCheckNote';
 import Badge from './ui/Badge';
 import { valueChips } from '../lib/valueLedger';
 import { plural as pluralOf } from '../lib/plural';
@@ -86,8 +85,6 @@ const split = (totals, shown = {}) => totals.flatMap((t) => {
   return [part(STATUS_LABELS.calculated, 'calculated', GREEN), part(STATUS_LABELS.estimated, 'estimated', AMBER), ...(Number(t.measured) > 0 ? [part('Measured', 'measured', TEAL)] : [])];
 });
 
-const PILL = { calculated: 'bg-success-bg text-success-fg', measured: 'bg-success-bg text-success-fg', estimated: 'bg-warning-bg text-warning-fg', not_estimated: 'bg-warning-bg text-warning-fg' };
-const STATUS = { calculated: STATUS_LABELS.calculated.toLowerCase(), measured: 'measured', estimated: STATUS_LABELS.estimated.toLowerCase(), no_data: 'no data', not_estimated: 'not estimated' };
 
 const plural = (n, one, many) => (n === 1 ? one : many);
 
@@ -127,9 +124,8 @@ export function provisionalOf(useCases, nameOf) {
   return { shown: left ? sums.estimated : {}, notes, leftOut };
 }
 
-// One run: run = C6 run block, useCases = C6 use_cases, nameOf(id), onRow(id).
-export function RunValuePanel({ run, useCases, nameOf, onRow }) {
-  const rows = Object.entries(useCases || {});
+// One run: run = C6 run block, useCases = C6 use_cases, nameOf(id).
+export function RunValuePanel({ run, useCases, nameOf }) {
   const provisional = provisionalOf(useCases, nameOf);
   const byVerb = (run.by_verb || []).map((v, k) => ({ name: v.verb, value: Number(v.amount) || 0, text: moneyText(v.currency, v.amount), color: PALETTE[k % PALETTE.length] }));
   return (
@@ -148,30 +144,6 @@ export function RunValuePanel({ run, useCases, nameOf, onRow }) {
           <p className="mt-2 text-caption text-text-secondary">{`${pluralOf(run.n, 'use case')} · ${statusCounts(run.n_calculated, run.n_estimated)} · ${run.n_none} not worked out yet`}</p>
         </div>
       </div>
-      <table className="mt-3 w-full text-[12px]">
-        <thead><tr className="text-start text-text-secondary"><th className="text-start font-medium">Use case</th><th className="text-start font-medium">Kind</th><th className="text-start font-medium">Status</th><th className="text-end font-medium">Per year</th><th className="text-end font-medium" title="What this use case adds to the run total: a value that shares its pool of money with another adds $0">Counted in</th></tr></thead>
-        <tbody>
-          {rows.map(([id, u]) => (
-            <tr key={id} data-value-row={id} onClick={() => onRow?.(id)} className="cursor-pointer border-t border-border/60 hover:bg-bg-subtle">
-              <td className="py-1">{nameOf?.(id) || id}
-                {u.overlap && u.overlap.counted === false && <span data-value-shared="" className="block text-caption text-text-secondary">{`Shared with ${nameOf?.(u.overlap.with) || u.overlap.with}, counted once`}</span>}
-                {u.overlap && u.overlap.counted === true && <span data-value-shared="" className="block text-caption text-text-secondary">{`Also counted for ${u.overlap.shared_with.length} other ${plural(u.overlap.shared_with.length, 'use case', 'use cases')}`}</span>}
-              </td>
-              <td className="text-text-secondary">{u.verb || ''}</td>
-              <td><span title={u.reason || undefined} className={`rounded-full px-2 py-px text-caption ${PILL[u.status] || 'bg-bg-subtle text-text-secondary'}`}>{STATUS[u.status] || 'not yet'}</span></td>
-              <td className="text-end tabular-nums">{u.amount != null ? moneyText(u.currency, u.amount) : 'Not calculated'}
-                {u.check && <span className="block"><ValueCheckNote check={u.check} notCounted={u.counted === false} /></span>}
-                {u.reason && <span data-value-reason="" className="block text-caption text-text-secondary">{u.reason}</span>}
-              </td>
-              <td className="text-end tabular-nums">{u.amount != null && Number.isFinite(Number(u.counted_amount))
-                ? <span data-value-counted="">{moneyText(u.currency, u.counted_amount)}</span> : ''}</td>
-            </tr>
-          ))}
-          <tr data-value-run-total="" className="border-t-2 border-border font-bold"><td className="py-1">Run total</td><td /><td /><td />
-            <td className="text-end tabular-nums"><RunValueTotal value={run} />
-              {run.review?.reason && <span data-run-review-reason="" className="block text-caption font-normal text-text-secondary">{run.review.reason}</span>}</td></tr>
-        </tbody>
-      </table>
     </section>
   );
 }

@@ -63,7 +63,7 @@ test('the Strategy coverage card is gone; each use case names the goal and prior
   try {
     await ready(page);
     await toView(page, 'Overview');
-    await page.locator('[data-insights-grid]').waitFor();
+    await page.locator('section[aria-label="Figures of this run"]').waitFor();
     assert.equal(await page.locator('[data-insight="Strategy coverage"]').count(), 0, 'no Strategy coverage card');
     assert.equal(await page.getByText('use cases not aligned to any entry').count(), 0);
     await toView(page, 'Use cases');

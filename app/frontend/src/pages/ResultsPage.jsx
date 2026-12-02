@@ -132,7 +132,6 @@ import { INSPIRE_ENTRY, RESULTS_PENDING_TEXT, noResultsText, resultsReadFailure,
 import ResultsNav, { resultsPanel } from '../components/results/ResultsNav';
 import { DEFAULT_RESULTS_VIEW, searchWithView, viewOfSearch } from '../lib/resultsView';
 import ResultsBusiness from '../components/results/ResultsBusiness';
-import RunStepper from '../components/RunStepper';
 import ResultsOverview from '../components/results/ResultsOverview';
 import { pendingKindsFor } from '../lib/candidates';
 import RunOutcomeBar from '../components/results/RunOutcomeBar';
@@ -1585,9 +1584,6 @@ export default function ResultsPage({
 
 
 
-          {!isProgressive && runSteps.session === String(selectedSessionId ?? '') && runSteps.steps.length > 0 && (
-            <RunStepper steps={runSteps.steps} ended={Boolean(results?.run_status)} failed={results?.run_status === 'failed'} />
-          )}
 
           {/* ═══ Two-Column: sticky sidebar rail; use-case list scrolls independently in the right column ═══ */}
           <div data-browse={view === 'usecases' ? '' : undefined} className={`grid grid-cols-1 gap-5 min-h-0 ${view === 'usecases' ? 'md:grid-cols-[14rem_minmax(0,1fr)]' : ''}`}>

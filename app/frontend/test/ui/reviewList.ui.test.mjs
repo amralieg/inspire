@@ -44,10 +44,7 @@ test('the Review list sorts, searches, clears and expands the way its labels say
     await toView(page, 'Overview');
     assert.equal((await page.locator('[data-stat="Domains"] [data-stat-value]').innerText()).trim(), '3', 'a domain with no use case is not counted');
 
-    const order = page.locator('[data-insight="Suggested build order"]');
-    const text = await order.innerText();
-    assert.doesNotMatch(text, /N09-U09/, 'an id the run does not hold never shows');
-    assert.match(text, /1 use case\b/);
+    assert.equal(await page.locator('[data-insight="Suggested build order"]').count(), 0, 'REQ-657: no Suggested build order on Overview');
 
     await toView(page, 'Use cases');
     // sync runs#29/results#4 254f55cd0: the Sort select is now four icon chips (a radiogroup named Sort); same orders, same labels.
