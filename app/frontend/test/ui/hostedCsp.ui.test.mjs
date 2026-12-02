@@ -79,7 +79,7 @@ test('a page Inside Inspire renders under its strict CSP, reads as the viewer, a
     const apis = [];
     tab.on('response', (r) => { if (r.url().includes('/api/')) apis.push(`${r.request().method()} ${r.url().slice(inspire.base.length)} ${r.status()}`); });
     const reqs = new Map();
-    tab.on('request', (r) => { if (r.url().includes('/api/')) reqs.set(r, 'open'); });
+    tab.on('request', (r) => { reqs.set(r, 'open'); });
     tab.on('requestfinished', (r) => { if (reqs.has(r)) reqs.set(r, 'done'); });
     tab.on('requestfailed', (r) => { if (reqs.has(r)) reqs.set(r, `failed ${r.failure()?.errorText}`); });
     const documentResponse = tab.waitForResponse((r) => r.url() === `${inspire.base}/run/${ID}/`);
@@ -105,7 +105,8 @@ test('a page Inside Inspire renders under its strict CSP, reads as the viewer, a
       run?.child?.kill('SIGABRT');
       await new Promise((r) => setTimeout(r, 2000));
       const sent = [...reqs].map(([r, st]) => `${r.method()} ${r.url().slice(inspire.base.length)} ${st}`);
-      throw new Error(`${e.message}; requests ${JSON.stringify(sent)}; python ${JSON.stringify((run?.stderr || []).slice(-80))}; warehouse saw ${JSON.stringify(warehouse.calls.map((c) => [c.method, c.url, c.body.slice(0, 120)]))}; api responses ${JSON.stringify(apis)}; page console ${JSON.stringify(problems)}`);
+      const seen = await tab.evaluate(() => ({ href: location.href, text: document.body.innerText.slice(0, 1500), violations: window.__violations, vis: document.visibilityState })).catch((x) => String(x));
+      throw new Error(`${e.message}; screen ${JSON.stringify(seen)}; requests ${JSON.stringify(sent)}; python ${JSON.stringify((run?.stderr || []).slice(-80))}; warehouse saw ${JSON.stringify(warehouse.calls.map((c) => [c.method, c.url, c.body.slice(0, 120)]))}; api responses ${JSON.stringify(apis)}; page console ${JSON.stringify(problems)}`);
     });
     const queried = warehouse.calls.filter((c) => c.url === '/api/2.0/sql/statements');
     assert.ok(queried.length > 0, 'the page ran its queries');
