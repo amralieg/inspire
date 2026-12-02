@@ -199,3 +199,48 @@ test('the report holds the failing step, error class, message and stack with URL
   }
   for (const gone of [EMAIL, FAKE_PAT, 'api.example.org', 'abc123', HOME, 'ana']) assert.ok(!all.includes(gone), `${gone} is scrubbed:\n${all}`);
 });
+
+// REQ-618: the report lists every error the person hit, by source (Job, Genie, App), with no customer detail.
+const LIMIT = 'Failed to resolve references: Parameter values exceed the size limit of 10000 characters.';
+const IP = '192.0.2.10';
+const CUSTOMER = 'cat.sales.orders';
+const INSPIRE_TABLE = 'main.inspire.__inspire_step';
+const REQ618_PRIVATE = [EMAIL, HOST.slice(8, 28), IP, HOME, CUSTOMER];
+const withErrors = (extra = {}) => ({
+  latest: { use_case_id: 'N01-U01', spec_version: 1, status: 'failed', status_message: '', job_id: '77', created_at: '2026-11-09T09:00:00.000Z', updated_at: '2026-11-09T09:10:00.000Z' },
+  history: [], steps: [],
+  runs: { ok: true, runs: [{ run_id: 9001, state: 'FAILED', message: `Run failed with error message ${LIMIT} Host ${HOST} at ${IP} for ${EMAIL} in ${HOME}/nb reading ${CUSTOMER} and ${INSPIRE_TABLE}` }] },
+  run_error: { message: `${LIMIT} ${CUSTOMER}`, trace: `at ${HOME}/nb/cell1 on ${IP}` },
+  feed: [{ kind: 'error', at: '2026-11-09T09:05:00.000Z', phase: 'build', text: `Genie space refresh failed for ${EMAIL} at ${HOST}: ${CUSTOMER} unreachable (${IP})` }],
+  app_status: { ok: false, error: `Inspire could not read the App: 403 forbidden for ${EMAIL} on ${HOST}` },
+  ...extra,
+});
+
+test('the report has an Errors section with the Job, Genie and App errors, the limit message intact, and no host, IP, email, user path or customer table; an Inspire table stays (REQ-618)', () => {
+  const { text } = buildDiagnostics(withErrors(), { host: HOST, catalog: 'main', schema: 'inspire', useCaseId: 'N01-U01', stamp: { version: '1.5.0' } });
+  const errors = text.split('\n\n').find((s) => s.startsWith('Errors'));
+  assert.ok(errors, text);
+  for (const source of [/^- Job: /m, /^- Genie: /m, /^- App: /m]) assert.match(errors, source, errors);
+  assert.ok(errors.includes(LIMIT), errors);
+  assert.ok(errors.includes(INSPIRE_TABLE), `Inspire-made names stay:\n${errors}`);
+  assert.ok(errors.includes('at /Users/[path]') || errors.includes('/Users/[path]'), errors);
+  assert.deepEqual(REQ618_PRIVATE.filter((s) => text.includes(s)), [], text);
+  assert.doesNotMatch(text, /\b\d{1,3}(?:\.\d{1,3}){3}\b/, 'no IP anywhere');
+});
+
+test('a failed run with no status message still shows the run error and its task error, read from the run output (REQ-618)', async () => {
+  const state = {
+    ...STATE,
+    history: [{ ...STATE.history[0], status_message: '' }, STATE.history[1]],
+    runs: { runs: [{ run_id: 990000000000003, start_time: Date.parse('2026-11-08T10:09:30Z'), run_duration: 150000, state: { result_state: 'FAILED', state_message: `Run failed with error message ${LIMIT}` } }] },
+    implementRun: { run_id: 880000000000002, state: { result_state: 'FAILED' }, tasks: [{ run_id: 555, state: { result_state: 'FAILED' } }] },
+    runOutput: { error: `${LIMIT} for ${EMAIL}`, error_trace: `trace in ${HOME}/x on ${IP}` },
+  };
+  await withApp(state, async (url) => {
+    const { text } = (await get(`${url}/api/inspire/implement/diagnostics?${Q}`)).data;
+    const errors = text.split('\n\n').find((s) => s.startsWith('Errors')) || text;
+    assert.ok(errors.includes(LIMIT), errors);
+    assert.match(errors, /^- Job: .*trace in \/Users\/\[path\] on \[ip\]/m, errors);
+    assert.deepEqual([EMAIL, IP, HOME].filter((s) => text.includes(s)), [], text);
+  });
+});
