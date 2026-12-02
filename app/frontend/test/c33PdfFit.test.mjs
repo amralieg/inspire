@@ -319,3 +319,23 @@ test('RC2-W4-11: on a split use case card the Value block starts at the card con
     for (const r of alone) assert.ok(r.stakeW < r.colsW * 0.6 && r.stakeW > r.colsW * 0.3, `Value block width ${r.stakeW} of ${r.colsW}`);
   } finally { await browser.close(); }
 });
+
+// c25_export (REQ-620): all 600 use cases selected -> the catalog PDF is 724 pages with two charts each (measured in a real browser: 9.4 MiB, "Pick fewer use cases").
+// The charts of the vector PDF are drawn at the scale that keeps the file under the cap.
+test('c25_export (must-fail before): the catalog PDF of 600 use cases is written as vectors under the cap, its charts drawn smaller when there are many pages', async () => {
+  const many = Array.from({ length: 600 }, (_, i) => ({ ...rows[i % rows.length], No: `P${String(Math.floor(i / 20) + 1).padStart(2, '0')}-U${String((i % 20) + 1).padStart(2, '0')}`, Name: `Use case ${i + 1}` }));
+  const args = { ...ARGS, useCases: many };
+  const pages = agentPdfSvgs(args).length;
+  assert.ok(pages > 600, `the PDF has ${pages} pages`);
+  const imageScales = new Set();
+  const raster = async (svg, scale = 1, { type = 'image/png' } = {}) => {
+    if (type === 'image/png') return { dataUrl: 'data:image/png;base64,AAAA', type, width: 100, height: 100 };
+    if (scale !== 2.1) imageScales.add(scale);
+    const n = scale === 2.1 ? 85000 : Math.round(6600 * (scale / 2) ** 2); // a chart at scale 2 is about 6.6 KB, as measured
+    return { dataUrl: `data:image/jpeg;base64,${Buffer.alloc(n, 0x41).toString('base64')}`, type: 'image/jpeg', width: 1134, height: 1134 };
+  };
+  const layout = async () => ({ w: 794, h: 1123, ops: [1, 2].map((k) => ({ t: 'image', x: 40, y: 80 * k, w: 567, h: 567, svg: '<svg width="567" height="567"/>' })) });
+  const bytes = await buildAgentPdf(args, raster, { layout });
+  assert.ok(bytes.length <= CAP, `the PDF is ${bytes.length} bytes, over the ${CAP} the save route takes`);
+  assert.ok([...imageScales].every((s) => s < 2), `the charts were drawn at ${[...imageScales]}`);
+});
