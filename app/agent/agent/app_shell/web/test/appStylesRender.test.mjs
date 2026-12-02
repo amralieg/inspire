@@ -118,3 +118,24 @@ for (const style of ['cockpit', 'graph']) {
   }
 }
 
+
+// RC11K-K14-02 (kwalk/rc11k/K14/uc07_m_Settings.png): on a dark style over a light palette, every Settings select showed pale text on the browser's white fill.
+// No rule gave a bare select a background, so it kept the browser default while its text took the style's light ink.
+test('every Settings select reads on the cockpit style over a light palette (contrast at least 4.5 to 1)', async () => {
+  const info = appInfo({ ...DECIDE, theme: 'light' }, 1, { kind: WHO.cockpit }, exampleOf(WHO.cockpit));
+  const { page, context } = await openApp(browser, served.base, info, { width: 1440, height: 900, hash: `#/${info.pages[0].id}/settings`, ready: 'select[name=my_window]' });
+  try {
+    const bad = await page.evaluate(() => {
+      const lum = (rgb) => rgb.map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }).reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0);
+      const parse = (css) => css.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+      return [...document.querySelectorAll('.main select')].map((el) => {
+        const s = getComputedStyle(el);
+        const [a, b] = [lum(parse(s.color)) + 0.05, lum(parse(s.backgroundColor)) + 0.05];
+        return { name: el.name, ratio: +(Math.max(a, b) / Math.min(a, b)).toFixed(2), color: s.color, background: s.backgroundColor };
+      }).filter((x) => x.ratio < 4.5);
+    });
+    assert.deepEqual(bad, [], `Settings selects below 4.5:1: ${JSON.stringify(bad)}`);
+  } finally {
+    await context.close();
+  }
+});
