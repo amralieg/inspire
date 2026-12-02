@@ -8,6 +8,7 @@ import { BRAND_NAME, NOVA_SVG, runUrl, useCaseUrl } from '../brand.js';
 import { purposeParas, storyPick } from './storyParts.js';
 import { fit } from './docStyles.js';
 import { buildAgentModel, mix, agentOutline, DOC_COLORS as C, withDocTheme, DOC_INDEX_COLUMNS, DOC_QUALITY_ORDER, DOC_VALUE_LEFT, qualityColor } from './agentModel.js';
+import { METRIC_HEX } from '../metricStyle.js';
 
 const W = 13.333;
 const NOVA_URL = `data:image/svg+xml;base64,${btoa(NOVA_SVG)}`; // REQ-624: the Nova mark, drawn by pptxgenjs as an image
@@ -120,9 +121,9 @@ class Deck {
     this.text(s, 0.6, 1.3, 12.13, 0.4, text, { color: C.muted, italic });
     return 1.8;
   }
-  tile(s, x, y, w, h, value, label, { fill = C.sand, valueSize = 24, name } = {}) {
+  tile(s, x, y, w, h, value, label, { fill = C.sand, valueSize = 24, name, color = C.teal } = {}) {
     this.rect(s, x, y, w, h, fill, { radius: 0.12, name });
-    this.text(s, x + 0.1, y + 0.04, w - 0.2, h * 0.56, String(value), { size: valueSize, color: C.teal, bold: true, align: 'center', anchor: 'middle' });
+    this.text(s, x + 0.1, y + 0.04, w - 0.2, h * 0.56, String(value), { size: valueSize, color, bold: true, align: 'center', anchor: 'middle' });
     this.text(s, x + 0.1, y + h * 0.58, w - 0.2, h * 0.4, label, { color: C.muted, align: 'center' });
   }
   chip(s, x, y, w, label, fill, color) {
@@ -141,7 +142,7 @@ class Deck {
       const base = { fill: { color: i % 2 ? C.sand3 : C.page }, align: center(k) ? 'center' : this.align() };
       if (k === 'quality') return { text: v.quality || T('doc_not_scored'), options: { ...base, bold: true, color: C.on_teal, fill: { color: qualityColor(v.quality) } } };
       const val = { rank: String(v.rank), id: v.id, title: `${flag}${v.title}`, domain: v.domain, inspire_score: this.ltr(v.metrics[1][2]) }[k];
-      const style = { rank: [C.teal, true], id: [C.coral, true], title: [C.ink, false], domain: [C.body, false], inspire_score: [C.teal, true] }[k];
+      const style = { rank: [C.teal, true], id: [C.coral, true], title: [C.ink, false], domain: [C.body, false], inspire_score: [METRIC_HEX.score, true] }[k];
       return { text: val, options: { ...base, color: style[0], bold: style[1] } };
     }));
     const rowH = Math.max(0.3, Math.min(0.8, (bottom - y - 0.42) / Math.max(1, rows.length)));
@@ -331,7 +332,7 @@ function useCaseSlide(d, m, v) {
   d.rect(s, RX, BY, RW, HH, valued ? C.ice : C.sand, { radius: 0.12 });
   d.badge(s, RX + 0.15, BY + 0.08, 0.5, C.gold, 'diamond');
   d.text(s, RX + 0.8, BY + 0.05, RW - 0.95, 0.55, d.kicker(T('value_at_stake')), { color: C.teal_dark, bold: true, anchor: 'middle' });
-  d.text(s, RX + 0.15, BY + 0.65, RW - 0.3, valued ? 0.8 : HH - 0.75, val.text, { size: valued ? 40 : 20, color: C.teal, bold: true, anchor: 'middle', name: `story-hero:${val.amount}` });
+  d.text(s, RX + 0.15, BY + 0.65, RW - 0.3, valued ? 0.8 : HH - 0.75, val.text, { size: valued ? 40 : 20, color: valued ? METRIC_HEX.value : C.teal, bold: true, anchor: 'middle', name: `story-hero:${val.amount}` });
   if (!valued) return notes(s, T, v, dropped);
   const SY = BY + HH + 0.1; d.rect(s, RX, SY, RW, SH, C.ice);
   if (lines.length) d.text(s, RX + 0.15, SY + 0.05, RW - 0.3, SH - 0.1, lines, { color: C.ink, spacing: 3 });
@@ -375,9 +376,9 @@ function valueSlide(d, m) {
   const s = d.new('value', T('value_title'));
   d.header(s, T('value_title'));
   const tiles = [[v.total.text, T('value_total'), `value-total:${v.total.amount}`], [`${v.nWith}/${m.total}`, T('value_with')]];
-  d.grid([0.6, CT, 12.13, 1.3], 2, 2, 0.2, (i, x, y, w, h) => d.tile(s, x, y, w, h, tiles[i][0], W_(tiles[i][1], 3), { valueSize: 32, name: tiles[i][2] }));
+  d.grid([0.6, CT, 12.13, 1.3], 2, 2, 0.2, (i, x, y, w, h) => d.tile(s, x, y, w, h, tiles[i][0], W_(tiles[i][1], 3), { valueSize: 32, name: tiles[i][2], ...(i === 0 ? { color: METRIC_HEX.value } : {}) }));
   const y0 = CT + 1.5; const h = CB - y0 - (v.consultant ? 0.6 : 0);
-  if (v.consultant) d.text(s, 0.6, CB - 0.55, 12.13, 0.55, `${v.consultant.title}: ${v.consultant.hours} hours, ${v.consultant.text}. ${v.consultant.rate}`, { size: 12, color: C.muted, anchor: 'middle' });
+  if (v.consultant) d.text(s, 0.6, CB - 0.55, 12.13, 0.55, `${v.consultant.title}: ${v.consultant.hours} hours, ${v.consultant.text}. ${v.consultant.rate}`, { size: 12, color: METRIC_HEX.saved, anchor: 'middle' });
   d.rect(s, 0.6, y0, 5.965, h, C.page, { radius: 0.14, line: [C.line, 1] });
   const shown = v.byDomain.slice(0, 4); const peak = Math.max(1, ...shown.map((x) => x.amount)); const step = (h - 0.7) / Math.max(1, shown.length);
   shown.forEach((dom, i) => {
@@ -393,7 +394,7 @@ function valueSlide(d, m) {
     const y = y0 + 0.6 + i * bstep;
     d.badge(s, 6.95, y + (bstep - 0.5) / 2, 0.5, valued ? ACCENTS()[i % ACCENTS().length] : C.grey, valued ? String(u.rank) : 'cloud');
     d.text(s, 7.6, y, valued ? 3.3 : 2.5, bstep, u.title.split(' ').slice(0, 4).join(' '), { size: 14, color: C.ink, anchor: 'middle' });
-    d.text(s, valued ? 10.9 : 10.1, y, valued ? 1.6 : 2.4, bstep, u.value.text, { size: valued ? 16 : 14, color: valued ? C.teal : C.muted, bold: valued, anchor: 'middle', align: 'end' });
+    d.text(s, valued ? 10.9 : 10.1, y, valued ? 1.6 : 2.4, bstep, u.value.text, { size: valued ? 16 : 14, color: valued ? METRIC_HEX.value : C.muted, bold: valued, anchor: 'middle', align: 'end' });
   });
 }
 

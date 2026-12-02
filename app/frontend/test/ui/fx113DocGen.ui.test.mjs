@@ -53,14 +53,14 @@ test('options: the 4 kinds, the content blocks and Excel columns from the wirefr
     'genie_questions', 'build_status', 'next_steps', 'disclaimer']) assert.ok(blocks.includes(id), id);
   for (const id of ['data_used', 'sql']) assert.ok(!blocks.includes(id), `${id} is gone: the docs are business only (REQ-561)`);
   const cols = EXCEL_COLUMNS.map((c) => c.id);
-  for (const id of ['name', 'inspire_score', 'value', 'value_status', 'domain', 'statement', 'use_case_story', 'value_story', 'projection', 'tables']) assert.ok(cols.includes(id), id);
+  for (const id of ['name', 'inspire_score', 'value', 'value_status', 'domain', 'statement', 'use_case_story', 'value_story', 'y1', 'y2', 'y3', 'tables']) assert.ok(cols.includes(id), id);
   const d = defaultDocOptions('Arabic');
   assert.deepEqual(d.kinds, ['pptx', 'pdf', 'xlsx'], 'the overall set is PowerPoint, PDF and Excel; the infographic is per use case only (REQ-570)');
   assert.equal(d.layout, 'one');
   assert.deepEqual(d.languages, ['Arabic']);
   for (const id of ['use_case_story', 'value_story', 'value_projection', 'disclaimer']) assert.ok(d.blocks.includes(id), id);
   assert.ok(!d.blocks.includes('sql'));
-  assert.deepEqual(d.columns.slice(0, 4), ['id', 'name', 'inspire_score', 'value']);
+  assert.deepEqual(d.columns.slice(0, 4), ['id', 'name', 'domain', 'subdomain']); // GI-2 column order
 });
 
 test('planFiles: one file for all vs one per use case, one set per language, safe unique names', () => {
@@ -138,7 +138,7 @@ test('buildPptx: a real deck with a cover, a summary, a slide per use case, ever
 test('buildXlsx: the chosen columns in the chosen order, one row per use case, value is a number', async () => {
   const out = await buildXlsx(model(), ['name', 'value', 'inspire_score']);
   const buf = Buffer.from(out instanceof Uint8Array ? out : new Uint8Array(await out.arrayBuffer()));
-  const rows = (await readXlsx(buf))[0].data;
+  const rows = (await readXlsx(buf)).find((sh) => sh.sheet === 'Use cases').data; // GI-2: Summary is the first sheet
   const labels = ['name', 'value', 'inspire_score'].map((id) => EXCEL_COLUMNS.find((c) => c.id === id).label);
   assert.deepEqual(rows[0], labels);
   assert.equal(rows.length, 4);

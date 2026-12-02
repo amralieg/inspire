@@ -2,12 +2,13 @@
 // It still carries the design's own fonts, colours and layout, and real graphics built from the use case data: the Inspire score bars,
 // a donut of use cases by domain, a score meter and a domain icon on every card. Long text wraps to as many lines as it needs, never "...".
 // The page grows in height with the text. Pure SVG strings, same helpers as the four styles.
-import { t, T, rect, line, circle, icon, svgDoc, iconName, arc, has, money, mix, bestInk, treemap } from './core.js';
+import { contrast, t, T, rect, line, circle, icon, svgDoc, iconName, arc, has, money, mix, bestInk, treemap } from './core.js';
 import { hbars, donut, legend } from './charts.js';
 import { domainColors, qualityTone, readiness } from './panelTiles.js';
 import { paletteOf } from './palette.js';
 import { NOT_YET } from './ucPage.js';
 import { LB } from '../docLabels.js';
+import { METRIC_HEX, SAVED_INK } from '../../metricStyle.js';
 
 const PAD = 40;
 const MAX_ROWS = 12; const MAX_SLICES = 6;
@@ -61,16 +62,17 @@ export function scoreInfographic(m, th, { W = 794 } = {}, { id, fonts }) {
   for (const u of ucs) domains.set(u.domain, (domains.get(u.domain) || 0) + 1);
   const kpis = [[String(m.total.n), 'Use cases', 'layers'], [String(domains.size), 'Domains', 'compass']];
   if (showScore && scored.length) kpis.push([scored[0].score.toFixed(1), 'Top Inspire score', 'star']);
-  kpis.push([m.total.nWithValue ? m.total.text : NOT_YET, 'Total value', 'wallet']);
+  kpis.push([m.total.nWithValue ? m.total.text : NOT_YET, 'Total value', 'wallet', contrast(tileBg, METRIC_HEX.value) >= 4.5 ? METRIC_HEX.value : null]);
+  if (m.saved) kpis.push([m.saved.text, 'Discovery cost saved', 'wallet', bestInk(tileBg, SAVED_INK, METRIC_HEX.saved)]);
   const gap = 12; const kw = (CW - (kpis.length - 1) * gap) / kpis.length; const kh = 88;
-  kpis.forEach(([v, l, ic]) => {
+  kpis.forEach(([v, l, ic, tone]) => {
     const x = PAD + kpis.findIndex((k) => k[1] === l) * (kw + gap);
     if (P.masthead) s += line(x, y, x + kw, y, P.rule, 2);
     else if (P.edge) s += rect(x, y, kw, kh, P.card) + rect(x, y, 5, kh, P.edge);
     else s += rect(x, y, kw, kh, P.card, { rx: 14 });
     const ix = x + (P.edge ? 18 : 14);
     s += icon(ic, ix, y + 14, 20, P.masthead ? P.accentText : P.accent, 2);
-    s += t(ix, y + 58, v, { size: fitSize(LB(v), kw - 28, 26), weight: 700, fill: P.ink, bg: tileBg, font: display, kind: kindHead, ctx: 'kpi' });
+    s += t(ix, y + 58, v, { size: fitSize(LB(v), kw - 28, 26), weight: 700, fill: tone || P.ink, bg: tileBg, font: display, kind: kindHead, ctx: 'kpi' });
     s += t(ix, y + 78, l, { size: 12, fill: P.muted, bg: tileBg, font: body, ctx: 'kpi label' });
   });
   y += kh + 28;
@@ -94,7 +96,7 @@ export function scoreInfographic(m, th, { W = 794 } = {}, { id, fonts }) {
       const lab = T(PAD + 18, ry + 14, u.name, { size: 12, fill: P.ink, bg: panelBg, font: body, maxW: labelW, lh: 15, ctx: 'bar label' });
       const rh = Math.max(28, lab.h + 10); const cy = ry + rh / 2 - 2;
       inner += lab.svg + rect(bx, cy - 5, bw, 10, P.track, { rx: round ? 5 : 0 }) + rect(bx, cy - 5, Math.max(3, (u.score / 10) * bw), 10, P.cats[i % P.cats.length], { rx: round ? 5 : 0, extra: ` data-bar="${u.score.toFixed(2)}"` });
-      inner += t(PAD + CW - 18, cy + 4, u.score.toFixed(1), { size: 12, weight: 700, fill: P.ink, bg: panelBg, anchor: 'end', font: body, ctx: 'bar value' });
+      inner += t(PAD + CW - 18, cy + 4, u.score.toFixed(1), { size: 12, weight: 700, fill: METRIC_HEX.score, bg: panelBg, anchor: 'end', font: body, ctx: 'bar value' });
       ry += rh;
     });
     const ph = ry - y + 8;
@@ -174,7 +176,7 @@ export function scoreInfographic(m, th, { W = 794 } = {}, { id, fonts }) {
 // Colours are the deck palette (paletteOf); a domain keeps one colour in every chart and tile. Every chart is a <g data-chart="type">. Works with or without calculated values.
 const chart = (type, svg) => `<g data-chart="${type}">${svg}</g>`;
 
-const TITLE = 'Strategic AI Use Cases Powered by Databricks AI';
+const TITLE = 'Strategic AI Use Cases from go/inspire';
 
 // A scatter of use cases: x = priority score, y = readiness, one dot per use case in its domain colour; dashed medians split four quadrants.
 function matrix(pts, box, o) {

@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: Inspire AI API
+  title: go/inspire API
   description: |
     Programmatic API for launching AI-driven data strategy analysis, monitoring execution progress in real time, and retrieving discovered use cases.
 
@@ -15,7 +15,7 @@ info:
     1. Open your Databricks workspace (the URL looks like `https://adb-123456789.0.azuredatabricks.net`)
     2. Click your profile icon (top-right) → **Settings**
     3. Go to **Developer** → **Access tokens** → **Generate new token**
-    4. Give it a name (e.g. "Inspire AI"), set an expiry, and copy the generated token
+    4. Give it a name (e.g. "go/inspire"), set an expiry, and copy the generated token
 
     **Step 2: Authorize**
 
@@ -31,7 +31,7 @@ info:
 
     | Phase | What to call | What it does |
     |-------|-------------|-------------|
-    | **Launch** | `POST /api/run` | Start an Inspire AI analysis on your lakehouse |
+    | **Launch** | `POST /api/run` | Start a go/inspire analysis on your lakehouse |
     | **Monitor** | `GET /api/inspire/session` | Poll completion percentage in real time |
     | **Monitor** | `GET /api/inspire/steps` | Watch individual processing stages |
     | **Results** | `GET /api/inspire/usecases` | Retrieve scored, prioritized use cases |
@@ -39,11 +39,11 @@ info:
 
   version: 1.6.2
   contact:
-    name: Inspire AI Team
+    name: go/inspire Team
 
 servers:
   - url: /
-    description: This Inspire AI instance
+    description: This go/inspire instance
 
 tags:
   - name: Authentication
@@ -52,7 +52,7 @@ tags:
       Most users should use a **Personal Access Token** (see above). These endpoints are only needed for automated deployments using Azure AD service principals.
   - name: Launch
     description: |
-      Submit an Inspire AI analysis run.
+      Submit a go/inspire analysis run.
       The notebook is auto-published to your workspace on first use, so just provide your business parameters and go.
   - name: Grouping
     description: |
@@ -257,7 +257,7 @@ components:
       properties:
         params:
           type: object
-          description: Notebook widget parameters that configure the Inspire AI analysis
+          description: Notebook widget parameters that configure the go/inspire analysis
           required:
             - 00_business_name
             - inspire_database
@@ -1159,7 +1159,7 @@ paths:
   /api/run:
     post:
       tags: [Launch]
-      summary: Launch an Inspire AI analysis
+      summary: Launch a go/inspire analysis
       description: |
         Submits a notebook run that performs AI-driven data strategy analysis on your
         Databricks lakehouse. The notebook scans your Unity Catalog tables, discovers
@@ -1167,7 +1167,7 @@ paths:
         Genie Agents and PDF reports.
 
         **What happens:**
-        1. The bundled Inspire AI notebook is auto-published to the workspace (if not already present)
+        1. The bundled go/inspire notebook is auto-published to the workspace (if not already present)
         2. A Databricks job run is submitted with your configuration parameters
         3. The run creates a session in the `inspire_database` for real-time tracking
         4. You receive a `run_id` to monitor execution progress
@@ -1331,7 +1331,7 @@ paths:
                 cleanup_duration: 0
                 run_duration: 57000
                 run_page_url: https://example.workspace.azuredatabricks.net/#job/123/run/456
-                run_name: Inspire AI - Acme Corp - 2026-04-03T10:00:00
+                run_name: go/inspire - Acme Corp - 2026-04-03T10:00:00
         '401':
           description: No token provided
           content:
@@ -1365,7 +1365,7 @@ paths:
     post:
       tags: [Monitor]
       summary: Cancel a running analysis
-      description: Cancels an in-progress Inspire AI run. The run will transition to `TERMINATED` with `result_state = CANCELED`. Only the person who launched the run, as Inspire recorded it at launch, or a manager of the App may cancel it.
+      description: Cancels an in-progress go/inspire run. The run will transition to `TERMINATED` with `result_state = CANCELED`. Only the person who launched the run, as Inspire recorded it at launch, or a manager of the App may cancel it.
       parameters:
         - $ref: '#/components/parameters/DatabricksHost'
         - name: runId
@@ -1403,7 +1403,7 @@ paths:
       tags: [Monitor]
       summary: Poll session progress
       description: |
-        Returns the Inspire AI session status including completion percentage and processing state.
+        Returns the go/inspire session status including completion percentage and processing state.
         This provides finer-grained progress than the run status: the notebook updates this
         session record as it progresses through each analysis stage.
 
@@ -1822,7 +1822,7 @@ paths:
       summary: Get processing steps (incremental)
       description: |
         Returns the individual processing steps for a session. Each step represents a
-        discrete stage of the Inspire AI pipeline (table scanning, use case generation,
+        discrete stage of the go/inspire pipeline (table scanning, use case generation,
         scoring, SQL generation, etc.).
 
         Use the `since` parameter for **delta polling**: it fetches only the steps that were
@@ -2221,7 +2221,7 @@ paths:
     get:
       tags: [Results]
       summary: List recent sessions
-      description: Returns the last 20 Inspire AI sessions, or with all=1 the last 1,000, ordered by creation date, each with how many runs its business has (business_runs) and where it ranks among them by last update (business_rank). Start asks for all=1 so its totals filter every run. Use this to browse past analyses or pick a specific session to retrieve results from.
+      description: Returns the last 20 go/inspire sessions, or with all=1 the last 1,000, ordered by creation date, each with how many runs its business has (business_runs) and where it ranks among them by last update (business_rank). Start asks for all=1 so its totals filter every run. Use this to browse past analyses or pick a specific session to retrieve results from.
       parameters:
         - $ref: '#/components/parameters/DatabricksHost'
         - $ref: '#/components/parameters/InspireDatabase'

@@ -1,7 +1,7 @@
 // RC6-B-11: every fixed label the document renderers print (brief, infographic, PowerPoint). A document in another language translates
 // this set once with the other texts (generateDocs.textsToTranslate) and the renderers print the translation through LB(), so no
 // renderer prints its own English. A label with {0}, {1} is a template: the number or money in its place is carried over.
-// Product and brand names (Databricks Inspire AI) are not labels. Texts that carry data (use case names, stories, domain lists in a
+// Product and brand names (go/inspire) are not labels. Texts that carry data (use case names, stories, domain lists in a
 // sentence) are not labels either; they are translated as data.
 import disclaimer from '../../../../backend/lib/valueDisclaimer.json' with { type: 'json' };
 

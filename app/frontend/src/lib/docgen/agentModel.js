@@ -161,8 +161,8 @@ export const AGENT_EN = {
   "pdf_exec_summary": "Executive Summary",
   "pdf_fallback_summary_p1": "This document outlines {total_cases} high-value analytical use cases identified for {business_name}. These scenarios, powered by Databricks AI, are designed to drive significant business outcomes by leveraging your existing data assets.",
   "pdf_fallback_summary_p2": "The following pages provide a detailed breakdown of these opportunities, categorized by business domain, to help prioritize your AI initiatives.",
-  "pdf_title": "Strategic AI Use Cases Powered by Databricks AI",
-  "pptx_main_title": "Strategic AI Use Cases Powered by Databricks AI",
+  "pdf_title": "Strategic AI Use Cases from go/inspire",
+  "pptx_main_title": "Strategic AI Use Cases from go/inspire",
   "priority": "Priority",
   "priority_score": "Priority",
   "quality": "Quality",
@@ -255,7 +255,7 @@ export function withDocTheme(theme, fn) {
   Object.assign(DOC_COLORS, DEFAULT_COLORS, agentPalette(theme));
   try { return fn(); } finally { Object.assign(DOC_COLORS, DEFAULT_COLORS); }
 }
-export const DOC_BRAND = { wordmark: BRAND_NAME, maker: 'Databricks', product: 'Inspire AI' };
+export const DOC_BRAND = { wordmark: BRAND_NAME, maker: 'Databricks', product: 'go/inspire' };
 export const DOC_TYPE_SCALE = { numeral: 60, hero: 44, display: 36, title: 28, card_title: 24, heading: 16, lead: 14, body: 12, small: 11, label: 10, micro: 8.6 };
 export const DOC_PDF_PX_PER_PT = 0.86;
 export const DOC_QUALITY_ORDER = ['Ultra High', 'Very High', 'High', 'Medium', 'Low', 'Very Low', 'Ultra Low'];

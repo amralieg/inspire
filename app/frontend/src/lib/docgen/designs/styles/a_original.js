@@ -4,6 +4,7 @@
 import { t, T, rect, line, circle, icon, svgDoc, textW, runW, money, VERB_ICON, DISCLAIMER, wrap, nLines, fitSummary, fitRows, has, verbColors, iconName } from '../core.js';
 import { ucPage, factCols, NOT_YET } from '../ucPage.js';
 import { hbars, donut, legend, quadrant, meter } from '../charts.js';
+import { METRIC_HEX } from '../../../metricStyle.js';
 
 const DISPLAY = "Fraunces, 'Iowan Old Style', Georgia, serif";
 const BODY = "Inter, 'Helvetica Neue', Arial, sans-serif";
@@ -31,7 +32,7 @@ function rings(x, y, s, gold) {
 function wordmark(x, y, size, on, th, light = true) {
   const a = 'Databricks '; const w = runW(a, size);
   return circle(x + 4, y - size * 0.32, size * 0.32, th.gold) + t(x + 13, y, a, { size, fill: light ? th.heroMuted : th.muted, bg: on, font: BODY, ctx: 'wordmark' })
-    + t(x + 13 + w, y, 'Inspire AI', { size, weight: 700, fill: light ? th.heroInk : th.teal, bg: on, font: BODY, ctx: 'wordmark' });
+    + t(x + 13 + w, y, 'go/inspire', { size, weight: 700, fill: light ? th.heroInk : th.teal, bg: on, font: BODY, ctx: 'wordmark' });
 }
 const eyebrow = (x, y, s, th, bg, o = {}) => t(x, y, s, { size: 12, weight: 700, fill: o.fill || th.coralText, bg, caps: true, ls: 1.6, font: BODY, ctx: 'eyebrow', ...o });
 const head = (x, y, s, th, bg, size = 17) => t(x, y, s, { size, weight: 700, fill: th.ink, bg, font: DISPLAY, kind: 'serif', ctx: 'heading' });
@@ -51,7 +52,7 @@ function ucCard(u, i, x, y, w, h, th, m, desc = false) {
   s += t(x + 12, y + 62, u.short, { size: 14, weight: 700, fill: th.ink, bg: th.card, maxW: w - 24, lines: 2, lh: 17, font: DISPLAY, kind: 'serif', ctx: 'card title' });
   if (desc && u.statement) s += t(x + 12, y + descY(u, w), u.statement, { size: 12, fill: th.body, bg: th.card, maxW: w - 24, lh: 15, font: BODY, ctx: 'card desc' });
   s += line(x + 12, y + h - 30, x + w - 12, y + h - 30, th.line, 1);
-  s += t(x + 12, y + h - 11, u.value.yearText, { size: 14, weight: 700, fill: th.mode === 'dark' ? th.tealMid : th.teal, bg: th.card, font: BODY, ctx: 'card value' });
+  s += t(x + 12, y + h - 11, u.value.yearText, { size: 14, weight: 700, fill: METRIC_HEX.value, bg: th.card, font: BODY, ctx: 'card value' });
   if (has(m, 'inspire_score')) s += t(x + w - 12, y + h - 11, `Score ${u.score.toFixed(1)}`, { size: 12, weight: 700, fill: th.body, bg: th.card, anchor: 'end', font: BODY, ctx: 'card score' });
   return s;
 }
@@ -67,12 +68,12 @@ function infographic(m, th, { W, H }) {
   s += eyebrow(P, 86, 'Value at a glance', th, '#0B4642', { fill: th.heroMuted });
   s += t(P, 124, m.businessName, { size: 36, weight: 700, fill: '#FFFFFF', bg: '#0B4642', font: DISPLAY, kind: 'serif', maxW: CW - 120, lines: 1, ctx: 'hero title' });
   s += t(P, 150, `${m.total.n} use cases across ${m.total.nDomains} domains, ranked by yearly value`, { size: 14, fill: th.heroMuted, bg: '#0F5E5A', font: BODY, ctx: 'hero sub' });
-  const kpis = [['Total yearly value', m.total.text, 'wallet', true], ['Use cases', String(m.total.n), 'layers'], ['Domains', String(m.total.nDomains), 'compass'], ['Top Inspire score', Math.max(...m.useCases.map((u) => u.score)).toFixed(1), 'star']].filter((k) => k[0] !== 'Top Inspire score' || has(m, 'inspire_score'));
+  const kpis = [['Total yearly value', m.total.text, 'wallet', true], ['Use cases', String(m.total.n), 'layers'], ['Domains', String(m.total.nDomains), 'compass'], ['Top Inspire score', Math.max(...m.useCases.map((u) => u.score)).toFixed(1), 'star'], ...(m.saved ? [['Discovery cost saved', m.saved.text, 'wallet', false, METRIC_HEX.saved]] : [])].filter((k) => k[0] !== 'Top Inspire score' || has(m, 'inspire_score'));
   const kw = (CW - (kpis.length - 1) * 12) / kpis.length; const ky = small ? 166 : 176; const kh = small ? 60 : 66;
-  kpis.forEach(([l, v, ic, gold], i) => {
+  kpis.forEach(([l, v, ic, gold, tone], i) => {
     const x = P + i * (kw + 12);
     s += rect(x, ky, kw, kh, '#FFFFFF', { rx: 14, op: 0.1, stroke: '#FFFFFF', sw: 1 }).replace('stroke="#FFFFFF"', 'stroke="#FFFFFF" stroke-opacity=".26"');
-    s += t(x + 14, ky + (small ? 30 : 36), v, { size: small ? 22 : 28, weight: 700, fill: gold ? th.goldText : '#FFFFFF', bg: '#0F5E5A', font: DISPLAY, kind: 'serif', ctx: 'kpi value' });
+    s += t(x + 14, ky + (small ? 30 : 36), v, { size: small ? 22 : 28, weight: 700, fill: tone || (gold ? th.goldText : '#FFFFFF'), bg: '#0F5E5A', font: DISPLAY, kind: 'serif', ctx: 'kpi value' });
     s += t(x + 14, ky + kh - 10, l, { size: 12, fill: th.heroMuted, bg: '#0F5E5A', font: BODY, ctx: 'kpi label' });
     s += icon(ic, x + kw - 30, ky + 12, 16, th.heroMuted, 1.8);
   });
@@ -142,7 +143,7 @@ function deckCover(m, th) {
     s += t(x + 22, 566, v, { size: 46, weight: 700, fill: i ? '#FFFFFF' : th.goldText, bg: '#0F5E5A', font: DISPLAY, kind: 'serif', ctx: 'cover kpi' });
     s += t(x + 22, 606, l, { size: 17, weight: 700, fill: th.heroMuted, bg: '#0F5E5A', font: BODY, ctx: 'cover kpi l' });
   });
-  s += t(75, 700, 'Generated by Databricks Inspire AI from your data and strategy', { size: 16, fill: th.heroMuted, bg: '#0F5E5A', font: BODY, ctx: 'cover foot' });
+  s += t(75, 700, 'Generated by go/inspire from your data and strategy', { size: 16, fill: th.heroMuted, bg: '#0F5E5A', font: BODY, ctx: 'cover foot' });
   return svgDoc(SW, SH, s, BODY, defs(th));
 }
 
@@ -168,7 +169,7 @@ function deckDomain(m, th, d, idx) {
     { rowH: 50, barH: 14, labelW: 290, valueW: 70, track: th.sand2, fill: () => 'url(#aBar)', ink: th.ink, bg: th.sand, size: 16, icon: true, iconC: th.coralText, font: BODY });
   s += bars.svg;
   s += t(724, 690, 'Icon = value verb. Values are estimates; see the disclaimer slide.', { size: 16, fill: th.muted, bg: th.sand, font: BODY, ctx: 'note' });
-  s += t(60, 700, `${m.businessName} · Databricks Inspire AI`, { size: 16, fill: th.muted, bg: th.page, font: BODY, ctx: 'foot' });
+  s += t(60, 700, `${m.businessName} · go/inspire`, { size: 16, fill: th.muted, bg: th.page, font: BODY, ctx: 'foot' });
   return svgDoc(SW, SH, s, BODY, defs(th));
 }
 
@@ -235,8 +236,8 @@ function briefPage1(m, th) {
       const ex = (nLines(u.name, 250, 13, 'sans', 700) - 1) * 16; const ry = y0 + 24 + i * 32 + sink; sink += ex;
       s += T(P, ry + 16, u.name, { size: 13, weight: 700, fill: th.ink, bg: th.page, font: BODY, maxW: 250, lh: 16, ctx: 'start name' }).svg;
       s += t(P + 262, ry + 16, u.domain, { size: 12, fill: th.muted, bg: th.page, font: BODY, maxW: 78, lines: 1, ctx: 'start domain' });
-      s += t(P + 420 - (has(m, 'inspire_score') ? 40 : 0), ry + 16, u.value.text, { size: 13, weight: 700, fill: th.teal, bg: th.page, anchor: 'end', font: BODY, ctx: 'start value' });
-      if (has(m, 'inspire_score')) s += t(P + 420, ry + 16, u.score.toFixed(1), { size: 13, fill: th.ink, bg: th.page, anchor: 'end', font: BODY, ctx: 'start score' });
+      s += t(P + 420 - (has(m, 'inspire_score') ? 40 : 0), ry + 16, u.value.text, { size: 13, weight: 700, fill: METRIC_HEX.value, bg: th.page, anchor: 'end', font: BODY, ctx: 'start value' });
+      if (has(m, 'inspire_score')) s += t(P + 420, ry + 16, u.score.toFixed(1), { size: 13, fill: METRIC_HEX.score, bg: th.page, anchor: 'end', font: BODY, ctx: 'start score' });
       s += line(P, ry + 24 + ex, P + 420, ry + 24 + ex, th.line);
     });
   }
@@ -250,7 +251,7 @@ function briefPage1(m, th) {
   const cw = (W - 2 * P - 24) / 3;
   m.ranked.slice(0, 3).forEach((u, i) => { s += ucCard(u, i, P + i * (cw + 12), y + 26, cw, 120, th, m); });
   if (has(m, 'disclaimer')) s += T(P, 1010, DISCLAIMER, { size: 12, fill: th.muted, bg: th.page, maxW: W - 2 * P, lines: 3, lh: 15, italic: true, font: BODY, ctx: 'disc' }).svg;
-  s += line(P, 1062, W - P, 1062, th.line) + t(P, 1084, `${m.businessName} · Databricks Inspire AI`, { size: 12, fill: th.muted, bg: th.page, font: BODY, ctx: 'foot' }) + t(W - P, 1084, '1 / 6', { size: 12, weight: 700, fill: th.muted, bg: th.page, anchor: 'end', font: BODY, ctx: 'foot' });
+  s += line(P, 1062, W - P, 1062, th.line) + t(P, 1084, `${m.businessName} · go/inspire`, { size: 12, fill: th.muted, bg: th.page, font: BODY, ctx: 'foot' }) + t(W - P, 1084, '1 / 6', { size: 12, weight: 700, fill: th.muted, bg: th.page, anchor: 'end', font: BODY, ctx: 'foot' });
   return svgDoc(W, H, s, BODY, defs(th));
 }
 
@@ -265,7 +266,7 @@ function ucSkin(m, th, u, showScore) {
     bg: th.page, boxBg: th.sand, font: BODY, kind: 'sans', body: th.body,
     defs: () => defs(th),
     frame: (n) => rect(0, 0, W, 1123, th.page) + line(P, 1062, W - P, 1062, th.line)
-      + t(P, 1084, `${m.businessName} · Databricks Inspire AI`, { size: 12, fill: th.muted, bg: th.page, font: BODY, maxW: 560, lines: 1, ctx: 'foot' })
+      + t(P, 1084, `${m.businessName} · go/inspire`, { size: 12, fill: th.muted, bg: th.page, font: BODY, maxW: 560, lines: 1, ctx: 'foot' })
       + t(W - P, 1084, `Page ${n}`, { size: 12, weight: 700, fill: th.muted, bg: th.page, anchor: 'end', font: BODY, ctx: 'foot' }),
     head: () => {
       const nm = T(P, 118, u.name, { size: 26, weight: 700, fill: '#FFFFFF', bg: '#0F5E5A', font: DISPLAY, kind: 'serif', maxW: CW - 70, lines: 3, lh: 32, ctx: 'uc name' });
@@ -277,13 +278,13 @@ function ucSkin(m, th, u, showScore) {
     tile: (y) => {
       let s = rect(P, y, CW, 92, th.card, { rx: 14, stroke: th.line });
       if (u.value) {
-        s += t(P + 20, y + 48, u.value.text, { size: 32, weight: 700, fill: valueInk, bg: th.card, font: DISPLAY, kind: 'serif', ctx: 'uc value' });
+        s += t(P + 20, y + 48, u.value.text, { size: 32, weight: 700, fill: METRIC_HEX.value, bg: th.card, font: DISPLAY, kind: 'serif', ctx: 'uc value' });
         s += t(P + 20, y + 72, `${u.value.status || 'estimated'} a year`, { size: 12, fill: th.muted, bg: th.card, font: BODY, ctx: 'uc value l' });
       } else s += t(P + 20, y + 52, NOT_YET, { size: 18, weight: 700, fill: th.muted, bg: th.card, font: DISPLAY, kind: 'serif', ctx: 'uc nv' });
       if (showScore && u.score != null) {
         s += line(P + 250, y + 16, P + 250, y + 76, th.line, 1) + t(P + 270, y + 32, 'Inspire score', { size: 12, weight: 700, fill: th.muted, bg: th.card, caps: true, ls: 1, font: BODY, ctx: 'uc score l' });
         s += rect(P + 270, y + 44, 150, 10, th.barTrack, { rx: 5 }) + rect(P + 270, y + 44, (u.score / 10) * 150, 10, 'url(#aBar)', { rx: 5 });
-        s += t(P + 270, y + 78, u.score.toFixed(1), { size: 20, weight: 700, fill: th.ink, bg: th.card, font: DISPLAY, kind: 'serif', ctx: 'uc score' }) + t(P + 270 + runW(u.score.toFixed(1), 20, 700) + 6, y + 78, 'of 10', { size: 12, fill: th.muted, bg: th.card, font: BODY, ctx: 'uc score of' });
+        s += t(P + 270, y + 78, u.score.toFixed(1), { size: 20, weight: 700, fill: METRIC_HEX.score, bg: th.card, font: DISPLAY, kind: 'serif', ctx: 'uc score' }) + t(P + 270 + runW(u.score.toFixed(1), 20, 700) + 6, y + 78, 'of 10', { size: 12, fill: METRIC_HEX.score, bg: th.card, font: BODY, ctx: 'uc score of' });
       }
       if (u.verb) {
         s += line(P + 450, y + 16, P + 450, y + 76, th.line, 1) + circle(P + 484, y + 46, 18, th.sand2) + icon(VERB_ICON[u.verb] || 'target', P + 473, y + 35, 22, th.coralText, 2);

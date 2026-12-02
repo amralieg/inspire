@@ -3,6 +3,7 @@
 import { wrap, nLines, fitRows, SPILL, textW, t, T, rect, line, circle, icon, svgDoc, runW, money, VERB_ICON, DISCLAIMER, bestInk, contrast, has, verbColors, iconName } from '../core.js';
 import { ucPage, factCols, NOT_YET } from '../ucPage.js';
 import { donut, quadrant, treemapChart, meter } from '../charts.js';
+import { METRIC_HEX, SAVED_INK } from '../../../metricStyle.js';
 
 const DISPLAY = "'Playfair Display', Didot, 'Bodoni 72', Georgia, serif";
 const SERIF = "'Source Serif 4', 'Iowan Old Style', Georgia, serif";
@@ -25,21 +26,22 @@ const kicker = (x, y, s, th, o = {}) => t(x, y, s, { size: 12, weight: 700, fill
 function infographic(m, th, { W, H }) {
   const P = 44; const CW = W - 2 * P; const small = H < 1100;
   let s = '';
-  s += masthead(W, P, 30, th, 'Databricks Inspire AI · Value review', `${m.businessName} · Nov 2026`);
+  s += masthead(W, P, 30, th, 'go/inspire · Value review', `${m.businessName} · Nov 2026`);
   const d3 = m.domains.slice(0, 3); const share = Math.round((d3.reduce((a, d) => a + d.value, 0) / m.total.amount) * 100);
   // headline: the number is the story
-  s += t(P, 118, m.total.yearText, { size: small ? 50 : 58, weight: 700, fill: th.accentText, bg: th.paper, font: DISPLAY, kind: 'serif', ctx: 'headline num' });
+  s += t(P, 118, m.total.yearText, { size: small ? 50 : 58, weight: 700, fill: METRIC_HEX.value, bg: th.paper, font: DISPLAY, kind: 'serif', ctx: 'headline num' });
   s += t(P, small ? 158 : 166, `sits in ${m.total.n} use cases across ${m.total.nDomains} domains.`, { size: small ? 26 : 30, weight: 400, fill: th.ink, bg: th.paper, font: DISPLAY, kind: 'serif', ctx: 'headline' });
   s += T(P, small ? 190 : 202, `${d3.map((d) => d.name).join(', ')} hold ${share}% of it. The numbered use cases are the place to start.`, { size: 16, italic: true, fill: th.body, bg: th.paper, font: SERIF, kind: 'serif', maxW: CW, lines: 2, lh: 21, ctx: 'standfirst' }).svg;
   // KPI band: four columns separated by hairlines
   let y = small ? 222 : 240;
   s += rect(P, y, CW, 1, th.hair);
-  const k = [[m.total.text, 'estimated a year'], [String(m.total.n), 'use cases'], [String(m.total.nDomains), 'domains'], [Math.max(...m.useCases.map((u) => u.score)).toFixed(1), 'best Inspire score']].filter((k) => k[1] !== 'best Inspire score' || has(m, 'inspire_score'));
+  const k = [[m.total.text, 'estimated a year'], [String(m.total.n), 'use cases'], [String(m.total.nDomains), 'domains'], [Math.max(...m.useCases.map((u) => u.score)).toFixed(1), 'best Inspire score'], ...(m.saved ? [[m.saved.text, 'discovery cost saved', SAVED_INK]] : [])].filter((k) => k[1] !== 'best Inspire score' || has(m, 'inspire_score'));
   const kw = CW / k.length;
-  k.forEach(([v, l], i) => {
+  k.forEach(([v, l, tone], i) => {
     const x = P + i * kw;
     if (i) s += line(x, y + 12, x, y + 72, th.hair, 1);
-    s += t(x + (i ? 16 : 0), y + 48, v, { size: 34, weight: 700, fill: th.ink, bg: th.paper, font: DISPLAY, kind: 'serif', ctx: 'kpi' });
+    s += t(x + (i ? 16 : 0), y + 48, v, { size: 34, weight: 700, fill: tone || th.ink, bg: th.paper, font: DISPLAY, kind: 'serif', ctx: 'kpi' });
+    if (tone) s += rect(x + 16, y + 74, 28, 3, METRIC_HEX.saved);
     s += t(x + (i ? 16 : 0), y + 68, l, { size: 12, fill: th.grey, bg: th.paper, caps: true, ls: 1.2, font: BODY, ctx: 'kpi l' });
   });
   y += 86; s += rect(P, y, CW, 1, th.hair);
@@ -84,7 +86,7 @@ function infographic(m, th, { W, H }) {
     s += icon(u.domain && m.domains.find((d) => d.name === u.domain).icon, x + 34, my - 11, 13, th.grey, 1.6);
     s += t(x + 52, my, [u.domain, cap(u.verb)].filter(Boolean).join(' · '), { size: 12, fill: th.grey, bg: th.paper, font: BODY, ctx: 'list meta' });
     if (u.statement) s += t(x + 34, my + 18, u.statement, { size: 12, fill: th.body, bg: th.paper, font: BODY, maxW: colW - 34, lh: 15, ctx: 'list desc' });
-    s += t(x + colW, yy + 22, u.value.text, { size: 18, weight: 700, fill: th.ink, bg: th.paper, anchor: 'end', font: DISPLAY, kind: 'serif', ctx: 'list value' });
+    s += t(x + colW, yy + 22, u.value.text, { size: 18, weight: 700, fill: METRIC_HEX.value, bg: th.paper, anchor: 'end', font: DISPLAY, kind: 'serif', ctx: 'list value' });
     s += t(x + colW, yy + 38, 'a year', { size: 12, fill: th.grey, bg: th.paper, anchor: 'end', font: BODY, ctx: 'list unit' });
     if (has(m, 'inspire_score')) s += t(x + colW, yy + 53, `score ${u.score.toFixed(1)}`, { size: 12, weight: 700, fill: th.body, bg: th.paper, anchor: 'end', font: BODY, ctx: 'list score' });
     s += line(x, yy + r.h - 4, x + colW, yy + r.h - 4, th.hair, 1);
@@ -99,10 +101,10 @@ function infographic(m, th, { W, H }) {
 
 const SW = 1333; const SH = 750;
 function deckCover(m, th) {
-  let s = rect(0, 0, SW, SH, th.paper) + masthead(SW, 70, 46, th, 'Databricks Inspire AI', 'Use case review · November 2026', 16);
+  let s = rect(0, 0, SW, SH, th.paper) + masthead(SW, 70, 46, th, 'go/inspire', 'Use case review · November 2026', 16);
   s += t(70, 200, 'Prepared for', { size: 18, fill: th.grey, bg: th.paper, caps: true, ls: 2, font: BODY, ctx: 'for' });
   s += T(70, 270, m.businessName, { size: 64, weight: 700, fill: th.ink, bg: th.paper, font: DISPLAY, kind: 'serif', maxW: 560, lines: 2, lh: 70, ctx: 'title' }).svg;
-  s += t(70, 420, m.total.yearText, { size: 44, weight: 700, fill: th.accentText, bg: th.paper, font: DISPLAY, kind: 'serif', ctx: 'num' });
+  s += t(70, 420, m.total.yearText, { size: 44, weight: 700, fill: METRIC_HEX.value, bg: th.paper, font: DISPLAY, kind: 'serif', ctx: 'num' });
   s += T(70, 462, `of estimated value in ${m.total.n} use cases across ${m.total.nDomains} domains, ranked so you know where to start.`, { size: 22, italic: true, fill: th.body, bg: th.paper, font: SERIF, kind: 'serif', maxW: 520, lines: 3, lh: 30, ctx: 'stand' }).svg;
   // the data is the art: the domain treemap fills the right half
   const items = m.domains.map((d, i) => ({ name: d.name, value: d.value, text: d.text, icon: d.icon, color: th.tones[Math.min(i, th.tones.length - 1)] }));
@@ -164,7 +166,7 @@ function briefPage1(m, th) {
   const W = 794; const H = 1123; const P = 48; const CW = W - 2 * P;
   let s = rect(0, 0, W, H, th.paper);
   s += t(W / 2, 74, 'The Use Case Brief', { size: 40, weight: 700, fill: th.ink, bg: th.paper, anchor: 'middle', font: DISPLAY, kind: 'serif', ctx: 'flag' });
-  s += masthead(W, P, 92, th, `${m.businessName}`, 'Databricks Inspire AI · Nov 2026');
+  s += masthead(W, P, 92, th, `${m.businessName}`, 'go/inspire · Nov 2026');
   s += t(P, 186, `${m.total.yearText} in ${m.total.n} use cases`, { size: 34, weight: 700, fill: th.ink, bg: th.paper, font: DISPLAY, kind: 'serif', maxW: CW, lines: 1, ctx: 'head' });
   s += T(P, 218, `${m.domains[0].name} leads with ${m.domains[0].text}. ${m.useCases.filter((u) => u.score >= m.median.score && u.value.amount >= m.median.value).length} use cases sit above the median score and the median value; they are the place to start.`, { size: 16, italic: true, fill: th.body, bg: th.paper, font: SERIF, kind: 'serif', maxW: CW, lines: 2, lh: 21, ctx: 'stand' }).svg;
   s += rect(P, 254, CW, 1, th.hair);
@@ -200,8 +202,8 @@ function briefPage1(m, th) {
       const ex = (nLines(u.name, 400, 14, 'serif', 700) - 1) * 17; const ry = ly + 34 + i * 30 + sink; sink += ex;
       s += t(P, ry + 18, u.name, { size: 14, weight: 700, fill: th.ink, bg: th.paper, font: SERIF, kind: 'serif', maxW: 400, lh: 17, ctx: 'start name' });
       s += t(P + 420, ry + 18, u.domain, { size: 12, fill: th.grey, bg: th.paper, caps: true, ls: 1.2, font: BODY, maxW: 130, lines: 1, ctx: 'start domain' });
-      s += t(P + CW - (has(m, 'inspire_score') ? 50 : 0), ry + 18, u.value.text, { size: 14, weight: 700, fill: th.accentText, bg: th.paper, anchor: 'end', font: SERIF, kind: 'serif', ctx: 'start value' });
-      if (has(m, 'inspire_score')) s += t(P + CW, ry + 18, u.score.toFixed(1), { size: 14, fill: th.ink, bg: th.paper, anchor: 'end', font: SERIF, kind: 'serif', ctx: 'start score' });
+      s += t(P + CW - (has(m, 'inspire_score') ? 50 : 0), ry + 18, u.value.text, { size: 14, weight: 700, fill: METRIC_HEX.value, bg: th.paper, anchor: 'end', font: SERIF, kind: 'serif', ctx: 'start value' });
+      if (has(m, 'inspire_score')) s += t(P + CW, ry + 18, u.score.toFixed(1), { size: 14, fill: METRIC_HEX.score, bg: th.paper, anchor: 'end', font: SERIF, kind: 'serif', ctx: 'start score' });
       s += line(P, ry + 26 + ex, P + CW, ry + 26 + ex, th.hair, 1);
     });
   }
@@ -225,7 +227,7 @@ function ucSkin(m, th, u, showScore) {
   return {
     id: 'b_editorial', P, footH: 70, gap: 16, pad: 0, labelH: 28, chipH: 24, chipPad: 4, chartH: 190, factsH: 76,
     bg: th.paper, boxBg: th.paper, font: BODY, bodyFont: SERIF, kind: 'serif', body: th.body,
-    frame: (n) => rect(0, 0, W, 1123, th.paper) + masthead(W, P, 26, th, m.businessName, `Databricks Inspire AI · No. ${n - 1}`)
+    frame: (n) => rect(0, 0, W, 1123, th.paper) + masthead(W, P, 26, th, m.businessName, `go/inspire · No. ${n - 1}`)
       + rect(P, 1060, CW, 1, th.rule) + t(P, 1082, `Page ${n}`, { size: 12, fill: th.grey, bg: th.paper, font: BODY, ctx: 'foot' }),
     head: () => {
       const nm = T(P, 150, u.name, { size: 32, weight: 700, fill: th.ink, bg: th.paper, font: DISPLAY, kind: 'serif', maxW: CW, lines: 3, lh: 38, ctx: 'uc name' });
@@ -234,11 +236,11 @@ function ucSkin(m, th, u, showScore) {
     tile: (y) => {
       let s = rect(P, y, CW, 3, th.rule) + rect(P, y + 84, CW, 1, th.hair);
       if (u.value) {
-        s += t(P, y + 46, u.value.text, { size: 38, weight: 700, fill: th.accentText, bg: th.paper, font: DISPLAY, kind: 'serif', ctx: 'uc value' });
+        s += t(P, y + 46, u.value.text, { size: 38, weight: 700, fill: METRIC_HEX.value, bg: th.paper, font: DISPLAY, kind: 'serif', ctx: 'uc value' });
         s += t(P, y + 68, `${u.value.status || 'estimated'} a year`, { size: 12, fill: th.grey, bg: th.paper, caps: true, ls: 1.2, font: BODY, ctx: 'uc value l' });
       } else s += t(P, y + 50, NOT_YET, { size: 20, weight: 700, fill: th.grey, bg: th.paper, font: DISPLAY, kind: 'serif', ctx: 'uc nv' });
       if (showScore && u.score != null) {
-        s += line(P + 236, y + 14, P + 236, y + 74, th.hair, 1) + t(P + 256, y + 46, u.score.toFixed(1), { size: 38, weight: 700, fill: th.ink, bg: th.paper, font: DISPLAY, kind: 'serif', ctx: 'uc score' });
+        s += line(P + 236, y + 14, P + 236, y + 74, th.hair, 1) + t(P + 256, y + 46, u.score.toFixed(1), { size: 38, weight: 700, fill: METRIC_HEX.score, bg: th.paper, font: DISPLAY, kind: 'serif', ctx: 'uc score' });
         s += meter(P + 256, y + 56, 120, 3, u.score, th.accent, th.hair, 0) + t(P + 256, y + 74, 'Inspire score of 10', { size: 12, fill: th.grey, bg: th.paper, caps: true, ls: 1.2, font: BODY, ctx: 'uc score l' });
       }
       if (u.verb) {

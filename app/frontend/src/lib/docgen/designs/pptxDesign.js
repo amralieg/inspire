@@ -5,6 +5,7 @@ import { contrast, bestInk, DISCLAIMER } from './core.js';
 import { LB } from '../docLabels.js';
 import { paletteOf } from './palette.js';
 import { ucParts, paginate } from '../pptxParts.js';
+import { METRIC_HEX } from '../../metricStyle.js';
 
 const NOT_YET = 'not calculated yet';
 const hex = (c) => String(c).replace('#', '').toUpperCase();
@@ -47,7 +48,7 @@ export function buildDesignDeck(pptx, m, theme) {
   const chrome = (s, label) => {
     if (P.masthead) {
       box(s, 0.6, 0.3, W - 1.2, 0.04, P.rule);
-      text(s, 'Databricks Inspire AI', { x: 0.6, y: 0.38, w: 6, h: 0.3, fontSize: 12, bold: true, charSpacing: 2, bg: P.page, color: P.ink, font: bodyFace });
+      text(s, 'go/inspire', { x: 0.6, y: 0.38, w: 6, h: 0.3, fontSize: 12, bold: true, charSpacing: 2, bg: P.page, color: P.ink, font: bodyFace });
       text(s, label, { x: W - 6.6, y: 0.38, w: 6, h: 0.3, fontSize: 12, align: 'right', bg: P.page, color: P.ink, font: bodyFace });
     } else if (P.edge) {
       box(s, 0, 0, W, 0.1, P.edge);
@@ -92,11 +93,11 @@ export function buildDesignDeck(pptx, m, theme) {
   text(cover, `${LB('Prepared for')} ${m.businessName || 'Inspire'}`, { x: 0.8, y: 3.3, w: 9, h: 0.6, fontSize: 24, bg: P.coverBg, color: P.coverMuted });
   if (P.edge || P.masthead) box(cover, 0.8, 4.05, 1.4, 0.05, P.accent);
   const nDom = domainsOf().length;
-  [[m.total.nWithValue ? m.total.text : NOT_YET, 'estimated value a year'], [S(m.total.n), 'use cases'], [S(nDom), 'domains']].forEach(([v, l], i) => {
-    const x = 0.8 + i * 3.4;
-    if (P.masthead || P.edge) box(cover, x, 4.6, 2.9, 0.03, P.coverInk); else box(cover, x, 4.6, 3.1, 1.7, P.coverInk === '#FFFFFF' ? mixDark(P.coverBg) : P.card, { round: true });
-    text(cover, v, { x: x + 0.15, y: 4.8, w: 2.8, h: 0.8, fontSize: 32, bold: true, bg: (P.masthead || P.edge) ? P.coverBg : (P.coverInk === '#FFFFFF' ? mixDark(P.coverBg) : P.card), color: i ? P.coverInk : P.coverAccent, font: face });
-    text(cover, l, { x: x + 0.15, y: 5.65, w: 2.8, h: 0.4, fontSize: 14, bg: (P.masthead || P.edge) ? P.coverBg : (P.coverInk === '#FFFFFF' ? mixDark(P.coverBg) : P.card), color: P.coverMuted });
+  [[m.total.nWithValue ? m.total.text : NOT_YET, 'estimated value a year'], [S(m.total.n), 'use cases'], [S(nDom), 'domains'], ...(dm.saved ? [[dm.saved.text, 'discovery cost saved']] : [])].forEach(([v, l], i, all) => {
+    const bw = all.length > 3 ? 2.9 : 3.1; const x = 0.8 + i * (all.length > 3 ? 3.05 : 3.4);
+    if (P.masthead || P.edge) box(cover, x, 4.6, bw - 0.2, 0.03, P.coverInk); else box(cover, x, 4.6, bw, 1.7, P.coverInk === '#FFFFFF' ? mixDark(P.coverBg) : P.card, { round: true });
+    text(cover, v, { x: x + 0.15, y: 4.8, w: bw - 0.3, h: 0.8, fontSize: all.length > 3 ? 28 : 32, bold: true, bg: (P.masthead || P.edge) ? P.coverBg : (P.coverInk === '#FFFFFF' ? mixDark(P.coverBg) : P.card), color: i === 3 ? METRIC_HEX.saved : i ? P.coverInk : METRIC_HEX.value, font: face });
+    text(cover, l, { x: x + 0.15, y: 5.65, w: bw - 0.3, h: 0.4, fontSize: 14, bg: (P.masthead || P.edge) ? P.coverBg : (P.coverInk === '#FFFFFF' ? mixDark(P.coverBg) : P.card), color: P.coverMuted });
   });
 
   // ---- domains: every domain of the document, valued ones first by value ----
@@ -115,10 +116,10 @@ export function buildDesignDeck(pptx, m, theme) {
     const info = dm.domains.find((x) => x.name === d.name);
     text(s, 'DOMAIN', { x: 0.6, y: 0.8, w: 6, h: 0.3, fontSize: 12, bold: true, charSpacing: 2, bg: P.page, color: P.kicker });
     heading(s, d.name, 1.1, 30);
-    kpi(s, 0.6, 1.95, 2.9, 1.2, info ? info.text : NOT_YET, 'estimated value a year', { color: P.accentText });
+    kpi(s, 0.6, 1.95, 2.9, 1.2, info ? info.text : NOT_YET, 'estimated value a year', { color: METRIC_HEX.value });
     kpi(s, 3.7, 1.95, 2.0, 1.2, S(d.ucs.length), 'use cases');
     const head = ['Use case', ...(showScore ? ['Score'] : []), 'Value'].map((t) => ({ text: LB(t), options: { bold: true, color: tc(P.ink, P.card, t), fill: { color: hex(P.card) }, fontFace: bodyFace, fontSize: 12 } }));
-    const rows = d.ucs.slice(0, 9).map((u) => [full(u.name), ...(showScore ? [Number.isFinite(u.score) ? u.score.toFixed(1) : '-'] : []), u.value ? u.value.text : LB(NOT_YET)].map((t) => ({ text: S(t), options: { color: tc(P.ink, P.page, t), fontFace: bodyFace, fontSize: 12 } })));
+    const rows = d.ucs.slice(0, 9).map((u) => [full(u.name), ...(showScore ? [Number.isFinite(u.score) ? u.score.toFixed(1) : '-'] : []), u.value ? u.value.text : LB(NOT_YET)].map((t, k) => ({ text: S(t), options: { color: tc(showScore && k === 1 ? METRIC_HEX.score : k > 0 ? METRIC_HEX.value : P.ink, P.page, t), fontFace: bodyFace, fontSize: 12 } })));
     s.addTable([head, ...rows], { x: 0.6, y: 3.4, w: 5.1, colW: showScore ? [3.2, 0.7, 1.2] : [3.8, 1.3], border: { type: 'solid', color: hex(P.rule), pt: 0.5 }, fill: { color: hex(P.page) }, rowH: 0.3, autoPage: false });
     const valued = d.ucs.filter((u) => u.value && designUc.has(u.id));
     if (valued.length) {
@@ -152,7 +153,7 @@ export function buildDesignDeck(pptx, m, theme) {
     const cw = (W - 1.2 - (cards.length - 1) * 0.2) / cards.length;
     cards.forEach(([v, l], k) => {
       const x = 0.6 + k * (cw + 0.2);
-      kpi(s, x, 2.05, cw, 1.2, v, l, { size: 22, color: k === 0 ? P.accentText : P.ink });
+      kpi(s, x, 2.05, cw, 1.2, v, l, { size: 22, color: k === 0 ? METRIC_HEX.value : l === 'Inspire score' ? METRIC_HEX.score : P.ink });
       if (showScore && l === 'Inspire score' && Number.isFinite(u.score)) { box(s, x + 0.2, 3.05, cw - 0.4, 0.08, P.track); box(s, x + 0.2, 3.05, (cw - 0.4) * Math.max(0, Math.min(1, u.score / 10)), 0.08, P.accent); }
     });
     const proj = has(m, 'value_projection') && u.value?.yearly?.length;

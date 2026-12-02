@@ -402,7 +402,7 @@ def _workspace_file_text(api, path):
     return base64.b64decode((resp.json() or {}).get("content") or "").decode("utf-8", "replace"), None
 
 
-INSPIRE_APP_MARKS = ("INSPIRE_", "Inspire AI")
+INSPIRE_APP_MARKS = ("INSPIRE_", "Inspire AI", "go/inspire")
 
 
 def _other_app_problem(api, app_name, current):
@@ -647,7 +647,7 @@ APP_DESCRIPTION_NOT_UPDATED = ("The App still describes itself as {before!r} ins
 
 
 def app_description(version):
-    return f"Inspire AI {version}"
+    return f"go/inspire {version}"
 
 
 def agent_constants(notebook_text, names, statement_lines=20):
@@ -2378,13 +2378,13 @@ def step_render_done(ctx):
     print(f"  {app_description(version)} is ready")
     print("=" * 60)
     print(f"  Databricks App: {app_name}  (Compute → Apps → {app_name})")
-    print("  Open this URL to use Inspire AI (Apps runtime, not this notebook):")
+    print("  Open this URL to use go/inspire (Apps runtime, not this notebook):")
     print(f"  URL:         {app_url or not_reported}")
     print(f"  {new_address}")
     link = (
         f'<a href="{app_url}" target="_blank" style="display:inline-block;padding:14px 36px;background:linear-gradient(135deg,#ff6b35,#f7931e);'
         'color:white;text-decoration:none;border-radius:8px;font-size:18px;font-weight:600;box-shadow:0 4px 15px rgba(255,107,53,0.3)">'
-        f'Open Inspire AI (Databricks App)</a>\n        <p style="color:#666;margin-top:14px;font-size:12px">{app_url}</p>'
+        f'Open go/inspire (Databricks App)</a>\n        <p style="color:#666;margin-top:14px;font-size:12px">{app_url}</p>'
         if app_url else f'<p style="color:#f7931e;font-size:14px">{not_reported}</p>'
     )
     print(f"  Database:    {inspire_db}")
