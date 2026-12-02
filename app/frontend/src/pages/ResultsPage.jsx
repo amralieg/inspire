@@ -1825,7 +1825,7 @@ export default function ResultsPage({
               <div className="mb-4 shrink-0 bg-surface border border-border/70 rounded-xl shadow-elevated overflow-hidden">
                 <div className="flex items-center gap-3 px-4 py-3 flex-wrap">
                   {/* Search */}
-                  <div className="relative min-w-[14rem] flex-1">
+                  <div className="relative min-w-[14rem] max-w-xl flex-1">
                     <Search size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-text-tertiary" />
                     <input dir="auto"
                       type="text"
