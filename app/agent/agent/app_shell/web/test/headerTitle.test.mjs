@@ -86,3 +86,23 @@ test('the longest title the App accepts (80 characters) stays on one line, ends 
     await context.close();
   }
 });
+
+// RC11K-Db2a3-07: the App brand name (a short title, not a long use case title) must not be cut while the top bar has room for it.
+for (const width of [1280, 1440]) {
+  test(`at ${width}px in Genie mode, the App brand name is not cut by the top bar`, async () => {
+    const { page, context } = await openApp(browser, served.base, appInfo({ title: 'Databricks Inspire Use Cases' }, 1, { title: TITLE }), { width, height: 800, genie: 'open' });
+    try {
+      await page.locator('[data-mode="genie"]').click();
+      await page.locator('[data-genie-full]').waitFor({ timeout: 20000 });
+      await resizeTo(page, width, 800);
+      const m = await page.evaluate(() => {
+        const brand = document.querySelector('.top .mark-t b');
+        return { truncated: brand.scrollWidth > brand.clientWidth, text: brand.innerText };
+      });
+      assert.equal(m.text, 'Databricks Inspire Use Cases');
+      assert.ok(!m.truncated, `the brand name is cut to fit the top bar at ${width}px`);
+    } finally {
+      await context.close();
+    }
+  });
+}

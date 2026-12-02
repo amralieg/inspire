@@ -339,6 +339,22 @@ def test_status_reports_agent_mode_and_the_model_when_one_answers(tmp_path):
     assert status == 200 and out == {"mode": "agent", "note": "", "page": "n01_u05", "genie": True, "model": "system.ai.claude-sonnet-4-6"}
 
 
+def test_a_workspace_that_refuses_the_openai_model_list_still_finds_its_gateway_chat_model(tmp_path):
+    class RefusesOpenAiList(AgentWorkspace):
+        def call(self, method, path, body=None, params=None, timeout=60):
+            if path == shell_agent.GATEWAY_MODELS:
+                self.calls.append((method, path, body))
+                raise shell_db.QueryError(f"GET {path} answered HTTP 400: BAD_REQUEST")
+            if path == "/ai-gateway/anthropic/v1/models":
+                self.calls.append((method, path, body))
+                return {"data": [{"id": "system.ai.claude-sonnet-4-6"}]}
+            return super().call(method, path, body, params, timeout)
+
+    s, _ws, _made = agent_shell(tmp_path, ws=RefusesOpenAiList(models=[]))
+    status, out = call(s, "GET", "agent/status", query={"page": "n01_u05"}, headers=EDITOR)
+    assert status == 200 and out["mode"] == "agent" and out["model"] == "system.ai.claude-sonnet-4-6"
+
+
 def test_a_model_that_refuses_is_skipped_for_the_next_one(tmp_path):
     seen = []
 
