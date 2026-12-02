@@ -164,3 +164,21 @@ def test_a_samples_catalog_denial_says_it_is_built_in_and_to_ask_an_admin_no_cop
     assert "CREATE TABLE" not in text and "copy" not in text.lower()
     assert sample not in text, "the sentence names no table id"
     assert "`" not in text and "GRANT" not in text
+
+
+# REQ-669 (Amr, 2 Dec: "I CAN READ SAMPLES, WHY WHY"): Databricks owns the samples catalog, so no one can grant READ METADATA on it and no
+# row filter or column mask can be set on it. A refused policy read there means "no policies", so the build reads the sample in place.
+def test_req669_a_samples_table_whose_policy_read_is_refused_has_no_policies_and_never_stops_the_build(agent_ns):
+    sample = "samples.bakehouse.sales_transactions"
+
+    def denies_samples(method, path, body=None, query=None):
+        if "policies" in path and "samples" in path:
+            raise RuntimeError(f"Principal '{APP}' does not have READ METADATA on Table {sample}")
+        return {}
+
+    inst, _context = _gate(agent_ns, api=denies_samples, rows=_rows("System user", "OWNER", False))
+    warnings = []
+    policies, denial = inst._implement_abac_checked(sample, warnings)
+    assert denial is None, f"REQ-669: the build stops on a sample it can read: {denial}"
+    assert policies == [], "a sample carries no row filter or column mask"
+    assert warnings == []

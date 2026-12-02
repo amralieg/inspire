@@ -103,6 +103,23 @@ test('a built-in sample the App cannot read gets one plain sentence with no gran
   assert.doesNotMatch(offer.text, /GRANT|PERMISSION_DENIED|READ METADATA/);
 });
 
+// REQ-669 (Amr, 2 Dec: ">>The sample tables cannot be shared with a build. Copy them into a schema you own<< WHY, I CAN READ SAMPLES"):
+// the App reads a built-in sample in place (its SELECT probe passes). Databricks owns the samples catalog, so no one can grant READ METADATA
+// on it and no row filter or column mask can be set on it: a refused policy read there is no reason to stop the build or demand a copy.
+test('REQ-669: a built-in sample the App can read builds in place, with no copy step, even when its policy read is refused (must fail before the fix)', async () => {
+  const SAMPLE = 'samples.bakehouse.sales_transactions';
+  const got = await preflight({
+    useCase: { id: 'N01-U01', use_case: 'Assess sales', primary_table: SAMPLE, tables_involved: SAMPLE },
+    tokenKind: 'app', forwardedToken: PERSON,
+    workspace: ({ path }) => (/^\/api\/2\.1\/unity-catalog\/policies\/table\/samples\./.test(path)
+      ? [{ error_code: 'PERMISSION_DENIED', message: 'User does not have READ METADATA on Table' }, 403] : undefined),
+  });
+  assert.equal(got.status, 200, JSON.stringify(got.data));
+  assert.equal(got.data.checks.sources.ok, true, `REQ-669: the build demands a copy of a readable sample: ${got.data.checks.sources.detail}`);
+  assert.equal(got.data.app_unreadable ?? null, null, JSON.stringify(got.data.app_unreadable));
+  assert.doesNotMatch(JSON.stringify(got.data), /copy with the SQL shown|cannot be shared with a build/);
+});
+
 // REQ-418 (D-SL-10B): builds run as the App's service principal, so the person's own policy read no longer decides the preflight.
 // This replaced the REQ-037 person-parity test, which pinned the person-token policy read REQ-418 removed.
 test('a person who cannot read a source policies does not stop the build, and the preflight never reads the policies with the person token (REQ-418, must-exclude)', async () => {
