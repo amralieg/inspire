@@ -59,7 +59,7 @@ async function upstream() {
       res.end(JSON.stringify({ ok: true, url: req.url }));
     });
   });
-  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  await new Promise((resolve) => server.listen(0, HOST, resolve));
   return { seen, port: server.address().port, close: () => new Promise((resolve) => server.close(resolve)) };
 }
 
@@ -146,7 +146,7 @@ test('the page process gets only PATH, HOME, LANG, DATABRICKS_HOST and DATABRICK
     assert.equal(got.status, 200, got.text);
     assert.equal(s.spawned.length, 1);
     const [{ cmd, args, opts }] = s.spawned;
-    assert.deepEqual([cmd, args.slice(0, 3), args.slice(3, 5), args.slice(5)], ['/opt/venv/bin/python3', ['-m', 'uvicorn', 'app:app'], ['--host', '127.0.0.1'],
+    assert.deepEqual([cmd, args.slice(0, 3), args.slice(3, 5), args.slice(5)], ['/opt/venv/bin/python3', ['-m', 'uvicorn', 'app:app'], ['--host', HOST],
       ['--port', '0']], 'the page binds a port of its own choosing, so no other process can take it between a pick and the bind');
     assert.deepEqual(Object.keys(opts.env).sort(), ['DATABRICKS_HOST', 'DATABRICKS_WAREHOUSE_ID', 'HOME', 'LANG', 'PATH']);
     for (const name of FORBIDDEN) assert.equal(Object.hasOwn(opts.env, name), false, `${name} reaches the page process`);
