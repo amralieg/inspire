@@ -160,3 +160,28 @@ test('the Build page reads no diagnostics until Report issue is clicked, and the
     await ui.close();
   }
 });
+
+test('Report issue lists the Job, Genie and App errors, masked, and the failed build page shows the run failure message (REQ-618)', async () => {
+  const LIMIT = 'Failed to resolve references: Parameter values exceed the size limit of 10000 characters.';
+  const state = {
+    ...STATE,
+    history: [{ ...STATE.history[0], status_message: '', job_id: '77' }],
+    steps: [],
+    runs: { runs: [{ run_id: 9001, state: { result_state: 'FAILED', state_message: `Run failed with error message ${LIMIT} on 192.0.2.10 for ${OWNER} reading cat.sales.orders` } }] },
+    liveLog: `2026-11-08 10:05:00 - DatabricksInspire - INFO - [GENIE N01-U01] [build] Genie error: refresh failed at https://workspace.example.com ${OWNER} cat.sales.orders\n`,
+    appExists: false,
+    appStatus: 403,
+    app: { message: `403 forbidden for ${OWNER}` },
+  };
+  const ui = await openCard(state);
+  const { page } = ui;
+  try {
+    assert.match(await page.locator('[data-progress-card]').innerText(), /Parameter values exceed the size limit of 10000 characters/, 'the build page shows the run failure message');
+    await page.locator('[data-progress-card] [data-diagnostics-report]').click();
+    const shown = (await page.locator('[data-diagnostics-dialog] [data-diagnostics-text]').textContent()).trim();
+    for (const part of ['- Job: ', '- Genie: ', '- App: ', LIMIT]) assert.ok(shown.includes(part), `the dialog says ${part}`);
+    for (const secret of [OWNER, '192.0.2.10', 'cat.sales.orders', 'workspace.example.com']) assert.ok(!shown.includes(secret), `the dialog never holds ${secret}`);
+  } finally {
+    await ui.close();
+  }
+});

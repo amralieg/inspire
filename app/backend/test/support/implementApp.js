@@ -149,7 +149,7 @@ function makeApp(overrides = {}, { mount } = {}) {
           const found = state.appsByName[decodeURIComponent(path.split('/').pop())];
           return json(withServicePrincipal(found) || { error_code: 'NOT_FOUND' }, found ? found.status_code || 200 : 404);
         }
-        if (path.match(/\/api\/2\.0\/apps\/.+/ ) && !path.includes('page_size')) return json(withServicePrincipal(state.app), state.appExists ? 200 : 404);
+        if (path.match(/\/api\/2\.0\/apps\/.+/ ) && !path.includes('page_size')) return json(withServicePrincipal(state.app), state.appStatus || (state.appExists ? 200 : 404));
         if (path.includes('/api/2.0/apps')) return json(state.appsList, state.appsOk ? 200 : 404);
         if (path.includes('/genie/spaces')) return json({}, state.spacesOk ? 200 : 404);
         if (path.startsWith('/api/2.0/lakeview/dashboards/') && path.endsWith('/published')) return json({}, state.dashboardPublished === false ? 404 : 200);
@@ -161,6 +161,7 @@ function makeApp(overrides = {}, { mount } = {}) {
           return json(pages[token ? Number(token) : 0], state.destinationsStatus);
         }
         if (path === '/api/2.1/jobs/run-now') return json({ run_id: 501 });
+        if (path.startsWith('/api/2.1/jobs/runs/get-output')) return json(state.runOutput || {}, state.runOutputStatus || 200);
         if (path.startsWith('/api/2.1/jobs/runs/get')) {
           return json(state.implementRun || { run_id: 99, state: { life_cycle_state: 'RUNNING' } }, state.implementRunStatus || 200);
         }
