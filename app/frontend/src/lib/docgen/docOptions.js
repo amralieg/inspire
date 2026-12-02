@@ -44,17 +44,18 @@ export const CONTENT_BLOCKS = [
 
 // C24 (REQ-503): each column belongs to exactly one group; the Excel step shows a group tick over its column ticks.
 const COLUMN_GROUPS = [
-  { id: 'identity', label: 'Identity', columns: [['id', 'ID'], ['name', 'Use case'], ['domain', 'Domain'], ['type', 'Type']] },
+  { id: 'identity', label: 'Identity', columns: [['id', 'ID'], ['name', 'Use case'], ['domain', 'Domain'], ['subdomain', 'Subdomain'], ['type', 'Type'], ['open', 'Open']] },
   { id: 'business', label: 'Business', columns: [['statement', 'Statement'], ['use_case_story', 'Use case story'], ['business_value', 'Business value'], ['sponsor', 'Sponsor'],
     ['beneficiary', 'Beneficiary'], ['priority_alignment', 'Priority alignment'], ['strategic_alignment', 'Strategic alignment'], ['strategy_levels', 'Strategy levels']] },
-  { id: 'value', label: 'Value', columns: [['inspire_score', 'Inspire score'], ['value', 'Value'], ['value_status', 'Value status'], ['value_story', 'Value story'],
-    ['projection', 'Projection'], ['financial', 'Financial benefits'], ['non_financial', 'Non-financial benefits']] },
-  { id: 'data', label: 'Data', columns: [['tables', 'Tables'], ['technique', 'Technique'], ['foundations', 'Foundations']] },
+  { id: 'value', label: 'Value', columns: [['inspire_score', 'Score'], ['quality', 'Quality'], ['priority', 'Priority'], ['value', 'Value (USD)'], ['value_status', 'Value status'], ['value_story', 'Value story'],
+    ['y1', 'Year 1'], ['y2', 'Year 2'], ['y3', 'Year 3'], ['financial', 'Financial benefits'], ['non_financial', 'Non-financial benefits']] },
+  { id: 'data', label: 'Data', columns: [['tables_count', 'Tables (count)'], ['tables', 'Tables'], ['technique', 'Technique'], ['foundations', 'Foundations']] },
   { id: 'delivery', label: 'Delivery', columns: [['kpis', 'KPIs'], ['key_results', 'Expected key results'], ['measures', 'Measures of success']] },
 ];
-// The flat list in the sheet order (the order the Excel had before the groups); each column names its group.
-const LEGACY_ORDER = ['id', 'name', 'inspire_score', 'value', 'value_status', 'domain', 'statement', 'use_case_story', 'value_story', 'projection', 'tables', 'business_value', 'sponsor',
-  'beneficiary', 'technique', 'type', 'priority_alignment', 'strategic_alignment', 'strategy_levels', 'kpis', 'key_results', 'measures', 'financial', 'non_financial', 'foundations'];
+// The flat list in the sheet order (REQ-622: every field, in the order of the wireframe); each column names its group.
+const LEGACY_ORDER = ['id', 'name', 'domain', 'subdomain', 'inspire_score', 'quality', 'priority', 'value', 'value_status', 'y1', 'y2', 'y3', 'type', 'technique', 'sponsor',
+  'beneficiary', 'tables_count', 'tables', 'statement', 'use_case_story', 'value_story', 'business_value', 'kpis', 'key_results', 'measures', 'financial', 'non_financial', 'foundations',
+  'priority_alignment', 'strategic_alignment', 'strategy_levels', 'open'];
 const BY_ID = Object.fromEntries(COLUMN_GROUPS.flatMap((g) => g.columns.map(([id, label]) => [id, { id, label, group: g.id }])));
 export const EXCEL_COLUMNS = LEGACY_ORDER.map((id) => BY_ID[id]);
 export const EXCEL_GROUPS = COLUMN_GROUPS.map((g) => ({ id: g.id, label: g.label, columns: EXCEL_COLUMNS.filter((c) => c.group === g.id).map((c) => c.id) }));
@@ -80,7 +81,7 @@ export function defaultDocOptions(language = 'English', count = 2) {
     layouts: {}, // D9: the layout picked per document type; none picked means the recommended one
     languages: [language],
     blocks: ['use_case_story', 'value_story', 'value_projection', 'inspire_score', 'disclaimer'],
-    columns: orderedColumns(['id', 'name', 'inspire_score', 'value', 'value_status', 'domain', 'statement', 'use_case_story', 'business_value', 'sponsor', 'beneficiary', 'technique', 'kpis', 'key_results', 'tables', 'strategy_levels']),
+    columns: EXCEL_COLUMNS.map((c) => c.id), // REQ-622: every field is a column unless the person unticks it
     style: 'original', // REQ-526: the four designs come first; the original is the default
     palette: 'databricks',
     customColor: '',

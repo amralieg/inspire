@@ -12,6 +12,7 @@ import { buildXlsx } from '../../src/lib/docgen/xlsxDoc.js';
 const require = createRequire(import.meta.url);
 const JSZip = require('jszip');
 const readXlsx = require('read-excel-file/node');
+const useCasesSheet = (sheets) => sheets.find((s) => s.sheet === 'Use cases');
 
 test.after(closeBrowser);
 
@@ -47,7 +48,7 @@ async function openColumns(mount) {
 }
 const sheetXml = async (b64) => {
   const zip = await JSZip.loadAsync(Buffer.from(b64, 'base64'));
-  return zip.file('xl/worksheets/sheet1.xml').async('string');
+  return zip.file('xl/worksheets/sheet2.xml').async('string'); // GI-2: the Summary is sheet 1, Use cases sheet 2
 };
 
 test('groups: every Excel column is in exactly one of at least 3 groups', () => {
@@ -99,7 +100,7 @@ test('(c)(d) the generated xlsx has only the ticked columns and the ID cell link
     while (!be.calls.saves.some((s) => s.name.endsWith('.xlsx')) && Date.now() < end) await new Promise((r) => setTimeout(r, 100));
     const save = be.calls.saves.find((s) => s.name.endsWith('.xlsx'));
     assert.ok(save, 'an xlsx was saved');
-    const rows = (await readXlsx(Buffer.from(save.content_base64, 'base64')))[0].data;
+    const rows = useCasesSheet(await readXlsx(Buffer.from(save.content_base64, 'base64'))).data;
     const want = EXCEL_COLUMNS.filter((c) => defaultDocOptions().columns.includes(c.id) && !off.columns.includes(c.id)).map((c) => c.label);
     assert.deepEqual(rows[0], want, 'exactly the ticked columns, in the existing order');
     assert.ok(!want.some((l) => off.columns.map((id) => EXCEL_COLUMNS.find((c) => c.id === id).label).includes(l)));
@@ -119,11 +120,11 @@ test('(d) buildXlsx: the ID cell of every row is a hyperlink to that use case, t
   const xml = await sheetXml(buf.toString('base64'));
   assert.match(xml, /HYPERLINK\("https:\/\/app\.example\.com\/#\/review\/42\/AI01-UC01"/);
   assert.match(xml, /HYPERLINK\("https:\/\/app\.example\.com\/#\/review\/42\/AI02-UC01"/);
-  const rows = (await readXlsx(buf))[0].data;
+  const rows = useCasesSheet(await readXlsx(buf)).data;
   assert.deepEqual(rows[0], ['ID', 'Use case']);
   const plain = Buffer.from(await (await buildXlsx({ ...model, appUrl: '' }, ['id', 'name'])).arrayBuffer());
   assert.doesNotMatch(await sheetXml(plain.toString('base64')), /HYPERLINK/);
-  assert.equal((await readXlsx(plain))[0].data[1][0], 'AI01-UC01');
+  assert.equal(useCasesSheet(await readXlsx(plain)).data[1][0], 'AI01-UC01');
 });
 
 // RC2-W4-08 (T-DOC-06): the sheet is named, and a column per strategy level holds the goal each use case serves at that level (the paths the PDF strategy section reads).
@@ -135,15 +136,66 @@ test('(e) buildXlsx: named sheet and a column per strategy level from the use ca
   const model = buildDocModel({ businessName: 'A', useCases: ucs, values: {}, options: defaultDocOptions('English') });
   const buf = Buffer.from(await (await buildXlsx(model, ['id', 'name', 'strategy_levels'], null, ucs)).arrayBuffer());
   const sheets = await readXlsx(buf);
-  assert.equal(sheets[0].sheet, 'Use cases');
-  const rows = sheets[0].data;
+  assert.deepEqual(sheets.map((s) => s.sheet), ['Summary', 'Use cases', 'By domain', 'Data used']);
+  const rows = useCasesSheet(sheets).data;
   assert.deepEqual(rows[0], ['ID', 'Use case', 'Strategy level 1', 'Strategy level 2']);
   assert.deepEqual(rows[1].slice(2), ['Grow', 'Retention; Loyalty']);
   assert.deepEqual(rows[2].slice(2), ['Operate', null]);
-  const named = await readXlsx(Buffer.from(await (await buildXlsx(model, ['id', 'name', 'strategy_levels'], null, ucs, ['Pillar', ''])).arrayBuffer())); // RC2-W4-08b: the run's level names head the columns, a missing one falls back
-  assert.deepEqual(named[0].data[0], ['ID', 'Use case', 'Pillar', 'Strategy level 2']);
-  const off = await readXlsx(Buffer.from(await (await buildXlsx(model, ['id', 'name'], null, ucs)).arrayBuffer()));
-  assert.deepEqual(off[0].data[0], ['ID', 'Use case'], 'unticked: no strategy columns');
-  const none = await readXlsx(Buffer.from(await (await buildXlsx(model, ['id', 'name', 'strategy_levels'])).arrayBuffer()));
-  assert.deepEqual(none[0].data[0], ['ID', 'Use case'], 'no strategy data: no strategy columns');
+  const named = useCasesSheet(await readXlsx(Buffer.from(await (await buildXlsx(model, ['id', 'name', 'strategy_levels'], null, ucs, ['Pillar', ''])).arrayBuffer()))); // RC2-W4-08b: the run's level names head the columns, a missing one falls back
+  assert.deepEqual(named.data[0], ['ID', 'Use case', 'Pillar', 'Strategy level 2']);
+  const off = useCasesSheet(await readXlsx(Buffer.from(await (await buildXlsx(model, ['id', 'name'], null, ucs)).arrayBuffer())));
+  assert.deepEqual(off.data[0], ['ID', 'Use case'], 'unticked: no strategy columns');
+  const none = useCasesSheet(await readXlsx(Buffer.from(await (await buildXlsx(model, ['id', 'name', 'strategy_levels'])).arrayBuffer())));
+  assert.deepEqual(none.data[0], ['ID', 'Use case'], 'no strategy data: no strategy columns');
+});
+
+// GI-2 (REQ-622, REQ-623): the Excel is 4 sheets; the Use cases sheet has a filter on every column, a frozen header and ID, every field as a column, and linked IDs.
+const NOVA = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+const DOMAINS = ['Supply chain', 'Sales', 'Finance', 'Operations', 'People', 'Risk', 'Service'];
+const BIG = Array.from({ length: 600 }, (_, i) => ({
+  No: `N${String(Math.floor(i / 6) + 1).padStart(2, '0')}-U${String((i % 6) + 1).padStart(2, '0')}`, Name: `Use case ${i + 1}`, Statement: `Statement ${i + 1}`, Solution: `Story ${i + 1}`,
+  Subdomain: `Sub ${i % 5}`, 'Business Domain': DOMAINS[i % 7], inspire_score: String(((i * 37) % 60) / 10 + 4), 'Tables Involved': `main.s.t${i % 40}, main.s.t${(i + 7) % 40}`,
+  Sponsor: 'COO', Beneficiary: 'Planners', 'Analytics Technique': 'Classification', Quality: 'High', priority_score: String((i % 5) + 1),
+}));
+const BIG_VALUES = Object.fromEntries(BIG.map((u, i) => [u.No, { amount: 100000 * (i + 1), currency: 'USD', status: 'calculated', yearly: [1, 2, 3].map((year) => ({ year, low: year * 10, likely: year * 20, high: year * 30 })) }]));
+const sheetsOf = async (blob) => {
+  const zip = await JSZip.loadAsync(Buffer.from(await blob.arrayBuffer()));
+  const book = await zip.file('xl/workbook.xml').async('string');
+  const names = [...book.matchAll(/<sheet [^>]*name="([^"]+)"/g)].map((m) => m[1]);
+  const xml = Object.fromEntries(await Promise.all(names.map(async (n, i) => [n, await zip.file(`xl/worksheets/sheet${i + 1}.xml`).async('string')])));
+  return { zip, names, xml, strings: (await zip.file('xl/sharedStrings.xml')?.async('string')) || '' };
+};
+test('GI-2 the workbook: 4 sheets, filter and frozen header and ID, every field a column, linked IDs, Summary with mark and run link', async () => {
+  const model = { ...buildDocModel({ businessName: 'Acme', useCases: BIG, values: BIG_VALUES, options: defaultDocOptions('English') }), appUrl: 'https://x.app', sessionId: '42', nova: { bytes: NOVA } };
+  const blob = await buildXlsx(model, defaultDocOptions('English').columns, null, BIG);
+  const out = process.env.GI_XLSX_OUT;
+  if (out) (await import('node:fs')).writeFileSync(`${out}/go_inspire_600_use_cases.xlsx`, Buffer.from(await blob.arrayBuffer()));
+  const { zip, names, xml, strings } = await sheetsOf(blob);
+  assert.deepEqual([...names].sort(), ['By domain', 'Data used', 'Summary', 'Use cases']);
+  const uc = xml['Use cases'];
+  assert.match(uc, /<autoFilter ref="A1:/);
+  assert.match(uc, /<pane [^>]*xSplit="1"/);
+  assert.match(uc, /<pane [^>]*ySplit="1"/);
+  const book = await readXlsx(Buffer.from(await blob.arrayBuffer()));
+  const data = (name) => book.find((s) => s.sheet === name).data;
+  const rows = data('Use cases');
+  assert.ok(rows[0].length >= 28, `${rows[0].length} columns`);
+  for (const h of ['Domain', 'Score', 'Value (USD)', 'Sponsor', 'Tables', 'KPIs', 'Open']) assert.ok(rows[0].includes(h), `header ${h}`);
+  assert.equal(rows.length, 601);
+  const id = model.useCases[0].id;
+  const url = `https://x.app/#/review/42/${id}`;
+  assert.match(uc, new RegExp(`<c r="A2"[^>]*>\\s*<f>HYPERLINK\\("${url.replace(/[/.#]/g, '\\$&')}"`), 'A2 links the use case');
+  const open = rows[0].indexOf('Open');
+  const col = (n) => (n < 26 ? String.fromCharCode(65 + n) : `A${String.fromCharCode(65 + n - 26)}`);
+  assert.match(uc, new RegExp(`<c r="${col(open)}2"[^>]*>\\s*<f>HYPERLINK\\("${url.replace(/[/.#]/g, '\\$&')}"`), 'the Open cell links the same URL');
+  assert.match(uc, /<fill>|<cols>/);
+  const sum = xml.Summary;
+  assert.ok(`${sum}${strings}`.includes('go/inspire'), 'Summary names go/inspire');
+  assert.ok(sum.includes('https://x.app/#/review/42"'), 'Summary links the run');
+  assert.ok(Object.keys(zip.files).some((f) => f.startsWith('xl/media/')), 'Summary has the mark image');
+  const all = `${strings}${Object.values(xml).join('')}`;
+  assert.ok(!all.includes('Databricks Inspire AI'), 'no retired product name');
+  assert.match(xml['By domain'], /HYPERLINK\(/, 'top use case per domain is linked');
+  assert.equal(data('By domain').length, 8, 'one row per domain plus the header');
+  assert.equal(data('Data used').length, 41, 'one row per table plus the header');
 });
