@@ -292,12 +292,12 @@ const parseMoney = (t) => {
 };
 
 // The use case slide header: rank badge, domain kicker and the title led by the UC id; the ribbons and the notebook button in one row under it.
-function ucHead(d, s, v, room) { // room: words left of the 60-word slide; a ribbon that does not fit whole goes to the speaker notes (returned)
+const ucPills = (d, v) => [[v.meetsBar, C.green, C.on_teal], [v.star, C.gold, C.gold_ink], [v.coverage?.[0], C.coral, C.on_teal], [v.notebook && `${d.m.T('doc_open_notebook')} ↗`, C.teal, C.on_teal]].filter((q) => q[0]);
+function ucHead(d, s, v, room) { // room: words left of the 60-word slide once the body texts are as short as they go; a ribbon that still does not fit goes to the speaker notes (returned)
   d.badge(s, CM, 0.3, 0.8, { elite: C.gold, coverage: C.coral }[v.kind] || C.teal, String(v.rank));
   d.text(s, 1.55, 0.06, W - CM - 1.55, 0.3, d.kicker(v.domain), { color: C.coral, bold: true, anchor: 'middle' });
   d.text(s, 1.55, 0.36, W - CM - 1.55, 0.55, d.ltr(`${v.id} · ${W_(v.title, 5)}`), { size: 24, color: C.ink, bold: true, anchor: 'middle' });
-  const pills = [[v.meetsBar, C.green, C.on_teal], [v.star, C.gold, C.gold_ink], [v.coverage?.[0], C.coral, C.on_teal], [v.notebook && `${d.m.T('doc_open_notebook')} ↗`, C.teal, C.on_teal]].filter((q) => q[0]);
-  const dropped = []; pills.splice(0, pills.length, ...pills.filter((q) => { if (nWords(q[0]) > room.n) { dropped.push(q[0]); return false; } room.n -= nWords(q[0]); return true; }));
+  const dropped = []; const pills = ucPills(d, v).filter((q) => { if (nWords(q[0]) > room) { dropped.push(q[0]); return false; } room -= nWords(q[0]); return true; });
   const fit = Math.min(1, (W - CM - 1.55 - 0.1 * pills.length) / Math.max(1, pills.reduce((n, q) => n + chipW(q[0]), 0))); let x = 1.55;
   for (const [label, fill, color] of pills) { const w = chipW(label) * fit; d.chip(s, x, 0.95, w, label, fill, color); x += w + 0.1; }
   return dropped;
@@ -312,15 +312,17 @@ function useCaseSlide(d, m, v) {
   const part = (k) => v.narrative.find((n) => n[0] === k)?.[2];
   const parts = [[T('info_why'), part('statement'), C.coral, 'lightningBolt'], [T('info_what'), part('solution'), C.teal, 'gear6'], [T('info_benefit'), part('business_value'), C.green, 'upArrow']];
   const LW = 6.3; const RX = CM + LW + 0.25; const RW = W - CM - RX; const Y0 = 1.6; const ph = (CB - Y0) / 3;
-  // T-593-D6 / A1c-01: the slide holds at most 60 words. The fixed words come first, then the ribbons and the value panel while they fit whole; the notes carry the rest.
+  // T-593-D6 / A1c-01: the slide holds at most 60 words. The labels, ribbons, notebook button and the value panel (story, how, basis) are kept whole; the three parts are
+  // the texts that shorten (cap k, from 5 words down) to what is left, and the notes carry them whole. A ribbon gives way only when even the shortest parts do not fit.
   const run = (label, text) => [[`${label}: `, { bold: true, color: C.teal_dark }], [text, {}]];
-  const lines = !valued ? [] : [run(T('value_story'), W_(val.story || val.note, 7)), run(T('value_how'), val.factors.slice(0, 3).map((f) => `${f.name} ${d.ltr(`${f.share}%`)}`).join(', ')), run(T('value_basis'), W_(String(val.basis).split(' · ')[0], 3))]; // the story, how and basis are the value part of the card: they are kept whole, the ribbons give way
-  const room = { n: 60 - 1 - lines.flat().reduce((c, [t]) => c + nWords(t), 0) - nWords(d.kicker(v.domain)) - nWords(`${v.id} · ${W_(v.title, 5)}`) - nWords(T('value_at_stake')) - nWords(val.text) - (valued ? val.projection.length : 0) - parts.reduce((n, [l, t]) => n + nWords(l) + nWords(W_(t, 5)), 0) };
-  const dropped = ucHead(d, s, v, room);
+  const lines = !valued ? [] : [run(T('value_story'), W_(val.story || val.note, 7)), run(T('value_how'), val.factors.slice(0, 3).map((f) => `${f.name} ${d.ltr(`${f.share}%`)}`).join(', ')), run(T('value_basis'), W_(String(val.basis).split(' · ')[0], 3))];
+  const left = (k) => 60 - 1 - lines.flat().reduce((c, [t]) => c + nWords(t), 0) - nWords(d.kicker(v.domain)) - nWords(`${v.id} · ${W_(v.title, 5)}`) - nWords(T('value_at_stake')) - nWords(val.text) - (valued ? val.projection.length : 0) - parts.reduce((n, [l, t]) => n + nWords(l) + nWords(W_(t, k)), 0);
+  let k = 5; while (k > 1 && left(k) < ucPills(d, v).reduce((n, [t]) => n + nWords(t), 0)) k -= 1;
+  const dropped = ucHead(d, s, v, left(k));
   parts.forEach(([label, text, color, icon], i) => {
     const y = Y0 + i * ph;
     d.badge(s, CM, y + 0.05, 0.6, color, icon);
-    d.text(s, CM + 0.8, y, LW - 0.8, ph - 0.05, [[[label, { bold: true, color, size: 20 }]], [[W_(text, 5), { size: 22 }]]], { spacing: 2, color: C.ink });
+    d.text(s, CM + 0.8, y, LW - 0.8, ph - 0.05, [[[label, { bold: true, color, size: 20 }]], [[W_(text, k), { size: 22 }]]], { spacing: 2, color: C.ink });
   });
   const BY = Y0; const proj = valued ? val.projection : []; const HH = valued ? 1.5 : CB - BY; const SH = proj.length ? 1.5 : CB - BY - HH - 0.1; // the story panel grows to the room the chart leaves
   d.rect(s, RX, BY, RW, HH, valued ? C.ice : C.sand, { radius: 0.12 });
