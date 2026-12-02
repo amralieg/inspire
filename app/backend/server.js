@@ -4128,7 +4128,10 @@ app.get('/api/inspire/sessions', requireToken, async (req, res) => {
     );
     // RC6-SET-01: the use case figures are read while the starting runs and the visibility checks run; attach never rejects.
     const figures = attachSessionUsecaseOverviews(req.dbHost, req.dbToken, warehouse_id, catalog, schema, sessions.slice());
-    sessions.unshift(...await startingSessions(req, inspire_database, warehouse_id, sessions));
+    // The business profiles of the listed runs are read in parallel with the starting runs and the visibility checks.
+    const profiles = attachSessionProfiles(req, inspire_database, sessions.slice());
+    const starting = await startingSessions(req, inspire_database, warehouse_id, sessions);
+    sessions.unshift(...starting);
     // SEC-01 (W7): sessions the person did not launch and cannot read the scope of are not listed.
     const shown = await visibleSessions(req, warehouse_id, parsed, sessions);
     sessions.splice(0, sessions.length, ...shown);
@@ -4145,7 +4148,7 @@ app.get('/api/inspire/sessions', requireToken, async (req, res) => {
       s.completed_percent = parseFloat(s.completed_percent) || 0;
     }
 
-    await Promise.all([figures, attachSessionProfiles(req, inspire_database, sessions)]);
+    await Promise.all([figures, profiles, starting.length ? attachSessionProfiles(req, inspire_database, starting) : null]);
 
     res.json({ sessions, truncated });
   } catch (err) {

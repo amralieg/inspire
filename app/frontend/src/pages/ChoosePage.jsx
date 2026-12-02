@@ -272,9 +272,10 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
       return;
     }
 
-    (async () => {
+    // RC11K-K16-02: the newest runs show at once; the full list replaces them when it lands.
+    const load = async (all) => {
       try {
-        const q = new URLSearchParams({ inspire_database: inspireDatabase, warehouse_id: warehouseId, all: '1' });
+        const q = new URLSearchParams({ inspire_database: inspireDatabase, warehouse_id: warehouseId, ...(all ? { all: '1' } : {}) });
         const resp = await fetch(`/api/inspire/sessions?${q}`, { headers: requestHeaders(token, databricksHost, {}, showcase) });
         const refused = resp.ok ? null : await responseError(resp.clone());
         if (resp.ok) {
@@ -294,7 +295,8 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
       } finally {
         setLoading(false);
       }
-    })();
+    };
+    load(false).then(() => load(true));
   }, [token, databricksHost, warehouseId, inspireDatabase, showcase]);
 
   // RC5-587-01: a run still going counts its use cases and domains from the steps Monitor and Review read; the list row holds only finished runs' rows.
