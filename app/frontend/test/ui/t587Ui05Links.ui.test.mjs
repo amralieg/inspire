@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser, openUi, until } from './uiSupport.mjs';
+import { WIZ_TITLE } from '../../src/lib/startWizard.js';
 
 test.after(closeBrowser);
 
@@ -137,34 +138,82 @@ test('V5: the Links progressbar has aria-valuenow, aria-valuemin and aria-valuem
   } finally { await ui.close(); }
 });
 
+// RC11K-K00-01 / K00-02 mount the whole StartWizard (the Start page's dialog, as c38WizJoins does) and walk Start > Data > Classify > Links.
+// The walk's data; `pad` lengthens every column name (live names are long, a link's From and To are table.column in mono text).
+const fullData = (pad = '', many = 0) => {
+  const cols = Object.fromEntries(Object.entries(COLUMNS).map(([t, cs]) => [t, cs.map((c) => pad + c)]));
+  const bulk = Array.from({ length: many }, (_, i) => ({ from: side('line', `${pad}c${i}`), to: side('orders', `${pad}c${i}`), source: 'matching column name' }));
+  const suggested = [...SUGGESTED, ...bulk].map((l) => ({ ...l, from: { ...l.from, column: pad + l.from.column }, to: { ...l.to, column: pad + l.to.column } }));
+  const state = {
+    sessions: [], portfolioRuns: [{ runs: '0', businesses: '0' }], portfolioUseCases: [], portfolioMvps: [],
+    catalogs: ['main'], schemas: { main: ['s'] }, tables: { 'main.s': ['orders', 'customers', 'line', 'refunds'] },
+    columnsByTable: Object.fromEntries(Object.entries(cols).map(([t, cs]) => [t, cs.map((c, i) => ({ column_name: c, data_type: 'BIGINT', ordinal_position: i + 1 }))])),
+    statements: {}, primaryKeys: [],
+  };
+  const tree = { catalogs: [{ fqn: 'main', level: 'catalog', in: true, reason: '', children: [{ fqn: 'main.s', level: 'schema', in: true, reason: '', children: TABLES.map((fqn) => ({ fqn, level: 'table', in: true, reason: '', comment: '', children: [] })) }] }] };
+  const fullMount = (app) => {
+    app.post('/api/relationships', (req, res) => res.json(req.body.table
+      ? { tables: Object.fromEntries(Object.entries(cols).map(([t, columns]) => [t, { columns }])), suggestions: [], metric_views: [] }
+      : { suggestions: suggested, labels: {}, metric_views: [] }));
+    app.post('/api/inspire/scope/classify', (_req, res) => res.json(tree));
+    app.post('/api/inspire/domains/propose', (_req, res) => res.json({ domains: [{ name: 'Sales', tables: TABLES, subdomains: [] }] }));
+  };
+  return { state, fullMount };
+};
+const nextBtn = (dialog) => dialog.getByRole('button', { name: 'Next', exact: true });
+const idleNext = (dialog, what) => until(async () => !(await nextBtn(dialog).isDisabled()), what, 20000);
+async function wizardAtLinks(pad = '', many = 0) {
+  const { state, fullMount } = fullData(pad, many);
+  const ui = await openUi('choose', state, '', { mount: fullMount });
+  const { page } = ui;
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.locator('[data-start-new]').first().click();
+  const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
+  await dialog.waitFor({ timeout: 15000 });
+  await dialog.locator('[data-wiz-path="discover"]').click();
+  await dialog.getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Example Co');
+  await nextBtn(dialog).click();
+  const data = dialog.locator('[data-wiz-step="data"]');
+  await data.waitFor({ timeout: 15000 });
+  await data.locator('[data-wiz-kind="choose"]').click();
+  await data.getByRole('button', { name: 'Expand main', exact: true }).click();
+  await data.getByRole('button', { name: 'Expand main.s', exact: true }).click();
+  await data.getByRole('checkbox', { name: 'main.s', exact: true }).check();
+  await idleNext(dialog, 'Next on after the picks');
+  await nextBtn(dialog).click();
+  const tree = dialog.locator('[data-wiz-step="tree"]');
+  await tree.waitFor({ timeout: 15000 });
+  await tree.locator('[data-tree-totals]').waitFor({ timeout: 15000 });
+  await idleNext(dialog, 'Classify is ready');
+  await nextBtn(dialog).click();
+  await dialog.locator('[data-wiz-step="links"]').waitFor({ timeout: 15000 });
+  return { ui, page, dialog, step: dialog.locator('[data-wiz-step="links"]') };
+}
+
 // RC11K-K00-01 (1440x900): the Links table fits the dialog; From, To and Found by are all inside the dialog's right edge.
 test('RC11K-K00-01: at 1440x900 the Links table fits the dialog, and Found by is visible without scrolling', async () => {
-  const ui = await open({ tables: TABLES });
-  const { page } = ui;
+  const w = await wizardAtLinks('customer_account_reference_identifier_for_the_billing_system_'.repeat(3));
+  const { page, dialog, step } = w;
   try {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    const step = page.locator('[data-wiz-step="links"]');
     await until(async () => (await step.locator('[data-wiz-link]').count()) === 3, 'three links show', 15000);
-    const dialog = await page.locator('[data-start-wizard]').boundingBox();
+    const box = await dialog.boundingBox();
     const found = await page.getByRole('table', { name: 'Links kept' }).getByRole('columnheader', { name: 'Found by' }).boundingBox();
     assert.ok(found, 'the Found by column is rendered');
-    assert.ok(found.x + found.width <= dialog.x + dialog.width, `Found by ends at ${found.x + found.width}, dialog ends at ${dialog.x + dialog.width}`);
-    assert.deepEqual(errors(ui), []);
-  } finally { await ui.close(); }
+    assert.ok(found.x + found.width <= box.x + box.width, `Found by ends at ${found.x + found.width}, dialog ends at ${box.x + box.width}`);
+    assert.deepEqual(errors(w.ui), []);
+  } finally { await w.ui.close(); }
 });
 
 // RC11K-K00-02: Back on Links leaves the step within 4 s, and the step after Remove does not block it.
 test('RC11K-K00-02: after a Remove, Back leaves Links for Classify within 4 s', async () => {
-  const ui = await open({ tables: TABLES });
-  const { page } = ui;
+  const { ui, page, dialog, step } = await wizardAtLinks();
   try {
-    const step = page.locator('[data-wiz-step="links"]');
     await until(async () => (await step.locator('[data-wiz-link]').count()) === 3, 'three links show', 15000);
     await step.locator('[data-wiz-link]').first().getByRole('button', { name: /Remove/ }).click();
     await until(async () => (await step.locator('[data-wiz-link]').count()) === 2, 'the removed link leaves the list');
-    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Back', exact: true }).click();
     await until(async () => step.first().isHidden(), 'Back leaves the Links step', 4000);
-    assert.equal(await page.getByText('Classify: what should Inspire leave out?').first().isVisible(), true, 'Back shows Classify');
+    assert.equal(await dialog.locator('[data-wiz-step="tree"]').isVisible(), true, 'Back shows Classify');
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });
