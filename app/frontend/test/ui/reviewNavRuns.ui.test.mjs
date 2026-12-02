@@ -224,7 +224,29 @@ test('RC3-W1b-04: Start lists runs newest first by the shown date and badges "La
     assert.deepEqual(order, ['403', '402', '401', '404']);
     const badges = await ui.page.locator('[data-latest-run]').evaluateAll((els) => els.map((el) => `${el.closest('[data-run]').getAttribute('data-run')}:${el.textContent.trim()}`));
     assert.deepEqual(badges, ['403:Latest for Alpha Co']);
+    // RC11K-K16-02: the badge is inline-flex, which drops the space before <bdi>; the person reads what innerText renders, not textContent.
+    const shown = await ui.page.locator('[data-latest-run]').evaluateAll((els) => els.map((el) => el.innerText.trim()));
+    assert.deepEqual(shown, ['Latest for Alpha Co']);
   } finally { await ui.close(); }
+});
+
+// RC11K-K16-02: Start must not wait for the full list. The page asks first for the newest runs (no all=1); the full list (up to 1000 runs, 180 KB,
+// a visibility probe per scope) arrives later and fills in the band and the filters. Held here for 60 s, the cards still show within 5 s.
+test('RC11K-K16-02: Start shows run cards from a first small request while the all=1 list is still loading', async () => {
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const asked = [];
+  const mount = (app) => app.get('/api/inspire/sessions', async (req, res) => {
+    asked.push(req.query.all === '1' ? 'all' : 'first');
+    if (req.query.all === '1') await Promise.race([gate, new Promise((r) => setTimeout(r, 60000))]);
+    res.json({ sessions: MIXED, truncated: req.query.all !== '1' });
+  });
+  const ui = await openUi('choose', REVIEW_STATE, '', { mount });
+  try {
+    await ui.page.locator('[data-run="104"]').waitFor({ timeout: 5000 });
+    assert.equal(await ui.page.getByText('Loading your runs').count(), 0);
+    assert.equal(asked[0], 'first', 'the first sessions request is the small one');
+  } finally { release(); await ui.close(); }
 });
 
 // RC3-W1b-03 (T-G-03/T-G-04): the loading skeleton has the loaded page's width cap at 1920 and 2560, and says "Loading your runs" at once (T-G-04).
