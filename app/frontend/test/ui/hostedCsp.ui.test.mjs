@@ -94,7 +94,7 @@ test('a page Inside Inspire renders under its strict CSP, reads as the viewer, a
       'a page Inside Inspire signs viewers in as themselves, so it offers no chart image download, the only blob: use in the shell, and no policy needs blob:');
     await tab.getByText('Hosted CSP test', { exact: false }).first().waitFor({ timeout: 60000 });
     await tab.waitForFunction(() => document.querySelectorAll('#root *').length > 20, null, { timeout: 60000 });
-    await pageCall;
+    await pageCall.catch((e) => { throw new Error(`${e.message}; warehouse saw ${JSON.stringify(warehouse.calls.map((c) => [c.method, c.url, c.body.slice(0, 120)]))}; page console ${JSON.stringify(problems)}`); });
     const queried = warehouse.calls.filter((c) => c.url === '/api/2.0/sql/statements');
     assert.ok(queried.length > 0, 'the page ran its queries');
     assert.ok(queried.every((c) => c.authorization === 'Bearer viewer-token'), 'every query reads as the viewer, never as the service principal');
