@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronRight, Database, FolderTree, KeyRound, Loader2, Table2 } from 'lucide-react';
 import { requestAccessFor } from '../../lib/accessRequest';
 import { devWarningText, looksDev } from '../../lib/devNames';
+import { plural } from '../../lib/plural';
 import { PlainMessage } from '../TechnicalDetails';
 
 const ICON = { CATALOG: Database, SCHEMA: FolderTree, TABLE: Table2 };
@@ -32,6 +33,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
   const [kids, setKids] = useState({});
   const [open, setOpen] = useState({});
   const [sent, setSent] = useState({});
+  const [showLocked, setShowLocked] = useState(false);
   const wh = encodeURIComponent(warehouseId || '');
 
   useEffect(() => {
@@ -149,16 +151,26 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
       </div>
     );
   }
-  const ordered = [...rows.filter((r) => r.accessible), ...rows.filter((r) => !r.accessible)]; // the ones that cannot be ticked go last
+  const locked = rows.filter((r) => !r.accessible); // the ones that cannot be ticked go last, behind one row
   return (
     <div className="w-full min-w-0">
       {error && <PlainMessage text={error} role="alert" className="text-sm text-error-fg" />}
       {!error && rows.length === 0 && <p className="text-sm text-text-secondary">No catalogs found.</p>}
-      {(onPick || onChange) && ordered.some((r) => !r.accessible) && <p data-grid-locked-note="" className="mb-2 text-xs text-text-secondary">Rows marked Request Access cannot be ticked until you have access.</p>}
+      {(onPick || onChange) && showLocked && <p data-grid-locked-note="" className="mb-2 text-xs text-text-secondary">Rows marked Request Access cannot be ticked until you have access.</p>}
       {rows.length > 0 && (
         <table data-catalog-grid="" className="w-full table-fixed border-collapse text-start">
           <thead><tr className="text-xs text-text-secondary"><th scope="col" className="py-1 text-start font-semibold">{head}</th><th scope="col" className="w-44 py-1 text-start font-semibold">Access</th></tr></thead>
-          <tbody>{ordered.flatMap((r) => line(r, 0))}</tbody>
+          <tbody>
+            {rows.filter((r) => r.accessible).flatMap((r) => line(r, 0))}
+            {locked.length > 0 && (
+              <tr className="border-t border-border"><td colSpan={2} className="py-1">
+                <button type="button" data-grid-locked-toggle="" aria-expanded={showLocked} onClick={() => setShowLocked((v) => !v)} className="glow-focus inline-flex min-h-6 items-center gap-1 rounded text-sm font-semibold text-primary-fg hover:underline">
+                  {showLocked ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}Show {plural(locked.length, 'catalog')} you cannot read
+                </button>
+              </td></tr>
+            )}
+            {showLocked && locked.flatMap((r) => line(r, 0))}
+          </tbody>
         </table>
       )}
     </div>
