@@ -30,7 +30,7 @@ const mount = (app) => {
     seen.propose.push(req.body);
     if (mode.fail) { res.status(500).json({ error: 'The domains could not be proposed.' }); return; }
     if (mode.big) {
-      const name = NAMES[seen.propose.length - 1] || `Domain ${seen.propose.length}`; // REQ-604: 7000 tables are 24 batches of at most 300
+      const name = NAMES[seen.propose.length - 1] || `Domain ${seen.propose.length}`; // REQ-604: 7000 tables are 70 batches of 100 (c23_timeouts a9189100b: a model call over 100 tables outlasts the Apps proxy limit)
       res.json({ domains: [{ name, tables: req.body.tables.map((t) => t.name), subdomains: [{ name: `${name} One`, tables: req.body.tables.map((t) => t.name) }] }] });
       return;
     }
@@ -156,9 +156,9 @@ test('d8b-h: RC5-APX-05 + REQ-604 7000 tables go to domains/propose in batches o
     await stepNamed(dialog, 'tree').locator('[data-tree-totals]').waitFor({ timeout: 60000 });
     await next(dialog).click();
     await next(dialog).click();
-    await stepNamed(dialog, 'domains').locator('[data-domain="Domain 24"]').waitFor({ timeout: 60000 });
-    // REQ-604 (later than RC5-APX-05's 3000): batches of 300, every batch carries the names found before it.
-    assert.deepEqual(seen.propose.map((b) => b.tables.length), [...Array(23).fill(300), 100]);
+    await stepNamed(dialog, 'domains').locator('[data-domain="Domain 70"]').waitFor({ timeout: 60000 });
+    // REQ-604 (later than RC5-APX-05's 3000): batches of 100 now (a9189100b), every batch carries the names found before it.
+    assert.deepEqual(seen.propose.map((b) => b.tables.length), Array(70).fill(100));
     const named = seen.propose.map((_, i) => NAMES[i] || `Domain ${i + 1}`);
     assert.deepEqual(seen.propose.map((b) => (b.domains || []).map((d) => d.name)), named.map((_, i) => named.slice(0, i)));
     await next(dialog).click();

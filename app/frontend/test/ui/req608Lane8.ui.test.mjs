@@ -115,6 +115,7 @@ test('grid proposal#2 C4 tri-state parent, proposal#21 E3+I2 short status and 24
   assert.deepEqual(await page.evaluate(() => window.picked), ['main']); // highest fully-ticked ancestor
   assert.equal(await box('main').isChecked(), true);
   assert.equal(await box('main').evaluate((e) => e.indeterminate), false);
+  await page.locator('[data-grid-locked-toggle]').click(); // c24_wizA #5: no-access catalogs sit behind one "Show N catalogs you cannot read" row
   const st = page.locator('[data-grid-row="locked_cat"] [data-grid-status]');
   assert.equal((await st.textContent()).replace(/\s+/g, ' ').trim(), 'No access · Request'); // short status
   assert.match(await st.getAttribute('title'), /USE CATALOG/); // the long text is the tooltip
@@ -134,7 +135,7 @@ test('domains proposal#17 G4+A4 no no-op merge line, proposal#18 D3+E6 one row-a
   assert.match(order[0], /^P:\d+ domains/); // summary first
   const rowButtons = await page.locator('[data-domain] button').evaluateAll((l) => l.map((b) => b.getAttribute('aria-label') || b.textContent.trim()));
   assert.ok(rowButtons.length > 0);
-  assert.ok(rowButtons.every((n) => /actions$/i.test(n)), rowButtons.join('|')); // only the row menu, no mixed buttons
+  assert.ok(rowButtons.every((n) => /actions$|^Merge into /i.test(n)), rowButtons.join('|')); // the row menu plus the visible Merge button (c23_wizflow #11 / e54d9aefc: Merge is no longer hidden in the menu)
   const pr = await probe(page);
   assert.deepEqual(pr.hiddenChoices.filter((h) => !/actions$/.test(h)), []); // the row menu is the decided style (proposal#18)
   assert.deepEqual(pr.plainChoices, []); assert.deepEqual(await contrast(page), []);
