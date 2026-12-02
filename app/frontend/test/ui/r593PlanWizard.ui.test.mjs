@@ -116,6 +116,13 @@ test('P3: a run expands to the same table, with Move to run and Exclude', async 
     const rows = row.locator('[data-run-table-row]');
     assert.equal(await rows.count(), 24);
     assert.ok(await row.getByRole('searchbox').count() === 1 && await row.getByRole('button', { name: 'Table', exact: true }).count() === 1, 'same search and sort');
+    const th = row.locator('th[scope="col"]', { hasText: 'Table' }); // A2-F#15: sort headers are named and show an icon before any click
+    const sortBtn = row.getByRole('button', { name: 'Sort by Table' });
+    assert.equal(await sortBtn.count(), 1, 'T-A2F15-01: header button named "Sort by Table"');
+    assert.equal(await sortBtn.locator('svg').count(), 1, 'T-A2F15-01: an icon while unsorted');
+    await sortBtn.click();
+    assert.equal(await th.getAttribute('aria-sort'), 'ascending', 'T-A2F15-02');
+    assert.equal(await sortBtn.locator('svg').count(), 1, 'T-A2F15-02: still one icon after a click');
     await row.locator('button[data-run-chip][aria-label^="Move main.ord.t01 to run"]').first().click(); // proposal#23: chips, not a select
     await until(async () => (await rows.count()) === 23, 'Move to run takes the table out of this run');
     await row.getByRole('button', { name: 'Exclude main.ord.t02' }).click();
