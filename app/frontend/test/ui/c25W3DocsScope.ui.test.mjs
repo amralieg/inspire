@@ -1,0 +1,23 @@
+// c25_w3docs (RC11J-W3-02, T-STR-01, REQ-621): the Documents listing shows only the asked run's files. The App saves a run's documents
+// into `docs_<session id>` under the run folder, so a folder holding 2 sessions' files lists only the asked session's.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { sessionOwnFiles, sessionDocsFolder } from '../../src/lib/artifactFiles.js';
+
+const f = (path) => ({ path, name: path.split('/').pop(), is_directory: false });
+const root = '/Workspace/out/biz';
+
+test('a folder with 2 sessions files lists only the asked session (must-fail before)', () => {
+  const files = [f(`${root}/docs_111/Walk_A_strategy.pdf`), f(`${root}/docs_222/Walk_B_strategy.pdf`), f(`${root}/docs_222/UC1_catalog.pdf`)];
+  assert.deepEqual(sessionOwnFiles(files, '222').map((x) => x.name), ['Walk_B_strategy.pdf', 'UC1_catalog.pdf']);
+  assert.deepEqual(sessionOwnFiles(files, '111').map((x) => x.name), ['Walk_A_strategy.pdf']);
+});
+
+test('files outside any docs_<id> folder (the agent outputs) stay listed (must-keep)', () => {
+  const files = [f(`${root}/results.xlsx`), f(`${root}/docs_111/a.pdf`)];
+  assert.deepEqual(sessionOwnFiles(files, '222').map((x) => x.name), ['results.xlsx']);
+});
+
+test('the save folder of a run is docs_<session id> under its generation path', () => {
+  assert.equal(sessionDocsFolder(`${root}/`, '222'), `${root}/docs_222`);
+});
