@@ -7,7 +7,7 @@ import json
 import threading
 import time
 
-from v120_artifacts_support import CapturingLogger
+from v120_artifacts_support import TEST_HOST, CapturingLogger
 from v220_genie_crash_test import USER, _post, _runner, _scripted_genie
 
 RESPONSES = "/ai-gateway/mlflow/v1/responses"
@@ -62,10 +62,10 @@ class CappingGateway:
                 self.wfile.write(b"0\r\n\r\n")
                 self.wfile.flush()
 
-        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.server = http.server.ThreadingHTTPServer((TEST_HOST, 0), Handler)  # sync Q-C22-5
         self.server.daemon_threads = True
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
-        self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
+        self.base = f"http://{TEST_HOST}:{self.server.server_address[1]}"
 
     def close(self):
         self.server.shutdown()
@@ -74,7 +74,7 @@ class CappingGateway:
 
 def _through_relay(ns, gateway, payload):
     logger = CapturingLogger()
-    relay = ns["GenieCodeRelay"](gateway.base, logger)
+    relay = ns["GenieCodeRelay"](gateway.base, logger, loopback=TEST_HOST)
     relay.start()
     try:
         status, text = _post(relay.base + RESPONSES, payload)
@@ -102,7 +102,7 @@ def test_a_long_tool_call_through_the_relay_completes_instead_of_stopping_at_the
 def test_the_output_limit_is_logged_once_per_relay_not_on_every_request(agent_ns):
     logger = CapturingLogger()
     gateway = CappingGateway()
-    relay = agent_ns["GenieCodeRelay"](gateway.base, logger)
+    relay = agent_ns["GenieCodeRelay"](gateway.base, logger, loopback=TEST_HOST)
     relay.start()
     try:
         for _ in range(3):

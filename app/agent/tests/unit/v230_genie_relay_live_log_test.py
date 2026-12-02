@@ -6,7 +6,7 @@ import threading
 import time
 import types
 
-from v120_artifacts_support import CapturingLogger
+from v120_artifacts_support import TEST_HOST, CapturingLogger
 from v120_runtime_reliability_test import FakeConnectSpark, RecordingLogger, make_agent, use_roster
 from v220_genie_crash_test import USER, AnthropicRoute, _post, _runner, _scripted_genie
 from v229_genie_relay_stream_test import RESPONSES, SlowRoute, _fired, _relay
@@ -56,7 +56,7 @@ def test_a_relay_that_falls_back_to_127_0_0_1_names_the_address_it_bound_and_why
     def factory(host, logger, loopback):
         if loopback == "::1":
             raise OSError("Address family not supported by protocol")
-        return agent_ns["GenieCodeRelay"].shared(host, logger, loopback)
+        return agent_ns["GenieCodeRelay"].shared(host, logger, TEST_HOST if loopback == "127.0.0.1" else loopback)
 
     runner = _runner(agent_ns, tmp_path, route.base, _scripted_genie([(0, "")], []))
     runner.relay_factory = factory
@@ -145,10 +145,10 @@ class CleanCutRoute:
                 self.wfile.write(b"0\r\n\r\n")
                 self.wfile.flush()
 
-        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.server = http.server.ThreadingHTTPServer((TEST_HOST, 0), Handler)  # sync Q-C22-5
         self.server.daemon_threads = True
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
-        self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
+        self.base = f"http://{TEST_HOST}:{self.server.server_address[1]}"
 
     def close(self):
         self.server.shutdown()

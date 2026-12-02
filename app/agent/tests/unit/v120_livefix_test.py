@@ -987,8 +987,10 @@ def test_an_empty_answer_is_a_warning_not_a_hallucination_error(agent_ns, caplog
 def test_identical_lines_from_parallel_workers_are_all_logged(agent_ns):
     flt = agent_ns["DuplicateMessageFilter"](window_seconds=60)
     results = []
+    both_alive = threading.Barrier(2)  # sync Q-C22-5: a finished worker's thread id is reused, so both stay alive
 
     def emit():
+        both_alive.wait()
         results.append(flt.filter(logging.LogRecord("n", logging.INFO, __file__, 1, "Parsed combined scores for 30/30 use cases",
                                                     None, None)))
 
