@@ -137,27 +137,28 @@ test('P4: the top 2 runs by signal read Runs now, the rest Waits, and each is sw
     await page.locator('[data-run-mode]').first().waitFor({ timeout: 15000 });
     const start = await modes();
     assert.equal(start.length, 6);
-    assert.equal(start.filter((m) => m === 'Runs now').length, 2);
-    assert.equal(start.filter((m) => m === 'Waits').length, 4);
-    const off = start.indexOf('Waits');
+    assert.equal(start.filter((m) => m === 'Run Now').length, 2);
+    assert.equal(start.filter((m) => m === 'Deferred').length, 4);
+    const off = start.indexOf('Deferred');
     await box(off).click();
-    assert.equal((await modes())[off], 'Runs now');
+    assert.equal((await modes())[off], 'Run Now');
     await box(off).click();
-    assert.equal((await modes())[off], 'Waits');
+    assert.equal((await modes())[off], 'Deferred');
   } finally { await ui.close(); }
 });
 
-test('P5: the settings of the last step sit in a collapsed More settings (optional) section', async () => {
+test('P5: the settings of the last step sit in a collapsed Advanced settings section (T-593-P5-01: no More settings (optional))', async () => {
   const ui = await openUi('wizStep', {}, '&step=review', {});
   try {
     const adv = ui.page.locator('[data-wiz-step="review"] details[data-wiz-advanced]');
     await adv.waitFor({ timeout: 15000 });
-    assert.equal((await adv.locator('summary').innerText()).trim(), 'More settings (optional)');
+    assert.equal((await adv.locator('summary').innerText()).trim(), 'Advanced settings');
     assert.equal(await adv.evaluate((el) => el.open), false);
+    assert.equal(await ui.page.getByText('More settings (optional)').count(), 0);
   } finally { await ui.close(); }
 });
 
-test('P6: the primary button reads Start N runs and the launch carries every run with its selected flag', async () => {
+test('P6 (T-593-P6-01): the primary button reads Start Selected Runs Now and the launch carries every run with its selected flag', async () => {
   const { ui, dialog } = await openWizard(mountFind);
   try {
     await dialog.locator('[data-wiz-path="discover"]').click();
@@ -169,7 +170,14 @@ test('P6: the primary button reads Start N runs and the launch carries every run
       await next(dialog).click();
       await dialog.locator(`[data-wiz-step="${id}"]`).waitFor();
     }
-    assert.match((await dialog.locator('[data-wiz-start]').innerText()).trim(), /^Start 1 run$/);
+    assert.match((await dialog.locator('[data-wiz-start]').innerText()).trim(), /^Start Selected Runs Now$/);
+    assert.equal(await dialog.locator('[data-wiz-start]').isDisabled(), false, 'enabled on Review with 1 run ticked');
+    await dialog.getByRole('button', { name: 'Back' }).click();
+    await dialog.locator('[data-wiz-step="domains"]').waitFor();
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-step="runsPlan"]').waitFor();
+    await dialog.locator('[data-run-row] input[type="checkbox"]').first().uncheck();
+    assert.equal(await next(dialog).isDisabled(), true, 'with 0 runs ticked Review cannot be reached, so Start Selected Runs Now is never live');
   } finally { await ui.close(); }
   const plan = (id) => ({ plan_id: id });
   assert.equal(typeof startWizard.launchRunsOf, 'function', 'one helper builds the launch runs');
