@@ -590,7 +590,7 @@ test('REQ-096 every run card shows its value, and Not calculated where the run h
     await page.getByRole('button', { name: /Show 1 more run/ }).click(); // run 41 is the oldest, so it is the sixth row
     const without = page.locator('[data-run="41"] [data-run-value]');
     assert.equal(await without.count(), 1, 'run 41 has a value line');
-    assert.equal((await without.locator('[data-run-value-state="not-calculated"]').innerText()).trim(), 'Not calculated', 'run 41 says Not calculated');
+    assert.equal((await without.locator('[data-run-value-state="not-calculated"]').innerText()).trim(), 'not calculated yet', 'run 41 says not calculated yet');
     const lines = await page.locator('[data-run]:not([data-run="demo"])').evaluateAll((els) => els.map((el) => el.querySelectorAll('[data-run-value]').length));
     assert.ok(lines.length >= 5 && lines.every((n) => n === 1), `every run card has one value line: ${lines.join(',')}`);
     assert.deepEqual(ui.pageErrors.filter((e) => !/status of 500/.test(e)), []);

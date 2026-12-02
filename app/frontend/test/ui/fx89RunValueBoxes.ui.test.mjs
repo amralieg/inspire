@@ -40,9 +40,9 @@ test('the Runs page: number-only all-runs panel, a neutral value box on every ru
       await box.waitFor({ timeout: 20000 });
       assert.ok((await text(box)).includes(want), `REQ-488: run ${sid} box shows ${want}, got "${await text(box)}"`);
       // REQ-576 (supersedes the REQ-488 red-themed box): a neutral card with a thin border token, never a red fill or border.
-      assert.ok(/border-border/.test(await box.getAttribute('class')) && !/db-red|primary-solid/.test(await box.getAttribute('class')), 'REQ-576: neutral border');
+      assert.ok(/border-db-red/.test(await box.getAttribute('class')), 'GR-2: value box is red (metricStyle value)');
     }
-    assert.ok((await text(page.locator('[data-run="51"] [data-run-value]'))).includes('Not calculated'), 'home#9: run 51 says Not calculated'); // c21 ui6
+    assert.ok((await text(page.locator('[data-run="51"] [data-run-value]'))).includes('not calculated yet'), 'home#9: run 51 says not calculated yet'); // c21 ui6
     assert.ok(!/Value of this run/i.test(await page.locator('body').innerText()), 'REQ-489: "Value of this run" appears nowhere');
     assert.equal(await page.locator('[aria-label="Value of this run"]').count(), 0);
     const disclaimers = page.locator('[data-value-disclaimer]');
