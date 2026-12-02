@@ -56,14 +56,14 @@ def test_a_relay_that_falls_back_to_127_0_0_1_names_the_address_it_bound_and_why
     def factory(host, logger, loopback):
         if loopback == "::1":
             raise OSError("Address family not supported by protocol")
-        return agent_ns["GenieCodeRelay"].shared(host, logger, loopback)
+        return agent_ns["GenieCodeRelay"].shared(host, logger, TEST_HOST if loopback == "127.0.0.1" else loopback)
 
     runner = _runner(agent_ns, tmp_path, route.base, _scripted_genie([(0, "")], []))
     runner.relay_factory = factory
     try:
         runner.run("build it", str(tmp_path / "w"))
         started = _started(runner.logger)
-        assert len(started) == 1 and "bound to 127.0.0.1; ::1: the relay could not start" in started[0], started
+        assert len(started) == 1 and f"bound to {TEST_HOST}; ::1: the relay could not start" in started[0], started
     finally:
         runner.relay.stop()
         route.close()

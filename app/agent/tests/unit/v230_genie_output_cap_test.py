@@ -74,7 +74,7 @@ class CappingGateway:
 
 def _through_relay(ns, gateway, payload):
     logger = CapturingLogger()
-    relay = ns["GenieCodeRelay"](gateway.base, logger)
+    relay = ns["GenieCodeRelay"](gateway.base, logger, loopback=TEST_HOST)
     relay.start()
     try:
         status, text = _post(relay.base + RESPONSES, payload)
@@ -102,7 +102,7 @@ def test_a_long_tool_call_through_the_relay_completes_instead_of_stopping_at_the
 def test_the_output_limit_is_logged_once_per_relay_not_on_every_request(agent_ns):
     logger = CapturingLogger()
     gateway = CappingGateway()
-    relay = agent_ns["GenieCodeRelay"](gateway.base, logger)
+    relay = agent_ns["GenieCodeRelay"](gateway.base, logger, loopback=TEST_HOST)
     relay.start()
     try:
         for _ in range(3):

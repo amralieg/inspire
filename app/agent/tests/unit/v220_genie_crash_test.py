@@ -146,7 +146,7 @@ def test_a_resumed_genie_code_session_reaches_the_model_through_the_runner(agent
 
 
 def test_the_relay_changes_nothing_a_valid_conversation_sends_and_passes_other_calls_through(agent_ns, route):
-    relay = agent_ns["GenieCodeRelay"](route.base, CapturingLogger())
+    relay = agent_ns["GenieCodeRelay"](route.base, CapturingLogger(), loopback=TEST_HOST)
     relay.start()
     try:
         whole = [USER, REASONING, CALL, OUTPUT]
@@ -273,7 +273,7 @@ def _closed_port():
 
 @pytest.mark.parametrize("relay_of", [
     lambda ns: types.SimpleNamespace(base=f"http://{TEST_HOST}:{_closed_port()}", stop=lambda: None),
-    lambda ns: ns["GenieCodeRelay"]("http://127.0.0.1:1", CapturingLogger()),
+    lambda ns: ns["GenieCodeRelay"]("http://127.0.0.1:1", CapturingLogger(), loopback=TEST_HOST),
 ])
 def test_a_relay_genie_code_cannot_get_an_answer_through_is_dropped_before_genie_runs(agent_ns, tmp_path, relay_of):
     relay = relay_of(agent_ns)
@@ -308,7 +308,7 @@ def test_a_relay_that_answers_a_process_started_from_the_notebook_is_kept(agent_
 @pytest.mark.parametrize("upstream", ["workspace.example.com", "http://127.0.0.1:1"])
 def test_a_relay_that_cannot_reach_the_gateway_answers_with_the_reason_and_logs_it(agent_ns, upstream):
     logger = CapturingLogger()
-    relay = agent_ns["GenieCodeRelay"](upstream, logger)
+    relay = agent_ns["GenieCodeRelay"](upstream, logger, loopback=TEST_HOST)
     relay.start()
     try:
         status, text = _post(f"{relay.base}/ai-gateway/mlflow/v1/responses", {"model": "m", "input": [USER]})

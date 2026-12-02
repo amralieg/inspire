@@ -70,7 +70,7 @@ class SlowRoute:
 
 
 def _relay(ns, upstream, logger, **kw):
-    relay = ns["GenieCodeRelay"](upstream, logger, **kw)
+    relay = ns["GenieCodeRelay"](upstream, logger, **{"loopback": TEST_HOST, **kw})
     relay.start()
     return relay
 
@@ -105,7 +105,7 @@ class _RefusedV4:
             port = probe.getsockname()[1]
             probe.close()
             return types.SimpleNamespace(base=f"http://{TEST_HOST}:{port}", stop=lambda: None)
-        return self.ns["GenieCodeRelay"].shared(host, logger, loopback)
+        return self.ns["GenieCodeRelay"].shared(host, logger, TEST_HOST if loopback == "127.0.0.1" else loopback)
 
 
 def test_a_sandbox_that_refuses_127_0_0_1_still_gets_genie_code_through_the_relay_on_the_ipv6_loopback(agent_ns, tmp_path):
@@ -133,13 +133,13 @@ def test_a_sandbox_without_an_ipv6_loopback_falls_back_to_127_0_0_1_and_logs_why
         made.append(loopback)
         if loopback == "::1":
             raise OSError("Address family not supported by protocol")
-        return agent_ns["GenieCodeRelay"].shared(host, logger, loopback)
+        return agent_ns["GenieCodeRelay"].shared(host, logger, TEST_HOST if loopback == "127.0.0.1" else loopback)
 
     runner = _runner(agent_ns, tmp_path, route.base, _scripted_genie([(0, "")], []))
     runner.relay_factory = factory
     try:
         assert runner.run("build it", str(tmp_path / "w"))["exit"] == 0
-        assert made == ["::1", "127.0.0.1"] and runner.relay.base.startswith("http://127.0.0.1:")
+        assert made == ["::1", "127.0.0.1"] and runner.relay.base.startswith(f"http://{TEST_HOST}:")
         said = [line for _level, line in runner.logger.records if line.startswith("[GENIE-RELAY] Databricks AI calls")]
         assert len(said) == 1 and "Address family not supported" in said[0]
         assert not _fired(runner.logger), "a relay that works on 127.0.0.1 is not a failure"
