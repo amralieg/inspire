@@ -14,7 +14,7 @@ export { paybackText };
 function CostBox({ label, value, onChange }) {
   const [draft, setDraft] = useState(value ? String(value) : '');
   return (
-    <label className="flex items-center justify-between gap-3 text-[13px] font-semibold text-text-primary">
+    <label className="flex items-center justify-between gap-3 text-sm font-semibold text-text-primary">
       {label}
       <input type="number" min={0} step="any" aria-label={label} value={draft} className={INPUT}
         onChange={(e) => { setDraft(e.target.value); onChange(e.target.value === '' || Number(e.target.value) < 0 ? null : Number(e.target.value)); }} />
@@ -34,10 +34,10 @@ export default function StepEconomics({ page, answers, currency, projection, onE
   if (page === 'ramp') {
     return (
       <div data-wizard-page="economics:ramp" className="space-y-3">
-        <p className="text-[13px] text-text-secondary">How much of the value you capture in each of the first 3 years.</p>
+        <p className="text-sm text-text-secondary">How much of the value you capture in each of the first 3 years.</p>
         <div className="space-y-1.5">
           {ramp.map((r, i) => (
-            <label key={i} className="flex items-center justify-between gap-3 text-[13px] font-semibold text-text-primary">
+            <label key={i} className="flex items-center justify-between gap-3 text-sm font-semibold text-text-primary">
               Year {i + 1} share captured (%)
               <input type="number" min={0} max={100} step="any" aria-label={`Year ${i + 1} share captured (%)`} value={r} className={INPUT}
                 onChange={(e) => set({ ramp_pct: ramp.map((v, j) => (j === i ? (e.target.value === '' ? 0 : Math.min(100, Math.max(0, Number(e.target.value)))) : v)) })} />
@@ -46,7 +46,7 @@ export default function StepEconomics({ page, answers, currency, projection, onE
         </div>
         <ProjectionChart projection={projection} economics={economics} currency={currency} showPayback={false} />
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-bg-subtle px-4 py-1">
-          <p className="text-[13px] font-semibold text-text-primary">{SHARE.label}</p>
+          <p className="text-sm font-semibold text-text-primary">{SHARE.label}</p>
           <Controls row ask={SHARE} value={answers.attribution_pct ?? SHARE.default} onChange={onCredit} currency={currency} />
         </div>
       </div>
@@ -60,24 +60,24 @@ export default function StepEconomics({ page, answers, currency, projection, onE
         <CostBox label="Run cost per year" value={economics.run_cost_per_year} onChange={(v) => set({ run_cost_per_year: v })} />
       </div>
       {projection && (gross ? (
-        <p data-gross-3y="" className="rounded-lg border border-border px-3 py-2 text-[13px] text-text-primary">
+        <p data-gross-3y="" className="rounded-lg border border-border px-3 py-2 text-sm text-text-primary">
           Gross value over 3 years: <span className="font-semibold">{moneyText(currency, projection.gross_3y)}</span>. No cost is entered, so this is gross, not net.
         </p>
       ) : (
         <>
           <ProjectionChart projection={projection} economics={economics} currency={currency} />
           <dl className="grid grid-cols-2 gap-2">
-            <div className="rounded-lg border border-border px-3 py-2"><dt className="text-[12px] text-text-secondary">Net over 3 years</dt>
+            <div className="rounded-lg border border-border px-3 py-2"><dt className="text-sm text-text-secondary">Net over 3 years</dt>
               <dd data-net-3y="" className="text-lg font-extrabold tabular-nums">{moneyText(currency, projection.net_3y)}</dd></div>
-            <div className="rounded-lg border border-border px-3 py-2"><dt className="text-[12px] text-text-secondary">Return on cost</dt>
+            <div className="rounded-lg border border-border px-3 py-2"><dt className="text-sm text-text-secondary">Return on cost</dt>
               <dd data-roi="" className="text-lg font-extrabold tabular-nums">{projection.roi_3y == null ? 'n/a' : `${Math.round(Number(projection.roi_3y) * 100)}%`}</dd></div>
           </dl>
         </>
       ))}
       <div role="radiogroup" aria-label="How confident are you in this value?" className="flex flex-wrap items-center gap-4">
-        <span className="text-[13px] font-semibold text-text-primary">How confident are you in this value?</span>
+        <span className="text-sm font-semibold text-text-primary">How confident are you in this value?</span>
         {LEVELS.map(([id, label]) => (
-          <label key={id} className="flex cursor-pointer items-center gap-1.5 text-[13px] text-text-primary">
+          <label key={id} className="flex cursor-pointer items-center gap-1.5 text-sm text-text-primary">
             <input type="radio" name="value-confidence" checked={answers.confidence === id} onChange={() => onConfidence(id)} />{label}
           </label>
         ))}

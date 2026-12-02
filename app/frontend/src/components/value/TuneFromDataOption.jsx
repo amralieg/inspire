@@ -11,7 +11,7 @@ export default function TuneFromDataOption({ onChange, className = '' }) {
       <input type="checkbox" checked={on} onChange={(e) => pick(e.target.checked)} className="mt-0.5" />
       <span>
         {TUNE_FROM_DATA_LABEL}
-        <span className="block text-xs text-text-tertiary">Value figures use the records Inspire counted. Untick to use only estimates and the numbers you type.</span>
+        <span className="block text-sm text-text-tertiary">Value figures use the records Inspire counted. Untick to use only estimates and the numbers you type.</span>
       </span>
     </label>
   );

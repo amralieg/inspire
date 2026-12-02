@@ -17,8 +17,8 @@ export default function MeasureSettings({ measure, collapsed = false }) {
   const title = 'How the MVP measures it';
   return (
     <Root data-measure-settings="" aria-label={title} ref={root} className="max-w-full space-y-2 rounded-lg border border-border bg-bg-subtle px-3 py-2">
-      {collapsed ? <summary className="min-h-6 cursor-pointer text-[13px] font-semibold text-text-primary">{title}</summary> : <h4 className="text-[13px] font-semibold text-text-primary">{title}</h4>}
-      <dl className="grid grid-cols-[minmax(0,14rem)_minmax(0,1fr)] gap-x-3 gap-y-1 text-[12px]">
+      {collapsed ? <summary className="min-h-6 cursor-pointer text-sm font-semibold text-text-primary">{title}</summary> : <h4 className="text-sm font-semibold text-text-primary">{title}</h4>}
+      <dl className="grid grid-cols-[minmax(0,14rem)_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
         {measure.rows.map((r) => (
           <div key={r.id} data-measure-row={r.id} className="contents">
             <dt className="text-text-secondary">{r.label}</dt>

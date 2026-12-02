@@ -8,6 +8,7 @@ import StepFactors from './valueWizard/StepFactors.jsx';
 import ValueCharts from './valueWizard/ValueCharts.jsx';
 import FormulaFooter from './valueWizard/FormulaFooter.jsx';
 import StepSave from './valueWizard/StepSave.jsx';
+import StepQuestion from './valueWizard/StepQuestion.jsx';
 import { StepKind, StepKinds } from './valueWizard/Steps.jsx';
 import StepScope from './value/StepScope.jsx';
 import TuneFromDataOption from './value/TuneFromDataOption.jsx';
@@ -56,6 +57,8 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   const [macroPage, setMacroPage] = useState('macro:offer');
   const [macroOpen, setMacroOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [accepted, setAccepted] = useState(false);
+  const [include, setInclude] = useState(null);
   const [calcWaiting, setCalcWaiting] = useState(false);
   const [error, setError] = useState('');
   const [history, setHistory] = useState([]);
@@ -242,11 +245,11 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   const footerNote = !money || footerBusy ? '' : !ready ? 'No value yet'
     : !anyOn ? 'Tick a kind of value to calculate.' : preview.status === 'error' ? 'Could not update' : 'Up to date';
   const yearly = preview.yearly;
-  const errorBox = error && <PlainMessage text={error} role="alert" dir="auto" className="rounded-md border border-error/30 bg-error-bg px-3 py-2 text-[12px] text-error-fg" />;
+  const errorBox = error && <PlainMessage text={error} role="alert" dir="auto" className="rounded-md border border-error/30 bg-error-bg px-3 py-2 text-sm text-error-fg" />;
   // The macro folds have their own sub-pages; a page outside them (Keep my own estimates) closes the fold.
   const onMacroPage = (p) => { if (p.startsWith('macro:')) setMacroPage(p); else { setMacroPage('macro:offer'); setMacroOpen(false); } };
   const fold = 'rounded-lg border border-border px-3 py-1.5';
-  const foldTitle = 'cursor-pointer text-[13px] font-semibold text-text-primary';
+  const foldTitle = 'cursor-pointer text-sm font-semibold text-text-primary';
   // The plan Calculate now waited for is in: save it. A plan that failed, or has no kind ticked, lands on Kinds, which shows why.
   useEffect(() => {
     if (!calcWaiting) return;
@@ -255,12 +258,17 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
     setCalcWaiting(false);
     if (anyOn) save(answers, false); else if (pageRef.current !== 'kinds') go('kinds');
   }, [calcWaiting, planState.status, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ticked = ready ? driversOn(plan, answers) : [];
+  const story = ready ? storyOf({ useCase: nameOfUseCase(uc), noun: STORY_NOUN, currency: answers.currency, scope: answers.scope, drivers: ticked, projection: yearly?.projection, economics: answers.economics, tuned: yearly?.tuned_from_data === true }) : null;
+  const params = ready ? paramsOf(plan, answers, yearly) : null;
+  const includeDocs = include ?? answers?.story?.include_in_docs !== false;
+  const acceptAndSave = () => { const final = { ...answers, story: { ...answers.story, ...storyAnswers({ text: story.text, params, include_in_docs: includeDocs }) } }; setAnswers(final); return save(final); };
   const body = () => {
     if (page === 'data') {
       if (factsState.status === 'error') {
         return (
           <div className="space-y-3 py-6 text-center">
-            <PlainMessage text={factsState.error} role="alert" dir="auto" className="rounded-md border border-error/30 bg-error-bg px-3 py-2 text-[12px] text-error-fg" />
+            <PlainMessage text={factsState.error} role="alert" dir="auto" className="rounded-md border border-error/30 bg-error-bg px-3 py-2 text-sm text-error-fg" />
             {!factsState.final && <button type="button" className={btn} onClick={() => setFactsTry((n) => n + 1)}>{VALUE_LABELS.retry}</button>}
           </div>
         );
@@ -268,7 +276,8 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
       if (!facts) return <BusyNote data-wizard-loading="" className="flex flex-col items-center py-8 text-center text-sm text-text-secondary" text="Reading your data." />;
       const counted = Number.isFinite(Number(scope?.rows_after)) && scope?.choice !== 'all';
       return (
-        <div data-wizard-page="data" className="space-y-3">
+        <div data-wizard-page="data" className="flex flex-1 flex-col space-y-5">
+          <StepQuestion question="Which records should we count to work out the value?" explainer={`Inspire works out the value from the ${noun}s you choose here, so pick the rows that still reflect how things work today.`} example={`all records, or only the last 12 months when older ${noun}s no longer look like today's.`} />
           {['scope:facts', 'scope:choice'].map((p) => (
             <StepScope key={p} page={p} facts={facts} scope={scope} useCase={{ noun }} post={post}
               onScope={(s) => { setError(''); setScope(s); }} onFacts={(f) => { setFactsState({ status: 'ready', facts: f, error: '' }); setScope(null); }} />
@@ -283,27 +292,24 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
     if (planState.status === 'error') {
       return (
         <div className="space-y-3 py-6 text-center">
-          <PlainMessage text={planState.error} role="alert" dir="auto" className="rounded-md border border-error/30 bg-error-bg px-3 py-2 text-[12px] text-error-fg" />
+          <PlainMessage text={planState.error} role="alert" dir="auto" className="rounded-md border border-error/30 bg-error-bg px-3 py-2 text-sm text-error-fg" />
           {!planState.final && <button type="button" className={btn} onClick={() => setAsk((a) => ({ ...a, id: a.id + 1 }))}>{VALUE_LABELS.retry}</button>}
         </div>
       );
     }
     if (!ready) return <BusyNote data-wizard-loading="" className="flex flex-col items-center py-8 text-center text-sm text-text-secondary" text="Reading your data to plan the value." />;
-    const ticked = driversOn(plan, answers);
-    const story = storyOf({ useCase: nameOfUseCase(uc), noun: STORY_NOUN, currency: answers.currency, scope: answers.scope, drivers: ticked, projection: yearly?.projection, economics: answers.economics, tuned: yearly?.tuned_from_data === true });
-    const params = paramsOf(plan, answers, yearly);
     const kindAt = driver ? ticked.findIndex((d) => d.id === driver.id) + 1 : 0;
     return (
       <>
         {driver && (
           <div className="flex flex-wrap items-baseline gap-x-3">
             <h2 data-kind-title="" className="text-2xl font-bold text-text-primary">{driver.label}</h2>
-            <p data-kind-count="" className="text-[13px] text-text-secondary">{`Kind ${kindAt} of ${ticked.length}`}</p>
+            <p data-kind-count="" className="text-sm text-text-secondary">{`Kind ${kindAt} of ${ticked.length}`}</p>
           </div>
         )}
-        {!plan.model && <p role="note" data-fallback-notice="" className="rounded-md border border-warning/40 bg-warning-bg px-3 py-1.5 text-[12px] text-warning-fg">{plan.model_reason ? noModelNotice(plan.model_reason) : FALLBACK_NOTICE}</p>}
-        {plan.period_assumed && <p role="note" data-period-assumed="" className="rounded-md border border-warning/40 bg-warning-bg px-3 py-1.5 text-[12px] text-warning-fg">{PERIOD_ASSUMED_NOTICE}</p>}
-        {(page === 'kinds' || last) && reviewLineOf(plan.review) && <p role="note" data-value-review="" title={last ? reviewLineOf(plan.review) : undefined} className={`rounded-md border border-border bg-bg-subtle px-3 py-1 text-[12px] text-text-secondary${last ? ' truncate' : ''}`}>{reviewLineOf(plan.review)}</p>}
+        {!plan.model && <p role="note" data-fallback-notice="" className="rounded-md border border-warning/40 bg-warning-bg px-3 py-1.5 text-sm text-warning-fg">{plan.model_reason ? noModelNotice(plan.model_reason) : FALLBACK_NOTICE}</p>}
+        {plan.period_assumed && <p role="note" data-period-assumed="" className="rounded-md border border-warning/40 bg-warning-bg px-3 py-1.5 text-sm text-warning-fg">{PERIOD_ASSUMED_NOTICE}</p>}
+        {(page === 'kinds' || last) && reviewLineOf(plan.review) && <p role="note" data-value-review="" title={last ? reviewLineOf(plan.review) : undefined} className={`rounded-md border border-border bg-bg-subtle px-3 py-1 text-sm text-text-secondary${last ? ' truncate' : ''}`}>{reviewLineOf(plan.review)}</p>}
         {page === 'kinds' && <StepKinds plan={plan} answers={answers} onToggle={toggleDriver} />}
         {driver && (
           <>
@@ -312,6 +318,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
         )}
         {page === 'story' && (
           <>
+            <StepQuestion question="Does this story describe the value the way you would?" explainer="The story is written from your numbers. Change any number below until it reads right." example={`"${noun}s a year x what each is worth x your estimate = value per year".`} />
             <ValueCharts plan={plan} answers={answers} yearly={yearly} range={plan.review?.anchor} wide />
             <StepStory page="draft" story={story} polish={null} params={params} currency={answers.currency} />
             <details data-story-numbers="" className={fold}>
@@ -345,12 +352,12 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
           </>
         )}
         {last && (
-          <StepSave plan={plan} answers={answers} yearly={yearly} calculated={calculated} saved={done} busy={busy}
-            onAccept={({ include }) => { const final = { ...answers, story: { ...answers.story, ...storyAnswers({ text: story.text, params, include_in_docs: include }) } }; setAnswers(final); return save(final); }}>
+          <StepSave plan={plan} answers={answers} yearly={yearly} calculated={calculated} saved={done}
+            accepted={accepted} onAccepted={setAccepted} include={includeDocs} onInclude={setInclude}>
             {done && yearly && outsideValueRange(yearly.total?.amount) && (
-              <p role="note" data-value-range-note="" className="rounded-md border border-warning/40 bg-warning-bg px-3 py-1.5 text-[12px] text-warning-fg">{rangeNote(yearly.total.unit, yearly.total.amount)}</p>
+              <p role="note" data-value-range-note="" className="rounded-md border border-warning/40 bg-warning-bg px-3 py-1.5 text-sm text-warning-fg">{rangeNote(yearly.total.unit, yearly.total.amount)}</p>
             )}
-            {preview.status === 'error' && <PlainMessage text={preview.error} role="status" dir="auto" className="text-[12px] text-error-fg" />}
+            {preview.status === 'error' && <PlainMessage text={preview.error} role="status" dir="auto" className="text-sm text-error-fg" />}
             {done && <ValueHistory history={history} busy={busy} onUndo={undo} />}
           </StepSave>
         )}
@@ -364,32 +371,33 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
     <DrawerShell fixed label={dialogTitleFor(nameOfUseCase(uc))} title={<h2 id="calculate-value-title" className="text-base font-bold text-text-primary">{dialogTitleFor(nameOfUseCase(uc))}</h2>} onClose={onClose} closeLabel={done ? 'Dismiss' : 'Close'} closeButtonLabel={done ? 'Dismiss' : 'Close'}
       bodyProps={{ 'data-wizard-body': '' }}
       below={(
-        <ol aria-label="Steps" className="mt-3 flex gap-1 text-[12px]">
+        <ol aria-label="Steps" className="mt-3 flex gap-1 text-sm">
           {STEPS.map((name, k) => (
             <li key={name} aria-current={k === step ? 'step' : undefined} className={`flex flex-1 items-center gap-1.5 ${k === step ? 'font-semibold text-text-primary' : 'text-text-secondary'}`}>
-              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-caption ${k === step ? 'border-primary-solid bg-primary-solid text-white' : k < step ? 'border-ok text-ok' : 'border-border'}`}>{k < step ? '✓' : k + 1}</span>{name}
+              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-sm ${k === step ? 'border-primary-solid bg-primary-solid text-white' : k < step ? 'border-ok text-ok' : 'border-border'}`}>{k < step ? '✓' : k + 1}</span>{name}
             </li>
           ))}
         </ol>
       )}
       footer={(
-        <>
+        <div data-wizard-footer="" className="contents">
           {ready && <FormulaFooter plan={plan} answers={answers} yearly={yearly} status={preview.status} />}
-          <span data-preview-state={preview.status} className="me-auto min-h-[34px] truncate text-[12px] leading-[34px] text-text-secondary">{footerBusy || calcWaiting ? <BusyNote inline text="Calculating..." size={14} /> : footerNote}</span>
+          <span data-preview-state={preview.status} className="me-auto min-h-[34px] truncate text-sm leading-[34px] text-text-secondary">{footerBusy || calcWaiting ? <BusyNote inline text="Calculating..." size={14} /> : footerNote}</span>
           {trail.length > 0 && !(last && busy) && <button type="button" className={btn} onClick={back}>Back</button>}
           {last ? (
-            done && <button type="button" onClick={onClose} className={primary}>Close</button>
+            done ? <button type="button" onClick={onClose} className={primary}>Close</button>
+              : <button type="button" disabled={!accepted || busy} onClick={acceptAndSave} aria-describedby={accepted ? undefined : 'story-tick-hint'} className={primary}>{busy ? 'Saving...' : 'Accept and save'}</button>
           ) : (
             <>
               <button type="button" disabled={calcOff} title={calcWhy} onClick={calculateNow} className={btn}>Calculate now</button>
               {!last && <button type="button" disabled={nextOff} onClick={onNext} className={primary}>Next</button>}
             </>
           )}
-        </>
+        </div>
       )}>
       {/* REQ-608 F1: the frame is fixed; header, steps and footer stay in view and only this body scrolls. */}
-      <div className="space-y-2">
-        <div key={`${page}${(page === 'data' ? facts : ready) ? '' : ':wait'}`} className="tab-panel-enter space-y-2">{body()}</div>
+      <div className={`space-y-2${page === 'data' || last ? ' flex min-h-full flex-col' : ''}`}>
+        <div key={`${page}${(page === 'data' ? facts : ready) ? '' : ':wait'}`} className={`tab-panel-enter space-y-2${page === 'data' || last ? ' flex flex-1 flex-col' : ''}`}>{body()}</div>
         {measure && <div hidden={page !== 'data'}><MeasureSettings measure={measure} collapsed /></div>}
       </div>
     </DrawerShell>

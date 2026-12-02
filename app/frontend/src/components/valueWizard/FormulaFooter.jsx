@@ -9,7 +9,7 @@ export default function FormulaFooter({ plan, answers, yearly, status }) {
   for (const t of terms) { if (seen.current[t.id] !== undefined && seen.current[t.id] !== t.value) last.current = t.id; seen.current[t.id] = t.value; }
   const end = text.slice(text.lastIndexOf('= ') + 2);
   return (
-    <p data-value-formula-footer="" title={text} className="min-w-0 basis-full truncate text-[12px] tabular-nums text-text-primary">
+    <p data-value-formula-footer="" title={text} className="min-w-0 basis-full truncate text-sm tabular-nums text-text-primary">
       {terms.map((t, i) => (
         <span key={t.id}>
           {i > 0 && <span aria-hidden="true">{i === terms.length - 1 ? ' × ' : ' + '}</span>}

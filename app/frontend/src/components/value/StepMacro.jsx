@@ -7,7 +7,7 @@ import { SERIES_ROUTE, SOURCES_ROUTE, blockedLine, citationLine, orderSources, s
 // server returns the series and the scaled factor, and this step only shows them and saves the factor with its source into the plan.
 const NEXT_AFTER = 'story:draft';
 const MARKETPLACE_ROUTE = '/api/inspire/value/marketplace';
-const btn = 'rounded-md border border-border px-3 py-1.5 text-[13px] font-semibold text-text-primary';
+const btn = 'rounded-md border border-border px-3 py-1.5 text-sm font-semibold text-text-primary';
 
 export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, warehouseId, page, onPage }) {
   const factors = plan?.economic_factors || [];
@@ -60,7 +60,7 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
     return (
       <div data-wizard-page="macro:offer" className="space-y-2">
         <h3 className="text-sm font-bold text-text-primary">Use public economic data for these factors?</h3>
-        <ul className="list-disc ps-5 text-[13px] text-text-secondary">{factors.map((f) => <li key={f.id}>{f.label}</li>)}</ul>
+        <ul className="list-disc ps-5 text-sm text-text-secondary">{factors.map((f) => <li key={f.id}>{f.label}</li>)}</ul>
         <div className="flex gap-2">
           <button type="button" data-recommended="true" className={`${btn} bg-primary-solid text-white`} onClick={() => onPage('macro:series')}>Use public data</button>
           {keep}
@@ -77,8 +77,8 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
         <div className="grid grid-cols-2 gap-2">
           {sources.map((s) => (
             <button key={s.id} type="button" data-macro-source={s.id} aria-pressed={source === s.id} onClick={() => setSource(s.id)}
-              className={`rounded-lg border px-3 py-2 text-start text-[12px] ${source === s.id ? 'border-primary-solid ring-1 ring-primary-solid' : 'border-border'}`}>
-              <b className="block text-[13px] text-text-primary">{s.name}</b>
+              className={`rounded-lg border px-3 py-2 text-start text-sm ${source === s.id ? 'border-primary-solid ring-1 ring-primary-solid' : 'border-border'}`}>
+              <b className="block text-sm text-text-primary">{s.name}</b>
               <span className="text-text-secondary">{s.licence}</span>
               {s.terms && <span className="block text-text-secondary">{s.terms}</span>}
               {s.id === 'marketplace' && s.configured === false && <span className="block text-text-secondary">Not set up yet: an admin names its table.</span>}
@@ -86,7 +86,7 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
           ))}
         </div>
         {listings.length > 0 && (
-          <ul data-marketplace-listings="" className="space-y-1 text-[12px] text-text-secondary">
+          <ul data-marketplace-listings="" className="space-y-1 text-sm text-text-secondary">
             {listings.map((l) => (
               <li key={l.id} data-marketplace-listing={l.id} className="flex items-center gap-2">
                 <span><b className="text-text-primary">{l.name}</b>{l.provider ? ` by ${l.provider}` : ''}</span>
@@ -99,11 +99,11 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
           </ul>
         )}
         <div className="flex gap-2">
-          <label className="text-[12px] text-text-secondary">Country <input dir="auto" type="text" value={country} onChange={(e) => setCountry(e.target.value)} className="rounded border border-border px-2 py-1 text-[13px]" /></label>
-          <label className="text-[12px] text-text-secondary">Indicator <input dir="auto" type="text" value={indicator} onChange={(e) => setIndicator(e.target.value)} className="rounded border border-border px-2 py-1 text-[13px]" /></label>
+          <label className="text-sm text-text-secondary">Country <input dir="auto" type="text" value={country} onChange={(e) => setCountry(e.target.value)} className="rounded border border-border px-2 py-1 text-sm" /></label>
+          <label className="text-sm text-text-secondary">Indicator <input dir="auto" type="text" value={indicator} onChange={(e) => setIndicator(e.target.value)} className="rounded border border-border px-2 py-1 text-sm" /></label>
         </div>
-        {blocked && <PlainMessage text={blocked} role="alert" data-macro-blocked="" className="rounded-md border border-error/30 bg-error-bg px-3 py-1.5 text-[12px] text-error-fg" />}
-        {error && <PlainMessage text={error} role="alert" className="rounded-md border border-error/30 bg-error-bg px-3 py-1.5 text-[12px] text-error-fg" />}
+        {blocked && <PlainMessage text={blocked} role="alert" data-macro-blocked="" className="rounded-md border border-error/30 bg-error-bg px-3 py-1.5 text-sm text-error-fg" />}
+        {error && <PlainMessage text={error} role="alert" className="rounded-md border border-error/30 bg-error-bg px-3 py-1.5 text-sm text-error-fg" />}
         <div className="flex gap-2">
           <button type="button" className={btn} disabled={busy || !source || !country || !indicator} onClick={() => { setElasticity(1); ask(1); }}>Get series</button>
           {keep}
@@ -124,13 +124,13 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
       <div data-wizard-page="macro:factor" className="space-y-2">
         <h3 className="text-sm font-bold text-text-primary">{target?.label}</h3>
         <MacroChart series={reply.series} />
-        <p data-macro-citation="" className="text-[12px] text-text-secondary">{citationLine(reply.series)}</p>
-        <div data-elasticity="" className="text-[12px] text-text-secondary">
+        <p data-macro-citation="" className="text-sm text-text-secondary">{citationLine(reply.series)}</p>
+        <div data-elasticity="" className="text-sm text-text-secondary">
           <label>Sensitivity to this series <input type="range" min={0} max={3} step={0.1} value={elasticity}
             onChange={(e) => { const v = Number(e.target.value); setElasticity(v); ask(v); }} className="w-full" /></label>
           <span className="tabular-nums">{elasticity}</span>
         </div>
-        {saved && <p role="status" className="text-[12px] text-text-secondary">{saved}</p>}
+        {saved && <p role="status" className="text-sm text-text-secondary">{saved}</p>}
         <div className="flex gap-2">
           <button type="button" className={btn} disabled={busy || !reply.factor} onClick={useIt}>{`Use this for ${target?.label}`}</button>
           {keep}
