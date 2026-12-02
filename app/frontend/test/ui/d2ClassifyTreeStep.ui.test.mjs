@@ -46,51 +46,121 @@ async function open(result = RESULT, seen = []) {
   await step.locator('[data-tree-totals]').waitFor({ timeout: 15000 });
   return { ui, step };
 }
-const node = (step, fqn) => step.locator(`[data-tree-node="${fqn}"]`);
-const expand = (step, fqn) => step.locator(`[data-tree-expand="${fqn}"]`).click();
+// c27 sw1a (REQ-636, REQ-637, REQ-638, REQ-646): two lists side by side, Included and Excluded, each grouped by catalog
+// (catalog > schema > table). Every item is [data-tree-item=<fqn>] with data-level and a [data-uc-icon] of its level, inside the
+// [data-tree-group=<catalog>] of its catalog. A tick selects an item; "Exclude selected" / "Include selected" move the selected items; each
+// list has its own Select all / Deselect all (selection). A schema or catalog item opens to its children with [data-tree-expand=<fqn>].
+// Superseded (REQ-637): the single tree with In/Out ticks (T-587-UI-04 node checkboxes, RC2-W2-02 indeterminate tick) and the T-601-01 Out list.
+const list = (step, side) => step.locator(`[data-tree-list="${side}"]`);
+const item = (step, side, fqn) => list(step, side).locator(`[data-tree-item="${fqn}"]`);
+const expand = (step, side, fqn) => list(step, side).locator(`[data-tree-expand="${fqn}"]`).click();
+const move = async (step, side, fqns) => {
+  for (const fqn of fqns) await list(step, side).getByRole('checkbox', { name: `Select ${fqn}`, exact: true }).check();
+  await list(step, side).getByRole('button', { name: side === 'in' ? 'Exclude selected' : 'Include selected', exact: true }).click();
+};
+const itemsOf = (step, side) => list(step, side).locator('[data-tree-item]').evaluateAll((els) => els.map((e) => e.getAttribute('data-tree-item')).sort());
+const totalsOf = async (step) => (await step.locator('[data-tree-totals]').innerText()).trim();
 
-test('T-587-UI-04: the tree shows catalogs, then schemas, then tables, each with in/out and a reason; excluded nodes show their table count (must-fail on the base)', async () => {
+test('REQ-636 REQ-646: both lists group schemas and tables under their catalog, each item with the icon of its level (fails on f5a780647)', async () => {
   const seen = [];
   const { ui, step } = await open(RESULT, seen);
   try {
     assert.equal(seen.length, 1, 'one classify request');
     assert.ok(seen[0].warehouse_id, 'the request names the warehouse');
-    assert.equal(await node(step, 'main').count(), 1);
-    assert.equal(await node(step, 'main.sales').count(), 0, 'schemas show after the catalog is expanded');
-    await expand(step, 'main');
-    await expand(step, 'main.sales');
-    for (const fqn of ['main', 'main.sales', 'main.audit', 'main.sales.orders', 'main.sales.order_copy', 'main.sales.mystery']) {
-      const n = node(step, fqn);
-      assert.equal(await n.count(), 1, `${fqn} is shown`);
-      assert.ok((await n.locator('[data-tree-reason]').first().innerText()).trim().length > 0, `${fqn} shows a reason`);
+    await expand(step, 'in', 'main.sales');
+    assert.deepEqual(await itemsOf(step, 'in'), ['main', 'main.sales', 'main.sales.mystery', 'main.sales.orders', 'solo']);
+    assert.deepEqual(await itemsOf(step, 'out'), ['main.audit', 'main.sales.order_copy', 'solo.logs'], 'Excluded lists the topmost left-out nodes');
+    for (const side of ['in', 'out']) {
+      const placed = await list(step, side).locator('[data-tree-item]').evaluateAll((els) => els.map((e) => ({
+        fqn: e.getAttribute('data-tree-item'), level: e.getAttribute('data-level'),
+        group: e.closest('[data-tree-group]')?.getAttribute('data-tree-group') || null,
+        icon: e.querySelector('[data-uc-icon]')?.getAttribute('data-uc-icon') || null,
+      })));
+      for (const p of placed) {
+        assert.equal(p.group, p.fqn.split('.')[0], `${side}: ${p.fqn} sits in the group of its catalog`);
+        assert.equal(p.icon, p.level, `${side}: ${p.fqn} shows the ${p.level} icon`);
+      }
     }
-    assert.equal(await node(step, 'main.sales.orders').getByRole('checkbox').isChecked(), true);
-    assert.equal(await node(step, 'main.sales.order_copy').getByRole('checkbox').isChecked(), false);
-    assert.match(await node(step, 'main.audit').locator('[data-tree-count]').innerText(), /1 table/);
-    assert.match(await node(step, 'main.audit').locator('[data-tree-reason]').first().innerText(), /Technical schema/);
-    assert.match(await node(step, 'main.sales.mystery').locator('[data-tree-reason]').first().innerText(), /unsure, kept/);
-    assert.equal(await node(step, 'main.sales.mystery').getByRole('checkbox').isChecked(), true, 'an unsure node is included');
+    assert.equal(await item(step, 'in', 'main').getAttribute('data-level'), 'catalog');
+    assert.equal(await item(step, 'in', 'main.sales').getAttribute('data-level'), 'schema');
+    assert.equal(await item(step, 'in', 'main.sales.orders').getAttribute('data-level'), 'table');
+    assert.match(await item(step, 'out', 'main.audit').locator('[data-tree-reason]').innerText(), /Technical schema/);
+    assert.match(await item(step, 'out', 'main.sales.order_copy').locator('[data-tree-reason]').innerText(), /Dev or test copy/);
+    assert.match(await item(step, 'in', 'main.sales.mystery').locator('[data-tree-reason]').innerText(), /unsure, kept/, 'an unsure node is included and says so');
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });
 
-test('T-587-UI-04: an override updates the totals line at once and the draft holds the exclusions (must-fail on the base)', async () => {
+test('REQ-637: Included and Excluded sit side by side; items move both ways, one or many, and the totals and the draft follow (fails on f5a780647)', async () => {
   const { ui, step } = await open();
   try {
-    const totals = step.locator('[data-tree-totals]');
-    assert.equal((await totals.innerText()).trim(), '2 in, 3 out, 0 changed by you');
-    await expand(step, 'main');
-    await expand(step, 'main.sales');
-    await node(step, 'main.sales.order_copy').getByRole('checkbox').check();
-    assert.equal((await totals.innerText()).trim(), '3 in, 2 out, 1 changed by you');
-    await node(step, 'main.sales.orders').getByRole('checkbox').uncheck();
-    assert.equal((await totals.innerText()).trim(), '2 in, 3 out, 2 changed by you');
+    await ui.page.setViewportSize({ width: 1280, height: 800 });
+    const a = await list(step, 'in').boundingBox();
+    const b = await list(step, 'out').boundingBox();
+    assert.ok(a && b, 'both lists show');
+    assert.ok(Math.abs(a.y - b.y) < 4 && b.x >= a.x + a.width - 1, 'Excluded is to the right of Included, same top');
+    assert.match(await list(step, 'in').innerText(), /Included/);
+    assert.match(await list(step, 'out').innerText(), /Excluded/);
+    assert.equal(await totalsOf(step), '2 in, 3 out, 0 changed by you');
+    await move(step, 'out', ['main.sales.order_copy']);
+    assert.equal(await totalsOf(step), '3 in, 2 out, 1 changed by you');
+    assert.equal(await item(step, 'out', 'main.sales.order_copy').count(), 0, 'it left Excluded');
+    await expand(step, 'in', 'main.sales');
+    assert.equal(await item(step, 'in', 'main.sales.order_copy').count(), 1, 'it shows in Included');
+    await move(step, 'in', ['main.sales.orders']);
+    assert.equal(await totalsOf(step), '2 in, 3 out, 2 changed by you');
     const draft = await draftOf(ui.page);
-    const nodes = (draft.tree || []).map((e) => e.node).sort();
-    assert.deepEqual(nodes, ['main.audit', 'main.sales.orders', 'solo.logs']);
+    assert.deepEqual((draft.tree || []).map((e) => e.node).sort(), ['main.audit', 'main.sales.orders', 'solo.logs']);
     assert.equal(draft.tree.find((e) => e.node === 'main.sales.orders').overridden_by_user, true);
     assert.equal(await ui.page.locator('output[aria-label="Step ready"]').innerText(), 'yes');
+    await move(step, 'out', ['main.audit', 'solo.logs']);
+    assert.match(await totalsOf(step), /^4 in, 1 out/, 'two items moved in one click');
+    await list(step, 'in').getByRole('button', { name: 'Select all', exact: true }).click();
+    await list(step, 'in').getByRole('button', { name: 'Exclude selected', exact: true }).click();
+    assert.match(await totalsOf(step), /^0 in, 5 out/);
+    assert.deepEqual((await draftOf(ui.page)).tree.map((e) => e.node).sort(), ['main', 'solo'], 'a selected node under a selected catalog goes with it');
+    await list(step, 'out').getByRole('button', { name: 'Select all', exact: true }).click();
+    await list(step, 'out').getByRole('button', { name: 'Deselect all', exact: true }).click();
+    assert.equal(await list(step, 'out').getByRole('button', { name: 'Include selected', exact: true }).isDisabled(), true, 'nothing selected, nothing to move');
+    await list(step, 'out').getByRole('button', { name: 'Select all', exact: true }).click();
+    await list(step, 'out').getByRole('button', { name: 'Include selected', exact: true }).click();
+    assert.match(await totalsOf(step), /^4 in, 1 out/, 'the catalogs come back with what was in under them');
   } finally { await ui.close(); }
+});
+
+const TWO = { partial: false, catalogs: [
+  { level: 'catalog', name: 'c', fqn: 'c', env: 'prod', kind: 'business', in: true, reason: 'Production business catalog', tables: 3, children: [
+    { level: 'schema', name: 's1', fqn: 'c.s1', kind: 'business', in: true, reason: 'Business schema', tables: 2, children: [t('c.s1', 't1', true), t('c.s1', 't2', true)] },
+    { level: 'schema', name: 's2', fqn: 'c.s2', kind: 'business', in: true, reason: 'Business schema', tables: 1, children: [t('c.s2', 't3', true)] },
+  ] },
+] };
+test('REQ-638: every excluded item says why; moving one left-out schema moves only it; nothing excluded says why in one line (fails on f5a780647)', async () => {
+  const { ui, step } = await open();
+  try {
+    const reasons = await list(step, 'out').locator('[data-tree-item]').evaluateAll((els) => els.map((e) => (e.querySelector('[data-tree-reason]')?.textContent || '').trim()));
+    assert.ok(reasons.length === 3 && reasons.every((r) => r.length > 0), 'each excluded item shows its reason');
+    await move(step, 'out', ['main.audit']);
+    assert.deepEqual(await itemsOf(step, 'out'), ['main.sales.order_copy', 'solo.logs'], 'only the clicked schema left Excluded');
+    assert.equal(await item(step, 'in', 'main.audit').count(), 1);
+  } finally { await ui.close(); }
+  const two = await open(TWO);
+  try {
+    await move(two.step, 'in', ['c']);
+    await expand(two.step, 'out', 'c');
+    assert.match(await item(two.step, 'out', 'c.s2').locator('[data-tree-reason]').innerText(), /\S/, 'a schema out with its catalog says why');
+    await move(two.step, 'out', ['c.s1']);
+    assert.equal(await item(two.step, 'out', 'c.s2').count() + await item(two.step, 'out', 'c').count() > 0, true, 'Excluded is not emptied');
+    assert.equal(await item(two.step, 'in', 'c.s1').count(), 1, 'the moved schema is Included');
+    assert.equal(await item(two.step, 'in', 'c.s2').count(), 0, 'its sibling stays Excluded');
+    assert.match(await totalsOf(two.step), /^2 in, 1 out/);
+  } finally { await two.ui.close(); }
+  const all = await open(TWO);
+  try {
+    const empty = list(all.step, 'out').locator('[data-tree-out-empty]');
+    const text = (await empty.innerText()).trim();
+    assert.match(text, /^Nothing is left out because \S.+/, 'it says why nothing is excluded');
+    assert.doesNotMatch(text, /\n/, 'in one line');
+  } finally { await all.ui.close(); }
 });
 
 test('T-587-UI-04: a business catalog left with 0 tables shows a warning that clears when a table is switched in (must-fail on the base)', async () => {
@@ -99,9 +169,8 @@ test('T-587-UI-04: a business catalog left with 0 tables shows a warning that cl
     const warn = step.locator('[data-tree-warning]');
     assert.equal(await warn.count(), 1);
     assert.match(await warn.innerText(), /solo/);
-    await expand(step, 'solo');
-    await expand(step, 'solo.logs');
-    await node(step, 'solo.logs.l1').getByRole('checkbox').check();
+    await expand(step, 'out', 'solo.logs');
+    await move(step, 'out', ['solo.logs.l1']);
     assert.equal(await step.locator('[data-tree-warning]').count(), 0);
   } finally { await ui.close(); }
 });
@@ -131,7 +200,8 @@ test('RC1-W2-07: a catalog listed without its tables counts its table total in t
   } finally { await ui.close(); }
 });
 
-test('RC2-W2-02: a catalog row with some tables switched out shows its partial state and an indeterminate tick (must-fail on the base)', async () => {
+// RC2-W2-02, restated for REQ-637: an Included catalog or schema with some tables switched out shows how many of its tables are in.
+test('RC2-W2-02: an Included catalog with some tables switched out shows its partial state (must-fail on the base)', async () => {
   const tt = (name) => t('c.s', name, true);
   const part = { partial: false, catalogs: [
     { level: 'catalog', name: 'c', fqn: 'c', env: 'prod', kind: 'business', in: true, reason: 'Production business catalog', tables: 3, children: [
@@ -140,39 +210,15 @@ test('RC2-W2-02: a catalog row with some tables switched out shows its partial s
   ] };
   const { ui, step } = await open(part);
   try {
-    const state = (fqn) => node(step, fqn).locator('[data-tree-state]').innerText();
-    const mixed = (fqn) => node(step, fqn).getByRole('checkbox').evaluate((el) => el.indeterminate);
-    assert.equal((await state('c')).trim(), 'In');
-    assert.equal(await mixed('c'), false);
-    await expand(step, 'c');
-    await expand(step, 'c.s');
-    await node(step, 'c.s.a').getByRole('checkbox').uncheck();
-    assert.match(await state('c'), /In, 2 of 3 tables/);
-    assert.match(await state('c.s'), /In, 2 of 3 tables/);
-    assert.equal(await mixed('c'), true);
-    await node(step, 'c.s.a').getByRole('checkbox').check();
-    assert.equal((await state('c')).trim(), 'In');
-  } finally { await ui.close(); }
-});
-
-// REQ-601 / T-601-01: an Out list of the tables Inspire left out (searchable), each brought back In by a tick; Select all / Deselect all over the tree.
-test('T-601-01: the Out list shows the left-out tables, searches them, brings one back In; Select all / Deselect all work (must-fail on the base)', async () => {
-  const { ui, step } = await open();
-  try {
-    const out = step.locator('[data-tree-out]');
-    assert.deepEqual((await out.locator('[data-tree-out-row]').evaluateAll((els) => els.map((e) => e.getAttribute('data-tree-out-row')))).sort(), ['main.audit.a1', 'main.sales.order_copy', 'solo.logs.l1']);
-    await out.getByRole('searchbox').fill('order');
-    assert.equal(await out.locator('[data-tree-out-row]').count(), 1);
-    await out.getByRole('checkbox', { name: 'Bring back main.sales.order_copy' }).click();
-    assert.equal((await step.locator('[data-tree-totals]').innerText()).trim(), '3 in, 2 out, 1 changed by you');
-    await out.getByRole('searchbox').fill('');
-    assert.equal(await out.locator('[data-tree-out-row]').count(), 2, 'the table that came back In leaves the Out list');
-    await step.getByRole('button', { name: 'Select all', exact: true }).click();
-    assert.match((await step.locator('[data-tree-totals]').innerText()).trim(), /^5 in, 0 out/);
-    assert.equal(await out.locator('[data-tree-out-row]').count(), 0);
-    await step.getByRole('button', { name: 'Deselect all' }).click();
-    assert.match((await step.locator('[data-tree-totals]').innerText()).trim(), /^0 in, 5 out/);
-    assert.equal(await out.locator('[data-tree-out-row]').count(), 5);
+    const state = (fqn) => item(step, 'in', fqn).locator('[data-tree-state]').innerText();
+    assert.doesNotMatch(await state('c'), /of 3/);
+    await expand(step, 'in', 'c.s');
+    await move(step, 'in', ['c.s.a']);
+    assert.match(await state('c'), /2 of 3 tables/);
+    assert.match(await state('c.s'), /2 of 3 tables/);
+    assert.match(await item(step, 'out', 'c.s.a').locator('[data-tree-reason]').innerText(), /by you/);
+    await move(step, 'out', ['c.s.a']);
+    assert.doesNotMatch(await state('c'), /of 3/);
   } finally { await ui.close(); }
 });
 
@@ -224,12 +270,11 @@ test('RC11-B2-01: on the choose path Classify shows only the picked tables and c
     const step = ui.page.locator('[data-wiz-step="tree"]');
     await step.locator('[data-tree-totals]').waitFor({ timeout: 15000 });
     assert.deepEqual(seen[0] && seen[0].picks, ['main.sales.orders'], 'the request carries the picks, so the server asks the model about them only');
-    assert.equal(await node(step, 'solo').count(), 0, 'a catalog with no pick is not listed');
-    await expand(step, 'main');
-    assert.equal(await node(step, 'main.audit').count(), 0, 'a schema with no pick is not listed');
-    await expand(step, 'main.sales');
-    assert.equal(await node(step, 'main.sales.orders').count(), 1);
-    assert.equal(await node(step, 'main.sales.order_copy').count(), 0, 'a table that was not picked is not listed');
+    assert.equal(await step.locator('[data-tree-group="solo"]').count(), 0, 'a catalog with no pick is not listed');
+    assert.equal(await step.locator('[data-tree-item="main.audit"]').count(), 0, 'a schema with no pick is not listed');
+    await expand(step, 'in', 'main.sales');
+    assert.equal(await item(step, 'in', 'main.sales.orders').count(), 1);
+    assert.equal(await step.locator('[data-tree-item="main.sales.order_copy"]').count(), 0, 'a table that was not picked is not listed');
     assert.match((await step.locator('[data-tree-totals]').innerText()).trim(), /^1 in, 0 out/);
   } finally { await ui.close(); }
 });
