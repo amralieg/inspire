@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { VALUE_BULK_WORKERS, autoValueItems, isCalculated, runBulk, valueWorker } from '../src/lib/valueBulk.js';
+import { VALUE_BULK_WORKERS, autoValueItems, failedReasons, isCalculated, runBulk, valueWorker } from '../src/lib/valueBulk.js';
 
 const { useCaseOf } = createRequire(import.meta.url)('../../backend/lib/valueTotals.js');
 
@@ -134,4 +134,11 @@ test('isCalculated agrees with the value totals on provisional and reviewed save
   saves.push(stamped);
   for (const saved of saves) assert.equal(isCalculated(saved), useCaseOf({ id: 'N01-U01', saved }).status === 'calculated', JSON.stringify(saved));
   assert.equal(isCalculated(null), false);
+});
+
+// RC11D-A2e-01: a use case whose value the run could not make keeps the reason, so its row says why instead of a bare "Calculate value".
+test('failedReasons: a failed or skipped row gives its reason by use case id; done and waiting rows give none', () => {
+  const rows = [{ id: 'A', state: 'failed', message: 'Only the person who launched session 1 can save its values.' }, { id: 'B', state: 'skipped', reason: 'No table.' },
+    { id: 'C', state: 'done' }, { id: 'D', state: 'waiting' }];
+  assert.deepEqual(failedReasons(rows), { A: 'Only the person who launched session 1 can save its values.', B: 'No table.' });
 });
