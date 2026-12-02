@@ -3772,9 +3772,12 @@ function registerImplementRoutes(app, deps) {
       const session = await loadSession(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid);
       const refused = docFileProblem({ generationPath: session && session.generation_path, folder, name, bytes });
       if (refused) throw I.badRequest(refused.error, refused.status);
-      const dir = folder.trim().split('/').filter((x) => x && x !== '.').join('/');
+      // REQ-621: a run's documents go into their own docs_<session id> folder, so a listing of the business folder can tell runs apart.
+      const dir = `${folder.trim().split('/').filter((x) => x && x !== '.').join('/')}/docs_${sid}`;
       const target = `/${dir}/${name}`;
       const volume = target.startsWith('/Volumes/');
+      if (volume) await dbFetch(req.dbHost, token, `/api/2.0/fs/directories${target.replace(/\/[^/]+$/, '').split('/').map(encodeURIComponent).join('/')}`, { method: 'PUT' });
+      else await dbFetch(req.dbHost, token, '/api/2.0/workspace/mkdirs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: target.replace(/\/[^/]+$/, '') }) });
       const saved = volume
         ? await dbFetch(req.dbHost, token, `/api/2.0/fs/files${target.split('/').map(encodeURIComponent).join('/')}?overwrite=true`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: bytes })
         : await dbFetch(req.dbHost, token, '/api/2.0/workspace/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: target, format: 'AUTO', content: encoded, overwrite: true }) });

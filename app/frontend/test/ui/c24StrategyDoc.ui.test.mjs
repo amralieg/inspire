@@ -149,3 +149,12 @@ test('(7) the strategy PDF has the domains of Review, waits for the value read, 
     await waitFor(() => be.calls.saves.length > 0, 'the strategy document is saved once the values are in');
   } finally { release(); await ui.close(); }
 });
+
+test('(8) REQ-621: another run\'s docs_<id> folder, loaded or not, never holds back this run\'s strategy PDF', async () => {
+  const { strategyDocNeeded } = await import('../../src/lib/strategyDoc.js');
+  const dir = (id) => ({ name: `docs_${id}`, path: `${ROOT}/docs_${id}`, is_directory: true });
+  const session = { ...REVIEW_SESSIONS[0], status: 'finished', session_id: '222' };
+  const args = { session, useCases: rowsOf(REVIEW_RESULTS), rootFiles: [OTHER, dir(111), dir(222)] };
+  assert.equal(strategyDocNeeded({ ...args, tree: { [`${ROOT}/docs_222`]: { files: [], loading: false } } }), true, 'the other run\'s unloaded folder is ignored');
+  assert.equal(strategyDocNeeded({ ...args, tree: { [`${ROOT}/docs_222`]: { files: [], loading: true } } }), false, 'this run\'s own folder must be loaded first');
+});

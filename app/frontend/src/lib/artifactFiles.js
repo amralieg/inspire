@@ -159,6 +159,14 @@ export function artifactTreeFiles(rootFiles, tree) {
   return out;
 }
 
+// REQ-621 / RC11J-W3-02: the App saves a run's documents into `docs_<session id>` under the run folder (backend docs/save), so the folder of one
+// business can hold several runs' files. A file in another run's docs folder is not listed; every other file (the agent's outputs) stays.
+export const sessionDocsFolder = (generationPath, sessionId) => `${String(generationPath || '').replace(/\/+$/, '')}/docs_${sessionId}`;
+export const sessionOwnFiles = (files, sessionId) => (Array.isArray(files) ? files : []).filter((f) => {
+  const m = /\/docs_(\d+)(?:\/[^/]+)?$/.exec(String(f?.path || ''));
+  return !m || m[1] === String(sessionId);
+});
+
 export function quickAccessFiles(files) {
   const shown = (Array.isArray(files) ? files : [])
     .filter((file) => file && !file.is_directory && QUICK_ACCESS_EXTENSIONS.includes(fileExtension(file)));
