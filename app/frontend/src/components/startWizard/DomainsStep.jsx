@@ -10,7 +10,7 @@ import BusyNote from '../BusyNote';
 import MoreMenu from '../ui/MoreMenu';
 
 export const DOMAINS_ROUTE = '/api/inspire/domains/propose';
-const chunkSize = (n) => Math.min(300, Math.max(8, Math.ceil(n / 6))); // tables per request: about 6 answers show progress; the backend prompt holds 300
+const chunkSize = (n) => Math.min(100, Math.max(8, Math.ceil(n / 6))); // tables per request: about 6 answers show progress; a model call over 100 tables outlasts the Apps proxy's request limit
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const BTN = 'rounded-lg border border-border px-3 py-1.5 text-sm';
 const menuOf = (label, items) => <MoreMenu label={label} items={items} />; // the one row-action style, for domains and subdomains

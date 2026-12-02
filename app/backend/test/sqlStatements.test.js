@@ -8,6 +8,7 @@ const {
   runWithRequestDeadline,
   readDeadline,
   PAGE_SQL_DEADLINE_MS,
+  ACCESS_CHECK_DEADLINE_MS,
   SLOW_WAREHOUSE_MESSAGE,
   isDeltaWriteConflict,
   CONFLICT_ATTEMPTS,
@@ -57,7 +58,7 @@ test('a page read the warehouse holds past the request deadline is cancelled and
 });
 
 test('the message names the deadline and a retry, and never a stack or statement text', () => {
-  assert.match(SLOW_WAREHOUSE_MESSAGE, new RegExp(`within ${PAGE_SQL_DEADLINE_MS / 60000} minutes`));
+  assert.match(SLOW_WAREHOUSE_MESSAGE, /did not answer in time/);
   assert.match(SLOW_WAREHOUSE_MESSAGE, /Try again in a minute\.$/);
   assert.ok(PAGE_SQL_DEADLINE_MS < 300000, 'below the 300 s the Apps proxy allows a request');
 });
@@ -337,4 +338,11 @@ test('the implement routes run every statement inside their query-tag scope', ()
   const src = fs.readFileSync(path.join(__dirname, '..', 'implementRoutes.js'), 'utf8');
   assert.match(src, /app\.use\('\/api\/inspire\/implement', \(req, res, next\) => runWithQueryTags\(\{/);
   assert.match(src, /dbx_inspire_ai_usecase_id: q\(req, 'use_case_id'\)/);
+});
+
+// RC11D-D-02 (c23_timeouts): the Apps proxy cut a request at 120 s on install d (502 at exactly +120 s in the App log), so a page read
+// that waited 240 s never answered. The page deadline sits under it and the Review access check answers within a minute.
+test('the page deadline is under the 120 s Apps proxy limit and the access check deadline under 60 s', () => {
+  assert.ok(PAGE_SQL_DEADLINE_MS < 120000, `page deadline ${PAGE_SQL_DEADLINE_MS} ms`);
+  assert.ok(ACCESS_CHECK_DEADLINE_MS < 60000, `access check deadline ${ACCESS_CHECK_DEADLINE_MS} ms`);
 });

@@ -3,7 +3,8 @@ const { AsyncLocalStorage } = require('node:async_hooks');
 const { plural } = require('./plural');
 const { busyDelayMs, isTransientStatus } = require('./busyRetry');
 
-const PAGE_SQL_DEADLINE_MS = 240000;
+const PAGE_SQL_DEADLINE_MS = 100000; // 100 s: the Apps proxy answers 502 exactly 120 s after a request starts (seen 07:29:03 to 07:31:03Z), so a deadline under it lets our own error reach the page
+const ACCESS_CHECK_DEADLINE_MS = 50000; // the Review access check answers within a minute
 const READ_ONLY_SQL_RE = /^\s*(SELECT|WITH|SHOW|DESCRIBE|DESC|EXPLAIN)\b/i;
 const WRITE_WORD_RE = /\b(INSERT|MERGE|UPDATE|DELETE|CREATE|ALTER|DROP|TRUNCATE|COPY|OPTIMIZE|VACUUM)\b|\bREPLACE\b(?!\s*\()/i;
 
@@ -32,7 +33,7 @@ function conflictAttempts() {
 
 const CONFLICT_ATTEMPTS = conflictAttempts();
 const SLOW_WAREHOUSE_MESSAGE =
-  `The SQL warehouse did not answer within ${PAGE_SQL_DEADLINE_MS / 60000} minutes, so Inspire stopped the query. ` +
+  `The SQL warehouse did not answer in time, so Inspire stopped the query. ` +
   'The warehouse may be starting or waiting for compute. Try again in a minute.';
 
 const requestDeadline = new AsyncLocalStorage();
@@ -243,5 +244,6 @@ module.exports = {
   runWithRequestDeadline,
   readDeadline,
   PAGE_SQL_DEADLINE_MS,
+  ACCESS_CHECK_DEADLINE_MS,
   SLOW_WAREHOUSE_MESSAGE,
 };
