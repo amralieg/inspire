@@ -249,6 +249,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const start = draft || FORM_DEFAULTS;
   // The profile the form was loaded from, with its saved settings (REQ-364). Declared before the draft effect, which saves it.
   const [loadedProfile, setLoadedProfile] = useState(start.profile || null);
+  const [profileQuery, setProfileQuery] = useState('');
 
   // ── Widget params (must match notebook widget names exactly) ──
   const [params, setParams] = useState(() => ({ ...defaultParams(inspireDatabase), ...(draft ? draft.params : {}) }));
@@ -1194,11 +1195,14 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                 <label className="flex shrink-0 items-center gap-2 text-xs font-medium text-text-primary">
                   <span className="whitespace-nowrap">{wizMode ? 'Load a saved profile' : 'Profile'}</span>
                   {profiles.length >= 7 ? (
+                  <div className="flex w-full flex-col gap-2 sm:w-80">
+                  <input type="search" aria-label="Search profiles" placeholder={`Search ${profiles.length} profiles`} value={profileQuery} onChange={(e) => setProfileQuery(e.target.value)}
+                    className="min-w-0 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-tertiary glow-focus" />
                   <select data-launch-profile="" aria-label="Business profile"
                     value={loadedProfile?.profile_id || ''}
                     disabled={profileBusy || launching}
                     onChange={(e) => pickProfile(e.target.value)}
-                    className="min-w-0 w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-sm text-text-primary glow-focus sm:w-80">
+                    className="min-w-0 w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-sm text-text-primary glow-focus">
                     <option value="">No profile</option>
                     {/* The loaded profile is its own option, so the picker shows its name even when the list below does not carry it (REQ-390). */}
                     {loadedProfile && (
@@ -1206,8 +1210,14 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                         {sameSettings(draftForm, loadedProfile.spec) ? loadedProfile.name : `${loadedProfile.name} (changed)`}
                       </option>
                     )}
-                    {profiles.filter((p) => p.profile_id !== loadedProfile?.profile_id).map((p) => <option key={p.profile_id} value={p.profile_id}>{profileLabel(p)}</option>)}
+                    {profiles.filter((p) => p.profile_id !== loadedProfile?.profile_id && p.name.toLowerCase().includes(profileQuery.trim().toLowerCase())).map((p) => <option key={p.profile_id} value={p.profile_id}>{profileLabel(p)}</option>)}
                   </select>
+                  {/* Most used: no usage field on a profile, so the first 3 in the list's own order. */}
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs text-text-secondary"><span>Most used:</span>
+                    {profiles.slice(0, 3).map((p) => <button key={p.profile_id} type="button" disabled={profileBusy || launching} onClick={() => pickProfile(p.profile_id)}
+                      className="rounded-full border border-border bg-surface px-2.5 py-1 text-text-primary hover:bg-bg-subtle">{p.name}</button>)}
+                  </div>
+                  </div>
                   ) : (
                   <OptionCards data-launch-profile="" label="Business profile" className="w-full sm:w-auto" value={loadedProfile?.profile_id || ''} onChange={pickProfile}
                     columns={Math.min(profileCards.length, 3)} options={profileCards} />
