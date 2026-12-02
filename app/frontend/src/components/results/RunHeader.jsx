@@ -5,6 +5,7 @@ import { ConsultantHours } from '../ConsultantHours';
 import ValueDisclaimer from '../ValueDisclaimer';
 import { moneyText } from '../ValueBox';
 import { statusCounts } from '../../lib/valueLabels';
+import { metricStyle } from '../../lib/metricStyle';
 import { consultantPrefs, consultantSaved, CONSULTANT_DEFAULTS } from '../../lib/consultantSaved';
 
 // REQ-609: the Review run header. Row 1: the run name, its date and Refresh on the left, the counts on the right. Row 2: three cards of one
@@ -23,9 +24,9 @@ function ValueCard({ value }) {
   const [kinds, setKinds] = useState(false);
   const calculated = Number(value?.n_calculated) > 0 && !(Number(value?.n_estimated) > 0);
   return (
-    <div aria-label="Business value at stake" role="group" data-run-value="" data-run-value-box="" className={CARD}>
+    <div aria-label="Business value at stake" role="group" data-run-value="" data-run-value-box="" data-metric="value" className={`${CARD} ${metricStyle('value').box}`}>
       <span className={CAP}>Business value at stake · per year</span>
-      <span className="my-0.5 text-[28px] font-extrabold leading-tight tabular-nums text-text-primary"><RunValueTotal value={value} neutral /></span>
+      <span className="my-0.5 text-[28px] font-extrabold leading-tight tabular-nums text-db-red-fg"><RunValueTotal value={value} neutral /></span>
       <span className="text-caption text-text-secondary">
         <span data-run-dot="" aria-hidden="true" className={`me-1.5 inline-block h-2 w-2 rounded-full ${calculated ? 'bg-success-fg' : 'bg-warning-fg'}`} />
         {`${calculated ? 'Calculated' : 'Provisional'}: ${statusCounts(value?.n_calculated ?? 0, value?.n_estimated ?? 0)}`}
@@ -77,7 +78,7 @@ function ConsultantCard({ counts }) {
   const [draft, setDraft] = useState(() => consultantPrefs().overrides);
   const got = consultantSaved(counts, draft);
   return (
-    <div aria-label="Discovery effort saved" role="group" data-consultant-saved="" className={CARD}>
+    <div aria-label="Discovery effort saved" role="group" data-consultant-saved="" data-metric="saved" className={`${CARD} ${metricStyle('saved').box}`}>
       <span className={CAP}>Discovery effort saved · this run</span>
       <span className="my-0.5 text-[28px] font-extrabold leading-tight tabular-nums text-success-fg">{moneyText(CONSULTANT_DEFAULTS.currency, got.amount)}</span>
       <span className="text-caption text-text-secondary">{`${got.hours} hours at ${moneyText(CONSULTANT_DEFAULTS.currency, got.rate_per_hour)} an hour`}</span>
