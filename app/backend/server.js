@@ -3464,6 +3464,8 @@ async function builtScopesOfRows(req, warehouseId, catalog, schema, rows) {
   }
 }
 
+// REQ-619: the agent-only prompt columns (code_structure_mandate is 33 KB of a 45 KB row) are read by the build through its own query, never by a page.
+const AGENT_ONLY_USE_CASE_COLUMNS = 'code_structure_mandate, directly_involved_schema, foreign_key_relationships, available_tables_listing, technique_implementation_guidance';
 // Get use cases from __inspire_usecases table (final polished data)
 app.get('/api/inspire/usecases', requireToken, async (req, res) => {
   try {
@@ -3493,9 +3495,9 @@ app.get('/api/inspire/usecases', requireToken, async (req, res) => {
       // SEC-02 (F4): only the sessions this person may see are read.
       const shownIds = (await visibleSessionList(req, warehouse_id, parsedDb, sessionListCap(true))).rows.map((r) => String(r.session_id)).filter((id) => /^\d+$/.test(id));
       if (!shownIds.length) return res.json({ usecases: [], count: 0, all_sessions: true });
-      sql = `SELECT * FROM ${table} WHERE session_id IN (${shownIds.join(', ')}) ORDER BY session_id DESC, id LIMIT ${lim}`;
+      sql = `SELECT * EXCEPT (${AGENT_ONLY_USE_CASE_COLUMNS}) FROM ${table} WHERE session_id IN (${shownIds.join(', ')}) ORDER BY session_id DESC, id LIMIT ${lim}`;
     } else {
-      sql = `SELECT * FROM ${table} WHERE session_id = ${session_id} ORDER BY id`;
+      sql = `SELECT * EXCEPT (${AGENT_ONLY_USE_CASE_COLUMNS}) FROM ${table} WHERE session_id = ${session_id} ORDER BY id`;
     }
     const result = await executeSql(req.dbHost, req.dbToken, warehouse_id, sql);
     const rows = sqlResultToObjects(result);
