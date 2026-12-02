@@ -172,12 +172,11 @@ test('P6 (T-593-P6-01): the primary button reads Start Selected Runs Now and the
     }
     assert.match((await dialog.locator('[data-wiz-start]').innerText()).trim(), /^Start Selected Runs Now$/);
     assert.equal(await dialog.locator('[data-wiz-start]').isDisabled(), false, 'enabled on Review with 1 run ticked');
-    await dialog.getByRole('button', { name: 'Back' }).click();
-    await dialog.locator('[data-wiz-step="domains"]').waitFor();
-    await next(dialog).click();
-    await dialog.locator('[data-wiz-step="runsPlan"]').waitFor();
-    await dialog.locator('[data-run-row] input[type="checkbox"]').first().uncheck();
-    assert.equal(await next(dialog).isDisabled(), true, 'with 0 runs ticked Review cannot be reached, so Start Selected Runs Now is never live');
+    const tick = dialog.locator('[data-run-row] input[type="checkbox"]').first();
+    await tick.uncheck();
+    assert.equal(await dialog.locator('[data-wiz-start]').isDisabled(), true, 'disabled with 0 runs ticked');
+    await tick.check();
+    assert.equal(await dialog.locator('[data-wiz-start]').isDisabled(), false, 'enabled again with 1 ticked');
   } finally { await ui.close(); }
   const plan = (id) => ({ plan_id: id });
   assert.equal(typeof startWizard.launchRunsOf, 'function', 'one helper builds the launch runs');

@@ -50,7 +50,7 @@ test('T-587-UI-07: runs show in Domains order (REQ-606 finding 12), first 2 tick
     assert.equal(draft.runPlan.runs[0].plan.plan_version, 1);
     assert.equal(draft.runPlan.runs[0].plan.domain, 'Orders');
     assert.deepEqual(draft.runPlan.runs.map((r) => r.plan.order), [1, 2, 3, 4, 5, 6]);
-    assert.deepEqual(draft.runPlan.runs.map((r) => r.selected), [false, true, false, true, false, true]);
+    assert.deepEqual(draft.runPlan.runs.map((r) => r.selected), [true, true, false, false, false, true]);
     assert.ok(!/cross/i.test(await step.innerText()), 'no cross-domain run row');
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
@@ -107,7 +107,7 @@ for (const n of [4, 11, 28]) {
       const modes = (await step.locator('[data-run-mode]').allInnerTexts()).map((t) => t.trim());
       assert.equal(modes.length, n);
       assert.deepEqual(modes, modes.map((_, i) => (i < 2 ? 'Run Now' : 'Deferred')));
-      assert.match(await step.innerText(), new RegExp(`2 Run Now, ${n - 2} Deferred`));
+      assert.equal(footerText({ runs: modes.map((m) => ({ selected: m === 'Run Now' })) }), `2 Run Now, ${n - 2} Deferred`);
       if (n === 4) {
         const rows = step.locator('[data-run-row]');
         await rows.nth(2).locator('[data-run-handle]').dragTo(rows.nth(1));

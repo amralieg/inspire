@@ -6,7 +6,7 @@ export const SOFT_RUN_TABLES = 25; // D587-1: about 25 core tables per run
 export const SPLIT_ABOVE = 40; // split into subdomain runs only above about 40 core tables
 export const PACK_MAX = 32; // subdomains share a run while the run stays within about 25 + a third
 export const MERGE_BELOW = 8; // a domain under about 8 core tables is offered for merge
-export const PRESELECTED = 2; // D587-3: the top 2 (= the 2 concurrent jobs) are selected, the rest deferred
+export const PRESELECTED = 2; // D587-3: the first 2 in the order shown (= the 2 concurrent jobs) are selected, the rest deferred
 
 const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
@@ -79,7 +79,7 @@ const renumber = (runs) => runs.map((r, i) => ({ ...r, order: i + 1 }));
 export function planRuns(input) {
   const { domains = [], hubs: hubList = [], links = [], userUseCases = [], runType = 'Discover', tables = [] } = input || {};
   const hubs = new Set(hubList);
-  const sorted = domains.flatMap((d) => domainRuns(d, hubList, hubs)); // REQ-606 finding 12: Domains order; the signal only picks the preselected runs
+  const sorted = domains.flatMap((d) => domainRuns(d, hubList, hubs)); // REQ-606 finding 12: Domains order
   const seen = new Map();
   let runs = renumber(sorted.map((r) => {
     const n = (seen.get(r.id) || 0) + 1;
@@ -101,8 +101,7 @@ export function planRuns(input) {
     }
     runs = renumber(runs.map((r, i) => ({ ...r, useCases: placed[i], selected: true })).filter((r) => r.useCases.length));
   } else {
-    const top = new Set([...runs].sort((a, b) => b.signal - a.signal || a.id.localeCompare(b.id)).slice(0, PRESELECTED).map((r) => r.id));
-    runs = runs.map((r) => ({ ...r, selected: top.has(r.id) }));
+    runs = runs.map((r, i) => ({ ...r, selected: i < PRESELECTED }));
   }
   const inRuns = new Set(runs.flatMap((r) => [...r.coreTables, ...r.contextTables]));
   return { runType, runs, unmapped, mergeOffers: offersOf(domains, hubs, links), useCaseTotal: cases.length, leftOut: uniq(tables).filter((t) => !inRuns.has(t)) };
@@ -125,7 +124,8 @@ export function reorderRuns(state, from, to) {
   if (from === to || from < 0 || to < 0 || from >= runs.length || to >= runs.length) return state;
   const [moved] = runs.splice(from, 1);
   runs.splice(to, 0, moved);
-  return { ...state, runs: renumber(runs) };
+  const placed = renumber(runs);
+  return { ...state, runs: state.touched || state.runType === 'Match' ? placed : placed.map((r, i) => ({ ...r, selected: i < PRESELECTED })) }; // the first 2 in the order shown stay Run Now until a hand tick
 }
 
 // P2/P3: a table leaves every run and the left out list, then lands in run `toId` (core tables) or, with no id, in the left out list.
@@ -138,7 +138,7 @@ export const moveTable = (state, table, toId) => ({
   leftOut: toId ? (state.leftOut || []).filter((t) => t !== table) : uniq([...(state.leftOut || []), table]),
 });
 
-export const toggleRun = (state, id) => ({ ...state, runs: state.runs.map((r) => (r.id === id ? { ...r, selected: !r.selected } : r)) });
+export const toggleRun = (state, id) => ({ ...state, touched: true, runs: state.runs.map((r) => (r.id === id ? { ...r, selected: !r.selected } : r)) });
 
 export function footerText(state, runType) {
   const n = state.runs.length;
@@ -147,7 +147,7 @@ export function footerText(state, runType) {
     return `${plural(n, 'run')}, ${placed} of ${state.useCaseTotal} use cases placed`;
   }
   const sel = state.runs.filter((r) => r.selected).length;
-  return `${sel} start now, ${n - sel} waits`;
+  return `${sel} Run Now, ${n - sel} Deferred`;
 }
 
 // G2 plan objects (plan_version 1), one per run, in run order. The caller supplies the clock and the session.

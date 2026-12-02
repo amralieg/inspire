@@ -29,10 +29,10 @@ test('T-606-14: each run row has one control for run now (its checkbox); the mod
     assert.equal(await row.locator('[data-run-mode]').evaluate((el) => el.tagName === 'BUTTON' || el.closest('button') !== null), false, 'the mode is not a button');
     const modes = () => rows.evaluateAll((els) => els.map((el) => el.querySelector('[data-run-mode]').textContent.trim()));
     const box = row.locator('input[type="checkbox"]');
-    const first = (await box.isChecked()) ? 'Runs now' : 'Waits';
+    const first = (await box.isChecked()) ? 'Run Now' : 'Deferred';
     assert.equal((await modes())[0], first);
     await box.click();
-    assert.equal((await modes())[0], first === 'Runs now' ? 'Waits' : 'Runs now');
+    assert.equal((await modes())[0], first === 'Run Now' ? 'Deferred' : 'Run Now');
   } finally { await ui.close(); }
 });
 
@@ -60,13 +60,13 @@ test('T-UX-W16: each run has Up and Down buttons (ends disabled) and Alt+ArrowDo
   } finally { await ui.close(); }
 });
 
-test('T-606-16: runs follow the Domains order and the 2 highest-signal runs are ticked', async () => {
+test('T-606-16: runs follow the Domains order and the first 2 runs are ticked', async () => {
   const ui = await open(ORDERED);
   try {
     const { rows } = await rowsOf(ui.page);
     const names = await rows.evaluateAll((els) => els.map((el) => el.querySelector('b').textContent.replace(/^\d+\.\s*/, '')));
     assert.deepEqual(names, ['Sales', 'Finance', 'Supply Chain']);
-    assert.deepEqual(await rows.evaluateAll((els) => els.map((el) => el.querySelector('input[type="checkbox"]').checked)), [false, true, true]);
+    assert.deepEqual(await rows.evaluateAll((els) => els.map((el) => el.querySelector('input[type="checkbox"]').checked)), [true, true, false]);
   } finally { await ui.close(); }
 });
 
@@ -91,6 +91,6 @@ test('T-606-18: the step draws no [data-runs-footer]; footerText matches the row
     const { step } = await rowsOf(ui.page);
     assert.equal(await step.locator('[data-runs-footer]').count(), 0);
     const { planRuns, footerText } = await import('../../src/lib/runPlanner.js');
-    assert.equal(footerText(planRuns({ domains: DOMAINS, hubs: HUBS }), 'Discover'), '2 start now, 4 waits');
+    assert.equal(footerText(planRuns({ domains: DOMAINS, hubs: HUBS }), 'Discover'), '2 Run Now, 4 Deferred');
   } finally { await ui.close(); }
 });

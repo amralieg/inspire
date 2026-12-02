@@ -34,14 +34,13 @@ test('T-587-UI-07: hubs are context, never counted, never a subject', async () =
   }
 });
 
-test('T-606-16: runs follow the Domains order (REQ-606 finding 12, supersedes the signal order of T-587-UI-07) and only the top 2 by signal are selected', async () => {
+test('T-606-16: runs follow the Domains order (REQ-606 finding 12, supersedes the signal order of T-587-UI-07) and only the first 2 in the order shown are selected', async () => {
   const { planRuns } = await load();
   const { runs } = planRuns(input());
   assert.deepEqual(runs.map(label), ['Finance', 'Facilities', 'Orders', 'Customers/Customer Service', 'Customers/Loyalty Program/Contact Preferences', 'Inventory/Warehouse Stock/Store Stock']);
-  assert.deepEqual(runs.map((r) => r.selected), [false, false, true, true, false, false]);
+  assert.deepEqual(runs.map((r) => r.selected), [true, true, false, false, false, false]);
   assert.equal(runs[2].signalText, 'late deliveries, returns');
-  const top = [...runs].sort((a, b) => b.signal - a.signal).slice(0, 2);
-  assert.ok(top.every((r) => r.selected), 'the 2 highest-signal runs are ticked');
+  assert.ok(runs.slice(0, 2).every((r) => r.selected), 'the first 2 runs are ticked');
 });
 
 test('T-587-UI-07: no run mixes domains; a domain under about 8 tables is offered for merge, not merged', async () => {
@@ -60,16 +59,16 @@ test('T-587-UI-07: no run mixes domains; a domain under about 8 tables is offere
 test('T-587-UI-07: reorder and toggle keep the footer counts right', async () => {
   const { planRuns, reorderRuns, toggleRun, footerText } = await load();
   const s = planRuns(input());
-  assert.equal(footerText(s, 'Discover'), '2 start now, 4 waits');
+  assert.equal(footerText(s, 'Discover'), '2 Run Now, 4 Deferred');
   const dragged = reorderRuns(s, 2, 0);
   assert.equal(label(dragged.runs[0]), 'Orders');
   assert.deepEqual(dragged.runs.map((r) => r.order), [1, 2, 3, 4, 5, 6]);
-  assert.equal(footerText(dragged, 'Discover'), '2 start now, 4 waits', 'selection stays with each run');
+  assert.equal(footerText(dragged, 'Discover'), '2 Run Now, 4 Deferred', 'the first 2 in the order shown stay Run Now until a hand tick');
   const un = toggleRun(dragged, dragged.runs[0].id);
-  assert.equal(footerText(un, 'Discover'), '1 start now, 5 waits');
+  assert.equal(footerText(un, 'Discover'), '1 Run Now, 5 Deferred');
   const on = toggleRun(un, un.runs[5].id);
-  assert.equal(footerText(on, 'Discover'), '2 start now, 4 waits');
-  assert.equal(s.runs[2].selected, true, 'the input state is not mutated');
+  assert.equal(footerText(on, 'Discover'), '2 Run Now, 4 Deferred');
+  assert.equal(s.runs[2].selected, false, 'the input state is not mutated');
 });
 
 test('T-587-UI-07: same input, same plan (deterministic) and every run is a valid G2 plan object', async () => {
