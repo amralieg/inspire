@@ -14,7 +14,7 @@ const line = (ys, max) => ys.map((y, i) => `${i ? 'L' : 'M'}${(i * W) / 2} ${H -
 function Curve({ kind, ys, ys2, label, label2 }) {
   const max = Math.max(...ys, ...(ys2 || []), 1);
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="h-12 w-full">
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} preserveAspectRatio="none" className="h-12 w-full">
       <path d={line(ys, max)} fill="none" stroke="currentColor" strokeWidth="2" className="text-error-fg" style={move} data-curve={kind} />
       {ys2 && <path d={line(ys2, max)} fill="none" stroke="currentColor" strokeWidth="2" className="text-ok-fg" style={move} aria-label={label2} />}
     </svg>
@@ -44,7 +44,7 @@ export default function ValueCharts({ plan, answers, yearly, range, wide = false
     parts_bars: (
       <div className="space-y-0.5">
         {parts.map((p) => (
-          <div key={p.id} data-chart-bar={p.id} className="flex items-center gap-2 text-[12px]">
+          <div key={p.id} data-chart-bar={p.id} className="flex items-center gap-2 text-sm">
             <span className="w-28 shrink-0 truncate text-text-secondary" title={p.label}>{p.label}</span>
             <span className="h-3 min-w-0 flex-1 overflow-hidden rounded-sm bg-bg-subtle"><span className="block h-full bg-db-red" style={{ ...move, width: `${Math.max(2, (100 * Math.abs(Number(p.amount))) / max)}%` }} /></span>
             <span className="flex w-20 shrink-0 items-center justify-end gap-1 font-semibold tabular-nums"><Dot rag={ragOf('amount', p.amount, range && { low: 0, high: range.high })} />{moneyText(currency, p.amount)}</span>
@@ -57,11 +57,11 @@ export default function ValueCharts({ plan, answers, yearly, range, wide = false
   const rag = ragOf('amount', total, range);
   return (
     <div data-value-charts="" className="min-w-0 space-y-1.5">
-      <p data-value-total="" data-rag={rag} className={`${wide ? 'sr-only ' : ''}flex items-center gap-1.5 text-lg font-extrabold tabular-nums text-text-primary`}><Dot rag={rag} />{totalText(yearly)}<span className="text-caption font-normal text-text-secondary"> per year</span></p>
-      <div className={wide ? 'grid items-start gap-1.5' : 'space-y-1.5'} style={wide ? { gridTemplateColumns: `repeat(${wide === true ? 3 : wide}, minmax(0, 1fr))` } : undefined}>
+      <p data-value-total="" data-rag={rag} className={`${wide ? 'sr-only ' : ''}flex items-center gap-1.5 text-lg font-extrabold tabular-nums text-text-primary`}><Dot rag={rag} />{totalText(yearly)}<span className="text-sm font-normal text-text-secondary"> per year</span></p>
+      <div className={wide ? 'grid items-stretch gap-1.5' : 'space-y-1.5'} style={wide ? { gridTemplateColumns: `repeat(${wide === true ? 3 : wide}, minmax(0, 1fr))` } : undefined}>
       {chartSetOf({ plan, yearly }).map((kind) => (
         <section key={kind} data-chart-kind={kind} className={`min-w-0 ${kind === 'projection_bars' ? '' : 'rounded-lg border border-border px-3 py-1.5'}`} style={wide === 2 && kind === 'projection_bars' ? { gridColumn: '1 / -1' } : undefined}>
-          {kind !== 'projection_bars' && <h4 className="text-[12px] font-semibold text-text-primary">{TITLE[kind]}</h4>}
+          {kind !== 'projection_bars' && <h4 className="text-sm font-semibold text-text-primary">{TITLE[kind]}</h4>}
           {body[kind]}
         </section>
       ))}
