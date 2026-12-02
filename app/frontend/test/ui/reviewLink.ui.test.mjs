@@ -200,3 +200,22 @@ test('a review link opened before Inspire is set up waits through setup and then
     await ui.close();
   }
 });
+
+test('GI-1 (REQ-624, REQ-627): the link brand.useCaseUrl prints opens its use case with the side panel, and the header logo is the go/inspire mark', async () => {
+  const { useCaseUrl } = await import('../../src/lib/brand.js');
+  const ui = await openUi('app', KNOWN, '&review=42', { mount });
+  const { page } = ui;
+  try {
+    await page.locator('[data-run-heading] [data-run-business]').filter({ hasText: 'Acme' }).waitFor({ timeout: 20000 });
+    const logo = page.locator('img[alt="go/inspire"]').first();
+    await logo.waitFor({ timeout: 20000 });
+    assert.match(await logo.getAttribute('src'), /\/favicon\.svg#bare/, 'the header shows the Nova mark');
+    const hash = new URL(useCaseUrl('https://x.app', '42', 'N01-U03')).hash;
+    await page.evaluate((h) => { window.location.hash = h; }, hash);
+    await openedCard(page, 'N01-U03');
+    assert.ok(await readerOf(page).isVisible(), 'the side panel of the use case is open');
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});
