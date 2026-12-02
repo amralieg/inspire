@@ -6,6 +6,7 @@ import ValueDisclaimer from '../ValueDisclaimer';
 import { moneyText } from '../ValueBox';
 import { statusCounts } from '../../lib/valueLabels';
 import { metricStyle } from '../../lib/metricStyle';
+import RunDownloadMenu from './RunDownloadMenu';
 import { consultantPrefs, consultantSaved, CONSULTANT_DEFAULTS } from '../../lib/consultantSaved';
 
 // REQ-609: the Review run header. Row 1: the run name, its date and Refresh on the left, the counts on the right. Row 2: three cards of one
@@ -91,7 +92,7 @@ function ConsultantCard({ counts, open }) {
   );
 }
 
-export default function RunHeader({ title, business, dateText, badge, onChangeRun, stats, value, counts, roi }) {
+export default function RunHeader({ title, business, dateText, badge, onChangeRun, stats, value, counts, roi, sessionId, session, settings }) {
   const showConsultant = consultantPrefs().enabled;
   const [why, setWhy] = useState(false);
   return (
@@ -107,6 +108,7 @@ export default function RunHeader({ title, business, dateText, badge, onChangeRu
             <span aria-hidden="true">·</span>
             <button type="button" aria-label={`Refresh: change run ${title}`} title="Switch to another run" onClick={onChangeRun} className={LINK}>Refresh</button>
           </p>
+          {settings && sessionId && <div className="mt-2"><RunDownloadMenu sessionId={sessionId} session={session} settings={settings} label={`Download run ${title}`} /></div>}
         </div>
         <dl className="flex gap-8">
           {stats.map(([label, n]) => (

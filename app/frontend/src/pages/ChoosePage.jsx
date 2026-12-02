@@ -4,6 +4,7 @@ import BusyNote from '../components/BusyNote';
 import PageHeader from '../components/ui/PageHeader';
 import MoreMenu from '../components/ui/MoreMenu';
 import Button from '../components/ui/Button';
+import RunDownloadMenu from '../components/results/RunDownloadMenu';
 import SessionSparkline from '../components/SessionSparkline';
 import MagneticButton from '../components/MagneticButton';
 import { SkeletonCard } from '../components/SkeletonLoader';
@@ -622,6 +623,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                     onToggle={(key) => setRunFilter((prev) => (prev === key ? '' : key))} />
                     <div className="relative z-10 ms-auto flex flex-shrink-0 items-center gap-2">
                       <Button variant="secondary" size="sm" aria-label={`Open run ${name}`} onClick={() => onViewResults(session.session_id, session.starting || status === 'running' || status === 'quiet' || status === 'failed' ? session.run_id : null, status === 'running' || status === 'quiet' || status === 'failed')}>Open run</Button>
+                      {!showcase && isCompleted && inspireDatabase && warehouseId && <RunDownloadMenu sessionId={session.session_id} session={session} settings={settings} label={`Download run ${name}`} />}
                       <div className="relative z-10">
                         <MoreMenu label={`More for ${name}${date ? `, ${formatDate(date)}` : ''}`} items={[
                           { label: 'Download profile', disabled: !session.profile_id, onSelect: () => downloadProfile(session.profile_id, sidStr) },
