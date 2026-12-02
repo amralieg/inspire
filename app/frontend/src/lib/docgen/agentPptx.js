@@ -4,11 +4,13 @@
 // its basis and estimate note, and one value slide sits after the last domain and before the index.
 // Every slide's first shape is named slide:<kind>[:<key>] so the slide sequence can be read back from the file.
 import PptxGenJS from 'pptxgenjs';
+import { BRAND_NAME, NOVA_SVG, runUrl, useCaseUrl } from '../brand.js';
 import { purposeParas, storyPick } from './storyParts.js';
 import { fit } from './docStyles.js';
-import { buildAgentModel, mix, agentOutline, DOC_COLORS as C, withDocTheme, DOC_INDEX_COLUMNS, DOC_QUALITY_ORDER, DOC_VALUE_LEFT, DOC_BRAND, qualityColor } from './agentModel.js';
+import { buildAgentModel, mix, agentOutline, DOC_COLORS as C, withDocTheme, DOC_INDEX_COLUMNS, DOC_QUALITY_ORDER, DOC_VALUE_LEFT, qualityColor } from './agentModel.js';
 
 const W = 13.333;
+const NOVA_URL = `data:image/svg+xml;base64,${btoa(NOVA_SVG)}`; // REQ-624: the Nova mark, drawn by pptxgenjs as an image
 const S = { numeral: 60, hero: 44, display: 32, title: 28, card_title: 28, heading: 16, lead: 16, body: 14 }; // C26: titles 28-32, labels 14, body 14-16, hero 40-60; nothing below 14 pt
 const CT = 1.5; const CB = 6.95; // content area top and bottom (the master keeps the footer below CB)
 const FONT = 'DM Sans'; const INK = '14263A'; // the template master (~/claude/template DECK_DESIGN_RULES.md, deck_helpers FONT)
@@ -54,7 +56,8 @@ class Deck {
     this.pptx.layout = 'LAYOUT_WIDE'; this.pptx.masterSlide.background = { color: C.page }; // the master carries the ground too
     this.pptx.defineSlideMaster({ title: 'INSPIRE_DECK', background: { color: C.page },
       objects: [{ rect: { x: 0, y: 7.05, w: W, h: 0.02, fill: { color: C.line } } },
-        { text: { text: DOC_BRAND.wordmark, options: { x: 0.5, y: 7.1, w: 5, h: 0.3, fontFace: this.font, fontSize: 12, color: this.ink } } }],
+        { image: { data: NOVA_URL, x: 0.5, y: 7.13, w: 0.24, h: 0.24 } },
+        { text: { text: BRAND_NAME, options: { x: 0.8, y: 7.1, w: 5, h: 0.3, fontFace: this.font, fontSize: 12, color: this.ink, ...(runUrl(m.appUrl, m.sessionId) ? { hyperlink: { url: runUrl(m.appUrl, m.sessionId) } } : {}) } } }],
       slideNumber: { x: 12.3, y: 7.1, w: 0.55, h: 0.3, fontFace: this.font, fontSize: 12, color: this.ink } });
     if (m.rtl) this.pptx.rtlMode = true;
     this.slides = [];
@@ -79,19 +82,19 @@ class Deck {
     });
   }
   // paragraphs: a string, a list of strings, or a list of paragraphs, each a list of [text, options] runs.
-  text(s, x, y, w, h, paragraphs, { size = S.body, color = C.body, bold = false, italic = false, align = 'start', anchor = 'top', spacing = 4, name, fill = null, pad = 0.04 } = {}) {
+  text(s, x, y, w, h, paragraphs, { size = S.body, color = C.body, bold = false, italic = false, align = 'start', anchor = 'top', spacing = 4, name, fill = null, pad = 0.04, link = '' } = {}) {
     const paras = (Array.isArray(paragraphs) ? paragraphs : [paragraphs]).map((p) => (Array.isArray(p) ? p : [[p, {}]]));
     const runs = [];
     paras.forEach((p, i) => p.forEach(([t, o = {}], j) => runs.push({
-      text: String(t ?? ''), options: { bold: o.bold ?? bold, italic: o.italic ?? italic, color: o.color || color, ...(o.size ? { fontSize: o.size } : {}), ...(j === p.length - 1 && i < paras.length - 1 ? { breakLine: true } : {}) },
+      text: String(t ?? ''), options: { bold: o.bold ?? bold, italic: o.italic ?? italic, color: o.color || color, ...(link ? { hyperlink: { url: link } } : {}), ...(o.size ? { fontSize: o.size } : {}), ...(j === p.length - 1 && i < paras.length - 1 ? { breakLine: true } : {}) },
     })));
     s.addText(runs, { x: this.mx(x, w), y, w, h, fontSize: size, color, ...(this.themed ? { fontFace: this.font } : {}), align: this.align(align), valign: anchor, margin: pad, paraSpaceAfter: paras.length > 1 ? spacing : 0,
       ...(fill ? { shape: 'roundRect', rectRadius: 0.12, fill: { color: fill }, line: { type: 'none' } } : {}),
       ...(this.rtl ? { rtlMode: true } : {}), ...(name ? { objectName: name } : {}) });
   }
   wordmark(s, x, y, h, light) {
-    this.rect(s, x, y + h / 2 - 0.07, 0.14, 0.14, C.gold, { oval: true });
-    this.text(s, x + 0.22, y, 4.0, h, [[[`${DOC_BRAND.maker} `, { color: light ? hero(C.mint2) : C.muted }], [DOC_BRAND.product, { color: light ? C.white : C.teal, bold: true }]]], { size: S.heading, anchor: 'middle' });
+    s.addImage({ data: NOVA_URL, x: this.mx(x, h), y, w: h, h, objectName: 'brand:nova' });
+    this.text(s, x + h + 0.12, y, 4.0, h, [[[BRAND_NAME, { color: light ? C.white : C.teal, bold: true }]]], { size: S.heading, anchor: 'middle', link: runUrl(this.m.appUrl, this.m.sessionId) });
   }
   header(s, title) {
     this.text(s, 0.6, 0.4, 12.13, 0.7, title, { size: S.title, color: C.ink, bold: true, anchor: 'middle' });
@@ -296,7 +299,7 @@ const ucPills = (d, v) => [[v.meetsBar, C.green, C.on_teal], [v.star, C.gold, C.
 function ucHead(d, s, v, room) { // room: words left of the 60-word slide once the body texts are as short as they go; a ribbon that still does not fit goes to the speaker notes (returned)
   d.badge(s, CM, 0.3, 0.8, { elite: C.gold, coverage: C.coral }[v.kind] || C.teal, String(v.rank));
   d.text(s, 1.55, 0.06, W - CM - 1.55, 0.3, d.kicker(v.domain), { color: C.coral, bold: true, anchor: 'middle' });
-  d.text(s, 1.55, 0.36, W - CM - 1.55, 0.55, d.ltr(`${v.id} · ${W_(v.title, 5)}`), { size: 24, color: C.ink, bold: true, anchor: 'middle' });
+  d.text(s, 1.55, 0.36, W - CM - 1.55, 0.55, d.ltr(`${v.id} · ${W_(v.title, 5)}`), { size: 24, color: C.ink, bold: true, anchor: 'middle', link: useCaseUrl(d.m.appUrl, d.m.sessionId, v.id) });
   const dropped = []; const pills = ucPills(d, v).filter((q) => { if (nWords(q[0]) > room) { dropped.push(q[0]); return false; } room -= nWords(q[0]); return true; });
   const fit = Math.min(1, (W - CM - 1.55 - 0.1 * pills.length) / Math.max(1, pills.reduce((n, q) => n + chipW(q[0]), 0))); let x = 1.55;
   for (const [label, fill, color] of pills) { const w = chipW(label) * fit; d.chip(s, x, 0.95, w, label, fill, color); x += w + 0.1; }
@@ -351,6 +354,8 @@ function useCaseSlide(d, m, v) {
       d.text(s, bx - lw / 2, cy + 0.1 + fh * (0.02 + 0.78 * (1 - values[d.rtl ? proj.length - 1 - i : i] / top)) - 0.34, lw, 0.32, d.ltr(q.likely), { bold: true, color: C.ink, align: 'center', anchor: 'bottom', pad: 0, name: `bar-label:${q.likely}` });
     });
   }
+  const open = useCaseUrl(m.appUrl, m.sessionId, v.id);
+  if (open) d.text(s, 9.3, 6.72, 3.43, 0.3, `Open in ${BRAND_NAME}`, { size: 12, color: C.teal_dark, bold: true, align: 'end', link: open });
   notes(s, T, v, dropped);
 }
 
@@ -525,7 +530,7 @@ function buildDeck(m) {
 }
 
 // The slides of the deck with a title each, for the in-App View.
-const modelOf = (args) => ({ ...(args.model || buildAgentModel(args)), layout: args.layout }); // agent.layout: 'infographic' (default) or 'standard'
+const modelOf = (args) => ({ ...(args.model || buildAgentModel(args)), layout: args.layout, appUrl: args.appUrl, sessionId: args.sessionId }); // agent.layout: 'infographic' (default) or 'standard'
 export const agentPptxSlides = (args) => buildAgentDeck(modelOf(args)).slides;
 
 // The PPTX file. In the browser a blob is the one output pptxgenjs compresses; Node has no zip blob.

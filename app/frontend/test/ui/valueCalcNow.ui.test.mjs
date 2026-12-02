@@ -27,7 +27,7 @@ const approve = async (dialog) => {
   await goTo507(dialog, 'terms');
   await dialog.getByRole('checkbox', { name: 'I have read and accept these terms' }).check();
   await dialog.getByRole('button', { name: 'Accept and save' }).click();
-  await dialog.locator('[data-wizard-page="save"]').waitFor({ timeout: 15000 });
+  await dialog.waitFor({ state: 'hidden', timeout: 15000 }); // T-VAL-04: Accept and save closes the dialog
 };
 
 test('C1: on the first page where Calculate now is enabled it sends one PUT with calculated false and the plan defaults, then shows the Save step with the total', async () => {
@@ -79,11 +79,10 @@ test('C3: the Save step has no Calculate now button, and Accept and save sends c
     assert.equal(await calcNow(dialog).count(), 0, 'no Calculate now on the Terms step (REQ-544)');
     await dialog.getByRole('checkbox', { name: 'I have read and accept these terms' }).check();
     await dialog.getByRole('button', { name: 'Accept and save' }).click();
-    await dialog.locator('[data-wizard-page="save"]').waitFor({ timeout: 15000 });
-    assert.equal(await calcNow(dialog).count(), 0, 'no Calculate now on the Save step');
+    await dialog.waitFor({ state: 'hidden', timeout: 15000 }); // T-VAL-04: Accept and save closes the dialog
     assert.equal(puts.length, 1);
     assert.equal(puts[0].answers.calculated, true);
-    assert.match(await textOf(dialog.locator('[data-save-total]')), /Reviewed calculation/);
+    await card.locator('[data-value-qualifier]').getByText('Reviewed calculation').waitFor({ timeout: 15000 });
   } finally { await ui.close(); }
 });
 
@@ -107,15 +106,15 @@ test('C5: after a confirmed save, Back and Calculate now with no change saves th
   try {
     const dialog = await openWizard(page, card);
     await approve(dialog);
-    assert.match(await textOf(dialog.locator('[data-save-total]')), /Reviewed calculation/);
-    await dialog.getByRole('button', { name: 'Back', exact: true }).click();
-    await dialog.locator('[data-wizard-page="story:draft"]').waitFor({ timeout: 15000 });
-    await calcNow(dialog).click();
-    await dialog.locator('[data-wizard-page="save"]').waitFor({ timeout: 15000 });
+    await card.locator('[data-value-qualifier]').getByText('Reviewed calculation').waitFor({ timeout: 15000 });
+    const again = await openWizard(page, card); // T-VAL-04: the dialog closed on Accept and save, so Back becomes reopening it
+    await goTo507(again, 'story:draft');
+    await calcNow(again).click();
+    await again.locator('[data-wizard-page="save"]').waitFor({ timeout: 15000 });
     assert.equal(puts.length, 2);
     assert.equal(puts[0].answers.calculated, true);
     assert.equal(puts[1].answers.calculated, false);
-    await dialog.locator('[data-save-total]').filter({ hasText: 'Provisional estimate' }).waitFor({ timeout: 15000 });
+    await again.locator('[data-save-total]').filter({ hasText: 'Provisional estimate' }).waitFor({ timeout: 15000 });
   } finally { await ui.close(); }
 });
 

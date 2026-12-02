@@ -84,7 +84,7 @@ test('R507-F4: without economic factors the Public market data fold is absent, a
     await goTo507(dialog, 'terms');
     await dialog.getByLabel('I have read and accept these terms').check();
     await dialog.getByRole('button', { name: 'Accept and save' }).click();
-    await dialog.locator('[data-wizard-page="save"]').waitFor({ timeout: 15000 });
+    await dialog.waitFor({ state: 'hidden', timeout: 15000 }); // T-VAL-04: Accept and save closes the dialog
     assert.equal(puts.length, 1);
     const a = puts[0].answers;
     assert.ok(a.scope && Array.isArray(a.scope.filters), 'scope saved');

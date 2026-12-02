@@ -7,14 +7,16 @@ import { P } from './infog/shapes.js';
 import { drawConcept, SIZE } from './infog/concepts.js';
 import { contentFor } from './infog/content.js';
 import { fallbackPick } from './infographicPick.js';
+import { storyPage } from './infog/useCase.js';
 
 export { SCENARIO_IDS };
 export const DIMS = { landscape: { W: SIZE.landscape.w, H: SIZE.landscape.h }, portrait: { W: SIZE.portrait.w, H: SIZE.portrait.h } };
 
 // The infographic of one use case: { svg, scenario, width, height }.
-export function renderInfographic(useCase, { orientation = 'landscape', scenario = '', content = null, theme = null, logo = '', rtl = false, labels = null } = {}) {
+export function renderInfographic(useCase, { orientation = 'landscape', scenario = '', content = null, theme = null, logo = '', rtl = false, labels = null, value = null, appUrl = '', sessionId = '', business = '', date = '' } = {}) {
   const row = useCase && typeof useCase === 'object' ? useCase : {};
   const orient = orientation === 'portrait' ? 'portrait' : 'landscape';
+  if (scenario === 'story') { const accent = theme?.accents?.[0] || ''; const s = storyPage(row, { orientation: orient, accent: /^#[0-9a-f]{6}$/i.test(accent) ? accent : '', value, appUrl, sessionId, business, date }); return { svg: s.svg, scenario: 'story', width: s.width, height: s.height }; }
   const pick = content && typeof content === 'object' ? content : null;
   const want = SCENARIO_IDS.includes(scenario) ? scenario : pick && SCENARIO_IDS.includes(pick.scenario) ? pick.scenario : fallbackPick(row).scenario;
   let id = want;

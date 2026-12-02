@@ -5,6 +5,7 @@ import { ConsultantHours } from '../ConsultantHours';
 import ValueDisclaimer from '../ValueDisclaimer';
 import { moneyText } from '../ValueBox';
 import { statusCounts } from '../../lib/valueLabels';
+import { metricStyle } from '../../lib/metricStyle';
 import { consultantPrefs, consultantSaved, CONSULTANT_DEFAULTS } from '../../lib/consultantSaved';
 
 // REQ-609: the Review run header. Row 1: the run name, its date and Refresh on the left, the counts on the right. Row 2: three cards of one
@@ -18,14 +19,19 @@ function Toggle({ open, onClick, children }) {
   return <button type="button" aria-expanded={open} onClick={onClick} className={LINK}>{children}<Chevron size={14} aria-hidden /></button>;
 }
 
+function Tile({ metric }) {
+  const s = metricStyle(metric);
+  return <span data-metric-tile={metric} className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md ring-1 ring-inset ${s.tile}`}><s.icon size={14} className={s.fg} aria-hidden /></span>;
+}
+
 function ValueCard({ value }) {
   const [why, setWhy] = useState(false);
   const [kinds, setKinds] = useState(false);
   const calculated = Number(value?.n_calculated) > 0 && !(Number(value?.n_estimated) > 0);
   return (
-    <div aria-label="Business value at stake" role="group" data-run-value="" data-run-value-box="" className={CARD}>
-      <span className={CAP}>Business value at stake · per year</span>
-      <span className="my-0.5 text-[28px] font-extrabold leading-tight tabular-nums text-text-primary"><RunValueTotal value={value} neutral /></span>
+    <div aria-label="Business value at stake" role="group" data-run-value="" data-run-value-box="" data-metric="value" className={`${CARD} ${metricStyle('value').box}`}>
+      <span className={`${CAP} flex items-center gap-2`}><Tile metric="value" />Business value at stake · per year</span>
+      <span className="my-0.5 text-[28px] font-extrabold leading-tight tabular-nums text-db-red-fg"><RunValueTotal value={value} neutral /></span>
       <span className="text-caption text-text-secondary">
         <span data-run-dot="" aria-hidden="true" className={`me-1.5 inline-block h-2 w-2 rounded-full ${calculated ? 'bg-success-fg' : 'bg-warning-fg'}`} />
         {`${calculated ? 'Calculated' : 'Provisional'}: ${statusCounts(value?.n_calculated ?? 0, value?.n_estimated ?? 0)}`}
@@ -77,8 +83,8 @@ function ConsultantCard({ counts }) {
   const [draft, setDraft] = useState(() => consultantPrefs().overrides);
   const got = consultantSaved(counts, draft);
   return (
-    <div aria-label="Discovery effort saved" role="group" data-consultant-saved="" className={CARD}>
-      <span className={CAP}>Discovery effort saved · this run</span>
+    <div aria-label="Discovery effort saved" role="group" data-consultant-saved="" data-metric="saved" className={`${CARD} ${metricStyle('saved').box}`}>
+      <span className={`${CAP} flex items-center gap-2`}><Tile metric="saved" />Discovery effort saved · this run</span>
       <span className="my-0.5 text-[28px] font-extrabold leading-tight tabular-nums text-success-fg">{moneyText(CONSULTANT_DEFAULTS.currency, got.amount)}</span>
       <span className="text-caption text-text-secondary">{`${got.hours} hours at ${moneyText(CONSULTANT_DEFAULTS.currency, got.rate_per_hour)} an hour`}</span>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
@@ -91,7 +97,7 @@ function ConsultantCard({ counts }) {
 }
 
 export default function RunHeader({ title, business, dateText, badge, onChangeRun, stats, value, counts, roi }) {
-  const showConsultant = consultantPrefs().enabled && value?.totals?.length > 0;
+  const showConsultant = consultantPrefs().enabled;
   return (
     <section aria-label="This run" data-run-box="" className="mb-3 mt-4 rounded-2xl border border-border bg-surface px-6 py-5">
       <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
@@ -115,7 +121,7 @@ export default function RunHeader({ title, business, dateText, badge, onChangeRu
           ))}
         </dl>
       </div>
-      <div data-run-total-value="" data-run-header-value="" className="mt-4 grid grid-cols-1 items-stretch gap-4 md:grid-cols-3">
+      <div data-run-total-value="" data-run-header-value="" className={`mt-4 grid grid-cols-1 items-stretch gap-4 ${showConsultant ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
         <ValueCard value={value} />
         <RoiCard roi={roi} />
         {showConsultant && <ConsultantCard counts={counts} />}

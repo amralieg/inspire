@@ -68,8 +68,7 @@ test('Calculate opens the wizard, Save on its last step saves the answers on the
     await dialog.getByRole('list', { name: 'Steps' }).waitFor();
     assert.match(await dialog.innerText(), /value at stake/i);
     // REQ-507: goTo 'save' ticks the terms and clicks "Accept and save" (the one PUT).
-    await goTo(dialog, 'save');
-    await dialog.locator('[data-preview-state="ready"]').waitFor({ timeout: 15000 });
+    await goTo(dialog, 'save'); // T-VAL-04: the dialog closes on save
     const line = card.locator('[data-value-yearly]');
     await line.waitFor({ timeout: 15000 });
     // The v8 box counts up to the new figure over half a second.

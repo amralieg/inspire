@@ -262,6 +262,8 @@ test('a launched job carries the real session id, the use cases it works on and 
     dbx_inspire_ai_session_id: '1234567890123456789',
     dbx_inspire_ai_usecase_id: 'N05-U01',
     dbx_inspire_ai_spec_version: '3',
+    dbx_inspire_ai_discovery_cost_saved_thousands: '2',
+    dbx_inspire_ai_provisional_value_at_stake_thousands: '0',
   });
   const discovery = inspireJobTags({ runType: 'discovery', params: {}, businessName: 'Acme', notebookFilename: 'nb' });
   assert.equal(discovery.dbx_inspire_ai_usecases, '0');

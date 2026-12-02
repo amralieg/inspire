@@ -5,7 +5,7 @@ import { displayId } from '../../shared/useCaseId.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { agentPdfPages, buildAgentPdf } from '../src/lib/docgen/agentPdf.js';
+import { agentPdfPages, buildAgentPdf, pageTextLines } from '../src/lib/docgen/agentPdf.js';
 import { buildAgentModel } from '../src/lib/docgen/agentModel.js';
 import { strategyPagesSvg } from '../src/lib/strategyDoc.js';
 import { moneyText } from '../src/lib/valueWizard.js';
@@ -182,4 +182,21 @@ test('REQ-594 L7: the value page has "Discovery effort saved" with hours, amount
   assert.ok(s.includes('Discovery effort saved'));
   assert.ok(s.includes(`${c.hours} hours`) && s.includes(moneyText('USD', c.amount)));
   assert.ok(s.includes('Typical rates; change them in Settings'));
+});
+
+// GI-3a (REQ-623, REQ-624): the PDF says go/inspire, and the run, each use case heading and each index ID link into the App.
+test('GI-3a: link annotations to each use case and the run, and go/inspire on page 1 with no Databricks Inspire AI', async () => {
+  const args = { ...ARGS, useCases: UCS.slice(0, 3), appUrl: 'https://x.app', sessionId: '42' };
+  const pages = agentPdfPages(args);
+  assert.ok(pageTextLines(pages[0].svg).join(' ').includes('go/inspire'), 'page 1 says go/inspire');
+  assert.ok(pages.every((p) => !pageTextLines(p.svg).join(' ').includes('Databricks Inspire AI')), 'no page says Databricks Inspire AI');
+  const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64').toString('base64');
+  const rasterize = async (svg, scale) => ({ dataUrl: `data:image/jpeg;base64,${jpeg}`, type: 'image/jpeg', width: Math.round(794 * scale), height: Math.round(1123 * scale) });
+  // A layout stand-in: one 100 x 12 box per anchor, so the test reads the links the pages ask for; the browser gives the real boxes.
+  const layout = async (svg) => ({ w: 794, h: 1123, ops: [], links: [...svg.matchAll(/<a href="([^"]+)"/g)].map((a, i) => ({ x: 60, y: 100 + 14 * i, w: 100, h: 12, url: a[1].replace(/&amp;/g, '&') })) });
+  const s = Buffer.from(await buildAgentPdf(args, rasterize, { layout })).toString('latin1');
+  const uris = [...s.matchAll(/\/URI \(([^)]*)\)/g)].map((x) => x[1]);
+  assert.ok(uris.filter((u) => u.startsWith('https://x.app/#/review/42/')).length >= 3, `>= 3 use case links, got ${uris.length}`);
+  for (const uc of UCS.slice(0, 3)) assert.ok(uris.includes(`https://x.app/#/review/42/${encodeURIComponent(displayId(uc.No))}`), `${uc.No} has its link`);
+  assert.ok(uris.includes('https://x.app/#/review/42'), 'the run link');
 });

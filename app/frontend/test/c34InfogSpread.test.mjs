@@ -38,3 +38,60 @@ test('W4b-05: Portrait plans the same files as Landscape and draws a portrait pa
   const [, w, h] = /<svg [^>]*width="(\d+)" height="(\d+)"/.exec(svg);
   assert.ok(Number(h) > Number(w));
 });
+
+// GI-4 (REQ-625, REQ-623, REQ-624): the infographic tells the use case story: header, 4-step flow, boxes, go/inspire footer and a link to the use case.
+import { chromium } from 'playwright';
+import { renderInfographic } from '../src/lib/docgen/designs/infographic.js';
+import { infographicPdf } from '../src/lib/generateDocs.js';
+import { MEASURE, problems } from './tools/infogCheck.mjs';
+
+const FULL = { ...ROWS[0], KPIs: [{ name: 'Value at stake', direction: 'decrease' }, { name: 'Calls made', direction: 'increase' }, { name: 'Buyers kept', direction: 'increase' }] };
+const VAL = { amount: 270000, currency: 'USD', yearly: [{ year: 1, likely: 90000 }, { year: 2, likely: 180000 }, { year: 3, likely: 270000 }] };
+const STORY = { appUrl: 'https://app.example.com', sessionId: 's1', business: 'Retail', date: '2026-12-02', value: VAL };
+const story = (row, o = {}) => renderInfographic(row, { scenario: 'story', ...STORY, ...o }).svg;
+const count = (svg, attr) => (svg.match(new RegExp(`data-${attr}=`, 'g')) || []).length;
+
+test('GI-4 (1): a full use case draws its icon, score, 4 steps, 3 value bars, who, KPIs, tables and go/inspire', () => {
+  const svg = story(FULL);
+  assert.ok(/data-icon="[a-z]+"/.test(svg.split('data-part="flow"')[0]), 'a domain icon in the header');
+  assert.ok(flat(svg).includes('8.3'), 'the score number');
+  assert.equal(count(svg, 'step'), 4); assert.equal(count(svg, 'bar'), 3);
+  assert.ok(flat(svg).includes('Head of CRM') && flat(svg).includes('CRM Team'), 'sponsor and beneficiary');
+  assert.ok(count(svg, 'kpi') >= 2 && count(svg, 'table') >= 1);
+  assert.ok(flat(svg).includes('go/inspire') && flat(svg).includes('Open AI01-UC01 in go/inspire'));
+});
+
+test('GI-4 (2): the infographic PDF links to the use case URL', async () => {
+  const drawn = story(FULL);
+  const jpeg = { dataUrl: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==', type: 'image/jpeg', width: 2604, height: 1680 };
+  const bytes = await infographicPdf({}, THEME, {}, async () => jpeg, drawn);
+  assert.ok(Buffer.from(bytes).toString('latin1').includes('/URI (https://app.example.com/#/review/s1/AI01-UC01)'));
+});
+
+test('GI-4 (3): a use case with no value, KPIs or sponsor leaves those boxes out', () => {
+  const svg = story({ ...FULL, KPIs: [], Sponsor: '' }, { value: null });
+  assert.equal(count(svg, 'bar'), 0); assert.equal(count(svg, 'kpi'), 0);
+  for (const p of ['value', 'kpis']) assert.ok(!svg.includes(`data-box="${p}"`), p);
+  assert.ok(!flat(svg).includes('Sponsor') && !flat(svg).includes('Not calculated yet'));
+});
+
+test('GI-4 (4): no overlap or overflow at 1, 3 and 6 KPIs and tables', async () => {
+  const browser = await chromium.launch(); const page = await browser.newPage();
+  try {
+    for (const n of [1, 3, 6]) for (const orientation of ['landscape', 'portrait']) {
+      const row = { ...FULL, KPIs: Array.from({ length: n }, (_, i) => ({ name: `Measure number ${i + 1}`, direction: 'increase' })), 'Tables Involved': Array.from({ length: n }, (_, i) => `main.retail.table_${i + 1}`).join(', ') };
+      const svg = story(row, { orientation }); const [, w, h] = /width="(\d+)" height="(\d+)"/.exec(svg);
+      await page.setViewportSize({ width: Number(w) + 40, height: Number(h) + 40 });
+      await page.setContent(`<html><body style="margin:0"><div id="host" style="position:absolute;left:0;top:0">${svg}</div></body></html>`);
+      assert.deepEqual(problems(await page.evaluate(MEASURE)), [], `${n} ${orientation}`);
+    }
+  } finally { await browser.close(); }
+});
+
+test('GI-4: drawInfographic draws the story page when it is given the link parts, and a chosen concept still wins', async () => {
+  const st = { appUrl: 'https://app.example.com', sessionId: 's1', business: 'Retail', date: '2026-12-02' };
+  const svg = await G.drawInfographic(FULL, { options: defaultDocOptions('English'), theme: THEME, post: funnelPick, where: WHERE, used: {}, value: VAL, story: st });
+  assert.equal(conceptOf(svg), 'story'); assert.equal(count(svg, 'bar'), 3);
+  const funnel = await G.drawInfographic(FULL, { options: { ...defaultDocOptions('English'), infographicStyle: 'funnel' }, theme: THEME, post: funnelPick, where: WHERE, used: {}, story: st });
+  assert.notEqual(conceptOf(funnel), 'story');
+});

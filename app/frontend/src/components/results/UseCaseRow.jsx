@@ -10,6 +10,7 @@ import { useUseCaseRename, NAME_TEXT_CLASS } from '../../lib/useCaseRename';
 import { bestOfBestLabel, valueEstimateOf } from '../../lib/v130UseCase';
 import { KIND_INFORMATIONAL_LABEL, kindChipStyle } from '../../lib/useCaseKind';
 import PendingChips from './PendingChips';
+import DomainIcon from '../DomainIcon';
 import { SharedFindingNote } from '../../pages/RunsPage';
 import { shownYearly } from '../../lib/valueWizard';
 import { cardTitlesOfUseCase, fieldOf, inspireScoreFromUc, trackingIdOf } from '../../lib/useCaseFields';
@@ -114,7 +115,8 @@ export default function UseCaseRow({
           <div className="mt-1"><SharedFindingNote card={{ id: trackingIdOf(uc), merged_into: uc.merged_into, cross_domain: uc.cross_domain }} cards={sharedCards} sessionId={sessionId} onOpenCard={onOpenCard} /></div>
         )}
         {domainParts.length > 0 && (
-          <p data-row-domain="" className="mt-1 truncate text-xs leading-4 text-text-tertiary">
+          <p data-row-domain="" className="mt-1 flex items-center gap-1 truncate text-xs leading-4 text-text-tertiary">
+            <DomainIcon domain={domainParts[0]} size={12} />
             {domainParts.map((part, i) => <span key={i}>{i > 0 && ' · '}<bdi>{part}</bdi></span>)}
           </p>
         )}

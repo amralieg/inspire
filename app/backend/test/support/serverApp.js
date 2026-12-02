@@ -212,7 +212,7 @@ function answerSql(body) {
     return sqlResult(['column_name', 'data_type', 'ordinal_position'], cols.map((c, i) => [c, 'string', String(i + 1)]));
   }
   // REQ-389: the Results list reads a session's use cases whole, and the Table Scope of each session it lists.
-  if (/^\s*SELECT \* FROM\b/i.test(sql) && sql.includes('__inspire_usecases')) {
+  if (/^\s*SELECT \*( EXCEPT \([^)]*\))? FROM\b/i.test(sql) && sql.includes('__inspire_usecases')) {
     const asked = String((/WHERE session_id = (\d+)/.exec(sql) || [])[1] || '');
     const rows = (state.listedUseCases || []).filter((u) => String(u.session_id) === asked);
     const columns = [...new Set(rows.flatMap((r) => Object.keys(r)))];

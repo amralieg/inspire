@@ -239,3 +239,24 @@ test('(c2) a valued use case prints a value label only with its text: none empty
   const withStory = (await slidesOf(await buildAgentPptx({ ...ARGS, values: { ...VALUES, 'N01-U01': { ...VALUES['N01-U01'], story: 'Waste falls.' } } }))).find((s) => s.key === displayId('N01-U01'));
   assert.ok(hasLabel(withStory, 'Value story') && hasLabel(withStory, 'Value drivers') && hasLabel(withStory, 'Basis'), 'all three labels with all three texts');
 });
+
+// GI-3b (REQ-623, REQ-624): go/inspire on the cover, the Nova mark, and every use case slide links to its use case in the App.
+test('(GI-3b) the cover says go/inspire with the Nova image; each use case slide links to its use case; the run link is on the cover', async () => {
+  const appUrl = 'https://x.app'; const sessionId = '42';
+  const b = await buildAgentPptx({ ...ARGS, appUrl, sessionId });
+  const zip = await JSZip.loadAsync(b);
+  const ss = await slidesOf(b);
+  assert.ok(ss[0].text.includes('go/inspire'), 'cover text has go/inspire');
+  assert.ok(!ss.some((s) => s.text.includes('Databricks Inspire AI')), 'no Databricks Inspire AI on any slide');
+  assert.ok(Object.keys(zip.files).some((f) => /^ppt\/media\/.+\.(png|svg)$/.test(f)), 'ppt/media holds the Nova image');
+  const target = async (i, url) => {
+    const xml = await zip.file(`ppt/slides/slide${i + 1}.xml`).async('string');
+    const rels = await zip.file(`ppt/slides/_rels/slide${i + 1}.xml.rels`).async('string');
+    const ids = [...xml.matchAll(/<a:hlinkClick [^>]*r:id="([^"]+)"/g)].map((x) => x[1]);
+    return ids.some((id) => new RegExp(`Id="${id}"[^>]*Target="${url.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}"|Target="${url.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}"[^>]*Id="${id}"`).test(rels));
+  };
+  assert.ok(await target(0, 'https://x.app/#/review/42'), 'cover links to the run');
+  const ucs = ss.map((s, i) => [s, i]).filter(([s]) => s.kind === 'uc_info' || s.kind === 'uc_card');
+  assert.ok(ucs.length >= 3);
+  for (const [s, i] of ucs) assert.ok(await target(i, `https://x.app/#/review/42/${encodeURIComponent(s.key)}`), `use case slide ${s.key} links to its use case`);
+});

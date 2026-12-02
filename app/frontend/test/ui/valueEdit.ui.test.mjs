@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { closeBrowser } from './uiSupport.mjs';
-import { goTo, mountWizard, openCard } from './valueWizardSupport.mjs';
+import { calcNowFrom, goTo, mountWizard, openCard } from './valueWizardSupport.mjs';
 
 test.after(closeBrowser);
 
@@ -36,7 +36,8 @@ test('B6: History lists the versions and Undo restores the earlier one on the ca
   try {
     await card.getByRole('button', { name: 'Edit value' }).click();
     const dialog = await openDialog(page);
-    await goTo(dialog, 'save');
+    await goTo(dialog, 'terms');
+    await calcNowFrom(dialog); // T-VAL-04: Accept and save closes the dialog, so the Save page (with History) is reached by Calculate now
     const rows = dialog.locator('[data-history-row]');
     await rows.first().waitFor({ timeout: 15000 });
     assert.equal(await rows.count(), 2);

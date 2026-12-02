@@ -44,6 +44,9 @@ const textLayer = (lines, hPx) => {
   return `BT 3 Tr /T 8 Tf\n${lines.map((l, i) => `1 0 0 1 ${TEXT_X * 0.75} ${(hPx - TEXT_TOP - i * step) * 0.75} Tm (${winAnsi(l).text}) Tj`).join('\n')}\nET`;
 };
 
+// REQ-623: a page's link boxes (px, top-left origin) as PDF link annotations.
+const annots = (links, hPx) => (links?.length ? ` /Annots [${links.map((l) => `<< /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [${[l.x, hPx - l.y - l.h, l.x + l.w, hPx - l.y].map((v) => +(v * 0.75).toFixed(2)).join(' ')}] /A << /S /URI /URI (${winAnsi(l.url).text}) >> >>`).join(' ')}]` : '');
+
 function directPdf(images) {
   const pt = (px) => +(px * 0.75).toFixed(2);
   const objs = []; // each: array of Uint8Array pieces
@@ -53,7 +56,7 @@ function directPdf(images) {
   const font = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
   images.forEach((img, i) => {
     const { w, h, kind } = img; const base = 4 + 3 * i;
-    add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pt(w)} ${pt(h)}] /Resources << /XObject << /I ${base + 2} 0 R >> /Font << /T ${font} 0 R >> >> /Contents ${base + 1} 0 R >>`);
+    add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pt(w)} ${pt(h)}] /Resources << /XObject << /I ${base + 2} 0 R >> /Font << /T ${font} 0 R >> >> /Contents ${base + 1} 0 R${annots(img.links, h)} >>`);
     const content = `q ${pt(w)} 0 0 ${pt(h)} 0 0 cm /I Do Q\n${textLayer(img.lines || [], h)}`; add(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
     const px = `<< /Type /XObject /Subtype /Image /Width ${img.px} /Height ${img.py}`;
     if (kind.jpeg) add(`${px} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${kind.jpeg.length} >>\nstream\n`, kind.jpeg, '\nendstream');
@@ -63,14 +66,14 @@ function directPdf(images) {
 }
 
 // scale: raster pixels per page px (the page is placed at its natural size, so a raster drawn at scale 2 prints at twice the resolution).
-export async function pdfFromImages(images, scale = 1, texts = []) {
+export async function pdfFromImages(images, scale = 1, texts = [], links = []) {
   const kinds = images.map((img) => {
     if (!img.dataUrl) return null;
     if (img.type === 'image/jpeg') return { jpeg: fromUrl(img.dataUrl) };
     return indexedParts(fromUrl(img.dataUrl));
   });
   if (images.length && kinds.every(Boolean)) {
-    return directPdf(images.map((img, i) => ({ w: img.width / scale, h: img.height / scale, px: img.width, py: img.height, kind: kinds[i], lines: texts[i] })));
+    return directPdf(images.map((img, i) => ({ w: img.width / scale, h: img.height / scale, px: img.width, py: img.height, kind: kinds[i], lines: texts[i], links: links[i] })));
   }
   let doc = null;
   for (const [i, img] of images.entries()) {
@@ -79,6 +82,7 @@ export async function pdfFromImages(images, scale = 1, texts = []) {
     if (!doc) doc = new jsPDF({ unit: 'px', format: [w, h], orientation, compress: true, hotfixes: ['px_scaling'] });
     else doc.addPage([w, h], orientation);
     doc.addImage(img.dataUrl, img.type === 'image/jpeg' ? 'JPEG' : 'PNG', 0, 0, w, h);
+    for (const l of links[i] || []) doc.link(l.x, l.y, l.w, l.h, { url: l.url });
     const lines = texts[i] || []; const step = textStep(lines.length, h);
     doc.setFontSize(8);
     lines.forEach((l, k) => doc.text(l, TEXT_X, TEXT_TOP + k * step, { renderingMode: 'invisible' }));
@@ -168,7 +172,7 @@ export async function pdfFromVectorPages(pages) {
     const body = await deflate(c);
     const content = add(`<< /Filter /FlateDecode /Length ${body.length} >>\nstream\n`, body, '\nendstream');
     const states = [...alphas].map(([a, i]) => `/G${i} << /ca ${a} /CA ${a} >>`).join(' ');
-    kids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pt(page.w)} ${pt(page.h)}] /Contents ${content} 0 R /Resources << /Font << ${fontRes} >> /XObject << ${xobjs.join(' ')} >> /ExtGState << ${states} >> >> >>`));
+    kids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pt(page.w)} ${pt(page.h)}] /Contents ${content} 0 R${annots(page.links, page.h)} /Resources << /Font << ${fontRes} >> /XObject << ${xobjs.join(' ')} >> /ExtGState << ${states} >> >> >>`));
   }
   objs[1] = [enc.encode(`<< /Type /Pages /Count ${kids.length} /Kids [${kids.map((k) => `${k} 0 R`).join(' ')}] >>`)];
   return { bytes: assemble(objs), lost };
