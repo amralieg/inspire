@@ -79,6 +79,7 @@ test('a page Inside Inspire renders under its strict CSP, reads as the viewer, a
     const documentResponse = tab.waitForResponse((r) => r.url() === `${inspire.base}/run/${ID}/`);
     const appCall = tab.waitForResponse((r) => r.url().endsWith(`/run/${ID}/api/app`), { timeout: 90000 });
     const pageCall = tab.waitForResponse((r) => r.url().endsWith(`/run/${ID}/api/page`), { timeout: 90000 });
+    for (const early of [documentResponse, appCall, pageCall]) early.catch(() => {}); // a failure before they are awaited reports itself, not this wait that dies with the browser
     await tab.goto(`${inspire.base}/run/${ID}/#/${inspire.page.id}`, { timeout: 90000 });
     const doc = await documentResponse;
     assert.equal(doc.headers()['content-security-policy'], H.hostedCsp(inspire.base, ID));
