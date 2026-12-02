@@ -646,3 +646,45 @@ def test_a_publish_log_with_an_incomplete_check_stops_the_run_before_the_install
 def test_kinds_rc_refuses_a_misplaced_tag_links_flag_before_any_step(release_tool, args, message):
     done = _kinds_rc(release_tool, "abc", "v1.4.0-rc.7", *args)
     assert done.returncode == 1 and message in done.stderr and "==== 1." not in done.stdout
+
+
+def test_t61401_work_folders_share_one_cached_copy_of_each_asset(release_tool, monkeypatch):
+    import hashlib
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("build_assets_t614", os.path.join(release_tool.release, "build_assets.py"))
+    assets = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(assets)
+    data = b"cli-zip-bytes" * 1000
+    sha = hashlib.sha256(data).hexdigest()
+    downloads = []
+    monkeypatch.setattr(assets, "_download", lambda url, accept="": downloads.append(url) or data)
+    cache = release_tool.root / "cache"
+    cache.mkdir()
+    monkeypatch.setattr(assets, "CACHE", [str(cache)])
+    for _ in range(2):
+        assert assets.fetch("https://example.test/cli.zip", sha=sha) == data
+    assert len(downloads) == 1
+    release = release_tool.load("rc_release")
+    inodes = set()
+    for name in ("a", "b"):
+        src = release_tool.root / f"assets_{name}"
+        src.mkdir()
+        (src / "cli.zip").write_bytes(data)
+        release.copy_assets(src, release_tool.root / f"work_{name}")
+        inodes.add(os.stat(release_tool.root / f"work_{name}" / "cli.zip").st_ino)
+    assert inodes == {os.stat(cache / sha).st_ino}
+
+
+def test_t61402_a_dry_run_keeps_a_out_and_report_and_drops_b_and_the_scratch(release_tool):
+    release = release_tool.load("rc_release")
+    work = release_tool.root / "work"
+    for name in ("v1.6.2-rc.6-dry", "v1.6.2-rc.6-dry-a", "v1.6.2-rc.6-dry-b", "v1.6.2-rc.6-dry_out", "v1.6.2-rc.6-other-b"):
+        (work / name).mkdir(parents=True)
+        (work / name / "f").write_text("x", encoding="utf-8")
+    (work / "v1.6.2-rc.6-dry_report.json").write_text("{}", encoding="utf-8")
+    release.prune_dry("v1.6.2-rc.6-dry")
+    assert not (work / "v1.6.2-rc.6-dry-b").exists() and not (work / "v1.6.2-rc.6-dry").exists()
+    for kept in ("v1.6.2-rc.6-dry-a", "v1.6.2-rc.6-dry_out", "v1.6.2-rc.6-dry_report.json", "v1.6.2-rc.6-other-b"):
+        assert (work / kept).exists(), kept
+    with pytest.raises(SystemExit):
+        release.prune_dry("v1.6.2-rc.6")
