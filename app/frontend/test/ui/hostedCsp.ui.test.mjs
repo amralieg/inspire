@@ -33,7 +33,7 @@ async function startInspire(python, warehouseUrl) {
   const app = express();
   app.all('/run/:id/{*rest}', (req, _res, next) => { req.dbHost = warehouseUrl; req.dbToken = 'sp-token'; next(); }, hosted.proxy);
   app.get('/api/secret', (req, res) => { inspireHits.push(req.url); res.json({ secret: 'service principal data' }); });
-  app.get('/', (_req, res) => res.type('html').send(`<!doctype html><title>Inspire</title><iframe id="run" src="/run/${ID}/#/${page.id}"></iframe>`));
+  app.get('/', (_req, res) => res.type('html').send(`<!doctype html><title>Inspire</title><iframe id="run" style="width:1200px;height:800px;border:0" src="/run/${ID}/#/${page.id}"></iframe>`));
   app.get('/plain', (_req, res) => res.type('html').send('<!doctype html><title>No policy</title><p>no policy</p>'));
   const server = await new Promise((resolve) => { const s = app.listen(0, TEST_HOST, () => resolve(s)); });
   const record = { id: ID, source: ROOT, version: 1, warehouse_id: 'wh2', page: page.id, published_at: '2026-10-31T05:00:00Z' };
@@ -55,6 +55,7 @@ async function watched(context) {
   tab.on('pageerror', (e) => problems.push(e.message));
   await tab.addInitScript(() => {
     window.__violations = [];
+    if (window.sessionStorage.getItem('inspire-genie-closed') === null) window.sessionStorage.setItem('inspire-genie-closed', '1'); // the App opens in Genie (REQ-092), which asks for no page data; this test reads the Screen
     document.addEventListener('securitypolicyviolation', (e) => {
       window.__violations.push({ directive: e.effectiveDirective || e.violatedDirective, blocked: e.blockedURI, sample: e.sample || '' });
     });
@@ -125,6 +126,8 @@ test('a page Inside Inspire renders under its strict CSP, reads as the viewer, a
       image.src = '/api/secret?via=image';
       const settled = (img) => new Promise((r) => { if (img.complete) r(); else { img.addEventListener('load', r); img.addEventListener('error', r); } });
       await Promise.all([settled(image), settled(document.getElementById('pwn'))]);
+      const blockedAt = Date.now(); // the browser reports a blocked event handler in a task after its error event
+      while (ownApi && !(window.__violations || []).slice(before).some((v) => v.directive === 'script-src-attr') && Date.now() - blockedAt < 5000) await new Promise((r) => setTimeout(r, 20));
       return { inline: window.__inline, handler: window.__handler, timer: window.__timer, fetchResult, own, violations: (window.__violations || []).slice(before) };
     };
     const injected = await tab.evaluate(inject, './api/app');
