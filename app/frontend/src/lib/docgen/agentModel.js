@@ -196,7 +196,7 @@ export const AGENT_VALUE_EN = {
   what_we_serve: 'What we serve', how_it_works: 'How it works', value_source: 'Where the value comes from', objective_label: 'Objective',
   value_disclaimer: disclaimer.full,
   strategy: 'Strategy', strategy_serves: 'Serves {goal}', strategy_part_of: 'part of {under}', strategy_priorities: 'Business priorities', strategy_measured: 'Measured by',
-  not_starred: 'Not starred as Best of Best', value_how: 'How the value is worked out', value_projection: 'Projection', value_low: 'Low', value_likely: 'Likely', value_high: 'High',
+  not_starred: 'Not starred as Best of Best', value_how: 'Value drivers', value_projection: 'Projection', value_low: 'Low', value_likely: 'Likely', value_high: 'High',
   value_year_n: 'Year {n}',
 };
 export const AGENT_LABEL_KEYS = [...Object.keys(AGENT_EN), ...Object.keys(AGENT_VALUE_EN)];

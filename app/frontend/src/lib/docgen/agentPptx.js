@@ -23,7 +23,7 @@ const W_ = (t, n) => { // about n words, ending where a sentence or clause ends:
       const w = q.split(' '); let k = 0; const lo = Math.max(5, Math.ceil(n / 2));
       for (let i = lo; i <= Math.min(n, c - 1); i += 1) if (/[,;:]$/.test(w[i - 1]) || (/^(that|which|so)$/.test(w[i]) && !LEAN.test(w[i - 1]))) k = i;
       for (let i = n + 1; !k && i < c; i += 1) if (/[,;:]$/.test(w[i - 1])) k = i; // no clause end within n words: the first one after
-      for (let i = lo; !k && i < c; i += 1) if (/^(that|which|so|and|before)$/.test(w[i]) && !LEAN.test(w[i - 1])) k = i;
+      for (let i = lo; !k && i < Math.min(c, n + 2); i += 1) if (/^(that|which|so|and|before)$/.test(w[i]) && !LEAN.test(w[i - 1])) k = i;
       if (!k) { k = n; while (k > 1 && LEAN.test(w[k - 1])) k -= 1; } // no clause end at all: stop at n words, never right after a word that needs what follows
       out.push(`${w.slice(0, k).join(' ').replace(/[,;:.]$/, '')}.`); break;
     }
@@ -294,8 +294,8 @@ const parseMoney = (t) => {
 // The use case slide header: rank badge, domain kicker and the title led by the UC id; the ribbons and the notebook button in one row under it.
 function ucHead(d, s, v, room) { // room: words left of the 60-word slide; a ribbon that does not fit whole goes to the speaker notes (returned)
   d.badge(s, CM, 0.3, 0.8, { elite: C.gold, coverage: C.coral }[v.kind] || C.teal, String(v.rank));
-  d.text(s, 1.55, 0.06, W - CM - 1.55, 0.3, d.kicker([v.domain, v.subdomain].filter(Boolean).join(' · ')), { color: C.coral, bold: true, anchor: 'middle' });
-  d.text(s, 1.55, 0.36, W - CM - 1.55, 0.55, d.ltr(`${v.id} · ${W_(v.title, 7)}`), { size: 24, color: C.ink, bold: true, anchor: 'middle' });
+  d.text(s, 1.55, 0.06, W - CM - 1.55, 0.3, d.kicker(v.domain), { color: C.coral, bold: true, anchor: 'middle' });
+  d.text(s, 1.55, 0.36, W - CM - 1.55, 0.55, d.ltr(`${v.id} · ${W_(v.title, 5)}`), { size: 24, color: C.ink, bold: true, anchor: 'middle' });
   const pills = [[v.meetsBar, C.green, C.on_teal], [v.star, C.gold, C.gold_ink], [v.coverage?.[0], C.coral, C.on_teal], [v.notebook && `${d.m.T('doc_open_notebook')} ↗`, C.teal, C.on_teal]].filter((q) => q[0]);
   const dropped = []; pills.splice(0, pills.length, ...pills.filter((q) => { if (nWords(q[0]) > room.n) { dropped.push(q[0]); return false; } room.n -= nWords(q[0]); return true; }));
   const fit = Math.min(1, (W - CM - 1.55 - 0.1 * pills.length) / Math.max(1, pills.reduce((n, q) => n + chipW(q[0]), 0))); let x = 1.55;
@@ -313,12 +313,14 @@ function useCaseSlide(d, m, v) {
   const parts = [[T('info_why'), part('statement'), C.coral, 'lightningBolt'], [T('info_what'), part('solution'), C.teal, 'gear6'], [T('info_benefit'), part('business_value'), C.green, 'upArrow']];
   const LW = 6.3; const RX = CM + LW + 0.25; const RW = W - CM - RX; const Y0 = 1.6; const ph = (CB - Y0) / 3;
   // T-593-D6 / A1c-01: the slide holds at most 60 words. The fixed words come first, then the ribbons and the value panel while they fit whole; the notes carry the rest.
-  const room = { n: 60 - 2 - nWords(d.kicker([v.domain, v.subdomain].filter(Boolean).join(' · '))) - nWords(`${v.id} · ${W_(v.title, 7)}`) - nWords(T('value_at_stake')) - nWords(val.text) - (valued ? val.projection.length : 0) - parts.reduce((n, [l, t]) => n + nWords(l) + nWords(W_(t, 5)), 0) };
+  const run = (label, text) => [[`${label}: `, { bold: true, color: C.teal_dark }], [text, {}]];
+  const lines = !valued ? [] : [run(T('value_story'), W_(val.story || val.note, 8)), run(T('value_how'), val.factors.slice(0, 3).map((f) => `${f.name} ${d.ltr(`${f.share}%`)}`).join(', ')), run(T('value_basis'), W_(String(val.basis).split(' · ')[0], 3))]; // the story, how and basis are the value part of the card: they are kept whole, the ribbons give way
+  const room = { n: 60 - 1 - lines.flat().reduce((c, [t]) => c + nWords(t), 0) - nWords(d.kicker(v.domain)) - nWords(`${v.id} · ${W_(v.title, 5)}`) - nWords(T('value_at_stake')) - nWords(val.text) - (valued ? val.projection.length : 0) - parts.reduce((n, [l, t]) => n + nWords(l) + nWords(W_(t, 3)), 0) };
   const dropped = ucHead(d, s, v, room);
   parts.forEach(([label, text, color, icon], i) => {
     const y = Y0 + i * ph;
     d.badge(s, CM, y + 0.05, 0.6, color, icon);
-    d.text(s, CM + 0.8, y, LW - 0.8, ph - 0.05, [[[label, { bold: true, color, size: 20 }]], [[W_(text, 5), { size: 22 }]]], { spacing: 2, color: C.ink });
+    d.text(s, CM + 0.8, y, LW - 0.8, ph - 0.05, [[[label, { bold: true, color, size: 20 }]], [[W_(text, 3), { size: 22 }]]], { spacing: 2, color: C.ink });
   });
   const BY = Y0; const proj = valued ? val.projection : []; const HH = valued ? 1.5 : CB - BY; const SH = proj.length ? 1.5 : CB - BY - HH - 0.1; // the story panel grows to the room the chart leaves
   d.rect(s, RX, BY, RW, HH, valued ? C.ice : C.sand, { radius: 0.12 });
@@ -326,10 +328,7 @@ function useCaseSlide(d, m, v) {
   d.text(s, RX + 0.8, BY + 0.05, RW - 0.95, 0.55, d.kicker(T('value_at_stake')), { color: C.teal_dark, bold: true, anchor: 'middle' });
   d.text(s, RX + 0.15, BY + 0.65, RW - 0.3, valued ? 0.8 : HH - 0.75, val.text, { size: valued ? 40 : 20, color: C.teal, bold: true, anchor: 'middle', name: `story-hero:${val.amount}` });
   if (!valued) return notes(s, T, v, dropped);
-  const run = (label, text) => [[`${label}: `, { bold: true, color: C.teal_dark }], [text, {}]];
   const SY = BY + HH + 0.1; d.rect(s, RX, SY, RW, SH, C.ice);
-  const lines = [run(T('value_story'), W_(val.story || val.note, 8)), run(T('value_how'), val.factors.slice(0, 3).map((f) => `${f.name} ${d.ltr(`${f.share}%`)}`).join(' · ')), run(T('value_basis'), String(val.basis).split(' · ')[0])]
-    .filter((l) => { const n = l.reduce((c, [t]) => c + nWords(t), 0); if (n > room.n) return false; room.n -= n; return true; }); // the story, the factors and the basis are all in the notes
   if (lines.length) d.text(s, RX + 0.15, SY + 0.05, RW - 0.3, SH - 0.1, lines, { color: C.ink, spacing: 3 });
   const cy = SY + SH + 0.15; const BH = CB - cy;
   if (proj.length) {
