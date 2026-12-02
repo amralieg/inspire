@@ -153,6 +153,15 @@ test('GET /api/inspire/results answers an empty summary for results_json without
   assert.deepEqual(statements().filter((sql) => sql.includes(STEP)), []);
 });
 
+test('GET /api/inspire/results never returns an agent marker in customer text (RC11J-W3-01)', async () => {
+  const dirty = "[ASSUMPTION: inferred from the business name only] Near-term priorities include reporting. Additional priorities are UNKNOWN_FROM_METADATA due to limited input context.";
+  reset(null, { executive_summary: 'ok', strategic_context: { priorities: [dirty] }, strategy_coverage: { priorities: [{ priority: dirty }] }, business_context: dirty });
+  const { body } = await app.get(`/api/inspire/results?${QUERY}`);
+  const text = JSON.stringify(body.results);
+  assert.ok(!/UNKNOWN_FROM_METADATA|ASSUMPTION/i.test(text), text);
+  assert.ok(text.includes('Near-term priorities include reporting.'));
+});
+
 test('GET /api/inspire/step-results answers the summary from the session results_json, not from the step rows', async () => {
   reset(FIXTURE.results_json, null);
   const { status, body } = await app.get(`/api/inspire/step-results?${QUERY}`);
