@@ -126,6 +126,8 @@ test('a page Inside Inspire renders under its strict CSP, reads as the viewer, a
       image.src = '/api/secret?via=image';
       const settled = (img) => new Promise((r) => { if (img.complete) r(); else { img.addEventListener('load', r); img.addEventListener('error', r); } });
       await Promise.all([settled(image), settled(document.getElementById('pwn'))]);
+      const blockedAt = Date.now(); // the browser reports a blocked event handler in a task after its error event
+      while (ownApi && !(window.__violations || []).slice(before).some((v) => v.directive === 'script-src-attr') && Date.now() - blockedAt < 5000) await new Promise((r) => setTimeout(r, 20));
       return { inline: window.__inline, handler: window.__handler, timer: window.__timer, fetchResult, own, violations: (window.__violations || []).slice(before) };
     };
     const injected = await tab.evaluate(inject, './api/app');
