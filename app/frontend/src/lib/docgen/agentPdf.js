@@ -10,6 +10,7 @@ import { chartTypesFor, ucChartSvg, portfolioChartSvg } from './designs/ucCharts
 import { execSummaryParas, purposeParas, storyPick, shortSentences } from './storyParts.js';
 import { withLabels } from './docLabels.js';
 import { rasterPage } from './pngIndexed.js';
+import { BRAND_NAME, NOVA_SVG, runUrl, useCaseUrl as caseUrl } from '../brand.js';
 import { icon } from './designs/core.js';
 import { domLayout } from './pdfLayout.js';
 
@@ -23,6 +24,9 @@ h1, h2, h3, h4, h5 { font-family: __DISPLAY__; font-weight: 700; line-height: 1.
 p { margin: 0 0 7px; }
 .txt, p, li, .v, .chip, td { overflow-wrap: break-word; hyphens: auto; }
 a { color: #__C_teal__; text-decoration: none; }
+.cover a, .ftr a, .uc .kick a, .uc h3 a { color: inherit; }
+.nova { display: inline-block; vertical-align: middle; margin-__E__: 6px; } .nova svg { display: block; }
+.cover .nova { display: block; margin: 0 0 8px; }
 .runbrand { position: running(brand); }
 .mark { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #__C_gold__; margin-__E__: 6px; vertical-align: 0; }
 .wordmark { font-family: __BODY__; font-size: __F_label__; color: #__C_muted__; letter-spacing: .3px; white-space: nowrap; }
@@ -499,7 +503,12 @@ const SQUEEZE = 1.5; // the card height by the model above which the tight style
 // ---- the shared pieces of the agent sheet (_pdf_wordmark, heading, stats_table, _pdf_index_table) ----
 // C28 (REQ-572): the person's logo, a data URL image (PNG, SVG or JPEG) on the cover; the page needs no network for it.
 const logoImg = (m) => (m.logo?.dataUrl ? `<img data-doc-logo="" class="clogo" alt="" src="${esc(m.logo.dataUrl)}"/>` : '');
-const wordmark = (extra = '') => `<span class="wordmark ${extra}" dir="ltr"><i class="mark"></i>${esc(DOC_BRAND.maker)} <b>${esc(DOC_BRAND.product)}</b></span>`;
+// REQ-624: the wordmark is the go/inspire name; the cover and the page footer carry the Nova mark, and a link is an <a href> (pdfLayout reads its box, pdfDoc writes the annotation).
+const nova = (px) => `<span class="nova" dir="ltr">${NOVA_SVG.replace('<svg ', `<svg width="${px}" height="${px}" `)}</span>`;
+const wordmark = (extra = '') => `<span class="wordmark ${extra}" dir="ltr"><i class="mark"></i><b>${esc(BRAND_NAME)}</b></span>`;
+const brandName = (text) => String(text).replace(DOC_BRAND.wordmark, BRAND_NAME); // the model's texts still carry the old product name
+const genBy = (m) => brandName(m.generatedBy);
+const link = (url, html, always = false) => (url ? `<a href="${esc(url)}">${html}</a>` : always ? `<a>${html}</a>` : html);
 // C27 (REQ-564): each section header carries its own deck colour: the eyebrow as a coloured pill and a two-colour rule under the title.
 const SECTION_TONES = { contents: ['teal', 'gold_dark'], executive: ['coral', 'gold_dark'], purpose: ['teal_mid', 'green'], guide: ['green', 'teal_mid'],
   portfolio: ['amber', 'coral'], value: ['green', 'gold_dark'], index: ['teal', 'teal_mid'], methodology: ['teal_mid', 'gold_dark'], roadmap: ['coral', 'amber'], disclaimer: ['teal', 'coral'] };
@@ -528,9 +537,10 @@ function indexTable(rows, m, b) {
     + `<thead><tr>${cols.map(([, l]) => `<th>${esc(l)}</th>`).join('')}</tr></thead><tbody>`;
   const headH = F.label * 1.5 + 10;
   const body = rows.map((v) => {
+    const url = caseUrl(m.appUrl, m.sessionId, v.id);
     const flag = v.coverage ? v.coverage[0] : '';
     const cells = {
-      rank: esc(v.rank), id: `<a>${esc(v.id)}</a>`, title: `${flag ? `<span class="ixflag">${esc(flag)}</span> ` : ''}<a>${b.html(v.title)}</a>`,
+      rank: esc(v.rank), id: link(url, esc(v.id), true), title: `${flag ? `<span class="ixflag">${esc(flag)}</span> ` : ''}${link(url, b.html(v.title), true)}`,
       domain: b.html(v.domain), quality: `<span class="pill" style="background:#${qualityColor(v.quality).toLowerCase()}">${b.html(v.quality || T('doc_not_scored'))}</span>`,
       inspire_score: m.rtl ? `<span dir="ltr">${esc(v.metrics[1][2])}</span>` : esc(v.metrics[1][2]),
     };
@@ -588,12 +598,13 @@ const VCOL = CARD_IN / 2 - 16; // the value lists below the columns
 function cardPage(v, m, b) {
   const T = m.T;
   const textH = (...a) => textHBase(...a) * CARD_CAL; // measured against the browser (tools/measure.mjs): the card model ran about 12% tall
-  const kicker = [v.id, v.domain, v.subdomain].filter(Boolean).join(' · ');
+  const url = caseUrl(m.appUrl, m.sessionId, v.id);
+  const kicker = [v.domain, v.subdomain].filter(Boolean).join(' · ');
   const h5H = F.label * 1.3 + 4;
   const sponsor = v.facts.find((f) => f[0] === 'sponsor');
   const hdW = CARD_IN - 72;
-  const headHtml = `<div class="head"><div class="badge ${v.kind}">${esc(v.rank)}</div><div class="hd"><div class="kick">${b.html(kicker)}</div>`
-    + `<h3${b.dir(v.title)}>${b.text(v.title)}</h3>${v.subtitle ? `<div class="sub"${b.dir(v.subtitle)}>${b.text(v.subtitle)}</div>` : ''}`
+  const headHtml = `<div class="head"><div class="badge ${v.kind}">${esc(v.rank)}</div><div class="hd"><div class="kick">${link(url, esc(v.id))}${kicker ? ` · ${b.html(kicker)}` : ''}</div>`
+    + `<h3${b.dir(v.title)}>${link(url, b.text(v.title))}</h3>${v.subtitle ? `<div class="sub"${b.dir(v.subtitle)}>${b.text(v.subtitle)}</div>` : ''}`
     + `${sponsor ? `<div class="spon"><b>${esc(sponsor[1])}</b> ${b.html(sponsor[2])}</div>` : ''}</div></div><div class="band"></div>`;
   const headH = Math.max(56, F.label * 1.5 + 2 + textH(v.title, F.card_name, hdW, 1.16, { bold: true }) + (v.subtitle ? 5 + textH(v.subtitle, F.body, hdW) : 0)
     + (sponsor ? 5 + textH(`${sponsor[1]} ${sponsor[2]}`, F.small, hdW) : 0)) + 24;
@@ -668,7 +679,7 @@ function cardPage(v, m, b) {
       const parts = String(it.value).split(/(?<=[.!?\u061F\u3002])\s+/).filter(Boolean);
       return parts.map((t, k) => ({ html: `<div class="blk"${k < parts.length - 1 ? ' style="margin-bottom:0"' : ''}>${k ? '' : `<h5>${esc(it.label)}</h5>`}<p${b.dir(t)}>${b.text(t)}</p></div>`, h: (k ? 0 : h5H) + textH(t, F.body, COL) + (k === parts.length - 1 ? 14 : 0) }));
     };
-    const cont = { html: `<div class="kick">${b.html(`${kicker} · ${v.title}`)}</div>`, h: F.label * 1.5 + 12 };
+    const cont = { html: `<div class="kick">${b.html([v.id, kicker, v.title].filter(Boolean).join(' · '))}</div>`, h: F.label * 1.5 + 12 };
     const cap = Math.min(ROOM - 52, (total / Math.ceil(total / ROOM)) * 1.08 + 40); const pagesOf = [[top, charts]]; let rem = cap - top.h - charts.h; // the pages are filled evenly, no stub at the end
     const fresh = () => { pagesOf.push([cont]); rem = cap - cont.h; };
     for (const seg of segs.slice(2)) {
@@ -720,11 +731,11 @@ function sections(m) {
   const para = (ps, size, width, lh) => ps.map((p, i) => ({ html: `<p class="${i === 0 ? 'first' : ''}"${b.dir(p)}>${b.text(p)}</p>`, h: textH(p, size, width, lh) + 9 }));
   // Cover
   const glass = m.headline.slice(0, 3).map(([v, l]) => `<td><div class="v">${esc(v)}</div><div class="l">${esc(l)}</div></td>`).join('');
-  out.push({ kind: 'cover', bleed: true, room: H, used: 860, parts: [`<section class="cover">${artSvg('rings')}${artSvg('net')}<div class="inner">${wordmark('light big')}${logoImg(m)}`
+  out.push({ kind: 'cover', bleed: true, room: H, used: 860, parts: [`<section class="cover">${artSvg('rings')}${artSvg('net')}<div class="inner">${link(runUrl(m.appUrl, m.sessionId), `${nova(56)}${wordmark('light big')}`)}${logoImg(m)}`
     + `<div class="kick">${esc(T('doc_catalog_kicker'))} \u00B7 <span dir="ltr">${esc(m.date)}</span></div><h1>${esc(T('pdf_title'))}</h1>`
     + `<div class="for">${esc(T('doc_prepared_for'))}</div><div class="biz">${b.html(m.businessName)}</div>`
     + `${m.mode ? `<div class="modepill">${esc(T('doc_quality_mode'))}: ${esc(m.modeLabel)}</div>` : ''}<table class="glass"><tr>${glass}</tr></table></div>`
-    + `<div class="foot"><div class="meta">${b.html(m.generatedBy)}</div></div></section>`] });
+    + `<div class="foot"><div class="meta">${b.html(genBy(m))}</div></div></section>`] });
   // Contents: the page numbers are filled in once every page is cut.
   // C27: the PDF's contents add the purpose and domains list pages after the executive summary (the deck keeps agentOutline as is).
   // C28: the purpose page stays in every language; another language prints its translation (and drops the page when none came back).
@@ -732,7 +743,7 @@ function sections(m) {
   const base = agentOutline(m); const at = base.findIndex((o) => o[0] === 'executive') + 1;
   const outline = [...base.slice(0, at), ...(hasPurpose ? [['purpose', T('doc_purpose_title'), T('doc_purpose_kicker')]] : []), ...base.slice(at)];
   const tile = ([key, title, sub], i) => `<div class="it"><span class="n" style="background:#${accents()[i % 6]}">${String(i + 1).padStart(2, '0')}</span>`
-    + `<span class="tx"><span class="t">${esc(title)}</span><div class="s"${b.dir(sub)}>${b.text(sub)}</div></span><a class="pgn">@@PG:${key}@@</a></div>`;
+    + `<span class="tx"><span class="t">${esc(title)}</span><div class="s"${b.dir(sub)}>${b.text(brandName(sub))}</div></span><a class="pgn">@@PG:${key}@@</a></div>`;
   const tw = CW / 2 - 28 - 40;
   const rows = []; let tocH = 0;
   for (let i = 0; i < outline.length; i += 2) {
@@ -817,12 +828,12 @@ function sections(m) {
     { html: `<div class="callout gap">${esc(T('doc_closing_body'))}</div>`, h: 13 + 24 + textH(T('doc_closing_body'), F.lead, CW - 32) } ] });
   // Disclaimer: each item is a block, so a long list goes on over pages.
   const items = m.disclaimer.map((x, i) => ({ html: `<div class="card disc"><div class="item"><span class="k">${i + 1}</span>${esc(x)}</div></div>`, h: 26 + 22 + textH(x, F.lead, CW - 28 - 44, 1.55) }));
-  flow(out, 'disclaimer', { head: heading('disclaimer', DOC_BRAND.wordmark, m.disclaimerTitle), extra: { section: 'disclaimer', sand: true }, blocks: items });
+  flow(out, 'disclaimer', { head: heading('disclaimer', BRAND_NAME, m.disclaimerTitle), extra: { section: 'disclaimer', sand: true }, blocks: items });
   if (m.includeInfographic) out.push(infographicPage(m, b)); // the At a glance page comes before the closing page, as in the PPTX
   // Closing
   out.push({ kind: 'closing', bleed: true, room: H, used: 700, parts: [`<section class="closing">${artSvg('rings')}<div class="in"><div class="kick">${esc(T('doc_next_steps'))}</div>`
     + `<h2>${esc(T('doc_closing_title'))}</h2><div class="gold">${b.html(m.businessName)}</div><div class="sum">${b.text(m.closingSummary)}</div>${wordmark('light big')}`
-    + `<div class="meta">${b.html(m.generatedBy)}</div></div></section>`] });
+    + `<div class="meta">${b.html(genBy(m))}</div></div></section>`] });
   return out;
 }
 
@@ -964,10 +975,11 @@ function artSvg(kind) {
   return `<svg class="net" viewBox="0 0 780 265" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">${bars}${lines}${dots}</svg>`;
 }
 
+// The model, with the App address and run the page links point at (REQ-623).
+const modelOf = (args) => args.model || { ...buildAgentModel(args), appUrl: args.appUrl, sessionId: args.sessionId };
 // Every page as { kind, domain?, svg, used, room }: an A4 SVG holding the page's XHTML (foreignObject), drawn by the browser.
 export function agentPdfPages(args) {
-  const m = args.model || buildAgentModel(args);
-  return pagesOf(m);
+  return pagesOf(modelOf(args));
 }
 export function pagesOf(m) {
   // C28: the document's labels are in force while its pages are drawn, so the chart texts speak its language.
@@ -999,7 +1011,7 @@ function pagesIn(m) {
       if (usedNow < ROOM * 0.7) { page = `<div class="zoomed fit" style="zoom:${z.toFixed(3)};min-height:${Math.floor((ROOM * 0.7) / z)}px">${body}</div>`; usedNow = ROOM * 0.7; }
     }
     const hdr = p.bleed || p.noHeader ? '' : `<div class="hdr">${wordmark()}<span${bidiFor(m).dir(m.businessName)}>${esc(m.businessName)}</span></div>`;
-    const ftr = p.bleed ? '' : `<div class="ftr"><span${bidiFor(m).dir(m.generatedBy)}>${esc(m.generatedBy)}</span><span class="pno">${pageNo(i + 1)}</span></div>`;
+    const ftr = p.bleed ? '' : `<div class="ftr">${link(runUrl(m.appUrl, m.sessionId), `<span${bidiFor(m).dir(m.generatedBy)}>${nova(11)} ${esc(genBy(m))}</span>`)}<span class="pno">${pageNo(i + 1)}</span></div>`;
     const classes = [cls, p.sand ? 'sand' : '', p.bleed ? 'bleed' : '', p.cls ? '' : ''].filter(Boolean).join(' ');
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><foreignObject x="0" y="0" width="${W}" height="${H}">`
       + `<div xmlns="http://www.w3.org/1999/xhtml" class="${classes}" dir="${dir}" lang="${esc(m.lang)}" data-kind="${p.kind}"><style>${css}</style>${hdr}<div class="content">${page}</div>${ftr}</div></foreignObject></svg>`;
@@ -1026,12 +1038,14 @@ export const PDF_RASTER = { scale: 2.1, type: 'image/jpeg', quality: 0.5 };
 export const PDF_MAX_BYTES = 8 * 1024 * 1024;
 const VECTOR_IMAGE_SCALE = 2;
 export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES, layout = typeof document === 'undefined' ? null : domLayout(document) } = {}) {
-  const m = args.model || buildAgentModel(args);
+  const m = modelOf(args);
   const svgs = pagesOf(m).map((p) => p.svg);
   const { pdfFromImages, pdfFromVectorPages } = await import('./pdfDoc.js');
   const images = [];
   for (const svg of svgs) images.push(await rasterPage(rasterize, svg, PDF_RASTER.scale, PDF_RASTER));
-  const raster = await pdfFromImages(images, PDF_RASTER.scale, svgs.map(pageTextLines));
+  const links = [];
+  for (const svg of svgs) links.push(layout && svg.includes('<a href=') ? (await layout(svg)).links : []);
+  const raster = await pdfFromImages(images, PDF_RASTER.scale, svgs.map(pageTextLines), links);
   if (raster.length <= maxBytes) return raster;
   let vector = null;
   if (layout && !m.rtl) {

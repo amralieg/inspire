@@ -145,7 +145,9 @@ export function domLayout(doc = globalThis.document) {
           textOf(n);
         }
       }
-      return { w: PAGE_W, h: PAGE_H, ops };
+      // REQ-623: each link's boxes (one per line it wraps over), for the PDF's link annotations.
+      const links = [...root.querySelectorAll('a[href]')].flatMap((a) => [...a.getClientRects()].map((r) => ({ ...rel(r), url: a.getAttribute('href') })));
+      return { w: PAGE_W, h: PAGE_H, ops, links };
     } finally {
       frame.remove();
     }
