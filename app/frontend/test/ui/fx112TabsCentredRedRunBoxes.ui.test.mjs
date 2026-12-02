@@ -67,7 +67,7 @@ test('REQ-505, REQ-576: each run with a value shows it in a neutral box with str
     }
     const none = page.locator('[data-run="51"] [data-run-value-state="not-calculated"]');
     await none.waitFor({ timeout: 20000 });
-    assert.equal((await none.innerText()).trim(), 'Not calculated');
+    assert.equal((await none.innerText()).trim(), 'not calculated yet');
     assert.ok((await none.getAttribute('class')).includes('bg-neutral-bg'), 'a run with no value is a neutral Badge');
     // home#9 (c21 ui6): a run with no total is one muted line, no repeated box.
     assert.equal(await page.locator('[data-run="51"] [data-run-value-box]').count(), 0);

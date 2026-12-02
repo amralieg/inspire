@@ -229,6 +229,9 @@ const runTime = (session) => { const t = Date.parse(runDate(session)); return Nu
 // REQ-444: the Change run list reads newest first by each run's own time, whatever order the server listed them in.
 export const runsNewestFirst = (sessions) => [...(sessions || [])].sort((a, b) => runTime(b) - runTime(a));
 
+// GR-2: highest value first, runs with no value last, ties by newest (`amountOf(session)` is a number or null).
+export const runsByValue = (sessions, amountOf) => runsNewestFirst(sessions).sort((a, b) => (amountOf(b) ?? -Infinity) - (amountOf(a) ?? -Infinity) || 0);
+
 // REQ-444: the Latest Run badge goes on the newest completed run, by the same time the list shows and sorts by.
 export function latestRunId(sessions) {
   const done = runsNewestFirst((sessions || []).filter(sessionSucceeded));
