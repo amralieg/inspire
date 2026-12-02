@@ -315,7 +315,7 @@ function useCaseSlide(d, m, v) {
   // T-593-D6 / A1c-01: the slide holds at most 60 words. The labels, ribbons, notebook button and the value panel (story, how, basis) are kept whole; the three parts are
   // the texts that shorten (cap k, from 5 words down) to what is left, and the notes carry them whole. A ribbon gives way only when even the shortest parts do not fit.
   const run = (label, text) => [[`${label}: `, { bold: true, color: C.teal_dark }], [text, {}]];
-  const lines = !valued ? [] : [run(T('value_story'), W_(val.story || val.note, 7)), run(T('value_how'), val.factors.slice(0, 3).map((f) => `${f.name} ${d.ltr(`${f.share}%`)}`).join(', ')), run(T('value_basis'), W_(String(val.basis).split(' · ')[0], 3))];
+  const lines = !valued ? [] : [run(T('value_story'), W_(val.story || val.note, 7)), run(T('value_how'), val.factors.slice(0, 3).map((f) => `${f.name} ${d.ltr(`${f.share}%`)}`).join(', ')), run(T('value_basis'), W_(String(val.basis).split(' · ')[0], 3))].filter((r) => r[1][0]);
   const left = (k) => 60 - 1 - lines.flat().reduce((c, [t]) => c + nWords(t), 0) - nWords(d.kicker(v.domain)) - nWords(`${v.id} · ${W_(v.title, 5)}`) - nWords(T('value_at_stake')) - nWords(val.text) - (valued ? val.projection.length : 0) - parts.reduce((n, [l, t]) => n + nWords(l) + nWords(W_(t, k)), 0);
   let k = 5; while (k > 1 && left(k) < ucPills(d, v).reduce((n, [t]) => n + nWords(t), 0)) k -= 1;
   const dropped = ucHead(d, s, v, left(k));
