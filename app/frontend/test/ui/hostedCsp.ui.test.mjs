@@ -27,7 +27,7 @@ async function startInspire(python, warehouseUrl) {
     tmpRoot: tmp,
     env: { PATH: process.env.PATH, HOME: os.homedir(), LANG: 'C.UTF-8', DATABRICKS_HOST: warehouseUrl, DATABRICKS_CLIENT_ID: 'never-given',
       DATABRICKS_CLIENT_SECRET: 'never-given' },
-    pickPython: async () => { const w = path.join(tmp, 'py'); fs.writeFileSync(w, `#!/bin/sh\nexec ${JSON.stringify(python)} -X faulthandler "$@"\n`, { mode: 0o755 }); return w; },
+    pickPython: async () => python,
   });
   const inspireHits = [];
   const app = express();
@@ -55,6 +55,7 @@ async function watched(context) {
   tab.on('pageerror', (e) => problems.push(e.message));
   await tab.addInitScript(() => {
     window.__violations = [];
+    if (window.sessionStorage.getItem('inspire-genie-closed') === null) window.sessionStorage.setItem('inspire-genie-closed', '1'); // the App opens in Genie (REQ-092), which asks for no page data; this test reads the Screen
     document.addEventListener('securitypolicyviolation', (e) => {
       window.__violations.push({ directive: e.effectiveDirective || e.violatedDirective, blocked: e.blockedURI, sample: e.sample || '' });
     });
@@ -78,10 +79,6 @@ test('a page Inside Inspire renders under its strict CSP, reads as the viewer, a
     tab.on('response', (r) => { if (r.url().endsWith('.woff2')) fonts.push({ url: r.url(), status: r.status(), type: r.headers()['content-type'] }); });
     const apis = [];
     tab.on('response', (r) => { if (r.url().includes('/api/')) apis.push(`${r.request().method()} ${r.url().slice(inspire.base.length)} ${r.status()}`); });
-    const reqs = new Map();
-    tab.on('request', (r) => { reqs.set(r, 'open'); });
-    tab.on('requestfinished', (r) => { if (reqs.has(r)) reqs.set(r, 'done'); });
-    tab.on('requestfailed', (r) => { if (reqs.has(r)) reqs.set(r, `failed ${r.failure()?.errorText}`); });
     const documentResponse = tab.waitForResponse((r) => r.url() === `${inspire.base}/run/${ID}/`);
     const appCall = tab.waitForResponse((r) => r.url().endsWith(`/run/${ID}/api/app`), { timeout: 90000 });
     const pageCall = tab.waitForResponse((r) => r.url().endsWith(`/run/${ID}/api/page`), { timeout: 90000 });
@@ -100,14 +97,7 @@ test('a page Inside Inspire renders under its strict CSP, reads as the viewer, a
       'a page Inside Inspire signs viewers in as themselves, so it offers no chart image download, the only blob: use in the shell, and no policy needs blob:');
     await tab.getByText('Hosted CSP test', { exact: false }).first().waitFor({ timeout: 60000 });
     await tab.waitForFunction(() => document.querySelectorAll('#root *').length > 20, null, { timeout: 60000 });
-    await pageCall.catch(async (e) => {
-      const run = inspire.hosted.runs.get(ID);
-      run?.child?.kill('SIGABRT');
-      await new Promise((r) => setTimeout(r, 2000));
-      const sent = [...reqs].map(([r, st]) => `${r.method()} ${r.url().slice(inspire.base.length)} ${st}`);
-      const seen = await tab.evaluate(() => ({ href: location.href, text: document.body.innerText.slice(0, 1500), violations: window.__violations, vis: document.visibilityState })).catch((x) => String(x));
-      throw new Error(`${e.message}; screen ${JSON.stringify(seen)}; requests ${JSON.stringify(sent)}; python ${JSON.stringify((run?.stderr || []).slice(-80))}; warehouse saw ${JSON.stringify(warehouse.calls.map((c) => [c.method, c.url, c.body.slice(0, 120)]))}; api responses ${JSON.stringify(apis)}; page console ${JSON.stringify(problems)}`);
-    });
+    await pageCall.catch((e) => { throw new Error(`${e.message}; warehouse saw ${JSON.stringify(warehouse.calls.map((c) => [c.method, c.url, c.body.slice(0, 120)]))}; api responses ${JSON.stringify(apis)}; page console ${JSON.stringify(problems)}`); });
     const queried = warehouse.calls.filter((c) => c.url === '/api/2.0/sql/statements');
     assert.ok(queried.length > 0, 'the page ran its queries');
     assert.ok(queried.every((c) => c.authorization === 'Bearer viewer-token'), 'every query reads as the viewer, never as the service principal');
