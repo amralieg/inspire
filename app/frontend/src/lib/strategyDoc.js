@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { agentPdfSvgs, buildAgentPdf } from './docgen/agentPdf.js';
 import { markNewDocs, svgToPng, toBase64 } from './generateDocs.js';
-import { hasStrategyDocument, artifactTreeFiles } from './artifactFiles.js';
+import { hasStrategyDocument, artifactTreeFiles, sessionOwnFiles } from './artifactFiles.js';
 import { sessionFailed, sessionFinished } from './monitorState.js';
 
 // Every page of the strategy document as an SVG string: the agent PDF with one opener per domain, each followed by the cards of its use cases.
@@ -25,7 +25,7 @@ export function strategyDocNeeded({ session, useCases, rootFiles, tree }) {
   const walk = (files) => { for (const f of files || []) if (f?.is_directory) { folders.push(f); if (loaded(f)) walk(tree[f.path].files); } };
   walk(rootFiles);
   if (!folders.every(loaded)) return false;
-  return !hasStrategyDocument(artifactTreeFiles(rootFiles, tree));
+  return !hasStrategyDocument(sessionOwnFiles(artifactTreeFiles(rootFiles, tree), session?.session_id));
 }
 
 export async function saveStrategyDoc({ post, folder, businessName, useCases, values, summary, foundations, inspireDatabase, warehouseId, sessionId }) {

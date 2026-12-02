@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BookOpen, Download, ExternalLink, Eye, FileText, Folder, Loader2, Plus } from 'lucide-react';
-import { artifactTreeFiles, fileActions, fileDateText, fileSizeText, fileTypeText, hasStrategyDocument, overallDocsByFormat } from '../../lib/artifactFiles';
+import { artifactTreeFiles, sessionOwnFiles, fileActions, fileDateText, fileSizeText, fileTypeText, hasStrategyDocument, overallDocsByFormat } from '../../lib/artifactFiles';
 import BusyNote from '../BusyNote';
 import { isViewable } from '../../lib/docView';
 import { PENDING_TEXT } from '../../lib/candidates';
@@ -75,7 +75,7 @@ function OverviewDocuments({
   const newDocs = useNewDocs(selectedSessionId, generationPath, loadArtifacts, loadFolder);
   const focusRef = useRef(null);
   useEffect(() => { focusRef.current?.scrollIntoView?.({ block: 'center' }); }, [assetFocus, artifactsRootFiles, artifactTree]);
-  const files = artifactTreeFiles(artifactsRootFiles, artifactTree);
+  const files = sessionOwnFiles(artifactTreeFiles(artifactsRootFiles, artifactTree), selectedSessionId);
   const formats = overallDocsByFormat(files, allUseCases.map(trackingIdOf));
   const withDocs = allUseCases.filter((uc) => uc.docs_generated_at || docsMadeIds.has(trackingIdOf(uc)));
   return (
