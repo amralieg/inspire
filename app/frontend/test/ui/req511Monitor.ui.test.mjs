@@ -291,6 +291,23 @@ test('REQ-593 M1: Open Job Run opens the run page in a new tab', async () => {
     assert.equal(await link.getAttribute('target'), '_blank');
     assert.match(await link.getAttribute('rel'), /noopener/);
   } finally { await ui.close(); }
+  const done = await openMonitor(doneSteps(), ENDED);
+  try {
+    await heroIn(done.page, 'done');
+    const link = hero(done.page).getByRole('link', { name: 'Open Job Run' });
+    await link.waitFor({ timeout: 10000 });
+    assert.equal(await link.getAttribute('href'), 'https://workspace.example.com/#job/1/run/777', 'a finished run keeps Open Job Run');
+    assert.equal(await link.getAttribute('target'), '_blank');
+  } finally { await done.close(); }
+  // T-593-M1-01: a finished run opened from its session (no run id) reads the run behind the plan row, so the link is there too.
+  const base = monitorBackend(doneSteps(), ENDED);
+  const bySession = await openUi('monitor', {}, '&run=none', { mount: (app) => { base(app); app.get('/api/inspire/runplans', (_req, res) => res.json({ runs: [{ job_run_id: 777, plan_id: 'p1' }], cache: {} })); } });
+  try {
+    await heroIn(bySession.page, 'done');
+    const link = hero(bySession.page).getByRole('link', { name: 'Open Job Run' });
+    await link.waitFor({ timeout: 10000 });
+    assert.equal(await link.getAttribute('href'), 'https://workspace.example.com/#job/1/run/777');
+  } finally { await bySession.close(); }
 });
 
 const NO_USE_CASES = () => [step('Setup', 'ended_success'), step('Business Understanding', 'started')];
