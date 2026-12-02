@@ -4,7 +4,7 @@
 //   POST /api/inspire/scope/classify { warehouse_id, catalogs?: [], picks?: [fqn], budget_ms? }
 //   -> { partial, partial_note?, catalogs: [node] }, node = { level, name, fqn, in, reason, unsure?, pending?, inherited?, tables, env?, kind?, children }
 // Rules (D587-4): names and comments only (information_schema, never a column list or a data row); an unsure node is kept with the reason
-// "unsure, kept"; every node has a reason; every node has its table count; tables are classified one batch per schema; past the budget
+// "unsure, kept"; every node has a reason; every node has its table count; tables are packed across schemas, one call per 300; past the budget
 // (default 90 s) no new model call starts and the result is labelled partial. A failed model call leaves its nodes unsure, never an error.
 const { tablePrompt, parseTables } = require('./appTableLabels');
 const { replyContent } = require('./appFeedback');
@@ -165,22 +165,21 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], budgetMs =
     step(0, 1);
   });
 
-  // L3: one batch per schema kept (a schema over BATCH tables is sent in several)
-  const jobs = [];
-  kept.forEach((cat) => cat.children.filter((s) => s.in).forEach((s) => jobs.push(s)));
-  step(jobs.reduce((n, s) => n + Math.ceil(s.children.length / BATCH), 0));
-  await pool(jobs, async (s) => {
-    if (s.pending) { s.children.forEach((t) => Object.assign(t, { in: true, reason: PENDING, pending: true })); skipped.tables += s.children.length; step(0, Math.ceil(s.children.length / BATCH)); return; }
-    for (let i = 0; i < s.children.length; i += BATCH) {
-      const slice = s.children.slice(i, i + BATCH);
-      const batch = slice.map((t) => ({ fqn: t.fqn, comment: t.comment, columns: [] }));
-      const got = await ask(treePrompt(batch));
-      const labels = got.reply != null ? parseTables(got.reply, batch) : {};
-      slice.forEach((t) => {
-        if (got.late) { Object.assign(t, { in: true, reason: PENDING, pending: true }); skipped.tables += 1; } else Object.assign(t, tableVerdict(labels[t.fqn]));
-      });
-      step(0, 1);
-    }
+  // L3: tables of the schemas kept are packed across schemas into batches of BATCH (one call per 300 tables, not one per schema)
+  const live = [];
+  kept.forEach((cat) => cat.children.filter((s) => s.in).forEach((s) => {
+    if (s.pending) { s.children.forEach((t) => Object.assign(t, { in: true, reason: PENDING, pending: true })); skipped.tables += s.children.length; } else live.push(...s.children);
+  }));
+  step(Math.ceil(live.length / BATCH));
+  const slices = Array.from({ length: Math.ceil(live.length / BATCH) }, (_, i) => live.slice(i * BATCH, (i + 1) * BATCH));
+  await pool(slices, async (slice) => {
+    const batch = slice.map((t) => ({ fqn: t.fqn, comment: t.comment, columns: [] }));
+    const got = await ask(treePrompt(batch));
+    const labels = got.reply != null ? parseTables(got.reply, batch) : {};
+    slice.forEach((t) => {
+      if (got.late) { Object.assign(t, { in: true, reason: PENDING, pending: true }); skipped.tables += 1; } else Object.assign(t, tableVerdict(labels[t.fqn]));
+    });
+    step(0, 1);
   });
 
   nodes.forEach(clean);
