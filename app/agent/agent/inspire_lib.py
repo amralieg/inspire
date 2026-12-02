@@ -2677,8 +2677,8 @@ def load_launch_params(widgets=None, session=None):
     if not ref:
         return {}
     catalog, _, schema = str(widgets.get("02_inspire_database")).strip().partition(".")
-    table = ".".join(f"`{p.strip('`')}`" for p in (catalog, schema, "__inspire_launch_params"))
-    rows = (session or spark).sql(f"SELECT params FROM {table} WHERE ref = :ref", {"ref": ref}).collect()
+    owned_table = ".".join(f"`{p.strip('`')}`" for p in (catalog, schema, "__inspire_launch_params"))
+    rows = (session or spark).sql(f"SELECT params FROM {owned_table} WHERE ref = :ref", {"ref": ref}).collect()
     values = json.loads(rows[0][0])
     for name, value in values.items():
         widgets.text(name, value, name)
