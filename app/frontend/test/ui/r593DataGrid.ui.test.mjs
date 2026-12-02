@@ -46,6 +46,7 @@ test('REQ-593 W5 C3: find-for-me is a Catalog | Access grid; the locked catalog 
     const step = page.locator('[data-wiz-step="find"]');
     const grid = step.getByRole('table');
     await grid.waitFor({ timeout: 15000 });
+    await step.getByRole('button', { name: /^Show \d+ catalogs? you cannot read$/ }).click();
     const heads = await grid.getByRole('columnheader').allInnerTexts();
     assert.deepEqual(heads.map((h) => h.trim()), ['Catalog', 'Access']);
     assert.ok(asked.includes('1') || asked.includes('true'), 'the list asks for the catalogs the person may only browse');
@@ -83,6 +84,7 @@ test('REQ-593 W6 W3: "choose myself" is an Object | Access grid, catalog to sche
     const step = page.locator('[data-wiz-step="data"]');
     const grid = step.getByRole('table');
     await grid.waitFor({ timeout: 15000 });
+    await step.getByRole('button', { name: /^Show \d+ catalogs? you cannot read$/ }).click();
     assert.deepEqual((await grid.getByRole('columnheader').allInnerTexts()).map((h) => h.trim()), ['Object', 'Access']);
     assert.ok((await grid.boundingBox()).width >= 720, 'the grid uses the dialog width');
     assert.ok(!asked.some((a) => a.startsWith('schemas:')), 'nothing below the catalogs is read before it is opened');
@@ -116,6 +118,7 @@ test('RC2-W1-02: a 90+ character catalog name is cut with an ellipsis and a titl
     await page.setViewportSize({ width: 1280, height: 800 });
     const step = page.locator('[data-wiz-step="data"]');
     await step.getByRole('table').waitFor({ timeout: 15000 });
+    await step.getByRole('button', { name: /^Show \d+ catalogs? you cannot read$/ }).click();
     const name = step.locator('[data-grid-name]').first();
     assert.ok(LONG.length >= 90);
     assert.equal(await name.getAttribute('title'), LONG);
@@ -133,6 +136,7 @@ test('RC2-W1-02b: with checkboxes, a locked catalog row and an accessible one ha
   try {
     const step = page.locator('[data-wiz-step="find"]');
     await step.getByRole('table').waitFor({ timeout: 15000 });
+    await step.getByRole('button', { name: /^Show \d+ catalogs? you cannot read$/ }).click();
     const x = async (name) => (await step.locator(`tr[data-grid-row="${name}"] svg`).first().boundingBox()).x;
     const [ok, locked] = [await x('alpha'), await x('locked')];
     assert.ok(Math.abs(ok - locked) <= 1, `accessible icon at ${ok}, locked icon at ${locked}`);
@@ -161,6 +165,7 @@ test('RC3-W2b-04: catalogs that show Request Access are listed after the readabl
   try {
     const step = page.locator('[data-wiz-step="data"]');
     await step.getByRole('table').waitFor({ timeout: 15000 });
+    await step.getByRole('button', { name: /^Show \d+ catalogs? you cannot read$/ }).click();
     assert.deepEqual(await step.locator('[data-grid-row]').evaluateAll((rows) => rows.map((r) => r.getAttribute('data-grid-row'))), ['alpha', 'beta', 'aaa_locked']);
     assert.match(await step.innerText(), /cannot be ticked/);
   } finally { await ui.close(); }
@@ -177,6 +182,7 @@ test('RC6-W0-01 REQ-597 A7: a Request Access row says which grant is missing and
   try {
     const step = page.locator('[data-wiz-step="data"]');
     await step.getByRole('table').waitFor({ timeout: 15000 });
+    await step.getByRole('button', { name: /^Show \d+ catalogs? you cannot read$/ }).click();
     // REQ-606 T-606-13: the row says "No access · Request"; the missing grant and who gives it are in the status tooltip
     assert.match(await step.locator('[data-grid-row="aaa_locked"] [data-grid-status]').getAttribute('title'), /USE CATALOG.*your data owner/i);
     assert.match(await step.locator('[data-grid-row="owned_locked"] [data-grid-status]').getAttribute('title'), /USE CATALOG.*Dana Data/);
@@ -249,6 +255,7 @@ test('C19-OAUTH: a Request Access refused for a missing OAuth scope shows one pl
   try {
     const step = page.locator('[data-wiz-step="data"]');
     await step.getByRole('table').waitFor({ timeout: 15000 });
+    await step.getByRole('button', { name: /^Show \d+ catalogs? you cannot read$/ }).click();
     const row = step.locator('[data-grid-row="locked"]');
     await row.getByRole('button', { name: /Request Access/ }).click();
     const alert = row.getByRole('alert');

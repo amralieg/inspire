@@ -82,7 +82,7 @@ function NameEditor({ label, initial, kind, onSave, onCancel }) {
   };
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <input dir="auto" aria-label={label} value={value} onChange={(e) => { setValue(e.target.value); setError(''); setOffer(null); }} className="rounded-lg border border-border px-2 py-1 text-sm" />
+      <input dir="auto" aria-label={label} value={value} onKeyDown={(e) => { if (e.key === 'Enter') save(false); else if (e.key === 'Escape') onCancel(); }} onChange={(e) => { setValue(e.target.value); setError(''); setOffer(null); }} className="rounded-lg border border-border px-2 py-1 text-sm" />
       <button type="button" className={BTN} onClick={() => save(false)}>Save name</button>
       <button type="button" className={BTN} onClick={onCancel}>Cancel</button>
       {error && (

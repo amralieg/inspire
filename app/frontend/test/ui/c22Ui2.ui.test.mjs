@@ -54,3 +54,16 @@ test('home#12: live portfolio tiles show a chevron, and the pressed tile keeps n
     assert.equal(await edge('runs'), await edge('businesses'), 'the pressed tile keeps no ring of its own');
   } finally { await ui.close(); }
 });
+
+test('T-UX-W3: 3 saved profiles show as cards and 8 as the dropdown', async () => {
+  const few = await openLaunch(3);
+  try {
+    await few.page.locator('[data-launch-profile] [data-option-card="profile-3"]').waitFor({ timeout: 10000 });
+    assert.equal(await few.page.locator('select[data-launch-profile]').count(), 0, 'no dropdown at 3 profiles');
+  } finally { await few.close(); }
+  const many = await openLaunch(8);
+  try {
+    await many.page.locator('select[data-launch-profile]').waitFor({ timeout: 10000 });
+    assert.equal(await many.page.locator('[data-option-card]').count(), 0, 'no cards at 8 profiles');
+  } finally { await many.close(); }
+});

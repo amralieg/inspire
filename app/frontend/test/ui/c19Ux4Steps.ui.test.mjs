@@ -98,6 +98,30 @@ test('T-606-21: each domain row has one actions menu (Rename, Move tables) and a
   } finally { await ui.close(); }
 });
 
+test('T-606-21b: Enter in the rename box saves the name like Save name; Escape cancels (RC11D-B3-01)', async () => {
+  const ui = await openDomains((app) => app.post(ROUTE, (req, res) => res.json(answerFor(req.body.tables.map((t) => t.name)))));
+  const { page } = ui;
+  try {
+    const step = page.locator('[data-wiz-step="domains"]');
+    await step.locator('[data-domain="Asset"]').waitFor({ timeout: 15000 });
+    await settled(page);
+    const asset = step.locator('[data-domain="Asset"]');
+    await asset.getByRole('button', { name: 'Domain actions', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Rename domain' }).click();
+    await asset.getByLabel('Domain name').fill('Buying');
+    await page.keyboard.press('Enter');
+    await step.locator('[data-domain="Buying"]').waitFor({ timeout: 5000 });
+    assert.equal(await step.getByRole('button', { name: 'Save name' }).count(), 0, 'the editor closed');
+    const buying = step.locator('[data-domain="Buying"]');
+    await buying.getByRole('button', { name: 'Domain actions', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Rename domain' }).click();
+    await buying.getByLabel('Domain name').fill('Nope');
+    await page.keyboard.press('Escape');
+    assert.equal(await step.getByRole('button', { name: 'Save name' }).count(), 0, 'Escape closed the editor');
+    assert.equal(await step.locator('[data-domain="Nope"]').count(), 0, 'and kept the old name');
+  } finally { await ui.close(); }
+});
+
 // Classify
 const leaf = (name, inn) => ({ level: 'table', name, fqn: `main.sales.${name}`, in: inn, reason: 'Business table', tables: 1 });
 const TREE = { partial: false, catalogs: [{ level: 'catalog', name: 'main', fqn: 'main', env: 'prod', kind: 'business', in: true, reason: 'Production business catalog', tables: 2, children: [

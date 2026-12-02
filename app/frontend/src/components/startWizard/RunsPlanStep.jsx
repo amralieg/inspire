@@ -2,6 +2,7 @@
 // lets the user drag to reorder, tick or untick, and merge a small domain. Writes draft.runPlan = { key, plannedAt, runType, runs: [{ ...run, plan, selected }], ... }
 // where each plan is a G2 plan object (plan_version 1). Props (lib/startWizard.js): draft, setDraft, onReady. The launch is not here (W8 / launcher).
 import { useEffect, useMemo, useState } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { mergeDomains, moveTable, planRuns, reorderRuns, toPlanObjects, toggleRun } from '../../lib/runPlanner';
 import BusyNote from '../BusyNote';
 import RunTables from './RunTables';
@@ -48,10 +49,9 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
   const offerOf = (r) => (firstRun.get(r.domain) === r.id ? state.mergeOffers.find((o) => o.domain === r.domain) : undefined);
   const rowsOf = (names) => names.map((name) => ({ name, comment: comments.get(name) || '' }));
   useEffect(() => { if (focusId) { document.querySelector(`[data-run-row="${CSS.escape(focusId)}"] [data-run-handle]`)?.focus(); setFocusId(''); } }, [focusId]);
-  const onHandleKey = (e, i, id) => {
-    const to = e.altKey && e.key === 'ArrowUp' ? i - 1 : e.altKey && e.key === 'ArrowDown' ? i + 1 : -1;
-    if (to < 0 || to >= state.runs.length) return;
-    e.preventDefault(); change(reorderRuns(state, i, to)); setFocusId(id);
+  const move = (i, to, id) => { if (to >= 0 && to < state.runs.length) { change(reorderRuns(state, i, to)); setFocusId(id); } };
+  const onRowKey = (e, i, id) => {
+    if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); move(i, i + (e.key === 'ArrowUp' ? -1 : 1), id); }
   };
 
   if (draft?.path === 'match' && (draft.useCases || []).some((u) => !Array.isArray(u.tables))) return <BusyNote text="Loading this step" className="text-sm text-text-secondary" />; // Match: wait for assignUseCases
@@ -59,12 +59,12 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
   return (
     <section data-wiz-step="runsPlan" className="space-y-4">
       <h4 className="text-base font-semibold text-text-primary">Runs to start</h4>
-      <p className="text-sm text-text-secondary">One run per domain; a large domain splits into subdomain runs. Drag to reorder, then tick the runs to start now. The rest wait on the Runs page.</p>
+      <p className="text-sm text-text-secondary">One run per domain; a large domain splits into subdomain runs. Drag or use the arrows to reorder (Alt+Up / Alt+Down on a focused row), then tick the runs to start now. The rest wait on the Runs page.</p>
       <ol className="space-y-2">
         {state.runs.map((r, i) => (
-          <li key={r.id} data-run-row={r.id} draggable onDragStart={() => setDragFrom(i)} onDragOver={(e) => e.preventDefault()} onDrop={() => drop(i)} onDragEnd={() => setDragFrom(-1)}
+          <li key={r.id} data-run-row={r.id} draggable onDragStart={() => setDragFrom(i)} onDragOver={(e) => e.preventDefault()} onDrop={() => drop(i)} onDragEnd={() => setDragFrom(-1)} onKeyDown={(e) => onRowKey(e, i, r.id)}
             className="flex flex-wrap items-start gap-3 rounded-xl border border-border bg-surface p-3">
-            <button type="button" data-run-handle aria-label={`Reorder run ${i + 1}`} aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" title="Drag, or Alt+Up / Alt+Down" onKeyDown={(e) => onHandleKey(e, i, r.id)} className="inline-flex size-7 shrink-0 cursor-grab select-none items-center justify-center rounded text-text-secondary">⋮⋮</button>
+            <button type="button" data-run-handle aria-label={`Reorder run ${i + 1}`} aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" title="Drag, or Alt+Up / Alt+Down" className="inline-flex size-7 shrink-0 cursor-grab select-none items-center justify-center rounded text-text-secondary">⋮⋮</button>
             <input type="checkbox" checked={r.selected} aria-label={`Run ${r.domain}${r.subdomains.length ? ` ${r.subdomains.join(' ')}` : ''}`} onChange={() => change(toggleRun(state, r.id))} className="mt-1" />
             <div data-run-info className="min-w-0 flex-1 text-sm text-text-primary">
               <p><b>{i + 1}. {[r.domain, ...r.subdomains].join(' / ')}</b> · {plural(r.coreTables.length, 'core table')}{r.contextTables.length ? ` + ${r.contextTables.length} shared hubs` : ''}</p>
@@ -78,6 +78,9 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
               )}
             </div>
             <div className="flex shrink-0 items-center gap-1 text-xs">
+              {[['up', -1, ChevronUp], ['down', 1, ChevronDown]].map(([dir, d, Icon]) => (
+                <button key={dir} type="button" aria-label={`Move run ${i + 1} ${dir}`} disabled={i + d < 0 || i + d >= state.runs.length} onClick={() => move(i, i + d, r.id)} className="inline-flex size-7 items-center justify-center rounded border border-border disabled:opacity-40"><Icon size={14} aria-hidden /></button>
+              ))}
               {isMatch ? <span className="rounded-full border border-border px-2 py-0.5">Match Run</span> : (
                 <span data-run-mode={r.selected ? 'now' : 'deferred'} className={`font-semibold ${r.selected ? 'text-db-red-fg' : 'text-text-secondary'}`}>{r.selected ? 'Runs now' : 'Waits'}</span>
               )}

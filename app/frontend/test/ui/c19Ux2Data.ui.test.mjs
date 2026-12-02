@@ -141,6 +141,7 @@ test('T-606-13: a locked row reads "No access · Request" with the reason as too
   try {
     const step = stepOf(page);
     await step.getByRole('table').waitFor({ timeout: 15000 });
+    await step.getByRole('button', { name: /^Show 1 catalog you cannot read$/ }).click();
     const status = step.locator('tr[data-grid-row="locked"] [data-grid-status]');
     assert.equal((await status.innerText()).trim(), 'No access · Request');
     assert.match(await status.getAttribute('title'), /USE CATALOG/);
@@ -150,5 +151,47 @@ test('T-606-13: a locked row reads "No access · Request" with the reason as too
     assert.deepEqual(small, []);
     const chevrons = await step.locator('button[aria-expanded]').count();
     assert.ok(chevrons > 0);
+  } finally { await ui.close(); }
+});
+
+// c24 wizA: findings 4 and 5. The mixed world keeps locked catalogs first in the listing so any re-sort shows.
+const mixed = (app) => {
+  const names = [['zeta_locked', false], ['beta', true], ['eta_locked', false], ['alpha', true], ['theta_locked', false], ['gamma', true]];
+  app.get('/api/catalogs', (_req, res) => res.json({ catalogs: names.map(([name, ok]) => ({ name, readable: ok, inspire_readable: ok })), truncated: false }));
+  app.get('/api/catalogs/:catalog/schemas', (req, res) => res.json({ schemas: ['s1', 's2'].map((n) => ({ name: n, full_name: `${req.params.catalog}.${n}`, readable: true, inspire_readable: true })) }));
+  app.get('/api/tables/:catalog/:schema', (req, res) => res.json({ tables: [{ name: 'orders', full_name: `${req.params.catalog}.${req.params.schema}.orders`, readable: true }], count: 1, metric_views: [] }));
+  app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [] }));
+};
+const rowNames = (step) => step.locator('[data-grid-row]').evaluateAll((els) => els.map((e) => e.getAttribute('data-grid-row')));
+
+test('T-UX-W4: the catalog order is the same before and after a schema is ticked', async () => {
+  const ui = await openUi('wizStep', {}, '&step=data', { mount: mixed, ...init({ dataChoice: 'choose' }, {}) });
+  const { page } = ui;
+  try {
+    const step = stepOf(page);
+    await step.locator('tr[data-grid-row="beta"]').waitFor({ timeout: 15000 });
+    const before = (await rowNames(step)).filter((n) => !n.includes('.'));
+    await step.getByRole('button', { name: 'Expand beta' }).click();
+    await step.getByRole('checkbox', { name: 'beta.s1' }).check();
+    await until(async () => (await draftOf(page)).chosen?.includes('beta.s1'), 'the schema is ticked');
+    const after = (await rowNames(step)).filter((n) => !n.includes('.'));
+    assert.deepEqual(after.filter((n) => before.includes(n)), before, 'the catalogs keep their order');
+    assert.deepEqual(before.slice(0, 3), ['beta', 'alpha', 'gamma'], 'accessible catalogs come first');
+  } finally { await ui.close(); }
+});
+
+test('T-UX-W5: catalogs the person cannot read sit behind one "Show N catalogs you cannot read" row; no Request button until it is expanded', async () => {
+  const ui = await openUi('wizStep', {}, '&step=data', { mount: mixed, ...init({ dataChoice: 'choose' }, {}) });
+  const { page } = ui;
+  try {
+    const step = stepOf(page);
+    await step.locator('tr[data-grid-row="beta"]').waitFor({ timeout: 15000 });
+    const more = step.getByRole('button', { name: /^Show 3 catalogs you cannot read$/ });
+    assert.equal(await more.count(), 1, 'exactly one collapse row');
+    assert.equal(await step.getByRole('button', { name: 'Request Access' }).count(), 0, 'no Request buttons while collapsed');
+    assert.equal(await step.locator('tr[data-grid-row="zeta_locked"]').count(), 0);
+    await more.click();
+    assert.equal(await step.getByRole('button', { name: 'Request Access' }).count(), 3, 'the existing per-row list appears');
+    assert.deepEqual((await rowNames(step)).slice(0, 3), ['beta', 'alpha', 'gamma'], 'accessible rows stay first');
   } finally { await ui.close(); }
 });
