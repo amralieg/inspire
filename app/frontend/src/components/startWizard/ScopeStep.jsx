@@ -9,6 +9,7 @@ import OptionCards from '../OptionCards';
 import DevWarnings from './DevWarnings';
 import { PlainMessage } from '../TechnicalDetails';
 
+const COUNTS = new WeakMap();
 export default function ScopeStep({ draft, setDraft, settings, apiFetch, onReady, embedded = false }) {
   const [catalogs, setCatalogs] = useState(null);
   const [error, setError] = useState('');
@@ -20,7 +21,11 @@ export default function ScopeStep({ draft, setDraft, settings, apiFetch, onReady
 
   useEffect(() => {
     let cancelled = false;
-    apiFetch(`/api/inspire/scope/counts?warehouse_id=${encodeURIComponent(warehouseId)}`)
+    // REQ-644: one count read per wizard (per apiFetch), kept across Back and Next.
+    const mine = COUNTS.get(apiFetch) || COUNTS.set(apiFetch, new Map()).get(apiFetch);
+    const key = `${warehouseId}|${attempt}`;
+    if (!mine.has(key)) mine.set(key, apiFetch(`/api/inspire/scope/counts?warehouse_id=${encodeURIComponent(warehouseId)}`).catch((e) => { mine.delete(key); throw e; }));
+    mine.get(key)
       .then((data) => { if (!cancelled) setCatalogs(data.catalogs || []); })
       .catch((err) => { if (!cancelled) { setCatalogs([]); setError(err.message || 'The counts could not be read.'); } });
     return () => { cancelled = true; };

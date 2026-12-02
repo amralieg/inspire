@@ -545,8 +545,10 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
     }));
   }, [scope, electionTouched, chosenScope]);
 
+  const skipCatalogRead = Boolean(wiz) && !(wiz.findPath && !Array.isArray(wiz.chosen));
   // Load catalogs — host required; browser PAT optional when server has SP OAuth / DATABRICKS_TOKEN.
   useEffect(() => {
+    if (skipCatalogRead) return undefined; // REQ-644: the wizard's CatalogGrid already reads the list; only the find path (no grid) reads it here
     if (!canUseUcApi) {
       setCatalogs([]);
       setCatalogsCut(false);
@@ -599,7 +601,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
     };
     load();
     return () => { cancelled = true; };
-  }, [canUseUcApi, apiFetch, warehouseId, showEverything]);
+  }, [canUseUcApi, apiFetch, warehouseId, showEverything, skipCatalogRead]);
 
   // REQ-420: a saved draft or profile that holds a catalog the App can no longer read loses it, with one line saying so. Only a list read
   // from the App's own grants decides this; a failed or cut list never drops anything.
