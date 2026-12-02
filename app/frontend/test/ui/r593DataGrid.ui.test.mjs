@@ -271,3 +271,35 @@ test('C19-OAUTH: a Request Access refused for a missing OAuth scope shows one pl
     assert.match(await details.evaluate((d) => d.textContent), /does not have required scopes/, 'the raw scope text is inside Technical details');
   } finally { await ui.close(); }
 });
+
+// REQ-646 (c27 sw1a): one Unity Catalog icon set. The Data grid and the Classify lists draw catalog, schema and table with the same shared
+// icon ([data-uc-icon=<level>], same SVG on both screens); the three differ, and a catalog is never drawn as a database cylinder.
+test('REQ-646: the Data grid and Classify show the same catalog, schema and table icons, and a catalog is not a database (fails on f5a780647)', async () => {
+  const svgOf = (loc) => loc.evaluate((el) => el.innerHTML.replace(/\s+/g, ' ').trim());
+  const grid = await openUi('wizStep', {}, '&step=data', { mount: world(), ...withDraft({ dataChoice: 'choose' }) });
+  const seen = {};
+  try {
+    const step = grid.page.locator('[data-wiz-step="data"]');
+    await step.getByRole('table').waitFor({ timeout: 15000 });
+    await step.getByRole('button', { name: /Expand alpha/i }).first().click();
+    await step.getByRole('button', { name: /Expand alpha.sales/i }).click();
+    await step.getByText('orders', { exact: true }).waitFor({ timeout: 15000 });
+    for (const [level, fqn] of [['catalog', 'alpha'], ['schema', 'alpha.sales'], ['table', 'alpha.sales.orders']]) {
+      seen[level] = await svgOf(step.locator(`[data-grid-row="${fqn}"] [data-uc-icon="${level}"]`));
+    }
+  } finally { await grid.close(); }
+  assert.equal(new Set(Object.values(seen)).size, 3, 'catalog, schema and table icons differ');
+  assert.doesNotMatch(seen.catalog, /<ellipse/, 'a catalog is not drawn as a database cylinder');
+  const tree = { partial: false, catalogs: [{ level: 'catalog', name: 'main', fqn: 'main', env: 'prod', kind: 'business', in: true, reason: 'Production business catalog', tables: 1, children: [
+    { level: 'schema', name: 'sales', fqn: 'main.sales', kind: 'business', in: true, reason: 'Business schema', tables: 1, children: [
+      { level: 'table', name: 'orders', fqn: 'main.sales.orders', in: true, reason: 'Business table', tables: 1 }] }] }] };
+  const cls = await openUi('wizStep', {}, '&step=tree', { mount: (app) => app.post('/api/inspire/scope/classify', (_req, res) => res.json(tree)) });
+  try {
+    const step = cls.page.locator('[data-wiz-step="tree"]');
+    await step.locator('[data-tree-totals]').waitFor({ timeout: 15000 });
+    await step.locator('[data-tree-expand="main.sales"]').first().click({ timeout: 15000 });
+    for (const [level, fqn] of [['catalog', 'main'], ['schema', 'main.sales'], ['table', 'main.sales.orders']]) {
+      assert.equal(await svgOf(step.locator(`[data-tree-item="${fqn}"] [data-uc-icon="${level}"]`).first()), seen[level], `Classify draws the ${level} with the Data grid icon`);
+    }
+  } finally { await cls.close(); }
+});
