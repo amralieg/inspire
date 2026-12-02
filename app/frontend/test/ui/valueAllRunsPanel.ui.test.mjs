@@ -85,12 +85,12 @@ const mixedWith = (extra) => ({ totals: [{ currency: 'AED', amount: 1e6, calcula
 const fxLine = (extra) => bundle.renderToStaticMarkup(bundle.createElement(bundle.RunValueLine, { value: mixedWith(extra) }));
 test('REQ-103: online, the total uses the run value rates and says "at today\'s rates"', () => {
   const out = fxLine({ rates: { USD: 4 }, rates_source: 'today' });
-  assert.match(out, /4M|4,000,000/);
+  assert.match(out, /5M|5,000,000/); // 1M AED + 1M USD x 4: REQ-103 sums every code into the chosen currency
   assert.match(out, /at today(&#x27;|')s rates/);
 });
 test('REQ-103: the rates the user typed read "at your rates"', () => {
   const out = fxLine({ rates: { USD: 5 }, rates_source: 'typed' });
-  assert.match(out, /5M|5,000,000/);
+  assert.match(out, /6M|6,000,000/); // 1M AED + 1M USD x 5
   assert.match(out, /at your rates/);
 });
 test('REQ-103: offline (saved averages) reads "at saved average rates"', () => {
