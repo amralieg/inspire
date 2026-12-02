@@ -102,6 +102,8 @@ def test_a_each_use_case_is_emitted_before_the_stream_ends(agent_ns):
     assert ids == [f"AI-01-U{i:02d}" for i in range(1, 6)], ids
     assert names == [f"Forecast Weekly Demand {i}" for i in range(1, 6)], "the card shows the parsed (title-cased) name"
     assert all(c["result_json"]["use_cases"][0]["stream_id"] == c["result_json"]["use_cases"][0]["use_case_id"] for c in obj.cards)
+    # T-591-ID-01: the streamed row carries `id`, the same value the final list ("final_use_cases") uses: stream_id
+    assert [c["result_json"]["use_cases"][0].get("id") for c in obj.cards] == ids
     assert emitted == set(ids)
     assert obj.ai_agent.worker_calls == [], "a complete stream needs no standard call"
 
