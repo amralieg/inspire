@@ -35,14 +35,14 @@ test('a launch row stores the run, the session it opened and the person, lowerca
   assert.equal(params(L.launchInsertStatement(TABLE, { runId: 1, jobId: 1, openedSession: false })).opened_session[0], 'false');
 });
 
-test('launcher lookups take only well-formed ids, and a session counts only for the launch that opened it', () => {
+test('launcher lookups take only well-formed ids, and a session names the launch that opened it, else its earliest launch', () => {
   assert.equal(L.runLauncherStatement(TABLE, 'abc'), null);
   assert.equal(L.runLauncherStatement(TABLE, '1; DROP TABLE x'), null);
   assert.deepEqual(params(L.runLauncherStatement(TABLE, '77')), { run_id: ['77', 'BIGINT'] });
   assert.equal(L.sessionLauncherStatement(TABLE, 'main.inspire', 'x'), null);
   assert.equal(L.sessionLauncherStatement(TABLE, 'not-a-db', '5'), null);
   const st = L.sessionLauncherStatement(TABLE, 'Main.Inspire', '5001');
-  assert.match(st.sql, /AND opened_session ORDER BY launched_at LIMIT 1$/);
+  assert.match(st.sql, /ORDER BY opened_session DESC, launched_at LIMIT 1$/);
   assert.equal(params(st).inspire_database[0], 'main.inspire');
   assert.equal(L.sessionKnownStatements(TABLE, 'bad', '1'), null);
   assert.match(L.sessionKnownStatements(TABLE, 'main.inspire', '5001').session.sql, /FROM `main`\.`inspire`\.`__inspire_session` WHERE session_id = :session_id/);

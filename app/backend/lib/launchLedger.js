@@ -74,7 +74,7 @@ function sessionLauncherStatement(table, inspireDatabase, sessionId) {
   if (!isInt64Id(sessionId) || !splitInspireDatabase(inspireDatabase)) return null;
   return {
     sql: `SELECT launched_by FROM ${table} WHERE inspire_database = :inspire_database AND session_id = :session_id `
-      + 'AND opened_session ORDER BY launched_at LIMIT 1',
+      + 'ORDER BY opened_session DESC, launched_at LIMIT 1',
     parameters: [
       { name: 'inspire_database', value: String(inspireDatabase).trim().toLowerCase(), type: 'STRING' },
       { name: 'session_id', value: String(sessionId), type: 'STRING' },
@@ -82,13 +82,13 @@ function sessionLauncherStatement(table, inspireDatabase, sessionId) {
   };
 }
 
-// The launchers of many sessions in one read (the first row of each session wins, as in sessionLauncherStatement).
+// The launchers of many sessions in one read (the first row of each session wins, as in sessionLauncherStatement: the launch that opened it, else the earliest).
 function sessionLaunchersStatement(table, inspireDatabase, sessionIds) {
   const ids = sessionIds.filter(isInt64Id);
   if (!ids.length || !splitInspireDatabase(inspireDatabase)) return null;
   return {
     sql: `SELECT CAST(session_id AS STRING) AS session_id, launched_by FROM ${table} WHERE inspire_database = :inspire_database AND session_id IN (${ids.map((_, i) => `:s${i}`).join(', ')}) `
-      + 'AND opened_session ORDER BY launched_at',
+      + 'ORDER BY opened_session DESC, launched_at',
     parameters: [{ name: 'inspire_database', value: String(inspireDatabase).trim().toLowerCase(), type: 'STRING' }, ...ids.map((id, i) => ({ name: `s${i}`, value: String(id), type: 'STRING' }))],
   };
 }
