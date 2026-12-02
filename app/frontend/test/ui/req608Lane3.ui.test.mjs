@@ -41,12 +41,12 @@ test('RunsPlanStep: proposal#8 text mode, proposal#9 one reorder control, propos
     assert.match((await rows.first().locator('[data-run-handle]').getAttribute('aria-keyshortcuts')) || '', /Alt\+ArrowUp/, 'proposal#9');
     assert.equal(await step.getByRole('button', { name: /^(move )?(up|down)$/i }).count(), 0);
     // proposal#11, docs#14: the merge link sits inside the info block of the run it merges
-    const offer = rows.nth(1).locator('[data-run-info] [data-merge-offer]');
+    const offer = rows.nth(5).locator('[data-run-info] [data-merge-offer]'); // REQ-648: Facilities (weakest fit) is the last run
     assert.equal(await offer.count(), 1, 'docs#14: merge inside the run row info');
     assert.ok((await offer.boundingBox()).height < 32, 'proposal#11: one line, not a block');
-    // proposal#12 (ALREADY): Domains order kept; proposal#13 (ALREADY): the count lives in the shell footer, not in the step
-    assert.match(await rows.nth(0).innerText(), /1\.\s*Finance/);
-    assert.match(await rows.nth(2).innerText(), /3\.\s*Orders/);
+    // proposal#12 superseded by REQ-648: runs rank by business fit (Orders first, Finance third); proposal#13 (ALREADY): the count lives in the shell footer, not in the step
+    assert.match(await rows.nth(0).innerText(), /1\.\s*Orders/);
+    assert.match(await rows.nth(2).innerText(), /3\.\s*Finance/);
     assert.ok(!/\d+ runs? now/i.test(await step.innerText()), 'proposal#13: no count line in the step');
     // docs#15: heading matches the stepper
     assert.equal(await step.getByRole('heading', { name: 'Runs to start' }).count(), 1, 'docs#15');

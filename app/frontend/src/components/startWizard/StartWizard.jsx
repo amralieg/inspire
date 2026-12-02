@@ -241,8 +241,8 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
     switch (step.id) {
       case 'start': return Boolean(draft.path) && named;
       case 'data': return ready.data === true;
-      case 'tree': case 'links': return ready[step.id] !== false; // loading or an error leaves the step's onReady false
-      case 'domains': return ready.domainsSettled !== false; // loading or an error; invalid names do not block Next
+      case 'tree': case 'links': return ready[step.id] === true; // loading or an error leaves the step's onReady false
+      case 'domains': return ready.domainsSettled === true; // loading or an error; invalid names do not block Next
       case 'usecases': return ready.usecases === true;
       default: return false;
     }

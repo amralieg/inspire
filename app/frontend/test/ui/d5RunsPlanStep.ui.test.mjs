@@ -13,7 +13,8 @@ const out = (page, name) => page.locator(`output[aria-label="${name}"]`).innerTe
 const counts = async (step) => { const modes = await step.locator('[data-run-mode]').allInnerTexts(); const now = modes.filter((m) => m.trim() === 'Run Now').length; return `${now} Run Now, ${modes.length - now} Deferred`; }; // the footer text is drawn by the wizard shell (REQ-606 I6)
 const DISCOVER = { path: 'discover', domains: DOMAINS, hubs: HUBS };
 
-test('T-587-UI-07: runs show in Domains order (REQ-606 finding 12), top 2 by signal ticked, hubs as "+ N shared hubs", footer counts, drag and tick work', async () => {
+// REQ-648 supersedes the REQ-606 finding 12 order and the top-2 preselect: runs rank by business fit (signal), best first, and all are ticked.
+test('T-587-UI-07: runs rank by business fit (REQ-648), all ticked, hubs as "+ N shared hubs", footer counts, drag and tick work', async () => {
   const ui = await open(DISCOVER);
   const { page } = ui;
   try {
@@ -21,37 +22,58 @@ test('T-587-UI-07: runs show in Domains order (REQ-606 finding 12), top 2 by sig
     await step.waitFor({ timeout: 15000 });
     const rows = step.locator('[data-run-row]');
     assert.equal(await rows.count(), 6);
-    const first = await rows.nth(2).innerText();
-    assert.match(first, /3\.\s*Orders/);
+    const first = await rows.nth(0).innerText();
+    assert.match(first, /1\.\s*Orders/, 'the best business fit is first');
     assert.match(first, /24 core tables/);
     assert.match(first, /\+ 4 shared hubs/);
     assert.match(first, /late deliveries, returns/);
-    assert.match(await rows.nth(3).innerText(), /Customers \/ Customer Service/);
+    assert.match(await rows.nth(1).innerText(), /2\.\s*Customers \/ Customer Service/);
+    assert.match(await rows.nth(2).innerText(), /3\.\s*Finance/);
+    assert.match(await rows.nth(5).innerText(), /6\.\s*Facilities/, 'the weakest fit is last');
     const ticks = () => rows.evaluateAll((els) => els.map((el) => el.querySelector('input[type="checkbox"]').checked));
-    assert.deepEqual(await ticks(), [false, false, true, true, false, false], 'only the top 2 by signal are preselected');
-    assert.equal(await counts(step), '2 Run Now, 4 Deferred');
+    assert.deepEqual(await ticks(), [true, true, true, true, true, true], 'REQ-648: all runs are selected by default');
+    assert.equal(await counts(step), '6 Run Now, 0 Deferred');
     await until(async () => (await out(page, 'Step ready')) === 'yes', 'ready with a selection');
 
-    // drag run 3 (Orders) above run 1
+    // drag run 3 (Finance) above run 1
     await rows.nth(2).locator('[data-run-handle]').dragTo(rows.nth(0));
-    await until(async () => /1\.\s*Orders/.test(await rows.nth(0).innerText()), 'Orders is run 1 after the drag');
-    assert.match(await rows.nth(1).innerText(), /2\.\s*Finance/);
-    assert.deepEqual(await ticks(), [true, false, false, true, false, false], 'a run keeps its tick when it moves');
-    assert.ok((await counts(step)) === '2 Run Now, 4 Deferred');
-
+    await until(async () => /1\.\s*Finance/.test(await rows.nth(0).innerText()), 'Finance is run 1 after the drag');
+    assert.match(await rows.nth(1).innerText(), /2\.\s*Orders/);
     await rows.nth(0).locator('input[type="checkbox"]').uncheck();
-    assert.ok((await counts(step)) === '1 Run Now, 5 Deferred');
-    await rows.nth(5).locator('input[type="checkbox"]').check();
-    await rows.nth(0).locator('input[type="checkbox"]').check();
-    assert.ok((await counts(step)) === '3 Run Now, 3 Deferred');
+    assert.deepEqual(await ticks(), [false, true, true, true, true, true], 'a run keeps its own tick');
+    assert.ok((await counts(step)) === '5 Run Now, 1 Deferred');
 
     const draft = JSON.parse(await out(page, 'Wizard draft'));
     assert.equal(draft.runPlan.runs.length, 6);
     assert.equal(draft.runPlan.runs[0].plan.plan_version, 1);
-    assert.equal(draft.runPlan.runs[0].plan.domain, 'Orders');
+    assert.equal(draft.runPlan.runs[0].plan.domain, 'Finance');
     assert.deepEqual(draft.runPlan.runs.map((r) => r.plan.order), [1, 2, 3, 4, 5, 6]);
-    assert.deepEqual(draft.runPlan.runs.map((r) => r.selected), [true, false, false, true, false, true]);
+    assert.deepEqual(draft.runPlan.runs.map((r) => r.selected), [false, true, true, true, true, true]);
     assert.ok(!/cross/i.test(await step.innerText()), 'no cross-domain run row');
+    assert.deepEqual(errors(ui), []);
+  } finally { await ui.close(); }
+});
+
+// REQ-648: Review & start has Select all and Deselect all; with nothing selected the step is not ready and says to pick at least one.
+test('T-648-01: Select all and Deselect all switch every run; at least one run is required', async () => {
+  const ui = await open(DISCOVER);
+  const { page } = ui;
+  try {
+    const step = page.locator('[data-wiz-step="runsPlan"]');
+    await step.locator('[data-run-row]').first().waitFor({ timeout: 15000 });
+    const rows = step.locator('[data-run-row]');
+    const ticks = () => rows.evaluateAll((els) => els.map((el) => el.querySelector('input[type="checkbox"]').checked));
+    await step.getByRole('button', { name: 'Deselect all', exact: true }).click();
+    await until(async () => (await ticks()).every((t) => !t), 'every run unticked');
+    assert.equal(await counts(step), '0 Run Now, 6 Deferred');
+    await until(async () => (await out(page, 'Step ready')) === 'no', 'not ready with no run selected');
+    assert.match(await step.locator('[data-runs-blocked]').innerText(), /at least one run/i);
+    await step.getByRole('button', { name: 'Select all', exact: true }).click();
+    await until(async () => (await ticks()).every(Boolean), 'every run ticked');
+    await until(async () => (await out(page, 'Step ready')) === 'yes', 'ready again');
+    assert.equal(await step.locator('[data-runs-blocked]').count(), 0);
+    const draft = JSON.parse(await out(page, 'Wizard draft'));
+    assert.ok(draft.runPlan.runs.every((r) => r.selected), 'the draft the Start button reads holds all runs');
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });
@@ -96,12 +118,12 @@ test('T-587-UI-11: Match lists each run with its use cases, "No supporting data"
   } finally { await ui.close(); }
 });
 
-// T-593-P4-01 (REQ-593 P4, REQ-587a W7 "Top 2 by value"): for any plan size the 2 highest-signal runs read Run Now wherever they sit, the rest Deferred, and the count is 2.
+// T-593-P4-01, superseded by REQ-648: for any plan size the runs are listed best business fit first and every run is ticked Run Now.
 const many = (n) => Array.from({ length: n }, (_, i) => ({ name: `Area ${String(i + 1).padStart(2, '0')}`, tables: [`main.a${i}.t01`, `main.a${i}.t02`, `main.a${i}.t03`, `main.a${i}.t04`, `main.a${i}.t05`, `main.a${i}.t06`, `main.a${i}.t07`, `main.a${i}.t08`, `main.a${i}.t09`], signal: ((i * 7) % 29) + 1, signalText: '' })); // distinct signals
 for (const n of [4, 11, 28]) {
-  test(`T-593-P4-01: a ${n}-run plan marks exactly the 2 highest-signal runs Run Now and the rest Deferred`, async () => {
+  test(`T-593-P4-01: a ${n}-run plan lists runs by business fit, best first, all Run Now (REQ-648)`, async () => {
     const domains = many(n);
-    const top = new Set([...domains].sort((a, b) => b.signal - a.signal).slice(0, 2).map((d) => d.name));
+    const ranked = [...domains].sort((a, b) => b.signal - a.signal).map((d) => d.name);
     const ui = await open({ path: 'discover', domains, hubs: [] });
     try {
       const step = ui.page.locator('[data-wiz-step="runsPlan"]');
@@ -109,12 +131,9 @@ for (const n of [4, 11, 28]) {
       const rows = step.locator('[data-run-row]');
       assert.equal(await rows.count(), n);
       const got = await rows.evaluateAll((els) => els.map((el) => ({ name: el.querySelector('b').textContent.replace(/^\d+\.\s*/, ''), mode: el.querySelector('[data-run-mode]').textContent.trim(), ticked: el.querySelector('input[type="checkbox"]').checked })));
-      assert.deepEqual(got.map((r) => r.name), domains.map((d) => d.name), 'the list keeps the Domains order');
-      assert.deepEqual(got.map((r) => r.mode), got.map((r) => (top.has(r.name) ? 'Run Now' : 'Deferred')));
-      assert.deepEqual(got.map((r) => r.ticked), got.map((r) => r.mode === 'Run Now'), 'marks and ticks agree');
-      assert.equal(await counts(step), `2 Run Now, ${n - 2} Deferred`);
-      const draft = JSON.parse(await out(ui.page, 'Wizard draft'));
-      assert.deepEqual(draft.runPlan.runs.filter((r) => r.selected).map((r) => r.domain).sort(), [...top].sort(), 'the draft that the Start button counts holds the same 2 runs');
+      assert.deepEqual(got.map((r) => r.name), ranked, 'the list is ranked by business fit');
+      assert.ok(got.every((r) => r.mode === 'Run Now' && r.ticked), 'all ticked by default');
+      assert.equal(await counts(step), `${n} Run Now, 0 Deferred`);
     } finally { await ui.close(); }
   });
 }
