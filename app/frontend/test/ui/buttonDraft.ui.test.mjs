@@ -21,6 +21,10 @@ test('a button that changes the spec saves the draft: removing a filter left on 
   try {
     await goToStep(page, 'Data');
     // REQ-670: no Filter rows by column control; the draft carries the filters (an older draft or the run scope).
+    // a real choice on an earlier step marks the wizard touched, so the step change saves the draft
+    await goToStep(page, 'Where it lives');
+    await page.locator('button', { hasText: 'One App per use case' }).first().click(); // a real choice marks the wizard touched; the step change saves the draft
+    await goToStep(page, 'Data');
     await page.waitForFunction((prefix) => Object.keys(localStorage).some((k) => k.startsWith(prefix)), WIZARD_DRAFT_PREFIX);
     await page.evaluate((prefix) => {
       const key = Object.keys(localStorage).find((k) => k.startsWith(prefix));

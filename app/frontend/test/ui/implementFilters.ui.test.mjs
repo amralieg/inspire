@@ -25,7 +25,14 @@ const block = (page, table) => page.locator(`[data-source-table="${table}"]`);
 // REQ-670 (Amr, 2 Dec: "I did not ask for filter rows by column when I implement use cases"): the wizard has no row-filter control, so these
 // tests seed the row filter into the saved draft (a filter from an older draft or the run scope) and check the code path behind it stays right.
 const GOLD = [{ table: 'main.s.orders', column: 'status', op: 'in', values: ['gold'] }];
+// A saved draft needs a real edit first (the wizard saves only after a touch), then a step change writes it.
+const saveDraft = async (page) => {
+  await goToStep(page, 'Where it lives');
+  await page.locator('button', { hasText: 'One App per use case' }).first().click(); // a real choice marks the wizard touched; the step change saves the draft
+  await goToStep(page, 'Data');
+};
 async function seedFilters(page, filters) {
+  await saveDraft(page);
   await page.waitForFunction((prefix) => Object.keys(localStorage).some((k) => k.startsWith(prefix)), WIZARD_DRAFT_PREFIX);
   await page.evaluate(([prefix, list]) => {
     const key = Object.keys(localStorage).find((k) => k.startsWith(prefix));
@@ -151,6 +158,7 @@ test('a restored draft that opens First run on a narrowed scope counts that scop
   try {
     await goToStep(page, 'Data');
     await seedFilters(page, GOLD);
+    await saveDraft(page); // a reloaded page saves only after a touch again
     await goToStep(page, 'First run');
     await page.locator('[data-first-run-choice="all"]').waitFor();
     const counted = () => made.sqlCalls.filter((c) => String(c.sql).startsWith('SELECT COUNT(*) AS row_count')).length;
