@@ -43,6 +43,22 @@ test('1 (must-fail): a saved file with use_case_ids sets docs_generated_at on th
   } finally { await srv.close(); }
 });
 
+test('1b (must-fail, c25_export REQ-620): with all 600 use cases selected the overall catalog PDF saves (200) and one flag write marks all 600', async () => {
+  const h = harness();
+  const srv = await listen(h.made.app);
+  try {
+    const ids = Array.from({ length: 600 }, (_, i) => `P${String(Math.floor(i / 20) + 1).padStart(2, '0')}-U${String((i % 20) + 1).padStart(2, '0')}`);
+    const r = await save(srv, { name: 'Acme_catalog.pdf', use_case_ids: ids });
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    assert.equal(h.imports.length, 1, 'the file is saved');
+    const writes = flagWrites(h.made);
+    assert.equal(writes.length, 1, 'one flag write');
+    const text = bound(writes[0]);
+    for (const id of [ids[0], ids[299], ids[599]]) assert.ok(text.includes(id), `the write names ${id}`);
+    assert.equal(r.data.use_case_ids.length, 600, 'the reply echoes all 600');
+  } finally { await srv.close(); }
+});
+
 test('2 (must-keep): a save with no use_case_ids writes no flag and replies as before', async () => {
   const h = harness();
   const srv = await listen(h.made.app);
