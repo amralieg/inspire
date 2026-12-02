@@ -34,6 +34,7 @@ async function openLaunch(installerDataCatalogs, init) {
   await page.evaluate(() => { window.location.hash = '#/launch'; }); // REQ-577: Start has one Start New Discovery button; the full form stays at #/launch
   await page.waitForFunction(() => window.location.hash === '#/launch', null, { timeout: 20000 });
   await page.locator('h1').first().waitFor();
+  await page.waitForFunction(() => window.history.state?.inspirePage === true, null, { timeout: 20000 }); // the App stamps the typed #/launch entry once its page swap ends; a Back before that races the swap on a loaded host
   await idle(page);
   return ui;
 }
