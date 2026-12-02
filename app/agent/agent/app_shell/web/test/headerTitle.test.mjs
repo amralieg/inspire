@@ -87,22 +87,21 @@ test('the longest title the App accepts (80 characters) stays on one line, ends 
   }
 });
 
-// RC11K-Db2a3-07: the App brand name (a short title, not a long use case title) must not be cut while the top bar has room for it.
-for (const width of [1280, 1440]) {
-  test(`at ${width}px in Genie mode, the App brand name is not cut by the top bar`, async () => {
-    const { page, context } = await openApp(browser, served.base, appInfo({ title: 'Databricks Inspire Use Cases' }, 1, { title: TITLE }), { width, height: 800, genie: 'open' });
-    try {
-      await page.locator('[data-mode="genie"]').click();
-      await page.locator('[data-genie-full]').waitFor({ timeout: 20000 });
-      await resizeTo(page, width, 800);
-      const m = await page.evaluate(() => {
-        const brand = document.querySelector('.top .mark-t b');
-        return { truncated: brand.scrollWidth > brand.clientWidth, text: brand.innerText };
-      });
-      assert.equal(m.text, 'Databricks Inspire Use Cases');
-      assert.ok(!m.truncated, `the brand name is cut to fit the top bar at ${width}px`);
-    } finally {
-      await context.close();
-    }
-  });
-}
+// RC11K-Db2a3-07 part 2 (live screenshots rc11d/Db2a3_w1_1/uc02_home.png, rc11k/K14/genie_a0.png at 1440x900): the walk's real names were cut in the
+// top bar: the App brand ("...Use Cases ..."), the use case in the switcher ("Detect Unusual Transaction Patte...") and the signed-in name ("inspire_test_nona...").
+// The bar's content column is capped at 1320px (.top padding) and the name is capped at 140px (.av-n), so a normal-length set of names does not fit at 1440.
+test('at 1440px in Genie mode, a 57-character App name, a 35-character use case title and a 21-character user name are all shown in full', async () => {
+  const info = appInfo({ title: 'Walk rc11d E brand A B - Databricks Inspire Use Cases Hub' }, 1, { title: 'Detect Unusual Transaction Patterns' });
+  info.user = { name: 'inspire_test_nonadmin', email: 'inspire_test_nonadmin@example.com' };
+  const { page, context } = await openApp(browser, served.base, info, { width: 1440, height: 900, genie: 'open' });
+  try {
+    await page.locator('[data-mode="genie"]').click();
+    await page.locator('[data-genie-full]').waitFor({ timeout: 20000 });
+    await resizeTo(page, 1440, 900);
+    const cut = await page.evaluate(() => ['.top .mark-t b', '[data-switcher] .switch-t b', '.top .av-n']
+      .map((sel) => { const e = document.querySelector(sel); return { sel, text: e.innerText, cut: e.scrollWidth > e.clientWidth }; }).filter((x) => x.cut));
+    assert.deepEqual(cut, [], `these top bar names are cut with an ellipsis at 1440px: ${JSON.stringify(cut)}`);
+  } finally {
+    await context.close();
+  }
+});
