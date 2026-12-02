@@ -62,9 +62,21 @@ test('runs#14 C3 and runs#16 E4: a failed run has one Run again (the header) and
     await ui.page.locator('[data-testid="monitor-failure-choices"]').waitFor({ timeout: 15000 });
     assert.equal(await ui.page.getByRole('button', { name: 'Run again' }).count(), 1, 'one Run again');
     assert.equal(await hero(ui.page).getByRole('button', { name: 'Run again' }).count(), 1, 'it is the header button');
-    const tops = await ui.page.locator('[data-testid="monitor-failure-choices"] li').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
-    assert.ok(tops.length >= 2 && new Set(tops).size === 1, `choices share one row: ${tops}`);
+    // runs#21 moved "Open the run in Databricks" to the header, so a readable failed run lists one choice (Copy).
+    assert.equal(await ui.page.locator('[data-testid="monitor-failure-choices"] li').count(), 1, 'Copy is the only choice here');
   } finally { await ui.close(); }
+  // the row check needs two choices: a run Inspire cannot read adds Check again.
+  const mount = (app) => {
+    app.get('/api/inspire/session', (_req, res) => res.status(404).json({ error: 'not found' }));
+    app.get('/api/inspire/steps', (_req, res) => res.json({ steps: [] }));
+    app.get('/api/run/777', (_req, res) => res.status(403).json({ error: 'no access' }));
+  };
+  const ui2 = await openUi('monitor', {}, '', { mount });
+  try {
+    await ui2.page.locator('[data-testid="monitor-failure-choices"]').waitFor({ timeout: 15000 });
+    const tops = await ui2.page.locator('[data-testid="monitor-failure-choices"] li').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+    assert.ok(tops.length >= 2 && new Set(tops).size === 1, `choices share one row: ${tops}`);
+  } finally { await ui2.close(); }
 });
 
 // REQ-608 S7 chunk 4: runs#32 (Cancel is destructive), value#14 (tiles say how many are still being checked), docs#6 (step heading is the question).
