@@ -21,7 +21,7 @@ const VIEWER = { 'x-forwarded-access-token': 'viewer-token', 'x-forwarded-email'
 
 async function startInspire(python, warehouseUrl) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hosted-csp-'));
-  const { page, files } = shellFolder(ROOT, { title: 'Hosted CSP test' });
+  const { page, files } = shellFolder(ROOT, { title: 'Hosted CSP test', settings: { sources: ['main.sales.orders'] } });
   const hosted = H.createHostedRun({
     files: () => workspaceOf(files),
     tmpRoot: tmp,
