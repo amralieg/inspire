@@ -99,7 +99,7 @@ def texts_of(release):
         yield name, (release / name).read_text(encoding="utf-8")
     with zipfile.ZipFile(release / "inspire-app.zip") as archive:
         for info in archive.infolist():
-            if info.is_dir():
+            if info.is_dir() or info.filename.endswith("THIRD_PARTY_NOTICES.txt"):  # license authors' emails (owner decision 2 Dec)
                 continue
             data = archive.read(info)
             if b"\0" in data[:8192]:

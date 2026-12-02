@@ -215,6 +215,10 @@ def test_the_leak_scan_passes_a_clean_release_and_honours_the_reviewed_lists(rel
     release_tool.settings["reviewed_long_numbers"] = {"5550123456789012": "a reviewed test id"}
     release = release_tool.load("rc_release")
     assert release.leak_scan(_release(release_tool.root / "work" / "b" / "release", "secret-host.example 5550123456789012"), "notes") == []
+    notices = _release(release_tool.root / "work" / "n" / "release", "nothing to see")  # Amr 2 Dec: the scan skips the license notices
+    with zipfile.ZipFile(notices / "inspire-app.zip", "a") as archive:
+        archive.writestr("frontend/dist/THIRD_PARTY_NOTICES.txt", "Copyright (c) 2015 A Author <a@secret-host.io>")
+    assert release.leak_scan(notices, "notes") == []
 
 
 def _blob(data):
