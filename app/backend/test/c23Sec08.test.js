@@ -28,7 +28,7 @@ async function serve(sources) {
   const { files } = shellFolder(ROOT, { settings: { sources } });
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'c23-sec08-'));
   const up = http.createServer((_req, res) => res.end('ok'));
-  await new Promise((r) => up.listen(0, HOST, r));
+  await new Promise((r) => up.listen(0, "127.0.0.1", r));
   const checks = [];
   const hosted = H.createHostedRun({
     spawn: () => fakePageChild(up.address().port), pickPython: async () => '/opt/venv/bin/python3', tmpRoot: tmp, env: { PATH: '/usr/bin' },
