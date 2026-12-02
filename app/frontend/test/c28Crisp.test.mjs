@@ -83,7 +83,9 @@ test('a3: every chart picture in the Word file has >= 200 DPI at its printed wid
 
 test('a4: the PPTX deck embeds no raster picture (everything is shapes and text, so it never blurs)', async () => {
   const zip = await JSZip.loadAsync(await buildAgentPptx(ARGS));
-  assert.deepEqual(Object.keys(zip.files).filter((f) => /^ppt\/media\/./.test(f)), []);
+  // GI-3: the go/inspire Nova mark is vector (an svg image); pptxgenjs adds a png fallback beside each svg, which is not a raster picture.
+  const media = Object.keys(zip.files).filter((f) => /^ppt\/media\/./.test(f));
+  assert.deepEqual(media.filter((f) => !/\.svg$/.test(f) && !media.some((g) => g.endsWith('.svg') && g.replace(/-\d+\.svg$/, '') === f.replace(/-\d+\.\w+$/, ''))), []);
 });
 
 // ---- (b) overlap: lay each SVG out in Chromium and compare the boxes of its text ----

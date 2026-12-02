@@ -13,7 +13,7 @@ import { rasterPage } from './pngIndexed.js';
 import { BRAND_NAME, NOVA_SVG, runUrl, useCaseUrl as caseUrl } from '../brand.js';
 import { icon } from './designs/core.js';
 import { domLayout } from './pdfLayout.js';
-import { METRIC_HEX } from '../metricStyle.js';
+import { METRIC_HEX, SAVED_INK } from '../metricStyle.js';
 
 // The agent's _PDF_CSS (6a7361a39) without the @page rules, which the page box below replaces; html is the page root .ap.
 const AGENT_PDF_CSS = `
@@ -947,7 +947,7 @@ function valuePages(out, m, b) {
     }),
   });
   const c = v.consultant;
-  if (c) blocks.push(card(`<h4 style="color:${METRIC_HEX.saved}">${esc(c.title)}</h4><p>${esc(c.line)}</p><div class="vnote">${esc(c.rate)}</div>`, F.heading * 1.16 + 6 + textH(c.line, F.small, CW) + 8 + textH(c.rate, F.small, CW) + 13, 'gap'));
+  if (c) blocks.push(card(`<h4 style="color:${SAVED_INK};border-left:4px solid ${METRIC_HEX.saved};padding-left:8px">${esc(c.title)}</h4><p>${esc(c.line)}</p><div class="vnote">${esc(c.rate)}</div>`, F.heading * 1.16 + 6 + textH(c.line, F.small, CW) + 8 + textH(c.rate, F.small, CW) + 13, 'gap'));
   if (v.top.length) { const t = tableHtml(tableOf(v.top, true)); blocks.push(card(`<h4>${esc(T('value_top'))}</h4>${t.html}`, F.heading * 1.16 + 6 + t.h + 13, 'gap')); }
   const notes = [];
   if (v.otherCurrency.length) notes.push(T('value_other_currency', { list: v.otherCurrency.join(', ') }));
