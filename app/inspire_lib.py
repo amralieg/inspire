@@ -38425,6 +38425,7 @@ class DatabricksInspire:
         assessment = uc.get('elite_assessment')
         return {
             "use_case_id": _s('No'),
+            "id": _s('stream_id') or _s('No'),
             "stream_id": _s('stream_id') or _s('No'),
             "business_domain": _s('Business Domain'),
             "subdomain": _s('Subdomain'),
