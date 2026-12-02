@@ -104,3 +104,72 @@ test('REQ-576 c: Implement, one disclaimer at the top above the first value', as
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
+
+// GR-3 (Amr: "in the use case page there is a void next to the 2 boxes on the right"): the header grid has one column per card and the figures row has no empty cell.
+const NO_VALUE = { run: { totals: [], n: 0, n_calculated: 0, n_estimated: 0, n_measured: 0, n_none: 0, n_shared: 0, excluded: [], by_verb: [] }, use_cases: {}, run_value: { totals: [] } };
+const mountEmpty = (app) => { mount(app); app.get('/api/inspire/value/totals', (req, res) => totalsQueryMissing(req, res) || res.json(NO_VALUE)); };
+const headerCards = (page) => page.evaluate(() => {
+  const grid = document.querySelector('[data-run-header-value]');
+  const g = grid.getBoundingClientRect();
+  const cards = [...grid.children].map((c) => c.getBoundingClientRect());
+  return { n: cards.length, consultant: !!grid.querySelector('[data-consultant-saved]'), gridW: g.width, widths: cards.map((c) => c.width), right: Math.max(...cards.map((c) => c.right)), gridRight: g.right };
+});
+
+test('GR-3 1: a run with no value still shows three header cards, the cost saved figure among them', async () => {
+  const ui = await openUi('results', { ...REVIEW_STATE, results: REVIEW_RESULTS }, '', { mount: mountEmpty });
+  try {
+    await ui.page.locator('[data-run-header-value]').waitFor({ timeout: 20000 });
+    const h = await headerCards(ui.page);
+    assert.equal(h.n, 3, 'value, ROI and cost saved');
+    assert.ok(h.consultant, 'the cost saved card is shown');
+  } finally { await ui.close(); }
+});
+
+test('GR-3 2: with the consultant card off, two cards each take half of the row', async () => {
+  const init = (page) => page.addInitScript(() => localStorage.setItem('inspire_value_enabled', 'false'));
+  const ui = await openUi('results', { ...REVIEW_STATE, results: REVIEW_RESULTS }, '', { mount, init });
+  try {
+    await ui.page.locator('[data-run-header-value]').waitFor({ timeout: 20000 });
+    const h = await headerCards(ui.page);
+    assert.equal(h.n, 2);
+    for (const w of h.widths) assert.ok(Math.abs(w - (h.gridW - 16) / 2) <= 2, `card width ${w} of grid ${h.gridW}`);
+  } finally { await ui.close(); }
+});
+
+test('GR-3 3: at 1280 px the figures row has no empty cell, its last box ends at the row edge', async () => {
+  const ui = await openUi('results', { ...REVIEW_STATE, results: REVIEW_RESULTS }, '', { mount });
+  try {
+    await ui.page.setViewportSize({ width: 1280, height: 900 });
+    await ui.page.locator('[aria-label="Figures of this run"] [data-stat]').first().waitFor({ timeout: 20000 });
+    const f = await ui.page.evaluate(() => {
+      const row = document.querySelector('[aria-label="Figures of this run"]');
+      const r = row.getBoundingClientRect();
+      const boxes = [...row.querySelectorAll('[data-stat]')].map((b) => b.getBoundingClientRect());
+      const lines = new Map();
+      for (const b of boxes) lines.set(Math.round(b.top), Math.max(lines.get(Math.round(b.top)) || 0, b.right));
+      return { rights: [...lines.values()], rowRight: r.right, perLine: [...new Set(boxes.map((b) => Math.round(b.top)))].map((t) => boxes.filter((b) => Math.round(b.top) === t).length) };
+    });
+    for (const right of f.rights) assert.ok(Math.abs(right - f.rowRight) <= 1, `a line ends at ${right}, the row at ${f.rowRight}`);
+    assert.equal(new Set(f.perLine.slice(0, -1)).size <= 1 && f.perLine.at(-1) === f.perLine[0], true, `boxes per line ${f.perLine}`);
+  } finally { await ui.close(); }
+});
+
+// REQ-631: Red (value), Green (Discovery cost), Blue (score), all along.
+test('REQ-631: header cards carry the metric icon tile; the average score and the run totals wear the metric colours', async () => {
+  const ui = await openUi('results', { ...REVIEW_STATE, results: REVIEW_RESULTS }, '', { mount });
+  try {
+    const { page } = ui;
+    await page.locator('[data-run-header-value]').waitFor({ timeout: 20000 });
+    assert.equal(await page.locator('[data-run-value] [data-metric-tile="value"] svg').count(), 1, 'value card icon tile');
+    assert.equal(await page.locator('[data-consultant-saved] [data-metric-tile="saved"] svg').count(), 1, 'cost saved card icon tile');
+    await toView(page, 'Overview');
+    await page.locator('[data-value-total]').first().waitFor({ timeout: 20000 });
+    assert.ok(await page.locator('[data-value-total][data-metric="value"]').count() > 0, 'ValueTotalsPanel totals are value red');
+  } finally { await ui.close(); }
+  const ui2 = await openUi('choose', CHOOSE, '', { mount });
+  try {
+    await ui2.page.locator('[data-run="83"] [data-run-value-box]').waitFor({ timeout: 20000 });
+    assert.equal(await ui2.page.locator('[data-run="83"] [data-run-value-box][data-metric="value"]').count(), 1, 'RunValueLine box is value red');
+    assert.ok(await ui2.page.locator('[data-score-box][data-metric="score"]').count() > 0, 'the average score box is score blue');
+  } finally { await ui2.close(); }
+});
