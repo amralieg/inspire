@@ -132,13 +132,13 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
           {adding
             ? <RelationshipsSection tables={tables} relationships={kept} onRelationships={onRelationships} apiFetch={postText} warehouseId={warehouseId} />
             : linksMode ? (
-              <table aria-label="Links kept" className="w-full text-xs">
-                <thead><tr className="text-start text-text-secondary"><th className="py-1 text-start">From</th><th className="py-1 text-start">To</th><th className="py-1 text-start">Found by</th><th /></tr></thead>
+              <table aria-label="Links kept" className="w-full table-fixed text-xs">
+                <thead><tr className="text-start text-text-secondary"><th className="py-1 text-start">From</th><th className="py-1 text-start">To</th><th className="w-28 py-1 text-start">Found by</th><th className="w-8" /></tr></thead>
                 <tbody>
                   {shown.map((j) => (
                     <tr key={`${linkPart(j.from)}>${linkPart(j.to)}`} data-wiz-link="" data-link-from={linkPart(j.from)} data-link-to={linkPart(j.to)} data-link-by={foundBy(j.source)} className="border-t border-border">
-                      <td className="py-1.5 pe-2 font-mono text-text-primary" title={linkPart(j.from)}>{linkLabel(j.from)}</td>
-                      <td className="py-1.5 pe-2 font-mono text-text-primary" title={linkPart(j.to)}>{linkLabel(j.to)}</td>
+                      <td className="py-1.5 pe-2 truncate font-mono text-text-primary" title={linkPart(j.from)}>{linkLabel(j.from)}</td>
+                      <td className="py-1.5 pe-2 truncate font-mono text-text-primary" title={linkPart(j.to)}>{linkLabel(j.to)}</td>
                       <td className="py-1.5 pe-2 text-text-secondary">{foundBy(j.source)}</td>
                       <td className="py-1.5 text-end"><button type="button" aria-label={`Remove link ${linkPart(j.from)} to ${linkPart(j.to)}`} onClick={() => onRelationships(kept.filter((x) => x !== j))} className="inline-flex min-h-6 min-w-6 items-center justify-center text-text-tertiary hover:text-db-red-fg"><X size={14} aria-hidden /></button></td>
                     </tr>
