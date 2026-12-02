@@ -110,3 +110,15 @@ test('a run with no business name is called Run <number> on every list, never Se
   const src = fs.readFileSync(path.resolve(__dirname, '..', '..', 'frontend', 'src', 'pages', 'ChoosePage.jsx'), 'utf8');
   assert.doesNotMatch(src, /`Session \$\{/);
 });
+
+test('RC11D-B2b-01: the Start card counts the use cases Review lists, so rows merged into another card leave every overview figure and the preview', () => {
+  const UC = '`main`.`inspire`.`__inspire_usecases`';
+  const R = require('../lib/reviewFigures');
+  const merged = /COALESCE\(merged_into, ''\) = ''/;
+  const overview = R.sessionOverviewStatement(UC, ['42']).sql;
+  assert.match(overview, new RegExp(`WHERE session_id IN \\(42\\) AND ${merged.source}`), 'total, high, quality, domains and average all read the unmerged rows');
+  const preview = R.sessionPreviewStatement(UC, ['42']).sql;
+  assert.match(preview, merged, 'the preview and run search list the same rows');
+  const old = R.sessionOverviewStatement(UC, ['42'], new Set(['session_id', 'business_domain', 'elite_status'])).sql;
+  assert.doesNotMatch(old, /merged_into/, 'an older table with no merged_into column is read whole');
+});
