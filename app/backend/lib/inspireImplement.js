@@ -2144,7 +2144,7 @@ function latestBuiltRowsSql(table, sessionIds) {
   const statuses = [...IMPLEMENT_DONE_STATUSES, IMPLEMENT_UNINSTALLED].map((s) => `'${s}'`).join(', ');
   return 'SELECT session_id, use_case_id, spec_version, status, spec_json, built_framing FROM ('
     + 'SELECT CAST(session_id AS STRING) AS session_id, use_case_id, CAST(spec_version AS STRING) AS spec_version, status, '
-    + 'to_json(spec_json) AS spec_json, to_json(built_framing) AS built_framing, ROW_NUMBER() OVER (PARTITION BY session_id, use_case_id ORDER BY spec_version DESC) AS latest '
+    + 'to_json(named_struct(\'data\', named_struct(\'table_scope\', spec_json:data.table_scope))) AS spec_json, to_json(built_framing) AS built_framing, ROW_NUMBER() OVER (PARTITION BY session_id, use_case_id ORDER BY spec_version DESC) AS latest '
     + `FROM ${table} WHERE session_id IN (${sessionIds.join(', ')}) AND status IN (${statuses})) WHERE latest = 1`;
 }
 
