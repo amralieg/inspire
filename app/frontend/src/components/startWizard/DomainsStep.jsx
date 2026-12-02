@@ -7,14 +7,14 @@ import { makeApiPostJson } from '../../lib/apiClient';
 import { DOMAIN_RULES, MERGE_BELOW_TABLES, domainCountProblem, problemText, validateName } from '../../../../shared/domainRules.mjs';
 import { PlainMessage } from '../TechnicalDetails';
 import BusyNote from '../BusyNote';
-import MoreMenu from '../ui/MoreMenu';
 import DomainIcon from '../DomainIcon';
+import { Combine, Pencil, Scissors, Trash2 } from 'lucide-react';
 
 export const DOMAINS_ROUTE = '/api/inspire/domains/propose';
 const chunkSize = (n) => Math.min(100, Math.max(8, Math.ceil(n / 6))); // tables per request: about 6 answers show progress; a model call over 100 tables outlasts the Apps proxy's request limit
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const BTN = 'rounded-lg border border-border px-3 py-1.5 text-sm';
-const menuOf = (label, items) => <MoreMenu label={label} items={items} />; // the one row-action style, for domains and subdomains
+const icon = (label, Icon, onClick, disabled) => <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick} className="inline-flex size-7 items-center justify-center rounded border border-border disabled:opacity-40"><Icon size={14} aria-hidden /></button>; // REQ-647: the tile's action icons
 const SOFT = new Set(['word_count', 'plural']);
 
 export function tablesOf(draft) {
@@ -105,7 +105,7 @@ function Subdomain({ sub, onRename }) {
         ? <NameEditor label="Subdomain name" initial={sub.name} kind="subdomain" onSave={(name) => { onRename(name); setEditing(false); }} onCancel={() => setEditing(false)} />
         : (
           <span className="inline-flex flex-wrap items-center gap-2">{sub.name} <span className="text-text-secondary">({sub.tables.length})</span>
-            {menuOf('Subdomain actions', [{ label: 'Rename subdomain', onSelect: () => setEditing(true) }])}</span>
+            <button type="button" className={BTN} onClick={() => setEditing(true)}>Rename subdomain</button></span>
         )}
     </li>
   );
@@ -117,8 +117,8 @@ function Domain({ domain, domains, onChange }) {
   const [picked, setPicked] = useState([]);
   const others = domains.filter((d) => d.name !== domain.name);
   const [target, setTarget] = useState('');
-  const small = domain.tables.length < MERGE_BELOW_TABLES;
-  const into = small ? closestOf(domain, domains) : '';
+  const [merging, setMerging] = useState(false);
+  const [into, setInto] = useState('');
   const rename = (name, userNamed) => onChange(domains.map((d) => (d.name === domain.name ? { ...d, name, userNamed } : d)));
   const renameSub = (sub, name) => onChange(domains.map((d) => (d.name === domain.name ? { ...d, subdomains: d.subdomains.map((s) => (s === sub ? { ...s, name } : s)) } : d)));
   const move = () => {
@@ -129,18 +129,28 @@ function Domain({ domain, domains, onChange }) {
     setMoving(false);
   };
   return (
-    <li data-domain={domain.name} className="rounded-xl border border-border p-4 space-y-2">
+    <li data-domain={domain.name} className="min-w-0 rounded-xl border border-border p-3 space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         {renaming
           ? <NameEditor label="Domain name" initial={domain.name} kind="domain" onSave={(name, userNamed) => { rename(name, userNamed); setRenaming(false); }} onCancel={() => setRenaming(false)} />
           : <b className="inline-flex items-center gap-1.5 text-text-primary"><DomainIcon domain={domain.name} size={16} className="text-db-red-fg" />{domain.name}</b>}
         <span data-domain-count className="text-sm text-text-secondary">{plural(domain.tables.length, 'table')}</span>
-        {menuOf('Domain actions', [
-          { label: 'Rename domain', disabled: renaming, onSelect: () => setRenaming(true) },
-          { label: 'Move tables', disabled: !others.length, onSelect: () => setMoving((on) => !on) },
-        ])}
-        {small && into && <button type="button" className={BTN} onClick={() => onChange(mergeDomain(domains, domain.name, into))}>Merge into {into}</button>}
       </div>
+      <div className="flex gap-1">
+        {icon('Rename domain', Pencil, () => setRenaming(true), renaming)}
+        {icon(`Remove ${domain.name}`, Trash2, () => onChange(domains.filter((d) => d.name !== domain.name)))}
+        {icon(`Merge ${domain.name}`, Combine, () => setMerging((on) => !on), !others.length)}
+        {icon(`Split ${domain.name}`, Scissors, () => setMoving((on) => !on), !others.length)}
+      </div>
+      {merging && (
+        <div className="space-y-2 rounded-lg border border-border p-3 text-sm">
+          <label>Merge into{' '}
+            <select aria-label="Merge into" value={into || closestOf(domain, domains)} onChange={(e) => setInto(e.target.value)} className="w-40 max-w-full rounded-lg border border-border px-2 py-1">
+              {others.map((d) => <option key={d.name} value={d.name}>{d.name}</option>)}
+            </select></label>{' '}
+          <button type="button" className={BTN} onClick={() => onChange(mergeDomain(domains, domain.name, into || closestOf(domain, domains)))}>Merge</button>
+        </div>
+      )}
       {domain.subdomains.length > 0 && (
         <ul className="space-y-1 ps-4">{domain.subdomains.map((s) => <Subdomain key={s.name} sub={s} onRename={(name) => renameSub(s, name)} />)}</ul>
       )}
@@ -153,7 +163,7 @@ function Domain({ domain, domains, onChange }) {
             ))}
           </ul>
           <label className="text-sm">Move to{' '}
-            <select aria-label="Move to" value={target || others[0]?.name || ''} onChange={(e) => setTarget(e.target.value)} className="w-48 max-w-full rounded-lg border border-border px-2 py-1">
+            <select aria-label="Move to" value={target || others[0]?.name || ''} onChange={(e) => setTarget(e.target.value)} className="w-40 max-w-full rounded-lg border border-border px-2 py-1">
               {others.map((d) => <option key={d.name} value={d.name}>{d.name}</option>)}
             </select></label>{' '}
           <button type="button" className={BTN} disabled={!picked.length} onClick={move}>Move</button>
@@ -172,6 +182,7 @@ export default function DomainsStep({ draft, setDraft, settings, onReady, onSett
   const [adding, setAdding] = useState(false);
   const [addError, setAddError] = useState('');
   const [newName, setNewName] = useState('');
+  const [newTables, setNewTables] = useState([]);
   const asked = useRef(0);
   const started = useRef(false);
   const domains = Array.isArray(draft?.domains) ? draft.domains : [];
@@ -188,16 +199,26 @@ export default function DomainsStep({ draft, setDraft, settings, onReady, onSett
     setNote({ skipped: 0, total, merged: null });
     setProgress({ done: 0, total });
     const post = makeApiPostJson({ token: settings?.token, databricksHost: settings?.databricksHost });
-    const ask = async (body) => { try { return await post(DOMAINS_ROUTE, body); } catch { return post(DOMAINS_ROUTE, body); } }; // a failed chunk is asked once more
+    const ask = async (body) => { // REQ-640: a failed chunk is asked again in halves, down to 1 table, which is asked once more; never silently skipped
+      try { return await post(DOMAINS_ROUTE, body); } catch (err) {
+        if (body.tables.length < 2) return post(DOMAINS_ROUTE, body);
+        const mid = Math.ceil(body.tables.length / 2);
+        const a = await ask({ ...body, tables: body.tables.slice(0, mid) });
+        const b = await ask({ ...body, tables: body.tables.slice(mid) });
+        return { domains: [...(a.domains || []), ...(b.domains || [])] };
+      }
+    };
     try {
       let found = [];
       let skipped = 0;
+      let returned = 0;
       let failure = null;
       for (let i = 0; i < total; i += 1) {
         const keep = joinBy(extra.domains || [], found.map((d) => ({ name: d.name })), (a) => a); // the names found so far keep the chunks consistent
         try {
           const got = await ask({ business_name: business, tables: tables.slice(i * size, (i + 1) * size), ...extra, ...(keep.length ? { domains: keep } : {}) });
           if (mine !== asked.current) return false;
+          returned += (got.domains || []).length;
           found = joinDomains(found, got.domains || []);
           setDraft({ domains: found.map(asDomain) }); // each domain shows as soon as its chunk answers
         } catch (err) {
@@ -214,7 +235,7 @@ export default function DomainsStep({ draft, setDraft, settings, onReady, onSett
       if (mine !== asked.current) return false;
       const merged = mergeDuplicates(found);
       setDraft({ domains: merged.map(asDomain).map((d) => (manual.has(d.name) ? { ...d, userNamed: true } : d)) });
-      setNote({ skipped, total, merged: total > 1 ? { from: found.length, to: merged.length } : null });
+      setNote({ skipped, total, merged: total > 1 ? { from: returned, to: merged.length } : null });
       return true;
     } catch (err) {
       if (mine !== asked.current) return false;
@@ -238,6 +259,13 @@ export default function DomainsStep({ draft, setDraft, settings, onReady, onSett
   useEffect(() => { onSettled?.(!loading && !error && domains.length > 0); }, [onSettled, loading, error, domains.length]); // the shell's Next waits for this, not for valid names
 
   const add = async (name) => {
+    if (newTables.length) { // REQ-647: picked tables make the domain locally, moved out of their old domains
+      const moving = new Set(newTables);
+      const left = domains.map((d) => ({ ...d, tables: d.tables.filter((t) => !moving.has(t)), subdomains: dropEmpty(d.subdomains.map((s) => ({ ...s, tables: s.tables.filter((t) => !moving.has(t)) }))) })).filter((d) => d.tables.length);
+      setDraft({ domains: [...left, asDomain({ name, userNamed: true, tables: newTables })] });
+      setAdding(false); setNewName(''); setNewTables([]);
+      return;
+    }
     const ok = await propose({ add: [name], domains: domains.map((d) => ({ name: d.name, user_named: d.userNamed, tables: d.tables })) });
     if (ok) { setAdding(false); setNewName(''); }
   };
@@ -266,20 +294,28 @@ export default function DomainsStep({ draft, setDraft, settings, onReady, onSett
       {!error && domains.length > 0 && (
         <>
           <p className="text-sm text-text-primary">{plural(domains.length, 'domain')}, {plural(subCount, 'subdomain')}, {plural(total, 'table')}</p>
-          {!loading && note.merged && note.merged.from > note.merged.to && <p data-domains-dedupe className="text-sm text-text-secondary">Merged {plural(note.merged.from - note.merged.to, 'duplicate domain')}.</p>}
+          {!loading && note.merged && <p data-domains-dedupe className="text-sm text-text-secondary">{note.merged.from} found, merged to {note.merged.to}.</p>}
           {!loading && note.skipped > 0 && <p data-domains-skipped role="note" className="text-sm text-text-secondary">{note.skipped} of {note.total} chunks skipped: the model did not answer for them, so their tables are not grouped yet. Add a domain to regroup.</p>}
           <p className="text-sm text-text-secondary">{problemText('word_count', 'domain')} {problemText('word_count', 'subdomain')}</p>
           {smallNames.length > 0 && <p data-domains-small-hint className="text-sm text-text-secondary">{smallNames.join(', ')} {smallNames.length === 1 ? 'has' : 'have'} fewer than {MERGE_BELOW_TABLES} tables. Merge {smallNames.length === 1 ? 'it' : 'them'} into the closest domain.</p>}
-          <ul className="space-y-3">{domains.map((d) => <Domain key={d.name} domain={d} domains={domains} onChange={(next) => setDraft({ domains: next })} />)}</ul>
+          <ul className="grid grid-cols-5 gap-3">{domains.map((d) => <Domain key={d.name} domain={d} domains={domains} onChange={(next) => setDraft({ domains: next })} />)}</ul>
           {countProblem && <p role="alert" className="text-sm text-error-fg">{countProblem} Between {DOMAIN_RULES.domain_count.min} and {DOMAIN_RULES.domain_count.max}.</p>}
           {adding ? (
             <div className="flex flex-wrap items-center gap-2">
               <input dir="auto" aria-label="New domain name" value={newName} onChange={(e) => { setNewName(e.target.value); setAddError(''); }} className="rounded-lg border border-border px-2 py-1 text-sm" />
+              <ul className="max-h-40 w-full overflow-auto text-sm">
+                {tables.map((t) => <li key={t.name}><label><input type="checkbox" aria-label={t.name} checked={newTables.includes(t.name)} onChange={(e) => setNewTables((l) => (e.target.checked ? [...l, t.name] : l.filter((x) => x !== t.name)))} /> {t.name}</label></li>)}
+              </ul>
               <button type="button" className={BTN} onClick={tryAdd}>Add</button>
               <button type="button" className={BTN} onClick={() => { setAdding(false); setAddError(''); }}>Cancel</button>
               {addError && <PlainMessage role="alert" text={addError} className="w-full text-sm text-error-fg" />}
             </div>
-          ) : <button type="button" className={BTN} onClick={() => setAdding(true)}>Add domain</button>}
+          ) : (
+            <div className="flex gap-2">
+              <button type="button" className={`${BTN} px-6 py-3`} onClick={() => setAdding(true)}>Add domain</button>
+              <button type="button" className={BTN} onClick={() => setDraft({ domains: [] })}>Remove all</button>
+            </div>
+          )}
         </>
       )}
     </section>
