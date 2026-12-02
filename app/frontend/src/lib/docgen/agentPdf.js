@@ -1036,9 +1036,11 @@ export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES,
   let vector = null;
   if (layout && !m.rtl) {
     const pages = [];
+    const imageScale = Math.max(1, Math.min(VECTOR_IMAGE_SCALE, (VECTOR_IMAGE_SCALE * 300) / svgs.length)); // c25_export: a catalog of 600 use cases is 724 pages of charts, 9.4 MiB at scale 2; past 300 pages the charts shrink
+
     for (const svg of svgs) {
       const page = await layout(svg);
-      for (const op of page.ops) if (op.t === 'image') op.image = await rasterPage(rasterize, op.svg, VECTOR_IMAGE_SCALE, PDF_RASTER);
+      for (const op of page.ops) if (op.t === 'image') op.image = await rasterPage(rasterize, op.svg, imageScale, PDF_RASTER);
       pages.push(page);
     }
     vector = (await pdfFromVectorPages(pages)).bytes;
