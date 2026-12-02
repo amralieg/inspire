@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { closeBrowser, idle, lowContrast, openUi, setDark, settled, steadyBox, toView, until } from './uiSupport.mjs';
+import { TEST_HOST, closeBrowser, idle, lowContrast, openUi, setDark, settled, steadyBox, toView, until } from './uiSupport.mjs';
 import { REVIEW_RESULTS, REVIEW_SESSIONS, REVIEW_STATE, RUN_SUMMARY } from './reviewFixtures.js';
 import { LATEST_RUN_LABEL } from '../../src/lib/reviewFigures.js';
 import * as V from '../../src/lib/v130UseCase.js';
@@ -28,7 +28,7 @@ function outsideHosts(page) {
   page.on('request', (r) => {
     const url = r.url();
     if (/^(data|blob):/.test(url)) return;
-    if (!/^https?:\/\/127\.0\.0\.1:\d+\//.test(url)) sent.push(url);
+    if (!url.startsWith(`http://${TEST_HOST}:`)) sent.push(url);
   });
   return sent;
 }

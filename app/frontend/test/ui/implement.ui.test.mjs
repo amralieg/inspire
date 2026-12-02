@@ -4,7 +4,7 @@ import { buildAgainHint, DATA_STOP_HINT, GENIE_CODE_OFF_TITLE, lostTablesText, V
 import {
   HARNESS_USE_CASE, HARNESS_SETTINGS, HARNESS_SESSION_ID, MVP_JOB, OWNER, RESULT_TABLE, STUDIO_STATE, built, builtSpec,
 } from './implementFixtures.js';
-import { POLICIED_SOURCE, BUILD_IT, closeAsset, closeBrowser, closeBuild, dataToResults, openAdvanced, openDetails, openRow, expandBuild, FAKE_CLOCK, lowContrast, onStep, openAsset, openFeatures, openSettings, openUi, painted, pollNow, setDark, settled, shot, startMvp, stepsAre, toAppAccess, toVibes, until, goToStep, toSummary, openFolded, nextUntil } from './uiSupport.mjs';
+import { TEST_HOST, POLICIED_SOURCE, BUILD_IT, closeAsset, closeBrowser, closeBuild, dataToResults, openAdvanced, openDetails, openRow, expandBuild, FAKE_CLOCK, lowContrast, onStep, openAsset, openFeatures, openSettings, openUi, painted, pollNow, setDark, settled, shot, startMvp, stepsAre, toAppAccess, toVibes, until, goToStep, toSummary, openFolded, nextUntil } from './uiSupport.mjs';
 import { wheelReads } from './wheelScroll.mjs';
 
 const gone = (table) => `[TABLE_OR_VIEW_NOT_FOUND] The table or view ${table} cannot be found. Verify the spelling. SQLSTATE: 42P01`;
@@ -1292,7 +1292,7 @@ test('a build that finishes bursts confetti from the bundled package, never for 
   const ui = await openUi('implement', { ...STUDIO_STATE, history: [building(2), built()], implementRun: run }, '', FAKE_CLOCK);
   const { page, made } = ui;
   const outside = [];
-  page.on('request', (r) => { if (!/^(data|blob):|^https?:\/\/127\.0\.0\.1:\d+\//.test(r.url())) outside.push(r.url()); });
+  page.on('request', (r) => { if (!/^(data|blob):/.test(r.url()) && !r.url().startsWith(`http://${TEST_HOST}:`)) outside.push(r.url()); });
   const canvases = () => page.locator('canvas').count();
   try {
     await page.emulateMedia({ reducedMotion: 'reduce' });
