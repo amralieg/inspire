@@ -228,3 +228,14 @@ test('REQ-594 L7: the value slide has "Discovery effort saved" with hours, amoun
   assert.ok(s.text.includes('360 hours') && s.text.includes(moneyText('USD', 90000)));
   assert.ok(s.text.includes('Typical rates; change them in Settings'));
 });
+
+test('(c2) a valued use case prints a value label only with its text: none empty "Label:" line; one with all three keeps all three', async () => {
+  const empty = { ...VALUES['N01-U02'], status: 'calculated', story: '', factors: [] }; // calculated: no estimate note, so the story is empty too
+  const bare = (await slidesOf(await buildAgentPptx({ ...ARGS, values: { ...VALUES, 'N01-U02': empty } }))).find((s) => s.kind === 'uc_info' && s.key === displayId('N01-U02'));
+  assert.ok(!hasLabel(bare, 'Value story') && !hasLabel(bare, 'Value drivers'), 'no story or drivers label without text');
+  assert.ok(!bare.runs.some((r) => /^(Value story|Value drivers): ?$/.test(r)), 'no bare label run');
+  const full1 = ucSlides(displayId('N01-U01'))[0]; // story empty but the estimate note is not; two factors
+  assert.ok(hasLabel(full1, 'Value drivers') && hasLabel(full1, 'Basis'), 'a use case with the text keeps its labels');
+  const withStory = (await slidesOf(await buildAgentPptx({ ...ARGS, values: { ...VALUES, 'N01-U01': { ...VALUES['N01-U01'], story: 'Waste falls.' } } }))).find((s) => s.key === displayId('N01-U01'));
+  assert.ok(hasLabel(withStory, 'Value story') && hasLabel(withStory, 'Value drivers') && hasLabel(withStory, 'Basis'), 'all three labels with all three texts');
+});
