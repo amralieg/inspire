@@ -87,3 +87,11 @@ test('GI-4 (4): no overlap or overflow at 1, 3 and 6 KPIs and tables', async () 
     }
   } finally { await browser.close(); }
 });
+
+test('GI-4: drawInfographic draws the story page when it is given the link parts, and a chosen concept still wins', async () => {
+  const st = { appUrl: 'https://app.example.com', sessionId: 's1', business: 'Retail', date: '2026-12-02' };
+  const svg = await G.drawInfographic(FULL, { options: defaultDocOptions('English'), theme: THEME, post: funnelPick, where: WHERE, used: {}, value: VAL, story: st });
+  assert.equal(conceptOf(svg), 'story'); assert.equal(count(svg, 'bar'), 3);
+  const funnel = await G.drawInfographic(FULL, { options: { ...defaultDocOptions('English'), infographicStyle: 'funnel' }, theme: THEME, post: funnelPick, where: WHERE, used: {}, story: st });
+  assert.notEqual(conceptOf(funnel), 'story');
+});
