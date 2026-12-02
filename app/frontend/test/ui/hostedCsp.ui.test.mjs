@@ -89,7 +89,7 @@ test('a page Inside Inspire renders under its strict CSP, reads as the viewer, a
     }
     assert.ok(!/unsafe-inline|unsafe-eval/.test(csp), 'no unsafe-inline and no unsafe-eval');
     const appResponse = await appCall;
-    assert.equal(appResponse.status(), 200, 'the page reaches its own API under connect-src');
+    assert.equal(appResponse.status(), 200, `the page reaches its own API under connect-src: ${await appResponse.text().catch(() => '')}`);
     assert.equal((await appResponse.json()).image_export, false,
       'a page Inside Inspire signs viewers in as themselves, so it offers no chart image download, the only blob: use in the shell, and no policy needs blob:');
     await tab.getByText('Hosted CSP test', { exact: false }).first().waitFor({ timeout: 60000 });
