@@ -76,7 +76,7 @@ test('REQ-668: exactly one page per use case, two pages per domain (separator, s
   const cards = pages.filter((p) => p.kind === 'cards');
   assert.equal(cards.length, rows.length, `${cards.length} use case pages for ${rows.length} use cases`);
   for (const p of cards) assert.equal([...p.svg.matchAll(/data-uc="([^"]+)"/g)].length, 1, 'a use case page holds one use case');
-  const domains = new Set(rows.map((r) => r.domain)).size;
+  const domains = new Set(rows.map((r) => r['Business Domain'])).size;
   assert.equal(pages.filter((p) => p.kind === 'domain').length, 2 * domains, `separator and summary pages for ${domains} domains`);
   const spill = pages.filter((p) => !p.bleed && p.used > p.room);
   assert.equal(spill.length, 0, `${spill.length} pages spill past their height`);
