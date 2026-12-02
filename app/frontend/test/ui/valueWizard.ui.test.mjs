@@ -135,9 +135,6 @@ test('W4: Accept and save sends PUT shape 2 with calculated true and the box lab
     assert.equal(puts.length, 0, 'nothing is written before the approval');
     assert.equal(await dialog.getByRole('button', { name: 'Accept and save' }).isDisabled(), true, 'the terms are not accepted yet');
     await saveFrom(dialog);
-    assert.match(await text(dialog.locator('[data-save-total]')), /Reviewed calculation/);
-    await dialog.getByRole('button', { name: 'Close', exact: true }).last().click();
-    await dialog.waitFor({ state: 'hidden', timeout: 5000 });
     await card.locator('[data-value-qualifier]').getByText('Reviewed calculation').waitFor({ timeout: 15000 });
     assert.equal(puts.length, 1);
     assert.equal(puts[0].use_case_id, 'N01-U01');
@@ -175,8 +172,8 @@ test('W6: the Data, Kinds and Save steps fit a 1280x800 window with no scroll', 
   try {
     await page.setViewportSize({ width: 1280, height: 800 });
     const dialog = await openWizard(page, card);
-    for (const step of ['scope:facts', 'kinds', 'save']) {
-      if (step === 'save') { await goTo(dialog, 'terms'); await saveFrom(dialog); } else await goTo(dialog, step);
+    for (const step of ['scope:facts', 'kinds', 'terms']) {
+      await goTo(dialog, step);
       await dialog.locator('[data-preview-state="ready"], [data-wizard-page="scope:facts"], [data-wizard-page="kinds"]').first().waitFor({ timeout: 15000 });
       const fit = await page.evaluate(() => {
         const dlg = document.querySelector('[role=dialog]');

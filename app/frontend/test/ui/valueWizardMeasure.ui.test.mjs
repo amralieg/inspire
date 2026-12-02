@@ -106,8 +106,6 @@ test('4: Accept and save sends one PUT with the toggled holdout and the panel mo
     await goTo(dialog, 'terms');
     await dialog.locator('[data-preview-state="ready"]').waitFor({ timeout: 15000 });
     await saveFrom(dialog);
-    await button(dialog, 'Close').last().click();
-    await dialog.waitFor({ state: 'detached' });
     assert.equal(state.puts.length, 1);
     assert.equal(state.puts[0].answers.holdout.enabled, true);
     assert.deepEqual(state.puts[0].answers.money, MONEY);
@@ -125,8 +123,6 @@ test('5: without a measure prop the dialog shows no measure section and Accept a
     await goTo(dialog, 'terms');
     await dialog.locator('[data-preview-state="ready"]').waitFor({ timeout: 15000 });
     await saveFrom(dialog);
-    await button(dialog, 'Close').last().click();
-    await dialog.waitFor({ state: 'detached' });
     assert.equal(state.puts.length, 1);
     assert.deepEqual(state.puts[0].answers.money, MONEY);
     assert.deepEqual(ui.pageErrors, []);

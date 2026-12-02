@@ -132,9 +132,15 @@ const pageOfSection = (page) => (page === 'scope:facts' || page === 'scope:choic
 export const openFolds = (dialog, marker) => dialog.locator(`[data-wizard-page="${marker}"]`).first().evaluate((el) => {
   for (let d = el.closest('details'); d; d = d.parentElement?.closest('details')) d.open = true;
 });
+// T-VAL-04: Accept and save closes the dialog; Calculate now is the save that keeps it open on the saved page (Provisional).
+export async function calcNowFrom(dialog) {
+  if (!(await dialog.getByRole('button', { name: 'Calculate now' }).count())) await dialog.getByRole('button', { name: 'Back', exact: true }).click(); // the Terms page is the last page and has none
+  await dialog.getByRole('button', { name: 'Calculate now' }).click();
+  await dialog.locator('[data-wizard-page="save"]').waitFor({ timeout: 15000 });
+}
 // Click Next until the wizard shows the page, then open the folds around the section. The Terms page has no Next: reach it, then saveFrom.
 export async function goTo(dialog, page) {
-  if (page === 'save') { await goTo(dialog, 'terms'); await saveFrom(dialog); return; }
+  if (page === 'save') { await goTo(dialog, 'terms'); await saveFrom(dialog); return; } // the dialog closes on save
   const target = pageOfSection(page);
   const marker = (m) => (m === 'story' ? 'story:draft' : m === 'data' ? 'scope:facts' : m);
   for (let i = 0; i < 24; i += 1) {
@@ -160,12 +166,12 @@ export async function goTo(dialog, page) {
   }
   throw new Error(`wizard never reached ${page}`);
 }
-// REQ-544: on the Terms page tick the terms and click "Accept and save" (the one PUT); resolves when the saved page shows.
+// REQ-544: on the Terms page tick the terms and click "Accept and save" (the one PUT); resolves when the dialog has closed (T-VAL-04: Save closes the dialog).
 export async function saveFrom(dialog) {
   await dialog.locator('[data-wizard-page="terms"]').waitFor({ timeout: 15000 });
   await dialog.locator('[data-value-accept]').check();
   await dialog.getByRole('button', { name: 'Accept and save' }).click();
-  await dialog.locator('[data-wizard-page="save"]').waitFor({ timeout: 15000 });
+  await dialog.waitFor({ state: 'hidden', timeout: 15000 });
 }
 // Set a range input's value the way a drag does.
 export const dragTo = (locator, value) => locator.evaluate((el, v) => {
