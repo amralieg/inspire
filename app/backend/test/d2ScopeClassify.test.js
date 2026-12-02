@@ -112,7 +112,7 @@ test('RC5-DIS-04: Inspire\'s own _inspire_* result schemas are not in the tree; 
   assert.equal(find(out.catalogs, 'main').tables, 7);
 });
 
-test('T-587-UI-04: names and comments only, and one model call per schema for its tables (must-fail on the base)', async () => {
+test('T-587-UI-04: names and comments only, and one packed model call per 300 tables (must-fail on the base)', async () => {
   const { classifyScope } = load();
   const w = world();
   await classifyScope(w.deps, { warehouseId: 'wh', budgetMs: 90000 });
@@ -122,8 +122,7 @@ test('T-587-UI-04: names and comments only, and one model call per schema for it
     assert.doesNotMatch(sql, /information_schema\.columns/i, 'no column list is read');
   }
   const tableAsks = w.asks.filter((p) => /TABLES:/.test(p));
-  assert.equal(tableAsks.length, 3, 'main.sales, main.stuff and misc.x: one batch each');
-  assert.ok(tableAsks.every((p) => !(/orders/.test(p) && /thing/.test(p))), 'a batch holds one schema');
+  assert.equal(tableAsks.length, 1, 'main.sales, main.stuff and misc.x share one batch (c24: batches pack schemas up to 300 tables)');
   assert.ok(w.asks.every((p) => !/dev1|\bd1\b|\ba1\b|\bl1\b/.test(p)), 'tables under an excluded catalog or schema are not sent');
 });
 
@@ -233,4 +232,36 @@ test('RC11-B2-01: picks (a table, a schema) classify and return only those table
   assert.equal(find(out.catalogs, 'main.sales').tables, 1);
   assert.equal(main.tables, 2, 'the catalog counts the picked tables only');
   assert.ok(w.asks.every((p) => !/order_copy|job_log|mystery|\ba1\b|\ba2\b/.test(p)), 'the model sees no unpicked table');
+});
+
+// c24 T-A1b-03-01 (RC11D-A1b-03): 3,000 tables in 300 schemas must not leave tables unclassified at the 90 s budget.
+// The fake clock is serial (one tick per call); the real pool runs 4 calls at once, so 1250 ms per tick stands for a ~5 s model call.
+test('T-A1b-03-01: 3,000 tables in 300 schemas classify inside the 90 s budget, none left not classified', async () => {
+  const { classifyScope } = load();
+  const w = { asks: [], t: 0 };
+  const schemas = (cat) => Array.from({ length: 10 }, (_, i) => `${cat}_s${i}`);
+  const cats = Array.from({ length: 30 }, (_, i) => `c${i}`);
+  w.deps = {
+    query: async (sql) => {
+      if (/information_schema\.catalogs/i.test(sql)) return cats.map((c) => ({ catalog_name: c, comment: '' }));
+      const cat = (/`(\w+)`\.information_schema\.(schemata|tables)/i.exec(sql) || [])[1];
+      if (/\.schemata/i.test(sql)) return schemas(cat).map((s) => ({ catalog_name: cat, schema_name: s, comment: '' }));
+      if (/\.tables/i.test(sql)) return schemas(cat).flatMap((s) => Array.from({ length: 10 }, (_, k) => ({ table_catalog: cat, table_schema: s, table_name: `t${k}`, table_type: 'MANAGED', comment: '' })));
+      return [];
+    },
+    ask: async (prompt) => {
+      w.asks.push(prompt); w.t += 1250;
+      const lines = [...String(prompt).matchAll(/^(\d+)\. /gm)];
+      if (/CATALOGS:/.test(prompt)) return lines.map(([, n]) => `${n}|p|b`).join('\n');
+      if (/SCHEMAS of/.test(prompt)) return lines.map(([, n]) => `${n}|b`).join('\n');
+      return lines.map(([, n]) => `${n}|p|m`).join('\n');
+    },
+    now: () => w.t,
+  };
+  const out = await classifyScope(w.deps, { budgetMs: 90000 });
+  const pending = [];
+  walk(out.catalogs, (n) => { if (n.pending) pending.push(n); });
+  assert.equal(pending.length, 0, 'no node is left not classified yet');
+  assert.equal(out.partial, false);
+  assert.ok(w.asks.filter((p) => /TABLES:/.test(p)).length <= Math.ceil(3000 / 300) + 1, 'table calls are about tables / batch size');
 });
