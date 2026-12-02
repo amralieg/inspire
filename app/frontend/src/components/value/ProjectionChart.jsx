@@ -12,16 +12,15 @@ export default function ProjectionChart({ projection, economics, currency, showP
   const pct = (v) => `${Math.min(100, (100 * (Number(v) || 0)) / max)}%`;
   const payback = !projection || projection.gross_only ? undefined : projection.payback_months;
   return (
-    <section {...(embedded ? {} : { 'data-projection-chart': '' })} aria-label="Value over 3 years" className="min-w-0 space-y-1 rounded-lg border border-border px-3 py-1.5">
+    <section {...(embedded ? {} : { 'data-projection-chart': '' })} aria-label="Value over 3 years" className="min-w-0 space-y-1 rounded-lg border border-border px-3 py-1">
       <div className="grid grid-cols-3 gap-2">
         {rows.map((r, i) => (
           <div key={r.year} {...(embedded ? {} : { 'data-projection-bar': r.year, 'data-projection-year': r.year })} className="min-w-0 text-sm">
-            <p className="font-semibold text-text-secondary">{`Y${r.year}`}</p>
-            <div className="relative h-8 rounded-sm bg-bg-subtle">
+            <div className="relative h-6 rounded-sm bg-bg-subtle">
               <span className="absolute inset-x-1 bottom-0 bg-ok transition-[height,width] duration-300" style={{ height: pct(r.gross) }} />
               <span aria-hidden="true" className="absolute start-1/2 w-px bg-text-secondary transition-[height,width] duration-300" style={{ bottom: pct(years[i].low), height: `calc(${pct(years[i].high)} - ${pct(years[i].low)})` }} />
             </div>
-            <p className="font-extrabold tabular-nums text-text-primary">{moneyText(currency, r.gross)}</p>
+            <p className="font-extrabold tabular-nums text-text-primary"><span className="me-1 font-semibold text-text-secondary">{`Y${r.year}`}</span>{moneyText(currency, r.gross)}</p>
             <p className="text-text-secondary">{moneyText(currency, years[i].low)} to {moneyText(currency, years[i].high)}</p>
             <div className="flex h-2 overflow-hidden rounded-sm bg-bg-subtle" title="CAPEX and OPEX">
               <span className="bg-error transition-[height,width] duration-300" style={{ width: pct(r.capex) }} />

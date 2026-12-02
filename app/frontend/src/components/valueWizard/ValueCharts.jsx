@@ -14,7 +14,7 @@ const line = (ys, max) => ys.map((y, i) => `${i ? 'L' : 'M'}${(i * W) / 2} ${H -
 function Curve({ kind, ys, ys2, label, label2 }) {
   const max = Math.max(...ys, ...(ys2 || []), 1);
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} preserveAspectRatio="none" className="h-12 w-full">
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} preserveAspectRatio="none" className="h-10 w-full">
       <path d={line(ys, max)} fill="none" stroke="currentColor" strokeWidth="2" className="text-error-fg" style={move} data-curve={kind} />
       {ys2 && <path d={line(ys2, max)} fill="none" stroke="currentColor" strokeWidth="2" className="text-ok-fg" style={move} aria-label={label2} />}
     </svg>
@@ -60,7 +60,7 @@ export default function ValueCharts({ plan, answers, yearly, range, wide = false
       <p data-value-total="" data-rag={rag} className={`${wide ? 'sr-only ' : ''}flex items-center gap-1.5 text-lg font-extrabold tabular-nums text-text-primary`}><Dot rag={rag} />{totalText(yearly)}<span className="text-sm font-normal text-text-secondary"> per year</span></p>
       <div className={wide ? 'grid items-stretch gap-1.5' : 'space-y-1.5'} style={wide ? { gridTemplateColumns: `repeat(${wide === true ? 3 : wide}, minmax(0, 1fr))` } : undefined}>
       {chartSetOf({ plan, yearly }).map((kind) => (
-        <section key={kind} data-chart-kind={kind} className={`min-w-0 ${kind === 'projection_bars' ? '' : 'rounded-lg border border-border px-3 py-1.5'}`} style={wide === 2 && kind === 'projection_bars' ? { gridColumn: '1 / -1' } : undefined}>
+        <section key={kind} data-chart-kind={kind} className={`min-w-0 ${kind === 'projection_bars' ? '' : 'rounded-lg border border-border px-3 py-1'}`} style={wide === 2 && kind === 'projection_bars' ? { gridColumn: '1 / -1' } : undefined}>
           {kind !== 'projection_bars' && <h4 className="text-sm font-semibold text-text-primary">{TITLE[kind]}</h4>}
           {body[kind]}
         </section>

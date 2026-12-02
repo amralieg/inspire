@@ -1,10 +1,9 @@
 // REQ-652: every wizard page opens with one plain question, a short explainer and an example (copy is industry-agnostic).
-export default function StepQuestion({ question, explainer, example, children }) {
+export default function StepQuestion({ question, explainer, example }) {
   return (
-    <div className="space-y-0.5">
+    <div>
       <p data-step-question="" className="text-base font-bold text-text-primary">{question}</p>
-      <p data-step-explainer="" className="text-sm text-text-secondary">{explainer}{children}</p>
-      <p data-step-example="" className="text-sm text-text-secondary">{`For example: ${example}`}</p>
+      <p className="text-sm text-text-secondary"><span data-step-explainer="">{explainer}</span> <span data-step-example="">{`For example: ${example}`}</span></p>
     </div>
   );
 }

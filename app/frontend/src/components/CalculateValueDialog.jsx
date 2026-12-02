@@ -301,19 +301,13 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
     const kindAt = driver ? ticked.findIndex((d) => d.id === driver.id) + 1 : 0;
     return (
       <>
-        {driver && (
-          <div className="flex flex-wrap items-baseline gap-x-3">
-            <h2 data-kind-title="" className="text-2xl font-bold text-text-primary">{driver.label}</h2>
-            <p data-kind-count="" className="text-sm text-text-secondary">{`Kind ${kindAt} of ${ticked.length}`}</p>
-          </div>
-        )}
         {!plan.model && <p role="note" data-fallback-notice="" className="rounded-md border border-warning/40 bg-warning-bg px-3 py-1.5 text-sm text-warning-fg">{plan.model_reason ? noModelNotice(plan.model_reason) : FALLBACK_NOTICE}</p>}
         {plan.period_assumed && <p role="note" data-period-assumed="" className="rounded-md border border-warning/40 bg-warning-bg px-3 py-1.5 text-sm text-warning-fg">{PERIOD_ASSUMED_NOTICE}</p>}
         {(page === 'kinds' || last) && reviewLineOf(plan.review) && <p role="note" data-value-review="" title={last ? reviewLineOf(plan.review) : undefined} className={`rounded-md border border-border bg-bg-subtle px-3 py-1 text-sm text-text-secondary${last ? ' truncate' : ''}`}>{reviewLineOf(plan.review)}</p>}
         {page === 'kinds' && <StepKinds plan={plan} answers={answers} onToggle={toggleDriver} />}
         {driver && (
           <>
-            <StepKind plan={plan} driver={driver} answers={answers} yearly={yearly} onInput={setInput} status={preview.status} error={preview.error} />
+            <StepKind plan={plan} driver={driver} kindAt={kindAt} kindCount={ticked.length} answers={answers} yearly={yearly} onInput={setInput} status={preview.status} error={preview.error} />
           </>
         )}
         {page === 'story' && (
