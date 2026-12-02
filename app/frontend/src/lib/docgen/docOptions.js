@@ -107,8 +107,8 @@ export function planFiles(options, useCases = []) {
   const seen = new Set();
   const push = (kind, ext, stem, useCaseIds, language, extra = {}, i = -1) => {
     const lang = multi ? `_${safe(language)}` : '';
-    // D11: a per use case file is named by its use case ("AI3-U7 Calculate Price Elasticity_en.pptx"); the overall files keep the run name.
-    const base = i < 0 ? `${biz}_${stem}${lang}` : `${fileSafe(ids[i])} ${fileSafe(nameOfUseCase(useCases[i]))}_${LANG_CODES[language] || 'en'}`;
+    // D11: a per use case file is named by its use case ("AI3-U7 Calculate Price Elasticity_en.pptx"; the PDF and the infographic add _catalog or _infograph); the overall files keep the run name.
+    const base = i < 0 ? `${biz}_${stem}${lang}` : `${fileSafe(ids[i])} ${fileSafe(nameOfUseCase(useCases[i]))}${kind === 'pdf' || kind === 'infographic' ? `_${stem}` : ''}_${LANG_CODES[language] || 'en'}`;
     let name = `${base}.${ext}`;
     for (let n = 2; seen.has(name); n += 1) name = `${base}_${n}.${ext}`;
     seen.add(name);
@@ -117,10 +117,10 @@ export function planFiles(options, useCases = []) {
   const pdfExtra = { includeInfographic: options.includeInfographic !== false };
   for (const language of options.languages || []) {
     for (const kind of kinds) {
-      if (kind === 'infographic') ids.forEach((id, i) => push(kind, 'pdf', '', [id], language, { orientation: options.orientation === 'portrait' ? 'portrait' : 'landscape' }, i));
+      if (kind === 'infographic') ids.forEach((id, i) => push(kind, 'pdf', 'infograph', [id], language, { orientation: options.orientation === 'portrait' ? 'portrait' : 'landscape' }, i));
       else if (kind === 'xlsx') push(kind, 'xlsx', 'use_cases', ids, language);
       else if (kind === 'pptx' || kind === 'pdf' || kind === 'docx') {
-        const stem = kind === 'pptx' ? 'deck' : 'brief';
+        const stem = { pptx: 'deck', pdf: 'catalog' }[kind] || 'brief'; // c25_export: the PDF is the catalog, the infographic is the infograph
         if (options.layout === 'each') ids.forEach((id, i) => push(kind, kind, stem, [id], language, kind === 'pdf' ? pdfExtra : {}, i));
         else push(kind, kind, stem, ids, language, kind === 'pdf' ? pdfExtra : {});
       }

@@ -222,7 +222,7 @@ const safeId = (id) => String(id ?? '').replace(/[^A-Za-z0-9._-]+/g, '_').replac
 
 export function overallDocsByFormat(files, useCaseIds) {
   const ids = (Array.isArray(useCaseIds) ? useCaseIds : []).map(safeId).filter(Boolean);
-  const own = (name) => /infographic/i.test(name) || ids.some((id) => name.includes(`_deck_${id}`) || name.includes(`_brief_${id}`));
+  const own = (name) => /infograph/i.test(name) || ids.some((id) => name.includes(`_deck_${id}`) || name.includes(`_brief_${id}`));
   return OVERALL_DOC_FORMATS.map((format) => ({
     ...format,
     files: filesNewestFirst((Array.isArray(files) ? files : []).filter((f) => f && !f.is_directory && format.extensions.includes(fileExtension(f)) && !own(String(f.name || '')))),

@@ -3762,7 +3762,7 @@ function registerImplementRoutes(app, deps) {
       const name = String(req.body?.name || '');
       // REQ-511: the use cases this file covers; a bad id is refused before the file is saved.
       const rawIds = req.body?.use_case_ids;
-      if (rawIds != null && (!Array.isArray(rawIds) || rawIds.length > 200 || rawIds.some((x) => typeof x !== 'string' || !I.IMPLEMENT_USE_CASE_ID_RE.test(x)))) throw I.badRequest(USE_CASE_ID_SHAPE);
+      if (rawIds != null && (!Array.isArray(rawIds) || rawIds.length > 5000 || rawIds.some((x) => typeof x !== 'string' || !I.IMPLEMENT_USE_CASE_ID_RE.test(x)))) throw I.badRequest(USE_CASE_ID_SHAPE);
       const useCaseIds = [...new Set(rawIds || [])];
       const session = await loadSession(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid);
       const refused = docFileProblem({ generationPath: session && session.generation_path, folder, name, bytes });
@@ -3780,9 +3780,9 @@ function registerImplementRoutes(app, deps) {
       }
       if (useCaseIds.length) {
         const table = `\`${catalog}\`.\`${schema}\`.\`__inspire_usecases\``;
-        const parameters = [{ name: 'sid', value: String(sid), type: 'STRING' }, ...useCaseIds.map((id, i) => ({ name: `id${i}`, value: id, type: 'STRING' }))];
+        const parameters = [{ name: 'sid', value: String(sid), type: 'STRING' }, { name: 'ids', value: JSON.stringify(useCaseIds), type: 'STRING' }];
         if (!(await implementColumnsOf(req.dbHost, req.dbToken, warehouseId, table)).has('docs_generated_at')) await ensureTableColumns(req.dbHost, req.dbToken, warehouseId, table, [['docs_generated_at', 'TIMESTAMP']]);
-        await executeSql(req.dbHost, req.dbToken, warehouseId, `UPDATE ${table} SET docs_generated_at = current_timestamp() WHERE session_id = CAST(:sid AS BIGINT) AND id IN (${useCaseIds.map((_, i) => `:id${i}`).join(', ')})`, parameters);
+        await executeSql(req.dbHost, req.dbToken, warehouseId, `UPDATE ${table} SET docs_generated_at = current_timestamp() WHERE session_id = CAST(:sid AS BIGINT) AND id IN (SELECT explode(from_json(:ids, 'array<string>')))`, parameters);
       }
       return res.json({ path: target, name, size: bytes.length, ...(useCaseIds.length ? { use_case_ids: useCaseIds } : {}) });
     } catch (err) {

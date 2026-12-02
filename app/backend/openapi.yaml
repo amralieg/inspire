@@ -2311,7 +2311,7 @@ paths:
                 warehouse_id: {type: string}
                 session_id: {type: string, example: '3333333333333333333'}
                 folder: {type: string, description: The generation path of the run, or a folder under it}
-                name: {type: string, example: Acme_infographic.pdf}
+                name: {type: string, example: Acme_catalog.pdf}
                 content_base64: {type: string}
                 use_case_ids: {type: array, items: {type: string}, description: 'Optional. Use cases the file covers; after the save their docs_generated_at is set. A bad id is refused with 400 before the save.'}
       responses:
