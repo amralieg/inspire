@@ -2,7 +2,7 @@
 import writeXlsxFile from 'write-excel-file/universal';
 import { EXCEL_COLUMNS } from './docOptions.js';
 import { buildDocModel } from './docModel.js';
-import { useCaseUrl } from '../brand.js';
+import { useCaseUrl as caseLink } from '../brand.js';
 import { v130View, STRATEGY_PATH_SEPARATOR } from '../v130UseCase.js';
 
 const text = (v) => ({ value: v == null ? '' : String(v), wrap: true, align: 'left', alignVertical: 'top' });
@@ -15,7 +15,7 @@ const lines = (items) => text((items || []).join('\n'));
 const quote = (v) => String(v).replace(/"/g, '""');
 // The ID is a HYPERLINK formula: the sheet writer has no link cell, the cell XML takes the formula without its leading equals sign, and Excel and Sheets draw the formula as a link.
 const idCell = (m, u) => {
-  const link = useCaseUrl(m.appUrl, m.sessionId, u.id);
+  const link = caseLink(m.appUrl, m.sessionId, u.id);
   return link ? { value: `HYPERLINK("${quote(link)}","${quote(u.id)}")`, type: 'Formula', color: '#0B57D0', align: 'left', alignVertical: 'top' } : text(u.id);
 };
 
