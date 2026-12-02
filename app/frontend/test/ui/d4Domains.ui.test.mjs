@@ -274,7 +274,7 @@ test('T-602-03: a chunk that fails twice is skipped and the other chunks\' domai
     const step = page.locator('[data-wiz-step="domains"]');
     await step.locator('[data-domains-skipped]').waitFor({ timeout: 30000 });
     assert.match(await step.locator('[data-domains-skipped]').innerText(), /^1 of \d+ chunks skipped/);
-    assert.equal(bodies.filter((b) => b.tables.some((t) => t.name === ALL[0])).length, 2, 'the failed chunk is asked once more, then skipped');
+    assert.equal(bodies.filter((b) => b.tables.some((t) => t.name === ALL[0])).length, 5, 'REQ-640: the failed chunk is split 8, 4, 2, 1 and the single table is asked once more, then skipped');
     assert.equal(await step.getByText(/did not return domains/).count(), 0);
     assert.equal(await step.getByRole('alert').count(), 0, 'no error dead end');
     assert.ok(await step.locator('[data-domain="Asset"]').count() === 1, 'the domains of the answered chunks stay on screen');
