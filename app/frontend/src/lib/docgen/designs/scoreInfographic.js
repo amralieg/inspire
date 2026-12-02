@@ -175,7 +175,7 @@ export function scoreInfographic(m, th, { W = 794 } = {}, { id, fonts }) {
 // Colours are the deck palette (paletteOf); a domain keeps one colour in every chart and tile. Every chart is a <g data-chart="type">. Works with or without calculated values.
 const chart = (type, svg) => `<g data-chart="${type}">${svg}</g>`;
 
-const TITLE = 'Strategic AI Use Cases Powered by Databricks AI';
+const TITLE = 'Strategic AI Use Cases from go/inspire';
 
 // A scatter of use cases: x = priority score, y = readiness, one dot per use case in its domain colour; dashed medians split four quadrants.
 function matrix(pts, box, o) {

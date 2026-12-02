@@ -94,7 +94,7 @@ function infographic(m, th, { W, H }) {
   const PH = Math.max(H, y + used + footer);
   y += used + 16;
   s += T(P, y, `How to read: dashed lines mark the median score (${m.median.score.toFixed(1)}) and median value (${money(m.median.value)}). Blue = do first. Harvey ball = score out of 10.`, { size: 12, fill: th.ink, bg: th.page, font: BODY, maxW: CW, lines: 2, lh: 15, ctx: 'how' }).svg;
-  s += T(P, y + 34, `Source: Databricks Inspire AI analysis of the ${m.businessName} catalog.${has(m, 'disclaimer') ? ` ${DISCLAIMER}` : ''}`, { size: 12, fill: th.slate, bg: th.page, font: BODY, maxW: CW, lines: 3, lh: 15, ctx: 'source' }).svg;
+  s += T(P, y + 34, `Source: go/inspire analysis of the ${m.businessName} catalog.${has(m, 'disclaimer') ? ` ${DISCLAIMER}` : ''}`, { size: 12, fill: th.slate, bg: th.page, font: BODY, maxW: CW, lines: 3, lh: 15, ctx: 'source' }).svg;
   return svgDoc(W, PH, rect(0, 0, W, PH, th.page) + s, BODY);
 }
 
@@ -104,7 +104,7 @@ function slideFrame(th, title, n, right) {
   const at = T(SP, 70, title, { size: 30, weight: 700, fill: th.ink, bg: th.page, font: BODY, maxW: SW - 2 * SP, lines: 2, lh: 36, ctx: 'action title' });
   s += at.svg + line(SP, 70 + at.h + 4, SW - SP, 70 + at.h + 4, th.rule, 1);
   s += line(SP, SH - 46, SW - SP, SH - 46, th.rule, 1);
-  s += t(SP, SH - 20, 'Source: Databricks Inspire AI. Estimated value, not a promised value; your business value team must validate it.', { size: 16, fill: th.slate, bg: th.page, font: BODY, ctx: 'source' });
+  s += t(SP, SH - 20, 'Source: go/inspire. Estimated value, not a promised value; your business value team must validate it.', { size: 16, fill: th.slate, bg: th.page, font: BODY, ctx: 'source' });
   s += t(SW - SP, SH - 20, `${right} · ${n}`, { size: 16, fill: th.slate, bg: th.page, anchor: 'end', font: BODY, ctx: 'page' });
   return { s, top: 70 + at.h + 30 };
 }
@@ -214,7 +214,7 @@ function briefPage1(m, th) {
     if (has(m, 'inspire_score')) s += harvey(W - P - 50, cy - 4, 7, u.score, th.navy, th.page) + t(W - P - 10, cy, u.score.toFixed(1), { size: 13, fill: METRIC_HEX.score, bg: th.page, anchor: 'end', font: BODY, ctx: 'td' });
     s += line(P, y + 34 + ex, W - P, y + 34 + ex, th.rule, 0.6); y += 34 + ex;
   });
-  s += T(P, 1010, `Source: Databricks Inspire AI analysis of the ${m.businessName} catalog.${has(m, 'disclaimer') ? ` ${DISCLAIMER}` : ''}`, { size: 12, fill: th.slate, bg: th.page, font: BODY, maxW: CW, lines: 4, lh: 15, ctx: 'source' }).svg;
+  s += T(P, 1010, `Source: go/inspire analysis of the ${m.businessName} catalog.${has(m, 'disclaimer') ? ` ${DISCLAIMER}` : ''}`, { size: 12, fill: th.slate, bg: th.page, font: BODY, maxW: CW, lines: 4, lh: 15, ctx: 'source' }).svg;
   s += line(P, 1076, W - P, 1076, th.rule, 1) + t(W - P, 1096, '1', { size: 12, fill: th.slate, bg: th.page, anchor: 'end', font: BODY, ctx: 'page' });
   return svgDoc(W, H, s, BODY);
 }
@@ -228,7 +228,7 @@ function ucSkin(m, th, u, showScore) {
     id: 'd_consulting', P, footH: 76, gap: 16, pad: 0, labelH: 28, chipH: 24, chipPad: 10, chartH: 190, factsH: 74,
     bg: th.page, boxBg: th.page, font: BODY, kind: 'sans', body: th.ink,
     frame: (n) => rect(0, 0, W, 1123, th.page) + topline(W, P, th, `${m.businessName} · Use case ${n - 1}`)
-      + t(P, 1052, `Source: Databricks Inspire AI analysis of the ${m.businessName} catalog.`, { size: 12, fill: th.slate, bg: th.page, font: BODY, maxW: CW, lines: 1, ctx: 'source' })
+      + t(P, 1052, `Source: go/inspire analysis of the ${m.businessName} catalog.`, { size: 12, fill: th.slate, bg: th.page, font: BODY, maxW: CW, lines: 1, ctx: 'source' })
       + line(P, 1076, W - P, 1076, th.rule, 1) + t(W - P, 1096, String(n), { size: 12, fill: th.slate, bg: th.page, anchor: 'end', font: BODY, ctx: 'page' }),
     head: () => {
       const nm = T(P, 96, u.name, { size: 22, weight: 700, fill: th.ink, bg: th.page, font: BODY, maxW: CW, lines: 3, lh: 28, ctx: 'uc name' });

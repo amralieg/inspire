@@ -26,7 +26,7 @@ const kicker = (x, y, s, th, o = {}) => t(x, y, s, { size: 12, weight: 700, fill
 function infographic(m, th, { W, H }) {
   const P = 44; const CW = W - 2 * P; const small = H < 1100;
   let s = '';
-  s += masthead(W, P, 30, th, 'Databricks Inspire AI · Value review', `${m.businessName} · Nov 2026`);
+  s += masthead(W, P, 30, th, 'go/inspire · Value review', `${m.businessName} · Nov 2026`);
   const d3 = m.domains.slice(0, 3); const share = Math.round((d3.reduce((a, d) => a + d.value, 0) / m.total.amount) * 100);
   // headline: the number is the story
   s += t(P, 118, m.total.yearText, { size: small ? 50 : 58, weight: 700, fill: METRIC_HEX.value, bg: th.paper, font: DISPLAY, kind: 'serif', ctx: 'headline num' });
@@ -100,7 +100,7 @@ function infographic(m, th, { W, H }) {
 
 const SW = 1333; const SH = 750;
 function deckCover(m, th) {
-  let s = rect(0, 0, SW, SH, th.paper) + masthead(SW, 70, 46, th, 'Databricks Inspire AI', 'Use case review · November 2026', 16);
+  let s = rect(0, 0, SW, SH, th.paper) + masthead(SW, 70, 46, th, 'go/inspire', 'Use case review · November 2026', 16);
   s += t(70, 200, 'Prepared for', { size: 18, fill: th.grey, bg: th.paper, caps: true, ls: 2, font: BODY, ctx: 'for' });
   s += T(70, 270, m.businessName, { size: 64, weight: 700, fill: th.ink, bg: th.paper, font: DISPLAY, kind: 'serif', maxW: 560, lines: 2, lh: 70, ctx: 'title' }).svg;
   s += t(70, 420, m.total.yearText, { size: 44, weight: 700, fill: METRIC_HEX.value, bg: th.paper, font: DISPLAY, kind: 'serif', ctx: 'num' });
@@ -165,7 +165,7 @@ function briefPage1(m, th) {
   const W = 794; const H = 1123; const P = 48; const CW = W - 2 * P;
   let s = rect(0, 0, W, H, th.paper);
   s += t(W / 2, 74, 'The Use Case Brief', { size: 40, weight: 700, fill: th.ink, bg: th.paper, anchor: 'middle', font: DISPLAY, kind: 'serif', ctx: 'flag' });
-  s += masthead(W, P, 92, th, `${m.businessName}`, 'Databricks Inspire AI · Nov 2026');
+  s += masthead(W, P, 92, th, `${m.businessName}`, 'go/inspire · Nov 2026');
   s += t(P, 186, `${m.total.yearText} in ${m.total.n} use cases`, { size: 34, weight: 700, fill: th.ink, bg: th.paper, font: DISPLAY, kind: 'serif', maxW: CW, lines: 1, ctx: 'head' });
   s += T(P, 218, `${m.domains[0].name} leads with ${m.domains[0].text}. ${m.useCases.filter((u) => u.score >= m.median.score && u.value.amount >= m.median.value).length} use cases sit above the median score and the median value; they are the place to start.`, { size: 16, italic: true, fill: th.body, bg: th.paper, font: SERIF, kind: 'serif', maxW: CW, lines: 2, lh: 21, ctx: 'stand' }).svg;
   s += rect(P, 254, CW, 1, th.hair);
@@ -226,7 +226,7 @@ function ucSkin(m, th, u, showScore) {
   return {
     id: 'b_editorial', P, footH: 70, gap: 16, pad: 0, labelH: 28, chipH: 24, chipPad: 4, chartH: 190, factsH: 76,
     bg: th.paper, boxBg: th.paper, font: BODY, bodyFont: SERIF, kind: 'serif', body: th.body,
-    frame: (n) => rect(0, 0, W, 1123, th.paper) + masthead(W, P, 26, th, m.businessName, `Databricks Inspire AI · No. ${n - 1}`)
+    frame: (n) => rect(0, 0, W, 1123, th.paper) + masthead(W, P, 26, th, m.businessName, `go/inspire · No. ${n - 1}`)
       + rect(P, 1060, CW, 1, th.rule) + t(P, 1082, `Page ${n}`, { size: 12, fill: th.grey, bg: th.paper, font: BODY, ctx: 'foot' }),
     head: () => {
       const nm = T(P, 150, u.name, { size: 32, weight: 700, fill: th.ink, bg: th.paper, font: DISPLAY, kind: 'serif', maxW: CW, lines: 3, lh: 38, ctx: 'uc name' });

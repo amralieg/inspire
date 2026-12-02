@@ -248,7 +248,7 @@ function ucSkin(m, th, u, showScore) {
     id: 'c_bold', P, footH: 64, gap: 12, pad: 10, labelH: 24, chipH: 24, chipPad: 12, chartH: 130, factsH: 68,
     bg: th.canvas, boxBg: th.card, font: BODY, kind: 'sans', body: th.ink,
     defs: () => `<clipPath id="cHero"><rect x="0" y="0" width="${W}" height="${heroH}"/></clipPath>`,
-    frame: (n) => rect(0, 0, W, 1123, th.canvas) + t(P, 1092, `${m.businessName} · Databricks Inspire AI`, { size: 12, fill: th.muted, bg: th.canvas, font: BODY, maxW: 560, lines: 1, ctx: 'foot' })
+    frame: (n) => rect(0, 0, W, 1123, th.canvas) + t(P, 1092, `${m.businessName} · go/inspire`, { size: 12, fill: th.muted, bg: th.canvas, font: BODY, maxW: 560, lines: 1, ctx: 'foot' })
       + t(W - P, 1092, `Page ${n}`, { size: 12, weight: 800, fill: th.muted, bg: th.canvas, anchor: 'end', font: BODY, ctx: 'foot' }),
     head: () => {
       const nm = T(P, 108, u.name, { size: 28, weight: 800, fill: th.heroInk, bg: th.hero, font: BODY, maxW: CW - 70, lines: 3, lh: 34, ctx: 'uc name' });

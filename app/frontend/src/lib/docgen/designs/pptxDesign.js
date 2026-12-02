@@ -48,7 +48,7 @@ export function buildDesignDeck(pptx, m, theme) {
   const chrome = (s, label) => {
     if (P.masthead) {
       box(s, 0.6, 0.3, W - 1.2, 0.04, P.rule);
-      text(s, 'Databricks Inspire AI', { x: 0.6, y: 0.38, w: 6, h: 0.3, fontSize: 12, bold: true, charSpacing: 2, bg: P.page, color: P.ink, font: bodyFace });
+      text(s, 'go/inspire', { x: 0.6, y: 0.38, w: 6, h: 0.3, fontSize: 12, bold: true, charSpacing: 2, bg: P.page, color: P.ink, font: bodyFace });
       text(s, label, { x: W - 6.6, y: 0.38, w: 6, h: 0.3, fontSize: 12, align: 'right', bg: P.page, color: P.ink, font: bodyFace });
     } else if (P.edge) {
       box(s, 0, 0, W, 0.1, P.edge);
