@@ -1594,25 +1594,6 @@ export default function ResultsPage({
             {/* ── Left Sidebar: stays fixed in viewport while the card list scrolls (sticky + max height) ── */}
             <ResultsNav view={view} onView={showView} useCaseCount={archiveCounts.active}
               stickyClass={embedded ? 'top-4 md:max-h-[min(32rem,72vh)]' : 'top-20 md:max-h-[calc(100dvh-5rem)]'}>
-              <div role="group" aria-label="Show active or archived use cases" data-archive-views="" className="flex shrink-0 gap-1 rounded-xl border border-border bg-surface p-1 shadow-sm">
-                {ARCHIVE_VIEWS.map((view) => (
-                  <button
-                    key={view.id}
-                    type="button"
-                    onClick={() => setArchiveView(view.id)}
-                    aria-pressed={archiveView === view.id}
-                    data-archive-view={view.id}
-                    className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-caption font-semibold transition-smooth ${
-                      archiveView === view.id ? 'bg-db-red-50 text-db-red-fg border border-db-red/20' : 'text-text-secondary border border-transparent hover:bg-bg-subtle'
-                    }`}
-                  >
-                    <view.icon size={14} />
-                    {view.label}
-                    {view.id !== 'active' && <span className="text-caption font-medium">{archiveCounts[view.id]}</span>}
-                  </button>
-                ))}
-              </div>
-
               <div className="flex shrink-0 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
                 <button
                   type="button"
@@ -1856,6 +1837,47 @@ export default function ResultsPage({
                     />
                   </div>
 
+                  {/* Type filter */}
+                  {types.length > 0 && (
+                    <select
+                      aria-label="Type"
+                      value={filterType}
+                      onChange={(e) => setFilterType(e.target.value)}
+                      className="px-2 py-1.5 text-caption border border-border rounded-lg bg-bg text-text-primary focus:border-db-red/30 transition-smooth"
+                    >
+                      <option value="all">All Types</option>
+                      {types.map((t) => (
+                        <option dir="auto" key={t} value={t}>{t}</option>
+                      ))}
+                    </select>
+                  )}
+
+                  {/* REQ-510 L5: the six advanced filters sit behind one More filters button. */}
+                  <button type="button" aria-expanded={moreFiltersOpen} aria-controls="review-more-filters" onClick={() => setMoreFiltersOpen((o) => !o)}
+                    className="inline-flex items-center gap-1 px-2 py-1.5 text-caption font-medium border border-border rounded-lg bg-bg text-text-secondary hover:border-border-strong transition-smooth">
+                    <Filter size={14} />More filters
+                  </button>
+                  {moreFiltersOpen && (
+                  <div id="review-more-filters" className="contents">
+                  {/* c25_declutter: the Active and Archived views sit behind More filters (24-control cap). */}
+              <div role="group" aria-label="Show active or archived use cases" data-archive-views="" className="flex w-44 shrink-0 gap-1 rounded-xl border border-border bg-surface p-1 shadow-sm">
+                {ARCHIVE_VIEWS.map((view) => (
+                  <button
+                    key={view.id}
+                    type="button"
+                    onClick={() => setArchiveView(view.id)}
+                    aria-pressed={archiveView === view.id}
+                    data-archive-view={view.id}
+                    className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-caption font-semibold transition-smooth ${
+                      archiveView === view.id ? 'bg-db-red-50 text-db-red-fg border border-db-red/20' : 'text-text-secondary border border-transparent hover:bg-bg-subtle'
+                    }`}
+                  >
+                    <view.icon size={14} />
+                    {view.label}
+                    {view.id !== 'active' && <span className="text-caption font-medium">{archiveCounts[view.id]}</span>}
+                  </button>
+                ))}
+              </div>
                   <Button variant="secondary" size="sm" className="shrink-0" onClick={() => setHelpOpen(true)} disabled={builtUseCases.length < 2}>
                     <Sparkles size={14} />Help me choose
                   </Button>
@@ -1879,28 +1901,6 @@ export default function ResultsPage({
                     )}
                   </button>
 
-                  {/* Type filter */}
-                  {types.length > 0 && (
-                    <select
-                      aria-label="Type"
-                      value={filterType}
-                      onChange={(e) => setFilterType(e.target.value)}
-                      className="px-2 py-1.5 text-caption border border-border rounded-lg bg-bg text-text-primary focus:border-db-red/30 transition-smooth"
-                    >
-                      <option value="all">All Types</option>
-                      {types.map((t) => (
-                        <option dir="auto" key={t} value={t}>{t}</option>
-                      ))}
-                    </select>
-                  )}
-
-                  {/* REQ-510 L5: the six advanced filters sit behind one More filters button. */}
-                  <button type="button" aria-expanded={moreFiltersOpen} aria-controls="review-more-filters" onClick={() => setMoreFiltersOpen((o) => !o)}
-                    className="inline-flex items-center gap-1 px-2 py-1.5 text-caption font-medium border border-border rounded-lg bg-bg text-text-secondary hover:border-border-strong transition-smooth">
-                    <Filter size={14} />More filters
-                  </button>
-                  {moreFiltersOpen && (
-                  <div id="review-more-filters" className="contents">
                   {/* REQ-510 L5, REQ-538: Best of Best and the priority pills fold under More filters to keep the Review header at 24 controls. */}
                   {starredCount > 0 && (
                     <button
