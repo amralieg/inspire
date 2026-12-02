@@ -586,7 +586,7 @@ export function historyChanges(fields, versions) {
 export function whoText(version) {
   const by = String(version?.changed_by || '').trim();
   if (by.startsWith('run ')) return `the job, ${by}`;
-  return by || 'someone';
+  return by && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(by) ? by : 'someone';
 }
 
 const said = (value) => plainText(value ?? '').trim();

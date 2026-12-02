@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { movePlan } from './api.js';
 import { Icon } from './icons.jsx';
 import { Saving } from './saving.jsx';
+import { whoText } from './records.js';
 import { PlainNote, SaidNote, useToast } from './ui.jsx';
 import './styles/plan.css';
 import { SectionHelp } from './SectionHelp.jsx';
@@ -78,7 +79,7 @@ export function VersionBar({ page, versions, access, words, onMoved, beforeMove 
   return (
     <section className="card plan-ver" aria-label={`${words.noun}s`} data-versions>
       <header className="card-h"><div><h2>{latest ? `${versionName(latest, words)} · ${statusWord(latest.status, words)}` : `No ${words.noun.toLowerCase()} yet`}</h2>
-        {latest && <p data-version-meta>{latest.changed_by ? `Last change by ${latest.changed_by}` : ''}{latest.overrides?.length ? ` · ${latest.overrides.length} override${latest.overrides.length === 1 ? '' : 's'}` : ''}</p>}
+        {latest && <p data-version-meta>{latest.changed_by ? `Last change by ${whoText(latest)}` : ''}{latest.overrides?.length ? ` · ${latest.overrides.length} override${latest.overrides.length === 1 ? '' : 's'}` : ''}</p>}
         {!can && access?.why && <p className="muted" data-no-decisions>{access.why}</p>}
       </div><SectionHelp title={'Plan versions'} steps={[{ title: 'Plan versions', text: "The versions of this plan, the latest first, with who changed each one and the overrides it holds." }]} /></header>
       {versions.length > 0 && (
