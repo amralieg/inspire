@@ -3,7 +3,8 @@
 import { P, pill, ring, arrow } from './shapes.js';
 import { frame, LAND, PORT } from './common.js';
 import { textBlock, esc, FONT, measure } from './text.js';
-import { icon, iconDisc, iconFor } from './icons.js';
+import { icon, iconDisc } from './icons.js';
+import { iconFor } from '../../../iconWords.js';
 import { storyOf } from './story.js';
 import { BRAND_NAME, NOVA_SVG, useCaseUrl } from '../../../brand.js';
 import { moneyText } from '../../../valueWizard.js';

@@ -1,4 +1,5 @@
 import { BOX, ROW_BOX } from './ValueBox';
+import { metricStyle } from '../lib/metricStyle';
 
 // REQ-516, REQ-524: the score box is uncoloured (surface, border token, primary text) in the Review row and in the side panel; the value box beside it is the filled one.
 // The row box is the compact size, the side panel box is the card size.
@@ -10,7 +11,8 @@ export default function InspireScoreBadge({ score, row = false, avg = false }) {
     <div className="shrink-0 flex flex-col items-center gap-1">
       <div
         data-score-box=""
-        className={`${row ? ROW_BOX : BOX} border-border-strong bg-surface text-text-primary shadow-sm`}
+        {...(avg ? { 'data-metric': 'score' } : {})}
+        className={`${row ? ROW_BOX : BOX} ${avg ? `${metricStyle('score').box} ${metricStyle('score').fg}` : 'border-border-strong bg-surface text-text-primary'} shadow-sm`}
         title={avg ? 'Avg Inspire Score' : 'Inspire composite score'}
       >
         <span className="text-caption font-bold uppercase tracking-[0.12em] leading-none">{avg ? 'Avg Inspire' : 'Inspire'}</span>

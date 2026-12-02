@@ -110,7 +110,7 @@ export default function ResultsBusiness({
             )}
 
             {/* Stats */}
-            <section aria-label="Figures of this run" className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+            <section aria-label="Figures of this run" className="grid grid-cols-[repeat(auto-fit,minmax(130px,1fr))] gap-3 mb-4">
               <StatBox label="Use Cases" value={allUseCases.length} icon={FileText} />
               <StatBox label="Domains" value={domains.length} icon={Building2} />
               <StatBox label="Subdomains" value={uniqueSubdomainCount} icon={LayoutGrid} />
