@@ -38,13 +38,13 @@ function infographic(m, th, { W, H }) {
   s += t(P + 4, 84, 'Where the value is', { size: 34, weight: 800, fill: th.heroInk, bg: th.hero, font: BODY, ctx: 'title' });
   s += t(P + 4, 108, `${m.total.n} use cases, sized and scored, so you can pick where to start.`, { size: 14, weight: 500, fill: th.heroMuted, bg: th.hero, font: BODY, ctx: 'title sub' });
   const kp = [[m.total.text, 'estimated a year', 'wallet', CATS[3]], [String(m.total.n), 'use cases', 'layers', CATS[0]], [String(m.total.nDomains), 'domains', 'compass', CATS[2]],
-    [Math.max(...m.useCases.map((u) => u.score)).toFixed(1), 'top score', 'star', CATS[5]]].filter((k) => k[1] !== 'top score' || has(m, 'inspire_score'));
+    [Math.max(...m.useCases.map((u) => u.score)).toFixed(1), 'top score', 'star', CATS[5]], ...(m.saved ? [[m.saved.text, 'discovery cost saved', 'wallet', METRIC_HEX.saved, METRIC_HEX.saved]] : [])].filter((k) => k[1] !== 'top score' || has(m, 'inspire_score'));
   const kw = (CW - (kp.length - 1) * 10) / kp.length; const ky = small ? 128 : 136; const kh = small ? 70 : 78;
-  kp.forEach(([v, l, ic, c], i) => {
+  kp.forEach(([v, l, ic, c, tone], i) => {
     const x = P + i * (kw + 10);
     s += rect(x, ky, kw, kh, '#FFFFFF', { rx: 14, op: 0.08 });
     s += chip(x + 26, ky + kh / 2, 17, c, ic, 18);
-    s += t(x + 52, ky + kh / 2 + 4, v, { size: i === 0 ? 28 : 30, weight: 800, fill: th.heroInk, bg: th.hero, font: BODY, ctx: 'kpi' });
+    s += t(x + 52, ky + kh / 2 + 4, v, { size: i === 0 ? 28 : 30, weight: 800, fill: tone || th.heroInk, bg: th.hero, font: BODY, ctx: 'kpi' });
     s += t(x + 52, ky + kh / 2 + 22, l, { size: 12, weight: 600, fill: th.heroMuted, bg: th.hero, font: BODY, ctx: 'kpi l' });
   });
   // treemap card

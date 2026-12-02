@@ -2,13 +2,13 @@
 // It still carries the design's own fonts, colours and layout, and real graphics built from the use case data: the Inspire score bars,
 // a donut of use cases by domain, a score meter and a domain icon on every card. Long text wraps to as many lines as it needs, never "...".
 // The page grows in height with the text. Pure SVG strings, same helpers as the four styles.
-import { t, T, rect, line, circle, icon, svgDoc, iconName, arc, has, money, mix, bestInk, treemap } from './core.js';
+import { contrast, t, T, rect, line, circle, icon, svgDoc, iconName, arc, has, money, mix, bestInk, treemap } from './core.js';
 import { hbars, donut, legend } from './charts.js';
 import { domainColors, qualityTone, readiness } from './panelTiles.js';
 import { paletteOf } from './palette.js';
 import { NOT_YET } from './ucPage.js';
 import { LB } from '../docLabels.js';
-import { METRIC_HEX } from '../../metricStyle.js';
+import { METRIC_HEX, SAVED_INK } from '../../metricStyle.js';
 
 const PAD = 40;
 const MAX_ROWS = 12; const MAX_SLICES = 6;
@@ -62,16 +62,17 @@ export function scoreInfographic(m, th, { W = 794 } = {}, { id, fonts }) {
   for (const u of ucs) domains.set(u.domain, (domains.get(u.domain) || 0) + 1);
   const kpis = [[String(m.total.n), 'Use cases', 'layers'], [String(domains.size), 'Domains', 'compass']];
   if (showScore && scored.length) kpis.push([scored[0].score.toFixed(1), 'Top Inspire score', 'star']);
-  kpis.push([m.total.nWithValue ? m.total.text : NOT_YET, 'Total value', 'wallet']);
+  kpis.push([m.total.nWithValue ? m.total.text : NOT_YET, 'Total value', 'wallet', contrast(tileBg, METRIC_HEX.value) >= 4.5 ? METRIC_HEX.value : null]);
+  if (m.saved) kpis.push([m.saved.text, 'Discovery cost saved', 'wallet', bestInk(tileBg, SAVED_INK, METRIC_HEX.saved)]);
   const gap = 12; const kw = (CW - (kpis.length - 1) * gap) / kpis.length; const kh = 88;
-  kpis.forEach(([v, l, ic]) => {
+  kpis.forEach(([v, l, ic, tone]) => {
     const x = PAD + kpis.findIndex((k) => k[1] === l) * (kw + gap);
     if (P.masthead) s += line(x, y, x + kw, y, P.rule, 2);
     else if (P.edge) s += rect(x, y, kw, kh, P.card) + rect(x, y, 5, kh, P.edge);
     else s += rect(x, y, kw, kh, P.card, { rx: 14 });
     const ix = x + (P.edge ? 18 : 14);
     s += icon(ic, ix, y + 14, 20, P.masthead ? P.accentText : P.accent, 2);
-    s += t(ix, y + 58, v, { size: fitSize(LB(v), kw - 28, 26), weight: 700, fill: P.ink, bg: tileBg, font: display, kind: kindHead, ctx: 'kpi' });
+    s += t(ix, y + 58, v, { size: fitSize(LB(v), kw - 28, 26), weight: 700, fill: tone || P.ink, bg: tileBg, font: display, kind: kindHead, ctx: 'kpi' });
     s += t(ix, y + 78, l, { size: 12, fill: P.muted, bg: tileBg, font: body, ctx: 'kpi label' });
   });
   y += kh + 28;

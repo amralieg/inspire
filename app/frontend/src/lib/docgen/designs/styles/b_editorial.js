@@ -3,7 +3,7 @@
 import { wrap, nLines, fitRows, SPILL, textW, t, T, rect, line, circle, icon, svgDoc, runW, money, VERB_ICON, DISCLAIMER, bestInk, contrast, has, verbColors, iconName } from '../core.js';
 import { ucPage, factCols, NOT_YET } from '../ucPage.js';
 import { donut, quadrant, treemapChart, meter } from '../charts.js';
-import { METRIC_HEX } from '../../../metricStyle.js';
+import { METRIC_HEX, SAVED_INK } from '../../../metricStyle.js';
 
 const DISPLAY = "'Playfair Display', Didot, 'Bodoni 72', Georgia, serif";
 const SERIF = "'Source Serif 4', 'Iowan Old Style', Georgia, serif";
@@ -35,12 +35,13 @@ function infographic(m, th, { W, H }) {
   // KPI band: four columns separated by hairlines
   let y = small ? 222 : 240;
   s += rect(P, y, CW, 1, th.hair);
-  const k = [[m.total.text, 'estimated a year'], [String(m.total.n), 'use cases'], [String(m.total.nDomains), 'domains'], [Math.max(...m.useCases.map((u) => u.score)).toFixed(1), 'best Inspire score']].filter((k) => k[1] !== 'best Inspire score' || has(m, 'inspire_score'));
+  const k = [[m.total.text, 'estimated a year'], [String(m.total.n), 'use cases'], [String(m.total.nDomains), 'domains'], [Math.max(...m.useCases.map((u) => u.score)).toFixed(1), 'best Inspire score'], ...(m.saved ? [[m.saved.text, 'discovery cost saved', SAVED_INK]] : [])].filter((k) => k[1] !== 'best Inspire score' || has(m, 'inspire_score'));
   const kw = CW / k.length;
-  k.forEach(([v, l], i) => {
+  k.forEach(([v, l, tone], i) => {
     const x = P + i * kw;
     if (i) s += line(x, y + 12, x, y + 72, th.hair, 1);
-    s += t(x + (i ? 16 : 0), y + 48, v, { size: 34, weight: 700, fill: th.ink, bg: th.paper, font: DISPLAY, kind: 'serif', ctx: 'kpi' });
+    s += t(x + (i ? 16 : 0), y + 48, v, { size: 34, weight: 700, fill: tone || th.ink, bg: th.paper, font: DISPLAY, kind: 'serif', ctx: 'kpi' });
+    if (tone) s += rect(x + 16, y + 74, 28, 3, METRIC_HEX.saved);
     s += t(x + (i ? 16 : 0), y + 68, l, { size: 12, fill: th.grey, bg: th.paper, caps: true, ls: 1.2, font: BODY, ctx: 'kpi l' });
   });
   y += 86; s += rect(P, y, CW, 1, th.hair);

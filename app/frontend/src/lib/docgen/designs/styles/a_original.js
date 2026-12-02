@@ -68,12 +68,12 @@ function infographic(m, th, { W, H }) {
   s += eyebrow(P, 86, 'Value at a glance', th, '#0B4642', { fill: th.heroMuted });
   s += t(P, 124, m.businessName, { size: 36, weight: 700, fill: '#FFFFFF', bg: '#0B4642', font: DISPLAY, kind: 'serif', maxW: CW - 120, lines: 1, ctx: 'hero title' });
   s += t(P, 150, `${m.total.n} use cases across ${m.total.nDomains} domains, ranked by yearly value`, { size: 14, fill: th.heroMuted, bg: '#0F5E5A', font: BODY, ctx: 'hero sub' });
-  const kpis = [['Total yearly value', m.total.text, 'wallet', true], ['Use cases', String(m.total.n), 'layers'], ['Domains', String(m.total.nDomains), 'compass'], ['Top Inspire score', Math.max(...m.useCases.map((u) => u.score)).toFixed(1), 'star']].filter((k) => k[0] !== 'Top Inspire score' || has(m, 'inspire_score'));
+  const kpis = [['Total yearly value', m.total.text, 'wallet', true], ['Use cases', String(m.total.n), 'layers'], ['Domains', String(m.total.nDomains), 'compass'], ['Top Inspire score', Math.max(...m.useCases.map((u) => u.score)).toFixed(1), 'star'], ...(m.saved ? [['Discovery cost saved', m.saved.text, 'wallet', false, METRIC_HEX.saved]] : [])].filter((k) => k[0] !== 'Top Inspire score' || has(m, 'inspire_score'));
   const kw = (CW - (kpis.length - 1) * 12) / kpis.length; const ky = small ? 166 : 176; const kh = small ? 60 : 66;
-  kpis.forEach(([l, v, ic, gold], i) => {
+  kpis.forEach(([l, v, ic, gold, tone], i) => {
     const x = P + i * (kw + 12);
     s += rect(x, ky, kw, kh, '#FFFFFF', { rx: 14, op: 0.1, stroke: '#FFFFFF', sw: 1 }).replace('stroke="#FFFFFF"', 'stroke="#FFFFFF" stroke-opacity=".26"');
-    s += t(x + 14, ky + (small ? 30 : 36), v, { size: small ? 22 : 28, weight: 700, fill: gold ? th.goldText : '#FFFFFF', bg: '#0F5E5A', font: DISPLAY, kind: 'serif', ctx: 'kpi value' });
+    s += t(x + 14, ky + (small ? 30 : 36), v, { size: small ? 22 : 28, weight: 700, fill: tone || (gold ? th.goldText : '#FFFFFF'), bg: '#0F5E5A', font: DISPLAY, kind: 'serif', ctx: 'kpi value' });
     s += t(x + 14, ky + kh - 10, l, { size: 12, fill: th.heroMuted, bg: '#0F5E5A', font: BODY, ctx: 'kpi label' });
     s += icon(ic, x + kw - 30, ky + 12, 16, th.heroMuted, 1.8);
   });

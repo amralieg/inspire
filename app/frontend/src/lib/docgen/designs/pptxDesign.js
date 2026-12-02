@@ -93,11 +93,11 @@ export function buildDesignDeck(pptx, m, theme) {
   text(cover, `${LB('Prepared for')} ${m.businessName || 'Inspire'}`, { x: 0.8, y: 3.3, w: 9, h: 0.6, fontSize: 24, bg: P.coverBg, color: P.coverMuted });
   if (P.edge || P.masthead) box(cover, 0.8, 4.05, 1.4, 0.05, P.accent);
   const nDom = domainsOf().length;
-  [[m.total.nWithValue ? m.total.text : NOT_YET, 'estimated value a year'], [S(m.total.n), 'use cases'], [S(nDom), 'domains']].forEach(([v, l], i) => {
-    const x = 0.8 + i * 3.4;
-    if (P.masthead || P.edge) box(cover, x, 4.6, 2.9, 0.03, P.coverInk); else box(cover, x, 4.6, 3.1, 1.7, P.coverInk === '#FFFFFF' ? mixDark(P.coverBg) : P.card, { round: true });
-    text(cover, v, { x: x + 0.15, y: 4.8, w: 2.8, h: 0.8, fontSize: 32, bold: true, bg: (P.masthead || P.edge) ? P.coverBg : (P.coverInk === '#FFFFFF' ? mixDark(P.coverBg) : P.card), color: i ? P.coverInk : METRIC_HEX.value, font: face });
-    text(cover, l, { x: x + 0.15, y: 5.65, w: 2.8, h: 0.4, fontSize: 14, bg: (P.masthead || P.edge) ? P.coverBg : (P.coverInk === '#FFFFFF' ? mixDark(P.coverBg) : P.card), color: P.coverMuted });
+  [[m.total.nWithValue ? m.total.text : NOT_YET, 'estimated value a year'], [S(m.total.n), 'use cases'], [S(nDom), 'domains'], ...(dm.saved ? [[dm.saved.text, 'discovery cost saved']] : [])].forEach(([v, l], i, all) => {
+    const bw = all.length > 3 ? 2.9 : 3.1; const x = 0.8 + i * (all.length > 3 ? 3.05 : 3.4);
+    if (P.masthead || P.edge) box(cover, x, 4.6, bw - 0.2, 0.03, P.coverInk); else box(cover, x, 4.6, bw, 1.7, P.coverInk === '#FFFFFF' ? mixDark(P.coverBg) : P.card, { round: true });
+    text(cover, v, { x: x + 0.15, y: 4.8, w: bw - 0.3, h: 0.8, fontSize: all.length > 3 ? 28 : 32, bold: true, bg: (P.masthead || P.edge) ? P.coverBg : (P.coverInk === '#FFFFFF' ? mixDark(P.coverBg) : P.card), color: i === 3 ? METRIC_HEX.saved : i ? P.coverInk : METRIC_HEX.value, font: face });
+    text(cover, l, { x: x + 0.15, y: 5.65, w: bw - 0.3, h: 0.4, fontSize: 14, bg: (P.masthead || P.edge) ? P.coverBg : (P.coverInk === '#FFFFFF' ? mixDark(P.coverBg) : P.card), color: P.coverMuted });
   });
 
   // ---- domains: every domain of the document, valued ones first by value ----

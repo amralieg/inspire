@@ -3,7 +3,7 @@
 import { t, T, rect, line, icon, svgDoc, money, DISCLAIMER, bestInk, wrap, nLines, fitSummary, fitRows, has, iconName, VERB_ICON } from '../core.js';
 import { ucPage, factCols, NOT_YET } from '../ucPage.js';
 import { quadrant, waterfall, funnel, harvey, hbars } from '../charts.js';
-import { METRIC_HEX } from '../../../metricStyle.js';
+import { METRIC_HEX, SAVED_INK } from '../../../metricStyle.js';
 
 const BODY = "Arial, 'Helvetica Neue', Helvetica, sans-serif";
 const light = { mode: 'light', page: '#FFFFFF', panel: '#F1F3F5', ink: '#14212E', navy: '#0A2F5C', blue: '#2E6BD9', blueText: '#1F56B8', slate: '#5B6B7B', rule: '#C9D1DA',
@@ -29,12 +29,12 @@ function infographic(m, th, { W, H }) {
   s += at.svg;
   let y = 74 + at.h + 4;
   // KPI strip
-  const k = [[m.total.text, 'estimated value a year'], [String(m.total.n), 'use cases scored'], [String(m.total.nDomains), 'business domains'], [String(df.length), `do first (${money(dfv)})`]];
-  const kw = (CW - 30) / 4;
-  k.forEach(([v, l], i) => {
+  const k = [[m.total.text, 'estimated value a year'], [String(m.total.n), 'use cases scored'], [String(m.total.nDomains), 'business domains'], [String(df.length), `do first (${money(dfv)})`], ...(m.saved ? [[m.saved.text, 'discovery cost saved', 'saved']] : [])];
+  const kw = (CW - (k.length - 1) * 10) / k.length;
+  k.forEach(([v, l, tone], i) => {
     const x = P + i * (kw + 10);
-    s += rect(x, y, kw, 60, th.panel) + rect(x, y, 4, 60, i === 3 ? th.green : th.blue);
-    s += t(x + 16, y + 32, v, { size: 24, weight: 700, fill: th.ink, bg: th.panel, font: BODY, ctx: 'kpi' });
+    s += rect(x, y, kw, 60, th.panel) + rect(x, y, 4, 60, tone ? METRIC_HEX.saved : i === 3 ? th.green : th.blue);
+    s += t(x + 16, y + 32, v, { size: 24, weight: 700, fill: tone ? SAVED_INK : th.ink, bg: th.panel, font: BODY, ctx: 'kpi' });
     s += t(x + 16, y + 50, l, { size: 12, fill: th.slate, bg: th.panel, font: BODY, ctx: 'kpi l' });
   });
   y += 82;
