@@ -51,26 +51,29 @@ function directPdf(images) {
   add('<< /Type /Catalog /Pages 2 0 R >>');
   add(`<< /Type /Pages /Count ${images.length} /Kids [${images.map((_, i) => `${4 + 3 * i} 0 R`).join(' ')}] >>`);
   const font = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+  let annot = 4 + 3 * images.length; // link annotations come after the pages: one object per link
+  const refs = images.map((img) => (img.links || []).map(() => annot++));
   images.forEach((img, i) => {
     const { w, h, kind } = img; const base = 4 + 3 * i;
-    add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pt(w)} ${pt(h)}] /Resources << /XObject << /I ${base + 2} 0 R >> /Font << /T ${font} 0 R >> >> /Contents ${base + 1} 0 R >>`);
+    add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pt(w)} ${pt(h)}]${refs[i].length ? ` /Annots [${refs[i].map((r) => `${r} 0 R`).join(' ')}]` : ''} /Resources << /XObject << /I ${base + 2} 0 R >> /Font << /T ${font} 0 R >> >> /Contents ${base + 1} 0 R >>`);
     const content = `q ${pt(w)} 0 0 ${pt(h)} 0 0 cm /I Do Q\n${textLayer(img.lines || [], h)}`; add(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
     const px = `<< /Type /XObject /Subtype /Image /Width ${img.px} /Height ${img.py}`;
     if (kind.jpeg) add(`${px} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${kind.jpeg.length} >>\nstream\n`, kind.jpeg, '\nendstream');
     else add(`${px} /ColorSpace [/Indexed /DeviceRGB ${kind.plte.length / 3 - 1} <${hex(kind.plte)}>] /BitsPerComponent ${kind.bits} /Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors 1 /BitsPerComponent ${kind.bits} /Columns ${img.px} >> /Length ${kind.data.length} >>\nstream\n`, kind.data, '\nendstream');
   });
+  images.forEach((img) => (img.links || []).forEach((l) => add(`<< /Type /Annot /Subtype /Link /Rect [${pt(l.x)} ${pt(img.h - l.y - l.h)} ${pt(l.x + l.w)} ${pt(img.h - l.y)}] /Border [0 0 0] /A << /S /URI /URI (${l.url.replace(/[\\()]/g, '')}) >> >>`)));
   return assemble(objs);
 }
 
 // scale: raster pixels per page px (the page is placed at its natural size, so a raster drawn at scale 2 prints at twice the resolution).
-export async function pdfFromImages(images, scale = 1, texts = []) {
+export async function pdfFromImages(images, scale = 1, texts = [], links = []) {
   const kinds = images.map((img) => {
     if (!img.dataUrl) return null;
     if (img.type === 'image/jpeg') return { jpeg: fromUrl(img.dataUrl) };
     return indexedParts(fromUrl(img.dataUrl));
   });
   if (images.length && kinds.every(Boolean)) {
-    return directPdf(images.map((img, i) => ({ w: img.width / scale, h: img.height / scale, px: img.width, py: img.height, kind: kinds[i], lines: texts[i] })));
+    return directPdf(images.map((img, i) => ({ w: img.width / scale, h: img.height / scale, px: img.width, py: img.height, kind: kinds[i], lines: texts[i], links: links[i] })));
   }
   let doc = null;
   for (const [i, img] of images.entries()) {
@@ -80,6 +83,7 @@ export async function pdfFromImages(images, scale = 1, texts = []) {
     else doc.addPage([w, h], orientation);
     doc.addImage(img.dataUrl, img.type === 'image/jpeg' ? 'JPEG' : 'PNG', 0, 0, w, h);
     const lines = texts[i] || []; const step = textStep(lines.length, h);
+    (links[i] || []).forEach((l) => doc.link(l.x, l.y, l.w, l.h, { url: l.url }));
     doc.setFontSize(8);
     lines.forEach((l, k) => doc.text(l, TEXT_X, TEXT_TOP + k * step, { renderingMode: 'invisible' }));
   }

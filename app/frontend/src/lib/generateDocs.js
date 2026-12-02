@@ -100,12 +100,14 @@ export function modelFor({ businessName, useCases, values, options, language, id
 
 // REQ-561: a tile per use case with the panel's business fields. C26: one PDF page per chunk of at most three A4 pages.
 // C27: the pages are JPEG at the agent PDF's settings (PDF_RASTER), so the file stays small enough for /api/inspire/docs/save.
+// The links an infographic page carries (<a href data-link="x,y,w,h">), in page px.
+const linksOf = (svg) => [...svg.matchAll(/<a href="([^"]+)" data-link="([\d.]+),([\d.]+),([\d.]+),([\d.]+)"/g)].map((m) => ({ url: m[1].replace(/&amp;/g, '&'), x: +m[2], y: +m[3], w: +m[4], h: +m[5] }));
 export async function infographicPdf(m, theme, agent, rasterize, drawn = null) {
   const pages = [];
   const svgs = splitInfographic(drawn || infographicSvg(m, theme, buildAgentModel(agent).ranked));
   for (const svg of svgs) pages.push(await rasterPage(rasterize, svg, PDF_RASTER.scale, PDF_RASTER));
   const { pdfFromImages } = await import('./docgen/pdfDoc.js');
-  return pdfFromImages(pages, PDF_RASTER.scale, svgs.map(pageTextLines));
+  return pdfFromImages(pages, PDF_RASTER.scale, svgs.map(pageTextLines), svgs.map(linksOf));
 }
 
 // C28 (REQ-571): the SVG of one use case's infographic. The pick route chooses the scenario and writes the story (the vibe text guides it); any failure
