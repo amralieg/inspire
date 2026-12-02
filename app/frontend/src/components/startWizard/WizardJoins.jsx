@@ -53,7 +53,7 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const progress_id = useMemo(() => newSessionId(), [tablesKey, warehouseId, inspireDatabase, attempt]);
   const count = useServerCount(settings, state.status === 'loading' ? progress_id : '');
-  const together = useMemo(() => (a, b) => (groups || [tables]).some((g) => g.includes(a) && g.includes(b)), [groups, tables]);
+  const together = useMemo(() => (a, b) => (groups || [tables]).some((g) => { const l = g.map((t) => t.toLowerCase()); return l.includes(a.toLowerCase()) && l.includes(b.toLowerCase()); }), [groups, tables]);
 
   // Leaving the step does not drop the answer: the review still waits for it.
   const alive = useRef(true);
@@ -108,6 +108,7 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
           <button type="button" className="font-semibold underline" onClick={() => setAttempt((n) => n + 1)}>Try again</button>
         </div>
       )}
+      {linksMode && state.status === 'done' && <p data-wiz-links-summary="" className="text-sm font-medium text-text-primary">{kept.length ? `Found ${kept.length} link${kept.length === 1 ? '' : 's'}` : 'No links found'} in {tables.length} tables. Checked declared keys and matching column names.</p>}
       {state.status === 'done' && kept.length === 0 && <p data-wiz-joins-none="" className="text-xs text-text-secondary">{state.unread ? 'No joins are suggested because the App cannot read the columns of some of these tables.' : 'No joins suggested.'} Add one if your tables join.</p>}
       {removed.length > 0 && (
         <div className="space-y-1">
