@@ -51,7 +51,7 @@ test('T-606-20: Domains lists the summary first, no own heading, and the merge l
     const step = same.page.locator('[data-wiz-step="domains"]');
     await step.locator('[data-domain="Customer"]').waitFor({ timeout: 15000 });
     await settled(same.page);
-    assert.equal(await step.locator('[data-domains-dedupe]').count(), 0, 'a 3-into-3 merge shows no line');
+    assert.match(await step.locator('[data-domains-dedupe]').innerText(), /^\d+ found, merged to 3\.$/, 'REQ-640: every multi-chunk pass shows the line, also 3 into 3');
     assert.equal(await step.locator('h2, h3').count(), 0, 'no own heading');
     assert.match((await lines(step))[0], /^3 domains, 6 subdomains, 28 tables$/, 'the summary is the first text');
     assert.deepEqual(errors(same), []);
@@ -65,7 +65,7 @@ test('T-606-20: Domains lists the summary first, no own heading, and the merge l
     await settled(merged.page);
     const all = await lines(step);
     assert.match(all[0], /^3 domains, 6 subdomains, 28 tables$/, 'the summary is first');
-    assert.match(all[1], /^Merged 1 duplicate domain\.$/, 'the merge line is right under it');
+    assert.match(all[1], /^\d+ found, merged to 3\.$/, 'REQ-640: the merge line is right under the summary');
     assert.equal(await step.locator('h2, h3').count(), 0);
     assert.deepEqual(errors(merged), []);
   } finally { await merged.close(); }
