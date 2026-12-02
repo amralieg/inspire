@@ -211,6 +211,18 @@ def test_a_run_writes_a_new_version_only_for_a_changed_record_and_keeps_the_tabl
                            f"was before this run is its version {VERSION}, which RESTORE TABLE {TABLE} TO VERSION AS OF {VERSION} brings back")
 
 
+def test_a_second_write_of_the_same_run_keeps_the_records_the_first_write_made_current(agent_ns):
+    # RC11K-Db2a3-03: a forecast notebook wrote each product's 14 days with its own inspire_write_result call, and each MERGE closed
+    # every current record it did not list, so only the last product's 14 of 84 rows stayed current. A record of the same run is never
+    # closed for being absent from a later write of that run; only records of earlier runs are.
+    tables = _Tables(agent_ns, target=CORE + HISTORY, kept=2, properties=LOGGED)
+    tables.run()
+    sql = tables.spark.statements[tables.index(f"MERGE INTO {QUOTED} ")]
+    absent = sql[sql.index("WHEN NOT MATCHED BY SOURCE"):]
+    assert re.search(r"run_id.*'r-2'|'r-2'.*run_id", absent.split(" THEN ")[0]), \
+        f"the close of absent records must spare the records this run already wrote: {absent[:400]}"
+
+
 def test_a_run_that_cannot_cluster_what_it_wrote_says_so_and_still_writes_its_rows(agent_ns):
     tables = _Tables(agent_ns, target=CORE + HISTORY, properties=LOGGED, fail="OPTIMIZE")
     rows, printed = tables.run()
