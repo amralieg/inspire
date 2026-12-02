@@ -62,3 +62,28 @@ test('AT3 control: the launcher still opens an empty-scope and a 60-table sessio
     assert.equal(got.status, 200, `${sid}: ${got.text.slice(0, 200)}`);
   }
 });
+
+// c25_access2: a launch-record read that fails (warehouse busy: 429/503) is an error the page shows, never "you did not launch it".
+const REFUSED = /did not launch it|you cannot read every table/;
+const LAUNCH_READ_ROUTES = [
+  ['session', `/api/inspire/session?${W.DB}&session_id=${W.SECRET}`],
+  ['log', `/api/inspire/log?${W.DB}&session_id=${W.SECRET}`],
+  ['implement context', `/api/inspire/implement/context?${W.DB}&session_id=${W.SECRET}&use_case_id=N01-U01`],
+  ['value answers', `/api/inspire/value/answers?${W.DB}&session_id=${W.SECRET}&use_case_id=N01-U01`],
+];
+for (const [label, path] of LAUNCH_READ_ROUTES) {
+  test(`launch read fails: ${label} answers an error status, not the launcher refusal`, async () => {
+    await W.seed();
+    W.world.launchReadError = 'TEMPORARILY_UNAVAILABLE: The SQL warehouse is busy (429)';
+    const got = await S.request('GET', path, { person: W.LAUNCHER });
+    assert.ok(got.status >= 500, `${label}: a failed read is a 5xx the page shows: ${got.status} ${got.text.slice(0, 200)}`);
+    assert.ok(!REFUSED.test(got.text), `${label}: no "you did not launch it" text for the launcher: ${got.text.slice(0, 200)}`);
+  });
+  test(`launch read works: ${label} opens for the launcher, refuses a person who did not launch it and cannot read the tables`, async () => {
+    await W.seed();
+    const mine = await S.request('GET', path, { person: W.LAUNCHER });
+    assert.ok(!REFUSED.test(mine.text) && mine.status !== 403, `${label}: launcher: ${mine.status} ${mine.text.slice(0, 200)}`);
+    const other = await S.request('GET', path, { person: W.READER });
+    assert.equal(other.status, 403, `${label}: person C is still refused: ${other.status} ${other.text.slice(0, 200)}`);
+  });
+}

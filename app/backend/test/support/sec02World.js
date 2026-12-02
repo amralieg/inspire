@@ -35,7 +35,7 @@ const hostedRow = (sid, uc, id) => ({
 const REGISTRY_COLS = ['session_id', 'use_case_id', 'spec_version', 'spec_json', 'status', 'dashboard_id', 'genie_space_id', 'app_name', 'app_url',
   'asset_status', 'created_by', 'updated_at'];
 
-const world = { probeError: null, probeLimitTable: null, extraScope: {} };
+const world = { probeError: null, probeLimitTable: null, extraScope: {}, launchReadError: null };
 
 let wrapped = false;
 async function wrapFetch() {
@@ -66,6 +66,10 @@ async function wrapFetch() {
     if (asReader && /^\/api\/2\.1\/unity-catalog\/(tables|permissions|effective-permissions)\/(table\/)?main\.s\.orders/.test(u.pathname)) {
       record();
       return answer({ error_code: 'PERMISSION_DENIED', message: `User does not have SELECT on Table '${TABLE}'.` }, 403);
+    }
+    // world.launchReadError fails every read of the launcher of a session (the warehouse is busy: 429/503).
+    if (world.launchReadError && u.pathname === '/api/2.0/sql/statements' && /^\s*SELECT\b/i.test(sql) && /__inspire_launch/.test(sql) && /launched_by/.test(sql) && /session_id/.test(sql)) {
+      record(); return answer(failed(world.launchReadError));
     }
     // The launch ledger maps a run to its session.
     if (u.pathname === '/api/2.0/sql/statements' && /__inspire_launch/.test(sql) && /^\s*SELECT\b[\s\S]*?\bsession_id\b[\s\S]*?\bFROM\b/i.test(sql) && /\brun_id\b/.test(sql)
@@ -105,6 +109,7 @@ async function seed(overrides = {}) {
   world.probeError = null;
   world.probeLimitTable = null;
   world.extraScope = {};
+  world.launchReadError = null;
   S.reset({
     sessionList: [
       { session_id: SECRET, business_name: 'SecretCo', completed_percent: 100, create_at: '2026-11-20T10:00:00Z', business_runs: 1, business_rank: 1 },
