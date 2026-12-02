@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser, goToStep, onStep, openUi, profileAt, stubMoney } from './uiSupport.mjs';
 import { LIVE_RATES, MONEY_PROFILE } from './implementFixtures.js';
-import { PLAN, fakeYearly, goTo, mountWizard, openCard, openWizard } from './valueWizardSupport.mjs';
+import { PLAN, calcNowFrom, fakeYearly, goTo, mountWizard, openCard, openWizard } from './valueWizardSupport.mjs';
 import { openReader, closeReader } from './reviewRows.mjs';
 import { initialAnswers } from '../../src/lib/valueWizard.js';
 
@@ -16,7 +16,8 @@ test('S1 (REQ-473): the Save page has no Groups block, no per-group checkboxes a
   const { ui, card, page } = await openCard(mountWizard());
   try {
     const dialog = await openWizard(page, card);
-    await goTo(dialog, 'save');
+    await goTo(dialog, 'terms');
+    await calcNowFrom(dialog); // T-VAL-04: Accept and save closes the dialog, so the Save page is reached by Calculate now
     await dialog.locator('[data-save-total]').waitFor({ timeout: 15000 });
     const text = await flat(dialog.locator('[data-wizard-page="save"]'));
     assert.doesNotMatch(text, /\d+ of \d+ groups/, 'no groups note');
@@ -81,7 +82,7 @@ test('S3b (RC2-W4-09): a review of another amount than the saved value shows no 
     const reader = await openReader(page, card);
     await reader.locator('[data-value-review]').waitFor({ timeout: 15000 });
     assert.match(await flat(reader.locator('[data-value-review]')), /has not been reviewed\.$/);
-    assert.doesNotMatch(await flat(reader.locator('[data-value-tag]')), /REVIEWED/);
+    assert.doesNotMatch((await reader.locator('[data-value-tag]').allInnerTexts()).join(' '), /REVIEWED/, 'the card box and the side panel box both say no REVIEWED');
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });

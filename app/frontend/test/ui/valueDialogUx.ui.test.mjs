@@ -22,11 +22,9 @@ test('U1 (REQ-449, REQ-507): Accept and save finishes within 2 s, the Save page 
     await dialog.locator('[data-preview-state="ready"]').waitFor({ timeout: 15000 });
     await dialog.getByLabel('I have read and accept these terms').check();
     await dialog.getByRole('button', { name: 'Accept and save' }).click();
-    // REQ-507: the approval saves and shows the Save page (CalculateValueDialog.jsx save() -> go('save')); its Close button closes the dialog.
-    await dialog.locator('[data-wizard-page="save"]').waitFor({ timeout: 2000 });
-    assert.equal(puts.length, 1);
-    await dialog.getByRole('button', { name: 'Close', exact: true }).last().click();
+    // T-VAL-04 (REQ-449): Accept and save closes the dialog once the save lands.
     await dialog.waitFor({ state: 'hidden', timeout: 2000 });
+    assert.equal(puts.length, 1);
     await card.locator('[data-value-yearly] [data-value-amount]').waitFor({ timeout: 5000 });
     assert.match(await text(card.locator('[data-value-yearly] [data-value-qualifier]')), /Reviewed calculation/);
   } finally { await ui.close(); }
@@ -121,7 +119,7 @@ for (const [width, rtl] of [[1280, false], [1280, true], [390, false], [390, tru
       if (rtl) await page.evaluate(() => { document.documentElement.dir = 'rtl'; });
       // REQ-511: the full card (name, pencil, yearly value box) lives in the reader, not the row.
       const card = await openReader(page, page.locator('[data-use-case-no="N01-U01"]'));
-      await card.locator('[data-value-yearly]').waitFor({ timeout: 15000 });
+      await card.locator('[data-value-yearly]').first().waitFor({ timeout: 15000 });
       await idle(page);
       const m = await card.evaluate((root, isRtl) => {
         const rectOf = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
