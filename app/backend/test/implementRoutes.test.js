@@ -193,7 +193,7 @@ test('the Implement page progress shows only the steps of the latest version', a
     assert.equal(got.status, 200, JSON.stringify(got.data));
     assert.deepEqual(names(got), [], 'a queued v2 shows none of the v1 steps');
     const stepCall = made.sqlCalls.find((c) => c.sql.includes('__inspire_step'));
-    assert.deepEqual(stepCall.parameters, [{ name: 'since', value: v2Created, type: 'STRING' }]);
+    assert.deepEqual(stepCall.parameters.filter((p) => p.name === 'since'), [{ name: 'since', value: v2Created, type: 'STRING' }]);
   });
   await withApp({ history, steps: [...v1Steps, step('v2 plan', '2026-10-26T08:52:00.000Z')] }, async (url) => {
     assert.deepEqual(names(await call(url, `/api/inspire/implement/status?${Q}`)), ['v2 plan']);

@@ -25,15 +25,19 @@ const STEP_COLUMNS = OLD_STEP_COLUMNS.replace('step_id,', 'step_id, event_id,');
 
 // The cursor re-reads a 5 s overlap: last_updated is a per-writer batch time, so with 2 writers a later-committed
 // batch can carry an earlier last_updated. The client merge dedupes the re-read rows.
-function stepsStatement(table, sessionId, since, columns = STEP_COLUMNS) {
+function stepsStatement(table, sessionId, since, columns = STEP_COLUMNS, only = null) {
+  // only: { stage, forms } narrows the read to one stage and to the rows that name the use case (any stored form of its id), so a session of
+  // hundreds of use cases never sends every other use case's steps (REQ-619).
+  const narrow = only ? [{ name: 'stage', value: only.stage, type: 'STRING' }, ...only.forms.map((f, i) => ({ name: `f${i}`, value: `%${String(f).replace(/[\\%_]/g, '\\$&')}%`, type: 'STRING' }))] : [];
+  const where = only ? ` AND stage_name = :stage AND (${only.forms.map((_, i) => `result_json LIKE :f${i} OR step_name LIKE :f${i} OR sub_step_name LIKE :f${i}`).join(' OR ')})` : '';
   if (sessionId && since) {
     return {
-      sql: `SELECT ${columns} FROM ${table} WHERE session_id = ${sessionId} AND last_updated > CAST(:since AS TIMESTAMP) - INTERVAL 5 SECONDS ORDER BY last_updated, step_id`,
-      parameters: [{ name: 'since', value: String(since).trim(), type: 'STRING' }],
+      sql: `SELECT ${columns} FROM ${table} WHERE session_id = ${sessionId} AND last_updated > CAST(:since AS TIMESTAMP) - INTERVAL 5 SECONDS${where} ORDER BY last_updated, step_id`,
+      parameters: [{ name: 'since', value: String(since).trim(), type: 'STRING' }, ...narrow],
     };
   }
   if (sessionId) {
-    return { sql: `SELECT ${columns} FROM ${table} WHERE session_id = ${sessionId} ORDER BY last_updated, step_id`, parameters: null };
+    return { sql: `SELECT ${columns} FROM ${table} WHERE session_id = ${sessionId}${where} ORDER BY last_updated, step_id`, parameters: narrow.length ? narrow : null };
   }
   return { sql: `SELECT ${columns} FROM ${table} ORDER BY last_updated DESC, step_id DESC LIMIT 100`, parameters: null };
 }
