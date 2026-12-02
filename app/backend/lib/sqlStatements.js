@@ -36,6 +36,7 @@ const SLOW_WAREHOUSE_MESSAGE =
   `The SQL warehouse did not answer in time, so Inspire stopped the query. ` +
   'The warehouse may be starting or waiting for compute. Try again in a minute.';
 
+const WAREHOUSE_BUSY_MESSAGE = 'The SQL warehouse is busy; try again in a minute.';
 const requestDeadline = new AsyncLocalStorage();
 const queryTagStore = new AsyncLocalStorage();
 const QUERY_TAG_MAX = 128;
@@ -119,7 +120,9 @@ function createExecuteSql(dbFetch, { now = Date.now, sleep = (ms) => new Promise
     if (!submitResp.ok) {
       const errText = await submitResp.text();
       console.error(`   ❌ SQL submit failed (${submitResp.status}): ${errText.substring(0, 200)}`);
-      throw Object.assign(new Error(`SQL failed (${submitResp.status}): ${errText}`), { http_status: submitResp.status, error_code: errorCodeOf(errText) });
+      // 429 reaches here only after dbFetch's bounded backoff (withBusyRetry): the page gets a plain 503, never the warehouse's raw queue text.
+      const busy = submitResp.status === 429 ? { statusCode: 503 } : {};
+      throw Object.assign(new Error(busy.statusCode ? WAREHOUSE_BUSY_MESSAGE : `SQL failed (${submitResp.status}): ${errText}`), { http_status: submitResp.status, error_code: errorCodeOf(errText), ...busy });
     }
     let result = await submitResp.json();
     console.log(`   📄 SQL state: ${result.status?.state}`);

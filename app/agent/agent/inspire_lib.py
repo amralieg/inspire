@@ -38662,7 +38662,7 @@ class DatabricksInspire:
         return f"{story_message}: {detail}" if detail and keep_it else story_message
 
     def _story_pipeline_message(self, status: str, step_name: str, sub_step_name: str) -> str:
-        clean_step = self._story_clean_text(step_name)
+        clean_step = "" if str(step_name).strip().lower() == "done" else self._story_clean_text(step_name)  # the closing step is not a thing completed
         if status == "started":
             return f"Inspire has started {clean_step.lower()}" if clean_step else "Inspire has started processing"
         if status == "ended_success":
