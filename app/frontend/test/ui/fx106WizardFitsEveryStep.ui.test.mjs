@@ -26,7 +26,9 @@ const HISTORY = [
 ];
 const SAVED = { version: 2, saved_at: '2026-11-20T10:00:00Z', saved_by: 'amr@example.com', yearly: yearlyOf(777000), answers: { currency: 'USD', attribution_pct: 100, drivers: {} } };
 const mountLive = (app) => {
-  app.post('/api/inspire/value/preview', (req, res) => res.json({ yearly: { ...fakeYearly(req.body), confidence: 'Medium' } }));
+  // T-VAL-13-a (RC11D-C1-02): the live server's yearly carries the 3-year projection, so the Value story step shows its three charts; 33 px scrolled at 1280.
+  const projection = { years: [{ year: 1, low: 87900, likely: 87900, high: 87900 }, { year: 2, low: 175800, likely: 175800, high: 175800 }, { year: 3, low: 219800, likely: 219800, high: 219800 }], payback_months: null, gross_only: true };
+  app.post('/api/inspire/value/preview', (req, res) => res.json({ yearly: { ...fakeYearly(req.body), confidence: 'Medium', projection } }));
   mountWizard({ planReply: { plan: LIVE_PLAN }, saved: SAVED, history: HISTORY })(app);
 };
 
