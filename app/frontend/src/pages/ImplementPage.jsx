@@ -2016,8 +2016,8 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
       </header>
       {permissionNote}
       {detailsOpen && row && (
-        <UseCaseDrawer row={row} yearly={yearlyRead?.use_cases?.[useCaseId] || null} onClose={() => setDetailsOpen(false)}>
-          <UseCaseDetailBody uc={item.uc} v130={item.uc._v130 || null} valueEstimate={valueEstimate} databricksHost={databricksHost} />
+        <UseCaseDrawer row={row} onClose={() => setDetailsOpen(false)}>
+          <UseCaseDetailBody uc={item.uc} v130={item.uc._v130 || null} valueEstimate={valueEstimate} yearly={yearlyRead?.use_cases?.[useCaseId] || null} databricksHost={databricksHost} />
         </UseCaseDrawer>
       )}
       {!built && notebook && <NotebookPanel notebook={notebook} />}

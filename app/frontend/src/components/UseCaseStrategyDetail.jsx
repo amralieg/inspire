@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
+import { YearlyValueLine } from './CardValueLine';
 import { plural } from '../lib/plural.js';
 import { displayId } from '../../../shared/useCaseId.mjs';
 import {
@@ -134,8 +135,9 @@ export function BestOfBestDetail({ info }) {
   );
 }
 
-export function UseCaseStrategyDetail({ info, knownPriorities, foundationsById, strategy = null, uc = null, valueEstimate = null }) {
+export function UseCaseStrategyDetail({ info, knownPriorities, foundationsById, strategy = null, uc = null, valueEstimate = null, yearly = null }) {
   if (!info) return null;
+  const savedValue = Boolean(yearly?.total || (Array.isArray(yearly?.entries) && yearly.entries.length));
   const priorities = priorityMatches(info.priorityText, knownPriorities);
   const showsStrategy = info.hasStrategyData && (info.paths.length > 0 || showsNotTied(info, strategy) || priorities.length > 0);
   if (!showsStrategy && !info.hasValue && !info.dataEvidence && !info.foundations.length) return null;
@@ -176,9 +178,9 @@ export function UseCaseStrategyDetail({ info, knownPriorities, foundationsById, 
           </ul>
         </Section>
       )}
-      {info.valueEstimate && (
-        <Section title="Value estimate" tone={info.valueEstimate.measured ? 'text-success-fg' : 'text-text-secondary'}>
-          <ValueEstimateLine uc={uc} estimate={valueEstimate} className="text-sm" />
+      {(info.valueEstimate || yearly) && (
+        <Section title="Value estimate" tone={info.valueEstimate?.measured ? 'text-success-fg' : 'text-text-secondary'}>
+          {savedValue ? <YearlyValueLine yearly={yearly} /> : <ValueEstimateLine uc={uc} estimate={valueEstimate} className="text-sm" />}
         </Section>
       )}
       {info.keyResults.length > 0 && (

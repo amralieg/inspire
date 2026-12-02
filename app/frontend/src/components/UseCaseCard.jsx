@@ -228,6 +228,7 @@ function UseCaseCardBody({
           className="border-t border-border px-5 py-5 bg-panel space-y-4"
           v130={v130}
           valueEstimate={estimate}
+          yearly={yearly}
           feedbackCurrent={feedbackCurrent}
           {...detailProps}
         />

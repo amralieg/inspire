@@ -48,6 +48,7 @@ export default function UseCaseDetailBody({
   allNotebookFiles = [],
   v130 = null,
   valueEstimate = null,
+  yearly = null,
   knownPriorities: priorityList = [],
   strategy = null,
   foundationsById,
@@ -145,7 +146,7 @@ export default function UseCaseDetailBody({
       )}
 
       <BestOfBestDetail info={v130} />
-      <UseCaseStrategyDetail info={v130} uc={uc} valueEstimate={valueEstimate} knownPriorities={priorityList} foundationsById={foundationsById} strategy={strategy} />
+      <UseCaseStrategyDetail info={v130} uc={uc} valueEstimate={valueEstimate} yearly={yearly} knownPriorities={priorityList} foundationsById={foundationsById} strategy={strategy} />
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-caption">
         {[
