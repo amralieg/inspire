@@ -28,23 +28,15 @@ async function openReview() {
   return { ui, page: ui.page, rows: list.locator('[data-use-case-row]') };
 }
 
-test('runs#29 / results#4: sort is a visible group of chips, no select and no repeated "Sort:" prefix', async () => {
+// REQ-658 (superseded runs#29 / results#4 "sort is a visible group of chips"): Amr, 2 Dec: "boxes above use cases of Inspire Score, Priority etc
+// are useless". No Sort select and no Sort chips; the column headers sort.
+test('REQ-658: no Sort select and no Sort chips above the use cases; the Use case header sorts the rows', async () => {
   const { page, rows } = await openReview();
   assert.equal(await page.getByRole('combobox', { name: 'Sort', exact: true }).count(), 0, 'no Sort select');
-  const group = page.getByRole('radiogroup', { name: 'Sort' });
-  const radios = group.getByRole('radio');
-  const n = await radios.count();
-  assert.ok(n >= 2 && n <= 6, `2-6 sort chips, got ${n}`);
-  for (let i = 0; i < n; i++) {
-    const r = radios.nth(i);
-    assert.ok(!/^Sort:/.test(await r.innerText()), `chip ${i} has no Sort: prefix`);
-    assert.equal(await r.locator('svg').count() >= 1, true, `chip ${i} has an icon`);
-    const box = await r.boundingBox();
-    assert.ok(box.width >= 24 && box.height >= 24, `chip ${i} is ${box.width}x${box.height}`);
-  }
-  const name = group.getByRole('radio', { name: /Name/ });
-  await name.click();
-  assert.equal(await name.getAttribute('aria-checked'), 'true');
+  assert.equal(await page.getByRole('radiogroup', { name: 'Sort' }).count(), 0, 'no Sort chips');
+  const head = page.locator('[data-sort-head="name"]');
+  await head.click();
+  assert.equal(await head.getAttribute('aria-sort'), 'ascending');
   assert.ok(await rows.count() > 1);
   await page.close();
 });

@@ -59,7 +59,7 @@ const SCREENS = [
   ]],
   ['Review', 'results', REVIEW_STATE, {}, '[data-use-case-no="N01-U01"]', [
     ['F211', { role: 'textbox', name: /Search/i }, 'main'],
-    ['F220', { role: 'radiogroup', name: 'Sort' }, 'main'],
+    ['F220', { role: 'button', name: 'Use case', exact: true }, 'main'], // REQ-658: the Sort tiles are gone; the column headers sort
   ], [
     ['F200', b(/^Active/), { disclose: /^More filters/ }], // c25_declutter: Active/Archived moved behind More filters
     ['F219', { role: 'combobox', name: 'Value' }, { disclose: /^More filters/ }],

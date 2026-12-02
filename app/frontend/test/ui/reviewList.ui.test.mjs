@@ -50,16 +50,10 @@ test('the Review list sorts, searches, clears and expands the way its labels say
     assert.match(text, /1 use case\b/);
 
     await toView(page, 'Use cases');
-    // sync runs#29/results#4 254f55cd0: the Sort select is now four icon chips (a radiogroup named Sort); same orders, same labels.
-    const sort = { selectOption: ({ label }) => page.getByRole('radiogroup', { name: 'Sort' }).getByRole('radio', { name: new RegExp(`^${label.replace('Sort: ', '').replace(/ \(.*$/, '')}`) }).click() };
-    await sort.selectOption({ label: 'Sort: Name' });
-    assert.deepEqual(await shownNames(page), ['Alpha basket', 'Middle stock', 'Twin one', 'Twin two', 'Zeta churn'], 'Sort: Name sorts by name, Best of Best included');
-    await sort.selectOption({ label: 'Sort: Domain' });
-    assert.deepEqual((await shownNames(page)).slice(0, 2).sort(), ['Alpha basket', 'Zeta churn'], 'Customer comes first under Sort: Domain');
-    assert.deepEqual((await shownNames(page)).slice(-1), ['Middle stock'], 'Supply comes last under Sort: Domain');
-    await sort.selectOption({ label: 'Sort: Priority tier' });
-    assert.equal((await shownNames(page))[0], 'Zeta churn', 'the Very High use case leads under Sort: Priority tier');
-    await sort.selectOption({ label: 'Sort: Inspire score (high → low)' });
+    // REQ-658 (superseded: the four Sort tiles Inspire score / Priority tier / Domain / Name): no Sort tiles; the Use case header sorts by name.
+    assert.equal(await page.getByRole('radiogroup', { name: 'Sort' }).count(), 0, 'REQ-658: no Sort tiles above the use cases');
+    await list(page).locator('[data-sort-head="name"]').click();
+    assert.deepEqual(await shownNames(page), ['Alpha basket', 'Middle stock', 'Twin one', 'Twin two', 'Zeta churn'], 'the Use case header sorts by name, Best of Best included');
 
     const search = page.getByRole('textbox', { name: 'Search use cases' });
     assert.ok((await search.boundingBox()).width >= 200, 'the search box keeps room to type at 1280 px');
@@ -179,7 +173,7 @@ test('Review names every document a language did not get, counts High priority b
   }
 });
 
-test('on a run whose priority is a number, the priority pills, the priority filter and Sort: Priority tier use the tier of each score, and a 6.0 is not in High (must-exclude)', async () => {
+test('on a run whose priority is a number, the inline priority pills and the priority filter use the tier of each score, and a 6.0 is not in High (must-exclude)', async () => {
   const numeric = {
     ...LIST_RESULTS,
     domains: [{ domain_name: 'Customer', use_cases: [
@@ -195,8 +189,10 @@ test('on a run whose priority is a number, the priority pills, the priority filt
   try {
     await cards(page).first().waitFor();
     await idle(page);
-    await page.getByRole('button', { name: /^More filters/ }).click(); // REQ-510 L5: the priority pills sit under More filters
     const pill = (name) => page.getByRole('button', { name: new RegExp(`^${name}\\s*\\d+$`) });
+    // REQ-658 (superseded REQ-510 L5 "the priority pills sit under More filters"): Priority is a primary filter, shown inline without More filters.
+    assert.equal(await page.getByRole('button', { name: /^More filters/ }).getAttribute('aria-expanded'), 'false');
+    assert.ok(await pill('High').isVisible(), 'REQ-658: the priority pills show inline, with More filters closed');
     for (const [name, count] of [['U-High', 1], ['V-High', 1], ['High', 1], ['Medium', 1]]) {
       assert.match((await pill(name).innerText()).replace(/\s+/g, ' '), new RegExp(`${count}$`), `${name} pill counts ${count}`);
     }
@@ -207,10 +203,7 @@ test('on a run whose priority is a number, the priority pills, the priority filt
     await pill('High').click();
     assert.deepEqual(await shownNames(page), ['Alpha basket'], 'the High filter shows the High use case and not the 6.0 (must-exclude)');
     await pill('High').click();
-    // sync runs#29/results#4 254f55cd0: the Sort select is now four icon chips (a radiogroup named Sort); same orders, same labels.
-    const sort = { selectOption: ({ label }) => page.getByRole('radiogroup', { name: 'Sort' }).getByRole('radio', { name: new RegExp(`^${label.replace('Sort: ', '').replace(/ \(.*$/, '')}`) }).click() };
-    await sort.selectOption({ label: 'Sort: Priority tier' });
-    assert.deepEqual(await shownNames(page), ['Zeta churn', 'Twin one', 'Alpha basket', 'Middle stock'], 'Sort: Priority tier orders by the tier of each score');
+    assert.equal(await page.getByRole('radiogroup', { name: 'Sort' }).count(), 0, 'REQ-658: no Sort tiles (Sort: Priority tier removed)');
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();

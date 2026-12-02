@@ -35,6 +35,11 @@ test('S1: every column header is a button above the first row', async () => {
       assert.equal(isButton, true, `header ${label} is a button, not a label`);
       const box = await head.boundingBox();
       assert.ok(box && box.y + box.height <= firstRow.y + 1, `header ${label} sits at the top, above the first row`);
+      // REQ-658 (Amr, 2 Dec: "mark the columns are sortable by value"): an unsorted header still shows a visible, aria-hidden sort marker.
+      const marker = head.locator('[data-sort-marker]');
+      assert.equal(await marker.count(), 1, `REQ-658: header ${label} shows a sort marker while unsorted`);
+      assert.ok(await marker.isVisible(), `REQ-658: the ${label} sort marker is visible`);
+      assert.equal(await marker.getAttribute('aria-hidden'), 'true', `REQ-658: the ${label} marker is not read out`);
     }
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }

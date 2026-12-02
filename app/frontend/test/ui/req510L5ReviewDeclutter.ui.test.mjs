@@ -52,7 +52,7 @@ test('Review: the six advanced filters sit behind one "More filters" button and 
     assert.equal(await more.getAttribute('aria-expanded'), 'false');
     await more.click();
     for (const name of ADVANCED_FILTERS) assert.equal(await shownOutsideMenus(page.getByRole('combobox', { name, exact: true })), 1, `filter ${name} shows after one click`);
-    assert.equal(await shownOutsideMenus(page.getByRole('radiogroup', { name: 'Sort', exact: true })), 1, 'Sort stays on the page');
+    assert.equal(await page.getByRole('radiogroup', { name: 'Sort', exact: true }).count(), 0, 'REQ-658: no Sort tiles; the column headers sort');
   } finally {
     await ui.close();
   }
