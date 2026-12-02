@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser } from './uiSupport.mjs';
-import { PLAN, fakeYearly, goTo, mountWizard, openCard, saveFrom } from './valueWizardSupport.mjs';
+import { PLAN, fakeYearly, calcNowFrom, goTo, mountWizard, openCard } from './valueWizardSupport.mjs';
 
 test.after(closeBrowser);
 
@@ -50,7 +50,7 @@ for (const [width, height] of [[1440, 900], [1280, 800]]) {
       assert.ok(approval.scroll <= approval.client + 1, `approval body scrolls: ${approval.scroll} > ${approval.client}`);
       assert.equal(approval.tick, true, 'tick in view');
       assert.equal(approval.approve, true, 'Accept and save in view');
-      await saveFrom(dialog);
+      await calcNowFrom(dialog);
       await dialog.locator('[data-preview-state="ready"]').waitFor({ timeout: 15000 });
       await dialog.locator('[data-value-review]').waitFor({ timeout: 15000 });
       await page.waitForFunction(() => document.querySelectorAll('[data-history-row]').length === 2, null, { timeout: 15000 });

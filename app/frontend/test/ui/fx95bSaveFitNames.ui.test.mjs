@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser } from './uiSupport.mjs';
-import { fakeYearly, goTo, mountWizard, openCard, openWizard, saveFrom, PLAN } from './valueWizardSupport.mjs';
+import { fakeYearly, goTo, mountWizard, openCard, openWizard, calcNowFrom, saveFrom, PLAN } from './valueWizardSupport.mjs';
 
 test.after(closeBrowser);
 
@@ -37,7 +37,7 @@ test('N1: the approval step and the Save step have no vertical scroll in the dia
     await goTo(dialog, 'terms');
     await dialog.locator('[data-preview-state="ready"]').waitFor({ timeout: 15000 });
     assert.deepEqual(await measure(), { inner: false, bodyOver: false, bottom: true, terms: true, approve: true, close: false }, 'terms');
-    await saveFrom(dialog);
+    await calcNowFrom(dialog);
     await dialog.locator('[data-preview-state="ready"]').waitFor({ timeout: 15000 });
     const saved = await measure();
     assert.equal(saved.inner, false, 'no inner scroller on the Save step');
@@ -54,7 +54,7 @@ test('N2: a value saved from a plan the model review did not approve reads Provi
   try {
     const dialog = await openWizard(page, card);
     await goTo(dialog, 'terms');
-    await saveFrom(dialog);
+    await calcNowFrom(dialog);
     await dialog.locator('[data-save-total]').filter({ hasText: /\$/ }).waitFor({ timeout: 15000 });
     const total = norm(await dialog.locator('[data-save-total]').innerText());
     assert.match(total, /Provisional estimate/);
@@ -78,9 +78,7 @@ test('N3: a value saved with Accept and save reads Reviewed calculation on the c
     await goTo(dialog, 'terms');
     await dialog.locator('[data-preview-state="ready"]').waitFor({ timeout: 15000 });
     await saveFrom(dialog);
-    assert.equal(puts[0].answers.calculated, true);
-    await dialog.getByRole('button', { name: 'Close', exact: true }).last().click();
-    await dialog.waitFor({ state: 'hidden', timeout: 5000 });
+    assert.equal(puts[0].answers.calculated, true); // saveFrom: the dialog has closed (T-VAL-04)
     const q = card.locator('[data-value-qualifier]');
     await q.waitFor({ timeout: 15000 });
     assert.match(norm(await q.innerText()), /Reviewed calculation/);
@@ -89,10 +87,7 @@ test('N3: a value saved with Accept and save reads Reviewed calculation on the c
     const again = page.getByRole('dialog', { name: /^Calculating Value at Stake for / });
     await goTo(again, 'terms');
     await saveFrom(again);
-    await again.locator('[data-save-total]').filter({ hasText: /\$/ }).waitFor({ timeout: 15000 });
-    const total = norm(await again.locator('[data-save-total]').innerText());
-    assert.match(total, /Reviewed calculation/);
-    assert.doesNotMatch(total, OLD);
+    await card.locator('[data-value-qualifier]').getByText('Reviewed calculation').waitFor({ timeout: 15000 });
     assert.equal(puts.length, 2);
     assert.equal(puts[1].answers.calculated, true);
   } finally { await ui.close(); }

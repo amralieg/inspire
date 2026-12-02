@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser, goToStep, openUi, stubMoney } from './uiSupport.mjs';
-import { PLAN, goTo, mountWizard, next, openCard, saveFrom, sleep } from './valueWizardSupport.mjs';
+import { PLAN, goTo, mountWizard, next, openCard, calcNowFrom, sleep } from './valueWizardSupport.mjs';
 
 test.after(closeBrowser);
 
@@ -101,7 +101,7 @@ test('D5: a plan review shows "Reviewed by Databricks AI: <reason>" or "Not appr
       await goTo(dialog, 'kinds');
       assert.match(await text(dialog.locator('[data-value-review]')), expected);
       await pagesOf(dialog);
-      await saveFrom(dialog);
+      await calcNowFrom(dialog);
       assert.match(await text(dialog.locator('[data-value-review]')), expected);
     } finally { await ui.close(); }
   }

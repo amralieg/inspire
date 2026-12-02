@@ -128,6 +128,10 @@ test('isCalculated agrees with the value totals on provisional and reviewed save
     { yearly: yearly(true), answers: { shape: 2, plan: { review: { approved: true, amount: 216000 } } } },
     { yearly: yearly(false), answers: { shape: 2, calculated: false } },
   ];
+  // T-VAL-05-a (RC11D-C1-02): a save stamps review.accepted_amount with its total, so a review of another amount still reads Reviewed.
+  const stamped = { yearly: yearly(true), answers: { shape: 2, plan: { review: { approved: true, amount: 999999, accepted_amount: 216000 } } } };
+  assert.equal(isCalculated(stamped), true);
+  saves.push(stamped);
   for (const saved of saves) assert.equal(isCalculated(saved), useCaseOf({ id: 'N01-U01', saved }).status === 'calculated', JSON.stringify(saved));
   assert.equal(isCalculated(null), false);
 });

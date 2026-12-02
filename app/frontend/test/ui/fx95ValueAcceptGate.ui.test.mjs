@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser } from './uiSupport.mjs';
-import { goTo, mountWizard, openCard, openWizard, saveFrom } from './valueWizardSupport.mjs';
+import { calcNowFrom, goTo, mountWizard, openCard, openWizard } from './valueWizardSupport.mjs';
 import { goTo507, mountReq507, textOf } from './req507Support.mjs';
 import disclaimer from '../../../backend/lib/valueDisclaimer.json' with { type: 'json' };
 
@@ -35,10 +35,10 @@ test('A2: after the tick the button is enabled, one click sends one PUT with cal
     await tick(dialog).check();
     assert.equal(await approveBtn(dialog).isEnabled(), true);
     await approveBtn(dialog).click();
-    await dialog.locator('[data-wizard-page="save"]').waitFor({ timeout: 15000 });
+    await dialog.waitFor({ state: 'hidden', timeout: 15000 }); // T-VAL-04: Accept and save closes the dialog
     assert.equal(puts.length, 1);
     assert.equal(puts[0].answers.calculated, true);
-    assert.match(await textOf(dialog.locator('[data-save-total]')), /Reviewed calculation/);
+    await card.locator('[data-value-qualifier]').getByText('Reviewed calculation').waitFor({ timeout: 15000 });
   } finally { await ui.close(); }
 });
 
@@ -56,8 +56,7 @@ test('A3: the full disclaimer is in view at 1280x800 in the accept panel, and th
     const vp = page.viewportSize();
     assert.ok(box && box.y >= 0 && box.y + box.height <= vp.height && box.x >= 0 && box.x + box.width <= vp.width, `panel inside the viewport: ${JSON.stringify(box)}`);
     await tick(dialog).check();
-    await approveBtn(dialog).click();
-    await dialog.locator('[data-wizard-page="save"]').waitFor({ timeout: 15000 });
+    await calcNowFrom(dialog); // the saved page now follows Calculate now; Accept and save closes the dialog (T-VAL-04)
     const text = norm(await dialog.locator('[data-accept-summary]').innerText());
     const total = norm(await dialog.locator('[data-save-total] p.text-2xl').innerText());
     assert.ok(text.includes(total), `summary lists the yearly total ${total}: ${text}`);
@@ -118,7 +117,7 @@ test('A6: the full disclaimer is in view on the approval step at 1280x800 in a w
     const vp = page.viewportSize();
     assert.ok(box && box.y >= 0 && box.y + box.height <= vp.height && box.x >= 0 && box.x + box.width <= vp.width, `panel inside the viewport: ${JSON.stringify(box)}`);
     assert.ok(await panel.locator('svg[aria-label="Warning"]').count() >= 1, 'warning icon');
-    await saveFrom(dialog);
+    await calcNowFrom(dialog);
     const summary = dialog.locator('[data-accept-summary]');
     const text = norm(await summary.innerText());
     const total = norm(await dialog.locator('[data-save-total] p.text-2xl').innerText()).replace(/\s*\((estimated|calculated)\)/, '');
