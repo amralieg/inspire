@@ -3,7 +3,7 @@ const { AsyncLocalStorage } = require('node:async_hooks');
 const { plural } = require('./plural');
 const { busyDelayMs, isTransientStatus } = require('./busyRetry');
 
-const PAGE_SQL_DEADLINE_MS = 100000; // under the 120 s the Apps proxy allows a request
+const PAGE_SQL_DEADLINE_MS = 100000; // 100 s: the Apps proxy answers 502 exactly 120 s after a request starts (seen 07:29:03 to 07:31:03Z), so a deadline under it lets our own error reach the page
 const ACCESS_CHECK_DEADLINE_MS = 50000; // the Review access check answers within a minute
 const READ_ONLY_SQL_RE = /^\s*(SELECT|WITH|SHOW|DESCRIBE|DESC|EXPLAIN)\b/i;
 const WRITE_WORD_RE = /\b(INSERT|MERGE|UPDATE|DELETE|CREATE|ALTER|DROP|TRUNCATE|COPY|OPTIMIZE|VACUUM)\b|\bREPLACE\b(?!\s*\()/i;
