@@ -33,7 +33,7 @@ async function startInspire(python, warehouseUrl) {
   const app = express();
   app.all('/run/:id/{*rest}', (req, _res, next) => { req.dbHost = warehouseUrl; req.dbToken = 'sp-token'; next(); }, hosted.proxy);
   app.get('/api/secret', (req, res) => { inspireHits.push(req.url); res.json({ secret: 'service principal data' }); });
-  app.get('/', (_req, res) => res.type('html').send(`<!doctype html><title>Inspire</title><iframe id="run" src="/run/${ID}/#/${page.id}"></iframe>`));
+  app.get('/', (_req, res) => res.type('html').send(`<!doctype html><title>Inspire</title><iframe id="run" style="width:1200px;height:800px;border:0" src="/run/${ID}/#/${page.id}"></iframe>`));
   app.get('/plain', (_req, res) => res.type('html').send('<!doctype html><title>No policy</title><p>no policy</p>'));
   const server = await new Promise((resolve) => { const s = app.listen(0, TEST_HOST, () => resolve(s)); });
   const record = { id: ID, source: ROOT, version: 1, warehouse_id: 'wh2', page: page.id, published_at: '2026-10-31T05:00:00Z' };
