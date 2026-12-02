@@ -47,7 +47,7 @@ test('a page read the warehouse holds past the request deadline is cancelled and
   const w = warehouse(['RUNNING'], { submitMs: 50000 });
   await assert.rejects(
     runWithRequestDeadline(() => w.executeSql('h', 't', 'wh', 'SELECT * FROM x ORDER BY create_at DESC LIMIT 20'), PAGE_SQL_DEADLINE_MS, w.now),
-    (err) => err.code === 'SQL_DEADLINE' && err.message === SLOW_WAREHOUSE_MESSAGE && err.statementId === 's1',
+    (err) => err.code === 'SQL_DEADLINE' && err.statusCode === 503 && err.message === SLOW_WAREHOUSE_MESSAGE && err.statementId === 's1',
   );
   assert.equal(w.cancels().length, 1, 'the stuck statement is cancelled once');
   assert.equal(w.cancels()[0].method, 'POST');
