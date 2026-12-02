@@ -107,6 +107,11 @@ def test_the_round_edits_are_what_changed_during_the_round(agent_ns, tmp_path):
     (tmp_path / "kept.py").write_text("changed")
     assert edits(str(tmp_path), before) == ["kept.py", "new.py"]
     assert edits(str(tmp_path), state(str(tmp_path))) == []
+    held = state(str(tmp_path))
+    stamp = (tmp_path / "new.py").stat().st_mtime_ns
+    (tmp_path / "new.py").write_text("c")
+    os.utime(tmp_path / "new.py", ns=(stamp, stamp))
+    assert edits(str(tmp_path), held) == ["new.py"], "a same-size edit inside one file-system clock tick is still an edit"
     assert state(str(tmp_path / "missing")) == {} and edits("", {}) == []
 
 

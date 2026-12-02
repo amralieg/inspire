@@ -34975,10 +34975,10 @@ def implement_work_state(work_dir: str) -> dict:
             if name.startswith(".") or relative in GENIE_ARTIFACT_SCRATCH_FILES:
                 continue
             try:
-                held = os.stat(path)
+                with open(path, "rb") as f:
+                    state[relative] = hashlib.sha1(f.read()).hexdigest()
             except OSError:
                 continue
-            state[relative] = (held.st_mtime_ns, held.st_size)
     return state
 
 

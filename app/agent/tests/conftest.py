@@ -82,7 +82,7 @@ def release_tool(tmp_path, monkeypatch):
         sys.modules.pop(tool, None)
 
 
-REAL_SDK_MODULES = {"c35_loadtests_test", "req515_no_credentials_preload_test"}  # test modules that import the real SDK, not the loader's stubs
+REAL_SDK_MODULES = {"c35_loadtests_test", "c35_loadgw_test", "req515_no_credentials_preload_test"}  # test modules that import the real SDK, not the loader's stubs
 
 
 @pytest.fixture(autouse=True)
