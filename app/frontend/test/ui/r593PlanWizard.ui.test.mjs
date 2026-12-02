@@ -89,11 +89,11 @@ test('P2: left-out tables are a searchable, sortable table and each can be inclu
     await left.getByRole('button', { name: 'View' }).click(); // docs#13: left-out collapses to a count with View
     const names = () => left.locator('[data-left-out-row]').evaluateAll((els) => els.map((el) => el.getAttribute('data-left-out-row')));
     assert.equal((await names()).length, 4);
-    await left.getByRole('button', { name: 'Table', exact: true }).click();
+    await left.getByRole('button', { name: 'Sort by Table', exact: true }).click();
     assert.deepEqual(await names(), ['main.misc.alpha', 'main.misc.zeta', 'main.stage.beta', 'main.stage.mid']);
-    await left.getByRole('button', { name: 'Table', exact: true }).click();
+    await left.getByRole('button', { name: 'Sort by Table', exact: true }).click();
     assert.deepEqual(await names(), ['main.stage.mid', 'main.stage.beta', 'main.misc.zeta', 'main.misc.alpha']);
-    await left.getByRole('button', { name: 'Description', exact: true }).click();
+    await left.getByRole('button', { name: 'Sort by Description', exact: true }).click();
     assert.equal((await names())[0], 'main.misc.alpha');
     await left.getByRole('searchbox').fill('staging');
     assert.deepEqual((await names()).sort(), ['main.stage.beta', 'main.stage.mid']);
@@ -115,7 +115,7 @@ test('P3: a run expands to the same table, with Move to run and Exclude', async 
     await row.locator('summary').click();
     const rows = row.locator('[data-run-table-row]');
     assert.equal(await rows.count(), 24);
-    assert.ok(await row.getByRole('searchbox').count() === 1 && await row.getByRole('button', { name: 'Table', exact: true }).count() === 1, 'same search and sort');
+    assert.ok(await row.getByRole('searchbox').count() === 1 && await row.getByRole('button', { name: 'Sort by Table', exact: true }).count() === 1, 'same search and sort');
     const th = row.locator('th[scope="col"]', { hasText: 'Table' }); // A2-F#15: sort headers are named and show an icon before any click
     const sortBtn = row.getByRole('button', { name: 'Sort by Table' });
     assert.equal(await sortBtn.count(), 1, 'T-A2F15-01: header button named "Sort by Table"');
