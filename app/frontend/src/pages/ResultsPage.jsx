@@ -642,6 +642,7 @@ export default function ResultsPage({
           if (ucData.usecases?.length > 0) loadedUsecases = ucData.usecases;
         } catch { /* silent */ }
         setResults(data.results);
+        setRunPath(String(data.generation_path || ''));
         setPendingArtifacts(Array.isArray(data.pending_artifacts) ? data.pending_artifacts : []);
         setUsecases(loadedUsecases);
         return 'found';
