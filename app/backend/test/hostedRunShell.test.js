@@ -51,16 +51,17 @@ test('the real App shell from the bundled notebook runs as a page Inside Inspire
     return;
   }
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hosted-shell-'));
-  const { page, files } = shellFolder(ROOT);
+  const warehouse = await fakeWarehouse(); // the viewer gate probes every table of `sources` (SEC-02 F1 fails closed without any)
+  const { page, files } = shellFolder(ROOT, { settings: { sources: ['main.sales.orders'] } });
   const hosted = H.createHostedRun({
     files: () => workspaceOf(files),
     tmpRoot: tmp,
-    env: { PATH: process.env.PATH, HOME: os.homedir(), LANG: 'C.UTF-8', DATABRICKS_HOST: 'https://workspace.example.com',
+    env: { PATH: process.env.PATH, HOME: os.homedir(), LANG: 'C.UTF-8', DATABRICKS_HOST: warehouse.url,
       DATABRICKS_CLIENT_ID: 'never-given', DATABRICKS_CLIENT_SECRET: 'never-given', DATABRICKS_TOKEN: 'never-given' },
     pickPython: async () => python,
   });
   const app = express();
-  app.all('/run/:id/{*rest}', (req, _res, next) => { req.dbHost = 'https://workspace.example.com'; req.dbToken = 'sp-token'; next(); }, hosted.proxy);
+  app.all('/run/:id/{*rest}', (req, _res, next) => { req.dbHost = warehouse.url; req.dbToken = 'sp-token'; next(); }, hosted.proxy);
   const server = await new Promise((resolve) => { const s = app.listen(0, HOST, () => resolve(s)); });
   const base = `http://${HOST}:${server.address().port}`;
   const record = { id: 'n01-u05-real', source: ROOT, version: 1, warehouse_id: 'wh2', page: page.id, published_at: '2026-10-31T05:00:00Z' };
@@ -98,6 +99,7 @@ test('the real App shell from the bundled notebook runs as a page Inside Inspire
     hosted.stopAll();
     for (let i = 0; pid && i < 100 && !gone(pid); i += 1) await new Promise((r) => setTimeout(r, 50));
     await new Promise((resolve) => server.close(resolve));
+    await warehouse.close();
     fs.rmSync(tmp, { recursive: true, force: true });
   }
   assert.ok(pid && gone(pid), 'the page process ended when Inspire stopped it');

@@ -59,7 +59,7 @@ async function upstream() {
       res.end(JSON.stringify({ ok: true, url: req.url }));
     });
   });
-  await new Promise((resolve) => server.listen(0, HOST, resolve));
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   return { seen, port: server.address().port, close: () => new Promise((resolve) => server.close(resolve)) };
 }
 
