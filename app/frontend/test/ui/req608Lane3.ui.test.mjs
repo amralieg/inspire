@@ -32,10 +32,10 @@ test('RunsPlanStep: proposal#8 text mode, proposal#9 one reorder control, propos
     const step = page.locator('[data-wiz-step="runsPlan"]');
     await step.waitFor({ timeout: 15000 });
     const rows = step.locator('[data-run-row]');
-    // proposal#8: the checkbox stays; "Runs now" / "Waits" is plain text, not a pill
+    // proposal#8: the checkbox stays; "Run Now" / "Deferred" is plain text, not a pill
     assert.equal(await rows.first().locator('input[type="checkbox"]').count(), 1);
     const mode = rows.nth(2).locator('[data-run-mode]');
-    assert.equal(await mode.innerText(), 'Runs now');
+    assert.equal(await mode.innerText(), 'Run Now');
     assert.equal(await mode.evaluate((e) => getComputedStyle(e).borderTopWidth), '0px', 'proposal#8: text, not a bordered pill');
     // proposal#9: drag plus Alt+Up/Down on the handle; no Up/Down buttons
     assert.match((await rows.first().locator('[data-run-handle]').getAttribute('aria-keyshortcuts')) || '', /Alt\+ArrowUp/, 'proposal#9');

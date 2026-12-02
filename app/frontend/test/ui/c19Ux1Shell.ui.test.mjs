@@ -45,7 +45,7 @@ async function openWizard(path = 'discover', size = null) {
 }
 const stepper = async (dialog) => (await dialog.locator('ol[aria-label="Steps"] li').allInnerTexts()).map((t) => t.replace(/^\s*\d+\.\s*/, '').replace(/\s+/g, ' ').trim());
 const heading = (dialog) => dialog.locator('[data-wiz-heading]');
-const primary = (dialog) => dialog.getByRole('button', { name: /^(Next|Start (\d+ runs?|matching))$/ });
+const primary = (dialog) => dialog.getByRole('button', { name: /^(Next|Start (Selected Runs Now|matching))$/ });
 const idOfHeading = async (dialog) => { const t = (await heading(dialog).first().innerText({ timeout: 8000 })).trim(); return Object.keys(HEADING).find((k) => HEADING[k] === t); };
 
 // Does what the step needs (a path, the business name, the data choice, a picked catalog, the use cases), then presses Next. `each(id)` runs on every step.
@@ -189,15 +189,15 @@ test('T-606-06: Review & start shows the four cards with Edit, the runs list, a 
       assert.equal(await review.locator('[data-run-row]').count(), 2, 'the runs list');
       const more = review.locator('details[data-wiz-advanced]');
       assert.equal(await more.evaluate((el) => el.open), false, `${kind}: More settings is closed`);
-      assert.match(await more.locator('summary').innerText(), /More settings \(optional\)/);
+      assert.match(await more.locator('summary').innerText(), /Advanced settings/);
       await more.locator('summary').click();
       await more.getByRole('button', { name: 'Goals', exact: true }).waitFor();
       await more.getByRole('button', { name: 'Settings', exact: true }).click();
       await more.locator('[data-wiz-more-settings]').click(); // LaunchPage's own inner toggle (lane ux_2 file) still sits above Data Management
       await more.getByRole('button', { name: /Focus on part of your data/ }).waitFor({ timeout: 15000 });
-      assert.equal((await primary(dialog).innerText()).trim(), 'Start 2 runs');
+      assert.equal((await primary(dialog).innerText()).trim(), 'Start Selected Runs Now');
       await review.locator('[data-run-row] input[type=checkbox]').first().uncheck();
-      assert.equal((await primary(dialog).innerText()).trim(), 'Start 1 run');
+      assert.equal((await primary(dialog).innerText()).trim(), 'Start Selected Runs Now');
       await dialog.getByRole('button', { name: 'Edit Domains' }).click();
       await dialog.locator('[data-wiz-step="domains"]').first().waitFor();
       assert.equal((await heading(dialog).first().innerText()).trim(), HEADING.domains, 'Edit opens its step');
@@ -224,8 +224,8 @@ test('T-606-07: the footer left shows business, tables and domains after Start a
         }
       } });
       assert.match(onData, /^Example Co · 2 tables · 2 domains$/, `${kind}: footer on Domains [${onData}]`);
-      assert.match(await dialog.locator('[data-wiz-footer-left] [data-runs-footer]').innerText(), /^2 start now, 0 waits$/, `${kind}: footer on review`);
-      await dialog.getByRole('button', { name: /^Start 2 runs$/ }).click();
+      assert.match(await dialog.locator('[data-wiz-footer-left] [data-runs-footer]').innerText(), /^2 Run Now, 0 Deferred$/, `${kind}: footer on review`);
+      await dialog.getByRole('button', { name: /^Start Selected Runs Now$/ }).click();
       await until(() => m.launches.length === 1, 'one run-plan launch', 20000);
       const body = m.launches[0];
       assert.equal(body.params['00_business_name'], 'Example Co');

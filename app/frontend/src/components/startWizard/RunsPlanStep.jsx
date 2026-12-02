@@ -82,7 +82,7 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
                 <button key={dir} type="button" aria-label={`Move run ${i + 1} ${dir}`} disabled={i + d < 0 || i + d >= state.runs.length} onClick={() => move(i, i + d, r.id)} className="inline-flex size-7 items-center justify-center rounded border border-border disabled:opacity-40"><Icon size={14} aria-hidden /></button>
               ))}
               {isMatch ? <span className="rounded-full border border-border px-2 py-0.5">Match Run</span> : (
-                <span data-run-mode={r.selected ? 'now' : 'deferred'} className={`font-semibold ${r.selected ? 'text-db-red-fg' : 'text-text-secondary'}`}>{r.selected ? 'Runs now' : 'Waits'}</span>
+                <span data-run-mode={r.selected ? 'now' : 'deferred'} className={`font-semibold ${r.selected ? 'text-db-red-fg' : 'text-text-secondary'}`}>{r.selected ? 'Run Now' : 'Deferred'}</span>
               )}
             </div>
             <details className="min-w-0 basis-full text-sm">
