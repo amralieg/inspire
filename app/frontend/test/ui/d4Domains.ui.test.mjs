@@ -179,6 +179,25 @@ test('T-604-01: 9,000 tables stream in chunks with progress, a retried and a ski
   } finally { await ui.close(); }
 });
 
+// RC11D-B2-01 (c23_timeouts): on install d, 3,496 tables ran in 12 chunks of 300 and 11 failed ("did not answer"): one model call over 300
+// tables outlasts the Apps proxy's request limit. The route here refuses a request over 100 tables with the proxy's 504, as the proxy does.
+test('T-604-01b: 3,496 tables all group, none skipped, when a request over 100 tables dies at the proxy', async () => {
+  const many = Array.from({ length: 3496 }, (_, i) => ({ name: `main.sales.t${i}` }));
+  const ui = await openUi('wizStep', {}, '&step=domains', {
+    mount: (app) => app.post(ROUTE, (req, res) => (req.body.tables.length > 100
+      ? res.status(504).json({ error: 'upstream request timeout' })
+      : res.json({ domains: [dom('Customer', req.body.tables.map((t) => t.name), ['Customer Profile', 'Customer Service'])] }))),
+    init: (page) => page.addInitScript((d) => { window.__WIZ_DRAFT__ = d; }, { businessName: 'Example Co', dataChoice: 'find', tables: many }),
+  });
+  const { page } = ui;
+  try {
+    const step = page.locator('[data-wiz-step="domains"]');
+    await until(async () => (await ready(page)) === 'yes', 'every chunk answered', 90000);
+    assert.equal(await step.locator('[data-domains-skipped]').count(), 0, 'no chunk is skipped');
+    assert.equal((await draftOf(page)).domains.reduce((n, x) => n + x.tables.length, 0), 3496, 'every table is grouped');
+  } finally { await ui.close(); }
+});
+
 // REQ-602 / T-602-01 (c19_602): a catalog small enough for one chunk (the usual case) still shows the shared progress bar with done of
 // total while the domains are proposed; no wait is a bare line of text.
 test('T-602-01: a one-chunk Domains wait shows a progress bar with done of total (fails on 0b97ccde9)', async () => {

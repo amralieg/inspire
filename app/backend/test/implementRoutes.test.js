@@ -3,6 +3,7 @@ const { joinSentences } = require('../lib/sentences');
 const assert = require('node:assert/strict');
 const { makeApp, json, listen } = require('./support/implementApp');
 const I = require('../lib/inspireImplement');
+const { readDeadline, ACCESS_CHECK_DEADLINE_MS } = require('../lib/sqlStatements');
 const { INSPIRE_ENVIRONMENT_VERSION } = require('../lib/inspireJobParams');
 
 async function call(base, path, opts = {}) {
@@ -1800,4 +1801,20 @@ test('a job create refused with 403 names the App identity and the grant to add'
   assert.match(text, /inspire-app/);
   assert.match(text, /User cannot create jobs/);
   assert.ok(text.includes(capabilityText(jobCreateWho('inspire-app'))), 'one shared sentence');
+});
+
+// RC11D-D-02 (c23_timeouts): the first open of the Review check runs on a cold warehouse; its reads stop at the access check deadline (under the
+// 60 s the person waits), and the check answers with the warning instead of waiting for the Apps proxy to cut it.
+test('preflight reads run under the access check deadline', async () => {
+  const left = [];
+  const { app } = makeApp({ statements: { 'system.information_schema': () => { left.push(readDeadline('SELECT 1') - Date.now()); return { rows: [] }; } } });
+  const srv = await listen(app);
+  try {
+    const got = await call(srv.url, `/api/inspire/implement/preflight?${Q}&${OUT}`);
+    assert.equal(got.status, 200);
+    assert.ok(left.length > 0, 'the access reads ran');
+    assert.ok(left.every((ms) => ms <= ACCESS_CHECK_DEADLINE_MS), `deadline left ${Math.max(...left)} ms`);
+  } finally {
+    await srv.close();
+  }
 });
