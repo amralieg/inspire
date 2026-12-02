@@ -55,7 +55,8 @@ const HOSTED_DECISION_MAX_BYTES = 8 * 1024 * 1024;
 const HOSTED_DECISION_TEXT = { stopped: 'Inspire stopped recording the decision', step: 'the decision step', purpose: 'to record the decision' };
 const HOSTED_DECISION_REBUILD = 'build the use case again with Add or change features on Inspire\'s Build page so its page carries the current App shell';
 const HOSTED_TMP_ROOT = path.join(os.tmpdir(), 'inspire_hosted');
-const HOSTED_LISTENING_RE = /Uvicorn running on https?:\/\/127\.0\.0\.1:(\d+)/;
+const pageHost = () => process.env.INSPIRE_PAGE_HOST || '127.0.0.1'; // the interface a page process listens on; CI hosts that refuse loopback ports name another
+const HOSTED_LISTENING_RE = /Uvicorn running on https?:\/\/[^\s:]+:(\d+)/;
 const HOSTED_SECRET_PATTERNS = [/\b[A-Za-z0-9+/_-]{40,}={0,2}/g];
 
 const redactSecrets = (text) => redactAny(text, HOSTED_SECRET_PATTERNS);
@@ -218,7 +219,7 @@ function workspaceFiles(dbFetch) {
 
 function healthy(port) {
   return new Promise((resolve) => {
-    const req = http.get({ host: '127.0.0.1', port, path: '/health', timeout: 2000 }, (res) => {
+    const req = http.get({ host: pageHost(), port, path: '/health', timeout: 2000 }, (res) => {
       res.resume();
       resolve(res.statusCode === 200);
     });
@@ -502,7 +503,7 @@ function createHostedRun(options = {}) {
 
   async function startRun(run, record, ws) {
     const { dir, env: pageEnv } = await pageRuntime(record, ws);
-    const child = spawn(python, ['-m', 'uvicorn', 'app:app', '--host', '127.0.0.1', '--port', '0'], {
+    const child = spawn(python, ['-m', 'uvicorn', 'app:app', '--host', pageHost(), '--port', '0'], {
       cwd: dir,
       env: pageEnv,
       stdio: ['ignore', 'ignore', 'pipe'],
@@ -713,8 +714,8 @@ function createHostedRun(options = {}) {
     const patched = Boolean(alerts) && req.method === 'GET' && rest.split('?')[0] === HOSTED_APP_INFO;
     const secured = { 'Content-Security-Policy': hostedCsp(pageOrigin(req), id), 'X-Content-Type-Options': 'nosniff' };
     const upstream = http.request({
-      host: '127.0.0.1', port: run.port, method: req.method, path: rest,
-      headers: { ...forwardedHeaders(req.headers), ...(patched || !req.headers['accept-encoding'] ? {} : { 'accept-encoding': req.headers['accept-encoding'] }), host: `127.0.0.1:${run.port}` },
+      host: pageHost(), port: run.port, method: req.method, path: rest,
+      headers: { ...forwardedHeaders(req.headers), ...(patched || !req.headers['accept-encoding'] ? {} : { 'accept-encoding': req.headers['accept-encoding'] }), host: `${pageHost()}:${run.port}` },
     }, (answer) => {
       const headers = {};
       for (const [name, value] of Object.entries(answer.headers)) if (!HOSTED_DROPPED_RESPONSE_HEADERS.includes(name)) headers[name] = value;

@@ -59,7 +59,7 @@ async function fakeWarehouse() {
 function fakePageChild(port) {
   const child = new EventEmitter();
   child.stderr = new EventEmitter();
-  if (port != null) setImmediate(() => child.stderr.emit('data', `INFO:     Uvicorn running on http://127.0.0.1:${port} (Press CTRL+C to quit)\n`));
+  if (port != null) setImmediate(() => child.stderr.emit('data', `INFO:     Uvicorn running on http://${HOST}:${port} (Press CTRL+C to quit)\n`));
   child.kills = [];
   child.exitCode = null;
   child.signalCode = null;
