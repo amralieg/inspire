@@ -101,3 +101,28 @@ test('T-587-UI-04: the export is the G2 exclusions shape, topmost excluded nodes
   const included = L.exportExclusions(RESULT, L.setNode(RESULT, {}, 'main.sales.order_copy', true));
   assert.ok(!included.some((e) => e.node === 'main.sales.order_copy'), 'a node the user switched in is not an exclusion');
 });
+
+// REQ-638 (c27 sw1a): moving one node moves only that node. Bringing a schema or table back In includes its parents, but a sibling that was
+// out before the move stays out (before: an inherited sibling followed the parent back In, so "I click on one schema and all disappear").
+const TWO = { partial: false, catalogs: [
+  { level: 'catalog', name: 'c', fqn: 'c', env: 'prod', kind: 'business', in: true, reason: 'Production business catalog', tables: 3, children: [
+    { level: 'schema', name: 's1', fqn: 'c.s1', kind: 'business', in: true, reason: 'Business schema', tables: 2, children: [t('c.s1', 't1', true), t('c.s1', 't2', true)] },
+    { level: 'schema', name: 's2', fqn: 'c.s2', kind: 'business', in: true, reason: 'Business schema', tables: 1, children: [t('c.s2', 't3', true)] },
+  ] },
+] };
+test('REQ-638: bringing one schema or one table back In moves only it; its out siblings stay out with a reason (fails on f5a780647)', async () => {
+  const L = await load();
+  const flat = (e) => { const m = {}; const go = (ns) => ns.forEach((n) => { m[n.fqn] = n; go(n.children); }); go(e.nodes); return m; };
+  let o = L.setNode(TWO, {}, 'c', false);
+  o = L.setNode(TWO, o, 'c.s1', true);
+  const n = flat(L.evaluateTree(TWO, o));
+  assert.equal(n['c.s1'].in, true, 'the schema moved In');
+  assert.equal(n['c.s1.t1'].in, true, 'its tables come with it');
+  assert.equal(n['c.s2'].in, false, 'the sibling schema that was out with its catalog stays out');
+  assert.equal(n['c.s2.t3'].in, false);
+  assert.ok(n['c.s2'].reason.length > 0, 'the sibling still says why it is out');
+  assert.ok(L.exportExclusions(TWO, o).some((e) => e.node === 'c.s2'), 'the plan still excludes the sibling');
+  const one = flat(L.evaluateTree(RESULT, L.setNode(RESULT, {}, 'main.audit.a1', true)));
+  assert.equal(one['main.audit.a1'].in, true, 'the table moved In');
+  assert.equal(one['main.audit.a2'].in, false, 'the other table of the left-out schema stays out');
+});
