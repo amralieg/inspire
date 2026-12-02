@@ -42,7 +42,7 @@ function parsed(value) {
 
 function harvestNames(status, ctx) {
   const business = str(ctx.business).trim();
-  const known = { catalog: [ctx.catalog], schema: [ctx.schema], table: [], column: [], business: [business, business.replace(/[^A-Za-z0-9._-]+/g, '_')], app: [], value: [] };
+  const known = { catalog: [], schema: [], table: [], column: [], business: [business, business.replace(/[^A-Za-z0-9._-]+/g, '_')], app: [], value: [] };
   const addTable = (name) => {
     const parts = str(name).replace(/`/g, '').split('.');
     if (parts.length === 3) {
@@ -127,7 +127,7 @@ function plainError(status, stage) {
 function buildDiagnostics(status, ctx = {}) {
   const label = nameLabels();
   const known = harvestNames(status, ctx);
-  const masked = (text) => maskPrivate(str(text).replace(/\s+/g, ' ').trim(), { label, known, hosts: [ctx.host] });
+  const masked = (text) => maskPrivate(str(text).replace(/\s+/g, ' ').trim(), { label, known, hosts: [ctx.host], keep: [`${ctx.catalog}.${ctx.schema}`] });
   const useCase = ID_WORD.test(str(ctx.useCaseId)) ? str(ctx.useCaseId) : '';
   const prose = (text) => masked(text).slice(0, TEXT_LIMIT);
   const word = (value) => (ENUM_WORD.test(str(value).trim()) ? str(value).trim() : prose(value));
@@ -171,6 +171,16 @@ function buildDiagnostics(status, ctx = {}) {
   }
   if (error) add(`Error: ${error}`);
   if (codes) add(`Error code: ${codes}`);
+
+  // REQ-618: every error the person hit, by source: the job (launch refusal, run message, task error and trace), Genie, the App (a refused read or its crash).
+  const app = status.app_status;
+  const sources = [
+    ['Job', [latest && latest.status === 'failed' && latest.status_message, ...((status.runs && status.runs.runs) || []).filter((r) => r.message && /FAIL|ERROR|CANCEL/i.test(r.state)).map((r) => r.message),
+      status.runs && status.runs.ok === false && status.runs.error, status.run_error && `${status.run_error.message || ''} ${status.run_error.trace || ''}`]],
+    ['Genie', (status.feed || []).filter((f) => f.kind === 'error').map((f) => f.text)],
+    ['App', [app && !app.ok && app.error, app && app.ok && /CRASH|FAIL|ERROR/i.test(`${app.app_state} ${app.deployment_state}`) && [app.app_message, app.deployment_message].join(' ')]],
+  ].flatMap(([name, items]) => [...new Set(items.filter((t) => t && String(t).trim()).map(prose))].map((t) => `- ${name}: ${t}`));
+  if (sources.length) { section('Errors'); add(...sources); }
 
   section(`Stages (${stages.length})`);
   if (!stages.length) add('- none recorded');
@@ -235,7 +245,6 @@ function buildDiagnostics(status, ctx = {}) {
     add(`- run ${num(r.run_id)}: ${facts.join(', ')}${r.message ? `: ${prose(r.message)}` : ''}`);
   }
 
-  const app = status.app_status;
   if (app) {
     section(IMPLEMENT_OUTPUT_LABELS.app);
     if (!app.ok) add(`- ${prose(app.error)}`);

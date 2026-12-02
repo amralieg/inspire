@@ -2170,9 +2170,13 @@ function registerImplementRoutes(app, deps) {
     if (selfJob && selfJob.message) history[0].status_message = selfJob.message;
     const listedNone = runInfo && runInfo.ok && !(Array.isArray(runInfo.data && runInfo.data.runs) && runInfo.data.runs.length);
     const jobInfo = listedNone ? await jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.1/jobs/get?job_id=${jobId}`) : null;
+    // REQ-618: the Report issue read (not the poll) adds the failed task's own error and trace.
+    const failedTask = req.path.endsWith('/diagnostics') && buildRun && buildRun.ok ? (buildRun.data.tasks || []).find((t) => /FAIL/i.test(t.state?.result_state)) : null;
+    const taskOut = failedTask ? await jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get-output?run_id=${encodeURIComponent(failedTask.run_id)}`).catch(() => null) : null;
     const body = {
       latest: history[0] || null,
       stalled,
+      ...(taskOut && taskOut.ok ? { run_error: { message: String(taskOut.data.error || ''), trace: String(taskOut.data.error_trace || '') } } : {}),
       build_run_url: (stalled && stalled.run_url) || (buildRun && buildRun.ok && String(buildRun.data?.run_page_url || '')) || null,
       history,
       steps,

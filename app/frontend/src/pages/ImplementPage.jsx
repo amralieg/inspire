@@ -1066,7 +1066,8 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
   const unpublished = built && !active && !IMPLEMENT_DONE_STATUSES.includes(String(latest?.status || ''));
   const missing = lostTables(latest, rerunError);
   const edited = latest?.status === 'failed' ? editedNotebook(latest) : null;
-  const reason = missing.length || edited ? '' : statusReason(latest, stalled);
+  const reason = missing.length || edited ? '' : statusReason(latest, stalled)
+    || (latest?.status === 'failed' ? (status?.runs?.runs || []).find((r) => r.message && r.state === 'FAILED')?.message || '' : '');
   const genie = genieQuestions(latest);
   const genieAsset = latest?.asset_status?.genie_space || {};
   const [now, setNow] = useState(() => Date.now());

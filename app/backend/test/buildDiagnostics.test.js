@@ -205,7 +205,7 @@ const LIMIT = 'Failed to resolve references: Parameter values exceed the size li
 const IP = '192.0.2.10';
 const CUSTOMER = 'cat.sales.orders';
 const INSPIRE_TABLE = 'main.inspire.__inspire_step';
-const REQ618_PRIVATE = [EMAIL, HOST.slice(8, 28), IP, HOME, 'cat', 'sales', 'orders'];
+const REQ618_PRIVATE = [EMAIL, HOST.slice(8, 28), IP, HOME, CUSTOMER];
 const withErrors = (extra = {}) => ({
   latest: { use_case_id: 'N01-U01', spec_version: 1, status: 'failed', status_message: '', job_id: '77', created_at: '2026-11-09T09:00:00.000Z', updated_at: '2026-11-09T09:10:00.000Z' },
   history: [], steps: [],

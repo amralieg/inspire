@@ -165,7 +165,7 @@ test('Report issue lists the Job, Genie and App errors, masked, and the failed b
   const LIMIT = 'Failed to resolve references: Parameter values exceed the size limit of 10000 characters.';
   const state = {
     ...STATE,
-    history: [{ ...STATE.history[0], status_message: '', job_id: '77' }],
+    history: [{ ...STATE.history[0], status_message: '', job_id: '77', app_name: 'acme-desk', app_url: 'https://acme-desk-1.aws.databricksapps.com' }],
     steps: [],
     runs: { runs: [{ run_id: 9001, state: { result_state: 'FAILED', state_message: `Run failed with error message ${LIMIT} on 192.0.2.10 for ${OWNER} reading cat.sales.orders` } }] },
     liveLog: `2026-11-08 10:05:00 - DatabricksInspire - INFO - [GENIE N01-U01] [build] Genie error: refresh failed at https://workspace.example.com ${OWNER} cat.sales.orders\n`,
