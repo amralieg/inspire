@@ -2,6 +2,7 @@
 // A port of the agent's _document_model, _doc_presentation and _use_case_view (6a7361a39, app/agent/agent/dbx_inspire_ai_agent.ipynb)
 // for the App's use cases, plus the value of each use case (docValues contract) and the value page totals.
 import disclaimer from '../../../../backend/lib/valueDisclaimer.json' with { type: 'json' };
+import { BRAND_NAME } from '../brand.js';
 import { aiWording } from '../aiWording.js';
 import { qualityBarCountText } from '../qualityBarWording.js';
 import { fieldOf, trackingIdOf, inspireScoreFromUc, scoreOf, belowBarReasonOf, nameOfUseCase, hasShippedGenieCode } from '../useCaseFields.js';
@@ -254,7 +255,7 @@ export function withDocTheme(theme, fn) {
   Object.assign(DOC_COLORS, DEFAULT_COLORS, agentPalette(theme));
   try { return fn(); } finally { Object.assign(DOC_COLORS, DEFAULT_COLORS); }
 }
-export const DOC_BRAND = { wordmark: 'Databricks Inspire AI', maker: 'Databricks', product: 'Inspire AI' };
+export const DOC_BRAND = { wordmark: BRAND_NAME, maker: 'Databricks', product: 'Inspire AI' };
 export const DOC_TYPE_SCALE = { numeral: 60, hero: 44, display: 36, title: 28, card_title: 24, heading: 16, lead: 14, body: 12, small: 11, label: 10, micro: 8.6 };
 export const DOC_PDF_PX_PER_PT = 0.86;
 export const DOC_QUALITY_ORDER = ['Ultra High', 'Very High', 'High', 'Medium', 'Low', 'Very Low', 'Ultra Low'];
