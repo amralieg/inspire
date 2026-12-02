@@ -11,7 +11,7 @@ test.after(closeBrowser);
 const BUSINESS = 'e.g. Contoso, Acme Corp, Retail Division';
 const EMPTY = { sessions: [], portfolioRuns: [{ runs: '0', businesses: '0' }], portfolioUseCases: [], portfolioMvps: [], catalogs: ['main', 'sales', 'sandbox'] };
 const errors = (ui) => ui.pageErrors.filter((line) => !/status of 40[13]|status of 404/.test(line));
-const HEADING = { start: 'Start a new discovery', data: 'Data: which data should Inspire use?', tree: 'Classify: what should Inspire leave out?', links: 'Links between your tables',
+const HEADING = { start: 'How do you want to start?', data: 'Data: which data should Inspire use?', tree: 'Classify: what should Inspire leave out?', links: 'Links between your tables',
   domains: 'Domains Inspire proposes', review: 'Review and start', usecases: 'Your use cases' };
 const LABELS = ['Start', 'Data', 'Classify', 'Links', 'Domains', 'Review & start'];
 const MATCH_LABELS = ['Start', 'Your use cases', ...LABELS.slice(1)];
@@ -184,7 +184,8 @@ test('T-606-06: Review & start shows the four cards with Edit, the runs list, a 
         const box = review.locator('section, div, article').filter({ has: ui.page.getByText(card, { exact: true }) }).filter({ has: ui.page.getByRole('button', { name: `Edit ${card}` }) }).last();
         assert.match(await box.innerText(), value, `${kind}: ${card} card value`);
       }
-      assert.equal(await review.getByText('Runs', { exact: true }).count(), 1, 'a Runs subheading');
+      assert.equal(await review.locator('h4').filter({ hasText: /^Runs/ }).count(), 1, 'one Runs heading, not "Runs" above "Runs to start" (#12)');
+      for (const card of ['Business', 'Data', 'Classify and links', 'Domains']) assert.ok((await review.getByRole('button', { name: `Edit ${card}` }).boundingBox()).height >= 24, `Edit ${card} is a 24 px target (#14)`);
       assert.equal(await review.locator('[data-run-row]').count(), 2, 'the runs list');
       const more = review.locator('details[data-wiz-advanced]');
       assert.equal(await more.evaluate((el) => el.open), false, `${kind}: More settings is closed`);
@@ -223,7 +224,7 @@ test('T-606-07: the footer left shows business, tables and domains after Start a
         }
       } });
       assert.match(onData, /^Example Co · 2 tables · 2 domains$/, `${kind}: footer on Domains [${onData}]`);
-      assert.match(await dialog.locator('[data-wiz-footer-left] [data-runs-footer]').innerText(), /^2 run now, 0 waits$/, `${kind}: footer on review`);
+      assert.match(await dialog.locator('[data-wiz-footer-left] [data-runs-footer]').innerText(), /^2 start now, 0 waits$/, `${kind}: footer on review`);
       await dialog.getByRole('button', { name: /^Start 2 runs$/ }).click();
       await until(() => m.launches.length === 1, 'one run-plan launch', 20000);
       const body = m.launches[0];

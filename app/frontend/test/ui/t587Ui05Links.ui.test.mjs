@@ -117,8 +117,22 @@ test('T-602-01: while the links are read the Links step shows a progress bar wit
     const first = Number(await bar.getAttribute('aria-valuenow'));
     await until(async () => Number(await bar.getAttribute('aria-valuenow')) > first, 'the bar moves as the server counts', 15000);
     assert.match(await step.innerText(), /\d of 3/, 'the count is written beside the bar');
-    assert.doesNotMatch(await step.innerText(), /minute/);
+    assert.match(await step.locator('[data-busy-hint]').innerText(), /about a minute/, 'V5: the wait says it takes about a minute');
     assert.ok(bodies[0] && String(bodies[0].progress_id || '').length > 0, 'the links request carries a progress id');
     assert.ok(polled.includes(String(bodies[0].progress_id)), 'the step polls the progress of that id');
+  } finally { await ui.close(); }
+});
+
+// V5 (RC11D-B2b): before the server has counted anything the Links bar still carries aria-valuenow, min and max.
+test('V5: the Links progressbar has aria-valuenow, aria-valuemin and aria-valuemax before a count arrives', async () => {
+  const mountWait = (app) => {
+    app.post('/api/relationships', () => {});
+    app.get('/api/inspire/labels/progress', (req, res) => res.json({ session_id: String(req.query.session_id), done: 0, total: 0, state: 'labelling' }));
+  };
+  const ui = await openUi('wizStep', {}, '&step=links', { mount: mountWait, init: (page) => page.addInitScript((d) => { window.__WIZ_DRAFT__ = d; }, { tables: TABLES }) });
+  try {
+    const bar = ui.page.locator('[data-wiz-step="links"]').getByRole('progressbar');
+    await bar.waitFor({ timeout: 15000 });
+    for (const a of ['aria-valuenow', 'aria-valuemin', 'aria-valuemax']) assert.notEqual(await bar.getAttribute(a), null, `${a} is set`);
   } finally { await ui.close(); }
 });

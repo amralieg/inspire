@@ -65,13 +65,13 @@ test('T-606-20: Domains lists the summary first, no own heading, and the merge l
     await settled(merged.page);
     const all = await lines(step);
     assert.match(all[0], /^3 domains, 6 subdomains, 28 tables$/, 'the summary is first');
-    assert.match(all[1], /^Merged 4 domains into 3\.$/, 'the merge line is right under it');
+    assert.match(all[1], /^Merged 1 duplicate domain\.$/, 'the merge line is right under it');
     assert.equal(await step.locator('h2, h3').count(), 0);
     assert.deepEqual(errors(merged), []);
   } finally { await merged.close(); }
 });
 
-test('T-606-21: each domain row has one actions menu (Rename, Move tables, Merge into) and a subdomain uses the same menu', async () => {
+test('T-606-21: each domain row has one actions menu (Rename, Move tables) and a small one a visible Merge button and a subdomain uses the same menu', async () => {
   const ui = await openDomains((app) => app.post(ROUTE, (req, res) => res.json(answerFor(req.body.tables.map((t) => t.name)))));
   const { page } = ui;
   try {
@@ -80,12 +80,16 @@ test('T-606-21: each domain row has one actions menu (Rename, Move tables, Merge
     await settled(page);
     const asset = step.locator('[data-domain="Asset"]');
     for (const name of ['Rename domain', 'Move tables']) assert.equal(await asset.getByRole('button', { name }).count(), 0, `${name} is not an outlined button`);
-    assert.equal(await asset.getByRole('button', { name: /^Merge into/ }).count(), 0, 'Merge into is not a button in the row');
+    assert.equal(await asset.getByRole('button', { name: /^Merge into/ }).count(), 1, 'a small domain has a visible Merge button (RC11D-A2-01)');
+    assert.equal(await step.locator('[data-domain="Customer"]').getByRole('button', { name: /^Merge into/ }).count(), 0, 'a domain of 8 or more has none');
+    assert.equal(await step.getByText(/Small: under|Merge it from the actions menu/).count(), 0, 'the old per-row hint is gone');
+    assert.match(await step.locator('[data-domains-small-hint]').innerText(), /Asset/, 'one hint line names the small domains');
+    assert.equal(await step.locator('[data-domains-small-hint]').count(), 1, 'one hint line for all small domains');
     assert.equal(await asset.locator('button.underline').count(), 0, 'no underlined link');
     assert.equal(await asset.getByRole('button', { name: 'Domain actions', exact: true }).count(), 1, 'one menu button per domain row');
     await asset.getByRole('button', { name: 'Domain actions', exact: true }).click();
     const items = await page.getByRole('menu', { name: 'Domain actions', exact: true }).getByRole('menuitem').allInnerTexts();
-    assert.deepEqual(items.map((t) => t.trim()).map((t) => t.replace(/^Merge into .*/, 'Merge into')), ['Rename domain', 'Move tables', 'Merge into']);
+    assert.deepEqual(items.map((t) => t.trim()).map((t) => t.replace(/^Merge into .*/, 'Merge into')), ['Rename domain', 'Move tables']);
     await page.keyboard.press('Escape');
     const sub = asset.locator('[data-subdomain="Asset Register"]');
     await sub.getByRole('button', { name: 'Subdomain actions' }).click();

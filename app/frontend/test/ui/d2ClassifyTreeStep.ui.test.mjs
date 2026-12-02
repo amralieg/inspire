@@ -78,13 +78,13 @@ test('T-587-UI-04: an override updates the totals line at once and the draft hol
   const { ui, step } = await open();
   try {
     const totals = step.locator('[data-tree-totals]');
-    assert.equal((await totals.innerText()).trim(), '2 in, 3 out, Overrides: 0');
+    assert.equal((await totals.innerText()).trim(), '2 in, 3 out, 0 changed by you');
     await expand(step, 'main');
     await expand(step, 'main.sales');
     await node(step, 'main.sales.order_copy').getByRole('checkbox').check();
-    assert.equal((await totals.innerText()).trim(), '3 in, 2 out, Overrides: 1');
+    assert.equal((await totals.innerText()).trim(), '3 in, 2 out, 1 changed by you');
     await node(step, 'main.sales.orders').getByRole('checkbox').uncheck();
-    assert.equal((await totals.innerText()).trim(), '2 in, 3 out, Overrides: 2');
+    assert.equal((await totals.innerText()).trim(), '2 in, 3 out, 2 changed by you');
     const draft = await draftOf(ui.page);
     const nodes = (draft.tree || []).map((e) => e.node).sort();
     assert.deepEqual(nodes, ['main.audit', 'main.sales.orders', 'solo.logs']);
@@ -126,7 +126,7 @@ test('RC1-W2-07: a catalog listed without its tables counts its table total in t
   ] };
   const { ui, step } = await open(bare);
   try {
-    assert.equal((await step.locator('[data-tree-totals]').innerText()).trim(), '2 in, 5 out, Overrides: 0');
+    assert.equal((await step.locator('[data-tree-totals]').innerText()).trim(), '2 in, 5 out, 0 changed by you');
     assert.equal(await step.locator('[data-tree-warning]').count(), 0, 'a catalog whose row shows In, 2 tables has no 0-tables warning');
   } finally { await ui.close(); }
 });
@@ -164,7 +164,7 @@ test('T-601-01: the Out list shows the left-out tables, searches them, brings on
     await out.getByRole('searchbox').fill('order');
     assert.equal(await out.locator('[data-tree-out-row]').count(), 1);
     await out.getByRole('checkbox', { name: 'Bring back main.sales.order_copy' }).click();
-    assert.equal((await step.locator('[data-tree-totals]').innerText()).trim(), '3 in, 2 out, Overrides: 1');
+    assert.equal((await step.locator('[data-tree-totals]').innerText()).trim(), '3 in, 2 out, 1 changed by you');
     await out.getByRole('searchbox').fill('');
     assert.equal(await out.locator('[data-tree-out-row]').count(), 2, 'the table that came back In leaves the Out list');
     await step.getByRole('button', { name: 'Select all', exact: true }).click();
@@ -210,6 +210,7 @@ test('T-602-01: the Classify bar shows the server count, done of total, and it m
     const first = Number(await bar.getAttribute('aria-valuenow'));
     await until(async () => Number(await bar.getAttribute('aria-valuenow')) > first, 'the bar moves as the server counts', 15000);
     assert.match(await step.innerText(), /\d of 4/, 'the count is written beside the bar');
+    assert.match(await step.locator('[data-busy-hint]').innerText(), /about a minute/, 'V5: the wait says it takes about a minute');
     assert.ok(bodies[0] && String(bodies[0].progress_id || '').length > 0, 'the classify request carries a progress id');
     assert.ok(polled.includes(String(bodies[0].progress_id)), 'the step polls the progress of that id');
   } finally { await ui.close(); }
