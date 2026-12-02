@@ -81,9 +81,8 @@ test('C33 (must-fail): a PDF that does not fit even as vectors is refused with t
 test('C33 D5 (must-fail before): the recorded NYC Taxi strategy PDF, drawn by the App in a browser, is under 8 MiB and its text can be extracted', { timeout: 600000 }, async () => {
   const { chromium } = require('playwright');
   const { pdfArgs, pageRasterize, pageLayout } = await import('../../scripts/showcasePdfs.mjs');
-  const { groupByObjective } = await import('../src/lib/strategyDoc.js');
   const nyc = JSON.parse(zlib.brotliDecompressSync(fs.readFileSync(path.join(ROOT, 'app/backend/showcase/nyctaxi.json.br'))));
-  const args = { ...(await pdfArgs(nyc)), groups: groupByObjective, groupLabelKey: 'objective_label' };
+  const args = await pdfArgs(nyc);
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage();

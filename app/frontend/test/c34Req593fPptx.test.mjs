@@ -213,3 +213,11 @@ test('(q) the slide never ends a part on a dangling preposition; every business 
   assert.ok(!/\b(on|of|to|in|for|the|a|by|with)\.$/i.test(part), `dangling end: ${part}`);
   for (const f of ['Sponsor', 'Beneficiary', 'KPIs', 'Expected Key Results', 'Measures of Success', 'Financial Benefits', 'Non-Financial Benefits', 'Strategic Goals Alignment', 'Best of Best']) assert.ok(s.notes.includes(f), `notes have ${f}`);
 });
+
+// RC11D-A1c-01 (T-593-D6-01): every slide of a 3-use-case deck holds at most 60 words, counted like the walk's doc.py (the words of every
+// text shape); what does not fit goes to the speaker notes.
+test('(w) A1c-01: no slide of a 3-use-case deck has more than 60 words', async () => {
+  const three = await slidesOf(await buildAgentPptx({ ...ARGS, useCases: UCS.slice(0, 3) }));
+  const over = three.map((s, i) => [i + 1, `${s.kind}:${s.key}`, s.runs.join(' ').split(/\s+/).filter(Boolean).length]).filter(([, , n]) => n > 60);
+  assert.deepEqual(over, [], `slides over 60 words (n, kind, words): ${JSON.stringify(over)}`);
+});

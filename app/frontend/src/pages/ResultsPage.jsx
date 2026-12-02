@@ -1232,7 +1232,7 @@ export default function ResultsPage({
 
   // C24 (RC7-B-13, REQ-121): a finished run with no strategy PDF listed gets one, built here and saved once into its Assets folder.
   const strategyDoc = useStrategyDocument({
-    enabled: !showcase && Boolean(selectedSessionId), session: selectedSession, sessionId: selectedSessionId, folder: generationPath,
+    enabled: !showcase && Boolean(selectedSessionId) && valueTotals != null, session: selectedSession, sessionId: selectedSessionId, folder: generationPath,
     useCases: builtUseCases, values: docValuesOf({ byId: calculated.byId, totals: valueTotals }), businessName: runBusiness(selectedSession), summary: summaryParagraphs, foundations: foundationsList,
     rootFiles: artifactsLoading ? null : artifactsRootFiles, tree: artifactTree, post: apiPostJson, inspireDatabase: inspireDb, warehouseId,
     onSaved: () => loadArtifacts(generationPath),

@@ -11,7 +11,6 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { buildAgentPdf } from '../src/lib/docgen/agentPdf.js';
-import { groupByObjective } from '../src/lib/strategyDoc.js';
 import { infographicPdf, modelFor } from '../src/lib/generateDocs.js';
 import { resolveTheme } from '../src/lib/docgen/docStyles.js';
 import { defaultDocOptions } from '../src/lib/docgen/docOptions.js';
@@ -27,7 +26,7 @@ rows.slice(0, 13).forEach((r, i) => {
     yearly: [1, 2, 3].map((year) => ({ year, low: amt * year * 0.25, likely: amt * year * 0.4, high: amt * year * 0.55 })),
     factors: [{ name: 'Margin kept', share: 0.6, formula: 'buyers kept x margin per buyer' }, { name: 'Cost avoided', share: 0.4, formula: 'calls avoided x cost per call' }] };
 });
-const ARGS = { businessName: 'Retail', useCases: rows, values, language: 'English', date: '2026-11-27', foundations: [], summary: ['Retail sells through stores and the web.', 'These use cases keep buyers and cut waste.'], groups: groupByObjective, groupLabelKey: 'objective_label' };
+const ARGS = { businessName: 'Retail', useCases: rows, values, language: 'English', date: '2026-11-27', foundations: [], summary: ['Retail sells through stores and the web.', 'These use cases keep buyers and cut waste.'] };
 
 // Same drawing as generateDocs.svgToPng(svg, scale, { type, quality }): Image + canvas at `scale`, white page, encoded as asked.
 const makeRasterize = (page) => async (svg, scale = 1, { type = 'image/png', quality } = {}) => {

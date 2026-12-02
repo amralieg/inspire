@@ -1,5 +1,5 @@
 // C24 (RC7-B-13, REQ-121): a finished run always gets one strategy PDF, built by the App when Results opens and no strategy PDF is listed.
-// Every use case of the run, grouped by strategy objective (no objective: "Other use cases"), saved once through the docs save route.
+// Every use case of the run, grouped by business domain (as Review), saved once through the docs save route.
 // There is no button and no agent writer (the FX-116 guards stay as they are).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -35,7 +35,7 @@ const openRun = (be, { results = REVIEW_RESULTS, session = {} } = {}) => openUi(
 const settle = async (page, calls, ms = 3000) => { await toDocuments(page); const end = Date.now() + 15000; while (calls.lists < 1 && Date.now() < end) await new Promise((r) => setTimeout(r, 100)); await new Promise((r) => setTimeout(r, ms)); };
 const waitFor = async (check, what, timeout = 30000) => { const end = Date.now() + timeout; while (!check()) { if (Date.now() > end) throw new Error(`timed out: ${what}`); await new Promise((r) => setTimeout(r, 100)); } };
 
-test('(1) a finished run with no strategy PDF listed: exactly one save, a strategy .pdf with every use case and the objective headings', async () => {
+test('(1) a finished run with no strategy PDF listed: exactly one save, a strategy .pdf with every use case and the domain headings', async () => {
   const be = backend();
   const ui = await openRun(be);
   try {
@@ -53,7 +53,7 @@ test('(1) a finished run with no strategy PDF listed: exactly one save, a strate
     const useCases = rowsOf(REVIEW_RESULTS);
     const svg = strategyPagesSvg({ businessName: 'Acme', useCases, values: {}, summary: [], foundations: REVIEW_RESULTS.foundations }).join('\n');
     for (const n of NAMES) assert.ok(svg.includes(n), `${n} is in the document`);
-    for (const o of [...OBJECTIVES, 'Other use cases']) assert.ok(svg.includes(o), `heading ${o}`);
+    for (const dom of new Set(useCases.map((u) => u['Business Domain'] || u.Domain || u.domain).filter(Boolean))) assert.ok(svg.includes(dom), `domain heading ${dom}`);
     // RC3-W4b-02/03 (T-DOC-13): the use case ids were listed only on the Shared data foundations page, which is removed; no table name is printed.
     for (const t of ['s.orders', 's.customers', 's.stock', 'Orders and customers']) assert.ok(!svg.includes(t), `foundation ${t} is not in the strategy document`);
     assert.ok(/Databricks AI/.test(svg) || !/Genie Code/.test(svg), 'the product wording rule holds');
@@ -123,4 +123,29 @@ test('(5) a save that fails shows one Retry line and the page stays usable; Retr
 test('(6) the note that said a run no longer writes a strategy document is gone', () => {
   const src = fs.readFileSync(new URL('../../src/components/results/ResultsOverview.jsx', import.meta.url), 'utf8');
   assert.ok(!/no longer writes one/i.test(src));
+});
+
+// RC11D-C2-03: the PDF takes its domains from the same source as Review (the use cases' own domains, not strategy objectives), is built only
+// after the run's value read came back (a build before it saved "Total value per year: $0"), and prints no "?" for a character it cannot encode.
+test('(7) the strategy PDF has the domains of Review, waits for the value read, and writes no "?" for a direction arrow', async () => {
+  const { strategyPagesSvg } = await import('../../src/lib/strategyDoc.js');
+  const { agentPdfSvgs } = await import('../../src/lib/docgen/agentPdf.js');
+  const { winAnsi } = await import('../../src/lib/docgen/pdfDoc.js');
+  const useCases = rowsOf(REVIEW_RESULTS);
+  const openers = (pages) => [...pages.join('').matchAll(/id="domain-\d+"/g)].length;
+  const args = { businessName: 'Acme', useCases, values: {}, summary: [], foundations: REVIEW_RESULTS.foundations };
+  assert.equal(openers(strategyPagesSvg(args)), openers(agentPdfSvgs(args)), 'the same domains as the Review grouping');
+  assert.equal(winAnsi('Total Revenue (\u2191 currency) \u2193').text.includes('?'), false, 'an arrow is never written as "?"');
+  let release = () => {};
+  const held = new Promise((r) => { release = r; });
+  const be = backend();
+  const mount = (app) => { app.get('/api/inspire/value/totals', async (_req, res) => { await held; res.json({ run: { totals: [], n: 6, n_calculated: 0, n_estimated: 6, n_none: 0, by_verb: [] }, use_cases: {} }); }); be.mount(app); };
+  const ui = await openUi('results', { ...REVIEW_STATE, sessions: sessionsWith(), results: REVIEW_RESULTS }, '', { mount });
+  try {
+    await toDocuments(ui.page);
+    await new Promise((r) => setTimeout(r, 4000));
+    assert.equal(be.calls.saves.length, 0, 'no save while the value read is pending');
+    release();
+    await waitFor(() => be.calls.saves.length > 0, 'the strategy document is saved once the values are in');
+  } finally { release(); await ui.close(); }
 });

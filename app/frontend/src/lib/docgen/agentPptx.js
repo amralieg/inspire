@@ -24,7 +24,8 @@ const W_ = (t, n) => { // about n words, ending where a sentence or clause ends:
       for (let i = lo; i <= Math.min(n, c - 1); i += 1) if (/[,;:]$/.test(w[i - 1]) || (/^(that|which|so)$/.test(w[i]) && !LEAN.test(w[i - 1]))) k = i;
       for (let i = n + 1; !k && i < c; i += 1) if (/[,;:]$/.test(w[i - 1])) k = i; // no clause end within n words: the first one after
       for (let i = lo; !k && i < c; i += 1) if (/^(that|which|so|and|before)$/.test(w[i]) && !LEAN.test(w[i - 1])) k = i;
-      out.push(k ? `${w.slice(0, k).join(' ').replace(/[,;:]$/, '')}.` : q); break;
+      if (!k) { k = n; while (k > 1 && LEAN.test(w[k - 1])) k -= 1; } // no clause end at all: stop at n words, never right after a word that needs what follows
+      out.push(`${w.slice(0, k).join(' ').replace(/[,;:.]$/, '')}.`); break;
     }
     out.push(q); used += c;
   }
@@ -214,7 +215,7 @@ function guide(d, m) {
     d.rect(s, x, y, w, h, C.sand, { radius: 0.14 });
     d.badge(s, x + 0.3, y + 0.3, 0.9, ACCENTS()[i], ICONS[i + 4]);
     d.text(s, x + 1.4, y + 0.3, w - 1.6, 0.9, W_(cards[i][0], 4), { size: 20, color: C.ink, bold: true, anchor: 'middle' });
-    d.text(s, x + 0.3, y + 1.4, w - 0.6, h - 1.6, W_(cards[i][1], 8), { size: 18 });
+    d.text(s, x + 0.3, y + 1.4, w - 0.6, h - 1.6, W_(cards[i][1], 7), { size: 18 });
   });
 }
 
@@ -291,13 +292,15 @@ const parseMoney = (t) => {
 };
 
 // The use case slide header: rank badge, domain kicker and the title led by the UC id; the ribbons and the notebook button in one row under it.
-function ucHead(d, s, v) {
+function ucHead(d, s, v, room) { // room: words left of the 60-word slide; a ribbon that does not fit whole goes to the speaker notes (returned)
   d.badge(s, CM, 0.3, 0.8, { elite: C.gold, coverage: C.coral }[v.kind] || C.teal, String(v.rank));
   d.text(s, 1.55, 0.06, W - CM - 1.55, 0.3, d.kicker([v.domain, v.subdomain].filter(Boolean).join(' · ')), { color: C.coral, bold: true, anchor: 'middle' });
   d.text(s, 1.55, 0.36, W - CM - 1.55, 0.55, d.ltr(`${v.id} · ${W_(v.title, 7)}`), { size: 24, color: C.ink, bold: true, anchor: 'middle' });
   const pills = [[v.meetsBar, C.green, C.on_teal], [v.star, C.gold, C.gold_ink], [v.coverage?.[0], C.coral, C.on_teal], [v.notebook && `${d.m.T('doc_open_notebook')} ↗`, C.teal, C.on_teal]].filter((q) => q[0]);
+  const dropped = []; pills.splice(0, pills.length, ...pills.filter((q) => { if (nWords(q[0]) > room.n) { dropped.push(q[0]); return false; } room.n -= nWords(q[0]); return true; }));
   const fit = Math.min(1, (W - CM - 1.55 - 0.1 * pills.length) / Math.max(1, pills.reduce((n, q) => n + chipW(q[0]), 0))); let x = 1.55;
   for (const [label, fill, color] of pills) { const w = chipW(label) * fit; d.chip(s, x, 0.95, w, label, fill, color); x += w + 0.1; }
+  return dropped;
 }
 
 // REQ-593g (STORY A, FIELDS A): one slide per use case with the PDF page's fields: the scores, the ribbons, Problem/Opportunity, Solution, Benefits, the facts,
@@ -305,11 +308,13 @@ function ucHead(d, s, v) {
 function useCaseSlide(d, m, v) {
   const T = m.T; const val = v.value; const valued = val.amount !== null;
   const s = d.new(m.layout === 'standard' ? 'uc_card' : 'uc_info', v.title, { key: v.id });
-  ucHead(d, s, v);
   // DOC-02 (T-593-D6): the short card; the facts, the long value texts, the estimate note and the projection table are in the speaker notes.
   const part = (k) => v.narrative.find((n) => n[0] === k)?.[2];
   const parts = [[T('info_why'), part('statement'), C.coral, 'lightningBolt'], [T('info_what'), part('solution'), C.teal, 'gear6'], [T('info_benefit'), part('business_value'), C.green, 'upArrow']];
   const LW = 6.3; const RX = CM + LW + 0.25; const RW = W - CM - RX; const Y0 = 1.6; const ph = (CB - Y0) / 3;
+  // T-593-D6 / A1c-01: the slide holds at most 60 words. The fixed words come first, then the ribbons and the value panel while they fit whole; the notes carry the rest.
+  const room = { n: 60 - 2 - nWords(d.kicker([v.domain, v.subdomain].filter(Boolean).join(' · '))) - nWords(`${v.id} · ${W_(v.title, 7)}`) - nWords(T('value_at_stake')) - nWords(val.text) - (valued ? val.projection.length : 0) - parts.reduce((n, [l, t]) => n + nWords(l) + nWords(W_(t, 5)), 0) };
+  const dropped = ucHead(d, s, v, room);
   parts.forEach(([label, text, color, icon], i) => {
     const y = Y0 + i * ph;
     d.badge(s, CM, y + 0.05, 0.6, color, icon);
@@ -320,10 +325,12 @@ function useCaseSlide(d, m, v) {
   d.badge(s, RX + 0.15, BY + 0.08, 0.5, C.gold, 'diamond');
   d.text(s, RX + 0.8, BY + 0.05, RW - 0.95, 0.55, d.kicker(T('value_at_stake')), { color: C.teal_dark, bold: true, anchor: 'middle' });
   d.text(s, RX + 0.15, BY + 0.65, RW - 0.3, valued ? 0.8 : HH - 0.75, val.text, { size: valued ? 40 : 20, color: C.teal, bold: true, anchor: 'middle', name: `story-hero:${val.amount}` });
-  if (!valued) return notes(s, T, v);
+  if (!valued) return notes(s, T, v, dropped);
   const run = (label, text) => [[`${label}: `, { bold: true, color: C.teal_dark }], [text, {}]];
   const SY = BY + HH + 0.1; d.rect(s, RX, SY, RW, SH, C.ice);
-  d.text(s, RX + 0.15, SY + 0.05, RW - 0.3, SH - 0.1, [run(T('value_story'), W_(val.story || val.note, 8)), run(T('value_how'), val.factors.slice(0, 3).map((f) => `${f.name} ${d.ltr(`${f.share}%`)}`).join(' · ')), run(T('value_basis'), String(val.basis).split(' · ')[0])], { color: C.ink, spacing: 3 });
+  const lines = [run(T('value_story'), W_(val.story || val.note, 8)), run(T('value_how'), val.factors.slice(0, 3).map((f) => `${f.name} ${d.ltr(`${f.share}%`)}`).join(' · ')), run(T('value_basis'), String(val.basis).split(' · ')[0])]
+    .filter((l) => { const n = l.reduce((c, [t]) => c + nWords(t), 0); if (n > room.n) return false; room.n -= n; return true; }); // the story, the factors and the basis are all in the notes
+  if (lines.length) d.text(s, RX + 0.15, SY + 0.05, RW - 0.3, SH - 0.1, lines, { color: C.ink, spacing: 3 });
   const cy = SY + SH + 0.15; const BH = CB - cy;
   if (proj.length) {
     const cx = RX; const cw = RW;
@@ -343,15 +350,15 @@ function useCaseSlide(d, m, v) {
       d.text(s, bx - lw / 2, cy + 0.1 + fh * (0.02 + 0.78 * (1 - values[d.rtl ? proj.length - 1 - i : i] / top)) - 0.34, lw, 0.32, d.ltr(q.likely), { bold: true, color: C.ink, align: 'center', anchor: 'bottom', pad: 0, name: `bar-label:${q.likely}` });
     });
   }
-  notes(s, T, v);
+  notes(s, T, v, dropped);
 }
 
 // The speaker notes carry the whole card.
-function notes(s, T, v) {
+function notes(s, T, v, extra = []) {
   const LABEL = { statement: T('info_why'), solution: T('info_what'), business_value: T('info_benefit') }; const val = v.value;
   const proj = (val.projection || []).map((q) => `${T('value_year_n', { n: q.year })}: ${T('value_low')} ${q.low}, ${T('value_likely')} ${q.likely}, ${T('value_high')} ${q.high}`);
   s.addNotes([`${v.id} ${v.title}`, ...v.narrative.map(([k, l, t]) => `${LABEL[k] || l}: ${t}`), ...v.metrics.map(([, l, t]) => `${l}: ${t}`), ...v.facts.map(([, l, t]) => `${l}: ${t}`),
-    ...v.valueFacts.map(([, l, items]) => `${l}: ${items.join('; ')}`), `${T('value_at_stake')}: ${val.text}`,
+    ...v.valueFacts.map(([, l, items]) => `${l}: ${items.join('; ')}`), `${T('value_at_stake')}: ${val.text}`, ...extra,
     ...(val.amount !== null ? [`${T('value_story')}: ${val.story || val.note}`, `${T('value_basis')}: ${val.basis}`, ...(val.note ? [`${T('value_note')}: ${val.note}`] : []),
       ...(val.factors.length ? [`${T('value_how')}: ${val.factors.map((f) => `${f.name} ${f.share}%`).join(' · ')}`] : []), ...proj] : [])].join('\n'));
 }
