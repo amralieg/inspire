@@ -1412,7 +1412,7 @@ test('the progress panel opens at 640px, drags and arrow-keys to a new width tha
     const handle = panel.locator('[data-drawer-resizer]');
     assert.equal(await storedOf(handle), 640, 'the panel opens at its 640px width');
     assert.ok(Math.abs(await widthOf() - await capped(640)) <= 1, 'docked beside the use case, it shows at most 40% of the window');
-    const hb = await handle.boundingBox();
+    const hb = await steadyBox(handle);
     await page.mouse.move(hb.x + hb.width / 2, hb.y + 200);
     await page.mouse.down();
     await page.mouse.move(hb.x + hb.width / 2 - 160, hb.y + 200, { steps: 6 });
