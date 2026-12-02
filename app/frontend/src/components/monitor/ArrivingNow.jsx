@@ -33,7 +33,7 @@ function PlaceholderCards() {
   );
 }
 
-export default function ArrivingNow({ useCases, live, empty, candidates = [], afterDedup = true }) {
+export default function ArrivingNow({ useCases, live, empty, candidates = [], afterDedup = true, finalCount = null }) {
   const [domain, setDomain] = useState('');
   const domains = useMemo(() => {
     const counts = new Map();
@@ -43,11 +43,11 @@ export default function ArrivingNow({ useCases, live, empty, candidates = [], af
   const active = domains.some(([name]) => name === domain) ? domain : '';
   const cards = active ? useCases.filter((uc) => uc.domain === active) : useCases;
   return (
-    <section aria-label="Arriving now" className="min-w-0 rounded-xl border border-border bg-surface p-4 shadow-sm">
+    <section aria-label={finalCount != null ? 'Use cases' : 'Arriving now'} className="min-w-0 rounded-xl border border-border bg-surface p-4 shadow-sm">
       <div className="mb-3 flex items-center gap-2">
-        <h2 className="text-base font-semibold text-text-primary">Arriving now</h2>
+        <h2 className="text-base font-semibold text-text-primary">{finalCount != null ? 'Use cases' : 'Arriving now'}</h2>
         <span className="ms-auto text-xs text-text-secondary tabular-nums">
-          {useCases.length > 0 && <span data-testid="live-use-case-count">{liveCountText(useCases.length, afterDedup)}</span>}
+          {(useCases.length > 0 || finalCount > 0) && <span data-testid="live-use-case-count">{liveCountText(finalCount ?? useCases.length, afterDedup, finalCount != null)}</span>}
           {live && <span className="ms-1.5 inline-block h-1.5 w-1.5 rounded-full bg-db-red animate-pulse align-middle" aria-hidden="true" />}
         </span>
       </div>

@@ -62,6 +62,7 @@ async function openMonitor(steps, run, opts) {
 async function heroIn(page, state) {
   await page.locator(`[data-monitor-hero][data-state="${state}"]`).first().waitFor({ timeout: 25000 });
 }
+const finalRegion = (page) => page.getByRole('region', { name: 'Use cases', exact: true });
 const arriving = (page) => page.getByRole('region', { name: 'Arriving now', exact: true });
 
 test('Monitor C running: the hero holds the h1, the 7-phase stepper and More, and shows no primary button', async () => {
@@ -169,7 +170,7 @@ test('Monitor C done: one primary, Open in Review, in the hero; More keeps Run l
     const items = await itemsOf(page, hero(page));
     assert.ok(items && items.some((t) => /^Run log$/.test(t)), `More holds Run log: [${items}]`);
     assert.ok(!items.includes('Stop this run'), 'no Stop once the run ended');
-    assert.equal(await arriving(page).locator('[data-live-use-case]').count(), 5, 'the use cases stay on screen when done');
+    assert.equal(await finalRegion(page).locator('[data-live-use-case]').count(), 5, 'the use cases stay on screen when done');
     assert.equal(await hero(page).locator('[data-run-step][data-state="done"]').count(), 8);
   } finally {
     await ui.close();
@@ -330,6 +331,7 @@ test('REQ-593 M3: the count says before dedup until the dedup stage ends, then r
   const done = await openMonitor(doneSteps(), ENDED);
   try {
     await heroIn(done.page, 'done');
-    assert.match(await arriving(done.page).getByTestId('live-use-case-count').innerText(), /^5 use cases so far$/);
+    // RC11D-C3-01: a finished run shows the final count, no "so far" and no "Arriving now".
+    assert.match(await finalRegion(done.page).getByTestId('live-use-case-count').innerText(), /^5 use cases$/);
   } finally { await done.close(); }
 });
