@@ -76,6 +76,8 @@ test('a page Inside Inspire renders under its strict CSP, reads as the viewer, a
     const { tab, problems } = await watched(context);
     const fonts = [];
     tab.on('response', (r) => { if (r.url().endsWith('.woff2')) fonts.push({ url: r.url(), status: r.status(), type: r.headers()['content-type'] }); });
+    const apis = [];
+    tab.on('response', (r) => { if (r.url().includes('/api/')) apis.push(`${r.request().method()} ${r.url().slice(inspire.base.length)} ${r.status()}`); });
     const documentResponse = tab.waitForResponse((r) => r.url() === `${inspire.base}/run/${ID}/`);
     const appCall = tab.waitForResponse((r) => r.url().endsWith(`/run/${ID}/api/app`), { timeout: 90000 });
     const pageCall = tab.waitForResponse((r) => r.url().endsWith(`/run/${ID}/api/page`), { timeout: 90000 });
@@ -94,7 +96,7 @@ test('a page Inside Inspire renders under its strict CSP, reads as the viewer, a
       'a page Inside Inspire signs viewers in as themselves, so it offers no chart image download, the only blob: use in the shell, and no policy needs blob:');
     await tab.getByText('Hosted CSP test', { exact: false }).first().waitFor({ timeout: 60000 });
     await tab.waitForFunction(() => document.querySelectorAll('#root *').length > 20, null, { timeout: 60000 });
-    await pageCall.catch((e) => { throw new Error(`${e.message}; warehouse saw ${JSON.stringify(warehouse.calls.map((c) => [c.method, c.url, c.body.slice(0, 120)]))}; page console ${JSON.stringify(problems)}`); });
+    await pageCall.catch((e) => { throw new Error(`${e.message}; warehouse saw ${JSON.stringify(warehouse.calls.map((c) => [c.method, c.url, c.body.slice(0, 120)]))}; api responses ${JSON.stringify(apis)}; page console ${JSON.stringify(problems)}`); });
     const queried = warehouse.calls.filter((c) => c.url === '/api/2.0/sql/statements');
     assert.ok(queried.length > 0, 'the page ran its queries');
     assert.ok(queried.every((c) => c.authorization === 'Bearer viewer-token'), 'every query reads as the viewer, never as the service principal');
