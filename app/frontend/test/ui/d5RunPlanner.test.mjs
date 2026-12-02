@@ -34,14 +34,14 @@ test('T-587-UI-07: hubs are context, never counted, never a subject', async () =
   }
 });
 
-test('T-606-16: runs follow the Domains order (REQ-606 finding 12, supersedes the signal order of T-587-UI-07) and only the top 2 by signal are selected', async () => {
+// REQ-648 supersedes T-606-16 (Domains order, top 2 ticked): Review & start lists one run per domain ranked by business fit (signal), best first, all ticked.
+test('T-648-02: runs are ranked by business fit (signal), best first, and every run is selected by default', async () => {
   const { planRuns } = await load();
   const { runs } = planRuns(input());
-  assert.deepEqual(runs.map(label), ['Finance', 'Facilities', 'Orders', 'Customers/Customer Service', 'Customers/Loyalty Program/Contact Preferences', 'Inventory/Warehouse Stock/Store Stock']);
-  assert.deepEqual(runs.map((r) => r.selected), [false, false, true, true, false, false]);
-  assert.equal(runs[2].signalText, 'late deliveries, returns');
-  const top = [...runs].sort((a, b) => b.signal - a.signal).slice(0, 2);
-  assert.ok(top.every((r) => r.selected), 'the 2 highest-signal runs are ticked');
+  assert.deepEqual(runs.map(label), ['Orders', 'Customers/Customer Service', 'Finance', 'Inventory/Warehouse Stock/Store Stock', 'Customers/Loyalty Program/Contact Preferences', 'Facilities']);
+  assert.deepEqual(runs.map((r) => r.order), [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(runs.map((r) => r.selected), [true, true, true, true, true, true], 'all runs are selected by default');
+  assert.equal(runs[0].signalText, 'late deliveries, returns');
 });
 
 test('T-587-UI-07: no run mixes domains; a domain under about 8 tables is offered for merge, not merged', async () => {
@@ -57,18 +57,18 @@ test('T-587-UI-07: no run mixes domains; a domain under about 8 tables is offere
   assert.equal(merged.mergeOffers.length, 0);
 });
 
-test('T-587-UI-07: reorder and toggle keep the footer counts right', async () => {
+test('T-587-UI-07: reorder and toggle keep the footer counts right (REQ-648: all selected by default)', async () => {
   const { planRuns, reorderRuns, toggleRun, footerText } = await load();
   const s = planRuns(input());
-  assert.equal(footerText(s, 'Discover'), '2 Run Now, 4 Deferred');
+  assert.equal(footerText(s, 'Discover'), '6 Run Now, 0 Deferred');
   const dragged = reorderRuns(s, 2, 0);
-  assert.equal(label(dragged.runs[0]), 'Orders');
+  assert.equal(label(dragged.runs[0]), 'Finance');
   assert.deepEqual(dragged.runs.map((r) => r.order), [1, 2, 3, 4, 5, 6]);
-  assert.equal(footerText(dragged, 'Discover'), '2 Run Now, 4 Deferred', 'selection stays with each run');
+  assert.equal(footerText(dragged, 'Discover'), '6 Run Now, 0 Deferred', 'selection stays with each run');
   const un = toggleRun(dragged, dragged.runs[0].id);
-  assert.equal(footerText(un, 'Discover'), '1 Run Now, 5 Deferred');
-  const on = toggleRun(un, un.runs[5].id);
-  assert.equal(footerText(on, 'Discover'), '2 Run Now, 4 Deferred');
+  assert.equal(footerText(un, 'Discover'), '5 Run Now, 1 Deferred');
+  const on = toggleRun(un, un.runs[0].id);
+  assert.equal(footerText(on, 'Discover'), '6 Run Now, 0 Deferred');
   assert.equal(s.runs[2].selected, true, 'the input state is not mutated');
 });
 

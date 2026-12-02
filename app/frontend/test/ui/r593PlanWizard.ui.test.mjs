@@ -135,7 +135,8 @@ test('P3: a run expands to the same table, with Move to run and Exclude', async 
   } finally { await ui.close(); }
 });
 
-test('P4: the top 2 runs by signal read Run Now, the rest Deferred, and each is switched by its checkbox (REQ-606 findings 8, 12)', async () => {
+// REQ-648 supersedes the top-2 preselect: every run starts Run Now, and each is switched by its checkbox.
+test('P4: every run reads Run Now by default (REQ-648), and each is switched by its checkbox', async () => {
   const ui = await openRuns();
   const { page } = ui;
   try {
@@ -144,13 +145,11 @@ test('P4: the top 2 runs by signal read Run Now, the rest Deferred, and each is 
     await page.locator('[data-run-mode]').first().waitFor({ timeout: 15000 });
     const start = await modes();
     assert.equal(start.length, 6);
-    assert.equal(start.filter((m) => m === 'Run Now').length, 2);
-    assert.equal(start.filter((m) => m === 'Deferred').length, 4);
-    const off = start.indexOf('Deferred');
-    await box(off).click();
-    assert.equal((await modes())[off], 'Run Now');
-    await box(off).click();
-    assert.equal((await modes())[off], 'Deferred');
+    assert.equal(start.filter((m) => m === 'Run Now').length, 6, 'REQ-648: all selected by default');
+    await box(3).click();
+    assert.equal((await modes())[3], 'Deferred');
+    await box(3).click();
+    assert.equal((await modes())[3], 'Run Now');
   } finally { await ui.close(); }
 });
 
