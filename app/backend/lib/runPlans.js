@@ -126,18 +126,20 @@ function createRunPlans(deps) {
     }
   }
   const byPlan = (a, b) => (a.session_id < b.session_id ? -1 : a.session_id > b.session_id ? 1 : (a.order - b.order) || (a.plan_id < b.plan_id ? -1 : 1));
-  async function setStatus(ctx, row, status, jobRunId) {
+  const savedOf = (row) => { try { return parseExactJson(row.launch_json || '{}') || {}; } catch (_) { return {}; } };
+  // A refused launch keeps its plain reason beside the saved launch settings (launch_json.reason), so the Runs list can say why the run failed.
+  async function setStatus(ctx, row, status, jobRunId, reason) {
     const parameters = [str('plan_id', row.plan_id), str('status', status)];
     if (jobRunId != null) parameters.push(str('job_run_id', jobRunId));
-    await sql(ctx, null, `UPDATE ${tableOf(ctx.inspireDatabase)} SET status = :status, updated_at = current_timestamp()${jobRunId != null ? ', job_run_id = CAST(:job_run_id AS BIGINT)' : ''} WHERE plan_id = :plan_id`, parameters);
+    if (reason) { row.launch_json = JSON.stringify({ ...savedOf(row), reason }); parameters.push(str('launch_json', row.launch_json)); }
+    await sql(ctx, null, `UPDATE ${tableOf(ctx.inspireDatabase)} SET status = :status, updated_at = current_timestamp()${jobRunId != null ? ', job_run_id = CAST(:job_run_id AS BIGINT)' : ''}${reason ? ', launch_json = :launch_json' : ''} WHERE plan_id = :plan_id`, parameters);
     row.status = status;
     if (jobRunId != null) row.job_run_id = String(jobRunId);
   }
 
   // The launch body of one stored run: the settings saved with the launch, this run's tables and Advanced values, and the RUN PLAN line.
   function bodyOf(row) {
-    let saved = {};
-    try { saved = parseExactJson(row.launch_json || '{}') || {}; } catch (_) { /* no saved settings */ }
+    const saved = savedOf(row);
     const plan = row.plan;
     const params = { ...(saved.params || {}), ...advancedOf(plan.advanced), '14_session_id': text(row.session_id) };
     const own = text(params['08_generation_instructions']).split('\n').filter((l) => !l.startsWith(LINE)).join('\n').trim();
@@ -162,7 +164,7 @@ function createRunPlans(deps) {
       return 'busy';
     }
     console.warn(`run plan ${row.plan_id}: the launch failed (${why})`);
-    return setStatus(ctx, row, 'failed');
+    return setStatus(ctx, row, 'failed', null, why);
   }
 
   // One pass: settle the running runs from Databricks, then fill the free slots of each session in plan order.
@@ -249,7 +251,7 @@ function createRunPlans(deps) {
       runs.flatMap((run, i) => [str(`plan_id${i}`, run.plan.plan_id), str(`session_id${i}`, run.plan.session_id), str(`plan_json${i}`, JSON.stringify(run.plan)),
         str(`status${i}`, run.selected ? 'queued' : 'deferred'), str(`owner${i}`, lower(ctx.owner)), str(`launch_json${i}`, saved)]));
     const after = await advance(ctx, runs[0].plan.session_id);
-    return { session_id: runs[0].plan.session_id, runs: after.filter((r) => seen.has(r.plan_id)).map((r) => ({ plan_id: r.plan_id, status: r.status, job_run_id: r.job_run_id ?? null })) };
+    return { session_id: runs[0].plan.session_id, runs: after.filter((r) => seen.has(r.plan_id)).map((r) => ({ plan_id: r.plan_id, status: r.status, job_run_id: r.job_run_id ?? null, ...(r.status === 'failed' ? { reason: text(savedOf(r).reason) } : {}) })) };
   });
 
   // The plan tables of the deferred runs that no longer exist, one information_schema read per catalog. Names compare in lower case (Unity Catalog
@@ -340,7 +342,7 @@ function createRunPlans(deps) {
         const state = (got && got.ok && got.data && got.data.state) || {};
         progress = { ...progress, life_cycle_state: state.life_cycle_state || 'UNKNOWN', result_state: state.result_state || null, state_message: state.state_message || '' };
       }
-      return { plan_id: r.plan_id, session_id: r.session_id, status: r.status, job_run_id: r.job_run_id == null ? null : String(r.job_run_id), run_type: r.plan.run_type || null,
+      return { plan_id: r.plan_id, session_id: r.session_id, status: r.status, job_run_id: r.job_run_id == null ? null : String(r.job_run_id), reason: r.status === 'failed' ? text(savedOf(r).reason) : '', run_type: r.plan.run_type || null,
         order: Number.isFinite(r.order) ? r.order : null, domain: r.plan.domain || '', core_tables: r.plan.core_tables || [], updated_at: r.updated_at || null, progress, missing_tables: r.status === 'deferred' ? missing(r) : [] };
     }));
   }
