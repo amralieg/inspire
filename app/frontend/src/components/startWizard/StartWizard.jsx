@@ -177,6 +177,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const steps = stepsOf(draft.path);
   const step = steps[Math.min(index, steps.length - 1)];
   // REQ-587, REQ-600: the guided steps run on both Discover data choices and on Match; the launch options then leave out the two data keys they replace.
+  const startN = launchRunsOf(draft.runPlan).filter((r) => r.selected).length;
   const findPath = draft.path === PATH_MATCH || (draft.path === PATH_DISCOVER && Boolean(draft.dataChoice));
   // Match: the use cases get their tables and domain when the person reaches the runs step. assignUseCases reads { ref, text } use cases and the
   // domains; the draft's use cases are numbered { input_no, name, description }, so each is sent under its number and the answer is merged back.
@@ -329,7 +330,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
       {index > 0 && <Button variant="secondary" onClick={() => setIndex((i) => Math.max(0, i - 1))} disabled={busy}>Back</Button>}
       {last ? (
         <Button data-wiz-start="" onClick={start} disabled={busy || !startable}>
-          {busy ? <><Loader2 size={14} className="animate-spin" aria-hidden /> Starting the run...</> : <><Play size={14} aria-hidden /> {draft.path === PATH_MATCH ? 'Start matching' : findPath ? 'Start Selected Runs Now' : 'Start discovery'}</>}
+          {busy ? <><Loader2 size={14} className="animate-spin" aria-hidden /> Starting the run...</> : <><Play size={14} aria-hidden /> {draft.path === PATH_MATCH ? 'Start matching' : findPath ? `Start ${startN} run${startN === 1 ? '' : 's'}` : 'Start discovery'}</>}
         </Button>
       ) : (
         <Button onClick={() => setIndex((i) => Math.min(steps.length - 1, i + 1))} disabled={!canNext}>Next</Button>
