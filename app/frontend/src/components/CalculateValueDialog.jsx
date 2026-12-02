@@ -160,11 +160,12 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
       const confirmed = accepted && plan.review?.approved !== false;
       const sent = bodyOf(plan, final, confirmed).answers;
       // REQ-457: the measure settings ride along: the wizard's live ones, else the saved ones (initialAnswers drops unknown fields).
-      await values.run(useCaseId, table, { ...sent, ...(measure ? measure.values : measureOfSaved(saved)), plan: bodyOf(plan, final).plan });
+      await values.run(useCaseId, table, { ...sent, ...(measure ? measure.values : measureOfSaved(saved)), plan: { ...bodyOf(plan, final).plan, ...(plan.review && yearly?.total ? { review: { ...plan.review, accepted_amount: yearly.total.amount } } : {}) } });
       setSavedKey(confirmed ? JSON.stringify([final.scope, final.drivers, final.economics, final.attribution_pct]) : '');
       if (pageRef.current !== 'terms') go('terms');
       setDone(true);
       loadHistory();
+      if (accepted) onClose();
     } catch (err) {
       setError(messageOf(err));
     } finally { setBusy(false); }
@@ -311,7 +312,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
         )}
         {page === 'story' && (
           <>
-            <ValueCharts plan={plan} answers={answers} yearly={yearly} range={plan.review?.anchor} />
+            <ValueCharts plan={plan} answers={answers} yearly={yearly} range={plan.review?.anchor} wide />
             <StepStory page="draft" story={story} polish={null} params={params} currency={answers.currency} />
             <details data-story-numbers="" className={fold}>
               <summary className={foldTitle}>{`Every number behind the story (${params.length})`}</summary>

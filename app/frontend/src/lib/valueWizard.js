@@ -147,9 +147,11 @@ export const isDeterministicFailure = (err) => Number(err?.status) >= 400 && Num
 
 // REQ-472 (FX-62): the one line that says whether a model reviewed the plan's value. No review (an older server) says nothing.
 // RC2-W4-09: the reason is model prose with its own figures. When the reviewed figure is not the value shown (shown = { unit, amount }), the line names both from the records and drops the prose.
+// T-VAL-05-a: a save stamps review.accepted_amount with the total it saved; that is the figure the review covers, else the model's amount.
 export const reviewCovers = (review, shown) => {
-  const [a, b] = [Number(review?.amount), Number(shown?.amount)];
-  return !(review?.amount != null && shown?.amount != null && Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) > 0.01 * Math.max(Math.abs(a), Math.abs(b)));
+  const reviewed = review?.accepted_amount ?? review?.amount;
+  const [a, b] = [Number(reviewed), Number(shown?.amount)];
+  return !(reviewed != null && shown?.amount != null && Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) > 0.01 * Math.max(Math.abs(a), Math.abs(b)));
 };
 // RC2-W4-09: the yearly a box shows; a review of another amount leaves it an unreviewed estimate. The card and the row both use this.
 export const shownYearly = (yearly, review) => (yearly && !reviewCovers(review, yearly.total) ? { ...yearly, calculated: false } : yearly);
