@@ -64,6 +64,7 @@ test('REQ-593 W5/W6: the choose flow Data step is the Object | Access grid and i
     const grid = data.getByRole('table');
     await grid.waitFor({ timeout: 15000 });
     assert.deepEqual((await grid.getByRole('columnheader').allInnerTexts()).map((h) => h.trim()), ['Object', 'Access']); // (a)
+    await data.locator('[data-grid-locked-toggle]').click(); // c24_wizA #5: no-access catalogs sit behind one "Show N catalogs you cannot read" row
     assert.equal(await data.getByRole('button', { name: /Request Access/ }).count(), 1, 'the locked catalog has Request Access'); // (b)
     assert.equal(await data.locator('button[title="alpha"]').count(), 0, 'no second catalog list from the old picker'); // (d)
     assert.equal(await data.getByRole('table').count(), 1, 'one list');
