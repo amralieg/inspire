@@ -35,6 +35,7 @@ function RunRow({ run, busy, onOpen, onStart, onCancel }) {
       <span className="min-w-0 flex-1">
         <span className="block font-semibold text-text-primary">{run.domain || run.plan_id}</span>
         <span className={`block ${STATE_TONE[state] || 'text-text-secondary'}`}>{STATE_LABEL[state] || state}</span>
+        {state === 'failed' && run.reason && <span data-run-reason="" className="block text-text-secondary">{run.reason}</span>}
         {run.cache && <span data-prompt-cache="" className="block text-text-secondary">{promptCacheText(run.cache)}</span>}
         {missing.length > 0 && (
           <span data-run-missing="" className="block text-warning-fg">

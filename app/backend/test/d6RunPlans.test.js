@@ -36,7 +36,7 @@ function store(initial = []) {
     if (/^\s*UPDATE\b/i.test(sql)) {
       const row = rows.find((r) => r.plan_id === paramOf(body, 'plan_id'));
       if (!row) return S.sqlResult(['num_affected_rows'], [['0']]);
-      for (const key of ['status', 'job_run_id']) { const v = paramOf(body, key); if (v !== undefined) row[key] = v; }
+      for (const key of ['status', 'job_run_id', 'launch_json']) { const v = paramOf(body, key); if (v !== undefined) row[key] = v; }
       row.updated_at = new Date().toISOString();
       return S.sqlResult(['num_affected_rows'], [['1']]);
     }
@@ -134,6 +134,26 @@ test('T-587-UI-09: a failed run and a cancelled run free their slots; a failed l
   assert.equal(got['p-2'], 'cancelled');
   assert.equal(got['p-3'], 'failed', 'a launch the App could not make is failed, not left queued');
   assert.deepEqual([got['p-4'], got['p-5']], ['running', 'running'], 'both slots are refilled in the same tick');
+});
+
+test('RC11D-S1-01: a run of 9 core tables launches with a job_run_id, and a refused launch leaves its plain reason on the run row and in the list', async () => {
+  S.reset({ managers: [PERSON], notebookPresent: true, notebookObjects: ['/Shared/inspire-test-app/dbx_inspire_ai_agent'] });
+  const big = store();
+  S.state.sqlHook = big.hook;
+  const body = LAUNCH_BODY();
+  body.runs = [{ selected: true, plan: planOf(1, { core_tables: Array.from({ length: 9 }, (_, i) => `main.dom1.t${i}`) }) }];
+  const got = await S.request('POST', '/api/inspire/runplans/launch', { person: PERSON, body });
+  assert.equal(got.status, 200, got.text);
+  assert.ok(/^\d+$/.test(String(JSON.parse(got.text).runs[0].job_run_id)), 'the 9-table run has a job run id');
+
+  const db = store([row(1, 'queued')]);
+  const f = fakeDeps(db, { failLaunch: new Set(['p-1']) });
+  const plans = load().createRunPlans(f.deps);
+  await plans.tick(CTX(() => ({ headers: {} })));
+  assert.equal(db.rows[0].status, 'failed');
+  assert.match(String(db.rows[0].launch_json), /nope/, 'the refusal text is stored on the run row');
+  const listed = await plans.list({ ...CTX(() => ({ headers: {} })), owner: PERSON });
+  assert.match(String(listed[0].reason), /nope/, 'the Runs list carries the reason');
 });
 
 test('T-587-UI-09: the cap is 2 per session, not 2 overall (must-fail on the base)', async () => {
