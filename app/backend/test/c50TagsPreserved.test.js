@@ -8,8 +8,8 @@ const { fakeWorkspace, startInspire } = require('./support/serverProcess');
 const PERSON = { email: 'zelda.quorn@example.com', name: 'Zelda Quorn' };
 const PII = ['zelda', 'quorn', 'example.com', 'example_com'];
 
-const BASE_KEYS = ['dbx_inspire_ai_business', 'dbx_inspire_ai_launcher_source', 'dbx_inspire_ai_notebook', 'dbx_inspire_ai_run_type',
-  'dbx_inspire_ai_session', 'dbx_inspire_ai_session_id', 'dbx_inspire_ai_type', 'dbx_inspire_ai_usecases', 'dbx_inspire_ai_version', 'inspire_version'];
+const BASE_KEYS = ['dbx_inspire_ai_business', 'dbx_inspire_ai_discovery_cost_saved_thousands', 'dbx_inspire_ai_launcher_source', 'dbx_inspire_ai_notebook', 'dbx_inspire_ai_provisional_value_at_stake_thousands',
+  'dbx_inspire_ai_run_type', 'dbx_inspire_ai_session', 'dbx_inspire_ai_session_id', 'dbx_inspire_ai_type', 'dbx_inspire_ai_usecases', 'dbx_inspire_ai_version', 'inspire_version'];
 const SNAPSHOT = {
   discover: BASE_KEYS,
   match: BASE_KEYS,

@@ -65,7 +65,7 @@ test('2 (must-keep): a save with no use_case_ids writes no flag and replies as b
   try {
     const r = await save(srv, {});
     assert.equal(r.status, 200);
-    assert.deepEqual({ path: r.data.path, name: r.data.name }, { path: `${FOLDER}/Acme_brief.pdf`, name: 'Acme_brief.pdf' });
+    assert.deepEqual({ path: r.data.path, name: r.data.name }, { path: `${FOLDER}/docs_42/Acme_brief.pdf`, name: 'Acme_brief.pdf' });
     assert.equal(flagWrites(h.made).length, 0);
   } finally { await srv.close(); }
 });

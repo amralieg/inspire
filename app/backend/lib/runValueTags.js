@@ -1,6 +1,7 @@
 // REQ-629: two value tags on every run job, in thousands: what discovery saved against consultant cost, and the provisional value at stake.
 const { consultantSaved } = require('../../frontend/src/lib/consultantSaved.js');
 const { parseExactJson } = require('./exactJson');
+const { requireInt64Id, jsonWithInt64Ids } = require('./int64Id');
 
 const COST_TAG = 'dbx_inspire_ai_discovery_cost_saved_thousands';
 const STAKE_TAG = 'dbx_inspire_ai_provisional_value_at_stake_thousands';
@@ -20,13 +21,13 @@ function unifiedAmount(value = {}) {
 
 // jobs/update replaces the whole tags map, so the job's own tags are read first and kept; nothing is written when both numbers already match.
 async function refreshJobValueTags({ dbFetch, host, token, jobId, atStake, counts }) {
-  const id = Number(jobId);
+  const id = requireInt64Id(jobId, 'job_id');
   const got = await dbFetch(host, token, `/api/2.1/jobs/get?job_id=${encodeURIComponent(id)}`);
   if (!got.ok) return false;
   const have = (parseExactJson(await got.text()).settings || {}).tags || {};
   const want = valueTagParts({ atStake, counts });
   if (Object.entries(want).every(([key, value]) => have[key] === value)) return false;
-  const put = await dbFetch(host, token, '/api/2.1/jobs/update', { method: 'POST', body: JSON.stringify({ job_id: id, new_settings: { tags: { ...have, ...want } } }) });
+  const put = await dbFetch(host, token, '/api/2.1/jobs/update', { method: 'POST', body: jsonWithInt64Ids({ job_id: id, new_settings: { tags: { ...have, ...want } } }, ['job_id']) });
   return put.ok;
 }
 
