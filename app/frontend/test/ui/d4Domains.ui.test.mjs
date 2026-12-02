@@ -186,7 +186,8 @@ test('T-604-01b: 3,496 tables all group, none skipped, when a request over 100 t
   const ui = await openUi('wizStep', {}, '&step=domains', {
     mount: (app) => app.post(ROUTE, (req, res) => (req.body.tables.length > 100
       ? res.status(504).json({ error: 'upstream request timeout' })
-      : res.json({ domains: [dom('Customer', req.body.tables.map((t) => t.name), ['Customer Profile', 'Customer Service'])] }))),
+      // fixture: three domains per chunk, so the step meets domain_count.min (3) and can be ready
+      : res.json({ domains: ['Customer', 'Order', 'Product'].map((n, k) => dom(n, req.body.tables.map((t) => t.name).filter((_, i) => i % 3 === k), [`${n} Profile`, `${n} Service`])) }))),
     init: (page) => page.addInitScript((d) => { window.__WIZ_DRAFT__ = d; }, { businessName: 'Example Co', dataChoice: 'find', tables: many }),
   });
   const { page } = ui;
