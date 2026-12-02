@@ -214,6 +214,18 @@ view = "sales_v"
 inspire_read_source("main.s.sales").createOrReplaceTempView(view)
 rows = spark.sql(f"SELECT COUNT(*) AS n FROM main.s.{view}")
 '''),
+    # RC11K-Db2a3-05: the __migration companion needs the previous run's __assign rows, and the notebook reads that companion of its
+    # own result table; the gate refused it as an unnamed read, so the build failed twice on a read of no source table.
+    "the use case's own companion of its previous run, named from result_table": (True, '''
+frame = inspire_read_source("main.s.sales")
+try:
+    previous_assignment = spark.table(result_table + "__assign")
+except Exception:
+    previous_assignment = None
+'''),
+    "a name built from another variable and a suffix": (False, '''
+rows = spark.table(table_name + "__assign")
+'''),
     "a view made from a direct spark.table read of a source": (False, '''
 view = "sales_v"
 spark.table("main.s.sales").createOrReplaceTempView(view)

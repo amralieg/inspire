@@ -23577,6 +23577,8 @@ def _implement_read_tables(sources) -> list:
 def _implement_table_call_spots(label, node, tables) -> list:
     """spark.table(...) and spark.read.table(...): a literal name must be one of the source tables, any other argument is a name the gate cannot see."""
     arg = node.args[0]
+    if isinstance(arg, ast.BinOp) and isinstance(arg.left, ast.Name) and arg.left.id == "result_table":
+        return []  # the use case's own companion of its output table, not a source read
     if not (isinstance(arg, ast.Constant) and isinstance(arg.value, str)):
         return [(label, node.lineno, IMPLEMENT_UNNAMED_READ)]
     name = arg.value.strip()
@@ -70693,7 +70695,7 @@ class JobLauncher:
                 return None
         with self._implement_asset_lock("app", name, context["uc_id"], context["key"][2]):
             self._implement_orchestrator_answers(context)
-            built = self._implement_app_locked(context, runner, name)
+            built = self._implement_app_locked(context, runner, self._implement_app_target_name(context))
         self._implement_build_paths(context)
         return built
 

@@ -166,3 +166,32 @@ test('the Genie resize grip draws with the colours the gate checks, at rest and 
   assert.match(rule('.g-resize:hover::before,.g-resize:focus-visible::before,.g-resize.is-dragging::before'), /background:var\(--brand\)/);
   assert.doesNotMatch(CHROME, /#[0-9a-f]{3,6}\b/i, 'the Genie window styles use theme tokens only');
 });
+
+// RC11K-Db2a3-01: an App style that swaps the surface tokens (cockpit, graph and agent are dark) must keep the "Your mission" card
+// readable: its question and steps draw in --ink on --brand-wash, its kicker in --brand-ink, its step numbers in --brand-ink on --card.
+const STYLES = readFileSync(join(SRC, 'styles', 'appstyles.css'), 'utf8');
+export function styleOverrides(css) {
+  const out = {};
+  for (const m of css.matchAll(/^\.app\[data-app-style="([a-z]+)"\]\s*\{([^}]*)\}/gm)) {
+    out[m[1]] = Object.fromEntries([...m[2].matchAll(/--([a-z-]+):\s*(#[0-9a-f]{3,6})/gi)].map((v) => [v[1], v[2]]));
+  }
+  return out;
+}
+
+test('every App style keeps the mission card readable over every palette in light and dark', () => {
+  const styles = styleOverrides(STYLES);
+  assert.ok(['cockpit', 'graph', 'agent'].every((s) => styles[s]?.ink), 'the gate reads the dark styles');
+  const problems = [];
+  for (const [style, over] of Object.entries(styles)) {
+    for (const name of Object.keys(PALETTES)) {
+      for (const theme of THEMES) {
+        const t = { ...themeTokens(PALETTES, name, theme), ...over };
+        for (const [fg, bg] of [['ink', 'brand-wash'], ['brand-ink', 'brand-wash'], ['brand-ink', 'card']]) {
+          const r = ratio(t[fg], t[bg]);
+          if (r < TEXT) problems.push(`${style} ${name} ${theme}: ${fg} on ${bg} is ${r.toFixed(2)}:1 (${t[fg]} on ${t[bg]})`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(problems, []);
+});
