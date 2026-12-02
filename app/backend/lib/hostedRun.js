@@ -776,7 +776,7 @@ function createHostedRun(options = {}) {
         return plain(res, 503, `Inspire could not tell which tables this page reads, so it does not show it: ${err.message}`);
       }
       let hidden;
-      try { hidden = entry.session_id ? await sessionCheck(req, entry.session_id, { tables }) : { status: 403 }; } catch { hidden = { status: 403 }; }
+      try { hidden = entry.session_id ? await sessionCheck(req, entry.session_id, { tables }) : { status: 403 }; } catch (err) { return plain(res, Number(err.statusCode) || 500, `Inspire could not check who launched this page's session just now: ${err.message}`); }
       if (hidden) return plain(res, 403, 'you cannot open this page: you did not launch its session and you cannot read every table it covers');
     }
     const step = alerts ? HOSTED_ALERT_ROUTES[`${req.method} ${rest.split('?')[0]}`] : null;

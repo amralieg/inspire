@@ -2593,7 +2593,7 @@ async function sessionHiddenFrom(req, sessionId, scope, { tables, launcher: know
   const person = RP.forwardedPerson(req.headers);
   // Fail closed: with no person nothing is shown; with no sign-in token only the person's own launches are (their reads cannot be probed).
   if (!person) return { status: 403, request: 'person', permissions: [], unreadable: [] };
-  const launcher = known !== undefined ? known : await readLaunchRecord(req, { kind: 'session', inspireDatabase: (await requestedInspireDb(req)).inspireDatabase, sessionId: String(sessionId) }).catch(() => null);
+  const launcher = known !== undefined ? known : await readLaunchRecord(req, { kind: 'session', inspireDatabase: (await requestedInspireDb(req)).inspireDatabase, sessionId: String(sessionId) }).catch((err) => { throw launchRecordUnreadable(`session ${sessionId}`, err); });
   if (launcher && launcher === String(person).trim().toLowerCase()) return null;
   if (!forwardedTokenOf(req)) { // no sign-in token to probe reads with: only the launcher sees it
     // SEC-03 (c23): with no sign-in token the person's own listing cannot be asked, so no table name is shown.
@@ -2667,11 +2667,7 @@ async function sessionHidden(req, sessionId, { tables } = {}) {
   } catch {
     scope = null;
   }
-  try {
-    return await sessionHiddenFrom(req, sid, scope || {}, { tables });
-  } catch {
-    return { status: 403, request: 'person', permissions: [], unreadable: [] };
-  }
+  return sessionHiddenFrom(req, sid, scope || {}, { tables }); // a failed read throws (503 busy / 500): never "you did not launch it"
 }
 
 // Cross-session lists: keeps the sessions the person may see. Same inspire database and warehouse as the request.
@@ -3018,8 +3014,7 @@ async function launchOfRun(req, runId) {
 
 // A run's output is the output of its session: the launcher, or a person who may see the session, reads it. A run the ledger cannot place is refused.
 async function refuseHiddenRun(req, res, runId) {
-  let launch = null;
-  try { launch = await launchOfRun(req, runId); } catch { launch = null; }
+  const launch = await launchOfRun(req, runId);
   req.runLaunch = launch;
   const person = String(RP.forwardedPerson(req.headers) || '').trim().toLowerCase();
   if (launch && person && String(launch.launched_by || '').trim().toLowerCase() === person) return false;

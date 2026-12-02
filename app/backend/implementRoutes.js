@@ -197,11 +197,7 @@ function registerImplementRoutes(app, deps) {
   const HIDDEN_SESSION = { status: 403, request: 'person', permissions: [], unreadable: [] };
   async function sessionRefusal(req, sid) {
     if (typeof deps.sessionHidden !== 'function') return HIDDEN_SESSION;
-    try {
-      return await deps.sessionHidden(req, sid);
-    } catch {
-      return HIDDEN_SESSION;
-    }
+    return deps.sessionHidden(req, sid); // a failed read throws: requireToken answers it as an error, not a refusal
   }
   async function visibleOf(req, sessions) {
     if (typeof deps.visibleSessions !== 'function') return [];
@@ -240,7 +236,12 @@ function registerImplementRoutes(app, deps) {
     }
     const sid = int64Id(q(req, 'session_id'));
     if (!sid) return next();
-    const hidden = await sessionRefusal(req, sid);
+    let hidden;
+    try {
+      hidden = await sessionRefusal(req, sid);
+    } catch (readErr) {
+      return next(readErr);
+    }
     if (!hidden) return next();
     return PM_ERROR.sendFailure(res, 403, sessionRefusedText, { request: 'person', permissions: hidden.permissions || [], unreadable: hidden.unreadable || [] });
   });
