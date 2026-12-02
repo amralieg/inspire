@@ -19,6 +19,7 @@ from shell_redact import inspire_parse_time
 
 GATEWAY_CHAT = "/ai-gateway/openai/v1/chat/completions"
 GATEWAY_MODELS = "/ai-gateway/openai/v1/models"
+GATEWAY_MODELS_ALT = "/ai-gateway/anthropic/v1/models"
 SERVING_CHAT = "/serving-endpoints/chat/completions"
 SERVING_LIST = "/api/2.0/serving-endpoints"
 ROUTES = {"gateway": GATEWAY_CHAT, "serving": SERVING_CHAT}
@@ -209,10 +210,13 @@ def rank_models(found: list, configured=()) -> list:
 
 def listed_models(ws) -> list:
     found = []
-    try:
-        answer = ws.call("GET", GATEWAY_MODELS, timeout=20)
-    except QueryError:
-        answer = {}
+    answer = {}
+    for path in (GATEWAY_MODELS, GATEWAY_MODELS_ALT):
+        try:
+            answer = ws.call("GET", path, timeout=20)
+            break
+        except QueryError:
+            continue
     for item in (answer.get("data") or answer.get("models") or []) if isinstance(answer, dict) else []:
         name = str((item or {}).get("id") or (item or {}).get("slug") or (item or {}).get("name") or "").strip() if isinstance(item, dict) else ""
         if name:
