@@ -4,7 +4,7 @@
 import { t, T, rect, line, circle, icon, svgDoc, textW, runW, money, VERB_ICON, DISCLAIMER, wrap, nLines, fitSummary, fitRows, has, verbColors, iconName } from '../core.js';
 import { ucPage, factCols, NOT_YET } from '../ucPage.js';
 import { hbars, donut, legend, quadrant, meter } from '../charts.js';
-import { METRIC_HEX } from '../../metricStyle.js';
+import { METRIC_HEX } from '../../../metricStyle.js';
 
 const DISPLAY = "Fraunces, 'Iowan Old Style', Georgia, serif";
 const BODY = "Inter, 'Helvetica Neue', Arial, sans-serif";

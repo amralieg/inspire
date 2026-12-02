@@ -5,7 +5,7 @@ import { contrast, bestInk, DISCLAIMER } from './core.js';
 import { LB } from '../docLabels.js';
 import { paletteOf } from './palette.js';
 import { ucParts, paginate } from '../pptxParts.js';
-import { METRIC_HEX } from '../metricStyle.js';
+import { METRIC_HEX } from '../../metricStyle.js';
 
 const NOT_YET = 'not calculated yet';
 const hex = (c) => String(c).replace('#', '').toUpperCase();

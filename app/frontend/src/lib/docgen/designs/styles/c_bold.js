@@ -3,7 +3,7 @@
 import { t, T, nLines, fitSummary, fitRows, rect, line, circle, icon, svgDoc, money, VERB_ICON, DISCLAIMER, bestInk, runW, arc, has, verbColors, iconName } from '../core.js';
 import { ucPage, factCols, NOT_YET } from '../ucPage.js';
 import { donut, quadrant, treemapChart } from '../charts.js';
-import { METRIC_HEX } from '../../metricStyle.js';
+import { METRIC_HEX } from '../../../metricStyle.js';
 
 const BODY = "'Avenir Next', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif";
 const CATS = ['#FF3621', '#2272B4', '#00A972', '#FFAB00', '#7B52C9', '#00B5C9', '#E8488B', '#98C93C', '#6B7F8A', '#F2803A'];

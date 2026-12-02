@@ -8,7 +8,7 @@ import { domainColors, qualityTone, readiness } from './panelTiles.js';
 import { paletteOf } from './palette.js';
 import { NOT_YET } from './ucPage.js';
 import { LB } from '../docLabels.js';
-import { METRIC_HEX } from '../metricStyle.js';
+import { METRIC_HEX } from '../../metricStyle.js';
 
 const PAD = 40;
 const MAX_ROWS = 12; const MAX_SLICES = 6;

@@ -3,7 +3,7 @@
 import { wrap, nLines, fitRows, SPILL, textW, t, T, rect, line, circle, icon, svgDoc, runW, money, VERB_ICON, DISCLAIMER, bestInk, contrast, has, verbColors, iconName } from '../core.js';
 import { ucPage, factCols, NOT_YET } from '../ucPage.js';
 import { donut, quadrant, treemapChart, meter } from '../charts.js';
-import { METRIC_HEX } from '../../metricStyle.js';
+import { METRIC_HEX } from '../../../metricStyle.js';
 
 const DISPLAY = "'Playfair Display', Didot, 'Bodoni 72', Georgia, serif";
 const SERIF = "'Source Serif 4', 'Iowan Old Style', Georgia, serif";

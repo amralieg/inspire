@@ -3,7 +3,7 @@
 import { t, T, rect, line, icon, svgDoc, money, DISCLAIMER, bestInk, wrap, nLines, fitSummary, fitRows, has, iconName, VERB_ICON } from '../core.js';
 import { ucPage, factCols, NOT_YET } from '../ucPage.js';
 import { quadrant, waterfall, funnel, harvey, hbars } from '../charts.js';
-import { METRIC_HEX } from '../../metricStyle.js';
+import { METRIC_HEX } from '../../../metricStyle.js';
 
 const BODY = "Arial, 'Helvetica Neue', Helvetica, sans-serif";
 const light = { mode: 'light', page: '#FFFFFF', panel: '#F1F3F5', ink: '#14212E', navy: '#0A2F5C', blue: '#2E6BD9', blueText: '#1F56B8', slate: '#5B6B7B', rule: '#C9D1DA',
