@@ -69,6 +69,7 @@ test('the Review list sorts, searches, clears and expands the way its labels say
     assert.deepEqual(await shownNames(page), ['Middle stock'], 'search finds the domain shown on the card');
     await search.fill('');
 
+    await page.getByRole('button', { name: /^More filters/ }).click(); // c25_declutter: Favorites sits behind More filters
     await page.getByRole('button', { name: 'Show favorites only' }).click();
     await list(page).getByText('No use cases match your filters').waitFor();
     await page.getByRole('button', { name: 'Clear all filters' }).click();

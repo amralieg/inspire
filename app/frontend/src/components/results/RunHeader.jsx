@@ -20,7 +20,6 @@ function Toggle({ open, onClick, children }) {
 
 function ValueCard({ value }) {
   const [why, setWhy] = useState(false);
-  const [kinds, setKinds] = useState(false);
   const calculated = Number(value?.n_calculated) > 0 && !(Number(value?.n_estimated) > 0);
   return (
     <div aria-label="Business value at stake" role="group" data-run-value="" data-run-value-box="" className={CARD}>
@@ -33,10 +32,9 @@ function ValueCard({ value }) {
       <RunValueKinds value={value} className="mt-1 text-caption text-text-secondary" />
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
         <span className="text-caption text-text-secondary">An estimate, not a promise. <button type="button" aria-expanded={why} onClick={() => setWhy(!why)} className={LINK}>Why?</button></span>
-        <Toggle open={kinds} onClick={() => setKinds(!kinds)}>Value by kind</Toggle>
       </div>
       {why && <div className="mt-2"><ValueDisclaimer /></div>}
-      {kinds && (
+      {why && (
         <table data-value-by-kind="" className="mt-3 w-full border-t border-border text-sm tabular-nums">
           <thead><tr className="text-caption text-text-secondary"><th scope="col" className="py-1 text-start font-semibold">Kind</th><th scope="col" className="text-end font-semibold">Per year</th></tr></thead>
           <tbody>

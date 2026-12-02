@@ -47,7 +47,9 @@ async function openPage() {
   await idle(ui.page);
   return ui;
 }
-const open = (page) => page.getByRole('button', { name: 'Help me choose' }).click();
+// c25_declutter: Help me choose sits behind More filters (24-control cap).
+const unfold = async (page) => { const more = page.getByRole('button', { name: /^More filters/ }); if (await more.getAttribute('aria-expanded') !== 'true') await more.click(); };
+const open = async (page) => { await unfold(page); await page.getByRole('button', { name: 'Help me choose' }).click(); };
 
 test('the counter falls from N to M to K as two answers are picked, matches the logic, and Done lists exactly K rows under a banner', async () => {
   const ui = await openPage();
@@ -119,6 +121,7 @@ test('the whole wizard works from the keyboard, and an option that leaves nothin
       }
       throw new Error(`could not Tab to ${selector}`);
     };
+    await unfold(page);
     await page.getByRole('button', { name: 'Help me choose' }).focus();
     await page.keyboard.press('Enter');
     await dialog(page).waitFor();
