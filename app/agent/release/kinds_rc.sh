@@ -224,6 +224,8 @@ for h in hard:
 sys.exit(2 if hard else 0)
 PYEOF
 ok "determinism and comparison report: $REPORT"
+[ "$MODE" != --dry-run ] || { "$PY" -c 'import sys; sys.path.insert(0, sys.argv[1]); import rc_release; rc_release.prune_dry(sys.argv[2])' "$ROOT" "$KEY" \
+  && ok "dry run dropped $WORK_B and $SCRATCH; kept $WORK_A, $OUT, $REPORT"; }
 
 step "5. pre-flight for publish and install (read-only)"
 gh_env

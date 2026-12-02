@@ -144,6 +144,31 @@ def export_head(repo_dir, target, wanted=""):
     return sha
 
 
+def copy_assets(src, dst):
+    """Copy an assets folder as hard links to its sha256-keyed cache file, so N work folders hold one copy of each asset."""
+    cache = rc_settings.path(S, "assets_cache")
+    cache.mkdir(parents=True, exist_ok=True)
+
+    def link(source, target):
+        held = cache / sha256_file(source)
+        if not held.exists():
+            shutil.copy2(source, held)
+        try:
+            os.link(held, target)
+        except OSError:
+            shutil.copy2(held, target)
+    shutil.copytree(src, dst, copy_function=link)
+
+
+def prune_dry(key):
+    """After a dry run's determinism check: drop its B build and scratch; -a, _out and _report.json stay."""
+    if not key.endswith("-dry"):
+        raise SystemExit(f"rc_release: {key} is not a dry-run key")
+    for name in (f"{key}-b", key):
+        if (W22 / name).is_dir() and not (W22 / name).is_symlink():
+            shutil.rmtree(W22 / name)
+
+
 def build(args, work):
     if work.exists():
         shutil.rmtree(work)
@@ -156,7 +181,7 @@ def build(args, work):
     say(f"App {app_sha[:7]} from {args.app_dir}; agent notebook {agent_sha[:7]} from {args.agent_dir} "
         f"({'changed' if target.read_bytes() != notebook else 'same as the App copy'}, {len(notebook)} bytes)")
     target.write_bytes(notebook)
-    shutil.copytree(args.assets, assets)
+    copy_assets(args.assets, assets)
     say(f"assets copied from {args.assets}: {sum(1 for p in assets.rglob('*') if p.is_file())} files")
     run([sys.executable, str(src / "app" / "installer" / "release.py"), "build", "--assets", str(assets), "--out", str(release), "--tag", args.tag],
         cwd=src / "app", capture=False)
