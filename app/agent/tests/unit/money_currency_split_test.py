@@ -140,6 +140,14 @@ def test_genie_is_told_never_to_add_amounts_in_different_currencies(agent_ns):
     assert "no total is given across currencies unless every row shares one currency" in rule
 
 
+def test_measured_cut_offs_come_from_the_records_that_have_a_stake_so_a_sparse_stake_still_reaches_act_now(agent_ns):
+    # RC11K-Db2a3-06: UC02 stake = flagged transactions per franchise, 947 of 1000 rows are 0, so p95 = 7 and p80 = 0; the
+    # build guessed 50 / 10, above the highest stake (7), and all rows were Monitor with no headline.
+    rule = agent_ns["genie_value_at_stake_rule"]
+    for text in (rule("measured"), rule("measured", {"kind": "count", "unit": "flagged transactions"})):
+        assert "records with a stake above 0" in text, text[-400:]
+
+
 def _with_rows(extra):
     global ROWS
     saved = list(ROWS)
