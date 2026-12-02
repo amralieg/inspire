@@ -58,6 +58,16 @@ function runLauncherStatement(table, runId) {
   };
 }
 
+// REQ-629: the jobs of a session's runs, whose value tags are refreshed after each run and value save.
+function sessionJobsStatement(table, sessionId) {
+  const sid = String(sessionId ?? '').trim();
+  if (!/^\d{1,19}$/.test(sid)) return null;
+  return {
+    sql: `SELECT DISTINCT CAST(job_id AS STRING) AS job_id FROM ${table} WHERE session_id = :session_id AND run_type <> 'implement'`,
+    parameters: [{ name: 'session_id', value: sid, type: 'STRING' }],
+  };
+}
+
 function runJobStatement(table, runId) {
   if (!RUN_ID_RE.test(String(runId || ''))) return null;
   return {
@@ -177,6 +187,7 @@ module.exports = {
   launchInsertStatement,
   runLauncherStatement,
   runJobStatement,
+  sessionJobsStatement,
   sessionGenieRunStatement,
   jobIdOf,
   sessionLauncherStatement,

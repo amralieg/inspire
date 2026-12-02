@@ -44,6 +44,7 @@ const { INSPIRE_DB_SHAPE, USE_CASE_ID_SHAPE, splitInspireDatabase, isTimestampTe
 const { valueLedgerTable, valueSessionSql, valueOfSession, qualified: qualifiedInspireTable } = require('./lib/inspireValue');
 const VE = require('./lib/valueEstimate');
 const VT = require('./lib/valueTotals');
+const RVT = require('./lib/runValueTags');
 const FX = require('./lib/fxRates');
 // REQ-103: a run value with the rates its unified total uses; the base is the largest currency, the default the page shows.
 const withRates = async (value, specRows = []) => {
@@ -2978,6 +2979,7 @@ app.get('/api/run/:runId', requireToken, async (req, res) => {
       run_id: t.run_id || null,
       ...(t.state?.result_state === 'FAILED' && t.run_id ? { error: await taskErrorOf(req, t.run_id) } : {}),
     })));
+    if (state.result_state && req.runLaunch?.session_id) refreshSessionValueTags(req, req.runLaunch.session_id, DEFAULT_WAREHOUSE_ID, req.runLaunch.inspire_database);
     res.json({
       run_id: data.run_id,
       life_cycle_state: state.life_cycle_state || 'UNKNOWN',
@@ -3001,12 +3003,30 @@ app.get('/api/run/:runId', requireToken, async (req, res) => {
   }
 });
 
+// REQ-629: both value tags of a session's run jobs follow the run: written when a run reaches a terminal state and after each value save.
+// A job is written only when a number changed (refreshJobValueTags), so a poll of a finished run costs the reads and no write. Never blocks or fails the caller.
+async function refreshSessionValueTags(req, sid, warehouseId, inspireDatabase) {
+  try {
+    const parsedDb = splitInspireDatabase(inspireDatabase || DEFAULT_INSPIRE_DB);
+    const stmt = L.sessionJobsStatement(L.launchTableName(DEFAULT_INSPIRE_DB), sid);
+    if (!parsedDb || !stmt || !warehouseId) return;
+    const host = resolveHost(req);
+    const token = (await appOwnToken()) || req.dbToken;
+    const a = await totalsOfSession(req, warehouseId, parsedDb, String(sid));
+    const value = await withRates(VT.runValueOf(a.use_cases, a.review), a.specRows);
+    const done = { atStake: RVT.unifiedAmount(value), counts: { use_cases: value.n, mvps: value.n_mvps } };
+    for (const { job_id } of await launchSql(host, stmt, token)) await RVT.refreshJobValueTags({ dbFetch, host, token, jobId: job_id, ...done });
+  } catch (err) {
+    console.warn(`[value-tags] the value tags of session ${sid} were not refreshed: ${err.message}`);
+  }
+}
+
 // SEC-02 (F6): the session a run made, from the launch ledger (the App's own tracking table). Null when the ledger has no row for the run.
 async function launchOfRun(req, runId) {
   const table = L.launchTableName(DEFAULT_INSPIRE_DB);
   if (!table || !DEFAULT_WAREHOUSE_ID || !isInt64Id(runId)) return null;
   const rows = await launchSql(resolveHost(req), {
-    sql: `SELECT run_id, session_id, launched_by FROM ${table} WHERE run_id = :run_id LIMIT 1`,
+    sql: `SELECT run_id, session_id, inspire_database, launched_by FROM ${table} WHERE run_id = :run_id LIMIT 1`,
     parameters: [{ name: 'run_id', value: String(runId), type: 'BIGINT' }],
   }, await policyReadToken(req));
   return rows[0] || null;
@@ -3699,6 +3719,7 @@ const implementApi = registerImplementRoutes(app, {
   sessionHidden,
   visibleSessions: visibleSessionsOf,
   isManager,
+  onValueSaved: (req, sid) => { refreshSessionValueTags(req, sid, req.query?.warehouse_id, req.query?.inspire_database); },
 });
 
 registerMacroRoutes(app, { requireToken, executeSql, sqlResultToObjects, fetchImpl: fetch, now: () => new Date() });

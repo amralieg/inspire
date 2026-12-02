@@ -180,6 +180,7 @@ function registerImplementRoutes(app, deps) {
     buildStamp = bundledBuildStamp,
     runDefaults = () => ({}),
     isManager = async () => false,
+    onValueSaved = () => {},
     appToken = async () => '',
     labelProgress = createLabelProgress(),
     appId = '',
@@ -3166,6 +3167,7 @@ function registerImplementRoutes(app, deps) {
       await executeSql(req.dbHost, await appTokenOf(req), warehouseId, VA.createSql(table));
       const { version } = await nextVersion(req, warehouseId, table, sid, VR.RUN_REVIEW_ID);
       await appendAnswers(req, warehouseId, table, { sessionId: sid, useCaseId: VR.RUN_REVIEW_ID, version, answers: { review: saved }, yearly: {}, savedBy: savedBy(req), note: 'run review' });
+      onValueSaved(req, sid);
       return res.json({ review: { ...saved, counted_total: review.counted_total, limit: review.limit, bound: review.bound }, version });
     } catch (err) {
       return sendError(res, err);
@@ -3199,6 +3201,7 @@ function registerImplementRoutes(app, deps) {
       await executeSql(req.dbHost, await appTokenOf(req), warehouseId, VA.createSql(table));
       const { version, useCaseId: saved } = await nextVersion(req, warehouseId, table, sid, useCaseId);
       await appendAnswers(req, warehouseId, table, { sessionId: sid, useCaseId: saved, version, answers, yearly, savedBy: savedBy(req), note: '' });
+      onValueSaved(req, sid);
       return res.json({ version, yearly, disclaimer: VALUE_DISCLAIMER.full });
     } catch (err) {
       return sendShape2Error(res, err);
@@ -3230,6 +3233,7 @@ function registerImplementRoutes(app, deps) {
       if (!previous) throw I.badRequest('There is no earlier version of these answers to go back to.', 409);
       const version = latest.version + 1;
       await appendAnswers(req, warehouseId, table, { sessionId: sid, useCaseId: found.id, version, answers: previous.answers, yearly: previous.yearly, savedBy: savedBy(req), note: `undo of v${latest.version}` });
+      onValueSaved(req, sid);
       return res.json({ version, answers: previous.answers, yearly: previous.yearly });
     } catch (err) {
       return sendError(res, err);
