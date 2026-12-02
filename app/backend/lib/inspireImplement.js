@@ -2946,6 +2946,7 @@ function appStatusFrom(got, { useCaseId, sessionId, history = null } = {}) {
     deployment_state: str(deployment.status && deployment.status.state),
     deployment_message: str(deployment.status && deployment.status.message),
     deployed_at: str(deployment.update_time || deployment.create_time),
+    ...(history && liveBuiltRow(history)?.spec_version ? { spec_version: liveBuiltRow(history).spec_version } : {}),
     ...(joined ? { built_by: { use_case_id: builder[1], session_id: builder[2], name: str(builder[3]).trim() } } : {}),
   };
 }

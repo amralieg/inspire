@@ -3317,7 +3317,9 @@ export function implementState(latest, notebook = null) {
     }
     if (!NEWER_VERSION_WORD[newest.group]) return { ...newest, live };
     const word = newest.label === 'MVP stopped' ? 'stopped' : NEWER_VERSION_WORD[newest.group];
-    const reason = shortReason(statusReason(latest, latest.stalled));
+    // RC11K-K17-02: a hold on App read access or undelivered outputs names itself, not the vibe text in status_message.
+    const asks = openVibeAsks(latest).length;
+    const reason = newest.hold === 'other' ? `${newest.label}${asks ? `, ${asks} unmet ${asks === 1 ? 'ask' : 'asks'}` : ''}` : shortReason(statusReason(latest, latest.stalled));
     return { group: newest.group, label: `MVP v${live} live`, tone: 'success', kind: 'mvp', live, note: `Newer version ${word}${reason ? `: ${reason}` : ''}` };
   }
   if (s) {
@@ -3427,7 +3429,8 @@ export function appStatusRows(appStatus, asset) {
     rows.push(['Last deployment', deployment ? `${deployment}${appStatus.deployed_at ? ` (${appStatus.deployed_at})` : ''}` : 'none']);
   }
   if (asset?.health) rows.push(['Health check', APP_HEALTH_TEXT[asset.health] || asset.health]);
-  if (asset?.spec_version) rows.push(['Built on', `v${asset.spec_version}`]);
+  const builtOn = appStatus?.spec_version ?? asset?.spec_version;
+  if (builtOn) rows.push(['Built on', `v${builtOn}`]);
   return rows;
 }
 
