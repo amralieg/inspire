@@ -1,7 +1,10 @@
 // REQ-441: the bulk runner. Fake worker with promises the test releases by hand.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { VALUE_BULK_WORKERS, autoValueItems, runBulk, valueWorker } from '../src/lib/valueBulk.js';
+import { createRequire } from 'node:module';
+import { VALUE_BULK_WORKERS, autoValueItems, isCalculated, runBulk, valueWorker } from '../src/lib/valueBulk.js';
+
+const { useCaseOf } = createRequire(import.meta.url)('../../backend/lib/valueTotals.js');
 
 const tick = () => new Promise((r) => setImmediate(r));
 const ids = (n) => Array.from({ length: n }, (_, i) => ({ id: `U${i + 1}` }));
@@ -113,4 +116,18 @@ test('RC6-G-01: a use case with no table makes no case-plan request and is skipp
   const rows = await runBulk({ items: [{ id: 'X', name: 'X', table: '' }], worker });
   assert.equal(posts.length, 0, 'no POST without a table');
   assert.equal(rows[0].state, 'skipped');
+});
+
+// RC11D-C2-02: the Review header tile counts "calculated" the way the value totals do (shape 2, a review that covers the amount, calculated).
+test('isCalculated agrees with the value totals on provisional and reviewed saves', () => {
+  const yearly = (calculated) => ({ calculated, total: { unit: 'USD', amount: 216000 } });
+  const saves = [
+    { yearly: yearly(true), answers: { calculated: true } },
+    { yearly: yearly(true), answers: { shape: 2, calculated: true } },
+    { yearly: yearly(true), answers: { shape: 2, plan: { review: { approved: true, amount: 999999 } } } },
+    { yearly: yearly(true), answers: { shape: 2, plan: { review: { approved: true, amount: 216000 } } } },
+    { yearly: yearly(false), answers: { shape: 2, calculated: false } },
+  ];
+  for (const saved of saves) assert.equal(isCalculated(saved), useCaseOf({ id: 'N01-U01', saved }).status === 'calculated', JSON.stringify(saved));
+  assert.equal(isCalculated(null), false);
 });
