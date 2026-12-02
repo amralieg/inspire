@@ -236,7 +236,7 @@ test('recording the demo walks every Results and Build view through the read-onl
     assert.deepEqual(exported.filter(([key]) => !decodeURIComponent(key).endsWith(`/${DEMO_PDF}`)), [], 'a use case card opens its notebook in the workspace, so the demo records no notebook text');
     // REQ-560: the walk lists the run folder in Assets and views its PDF, so the recording holds a 200 list and a 200 PDF export
     const listed = Object.entries(bundle.inspire).filter(([key, answer]) => key.startsWith('GET /api/workspace/list?') && answer.status === 200);
-    assert.equal(listed.length, 1, 'the recording holds the 200 list of the demo run folder');
+    assert.equal(listed.length, 2, 'the recording holds the 200 lists of the demo output folder and of the run docs_<id> folder (RC11J-W3-02)');
     assert.equal(exported.length, 1, 'the recording holds the 200 export of the demo PDF');
     const text = JSON.stringify(bundle);
     assert.ok(!text.includes(new URL(MVP_URL).host), 'the MVP App host is gone');
