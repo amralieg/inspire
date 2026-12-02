@@ -64,7 +64,7 @@ test('the demo pipeline passes the assets path to its Inspire task', async () =>
   });
 });
 
-async function launchRun(folders) {
+async function launchRun(folders, params = { '00_business_name': 'Acme', '02_inspire_database': 'main._inspire', '01_uc_metadata': 'main.s.orders' }) {
   const person = 'person-token';
   const workspace = await fakeWorkspace((call) => {
     const url = new URL(`http://x${call.path}`);
@@ -85,9 +85,9 @@ async function launchRun(folders) {
     const resp = await fetch(`${inspire.url}/api/run`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-forwarded-access-token': person, 'x-forwarded-email': ['pat', 'example.com'].join('@') },
-      body: JSON.stringify({ params: { '00_business_name': 'Acme', '02_inspire_database': 'main._inspire', '01_uc_metadata': 'main.s.orders' } }),
+      body: JSON.stringify({ params }),
     });
-    return { status: resp.status, text: await resp.text(), created: workspace.calls.filter((call) => call.path === '/api/2.1/jobs/create') };
+    return { status: resp.status, text: await resp.text(), created: workspace.calls.filter((call) => call.path === '/api/2.1/jobs/create'), statements: workspace.calls.filter((call) => call.path === '/api/2.0/sql/statements').map((call) => call.body) };
   } finally {
     if (inspire) await inspire.stop();
     await workspace.close();
@@ -123,4 +123,35 @@ test('the agent notebook path comes from NOTEBOOK_PATH, which the installer writ
     if (saved === undefined) delete process.env.NOTEBOOK_PATH;
     else process.env.NOTEBOOK_PATH = saved;
   }
+});
+
+// REQ-617: Databricks refuses a run whose parameter values pass 10,000 characters together, so the large values wait in one row and the job gets a short reference.
+const sizeOf = (p) => Object.values(p).reduce((n, v) => n + String(v).length, 0);
+const bigParams = (extra) => ({ '00_business_name': 'Acme', '02_inspire_database': 'main._inspire', '01_uc_metadata': 'main.s.orders', ...extra });
+
+test('a Discover run on 9 core tables and a big MVP build launch with parameters under 10,000 characters, the large values saved in one row', async () => {
+  const tables = Array.from({ length: 9 }, (_, i) => `main.sales.core_table_${i}`).join(',');
+  const asks = { '08_generation_instructions': `RUN PLAN: ${'focus on the revenue drivers of every region; '.repeat(260)}`, '01_uc_metadata': tables };
+  for (const params of [bigParams(asks), bigParams({ '08_generation_instructions': 'x'.repeat(14000) })]) {
+    assert.ok(sizeOf(params) > 10000);
+    const run = await launchRun(undefined, params);
+    assert.equal(run.status, 200, run.text);
+    const sent = run.created[0].body.tasks[0].notebook_task.base_parameters;
+    assert.ok(sizeOf(sent) + Object.keys(sent).join('').length < 10000, `sent ${sizeOf(sent)}`);
+    assert.ok(sent.inspire_params_ref, 'a short reference is sent');
+    assert.equal(sent['02_inspire_database'], 'main._inspire');
+    const row = run.statements.find((s) => /__inspire_launch_params/.test(s.statement) && /INSERT/i.test(s.statement));
+    assert.ok(row, 'the spilled values are written to one row');
+    const byName = Object.fromEntries(row.parameters.map((p) => [p.name, p.value]));
+    assert.equal(byName.ref, sent.inspire_params_ref);
+    const spilled = JSON.parse(byName.params);
+    for (const [k, v] of Object.entries(params)) assert.equal(k in sent ? sent[k] : spilled[k], v, k);
+  }
+});
+
+test('a run whose parameters fit sends them as they are, with no reference and no row', async () => {
+  const run = await launchRun();
+  const sent = run.created[0].body.tasks[0].notebook_task.base_parameters;
+  assert.equal('inspire_params_ref' in sent, false);
+  assert.equal(run.statements.some((s) => /__inspire_launch_params/.test(s.statement)), false);
 });
