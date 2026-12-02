@@ -36,6 +36,8 @@ function inspireScoreSql(has = everyColumn) {
     + `+ ${INSPIRE_PRIORITY_WEIGHT} * LEAST(10, GREATEST(0, ${column('priority_score')}))) / 2`;
 }
 const highPrioritySql = (has = everyColumn) => `COALESCE(${inspireScoreSql(has)}, 0) >= ${HIGH_PRIORITY_MIN_INSPIRE_SCORE}`;
+// A use case merged into another card is not listed on Review, so no figure on the Start card counts it either.
+const unmergedSql = (has = everyColumn) => (has('merged_into') ? " AND COALESCE(merged_into, '') = ''" : '');
 const INSPIRE_SCORE_SQL = inspireScoreSql();
 const HIGH_PRIORITY_SQL = highPrioritySql();
 
@@ -68,7 +70,7 @@ function sessionOverviewStatement(table, sessionIds, existing = null) {
   };
   return {
     sql: `SELECT session_id, CAST(COUNT(*) AS INT) AS usecase_count, ${OVERVIEW_FIGURES.map(figure).join(', ')}, ${averageScoreSql(has, unread)} `
-      + `FROM ${table} WHERE session_id IN (${ids}) GROUP BY session_id`,
+      + `FROM ${table} WHERE session_id IN (${ids})${unmergedSql(has)} GROUP BY session_id`,
     parameters: null,
   };
 }
@@ -155,7 +157,7 @@ function sessionPreviewStatement(table, sessionIds, { withTechnique = true, byBa
     sql: 'SELECT session_id, Name, name_with_technique, rn FROM ('
       + `SELECT session_id, COALESCE(NULLIF(TRIM(use_case), ''), CONCAT('Use case ', CAST(id AS STRING))) AS Name, ${label}, `
       + `ROW_NUMBER() OVER (PARTITION BY session_id ORDER BY ${order}) AS rn `
-      + `FROM ${table} WHERE session_id IN (${ids})) z WHERE z.rn <= ${SESSION_TITLES_CAP} ORDER BY session_id, rn`,
+      + `FROM ${table} WHERE session_id IN (${ids})${unmergedSql(has)}) z WHERE z.rn <= ${SESSION_TITLES_CAP} ORDER BY session_id, rn`,
     parameters: null,
   };
 }
