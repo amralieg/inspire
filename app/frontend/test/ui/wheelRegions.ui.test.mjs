@@ -71,6 +71,8 @@ test('the Launch catalog list with 60 catalogs takes the mouse wheel to its last
   const { page } = ui;
   try {
     await page.getByText('catalog_59', { exact: true }).first().waitFor({ state: 'attached', timeout: 20000 });
+    // The output-folder check shows "checking" for a few seconds, then leaves the footer; wheel only a settled page, so the last item cannot vanish under the wheel.
+    await page.waitForFunction(() => !document.querySelector('[data-output-check="checking"]'), null, { timeout: 20000 });
     const names = await wheelEveryRegion(page, body(page), 'Launch', { min: 1, copies: 0 });
     assert.ok(wheeled(names).length >= 1, JSON.stringify(names));
     assert.deepEqual(ui.pageErrors, []);

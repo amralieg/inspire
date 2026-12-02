@@ -53,7 +53,8 @@ async function reach(page, region) {
     const r = await region.evaluate((el) => {
       const b = el.getBoundingClientRect();
       let h = window.innerHeight;
-      for (let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) if (/auto|scroll|hidden|clip/.test(getComputedStyle(a).overflowY)) { const c = a.getBoundingClientRect(); h = Math.min(h, c.bottom); }
+      // Only a scrolling ancestor bounds where the pointer may aim: a clipping card scrolled out of view has a bottom above the page, and aiming at half of that misses the page.
+      for (let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) if (/auto|scroll/.test(getComputedStyle(a).overflowY)) { const c = a.getBoundingClientRect(); h = Math.min(h, c.bottom); }
       return { top: b.top, bottom: b.bottom, h, w: window.innerWidth, left: b.left };
     });
     const seen = Math.min(r.bottom, r.h) - Math.max(r.top, 0);

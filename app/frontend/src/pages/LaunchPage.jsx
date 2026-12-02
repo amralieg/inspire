@@ -1813,8 +1813,8 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
 
   return (
     <>
-    <div className="flex h-[calc(100dvh-57px)] flex-col">{/* runs#2: Get Started is pinned in its own row; only the body scrolls */}
-    <div className="min-h-0 flex-1 overflow-y-auto"><div className={`${WIZARD} py-8`}>
+    <div className={`${WIZARD} flex h-[calc(100dvh-57px)] flex-col`}>{/* REQ-520: the pinned row and the body share one 1040 column; runs#2: Get Started is pinned in its own row; only the body scrolls */}
+    <div className="-mx-6 min-h-0 flex-1 overflow-y-auto px-6"><div className="py-8">
       {/* Page Header */}
       <div className="mb-8">
         <PageHeader className="mb-2" icon={Rocket}
@@ -2172,7 +2172,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
         )}
       </div>
     </div></div>
-      <div className={`${WIZARD} border-t border-border bg-surface py-3`}>
+      <div className="border-t border-border bg-surface py-3">
         <div className="flex justify-end">
           <Button size="md" className="w-full sm:w-auto sm:min-w-[16rem] py-3.5 font-bold"
             onClick={handleLaunch}
