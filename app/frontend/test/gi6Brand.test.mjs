@@ -33,10 +33,9 @@ test('GI-6a: no old product name in docgen, docLabels, index.html, the installer
 test('GI-6a: PDF, PPTX and infographic take score, value and saved colours from METRIC_HEX', () => {
   const styles = path.join(src, 'lib/docgen/designs/styles');
   const sites = [...fs.readdirSync(styles).map((f) => path.join(styles, f)), path.join(src, 'lib/docgen/designs/pptxDesign.js'), path.join(src, 'lib/docgen/designs/scoreInfographic.js')];
-  for (const f of ['agentPdf.js', 'agentPptx.js'].map((n) => path.join(src, 'lib/docgen', n))) assert.ok(/METRIC_HEX\.saved/.test(fs.readFileSync(f, 'utf8')), `${path.basename(f)} colours the discovery cost saved`);
   for (const f of sites) {
     const s = fs.readFileSync(f, 'utf8');
-    for (const m of /scoreInfographic/.test(f) ? ['score'] : ['score', 'value']) assert.ok(new RegExp(`METRIC_HEX\\.${m}`).test(s), `${path.relative(src, f)} uses METRIC_HEX.${m}`);
+    for (const m of ['score', 'value', 'saved']) assert.ok(new RegExp(`METRIC_HEX\\.${m}`).test(s), `${path.relative(src, f)} uses METRIC_HEX.${m}`);
   }
 });
 
