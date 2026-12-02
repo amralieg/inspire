@@ -36,21 +36,27 @@ test('T-606-14: each run row has one control for run now (its checkbox); the mod
   } finally { await ui.close(); }
 });
 
-test('T-606-15: no Up/Down buttons; the handle is a focusable "Reorder run N" button, Alt+ArrowDown moves it and keeps focus, >= 24x24', async () => {
+test('T-UX-W16: each run has Up and Down buttons (ends disabled) and Alt+ArrowDown on the focused row moves it; the handle stays, >= 24x24', async () => {
   const ui = await open(ORDERED);
   try {
     const { step, rows } = await rowsOf(ui.page);
-    assert.equal(await step.getByRole('button', { name: /Move run \d+ (up|down)/ }).count(), 0);
     const handle = step.getByRole('button', { name: 'Reorder run 1' });
     assert.equal(await handle.count(), 1);
     const box = await handle.boundingBox();
     assert.ok(box.width >= 24 && box.height >= 24, `handle is ${box.width}x${box.height}`);
+    assert.equal(await step.getByRole('button', { name: /^Move run \d+ up$/ }).count(), 3);
+    assert.equal(await step.getByRole('button', { name: 'Move run 1 up' }).isDisabled(), true, 'first run cannot go up');
+    assert.equal(await step.getByRole('button', { name: 'Move run 3 down' }).isDisabled(), true, 'last run cannot go down');
+    await step.getByRole('button', { name: 'Move run 1 down' }).click();
+    assert.match(await rows.nth(1).innerText(), /2\.\s*Sales/);
     await handle.focus();
     await ui.page.keyboard.press('Alt+ArrowDown');
-    assert.match(await rows.nth(1).innerText(), /2\.\s*Sales/);
     const focused = await ui.page.evaluate(() => { const a = document.activeElement; return { name: a.getAttribute('aria-label'), row: a.closest('[data-run-row]')?.innerText.slice(0, 12) }; });
     assert.equal(focused.name, 'Reorder run 2');
-    assert.match(focused.row, /2\.\s*Sales/);
+    assert.match(focused.row, /2\.\s*Fin/);
+    await step.getByRole('button', { name: 'Move run 3 up' }).focus();
+    await ui.page.keyboard.press('Alt+ArrowUp');
+    assert.match(await rows.nth(1).innerText(), /2\.\s*Supply Chain/, 'Alt+Arrow works from any control of the focused row');
   } finally { await ui.close(); }
 });
 
