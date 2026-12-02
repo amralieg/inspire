@@ -123,7 +123,7 @@ test('(j) D10: each layout step marks the most suitable choice Recommended and p
 test('(k) D11: a per use case file is "<AI id>-<UC id> <Use Case Name>_<lang>.<ext>", no run name, invalid characters removed', () => {
   const d = { ...O.defaultDocOptions('English', 1), layout: 'each', kinds: ['pptx', 'pdf'], businessName: 'Acme Run' };
   const names = O.planFiles(d, ONE).map((f) => f.name);
-  assert.deepEqual(names, ['AI3-U7 Calculate Price Elasticity_en.pptx', 'AI3-U7 Calculate Price Elasticity_en.pdf']);
+  assert.deepEqual(names, ['AI3-U7 Calculate Price Elasticity_en.pptx', 'AI3-U7 Calculate Price Elasticity_catalog_en.pdf']); // c25_export: the PDF is the catalog
   const odd = O.planFiles({ ...d, kinds: ['pptx'], languages: ['German'] }, [uc('AI3-U7', 'Cut: "cost" / risk? fast*|')]).map((f) => f.name);
   assert.deepEqual(odd, ['AI3-U7 Cut cost risk fast_de.pptx']);
   assert.ok(names.every((n) => !/Acme/.test(n)));
@@ -162,4 +162,20 @@ test('(n) D9: the chosen layout (the recommended one by default) reaches the age
   };
   assert.deepEqual(await run({}), { pdf: 'infographic', pptx: 'infographic' }, 'the recommended layout by default');
   assert.deepEqual(await run({ pdf: 'standard' }), { pdf: 'standard', pptx: 'infographic' }, 'a pick wins, per type');
+});
+
+// c25_export (REQ-620, REQ-621): Amr "name the info graph file as infograph and pdf as catalog". With all 600 use cases selected every file is planned and lists every use case.
+test('(n) c25_export: the infographic file name has "infograph", the PDF file name has "catalog"; 600 selected use cases are all in the plan of all four kinds', () => {
+  const many = Array.from({ length: 600 }, (_, i) => uc(`P${String(Math.floor(i / 20) + 1).padStart(2, '0')}-U${String((i % 20) + 1).padStart(2, '0')}`, `Use case ${i + 1}`));
+  const ids = many.map((u) => u.No);
+  const d = { ...O.defaultDocOptions('English', 600), businessName: 'Acme Run' };
+  const one = O.planFiles({ ...d, layout: 'one', kinds: ['pdf', 'pptx', 'xlsx'] }, many);
+  assert.deepEqual(one.map((f) => f.name).sort(), ['Acme_Run_catalog.pdf', 'Acme_Run_deck.pptx', 'Acme_Run_use_cases.xlsx']);
+  for (const f of one) assert.deepEqual(f.useCaseIds, ids, `${f.name} lists every use case`);
+  const each = O.planFiles({ ...d, layout: 'each', kinds: ['infographic', 'pdf'] }, many);
+  const info = each.filter((f) => f.kind === 'infographic'); const cat = each.filter((f) => f.kind === 'pdf');
+  assert.equal(info.length, 600); assert.equal(cat.length, 600);
+  assert.ok(info.every((f) => /infograph/.test(f.name)) && cat.every((f) => /catalog/.test(f.name)) && !info.some((f) => /catalog/.test(f.name)));
+  assert.equal(new Set(each.map((f) => f.name)).size, 1200, 'no two files share a name');
+  assert.deepEqual(info.flatMap((f) => f.useCaseIds), ids);
 });

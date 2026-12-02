@@ -13,7 +13,7 @@ const GENERATED = '/Workspace/Users/me@example.com/inspire_out';
 const FOLDER = `${GENERATED}/acme`;
 const SESSIONS = REVIEW_SESSIONS.map((s, i) => (i === 0 ? { ...s, generation_path: GENERATED } : s));
 const OLD = { name: 'Acme-dbx_inspire.pdf', path: `${FOLDER}/Acme-dbx_inspire.pdf`, is_directory: false, file_size: 90000 };
-const NEW = ['Acme_brief.pdf', 'Acme_deck.pptx', 'Acme_use_cases.xlsx'].map((name) => ({ name, path: `${FOLDER}/${name}`, is_directory: false, file_size: 40000 }));
+const NEW = ['Acme_catalog.pdf', 'Acme_deck.pptx', 'Acme_use_cases.xlsx'].map((name) => ({ name, path: `${FOLDER}/${name}`, is_directory: false, file_size: 40000 }));
 
 function backend() {
   const state = { saved: false, lists: 0 };

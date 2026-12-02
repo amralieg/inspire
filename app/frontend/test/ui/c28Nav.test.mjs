@@ -9,7 +9,7 @@ import { REVIEW_SESSIONS, REVIEW_STATE } from './reviewFixtures.js';
 test.after(closeBrowser);
 
 const FOLDER = '/Workspace/Users/someone/inspire/acme';
-const FILES = ['Acme_use_cases.xlsx', 'Acme_brief.pdf', 'Acme_deck.pptx', 'Acme_infographic.pdf'];
+const FILES = ['Acme_use_cases.xlsx', 'Acme_catalog.pdf', 'Acme_deck.pptx', 'Acme_infographic.pdf'];
 const DOCS_MADE = ['N01-U03', 'N02-U01'];
 const mount = (app) => {
   app.get('/api/workspace/list', (_req, res) => res.json({ files: FILES.map((name) => ({ name, path: `${FOLDER}/${name}`, is_directory: false, file_size: 2048 })) }));
@@ -78,7 +78,7 @@ test('Documents lists the 3 overall formats and only the use cases that have doc
     await overall.first().waitFor();
     assert.deepEqual(await overall.evaluateAll((els) => els.map((e) => e.getAttribute('data-overall-doc')).sort()), ['pdf', 'pptx', 'xlsx']);
     await docs.getByRole('button', { name: 'Download Acme_use_cases.xlsx' }).waitFor({ timeout: 15000 });
-    await docs.getByRole('button', { name: 'Download Acme_brief.pdf' }).waitFor();
+    await docs.getByRole('button', { name: 'Download Acme_catalog.pdf' }).waitFor();
     await docs.getByRole('button', { name: 'Download Acme_deck.pptx' }).waitFor();
     assert.equal(await docs.getByText(/infographic/i).count(), 0, 'no overall infographic');
     const rows = docs.locator('[data-doc-use-case]');

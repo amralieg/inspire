@@ -44,12 +44,12 @@ test('save: a real file goes into the run\'s Assets folder through one workspace
   const h = harness();
   const srv = await listen(h.made.app);
   try {
-    for (const [name, bytes] of [['Acme_infographic.png', PNG], ['Acme_brief.pdf', PDF], ['Acme_deck.pptx', ZIP], ['Acme_use_cases_Arabic.xlsx', ZIP]]) {
+    for (const [name, bytes] of [['Acme_infographic.png', PNG], ['Acme_catalog.pdf', PDF], ['AI3-U7 Cut cost_infograph_en.pdf', PDF], ['Acme_deck.pptx', ZIP], ['Acme_use_cases_Arabic.xlsx', ZIP]]) {
       const r = await save(srv, { name, content_base64: bytes.toString('base64') });
       assert.equal(r.status, 200, `${name}: ${JSON.stringify(r.data)}`);
       assert.deepEqual({ path: r.data.path, name: r.data.name, size: r.data.size }, { path: `${FOLDER}/${name}`, name, size: bytes.length });
     }
-    assert.equal(h.imports.length, 4, 'one import per file');
+    assert.equal(h.imports.length, 5, 'one import per file');
     const first = h.imports[0];
     assert.equal(first.path, `${FOLDER}/Acme_infographic.png`);
     assert.equal(first.format, 'AUTO');
