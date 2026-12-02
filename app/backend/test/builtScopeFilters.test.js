@@ -83,3 +83,11 @@ test('a readable build record leaves the use case unflagged (must-keep)', async 
   const got = await S.request('GET', LIST, { person: 'amr@example.com' });
   assert.equal(got.data.usecases[0].build_scope_unread, false);
 });
+
+// REQ-619: the Results list of a 600 use case session read every built version's whole spec (outputs, widgets, notebooks), only to take data.table_scope from it.
+test('the Results list reads only the Table Scope of each latest build, never the whole spec (REQ-619, must-fail before)', () => {
+  const { latestBuiltRowsSql } = require('../lib/inspireImplement');
+  const sql = latestBuiltRowsSql('`c`.`s`.`__inspire_implement`', ['42']);
+  assert.equal(/to_json\(spec_json\)/.test(sql), false, 'the whole spec_json must not be read');
+  assert.match(sql, /spec_json:data\.table_scope/);
+});
