@@ -85,6 +85,6 @@ test('T-606-18: the step draws no [data-runs-footer]; footerText matches the row
     const { step } = await rowsOf(ui.page);
     assert.equal(await step.locator('[data-runs-footer]').count(), 0);
     const { planRuns, footerText } = await import('../../src/lib/runPlanner.js');
-    assert.equal(footerText(planRuns({ domains: DOMAINS, hubs: HUBS }), 'Discover'), '2 run now, 4 waits');
+    assert.equal(footerText(planRuns({ domains: DOMAINS, hubs: HUBS }), 'Discover'), '2 start now, 4 waits');
   } finally { await ui.close(); }
 });

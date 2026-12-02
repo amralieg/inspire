@@ -120,13 +120,12 @@ test('T-587-UI-06: a domain under 8 tables is offered for merge, and merging mov
     const step = page.locator('[data-wiz-step="domains"]');
     await step.locator('[data-domain="Asset"]').waitFor({ timeout: 15000 });
     await step.locator('[data-domain="Customer"]').getByRole('button', { name: 'Domain actions', exact: true }).click();
-    assert.equal(await page.getByRole('menuitem', { name: /^Merge into/ }).count(), 0, 'a domain of 8 or more is not offered');
+    assert.equal(await step.locator('[data-domain="Customer"]').getByRole('button', { name: /^Merge into/ }).count(), 0, 'a domain of 8 or more is not offered');
     await page.keyboard.press('Escape');
     const small = step.locator('[data-domain="Asset"]');
-    await small.getByText(/small/i).waitFor();
+    await step.locator('[data-domains-small-hint]').waitFor();
     await until(async () => (await ready(page)) === 'yes', 'ready with 3 valid domains');
-    await small.getByRole('button', { name: 'Domain actions', exact: true }).click();
-    await page.getByRole('menuitem', { name: /^Merge into/ }).click();
+    await small.getByRole('button', { name: /^Merge into/ }).click();
     await until(async () => (await draftOf(page)).domains.length === 2, 'Asset merged away');
     const d = (await draftOf(page)).domains;
     assert.equal(d.reduce((n, x) => n + x.tables.length, 0), 28, 'no table lost');
@@ -166,7 +165,7 @@ test('T-604-01: 9,000 tables stream in chunks with progress, a retried and a ski
     assert.equal(await step.locator('[data-domain^="Zone"]').count(), 1, 'the first chunk\'s domains are on screen already');
     release();
     await step.locator('[data-domains-dedupe]').waitFor({ timeout: 60000 });
-    assert.match(await step.locator('[data-domains-dedupe]').innerText(), /Merged \d+ domains into 25/);
+    assert.match(await step.locator('[data-domains-dedupe]').innerText(), /Merged \d+ duplicate domains/);
     assert.match(await step.locator('[data-domains-skipped]').innerText(), /1 of 90 chunks skipped/);
     assert.equal(calls[4], 2, 'a failed chunk is retried once');
     assert.equal(calls[7], 2, 'a chunk that fails twice is skipped, not retried again');
@@ -241,6 +240,7 @@ test('T-602-02: 28 tables stream in chunks, the first chunk shows while the next
     const bar = step.getByRole('progressbar');
     assert.ok(Number(await bar.getAttribute('aria-valuemax')) >= 2, 'the bar counts the chunks');
     assert.equal(await bar.getAttribute('aria-valuenow'), '1', 'one chunk done while the second is still asked');
+    assert.match(await step.locator('[data-busy-hint]').innerText(), /about a minute/, 'V5: the wait says it takes about a minute');
     release();
     // REQ-606 spec sync: a 3-into-3 merge is a no-op and shows no line (the line shows only when more domains join than remain).
     await until(async () => (await ready(page)) === 'yes', 'the merge pass is done', 30000);

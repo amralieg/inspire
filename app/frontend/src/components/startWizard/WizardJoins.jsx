@@ -101,7 +101,7 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
   const noun = linksMode ? 'link' : 'join';
   return (
     <section data-wiz-joins="" aria-label="How your tables join" className="space-y-3 rounded-lg border border-border p-4">
-      {state.status === 'loading' && <BusyNote bar data-wiz-joins-loading="" text="Looking for joins between your tables" done={count.done} total={count.total} className="text-xs text-text-secondary" />}
+      {state.status === 'loading' && <BusyNote bar data-wiz-joins-loading="" text="Looking for joins between your tables" hint="This step takes about a minute." done={count.done} total={count.total} className="text-xs text-text-secondary" />}
       {state.status === 'error' && (
         <div role="alert" className="text-xs text-error-fg">
           <PlainMessage as="span" text={state.error} />{' '}
@@ -116,7 +116,7 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
             {removed.map((j) => (
               <li key={joinText(j)} data-wiz-join-removed={joinText(j)} className="flex min-w-0 items-center gap-2 rounded-md border border-dashed border-border px-2 py-1 text-xs">
                 <span className="min-w-0 truncate font-mono text-text-secondary line-through" title={joinText(j)}>{joinText(j)}</span>
-                <button type="button" aria-label={`Restore ${noun} ${joinText(j)}`} onClick={() => restore(j)} className="ms-auto inline-flex items-center gap-1 font-semibold text-primary-fg hover:underline">
+                <button type="button" aria-label={`Restore ${noun} ${joinText(j)}`} onClick={() => restore(j)} className="ms-auto inline-flex min-h-6 items-center gap-1 font-semibold text-primary-fg hover:underline">
                   <Undo2 size={14} aria-hidden /> Restore
                 </button>
               </li>
@@ -140,7 +140,7 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
                       <td className="py-1.5 pe-2 font-mono text-text-primary" title={linkPart(j.from)}>{linkLabel(j.from)}</td>
                       <td className="py-1.5 pe-2 font-mono text-text-primary" title={linkPart(j.to)}>{linkLabel(j.to)}</td>
                       <td className="py-1.5 pe-2 text-text-secondary">{foundBy(j.source)}</td>
-                      <td className="py-1.5 text-end"><button type="button" aria-label={`Remove link ${linkPart(j.from)} to ${linkPart(j.to)}`} onClick={() => onRelationships(kept.filter((x) => x !== j))} className="text-text-tertiary hover:text-db-red-fg"><X size={14} aria-hidden /></button></td>
+                      <td className="py-1.5 text-end"><button type="button" aria-label={`Remove link ${linkPart(j.from)} to ${linkPart(j.to)}`} onClick={() => onRelationships(kept.filter((x) => x !== j))} className="inline-flex min-h-6 min-w-6 items-center justify-center text-text-tertiary hover:text-db-red-fg"><X size={14} aria-hidden /></button></td>
                     </tr>
                   ))}
                 </tbody>

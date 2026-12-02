@@ -41,20 +41,20 @@ export function useServerCount(settings, id) {
   return count;
 }
 
-// done and total known: a filled bar with aria-valuenow. Unknown total: an indeterminate bar (no aria-valuenow) that keeps moving.
+// done and total known: a filled bar. Unknown total: a moving bar that reads 0 of 100 for assistive tech (V5).
 export function ProgressBar({ done, total, label = 'Progress' }) {
   const known = total > 0;
   const percent = known ? Math.min(100, Math.round((done / total) * 100)) : 0;
   return (
-    <div role="progressbar" aria-label={label} aria-valuemin={0} {...(known ? { 'aria-valuemax': total, 'aria-valuenow': done } : {})} className="mt-1 h-2 w-full overflow-hidden rounded-full bg-bg-subtle">
+    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={known ? total : 100} aria-valuenow={known ? done : 0} className="mt-1 h-2 w-full overflow-hidden rounded-full bg-bg-subtle">
       <div className={`h-full rounded-full bg-db-red ${known ? 'transition-[width] duration-500' : 'w-1/3 motion-safe:animate-pulse'}`} style={known ? { width: `${Math.max(percent, 4)}%` } : undefined} />
     </div>
   );
 }
 
-// A spinner, the text, and after STILL_WORKING_MS a second line with the time so far. `bar` adds the progress bar; done and total (when known) fill it.
+// A spinner, the text, (V5) the hint line once the work is known to have more than one part (a one-part wait is short), and after STILL_WORKING_MS a second line with the time so far. `bar` adds the progress bar; done and total (when known) fill it.
 // Other props (data-*, className, id) go on the wrapper, so a site keeps its selectors and its look.
-export default function BusyNote({ text, size = 14, inline = false, stillAfterMs = STILL_WORKING_MS, bar = false, done, total, className = '', ...rest }) {
+export default function BusyNote({ text, size = 14, inline = false, stillAfterMs = STILL_WORKING_MS, bar = false, hint = '', done, total, className = '', ...rest }) {
   const seconds = useElapsed(stillAfterMs);
   const still = seconds !== null;
   const known = total > 0;
@@ -67,6 +67,7 @@ export default function BusyNote({ text, size = 14, inline = false, stillAfterMs
         {known && <span data-busy-count="">{done} of {total}</span>}
       </span>
       {(bar || known) && <ProgressBar done={done} total={total} label={text} />}
+      {hint && total > 1 && <span data-busy-hint="" className="block text-text-tertiary">{hint}</span>}
       {still && <span data-busy-still="" className="block text-text-tertiary">{`Still working. ${seconds} s so far.`}</span>}
     </Wrapper>
   );

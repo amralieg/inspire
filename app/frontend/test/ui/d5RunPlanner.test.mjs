@@ -60,15 +60,15 @@ test('T-587-UI-07: no run mixes domains; a domain under about 8 tables is offere
 test('T-587-UI-07: reorder and toggle keep the footer counts right', async () => {
   const { planRuns, reorderRuns, toggleRun, footerText } = await load();
   const s = planRuns(input());
-  assert.equal(footerText(s, 'Discover'), '2 run now, 4 waits');
+  assert.equal(footerText(s, 'Discover'), '2 start now, 4 waits');
   const dragged = reorderRuns(s, 2, 0);
   assert.equal(label(dragged.runs[0]), 'Orders');
   assert.deepEqual(dragged.runs.map((r) => r.order), [1, 2, 3, 4, 5, 6]);
-  assert.equal(footerText(dragged, 'Discover'), '2 run now, 4 waits', 'selection stays with each run');
+  assert.equal(footerText(dragged, 'Discover'), '2 start now, 4 waits', 'selection stays with each run');
   const un = toggleRun(dragged, dragged.runs[0].id);
-  assert.equal(footerText(un, 'Discover'), '1 run now, 5 waits');
+  assert.equal(footerText(un, 'Discover'), '1 start now, 5 waits');
   const on = toggleRun(un, un.runs[5].id);
-  assert.equal(footerText(on, 'Discover'), '2 run now, 4 waits');
+  assert.equal(footerText(on, 'Discover'), '2 start now, 4 waits');
   assert.equal(s.runs[2].selected, true, 'the input state is not mutated');
 });
 

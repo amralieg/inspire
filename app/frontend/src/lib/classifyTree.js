@@ -59,7 +59,7 @@ export function evaluateTree(result, overrides = {}) {
 }
 
 export function totalsLine(totals) {
-  return `${totals.in} in, ${totals.out} out, Overrides: ${totals.overrides}`;
+  return `${totals.in} in, ${totals.out} out, ${totals.overrides} changed by you`;
 }
 
 // Set one node in or out. Including a node includes every parent above it; excluding it leaves its children as they are (they go out with it).

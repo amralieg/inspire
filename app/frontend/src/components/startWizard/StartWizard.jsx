@@ -98,8 +98,8 @@ function StartStep({ draft, setDraft, onNoData, setSlot }) {
       </div>
       <div ref={setSlot} />
       {onNoData && (
-        <p className="text-xs text-text-secondary">
-          <button type="button" data-wiz-no-data="" onClick={onNoData} className="font-semibold text-primary-fg hover:underline">Try it on sample tables</button>
+        <p>
+          <button type="button" data-wiz-no-data="" onClick={onNoData} className="inline-flex min-h-6 items-center text-sm font-semibold text-primary-fg underline">Try it on sample tables</button>
         </p>
       )}
     </section>
@@ -312,7 +312,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
     <>
       {(index > 0 || !canNext) && (
         <span data-wiz-footer-left="" className="me-auto text-xs text-text-secondary">
-          {index === 0 ? (!draft.path ? 'Pick one to continue' : 'Enter a business name to continue') : last && draft.runPlan ? <span data-runs-footer="">{footerText(draft.runPlan)}</span> : known}
+          {index === 0 ? (!draft.path ? 'Pick one to continue' : 'Enter a business name to continue') : last && draft.runPlan ? <span data-runs-footer="">{footerText(draft.runPlan)}</span> : !canNext && !last ? 'Next unlocks when this step finishes' : known}
         </span>
       )}
       {error && <PlainMessage text={error} open role="alert" data-wiz-error="" className="me-auto text-xs text-error-fg" />}
