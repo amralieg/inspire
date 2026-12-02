@@ -40,12 +40,14 @@ export default function GenerateDocsDialog({ useCases, values, businessName, sum
     return infographicSvg(m, resolveTheme(options.style, options.palette, options.customColor, options.theme), views);
   }, [pageId, businessName, useCases, values, summary, foundations, options, withInfographic]);
 
-  // REQ-526: one thumbnail per design, drawn from the same model, theme mode and colour as the preview.
+  // REQ-663: the thumbnail is the top of the infographic cut to one A4 page (width x 1.414), not the whole tall document.
+  const pageOne = (svg) => svg.replace(/^<svg ([^>]*?)viewBox="0 0 (\d+) \d+"([^>]*?) height="\d+"/, (_, a, w, b) => `<svg ${a}viewBox="0 0 ${w} ${Math.round(w * 1123 / 794)}"${b} height="${Math.round(w * 1123 / 794)}"`);
+  // REQ-526: one thumbnail per design drawn from the same model, theme mode and colour as the preview.
   const thumbs = useMemo(() => {
     if (pageId !== 'style') return {};
     const m = buildDocModel({ businessName, useCases, values, options });
     const views = buildAgentModel({ businessName, useCases, values, summary, foundations }).ranked;
-    return Object.fromEntries(DOC_STYLES.filter((s) => s.design).map((s) => [s.id, infographicSvg(m, resolveTheme(s.id, options.palette, options.customColor, options.theme), views)]));
+    return Object.fromEntries(DOC_STYLES.filter((s) => s.design).map((s) => [s.id, pageOne(infographicSvg(m, resolveTheme(s.id, options.palette, options.customColor, options.theme), views))]));
   }, [pageId, businessName, useCases, values, summary, foundations, options]);
 
   const names = useCases.map((uc) => String(uc.Name || uc.name || uc.use_case || trackingIdOf(uc)));
@@ -76,7 +78,7 @@ export default function GenerateDocsDialog({ useCases, values, businessName, sum
         {pageId.startsWith('lay_') && <LayoutStepPage kind={pageId.slice(4)} options={options} set={set} />}
         {pageId === 'layout' && <LayoutPage options={options} set={set} count={useCases.length} single={single} eachApplies={options.kinds.some((k) => k === 'pptx' || k === 'pdf' || k === 'docx')} />}
         {pageId === 'include' && <IncludePage options={options} set={set} />}
-        {pageId === 'style' && <StylePage options={options} set={set} svg={svg} thumbs={thumbs} infographic={withInfographic && !single} />}
+        {pageId === 'style' && <StylePage options={options} set={set} svg={svg} thumbs={thumbs} />}
         {pageId === 'vibe' && <VibePage options={options} set={set} />}
         {pageId === 'columns' && <ColumnsPage options={options} set={set} />}
         {pageId === 'review' && <ReviewPage plan={plan} count={useCases.length} options={options} />}
