@@ -161,7 +161,9 @@ function answerSql(body) {
     return sqlResult(['session_id', 'launched_by'], ids.filter((id) => state.sessionLaunchers[id]).map((id) => [id, state.sessionLaunchers[id]]));
   }
   if (/^\s*SELECT\b/i.test(sql) && sql.includes('__inspire_launch') && sql.includes('session_id = :session_id')) {
-    const who = state.sessionLaunchers[paramOf(body, 'session_id')];
+    const sid = paramOf(body, 'session_id');
+    const rows = state.launches.filter((l) => l.session_id === sid && l.run_type === 'discovery' && (!/AND opened_session\b/.test(sql) || l.opened_session === 'true'));
+    const who = state.sessionLaunchers[sid] || (rows[0] && rows[0].launched_by);
     return sqlResult(['launched_by'], who ? [[who]] : []);
   }
   if (/^\s*SELECT s\.generation_path\b/i.test(sql) && sql.includes(`\`main\`.\`inspire\`.\`__inspire_launch\``)) {

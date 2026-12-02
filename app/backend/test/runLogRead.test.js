@@ -92,3 +92,16 @@ test('RC5-RUN-03: plan_id reads the log file of that plan run, so two runs of on
   assert.equal(got.data.log_path, PLAN_LOG);
   assert.equal(got.data.text, 'plan run\n');
 });
+
+// RC11D-A2e-02: a launch whose row says it did not open the session (live: two launches 0.2 s apart) still names its launcher.
+const SP = '24987b09-1027-4afe-8aef-1f6c66d07383';
+test('a service principal that launched a session reads its log, and another identity is still refused', async () => {
+  const launch = { run_id: '501', run_type: 'discovery', inspire_database: S.APP_DB, session_id: '1001', opened_session: 'false', launched_by: SP };
+  S.reset({ sessionBusiness: { 1001: 'Acme Bank' }, files: { [LOG]: 'sp line\n' } });
+  S.state.launches.push(launch);
+  const own = await S.request('GET', path(), { person: SP });
+  assert.equal(own.status, 200, own.text);
+  const other = await S.request('GET', path(), { person: ME });
+  assert.equal(other.status, 403);
+  assert.match(other.text, new RegExp(`${SP} launched it`));
+});
