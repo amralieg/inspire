@@ -24,8 +24,7 @@ function Tile({ metric }) {
   return <span data-metric-tile={metric} className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md ring-1 ring-inset ${s.tile}`}><s.icon size={14} className={s.fg} aria-hidden /></span>;
 }
 
-function ValueCard({ value }) {
-  const [why, setWhy] = useState(false);
+function ValueCard({ value, why, setWhy }) {
   const calculated = Number(value?.n_calculated) > 0 && !(Number(value?.n_estimated) > 0);
   return (
     <div aria-label="Business value at stake" role="group" data-run-value="" data-run-value-box="" data-metric="value" className={`${CARD} ${metricStyle('value').box}`}>
@@ -76,8 +75,7 @@ function RoiCard({ roi }) {
   );
 }
 
-function ConsultantCard({ counts }) {
-  const [open, setOpen] = useState(false);
+function ConsultantCard({ counts, open }) {
   const [draft, setDraft] = useState(() => consultantPrefs().overrides);
   const got = consultantSaved(counts, draft);
   return (
@@ -86,8 +84,7 @@ function ConsultantCard({ counts }) {
       <span className="my-0.5 text-[28px] font-extrabold leading-tight tabular-nums text-success-fg">{moneyText(CONSULTANT_DEFAULTS.currency, got.amount)}</span>
       <span className="text-caption text-text-secondary">{`${got.hours} hours at ${moneyText(CONSULTANT_DEFAULTS.currency, got.rate_per_hour)} an hour`}</span>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
-        <span className="text-caption text-text-secondary">Typical rates. You can change them.</span>
-        <Toggle open={open} onClick={() => setOpen(!open)}>See and edit the hours</Toggle>
+        <span className="text-caption text-text-secondary">Typical rates. Why? lets you change them.</span>
       </div>
       {open && <ConsultantHours counts={counts} onDraft={setDraft} className="mt-3 border-t border-border pt-3" />}
     </div>
@@ -96,6 +93,7 @@ function ConsultantCard({ counts }) {
 
 export default function RunHeader({ title, business, dateText, badge, onChangeRun, stats, value, counts, roi }) {
   const showConsultant = consultantPrefs().enabled;
+  const [why, setWhy] = useState(false);
   return (
     <section aria-label="This run" data-run-box="" className="mb-3 mt-4 rounded-2xl border border-border bg-surface px-6 py-5">
       <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
@@ -120,9 +118,9 @@ export default function RunHeader({ title, business, dateText, badge, onChangeRu
         </dl>
       </div>
       <div data-run-total-value="" data-run-header-value="" className={`mt-4 grid grid-cols-1 items-stretch gap-4 ${showConsultant ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
-        <ValueCard value={value} />
+        <ValueCard value={value} why={why} setWhy={setWhy} />
         <RoiCard roi={roi} />
-        {showConsultant && <ConsultantCard counts={counts} />}
+        {showConsultant && <ConsultantCard counts={counts} open={why} />}
       </div>
     </section>
   );
