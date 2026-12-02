@@ -13,7 +13,7 @@ const out = (page, name) => page.locator(`output[aria-label="${name}"]`).innerTe
 const counts = async (step) => { const modes = await step.locator('[data-run-mode]').allInnerTexts(); const now = modes.filter((m) => m.trim() === 'Run Now').length; return `${now} Run Now, ${modes.length - now} Deferred`; }; // the footer text is drawn by the wizard shell (REQ-606 I6)
 const DISCOVER = { path: 'discover', domains: DOMAINS, hubs: HUBS };
 
-test('T-587-UI-07: runs show in Domains order (REQ-606 finding 12), first 2 ticked, hubs as "+ N shared hubs", footer counts, drag and tick work', async () => {
+test('T-587-UI-07: runs show in Domains order (REQ-606 finding 12), top 2 by signal ticked, hubs as "+ N shared hubs", footer counts, drag and tick work', async () => {
   const ui = await open(DISCOVER);
   const { page } = ui;
   try {
@@ -28,7 +28,7 @@ test('T-587-UI-07: runs show in Domains order (REQ-606 finding 12), first 2 tick
     assert.match(first, /late deliveries, returns/);
     assert.match(await rows.nth(3).innerText(), /Customers \/ Customer Service/);
     const ticks = () => rows.evaluateAll((els) => els.map((el) => el.querySelector('input[type="checkbox"]').checked));
-    assert.deepEqual(await ticks(), [true, true, false, false, false, false], 'only the first 2 in the order shown are preselected');
+    assert.deepEqual(await ticks(), [false, false, true, true, false, false], 'only the top 2 by signal are preselected');
     assert.equal(await counts(step), '2 Run Now, 4 Deferred');
     await until(async () => (await out(page, 'Step ready')) === 'yes', 'ready with a selection');
 
@@ -36,7 +36,7 @@ test('T-587-UI-07: runs show in Domains order (REQ-606 finding 12), first 2 tick
     await rows.nth(2).locator('[data-run-handle]').dragTo(rows.nth(0));
     await until(async () => /1\.\s*Orders/.test(await rows.nth(0).innerText()), 'Orders is run 1 after the drag');
     assert.match(await rows.nth(1).innerText(), /2\.\s*Finance/);
-    assert.deepEqual(await ticks(), [true, true, false, false, false, false], 'until a hand tick, the first 2 in the order shown stay Run Now after a move');
+    assert.deepEqual(await ticks(), [true, false, false, true, false, false], 'a run keeps its tick when it moves');
     assert.ok((await counts(step)) === '2 Run Now, 4 Deferred');
 
     await rows.nth(0).locator('input[type="checkbox"]').uncheck();
@@ -50,7 +50,7 @@ test('T-587-UI-07: runs show in Domains order (REQ-606 finding 12), first 2 tick
     assert.equal(draft.runPlan.runs[0].plan.plan_version, 1);
     assert.equal(draft.runPlan.runs[0].plan.domain, 'Orders');
     assert.deepEqual(draft.runPlan.runs.map((r) => r.plan.order), [1, 2, 3, 4, 5, 6]);
-    assert.deepEqual(draft.runPlan.runs.map((r) => r.selected), [true, true, false, false, false, true]);
+    assert.deepEqual(draft.runPlan.runs.map((r) => r.selected), [true, false, false, true, false, true]);
     assert.ok(!/cross/i.test(await step.innerText()), 'no cross-domain run row');
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
@@ -96,26 +96,25 @@ test('T-587-UI-11: Match lists each run with its use cases, "No supporting data"
   } finally { await ui.close(); }
 });
 
-// T-593-P4-01 (REQ-593 P4, regression of REQ-587a W7 "Top 2"): the first 2 runs in the order shown read Run Now, the rest Deferred, for any plan size, and stay so after a move until a hand tick.
-const many = (n) => Array.from({ length: n }, (_, i) => ({ name: `Area ${String(i + 1).padStart(2, '0')}`, tables: [`main.a${i}.t01`, `main.a${i}.t02`, `main.a${i}.t03`, `main.a${i}.t04`, `main.a${i}.t05`, `main.a${i}.t06`, `main.a${i}.t07`, `main.a${i}.t08`, `main.a${i}.t09`], signal: (i * 7) % 13, signalText: '' }));
+// T-593-P4-01 (REQ-593 P4, REQ-587a W7 "Top 2 by value"): for any plan size the 2 highest-signal runs read Run Now wherever they sit, the rest Deferred, and the count is 2.
+const many = (n) => Array.from({ length: n }, (_, i) => ({ name: `Area ${String(i + 1).padStart(2, '0')}`, tables: [`main.a${i}.t01`, `main.a${i}.t02`, `main.a${i}.t03`, `main.a${i}.t04`, `main.a${i}.t05`, `main.a${i}.t06`, `main.a${i}.t07`, `main.a${i}.t08`, `main.a${i}.t09`], signal: ((i * 7) % 29) + 1, signalText: '' })); // distinct signals
 for (const n of [4, 11, 28]) {
-  test(`T-593-P4-01: a ${n}-run plan marks exactly runs 1 and 2 Run Now and the rest Deferred`, async () => {
-    const ui = await open({ path: 'discover', domains: many(n), hubs: [] });
+  test(`T-593-P4-01: a ${n}-run plan marks exactly the 2 highest-signal runs Run Now and the rest Deferred`, async () => {
+    const domains = many(n);
+    const top = new Set([...domains].sort((a, b) => b.signal - a.signal).slice(0, 2).map((d) => d.name));
+    const ui = await open({ path: 'discover', domains, hubs: [] });
     try {
       const step = ui.page.locator('[data-wiz-step="runsPlan"]');
       await step.locator('[data-run-mode]').first().waitFor({ timeout: 15000 });
-      const modes = (await step.locator('[data-run-mode]').allInnerTexts()).map((t) => t.trim());
-      assert.equal(modes.length, n);
-      assert.deepEqual(modes, modes.map((_, i) => (i < 2 ? 'Run Now' : 'Deferred')));
-      assert.equal(footerText({ runs: modes.map((m) => ({ selected: m === 'Run Now' })) }), `2 Run Now, ${n - 2} Deferred`);
-      if (n === 4) {
-        const rows = step.locator('[data-run-row]');
-        await rows.nth(2).locator('[data-run-handle]').dragTo(rows.nth(1));
-        await until(async () => /2\.\s*Area 03/.test(await rows.nth(1).innerText()), 'run 3 is run 2 after the drag');
-        const after = (await step.locator('[data-run-mode]').allInnerTexts()).map((t) => t.trim());
-        assert.deepEqual(after, ['Run Now', 'Run Now', 'Deferred', 'Deferred'], 'the run moved into position 2 becomes Run Now by default');
-        assert.match(await rows.nth(1).innerText(), /Area 03/);
-      }
+      const rows = step.locator('[data-run-row]');
+      assert.equal(await rows.count(), n);
+      const got = await rows.evaluateAll((els) => els.map((el) => ({ name: el.querySelector('b').textContent.replace(/^\d+\.\s*/, ''), mode: el.querySelector('[data-run-mode]').textContent.trim(), ticked: el.querySelector('input[type="checkbox"]').checked })));
+      assert.deepEqual(got.map((r) => r.name), domains.map((d) => d.name), 'the list keeps the Domains order');
+      assert.deepEqual(got.map((r) => r.mode), got.map((r) => (top.has(r.name) ? 'Run Now' : 'Deferred')));
+      assert.deepEqual(got.map((r) => r.ticked), got.map((r) => r.mode === 'Run Now'), 'marks and ticks agree');
+      assert.equal(await counts(step), `2 Run Now, ${n - 2} Deferred`);
+      const draft = JSON.parse(await out(ui.page, 'Wizard draft'));
+      assert.deepEqual(draft.runPlan.runs.filter((r) => r.selected).map((r) => r.domain).sort(), [...top].sort(), 'the draft that the Start button counts holds the same 2 runs');
     } finally { await ui.close(); }
   });
 }

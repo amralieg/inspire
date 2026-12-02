@@ -60,13 +60,13 @@ test('T-UX-W16: each run has Up and Down buttons (ends disabled) and Alt+ArrowDo
   } finally { await ui.close(); }
 });
 
-test('T-606-16: runs follow the Domains order and the first 2 runs are ticked', async () => {
+test('T-606-16: runs follow the Domains order and the 2 highest-signal runs are ticked', async () => {
   const ui = await open(ORDERED);
   try {
     const { rows } = await rowsOf(ui.page);
     const names = await rows.evaluateAll((els) => els.map((el) => el.querySelector('b').textContent.replace(/^\d+\.\s*/, '')));
     assert.deepEqual(names, ['Sales', 'Finance', 'Supply Chain']);
-    assert.deepEqual(await rows.evaluateAll((els) => els.map((el) => el.querySelector('input[type="checkbox"]').checked)), [true, true, false]);
+    assert.deepEqual(await rows.evaluateAll((els) => els.map((el) => el.querySelector('input[type="checkbox"]').checked)), [false, true, true]);
   } finally { await ui.close(); }
 });
 

@@ -128,7 +128,7 @@ test('P3: a run expands to the same table, with Move to run and Exclude', async 
   } finally { await ui.close(); }
 });
 
-test('P4: the top 2 runs by signal read Runs now, the rest Waits, and each is switched by its checkbox (REQ-606 findings 8, 12)', async () => {
+test('P4: the top 2 runs by signal read Run Now, the rest Deferred, and each is switched by its checkbox (REQ-606 findings 8, 12)', async () => {
   const ui = await openRuns();
   const { page } = ui;
   try {
