@@ -1196,7 +1196,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                   <span className="whitespace-nowrap">{wizMode ? 'Load a saved profile' : 'Profile'}</span>
                   {profiles.length >= 7 ? (
                   <div className="flex w-full flex-col gap-2 sm:w-80">
-                  <input type="search" aria-label="Search profiles" placeholder={`Search ${profiles.length} profiles`} value={profileQuery} onChange={(e) => setProfileQuery(e.target.value)}
+                  <input dir="auto" type="search" aria-label="Search profiles" placeholder={`Search ${profiles.length} profiles`} value={profileQuery} onChange={(e) => setProfileQuery(e.target.value)}
                     className="min-w-0 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-tertiary glow-focus" />
                   <select data-launch-profile="" aria-label="Business profile"
                     value={loadedProfile?.profile_id || ''}
