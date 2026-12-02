@@ -11686,7 +11686,7 @@ GENIE_REFERENCE_WINDOW_RULE = ("- the reference window is every row dated before
                                "before as_of_date, so `reference_rows` counts the history the data holds: the scored window covers the "
                                "newest days up to as_of_date that one decision cycle reviews, and starts no earlier than the day after the "
                                "date of the `min_reference_rows`-th oldest row, so the reference holds at least `min_reference_rows` rows "
-                               "whenever the data does; when it still fails, the stop reason adds the first and last date the data holds, "
+                               "whenever the data does; read the reference rows with `inspire_read_source(..., purpose='training')`, the whole table, and take the window dates from that whole read, never from the First run records, which are a sample spread across the table; when it still fails, the stop reason adds the first and last date the data holds, "
                                "such as \"; the data spans <first date> to <last date>\"")
 FAMILY_F_SHORTFALL_GUIDANCE = ("If data is insufficient: {units} below the minimum rows are left out of the findings and counted{kept}; "
                                "fewer reportable {units} than `min_reportable_groups`, or fewer periods than `min_periods`, stop the run at "
@@ -19640,11 +19640,14 @@ def implement_shortfall_noun(short: dict, count=None) -> str:
     return IMPLEMENT_SHORTFALL_NOUNS.get(name, name or "records")
 
 
+_IMPLEMENT_ROWS_HELD_RE = re.compile(r"\b(?:has|have|holds?|with|and)\s+[1-9][\d,]*\s+(?:usable\s+)?rows\b", re.I)
+
+
 def implement_no_data(reason, family: str = "") -> bool:
     short = implement_readiness_shortfall(reason, family)
     if short and short.get("name") == "rows" and _implement_count(short.get("observed")) == 0:
         return True
-    return inspire_no_data_reason(reason)
+    return inspire_no_data_reason(reason) and not _IMPLEMENT_ROWS_HELD_RE.search(" ".join(str(reason or "").split()))
 
 
 def implement_no_data_note(reason) -> str:
@@ -64035,7 +64038,7 @@ class JobLauncher:
                                              {"spec_version": key[2], "genie_changes": outcome["genie_changes"]})
                     raise stop(implement_stop_message(outcome, spec, trains_model=self._implement_trains_model(use_case)))
                 if outcome.get("no_data"):
-                    warnings.append(f"Notebook: {outcome['no_data']} The source tables hold no rows, so the preview wrote none")
+                    warnings.append(f"Notebook: {outcome['no_data']} The preview wrote none: {outcome.get('stop_reason') or 'the source tables hold no rows'}")
                 if outcome.get("build_notes"):
                     warnings.append("Notebook: Inspire " + "; ".join(outcome["build_notes"])[:1400])
                 if outcome.get("build_problems"):
