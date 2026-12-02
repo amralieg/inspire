@@ -4,6 +4,7 @@ const { parseStrategicContext, validateStrategy } = require('../../frontend/src/
 const { scopesFromObject, serializeTableScopes, scopeKeyOf } = require('../../frontend/src/lib/tableScope.js');
 const { relationshipsFromObject } = require('../../frontend/src/lib/tableRelationships.js');
 const { quoted } = require('./launchLedger');
+const { valueTagParts } = require('./runValueTags');
 
 const INSPIRE_AGENT_VERSION = 'v1.6.2';
 /** The release a person sees: the installer stamps INSPIRE_RELEASE_TAG (e.g. v1.5.3-rc.2) into app.yaml; the package version is the fallback. */
@@ -408,7 +409,7 @@ function useCaseNameTag(name, max = inspireTagValueMax()) {
 
 const USE_CASE_NAME_TAG = 'dbx_inspire_ai_usecase_name';
 
-function inspireJobTags({ runType, params = {}, businessName = '', notebookFilename = '', useCaseIds = [], useCaseName = '' }) {
+function inspireJobTags({ runType, params = {}, businessName = '', notebookFilename = '', useCaseIds = [], useCaseName = '', value = {} }) {
   // The name tag is set only when the run covers exactly one use case: a Discover or multi-use-case run has no single name to report.
 
   const sessionId = inspireTagValue(params['14_session_id']);
@@ -423,6 +424,7 @@ function inspireJobTags({ runType, params = {}, businessName = '', notebookFilen
     dbx_inspire_ai_usecases: String(ids.length),
     dbx_inspire_ai_notebook: inspireTagValue(notebookFilename),
     dbx_inspire_ai_launcher_source: inspireTagValue('Inspire App'),
+    ...valueTagParts({ atStake: value.atStake, counts: value.counts || { use_cases: ids.length } }), // REQ-629: refreshed after each run and value save
   };
   if (sessionId) {
     tags.dbx_inspire_ai_session = sessionId;
