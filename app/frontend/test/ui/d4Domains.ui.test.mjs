@@ -324,7 +324,7 @@ test('T-640-01: tiles appear per chunk, the progressbar moves n of N, then "X fo
 test('T-640-02: a chunk that dies at the proxy is retried in halves; no table is skipped', async () => {
   const ui = await open((app) => app.post(ROUTE, (req, res) => (req.body.tables.length > 4
     ? res.status(504).json({ error: 'upstream request timeout' })
-    : res.json({ domains: ['Customer', 'Order', 'Asset'].map((n, k) => dom(n, req.body.tables.map((t) => t.name).filter((_, i) => i % 3 === k), [`${n} Profile`, `${n} Service`])).filter((d) => d.tables.length > 1) }))));
+    : res.json({ domains: ['Customer', 'Order', 'Asset'].map((n, k) => dom(n, req.body.tables.map((t) => t.name).filter((_, i) => i % 3 === k), [`${n} Profile`, `${n} Service`])) }))));
   const { page } = ui;
   try {
     const step = page.locator('[data-wiz-step="domains"]');
