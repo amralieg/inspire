@@ -192,7 +192,7 @@ test('T-604-01b: 3,496 tables all group, none skipped, when a request over 100 t
   const { page } = ui;
   try {
     const step = page.locator('[data-wiz-step="domains"]');
-    await step.getByRole('progressbar').waitFor({ state: 'detached', timeout: 90000 }); // every chunk is asked
+    await until(async () => (await ready(page)) === 'yes', 'every chunk answered', 90000);
     assert.equal(await step.locator('[data-domains-skipped]').count(), 0, 'no chunk is skipped');
     assert.equal((await draftOf(page)).domains.reduce((n, x) => n + x.tables.length, 0), 3496, 'every table is grouped');
   } finally { await ui.close(); }
