@@ -62,11 +62,33 @@ test('C33 D5 (must-fail before): a PDF that would be 1.8 times the save cap at 2
   assert.equal(pdfText(bytes).split('Vector page text').length - 1, PAGES, 'the text of every page is in the file as text');
 });
 
-test('C33 (must-keep): a PDF under the cap is drawn once, at 200 DPI', async () => {
-  const scales = new Set();
-  const bytes = await buildAgentPdf(ARGS, rasterOf(Math.round((CAP * 0.5) / PAGES), scales));
-  assert.deepEqual([...scales], [2.1]);
-  assert.ok(bytes.length < CAP);
+// REQ-666 (supersedes the C33 must-keep "under the cap is drawn once, at 200 DPI"): the PDF is vector even under the cap.
+test('REQ-666: the PDF is vector under the cap too: no page is a picture, every page text is selectable', async () => {
+  const calls = [];
+  const bytes = await buildAgentPdf(ARGS, rasterOf(Math.round((CAP * 0.5) / PAGES), new Set()), { layout: layoutOf(calls) });
+  assert.doesNotMatch(Buffer.from(bytes).toString('latin1'), /\/Subtype \/Image/, 'a page is a picture (raster), not vector shapes and text');
+  assert.equal(pdfText(bytes).split('Vector page text').length - 1, PAGES, 'the text of every page is real selectable text');
+});
+
+// REQ-668: one page per use case, a separator page and a one-page summary per domain, nothing spills to a second page.
+test('REQ-668: exactly one page per use case, two pages per domain (separator, summary), every page within its height', () => {
+  const pages = agentPdf.agentPdfPages(ARGS);
+  const cards = pages.filter((p) => p.kind === 'cards');
+  assert.equal(cards.length, rows.length, `${cards.length} use case pages for ${rows.length} use cases`);
+  for (const p of cards) assert.equal([...p.svg.matchAll(/data-uc="([^"]+)"/g)].length, 1, 'a use case page holds one use case');
+  const domains = new Set(rows.map((r) => r.domain)).size;
+  assert.equal(pages.filter((p) => p.kind === 'domain').length, 2 * domains, `separator and summary pages for ${domains} domains`);
+  const spill = pages.filter((p) => !p.bleed && p.used > p.room);
+  assert.equal(spill.length, 0, `${spill.length} pages spill past their height`);
+});
+
+// REQ-667: the executive summary is one page: the business situation, the top opportunities with value, the first moves and the risks.
+test('REQ-667: the executive summary is one page with the situation, top opportunities, first moves and risks', () => {
+  const ex = agentPdf.agentPdfPages(ARGS).filter((p) => p.kind === 'exec');
+  assert.equal(ex.length, 1, `${ex.length} executive summary pages`);
+  const text = agentPdf.pageTextLines(ex[0].svg).join('\n');
+  for (const heading of [/business situation/i, /top opportunities/i, /first moves/i, /risks/i]) assert.match(text, heading, `executive summary has no ${heading}`);
+  assert.ok(ex[0].used <= ex[0].room, 'the executive summary is taller than one page');
 });
 
 test('C33 (must-fail): a PDF that does not fit even as vectors is refused with the reason, before any save', async () => {
