@@ -1,5 +1,5 @@
 import { Fragment, Suspense, lazy, useState, useEffect, useCallback, useMemo } from 'react';
-import { Rocket, BarChart3, Loader2, AlertCircle, Clock, CheckCircle2, ArrowRight, ChevronDown, ChevronUp, Eye, Target, FileText, Sparkles, X, Search } from 'lucide-react';
+import { Rocket, BarChart3, Loader2, AlertCircle, Clock, CheckCircle2, ArrowRight, ChevronDown, ChevronUp, Eye, Target, FileText, Sparkles, X, Search, Layers, Boxes, Folders } from 'lucide-react';
 import BusyNote from '../components/BusyNote';
 import PageHeader from '../components/ui/PageHeader';
 import MoreMenu from '../components/ui/MoreMenu';
@@ -9,7 +9,8 @@ import MagneticButton from '../components/MagneticButton';
 import { SkeletonCard } from '../components/SkeletonLoader';
 import LatestRunBadge from '../components/LatestRunBadge';
 import PortfolioCards, { usePortfolio } from '../components/PortfolioCards';
-import { AllRunsValuePanel, RunValueLine } from '../components/ValueTotalsPanel';
+import { AllRunsValuePanel } from '../components/ValueTotalsPanel';
+import { OverallBand, RunBoxes, RunColumnHeads, RunSort, runAmount } from '../components/RunMetrics';
 import { valueQuery } from '../lib/valueLedger';
 import ValueDisclaimer from '../components/ValueDisclaimer';
 import { anyRunValue } from '../lib/valueFooter';
@@ -17,12 +18,11 @@ import { useValueRead } from '../lib/useValueLedger';
 import { makeApiFetch, requestHeaders, responseError } from '../lib/apiClient';
 import { saveBlob } from '../lib/download';
 import { profileFileName, profileFileText } from '../lib/businessProfiles';
-import { buildFilterOf, portfolioCard, runAverageScore, runCounts, runLabel, runFilterText, runSearchHit, runsOfCard, runsNewestFirst, latestRunIds, runBusiness } from '../lib/reviewFigures';
+import { buildFilterOf, portfolioCard, runAverageScore, runCounts, runLabel, runFilterText, runSearchHit, runsOfCard, runsNewestFirst, runsByValue, latestRunIds, runBusiness } from '../lib/reviewFigures';
 import { sessionCountsLine, sessionStatus } from '../lib/monitorState';
 import { dedupFinished, liveDomainsOf, liveUseCasesOf } from '../lib/liveUseCases';
 import { compareUseCaseRank, computeHighPriorityCount, nameOfUseCase, qualityBarCountsOf } from '../lib/useCaseFields';
 import { PlainMessage } from '../components/TechnicalDetails';
-import InspireScoreBadge from '../components/InspireScoreBadge';
 import RunCountChips from '../components/RunCountChips';
 import { usePlanAdvance } from '../lib/wizPlanClient';
 import { START_NEW_DISCOVERY } from '../lib/startWizard';
@@ -30,11 +30,14 @@ import { START_NEW_DISCOVERY } from '../lib/startWizard';
 // The wizard (and LaunchPage under it) loads when the person opens it, not with the main App file.
 const StartWizard = lazy(() => import('../components/startWizard/StartWizard'));
 
+const SORT_KEY = 'inspire_runs_sort';
 const RUNS_ERROR_TEXT = 'Inspire could not load your runs, and you can still start a new one';
 
 const STATUS_CONFIG = {
   finished: { label: 'Completed', bg: 'bg-success-bg', text: 'text-success-fg', dot: 'bg-success' },
   failed:   { label: 'Failed', bg: 'bg-error-bg', text: 'text-error-fg', dot: 'bg-error' },
+  deferred: { label: 'Deferred', bg: 'bg-warning-bg', text: 'text-warning-fg', dot: 'bg-warning' },
+  cancelled: { label: 'Cancelled', bg: 'bg-bg-subtle', text: 'text-text-secondary', dot: 'bg-text-tertiary' },
   running:  { label: 'In Progress', bg: 'bg-info-bg', text: 'text-info-fg', dot: 'bg-info' },
   starting: { label: 'Starting', bg: 'bg-info-bg', text: 'text-info-fg', dot: 'bg-info' },
   quiet:    { label: 'No news', bg: 'bg-bg-subtle', text: 'text-text-secondary', dot: 'bg-text-tertiary' },
@@ -184,6 +187,8 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
   const [runFilter, setRunFilter] = useState('');
   const [query, setQuery] = useState('');
   const [showValue, setShowValue] = useState(false);
+  const [sort, setSort] = useState(() => { try { return globalThis.localStorage?.getItem(SORT_KEY) === 'value' ? 'value' : 'recent'; } catch { return 'recent'; } });
+  const pickSort = (key) => { setSort(key); try { globalThis.localStorage?.setItem(SORT_KEY, key); } catch { /* no storage */ } };
   const apiFetch = useMemo(() => makeApiFetch({ token, databricksHost, showcase }), [token, databricksHost, showcase]);
   usePlanAdvance(apiFetch, { inspireDatabase, warehouseId, showcase });
   const { portfolio, error: portfolioError } = usePortfolio(apiFetch, inspireDatabase, warehouseId);
@@ -312,7 +317,15 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
     }
   };
 
-  const byFilter = runsNewestFirst(runFilter ? runsOfCard(runFilter, sessions, portfolio) : sessions);
+  const amountOf = (s) => runAmount(runValueOf(String(s.session_id)))?.amount ?? null;
+  const picked = runFilter ? runsOfCard(runFilter, sessions, portfolio) : sessions;
+  const byFilter = sort === 'value' ? runsByValue(picked, amountOf) : runsNewestFirst(picked);
+  // GR-5: the overall band counts finished runs only.
+  const finishedRuns = sessions.filter((s) => sessionStatus(s, loadedAt) === 'finished').map((s) => {
+    const sid = String(s.session_id);
+    const o = live[sid] ? { ...getListRowOverview(s), ...live[sid] } : getListRowOverview(s);
+    return { uses: Number(o?.total) || 0, score: o?.avgScore ?? null, mvps: Number(portfolio?.sessions?.[sid]?.mvps_live) || 0, value: runValueOf(sid) };
+  });
   // REQ-575: the search reads the run name and every use case title the list carries; each hit keeps the titles it matched.
   const hits = new Map();
   const latestIds = latestRunIds(sessions);
@@ -419,6 +432,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
 
         {anyRunValue(allTotals) && <ValueDisclaimer />}
         {allTotals?.all && showValue && <AllRunsValuePanel reply={allTotals} total={sessions.length} />}
+        <OverallBand runs={finishedRuns} valueKnown={Boolean(allTotals)} />
         {inspireDatabase && warehouseId && (
           <PortfolioCards portfolio={portfolio} error={portfolioError} sessions={sessions} active={runFilter} onCard={openCard} />
         )}
@@ -427,6 +441,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
         <div className="space-y-3">
           <div className="flex items-center justify-between px-1">
             <h2 className="text-xs font-semibold text-text-secondary uppercase tracking-[0.1em]">Previous runs</h2>
+            <RunSort sort={sort} onSort={pickSort} />
           </div>
 
           <div className="relative">
@@ -458,6 +473,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
           )}
 
           <div className="space-y-2">
+            {listed.length > 0 && <RunColumnHeads />}
             {demo && !query.trim() && !runFilter && <DemoRow demo={demo} onDemo={onDemo} />}
             {listed.map((session) => {
               const status = sessionStatus(session, loadedAt);
@@ -550,13 +566,13 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                             {formatDate(date)}
                           </span>
                         )}
-                        {listOverview?.total > 0 && <span className="text-xs text-text-tertiary">{listOverview.total} use {listOverview.total === 1 ? 'case' : 'cases'}</span>}
                         {mode && (
                           <span className="text-xs px-1.5 py-0.5 rounded bg-bg-subtle text-text-tertiary font-mono">
                             {mode}
                           </span>
                         )}
-                        <span title={isCompleted && session.completed_on ? `Completed ${formatCompletedDate(session.completed_on)}` : undefined} className={`text-xs px-1.5 py-0.5 rounded font-medium ${cfg.bg} ${cfg.text}`}>
+                        <span data-run-status={status} title={isCompleted && session.completed_on ? `Completed ${formatCompletedDate(session.completed_on)}` : undefined} className={`inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded font-medium ${cfg.bg} ${cfg.text}`}>
+                          {status === 'running' ? <Loader2 size={12} className="animate-spin" aria-hidden="true" /> : <span className={`h-1.5 w-1.5 rounded-full ${cfg.dot}`} aria-hidden="true" />}
                           {cfg.label}
                         </span>
                         {session.profile_id && (
@@ -565,6 +581,12 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                           </span>
                         )}
                       </div>
+                      <p data-run-stats="" className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-text-tertiary">
+                        {[[Layers, listOverview?.total, 'use case', 'use cases'], [Boxes, Number(portfolio?.sessions?.[sidStr]?.mvps_live) || 0, 'MVP built', 'MVPs built'], [Folders, listOverview?.domains, 'domain', 'domains']]
+                          .filter(([, n]) => n != null).map(([Icon, n, one, many], i) => (
+                            <span key={one} className="inline-flex items-center gap-1">{i > 0 && <span aria-hidden="true">·</span>}<Icon size={12} aria-hidden="true" />{`${n} ${Number(n) === 1 ? one : many}`}</span>
+                          ))}
+                      </p>
                       {profileError?.sessionId === sidStr && (
                         <PlainMessage as="p" text={profileError.message} role="alert" data-run-profile-error="" className="mt-1 text-xs text-error-fg" />
                       )}
@@ -592,9 +614,8 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                       </>
                     </div>
 
-                    <div data-run-aside="" className="flex shrink-0 items-start gap-3">
-                      <InspireScoreBadge row avg score={listOverview?.avgScore ?? null} />
-                      {allTotals && <div className="w-60 min-w-0"><RunValueLine value={runValueOf(sidStr)} compact /></div>}
+                    <div data-run-aside="" className="shrink-0">
+                      <RunBoxes status={status} score={listOverview?.avgScore ?? null} value={runValueOf(sidStr)} valueKnown={Boolean(allTotals)} uses={Number(listOverview?.total) || 0} mvps={Number(portfolio?.sessions?.[sidStr]?.mvps_live) || 0} />
                     </div>
                   </button>
 

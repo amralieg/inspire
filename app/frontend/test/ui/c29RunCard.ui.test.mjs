@@ -42,7 +42,7 @@ const rows = (page) => page.locator('[data-run]').evaluateAll((els) => els.map((
 
 async function open() {
   const ui = await openUi('choose', state, '', { mount });
-  await ui.page.locator('[data-run="83"] [data-run-value-box]').waitFor({ timeout: 20000 });
+  await ui.page.locator('[data-run="83"] [data-metric="value"]').waitFor({ timeout: 20000 });
   return ui;
 }
 
@@ -52,8 +52,8 @@ test('REQ-575 a: each run card holds its average Inspire score and its value at 
     for (const sid of Object.keys(RUNS)) {
       const aside = ui.page.locator(`[data-run="${sid}"] [data-run-aside]`);
       await aside.waitFor({ timeout: 10000 });
-      assert.equal((await aside.locator('[data-score-box]').innerText()).includes(mean(RUNS[sid].ucs).toFixed(1)), true, `run ${sid} average score ${mean(RUNS[sid].ucs).toFixed(1)}`);
-      assert.equal(await aside.locator('[data-run-value-box]').count(), 1, `run ${sid} value box sits in the same column`);
+      assert.equal((await aside.locator('[data-metric="score"]').innerText()).includes(mean(RUNS[sid].ucs).toFixed(1)), true, `run ${sid} average score ${mean(RUNS[sid].ucs).toFixed(1)}`);
+      assert.equal(await aside.locator('[data-metric="value"]').count(), 1, `run ${sid} value box sits in the same column`);
       // REQ-576: the one disclaimer moved to the top of the page; the card keeps its own provisional status word.
       assert.match(await aside.innerText(), /provisional/, `run ${sid} keeps the provisional status`);
     }
@@ -144,12 +144,12 @@ test('RC6-DIS-13: clicking a failed run opens Monitor with its run', async () =>
   } finally { await ui.close(); }
 });
 
-test('REQ-593 B3: the run card score box is titled Avg Inspire Score', async () => {
+test('REQ-593 B3: the run card score box is the blue Average score box', async () => {
   const ui = await open();
   try {
-    const box = ui.page.locator('[data-run="81"] [data-score-box]');
-    assert.equal(await box.getAttribute('title'), 'Avg Inspire Score');
-    assert.match((await box.innerText()).replace(/\s+/g, ' '), /avg inspire\s*[\d.]+\s*score/i);
+    const box = ui.page.locator('[data-run="81"] [data-metric="score"]');
+    assert.equal(await box.getAttribute('data-stat'), 'Average score');
+    assert.ok((await box.innerText()).includes(mean(RUNS[81].ucs).toFixed(1)));
   } finally { await ui.close(); }
 });
 

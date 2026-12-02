@@ -26,6 +26,8 @@ export function sessionQuietSince(session, now, quietAfter = SESSION_QUIET_AFTER
 
 export function sessionStatus(session, now) {
   if (!session) return 'none';
+  const held = String(session.processing_status || '').toLowerCase().replace('canceled', 'cancelled');
+  if (held === 'deferred' || held === 'cancelled') return held;
   if (sessionFailed(session)) return 'failed';
   if (sessionFinished(session)) return 'finished';
   return sessionQuietSince(session, now) ? 'quiet' : 'running';
