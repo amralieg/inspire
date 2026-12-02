@@ -137,13 +137,12 @@ function Domain({ domain, domains, onChange }) {
         {menuOf('Domain actions', [
           { label: 'Rename domain', disabled: renaming, onSelect: () => setRenaming(true) },
           { label: 'Move tables', disabled: !others.length, onSelect: () => setMoving((on) => !on) },
-          ...(small && into ? [{ label: `Merge into ${into}`, onSelect: () => onChange(mergeDomain(domains, domain.name, into)) }] : []),
         ])}
+        {small && into && <button type="button" className={BTN} onClick={() => onChange(mergeDomain(domains, domain.name, into))}>Merge into {into}</button>}
       </div>
       {domain.subdomains.length > 0 && (
         <ul className="space-y-1 ps-4">{domain.subdomains.map((s) => <Subdomain key={s.name} sub={s} onRename={(name) => renameSub(s, name)} />)}</ul>
       )}
-      {small && into && <p className="text-sm text-text-secondary">Small: under {MERGE_BELOW_TABLES} tables. Merge it from the actions menu.</p>}
       {moving && (
         <div className="space-y-2 rounded-lg border border-border p-3">
           <ul className="max-h-48 overflow-auto text-sm">
@@ -251,10 +250,11 @@ export default function DomainsStep({ draft, setDraft, settings, onReady, onSett
 
   const subCount = domains.reduce((n, d) => n + d.subdomains.length, 0);
   const total = domains.reduce((n, d) => n + d.tables.length, 0);
+  const smallNames = domains.filter((d) => d.tables.length < MERGE_BELOW_TABLES && closestOf(d, domains)).map((d) => d.name);
   return (
     <section data-wiz-step="domains" className="space-y-4">
       {loading && (
-        <BusyNote bar done={progress.done} total={progress.total} className="text-sm text-text-primary" text={merging ? 'Merging duplicate domains' : progress.total > 1 ? `Grouping tables: chunk ${Math.min(progress.done + 1, progress.total)} of ${progress.total}` : `Grouping ${plural(tables.length, 'table')} into domains`} />
+        <BusyNote bar hint="This step takes about a minute." done={progress.done} total={progress.total} className="text-sm text-text-primary" text={merging ? 'Merging duplicate domains' : progress.total > 1 ? `Grouping tables: chunk ${Math.min(progress.done + 1, progress.total)} of ${progress.total}` : `Grouping ${plural(tables.length, 'table')} into domains`} />
       )}
       {!loading && error && (
         <div role="alert" className="space-y-2">
@@ -265,9 +265,10 @@ export default function DomainsStep({ draft, setDraft, settings, onReady, onSett
       {!error && domains.length > 0 && (
         <>
           <p className="text-sm text-text-primary">{plural(domains.length, 'domain')}, {plural(subCount, 'subdomain')}, {plural(total, 'table')}</p>
-          {!loading && note.merged && note.merged.from > note.merged.to && <p data-domains-dedupe className="text-sm text-text-secondary">Merged {note.merged.from} domains into {note.merged.to}.</p>}
+          {!loading && note.merged && note.merged.from > note.merged.to && <p data-domains-dedupe className="text-sm text-text-secondary">Merged {plural(note.merged.from - note.merged.to, 'duplicate domain')}.</p>}
           {!loading && note.skipped > 0 && <p data-domains-skipped role="note" className="text-sm text-text-secondary">{note.skipped} of {note.total} chunks skipped: the model did not answer for them, so their tables are not grouped yet. Add a domain to regroup.</p>}
           <p className="text-sm text-text-secondary">{problemText('word_count', 'domain')} {problemText('word_count', 'subdomain')}</p>
+          {smallNames.length > 0 && <p data-domains-small-hint className="text-sm text-text-secondary">{smallNames.join(', ')} {smallNames.length === 1 ? 'has' : 'have'} fewer than {MERGE_BELOW_TABLES} tables. Merge {smallNames.length === 1 ? 'it' : 'them'} into the closest domain.</p>}
           <ul className="space-y-3">{domains.map((d) => <Domain key={d.name} domain={d} domains={domains} onChange={(next) => setDraft({ domains: next })} />)}</ul>
           {countProblem && <p role="alert" className="text-sm text-error-fg">{countProblem} Between {DOMAIN_RULES.domain_count.min} and {DOMAIN_RULES.domain_count.max}.</p>}
           {adding ? (

@@ -25,13 +25,13 @@ function SelectionBar({ chosen, count, checks }) {
       <div data-wiz-selection="" className="sticky top-0 z-10 rounded-lg border border-border bg-surface px-3 py-2 text-sm">
         <div className="flex items-center gap-3">
           <span data-wiz-selection-counts="" className="font-semibold text-text-primary">{counts || (chosen.length ? '' : 'Nothing picked yet')}</span>
-          {chosen.length > 0 && <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className="glow-focus text-xs font-semibold text-primary-fg hover:underline">View all</button>}
+          {chosen.length > 0 && <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className="glow-focus inline-flex min-h-6 items-center text-xs font-semibold text-primary-fg hover:underline">View all</button>}
         </div>
         {warning && (
           <div className="mt-1 flex items-center gap-2 text-xs text-warning-fg">
             <AlertCircle size={14} aria-hidden className="shrink-0" />
             <span data-wiz-selection-warning="" role="status" title={warning} className="min-w-0 truncate">{warning}</span>
-            <button type="button" aria-expanded={why} onClick={() => setWhy((v) => !v)} className="glow-focus shrink-0 font-semibold underline">Why?</button>
+            <button type="button" aria-expanded={why} onClick={() => setWhy((v) => !v)} className="glow-focus inline-flex min-h-6 shrink-0 items-center font-semibold underline">Why?</button>
           </div>
         )}
         {(why || !warning) && <p data-production-advice="" className="mt-1 text-xs text-text-secondary">{PRODUCTION_CATALOG_ADVICE}</p>}

@@ -36,7 +36,6 @@ export default function AdvancedStep({ draft, setDraft, setSlot, onEditStep, chi
           </div>
         ))}
       </div>
-      <h4 className="text-sm font-semibold text-text-primary">Runs</h4>
       {children}
       <p className="text-sm text-text-secondary">Inspire runs the plan you built. The options below are the same ones as before; leave them closed to use the defaults.</p>
       <details data-wiz-advanced="" open={open} className="rounded-lg border border-border px-4 py-2">

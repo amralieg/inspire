@@ -57,7 +57,7 @@ export const PRODUCTION_CATALOG_ADVICE = 'Pick production catalogs only. Dev, te
 export const NO_DATA_ROWS_NOTE = 'Inspire reads table names, columns and comments. It reads no data rows.';
 
 export const STEP = {
-  start: { id: 'start', label: 'Start', heading: 'Start a new discovery' },
+  start: { id: 'start', label: 'Start', heading: 'How do you want to start?' },
   usecases: { id: 'usecases', label: 'Your use cases', heading: 'Your use cases' },
   data: { id: 'data', label: 'Data', heading: 'Data: which data should Inspire use?' },
   tree: { id: 'tree', label: 'Classify', heading: 'Classify: what should Inspire leave out?' },
