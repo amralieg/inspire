@@ -21,21 +21,21 @@ const CLASSIFY = { partial: false, catalogs: [{ level: 'catalog', name: 'main', 
 ] }] };
 const DOMAINS = { domains: [{ name: 'Orders', tables: TABLES.slice(0, 1), subdomains: [] }, { name: 'Billing', tables: TABLES.slice(1), subdomains: [] }] };
 
-function mounts() {
+function mounts(domainsRoute = (_req, res) => res.json(DOMAINS)) {
   const launches = [];
   const mount = (app) => {
     app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'main', schemas: 1, tables: 2 }, { name: 'sales', schemas: 1, tables: 5 }] }));
     app.post('/api/inspire/scope/classify', (_req, res) => res.json(CLASSIFY));
     app.post('/api/relationships', (_req, res) => res.json({ suggestions: [] }));
-    app.post('/api/inspire/domains/propose', (_req, res) => res.json(DOMAINS));
+    app.post('/api/inspire/domains/propose', domainsRoute);
     app.post('/api/inspire/usecases/assign', (req, res) => res.json({ use_cases: (req.body.use_cases || []).map((u) => ({ ref: u.ref, domain: 'Orders', tables: TABLES, reason: 'Uses orders' })) }));
     app.post('/api/inspire/runplans/launch', (req, res) => { launches.push(req.body); res.json({ runs: (req.body.runs || []).map((r, i) => ({ session_id: i ? null : '9101', run_id: i ? null : 99, status: i ? 'waiting' : 'running' })) }); });
   };
   return { launches, mount };
 }
 
-async function openWizard(path = 'discover', size = null) {
-  const m = mounts();
+async function openWizard(path = 'discover', size = null, domainsRoute) {
+  const m = mounts(domainsRoute);
   const ui = await openUi('choose', EMPTY, '', { mount: m.mount });
   if (size) await ui.page.setViewportSize(size);
   await ui.page.locator('[data-start-new]').first().click();
@@ -259,6 +259,38 @@ test('T-606-07 match: the Match launch carries the use cases and the Match opera
     await until(() => m.launches.length === 1, 'one run-plan launch', 20000);
     assert.deepEqual(m.launches[0].runs[0].plan.user_use_cases.map((u) => [u.ref, u.text]), [['1', 'Forecast weekly demand'], ['2', 'Reduce customer churn']]);
     assert.equal(m.launches[0].params['15_operation'], 'Match Use Cases');
+    assert.deepEqual(errors(ui), []);
+  } finally { await ui.close(); }
+});
+
+// REQ-641 (Amr: "you allowing me to move next while domains still running!"): Next is off from the first paint of Classify, Links and Domains until the step
+// is done. A MutationObserver reads Next the moment each heading shows (before the step's own code has reported), and the held domains route proves Next stays off.
+test('T-641-01: Next is disabled from the first paint of Classify, Links and Domains, and while domains are still running', async () => {
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const { ui, dialog } = await openWizard('discover', null, async (_req, res) => { await gate; res.json(DOMAINS); });
+  try {
+    const watch = (titles) => {
+      window.__firstNext = {};
+      const read = () => {
+        const h = document.querySelector('[data-wiz-heading]')?.textContent.trim();
+        const next = [...document.querySelectorAll('button')].find((b) => /^Next$/.test(b.textContent.trim()));
+        if (h && titles.includes(h) && next && !(h in window.__firstNext)) window.__firstNext[h] = next.disabled;
+      };
+      new MutationObserver(read).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+    };
+    await walk(dialog, { until: 'links', each: async (id) => { if (id === 'data') await dialog.page().evaluate(watch, [HEADING.tree, HEADING.links, HEADING.domains]); } });
+    await until(async () => !(await primary(dialog).isDisabled()), 'Links is done', 20000);
+    await primary(dialog).click();
+    await until(async () => (await idOfHeading(dialog)) === 'domains', 'Domains shows', 15000);
+    await dialog.page().waitForTimeout(800);
+    assert.equal(await primary(dialog).isDisabled(), true, 'Next stays off while the domains route is still answering');
+    release();
+    await until(async () => !(await primary(dialog).isDisabled()), 'Next is on when the domains are done', 20000);
+    const first = await dialog.page().evaluate(() => window.__firstNext);
+    assert.equal(first[HEADING.tree], true, 'Classify: Next off at first paint');
+    assert.equal(first[HEADING.links], true, 'Links: Next off at first paint');
+    assert.equal(first[HEADING.domains], true, 'Domains: Next off at first paint');
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });
