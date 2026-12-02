@@ -4,6 +4,7 @@ import ModalDialog from './ModalDialog';
 import { PlainMessage } from './TechnicalDetails';
 import { DocsHeader } from './GenerateDocsPages.jsx';
 import { docsCounts, useDocsRun } from '../lib/docsRun.jsx';
+import { sessionDocsFolder } from '../lib/artifactFiles.js';
 import { isViewable } from '../lib/docView.js';
 
 const btn = 'inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm text-text-secondary hover:bg-bg-subtle disabled:opacity-50';
@@ -55,9 +56,9 @@ export default function GenerateDocsPanel({ onGoToAssets, onView, onDownload }) 
                 </span>
                 {s.state === 'done' && run.folder && (
                   <span className="flex items-center gap-3">
-                    {isViewable(f) && <button type="button" className={link} aria-label={`View ${f.name}`} onClick={() => onView?.(`${run.folder}/${f.name}`, f.name)}><Eye size={14} aria-hidden /> View</button>}
-                    <button type="button" className={link} aria-label={`Download ${f.name}`} onClick={() => onDownload?.(`${run.folder}/${f.name}`, f.name)}><Download size={14} aria-hidden /> Download</button>
-                    <button type="button" className={link} aria-label={`Go to document ${f.name}`} onClick={() => { dismiss(); onGoToAssets?.(`${run.folder}/${f.name}`); }}><FolderOpen size={14} aria-hidden /> Go to document</button>
+                    {isViewable(f) && <button type="button" className={link} aria-label={`View ${f.name}`} onClick={() => onView?.(`${sessionDocsFolder(run.folder, run.sessionId)}/${f.name}`, f.name)}><Eye size={14} aria-hidden /> View</button>}
+                    <button type="button" className={link} aria-label={`Download ${f.name}`} onClick={() => onDownload?.(`${sessionDocsFolder(run.folder, run.sessionId)}/${f.name}`, f.name)}><Download size={14} aria-hidden /> Download</button>
+                    <button type="button" className={link} aria-label={`Go to document ${f.name}`} onClick={() => { dismiss(); onGoToAssets?.(`${sessionDocsFolder(run.folder, run.sessionId)}/${f.name}`); }}><FolderOpen size={14} aria-hidden /> Go to document</button>
                   </span>
                 )}
                 {s.state === 'failed' && <PlainMessage as="span" dir="auto" text={s.message} className="basis-full text-xs text-error-fg" />}
