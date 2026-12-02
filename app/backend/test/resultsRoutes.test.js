@@ -8,6 +8,8 @@ const FIXTURE = require('../../frontend/test/ui/runSummary.json');
 const SESSION = '`c`.`s`.`__inspire_session`';
 const STEP = '`c`.`s`.`__inspire_step`';
 const QUERY = 'inspire_database=c.s&warehouse_id=w1&session_id=42';
+// c24: a run under a service principal's home has a UUID, not an email, in its output path.
+const GEN = '/Workspace/Users/24987b09-1027-4afe-8aef-1f6c66d07383/inspire_output';
 const SUMMARY = FIXTURE.results_json.executive_summary;
 
 const STEP_ROWS = [
@@ -27,10 +29,11 @@ function fakeWarehouse() {
   const answer = (sql) => {
     // SEC-02: the session check reads the scope row (one readable table) and probes the table with the person's token.
     if (/schemas_str, tables_str FROM/.test(sql)) return { columns: ['session_id', 'catalogs', 'schemas_str', 'tables_str'], rows: ((/session_id (?:=|IN) \(?([\d, ]+)\)?/.exec(sql) || [])[1] || '').split(',').map((x) => x.trim()).filter(Boolean).map((id) => [id, '', '', 'main.s.t']) };
-    if (sql.startsWith('SELECT results_json, completed_on, session_id FROM')) {
+    if (sql.startsWith('SELECT results_json, completed_on, session_id')) {
       if (state.denied) return { failed: state.denied };
-      if (state.pending) return { columns: ['results_json', 'completed_on', 'session_id'], rows: [[asText(state.pending), null, '42']] };
-      return { columns: ['results_json', 'completed_on', 'session_id'], rows: state.completed ? [[asText(state.completed), '2026-10-31T10:00:00Z', '42']] : [] };
+      const columns = ['results_json', 'completed_on', 'session_id', 'generation_path'];
+      if (state.pending) return { columns, rows: [[asText(state.pending), null, '42', GEN]] };
+      return { columns, rows: state.completed ? [[asText(state.completed), '2026-10-31T10:00:00Z', '42', GEN]] : [] };
     }
     if (sql.startsWith(`SELECT results_json FROM ${SESSION}`)) {
       return { columns: ['results_json'], rows: state.session ? [[asText(state.session)]] : [] };
@@ -102,6 +105,7 @@ test('GET /api/inspire/results answers the summary results_json holds, from that
   assert.equal(status, 200);
   assert.equal(body.results.executive_summary, SUMMARY);
   assert.equal(body.results.title, 'Acme Use Cases Catalog');
+  assert.equal(body.generation_path, GEN, 'the run answers its own output path, so the docs folder does not wait for the runs list');
   assert.equal(statements().length, 1, 'no second read for a summary');
   assert.equal(statements().some((sql) => sql.includes(STEP)), false);
 });
