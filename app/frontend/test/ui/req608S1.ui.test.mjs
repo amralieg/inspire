@@ -76,12 +76,13 @@ test('value#1 B5: the date column is 2 icon option cards, not a select', async (
   try {
     const facts = dialog.locator('[data-wizard-page="scope:facts"]');
     assert.equal(await facts.locator('select').count(), 0);
+    await facts.getByRole('button', { name: 'Change' }).click(); // REQ-650: the cards open from Change
     const cards = facts.locator('[data-option-card]');
     assert.deepEqual(await cards.evaluateAll((els) => els.map((e) => e.getAttribute('data-option-card'))), ['created_at', 'shipped_at']);
     for (const c of await cards.all()) assert.equal(await c.locator('svg').count() >= 1, true);
     assert.equal(await facts.locator('[data-option-card="created_at"]').getAttribute('aria-checked'), 'true');
     await facts.locator('[data-option-card="shipped_at"]').click();
-    await dialog.locator('[data-scope-facts]').filter({ hasText: 'dated by shipped_at' }).waitFor();
+    await dialog.locator('[data-scope-facts]').filter({ hasText: 'dated by shipped at' }).waitFor();
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });

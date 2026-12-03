@@ -22,7 +22,7 @@ test('R507-F1: the wizard opens on the records found, asks the scope route first
     assert.equal(routesOf(calls)[0], 'scope');
     assert.equal(calls[0].body.use_case_id, 'N01-U01');
     assert.ok(!routesOf(calls).includes('case-plan'), 'no case plan before the scope is chosen');
-    assert.match(await textOf(dialog.locator('[data-scope-facts]')), /3,412,880 review cases, 1 Jan 2019 to 30 Sep 2026, dated by created_at/);
+    assert.match(await textOf(dialog.locator('[data-scope-facts]')), /3,412,880 review cases, 1 Jan 2019 to 30 Sep 2026, dated by created at/);
     assert.doesNotMatch(await textOf(dialog.locator('[data-wizard-body]')), /\$|USD/, 'no money on the Data step');
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }

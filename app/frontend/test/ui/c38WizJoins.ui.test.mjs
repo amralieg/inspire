@@ -119,7 +119,7 @@ for (const [pickName, pick] of Object.entries(PICKS)) test(`REQ-584: ${pickName}
     assert.equal(await joins.locator('[data-wiz-link][data-link-from="main.s.refunds.customer_id"][data-link-to="main.s.orders.customer_id"]').count(), 1, 'the list names the join added');
     assert.match(await joins.innerText(), /Removed \(1\)/);
 
-    for (let i = 0; i < 2; i += 1) { await until(async () => !(await next(dialog).isDisabled()), 'Next on', 20000); await next(dialog).click(); } // Domains, Review & start
+    for (let i = 0; i < 3; i += 1) { await until(async () => !(await next(dialog).isDisabled()), 'Next on', 20000); await next(dialog).click(); } // Filters (REQ-642), Domains, Review & start
     await dialog.locator('[data-wiz-start]').click();
     await until(async () => (await page.evaluate(() => window.__launchCalls.length)) === 1, 'one run was sent', 20000);
     const sent = (await page.evaluate(() => window.__launchCalls[0])).options.joins; // REQ-600: launchPlan carries the joins

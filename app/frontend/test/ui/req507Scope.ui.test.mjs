@@ -26,10 +26,11 @@ test('R507-S1: the date column can be changed, which asks the scope route again 
     const dialog = await openWizard(page, card);
     await dialog.locator('[data-wizard-page="scope:facts"]').waitFor({ timeout: 15000 });
     // REQ-608 value#1: the date column is icon option cards, not a select.
+    await dialog.locator('[data-scope-facts]').getByRole('button', { name: 'Change' }).click(); // REQ-650: the date column cards open from Change
     const pick = dialog.getByRole('radiogroup', { name: 'Date column' });
     assert.deepEqual(await pick.locator('[data-option-card]').evaluateAll((els) => els.map((e) => e.getAttribute('data-option-card'))), ['created_at', 'shipped_at']);
     await pick.locator('[data-option-card="shipped_at"]').click();
-    await dialog.locator('[data-scope-facts]').filter({ hasText: 'dated by shipped_at' }).waitFor();
+    await dialog.locator('[data-scope-facts]').filter({ hasText: 'dated by shipped at' }).waitFor();
     assert.equal(calls.filter((c) => c.route === 'scope').at(-1).body.date_column, 'shipped_at');
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }

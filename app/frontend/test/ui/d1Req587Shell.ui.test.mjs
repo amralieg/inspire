@@ -13,7 +13,7 @@ const EMPTY = { sessions: [], portfolioRuns: [{ runs: '0', businesses: '0' }], p
 const COUNTS = { main: { schemas: 10, tables: 100 }, sales: { schemas: 20, tables: 2000 }, sandbox: { schemas: 3, tables: 30 } };
 const errors = (ui) => ui.pageErrors.filter((line) => !/status of 40[13]|status of 404/.test(line));
 const next = (dialog) => dialog.getByRole('button', { name: 'Next', exact: true });
-const LABELS = ['Start', 'Data', 'Classify', 'Links', 'Domains', 'Review & start'];
+const LABELS = ['Start', 'Data', 'Classify', 'Links', 'Filters', 'Domains', 'Review & start']; // REQ-642: Filters sits after Links
 const calls = [];
 const mount = (app) => app.get('/api/inspire/scope/counts', (req, res) => {
   calls.push(req.query);
@@ -117,7 +117,7 @@ test('T-600-01: Let me choose and Let Inspire decide share Classify, Links, Doma
       const data = await toData(dialog, kind);
       if (kind === 'choose') await pickMain(dialog);
       else await data.locator('[data-wiz-scope-counts]').waitFor();
-      for (const id of ['tree', 'links', 'domains', 'review']) {
+      for (const id of ['tree', 'links', 'filters', 'domains', 'review']) {
         await until(async () => !(await next(dialog).isDisabled()) || (await dialog.locator('[data-wiz-start]').count()) > 0, 'Next on', 20000);
         if (id !== 'review' || !(await dialog.locator('[data-wiz-step="review"]').count())) await next(dialog).click();
         await dialog.locator(`[data-wiz-step="${id}"]`).first().waitFor();
@@ -199,7 +199,7 @@ test('T-587-UI-08 (UI half): Classify, Links, Domains are real steps, Review & s
   try {
     const scope = await toData(dialog, 'find');
     await scope.locator('[data-wiz-scope-counts]').waitFor();
-    for (const id of ['tree', 'links', 'domains']) {
+    for (const id of ['tree', 'links', 'filters', 'domains']) {
       await until(async () => !(await next(dialog).isDisabled()), 'Next on', 20000);
       await next(dialog).click();
       const step = dialog.locator(`[data-wiz-step="${id}"]`);

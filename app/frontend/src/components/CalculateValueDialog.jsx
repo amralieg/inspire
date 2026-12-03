@@ -58,6 +58,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   const [macroOpen, setMacroOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [accepted, setAccepted] = useState(false);
+  useEffect(() => { if (page !== 'terms') setAccepted(false); }, [page]); // REQ-507 E4: the approval lives on the Terms page only, so a changed number clears it
   const [include, setInclude] = useState(null);
   const [calcWaiting, setCalcWaiting] = useState(false);
   const [error, setError] = useState('');
