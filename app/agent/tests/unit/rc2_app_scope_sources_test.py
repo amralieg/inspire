@@ -71,3 +71,17 @@ def test_the_producer_never_raises_on_a_failed_read_and_logs_once(fresh_ns):
     listed = fresh_ns["implement_app_scope_sources"]([SALES], boom, log)
     assert listed == [{"table": SALES, "columns": []}] and len(log.lines) == 1
     assert "listed by name only" in log.lines[0]
+
+
+def test_a_generated_app_binds_the_chat_models_inspire_found_so_genie_can_answer(agent_ns, monkeypatch):
+    """REQ-527: the App settings named no chat model, so the App probed blind and showed 'no chat model the App can use'."""
+    monkeypatch.setitem(agent_ns["TECHNICAL_CONTEXT"], "models", [
+        {"llm_endpoint_name": "system.ai.claude-sonnet-4-6", "type": "thinker", "size": "large", "enabled": True},
+        {"llm_endpoint_name": "off-model", "type": "worker", "size": "small", "enabled": False}])
+    inst = _inst(agent_ns)
+    use_case = {"Name": "Plan Weekly Product Supply", "Tables Involved": STORES, "Primary Table": SALES}
+    context = {"uc_id": "N05-U02", "key": (5150, "N05-U02", 3), "use_case": use_case, "job_id": 77, "spec": {"outputs": {}}, "urls": {},
+               "app_host": {"name": "supply-desk-ab12", "merged": False}}
+    core = type("Core", (), {"SETTINGS_VERSION": 2})
+    written = inst._implement_app_settings(context, {"shell_core": core, "shell_sql": NO_SIBLINGS}, {"id": "n05_u02"}, None, "off", {"app_access": "sp"})
+    assert written["agent"] == {"models": ["system.ai.claude-sonnet-4-6"]}
