@@ -12,6 +12,7 @@ import { anyRunValue } from '../lib/valueFooter';
 import { runAmount } from '../components/RunMetrics';
 import { moneyText } from '../components/ValueBox';
 import ValueDisclaimer from '../components/ValueDisclaimer';
+import { metricStyle } from '../lib/metricStyle';
 
 // REQ-587 G5/G6: the runs of a session. The queue (at most 2 running, a failed or cancelled run frees its slot) lives in the backend; this page shows states.
 const POLL_MS = 5000;
@@ -58,7 +59,7 @@ function RunRow({ run, value, busy, onOpen, onStart, onCancel }) {
           <span className="block h-full bg-primary-solid" style={{ width: `${pct}%` }} />
         </span>
         <span className="text-text-secondary">{total ? `${done} of ${total}` : state === 'done' ? 'Finished' : 'No progress yet'}</span>
-        {state === 'done' && runAmount(value) && <span data-run-value-box="" className="font-semibold text-text-primary">{moneyText(runAmount(value).currency, runAmount(value).amount)} a year</span>}
+        {state === 'done' && runAmount(value) && <span data-run-value-box="" data-metric="value" className={`rounded-md px-2 py-0.5 font-semibold ${metricStyle('value').box}`}>{moneyText(runAmount(value).currency, runAmount(value).amount)} a year</span>}
       </span>
       {/* REQ-608 runs#23/#24: three fixed action slots, Open then Cancel then the one filled action on the right. */}
       <Button variant="secondary" size="sm" className="col-start-3 w-full" onClick={() => onOpen?.(run)}>Open</Button>
