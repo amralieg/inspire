@@ -30,7 +30,7 @@ const open = (mount) => openUi('wizStep', {}, '&step=domains', { mount, init: (p
 const act = async (row, _menu, item) => { await row.getByRole('button', { name: item.replace(/ domain$| subdomain$/, (m) => m), exact: false }).first().click(); };
 const counts = async (page) => Object.fromEntries(await page.locator('[data-domain]').evaluateAll((els) => els.map((el) => [el.getAttribute('data-domain'), el.querySelector('[data-domain-count]').textContent.trim()])));
 
-test('T-587-UI-06: Customers is refused as a domain and Billing as a subdomain, each with its rule; a valid name is accepted', async () => {
+test('T-587-UI-06: a lowercase name is refused with its rule, and a typed plural (Customers) or one-word subdomain (Billing) is accepted', async () => {
   const ui = await open((app) => app.post(ROUTE, (_req, res) => res.json(PROPOSAL)));
   const { page } = ui;
   try {
@@ -38,23 +38,26 @@ test('T-587-UI-06: Customers is refused as a domain and Billing as a subdomain, 
     await step.locator('[data-domain="Customer"]').waitFor({ timeout: 15000 });
     const customer = step.locator('[data-domain="Customer"]');
     await act(customer, '', 'Rename domain'); // REQ-647: was the Domain actions menu
-    await customer.getByLabel('Domain name').fill('Customers');
+    await customer.getByLabel('Domain name').fill('customers');
     await customer.getByRole('button', { name: 'Save name' }).click();
     await customer.getByRole('alert').waitFor();
-    assert.match(await customer.getByRole('alert').innerText(), /singular/i, 'the rule is shown');
+    assert.match(await customer.getByRole('alert').innerText(), /capital/i, 'the rule is shown');
     assert.equal((await draftOf(page)).domains[0].name, 'Customer', 'the refused name is not saved');
-    await customer.getByLabel('Domain name').fill('Client');
+    await customer.getByLabel('Domain name').fill('Customers'); // RC7W-W1b-06: a typed plural is the person's name and is accepted
     await customer.getByRole('button', { name: 'Save name' }).click();
-    await step.locator('[data-domain="Client"]').waitFor();
-    assert.equal((await draftOf(page)).domains[0].name, 'Client');
+    await step.locator('[data-domain="Customers"]').waitFor();
+    assert.equal((await draftOf(page)).domains[0].name, 'Customers');
 
     const sub = step.locator('[data-domain="Order"] [data-subdomain="Order Capture"]');
     await act(sub, '', 'Rename subdomain'); // REQ-647: was the Subdomain actions menu
-    await sub.getByLabel('Subdomain name').fill('Billing');
+    await sub.getByLabel('Subdomain name').fill('billing');
     await sub.getByRole('button', { name: 'Save name' }).click();
     await sub.getByRole('alert').waitFor();
-    assert.match(await sub.getByRole('alert').innerText(), /2 words/i, 'the rule is shown');
+    assert.match(await sub.getByRole('alert').innerText(), /capital/i, 'the rule is shown');
     assert.deepEqual((await draftOf(page)).domains[1].subdomains.map((s) => s.name), ['Order Capture', 'Order Fulfilment']);
+    await sub.getByLabel('Subdomain name').fill('Billing'); // RC7W-W1b-06: one word is advice, not a refusal
+    await sub.getByRole('button', { name: 'Save name' }).click();
+    await until(async () => (await draftOf(page)).domains[1].subdomains.map((s) => s.name).join() === 'Billing,Order Fulfilment', 'Billing is saved');
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });
