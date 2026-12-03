@@ -251,6 +251,9 @@ export function runFiguresOf(session, portfolio) {
 // REQ-595a: a missing value sorts last in both directions; sign is 1 for low to high and -1 for high to low.
 export const compareNullsLast = (x, y, sign) => (x == null ? (y == null ? 0 : 1) : y == null ? -1 : sign * (x < y ? -1 : x > y ? 1 : 0));
 
+// RC7W-W3-07: the second click on a column header reverses the rows, ties included (a tied column otherwise looks unchanged).
+export const sortedColumn = (rows, compare, dir) => { const up = [...rows].sort(compare); return dir === 'asc' ? up : up.reverse(); };
+
 export function runFigureParts(figures) {
   if (!figures) return [];
   const parts = [plural(figures.use_cases ?? 0, 'use case'), plural(figures.domains ?? 0, 'domain')];

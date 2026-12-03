@@ -54,7 +54,7 @@ import { valueQuery } from '../lib/valueLedger';
 import { STATUS_LABELS } from '../lib/valueLabels';
 import { useValueRead } from '../lib/useValueLedger';
 import LatestRunBadge from '../components/LatestRunBadge';
-import { executiveSummaryOf, runBusiness, runDate, runFigureParts, compareNullsLast, runFiguresOf, runsNewestFirst, latestRunId } from '../lib/reviewFigures';
+import { executiveSummaryOf, runBusiness, runDate, runFigureParts, compareNullsLast, sortedColumn, runFiguresOf, runsNewestFirst, latestRunId } from '../lib/reviewFigures';
 import {
   NOT_ALIGNED_FILTER,
   compareBestOfBestFirst,
@@ -815,7 +815,7 @@ export default function ResultsPage({
   const ariaSortOf = (key) => (colSort?.key === key ? (colSort.dir === 'asc' ? 'ascending' : 'descending') : 'none');
   if (colSort) {
     const sign = colSort.dir === 'asc' ? 1 : -1;
-    filteredUseCases = [...filteredUseCases].sort((a, b) => (colSort.key === 'value' ? compareNullsLast(valueAmountOf(a), valueAmountOf(b), sign) : sign * COLUMN_COMPARE[colSort.key](a, b)));
+    filteredUseCases = colSort.key === 'value' ? [...filteredUseCases].sort((a, b) => compareNullsLast(valueAmountOf(a), valueAmountOf(b), sign)) : sortedColumn(filteredUseCases, COLUMN_COMPARE[colSort.key], colSort.dir);
   }
   // REQ-441: pick cards and calculate their value from the defaults. Not in the demo (no ledger) and not without a database and warehouse.
   const bulkOn = !showcase && Boolean(inspireDb && warehouseId && selectedSessionId);
