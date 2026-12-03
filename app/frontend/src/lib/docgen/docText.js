@@ -1,6 +1,9 @@
 // C24 (RC7-B-12): text stored with a use case can carry machine markers: "[ESTIMATE: depends on `col`]" tags and `backticks` around names.
 // A document is read by business people, so the markers become plain words: the tag turns into "(estimate: depends on col)" and backticks go.
 const TAG_WORDS = { ESTIMATE: 'estimate', BASELINE: 'baseline', TARGET: 'target', WINDOW: 'window', MISSING_DATA: 'missing data' };
+// K12-03: a label with a colon is a machine marker; the document says it in plain words ("(assumption: uplift 5%)" -> "(assuming uplift 5%)").
+const LABEL_WORDS = { assumption: 'assuming ', estimate: 'estimated: ', 'missing data': 'data not available: ', baseline: 'baseline ', target: 'target ', window: 'window ' };
+const LABEL_RE = /\((assumption|estimate|missing data|baseline|target|window):\s*/gi;
 const TAG_RE = /\[\s*([A-Z_]+)\s*(?::\s*([^\[\]]*?))?\s*\]/g;
 
 // W4-06: a model's own markers are not for the reader: "[ASSUMPTION ...]" (with or without a colon) and the sentence "... UNKNOWN FROM METADATA." are dropped.
@@ -21,7 +24,8 @@ export function plainDocText(value) {
       const said = String(body || '').replace(/`/g, '').trim();
       return said ? `(${word}: ${said})` : `(${word})`;
     })
-    .replace(/`/g, '');
+    .replace(/`/g, '')
+    .replace(LABEL_RE, (all, label) => `(${LABEL_WORDS[label.toLowerCase()]}`);
 }
 
 // A foundation code ("F1") as its name; a code with no known name is left out rather than printed as a code. Other text is plain text.

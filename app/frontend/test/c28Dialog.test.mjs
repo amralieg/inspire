@@ -179,3 +179,10 @@ test('(n) c25_export: the infographic file name has "infograph", the PDF file na
   assert.equal(new Set(each.map((f) => f.name)).size, 1200, 'no two files share a name');
   assert.deepEqual(info.flatMap((f) => f.useCaseIds), ids);
 });
+
+test('RC11K3-K12-04: the step bar wraps, so every step shows in the fixed-size dialog with no horizontal clip', () => {
+  const pages = read('../src/components/GenerateDocsPages.jsx');
+  const bar = fnBody(pages, 'DocsHeader');
+  assert.match(bar, /flex-wrap/);
+  assert.doesNotMatch(bar, /flex-nowrap|overflow-x-auto/);
+});
