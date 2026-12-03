@@ -64,7 +64,7 @@ test('GI-6b: no visible "Inspire AI" in any page or component or the permission 
 test('GI-6b: the Review header Avg score and every score box use the metric style; a finished run chip says Finished', () => {
   const read = (f) => fs.readFileSync(path.join(src, f), 'utf8');
   assert.ok(/StatBox/.test(read('components/results/RunHeader.jsx')), 'RunHeader draws its metric stats with StatBox');
-  assert.ok(/metric/.test(read('pages/ResultsPage.jsx').split('\n').find((l) => /stats=.*Avg Inspire score/.test(l))), 'the header stat names its metric');
+  assert.ok(/'score'\]/.test(read('pages/ResultsPage.jsx').split('\n').find((l) => /stats=.*Avg Inspire score/.test(l))), 'the header stat names its metric');
   const badge = read('components/InspireScoreBadge.jsx');
   assert.ok(!/border-border-strong bg-surface/.test(badge) && /metricStyle\('score'\)/.test(badge) && /Gauge/.test(badge), 'the score box is blue with the gauge icon');
   assert.ok(/finished:\s*\{ label: 'Finished'/.test(read('pages/ChoosePage.jsx')), 'the finished chip');
