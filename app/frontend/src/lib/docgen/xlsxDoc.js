@@ -6,6 +6,7 @@ import { BRAND_NAME, novaPng, runUrl, useCaseUrl as caseLink } from '../brand.js
 import { METRIC_HEX } from '../metricStyle.js';
 import { consultantSaved, consultantPrefs } from '../consultantSaved.js';
 import { PRIORITY_BANDS } from '../useCaseFields.js';
+import { moneyText } from '../valueWizard.js';
 import { v130View, STRATEGY_PATH_SEPARATOR } from '../v130UseCase.js';
 
 const LINK = { color: { argb: 'FF0B57D0' }, underline: true };
@@ -17,7 +18,8 @@ const quote = (v) => String(v).replace(/"/g, '""');
 // A link cell is a HYPERLINK formula with its text as the cached result: Excel and Sheets draw it as a link, and the cell reads as its text.
 const link = (url, label) => (url ? { value: { formula: `HYPERLINK("${quote(url)}","${quote(label)}")`, result: String(label) }, font: LINK } : { value: String(label) });
 const lines = (items) => (items || []).join('\n');
-const yearOf = (u, n) => { const y = (u.value?.yearly || []).find((x) => Number(x.year) === n); return y && Number.isFinite(Number(y.likely)) ? Number(y.likely) : null; };
+// RC11K3-K12-01: a money cell is the shared value text (moneyText), never a raw number that Excel shows as 1.3E+21.
+const yearOf = (u, n) => { const y = (u.value?.yearly || []).find((x) => Number(x.year) === n); return y && Number.isFinite(Number(y.likely)) ? moneyText(u.value.currency, Number(y.likely)) : null; };
 
 // Each column: the cell for one use case, { value, font?, numFmt?, fill? }; `m` is the model (the App address and run), the link cells need it.
 const CELL = {
@@ -28,9 +30,9 @@ const CELL = {
   inspire_score: (u) => { const b = bandOf(u.score); return { value: Number.isFinite(u.score) ? u.score : null, numFmt: '0.0', fill: b?.[2], font: b ? { bold: true, color: { argb: `FF${b[3]}` } } : undefined }; },
   quality: (u) => ({ value: u.quality || bandOf(u.score)?.[1] || '' }),
   priority: (u) => ({ value: Number.isFinite(u.priorityScore) ? PRIORITY_BANDS.find(([min]) => u.priorityScore >= min)[1] : '' }),
-  value: (u) => ({ value: u.value ? u.value.amount : null, numFmt: MONEY, font: { color: { argb: `FF${tone('value')}` } } }),
+  value: (u) => ({ value: u.value ? u.value.text : null, font: { color: { argb: `FF${tone('value')}` } } }),
   value_status: (u) => ({ value: u.value ? u.value.status : 'not calculated yet' }),
-  y1: (u) => ({ value: yearOf(u, 1), numFmt: MONEY }), y2: (u) => ({ value: yearOf(u, 2), numFmt: MONEY }), y3: (u) => ({ value: yearOf(u, 3), numFmt: MONEY }),
+  y1: (u) => ({ value: yearOf(u, 1) }), y2: (u) => ({ value: yearOf(u, 2) }), y3: (u) => ({ value: yearOf(u, 3) }),
   type: (u) => ({ value: u.type }), technique: (u) => ({ value: u.technique }), sponsor: (u) => ({ value: u.sponsor }), beneficiary: (u) => ({ value: u.beneficiary }),
   tables_count: (u) => ({ value: (u.tables || []).length }),
   tables: (u) => ({ value: (u.tables || []).join(', ') }),
@@ -81,17 +83,19 @@ function sheet(wb, name, header, rows, { widths = [], headFill, frozen = false, 
 
 // REQ-525: only the header fill follows the theme (dark: its page colour); the cells stay on the white sheet.
 // rawUseCases: the saved use cases in the model's order, the source of the strategy paths. model.nova ({ bytes }): the mark for the Summary (drawn in the browser when absent).
-export async function buildXlsx(model, columnIds, theme = null, rawUseCases = null, levelNames = [], extra = []) {
+export async function buildXlsx(model, columnIds, theme = null, rawUseCases = null, levelNames = [], extra = [], format = 'xlsx') {
   const cols = (columnIds || []).filter((id) => CELL[id]);
-  const withLevels = (columnIds || []).includes('strategy_levels'); // one pick: a column per strategy level
-  const label = (id) => EXCEL_COLUMNS.find((c) => c.id === id)?.label || id;
-  const strategy = withLevels && (rawUseCases || []).length === model.useCases.length ? rawUseCases.map(goalsByLevel) : [];
+    const label = (id) => EXCEL_COLUMNS.find((c) => c.id === id)?.label || id;
+  const aligned = (rawUseCases || []).length === model.useCases.length; // a column per strategy level and per row filter, always
+  const strategy = aligned && (rawUseCases || []).length === model.useCases.length ? rawUseCases.map(goalsByLevel) : [];
   const depth = Math.max(0, ...strategy.map((l) => l.length));
+  const filterOf = (i) => (aligned && Array.isArray(rawUseCases[i]?.data_filters) ? rawUseCases[i].data_filters : []);
+  const filterCols = [...new Set(model.useCases.flatMap((_, i) => filterOf(i).map((f) => String(f.column))))];
   const headFill = (theme?.headFill || '#1B3139').replace('#', '');
   const { default: ExcelJS } = await import('exceljs'); // lazy: the main bundle does not carry the writer
   const wb = new ExcelJS.Workbook();
   const us = model.useCases;
-  const money = (n) => ({ value: n, numFmt: MONEY });
+  const money = (n) => ({ value: moneyText(model.total?.currency, n) });
 
   // Summary: the mark, the name, the run, the totals and the top 10 by score.
   const top = [...us].filter((u) => Number.isFinite(u.score)).sort((a, b) => b.score - a.score).slice(0, 10);
@@ -118,10 +122,12 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
   top.forEach((u, i) => ['id', 'name', 'domain', 'inspire_score', 'value'].forEach((id, k) => put(sum.getCell(13 + i, k + 1), CELL[id](u, model))));
 
   // Use cases: every ticked column, then the strategy levels, then the extra columns.
-  const head = [...cols.map(label), ...Array.from({ length: depth }, (_, d) => levelNames[d] || `Strategy level ${d + 1}`), ...extra.map((x) => x.key)];
-  const rows = us.map((u, i) => [...cols.map((id) => CELL[id](u, model)), ...Array.from({ length: depth }, (_, d) => ({ value: (strategy[i][d] || []).join('; ') })), ...extra.map((x) => ({ value: x.cells[i] }))]);
-  const widths = [...cols.map((id) => WIDTH[id] || 16), ...Array.from({ length: depth }, () => 30), ...extra.map(() => 24)];
+  const head = [...cols.map(label), ...Array.from({ length: depth }, (_, d) => levelNames[d] || `Strategy level ${d + 1}`), ...filterCols.map((c) => `Filter: ${c}`), ...extra.map((x) => x.key)];
+  const rows = us.map((u, i) => [...cols.map((id) => CELL[id](u, model)), ...Array.from({ length: depth }, (_, d) => ({ value: (strategy[i][d] || []).join('; ') })), ...filterCols.map((c) => ({ value: filterOf(i).filter((f) => String(f.column) === c).map((f) => f.text).join('; ') })), ...extra.map((x) => ({ value: x.cells[i] }))]);
+  const widths = [...cols.map((id) => WIDTH[id] || 16), ...Array.from({ length: depth + filterCols.length }, () => 30), ...extra.map(() => 24)];
   sheet(wb, 'Use cases', head, rows, { widths, headFill, frozen: true, tones: cols.map((id) => TONE[id]) });
+
+  if (format === 'csv') return new Blob([await wb.csv.writeBuffer({ sheetName: 'Use cases' })], { type: 'text/csv' }); // the Use cases sheet as CSV: the same rows
 
   // By domain: one row per domain; its top use case is linked.
   const groups = new Map();
@@ -147,7 +153,7 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
 }
 
 // REQ-656: the one-click workbook holds the 19 default columns (no raw-key dump).
-export function buildUseCasesXlsx(useCases, values, businessName, theme = null) {
+export function buildUseCasesXlsx(useCases, values, businessName, theme = null, format = 'xlsx') {
   const model = buildDocModel({ businessName, useCases, values, options: { languages: ['English'] } });
-  return buildXlsx(model, DEFAULT_EXCEL_COLUMNS, theme, useCases);
+  return buildXlsx(model, DEFAULT_EXCEL_COLUMNS, theme, useCases, [], [], format);
 }

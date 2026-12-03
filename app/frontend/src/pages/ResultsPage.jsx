@@ -2040,6 +2040,14 @@ export default function ResultsPage({
                   }} className="inline-flex items-center gap-1 px-2 py-1.5 text-caption font-medium border border-border rounded-lg bg-bg text-text-secondary hover:border-border-strong transition-smooth">
                     <Download size={14} aria-hidden />Download Excel
                   </button>
+                  <button type="button" onClick={async () => {
+                    const { buildUseCasesXlsx } = await import('../lib/docgen/xlsxDoc.js');
+                    const url = URL.createObjectURL(await buildUseCasesXlsx(filteredUseCases, docValuesOf({ totals: valueTotals }), '', null, 'csv'));
+                    Object.assign(document.createElement('a'), { href: url, download: 'inspire_use_cases.csv' }).click();
+                    URL.revokeObjectURL(url);
+                  }} className="inline-flex items-center gap-1 px-2 py-1.5 text-caption font-medium border border-border rounded-lg bg-bg text-text-secondary hover:border-border-strong transition-smooth">
+                    <Download size={14} aria-hidden />Download CSV
+                  </button>
                   </div>
                   )}
 

@@ -56,3 +56,24 @@ test('REQ-611 A: the portfolio figure is called Discovery effort saved', () => {
   assert.equal(m.value.consultant?.title, 'Discovery effort saved');
   assert.doesNotMatch(m.value.consultant.line, /consultant/i);
 });
+
+// RC11K3-K12-01 (T-DOC-06): the catalog Excel has a column per strategy level and per row filter by default, a sane value cell, and a CSV with the same rows.
+test('RC11K3-K12-01: strategy-level and row-filter columns by default, value through the shared formatter, CSV of the same rows', async () => {
+  const ucs = [
+    { No: 'AI1-UC1', Name: 'First', 'Business Domain': 'Ops', strategy_path: 'Grow > Retail; Cut cost > Ops', data_filters: [{ column: 'region', text: 'north' }] },
+    { No: 'AI1-UC2', Name: 'Second', 'Business Domain': 'Sales', strategy_path: 'Grow > Online', data_filters: [{ column: 'channel', text: 'web' }] },
+  ];
+  const values = { 'AI1-UC1': { amount: 1.3e21, currency: 'USD', status: 'estimated' }, 'AI1-UC2': { amount: 2500000, currency: 'USD', status: 'estimated' } };
+  const blob = await buildUseCasesXlsx(ucs, values, '');
+  const b = await book(blob);
+  const h = await b.header('Use cases');
+  for (const k of ['Strategy level 1', 'Strategy level 2', 'Filter: region', 'Filter: channel']) assert.ok(h.includes(k), `${k} column in ${h.join(' | ')}`);
+  assert.ok(b.shared.includes('north') && b.shared.includes('Grow; Cut cost'), 'filter and level cells hold their text');
+  const zip = await JSZip.loadAsync(new Uint8Array(await blob.arrayBuffer()));
+  assert.doesNotMatch(await zip.file('xl/worksheets/sheet2.xml').async('string'), /1\.3e\+?21|1300000000000000000000/i, 'the value cell is not a raw 1.3e21');
+  const csv = await (await buildUseCasesXlsx(ucs, values, '', null, 'csv')).text();
+  const lines = csv.trim().split(/\r?\n/);
+  assert.equal(lines.length, 3, 'header plus one row per use case');
+  assert.ok(lines[0].startsWith('ID,Use case') && lines[0].includes('Filter: region'), 'same header as the sheet');
+  assert.ok(lines[1].includes('First') && lines[2].includes('Second'), 'same rows in the same order');
+});

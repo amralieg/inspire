@@ -218,8 +218,8 @@ function guide(d, m) {
   d.grid([0.6, CT, 12.13, CB - CT], 4, 2, 0.2, (i, x, y, w, h) => {
     d.rect(s, x, y, w, h, C.sand, { radius: 0.14 });
     d.badge(s, x + 0.3, y + 0.3, 0.9, ACCENTS()[i], ICONS[i + 4]);
-    d.text(s, x + 1.4, y + 0.3, w - 1.6, 0.9, W_(cards[i][0], 4), { size: 20, color: C.ink, bold: true, anchor: 'middle' });
-    d.text(s, x + 0.3, y + 1.4, w - 0.6, h - 1.6, W_(cards[i][1], 7), { size: 18 });
+    d.text(s, x + 1.4, y + 0.3, w - 1.6, 0.9, W_(cards[i][0], 8), { size: 20, color: C.ink, bold: true, anchor: 'middle' });
+    d.text(s, x + 0.3, y + 1.4, w - 0.6, h - 1.6, W_(cards[i][1], 14), { size: 18 });
   });
 }
 
@@ -272,7 +272,7 @@ function domainSlide(d, m, dom) {
   d.text(s, 0.85, 0.55, 1.8, 1.4, number, { size: S.numeral, color: C.mint2, bold: true, anchor: 'middle' });
   d.text(s, 2.7, 0.55, 4.0, 1.4, W_(dom.name, 5), { size: S.title, color: C.white, bold: true, anchor: 'middle' });
   const stats = dom.stats.slice(0, 3);
-  d.grid([6.9, 0.65, 5.63, 1.1], stats.length, 3, 0.15, (i, x, y, w, h) => d.tile(s, x, y, w, h, stats[i][0], W_(stats[i][1], 3), { fill: C.page }));
+  d.grid([6.9, 0.65, 5.63, 1.1], stats.length, 3, 0.15, (i, x, y, w, h) => d.tile(s, x, y, w, h, stats[i][0], W_(stats[i][1], 5), { fill: C.page }));
   d.rect(s, 0.6, 2.3, 12.13, 1.3, C.sand, { radius: 0.14 });
   d.badge(s, 0.85, 2.3 + 0.25, 0.85, C.teal, 'gear6');
   d.text(s, 1.95, 2.35, 10.6, 1.25, W_(dom.overview, 18), { size: 18, anchor: 'middle' });
@@ -376,7 +376,7 @@ function valueSlide(d, m) {
   const s = d.new('value', T('value_title'));
   d.header(s, T('value_title'));
   const tiles = [[v.total.text, T('value_total'), `value-total:${v.total.amount}`], [`${v.nWith}/${m.total}`, T('value_with')]];
-  d.grid([0.6, CT, 12.13, 1.3], 2, 2, 0.2, (i, x, y, w, h) => d.tile(s, x, y, w, h, tiles[i][0], W_(tiles[i][1], 3), { valueSize: 32, name: tiles[i][2], ...(i === 0 ? { color: METRIC_HEX.value } : {}) }));
+  d.grid([0.6, CT, 12.13, 1.3], 2, 2, 0.2, (i, x, y, w, h) => d.tile(s, x, y, w, h, tiles[i][0], W_(tiles[i][1], 5), { valueSize: 32, name: tiles[i][2], ...(i === 0 ? { color: METRIC_HEX.value } : {}) }));
   const y0 = CT + 1.5; const h = CB - y0 - (v.consultant ? 0.6 : 0);
   if (v.consultant) d.text(s, 0.6, CB - 0.55, 12.13, 0.55, `${v.consultant.title}: ${v.consultant.hours} hours, ${v.consultant.text}. ${v.consultant.rate}`, { size: 12, color: METRIC_HEX.saved, anchor: 'middle' });
   d.rect(s, 0.6, y0, 5.965, h, C.page, { radius: 0.14, line: [C.line, 1] });
@@ -426,8 +426,8 @@ function glossary(d, m) {
   d.grid([0.6, CT, 12.13, CB - CT], terms.length, 2, 0.2, (i, x, y, w, h) => {
     d.rect(s, x, y, w, h, C.sand, { radius: 0.14 });
     d.badge(s, x + 0.25, y + 0.25, 0.6, ACCENTS()[i % ACCENTS().length], String(i + 1));
-    d.text(s, x + 1.0, y + 0.2, w - 1.2, 0.7, W_(terms[i][0], 2), { size: S.heading, color: C.teal, bold: true, anchor: 'middle' });
-    d.text(s, x + 0.25, y + 1.05, w - 0.5, h - 1.2, W_(terms[i][1], 4), { size: 16 });
+    d.text(s, x + 1.0, y + 0.2, w - 1.2, 0.7, W_(terms[i][0], 3), { size: S.heading, color: C.teal, bold: true, anchor: 'middle' });
+    d.text(s, x + 0.25, y + 1.05, w - 0.5, h - 1.2, W_(terms[i][1], 14), { size: 16 });
   });
 }
 
