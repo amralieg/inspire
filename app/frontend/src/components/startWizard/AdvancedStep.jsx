@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { ListChecks, SlidersHorizontal } from 'lucide-react';
 import { DATA_CHOOSE } from '../../lib/startWizard';
 import { plural } from '../../lib/plural';
-import { joinText } from './WizardJoins';
 
 const TABS = [['goals', 'Goals', ListChecks], ['settings', 'Settings', SlidersHorizontal]];
 
@@ -15,11 +14,10 @@ function cardsOf(draft) {
   const all = Array.isArray(draft.joins) ? draft.joins : [];
   const kept = all.filter((j) => !j.removed); // T-JOIN-03: kept = suggested kept + added; removed ones are only counted
   const gone = all.length - kept.length;
-  const names = kept.map((j) => joinText(j)).join('; ');
   return [
     ['Business', 'start', draft.businessName],
     ['Data', 'data', picks || cats ? `${plural(cats, 'catalog')}${picks ? `, ${picks.length} picked` : ''}` : 'The whole Unity Catalog'],
-    ['Classify and links', 'tree', `${plural(Array.isArray(draft.tables) ? draft.tables.length : 0, 'table')}, ${plural(kept.length, 'link')}${names ? `: ${names}` : ''}${gone ? ` (${gone} removed)` : ''}`],
+    ['Classify and links', 'tree', `${plural(Array.isArray(draft.tables) ? draft.tables.length : 0, 'table')}, ${plural(kept.length, 'link')}${gone ? ` (${gone} removed)` : ''}`],
     ['Domains', 'domains', plural(Array.isArray(draft.domains) ? draft.domains.length : 0, 'domain')],
   ];
 }
