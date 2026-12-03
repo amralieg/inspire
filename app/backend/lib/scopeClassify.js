@@ -17,6 +17,7 @@ const UNSURE = 'unsure, kept';
 const PENDING = 'Not classified yet (time budget), kept';
 const DEFAULT_BUDGET_MS = 45000; // one HTTP request: the Databricks Apps proxy cuts it at about 60 s
 const READ_SHARE = 0.4; // the information_schema reads may use this share of the budget; the model calls keep the rest
+const FOLLOW_READ_SHARE = 0.8;
 const BATCH = 300;
 const AT_ONCE = 4;
 const MODEL_TOKENS = 4000;
@@ -84,7 +85,9 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], budgetMs =
   const startedAt = deps.now();
   const budget = Number(budgetMs) > 0 ? Number(budgetMs) : DEFAULT_BUDGET_MS;
   const over = () => deps.now() - startedAt >= budget;
-  const readOver = () => deps.now() - startedAt >= budget * READ_SHARE;
+  // a follow-up (picks) reads only the picked catalogs, so its reads may use more of the budget
+  const readShare = (picks || []).length ? FOLLOW_READ_SHARE : READ_SHARE;
+  const readOver = () => deps.now() - startedAt >= budget * readShare;
   const left = (share = 1) => budget * share - (deps.now() - startedAt);
   let skipped = { schemas: 0, tables: 0, reads: 0 };
   const count = { done: 0, total: 0 };
@@ -106,8 +109,10 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], budgetMs =
   const wanted = new Set((only || []).map(text).filter(Boolean));
   // picks (Let me choose): fqns of catalogs, schemas or tables; the tree holds a pick, what is under it, and the parents of a pick.
   const pickList = (picks || []).map(text).filter(Boolean);
-  const under = (fqn) => !pickList.length || pickList.some((p) => fqn === p || fqn.startsWith(`${p}.`));
-  const parentOfPick = (fqn) => pickList.some((p) => p.startsWith(`${fqn}.`));
+  const pickSet = new Set(pickList);
+  const parents = new Set(pickList.flatMap((p) => p.split('.').map((_, i, a) => a.slice(0, i).join('.')).filter(Boolean)));
+  const under = (fqn) => !pickList.length || pickSet.has(fqn) || fqn.split('.').some((_, i, a) => i && i < a.length && pickSet.has(a.slice(0, i).join('.')));
+  const parentOfPick = (fqn) => parents.has(fqn);
   const cats = listed.map((r) => ({ name: text(r.catalog_name), comment: sameLine(r.comment) })).filter((c) => counted.has(c.name) && (!wanted.size || wanted.has(c.name)));
 
   // names and comments of schemas and tables, per catalog (information_schema only)
@@ -117,21 +122,24 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], budgetMs =
     const schemas = [];
     const tables = {};
     let read = false;
+    let late = false;
+    // a follow-up reads only the catalogs under or above a pick
+    if (pickList.length && !under(c.name) && !parentOfPick(c.name)) { data[c.name] = { schemas, tables, read, late }; return step(0, 1); }
     try {
-      // the budget also bounds these reads: past it, no new read starts and the catalog stays in the tree unread
-      if (readOver()) { skipped.reads += 1; throw new Error('budget'); }
-      for (const r of await within(deps.query(`SELECT catalog_name, schema_name, comment FROM ${bt(c.name)}.information_schema.schemata WHERE schema_name <> 'information_schema'`), left(READ_SHARE))) {
+      // the budget also bounds these reads: past it, no new read starts and the catalog stays in the tree, pending (a follow-up reads it)
+      if (readOver()) throw new Error('budget');
+      for (const r of await within(deps.query(`SELECT catalog_name, schema_name, comment FROM ${bt(c.name)}.information_schema.schemata WHERE schema_name <> 'information_schema'`), left(readShare))) {
         const name = text(r.schema_name);
         if (under(`${c.name}.${name}`) || parentOfPick(`${c.name}.${name}`)) schemas.push({ name, comment: sameLine(r.comment) });
       }
-      if (readOver()) { skipped.reads += 1; throw new Error('budget'); }
-      for (const r of await within(deps.query(`SELECT table_catalog, table_schema, table_name, table_type, comment FROM ${bt(c.name)}.information_schema.tables WHERE table_schema <> 'information_schema'`), left(READ_SHARE))) {
+      if (readOver()) throw new Error('budget');
+      for (const r of await within(deps.query(`SELECT table_catalog, table_schema, table_name, table_type, comment FROM ${bt(c.name)}.information_schema.tables WHERE table_schema <> 'information_schema'`), left(readShare))) {
         if (under(`${c.name}.${text(r.table_schema)}.${text(r.table_name)}`)) (tables[text(r.table_schema)] ||= []).push({ name: text(r.table_name), comment: sameLine(r.comment) });
       }
       read = true;
-    } catch (err) { /* a catalog the App cannot read stays in the tree with what was read */ }
+    } catch (err) { late = err.message === 'budget'; if (late) skipped.reads += 1; /* a catalog the App cannot read stays in the tree with what was read */ }
     for (const name of Object.keys(tables)) if (!schemas.some((s) => s.name === name)) schemas.push({ name, comment: '' });
-    data[c.name] = { schemas: schemas.filter((s) => s.name && !isInspireOwnSchema(s.name)), tables, read };
+    data[c.name] = { schemas: schemas.filter((s) => s.name && !isInspireOwnSchema(s.name)), tables, read, late };
     step(0, 1);
   });
 
@@ -141,7 +149,8 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], budgetMs =
   const catVerdicts = l1.reply != null ? parseCatalogs(l1.reply, cats) : {};
   const nodes = cats.map((c) => {
     const d = data[c.name];
-    const verdict = l1.late ? { in: true, reason: PENDING, pending: true, env: null, kind: null } : catalogVerdict(catVerdicts[c.name], wanted.has(c.name));
+    let verdict = l1.late ? { in: true, reason: PENDING, pending: true, env: null, kind: null } : catalogVerdict(catVerdicts[c.name], wanted.has(c.name));
+    if (d.late && verdict.in && !verdict.pending) verdict = { ...verdict, reason: PENDING, pending: true };
     const schemas = d.schemas.map((s) => ({
       level: 'schema', name: s.name, fqn: `${c.name}.${s.name}`, in: false, reason: '', tables: (d.tables[s.name] || []).length, comment: s.comment,
       children: (d.tables[s.name] || []).map((t) => ({ level: 'table', name: t.name, fqn: `${c.name}.${s.name}.${t.name}`, in: false, reason: '', tables: 1, comment: t.comment })),
@@ -172,7 +181,8 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], budgetMs =
 
   // L3: tables of the schemas kept are packed across schemas into batches of BATCH (one call per 300 tables, not one per schema)
   const live = [];
-  kept.forEach((cat) => cat.children.filter((s) => s.in).forEach((s) => {
+  // the biggest schemas first: a budget that ends early leaves the small ones for the follow-up
+  kept.forEach((cat) => cat.children.filter((s) => s.in).sort((a, b) => b.tables - a.tables).forEach((s) => {
     if (s.pending) { s.children.forEach((t) => Object.assign(t, { in: true, reason: PENDING, pending: true })); skipped.tables += s.children.length; } else live.push(...s.children);
   }));
   step(Math.ceil(live.length / BATCH));
