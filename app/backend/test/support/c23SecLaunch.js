@@ -1,6 +1,6 @@
 // c23 security batch: a fake workspace plus the real server process for the Discover launch gate (SEC-02, SEC-03, SEC-06).
 // Options of launch(): tables (what the App lists under the picked schema), personProbe ('ok' | 'denied' | 'warehouse'), deniedTables (names the
-// person cannot read), browseTables (names the person may list), policied (tables with a row filter), headers, scope.
+// person cannot read), appDeniedTables (names the App cannot read), noAppToken (the App's token cannot be got), appProbe ('warehouse': the App's probe fails for a reason that is not a denial), browseTables (names the person may list), policied (tables with a row filter), headers, scope.
 const { fakeWorkspace, startInspire } = require('./serverProcess');
 
 const SP_TOKEN = 'sp-token';
@@ -22,7 +22,7 @@ function workspaceFor(opts, live) {
   return (call) => {
     const url = new URL(`http://x${call.path}`);
     const sql = String((call.body && call.body.statement) || '');
-    if (call.path === '/oidc/v1/token') return [200, { access_token: SP_TOKEN, expires_in: 3600 }];
+    if (call.path === '/oidc/v1/token') return opts.noAppToken ? [401, { error: 'invalid_client' }] : [200, { access_token: SP_TOKEN, expires_in: 3600 }];
     if (url.pathname.startsWith('/api/2.0/preview/scim/v2/Me')) {
       return [200, call.token === SP_TOKEN ? { userName: 'sp-app-id', applicationId: 'sp-app-id', displayName: 'inspire-app' } : { userName: PERSON_EMAIL }];
     }
@@ -43,7 +43,11 @@ function workspaceFor(opts, live) {
     }
     if (url.pathname === '/api/2.0/sql/statements') {
       if (/LIMIT 0/.test(sql)) {
-        if (call.token === SP_TOKEN) return rows([]);
+        if (call.token === SP_TOKEN) {
+          if (opts.appProbe === 'warehouse') return [400, { status: { state: 'FAILED', error: { message: 'PERMISSION_DENIED: User does not have CAN_USE on warehouse wh.' } } }];
+          const appHit = (opts.appDeniedTables || []).find((t) => plain(sql).includes(t));
+          return appHit ? DENIED(appHit) : rows([]);
+        }
         if (opts.personProbe === 'warehouse') return [400, { status: { state: 'FAILED', error: { message: 'PERMISSION_DENIED: User does not have CAN_USE on warehouse wh.' } } }];
         const hit = (opts.deniedTables || []).find((t) => plain(sql).includes(t));
         if (opts.personProbe === 'denied' && hit) return DENIED(hit);
