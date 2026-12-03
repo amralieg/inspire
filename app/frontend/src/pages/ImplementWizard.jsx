@@ -60,8 +60,6 @@ import {
   revertLostSwaps,
   revertedSwapsText,
   removalBlocker,
-  filterValues,
-  setFilterValues,
   readinessScope,
   readinessText,
   countedFor,
@@ -81,7 +79,6 @@ import {
   editedNotebook,
   tableOfRef as refTable,
   columnOfRef as refColumn,
-  VALUE_LIMIT,
   withDecisionOwner,
   cronInWords,
   cronProblem,
@@ -545,7 +542,6 @@ export default function ImplementWizard({
   const [changing, setChanging] = useState({});
   const [swaps, setSwaps] = useState({});
   const [swapsWhy, setSwapsWhy] = useState({});
-  const [values, setValues] = useState({});
   const [readiness, setReadiness] = useState(null);
   const [checkNotes, setCheckNotes] = useState({});
   const [principalQ, setPrincipalQ] = useState('');
@@ -1412,17 +1408,6 @@ export default function ImplementWizard({
     }
   };
 
-  const loadValues = async (table, column) => {
-    const key = `${table}.${column}`;
-    if (values[key]) return;
-    try {
-      const data = await apiFetch(`/api/inspire/implement/values?${q}&table=${encodeURIComponent(table)}&column=${encodeURIComponent(column)}&limit=${VALUE_LIMIT}`);
-      setValues((prev) => ({ ...prev, [key]: data.values || [] }));
-    } catch (e) {
-      setErrors([e.message]);
-    }
-  };
-
   useEffect(() => {
     if (stepId !== 'data' || !advanced.data) return undefined;
     let cancelled = false;
@@ -1697,7 +1682,7 @@ export default function ImplementWizard({
             </section>}
 
             {filtersFold}
-            {filtersShown && <SourceTableBlocks tables={sourceTables} spec={spec} columnsByTable={columnsByTable} values={values} setSpec={setSpec} loadValues={loadValues} />}
+            {filtersShown && <SourceTableBlocks tables={sourceTables} spec={spec} setSpec={setSpec} />}
 
             <Advanced open={advanced.data} onToggle={() => toggleAdvanced('data')} what="data settings" summary={dataSummary}>
               <RowSubjectCheck
@@ -3565,37 +3550,10 @@ function AppLookStep({ spec, look, lookError, onLookRetry, palette, title, stake
   );
 }
 
-function ValuePicker({ label, values, selected, onLoad, onChange }) {
-  const shown = values ? [...new Set([...selected, ...values])] : selected;
-  const toggle = (value) => onChange(selected.includes(value) ? selected.filter((v) => v !== value) : [...selected, value]);
-  return (
-    <div className="border border-border rounded-lg p-3 space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-text-secondary">{label}</span>
-        {!values && <button type="button" className="text-xs text-db-red-fg" onClick={onLoad}>Load values</button>}
-      </div>
-      {values && values.length === 0 && <p className="text-xs text-text-tertiary">No values found in this column.</p>}
-      <div className="flex flex-wrap gap-x-3 gap-y-1 max-h-40 overflow-y-auto">
-        {shown.map((value) => (
-          <label key={value} className="flex items-center gap-1 text-xs">
-            <input type="checkbox" checked={selected.includes(value)} onChange={() => toggle(value)} />
-            {value}
-          </label>
-        ))}
-      </div>
-      {values && values.length >= VALUE_LIMIT && <p className="text-xs text-text-tertiary">Showing the first {VALUE_LIMIT} values.</p>}
-    </div>
-  );
-}
-
-function SourceTableBlocks({ tables, spec, columnsByTable, values, setSpec, loadValues }) {
-  const [picked, setPicked] = useState({});
+function SourceTableBlocks({ tables, spec, setSpec }) {
   return (
     <section className="space-y-3" aria-label="Table filters">
       {tables.map((table) => {
-        const columns = columnsByTable[table] || [];
-        const first = (spec.data.filters || []).find((f) => f.table === table);
-        const column = Object.prototype.hasOwnProperty.call(picked, table) ? picked[table] : (first?.column || '');
         const reads = columnsReadOf(spec, table);
         return (
           <div key={table} data-source-table={table} className="border border-border rounded-lg p-3 space-y-3">
@@ -3603,23 +3561,6 @@ function SourceTableBlocks({ tables, spec, columnsByTable, values, setSpec, load
             <p data-table-columns="" className="text-xs text-text-secondary">
               Columns Inspire reads: {reads.length ? reads.join(', ') : 'Inspire\'s choice, from the use case\'s Databricks AI instruction'}
             </p>
-            <Field label="Filter rows by column">
-              <select aria-label={`Filter rows of ${table} by column`} className={inputCls} value={column}
-                onChange={(e) => setPicked((prev) => ({ ...prev, [table]: e.target.value }))}>
-                <option value="">Pick a column</option>
-                {columns.map((c) => <option key={c.column_name} value={c.column_name}>{c.column_name}</option>)}
-              </select>
-            </Field>
-            {column && (
-              <>
-                <ValuePicker label="Keep only these values" values={values[`${table}.${column}`]}
-                  selected={filterValues(spec, table, column, 'in')} onLoad={() => loadValues(table, column)}
-                  onChange={(list) => setSpec((prev) => setFilterValues(prev, table, column, 'in', list))} />
-                <ValuePicker label="Leave out these values" values={values[`${table}.${column}`]}
-                  selected={filterValues(spec, table, column, 'not in')} onLoad={() => loadValues(table, column)}
-                  onChange={(list) => setSpec((prev) => setFilterValues(prev, table, column, 'not in', list))} />
-              </>
-            )}
           </div>
         );
       })}
