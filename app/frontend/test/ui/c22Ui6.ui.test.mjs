@@ -45,14 +45,14 @@ test('results#5 / docs#2: Active and Archived both carry an icon', () => {
   assert.notEqual(b.ARCHIVE_VIEWS[0].icon, b.ARCHIVE_VIEWS[1].icon);
 });
 
-test('runs#28 / docs#1: value tiles are neutral; the empty tile is an outlined neutral button, never red', () => {
+test('runs#28 / docs#1: value tiles are red (REQ-631); the empty tile is an outlined neutral button, never red', () => {
   const none = html(b.ValueBox, { canCalculate: true, onCalculate() {} });
   assert.match(none, /data-value-box-state="none"/);
   assert.doesNotMatch(none, /db-red|primary-solid|bg-error/);
   for (const verb of ['AVOID RISK', 'REDUCE COST']) {
     const tile = html(b.ValueBox, { summary: { status: 'calculated', verb, currency: 'USD', amount: 1e6 }, inset: true });
     assert.match(tile, /data-value-box=""/);
-    assert.doesNotMatch(tile.match(/<div data-value-box[^>]*>/)[0], /db-red|primary-solid|bg-error/, `${verb} tile`);
+    assert.match(tile.match(/<div data-value-box[^>]*>/)[0], /db-red/, `${verb} tile`);
   }
 });
 

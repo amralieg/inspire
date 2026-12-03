@@ -79,7 +79,7 @@ const mountReviewed = (app) => {
 const paint = (loc) => loc.evaluate((e) => {
   const probe = (prop, v) => { const i = document.createElement('i'); i.style[prop] = v; document.body.appendChild(i); const c = getComputedStyle(i)[prop]; i.remove(); return c; };
   const amount = e.querySelector('[data-value-amount]');
-  return { bg: getComputedStyle(e).backgroundColor, primary: probe('color', 'var(--color-primary)'), surface: probe('color', 'var(--color-surface)'), info: probe('color', 'var(--color-info-bg)'),
+  return { bg: getComputedStyle(e).backgroundColor, primary: probe('color', 'var(--color-primary)'), surface: probe('color', 'var(--color-surface)'), info: probe('color', 'var(--color-info-bg)'), red: probe('color', 'var(--color-db-red-50)'),
     amount: amount ? getComputedStyle(amount).color : null };
 });
 const rects = (loc) => loc.evaluate((box) => {
@@ -94,7 +94,7 @@ const assertPillInside = (m, what) => {
   assert.ok(!hit(m.tag, m.amount), `${what}: the pill does not touch the amount`);
 };
 
-test('REQ-524: side panel, the value box is neutral with dark text, the score box is uncoloured, the pill sits inside', async () => {
+test('REQ-524: side panel, the value box is red with dark text, the score box is blue, the pill sits inside', async () => {
   const ui = await openUi('results', { ...REVIEW_STATE, results: REVIEW_RESULTS }, '', { mount: mountReviewed });
   const { page } = ui;
   try {
@@ -106,8 +106,8 @@ test('REQ-524: side panel, the value box is neutral with dark text, the score bo
     await page.waitForTimeout(700);
     const v = await paint(value);
     const s = await paint(reader.locator('[data-score-box]').first());
-    // sync value#9 ffec4efba (supersedes REQ-593 B1): the value box is the neutral surface and the amount is dark ink; red stays for the primary.
-    assert.equal(v.bg, v.surface, 'the value box is the surface colour');
+    // REQ-631 (supersedes value#9 ffec4efba): the value box is the red fill and the amount is dark ink.
+    assert.equal(v.bg, v.red, 'the value box is the red value fill');
     assert.ok(v.amount.match(/\d+/g).slice(0, 3).every((n) => Number(n) < 100), `the amount is dark ink: ${v.amount}`);
     assert.equal(s.bg, s.info, 'REQ-631 (supersedes REQ-516/524): the score box is the blue info fill, never red');
     assertPillInside(await rects(value), 'side panel');
@@ -130,7 +130,7 @@ test('REQ-524: the MVP value panel pill sits inside its box', async () => {
   } finally { await ui.close(); }
 });
 
-test('REQ-524 must-keep: the Review row value box is neutral and its score box uncoloured', async () => {
+test('REQ-524 must-keep: the Review row value box is red and its score box blue', async () => {
   const ui = await openUi('results', { ...REVIEW_STATE, results: REVIEW_RESULTS }, '', { mount: mountReviewed });
   const { page } = ui;
   try {
@@ -138,7 +138,7 @@ test('REQ-524 must-keep: the Review row value box is neutral and its score box u
     await row.locator('[data-value-yearly]').waitFor({ timeout: 15000 });
     const v = await paint(row.locator('[data-value-box]'));
     const s = await paint(row.locator('[data-score-box]'));
-    assert.equal(v.bg, v.surface, 'sync value#9 ffec4efba (supersedes REQ-593 B1): the value box is the neutral surface'); // sync value#9 ffec4efba
+    assert.equal(v.bg, v.red, 'REQ-631 (supersedes value#9 ffec4efba): the value box is the red value fill');
     assert.equal(s.bg, s.info, 'REQ-631: the score box is the blue info fill');
   } finally { await ui.close(); }
 });

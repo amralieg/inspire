@@ -142,14 +142,14 @@ test('implement#9: the Calculate value tile is outlined, not the filled red', as
   await page.close();
 });
 
-test('value#9 / value#10: a calculated value tile is neutral with the amount in ink', async () => {
+test('value#9 / value#10: a calculated value tile is red with the amount in ink', async () => {
   const ui = await openUi('results', REVIEW_STATE, '', { mount: mountValue });
   await ui.page.setViewportSize({ width: 1440, height: 900 });
   const box = ui.page.locator('[data-use-case-row][data-use-case-no="N01-U01"] [data-value-yearly]');
   await box.waitFor({ timeout: 15000 });
   const p = await box.evaluate((e) => { const a = e.querySelector('[data-value-amount]'); return { bg: getComputedStyle(e).backgroundColor, ink: getComputedStyle(a).color }; });
   const ch = (s) => (s.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
-  assert.ok(!(ch(p.bg)[0] > ch(p.bg)[1] + 60), `tile is not red: ${p.bg}`);
+  assert.ok(ch(p.bg)[0] > ch(p.bg)[1] + 60, `tile is red (REQ-631): ${p.bg}`);
   assert.ok(ch(p.ink).every((v) => v < 100), `amount is dark ink: ${p.ink}`);
   await ui.close();
 });
