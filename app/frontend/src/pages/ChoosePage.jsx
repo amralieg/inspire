@@ -440,7 +440,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
 
         {anyRunValue(allTotals) && <ValueDisclaimer />}
         {allTotals?.all && showValue && <AllRunsValuePanel reply={allTotals} total={sessions.length} />}
-        <OverallBand runs={finishedRuns} valueKnown={Boolean(allTotals)} all={allTotals?.all} />
+        <OverallBand runs={finishedRuns} valueKnown={Boolean(allTotals)} all={allTotals?.all} hideValue={Boolean(allTotals?.all && showValue)} />
         {inspireDatabase && warehouseId && (
           <PortfolioCards portfolio={portfolio} error={portfolioError} sessions={sessions} active={runFilter} onCard={openCard} />
         )}
