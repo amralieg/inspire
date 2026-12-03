@@ -46,6 +46,7 @@ function flagged(entry) {
 // One saved before that, or copied from another use case, shares a table-wide default: it is "not estimated" with the reason, never current.
 const NOT_ESTIMATED_REASON = 'This estimate was saved before Inspire planned each use case on its own data, so it is not counted: calculate it again.';
 const NO_DATA_REASON = 'This use case names no table Inspire can count, so it has no estimate.';
+const TOO_LARGE_REASON = 'The saved amount is too large to be a yearly value of one use case, so it is not counted: calculate it again.';
 const ownPlan = (saved, id) => {
   const plan = saved.answers && saved.answers.plan;
   return Boolean(plan && plan.basis === PLAN_BASIS && (!id || plan.use_case_id === undefined || sameUseCaseId(plan.use_case_id, id)));
@@ -74,6 +75,9 @@ function useCaseOf({ id = '', saved = null, estimate = null, measured = null, ha
       return { status: 'not_estimated', stale: true, reason: NOT_ESTIMATED_REASON, verb: '', amount: null, currency: '' };
     }
     const currency = String(yearly.currency ?? (saved.answers && saved.answers.currency) ?? yearly.total.unit ?? '');
+    // RC11KF-K23-01: a stored amount past the plan's hard cap (a unit slip, an unbounded estimate) is no value: never summed into $999T+.
+    const cur = currency.toUpperCase();
+    if (Number(amount) > MAX_YEARLY_USD * (VP.AVERAGE_PER_USD[cur] || 1)) return { status: 'not_estimated', stale: true, reason: TOO_LARGE_REASON, verb: '', amount: null, currency: '' };
     const verb = String(yearly.verb || (yearly.parts && yearly.parts[0] && yearly.parts[0].verb) || FALLBACK_VERB);
     const entry = { status: calculated ? 'calculated' : 'estimated', verb, amount: Number(amount), currency };
     const check = yearly.check && yearly.check.outside ? yearly.check : VP.checkOf({ currency, total: { unit: currency, amount: Number(amount) }, parts: yearly.parts || [] });

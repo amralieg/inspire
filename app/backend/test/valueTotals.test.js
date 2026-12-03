@@ -247,6 +247,17 @@ test('RC11K3-K10-02: a rule estimate or measured value is capped at the yearly m
   assert.deepEqual([fine.amount, fine.capped], [5e6, undefined]);
 });
 
+test('RC11KF-K23-01: a saved value above the yearly maximum is not calculated, with its reason, and never adds to the run total', () => {
+  const yearly = (amount) => ({ verb: 'REDUCE COST', calculated: true, currency: 'USD', total: { unit: 'USD', amount }, parts: [{ id: 'p', verb: 'REDUCE COST', amount }] });
+  const answers = { shape: 2, currency: 'USD', calculated: true, plan: { basis: 'use_case', use_case_id: 'U1' } };
+  const huge = VT.useCaseOf({ id: 'U1', saved: { answers, yearly: yearly(3e17) } });
+  assert.deepEqual([huge.status, huge.amount], ['not_estimated', null]);
+  assert.match(huge.reason, /too large/);
+  const ok = VT.useCaseOf({ id: 'U2', saved: { answers: { ...answers, plan: { basis: 'use_case', use_case_id: 'U2' } }, yearly: yearly(5e6) } });
+  assert.equal(ok.status, 'calculated');
+  assert.deepEqual(VT.runValueOf({ U1: huge, U2: ok }).totals.map((t) => t.amount), [5e6]);
+});
+
 test('RC11K5-K03b-06: runValueOf carries what the total leaves out, so the Review header can say it in words', () => {
   const cases = { a: { status: 'estimated', currency: 'USD', verb: 'Save', amount: 50, check: { outside: 'low' } }, b: { status: 'estimated', currency: 'USD', verb: 'Save', amount: 5e6 } };
   const v = VT.runValueOf(cases);
