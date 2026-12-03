@@ -21,7 +21,7 @@ test('RC7W-W1a-09: the tables the refusal names are left out and the rest are ke
 test('RC7W-W1a-09: tables the refusal only counts (hidden names) are still found and left out', async () => {
   const cannot = ['c.s.t0', 'c.s.t5', 'c.s.t11'];
   const got = await splitReadable(ALL, fakeCheck(cannot, { show: 0 }));
-  assert.deepEqual(got.left.sort(), cannot);
+  assert.deepEqual(got.left.sort(), [...cannot].sort());
   assert.equal(got.kept.length, 9);
 });
 
