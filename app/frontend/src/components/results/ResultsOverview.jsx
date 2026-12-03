@@ -94,7 +94,7 @@ function OverviewDocuments({
       <ul className="mb-6 grid gap-2">
         {formats.map((format) => (
           <OverallDoc key={format.id} format={format} newDocs={newDocs} assetFocus={assetFocus} focusRef={focusRef} viewFile={viewFile} openFileInTab={openFileInTab} downloadFile={downloadFile}
-            onGenerate={allUseCases.length > 0 ? onGenerateAll : undefined} pending={docsPending} />
+            onGenerate={allUseCases.length > 0 && format.id !== 'other' ? onGenerateAll : undefined} pending={docsPending} />
         ))}
       </ul>
       {!artifactsLoading && artifactsRootFiles && artifactsRootFiles.length > 0 && !hasStrategyDocument(files) && (
