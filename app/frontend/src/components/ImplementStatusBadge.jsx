@@ -11,7 +11,7 @@ export default function ImplementStatusBadge({ state, className = '' }) {
   const badge = (
     <span
       data-implement-status={state.group || ''}
-      className={`inline-flex items-center text-caption font-semibold uppercase tracking-[0.14em] px-2 py-1 rounded-md border leading-none ${TONE[state.tone] || TONE.idle} ${className}`}
+      className={`inline-flex items-center text-caption font-semibold uppercase tracking-wide px-2 py-1 rounded-md border leading-tight ${TONE[state.tone] || TONE.idle} ${className}`}
     >
       {state.tone === 'busy' && <span className="me-1.5 w-1.5 h-1.5 rounded-full bg-db-red-fg motion-safe:animate-pulse" aria-hidden />}
       {state.queued ? 'MVP queued' : state.label}

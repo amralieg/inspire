@@ -36,3 +36,16 @@ test('REQ-273 must-keep: a published, working MVP keeps its card with no Change 
     await ui.close();
   }
 });
+
+test('RC11K5-K24b-03: a failed MVP shows one Try again and one Change choices path (the header one), never both a header and a card button', async () => {
+  const failed = built({ spec_version: 2, status: 'failed', status_message: 'The build ran into an error' });
+  const ui = await openUi('implement', { ...STUDIO_STATE, history: [failed, built()] });
+  const { page } = ui;
+  try {
+    await page.getByRole('button', { name: CHANGE, exact: true }).waitFor();
+    assert.equal(await page.getByRole('button', { name: /^Change choices/ }).count(), 1, 'one change-choices path');
+    assert.ok(await page.getByRole('button', { name: 'Try again', exact: true }).count() <= 1, 'at most one Try again');
+  } finally {
+    await ui.close();
+  }
+});

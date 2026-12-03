@@ -168,7 +168,7 @@ function SummaryBanner({ summary, loading = false }) {
           </div>
         </div>
         <div className="flex items-center gap-4">
-          <Counter value={summary.mvps} label="MVPs" />
+          <Counter value={summary.built} label="MVPs" />
           <CounterDivider />
           <Counter value={building.length} label="Building" tone="red" />
           <CounterDivider />
@@ -1485,7 +1485,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
               <Sparkles size={14} /> {VIBE_FEATURES_LABEL}
             </Button>
           )}
-          {onEdit && (
+          {onEdit && !unpublished && (
             <Button type="button" size="sm" variant={buildAgain ? 'secondary' : 'primary'} onClick={openSettings}>
               <Settings2 size={14} /> Change choices
             </Button>

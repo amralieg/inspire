@@ -414,6 +414,7 @@ export function buildSummary(items) {
   const appOf = (item) => deliveredOutputs(item.latest).includes('app');
   return {
     mvps: mvps.length,
+    built: mvps.length - inGroup('in_progress').length - inGroup('failed').length,
     building: inGroup('in_progress'),
     ready: inGroup('ready').length,
     held: held.length,
