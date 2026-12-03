@@ -42,6 +42,7 @@ function UseCaseRow({
   onGenerateDocs, docsMade = false, pendingKinds = [], assetLinks = [], yearly = null, valueReview = null, valueSummary = null, canCalculate = false, calculating = false, valueWhy = '', onCalculate, onEdit, onOpen, open = false, rowAttrs = {}, isArchived = false, onToggleArchive, sharedCards = [], sessionId = '', onOpenCard,
 }) {
   if (typeof window !== 'undefined') window.__rr = (window.__rr || 0) + 1;
+  useEffect(() => { window.__rm = (window.__rm || 0) + 1; }, []);
   const { title: titleProp, subtitle } = cardTitlesOfUseCase(uc, index);
   // The saved name shows at once; a refreshed use case takes over when its own name changes.
   const [saved, setSaved] = useState(null);

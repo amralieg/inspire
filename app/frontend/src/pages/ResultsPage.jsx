@@ -673,7 +673,8 @@ export default function ResultsPage({
   };
 
   // ── Extract use cases (defensive — guard against non-array shapes) ──
-  const builtUseCases = useMemo(() => buildUseCaseList(results, usecases), [results, usecases]);
+  const builtUseCases = useMemo(() => { window.__bu = (window.__bu || 0) + 1; window.__bs = (window.__bs || []).concat([[Math.round(performance.now()), results ? 1 : 0, usecases ? usecases.length : -1]]); return buildUseCaseList(results, usecases); }, [results, usecases]);
+  useEffect(() => { window.__pm = (window.__pm || 0) + 1; }, []);
   const [calcFor, setCalcFor] = useState(null);
   const calcBack = useRef(null);
   const openCalc = (uc) => { if (showcase) { refuseInDemo(); return; } calcBack.current = rememberCard(trackingIdOf(uc)); setCalcFor(uc); };
