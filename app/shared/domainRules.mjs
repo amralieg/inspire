@@ -69,9 +69,3 @@ export function validateName(rawName, kind = 'domain', userNamed = false) {
 export const refusal = (verdict, kind) => (verdict.valid ? '' : problemText(verdict.problems[0], kind));
 export const domainCountProblem = (n) => (n < RULES.domain_count.min ? `At least ${RULES.domain_count.min} domains are needed.`
   : n > RULES.domain_count.max ? `At most ${RULES.domain_count.max} domains are allowed.` : '');
-
-// RC7W-W1b-06: a name the person typed is theirs. Word count and plural are advice (userNamed keeps them); only a real defect (empty, characters, case, spacing) is refused.
-export function acceptTyped(value, kind = 'domain') {
-  const v = validateName(value, kind, true);
-  return v.valid ? { ok: true, name: value.trim() } : { ok: false, problem: problemText(v.problems[0], kind), repaired: v.repaired };
-}

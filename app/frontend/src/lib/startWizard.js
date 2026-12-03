@@ -102,9 +102,6 @@ export function stepsOf(path) {
   return path === PATH_MATCH ? [STEP.start, STEP.usecases, ...rest] : [STEP.start, ...rest];
 }
 
-// RC7W-W1a-08: the pills are the six REQ-606 steps; the Filters step (Links, then Filters) shows under Links.
-export const pillsOf = (steps) => steps.filter((s) => s.id !== STEP.filters.id);
-export const pillActiveId = (id) => (id === STEP.filters.id ? STEP.links.id : id);
 // RC7W-W1a-02: "Choose catalogs" starts with none ticked (null means the whole Unity Catalog, which ticks all).
 export const scopePicksOnChoose = (included) => (Array.isArray(included) ? included : []);
 // RC7W-W1a-04: advisory, Next stays on.

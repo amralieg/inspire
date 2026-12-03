@@ -14,7 +14,7 @@ import MatchUseCasesStep from './MatchUseCasesStep';
 import { newSessionId } from '../../lib/runState';
 import { parseApiErrorMessage } from '../../lib/ucPermissionErrors';
 import {
-  COMING_TEXT, launchRunsOf, planStartable, DATA_CHOOSE, DATA_FIND, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn, pillActiveId, pillsOf,
+  COMING_TEXT, launchRunsOf, planStartable, DATA_CHOOSE, DATA_FIND, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn,
 } from '../../lib/startWizard';
 import { PlainMessage } from '../TechnicalDetails';
 import { plural } from '../../lib/plural';
@@ -63,9 +63,9 @@ const StepIcon = ({ id, size }) => { const Icon = STEP_ICON[id] || Sparkles; ret
 function Pills({ steps, index }) {
   return (
     <ol aria-label="Steps" className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs">
-      {pillsOf(steps).map((item, i) => (
-        <li key={item.id} aria-current={item.id === pillActiveId(steps[index].id) ? 'step' : undefined}
-          className={`shrink-0 whitespace-nowrap rounded-full ${item.id === pillActiveId(steps[index].id) ? 'bg-db-red-50 text-db-red-fg font-semibold' : steps.findIndex((s) => s.id === item.id) < index ? 'text-text-primary' : 'text-text-tertiary'}`}>
+      {steps.map((item, i) => (
+        <li key={item.id} aria-current={i === index ? 'step' : undefined}
+          className={`shrink-0 whitespace-nowrap rounded-full ${i === index ? 'bg-db-red-50 text-db-red-fg font-semibold' : i < index ? 'text-text-primary' : 'text-text-tertiary'}`}>
           <span className="inline-flex items-center gap-1 px-1 py-1"><StepIcon id={item.id} size={14} />{i + 1}. {item.label}</span>
         </li>
       ))}

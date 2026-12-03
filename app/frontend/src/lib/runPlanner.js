@@ -110,15 +110,6 @@ export function planRuns(input) {
   return { runType, runs, unmapped, mergeOffers: offersOf(domains, hubs, links), useCaseTotal: cases.length, leftOut: uniq(tables).filter((t) => !inRuns.has(t)) };
 }
 
-// RC7W-W1a-08: what Review starts with. A Discover plan ticks the best REVIEW_NOW runs and defers the rest; a domain under MERGE_BELOW tables is a
-// merge suggestion (state.mergeOffers), not a run. A Match plan keeps its runs ticked: they follow the use cases the person brought.
-export const REVIEW_NOW = 2;
-export function reviewDefaults(state) {
-  if (state.runType === 'Match') return state;
-  const small = new Set(state.mergeOffers.map((o) => o.domain));
-  return { ...state, runs: renumber(state.runs.filter((r) => !small.has(r.domain)).map((r, i) => ({ ...r, selected: i < REVIEW_NOW }))) };
-}
-
 // The user merges a small domain into another one: one input in, one input out (the planner is re-run on it).
 export function mergeDomains(input, from, into) {
   const src = input.domains.find((d) => d.name === from);

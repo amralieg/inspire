@@ -3,7 +3,7 @@
 // where each plan is a G2 plan object (plan_version 1). Props (lib/startWizard.js): draft, setDraft, onReady. The launch is not here (W8 / launcher).
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import { mergeDomains, moveTable, planRuns, reorderRuns, reviewDefaults, toPlanObjects, toggleRun } from '../../lib/runPlanner';
+import { mergeDomains, moveTable, planRuns, reorderRuns, toPlanObjects, toggleRun } from '../../lib/runPlanner';
 import BusyNote from '../BusyNote';
 import RunTables from './RunTables';
 import { leftOutText, splitReadable, withoutTables } from '../../lib/readableTables';
@@ -52,7 +52,7 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
   const [showLeft, setShowLeft] = useState(false);
   const [focusId, setFocusId] = useState(''); // the run whose handle keeps focus after a keyboard move
   const stored = draft?.runPlan && draft.runPlan.key === key ? draft.runPlan : null;
-  const fresh = useMemo(() => (stored ? null : withPlans(reviewDefaults(planRuns(input)), key, sessionId, new Date().toISOString())), [stored, input, key, sessionId]);
+  const fresh = useMemo(() => (stored ? null : withPlans(planRuns(input), key, sessionId, new Date().toISOString())), [stored, input, key, sessionId]);
   const state = stored || fresh;
 
   useEffect(() => { if (fresh && !checking) setDraft({ runPlan: fresh }); }, [fresh, checking]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -64,6 +64,8 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
   const drop = (to) => { if (dragFrom >= 0) change(reorderRuns(state, dragFrom, to)); setDragFrom(-1); };
   const isMatch = state.runType === 'Match';
   const comments = useMemo(() => new Map((Array.isArray(draft?.tables) ? draft.tables : []).map((t) => [t.name, t.comment || ''])), [draft?.tables]);
+  const firstRun = new Map(); state.runs.forEach((r) => { if (!firstRun.has(r.domain)) firstRun.set(r.domain, r.id); });
+  const offerOf = (r) => (firstRun.get(r.domain) === r.id ? state.mergeOffers.find((o) => o.domain === r.domain) : undefined);
   const rowsOf = (names) => names.map((name) => ({ name, comment: comments.get(name) || '' }));
   useEffect(() => { if (focusId) { document.querySelector(`[data-run-row="${CSS.escape(focusId)}"] [data-run-handle]`)?.focus(); setFocusId(''); } }, [focusId]);
   const move = (i, to, id) => { if (to >= 0 && to < state.runs.length) { change(reorderRuns(state, i, to)); setFocusId(id); } };
@@ -77,7 +79,7 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
   return (
     <section data-wiz-step="runsPlan" className="space-y-4">
       <h4 className="text-base font-semibold text-text-primary">Runs to start</h4>
-      <p className="text-sm text-text-secondary">One run per domain; a large domain splits into subdomain runs. Runs are ranked by business fit and the best two are ticked. Drag or use the arrows to reorder (Alt+Up / Alt+Down on a focused row), then tick any others you want now; unticked runs go to the Runs page as Deferred.</p>
+      <p className="text-sm text-text-secondary">One run per domain; a large domain splits into subdomain runs. Runs are ranked by business fit and all are selected. Drag or use the arrows to reorder (Alt+Up / Alt+Down on a focused row), then untick any you do not want now; unselected runs go to the Runs page as Deferred.</p>
       <div className="flex gap-2">
         {[['Select all', true], ['Deselect all', false]].map(([label, on]) => <button key={label} type="button" onClick={() => change({ ...state, runs: state.runs.map((r) => ({ ...r, selected: on })) })} className="rounded-lg border border-border px-2 py-1 text-xs">{label}</button>)}
       </div>
@@ -92,6 +94,11 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
               {isMatch ? (
                 <p className="text-text-secondary">Use cases: {r.useCases[0].text}{r.useCases.length > 1 ? ` (+${r.useCases.length - 1})` : ''}</p>
               ) : r.signalText ? <p className="text-text-secondary">Signal: {r.signalText}</p> : null}
+              {offerOf(r) && (
+                <p data-merge-offer={offerOf(r).domain} className="text-text-secondary">{offerOf(r).domain} has only {plural(offerOf(r).tableCount, 'table')}.{' '}
+                  <button type="button" className="inline-flex min-h-6 items-center text-db-red-fg underline underline-offset-2" onClick={() => setDraft({ domains: mergeDomains(input, offerOf(r).domain, offerOf(r).into).domains })}>Merge into {offerOf(r).into}</button>
+                </p>
+              )}
             </div>
             <div className="flex shrink-0 items-center gap-1 text-xs">
               {[['up', -1, ChevronUp], ['down', 1, ChevronDown]].map(([dir, d, Icon]) => (
@@ -115,11 +122,6 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
           </li>
         ))}
       </ol>
-      {!isMatch && state.mergeOffers.map((o) => (
-        <p key={o.domain} data-merge-offer={o.domain} className="text-sm text-text-secondary">{o.domain} has only {plural(o.tableCount, 'table')}, so it is not a run of its own.{' '}
-          <button type="button" className="inline-flex min-h-6 items-center text-db-red-fg underline underline-offset-2" onClick={() => setDraft({ domains: mergeDomains(input, o.domain, o.into).domains })}>Merge into {o.into}</button>
-        </p>
-      ))}
       {unreadable.length > 0 && (
         <details data-unreadable-left-out="" className="rounded-xl border border-border bg-surface p-3 text-sm">
           <summary className="cursor-pointer font-semibold text-text-primary">{leftOutText(unreadable.length)}</summary>

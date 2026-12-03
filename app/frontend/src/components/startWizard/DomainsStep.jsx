@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { makeApiPostJson } from '../../lib/apiClient';
 import { smallDomainsHint } from '../../lib/startWizard';
-import { DOMAIN_RULES, MERGE_BELOW_TABLES, acceptTyped, domainCountProblem, problemText, validateName } from '../../../../shared/domainRules.mjs';
+import { DOMAIN_RULES, MERGE_BELOW_TABLES, domainCountProblem, problemText, validateName } from '../../../../shared/domainRules.mjs';
 import { PlainMessage } from '../TechnicalDetails';
 import BusyNote from '../BusyNote';
 import DomainIcon from '../DomainIcon';
@@ -16,6 +16,7 @@ const chunkSize = (n) => Math.min(100, Math.max(8, Math.ceil(n / 6))); // tables
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const BTN = 'rounded-lg border border-border px-3 py-1.5 text-sm';
 const icon = (label, Icon, onClick, disabled) => <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick} className="inline-flex size-7 items-center justify-center rounded border border-border disabled:opacity-40"><Icon size={14} aria-hidden /></button>; // REQ-647: the tile's action icons
+const SOFT = new Set(['word_count', 'plural']);
 
 export function tablesOf(draft) {
   const own = Array.isArray(draft?.tables) ? draft.tables : null;
@@ -77,21 +78,23 @@ function NameEditor({ label, initial, kind, onSave, onCancel }) {
   const [value, setValue] = useState(initial);
   const [error, setError] = useState('');
   const [offer, setOffer] = useState(null);
-  const save = () => {
-    const verdict = acceptTyped(value, kind);
-    if (verdict.ok) { onSave(verdict.name, true); return; }
-    setError(verdict.problem);
-    setOffer({ repaired: verdict.repaired });
+  const save = (userNamed) => {
+    const verdict = validateName(value, kind, userNamed);
+    if (verdict.valid) { onSave(verdict.repaired || value.trim(), userNamed); return; }
+    setError(problemText(verdict.problems[0], kind));
+    const soft = verdict.problems.every((p) => SOFT.has(p));
+    setOffer({ repaired: verdict.repaired, keep: soft });
   };
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <input dir="auto" aria-label={label} value={value} onKeyDown={(e) => { if (e.key === 'Enter') save(); else if (e.key === 'Escape') onCancel(); }} onChange={(e) => { setValue(e.target.value); setError(''); setOffer(null); }} className="rounded-lg border border-border px-2 py-1 text-sm" />
-      <button type="button" className={BTN} onClick={save}>Save name</button>
+      <input dir="auto" aria-label={label} value={value} onKeyDown={(e) => { if (e.key === 'Enter') save(false); else if (e.key === 'Escape') onCancel(); }} onChange={(e) => { setValue(e.target.value); setError(''); setOffer(null); }} className="rounded-lg border border-border px-2 py-1 text-sm" />
+      <button type="button" className={BTN} onClick={() => save(false)}>Save name</button>
       <button type="button" className={BTN} onClick={onCancel}>Cancel</button>
       {error && (
         <div role="alert" className="w-full text-sm text-error-fg">
           <PlainMessage text={error} className="text-sm text-error-fg" />
           {offer?.repaired && <button type="button" className={`${BTN} me-2`} onClick={() => onSave(offer.repaired, false)}>Use {offer.repaired}</button>}
+          {offer?.keep && <button type="button" className={BTN} onClick={() => save(true)}>Keep my name</button>}
         </div>
       )}
     </div>
