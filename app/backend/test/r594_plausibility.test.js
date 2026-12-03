@@ -25,3 +25,13 @@ test('T-594-i-06: with revenue known the bound is tied to it and named in the re
   const over = await VR.reviewRun({ businessName: 'Example Co', revenue: 1e8, useCases: cases, ask: async () => null });
   assert.equal(over.plausibility, 'scaled', 'a run above the bound is scaled and says so');
 });
+
+// RC11K-K03-03: two use cases the business cap cuts down must not both read the cap: the likely value keeps its place inside the range.
+test('RC11K-K03-03: use cases above the business cap keep distinct likely values, scaled with their range', () => {
+  const reply = (typical) => ({ choices: [{ message: { content: JSON.stringify({ low: 100000, high: 5000000, typical, business_revenue_estimate: 36e6, reason: 'r' }) } }] });
+  const range = { low: 100000, high: 20e6 };
+  const [a, b] = [1000000, 2000000].map((t) => VR.anchorFrom(reply(t), range));
+  assert.equal(a.high, 360000);
+  assert.ok(a.typical < b.typical, `${a.typical} vs ${b.typical}`);
+  assert.ok(b.typical <= b.high && a.typical >= a.low);
+});
