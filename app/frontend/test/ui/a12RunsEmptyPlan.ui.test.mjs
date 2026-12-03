@@ -25,3 +25,44 @@ test('RC0-2-03: Start is off for a plan with no run ticked and on for one with a
   assert.equal(planStartable({ runs: [{ selected: true }] }), true);
   assert.equal(planStartable(null), false);
 });
+
+// c33_fail2 (RC7W-W1b-08): a run left with 0 tables cannot be started; with every run empty Start stays off and the reason is plain.
+const DRAFT = { path: 'discover', domains: [{ name: 'Sales', tables: ['main.s.a1', 'main.s.a2'] }, { name: 'Ops', tables: ['main.s.b1'] }], hubs: [], tables: ['main.s.a1', 'main.s.a2', 'main.s.b1'] };
+const openReview = (answer) => openUi('wizStep', {}, '&step=runsPlan', { init: async (page) => {
+  await page.addInitScript((d) => { window.__WIZ_DRAFT__ = d; }, DRAFT);
+  await page.route('**/api/run/check', (route) => route.fulfill(answer));
+} });
+const refuse = (names) => ({ status: 403, contentType: 'application/json', body: JSON.stringify({ error: 'You cannot read some tables', unreadable: names }) });
+
+test('RC7W-W1b-08: a run with 0 tables cannot be ticked and says why; the other run still starts', async () => {
+  const ui = await openReview(refuse(['main.s.a1', 'main.s.a2']));
+  try {
+    const step = ui.page.locator('[data-wiz-step="runsPlan"]');
+    const row = step.locator('[data-run-row="sales"]');
+    await row.waitFor({ timeout: 15000 });
+    assert.match(await row.innerText(), /0 core tables/);
+    assert.match(await row.innerText(), /You cannot read any table of this run/);
+    assert.equal(await row.locator('input[type=checkbox]').isDisabled(), true);
+    await until(async () => (await ui.page.locator('output[aria-label="Step ready"]').innerText()) === 'yes', 'the Ops run can start');
+  } finally { await ui.close(); }
+});
+
+test('RC7W-W1b-08: with every run empty Start is off and the reason says to ask for SELECT', async () => {
+  const ui = await openReview(refuse(['main.s.a1', 'main.s.a2', 'main.s.b1']));
+  try {
+    const reason = ui.page.locator('[data-wiz-step="runsPlan"] [data-runs-blocked]');
+    await reason.waitFor({ timeout: 15000 });
+    assert.match(await reason.innerText(), /You cannot read any table in this scope\. Ask for SELECT or pick other tables\./);
+    assert.equal(await ui.page.locator('output[aria-label="Step ready"]').innerText(), 'no');
+  } finally { await ui.close(); }
+});
+
+test('RC7W-W1a-09: a check that fails for another reason shows the error and keeps Start off', async () => {
+  const ui = await openReview({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'The warehouse timed out' }) });
+  try {
+    const reason = ui.page.locator('[data-wiz-step="runsPlan"] [data-runs-blocked]');
+    await reason.waitFor({ timeout: 15000 });
+    assert.match(await reason.innerText(), /could not check which tables you can read/i);
+    assert.equal(await ui.page.locator('output[aria-label="Step ready"]').innerText(), 'no');
+  } finally { await ui.close(); }
+});

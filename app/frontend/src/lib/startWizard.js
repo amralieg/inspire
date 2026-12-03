@@ -155,7 +155,7 @@ export const ROUTES = {
 };
 
 // RC0-2-03: a plan can start only with a run ticked; an empty plan has nothing to start.
-export const planStartable = (runPlan) => Boolean(runPlan && Array.isArray(runPlan.runs) && runPlan.runs.some((r) => r.selected));
+export const planStartable = (runPlan) => Boolean(runPlan && Array.isArray(runPlan.runs) && !runPlan.held && runPlan.runs.some((r) => r.selected));
 
 // P6: every run of the plan goes to the plan store with its Run Now flag; the unticked ones are saved as deferred.
 export const launchRunsOf = (runPlan) => (runPlan && Array.isArray(runPlan.runs) ? runPlan.runs : []).map((r) => ({ selected: r.selected !== false, plan: r.plan }));

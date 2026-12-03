@@ -2359,7 +2359,12 @@ app.post('/api/run/check', requireToken, async (req, res) => {
   try {
     const params = (req.body && req.body.params && typeof req.body.params === 'object') ? { ...req.body.params } : {};
     const { reads, access, model } = await checkLaunchReads(req, params);
-    if (reads.refusal) return PM_ERROR.sendFailure(res, reads.refusal.status, reads.refusal.message, refusalExtra(reads.refusal));
+    if (reads.refusal) {
+      // RC7W-W1b-09: Review asks once: every table it named that the person cannot read, listable or not (the person already holds these names).
+      const asked = new Set(String(params['01_uc_metadata'] || '').split(',').map((n) => n.trim().toLowerCase()));
+      const all = (reads.refusal.lost || []).filter((n) => asked.has(String(n).toLowerCase()));
+      return PM_ERROR.sendFailure(res, reads.refusal.status, reads.refusal.message, { ...refusalExtra(reads.refusal), ...(all.length ? { unreadable_all: all } : {}) });
+    }
     res.json({ permissions: [...model, ...access.permissions], warnings: access.warnings, capabilities: await runCapabilities(req, params) });
   } catch (err) {
     const code = err.statusCode && Number.isFinite(err.statusCode) ? err.statusCode : 500;
@@ -2534,7 +2539,7 @@ async function lostTablesRefusal(req, lost, { why, message }) {
   const shown = await listableNames(req, all, owners);
   const hiddenCount = all.length - shown.length;
   const permission = shown.length ? permissionRequired({ statements: readStatementsFor(shown, email || 'you'), principal: email || 'you', why: why(shown) }) : null;
-  return { status: 403, request: 'person', permissions: permission ? [permission] : [], message: message(shown, hiddenCount, owners), unreadable: shown,
+  return { status: 403, request: 'person', permissions: permission ? [permission] : [], message: message(shown, hiddenCount, owners), unreadable: shown, lost: all,
     ...(hiddenCount ? { unreadable_hidden: hiddenCount } : {}) };
 }
 
