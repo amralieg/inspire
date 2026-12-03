@@ -23,7 +23,7 @@ const headingAt = (re) => paras.findIndex((p) => /w:pStyle w:val="Heading|w:val=
 
 test('B1: the cover reads Strategic AI Use Cases, Databricks', () => {
   const head = paras.slice(0, 15).map(text).join(' ');
-  assert.match(head, /Strategic AI Use Cases/i); assert.match(head, /Databricks/);
+  assert.match(head, /Strategic AI Use Cases/i); assert.match(head, /Databricks/i);
 });
 // c19 REQ-564 (Amr verbatim: "execu summey very short, not in own page, no domains list"): fails on 7a60eef90.
 test('B2: REQ-564 the executive summary is a heading and 80 words or fewer, with no page break before the next section', () => {

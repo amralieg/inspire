@@ -3,7 +3,7 @@
 import { t, T, nLines, fitSummary, fitRows, rect, line, circle, icon, svgDoc, money, VERB_ICON, DISCLAIMER, bestInk, runW, arc, has, verbColors, iconName } from '../core.js';
 import { ucPage, factCols, NOT_YET } from '../ucPage.js';
 import { donut, quadrant, treemapChart } from '../charts.js';
-import { METRIC_HEX } from '../../../metricStyle.js';
+import { METRIC_HEX, metricInk } from '../../../metricStyle.js';
 
 const BODY = "'Avenir Next', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif";
 const CATS = ['#FF3621', '#2272B4', '#00A972', '#FFAB00', '#7B52C9', '#00B5C9', '#E8488B', '#98C93C', '#6B7F8A', '#F2803A'];
@@ -38,14 +38,15 @@ function infographic(m, th, { W, H }) {
   s += t(P + 4, 84, 'Where the value is', { size: 34, weight: 800, fill: th.heroInk, bg: th.hero, font: BODY, ctx: 'title' });
   s += t(P + 4, 108, `${m.total.n} use cases, sized and scored, so you can pick where to start.`, { size: 14, weight: 500, fill: th.heroMuted, bg: th.hero, font: BODY, ctx: 'title sub' });
   const kp = [[m.total.text, 'estimated a year', 'wallet', CATS[3]], [String(m.total.n), 'use cases', 'layers', CATS[0]], [String(m.total.nDomains), 'domains', 'compass', CATS[2]],
-    [Math.max(...m.useCases.map((u) => u.score)).toFixed(1), 'top score', 'star', CATS[5]], ...(m.saved ? [[m.saved.text, 'discovery cost saved', 'wallet', METRIC_HEX.saved, METRIC_HEX.saved]] : [])].filter((k) => k[1] !== 'top score' || has(m, 'inspire_score'));
+    [Math.max(...m.useCases.map((u) => u.score)).toFixed(1), 'top score', 'star', CATS[5]], ...(m.saved ? [[m.saved.text, 'discovery cost saved', 'wallet', METRIC_HEX.saved, metricInk('saved', th.hero)]] : [])].filter((k) => k[1] !== 'top score' || has(m, 'inspire_score'));
   const kw = (CW - (kp.length - 1) * 10) / kp.length; const ky = small ? 128 : 136; const kh = small ? 70 : 78;
   kp.forEach(([v, l, ic, c, tone], i) => {
     const x = P + i * (kw + 10);
     s += rect(x, ky, kw, kh, '#FFFFFF', { rx: 14, op: 0.08 });
     s += chip(x + 26, ky + kh / 2, 17, c, ic, 18);
-    s += t(x + 52, ky + kh / 2 + 4, v, { size: i === 0 ? 28 : 30, weight: 800, fill: tone || th.heroInk, bg: th.hero, font: BODY, ctx: 'kpi' });
-    s += t(x + 52, ky + kh / 2 + 22, l, { size: 12, weight: 600, fill: th.heroMuted, bg: th.hero, font: BODY, ctx: 'kpi l' });
+    const lab = T(x + 52, ky + kh / 2 + 22, l, { size: 12, weight: 600, fill: th.heroMuted, bg: th.hero, font: BODY, maxW: kw - 60, lh: 14, ctx: 'kpi l' }); const up = (lab.lines - 1) * 8;
+    s += t(x + 52, ky + kh / 2 + 4 - up, v, { size: i === 0 ? 28 : 30, weight: 800, fill: tone || th.heroInk, bg: th.hero, font: BODY, ctx: 'kpi' });
+    s += lab.svg.replace(`y="${ky + kh / 2 + 22}"`, `y="${ky + kh / 2 + 22 - up}"`);
   });
   // treemap card
   let y = hh + 14; const tmh = small ? 196 : 232;
@@ -95,7 +96,7 @@ function infographic(m, th, { W, H }) {
     s += T(x + 62, yy + 26, u.short, { size: 13, weight: 700, fill: th.ink, bg: th.card, font: BODY, maxW: colW - 160, lines: 2, lh: 16, ctx: 'uc title' }).svg;
     s += t(x + 62, my, [u.domain, cap(u.verb)].filter(Boolean).join(' · '), { size: 12, fill: th.muted, bg: th.card, font: BODY, ctx: 'uc meta' });
     if (u.statement) s += t(x + 62, my + 18, u.statement, { size: 12, fill: th.ink, bg: th.card, font: BODY, maxW: colW - 76, lh: 15, ctx: 'uc desc' });
-    s += t(x + colW - 14, yy + 32, u.value.text, { size: 22, weight: 800, fill: METRIC_HEX.value, bg: th.card, anchor: 'end', font: BODY, ctx: 'uc value' });
+    s += t(x + colW - 14, yy + 32, u.value.text, { size: 22, weight: 800, fill: metricInk('value', th.card), bg: th.card, anchor: 'end', font: BODY, ctx: 'uc value' });
     if (has(m, 'inspire_score')) s += segMeter(x + colW - 14 - 88, yy + 44, u.score, 10, c, th.track);
     if (has(m, 'inspire_score')) s += t(x + colW - 14, yy + 66, `score ${u.score.toFixed(1)}`, { size: 12, weight: 700, fill: th.muted, bg: th.card, anchor: 'end', font: BODY, ctx: 'uc score' });
   }));
@@ -131,7 +132,7 @@ function deckCover(m, th) {
     if (da > 0.32) { const mid = a + da / 2; const rr = (r0 + r1) / 2; s += icon(d.icon, cx + rr * Math.sin(mid) - 14, cy - rr * Math.cos(mid) - 14, 28, ink(cm[d.name]), 2.2); }
     a += da;
   });
-  s += t(cx, cy + 6, m.total.text, { size: 52, weight: 800, fill: METRIC_HEX.value, bg: th.hero, anchor: 'middle', font: BODY, ctx: 'ring' });
+  s += t(cx, cy + 6, m.total.text, { size: 52, weight: 800, fill: metricInk('value', th.hero), bg: th.hero, anchor: 'middle', font: BODY, ctx: 'ring' });
   s += t(cx, cy + 40, 'a year, by domain', { size: 18, weight: 600, fill: th.heroMuted, bg: th.hero, anchor: 'middle', font: BODY, ctx: 'ring l' });
   return svgDoc(SW, SH, s, BODY);
 }
@@ -155,8 +156,8 @@ function deckDomain(m, th, d, idx) {
     const ex = (nLines(u.short, 660, 17, 'sans', 700) - 1) * 21; const y = 150 + i * 76 + drop; drop += ex;
     s += T(570, y + 6, u.short, { size: 17, weight: 700, fill: th.ink, bg: th.card, font: BODY, maxW: 660, lh: 21, ctx: 'row' }).svg;
     s += rect(570, y + 20 + ex, 520, 18, th.track, { rx: 9 }) + rect(570, y + 20 + ex, Math.max(18, (u.value.amount / max) * 520), 18, c, { rx: 9 });
-    s += t(1180, y + 36 + ex, u.value.text, { size: 18, weight: 800, fill: METRIC_HEX.value, bg: th.card, anchor: 'end', font: BODY, ctx: 'row v' });
-    s += rect(1192, y + 18 + ex, 54, 24, th.track, { rx: 12 }) + t(1219, y + 36 + ex, u.score.toFixed(1), { size: 16, weight: 800, fill: METRIC_HEX.score, bg: th.track, anchor: 'middle', font: BODY, ctx: 'row s' });
+    s += t(1180, y + 36 + ex, u.value.text, { size: 18, weight: 800, fill: metricInk('value', th.card), bg: th.card, anchor: 'end', font: BODY, ctx: 'row v' });
+    s += rect(1192, y + 18 + ex, 54, 24, th.track, { rx: 12 }) + t(1219, y + 36 + ex, u.score.toFixed(1), { size: 16, weight: 800, fill: metricInk('score', th.track), bg: th.track, anchor: 'middle', font: BODY, ctx: 'row s' });
   });
   return svgDoc(SW, SH, s, BODY, '<clipPath id="cPanel"><rect x="0" y="0" width="500" height="750"/></clipPath>');
 }
@@ -215,8 +216,8 @@ function briefPage1(m, th) {
       const ry = ly + 24 + i * 26 + sink; sink += (nLines(u.name, 340, 13, 'sans', 700) - 1) * 16;
       s += T(P + 20, ry, u.name, { size: 13, weight: 700, fill: th.ink, bg: th.card, font: BODY, maxW: 340, lh: 16, ctx: 'start name' }).svg;
       s += t(P + 380, ry, u.domain, { size: 13, fill: th.muted, bg: th.card, font: BODY, maxW: 130, lines: 1, ctx: 'start domain' });
-      s += t(P + CW - 20 - (has(m, 'inspire_score') ? 44 : 0), ry, u.value.text, { size: 13, weight: 800, fill: METRIC_HEX.value, bg: th.card, anchor: 'end', font: BODY, ctx: 'start value' });
-      if (has(m, 'inspire_score')) s += t(P + CW - 20, ry, u.score.toFixed(1), { size: 13, weight: 800, fill: METRIC_HEX.score, bg: th.card, anchor: 'end', font: BODY, ctx: 'start score' });
+      s += t(P + CW - 20 - (has(m, 'inspire_score') ? 44 : 0), ry, u.value.text, { size: 13, weight: 800, fill: metricInk('value', th.card), bg: th.card, anchor: 'end', font: BODY, ctx: 'start value' });
+      if (has(m, 'inspire_score')) s += t(P + CW - 20, ry, u.score.toFixed(1), { size: 13, weight: 800, fill: metricInk('score', th.card), bg: th.card, anchor: 'end', font: BODY, ctx: 'start score' });
     });
   }
   s += card(P, 460, CW, 300, th);
@@ -227,10 +228,10 @@ function briefPage1(m, th) {
   m.ranked.slice(0, 3).forEach((u, i) => {
     const w = (CW - 24) / 3; const x = P + i * (w + 12); const c = cm[u.domain]; const d = m.domains.find((q) => q.name === u.domain);
     s += card(x, 812, w, 158, th) + chip(x + 34, 848, 18, c, d.icon, 18);
-    s += t(x + w - 16, 856, u.value.text, { size: 22, weight: 800, fill: METRIC_HEX.value, bg: th.card, anchor: 'end', font: BODY, ctx: 'v' });
+    s += t(x + w - 16, 856, u.value.text, { size: 22, weight: 800, fill: metricInk('value', th.card), bg: th.card, anchor: 'end', font: BODY, ctx: 'v' });
     s += T(x + 16, 896, u.short, { size: 13, weight: 700, fill: th.ink, bg: th.card, font: BODY, maxW: w - 30, lines: 2, lh: 17, ctx: 't' }).svg;
     if (has(m, 'inspire_score')) s += segMeter(x + 16, 938, u.score, 10, c, th.track);
-    if (has(m, 'inspire_score')) s += t(x + w - 16, 946, u.score.toFixed(1), { size: 12, weight: 800, fill: METRIC_HEX.score, bg: th.card, anchor: 'end', font: BODY, ctx: 's' });
+    if (has(m, 'inspire_score')) s += t(x + w - 16, 946, u.score.toFixed(1), { size: 12, weight: 800, fill: metricInk('score', th.card), bg: th.card, anchor: 'end', font: BODY, ctx: 's' });
   });
   if (has(m, 'disclaimer')) s += T(P, 1010, DISCLAIMER, { size: 12, fill: th.muted, bg: th.canvas, font: BODY, maxW: CW, lines: 3, lh: 16, ctx: 'disc' }).svg;
   s += t(W - P, 1090, 'Page 1', { size: 12, fill: th.muted, bg: th.canvas, anchor: 'end', font: BODY, ctx: 'foot' });
@@ -261,12 +262,12 @@ function ucSkin(m, th, u, showScore) {
     tile: (y) => {
       const cards = [0, showScore && u.score != null ? 1 : 0, u.verb ? 1 : 0].filter((v, i) => i === 0 || v).length; const w = (CW - 12 * (cards - 1)) / cards; let x = P; let s = '';
       s += rect(x, y, w, 96, th.hero, { rx: 16 }) + rect(x, y, 8, 96, c);
-      if (u.value) s += t(x + 24, y + 52, u.value.text, { size: 32, weight: 800, fill: METRIC_HEX.value, bg: th.hero, font: BODY, ctx: 'uc value' }) + t(x + 24, y + 76, `${u.value.status || 'estimated'} a year`, { size: 12, fill: th.heroMuted, bg: th.hero, font: BODY, ctx: 'uc value l' });
+      if (u.value) s += t(x + 24, y + 52, u.value.text, { size: 32, weight: 800, fill: metricInk('value', th.hero), bg: th.hero, font: BODY, ctx: 'uc value' }) + t(x + 24, y + 76, `${u.value.status || 'estimated'} a year`, { size: 12, fill: th.heroMuted, bg: th.hero, font: BODY, ctx: 'uc value l' });
       else s += t(x + 24, y + 56, NOT_YET, { size: 18, weight: 800, fill: th.heroMuted, bg: th.hero, font: BODY, ctx: 'uc nv' });
       x += w + 12;
       if (showScore && u.score != null) {
         s += card(x, y, w, 96, th) + t(x + 16, y + 28, 'Inspire score', { size: 12, weight: 800, fill: th.muted, bg: th.card, font: BODY, ctx: 'uc score l' }) + segMeter(x + 16, y + 44, u.score, 10, c, th.track, 10, Math.min(14, (w - 32 - 27) / 10), 3, 10);
-        s += t(x + 16, y + 82, u.score.toFixed(1), { size: 20, weight: 800, fill: METRIC_HEX.score, bg: th.card, font: BODY, ctx: 'uc score' }) + t(x + 16 + runW(u.score.toFixed(1), 20, 800) + 6, y + 82, 'of 10', { size: 12, fill: METRIC_HEX.score, bg: th.card, font: BODY, ctx: 'uc score of' });
+        s += t(x + 16, y + 82, u.score.toFixed(1), { size: 20, weight: 800, fill: metricInk('score', th.card), bg: th.card, font: BODY, ctx: 'uc score' }) + t(x + 16 + runW(u.score.toFixed(1), 20, 800) + 6, y + 82, 'of 10', { size: 12, fill: metricInk('score', th.card), bg: th.card, font: BODY, ctx: 'uc score of' });
         x += w + 12;
       }
       if (u.verb) s += card(x, y, w, 96, th) + chip(x + 38, y + 48, 22, c, VERB_ICON[u.verb] || 'target', 22) + t(x + 70, y + 42, 'What it does', { size: 12, fill: th.muted, bg: th.card, font: BODY, ctx: 'uc verb l' }) + T(x + 70, y + 62, u.verb, { size: 14, weight: 800, fill: th.ink, bg: th.card, font: BODY, maxW: w - 84, lines: 2, lh: 17, ctx: 'uc verb' }).svg;
