@@ -131,6 +131,17 @@ const findName = (list, name) => list.find((x) => low(x) === low(name));
 // only through the <table>_id rule or a declared key (REQ-370).
 const GENERIC_KEY_NAMES = new Set(['id', 'key', 'code', 'name', 'status', 'type', 'uuid', 'guid', 'pk', 'row_id', 'rowid', 'row_key', 'idx', 'index']);
 const isGenericKey = (column) => GENERIC_KEY_NAMES.has(low(column));
+// A column in more than max(5, 10%) of the picked tables (tenant_no, created_by) is generic too: it would match across every table.
+const spreadOf = (byTable) => {
+  const spread = new Map();
+  for (const t of byTable.values()) for (const c of new Set(t.columns.map(low))) spread.set(c, (spread.get(c) || 0) + 1);
+  return spread;
+};
+const spreadCache = new WeakMap();
+const isSpread = (byTable, column) => {
+  if (!spreadCache.has(byTable)) spreadCache.set(byTable, spreadOf(byTable));
+  return spreadCache.get(byTable).get(low(column)) > Math.max(5, byTable.size / 10);
+};
 const fullName = (catalog, schema, table) => `${catalog}.${schema}.${table}`;
 
 // The payload cap for one answer (REQ-370): above it, the columns of the tables the picked table does not link to are left out, with a note.
@@ -216,7 +227,7 @@ function addNameMatches(add, byTable, table) {
     }
     // A shared column that is a single-column primary key of one table: the other table's column points at it (the child is the "from" side).
     for (const column of pCols) {
-      if (isGenericKey(column)) continue;
+      if (isGenericKey(column) || isSpread(byTable, column)) continue;
       if (findName(keysOf(other.name), column) && findName(other.columns, column)) add({ table, column }, { table: other.name, column: findName(other.columns, column) }, SOURCE_NAME);
       else if (findName(keysOf(table), column) && findName(other.columns, column)) add({ table: other.name, column: findName(other.columns, column) }, { table, column }, SOURCE_NAME);
     }
