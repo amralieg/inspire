@@ -92,7 +92,8 @@ test('the API is unreachable for this App (missing scope): the check is not offe
   });
   const check = await AR.checkAccessRequest({ call, who: WHO, statements: GRANTS });
   assert.equal(check.offered, false);
-  assert.match(check.reason, /^Inspire cannot ask for access on your behalf here\. Ask the data owner/);
+  assert.match(check.reason, /^Access to this data is approved by its owner\. Copy the SQL below/);
+  assert.doesNotMatch(check.reason, /cannot|your behalf/i, 'REQ-645: blame-free copy');
   assert.doesNotMatch(check.reason, /OAuth|ReqId|scopes/);
 });
 

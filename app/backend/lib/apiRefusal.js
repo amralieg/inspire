@@ -4,7 +4,7 @@ const { redactSecrets } = require('./redact');
 const REASON_CAP = 300;
 // RC6-WIZ-01: the workspace's raw scope refusal (with its ReqId) is never shown; the person gets what to do instead.
 const SCOPE_REFUSED = /does not have required scopes|missing the required OAuth scope/i;
-const SCOPE_PLAIN = 'Inspire cannot ask for access on your behalf here. Ask the data owner to grant it, or copy the SQL below and send it to them';
+const SCOPE_PLAIN = 'Access to this data is approved by its owner. Copy the SQL below and send it to them';
 const plainScope = (reason) => (SCOPE_REFUSED.test(reason) ? SCOPE_PLAIN : reason);
 
 // The platform's own reason for a refusal: its human message (or error_description), redacted and capped. The JSON

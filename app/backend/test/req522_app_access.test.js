@@ -273,7 +273,7 @@ test('REQ-522: a refused Request for Access marks every posted row, person and A
     assert.deepEqual(got.data.results.map((r) => r.for), ['person', 'inspire'], `REQ-522: Not implemented: no row per principal: ${JSON.stringify(got.data.results)}`);
     for (const r of got.data.results) {
       assert.equal(r.sent, false);
-      assert.match(r.reason, /^Inspire cannot ask for access on your behalf here/);
+      assert.match(r.reason, /^Access to this data is approved by its owner/);
       assert.doesNotMatch(r.reason, /OAuth|ReqId/);
     }
     assert.equal(got.data.sent, false);
