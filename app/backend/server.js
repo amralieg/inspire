@@ -3324,7 +3324,7 @@ async function totalsOfSession(req, warehouse_id, parsedDb, sid, rows = null) {
   const noTable = new Set(read.tables.filter((row) => !String(row.primary_table || '').trim()).map((row) => String(row.id)));
   const estimated = await estimatesOfSession(req, warehouse_id, parsedDb, sid, read);
   const estimates = estimated.use_cases;
-  const measured = await implementApi.measuredYearlyOf(req, warehouse_id, sid, parsedDb, { ledgerRows: read.ledgerRows, specRows: read.specRows, tableRows: read.tables });
+  const measured = await implementApi.measuredYearlyOf(req, warehouse_id, sid, parsedDb, { ledgerRows: read.ledgerRows, specRows: read.specRows, tableRows: read.tables, scopeTexts: read.scopeTexts, basisOf: read.basisOf });
   const tables = Object.fromEntries(read.tables.map((row) => [String(row.id), String(row.primary_table || '')]));
   const review = VR_REVIEW.savedReviewOf(read.answerRows, VA_ANSWERS.versionOf);
   return { ...VT.runOf({ ids: read.tables.map((row) => String(row.id)), saved, estimates, measured, noTable, tables, ledger: valueOfSession(read.ledgerRows).use_cases, review }), estimates: estimated, specRows: read.specRows };
@@ -3340,7 +3340,11 @@ async function runValuesOf(req, warehouse_id, parsedDb) {
   const counted = valid.filter((row) => !(row.business_rank > 1)).map((row) => String(row.session_id));
   const sids = [...new Set([...sessions.map((row) => String(row.session_id)), ...counted])];
   const read = sids.length ? await valueRowsOf(req, warehouse_id, parsedDb, sids) : null;
-  const answers = await Promise.all(sids.map((sid) => totalsOfSession(req, warehouse_id, parsedDb, sid, splitBySession(read, sid))));
+  // K16-01: the Table Scope of every run in one read and one basis memo, so the measured values of N runs do not send N+ statements.
+  const scopeTexts = new Map();
+  if (sids.length) for (const row of await readValueRows(req, warehouse_id, `SELECT session_id, table_scope FROM ${qualifiedInspireTable(parsedDb, '__inspire_session')} WHERE session_id IN (${sids.join(', ')})`)) scopeTexts.set(String(row.session_id), row.table_scope);
+  const basisOf = new Map();
+  const answers = await Promise.all(sids.map((sid) => totalsOfSession(req, warehouse_id, parsedDb, sid, { ...splitBySession(read, sid), scopeTexts, basisOf })));
   const values = await Promise.all(answers.map((a) => withRates(VT.runValueOf(a.use_cases, a.review), a.specRows)));
   const at = (sid) => sids.indexOf(String(sid));
   const runs = sessions.map((row) => ({ session_id: String(row.session_id), name: row.business_name || '', created_at: row.create_at ?? null,

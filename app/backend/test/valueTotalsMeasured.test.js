@@ -22,6 +22,7 @@ function fakeWarehouse(state) {
   const answer = (sql, parameters) => {
     // SEC-02: the session check reads the scope row (one readable table) and probes the table with the person's token.
     if (/schemas_str, tables_str FROM/.test(sql)) return { columns: ['session_id', 'catalogs', 'schemas_str', 'tables_str'], rows: ((/session_id (?:=|IN) \(?([\d, ]+)\)?/.exec(sql) || [])[1] || '').split(',').map((x) => x.trim()).filter(Boolean).map((id) => [id, '', '', 'main.s.t']) };
+    if (/SELECT session_id, table_scope FROM/.test(sql)) return { columns: ['session_id', 'table_scope'], rows: ((/IN \(([\d, ]+)\)/.exec(sql) || [])[1] || '').split(',').map((x) => [x.trim(), '{}']) };
     const bound = Object.fromEntries((parameters || []).map((p) => [p.name, p.value]));
     // The list form (`session_id IN (...)`) answers every listed session, each row led by its session_id.
     const m = /session_id IN \(([^)]*)\)/.exec(sql);
@@ -58,6 +59,7 @@ function fakeWarehouse(state) {
     req.on('end', () => {
       const sent = body ? JSON.parse(body) : {};
       const parameters = (sent.parameters || []).map((p) => ({ name: p.name, value: p.value }));
+      if (state.calls) state.calls.push(String(sent.statement || ''));
       const { columns, rows } = answer(String(sent.statement || ''), parameters);
       res.setHeader('Content-Type', 'application/json');
       res.end(JSON.stringify({ statement_id: 's', status: { state: 'SUCCEEDED' }, manifest: { schema: { columns: columns.map((name) => ({ name })) }, total_chunk_count: 1 }, result: { data_array: rows } }));
@@ -134,4 +136,21 @@ test('GET /api/inspire/value/yearly is byte-identical', async () => {
   set({ useCases: ['A'], ledgerBySession: { 42: [stake('A', 10000)] } });
   const { text } = await get(`/api/inspire/value/yearly?${QUERY}&session_id=42`);
   assert.equal(text, YEARLY_SNAPSHOT);
+});
+
+// RC11KF-K16-01: the Start page totals read the warehouse a fixed number of times however many runs it lists (no query per run).
+test('all runs: the number of SQL statements does not grow with the number of runs', async () => {
+  const count = async (n) => {
+    const ids = Array.from({ length: n }, (_x, i) => String(100 + i));
+    set({ useCases: ['A'], sessions: ids.map((id) => [id, `Run ${id}`, '2026-11-01']), ledgerBySession: Object.fromEntries(ids.map((id) => [id, [stake('A', 10000)]])) });
+    state.calls = [];
+    const { status } = await get(`/api/inspire/value/totals?${QUERY}`);
+    assert.equal(status, 200);
+    const made = state.calls.length;
+    state.calls = null;
+    return made;
+  };
+  const few = await count(2);
+  const many = await count(10);
+  assert.equal(many, few, `statements for 2 runs: ${few}, for 10 runs: ${many}`);
 });
