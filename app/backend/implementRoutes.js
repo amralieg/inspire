@@ -3273,11 +3273,13 @@ function registerImplementRoutes(app, deps) {
     ]);
     const specs = new Map(specRows.map((r) => [String(r.use_case_id), VE.parseSpec(r.spec)]));
     const tables = new Map(tableRows.map((r) => [String(r.id), I.primaryTableOf({ primary_table: r.primary_table })]));
-    const scopes = await launchScopesOf(req, warehouseId, undefined, sid);
-    const basisOf = new Map();
+    // The all-runs read hands over the runs' Table Scope text and one memo: runs on one table share one basis read.
+    const scopes = read && read.scopeTexts ? previewScopesOf(undefined, parseTableScopeText(read.scopeTexts.get(String(sid))).scopes) : await launchScopesOf(req, warehouseId, undefined, sid);
+    const basisOf = (read && read.basisOf) || new Map();
     const eligibleOf = (table) => {
-      if (!basisOf.has(table)) {
-        basisOf.set(table, (async () => {
+      const key = `${table}|${JSON.stringify(scopes)}`;
+      if (!basisOf.has(key)) {
+        basisOf.set(key, (async () => {
           const asked = I.columnsStatement(table);
           const columns = GP.scopedColumns(await sqlRows(req.dbHost, req.dbToken, warehouseId, asked), scopes, table);
           const dateColumn = VY.dateColumnOf(columns);
@@ -3285,15 +3287,17 @@ function registerImplementRoutes(app, deps) {
           return made ? (await readOrEmpty(made.sql, made.parameters))[0] || null : null;
         })().catch(() => null));
       }
-      return basisOf.get(table);
+      return basisOf.get(key);
     };
     const oneOf = async (id) => {
       const spec = specs.get(id);
       const resultTable = spec && spec.config && spec.config.result_table;
       const table = tables.get(id);
       if (!resultTable || I.resultTableNameError(resultTable) || !table) return null;
-      const summary = (await readOrEmpty(`SELECT records, kpi_name, kpi_direction FROM ${I.quoteTable(`${resultTable}_summary`)} WHERE use_case_id = :uc `
-        + 'ORDER BY updated_at DESC NULLS LAST LIMIT 1', [{ name: 'uc', value: id, type: 'STRING' }]).catch(() => []))[0];
+      const asked = `${resultTable}|${id}`;
+      if (!basisOf.has(asked)) basisOf.set(asked, readOrEmpty(`SELECT records, kpi_name, kpi_direction FROM ${I.quoteTable(`${resultTable}_summary`)} WHERE use_case_id = :uc `
+        + 'ORDER BY updated_at DESC NULLS LAST LIMIT 1', [{ name: 'uc', value: id, type: 'STRING' }]).catch(() => []));
+      const summary = (await basisOf.get(asked))[0];
       const eligible = summary ? await eligibleOf(table) : null;
       if (!summary || !eligible) return null;
       // c28_nodate (REQ-558): no date column, or a text date where no value parses, gives no days: one assumed year scales the value.
