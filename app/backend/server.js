@@ -2826,27 +2826,29 @@ async function checkLaunchReads(launchReq, params) {
     const dropped = await droppedCatalogRefusal(req, params);
     if (dropped) return { reads: { refusal: dropped, skipped: [], warnings: [] }, access: { permissions: [], warnings: [] }, model: [] };
     const reads = await runReadPlan(dbFetch, req, discoverReads(params));
-    if (!reads.refusal) {
-      const lost = await launcherReadRefusal(req, reads.scope || params['01_uc_metadata'], { launch: true }).catch((err) => {
+    const scope = reads.scope || params['01_uc_metadata'];
+    const open = !reads.refusal;
+    // RC7W-W1a-07: these checks do not depend on each other, so they run side by side; the first refusal in the old order still wins.
+    const [lost, writes, access, model] = await Promise.all([
+      open ? launcherReadRefusal(req, scope, { launch: true }).catch((err) => {
         console.warn(`launcher read check: ${err.message || err}`);
         return { ...UNCHECKED_SCOPE, message: LAUNCH_UNCHECKED_MESSAGE };
-      });
-      if (lost) return { reads: { ...reads, refusal: lost }, access: { permissions: [], warnings: [] }, model: [] };
-    }
-    if (!reads.refusal) {
-      const writes = await writeGuardRefusal(req, reads.scope || params['01_uc_metadata']).catch((err) => {
+      }) : null,
+      open ? writeGuardRefusal(req, scope).catch((err) => {
         console.warn(`write guard: ${err.message || err}`);
         return null;
-      });
-      if (writes) return { reads: { ...reads, refusal: writes }, access: { permissions: [], warnings: [] }, model: [] };
-    }
-    const access = reads.refusal ? { permissions: [], warnings: [] } : await discoverAppAccess(req, reads.scope || params['01_uc_metadata']);
+      }) : null,
+      open ? discoverAppAccess(req, scope) : { permissions: [], warnings: [] },
+      discoverModelAccess(req),
+    ]);
+    const nothing = { permissions: [], warnings: [] };
+    if (lost) return { reads: { ...reads, refusal: lost }, access: nothing, model: [] };
+    if (writes) return { reads: { ...reads, refusal: writes }, access: nothing, model: [] };
     // SEC-06 (c23): Discover reads as the App, which a person's row filter or column mask does not bind. Such a table stops the launch.
     if (access.policied && access.policied.length) {
       const refusal = await policiedRefusal(req, access.policied);
-      return { reads: { ...reads, refusal }, access: { permissions: [], warnings: [] }, model: [] };
+      return { reads: { ...reads, refusal }, access: nothing, model: [] };
     }
-    const model = await discoverModelAccess(req);
     return { reads, access, model };
   })());
 }
