@@ -14,7 +14,7 @@ const line = (ys, max) => ys.map((y, i) => `${i ? 'L' : 'M'}${(i * W) / 2} ${H -
 function Curve({ kind, ys, ys2, label, label2 }) {
   const max = Math.max(...ys, ...(ys2 || []), 1);
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} preserveAspectRatio="none" className="h-12 w-full">
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} preserveAspectRatio="none" className="h-8 w-full">
       <path d={line(ys, max)} fill="none" stroke="currentColor" strokeWidth="2" className="text-error-fg" style={move} data-curve={kind} />
       {ys2 && <path d={line(ys2, max)} fill="none" stroke="currentColor" strokeWidth="2" className="text-ok-fg" style={move} aria-label={label2} />}
     </svg>
