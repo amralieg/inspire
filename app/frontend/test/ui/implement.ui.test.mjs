@@ -1123,7 +1123,7 @@ test('a failed build shows a red banner in the Build progress box with the faile
     assert.equal(await viewOf(page, 'app').getByRole('region', { name: 'Build failed' }).count(), 0, 'the banner belongs to the Build progress box, not a drawer');
     await showView(page, 'build');
     await page.locator('[data-change-choices]').click(); // RC11K5-K24b-03: one change-choices path, on the card, not in the failed banner
-    await onStep(page, 'Vibes');
+    await page.getByRole('dialog', { name: /^Start Use Case MVP with Genie/ }).waitFor({ timeout: 15000 });
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();
