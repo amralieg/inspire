@@ -3436,12 +3436,17 @@ function builtInSampleTable(name) {
   }
 }
 
+// REQ-669: the copy lives in the schema the build writes to; the sample's schema is in the name so two samples never collide.
+function sampleCopyTarget(resultTable, sample) {
+  const out = tableParts(resultTable);
+  const from = tableParts(sample);
+  return `${out.catalog}.${out.schema}.${from.schema}_${from.table}`;
+}
+
 function builtInSampleMessage(tables) {
   const one = tables.length === 1;
   const subject = one ? tables[0] : `${tables.length} source tables`;
-  const verb = one ? 'is' : 'are';
-  return `${subject} ${verb} in the built-in samples catalog and the App cannot read ${one ? 'it' : 'them'}: `
-    + 'copy with the SQL shown, then pick your copy as the source';
+  return `${subject} ${one ? 'is' : 'are'} in the built-in samples catalog and you cannot read ${one ? 'it' : 'them'} either, so Inspire cannot copy ${one ? 'it' : 'them'}`;
 }
 
 
@@ -4275,6 +4280,7 @@ module.exports = {
   IMPLEMENT_SOURCE_NEEDS,
   builtInSampleTable,
   builtInSampleMessage,
+  sampleCopyTarget,
   abacUnreadableSentence,
   ownerLabel,
   IMPLEMENT_TRAVERSE_PRIVILEGES,

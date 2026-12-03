@@ -251,7 +251,7 @@ function registerImplementRoutes(app, deps) {
   const fetchJsonFor = (req) => (path) => jsonOf(dbFetch, req.dbHost, req.dbToken, path);
 
   const readMeFor = (req) => (token) => jsonOf(dbFetch, req.dbHost, token, P.SCIM_ME_PATH);
-  const { accessRowsOf, appIdentity, appReads, appTokenOf, grantSourceAccess, runPersonGrants, sourceAccess } = SA.createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken });
+  const { accessRowsOf, appIdentity, appReads, appTokenOf, copySamples, grantSourceAccess, runPersonGrants, sourceAccess } = SA.createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken });
 
   async function loadTokenPrincipal(req) {
     const got = await readMeFor(req)(req.dbToken);
@@ -1298,7 +1298,7 @@ function registerImplementRoutes(app, deps) {
       : blocking.length
         ? Object.assign(I.badRequest(I.missingTablesMessage(blocking), 409), { details: { missing_tables: blocking, app_unreadable: null } })
         : unreadableOf(spec, useCase, reads);
-    return { refusal, reads, app_unreadable: sourced.app_unreadable || null };
+    return { refusal, reads, app_unreadable: sourced.app_unreadable || null, sample_copies: sourced.sample_copies || [] };
   }
 
   function sourcesReadBy(spec, history) {
@@ -1417,6 +1417,7 @@ function registerImplementRoutes(app, deps) {
         ...(q(req, 'capabilities') === '1' ? { capabilities: await loadCapabilities(req, [appName || mergeApp ? 'app' : '', wantsGenie && 'genie_space', wantsDashboard && 'dashboard', wantsAlert && 'alert'].filter(Boolean)) } : {}),
         ...(moved ? { result_table_moved: moved } : {}),
         app_unreadable: displayOffer(verdict.app_unreadable),
+        sample_copies: verdict.sample_copies.length ? { tables: verdict.sample_copies, schema: I.sampleCopyTarget(checkSpec.config.result_table, verdict.sample_copies[0]).split('.').slice(0, 2).join('.') } : null,
       });
     } catch (err) {
       sendError(res, err);
@@ -1791,9 +1792,10 @@ function registerImplementRoutes(app, deps) {
     if (!useCase) throw I.badRequest(`No use case ${useCaseId} in this session.`, 404);
     const problems = I.removedTableProblems(chosen, I.useCaseTables(useCase), I.primaryTableOf(useCase));
     if (problems.length) throw I.badRequest(problems.join('; '));
-    const verdict = await sourceCheckOf(req, warehouseId, useCase, chosen, history);
+    const copied = await copySamples(req, warehouseId, chosen, I.useCaseTables(useCase));
+    const verdict = await sourceCheckOf(req, warehouseId, useCase, copied, history);
     if (verdict.refusal) throw verdict.refusal;
-    const { spec, warnings: readWarnings, details: readDetails } = await dropUnreadableSources(req, chosen, useCase, verdict.reads);
+    const { spec, warnings: readWarnings, details: readDetails } = await dropUnreadableSources(req, copied, useCase, verdict.reads);
     const policyIssues = await policiedScopeIssues(req, spec, useCase, session);
     if (policyIssues.length) throw I.badRequest(policyIssues.join(' '));
     const kpiIssues = I.implementKpiTargetProblems(raw, I.implementKpiOptions(useCase, history), history);

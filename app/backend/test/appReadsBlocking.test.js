@@ -78,7 +78,7 @@ test('REQ-669: submit copies the picked sample as the person into the result sch
   const denied = `[INSUFFICIENT_PERMISSIONS] Insufficient privileges: User does not have SELECT on Table '${SAMPLE}'.`;
   const made = makeApp({
     useCase: { id: 'N01-U01', use_case: 'Assess sales', primary_table: SAMPLE, tables_involved: SAMPLE },
-    me: { applicationId: 'app-sp-2', displayName: 'riverside-assets' },
+    me: { applicationId: 'app-sp-2', displayName: 'riverside-assets' }, appMe: { applicationId: 'app-sp-2', displayName: 'riverside-assets' },
     tokenKind: 'app', forwardedToken: 'person-tok', history: [], columns: [],
     sqlDeniedFor: { [APP_TOKEN]: { '`samples`.`bakehouse`.`sales`': denied } },
   });
