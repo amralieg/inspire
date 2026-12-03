@@ -2809,7 +2809,7 @@ function registerImplementRoutes(app, deps) {
       // (at most PLAN_MODEL_TRIES), and a refusal of every one reports the first, which names the grant.
       let firstFailure = '';
       for (const name of names.slice(0, PLAN_MODEL_TRIES)) {
-        const tried = await invokeChatModel(chatCall(req, token), name, { messages, max_tokens: maxTokens, temperature: 0 });
+        const tried = await invokeChatModel(chatCall(req, token), name, { messages, max_tokens: maxTokens });
         if (tried.ok) return { endpoint: name, got: tried };
         firstFailure = firstFailure || modelRefusal(name, tried);
       }
