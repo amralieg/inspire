@@ -98,6 +98,7 @@ test('another reader of the history table cannot grant on a build they do not ow
     const got = await call(url, GRANT_ROUTE, { action: 'grant' });
     assert.equal(got.status, 403, JSON.stringify(got.data));
     assert.match(got.data.message || got.data.error || '', /Only an owner of/);
+    assert.doesNotMatch(got.data.message || got.data.error || '', /N01-U01/, 'REQ-260: the refusal names the use case, never its id');
     assert.equal(w.grants.length, 0, 'no grant call is made');
   });
 });
