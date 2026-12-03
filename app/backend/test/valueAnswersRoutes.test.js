@@ -19,6 +19,7 @@ const ANSWERS_2 = { drivers: { cost_cut: { spend_per_year: SECRET, cut_pct: 10 }
 function fakeTable(state = {}) {
   const rows = state.rows || [];
   const handler = (sql, parameters) => {
+    if (state.missing && sql.includes('CREATE TABLE')) state.missing = false;
     if (state.missing) throw new Error('[TABLE_OR_VIEW_NOT_FOUND] The table or view `__inspire_value_answers` cannot be found.');
     if (sql.includes('CREATE TABLE')) return { rows: [] };
     const bound = Object.fromEntries((parameters || []).map((p) => [p.name, p.value]));
@@ -75,6 +76,16 @@ test('A5: PUT appends a row through a parameterised INSERT and numbers the versi
   assert.ok(inserts[1].parameters.some((p) => String(p.value).includes(String(SECRET))), 'the answers travel as a bound parameter');
   assert.equal(table.rows[0].saved_by, 'person@example.com');
   assert.equal(table.rows[0].session_id, '42');
+  assert.equal(made.sqlCalls.filter((c) => c.sql.includes('CREATE TABLE')).length, 0, 'an existing table gets no CREATE TABLE on save');
+});
+
+test('A5b: PUT on a missing table creates it once and the save still succeeds', async () => {
+  const table = fakeTable({ missing: true });
+  const made = appWith(table);
+  const got = await put(made, ANSWERS);
+  assert.equal(got.status, 200, JSON.stringify(got.data));
+  assert.equal(got.data.version, 1);
+  assert.equal(made.sqlCalls.filter((c) => c.sql.includes('CREATE TABLE')).length, 1);
 });
 
 test('PUT refuses a bad answer and writes nothing', async () => {
