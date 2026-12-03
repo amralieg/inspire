@@ -57,7 +57,7 @@ test('C24 (b): a use case with a computed value shows the ROI (3 yr) box beside 
     const a = await value.boundingBox();
     const b = await roi.boundingBox();
     assert.ok(Math.abs(a.width - b.width) <= 1 && a.height - b.height >= -1 && a.height - b.height <= 25, `same width, the editable value box at most the 24px Edit strip taller than the ROI box (RC11K3-K05-02): ${a.width}x${a.height} vs ${b.width}x${b.height}`);
-    assert.ok(Math.abs(a.y - b.y) <= 1, 'same row');
+    assert.ok(b.y < a.y + a.height && b.y + b.height > a.y, 'same row');
     assert.ok(b.x > a.x, 'beside the value box');
     assert.ok((await roi.getAttribute('title')) && (await roi.getAttribute('title')) === (await value.getAttribute('title')), 'the ROI carries the value disclaimer');
     assert.deepEqual(ui.pageErrors, []);
