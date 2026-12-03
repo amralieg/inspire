@@ -129,10 +129,10 @@ function createRunPlans(deps) {
   const savedOf = (row) => { try { return parseExactJson(row.launch_json || '{}') || {}; } catch (_) { return {}; } };
   // A refused launch keeps its plain reason beside the saved launch settings (launch_json.reason), so the Runs list can say why the run failed.
   async function setStatus(ctx, row, status, jobRunId, reason) {
-    const parameters = [str('plan_id', row.plan_id), str('status', status)];
+    const parameters = [str('plan_id', row.plan_id), str('session_id', row.session_id), str('status', status)];
     if (jobRunId != null) parameters.push(str('job_run_id', jobRunId));
     if (reason) { row.launch_json = JSON.stringify({ ...savedOf(row), reason }); parameters.push(str('launch_json', row.launch_json)); }
-    await sql(ctx, null, `UPDATE ${tableOf(ctx.inspireDatabase)} SET status = :status, updated_at = current_timestamp()${jobRunId != null ? ', job_run_id = CAST(:job_run_id AS BIGINT)' : ''}${reason ? ', launch_json = :launch_json' : ''} WHERE plan_id = :plan_id`, parameters);
+    await sql(ctx, null, `UPDATE ${tableOf(ctx.inspireDatabase)} SET status = :status, updated_at = current_timestamp()${jobRunId != null ? ', job_run_id = CAST(:job_run_id AS BIGINT)' : ''}${reason ? ', launch_json = :launch_json' : ''} WHERE plan_id = :plan_id AND session_id = :session_id`, parameters);
     row.status = status;
     if (jobRunId != null) row.job_run_id = String(jobRunId);
   }

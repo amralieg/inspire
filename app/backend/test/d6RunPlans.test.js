@@ -337,3 +337,17 @@ test('T-587-UI-09: GET lists the session\'s runs with state and progress, and th
     assert.ok([...registeredRoutes()].some((r) => String(r).includes(key.split(' ')[1])), `${key} is registered`);
   }
 });
+
+test('RC11K5-K01-04: a status write names its own session as well as its plan_id, so one launch never rewrites another session\'s row', async () => {
+  const db = store([row(1, 'queued'), row(1, 'queued', { session_id: '5002' })]);
+  const f = fakeDeps(db);
+  const writes = [];
+  const run = f.deps.executeSql;
+  f.deps.executeSql = async (h, t, w, statement, parameters) => { if (/^\s*UPDATE\b/i.test(statement)) writes.push({ statement, parameters }); return run(h, t, w, statement, parameters); };
+  await load().createRunPlans(f.deps).tick(CTX(() => ({ headers: {} })));
+  assert.ok(writes.length > 0, 'a status write happened');
+  for (const w of writes) {
+    assert.match(w.statement, /WHERE plan_id = :plan_id AND session_id = :session_id/);
+    assert.ok(['5001', '5002'].includes((w.parameters.find((p) => p.name === 'session_id') || {}).value), 'the write carries its session id');
+  }
+});
