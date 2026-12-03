@@ -232,7 +232,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   // The choose and match paths take the scope from the Data step grid (draft.chosen); the find path reads scopeCatalogs.
   const found = useMemo(() => (draft.dataChoice !== DATA_CHOOSE && Array.isArray(draft.tables) ? draft.tables.map((t) => t.name) : undefined), [draft.dataChoice, draft.tables]);
   const wiz = { slot, findPath, api: api.current, onState, chosen: draft.dataChoice === DATA_CHOOSE ? draft.chosen || NO_PICKS : undefined,
-    found };
+    found, catalogCache };
   const lpStep = step.id === 'start' ? 'business' : step.id === 'filters' ? 'filters' : step.id === 'review' ? (draft.advancedTab === 'settings' ? 'settings' : 'goals') : 'hold';
 
   const count = useTableCount(apiFetch, settings.warehouseId, draft.dataChoice === DATA_CHOOSE && Array.isArray(draft.chosen) ? draft.chosen : []);

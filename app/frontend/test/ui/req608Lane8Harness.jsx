@@ -37,9 +37,10 @@ const View = { landing: () => <LandingPage onStart={noop} onOpenSetup={noop} rel
   header: () => <Header page="choose" setPage={noop} canMonitor={false} canResults={false} canImplement={false} canRun={false} />,
   grid: Grid, domains: Domains }[kind];
 if (kind === 'domains') {
-  // Two chunks answer with the same domain names: nothing merges, so no "Merged 2 domains into 2" line.
+  // Two chunks answer with different domain names: nothing merges (from == to), so no "4 found, merged to 4" line.
   const dom = (names) => ({ domains: names.map((n) => ({ name: n, tables: TABLES.slice(0, 3), subdomains: [{ name: `${n} Core`, tables: TABLES.slice(0, 3) }] })) });
-  window.fetch = async () => new Response(JSON.stringify(dom(['Sales Growth', 'Customer Care'])), { status: 200, headers: { 'content-type': 'application/json' } });
+  let call = 0;
+  window.fetch = async () => new Response(JSON.stringify(dom(call++ % 2 ? ['Field Service', 'Risk Control'] : ['Sales Growth', 'Customer Care'])), { status: 200, headers: { 'content-type': 'application/json' } });
 }
 createRoot(document.getElementById('root')).render(<ThemeProvider><View /></ThemeProvider>);
 window.ready = true;

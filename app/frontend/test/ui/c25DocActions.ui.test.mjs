@@ -38,10 +38,11 @@ function backend(files) {
   const state = { saves: [], exports: [] };
   const mount = (app) => {
     app.get('/api/inspire/value/answers', (_req, res) => res.json({ answers: {} }));
-    app.post('/api/inspire/docs/save', (req, res) => { state.saves.push(req.body); res.json({ path: `${req.body.folder}/${req.body.name}`, name: req.body.name, size: 1 }); });
+    const savedPath = (b) => `${b.folder}${b.session_id ? `/docs_${b.session_id}` : ''}/${b.name}`; // REQ-621 f77320796: the backend saves into docs_<session id>
+    app.post('/api/inspire/docs/save', (req, res) => { state.saves.push(req.body); res.json({ path: savedPath(req.body), name: req.body.name, size: 1 }); });
     app.post('/api/inspire/docs/translate', (req, res) => res.json({ language: req.body.language, texts: req.body.texts }));
     app.get('/api/workspace/list', (req, res) => {
-      const saved = state.saves.map((s) => ({ name: s.name, path: `${s.folder}/${s.name}`, is_directory: false, file_size: 1000 }));
+      const saved = state.saves.map((s) => ({ name: s.name, path: savedPath(s), is_directory: false, file_size: 1000 }));
       res.json({ files: [...files, ...saved] });
     });
     app.get('/api/workspace/export', (req, res) => {
