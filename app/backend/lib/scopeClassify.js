@@ -20,6 +20,7 @@ const READ_SHARE = 0.4; // the information_schema reads may use this share of th
 const FOLLOW_READ_SHARE = 0.8;
 const BATCH = 300;
 const AT_ONCE = 4;
+const READ_AT_ONCE = 16; // catalog reads are cheap metadata queries: 200 catalogs must fit the read share, not queue behind 4 workers
 const MODEL_TOKENS = 4000;
 const bt = (name) => `\`${String(name).replace(/`/g, '``')}\``;
 const text = (v) => String(v == null ? '' : v).trim();
@@ -97,14 +98,17 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], budgetMs =
     if (over()) return { late: true };
     try { return { reply: await within(deps.ask(prompt), left()) }; } catch (err) { return over() ? { late: true } : { failed: true }; }
   };
-  const pool = async (items, run) => {
+  const pool = async (items, run, size = AT_ONCE) => {
     let next = 0;
     const worker = async () => { while (next < items.length) { const i = next; next += 1; await run(items[i]); } };
-    await Promise.all(Array.from({ length: Math.min(AT_ONCE, items.length) }, worker));
+    await Promise.all(Array.from({ length: Math.min(size, items.length) }, worker));
   };
 
   // The catalogs and their table counts come from the scope step's own read (system and __ catalogs are not part of the scope).
-  const [countRows, listed] = await Promise.all([readCounts(deps.query), deps.query('SELECT catalog_name, comment FROM system.information_schema.catalogs')]);
+  // These two reads are bounded too: an unbounded first read outlives the proxy before the budget is even looked at.
+  const first = { late: false };
+  const [countRows, listed] = await Promise.all([readCounts(deps.query, budget * readShare, first), within(deps.query('SELECT catalog_name, comment FROM system.information_schema.catalogs'), budget * readShare)]);
+  if (first.late) throw new Error('budget');
   const counted = new Map(countRows.map((c) => [c.name, c.tables]));
   const wanted = new Set((only || []).map(text).filter(Boolean));
   // picks (Let me choose): fqns of catalogs, schemas or tables; the tree holds a pick, what is under it, and the parents of a pick.
@@ -141,7 +145,7 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], budgetMs =
     for (const name of Object.keys(tables)) if (!schemas.some((s) => s.name === name)) schemas.push({ name, comment: '' });
     data[c.name] = { schemas: schemas.filter((s) => s.name && !isInspireOwnSchema(s.name)), tables, read, late };
     step(0, 1);
-  });
+  }, READ_AT_ONCE);
 
   // L1
   const l1 = await ask(catalogPrompt(cats));

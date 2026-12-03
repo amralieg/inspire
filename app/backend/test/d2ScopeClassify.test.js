@@ -381,3 +381,49 @@ test('RC11K5-K00-01: 12,000 tables in 400 schemas with a slow model: the first c
   assert.equal(rest.partial, false);
   assert.equal(pendingOf(rest).length, 0);
 });
+
+// RC11KF-K01-02 / RC11KF-K00-02: 200 catalogs, 12,000 tables, slow reads. Every response ends inside the budget (the proxy cuts at ~60 s) and
+// the follow-up calls the wizard already makes finish all tables; the first call's catalog reads are parallel so it needs one follow-up at most.
+test('RC11KF-K01-02: 12,000 tables in 200 catalogs with slow reads: every call returns inside the budget and repeated calls classify all', async () => {
+  const { classifyScope } = load();
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const cats = Array.from({ length: 200 }, (_, i) => `c${i}`);
+  let slowCounts = true;
+  const deps = {
+    query: async (sql) => {
+      if (/GROUP BY/i.test(sql)) { if (slowCounts) await sleep(5000); return /schemata/.test(sql) ? cats.map((c) => ({ catalog_name: c, n: 1 })) : cats.map((c) => ({ table_catalog: c, n: 60 })); }
+      if (/information_schema\.catalogs/i.test(sql)) return cats.map((c) => ({ catalog_name: c, comment: '' }));
+      const cat = (/`(\w+)`\.information_schema\.(schemata|tables)/i.exec(sql) || [])[1];
+      await sleep(50);
+      if (/\.schemata/i.test(sql)) return [{ catalog_name: cat, schema_name: 'a', comment: '' }];
+      return Array.from({ length: 60 }, (_, k) => ({ table_catalog: cat, table_schema: 'a', table_name: `t${k}`, table_type: 'MANAGED', comment: '' }));
+    },
+    ask: async (prompt) => {
+      const lines = [...String(prompt).matchAll(/^(\d+)\. /gm)];
+      if (/CATALOGS:/.test(prompt)) return lines.map(([, n]) => `${n}|p|b`).join('\n');
+      if (/SCHEMAS of/.test(prompt)) return lines.map(([, n]) => `${n}|b`).join('\n');
+      return lines.map(([, n]) => `${n}|p|m`).join('\n');
+    },
+    now: Date.now,
+  };
+  const budgetMs = 4000;
+  const t0 = Date.now();
+  await assert.rejects(classifyScope(deps, { budgetMs }), /budget/);
+  assert.ok(Date.now() - t0 < budgetMs + 500, `a hung first read ends at the budget (${Date.now() - t0} ms)`);
+  slowCounts = false;
+  const pendingOf = (out) => { const p = []; walk(out.catalogs, (n) => { if (n.pending && n.level === 'catalog') p.push(n.fqn); }); return p; };
+  let cur = null;
+  let calls = 0;
+  for (; calls < 4; calls += 1) {
+    const t1 = Date.now();
+    const out = await classifyScope(deps, { budgetMs, ...(cur ? { picks: pendingOf(cur) } : {}) });
+    assert.ok(Date.now() - t1 < budgetMs + 500, `call ${calls + 1} returned inside the budget (${Date.now() - t1} ms)`);
+    if (cur) { const fresh = new Map(); walk(out.catalogs, (n) => fresh.set(n.fqn, n)); cur = { catalogs: cur.catalogs.map((n) => (n.pending && fresh.has(n.fqn) ? fresh.get(n.fqn) : n)) }; } else cur = out;
+    if (!pendingOf(cur).length) break;
+  }
+  assert.equal(pendingOf(cur).length, 0, 'all catalogs classified');
+  assert.ok(calls <= 1, `the first call plus at most one follow-up (${calls + 1} calls)`);
+  let tables = 0;
+  walk(cur.catalogs, (n) => { if (n.level === 'table' && !n.pending) tables += 1; });
+  assert.equal(tables, 12000);
+});
