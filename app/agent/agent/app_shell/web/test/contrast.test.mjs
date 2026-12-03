@@ -195,3 +195,38 @@ test('every App style keeps the mission card readable over every palette in ligh
   }
   assert.deepEqual(problems, []);
 });
+
+// RC11K3-K14-01 / RC11K-K16-01 class: the App paints --bg on .app[data-app-style] (appstyles.css), and the page title, question, value line
+// and mission card sit on it. A style that sets only a light --bg (mail, kanban, sheet, lab, map, flow, answer) or light surfaces without a
+// light --muted (news) leaves the dark theme's light --ink and --muted on a light page. A rule may be scoped to one theme with
+// html[data-theme="light"] or html[data-theme="dark"] (theme.js sets data-theme on <html>); the scoped rule wins over the plain one.
+export function themedOverrides(css, theme) {
+  const out = {};
+  const rules = [...css.matchAll(/^(?:html\[data-theme="(light|dark)"\]\s+)?\.app\[data-app-style="([a-z]+)"\]\s*\{([^}]*)\}/gm)];
+  for (const scoped of [false, true]) {
+    for (const [, only, style, body] of rules) {
+      if (Boolean(only) !== scoped || (only && only !== theme)) continue;
+      out[style] = { ...out[style], ...Object.fromEntries([...body.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{3,6})/gi)].map((v) => [v[1], v[2]])) };
+    }
+  }
+  return out;
+}
+
+test('every App style keeps page text readable on its page background over every palette in light and dark', () => {
+  assert.ok(['mail', 'sheet', 'cockpit'].every((s) => themedOverrides(STYLES, 'light')[s]?.bg), 'the gate reads the styles that set a page background');
+  assert.deepEqual(themedOverrides('.app[data-app-style="x"] { --bg: #ffffff; }\nhtml[data-theme="dark"] .app[data-app-style="x"] { --bg: #000000; }', 'dark'),
+    { x: { bg: '#000000' } }, 'a dark-scoped rule wins in dark');
+  const problems = [];
+  for (const theme of THEMES) {
+    for (const [style, over] of Object.entries(themedOverrides(STYLES, theme))) {
+      for (const name of Object.keys(PALETTES)) {
+        const t = { ...themeTokens(PALETTES, name, theme), ...over };
+        for (const [fg, bg] of [['ink', 'bg'], ['muted', 'bg'], ['brand-ink', 'bg'], ['ink', 'card'], ['ink', 'well'], ['ink', 'brand-wash']]) {
+          const r = ratio(t[fg], t[bg]);
+          if (r < TEXT) problems.push(`${style} ${name} ${theme}: ${fg} on ${bg} is ${r.toFixed(2)}:1 (${t[fg]} on ${t[bg]})`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(problems, []);
+});
