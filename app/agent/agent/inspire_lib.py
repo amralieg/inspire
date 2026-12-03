@@ -63256,6 +63256,11 @@ class JobLauncher:
             self.match_run_cards = self._match_run_user_use_cases(plan, columns, columns,
                                                                   getattr(self, "merged_business_context", None) or {})
             self._match_matched = len(self.match_run_cards)
+            for card in self.match_run_cards:  # the Match stage steps the Monitor boxes read, whatever the Good bar kept
+                status = "not matched" if card.get("status") != INSPIRE_ASSIGNED else "partly matched" if card.get("selection_mark") else "matched"
+                with self._pipeline_step(MATCH_STAGE, f"Match {card.get('ref')}", f"Matching '{card.get('Name')}' to your data",
+                                         started={"input_no": card.get("ref"), "name": card.get("Name"), "status": "matching"}) as step:
+                    step.finish("ended_success", f"'{card.get('Name')}': {status}", {"input_no": card.get("ref"), "name": card.get("Name"), "status": status})
             return
         inputs = inspire_match_latest_rows(self._match_read(MATCH_INPUT_TABLE, "input_no, name, description, event_at"),
                                            lambda row: int(row["input_no"]))
