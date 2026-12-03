@@ -55,7 +55,7 @@ const withRates = async (value, specRows = []) => {
 const VA_ANSWERS = require('./lib/valueAnswers');
 const VR_REVIEW = require('./lib/valueReview');
 const { normalizeUseCaseName, renameStatement } = require('./lib/useCaseName');
-const { createExecuteSql, lookupWithRetry, runWithRequestDeadline } = require('./lib/sqlStatements');
+const { createExecuteSql, lookupWithRetry, runWithRequestDeadline, isTransientSqlFailure } = require('./lib/sqlStatements');
 const { raceLaunchCheck } = require('./lib/launchDeadline');
 const { answerMs, fetchWithin } = require('./lib/answerWithin');
 const { plural } = require('./lib/plural');
@@ -4172,7 +4172,7 @@ app.get('/api/inspire/sessions', requireToken, async (req, res) => {
         message: 'Could not reach Databricks. You can still start a new experiment.',
       });
     }
-    PM_ERROR.sendFailure(res, 500, msg);
+    PM_ERROR.sendFailure(res, isTransientSqlFailure(err) ? 503 : PM_ERROR.failureStatus(err), msg);
   }
 });
 
