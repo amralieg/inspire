@@ -63261,6 +63261,7 @@ class JobLauncher:
                 with self._pipeline_step(MATCH_STAGE, f"Match {card.get('ref')}", f"Matching '{card.get('Name')}' to your data",
                                          started={"input_no": card.get("ref"), "name": card.get("Name"), "status": "matching"}) as step:
                     step.finish("ended_success", f"'{card.get('Name')}': {status}", {"input_no": card.get("ref"), "name": card.get("Name"), "status": status})
+            self._tracking_replace_session(self._number_by_domain(self.match_run_cards))  # Review and Accept read the session's use cases
             return
         inputs = inspire_match_latest_rows(self._match_read(MATCH_INPUT_TABLE, "input_no, name, description, event_at"),
                                            lambda row: int(row["input_no"]))

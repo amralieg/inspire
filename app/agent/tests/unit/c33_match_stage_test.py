@@ -19,9 +19,39 @@ def test_a_planned_match_run_writes_a_match_step_per_use_case_when_the_good_bar_
         {"ref": "2", "Name": "Unrelated moon landing", "status": "no supporting data"}]
     steps = []
     inst.atomic_writer = object()
+    inst._tracking_table_name = None
     inst._emit_pipeline_status = lambda **kw: steps.append(kw) or len(steps)
     inst._run_match_phase_one()
     done = {s["step_name"]: s for s in steps if s["stage_name"] == agent_ns["MATCH_STAGE"] and s["sub_step_name"] == "Complete"}
     assert sorted(done) == ["Match 1", "Match 2"], "one Match step per typed use case, whatever the Good bar kept"
     assert done["Match 1"]["result_json"]["status"] == "partly matched"
     assert done["Match 2"]["result_json"]["status"] == "not matched"
+
+
+def _planned_inst(agent_ns):
+    inst = make_inst(agent_ns)
+    inst.run_plan = dict(plan_with({"ref": "1", "text": "Track order amount trends"}), order=2)
+    inst._match_scan = lambda: list(COLUMNS)
+    inst._match_run_user_use_cases = lambda plan, columns, schema, context: [
+        {"ref": "1", "Name": "Track order amount trends", "status": agent_ns["INSPIRE_ASSIGNED"], "selection_mark": "not selected: kept as you typed it"}]
+    inst.atomic_writer = object()
+    inst._emit_pipeline_status = lambda **kw: 1
+    return inst
+
+
+def test_a_planned_match_run_writes_its_cards_where_review_reads_use_cases(agent_ns):
+    inst = _planned_inst(agent_ns)
+    written = []
+    inst._tracking_replace_session = lambda use_cases: written.append(list(use_cases))
+    inst._run_match_phase_one()
+    assert len(written) == 1 and [uc["Name"] for uc in written[0]] == ["Track order amount trends"], "Review reads __inspire_usecases"
+    assert written[0][0]["No"], "a planned run's rows carry its own AI number"
+
+
+def test_the_launch_params_of_a_match_plan_are_read_as_match_mode_with_the_typed_use_cases(agent_ns):
+    plan = dict(plan_with({"ref": "3", "text": "Customer lifetime value", "tables": ["main.sales.customers"]}), plan_id="pending-x", session_id="9")
+    instructions = f"{agent_ns['INSPIRE_RUN_PLAN_LINE']}pending-x"
+    assert agent_ns["inspire_run_plan_id"](instructions) == "pending-x"
+    assert agent_ns["inspire_run_plan_problems"](plan, "pending-x", 9) == []
+    assert agent_ns["inspire_operation_run_type"]("Match Use Cases") == agent_ns["INSPIRE_RUN_TYPE_MATCH"]
+    assert plan["user_use_cases"][0]["text"] == "Customer lifetime value"
