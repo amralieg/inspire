@@ -346,6 +346,10 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
     </Button>
   );
 
+  // T-RUN-20: the chip and the list sit below the cards; bring them into view so a click visibly filters.
+  const chipRef = useRef(null);
+  useEffect(() => { if (runFilter) chipRef.current?.scrollIntoView?.({ block: 'nearest' }); }, [runFilter]);
+
   if (loading) {
     return (
       <div className="min-h-[calc(100vh-64px)] flex items-start justify-center pt-12 pb-16 px-6">
@@ -397,10 +401,6 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
     </>
   );
 }
-
-  // T-RUN-20: the chip and the list sit below the cards; bring them into view so a click visibly filters.
-  const chipRef = useRef(null);
-  useEffect(() => { if (runFilter) chipRef.current?.scrollIntoView?.({ block: 'nearest' }); }, [runFilter]);
 
   const openCard = (key) => {
     if (portfolioCard(key)?.opens === 'build') {

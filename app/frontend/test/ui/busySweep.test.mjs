@@ -70,3 +70,24 @@ test('RC11K5-K18-01: no BusyNote wrapper is a flex row (its still-working line w
   const bad = sources(src).flatMap((f) => rowFlexBusyNotes(f, fs.readFileSync(path.join(src, f), 'utf8')));
   assert.deepEqual(bad, [], `BusyNote in a flex row:\n${bad.join('\n')}`);
 });
+
+// Rules of hooks: a `use*(` call after an early `return` at component level (2-space indent) changes the hook count between renders and crashes.
+export const hooksAfterEarlyReturn = (name, text) => {
+  const found = [];
+  let early = false;
+  const lines = text.split('\n');
+  lines.forEach((line, i) => {
+    if (/^(export default function|export function|function) [A-Z]/.test(line)) early = false;
+    // an early return: `  if (...) return ...;` or `  if (...) {` whose first line is `    return`
+    if (/^  if \(.*\) return\b/.test(line) || (/^  if \(.*\) \{$/.test(line) && /^    return\b/.test(lines[i + 1] || ''))) early = true;
+    else if (early && /^  (const [^=]*= |[A-Za-z]+ )?use[A-Z]\w*\(/.test(line)) found.push(`${name}:${i + 1}: ${line.trim().slice(0, 90)}`);
+  });
+  return found;
+};
+
+test('hooks are never called after an early return in a page', () => {
+  assert.equal(hooksAfterEarlyReturn('f.jsx', 'function A() {\n  if (x) {\n    return null;\n  }\n  const r = useRef(null);\n}\n').length, 1, 'planted hook after early return is caught');
+  assert.deepEqual(hooksAfterEarlyReturn('f.jsx', 'function A() {\n  const r = useRef(null);\n  if (x) {\n    return null;\n  }\n}\n'), []);
+  const bad = sources(src).filter((f) => f.startsWith('pages/')).flatMap((f) => hooksAfterEarlyReturn(f, fs.readFileSync(path.join(src, f), 'utf8')));
+  assert.deepEqual(bad, [], `hooks after an early return:\n${bad.join('\n')}`);
+});
