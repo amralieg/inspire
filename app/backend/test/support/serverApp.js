@@ -299,7 +299,7 @@ async function stubFetch(url, opts = {}) {
       if (opts.signal) opts.signal.addEventListener('abort', () => reject(Object.assign(new Error('This operation was aborted'), { name: 'AbortError' })), { once: true });
     });
   }
-  if (u.pathname === '/oidc/v1/token') return json({ access_token: APP_TOKEN, expires_in: 3600 });
+  if (u.pathname === '/oidc/v1/token') return json({ access_token: APP_TOKEN, expires_in: state.oidcExpiresIn || 3600 });
   // REQ-597: respond(url, method, token) => { status, data } answers one probe a test shapes; null falls through to the defaults.
   const shaped = state.respond && state.respond(u, method, token);
   if (shaped) return json(shaped.data, shaped.status || 200);
