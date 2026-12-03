@@ -102,7 +102,9 @@ test('(c)(d) the generated xlsx has only the ticked columns and the ID cell link
     assert.ok(save, 'an xlsx was saved');
     const rows = useCasesSheet(await readXlsx(Buffer.from(save.content_base64, 'base64'))).data;
     const want = EXCEL_COLUMNS.filter((c) => defaultDocOptions().columns.includes(c.id) && !off.columns.includes(c.id)).map((c) => c.label);
-    assert.deepEqual(rows[0], want, 'exactly the ticked columns, in the existing order');
+    // RC11K3-K12-01: a column per strategy level and per row filter always follows the ticked columns.
+    assert.deepEqual(rows[0].slice(0, want.length), want, 'exactly the ticked columns, in the existing order');
+    assert.ok(rows[0].slice(want.length).every((h) => /^(Strategy level \d+|Filter: .+)$/.test(h)), 'only strategy-level and filter columns follow');
     assert.ok(!want.some((l) => off.columns.map((id) => EXCEL_COLUMNS.find((c) => c.id === id).label).includes(l)));
     const xml = await sheetXml(save.content_base64);
     assert.match(xml, /HYPERLINK\("[^"]*#\/review\/42\/AI01-UC01"/, 'row 1 ID cell links to #/review/<run>/<use case id>');
@@ -144,7 +146,7 @@ test('(e) buildXlsx: named sheet and a column per strategy level from the use ca
   const named = useCasesSheet(await readXlsx(Buffer.from(await (await buildXlsx(model, ['id', 'name', 'strategy_levels'], null, ucs, ['Pillar', ''])).arrayBuffer()))); // RC2-W4-08b: the run's level names head the columns, a missing one falls back
   assert.deepEqual(named.data[0], ['ID', 'Use case', 'Pillar', 'Strategy level 2']);
   const off = useCasesSheet(await readXlsx(Buffer.from(await (await buildXlsx(model, ['id', 'name'], null, ucs)).arrayBuffer())));
-  assert.deepEqual(off.data[0], ['ID', 'Use case'], 'unticked: no strategy columns');
+  assert.deepEqual(off.data[0], ['ID', 'Use case', 'Strategy level 1', 'Strategy level 2'], 'unticked: the strategy columns stay (RC11K3-K12-01 always)');
   const none = useCasesSheet(await readXlsx(Buffer.from(await (await buildXlsx(model, ['id', 'name', 'strategy_levels'])).arrayBuffer())));
   assert.deepEqual(none.data[0], ['ID', 'Use case'], 'no strategy data: no strategy columns');
 });

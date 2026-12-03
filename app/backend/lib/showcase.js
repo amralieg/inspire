@@ -242,7 +242,7 @@ function showcaseDisplay(value) {
 
 function replay(res, answers, method, pathname, query, body) {
   const key = showcaseKey(method, pathname, query, body);
-  const recorded = answers[key];
+  const recorded = answers[key] || (key === 'GET /api/inspire/sessions' ? answers[`${key}?all=1`] : undefined); // RC11K-K16-02: the first small read of the run list gets the recorded full list
   const builtin = SHOWCASE_BUILTIN[`${String(method).toUpperCase()} ${pathname}`];
   const listed = !recorded && `${String(method).toUpperCase()} ${pathname}` === SHOWCASE_LIST ? recordedList(answers, body) : undefined;
   // RC11J-W3-02: Review lists the run's docs_<session> folder, which the demos were recorded before; an unrecorded one is an empty folder.

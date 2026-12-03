@@ -24,7 +24,7 @@ export default function RunOutcomeBar({ isProgressive, runOutcome, qualityBarCou
                   {runOutcome.failed ? runOutcome.failureTitle : runOutcome.warning ? 'Run finished, with a warning' : 'Run finished'}
                 </h3>
                 {runOutcome.failed
-                  ? <p className="text-caption text-error-fg" data-testid="execution-failure">{displayCleanText(runOutcome.message)}</p>
+                  ? <p className="text-caption text-error-fg" data-testid="execution-failure">{runOutcome.message}</p>
                   : (runOutcome.missingDocuments.length > 0 || runOutcome.unfinishedSteps.length > 0)
                     ? (
                       <>

@@ -161,7 +161,7 @@ test('when the totals route is missing, Start lists its runs with no value line 
     await page.getByRole('button', { name: 'Get Started', exact: true }).first().click();
     await page.locator('[data-run="42"]').waitFor({ timeout: 20000 });
     await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => null);
-    assert.equal(await page.locator('[data-run-value], [data-value-overall]').count(), 0, 'no value line without the route');
+    assert.equal(await page.locator('[data-run-value-box], [data-run-value-total], [data-value-overall]').count(), 0, 'no value line without the route' /* REQ-630: the three run boxes always show, with a dash for the value */);
     assert.equal(await page.locator('[data-run="42"]').count(), 1, 'the run still lists');
     assert.equal(valueHits.filter((u) => u.startsWith('/api/inspire/value?')).length, 0, 'no per-run fallback');
     assert.deepEqual(ui.pageErrors.filter((e) => !/404/.test(e)), [], 'the only error is the 404 the test set up');
