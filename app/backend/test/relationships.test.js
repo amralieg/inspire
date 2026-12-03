@@ -171,3 +171,18 @@ test('REQ-584 U9: <entity>ID columns and prefixed table names match with no decl
   assert.deepEqual(got.suggestions.map((s) => `${s.from.table}.${s.from.column}>${s.to.table}.${s.to.column}`), [
     `${T}.customerID>${C}.customerID`, `${T}.franchiseID>${F}.franchiseID`]);
 });
+
+test('RC11K5-K00-02: 30 fact tables sharing customer_id link only to their one owner, customers (a star schema)', () => {
+  const facts = Array.from({ length: 30 }, (_, i) => `main.s.fact${i}`);
+  const C = 'main.s.customers';
+  const got = R.relationshipsAcross({ columns: [...facts.map((t) => col(t, 'customer_id')), col(C, 'customer_id')], keys: [key(C, 'customer_id')] });
+  assert.equal(got.suggestions.length, 30);
+  assert.ok(got.suggestions.every((s) => s.to.table === C), 'every link points at the owner');
+});
+
+test('RC11K5-K00-02: 40 tables sharing tenant_no with no single owner make no name match (the 64k case)', () => {
+  const tables = Array.from({ length: 40 }, (_, i) => `main.s.t${i}`);
+  const got = R.relationshipsAcross({ columns: tables.map((t) => col(t, 'tenant_no')), keys: tables.map((t) => key(t, 'tenant_no')) });
+  assert.deepEqual(got.suggestions, []);
+  assert.deepEqual(R.relationshipsAcross({ columns: tables.map((t) => col(t, 'tenant_no')) }).suggestions, []);
+});

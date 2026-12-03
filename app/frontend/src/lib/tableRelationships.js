@@ -97,3 +97,6 @@ export function restoredRelationshipList(value) {
 
 // A link side as the person reads it: table.column; the full catalog.schema.table.column stays in the title.
 export const linkLabel = (side) => `${String(side.table).split('.').pop()}.${side.column}`;
+
+// A scope of thousands of tables can propose tens of thousands of name matches; drawing them all freezes the page.
+export const MAX_LINK_ROWS = 200;

@@ -365,3 +365,27 @@ test('T-647-01: tiles 5 per row with count, remove, merge and split icons; a + t
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });
+
+// RC11K5-K00-04: "Plant Site" and "Plant Sites" are one subdomain, and the header says "so far" until the grouping ends (needs serverless ui).
+test('RC11K5-K00-04: singular and plural subdomains merge across chunks; the header reads "so far" until grouping ends', async () => {
+  let n = 0;
+  const ui = await open((app) => app.post(ROUTE, async (req, res) => {
+    const names = req.body.tables.map((t) => t.name);
+    const i = n++;
+    await new Promise((r) => setTimeout(r, 600));
+    res.json({ domains: [{ name: 'Plant', tables: names.slice(0, 4), subdomains: [{ name: i % 2 ? 'Plant Sites' : 'Plant Site', tables: names.slice(0, 4) }] }, dom(`Zone${'abcdefgh'[i]}x`, names.slice(4), ['Zone Alpha', 'Zone Beta'])] });
+  }));
+  const { page } = ui;
+  try {
+    const step = page.locator('[data-wiz-step="domains"]');
+    const head = step.locator('[data-wiz-domains-summary]');
+    await head.waitFor({ timeout: 15000 });
+    assert.match(await head.innerText(), /so far/, 'a mid-grouping count says so far');
+    await until(async () => (await ready(page)) === 'yes', 'the step is done', 30000);
+    assert.doesNotMatch(await head.innerText(), /so far/, 'the final count is plain');
+    const plant = (await draftOf(page)).domains.find((d) => d.name === 'Plant');
+    assert.equal(plant.subdomains.length, 1, 'one Plant Site subdomain, not two');
+    assert.equal(plant.subdomains[0].tables.length, 16, 'four chunks of 4 tables join in the one subdomain');
+    assert.deepEqual(errors(ui), []);
+  } finally { await ui.close(); }
+});

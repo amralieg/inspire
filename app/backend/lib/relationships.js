@@ -131,6 +131,17 @@ const findName = (list, name) => list.find((x) => low(x) === low(name));
 // only through the <table>_id rule or a declared key (REQ-370).
 const GENERIC_KEY_NAMES = new Set(['id', 'key', 'code', 'name', 'status', 'type', 'uuid', 'guid', 'pk', 'row_id', 'rowid', 'row_key', 'idx', 'index']);
 const isGenericKey = (column) => GENERIC_KEY_NAMES.has(low(column));
+// A shared column links to its owner only: the one table that has it as its single-column primary key. No owner or many owners: no link.
+const ownersCache = new WeakMap();
+const ownedBy = (byTable, name, column) => {
+  if (!ownersCache.has(byTable)) {
+    const owners = new Map();
+    for (const t of byTable.values()) if (t.keys.length === 1) owners.set(low(t.keys[0]), [...(owners.get(low(t.keys[0])) || []), low(t.name)]);
+    ownersCache.set(byTable, owners);
+  }
+  const o = ownersCache.get(byTable).get(low(column)) || [];
+  return o.length === 1 && o[0] === low(name);
+};
 const fullName = (catalog, schema, table) => `${catalog}.${schema}.${table}`;
 
 // The payload cap for one answer (REQ-370): above it, the columns of the tables the picked table does not link to are left out, with a note.
@@ -217,8 +228,8 @@ function addNameMatches(add, byTable, table) {
     // A shared column that is a single-column primary key of one table: the other table's column points at it (the child is the "from" side).
     for (const column of pCols) {
       if (isGenericKey(column)) continue;
-      if (findName(keysOf(other.name), column) && findName(other.columns, column)) add({ table, column }, { table: other.name, column: findName(other.columns, column) }, SOURCE_NAME);
-      else if (findName(keysOf(table), column) && findName(other.columns, column)) add({ table: other.name, column: findName(other.columns, column) }, { table, column }, SOURCE_NAME);
+      if (ownedBy(byTable, other.name, column) && findName(other.columns, column)) add({ table, column }, { table: other.name, column: findName(other.columns, column) }, SOURCE_NAME);
+      else if (ownedBy(byTable, table, column) && findName(other.columns, column)) add({ table: other.name, column: findName(other.columns, column) }, { table, column }, SOURCE_NAME);
     }
   }
 }

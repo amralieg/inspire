@@ -149,3 +149,22 @@ test('T-606-23: the empty Start page has one primary Start New Discovery; "look 
     } finally { await ui.close(); }
   }
 });
+
+test('RC11K5-K00-02: 3000 name-match links render as a capped list with the count, and Add a link stays responsive', async () => {
+  const side = (table, column) => ({ table: `main.s.${table}`, column });
+  const many = Array.from({ length: 3000 }, (_, i) => ({ from: side(`t${i}`, 'owner_no'), to: side('orders', 'owner_no'), source: 'matching column name' }));
+  const mount = (a) => a.post('/api/relationships', (req, res) => res.json(req.body.table ? { tables: {}, suggestions: [], metric_views: [] } : { suggestions: many, labels: {}, metric_views: [] }));
+  const ui = await openUi('wizStep', {}, '&step=links', { mount, init: (page) => page.addInitScript((d) => { window.__WIZ_DRAFT__ = d; }, { tables: ['main.s.orders', ...many.map((l) => l.from.table)] }) });
+  const { page } = ui;
+  try {
+    const step = page.locator('[data-wiz-step="links"]');
+    await until(async () => (await step.locator('[data-wiz-link]').count()) > 0, 'links show', 15000);
+    assert.ok((await step.locator('[data-wiz-link]').count()) <= 200, 'at most 200 rows are drawn');
+    assert.match(await step.locator('[data-wiz-links-summary]').innerText(), /3000 links/);
+    assert.match(await step.locator('[data-wiz-links-capped]').innerText(), /200 of 3000/);
+    await step.locator('[data-wiz-join-add]').click();
+    await step.locator('[data-relationships]').waitFor({ timeout: 4000 });
+    assert.ok((await step.locator('[data-relationship]').count()) <= 200, 'the add panel draws at most 200 rows');
+    assert.deepEqual(errors(ui), []);
+  } finally { await ui.close(); }
+});

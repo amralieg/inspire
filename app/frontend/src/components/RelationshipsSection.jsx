@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { PlainMessage } from './TechnicalDetails';
 import { raisePermissions } from '../lib/permissionBus';
-import { sameLink } from '../lib/tableRelationships';
+import { sameLink, MAX_LINK_ROWS } from '../lib/tableRelationships';
 import BusyNote from './BusyNote';
 
 const ANSWER_MS = 20000;
@@ -241,7 +241,7 @@ export default function RelationshipsSection({ tables, relationships, onRelation
         {relationships.length === 0 && <p data-links-empty className="text-text-secondary">No links yet. Pick a source and a target table, then Link.</p>}
         {relationships.length > 0 && (
           <ul aria-label="Links" className="grid gap-2">
-            {relationships.map((link) => (
+            {relationships.slice(0, MAX_LINK_ROWS).map((link) => (
               <li key={linkText(link, nameOf)} data-relationship={linkText(link, nameOf)} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2">
                 <span className="min-w-0 truncate font-mono text-text-primary" title={linkText(link, nameOf)}>{linkText(link, nameOf)}</span>
                 <span data-link-source className="ms-auto text-text-secondary">{sourceText(link.source)}</span>
@@ -251,6 +251,7 @@ export default function RelationshipsSection({ tables, relationships, onRelation
             ))}
           </ul>
         )}
+        {relationships.length > MAX_LINK_ROWS && <p className="text-text-secondary">Showing the first {MAX_LINK_ROWS} of {relationships.length}.</p>}
       </div>
     </div>
   );

@@ -49,8 +49,11 @@ export function mergeDomain(domains, name, into) {
   return moveTables(domains, name, into, small.tables).filter((d) => d.name !== name);
 }
 
+// Names that differ only in case or a plural s (Plant Site, Plant Sites) are one name.
+const nameKey = (n) => String(n).trim().toLowerCase().replace(/ies$/, 'y').replace(/([^s])s$/, '$1');
 // One batch's answer folded into the domains found so far: same domain name and same subdomain name join their tables.
-const joinBy = (list, add, merge) => add.reduce((out, x) => (out.some((y) => y.name === x.name) ? out.map((y) => (y.name === x.name ? merge(y, x) : y)) : [...out, x]), list);
+const sameName = (a, b) => nameKey(a) === nameKey(b);
+const joinBy = (list, add, merge) => add.reduce((out, x) => (out.some((y) => sameName(y.name, x.name)) ? out.map((y) => (sameName(y.name, x.name) ? merge(y, x) : y)) : [...out, x]), list);
 const union = (a = [], b = []) => [...a, ...b.filter((t) => !a.some((x) => (x?.name ?? x) === (t?.name ?? t)))]; // each table once
 const joinDomains = (found, more) => joinBy(found, more, (a, b) => ({ ...a, tables: union(a.tables, b.tables),
   subdomains: joinBy(a.subdomains || [], b.subdomains || [], (s, t) => ({ ...s, tables: union(s.tables, t.tables) })) }));
@@ -58,7 +61,7 @@ const joinDomains = (found, more) => joinBy(found, more, (a, b) => ({ ...a, tabl
 // The dedupe/merge pass: names that differ only in case join, then the smallest domains fold into their closest until the limit holds.
 function mergeDuplicates(found) {
   let out = found.reduce((acc, d) => {
-    const same = acc.find((x) => x.name.toLowerCase() === d.name.toLowerCase());
+    const same = acc.find((x) => sameName(x.name, d.name));
     return same ? acc.map((x) => (x === same ? joinDomains([x], [{ ...d, name: x.name }])[0] : x)) : [...acc, d];
   }, []);
   while (out.length > DOMAIN_RULES.domain_count.max) {
@@ -293,7 +296,7 @@ export default function DomainsStep({ draft, setDraft, settings, onReady, onSett
       )}
       {!error && domains.length > 0 && (
         <>
-          <p className="text-sm text-text-primary">{plural(domains.length, 'domain')}, {plural(subCount, 'subdomain')}, {plural(total, 'table')}</p>
+          <p data-wiz-domains-summary="" className="text-sm text-text-primary">{plural(domains.length, 'domain')}, {plural(subCount, 'subdomain')}, {plural(total, 'table')}{loading ? ' so far' : ''}</p>
           {!loading && note.merged && <p data-domains-dedupe className="text-sm text-text-secondary">{note.merged.from} found, merged to {note.merged.to}.</p>}
           {!loading && note.skipped > 0 && <p data-domains-skipped role="note" className="text-sm text-text-secondary">{note.skipped} of {note.total} chunks skipped: the model did not answer for them, so their tables are not grouped yet. Add a domain to regroup.</p>}
           <p className="text-sm text-text-secondary">{problemText('word_count', 'domain')} {problemText('word_count', 'subdomain')}</p>
