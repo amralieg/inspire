@@ -1,5 +1,5 @@
 // c23 security batch: a fake workspace plus the real server process for the Discover launch gate (SEC-02, SEC-03, SEC-06).
-// Options of launch(): tables (what the App lists under the picked schema), personProbe ('ok' | 'denied' | 'warehouse'), deniedTables (names the
+// Options of launch(): route ('/api/run' or '/api/run/check'), tables (what the App lists under the picked schema), personProbe ('ok' | 'denied' | 'warehouse'), deniedTables (names the
 // person cannot read), appDeniedTables (names the App cannot read), noAppToken (the App's token cannot be got), appProbe ('warehouse': the App's probe fails for a reason that is not a denial), browseTables (names the person may list), policied (tables with a row filter), headers, scope.
 const { fakeWorkspace, startInspire } = require('./serverProcess');
 
@@ -75,7 +75,7 @@ async function launch(opts = {}) {
   let inspire = null;
   try {
     inspire = await startInspire({ DATABRICKS_HOST: workspace.url, NOTEBOOK_PATH: '/Shared/inspire/dbx_inspire_ai_agent', ...APP_ENV });
-    const resp = await fetch(`${inspire.url}/api/run`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...o.headers },
+    const resp = await fetch(`${inspire.url}${o.route || '/api/run'}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...o.headers },
       body: JSON.stringify({ params: { '00_business_name': 'Acme', '02_inspire_database': 'main._inspire', '01_uc_metadata': o.scope } }) });
     const calls = workspace.calls;
     const data = await resp.json();
