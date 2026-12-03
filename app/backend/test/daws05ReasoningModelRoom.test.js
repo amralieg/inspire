@@ -58,7 +58,7 @@ test('the value anchor of a reasoning model has room for its answer, so the revi
   assert.equal(got.status, 200, JSON.stringify(got.data));
   const anchor = got.data.plan.review && got.data.plan.review.anchor;
   assert.ok(anchor, `no anchor; asked ${JSON.stringify(asked)}`);
-  assert.equal(anchor.typical, ANCHOR.typical);
+  assert.equal(anchor.typical, ANCHOR.typical * 0.4, 'the 2M business cap scales the 5M range whole (RC11K-K03-03)');
 });
 
 test('describe-value on a reasoning model has room for the JSON rule', async () => {
