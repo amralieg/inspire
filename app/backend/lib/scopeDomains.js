@@ -8,9 +8,11 @@
 // deps: { requireToken, chatModel(req, messages, maxTokens) -> { endpoint, got } | { reason } }
 const { replyContent } = require('./appFeedback');
 const { parseExactJson } = require('./exactJson');
+const { within } = require('./answerWithin');
 const { validateName, ruleText, DOMAIN_RULES, DOMAIN_TABLES_MAX: TABLES_MAX } = require('../../shared/domainRules.mjs');
 
 const PROMPT_TABLE_MAX = 300;
+const DEFAULT_BUDGET_MS = 45000; // one HTTP request: the Databricks Apps proxy cuts it at about 60 s
 const MODEL_TOKENS = 8000;
 const COMMENT_MAX = 160;
 
@@ -109,13 +111,28 @@ async function propose(deps, req) {
   const keepNames = [...keep, ...add];
   const real = new Set(tables.map((t) => t.name));
   const parts = [];
+  // RC7W-W1b-02: past the time budget no new model call starts; the chunks not asked yet come back as `remaining` for a follow-up call.
+  const startedAt = Date.now();
+  const budget = Number(body.budget_ms) > 0 ? Number(body.budget_ms) : DEFAULT_BUDGET_MS;
+  let asked = 0;
   for (let i = 0; i < tables.length; i += PROMPT_TABLE_MAX) {
     const seen = new Set([...keepNames, ...parts.flatMap((p) => p.domains.map((d) => text(d && d.name)))].filter(Boolean));
     const chunk = tables.slice(i, i + PROMPT_TABLE_MAX);
-    const part = await askJson(deps, req, messages(business, chunk, [...seen].filter((n) => !add.includes(n)), add), MODEL_TOKENS, 'domains', 'domains');
+    if (Date.now() - startedAt >= budget) break;
+    let part;
+    try {
+      part = await within(askJson(deps, req, messages(business, chunk, [...seen].filter((n) => !add.includes(n)), add), MODEL_TOKENS, 'domains', 'domains'), budget - (Date.now() - startedAt));
+    } catch (err) { if (err.message === 'budget') break; throw err; }
     // The model answers with the list numbers (a full three-part name per table overran its output limit); a number becomes its table name.
     for (const d of part.domains) for (const s of (d && Array.isArray(d.subdomains) ? d.subdomains : [])) if (s && Array.isArray(s.tables)) s.tables = s.tables.map((t) => (chunk[Number(t) - 1] || { name: t }).name);
     parts.push(part);
+    asked += chunk.length;
+  }
+  const remaining = tables.slice(asked).map((t) => t.name);
+  if (remaining.length) {
+    const placedNow = new Set(tables.slice(0, asked).map((t) => t.name));
+    return { domains: parts.length ? settle(parts, placedNow, keepNames) : [], partial: true, remaining,
+      partial_note: `Stopped at the time budget (${Math.round(budget / 1000)} s). ${remaining.length} tables are not placed yet; ask again with them.` };
   }
   return { domains: settle(parts, real, keepNames) };
 }

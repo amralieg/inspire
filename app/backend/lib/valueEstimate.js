@@ -1,5 +1,6 @@
 const { parseExactJson } = require('./exactJson');
 const { idList } = require('./inspireValue');
+const { mapLimit } = require('./mapLimit');
 // REQ-078: a use case with no measured value shows an estimate from a Measure rule, never a number invented without one.
 // The estimate is the KPI baseline times the per-record amount of a fixed-amount rule. Column and equation rules, and no rule
 // at all, give no number: the App says what to do instead.
@@ -91,13 +92,18 @@ function parseSpec(raw) {
 async function estimatesFor({ useCases, specs, measured, baselineOf }) {
   const out = {};
   const firstOf = new Map();
-  for (const row of useCases) {
+  // RC7W-W1a-06: one baseline read per use case, sent up to 8 at a time instead of in turn.
+  const planned = useCases.map((row) => {
     const id = String(row.id);
     const own = specs.get(id) || null;
     const rules = own && own.money ? [{ app: String(own.use_case_name || id), money: own.money }] : [];
     const isMeasured = Boolean((measured && measured[id] && measured[id].measured) || discoveredMeasured(row));
     const table = own && own.config && own.config.result_table;
-    const baseline = isMeasured || !rules.length || !table ? null : await baselineOf(String(table), id);
+    return { id, rules, isMeasured, table };
+  });
+  const baselines = await mapLimit(planned, 8, (p) => (p.isMeasured || !p.rules.length || !p.table ? null : baselineOf(String(p.table), p.id)));
+  for (const [i, { id, rules, isMeasured }] of planned.entries()) {
+    const baseline = baselines[i];
     const estimate = estimateOf({ measured: isMeasured, baseline, rules });
     if (estimate && estimate.status === 'estimated') {
       const key = poolOf(estimate);

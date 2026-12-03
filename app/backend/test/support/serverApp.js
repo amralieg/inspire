@@ -290,8 +290,9 @@ async function stubFetch(url, opts = {}) {
   if (typeof opts.body === 'string') {
     try { body = JSON.parse(opts.body); } catch { body = {}; }
   }
-  const call = { method, path: u.pathname, query: u.search, token, statement: body.statement || '', raw: typeof opts.body === 'string' ? opts.body : '', category: categoryOf(method, u.pathname, body, token) };
+  const call = { method, path: u.pathname, query: u.search, token, statement: body.statement || '', raw: typeof opts.body === 'string' ? opts.body : '', category: categoryOf(method, u.pathname, body, token), at: Date.now() };
   state.calls.push(call);
+  if (state.fetchDelayMs && call.category === 'action') await new Promise((r) => setTimeout(r, state.fetchDelayMs)); // a slow workspace: each launch check call takes this long
   // holdFetch(url, method) => true makes the workspace never answer that call (a stalled warehouse or listing).
   // A held call honours the abort signal the way fetch does: it rejects when the caller aborts, and never answers otherwise.
   if (state.holdFetch && state.holdFetch(u, method)) {
@@ -299,7 +300,7 @@ async function stubFetch(url, opts = {}) {
       if (opts.signal) opts.signal.addEventListener('abort', () => reject(Object.assign(new Error('This operation was aborted'), { name: 'AbortError' })), { once: true });
     });
   }
-  if (u.pathname === '/oidc/v1/token') return json({ access_token: APP_TOKEN, expires_in: 3600 });
+  if (u.pathname === '/oidc/v1/token') return json({ access_token: APP_TOKEN, expires_in: state.oidcExpiresIn || 3600 });
   // REQ-597: respond(url, method, token) => { status, data } answers one probe a test shapes; null falls through to the defaults.
   const shaped = state.respond && state.respond(u, method, token);
   if (shaped) return json(shaped.data, shaped.status || 200);
