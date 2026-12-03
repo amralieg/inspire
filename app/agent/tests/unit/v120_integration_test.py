@@ -401,6 +401,7 @@ def test_r7_post_bob_dedup_decides_duplicates_with_the_shared_signature(agent_ns
     other_tables = _bobbed("N3", "Forecast Weekly Store Demand", 6.0, table="c.s.web_events")
     kept = obj._dedup_canonical_titles([first, synonym, other_tables])
     assert [u["No"] for u in kept] == ["N1", "N3"]
+    assert len({u["Name"].lower() for u in kept}) == len(kept), "T-GEN-01: every kept name is distinct"
     assert synonym["selection_drop_reason"] == 'duplicate decision of "Forecast Weekly Store Demand"'
     obj._number_by_domain([other_tables, first])
     assert first["No"] != "N1" and "N1" not in synonym["selection_drop_reason"], "renumbering never makes the reason point elsewhere"
