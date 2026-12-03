@@ -1048,7 +1048,7 @@ export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES,
     vector = (await pdfFromVectorPages(pages)).bytes;
     if (vector.length <= maxBytes) return vector;
   } else {
-    // REQ-666: the raster PDF is only for a right-to-left language or no layout (outside a browser).
+    // REQ-666: the raster PDF is only for an RTL language or no layout (outside a browser).
     const images = [];
     for (const svg of svgs) images.push(await rasterPage(rasterize, svg, PDF_RASTER.scale, PDF_RASTER));
     const links = [];
