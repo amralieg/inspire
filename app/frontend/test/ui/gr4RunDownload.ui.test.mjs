@@ -104,6 +104,25 @@ test('GR-4 1: the Review run header offers the same Download menu with exactly t
   } finally { await ui.close(); }
 });
 
+// RC11K5-K12-01: with the use case side panel open the header button sits near the left edge; the open menu must stay inside the window.
+test('GR-4 1: the Review Download menu stays fully inside the window when its button sits near the left edge', async () => {
+  const { mount } = mounts();
+  const ui = await openUi('results', { ...REVIEW_STATE, results: RESULTS3 }, '', { mount });
+  try {
+    await ui.page.setViewportSize({ width: 1440, height: 900 });
+    await ui.page.locator('[data-run-box]').waitFor({ timeout: 20000 });
+    await ui.page.evaluate(() => {
+      const b = document.querySelector('[data-run-box] [data-run-download] button');
+      document.querySelector('[data-run-box]').style.marginLeft = `${20 - b.getBoundingClientRect().left}px`;
+    });
+    const menu = ui.page.locator('[data-run-box] [data-run-download]');
+    await menu.getByRole('button', { name: /Download/ }).first().click();
+    await menu.locator('[role="menu"]').waitFor({ timeout: 5000 });
+    const r = await menu.locator('[role="menu"]').evaluate((el) => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, vw: document.documentElement.clientWidth }; });
+    assert.ok(r.left >= 0 && r.right <= r.vw, `the menu is inside the window: ${JSON.stringify(r)}`);
+  } finally { await ui.close(); }
+});
+
 test('GR-4 2: Catalog Excel from a run row downloads one workbook whose Use cases sheet lists the 3 use cases of the run', async () => {
   const { ui, reads } = await openRuns();
   try {
