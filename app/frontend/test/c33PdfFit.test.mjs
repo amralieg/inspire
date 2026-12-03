@@ -83,6 +83,16 @@ test('REQ-668: exactly one page per use case, two pages per domain (separator, s
   assert.equal(spill.length, 0, `${spill.length} pages spill past their height`);
 });
 
+// REQ-668 (long text): a use case whose every text is very long still takes exactly one page, never a continuation page.
+test('REQ-668: a use case with very long texts is still exactly one page', () => {
+  const long = (v) => (typeof v === 'string' && v.length > 20 ? Array(40).fill(v).join(' ') : v);
+  const fat = rows.slice(0, 3).map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, long(v)])));
+  const pages = agentPdf.agentPdfPages({ ...ARGS, useCases: fat });
+  const cards = pages.filter((p) => p.kind === 'cards');
+  assert.equal(cards.length, fat.length, `${cards.length} use case pages for ${fat.length} long use cases`);
+  assert.equal(pages.filter((p) => !p.bleed && p.used > p.room).length, 0, 'a long use case page spills past its height');
+});
+
 // REQ-667: the executive summary is one page: the business situation, the top opportunities with value, the first moves and the risks.
 test('REQ-667: the executive summary is one page with the situation, top opportunities, first moves and risks', () => {
   const ex = agentPdf.agentPdfPages(ARGS).filter((p) => p.kind === 'exec');
