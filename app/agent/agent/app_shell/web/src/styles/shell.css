@@ -6,7 +6,7 @@ body{font:14px/1.5 Inter,-apple-system,'Segoe UI',system-ui,sans-serif;-webkit-f
 :where(td.num,th.num){unicode-bidi:isolate;direction:ltr}
 :where(code,pre,kbd,samp){unicode-bidi:isolate;direction:ltr}
 button,input,select,textarea{font:inherit;color:inherit}
-select{background:var(--card)}
+select{background:var(--card);color:var(--ink)}
 .i{flex:none;vertical-align:-3px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .stage{container:app/inline-size;position:relative;min-height:100vh;background:var(--bg);color:var(--ink);margin:0 auto;transition:background .2s,color .2s}
