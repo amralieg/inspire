@@ -30,7 +30,11 @@ function aclReadOutcome(acl) {
   return { readable: false, unreadable: said };
 }
 const norm = (v) => str(v).toLowerCase();
-const caseName = ({ id, row }) => (row && row.spec_json && typeof row.spec_json === 'object' ? str(row.spec_json.use_case_name) : '') || id;
+const caseName = ({ row }) => {
+  let spec = row && row.spec_json;
+  try { spec = typeof spec === 'string' ? JSON.parse(spec) : spec; } catch { spec = null; }
+  return (spec && typeof spec === 'object' ? str(spec.use_case_name) : '') || 'this use case';
+};
 const oneLine = (text) => str(text).replace(/\s+/g, ' ').replace(/[.\s]+$/, '');
 
 function field(req, key) {
