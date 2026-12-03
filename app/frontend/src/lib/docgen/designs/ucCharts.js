@@ -95,6 +95,7 @@ const arcPath = (cx, cy, r0, r1x, a0, a1) => {
   return `M${r1(x0)} ${r1(y0)} A${r1x} ${r1x} 0 ${big} 1 ${r1(x1)} ${r1(y1)} L${r1(x2)} ${r1(y2)} A${r0} ${r0} 0 ${big} 0 ${r1(x3)} ${r1(y3)} Z`;
 };
 const clip = (s, n) => { const t = String(s ?? ''); return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t; };
+const clipWords = (s, n) => { let parts = String(s ?? '').split(' · '); while (parts.length > 1 && parts.join(' · ').length > n) parts = parts.slice(1); let w = parts.join(' · ').split(' '); while (w.length > 2 && (w.join(' ').length > n || /^(a|an|the|of|in|per)$/i.test(w[w.length - 1]))) w = w.slice(0, -1); return clip(w.join(' '), n); }; // a caption loses its leading facts first (the value is last), then whole trailing words, never half of one
 const fmt = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
 
 // The frame every chart shares: a white card, a colored top rule, the title, the "Illustrative" tag, the plot area and a footnote.
@@ -103,7 +104,7 @@ function frame(type, { w, h, P, uc, title, tag, note, accent }, body) {
   const ink = P.ink; const a = accent || P.cats[0];
   const head = `${box(0, 0, w, h, P.bg, { rx: 10, stroke: P.grid })}${box(0, 0, w, 5, a, { rx: 2 })}${txt(14, 24, clip(title, Math.floor((w - (tag ? 146 : 28)) / 6.6)), { size: 12.5, fill: ink, weight: 700 })}`
     + (tag ? `${box(w - 132, 11, 118, 19, P.soft, { rx: 9.5 })}${txt(w - 73, 25, tag, { size: 12, fill: P.muted, anchor: 'middle' })}` : '')
-    + (note ? txt(14, h - 10, clip(note, Math.floor((w - 28) / 6.4)), { size: 12, fill: P.muted }) : '');
+    + (note ? txt(14, h - 10, clipWords(note, Math.floor((w - 28) / 6.4)), { size: 12, fill: P.muted }) : '');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="${FONT}" data-chart="${type}"${uc ? ` data-uc="${esc(uc)}"` : ''} role="img" aria-label="${esc(title)}">${head}${body}</svg>`;
 }
 // The plot box inside the frame.
@@ -167,9 +168,10 @@ const LEAD = {
     const n = 5; const parts = Array.from({ length: n }, () => 0.4 + rnd()); const tot = parts.reduce((a, b) => a + b, 0);
     const r = Math.min(p.h / 2 - 4, p.w / 4); const cx = p.x + r + 8; const cy = p.y + p.h / 2; let a = -Math.PI / 2;
     const arcs = parts.map((v, i) => { const b = a + (v / tot) * Math.PI * 2; const d = arcPath(cx, cy, r * 0.58, r, a, b - 0.02); a = b; return `<path d="${d}" fill="${P.cats[i]}"/>`; }).join('');
+    const hole = r * 1.04; // the hole's width (0.58 r each side) less a margin
     const step = Math.min(20, (p.h - 4) / n); // the legend stays inside the plot, clear of the caption line
     const leg = parts.map((_, i) => `${box(cx + r + 22, p.y + 2 + i * step, 11, 11, P.cats[i], { rx: 3 })}${txt(cx + r + 40, p.y + 12 + i * step, LB(`Segment ${String.fromCharCode(65 + i)}`), { size: 10.5, fill: P.ink })}`).join('');
-    return `${arcs}${txt(cx, cy + 4, LB(`${n} segments`), { size: 11, fill: P.ink, weight: 700, anchor: 'middle' })}${leg}`;
+    return `${arcs}${txt(cx, cy + 4, hole >= 12 * 0.58 * LB(`${n} segments`).length ? LB(`${n} segments`) : String(n), { size: 12, fill: P.ink, weight: 700, anchor: 'middle' })}${leg}`;
   } },
   treemap: { title: 'Clusters by size', draw(p, P, rnd) {
     const parts = Array.from({ length: 6 }, () => 0.3 + rnd()).sort((a, b) => b - a); const tot = parts.reduce((a, b) => a + b, 0);

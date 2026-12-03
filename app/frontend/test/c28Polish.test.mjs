@@ -81,7 +81,7 @@ test('RC11K3-K12-03: donut label sits inside its hole; the value caption is whol
     const centre = texts.find((t) => /segments|^5$/.test(t.s)); const legend = texts.find((t) => /^Segment A/.test(t.s));
     const hole = (legend.x - 40 - centre.x) * 2 * 0.58 * 0.9; // legend text x = cx + r + 40, so r = legend.x - 40 - cx; the hole is 0.58 r each side of the centre
     assert.ok(centre.s.length * centre.size * 0.58 <= hole + 1, `w=${w}: "${centre.s}" is wider than the donut hole (${hole.toFixed(0)}px)`);
-    const note = texts.find((t) => /^Value at stake/.test(t.s));
-    assert.ok(note && !/…|\sa$/.test(note.s), `w=${w}: caption "${note?.s}" is not cut mid-phrase`);
+    const note = texts.find((t) => /Value at stake/.test(t.s));
+    assert.ok(note && /228.7K/.test(note.s) && !/…|\sa$/.test(note.s), `w=${w}: caption "${note?.s}" is not cut mid-phrase`);
   }
 });
