@@ -180,6 +180,43 @@ test('a failed statement still throws the warehouse message, and chunked results
   assert.deepEqual(chunks.slice(1), ['/api/2.0/sql/statements/s2/result/chunks/1', '/api/2.0/sql/statements/s2/result/chunks/2']);
 });
 
+test('a read over the 25 MiB inline cap runs again as EXTERNAL_LINKS, joins every chunk and never sends the token to the link host (REQ-BIG-01)', async () => {
+  const submitted = [];
+  const external = [];
+  const apiPaths = [];
+  const dbFetch = async (_h, _t, apiPath, options = {}) => {
+    apiPaths.push(apiPath);
+    if (options.method === 'POST') {
+      const body = JSON.parse(options.body);
+      submitted.push(body.disposition);
+      if (body.disposition === 'INLINE') {
+        return { ok: true, json: async () => ({ statement_id: 's3', status: { state: 'FAILED', error: { message: 'Inline byte limit exceeded. Statements executed with disposition=INLINE can have a result size of at most 26214400 bytes' } } }) };
+      }
+      return { ok: true, json: async () => ({ statement_id: 's3', status: { state: 'SUCCEEDED' }, manifest: { total_chunk_count: 2 }, result: { external_links: [{ chunk_index: 0, external_link: 'https://store.example/c0?sig=a', next_chunk_internal_link: '/api/2.0/sql/statements/s3/result/chunks/1' }] } }) };
+    }
+    return { ok: true, json: async () => ({ external_links: [{ chunk_index: 1, external_link: 'https://store.example/c1?sig=b' }] }) };
+  };
+  const fetchExternal = async (url, init) => {
+    external.push({ url, headers: (init && init.headers) || {} });
+    return { ok: true, json: async () => (url.includes('c0') ? [['a'], ['b']] : [['c']]) };
+  };
+  const result = await createExecuteSql(dbFetch, { fetchExternal })('h', 'secret-token', 'wh', 'SELECT * FROM big');
+  assert.deepEqual(submitted, ['INLINE', 'EXTERNAL_LINKS']);
+  assert.deepEqual(result.result.data_array, [['a'], ['b'], ['c']]);
+  assert.deepEqual(external.map((e) => e.url), ['https://store.example/c0?sig=a', 'https://store.example/c1?sig=b']);
+  for (const e of external) assert.ok(!Object.keys(e.headers).some((k) => k.toLowerCase() === 'authorization'), 'no Authorization header goes to the presigned link');
+  assert.ok(apiPaths.every((p) => p.startsWith('/api/')), 'only workspace paths go through dbFetch');
+  const small = await createExecuteSql(async () => ({ ok: true, json: async () => ({ statement_id: 's4', status: { state: 'SUCCEEDED' }, result: { data_array: [['1']] } }) }), { fetchExternal })('h', 't', 'wh', 'SELECT 1');
+  assert.deepEqual(small.result.data_array, [['1']], 'a small inline result is unchanged');
+});
+
+test('the session widget read selects neither inspire_json nor results_json (REQ-BIG-01)', () => {
+  const server = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+  const start = server.indexOf('async function fetchInspireSessionWidgetRow');
+  const body = server.slice(start, server.indexOf('\n}\n', start));
+  assert.ok(body.includes('session_id, processing_status') && !/inspire_json|results_json/.test(body));
+});
+
 test('the server has one SQL runner, built from the module, and every token-checked request runs inside the deadline', () => {
   const server = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
   assert.ok(!/async function executeSql\(/.test(server), 'no second executeSql in server.js');

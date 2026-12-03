@@ -63,3 +63,21 @@ test('history of 50 runs answers in under 2 s at 200 ms per call, with the same 
   assert.ok(stopReads.length <= 1, `the stop records are read once for the session, got ${stopReads.length} statements`);
   assert.ok(slow.elapsed < BOUND_MS, `history of ${N} runs took ${slow.elapsed} ms, bound ${BOUND_MS} ms`);
 });
+
+test('the run-wide history read leaves out the wide build blobs, and the one-use-case read keeps them (REQ-BIG-01)', async () => {
+  const wideColumns = /`(data_profiles|genie_widgets|built_framing|suggested_schedule)`/;
+  const historySql = async (query) => {
+    const { app, sqlCalls } = fixture(false);
+    const srv = await listen(app);
+    try {
+      await fetch(`${srv.url}/api/inspire/implement/history?${Q}${query}`);
+    } finally {
+      await srv.close();
+    }
+    return sqlCalls.map((c) => String(c.sql)).filter((sql) => sql.includes('ORDER BY use_case_id, spec_version DESC'));
+  };
+  const wide = await historySql('');
+  assert.ok(wide.length >= 1 && wide.every((sql) => !wideColumns.test(sql)), 'run-wide read selects none of the wide columns');
+  const one = await historySql('&use_case_id=N01-U01');
+  assert.ok(one.length >= 1 && one.every((sql) => wideColumns.test(sql)), 'a one-use-case read still selects them');
+});
