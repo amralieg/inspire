@@ -681,6 +681,12 @@ export default function ResultsPage({
   const [bulkPicked, setBulkPicked] = useState(() => new Set());
   const bulkRun = useValueBulkRun();
   const docsRun = useDocsRun();
+  // REQ-525: the line shows on Review whichever run is open; Open on a run of another session switches to that session, so its dialog (per-file status) shows.
+  const docsSid = docsRun.run?.open ? docsRun.run.sessionId : '';
+  useEffect(() => {
+    const target = docsSid && docsSid !== String(selectedSessionId ?? '') ? sessions.find((x) => String(x.session_id) === docsSid) : null;
+    if (target) { setSelectedSessionId(target.session_id); loadResults(target.session_id, target); }
+  }, [docsSid]); // eslint-disable-line react-hooks/exhaustive-deps
   const calculated = useCalculatedValues({ apiFetch: showcase ? null : apiFetch, apiPostJson, apiPutJson, inspireDatabase: inspireDb, warehouseId, sessionId: selectedSessionId });
   const valuesForDialog = useMemo(() => ({
     ...calculated,
@@ -2175,7 +2181,7 @@ export default function ResultsPage({
                 <HelpMeChoose useCases={builtUseCases.filter((uc) => !isArchivedUc(uc))} onClose={() => setHelpOpen(false)}
                   onDone={({ picked, total, chips }) => { setHelpPicked({ keys: new Set(picked.map(helpKeyOf)), total, chips }); setHelpOpen(false); }} />
               )}
-              {docsRun.run?.sessionId === String(selectedSessionId ?? '') && <DocsRunProgress />}
+              {docsRun.run && <DocsRunProgress />}
               {bulkOn && filteredUseCases.length > 0 && (
                 <ValueBulkBar shown={filteredUseCases.filter((uc) => trackingIdOf(uc)).length} selected={bulkIds.length}
                   onGenerate={() => setDocsUcs(pickedUseCases())} allDocsMade={bulkIds.length > 0 && pickedUseCases().every((uc) => uc.docs_generated_at || docsMadeIds.has(trackingIdOf(uc)))} onBuild={canImplement ? () => startBuildQueue(pickedUseCases()) : null}
