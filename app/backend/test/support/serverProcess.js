@@ -18,7 +18,7 @@ function readBody(req) {
 
 const SHARED_FOLDERS = { '/Shared': { writers: '*' } };
 
-async function fakeWorkspace(answer, { folders = SHARED_FOLDERS } = {}) {
+async function fakeWorkspace(answer, { folders = SHARED_FOLDERS, delay = null } = {}) {
   const calls = [];
   const model = folderModel({ folders });
   const writable = (parent, token) => {
@@ -31,6 +31,7 @@ async function fakeWorkspace(answer, { folders = SHARED_FOLDERS } = {}) {
     try { body = text ? JSON.parse(text) : null; } catch { body = text; }
     const call = { method: req.method, path: req.url, token: String(req.headers.authorization || '').replace(/^Bearer /, ''), body };
     calls.push(call);
+    if (delay) await pause(delay(call));
     const url = new URL(`http://x${req.url}`);
     const missing = url.pathname === '/api/2.0/workspace/get-status'
       ? [404, { error_code: 'RESOURCE_DOES_NOT_EXIST', message: `${url.searchParams.get('path')} does not exist` }] : null;

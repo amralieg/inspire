@@ -212,3 +212,28 @@ test('REQ-521 must-keep: the Permission Required {statements} body and the 401 w
     assert.deepEqual(posts[0].body.requests[0].securable_permissions, [{ securable: { type: 'TABLE', full_name: 'main.s.salaries' }, permissions: ['SELECT'] }]);
   });
 });
+
+// RC11KF-K07-01: ~300 catalogs, each grant probe slow. The list answers inside the picker budget and the probes stop with it
+// (before: the probes kept running for every catalog after the answer, so the next list waited behind them).
+test('RC11KF-K07-01: a 300-catalog list ends inside the budget and stops probing after it', async () => {
+  const many = Array.from({ length: 300 }, (_, i) => ({ name: `cat_${String(i).padStart(3, '0')}`, ...(i >= 22 ? { browse_only: true } : {}) }));
+  const base = answerWith(accepted);
+  const answer = (call) => (new URL(`http://x${call.path}`).pathname === `${UC}/catalogs` ? [200, { catalogs: many }] : base(call));
+  const probe = (c) => c.path.startsWith(`${UC}/effective-permissions/catalog/`);
+  const workspace = await fakeWorkspace(answer, { delay: (c) => (probe(c) ? 1000 : 0) });
+  const inspire = await startInspire({ DATABRICKS_HOST: workspace.url, NOTEBOOK_PATH: '/Shared/inspire/dbx_inspire_ai_agent', INSPIRE_PICKER_BUDGET_MS: '1500', ...APP_ENV });
+  try {
+    const started = Date.now();
+    const cats = await getJson(`${inspire.url}/api/catalogs?include_unreadable=1`);
+    assert.ok(Date.now() - started < 5000, `answered in ${Date.now() - started} ms`);
+    assert.equal(cats.status, 200);
+    assert.equal(cats.data.catalogs.length, 300, 'the readable and the unreadable catalogs are all listed');
+    assert.equal(cats.data.partial, true);
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    const probes = workspace.calls.filter(probe).length;
+    assert.ok(probes <= 48, `${probes} grant probes ran; they must stop at the budget (16 at a time)`);
+  } finally {
+    await inspire.stop();
+    await workspace.close();
+  }
+});

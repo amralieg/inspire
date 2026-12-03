@@ -36,7 +36,7 @@ const readsEverything = (held, needed) => (held ? (held.has('ALL_PRIVILEGES') ||
 // Returns { names: Map(lowercase -> { name, missing: [GRANT lines] }) } for every catalog the principal sees, or null when the principal's
 // catalogs cannot be listed (the caller then keeps the person's own list). `listed` is a listing the caller already read with this same
 // token ({ items, truncated }); it is used as is, so the catalogs are not listed twice.
-async function spGrantedCatalogs(dbFetch, host, token, principal, listed = null) {
+async function spGrantedCatalogs(dbFetch, host, token, principal, listed = null, until = 0) {
   if (!token || !principal) return null;
   if (!listed) {
     try {
@@ -47,6 +47,7 @@ async function spGrantedCatalogs(dbFetch, host, token, principal, listed = null)
   }
   const names = new Map();
   await mapLimit((listed.items || []).filter((c) => c && c.name && !String(c.name).startsWith('__')), 16, async (c) => {
+    if (until && Date.now() > until) return; // the caller has stopped waiting: no more probes
     const held = await heldOn(dbFetch, host, token, c.name, principal);
     const lacking = held ? CATALOG_READ.filter(([privilege]) => !held.has('ALL_PRIVILEGES') || privilege === 'READ METADATA')
       .filter(([privilege]) => !held.has(privilege.replace(/ /g, '_'))) : [];

@@ -1827,11 +1827,11 @@ const truncatedByRest = (restCut, byName, countAfterRest) => restCut && byName.s
 
 // REQ-420: the catalogs the App's service principal can read right now, or null when it cannot be asked. `listing` is the catalog
 // list the person's own token read, the only list the App checks.
-async function appCatalogGrants(req, listing = null) {
+async function appCatalogGrants(req, listing = null, until = 0) {
   const token = await appOwnToken();
   if (!token) return null;
   // SEC-02 (F5): the App never lists catalogs for a person's pick; a listing the person's own token produced is the one that is checked.
-  return spGrantedCatalogs(dbFetch, req.dbHost, token, SP_CLIENT_ID, listing);
+  return spGrantedCatalogs(dbFetch, req.dbHost, token, SP_CLIENT_ID, listing, until);
 }
 
 // REQ-521: "Show everything" also lists the objects the person may only browse, each marked readable:false.
@@ -1846,11 +1846,16 @@ app.get('/api/catalogs', requireToken, async (req, res) => {
     const token = req.dbToken;
     const warehouseId = String(req.query.warehouse_id || '').trim();
     const showUnreadable = wantsUnreadable(req);
+    // RC11KF-K07-01: the listing, the SQL fallback and the grant probes share ONE budget (each call alone may run 120 s), and probes stop when it ends.
+    const deadline = Date.now() + pickerBudgetMs();
+    const LATE = Symbol('late');
     let raw = [];
     let restCut = false;
     let restErr = null;
     try {
-      ({ items: raw, truncated: restCut } = await listCatalogs(dbFetch, req.dbHost, token, { browse: showUnreadable }));
+      const listed = await answeredWithin(listCatalogs(dbFetch, req.dbHost, token, { browse: showUnreadable }), pickerBudgetMs(), LATE);
+      if (listed === LATE) throw new Error('the catalog list passed the time budget');
+      ({ items: raw, truncated: restCut } = listed);
     } catch (e) {
       restErr = e.message || String(e);
       console.warn(`   ⚠️ UC REST catalogs failed: ${restErr}`);
@@ -1868,7 +1873,7 @@ app.get('/api/catalogs', requireToken, async (req, res) => {
     }
     const countAfterRest = byName.size;
     if (warehouseId && (restErr || restCut || !raw.length)) {
-      const sqlNames = await listCatalogNamesSql(req.dbHost, token, warehouseId);
+      const sqlNames = await answeredWithin(listCatalogNamesSql(req.dbHost, token, warehouseId), Math.max(deadline - Date.now(), 0), []);
       for (const name of sqlNames) {
         if (!byName.has(name) && !String(name).startsWith('__')) {
           byName.set(name, { name, comment: '', owner: '', ...(showUnreadable ? { readable: true } : {}) });
@@ -1887,8 +1892,7 @@ app.get('/api/catalogs', requireToken, async (req, res) => {
     console.log(`   📚 catalogs: REST=${raw.length} merged=${catalogs.length} warehouse=${warehouseId ? 'yes' : 'no'} (${source})`);
     // REQ-420: the App reads as its own service principal, so the list is the catalogs the person sees that the principal can read now.
     // REQ-522: the browse-only catalogs are checked too, for their App state only.
-    const LATE = Symbol('late');
-    const grantRead = await answeredWithin(appCatalogGrants(req, { items: allCatalogs, truncated: restCut }), pickerBudgetMs(), LATE);
+    const grantRead = await answeredWithin(appCatalogGrants(req, { items: allCatalogs, truncated: restCut }, deadline), Math.max(deadline - Date.now(), 0), LATE);
     const granted = grantRead === LATE ? null : grantRead;
     if (grantRead === LATE) console.warn('   catalogs: the grant reads passed the time budget; listing without the Inspire state');
     if (granted) {
