@@ -158,7 +158,7 @@ export const shownYearly = (yearly, review) => (yearly && !reviewCovers(review, 
 export const reviewLineOf = (review, shown) => {
   if (!review || typeof review !== 'object') return '';
   if (!reviewCovers(review, shown)) return `${review.approved ? 'Databricks AI reviewed' : 'A model review did not approve'} ${moneyText(shown.unit, Number(review.amount))} a year; the saved value of ${moneyText(shown.unit, Number(shown.amount))} has not been reviewed.`;
-  return review.approved ? `Reviewed by Databricks AI: ${review.reason}` : `Not approved by a model review: ${review.reason}. Saved as an estimate.`;
+  return review.approved ? `Reviewed by Databricks AI: ${review.reason}` : `Not approved by a model review: ${String(review.reason).replace(/[.\s]+$/, '')}. Saved as an estimate.`;
 };
 // REQ-474: the AI's likely value of the use case, one line.
 export const likelyLineOf = (likely, share = 100) => {
