@@ -82,6 +82,12 @@ test('REQ-668: exactly one page per use case, two pages per domain (separator, s
   const spill = pages.filter((p) => !p.bleed && p.used > p.room);
   assert.equal(spill.length, 0, `${spill.length} pages spill past their height`);
 });
+// c30 pdfK (T-593-D1-01, T-668-01): a domain separator page is full bleed (the dark band covers the whole page, no white void, the footer sits on the band).
+test('c30 pdfK: every domain separator page is a full-bleed page whose band fills the page', () => {
+  const seps = agentPdf.agentPdfPages(ARGS).filter((p) => p.kind === 'domain' && /class="opener sep"/.test(p.svg));
+  assert.ok(seps.length > 0, 'no separator page');
+  for (const p of seps) assert.ok(/<div xmlns="http:\/\/www.w3.org\/1999\/xhtml" class="[^"]*\bbleed\b/.test(p.svg) && /class="ftr"/.test(p.svg), 'a separator page is not full bleed with its footer on the band');
+});
 
 // REQ-668 (long text): a use case whose every text is very long still takes exactly one page, never a continuation page.
 test('REQ-668: a use case with very long texts is still exactly one page', () => {

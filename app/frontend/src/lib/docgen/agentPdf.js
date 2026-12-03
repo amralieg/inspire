@@ -234,6 +234,7 @@ const PAGE_CSS = `
 .ap.sand { background: #__C_sand__; }
 .ap.bleed { background: #__C_hero_b__; }
 .ap > .content { position: absolute; top: 72px; left: 57px; width: 680px; height: 979px; }
+.ap.bleed .ftr, .ap.bleed .ftr .pno { color: #__C_mint3__; }
 .ap.bleed > .content { top: 0; left: 0; width: 794px; height: 1123px; }
 .ap .hdr, .ap .ftr { position: absolute; left: 57px; right: 57px; display: flex; justify-content: space-between; font-size: __F_small__; }
 .ap .hdr { top: 0; height: 57px; align-items: flex-end; color: #__C_muted__; }
@@ -268,6 +269,7 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .opener .num { font-size: __F_numeral__; }
 .opener h2 { font-size: __F_display__; }
 .opener .band .sub { font-size: __F_lead__; }
+.opener.sep { height: 1123px; } .opener.sep .band { flex: 1 1 auto; margin: 0; padding: 40mm 15mm 10mm; }
 .opener .body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 18px 0 0; }
 .opener table.domstats { margin-top: 0; margin-bottom: 14px; border-spacing: 10px 0; margin-left: -10px; margin-right: -10px; width: calc(100% + 20px); }
 .opener table.domstats td { padding: 14px 8px; border-radius: 14px; }
@@ -903,8 +905,8 @@ function openerPage(d, m, b) {
   const nextPer = Math.max(1, Math.floor((ROOM - 70) / DC_MIN));
   if (chunks.length > 1) { const rest = list.slice(perPage); chunks.length = 1; for (let i = 0; i < rest.length; i += nextPer) chunks.push(rest.slice(i, i + nextPer)); }
   // REQ-668: exactly two pages per domain: the separator (number and name) and a one-page summary; the use cases follow one page each.
-  const sep = { kind: 'domain', domain: d.index, section: d.index === 1 ? 'domains' : '', noHeader: true, room: ROOM, used: ROOM, parts: [
-    `<section class="opener"${d.index === 1 ? ' id="sec-domains"' : ''}><div class="band">${artSvg('rings')}<div class="in">${wordmark('light')}<div class="num">${number}</div>`
+  const sep = { kind: 'domain', domain: d.index, section: d.index === 1 ? 'domains' : '', bleed: true, ftr: true, room: ROOM, used: ROOM, parts: [
+    `<section class="opener sep"${d.index === 1 ? ' id="sec-domains"' : ''}><div class="band">${artSvg('rings')}<div class="in">${wordmark('light')}<div class="num">${number}</div>`
     + `<div class="eyebrow">${esc(label)} ${number}</div><h2 id="domain-${d.index}">${b.html(d.name)}</h2>${subtitle ? `<div class="sub">${b.html(subtitle)}</div>` : ''}</div></div></section>`] };
   const sum = { kind: 'domain', domain: d.index, room: ROOM, used: ROOM, parts: [
     `<section class="opener cont"><div class="eyebrow">${esc(label)} ${number}</div><h2 class="title">${b.html(d.name)}</h2><div class="rule"></div>`
@@ -1005,7 +1007,7 @@ function pagesIn(m) {
       if (usedNow < ROOM * 0.7) { page = `<div class="zoomed fit" style="zoom:${z.toFixed(3)};min-height:${Math.floor((ROOM * 0.7) / z)}px">${body}</div>`; usedNow = ROOM * 0.7; }
     }
     const hdr = p.bleed || p.noHeader ? '' : `<div class="hdr">${wordmark()}<span${bidiFor(m).dir(m.businessName)}>${esc(m.businessName)}</span></div>`;
-    const ftr = p.bleed ? '' : `<div class="ftr">${link(runUrl(m.appUrl, m.sessionId), `<span${bidiFor(m).dir(m.generatedBy)}>${nova(11)} ${esc(genBy(m))}</span>`)}<span class="pno">${pageNo(i + 1)}</span></div>`;
+    const ftr = p.bleed && !p.ftr ? '' : `<div class="ftr">${link(runUrl(m.appUrl, m.sessionId), `<span${bidiFor(m).dir(m.generatedBy)}>${nova(11)} ${esc(genBy(m))}</span>`)}<span class="pno">${pageNo(i + 1)}</span></div>`;
     const classes = [cls, p.sand ? 'sand' : '', p.bleed ? 'bleed' : '', p.cls ? '' : ''].filter(Boolean).join(' ');
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><foreignObject x="0" y="0" width="${W}" height="${H}">`
       + `<div xmlns="http://www.w3.org/1999/xhtml" class="${classes}" dir="${dir}" lang="${esc(m.lang)}" data-kind="${p.kind}"><style>${css}</style>${hdr}<div class="content">${page}</div>${ftr}</div></foreignObject></svg>`;
