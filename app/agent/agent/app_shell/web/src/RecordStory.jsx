@@ -80,7 +80,7 @@ export default function RecordStory({ story, view = {}, kind = '', money = null,
   const head = story.headline;
   const label = money?.label || '';
   const savedAmount = money?.could_save != null ? once(grouped(money.could_save)) : '';
-  const lead = words?.headline ? leadWords(words.headline, `${head.text} ${label} ${savedAmount}`.match(/\S+/g).length) : '';
+  const lead = words?.headline ? leadWords(words.headline, (`${head.text} ${label} ${savedAmount}`.match(/\S+/g) || []).length) : '';
   const sure = view.evidence?.length || view.confidence;
   return (
     <section className={`sec story${still ? ' st-still' : ''}`} data-story aria-label="The story of this record">
