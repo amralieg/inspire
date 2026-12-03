@@ -65,7 +65,7 @@ const articleOf = (id) => pages.filter((p) => p.kind === 'cards').map((p) => p.s
 
 test('(a) the page sequence is the agent PDF order, with the value page after the last domain and before the index', () => {
   const seq = collapse(pages.map((p) => (p.kind === 'domain' || p.kind === 'cards' ? `${p.kind}${p.domain}` : p.kind)));
-  assert.deepEqual(seq, ['cover', 'contents', 'exec', 'guide', 'portfolio', 'domain1', 'cards1', 'domain2', 'cards2', 'value', 'index',
+  assert.deepEqual(seq, ['cover', 'contents', 'exec', 'purpose', 'guide', 'portfolio', 'domain1', 'cards1', 'domain2', 'cards2', 'value', 'index',
     'methodology', 'roadmap', 'disclaimer', 'infographic', 'closing']); // RC2-W4-04 spec sync: the At a glance page comes before the closing page (was appended last)
   // Domain 1 (Sales, best rank) holds its use cases; domain 2 holds the other two.
   const ids = (d) => pages.filter((p) => p.kind === 'cards' && p.domain === d).map((p) => p.svg).join('').match(/data-uc="[^"]+"/g);
@@ -75,7 +75,8 @@ test('(a) the page sequence is the agent PDF order, with the value page after th
   assert.ok(pages.every((p) => p.used <= p.room), 'no page is filled past its height (the height model)');
   const exec = pages.find((p) => p.kind === 'exec').svg;
   assert.ok(exec.includes('Executive Summary') && exec.includes(SUMMARY[0]), 'the executive summary page carries the summary');
-  const dom = pages.find((p) => p.kind === 'domain' && p.domain === 2).svg;
+  // REQ-668: a domain is a separator page (number and name) then a summary page; the opener text is on the summary, so check both.
+  const dom = pages.filter((p) => p.kind === 'domain' && p.domain === 2).map((p) => p.svg).join('');
   assert.ok(dom.includes('Operations') && dom.includes('About this domain') && dom.includes('Top opportunities'), 'the domain opener');
 });
 
