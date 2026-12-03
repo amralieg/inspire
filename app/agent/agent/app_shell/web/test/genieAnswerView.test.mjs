@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { answerLabel, cellText } from '../src/format.js';
-import { STEPS_SUMMARY, answerColumns, progressLabel } from '../src/genieAnswerView.js';
+import { ANSWER_ROWS, STEPS_SUMMARY, answerColumns, progressLabel } from '../src/genieAnswerView.js';
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
 const read = (name) => readFileSync(join(SRC, name), 'utf8');
@@ -65,4 +65,13 @@ test('while Genie is asked the panel shows Asking Genie, never the relay text', 
   const genie = read('Genie.jsx');
   assert.match(genie, /\{progressLabel\(m\.step\)\}/, 'the running line reads progressLabel');
   assert.doesNotMatch(genie, /m\.state === 'running' && <div className="msg-b"><AgentSteps/, 'the running panel no longer lists the relay steps');
+});
+
+// c28: the Genie answer never dumps its raw rows; the table is capped like the written table (server TABLE_ROWS) and says so.
+test('the answer table shows at most the written-table row count, with a foot naming how many', () => {
+  const server = readFileSync(join(SRC, '..', '..', 'server', 'shell_agent.py'), 'utf8');
+  assert.equal(ANSWER_ROWS, Number(server.match(/^TABLE_ROWS = (\d+)/m)[1]), 'the same cap as the written table');
+  const genie = read('Genie.jsx');
+  assert.match(genie, /rows=\{a\.rows\.slice\(0, ANSWER_ROWS\)\}/, 'the table gets the capped rows');
+  assert.match(genie, /a\.rows\.length > ANSWER_ROWS/, 'a capped table says how many rows it shows');
 });
