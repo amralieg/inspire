@@ -1255,6 +1255,7 @@ export default function ResultsPage({
   };
   const runCalculated = builtUseCases.filter((uc) => !isArchivedUc(uc) && isCalculated(calculated.byId[trackingIdOf(uc)])).length;
   const runMvpsLive = selectedFigures?.mvps_live ?? builtUseCases.filter((uc) => mvpStateOf(uc)?.group === 'ready').length;
+  const runDocs = builtUseCases.filter((uc) => !isArchivedUc(uc) && (uc.docs_generated_at || docsMadeIds.has(trackingIdOf(uc)))).length; // REQ-633: the run's documents, not a fixed 1
   const feedbackCurrentFor = (uc) => (uc?._v130?.useCaseKey ? feedbackLatest[uc._v130.useCaseKey] : undefined);
   const detailPropsFor = (uc) => {
     const key = uc?._v130?.useCaseKey;
@@ -1360,7 +1361,7 @@ export default function ResultsPage({
           dateText={runDate(selectedSession) ? `${selectedSession?.completed_on ? 'Completed' : 'Started'} ${formatSessionDate(runDate(selectedSession))}` : ''}
           badge={<LatestRunBadge session={selectedSession} latest={String(selectedSessionId) === latestId} />} onChangeRun={changeRun} sessionId={selectedSessionId} session={selectedSession} settings={settings}
           stats={[['Avg Inspire score', avgInspireScore == null ? '-' : avgInspireScore.toFixed(1), 'score'], ['Value calculated', `${runCalculated} of ${archiveCounts.active}`], ['MVPs live', runMvpsLive]]}
-          value={valueTotals?.run ? (valueTotals.run_value || valueTotals.run) : null} counts={{ use_cases: archiveCounts.active, mvps: runMvpsLive, docs: 1 }}
+          value={valueTotals?.run ? (valueTotals.run_value || valueTotals.run) : null} counts={{ use_cases: archiveCounts.active, mvps: runMvpsLive, docs: runDocs }}
           roi={runRoi(builtUseCases.filter((uc) => !isArchivedUc(uc)).map((uc) => ({ uc, yearly: calculated.byId[trackingIdOf(uc)]?.yearly || measuredYearly?.use_cases?.[trackingIdOf(uc)] || null })))} />
       )}
       {embedded && filteredUseCases.length > 0 && (

@@ -58,6 +58,9 @@ function overviewUnread(existing) {
 // REQ-575: the run's average Inspire score on the scale the pages show (0 to 10; the SQL score is halved for the 0 to 5 priority bands).
 const averageScoreSql = (has, unread) => (unread.high ? 'CAST(NULL AS DOUBLE) AS avg_inspire_score' : `CAST(2 * AVG(${inspireScoreSql(has)}) AS DOUBLE) AS avg_inspire_score`);
 
+// REQ-633: the run's documents are its use cases that have a docs_generated_at stamp.
+const docsSql = (has) => (has('docs_generated_at') ? 'CAST(SUM(CASE WHEN docs_generated_at IS NOT NULL THEN 1 ELSE 0 END) AS INT) AS docs_count' : 'CAST(0 AS INT) AS docs_count');
+
 function sessionOverviewStatement(table, sessionIds, existing = null) {
   const ids = sessionIds.filter((id) => /^\d+$/.test(String(id))).join(',');
   const has = (name) => !existing || existing.has(name);
@@ -69,7 +72,7 @@ function sessionOverviewStatement(table, sessionIds, existing = null) {
     return `CAST(SUM(CASE WHEN ${rules[key]} THEN 1 ELSE 0 END) AS INT) AS ${column}`;
   };
   return {
-    sql: `SELECT session_id, CAST(COUNT(*) AS INT) AS usecase_count, ${OVERVIEW_FIGURES.map(figure).join(', ')}, ${averageScoreSql(has, unread)} `
+    sql: `SELECT session_id, CAST(COUNT(*) AS INT) AS usecase_count, ${OVERVIEW_FIGURES.map(figure).join(', ')}, ${averageScoreSql(has, unread)}, ${docsSql(has)} `
       + `FROM ${table} WHERE session_id IN (${ids})${unmergedSql(has)} GROUP BY session_id`,
     parameters: null,
   };
@@ -116,7 +119,7 @@ async function loadSessionOverviews(run, table, sessionIds) {
   const unread = overviewUnread(existing);
   const empty = {
     total: 0, high: unread.high ? null : 0, meets: unread.quality ? null : 0, below: unread.quality ? null : 0,
-    domains: unread.domains ? null : 0, unread,
+    domains: unread.domains ? null : 0, docs: 0, unread,
   };
   const bySession = {};
   for (const row of rows) {
@@ -130,6 +133,7 @@ async function loadSessionOverviews(run, table, sessionIds) {
       meets,
       below: meets == null ? null : total - meets,
       domains: unread.domains ? null : figureOrNull(row.domain_count),
+      docs: whole(row.docs_count),
       unread,
       avg_inspire_score: unread.high || row.avg_inspire_score == null || !Number.isFinite(Number(row.avg_inspire_score)) ? null : Number(row.avg_inspire_score),
     };

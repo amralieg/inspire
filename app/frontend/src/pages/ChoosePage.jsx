@@ -147,6 +147,7 @@ function getListRowOverview(session) {
       meets,
       below: api.below != null ? Number(api.below) || 0 : meets == null ? null : Math.max(0, api.total - meets),
       domains: api.domains == null ? null : Number(api.domains) || 0,
+      docs: api.docs == null ? null : Number(api.docs) || 0,
       unread: api.unread && typeof api.unread === 'object' ? api.unread : {},
       previewTitles: Array.isArray(api.preview_use_cases) ? api.preview_use_cases.map(nameOfUseCase).filter(Boolean) : [],
       avgScore: runAverageScore(api),
@@ -588,7 +589,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                         )}
                       </div>
                       <p data-run-stats="" className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-text-tertiary">
-                        {[[Layers, listOverview?.total, 'use case', 'use cases'], [Boxes, Number(portfolio?.sessions?.[sidStr]?.mvps_live) || 0, 'MVP built', 'MVPs built'], [Folders, listOverview?.domains, 'domain', 'domains']]
+                        {[[Layers, listOverview?.total, 'use case', 'use cases'], [Boxes, Number(portfolio?.sessions?.[sidStr]?.mvps_live) || 0, 'MVP built', 'MVPs built'], [FileText, listOverview?.docs, 'document', 'documents'], [Folders, listOverview?.domains, 'domain', 'domains']]
                           .filter(([, n]) => n != null).map(([Icon, n, one, many], i) => (
                             <span key={one} className="inline-flex items-center gap-1">{i > 0 && <span aria-hidden="true">·</span>}<Icon size={14} aria-hidden="true" />{`${n} ${Number(n) === 1 ? one : many}`}</span>
                           ))}
