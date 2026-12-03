@@ -78,6 +78,7 @@ test('d8b-b: Match calls assignUseCases before Runs, the footer counts placed us
   const { ui, dialog } = await openWizard();
   try {
     await toScope(dialog, 'match');
+    await dialog.locator('[data-wiz-step="data"]').getByRole('checkbox', { name: 'main', exact: true }).check({ timeout: 15000 }); // RC11K-K09-01: Match has only the pick grid, so Next needs a pick
     for (const id of ['tree', 'links', 'filters', 'domains', 'runs']) {
       await next(dialog).click();
       const step = stepNamed(dialog, id);
