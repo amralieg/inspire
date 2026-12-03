@@ -52,5 +52,5 @@ test('no surface writes "meet(s) your bar", "meet(s) the bar" or "meets your qua
 // RC11K5-K11-01: the Review header counts MVPs live from the same server figures as the Overview tab, not a second client count.
 test('the Review header MVPs live count reads the run figures the Overview reads', () => {
   const page = readFileSync(join(SRC, 'pages', 'ResultsPage.jsx'), 'utf8');
-  assert.match(page, /const runMvpsLive = selectedFigures\?\.mvps_live \?\?/);
+  assert.match(page, /const runMvpsLive = mvpsLiveCount\(/); // 541f69668 (RC11KF-K11-01): the Overview tiles count the same states
 });
