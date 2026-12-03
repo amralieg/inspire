@@ -784,10 +784,12 @@ class GrantPlanTest(unittest.TestCase):
         _, _, _, said = self.grant([], listed=("main",))
         line = next(l for l in said.splitlines() if "New Apps can read Build results in `main`" in l)
         self.assertTrue(line.endswith("✅"), line)
-        for setting in ("off", "account users"):
-            with self.assertRaises(RuntimeError) as raised:
-                self.grant([], listed=("main",), fresh={"account users": ()}, setting=setting)
-            self.assertIn("GRANT USE CATALOG ON CATALOG `main` TO `account users`", str(raised.exception))
+        # UPG-04, Amr: "Accept 'off', just warn": the legacy "off" no longer stops the install, it warns and continues.
+        _, _, _, warned = self.grant([], listed=("main",), fresh={"account users": ()}, setting="off")
+        self.assertIn("skipped", warned)
+        with self.assertRaises(RuntimeError) as raised:
+            self.grant([], listed=("main",), fresh={"account users": ()}, setting="account users")
+        self.assertIn("GRANT USE CATALOG ON CATALOG `main` TO `account users`", str(raised.exception))
 
     def test_one_behaviour_for_every_install_schema_mode_stops_too_and_never_says_so(self):
         """REQ-456/REQ-458 override REQ-113's no-stop contract for the catalog and schema traverse grants."""
