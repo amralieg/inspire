@@ -691,3 +691,10 @@ test('every recorded demo: every MVP App header has a value to show, and every k
     assert.ok(totals[u.id] && totals[u.id].amount > 0, `${u.id} total amount`);
   }
 });
+
+test('RC11K5-K15b-02: the kinds recorder draws the listed PDF with the App writer instead of keeping the one-page stub the walk saw', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../../scripts/record-kinds-showcase.mjs'), 'utf8');
+  assert.match(src, /addShowcasePdfs\(bundle, pageRasterize\(/, 'the bundle gets its PDFs from showcasePdfs.mjs, as record-showcase.mjs does');
+  assert.match(src, /\.pdf\$\/i\.test\(new URL\(x\.url/, 'a PDF export the walk saw is not recorded');
+  assert.ok(src.indexOf('bundle.recorded_at = KINDS_DEMO.recordedAt') < src.indexOf('await addShowcasePdfs('), 'the PDF date is the pinned recording date');
+});

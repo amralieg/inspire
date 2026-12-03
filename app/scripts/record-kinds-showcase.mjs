@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { PERIOD_PICK, apiWatch, recordMvpApp, routeInspireDemo, walkInspireDemo } from './showcaseRecorder.mjs';
 import { demoReads, unrecorded } from './showcaseRoutes.mjs';
+import { addShowcasePdfs, pageLayout, pageRasterize } from './showcasePdfs.mjs';
 import { CUSTOM, PERIODS } from '../agent/agent/app_shell/web/src/mywork.js';
 import {
   DEMO_CATALOG, DEMO_OWNER, KINDS_DEMO, USE_CASES, exampleName, mvpApi, mvpPage, mvpSettings, rankedUseCases, scenarioEvaluate,
@@ -310,11 +311,13 @@ try {
     recordedAt: { since: walkStarted, as: KINDS_DEMO.recordedAt },
     mvps: USE_CASES.map((u, i) => ({ id: u.no, title: infos[i].title, url: appUrlOf(u) })),
   });
-  for (const x of inspire) recorder.addInspire(x);
+  // A PDF is drawn pages: the stub the walk saw is not kept; showcasePdfs.mjs draws the listed PDF from the bundle's own answers (the way record-showcase.mjs does).
+  for (const x of inspire) if (!/\.pdf$/i.test(new URL(x.url, 'http://x').searchParams.get('path') || '')) recorder.addInspire(x);
   for (const u of USE_CASES) for (const x of mvpExchanges[u.no]) recorder.addMvp(u.no, x);
   const bundle = recorder.bundle();
   // The walk pins every clock to KINDS_DEMO.recordedAt; the build stamp's own time is pinned the same way, so a regeneration writes the same bytes.
   bundle.recorded_at = KINDS_DEMO.recordedAt;
+  await addShowcasePdfs(bundle, pageRasterize(await browser.newPage()), { layout: await pageLayout(await browser.newPage()), banned: ['amr@x', '127.0.0.1', 'databricksapps.com'], log });
   const leaks = showcaseLeaks(bundle, ['amr@x', '127.0.0.1', 'databricksapps.com']);
   const tooBig = showcaseSizeProblem(bundle);
   if (tooBig) throw new Error(`the demo is too large for the App: ${tooBig}`);
