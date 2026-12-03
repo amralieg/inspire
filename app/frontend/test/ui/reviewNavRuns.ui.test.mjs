@@ -124,7 +124,7 @@ test('D15: the Change run header count is the Start count for the same runs, pas
   const start = await openUi('choose', state, '', { mount });
   let startCount;
   try {
-    await start.page.getByText(/\d+ completed/).first().waitFor();
+    await start.page.getByText(`${many.length} completed`).first().waitFor(); // K16-02: Start first shows the small request's 20, then the full list
     startCount = Number(/(\d+) completed/.exec(await start.page.locator('body').innerText())[1]);
   } finally {
     await start.close();
@@ -193,7 +193,7 @@ test('RC3-W1b-02: Change run counts all listed runs with the Home status breakdo
     const start = await openUi('choose', state, '', { mount });
     let chip;
     try {
-      await start.page.getByText(/\d+ completed/).first().waitFor();
+      await start.page.getByText(`${many.length} completed`).first().waitFor(); // K16-02: Start first shows the small request's 20, then the full list
       chip = /(\d+ completed[^\n]*)/.exec(await start.page.locator('body').innerText())[1].trim();
     } finally { await start.close(); }
     const ui = await open(state, { mount });

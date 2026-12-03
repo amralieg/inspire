@@ -259,7 +259,7 @@ test('GR-2 4: a run with no value shows a dash and "not calculated yet" in its v
   try {
     const box = ui.page.locator('[data-run="92"] [data-metric="value"]');
     const text = await box.innerText();
-    assert.match(text, /—/);
+    assert.match(text, /(^|\n)-(\n|$)/); // plain dash (plainPunctuation, 48f9cdbba)
     assert.match(text, /not calculated yet/);
   } finally { await ui.close(); }
 });
