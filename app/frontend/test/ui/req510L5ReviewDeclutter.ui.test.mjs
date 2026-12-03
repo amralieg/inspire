@@ -21,13 +21,14 @@ async function openReview(view) {
   return ui;
 }
 
-test('Review Use cases: at most one primary, at most 24 controls above the fold outside the rows, and at most 8 inside each row', async () => {
+test('Review Use cases: at most one primary, at most 26 controls above the fold outside the rows, and at most 8 inside each row', async () => {
   const ui = await openReview();
   const { page } = ui;
   try {
     const f = await screenFacts(page);
     assert.ok(f.primaries.length <= 1, `at most one primary on Review (${describe(f)})`);
     // REQ-516 (Amr, 19:10Z, "Cap 24 outside rows"): each row carries up to 7 controls by design, so the cap counts the page chrome and each row on its own.
+    // REQ-658/659 (Amr, 2 Dec): primary filters inline (4 pills) and See the hours add controls; cap 26 (Amr approved the test sync 3 Dec 00:3xZ).
     const inRows = await page.locator('[data-use-case-row]').evaluateAll((rows) => rows.map((row) => row.querySelectorAll('button, a[href], input:not([type="hidden"]), select, textarea, [role="button"]').length));
     assert.ok(inRows.length > 0, 'the rows are on screen');
     for (const n of inRows) assert.ok(n <= 8, `a row has ${n} controls > 8 (${inRows})`); // results#17: a built row shows Generate docs outside More, so one more control
@@ -35,7 +36,7 @@ test('Review Use cases: at most one primary, at most 24 controls above the fold 
       const r = row.getBoundingClientRect();
       return r.top < window.innerHeight && r.bottom > 0 ? sum + row.querySelectorAll('button, a[href], input:not([type="hidden"]), select, textarea, [role="button"]').length : sum;
     }, 0));
-    assert.ok(outside <= 24, `Review controls above the fold outside rows ${outside} > 24 (${describe(f)})`);
+    assert.ok(outside <= 26, `Review controls above the fold outside rows ${outside} > 26 (${describe(f)})`);
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();
