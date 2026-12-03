@@ -28,6 +28,10 @@ test('the Use cases tab of a 600 use case run shows the last row title within 3 
     const start = Date.now();
     await list.getByText('Scale case 600', { exact: true }).first().waitFor({ state: 'attached', timeout: 30000 });
     const t1 = Date.now() - start;
+    console.log('DIAG frames', JSON.stringify(await ui.page.evaluate(() => new Promise((res) => { const d = []; let last = performance.now(); let muts = 0; new MutationObserver((m) => { muts += m.length; }).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true }); const f = () => { const n = performance.now(); d.push(Math.round(n - last)); last = n; if (d.length < 8) requestAnimationFrame(f); else res({ d, muts }); }; requestAnimationFrame(f); }))));
+    const t2 = Date.now();
+    await list.getByText('Scale case 600', { exact: true }).first().evaluate((e) => e.scrollIntoView());
+    console.log('DIAG raw scroll', Date.now() - t2);
     await list.getByText('Scale case 600', { exact: true }).first().scrollIntoViewIfNeeded();
     const ms = Date.now() - start;
     console.log('DIAG attached', t1, 'scrolled', ms, 'rows', await list.locator('[data-use-case-row]').count());
