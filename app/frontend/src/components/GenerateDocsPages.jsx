@@ -233,7 +233,7 @@ export function StylePage({ options, set, svg, thumbs = {} }) {
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Style">
           {DOC_STYLES.map((s) => (
             <button key={s.id} type="button" role="radio" aria-checked={options.style === s.id} data-doc-style={s.id} onClick={() => set({ style: s.id })} className={`${card(options.style === s.id)} py-2`}>
-              {thumbs[s.id] && <img data-doc-style-thumb="" src={thumbOf(thumbs[s.id])} alt="" className="mb-1 aspect-[794/1123] w-28 rounded border border-border" />}
+              {thumbs[s.id] && <img data-doc-style-thumb="" src={thumbOf(thumbs[s.id])} alt="" className="mb-1 aspect-[794/1123] w-full rounded border border-border" />}
               <span className="flex gap-1" aria-hidden>{s.accents.map((c, i) => <span key={i} className="h-2.5 w-5 rounded-full" style={{ background: c }} />)}</span>
               <span className="mt-1 block text-xs font-bold text-text-primary">{s.label}</span>
             </button>
@@ -253,7 +253,7 @@ export function StylePage({ options, set, svg, thumbs = {} }) {
           <input type="color" aria-label="Pick a brand color" value={/^#[0-9a-f]{6}$/i.test(options.customColor) ? options.customColor : theme.accents[0]} onChange={(e) => set({ customColor: e.target.value })} className="h-7 w-9 cursor-pointer rounded border border-border bg-surface" />
         </label>
       </div>
-      <div data-docs-preview="" aria-label="Preview" className="max-h-[48vh] min-w-0 overflow-hidden rounded-xl border border-border bg-bg-subtle p-2 shadow-inner [&>svg]:h-auto [&>svg]:max-h-[44vh] [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: svg }} />
+      <div data-docs-preview="" aria-label="Preview" className="max-h-[60vh] min-w-0 overflow-y-auto rounded-xl border border-border bg-bg-subtle p-2 shadow-inner [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: svg }} />
     </div>
   );
 }

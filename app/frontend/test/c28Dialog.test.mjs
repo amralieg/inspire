@@ -193,3 +193,10 @@ test('RC11K3-K12-04: the step bar wraps, so every step shows in the fixed-size d
   assert.match(bar, /flex-wrap/);
   assert.doesNotMatch(bar, /flex-nowrap|overflow-x-auto/);
 });
+
+test('(m) REQ-663: the Style step preview is a full-width scrollable page, not a height-capped strip, and thumbnails fill their card', () => {
+  const body = fnBody(read('../src/components/GenerateDocsPages.jsx'), 'StylePage');
+  assert.doesNotMatch(body, /\[&>svg\]:max-h-/, 'no height cap on the preview svg');
+  assert.match(body, /data-docs-preview[^\n]*overflow-y-auto/, 'a tall page scrolls inside the preview');
+  assert.match(body, /data-doc-style-thumb[^\n]*\bw-full\b/, 'thumbnails use the card width');
+});

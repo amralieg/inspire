@@ -95,7 +95,6 @@ import {
   nameOfUseCase,
 } from '../lib/useCaseFields';
 import { runOutcomeOf } from '../lib/runOutcome';
-import { stepBarStagesOf } from '../lib/runStepBar';
 import { liveCountText } from '../lib/liveUseCases';
 import { saveBlob } from '../lib/download';
 import { EXCEL_OLD_FORMAT, EXCEL_UNREADABLE, csvPreview, fileExtension, fileProblemText, sheetPreview, textPreview, visibleArtifactFiles } from '../lib/artifactFiles';
@@ -150,9 +149,7 @@ function formatSessionDate(dateStr) {
   } catch { return dateStr.slice(0, 16); }
 }
 
-/* The Assets run bar's fixed stages; the run stepper above the section tabs carries each phase's real state. */
 // REQ-608 runs#29: the four row orders, shown as chips. The column sorts live on the list headers.
-const PIPELINE_STAGES = ['Setup', 'Business Understanding', 'Use Case Design', 'Domain Mapping', 'Prioritization', 'Implementation', 'Executive Readout'];
 
 import ValueDisclaimer from '../components/ValueDisclaimer';
 import RunHeader from '../components/results/RunHeader';
@@ -205,7 +202,6 @@ export default function ResultsPage({
   const [runPath, setRunPath] = useState('');
   const [pendingArtifacts, setPendingArtifacts] = useState([]);
   // REQ-126: the steps the run recorded, the same rows the Monitor reads; the Review step bar is built from them.
-  const [runSteps, setRunSteps] = useState({ session: '', steps: [] });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [isProgressive, setIsProgressive] = useState(false);
@@ -620,13 +616,6 @@ export default function ResultsPage({
         warehouse_id: warehouseId,
       });
       if (sid) q.set('session_id', sid);
-      if (sid) {
-        const stepSession = String(sid);
-        apiFetch(`/api/inspire/steps?${q}`)
-          .then((d) => setRunSteps({ session: stepSession, steps: Array.isArray(d?.steps) ? d.steps : [] }))
-          .catch(() => setRunSteps({ session: stepSession, steps: [] }));
-      }
-
       // Try final results_json first
       const data = await apiFetch(`/api/inspire/results?${q}`);
       if (data.results) {
@@ -724,8 +713,6 @@ export default function ResultsPage({
   };
   const qualityBarCounts = useMemo(() => qualityBarCountsOf(builtUseCases), [builtUseCases]);
   const runOutcome = runOutcomeOf(results, qualityBarCounts);
-  const reviewBarStages = useMemo(() => stepBarStagesOf(PIPELINE_STAGES,
-    runSteps.session === String(selectedSessionId ?? '') ? runSteps.steps : []), [runSteps, selectedSessionId]);
   const noneMeetsBar = qualityBarCounts.found > 0 && qualityBarCounts.meets === 0;
   const bizPriorities = useMemo(() => knownPriorities(results), [results]);
   const strategy = useMemo(() => strategyContext(results), [results]);
@@ -2285,7 +2272,7 @@ export default function ResultsPage({
               <ResultsOverview
                 panel={overviewPanel}
                 onPanel={setOverviewPanel}
-                outcomeBar={<RunOutcomeBar isProgressive={isProgressive} runOutcome={runOutcome} qualityBarCounts={qualityBarCounts} noneMeetsBar={noneMeetsBar} reviewBarStages={reviewBarStages} />}
+                outcomeBar={<RunOutcomeBar isProgressive={isProgressive} runOutcome={runOutcome} qualityBarCounts={qualityBarCounts} noneMeetsBar={noneMeetsBar} />}
                 allUseCases={builtUseCases}
                 pendingArtifacts={pendingArtifacts}
                 docsMadeIds={docsMadeIds}
