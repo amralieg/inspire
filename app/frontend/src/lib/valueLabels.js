@@ -47,3 +47,6 @@ export function yearlyBasis(yearly) {
   if (!b) return '';
   return `Measured on ${count(b.sampled_records)} of ${count(b.eligible_records)} records, scaled to all of them, and to a year from ${spanText(b.days)} of data.`;
 }
+
+// RC7W-W4-08: a saved-by that is a raw user id (the App could not read an email) reads "You"; an email or a name shows as saved.
+export const savedByText = (who) => (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(who || '').trim()) ? 'You' : String(who || ''));
