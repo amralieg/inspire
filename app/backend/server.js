@@ -2838,12 +2838,13 @@ async function checkLaunchReads(launchReq, params) {
         console.warn(`write guard: ${err.message || err}`);
         return null;
       }) : null,
-      open ? discoverAppAccess(req, scope) : { permissions: [], warnings: [] },
+      open ? discoverAppAccess(req, scope).catch((error) => ({ error })) : { permissions: [], warnings: [] },
       discoverModelAccess(req),
     ]);
     const nothing = { permissions: [], warnings: [] };
     if (lost) return { reads: { ...reads, refusal: lost }, access: nothing, model: [] };
     if (writes) return { reads: { ...reads, refusal: writes }, access: nothing, model: [] };
+    if (access.error) throw access.error; // a refusal above still wins over an access-check error, as in the serial order
     // SEC-06 (c23): Discover reads as the App, which a person's row filter or column mask does not bind. Such a table stops the launch.
     if (access.policied && access.policied.length) {
       const refusal = await policiedRefusal(req, access.policied);
