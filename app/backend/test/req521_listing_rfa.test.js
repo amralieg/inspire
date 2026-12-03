@@ -174,7 +174,7 @@ test('REQ-521: a refused Request for Access marks every object not sent with a p
     assert.equal(got.data.sent, false);
     for (const r of got.data.results) {
       assert.equal(r.sent, false, r.full_name);
-      assert.match(r.reason, /^Inspire cannot ask for access on your behalf here/, r.full_name);
+      assert.match(r.reason, /^Access to this data is approved by its owner/, r.full_name);
       assert.doesNotMatch(r.reason, /OAuth|ReqId/, r.full_name);
     }
   }, refused);
