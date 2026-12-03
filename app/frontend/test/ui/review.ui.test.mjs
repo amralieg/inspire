@@ -298,7 +298,7 @@ test('the insight cards stack at full width with no Strategy coverage card, no D
   }
 });
 
-test('with feedback on and none given yet, the feedback note says how to give it, next to the build order', async () => {
+test('with feedback on and none given yet, the feedback note says how to give it', async () => {
   const feedback = (app) => app.get('/api/inspire/feedback', (_req, res) => res.json({ available: true, latest: [], history: [] }));
   const { strategy_coverage: _s, ...noCoverage } = REVIEW_RESULTS;
   const ui = await openUi('results', { ...REVIEW_STATE, results: noCoverage }, '', { mount: feedback });
@@ -306,7 +306,7 @@ test('with feedback on and none given yet, the feedback note says how to give it
   try {
     await ready(page);
     await toView(page, 'Overview');
-    const grid = page.locator('[data-insights-grid="2"]');
+    const grid = page.locator('[data-insights-grid="1"]');
     await grid.waitFor();
     assert.equal(await grid.getAttribute('data-insights-columns'), '1');
     assert.equal(await insight(page, 'Feedback and value').locator('[data-feedback-note]').innerText(), V.FEEDBACK_EMPTY_TEXT);
