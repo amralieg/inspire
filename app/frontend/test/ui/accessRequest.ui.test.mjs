@@ -112,6 +112,8 @@ test('REQ-406: several securables open the first and list the rest as plain link
   const { dialog } = await openDialog({ checkPermissions: [withTable], accessCheck: { offered: false, destinations: [], reason: '', links: [FORM, other] } });
   await dialog.getByRole('button', { name: 'Request access' }).waitFor({ timeout: 15000 });
   const links = dialog.locator('[data-request-links=""] a');
+  // the button shows from the asked statements; the list of other securables follows the access check answer, so wait for it under load
+  await links.first().waitFor({ timeout: 15000 });
   assert.deepEqual(await links.evaluateAll((els) => els.map((el) => el.getAttribute('href'))), [other.url]);
 });
 
