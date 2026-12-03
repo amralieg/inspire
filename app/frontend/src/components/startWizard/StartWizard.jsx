@@ -14,11 +14,12 @@ import MatchUseCasesStep from './MatchUseCasesStep';
 import { newSessionId } from '../../lib/runState';
 import { parseApiErrorMessage } from '../../lib/ucPermissionErrors';
 import {
-  COMING_TEXT, launchRunsOf, planStartable, DATA_CHOOSE, DATA_FIND, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn,
+  COMING_TEXT, launchRunsOf, planStartable, DATA_CHOOSE, DATA_FIND, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn, pillActiveId, pillsOf,
 } from '../../lib/startWizard';
 import { PlainMessage } from '../TechnicalDetails';
 import { plural } from '../../lib/plural';
 import { footerText } from '../../lib/runPlanner';
+import { WIZ_STAMP, clearWizardDraft, pickDraft, readWizardDraft, resumeStep, wizDraftKey, wizStore, writeWizardDraft } from '../../lib/wizardDraft';
 
 const NO_PICKS = [];
 const EMPTY_DRAFT = { path: '', businessName: '', profileId: '', dataChoice: DATA_FIND, catalogs: [], scopeCatalogs: null, advancedTab: 'goals', plan: null, joins: [], useCases: [], useCaseSource: 'paste' };
@@ -62,9 +63,9 @@ const StepIcon = ({ id, size }) => { const Icon = STEP_ICON[id] || Sparkles; ret
 function Pills({ steps, index }) {
   return (
     <ol aria-label="Steps" className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs">
-      {steps.map((item, i) => (
-        <li key={item.id} aria-current={i === index ? 'step' : undefined}
-          className={`shrink-0 whitespace-nowrap rounded-full ${i === index ? 'bg-db-red-50 text-db-red-fg font-semibold' : i < index ? 'text-text-primary' : 'text-text-tertiary'}`}>
+      {pillsOf(steps).map((item, i) => (
+        <li key={item.id} aria-current={item.id === pillActiveId(steps[index].id) ? 'step' : undefined}
+          className={`shrink-0 whitespace-nowrap rounded-full ${item.id === pillActiveId(steps[index].id) ? 'bg-db-red-50 text-db-red-fg font-semibold' : steps.findIndex((s) => s.id === item.id) < index ? 'text-text-primary' : 'text-text-tertiary'}`}>
           <span className="inline-flex items-center gap-1 px-1 py-1"><StepIcon id={item.id} size={14} />{i + 1}. {item.label}</span>
         </li>
       ))}
@@ -177,6 +178,27 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
 
   const steps = stepsOf(draft.path);
   const step = steps[Math.min(index, steps.length - 1)];
+  // RC7W-W1a-03: the draft comes back once /api/me names the user, and is kept as the person goes; "Start over" and a successful start clear it.
+  const [draftKey, setDraftKey] = useState('');
+  const [draftBack, setDraftBack] = useState(false);
+  const restored = useRef(false);
+  useEffect(() => {
+    const key = (user) => setDraftKey(wizDraftKey({ host: settings.databricksHost, user }));
+    apiFetch('/api/me', { raise: false }).then((me) => key(me?.person?.username || '')).catch(() => key(''));
+  }, [apiFetch, settings.databricksHost]);
+  useEffect(() => {
+    if (!draftKey) return;
+    if (!restored.current) {
+      restored.current = true;
+      const saved = !draftRef.current.path && readWizardDraft(draftKey, WIZ_STAMP, wizStore());
+      if (saved) {
+        setDraft(saved.spec);
+        setIndex(Math.max(0, stepsOf(saved.spec.path).findIndex((s) => s.id === resumeStep(saved.step))));
+        setDraftBack(true);
+      }
+    } else if (draft.path || draft.businessName) writeWizardDraft(draftKey, { stamp: WIZ_STAMP, spec: pickDraft(draft), step: step.id }, wizStore());
+  }, [draftKey, draft, step.id, setDraft]);
+  const startOver = () => { clearWizardDraft(draftKey, wizStore()); setDraftState(EMPTY_DRAFT); setIndex(0); setDraftBack(false); };
   // REQ-587, REQ-600: the guided steps run on both Discover data choices and on Match; the launch options then leave out the two data keys they replace.
   const startN = launchRunsOf(draft.runPlan).filter((r) => r.selected).length;
   const findPath = draft.path === PATH_MATCH || (draft.path === PATH_DISCOVER && Boolean(draft.dataChoice));
@@ -276,6 +298,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
         });
         const first = (r.runs || [])[0] || {};
         api.current.finish?.();
+        clearWizardDraft(draftKey, wizStore());
         onLaunched?.(r.session_id ?? first.session_id, first.job_run_id ?? first.run_id, r.warnings || [], []);
       } else {
         await api.current.start();
@@ -324,6 +347,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
           {index === 0 ? (!draft.path ? 'Pick one to continue' : 'Enter a business name to continue') : last && draft.runPlan ? <span data-runs-footer="">{footerText(draft.runPlan)}</span> : !canNext && !last ? 'Next unlocks when this step finishes' : known}
         </span>
       )}
+      {draftBack && <button type="button" data-wiz-start-over="" onClick={startOver} disabled={busy} className="glow-focus inline-flex min-h-6 items-center text-xs font-semibold text-primary-fg underline">Start over</button>}
       {error && <PlainMessage text={error} open role="alert" data-wiz-error="" className="me-auto text-xs text-error-fg" />}
       {busy && (
         <span data-wiz-label-progress="" role="status" className="text-xs text-text-secondary">

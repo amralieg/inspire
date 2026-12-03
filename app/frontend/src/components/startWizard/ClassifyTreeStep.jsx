@@ -115,7 +115,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
         : <span className="w-5" />}
       <input type="checkbox" aria-label={`Select ${n.fqn}`} checked={Boolean(sel[n.fqn])} onChange={(e) => mark([n.fqn], e.target.checked)} />
       <UcIcon kind={n.level} className="text-db-red-fg" />
-      <span className="font-medium text-text-primary">{n.name}</span>
+      <span className="min-w-0 max-w-full truncate font-medium text-text-primary" title={n.fqn}>{n.name}</span>
       {side === 'in' && n.level !== 'table' && <span data-tree-state className="text-text-secondary">{n.partial || plural(n.tables)}</span>}
       <span data-tree-reason className="text-text-secondary">{n.reason}</span>
     </li>
@@ -136,7 +136,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
         {groups.map((g) => (
           <ul key={g.c.fqn} data-tree-group={g.c.fqn} className="space-y-1">
             {g.head ? row(g.head, side) : (
-              <li className="flex items-center gap-2 ps-7 text-sm font-medium text-text-primary"><UcIcon kind="catalog" className="text-db-red-fg" />{g.c.name}</li>
+              <li className="flex items-center gap-2 ps-7 text-sm font-medium text-text-primary"><UcIcon kind="catalog" className="text-db-red-fg" /><span className="min-w-0 truncate" title={g.c.name}>{g.c.name}</span></li>
             )}
             {g.items.map((n) => row(n, side))}
           </ul>
