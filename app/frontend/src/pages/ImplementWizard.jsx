@@ -2321,7 +2321,7 @@ export default function ImplementWizard({
               {checkEntries.length > 0 && (
                 <div className="space-y-1">
                   <h4 className="text-xs font-bold uppercase tracking-[0.18em] text-text-tertiary">
-                    Permission checks{preflight.identity ? `, run live as ${preflight.identity}` : ''}
+                    Permission checks
                   </h4>
                   {checkEntries.map(([k, v]) => <CheckLine key={k} check={v} label={PREFLIGHT_LABELS[k] || k.replace(/_/g, ' ')} />)}
                 </div>
@@ -2938,7 +2938,6 @@ function ResultTableStep({ table, ownTable, inspireTable, place, note = '', outp
           {outputCheck.write?.ok && <PlainMessage text={outputCheck.safety?.detail} className={outputCheck.safety?.ok ? 'text-success-fg' : 'text-error-fg'} />}
           {outputCheck.model && <PlainMessage text={outputCheck.model.detail} className={outputCheck.model.ok ? 'text-success-fg' : 'text-error-fg'} />}
           {outputCheck.write?.ok && outputCheck.safety?.ok && <PlainMessage text={`Sharing: ${outputCheck.grant?.detail || ''}`} className="text-text-tertiary" />}
-          {outputCheck.identity && <p className="text-text-tertiary">Checked live as {outputCheck.identity}.</p>}
         </div>
       )}
       <p role="note" aria-label="Moving the result table" className="text-xs text-text-secondary">{RESULT_TABLE_MOVE_NOTE}</p>
