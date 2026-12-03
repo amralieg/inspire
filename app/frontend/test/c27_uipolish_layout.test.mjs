@@ -14,7 +14,7 @@ test('the drawer value box gives the Edit button its own strip, not a corner ove
 test('How we got this number uses an icon, not the U+24D8 glyph', () => {
   const src = read('components/ValueHow.jsx');
   assert.ok(!src.includes('ⓘ'));
-  assert.match(src, /<Info size=\{13\}/);
+  assert.match(src, /<Info size=\{14\}/); // L6c: the shared icon set is size 14
 });
 
 test('the Informational chip text truncates inside its chip', () => {
