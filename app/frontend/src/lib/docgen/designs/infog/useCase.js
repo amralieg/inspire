@@ -12,8 +12,6 @@ import { moneyText } from '../../../valueWizard.js';
 const M = 40; const GAP = 20;
 const txt = (x, y, s, o = {}) => (s ? textBlock(x, y, o.w, s, { size: 20, ...o }) : { svg: '', h: 0 });
 const first = (s) => String(s || '').split(/(?<=[.!?])\s+(?=[A-Z0-9$])/)[0] || '';
-const tablesOf = (row) => String(row['Tables Involved'] || '').split(/[,;]\s*/).map((t) => t.trim()).filter(Boolean);
-const shortName = (t) => t.split('.').pop();
 const bandOf = (row) => String(row.Quality || row.Priority || '').trim();
 const scoreOf = (row) => { const n = Number(row['Inspire Score'] ?? row.bob_score); return Number.isFinite(n) && String(row['Inspire Score'] ?? row.bob_score ?? '') !== '' ? n : null; };
 
@@ -21,7 +19,7 @@ function box(x, y, w, h, key, title, inner) {
   return `<g data-box="${key}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="#fff" stroke="${P.panel2}" stroke-width="2"/>${txt(x + 18, y + 14, title.toUpperCase(), { w: w - 36, weight: 700, color: P.grey, spacing: 1 }).svg}${inner}</g>`;
 }
 
-function bodies(row, S, value, tables, w, h) {
+function bodies(row, S, value, w, h) {
   const inW = w - 36; const top = 50; const room = h - top - 12; const lines = Math.max(1, Math.floor(room / 24.4));
   const out = [];
   if (S.statement) out.push(['problem', 'Problem', (x, y) => txt(x + 18, y + top, S.statement, { w: inW, maxLines: lines, color: P.body }).svg]);
@@ -44,22 +42,13 @@ function bodies(row, S, value, tables, w, h) {
   const kpis = (Array.isArray(row.KPIs) ? row.KPIs : []).map((k) => String(k?.name || '').trim()).filter(Boolean).slice(0, 3);
   if (kpis.length) out.push(['kpis', 'KPIs', (x, y) => kpis.map((k, i) => { const step = Math.min(40, room / kpis.length); const yy = y + top + i * step;
     return `<g data-kpi="${i + 1}">${icon(iconFor(k, 'target'), x + 18, yy, 24, P.blue)}${txt(x + 52, yy + 1, k, { w: inW - 34, maxLines: 1, color: P.body }).svg}</g>`; }).join('')]);
-  if (tables.length) out.push(['data', 'Data used', (x, y) => {
-    let cx = x + 18; let cy = y + top; const rows = Math.max(1, Math.floor(room / 40)); let shown = 0; let r = 0;
-    const chips = [];
-    for (const t of tables) { const n = shortName(t); const cw = Math.round(measure(n, 20, 600) + 24); if (cx + cw > x + w - 18) { cx = x + 18; cy += 40; r++; } if (r >= rows) break;
-      chips.push(`<g data-table="${esc(t)}"><rect x="${cx}" y="${cy}" width="${cw}" height="34" rx="17" fill="${P.panel}"/>${txt(cx + 12, cy + 6, n, { w: cw, weight: 600, color: P.body, maxLines: 1 }).svg}</g>`); cx += cw + 8; shown++; }
-    const more = tables.length - shown; let tail = '';
-    if (more > 0) { const label = `+${more}`; const cw = Math.round(measure(label, 20, 700) + 24); if (cx + cw > x + w - 18) { cx = x + 18; cy += 40; }
-      tail = `<g data-table-more="${more}"><rect x="${cx}" y="${cy}" width="${cw}" height="34" rx="17" fill="${P.panel2}"/>${txt(cx + 12, cy + 6, label, { w: cw, weight: 700, color: P.grey }).svg}</g>`; }
-    return chips.join('') + tail; }]);
   return out;
 }
 
 // The story page of one use case: { svg, width, height }.
 export function storyPage(row, { orientation = 'landscape', value = null, appUrl = '', sessionId = '', business = '', date = '', accent = '' } = {}) {
   const land = orientation !== 'portrait'; const { w: W, h: H } = land ? LAND : PORT;
-  const S = storyOf(row); const tables = tablesOf(row); const score = scoreOf(row); const band = bandOf(row);
+  const S = storyOf(row); const score = scoreOf(row); const band = bandOf(row);
   const ink = accent || P.lava; const id = String(row.No || ''); const url = useCaseUrl(appUrl, sessionId, id);
   let g = '';
   // header band
@@ -81,7 +70,7 @@ export function storyPage(row, { orientation = 'landscape', value = null, appUrl
   const fy = 190; const fh = 110; const fw = (W - 2 * M - 3 * GAP) / 4;
   const shot = S.screen || S.kind;
   const steps = [
-    ['Data', tables.length ? `${tables.length} table${tables.length > 1 ? 's' : ''}: ${shortName(tables[0])}` : 'Source data', 'database'],
+    ['Data', 'Source data', 'database'],
     ['Technique', S.technique || S.kind || 'Model', iconFor(S.technique, 'brain')],
     ['Output', shot || 'Result', iconFor(shot, 'monitor')],
     ['Acts', S.who || S.sponsor || 'The team', 'users'],
@@ -90,10 +79,10 @@ export function storyPage(row, { orientation = 'landscape', value = null, appUrl
     return `<g data-step="${i + 1}"><rect x="${x}" y="${fy}" width="${fw}" height="${fh}" rx="14" fill="${P.panel}"/>${iconDisc(ic, x + 40, fy + fh / 2, 28, P.blue)}${txt(x + 80, fy + 14, cap.toUpperCase(), { w: fw - 92, weight: 700, color: P.grey, spacing: 1 }).svg}${txt(x + 80, fy + 42, label, { w: fw - 92, weight: 700, color: P.ink, maxLines: 2 }).svg}</g>${i < 3 ? arrow(x + fw + 4, fy + fh / 2, x + fw + GAP - 4, fy + fh / 2, P.grey, 3, 8) : ''}`; }).join('')}</g>`;
   // boxes
   const by = fy + fh + GAP + 6; const bottom = H - 76; const cols = land ? 3 : 2;
-  const pre = bodies(row, S, value, tables, 100, 100).map((b) => b[0]);
+  const pre = bodies(row, S, value, 100, 100).map((b) => b[0]);
   const n = pre.length; const rows = Math.ceil(n / cols) || 1; const bh = Math.min(land ? 400 : 340, (bottom - by - (rows - 1) * GAP) / rows);
   const bw = (W - 2 * M - (cols - 1) * GAP) / cols;
-  bodies(row, S, value, tables, bw, bh).forEach(([key, title, draw], i) => { const x = M + (i % cols) * (bw + GAP); const y = by + Math.floor(i / cols) * (bh + GAP);
+  bodies(row, S, value, bw, bh).forEach(([key, title, draw], i) => { const x = M + (i % cols) * (bw + GAP); const y = by + Math.floor(i / cols) * (bh + GAP);
     g += box(x, y, bw, bh, key, title, draw(x, y)); });
   // footer
   const ty = H - 52; const inner = NOVA_SVG.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
