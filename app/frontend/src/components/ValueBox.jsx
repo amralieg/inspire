@@ -3,6 +3,7 @@ import { Pencil } from 'lucide-react';
 import { valueChips } from '../lib/valueLedger';
 import { VALUE_DISCLAIMER, statusLabel, threeDigits } from '../lib/valueLabels';
 import { ValueCheckNote } from './ValueCheckNote.jsx';
+import { metricStyle } from '../lib/metricStyle';
 
 // REQ-438: the value box beside the Inspire score box on a card (REQ-524: the filled one; the score box is plain). Same size as the score box. States: none, estimated, calculated,
 // out of date (stale), no data. Pure display: the numbers come from the server (answers, totals), never from a formula here.
@@ -10,10 +11,10 @@ const stop = (e) => e.stopPropagation();
 // implement#9 / value#9 (REQ-608): red is for the one primary action; the value tile and the Calculate tile are neutral and outlined.
 const NEUTRAL = 'border-solid border-border bg-surface text-text-primary';
 const OUTLINE = `${NEUTRAL} cursor-pointer hover:bg-bg-subtle`;
-export const BOX = 'relative flex h-[6.25rem] w-[8.5rem] shrink-0 flex-col items-center justify-center rounded-xl border-2 text-center leading-tight';
+export const BOX = 'relative flex h-[7.5rem] w-[8.5rem] shrink-0 flex-col items-center justify-center rounded-xl border-2 text-center leading-tight';
 
 // REQ-516: the Review row's compact box, the same size for the score and the value.
-export const ROW_BOX = 'relative flex h-[6.5rem] w-[7.5rem] shrink-0 flex-col items-center justify-center rounded-xl border-2 text-center leading-tight';
+export const ROW_BOX = 'relative flex h-[8rem] w-[7.5rem] shrink-0 flex-col items-center justify-center rounded-xl border-2 text-center leading-tight';
 
 // REQ-432: an amount carries three significant digits at most ($405,556 reads $406K).
 export const moneyText = (unit, amount) => valueChips([{ kind: 'money', unit: unit || 'USD', amount: threeDigits(Number(amount)) }]).shown[0]?.text || '';
@@ -74,7 +75,7 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
   const glow = calculating ? { 'data-value-calculating': 'on' } : {};
   const m = boxModel({ yearly, summary, status });
   const editable = !readOnly && onEdit && m.state !== 'measured';
-  const SZ = inset ? (editable ? ROW_BOX.replace('h-[6.5rem]', 'h-[8rem]') : ROW_BOX) : editable ? BOX.replace('h-[6.25rem]', 'h-[7.5rem]') : BOX; // RC11K3-K05-02: the Edit button has its own strip, so it never covers the verb
+  const SZ = inset ? ROW_BOX : BOX; // RC7W-W3-02: one size with the score box, tall enough for the Edit strip (RC11K3-K05-02), so it never covers the verb
   const amount = useCountUp(m.amount ?? 0);
   const last = useRef(m.amount);
   const [pulse, setPulse] = useState(false);
@@ -112,8 +113,8 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
     // RC5-VAL-01: a row whose value was not measured says why, in the words the run recorded for it.
     return reason ? <div className="flex flex-col items-center gap-1">{button}<p data-value-reason="" title={reason} className="line-clamp-2 w-[7.5rem] text-center text-caption text-text-secondary">{reason}</p></div> : button;
   }
-  // REQ-593 B1 (supersedes REQ-576): the value box is solid brand red with white text; the status pill keeps its own light fill.
-  const fill = NEUTRAL;
+  // REQ-631: the value box is red like the Runs page (metricStyle value); the status pill keeps its own light fill.
+  const fill = metricStyle('value').box;
   const amt = 'text-text-primary';
   const sub = 'text-text-secondary';
   const [tag, tagCls] = TAGS[m.state];
@@ -121,7 +122,7 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
   const note = <ValueCheckNote check={yearly?.check} notCounted={!m.calculated && m.state !== 'measured'} />;
   const box = (
     <div data-value-box="" data-value-box-state={m.state} data-value-yearly="" {...glow} title={VALUE_DISCLAIMER} onClick={stop} onKeyDown={stop}
-      className={`${SZ} ${fill} ${inset ? (editable ? 'px-2 pt-9 pb-5' : 'px-2 pt-3 pb-5') : editable ? 'pt-8' : ''} ${pulse ? 'animate-pulse' : ''}`}>
+      className={`${SZ} ${fill} ${inset ? (editable ? 'px-2 pt-9' : 'px-2 pt-3') : editable ? 'pt-8' : ''} ${pulse ? 'animate-pulse' : ''}`}>
       <span data-value-verb="" className={inset ? 'text-caption font-semibold uppercase leading-tight tracking-tight' : 'text-caption tracking-wide'}>{m.verb}</span>
       <span data-value-amount="" className={`${inset ? 'text-[20px]' : 'text-[22px]'} leading-6 font-extrabold tabular-nums ${amt}`}>{text}</span>
       <span data-value-qualifier="" className="sr-only">{m.state === 'measured' ? '(measured)' : statusLabel(m.calculated)}</span>
@@ -132,7 +133,7 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
           <Pencil size={14} />Edit
         </button>
       )}
-      <span data-value-tag="" className={`${inset ? 'absolute bottom-1' : 'mt-1'} rounded-full border px-2 py-px text-caption font-bold tracking-wide ${tagCls}`}>{tag}</span>
+      <span data-value-tag="" className={`mt-1 rounded-full border px-2 py-px text-caption font-bold tracking-wide ${tagCls}`}>{tag}</span>
     </div>
   );
   // FX-38b (W16 D25), REQ-524: the pill is inside the box, so the note sits one gap under the box and never covers the pill or leaves the box.

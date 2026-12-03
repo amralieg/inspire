@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { runFigureParts, compareNullsLast, runCounts } from '../src/lib/reviewFigures.js';
+import { runFigureParts, compareNullsLast, runCounts, sortedColumn } from '../src/lib/reviewFigures.js';
 import { liveCountText } from '../src/lib/liveUseCases.js';
 
 const base = { use_cases: 4, domains: 2 };
@@ -56,4 +56,11 @@ test('RC11D-C3-01: a finished run shows the final kept count, with no so far and
   const arr = readFileSync(new URL('../src/components/monitor/ArrivingNow.jsx', import.meta.url), 'utf8');
   assert.match(arr, /finalCount != null \? 'Use cases' : 'Arriving now'/);
   assert.match(arr, /liveCountText\(finalCount \?\? useCases\.length, afterDedup, finalCount != null\)/);
+});
+
+test('RC7W-W3-07: the second click on a header reverses the order even when every row ties', () => {
+  const rows = ['a', 'b', 'c'];
+  const tie = () => 0;
+  assert.deepEqual(sortedColumn(rows, tie, 'asc'), ['a', 'b', 'c']);
+  assert.deepEqual(sortedColumn(rows, tie, 'desc'), ['c', 'b', 'a']);
 });
