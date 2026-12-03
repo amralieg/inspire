@@ -42273,6 +42273,9 @@ class DatabricksInspire:
             for spec in uc.get("KPIs") or []:
                 if isinstance(spec, dict) and isinstance(spec.get("name"), str):
                     spec["name"] = plain(spec["name"])
+            for alignment in uc.get("Strategy Alignment") or []:
+                if isinstance(alignment, dict) and isinstance(alignment.get("evidence"), str):
+                    alignment["evidence"] = plain(alignment["evidence"])
 
     def _apply_alignment_record(self, uc: dict, record: dict, context: dict):
         builtin = context["tree"].get("source") != "customer"
