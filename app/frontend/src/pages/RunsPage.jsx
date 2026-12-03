@@ -5,6 +5,13 @@ import Button from '../components/ui/Button';
 import UiPageHeader from '../components/ui/PageHeader';
 import { PlainMessage } from '../components/TechnicalDetails';
 import { FRAME } from '../lib/layout';
+import { makeApiFetch } from '../lib/apiClient';
+import { useValueRead } from '../lib/useValueLedger';
+import { valueQuery } from '../lib/valueLedger';
+import { anyRunValue } from '../lib/valueFooter';
+import { runAmount } from '../components/RunMetrics';
+import { moneyText } from '../components/ValueBox';
+import ValueDisclaimer from '../components/ValueDisclaimer';
 
 // REQ-587 G5/G6: the runs of a session. The queue (at most 2 running, a failed or cancelled run frees its slot) lives in the backend; this page shows states.
 const POLL_MS = 5000;
@@ -25,7 +32,7 @@ function progressOf(run) {
   return { done, total, pct: Math.max(0, Math.min(100, pct)) };
 }
 
-function RunRow({ run, busy, onOpen, onStart, onCancel }) {
+function RunRow({ run, value, busy, onOpen, onStart, onCancel }) {
   const { done, total, pct } = progressOf(run);
   const missing = Array.isArray(run.missing_tables) ? run.missing_tables : [];
   const state = run.status;
@@ -50,7 +57,8 @@ function RunRow({ run, busy, onOpen, onStart, onCancel }) {
         >
           <span className="block h-full bg-primary-solid" style={{ width: `${pct}%` }} />
         </span>
-        <span className="text-text-secondary">{total ? `${done} of ${total}` : 'No progress yet'}</span>
+        <span className="text-text-secondary">{total ? `${done} of ${total}` : state === 'done' ? 'Finished' : 'No progress yet'}</span>
+        {state === 'done' && runAmount(value) && <span data-run-value-box="" className="font-semibold text-text-primary">{moneyText(runAmount(value).currency, runAmount(value).amount)} a year</span>}
       </span>
       {/* REQ-608 runs#23/#24: three fixed action slots, Open then Cancel then the one filled action on the right. */}
       <Button variant="secondary" size="sm" className="col-start-3 w-full" onClick={() => onOpen?.(run)}>Open</Button>
@@ -71,6 +79,9 @@ export default function RunsPage({ settings, sessionId = '', onOpen }) {
     token: settings?.token, databricksHost: settings?.databricksHost, inspireDatabase: settings?.inspireDatabase, warehouseId: settings?.warehouseId,
   }), [settings?.token, settings?.databricksHost, settings?.inspireDatabase, settings?.warehouseId]);
 
+  const apiFetch = useMemo(() => makeApiFetch({ token: settings?.token, databricksHost: settings?.databricksHost }), [settings?.token, settings?.databricksHost]);
+  const totals = useValueRead(apiFetch, ctx.inspireDatabase && ctx.warehouseId ? `/api/inspire/value/totals?${valueQuery(ctx.inspireDatabase, ctx.warehouseId)}` : '');
+  const valueOf = (sid) => (totals?.runs || []).find((r) => String(r.session_id) === String(sid))?.run_value || null;
   const refresh = useCallback(async () => {
     try { setRuns(await listRuns(sessionId, ctx)); setError(''); } catch (e) { setError(e?.message || 'The runs could not be read.'); }
     setLoaded(true);
@@ -106,11 +117,12 @@ export default function RunsPage({ settings, sessionId = '', onOpen }) {
           <section key={section.id} data-run-section={section.id} className="space-y-2">
             <h2 className="text-sm font-semibold text-text-primary">{section.title} ({rows.length})</h2>
             <ul className="space-y-2">
-              {rows.map((run) => <RunRow key={run.plan_id} run={run} busy={busy === run.plan_id} onOpen={onOpen} onStart={start} onCancel={cancel} />)}
+              {rows.map((run) => <RunRow key={run.plan_id} run={run} value={valueOf(run.session_id)} busy={busy === run.plan_id} onOpen={onOpen} onStart={start} onCancel={cancel} />)}
             </ul>
           </section>
         );
       })}
+      {anyRunValue(totals) && <ValueDisclaimer />}
     </div>
   );
 }
