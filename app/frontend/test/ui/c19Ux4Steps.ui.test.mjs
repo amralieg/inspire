@@ -87,6 +87,10 @@ test('T-606-21: each domain row has one actions menu (Rename, Move tables) and a
     assert.equal(await step.locator('[data-domains-small-hint]').count(), 1, 'one hint line for all small domains');
     assert.equal(await asset.locator('button.underline').count(), 0, 'no underlined link');
     assert.equal(await asset.locator('[data-subdomain="Asset Register"]').getByRole('button', { name: 'Rename subdomain' }).count(), 1);
+    // RC11K5-K22-01: rename is a quiet icon (no repeated text label) and the card grid fills the step width.
+    assert.equal(await asset.locator('[data-subdomain="Asset Register"]').getByText('Rename subdomain', { exact: true }).count(), 0, 'no visible Rename subdomain text');
+    const gridW = await step.locator('[data-wiz-domains-grid]').evaluate((el) => { const k = [...el.children]; return [el.getBoundingClientRect().width, Math.max(...k.map((c) => c.getBoundingClientRect().right)) - el.getBoundingClientRect().left]; });
+    assert.ok(gridW[1] >= gridW[0] * 0.6, `cards use the step width (${gridW})`);
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });
