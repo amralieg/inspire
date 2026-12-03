@@ -12,7 +12,7 @@ export default function FormulaLine({ driver, answers, yearly, status }) {
   return (
     <div className="min-w-0 space-y-1">
       {amount !== 'Not set' && <FormulaDiagram driver={driver} inputs={answers.drivers[driver.id]?.inputs} part={part} currency={currency} amount={amount} />}
-    <p data-formula-line="" className="rounded-md border border-border bg-bg-subtle px-3 py-1 text-sm tabular-nums text-text-primary">
+    <p data-formula-line="" title={text} className="line-clamp-1 rounded-md border border-border bg-bg-subtle px-3 py-1 text-sm tabular-nums text-text-primary">
       {longer ? <span className="text-warning-fg">{text}</span> : `${text} = ${amount}${amount === 'Not set' ? '' : ' a year'}`}
     </p>
     </div>
