@@ -21,18 +21,28 @@ const PICKED = [{ id: 'N01-U01', name: 'Predict churn' }, { id: 'N01-U02', name:
 const MAGIC = { png: [0x89, 0x50, 0x4e, 0x47], pdf: [0x25, 0x50, 0x44, 0x46], pptx: [0x50, 0x4b], xlsx: [0x50, 0x4b] };
 
 function backend({ failName = null } = {}) {
-  const calls = { saves: [], translates: [] };
+  const calls = { saves: [], translates: [], exports: [], bytes: {} };
   const mount = (app) => {
     app.get('/api/inspire/value/answers', (_req, res) => res.json({ answers: { 'N01-U01': SAVED } }));
     app.post('/api/inspire/docs/save', (req, res) => {
       calls.saves.push(req.body); // REQ-121: the auto-built strategy PDF is counted too, so the tests prove it saves exactly once
       if (req.body.name === failName) return res.status(500).json({ error: 'The workspace refused the write.' });
       const bytes = Buffer.from(String(req.body.content_base64 || ''), 'base64');
-      res.json({ path: `${req.body.folder}/${req.body.name}`, name: req.body.name, size: bytes.length });
+      calls.bytes[`${req.body.folder}/docs_${req.body.session_id}/${req.body.name}`] = bytes;
+      // REQ-665: the real route (backend implementRoutes.js /api/inspire/docs/save) saves into <folder>/docs_<session id>/<name> (REQ-621) and answers that path.
+      res.json({ path: `${req.body.folder}/docs_${req.body.session_id}/${req.body.name}`, name: req.body.name, size: bytes.length });
     });
     app.post('/api/inspire/docs/translate', (req, res) => {
       calls.translates.push(req.body);
       res.json({ language: req.body.language, texts: Object.fromEntries(Object.entries(req.body.texts || {}).map(([k, v]) => [k, `AR ${v}`])) });
+    });
+    app.get('/api/workspace/export', (req, res) => {
+      const path = String(req.query.path || '');
+      calls.exports.push(path);
+      const bytes = calls.bytes[path];
+      if (!bytes || /broken/.test(path)) return res.status(404).json({ error: `Inspire could not read that file: Path (${path}) doesn't exist.` });
+      res.setHeader('Content-Disposition', `attachment; filename="${path.split('/').pop()}"`);
+      return res.send(bytes);
     });
     app.get('/api/workspace/list', (_req, res) => res.json({ files: [{ name: 'Acme-dbx_inspire.pdf', path: `${GENERATED}/acme/Acme-dbx_inspire.pdf`, is_directory: false }] }));
   };
@@ -188,7 +198,7 @@ test('W4: Generate saves one real file per planned file into the Assets folder, 
     }
     assert.equal(be.calls.translates.length, 0, 'English needs no translation');
     const marked = await page.evaluate(() => JSON.parse(sessionStorage.getItem('inspire:new-docs:42') || '[]'));
-    assert.deepEqual([...marked].sort(), be.calls.saves.map((s) => `${s.folder}/${s.name}`).sort(), 'the saved paths are marked new for Assets');
+    assert.deepEqual([...marked].sort(), be.calls.saves.map((s) => `${s.folder}/docs_${s.session_id}/${s.name}`).sort(), 'the saved paths are marked new for Assets');
     await dialog.getByRole('button', { name: 'Go to Documents' }).click();
     await dialog.waitFor({ state: 'hidden' });
     assert.equal(await page.locator('[data-results-nav-item="overview"]').getAttribute('aria-selected'), 'true');
@@ -226,6 +236,108 @@ test('W5: a second language is translated through the App once and adds a file s
     assert.ok((await dialog.innerText()).includes(`${plan.length - 1} ${plan.length - 1 === 1 ? 'file' : 'files'} ready`));
     assert.equal(be.calls.saves.filter((s) => s.name === 'Acme_strategy.pdf').length, 1, 'the strategy PDF saves exactly once');
     assert.deepEqual(be.calls.saves.map((s) => s.name).sort(), [...plan.map((f) => f.name), 'Acme_strategy.pdf'].sort());
+  } finally {
+    await ui.close();
+  }
+});
+
+// REQ-662: with Infographic chosen, the infographic questions (orientation and style) are asked on one page only, not again on the
+// PowerPoint, PDF and Style pages; every Next click moves one step.
+test('W6: Infographic chosen: the infographic picker shows on exactly one page and each Next moves one step (REQ-662)', async () => {
+  const ui = await openResults(backend().mount);
+  const { page } = ui;
+  try {
+    const dialog = await openWizard(page);
+    await dialog.locator('[data-doc-scope="each"]').click();
+    await dialog.locator('[data-doc-kind="infographic"]').click();
+    assert.ok(await on(dialog.locator('[data-doc-kind="infographic"]')));
+    const withPicker = [];
+    const seen = [await currentPage(dialog)];
+    for (let i = 0; i < 14 && (await currentPage(dialog)) !== 'review'; i += 1) {
+      if (await dialog.locator('[data-docs-infographic-options]:visible').count()) withPicker.push(await currentPage(dialog));
+      const before = await currentPage(dialog);
+      await next(dialog);
+      const after = await currentPage(dialog);
+      assert.notEqual(after, before, `REQ-662: one Next click leaves ${before}`);
+      seen.push(after);
+    }
+    assert.equal(withPicker.length, 1, `REQ-662: the infographic orientation and style are asked once, got them on ${JSON.stringify(withPicker)}`);
+    assert.equal(seen.at(-1), 'review');
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});
+
+// REQ-663: each style thumbnail is a readable page sample (one page, A4 shape), not the whole document squeezed into a tall strip.
+test('W7: the style thumbnails are one readable page each, A4 shaped and at least 96px wide (REQ-663)', async () => {
+  const ui = await openResults(backend().mount);
+  const { page } = ui;
+  try {
+    const dialog = await openWizard(page);
+    for (let i = 0; i < 9 && (await currentPage(dialog)) !== 'style'; i += 1) await next(dialog);
+    const thumbs = dialog.locator('[data-doc-style-thumb]');
+    await thumbs.first().waitFor();
+    const shapes = await thumbs.evaluateAll((els) => Promise.all(els.map(async (img) => {
+      await img.decode().catch(() => {});
+      const r = img.getBoundingClientRect();
+      return { natural: img.naturalWidth / Math.max(1, img.naturalHeight), w: r.width, h: r.height };
+    })));
+    assert.ok(shapes.length >= 4, 'a thumbnail per design');
+    for (const [i, t] of shapes.entries()) {
+      assert.ok(t.natural > 0.6 && t.natural < 0.8, `REQ-663 thumb ${i}: the picture is one A4 page (width/height ${t.natural.toFixed(3)}, A4 is 0.707)`);
+      assert.ok(t.w >= 96, `REQ-663 thumb ${i}: shown at least 96px wide, got ${t.w}`);
+    }
+  } finally {
+    await ui.close();
+  }
+});
+
+// REQ-665: Download on a saved row fetches the path the save answered (docs_<session id>, REQ-621) and downloads the file.
+test('W8: each saved file downloads from the wizard, from the path the save answered (REQ-665)', async () => {
+  const be = backend();
+  const ui = await openResults(be.mount);
+  const { page } = ui;
+  try {
+    const dialog = await openWizard(page);
+    for (let i = 0; i < 9 && (await currentPage(dialog)) !== 'review'; i += 1) await next(dialog);
+    const plan = planFiles({ ...defaultDocOptions('English'), businessName: 'Acme' }, PICKED.map((p) => ({ No: p.id })));
+    await dialog.getByRole('button', { name: new RegExp(`^✦?\\s*Generate ${plan.length} files$`) }).click();
+    await poll(async () => (await dialog.innerText()).includes(`${plan.length} files ready`), `${plan.length} files ready`, 90000);
+    for (const f of plan) {
+      const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }).catch(() => null), dialog.getByRole('button', { name: `Download ${f.name}`, exact: true }).click()]);
+      assert.ok(dl, `REQ-665: ${f.name} downloads from the wizard (export asked for ${JSON.stringify(be.calls.exports.at(-1))})`);
+      assert.equal(be.calls.exports.at(-1), `${GENERATED}/acme/docs_42/${f.name}`, `REQ-665: Download reads the saved path of ${f.name}`);
+      assert.equal(dl.suggestedFilename(), f.name);
+    }
+  } finally {
+    await ui.close();
+  }
+});
+
+// REQ-664: a file that cannot be read shows its problem above the Generate documents dialog, never behind it.
+test('W9: a download problem inside the Generate documents dialog shows above the dialog (REQ-664)', async () => {
+  const be = backend();
+  const ui = await openResults(be.mount);
+  const { page } = ui;
+  try {
+    const dialog = await openWizard(page);
+    await dialog.locator('[data-doc-kind="pdf"]').click();
+    await dialog.locator('[data-doc-kind="xlsx"]').click(); // PowerPoint only: one file
+    for (let i = 0; i < 9 && (await currentPage(dialog)) !== 'review'; i += 1) await next(dialog);
+    await dialog.getByRole('button', { name: /Generate 1 file$/ }).click();
+    await poll(async () => (await dialog.innerText()).includes('1 file ready'), '1 file ready', 90000);
+    // REQ-664: a file that cannot be read (the saved copy is gone) says so where the person is looking: above the dialog.
+    be.calls.bytes = {};
+    await dialog.getByRole('button', { name: `Download ${(await dialog.locator('[data-doc-file]').first().getAttribute('data-doc-file'))}`, exact: true }).click();
+    const alert = page.locator('[data-file-problem]');
+    await alert.waitFor({ timeout: 10000 });
+    const onTop = await alert.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return Boolean(hit && el.contains(hit));
+    });
+    assert.ok(onTop, 'REQ-664: the download problem is above the Generate documents dialog, not hidden behind it');
   } finally {
     await ui.close();
   }

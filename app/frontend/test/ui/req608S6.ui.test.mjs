@@ -32,7 +32,7 @@ async function openReview() {
   return { ui, page: ui.page, rows: list.locator('[data-use-case-row]') };
 }
 
-test('runs#27 / results#1: one filled Build MVP in the view, the others outlined; Generate docs is a text link; Calculate value is outlined', async () => {
+test('runs#27 / results#1: one filled Build MVP in the view, the others outlined; Generate docs is a real button styled like Build MVP (REQ-661); Calculate value is outlined', async () => {
   const { page, rows } = await openReview();
   const probe = (r) => r.evaluate((e) => {
     const bg = (el) => (el ? getComputedStyle(el).backgroundColor : null);
@@ -40,15 +40,19 @@ test('runs#27 / results#1: one filled Build MVP in the view, the others outlined
     const docs = [...e.querySelectorAll('button')].find((b) => /Generate docs/.test(b.textContent));
     const calc = e.querySelector('[data-value-calculate]');
     const clear = (c) => !c || c === 'rgba(0, 0, 0, 0)';
-    return { build: bg(build), docsBorder: docs ? getComputedStyle(docs).borderTopWidth : null, calc: calc ? bg(calc) : null, clearBuild: clear(bg(build)), built: [...e.querySelectorAll('button')].some((b) => /Open MVP/.test(b.textContent)) };
+    return { build: bg(build), docsBorder: docs ? getComputedStyle(docs).borderTopWidth : null, docsH: docs ? docs.getBoundingClientRect().height : null, buildH: (([...e.querySelectorAll('button')].find((b) => /MVP/.test(b.textContent))) || { getBoundingClientRect: () => ({ height: null }) }).getBoundingClientRect().height, docsLine: docs ? getComputedStyle(docs).textDecorationLine : null, calc: calc ? bg(calc) : null, clearBuild: clear(bg(build)), built: [...e.querySelectorAll('button')].some((b) => /Open MVP/.test(b.textContent)) };
   });
   const n = await rows.count();
   let filledBuild = 0;
   for (let i = 0; i < n; i++) {
     const p = await probe(rows.nth(i));
     if (p.build && p.build !== 'rgb(255, 255, 255)' && !p.clearBuild && /^rgb\(2[0-9]{2}|^rgb\(1[89]/.test(p.build) && p.build !== 'rgb(249, 250, 251)') filledBuild += 1;
-    // results#17: on a built row Generate docs is outlined, so only the other rows keep the text link.
-    if (p.docsBorder != null && !p.built) assert.equal(p.docsBorder, '0px', `row ${i}: Generate docs is a text link, not a bordered button`);
+    // REQ-661 (supersedes REQ-608 results#1 "text link"): on every row Generate docs is a bordered button the size of Build MVP.
+    if (p.docsBorder != null) {
+      assert.notEqual(p.docsBorder, '0px', `row ${i}: REQ-661 Generate docs is a bordered button, not a text link`);
+      assert.ok(p.buildH != null && Math.abs(p.docsH - p.buildH) <= 1, `row ${i}: REQ-661 Generate docs is as tall as Build MVP (${p.docsH} vs ${p.buildH})`);
+      assert.notEqual(p.docsLine, 'underline', `row ${i}: REQ-661 Generate docs is not underlined like a link`);
+    }
     if (p.calc) assert.notEqual(p.calc, (await probe(rows.nth(0))).build, 'Calculate value is not the filled primary');
   }
   assert.ok(filledBuild <= 1, `at most one filled Build MVP, got ${filledBuild}`);
