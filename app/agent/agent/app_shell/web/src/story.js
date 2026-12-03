@@ -50,3 +50,18 @@ export function queueOf(counts) {
   const done = all.filter(([s]) => statusKind(s) !== 'open').reduce((a, [, n]) => a + n, 0);
   return total ? { done, total } : null;
 }
+
+// REQ-533: at most 40 words stand before the first chart. The headline and money label count; the lead sentence fills what is left,
+// whole sentences only, and the first sentence is cut at the budget when even it is too long.
+export const WORDS_BEFORE_CHART = 40;
+export function leadWords(text, used = 0, budget = WORDS_BEFORE_CHART) {
+  const left = budget - used;
+  const count = (t) => (t.match(/\S+/g) || []).length;
+  const sentences = String(text || '').match(/[^.!?]+[.!?]*\s*/g) || [];
+  let out = '';
+  for (const sentence of sentences) {
+    if (count(out + sentence) > left) break;
+    out += sentence;
+  }
+  return (out || (left > 0 ? String(text || '').trim().split(/\s+/).slice(0, left).join(' ') : '')).trim();
+}

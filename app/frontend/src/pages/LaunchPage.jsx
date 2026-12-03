@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import UcIcon from '../components/UcIcon';
 import { TABLE_ELECTION_BY_PLAN, TABLE_SELECTION_WARN_THRESHOLD } from '../lib/startWizard';
 import {
   Play,
@@ -7,6 +8,7 @@ import {
   AlertCircle,
   Building2,
   Database,
+  ListFilter,
   Target,
   Layers,
   FileText,
@@ -17,7 +19,6 @@ import {
   Settings2,
   Zap,
   Bot,
-  Table2,
   ShoppingCart,
   X,
   TrendingUp,
@@ -1262,7 +1263,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                     <div className="max-h-32 overflow-y-auto flex flex-wrap gap-1">
                       {selectedTables.map((t, i) => (
                         <span key={`${i}-${t}`} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface text-text-primary text-xs font-medium border border-border">
-                          <Table2 size={14} />
+                          <UcIcon kind="table" size={14} />
                           {t.split('.').pop()}
                           <button aria-label={`Remove ${t}`} onClick={() => setPickedChildren(selectedSchemas, selectedTables.filter((x) => x !== t))} className="hover:text-text-primary ms-0.5"><X size={14} /></button>
                           {tableScopeOf(tableScopes, t) && (
@@ -1278,7 +1279,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                       ))}
                       {selectedCatalogs.filter((c) => !inspireBlocked.has(c)).map((c, i) => (
                         <span key={`${i}-${c}`} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-bg-subtle text-text-secondary text-xs font-medium border border-border">
-                          <Database size={14} />
+                          <UcIcon kind="catalog" size={14} />
                           {c}
                           <button aria-label={`Remove ${c}`} onClick={() => { setSelectedCatalogs((p) => p.filter((x) => x !== c)); setWholeCatalogs((p) => p.filter((x) => x !== c)); setSelectedSchemas((p) => p.filter((x) => !x.startsWith(c + '.'))); }} className="hover:text-text-primary ms-0.5"><X size={14} /></button>
                         </span>
@@ -1661,7 +1662,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                   aria-expanded={showDataFilters}
                   className="w-full flex items-start gap-2 px-4 py-3 text-start hover:bg-bg-subtle/50 transition-smooth"
                 >
-                  <Table2 size={14} className="text-text-tertiary mt-0.5 shrink-0" />
+                  <ListFilter size={14} className="text-text-tertiary mt-0.5 shrink-0" />
                   <span className="min-w-0">
                     <span className="block text-xs font-bold text-text-primary">Focus on part of your data</span>
                     <span className="block text-xs text-text-tertiary">
@@ -2150,9 +2151,9 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
           <div className="flex flex-wrap items-center gap-2 mb-5">
             <Chip icon={<Building2 size={14} />}>{params['00_business_name']}</Chip>
             <Chip icon={<Database size={14} />}>{params['02_inspire_database']}</Chip>
-            {scope.tables.length > 0 && <Chip icon={<Table2 size={14} />}>{counted(scope.tables.length, 'table')}</Chip>}
+            {scope.tables.length > 0 && <Chip icon={<UcIcon kind="table" size={14} />}>{counted(scope.tables.length, 'table')}</Chip>}
             {pickedAll.schemas.length > 0 && <Chip icon={<Layers size={14} />}>{counted(pickedAll.schemas.length, 'schema')}</Chip>}
-            {pickedAll.catalogs.length > 0 && <Chip icon={<Database size={14} />}>{counted(pickedAll.catalogs.length, 'catalog')}</Chip>}
+            {pickedAll.catalogs.length > 0 && <Chip icon={<UcIcon kind="catalog" size={14} />}>{counted(pickedAll.catalogs.length, 'catalog')}</Chip>}
             <Chip icon={<Sliders size={14} />}>{params['05_use_cases_quality']}</Chip>
             <Chip icon={params['03_discovery_type'] === DISCOVERY_AI_ENHANCED ? <Sparkles size={14} /> : <Lock size={14} />}>
               {params['03_discovery_type'] || DISCOVERY_TYPE_DEFAULT}
