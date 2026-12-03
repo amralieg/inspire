@@ -41,8 +41,6 @@ function UseCaseRow({
   uc, index, selection = null, isFavorite = false, onToggleFavorite, onRename, onReadOnly, implementStatus = null, onImplement, onOpenMvp,
   onGenerateDocs, docsMade = false, pendingKinds = [], assetLinks = [], yearly = null, valueReview = null, valueSummary = null, canCalculate = false, calculating = false, valueWhy = '', onCalculate, onEdit, onOpen, open = false, rowAttrs = {}, isArchived = false, onToggleArchive, sharedCards = [], sessionId = '', onOpenCard,
 }) {
-  if (typeof window !== 'undefined') window.__rr = (window.__rr || 0) + 1;
-  useEffect(() => { window.__rm = (window.__rm || 0) + 1; }, []);
   const { title: titleProp, subtitle } = cardTitlesOfUseCase(uc, index);
   // The saved name shows at once; a refreshed use case takes over when its own name changes.
   const [saved, setSaved] = useState(null);
@@ -71,7 +69,7 @@ function UseCaseRow({
       ref={rowRef} data-use-case-row="" {...rowAttrs} data-open={open ? '' : undefined} tabIndex={0}
       onClick={openRow}
       onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen?.(); } }}
-      className={`${ROW_GRID} cursor-pointer rounded-xl border bg-surface px-2.5 py-2.5 shadow-sm transition-smooth hover:border-db-red/30 hover:shadow-md focus-visible:outline-2 focus-visible:outline-db-red-fg scroll-mt-10 ${open ? 'border-db-red/60 bg-db-red-50' : 'border-border/70'}`}
+      className={`${ROW_GRID} cursor-pointer rounded-xl border bg-surface px-2.5 py-2.5 shadow-sm transition-smooth hover:border-db-red/30 hover:shadow-md focus-visible:outline-2 focus-visible:outline-db-red-fg [content-visibility:auto] [contain-intrinsic-size:auto_170px] scroll-mt-10 ${open ? 'border-db-red/60 bg-db-red-50' : 'border-border/70'}`}
     >
       <div className="max-md:col-span-1 max-md:col-start-1 max-md:row-start-1">
         {selection && (
@@ -162,6 +160,4 @@ function UseCaseRow({
 const SHOWN = ['uc', 'index', 'selection', 'isFavorite', 'onToggleFavorite', 'onRename', 'onReadOnly', 'implementStatus', 'onImplement', 'onOpenMvp', 'onGenerateDocs', 'docsMade', 'pendingKinds', 'assetLinks', 'yearly', 'valueReview', 'valueSummary',
   'canCalculate', 'calculating', 'valueWhy', 'onCalculate', 'onEdit', 'onOpen', 'open', 'rowAttrs', 'isArchived', 'onToggleArchive', 'sharedCards', 'sessionId', 'onOpenCard'];
 const same = (a, b) => Object.is(a, b) || (a && b && typeof a === 'object' && typeof b === 'object' && a.constructor === b.constructor && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((k) => Object.is(a[k], b[k])));
-export default memo(UseCaseRow, (prev, next) => SHOWN.every((k) => { const r = (typeof prev[k] === 'function' || typeof next[k] === 'function' ? typeof prev[k] === typeof next[k] : k === 'uc' ? prev[k] === next[k] : same(prev[k], next[k]));
-  if (!r && typeof window !== 'undefined') { window.__d = window.__d || {}; window.__d[k] = (window.__d[k] || 0) + 1; }
-  return r; }));
+export default memo(UseCaseRow, (prev, next) => SHOWN.every((k) => (typeof prev[k] === 'function' || typeof next[k] === 'function' ? typeof prev[k] === typeof next[k] : k === 'uc' ? prev[k] === next[k] : same(prev[k], next[k]))));

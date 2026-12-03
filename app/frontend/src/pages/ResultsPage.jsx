@@ -673,8 +673,7 @@ export default function ResultsPage({
   };
 
   // ── Extract use cases (defensive — guard against non-array shapes) ──
-  const builtUseCases = useMemo(() => { window.__bu = (window.__bu || 0) + 1; window.__bs = (window.__bs || []).concat([[Math.round(performance.now()), results ? 1 : 0, usecases ? usecases.length : -1]]); return buildUseCaseList(results, usecases); }, [results, usecases]);
-  useEffect(() => { window.__pm = (window.__pm || 0) + 1; window.__pt = (window.__pt || []).concat([['mount', Math.round(performance.now())]]); return () => { window.__pt.push(['unmount', Math.round(performance.now())]); }; }, []);
+  const builtUseCases = useMemo(() => buildUseCaseList(results, usecases), [results, usecases]);
   const [calcFor, setCalcFor] = useState(null);
   const calcBack = useRef(null);
   const openCalc = (uc) => { if (showcase) { refuseInDemo(); return; } calcBack.current = rememberCard(trackingIdOf(uc)); setCalcFor(uc); };
@@ -1335,7 +1334,6 @@ export default function ResultsPage({
       docsMade: Boolean(uc.docs_generated_at) || docsMadeIds.has(tid),
     };
   };
-  if (typeof window !== 'undefined') window.__rp = (window.__rp || 0) + 1;
   const rowPropsRef = useRef(null);
   rowPropsRef.current = rowPropsOf;
   const rowHandlers = useRef(new Map()).current;

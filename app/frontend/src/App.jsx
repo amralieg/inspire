@@ -186,7 +186,6 @@ export default function App() {
   const [reviewLink, setReviewLink] = useState({ n: 0, link: null, notice: '' });
   const takeReviewLink = useCallback((link, notice) => {
     if (link.valid) setSessionId(link.sessionId);
-    window.__rl = (window.__rl || []).concat([[Math.round(performance.now()), JSON.stringify(link).slice(0, 80)]]);
     setReviewLink((prev) => ({ n: prev.n + 1, link, notice }));
   }, []);
   const routeState = useCallback((link, leftDemo) => {
