@@ -2607,7 +2607,21 @@ async function launcherReadRefusal(req, scope, { emptyScopeRefuses = false, laun
   if (!person) return policyEnforced() && probe.entries.length ? { ...unchecked, message: NO_SIGN_IN_MESSAGE } : null;
   if (!probe.entries.length) return emptyScopeRefuses ? unchecked : null;
   const probed = probe.tables.length ? await probeScopeTables(req, person, warehouseId, probe.tables) : { lost: [], notChecked: false };
-  return scopeRefusal(req, { lost: probed.lost, notChecked: probe.notChecked || probed.notChecked }, launch);
+  const refusal = await scopeRefusal(req, { lost: probed.lost, notChecked: probe.notChecked || probed.notChecked }, launch);
+  return refusal || (launch && probe.tables.length ? appScopeRefusal(req, warehouseId, probe.tables) : null);
+}
+
+// RC11-ACC-01: Discover reads as the App, so a launch also reads every table of the scope with the App's own token (the same probe as the person's).
+// A table the App cannot read is a refusal for Inspire with its grants; no App token, or a probe that is not a plain denial, fails closed.
+async function appScopeRefusal(req, warehouseId, tables) {
+  const token = await appOwnToken().catch(() => '');
+  const probed = token ? await probeScopeTables(req, token, warehouseId, tables) : { lost: [], notChecked: true };
+  if (probed.notChecked) return { ...UNCHECKED_SCOPE, request: 'inspire', message: 'Inspire could not check that it can read every table you picked, so the run did not start. Try again in a moment.' };
+  if (!probed.lost.length) return null;
+  const permission = permissionRequired({ statements: readStatementsFor(probed.lost, SP_CLIENT_ID), principal: SP_CLIENT_ID,
+    why: `Discover reads ${probed.lost.join(', ')} as the Inspire App, which cannot read ${probed.lost.length === 1 ? 'it' : 'them'} yet.` });
+  return { status: 403, request: 'inspire', permissions: permission ? [permission] : [], unreadable: probed.lost,
+    message: `Inspire cannot read ${probed.lost.length} of the tables you picked, so the run did not start. Request access for Inspire, then start again.` };
 }
 
 // RC11KF-K15-01: the scopes of a whole list are checked with ONE probe pass over the union of their tables (not one pass per scope). Each scope is

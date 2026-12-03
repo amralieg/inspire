@@ -86,3 +86,31 @@ test('item 5 (SEC-06): a policied table among 600 still stops the launch', async
   assert.equal(got.status, 403, got.text);
   assert.match(got.text, /row filter|column mask/i, got.text);
 });
+
+// RC11-ACC-01: a run never starts on a table Inspire itself (the App's own token) cannot read, though the person can.
+test('RC11-ACC-01 T1: a table the person reads but the App cannot refuses the launch, as Inspire, with the App grants', async () => {
+  const got = await launch({ tables: many(3), scope: 'main.s', appDeniedTables: ['main.s.t00001'] });
+  assert.equal(got.status, 403, got.text);
+  assert.equal(got.jobs.length, 0);
+  assert.equal(got.data.request, 'inspire');
+  const statements = got.data.permissions.flatMap((p) => p.statements).join(' | ');
+  assert.match(statements, /GRANT USE SCHEMA ON SCHEMA `main`\.`s` TO `inspire-client`/);
+  assert.match(statements, /GRANT SELECT ON TABLE `main`\.`s`\.`t00001` TO `inspire-client`/);
+  assert.match(got.text, /Inspire cannot read 1 of the tables you picked, so the run did not start/);
+});
+
+test('RC11-ACC-01 T2: a scope both the person and the App read still launches', async () => {
+  const got = await launch({ tables: many(3), scope: 'main.s' });
+  assert.equal(got.status, 200, got.text);
+  assert.equal(got.jobs.length > 0, true);
+});
+
+test('RC11-ACC-01 T3: an App probe that cannot be made, or an App with no token, fails closed', async () => {
+  const unchecked = await launch({ tables: many(3), scope: 'main.s', appProbe: 'warehouse' });
+  assert.equal(unchecked.status, 403, unchecked.text);
+  assert.equal(unchecked.data.request, 'inspire');
+  assert.equal(unchecked.jobs.length, 0);
+  const noToken = await launch({ tables: many(3), scope: 'main.s', noAppToken: true });
+  assert.ok(noToken.status >= 400, noToken.text);
+  assert.equal(noToken.jobs.length, 0);
+});
