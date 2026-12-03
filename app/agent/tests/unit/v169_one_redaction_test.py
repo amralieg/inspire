@@ -369,7 +369,7 @@ def test_every_site_in_the_app_shell_turns_errors_into_text_only_through_the_one
 
 
 @pytest.mark.parametrize("name,old,new,flagged", [
-    ("shell_db.py", "did not answer: {error_text(error, self.secrets)}", "did not answer: {error}", ("shell_db.py", "call")),
+    ("shell_db.py", "[0]} did not answer: {error_text(error, self.secrets)}", "[0]} did not answer: {error}", ("shell_db.py", "call")),
     ("shell_pg.py", "could not connect to Lakebase: {error_text(error, self.secrets())}", "could not connect to Lakebase: {error}",
      ("shell_pg.py", "_psycopg")),
     ("shell_core.py", "            return 400, error_body(shell_sql.error_text(error), getattr(error, \"code\", \"\"))",
