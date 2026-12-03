@@ -68,3 +68,10 @@ test('10: Advanced-only links stay on their step when the scope says Advanced', 
   assert.equal(initialStepId({ step: 'data' }, 'mvp', withApp, { ...FULL, build: BUILD_ADVANCED }), 'data');
   assert.equal(initialStepId({ step: 'run' }, 'mvp', withApp, { ...FULL, build: BUILD_ADVANCED }), 'first_run');
 });
+
+test('11: REQ-478 the Build step never prints the raw app identity (app-xxxx name) to a business user', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../../src/pages/ImplementWizard.jsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /run live as \$\{preflight\.identity\}/, 'the permission checks header names no raw identity');
+  assert.doesNotMatch(src, /Checked live as \{outputCheck\.identity\}/, 'the result table check names no raw identity');
+});
