@@ -3774,7 +3774,7 @@ const implementApi = registerImplementRoutes(app, {
   sessionHidden,
   visibleSessions: visibleSessionsOf,
   isManager,
-  onValueSaved: (req, sid) => { refreshSessionValueTags(req, sid, req.query?.warehouse_id, req.query?.inspire_database); },
+  onValueSaved: refreshSessionValueTags,
 });
 
 registerMacroRoutes(app, { requireToken, executeSql, sqlResultToObjects, fetchImpl: fetch, now: () => new Date() });
