@@ -42,8 +42,8 @@ const dump = (page) => page.evaluate(() => {
   const out = [`dlg ${h(dlg)} body ${h(body)}/${body.scrollHeight} footer ${h(dlg.querySelector('[data-wizard-footer]').parentElement)}`];
   let el = body; while (el && el !== dlg) { out.push(`up ${el.tagName} ${h(el)} ${String(el.className).slice(0, 50)}`); el = el.parentElement; }
   const name = pg.getAttribute('data-wizard-page');
-  const walk = (e, d) => { for (const c of e.children) { out.push(`${'  '.repeat(d)}${c.tagName} ${h(c)} ${c.getAttributeNames().filter((a) => a.startsWith('data-')).join(',')} ${String(c.className).slice(0, 40)}`); if (d < 1) walk(c, d + 1); } };
-  out.push('PAGE ' + name + ' ' + h(pg)); walk(pg.parentElement, 0); walk(pg, 1);
+  const walk = (e, d) => { for (const c of e.children) { out.push(`${'  '.repeat(d)}${c.tagName} ${h(c)} ${c.getAttributeNames().filter((a) => a.startsWith('data-')).join(',')} ${String(c.className).slice(0, 40)}`); if (d < 3 && /chart|ormula|space-y|grid/.test(String(c.className) + c.getAttributeNames().join())) walk(c, d + 1); } };
+  out.push('PAGE ' + name + ' ' + h(pg)); walk(pg, 1);
   return out.join('\n');
 });
 test('scratch dump 1280', async () => {

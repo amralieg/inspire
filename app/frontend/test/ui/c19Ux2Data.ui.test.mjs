@@ -69,7 +69,7 @@ test('T-606-09: the first grid row is within 220 px of the step top at 1440x900 
     assert.equal(await bar.evaluate((el) => getComputedStyle(el).top), '-16px', 'the bar sticks at the scrollport edge, over the body padding');
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     const after = await bar.boundingBox();
-    assert.ok(after.y >= 0 && after.y < 200, `the bar stayed in view, at y=${after.y}`);
+    assert.ok(after.y >= -16 && after.y + after.height > 0 && after.y < 200, `the bar stayed in view, at y=${after.y}`);
   } finally { await ui.close(); }
 });
 
