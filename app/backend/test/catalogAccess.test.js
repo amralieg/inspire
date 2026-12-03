@@ -443,10 +443,10 @@ test('a built-in sample catalog the App cannot read is named as not shareable an
   await withApp({ ...built, workspace: appPolicyDenied(overrides.workspace) }, async (url) => {
     const got = await call(url, `/api/inspire/implement/grant-access?${Q}&kind=source_tables`, { method: 'POST',
       body: { tables: ['samples.bakehouse.sales_transactions'] } });
-    assert.equal(got.status, 403, JSON.stringify(got.data));
-    assert.match(got.data.error, /built-in samples catalog and the App cannot read it/);
-    assert.match(got.data.error, /copy with the SQL shown, then pick your copy as the source/);
-    assert.doesNotMatch(got.data.error, /CREATE TABLE/i);
+    // REQ-669 (stale spec): the build copies a sample the person reads, so grant-access has nothing to refuse and nothing to grant.
+    assert.equal(got.status, 200, JSON.stringify(got.data));
+    assert.equal(got.data.app_unreadable, null);
+    assert.doesNotMatch(JSON.stringify(got.data), /CREATE TABLE|pick your copy/i);
     assert.deepEqual(grants, [], 'nothing is granted on a system catalog');
   });
 });
@@ -470,7 +470,7 @@ test('context and preflight give the same source verdict for a readable table, a
   const sample = split(PERSON_OWNS);
   sample.live.appReads = true;
   const samples = { ...sample.overrides, abacUnreadable: true, useCase: { ...sample.overrides.useCase, primary_table: 'samples.bakehouse.sales_transactions', tables_involved: 'samples.bakehouse.sales_transactions' } };
-  assert.deepEqual(await verdict(samples), { context: false, preflight: false }, 'a built-in sample refuses both, so the build button cannot pass where context refuses');
+  assert.deepEqual(await verdict(samples), { context: true, preflight: true }, 'REQ-669: a built-in sample the person reads is copied by the build, so neither refuses');
 });
 
 const OUT_TABLE = 'main.inspire.churn_out';

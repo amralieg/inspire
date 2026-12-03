@@ -83,24 +83,26 @@ test('preflight refuses a primary source the App cannot SELECT, the same refusal
   assert.ok(got.data.checks.sources.permission.statements.some((g) => g.includes('`main`.`s`')), JSON.stringify(got.data.checks.sources.permission));
 });
 
-test('a built-in sample the App cannot read gets one plain sentence with no grant and no copy instruction (REQ-038, D-c23-01)', async () => {
+test('a built-in sample the App cannot read but the person can is copied by the build: no refusal, no copy SQL for the person (REQ-669 supersedes REQ-038)', async () => {
   const SAMPLE = 'samples.bakehouse.sales_transactions';
   const denied = `[INSUFFICIENT_PERMISSIONS] Insufficient privileges: User does not have SELECT on Table '${SAMPLE}'.`;
+  const useCase = { id: 'N01-U01', use_case: 'Assess sales', primary_table: SAMPLE, tables_involved: SAMPLE };
   const got = await preflight({
-    useCase: { id: 'N01-U01', use_case: 'Assess sales', primary_table: SAMPLE, tables_involved: SAMPLE },
-    tokenKind: 'app', forwardedToken: PERSON,
+    useCase, tokenKind: 'app', forwardedToken: PERSON,
     statements: { '`samples`.`bakehouse`.`sales_transactions` LIMIT 0': (_sql, _p, token) => {
       if (token !== PERSON) throw new Error(denied);
       return { rows: [] };
     } },
   });
   assert.equal(got.status, 200, JSON.stringify(got.data));
-  const offer = got.data.app_unreadable;
-  assert.ok(offer, 'the preflight names the sample as unreadable');
-  assert.equal(offer.can_grant, false, 'no grant button for a sample Databricks owns');
-  assert.deepEqual(offer.grants, []);
-  assert.equal(offer.text, 'samples.bakehouse.sales_transactions is in the built-in samples catalog and the App cannot read it: copy with the SQL shown, then pick your copy as the source');
-  assert.doesNotMatch(offer.text, /GRANT|PERMISSION_DENIED|READ METADATA/);
+  assert.equal(got.data.checks.sources.ok, true, got.data.checks.sources.detail);
+  assert.equal(got.data.app_unreadable ?? null, null, JSON.stringify(got.data.app_unreadable));
+  assert.deepEqual(got.data.sample_copies, { tables: [SAMPLE], schema: 'main.inspire' });
+  assert.doesNotMatch(JSON.stringify(got.data), /copy with the SQL shown|cannot be shared with a build/);
+  const neither = await preflight({ useCase, tokenKind: 'app', forwardedToken: PERSON, sqlErrors: { '`samples`.`bakehouse`': denied } });
+  assert.equal(neither.data.checks.sources.ok, false, 'a sample nobody can read is still refused');
+  assert.deepEqual(neither.data.app_unreadable.builtin, [SAMPLE]);
+  assert.doesNotMatch(neither.data.app_unreadable.text, /copy with the SQL shown|pick your copy/);
 });
 
 // REQ-669 (Amr, 2 Dec: ">>The sample tables cannot be shared with a build. Copy them into a schema you own<< WHY, I CAN READ SAMPLES"):

@@ -71,3 +71,28 @@ test('RC5-BLD-04: submit is never refused for a source Inspire cannot share (the
     assert.equal(made.jobs.length, 1);
   });
 });
+
+// REQ-669: a built-in sample the App cannot read but the person can is copied by the build itself, into the schema the build writes to.
+test('REQ-669: submit copies the picked sample as the person into the result schema, grants the App on the copy and builds on the copy', async () => {
+  const SAMPLE = 'samples.bakehouse.sales';
+  const denied = `[INSUFFICIENT_PERMISSIONS] Insufficient privileges: User does not have SELECT on Table '${SAMPLE}'.`;
+  const made = makeApp({
+    useCase: { id: 'N01-U01', use_case: 'Assess sales', primary_table: SAMPLE, tables_involved: SAMPLE },
+    me: { applicationId: 'app-sp-2', displayName: 'riverside-assets' }, appMe: { applicationId: 'app-sp-2', displayName: 'riverside-assets' },
+    tokenKind: 'app', forwardedToken: 'person-tok', history: [], columns: [],
+    sqlDeniedFor: { [APP_TOKEN]: { '`samples`.`bakehouse`.`sales`': denied } },
+  });
+  const srv = await listen(made.app);
+  try {
+    const got = await post(srv.url, '/api/inspire/implement/submit');
+    assert.equal(got.status, 200, JSON.stringify(got.data));
+    assert.equal(made.jobs.length, 1);
+    const copy = made.sqlCalls.find((c) => /CREATE TABLE IF NOT EXISTS `main`\.`inspire`\.`bakehouse_sales` AS SELECT \* FROM `samples`\.`bakehouse`\.`sales`/.test(c.sql));
+    assert.ok(copy, 'the copy step runs into the schema the build writes to');
+    assert.equal(copy.token, 'person-tok', 'the person reads samples, so the person copies');
+    assert.ok(made.sqlCalls.some((c) => c.sql === 'GRANT SELECT ON TABLE `main`.`inspire`.`bakehouse_sales` TO `app-sp-2`'), 'the App is granted on the copy');
+    assert.ok(made.sqlCalls.some((c) => c.token === APP_TOKEN && c.sql.includes('`main`.`inspire`.`bakehouse_sales` LIMIT 0')), 'sources point at the copy');
+  } finally {
+    await srv.close();
+  }
+});

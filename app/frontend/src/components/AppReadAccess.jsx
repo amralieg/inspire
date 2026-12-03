@@ -1,8 +1,6 @@
 import { useEffect } from 'react';
-import { Copy } from 'lucide-react';
-import { copyText } from '../lib/clipboard';
 import TechnicalDetails, { PlainMessage } from './TechnicalDetails';
-import { APP_READ_ACTION, grantFailurePermissions, samplesCopySql } from '../lib/implementWizard';
+import { APP_READ_ACTION, grantFailurePermissions } from '../lib/implementWizard';
 import { raisePermissions } from '../lib/permissionBus';
 
 export function GrantList({ label, items }) {
@@ -25,15 +23,6 @@ export function AppReadAccess({ offer, result, busy, onGrant }) {
   return (
     <section aria-label="App read access" data-app-read="" className="space-y-1.5 text-caption bg-bg border border-border rounded-md px-3 py-2">
       {offer && <PlainMessage text={offer.text} className="text-text-secondary" />}
-      {offer?.builtin?.length > 0 && (
-        <div data-samples-build-copy="" className="space-y-1">
-          <p className="text-text-secondary">The sample tables cannot be shared with a build. Run this once in the SQL editor on a schema you own, then pick your copy as the source:</p>
-          <pre className="font-mono text-caption text-text-primary whitespace-pre-wrap break-all">{samplesCopySql(offer.builtin)}</pre>
-          <button type="button" onClick={() => copyText(samplesCopySql(offer.builtin))} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-caption font-semibold border border-border bg-surface text-text-primary">
-            <Copy size={14} aria-hidden /> Copy
-          </button>
-        </div>
-      )}
       {offer?.can_grant && (
         <button type="button" disabled={busy} onClick={onGrant}
           className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-primary-solid disabled:opacity-70">

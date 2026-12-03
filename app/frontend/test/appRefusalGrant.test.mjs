@@ -21,7 +21,11 @@ test('a confirmed-ok live check ignores the kept refusal', () => {
 });
 
 // RC2-W5-01: the footer line shows on every step, so it names no step (Standard has no Data step).
-test('the samples refusal line names no step', async () => {
-  const { SAMPLES_REFUSED_REASON } = await import('../src/lib/implementWizard.js');
-  assert.doesNotMatch(SAMPLES_REFUSED_REASON, /\bstep\b/i);
+test('REQ-669: a samples source is never refused and never asks for a copy; the wizard says Inspire copies it', async () => {
+  const W = await import('../src/lib/implementWizard.js');
+  assert.equal(W.SAMPLES_REFUSED_REASON, undefined);
+  assert.equal(W.samplesCopySql, undefined);
+  assert.equal(W.samplesCopyNotice({ tables: ['samples.a.b'], schema: 'main.inspire' }), 'Inspire copies the sample tables into main.inspire for this build');
+  assert.equal(W.samplesCopyNotice(null), '');
+  assert.equal(W.accessVerdictOf({ preflight: { checks: { sources: { ok: true } }, sample_copies: { tables: ['samples.a.b'], schema: 'main.inspire' } } }), 'ok');
 });

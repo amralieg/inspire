@@ -100,18 +100,25 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     const lost = probes.filter(Boolean);
     const policyLost = tables.filter((_t, i) => reads[i].unreadable);
     const policied = tables.filter((_t, i) => reads[i].policied);
-    if (!lost.length && !policyLost.length) return { missing: [], policied, app_unreadable: null };
+    if (!lost.length && !policyLost.length) return { missing: [], policied, app_unreadable: null, sample_copies: [] };
     const who = await appIdentity(req, reader);
     // A table that is gone is missing, never a grant the App lacks: only a read the App is denied can be offered (REQ-418).
     const gone = lost.filter((m) => m.reason === 'not found');
     const denied = lost.filter((m) => m.reason !== 'not found').map((m) => m.table);
     const grantable = [...new Set([...denied, ...policyLost])];
-    const builtIn = grantable.filter((t) => I.builtInSampleTable(t));
-    const shareable = grantable.filter((t) => !builtIn.includes(t));
+    // REQ-669: nobody can grant on the samples catalog. A sample the person can read is copied by the build (copySamples), so it is no refusal.
+    const samples = grantable.filter((t) => I.builtInSampleTable(t));
+    const personToken = P.forwardedTokenOf(req);
+    const personReads = await Promise.all(samples.map((t) => (personToken
+      ? sqlRows(req.dbHost, personToken, warehouseId, I.tableProbeStatement(t)).then(() => true, () => false) : false)));
+    const copies = samples.filter((_t, i) => personReads[i]);
+    const builtIn = samples.filter((t) => !copies.includes(t));
+    const shareable = grantable.filter((t) => !samples.includes(t));
+    const unlisted = (m) => !samples.includes(m.table);
     if (!shareable.length) {
       // Only gone tables (and no denied read) leaves nothing for the App to be granted: no offer at all.
-      if (!builtIn.length) return { missing: gone, policied, app_unreadable: null };
-      return { missing: lost.filter((m) => !builtIn.includes(m.table)), policied, app_unreadable: { tables: builtIn, app: { name: who.name, id: who.id },
+      if (!builtIn.length) return { missing: gone, policied, app_unreadable: null, sample_copies: copies };
+      return { missing: lost.filter(unlisted), policied, sample_copies: copies, app_unreadable: { tables: builtIn, app: { name: who.name, id: who.id },
         grants: [], can_grant: false, builtin: builtIn, text: I.builtInSampleMessage(builtIn) } };
     }
     // The grant rows are read with the signed-in person's own sign-in when there is one: they say whether that person may grant (can_grant),
@@ -128,7 +135,29 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     const opener = policyLost.length ? `${I.abacUnreadableSentence(who.name || who.id, { app: true })}. ${message.charAt(0).toUpperCase()}${message.slice(1)}` : message;
     const text = opener + (builtIn.length ? `. ${I.builtInSampleMessage(builtIn)}` : '');
     // A table the App cannot read that a grant can cover is an offer, not a missing table (REQ-418: the App's own read decides).
-    return { missing: lost.filter((m) => !shareable.includes(m.table)), policied, app_unreadable: { ...offer, permissions, builtin: builtIn, text } };
+    return { missing: lost.filter((m) => !shareable.includes(m.table) && unlisted(m)), policied, sample_copies: copies, app_unreadable: { ...offer, permissions, builtin: builtIn, text } };
+  }
+
+  // REQ-669: the build copies each picked sample the App cannot read into the schema it writes to, as the person who can read it, grants the
+  // App on the copy and points the source at it. Returns the spec with data.tables set; the spec is unchanged when nothing needs a copy.
+  async function copySamples(req, warehouseId, spec, involved) {
+    const picks = I.sourcePicks(spec, involved).filter((p) => I.builtInSampleTable(p.chosen));
+    const app = await appTokenOf(req);
+    const person = P.forwardedTokenOf(req);
+    const resultTable = spec && spec.config && spec.config.result_table;
+    if (!picks.length || !app || !person || !resultTable) return spec;
+    const unread = await Promise.all(picks.map((p) => sqlRows(req.dbHost, app, warehouseId, I.tableProbeStatement(p.chosen)).then(() => false, () => true)));
+    const todo = picks.filter((_p, i) => unread[i]);
+    if (!todo.length) return spec;
+    const who = await appIdentity(req, app);
+    const tables = { ...((spec.data && spec.data.tables) || {}) };
+    for (const { original, chosen } of todo) {
+      const copy = I.sampleCopyTarget(resultTable, chosen);
+      await executeSql(req.dbHost, person, warehouseId, `CREATE TABLE IF NOT EXISTS ${I.quoteTable(copy)} AS SELECT * FROM ${I.quoteTable(chosen)}`);
+      if (who.id) await executeSql(req.dbHost, person, warehouseId, `GRANT SELECT ON TABLE ${I.quoteTable(copy)} TO \`${who.id}\``);
+      tables[original] = copy;
+    }
+    return { ...spec, data: { ...(spec.data || {}), tables } };
   }
 
   async function runPersonGrants(req, token, warehouseId, statements) {
@@ -250,7 +279,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     return { left: ran.length ? await appReadsLeftOf(req, reader, warehouseId, record, principals, who) : before, ran, failed, principals, app: who };
   }
 
-  return { accessRowsOf, appIdentity, appReads, appTokenOf, grantSourceAccess, runPersonGrants, sourceAccess };
+  return { accessRowsOf, appIdentity, appReads, appTokenOf, copySamples, grantSourceAccess, runPersonGrants, sourceAccess };
 }
 
 module.exports = { createSourceAccess };

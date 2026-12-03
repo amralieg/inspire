@@ -98,7 +98,7 @@ import {
   stepIndexOf,
   lostTablesText,
   missingSourcePick,
-  SOURCE_REFUSED_REASON, SAMPLES_REFUSED_REASON,
+  SOURCE_REFUSED_REASON, samplesCopyNotice,
   sourceRequestObjects,
   ACCESS_CHECKING,
   accessCheckingText, buildNowDefaultsText, dataCheckingText,
@@ -2466,6 +2466,9 @@ export default function ImplementWizard({
             {lastStep && !sourceAccessRefused && (
               <p data-access-progress="" aria-hidden={!checksBusy} className={`whitespace-nowrap text-xs tabular-nums text-text-secondary ${checksBusy ? '' : 'invisible'}`}>{accessCheckingText(checksBusy ? checkSeconds : 0)}</p>
             )}
+            {samplesCopyNotice(preflight?.sample_copies) && (
+              <p data-samples-copy-notice="" className="text-xs text-text-secondary">{samplesCopyNotice(preflight.sample_copies)}</p>
+            )}
             {lastStep && (
               <p role="status" data-access-verdict={accessVerdict === 'pending' ? 'pending' : undefined} className="sr-only">
                 {accessVerdict === 'pending' ? ACCESS_CHECKING : ''}
@@ -3356,7 +3359,7 @@ function LayoutPreview({ layout, palette, theme }) {
 function SourceRefusal({ unread, busy, onGrant }) {
   return (
     <div className="flex flex-col items-end gap-1">
-      <p data-source-refused="" className="text-xs text-warning-fg">{unread?.builtin?.length ? SAMPLES_REFUSED_REASON : SOURCE_REFUSED_REASON}</p>
+      <p data-source-refused="" className="text-xs text-warning-fg">{SOURCE_REFUSED_REASON}</p>
       {onGrant && unread?.can_grant && <button type="button" disabled={busy} onClick={onGrant} className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-primary-solid disabled:opacity-70">{busy ? 'Granting with your sign-in' : APP_READ_ACTION}</button>}
       {sourceRequestObjects(unread).length > 0 && <RequestAccessBar objects={sourceRequestObjects(unread)} onSent={() => {}} />}
     </div>

@@ -307,7 +307,7 @@ test('the checking line and the blocked verdict never show together on the last 
 });
 
 // RC1-W5-01 (T-BLD-08c): a source in the built-in samples catalog cannot be granted on, so the wizard gives a copy instruction and the next step.
-test('a samples source shows a working copy instruction with a Copy button and the next step, not a dead end', async () => {
+test('a samples source the person reads shows the build-copies notice, not a refusal or copy SQL', async () => {
   const SAMPLE = 'samples.bakehouse.sales_transactions';
   const { state } = appCannotRead({ rows: READS });
   const ui = await openUi('wizard', state);
@@ -316,18 +316,19 @@ test('a samples source shows a working copy instruction with a Copy button and t
     await page.route('**/api/inspire/implement/**', async (route) => {
       const response = await route.fetch();
       const json = await response.json().catch(() => null);
-      if (json && json.app_unreadable) {
-        json.app_unreadable = { ...json.app_unreadable, tables: [SAMPLE], builtin: [SAMPLE], grants: [], permissions: [], can_grant: false, text: `${SAMPLE} is in the built-in samples catalog and the App cannot read it right now: ask a workspace admin to let the App read the samples catalog` };
+      if (json && json.checks) {
+        json.app_unreadable = null;
+        json.sample_copies = { tables: [SAMPLE], schema: 'main.inspire' };
       }
       await route.fulfill({ response, json: json ?? undefined });
     });
     await goToStep(page, 'Data');
-    const copy = page.locator('[data-samples-build-copy]');
-    await copy.waitFor({ timeout: 15000 });
-    const text = await copy.innerText();
-    assert.match(text, /CREATE TABLE .* AS SELECT \* FROM samples\.bakehouse\.sales_transactions/);
-    assert.match(text, /pick your copy as the source/i);
-    assert.equal(await copy.getByRole('button', { name: 'Copy', exact: true }).count(), 1);
+    // REQ-669: a sample the person reads is copied by the build; the wizard shows a one-line notice, no copy SQL and no refusal.
+    const notice = page.locator('[data-samples-copy-notice]');
+    await notice.waitFor({ timeout: 15000 });
+    assert.match(await notice.innerText(), /^Inspire copies the sample tables into \S+ for this build$/);
+    assert.equal(await page.locator('[data-samples-build-copy]').count(), 0, 'no copy SQL for the person to run');
+    assert.equal(await page.locator('[data-source-refused]').count(), 0, 'no refusal');
     assert.equal(await page.getByRole('button', { name: APP_READ_ACTION, exact: true }).count(), 0, 'no dead grant button');
     assert.deepEqual(ui.pageErrors, []);
   } finally {
@@ -351,7 +352,7 @@ test('Standard: a samples source shows the copy SQL on the What step and the foo
       await route.fulfill({ response, json: json ?? undefined });
     });
     await goToStep(page, 'What');
-    await page.locator('[data-samples-build-copy]').waitFor({ timeout: 15000 });
+    await page.locator('[data-source-refused]').waitFor({ timeout: 15000 });
     const refused = page.locator('[data-source-refused]');
     if (await refused.count()) assert.doesNotMatch(await refused.innerText(), /Data step/);
     assert.deepEqual(ui.pageErrors, []);
@@ -392,14 +393,14 @@ test('swapping every samples source clears the samples banner and footer, even w
   const { page } = ui;
   try {
     await goToStep(page, 'Data');
-    await page.locator('[data-samples-build-copy]').waitFor({ timeout: 15000 });
+    await page.locator('[data-source-refused]').waitFor({ timeout: 15000 });
     await openFolded(page, 'Source tables');
     for (const [table, copy] of [[A, 'main.s2.copy_v2'], [B, 'main.s2.copy_v3']]) {
       await page.locator(`[data-table="${table}"]`).getByRole('button', { name: 'Change' }).click();
       await page.getByLabel(`Table to use for ${table}`, { exact: true }).selectOption(copy);
       await page.locator(`[data-table="${table}"]`).getByText(`instead of ${table}`).waitFor();
     }
-    await page.locator('[data-samples-build-copy]').waitFor({ state: 'detached', timeout: 15000 });
+    await page.locator('[data-source-refused]').waitFor({ state: 'detached', timeout: 15000 });
     failPreflight = true;
     await goToStep(page, 'Review & build');
     await page.locator('[data-access-retry]').waitFor({ timeout: 15000 });
