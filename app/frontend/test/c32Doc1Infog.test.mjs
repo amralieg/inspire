@@ -19,3 +19,12 @@ test('the Documents panel says files are made on download, not a bare "Not made 
   assert.ok(!src.includes('>Not made yet.</p>'));
   assert.ok(src.includes('Download makes the file on request'));
 });
+
+// RC7W-W5-03: the review step names the Excel like the run Download does (session business name, else the run's results business name), never "Inspire_" when the run has a name.
+test('the Generate docs dialog gets the same business name the run Download uses', async () => {
+  const { readFileSync } = await import('node:fs');
+  const page = readFileSync(new URL('../src/pages/ResultsPage.jsx', import.meta.url), 'utf8');
+  const dl = readFileSync(new URL('../src/lib/docgen/runDownload.js', import.meta.url), 'utf8');
+  assert.match(dl, /runBusiness\(session\) \|\| results\?\.business_name/);
+  assert.match(page, /businessName=\{runBusiness\(selectedSession\) \|\| results\?\.business_name/);
+});

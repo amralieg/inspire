@@ -2351,7 +2351,7 @@ export default function ResultsPage({
         <GenerateDocsDialog
           useCases={docsUcs}
           values={docValuesOf({ byId: calculated.byId, totals: valueTotals })}
-          businessName={runBusiness(selectedSession)} language={docLanguageOf(selectedSession)} folder={generationPath} summary={summaryParagraphs} foundations={foundationsList}
+          businessName={runBusiness(selectedSession) || results?.business_name || ""} language={docLanguageOf(selectedSession)} folder={generationPath} summary={summaryParagraphs} foundations={foundationsList}
           apiPostJson={apiPostJson} inspireDatabase={inspireDb} warehouseId={warehouseId} sessionId={selectedSessionId} levelNames={strategy.levelNames}
           onReadOnly={showcase ? () => refuseInDemo() : undefined}
           onSaved={() => { setDocsMadeIds((prev) => new Set([...prev, ...docsUcs.map(trackingIdOf)])); loadArtifacts(generationPath); refreshUsecasesForSession(selectedSessionId); }}
