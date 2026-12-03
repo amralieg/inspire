@@ -2833,7 +2833,7 @@ async function checkLaunchReads(launchReq, params) {
     const scope = reads.scope || params['01_uc_metadata'];
     const open = !reads.refusal;
     // RC7W-W1a-07: these checks do not depend on each other, so they run side by side; the first refusal in the old order still wins.
-    const [lost, writes, access, model] = await Promise.all([
+    const [lost, writes, model] = await Promise.all([
       open ? launcherReadRefusal(req, scope, { launch: true }).catch((err) => {
         console.warn(`launcher read check: ${err.message || err}`);
         return { ...UNCHECKED_SCOPE, message: LAUNCH_UNCHECKED_MESSAGE };
@@ -2842,13 +2842,12 @@ async function checkLaunchReads(launchReq, params) {
         console.warn(`write guard: ${err.message || err}`);
         return null;
       }) : null,
-      open ? discoverAppAccess(req, scope).catch((error) => ({ error })) : { permissions: [], warnings: [] },
       discoverModelAccess(req),
     ]);
     const nothing = { permissions: [], warnings: [] };
     if (lost) return { reads: { ...reads, refusal: lost }, access: nothing, model: [] };
     if (writes) return { reads: { ...reads, refusal: writes }, access: nothing, model: [] };
-    if (access.error) throw access.error; // a refusal above still wins over an access-check error, as in the serial order
+    const access = open ? await discoverAppAccess(req, scope) : nothing; // after the person's refusals: a refused launch makes no App read (T-593L7b-03)
     const appLost = open ? await appScopeRefusal(req, scope).catch((err) => {
       console.warn(`app read check: ${err.message || err}`);
       return { ...UNCHECKED_SCOPE, request: 'inspire', message: LAUNCH_UNCHECKED_MESSAGE };
