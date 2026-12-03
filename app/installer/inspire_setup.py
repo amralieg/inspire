@@ -1113,6 +1113,7 @@ def build_runtime_context(env):
         "WAREHOUSE_NAME": warehouse_name,
         "CATALOG": catalog,
         "SCHEMA": schema,
+        "NEW_APPS_CATALOG_ACCESS": str(env.get("new_apps_catalog_access") or "").strip().lower(),
         "INSPIRE_DB": inspire_db,
         "APP_NAME": app_name,
         "SP_NAME": sp_name,
@@ -1673,6 +1674,9 @@ def _new_apps_access_check(ctx, sp):
     if ok:
         return
     catalog = ctx["CATALOG"]
+    if ctx.get("NEW_APPS_CATALOG_ACCESS") == "off":
+        print(f"  ⚠️ NEW_APPS_CATALOG_ACCESS is \"off\" (older notebook), so the new-App grants on `{catalog}` were skipped and Build cannot share results until a catalog owner runs the GRANTs above. Continuing.")
+        return
     manage = f"GRANT MANAGE ON CATALOG `{catalog}` TO `{sp}`"
     needed = [sql for sql in statements if sql != manage]
     own = "" if _customer_catalog(ctx) else f", or, because `{catalog}` is Inspire's own catalog, {manage} so Inspire can grant it"

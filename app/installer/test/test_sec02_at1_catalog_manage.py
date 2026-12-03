@@ -91,3 +91,12 @@ def test_D6_scopes_the_app_asks_for_the_person_scopes_the_data_reads_need():
                if s not in setup.INSPIRE_APP_OWN_SCOPES]
     assert missing == [], f"D6: Not implemented: the App asks for no person scope for {missing}, so every person read is refused"
     assert "unity-catalog" not in setup.INSPIRE_APP_OWN_SCOPES
+
+
+def test_UPG04_legacy_off_warns_and_continues_but_unset_still_stops(no_rows, capsys):
+    ctx = ctx_for(CUSTOMER[0][1])
+    with pytest.raises(RuntimeError):
+        setup._new_apps_access_check(ctx, SP)
+    capsys.readouterr()
+    setup._new_apps_access_check({**ctx, "NEW_APPS_CATALOG_ACCESS": "off"}, SP)
+    assert "skipped" in capsys.readouterr().out
