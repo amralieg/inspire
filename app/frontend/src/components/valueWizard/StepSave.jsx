@@ -23,10 +23,10 @@ export default function StepSave({ plan, answers, yearly, calculated, saved = fa
         <ul className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-x-4 gap-y-0">
           {driversOn(plan, answers).map((d) => {
             const part = partOf(yearly, d.id);
+            const how = (part?.inputs || []).map((i) => `${i.label} ${figureText(i.kind, i.value, answers.currency || yearly?.currency)}`).join('; ');
             return (
-              <li key={d.id} data-kind-amount-row={d.id}>
+              <li key={d.id} data-kind-amount-row={d.id} title={how || undefined}>
                 <span className="font-semibold">{d.label}</span>: {part ? `${moneyText(unit, part.amount)} a year` : '...'}
-                {(part?.inputs || []).length > 0 && ((t) => <span title={t} className="block truncate text-text-secondary"> ({t})</span>)(part.inputs.map((i) => `${i.label} ${figureText(i.kind, i.value, answers.currency || yearly?.currency)}`).join('; '))}
               </li>
             );
           })}
