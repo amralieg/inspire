@@ -77,6 +77,7 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
 
   return (
     <section data-wiz-step="runsPlan" className="space-y-4">
+      {checking && <BusyNote text="Checking which tables you can read" className="text-sm text-text-secondary" />}
       <h4 className="text-base font-semibold text-text-primary">Runs to start</h4>
       <p className="text-sm text-text-secondary">One run per domain; a large domain splits into subdomain runs. Runs are ranked by business fit and all are selected. Drag or use the arrows to reorder (Alt+Up / Alt+Down on a focused row), then untick any you do not want now; unselected runs go to the Runs page as Deferred.</p>
       <div className="flex gap-2">
