@@ -52,7 +52,7 @@ test('the real App shell from the bundled notebook runs as a page Inside Inspire
   }
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hosted-shell-'));
   const warehouse = await fakeWarehouse(); // the viewer gate probes every table of `sources` (SEC-02 F1 fails closed without any)
-  const { page, files } = shellFolder(ROOT, { settings: { sources: ['main.sales.orders'] } });
+  const { page, files } = shellFolder(ROOT, { settings: { sources: ['main.pricing.loss_trend'] } });
   const hosted = H.createHostedRun({
     files: () => workspaceOf(files),
     tmpRoot: tmp,
