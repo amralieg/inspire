@@ -60,15 +60,19 @@ function offersOf(domains, hubs, links) {
     tables.forEach((t) => owner.set(t, d.name));
     return { name: d.name, count: tables.length, signal: num(d.signal) || (d.subdomains || []).reduce((n, s) => n + num(s.signal), 0) };
   });
-  return sizes.filter((d) => d.count < MERGE_BELOW).map((small) => {
+  const rank = (x, y) => y.signal - x.signal || x.name.localeCompare(y.name);
+  const big = sizes.filter((d) => d.count >= MERGE_BELOW);
+  const pool = big.length ? big : [...sizes].sort(rank).slice(0, 1); // targets are never themselves offered, so hints cannot form a cycle
+  const names = new Set(pool.map((d) => d.name));
+  return sizes.filter((d) => d.count < MERGE_BELOW && !names.has(d.name)).map((small) => {
     const tally = new Map();
     for (const l of links || []) {
       const a = owner.get(tableOf(l.from)); const b = owner.get(tableOf(l.to));
       const other = a === small.name ? b : b === small.name ? a : null;
-      if (other && other !== small.name) tally.set(other, (tally.get(other) || 0) + 1);
+      if (other && names.has(other)) tally.set(other, (tally.get(other) || 0) + 1);
     }
     const linked = [...tally.entries()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]))[0];
-    const others = sizes.filter((d) => d.name !== small.name).sort((x, y) => y.signal - x.signal || x.name.localeCompare(y.name));
+    const others = [...pool].sort(rank);
     return { domain: small.name, tableCount: small.count, into: linked ? linked[0] : others[0] ? others[0].name : '' };
   }).filter((o) => o.into);
 }
