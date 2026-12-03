@@ -4215,9 +4215,8 @@ async function attachSessionProfiles(req, inspireDatabase, sessions) {
 app.get('/api/inspire/sessions', requireToken, async (req, res) => {
   try {
     const { inspire_database, warehouse_id } = req.query;
-    if (!inspire_database || !warehouse_id) {
-      return res.status(400).json({ error: 'inspire_database and warehouse_id required.' });
-    }
+    const missing = [['inspire_database', inspire_database], ['warehouse_id', warehouse_id]].filter(([, v]) => !v).map(([k]) => k);
+    if (missing.length) return res.status(400).json({ error: `Missing query parameter: ${missing.join(' and ')}.` });
 
     const parsed = splitInspireDatabase(inspire_database);
     if (!parsed) {
