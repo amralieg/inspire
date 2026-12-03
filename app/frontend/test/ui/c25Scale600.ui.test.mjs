@@ -27,8 +27,10 @@ test('the Use cases tab of a 600 use case run shows the last row title within 3 
     await list.locator('[data-use-case-row]').first().waitFor({ timeout: 30000 });
     const start = Date.now();
     await list.getByText('Scale case 600', { exact: true }).first().waitFor({ state: 'attached', timeout: 30000 });
+    const t1 = Date.now() - start;
     await list.getByText('Scale case 600', { exact: true }).first().scrollIntoViewIfNeeded();
     const ms = Date.now() - start;
+    console.log('DIAG attached', t1, 'scrolled', ms, 'rows', await list.locator('[data-use-case-row]').count());
     assert.ok(await list.locator('[data-use-case-row]').count() >= 1);
     assert.ok(ms < 3000, `the last row's title shows ${ms} ms after the first row`);
   } finally { await ui.close(); }
