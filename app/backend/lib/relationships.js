@@ -131,16 +131,16 @@ const findName = (list, name) => list.find((x) => low(x) === low(name));
 // only through the <table>_id rule or a declared key (REQ-370).
 const GENERIC_KEY_NAMES = new Set(['id', 'key', 'code', 'name', 'status', 'type', 'uuid', 'guid', 'pk', 'row_id', 'rowid', 'row_key', 'idx', 'index']);
 const isGenericKey = (column) => GENERIC_KEY_NAMES.has(low(column));
-// A column in more than max(5, 10%) of the picked tables (tenant_no, created_by) is generic too: it would match across every table.
-const spreadOf = (byTable) => {
-  const spread = new Map();
-  for (const t of byTable.values()) for (const c of new Set(t.columns.map(low))) spread.set(c, (spread.get(c) || 0) + 1);
-  return spread;
-};
-const spreadCache = new WeakMap();
-const isSpread = (byTable, column) => {
-  if (!spreadCache.has(byTable)) spreadCache.set(byTable, spreadOf(byTable));
-  return spreadCache.get(byTable).get(low(column)) > Math.max(5, byTable.size / 10);
+// A shared column links to its owner only: the one table that has it as its single-column primary key. No owner or many owners: no link.
+const ownersCache = new WeakMap();
+const ownedBy = (byTable, name, column) => {
+  if (!ownersCache.has(byTable)) {
+    const owners = new Map();
+    for (const t of byTable.values()) if (t.keys.length === 1) owners.set(low(t.keys[0]), [...(owners.get(low(t.keys[0])) || []), low(t.name)]);
+    ownersCache.set(byTable, owners);
+  }
+  const o = ownersCache.get(byTable).get(low(column)) || [];
+  return o.length === 1 && o[0] === low(name);
 };
 const fullName = (catalog, schema, table) => `${catalog}.${schema}.${table}`;
 
@@ -227,9 +227,9 @@ function addNameMatches(add, byTable, table) {
     }
     // A shared column that is a single-column primary key of one table: the other table's column points at it (the child is the "from" side).
     for (const column of pCols) {
-      if (isGenericKey(column) || isSpread(byTable, column)) continue;
-      if (findName(keysOf(other.name), column) && findName(other.columns, column)) add({ table, column }, { table: other.name, column: findName(other.columns, column) }, SOURCE_NAME);
-      else if (findName(keysOf(table), column) && findName(other.columns, column)) add({ table: other.name, column: findName(other.columns, column) }, { table, column }, SOURCE_NAME);
+      if (isGenericKey(column)) continue;
+      if (ownedBy(byTable, other.name, column) && findName(other.columns, column)) add({ table, column }, { table: other.name, column: findName(other.columns, column) }, SOURCE_NAME);
+      else if (ownedBy(byTable, table, column) && findName(other.columns, column)) add({ table: other.name, column: findName(other.columns, column) }, { table, column }, SOURCE_NAME);
     }
   }
 }
