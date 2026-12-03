@@ -1113,7 +1113,6 @@ def build_runtime_context(env):
         "WAREHOUSE_NAME": warehouse_name,
         "CATALOG": catalog,
         "SCHEMA": schema,
-        "NEW_APPS_CATALOG_ACCESS": str(env.get("new_apps_catalog_access") or "").strip().lower(),
         "INSPIRE_DB": inspire_db,
         "APP_NAME": app_name,
         "SP_NAME": sp_name,
@@ -1136,6 +1135,8 @@ def build_runtime_context(env):
         "api_get": api_get,
         "app_defaults": app_defaults,
     }
+    if env.get("new_apps_catalog_access"):
+        ctx["NEW_APPS_CATALOG_ACCESS"] = str(env["new_apps_catalog_access"]).strip().lower()
     return ctx
 
 

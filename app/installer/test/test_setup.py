@@ -1782,10 +1782,11 @@ class RuntimeContextTest(unittest.TestCase):
                           "/Workspace/Shared/inspire-ai/assets/v1.3.0", "inspire-ai", ["admins"]))
         self.assertNotIn("/Users/", ctx["BUNDLE_ROOT"])
 
-    def test_new_apps_catalog_access_is_not_a_setting_any_more(self):
+    def test_new_apps_catalog_access_is_only_carried_when_the_env_has_it(self):
+        # UPG-04, Amr: "Accept 'off', just warn" reverses REQ-458's "not a setting any more" for the legacy "off" value.
         base = {"manifest": {"version": "v1.3.0"}, "files": {"inspire-app.zip": "/z", "inspire-assets.tar": "/t"}, "settings": {}}
         self.assertNotIn("NEW_APPS_CATALOG_ACCESS", self.context(base)[0])
-        self.assertNotIn("NEW_APPS_CATALOG_ACCESS", self.context(dict(base, new_apps_catalog_access="off"))[0])
+        self.assertEqual(self.context(dict(base, new_apps_catalog_access="off"))[0]["NEW_APPS_CATALOG_ACCESS"], "off")
 
     def test_the_bundle_step_unpacks_the_app_into_the_shared_app_folder(self):
         unpacked = []
