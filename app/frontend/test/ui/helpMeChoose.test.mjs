@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { wizardSteps, pickedAfter, trailOf } from '../../src/lib/helpMeChoose.js';
 
 // REQ-538: the "Help me choose" logic on a neutral 12-row fixture (made-up areas, sponsors and goals).
@@ -95,4 +96,17 @@ test('blank, missing and odd rows never throw', () => {
   const empty = wizardSteps([{}, { Name: 'x' }], {});
   assert.ok(empty.every((s) => s.skipped), 'a list with no usable field asks nothing');
   assert.deepEqual(pickedAfter([{}, { Name: 'x' }], {}).length, 2);
+});
+
+// RC11K3-K11-02 (REQ-538): Help me choose and the Active/Archived views sit in the always-visible toolbar, before the More filters fold; the Archived label never clips.
+test('Results toolbar: Help me choose and Active/Archived are outside the More filters fold and nowrap', () => {
+  const src = readFileSync(new URL('../../src/pages/ResultsPage.jsx', import.meta.url), 'utf8');
+  const fold = src.indexOf('{moreFiltersOpen && (');
+  assert.ok(fold > 0);
+  const views = src.indexOf('data-archive-views');
+  const help = src.indexOf('Help me choose\n');
+  assert.ok(views > 0 && views < fold, 'Active/Archived before the fold');
+  assert.ok(help > 0 && help < fold, 'Help me choose before the fold');
+  assert.ok(!/data-archive-views[^>]*w-44/.test(src), 'the views group is not a fixed w-44 box');
+  assert.ok(/data-archive-view=\{view\.id\}\s+className=\{`[^`]*whitespace-nowrap/.test(src), 'view buttons are nowrap');
 });
