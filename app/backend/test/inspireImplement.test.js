@@ -608,6 +608,21 @@ test('the Genie feed carries Genie\'s own words, folds commands and edits, and n
   assert.deepEqual(I.genieFeed(text, ''), []);
 });
 
+// RC11K3-K17-02: the Build progress feed never shows engineering text (validator codes, endpoint errors, asset tagging).
+test('the Genie feed drops engineering lines and keeps the business steps', () => {
+  const text = [
+    logLine('08:26:44', '[IMPLEMENT-APP-FOCUS] N01-U01: the focus design is not fit to publish, so Inspire designs it once more: tour[2].line: must be at most 14 words, has 15 (words_max)', 'WARNING'),
+    logLine('08:28:15', '[IMPLEMENT-CANDIDATE-DROP] N01-U01: dropped 2 candidate views; the live views are untouched'),
+    logLine('08:38:02', "[IMPLEMENT-ASSET-TAGS] N01-U01: the id of the serving endpoint system.ai.claude-sonnet-4-6 could not be read, so job 9 is tagged with its name only: Endpoint with name 'system.ai.claude-sonnet-4-6' does not exist.", 'WARNING'),
+    logLine('08:38:03', '[IMPLEMENT-ASSET-TAGS] N01-U01: job 9 names its assets: app genie agent_endpoint'),
+    logLine('08:38:04', '[IMPLEMENT-NOTEBOOK] N01-U01: wrote /Workspace/Shared/demo/N01-U01 - predict_lapse'),
+  ].join('\n') + '\n';
+  const words = I.genieFeed(text, 'N01-U01').map((item) => item.text).join(' | ');
+  for (const bad of ['words_max', 'tour[2]', 'system.ai.', 'does not exist', 'names its assets', 'agent_endpoint']) assert.ok(!words.includes(bad), `${bad} in: ${words}`);
+  assert.match(words, /dropped 2 candidate views/);
+  assert.match(words, /Wrote the notebook N01-U01 - predict_lapse/);
+});
+
 test('the Genie feed shows only lines the agent finished writing, so a log read mid-copy never shows cut-off words', () => {
   const done = `${logLine('10:05:01', '[GENIE N01-U01] [build] Genie: I checked the trips table.')}\n`;
   const said = logLine('10:05:02', '[GENIE N01-U01] [build] Genie: Next I am profiling the pickup zones and their hourly demand.');

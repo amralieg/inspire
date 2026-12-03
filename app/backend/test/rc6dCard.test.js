@@ -42,6 +42,9 @@ test('K17-02: a newer version held only for App read access says so, not held wi
   const note = W.implementState(latest).note;
   assert.doesNotMatch(note, /^Newer version held: Vibe/);
   assert.match(note, /read access/i);
+  // RC11K3-K17-02: v2 was built and published as a side App; only its App read access waits, so the card never says held.
+  assert.doesNotMatch(note, /held/i);
+  assert.match(note, /^v2 /);
 });
 
 test('K17-02: the live v1 App panel says Built on v1 even when the newest version is v2', async () => {

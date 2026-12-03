@@ -37,7 +37,7 @@ const CAMEL_ID = /\b[a-z]{3,}(?:[A-Z][a-z0-9]+)+\b/g; // W4-05: "totalPrice" -> 
 export const plainBusiness = (text) => String(text ?? '').replace(/`/g, '')
   .replace(/\b([A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)*)\.([A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)*)\b/g, (all, l, r) => (all.includes('_') ? r : all))
   .replace(SNAKE_ID, (id) => id.replace(/_/g, ' '));
-export const plainCamel = (text) => plainBusiness(text).replace(CAMEL_ID, (id) => id.replace(/([A-Z])/g, ' $1').toLowerCase()); // agent documents only: the use case doc model keeps camelCase inside its estimate tags
+export const plainCamel = (text) => plainBusiness(text).replace(CAMEL_ID, (id) => id.replace(/([A-Z])/g, ' $1').toLowerCase()).replace(/\b(\w+) \1\b/gi, '$1'); // agent documents only: the use case doc model keeps camelCase inside its estimate tags
 
 // RC3-W4b-02: a sentence that holds a qualified name (a.b.c), or says "join" and names one of the use case's own snake_case tables, is dropped (a bare column that is also a table name stays: the words are the business line).
 // Call it before plainBusiness, which turns the underscores into spaces.

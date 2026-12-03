@@ -287,7 +287,7 @@ export function sidePanelTextOf(uc) {
 
 export function displayCleanText(s) {
   if (s == null) return '';
-  let t = aiWording(String(s)).replace(/<[^>]*>/g, ' ');
+  let t = plainCamel(aiWording(String(s)).replace(/<[^>]*>/g, ' '));
   try {
     t = t.replace(/\p{Extended_Pictographic}|\p{Emoji_Presentation}/gu, '');
   } catch {

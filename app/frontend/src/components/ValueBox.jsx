@@ -73,7 +73,8 @@ const TAGS = {
 export default function ValueBox({ yearly = null, summary = null, status = '', canCalculate = false, onCalculate, onEdit, readOnly = false, inset = false, calculating = false, reason = '' }) {
   const glow = calculating ? { 'data-value-calculating': 'on' } : {};
   const m = boxModel({ yearly, summary, status });
-  const SZ = inset ? ROW_BOX : BOX;
+  const editable = !readOnly && onEdit && m.state !== 'measured';
+  const SZ = inset ? ROW_BOX : editable ? BOX.replace('h-[6.25rem]', 'h-[7.5rem]') : BOX; // RC11K3-K05-02: the Edit button has its own strip, so it never covers the verb
   const amount = useCountUp(m.amount ?? 0);
   const last = useRef(m.amount);
   const [pulse, setPulse] = useState(false);
@@ -120,14 +121,14 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
   const note = <ValueCheckNote check={yearly?.check} notCounted={!m.calculated && m.state !== 'measured'} />;
   const box = (
     <div data-value-box="" data-value-box-state={m.state} data-value-yearly="" {...glow} title={VALUE_DISCLAIMER} onClick={stop} onKeyDown={stop}
-      className={`${SZ} ${fill} ${inset ? 'pt-4 pb-5' : ''} ${pulse ? 'animate-pulse' : ''}`}>
+      className={`${SZ} ${fill} ${inset ? 'pt-4 pb-5' : editable ? 'pt-8' : ''} ${pulse ? 'animate-pulse' : ''}`}>
       <span data-value-verb="" className={inset ? 'whitespace-nowrap text-caption font-semibold uppercase tracking-tight' : 'text-caption tracking-wide'}>{m.verb}</span>
       <span data-value-amount="" className={`${inset ? 'text-[20px]' : 'text-[22px]'} leading-6 font-extrabold tabular-nums ${amt}`}>{text}</span>
       <span data-value-qualifier="" className="sr-only">{m.state === 'measured' ? '(measured)' : statusLabel(m.calculated)}</span>
       <span data-value-period="" className={`text-caption ${sub}`}>Per year</span>
-      {!readOnly && onEdit && m.state !== 'measured' && (
+      {editable && (
         <button type="button" data-value-edit="" aria-label="Edit value" title="Edit value" onClick={(e) => { e.stopPropagation(); onEdit(); }}
-          className={`absolute ${inset ? 'end-0.5 top-0.5' : '-end-2.5 -top-2.5'} flex min-h-[28px] items-center gap-1 rounded-full border border-text-primary bg-surface px-2 text-sm font-semibold text-text-primary shadow hover:border-primary-solid hover:text-db-red-fg`}>
+          className={`absolute end-0.5 top-0.5 flex min-h-[28px] items-center gap-1 rounded-full border border-text-primary bg-surface px-2 text-sm font-semibold text-text-primary shadow hover:border-primary-solid hover:text-db-red-fg`}>
           <Pencil size={13} />Edit
         </button>
       )}

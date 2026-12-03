@@ -4,6 +4,7 @@ import { PlainMessage } from '../TechnicalDetails';
 import { useState } from 'react';
 import { CalendarDays, CalendarRange, Database, ListFilter } from 'lucide-react';
 import OptionCards from '../OptionCards.jsx';
+import { plainCamel } from '../../lib/docgen/docText.js';
 import { RECOMMENDED } from '../../lib/recommended';
 import { SCOPE_ROUTE, choiceDates, factsLine, scopeChoices, scopeOfChoice } from '../../lib/valueScope.js';
 
@@ -26,11 +27,11 @@ export default function StepScope({ page, facts, scope, onScope, onFacts, post, 
       <div data-wizard-page="scope:facts" className="space-y-3">
         <div data-scope-facts="" dir="auto" className="rounded-md border border-border bg-bg-subtle px-3 py-2 text-sm">
           <p>{factsLine(facts, useCase?.noun || 'record')}</p>
-          {facts.date_column && <p>Date used to place each record in time: <b>{facts.date_column}</b>{facts.date_candidates?.length > 1 && <button type="button" onClick={() => setChanging((c) => !c)} className="ms-2 text-primary-solid underline">{changing ? 'Keep it' : 'Change'}</button>}</p>}
+          {facts.date_column && <p>Date used to place each record in time: <b>{plainCamel(facts.date_column)}</b>{facts.date_candidates?.length > 1 && <button type="button" onClick={() => setChanging((c) => !c)} className="ms-2 text-primary-solid underline">{changing ? 'Keep it' : 'Change'}</button>}</p>}
         </div>
         {changing && facts.date_candidates?.length > 1 && (
           <OptionCards label="Date column" value={facts.date_column || ''} onChange={pick}
-            options={facts.date_candidates.map((c) => ({ id: c.column, label: c.column, detail: choiceDates({ start: c.first, end: c.last }), icon: CalendarDays }))} />
+            options={facts.date_candidates.map((c) => ({ id: c.column, label: plainCamel(c.column), detail: choiceDates({ start: c.first, end: c.last }), icon: CalendarDays }))} />
         )}
         {error && <PlainMessage text={error} role="alert" className="text-sm text-error-fg" />}
       </div>

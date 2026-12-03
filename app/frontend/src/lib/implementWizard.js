@@ -3320,7 +3320,9 @@ export function implementState(latest, notebook = null) {
     // RC11K-K17-02: a hold on App read access or undelivered outputs names itself, not the vibe text in status_message.
     const asks = openVibeAsks(latest).length;
     const reason = newest.hold === 'other' ? `${newest.label}${asks ? `, ${asks} unmet ${asks === 1 ? 'ask' : 'asks'}` : ''}` : shortReason(statusReason(latest, latest.stalled));
-    return { group: newest.group, label: `MVP v${live} live`, tone: 'success', kind: 'mvp', live, note: `Newer version ${word}${reason ? `: ${reason}` : ''}` };
+    // RC11K3-K17-02: a version held only for App read access was built and published as a side App, so it is not "held".
+    const built = newest.hold === 'other' && newest.label === APP_READS_LABEL;
+    return { group: newest.group, label: `MVP v${live} live`, tone: 'success', kind: 'mvp', live, note: built ? `v${latest.spec_version} is built; its App needs read access${asks ? `, ${asks} unmet ${asks === 1 ? 'ask' : 'asks'}` : ''}` : `Newer version ${word}${reason ? `: ${reason}` : ''}` };
   }
   if (s) {
     if (['ready', 'ready_with_warnings'].includes(s) && unreliableHold(latest)) {

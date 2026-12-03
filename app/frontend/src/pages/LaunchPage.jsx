@@ -2346,7 +2346,7 @@ function PickerList({ items, selected, onToggle, getKey, getLabel, extraOf = () 
             // carries a box to request access. A catalog or schema only Inspire cannot read still opens (see below).
             const need = request ? accessNeedOf(item) : [];
             const marker = need.length ? (
-              <span data-access-need={request.full(item)} title={need.includes('inspire') ? INSPIRE_NEED_TITLE : undefined} className="text-xs text-text-tertiary leading-snug">{accessNeedText(need)}</span>
+              <span data-access-need={request.full(item)} title={need.includes('inspire') ? INSPIRE_NEED_TITLE : undefined} className="shrink-0 whitespace-nowrap text-xs text-text-tertiary leading-snug">{accessNeedText(need)}</span>
             ) : null;
             const requestBox = need.length ? (() => {
               const full = request.full(item);
@@ -2358,7 +2358,7 @@ function PickerList({ items, selected, onToggle, getKey, getLabel, extraOf = () 
               return (
                 <label key={key} className="w-full flex items-start gap-2 px-2.5 py-2 rounded-md text-xs text-text-secondary">
                   {requestBox}
-                  <span className="font-mono break-all leading-snug">{label}</span>
+                  <span title={label} className="min-w-0 truncate font-mono leading-snug">{label}</span>
                   {marker}
                 </label>
               );
@@ -2394,7 +2394,7 @@ function PickerList({ items, selected, onToggle, getKey, getLabel, extraOf = () 
                 }`}>
                   {active && <CheckCircle2 size={14} className="text-white" />}
                 </div>
-                <span className="font-mono break-all leading-snug">{label}</span>
+                <span title={label} className="min-w-0 truncate font-mono leading-snug">{label}</span>
                 {reason && <span data-unusable-reason="" className="text-xs text-error-fg leading-snug">{reason}</span>}
                 {marker}
               </button>
