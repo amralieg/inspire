@@ -61,6 +61,12 @@ test('T-606-09: the first grid row is within 220 px of the step top at 1440x900 
     const bar = step.locator('[data-wiz-selection]');
     await bar.waitFor({ timeout: 5000 });
     assert.ok((await bar.boundingBox()).y < row, 'the bar is above the grid');
+    // RC11K3-K02-03: after a pick the grid header stays within 220 px and no row shows above the bar once stuck.
+    await step.locator('[data-catalog-grid] input[type=checkbox]').first().check();
+    await page.waitForTimeout(300);
+    const head = (await step.locator('[data-catalog-grid] thead').boundingBox()).y;
+    assert.ok(head - top <= 220, `grid header ${head - top} px below the step top after a pick`);
+    assert.equal(await bar.evaluate((el) => getComputedStyle(el).top), '-16px', 'the bar sticks at the scrollport edge, over the body padding');
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     const after = await bar.boundingBox();
     assert.ok(after.y >= 0 && after.y < 200, `the bar stayed in view, at y=${after.y}`);

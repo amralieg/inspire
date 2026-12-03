@@ -22,7 +22,7 @@ function SelectionBar({ chosen, count, checks }) {
     typeof count === 'number' && count > TABLE_SELECTION_WARN_THRESHOLD && `${plural(count, 'table')} picked, so this run will likely take longer.`].filter(Boolean).join(' ');
   return (
     <>
-      <div data-wiz-selection="" className="sticky top-0 z-10 rounded-lg border border-border bg-surface px-3 py-2 text-sm">
+      <div data-wiz-selection="" className="sticky -top-4 z-10 rounded-lg border border-border bg-surface px-3 py-2 text-sm">
         <div className="flex items-center gap-3">
           <span data-wiz-selection-counts="" className="font-semibold text-text-primary">{counts || (chosen.length ? '' : 'Nothing picked yet')}</span>
           {chosen.length > 0 && <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className="glow-focus inline-flex min-h-6 items-center text-xs font-semibold text-primary-fg hover:underline">View all</button>}
@@ -34,7 +34,7 @@ function SelectionBar({ chosen, count, checks }) {
             <button type="button" aria-expanded={why} onClick={() => setWhy((v) => !v)} className="glow-focus inline-flex min-h-6 shrink-0 items-center font-semibold underline">Why?</button>
           </div>
         )}
-        {(why || !warning) && <p data-production-advice="" className="mt-1 text-xs text-text-secondary">{PRODUCTION_CATALOG_ADVICE}</p>}
+        {(why || chosen.length === 0) && <p data-production-advice="" className="mt-1 text-xs text-text-secondary">{PRODUCTION_CATALOG_ADVICE}</p>}
         {all && <ul data-wiz-selection-all="" className="mt-2 max-h-40 space-y-0.5 overflow-auto text-xs text-text-primary">{chosen.map((n) => <li key={n} className="break-all">{n}</li>)}</ul>}
       </div>
       {checks.map((t) => <PlainMessage key={t} text={t} role="status" data-wiz-check="" className="whitespace-pre-line text-sm text-warning-fg" />)}

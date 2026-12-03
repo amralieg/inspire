@@ -74,7 +74,7 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
   const glow = calculating ? { 'data-value-calculating': 'on' } : {};
   const m = boxModel({ yearly, summary, status });
   const editable = !readOnly && onEdit && m.state !== 'measured';
-  const SZ = inset ? ROW_BOX : editable ? BOX.replace('h-[6.25rem]', 'h-[7.5rem]') : BOX; // RC11K3-K05-02: the Edit button has its own strip, so it never covers the verb
+  const SZ = inset ? (editable ? ROW_BOX.replace('h-[6.5rem]', 'h-[8rem]') : ROW_BOX) : editable ? BOX.replace('h-[6.25rem]', 'h-[7.5rem]') : BOX; // RC11K3-K05-02: the Edit button has its own strip, so it never covers the verb
   const amount = useCountUp(m.amount ?? 0);
   const last = useRef(m.amount);
   const [pulse, setPulse] = useState(false);
@@ -121,7 +121,7 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
   const note = <ValueCheckNote check={yearly?.check} notCounted={!m.calculated && m.state !== 'measured'} />;
   const box = (
     <div data-value-box="" data-value-box-state={m.state} data-value-yearly="" {...glow} title={VALUE_DISCLAIMER} onClick={stop} onKeyDown={stop}
-      className={`${SZ} ${fill} ${inset ? 'pt-4 pb-5' : editable ? 'pt-8' : ''} ${pulse ? 'animate-pulse' : ''}`}>
+      className={`${SZ} ${fill} ${inset ? (editable ? 'pt-9 pb-5' : 'pt-4 pb-5') : editable ? 'pt-8' : ''} ${pulse ? 'animate-pulse' : ''}`}>
       <span data-value-verb="" className={inset ? 'whitespace-nowrap text-caption font-semibold uppercase tracking-tight' : 'text-caption tracking-wide'}>{m.verb}</span>
       <span data-value-amount="" className={`${inset ? 'text-[20px]' : 'text-[22px]'} leading-6 font-extrabold tabular-nums ${amt}`}>{text}</span>
       <span data-value-qualifier="" className="sr-only">{m.state === 'measured' ? '(measured)' : statusLabel(m.calculated)}</span>

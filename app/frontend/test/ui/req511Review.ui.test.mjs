@@ -218,6 +218,8 @@ const overlapProbe = (page) => page.evaluate(() => {
       const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left), h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
       if (w > 1 && h > 1) bad.push(`${row.dataset.useCaseNo}: ${a.textContent.trim().slice(0, 20)} x ${b.textContent.trim().slice(0, 20)}`);
     }
+    const ed = row.querySelector('[data-value-edit]'), verb = row.querySelector('[data-value-verb]'); // RC11K3-K10-03: the Edit pill sits above the verb, never on it
+    if (ed && verb && ed.getBoundingClientRect().bottom > verb.getBoundingClientRect().top + 0.5) bad.push(`${row.dataset.useCaseNo}: Edit pill over the value label`);
     for (const vb of row.querySelectorAll('[data-value-box], [data-score-box]')) {
       const R = vb.getBoundingClientRect();
       for (const c of vb.querySelectorAll('*')) { if (!vis(c)) continue; const r = c.getBoundingClientRect(); if (r.left < R.left - 0.5 || r.right > R.right + 0.5 || r.top < R.top - 0.5 || r.bottom > R.bottom + 0.5) bad.push(`${row.dataset.useCaseNo}: ${c.textContent.trim().slice(0, 20)} leaves its box`); }

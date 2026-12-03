@@ -66,7 +66,7 @@ test('REQ-577: the find path sorts the data into a plan and starts it through th
     await next(dialog).click();
     await dialog.locator('[data-wiz-kind="find"]').click();
     await toRuns(dialog, ['tree', 'links', 'domains', 'runs']);
-    assert.match(await dialog.locator('[data-runs-footer]').innerText(), /1 Run Now, 0 Deferred/, 'the Runs step shows the plan (was: the review shows 3 runs)');
+    assert.match(await dialog.locator('[data-runs-footer]').innerText(), /1 Runs now, 0 Waits/, 'the Runs step shows the plan (was: the review shows 3 runs)');
     await dialog.locator('[data-wiz-step="review"]').waitFor();
     await dialog.locator('[data-wiz-start]').click();
     await until(() => m.launches.length === 1, 'one run-plan launch', 20000);

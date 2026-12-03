@@ -145,7 +145,7 @@ export function footerText(state, runType) {
     return `${plural(n, 'run')}, ${placed} of ${state.useCaseTotal} use cases placed`;
   }
   const sel = state.runs.filter((r) => r.selected).length;
-  return `${sel} Run Now, ${n - sel} Deferred`;
+  return `${sel} Runs now, ${n - sel} Waits`;
 }
 
 // G2 plan objects (plan_version 1), one per run, in run order. The caller supplies the clock and the session.

@@ -226,7 +226,7 @@ test('T-606-07: the footer left shows business, tables and domains after Start a
         }
       } });
       assert.match(onData, /^Example Co · 2 tables · 2 domains$/, `${kind}: footer on Domains [${onData}]`);
-      assert.match(await dialog.locator('[data-wiz-footer-left] [data-runs-footer]').innerText(), /^2 Run Now, 0 Deferred$/, `${kind}: footer on review`);
+      assert.match(await dialog.locator('[data-wiz-footer-left] [data-runs-footer]').innerText(), /^2 Runs now, 0 Waits$/, `${kind}: footer on review`);
       await dialog.getByRole('button', { name: /^Start \d+ runs?$/ }).click();
       await until(() => m.launches.length === 1, 'one run-plan launch', 20000);
       const body = m.launches[0];
