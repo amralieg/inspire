@@ -135,7 +135,7 @@ test('domains proposal#17 G4+A4 no no-op merge line, proposal#18 D3+E6 one row-a
   assert.match(order[0], /^P:\d+ domains/); // summary first
   const rowButtons = await page.locator('[data-domain] button').evaluateAll((l) => l.map((b) => b.getAttribute('aria-label') || b.textContent.trim()));
   assert.ok(rowButtons.length > 0);
-  assert.ok(rowButtons.every((n) => /actions$|^Merge into /i.test(n)), rowButtons.join('|')); // the row menu plus the visible Merge button (c23_wizflow #11 / e54d9aefc: Merge is no longer hidden in the menu)
+  assert.ok(rowButtons.every((n) => /actions$|^Merge into |^(Rename|Remove|Merge|Split) /i.test(n)), rowButtons.join('|')); // REQ-647 5967d9394: the domain tiles carry icon buttons Rename/Remove/Merge/Split <name> (one style) // the row menu plus the visible Merge button (c23_wizflow #11 / e54d9aefc: Merge is no longer hidden in the menu)
   const pr = await probe(page);
   assert.deepEqual(pr.hiddenChoices.filter((h) => !/actions$/.test(h)), []); // the row menu is the decided style (proposal#18)
   assert.deepEqual(pr.plainChoices, []); assert.deepEqual(await contrast(page), []);

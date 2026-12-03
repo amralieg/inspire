@@ -172,9 +172,9 @@ test('ChoosePage: home#1 header actions visible, home#2 Open run per row, home#1
     void header;
     // home#2: a visible "Open run" button per row; More keeps the secondary actions
     for (const sid of ['81', '82', '84']) assert.equal(await page.locator(`[data-run="${sid}"]`).getByRole('button', { name: 'Open run' }).isVisible(), true, `home#2 ${sid}`);
-    // home#10: the row is labelled by date and use-case count
-    assert.match(await page.locator('[data-run="81"] [data-run-meta]').innerText(), /4 use cases/, 'home#10');
-    assert.match(await page.locator('[data-run="82"] [data-run-meta]').innerText(), /3 use cases/);
+    // home#10: the row is labelled by date and use-case count (REQ-630/633 23a1218c0: the count moved from the meta line to the [data-run-stats] line under it)
+    assert.match(await page.locator('[data-run="81"] [data-run-meta], [data-run="81"] [data-run-stats]').allInnerTexts().then((t) => t.join(' ')), /4 use cases/, 'home#10');
+    assert.match(await page.locator('[data-run="82"] [data-run-meta], [data-run="82"] [data-run-stats]').allInnerTexts().then((t) => t.join(' ')), /3 use cases/);
     // home#11: n of m steps next to the bar
     assert.match(await page.locator('[data-run="84"]').innerText(), /step \d of 8/i, 'home#11');
     // home#17: the demo row keeps the pill, drops the sub-line
@@ -184,7 +184,7 @@ test('ChoosePage: home#1 header actions visible, home#2 Open run per row, home#1
     // proposal#19 / docs#18 (ALREADY): one filled primary on the page
     assert.equal(await page.locator('[data-start-new][data-variant="primary"]').count(), 1);
     const r = await probe(page);
-    assert.deepEqual(r.hiddenChoices.filter((h) => !/^menu: More for /.test(h)), [], 'home hiddenChoices'); // Amr option a: per-row "More for <run>" menus hold secondary actions only
+    assert.deepEqual(r.hiddenChoices.filter((h) => !/^menu: (More for|Download run) /.test(h)), [], 'home hiddenChoices'); // Amr option a: per-row "More for <run>" menus hold secondary actions only; REQ-632 f84dff0a1 adds the per-row "Download run <name>" menu
   } finally { await ui.close(); }
 });
 

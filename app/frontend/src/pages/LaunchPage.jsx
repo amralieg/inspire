@@ -565,7 +565,10 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
       let lastError = '';
       for (let attempt = 1; attempt <= 3; attempt++) {
         try {
-          const data = await apiFetch(`/api/catalogs${tableBrowseQuery(warehouseId, showEverything)}`);
+          const wh = encodeURIComponent(warehouseId || '');
+          // REQ-644: in the wizard the list is read once and shared with the Data step's CatalogGrid (same key and flags).
+          const read = wiz?.catalogCache ? (wiz.catalogCache.current[wh] ||= apiFetch(`/api/catalogs?warehouse_id=${wh}&include_unreadable=1`)) : apiFetch(`/api/catalogs${tableBrowseQuery(warehouseId, showEverything)}`);
+          const data = await read.catch((e) => { if (wiz?.catalogCache) delete wiz.catalogCache.current[wh]; throw e; });
           const cats = data.catalogs || [];
           console.log(`[catalogs] loaded ${cats.length}:`, cats.map(c => c.name));
           if (!cancelled) {
