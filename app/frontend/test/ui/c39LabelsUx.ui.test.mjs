@@ -100,6 +100,7 @@ test('REQ-585 8 / REQ-583: Find suitable data, a ticked demo-looking catalog sho
     const box = (name) => scope.getByRole('checkbox', { name, exact: true });
     await box('main').waitFor({ timeout: 10000 });
     // leave only main ticked: no dev-looking name is in scope, so no warning (must-keep)
+    await box('main').check(); // RC7W-W1a-02: Choose catalogs starts with none ticked, so tick main first
     await box('demo_retail').uncheck();
     await box('other').uncheck();
     assert.equal(await dialog.locator('[data-wiz-dev-warning]').count(), 0, 'a production name shows no warning (must-keep)');
