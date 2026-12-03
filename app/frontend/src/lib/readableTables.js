@@ -1,26 +1,13 @@
 // RC7W-W1a-09: the tables the person cannot read are left out of every run before Review, so the launch never refuses the run for them.
-// check(names) answers { ok: true } or { ok: false, unreadable: [names the refusal lists], hidden: count of unreadable tables it only counts }.
+// check(names) answers { ok: true } or { ok: false, unreadable: [every name it cannot read], error }; one call, never a bisection.
+// A refusal that names no table is a check that failed, not a list of readable tables.
 const lc = (s) => String(s).toLowerCase();
 
 export async function splitReadable(names, check) {
-  const left = [];
-  const walk = async (list) => {
-    if (!list.length) return [];
-    const r = await check(list);
-    if (r.ok) return list;
-    const named = new Set((r.unreadable || []).map(lc));
-    if (named.size) {
-      left.push(...list.filter((n) => named.has(lc(n))));
-      return walk(list.filter((n) => !named.has(lc(n))));
-    }
-    if (!(r.hidden > 0)) return list; // a refusal that is not about reading is the launch's to report
-    if (list.length === 1) { left.push(...list); return []; }
-    const half = Math.ceil(list.length / 2);
-    const [a, b] = await Promise.all([walk(list.slice(0, half)), walk(list.slice(half))]);
-    return [...a, ...b];
-  };
-  const kept = await walk([...names]);
-  return { kept, left };
+  const r = await check([...names]);
+  const named = new Set((r.unreadable || []).map(lc));
+  if (!r.ok && !named.size) return { kept: [], left: [], error: `Inspire could not check which tables you can read${r.error ? `: ${r.error}` : ''}.` };
+  return { kept: names.filter((n) => !named.has(lc(n))), left: names.filter((n) => named.has(lc(n))), error: '' };
 }
 
 // The run planner input without the tables left out.

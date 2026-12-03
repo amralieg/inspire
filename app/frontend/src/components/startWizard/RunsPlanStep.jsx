@@ -21,30 +21,32 @@ const inputOf = (draft) => ({
   userUseCases: draft?.path === 'match' ? (draft.useCases || []).map((u) => ({ ref: u.ref ?? (u.input_no != null ? String(u.input_no) : undefined), text: u.text ?? u.name, tables: u.tables, domain: u.domain })) : [],
 });
 
-const withPlans = (state, key, sessionId, plannedAt) => {
+const withPlans = (whole, key, sessionId, plannedAt) => {
+  const state = { ...whole, runs: whole.runs.map((r) => (r.coreTables.length ? r : { ...r, selected: false })) }; // RC7W-W1b-08: a run with 0 tables never starts
   const plans = toPlanObjects(state, { sessionId, runType: state.runType, plannedAt });
   return { ...state, key, plannedAt, runs: state.runs.map((r, i) => ({ ...r, plan: plans[i] })) };
 };
 
-// RC7W-W1a-09: the run check the launch makes, asked per table list; a refusal names (or only counts) the tables the person cannot read.
+// RC7W-W1a-09: the run check the launch makes, asked once for the whole list; its refusal names every table the person cannot read.
 const readCheck = (apiFetch, warehouseId, launchParams) => (names) => apiFetch('/api/run/check', { raise: false, method: 'POST',
   body: JSON.stringify({ params: { ...launchParams(), '01_uc_metadata': names.join(',') }, warehouse_id: warehouseId }) })
-  .then(() => ({ ok: true }), (err) => ({ ok: false, unreadable: err?.body?.unreadable || [], hidden: Number(err?.body?.unreadable_hidden) || 0 }));
+  .then(() => ({ ok: true }), (err) => ({ ok: false, unreadable: err?.body?.unreadable_all || err?.body?.unreadable || [], error: err?.message }));
 
 export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, settings, launchParams }) {
   const raw = useMemo(() => inputOf(draft), [draft?.domains, draft?.hubs, draft?.links, draft?.tables, draft?.path, draft?.useCases]); // eslint-disable-line react-hooks/exhaustive-deps
   const names = useMemo(() => [...new Set([...raw.tables, ...raw.hubs, ...raw.domains.flatMap((d) => [...(d.tables || []), ...(d.subdomains || []).flatMap((s) => s.tables || [])])])], [raw]);
   const askKey = JSON.stringify(names);
   const canAsk = Boolean(apiFetch && launchParams && names.length);
-  const [read, setRead] = useState(null); // { key, left }: the tables the person cannot read, for this table list
+  const [read, setRead] = useState(null); // { key, left, error }: the tables the person cannot read, for this table list
   useEffect(() => {
     if (!canAsk) return undefined;
     let live = true;
-    splitReadable(names, readCheck(apiFetch, settings?.warehouseId, launchParams)).then((r) => { if (live) setRead({ key: askKey, left: r.left }); });
+    splitReadable(names, readCheck(apiFetch, settings?.warehouseId, launchParams)).then((r) => { if (live) setRead({ key: askKey, left: r.left, error: r.error }); });
     return () => { live = false; };
   }, [askKey, canAsk]); // eslint-disable-line react-hooks/exhaustive-deps
   const checking = canAsk && read?.key !== askKey;
   const unreadable = read?.key === askKey ? read.left : [];
+  const error = read?.key === askKey ? read.error || '' : '';
   const input = useMemo(() => withoutTables(raw, unreadable), [raw, read]); // eslint-disable-line react-hooks/exhaustive-deps
   const key = useMemo(() => JSON.stringify(input), [input]);
   const sessionId = String(draft?.sessionId || PENDING_SESSION);
@@ -55,10 +57,10 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
   const fresh = useMemo(() => (stored ? null : withPlans(planRuns(input), key, sessionId, new Date().toISOString())), [stored, input, key, sessionId]);
   const state = stored || fresh;
 
-  useEffect(() => { if (fresh) setDraft({ runPlan: fresh }); }, [fresh]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (fresh || (stored.held || '') !== error) setDraft({ runPlan: { ...state, held: error } }); }, [fresh, error]); // eslint-disable-line react-hooks/exhaustive-deps
   const selected = state.runs.filter((r) => r.selected).length;
-  const blocked = !state.runs.length ? 'No tables were placed in a run: go back to Data and narrow the scope.' : !selected ? 'Select at least one run to start.' : '';
-  useEffect(() => { onReady?.(!checking && selected > 0); }, [selected, onReady, checking]);
+  const blocked = error || (!state.runs.length ? 'No tables were placed in a run: go back to Data and narrow the scope.' : state.runs.every((r) => !r.coreTables.length) ? 'You cannot read any table in this scope. Ask for SELECT or pick other tables.' : !selected ? 'Select at least one run to start.' : '');
+  useEffect(() => { onReady?.(!checking && !error && selected > 0); }, [selected, onReady, checking, error]);
 
   const change = (next) => setDraft({ runPlan: withPlans(next, key, sessionId, state.plannedAt) });
   const drop = (to) => { if (dragFrom >= 0) change(reorderRuns(state, dragFrom, to)); setDragFrom(-1); };
@@ -88,9 +90,10 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
           <li key={r.id} data-run-row={r.id} draggable onDragStart={() => setDragFrom(i)} onDragOver={(e) => e.preventDefault()} onDrop={() => drop(i)} onDragEnd={() => setDragFrom(-1)} onKeyDown={(e) => onRowKey(e, i, r.id)}
             className="flex flex-wrap items-start gap-3 rounded-xl border border-border bg-surface p-3">
             <button type="button" data-run-handle aria-label={`Reorder run ${i + 1}`} aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" title="Drag, or Alt+Up / Alt+Down" className="inline-flex size-7 shrink-0 cursor-grab select-none items-center justify-center rounded text-text-secondary">⋮⋮</button>
-            <input type="checkbox" checked={r.selected} aria-label={`Run ${r.domain}${r.subdomains.length ? ` ${r.subdomains.join(' ')}` : ''}`} onChange={() => change(toggleRun(state, r.id))} className="mt-0.5 size-6 shrink-0" />
+            <input type="checkbox" checked={r.selected} aria-label={`Run ${r.domain}${r.subdomains.length ? ` ${r.subdomains.join(' ')}` : ''}`} disabled={!r.coreTables.length} onChange={() => change(toggleRun(state, r.id))} className="mt-0.5 size-6 shrink-0" />
             <div data-run-info className="min-w-0 flex-1 text-sm text-text-primary">
               <p><b>{i + 1}. {[r.domain, ...r.subdomains].join(' / ')}</b> · {plural(r.coreTables.length, 'core table')}{r.contextTables.length ? ` + ${r.contextTables.length} shared hubs` : ''}</p>
+              {!r.coreTables.length && <p className="text-error-fg">{unreadable.length ? 'You cannot read any table of this run, so it cannot start.' : 'This run has no tables, so it cannot start.'}</p>}
               {isMatch ? (
                 <p className="text-text-secondary">Use cases: {r.useCases[0].text}{r.useCases.length > 1 ? ` (+${r.useCases.length - 1})` : ''}</p>
               ) : r.signalText ? <p className="text-text-secondary">Signal: {r.signalText}</p> : null}

@@ -15,3 +15,11 @@ test('REQ-762 (c33_fail1): the Review check and the launch refuse a scope with a
   assert.equal(review.text, start.text, 'one check: the same refusal at Review and at launch');
   assert.equal(start.jobs.length, 0);
 });
+
+test('REQ-762 (c33_fail2, RC7W-W1b-09): one Review check names every unreadable table the caller asked about, beyond the 50 names it can list', async () => {
+  const tables = Array.from({ length: 60 }, (_, i) => `main.s.t${String(i).padStart(2, '0')}`);
+  const review = await launch({ tables, scope: tables.join(','), personProbe: 'denied', deniedTables: tables, route: '/api/run/check' });
+  assert.equal(review.status, 403, review.text);
+  assert.equal(review.data.unreadable.length, 50, 'the message keeps its own bounded list');
+  assert.deepEqual([...review.data.unreadable_all].sort(), tables);
+});
