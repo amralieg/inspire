@@ -198,6 +198,8 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
       }
     } else if (draft.path || draft.businessName) writeWizardDraft(draftKey, { stamp: WIZ_STAMP, spec: pickDraft(draft), step: step.id }, wizStore());
   }, [draftKey, draft, step.id, setDraft]);
+  // RC7W-W1b-07: Escape asks before closing a wizard with changes; the draft stays kept either way.
+  const askLeave = () => { if ((draft.path || draft.businessName) && !window.confirm('Close the wizard? Your answers are kept, so you can pick up where you left off.')) return; onClose(); };
   const startOver = () => { clearWizardDraft(draftKey, wizStore()); setDraftState(EMPTY_DRAFT); setIndex(0); setDraftBack(false); };
   // REQ-587, REQ-600: the guided steps run on both Discover data choices and on Match; the launch options then leave out the two data keys they replace.
   const startN = launchRunsOf(draft.runPlan).filter((r) => r.selected).length;
@@ -372,7 +374,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
 
   return (
     <>
-      <ModalDialog titleId="start-wizard-title" title={draft.path === PATH_MATCH ? WIZ_TITLE_MATCH : WIZ_TITLE} onClose={onClose} widthClass="h-[min(820px,92vh)] max-w-[min(1280px,94vw)]" footer={footer}
+      <ModalDialog titleId="start-wizard-title" title={draft.path === PATH_MATCH ? WIZ_TITLE_MATCH : WIZ_TITLE} onClose={askLeave} widthClass="h-[min(820px,92vh)] max-w-[min(1280px,94vw)]" footer={footer}
         dialogAttrs={{ 'data-start-wizard': '' }}
         header={<WizHeader titleId="start-wizard-title" title={draft.path === PATH_MATCH ? WIZ_TITLE_MATCH : WIZ_TITLE} onClose={onClose} steps={steps} index={index} heading={step.heading} stepId={step.id} />}>
         <div>
