@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
-import { viteOptions, VITE_CACHE_DIR, TEST_HOST } from './uiSupport.mjs';
+import { viteOptions, VITE_CACHE_DIR, TEST_HOST, freePort } from './uiSupport.mjs';
 // sync Q-C22-5
 import { chromium } from 'playwright';
 
@@ -14,7 +14,7 @@ test.after(async () => { if (browser) await browser.close(); if (server) await s
 
 let server;
 async function open(width = 1280, height = 800) {
-  if (!server) { server = await createServer({ ...viteOptions(VITE_CACHE_DIR), server: { port: 0, host: TEST_HOST } }); await server.listen(); }
+  if (!server) { server = await createServer({ ...viteOptions(VITE_CACHE_DIR), server: { port: await freePort(), host: TEST_HOST } }); await server.listen(); }
   if (!browser) browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width, height } });
   page.on('pageerror', (e) => console.log('PAGEERR', e.message));

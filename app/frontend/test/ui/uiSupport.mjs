@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -105,6 +106,14 @@ function optimizerLogger() {
   };
 }
 
+export async function freePort() {
+  const s = net.createServer();
+  await new Promise((resolve, reject) => { s.once('error', reject); s.listen(0, TEST_HOST, resolve); });
+  const { port } = s.address();
+  await new Promise((resolve) => s.close(resolve));
+  return port;
+}
+
 async function startServers() {
   const backend = http.createServer(dispatch);
   await new Promise((resolve) => backend.listen(0, TEST_HOST, resolve));
@@ -113,7 +122,7 @@ async function startServers() {
     const vite = await createServer({
       ...viteOptions(VITE_CACHE_DIR),
       customLogger: optimizerLogger(),
-      server: { host: TEST_HOST, port: 0, proxy: { '/api': url, '/showcase': url, '/run': url }, hmr: false },
+      server: { host: TEST_HOST, port: await freePort(), proxy: { '/api': url, '/showcase': url, '/run': url }, hmr: false },
     });
     vite.middlewares.stack.unshift({ route: '', handle: traceRequests });
     try {
