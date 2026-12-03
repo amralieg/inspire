@@ -94,7 +94,9 @@ test('REQ-578 / REQ-579: the match path takes the use cases and data and starts 
     const usecases = dialog.locator('[data-wiz-step="usecases"]');
     await usecases.getByRole('textbox', { name: 'Your use cases' }).fill('Forecast weekly demand: Predict units per store and week\nReduce customer churn');
     await nextWhenReady(dialog, 'Your use cases');
-    await dialog.locator('[data-wiz-step="data"]').waitFor(); // wiz3: Match shows only the pick grid, no find|choose cards
+    const data = dialog.locator('[data-wiz-step="data"]');
+    await data.waitFor(); // wiz3: Match shows only the pick grid, no find|choose cards
+    await data.getByRole('checkbox', { name: 'main', exact: true }).check({ timeout: 15000 }); // the pick grid needs a pick before Next
     await toRuns(dialog, ['tree', 'links', 'filters', 'domains', 'runs']);
     assert.match(await dialog.locator('[data-runs-footer]').innerText(), /2 of 2 use cases placed/, 'the Runs step places both use cases (was: the review shows 2 use cases)');
     await dialog.locator('[data-wiz-step="review"]').waitFor();

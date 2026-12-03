@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import os from 'node:os';
 import fs from 'node:fs';
 import { closeBrowser, idle, openUi, until } from './uiSupport.mjs';
 
@@ -10,7 +11,7 @@ test.after(closeBrowser);
 // REQ-385: each row is one dotted name, <..>.table.column, with the column highlighted. <..> is catalog.schema. "Collapse names" (ticked
 // by default, remembered in this browser) shows every row collapsed or expanded, and a click on <..> expands one row in place.
 const BUSINESS = 'e.g. Contoso, Acme Corp, Retail Division';
-const SHOTS = '/private/tmp/inspire_v15/shots/u8';
+const SHOTS = `${os.tmpdir()}/inspire_v15/shots/u8`;
 const COL = (name, type, n) => ({ column_name: name, data_type: type, ordinal_position: n });
 const ORDERS = 'main.s.orders';
 const CUSTOMERS = 'main.s.customers';

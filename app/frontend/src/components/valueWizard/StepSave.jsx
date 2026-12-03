@@ -13,7 +13,7 @@ export default function StepSave({ plan, answers, yearly, calculated, saved = fa
     <div data-wizard-page={saved ? 'save' : 'terms'} className="flex flex-1 flex-col space-y-1.5">
       <StepQuestion question="Do you accept these figures as a first estimate?" explainer="Accepting keeps these numbers as this use case's value; you can reopen and change them later." example="accept now, then adjust a number once you have a measured one." />
       <div data-save-total="" className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-bg-subtle px-4 py-1">
-        <div><p className="text-sm font-semibold uppercase tracking-wide text-text-secondary">{yearly?.verb || 'Value'}</p>
+        <div className="flex items-baseline gap-2"><p className="text-sm font-semibold uppercase tracking-wide text-text-secondary">{yearly?.verb || 'Value'}</p>
           <p className="text-2xl font-extrabold tabular-nums text-text-primary">{totalText(yearly) || '...'}</p></div>
         <p className="text-sm text-text-secondary">Per year<br /><span className={`text-sm font-semibold ${calculated ? 'text-ok-fg' : 'text-warning-fg'}`}>{statusLabel(calculated)}</span></p>
       </div>
@@ -40,20 +40,22 @@ export default function StepSave({ plan, answers, yearly, calculated, saved = fa
       <div data-accept-terms="" className="flex flex-1 flex-col justify-center rounded-lg border-2 border-warning bg-warning-bg px-3 py-1">
         <TermsHeading />
         <p data-value-disclaimer="" role="note" className="text-sm leading-snug text-text-primary">{VALUE_DISCLAIMER}</p>
-        <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-text-primary">
-          <input type="checkbox" data-value-accept="" checked={saved || accepted} disabled={saved} onChange={(e) => onAccepted(e.target.checked)} className="h-4 w-4" />
-          I have read and accept these terms
-        </label>
-      </div>
-      {!saved && (
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="flex cursor-pointer items-center gap-2 text-sm text-text-primary">
-            <input type="checkbox" checked={include} onChange={(e) => onInclude(e.target.checked)} className="h-4 w-4" />
-            Include this story in generated docs
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5">
+          <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-text-primary">
+            <input type="checkbox" data-value-accept="" checked={saved || accepted} disabled={saved} onChange={(e) => onAccepted(e.target.checked)} className="h-4 w-4" />
+            I have read and accept these terms
           </label>
-          {!accepted && <p id="story-tick-hint" className="ms-auto text-sm text-text-secondary">Tick accept to proceed</p>}
+          {!saved && (
+            <>
+              <label className="flex cursor-pointer items-center gap-2 text-sm text-text-primary">
+                <input type="checkbox" checked={include} onChange={(e) => onInclude(e.target.checked)} className="h-4 w-4" />
+                Include this story in generated docs
+              </label>
+              {!accepted && <p id="story-tick-hint" className="ms-auto text-sm text-text-secondary">Tick accept to proceed</p>}
+            </>
+          )}
         </div>
-      )}
+      </div>
       {children}
     </div>
   );

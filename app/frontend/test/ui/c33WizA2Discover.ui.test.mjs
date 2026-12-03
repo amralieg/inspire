@@ -183,7 +183,7 @@ test('REQ-578 / REQ-579: the Match path is Start, Your use cases, Data, Classify
     await data.waitFor();
     assert.equal(await dialog.locator('[data-wiz-step="match"]').count(), 0, 'no Match result screen in the wizard (REQ-579)');
     assert.equal(await dialog.locator('[data-wiz-data-choice]').count(), 0, 'the match path has no find choice');
-    await dialog.locator('[data-wiz-kind="choose"]').click();
+    assert.equal(await dialog.locator('[data-wiz-kind]').count(), 0, 'the match path shows only the pick grid (RC11K-K09-01, 7726d44f9)');
     await data.getByRole('checkbox', { name: 'main', exact: true }).check({ timeout: 15000 });
     for (const id of ['tree', 'links', 'filters', 'domains', 'review']) {
       await until(async () => !(await next(dialog).isDisabled()), `Next is on before ${id}`, 20000);

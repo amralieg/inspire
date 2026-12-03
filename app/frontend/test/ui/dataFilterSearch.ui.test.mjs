@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
 import { closeBrowser, idle, openUi, until } from './uiSupport.mjs';
 
 test.after(closeBrowser);
@@ -20,7 +22,8 @@ const STATE = {
   },
   readinessRows: [{ row_count: '1200' }],
 };
-const SHOTS = '/private/tmp/inspire_v15/shots/u2';
+const SHOTS = `${os.tmpdir()}/inspire_v15/shots/u2`;
+fs.mkdirSync(SHOTS, { recursive: true });
 
 const launchOf = async (page, made) => {
   await idle(page);

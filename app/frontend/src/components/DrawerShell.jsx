@@ -82,7 +82,7 @@ export default function DrawerShell({ label, closeLabel, closeButtonLabel = 'Clo
       aria-modal={side ? 'false' : 'true'}
       aria-label={label}
       className={`relative flex ${fixed ? '' : 'w-full'} flex-col bg-surface shadow-e3 outline-none ${side ? 'pointer-events-auto' : ''} ${
-        fixed ? 'h-[min(820px,92vh)] w-[min(1280px,94vw)] rounded-lg border border-border dialog-enter'
+        fixed ? 'h-[min(820px,96vh)] w-[min(1280px,94vw)] rounded-lg border border-border dialog-enter'
         : center ? 'max-h-[92dvh] max-w-[44rem] rounded-lg border border-border dialog-enter'
           : `drawer-enter h-full border-s border-border md:w-[var(--drawer-width)] ${side ? 'md:max-w-[40vw]' : 'md:max-w-[calc(100vw-3rem)]'}`}`}
       style={center || fixed ? undefined : { '--drawer-width': `${width}px` }}
