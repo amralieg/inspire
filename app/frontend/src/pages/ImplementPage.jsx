@@ -1,6 +1,7 @@
 import OUTPUT_LABELS from '../../../backend/lib/implementOutputLabels.json' with { type: 'json' };
 import { displayId, sameUseCaseId } from '../../../shared/useCaseId.mjs';
 import Button from '../components/ui/Button';
+import StatBox from '../components/StatBox';
 import UiPageHeader from '../components/ui/PageHeader';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FRAME } from '../lib/layout';
@@ -1958,10 +1959,10 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
               {row?.domain && <span className="whitespace-nowrap"><bdi>{row.domain}</bdi>{row.subdomain && <> › <bdi>{row.subdomain}</bdi></>}</span>}
               {latest?.spec_version != null && <span className="whitespace-nowrap font-mono">· v{latest.spec_version}</span>}
               <ImplementStatusBadge state={item.state} />
-              {row?.inspire != null && <span data-score-inline="" title="Inspire composite score" className="whitespace-nowrap">· Score {row.inspire.toFixed(1)}</span>}
               {uninstalled && builtBefore != null && <span data-uninstalled-version="" className="whitespace-nowrap font-mono">v{builtBefore} uninstalled</span>}
             </div>
           </div>
+          {row?.inspire != null && <div className="shrink-0"><StatBox metric="score" label="Inspire score" value={row.inspire.toFixed(1)} hooks={{ 'data-score-box': '' }} /></div>}
         </div>
         <div className={HEADER_ACTIONS}>
           {readOnly ? (built && onOpenDemoMvp && (
