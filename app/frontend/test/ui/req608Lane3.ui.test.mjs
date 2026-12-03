@@ -197,3 +197,15 @@ test('ChoosePage: proposal#19/docs#18 the empty-state header button is secondary
     assert.equal(await page.locator('[data-start-new][data-variant="primary"]').count(), 1);
   } finally { await ui.close(); }
 });
+
+// RC11K5-K09-04 (T-WIZ-11): the previous-run list reads the same short list Start shows; the portfolio-wide read never answers here, and the step must still list the run.
+test('MatchUseCasesStep: From a previous run lists the runs without waiting for the portfolio read (K09-04)', async () => {
+  const mount = (app) => app.get('/api/inspire/sessions', (req, res) => (req.query.all === '1' ? undefined : res.json({ sessions: [{ session_id: '91', business_name: 'Delta Run', create_at: '2026-11-20T09:00:00Z' }] })));
+  const ui = await openUi('wizStep', {}, '&step=usecases', { mount, ...initWith({ path: 'match' }) });
+  try {
+    const step = ui.page.locator('[data-wiz-step="usecases"]');
+    await step.getByRole('button', { name: /From a previous run/ }).click();
+    await step.getByRole('button', { name: /Delta Run/ }).waitFor({ timeout: 8000 });
+    assert.equal(await step.getByText('Reading your runs...').count(), 0);
+  } finally { await ui.close(); }
+});

@@ -94,3 +94,15 @@ test('S3: the Score, Value and # headers put the rows in that order both ways', 
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
+
+test('T-595-01: the list opens on value a year, highest first, and the header says so', async () => {
+  const { ui, list } = await openReview();
+  try {
+    assert.equal(await sortState(list, 'value'), 'descending', 'value is the sorted header before any click');
+    assert.match(await control(list, 'value').innerText(), /value a year/i, 'the control says value a year');
+    const amount = (nos) => nos.map((n) => TOTALS.use_cases[n]?.amount ?? -Infinity);
+    const v = amount(await order(list));
+    assert.deepEqual(v, [...v].sort((a, b) => b - a), 'highest value a year first, no value last');
+    assert.deepEqual(ui.pageErrors, []);
+  } finally { await ui.close(); }
+});
