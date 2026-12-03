@@ -37,8 +37,9 @@ function catalogPrompt(items) {
     + 'Output ONLY one line per catalog: <number>|<p|d|?>|<b|t|?>. No other text.';
 }
 function schemaPrompt(catalog, items) {
-  return `Classify each schema of one catalog. Kind: b = business (data about the business itself), t = technical (platform, logs, audit, metering, staging, internal tooling). ${SENSE}\n\n`
-    + `SCHEMAS of ${catalog}:\n${items.map((it, i) => `${i + 1}. ${it.name}${it.comment ? ` | comment: ${it.comment}` : ''}`).join('\n')}\n\n`
+  return `Classify each schema of one catalog. Kind: b = business (data about the business itself), t = technical (platform, logs, audit, metering, staging, internal tooling). `
+    + `A generic name (default, main, public, hub, core) says nothing: answer b unless the name or comment itself says platform, logs, audit, metering or staging. ${SENSE}\n\n`
+    + `SCHEMAS of ${catalog}:\n${items.map((it, i) => `${i + 1}. ${it.name}${it.comment ? ` | comment: ${it.comment}` : ''}${it.count ? ` | ${it.count} tables` : ''}`).join('\n')}\n\n`
     + 'Output ONLY one line per schema: <number>|<b|t|?>. No other text.';
 }
 function parseCatalogs(reply, items) {
@@ -163,7 +164,7 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], budgetMs =
   step(kept.length);
   await pool(kept, async (cat) => {
     if (!cat.children.length) return step(0, 1);
-    const got = await ask(schemaPrompt(cat.name, cat.children.map((s) => ({ name: s.name, comment: s.comment }))));
+    const got = await ask(schemaPrompt(cat.name, cat.children.map((s) => ({ name: s.name, comment: s.comment, count: s.tables }))));
     const verdicts = got.reply != null ? parseSchemas(got.reply, cat.children) : {};
     cat.children.forEach((s) => {
       if (got.late) { Object.assign(s, { in: true, reason: PENDING, pending: true }); skipped.schemas += 1; } else Object.assign(s, schemaVerdict(verdicts[s.name]));

@@ -4,7 +4,7 @@
 // (LaunchPage takes it as wiz.chosen). The shell draws the heading and the business name; every prop after apiFetch is optional.
 import { useEffect, useState } from 'react';
 import { AlertCircle } from 'lucide-react';
-import { DATA_CHOOSE, DATA_FIND, PRODUCTION_CATALOG_ADVICE, TABLE_SELECTION_WARN_THRESHOLD } from '../../lib/startWizard';
+import { DATA_CHOOSE, DATA_FIND, PATH_MATCH, PRODUCTION_CATALOG_ADVICE, TABLE_SELECTION_WARN_THRESHOLD } from '../../lib/startWizard';
 import { devWarningLines } from '../../lib/devNames';
 import { plural } from '../../lib/plural';
 import { PlainMessage } from '../TechnicalDetails';
@@ -44,12 +44,13 @@ function SelectionBar({ chosen, count, checks }) {
 
 export default function DataStep({ draft, setDraft, apiFetch, settings, onReady, catalogCache, count = null, checks = [] }) {
   const chosen = Array.isArray(draft?.chosen) ? draft.chosen : [];
-  const choice = draft?.dataChoice;
+  const match = draft?.path === PATH_MATCH; // Match brings use cases for existing data: only the pick grid, no find choice
+  const choice = match ? DATA_CHOOSE : draft?.dataChoice;
   const ready = choice === DATA_CHOOSE && chosen.length > 0 && count !== 0;
   useEffect(() => { if (choice !== DATA_FIND) onReady?.(ready); }, [onReady, choice, ready]); // find: the scope body reports its own
   return (
     <section data-wiz-step="data" className="w-full space-y-4">
-      <KindChoice draft={draft} setDraft={setDraft} />
+      {!match && <KindChoice draft={draft} setDraft={setDraft} />}
       {choice === DATA_FIND && apiFetch && <ScopeStep embedded draft={draft} setDraft={setDraft} settings={settings} apiFetch={apiFetch} onReady={onReady} />}
       {choice === DATA_CHOOSE && <SelectionBar chosen={chosen} count={count} checks={checks} />}
       {choice === DATA_CHOOSE && apiFetch && <CatalogGrid apiFetch={apiFetch} warehouseId={settings?.warehouseId || ''} deep cache={catalogCache} head="Object" picked={chosen} onChange={(next) => setDraft({ chosen: next })} />}

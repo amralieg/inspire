@@ -58,9 +58,9 @@ export default function ScopeStep({ draft, setDraft, settings, apiFetch, onReady
         )}
         <p className="mt-1 text-xs text-text-secondary">{SCOPE_NOTE}</p>
       </div>
+      <p data-production-advice="" className="text-sm text-text-secondary">{PRODUCTION_CATALOG_ADVICE}</p>
       {some && (
         <div data-wiz-scope-advanced="" className="rounded-lg border border-border px-4 py-3">
-          <p data-production-advice="" className="text-sm text-text-secondary">{PRODUCTION_CATALOG_ADVICE}</p>
           <div className="mt-3 flex gap-3 text-sm">
             <button type="button" className="inline-flex min-h-6 items-center underline" onClick={() => setDraft({ scopeCatalogs: [] })}>Clear all</button>
             <button type="button" className="inline-flex min-h-6 items-center underline" onClick={() => setDraft({ scopeCatalogs: null })}>Select all</button>

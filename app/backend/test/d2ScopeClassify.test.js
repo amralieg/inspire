@@ -62,6 +62,15 @@ function world({ clockStep = 0, fail = false } = {}) {
 const walk = (nodes, fn) => nodes.forEach((n) => { fn(n); walk(n.children || [], fn); });
 const find = (nodes, fqn) => { let hit = null; walk(nodes, (n) => { if (n.fqn === fqn) hit = n; }); return hit; };
 
+test('RC11K3-K09-02: the schema prompt says a generic name (hub, default) is business unless it says platform, and shows each table count', async () => {
+  const { classifyScope } = load();
+  const w = world();
+  await classifyScope(w.deps, { warehouseId: 'wh', budgetMs: 90000 });
+  const prompt = w.asks.find((p) => /SCHEMAS of main:/.test(p));
+  assert.match(prompt, /^\d+\. sales .*4 tables/m, 'the model sees how many tables a schema holds');
+  assert.match(prompt, /generic name.*says nothing.*answer b unless/s);
+});
+
 test('T-587-UI-04: three levels, a reason on every node, a table count on every excluded node, unsure kept (must-fail on the base)', async () => {
   const { classifyScope } = load();
   const w = world();
