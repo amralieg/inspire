@@ -53,3 +53,8 @@ test('RC7W-W1a-09: the Review step checks reads before it plans and shows the ex
   assert.match(src, /leftOutText/);
   assert.match(src, /data-unreadable-left-out/);
 });
+
+test('RC7W-W6-01: the Starting dialog closes when the Build page reports the queued build, not when the answer lands', () => {
+  const src = fs.readFileSync(new URL('../src/pages/ImplementWizard.jsx', import.meta.url), 'utf8');
+  assert.match(src, /subscribeStartingBuild\(\(\) => \{ if \(submitted\.current && !startingBuild\(\)\) onClose\(\); \}\)/);
+});
