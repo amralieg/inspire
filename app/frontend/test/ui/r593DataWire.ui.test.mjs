@@ -261,6 +261,7 @@ test('REQ-649: after the table choice both paths show the same steps with the sa
         await next(dialog).click();
         await dialog.locator('[data-wiz-heading]').waitFor();
         await until(async () => (await dialog.locator('[role="progressbar"]:visible').count()) === 0, 'the step settles', 15000);
+        await until(async () => (await dialog.locator('[data-wiz-start]').isVisible()) || !(await next(dialog).isDisabled()), 'the step reports ready (a step that loads on mount shows its busy note until then)', 15000);
         got.push(`${await dialog.locator('[data-wiz-heading]').innerText()}\n${await shapeOf(dialog)}`);
       }
       shapes[kind] = got;

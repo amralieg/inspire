@@ -40,7 +40,7 @@ if (kind === 'domains') {
   // Two chunks answer with different domain names: nothing merges (from == to), so no "4 found, merged to 4" line.
   const dom = (names) => ({ domains: names.map((n) => ({ name: n, tables: TABLES.slice(0, 3), subdomains: [{ name: `${n} Core`, tables: TABLES.slice(0, 3) }] })) });
   let call = 0;
-  window.fetch = async () => new Response(JSON.stringify(dom(call++ % 2 ? ['Field Service', 'Risk Control'] : ['Sales Growth', 'Customer Care'])), { status: 200, headers: { 'content-type': 'application/json' } });
+  window.fetch = async () => new Response(JSON.stringify(dom((call++, [`Sales Growth ${call}`, `Customer Care ${call}`]))), { status: 200, headers: { 'content-type': 'application/json' } });
 }
 createRoot(document.getElementById('root')).render(<ThemeProvider><View /></ThemeProvider>);
 window.ready = true;
