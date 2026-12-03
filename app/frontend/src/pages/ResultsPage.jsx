@@ -113,7 +113,7 @@ import { useAutoValue, useValueBulkRun } from '../lib/valueBulkRun';
 import { failedReasons, isCalculated } from '../lib/valueBulk';
 import { tableOfUseCase, useCalculatedValues } from '../lib/calculatedValue';
 import { kindFilterLabel, kindFilterOptions, matchesKindFilter } from '../lib/useCaseKind';
-import { MVP_FILTERS, START_MVP_LABEL, implementState, mvpFilterMatches, notebookRunEnded, notebookStatus, versionActive } from '../lib/implementWizard';
+import { MVP_FILTERS, START_MVP_LABEL, implementState, mvpFilterMatches, mvpsLiveCount, notebookRunEnded, notebookStatus, versionActive } from '../lib/implementWizard';
 import { buildUseCaseList } from '../lib/useCaseList';
 import { cardAssetLinks, liveAppRenameStale, renameRestyleSpec, trackBuildSubmit } from '../lib/implementControl';
 import UiPageHeader from '../components/ui/PageHeader';
@@ -482,7 +482,7 @@ export default function ResultsPage({
     let cancelled = false;
     const q = new URLSearchParams({ inspire_database: inspireDb, warehouse_id: warehouseId, session_id: String(selectedSessionId) });
     const load = () => apiFetch(`/api/inspire/implement/history?${q}`)
-      .then((data) => { if (!cancelled) setImplementView({ latest: data.latest || [], notebook_run: data.notebook_run || null }); })
+      .then((data) => { if (!cancelled) setImplementView({ latest: data.latest || [], notebook_run: data.notebook_run || null, loaded: true }); })
       .catch(() => {});
     load();
     const timer = implementRunning ? setInterval(load, 15000) : null;
@@ -1241,7 +1241,7 @@ export default function ResultsPage({
     setIsProgressive(false);
   };
   const runCalculated = builtUseCases.filter((uc) => !isArchivedUc(uc) && isCalculated(calculated.byId[trackingIdOf(uc)])).length;
-  const runMvpsLive = selectedFigures?.mvps_live ?? builtUseCases.filter((uc) => mvpStateOf(uc)?.group === 'ready').length;
+  const runMvpsLive = mvpsLiveCount(builtUseCases.map(mvpStateOf), !hasMvpData || implementView.loaded) ?? '…'; // the Overview tiles count the same states
   const runDocs = builtUseCases.filter((uc) => !isArchivedUc(uc) && (uc.docs_generated_at || docsMadeIds.has(trackingIdOf(uc)))).length; // REQ-633: the run's documents, not a fixed 1
   const feedbackCurrentFor = (uc) => (uc?._v130?.useCaseKey ? feedbackLatest[uc._v130.useCaseKey] : undefined);
   const detailPropsFor = (uc) => {
@@ -1376,7 +1376,7 @@ export default function ResultsPage({
           dateText={runDate(selectedSession) ? `${selectedSession?.completed_on ? 'Completed' : 'Started'} ${formatSessionDate(runDate(selectedSession))}` : ''}
           badge={<LatestRunBadge session={selectedSession} latest={String(selectedSessionId) === latestId} />} onChangeRun={changeRun} sessionId={selectedSessionId} session={selectedSession} settings={settings}
           stats={[['Avg Inspire score', avgInspireScore == null ? '-' : avgInspireScore.toFixed(1), 'score'], ['Value calculated', `${runCalculated} of ${archiveCounts.active}`], ['MVPs live', runMvpsLive]]}
-          value={valueTotals?.run ? (valueTotals.run_value || valueTotals.run) : null} counts={{ use_cases: archiveCounts.active, mvps: runMvpsLive, docs: runDocs }}
+          value={valueTotals?.run ? (valueTotals.run_value || valueTotals.run) : null} counts={{ use_cases: archiveCounts.active, mvps: Number(runMvpsLive) || 0, docs: runDocs }}
           roi={runRoi(builtUseCases.filter((uc) => !isArchivedUc(uc)).map((uc) => ({ uc, yearly: calculated.byId[trackingIdOf(uc)]?.yearly || measuredYearly?.use_cases?.[trackingIdOf(uc)] || null })))} />
       )}
       {embedded && filteredUseCases.length > 0 && (

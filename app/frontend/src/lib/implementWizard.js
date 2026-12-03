@@ -3397,6 +3397,11 @@ export function mvpCounts(states) {
   return counts;
 }
 
+// The one MVPs-live count (header and Overview): use cases whose latest MVP state is live; null while the MVP history loads.
+export function mvpsLiveCount(states, loaded = true) {
+  return loaded ? mvpCounts(states).live : null;
+}
+
 const questionKey = (text) => String(text ?? '').split(/\s+/).filter(Boolean).join(' ').toLowerCase();
 
 export function genieQuestions(latest) {
