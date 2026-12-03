@@ -146,7 +146,7 @@ table.index td.ix-inspire_score { white-space: nowrap; font-weight: 700; color: 
 .opener .band .wordmark { display: block; margin-bottom: 6mm; }
 .opener .num { font-family: __DISPLAY__; font-size: __F_numeral__; line-height: .92; color: rgba(255,255,255,.2); font-weight: 700; }
 .opener .band .eyebrow { color: #__C_coral_soft__; margin-top: 2px; }
-.opener h2 { font-size: __F_display__; color: #__C_white__; margin-top: 3px; }
+.opener .band h2 { font-size: __F_display__; color: #__C_white__; margin-top: 3px; }
 .opener .band .sub { color: #__C_mint3__; font-size: __F_body__; margin-top: 7px; max-width: 170mm; }
 .opener .body { padding: 7mm 0 4mm; }
 .opener .cols { display: table; width: 100%; table-layout: fixed; }
@@ -235,7 +235,7 @@ const PAGE_CSS = `
 .ap.bleed { background: #__C_hero_b__; }
 .ap > .content { position: absolute; top: 72px; left: 57px; width: 680px; height: 979px; }
 .ap.bleed > .content { top: 0; left: 0; width: 794px; height: 1123px; }
-.ap .hdr, .ap .ftr { position: absolute; left: 57px; right: 57px; display: flex; justify-content: space-between; font-size: __F_label__; }
+.ap .hdr, .ap .ftr { position: absolute; left: 57px; right: 57px; display: flex; justify-content: space-between; font-size: __F_small__; }
 .ap .hdr { top: 0; height: 57px; align-items: flex-end; color: #__C_muted__; }
 .ap .ftr { top: 1070px; align-items: flex-start; color: #__C_grey__; }
 .ap .ftr .pno { font-weight: 700; color: #__C_muted__; }
