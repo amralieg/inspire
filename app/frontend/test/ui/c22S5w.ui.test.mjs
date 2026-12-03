@@ -44,7 +44,7 @@ test('proposal#10: the review step shows summary cards with Edit (>= 24px), runs
     const sum = adv.querySelector('summary').getBoundingClientRect();
     return { n: edits.length, minH: Math.min(...edits.map((e) => e.height)), minW: Math.min(...edits.map((e) => e.width)), below: adv.getBoundingClientRect().top >= runs.bottom, open: adv.open, sumH: sum.height };
   });
-  assert.equal(r.n, 4);
+  assert.equal(r.n, 6); // 63a723080 (K08-05): Review adds Row filters and Use-case label cards, six in all
   assert.ok(r.minH >= 24 && r.minW >= 24, `Edit targets ${r.minW}x${r.minH}`);
   assert.ok(r.below && !r.open, 'Advanced is closed below the runs');
   assert.ok(r.sumH >= 24, `Advanced summary height ${r.sumH}`);

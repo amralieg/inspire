@@ -132,8 +132,9 @@ test('RC5-DIS-08: a catalog pick and a schema pick expand to their tables in Dat
       await dialog.getByRole('button', { name: /Focus on part of your data/ }).click(); await dialog.getByRole('radio', { name: /Set filters by hand/ }).click(); // REQ-612 G2: by hand shows the column search
       const dm = dialog.locator('[data-data-management]');
       await dm.waitFor({ timeout: 15000 });
-      await until(async () => (await dm.locator('[data-list="source"]').getByRole('button').count()) === 3, `${kind} pick: three sources`, 15000);
-      assert.equal(await dm.locator('[data-list="target"]').getByRole('button').count(), 3, `${kind} pick: three targets`);
+      // 63a723080 (K08-01): the wizard's Settings step no longer repeats Relationships (it lives once on Links), so the source/target lists are not here.
+      assert.equal(await dm.locator('[data-section="relationships"]').count(), 0, `${kind} pick: Relationships is not repeated in Settings`);
+      await until(async () => (await dm.getByPlaceholder(/column/i).count()) > 0, `${kind} pick: the picked tables load into the filter`, 15000);
       assert.equal(await dm.locator('[data-data-filters-empty]').count(), 0, `${kind} pick: not "Pick tables above"`);
       assert.ok(await dm.getByPlaceholder(/column/i).count() > 0, `${kind} pick: the column search shows`);
     } finally { await ui.close(); }
