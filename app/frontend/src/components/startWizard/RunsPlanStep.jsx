@@ -6,6 +6,7 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 import { mergeDomains, moveTable, planRuns, reorderRuns, toPlanObjects, toggleRun } from '../../lib/runPlanner';
 import BusyNote from '../BusyNote';
 import RunTables from './RunTables';
+import { leftOutText, splitReadable, withoutTables } from '../../lib/readableTables';
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const runName = (r) => [r.domain, ...r.subdomains].join(' / ');
@@ -25,8 +26,26 @@ const withPlans = (state, key, sessionId, plannedAt) => {
   return { ...state, key, plannedAt, runs: state.runs.map((r, i) => ({ ...r, plan: plans[i] })) };
 };
 
-export default function RunsPlanStep({ draft, setDraft, onReady }) {
-  const input = useMemo(() => inputOf(draft), [draft?.domains, draft?.hubs, draft?.links, draft?.tables, draft?.path, draft?.useCases]); // eslint-disable-line react-hooks/exhaustive-deps
+// RC7W-W1a-09: the run check the launch makes, asked per table list; a refusal names (or only counts) the tables the person cannot read.
+const readCheck = (apiFetch, warehouseId, launchParams) => (names) => apiFetch('/api/run/check', { raise: false, method: 'POST',
+  body: JSON.stringify({ params: { ...launchParams(), '01_uc_metadata': names.join(',') }, warehouse_id: warehouseId }) })
+  .then(() => ({ ok: true }), (err) => ({ ok: false, unreadable: err?.body?.unreadable || [], hidden: Number(err?.body?.unreadable_hidden) || 0 }));
+
+export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, settings, launchParams }) {
+  const raw = useMemo(() => inputOf(draft), [draft?.domains, draft?.hubs, draft?.links, draft?.tables, draft?.path, draft?.useCases]); // eslint-disable-line react-hooks/exhaustive-deps
+  const names = useMemo(() => [...new Set([...raw.tables, ...raw.hubs, ...raw.domains.flatMap((d) => [...(d.tables || []), ...(d.subdomains || []).flatMap((s) => s.tables || [])])])], [raw]);
+  const askKey = JSON.stringify(names);
+  const canAsk = Boolean(apiFetch && launchParams && names.length);
+  const [read, setRead] = useState(null); // { key, left }: the tables the person cannot read, for this table list
+  useEffect(() => {
+    if (!canAsk) return undefined;
+    let live = true;
+    splitReadable(names, readCheck(apiFetch, settings?.warehouseId, launchParams)).then((r) => { if (live) setRead({ key: askKey, left: r.left }); });
+    return () => { live = false; };
+  }, [askKey, canAsk]); // eslint-disable-line react-hooks/exhaustive-deps
+  const checking = canAsk && read?.key !== askKey;
+  const unreadable = read?.key === askKey ? read.left : [];
+  const input = useMemo(() => withoutTables(raw, unreadable), [raw, read]); // eslint-disable-line react-hooks/exhaustive-deps
   const key = useMemo(() => JSON.stringify(input), [input]);
   const sessionId = String(draft?.sessionId || PENDING_SESSION);
   const [dragFrom, setDragFrom] = useState(-1);
@@ -36,10 +55,10 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
   const fresh = useMemo(() => (stored ? null : withPlans(planRuns(input), key, sessionId, new Date().toISOString())), [stored, input, key, sessionId]);
   const state = stored || fresh;
 
-  useEffect(() => { if (fresh) setDraft({ runPlan: fresh }); }, [fresh]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (fresh && !checking) setDraft({ runPlan: fresh }); }, [fresh, checking]); // eslint-disable-line react-hooks/exhaustive-deps
   const selected = state.runs.filter((r) => r.selected).length;
   const blocked = !state.runs.length ? 'No tables were placed in a run: go back to Data and narrow the scope.' : !selected ? 'Select at least one run to start.' : '';
-  useEffect(() => { onReady?.(selected > 0); }, [selected, onReady]);
+  useEffect(() => { onReady?.(!checking && selected > 0); }, [selected, onReady, checking]);
 
   const change = (next) => setDraft({ runPlan: withPlans(next, key, sessionId, state.plannedAt) });
   const drop = (to) => { if (dragFrom >= 0) change(reorderRuns(state, dragFrom, to)); setDragFrom(-1); };
@@ -54,6 +73,7 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
     if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); move(i, i + (e.key === 'ArrowUp' ? -1 : 1), id); }
   };
 
+  if (checking) return <BusyNote text="Checking which tables you can read" className="text-sm text-text-secondary" />;
   if (draft?.path === 'match' && (draft.useCases || []).some((u) => !Array.isArray(u.tables))) return <BusyNote text="Loading this step" className="text-sm text-text-secondary" />; // Match: wait for assignUseCases
 
   return (
@@ -102,6 +122,12 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
           </li>
         ))}
       </ol>
+      {unreadable.length > 0 && (
+        <details data-unreadable-left-out="" className="rounded-xl border border-border bg-surface p-3 text-sm">
+          <summary className="cursor-pointer font-semibold text-text-primary">{leftOutText(unreadable.length)}</summary>
+          <ul className="mt-2 list-disc ps-5 text-text-secondary">{unreadable.map((t) => <li key={t}>{t}</li>)}</ul>
+        </details>
+      )}
       {state.leftOut?.length > 0 && (
         <div data-left-out="" className="space-y-2 rounded-xl border border-border bg-surface p-3">
           <div className="flex items-center justify-between gap-2">
