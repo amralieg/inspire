@@ -109,7 +109,7 @@ import { boxModel } from '../components/ValueBox';
 import { ValueBulkBar } from '../components/ValueBulkBar';
 import GenerateDocsPanel, { DocsRunProgress } from '../components/GenerateDocsPanel';
 import { useDocsRun } from '../lib/docsRun.jsx';
-import { useAutoValue, useValueBulkRun } from '../lib/valueBulkRun';
+import { useAutoValue, useValueBulkRun, ValueRunProgress } from '../lib/valueBulkRun';
 import { failedReasons, isCalculated } from '../lib/valueBulk';
 import { tableOfUseCase, useCalculatedValues } from '../lib/calculatedValue';
 import { kindFilterLabel, kindFilterOptions, matchesKindFilter } from '../lib/useCaseKind';
@@ -2198,6 +2198,7 @@ export default function ResultsPage({
                   onDone={({ picked, total, chips }) => { setHelpPicked({ keys: new Set(picked.map(helpKeyOf)), total, chips }); setHelpOpen(false); }} />
               )}
               {docsRun.run && <DocsRunProgress />}
+              <ValueRunProgress sessionId={selectedSessionId} />
               {bulkOn && filteredUseCases.length > 0 && (
                 <ValueBulkBar shown={filteredUseCases.filter((uc) => trackingIdOf(uc)).length} selected={bulkIds.length}
                   onGenerate={() => setDocsUcs(pickedUseCases())} allDocsMade={bulkIds.length > 0 && pickedUseCases().every((uc) => uc.docs_generated_at || docsMadeIds.has(trackingIdOf(uc)))} onBuild={canImplement ? () => startBuildQueue(pickedUseCases()) : null}

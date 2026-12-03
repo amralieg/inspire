@@ -25,6 +25,15 @@ export const rangeNote = (unit, amount) => (outsideValueRange(amount) || !Number
   ? `Check this value: ${moneyText(unit, amount) || amount} is outside the usual 100K-100M range`
   : `Check this value: ${moneyText(unit, amount)} a year was not approved by the AI review`);
 
+// REQ-769: the bar's "n of N calculated" and the box's growing total (per currency, formatted like the value box) from the run's rows.
+export function runProgress(rows) {
+  const counted = rows.filter((r) => r.state !== 'skipped');
+  const sums = {};
+  for (const r of counted) if (r.state === 'done' && Number.isFinite(Number(r.yearly?.total?.amount))) sums[r.yearly.total.unit || 'USD'] = (sums[r.yearly.total.unit || 'USD'] || 0) + Number(r.yearly.total.amount);
+  const done = counted.filter((r) => r.state === 'done').length;
+  return { done, total: counted.length, label: `${done} of ${counted.length} calculated`, totals: Object.entries(sums).map(([unit, amount]) => ({ unit, amount, text: moneyText(unit, amount) })) };
+}
+
 const messageOf = (err) => String(err?.message || err || 'The value could not be calculated.');
 
 // items: [{ id, skip? }]. Item states: waiting, working, done (yearly), failed (message), skipped (reason; also a 422 from the worker), stopped.

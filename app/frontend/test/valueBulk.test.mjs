@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { VALUE_BULK_WORKERS, autoValueItems, failedReasons, isCalculated, runBulk, valueWorker } from '../src/lib/valueBulk.js';
+import { VALUE_BULK_WORKERS, autoValueItems, failedReasons, isCalculated, runBulk, runProgress, valueWorker } from '../src/lib/valueBulk.js';
 
 const { useCaseOf } = createRequire(import.meta.url)('../../backend/lib/valueTotals.js');
 
@@ -141,4 +141,24 @@ test('failedReasons: a failed or skipped row gives its reason by use case id; do
   const rows = [{ id: 'A', state: 'failed', message: 'Only the person who launched session 1 can save its values.' }, { id: 'B', state: 'skipped', reason: 'No table.' },
     { id: 'C', state: 'done' }, { id: 'D', state: 'waiting' }];
   assert.deepEqual(failedReasons(rows), { A: 'Only the person who launched session 1 can save its values.', B: 'No table.' });
+});
+
+// REQ-769: all values at once: the bar reads "n of N calculated" and the box adds up the finished values.
+test('REQ-769: three use cases finishing with 100, 250, 400 read 1 of 3 / 100, 2 of 3 / 350, 3 of 3 / 750', async () => {
+  const { worker, finish } = fake();
+  let rows = [];
+  const yearly = (amount) => ({ total: { unit: 'USD', amount } });
+  const run = runBulk({ items: ids(3), worker, onUpdate: (r) => { rows = r; } });
+  await tick();
+  assert.equal(runProgress(rows).label, '0 of 3 calculated');
+  await finish('U1', yearly(100));
+  assert.equal(runProgress(rows).label, '1 of 3 calculated');
+  assert.deepEqual(runProgress(rows).totals.map((t) => t.text), ['$100']);
+  await finish('U2', yearly(250));
+  assert.equal(runProgress(rows).label, '2 of 3 calculated');
+  assert.deepEqual(runProgress(rows).totals.map((t) => t.text), ['$350']);
+  await finish('U3', yearly(400));
+  await run;
+  assert.equal(runProgress(rows).label, '3 of 3 calculated');
+  assert.deepEqual(runProgress(rows).totals.map((t) => t.text), ['$750']);
 });
