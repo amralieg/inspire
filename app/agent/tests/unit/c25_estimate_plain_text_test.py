@@ -86,3 +86,12 @@ def test_value_stage_text_is_plain_words_and_has_no_percent_after_the_unmeasured
     text = uc["Expected Key Results"][0]["statement"]
     assert "(not measured yet)%" not in text and ")% " not in text, text
     assert "totalprice" not in text and "franchiseid" not in text, text
+
+
+# RC11KF3-E2E-01: the drawer Strategy section shows Strategy Alignment evidence; it names columns in words too.
+def test_strategy_alignment_evidence_is_plain_words(agent_ns):
+    obj = make_inspire(agent_ns)
+    obj.discovery_evidence = {"profiles": {"main.s.reviews": {"columns": {"email_address": {}, "franchiseID": {}, "city": {}}}}}
+    ucs = [{"No": "U1", "Strategy Alignment": [{"id": "G1", "path": "Grow", "evidence": "Uses `email_address`, `franchiseid` and `city` to match."}]}]
+    obj._plain_use_case_text(ucs)
+    assert ucs[0]["Strategy Alignment"][0]["evidence"] == "Uses email address, franchise id and city to match."
