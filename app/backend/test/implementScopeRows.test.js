@@ -161,3 +161,8 @@ test('a too-few-rows sentence only quotes the count of the scope on screen, neve
   assert.equal(tooFewRowsText(countedFor(readiness, scopeB)), '', 'the count of gold is not quoted for silver');
   assert.match(tooFewRowsText(countedFor(readiness, scopeA)), /it has 12 rows/);
 });
+
+test('the data-minimum sentence names the technique, since the minimum differs per technique (RC7W-W6-03)', () => {
+  assert.equal(tooFewRowsText({ row_count: 173, minimum_rows: 200, technique: 'Anomaly Detection' }),
+    'The data cannot meet the minimum the Anomaly Detection technique of this use case needs: it has 173 rows, and at least 200 are needed. Build is blocked. To go on, use a source with more rows.');
+});
