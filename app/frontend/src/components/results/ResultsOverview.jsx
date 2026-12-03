@@ -48,7 +48,7 @@ function OverallDoc({ format, newDocs, assetFocus, focusRef, viewFile, openFileI
         {onGenerate && <button type="button" onClick={onGenerate} className={`${link} ms-auto text-db-red-fg`}><Plus size={14} aria-hidden /> Generate</button>}
       </div>
       {format.files.length === 0 && pending && <p data-pending-artifact="docs" className="mt-1 text-caption text-text-secondary">Documents {PENDING_TEXT}.</p>}
-      {format.files.length === 0 && !pending && <p className="mt-1 text-caption text-text-secondary">Not made yet.</p>}
+      {format.files.length === 0 && !pending && <p className="mt-1 text-caption text-text-secondary">Not made yet. Nothing is saved in the run folder until you generate documents; Download makes the file on request.</p>}
       {format.files.map((f) => (
         <div key={f.path} data-doc-file={f.name} {...(assetFocus === f.path ? { 'data-asset-focus': f.path, ref: focusRef } : {})}
           className={`mt-1 flex flex-wrap items-center gap-2 rounded-md px-2 py-1 ${assetFocus === f.path ? 'ring-2 ring-info-fg bg-bg-subtle' : ''}`}>
