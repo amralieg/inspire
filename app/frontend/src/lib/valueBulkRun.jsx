@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { autoValueItems, runBulk, valueWorker } from './valueBulk.js';
+import { autoValueItems, runBulk, runProgress, valueWorker } from './valueBulk.js';
 import { saveAnswers } from './calculatedValue.js';
 
 // REQ-443: the bulk value run lives here, above the pages, so it survives leaving Results. One run at a time:
@@ -71,4 +71,23 @@ export function ValueBulkRunProvider({ children }) {
   }, [start, track]);
   const value = useMemo(() => ({ run, start, enqueue }), [run, start, enqueue]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+// REQ-769: at the top of the use cases: the progress bar and, on its left, the box with the total of the values finished so far.
+export function ValueRunProgress({ sessionId }) {
+  const { run } = useValueBulkRun();
+  if (!run || run.sessionId !== String(sessionId ?? '') || run.rows.length < 2) return null;
+  const { done, total, label, totals } = runProgress(run.rows);
+  return (
+    <div data-value-run-progress="" className="mb-2 flex items-center gap-3 rounded-xl border border-border bg-surface p-2">
+      <div data-value-run-total="" className="flex min-w-[8rem] flex-col items-center rounded-lg border border-border px-3 py-1 text-center">
+        <span className="text-caption text-text-secondary">Value so far</span>
+        <span data-total-amount="" className="text-[18px] font-extrabold tabular-nums text-db-red-fg">{totals.length ? totals.map((t) => t.text).join(' + ') : '0'}</span>
+      </div>
+      <div className="min-w-0 flex-1">
+        <p data-value-run-label="" role="status" className="text-caption text-text-primary">{label}</p>
+        <progress aria-label="Value progress" max={total || 1} value={done} className="h-2 w-full" />
+      </div>
+    </div>
+  );
 }
