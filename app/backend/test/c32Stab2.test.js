@@ -35,3 +35,19 @@ test('RC7W-W1a-07: the launch read, write, app-access and model checks run side 
   assert.ok(checks.length >= 6, `${checks.length} check calls`);
   assert.ok(took < checks.length * 300 * 0.7, `${checks.length} delayed check calls took ${took} ms; one after another would be ${checks.length * 300} ms`);
 });
+
+test('RC7W-W1a-06 follow-up: the baseline reads of one run go out in parallel (bounded at 8), not one per use case in turn', async () => {
+  const VE = require('../lib/valueEstimate');
+  const ids = Array.from({ length: 16 }, (_, i) => String(i + 1));
+  const useCases = ids.map((id) => ({ id }));
+  const specs = new Map(ids.map((id) => [id, { use_case_name: `uc${id}`, money: { rule: 'x' }, config: { result_table: `main.s.t${id}` } }]));
+  let inFlight = 0;
+  let peak = 0;
+  const baselineOf = async () => { inFlight += 1; peak = Math.max(peak, inFlight); await new Promise((r) => setTimeout(r, 100)); inFlight -= 1; return 5; };
+  const t0 = Date.now();
+  const out = await VE.estimatesFor({ useCases, specs, measured: {}, baselineOf });
+  const took = Date.now() - t0;
+  assert.equal(Object.keys(out.use_cases).length, 16);
+  assert.ok(took < 600, `16 reads of 100 ms took ${took} ms`);
+  assert.ok(peak <= 8, `at most 8 in flight, saw ${peak}`);
+});
