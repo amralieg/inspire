@@ -35,7 +35,7 @@ const SORT_KEY = 'inspire_runs_sort';
 const RUNS_ERROR_TEXT = 'Inspire could not load your runs, and you can still start a new one';
 
 const STATUS_CONFIG = {
-  finished: { label: 'Completed', bg: 'bg-success-bg', text: 'text-success-fg', dot: 'bg-success' },
+  finished: { label: 'Finished', bg: 'bg-success-bg', text: 'text-success-fg', dot: 'bg-success' },
   failed:   { label: 'Failed', bg: 'bg-error-bg', text: 'text-error-fg', dot: 'bg-error' },
   deferred: { label: 'Deferred', bg: 'bg-warning-bg', text: 'text-warning-fg', dot: 'bg-warning' },
   cancelled: { label: 'Cancelled', bg: 'bg-bg-subtle', text: 'text-text-secondary', dot: 'bg-text-tertiary' },
@@ -378,7 +378,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
       <>
       <div className="min-h-[calc(100vh-64px)] flex items-start justify-center pt-12 pb-16 px-6">
         <div className="mx-auto w-full max-w-[1440px] space-y-6">
-          <PageHeader icon={Rocket} title="Get started with Inspire AI" subtitle="Start your first discovery to see your use cases here." actions={startButton('secondary')} />
+          <PageHeader icon={Rocket} title="Get started with go/inspire" subtitle="Start your first discovery to see your use cases here." actions={startButton('secondary')} />
           <div className="w-full space-y-6">
             <p className="max-w-[75ch] text-sm text-text-secondary">
               Start from your own Unity Catalog data{demo ? ', or look at the demo first' : ''}.

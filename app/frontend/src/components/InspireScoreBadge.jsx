@@ -1,7 +1,8 @@
+import { Gauge } from 'lucide-react';
 import { BOX, ROW_BOX } from './ValueBox';
 import { metricStyle } from '../lib/metricStyle';
 
-// REQ-516, REQ-524: the score box is uncoloured (surface, border token, primary text) in the Review row and in the side panel; the value box beside it is the filled one.
+// REQ-631 (supersedes the uncoloured box of REQ-516/524): the score box is blue with the gauge icon in the Review row and the side panel, like the Runs page.
 // The row box is the compact size, the side panel box is the card size.
 export default function InspireScoreBadge({ score, row = false, avg = false }) {
   if (score == null && !(row && !avg)) return null;
@@ -11,11 +12,11 @@ export default function InspireScoreBadge({ score, row = false, avg = false }) {
     <div className="shrink-0 flex flex-col items-center gap-1">
       <div
         data-score-box=""
-        {...(avg ? { 'data-metric': 'score' } : {})}
-        className={`${row ? ROW_BOX : BOX} ${avg ? `${metricStyle('score').box} ${metricStyle('score').fg}` : 'border-border-strong bg-surface text-text-primary'} shadow-sm`}
+        data-metric="score"
+        className={`${row ? ROW_BOX : BOX} ${metricStyle('score').box} ${metricStyle('score').fg} shadow-sm`}
         title={avg ? 'Avg Inspire Score' : 'Inspire composite score'}
       >
-        <span className="text-caption font-bold uppercase tracking-[0.12em] leading-none">{avg ? 'Avg Inspire' : 'Inspire'}</span>
+        <span className="flex items-center gap-1 text-caption font-bold uppercase tracking-[0.12em] leading-none"><Gauge size={12} aria-hidden="true" />{avg ? 'Avg Inspire' : 'Inspire'}</span>
         <span className={`${row ? 'mt-0.5 text-2xl' : 'mt-1 text-3xl'} font-extrabold tabular-nums leading-none`}>{score.toFixed(1)}</span>
         <span className={`${row ? 'mt-0.5' : 'mt-1'} text-caption`}>score</span>
       </div>
