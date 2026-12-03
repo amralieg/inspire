@@ -2759,9 +2759,9 @@ export function pickedSummary(spec, sourceTables = [], more = {}) {
     ...(principals.length ? [row('sharing', 'delivery', 'Shared with', principals.join(', '))] : []),
     ...(app ? [row('app', 'where', OUTPUT_LABELS.app, joined ? `Joins ${outputs.merge.app}`
       : [placement?.label, outputs.app_name].filter(Boolean).join(': ') || 'not placed yet')] : []),
+    ...(app && more.storage ? [row('app_storage', SUMMARY_STEP.id, 'App storage', more.storage)] : []),
     ...(app && !joined ? [
       row('app_access', 'where', 'App access', APP_ACCESS_CHOICES.find((c) => c.id === outputs.app_access)?.label || 'not picked yet'),
-      ...(more.storage ? [row('app_storage', SUMMARY_STEP.id, 'App storage', more.storage)] : []),
       row('app_features', 'features', 'App features', APP_OPTIONS.filter((o) => outputs.app_options?.[o.id] && appOptionShown(spec, o.id)).map((o) => o.label).join(', ') || 'none'),
       row('app_look', 'where', 'App look', lookText({ ...APP_LOOK_DEFAULT, ...(outputs.app_look || {}) })),
     ] : []),

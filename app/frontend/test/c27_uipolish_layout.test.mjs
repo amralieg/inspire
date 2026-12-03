@@ -26,3 +26,10 @@ test('Launch picker names stay on one line with the full name in a tooltip', () 
   assert.ok(!src.includes('font-mono break-all'));
   assert.equal((src.match(/title=\{label\} className="min-w-0 truncate font-mono/g) || []).length, 2);
 });
+
+test('RC11K5-K13-02: the Build progress heading has a wrap basis, so wide actions wrap under it instead of squeezing it to one letter per line', () => {
+  const src = read('components/MvpProgress.jsx');
+  const heading = src.match(/function Heading[\s\S]*?<div className="([^"]*)"/)[1];
+  assert.match(heading, /\bbasis-64\b/);
+  assert.match(heading, /\bmin-w-0\b/);
+});

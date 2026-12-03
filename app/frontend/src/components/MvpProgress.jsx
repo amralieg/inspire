@@ -153,7 +153,7 @@ const SHOW_CLASS = 'shrink-0 inline-flex h-8 items-center justify-center gap-1.5
 
 function Heading({ title, active, tone, line, lineClass }) {
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-2.5">
+    <div className="flex min-w-0 flex-1 basis-64 items-center gap-2.5">
       <StatusMark active={active} tone={tone} />
       <div className="min-w-0">
         <h3 className="text-[13px] font-bold text-text-primary">{title}</h3>
