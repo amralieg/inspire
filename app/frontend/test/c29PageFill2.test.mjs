@@ -17,7 +17,7 @@ import { defaultDocOptions } from '../src/lib/docgen/docOptions.js';
 import { resolveTheme } from '../src/lib/docgen/docStyles.js';
 import { ARGS, ROWS } from './c27x_fixture.mjs';
 
-const BIN = ['/opt/homebrew/bin', '/usr/local/bin', '/usr/bin'];
+const BIN = [...(process.env.PATH || '').split(path.delimiter).filter(Boolean), '/opt/homebrew/bin', '/usr/local/bin', '/usr/bin'];
 const tool = (n) => { const p = BIN.map((d) => path.join(d, n)).find((f) => fs.existsSync(f)); assert.ok(p, `${n} is installed (the real render needs it)`); return p; };
 const VERBS = ['GROW REVENUE', 'CUT COST', 'REDUCE RISK', 'CUT COST'];
 const values = {};
