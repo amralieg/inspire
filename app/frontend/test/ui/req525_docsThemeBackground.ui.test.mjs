@@ -128,6 +128,28 @@ test('B1: Run in background hides the dialog, the progress line counts, the run 
   } finally { await ui.close(); }
 });
 
+test('B5: leaving the run for another one keeps the Making documents line, and Open brings the dialog back with its live status', async () => {
+  const state = { hold: true };
+  const ui = await openResults(state);
+  const { page } = ui;
+  try {
+    const dialog = await startMaking(page);
+    await poll(() => state.saves.length === 1, 'the first save is held');
+    await dialog.getByRole('button', { name: 'Run in background', exact: true }).click();
+    await dialog.waitFor({ state: 'detached' });
+    await page.locator('[data-run-heading]').getByRole('button', { name: 'Change run' }).click();
+    await page.getByRole('group', { name: 'Runs' }).locator('[data-run="50"]').click();
+    await page.locator('[data-run-heading]').getByText('Beta Foods').first().waitFor();
+    assert.equal(await barText(page), `Making documents: 0 of ${PLAN.length} saved`, 'the line stays on another run');
+    await barOf(page).getByRole('button', { name: 'Open', exact: true }).click();
+    const panel = dialogOf(page);
+    await panel.waitFor();
+    assert.equal(await panel.locator(`[data-doc-file="${PLAN[0].name}"]`).getAttribute('data-doc-file-state'), 'working');
+    while (state.saves.length < PLAN.length || state.pending.length) { state.release(); await new Promise((r) => setTimeout(r, 50)); }
+    assert.deepEqual(ui.pageErrors, []);
+  } finally { await ui.close(); }
+});
+
 for (const how of ['Esc', 'X']) {
   test(`B2: ${how} while making hides the dialog and the run goes on`, async () => {
     const state = { hold: true };
