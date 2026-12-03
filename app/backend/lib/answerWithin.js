@@ -28,4 +28,10 @@ function fetchWithin(url, init = {}, { ms = answerMs(), label = 'The request' } 
     .finally(() => clearTimeout(timer));
 }
 
-module.exports = { DEFAULT_ANSWER_MS, answerMs, fetchWithin };
+// One HTTP request must end before the Databricks Apps proxy cuts it (about 60 s): `work` settles within `ms` or this rejects with 'budget'.
+const within = (promise, ms) => new Promise((resolve, reject) => {
+  const timer = setTimeout(() => reject(new Error('budget')), Math.max(0, ms));
+  promise.then((v) => { clearTimeout(timer); resolve(v); }, (e) => { clearTimeout(timer); reject(e); });
+});
+
+module.exports = { DEFAULT_ANSWER_MS, answerMs, fetchWithin, within };
