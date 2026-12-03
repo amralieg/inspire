@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
 import { closeBrowser, idle, openUi } from './uiSupport.mjs';
 
 test.after(closeBrowser);
@@ -29,6 +30,7 @@ const STATE = {
 const SHOTS = '/private/tmp/inspire_v15/shots/u4';
 const SHOTS_U7 = '/private/tmp/inspire_v15/shots/u7';
 const SHOTS_R50 = '/private/tmp/inspire_v15/shots/r50';
+for (const d of [SHOTS, SHOTS_U7, SHOTS_R50]) mkdirSync(d, { recursive: true });
 
 async function openRelationships(page, extra = []) {
   await page.getByPlaceholder(BUSINESS).fill('Acme');

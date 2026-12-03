@@ -130,8 +130,10 @@ test('d8b-f: the W3 Advanced catalog picker shows the production-catalog advice 
     try {
       await toScope(dialog, path);
       const scope = stepNamed(dialog, 'data');
-      await scope.getByRole('radio', { name: /Choose catalogs/ }).click(); // docs#11: icon card, not a disclosure
-      await scope.locator('[data-wiz-scope-catalog]').first().waitFor();
+      if (path === 'discover') { // RC11K-K09-02: Match shows only the pick grid (no Choose catalogs card); its selection bar carries the same advice
+        await scope.getByRole('radio', { name: /Choose catalogs/ }).click(); // docs#11: icon card, not a disclosure
+        await scope.locator('[data-wiz-scope-catalog]').first().waitFor();
+      } else await scope.locator('[data-production-advice]').waitFor();
       assert.ok((await scope.innerText()).includes(PRODUCTION_CATALOG_ADVICE), `${path}: the advice shows in the picker`);
     } finally { await ui.close(); }
   }
