@@ -303,7 +303,7 @@ async function sendObjectRequest({ call, who, objects, app = '', person }) {
     if (!granteeOf[role]) return row(o, role, false, NO_APP_ACCOUNT);
     if (!found.labels.length) return row(o, role, false, found.reason || NO_DESTINATION);
     if (!inPending(o, role)) return row(o, role, false, NO_APP_PRINCIPAL, [], { statements: statementsOf(o, role) });
-    return posted.ok ? row(o, role, true, '', found.labels) : row(o, role, false, failureText(posted));
+    return posted.ok ? row(o, role, true, '', found.labels) : row(o, role, false, failureText(posted), [], { statements: statementsOf(o, role) });
   });
   return summary(rows);
 }
