@@ -179,6 +179,7 @@ export default function ResultsPage({
     notebookPath: settingsNotebookPath,
     serverEnvHasPat,
     showcase = '',
+    canManage = true,
   } = settings;
 
   // Track settings — update when they arrive from bootstrap
@@ -246,11 +247,12 @@ export default function ResultsPage({
   // Favorites — browser localStorage, keyed by content fingerprint (works across sessions)
   const [favorites, setFavorites] = useState(loadFavoritesMap);
   const [demoRefusal, setDemoRefusal] = useState('');
+  const refuseInDemo = () => setDemoRefusal(readOnlyReason(true));
   const [waitingBuild, setWaitingBuild] = useState(null);
   const toggleFavorite = useCallback((uc) => {
     const id = favoriteKeyOf(uc);
     if (!id) return;
-    if (showcase) { setDemoRefusal(readOnlyReason(true)); return; }
+    if (showcase) { refuseInDemo(); return; }
     setFavorites((prev) => {
       const next = { ...prev, [id]: !prev[id] };
       if (!next[id]) delete next[id];
@@ -267,7 +269,7 @@ export default function ResultsPage({
   // Archiving or unarchiving moves the card to the other view, so the open key is cleared (a stale key made the next row click close instead of open)
   // A demo session is read-only (RC7-A-01): archive is refused with the demo wording before it changes state or storage.
   const toggleArchive = useCallback((key) => {
-    if (showcase) { setDemoRefusal(readOnlyReason(true)); return; }
+    if (showcase) { refuseInDemo(); return; }
     setArchived((prev) => toggledArchive(prev, key));
     setExpandedUseCase(null);
   }, [showcase]);
@@ -674,7 +676,7 @@ export default function ResultsPage({
   const builtUseCases = useMemo(() => buildUseCaseList(results, usecases), [results, usecases]);
   const [calcFor, setCalcFor] = useState(null);
   const calcBack = useRef(null);
-  const openCalc = (uc) => { if (showcase) { setDemoRefusal(readOnlyReason(true)); return; } calcBack.current = rememberCard(trackingIdOf(uc)); setCalcFor(uc); };
+  const openCalc = (uc) => { if (showcase) { refuseInDemo(); return; } calcBack.current = rememberCard(trackingIdOf(uc)); setCalcFor(uc); };
   const closeCalc = () => { setCalcFor(null); returnToCard(calcBack.current); calcBack.current = null; };
   const [bulkPicked, setBulkPicked] = useState(() => new Set());
   const bulkRun = useValueBulkRun();
@@ -1246,7 +1248,7 @@ export default function ResultsPage({
     setIsProgressive(false);
   };
   const runCalculated = builtUseCases.filter((uc) => !isArchivedUc(uc) && isCalculated(calculated.byId[trackingIdOf(uc)])).length;
-  const runMvpsLive = builtUseCases.filter((uc) => mvpStateOf(uc)?.group === 'ready').length;
+  const runMvpsLive = selectedFigures?.mvps_live ?? builtUseCases.filter((uc) => mvpStateOf(uc)?.group === 'ready').length;
   const feedbackCurrentFor = (uc) => (uc?._v130?.useCaseKey ? feedbackLatest[uc._v130.useCaseKey] : undefined);
   const detailPropsFor = (uc) => {
     const key = uc?._v130?.useCaseKey;
@@ -1275,10 +1277,10 @@ export default function ResultsPage({
       index: idx,
       isFavorite: !!(favKey && favorites[favKey]),
       onToggleFavorite: () => toggleFavorite(uc),
-      onReadOnly: showcase ? () => setDemoRefusal(readOnlyReason(true)) : undefined,
-      onRename: inspireDb && warehouseId && selectedSessionId ? (name) => (showcase ? Promise.reject(new Error(readOnlyReason(true))) : renameUseCase(uc, name)) : undefined,
+      onReadOnly: showcase ? () => refuseInDemo() : undefined,
+      onRename: canManage && inspireDb && warehouseId && selectedSessionId ? (name) => (showcase ? Promise.reject(new Error(readOnlyReason(true))) : renameUseCase(uc, name)) : undefined,
       liveAppStale: liveAppRenameStale(implementLatestById[tid], nameOfUseCase(uc)) && cardAssetLinks(implementLatestById[tid]).some((l) => l.id === 'app'),
-      onUpdateLiveApp: inspireDb && warehouseId && selectedSessionId ? () => (showcase ? setDemoRefusal(readOnlyReason(true)) : updateLiveApp(uc)) : undefined,
+      onUpdateLiveApp: inspireDb && warehouseId && selectedSessionId ? () => (showcase ? refuseInDemo() : updateLiveApp(uc)) : undefined,
       v130: uc._v130,
       feedbackCurrent: feedbackCurrentFor(uc),
       pendingKinds: pendingKindsFor(pendingArtifacts, tid, {
@@ -1998,7 +2000,7 @@ export default function ResultsPage({
                       aria-label="Quality bar"
                       value={filterQualityBar}
                       onChange={(e) => setFilterQualityBar(e.target.value)}
-                      title="Filter by whether the use case meets your quality bar"
+                      title="Filter by whether the use case meets the quality bar"
                       className="px-2 py-1.5 text-caption border border-border rounded-lg bg-bg text-text-primary focus:border-db-red/30 transition-smooth min-w-[10.5rem]"
                     >
                       <option value="all">Quality bar: Any ({qualityBarCounts.found})</option>
@@ -2347,7 +2349,7 @@ export default function ResultsPage({
           values={docValuesOf({ byId: calculated.byId, totals: valueTotals })}
           businessName={runBusiness(selectedSession)} language={docLanguageOf(selectedSession)} folder={generationPath} summary={summaryParagraphs} foundations={foundationsList}
           apiPostJson={apiPostJson} inspireDatabase={inspireDb} warehouseId={warehouseId} sessionId={selectedSessionId} levelNames={strategy.levelNames}
-          onReadOnly={showcase ? () => setDemoRefusal(readOnlyReason(true)) : undefined}
+          onReadOnly={showcase ? () => refuseInDemo() : undefined}
           onSaved={() => { setDocsMadeIds((prev) => new Set([...prev, ...docsUcs.map(trackingIdOf)])); loadArtifacts(generationPath); refreshUsecasesForSession(selectedSessionId); }}
           onClose={() => setDocsUcs(null)} />
       )}

@@ -260,6 +260,7 @@ export default function App() {
           spClientSecret: localStorage.getItem('db_sp_client_secret') || '',
           spTenantId: localStorage.getItem('db_sp_tenant_id') || '',
           serverEnvHasPat: !!(defaults.hasServerPlatformAuth ?? defaults.hasServiceToken),
+          canManage: defaults.canManage !== false,
         };
 
         // 3. Auto-detect warehouse if installer didn't set one

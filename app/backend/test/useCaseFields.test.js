@@ -235,3 +235,10 @@ test('the run cards rank the use cases that meet the bar first, then by Inspire 
   assert.equal((page.match(/\.sort\(compareUseCaseRank\)/g) || []).length, 2);
   assert.doesNotMatch(page, /priorityTierIndex/);
 });
+
+test('RC11K5-K11-02 / K15b-01: the rename pencil needs canManage, and every demo refusal goes through one helper', async () => {
+  const fs = require('node:fs');
+  const page = fs.readFileSync(path.resolve(__dirname, '..', '..', 'frontend', 'src', 'pages', 'ResultsPage.jsx'), 'utf8');
+  assert.match(page, /onRename: canManage && inspireDb/, 'a person without CAN MANAGE gets no rename pencil');
+  assert.equal((page.match(/setDemoRefusal\(readOnlyReason\(true\)\)/g) || []).length, 1, 'one helper sets the demo refusal');
+});

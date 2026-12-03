@@ -39,3 +39,18 @@ test('the scan itself catches a hand-written copy in the old wording (must-inclu
   assert.ok(HAND_WRITTEN.test('`${passed} of ${total} use cases meet your Good bar`'.replace('meet your Good bar', 'meet the quality bar')));
   assert.ok(HAND_WRITTEN.test('11 of 20 use cases found meet your Good bar'));
 });
+
+// RC11K5-K11-01: the Review header and the filter say "the quality bar", never the shorter "your bar" / "the bar" next to it.
+test('no surface writes "meet(s) your bar", "meet(s) the bar" or "meets your quality bar" (the one phrase is "the quality bar")', () => {
+  const bad = /meets? (?:your|the) bar\b|meets your quality bar/i;
+  // The chip ribbon and the docgen ribbon keep "Meets your quality bar": pinned by the PDF/PPTX and chip UI tests (docgen is not edited here).
+  const hits = sources(SRC).filter((f) => !/QualityBarChip\.jsx$|docgen/.test(f)).flatMap((file) => readFileSync(file, 'utf8').split('\n')
+    .filter((line) => !/^\s*(\/\/|\*|\{?\/\*)/.test(line) && bad.test(line)).map((line) => `${relative(SRC, file)}: ${line.trim().slice(0, 80)}`));
+  assert.deepEqual(hits, []);
+});
+
+// RC11K5-K11-01: the Review header counts MVPs live from the same server figures as the Overview tab, not a second client count.
+test('the Review header MVPs live count reads the run figures the Overview reads', () => {
+  const page = readFileSync(join(SRC, 'pages', 'ResultsPage.jsx'), 'utf8');
+  assert.match(page, /const runMvpsLive = selectedFigures\?\.mvps_live \?\?/);
+});

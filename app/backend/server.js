@@ -1633,6 +1633,7 @@ app.get('/api/defaults', appRequiresToken, async (req, res) => {
     databricksHost: fullHost || '',
     warehouseId: DEFAULT_WAREHOUSE_ID,
     inspireDatabase: DEFAULT_INSPIRE_DB,
+    canManage: manager,
     ...(manager ? { installerDataCatalogs: INSTALLER_DATA_CATALOGS } : {}),
     notebookPath: DEFAULT_NOTEBOOK_PATH,
     isDatabricksApp:
