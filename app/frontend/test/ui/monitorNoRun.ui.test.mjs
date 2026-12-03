@@ -25,6 +25,9 @@ test('Monitor with no run open shows the no-run state and does not read or show 
     await card.waitFor({ timeout: 10000 });
     await card.getByText('No run open', { exact: true }).waitFor({ timeout: 10000 });
     assert.equal(await card.getByText('Completed', { exact: true }).count(), 0, 'the old completed run is not shown');
+    // RC11K3-K18-01: idle, so no spinner and no progress bar.
+    assert.equal(await card.locator('.animate-spin').count(), 0, 'no spinner on the no-run card');
+    assert.equal(await card.locator('[role="progressbar"]').count(), 0, 'no progress bar on the no-run card');
     assert.equal(await ui.page.getByText('E2E Walk', { exact: false }).count(), 0, 'the old run name is not shown');
     assert.deepEqual(calls.session.filter((q) => !q.session_id), [], 'no session read without a session id');
     assert.deepEqual(ui.pageErrors, []);

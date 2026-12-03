@@ -53289,7 +53289,8 @@ Only include entries for subdomains that need renaming. Start your response with
         # L2 domain diversity
         _doms = {str(uc.get("Business Domain") or "").strip() for uc in uc_list if uc.get("Business Domain")}
         _check("L2_domain_diversity", len(_doms) >= 2 or n <= 3, "INFO",
-               f"{inspire_plural(len(_doms), 'distinct domain')}", "Expand schema coverage to unlock more domains.")
+               (f"All {inspire_plural(n, 'use case')} are in one domain ({next(iter(_doms))}): the data you selected covers one business area" if len(_doms) == 1
+                else f"{inspire_plural(len(_doms), 'distinct domain')}"), "Add tables from other business areas to get more domains.")
         # L3 subdomain diversity
         _subs = {str(uc.get("Subdomain") or "").strip() for uc in uc_list if uc.get("Subdomain")}
         _domain_subs = defaultdict(set)
