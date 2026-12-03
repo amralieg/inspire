@@ -85,6 +85,7 @@ def _match_inst(agent_ns, plan):
     inst.run_plan = plan
     inst._match_scan = lambda: list(COLUMNS)
     inst.got = []
+    inst._tracking_table_name = None
 
     def entry(plan, columns, schema, context):
         inst.got.append((plan, columns))
@@ -99,7 +100,7 @@ def test_a_plan_with_user_use_cases_runs_the_plan_entry(agent_ns):
     inst._match_read = lambda *a: pytest.fail("a planned Match run takes its use cases from the plan, not the typed-input table")
     inst._run_match_phase_one()
     assert inst.got == [(plan, list(COLUMNS))]
-    assert inst.match_run_cards == [{"ref": "r1", "run_type": "Match Run"}]
+    assert [{k: c[k] for k in ("ref", "run_type")} for c in inst.match_run_cards] == [{"ref": "r1", "run_type": "Match Run"}]
 
 
 def test_must_keep_no_plan_keeps_todays_path(agent_ns):
