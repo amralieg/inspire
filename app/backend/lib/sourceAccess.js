@@ -154,7 +154,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     for (const { original, chosen } of todo) {
       const copy = I.sampleCopyTarget(resultTable, chosen);
       await executeSql(req.dbHost, person, warehouseId, `CREATE TABLE IF NOT EXISTS ${I.quoteTable(copy)} AS SELECT * FROM ${I.quoteTable(chosen)}`);
-      if (who.id) await executeSql(req.dbHost, person, warehouseId, `GRANT SELECT ON TABLE ${I.quoteTable(copy)} TO \`${who.id}\``);
+      if (who.id) await executeSql(req.dbHost, person, warehouseId, `GRANT SELECT ON TABLE ${I.quoteTable(copy)} TO \`${who.id}\``); // PERMISSION_DIALOG: SQL run for the person, never shown
       tables[original] = copy;
     }
     return { ...spec, data: { ...(spec.data || {}), tables } };
