@@ -343,3 +343,34 @@ test('RC11KF-K08-05: Review lists the use-case label and the row filters with Ed
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });
+
+test('RC11KF-K08-03: one domain shows no minimum claim while Next is on (copy and Next agree)', async () => {
+  const { ui, dialog } = await openWizard('discover', null, (_req, res) => res.json({ domains: [DOMAINS.domains[0]] }));
+  try {
+    await walk(dialog, { until: 'domains' });
+    const step = dialog.locator('[data-wiz-step="domains"]');
+    await step.locator('[data-domain]').first().waitFor({ timeout: 15000 });
+    await until(async () => !(await primary(dialog).isDisabled()), 'Next is on with one domain', 20000);
+    assert.equal(await step.getByText(/At least \d+ domains|Between \d+ and \d+/).count(), 0, 'no minimum is claimed');
+    assert.deepEqual(errors(ui), []);
+  } finally { await ui.close(); }
+});
+
+test('RC11KF-K02-01: Review shows Classify and links as counts, cards of one height, and Runs to start in view at 1440x900 and 1280x800', async () => {
+  for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }]) {
+    const { ui, dialog } = await openWizard('discover', size);
+    try {
+      await walk(dialog);
+      const review = dialog.locator('[data-wiz-step="review"]');
+      await review.waitFor();
+      const card = review.locator('div').filter({ has: ui.page.getByRole('button', { name: 'Edit Classify and links' }) }).last();
+      assert.match(await card.innerText(), /2 tables, 0 links/, 'counts in business words');
+      const hs = await review.getByRole('button', { name: /^Edit / }).evaluateAll((bs) => bs.map((b) => b.parentElement.getBoundingClientRect()).map((r) => [Math.round(r.top), Math.round(r.height)]));
+      for (const [top, h] of hs) assert.equal(h, hs.find(([t]) => t === top)[1], 'cards in one row have one height');
+      const runs = await review.locator('h4', { hasText: 'Runs to start' }).boundingBox();
+      const last = await review.locator('[data-run-row]').last().boundingBox();
+      assert.ok(runs.y + runs.height <= size.height && last.y + last.height <= size.height, `${size.width}: Runs to start is in view (bottom ${last.y + last.height})`);
+      assert.deepEqual(errors(ui), []);
+    } finally { await ui.close(); }
+  }
+});
