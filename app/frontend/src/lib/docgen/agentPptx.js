@@ -203,9 +203,21 @@ function summary(d, m) {
   d.header(s, T('pdf_exec_summary'));
   d.rect(s, 0.6, CT, 8.35, CB - CT, C.sand, { radius: 0.14 });
   d.rect(s, 0.6, CT, 0.1, CB - CT, C.teal);
-  const first = [...m.executive.slice(0, 2), purposeParas(m).map((p, i) => storyPick(m.story, `purpose|${i}`, p))[0]].filter(Boolean).map((p) => W_(p, 22)); // the PDF's exec page: the short summary, then what the catalog is for
+  const first = m.executive.slice(0, 2).filter(Boolean).map((p) => W_(p, 22)); // the PDF's exec page: the short summary; the purpose has its own slide after it
   d.text(s, 0.95, CT + 0.2, 7.75, CB - CT - 0.4, first, { size: 22, spacing: 10 });
   d.grid([9.2, CT, 3.53, CB - CT], m.headline.length, 1, 0.15, (i, x, y, w, h) => d.tile(s, x, y, w, h, m.headline[i][0], m.headline[i][1], { valueSize: 32 }));
+}
+
+// REQ-667: the purpose is its own section after the summary, as in the PDF (English always; another language when the translation came back).
+function purpose(d, m) {
+  const T = m.T;
+  const paras = purposeParas(m).map((p, i) => storyPick(m.story, `purpose|${i}`, p));
+  if (m.language !== 'English' && !purposeParas(m).some((_, i) => m.story?.[`story|purpose|${i}`])) return;
+  const s = d.new('purpose', T('doc_purpose_title'));
+  d.header(s, T('doc_purpose_title'));
+  d.rect(s, 0.6, CT, 12.13, CB - CT, C.sand, { radius: 0.14 });
+  d.rect(s, 0.6, CT, 0.1, CB - CT, C.teal);
+  d.text(s, 0.95, CT + 0.2, 11.5, CB - CT - 0.4, paras.slice(0, 2).map((p, i) => W_(p, i ? 20 : 30)), { size: 20, spacing: 10 });
 }
 
 function guide(d, m) {
@@ -513,7 +525,7 @@ function buildDeck(m) {
   const inDeck = (v) => m.total <= DECK_ALL || chosen.has(v.uc) || String(v.uc?.elite_status ?? '').toUpperCase() === 'DOMAIN_COVERAGE_PICK'
     || String(v.uc?.best_of_best ?? '').trim().toUpperCase() === 'Y';
   const deckCount = m.ranked.filter(inDeck).length;
-  cover(d, m); contents(d, m); summary(d, m); guide(d, m); portfolio(d, m); topIndex(d, m, deckCount);
+  cover(d, m); contents(d, m); summary(d, m); purpose(d, m); guide(d, m); portfolio(d, m); topIndex(d, m, deckCount);
   for (const dom of m.domains) {
     domainSlide(d, m, dom);
     for (const v of dom.useCases.filter(inDeck)) {

@@ -35,7 +35,7 @@ test('GI-6a: PDF, PPTX and infographic take score, value and saved colours from 
   const sites = [...fs.readdirSync(styles).map((f) => path.join(styles, f)), path.join(src, 'lib/docgen/designs/pptxDesign.js'), path.join(src, 'lib/docgen/designs/scoreInfographic.js')];
   for (const f of sites) {
     const s = fs.readFileSync(f, 'utf8');
-    for (const m of ['score', 'value', 'saved']) assert.ok(new RegExp(`METRIC_HEX\\.${m}`).test(s), `${path.relative(src, f)} uses METRIC_HEX.${m}`);
+    for (const m of ['score', 'value', 'saved']) assert.ok(new RegExp(`METRIC_HEX\\.${m}|metricInk\\('${m}'`).test(s), `${path.relative(src, f)} uses METRIC_HEX.${m} or metricInk('${m}') (REQ-631)`);
   }
 });
 
