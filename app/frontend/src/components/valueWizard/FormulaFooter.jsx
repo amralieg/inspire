@@ -9,14 +9,14 @@ export default function FormulaFooter({ plan, answers, yearly, status }) {
   for (const t of terms) { if (seen.current[t.id] !== undefined && seen.current[t.id] !== t.value) last.current = t.id; seen.current[t.id] = t.value; }
   const end = text.slice(text.lastIndexOf('= ') + 2);
   return (
-    <p data-value-formula-footer="" title={text} className="min-w-0 basis-full truncate text-sm tabular-nums text-text-primary">
-      {terms.map((t, i) => (
+    <p data-value-formula-footer="" title={text} className="flex min-w-0 basis-full text-sm tabular-nums text-text-primary">
+      <span className="min-w-0 truncate">{terms.map((t, i) => (
         <span key={t.id}>
           {i > 0 && <span aria-hidden="true">{i === terms.length - 1 ? ' × ' : ' + '}</span>}
           <span data-formula-term={t.id} data-term-source={t.source} className={`rounded px-0.5 transition-colors duration-300 ${last.current === t.id ? 'bg-warning-bg' : ''}`}>{t.text || t.label}</span>
         </span>
-      ))}
-      <span> = <b data-formula-total="">{end}</b></span>
+      ))}</span>
+      <span className="shrink-0 whitespace-pre"> = <b data-formula-total="">{end}</b></span>
     </p>
   );
 }
