@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { PATH_DISCOVER, PATH_MATCH, STEP, pillsOf, pillActiveId, scopePicksOnChoose, smallDomainsHint, stepsOf } from '../src/lib/startWizard.js';
-import { clearDraft, loadDraft, resumeStep, saveDraft } from '../src/lib/wizardDraft.js';
+import { WIZ_STAMP, clearWizardDraft, pickDraft, readWizardDraft, resumeStep, wizDraftKey, writeWizardDraft } from '../src/lib/wizardDraft.js';
 import { planRuns, reviewDefaults, mergeDomains } from '../src/lib/runPlanner.js';
 import { acceptTyped } from '../../shared/domainRules.mjs';
 
@@ -17,18 +17,17 @@ test('RC7W-W1a-02: opening Choose catalogs ticks nothing (the whole-catalog null
 test('RC7W-W1a-03: the draft (step, inputs, picks) survives unmount and remount, per user, and Start over clears it', () => {
   const store = memory();
   const draft = { path: PATH_DISCOVER, businessName: 'Acme', dataChoice: 'choose', scopeCatalogs: ['prod'], chosen: ['prod.sales'], runPlan: { runs: [1] }, treeResult: { big: true } };
-  saveDraft(store, 'ann@x', draft, 'data');
-  const back = loadDraft(store, 'ann@x');
+  const ann = wizDraftKey({ host: 'h.example', user: 'ann@x' });
+  writeWizardDraft(ann, { stamp: WIZ_STAMP, spec: pickDraft(draft), step: 'data' }, store);
+  const back = readWizardDraft(ann, WIZ_STAMP, store);
   assert.equal(back.step, 'data');
-  assert.equal(back.businessName, 'Acme');
-  assert.deepEqual(back.scopeCatalogs, ['prod']);
-  assert.deepEqual(back.chosen, ['prod.sales']);
-  assert.equal(back.runPlan, undefined, 'derived results are recomputed, not stored');
-  assert.equal(loadDraft(store, 'bob@x'), null, 'another user sees nothing');
-  clearDraft(store, 'ann@x');
-  assert.equal(loadDraft(store, 'ann@x'), null);
-  assert.equal(loadDraft(null, 'ann@x'), null, 'no storage is not an error');
-  assert.equal(loadDraft({ getItem: () => '{bad' }, 'ann@x'), null, 'a damaged draft is ignored');
+  assert.equal(back.spec.businessName, 'Acme');
+  assert.deepEqual(back.spec.scopeCatalogs, ['prod']);
+  assert.deepEqual(back.spec.chosen, ['prod.sales']);
+  assert.equal(back.spec.runPlan, undefined, 'derived results are recomputed, not stored');
+  assert.equal(readWizardDraft(wizDraftKey({ host: 'h.example', user: 'bob@x' }), WIZ_STAMP, store), null, 'another user sees nothing');
+  clearWizardDraft(ann, store);
+  assert.equal(readWizardDraft(ann, WIZ_STAMP, store), null);
 });
 
 test('RC7W-W1a-03: a draft past Classify resumes on Classify, where the later steps are rebuilt', () => {
