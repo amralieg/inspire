@@ -6,7 +6,8 @@ const BASE = '/api/inspire/runplans';
 const where = (ctx = {}) => ({ inspire_database: ctx.inspireDatabase || '', warehouse_id: ctx.warehouseId || '' });
 const auth = (ctx = {}) => ({ token: ctx.token, databricksHost: ctx.databricksHost });
 
-const fetchRuns = (sessionId, ctx = {}) => makeApiFetch(auth(ctx))(`${BASE}?${new URLSearchParams({ ...where(ctx), ...(sessionId ? { session_id: String(sessionId) } : {}) })}`);
+// RC7W-W2-08: advance=1 asks the backend to tick as the person first: a run the App's timer could not launch (it has no sign-in to check reads with) starts here.
+const fetchRuns = (sessionId, ctx = {}) => makeApiFetch(auth(ctx))(`${BASE}?${new URLSearchParams({ ...where(ctx), advance: '1', ...(sessionId ? { session_id: String(sessionId) } : {}) })}`);
 
 export async function listRuns(sessionId, ctx = {}) {
   return (await fetchRuns(sessionId, ctx))?.runs || [];

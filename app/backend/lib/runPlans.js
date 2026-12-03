@@ -189,7 +189,17 @@ function createRunPlans(deps) {
         batch = mine.filter((r) => r.status === 'queued');
       }
     }
+    for (const session of sessions) await finalize(ctx, all.filter((r) => r.session_id === session));
     return all;
+  }
+  // RC7W-W2-07: no run is waiting or running any more, so the session is over: failed when any run failed, else done (the notebook never says so for a run it did not finish).
+  const finalized = new Set();
+  async function finalize(ctx, mine) {
+    const id = mine[0].session_id;
+    if (finalized.has(id) || mine.some((r) => ['queued', 'running', 'deferred'].includes(r.status))) return;
+    const status = mine.some((r) => r.status === 'failed') ? 'failed' : 'done';
+    await sql(ctx, null, `UPDATE ${tableOf(ctx.inspireDatabase, '__inspire_session')} SET processing_status = :status, completed_on = COALESCE(completed_on, current_timestamp()) WHERE session_id = CAST(:session_id AS BIGINT) AND LOWER(processing_status) NOT IN ('done', 'failed', 'ready')`, [str('status', status), str('session_id', id)])
+      .then(() => finalized.add(id), (err) => console.warn(`run plan ${id}: the session status was not set (${String(err && err.message).slice(0, 200)})`));
   }
   const tick = (ctx) => serial(async () => { remember(ctx); await advance(ctx); });
   // The timer's pass: the App's defaults plus every database and warehouse a launch or request named. One failing database never stops the others.
@@ -370,7 +380,8 @@ function registerRunPlanRoutes(app, deps, { requireToken, appReqFor, person, def
   const handle = (work) => async (req, res) => {
     try { res.json(await work(req)); } catch (err) { sendFailure(res, err); }
   };
-  app.get('/api/inspire/runplans', requireToken, handle(async (req) => plans.listAll(await ctxOf(req, { sessionId: text(req.query && req.query.session_id) }))));
+  // advance=1 (the pages' own poll) ticks as the person first: a run the timer could not launch (it has no sign-in to check reads with) starts here.
+  app.get('/api/inspire/runplans', requireToken, handle(async (req) => { const ctx = await ctxOf(req, { sessionId: text(req.query && req.query.session_id) }); if (req.query && req.query.advance === '1') await plans.tick(ctx); return plans.listAll(ctx); }));
   app.post('/api/inspire/runplans/launch', requireToken, handle(async (req) => {
     const b = req.body || {};
     return plans.launch(await ctxOf(req, { runs: b.runs, params: b.params && typeof b.params === 'object' ? { ...b.params, '02_inspire_database': text(b.inspire_database) } : { '02_inspire_database': text(b.inspire_database) },

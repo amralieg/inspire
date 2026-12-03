@@ -73,3 +73,38 @@ test('RC7W-W1a-09: a refused Discover start keeps the wizard on Review with the 
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });
+
+test('RC7W-W2-08: a launch where one run started and one failed reaches the Monitor with the failed run and its reason (must-fail on the base)', async () => {
+  const sent = [];
+  const mount = (app) => {
+    app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'main', schemas: 1, tables: 2 }] }));
+    app.post('/api/inspire/scope/classify', (_req, res) => res.json(CLASSIFY));
+    app.post('/api/relationships', (_req, res) => res.json({ suggestions: [] }));
+    app.post('/api/inspire/domains/propose', (_req, res) => res.json({ domains: [{ name: 'Order', tables: IN_TABLES.slice(0, 1), subdomains: [] }, { name: 'Billing', tables: IN_TABLES.slice(1), subdomains: [] }] }));
+    app.post('/api/inspire/runplans/launch', (req, res) => {
+      sent.push(req.body);
+      res.json({ session_id: '9101', runs: (req.body.runs || []).map((r, i) => (i === 0
+        ? { plan_id: r.plan.plan_id, status: 'running', job_run_id: '77' }
+        : { plan_id: r.plan.plan_id, status: 'failed', job_run_id: null, domain: r.plan.domain, reason: REASON })) });
+    });
+  };
+  const ui = await openUi('choose', EMPTY, '', { mount });
+  const { page } = ui;
+  try {
+    await page.locator('[data-start-new]').first().click();
+    const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
+    await dialog.locator('[data-wiz-path="discover"]').click();
+    await dialog.getByPlaceholder(BUSINESS).fill('Example Co');
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-kind="find"]').click();
+    await toRuns(dialog, ['tree', 'links', 'filters', 'domains', 'runs']);
+    await dialog.locator('[data-wiz-step="review"]').waitFor();
+    await dialog.locator('[data-wiz-start]').click();
+    await until(() => sent.length === 1, 'one run-plan launch', 20000);
+    await until(async () => /9101:77/.test(await page.locator('output[aria-label="Launched"]').innerText()), 'the launch reaches the Monitor', 15000);
+    assert.ok((sent[0].runs || []).length >= 2, 'the plan has at least two runs');
+    const notes = await page.locator('output[aria-label="Launch notes"]').innerText();
+    assert.match(notes, /did not start: You cannot read 1 table of this scope/, 'the failed run and its reason go to the Monitor');
+    assert.deepEqual(errors(ui), []);
+  } finally { await ui.close(); }
+});

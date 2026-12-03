@@ -361,3 +361,17 @@ test('RC11K5-K01-05: the runs list names each run\'s business (the session name 
   assert.equal(got.status, 200, got.text);
   assert.deepEqual(got.data.runs.map((r) => r.business_name).sort(), ['Acme Fleet', 'Beta Retail']);
 });
+
+test('RC7W-W2-08: a run launched with no sign-in of the person (the App timer) stays queued, not failed, and the person\'s next poll launches it', async () => {
+  S.reset({ managers: [PERSON], notebookPresent: true, notebookObjects: ['/Shared/inspire-test-app/dbx_inspire_ai_agent'] });
+  const db = store();
+  S.state.sqlHook = db.hook;
+  const body = LAUNCH_BODY();
+  body.runs = body.runs.slice(0, 1);
+  const first = await S.request('POST', '/api/inspire/runplans/launch', { person: PERSON, userToken: false, body });
+  assert.equal(first.status, 200, first.text);
+  assert.deepEqual(statusOf(db), { 'p-1': 'queued' }, 'no sign-in: the run waits, it is not failed with the sign-in reason');
+  const listed = await S.request('GET', `/api/inspire/runplans?inspire_database=${S.APP_DB}&warehouse_id=${S.APP_WAREHOUSE}&advance=1`, { person: PERSON });
+  assert.equal(listed.status, 200, listed.text);
+  assert.deepEqual(statusOf(db), { 'p-1': 'running' }, 'the person\'s own poll launches it');
+});
