@@ -784,10 +784,12 @@ class GrantPlanTest(unittest.TestCase):
         _, _, _, said = self.grant([], listed=("main",))
         line = next(l for l in said.splitlines() if "New Apps can read Build results in `main`" in l)
         self.assertTrue(line.endswith("✅"), line)
-        for setting in ("off", "account users"):
-            with self.assertRaises(RuntimeError) as raised:
-                self.grant([], listed=("main",), fresh={"account users": ()}, setting=setting)
-            self.assertIn("GRANT USE CATALOG ON CATALOG `main` TO `account users`", str(raised.exception))
+        # UPG-04, Amr: "Accept 'off', just warn": the legacy "off" no longer stops the install, it warns and continues.
+        _, _, _, warned = self.grant([], listed=("main",), fresh={"account users": ()}, setting="off")
+        self.assertIn("skipped", warned)
+        with self.assertRaises(RuntimeError) as raised:
+            self.grant([], listed=("main",), fresh={"account users": ()}, setting="account users")
+        self.assertIn("GRANT USE CATALOG ON CATALOG `main` TO `account users`", str(raised.exception))
 
     def test_one_behaviour_for_every_install_schema_mode_stops_too_and_never_says_so(self):
         """REQ-456/REQ-458 override REQ-113's no-stop contract for the catalog and schema traverse grants."""
@@ -1782,10 +1784,11 @@ class RuntimeContextTest(unittest.TestCase):
                           "/Workspace/Shared/inspire-ai/assets/v1.3.0", "inspire-ai", ["admins"]))
         self.assertNotIn("/Users/", ctx["BUNDLE_ROOT"])
 
-    def test_new_apps_catalog_access_is_not_a_setting_any_more(self):
+    def test_new_apps_catalog_access_is_only_carried_when_the_env_has_it(self):
+        # UPG-04, Amr: "Accept 'off', just warn" reverses REQ-458's "not a setting any more" for the legacy "off" value.
         base = {"manifest": {"version": "v1.3.0"}, "files": {"inspire-app.zip": "/z", "inspire-assets.tar": "/t"}, "settings": {}}
         self.assertNotIn("NEW_APPS_CATALOG_ACCESS", self.context(base)[0])
-        self.assertNotIn("NEW_APPS_CATALOG_ACCESS", self.context(dict(base, new_apps_catalog_access="off"))[0])
+        self.assertEqual(self.context(dict(base, new_apps_catalog_access="off"))[0]["NEW_APPS_CATALOG_ACCESS"], "off")
 
     def test_the_bundle_step_unpacks_the_app_into_the_shared_app_folder(self):
         unpacked = []

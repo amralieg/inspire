@@ -2608,12 +2608,16 @@ async function launcherReadRefusal(req, scope, { emptyScopeRefuses = false, laun
   if (!probe.entries.length) return emptyScopeRefuses ? unchecked : null;
   const probed = probe.tables.length ? await probeScopeTables(req, person, warehouseId, probe.tables) : { lost: [], notChecked: false };
   const refusal = await scopeRefusal(req, { lost: probed.lost, notChecked: probe.notChecked || probed.notChecked }, launch);
-  return refusal || (launch && probe.tables.length ? appScopeRefusal(req, warehouseId, probe.tables) : null);
+  return refusal;
 }
 
 // RC11-ACC-01: Discover reads as the App, so a launch also reads every table of the scope with the App's own token (the same probe as the person's).
 // A table the App cannot read is a refusal for Inspire with its grants; no App token, or a probe that is not a plain denial, fails closed.
-async function appScopeRefusal(req, warehouseId, tables) {
+// It runs after discoverAppAccess, which already names the App's own grants (SEC-01 AT3); this is the backstop for what that check did not catch.
+async function appScopeRefusal(req, scope) {
+  const warehouseId = (await requestedInspireDb(req)).warehouseId;
+  const { tables } = await scopeToProbe(req, scope, warehouseId);
+  if (!tables.length) return null;
   const token = await appOwnToken().catch(() => '');
   const probed = token ? await probeScopeTables(req, token, warehouseId, tables) : { lost: [], notChecked: true };
   if (probed.notChecked) return { ...UNCHECKED_SCOPE, request: 'inspire', message: 'Inspire could not check that it can read every table you picked, so the run did not start. Try again in a moment.' };
@@ -2838,6 +2842,16 @@ async function checkLaunchReads(launchReq, params) {
       if (writes) return { reads: { ...reads, refusal: writes }, access: { permissions: [], warnings: [] }, model: [] };
     }
     const access = reads.refusal ? { permissions: [], warnings: [] } : await discoverAppAccess(req, reads.scope || params['01_uc_metadata']);
+    const appLost = reads.refusal ? null : await appScopeRefusal(req, reads.scope || params['01_uc_metadata']).catch((err) => {
+      console.warn(`app read check: ${err.message || err}`);
+      return { ...UNCHECKED_SCOPE, request: 'inspire', message: LAUNCH_UNCHECKED_MESSAGE };
+    });
+    if (appLost) { // the grants discoverAppAccess named join the probe's, once each (SEC-01 AT3 reads them there)
+      const key = (p) => (p.statements || []).join('\n');
+      const own = new Set((appLost.permissions || []).map(key));
+      appLost.permissions = [...(appLost.permissions || []), ...access.permissions.filter((p) => !own.has(key(p)))];
+      return { reads: { ...reads, refusal: appLost }, access: { permissions: [], warnings: [] }, model: [] };
+    }
     // SEC-06 (c23): Discover reads as the App, which a person's row filter or column mask does not bind. Such a table stops the launch.
     if (access.policied && access.policied.length) {
       const refusal = await policiedRefusal(req, access.policied);
