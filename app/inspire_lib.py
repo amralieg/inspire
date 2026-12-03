@@ -70144,7 +70144,8 @@ class JobLauncher:
                                       if ((outputs or {}).get("app_options") or {}).get("alerts") else "",
                                       layout_id=implement_app_layout(context["use_case"], (outputs or {}).get("app_vibes"))[0],
                                       value_basis=value_basis)
-        return dict(built, scope_sources=scope_sources)
+        names = [m["llm_endpoint_name"] for m in TECHNICAL_CONTEXT.get("models", []) if m.get("llm_endpoint_name") and _model_is_selectable(m)][:3]
+        return dict(built, scope_sources=scope_sources, **({"agent": {"models": names}} if names else {}))
 
     def _implement_app_alert_access(self, folder: str, client_id: str) -> list:
         try:
