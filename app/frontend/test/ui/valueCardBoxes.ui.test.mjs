@@ -75,8 +75,8 @@ test('1: a calculated card shows two boxes of the same size, the score box solid
     const score = card.locator('[data-score-box]');
     const a = await score.boundingBox();
     const b = await value.boundingBox();
-    assert.ok(Math.abs(a.width - b.width) <= 1 && Math.abs(a.height - b.height) <= 1, `same size: ${a.width}x${a.height} vs ${b.width}x${b.height}`);
-    assert.ok(Math.abs(a.y - b.y) <= 1 && b.x > a.x, 'side by side');
+    assert.ok(Math.abs(a.width - b.width) <= 1 && b.height - a.height >= -1 && b.height - a.height <= 25, `same width, value box at most the 24px Edit strip taller (RC11K3-K05-02): ${a.width}x${a.height} vs ${b.width}x${b.height}`);
+    assert.ok(b.y < a.y + a.height && b.y + b.height > a.y && b.x > a.x, 'side by side (same row, the taller value box need not share the top edge)');
     // REQ-516 (A7, Amr 14:45Z): in the Review row the score box is uncoloured and the value box carries the solid red token.
     const probe = await page.evaluate(() => {
       const el = document.createElement('div');
