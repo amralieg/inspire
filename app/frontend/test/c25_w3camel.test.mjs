@@ -19,3 +19,9 @@ test('the use case subtitle and the value facts line show camelCase columns as p
   assert.doesNotMatch(line, /dateTime/);
   assert.match(line, /dated by date time$/);
 });
+
+// RC11K5-K05-01: a camelCase id that ends in capitals ("franchiseID") is plain words too.
+test('a camelCase column ending in capitals shows as plain words', () => {
+  const t = sidePanelTextOf({ Statement: 'Rank each franchiseID by dateTime.' });
+  assert.equal(t.statement, 'Rank each franchise id by date time.');
+});

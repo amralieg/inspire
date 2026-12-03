@@ -63,3 +63,14 @@ def test_no_prompt_asks_the_model_to_write_an_estimate_tag(agent_ns):
     templates = agent_ns["PROMPT_TEMPLATES"]
     asking = [key for key, text in templates.items() if "[ESTIMATE" in str(text).upper()]
     assert asking == [], asking
+
+
+# RC11K5-K05-01, RC11K-K05-01, RC11J-W3-01: a column the run read is never printed as its raw id, in any spelling the model used.
+def test_stored_prose_names_the_runs_own_columns_in_business_words(agent_ns):
+    obj = make_inspire(agent_ns)
+    obj.discovery_evidence = {"profiles": {"main.s.sales_transactions": {"columns": {"totalPrice": {}, "franchiseID": {}, "unit_price": {}, "dateTime": {}, "status": {}}}}}
+    ucs = [{"No": "U1", "Statement": "Raise totalprice per franchiseid; compare unitprice, UnitPrice and total totalPrice by dateTime.",
+            "Solution": "Sum TOTALPRICE where status is open."}]
+    obj._plain_use_case_text(ucs)
+    assert ucs[0]["Statement"] == "Raise total price per franchise id; compare unit price, unit price and total price by date time."
+    assert ucs[0]["Solution"] == "Sum total price where status is open."
