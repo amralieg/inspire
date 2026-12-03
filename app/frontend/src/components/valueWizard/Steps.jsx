@@ -74,13 +74,12 @@ export function StepKind({ plan, driver, kindAt, kindOf, answers, yearly, onInpu
       <div className="min-w-0 space-y-1.5 lg:col-start-2 lg:row-start-2">
       <div className="flex flex-wrap items-center gap-3">
         <span aria-hidden="true" className="text-xl">{DRIVER_ICONS[driver.id] || ''}</span>
-        <div className="flex min-w-0 flex-1 items-baseline gap-x-3"><h2 data-kind-title="" title={driver.label} className="min-w-0 break-words text-2xl font-bold text-text-primary">{driver.label}</h2><p data-kind-count="" className="shrink-0 whitespace-nowrap text-sm text-text-secondary">{`Kind ${kindAt} of ${kindOf}`}</p></div>
+        <div className="flex min-w-0 flex-1 basis-[55%] items-baseline gap-x-3"><h2 data-kind-title="" title={driver.label} className="min-w-0 break-words text-2xl font-bold text-text-primary">{driver.label}</h2><p data-kind-count="" className="shrink-0 whitespace-nowrap text-sm text-text-secondary">{`Kind ${kindAt} of ${kindOf}`}</p></div>
         <div className="rounded-lg border border-border px-3 py-0.5 text-end"><p data-kind-amount="" className="text-lg font-extrabold tabular-nums text-text-primary">{part ? moneyText(unit, part.amount) : stale ? 'Not set' : '...'}{part && <span className="text-sm font-normal text-text-secondary"> per year</span>}</p></div>
         <div className="flex items-baseline gap-2 rounded-lg border border-border bg-bg-subtle px-3 py-0.5 text-end"><p className="text-sm uppercase tracking-wide text-text-secondary">Running total</p><p data-run-total="" className="text-lg font-extrabold tabular-nums text-text-primary">{stale ? 'Not set' : totalText(yearly) || '...'}{!stale && yearly?.total && <span className="text-sm font-normal text-text-secondary"> per year</span>}</p></div>
       </div>
       {status === 'error' && <PlainMessage text={error} role="alert" dir="auto" className="rounded-md border border-error/30 bg-error-bg px-3 py-1.5 text-sm text-error-fg" />}
       <div className="min-w-0 space-y-1.5">
-        <FormulaLine driver={driver} answers={answers} yearly={yearly} status={status} />
         <ValueCharts plan={plan} answers={answers} yearly={stale ? null : yearly} range={plan?.review?.anchor} wide={2} />
       </div>
       </div>
@@ -91,6 +90,7 @@ export function StepKind({ plan, driver, kindAt, kindOf, answers, yearly, onInpu
             onChange={(v) => onInput(driver.id, a.id, v)} />
         ))}
       </div>
+        <FormulaLine driver={driver} answers={answers} yearly={yearly} status={status} />
       </div>
     </div>
   );
