@@ -56,7 +56,7 @@
 .g-info{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;box-sizing:border-box;margin:8px 16px 0;padding:5px 12px;border-radius:999px;border:1px solid var(--brand-bd);background:var(--brand-wash);color:var(--brand-ink);font-size:12px;line-height:1.35;align-self:flex-start}
 .g-info>svg{flex:none}
 .g-info>span+span::before{content:'\00b7';margin-inline-end:10px}
-[data-genie-full] .g-info{align-self:center;width:max-content;max-width:min(780px,calc(100% - 32px));border-radius:14px}
+[data-genie-full] .g-info{align-self:center;width:calc(100% - 32px);max-width:748px;border-radius:14px}
 /* REQ-535: a ranked answer read as steps. */
 .gd{display:grid;gap:10px;margin-bottom:8px;padding:10px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
 .gd-step h4{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-size:13px;font-weight:700}

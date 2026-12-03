@@ -8,7 +8,7 @@ import { guideOf } from './guide.js';
 import WaitingForAccess from './WaitingForAccess.jsx';
 import { reducedMotion } from './theme.js';
 import { integer } from './format.js';
-import { ANSWER_ROWS, answerColumns, progressLabel } from './genieAnswerView.js';
+import { ANSWER_ROWS, agentAnswer, answerColumns, progressLabel } from './genieAnswerView.js';
 import DataTable from './DataTable.jsx';
 import Markdown from './Markdown.jsx';
 import Blocks from './AgentBlocks.jsx';
@@ -56,11 +56,6 @@ function elementView(body) {
   const element = { kind: body.kind, title: body.title, context: body.context };
   const text = JSON.stringify(element);
   return text.length <= ELEMENT_CHARS ? element : { kind: body.kind, title: body.title, context: text.slice(0, ELEMENT_CHARS) };
-}
-
-function agentAnswer(turn) {
-  const g = turn.genie || {};
-  return { text: turn.answer || '', sql: g.sql || '', columns: g.columns || [], rows: g.rows || [], truncated: !!g.truncated, blocks: turn.blocks || [] };
 }
 
 export function useGenie(app, current, onOpen, view = null) {
