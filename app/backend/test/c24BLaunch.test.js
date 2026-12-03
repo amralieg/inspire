@@ -33,3 +33,14 @@ test('B-05: the run read carries started_by, the person the launch record names 
   assert.equal(read.status, 200, read.text);
   assert.equal(read.data.started_by, 'launcher@example.com');
 });
+
+test('T-DIS-11: a launch record holding the raw proxy user id never shows as "Started by <uuid>"', async () => {
+  const uuid = '24987b09-1027-4afe-8aef-1f6c66d07383';
+  S.reset({ notebookPresent: true, runStates: { 903: 'RUNNING' } });
+  S.state.nextRunId = 903;
+  const launched = await S.request('POST', '/api/run', { person: uuid, body: runParams('9003') });
+  assert.equal(launched.status, 200, launched.text);
+  const read = await S.request('GET', '/api/run/903', { person: uuid });
+  assert.equal(read.status, 200, read.text);
+  assert.doesNotMatch(String(read.data.started_by || ''), /[0-9a-f]{8}-[0-9a-f]{4}-/);
+});
