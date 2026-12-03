@@ -25,7 +25,7 @@ import TabStrip, { tabPanel } from '../components/TabStrip';
 import AppSample, { paletteVars, pv } from '../components/AppSample';
 import { generationFolder, sharedFolderWarning } from '../lib/workspaceLinks';
 import { catalogRow } from '../lib/useCaseFacets';
-import { beginStartingBuild, endStartingBuild, insideMoveNote, trackBuildSubmit } from '../lib/implementControl';
+import { beginStartingBuild, endStartingBuild, insideMoveNote, startingBuild, subscribeStartingBuild, trackBuildSubmit } from '../lib/implementControl';
 import {
   GENIE_CODE_OFF_TITLE,
   genieCodeOff,
@@ -524,6 +524,8 @@ export default function ImplementWizard({
   const [busy, setBusy] = useState(false);
   // REQ-457: while the build start is answered the dialog is out of the way, so the progress behind it shows; a failed start brings it back with the reason.
   const submitted = useRef(false);
+  // RC7W-W6-01: the build page ends the starting cover once it shows the queued build; the dialog then closes, the answer may still be minutes away.
+  useEffect(() => subscribeStartingBuild(() => { if (submitted.current && !startingBuild()) onClose(); }), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [plan, setPlan] = useState(null);
   const [planError, setPlanError] = useState('');
   const [appUnreadable, setAppUnreadable] = useState(null);

@@ -213,7 +213,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
   // Who may open a user-authorization App right now, read from its sharing so a viewer shared later is included.
   async function audienceOf(req, token, appName) {
     const resp = await dbFetch(req.dbHost, token, `/api/2.0/permissions/apps/${encodeURIComponent(appName)}`);
-    if (!resp.ok) throw I.badRequest(`Inspire could not read who may open the App ${appName} (HTTP ${resp.status}), so it cannot check its data.`, 502);
+    if (!resp.ok) throw I.badRequest(`Inspire could not read who may open the App ${appName} (HTTP ${resp.status}), so it cannot check its data.`, resp.status < 500 ? resp.status : 500);
     return I.appAudience(parseExactJson((await resp.text()) || '{}')).map((p) => p.name);
   }
 
@@ -253,7 +253,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
   // never the Inspire host's identity: grants on a built App's data go to the App that reads them.
   async function builtAppIdentity(req, token, appName) {
     const resp = await dbFetch(req.dbHost, token, `/api/2.0/apps/${encodeURIComponent(appName)}`);
-    if (!resp.ok) throw I.badRequest(`Inspire could not read the App ${appName} (HTTP ${resp.status}), so it cannot tell what reads its data. Try again in a minute.`, 502);
+    if (!resp.ok) throw I.badRequest(`Inspire could not read the App ${appName} (HTTP ${resp.status}), so it cannot tell what reads its data. Try again in a minute.`, resp.status < 500 ? resp.status : 500);
     const app = parseExactJson((await resp.text()) || '{}');
     const id = String(app.service_principal_client_id || '').trim();
     if (!id) throw I.badRequest(`The App ${appName} is not ready yet, so Inspire has not given it access. Try again in a minute.`, 409);
