@@ -192,6 +192,7 @@ function makeApp(overrides = {}, { mount } = {}) {
 
   registerImplementRoutes(app, {
     ...(state.buildStamp ? { buildStamp: () => state.buildStamp } : {}),
+    ...(state.onValueSaved ? { onValueSaved: state.onValueSaved } : {}),
     requireToken: (req, _res, next) => {
       req.dbHost = 'https://workspace.example.com';
       // state.dbToken '' is an App with no credential; unset is the harness App token.

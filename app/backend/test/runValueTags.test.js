@@ -45,3 +45,20 @@ test('REQ-629: two polls of the same terminal run refresh once', () => {
   const { firstRefresh } = require('../lib/runValueTags');
   assert.deepEqual([firstRefresh('55'), firstRefresh('55'), firstRefresh('56')], [true, false, true]);
 });
+
+test('REQ-629: a value save sent with warehouse_id and inspire_database in the body still refreshes the run job tags', async () => {
+  const { makeApp, listen } = require('./support/implementApp');
+  const saved = [];
+  const rows = [{ version: '2', answers: '{}', yearly: '{}' }, { version: '1', answers: '{}', yearly: '{}' }];
+  const made = makeApp({ forwardedToken: 'person-tok', onValueSaved: (_req, sid, warehouseId, inspireDatabase) => saved.push({ sid, warehouseId, inspireDatabase }),
+    statements: { 'ORDER BY version DESC': { rows } } });
+  const srv = await listen(made.app);
+  try {
+    const resp = await fetch(`${srv.url}/api/inspire/value/answers/undo`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-forwarded-email': 'p@example.com' },
+      body: JSON.stringify({ inspire_database: 'main.inspire', warehouse_id: 'wh1', session_id: '42', use_case_id: 'N01-U01' }) });
+    assert.equal(resp.status, 200, await resp.text());
+  } finally {
+    await srv.close();
+  }
+  assert.deepEqual(saved, [{ sid: '42', warehouseId: 'wh1', inspireDatabase: 'main.inspire' }]);
+});

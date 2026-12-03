@@ -3178,7 +3178,7 @@ function registerImplementRoutes(app, deps) {
       const saved = { ai_checked: review.ai_checked, reason: review.reason, scales: review.scales, plausibility: review.plausibility };
       const { version } = await nextVersion(req, warehouseId, table, sid, VR.RUN_REVIEW_ID);
       await appendAnswers(req, warehouseId, table, { sessionId: sid, useCaseId: VR.RUN_REVIEW_ID, version, answers: { review: saved }, yearly: {}, savedBy: savedBy(req), note: 'run review' });
-      onValueSaved(req, sid);
+      onValueSaved(req, sid, q(req, 'warehouse_id'), q(req, 'inspire_database'));
       return res.json({ review: { ...saved, counted_total: review.counted_total, limit: review.limit, bound: review.bound }, version });
     } catch (err) {
       return sendError(res, err);
@@ -3211,7 +3211,7 @@ function registerImplementRoutes(app, deps) {
         : await estimateYearly(req, warehouseId, asked, answers).catch((err) => { throw estimateFailure(err, asked); });
       const { version, useCaseId: saved } = await nextVersion(req, warehouseId, table, sid, useCaseId);
       await appendAnswers(req, warehouseId, table, { sessionId: sid, useCaseId: saved, version, answers, yearly, savedBy: savedBy(req), note: '' });
-      onValueSaved(req, sid);
+      onValueSaved(req, sid, q(req, 'warehouse_id'), q(req, 'inspire_database'));
       return res.json({ version, yearly, disclaimer: VALUE_DISCLAIMER.full });
     } catch (err) {
       return sendShape2Error(res, err);
@@ -3243,7 +3243,7 @@ function registerImplementRoutes(app, deps) {
       if (!previous) throw I.badRequest('There is no earlier version of these answers to go back to.', 409);
       const version = latest.version + 1;
       await appendAnswers(req, warehouseId, table, { sessionId: sid, useCaseId: found.id, version, answers: previous.answers, yearly: previous.yearly, savedBy: savedBy(req), note: `undo of v${latest.version}` });
-      onValueSaved(req, sid);
+      onValueSaved(req, sid, q(req, 'warehouse_id'), q(req, 'inspire_database'));
       return res.json({ version, answers: previous.answers, yearly: previous.yearly });
     } catch (err) {
       return sendError(res, err);
