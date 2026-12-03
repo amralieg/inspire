@@ -304,9 +304,7 @@ test('a warehouse too slow to answer shows its own message with Retry, and Retry
   const ui = await openUi('results', { ...STATE, sessionsErrors: [SLOW_WAREHOUSE_MESSAGE] });
   const { page, made } = ui;
   try {
-    await ready(page);
-    await page.getByRole('button', { name: 'Change run' }).click();
-    await page.getByText('Could not load the runs').waitFor();
+    await page.getByText('Could not load the runs').waitFor(); // RC6-G-02: the list reloads itself after 5 s, so look at the error before anything slower
     assert.equal(await page.getByText(SLOW_WAREHOUSE_MESSAGE, { exact: false }).count(), 1, 'the page shows why and what to do');
     assert.equal(await page.getByText('Failed to fetch').count(), 0);
     await page.getByRole('button', { name: 'Retry', exact: true }).click();

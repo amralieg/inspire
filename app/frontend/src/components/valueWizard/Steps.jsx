@@ -74,7 +74,7 @@ export function StepKind({ plan, driver, kindAt, kindOf, answers, yearly, onInpu
       <div className="min-w-0 space-y-1.5 lg:col-start-2 lg:row-start-2">
       <div className="flex flex-wrap items-center gap-3">
         <span aria-hidden="true" className="text-xl">{DRIVER_ICONS[driver.id] || ''}</span>
-        <div className="flex min-w-0 flex-1 items-baseline gap-x-3"><h2 data-kind-title="" title={driver.label} className="truncate text-xl font-bold text-text-primary">{driver.label}</h2><p data-kind-count="" className="shrink-0 whitespace-nowrap text-sm text-text-secondary">{`Kind ${kindAt} of ${kindOf}`}</p></div>
+        <div className="flex min-w-0 flex-1 items-baseline gap-x-3"><h2 data-kind-title="" title={driver.label} className="truncate text-2xl font-bold text-text-primary">{driver.label}</h2><p data-kind-count="" className="shrink-0 whitespace-nowrap text-sm text-text-secondary">{`Kind ${kindAt} of ${kindOf}`}</p></div>
         <div className="rounded-lg border border-border px-3 py-0.5 text-end"><p data-kind-amount="" className="text-lg font-extrabold tabular-nums text-text-primary">{part ? moneyText(unit, part.amount) : stale ? 'Not set' : '...'}{part && <span className="text-sm font-normal text-text-secondary"> per year</span>}</p></div>
         <div className="flex items-baseline gap-2 rounded-lg border border-border bg-bg-subtle px-3 py-0.5 text-end"><p className="text-sm uppercase tracking-wide text-text-secondary">Running total</p><p data-run-total="" className="text-lg font-extrabold tabular-nums text-text-primary">{stale ? 'Not set' : totalText(yearly) || '...'}{!stale && yearly?.total && <span className="text-sm font-normal text-text-secondary"> per year</span>}</p></div>
       </div>
