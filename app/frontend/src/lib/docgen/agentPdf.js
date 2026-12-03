@@ -23,7 +23,7 @@ p, li, td { -webkit-font-smoothing: none; } /* T-593 c27: body text in solid ink
 * { border-spacing: 0; }
 h1, h2, h3, h4, h5 { font-family: __DISPLAY__; font-weight: 700; line-height: 1.16; margin: 0; }
 p { margin: 0 0 7px; }
-.txt, p, li, .v, .chip, td { overflow-wrap: break-word; hyphens: auto; }
+.txt, p, li, .v, .chip, td { overflow-wrap: break-word; hyphens: manual; }
 a { color: #__C_teal__; text-decoration: none; }
 .cover a, .ftr a, .uc .kick a, .uc h3 a { color: inherit; }
 .nova { display: inline-block; vertical-align: middle; margin-__E__: 6px; } .nova svg { display: block; }
@@ -234,6 +234,7 @@ const PAGE_CSS = `
 .ap.sand { background: #__C_sand__; }
 .ap.bleed { background: #__C_hero_b__; }
 .ap > .content { position: absolute; top: 72px; left: 57px; width: 680px; height: 979px; }
+.ap.bleed .ftr, .ap.bleed .ftr .pno { color: #__C_mint3__; }
 .ap.bleed > .content { top: 0; left: 0; width: 794px; height: 1123px; }
 .ap .hdr, .ap .ftr { position: absolute; left: 57px; right: 57px; display: flex; justify-content: space-between; font-size: __F_small__; }
 .ap .hdr { top: 0; height: 57px; align-items: flex-end; color: #__C_muted__; }
@@ -268,6 +269,7 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .opener .num { font-size: __F_numeral__; }
 .opener h2 { font-size: __F_display__; }
 .opener .band .sub { font-size: __F_lead__; }
+.opener.sep { height: 1123px; } .opener.sep .band { flex: 1 1 auto; margin: 0; padding: 40mm 15mm 10mm; }
 .opener .body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 18px 0 0; }
 .opener table.domstats { margin-top: 0; margin-bottom: 14px; border-spacing: 10px 0; margin-left: -10px; margin-right: -10px; width: calc(100% + 20px); }
 .opener table.domstats td { padding: 14px 8px; border-radius: 14px; }
@@ -602,7 +604,7 @@ const clipText = (t, max) => (typeof t === 'string' && t.length > max ? `${t.sli
 const clipEntry = (max) => ([k, label, value]) => [k, label, Array.isArray(value) ? value.slice(0, CARD_LIST_MAX).map((t) => clipText(t, max)) : clipText(value, max)];
 function cardPage(card, m, b, max = CARD_TEXT_MAX, drop = 0) {
   const clip = clipEntry(max); const short = (t) => clipText(t, max);
-  const v = { ...card, narrative: card.narrative.map(clip), facts: card.facts.map(clip), valueFacts: card.valueFacts.map(clip), value: { ...card.value, basis: short(card.value.basis), note: short(card.value.note), story: short(card.value.story) } };
+  const v = { ...card, narrative: card.narrative.map(clipEntry(Math.max(max, 200))), facts: card.facts.map(clip), valueFacts: card.valueFacts.map(clip), value: { ...card.value, basis: short(card.value.basis), note: short(card.value.note), story: short(card.value.story) } };
   const T = m.T;
   const textH = (...a) => textHBase(...a) * CARD_CAL; // measured against the browser (tools/measure.mjs): the card model ran about 12% tall
   const url = caseUrl(m.appUrl, m.sessionId, v.id);
@@ -665,7 +667,7 @@ function cardPage(card, m, b, max = CARD_TEXT_MAX, drop = 0) {
   let run = 0; let cut = valAll.length; let best = valSum;
   for (const [i, x] of valAll.entries()) { if (x.label && i > 0 && Math.abs(valSum - 2 * run) < best) { best = Math.abs(valSum - 2 * run); cut = i; } run += x.h; }
   const val = valAll.length ? { left: valAll.slice(0, cut), right: valAll.slice(cut), render: (l, r) => `<div class="val"><div>${valueBlock(l)}</div><div>${valueBlock(r)}</div></div>`, pad: 26 } : null;
-  const foot = v.notebook ? { html: `<div class="foot"><span class="btn">${esc(T('doc_open_notebook'))} ↗</span></div>`, h: 10 + F.label * 1.5 + 10 } : { html: '', h: 0 };
+  const foot = v.notebook ? { html: `<div class="foot"><span class="btn">${esc(T('doc_open_notebook'))}</span></div>`, h: 10 + F.label * 1.5 + 10 } : { html: '', h: 0 };
   // C27 (REQ-564): two charts under the head; REQ-593g-2: a use case with a value adds its 3-year projection (low, likely, high a year) as a full-width row under the text.
   const chartW = Math.floor((CARD_IN - 14) / 2);
   const proj = s.projection;
@@ -681,11 +683,11 @@ function cardPage(card, m, b, max = CARD_TEXT_MAX, drop = 0) {
   const segs = [top, ...(drop < 4 ? [charts] : []), cols, ...(val ? [val] : []), ...(drop < 5 ? [{ html: projHtml, h: projH }] : []), foot];
   const total = 38 + 14 + segs.reduce((a, seg) => a + segH(seg), 0); // border, padding and the gap below the card
   const article = (list, n, first) => `<article class="uc${v.kind ? ` ${v.kind}` : ''}${n}" data-uc="${esc(v.id)}"${first ? ` id="uc-${esc(v.id)}"` : ''}><div class="main">${list.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join('')}</div></article>`;
-  if (total > ROOM * TEXT_SQUEEZE && max > 200) return cardPage(card, m, b, Math.floor(max * 0.75), drop); // texts are cut to 200 first,
+  if (total > ROOM * TEXT_SQUEEZE && max > 60) return cardPage(card, m, b, Math.floor(max * 0.75), drop); // texts are cut to 200 first,
   if (total > ROOM * SQUEEZE && drop < 5) return cardPage(card, m, b, max, drop + 1); // then the charts shrink, one chart stays, the charts go, the projection goes
   const roomy = total <= ROOM * 0.8;
   const tight = total > ROOM * 0.94; const tighter = total > ROOM;
-  if (tighter && v.notebook && ribbons.length) { top.html = `${top.html.slice(0, -6)}<span class="btn nb">${esc(T('doc_open_notebook'))} ↗</span></div>`; segs[segs.length - 1] = { html: '', h: 0 }; } // a long page puts the notebook button in the ribbon row
+  if (tighter && v.notebook && ribbons.length) { top.html = `${top.html.slice(0, -6)}<span class="btn nb">${esc(T('doc_open_notebook'))}</span></div>`; segs[segs.length - 1] = { html: '', h: 0 }; } // a long page puts the notebook button in the ribbon row
   return { html: article(segs, `${roomy ? ' roomy' : ''}${tight ? ' tight' : ''}${tighter ? ' tighter' : ''}`, true), h: ROOM, grow: true };
 }
 
@@ -903,8 +905,8 @@ function openerPage(d, m, b) {
   const nextPer = Math.max(1, Math.floor((ROOM - 70) / DC_MIN));
   if (chunks.length > 1) { const rest = list.slice(perPage); chunks.length = 1; for (let i = 0; i < rest.length; i += nextPer) chunks.push(rest.slice(i, i + nextPer)); }
   // REQ-668: exactly two pages per domain: the separator (number and name) and a one-page summary; the use cases follow one page each.
-  const sep = { kind: 'domain', domain: d.index, section: d.index === 1 ? 'domains' : '', noHeader: true, room: ROOM, used: ROOM, parts: [
-    `<section class="opener"${d.index === 1 ? ' id="sec-domains"' : ''}><div class="band">${artSvg('rings')}<div class="in">${wordmark('light')}<div class="num">${number}</div>`
+  const sep = { kind: 'domain', domain: d.index, section: d.index === 1 ? 'domains' : '', bleed: true, ftr: true, room: ROOM, used: ROOM, parts: [
+    `<section class="opener sep"${d.index === 1 ? ' id="sec-domains"' : ''}><div class="band">${artSvg('rings')}<div class="in">${wordmark('light')}<div class="num">${number}</div>`
     + `<div class="eyebrow">${esc(label)} ${number}</div><h2 id="domain-${d.index}">${b.html(d.name)}</h2>${subtitle ? `<div class="sub">${b.html(subtitle)}</div>` : ''}</div></div></section>`] };
   const sum = { kind: 'domain', domain: d.index, room: ROOM, used: ROOM, parts: [
     `<section class="opener cont"><div class="eyebrow">${esc(label)} ${number}</div><h2 class="title">${b.html(d.name)}</h2><div class="rule"></div>`
@@ -1005,7 +1007,7 @@ function pagesIn(m) {
       if (usedNow < ROOM * 0.7) { page = `<div class="zoomed fit" style="zoom:${z.toFixed(3)};min-height:${Math.floor((ROOM * 0.7) / z)}px">${body}</div>`; usedNow = ROOM * 0.7; }
     }
     const hdr = p.bleed || p.noHeader ? '' : `<div class="hdr">${wordmark()}<span${bidiFor(m).dir(m.businessName)}>${esc(m.businessName)}</span></div>`;
-    const ftr = p.bleed ? '' : `<div class="ftr">${link(runUrl(m.appUrl, m.sessionId), `<span${bidiFor(m).dir(m.generatedBy)}>${nova(11)} ${esc(genBy(m))}</span>`)}<span class="pno">${pageNo(i + 1)}</span></div>`;
+    const ftr = p.bleed && !p.ftr ? '' : `<div class="ftr">${link(runUrl(m.appUrl, m.sessionId), `<span${bidiFor(m).dir(m.generatedBy)}>${nova(11)} ${esc(genBy(m))}</span>`)}<span class="pno">${pageNo(i + 1)}</span></div>`;
     const classes = [cls, p.sand ? 'sand' : '', p.bleed ? 'bleed' : '', p.cls ? '' : ''].filter(Boolean).join(' ');
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><foreignObject x="0" y="0" width="${W}" height="${H}">`
       + `<div xmlns="http://www.w3.org/1999/xhtml" class="${classes}" dir="${dir}" lang="${esc(m.lang)}" data-kind="${p.kind}"><style>${css}</style>${hdr}<div class="content">${page}</div>${ftr}</div></foreignObject></svg>`;
