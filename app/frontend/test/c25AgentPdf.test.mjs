@@ -75,7 +75,8 @@ test('(a) the page sequence is the agent PDF order, with the value page after th
   assert.ok(pages.every((p) => p.used <= p.room), 'no page is filled past its height (the height model)');
   const exec = pages.find((p) => p.kind === 'exec').svg;
   assert.ok(exec.includes('Executive Summary') && exec.includes(SUMMARY[0]), 'the executive summary page carries the summary');
-  const dom = pages.find((p) => p.kind === 'domain' && p.domain === 2).svg;
+  // REQ-668: a domain is a separator page (number and name) then a summary page; the opener text is on the summary, so check both.
+  const dom = pages.filter((p) => p.kind === 'domain' && p.domain === 2).map((p) => p.svg).join('');
   assert.ok(dom.includes('Operations') && dom.includes('About this domain') && dom.includes('Top opportunities'), 'the domain opener');
 });
 

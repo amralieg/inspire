@@ -57,7 +57,8 @@ test('C33 D5 (must-fail before): a PDF that would be 1.8 times the save cap at 2
   const bytes = await buildAgentPdf(ARGS, rasterOf(Math.round((CAP * 1.8) / PAGES), scales), { layout: layoutOf(calls) });
   assert.ok(bytes.length <= CAP, `the PDF is ${bytes.length} bytes, over the ${CAP} the save route takes`);
   assert.equal(calls.length, PAGES, 'every page was read as vectors');
-  assert.deepEqual([...scales], [2.1], 'no page was drawn again at a lower scale');
+  // REQ-666 supersedes the raster-first step: with a layout no page is drawn as a picture, so no scale is used.
+  assert.deepEqual([...scales], [], 'no page is drawn as a picture when a layout is there (REQ-666: vector first)');
   assert.equal(new TextDecoder('latin1').decode(bytes.subarray(0, 8)), '%PDF-1.4');
   assert.equal(pdfText(bytes).split('Vector page text').length - 1, PAGES, 'the text of every page is in the file as text');
 });
