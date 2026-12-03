@@ -18,6 +18,10 @@ const PHRASES = {
   incidents_per_year: (n) => `${countText(n)} incidents a year`,
   cost_per_incident: (n, c) => `${moneyText(c, n)} per incident`,
   reduction_pct: (n) => `${amountText(n)}% avoided`,
+  customers_reached: (n) => `${countText(n)} customers reached`,
+  value_per_customer: (n, c) => `${moneyText(c, n)} per customer a year`,
+  retention_uplift_pct: (n) => `${amountText(n)}% more stay`,
+  months_active: (n) => plural(n, 'month active', 'months active'),
 };
 export const TAKES_LONGER = 'The use case takes longer than today, so no time is saved.';
 

@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
+import { factorsOf } from '../src/lib/valueFormula.js';
 import { sliderRange, reviewLineOf, reviewCovers, likelyLineOf } from '../src/lib/valueWizard.js';
 
 test('slider ranges: pct 0-100 step 1; hours max(8, 3x) step 0.25; count max(10, 3x) step 1; money 3x rounded', () => {
@@ -51,4 +52,20 @@ test('RC11-C-03: the likely-value line states the amount only; the model reason 
   const line = likelyLineOf({ amount: 150000, currency: 'USD', reason: 'within the anchor range with a 7.5% uplift' });
   assert.equal(line, 'Likely value (AI): $150K');
   assert.doesNotMatch(line, /7\.5%/);
+});
+
+test('RC11K5-K03b-02: every number of the brand and external kinds has its unit, no bare "1 Retention uplift (%)"', () => {
+  const asks = ['customers_reached', 'value_per_customer', 'retention_uplift_pct', 'months_active'].map((id) => ({ id, label: id, source: 'estimate' }));
+  const got = factorsOf({ id: 'brand_perception', asks }, { customers_reached: 10000, value_per_customer: 350, retention_uplift_pct: 1, months_active: 6 }, null, 'USD');
+  assert.deepEqual(got.parts.map((t) => /\d/.test(t) && /[a-z%$]/i.test(t.replace(/\d|[.,\s]/g, ''))), [true, true, true, true]);
+  assert.match(got.parts[2], /^1% /);
+  assert.doesNotMatch(got.parts.join('|'), /\(%\)|_/);
+});
+
+test('RC11K5-K03b-01: the opening spinner says what it reads for, and the likely-value line names the credit share when it is not 100%', () => {
+  const dialog = readFileSync(new URL('../src/components/CalculateValueDialog.jsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(dialog, /text="Reading your data\."/);
+  assert.match(dialog, /data-wizard-page="data"[\s\S]{0,1500}data-likely-value/, 'the anchor shows on the opening Data page');
+  assert.equal(likelyLineOf({ amount: 450000, currency: 'USD' }, 60), 'Likely value (AI): $450K; this use case earns 60% of it');
+  assert.equal(likelyLineOf({ amount: 450000, currency: 'USD' }, 100), 'Likely value (AI): $450K');
 });

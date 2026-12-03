@@ -24,7 +24,7 @@ import { outsideValueRange, rangeNote } from '../lib/valueBulk.js';
 import { DEFAULT_CURRENCY } from '../lib/moneyDefaults.js';
 import { FILTER_ROUTE, SCOPE_ROUTE, filterBodyOfChoice, scopeChoices, scopeOfChoice } from '../lib/valueScope.js';
 import { paramsOf, storyAnswers, storyOf } from '../lib/valueStory.js';
-import { CASE_PLAN_ROUTE, FALLBACK_NOTICE, PERIOD_ASSUMED_NOTICE, isDeterministicFailure, noModelNotice, bodyOf, carryAnswers, driversOn, factorsOf, initialAnswers, reviewLineOf, showsFactors } from '../lib/valueWizard.js';
+import { CASE_PLAN_ROUTE, FALLBACK_NOTICE, PERIOD_ASSUMED_NOTICE, isDeterministicFailure, noModelNotice, bodyOf, carryAnswers, driversOn, factorsOf, initialAnswers, likelyLineOf, reviewLineOf, showsFactors } from '../lib/valueWizard.js';
 
 const messageOf = (err) => String(err?.message || err || 'The value could not be saved.');
 const STEPS = ['Data', 'Kinds', 'Each kind', 'Value story', 'Terms and accept'];
@@ -274,7 +274,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
           </div>
         );
       }
-      if (!facts) return <BusyNote data-wizard-loading="" className="flex flex-col items-center py-8 text-center text-sm text-text-secondary" text="Reading your data." />;
+      if (!facts) return <BusyNote data-wizard-loading="" className="flex flex-col items-center py-8 text-center text-sm text-text-secondary" text="Reading your data to plan the value." />;
       const counted = Number.isFinite(Number(scope?.rows_after)) && scope?.choice !== 'all';
       return (
         <div data-wizard-page="data" className="flex flex-1 flex-col space-y-5">
@@ -283,6 +283,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
             <StepScope key={p} page={p} facts={facts} scope={scope} useCase={{ noun }} post={post}
               onScope={(s) => { setError(''); setScope(s); }} onFacts={(f) => { setFactsState({ status: 'ready', facts: f, error: '' }); setScope(null); }} />
           ))}
+          {plan?.likely_value && <p data-likely-value="" className="text-sm font-semibold text-text-primary">{likelyLineOf(plan.likely_value, answers?.attribution_pct)}</p>}
           <TuneFromDataOption onChange={(on) => edit((a) => ({ ...a, tune_from_data: on }))} />
           {scope?.choice === 'filter' && <StepFilter facts={facts} scope={scope} post={post} onScope={(s) => setScope(s)} />}
           {counted && <p data-scope-count="" className="rounded-md border border-border bg-bg-subtle px-3 py-2 text-sm font-semibold text-text-primary">{`After the filter: ${Number(scope.rows_after).toLocaleString('en-US')} of ${Number(scope.rows_before ?? facts.rows).toLocaleString('en-US')} ${noun}s`}</p>}

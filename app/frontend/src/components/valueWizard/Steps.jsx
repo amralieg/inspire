@@ -37,7 +37,7 @@ export function StepData({ plan, answers }) {
 
 // REQ-472 (d): step 1, every kind of value with an Include box, then (REQ-474) the AI's likely value. FX-97: the economic trend lives on its own step.
 export function StepKinds({ plan, answers, onToggle }) {
-  const likely = likelyLineOf(plan.likely_value);
+  const likely = likelyLineOf(plan.likely_value, answers.attribution_pct);
   return (
     <div data-wizard-page="kinds" className="space-y-2">
       <StepQuestion question="In what ways will this use case make or save money?" explainer="Tick every kind of value this use case creates. Each one you include gets its own page." example="it can cut running costs and also avoid losses, so tick both." />
