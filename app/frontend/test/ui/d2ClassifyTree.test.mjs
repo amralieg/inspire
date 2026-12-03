@@ -126,3 +126,29 @@ test('REQ-638: bringing one schema or one table back In moves only it; its out s
   assert.equal(one['main.audit.a1'].in, true, 'the table moved In');
   assert.equal(one['main.audit.a2'].in, false, 'the other table of the left-out schema stays out');
 });
+
+// c29 RC11K5-K00-01: a partial answer is finished by follow-up calls on its pending nodes; the answers replace them by fqn.
+test('c29: pendingTops lists the topmost pending nodes and mergeRest swaps them for the follow-up answer, keeping the rest and clearing partial', async () => {
+  const L = await load();
+  const p = (n) => ({ ...n, pending: true, reason: 'Not classified yet (time budget), kept', in: true });
+  const result = { partial: true, partial_note: 'Stopped', catalogs: [
+    { level: 'catalog', name: 'a', fqn: 'a', in: true, reason: 'Production business catalog', tables: 3, children: [
+      { level: 'schema', name: 's', fqn: 'a.s', in: true, reason: 'Business schema', tables: 3, children: [
+        { level: 'table', name: 't1', fqn: 'a.s.t1', in: false, reason: 'Technical table', tables: 1, children: [] },
+        p({ level: 'table', name: 't2', fqn: 'a.s.t2', tables: 1, children: [] }), p({ level: 'table', name: 't3', fqn: 'a.s.t3', tables: 1, children: [] })] }] },
+    p({ level: 'catalog', name: 'b', fqn: 'b', tables: 1, children: [p({ level: 'schema', name: 'x', fqn: 'b.x', tables: 1, children: [] })] }),
+  ] };
+  assert.deepEqual(L.pendingTops(result), ['a.s.t2', 'a.s.t3', 'b']);
+  const rest = { partial: true, partial_note: 'Stopped again', catalogs: [{ level: 'catalog', name: 'a', fqn: 'a', in: true, reason: 'x', tables: 2, children: [{ level: 'schema', name: 's', fqn: 'a.s', in: true, reason: 'x', tables: 2, children: [
+    { level: 'table', name: 't2', fqn: 'a.s.t2', in: false, reason: 'Technical table', tables: 1, children: [] }, p({ level: 'table', name: 't3', fqn: 'a.s.t3', tables: 1, children: [] })] }] },
+  { level: 'catalog', name: 'b', fqn: 'b', in: true, reason: 'Production business catalog', tables: 1, children: [] }] };
+  const merged = L.mergeRest(result, rest);
+  assert.deepEqual(L.pendingTops(merged), ['a.s.t3']);
+  assert.equal(merged.partial, true);
+  assert.equal(merged.partial_note, 'Stopped again');
+  assert.equal(merged.catalogs[0].children[0].children[0].reason, 'Technical table', 'a node already classified is untouched');
+  assert.equal(merged.catalogs[0].children[0].children[1].in, false, 'the pending table took the follow-up answer');
+  const done = L.mergeRest(merged, { catalogs: [{ level: 'catalog', name: 'a', fqn: 'a', children: [{ level: 'schema', fqn: 'a.s', children: [{ level: 'table', name: 't3', fqn: 'a.s.t3', in: true, reason: 'Business table (master)', tables: 1, children: [] }] }] }] });
+  assert.equal(done.partial, false);
+  assert.equal('partial_note' in done, false);
+});

@@ -309,3 +309,75 @@ test('RC11K3-K00-01: the default budget is under the 60 s proxy limit; a hung mo
   assert.match(src, /DEFAULT_BUDGET_MS = (\d+)/);
   assert.ok(Number(/DEFAULT_BUDGET_MS = (\d+)/.exec(src)[1]) <= 50000, 'default budget leaves room under the proxy limit');
 });
+
+// c29 RC11K5-K00-01 / RC11K3-K00-02: a catalog whose read outruns the read share is kept pending (resumable), not silently unread; a follow-up
+// call with picks reads only the picked catalog (with more of the budget) and finishes it, so the person ends with a full split.
+test('RC11K5-K00-01: a slow catalog read leaves that catalog pending with the rest classified; a follow-up with picks finishes it and reads nothing else', async () => {
+  const { classifyScope } = load();
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const reads = [];
+  const deps = {
+    query: async (sql) => {
+      if (/information_schema\.catalogs/i.test(sql)) return [{ catalog_name: 'big', comment: '' }, { catalog_name: 'small', comment: '' }];
+      const cat = (/`(\w+)`\.information_schema\.(schemata|tables)/i.exec(sql) || [])[1];
+      if (cat) reads.push(`${cat}:${/schemata/.test(sql) ? 's' : 't'}`);
+      if (/\.schemata/i.test(sql)) return [{ catalog_name: cat, schema_name: 'a', comment: '' }];
+      if (/\.tables/i.test(sql)) {
+        if (cat === 'big') await sleep(500);
+        return [{ table_catalog: cat, table_schema: 'a', table_name: 'x', table_type: 'MANAGED', comment: '' }, { table_catalog: cat, table_schema: 'a', table_name: 'job_log', table_type: 'MANAGED', comment: '' }];
+      }
+      return [];
+    },
+    ask: async (prompt) => {
+      const lines = [...String(prompt).matchAll(/^(\d+)\. (?:\S+\.)*([A-Za-z0-9_]+)/gm)];
+      if (/CATALOGS:/.test(prompt)) return lines.map(([, n]) => `${n}|p|b`).join('\n');
+      if (/SCHEMAS of/.test(prompt)) return lines.map(([, n]) => `${n}|b`).join('\n');
+      return lines.map(([, n, name]) => `${n}|p|${name === 'job_log' ? 'x' : 'm'}`).join('\n');
+    },
+    now: Date.now,
+  };
+  const first = await classifyScope(deps, { budgetMs: 1000 });
+  assert.equal(first.partial, true);
+  assert.equal(find(first.catalogs, 'big').pending, true, 'the unread catalog is pending, so the wizard can ask for it again');
+  assert.equal(find(first.catalogs, 'small.a.job_log').in, false, 'the readable catalog is classified in the first call');
+  reads.length = 0;
+  const rest = await classifyScope(deps, { budgetMs: 1000, picks: ['big'] });
+  assert.equal(rest.partial, false);
+  assert.equal(find(rest.catalogs, 'big').pending, undefined);
+  assert.equal(find(rest.catalogs, 'big.a.job_log').in, false, 'the follow-up classified the rest');
+  assert.deepEqual(reads.filter((r) => r.startsWith('small')), [], 'the follow-up reads only the picked catalog');
+});
+
+// A large metastore: the first call classifies the biggest schemas first and leaves a resumable rest; calling again with the rest finishes it.
+test('RC11K5-K00-01: 12,000 tables in 400 schemas with a slow model: the first call classifies some and leaves a rest, the follow-ups on the rest finish it', async () => {
+  const { classifyScope } = load();
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const schemas = Array.from({ length: 400 }, (_, i) => `s${i}`);
+  const deps = {
+    query: async (sql) => {
+      if (/information_schema\.catalogs/i.test(sql)) return [{ catalog_name: 'main', comment: '' }];
+      if (/\.schemata/i.test(sql)) return schemas.map((s) => ({ catalog_name: 'main', schema_name: s, comment: '' }));
+      if (/\.tables/i.test(sql)) return schemas.flatMap((s, i) => Array.from({ length: i < 100 ? 60 : 20 }, (_, k) => ({ table_catalog: 'main', table_schema: s, table_name: `t${k}`, table_type: 'MANAGED', comment: '' })));
+      return [];
+    },
+    ask: async (prompt) => {
+      const lines = [...String(prompt).matchAll(/^(\d+)\. /gm)];
+      if (/TABLES:/.test(prompt)) await sleep(400);
+      if (/CATALOGS:/.test(prompt)) return lines.map(([, n]) => `${n}|p|b`).join('\n');
+      if (/SCHEMAS of/.test(prompt)) return lines.map(([, n]) => `${n}|b`).join('\n');
+      return lines.map(([, n]) => `${n}|p|m`).join('\n');
+    },
+    now: Date.now,
+  };
+  const pendingOf = (out) => { const p = []; walk(out.catalogs, (n) => { if (n.pending && n.level === 'table') p.push(n.fqn); }); return p; };
+  const first = await classifyScope(deps, { budgetMs: 1200 });
+  const left = pendingOf(first);
+  assert.equal(first.partial, true);
+  assert.ok(left.length > 0 && left.length < 12000, `some tables are classified in the first call (${left.length} of 12000 left)`);
+  const biggest = [];
+  walk(first.catalogs, (n) => { if (n.level === 'table' && !n.pending) biggest.push(n.fqn.split('.')[1]); });
+  assert.ok(biggest.every((s) => Number(s.slice(1)) < 100), 'the biggest schemas are classified first');
+  const rest = await classifyScope(deps, { budgetMs: 60000, picks: left });
+  assert.equal(rest.partial, false);
+  assert.equal(pendingOf(rest).length, 0);
+});

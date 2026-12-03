@@ -278,3 +278,23 @@ test('RC11-B2-01: on the choose path Classify shows only the picked tables and c
     assert.match((await step.locator('[data-tree-totals]').innerText()).trim(), /^1 in, 0 out/);
   } finally { await ui.close(); }
 });
+
+// c29 RC11K5-K00-01: a partial first answer is finished by follow-up calls on the nodes it left; the person ends with the full split.
+test('RC11K5-K00-01: Classify calls again for the pending nodes (picks) until none is left, then drops the partial note', async () => {
+  const seen = [];
+  const pend = { ...t('main.sales', 'mystery', true, 'Not classified yet (time budget), kept'), pending: true };
+  const first = { partial: true, partial_note: 'Stopped at the time budget (45 s). 0 schemas and 1 tables are not classified yet and are kept.', catalogs: [
+    { level: 'catalog', name: 'main', fqn: 'main', env: 'prod', kind: 'business', in: true, reason: 'Production business catalog', tables: 2, children: [
+      { level: 'schema', name: 'sales', fqn: 'main.sales', kind: 'business', in: true, reason: 'Business schema', tables: 2, children: [t('main.sales', 'orders', true), pend] }] }] };
+  const done = { partial: false, catalogs: [{ level: 'catalog', name: 'main', fqn: 'main', in: true, reason: 'x', tables: 1, children: [
+    { level: 'schema', name: 'sales', fqn: 'main.sales', in: true, reason: 'x', tables: 1, children: [t('main.sales', 'mystery', false, 'Technical table')] }] }] };
+  const ui = await openUi('wizStep', {}, '&step=tree', { mount: (app) => app.post('/api/inspire/scope/classify', (req, res) => { seen.push(req.body); res.json(seen.length === 1 ? first : done); }) });
+  try {
+    const step = ui.page.locator('[data-wiz-step="tree"]');
+    await step.locator('[data-tree-totals]').waitFor({ timeout: 15000 });
+    await until(async () => seen.length === 2, 'the step asks again for the rest', 15000);
+    assert.deepEqual(seen[1].picks, ['main.sales.mystery'], 'the follow-up asks for the pending node only');
+    await until(async () => (await step.locator('[data-tree-totals]').innerText()).startsWith('1 in, 1 out'), 'the rest is merged into the totals', 15000);
+    assert.equal(await step.locator('[data-tree-partial]').count(), 0, 'nothing is left, so the partial note is gone');
+  } finally { await ui.close(); }
+});
