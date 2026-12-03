@@ -231,7 +231,7 @@ class Workspace:
     def _run_once(self, warehouse_id: str, statement: str, parameters, limit: int, deadline_s: int, started: float) -> dict:
         body = {
             "statement": statement, "warehouse_id": warehouse_id, "parameters": parameters or [], "wait_timeout": "30s",
-            "on_wait_timeout": "CONTINUE", "disposition": "INLINE", "format": "JSON_ARRAY", "row_limit": limit + 1}
+            "on_wait_timeout": "CONTINUE", "disposition": "EXTERNAL_LINKS", "format": "JSON_ARRAY", "row_limit": limit + 1}
         tags = self.query_tags + use_case_query_tags(QUERY_USE_CASE.get(), QUERY_USE_CASE_NAME.get())
         if tags:
             body["query_tags"] = tags
@@ -249,16 +249,27 @@ class Workspace:
             raise QueryError(inspire_redact_text(error.get("message"), set(), "", self.secrets) or f"the query ended {status.get('state')}")
         return self._collect(response, limit)
 
+    def _part(self, part: dict):
+        rows, link = list(part.get("data_array") or []), part.get("next_chunk_internal_link")
+        for item in part.get("external_links") or []:
+            try:
+                got = self.session.request("GET", item["external_link"], timeout=120)
+            except OSError as error:
+                raise QueryError(f"a result chunk did not answer: {error_text(error, self.secrets)}") from error
+            if got.status_code >= 400:
+                raise QueryError(f"a result chunk answered HTTP {got.status_code}")
+            rows += got.json()
+            link = item.get("next_chunk_internal_link") or link
+        return rows, link
+
     def _collect(self, response: dict, limit: int) -> dict:
-        result = response.get("result") or {}
-        chunks = [result.get("data_array") or []]
-        seen = len(chunks[0])
-        link = result.get("next_chunk_internal_link")
+        rows, link = self._part(response.get("result") or {})
+        chunks = [rows]
+        seen = len(rows)
         while link and seen <= limit:
-            nxt = self.call("GET", link)
-            chunks.append(nxt.get("data_array") or [])
-            seen += len(chunks[-1])
-            link = nxt.get("next_chunk_internal_link")
+            rows, link = self._part(self.call("GET", link))
+            chunks.append(rows)
+            seen += len(rows)
         out = rows_of(response.get("manifest") or {}, chunks, limit)
         out["truncated"] = out["truncated"] or seen > limit
         return out
