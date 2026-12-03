@@ -3306,7 +3306,9 @@ class Shell:
     def app_uses(self, table: str) -> bool:
         read = " ".join([str(d.get("sql") or "") for p in self.pages for d in p.get("datasets") or [] if isinstance(d, dict)] +
                         [str(p.get("result_table") or "") for p in self.pages]).replace("`", "").lower()
-        return bool(re.search(rf"(?<![\w.]){re.escape(table.replace('`', '').lower())}(?![\w.])", read))
+        name = table.replace("`", "").lower()
+        flat = re.sub(r"[^a-z0-9_]+", "_", name).strip("_")  # the Build's scope view of a source is `<cat>.<schema>.<flat>__<tag>__scope`
+        return bool(re.search(rf"(?<![\w.]){re.escape(name)}(?![\w.])|(?<![\w.])\w+\.\w+\.{re.escape(flat)}__\w+", read))
 
     def reads_now(self, headers: dict, table: str) -> bool:
         try:

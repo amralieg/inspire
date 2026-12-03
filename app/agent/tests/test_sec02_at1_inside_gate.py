@@ -126,3 +126,21 @@ def test_AT1_CUJ3_control_outside_inspire_the_sec01_gate_still_refuses(tmp_path)
     s, _sp, _viewer = inside_shell(tmp_path, reads=False, host=None)
     status, out = call(s, "POST", "page", None, HEADERS, {"page": PAGE_ID, "filters": {}})
     assert status == 403 and out.get("tables") == [LOCKED], str(out)[:300]
+
+
+def test_AT1_RC11K7_an_app_whose_pages_read_the_scope_view_of_a_source_is_gated_on_that_view_not_refused(tmp_path):
+    # RC11K7-LIVE-01: the live App listed the base table in `sources` but its pages read `<flat table>__<tag>__implement_scope`; every source was
+    # filtered out and the App answered "does not list the tables it reads". The gate probes the base table of the view the pages read (SEC-01).
+    view = "main._inspire.main_pricing_loss_trend__uc01__implement_scope"
+    page = copy.deepcopy(PAGE)
+    page["datasets"] = [dict(d, sql=f"SELECT * FROM `main`.`_inspire`.`main_pricing_loss_trend__uc01__implement_scope`") for d in page["datasets"]]
+    page["result_table"] = OPEN
+    s, sp, viewer = inside_shell(tmp_path, reads=True, sources=(LOCKED, "main.pricing.unread"))
+    s.pages = [page]
+    assert s.app_uses(LOCKED) and not s.app_uses("main.pricing.unread")
+    status, out = call(s, "POST", "page", None, HEADERS, {"page": PAGE_ID, "filters": {}})
+    assert status != 403, f"RC11K7: the gate refused an App that reads its scope view: {str(out)[:300]}"
+    probed = " ".join(sql for sql, _p, _l in viewer.sql).replace("`", "")
+    assert LOCKED in probed and "unread" not in probed and "implement_scope" not in probed, f"SEC-01: the viewer must be probed on the base table, not the view: {viewer.sql[:3]}"
+    s.pages = [dict(page, datasets=[], result_table=OPEN)]
+    assert not s.app_uses(LOCKED) and call(s, "POST", "page", None, HEADERS, {"page": PAGE_ID, "filters": {}})[0] == 403
