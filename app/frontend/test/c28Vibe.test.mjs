@@ -18,8 +18,12 @@ function fakeBrowser() {
   const drawn = [];
   const RealDate = Date; // a frozen clock, so two runs of the same input give the same PDF bytes
   globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [1795000000000])); } static now() { return 1795000000000; } };
-  globalThis.Image = class { set src(v) { drawn.push(decodeURIComponent(String(v).split(',').slice(1).join(','))); queueMicrotask(() => this.onload && this.onload()); } };
-  globalThis.document = { createElement: () => ({ getContext: () => ({ fillRect() {}, drawImage() {} }), toDataURL: () => `data:image/jpeg;base64,${JPEG}` }) };
+  // REQ-560 (C33): in a real browser buildAgentPdf lays pages out as vectors (domLayout), so there the SVG pages are never drawn. This stand-in has no DOM, so
+  // `document` is visible only while svgToPng draws a picture; buildAgentPdf then sees none and takes its raster path, where every page SVG is drawn.
+  let live = false;
+  globalThis.Image = class { set src(v) { live = true; drawn.push(decodeURIComponent(String(v).split(',').slice(1).join(','))); queueMicrotask(() => this.onload && this.onload()); } };
+  const doc = { createElement: () => { live = false; return ({ getContext: () => ({ fillRect() {}, drawImage() {} }), toDataURL: () => `data:image/jpeg;base64,${JPEG}` }); } };
+  Object.defineProperty(globalThis, 'document', { configurable: true, get: () => (live ? doc : undefined) });
   return drawn;
 }
 
