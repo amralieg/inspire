@@ -242,3 +242,23 @@ test('REQ-639: a link whose table names differ in case from the picked tables st
     await until(async () => (await step.locator('[data-wiz-link]').count()) === 3, 'three links show for Main.S.* picks', 15000);
   } finally { await ui.close(); }
 });
+
+test('RC11K5-K00-02: 3000 name-match links render as a capped list with the count, and Add a link stays responsive (needs serverless ui)', async () => {
+  const many = Array.from({ length: 3000 }, (_, i) => ({ from: side(`t${i}`, 'owner_no'), to: side('orders', 'owner_no'), source: 'matching column name' }));
+  const app = (a) => a.post('/api/relationships', (req, res) => res.json(req.body.table ? { tables: {}, suggestions: [], metric_views: [] } : { suggestions: many, labels: {}, metric_views: [] }));
+  const ui = await openUi('wizStep', {}, '&step=links', { mount: app, init: (page) => page.addInitScript((d) => { window.__WIZ_DRAFT__ = d; }, { tables: TABLES }) });
+  const { page } = ui;
+  try {
+    const step = page.locator('[data-wiz-step="links"]');
+    await until(async () => (await step.locator('[data-wiz-link]').count()) > 0, 'links show', 15000);
+    assert.ok((await step.locator('[data-wiz-link]').count()) <= 200, 'at most 200 rows are drawn');
+    assert.match(await step.locator('[data-wiz-links-summary]').innerText(), /3000 links/);
+    assert.match(await step.locator('[data-wiz-links-capped]').innerText(), /200 of 3000/);
+    const t0 = Date.now();
+    await step.locator('[data-wiz-join-add]').click();
+    await step.locator('[data-relationships]').waitFor({ timeout: 4000 });
+    assert.ok(Date.now() - t0 < 4000, 'Add a link opens within 4 s');
+    assert.ok((await step.locator('[data-relationship]').count()) <= 200, 'the add panel draws at most 200 rows');
+    assert.deepEqual(errors(ui), []);
+  } finally { await ui.close(); }
+});
