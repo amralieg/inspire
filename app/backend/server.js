@@ -2569,35 +2569,52 @@ async function probeScopeTables(req, person, warehouseId, tables) {
   return { lost, notChecked };
 }
 
-async function launcherReadRefusal(req, scope, { emptyScopeRefuses = false, launch = false } = {}) {
-  const person = forwardedTokenOf(req);
+// The tables of a scope to probe (listed with the person's token), or notChecked when the listing cannot be made in full.
+async function scopeToProbe(req, scope, warehouseId) {
   const { catalogs, schemas, tables: picked } = ucMetadataParts(scope);
   const entries = [...picked, ...schemas, ...catalogs];
-  const unchecked = { ...UNCHECKED_SCOPE, message: launch ? LAUNCH_UNCHECKED_MESSAGE : UNCHECKED_MESSAGE };
-  if (!person) return policyEnforced() && entries.length ? { ...unchecked, message: NO_SIGN_IN_MESSAGE } : null;
-  if (!entries.length) return emptyScopeRefuses ? unchecked : null;
-  const warehouseId = (await requestedInspireDb(req)).warehouseId;
-  const lost = [];
-  let notChecked = !warehouseId;
-  if (!notChecked) {
-    try {
-      const { tables, more } = await scopeTables(dbFetch, req.dbHost, person, entries, SCOPE_PROBE_CEILING);
-      if (more) notChecked = true; // an empty listing is nothing to read, not a probe that failed
-      const probed = await probeScopeTables(req, person, warehouseId, tables);
-      lost.push(...probed.lost);
-      if (probed.notChecked) notChecked = true;
-    } catch {
-      notChecked = true;
-    }
+  if (!entries.length || !forwardedTokenOf(req)) return { entries, tables: [], notChecked: false };
+  if (!warehouseId) return { entries, tables: [], notChecked: true };
+  try {
+    const { tables, more } = await scopeTables(dbFetch, req.dbHost, forwardedTokenOf(req), entries, SCOPE_PROBE_CEILING);
+    return { entries, tables, notChecked: more }; // an empty listing is nothing to read, not a probe that failed
+  } catch {
+    return { entries, tables: [], notChecked: true };
   }
+}
+
+// The refusal for a scope whose tables `lost` the person cannot read (null when none and the check finished).
+async function scopeRefusal(req, { lost, notChecked }, launch) {
   if (!lost.length && !notChecked) return null;
-  if (!lost.length) return unchecked;
+  if (!lost.length) return { ...UNCHECKED_SCOPE, message: launch ? LAUNCH_UNCHECKED_MESSAGE : UNCHECKED_MESSAGE };
   return lostTablesRefusal(req, lost, {
     why: (names) => `Discover starts only while you can read ${names.join(', ')}, and you can no longer read ${names.length === 1 ? 'it' : 'them'}.`,
     message: (names, hidden, owners) => (names.length
       ? `You cannot read ${countText(names.length + hidden)} of this scope, so the run did not start. Take them off your selection, or ask the owner of each to grant you SELECT:\n`
         + `${names.map((n) => `- ${n}${owners.get(n) ? ` (owner: ${owners.get(n)})` : ''}`).join('\n')}${hidden ? `\n- and ${countText(hidden)} more you cannot see` : ''}`
       : `You cannot read ${countText(hidden)} of this scope, so the run did not start. Take the tables you cannot read off your selection, or ask whoever owns them for access.`) });
+}
+
+async function launcherReadRefusal(req, scope, { emptyScopeRefuses = false, launch = false } = {}) {
+  const person = forwardedTokenOf(req);
+  const warehouseId = person ? (await requestedInspireDb(req)).warehouseId : '';
+  const probe = await scopeToProbe(req, scope, warehouseId);
+  const unchecked = { ...UNCHECKED_SCOPE, message: launch ? LAUNCH_UNCHECKED_MESSAGE : UNCHECKED_MESSAGE };
+  if (!person) return policyEnforced() && probe.entries.length ? { ...unchecked, message: NO_SIGN_IN_MESSAGE } : null;
+  if (!probe.entries.length) return emptyScopeRefuses ? unchecked : null;
+  const probed = probe.tables.length ? await probeScopeTables(req, person, warehouseId, probe.tables) : { lost: [], notChecked: false };
+  return scopeRefusal(req, { lost: probed.lost, notChecked: probe.notChecked || probed.notChecked }, launch);
+}
+
+// RC11KF-K15-01: the scopes of a whole list are checked with ONE probe pass over the union of their tables (not one pass per scope). Each scope is
+// refused for the tables of its own that the person cannot read, and any scope that cannot be checked in full is refused (fail closed).
+async function scopeRefusals(req, texts) {
+  const { warehouseId } = await requestedInspireDb(req);
+  const probes = await Promise.all(texts.map((text) => scopeToProbe(req, text, warehouseId)));
+  const union = [...new Set(probes.flatMap((p) => p.tables))];
+  const probed = union.length ? await probeScopeTables(req, forwardedTokenOf(req), warehouseId, union) : { lost: [], notChecked: false };
+  const lost = new Set(probed.lost);
+  return Promise.all(probes.map((p) => (p.entries.length ? scopeRefusal(req, { lost: p.tables.filter((t) => lost.has(t)), notChecked: p.notChecked || probed.notChecked }, false) : { ...UNCHECKED_SCOPE, message: UNCHECKED_MESSAGE })));
 }
 
 // SEC-01 (W7): a session is shown only to its launcher (launchLedger launched_by) or to a person who can read every table in its scope with their
@@ -2654,6 +2671,12 @@ async function visibleSessions(req, warehouseId, parsedDb, sessions) {
   ]);
   const scopes = new Map(scopeRows.map((r) => [String(r.session_id), r]));
   const checked = new Map();
+  // RC11KF-K15-01: the scopes of the runs the person did not launch are checked together before the per-run verdicts read them.
+  if (launchers && forwardedTokenOf(req)) {
+    const texts = [...new Set(sessions.filter((s) => launchers.get(String(s.session_id)) !== String(person).trim().toLowerCase()).map((s) => scopeTextOf(scopes.get(String(s.session_id)) || {})))];
+    const refusals = await scopeRefusals(req, texts);
+    texts.forEach((text, i) => checked.set(text, refusals[i]));
+  }
   const verdicts = await Promise.all(sessions.map(async (s) => {
     const scope = scopes.get(String(s.session_id)) || {};
     try {
