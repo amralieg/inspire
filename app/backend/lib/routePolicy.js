@@ -1,6 +1,7 @@
 const { holdsManage, implementOwners } = require('./inspireImplement');
 const { permissionRequired } = require('./permissions');
 const { splitInspireDatabase } = require('./sqlInputs');
+const { parseExactJson } = require('./exactJson');
 const { isInt64Id } = require('./int64Id');
 const { sameUseCaseId } = require('../../shared/useCaseId.mjs');
 
@@ -32,7 +33,7 @@ function aclReadOutcome(acl) {
 const norm = (v) => str(v).toLowerCase();
 const caseName = ({ row }) => {
   let spec = row && row.spec_json;
-  try { spec = typeof spec === 'string' ? JSON.parse(spec) : spec; } catch { spec = null; }
+  try { spec = typeof spec === 'string' ? parseExactJson(spec) : spec; } catch { spec = null; }
   return (spec && typeof spec === 'object' ? str(spec.use_case_name) : '') || 'this use case';
 };
 const oneLine = (text) => str(text).replace(/\s+/g, ' ').replace(/[.\s]+$/, '');
