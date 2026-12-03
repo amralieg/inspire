@@ -385,7 +385,7 @@ test('RC11K5-K00-04: singular and plural subdomains merge across chunks; the hea
     assert.doesNotMatch(await head.innerText(), /so far/, 'the final count is plain');
     const plant = (await draftOf(page)).domains.find((d) => d.name === 'Plant');
     assert.equal(plant.subdomains.length, 1, 'one Plant Site subdomain, not two');
-    assert.equal(plant.subdomains[0].tables.length, 4);
+    assert.equal(plant.subdomains[0].tables.length, 16, 'four chunks of 4 tables join in the one subdomain');
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });

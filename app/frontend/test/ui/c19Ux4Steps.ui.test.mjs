@@ -154,7 +154,7 @@ test('RC11K5-K00-02: 3000 name-match links render as a capped list with the coun
   const side = (table, column) => ({ table: `main.s.${table}`, column });
   const many = Array.from({ length: 3000 }, (_, i) => ({ from: side(`t${i}`, 'owner_no'), to: side('orders', 'owner_no'), source: 'matching column name' }));
   const mount = (a) => a.post('/api/relationships', (req, res) => res.json(req.body.table ? { tables: {}, suggestions: [], metric_views: [] } : { suggestions: many, labels: {}, metric_views: [] }));
-  const ui = await openUi('wizStep', {}, '&step=links', { mount, init: (page) => page.addInitScript((d) => { window.__WIZ_DRAFT__ = d; }, { tables: ['main.s.orders', 'main.s.t0', 'main.s.t1'] }) });
+  const ui = await openUi('wizStep', {}, '&step=links', { mount, init: (page) => page.addInitScript((d) => { window.__WIZ_DRAFT__ = d; }, { tables: ['main.s.orders', ...many.map((l) => l.from.table)] }) });
   const { page } = ui;
   try {
     const step = page.locator('[data-wiz-step="links"]');
