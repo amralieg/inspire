@@ -76,7 +76,8 @@ function RoiCard({ roi }) {
   );
 }
 
-function ConsultantCard({ counts, open }) {
+function ConsultantCard({ counts }) {
+  const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(() => consultantPrefs().overrides);
   const got = consultantSaved(counts, draft);
   return (
@@ -85,7 +86,7 @@ function ConsultantCard({ counts, open }) {
       <span className="my-0.5 text-[28px] font-extrabold leading-tight tabular-nums text-success-fg">{moneyText(CONSULTANT_DEFAULTS.currency, got.amount)}</span>
       <span className="text-caption text-text-secondary">{`${got.hours} hours at ${moneyText(CONSULTANT_DEFAULTS.currency, got.rate_per_hour)} an hour`}</span>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
-        <span className="text-caption text-text-secondary">Typical rates. Why? lets you change them.</span>
+        <span className="text-caption text-text-secondary">Typical rates. <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={LINK}>See the hours</button> to change them.</span>
       </div>
       {open && <ConsultantHours counts={counts} onDraft={setDraft} className="mt-3 border-t border-border pt-3" />}
     </div>
@@ -122,7 +123,7 @@ export default function RunHeader({ title, business, dateText, badge, onChangeRu
       <div data-run-total-value="" data-run-header-value="" className={`mt-4 grid grid-cols-1 items-stretch gap-4 ${showConsultant ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
         <ValueCard value={value} why={why} setWhy={setWhy} />
         <RoiCard roi={roi} />
-        {showConsultant && <ConsultantCard counts={counts} open={why} />}
+        {showConsultant && <ConsultantCard counts={counts} />}
       </div>
     </section>
   );

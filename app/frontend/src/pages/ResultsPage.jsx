@@ -1,7 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo, Fragment } from 'react';
 import {
-  ArrowDownAZ,
-  ArrowDownWideNarrow,
   Loader2,
   AlertCircle,
   Search,
@@ -49,7 +47,6 @@ import { usePortfolio } from '../components/PortfolioCards';
 import UseCaseCard from '../components/UseCaseCard';
 import HelpMeChoose from '../components/HelpMeChoose';
 import Button from '../components/ui/Button';
-import OptionCards from '../components/OptionCards';
 import UseCaseRow, { ROW_GRID } from '../components/results/UseCaseRow';
 import ReviewReader from '../components/results/ReviewReader';
 import { AllRunsValuePanel, RunValueLine, RunValuePanel } from '../components/ValueTotalsPanel';
@@ -76,7 +73,6 @@ import {
 import {
   FAVORITES_STORAGE_KEY,
   PRIORITY_ORDER,
-  priorityRank,
   beneficiaryFromUc,
   cardTitlesOfUseCase,
   computeHighPriorityCount,
@@ -156,7 +152,6 @@ function formatSessionDate(dateStr) {
 
 /* The Assets run bar's fixed stages; the run stepper above the section tabs carries each phase's real state. */
 // REQ-608 runs#29: the four row orders, shown as chips. The column sorts live on the list headers.
-const SORT_ORDERS = [{ id: 'inspire', label: 'Inspire score', icon: ArrowDownWideNarrow }, { id: 'priority', label: 'Priority tier', icon: Flag }, { id: 'domain', label: 'Domain', icon: Layers }, { id: 'name', label: 'Name', icon: ArrowDownAZ }];
 const PIPELINE_STAGES = ['Setup', 'Business Understanding', 'Use Case Design', 'Domain Mapping', 'Prioritization', 'Implementation', 'Executive Readout'];
 
 import ValueDisclaimer from '../components/ValueDisclaimer';
@@ -242,7 +237,6 @@ export default function ResultsPage({
   const [filterBizPriority, setFilterBizPriority] = useState('all');
   const [filterLevels, setFilterLevels] = useState({});
   const [filterKpi, setFilterKpi] = useState('all');
-  const [sortBy, setSortBy] = useState('inspire');
   // REQ-538: Help me choose. The picked set is plain page state (a reload shows every use case); helpOpen shows the wizard.
   const [helpOpen, setHelpOpen] = useState(false);
   const [helpPicked, setHelpPicked] = useState(null); // { keys: Set, total, chips }
@@ -770,10 +764,6 @@ export default function ResultsPage({
         return true;
       })
       .sort((a, b) => {
-        const chosen = sortBy === 'domain' ? String(a._domain || '').localeCompare(String(b._domain || ''))
-          : sortBy === 'name' ? nameOfUseCase(a).localeCompare(nameOfUseCase(b))
-            : sortBy === 'priority' ? priorityRank(priorityTierOf(a)) - priorityRank(priorityTierOf(b)) : 0;
-        if (chosen !== 0) return chosen;
         const meetsFirst = compareMeetsQualityBarFirst(a, b);
         if (meetsFirst !== 0) return meetsFirst;
         const starred = compareBestOfBestFirst(a._v130, b._v130);
@@ -1848,6 +1838,30 @@ export default function ResultsPage({
                     </select>
                   )}
 
+                  {/* REQ-658: the priority pills are a primary filter, inline. */}
+                  {priorities.length > 0 && (
+                    <div className="flex items-center gap-1">
+                      {PRIORITY_ORDER.filter((p) => priorities.includes(p)).map((p) => {
+                        const active = filterPriority === p;
+                        const cnt = builtUseCases.filter((uc) => priorityTierOf(uc) === p).length;
+                        return (
+                          <button
+                            key={p}
+                            onClick={() => setFilterPriority(active ? 'all' : p)}
+                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-caption font-medium transition-smooth border ${
+                              active
+                                ? 'border-db-red/30 bg-db-red-50 text-db-red-fg'
+                                : 'border-transparent text-text-secondary hover:bg-bg-subtle'
+                            }`}
+                          >
+                            {p.replace('Ultra ', 'U-').replace('Very ', 'V-')}
+                            <span className={`font-mono ${active ? 'text-db-red-fg' : 'text-text-tertiary'}`}>{cnt}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
                   {/* REQ-510 L5: the six advanced filters sit behind one More filters button. */}
                   <button type="button" aria-expanded={moreFiltersOpen} aria-controls="review-more-filters" onClick={() => setMoreFiltersOpen((o) => !o)}
                     className="inline-flex items-center gap-1 px-2 py-1.5 text-caption font-medium border border-border rounded-lg bg-bg text-text-secondary hover:border-border-strong transition-smooth">
@@ -1914,30 +1928,6 @@ export default function ResultsPage({
                       Best of Best
                       <span className="text-caption">{starredCount}</span>
                     </button>
-                  )}
-
-                  {/* Priority pills */}
-                  {priorities.length > 0 && (
-                    <div className="flex items-center gap-1">
-                      {PRIORITY_ORDER.filter((p) => priorities.includes(p)).map((p) => {
-                        const active = filterPriority === p;
-                        const cnt = builtUseCases.filter((uc) => priorityTierOf(uc) === p).length;
-                        return (
-                          <button
-                            key={p}
-                            onClick={() => setFilterPriority(active ? 'all' : p)}
-                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-caption font-medium transition-smooth border ${
-                              active
-                                ? 'border-db-red/30 bg-db-red-50 text-db-red-fg'
-                                : 'border-transparent text-text-secondary hover:bg-bg-subtle'
-                            }`}
-                          >
-                            {p.replace('Ultra ', 'U-').replace('Very ', 'V-')}
-                            <span className={`font-mono ${active ? 'text-db-red-fg' : 'text-text-tertiary'}`}>{cnt}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
                   )}
 
                   {/* Technique filter */}
@@ -2041,12 +2031,17 @@ export default function ResultsPage({
                     <option value="not_calculated">Value: Not reviewed</option>
                   </select>
 
+                  {/* REQ-658: Download Excel lives on the Use cases tab, under More filters (24-control cap). */}
+                  <button type="button" onClick={async () => {
+                    const { buildUseCasesXlsx } = await import('../lib/docgen/xlsxDoc.js');
+                    const url = URL.createObjectURL(await buildUseCasesXlsx(filteredUseCases, docValuesOf({ totals: valueTotals }), ''));
+                    Object.assign(document.createElement('a'), { href: url, download: 'inspire_use_cases.xlsx' }).click();
+                    URL.revokeObjectURL(url);
+                  }} className="inline-flex items-center gap-1 px-2 py-1.5 text-caption font-medium border border-border rounded-lg bg-bg text-text-secondary hover:border-border-strong transition-smooth">
+                    <Download size={14} aria-hidden />Download Excel
+                  </button>
                   </div>
                   )}
-
-                  {/* Sort */}
-                  <OptionCards label="Sort" columns={4} className="basis-full" value={colSort ? null : sortBy}
-                    onChange={(id) => { setColSort(null); setSortBy(id); }} options={SORT_ORDERS} />
 
                   {hasActiveFilters && (
                     <button
@@ -2206,13 +2201,13 @@ export default function ResultsPage({
                             {[['mvp', 'MVP'], ['docs', 'Docs']].map(([k, l], n) => (
                               <Fragment key={k}>
                                 {n > 0 && <span aria-hidden="true">/</span>}
-                                <button type="button" data-sort-head={k} aria-sort={ariaSortOf(k)} onClick={() => toggleColSort(k)} className={`uppercase font-semibold tracking-[0.06em] ${colSort?.key === k ? 'text-text-primary' : ''}`}>{l}{colSort?.key === k ? (colSort.dir === 'asc' ? ' ▲' : ' ▼') : ''}</button>
+                                <button type="button" data-sort-head={k} aria-sort={ariaSortOf(k)} onClick={() => toggleColSort(k)} className={`uppercase font-semibold tracking-[0.06em] ${colSort?.key === k ? 'text-text-primary' : ''}`}>{l}<span data-sort-marker="" aria-hidden="true">{colSort?.key === k ? (colSort.dir === 'asc' ? ' ▲' : ' ▼') : ' ↕'}</span></button>
                               </Fragment>
                             ))}
                           </div>
                         ) : key ? (
                           <button type="button" key={key} data-sort-head={key} aria-sort={ariaSortOf(key)} onClick={() => toggleColSort(key)} className={`${cls} uppercase font-semibold tracking-[0.06em] ${key === 'no' || key === 'name' ? 'text-start' : ''} ${colSort?.key === key ? 'text-text-primary' : ''}`}>
-                            {label}{colSort?.key === key ? (colSort.dir === 'asc' ? ' ▲' : ' ▼') : ''}
+                            {label}<span data-sort-marker="" aria-hidden="true">{colSort?.key === key ? (colSort.dir === 'asc' ? ' ▲' : ' ▼') : ' ↕'}</span>
                           </button>
                         ) : <div key={`gap${i}`} />
                       ))}

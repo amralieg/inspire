@@ -68,7 +68,7 @@ test('REQ-609 disclaimer: one line in the value card; Why? opens the full text',
 test('REQ-609 edit: hours per use case/MVP/doc and the rate are editable; Save persists; Settings shows the same component and values; Reset restores typical', async () => {
   const page = await open(() => { localStorage.clear(); window.showHeader(); });
   const c = card(page, 'Discovery effort saved');
-  await page.getByRole('button', { name: 'Why?' }).click();
+  await c.getByRole('button', { name: /^See the hours/ }).click(); // REQ-659 (superseded: the value card's Why? opened these hours)
   for (const l of ['Use cases written', 'MVPs built', 'Documents written']) assert.ok(await c.getByText(l, { exact: true }).isVisible(), l);
   await c.getByLabel('Hours for each use cases written').fill('10');
   await c.getByLabel('Hours for each documents written').fill('20');
@@ -81,6 +81,26 @@ test('REQ-609 edit: hours per use case/MVP/doc and the rate are editable; Save p
   assert.equal(await page.getByLabel('Hours for each documents written').inputValue(), '20');
   await page.getByRole('button', { name: 'Reset to typical' }).click();
   assert.equal(await page.getByLabel('Hours for each use cases written').inputValue(), '6');
+  await page.close();
+});
+
+// REQ-659 (Amr, 2 Dec: "in review why discovery cost is not clicable"): the Discovery effort saved card opens its own breakdown.
+// Fail-pre (f5a780647): RunHeader.jsx ConsultantCard has no control; its hours open only from the value card's Why? (shared `why`).
+test('REQ-659: the Discovery effort saved card has its own See the hours toggle that opens the hours breakdown in the card, and the value Why? leaves it closed', async () => {
+  const page = await open(() => { localStorage.clear(); window.showHeader(); });
+  const c = card(page, 'Discovery effort saved');
+  await page.getByRole('button', { name: 'Why?' }).click();
+  assert.equal(await c.locator('[data-consultant-hours]').count(), 0, 'the value card Why? does not open the saved card breakdown');
+  await page.getByRole('button', { name: 'Why?' }).click();
+  const toggle = c.getByRole('button', { name: /^See the hours/ });
+  assert.equal(await toggle.count(), 1, 'the Discovery effort saved card has one See the hours button');
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+  await toggle.click();
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+  assert.ok(await c.locator('[data-consultant-hours]').isVisible(), 'the hours breakdown opens inside the card');
+  for (const l of ['Use cases written', 'MVPs built', 'Documents written']) assert.ok(await c.getByText(l, { exact: true }).isVisible(), l);
+  await toggle.click();
+  assert.equal(await c.locator('[data-consultant-hours]').count(), 0, 'a second click closes it');
   await page.close();
 });
 

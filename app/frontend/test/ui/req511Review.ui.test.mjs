@@ -99,7 +99,7 @@ test('2: A6 column order: name, Build MVP, Generate docs, score box, value box o
     // REQ-510 L5 (24 controls cap): the six headers are labels; their sorts are options of the one Sort control.
     const heads = (await list.locator('[data-sort-head]').allInnerTexts()).map((t) => t.replace(/[▲▼]/g, '').trim());
     // REQ-608 runs#29: the Sort control is chips of the four orders; the six column sorts are these headers.
-    assert.ok(await page.getByRole('radiogroup', { name: 'Sort' }).getByRole('radio').count() >= 2, 'Sort chips are visible');
+    assert.equal(await page.getByRole('radiogroup', { name: 'Sort' }).count(), 0, 'REQ-658: no Sort chips; the six headers are the sorts');
     for (const h of ['#', 'Use case', 'MVP', 'Docs', 'Score', 'Value']) assert.ok(heads.some((t) => t.toLowerCase().startsWith(h.toLowerCase())), `header ${h} in ${JSON.stringify(heads)}`);
     assert.ok(!heads.some((t) => /^domain/i.test(t)), 'no Domain column');
   } finally { await ui.close(); }

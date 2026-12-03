@@ -22,7 +22,27 @@ const openFilters = async (page) => {
   if (await change.count()) await change.click();
 };
 const block = (page, table) => page.locator(`[data-source-table="${table}"]`);
-const pickStatus = async (page, table) => block(page, table).getByLabel(`Filter rows of ${table} by column`).selectOption('status');
+// REQ-670 (Amr, 2 Dec: "I did not ask for filter rows by column when I implement use cases"): the wizard has no row-filter control, so these
+// tests seed the row filter into the saved draft (a filter from an older draft or the run scope) and check the code path behind it stays right.
+const GOLD = [{ table: 'main.s.orders', column: 'status', op: 'in', values: ['gold'] }];
+// A saved draft needs a real edit first (the wizard saves only after a touch), then a step change writes it.
+const saveDraft = async (page) => {
+  await goToStep(page, 'Where it lives');
+  await page.locator('button', { hasText: 'One App per use case' }).first().click(); // a real choice marks the wizard touched; the step change saves the draft
+  await goToStep(page, 'Data');
+};
+async function seedFilters(page, filters) {
+  await saveDraft(page);
+  await page.waitForFunction((prefix) => Object.keys(localStorage).some((k) => k.startsWith(prefix)), WIZARD_DRAFT_PREFIX);
+  await page.evaluate(([prefix, list]) => {
+    const key = Object.keys(localStorage).find((k) => k.startsWith(prefix));
+    const draft = JSON.parse(localStorage.getItem(key));
+    draft.spec.data.filters = list;
+    localStorage.setItem(key, JSON.stringify(draft));
+  }, [WIZARD_DRAFT_PREFIX, filters]);
+  await page.reload();
+  await onStep(page, 'Data');
+}
 
 function submittedSpec(made) {
   const inserts = made.sqlCalls.filter((c) => String(c.sql).includes('INSERT INTO') && (c.parameters || []).some((p) => p.name === 'spec'));
@@ -30,7 +50,7 @@ function submittedSpec(made) {
   return JSON.parse(inserts[0].parameters.find((p) => p.name === 'spec').value);
 }
 
-test('the data step gives each source table its own column list and row filter, outside Advanced', async () => {
+test('REQ-670: the data step lists the columns Inspire reads for each source table and offers no row filter by column', async () => {
   const ui = await openUi('wizard&discovery=Deep', { columns: COLUMNS, valuesByColumn: VALUES, me: ME });
   const { page, pageErrors } = ui;
   try {
@@ -38,13 +58,13 @@ test('the data step gives each source table its own column list and row filter, 
     await openFilters(page);
     await block(page, 'main.s.orders').waitFor();
     assert.equal(await page.locator('[data-source-table]').count(), 2, 'one block per source table');
-    assert.equal(await page.getByRole('button', { name: 'Change data settings', exact: true }).getAttribute('aria-expanded'), 'false', 'Advanced stays closed');
     for (const table of ['main.s.orders', 'main.s.returns']) {
       await block(page, table).getByText(/^Columns Inspire reads:/).waitFor();
-      await pickStatus(page, table);
-      await block(page, table).getByText('Keep only these values', { exact: true }).waitFor();
-      await block(page, table).getByText('Leave out these values', { exact: true }).waitFor();
+      assert.equal(await block(page, table).getByLabel(`Filter rows of ${table} by column`).count(), 0, `REQ-670: no Filter rows by column on ${table}`);
     }
+    assert.equal(await page.getByText('Filter rows by column').count(), 0, 'REQ-670: no "Filter rows by column" anywhere on the Data step');
+    for (const label of ['Keep only these values', 'Leave out these values']) assert.equal(await page.getByText(label, { exact: true }).count(), 0, `REQ-670: no ${label} picker`);
+    assert.equal(await page.getByRole('button', { name: 'Load values' }).count(), 0, 'REQ-670: no Load values button');
     assert.deepEqual(pageErrors, []);
   } finally {
     await ui.close();
@@ -56,11 +76,7 @@ test('keeping one value counts that scope in review and submits the row filter w
   const { page, made, pageErrors } = ui;
   try {
     await goToStep(page, 'Data');
-    await openFilters(page);
-    const orders = block(page, 'main.s.orders');
-    await pickStatus(page, 'main.s.orders');
-    await orders.getByRole('button', { name: 'Load values' }).first().click();
-    await orders.getByRole('checkbox', { name: 'gold', exact: true }).first().check();
+    await seedFilters(page, GOLD);
     await toSummary(page);
     await page.getByText('Inspire found 120 rows to work with in main.s.orders.').waitFor();
     await startMvp(page);
@@ -79,10 +95,7 @@ test('the First run sizes the scope from its own count, not the whole table', as
   const { page } = ui;
   try {
     await goToStep(page, 'Data');
-    await openFilters(page);
-    await pickStatus(page, 'main.s.orders');
-    await block(page, 'main.s.orders').getByRole('button', { name: 'Load values' }).first().click();
-    await block(page, 'main.s.orders').getByRole('checkbox', { name: 'gold', exact: true }).first().check();
+    await seedFilters(page, GOLD);
     await goToStep(page, 'First run');
     const everything = page.locator('[data-first-run-choice="all"]');
     await everything.waitFor();
@@ -125,10 +138,7 @@ test('a narrowed scope reads the row count of every Data group under the same sc
   const { page, made, pageErrors } = ui;
   try {
     await goToStep(page, 'Data');
-    await openFilters(page);
-    await block(page, 'main.s.orders').getByLabel('Filter rows of main.s.orders by column').selectOption('status');
-    await block(page, 'main.s.orders').getByRole('button', { name: 'Load values' }).first().click();
-    await block(page, 'main.s.orders').getByRole('checkbox', { name: 'gold', exact: true }).first().check();
+    await seedFilters(page, GOLD);
     await goToStep(page, 'First run');
     await page.locator('[data-first-run-choice="all"]').waitFor();
     const groupCounts = made.sqlCalls.filter((c) => /GROUP BY `status`/.test(String(c.sql)));
@@ -147,10 +157,8 @@ test('a restored draft that opens First run on a narrowed scope counts that scop
   const { page, made, pageErrors } = ui;
   try {
     await goToStep(page, 'Data');
-    await openFilters(page);
-    await block(page, 'main.s.orders').getByLabel('Filter rows of main.s.orders by column').selectOption('status');
-    await block(page, 'main.s.orders').getByRole('button', { name: 'Load values' }).first().click();
-    await block(page, 'main.s.orders').getByRole('checkbox', { name: 'gold', exact: true }).first().check();
+    await seedFilters(page, GOLD);
+    await saveDraft(page); // a reloaded page saves only after a touch again
     await goToStep(page, 'First run');
     await page.locator('[data-first-run-choice="all"]').waitFor();
     const counted = () => made.sqlCalls.filter((c) => String(c.sql).startsWith('SELECT COUNT(*) AS row_count')).length;
@@ -171,10 +179,7 @@ test('a row filter left on a table that is no longer a source is listed, and Rem
   const { page, pageErrors } = ui;
   try {
     await goToStep(page, 'Data');
-    await openFilters(page);
-    await block(page, 'main.s.orders').getByLabel('Filter rows of main.s.orders by column').selectOption('status');
-    await block(page, 'main.s.orders').getByRole('button', { name: 'Load values' }).first().click();
-    await block(page, 'main.s.orders').getByRole('checkbox', { name: 'gold', exact: true }).first().check();
+    await seedFilters(page, GOLD);
     await page.waitForFunction((prefix) => Object.keys(localStorage).some((k) => k.startsWith(prefix)), WIZARD_DRAFT_PREFIX);
     await page.evaluate((prefix) => {
       const key = Object.keys(localStorage).find((k) => k.startsWith(prefix));
