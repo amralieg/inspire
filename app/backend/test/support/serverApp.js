@@ -236,12 +236,13 @@ function answerSql(body) {
       if (meetsRule && meetsRule !== MEETS_BAR_SQL) throw new Error(`the quality count is not the shared rule: ${sql}`);
       const counted = (name) => !new RegExp(`CAST\\(NULL AS INT\\) AS ${name}\\b`).test(sql);
       const sids = [...new Set(rows.map((u) => u.session_id))];
-      return sqlResult(['session_id', 'usecase_count', 'high_priority_count', 'meets_bar_count', 'domain_count'], sids.map((sid) => {
+      const withDocs = sql.includes('AS docs_count');
+      return sqlResult(['session_id', 'usecase_count', 'high_priority_count', 'meets_bar_count', 'domain_count', ...(withDocs ? ['docs_count'] : [])], sids.map((sid) => {
         const mine = rows.filter((u) => u.session_id === sid);
         const meets = mine.filter((u) => !BELOW_BAR_ELITE_STATUSES.includes(String(u.elite_status || '').trim().toUpperCase()));
         const high = highRule ? rowsMatching(highRule, mine) : null;
         return [sid, String(mine.length), high ? String(high.length) : null, meetsRule ? String(meets.length) : null,
-          counted('domain_count') ? String(new Set(mine.map((u) => u.business_domain)).size) : null];
+          counted('domain_count') ? String(new Set(mine.map((u) => u.business_domain)).size) : null, ...(withDocs ? [String(mine.filter((u) => u.docs_generated_at).length)] : [])];
       }));
     }
     if (sql.includes(' AS Name,')) {

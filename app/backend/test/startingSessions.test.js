@@ -111,3 +111,15 @@ test('REQ-189: a busy or timed-out warehouse answers the sessions list 503 with 
   S.reset(failing({ code: 'INTERNAL_ERROR', text: 'Unexpected failure in the query.' }));
   assert.equal((await S.request('GET', LIST, { person: 'reader@example.com' })).status, 500);
 });
+
+test('RC11K-K16-02: the visibility check of the listed runs starts before the starting-run reads finish, so the list does not wait for them in series', async () => {
+  S.reset({ notebookPresent: true, runStates: { 706: 'PENDING' }, sessionList: [{ session_id: '6002', business_name: 'Beta', completed_percent: 100, create_at: '2026-11-01T09:00:00Z', business_runs: 1, business_rank: 1 }] });
+  await launch('7006', 706, 'Delta');
+  S.state.calls.length = 0;
+  assert.deepEqual((await list()).map((s) => s.session_id), ['7006', '6002']);
+  const at = (test) => S.state.calls.findIndex(test);
+  const scopeRead = at((c) => /schemas_str, tables_str FROM/.test(c.statement) && /session_id IN \(6002\)/.test(c.statement));
+  const runRead = at((c) => c.path === '/api/2.1/jobs/runs/get');
+  assert.ok(scopeRead >= 0 && runRead >= 0, `calls: ${S.state.calls.map((c) => c.path).join(' ')}`);
+  assert.ok(scopeRead < runRead, `the listed runs' scope read (call ${scopeRead}) comes before the run-state read (call ${runRead})`);
+});
