@@ -1862,15 +1862,8 @@ export default function ResultsPage({
                     </div>
                   )}
 
-                  {/* REQ-510 L5: the six advanced filters sit behind one More filters button. */}
-                  <button type="button" aria-expanded={moreFiltersOpen} aria-controls="review-more-filters" onClick={() => setMoreFiltersOpen((o) => !o)}
-                    className="inline-flex items-center gap-1 px-2 py-1.5 text-caption font-medium border border-border rounded-lg bg-bg text-text-secondary hover:border-border-strong transition-smooth">
-                    <Filter size={14} />More filters
-                  </button>
-                  {moreFiltersOpen && (
-                  <div id="review-more-filters" className="contents">
-                  {/* c25_declutter: the Active and Archived views sit behind More filters (24-control cap). */}
-              <div role="group" aria-label="Show active or archived use cases" data-archive-views="" className="flex w-44 shrink-0 gap-1 rounded-xl border border-border bg-surface p-1 shadow-sm">
+                  {/* RC11K3-K11-02: Active/Archived and Help me choose stay visible; only the advanced filters fold. */}
+              <div role="group" aria-label="Show active or archived use cases" data-archive-views="" className="flex shrink-0 gap-1 rounded-xl border border-border bg-surface p-1 shadow-sm">
                 {ARCHIVE_VIEWS.map((view) => (
                   <button
                     key={view.id}
@@ -1878,7 +1871,7 @@ export default function ResultsPage({
                     onClick={() => setArchiveView(view.id)}
                     aria-pressed={archiveView === view.id}
                     data-archive-view={view.id}
-                    className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-caption font-semibold transition-smooth ${
+                    className={`flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-caption font-semibold transition-smooth ${
                       archiveView === view.id ? 'bg-db-red-50 text-db-red-fg border border-db-red/20' : 'text-text-secondary border border-transparent hover:bg-bg-subtle'
                     }`}
                   >
@@ -1892,6 +1885,13 @@ export default function ResultsPage({
                     <Sparkles size={14} />Help me choose
                   </Button>
 
+                  {/* REQ-510 L5: the six advanced filters sit behind one More filters button. */}
+                  <button type="button" aria-expanded={moreFiltersOpen} aria-controls="review-more-filters" onClick={() => setMoreFiltersOpen((o) => !o)}
+                    className="inline-flex items-center gap-1 px-2 py-1.5 text-caption font-medium border border-border rounded-lg bg-bg text-text-secondary hover:border-border-strong transition-smooth">
+                    <Filter size={14} />More filters
+                  </button>
+                  {moreFiltersOpen && (
+                  <div id="review-more-filters" className="contents">
                   {/* Favorites toggle */}
                   <button
                     type="button"
