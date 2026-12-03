@@ -3105,7 +3105,13 @@ function registerImplementRoutes(app, deps) {
   };
   const appendAnswers = async (req, warehouseId, table, row) => {
     const made = VA.insertSql(table, row);
-    await executeSql(req.dbHost, await appTokenOf(req), warehouseId, made.sql, made.parameters);
+    const insert = async () => executeSql(req.dbHost, await appTokenOf(req), warehouseId, made.sql, made.parameters);
+    // The table is created only when the INSERT finds it missing, not on every save.
+    await insert().catch(async (err) => {
+      if (!isMissingTableError(err)) throw err;
+      await executeSql(req.dbHost, await appTokenOf(req), warehouseId, VA.createSql(table));
+      return insert();
+    });
   };
   // REQ-569: { version, useCaseId }: the next version of the answers the session saved under either id form, and the form to append under.
   const savedVersion = (rows) => rows[0] && rows[0].latest !== null && rows[0].latest !== undefined;
@@ -3167,7 +3173,6 @@ function registerImplementRoutes(app, deps) {
       const review = await VR.reviewRun({ businessName, revenue: anchor ? anchor.business_revenue_estimate : 0, useCases: cases,
         ask: async (messages) => { const asked = await askChatModel(req, messages, FB.JSON_ANSWER_MAX_TOKENS); return asked.got ? asked.got.data : null; } });
       const saved = { ai_checked: review.ai_checked, reason: review.reason, scales: review.scales, plausibility: review.plausibility };
-      await executeSql(req.dbHost, await appTokenOf(req), warehouseId, VA.createSql(table));
       const { version } = await nextVersion(req, warehouseId, table, sid, VR.RUN_REVIEW_ID);
       await appendAnswers(req, warehouseId, table, { sessionId: sid, useCaseId: VR.RUN_REVIEW_ID, version, answers: { review: saved }, yearly: {}, savedBy: savedBy(req), note: 'run review' });
       onValueSaved(req, sid);
@@ -3201,7 +3206,6 @@ function registerImplementRoutes(app, deps) {
       const answers = storyStamped(req, answersOf(req));
       const yearly = answers.shape === 2 ? shape2Yearly(answers.plan, answers)
         : await estimateYearly(req, warehouseId, asked, answers).catch((err) => { throw estimateFailure(err, asked); });
-      await executeSql(req.dbHost, await appTokenOf(req), warehouseId, VA.createSql(table));
       const { version, useCaseId: saved } = await nextVersion(req, warehouseId, table, sid, useCaseId);
       await appendAnswers(req, warehouseId, table, { sessionId: sid, useCaseId: saved, version, answers, yearly, savedBy: savedBy(req), note: '' });
       onValueSaved(req, sid);
