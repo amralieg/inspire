@@ -53,3 +53,19 @@ test('GI-6a: the Excel Summary totals the discovery cost saved in green, score b
   for (const m of ['score', 'value', 'saved']) assert.ok(styles.includes(argb(m)), `${m} colour in the workbook styles`);
   assert.ok(/<c r="B10"/.test(sheet), 'the saved total sits under the totals');
 });
+
+// c29 brand (REQ-628, REQ-631, REQ-633): GI-6b the visible JSX and message text says go/inspire, the Review header and row score wear the score box, and a finished run says Finished.
+test('GI-6b: no visible "Inspire AI" in any page or component or the permission request text', () => {
+  const files = [...walk(path.join(src, 'pages')), ...walk(path.join(src, 'components')), path.join(src, 'lib', 'ucPermissionErrors.js')];
+  const hits = files.flatMap(lines).filter(([, , l]) => /Inspire AI/.test(l)).map(([f, n, l]) => `${path.relative(src, f)}:${n} ${l.trim().slice(0, 80)}`);
+  assert.deepEqual(hits, []);
+});
+
+test('GI-6b: the Review header Avg score and every score box use the metric style; a finished run chip says Finished', () => {
+  const read = (f) => fs.readFileSync(path.join(src, f), 'utf8');
+  assert.ok(/StatBox/.test(read('components/results/RunHeader.jsx')), 'RunHeader draws its metric stats with StatBox');
+  assert.ok(/metric/.test(read('pages/ResultsPage.jsx').split('\n').find((l) => /Avg Inspire score/.test(l))), 'the header stat names its metric');
+  const badge = read('components/InspireScoreBadge.jsx');
+  assert.ok(!/border-border-strong bg-surface/.test(badge) && /metricStyle\('score'\)/.test(badge) && /Gauge/.test(badge), 'the score box is blue with the gauge icon');
+  assert.ok(/finished:\s*\{ label: 'Finished'/.test(read('pages/ChoosePage.jsx')), 'the finished chip');
+});

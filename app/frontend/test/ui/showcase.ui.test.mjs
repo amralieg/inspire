@@ -679,7 +679,7 @@ test('a run link that arrives during the demo leaves the demo and opens the work
       assert.equal(await demoBar(page).count(), 0, 'the demo is left, so the link never opens inside it');
       assert.equal(await page.evaluate(() => window.location.hash), '#/run/n01-u01-a');
       if (from === 'Review') {
-        await page.locator('header button', { hasText: 'Inspire AI' }).click();
+        await page.locator('header button', { hasText: 'go/inspire' }).click();
         await page.locator('[data-landing-actions]').first().waitFor({ timeout: 20000 });
       }
     }

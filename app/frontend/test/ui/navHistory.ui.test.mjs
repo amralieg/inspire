@@ -41,7 +41,7 @@ test('the header lists Start first without a Home tab, the brand opens the home 
     assert.equal(await current(page), '01 Start');
     await tab(page, 'Review').click();
     await page.getByRole('heading', { level: 1, name: 'Review' }).waitFor({ timeout: 20000 });
-    await page.locator('header button[title="Inspire AI home"]').click();
+    await page.locator('header button[title="go/inspire home"]').click();
     await SHOWN['#/home'](page);
     assert.equal(await hash(page), '#/home');
     assert.deepEqual(ui.pageErrors, []);

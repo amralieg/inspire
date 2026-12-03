@@ -11,7 +11,7 @@ async function headerAt(page, width) {
   await page.getByRole('navigation').waitFor();
   await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity));
   return page.evaluate(() => {
-    const brand = [...document.querySelectorAll('header span')].find((s) => s.textContent.trim() === 'Inspire AI');
+    const brand = [...document.querySelectorAll('header span')].find((s) => s.textContent.trim() === 'go/inspire');
     const line = parseFloat(getComputedStyle(brand).lineHeight);
     return {
       scroll: document.documentElement.scrollWidth,
