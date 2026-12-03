@@ -123,9 +123,11 @@ export function stakeAmount(value, impact) {
   return impact?.unit ? `${text} ${impact.unit}` : text;
 }
 
-function compactNumber(n) {
+export function compactNumber(n) {
   const a = Math.abs(n);
   const sign = n < 0 ? '-' : '';
+  if (a >= 1e15) return `${sign}999T+`;
+  if (a >= 1e12) return `${sign}${(a / 1e12).toFixed(2).replace(/\.?0+$/, '')}T`;
   if (a >= 1e9) return `${sign}${(a / 1e9).toFixed(2).replace(/\.?0+$/, '')}B`;
   if (a >= 1e6) return `${sign}${(a / 1e6).toFixed(2).replace(/\.?0+$/, '')}M`;
   if (a >= 1e3) return `${sign}${(a / 1e3).toFixed(1).replace(/\.0$/, '')}K`;

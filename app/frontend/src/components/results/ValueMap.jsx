@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { displayId } from '../../../../shared/useCaseId.mjs';
+import { stakeShort } from '../../lib/targetKpi';
 import { inspireScoreFromUc, nameOfUseCase, scoreOf, trackingIdOf } from '../../lib/useCaseFields';
 
 // No chart palette in index.css, so the domains take a fixed ordered list of semantic tokens, each at least 3:1 on the surface in both themes.
@@ -8,10 +9,7 @@ const AXIS = 'var(--color-text-secondary)';
 const W = 900, H = 380, L = 84, R = 24, T = 24, B = 56, FLOOR = 24;
 const PLOT_W = W - L - R, PLOT_H = H - T - B;
 
-function money(amount, currency) {
-  try { return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency || 'USD', notation: 'compact', maximumFractionDigits: 1 }).format(amount); }
-  catch { return `${currency || ''} ${amount}`.trim(); }
-}
+const money = (amount, currency) => stakeShort(amount, { kind: 'money', unit: currency || 'USD' });
 
 /** REQ-511: the value map. x = Inspire score, y = yearly value, size = feasibility, colour = domain. Plain SVG, no chart library. */
 export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValueRow }) {

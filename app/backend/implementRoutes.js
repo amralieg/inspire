@@ -2928,6 +2928,7 @@ function registerImplementRoutes(app, deps) {
       let read = null;
       const planOnce = async (retry) => {
         let plan = await modelPlanOf(req, table, columns, String(req.body?.group_by || '').trim(), useCase, retry, anchor);
+        if (anchor && anchor.business_revenue_estimate > 0) plan = { ...plan, business_revenue: anchor.business_revenue_estimate }; // REQ-654: the yearly value never passes the business revenue
         // The model's filter is only a suggestion once the person has chosen a scope: it is returned, never applied.
         if (chosen) plan = { ...plan, suggested_filter: plan.case_filter, case_filter: null, scope: chosen };
         // A retry that keeps the same filter, grouping and metrics reads the same counts: they are not read twice.
