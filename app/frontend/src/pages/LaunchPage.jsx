@@ -1651,6 +1651,8 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
               </div>
   );
   const labelBlock = <UseCaseLabel scopes={tableScopes} tables={scopeTables} label={dataFilterLabel} onLabel={setDataFilterLabel} />;
+  // REQ-642: on the find path the Filters step reads the tables Classify kept.
+  const findScope = useMemo(() => (Array.isArray(wiz?.found) ? pickedScope([...new Set(wiz.found.map((x) => x.split('.')[0]))], [], wiz.found, []) : null), [wiz?.found]); // eslint-disable-line react-hooks/exhaustive-deps
   const dataFilterBlock = (
               <div className="border border-border rounded-xl overflow-hidden" data-testid="launch-data-filters">
                 <button
@@ -1680,7 +1682,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                 {showDataFilters && (
                   <div className="px-4 pb-4 pt-1 border-t border-border">
                     <DataManagement
-                      scope={scope}
+                      scope={findScope || scope}
                       scopes={handScopes}
                       onScopes={setTableScopes}
                       relationships={relationships}
@@ -1797,6 +1799,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
 
   const wizParts = {
     business: <>{nameField}</>,
+    filters: <>{dataFilterBlock}{labelBlock}</>,
     goals: <>{instructionsField}{prioritiesField}{domainsField}{strategyBlock}</>,
     settings: (
       <>
@@ -1811,8 +1814,6 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
             {pathField}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">{electionField}{qualityField}</div>
             {genieRow}
-            {dataFilterBlock}
-            {labelBlock}
           </div>
         )}
       </>

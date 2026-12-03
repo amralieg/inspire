@@ -12,7 +12,9 @@ export default function LinksStep({ draft, setDraft, settings, onReady, launchPa
   const joins = draft.joins || [];
   const removedLinks = draft.removed_links || [];
 
-  useEffect(() => { onReady?.(true); }, [onReady]);
+  // Ready only when the link read has settled: WizardJoins writes draft.joinsLoading (true while it reads, false when done).
+  const done = tables.length < 2 || draft.joinsLoading === false;
+  useEffect(() => { onReady?.(done); }, [onReady, done]);
 
   // Every write to the joins also writes draft.removed_links in the same update: the joins marked removed, plus earlier ones not yet read
   // back, minus any link that is kept again.
