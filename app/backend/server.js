@@ -2975,8 +2975,13 @@ async function taskErrorOf(req, taskRunId) {
   }
 }
 
-const startedByOf = (launch) => {
+// A launch record that holds the proxy user id (a UUID) names the person only when the reader is that person; a raw id is never shown.
+const startedByOf = (launch, req) => {
   const who = String((launch && launch.launched_by) || '').trim().toLowerCase();
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(who)) {
+    const mine = RP.forwardedPerson((req && req.headers) || {});
+    return mine && String((req.headers || {})['x-forwarded-user'] || '').toLowerCase().includes(who) ? mine : '';
+  }
   return who && who !== String(LAUNCHER_UNKNOWN).toLowerCase() ? who : '';
 };
 
@@ -3018,7 +3023,7 @@ app.get('/api/run/:runId', requireToken, async (req, res) => {
       run_name: data.run_name,
       tasks,
       // Every run is the App's service principal (REQ-418), so the person who started it is read from the launch record.
-      ...(startedByOf(req.runLaunch) ? { started_by: startedByOf(req.runLaunch) } : {}),
+      ...(startedByOf(req.runLaunch, req) ? { started_by: startedByOf(req.runLaunch, req) } : {}),
       ...(viewerNoteOf(req.params.runId) ? { viewer_note: viewerNoteOf(req.params.runId) } : {}),
     });
   } catch (err) {

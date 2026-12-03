@@ -33,7 +33,7 @@ function RunRow({ run, busy, onOpen, onStart, onCancel }) {
   return (
     <li data-run-row={run.plan_id} className="grid grid-cols-[minmax(0,1fr)_10rem_repeat(3,6rem)] items-center gap-3 rounded-lg border border-border px-3 py-2 text-[12px]">
       <span className="min-w-0 flex-1">
-        <span className="block font-semibold text-text-primary">{run.domain || run.plan_id}</span>
+        <span className="block font-semibold text-text-primary">{run.domain || run.plan_id}{run.business_name ? <span data-run-business="" className="font-normal text-text-secondary"> · {run.business_name}</span> : null}</span>
         <span className={`block ${STATE_TONE[state] || 'text-text-secondary'}`}>{STATE_LABEL[state] || state}</span>
         {state === 'failed' && run.reason && <span data-run-reason="" className="block text-text-secondary">{run.reason}</span>}
         {run.cache && <span data-prompt-cache="" className="block text-text-secondary">{promptCacheText(run.cache)}</span>}

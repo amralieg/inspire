@@ -129,10 +129,10 @@ function createRunPlans(deps) {
   const savedOf = (row) => { try { return parseExactJson(row.launch_json || '{}') || {}; } catch (_) { return {}; } };
   // A refused launch keeps its plain reason beside the saved launch settings (launch_json.reason), so the Runs list can say why the run failed.
   async function setStatus(ctx, row, status, jobRunId, reason) {
-    const parameters = [str('plan_id', row.plan_id), str('status', status)];
+    const parameters = [str('plan_id', row.plan_id), str('session_id', row.session_id), str('status', status)];
     if (jobRunId != null) parameters.push(str('job_run_id', jobRunId));
     if (reason) { row.launch_json = JSON.stringify({ ...savedOf(row), reason }); parameters.push(str('launch_json', row.launch_json)); }
-    await sql(ctx, null, `UPDATE ${tableOf(ctx.inspireDatabase)} SET status = :status, updated_at = current_timestamp()${jobRunId != null ? ', job_run_id = CAST(:job_run_id AS BIGINT)' : ''}${reason ? ', launch_json = :launch_json' : ''} WHERE plan_id = :plan_id`, parameters);
+    await sql(ctx, null, `UPDATE ${tableOf(ctx.inspireDatabase)} SET status = :status, updated_at = current_timestamp()${jobRunId != null ? ', job_run_id = CAST(:job_run_id AS BIGINT)' : ''}${reason ? ', launch_json = :launch_json' : ''} WHERE plan_id = :plan_id AND session_id = :session_id`, parameters);
     row.status = status;
     if (jobRunId != null) row.job_run_id = String(jobRunId);
   }
@@ -343,7 +343,7 @@ function createRunPlans(deps) {
         progress = { ...progress, life_cycle_state: state.life_cycle_state || 'UNKNOWN', result_state: state.result_state || null, state_message: state.state_message || '' };
       }
       return { plan_id: r.plan_id, session_id: r.session_id, status: r.status, job_run_id: r.job_run_id == null ? null : String(r.job_run_id), reason: r.status === 'failed' ? text(savedOf(r).reason) : '', run_type: r.plan.run_type || null,
-        order: Number.isFinite(r.order) ? r.order : null, domain: r.plan.domain || '', core_tables: r.plan.core_tables || [], updated_at: r.updated_at || null, progress, missing_tables: r.status === 'deferred' ? missing(r) : [] };
+        order: Number.isFinite(r.order) ? r.order : null, domain: r.plan.domain || '', business_name: text((savedOf(r).params || {})['00_business_name']), core_tables: r.plan.core_tables || [], updated_at: r.updated_at || null, progress, missing_tables: r.status === 'deferred' ? missing(r) : [] };
     }));
   }
 
