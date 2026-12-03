@@ -835,7 +835,7 @@ test('a build whose job ended before Inspire picked the version up says so in pl
     assert.equal(await failed.locator('p').first().innerText(), 'The build stopped');
     assert.doesNotMatch(await failed.innerText(), /Finished|still queued/, 'the raw job state stays out of the panel');
     assert.deepEqual((await failed.getByRole('button').allInnerTexts()).map((t) => t.trim()),
-      ['Build it without the App', 'Try again', 'Change choices']);
+      ['Build it without the App', 'Try again']);
     assert.equal(await failed.getByRole('link', { name: /Report/ }).count(), 0, 'the banner has no second Report action');
     assert.equal(await page.locator('[data-progress-card] [data-diagnostics-report]').count(), 1, 'one Report issue on the card');
     assert.equal(await page.getByText(/Copy diagnostics|Download diagnostics/).count(), 0);
@@ -863,7 +863,7 @@ test('a version whose run stopped reads as Stopped with the reason and the run, 
     const failed = page.getByRole('region', { name: 'Build failed' });
     await failed.getByText(why, { exact: true }).waitFor();
     assert.equal(await failed.locator('p').first().innerText(), 'The build stopped');
-    assert.deepEqual((await failed.getByRole('button').allInnerTexts()).map((t) => t.trim()), ['Build it without the App', 'Try again', 'Change choices'],
+    assert.deepEqual((await failed.getByRole('button').allInnerTexts()).map((t) => t.trim()), ['Build it without the App', 'Try again'],
       'a stopped build offers the same choices as a failed one');
     assert.equal(await viewOf(page, 'build').getByRole('region', { name: 'Build failed' }).count(), 1, 'the banner sits in the Build progress box');
     const chip = page.locator('[data-mvp-progress] p', { hasText: /^Stopped$/ }).first();
@@ -1104,7 +1104,7 @@ test('a failed build shows a red banner in the Build progress box with the faile
     assert.equal(await viewOf(page, 'build').getByRole('region', { name: 'Build failed' }).count(), 1, 'the banner is part of the Build progress box');
     assert.deepEqual(await banner.locator('p').allInnerTexts(),
       ['The build failed', 'Step: Genie builds the notebook', FAILED_REASON, DATA_STOP_HINT]);
-    assert.deepEqual((await banner.getByRole('button').allInnerTexts()).map((t) => t.trim()), [VIBE_FEATURES_LABEL, 'Change choices'],
+    assert.deepEqual((await banner.getByRole('button').allInnerTexts()).map((t) => t.trim()), [VIBE_FEATURES_LABEL],
       'a Genie data stop offers changing the ask, never Try again on the same data');
     const top = async (locator) => (await locator.boundingBox()).y;
     assert.ok(await top(banner) < await top(page.getByRole('log', { name: "Genie's messages" })), 'the banner sits above Genie\'s messages');
@@ -1122,7 +1122,7 @@ test('a failed build shows a red banner in the Build progress box with the faile
     await showView(page, 'app');
     assert.equal(await viewOf(page, 'app').getByRole('region', { name: 'Build failed' }).count(), 0, 'the banner belongs to the Build progress box, not a drawer');
     await showView(page, 'build');
-    await banner.getByRole('button', { name: 'Change choices' }).click();
+    await page.locator('[data-change-choices]').click(); // RC11K5-K24b-03: one change-choices path, on the card, not in the failed banner
     await onStep(page, 'Vibes');
     assert.deepEqual(ui.pageErrors, []);
   } finally {
@@ -1252,7 +1252,7 @@ test('Try again on a failed build sends the version that failed again as the nex
     await banner.getByText(buildAgainHint({ spec_version: 2 }), { exact: true }).waitFor();
     const again = banner.getByRole('button', { name: 'Try again' });
     assert.match(await again.evaluate((el) => el.className), /bg-primary-solid/, 'Try again is the main way forward');
-    assert.doesNotMatch(await banner.getByRole('button', { name: 'Change choices' }).evaluate((el) => el.className), /bg-primary-solid/);
+    assert.equal(await banner.getByRole('button', { name: 'Change choices' }).count(), 0, 'Change choices lives on the card, not in the failed banner (RC11K5-K24b-03)');
     for (const dark of [false, true]) {
       await setDark(page, dark);
       const seen = await lowContrast(page, ['section[aria-label="Build failed"]']);
@@ -1276,9 +1276,10 @@ test('Try again on a failed build sends the version that failed again as the nex
   const edited = await openUi('implement', { ...STUDIO_STATE, history: [editedVersion(), built()] });
   try {
     const banner = edited.page.getByRole('region', { name: 'Build failed' });
-    await banner.getByRole('button', { name: 'Change choices' }).waitFor();
+    const change = edited.page.locator('[data-change-choices]');
+    await change.waitFor();
     assert.equal(await banner.getByRole('button', { name: 'Try again' }).count(), 0, 'a hand-edited notebook keeps its own rebuild');
-    assert.match(await banner.getByRole('button', { name: 'Change choices' }).evaluate((el) => el.className), /bg-primary-solid/);
+    assert.equal(await banner.getByRole('button', { name: 'Change choices' }).count(), 0, 'one change-choices path, on the card (RC11K5-K24b-03)');
     assert.deepEqual(edited.pageErrors, []);
   } finally {
     await edited.close();

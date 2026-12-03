@@ -15,6 +15,8 @@ test('a stale stored refusal never drives the build card: the live verdict says 
     tokenKind: 'app',
     forwardedToken: 'person-tok',
     abacUnreadable: true,
+    // REQ-669: a sample the person can read is copied by the build; the refusal below is for a sample nobody can read.
+    sqlErrors: { '`samples`.`bakehouse`': `[INSUFFICIENT_PERMISSIONS] Insufficient privileges: User does not have SELECT on Table '${SAMPLE}'.` },
     useCase: { id: 'N01-U01', use_case: 'Predict churn', primary_table: SAMPLE, tables_involved: SAMPLE },
     history: [{ session_id: '42', use_case_id: 'N01-U01', spec_version: 1, status: 'failed', change_classes: 'initial', created_by: OWNER,
       updated_at: '2026-10-25T04:00:00Z', spec_json: JSON.stringify(builtSpec()),

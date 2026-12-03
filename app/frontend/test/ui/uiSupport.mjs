@@ -288,6 +288,12 @@ export async function openUi(open, overrides = {}, query = '', { mount, init, bu
       sessionStorage.setItem('inspire.ui_fresh_page', '1');
       localStorage.removeItem(key);
     }, ASSET_FILTER_STORAGE);
+    // c30: a non-loopback test host (serverless pod IP) is an insecure origin, where Chromium has no navigator.clipboard; stand in an in-page one so the copy path is exercised there too.
+    await page.addInitScript(() => {
+      if (navigator.clipboard) return;
+      let held = '';
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { held = String(t); }, readText: async () => held } });
+    });
     if (build) {
       await page.addInitScript(([key, value]) => {
         if (sessionStorage.getItem('inspire.ui_build_seed')) return;
