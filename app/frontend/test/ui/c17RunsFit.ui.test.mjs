@@ -42,7 +42,7 @@ test('c17: the Runs step fits 1280x800 and the left-out list is searchable', asy
     await dialog.getByPlaceholder(BUSINESS).fill('Example Co');
     await next(dialog).click();
     await dialog.locator('[data-wiz-step="data"]').locator('[data-wiz-kind="find"]').click();
-    for (const id of ['tree', 'links', 'domains', 'review']) {
+    for (const id of ['tree', 'links', 'filters', 'domains', 'review']) {
       await until(async () => !(await next(dialog).isDisabled()), 'Next on', 20000);
       await next(dialog).click();
       const step = dialog.locator(`[data-wiz-step="${id}"]`);

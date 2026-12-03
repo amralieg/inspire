@@ -65,7 +65,7 @@ test('REQ-577: the find path sorts the data into a plan and starts it through th
     await dialog.getByPlaceholder(BUSINESS).fill('Example Co'); // REQ-606: the name is on Start, the find choice on Data
     await next(dialog).click();
     await dialog.locator('[data-wiz-kind="find"]').click();
-    await toRuns(dialog, ['tree', 'links', 'domains', 'runs']);
+    await toRuns(dialog, ['tree', 'links', 'filters', 'domains', 'runs']);
     assert.match(await dialog.locator('[data-runs-footer]').innerText(), /1 Runs now, 0 Waits/, 'the Runs step shows the plan (was: the review shows 3 runs)');
     await dialog.locator('[data-wiz-step="review"]').waitFor();
     await dialog.locator('[data-wiz-start]').click();
@@ -94,9 +94,8 @@ test('REQ-578 / REQ-579: the match path takes the use cases and data and starts 
     const usecases = dialog.locator('[data-wiz-step="usecases"]');
     await usecases.getByRole('textbox', { name: 'Your use cases' }).fill('Forecast weekly demand: Predict units per store and week\nReduce customer churn');
     await nextWhenReady(dialog, 'Your use cases');
-    await dialog.locator('[data-wiz-kind="find"]').click();
-    await dialog.locator('[data-wiz-step="data"]').waitFor();
-    await toRuns(dialog, ['tree', 'links', 'domains', 'runs']);
+    await dialog.locator('[data-wiz-step="data"]').waitFor(); // wiz3: Match shows only the pick grid, no find|choose cards
+    await toRuns(dialog, ['tree', 'links', 'filters', 'domains', 'runs']);
     assert.match(await dialog.locator('[data-runs-footer]').innerText(), /2 of 2 use cases placed/, 'the Runs step places both use cases (was: the review shows 2 use cases)');
     await dialog.locator('[data-wiz-step="review"]').waitFor();
     await dialog.locator('[data-wiz-start]').click();

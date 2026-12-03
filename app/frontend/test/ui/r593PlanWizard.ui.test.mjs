@@ -171,7 +171,7 @@ test('P6 (T-593-P6-01): the primary button reads Start 1 run and the launch carr
     await dialog.getByPlaceholder(BUSINESS).fill('Example Co');
     await next(dialog).click();
     await dialog.locator('[data-wiz-kind="find"]').click();
-    for (const id of ['tree', 'links', 'domains', 'review']) {
+    for (const id of ['tree', 'links', 'filters', 'domains', 'review']) {
       await until(async () => !(await next(dialog).isDisabled()), 'Next on', 20000);
       await next(dialog).click();
       await dialog.locator(`[data-wiz-step="${id}"]`).waitFor();

@@ -104,7 +104,7 @@ test('REQ-577 2: Start New Discovery opens the wizard at step 1, which asks what
     assert.equal((await dialog.locator('[data-wiz-path="discover"]').innerText()).includes(PATH_TEXT.discover), true);
     assert.equal((await dialog.locator('[data-wiz-path="match"]').innerText()).includes(PATH_TEXT.match), true);
     const pills = await dialog.locator('ol[aria-label="Steps"] li').allInnerTexts();
-    assert.deepEqual(pills.map((t) => t.replace(/\s+/g, ' ').trim()), ['1. Start', '2. Data', '3. Classify', '4. Links', '5. Domains', '6. Review & start'], 'REQ-606 T-606-01: six steps show before a path is picked');
+    assert.deepEqual(pills.map((t) => t.replace(/\s+/g, ' ').trim()), ['1. Start', '2. Data', '3. Classify', '4. Links', '5. Filters', '6. Domains', '7. Review & start'], 'REQ-606 T-606-01 (REQ-642 Filters): seven steps show before a path is picked');
     assert.equal(await dialog.getByRole('button', { name: 'Next' }).isDisabled(), true, 'Next waits for a choice');
     assert.equal(await dialog.getByRole('button', { name: 'Back' }).count(), 0, 'RC5-DIS-03: step 1 has no Back, only Cancel and Next');
     assert.equal((await step.innerText()).includes('No data to point at yet?'), false, 'RC5-DIS-03: step 1 carries no stray question text, only the sample tables link');

@@ -68,7 +68,7 @@ async function toScope(dialog, path) {
     await until(async () => /3 use cases read/.test(await step.innerText()), '3 use cases read');
     await next(dialog).click();
   }
-  await dialog.locator('[data-wiz-kind="find"]').click();
+  // wiz3: Find is the default Data choice on Discover and Match shows only the pick grid, so there is no kind card to click
   await dialog.locator('[data-wiz-step="data"]').waitFor();
 }
 // the shell's step id is runs; RunsPlanStep marks its section runsPlan
@@ -78,7 +78,7 @@ test('d8b-b: Match calls assignUseCases before Runs, the footer counts placed us
   const { ui, dialog } = await openWizard();
   try {
     await toScope(dialog, 'match');
-    for (const id of ['tree', 'links', 'domains', 'runs']) {
+    for (const id of ['tree', 'links', 'filters', 'domains', 'runs']) {
       await next(dialog).click();
       const step = stepNamed(dialog, id);
       await step.waitFor();
@@ -105,11 +105,15 @@ test('d8b-e: one classify request per scope across tree -> domains -> Back -> do
     await next(dialog).click();
     await stepNamed(dialog, 'links').waitFor();
     await next(dialog).click();
+    await stepNamed(dialog, 'filters').waitFor(); // REQ-642: Filters sits between Links and Domains
+    await next(dialog).click();
     await stepNamed(dialog, 'domains').locator('[data-domain="Order"]').waitFor({ timeout: 15000 });
     assert.equal(seen.classify.length, 1, `one classify request at the first domains step, got ${seen.classify.length}`);
     await back(dialog).click();
     await back(dialog).click();
+    await back(dialog).click();
     await stepNamed(dialog, 'tree').waitFor();
+    await next(dialog).click();
     await next(dialog).click();
     await next(dialog).click();
     await stepNamed(dialog, 'domains').locator('[data-domain="Order"]').waitFor({ timeout: 15000 });
@@ -156,6 +160,7 @@ test('d8b-h: RC5-APX-05 + REQ-604 7000 tables go to domains/propose in batches o
     await stepNamed(dialog, 'tree').locator('[data-tree-totals]').waitFor({ timeout: 60000 });
     await next(dialog).click();
     await next(dialog).click();
+    await next(dialog).click();
     await stepNamed(dialog, 'domains').locator('[data-domain="Domain 70"]').waitFor({ timeout: 60000 });
     // REQ-604 (later than RC5-APX-05's 3000): batches of 100 now (a9189100b), every batch carries the names found before it.
     assert.deepEqual(seen.propose.map((b) => b.tables.length), Array(70).fill(100));
@@ -173,6 +178,7 @@ test('d8b-i: RC5-APX-05 a failed domains proposal shows the error and Next is di
     await toScope(dialog, 'discover');
     await next(dialog).click();
     await stepNamed(dialog, 'tree').locator('[data-tree-totals]').waitFor({ timeout: 15000 });
+    await next(dialog).click();
     await next(dialog).click();
     await next(dialog).click();
     await stepNamed(dialog, 'domains').getByRole('alert').waitFor({ timeout: 15000 });

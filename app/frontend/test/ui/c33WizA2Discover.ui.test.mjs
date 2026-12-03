@@ -37,8 +37,8 @@ const init = (page) => page.addInitScript(() => {
   window.__launchCalls = [];
   window.__INSPIRE_RUN_PLAN_CLIENT__ = { launchPlan: async (runs, options) => { window.__launchCalls.push({ runs, options }); return { runs: [{ session_id: '7', run_id: '99' }] }; } };
 });
-const PILLS = ['Start', 'Data', 'Classify', 'Links', 'Domains', 'Review & start']; // REQ-606: six steps on both data choices, no Which data? / Scope / Runs / Advanced
-const MATCH_PILLS = ['Start', 'Your use cases', 'Data', 'Classify', 'Links', 'Domains', 'Review & start'];
+const PILLS = ['Start', 'Data', 'Classify', 'Links', 'Filters', 'Domains', 'Review & start']; // REQ-606: seven steps on both data choices, no Which data? / Scope / Runs / Advanced
+const MATCH_PILLS = ['Start', 'Your use cases', 'Data', 'Classify', 'Links', 'Filters', 'Domains', 'Review & start'];
 async function openWizard(state = EMPTY) {
   const ui = await openUi('choose', state, '', { mount: planMount, init });
   await ui.page.locator('[data-start-new]').first().click();
@@ -57,7 +57,7 @@ async function toData(dialog, kind = 'choose') {
   await dialog.locator(`[data-wiz-kind="${kind}"]`).click();
 }
 
-test('REQ-577 3-4: Discover shows the six steps on both data choices; Start needs a name and keeps it, Data needs a pick (REQ-606; was Which data?/Scope/Runs/Advanced and a side card)', async () => {
+test('REQ-577 3-4: Discover shows the seven steps on both data choices; Start needs a name and keeps it, Data needs a pick (REQ-606; was Which data?/Scope/Runs/Advanced and a side card)', async () => {
   const { ui, dialog } = await openWizard();
   try {
     await dialog.locator('[data-wiz-path="discover"]').click();
@@ -72,7 +72,7 @@ test('REQ-577 3-4: Discover shows the six steps on both data choices; Start need
     const data = dialog.locator('[data-wiz-step="data"]');
     await data.waitFor({ timeout: 10000 });
     await dialog.locator('[data-wiz-kind="choose"]').click();
-    assert.deepEqual(await pillsOf(dialog), PILLS, 'choosing myself keeps the six steps');
+    assert.deepEqual(await pillsOf(dialog), PILLS, 'choosing myself keeps the seven steps');
     assert.equal(await next(dialog).isDisabled(), true, 'Next also waits for a data pick');
     assert.doesNotMatch(await dialog.innerText(), /Your discovery so far/, 'REQ-606: no side card'); // was: the side card shows the business
     await data.getByRole('checkbox', { name: 'main', exact: true }).check();
@@ -95,7 +95,7 @@ test('REQ-577 5 / REQ-578: the Data step holds the find or choose segmented choi
     assert.ok((await find.innerText()).includes(KIND_TEXT.find));
     assert.ok((await choose.innerText()).includes(KIND_TEXT.choose));
     assert.equal(await find.getAttribute('aria-pressed'), 'true');
-    assert.deepEqual(await pillsOf(dialog), PILLS, 'the find choice shows the same six steps');
+    assert.deepEqual(await pillsOf(dialog), PILLS, 'the find choice shows the same seven steps');
     await choose.click();
     assert.equal(await choose.getAttribute('aria-pressed'), 'true');
     assert.deepEqual(await pillsOf(dialog), PILLS, 'REQ-600: choosing myself differs from find only inside the data step');
@@ -119,7 +119,7 @@ test('REQ-577 6-8 / REQ-578: choose myself, Review and start with More settings 
     const data = dialog.locator('[data-wiz-step="data"]');
     await data.getByRole('checkbox', { name: 'main', exact: true }).check();
     await until(async () => !(await next(dialog).isDisabled()), 'Next is on once a catalog is picked', 15000);
-    for (const id of ['tree', 'links', 'domains', 'review']) {
+    for (const id of ['tree', 'links', 'filters', 'domains', 'review']) {
       await until(async () => !(await next(dialog).isDisabled()), `Next is on before ${id}`, 15000);
       await next(dialog).click();
       await dialog.locator(`[data-wiz-step="${id}"]`).waitFor({ timeout: 10000 });
@@ -150,7 +150,7 @@ test('REQ-577 6: on the find path the table election is set by the plan (REQ-606
   const { ui, dialog } = await openWizard();
   try {
     await toData(dialog, 'find');
-    for (const id of ['tree', 'links', 'domains', 'review']) {
+    for (const id of ['tree', 'links', 'filters', 'domains', 'review']) {
       await until(async () => !(await next(dialog).isDisabled()), `Next is on before ${id}`, 20000);
       await next(dialog).click();
       await dialog.locator(`[data-wiz-step="${id}"]`).waitFor({ timeout: 10000 });
@@ -185,7 +185,7 @@ test('REQ-578 / REQ-579: the Match path is Start, Your use cases, Data, Classify
     assert.equal(await dialog.locator('[data-wiz-data-choice]').count(), 0, 'the match path has no find choice');
     await dialog.locator('[data-wiz-kind="choose"]').click();
     await data.getByRole('checkbox', { name: 'main', exact: true }).check({ timeout: 15000 });
-    for (const id of ['tree', 'links', 'domains', 'review']) {
+    for (const id of ['tree', 'links', 'filters', 'domains', 'review']) {
       await until(async () => !(await next(dialog).isDisabled()), `Next is on before ${id}`, 20000);
       await next(dialog).click();
       await dialog.locator(`[data-wiz-step="${id}"]`).waitFor({ timeout: 10000 });
