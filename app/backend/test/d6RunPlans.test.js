@@ -351,3 +351,13 @@ test('RC11K5-K01-04: a status write names its own session as well as its plan_id
     assert.ok(['5001', '5002'].includes((w.parameters.find((p) => p.name === 'session_id') || {}).value), 'the write carries its session id');
   }
 });
+
+test('RC11K5-K01-05: the runs list names each run\'s business (the session name saved with the launch), so rows of different sessions differ', async () => {
+  S.reset({ managers: [PERSON], runStates: {} });
+  const launch = (name) => ({ launch_json: JSON.stringify({ params: { '00_business_name': name } }) });
+  const db = store([row(1, 'deferred', launch('Acme Fleet')), row(2, 'deferred', { ...launch('Beta Retail'), session_id: '5002' })]);
+  S.state.sqlHook = db.hook;
+  const got = await S.request('GET', `/api/inspire/runplans?inspire_database=${S.APP_DB}&warehouse_id=${S.APP_WAREHOUSE}`, { person: PERSON });
+  assert.equal(got.status, 200, got.text);
+  assert.deepEqual(got.data.runs.map((r) => r.business_name).sort(), ['Acme Fleet', 'Beta Retail']);
+});

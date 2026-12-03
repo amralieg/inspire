@@ -343,7 +343,7 @@ function createRunPlans(deps) {
         progress = { ...progress, life_cycle_state: state.life_cycle_state || 'UNKNOWN', result_state: state.result_state || null, state_message: state.state_message || '' };
       }
       return { plan_id: r.plan_id, session_id: r.session_id, status: r.status, job_run_id: r.job_run_id == null ? null : String(r.job_run_id), reason: r.status === 'failed' ? text(savedOf(r).reason) : '', run_type: r.plan.run_type || null,
-        order: Number.isFinite(r.order) ? r.order : null, domain: r.plan.domain || '', core_tables: r.plan.core_tables || [], updated_at: r.updated_at || null, progress, missing_tables: r.status === 'deferred' ? missing(r) : [] };
+        order: Number.isFinite(r.order) ? r.order : null, domain: r.plan.domain || '', business_name: text((savedOf(r).params || {})['00_business_name']), core_tables: r.plan.core_tables || [], updated_at: r.updated_at || null, progress, missing_tables: r.status === 'deferred' ? missing(r) : [] };
     }));
   }
 
