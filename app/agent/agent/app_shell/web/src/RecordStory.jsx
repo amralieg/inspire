@@ -3,6 +3,7 @@
 // queue ({done,total}), primary ({label, onSave, write, attrs}). Every number shows once; evidence stays folded.
 import { useEffect, useState } from 'react';
 import { grouped } from './format.js';
+import { leadWords } from './story.js';
 import { reducedMotion } from './Explainer.jsx';
 import { explainerFor } from './explainers.js';
 import { SaveButton } from './saving.jsx';
@@ -79,12 +80,13 @@ export default function RecordStory({ story, view = {}, kind = '', money = null,
   const head = story.headline;
   const label = money?.label || '';
   const savedAmount = money?.could_save != null ? once(grouped(money.could_save)) : '';
+  const lead = words?.headline ? leadWords(words.headline, `${head.text} ${label} ${savedAmount}`.match(/\S+/g).length) : '';
   const sure = view.evidence?.length || view.confidence;
   return (
     <section className={`sec story${still ? ' st-still' : ''}`} data-story aria-label="The story of this record">
       <h3 className="st-head" data-story-head><span className={`st-arrow st-${head.direction}`} aria-hidden="true" />{once(head.text) || head.text.split(' ')[0]}
         {label && <span className="st-money" data-money> {label}{savedAmount && ` ${savedAmount}`}</span>}</h3>
-      {words?.headline && <p className="st-lead">{words.headline}</p>}
+      {lead && <p className="st-lead">{lead}</p>}
       {story.bridge && <Bridge bridge={story.bridge} once={once} a={a} />}
       {story.strip && <Strip strip={story.strip} once={once} a={a} />}
       {story.strip && <p className="st-note">{story.strip.status}{story.strip.rank != null && story.strip.n != null ? `, ranks ${once(grouped(story.strip.rank)) || story.strip.rank} of ${once(grouped(story.strip.n)) || story.strip.n}` : ''}</p>}

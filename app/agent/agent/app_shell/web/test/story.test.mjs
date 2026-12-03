@@ -170,3 +170,13 @@ test('re-rendering the parent while the explainer is open does not steal focus b
     assert.equal(await page.evaluate(() => document.activeElement?.id), 'mine', 'focus stays where the user put it');
   } finally { await context.close(); }
 });
+
+test('REQ-533: the lead sentence is clipped so the headline and lead stay within 40 words before the first chart', async () => {
+  const { leadWords } = await mod();
+  const long = 'Pearly Pies sold more units than any week this quarter. ' + 'Many more words follow here and keep going on and on. '.repeat(8);
+  const lead = leadWords(long, 6);
+  assert.ok(lead.split(/\s+/).length + 6 <= 40, lead);
+  assert.match(lead, /^Pearly Pies sold more units/);
+  assert.equal(leadWords('One two three four five six seven eight nine ten.', 38).split(/\s+/).length, 2);
+  assert.equal(leadWords('Short one.', 3), 'Short one.');
+});
