@@ -101,3 +101,13 @@ test('the starting statements filter in SQL, take only numeric session ids, and 
   assert.equal(L.startingSessionRow({ run_id: '1', session_id: '9' }, { state: {} }, S.APP_DB), null);
   assert.equal(L.startingSessionRow({ run_id: '1', session_id: '9' }, null, S.APP_DB), null);
 });
+
+test('REQ-189: a busy or timed-out warehouse answers the sessions list 503 with the plain reason, never 500; a real failure stays 500', async () => {
+  const failing = (message) => ({ sqlHook: (sql) => (/__inspire_session\b/.test(sql) ? { statement_id: 's1', status: { state: 'FAILED', error: { error_code: message.code, message: message.text } } } : null) });
+  S.reset(failing({ code: 'TEMPORARILY_UNAVAILABLE', text: 'The SQL warehouse is temporarily unavailable.' }));
+  const busy = await S.request('GET', LIST, { person: 'reader@example.com' });
+  assert.equal(busy.status, 503, busy.text.slice(0, 300));
+  assert.match(busy.data.error, /temporarily unavailable/);
+  S.reset(failing({ code: 'INTERNAL_ERROR', text: 'Unexpected failure in the query.' }));
+  assert.equal((await S.request('GET', LIST, { person: 'reader@example.com' })).status, 500);
+});
