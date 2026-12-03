@@ -3778,6 +3778,15 @@ function registerImplementRoutes(app, deps) {
   const DOC_TEXT_KEYS = 2000;
   const DOC_TEXT_CHARS = 20000;
   const DOC_BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
+  // RC7W-W5-05: one run's saves go one at a time; parallel saves raced on the folder create and on the docs_generated_at column and update.
+  const docSaveTail = new Map();
+  const oneSavePerRun = (sid, work) => {
+    const run = (docSaveTail.get(sid) || Promise.resolve()).then(work);
+    const tail = run.catch(() => {});
+    docSaveTail.set(sid, tail);
+    tail.then(() => { if (docSaveTail.get(sid) === tail) docSaveTail.delete(sid); });
+    return run;
+  };
 
   app.post('/api/inspire/docs/save', requireToken, async (req, res) => {
     try {
@@ -3800,23 +3809,25 @@ function registerImplementRoutes(app, deps) {
       // REQ-621: a run's documents go into their own docs_<session id> folder, so a listing of the business folder can tell runs apart.
       const dir = `${folder.trim().split('/').filter((x) => x && x !== '.').join('/')}/docs_${sid}`;
       const target = `/${dir}/${name}`;
-      const volume = target.startsWith('/Volumes/');
-      if (volume) await dbFetch(req.dbHost, token, `/api/2.0/fs/directories${target.replace(/\/[^/]+$/, '').split('/').map(encodeURIComponent).join('/')}`, { method: 'PUT' });
-      else await dbFetch(req.dbHost, token, '/api/2.0/workspace/mkdirs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: target.replace(/\/[^/]+$/, '') }) });
-      const saved = volume
-        ? await dbFetch(req.dbHost, token, `/api/2.0/fs/files${target.split('/').map(encodeURIComponent).join('/')}?overwrite=true`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: bytes })
-        : await dbFetch(req.dbHost, token, '/api/2.0/workspace/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: target, format: 'AUTO', content: encoded, overwrite: true }) });
-      if (!saved.ok) {
-        const why = await saved.text().catch(() => '');
-        if (PM_ERROR.accessDenied(why)) throw Object.assign(new Error('The App cannot write into this run’s Documents folder.'), { statusCode: 403 });
-        throw I.badRequest(`The file could not be saved (HTTP ${saved.status}).`, 502);
-      }
-      if (useCaseIds.length) {
-        const table = `\`${catalog}\`.\`${schema}\`.\`__inspire_usecases\``;
-        const parameters = [{ name: 'sid', value: String(sid), type: 'STRING' }, { name: 'ids', value: JSON.stringify(useCaseIds), type: 'STRING' }];
-        if (!(await implementColumnsOf(req.dbHost, req.dbToken, warehouseId, table)).has('docs_generated_at')) await ensureTableColumns(req.dbHost, req.dbToken, warehouseId, table, [['docs_generated_at', 'TIMESTAMP']]);
-        await executeSql(req.dbHost, req.dbToken, warehouseId, `UPDATE ${table} SET docs_generated_at = current_timestamp() WHERE session_id = CAST(:sid AS BIGINT) AND id IN (SELECT explode(from_json(:ids, 'array<string>')))`, parameters);
-      }
+      await oneSavePerRun(String(sid), async () => {
+        const volume = target.startsWith('/Volumes/');
+        if (volume) await dbFetch(req.dbHost, token, `/api/2.0/fs/directories${target.replace(/\/[^/]+$/, '').split('/').map(encodeURIComponent).join('/')}`, { method: 'PUT' });
+        else await dbFetch(req.dbHost, token, '/api/2.0/workspace/mkdirs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: target.replace(/\/[^/]+$/, '') }) });
+        const saved = volume
+          ? await dbFetch(req.dbHost, token, `/api/2.0/fs/files${target.split('/').map(encodeURIComponent).join('/')}?overwrite=true`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: bytes })
+          : await dbFetch(req.dbHost, token, '/api/2.0/workspace/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: target, format: 'AUTO', content: encoded, overwrite: true }) });
+        if (!saved.ok) {
+          const why = await saved.text().catch(() => '');
+          if (PM_ERROR.accessDenied(why)) throw Object.assign(new Error('The App cannot write into this run’s Documents folder.'), { statusCode: 403 });
+          throw I.badRequest(`The file could not be saved (HTTP ${saved.status}).`, 502);
+        }
+        if (useCaseIds.length) {
+          const table = `\`${catalog}\`.\`${schema}\`.\`__inspire_usecases\``;
+          const parameters = [{ name: 'sid', value: String(sid), type: 'STRING' }, { name: 'ids', value: JSON.stringify(useCaseIds), type: 'STRING' }];
+          if (!(await implementColumnsOf(req.dbHost, req.dbToken, warehouseId, table)).has('docs_generated_at')) await ensureTableColumns(req.dbHost, req.dbToken, warehouseId, table, [['docs_generated_at', 'TIMESTAMP']]);
+          await executeSql(req.dbHost, req.dbToken, warehouseId, `UPDATE ${table} SET docs_generated_at = current_timestamp() WHERE session_id = CAST(:sid AS BIGINT) AND id IN (SELECT explode(from_json(:ids, 'array<string>')))`, parameters);
+        }
+      });
       return res.json({ path: target, name, size: bytes.length, ...(useCaseIds.length ? { use_case_ids: useCaseIds } : {}) });
     } catch (err) {
       return sendError(res, err);
