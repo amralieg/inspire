@@ -1,4 +1,4 @@
-import { Fragment, Suspense, lazy, useState, useEffect, useCallback, useMemo } from 'react';
+import { Fragment, Suspense, lazy, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Rocket, BarChart3, Loader2, AlertCircle, Clock, CheckCircle2, ArrowRight, ChevronDown, ChevronUp, Eye, Target, FileText, Sparkles, X, Search, Layers, Boxes, Folders } from 'lucide-react';
 import BusyNote from '../components/BusyNote';
 import PageHeader from '../components/ui/PageHeader';
@@ -350,7 +350,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
     return (
       <div className="min-h-[calc(100vh-64px)] flex items-start justify-center pt-12 pb-16 px-6">
         <div data-runs-loading="" className="mx-auto w-full max-w-[1440px] space-y-6">
-          <BusyNote className="flex justify-center text-sm text-text-secondary" text="Loading your runs" />
+          <BusyNote className="flex flex-col items-center text-sm text-text-secondary" text="Loading your runs" />
           <PageHeader icon={Rocket} title="Welcome back" subtitle="Open a run or start a new one." />
           <div className="skeleton w-full h-20 rounded-2xl" />
           <div className="space-y-2">
@@ -397,6 +397,10 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
     </>
   );
 }
+
+  // T-RUN-20: the chip and the list sit below the cards; bring them into view so a click visibly filters.
+  const chipRef = useRef(null);
+  useEffect(() => { if (runFilter) chipRef.current?.scrollIntoView?.({ block: 'nearest' }); }, [runFilter]);
 
   const openCard = (key) => {
     if (portfolioCard(key)?.opens === 'build') {
@@ -454,7 +458,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
           </div>
 
           {runFilter && (
-            <div role="status" data-run-filter={runFilter} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-db-red/30 bg-db-red-50 px-3 py-2">
+            <div role="status" ref={chipRef} data-run-filter={runFilter} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-db-red/30 bg-db-red-50 px-3 py-2">
               <p className="min-w-0 text-[12px] font-medium text-db-red-fg">{runFilterText(runFilter, filtered.length, truncated)}</p>
               <button
                 type="button"

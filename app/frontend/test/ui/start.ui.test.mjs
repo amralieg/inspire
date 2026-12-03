@@ -615,3 +615,14 @@ test('REQ-098 a stats count that fails stays visible in the header when the stat
     await ui.close();
   }
 });
+
+test('T-RUN-20: after a card click the Showing chip is inside the viewport (the filter is visible)', async () => {
+  const ui = await openStart();
+  const { page } = ui;
+  try {
+    await card(page, 'use_cases').click();
+    await chip(page).waitFor();
+    await page.waitForTimeout(300);
+    assert.ok(await chip(page).evaluate((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight; }), 'chip in view');
+  } finally { await ui.close?.(); }
+});
