@@ -48,13 +48,15 @@ async function openReview(width = 1440, height = 900) {
   return { ui, page: ui.page, list, row: (no) => list.locator(`[data-use-case-row][data-use-case-no="${no}"]`) };
 }
 const rgb = (s) => (s.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+// A tinted fill (rgba) is flattened over the surface before the contrast is read.
+const flat = (s, surface) => { const a = (s.match(/[\d.]+/g) || [])[3]; const [c, u] = [rgb(s), rgb(surface)]; return a === undefined ? c : c.map((v, i) => v * Number(a) + u[i] * (1 - Number(a))); };
 const lum = ([r, g, b]) => { const f = (v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
 const contrast = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
 const paints = (loc) => loc.evaluate((e) => {
   const probe = document.createElement('i'); probe.style.color = 'var(--color-primary)'; document.body.appendChild(probe);
-  const primary = getComputedStyle(probe).color; probe.remove();
+  const primary = getComputedStyle(probe).color; probe.style.color = 'var(--color-surface)'; const surface = getComputedStyle(probe).color; probe.remove();
   const q = (sel) => e.querySelector(sel);
-  return { bg: getComputedStyle(e).backgroundColor, primary, text: q('[data-value-amount]') ? getComputedStyle(q('[data-value-amount]')).color : null,
+  return { bg: getComputedStyle(e).backgroundColor, primary, surface, text: q('[data-value-amount]') ? getComputedStyle(q('[data-value-amount]')).color : null,
     verb: q('[data-value-verb]') ? getComputedStyle(q('[data-value-verb]')).color : null };
 });
 
@@ -68,7 +70,7 @@ test('1: a row with a 2-line statement is 140-192px tall at 1440', async () => {
   } finally { await ui.close(); }
 });
 
-test('2: the score box is uncoloured, the value box is neutral with ink text >= 4.5:1 in light and dark (value#9)', async () => {
+test('2: the score box is blue, the value box is red with ink text >= 4.5:1 in light and dark (value#9)', async () => {
   const { ui, page, row } = await openReview();
   try {
     for (const dark of [false, true]) {
@@ -76,9 +78,9 @@ test('2: the score box is uncoloured, the value box is neutral with ink text >= 
       const score = await paints(row('N01-U01').locator('[data-score-box]'));
       const value = await paints(row('N01-U01').locator('[data-value-box]'));
       assert.notEqual(score.bg, score.primary, `score box is not the primary colour (dark=${dark})`);
-      // REQ-608 value#9 (supersedes REQ-593 B1): the value box is neutral and the amount is ink; red stays for the primary.
-      assert.ok(!(rgb(value.bg)[0] > rgb(value.bg)[1] + 60), `value box is not red (dark=${dark})`);
-      const c = contrast(rgb(value.text), rgb(value.bg));
+      // REQ-631 (supersedes REQ-608 value#9): the value box is red and the amount is ink.
+      assert.ok(rgb(value.bg)[0] > rgb(value.bg)[1] + 60, `value box is red (dark=${dark})`);
+      const c = contrast(rgb(value.text), flat(value.bg, value.surface));
       assert.ok(c >= 4.5, `ink on the value box ${c.toFixed(2)}:1 >= 4.5 (dark=${dark})`);
     }
   } finally { await ui.close(); }
@@ -139,7 +141,7 @@ test('6: a long title wraps without an ellipsis, and an Arabic name is dir=auto'
 
 // REQ-593 B1, B2 (Amr 29 Nov): the use case value box is solid brand red with white text, with a value and before it is computed; Build MVP is a red primary button.
 const red = ([r, g, b]) => r > g + 60 && r > b + 60;
-test('REQ-593 B1: the value box is solid red with white text >= 4.5:1, with a value and not yet computed, in light and dark', async () => {
+test('REQ-593 B1 (REQ-631): the value box is red with ink text >= 4.5:1, with a value and not yet computed, in light and dark', async () => {
   const { ui, page, row } = await openReview();
   try {
     for (const dark of [false, true]) {
@@ -148,12 +150,13 @@ test('REQ-593 B1: the value box is solid red with white text >= 4.5:1, with a va
         const box = row(no).locator('[data-value-box]');
         await box.waitFor({ timeout: 10000 });
         assert.equal(await box.getAttribute('data-value-box-state'), state);
-        const got = await box.evaluate((e) => ({ bg: getComputedStyle(e).backgroundColor, style: getComputedStyle(e).borderTopStyle,
+        const got = await box.evaluate((e) => ({ bg: getComputedStyle(e).backgroundColor, surface: getComputedStyle(document.body).backgroundColor, style: getComputedStyle(e).borderTopStyle,
           ink: [...e.querySelectorAll('span')].filter((s) => s.textContent.trim() && !s.hasAttribute('data-value-tag')).map((s) => getComputedStyle(s).color) }));
-        assert.ok(!red(rgb(got.bg)), `${no} neutral fill (value#9, implement#9), got ${got.bg} (dark=${dark})`);
+        // REQ-631: a value shows red; the empty Calculate tile stays an outlined neutral button (c22Ui6 runs#28).
+        assert.equal(red(rgb(got.bg)), state === 'calculated', `${no} fill (REQ-631), got ${got.bg} (dark=${dark})`);
         assert.equal(got.style, 'solid', `${no} border is solid`);
         for (const ink of got.ink) {
-          assert.ok(contrast(rgb(ink), rgb(got.bg)) >= 4.5, `${no} ink on the neutral tile >= 4.5:1 (dark=${dark})`);
+          assert.ok(contrast(rgb(ink), flat(got.bg, got.surface)) >= 4.5, `${no} ink on the red tile >= 4.5:1 (dark=${dark})`);
         }
       }
     }

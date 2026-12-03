@@ -122,7 +122,7 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
   const note = <ValueCheckNote check={yearly?.check} notCounted={!m.calculated && m.state !== 'measured'} />;
   const box = (
     <div data-value-box="" data-value-box-state={m.state} data-value-yearly="" {...glow} title={VALUE_DISCLAIMER} onClick={stop} onKeyDown={stop}
-      className={`${SZ} ${fill} ${inset ? (editable ? 'px-2 pt-9' : 'px-2 pt-3') : editable ? 'pt-8' : ''} ${pulse ? 'animate-pulse' : ''}`}>
+      className={`${SZ} ${fill} ${inset ? (editable ? 'px-2 pt-[30px]' : 'px-2 pt-3') : editable ? 'pt-8' : ''} ${pulse ? 'animate-pulse' : ''}`}>
       <span data-value-verb="" className={inset ? 'text-caption font-semibold uppercase leading-tight tracking-tight' : 'text-caption tracking-wide'}>{m.verb}</span>
       <span data-value-amount="" className={`${inset ? 'text-[20px]' : 'text-[22px]'} leading-6 font-extrabold tabular-nums ${amt}`}>{text}</span>
       <span data-value-qualifier="" className="sr-only">{m.state === 'measured' ? '(measured)' : statusLabel(m.calculated)}</span>

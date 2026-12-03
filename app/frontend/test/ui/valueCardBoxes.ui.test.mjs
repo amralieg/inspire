@@ -119,13 +119,13 @@ test('2: estimated, out of date, GROW REVENUE, none and no data each read as the
         // REQ-593 B1 (supersedes REQ-576): the solid red fill with a white amount.
         assert.notEqual(colors.amount, 'rgb(255, 255, 255)', `ink amount, value#9: ${colors.amount}`);
         const [r, g, b] = colors.bg.match(/\d+/g).map(Number);
-        assert.ok(!(r > g + 60 && r > b + 60), `neutral fill (value#9): ${colors.bg}`);
+        assert.ok(r > g + 60 && r > b + 60, `red fill (REQ-631): ${colors.bg}`);
       }],
     ['none', { answers: {}, totals: withTotals('N01-U01', useCaseEntry('none')) },
       async (card) => {
         const v = card.locator('[data-value-box]');
         assert.match(await text(v), /\+\s*Calculate value/);
-        // REQ-593 B1 (supersedes the dashed box): the Calculate value box is solid red.
+        // REQ-593 B1 (supersedes the dashed box): the Calculate value box is a solid-bordered neutral button (never red, runs#28).
         assert.equal(await v.evaluate((el) => getComputedStyle(el).borderTopStyle), 'solid');
       }],
     ['no data', { answers: {}, totals: withTotals('N01-U01', useCaseEntry('no_data')) },
