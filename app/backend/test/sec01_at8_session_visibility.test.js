@@ -51,7 +51,7 @@ async function wrapFetch() {
       return answer({ error_code: 'PERMISSION_DENIED', message: "User does not have SELECT on Table 'main.s.orders'." }, 403);
     }
     if (u.pathname === '/api/2.0/sql/statements' && /__inspire_session/.test(sql) && /\btables_str\b/.test(sql) && !/business_rank/.test(sql)) {
-      const ids = [...new Set((sql.match(/\b600[1-8]\b/g) || []).concat((body.parameters || []).map((p) => String(p.value)).filter((v) => SCOPE[v])))];
+      const ids = [...new Set((sql.match(/\b60\d\d\b/g) || []).concat((body.parameters || []).map((p) => String(p.value)).filter((v) => SCOPE[v])))];
       const rows = ids.filter((id) => SCOPE[id]).map((id) => SCOPE_COLS.map((c) => (c === 'session_id' ? id
         : ({ processing_status: 'Done', completed_percent: '100', create_at: '2026-11-20T10:00:00Z', catalogs: '', schemas_str: '', ...SCOPE[id] })[c] ?? null)));
       return answer(sqlResult(SCOPE_COLS, rows));
@@ -133,4 +133,22 @@ test('RC11-A-01: listing N runs of one shared scope checks that scope once for a
   const got = await S.request('GET', LIST, { person: COLLEAGUE });
   assert.equal(listed(got).length, 8, JSON.stringify(listed(got)));
   assert.ok(scopeProbes <= 2, `the 7 runs of scope main.s.public and 1 of main.s.orders need 2 probes, saw ${scopeProbes}`);
+});
+
+// RC11KF-K15-01: runs with different scopes are read-checked in one batch for a non-launcher, so the warehouse and Unity Catalog calls do not grow with the number of runs.
+test('RC11KF-K15-01: the calls made for a non-launcher do not grow with the number of runs, each with its own scope', async () => {
+  const count = async (n) => {
+    await seed();
+    const extra = Array.from({ length: n }, (_x, i) => `60${20 + i}`);
+    S.state.sessionList.push(...extra.map((id) => ({ session_id: id, business_name: `Co${id}`, completed_percent: 100, create_at: '2026-11-18T10:00:00Z', business_runs: 1, business_rank: 1 })));
+    for (const id of extra) { S.state.sessionLaunchers[id] = LAUNCHER; SCOPE[id] = { business_name: `Co${id}`, tables_str: `main.s.t${id}` }; }
+    S.state.knownSessions.push(...extra);
+    S.state.calls.length = 0;
+    const got = await S.request('GET', LIST, { person: COLLEAGUE });
+    assert.equal(listed(got).length, 2 + n, JSON.stringify(listed(got)));
+    return S.state.calls.length;
+  };
+  const few = await count(2);
+  const many = await count(12);
+  assert.equal(many, few, `calls for 4 runs: ${few}, for 14 runs: ${many}`);
 });
