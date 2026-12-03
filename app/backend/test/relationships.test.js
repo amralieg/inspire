@@ -171,3 +171,12 @@ test('REQ-584 U9: <entity>ID columns and prefixed table names match with no decl
   assert.deepEqual(got.suggestions.map((s) => `${s.from.table}.${s.from.column}>${s.to.table}.${s.to.column}`), [
     `${T}.customerID>${C}.customerID`, `${T}.franchiseID>${F}.franchiseID`]);
 });
+
+test('RC11K5-K00-02: a key column present in many tables (tenant_no) makes no name match; a rare one (customer_no) still does', () => {
+  const tables = Array.from({ length: 40 }, (_, i) => `main.s.t${i}`);
+  const columns = tables.flatMap((t) => [col(t, 'tenant_no'), col(t, `own${t.slice(-2)}`)]);
+  columns.push(col(tables[0], 'customer_no'), col(tables[1], 'customer_no'));
+  const keys = [key(tables[0], 'tenant_no'), key(tables[0], 'customer_no')];
+  const got = R.relationshipsAcross({ columns, keys });
+  assert.deepEqual(got.suggestions.map((s) => `${s.from.table}.${s.from.column}`), [`${tables[1]}.customer_no`], 'only the rare key links');
+});
