@@ -302,7 +302,7 @@ async function stubFetch(url, opts = {}) {
   const shaped = state.respond && state.respond(u, method, token);
   if (shaped) return json(shaped.data, shaped.status || 200);
   // REQ-420: the App's own listing of the catalogs it can read; state.spCatalogs overrides the default.
-  if (token === APP_TOKEN && u.pathname === '/api/2.1/unity-catalog/catalogs') {
+  if ((token === APP_TOKEN || token === PERSON_TOKEN) && u.pathname === '/api/2.1/unity-catalog/catalogs') {
     return json({ catalogs: (state.spCatalogs || ['main', 'samples', 'inspire_kinds_rc7']).map((name) => ({ name })) });
   }
   if (u.pathname === `/api/2.0/permissions/apps/${APP_NAME}`) {
