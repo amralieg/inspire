@@ -499,7 +499,7 @@ export function linesOf(text, size, width, { bold = false, upper = false, spacin
 const textHBase = (text, size, width, lh = 1.5, o) => linesOf(text, size, width, o) * size * lh;
 const textH = textHBase;
 const CARD_CAL = 0.84;
-const SQUEEZE = 1.15; // the card height by the model above which the tight styles do not fit it on one page (measured: 1.75 of the model took 1.34 pages; every card up to 1.6 fits)
+const TEXT_SQUEEZE = 1.15; const SQUEEZE = 1.3; // the card height by the model above which the tight styles do not fit it on one page (measured: 1.75 of the model took 1.34 pages; every card up to 1.6 fits)
 
 // ---- the shared pieces of the agent sheet (_pdf_wordmark, heading, stats_table, _pdf_index_table) ----
 // C28 (REQ-572): the person's logo, a data URL image (PNG, SVG or JPEG) on the cover; the page needs no network for it.
@@ -674,13 +674,15 @@ function cardPage(card, m, b, max = CARD_TEXT_MAX, drop = 0) {
   const projH = proj.length || facs.length ? 30 + Math.max(F.heading * 1.2, proj.length ? F.heading * 1.2 + 4 + (F.label * 1.5 + 8) + proj.length * (F.small * 1.5 + 9) : 0, facH) : 0;
   const projHtml = proj.length || facs.length ? `<div class="pcard">${proj.length ? `<div class="pj"><h4>${esc(T('value_projection'))}</h4><table class="proj"><thead><tr><th>${esc(T('value_year'))}</th><th>${esc(T('value_low'))}</th><th>${esc(T('value_likely'))}</th><th>${esc(T('value_high'))}</th></tr></thead><tbody>`
     + `${proj.map((y) => `<tr><td>${esc(T('value_year_n', { n: y.year }))}</td><td dir="ltr">${b.html(y.low)}</td><td class="lk" dir="ltr">${b.html(y.likely)}</td><td dir="ltr">${b.html(y.high)}</td></tr>`).join('')}</tbody></table></div>` : ''}${facs.length ? `<div class="how"><h5>${esc(T('value_how'))}</h5>${facs.map((f) => `<div class="hf"><b${b.dir(f.name)}>${b.text(f.name)}</b> <span class="sh">${esc(f.share)}%</span>${f.formula ? `<div${b.dir(f.formula)}>${b.text(f.formula)}</div>` : ''}</div>`).join('')}</div>` : ''}</div>` : '';
-  const charts = { html: `<div class="ucharts">${chartTypesFor(v).slice(0, 2).map((t) => ucChartSvg(t, v, { w: chartW, h: 150 })).join('')}</div>`, h: 164 };
+  const chH = [150, 100, 60, 60][Math.min(drop, 3)]; // REQ-593f: the charts shrink (150, 100, 60 px), then one chart stays, before they go
+  const charts = { html: `<div class="ucharts">${chartTypesFor(v).slice(0, drop > 2 ? 1 : 2).map((t) => ucChartSvg(t, v, { w: chartW, h: chH })).join('')}</div>`, h: chH + 14 };
   const stacked = (l, r) => l.length > 0 && r.length > 0 && r.every((x) => !x.fact); // (+10: the stacked gap in the CSS) a continuation page: the Value block sits under the story at the left edge (CSS .cols:has)
   const segH = (seg) => (seg.render ? seg.pad + (seg.extra ? seg.extra(seg.right) : 0) + (seg === cols && stacked(seg.left, seg.right) ? (a, c) => a + c + 10 : Math.max)(seg.left.reduce((a, x) => a + x.h, 0), seg.right.reduce((a, x) => a + x.h, 0)) : seg.h);
-  const segs = [top, ...(drop < 1 ? [charts] : []), cols, ...(val ? [val] : []), ...(drop < 2 ? [{ html: projHtml, h: projH }] : []), foot];
+  const segs = [top, ...(drop < 4 ? [charts] : []), cols, ...(val ? [val] : []), ...(drop < 5 ? [{ html: projHtml, h: projH }] : []), foot];
   const total = 38 + 14 + segs.reduce((a, seg) => a + segH(seg), 0); // border, padding and the gap below the card
   const article = (list, n, first) => `<article class="uc${v.kind ? ` ${v.kind}` : ''}${n}" data-uc="${esc(v.id)}"${first ? ` id="uc-${esc(v.id)}"` : ''}><div class="main">${list.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join('')}</div></article>`;
-  if (total > ROOM * SQUEEZE && (max > 200 || drop < 2)) return max > 200 ? cardPage(card, m, b, Math.floor(max * 0.75), drop) : cardPage(card, m, b, max, drop + 1); // texts are cut to 200, then the charts, then the projection go
+  if (total > ROOM * TEXT_SQUEEZE && max > 200) return cardPage(card, m, b, Math.floor(max * 0.75), drop); // texts are cut to 200 first,
+  if (total > ROOM * SQUEEZE && drop < 5) return cardPage(card, m, b, max, drop + 1); // then the charts shrink, one chart stays, the charts go, the projection goes
   const roomy = total <= ROOM * 0.8;
   const tight = total > ROOM * 0.94; const tighter = total > ROOM;
   if (tighter && v.notebook && ribbons.length) { top.html = `${top.html.slice(0, -6)}<span class="btn nb">${esc(T('doc_open_notebook'))} ↗</span></div>`; segs[segs.length - 1] = { html: '', h: 0 }; } // a long page puts the notebook button in the ribbon row
