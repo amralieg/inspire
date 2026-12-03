@@ -1305,6 +1305,34 @@ export default function ResultsPage({
       ...detailPropsFor(uc),
     };
   };
+  // The Review rows are memoized (UseCaseRow), so each row gets handlers that stay the same between renders and call the newest ones.
+  const rowPropsOf = (uc, idx, key) => {
+    const tid = trackingIdOf(uc);
+    return {
+      ...cardPropsFor(uc, idx),
+      rowAttrs: { 'data-use-case-no': uc.No != null ? String(uc.No) : undefined, 'data-use-case-id': tid || undefined },
+      open: expandedUseCase === key,
+      sharedCards,
+      sessionId: selectedSessionId ? String(selectedSessionId) : '',
+      onOpenCard: openSharedCard,
+      onOpen: () => setExpandedUseCase(expandedUseCase === key ? null : key),
+      selection: bulkOn && tid ? { checked: bulkPicked.has(tid), onChange: (on) => setBulkPick(tid, on) } : null,
+      onGenerateDocs: tid ? () => setDocsUcs([uc]) : undefined,
+      docsMade: Boolean(uc.docs_generated_at) || docsMadeIds.has(tid),
+    };
+  };
+  const rowPropsRef = useRef(null);
+  rowPropsRef.current = rowPropsOf;
+  const rowHandlers = useRef(new Map()).current;
+  const stableRowProps = (uc, idx, key) => {
+    const rec = rowHandlers.get(key) || rowHandlers.set(key, { uc, idx, fns: {} }).get(key);
+    rec.uc = uc; rec.idx = idx;
+    const call = (name, pick) => (rec.fns[name] ||= (...args) => pick(rowPropsRef.current(rec.uc, rec.idx, key))?.(...args));
+    const out = {};
+    for (const [k, v] of Object.entries(rowPropsOf(uc, idx, key))) out[k] = typeof v === 'function' ? call(k, (p) => p[k]) : v;
+    if (out.selection) out.selection = { checked: out.selection.checked, onChange: call('select', (p) => p.selection?.onChange) };
+    return out;
+  };
   // REQ-587 D587-2: a card merged into another names it and opens it; the names come from every card of the session, not only the filtered ones.
   const sharedCards = useMemo(() => builtUseCases.map((uc) => ({ id: trackingIdOf(uc), name: cardTitlesOfUseCase(uc).title })), [builtUseCases]);
   const openSharedCard = (id) => {
@@ -2218,26 +2246,8 @@ export default function ResultsPage({
                     </div>
                     <div className="space-y-1.5">
                     {filteredUseCases.map((uc, idx) => {
-                      const tid = trackingIdOf(uc);
-                      const cardProps = cardPropsFor(uc, idx);
                       const key = cardKeys.get(uc);
-                      return (
-                      <UseCaseRow
-                        key={key}
-                        rowAttrs={{ 'data-use-case-no': uc.No != null ? String(uc.No) : undefined, 'data-use-case-id': tid || undefined }}
-                        uc={uc}
-                        index={idx}
-                        open={expandedUseCase === key}
-                        sharedCards={sharedCards}
-                        sessionId={selectedSessionId ? String(selectedSessionId) : ''}
-                        onOpenCard={openSharedCard}
-                        onOpen={() => setExpandedUseCase(expandedUseCase === key ? null : key)}
-                        selection={bulkOn && tid ? { checked: bulkPicked.has(tid), onChange: (on) => setBulkPick(tid, on) } : null}
-                        onGenerateDocs={tid ? () => setDocsUcs([uc]) : undefined}
-                        docsMade={Boolean(uc.docs_generated_at) || docsMadeIds.has(tid)}
-                        {...cardProps}
-                      />
-                      );
+                      return <UseCaseRow key={key} {...stableRowProps(uc, idx, key)} />;
                     })}
                     </div>
                   </div>
