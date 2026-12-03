@@ -17332,7 +17332,7 @@ def inspire_fill_key_result_targets(uc: dict, estimate: dict) -> None:
             window = INSPIRE_VALUE_WINDOW
         else:
             target, window = INSPIRE_VALUE_TARGET_UNMEASURED, INSPIRE_VALUE_WINDOW_UNMEASURED
-        text = _PLACEHOLDER_UNSET_TARGET_RE.sub(f"[TARGET: {target}]", text)
+        text = re.sub(_PLACEHOLDER_UNSET_TARGET_RE.pattern + r"(?:\s*%)?", lambda _m: f"[TARGET: {target}]", text, flags=re.I)  # the tag carries its own unit: no "% " left after a phrase
         key_result["statement"] = re.sub(r"\[\s*WINDOW\s*\]", f"[WINDOW: {window}]", text, flags=re.I)
 
 
@@ -42147,6 +42147,7 @@ class DatabricksInspire:
         self.logger.info(f"[VALUE-ESTIMATE FIRED] a money range from a measured baseline on {implement_number_text(len(measured))} of "
                          f"{inspire_plural(len(use_cases), 'use case')}: {measured[:10]}; currency not known on {implement_number_text(len(unknown))}; "
                          f"the rest say value not measured yet with what to measure")
+        self._plain_use_case_text(use_cases)
 
     def _fill_baseline_placeholders(self, uc: dict):
         kpis = uc.get("KPIs") or []

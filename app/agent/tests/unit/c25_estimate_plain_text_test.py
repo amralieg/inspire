@@ -74,3 +74,15 @@ def test_stored_prose_names_the_runs_own_columns_in_business_words(agent_ns):
     obj._plain_use_case_text(ucs)
     assert ucs[0]["Statement"] == "Raise total price per franchise id; compare unit price, unit price and total price by date time."
     assert ucs[0]["Solution"] == "Sum total price where status is open."
+
+
+# RC11KF-K05-01: the value stage adds text after the final pass; it too names columns in words and never splices "(not measured yet)" before a "%".
+def test_value_stage_text_is_plain_words_and_has_no_percent_after_the_unmeasured_target(agent_ns):
+    obj = make_inspire(agent_ns)
+    obj.discovery_evidence = {"profiles": {"main.s.sales": {"columns": {"totalPrice": {}, "unitPrice": {}, "franchiseID": {}}}}}
+    uc = {"No": "U1", "Expected Key Results": [{"source": "proposed", "statement": "Cut [TARGET]% of period-over-period totalprice variances by franchiseid"}]}
+    agent_ns["inspire_fill_key_result_targets"](uc, {"uplift_low": 0.01, "uplift_high": 0.03, "status": "not measured yet"})
+    obj._plain_use_case_text([uc])
+    text = uc["Expected Key Results"][0]["statement"]
+    assert "(not measured yet)%" not in text and ")% " not in text, text
+    assert "totalprice" not in text and "franchiseid" not in text, text
