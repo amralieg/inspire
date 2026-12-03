@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser } from './uiSupport.mjs';
 import { openCard, openWizard } from './valueWizardSupport.mjs';
-import { FILTER_OK, mountReq507, textOf } from './req507Support.mjs';
+import { FACTS, FILTER_OK, mountReq507, textOf } from './req507Support.mjs';
 
 test.after(closeBrowser);
 
@@ -119,3 +119,20 @@ test('R507-S5: an unmatched phrase names close columns; with the model down the 
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
+
+// RC11KF-K04-01: the three Data cards size to their content and the summary never prints "dated by date time".
+for (const [width, height] of [[1280, 800], [1440, 900]]) {
+  test(`RC11KF-K04-01: Data step cards are short and the summary has no raw date column phrase at ${width}x${height}`, async () => {
+    const { ui, card, page } = await openCard(mountReq507({ facts: { ...FACTS, date_column: 'date_time', date_candidates: [{ column: 'date_time', first: '2019-01-01', last: '2026-09-30' }] } }));
+    try {
+      await page.setViewportSize({ width, height });
+      const dialog = await openWizard(page, card);
+      await toChoice(dialog);
+      assert.doesNotMatch(await textOf(dialog.locator('[data-scope-facts]')), /dated by date time/);
+      for (const box of await dialog.locator('[data-scope-choice]').all()) {
+        const h = (await box.boundingBox()).height;
+        assert.ok(h <= 200, `card is ${h}px tall`);
+      }
+    } finally { await ui.close(); }
+  });
+}

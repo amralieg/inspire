@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser } from './uiSupport.mjs';
-import { openCard, openWizard } from './valueWizardSupport.mjs';
+import { PLAN, openCard, openWizard } from './valueWizardSupport.mjs';
 import { mountReq507 } from './req507Support.mjs';
 
 test.after(closeBrowser);
@@ -75,5 +75,25 @@ test('R544: the dialog walks Data, Kinds, one page per kind, Value story, Terms 
     assert.equal(puts.length, 1);
     assert.equal(await dialog.getByRole('button', { name: 'Close' }).count(), 1);
     assert.deepEqual(ui.pageErrors, []);
+  } finally { await ui.close(); }
+});
+
+// RC11KF-K04-03: a long kind name shows whole in the heading and the question, wrapping instead of being cut.
+test('RC11KF-K04-03: a kind name of over 60 characters is whole in the heading and the question', async () => {
+  const long = 'Fewer decisions based on distorted franchise counts and revenue per location';
+  const plan = { ...PLAN, drivers: PLAN.drivers.map((d) => (d.id === 'risk_avoided' ? { ...d, label: long } : d)) };
+  const { ui, card, page } = await openCard(mountReq507({ plan }));
+  try {
+    const dialog = await openWizard(page, card);
+    await settle(dialog);
+    await nextBtn(dialog).click();
+    await dialog.locator('[data-wizard-page="kinds"]').waitFor({ timeout: 15000 });
+    await dialog.getByLabel('Include Customers kept').uncheck();
+    await nextBtn(dialog).click();
+    const title = dialog.locator('[data-kind-title]');
+    await title.waitFor({ timeout: 15000 });
+    assert.equal((await title.innerText()).trim(), long);
+    assert.ok(await title.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), 'the heading is not clipped');
+    assert.match(await dialog.innerText(), new RegExp(`How big is ${long.toLowerCase()} for one`));
   } finally { await ui.close(); }
 });

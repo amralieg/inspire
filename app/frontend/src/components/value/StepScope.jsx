@@ -9,7 +9,7 @@ import { RECOMMENDED } from '../../lib/recommended';
 import { SCOPE_ROUTE, choiceDates, factsLine, scopeChoices, scopeOfChoice } from '../../lib/valueScope.js';
 
 const SCOPE_ICON = { all: Database, last_12: CalendarRange, filter: ListFilter };
-const card = 'min-h-[9rem] rounded-lg border px-4 py-4 text-start text-sm';
+const card = 'rounded-lg border px-4 py-4 text-start text-sm';
 
 export default function StepScope({ page, facts, scope, onScope, onFacts, post, useCase }) {
   const [error, setError] = useState('');
@@ -41,7 +41,7 @@ export default function StepScope({ page, facts, scope, onScope, onFacts, post, 
   const chosen = scope?.choice || null;
   return (
     <div data-wizard-page="scope:choice" className="flex flex-1 flex-col">
-      <div className="grid flex-1 gap-2 sm:grid-cols-3" data-choice="scope">
+      <div className="grid items-start gap-2 sm:grid-cols-3" data-choice="scope">
         {choices.map((c) => (
           <button key={c.id} type="button" data-scope-choice={c.id} data-option={c.recommended ? 'true' : c.id} data-recommended={c.recommended ? 'true' : undefined} aria-pressed={chosen === c.id}
             onClick={() => onScope({ ...(scopeOfChoice(c.id, facts) || { phrase: c.label, filters: [], window: null }), choice: c.id })}

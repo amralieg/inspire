@@ -56,3 +56,10 @@ test('two unrelated use cases get the same value only from the same inputs', () 
   const b = VCP.yearlyOf({ ...plan, groups }, { currency: 'USD', drivers: { risk_avoided: { on: true } } }).yearly;
   assert.notEqual(a.total.amount, b.total.amount);
 });
+
+// RC11KF-K04-03: a kind label of over 60 characters is kept whole, never cut mid-word at a fixed length.
+test('planFrom keeps a kind label of over 60 characters whole', () => {
+  const label = 'Fewer decisions based on distorted franchise counts and revenue per location';
+  const plan = VCP.planFrom(reply({ case_noun: 'order', drivers: [{ id: 'time_saved', label, on: true }] }), COLUMNS, 'region');
+  assert.equal(plan.drivers.find((d) => d.id === 'time_saved').label, label);
+});
