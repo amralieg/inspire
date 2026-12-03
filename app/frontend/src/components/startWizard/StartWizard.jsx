@@ -297,6 +297,9 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
           profileId: api.current.profileId || draft.profileId, inspireDatabase: p['02_inspire_database'], warehouseId: settings.warehouseId,
         });
         const first = (r.runs || [])[0] || {};
+        // REQ-762: a launch the server refused (every run failed, none queued or running) stays on Review with the reason, never a Monitor that waits.
+        const refused = (r.runs || []).filter((x) => x.status === 'failed');
+        if (refused.length && refused.length === (r.runs || []).filter((x) => x.status !== 'deferred').length) throw new Error(refused[0].reason || 'The run did not start.');
         api.current.finish?.();
         clearWizardDraft(draftKey, wizStore());
         onLaunched?.(r.session_id ?? first.session_id, first.job_run_id ?? first.run_id, r.warnings || [], []);
