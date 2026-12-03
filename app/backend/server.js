@@ -581,7 +581,10 @@ const ME_SOURCES = { [FROM_HEADERS]: 'proxy', [FROM_FORWARDED_TOKEN]: 'proxy', [
 async function refreshSpTokenIfStale() {
   if (SP_CLIENT_ID && SP_CLIENT_SECRET) {
     const needRefresh = !spTokenCache || !spTokenExpiry || Date.now() >= spTokenExpiry - 120000;
-    if (needRefresh) await refreshSpToken();
+    if (!needRefresh) return;
+    // A token that has not expired still works: refresh behind the request so one slow fetch never holds every route (RC7W-W1a-01).
+    if (spTokenCache && Date.now() < spTokenExpiry) refreshSpToken().catch(() => {});
+    else await refreshSpToken();
   }
 }
 
