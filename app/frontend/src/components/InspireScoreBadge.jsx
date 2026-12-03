@@ -16,7 +16,7 @@ export default function InspireScoreBadge({ score, row = false, avg = false }) {
         className={`${row ? ROW_BOX : BOX} ${metricStyle('score').box} ${metricStyle('score').fg} shadow-sm`}
         title={avg ? 'Avg Inspire Score' : 'Inspire composite score'}
       >
-        <span className="flex items-center gap-1 text-caption font-bold uppercase tracking-[0.12em] leading-none"><Gauge size={12} aria-hidden="true" />{avg ? 'Avg Inspire' : 'Inspire'}</span>
+        <span className="flex items-center gap-1 text-caption font-bold uppercase tracking-[0.12em] leading-none"><Gauge size={14} aria-hidden="true" />{avg ? 'Avg Inspire' : 'Inspire'}</span>
         <span className={`${row ? 'mt-0.5 text-2xl' : 'mt-1 text-3xl'} font-extrabold tabular-nums leading-none`}>{score.toFixed(1)}</span>
         <span className={`${row ? 'mt-0.5' : 'mt-1'} text-caption`}>score</span>
       </div>

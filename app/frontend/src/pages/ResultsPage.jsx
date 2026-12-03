@@ -793,8 +793,8 @@ export default function ResultsPage({
       return k && favorites[k];
     });
   }
-  // REQ-512: every column header sorts the rows (a click flips the direction); the page's own order stays when none is chosen.
-  const [colSort, setColSort] = useState(null);
+  // REQ-512: every column header sorts the rows (a click flips the direction); the list opens on value a year, highest first (T-595-01).
+  const [colSort, setColSort] = useState({ key: 'value', dir: 'desc' });
   const MVP_RANK = { ready: 0, in_progress: 1, held: 2, unmet: 3, failed: 4, not_started: 5 };
   const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
   const valueAmountOf = (uc) => {
@@ -809,7 +809,7 @@ export default function ResultsPage({
     score: (a, b) => cmp(inspireScoreFromUc(a) ?? -Infinity, inspireScoreFromUc(b) ?? -Infinity),
   };
   // The six column headers are sort buttons (REQ-512 item 35) and the Sort chips offer the four row orders.
-  const COLUMN_SORT_LABELS = [['no', '#'], ['name', 'Use case'], ['mvp', 'MVP'], ['docs', 'Docs'], ['score', 'Score'], ['value', 'Value']];
+  const COLUMN_SORT_LABELS = [['no', '#'], ['name', 'Use case'], ['mvp', 'MVP'], ['docs', 'Docs'], ['score', 'Score'], ['value', 'Value a year']];
   // A header click sorts that column ascending, a second click flips it; a column sort replaces the picked Sort chip.
   const toggleColSort = (key) => setColSort((cur) => ({ key, dir: cur?.key === key && cur.dir === 'asc' ? 'desc' : 'asc' }));
   const ariaSortOf = (key) => (colSort?.key === key ? (colSort.dir === 'asc' ? 'ascending' : 'descending') : 'none');
@@ -2199,7 +2199,7 @@ export default function ResultsPage({
                             onChange={(e) => setBulkPicked(e.target.checked ? new Set(filteredUseCases.map((uc) => trackingIdOf(uc)).filter(Boolean)) : new Set())} />
                         )}
                       </div>
-                      {[['no', '#', ''], ['', '', ''], ['name', 'Use case', ''], ['mvp-docs', 'MVP / Docs', 'col-span-2 text-center'], ['score', 'Score', 'text-center'], ['value', 'Value', 'text-center'], ['', '', '']].map(([key, label, cls], i) => (
+                      {[['no', '#', ''], ['', '', ''], ['name', 'Use case', ''], ['mvp-docs', 'MVP / Docs', 'col-span-2 text-center'], ['score', 'Score', 'text-center'], ['value', 'Value a year', 'text-center'], ['', '', '']].map(([key, label, cls], i) => (
                         key === 'mvp-docs' ? (
                           <div key={key} className={`${cls} flex items-center justify-center gap-1.5`}>
                             {[['mvp', 'MVP'], ['docs', 'Docs']].map(([k, l], n) => (
