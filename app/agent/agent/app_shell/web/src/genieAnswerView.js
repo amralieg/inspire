@@ -1,6 +1,17 @@
 // Pure helpers for the Ask and Agent answer table: the Genie columns and their values, read by column name so a header always sits over its own values.
 import { answerLabel, cellText, isKeyColumn } from './format.js';
 
+// The raw answer table shows no more rows than the written table (server TABLE_ROWS); the full rows stay behind the SQL.
+export const ANSWER_ROWS = 6;
+
+// An agent turn as an answer; a find_records turn has no Genie rows, so its listed records (record_key, label) are the table.
+export function agentAnswer(turn) {
+  const g = turn.genie || {};
+  const listed = g.rows?.length ? [] : turn.listed || [];
+  const names = [...new Set(listed.flatMap((r) => Object.keys(r)))];
+  return { text: turn.answer || '', sql: g.sql || '', columns: listed.length ? names.sort().map((name) => ({ name, type: 'STRING' })) : g.columns || [], rows: listed.length ? listed : g.rows || [], truncated: !!g.truncated, blocks: turn.blocks || [] };
+}
+
 export function answerColumns(answer) {
   const rows = answer?.rows || [];
   return (answer?.columns || []).map((c) => {

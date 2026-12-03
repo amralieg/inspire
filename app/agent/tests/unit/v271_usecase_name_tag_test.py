@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _agentload import load_agent_namespace  # noqa: E402
 from v120_genie_support import build_inspire, make_uc  # noqa: E402
 from v130_genie_run_controls_test import _notebook  # noqa: E402
+import v144_app_data_test  # noqa: E402,F401  (puts app_shell/server on sys.path for shell_db)
 
 FIXTURE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "fixtures", "usecase_name_cases.json")
 NAME_TAG = "dbx_inspire_ai_usecase_name"
