@@ -42,7 +42,8 @@ test('T-594-e-01: the terms tick sits under the terms text, and Accept and save 
   const tick = html.indexOf('data-value-accept');
   assert.ok(text > 0 && tick > 0);
   assert.ok(tick > text, 'the tick box comes after (below) the terms text');
-  assert.match(html, /<button[^>]*disabled=""[^>]*>Accept and save/, 'not ticked: Accept and save is off');
+  // REQ-650: Accept and save sits in the dialog footer, off until the tick is on (StepSave no longer renders it)
+  assert.match(src('src/components/CalculateValueDialog.jsx'), /disabled=\{!accepted \|\| busy\}[^>]*>\{busy \? 'Saving\.\.\.' : 'Accept and save'\}/, 'not ticked: Accept and save is off');
 });
 
 test('T-594-a-03: the formula footer shows the whole total as terms with the volume read from the data', async () => {
