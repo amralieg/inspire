@@ -103,3 +103,12 @@ test('T-587-UI-11: Match places a use case on a run only when its tables are the
   assert.equal(plans[1].run_type, 'Match');
   assert.deepEqual(plans[1].user_use_cases.map((u) => u.ref), ['u1', 'u5']);
 });
+
+// RC11K3-K02-01: the Domains step writes domains with no signal, so ranking by signal ties at 0; the biggest run (Sales, 32 tables) ranks first, not Calendar or Customer.
+test('T-648-03: with no signal on any domain the run with the most tables ranks first', async () => {
+  const { planRuns } = await load();
+  const t = (p, n) => Array.from({ length: n }, (_, i) => `main.${p}.t${i}`);
+  const domains = [{ name: 'Calendar', tables: t('cal', 4) }, { name: 'Customer', tables: t('cus', 4) }, { name: 'Sales', tables: t('sal', 32) }];
+  const { runs } = planRuns({ domains, hubs: [], links: [], tables: domains.flatMap((d) => d.tables), runType: 'Discover', userUseCases: [] });
+  assert.deepEqual(runs.map((r) => r.domain), ['Sales', 'Calendar', 'Customer']);
+});
