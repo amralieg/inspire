@@ -26,6 +26,10 @@ const probe = (page) => page.evaluate(() => {
     // sync home#6 4eea43b8a: the Implement header has no More menu; the last action is the visible Use case details button.
     more: box(byText(/^Use case details/)),
     value: box(header.querySelector('[data-value-estimate]')),
+    // K24aa-01: at most one filled primary action in the header (same fill as Open App).
+    filled: (() => { const bg = (el) => getComputedStyle(el).backgroundColor; const ref = header.querySelector('[data-open-app]'); return ref ? [...header.querySelectorAll('button, a[href]')].filter((el) => bg(el) === bg(ref)).length : 0; })(),
+    // K24aa-02: tile labels never cut or break a word.
+    labels: [...document.querySelectorAll('[data-asset-tile] [data-tile-label]')].map((el) => ({ text: el.textContent, cut: el.scrollWidth > el.clientWidth, lines: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)) })),
   };
 });
 
@@ -53,6 +57,9 @@ for (const [width, height] of [[1440, 900], [1280, 800]]) {
       assert.ok(f.vibe.left - f.open.right <= 16, 'e) gap Open App to Vibe');
       assert.ok(f.uninstall.left - f.vibe.right <= 16, `e) gap Vibe to Uninstall ${f.uninstall.left - f.vibe.right}`);
       assert.ok(f.more.left - f.uninstall.right <= 16, `e) gap Uninstall to More ${f.more.left - f.uninstall.right}`);
+      assert.ok(f.filled <= 1, `K24aa-01: at most one filled primary button in the header, got ${f.filled}`);
+      assert.ok(f.labels.length > 0, 'K24aa-02: tiles render labels');
+      for (const l of f.labels) assert.ok(!l.cut && l.lines <= 1, `K24aa-02: tile label "${l.text}" is not cut or broken (${JSON.stringify(l)})`);
       assert.deepEqual(ui.pageErrors, []);
     } finally {
       await ui.close();

@@ -1863,7 +1863,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
   };
 
   const tileRow = (
-    <ul aria-label="Assets" data-asset-tiles="" className="shrink-0 grid grid-cols-1 @[18rem]:grid-cols-2 @[30rem]:grid-cols-3 @[46rem]:grid-cols-6 auto-rows-fr gap-2">
+    <ul aria-label="Assets" data-asset-tiles="" className="shrink-0 grid grid-cols-1 @[18rem]:grid-cols-2 @[30rem]:grid-cols-3 @[60rem]:grid-cols-6 auto-rows-fr gap-2">
       {ASSET_TILES.map(({ id, label }) => {
         if (id === 'notebook') {
           return (
@@ -1998,7 +1998,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
           )}
           {/* REQ-545: the More menu sits in the same row as the other actions, its panel is drawn on the page layer, so the rail resizer cannot cover it. */}
           {item.uc && (
-            <Button type="button" size="sm" data-use-case-details="" onClick={() => setDetailsOpen(true)}>Use case details</Button>
+            <Button type="button" size="sm" variant="secondary" data-use-case-details="" onClick={() => setDetailsOpen(true)}>Use case details</Button>
           )}
         </div>
         {item.uc && (valuedLine(valueTotal)
