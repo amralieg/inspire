@@ -55,7 +55,7 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const LISTENING = /Inspire AI running on http:\/\/localhost:(\d+)/;
 
 async function startInspire(env, { readyMs = 90000, command = [process.execPath, SERVER], cwd } = {}) {
-  const childEnv = { PATH: process.env.PATH, HOME: process.env.HOME, PORT: '0', ...Object.fromEntries(CLEARED_ENV.map((k) => [k, ''])), ...env };
+  const childEnv = { PATH: process.env.PATH, HOME: process.env.HOME, PORT: '0', INSPIRE_VALUE_TOTALS_TTL_MS: '0', ...Object.fromEntries(CLEARED_ENV.map((k) => [k, ''])), ...env };
   const child = spawn(command[0], command.slice(1), { cwd, env: childEnv, stdio: ['ignore', 'pipe', 'pipe'] });
   let output = '';
   child.stdout.on('data', (chunk) => { output += chunk; });

@@ -56,6 +56,7 @@ test('RC7W-W1a-05: the classify progress total never changes between reads of on
 
 test('RC7W-W1a-06: value totals of the same person answer from memory on a second read inside the TTL', async () => {
   S.reset({ managers: [PERSON] });
+  process.env.INSPIRE_VALUE_TOTALS_TTL_MS = '30000';
   let statements = 0;
   S.state.sqlHook = () => { statements += 1; return null; };
   const url = `/api/inspire/value/totals?inspire_database=${S.APP_DB}&warehouse_id=${S.APP_WAREHOUSE}`;
@@ -67,4 +68,5 @@ test('RC7W-W1a-06: value totals of the same person answer from memory on a secon
   assert.equal(second.status, 200, second.text);
   assert.equal(statements, afterFirst, 'the second read sends no statement');
   assert.deepEqual(second.data, first.data);
+  process.env.INSPIRE_VALUE_TOTALS_TTL_MS = '0';
 });
