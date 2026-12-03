@@ -59,14 +59,14 @@ test('runs#27 / results#1: one filled Build MVP in the view, the others outlined
   await page.close();
 });
 
-test('runs#30: every row keeps the ROI column, a dash when empty', async () => {
+test('runs#30: every row keeps the ROI column, an empty-state word when empty', async () => {
   const { page, rows } = await openReview();
   const n = await rows.count();
   for (let i = 0; i < n; i++) {
     const has = await rows.nth(i).locator('[data-roi-box], [data-roi-empty]').count();
     assert.equal(has, 1, `row ${i} has an ROI cell or its dash placeholder`);
   }
-  assert.match(await rows.nth(1).locator('[data-roi-empty]').innerText(), /[–-]/);
+  assert.match(await rows.nth(1).locator('[data-roi-empty]').innerText(), /No ROI yet/);
   await page.close();
 });
 
