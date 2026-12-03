@@ -248,7 +248,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   const errorBox = error && <PlainMessage text={error} role="alert" dir="auto" className="rounded-md border border-error/30 bg-error-bg px-3 py-2 text-sm text-error-fg" />;
   // The macro folds have their own sub-pages; a page outside them (Keep my own estimates) closes the fold.
   const onMacroPage = (p) => { if (p.startsWith('macro:')) setMacroPage(p); else { setMacroPage('macro:offer'); setMacroOpen(false); } };
-  const fold = 'rounded-lg border border-border px-3 py-1.5';
+  const fold = 'rounded-lg border border-border px-3 py-1';
   const foldTitle = 'cursor-pointer text-sm font-semibold text-text-primary';
   // The plan Calculate now waited for is in: save it. A plan that failed, or has no kind ticked, lands on Kinds, which shows why.
   useEffect(() => {
@@ -397,7 +397,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
       )}>
       {/* REQ-608 F1: the frame is fixed; header, steps and footer stay in view and only this body scrolls. */}
       <div className={`space-y-2${page === 'data' || last ? ' flex min-h-full flex-col' : ''}`}>
-        <div key={`${page}${(page === 'data' ? facts : ready) ? '' : ':wait'}`} className={`tab-panel-enter space-y-2${page === 'data' || last ? ' flex flex-1 flex-col' : ''}`}>{body()}</div>
+        <div key={`${page}${(page === 'data' ? facts : ready) ? '' : ':wait'}`} className={`tab-panel-enter ${page === 'story' ? 'space-y-1' : 'space-y-2'}${page === 'data' || last ? ' flex flex-1 flex-col' : ''}`}>{body()}</div>
         {measure && <div hidden={page !== 'data'}><MeasureSettings measure={measure} collapsed /></div>}
       </div>
     </DrawerShell>

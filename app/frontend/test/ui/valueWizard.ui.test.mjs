@@ -167,12 +167,12 @@ test('W5: a plan with no model shows the fallback notice, and a case-plan 500 sh
   } finally { await ui.close(); }
 });
 
-test('W6: the Data, Kinds and Save steps fit a 1280x800 window with no scroll', async () => {
+test('W6: the Data, Kinds, Value story and Save steps fit a 1280x800 window with no scroll', async () => {
   const { ui, card, page } = await openCard(mountWizard());
   try {
     await page.setViewportSize({ width: 1280, height: 800 });
     const dialog = await openWizard(page, card);
-    for (const step of ['scope:facts', 'kinds', 'terms']) {
+    for (const step of ['scope:facts', 'kinds', 'story', 'terms']) {
       await goTo(dialog, step);
       await dialog.locator('[data-preview-state="ready"], [data-wizard-page="scope:facts"], [data-wizard-page="kinds"]').first().waitFor({ timeout: 15000 });
       const fit = await page.evaluate(() => {
