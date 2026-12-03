@@ -10,6 +10,7 @@ const SP_TOKEN = 'sp-token';
 const PERSON = 'person-token';
 const PERSON_EMAIL = ['pat.lee', 'example.com'].join('@');
 const SP_ID = 'inspire-client';
+const PERSON_SCIM = '4242';
 const APP_ENV = { NODE_ENV: 'production', DATABRICKS_CLIENT_ID: SP_ID, DATABRICKS_CLIENT_SECRET: 'inspire-secret' };
 const UC = '/api/2.1/unity-catalog';
 const RFA_REQUESTS = '/api/3.0/rfa/requests';
@@ -47,6 +48,7 @@ function answerWith(rfa) {
     if (url.pathname === `${UC}/catalogs`) return ucList('catalogs', url);
     if (url.pathname === `${UC}/schemas`) return ucList('schemas', url);
     if (url.pathname === `${UC}/tables`) return ucList('tables', url);
+    if (url.pathname === '/api/2.0/preview/scim/v2/Users') return [200, { Resources: url.searchParams.get('filter') === `userName eq "${PERSON_EMAIL}"` ? [{ id: PERSON_SCIM }] : [] }];
     const eff = /^\/api\/2\.1\/unity-catalog\/effective-permissions\/catalog\/([^/]+)$/.exec(url.pathname);
     if (eff) return [200, { privilege_assignments: [{ principal: SP_ID, privileges: (HELD[decodeURIComponent(eff[1])] || []).map((privilege) => ({ privilege })) }] }];
     const dest = /^\/api\/3\.0\/rfa\/destinations\/([a-z]+)\/(.+)$/.exec(url.pathname);
@@ -143,16 +145,17 @@ test('REQ-521: Request Access sends one batched request for the picked objects a
     assert.ok(Array.isArray(got.data.results), `REQ-521: Not implemented: /api/access-request takes no {objects} and answers no per-object results: ${JSON.stringify(got.data)}`);
     const posts = rfaPosts(workspace);
     assert.equal(posts.length, 1, 'one batched POST for every sendable object');
-    assert.equal(posts[0].token, PERSON, 'sent with the person token (SEC-02)');
+    assert.equal(posts[0].token, SP_TOKEN, 'REQ-645: sent with the App token, the person token never holds unity-catalog');
     assert.equal(posts[0].body.requests.length, 1, 'one request object: the requester');
-    assert.equal(posts[0].body.requests[0].behalf_of, undefined, 'never on behalf of anyone else');
+    assert.deepEqual(posts[0].body.requests[0].behalf_of, { id: PERSON_SCIM, principal_type: 'USER_PRINCIPAL' }, 'REQ-645: the signed-in person is named by behalf_of, never the body grantee');
     const asked = Object.fromEntries(posts[0].body.requests[0].securable_permissions.map((p) => [`${p.securable.type}:${p.securable.full_name}`, [...p.permissions].sort()]));
     assert.deepEqual(asked, {
       'CATALOG:hr': ['SELECT', 'USE_CATALOG', 'USE_SCHEMA'],
       'SCHEMA:main.secret': ['SELECT', 'USE_SCHEMA'],
       'TABLE:main.s.salaries': ['SELECT'],
     }, 'read access only; the object with no destination is not sent');
-    assert.equal(workspace.calls.some((c) => c.path.startsWith('/api/2.0/preview/scim/v2/Users')), false, 'no grantee lookup: the body grantee is ignored');
+    const lookups = workspace.calls.filter((c) => c.path.startsWith('/api/2.0/preview/scim/v2/Users')).map((c) => decodeURIComponent(c.path.split('filter=')[1]));
+    assert.ok(lookups.length > 0 && lookups.every((f) => f === `userName eq "${PERSON_EMAIL}"`), 'only the signed-in person is looked up: the body grantee is ignored');
     const byName = Object.fromEntries(got.data.results.map((r) => [r.full_name, r]));
     assert.deepEqual(Object.keys(byName).sort(), PICKED.map((o) => o.full_name).sort(), 'one result per picked object');
     assert.deepEqual(byName.hr.destinations, ['hr-owners@example.com']);
