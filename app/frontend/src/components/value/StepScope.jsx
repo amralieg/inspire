@@ -40,7 +40,7 @@ export default function StepScope({ page, facts, scope, onScope, onFacts, post, 
   const choices = scopeChoices(facts);
   const chosen = scope?.choice || null;
   return (
-    <div data-wizard-page="scope:choice" className="flex flex-1 flex-col">
+    <div data-wizard-page="scope:choice">
       <div className="grid items-start gap-2 sm:grid-cols-3" data-choice="scope">
         {choices.map((c) => (
           <button key={c.id} type="button" data-scope-choice={c.id} data-option={c.recommended ? 'true' : c.id} data-recommended={c.recommended ? 'true' : undefined} aria-pressed={chosen === c.id}

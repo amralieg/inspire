@@ -53,6 +53,18 @@ for (const [w, h] of SIZES) {
     });
   });
 
+  test(`RC7W-W4-02 ${w}: the Tune values option sits right under the scope cards (no band over 64px between them)`, async () => {
+    await withWizard(w, h, async ({ dialog }) => {
+      await goTo(dialog, 'data');
+      const gap = await dialog.evaluate((d) => {
+        const cards = d.querySelector('[data-choice="scope"]').getBoundingClientRect();
+        const tune = d.querySelector('[data-tune-from-data], input[type="checkbox"]');
+        return tune.getBoundingClientRect().top - cards.bottom;
+      });
+      assert.ok(gap <= 64, `${Math.round(gap)}px empty band between the scope cards and Tune values`);
+    });
+  });
+
   test(`REQ-652/653 ${w}: every step asks one question (16px) with an explainer and an example, all text at least 14px`, async () => {
     await withWizard(w, h, async ({ dialog }) => {
       for (const p of ['data', 'kinds', 'driver:risk_avoided', 'story', 'terms']) {
