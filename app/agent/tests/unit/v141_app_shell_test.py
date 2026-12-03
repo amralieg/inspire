@@ -311,6 +311,23 @@ def test_run_sql_polls_parses_and_follows_chunks():
     assert out["truncated"] is False
 
 
+def test_run_sql_reads_every_external_links_chunk_without_the_auth_header():
+    ext = lambda url, nxt=None: {"external_link": url, **({"next_chunk_internal_link": nxt} if nxt else {})}
+    ws, session = workspace([
+        FakeResponse(payload={"statement_id": "s1", "status": {"state": "SUCCEEDED"}, "manifest": MANIFEST,
+                              "result": {"external_links": [ext("https://s3.example.com/c0", "/next")]}}),
+        FakeResponse(payload=[["2026-01-01", "12.5", "3", "[\"a\"]", "true"]]),
+        FakeResponse(payload={"external_links": [ext("https://s3.example.com/c1")]}),
+        FakeResponse(payload=[["2026-02-01", None, "4", "[]", "false"]]),
+    ])
+    out = ws.run_sql("wh", "SELECT 1", limit=10)
+    assert session.calls[0]["body"]["disposition"] == "EXTERNAL_LINKS" and session.calls[0]["body"]["format"] == "JSON_ARRAY"
+    assert [r["n"] for r in out["rows"]] == [3, 4] and out["truncated"] is False
+    fetched = [c for c in session.calls if c["url"].startswith("https://s3.example.com")]
+    assert len(fetched) == 2 and all(not c["headers"] for c in fetched)
+    assert session.calls[2]["headers"]["Authorization"] == "Bearer t"
+
+
 def test_run_sql_marks_truncation_and_raises_on_failure_and_deadline():
     ws, _ = workspace([FakeResponse(payload={"status": {"state": "SUCCEEDED"}, "manifest": MANIFEST,
                                              "result": {"data_array": [["2026-01-01", "1", "1", "[]", "true"]] * 3}})])
