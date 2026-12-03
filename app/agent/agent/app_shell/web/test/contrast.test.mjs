@@ -230,3 +230,7 @@ test('every App style keeps page text readable on its page background over every
   }
   assert.deepEqual(problems, []);
 });
+
+test('REQ-013: bare selects carry the ink colour, so their values stay readable in the dark theme', () => {
+  assert.match(SHELL, /\nselect\{background:var\(--card\);color:var\(--ink\)\}/);
+});
