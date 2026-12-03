@@ -1,4 +1,5 @@
 import { totalTextOf } from '../lib/valueDrivers';
+import { savedByText } from '../lib/valueLabels';
 // REQ-435: the saved versions of one use case's value answers, newest first, with Undo. The server owns the list; nothing is computed here.
 const whenOf = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }); };
 
@@ -17,7 +18,7 @@ export default function ValueHistory({ history = [], busy = false, onUndo }) {
           <li key={h.version} data-history-row="" title={h.note || undefined} className="flex min-w-0 items-center gap-x-2 bg-surface px-2 py-0.5">
             <span className="w-5 shrink-0 font-semibold tabular-nums text-text-primary">{h.version}</span>
             <span className="shrink-0 text-text-secondary">{whenOf(h.saved_at)}</span>
-            <span className="min-w-0 flex-1 truncate text-text-secondary">{h.saved_by}</span>
+            <span className="min-w-0 flex-1 truncate text-text-secondary">{savedByText(h.saved_by)}</span>
             <span className="shrink-0 font-semibold tabular-nums text-text-primary">{totalTextOf(h.yearly)}</span>
           </li>
         ))}
