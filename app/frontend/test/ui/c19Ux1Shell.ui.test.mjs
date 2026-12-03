@@ -11,9 +11,9 @@ test.after(closeBrowser);
 const BUSINESS = 'e.g. Contoso, Acme Corp, Retail Division';
 const EMPTY = { sessions: [], portfolioRuns: [{ runs: '0', businesses: '0' }], portfolioUseCases: [], portfolioMvps: [], catalogs: ['main', 'sales', 'sandbox'] };
 const errors = (ui) => ui.pageErrors.filter((line) => !/status of 40[13]|status of 404/.test(line));
-const HEADING = { start: 'How do you want to start?', data: 'Data: which data should Inspire use?', tree: 'Classify: what should Inspire leave out?', links: 'Links between your tables',
+const HEADING = { start: 'How do you want to start?', data: 'Data: which data should Inspire use?', tree: 'Classify: what should Inspire leave out?', links: 'Links between your tables', filters: 'Filters: focus on part of your data',
   domains: 'Domains Inspire proposes', review: 'Review and start', usecases: 'Your use cases' };
-const LABELS = ['Start', 'Data', 'Classify', 'Links', 'Domains', 'Review & start'];
+const LABELS = ['Start', 'Data', 'Classify', 'Links', 'Filters', 'Domains', 'Review & start'];
 const MATCH_LABELS = ['Start', 'Your use cases', ...LABELS.slice(1)];
 const TABLES = ['main.sales.orders', 'main.sales.invoices'];
 const CLASSIFY = { partial: false, catalogs: [{ level: 'catalog', name: 'main', fqn: 'main', env: 'prod', kind: 'business', in: true, reason: 'Production business catalog', tables: 2, children: [
@@ -21,12 +21,12 @@ const CLASSIFY = { partial: false, catalogs: [{ level: 'catalog', name: 'main', 
 ] }] };
 const DOMAINS = { domains: [{ name: 'Orders', tables: TABLES.slice(0, 1), subdomains: [] }, { name: 'Billing', tables: TABLES.slice(1), subdomains: [] }] };
 
-function mounts(domainsRoute = (_req, res) => res.json(DOMAINS)) {
+function mounts(domainsRoute = (_req, res) => res.json(DOMAINS), linksRoute = (_req, res) => res.json({ suggestions: [] })) {
   const launches = [];
   const mount = (app) => {
     app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'main', schemas: 1, tables: 2 }, { name: 'sales', schemas: 1, tables: 5 }] }));
     app.post('/api/inspire/scope/classify', (_req, res) => res.json(CLASSIFY));
-    app.post('/api/relationships', (_req, res) => res.json({ suggestions: [] }));
+    app.post('/api/relationships', linksRoute);
     app.post('/api/inspire/domains/propose', domainsRoute);
     app.post('/api/inspire/usecases/assign', (req, res) => res.json({ use_cases: (req.body.use_cases || []).map((u) => ({ ref: u.ref, domain: 'Orders', tables: TABLES, reason: 'Uses orders' })) }));
     app.post('/api/inspire/runplans/launch', (req, res) => { launches.push(req.body); res.json({ runs: (req.body.runs || []).map((r, i) => ({ session_id: i ? null : '9101', run_id: i ? null : 99, status: i ? 'waiting' : 'running' })) }); });
@@ -34,8 +34,8 @@ function mounts(domainsRoute = (_req, res) => res.json(DOMAINS)) {
   return { launches, mount };
 }
 
-async function openWizard(path = 'discover', size = null, domainsRoute) {
-  const m = mounts(domainsRoute);
+async function openWizard(path = 'discover', size = null, domainsRoute, linksRoute) {
+  const m = mounts(domainsRoute, linksRoute);
   const ui = await openUi('choose', EMPTY, '', { mount: m.mount });
   if (size) await ui.page.setViewportSize(size);
   await ui.page.locator('[data-start-new]').first().click();
@@ -72,7 +72,7 @@ async function walk(dialog, { path = 'discover', kind = 'find', until: stop = 'r
   throw new Error(`never reached ${stop}`);
 }
 
-test('T-606-01: the stepper is Start, Data, Classify, Links, Domains, Review & start before a path, on find, choose and match, and never changes length', async () => {
+test('T-606-01: the stepper is Start, Data, Classify, Links, Filters, Domains, Review & start before a path, on find, choose and match, and never changes length', async () => {
   for (const [path, kind, want] of [['discover', 'find', LABELS], ['discover', 'choose', LABELS], ['match', 'find', MATCH_LABELS]]) {
     const { ui, dialog } = await openWizard();
     try {
@@ -110,7 +110,7 @@ test('T-606-02: business name and saved profile show on Start only; Next from St
 });
 
 for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }]) {
-  test(`T-606-03: ${size.width}x${size.height}: the dialog and the Next button stay put on all 6 steps of both data choices; the stepper and heading stay in view`, async () => {
+  test(`T-606-03: ${size.width}x${size.height}: the dialog and the Next button stay put on all 7 steps of both data choices; the stepper and heading stay in view`, async () => {
     for (const kind of ['find', 'choose']) {
       const { ui, dialog } = await openWizard('discover', size);
       try {
@@ -127,7 +127,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }])
           const after = await heading(dialog).first().boundingBox();
           assert.ok(after.y >= d.y && after.y + after.height <= d.y + d.height, `the heading stays inside the dialog after scrolling on ${id}`);
         } });
-        assert.equal(boxes.length, 6, `${kind}: six steps`);
+        assert.equal(boxes.length, 7, `${kind}: seven steps (REQ-642 Filters)`);
         const [first] = boxes;
         assert.ok(Math.abs(first.height - Math.min(820, size.height * 0.92)) <= 1.5, `${kind}: fixed height ${first.height}`);
         for (const b of boxes) for (const key of ['top', 'height', 'width', 'btnTop', 'btnRight']) assert.ok(Math.abs(b[key] - first[key]) <= 1, `${kind}: ${key} moved on ${b.id}: ${b[key]} vs ${first[key]}`);
@@ -138,7 +138,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }])
 }
 
 test('T-606-04: [data-wiz-heading] shows the decided text for each step and no step draws a second heading', async () => {
-  for (const [path, ids] of [['discover', ['start', 'data', 'tree', 'links', 'domains', 'review']], ['match', ['start', 'usecases', 'data', 'tree', 'links', 'domains', 'review']]]) {
+  for (const [path, ids] of [['discover', ['start', 'data', 'tree', 'links', 'filters', 'domains', 'review']], ['match', ['start', 'usecases', 'data', 'tree', 'links', 'filters', 'domains', 'review']]]) {
     const { ui, dialog } = await openWizard();
     try {
       const seen = [];
@@ -194,7 +194,9 @@ test('T-606-06: Review & start shows the four cards with Edit, the runs list, a 
       await more.getByRole('button', { name: 'Goals', exact: true }).waitFor();
       await more.getByRole('button', { name: 'Settings', exact: true }).click();
       await more.locator('[data-wiz-more-settings]').click(); // LaunchPage's own inner toggle (lane ux_2 file) still sits above Data Management
-      await more.getByRole('button', { name: /Focus on part of your data/ }).waitFor({ timeout: 15000 });
+      await more.getByRole('button', { name: 'Settings', exact: true }).waitFor({ timeout: 15000 });
+      // REQ-642 (Amr approved the test sync 3 Dec 00:3xZ): Focus on part of your data moved out of More settings to the Filters step.
+      assert.equal(await more.getByRole('button', { name: /Focus on part of your data/ }).count(), 0, `${kind}: Focus is on the Filters step, not in More settings`);
       assert.match((await primary(dialog).innerText()).trim(), /^Start \d+ runs?$/); // RC11K-K01-01, T-606-06
       await review.locator('[data-run-row] input[type=checkbox]').first().uncheck();
       assert.equal((await primary(dialog).innerText()).trim(), 'Start 1 run');
@@ -268,7 +270,10 @@ test('T-606-07 match: the Match launch carries the use cases and the Match opera
 test('T-641-01: Next is disabled from the first paint of Classify, Links and Domains, and while domains are still running', async () => {
   let release;
   const gate = new Promise((resolve) => { release = resolve; });
-  const { ui, dialog } = await openWizard('discover', null, async (_req, res) => { await gate; res.json(DOMAINS); });
+  // Amr chose (3 Dec, AskUserQuestion "Hold the links read"): the links read is held until Links shows, so Links opens while it is still reading.
+  let releaseLinks;
+  const linksGate = new Promise((resolve) => { releaseLinks = resolve; });
+  const { ui, dialog } = await openWizard('discover', null, async (_req, res) => { await gate; res.json(DOMAINS); }, async (_req, res) => { await linksGate; res.json({ suggestions: [] }); });
   try {
     const watch = (titles) => {
       window.__firstNext = {};
@@ -280,7 +285,14 @@ test('T-641-01: Next is disabled from the first paint of Classify, Links and Dom
       new MutationObserver(read).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
     };
     await walk(dialog, { until: 'links', each: async (id) => { if (id === 'data') await dialog.page().evaluate(watch, [HEADING.tree, HEADING.links, HEADING.domains]); } });
+    await dialog.page().waitForTimeout(800);
+    assert.equal(await primary(dialog).isDisabled(), true, 'Next stays off while the links read is still answering');
+    releaseLinks();
     await until(async () => !(await primary(dialog).isDisabled()), 'Links is done', 20000);
+    await primary(dialog).click();
+    // REQ-642 (Amr approved the test sync 3 Dec 00:3xZ): Filters sits between Links and Domains.
+    await until(async () => (await idOfHeading(dialog)) === 'filters', 'Filters shows', 15000);
+    await until(async () => !(await primary(dialog).isDisabled()), 'Filters is done', 20000);
     await primary(dialog).click();
     await until(async () => (await idOfHeading(dialog)) === 'domains', 'Domains shows', 15000);
     await dialog.page().waitForTimeout(800);
