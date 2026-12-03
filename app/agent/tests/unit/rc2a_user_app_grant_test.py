@@ -13,7 +13,9 @@ OWNER_ROWS = [
 ]
 APP_ACL = {"access_control_list": [
     {"user_name": ANA, "all_permissions": [{"permission_level": "CAN_USE"}]},
-    {"group_name": "admins", "all_permissions": [{"permission_level": "IS_OWNER"}]},
+    {"group_name": "analysts", "all_permissions": [{"permission_level": "IS_OWNER"}]},
+    {"group_name": "admins", "all_permissions": [{"permission_level": "CAN_MANAGE"}]},
+    {"group_name": "users", "all_permissions": [{"permission_level": "CAN_USE"}]},
     {"group_name": "readers", "all_permissions": [{"permission_level": "CAN_VIEW"}]},
     {"service_principal_name": "app-sp", "all_permissions": [{"permission_level": "CAN_MANAGE"}]},
 ]}
@@ -40,7 +42,9 @@ def _build(agent_ns, spark):
 
 def test_the_audience_of_an_app_is_its_can_use_or_higher_people_and_groups_and_never_its_service_principal(agent_ns):
     audience = agent_ns["implement_app_audience"](APP_ACL)
-    assert sorted((p["type"], p["name"]) for p in audience) == [("group", "admins"), ("user", ANA)]
+    assert sorted((p["type"], p["name"]) for p in audience) == [("group", "account users"), ("group", "analysts"), ("user", ANA)]
+    # Unity Catalog holds no grant for the workspace-local groups: users is every account user, admins is dropped (RC11K3-K13-01).
+    assert "admins" not in [p["name"] for p in audience] and "users" not in [p["name"] for p in audience]
 
 
 def test_every_audience_principal_is_granted_the_full_source_needs_on_each_scope_view(agent_ns):
@@ -117,8 +121,8 @@ def test_the_notebook_offers_exactly_the_grants_the_backend_offers_for_each_obje
 
 # REQ-268: the audience of a user-authorization App is granted on the deploy pass and again after the share. Each pass lists its refused
 # principal once; a later pass that runs clean drops the entry the earlier pass wrote.
-AUDIENCE_SELECT = f"GRANT SELECT ON TABLE `{CATALOG}`.`{SCHEMA_NAME}`.`orders_scope_view` TO `admins`"
-AUDIENCE_METADATA = f"GRANT READ METADATA ON TABLE `{CATALOG}`.`{SCHEMA_NAME}`.`orders_scope_view` TO `admins`"
+AUDIENCE_SELECT = f"GRANT SELECT ON TABLE `{CATALOG}`.`{SCHEMA_NAME}`.`orders_scope_view` TO `analysts`"
+AUDIENCE_METADATA = f"GRANT READ METADATA ON TABLE `{CATALOG}`.`{SCHEMA_NAME}`.`orders_scope_view` TO `analysts`"
 
 
 def _audience_pass(obj, permissions):
@@ -126,27 +130,27 @@ def _audience_pass(obj, permissions):
 
 
 def test_a_refused_audience_group_is_listed_once_however_many_passes_refuse_it(agent_ns):
-    spark = FakeSpark(refuse=["TO `admins`"])
+    spark = FakeSpark(refuse=["TO `analysts`"])
     obj = _build(agent_ns, spark)
     obj._implement_api = lambda method, path, query=None, **kw: APP_ACL
     permissions = []
     _audience_pass(obj, permissions)
     _audience_pass(obj, permissions)
-    entries = [p for p in permissions if p["principal"] == "admins"]
+    entries = [p for p in permissions if p["principal"] == "analysts"]
     assert len(entries) == 1, permissions
     assert entries[0]["statements"] == [AUDIENCE_SELECT, AUDIENCE_METADATA]
 
 
 def test_a_later_pass_that_grants_the_audience_group_drops_the_entry_an_earlier_pass_wrote(agent_ns):
-    spark = FakeSpark(refuse=["TO `admins`"])
+    spark = FakeSpark(refuse=["TO `analysts`"])
     obj = _build(agent_ns, spark)
     obj._implement_api = lambda method, path, query=None, **kw: APP_ACL
     permissions = []
     _audience_pass(obj, permissions)
-    assert [p["principal"] for p in permissions] == ["admins"]
+    assert [p["principal"] for p in permissions] == ["analysts"]
     spark.refuse = ()
     _audience_pass(obj, permissions)
-    assert [p for p in permissions if p["principal"] == "admins"] == [], permissions
+    assert [p for p in permissions if p["principal"] == "analysts"] == [], permissions
 
 
 # REQ-268 sweep: a Genie space or dashboard publish rewrites the live scope views the App reads, which drops their grants. The App's
@@ -158,7 +162,7 @@ def test_a_genie_or_dashboard_publish_grants_a_user_app_audience_again_on_the_vi
     status = {"app": {"access_mode": "user", "views": [VIEW], "reasons_view": REASONS}}
     assert obj._implement_regrant_app_readers({}, status, "riverside-assets") == []
     assert f"GRANT SELECT ON TABLE `{CATALOG}`.`{SCHEMA_NAME}`.`orders_scope_view` TO `{ANA}`" in spark.statements
-    assert f"GRANT SELECT ON TABLE `{CATALOG}`.`{SCHEMA_NAME}`.`reasons_scope_view` TO `admins`" in spark.statements
+    assert f"GRANT SELECT ON TABLE `{CATALOG}`.`{SCHEMA_NAME}`.`reasons_scope_view` TO `analysts`" in spark.statements
 
 
 def test_a_service_principal_app_is_granted_its_own_views_again_through_its_client_id(agent_ns):
