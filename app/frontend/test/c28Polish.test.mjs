@@ -11,7 +11,7 @@ import { defaultDocOptions } from '../src/lib/docgen/docOptions.js';
 import { resolveTheme } from '../src/lib/docgen/docStyles.js';
 import { infographicSvg } from '../src/lib/docgen/docSvg.js';
 import { splitInfographic } from '../src/lib/docgen/designs/panelTiles.js';
-import { portfolioChartSvg } from '../src/lib/docgen/designs/ucCharts.js';
+import { portfolioChartSvg, ucChartSvg } from '../src/lib/docgen/designs/ucCharts.js';
 import { ARGS } from './c27x_fixture.mjs';
 
 const CW = 680; const SMALL = 12; // the PDF's content width and its small text size (agentPdf.js)
@@ -70,4 +70,18 @@ test('REQ-563: a KPI unit "currency" prints the reporting currency, or nothing w
   const kpis = m.useCases ? m.useCases.flatMap((u) => u.kpis) : JSON.stringify(m).match(/Total Revenue[^"]*/g);
   assert.ok(kpis.some((k) => /\(↑ AED\)/.test(k)), JSON.stringify(kpis));
   assert.ok(!kpis.some((k) => /currency/.test(k)), JSON.stringify(kpis));
+});
+
+// RC11K3-K12-03: the donut's centre label fits its hole, and a chart caption ends at a word, never "a…".
+test('RC11K3-K12-03: donut label sits inside its hole; the value caption is whole or ends at a word', () => {
+  const uc = { id: 'AI1-UC1', name: 'Cohort analysis', technique: 'Cohort Analysis', value: { amount: 228700, currency: 'USD', text: '$228.7K' } };
+  for (const w of [200, 240, 320, 560]) {
+    const svg = ucChartSvg('donut', uc, { w, h: 200 });
+    const texts = [...svg.matchAll(/<text x="([\d.]+)" y="[\d.]+" font-size="([\d.]+)"[^>]*>([^<]*)<\/text>/g)].map((t) => ({ x: Number(t[1]), size: Number(t[2]), s: t[3] }));
+    const centre = texts.find((t) => /segments|^5$/.test(t.s)); const legend = texts.find((t) => /^Segment A/.test(t.s));
+    const hole = (legend.x - 40 - centre.x) * 2 * 0.58 * 0.9; // legend text x = cx + r + 40, so r = legend.x - 40 - cx; the hole is 0.58 r each side of the centre
+    assert.ok(centre.s.length * centre.size * 0.58 <= hole + 1, `w=${w}: "${centre.s}" is wider than the donut hole (${hole.toFixed(0)}px)`);
+    const note = texts.find((t) => /^Value at stake/.test(t.s));
+    assert.ok(note && !/…|\sa$/.test(note.s), `w=${w}: caption "${note?.s}" is not cut mid-phrase`);
+  }
 });
