@@ -1334,6 +1334,7 @@ export default function ResultsPage({
       docsMade: Boolean(uc.docs_generated_at) || docsMadeIds.has(tid),
     };
   };
+  if (typeof window !== 'undefined') window.__rp = (window.__rp || 0) + 1;
   const rowPropsRef = useRef(null);
   rowPropsRef.current = rowPropsOf;
   const rowHandlers = useRef(new Map()).current;
