@@ -4,7 +4,7 @@ import { nextStepOf } from '../../lib/runOutcome';
 import { qualityBarCountText } from '../../lib/qualityBarWording';
 
 /** How the run ended (the outcome strip), shown at the top of Overview. Moved unchanged from the Assets view, which is gone (C28, REQ-568). */
-export default function RunOutcomeBar({ isProgressive, runOutcome, qualityBarCounts, noneMeetsBar, reviewBarStages }) {
+export default function RunOutcomeBar({ isProgressive, runOutcome, qualityBarCounts, noneMeetsBar }) {
   return (
     <>
     {!isProgressive && (
@@ -59,19 +59,6 @@ export default function RunOutcomeBar({ isProgressive, runOutcome, qualityBarCou
                 )}
               </div>
             </div>
-          </div>
-          {/* Pipeline stages row */}
-          <div className="flex flex-wrap items-center gap-y-1 gap-1 pt-2 border-t border-border">
-            {reviewBarStages.map((stage, i) => (
-              <div key={stage} className="flex items-center shrink-0">
-                <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-neutral-bg">
-                  <span className="text-caption font-medium text-neutral-fg whitespace-nowrap">{stage}</span>
-                </div>
-                {i < reviewBarStages.length - 1 && (
-                  <span className="text-text-tertiary text-caption mx-1 shrink-0">&rarr;</span>
-                )}
-              </div>
-            ))}
           </div>
         </div>
       </div>

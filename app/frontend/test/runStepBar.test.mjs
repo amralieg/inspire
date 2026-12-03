@@ -33,3 +33,9 @@ test('the bar does not mistake the label reask step for the label step', () => {
 test('the warning label step counts as ran (the label did fall back, but the step ran)', () => {
   assert.equal(dataFilterLabelRanIn([{ ...LABEL_ROW, status: 'ended_warning' }]), true);
 });
+
+test('REQ-660: the finished run Overview carries no stages checklist strip', async () => {
+  const { readFileSync } = await import('node:fs');
+  assert.doesNotMatch(readFileSync('src/components/results/RunOutcomeBar.jsx', 'utf8'), /reviewBarStages|Pipeline stages/);
+  assert.doesNotMatch(readFileSync('src/pages/ResultsPage.jsx', 'utf8'), /reviewBarStages|PIPELINE_STAGES/);
+});
