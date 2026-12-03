@@ -48,7 +48,7 @@ async function openWizard(state, mount, extra = {}) {
 }
 const toReview = async (dialog) => { // REQ-606: Data, then Classify, Links, Domains, Review & start (the runs list is on Review)
   await nextWhenReady(dialog, 'Data');
-  for (const id of ['tree', 'links', 'domains']) {
+  for (const id of ['tree', 'links', 'filters', 'domains'] /* REQ-642: Filters sits after Links */) {
     const step = dialog.locator(`[data-wiz-step="${id}"]`);
     await step.waitFor({ timeout: 15000 });
     await until(async () => !/Loading this step/.test(await step.innerText()), `${id} loaded`, 20000);
@@ -94,7 +94,7 @@ test('REQ-585 8 / REQ-583: Find suitable data, a ticked demo-looking catalog sho
     await dialog.locator('[data-wiz-path="discover"]').click();
     await dialog.getByPlaceholder(BUSINESS).fill('Example Co');
     await nextWhenReady(dialog, 'Start');
-    await dialog.locator('[data-wiz-kind="find"]').click();
+    await dialog.locator('[data-wiz-kind="find"][aria-pressed="true"]').waitFor(); // RC11K-K09-01 (7726d44f9): Find is already the pressed default
     const scope = dialog.locator('[data-wiz-step="data"]'); // REQ-606: the find scope is inside the Data step
     await scope.getByRole('radio', { name: /Choose catalogs/ }).click(); // docs#11
     const box = (name) => scope.getByRole('checkbox', { name, exact: true });
@@ -172,8 +172,8 @@ test('RC6-WIZ-03: the find path launch asks for the labelling progress of the se
     await dialog.locator('[data-wiz-path="discover"]').click();
     await dialog.getByPlaceholder(BUSINESS).fill('Example Co');
     await nextWhenReady(dialog, 'Start');
-    await dialog.locator('[data-wiz-kind="find"]').click();
-    for (const id of ['tree', 'links', 'domains']) {
+    await dialog.locator('[data-wiz-kind="find"][aria-pressed="true"]').waitFor(); // RC11K-K09-01 (7726d44f9): Find is already the pressed default
+    for (const id of ['tree', 'links', 'filters', 'domains'] /* REQ-642: Filters sits after Links */) {
       await nextWhenReady(dialog, 'the previous step');
       const step = dialog.locator(`[data-wiz-step="${id}"]`);
       await step.waitFor({ timeout: 15000 });

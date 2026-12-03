@@ -61,8 +61,9 @@ async function walk(dialog, { path = 'discover', kind = 'find', until: stop = 'r
     }
     if (id === 'usecases') await dialog.getByRole('textbox', { name: 'Your use cases' }).fill('Forecast weekly demand: Predict units per store and week\nReduce customer churn');
     if (id === 'data') {
-      await dialog.locator(`[data-wiz-kind="${kind}"]`).click({ timeout: 8000 });
-      if (kind === 'choose') await dialog.getByRole('checkbox', { name: 'main', exact: true }).check({ timeout: 15000 });
+      // RC11K-K09-01 (7726d44f9): Find is the default Data choice and Match shows only the pick grid, so click a kind only when it is not already the pressed one.
+      if (path !== 'match') { const k = dialog.locator(`[data-wiz-kind="${kind}"]`); if ((await k.getAttribute('aria-pressed', { timeout: 8000 })) !== 'true') await k.click({ timeout: 8000 }); }
+      if (kind === 'choose' || path === 'match') await dialog.getByRole('checkbox', { name: 'main', exact: true }).check({ timeout: 15000 });
     }
     await each(id);
     if (id === stop) return id;
