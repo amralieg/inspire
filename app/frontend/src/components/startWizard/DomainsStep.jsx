@@ -302,7 +302,7 @@ export default function DomainsStep({ draft, setDraft, settings, onReady, onSett
           <p className="text-sm text-text-secondary">{problemText('word_count', 'domain')} {problemText('word_count', 'subdomain')}</p>
           {smallNames.length > 0 && <p data-domains-small-hint className="text-sm text-text-secondary">{smallNames.join(', ')} {smallNames.length === 1 ? 'has' : 'have'} fewer than {MERGE_BELOW_TABLES} tables. Merge {smallNames.length === 1 ? 'it' : 'them'} into the closest domain.</p>}
           <ul data-wiz-domains-grid="" className="grid grid-cols-[repeat(auto-fit,minmax(calc((100%_-_3rem)/5),1fr))] gap-3">{domains.map((d) => <Domain key={d.name} domain={d} domains={domains} onChange={(next) => setDraft({ domains: next })} />)}</ul>
-          {countProblem && <p role="alert" className="text-sm text-error-fg">{countProblem} Between {DOMAIN_RULES.domain_count.min} and {DOMAIN_RULES.domain_count.max}.</p>}
+          {domains.length > DOMAIN_RULES.domain_count.max && <p role="alert" className="text-sm text-error-fg">{countProblem}</p>} {/* the shell's Next accepts fewer than the minimum, so only the maximum is shown as a refusal */}
           {adding ? (
             <div className="flex flex-wrap items-center gap-2">
               <input dir="auto" aria-label="New domain name" value={newName} onChange={(e) => { setNewName(e.target.value); setAddError(''); }} className="rounded-lg border border-border px-2 py-1 text-sm" />
