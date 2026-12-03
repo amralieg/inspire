@@ -1,5 +1,5 @@
 // REQ-508 L3 (Amr: "7 phases" with the parallel pair, driven by the real backend status; skipped phases show as skipped, never green).
-// The Monitor and the Review page show one run stepper built by src/lib/runPhases.js. Audit scratch/req508_art_director.md F5, F6, section 3.
+// The Monitor shows the run stepper (REQ-660: no longer on Review) built by src/lib/runPhases.js. Audit scratch/req508_art_director.md F5, F6, section 3.
 // Fail-pre (15eb146b9): neither page renders [data-run-stepper]; the Review bar paints every stage green (ResultsAssets.jsx:73-85) and the
 // Monitor log shows "+N%" per step (MonitorPage.jsx:1111-1113).
 import test from 'node:test';
@@ -110,39 +110,25 @@ test('Monitor: a failed run paints the failed phase red, leaves later phases not
   }
 });
 
-const reviewMount = (steps) => (app) => { app.get('/api/inspire/steps', (_req, res) => res.json({ steps })); };
-async function openReview(steps) {
-  return openUi('results', { ...REVIEW_STATE, results: { ...REVIEW_STATE.results, run_status: 'success' } }, '', { mount: reviewMount(steps) });
-}
-
-test('Review: the same stepper shows above the section tabs on the default tab, built from the run\'s steps', async () => {
-  const ui = await openReview(['Setup', 'Business Understanding', 'Data Preparation', 'Use Cases Generation', 'Domain Mapping', 'Use Case Prioritization',
-    'Implement Use Cases', 'Executive Readout'].map((s) => step(s, 'ended_success')));
+// REQ-660 (Amr 2 Dec: "remove stages form overview see image"): the stages checklist is a Monitor view only; Review shows it on no tab,
+// though the run's steps are there. Supersedes the two REQ-508 L3 Review tests (stepper above the tabs; implement-only skipped phases).
+test('REQ-660 Review: no stages checklist on Use cases or Overview, though the run has steps', async () => {
+  let asked = 0;
+  const all = ['Setup', 'Business Understanding', 'Data Preparation', 'Use Cases Generation', 'Domain Mapping', 'Use Case Prioritization',
+    'Implement Use Cases', 'Executive Readout'].map((s) => step(s, 'ended_success'));
+  const ui = await openUi('results', { ...REVIEW_STATE, results: { ...REVIEW_STATE.results, run_status: 'success' } }, '',
+    { mount: (app) => { app.get('/api/inspire/steps', (_req, res) => { asked += 1; res.json({ steps: all }); }); } });
   const { page } = ui;
   try {
-    const got = await stepStates(page);
-    assert.deepEqual(new Set(Object.values(got)), new Set(['done']));
-    assert.equal(Object.keys(got).length, 8);
-    const above = await page.evaluate(() => {
-      const s = document.querySelector('[data-run-stepper]');
-      const nav = document.querySelector('[aria-label="Results sections"]');
-      return Boolean(s && nav && (s.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING));
-    });
-    assert.ok(above, 'the stepper sits above the Results sections tabs');
+    await page.getByRole('navigation', { name: 'Results sections' }).waitFor({ timeout: 20000 });
+    await page.waitForFunction(() => document.querySelector('[data-use-case-row]'), null, { timeout: 20000 });
+    await page.waitForTimeout(1500);
+    assert.equal(await stepper(page).count(), 0, `REQ-660: no stages checklist on Use cases (steps asked ${asked} times)`);
+    await page.getByRole('navigation', { name: 'Results sections' }).getByRole('tab', { name: /^Overview\b/ }).click();
+    await page.locator('[data-executive-summary]').waitFor({ timeout: 15000 });
+    assert.equal(await stepper(page).count(), 0, 'REQ-660: no stages checklist on Overview');
+    assert.equal(await page.getByText('Understand the business', { exact: true }).count(), 0, 'REQ-660: no stage labels on Overview');
     assert.deepEqual(ui.pageErrors, []);
-  } finally {
-    await ui.close();
-  }
-});
-
-test('Review: an implement-only run shows the discovery phases skipped, not green (the Assets bar no longer marks every stage done)', async () => {
-  const ui = await openReview([step('Setup', 'ended_success'), step('Implement Use Cases', 'ended_success')]);
-  const { page } = ui;
-  try {
-    const got = await stepStates(page);
-    assert.equal(got.implementation, 'done');
-    for (const k of ['context', 'tables', 'generation', 'domains', 'prioritization', 'readout']) assert.equal(got[k], 'skipped', k);
-    assert.deepEqual(await greenSteps(page), []);
   } finally {
     await ui.close();
   }

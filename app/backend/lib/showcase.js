@@ -245,7 +245,10 @@ function replay(res, answers, method, pathname, query, body) {
   const recorded = answers[key];
   const builtin = SHOWCASE_BUILTIN[`${String(method).toUpperCase()} ${pathname}`];
   const listed = !recorded && `${String(method).toUpperCase()} ${pathname}` === SHOWCASE_LIST ? recordedList(answers, body) : undefined;
-  const found = builtin && (!recorded || recorded.status === 404) ? builtin : recorded || listed;
+  // RC11J-W3-02: Review lists the run's docs_<session> folder, which the demos were recorded before; an unrecorded one is an empty folder.
+  const docs = !recorded && key.startsWith('GET /api/workspace/list') && /^docs_[^/]+$/.test(String(query && query.path || '').split('/').pop())
+    ? { status: 200, body: { files: [], resolved_path: query.path } } : undefined;
+  const found = builtin && (!recorded || recorded.status === 404) ? builtin : recorded || listed || docs;
   const answer = found && key === 'GET /api/app' && isObject(found.body) ? { ...found, body: gatedApp(found.body, answers) } : found;
   res.set('Cache-Control', 'no-store');
   if (answer && answer.base64) return res.status(answer.status).set('X-Content-Type-Options', 'nosniff').type(answer.type).send(Buffer.from(answer.body, 'base64'));

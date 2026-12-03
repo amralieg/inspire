@@ -39,15 +39,11 @@ test('the run panel marks shared values, flagged values and what the total leave
     await toView(ui.page, 'Overview');
     const panel = ui.page.locator('[data-value-run-panel]');
     await panel.waitFor({ timeout: 15000 });
-    assert.match(await text(panel.locator('tr[data-value-row="N01-U02"]')), /Shared with Predict churn, counted once/);
-    assert.match(await text(panel.locator('tr[data-value-row="N01-U01"]')), /Also counted for 1 other use case/);
-    const flagged = panel.locator('tr[data-value-row="N01-U04"]');
-    assert.match(await text(flagged), /Check the numbers/);
-    assert.match(await text(flagged), /not counted/);
-    assert.equal(await flagged.getByText('Check the numbers').first().getAttribute('title'), REASON);
+    // REQ-657 supersedes the per-row marks (no use-case table on Overview); the panel still names what the total leaves out.
+    assert.equal(await panel.locator('tr[data-value-row]').count(), 0, 'REQ-657: no use-case rows in the run panel');
     assert.match(await text(panel), /1 estimate outside \$100K to \$100M not counted/);
     assert.match(await text(panel), /1 shared value counted once/);
-    assert.equal(await text(panel.locator('[data-value-run-total]')), 'Run total $3.56M');
+    assert.equal(await text(panel.locator('[data-total-amount]').first()), '$3.56M');
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });

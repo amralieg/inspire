@@ -1,19 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TEST_HOST, closeBrowser, idle, lowContrast, openUi, setDark, settled, steadyBox, toView, until } from './uiSupport.mjs';
+import { TEST_HOST, closeBrowser, idle, lowContrast, openUi, setDark, settled, steadyBox, toView } from './uiSupport.mjs';
 import { REVIEW_RESULTS, REVIEW_SESSIONS, REVIEW_STATE, RUN_SUMMARY } from './reviewFixtures.js';
 import { LATEST_RUN_LABEL } from '../../src/lib/reviewFigures.js';
 import * as V from '../../src/lib/v130UseCase.js';
 import * as A from '../../src/lib/artifactFiles.js';
 import { START_MVP_LABEL } from '../../src/lib/implementWizard.js';
-import { panelSettled, readerOf } from './reviewRows.mjs';
+import { panelSettled } from './reviewRows.mjs';
 
 
 test.after(closeBrowser);
 
 const list = (page) => page.getByRole('region', { name: 'Use case list' });
 const cards = (page) => list(page).locator('[data-use-case-row]');
-const card = (page, name) => cards(page).filter({ hasText: name });
 const portfolio = (page) => page.getByRole('region', { name: 'Across all runs' });
 const insight = (page, title) => page.locator(`[data-insight="${title}"]`);
 const heading = (page) => page.locator('[data-run-heading]');
@@ -255,7 +254,7 @@ const blankBelow = (page) => page.locator('[data-insight]').evaluateAll((els) =>
   return { title: el.dataset.insight, blank: Math.round(el.getBoundingClientRect().bottom - last) };
 }));
 
-test('the insight cards stack at full width with no Strategy coverage card and no Data foundations card, the Suggested build order is back and opens a use case, and no card holds a tall empty area', async () => {
+test('the insight cards stack at full width with no Strategy coverage card, no Data foundations card and no Suggested build order (REQ-657), and no card holds a tall empty area', async () => {
   const ui = await openUi('results', REVIEW_STATE);
   const { page } = ui;
   try {
@@ -264,7 +263,7 @@ test('the insight cards stack at full width with no Strategy coverage card and n
     const grid = page.locator('[data-insights-grid]');
     await grid.waitFor();
     assert.ok(REVIEW_STATE.results.foundations.length > 0, 'the results still carry shared foundations');
-    assert.equal(await grid.getAttribute('data-insights-grid'), '2');
+    assert.equal(await grid.getAttribute('data-insights-grid'), '1', 'REQ-657: the build order card is gone, the feedback note stays');
     assert.equal(await grid.getAttribute('data-insights-columns'), '1');
     assert.equal(await insight(page, 'Strategy coverage').count(), 0, 'no Strategy coverage card');
     assert.equal(await insight(page, 'Data foundations').count(), 0, 'no Data foundations card (must-exclude)');
@@ -273,7 +272,7 @@ test('the insight cards stack at full width with no Strategy coverage card and n
       await page.setViewportSize({ width, height: 1000 });
       await settled(page, '[data-insights-grid]');
       const order = await page.locator('[data-insight]').evaluateAll((els) => els.map((el) => el.dataset.insight));
-      assert.deepEqual(order, ['Suggested build order', 'Feedback and value'], `${width}: the build order, then the feedback note`);
+      assert.deepEqual(order, ['Feedback and value'], `${width}: REQ-657: the feedback note only, no Suggested build order`);
       const widths = await page.locator('[data-insight]').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width)));
       assert.equal(new Set(widths).size, 1, `${width}: each card takes the whole width`);
       for (const b of await blankBelow(page)) assert.ok(b.blank <= 24, `${width}: ${b.title} ends where its content ends (${b.blank}px blank)`);
@@ -284,17 +283,7 @@ test('the insight cards stack at full width with no Strategy coverage card and n
     assert.equal(await note.locator('[data-feedback-note]').innerText(), V.FEEDBACK_OFF_TEXT);
     assert.doesNotMatch(await note.innerText(), /\bv?\d+\.\d+(\.\d+)?\b/, 'no version number');
 
-    const steps = insight(page, 'Suggested build order').getByRole('list', { name: 'Suggested build order' }).getByRole('listitem');
-    assert.equal(await steps.count(), 5, 'five steps before Show all');
-    assert.deepEqual((await steps.first().innerText()).split('\n').map((t) => t.trim()).filter(Boolean), ['1.', 'Predict churn', 'Customer', '7.4']);
-    assert.deepEqual((await steps.nth(1).innerText()).split('\n').map((t) => t.trim()).filter(Boolean), ['2.', 'Forecast stock', 'Supply'], 'a use case without a quality score shows no Inspire Score, not its priority (must-exclude)');
-    await toView(page, 'Use cases');
-    await page.getByPlaceholder('Search use cases...').fill('no use case matches this');
-    await page.getByText('No use cases match your filters.').waitFor();
-    await toView(page, 'Overview');
-    await insight(page, 'Suggested build order').getByRole('button', { name: 'Score upsell' }).click();
-    await until(async () => (await card(page, 'Score upsell').getAttribute('data-open')) !== null && (await readerOf(page).count()) === 1, 'the use case opens');
-    assert.equal(await page.getByPlaceholder('Search use cases...').inputValue(), '', 'the filters that hid it are cleared');
+    assert.equal(await page.getByText('Suggested build order').count(), 0, 'REQ-657: no Suggested build order on Overview');
     await toView(page, 'Overview');
     for (const dark of [false, true]) {
       await setDark(page, dark);

@@ -11,6 +11,7 @@ const PERSON = 'person-token';
 const PERSON_EMAIL = ['pat.lee', 'example.com'].join('@');
 const SP_ID = '11111111-2222-4333-8444-555555555555';
 const SP_SCIM = 'sp-scim-42';
+const PERSON_SCIM = 'person-scim-7';
 const APP_ENV = { NODE_ENV: 'production', DATABRICKS_CLIENT_ID: SP_ID, DATABRICKS_CLIENT_SECRET: 'inspire-secret', INSPIRE_WAREHOUSE_ID: 'wh' };
 const UC = '/api/2.1/unity-catalog';
 const RFA_REQUESTS = '/api/3.0/rfa/requests';
@@ -47,14 +48,22 @@ function list(key, url) {
   return url.searchParams.get('include_browse') === 'true' ? [...got.readable, ...got.browse] : got.readable;
 }
 
-function answerWith({ rfa = () => [200, { responses: [] }], spResolved = true, probes = [] } = {}) {
+// REQ-645: the person's token never carries the 'unity-catalog' scope (the Apps API refuses it as a user scope), so every
+// Request for Access call made with it is refused, the way the workspace refuses it live.
+const SCOPE_REFUSED = [403, { error_code: 'PERMISSION_DENIED', message: "Provided OAuth token does not have required scopes: 'unity-catalog' [ReqId: abc-123]" }];
+function answerWith({ rfa = () => [200, { responses: [] }], spResolved = true, probes = [], personRfaScoped = false, personResolved = true } = {}) {
   return (call) => {
     const url = new URL(`http://x${call.path}`);
+    if (personRfaScoped && call.token === PERSON && url.pathname.startsWith('/api/3.0/rfa/')) return SCOPE_REFUSED;
     if (call.path === '/oidc/v1/token') return [200, { access_token: SP_TOKEN, expires_in: 3600 }];
     if (url.pathname === '/api/2.0/preview/scim/v2/Me') return [200, call.token === SP_TOKEN ? { userName: SP_ID, applicationId: SP_ID } : { userName: PERSON_EMAIL }];
     if (url.pathname === '/api/2.0/preview/scim/v2/ServicePrincipals') {
       const mine = (url.searchParams.get('filter') || '') === `applicationId eq "${SP_ID}"`;
       return [200, { Resources: mine && spResolved ? [{ id: SP_SCIM, applicationId: SP_ID }] : [] }];
+    }
+    if (url.pathname === '/api/2.0/preview/scim/v2/Users') {
+      const mine = (url.searchParams.get('filter') || '') === `userName eq "${PERSON_EMAIL}"`;
+      return [200, { Resources: mine && personResolved ? [{ id: PERSON_SCIM, userName: PERSON_EMAIL }] : [] }];
     }
     if (url.pathname.startsWith('/api/2.0/preview/scim/v2/')) return [200, { Resources: [] }];
     if (call.token !== SP_TOKEN && url.pathname === `${UC}/catalogs`) return [200, { catalogs: list('catalogs', url) }];
@@ -196,16 +205,19 @@ test('REQ-522: Request Access asks for the person and for the App (behalf_of) in
     assert.equal(got.status, 200, JSON.stringify(got.data));
     const posts = rfaPosts(workspace);
     assert.equal(posts.length, 1, 'one batched POST');
-    assert.equal(posts[0].token, PERSON, 'sent with the person token (SEC-02)');
+    // REQ-645 supersedes SEC-02: the person token lacks the 'unity-catalog' scope, so the App sends it and names the person through behalf_of.
+    assert.equal(posts[0].token, SP_TOKEN, 'sent with the App token, which holds the Request for Access scope (REQ-645)');
     const requests = posts[0].body.requests;
     assert.equal(requests.length, 2, `REQ-522: Not implemented: Request Access asks only for the person, never for the App: ${JSON.stringify(requests)}`);
-    const mine = requests.find((r) => !r.behalf_of);
-    const app = requests.find((r) => r.behalf_of);
+    const mine = requests.find((r) => r.behalf_of && r.behalf_of.id === PERSON_SCIM);
+    const app = requests.find((r) => r.behalf_of && r.behalf_of.id === SP_SCIM);
+    assert.deepEqual(mine && mine.behalf_of, { id: PERSON_SCIM, principal_type: 'USER_PRINCIPAL' }, 'the person is named by her own SCIM id (REQ-645)');
     assert.deepEqual(app.behalf_of, { id: SP_SCIM, principal_type: 'SERVICE_PRINCIPAL' }, 'the App is named by its own SCIM id, never by anything in the body');
     assert.deepEqual(asked(mine), { 'CATALOG:hr': CAT, 'CATALOG:vault': CAT });
     assert.deepEqual(asked(app), { 'CATALOG:ops': CAT, 'CATALOG:vault': CAT, 'TABLE:main.s.noapp': ['SELECT'] });
     const scim = workspace.calls.filter((c) => c.path.startsWith('/api/2.0/preview/scim/v2/') && !c.path.startsWith('/api/2.0/preview/scim/v2/Me'));
-    assert.ok(scim.every((c) => decodeURIComponent(c.path).includes(`applicationId eq "${SP_ID}"`)), `only the App is ever looked up: ${scim.map((c) => c.path)}`);
+    assert.ok(scim.every((c) => [`applicationId eq "${SP_ID}"`, `userName eq "${PERSON_EMAIL}"`].some((f) => decodeURIComponent(c.path).includes(f))),
+      `only the App and the signed-in person are ever looked up, never a name from the body: ${scim.map((c) => c.path)}`);
     const rows = Object.fromEntries(got.data.results.map((r) => [`${r.full_name}|${r.for}`, r]));
     assert.deepEqual(Object.keys(rows).sort(), ['hr|person', 'main.s.noapp|inspire', 'ops|inspire', 'vault|inspire', 'vault|person']);
     for (const r of Object.values(rows)) assert.equal(r.sent, true, `${r.full_name}|${r.for}`);
@@ -239,8 +251,18 @@ test('REQ-522: when the App account cannot be found, its rows are not sent and c
     const posts = rfaPosts(workspace);
     assert.equal(posts.length, 1);
     assert.equal(posts[0].body.requests.length, 1);
-    assert.equal(posts[0].body.requests[0].behalf_of, undefined);
+    assert.deepEqual(posts[0].body.requests[0].behalf_of, { id: PERSON_SCIM, principal_type: 'USER_PRINCIPAL' }, 'the person request names the person (REQ-645)');
   }, { spResolved: false });
+});
+
+test('REQ-645: when SCIM does not know the signed-in person, the person grant is not sent (no empty behalf_of, never the App) and is copy-only', async () => {
+  await withInspire(async (url, workspace) => {
+    const got = await post(url, { objects: [{ type: 'CATALOG', full_name: 'hr' }] });
+    assert.equal(got.status, 200, JSON.stringify(got.data));
+    assert.equal(rfaPosts(workspace).length, 0, 'nothing is posted for an unresolved person');
+    assert.deepEqual(got.data.results.map((r) => [r.full_name, r.for, r.sent]), [['hr', 'person', false]]);
+    assert.ok((got.data.results[0].statements || []).length, JSON.stringify(got.data.results));
+  }, { personResolved: false });
 });
 
 test('REQ-522: a refused Request for Access marks every posted row, person and App, not sent with a plain reason', async () => {
@@ -258,14 +280,32 @@ test('REQ-522: a refused Request for Access marks every posted row, person and A
   }, { rfa: refused });
 });
 
-test('REQ-522 must-keep: a REQ-521 body (no need) asks only for the person, with no behalf_of and no App lookup', async () => {
+// REQ-645 (Amr, 2 Dec: "clikcing on request access gives me this shot >>Inspire cannot ask for access on your behalf here<< WHY"):
+// the person's token is refused by every Request for Access call (no 'unity-catalog' scope), so Inspire sends the request with its own
+// token and names the person through behalf_of. The data owner gets a real Unity Catalog access request; no copy-SQL fallback is shown.
+test('REQ-645: Request access reaches the data owner even though the person token lacks the unity-catalog scope (must fail before the fix)', async () => {
+  await withInspire(async (url, workspace) => {
+    const got = await post(url, { objects: [{ type: 'CATALOG', full_name: 'hr' }] });
+    assert.equal(got.status, 200, JSON.stringify(got.data));
+    assert.equal(got.data.sent, true, `REQ-645: the request was not sent: ${JSON.stringify(got.data)}`);
+    assert.deepEqual(got.data.results.map((r) => [r.full_name, r.for, r.sent, r.destinations]), [['hr', 'person', true, ['hr-owners@example.com']]]);
+    for (const r of got.data.results) assert.doesNotMatch(r.reason || '', /on your behalf|copy the SQL/i);
+    const posts = rfaPosts(workspace);
+    assert.equal(posts.length, 1, 'one request reaches Unity Catalog');
+    assert.equal(posts[0].token, SP_TOKEN, 'sent with the App token, the one that holds the Request for Access scope');
+    assert.deepEqual(posts[0].body.requests.map((r) => r.behalf_of), [{ id: PERSON_SCIM, principal_type: 'USER_PRINCIPAL' }], 'the owner sees who the access is for');
+    assert.deepEqual(asked(posts[0].body.requests[0]), { 'CATALOG:hr': CAT });
+  }, { personRfaScoped: true });
+});
+
+test('REQ-522 must-keep: a REQ-521 body (no need) asks only for the person (behalf_of the person, REQ-645) and looks up no App', async () => {
   await withInspire(async (url, workspace) => {
     const got = await post(url, { objects: [{ type: 'CATALOG', full_name: 'hr' }, { type: 'CATALOG', full_name: 'vault' }] });
     assert.equal(got.status, 200, JSON.stringify(got.data));
     const posts = rfaPosts(workspace);
     assert.equal(posts.length, 1);
     assert.equal(posts[0].body.requests.length, 1);
-    assert.equal(posts[0].body.requests[0].behalf_of, undefined);
+    assert.deepEqual(posts[0].body.requests[0].behalf_of, { id: PERSON_SCIM, principal_type: 'USER_PRINCIPAL' });
     assert.deepEqual(asked(posts[0].body.requests[0]), { 'CATALOG:hr': CAT, 'CATALOG:vault': CAT });
     assert.equal(workspace.calls.some((c) => c.path.includes('/scim/v2/ServicePrincipals')), false);
     assert.deepEqual(got.data.results.map((r) => [r.full_name, r.sent]), [['hr', true], ['vault', true]]);

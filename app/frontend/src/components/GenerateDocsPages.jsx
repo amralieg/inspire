@@ -208,12 +208,12 @@ export function LayoutStepPage({ kind, options, set }) {
           <span><span className="block text-sm font-bold text-text-primary">Include infographic page</span><span className="block text-xs text-text-secondary">Adds one infographic page to the PDF</span></span>
         </label>
       )}
-      {(infographicKind || mine === 'infographic') && <InfographicPicker options={options} set={set} recommendAi />}
+      {infographicKind && <InfographicPicker options={options} set={set} recommendAi />}
     </div>
   );
 }
 
-export function StylePage({ options, set, svg, thumbs = {}, infographic = false }) {
+export function StylePage({ options, set, svg, thumbs = {} }) {
   const theme = resolveTheme(options.style, options.palette, options.customColor, options.theme);
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
@@ -230,11 +230,10 @@ export function StylePage({ options, set, svg, thumbs = {}, infographic = false 
           </div>
           <p className="mt-1 text-xs text-text-secondary">Applies to PDF and PowerPoint files; Word is always white. Excel sheets stay light.</p>
         </div>
-        {infographic && <InfographicPicker options={options} set={set} />}
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Style">
           {DOC_STYLES.map((s) => (
             <button key={s.id} type="button" role="radio" aria-checked={options.style === s.id} data-doc-style={s.id} onClick={() => set({ style: s.id })} className={`${card(options.style === s.id)} py-2`}>
-              {thumbs[s.id] && <img data-doc-style-thumb="" src={thumbOf(thumbs[s.id])} alt="" className="mb-1 aspect-[794/1123] max-h-28 w-auto rounded border border-border" />}
+              {thumbs[s.id] && <img data-doc-style-thumb="" src={thumbOf(thumbs[s.id])} alt="" className="mb-1 aspect-[794/1123] w-28 rounded border border-border" />}
               <span className="flex gap-1" aria-hidden>{s.accents.map((c, i) => <span key={i} className="h-2.5 w-5 rounded-full" style={{ background: c }} />)}</span>
               <span className="mt-1 block text-xs font-bold text-text-primary">{s.label}</span>
             </button>

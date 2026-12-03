@@ -57,6 +57,8 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
         const resp = await dbFetch(req.dbHost, app, policyPath(table, token));
         if (resp.status === 404) return { unreadable: false, policied };
         if (!resp.ok) {
+          // REQ-669: nobody can grant READ METADATA on the Databricks-owned samples catalog, and no row filter or mask exists there.
+          if (I.builtInSampleTable(table)) return { unreadable: false, policied: false };
           const body = await resp.text().catch(() => '');
           logger.warn(`[SOURCE-ACCESS] the App could not read the ABAC policies of ${table} (HTTP ${resp.status}): ${redactSecrets(body).slice(0, 300)}`);
           return { unreadable: true, policied: false };

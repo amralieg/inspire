@@ -4,13 +4,13 @@
 // REQ-606: with `onChange` (the choose grid) a tick is tri-state: a parent shows checked when it or an ancestor is picked and indeterminate when only
 // some of what it holds is; `picked` stores the highest fully-ticked ancestor, so ticking every schema of a catalog stores the catalog.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CheckCircle2, ChevronDown, ChevronRight, Database, FolderTree, KeyRound, Loader2, Table2 } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronRight, KeyRound, Loader2 } from 'lucide-react';
 import { requestAccessFor } from '../../lib/accessRequest';
 import { devWarningText, looksDev } from '../../lib/devNames';
 import { plural } from '../../lib/plural';
 import { PlainMessage } from '../TechnicalDetails';
+import UcIcon from '../UcIcon';
 
-const ICON = { CATALOG: Database, SCHEMA: FolderTree, TABLE: Table2 };
 const GRANT = { CATALOG: 'USE CATALOG', SCHEMA: 'USE SCHEMA', TABLE: 'SELECT' };
 const CHILD = { CATALOG: 'SCHEMA', SCHEMA: 'TABLE' };
 const FLAGS = 'include_unreadable=1';
@@ -95,7 +95,6 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
   };
 
   const line = (row, depth) => {
-    const Icon = ICON[row.type];
     const canOpen = deep && CHILD[row.type];
     const sub = kids[row.fullName];
     const note = sent[row.fullName];
@@ -116,7 +115,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
                   onChange={() => (onChange ? change(row.fullName) : onPick(row.fullName))} />
               </label>
             )}
-            <Icon size={16} aria-hidden className="shrink-0 text-db-red-fg" />
+            <UcIcon kind={row.type} className="shrink-0 text-db-red-fg" />
             <span data-grid-name="" title={row.label} onClick={canOpen ? () => toggle(row) : undefined} className={`min-w-0 truncate text-sm text-text-primary${canOpen ? ' cursor-pointer' : ''}`}>{row.label}</span>
             {deep && row.type !== 'TABLE' && looksDev(row.label) && <span data-wiz-dev-warning="" title={devWarningText(row.type.toLowerCase(), row.label)} className="shrink-0 rounded-full border border-warning/35 bg-warning-bg px-2 text-xs font-semibold text-warning-fg">Dev</span>}
           </span>

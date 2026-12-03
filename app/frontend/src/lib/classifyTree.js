@@ -79,6 +79,13 @@ export function setNode(result, overrides, fqn, inn) {
       put(n, true, parentIn);
       parentIn = true;
     });
+    // REQ-638: a sibling that was out before the move stays out (it only followed the parent back In)
+    const was = new Map();
+    walk(result?.catalogs, overrides, true, (n) => was.set(n.fqn, n.in));
+    const sibs = trail.flatMap((n, i) => ((i ? trail[i - 1].children : result.catalogs) || []).filter((s) => s !== n));
+    const now = new Map();
+    walk(result?.catalogs, next, true, (n) => now.set(n.fqn, n.in));
+    sibs.forEach((s) => { if (was.get(s.fqn) === false && now.get(s.fqn)) next[s.fqn] = false; });
   } else {
     const idx = trail.length - 1;
     const parent = trail[idx - 1];

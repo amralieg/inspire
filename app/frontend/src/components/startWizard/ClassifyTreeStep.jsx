@@ -1,18 +1,19 @@
-// d2 (REQ-587 W4, REQ-589): the classification tree step. The App classifies the catalogs, their schemas and their tables from names and
+// d2 (REQ-587 W4, REQ-589): the classification tree step. c27 sw1a (REQ-636..638): two lists side by side, Included and Excluded, grouped by catalog;
+// a tick selects, "Exclude selected" / "Include selected" moves. The old single tree and Left out list are gone. The App classifies the catalogs, their schemas and their tables from names and
 // comments only; every node shows in or out, its reason and (when out) its table count. A checkbox overrides one node. The totals line
-// reads "N in, M out, Overrides: K" and the exclusions go to draft.tree (G2 plan shape). Logic: lib/classifyTree.js.
+// reads "N in, M out, K changed by you" and the exclusions go to draft.tree (G2 plan shape). Logic: lib/classifyTree.js.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Database, FolderTree, Table2 } from 'lucide-react';
 import { DATA_CHOOSE } from '../../lib/startWizard';
 import { evaluateTree, exportExclusions, setNode, totalsLine } from '../../lib/classifyTree';
 import { postOf } from '../../lib/matchClient';
 import BusyNote, { useServerCount } from '../BusyNote';
 import { newSessionId } from '../../lib/runState';
 import { PlainMessage } from '../TechnicalDetails';
+import UcIcon from '../UcIcon';
 
 const plural = (n) => `${n} table${n === 1 ? '' : 's'}`;
-const ICON = { catalog: Database, schema: FolderTree, table: Table2 };
 const INDENT = { catalog: 'ps-0', schema: 'ps-6', table: 'ps-12' };
+const below = (a, b) => b.startsWith(`${a}.`);
 
 export default function ClassifyTreeStep({ draft, setDraft, settings, onReady }) {
   const warehouseId = settings?.warehouseId || '';
@@ -61,36 +62,71 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
   }, [result]);
   useEffect(() => { onReady?.(Boolean(result)); }, [onReady, result]);
 
-  const toggle = (n) => {
-    const next = setNode(result, overrides, n.fqn, !n.in);
+  const [sel, setSel] = useState({});
+  const nodes = evaluated?.nodes || [];
+  // One entry per visible item: { n, level } under its catalog group. Included: in catalogs, their in schemas open, tables on expand.
+  // Excluded: the topmost excluded nodes (the exportExclusions set); an excluded catalog or schema opens to its children.
+  const kids = (n, keep) => (open[n.fqn] ? n.children.filter(keep).flatMap((c) => [c, ...kids(c, keep)]) : []);
+  const inGroups = nodes.filter((c) => c.in).map((c) => ({ c, head: c, items: c.children.filter((s) => s.in).flatMap((s) => [s, ...kids(s, (t) => t.in)]) }));
+  const outGroups = nodes.map((c) => {
+    if (!c.in) return { c, head: c, items: kids(c, () => true) };
+    const tops = c.children.flatMap((s) => (!s.in ? [s, ...kids(s, () => true)] : s.children.filter((t) => !t.in)));
+    return { c, head: null, items: tops };
+  }).filter((g) => g.head || g.items.length);
+  const visible = (groups) => groups.flatMap((g) => [...(g.head ? [g.head] : []), ...g.items]).map((n) => n.fqn);
+  const picked = (groups) => visible(groups).filter((f) => sel[f]);
+  const mark = (fqns, on) => setSel((prev) => { const next = { ...prev }; fqns.forEach((f) => { if (on) next[f] = true; else delete next[f]; }); return next; });
+  const move = (groups, inn) => {
+    const chosen = picked(groups);
+    const top = chosen.filter((f) => !chosen.some((o) => o !== f && below(o, f)));
+    const next = top.reduce((acc, f) => setNode(result, acc, f, inn), overrides);
     setOverrides(next);
+    setSel({});
     setDraft({ tree: exportExclusions(result, next), treeOverrides: next });
   };
-  // Select all / Deselect all: every node in, or every catalog out (its schemas and tables go out with it).
-  const everyFqn = [];
-  const collect = (list) => list.forEach((n) => { everyFqn.push(n.fqn); collect(n.children || []); });
-  if (result) collect(result.catalogs || []);
-  const setAll = (inn) => {
-    const next = (inn ? everyFqn : (result.catalogs || []).map((c) => c.fqn)).reduce((acc, fqn) => setNode(result, acc, fqn, inn), {});
-    setOverrides(next);
-    setDraft({ tree: exportExclusions(result, next), treeOverrides: next });
+  const plainOut = evaluated?.totals.overrides ? 'you moved everything back to Included.' : 'every catalog, schema and table looked like business data.';
+
+  const row = (n, side) => (
+    <li key={n.fqn} data-tree-item={n.fqn} data-level={n.level} className={`flex flex-wrap items-center gap-2 rounded border border-border px-2 py-1 text-sm ${INDENT[n.level] || ''}`}>
+      {n.children.length > 0 && (side === 'out' || n.level === 'schema')
+        ? <button type="button" data-tree-expand={n.fqn} aria-expanded={Boolean(open[n.fqn])} aria-label={`${open[n.fqn] ? 'Collapse' : 'Expand'} ${n.fqn}`} className="w-5 text-text-secondary"
+          onClick={() => setOpen((prev) => ({ ...prev, [n.fqn]: !prev[n.fqn] }))}>{open[n.fqn] ? '▾' : '▸'}</button>
+        : <span className="w-5" />}
+      <input type="checkbox" aria-label={`Select ${n.fqn}`} checked={Boolean(sel[n.fqn])} onChange={(e) => mark([n.fqn], e.target.checked)} />
+      <UcIcon kind={n.level} className="text-db-red-fg" />
+      <span className="font-medium text-text-primary">{n.name}</span>
+      {side === 'in' && n.level !== 'table' && <span data-tree-state className="text-text-secondary">{n.partial || plural(n.tables)}</span>}
+      <span data-tree-reason className="text-text-secondary">{n.reason}</span>
+    </li>
+  );
+  const listOf = (side, groups, total, empty) => {
+    const chosen = picked(groups);
+    const all = visible(groups);
+    const btn = 'rounded border border-border px-2 py-1 text-sm disabled:opacity-50';
+    return (
+      <div data-tree-list={side} className="min-w-0 space-y-2">
+        <h3 className="text-sm font-semibold text-text-primary">{side === 'in' ? 'Included' : 'Excluded'} ({plural(total)})</h3>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={btn} onClick={() => mark(all, true)}>Select all</button>
+          <button type="button" className={btn} onClick={() => mark(all, false)}>Deselect all</button>
+          <button type="button" className={btn} disabled={!chosen.length} onClick={() => move(groups, side === 'out')}>{side === 'in' ? 'Exclude selected' : 'Include selected'}</button>
+        </div>
+        {!groups.length && empty}
+        {groups.map((g) => (
+          <ul key={g.c.fqn} data-tree-group={g.c.fqn} className="space-y-1">
+            {g.head ? row(g.head, side) : (
+              <li className="flex items-center gap-2 ps-7 text-sm font-medium text-text-primary"><UcIcon kind="catalog" className="text-db-red-fg" />{g.c.name}</li>
+            )}
+            {g.items.map((n) => row(n, side))}
+          </ul>
+        ))}
+      </div>
+    );
   };
-  // The Out list: every table Inspire (or the user) left out, searchable; a tick brings one back In with its parents.
-  const [find, setFind] = useState('');
-  const outTables = [];
-  const gather = (list) => list.forEach((n) => { if (n.level === 'table' && !n.in) outTables.push(n); gather(n.children); });
-  if (evaluated) gather(evaluated.nodes);
-  const shownOut = outTables.filter((n) => n.fqn.toLowerCase().includes(find.trim().toLowerCase()));
-  const rows = [];
-  const flatten = (list) => list.forEach((n) => {
-    rows.push(n);
-    if (open[n.fqn]) flatten(n.children);
-  });
-  if (evaluated) flatten(evaluated.nodes);
 
   return (
     <section data-wiz-step="tree" className="space-y-4">
-      <p className="text-sm text-text-secondary">Inspire sorted your catalogs, schemas and tables from their names and comments. Tick what should be in and untick what should be out. A node it was unsure about is kept.</p>
+      <p className="text-sm text-text-secondary">Inspire sorted your catalogs, schemas and tables from their names and comments. Tick items and move them between Included and Excluded. A node it was unsure about is kept.</p>
       {!result && !error && <BusyNote bar done={count.done} total={count.total} text="Classifying your catalogs" hint="This step takes about a minute." className="text-sm text-text-secondary" />}
       {error && (
         <div role="alert" className="text-sm text-error-fg">
@@ -103,40 +139,10 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
         <>
           <p data-tree-totals aria-live="polite" className="text-sm font-medium text-text-primary">{totalsLine(evaluated.totals)}</p>
           {evaluated.warnings.map((w) => <p key={w.fqn} data-tree-warning role="status" className="text-sm text-warning-fg">{w.text}</p>)}
-          {rows.length === 0 && <p className="text-sm text-text-secondary">No catalogs found. Check that the App can read your catalogs.</p>}
-          <div className="flex gap-2">
-            <button type="button" className="rounded border border-border px-2 py-1 text-sm" onClick={() => setAll(true)}>Select all</button>
-            <button type="button" className="rounded border border-border px-2 py-1 text-sm" onClick={() => setAll(false)}>Deselect all</button>
-          </div>
-          <ul className="space-y-1">
-            {rows.map((n) => { const Icon = ICON[n.level] || Table2; return (
-              <li key={n.fqn} data-tree-node={n.fqn} className={`flex flex-wrap items-center gap-2 rounded border border-border px-2 py-1 text-sm ${INDENT[n.level] || ''}`}>
-                {n.children.length > 0
-                  ? <button type="button" data-tree-expand={n.fqn} aria-expanded={Boolean(open[n.fqn])} aria-label={`${open[n.fqn] ? 'Collapse' : 'Expand'} ${n.fqn}`} className="w-5 text-text-secondary"
-                    onClick={() => setOpen((prev) => ({ ...prev, [n.fqn]: !prev[n.fqn] }))}>{open[n.fqn] ? '▾' : '▸'}</button>
-                  : <span className="w-5" />}
-                <input type="checkbox" aria-label={`Include ${n.fqn}`} checked={n.in} ref={(el) => { if (el) el.indeterminate = Boolean(n.partial); }} aria-checked={n.partial ? 'mixed' : n.in} onChange={() => toggle(n)} />
-                <Icon size={14} aria-hidden className="text-db-red-fg" />
-                <span className="font-medium text-text-primary">{n.name}</span>
-                <span data-tree-state>{n.in ? (n.partial ? `In, ${n.partial}` : 'In') : 'Out'}</span>
-                {n.level !== 'table' && <span data-tree-count className="text-text-secondary">{plural(n.tables)}</span>}
-                <span data-tree-reason className="text-text-secondary">{n.reason}</span>
-              </li>
-            ); })}
-          </ul>
-          <div data-tree-out="" className="space-y-2">
-            <h3 className="text-sm font-semibold text-text-primary">Left out ({outTables.length} table{outTables.length === 1 ? '' : 's'})</h3>
-            <input dir="auto" type="search" aria-label="Search the tables left out" placeholder="Search the tables left out" value={find} onChange={(e) => setFind(e.target.value)} className="w-full rounded border border-border px-2 py-1 text-sm" />
-            {shownOut.length === 0 && <p className="text-sm text-text-secondary">{outTables.length ? 'No table left out matches.' : 'Nothing is left out.'}</p>}
-            <ul className="space-y-1">
-              {shownOut.map((n) => (
-                <li key={n.fqn} data-tree-out-row={n.fqn} className="flex flex-wrap items-center gap-2 rounded border border-border px-2 py-1 text-sm">
-                  <input type="checkbox" aria-label={`Bring back ${n.fqn}`} checked={false} onChange={() => toggle(n)} />
-                  <span className="font-medium text-text-primary">{n.fqn}</span>
-                  <span className="text-text-secondary">{n.reason}</span>
-                </li>
-              ))}
-            </ul>
+          {nodes.length === 0 && <p className="text-sm text-text-secondary">No catalogs found. Check that the App can read your catalogs.</p>}
+          <div data-tree-lists className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {listOf('in', inGroups, evaluated.totals.in, <p className="text-sm text-text-secondary">Nothing is included yet. Select items in Excluded to include them.</p>)}
+            {listOf('out', outGroups, evaluated.totals.out, <p data-tree-out-empty className="text-sm text-text-secondary">Nothing is left out because {plainOut} Select items in Included to leave them out.</p>)}
           </div>
         </>
       )}

@@ -2582,8 +2582,9 @@ function registerImplementRoutes(app, deps) {
     return swapped === undefined ? primary : String(swaps[swapped] || primary).trim();
   }
 
-  // Request for Access (REQ-311): the Permission Required dialog checks whether a destination is set, then sends the request as the person.
-  // Both routes read the signed-in person's token only; the request names no principal, so it is always the requester's own.
+  // Request for Access (REQ-311): the Permission Required dialog checks whether a destination is set, then sends the request.
+  // REQ-645 (supersedes SEC-02): Request for Access and SCIM go with the App token (the person's token never holds 'unity-catalog'); the
+  // person is named by behalf_of. Only the catalog links list uses the person's own token.
   const scopeOf = (raw) => (Array.isArray(raw) ? raw.map((x) => String(x || '').trim()).filter(Boolean) : undefined);
   const accessRequestCall = (req, token) => (path, opts) => jsonOf(dbFetch, req.dbHost, token, path, opts);
   app.post('/api/access-request/check', requireToken, async (req, res) => {
@@ -2591,7 +2592,8 @@ function registerImplementRoutes(app, deps) {
     if (!token) return res.status(401).json(RP.noPersonTokenBody(req.policyKey));
     try {
       const who = RP.forwardedPerson(req.headers || {});
-      return res.json(await AR.checkAccessRequest({ call: accessRequestCall(req, token), who, statements: req.body?.statements, host: req.dbHost, scope: scopeOf(req.body?.scope) }));
+      const appCall = accessRequestCall(req, await appTokenOf(req));
+      return res.json(await AR.checkAccessRequest({ call: appCall, person: await AR.resolvePerson(appCall, who), personCall: accessRequestCall(req, token), who, statements: req.body?.statements, host: req.dbHost, scope: scopeOf(req.body?.scope) }));
     } catch (err) {
       return sendError(res, err);
     }
@@ -2601,13 +2603,14 @@ function registerImplementRoutes(app, deps) {
     if (!token) return res.status(401).json(RP.noPersonTokenBody(req.policyKey));
     try {
       const who = RP.forwardedPerson(req.headers || {});
+      const appCall = accessRequestCall(req, await appTokenOf(req));
       // REQ-521: {objects} is Request Access for picked objects; any grantee in the body is ignored.
       if (req.body && req.body.objects !== undefined) {
         const checked = AR.checkObjects(req.body.objects);
         if (checked.error) return res.status(400).json({ error: checked.error });
-        return res.json(await AR.sendObjectRequest({ call: accessRequestCall(req, token), who, objects: checked.objects, app: appId }));
+        return res.json(await AR.sendObjectRequest({ call: appCall, person: await AR.resolvePerson(appCall, who), who, objects: checked.objects, app: appId }));
       }
-      return res.json(await AR.sendAccessRequest({ call: accessRequestCall(req, token), who, statements: req.body?.statements, host: req.dbHost, scope: scopeOf(req.body?.scope) }));
+      return res.json(await AR.sendAccessRequest({ call: appCall, person: await AR.resolvePerson(appCall, who), personCall: accessRequestCall(req, token), who, statements: req.body?.statements, host: req.dbHost, scope: scopeOf(req.body?.scope) }));
     } catch (err) {
       return sendError(res, err);
     }
