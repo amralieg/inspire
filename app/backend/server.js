@@ -774,7 +774,7 @@ async function fetchInspireSessionWidgetRow(host, token, warehouseId, catalog, s
   const widgetColsV08 = `${widgetColsBase}, enriched_business_context, enriched_strategic_goals, enriched_business_priorities, enriched_strategic_initiative, enriched_value_chain, enriched_revenue_model, generation_instructions_section`;
   const widgetColsV13 = `${widgetColsV08}, discovery_type, strategic_context`;
   const widgetColsV14 = `${widgetColsV13}, table_scope`;
-  const baseCols = `session_id, processing_status, completed_percent, create_at, last_updated, completed_on, inspire_json, results_json`;
+  const baseCols = `session_id, processing_status, completed_percent, create_at, last_updated, completed_on`;
   const columnSets = [widgetColsV14, widgetColsV13, widgetColsV08, widgetColsBase];
   for (let i = 0; i < columnSets.length; i++) {
     const sql = `SELECT ${baseCols}, ${columnSets[i]} FROM ${table} WHERE session_id = ${sessionIdStr} LIMIT 1`;
@@ -3409,6 +3409,8 @@ async function runValuesOf(req, warehouse_id, parsedDb) {
     byRun: Object.fromEntries(sessions.map((row) => [String(row.session_id), values[at(row.session_id)]])), answers, sids };
 }
 
+const VALUE_TOTALS_CACHE = new Map();
+const valueTotalsTtlMs = () => (process.env.INSPIRE_VALUE_TOTALS_TTL_MS === undefined ? 30000 : Number(process.env.INSPIRE_VALUE_TOTALS_TTL_MS) || 0);
 app.get('/api/inspire/value/totals', requireToken, async (req, res) => {
   try {
     const { inspire_database, warehouse_id, session_id } = req.query;
@@ -3418,7 +3420,15 @@ app.get('/api/inspire/value/totals', requireToken, async (req, res) => {
     const parsedDb = splitInspireDatabase(inspire_database);
     if (!parsedDb) return res.status(400).json({ error: INSPIRE_DB_SHAPE });
     if (session_id === undefined || session_id === '') {
-      const { runs, all, truncated, first_run } = await runValuesOf(req, warehouse_id, parsedDb);
+      // RC7W-W1a-06: the all-runs read walks every run, so the answer is kept per person and database for a short TTL (and shared by reads in flight).
+      const key = `${RP.forwardedPerson(req.headers)}|${inspire_database}|${warehouse_id}`;
+      const kept = VALUE_TOTALS_CACHE.get(key);
+      if (!kept || Date.now() - kept.at >= valueTotalsTtlMs()) {
+        const promise = runValuesOf(req, warehouse_id, parsedDb);
+        VALUE_TOTALS_CACHE.set(key, { at: Date.now(), promise });
+        promise.catch(() => VALUE_TOTALS_CACHE.delete(key));
+      }
+      const { runs, all, truncated, first_run } = await VALUE_TOTALS_CACHE.get(key).promise;
       return res.json({ runs, all, truncated, first_run, cap: SESSION_LIST_CAP, disclaimer: VALUE_DISCLAIMER.full });
     }
     if (invalidSessionId(session_id)) return res.status(400).json({ error: 'session_id must be numeric.' });

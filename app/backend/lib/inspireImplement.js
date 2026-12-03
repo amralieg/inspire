@@ -1411,8 +1411,11 @@ function implementTableCreateSql(table) {
     + "that builds it; the Inspire agent writes every other column.'";
 }
 
-function implementSelectColumns(existing = null, names = null) {
-  return IMPLEMENT_COLUMNS.filter(([name]) => (names ? names.includes(name) : !IMPLEMENT_UNREAD_COLUMNS.includes(name))).map(([name, kind]) => {
+// The wide per-build blobs a run-wide list never shows: with hundreds of use cases they pass the 25 MiB inline cap.
+const IMPLEMENT_LIST_SKIPPED = ['data_profiles', 'genie_widgets', 'built_framing', 'suggested_schedule'];
+
+function implementSelectColumns(existing = null, names = null, skip = []) {
+  return IMPLEMENT_COLUMNS.filter(([name]) => (names ? names.includes(name) : !IMPLEMENT_UNREAD_COLUMNS.includes(name) && !skip.includes(name))).map(([name, kind]) => {
     if (existing && !existing.has(name.toLowerCase())) return `NULL AS \`${name}\``;
     return kind === 'VARIANT' ? `to_json(\`${name}\`) AS \`${name}\`` : `\`${name}\``;
   }).join(', ');
@@ -1630,12 +1633,12 @@ function mergeProblems(spec, targets, held = {}) {
   return problems;
 }
 
-function implementHistoryStatement(table, sessionId, useCaseId, existing = null) {
+function implementHistoryStatement(table, sessionId, useCaseId, existing = null, lean = false) {
   const where = useCaseId ? 'session_id = :sid AND use_case_id = :uc' : 'session_id = :sid';
   const parameters = [{ name: 'sid', value: String(sessionId), type: 'BIGINT' }];
   if (useCaseId) parameters.push({ name: 'uc', value: String(useCaseId), type: 'STRING' });
   return {
-    sql: `SELECT ${implementSelectColumns(existing)} FROM ${table} WHERE ${where} ORDER BY use_case_id, spec_version DESC LIMIT 2000`,
+    sql: `SELECT ${implementSelectColumns(existing, null, lean ? IMPLEMENT_LIST_SKIPPED : [])} FROM ${table} WHERE ${where} ORDER BY use_case_id, spec_version DESC LIMIT 2000`,
     parameters,
   };
 }

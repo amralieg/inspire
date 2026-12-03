@@ -359,10 +359,10 @@ function registerImplementRoutes(app, deps) {
     return ((await describedRows(host, token, warehouseId, table, statementFor)) || []).map(I.parseImplementRow);
   }
 
-  async function loadHistory(host, token, warehouseId, catalog, schema, sid, useCaseId) {
+  async function loadHistory(host, token, warehouseId, catalog, schema, sid, useCaseId, lean = false) {
     const table = I.implementTableName(catalog, schema);
     // REQ-569: one use case is read by the asked id, then by its other form when the session saved that one.
-    if (!useCaseId) return implementRows(host, token, warehouseId, table, (existing) => I.implementHistoryStatement(table, sid, null, existing));
+    if (!useCaseId) return implementRows(host, token, warehouseId, table, (existing) => I.implementHistoryStatement(table, sid, null, existing, lean));
     return eitherIdRows(useCaseId, (id) => implementRows(host, token, warehouseId, table, (existing) => I.implementHistoryStatement(table, sid, id, existing)));
   }
 
@@ -816,7 +816,7 @@ function registerImplementRoutes(app, deps) {
       const { catalog, schema } = dbOf(req, splitInspireDatabase);
       const useCaseId = q(req, 'use_case_id');
       const history = await loadHistory(
-        req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId ? I.validateUseCaseId(useCaseId) : null,
+        req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId ? I.validateUseCaseId(useCaseId) : null, !useCaseId,
       );
       const versionsByUc = {};
       for (const row of history) (versionsByUc[row.use_case_id] || (versionsByUc[row.use_case_id] = [])).push(row);

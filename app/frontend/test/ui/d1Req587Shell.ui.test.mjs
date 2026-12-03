@@ -158,7 +158,7 @@ test('T-603-01: finishing Classify starts the Links read without a click, on bot
   }
 });
 
-test('T-587-UI-03: the find side of the Data step defaults to the whole Unity Catalog with live counts; Advanced is closed and lists the catalogs; untick one', async () => {
+test('T-587-UI-03: the find side of the Data step defaults to the whole Unity Catalog with live counts; Advanced is closed and lists the catalogs; tick two', async () => {
   calls.length = 0;
   const { ui, dialog } = await openWizard();
   try {
@@ -171,8 +171,10 @@ test('T-587-UI-03: the find side of the Data step defaults to the whole Unity Ca
     await scope.getByRole('radio', { name: /Choose catalogs/ }).click();
     const names = await scope.locator('[data-wiz-scope-catalog]').evaluateAll((els) => els.map((el) => el.getAttribute('data-wiz-scope-catalog')));
     assert.deepEqual(names, ['main', 'sales', 'sandbox'], 'every readable catalog is listed');
-    await scope.locator('[data-wiz-scope-catalog="sandbox"] input').uncheck();
-    await until(async () => /2 catalogs, 30 schemas, 2,100 tables/.test(await scope.innerText()), 'the counts follow the unticked catalog');
+    assert.equal(await scope.locator('[data-wiz-scope-catalog] input:checked').count(), 0, 'RC7W-W1a-02: Choose catalogs starts with none ticked (was: every catalog ticked)');
+    await scope.locator('[data-wiz-scope-catalog="main"] input').check();
+    await scope.locator('[data-wiz-scope-catalog="sales"] input').check();
+    await until(async () => /2 catalogs, 30 schemas, 2,100 tables/.test(await scope.innerText()), 'the counts follow the ticked catalogs');
     assert.equal(await next(dialog).innerText(), 'Next', 'the find side ends with Next (REQ-606: no own "Find suitable for me" button)');
     await until(async () => !(await next(dialog).isDisabled()), 'Next on');
     await next(dialog).click();

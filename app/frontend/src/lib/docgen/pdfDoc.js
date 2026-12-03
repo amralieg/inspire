@@ -94,7 +94,7 @@ export async function pdfFromImages(images, scale = 1, texts = [], links = []) {
 // ---- C33 (REQ-560, D5): a PDF page held as vectors, from the operations pdfLayout.domLayout reads: shapes as paths, text as real text ----
 const FONTS = [['Helvetica', 'Helvetica-Bold', 'Helvetica-Oblique', 'Helvetica-BoldOblique'], ['Times-Roman', 'Times-Bold', 'Times-Italic', 'Times-BoldItalic']];
 const CP1252 = { '\u20AC': 0x80, '\u201A': 0x82, '\u0192': 0x83, '\u201E': 0x84, '\u2026': 0x85, '\u2020': 0x86, '\u2021': 0x87, '\u02C6': 0x88, '\u2030': 0x89, '\u0160': 0x8A, '\u2039': 0x8B, '\u0152': 0x8C, '\u017D': 0x8E, '\u2018': 0x91, '\u2019': 0x92, '\u201C': 0x93, '\u201D': 0x94, '\u2022': 0x95, '\u2013': 0x96, '\u2014': 0x97, '\u02DC': 0x98, '\u2122': 0x99, '\u0161': 0x9A, '\u203A': 0x9B, '\u0153': 0x9C, '\u017E': 0x9E, '\u0178': 0x9F };
-const SUBSTITUTES = { '\u2191': 'up', '\u2193': 'down', '\u2192': '->', '\u2190': '<-', '\u2265': '>=', '\u2264': '<=', '\u2212': '-', '\u2009': ' ', '\u202F': ' ', '\u2007': ' ', '\u2002': ' ', '\u2003': ' ', '\u2713': 'v', '\u2714': 'v', '\u25CF': '\u2022', '\u00B7': '\u00B7' };
+const SUBSTITUTES = { '★': '*', '☆': '*','\u2191': 'up', '\u2193': 'down', '\u2192': '->', '\u2190': '<-', '\u2265': '>=', '\u2264': '<=', '\u2212': '-', '\u2009': ' ', '\u202F': ' ', '\u2007': ' ', '\u2002': ' ', '\u2003': ' ', '\u2713': 'v', '\u2714': 'v', '\u25CF': '\u2022', '\u00B7': '\u00B7' };
 // A text as a PDF string in WinAnsi (the encoding of the 14 standard fonts). A letter it has no code for is written "?" and counted in lost.
 export function winAnsi(text) {
   let out = ''; let lost = 0;
@@ -138,6 +138,7 @@ export async function pdfFromVectorPages(pages) {
   const fontIds = FONTS.map((fam) => fam.map((name) => add(`<< /Type /Font /Subtype /Type1 /BaseFont /${name} /Encoding /WinAnsiEncoding >>`)));
   const fontRes = fontIds.flat().map((id, i) => `/F${i} ${id} 0 R`).join(' ');
   const kids = []; let lost = 0;
+  const measurer = new jsPDF({ unit: 'pt' }); measurer.setFontSize(10);
   for (const page of pages) {
     const alphas = new Map(); const xobjs = [];
     const gs = (a) => { if (a >= 0.999) return ''; const k = num(a); if (!alphas.has(k)) alphas.set(k, alphas.size); return `/G${alphas.get(k)} gs `; };
@@ -161,6 +162,24 @@ export async function pdfFromVectorPages(pages) {
           : add(`${head} /ColorSpace [/Indexed /DeviceRGB ${png.plte.length / 3 - 1} <${hex(png.plte)}>] /BitsPerComponent ${png.bits} /Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors 1 /BitsPerComponent ${png.bits} /Columns ${img.width} >> /Length ${png.data.length} >>\nstream\n`, png.data, '\nendstream');
         xobjs.push(`/${name} ${id} 0 R`);
         c += `q ${num(op.w)} 0 0 ${num(-op.h)} ${num(op.x)} ${num(op.y + op.h)} cm /${name} Do Q\n`;
+      } else if (op.t === 'path') {
+        if (op.fill) c += `q ${gs(op.fill.a)}${col(op.fill)} rg ${op.d} f Q\n`;
+        const k = op.stroke;
+        if (k) c += `q ${gs(k.color.a)}${col(k.color)} RG ${num(k.w)} w ${k.cap} J ${k.join} j ${k.dash ? `[${k.dash}] 0 d ` : ''}${op.d} S Q\n`;
+      } else if (op.t === 'clip') c += `q ${op.d} W n\n`;
+      else if (op.t === 'unclip') c += 'Q\n';
+      else if (op.t === 'runs') {
+        // REQ-666: one line of SVG text, its pieces drawn one after the other; middle and end anchors are placed by the standard font's own widths.
+        const fontOf = (r) => (op.serif ? 4 : 0) + (r.bold ? 1 : 0) + (op.italic ? 2 : 0);
+        const parts = op.runs.map((r) => ({ ...r, s: winAnsi(r.text) })).filter((r) => r.s.text);
+        parts.forEach((r) => { lost += r.s.lost; });
+        if (!parts.length) continue;
+        let x = op.x;
+        if (op.anchor === 'middle' || op.anchor === 'end') {
+          const w = parts.reduce((a, r) => { measurer.setFont(op.serif ? 'times' : 'helvetica', ['normal', 'bold', 'italic', 'bolditalic'][fontOf(r) % 4]); return a + measurer.getTextWidth(r.text) * (op.size / 10) + (op.spacing || 0) * r.text.length; }, 0);
+          x -= op.anchor === 'end' ? w : w / 2;
+        }
+        c += `q ${gs(op.color.a)}${col(op.color)} rg BT ${num(op.spacing || 0)} Tc 1 0 0 -1 ${num(x)} ${num(op.y)} Tm ${parts.map((r) => `/F${fontOf(r)} ${num(op.size)} Tf (${r.s.text}) Tj`).join(' ')} ET Q\n`;
       } else if (op.t === 'text') {
         const s = winAnsi(op.text); lost += s.lost;
         if (!s.text.trim()) continue;

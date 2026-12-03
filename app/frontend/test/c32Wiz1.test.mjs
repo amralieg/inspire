@@ -1,0 +1,79 @@
+// c32_wiz1 (REQ-606, REQ-608; RC7W-W1a-02/03/04/08, RC7W-W1b-05/06/07): the discovery wizard defects, tested on the pure code paths.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { PATH_DISCOVER, PATH_MATCH, STEP, scopePicksOnChoose, smallDomainsHint, stepsOf } from '../src/lib/startWizard.js';
+import { WIZ_STAMP, clearWizardDraft, pickDraft, readWizardDraft, resumeStep, wizDraftKey, writeWizardDraft } from '../src/lib/wizardDraft.js';
+import * as planner from '../src/lib/runPlanner.js';
+import * as wizard from '../src/lib/startWizard.js';
+import { planRuns, mergeDomains } from '../src/lib/runPlanner.js';
+import * as rules from '../../shared/domainRules.mjs';
+
+const memory = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
+
+test('RC7W-W1a-02: opening Choose catalogs ticks nothing (the whole-catalog null becomes none) and keeps an existing pick', () => {
+  assert.deepEqual(scopePicksOnChoose(null), []);
+  assert.deepEqual(scopePicksOnChoose(['prod']), ['prod']);
+});
+
+test('RC7W-W1a-03: the draft (step, inputs, picks) survives unmount and remount, per user, and Start over clears it', () => {
+  const store = memory();
+  const draft = { path: PATH_DISCOVER, businessName: 'Acme', dataChoice: 'choose', scopeCatalogs: ['prod'], chosen: ['prod.sales'], runPlan: { runs: [1] }, treeResult: { big: true } };
+  const ann = wizDraftKey({ host: 'h.example', user: 'ann@x' });
+  writeWizardDraft(ann, { stamp: WIZ_STAMP, spec: pickDraft(draft), step: 'data' }, store);
+  const back = readWizardDraft(ann, WIZ_STAMP, store);
+  assert.equal(back.step, 'data');
+  assert.equal(back.spec.businessName, 'Acme');
+  assert.deepEqual(back.spec.scopeCatalogs, ['prod']);
+  assert.deepEqual(back.spec.chosen, ['prod.sales']);
+  assert.equal(back.spec.runPlan, undefined, 'derived results are recomputed, not stored');
+  assert.equal(readWizardDraft(wizDraftKey({ host: 'h.example', user: 'bob@x' }), WIZ_STAMP, store), null, 'another user sees nothing');
+  clearWizardDraft(ann, store);
+  assert.equal(readWizardDraft(ann, WIZ_STAMP, store), null);
+});
+
+test('RC7W-W1a-03: a draft past Classify resumes on Classify, where the later steps are rebuilt', () => {
+  assert.equal(resumeStep('data'), 'data');
+  assert.equal(resumeStep('review'), 'tree');
+  assert.equal(resumeStep('nope'), 'start');
+});
+
+test('RC7W-W1a-04: the small-domain line is advisory ("You can merge"), never an order', () => {
+  assert.equal(smallDomainsHint(['Product', 'Crypto'], 8), 'Product, Crypto have fewer than 8 tables. You can merge them into the closest domain, or continue as they are.');
+  assert.equal(smallDomainsHint(['Crypto'], 8), 'Crypto has fewer than 8 tables. You can merge it into the closest domain, or continue as it is.');
+});
+
+test('REQ-642: the step pills are the seven steps (Filters has its own pill; Match adds its use cases)', () => {
+  assert.equal(wizard.pillsOf, undefined);
+  assert.deepEqual(stepsOf(PATH_DISCOVER).map((s) => s.label), ['Start', 'Data', 'Classify', 'Links', 'Filters', 'Domains', 'Review & start']);
+  assert.equal(stepsOf(PATH_MATCH).length, 8);
+  const src = fs.readFileSync(new URL('../src/components/startWizard/StartWizard.jsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /pillsOf|pillActiveId/);
+});
+
+const dom = (name, n, signal) => ({ name, signal, tables: Array.from({ length: n }, (_, i) => `c.s.${name}_${i}`) });
+const input = { domains: [dom('Sales', 12, 9), dom('Orders', 10, 8), dom('Product', 9, 7), dom('Crypto', 3, 6), dom('Booking', 2, 5)], hubs: [], links: [] };
+
+test('REQ-648: Review ticks every run by default; a small domain stays a run with its merge offer', () => {
+  assert.equal(planner.reviewDefaults, undefined);
+  const plan = planRuns(input);
+  assert.deepEqual(plan.runs.map((r) => r.domain), ['Sales', 'Orders', 'Product', 'Crypto', 'Booking']);
+  assert.ok(plan.runs.every((r) => r.selected), 'all ticked');
+  assert.deepEqual(plan.mergeOffers.map((o) => o.domain).sort(), ['Booking', 'Crypto']);
+});
+
+test('REQ-587 G1 / T-587-UI-06: a plural domain name is refused with its rule, not accepted as typed', () => {
+  assert.equal(rules.acceptTyped, undefined);
+  assert.equal(rules.validateName('Customers', 'domain').valid, false);
+  assert.equal(rules.validateName('Billing', 'subdomain').valid, false);
+});
+
+test('RC7W-W1b-05: the Classify row name truncates with an ellipsis and a title tooltip', () => {
+  const src = fs.readFileSync(new URL('../src/components/startWizard/ClassifyTreeStep.jsx', import.meta.url), 'utf8');
+  assert.match(src, /className="min-w-0 max-w-full truncate font-medium text-text-primary" title=\{n\.fqn\}/);
+});
+
+test('RC7W-W1a-08: merging a small domain through the offer still works on the reviewed plan', () => {
+  const merged = mergeDomains(input, 'Crypto', 'Sales');
+  assert.equal(planRuns(merged).runs.find((r) => r.domain === 'Sales').coreTables.length, 15);
+});

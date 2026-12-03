@@ -82,7 +82,7 @@ function isDeltaWriteConflict(message) {
   return DELTA_WRITE_CONFLICT_RE.test(String(message || ''));
 }
 
-function createExecuteSql(dbFetch, { now = Date.now, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), random = Math.random } = {}) {
+function createExecuteSql(dbFetch, { now = Date.now, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), random = Math.random, fetchExternal = fetch } = {}) {
   async function cancelStatement(host, token, statementId) {
     try {
       const resp = await dbFetch(host, token, `/api/2.0/sql/statements/${statementId}/cancel`, { method: 'POST' });
@@ -96,7 +96,7 @@ function createExecuteSql(dbFetch, { now = Date.now, sleep = (ms) => new Promise
     console.log(`   🔶 SQL: ${sql.substring(0, 150)}...`);
     const deadline = readDeadline(sql);
     if (deadline !== null && now() >= deadline) throw sqlDeadlineError(null);
-    const { rowLimit = null, byteLimit = null, waitTimeout = '50s', signal = null } = options || {};
+    const { rowLimit = null, byteLimit = null, waitTimeout = '50s', signal = null, external = false } = options || {};
     if (signal && signal.aborted) throw sqlCancelledError(null);
 
     const body = {
@@ -104,7 +104,7 @@ function createExecuteSql(dbFetch, { now = Date.now, sleep = (ms) => new Promise
       statement: sql,
       wait_timeout: waitTimeout,
       on_wait_timeout: 'CONTINUE',
-      disposition: 'INLINE',
+      disposition: external ? 'EXTERNAL_LINKS' : 'INLINE',
       format: 'JSON_ARRAY',
     };
     if (Array.isArray(parameters) && parameters.length) body.parameters = parameters;
@@ -149,12 +149,28 @@ function createExecuteSql(dbFetch, { now = Date.now, sleep = (ms) => new Promise
 
     if (result.status?.state === 'FAILED') {
       const errMsg = result.status?.error?.message || 'SQL statement execution failed';
+      // INLINE results are capped at 25 MiB: a read that hits the cap runs again as EXTERNAL_LINKS, which has no cap.
+      if (!external && /Inline byte limit exceeded/i.test(errMsg) && isIdempotentSql(sql)) return runOnce(host, token, warehouseId, sql, parameters, { ...options, external: true });
       if (!(options && options.quietMissing && /TABLE_OR_VIEW_NOT_FOUND/.test(errMsg))) console.warn(`   ⚠️ SQL failed: ${errMsg.substring(0, 300)}`);
       // The statement reports FAILED with HTTP 200: its error_code (status.error.error_code) and sql_state are the structured fields.
       throw Object.assign(new Error(errMsg), { error_code: errorCodeOf(result.status?.error), sql_state: result.status?.sql_state || undefined });
     }
 
-    if (result.manifest?.total_chunk_count > 1 && result.manifest?.chunks) {
+    if (external) {
+      // The presigned link carries its own credential: the Databricks token must never be sent to that host.
+      let allData = [];
+      let link = result.result?.external_links?.[0];
+      while (link) {
+        const got = await fetchExternal(link.external_link);
+        if (!got.ok) throw new Error(`SQL result chunk ${link.chunk_index} could not be fetched (${got.status})`);
+        allData = allData.concat(await got.json());
+        if (!link.next_chunk_internal_link) break;
+        const next = await dbFetch(host, token, link.next_chunk_internal_link);
+        if (!next.ok) throw new Error('SQL result chunk link could not be read');
+        link = (await next.json()).external_links?.[0];
+      }
+      result.result = { ...result.result, data_array: allData };
+    } else if (result.manifest?.total_chunk_count > 1 && result.manifest?.chunks) {
       let allData = result.result?.data_array || [];
       for (const chunk of result.manifest.chunks) {
         if (chunk.chunk_index === 0) continue;

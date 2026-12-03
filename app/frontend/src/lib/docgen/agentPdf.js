@@ -10,6 +10,7 @@ import { chartTypesFor, ucChartSvg, portfolioChartSvg } from './designs/ucCharts
 import { execSummaryParas, purposeParas, storyPick, shortSentences } from './storyParts.js';
 import { withLabels } from './docLabels.js';
 import { rasterPage } from './pngIndexed.js';
+import { svgToOps } from './svgOps.js';
 import { BRAND_NAME, NOVA_SVG, runUrl, useCaseUrl as caseUrl } from '../brand.js';
 import { icon } from './designs/core.js';
 import { domLayout } from './pdfLayout.js';
@@ -1031,6 +1032,12 @@ export const PDF_RASTER = { scale: 2.1, type: 'image/jpeg', quality: 0.5 };
 // D5: a PDF that would be over the cap is written as a vector PDF instead (pdfLayout.js reads each page's boxes and text lines from the browser,
 // pdfDoc.pdfFromVectorPages writes them as shapes and real text): it keeps full sharpness at a fraction of the bytes, and its text can be selected and searched.
 // A chart or logo is still drawn as a small picture. layout: async (svg) => page operations; the browser's by default, none outside a browser.
+// REQ-666: an SVG as vector operations at (x, y); only a real bitmap in it (an <image>, such as a logo) is a picture, drawn by rasterize at scale.
+export async function svgPageOps(svg, rasterize, scale, at = {}) {
+  const page = svgToOps(svg, at);
+  for (const op of page.ops) if (op.t === 'image') op.image = await rasterPage(rasterize, op.svg, scale, PDF_RASTER);
+  return page;
+}
 export const PDF_MAX_BYTES = 8 * 1024 * 1024;
 const VECTOR_IMAGE_SCALE = 2;
 export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES, layout = typeof document === 'undefined' ? null : domLayout(document) } = {}) {
@@ -1044,7 +1051,7 @@ export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES,
 
     for (const svg of svgs) {
       const page = await layout(svg);
-      for (const op of page.ops) if (op.t === 'image') op.image = await rasterPage(rasterize, op.svg, imageScale, PDF_RASTER);
+      page.ops = (await Promise.all(page.ops.map((op) => (op.t === 'image' ? svgPageOps(op.svg, rasterize, imageScale, op).then((p) => p.ops) : [op])))).flat(); // REQ-666: a chart is drawn as shapes and text
       pages.push(page);
     }
     vector = (await pdfFromVectorPages(pages)).bytes;

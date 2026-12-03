@@ -102,6 +102,14 @@ export function stepsOf(path) {
   return path === PATH_MATCH ? [STEP.start, STEP.usecases, ...rest] : [STEP.start, ...rest];
 }
 
+// RC7W-W1a-02: "Choose catalogs" starts with none ticked (null means the whole Unity Catalog, which ticks all).
+export const scopePicksOnChoose = (included) => (Array.isArray(included) ? included : []);
+// RC7W-W1a-04: advisory, Next stays on.
+export const smallDomainsHint = (names, below) => {
+  const one = names.length === 1;
+  return `${names.join(', ')} ${one ? 'has' : 'have'} fewer than ${below} tables. You can merge ${one ? 'it' : 'them'} into the closest domain, or continue as ${one ? 'it is' : 'they are'}.`;
+};
+
 // Runs hold at most 25 tables each (LaunchPage TABLE_SELECTION_IDEAL_MAX); more tables mean more runs.
 export const PLAN_RUN_MAX = 25;
 // Each plan run's business name: "business: run name", so the runs list on Start stays readable.
