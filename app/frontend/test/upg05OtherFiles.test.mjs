@@ -12,3 +12,7 @@ test('report.md + catalog.csv list under Other files; only pdf/pptx/xlsx gives n
   assert.deepEqual(old[3].files.map((x) => x.name).sort(), ['catalog.csv', 'report.md', 'x.json']);
   assert.deepEqual(overallDocsByFormat([f('a.pdf'), f('b.pptx'), f('c.xlsx')], []).map((x) => x.id), ['xlsx', 'pdf', 'pptx']);
 });
+
+test('a Word document is not an Other file (the demo walk opens every listed document, and none is recorded for a .docx)', () => {
+  assert.deepEqual(overallDocsByFormat([f('case.docx'), f('a.pdf')], []).map((x) => x.id), ['xlsx', 'pdf', 'pptx']);
+});
