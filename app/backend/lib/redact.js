@@ -26,6 +26,9 @@ const IP_RE = /(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.]*\d)/g;
 const URL_RE = /\b(?:https?|wss?|s3a?|abfss?|gs):\/\/[^\s"'`<>]+/gi;
 const HOST_NAME_RE = new RegExp(`\\b[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*${DATABRICKS_HOST_SUFFIX.source}\\b`, 'gi');
 const PATH_ROOTS = 'Workspace|Volumes|Users|Repos|home|dbfs|Shared|tmp|local_disk0|databricks|mnt';
+const ANSI_RE = /\x1b\[[0-9;?]*[A-Za-z]|\[(?:\d{1,3};?){1,4}m/g;
+const TILDE_RE = /~\/[^\s"'`<>,;)\]]+/g;
+const TRACE_ID_RE = /\b((?:trace|request|correlation)[ _-]?id\b["']?\s*[:=]?\s*["']?)[0-9a-f][0-9a-f-]{5,}/gi;
 const PATH_RE = new RegExp(`(?<![\\w.:/])\\/(${PATH_ROOTS})(?=[/\\s"'\`,;)\\]]|$)(?:\\/[^\\s"'\`<>,;)\\]]*)?`, 'g');
 const NAME_PART = '(?:`(?:[^`\\n]|``)+`|[A-Za-z_][A-Za-z0-9_]*)';
 const NAME_CHAIN_RE = new RegExp(`(?<![\\w.\`])${NAME_PART}(?:\\.${NAME_PART})+(?![\\w\`])`, 'g');
@@ -101,8 +104,8 @@ function maskPrivate(text, { label = nameLabels(), known = {}, hosts = [], keep 
   const { value: valueNames = [], ...names } = known || {};
   const named = knownNamesRe(names);
   const values = knownNamesRe({ value: valueNames });
-  let out = redactSecrets(text);
-  out = out.replace(URL_RE, '[link]');
+  let out = redactSecrets(text).replace(ANSI_RE, '').replace(TRACE_ID_RE, '$1[id]');
+  out = out.replace(TILDE_RE, '~/[path]').replace(URL_RE, '[link]');
   out = out.replace(PATH_RE, (_m, root) => `/${root}/[path]`);
   out = out.replace(new RegExp(EMAIL_RE.source, 'g'), '[email]');
   for (const host of hosts.map((h) => String(h || '').replace(/^[a-z]+:\/\//i, '').replace(/\/.*$/, '')).filter(Boolean)) {

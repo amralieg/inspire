@@ -169,6 +169,9 @@ function buildDiagnostics(status, ctx = {}) {
     add(`Stalled: ${status.stalled.ended ? 'the build run ended' : 'no update for a while'}${status.stalled.run_id ? `, run id ${num(status.stalled.run_id)}` : ''}`);
     if (status.stalled.reason) add(`Stalled reason: ${prose(status.stalled.reason)}`);
   }
+  if (stage) add(`Step: ${prose(stage.label)}`);
+  const errorClass = (status.steps || []).map((r) => payloadOf(r).error_class).filter((c) => typeof c === 'string' && c.trim()).pop();
+  if (errorClass) add(`Error class: ${word(errorClass)}`);
   if (error) add(`Error: ${error}`);
   if (codes) add(`Error code: ${codes}`);
 
