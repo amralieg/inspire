@@ -191,7 +191,7 @@ const mountTwo = withFind((app) => {
 const openWizard = async (kind) => {
   const ui = await openUi('choose', EMPTY, '', { mount: mountTwo, init });
   const reads = [];
-  ui.page.on('request', (r) => { const u = new URL(r.url()); if (u.pathname.startsWith('/api/')) reads.push(`${r.method()} ${u.pathname}`); });
+  ui.page.on('request', (r) => { const u = new URL(r.url()); if (u.pathname.startsWith('/api/')) reads.push(`${r.method()} ${u.pathname}`); if (u.pathname === '/api/catalogs') globalThis.__dbg = (globalThis.__dbg || []).concat(u.search + ' ' + new Error().message); });
   await ui.page.locator('[data-start-new]').first().click();
   const dialog = ui.page.getByRole('dialog', { name: WIZ_TITLE });
   await dialog.waitFor({ timeout: 15000 });
@@ -222,7 +222,7 @@ test('REQ-644: the catalog list and the scope counts are read once per wizard, h
         await dialog.locator('[data-wiz-step="data"]').waitFor({ timeout: 15000 });
       }
       const n = (what) => reads.filter((r) => r === what).length;
-      assert.equal(n('GET /api/catalogs'), 1, `${kind}: one catalog list read, got ${n('GET /api/catalogs')}`);
+      assert.equal(n('GET /api/catalogs'), 1, `${kind}: one catalog list read, got ${n('GET /api/catalogs')} ${JSON.stringify(globalThis.__dbg)} ${JSON.stringify(reads)}`);
       assert.ok(n('GET /api/inspire/scope/counts') <= 1, `${kind}: at most one scope count read, got ${n('GET /api/inspire/scope/counts')}`);
     } finally { await ui.close(); }
   }
