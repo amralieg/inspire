@@ -308,8 +308,6 @@ test('a warehouse too slow to answer shows its own message with Retry, and Retry
     assert.equal(await page.getByText(SLOW_WAREHOUSE_MESSAGE, { exact: false }).count(), 1, 'the page shows why and what to do');
     assert.equal(await page.getByText('Failed to fetch').count(), 0);
     await page.getByRole('button', { name: 'Retry', exact: true }).click();
-    await ready(page);
-    await page.getByRole('button', { name: 'Change run' }).click();
     const session = page.locator('button', { hasText: made.state.session.business_name }).filter({ hasText: 'Complete' });
     await session.first().waitFor();
     assert.equal(await page.getByText('Could not load the runs').count(), 0);
