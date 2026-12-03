@@ -246,3 +246,9 @@ test('RC11K3-K10-02: a rule estimate or measured value is capped at the yearly m
   const fine = VT.useCaseOf({ id: 'C', estimate: { status: 'estimated', currency: 'USD', amount: 5e6 } });
   assert.deepEqual([fine.amount, fine.capped], [5e6, undefined]);
 });
+
+test('RC11K5-K03b-06: runValueOf carries what the total leaves out, so the Review header can say it in words', () => {
+  const cases = { a: { status: 'estimated', currency: 'USD', verb: 'Save', amount: 50, check: { outside: 'low' } }, b: { status: 'estimated', currency: 'USD', verb: 'Save', amount: 5e6 } };
+  const v = VT.runValueOf(cases);
+  assert.ok(Array.isArray(v.excluded) && v.excluded.reduce((s, e) => s + e.n, 0) === 1, JSON.stringify(v.excluded));
+});

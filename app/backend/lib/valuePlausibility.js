@@ -6,6 +6,8 @@ const BAND = { min: 100000, max: 100000000, currency: 'USD' };
 // $638.96M, $547.5M, $25.61M, $620: up to two decimals, no trailing zeros.
 function usdText(n) {
   const trim = (v) => String(Math.round(v * 100) / 100);
+  if (n >= 1e15) return '$999T+';
+  if (n >= 1e12) return `$${trim(n / 1e12)}T`;
   if (n >= 1e9) return `$${trim(n / 1e9)}B`;
   if (n >= 1e6) return `$${trim(n / 1e6)}M`;
   if (n >= 1e3) return `$${trim(n / 1e3)}K`;

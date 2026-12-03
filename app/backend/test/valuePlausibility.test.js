@@ -43,3 +43,7 @@ test('versionOf flags a stored yearly that has no check', () => {
   const got = VA.versionOf({ version: 1, answers: '{"shape":2}', yearly: JSON.stringify({ total: { unit: 'USD', amount: 638960000 }, currency: 'USD', parts: [] }) });
   assert.equal(got.yearly.check.outside, 'high');
 });
+
+test('RC11K5-K03b-04: usdText never prints raw digits before a suffix', () => {
+  for (const n of [806e18, 2.5e12, 3e9]) assert.match(VP.usdText(n), /^\$\d{1,3}(\.\d+)?[KMBT]?\+?$/, String(n));
+});

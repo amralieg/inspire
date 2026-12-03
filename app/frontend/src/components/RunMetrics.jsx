@@ -49,7 +49,7 @@ export function RunBoxes({ status, score, value, valueKnown, uses, mvps }) {
 }
 
 // `runs`: the finished runs, each { uses, mvps, score, value }.
-export function OverallBand({ runs, valueKnown }) {
+export function OverallBand({ runs, valueKnown, all }) {
   const [draft, setDraft] = useState(null);
   const [editing, setEditing] = useState(false);
   const overrides = draft || consultantPrefs().overrides;
@@ -58,9 +58,8 @@ export function OverallBand({ runs, valueKnown }) {
   const weight = scored.reduce((a, r) => a + r.uses, 0);
   const score = weight ? scored.reduce((a, r) => a + r.score * r.uses, 0) / weight : null;
   const withValue = runs.filter((r) => runAmount(r.value));
-  const flat = withValue.map((r) => runAmount(r.value));
-  const same = flat.every((a) => a.currency === flat[0].currency);
-  const total = !flat.length ? null : same ? { currency: flat[0].currency, amount: flat.reduce((a, x) => a + x.amount, 0) } : unifiedTotal(flat);
+  // REQ-454: the server's all-runs total counts the latest run of each business and overlapping value once; never a client sum of every run.
+  const total = runAmount(all);
   const counts = { use_cases: uses, mvps: runs.reduce((a, r) => a + r.mvps, 0) };
   const got = consultantSaved(counts, overrides);
   const across = `across ${plural(uses, 'use case')} in ${plural(runs.length, 'run')}`;
