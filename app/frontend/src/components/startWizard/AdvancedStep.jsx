@@ -4,11 +4,13 @@ import { useState } from 'react';
 import { ListChecks, SlidersHorizontal } from 'lucide-react';
 import { DATA_CHOOSE } from '../../lib/startWizard';
 import { plural } from '../../lib/plural';
+import { USE_CASE_LABEL_KEY, tableScopeSummary } from '../../lib/tableScope';
 
 const TABS = [['goals', 'Goals', ListChecks], ['settings', 'Settings', SlidersHorizontal]];
 
 // REQ-606: what the person chose, one card per earlier step, each with Edit.
-function cardsOf(draft) {
+function cardsOf(draft, scope = {}) {
+  const rows = Object.keys(scope).filter((t) => t !== USE_CASE_LABEL_KEY).map((t) => `${t}: ${tableScopeSummary(scope[t])}`);
   const picks = draft.dataChoice === DATA_CHOOSE && Array.isArray(draft.chosen) ? draft.chosen : null;
   const cats = picks ? new Set(picks.map((x) => x.split('.')[0])).size : Array.isArray(draft.scopeCatalogs) ? draft.scopeCatalogs.length : 0;
   const all = Array.isArray(draft.joins) ? draft.joins : [];
@@ -19,16 +21,18 @@ function cardsOf(draft) {
     ['Data', 'data', picks || cats ? `${plural(cats, 'catalog')}${picks ? `, ${picks.length} picked` : ''}` : 'The whole Unity Catalog'],
     ['Classify and links', 'tree', `${plural(Array.isArray(draft.tables) ? draft.tables.length : 0, 'table')}, ${plural(kept.length, 'link')}${gone ? ` (${gone} removed)` : ''}`],
     ['Domains', 'domains', plural(Array.isArray(draft.domains) ? draft.domains.length : 0, 'domain')],
+    ['Row filters', 'filters', rows.join('; ') || 'None'],
+    ['Use-case label', 'filters', scope[USE_CASE_LABEL_KEY] || 'None'],
   ];
 }
 
-export default function AdvancedStep({ draft, setDraft, setSlot, onEditStep, children }) {
+export default function AdvancedStep({ draft, setDraft, setSlot, onEditStep, summary, children }) {
   const [open, setOpen] = useState(false);
   const tab = draft.advancedTab || 'goals';
   return (
     <section data-wiz-step="review" className="space-y-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {cardsOf(draft).map(([label, id, value]) => (
+        {cardsOf(draft, summary?.tableScope || undefined).map(([label, id, value]) => (
           <div key={label} className="flex items-start gap-3 rounded-lg border border-border px-4 py-3">
             <div className="min-w-0 flex-1">
               <span className="block text-xs font-semibold text-text-secondary">{label}</span>

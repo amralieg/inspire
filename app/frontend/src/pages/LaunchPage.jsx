@@ -1684,6 +1684,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                   <div className="px-4 pb-4 pt-1 border-t border-border">
                     <DataManagement
                       scope={findScope || scope}
+                      hideRelationships={Boolean(step)}
                       scopes={handScopes}
                       onScopes={setTableScopes}
                       relationships={relationships}
