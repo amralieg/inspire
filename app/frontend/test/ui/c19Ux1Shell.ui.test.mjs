@@ -307,3 +307,39 @@ test('T-641-01: Next is disabled from the first paint of Classify, Links and Dom
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });
+
+// RC11KF-K08-01 / K08-05: the join editor is on Links only; Review lists the use-case label and the row filters (None when unset).
+test('RC11KF-K08-01: the Filters step does not repeat the Relationships block, and its column search is in view at 1440x900 and 1280x800', async () => {
+  for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }]) {
+    const { ui, dialog } = await openWizard('discover', size);
+    try {
+      await walk(dialog, { until: 'filters' });
+      const step = dialog.locator('[data-wiz-step="filters"]');
+      await step.getByRole('button', { name: /Focus on part of your data/ }).click();
+      await step.getByRole('radio', { name: /Set filters by hand/ }).click();
+      const box = dialog.getByRole('searchbox', { name: 'Search column names' });
+      await box.waitFor({ timeout: 15000 });
+      assert.equal(await step.locator('[data-section="relationships"]').count(), 0, 'no Relationships block on Filters (Links shows it)');
+      assert.equal(await step.getByText('Relationships', { exact: true }).count(), 0, 'no Relationships heading on Filters');
+      const b = await box.boundingBox();
+      assert.ok(b.y + b.height <= size.height, `${size.width}: the search box is in view (bottom ${b.y + b.height})`);
+      assert.deepEqual(errors(ui), []);
+    } finally { await ui.close(); }
+  }
+});
+
+test('RC11KF-K08-05: Review lists the use-case label and the row filters with Edit back to Filters, None when unset', async () => {
+  const { ui, dialog } = await openWizard();
+  try {
+    await walk(dialog);
+    const review = dialog.locator('[data-wiz-step="review"]');
+    await review.waitFor();
+    for (const card of ['Use-case label', 'Row filters']) {
+      const box = review.locator('section, div, article').filter({ has: ui.page.getByText(card, { exact: true }) }).filter({ has: ui.page.getByRole('button', { name: `Edit ${card}` }) }).last();
+      assert.match(await box.innerText(), /None/, `${card} says None when not set`);
+    }
+    await review.getByRole('button', { name: 'Edit Row filters' }).click();
+    await until(async () => (await idOfHeading(dialog)) === 'filters', 'Edit Row filters goes back to Filters', 15000);
+    assert.deepEqual(errors(ui), []);
+  } finally { await ui.close(); }
+});
