@@ -172,3 +172,18 @@ test('RC11K5-K00-02: 3000 name-match links render as a capped list with the coun
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });
+
+test('RC11KF-K02-01: the Review "Classify and links" card is one line of counts, with no table.column path', async () => {
+  const joins = Array.from({ length: 31 }, (_, i) => ({ from: { table: `main.s.t${i}`, column: 'owner_no' }, to: { table: 'main.s.orders', column: 'owner_no' }, removed: i < 2 }));
+  const ui = await openUi('wizStep', {}, '&step=review', { init: (page) => page.addInitScript((d) => { window.__WIZ_DRAFT__ = d; }, { tables: ['main.s.orders'], joins }) });
+  try {
+    const card = ui.page.locator('[data-wiz-step="review"]').locator('div').filter({ has: ui.page.getByRole('button', { name: 'Edit Classify and links' }) }).last();
+    await card.waitFor({ timeout: 15000 });
+    const text = await card.innerText();
+    assert.doesNotMatch(text, /->|→|\w\.\w/, `no column path: ${text}`);
+    assert.match(text, /29 links \(2 removed\)/);
+    const value = card.locator('span').nth(1);
+    assert.ok((await value.boundingBox()).height < 24, 'the value is one line');
+    assert.deepEqual(errors(ui), []);
+  } finally { await ui.close(); }
+});
