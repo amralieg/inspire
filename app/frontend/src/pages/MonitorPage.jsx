@@ -276,7 +276,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   const phase = recordWaiting && session ? PHASE_RUNNING : runPhase;
   const isFailed = cannotRead || runFailed || (finished && outcome.failed);
   const isComplete = finished && !outcome.failed;
-  const isPending = !cannotRead && (sessionOnly ? (!session) : (phase === PHASE_PENDING));
+  const isPending = !cannotRead && !noRunOpen && (sessionOnly ? (!session) : (phase === PHASE_PENDING));
   const isRunning = sessionOnly
     ? (Boolean(session) && !isComplete && !isQuiet && !isFailed)
     : (phase === PHASE_RUNNING && !isComplete && !isFailed);
@@ -545,7 +545,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
         </div>
 
         {/* Progress bar */}
-        <div role="progressbar" aria-label="Run progress" aria-valuemin={0} aria-valuemax={100}
+        {!noRunOpen && <div role="progressbar" aria-label="Run progress" aria-valuemin={0} aria-valuemax={100}
           aria-valuenow={isComplete ? 100 : Math.round(Math.min(percent, 100))} className="h-2.5 bg-bg-subtle rounded-full overflow-hidden">
           <div
             className={`h-full rounded-full transition-[width] duration-700 ease-out ${
@@ -562,7 +562,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
               width: isComplete ? '100%' : isPending ? '3%' : isStaleSession ? '15%' : `${Math.max(Math.min(percent, 100), 1)}%`,
             }}
           />
-        </div>
+        </div>}
         {!showcase && actRunId && (runInfo || planRunId) && (isPending || isRunning) && (
           <StopRunControl runId={actRunId} business={session?.business_name} apiFetch={apiFetch} open={stopOpen} onClose={() => setStopOpen(false)} onVerdict={setStopAllowed} onStopped={() => setStopSent(true)} />
         )}
