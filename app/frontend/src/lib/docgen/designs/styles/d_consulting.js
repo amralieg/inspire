@@ -3,7 +3,7 @@
 import { t, T, rect, line, icon, svgDoc, money, DISCLAIMER, bestInk, wrap, nLines, fitSummary, fitRows, has, iconName, VERB_ICON } from '../core.js';
 import { ucPage, factCols, NOT_YET } from '../ucPage.js';
 import { quadrant, waterfall, funnel, harvey, hbars } from '../charts.js';
-import { METRIC_HEX, SAVED_INK } from '../../../metricStyle.js';
+import { METRIC_HEX, metricInk } from '../../../metricStyle.js';
 
 const BODY = "Arial, 'Helvetica Neue', Helvetica, sans-serif";
 const light = { mode: 'light', page: '#FFFFFF', panel: '#F1F3F5', ink: '#14212E', navy: '#0A2F5C', blue: '#2E6BD9', blueText: '#1F56B8', slate: '#5B6B7B', rule: '#C9D1DA',
@@ -34,7 +34,7 @@ function infographic(m, th, { W, H }) {
   k.forEach(([v, l, tone], i) => {
     const x = P + i * (kw + 10);
     s += rect(x, y, kw, 60, th.panel) + rect(x, y, 4, 60, tone ? METRIC_HEX.saved : i === 3 ? th.green : th.blue);
-    s += t(x + 16, y + 32, v, { size: 24, weight: 700, fill: tone ? SAVED_INK : th.ink, bg: th.panel, font: BODY, ctx: 'kpi' });
+    s += t(x + 16, y + 32, v, { size: 24, weight: 700, fill: tone ? metricInk('saved', th.panel) : th.ink, bg: th.panel, font: BODY, ctx: 'kpi' });
     s += t(x + 16, y + 50, l, { size: 12, fill: th.slate, bg: th.panel, font: BODY, ctx: 'kpi l' });
   });
   y += 82;
@@ -85,9 +85,9 @@ function infographic(m, th, { W, H }) {
     s += T(cols.name, cy, u.short, { size: 12, fill: th.ink, bg: th.page, font: BODY, maxW: 262, lh: 14, ctx: 'td' }).svg;
     if (u.statement) s += T(cols.name, cy + nameN(u) * 14, u.statement, { size: 12, fill: th.slate, bg: th.page, font: BODY, maxW: 262, lh: 14, ctx: 'td desc' }).svg;
     s += icon(dname, cols.dom, cy - 10, 13, th.slate, 1.8) + t(cols.dom + 18, cy, u.domain, { size: 12, fill: th.ink, bg: th.page, font: BODY, maxW: 92, lines: 1, ctx: 'td' });
-    s += t(cols.val + 48, cy, u.value.text, { size: 12, weight: 700, fill: METRIC_HEX.value, bg: th.page, anchor: 'end', font: BODY, ctx: 'td' });
+    s += t(cols.val + 48, cy, u.value.text, { size: 12, weight: 700, fill: metricInk('value', th.page), bg: th.page, anchor: 'end', font: BODY, ctx: 'td' });
     s += rect(cols.bar, cy - 8, 96, 8, th.panel) + rect(cols.bar, cy - 8, (u.value.amount / vmax) * 96, 8, isDf(u) ? th.blue : th.barAlt);
-    if (has(m, 'inspire_score')) s += harvey(cols.score + 6, cy - 4, 6, u.score, th.navy, th.page) + t(cols.score + 18, cy, u.score.toFixed(1), { size: 12, fill: METRIC_HEX.score, bg: th.page, font: BODY, ctx: 'td' });
+    if (has(m, 'inspire_score')) s += harvey(cols.score + 6, cy - 4, 6, u.score, th.navy, th.page) + t(cols.score + 18, cy, u.score.toFixed(1), { size: 12, fill: metricInk('score', th.page), bg: th.page, font: BODY, ctx: 'td' });
     if (m.verbs.length) s += t(cols.verb, cy, cap(u.verb), { size: 12, fill: th.slate, bg: th.page, anchor: 'end', font: BODY, ctx: 'td' });
     s += line(P, yy + rowH, W - P, yy + rowH, th.rule, 0.6);
   });
@@ -144,8 +144,8 @@ function deckDomain(m, th, d, idx) {
     const cy = y + 30; const ex = (nLines(u.short, 360, 16) - 1) * 19;
     s += T(SP + 12, cy - 6, u.short, { size: 16, fill: th.ink, bg: th.page, font: BODY, maxW: 360, lh: 19, ctx: 'td' }).svg;
     s += rect(SP + 12, cy + 4 + ex, (u.value.amount / max) * 330, 6, isDf(u) ? th.blue : th.barAlt);
-    s += t(SP + 520, cy, u.value.text, { size: 16, weight: 700, fill: METRIC_HEX.value, bg: th.page, anchor: 'end', font: BODY, ctx: 'td' });
-    s += harvey(SP + 586, cy - 5, 9, u.score, th.navy, th.page) + t(SP + 602, cy, u.score.toFixed(1), { size: 16, fill: METRIC_HEX.score, bg: th.page, font: BODY, ctx: 'td' });
+    s += t(SP + 520, cy, u.value.text, { size: 16, weight: 700, fill: metricInk('value', th.page), bg: th.page, anchor: 'end', font: BODY, ctx: 'td' });
+    s += harvey(SP + 586, cy - 5, 9, u.score, th.navy, th.page) + t(SP + 602, cy, u.score.toFixed(1), { size: 16, fill: metricInk('score', th.page), bg: th.page, font: BODY, ctx: 'td' });
     s += t(SP + 700, cy, isDf(u) ? 'Yes' : 'No', { size: 16, weight: isDf(u) ? 700 : 400, fill: isDf(u) ? th.blueText : th.slate, bg: th.page, anchor: 'middle', font: BODY, ctx: 'td' });
     s += line(SP, y + 48 + ex, SP + 760, y + 48 + ex, th.rule, 1);
     y += 48 + ex;
@@ -171,7 +171,7 @@ function deckUseCase(m, th, u, idx) {
   s += rect(rx, f.top - 10, rw, 120, th.navy === '#6FA3FF' ? th.panel : th.navy);
   const vb = th.navy === '#6FA3FF' ? th.panel : th.navy; const vInk = bestInk(vb, '#14212E', '#FFFFFF');
   s += t(rx + 20, f.top + 22, 'ESTIMATED VALUE', { size: 16, weight: 700, fill: vInk, bg: vb, font: BODY, ctx: 'vb' });
-  s += t(rx + 20, f.top + 80, u.value.yearText, { size: 40, weight: 700, fill: METRIC_HEX.value, bg: vb, font: BODY, ctx: 'vb v' });
+  s += t(rx + 20, f.top + 80, u.value.yearText, { size: 40, weight: 700, fill: metricInk('value', vb), bg: vb, font: BODY, ctx: 'vb v' });
   let sy = f.top + 150;
   s += t(rx, sy, 'Scorecard', { size: 18, weight: 700, fill: th.ink, bg: th.page, font: BODY, ctx: 'sc' }); sy += 14;
   [['Inspire score', u.score, 10], ['Priority', u.priorityScore, 10], ['Feasibility', u.feasibility, 5], ['Value', u.valueScore, 5]].forEach(([l, v, max]) => {
@@ -210,8 +210,8 @@ function briefPage1(m, th) {
     const cy = y + 22; const ex = (nLines(u.name, 400, 13) - 1) * 16;
     s += T(P + 10, cy, u.name, { size: 13, fill: th.ink, bg: th.page, font: BODY, maxW: 400, lh: 16, ctx: 'td' }).svg;
     s += t(P + 420, cy, u.domain, { size: 13, fill: th.ink, bg: th.page, font: BODY, ctx: 'td' });
-    s += t(P + 600, cy, u.value.text, { size: 13, weight: 700, fill: METRIC_HEX.value, bg: th.page, anchor: 'end', font: BODY, ctx: 'td' });
-    if (has(m, 'inspire_score')) s += harvey(W - P - 50, cy - 4, 7, u.score, th.navy, th.page) + t(W - P - 10, cy, u.score.toFixed(1), { size: 13, fill: METRIC_HEX.score, bg: th.page, anchor: 'end', font: BODY, ctx: 'td' });
+    s += t(P + 600, cy, u.value.text, { size: 13, weight: 700, fill: metricInk('value', th.page), bg: th.page, anchor: 'end', font: BODY, ctx: 'td' });
+    if (has(m, 'inspire_score')) s += harvey(W - P - 50, cy - 4, 7, u.score, th.navy, th.page) + t(W - P - 10, cy, u.score.toFixed(1), { size: 13, fill: metricInk('score', th.page), bg: th.page, anchor: 'end', font: BODY, ctx: 'td' });
     s += line(P, y + 34 + ex, W - P, y + 34 + ex, th.rule, 0.6); y += 34 + ex;
   });
   s += T(P, 1010, `Source: go/inspire analysis of the ${m.businessName} catalog.${has(m, 'disclaimer') ? ` ${DISCLAIMER}` : ''}`, { size: 12, fill: th.slate, bg: th.page, font: BODY, maxW: CW, lines: 4, lh: 15, ctx: 'source' }).svg;
@@ -236,9 +236,9 @@ function ucSkin(m, th, u, showScore) {
     },
     tile: (y) => {
       let s = rect(P, y, CW, 84, th.panel);
-      if (u.value) s += t(P + 18, y + 42, u.value.text, { size: 28, weight: 700, fill: METRIC_HEX.value, bg: th.panel, font: BODY, ctx: 'uc value' }) + t(P + 18, y + 64, `${u.value.status || 'estimated'} a year`, { size: 12, fill: th.slate, bg: th.panel, font: BODY, ctx: 'uc value l' });
+      if (u.value) s += t(P + 18, y + 42, u.value.text, { size: 28, weight: 700, fill: metricInk('value', th.panel), bg: th.panel, font: BODY, ctx: 'uc value' }) + t(P + 18, y + 64, `${u.value.status || 'estimated'} a year`, { size: 12, fill: th.slate, bg: th.panel, font: BODY, ctx: 'uc value l' });
       else s += t(P + 18, y + 48, NOT_YET, { size: 16, weight: 700, fill: th.slate, bg: th.panel, font: BODY, ctx: 'uc nv' });
-      if (showScore && u.score != null) s += line(P + 236, y + 14, P + 236, y + 70, th.rule, 1) + harvey(P + 272, y + 42, 16, u.score, th.navy, th.page) + t(P + 302, y + 40, u.score.toFixed(1), { size: 20, weight: 700, fill: METRIC_HEX.score, bg: th.panel, font: BODY, ctx: 'uc score' }) + t(P + 302, y + 62, 'Inspire score of 10', { size: 12, fill: th.slate, bg: th.panel, font: BODY, ctx: 'uc score l' });
+      if (showScore && u.score != null) s += line(P + 236, y + 14, P + 236, y + 70, th.rule, 1) + harvey(P + 272, y + 42, 16, u.score, th.navy, th.page) + t(P + 302, y + 40, u.score.toFixed(1), { size: 20, weight: 700, fill: metricInk('score', th.panel), bg: th.panel, font: BODY, ctx: 'uc score' }) + t(P + 302, y + 62, 'Inspire score of 10', { size: 12, fill: th.slate, bg: th.panel, font: BODY, ctx: 'uc score l' });
       if (u.verb) s += line(P + 490, y + 14, P + 490, y + 70, th.rule, 1) + icon(VERB_ICON[u.verb] || 'target', P + 508, y + 30, 24, th.blueText, 1.8) + T(P + 542, y + 38, u.verb, { size: 13, weight: 700, fill: th.ink, bg: th.panel, font: BODY, maxW: 150, lines: 2, lh: 16, ctx: 'uc verb' }).svg;
       return { h: 84, svg: s };
     },

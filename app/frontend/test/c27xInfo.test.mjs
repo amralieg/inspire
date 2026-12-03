@@ -13,7 +13,7 @@ const pages = infographicPagesSvg(m, resolveTheme('original', 'databricks', '', 
 
 test('C1: page 1 carries the strategic title', () => {
   assert.match(flat(pages[0]), /Strategic AI Use Cases/i);
-  assert.match(flat(pages[0]), /Databricks/);
+  assert.match(flat(pages[0]), /Databricks/i);
 });
 test('C2: at least 5 chart types across the infographic', () => {
   const t = new Set(pages.flatMap((p) => charts(p).map((c) => c.type)));

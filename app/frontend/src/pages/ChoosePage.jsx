@@ -574,7 +574,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                           </span>
                         )}
                         <span data-run-status={status} title={isCompleted && session.completed_on ? `Completed ${formatCompletedDate(session.completed_on)}` : undefined} className={`inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded font-medium ${cfg.bg} ${cfg.text}`}>
-                          {status === 'running' ? <Loader2 size={12} className="animate-spin" aria-hidden="true" /> : <span className={`h-1.5 w-1.5 rounded-full ${cfg.dot}`} aria-hidden="true" />}
+                          {status === 'running' ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <span className={`h-1.5 w-1.5 rounded-full ${cfg.dot}`} aria-hidden="true" />}
                           {cfg.label}
                         </span>
                         {session.profile_id && (
@@ -586,7 +586,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                       <p data-run-stats="" className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-text-tertiary">
                         {[[Layers, listOverview?.total, 'use case', 'use cases'], [Boxes, Number(portfolio?.sessions?.[sidStr]?.mvps_live) || 0, 'MVP built', 'MVPs built'], [Folders, listOverview?.domains, 'domain', 'domains']]
                           .filter(([, n]) => n != null).map(([Icon, n, one, many], i) => (
-                            <span key={one} className="inline-flex items-center gap-1">{i > 0 && <span aria-hidden="true">·</span>}<Icon size={12} aria-hidden="true" />{`${n} ${Number(n) === 1 ? one : many}`}</span>
+                            <span key={one} className="inline-flex items-center gap-1">{i > 0 && <span aria-hidden="true">·</span>}<Icon size={14} aria-hidden="true" />{`${n} ${Number(n) === 1 ? one : many}`}</span>
                           ))}
                       </p>
                       {profileError?.sessionId === sidStr && (
