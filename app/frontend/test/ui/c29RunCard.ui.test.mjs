@@ -191,7 +191,7 @@ const gr = (id, name, scores, { status = 'done', pct = 100, ageMin = 10 } = {}) 
   return { id, list, session: {
     session_id: id, business_name: name, completed_percent: pct, processing_status: status, create_at: ago(60000 * ageMin), last_updated: ago(60000 * ageMin), completed_on: fin ? ago(60000 * ageMin) : null,
     business_runs: 1, business_rank: 1,
-    usecase_overview: { total: list.length, high: 1, meets: 2, below: 0, domains: 2, unread: {}, avg_inspire_score: mean(list), preview_use_cases: [], use_case_titles: list.map((u) => u.Name) } } };
+    usecase_overview: { total: list.length, high: 1, meets: 2, below: 0, domains: 2, docs: list.length - 1, unread: {}, avg_inspire_score: mean(list), preview_use_cases: [], use_case_titles: list.map((u) => u.Name) } } };
 };
 const grState = (runs, amounts) => ({
   sessions: runs.map((r) => r.session), portfolioRuns: [{ runs: String(runs.length), businesses: String(runs.length) }],
@@ -282,12 +282,13 @@ test('GR-5 1: running, deferred, cancelled and done rows each carry a status chi
   } finally { await ui.close(); }
 });
 
-test('GR-5 2: each row has a stats line with its use cases and MVPs counts', async () => {
+test('GR-5 2: each row has a stats line with its use cases, MVPs and documents counts', async () => {
   const ui = await grOpen(MIX, MIX_AMOUNTS);
   try {
     const text = await ui.page.locator('[data-run="91"] [data-run-stats]').innerText();
     assert.match(text, /4 use cases/);
     assert.match(text, /2 MVPs built/);
+    assert.match(text, /3 documents/, 'REQ-633: the documents count of the run sits beside use cases and MVPs');
   } finally { await ui.close(); }
 });
 

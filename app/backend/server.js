@@ -4153,11 +4153,9 @@ app.get('/api/inspire/sessions', requireToken, async (req, res) => {
     const figures = attachSessionUsecaseOverviews(req.dbHost, req.dbToken, warehouse_id, catalog, schema, sessions.slice());
     // The business profiles of the listed runs are read in parallel with the starting runs and the visibility checks.
     const profiles = attachSessionProfiles(req, inspire_database, sessions.slice());
-    const starting = await startingSessions(req, inspire_database, warehouse_id, sessions);
-    sessions.unshift(...starting);
-    // SEC-01 (W7): sessions the person did not launch and cannot read the scope of are not listed.
-    const shown = await visibleSessions(req, warehouse_id, parsed, sessions);
-    sessions.splice(0, sessions.length, ...shown);
+    // SEC-01 (W7): sessions the person did not launch and cannot read the scope of are not listed. RC11K-K16-02: the listed runs are checked while the starting runs are read.
+    const [starting, listedShown] = await Promise.all([startingSessions(req, inspire_database, warehouse_id, sessions), visibleSessions(req, warehouse_id, parsed, sessions.slice())]);
+    sessions.splice(0, sessions.length, ...await visibleSessions(req, warehouse_id, parsed, starting), ...listedShown);
 
     for (const s of sessions) {
       // Reconstruct widget_values from individual columns

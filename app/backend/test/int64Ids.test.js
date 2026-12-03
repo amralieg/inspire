@@ -50,7 +50,7 @@ test('the Choose page overview names each 19-digit session exactly, so its count
       { session_id: '17', business_name: 'Beta', completed_percent: 100, create_at: '2026-10-01T10:00:00Z', business_runs: 1, business_rank: 1 },
     ],
     usecases: [
-      { session_id: MAX, use_case: 'Forecast demand by zone', inspire_score: 8.4, business_domain: 'Operations' },
+      { session_id: MAX, use_case: 'Forecast demand by zone', inspire_score: 8.4, business_domain: 'Operations', docs_generated_at: '2026-11-03T10:00:00Z' },
       { session_id: MAX, use_case: 'Reduce churn', inspire_score: 2, business_domain: 'Customer' },
       { session_id: HALF, use_case: 'Price basket mix', inspire_score: 9, business_domain: 'Sales' },
       { session_id: NEIGHBOUR, use_case: 'A neighbouring run that must not leak in', priority_score: 5, business_domain: 'Other' },
@@ -61,10 +61,10 @@ test('the Choose page overview names each 19-digit session exactly, so its count
   const bySid = Object.fromEntries(got.data.sessions.map((s) => [s.session_id, s.usecase_overview]));
   assert.deepEqual(got.data.sessions.map((s) => s.session_id), [MAX, HALF, '17']);
   const preview = (...names) => names.map((Name) => ({ Name, name_with_technique: null }));
-  assert.deepEqual(bySid[MAX], { total: 2, high: 1, meets: 2, below: 0, domains: 2, unread: {}, avg_inspire_score: null, preview_use_cases: preview('Forecast demand by zone', 'Reduce churn'),
+  assert.deepEqual(bySid[MAX], { total: 2, high: 1, meets: 2, below: 0, domains: 2, docs: 1, unread: {}, avg_inspire_score: null, preview_use_cases: preview('Forecast demand by zone', 'Reduce churn'),
     use_case_titles: ['Forecast demand by zone', 'Reduce churn'] });
-  assert.deepEqual(bySid[HALF], { total: 1, high: 1, meets: 1, below: 0, domains: 1, unread: {}, avg_inspire_score: null, preview_use_cases: preview('Price basket mix'), use_case_titles: ['Price basket mix'] });
-  assert.deepEqual(bySid['17'], { total: 0, high: 0, meets: 0, below: 0, domains: 0, unread: {}, preview_use_cases: [], use_case_titles: [] }, 'a run with no use cases stays at zero');
+  assert.deepEqual(bySid[HALF], { total: 1, high: 1, meets: 1, below: 0, domains: 1, docs: 0, unread: {}, avg_inspire_score: null, preview_use_cases: preview('Price basket mix'), use_case_titles: ['Price basket mix'] });
+  assert.deepEqual(bySid['17'], { total: 0, high: 0, meets: 0, below: 0, domains: 0, docs: 0, unread: {}, preview_use_cases: [], use_case_titles: [] }, 'a run with no use cases stays at zero');
   const asked = S.state.calls.filter((c) => c.statement.includes('__inspire_usecases'));
   assert.equal(asked.length, 2);
   for (const c of asked) assert.ok(c.statement.includes(`IN (${MAX},${HALF},17)`), c.statement);
@@ -158,7 +158,7 @@ test('a use case table that cannot be read gives every run the reason, and a tab
   S.reset({ sessionList: ONE_RUN, usecases: [] });
   S.state.conflictOn = (sql) => (sql.includes('__inspire_usecases') ? '[TABLE_OR_VIEW_NOT_FOUND] The table or view `__inspire_usecases` cannot be found.' : '');
   const fresh = (await S.request('GET', LIST, { person: 'reader@example.com' })).data.sessions[0].usecase_overview;
-  assert.deepEqual(fresh, { total: 0, high: 0, meets: 0, below: 0, domains: 0, unread: {}, preview_use_cases: [], use_case_titles: [] });
+  assert.deepEqual(fresh, { total: 0, high: 0, meets: 0, below: 0, domains: 0, docs: 0, unread: {}, preview_use_cases: [], use_case_titles: [] });
 });
 
 test('cancelling a run with a 19-digit run id sends the exact id to the Jobs API', async () => {
