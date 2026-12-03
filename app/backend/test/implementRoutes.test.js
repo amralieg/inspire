@@ -1447,7 +1447,7 @@ test('the Implement page status returns the re-run widgets, the App\'s live stat
     assert.equal(got.status, 200, JSON.stringify(got.data));
     assert.deepEqual(got.data.rerun_widgets.map((w) => w.name), ['top_k', 'as_of_date']);
     assert.deepEqual(got.data.app_status, { ok: true, name: 'n01-u01-churn', url: app.url, app_state: 'RUNNING', app_message: 'App is running',
-      compute_state: 'ACTIVE', deployment_state: 'SUCCEEDED', deployment_message: 'App started successfully', deployed_at: '2026-10-25T03:00:00Z' });
+      compute_state: 'ACTIVE', deployment_state: 'SUCCEEDED', deployment_message: 'App started successfully', deployed_at: '2026-10-25T03:00:00Z', spec_version: 3 });
     assert.deepEqual(got.data.runs, { ok: true, runs: [
       { run_id: 9, started: '2025-10-25T03:00:00.000Z', duration_s: 125, state: 'SUCCESS', message: '', trigger: 'ONE_TIME', profile: 'preview', url: 'https://x/run/9' },
       { run_id: 8, started: '2025-10-25T02:00:00.000Z', duration_s: 3, state: 'RUNNING', message: '', trigger: 'PERIODIC', profile: '', url: '' }] });

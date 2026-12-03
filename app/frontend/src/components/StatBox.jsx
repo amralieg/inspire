@@ -6,7 +6,7 @@ import { metricStyle } from '../lib/metricStyle';
 export default function StatBox({ label, value, icon, context, metric, size, renderValue, hooks, figureHooks }) {
   const s = metricStyle(metric);
   const Icon = s.icon || icon;
-  const shown = renderValue != null ? renderValue : value === null || value === undefined ? '—' : value;
+  const shown = renderValue != null ? renderValue : value === null || value === undefined ? '-' : value;
   return (
     <GlassCard tilt className={`p-4 ${s.box}`} data-stat={label} {...hooks} {...(metric ? { 'data-metric': metric } : {})}>
       <div className="flex items-center gap-2 mb-1.5">

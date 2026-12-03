@@ -36,7 +36,7 @@ test('2: StatBox metric sets data-metric, the token class and the icon; no metri
   }
   const plain = html(b.StatBox, { label: 'X', value: '1' });
   assert.doesNotMatch(plain, /data-metric="(score|value|saved)"/);
-  assert.match(html(b.StatBox, { label: 'X', value: null, context: 'No score yet', metric: 'score' }), /—[\s\S]*No score yet/);
+  assert.match(html(b.StatBox, { label: 'X', value: null, context: 'No score yet', metric: 'score' }), /-[\s\S]*No score yet/);
 });
 
 test('3: RunHeader value card is metric value, consultant card is metric saved', () => {

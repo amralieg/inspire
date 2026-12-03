@@ -53,7 +53,7 @@ def test_an_action_version_is_replaceable_unless_a_person_edited_the_record_and_
     _tables, sql, _printed = _merge(agent_ns)
     assert f"COALESCE(p.is_current AND p.{REPLACEABLE}{UNEDITED.format(a='p')}, FALSE) AS _inspire_was_open" in sql
     assert f"WHEN MATCHED AND t.{REPLACEABLE}{UNEDITED.format(a='t')} THEN UPDATE SET valid_to = {NOW}, is_current = FALSE" in sql
-    assert f"t.use_case_id = 'N01-U01' AND t.is_current AND t.{REPLACEABLE}{UNEDITED.format(a='t')} THEN UPDATE" in sql
+    assert f"t.use_case_id = 'N01-U01' AND NOT (t.run_id <=> 'r-2') AND t.is_current AND t.{REPLACEABLE}{UNEDITED.format(a='t')} THEN UPDATE" in sql
     assert "change_source = 'run'" not in sql and sql.count("q._inspire_was_source = 'run'") == 1, \
         "an unedited action version is replaced by the run, never kept like an edit; only a run version is kept as it was"
     assert agent_ns["inspire_replaceable_sql"]("c", False) == f"c.{REPLACEABLE}{UNEDITED.format(a='c')}"
