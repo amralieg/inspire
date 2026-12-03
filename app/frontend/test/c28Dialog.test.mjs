@@ -29,6 +29,13 @@ test('(a) overall documents are exactly Excel, PDF and PowerPoint; the infograph
   assert.equal(new Set(each.map((f) => f.name)).size, 2);
 });
 
+test('(a2) switching to each use case ticks the infographic, and back to overall drops it (REQ-570)', () => {
+  const d = O.defaultDocOptions('English');
+  assert.ok(O.kindsOnLayout(d.kinds, 'each').includes('infographic'), 'the copy says each use case also makes an infographic');
+  assert.equal(O.kindsOnLayout(O.kindsOnLayout(d.kinds, 'each'), 'one').includes('infographic'), false);
+  assert.equal(O.kindsOnLayout(['infographic', 'pdf'], 'each').filter((k) => k === 'infographic').length, 1);
+});
+
 test('(b) orientation, style and vibe options have defaults that persist through the options object', () => {
   const d = O.defaultDocOptions('English');
   assert.equal(d.orientation, 'landscape');

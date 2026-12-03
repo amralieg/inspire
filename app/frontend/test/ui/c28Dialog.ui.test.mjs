@@ -37,7 +37,7 @@ test('D1: overall offers Excel, PDF, PowerPoint; Each use case adds infographic 
     await shot('1_documents_overall');
     await dialog.locator('[data-doc-scope="each"]').click();
     assert.ok((await kinds()).includes('infographic'));
-    await dialog.locator('[data-doc-kind="infographic"]').click();
+    // C29: "each use case" ticks the infographic by default (REQ-570), so the test no longer clicks it
     await shot('2_documents_each');
     const next = () => dialog.getByRole('button', { name: /^Next/ }).click();
     while ((await page_(dialog)) !== 'style') await next();

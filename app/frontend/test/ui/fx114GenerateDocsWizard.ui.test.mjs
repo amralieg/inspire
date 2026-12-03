@@ -249,7 +249,7 @@ test('W6: Infographic chosen: the infographic picker shows on exactly one page a
   try {
     const dialog = await openWizard(page);
     await dialog.locator('[data-doc-scope="each"]').click();
-    await dialog.locator('[data-doc-kind="infographic"]').click();
+    // C29: "each use case" ticks the infographic by default (REQ-570), so the test no longer clicks it
     assert.ok(await on(dialog.locator('[data-doc-kind="infographic"]')));
     const withPicker = [];
     const seen = [await currentPage(dialog)];

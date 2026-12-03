@@ -38,11 +38,12 @@ export function yearlyHeadline(yearly) {
   return shown.length ? { text: `${shown[0].text} (${statusLabel(yearly?.calculated)})`, more } : null;
 }
 
+// "3 months" or "12 days": the span of data a yearly count was scaled from.
+export const spanText = (d) => (Number(d) >= 45 ? `${Math.round(Number(d) / 30)} months` : plural(Number(d), 'day'));
+
 // One plain sentence that says what the number rests on.
 export function yearlyBasis(yearly) {
   const b = yearly?.basis;
   if (!b) return '';
-  const days = Number(b.days);
-  const span = days >= 45 ? `${Math.round(days / 30)} months` : plural(days, 'day');
-  return `Measured on ${count(b.sampled_records)} of ${count(b.eligible_records)} records, scaled to all of them, and to a year from ${span} of data.`;
+  return `Measured on ${count(b.sampled_records)} of ${count(b.eligible_records)} records, scaled to all of them, and to a year from ${spanText(b.days)} of data.`;
 }

@@ -44,6 +44,12 @@ test('T-594-b-01: the volume a year is a term read from the data (the COUNT over
   assert.equal(none?.source, 'assumption', 'no table rows: the volume is a default assumption and says so');
 });
 
+test('RC11K3-K04-01: the yearly volume says it is scaled up and from how much data, so it is not mistaken for the rows read', () => {
+  const { terms } = model().totalFormulaOf({ plan: { ...PLAN, days: 90 }, answers: ANSWERS, yearly: YEARLY });
+  assert.equal(terms.find((t) => t.id === 'volume').label, '12,000 records a year (scaled from 3 months of data)');
+  assert.equal(model().totalFormulaOf({ plan: PLAN, answers: ANSWERS, yearly: YEARLY }).terms[0].label, '12,000 records a year');
+});
+
 test('T-594-c-01: economy, brand and external factor pages are added only when they apply', () => {
   const { extraStepsOf } = model();
   assert.deepEqual(extraStepsOf(PLAN, ANSWERS), []);

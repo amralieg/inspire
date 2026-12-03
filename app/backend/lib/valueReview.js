@@ -103,9 +103,11 @@ function anchorFrom(data, range) {
   const revenueKnown = Number.isFinite(revenue) && revenue > 0 ? revenue : 0;
   const cap = capOf(revenueKnown, range);
   const effectiveHigh = Math.min(high, cap);
-  const effectiveLow = Math.min(Math.max(1, low), effectiveHigh);
+  // RC11K-K03-03: a range the business cap cuts is scaled down whole, so use cases that all aim above the cap do not all read the cap.
+  const scale = effectiveHigh / high;
+  const effectiveLow = Math.min(Math.max(1, low * scale), effectiveHigh);
   return {
-    low: effectiveLow, high: effectiveHigh, typical: Math.min(effectiveHigh, Math.max(effectiveLow, typical)),
+    low: effectiveLow, high: effectiveHigh, typical: Math.min(effectiveHigh, Math.max(effectiveLow, typical * scale)),
     business_revenue_estimate: revenueKnown, reason: text(got.reason, 300), economic_trend: trendFrom(got.economic_trend), economic_factors: factorsFrom(got.economic_factors),
   };
 }

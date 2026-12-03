@@ -1,6 +1,7 @@
 import { amountText, countText, moneyText } from './valueWizard.js';
 import { DEFAULT_RAMP } from './valueStory.js';
 import { meetsBar } from './docgen/agentModel.js';
+import { spanText } from './valueLabels.js';
 
 // REQ-594: the pure model the value dialog draws from (plan, answers, yearly). It names terms, picks charts and grades RAG;
 // every amount is the server's (valueCasePlan yearlyOf, valueProjection projectionOf), never computed twice.
@@ -11,7 +12,7 @@ export function totalFormulaOf({ plan, answers, yearly }) {
   const currency = yearly?.currency || answers?.currency;
   const groups = plan?.groups || [];
   const volume = groups.reduce((s, g) => s + (num(g.records_per_year) || 0), 0);
-  const terms = [{ id: 'volume', label: `${countText(volume)} ${plan?.case_noun || 'record'}s a year`, value: volume, source: groups.length ? 'data' : 'assumption' }];
+  const terms = [{ id: 'volume', label: `${countText(volume)} ${plan?.case_noun || 'record'}s a year${Number(plan?.days) > 0 ? ` (scaled from ${spanText(plan.days)} of data)` : ''}`, value: volume, source: groups.length ? 'data' : 'assumption' }];
   for (const d of (plan?.drivers || []).filter((x) => answers?.drivers?.[x.id]?.on)) {
     const amount = num((yearly?.parts || []).find((p) => p.id === d.id)?.amount);
     terms.push({ id: d.id, label: d.label, value: amount, source: answers.drivers[d.id].source || 'input', text: amount === null ? d.label : `${d.label} ${moneyText(currency, amount)}` });
