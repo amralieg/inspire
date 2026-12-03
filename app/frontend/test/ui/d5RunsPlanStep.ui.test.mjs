@@ -10,7 +10,7 @@ test.after(closeBrowser);
 const errors = (ui) => ui.pageErrors.filter((line) => !/status of (40[13]|500)/.test(line));
 const open = (draft) => openUi('wizStep', {}, '&step=runsPlan', { init: (page) => page.addInitScript((d) => { window.__WIZ_DRAFT__ = d; }, draft) });
 const out = (page, name) => page.locator(`output[aria-label="${name}"]`).innerText();
-const counts = async (step) => { const modes = await step.locator('[data-run-mode]').allInnerTexts(); const now = modes.filter((m) => m.trim() === 'Run Now').length; return `${now} Run Now, ${modes.length - now} Deferred`; }; // the footer text is drawn by the wizard shell (REQ-606 I6)
+const counts = async (step) => { const modes = await step.locator('[data-run-mode]').allInnerTexts(); const now = modes.filter((m) => m.trim() === 'Runs now').length; return `${now} Runs now, ${modes.length - now} Waits`; }; // the footer text is drawn by the wizard shell (REQ-606 I6)
 const DISCOVER = { path: 'discover', domains: DOMAINS, hubs: HUBS };
 
 // REQ-648 supersedes the REQ-606 finding 12 order and the top-2 preselect: runs rank by business fit (signal), best first, and all are ticked.
@@ -32,7 +32,7 @@ test('T-587-UI-07: runs rank by business fit (REQ-648), all ticked, hubs as "+ N
     assert.match(await rows.nth(5).innerText(), /6\.\s*Facilities/, 'the weakest fit is last');
     const ticks = () => rows.evaluateAll((els) => els.map((el) => el.querySelector('input[type="checkbox"]').checked));
     assert.deepEqual(await ticks(), [true, true, true, true, true, true], 'REQ-648: all runs are selected by default');
-    assert.equal(await counts(step), '6 Run Now, 0 Deferred');
+    assert.equal(await counts(step), '6 Runs now, 0 Waits');
     await until(async () => (await out(page, 'Step ready')) === 'yes', 'ready with a selection');
 
     // drag run 3 (Finance) above run 1
@@ -41,7 +41,7 @@ test('T-587-UI-07: runs rank by business fit (REQ-648), all ticked, hubs as "+ N
     assert.match(await rows.nth(1).innerText(), /2\.\s*Orders/);
     await rows.nth(0).locator('input[type="checkbox"]').uncheck();
     assert.deepEqual(await ticks(), [false, true, true, true, true, true], 'a run keeps its own tick');
-    assert.ok((await counts(step)) === '5 Run Now, 1 Deferred');
+    assert.ok((await counts(step)) === '5 Runs now, 1 Waits');
 
     const draft = JSON.parse(await out(page, 'Wizard draft'));
     assert.equal(draft.runPlan.runs.length, 6);
@@ -65,7 +65,7 @@ test('T-648-01: Select all and Deselect all switch every run; at least one run i
     const ticks = () => rows.evaluateAll((els) => els.map((el) => el.querySelector('input[type="checkbox"]').checked));
     await step.getByRole('button', { name: 'Deselect all', exact: true }).click();
     await until(async () => (await ticks()).every((t) => !t), 'every run unticked');
-    assert.equal(await counts(step), '0 Run Now, 6 Deferred');
+    assert.equal(await counts(step), '0 Runs now, 6 Waits');
     await until(async () => (await out(page, 'Step ready')) === 'no', 'not ready with no run selected');
     assert.match(await step.locator('[data-runs-blocked]').innerText(), /at least one run/i);
     await step.getByRole('button', { name: 'Select all', exact: true }).click();
@@ -118,10 +118,10 @@ test('T-587-UI-11: Match lists each run with its use cases, "No supporting data"
   } finally { await ui.close(); }
 });
 
-// T-593-P4-01, superseded by REQ-648: for any plan size the runs are listed best business fit first and every run is ticked Run Now.
+// T-593-P4-01, superseded by REQ-648: for any plan size the runs are listed best business fit first and every run is ticked Runs now.
 const many = (n) => Array.from({ length: n }, (_, i) => ({ name: `Area ${String(i + 1).padStart(2, '0')}`, tables: [`main.a${i}.t01`, `main.a${i}.t02`, `main.a${i}.t03`, `main.a${i}.t04`, `main.a${i}.t05`, `main.a${i}.t06`, `main.a${i}.t07`, `main.a${i}.t08`, `main.a${i}.t09`], signal: ((i * 7) % 29) + 1, signalText: '' })); // distinct signals
 for (const n of [4, 11, 28]) {
-  test(`T-593-P4-01: a ${n}-run plan lists runs by business fit, best first, all Run Now (REQ-648)`, async () => {
+  test(`T-593-P4-01: a ${n}-run plan lists runs by business fit, best first, all Runs now (REQ-648)`, async () => {
     const domains = many(n);
     const ranked = [...domains].sort((a, b) => b.signal - a.signal).map((d) => d.name);
     const ui = await open({ path: 'discover', domains, hubs: [] });
@@ -132,8 +132,8 @@ for (const n of [4, 11, 28]) {
       assert.equal(await rows.count(), n);
       const got = await rows.evaluateAll((els) => els.map((el) => ({ name: el.querySelector('b').textContent.replace(/^\d+\.\s*/, ''), mode: el.querySelector('[data-run-mode]').textContent.trim(), ticked: el.querySelector('input[type="checkbox"]').checked })));
       assert.deepEqual(got.map((r) => r.name), ranked, 'the list is ranked by business fit');
-      assert.ok(got.every((r) => r.mode === 'Run Now' && r.ticked), 'all ticked by default');
-      assert.equal(await counts(step), `${n} Run Now, 0 Deferred`);
+      assert.ok(got.every((r) => r.mode === 'Runs now' && r.ticked), 'all ticked by default');
+      assert.equal(await counts(step), `${n} Runs now, 0 Waits`);
     } finally { await ui.close(); }
   });
 }

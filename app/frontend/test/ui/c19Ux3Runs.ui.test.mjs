@@ -26,13 +26,15 @@ test('T-606-14: each run row has one control for run now (its checkbox); the mod
     const { rows } = await rowsOf(ui.page);
     const row = rows.nth(0);
     assert.equal(await row.locator('input[type="checkbox"]').count(), 1);
+    const bb = await row.locator('input[type="checkbox"]').boundingBox();
+    assert.ok(bb.width >= 24 && bb.height >= 24, `RC11K3-K02-02: run checkbox ${bb.width}x${bb.height} is under 24x24`);
     assert.equal(await row.locator('[data-run-mode]').evaluate((el) => el.tagName === 'BUTTON' || el.closest('button') !== null), false, 'the mode is not a button');
     const modes = () => rows.evaluateAll((els) => els.map((el) => el.querySelector('[data-run-mode]').textContent.trim()));
     const box = row.locator('input[type="checkbox"]');
-    const first = (await box.isChecked()) ? 'Run Now' : 'Deferred';
+    const first = (await box.isChecked()) ? 'Runs now' : 'Waits';
     assert.equal((await modes())[0], first);
     await box.click();
-    assert.equal((await modes())[0], first === 'Run Now' ? 'Deferred' : 'Run Now');
+    assert.equal((await modes())[0], first === 'Runs now' ? 'Waits' : 'Runs now');
   } finally { await ui.close(); }
 });
 
@@ -92,6 +94,6 @@ test('T-606-18: the step draws no [data-runs-footer]; footerText matches the row
     const { step } = await rowsOf(ui.page);
     assert.equal(await step.locator('[data-runs-footer]').count(), 0);
     const { planRuns, footerText } = await import('../../src/lib/runPlanner.js');
-    assert.equal(footerText(planRuns({ domains: DOMAINS, hubs: HUBS }), 'Discover'), '6 Run Now, 0 Deferred'); // REQ-648: all selected by default (was 2 Run Now, 4 Deferred)
+    assert.equal(footerText(planRuns({ domains: DOMAINS, hubs: HUBS }), 'Discover'), '6 Runs now, 0 Waits'); // REQ-648: all selected by default (was 2 Runs now, 4 Waits)
   } finally { await ui.close(); }
 });
