@@ -120,6 +120,11 @@ for (const [pickName, pick] of Object.entries(PICKS)) test(`REQ-584: ${pickName}
     assert.match(await joins.innerText(), /Removed \(1\)/);
 
     for (let i = 0; i < 3; i += 1) { await until(async () => !(await next(dialog).isDisabled()), 'Next on', 20000); await next(dialog).click(); } // Filters (REQ-642), Domains, Review & start
+    const card = await dialog.locator('[data-wiz-step="review"]').innerText(); // T-JOIN-03: Review names the kept joins and the removed count
+    assert.match(card, /3 links/, 'the count is the kept links');
+    assert.match(card, /orders\.customer_id → customers\.customer_id/, 'Review names a kept join');
+    assert.match(card, /refunds\.customer_id → orders\.customer_id/, 'Review names the added join');
+    assert.match(card, /\(1 removed\)/, 'Review says how many were removed');
     await dialog.locator('[data-wiz-start]').click();
     await until(async () => (await page.evaluate(() => window.__launchCalls.length)) === 1, 'one run was sent', 20000);
     const sent = (await page.evaluate(() => window.__launchCalls[0])).options.joins; // REQ-600: launchPlan carries the joins

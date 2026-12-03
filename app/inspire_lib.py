@@ -44346,7 +44346,7 @@ Start your response with the CSV header line: use_case_id,domain
                     f"Canonical-title dedup safety net: 0 duplicate decisions found across {inspire_plural(n_in, 'UC')} (clean)."
                 )
                 self._log_funnel_stage("canonical_title_dedup", n_in, n_in)
-                return use_cases
+                return self._distinct_names(use_cases)
             kept_ids = {id(uc) for uc in kept}
             _dedup_dropped = [uc for uc in use_cases if id(uc) not in kept_ids]
             kept_twin = {entry["dropped"]: entry["kept"] for entry in merge_log}
@@ -44369,13 +44369,28 @@ Start your response with the CSV header line: use_case_id,domain
                 f"removed from the catalog: {removed} (provisional ids, the final ranking numbers the catalog again)"
             )
             self._log_funnel_stage("canonical_title_dedup", n_in, len(kept), {"duplicate_decision": len(_dedup_dropped)})
-            return kept
+            return self._distinct_names(kept)
         except Exception as _ddp_err:
             self.logger.warning(
                 f"Canonical-title dedup safety net failed non-fatally: {redact_error(_ddp_err)}"
             )
             self._log_funnel_stage("canonical_title_dedup", n_in, n_in)
             return use_cases
+
+    def _distinct_names(self, use_cases: list) -> list:
+        """T-GEN-01: no two kept use cases share a name. A same-named twin on other tables is a different decision and stays;
+        it takes the leaf of a table the first one lacks (else a count), so the catalog and the UI list every row by a distinct name."""
+        first = {}
+        for uc in use_cases:
+            name = str(uc.get("Name") or "").strip()
+            tables = self._uc_table_refs(uc)
+            twin = first.setdefault(name.lower(), (uc, 0)) if name else None
+            if twin and twin[0] is not uc:
+                extra = [str(t).split(".")[-1] for t in tables if t not in self._uc_table_refs(twin[0])]
+                n = twin[1] + 1
+                first[name.lower()] = (twin[0], n)
+                uc["Name"] = f"{name} ({extra[0] if extra else n + 1})"
+        return use_cases
 
     @staticmethod
     def _finite_or(value, default):
