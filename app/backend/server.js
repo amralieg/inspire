@@ -926,6 +926,16 @@ async function isManager(req) {
   return Boolean((await routePolicy.managerOf(req).catch(() => ({ manager: false }))).manager);
 }
 
+const managerAnswers = new Map();
+function managerCached(req) {
+  const key = String(RP.forwardedPerson(req.headers) || '');
+  const hit = managerAnswers.get(key);
+  if (hit && Date.now() - hit.at < 60000) return hit.read;
+  const read = isManager(req).then((v) => v, (e) => { managerAnswers.delete(key); throw e; });
+  managerAnswers.set(key, { at: Date.now(), read });
+  return read;
+}
+
 async function launchChoiceOf(req, notebookPath, clusterId) {
   const asked = { notebookPath, clusterId };
   const own = { notebooks: [DEFAULT_NOTEBOOK_PATH, NOTEBOOK_DEST, cachedNotebookPath],
@@ -1621,7 +1631,9 @@ app.get('/api/connection-test', appRequiresToken, async (req, res) => {
 app.get('/api/defaults', appRequiresToken, async (req, res) => {
   const host = resolveHost(req);
   // SEC-14 (c23): the installer's data catalogs go to App managers only.
-  const manager = await isManager(req);
+  // The two permission reads are cached per person for 60 s and bounded to a quarter of the picker budget; past it the answer is pending.
+  const managerRead = await answeredWithin(managerCached(req), pickerBudgetMs() / 4, null);
+  const manager = managerRead === true;
   // In Databricks Apps, DATABRICKS_HOST may be just the hostname — normalize
   let fullHost = host;
   if (fullHost && !fullHost.startsWith('http')) fullHost = `https://${fullHost}`;
@@ -1635,6 +1647,7 @@ app.get('/api/defaults', appRequiresToken, async (req, res) => {
     inspireDatabase: DEFAULT_INSPIRE_DB,
     canManage: manager,
     ...(manager ? { installerDataCatalogs: INSTALLER_DATA_CATALOGS } : {}),
+    ...(managerRead === null ? { managerPending: true } : {}),
     notebookPath: DEFAULT_NOTEBOOK_PATH,
     isDatabricksApp:
       !!DATABRICKS_HOST && platformAuth && process.env.NODE_ENV === 'production',
@@ -1824,6 +1837,10 @@ async function appCatalogGrants(req, listing = null) {
 // REQ-521: "Show everything" also lists the objects the person may only browse, each marked readable:false.
 const wantsUnreadable = (req) => ['1', 'true'].includes(String(req.query.include_unreadable || '').toLowerCase());
 
+// One picker request ends inside this budget (the Apps proxy cuts at about 60 s): what is read by then is answered, labelled partial.
+const pickerBudgetMs = () => (Number(process.env.INSPIRE_PICKER_BUDGET_MS) > 0 ? Number(process.env.INSPIRE_PICKER_BUDGET_MS) : 40000);
+const PICKER_PARTIAL = { partial: true, partial_note: 'Stopped at the time budget: which catalogs and schemas Inspire can read is not known yet. Try again in a minute.' };
+
 app.get('/api/catalogs', requireToken, async (req, res) => {
   try {
     const token = req.dbToken;
@@ -1870,7 +1887,10 @@ app.get('/api/catalogs', requireToken, async (req, res) => {
     console.log(`   📚 catalogs: REST=${raw.length} merged=${catalogs.length} warehouse=${warehouseId ? 'yes' : 'no'} (${source})`);
     // REQ-420: the App reads as its own service principal, so the list is the catalogs the person sees that the principal can read now.
     // REQ-522: the browse-only catalogs are checked too, for their App state only.
-    const granted = await appCatalogGrants(req, { items: allCatalogs, truncated: restCut });
+    const LATE = Symbol('late');
+    const grantRead = await answeredWithin(appCatalogGrants(req, { items: allCatalogs, truncated: restCut }), pickerBudgetMs(), LATE);
+    const granted = grantRead === LATE ? null : grantRead;
+    if (grantRead === LATE) console.warn('   catalogs: the grant reads passed the time budget; listing without the Inspire state');
     if (granted) {
       const offered = grantedCatalogList(catalogs, granted);
       // SEC-18: `picked` (comma-separated catalog names) narrows the ask to the catalogs the person is asking about.
@@ -1885,6 +1905,7 @@ app.get('/api/catalogs', requireToken, async (req, res) => {
       source,
       truncated: restCut && byName.size === countAfterRest,
       restError: restErr && catalogs.length === 0 ? restErr : undefined,
+      ...(grantRead === LATE ? PICKER_PARTIAL : {}),
     });
   } catch (err) {
     PM_ERROR.sendFailure(res, 500, err.message);
@@ -1935,9 +1956,10 @@ app.get('/api/catalogs/:catalog/schemas', requireToken, async (req, res) => {
     if (raw.length === 0 && schemas.length === 0 && restErr) {
       return PM_ERROR.sendFailure(res, restStatus, restErr);
     }
-    const states = await schemaInspireStates(dbFetch, req.dbHost, await appOwnToken().catch(() => ''), SP_CLIENT_ID, catalog, schemas, PICKER_PROBE_CAP);
+    const read = await answeredWithin(schemaInspireStates(dbFetch, req.dbHost, await appOwnToken().catch(() => ''), SP_CLIENT_ID, catalog, schemas, PICKER_PROBE_CAP), pickerBudgetMs(), null);
+    const states = read || new Map();
     const withState = schemas.map((s) => ({ ...s, inspire_readable: states.has(s.full_name) ? states.get(s.full_name) : null }));
-    res.json({ schemas: withState, count: withState.length, truncated: restCut && byKey.size === countAfterRest });
+    res.json({ schemas: withState, count: withState.length, truncated: restCut && byKey.size === countAfterRest, ...(read ? {} : PICKER_PARTIAL) });
   } catch (err) {
     PM_ERROR.sendFailure(res, 500, err.message);
   }

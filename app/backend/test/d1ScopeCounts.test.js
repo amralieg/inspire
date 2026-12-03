@@ -35,6 +35,15 @@ test('T-587-UI-03 backend: the counts per readable catalog come from information
   assert.ok(sqls.some((s) => /<>\s*'information_schema'/i.test(s)), 'information_schema itself is not counted');
 });
 
+test('c28 slowapi: a count read that stalls past the budget answers 200 with null counts and a partial note, never a proxy timeout', async () => {
+  const stalled = (_h, _t, _w, sql) => (/information_schema\.(schemata|tables)/i.test(sql) ? new Promise(() => {}) : answer(_h, _t, _w, sql));
+  const got = await run(stalled, { warehouse_id: 'wh1', budget_ms: '200' });
+  assert.equal(got.code, 200, JSON.stringify(got.body));
+  assert.equal(got.body.partial, true);
+  assert.match(got.body.partial_note, /time budget/);
+  assert.deepEqual(got.body.catalogs.map((c) => [c.name, c.schemas, c.tables]), [['empty', null, null], ['main', null, null]]);
+});
+
 test('T-587-UI-03 backend: no warehouse answers a plain 400', async () => {
   const got = await run(answer, {});
   assert.equal(got.code, 400);

@@ -10,16 +10,13 @@ const { tablePrompt, parseTables } = require('./appTableLabels');
 const { replyContent } = require('./appFeedback');
 const { readCounts } = require('./scopeCounts');
 const RP = require('./routePolicy');
+const { within } = require('./answerWithin');
 const { isInspireOwnSchema } = require('../../frontend/src/lib/inspireOwnObjects.js');
 
 const UNSURE = 'unsure, kept';
 const PENDING = 'Not classified yet (time budget), kept';
 const DEFAULT_BUDGET_MS = 45000; // one HTTP request: the Databricks Apps proxy cuts it at about 60 s
 const READ_SHARE = 0.4; // the information_schema reads may use this share of the budget; the model calls keep the rest
-const within = (promise, ms) => new Promise((resolve, reject) => {
-  const timer = setTimeout(() => reject(new Error('budget')), Math.max(0, ms));
-  promise.then((v) => { clearTimeout(timer); resolve(v); }, (e) => { clearTimeout(timer); reject(e); });
-});
 const BATCH = 300;
 const AT_ONCE = 4;
 const MODEL_TOKENS = 4000;

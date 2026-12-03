@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const S = require('./support/serverApp');
 
-test.after(() => { S.stopServer(); delete process.env.INSPIRE_LAUNCH_CHECK_MS; });
+test.after(() => { S.stopServer(); delete process.env.INSPIRE_LAUNCH_CHECK_MS; delete process.env.INSPIRE_PICKER_BUDGET_MS; });
 
 const PERSON = 'launcher@example.com';
 const SCHEMA = 'inspire_kinds_rc7._inspire';
@@ -40,4 +40,35 @@ test('a backend refusal on a schema launch shows the workspace reason verbatim (
   const got = await within(S.request('POST', '/api/run', { person: PERSON, body: schemaLaunch('9102') }));
   assert.equal(got.status, 400, got.text.slice(0, 300));
   assert.match(got.data.error, /Cluster configuration is invalid for this workspace/);
+});
+
+// c28 slowapi: the Databricks Apps proxy cuts a request at about 60 s ("upstream request timeout"), so a picker or defaults read that stalls
+// answers inside its own budget with a labelled partial result, never a timeout the person sees.
+const stalledGrants = (u) => /effective-permissions/.test(u.pathname);
+test('the catalog list answers inside its budget with a labelled partial result when the grant reads stall (RC11K3-K01-01)', async () => {
+  S.reset({ holdFetch: stalledGrants });
+  process.env.INSPIRE_PICKER_BUDGET_MS = '400';
+  const got = await within(S.request('GET', '/api/catalogs?warehouse_id=wh1', { person: PERSON }), 5000);
+  assert.equal(got.status, 200, got.text.slice(0, 300));
+  assert.equal(got.data.partial, true, got.text.slice(0, 300));
+  assert.match(got.data.partial_note, /time budget/);
+  assert.ok(got.data.catalogs.length > 0, 'the catalogs read so far are still listed');
+});
+
+test('the schema list answers inside its budget with a labelled partial result when the grant reads stall', async () => {
+  S.reset({ holdFetch: stalledGrants, ucSchemas: { inspire_kinds_rc7: ['a', 'b'] } });
+  process.env.INSPIRE_PICKER_BUDGET_MS = '400';
+  const got = await within(S.request('GET', '/api/catalogs/inspire_kinds_rc7/schemas', { person: PERSON }), 5000);
+  assert.equal(got.status, 200, got.text.slice(0, 300));
+  assert.equal(got.data.partial, true, got.text.slice(0, 300));
+  assert.equal(got.data.schemas.length, 2);
+});
+
+test('/api/defaults answers inside its budget when the App manager read stalls, and says the manager answer is pending', async () => {
+  S.reset({ holdFetch: (u) => /\/api\/2\.0\/permissions\/apps\//.test(u.pathname) });
+  process.env.INSPIRE_PICKER_BUDGET_MS = '400';
+  const got = await within(S.request('GET', '/api/defaults', { person: 'stalled-manager@example.com' }), 5000);
+  assert.equal(got.status, 200, got.text.slice(0, 300));
+  assert.equal(got.data.managerPending, true);
+  assert.ok(!Object.hasOwn(got.data, 'installerDataCatalogs'));
 });
