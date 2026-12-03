@@ -193,7 +193,7 @@ test('RC3-W1b-02: Change run counts all listed runs with the Home status breakdo
     const start = await openUi('choose', state, '', { mount });
     let chip;
     try {
-      await start.page.getByText(`${many.length} completed`).first().waitFor(); // K16-02: Start first shows the small request's 20, then the full list
+      await start.page.getByText(`${many.filter((s) => s.processing_status !== 'failed' && s.completed_on).length} completed`).first().waitFor(); // K16-02: Start first shows the small request's 20, then the full list
       chip = /(\d+ completed[^\n]*)/.exec(await start.page.locator('body').innerText())[1].trim();
     } finally { await start.close(); }
     const ui = await open(state, { mount });
