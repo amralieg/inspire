@@ -19,3 +19,9 @@ test('the status pill is in the flow, never pinned over "Per year"', () => {
   assert.doesNotMatch(src, /absolute bottom-1/);
   assert.match(src, /data-value-tag="" className=\{`mt-1 rounded-full/);
 });
+
+// RC7W-W3-08 (REQ-485, T-RES-10): a below-bar row says why, in the words the side panel uses (QualityBarReason).
+test('the Results row shows the below-bar reason under the chip', () => {
+  const row = readFileSync(new URL('../src/components/results/UseCaseRow.jsx', import.meta.url), 'utf8');
+  assert.match(row, /<QualityBarChip uc=\{uc\} \/>\s*<\/div>\s*<QualityBarReason uc=\{uc\}/);
+});

@@ -4,7 +4,7 @@ import MoreMenu from '../ui/MoreMenu';
 import InspireScoreBadge from '../InspireScoreBadge';
 import ValueBox from '../ValueBox';
 import RoiBox, { roiOf } from '../value/RoiBox';
-import QualityBarChip from '../QualityBarChip';
+import QualityBarChip, { QualityBarReason } from '../QualityBarChip';
 import { UseCaseNameTitle, UseCaseRenameButton } from '../UseCaseNameEditor';
 import { useUseCaseRename, NAME_TEXT_CLASS } from '../../lib/useCaseRename';
 import { bestOfBestLabel, valueEstimateOf } from '../../lib/v130UseCase';
@@ -99,6 +99,7 @@ function UseCaseRow({
           )}
           <QualityBarChip uc={uc} />
         </div>
+        <QualityBarReason uc={uc} className="mt-1 line-clamp-2" />
         {subtitle && <p data-row-statement="" dir="auto" title={subtitle} className="mt-1 line-clamp-2 text-[13.5px] leading-[19px] text-text-secondary">{subtitle}</p>}
         <div className="mt-1.5 flex min-w-0 flex-nowrap gap-1.5 overflow-hidden [&>*]:min-w-0 [&>*]:max-w-full [&>*]:shrink">
           {kind && (
