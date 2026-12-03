@@ -127,6 +127,7 @@ test('demo session: clicking Rename, then Archive, each shows the read-only mess
     const name = await cardOf(page, 'N01-U01').locator('h3').innerText();
     await page.getByRole('button', { name: `Rename ${name}` }).click();
     await note().first().waitFor({ timeout: 3000 });
+    assert.match(await note().first().innerText(), /read-only, so nothing here changes/, 'the refusal says in plain words that the demo is read-only and does nothing (T-DEM-02)');
     assert.deepEqual(writes, [], 'Rename sent no write');
     await page.reload();
     await cardOf(page, 'N01-U01').waitFor();
