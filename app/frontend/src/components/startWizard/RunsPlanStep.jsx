@@ -55,7 +55,7 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
   const fresh = useMemo(() => (stored ? null : withPlans(planRuns(input), key, sessionId, new Date().toISOString())), [stored, input, key, sessionId]);
   const state = stored || fresh;
 
-  useEffect(() => { if (fresh && !checking) setDraft({ runPlan: fresh }); }, [fresh, checking]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (fresh) setDraft({ runPlan: fresh }); }, [fresh]); // eslint-disable-line react-hooks/exhaustive-deps
   const selected = state.runs.filter((r) => r.selected).length;
   const blocked = !state.runs.length ? 'No tables were placed in a run: go back to Data and narrow the scope.' : !selected ? 'Select at least one run to start.' : '';
   useEffect(() => { onReady?.(!checking && selected > 0); }, [selected, onReady, checking]);
@@ -73,11 +73,11 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
     if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); move(i, i + (e.key === 'ArrowUp' ? -1 : 1), id); }
   };
 
-  if (checking) return <BusyNote text="Checking which tables you can read" className="text-sm text-text-secondary" />;
   if (draft?.path === 'match' && (draft.useCases || []).some((u) => !Array.isArray(u.tables))) return <BusyNote text="Loading this step" className="text-sm text-text-secondary" />; // Match: wait for assignUseCases
 
   return (
     <section data-wiz-step="runsPlan" className="space-y-4">
+      {checking && <BusyNote text="Checking which tables you can read" className="text-sm text-text-secondary" />}
       <h4 className="text-base font-semibold text-text-primary">Runs to start</h4>
       <p className="text-sm text-text-secondary">One run per domain; a large domain splits into subdomain runs. Runs are ranked by business fit and all are selected. Drag or use the arrows to reorder (Alt+Up / Alt+Down on a focused row), then untick any you do not want now; unselected runs go to the Runs page as Deferred.</p>
       <div className="flex gap-2">
