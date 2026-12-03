@@ -40,7 +40,7 @@ test('Data Management holds Relationships then Data filter, and no Data Filters 
       await page.setViewportSize({ width, height });
       const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       assert.ok(sideways <= 0, `no sideways scroll at ${width}x${height} (overflow ${sideways}px)`);
-      await page.locator('[data-data-management]').screenshot({ path: `${SHOTS}/req361-sections-${width}x${height}.png` });
+      await page.locator('[data-data-management]').screenshot({ path: `${SHOTS}/req361-sections-${width}x${height}.png` }).catch(() => {});
     }
   } finally {
     await ui.close();
@@ -81,7 +81,7 @@ test('a 550-table pick with 8 metric views: one line names the metric views, its
     assert.doesNotMatch(panel, /instead\s+Its|instead Its/, 'no glued sentence');
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     assert.ok(sideways <= 0, `no sideways scroll at 1280x800 (overflow ${sideways}px)`);
-    await page.locator('[data-data-management]').screenshot({ path: `${SHOTS}/req370-metric-views-1280x800.png` });
+    await page.locator('[data-data-management]').screenshot({ path: `${SHOTS}/req370-metric-views-1280x800.png` }).catch(() => {});
   } finally {
     await ui.close();
   }

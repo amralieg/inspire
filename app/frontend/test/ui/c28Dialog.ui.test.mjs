@@ -40,7 +40,7 @@ test('D1: overall offers Excel, PDF, PowerPoint; Each use case adds infographic 
     await dialog.locator('[data-doc-kind="infographic"]').click();
     await shot('2_documents_each');
     const next = () => dialog.getByRole('button', { name: /^Next/ }).click();
-    while ((await page_(dialog)) !== 'style') await next();
+    while ((await page_(dialog)) !== 'lay_infographic') await next(); // REQ-593 D10: orientation and style pickers live on the infographic's own layout step
     assert.equal(await dialog.locator('[data-doc-orientation]').count(), 2, 'Landscape and Portrait');
     assert.ok(await dialog.locator('[data-doc-infographic-style]').count() >= 1, 'a style picker');
     // c19 REQ-571 ("show me example or syules in the doc generation"): every one of the 12 styles shows its example picture.
