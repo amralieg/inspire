@@ -60,3 +60,13 @@ test('every wait-state text in app/frontend/src renders with motion', () => {
   const missing = sources(src).filter((f) => !PENDING.has(f)).flatMap((f) => waitStatesWithoutMotion(f, fs.readFileSync(path.join(src, f), 'utf8')));
   assert.deepEqual(missing, [], `wait states with no spinner:\n${missing.join('\n')}`);
 });
+
+// RC11K5-K18-01: BusyNote's "Still working" line is a sibling of the text span; in a flex ROW wrapper the two join with no gap ("runsStill working").
+export const rowFlexBusyNotes = (name, text) => [...text.matchAll(/<BusyNote\b[^>]*className="([^"]*)"/g)]
+  .filter(([, cls]) => /(^|\s)flex(\s|$)/.test(cls) && !/flex-col/.test(cls)).map(() => name);
+
+test('RC11K5-K18-01: no BusyNote wrapper is a flex row (its still-working line would join the text)', () => {
+  assert.deepEqual(rowFlexBusyNotes('f.jsx', '<BusyNote className="flex justify-center" text="x" />'), ['f.jsx'], 'planted row is caught');
+  const bad = sources(src).flatMap((f) => rowFlexBusyNotes(f, fs.readFileSync(path.join(src, f), 'utf8')));
+  assert.deepEqual(bad, [], `BusyNote in a flex row:\n${bad.join('\n')}`);
+});
