@@ -527,10 +527,10 @@ export default function ResultsPage({
   };
 
   // ── Auto-load sessions when settings are available ──
-  const [autoLoaded, setAutoLoaded] = useState(false);
+  const autoLoaded = useRef(false); // a ref, so a doubled effect run (StrictMode) loads the runs once
   useEffect(() => {
-    if (autoLoaded || !inspireDb || !warehouseId) return;
-    setAutoLoaded(true);
+    if (autoLoaded.current || !inspireDb || !warehouseId) return;
+    autoLoaded.current = true;
     handleLoadSessions(true);
     if (linkRef.current) openLinkedRun(linkRef.current);
   }, [inspireDb, warehouseId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -737,7 +737,6 @@ export default function ResultsPage({
     return tableRegistry[id] || id;
   }, [tableRegistry]);
 
-  const __t0 = performance.now(); window.__sp = 0;
   // ── Filter & sort ──
   let filteredUseCases = [];
   try {
@@ -787,7 +786,6 @@ export default function ResultsPage({
     filteredUseCases = builtUseCases;
   }
 
-  const __t1 = performance.now();
   if (showBestOfBestOnly) {
     filteredUseCases = filteredUseCases.filter((uc) => uc?._v130?.bestOfBest);
   }
@@ -1336,13 +1334,10 @@ export default function ResultsPage({
       docsMade: Boolean(uc.docs_generated_at) || docsMadeIds.has(tid),
     };
   };
-  useEffect(() => { (window.__rt = window.__rt || []).push([Math.round(performance.now()), Math.round(performance.now() - __t0), Math.round(__t1 - __t0), Math.round(window.__sp)]); });
   const rowPropsRef = useRef(null);
   rowPropsRef.current = rowPropsOf;
   const rowHandlers = useRef(new Map()).current;
   const stableRowProps = (uc, idx, key) => {
-    const __s = performance.now();
-    try {
     const rec = rowHandlers.get(key) || rowHandlers.set(key, { uc, idx, fns: {} }).get(key);
     rec.uc = uc; rec.idx = idx;
     const call = (name, pick) => (rec.fns[name] ||= (...args) => pick(rowPropsRef.current(rec.uc, rec.idx, key))?.(...args));
@@ -1350,7 +1345,6 @@ export default function ResultsPage({
     for (const [k, v] of Object.entries(rowPropsOf(uc, idx, key))) out[k] = typeof v === 'function' ? call(k, (p) => p[k]) : v;
     if (out.selection) out.selection = { checked: out.selection.checked, onChange: call('select', (p) => p.selection?.onChange) };
     return out;
-    } finally { window.__sp += performance.now() - __s; }
   };
   // REQ-587 D587-2: a card merged into another names it and opens it; the names come from every card of the session, not only the filtered ones.
   const sharedCards = useMemo(() => builtUseCases.map((uc) => ({ id: trackingIdOf(uc), name: cardTitlesOfUseCase(uc).title })), [builtUseCases]);
