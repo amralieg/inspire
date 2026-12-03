@@ -62,6 +62,31 @@ test('save: a real file goes into the run\'s Assets folder through one workspace
   }
 });
 
+// c32_doc1 (RC7W-W5-05): the workspace folder of one run and the run's docs_generated_at update cannot take two writers at once (a second one 500s or overwrites).
+test('save: two saves into one run folder at once are both kept and neither fails', async () => {
+  const kept = [];
+  let busy = 0;
+  const workspace = async ({ path: p, method, body }) => {
+    if (!p.startsWith('/api/2.0/workspace/') || p.includes('invocations')) return undefined;
+    if (busy > 0) return [{ error_code: 'RESOURCE_CONFLICT' }, 409];
+    busy += 1;
+    await new Promise((r) => setTimeout(r, 15));
+    busy -= 1;
+    if (p.startsWith('/api/2.0/workspace/import') && method === 'POST') kept.push(body.path);
+    return [{}, 200];
+  };
+  const made = makeApp({ forwardedToken: 'person-tok', session: SESSION, columns: [], workspace, responses: ENDPOINTS });
+  const srv = await listen(made.app);
+  try {
+    const names = ['A_deck.pptx', 'B_deck.pptx', 'C_deck.pptx', 'D_deck.pptx'];
+    const rs = await Promise.all(names.map((name) => save(srv, { name, content_base64: ZIP.toString('base64') })));
+    assert.deepEqual(rs.map((r) => r.status), [200, 200, 200, 200], JSON.stringify(rs.map((r) => r.data)));
+    assert.deepEqual([...kept].sort(), names.map((n) => `${FOLDER}/docs_42/${n}`));
+  } finally {
+    await srv.close();
+  }
+});
+
 test('save refuses a folder outside the run, a path trick, a bad name or type, bytes that are not what the name says, and a missing run; nothing is written', async () => {
   const h = harness();
   const srv = await listen(h.made.app);
