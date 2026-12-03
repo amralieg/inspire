@@ -226,3 +226,22 @@ test('RC1-W6-04: the value box verb "INCREASE REVENUE" fits inside the row box',
     assert.ok(got.boxOver <= 0, `the box content overflows by ${got.boxOver}px`);
   } finally { await ui.close(); }
 });
+
+test('RC11KF-K15-05: the verb label keeps >= 4px inside the value cell at 1440 and 1280, and no row cell is a lone "-"', async () => {
+  for (const [w, h] of [[1440, 900], [1280, 800]]) {
+    const { ui, row, list } = await openReview(w, h);
+    try {
+      const got = await row('N01-U01').locator('[data-value-box]').evaluate((box) => {
+        const verb = box.querySelector('[data-value-verb]');
+        verb.textContent = 'INCREASE REVENUE';
+        const b = box.getBoundingClientRect(); const r = document.createRange(); r.selectNodeContents(verb); const v = r.getBoundingClientRect();
+        const bw = parseFloat(getComputedStyle(box).borderLeftWidth);
+        return { left: v.left - b.left - bw, right: b.right - v.right - bw, boxOver: box.scrollHeight - box.clientHeight };
+      });
+      assert.ok(got.left >= 4 && got.right >= 4, `${w}: the verb gap is ${got.left}px left, ${got.right}px right`);
+      assert.ok(got.boxOver <= 0, `${w}: the box content overflows by ${got.boxOver}px`);
+      const lone = await list.locator('[data-use-case-row] *').evaluateAll((els) => els.filter((e) => !e.children.length && e.textContent.trim() === '-').length);
+      assert.equal(lone, 0, `${w}: a row cell shows a lone "-"`);
+    } finally { await ui.close(); }
+  }
+});
