@@ -121,7 +121,7 @@ test('REQ-593 L7g: Build page Try again that waits for access shows the panel, n
     const box = await assertPanel(page);
     await box.getByRole('button', { name: 'Try again', exact: true }).click();
     await until(() => log.submits === 2, 'Try again in the panel posts again');
-    assert.equal(await page.locator('[data-mvp-progress]').getByText(/Build progress · v2/).count(), 0, 'no queued v2 placeholder');
+    await until(async () => (await page.locator('[data-mvp-progress]').getByText(/Build progress · v2/).count()) === 0, 'no queued v2 placeholder once the waiting answer lands');
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
