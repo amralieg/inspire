@@ -302,7 +302,7 @@ test('GR-5 2: each row has a stats line with its use cases, MVPs and documents c
 });
 
 test('GR-5 3: the overall band counts only finished runs', async () => {
-  const ui = await grOpen(MIX, MIX_AMOUNTS);
+  const ui = await grOpen(MIX, MIX_AMOUNTS, 48e6);
   try {
     const band = ui.page.locator('[data-overall]');
     assert.ok((await band.locator('[data-metric="value"]').innerText()).includes(moneyText('USD', 48e6)), 'value only from the finished run');
