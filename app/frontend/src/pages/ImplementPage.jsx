@@ -1998,7 +1998,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
           )}
           {/* REQ-545: the More menu sits in the same row as the other actions, its panel is drawn on the page layer, so the rail resizer cannot cover it. */}
           {item.uc && (
-            <Button type="button" size="sm" data-use-case-details="" onClick={() => setDetailsOpen(true)}>Use case details</Button>
+            <Button type="button" size="sm" variant="secondary" data-use-case-details="" onClick={() => setDetailsOpen(true)}>Use case details</Button>
           )}
         </div>
         {item.uc && (valuedLine(valueTotal)
