@@ -158,7 +158,7 @@ class PreflightTest(unittest.TestCase):
                  "its app.yaml names no Inspire setting"),
                 ("an App whose files you cannot read", deployed, (403, ""), "its app.yaml could not be read (403 denied)"),
                 ("an Inspire App of an older release", deployed, (200, "env:\n  - name: INSPIRE_WAREHOUSE_ID\n"), None),
-                ("an Inspire App that names its release", dict(deployed, description="Inspire AI v1.2.9"), (403, ""), None),
+                ("an Inspire App that names its release", dict(deployed, description="go/inspire v1.2.9"), (403, ""), None),
                 ("an App with nothing deployed", {"description": ""}, (403, ""), None)):
             api, calls = recording(named(app, *yaml))
             steps, error, _ = self.run_install(context(api))
@@ -484,8 +484,8 @@ class VersionTextTest(unittest.TestCase):
                 setup.step_render_done(ctx)
         finally:
             setup.displayHTML = saved
-        self.assertIn("Inspire AI v1.3.0 is ready", printed.getvalue())
-        self.assertIn("Inspire AI v1.3.0: Databricks App ready", shown[-1])
+        self.assertIn("go/inspire v1.3.0 is ready", printed.getvalue())
+        self.assertIn("go/inspire v1.3.0: Databricks App ready", shown[-1])
         for body in (printed.getvalue(), shown[-1]):
             self.assertIn("A new App's address can take a few minutes to start working. If the page does not open, wait a few minutes", body)
         source = pathlib.Path(setup.__file__).read_text()
@@ -1277,7 +1277,7 @@ class DeployedSettingsTest(unittest.TestCase):
                 polls["n"] += 1
                 done = deployed and polls["n"] >= polls_to_succeed
                 state = {"deployment_id": deployed[-1] if deployed else "", "status": {"state": "SUCCEEDED" if done else "IN_PROGRESS"}}
-                return {"url": APP_URL, "compute_status": {"state": "ACTIVE"}, "description": "Inspire AI v1.4.0",
+                return {"url": APP_URL, "compute_status": {"state": "ACTIVE"}, "description": "go/inspire v1.4.0",
                         "user_api_scopes": list(setup.INSPIRE_APP_OWN_SCOPES), "service_principal_client_id": "SPNEW",
                         "service_principal_name": "app-sp", **({"active_deployment": state} if done else {"pending_deployment": state})}
             if path.startswith("/api/2.0/apps/inspire-ai/deployments/"):
@@ -1418,7 +1418,7 @@ class DeployedSettingsTest(unittest.TestCase):
 
 
 class AppUrlTest(unittest.TestCase):
-    def deploy(self, exists=False, described="Inspire AI v1.3.0", update=(200, "SUCCEEDED"), calls=None):
+    def deploy(self, exists=False, described="go/inspire v1.3.0", update=(200, "SUCCEEDED"), calls=None):
         scopes = list(setup.INSPIRE_APP_OWN_SCOPES)
         states = [{"url": "Unavailable", "compute_status": {"state": "STARTING"}, "user_api_scopes": scopes, "description": described},
                   {"url": "Unavailable", "compute_status": {"state": "ACTIVE"}, "user_api_scopes": scopes},
@@ -1460,31 +1460,31 @@ class AppUrlTest(unittest.TestCase):
         calls = []
         self.deploy(exists=False, calls=calls)
         created = [body for method, path, body in calls if (method, path) == ("POST", "/api/2.0/apps")]
-        self.assertEqual(created[0]["description"], "Inspire AI v1.3.1")
+        self.assertEqual(created[0]["description"], "go/inspire v1.3.1")
         self.assertFalse([c for c in calls if c[1].endswith("/update")], "a new App needs no update")
 
     def test_an_app_installed_by_an_older_release_takes_the_new_description(self):
         calls = []
         _, said = self.deploy(exists=True, calls=calls)
         updates = [body for method, path, body in calls if (method, path) == ("POST", "/api/2.0/apps/inspire-ai/update")]
-        self.assertEqual(updates, [{"update_mask": "description", "app": {"description": "Inspire AI v1.3.1", "name": "inspire-ai"}}])
-        self.assertIn("App description: ✅ Inspire AI v1.3.1", said)
+        self.assertEqual(updates, [{"update_mask": "description", "app": {"description": "go/inspire v1.3.1", "name": "inspire-ai"}}])
+        self.assertIn("App description: ✅ go/inspire v1.3.1", said)
 
     def test_an_app_already_on_this_release_is_not_updated(self):
         calls = []
-        _, said = self.deploy(exists=True, described="Inspire AI v1.3.1", calls=calls)
+        _, said = self.deploy(exists=True, described="go/inspire v1.3.1", calls=calls)
         self.assertFalse([c for c in calls if c[1].endswith("/update")])
-        self.assertIn("App description: ✅ Inspire AI v1.3.1", said)
+        self.assertIn("App description: ✅ go/inspire v1.3.1", said)
 
     def test_a_refused_description_change_is_said_with_the_reason(self):
         for update, why in (((403, ""), "403 PERMISSION_DENIED: not a manager of the App"), ((200, "FAILED"), "the App is being deleted")):
             _, said = self.deploy(exists=True, update=update)
-            self.assertIn(f"⚠️ The App still describes itself as 'Inspire AI v1.3.0' instead of 'Inspire AI v1.3.1', because Databricks "
+            self.assertIn(f"⚠️ The App still describes itself as 'go/inspire v1.3.0' instead of 'go/inspire v1.3.1', because Databricks "
                           f"refused to change its description: {why}.", said)
             self.assertNotIn("App description: ✅", said)
 
     def test_the_description_names_the_release_version_only(self):
-        self.assertEqual(setup.app_description("v1.3.1"), "Inspire AI v1.3.1")
+        self.assertEqual(setup.app_description("v1.3.1"), "go/inspire v1.3.1")
 
     def test_the_url_is_printed_once_the_app_reports_it_and_never_as_unavailable(self):
         for exists in (False, True):

@@ -704,7 +704,7 @@ out["create"] = deploy(lambda body: Resp(200, "{}", {"url": "https://app"}), not
 refuse = lambda body: Resp(400, '{"message": "user_api_scopes files are not allowed in this workspace"}') if body.get("user_api_scopes") else Resp(200, "{}", {"url": "https://app"})
 out["refused"] = deploy(refuse, notebook_scopes=built)
 out["existing"] = deploy(lambda body: Resp(409, "App with name inspire-ai already exists"), held=["genie"], notebook_scopes=built, described="Inspire AI v1.2.9")
-out["current"] = deploy(lambda body: Resp(409, "App with name inspire-ai already exists"), held=["genie"], notebook_scopes=built, described="Inspire AI v1.3.0")
+out["current"] = deploy(lambda body: Resp(409, "App with name inspire-ai already exists"), held=["genie"], notebook_scopes=built, described="go/inspire v1.3.0")
 out["unread"] = deploy(lambda body: Resp(200, "{}", {"url": "https://app"}))
 print(json.dumps(out))
 `;
@@ -805,7 +805,7 @@ test('the installer gives the Inspire App the user scopes its own routes read wi
   assert.deepEqual(out.inspire, inspire, 'the scopes the route table derives from the person routes and the manager check');
   const all = [...new Set([...out.built, ...inspire])];
   assert.ok(out.built.length > 0 && out.built.every((scope) => all.includes(scope)));
-  assert.deepEqual(out.create.apps, [['POST', '/api/2.0/apps', { name: 'inspire-ai', description: 'Inspire AI v1.3.0', user_api_scopes: all }]]);
+  assert.deepEqual(out.create.apps, [['POST', '/api/2.0/apps', { name: 'inspire-ai', description: 'go/inspire v1.3.0', user_api_scopes: all }]]);
   assert.equal(out.create.note, '');
   assert.deepEqual(out.refused.apps.map(([m, u, b]) => [m, u, Object.hasOwn(b, 'user_api_scopes')]), [['POST', '/api/2.0/apps', true], ['POST', '/api/2.0/apps', false]]);
   assert.match(out.refused.note, /^Inspire was installed without user authorization, so it lists no catalogs, schemas or tables, starts no run and the Run tab cannot show pages Inside Inspire, because it reads them only with each person's own sign-in: .*not allowed/);
@@ -813,11 +813,11 @@ test('the installer gives the Inspire App the user scopes its own routes read wi
   const scoped = ['POST', '/api/2.0/apps/inspire-ai/update',
     { update_mask: 'user_api_scopes', app: { name: 'inspire-ai', user_api_scopes: ['genie', ...all.filter((s) => s !== 'genie')] } }];
   assert.deepEqual(out.existing.apps.slice(1), [['POST', '/api/2.0/apps/inspire-ai/update',
-    { update_mask: 'description', app: { name: 'inspire-ai', description: 'Inspire AI v1.3.0' } }], scoped],
+    { update_mask: 'description', app: { name: 'inspire-ai', description: 'go/inspire v1.3.0' } }], scoped],
     'an App from an older release takes this release in its description, and the scopes an admin added stay');
   assert.deepEqual(out.current.apps.slice(1), [scoped], 'an App that already names this release keeps its description untouched');
   assert.equal(out.existing.note, '');
-  assert.deepEqual(out.unread.apps, [['POST', '/api/2.0/apps', { name: 'inspire-ai', description: 'Inspire AI v1.3.0', user_api_scopes: inspire }]],
+  assert.deepEqual(out.unread.apps, [['POST', '/api/2.0/apps', { name: 'inspire-ai', description: 'go/inspire v1.3.0', user_api_scopes: inspire }]],
     'a deploy step that runs without the notebook scopes still asks for the scopes the route table needs');
 });
 

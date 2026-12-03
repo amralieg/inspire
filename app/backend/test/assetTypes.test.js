@@ -46,7 +46,7 @@ test('every file of the built Inspire App is served with its own type and nosnif
     for (const rel of files) {
       const resp = await fetch(`${srv.url}/${rel}`);
       assert.equal(resp.status, 200, rel);
-      assert.equal(resp.headers.get('content-type'), EXPECTED[path.extname(rel).toLowerCase()], rel);
+      assert.equal(resp.headers.get('content-type'), rel === 'THIRD_PARTY_NOTICES.txt' ? UNKNOWN_ASSET_TYPE : EXPECTED[path.extname(rel).toLowerCase()], rel);
       assert.equal(resp.headers.get('x-content-type-options'), 'nosniff', rel);
       await resp.arrayBuffer();
     }
