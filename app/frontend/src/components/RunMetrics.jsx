@@ -49,7 +49,7 @@ export function RunBoxes({ status, score, value, valueKnown, uses, mvps }) {
 }
 
 // `runs`: the finished runs, each { uses, mvps, score, value }.
-export function OverallBand({ runs, valueKnown, all }) {
+export function OverallBand({ runs, valueKnown, all, hideValue = false }) {
   const [draft, setDraft] = useState(null);
   const [editing, setEditing] = useState(false);
   const overrides = draft || consultantPrefs().overrides;
@@ -67,8 +67,8 @@ export function OverallBand({ runs, valueKnown, all }) {
     <div data-overall="" className="space-y-3">
       <div className={`${RUN_COLS} !gap-4`}>
         <StatBox metric="score" size="lg" label="Overall score" value={score == null ? null : score.toFixed(1)} context={score == null ? 'none scored' : across} />
-        <StatBox metric="value" size="lg" label="Overall value" value={money(total)}
-          context={!valueKnown ? 'loading' : <span title={`3-year value of ${plural(withValue.length, 'run')} with value`}>{`${runs.length - withValue.length} not calculated`}</span>} />
+        {!hideValue && <StatBox metric="value" size="lg" label="Overall value" value={money(total)}
+          context={!valueKnown ? 'loading' : <span title={`3-year value of ${plural(withValue.length, 'run')} with value`}>{`${runs.length - withValue.length} not calculated`}</span>} />}
         <StatBox metric="saved" size="lg" label="Overall saved" value={got.amount ? moneyText(got.currency, got.amount) : null}
           context={<>{`${got.hours} h × ${moneyText(got.currency, got.rate_per_hour)}/h`} <button type="button" data-overall-change="" className="underline" onClick={() => setEditing((on) => !on)}>Change</button></>} />
       </div>
