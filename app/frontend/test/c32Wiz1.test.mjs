@@ -2,10 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { PATH_DISCOVER, PATH_MATCH, STEP, pillsOf, pillActiveId, scopePicksOnChoose, smallDomainsHint, stepsOf } from '../src/lib/startWizard.js';
+import { PATH_DISCOVER, PATH_MATCH, STEP, scopePicksOnChoose, smallDomainsHint, stepsOf } from '../src/lib/startWizard.js';
 import { WIZ_STAMP, clearWizardDraft, pickDraft, readWizardDraft, resumeStep, wizDraftKey, writeWizardDraft } from '../src/lib/wizardDraft.js';
-import { planRuns, reviewDefaults, mergeDomains } from '../src/lib/runPlanner.js';
-import { acceptTyped } from '../../shared/domainRules.mjs';
+import * as planner from '../src/lib/runPlanner.js';
+import * as wizard from '../src/lib/startWizard.js';
+import { planRuns, mergeDomains } from '../src/lib/runPlanner.js';
+import * as rules from '../../shared/domainRules.mjs';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
 
@@ -41,36 +43,29 @@ test('RC7W-W1a-04: the small-domain line is advisory ("You can merge"), never an
   assert.equal(smallDomainsHint(['Crypto'], 8), 'Crypto has fewer than 8 tables. You can merge it into the closest domain, or continue as it is.');
 });
 
-test('RC7W-W1a-08: the step pills are the six REQ-606 steps (Match adds its use cases); the Filters step shows under Links', () => {
-  assert.deepEqual(pillsOf(stepsOf(PATH_DISCOVER)).map((s) => s.label), ['Start', 'Data', 'Classify', 'Links', 'Domains', 'Review & start']);
-  assert.equal(pillsOf(stepsOf(PATH_MATCH)).length, 7);
-  assert.equal(pillActiveId(STEP.filters.id), 'links');
-  assert.equal(pillActiveId('data'), 'data');
+test('REQ-642: the step pills are the seven steps (Filters has its own pill; Match adds its use cases)', () => {
+  assert.equal(wizard.pillsOf, undefined);
+  assert.deepEqual(stepsOf(PATH_DISCOVER).map((s) => s.label), ['Start', 'Data', 'Classify', 'Links', 'Filters', 'Domains', 'Review & start']);
+  assert.equal(stepsOf(PATH_MATCH).length, 8);
+  const src = fs.readFileSync(new URL('../src/components/startWizard/StartWizard.jsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /pillsOf|pillActiveId/);
 });
 
 const dom = (name, n, signal) => ({ name, signal, tables: Array.from({ length: n }, (_, i) => `c.s.${name}_${i}`) });
 const input = { domains: [dom('Sales', 12, 9), dom('Orders', 10, 8), dom('Product', 9, 7), dom('Crypto', 3, 6), dom('Booking', 2, 5)], hubs: [], links: [] };
 
-test('RC7W-W1a-08: Review ticks the top 2 runs by business fit; small domains are merge suggestions, not runs', () => {
-  const plan = reviewDefaults(planRuns(input));
-  assert.deepEqual(plan.runs.map((r) => r.domain), ['Sales', 'Orders', 'Product']);
-  assert.deepEqual(plan.runs.map((r) => r.selected), [true, true, false]);
+test('REQ-648: Review ticks every run by default; a small domain stays a run with its merge offer', () => {
+  assert.equal(planner.reviewDefaults, undefined);
+  const plan = planRuns(input);
+  assert.deepEqual(plan.runs.map((r) => r.domain), ['Sales', 'Orders', 'Product', 'Crypto', 'Booking']);
+  assert.ok(plan.runs.every((r) => r.selected), 'all ticked');
   assert.deepEqual(plan.mergeOffers.map((o) => o.domain).sort(), ['Booking', 'Crypto']);
-  assert.deepEqual(plan.runs.map((r) => r.order), [1, 2, 3]);
 });
 
-test('RC7W-W1a-08: Match plans keep every run ticked (the use cases the person brought)', () => {
-  const plan = planRuns({ ...input, runType: 'Match', userUseCases: [{ ref: '1', text: 'a', tables: ['c.s.Sales_0'] }, { ref: '2', text: 'b', tables: ['c.s.Orders_0'] }, { ref: '3', text: 'c', tables: ['c.s.Product_0'] }] });
-  assert.deepEqual(reviewDefaults(plan).runs.map((r) => r.selected), [true, true, true]);
-});
-
-test('RC7W-W1b-06: a typed plural name is accepted as the person\'s own; a real refusal (characters) still is one', () => {
-  assert.deepEqual(acceptTyped('Customers', 'domain'), { ok: true, name: 'Customers' });
-  assert.deepEqual(acceptTyped('Billing', 'domain'), { ok: true, name: 'Billing' });
-  const bad = acceptTyped('Cust#omers', 'domain');
-  assert.equal(bad.ok, false);
-  assert.match(bad.problem, /letters and digits/);
-  assert.equal(acceptTyped('  ', 'domain').ok, false);
+test('REQ-587 G1 / T-587-UI-06: a plural domain name is refused with its rule, not accepted as typed', () => {
+  assert.equal(rules.acceptTyped, undefined);
+  assert.equal(rules.validateName('Customers', 'domain').valid, false);
+  assert.equal(rules.validateName('Billing', 'subdomain').valid, false);
 });
 
 test('RC7W-W1b-05: the Classify row name truncates with an ellipsis and a title tooltip', () => {
@@ -80,5 +75,5 @@ test('RC7W-W1b-05: the Classify row name truncates with an ellipsis and a title 
 
 test('RC7W-W1a-08: merging a small domain through the offer still works on the reviewed plan', () => {
   const merged = mergeDomains(input, 'Crypto', 'Sales');
-  assert.equal(reviewDefaults(planRuns(merged)).runs.find((r) => r.domain === 'Sales').coreTables.length, 15);
+  assert.equal(planRuns(merged).runs.find((r) => r.domain === 'Sales').coreTables.length, 15);
 });

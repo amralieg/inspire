@@ -13,7 +13,7 @@ const EMPTY = { sessions: [], portfolioRuns: [{ runs: '0', businesses: '0' }], p
 const COUNTS = { main: { schemas: 10, tables: 100 }, sales: { schemas: 20, tables: 2000 }, sandbox: { schemas: 3, tables: 30 } };
 const errors = (ui) => ui.pageErrors.filter((line) => !/status of 40[13]|status of 404/.test(line));
 const next = (dialog) => dialog.getByRole('button', { name: 'Next', exact: true });
-const LABELS = ['Start', 'Data', 'Classify', 'Links', 'Domains', 'Review & start']; // RC7W-W1a-08: six pills; the Filters step shows under Links
+const LABELS = ['Start', 'Data', 'Classify', 'Links', 'Filters', 'Domains', 'Review & start']; // REQ-642: Filters sits after Links
 const calls = [];
 const mount = (app) => app.get('/api/inspire/scope/counts', (req, res) => {
   calls.push(req.query);

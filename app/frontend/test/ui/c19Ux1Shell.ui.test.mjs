@@ -13,7 +13,7 @@ const EMPTY = { sessions: [], portfolioRuns: [{ runs: '0', businesses: '0' }], p
 const errors = (ui) => ui.pageErrors.filter((line) => !/status of 40[13]|status of 404/.test(line));
 const HEADING = { start: 'How do you want to start?', data: 'Data: which data should Inspire use?', tree: 'Classify: what should Inspire leave out?', links: 'Links between your tables', filters: 'Filters: focus on part of your data',
   domains: 'Domains Inspire proposes', review: 'Review and start', usecases: 'Your use cases' };
-const LABELS = ['Start', 'Data', 'Classify', 'Links', 'Domains', 'Review & start']; // RC7W-W1a-08: six pills; the Filters step shows under Links
+const LABELS = ['Start', 'Data', 'Classify', 'Links', 'Filters', 'Domains', 'Review & start'];
 const MATCH_LABELS = ['Start', 'Your use cases', ...LABELS.slice(1)];
 const TABLES = ['main.sales.orders', 'main.sales.invoices'];
 const CLASSIFY = { partial: false, catalogs: [{ level: 'catalog', name: 'main', fqn: 'main', env: 'prod', kind: 'business', in: true, reason: 'Production business catalog', tables: 2, children: [
@@ -73,7 +73,7 @@ async function walk(dialog, { path = 'discover', kind = 'find', until: stop = 'r
   throw new Error(`never reached ${stop}`);
 }
 
-test('T-606-01: the stepper is Start, Data, Classify, Links, Domains, Review & start before a path, on find, choose and match, and never changes length', async () => {
+test('T-606-01: the stepper is Start, Data, Classify, Links, Filters, Domains, Review & start before a path, on find, choose and match, and never changes length', async () => {
   for (const [path, kind, want] of [['discover', 'find', LABELS], ['discover', 'choose', LABELS], ['match', 'find', MATCH_LABELS]]) {
     const { ui, dialog } = await openWizard();
     try {
