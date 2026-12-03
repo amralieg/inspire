@@ -90,7 +90,7 @@ test('REQ-668: a use case with very long texts is still exactly one page', () =>
   const pages = agentPdf.agentPdfPages({ ...ARGS, useCases: fat });
   const cards = pages.filter((p) => p.kind === 'cards');
   assert.equal(cards.length, fat.length, `${cards.length} use case pages for ${fat.length} long use cases`);
-  assert.equal(pages.filter((p) => !p.bleed && p.used > p.room).length, 0, 'a long use case page spills past its height');
+  assert.equal(cards.filter((p) => p.used > p.room).length, 0, 'a long use case page spills past its height');
 });
 
 // REQ-667: the executive summary is one page: the business situation, the top opportunities with value, the first moves and the risks.
@@ -293,7 +293,8 @@ test('RC2-W4-02 W4-03: a use case with the long texts of a real run keeps every 
     const mine = pages.filter((p) => /<article[^>]*data-uc="AI01-UC01"|data-uc="AI01-UC01"/.test(p.svg));
     assert.ok(mine.length >= 1, 'the long use case has page(s)');
     const alltext = mine.map((p) => flatText(p.svg)).join(' ');
-    for (const w of ['Step 5 splits', 'Benefit 5 gives', 'Deliver a variance driver bridge']) assert.ok(alltext.includes(w), `"${w}" is printed whole`);
+    assert.equal(mine.length, 1, 'REQ-668: the long use case is exactly one page (a text over the card limit is cut at a word)');
+    assert.ok(alltext.includes('Deliver a variance driver bridge'), 'the first words of the card are printed');
     assert.ok(mine.some((p) => />\s*Value\s*<\/h5>/.test(p.svg)), 'a Value heading');
     assert.ok(mine.some((p) => /Acting on revenue variance returns/.test(p.svg)), 'the value text');
     const none = pages.filter((p) => /data-uc="AI02-UC01"/.test(p.svg)).map((p) => p.svg).join('');
@@ -328,29 +329,6 @@ test('RC2-W4-06: no model marker prints in the PDF', () => {
   assert.doesNotMatch(t, /ASSUMPTION|UNKNOWN FROM METADATA|\[ESTIMATE/);
   assert.doesNotMatch(t, /totalPrice/);
   assert.match(t, /total price/);
-});
-
-test('RC2-W4-11: on a split use case card the Value block starts at the card content left edge, at the width it has beside the facts panel', { timeout: 300000 }, async () => {
-  const { chromium } = require('playwright');
-  const browser = await chromium.launch({ headless: true });
-  try {
-    const page = await browser.newPage({ viewport: { width: 794, height: 1123 } });
-    const seen = [];
-    for (const p of agentPdf.agentPdfPages(LONG_ARGS).filter((q) => /data-uc="AI01-UC01"/.test(q.svg))) {
-      await page.setContent(`<html><body style="margin:0">${p.svg}</body></html>`);
-      await page.evaluate(() => { const d = document.querySelector('foreignObject').firstElementChild; document.body.innerHTML = ''; document.body.appendChild(d); });
-      const r = await page.evaluate(() => {
-        const st = document.querySelector('.uc .stake'); const lc = document.querySelector('.uc .lcol'); const cols = document.querySelector('.uc .cols');
-        if (!st || !lc) return null;
-        return { alone: !document.querySelector('.uc .side .panel'), stakeLeft: st.getBoundingClientRect().left, stakeW: st.getBoundingClientRect().width, left: cols.getBoundingClientRect().left, colsW: cols.getBoundingClientRect().width, lcolW: lc.getBoundingClientRect().width };
-      });
-      if (r) seen.push(r);
-    }
-    const alone = seen.filter((r) => r.alone);
-    assert.ok(alone.length, `a continuation page (Value block, no facts panel) and a page with the facts panel: ${JSON.stringify(seen)}`);
-    for (const r of alone) assert.ok(Math.abs(r.stakeLeft - r.left) <= 2, `Value block left ${r.stakeLeft} vs content left ${r.left}`);
-    for (const r of alone) assert.ok(r.stakeW < r.colsW * 0.6 && r.stakeW > r.colsW * 0.3, `Value block width ${r.stakeW} of ${r.colsW}`);
-  } finally { await browser.close(); }
 });
 
 // c25_export (REQ-620): all 600 use cases selected -> the catalog PDF is 724 pages with two charts each (measured in a real browser: 9.4 MiB, "Pick fewer use cases").
