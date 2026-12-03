@@ -64,7 +64,7 @@ export function DocumentsPage({ options, set, single = false }) {
             className={`${card(options.layout === v)} inline-flex items-center gap-2 px-4 py-1.5 text-sm font-semibold text-text-primary`}><Icon size={16} aria-hidden />{label}</button>
         ))}
       </div>}
-      {!single && <p className="text-xs text-text-secondary">{each ? 'Each use case gets its own files, and the infographic is made one per use case.' : 'The overall documents are Excel, PDF and PowerPoint. "Each use case" also makes an infographic, ticked for you.'}</p>}
+      {!single && <p className="text-xs text-text-secondary">{each ? 'Each use case gets its own files, and the infographic is made one per use case.' : 'The overall documents are Excel, PDF and PowerPoint. "Each use case" also makes an infographic.'}</p>}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {Object.entries(KIND_INFO).filter(([id]) => offered.includes(id)).map(([id, info]) => {
           const { label, hint, Icon } = info;
