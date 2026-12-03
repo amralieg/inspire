@@ -324,6 +324,31 @@ test('RC2-W4-02 W4-03: a use case with the long texts of a real run keeps every 
   } finally { await browser.close(); }
 });
 
+// c30 pdfK (T-DOC-09/14, REQ-549/563): a use case page whose side panel and value story are long still keeps its value box above the footer, prints no U+2197 arrow
+// (the PDF font has no glyph for it, it showed as a question mark) and lets no word break with a hyphen of its own (hyphens: auto split words mid-word).
+test('c30 pdfK: a use case page with long panel facts and a long value story keeps the value box above the footer, no arrow glyph, no automatic hyphens', { timeout: 300000 }, async () => {
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 794, height: 1123 } });
+    const long = (s) => LONG(s, 12);
+    const uc = longUc('M01-U01', 'Finance', 'Optimize Product Pricing', { 'Strategic Goals Alignment': long('Goal # only find use cases that are applicable to this business'), 'Business Priority Alignment': long('Near-term priorities likely include understanding sales transaction patterns #'), Beneficiary: long('Pricing Manager #') });
+    const args = { ...LONG_ARGS, useCases: [uc], values: { 'M01-U01': { ...LONG_ARGS.values['N01-U01'], story: long('Acting on pricing returns about 0.3M a year at full ramp and today it is not in place yet #.'), basis: long('Calculated from the saved value answers #') } } };
+    const pages = agentPdf.agentPdfPages(args).filter((p) => p.kind === 'cards');
+    assert.equal(pages.length, 1);
+    assert.doesNotMatch(pages[0].svg, /\u2197/);
+    await page.setContent(`<html><body style="margin:0">${pages[0].svg}</body></html>`);
+    await page.evaluate(() => { const d = document.querySelector('foreignObject').firstElementChild; document.body.innerHTML = ''; document.body.appendChild(d); });
+    const r = await page.evaluate(() => {
+      const ftr = document.querySelector('.ftr').getBoundingClientRect(); const box = document.querySelector('.stake'); const ct = document.querySelector('.content').getBoundingClientRect();
+      const hy = [...document.querySelectorAll('.uc p, .uc li, .uc td')].filter((e) => getComputedStyle(e).hyphens === 'auto').length;
+      return { stakeBottom: box ? box.getBoundingClientRect().bottom : 0, ftrTop: ftr.top, ctBottom: ct.bottom, hy };
+    });
+    assert.ok(r.stakeBottom <= r.ctBottom + 1 && r.stakeBottom <= r.ftrTop, `the value box ends at ${r.stakeBottom}, the footer starts at ${r.ftrTop}`);
+    assert.equal(r.hy, 0, `${r.hy} elements break words with automatic hyphens`);
+  } finally { await browser.close(); }
+});
+
 test('RC2-W4-04: the At a glance page comes before the closing page (the PPTX order)', () => {
   const kinds = agentPdf.agentPdfPages(LONG_ARGS).map((p) => p.kind);
   assert.ok(kinds.indexOf('infographic') > 0 && kinds.indexOf('infographic') < kinds.indexOf('closing'), kinds.join(','));

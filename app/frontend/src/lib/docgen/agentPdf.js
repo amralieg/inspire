@@ -23,7 +23,7 @@ p, li, td { -webkit-font-smoothing: none; } /* T-593 c27: body text in solid ink
 * { border-spacing: 0; }
 h1, h2, h3, h4, h5 { font-family: __DISPLAY__; font-weight: 700; line-height: 1.16; margin: 0; }
 p { margin: 0 0 7px; }
-.txt, p, li, .v, .chip, td { overflow-wrap: break-word; hyphens: auto; }
+.txt, p, li, .v, .chip, td { overflow-wrap: break-word; hyphens: manual; }
 a { color: #__C_teal__; text-decoration: none; }
 .cover a, .ftr a, .uc .kick a, .uc h3 a { color: inherit; }
 .nova { display: inline-block; vertical-align: middle; margin-__E__: 6px; } .nova svg { display: block; }
@@ -604,7 +604,7 @@ const clipText = (t, max) => (typeof t === 'string' && t.length > max ? `${t.sli
 const clipEntry = (max) => ([k, label, value]) => [k, label, Array.isArray(value) ? value.slice(0, CARD_LIST_MAX).map((t) => clipText(t, max)) : clipText(value, max)];
 function cardPage(card, m, b, max = CARD_TEXT_MAX, drop = 0) {
   const clip = clipEntry(max); const short = (t) => clipText(t, max);
-  const v = { ...card, narrative: card.narrative.map(clip), facts: card.facts.map(clip), valueFacts: card.valueFacts.map(clip), value: { ...card.value, basis: short(card.value.basis), note: short(card.value.note), story: short(card.value.story) } };
+  const v = { ...card, narrative: card.narrative.map(clipEntry(Math.max(max, 200))), facts: card.facts.map(clip), valueFacts: card.valueFacts.map(clip), value: { ...card.value, basis: short(card.value.basis), note: short(card.value.note), story: short(card.value.story) } };
   const T = m.T;
   const textH = (...a) => textHBase(...a) * CARD_CAL; // measured against the browser (tools/measure.mjs): the card model ran about 12% tall
   const url = caseUrl(m.appUrl, m.sessionId, v.id);
@@ -667,7 +667,7 @@ function cardPage(card, m, b, max = CARD_TEXT_MAX, drop = 0) {
   let run = 0; let cut = valAll.length; let best = valSum;
   for (const [i, x] of valAll.entries()) { if (x.label && i > 0 && Math.abs(valSum - 2 * run) < best) { best = Math.abs(valSum - 2 * run); cut = i; } run += x.h; }
   const val = valAll.length ? { left: valAll.slice(0, cut), right: valAll.slice(cut), render: (l, r) => `<div class="val"><div>${valueBlock(l)}</div><div>${valueBlock(r)}</div></div>`, pad: 26 } : null;
-  const foot = v.notebook ? { html: `<div class="foot"><span class="btn">${esc(T('doc_open_notebook'))} ↗</span></div>`, h: 10 + F.label * 1.5 + 10 } : { html: '', h: 0 };
+  const foot = v.notebook ? { html: `<div class="foot"><span class="btn">${esc(T('doc_open_notebook'))}</span></div>`, h: 10 + F.label * 1.5 + 10 } : { html: '', h: 0 };
   // C27 (REQ-564): two charts under the head; REQ-593g-2: a use case with a value adds its 3-year projection (low, likely, high a year) as a full-width row under the text.
   const chartW = Math.floor((CARD_IN - 14) / 2);
   const proj = s.projection;
@@ -683,11 +683,11 @@ function cardPage(card, m, b, max = CARD_TEXT_MAX, drop = 0) {
   const segs = [top, ...(drop < 4 ? [charts] : []), cols, ...(val ? [val] : []), ...(drop < 5 ? [{ html: projHtml, h: projH }] : []), foot];
   const total = 38 + 14 + segs.reduce((a, seg) => a + segH(seg), 0); // border, padding and the gap below the card
   const article = (list, n, first) => `<article class="uc${v.kind ? ` ${v.kind}` : ''}${n}" data-uc="${esc(v.id)}"${first ? ` id="uc-${esc(v.id)}"` : ''}><div class="main">${list.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join('')}</div></article>`;
-  if (total > ROOM * TEXT_SQUEEZE && max > 200) return cardPage(card, m, b, Math.floor(max * 0.75), drop); // texts are cut to 200 first,
+  if (total > ROOM * TEXT_SQUEEZE && max > 60) return cardPage(card, m, b, Math.floor(max * 0.75), drop); // texts are cut to 200 first,
   if (total > ROOM * SQUEEZE && drop < 5) return cardPage(card, m, b, max, drop + 1); // then the charts shrink, one chart stays, the charts go, the projection goes
   const roomy = total <= ROOM * 0.8;
   const tight = total > ROOM * 0.94; const tighter = total > ROOM;
-  if (tighter && v.notebook && ribbons.length) { top.html = `${top.html.slice(0, -6)}<span class="btn nb">${esc(T('doc_open_notebook'))} ↗</span></div>`; segs[segs.length - 1] = { html: '', h: 0 }; } // a long page puts the notebook button in the ribbon row
+  if (tighter && v.notebook && ribbons.length) { top.html = `${top.html.slice(0, -6)}<span class="btn nb">${esc(T('doc_open_notebook'))}</span></div>`; segs[segs.length - 1] = { html: '', h: 0 }; } // a long page puts the notebook button in the ribbon row
   return { html: article(segs, `${roomy ? ' roomy' : ''}${tight ? ' tight' : ''}${tighter ? ' tighter' : ''}`, true), h: ROOM, grow: true };
 }
 
