@@ -247,7 +247,7 @@ const MATCH_PHASE_VALID = ['match', 'accept'];
 // REQ-578: Generate Use Cases is no longer a launch operation; Match Use Cases takes 19_match_phase match (default) or accept.
 function validateOperationParams(params) {
   const operation = String(params['15_operation'] ?? '').trim();
-  if (operation === 'Generate Use Cases') throw paramError('Generate Use Cases is no longer a launch operation. Use Discover Use Cases or Match Use Cases.');
+  if (operation === 'Generate Use Cases') throw paramError('Generate Use Cases is no longer a launch operation. Start a new Discover Use Cases run with the same scope, or use Match Use Cases on a finished one.');
   const phase = String(params['19_match_phase'] ?? '').trim();
   if (operation === 'Match Use Cases') {
     if (phase && !MATCH_PHASE_VALID.includes(phase)) throw paramError(`19_match_phase must be one of: ${MATCH_PHASE_VALID.join(', ')}.`);
