@@ -41,12 +41,13 @@ class _Shell:
     def __init__(self, settings, rows=None, fail=False):
         self.settings = settings
         self.pages = [{"use_case_id": "N04-U05"}]
-        self.rows, self.fail = rows, fail
+        self.rows, self.fail, self.ttls = rows, fail, []
 
     def session(self, headers):
         return "ws", "who"
 
     def run(self, ws, who, sql, params, limit, ttl=0, queued=False):
+        self.ttls.append(ttl)
         if self.fail:
             raise RuntimeError("no read")
         return {"rows": self.rows}
@@ -59,6 +60,8 @@ def test_the_runtime_read_wins_when_the_table_is_readable_and_the_deploy_list_is
     assert [s["use_case_id"] for s in shell_core.Shell.siblings(live, {})] == ["N05-U02", "N07-U03"]
     assert shell_core.Shell.siblings(_Shell(settings, fail=True), {}) == deploy
     assert shell_core.Shell.siblings(_Shell({"siblings": deploy}), {}) == deploy
+    # REQ-065: a rebuilt sibling shows within a minute, not after the 10-minute options cache
+    assert live.ttls and max(live.ttls) <= 60
 
 
 class _SiblingRow:
