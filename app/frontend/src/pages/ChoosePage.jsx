@@ -539,7 +539,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                   <button
                     type="button"
                     onClick={() => onViewResults(session.session_id, session.starting || status === 'running' || status === 'quiet' || status === 'failed' ? session.run_id : null, status === 'running' || status === 'quiet' || status === 'failed')}
-                    className="flex w-full min-w-0 items-center gap-4 text-start before:absolute before:inset-0 before:rounded-xl before:content-['']"
+                    className="flex w-full min-w-0 items-center gap-4 max-md:flex-wrap text-start before:absolute before:inset-0 before:rounded-xl before:content-['']"
                   >
                     {/* Status indicator */}
                     <div className="flex-shrink-0 relative">
@@ -557,7 +557,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                     </div>
 
                     {/* Info */}
-                    <div className="flex-1 min-w-0">
+                    <div className="flex-1 min-w-0 max-md:basis-40">
                       <p className="flex items-center gap-2 min-w-0">
                         <span dir="auto" className="text-base font-semibold text-text-primary truncate">{name}</span>
                         <LatestRunBadge session={session} latest={latestIds.has(String(session.session_id))} business={runBusiness(session)} />

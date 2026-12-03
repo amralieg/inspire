@@ -185,7 +185,7 @@ test('an Arabic business on Start, Monitor and Build reads in its own direction,
       const ui = await openUi('app', state, hash, { mount, init: (page) => page.setViewportSize({ width, height: 800 }) });
       try {
         await ui.page.locator('main h1, main h2').first().waitFor({ timeout: 20000 }).catch((e) => { throw new Error(`${hash} at ${width} px: ${e.message}`); });
-        if (shown) await ui.page.getByText(shown).first().waitFor({ timeout: 20000 }).catch(async (e) => { console.log('DIAG', hash, width, JSON.stringify(await ui.page.getByText(shown).first().evaluate((el) => { const o = []; for (let n = el; n && n !== document.body; n = n.parentElement) { const r = n.getBoundingClientRect(); const c = getComputedStyle(n); o.push([n.tagName, String(n.className).slice(0, 30), Math.round(r.width), Math.round(r.height), c.display, c.visibility, c.overflow]); } return o.slice(0, 8); }))); throw e; });
+        if (shown) await ui.page.getByText(shown).first().waitFor({ timeout: 20000 });
         const { unisolated } = await ui.page.locator('main').first().evaluate(layout);
         assert.deepEqual(unisolated, [], `${hash} at ${width} px isolates every Arabic value`);
         const side = await ui.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
