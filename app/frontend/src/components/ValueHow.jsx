@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Info } from 'lucide-react';
 import { moneyText } from './ValueBox';
 
 // REQ-438: "How we got this number": each part of the value as its inputs joined by ×, green for data and amber for an estimate.
@@ -24,7 +25,7 @@ export default function ValueHow({ yearly, onOpen }) {
   return (
     <div className="mt-1.5" onClick={stop} onKeyDown={stop}>
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="text-caption font-semibold text-db-red-fg hover:underline underline-offset-2">
-        {`ⓘ How we got this number ${open ? '▴' : '▾'}`}
+        <Info size={13} className="me-1 inline align-[-2px]" aria-hidden="true" />{`How we got this number ${open ? '▴' : '▾'}`}
       </button>
       {open && (
         <div data-value-how="" className="mt-1.5 space-y-1.5 rounded-lg border border-border bg-bg-subtle px-3 py-2 text-caption text-text-secondary">

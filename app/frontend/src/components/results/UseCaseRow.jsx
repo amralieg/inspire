@@ -106,7 +106,7 @@ export default function UseCaseRow({
               <span className="truncate">{kind.familyLabel} · {kind.label}</span>
             </span>
           )}
-          {kind?.informational && <span data-kind-informational="" className={`${CHIP} border-border bg-bg-subtle text-text-secondary`}>{KIND_INFORMATIONAL_LABEL}</span>}
+          {kind?.informational && <span data-kind-informational="" className={`${CHIP} border-border bg-bg-subtle text-text-secondary`}><span className="truncate">{KIND_INFORMATIONAL_LABEL}</span></span>}
           {kind && technique && <span data-technique-chip={technique} dir="auto" title={technique} className={`${CHIP} border-border text-text-secondary`} style={kindChipStyle(kind.color)}><span className="truncate">{technique}</span></span>}
         </div>
         <PendingChips kinds={pendingKinds} />

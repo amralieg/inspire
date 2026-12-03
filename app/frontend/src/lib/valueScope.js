@@ -1,6 +1,7 @@
 // REQ-507 L4 (pure): the text and choices behind the Data and Filter pages of the value wizard. Every line is built from the structure the
 // server returns (facts, scope, predicates), never from model text.
 import { plural } from './plural.js';
+import { plainCamel } from './docgen/docText.js';
 
 export const SCOPE_ROUTE = '/api/inspire/value/scope';
 export const FILTER_ROUTE = '/api/inspire/value/filter';
@@ -32,7 +33,7 @@ export function factsLine(facts, noun = 'record') {
   const count = plural(facts?.rows ?? 0, noun);
   if (!dated(facts)) return `${count}, no date column found`;
   const [first, last] = [dateText(facts.first), dateText(facts.last)];
-  return `${count}, ${first === last ? `on ${first}` : `${first} to ${last}`}, dated by ${facts.date_column}`;
+  return `${count}, ${first === last ? `on ${first}` : `${first} to ${last}`}, dated by ${plainCamel(facts.date_column)}`;
 }
 
 export function scopeChoices(facts) {

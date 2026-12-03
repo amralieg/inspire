@@ -3076,7 +3076,9 @@ function genieFeedItem(body, id) {
   if (notebook) return notebook[1] === id ? { kind: 'note', text: `Wrote the notebook ${baseName(notebook[2])}` } : null;
   const other = /^\[IMPLEMENT-[A-Z -]+\] ([\s\S]*)$/.exec(body);
   if (!other) return null;
-  return { kind: 'note', text: other[1].replace(new RegExp(`^${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}: `), '').trim() };
+  if (/^\[IMPLEMENT-(?:ASSET|IDENTITY|TABLE)-TAGS\]/.test(body)) return null; // RC11K3-K17-02: tagging housekeeping is not a business step
+  const text = other[1].replace(new RegExp(`^${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}: `), '').trim();
+  return { kind: 'note', text: /^\[IMPLEMENT-APP-FOCUS\]/.test(body) ? text.split(/: (?=[\w.[\]]+: )/)[0] : text }; // an App focus retry shows its business sentence, not the validator detail
 }
 
 function finishedLines(text) {
