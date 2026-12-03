@@ -39,3 +39,12 @@ test('SEC-14: /api/defaults carries no installer catalogs for a person who is no
   const manager = await S.request('GET', '/api/defaults', { person: 'boss@example.com' });
   assert.ok(Object.hasOwn(manager.data, 'installerDataCatalogs'), 'a manager still gets them');
 });
+
+test('RC11K5-K11-02: /api/defaults says canManage: false to a person who is not a manager, true to a manager', async () => {
+  S.reset();
+  const plain = await S.request('GET', '/api/defaults', { person: 'nonowner@example.com' });
+  assert.equal(plain.data.canManage, false, plain.text);
+  S.state.managers = ['boss@example.com'];
+  const manager = await S.request('GET', '/api/defaults', { person: 'boss@example.com' });
+  assert.equal(manager.data.canManage, true, manager.text);
+});
