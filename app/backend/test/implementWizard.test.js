@@ -2025,6 +2025,8 @@ test('Summary lists every chosen option with the step that changes it, holds no 
   assert.equal(full.some((r) => /capacity|settings|vibes/i.test(`${r.id} ${r.label}`)), false, 'no Team capacity, settings or vibes row (must-exclude)');
   assert.deepEqual(full.find((r) => r.id === 'app'), { id: 'app', step: 'where', label: 'App', value: 'One App per business domain: churn-desk-2' });
   assert.equal(w.pickedSummary({ ...withApp, outputs: { ...withApp.outputs, merge: { app: 'finance-desk' } } }).find((r) => r.id === 'app').value, 'Joins finance-desk');
+  const joinedRows = w.pickedSummary({ ...withApp, outputs: { ...withApp.outputs, merge: { app: 'finance-desk' } } }, [], { storage: w.appStorageText({ ...withApp, outputs: { ...withApp.outputs, merge: { app: 'finance-desk' } } }, null) });
+  assert.match(joinedRows.find((r) => r.id === 'app_storage')?.value || '', /Delta, because the App it joins keeps its own storage/, 'T-BLD-03: a joined App still gets a storage sentence on Review');
   assert.equal(w.pickedSummary({ ...withApp, outputs: { ...withApp.outputs, app: false } }).some((r) => ['app', 'app_access', 'app_features', 'app_look'].includes(r.id)), false,
     'with Apps unticked Summary shows no App row (must-exclude)');
   const dropped = w.pickedSummary(picked, [], { dropped: [{ id: 'app', label: 'App', why: 'Needs access Inspire does not have yet.' }] });
