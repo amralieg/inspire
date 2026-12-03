@@ -148,7 +148,7 @@ function planFrom(data, columns, groupBy = '') {
         asked.set(input.id, askOf(def, input, { source: 'estimate', default: Number(a.default), why: text(a.why, 160) }));
       }
     }
-    return { id: def.id, label: text(d.label, 60) || def.label, verb: VERBS[def.id], on: d.on === true, why: text(d.why, 200),
+    return { id: def.id, label: text(d.label, 200) || def.label, verb: VERBS[def.id], on: d.on === true, why: text(d.why, 200),
       asks: def.inputs.map((i) => asked.get(i.id) || askOf(def, i)) };
   });
   return plan;

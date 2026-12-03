@@ -33,7 +33,8 @@ export function factsLine(facts, noun = 'record') {
   const count = plural(facts?.rows ?? 0, noun);
   if (!dated(facts)) return `${count}, no date column found`;
   const [first, last] = [dateText(facts.first), dateText(facts.last)];
-  return `${count}, ${first === last ? `on ${first}` : `${first} to ${last}`}, dated by ${plainCamel(facts.date_column)}`;
+  const column = plainCamel(facts.date_column);
+  return `${count}, ${first === last ? `on ${first}` : `${first} to ${last}`}${/^(date|time|date ?time|timestamp)$/i.test(column) ? '' : `, dated by ${column}`}`;
 }
 
 export function scopeChoices(facts) {

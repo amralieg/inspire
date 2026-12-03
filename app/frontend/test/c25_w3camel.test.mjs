@@ -17,7 +17,8 @@ test('the use case subtitle and the value facts line show camelCase columns as p
   assert.equal(subtitle, 'Period-over-period changes in total price across the network.');
   const line = factsLine({ rows: 3333, date_column: 'dateTime', first: '2024-01-01', last: '2024-12-31' }, 'transaction');
   assert.doesNotMatch(line, /dateTime/);
-  assert.match(line, /dated by date time$/);
+  assert.doesNotMatch(line, /dated by date time/); // RC11KF-K04-01: a bare date or time column name adds nothing, so the clause is left out
+  assert.match(line, /^3,333 transactions, .* 2024$/);
 });
 
 // RC11K5-K05-01: a camelCase id that ends in capitals ("franchiseID") is plain words too.
