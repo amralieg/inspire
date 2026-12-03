@@ -2654,6 +2654,7 @@ async function sessionHiddenFrom(req, sessionId, scope, { tables, launcher: know
   if (!person) return { status: 403, request: 'person', permissions: [], unreadable: [] };
   const launcher = known !== undefined ? known : await readLaunchRecord(req, { kind: 'session', inspireDatabase: (await requestedInspireDb(req)).inspireDatabase, sessionId: String(sessionId) }).catch((err) => { throw launchRecordUnreadable(`session ${sessionId}`, err); });
   if (launcher && launcher === String(person).trim().toLowerCase()) return null;
+  if ((!launcher || !scopeTextOf(scope, tables)) && await isManager(req)) return null; // UPG-01: a v1.6.0 run with no ledger row or no scope stays visible to a manager
   if (!forwardedTokenOf(req)) { // no sign-in token to probe reads with: only the launcher sees it
     // SEC-03 (c23): with no sign-in token the person's own listing cannot be asked, so no table name is shown.
     return { status: 403, request: 'person', permissions: [], unreadable: [] };

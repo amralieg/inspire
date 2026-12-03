@@ -1781,7 +1781,7 @@ function registerImplementRoutes(app, deps) {
     if (scopeIssues.refused.length) throw I.badRequest(scopeIssues.refused.join('; '));
     const { spec: kept, warning: asksWarning } = withoutSkippedVibes(I.rollbackSpec(history, asked));
     const rolled = I.withVibePreviousDefault(history, kept);
-    const useCaseId = I.validateUseCaseId(rolled.use_case_id);
+    const useCaseId = savedIdOf(history, I.validateUseCaseId(rolled.use_case_id)); // UPG-03: a build saved as Nx-Ux is extended under that id
     const moved = await movedResultTable(req, warehouseId, useCaseId, rolled.config.result_table, history);
     const chosen = moved ? I.withResultTable(rolled, moved.to) : rolled;
     const [session, useCase, person] = await Promise.all([
