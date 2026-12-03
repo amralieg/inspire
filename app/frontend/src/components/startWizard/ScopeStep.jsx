@@ -2,9 +2,10 @@
 // catalogs to untick. Writes draft.scopeCatalogs: null = the whole Unity Catalog, else the names left in. The business name is the shell's
 // form part on the start step. Two icon cards pick the mode; the catalog list opens under "Choose catalogs" (docs#11). Props: draft, setDraft, settings, apiFetch, onReady; `embedded` = inside the Data step (REQ-606).
 import { useEffect, useState } from 'react';
-import { Database, ListChecks } from 'lucide-react';
+import { ListChecks } from 'lucide-react';
 import { PRODUCTION_CATALOG_ADVICE, SCOPE_NOTE, scopeCountsText } from '../../lib/startWizard';
 import BusyNote from '../BusyNote';
+import UcIcon from '../UcIcon';
 import OptionCards from '../OptionCards';
 import DevWarnings from './DevWarnings';
 import { PlainMessage } from '../TechnicalDetails';
@@ -45,7 +46,7 @@ export default function ScopeStep({ draft, setDraft, settings, apiFetch, onReady
     <section data-wiz-step={embedded ? undefined : 'scope'} className="space-y-4">
       <OptionCards label="Catalog scope" value={some ? 'some' : 'whole'} columns={2}
         onChange={(id) => { if (id === 'whole') { setOpen(false); setDraft({ scopeCatalogs: null }); } else setOpen(true); }}
-        options={[{ id: 'whole', label: 'The whole Unity Catalog', icon: Database }, { id: 'some', label: 'Choose catalogs', icon: ListChecks }]} />
+        options={[{ id: 'whole', label: 'The whole Unity Catalog', icon: (p) => <UcIcon kind="catalog" {...p} /> }, { id: 'some', label: 'Choose catalogs', icon: ListChecks }]} />
       <div className="rounded-lg border border-border p-4">
         {catalogs === null && <BusyNote text="Counting your catalogs" className="text-sm text-text-secondary" />}
         {catalogs && !error && <p data-wiz-scope-counts="" className="text-sm text-text-secondary">{scopeCountsText(catalogs, included)}</p>}

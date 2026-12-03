@@ -12,7 +12,8 @@ import { fetchSavedAnswers } from '../lib/calculatedValue';
 import { displayId } from '../../../shared/useCaseId.mjs';
 import { defaultMoneyRule, moneySummaryOf } from '../lib/moneyDefaults.js';
 import { valueEstimateOf } from '../lib/v130UseCase.js';
-import { Check, Layers, PlusCircle, Database, Table2, Pencil, ClipboardCheck, Zap, Settings2, Archive, Loader2, NotebookPen, X, ChevronLeft, ChevronRight, LayoutDashboard, Sparkles, AppWindow, Bell, Lock, UserRound, KeyRound, Sun, Moon, Play, CalendarClock, CalendarDays, Palette, Search, PanelLeft, PanelTop, LayoutGrid } from 'lucide-react';
+import UcIcon from '../components/UcIcon';
+import { Check, Layers, PlusCircle, Database, Pencil, ClipboardCheck, Zap, Settings2, Archive, Loader2, NotebookPen, X, ChevronLeft, ChevronRight, LayoutDashboard, Sparkles, AppWindow, Bell, Lock, UserRound, KeyRound, Sun, Moon, Play, CalendarClock, CalendarDays, Palette, Search, PanelLeft, PanelTop, LayoutGrid } from 'lucide-react';
 import ModalDialog from '../components/ModalDialog';
 import OptionCards from '../components/OptionCards';
 import DrawerShell from '../components/DrawerShell';
@@ -2914,7 +2915,7 @@ function ResultTableStep({ table, ownTable, inspireTable, place, note = '', outp
             <label className="flex items-baseline gap-x-1.5 text-[12px] text-text-primary">
               <input type="radio" name="result-place" value={option.id} checked={place === option.id}
                 onChange={() => onChange(named[option.id] ? resultTableParts(named[option.id]) : { ...resultTableParts(table), schema: '' })} />
-              {option.id === 'pick' ? <Table2 data-choice-icon="" size={14} className="shrink-0 text-db-red-fg" aria-hidden="true" /> : <Database data-choice-icon="" size={14} className="shrink-0 text-db-red-fg" aria-hidden="true" />}
+              <span data-choice-icon="" className="shrink-0 text-db-red-fg"><UcIcon kind={option.id === 'pick' ? 'table' : 'schema'} size={14} /></span>
               <span className="font-medium">{option.label}</span>
               <Recommended best={best} id={option.id} />
             </label>

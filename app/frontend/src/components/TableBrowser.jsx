@@ -1,8 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
+import UcIcon from './UcIcon';
 import {
   Search,
-  Database,
-  Table2,
   ChevronDown,
   ChevronRight,
   Loader2,
@@ -175,7 +174,7 @@ export default function TableBrowser({
                 ? <ChevronDown size={14} className="text-text-tertiary" />
                 : <ChevronRight size={14} className="text-text-tertiary" />
               }
-              <Database size={14} className="text-text-secondary group-hover:text-db-red-fg transition-smooth" />
+              <UcIcon kind="catalog" size={14} className="text-text-secondary group-hover:text-db-red-fg transition-smooth" />
               <span className="font-medium truncate">{cat.name}</span>
               {loading[cat.name] && (
                 <Loader2 size={12} className="ms-auto animate-spin text-text-tertiary" />
@@ -231,7 +230,7 @@ export default function TableBrowser({
                                     }
                                   `}
                                 >
-                                  <Table2
+                                  <UcIcon kind="table"
                                     size={12}
                                     className={selected ? 'text-db-red-fg' : 'text-text-tertiary'}
                                   />
