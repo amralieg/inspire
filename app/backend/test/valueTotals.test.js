@@ -237,3 +237,12 @@ test('RC11-C-02: a saved value the plan review did not cover is a provisional es
   // T-VAL-05-a: the save stamps accepted_amount with its total, so a review of another amount still reads Reviewed.
   assert.equal(of({ approved: true, amount: 458500, accepted_amount: 275100, reason: 'fits' }), 'calculated');
 });
+
+test('RC11K3-K10-02: a rule estimate or measured value is capped at the yearly maximum, in its own currency, and says so', () => {
+  const huge = VT.useCaseOf({ id: 'A', estimate: { status: 'estimated', currency: 'USD', per_record: 1e12, baseline: 1e9, amount: 1.3448e21 } });
+  assert.deepEqual([huge.amount, huge.capped], [1e10, true]);
+  const aed = VT.useCaseOf({ id: 'B', measured: { verb: 'x', entries: [{ kind: 'money', unit: 'AED', amount: 1e21 }] } });
+  assert.ok(aed.amount <= 1e10 * 3.7 * 1.05 && aed.amount > 1e10 * 3, `got ${aed.amount}`);
+  const fine = VT.useCaseOf({ id: 'C', estimate: { status: 'estimated', currency: 'USD', amount: 5e6 } });
+  assert.deepEqual([fine.amount, fine.capped], [5e6, undefined]);
+});

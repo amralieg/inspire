@@ -57,6 +57,13 @@ test('T1: the plan prompt carries the anchor range and the business name, not th
   assert.equal(got.data.plan.likely_value.amount, 600000);
 });
 
+test('RC11K-K04-01: the likely value the Kinds step shows is the plan\'s own yearly, not the anchor\'s separate typical', async () => {
+  const model = modelWith({ anchor: ANCHOR, plan: [1000000], review: { approved: true, amount: 1000000, reason: 'ok' } });
+  const got = await run(model);
+  assert.equal(got.status, 200, JSON.stringify(got.data));
+  assert.equal(got.data.plan.likely_value.amount, yearlyOf(got.data.plan));
+});
+
 test('T2: the 41M case: reviewer says 600000, the plan is tuned to it and approved', async () => {
   const model = modelWith({ anchor: ANCHOR, plan: [41000000, 41000000], review: { approved: false, amount: 600000, reason: 'too high for this business' } });
   const got = await run(model);

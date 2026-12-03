@@ -4,7 +4,7 @@ const VA = require('./valueAnswers');
 const { idList, totalOf } = require('./inspireValue');
 const VP = require('./valuePlausibility');
 const OV = require('./valueOverlap');
-const { PLAN_BASIS } = require('./valueCasePlan');
+const { PLAN_BASIS, MAX_YEARLY_USD } = require('./valueCasePlan');
 const { sameUseCaseId } = require('../../shared/useCaseId.mjs');
 const { reviewCovers } = require('../../frontend/src/lib/valueWizard.js');
 
@@ -32,6 +32,9 @@ function measuredOf(yearly) {
 // The overlap keys and the plausibility check ride on the entry without being part of the reply (non-enumerable); mergeRuns reads them back.
 const withHidden = (entry, keys) => Object.defineProperty(entry, 'keys', { value: keys, enumerable: false, writable: true });
 function flagged(entry) {
+  // RC11K3-K10-02: a rule estimate or measured value is the product of unbounded numbers (1.3e21 seen); no yearly value passes the plan's hard cap.
+  const rate = VP.AVERAGE_PER_USD[String(entry.currency).toUpperCase()] || (String(entry.currency).toUpperCase() === 'USD' ? 1 : 0);
+  if (rate > 0 && entry.amount > MAX_YEARLY_USD * rate) Object.assign(entry, { amount: MAX_YEARLY_USD * rate, capped: true });
   const check = VP.checkOf({ currency: entry.currency, total: { unit: entry.currency, amount: entry.amount }, parts: entry.parts || [] });
   if (check.outside) entry.check = check;
   return entry;
