@@ -6,6 +6,7 @@ const RL = require('./lib/relationships');
 const { createGenieJobGuard } = require('./lib/genieJobGuard');
 const { invokeChatModel, appChatModels } = require('./lib/modelAccess');
 const { mapLimit } = require('./lib/mapLimit');
+const { within } = require('./lib/answerWithin');
 const { calculateValue } = require('../frontend/src/lib/valueFormula.js');
 
 // REQ-323: how many history rows are enriched at once.
@@ -951,12 +952,20 @@ function registerImplementRoutes(app, deps) {
     const token = appReadToken(req);
     const chunks = RL.scopeChunks(scope);
     const catalogs = [...new Set(chunks.map((c) => c.catalog))];
+    const startedAt = Date.now();
+    const budget = Number(req.body.budget_ms) > 0 ? Number(req.body.budget_ms) : 45000; // one HTTP request: the Apps proxy cuts it at about 60 s
+    const late = new Set();
     // REQ-602: the Links wait counts its reads (3 per catalog chunk) at GET /api/inspire/labels/progress for the request's progress_id.
     const [catalogRows, keyRows, declaredRows] = await labelProgress.track(req.body.progress_id, RP.forwardedPerson(req.headers || {}), (onProgress) => {
       const total = chunks.length * 3;
       let done = 0;
       onProgress({ done, total });
-      const per = (statement) => Promise.all(chunks.map((c) => sqlRows(req.dbHost, token, warehouseId, statement(c.catalog, c.names)).finally(() => { done += 1; onProgress({ done, total }); })));
+      // RC7W-W1b-02: a read still running at the time budget is left to finish unused; its tables come back as `pending` and the answer is partial.
+      const per = (statement) => Promise.all(chunks.map((c, i) => within(sqlRows(req.dbHost, token, warehouseId, statement(c.catalog, c.names)), budget).catch((err) => {
+        if (err.message !== 'budget') throw err;
+        late.add(i);
+        return [];
+      }).finally(() => { done += 1; onProgress({ done, total }); })));
       return Promise.all([per(RL.scopeColumnsStatement), per(RL.scopeKeysStatement), per(RL.scopeDeclaredStatement)]);
     });
     const named = (rows, i) => rows.filter((r) => r.table_schema).map((r) => ({ ...r, table: `${chunks[i].catalog}.${r.table_schema}.${r.table_name}` }));
@@ -966,10 +975,12 @@ function registerImplementRoutes(app, deps) {
     const labelStatement = RL.tableLabelsStatement(req.body.inspire_database, catalogs);
     let labels = {};
     if (labelStatement) {
-      try { labels = RL.labelsOfRows(await sqlRows(req.dbHost, token, warehouseId, labelStatement), scope); } catch { labels = {}; }
+      try { labels = RL.labelsOfRows(await within(sqlRows(req.dbHost, token, warehouseId, labelStatement), Math.max(0, budget - (Date.now() - startedAt))), scope); } catch { labels = {}; }
     }
     const seen = new Set(columns.map((c) => c.table.toLowerCase()));
-    res.json({ ...RL.relationshipsAcross({ columns, keys, declared, labels }), labels, metric_views: [], unreadable: scope.filter((t) => !seen.has(t.toLowerCase())) }); // RC3-W2b-05: tables whose columns the App cannot read
+    const pending = scope.filter((t) => chunks.some((c, i) => late.has(i) && c.names.includes(t)));
+    res.json({ ...RL.relationshipsAcross({ columns, keys, declared, labels }), labels, metric_views: [], unreadable: scope.filter((t) => !seen.has(t.toLowerCase()) && !pending.includes(t)),
+      ...(late.size ? { partial: true, pending, partial_note: `Stopped at the time budget (${Math.round(budget / 1000)} s). ${pending.length} tables are not read yet; ask again with them.` } : {}) }); // RC3-W2b-05: tables whose columns the App cannot read
   }
 
   // The relationships of one picked table (REQ-362, REQ-370): its declared keys in both directions, and the name matches across the
