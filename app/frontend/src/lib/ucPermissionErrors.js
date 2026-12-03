@@ -103,7 +103,7 @@ export function interpretUcPermissionError(message, opts = {}) {
       : 'Start run stopped because your sign-in is missing a Unity Catalog or workspace permission, so copy the message for your admin and ask them for the access listed under Details.';
 
   const adminEmailText = [
-    'Hi, I need Unity Catalog permissions to run Inspire AI (Get Started).',
+    'Hi, I need Unity Catalog permissions to run go/inspire (Get Started).',
     '',
     'Workspace error:',
     technicalDetail,

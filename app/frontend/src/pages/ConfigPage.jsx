@@ -138,7 +138,7 @@ export default function ConfigPage({ settings, update, onConfigured }) {
     <div className="w-full px-6">
       {/* Page header */}
       <PageHeader className="mb-8" icon={Settings} title="Configure"
-        subtitle="Connect to your Databricks workspace and set up the Inspire AI notebook." />
+        subtitle="Connect to your Databricks workspace and set up the go/inspire notebook." />
 
       {/* Steps */}
       <div className="space-y-6">
@@ -297,7 +297,7 @@ export default function ConfigPage({ settings, update, onConfigured }) {
             <StepBadge step={4} done={step3Done} />
             <div>
               <h2 className="text-sm font-semibold text-text-primary">Publish Notebook</h2>
-              <p className="text-xs text-text-secondary">Deploy the Inspire AI notebook to your workspace</p>
+              <p className="text-xs text-text-secondary">Deploy the go/inspire notebook to your workspace</p>
             </div>
           </div>
           <div className="px-5 py-4">

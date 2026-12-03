@@ -35,7 +35,7 @@ test('F8: the header steps are 01 Start to 05 Run; Home is the logo link with no
   try {
     assert.deepEqual(await labels(page), ['01 Start', '02 Monitor', '03 Review', '04 Build', '05 Run']);
     assert.deepEqual(await current(page), ['01 Start']);
-    const brand = page.locator('header').getByRole('button', { name: /Inspire AI/ }).or(page.locator('header').getByRole('link', { name: /Inspire AI/ }));
+    const brand = page.locator('header').getByRole('button', { name: /go\/inspire/ }).or(page.locator('header').getByRole('link', { name: /go\/inspire/ }));
     assert.equal(await brand.count(), 1, 'the logo is the one way home');
     assert.equal(await page.locator('header nav').getByText('Home', { exact: false }).count(), 0, 'Home is not a numbered step (must-exclude)');
     await brand.click();
@@ -144,7 +144,7 @@ test('F28 (Amr: decorative effects on Landing only): the particle canvas runs on
     await at(page, '#/review/42');
     await page.getByRole('heading', { level: 1, name: 'Review' }).waitFor({ timeout: 20000 });
     assert.equal(await page.locator('canvas.particle-canvas').count(), 0, 'no particles behind Review');
-    await page.locator('header').getByRole('button', { name: /Inspire AI/ }).click();
+    await page.locator('header').getByRole('button', { name: /go\/inspire/ }).click();
     await at(page, '#/home');
     await page.getByText('Scroll to explore').waitFor({ timeout: 20000 });
     assert.ok(await page.locator('canvas.particle-canvas').count() >= 1, 'Home keeps its particles (must-keep)');

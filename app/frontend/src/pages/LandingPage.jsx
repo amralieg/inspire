@@ -587,7 +587,7 @@ export default function LandingPage({ onStart, onOpenSetup, releaseTag = '' }) {
         <div className={`${LANDING} py-4 flex items-center justify-between`}>
           <div className="flex items-center gap-3">
             <DatabricksLogo className="w-8 h-8" />
-            <span className="font-bold text-xl tracking-[-0.03em]" style={{ color: C.text }}>Inspire AI</span>
+            <span className="font-bold text-xl tracking-[-0.03em]" style={{ color: C.text }}>go/inspire</span>
           </div>
           {/* Section indicators */}
           <div className="hidden md:flex items-center gap-1.5">
@@ -797,7 +797,7 @@ export default function LandingPage({ onStart, onOpenSetup, releaseTag = '' }) {
                 <div className="absolute inset-0 z-10 pointer-events-none" style={{ background: `linear-gradient(to right, transparent, transparent 60%, ${C.pageBg})` }} />
                 <img
                   src="/inspire-agent.jpg"
-                  alt="Inspire AI Agent"
+                  alt="go/inspire Agent"
                   className="w-full max-h-[80vh] object-contain rounded-2xl"
                   loading="lazy"
                 />

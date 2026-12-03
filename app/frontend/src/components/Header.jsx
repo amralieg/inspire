@@ -40,11 +40,11 @@ export default function Header({
           <button
             onClick={() => setPage('landing')}
             className="flex shrink-0 items-center gap-2.5 group"
-            title="Inspire AI home"
+            title="go/inspire home"
           >
             <DatabricksLogo className="w-7 h-7" />
             <span className="whitespace-nowrap text-text-primary font-bold text-xl tracking-tight">
-              Inspire AI
+              go/inspire
             </span>
           </button>
           {releaseTag && (

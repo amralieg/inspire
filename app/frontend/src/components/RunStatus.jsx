@@ -238,7 +238,7 @@ export default function RunStatus({ runId, onNewRun, apiFetch }) {
       {succeeded && (
         <div className="rounded-2xl border border-db-teal/30 bg-db-teal/5 backdrop-blur-lg p-6 text-center">
           <DatabricksLogo className="w-16 h-16 mx-auto mb-3 opacity-80" />
-          <h3 className="text-lg font-bold text-db-teal mb-1">Inspire AI Completed Successfully!</h3>
+          <h3 className="text-lg font-bold text-db-teal mb-1">go/inspire Completed Successfully!</h3>
           <p className="text-sm text-db-teal/70 mb-4">
             Your artifacts have been generated. Check your Databricks workspace for the output files.
           </p>

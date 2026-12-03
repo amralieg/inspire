@@ -286,7 +286,7 @@ export default function SetupWizard({ settings, update, onComplete }) {
             onRetry={() => { const { retry } = readError; setReadError({ text: '', retry: null }); retry(); }} />
         )}
         {/* Header */}
-        <PageHeader className="mb-10" title="Inspire AI Setup" subtitle="Let's get your workspace connected in under 2 minutes." />
+        <PageHeader className="mb-10" title="go/inspire Setup" subtitle="Let's get your workspace connected in under 2 minutes." />
 
         {/* Step indicators */}
         <div className="flex flex-wrap items-center justify-center gap-y-2 gap-1 mb-8">
@@ -438,7 +438,7 @@ export default function SetupWizard({ settings, update, onComplete }) {
           {/* Step 3: Database */}
           {step === 3 && (
             <div className="space-y-4">
-              <p className="text-xs text-text-secondary">Inspire AI stores session data and results in a Unity Catalog schema.</p>
+              <p className="text-xs text-text-secondary">go/inspire stores session data and results in a Unity Catalog schema.</p>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-medium text-text-secondary mb-1 block">Catalog</label>

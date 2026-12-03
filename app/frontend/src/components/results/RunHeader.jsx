@@ -6,6 +6,7 @@ import ValueDisclaimer from '../ValueDisclaimer';
 import { moneyText } from '../ValueBox';
 import { statusCounts } from '../../lib/valueLabels';
 import { metricStyle } from '../../lib/metricStyle';
+import StatBox from '../StatBox';
 import RunDownloadMenu from './RunDownloadMenu';
 import { consultantPrefs, consultantSaved, CONSULTANT_DEFAULTS } from '../../lib/consultantSaved';
 
@@ -112,7 +113,7 @@ export default function RunHeader({ title, business, dateText, badge, onChangeRu
           {settings && sessionId && <div className="mt-2"><RunDownloadMenu sessionId={sessionId} session={session} settings={settings} label={`Download run ${title}`} /></div>}
         </div>
         <dl className="flex gap-8">
-          {stats.map(([label, n]) => (
+          {stats.map(([label, n, metric]) => metric ? <StatBox key={label} metric={metric} label={label} value={n} hooks={{ 'data-run-stat': '' }} /> : (
             <div key={label} data-run-stat="">
               <dt className={CAP}>{label}</dt>
               <dd className="mt-0.5 text-[22px] font-bold tabular-nums text-text-primary">{n}</dd>
