@@ -1,5 +1,5 @@
 // REQ-545: the use case header on the Implement page. One left-aligned, wrapping action row under the name and the meta row
-// (Vibe, Uninstall, More last), the value line after it, and no boxed score tile: the score is plain text in the meta row.
+// (Vibe, Uninstall, More last), the value line after it. REQ-752-c27 (Amr: "Score box"): the Inspire score is the shared StatBox score box, not meta text.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser, openUi } from './uiSupport.mjs';
@@ -13,11 +13,10 @@ const probe = (page) => page.evaluate(() => {
   const header = document.querySelector('header[data-pinned-name]');
   const box = (el) => { const r = el?.getBoundingClientRect(); return r ? { top: r.top, bottom: r.bottom, left: r.left, right: r.right } : null; };
   const byText = (re) => [...header.querySelectorAll('button')].find((b) => re.test(b.textContent.trim()));
-  const score = header.querySelector('[data-score-inline]');
+  const score = header.querySelector('[data-score-box] [data-stat-value]');
   return {
     scoreBoxes: header.querySelectorAll('[data-score-box]').length,
     scoreText: score ? score.textContent : null,
-    scoreTitle: score ? score.getAttribute('title') : null,
     h2: box(header.querySelector('h2')),
     meta: box(header.querySelector('[data-use-case-meta]')),
     open: box(header.querySelector('[data-open-app]')),
@@ -31,16 +30,15 @@ const probe = (page) => page.evaluate(() => {
 });
 
 for (const [width, height] of [[1440, 900], [1280, 800]]) {
-  test(`built use case at ${width}x${height}: no score box, an inline score, one left-aligned row Vibe, Uninstall, More under the name and above the value line`, async () => {
+  test(`built use case at ${width}x${height}: the score box, one left-aligned row Vibe, Uninstall, More under the name and above the value line`, async () => {
     const ui = await openUi('implement', { ...STUDIO_STATE, useCase: SCORED });
     const { page } = ui;
     try {
       await page.setViewportSize({ width, height });
       await page.locator('header[data-pinned-name] [data-vibe-features]').waitFor({ timeout: 20000 });
       const f = await probe(page);
-      assert.equal(f.scoreBoxes, 0, 'a) no [data-score-box] in the header');
-      assert.ok(f.scoreText && f.scoreText.includes('8.9'), `a) [data-score-inline] shows the score, got ${f.scoreText}`);
-      assert.equal(f.scoreTitle, 'Inspire composite score');
+      assert.equal(f.scoreBoxes, 1, 'a) one [data-score-box] (the shared StatBox) in the header');
+      assert.ok(f.scoreText && f.scoreText.includes('8.9'), `a) the score box shows the score, got ${f.scoreText}`);
       for (const [name, b] of [['Vibe', f.vibe], ['Uninstall', f.uninstall]]) {
         assert.ok(b, `${name} button exists`);
         assert.ok(b.top >= f.h2.bottom, `b) ${name} is below the name`);
@@ -74,7 +72,7 @@ test('not built: Start MVP sits below the name and the meta row, and More comes 
     assert.ok(f.start.left < f.more.left, 'More comes after Start MVP');
     assert.ok(Math.abs(f.start.top - f.more.top) <= 4, 'same row');
     assert.ok(Math.abs(f.start.left - f.h2.left) <= 8, 'left-aligned');
-    assert.equal(f.scoreBoxes, 0);
+    assert.equal(f.scoreBoxes, 1);
   } finally {
     await ui.close();
   }
