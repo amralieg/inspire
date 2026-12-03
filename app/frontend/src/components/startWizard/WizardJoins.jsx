@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Undo2, X } from 'lucide-react';
 import RelationshipsSection from '../RelationshipsSection';
-import { linkLabel, sameLink } from '../../lib/tableRelationships';
+import { linkLabel, sameLink, MAX_LINK_ROWS } from '../../lib/tableRelationships';
 import { makeApiPostText } from '../../lib/apiClient';
 import { PlainMessage } from '../TechnicalDetails';
 import BusyNote, { useServerCount } from '../BusyNote';
@@ -133,10 +133,11 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
           {adding
             ? <RelationshipsSection tables={tables} relationships={kept} onRelationships={onRelationships} apiFetch={postText} warehouseId={warehouseId} />
             : linksMode ? (
+              <>
               <table aria-label="Links kept" className="w-full table-fixed text-xs">
                 <thead><tr className="text-start text-text-secondary"><th className="py-1 text-start">From</th><th className="py-1 text-start">To</th><th className="w-28 py-1 text-start">Found by</th><th className="w-8" /></tr></thead>
                 <tbody>
-                  {shown.map((j) => (
+                  {shown.slice(0, MAX_LINK_ROWS).map((j) => (
                     <tr key={`${linkPart(j.from)}>${linkPart(j.to)}`} data-wiz-link="" data-link-from={linkPart(j.from)} data-link-to={linkPart(j.to)} data-link-by={foundBy(j.source)} className="border-t border-border">
                       <td className="py-1.5 pe-2 truncate font-mono text-text-primary" title={linkPart(j.from)}>{linkLabel(j.from)}</td>
                       <td className="py-1.5 pe-2 truncate font-mono text-text-primary" title={linkPart(j.to)}>{linkLabel(j.to)}</td>
@@ -146,6 +147,8 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
                   ))}
                 </tbody>
               </table>
+              {shown.length > MAX_LINK_ROWS && <p data-wiz-links-capped="" className="text-xs text-text-secondary">Showing the first {MAX_LINK_ROWS} of {shown.length} links, declared keys first. The rest are kept; remove a link or add one above.</p>}
+              </>
             ) : (
               <ul aria-label="Joins kept" className="grid gap-2">
                 {kept.map((j) => (
