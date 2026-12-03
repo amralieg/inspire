@@ -113,3 +113,23 @@ export function exportExclusions(result, overrides = {}) {
   go(evaluateTree(result, overrides).nodes);
   return out;
 }
+
+// A partial answer is finished by follow-up calls: the topmost nodes still "not classified yet" are asked again (as picks), and each answer
+// replaces those nodes by fqn. Nothing else in the tree, and no override, changes.
+export function pendingTops(result) {
+  const out = [];
+  const go = (list) => (list || []).forEach((n) => { if (n.pending) out.push(n.fqn); else go(n.children); });
+  go(result?.catalogs);
+  return out;
+}
+
+export function mergeRest(result, rest) {
+  const fresh = new Map();
+  const index = (list) => (list || []).forEach((n) => { fresh.set(n.fqn, n); index(n.children); });
+  index(rest?.catalogs);
+  const swap = (list) => (list || []).map((n) => (n.pending && fresh.has(n.fqn) ? fresh.get(n.fqn) : { ...n, children: swap(n.children) }));
+  const merged = { ...result, catalogs: swap(result?.catalogs) };
+  const left = pendingTops(merged).length > 0;
+  if (!left) { merged.partial = false; delete merged.partial_note; } else if (rest?.partial_note) merged.partial_note = rest.partial_note;
+  return merged;
+}

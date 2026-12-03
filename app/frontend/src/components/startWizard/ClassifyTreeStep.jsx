@@ -4,7 +4,7 @@
 // reads "N in, M out, K changed by you" and the exclusions go to draft.tree (G2 plan shape). Logic: lib/classifyTree.js.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DATA_CHOOSE } from '../../lib/startWizard';
-import { evaluateTree, exportExclusions, setNode, totalsLine } from '../../lib/classifyTree';
+import { evaluateTree, exportExclusions, mergeRest, pendingTops, setNode, totalsLine } from '../../lib/classifyTree';
 import { postOf } from '../../lib/matchClient';
 import BusyNote, { useServerCount } from '../BusyNote';
 import { newSessionId } from '../../lib/runState';
@@ -14,6 +14,7 @@ import UcIcon from '../UcIcon';
 const plural = (n) => `${n} table${n === 1 ? '' : 's'}`;
 const INDENT = { catalog: 'ps-0', schema: 'ps-6', table: 'ps-12' };
 const below = (a, b) => b.startsWith(`${a}.`);
+const MAX_FOLLOW_UPS = 30; // each follow-up classifies what the last one left, inside the same request budget
 
 export default function ClassifyTreeStep({ draft, setDraft, settings, onReady }) {
   const warehouseId = settings?.warehouseId || '';
@@ -30,6 +31,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
   const [progressId, setProgressId] = useState('');
   const count = useServerCount(settings, progressId);
   const [overrides, setOverrides] = useState(kept?.treeOverrides || {});
+  const [resting, setResting] = useState(0); // nodes still not classified while the follow-up calls run
   const [open, setOpen] = useState({});
   const asked = useRef({ key: '', promise: null });
   const fromDraft = useRef(Boolean(kept));
@@ -47,7 +49,26 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
       asked.current = { key, promise: postOf(settings)('/api/inspire/scope/classify', { warehouse_id: warehouseId, progress_id, ...(scope.length ? { catalogs: scope } : {}), ...(picks && picks.length ? { picks } : {}) }) };
     }
     asked.current.promise
-      .then((data) => { if (!cancelled) { fromDraft.current = false; setAnswer(data); setOverrides({}); } })
+      .then(async (data) => {
+        if (cancelled) return;
+        fromDraft.current = false; setAnswer(data); setOverrides({});
+        // A partial answer is finished by follow-up calls on the nodes it left (never one long request); a call that classifies nothing new ends the loop.
+        let cur = data;
+        try {
+          for (let round = 0; round < MAX_FOLLOW_UPS && !cancelled; round += 1) {
+            const rest = pendingTops(cur);
+            if (!rest.length) break;
+            setResting(rest.length);
+            const more = await postOf(settings)('/api/inspire/scope/classify', { warehouse_id: warehouseId, progress_id: newSessionId(), ...(scope.length ? { catalogs: scope } : {}), picks: rest });
+            const next = mergeRest(cur, more);
+            const same = pendingTops(next).join('\n') === rest.join('\n');
+            cur = next;
+            if (!cancelled) setAnswer(next);
+            if (same) break;
+          }
+        } catch (err) { /* the part already classified stays; the rest stays kept and labelled */ }
+        if (!cancelled) setResting(0);
+      })
       .catch((err) => { if (!cancelled) setError(err.message || 'The catalogs could not be classified.'); });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -57,10 +78,10 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
 
   // The draft is written in the same event as the click (never one render later), and once when the classification arrives.
   useEffect(() => {
-    if (result && !fromDraft.current) setDraft({ tree: exportExclusions(result, {}), treeResult: result, treeOverrides: {}, treeScope });
+    if (result && !fromDraft.current) setDraft({ tree: exportExclusions(result, {}), treeResult: result, treeOverrides: overrides, treeScope });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result]);
-  useEffect(() => { onReady?.(Boolean(result)); }, [onReady, result]);
+  useEffect(() => { onReady?.(Boolean(result) && !resting); }, [onReady, result, resting]);
 
   const [sel, setSel] = useState({});
   const nodes = evaluated?.nodes || [];
@@ -134,7 +155,8 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
           <button type="button" className="underline" onClick={() => { setAnswer(null); setAttempt((n) => n + 1); }}>Try again</button>
         </div>
       )}
-      {result && result.partial && <p data-tree-partial className="text-sm text-text-secondary">{result.partial_note || 'Some nodes are not classified yet and are kept.'}</p>}
+      {result && resting > 0 && <p data-tree-resting role="status" className="text-sm text-text-secondary">Classifying the rest: {resting} {resting === 1 ? 'item' : 'items'} left.</p>}
+      {result && result.partial && !resting && <p data-tree-partial className="text-sm text-text-secondary">{result.partial_note || 'Some nodes are not classified yet and are kept.'}</p>}
       {evaluated && (
         <>
           <p data-tree-totals aria-live="polite" className="text-sm font-medium text-text-primary">{totalsLine(evaluated.totals)}</p>
