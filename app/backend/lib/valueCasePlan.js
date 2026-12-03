@@ -23,6 +23,7 @@ const DEFAULTS = {
   base_revenue_per_year: 1000000, uplift_pct: 5, spend_per_year: 1000000, cut_pct: 10, incidents_per_year: 100, cost_per_incident: 1000, reduction_pct: 30,
   customers_reached: 10000, value_per_customer: 200, retention_uplift_pct: 2, months_active: 6,
 };
+const ASSUMED = 'assumed: please confirm'; // the text of an input the model did not price from the data
 const DATA_BY_DEFAULT = ['incidents_per_year', 'events_per_year'];
 const MAX_YEARLY_USD = 1e10; // REQ-654: the most one use case can be worth in a year; no business case is larger
 const DISCLAIMER = 'These figures are estimates built from the records Inspire counted and the numbers you confirm; they are not a forecast.';
@@ -36,7 +37,7 @@ function askOf(def, input, source) {
   const base = { id: input.id, label: input.label, kind: input.kind, help: input.help };
   if (source) return { ...base, ...source };
   if (DATA_BY_DEFAULT.includes(input.id)) return { ...base, source: 'data', metric: 'records' };
-  return { ...base, source: 'estimate', default: DEFAULTS[input.id], why: '' };
+  return { ...base, source: 'estimate', default: DEFAULTS[input.id], why: ASSUMED, assumed: true };
 }
 
 // REQ-654: a data ask must fit its input. A record count feeds a count; a yearly sum feeds a yearly total (`..._per_year`); an average feeds a per-unit input.
@@ -72,7 +73,7 @@ function defaultPlanOf(uc, columns, groupBy = '') {
   const said = useCaseText(uc);
   const on = (KIND_WORDS.find(([, re]) => re.test(said)) || KIND_WORDS[0])[0];
   const plan = shell(columns || [], groupBy);
-  plan.drivers = plan.drivers.map((d) => ({ ...d, on: d.id === on, asks: d.asks.map((a) => ({ ...a, source: 'estimate', metric: undefined, default: DEFAULTS[a.id], why: '' })) }));
+  plan.drivers = plan.drivers.map((d) => ({ ...d, on: d.id === on, asks: d.asks.map((a) => ({ ...a, source: 'estimate', metric: undefined, default: DEFAULTS[a.id], why: ASSUMED, assumed: true })) }));
   return { ...plan, model: null, basis: 'defaults' };
 }
 
@@ -87,7 +88,7 @@ const useCaseText = (uc) => {
   return lines.length ? `\n${lines.map(([k, v]) => `${k}: ${v}`).join('\n')}` : '';
 };
 
-function planMessages({ table, columns, useCase = null }) {
+function planMessages({ table, columns, useCase = null, rows = null }) {
   const system = [
     'You plan how to put a value per year on one use case over one data table. Answer with one JSON object and nothing else:',
     '{"case_noun": "singular lower case noun for one record, e.g. fraud case",',
@@ -95,13 +96,16 @@ function planMessages({ table, columns, useCase = null }) {
     ' "groupings": [{"column": "name", "label": "By region"}],',
     ' "metrics": [{"id": "short_id", "label": "text", "column": "numeric column", "agg": "avg | sum_per_year"}],',
     ' "drivers": [{"id": "driver id", "label": "name for this case", "on": true, "why": "one line", "asks": [',
-    '   {"id": "input id", "source": "data", "metric": "metric id or records"} or {"id": "input id", "source": "estimate", "default": number, "why": "one line"}]}]}',
+    '   {"id": "input id", "source": "data", "metric": "metric id or records"} or {"id": "input id", "source": "estimate", "default": number, "why": "basis: one line naming the row count or column it comes from"}]}]}',
     'Use only the listed columns, the driver ids and the input ids below. records means the number of records per year in the group.',
     `Drivers and inputs: ${DEF.drivers.map((d) => `${d.id} (${d.inputs.map((i) => `${i.id}:${i.kind}`).join(', ')})`).join('; ')}`,
     'For time_saved ask hours_saved: the hours the use case takes off each time, one number. Percent inputs are 0-100. Mark a driver on only when the data supports it.',
+    'Every money or volume input is either source data (a record count, or a sum or average of a numeric column) or a number you propose from the facts below (the row count and the numeric columns); never a round placeholder. The why of a proposed number names those facts, e.g. the row count or the column.',
     'Plan for the use case named below: its filter, drivers and estimates fit what it does, not the table in general. The user\'s own input always wins.',
   ].join('\n');
-  const user = `Table: ${table}\nColumns: ${columns.map((c) => `${nameOf(c)} ${c.data_type}`).join(', ')}${useCaseText(useCase)}`;
+  const numeric = columns.filter((c) => NUMERIC.test(String(c.data_type))).map(nameOf);
+  const facts = `${Number(rows) > 0 ? `\nRows: ${Number(rows).toLocaleString('en-US')}` : ''}${numeric.length ? `\nNumeric columns: ${numeric.join(', ')}` : ''}`;
+  const user = `Table: ${table}${facts}\nColumns: ${columns.map((c) => `${nameOf(c)} ${c.data_type}`).join(', ')}${useCaseText(useCase)}`;
   return [{ role: 'system', content: system }, { role: 'user', content: user }];
 }
 
@@ -145,7 +149,7 @@ function planFrom(data, columns, groupBy = '') {
       if (!input || asked.has(input.id) || (a.kind !== undefined && a.kind !== input.kind)) continue;
       if (a.source === 'data' && metricIds.has(String(a.metric)) && fits(input, String(a.metric), plan.metrics)) asked.set(input.id, askOf(def, input, { source: 'data', metric: String(a.metric) }));
       else if (a.source === 'estimate' && Number.isFinite(Number(a.default)) && a.default !== null && a.default !== '' && Number(a.default) >= 0 && (input.kind !== 'pct' || Number(a.default) <= 100)) {
-        asked.set(input.id, askOf(def, input, { source: 'estimate', default: Number(a.default), why: text(a.why, 160) }));
+        asked.set(input.id, askOf(def, input, { source: 'estimate', default: Number(a.default), why: text(a.why, 160) || ASSUMED, ...(text(a.why, 160) ? {} : { assumed: true }) }));
       }
     }
     return { id: def.id, label: text(d.label, 200) || def.label, verb: VERBS[def.id], on: d.on === true, why: text(d.why, 200),

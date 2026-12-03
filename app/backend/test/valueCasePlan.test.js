@@ -126,3 +126,32 @@ test('a pct over 100 or a negative number is an error for that driver id', () =>
   assert.equal(got.errors.risk_avoided, undefined);
   assert.equal(got.yearly, undefined);
 });
+
+// REQ-768: value numbers come from the data read, never a flat default.
+const T48 = [{ column_name: 'amount', data_type: 'DOUBLE' }, { column_name: 'region', data_type: 'STRING' }, { column_name: 'event_date', data_type: 'DATE' }];
+const UC = { use_case: 'Grow sales', statement: 'raise revenue' };
+const revenueAsk = (plan) => plan.drivers.find((d) => d.id === 'revenue_uplift').asks.find((a) => a.id === 'base_revenue_per_year');
+
+test('REQ-768: the prompt carries the row count and the numeric columns', () => {
+  const user = VCP.planMessages({ table: 't', columns: T48, useCase: UC, rows: 48210 })[1].content;
+  assert.match(user, /48,210/);
+  assert.match(user, /Numeric columns: amount/);
+});
+
+test('REQ-768: a revenue input is data or a number whose basis names the facts, never the flat 1000000', () => {
+  const asks = (ask) => reply({ metrics: [{ id: 'amt', label: 'Amount', column: 'amount', agg: 'sum_per_year' }], drivers: [{ id: 'revenue_uplift', on: true, asks: [ask] }] });
+  const fromData = revenueAsk(VCP.planFrom(asks({ id: 'base_revenue_per_year', source: 'data', metric: 'amt' }), T48));
+  assert.deepEqual([fromData.source, fromData.metric], ['data', 'amt']);
+  const proposed = revenueAsk(VCP.planFrom(asks({ id: 'base_revenue_per_year', source: 'estimate', default: 2410500, why: '48,210 rows at about 50 each' }), T48));
+  assert.notEqual(proposed.default, 1000000);
+  assert.match(proposed.why, /48,210|amount/);
+  assert.ok(!proposed.assumed);
+});
+
+test('REQ-768: with the model failing, or silent on an input, the input is marked assumed', () => {
+  for (const plan of [VCP.defaultPlanOf(UC, T48), VCP.planFrom(reply('not json'), T48), VCP.planFrom(reply({ drivers: [{ id: 'revenue_uplift', on: true, asks: [] }] }), T48)]) {
+    const a = revenueAsk(plan);
+    assert.equal(a.assumed, true);
+    assert.match(a.why, /assumed: please confirm/);
+  }
+});
