@@ -129,7 +129,7 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
       {editable && (
         <button type="button" data-value-edit="" aria-label="Edit value" title="Edit value" onClick={(e) => { e.stopPropagation(); onEdit(); }}
           className={`absolute end-0.5 top-0.5 flex min-h-[28px] items-center gap-1 rounded-full border border-text-primary bg-surface px-2 text-sm font-semibold text-text-primary shadow hover:border-primary-solid hover:text-db-red-fg`}>
-          <Pencil size={13} />Edit
+          <Pencil size={14} />Edit
         </button>
       )}
       <span data-value-tag="" className={`${inset ? 'absolute bottom-1' : 'mt-1'} rounded-full border px-2 py-px text-caption font-bold tracking-wide ${tagCls}`}>{tag}</span>

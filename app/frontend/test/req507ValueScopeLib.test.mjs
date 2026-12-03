@@ -22,7 +22,7 @@ test('L4: routes and the 5 example phrases from the approved design', () => {
 });
 
 test('L4: the facts line names the records found, the date range and the date column, with no money', () => {
-  assert.equal(VS.factsLine(FACTS, 'transaction'), '3,412,880 transactions, 1 Jan 2019 to 30 Sep 2026, dated by transaction_time');
+  assert.equal(VS.factsLine(FACTS, 'transaction'), '3,412,880 transactions, 1 Jan 2019 to 30 Sep 2026, dated by transaction time');
   const undated = VS.factsLine({ table: 'main.s.orders', rows: 500, dated_rows: 0, first: null, last: null, date_column: null, date_candidates: [] }, 'record');
   assert.match(undated, /^500 records/);
   assert.match(undated, /no date column/i);
