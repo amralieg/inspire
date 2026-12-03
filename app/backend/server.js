@@ -4470,4 +4470,7 @@ if (require.main === module) (async () => {
     console.log(`   Cloud:           ${inspireTagCloud() || '⚠️  unknown (job tag values capped at 63)'}\n`);
     selfCheckModelAccess().catch((err) => console.warn(`model access self-check: ${err.message || err}`));
   });
+  // RC7W-W1b-04 / W8-04: the proxy in front reuses connections past Node's 5 s default; a socket closed first made the next call a 502/504.
+  server.keepAliveTimeout = 65000;
+  server.headersTimeout = 66000;
 })();
