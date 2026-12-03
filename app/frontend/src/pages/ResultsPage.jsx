@@ -523,10 +523,10 @@ export default function ResultsPage({
   };
 
   // ── Auto-load sessions when settings are available ──
-  const [autoLoaded, setAutoLoaded] = useState(false);
+  const autoLoaded = useRef(false); // a ref, so a doubled effect run (StrictMode) loads the runs once
   useEffect(() => {
-    if (autoLoaded || !inspireDb || !warehouseId) return;
-    setAutoLoaded(true);
+    if (autoLoaded.current || !inspireDb || !warehouseId) return;
+    autoLoaded.current = true;
     handleLoadSessions(true);
     if (linkRef.current) openLinkedRun(linkRef.current);
   }, [inspireDb, warehouseId]); // eslint-disable-line react-hooks/exhaustive-deps
