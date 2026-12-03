@@ -3207,7 +3207,7 @@ class Shell:
     def viewer_gate(self, headers: dict):
         # SEC-01 W6: before any data is served, the viewer's own token must read every table of the `sources` setting (LIMIT 0 probe, so
         # the service principal runs nothing else first). A table the viewer cannot read is named in a table-level GRANT SELECT to the viewer.
-        sources = [str(t) for t in self.settings.get("sources") or [] if str(t).strip() and self.app_uses(str(t))]
+        sources = sorted({r for t in self.settings.get("sources") or [] if str(t).strip() for r in self.app_reads(str(t))})
         if not sources:
             # SEC-02 F1: an App that names no source tables cannot be checked, so it serves no data (fail closed).
             raise HttpError(403, "This App does not list the tables it reads, so it cannot check that you may see its data. "
@@ -3303,10 +3303,17 @@ class Shell:
         except (QueryError, HttpError, ValueError):
             return False
 
-    def app_uses(self, table: str) -> bool:
+    def app_reads(self, table: str) -> list:
+        # The names the pages read for a source: the table itself, or the scope view the Build made from it (`<flat table>__<tag>__scope`).
         read = " ".join([str(d.get("sql") or "") for p in self.pages for d in p.get("datasets") or [] if isinstance(d, dict)] +
                         [str(p.get("result_table") or "") for p in self.pages]).replace("`", "").lower()
-        return bool(re.search(rf"(?<![\w.]){re.escape(table.replace('`', '').lower())}(?![\w.])", read))
+        name = table.replace("`", "").lower()
+        flat = re.sub(r"[^a-z0-9_]+", "_", name).strip("_")
+        found = re.findall(rf"(?<![\w.])\w+\.\w+\.{re.escape(flat)}__\w+", read)
+        return [table] if re.search(rf"(?<![\w.]){re.escape(name)}(?![\w.])", read) else sorted(set(found))
+
+    def app_uses(self, table: str) -> bool:
+        return bool(self.app_reads(table))
 
     def reads_now(self, headers: dict, table: str) -> bool:
         try:
