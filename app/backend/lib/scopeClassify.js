@@ -5,7 +5,7 @@
 //   -> { partial, partial_note?, catalogs: [node] }, node = { level, name, fqn, in, reason, unsure?, pending?, inherited?, tables, env?, kind?, children }
 // Rules (D587-4): names and comments only (information_schema, never a column list or a data row); an unsure node is kept with the reason
 // "unsure, kept"; every node has a reason; every node has its table count; tables are packed across schemas, one call per 300; past the budget
-// (default 90 s) no new model call starts and the result is labelled partial. A failed model call leaves its nodes unsure, never an error.
+// (default 45 s) no new model call starts and the result is labelled partial. A failed model call leaves its nodes unsure, never an error.
 const { tablePrompt, parseTables } = require('./appTableLabels');
 const { replyContent } = require('./appFeedback');
 const { readCounts } = require('./scopeCounts');
@@ -14,7 +14,12 @@ const { isInspireOwnSchema } = require('../../frontend/src/lib/inspireOwnObjects
 
 const UNSURE = 'unsure, kept';
 const PENDING = 'Not classified yet (time budget), kept';
-const DEFAULT_BUDGET_MS = 90000;
+const DEFAULT_BUDGET_MS = 45000; // one HTTP request: the Databricks Apps proxy cuts it at about 60 s
+const READ_SHARE = 0.4; // the information_schema reads may use this share of the budget; the model calls keep the rest
+const within = (promise, ms) => new Promise((resolve, reject) => {
+  const timer = setTimeout(() => reject(new Error('budget')), Math.max(0, ms));
+  promise.then((v) => { clearTimeout(timer); resolve(v); }, (e) => { clearTimeout(timer); reject(e); });
+});
 const BATCH = 300;
 const AT_ONCE = 4;
 const MODEL_TOKENS = 4000;
@@ -81,13 +86,15 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], budgetMs =
   const startedAt = deps.now();
   const budget = Number(budgetMs) > 0 ? Number(budgetMs) : DEFAULT_BUDGET_MS;
   const over = () => deps.now() - startedAt >= budget;
+  const readOver = () => deps.now() - startedAt >= budget * READ_SHARE;
+  const left = (share = 1) => budget * share - (deps.now() - startedAt);
   let skipped = { schemas: 0, tables: 0, reads: 0 };
   const count = { done: 0, total: 0 };
   const step = (more = 0, finished = 0) => { count.total += more; count.done += finished; onProgress({ ...count }); };
   // One model call; null when the budget is spent or the call failed (its nodes stay unsure or pending).
   const ask = async (prompt) => {
     if (over()) return { late: true };
-    try { return { reply: await deps.ask(prompt) }; } catch (err) { return { failed: true }; }
+    try { return { reply: await within(deps.ask(prompt), left()) }; } catch (err) { return over() ? { late: true } : { failed: true }; }
   };
   const pool = async (items, run) => {
     let next = 0;
@@ -114,13 +121,13 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], budgetMs =
     let read = false;
     try {
       // the budget also bounds these reads: past it, no new read starts and the catalog stays in the tree unread
-      if (over()) { skipped.reads += 1; throw new Error('budget'); }
-      for (const r of await deps.query(`SELECT catalog_name, schema_name, comment FROM ${bt(c.name)}.information_schema.schemata WHERE schema_name <> 'information_schema'`)) {
+      if (readOver()) { skipped.reads += 1; throw new Error('budget'); }
+      for (const r of await within(deps.query(`SELECT catalog_name, schema_name, comment FROM ${bt(c.name)}.information_schema.schemata WHERE schema_name <> 'information_schema'`), left(READ_SHARE))) {
         const name = text(r.schema_name);
         if (under(`${c.name}.${name}`) || parentOfPick(`${c.name}.${name}`)) schemas.push({ name, comment: sameLine(r.comment) });
       }
-      if (over()) { skipped.reads += 1; throw new Error('budget'); }
-      for (const r of await deps.query(`SELECT table_catalog, table_schema, table_name, table_type, comment FROM ${bt(c.name)}.information_schema.tables WHERE table_schema <> 'information_schema'`)) {
+      if (readOver()) { skipped.reads += 1; throw new Error('budget'); }
+      for (const r of await within(deps.query(`SELECT table_catalog, table_schema, table_name, table_type, comment FROM ${bt(c.name)}.information_schema.tables WHERE table_schema <> 'information_schema'`), left(READ_SHARE))) {
         if (under(`${c.name}.${text(r.table_schema)}.${text(r.table_name)}`)) (tables[text(r.table_schema)] ||= []).push({ name: text(r.table_name), comment: sameLine(r.comment) });
       }
       read = true;
