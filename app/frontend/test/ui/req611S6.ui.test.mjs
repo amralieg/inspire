@@ -73,3 +73,18 @@ test('REQ-610 B: the header takes the page avgInspireScore, no second calculatio
   assert.match(src, /\['Avg Inspire score'.*avgInspireScore/);
   assert.equal((src.match(/_scoreSum \/ _scoreN/g) || []).length, 1);
 });
+
+test('RC11KF-K11-01: header and Overview read one MVPs-live count (use cases, not versions); loading is not 0', async () => {
+  await (await open(() => 0)).close();
+  const { implementState, mvpCounts, mvpsLiveCount } = await server.ssrLoadModule('/src/lib/implementWizard.js');
+  const states = [
+    implementState({ status: 'ready', spec_version: 2, live_version: 1 }), // two versions, one use case
+    implementState({ status: 'ready', spec_version: 1 }),
+    implementState({ status: 'ready_with_warnings', spec_version: 1 }),
+  ];
+  assert.equal(mvpCounts(states).live, 3);
+  assert.equal(mvpsLiveCount(states), mvpCounts(states).live);
+  assert.equal(mvpsLiveCount(states, false), null);
+  const src = fs.readFileSync(path.join(here, '../../src/pages/ResultsPage.jsx'), 'utf8');
+  assert.doesNotMatch(src, /selectedFigures\?\.mvps_live/);
+});
