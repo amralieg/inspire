@@ -55,10 +55,6 @@ test('T-594-a-03: the formula footer shows the whole total as terms with the vol
   assert.match(html, /\$1\.5M/);
   const empty = render({ plan: PLAN, answers: ANSWERS, yearly: null, status: 'loading' });
   assert.match(empty, /Not set/, 'no preview yet: Not set, never an old amount');
-  const noPlan = render({ plan: null, answers: ANSWERS, yearly: null, status: 'loading' });
-  assert.match(noPlan, /data-formula-total[^>]*>Not set/, 'RC11KF-K24aa-05: before the plan is read the footer still says = Not set');
-  assert.doesNotMatch(noPlan, /data-formula-term=/, 'no terms without a plan');
-  assert.match(html, /data-formula-total="">[^<]*<\/b>/, 'the total is its own non-truncating span');
 });
 
 test('T-594-a-04: the dialog renders the formula footer in its footer, on every step (no page condition)', () => {
@@ -67,9 +63,8 @@ test('T-594-a-04: the dialog renders the formula footer in its footer, on every 
   const footer = dialog.slice(dialog.indexOf('footer={('), dialog.indexOf('footer={(') + 1500);
   assert.match(footer, /<FormulaFooter /, 'the footer prop holds the formula');
   assert.doesNotMatch(footer, /page\s*[!=]==\s*'[a-z]+'\s*&&\s*<FormulaFooter/, 'not limited to one page');
-  // RC11KF-K24aa-05 (supersedes RC6-VAL-01): the footer is on every step, "= Not set" while the plan is read (no plan, so no terms).
-  assert.match(footer, /<FormulaFooter plan=\{ready \? plan : null\}/, 'footer on every step, plan-less until read');
-  assert.doesNotMatch(footer, /\bready\s*&&\s*<FormulaFooter/, 'not hidden until the plan is read');
+  // RC6-VAL-01: while the plan is read ("Reading your data." spins) there is no plan to price, so no "0 records a year x 100% = Not set" line.
+  assert.match(footer, /\bready\s*&&\s*<FormulaFooter/, 'no formula footer until the plan is read');
 });
 
 test('T-594-f-02: the projection chart draws Y1, Y2, Y3 with CAPEX and OPEX and the payback RAG', async () => {

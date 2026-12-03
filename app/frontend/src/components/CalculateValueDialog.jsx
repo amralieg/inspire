@@ -383,7 +383,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
       )}
       footer={(
         <div data-wizard-footer="" className="contents">
-          <FormulaFooter plan={ready ? plan : null} answers={answers} yearly={yearly} status={preview.status} />}
+          {ready && <FormulaFooter plan={plan} answers={answers} yearly={yearly} status={preview.status} />}
           <span data-preview-state={preview.status} className="me-auto min-h-[34px] truncate text-sm leading-[34px] text-text-secondary">{footerBusy || calcWaiting ? <BusyNote inline text="Calculating..." size={14} /> : footerNote}</span>
           {trail.length > 0 && !(last && busy) && <button type="button" className={btn} onClick={back}>Back</button>}
           {last ? (
