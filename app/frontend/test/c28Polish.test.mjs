@@ -62,3 +62,12 @@ test('P4: no data chart in the PDF, Word or infographic is empty', () => {
   for (const [kind, list] of all) { assert.ok(list.length > 0, `${kind} has data charts`); for (const s of list) if (marks(s) === 0) empty.push(`${kind}:${(s.match(/data-chart="([^"]+)"/) || [])[1]}`); }
   assert.deepEqual(empty, [], `empty charts: ${empty.join(', ')}`);
 });
+
+// REQ-563: a KPI whose unit is the word "currency" prints the reporting currency code, never the placeholder word.
+test('REQ-563: a KPI unit "currency" prints the reporting currency, or nothing when none is known', () => {
+  const uc = (id, v) => ({ No: id, Name: id, Statement: 's', Solution: 's', 'Business Value': 'v', KPIs: [{ name: 'Total Revenue', direction: 'increase', unit: 'currency' }], ...v });
+  const m = buildDocModel({ businessName: 'X', useCases: [uc('N01-U01'), uc('N02-U01')], values: { 'N01-U01': { amount: 1000, currency: 'AED', status: 'calculated' } }, options: {}, summary: [], foundations: [] });
+  const kpis = m.useCases ? m.useCases.flatMap((u) => u.kpis) : JSON.stringify(m).match(/Total Revenue[^"]*/g);
+  assert.ok(kpis.some((k) => /\(↑ AED\)/.test(k)), JSON.stringify(kpis));
+  assert.ok(!kpis.some((k) => /currency/.test(k)), JSON.stringify(kpis));
+});

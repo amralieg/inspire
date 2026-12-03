@@ -54,6 +54,7 @@ export function buildDocModel({ businessName, useCases, values, options, summary
     const id = displayId(saved);
     const score = inspireScoreFromUc(uc);
     const v = v130View(uc);
+    const value = valueOf(values?.[saved] ?? values?.[id]);
     const tables = tablesOf(uc);
     const biz = (x) => plainBusiness(dropTableSentences(clean(x), tables)); // RC3-W4b-02: every business text of every document kind
     const lines = (items) => items.map((x) => clean(x)).filter(Boolean);
@@ -61,14 +62,14 @@ export function buildDocModel({ businessName, useCases, values, options, summary
     return {
       id, name: biz(fieldOf(uc, 'Name', 'name')), statement: biz(fieldOf(uc, 'Statement', 'statement')), solution: biz(fieldOf(uc, 'Solution', 'solution')),
       businessValue: biz(fieldOf(uc, 'Business Value', 'business_value')), domain: clean(fieldOf(uc, 'Business Domain', 'business_domain') || fieldOf(uc, 'domain', 'Domain') || fieldOf(uc, 'Subdomain', 'subdomain')), // C26 (REQ-563): the business domain, not the subdomain
-      score, tables, value: valueOf(values?.[saved] ?? values?.[id]),
+      score, tables, value,
       // REQ-526: the extra real fields the document designs show (blank or null when the use case has none).
       short: clean(fieldOf(uc, 'usecase', 'short_name')), subdomain: clean(fieldOf(uc, 'Subdomain', 'subdomain')), sponsor: biz(fieldOf(uc, 'Sponsor', 'sponsor')),
       beneficiary: biz(fieldOf(uc, 'Beneficiary', 'beneficiary')), technique: clean(fieldOf(uc, 'Analytics Technique', 'analytics_technique')), quality: clean(fieldOf(uc, 'Quality', 'quality')),
       // C23: the rest of what the agent documents printed for a use case (kept in full, one string per item).
       type: clean(fieldOf(uc, 'type', 'Type')),
       priorityAlignment: biz(fieldOf(uc, 'Business Priority Alignment', 'business_priority_alignment')), strategicAlignment: biz(fieldOf(uc, 'Strategic Goals Alignment', 'strategic_goals_alignment')),
-      kpis: bizLines(v.kpis.map(kpiText)), keyResults: bizLines(v.keyResults.map((k) => k.statement)), measures: bizLines(v.measures), financial: bizLines(v.financial), nonFinancial: bizLines(v.nonFinancial),
+      kpis: bizLines(v.kpis.map((k) => kpiText(k.unit === 'currency' ? { ...k, unit: value?.currency || '' } : k))) /* REQ-563: the unit word is the reporting currency */, keyResults: bizLines(v.keyResults.map((k) => k.statement)), measures: bizLines(v.measures), financial: bizLines(v.financial), nonFinancial: bizLines(v.nonFinancial),
       foundations: lines(v.foundations.flatMap((f) => (/^F\d+(\s*[,;]\s*F\d+)+$/i.test(f.trim()) ? f.split(/\s*[,;]\s*/) : [f])).map((f) => foundationLabel(f, foundationNames))),
       priorityScore: scoreOf(uc, 'priority_score', 'Priority Score', 'Priority'), feasibility: scoreOf(uc, 'feasibility', 'Feasibility'), valueScore: scoreOf(uc, 'value_score', 'Value'),
     };

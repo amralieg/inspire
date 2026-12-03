@@ -499,7 +499,7 @@ export function linesOf(text, size, width, { bold = false, upper = false, spacin
 const textHBase = (text, size, width, lh = 1.5, o) => linesOf(text, size, width, o) * size * lh;
 const textH = textHBase;
 const CARD_CAL = 0.84;
-const SQUEEZE = 1.5; // the card height by the model above which the tight styles do not fit it on one page (measured: 1.75 of the model took 1.34 pages; every card up to 1.6 fits)
+const SQUEEZE = 1.15; // the card height by the model above which the tight styles do not fit it on one page (measured: 1.75 of the model took 1.34 pages; every card up to 1.6 fits)
 
 // ---- the shared pieces of the agent sheet (_pdf_wordmark, heading, stats_table, _pdf_index_table) ----
 // C28 (REQ-572): the person's logo, a data URL image (PNG, SVG or JPEG) on the cover; the page needs no network for it.
@@ -596,7 +596,13 @@ const KV_K = (RCOL - 28) * 0.4 - 8;
 const KV_V = (RCOL - 28) * 0.6;
 const VCOL = CARD_IN / 2 - 16; // the value lists below the columns
 
-function cardPage(v, m, b) {
+// REQ-668: a use case is exactly one page: a text over the limit (CARD_TEXT_MAX, cut by a quarter until the card fits) is cut at a word and a list over CARD_LIST_MAX items stops there.
+const CARD_TEXT_MAX = 1500; const CARD_LIST_MAX = 8;
+const clipText = (t, max) => (typeof t === 'string' && t.length > max ? `${t.slice(0, max - 1).replace(/\s+\S*$/, '')}\u2026` : t);
+const clipEntry = (max) => ([k, label, value]) => [k, label, Array.isArray(value) ? value.slice(0, CARD_LIST_MAX).map((t) => clipText(t, max)) : clipText(value, max)];
+function cardPage(card, m, b, max = CARD_TEXT_MAX, drop = 0) {
+  const clip = clipEntry(max); const short = (t) => clipText(t, max);
+  const v = { ...card, narrative: card.narrative.map(clip), facts: card.facts.map(clip), valueFacts: card.valueFacts.map(clip), value: { ...card.value, basis: short(card.value.basis), note: short(card.value.note), story: short(card.value.story) } };
   const T = m.T;
   const textH = (...a) => textHBase(...a) * CARD_CAL; // measured against the browser (tools/measure.mjs): the card model ran about 12% tall
   const url = caseUrl(m.appUrl, m.sessionId, v.id);
@@ -671,33 +677,10 @@ function cardPage(v, m, b) {
   const charts = { html: `<div class="ucharts">${chartTypesFor(v).slice(0, 2).map((t) => ucChartSvg(t, v, { w: chartW, h: 150 }).replace(/ data-uc="[^"]*"/, '')).join('')}</div>`, h: 164 };
   const stacked = (l, r) => l.length > 0 && r.length > 0 && r.every((x) => !x.fact); // (+10: the stacked gap in the CSS) a continuation page: the Value block sits under the story at the left edge (CSS .cols:has)
   const segH = (seg) => (seg.render ? seg.pad + (seg.extra ? seg.extra(seg.right) : 0) + (seg === cols && stacked(seg.left, seg.right) ? (a, c) => a + c + 10 : Math.max)(seg.left.reduce((a, x) => a + x.h, 0), seg.right.reduce((a, x) => a + x.h, 0)) : seg.h);
-  const segs = [top, charts, cols, ...(val ? [val] : []), { html: projHtml, h: projH }, foot];
+  const segs = [top, ...(drop < 1 ? [charts] : []), cols, ...(val ? [val] : []), ...(drop < 2 ? [{ html: projHtml, h: projH }] : []), foot];
   const total = 38 + 14 + segs.reduce((a, seg) => a + segH(seg), 0); // border, padding and the gap below the card
   const article = (list, n, first) => `<article class="uc${v.kind ? ` ${v.kind}` : ''}${n}" data-uc="${esc(v.id)}"${first ? ` id="uc-${esc(v.id)}"` : ''}><div class="main">${list.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join('')}</div></article>`;
-  if (total > ROOM * SQUEEZE) { // T-DOC-09: a card the tight styles cannot fit goes on over as many pages as it needs, cut between items (long texts between sentences), never at the page's end
-    const chunk = (it) => {
-      if (!it.label || it.h <= ROOM * 0.25) return [it];
-      const parts = String(it.value).split(/(?<=[.!?\u061F\u3002])\s+/).filter(Boolean);
-      return parts.map((t, k) => ({ html: `<div class="blk"${k < parts.length - 1 ? ' style="margin-bottom:0"' : ''}>${k ? '' : `<h5>${esc(it.label)}</h5>`}<p${b.dir(t)}>${b.text(t)}</p></div>`, h: (k ? 0 : h5H) + textH(t, F.body, COL) + (k === parts.length - 1 ? 14 : 0) }));
-    };
-    const cont = { html: `<div class="kick">${b.html([v.id, kicker, v.title].filter(Boolean).join(' · '))}</div>`, h: F.label * 1.5 + 12 };
-    const cap = Math.min(ROOM - 52, (total / Math.ceil(total / ROOM)) * 1.08 + 40); const pagesOf = [[top, charts]]; let rem = cap - top.h - charts.h; // the pages are filled evenly, no stub at the end
-    const fresh = () => { pagesOf.push([cont]); rem = cap - cont.h; };
-    for (const seg of segs.slice(2)) {
-      if (!seg.render) { if (seg.h && seg.h > rem && pagesOf.at(-1).length > 1) fresh(); if (seg.h) { pagesOf.at(-1).push(seg); rem -= seg.h; } continue; }
-      let L = seg === cols ? left.flatMap(chunk) : seg.left.slice(); let R = seg.right.slice();
-      while (L.length || R.length) {
-        const room = rem - seg.pad - (seg.extra ? seg.extra(R) : 0);
-        const take = (list) => { let u = 0; const got = []; while (list.length && (u + list[0].h <= room || (!got.length && pagesOf.at(-1).length <= 1))) { u += list[0].h; got.push(list.shift()); } return got; };
-        const l = take(L); let r = take(R);
-        if (seg === cols && stacked(l, r) && l.reduce((a, x) => a + x.h, 0) + r.reduce((a, x) => a + x.h, 0) + 10 > room) { R.unshift(...r); r = []; }
-        if (!l.length && !r.length) { fresh(); continue; }
-        const part = { ...seg, left: l, right: r }; pagesOf.at(-1).push(part); rem -= segH(part);
-        if (L.length || R.length) fresh();
-      }
-    }
-    return pagesOf.map((list, k) => ({ html: article(list, k ? ' cont' : '', k === 0), h: ROOM, grow: true }));
-  }
+  if (total > ROOM * SQUEEZE && (max > 200 || drop < 2)) return max > 200 ? cardPage(card, m, b, Math.floor(max * 0.75), drop) : cardPage(card, m, b, max, drop + 1); // texts are cut to 200, then the charts, then the projection go
   const roomy = total <= ROOM * 0.8;
   const tight = total > ROOM * 0.94; const tighter = total > ROOM;
   if (tighter && v.notebook && ribbons.length) { top.html = `${top.html.slice(0, -6)}<span class="btn nb">${esc(T('doc_open_notebook'))} ↗</span></div>`; segs[segs.length - 1] = { html: '', h: 0 }; } // a long page puts the notebook button in the ribbon row
