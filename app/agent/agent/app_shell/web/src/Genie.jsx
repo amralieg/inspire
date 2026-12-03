@@ -8,7 +8,7 @@ import { guideOf } from './guide.js';
 import WaitingForAccess from './WaitingForAccess.jsx';
 import { reducedMotion } from './theme.js';
 import { integer } from './format.js';
-import { answerColumns, progressLabel } from './genieAnswerView.js';
+import { ANSWER_ROWS, answerColumns, progressLabel } from './genieAnswerView.js';
 import DataTable from './DataTable.jsx';
 import Markdown from './Markdown.jsx';
 import Blocks from './AgentBlocks.jsx';
@@ -445,11 +445,11 @@ export function Answer({ message, url, onTick, genie, page = null, rating = true
       {guide && <GuidedAnswer guide={guide} genie={genie} message={message} person={app?.user?.email || ''} />}
       {done && a.rows?.length > 0 && (
         <div className="msg-t">
-          <DataTable label="Genie's answer" columns={table} rows={a.rows}
+          <DataTable label="Genie's answer" columns={table} rows={a.rows.slice(0, ANSWER_ROWS)}
             onRow={guide ? (row) => { if (row.record_key) genie.openRecord(genie.key, row.record_key); } : undefined} />
         </div>
       )}
-      {done && a.truncated && <p className="g-foot" style={{ padding: '6px 0 0' }}>Showing the first {integer(a.rows.length)} rows of the answer.</p>}
+      {done && (a.truncated || a.rows.length > ANSWER_ROWS) && <p className="g-foot" style={{ padding: '6px 0 0' }}>Showing the first {integer(Math.min(a.rows.length, ANSWER_ROWS))} rows of the answer.</p>}
       {done && a.result_error && (
         <PlainNote text={a.result_error} prefix="The answer's table could not load: " className="g-foot g-err" style={{ padding: '6px 0 0' }} data-result-error=""
           onRetry={genie?.reload && !message.agent && message.ids?.message_id ? () => genie.reload(genie.key, message.n) : null} />
