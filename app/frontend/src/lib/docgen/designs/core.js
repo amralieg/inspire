@@ -2,6 +2,7 @@
 // Pure ES module, no dependency. Ports to app/frontend/src/lib/docgen/docSvg.js as is (icons come from lucide-react's __iconNode).
 import { ICONS } from './icons.js';
 import { LB } from '../docLabels.js';
+import { compactNumber } from '../../targetKpi.js';
 import disclaimer from '../../../../../backend/lib/valueDisclaimer.json' with { type: 'json' };
 
 export { ICONS };
@@ -26,13 +27,6 @@ export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '
 
 // ---------- money, same rule as the App (targetKpi.stakeShort) ----------
 const SYMBOLS = { USD: '$', EUR: '€', GBP: '£', AED: 'AED ', SAR: 'SAR ' };
-function compactNumber(n) {
-  const a = Math.abs(n); const sign = n < 0 ? '-' : '';
-  if (a >= 1e9) return `${sign}${(a / 1e9).toFixed(2).replace(/\.?0+$/, '')}B`;
-  if (a >= 1e6) return `${sign}${(a / 1e6).toFixed(2).replace(/\.?0+$/, '')}M`;
-  if (a >= 1e3) return `${sign}${(a / 1e3).toFixed(1).replace(/\.0$/, '')}K`;
-  return `${sign}${a % 1 ? a.toFixed(2) : String(a)}`;
-}
 export const money = (n, cur = 'USD') => `${SYMBOLS[cur] || ''}${compactNumber(n)}`;
 export const moneyYear = (n, cur) => `${money(n, cur)} a year`;
 
