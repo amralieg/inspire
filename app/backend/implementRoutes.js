@@ -2820,9 +2820,9 @@ function registerImplementRoutes(app, deps) {
   }
 
   // FX-101: a reasoning model's thinking counts against max_tokens; the live plan needed 1681 in all, so 1500 cut it mid-JSON (D-aws-05: every JSON call uses FB.JSON_ANSWER_MAX_TOKENS).
-  async function modelPlanOf(req, table, columns, groupBy, useCase = null, retry = null, anchor = null) {
+  async function modelPlanOf(req, table, columns, groupBy, useCase = null, retry = null, anchor = null, counted = null) {
     const without = (reason) => ({ ...VCP.defaultPlanOf(useCase, columns, groupBy), model_reason: reason });
-    const asked = await askChatModel(req, rangeMessages(VCP.planMessages({ table, columns, useCase }), retry, anchor), FB.JSON_ANSWER_MAX_TOKENS);
+    const asked = await askChatModel(req, rangeMessages(VCP.planMessages({ table, columns, useCase, rows: counted && Number(counted.records) }), retry, anchor), FB.JSON_ANSWER_MAX_TOKENS);
     if (!asked.got) return without(asked.reason);
     const plan = VCP.planFrom(asked.got.data, columns, groupBy);
     const usable = plan.drivers.some((d) => d.on) || plan.metrics.length || plan.case_filter || plan.case_noun !== 'record';
@@ -2929,6 +2929,8 @@ function registerImplementRoutes(app, deps) {
         const checked = VS.checkScope(req.body.scope, columns);
         if (!checked.ok) throw I.badRequest(checked.reason);
         chosen = checked.scope;
+      }
+      {
         const countSql = VCP.currentCountSql(GP, scopes, { case_filter: null, scope: chosen, table, ...dated });
         scopedPopulation = sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, warehouseId, countSql.sql, countSql.parameters, { rowLimit: 1, byteLimit: GP.PROFILE_BYTE_LIMIT, waitTimeout: '50s' }))[0] || {};
         const perYear = VY.extrapolate({ amount: Number(scopedPopulation.records), sampled: 1, eligible: 1, days: Number(scopedPopulation.days) });
@@ -2938,7 +2940,7 @@ function registerImplementRoutes(app, deps) {
       const range = rangeOf(anchor);
       let read = null;
       const planOnce = async (retry) => {
-        let plan = await modelPlanOf(req, table, columns, String(req.body?.group_by || '').trim(), useCase, retry, anchor);
+        let plan = await modelPlanOf(req, table, columns, String(req.body?.group_by || '').trim(), useCase, retry, anchor, scopedPopulation);
         if (anchor && anchor.business_revenue_estimate > 0) plan = { ...plan, business_revenue: anchor.business_revenue_estimate }; // REQ-654: the yearly value never passes the business revenue
         // The model's filter is only a suggestion once the person has chosen a scope: it is returned, never applied.
         if (chosen) plan = { ...plan, suggested_filter: plan.case_filter, case_filter: null, scope: chosen };
