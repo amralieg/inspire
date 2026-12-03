@@ -285,7 +285,7 @@ test('Start lists a run with no news for longer than the bound as No news, not I
   try {
     const row = (sid) => ui.page.locator(`[data-run="${sid}"]`).first();
     await row('72').waitFor({ timeout: 10000 });
-    assert.equal(await row('70').getByText('Completed', { exact: true }).count(), 1);
+    assert.equal(await row('70').getByText('Finished', { exact: true }).count(), 1);
     assert.equal(await row('71').getByText('In Progress', { exact: true }).count(), 1);
     assert.equal(await row('72').getByText('In Progress', { exact: true }).count(), 0, 'a quiet run is not in progress');
     assert.equal(await row('72').getByText('No news', { exact: true }).count(), 1);
