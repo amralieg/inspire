@@ -675,6 +675,16 @@ class TestPhaseL:
         corpus[0]["Business Domain"] = "Sales"
         assert o._phaseL_final_gate(corpus, SCHEMA)["L15_no_placeholder_domains"]["pass"] is True
 
+    def test_l2_names_the_single_domain_in_plain_words(self, ns, monkeypatch):
+        # RC11K3-K10-04: one-area data gives one domain, and the note says so instead of only "1 distinct domain".
+        added = []
+        monkeypatch.setitem(ns, "NEXT_ACTIONS", type("A", (), {"add": staticmethod(lambda **kw: added.append(kw))})())
+        corpus = self._final(strong_corpus()[:1]) * 4
+        corpus = [{**u, "Business Domain": "Sales"} for u in corpus]
+        assert make(ns)._phaseL_final_gate(corpus, SCHEMA)["L2_domain_diversity"]["pass"] is False
+        ev = [a["evidence"] for a in added if a["rule_id"] == "L_L2_domain_diversity"][0]
+        assert "Sales" in ev and "data" in ev, ev
+
     def test_l19_backticked_table_names_are_grounded_and_invented_names_are_not(self, ns):
         o = make(ns)
         corpus = self._final(strong_corpus()[:1])
