@@ -23,16 +23,15 @@ async function open(what, width = 1280, height = 800) {
   return page;
 }
 
-test('docs#4: the 9-step stepper is one fixed-height row (scrolls sideways, never wraps)', async () => {
+test('docs#4: the 9-step stepper wraps so every step is visible (RC11K3-K12-04), never cut off or scrolling sideways', async () => {
   const page = await open('docs');
   const r = await page.evaluate(() => {
     const ol = document.querySelector('ol[aria-label="Steps"]');
     const tops = new Set([...ol.children].map((li) => Math.round(li.getBoundingClientRect().top)));
-    return { rows: tops.size, wraps: getComputedStyle(ol).flexWrap, ox: getComputedStyle(ol).overflowX };
+    return { rows: tops.size, wraps: getComputedStyle(ol).flexWrap, over: ol.scrollWidth - ol.clientWidth };
   });
-  assert.equal(r.rows, 1, `steps sit on ${r.rows} rows`);
-  assert.notEqual(r.wraps, 'wrap');
-  assert.equal(r.ox, 'auto');
+  assert.equal(r.wraps, 'wrap');
+  assert.ok(r.over <= 0, `steps overflow the bar by ${r.over}px`);
   await page.close();
 });
 

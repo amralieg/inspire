@@ -135,7 +135,7 @@ test('buildPptx: a real deck with a cover, a summary, a slide per use case, ever
   assert.doesNotMatch(offXml, /projection/i);
 });
 
-test('buildXlsx: the chosen columns in the chosen order, one row per use case, value is a number', async () => {
+test('buildXlsx: the chosen columns in the chosen order, one row per use case, value is the money text', async () => {
   const out = await buildXlsx(model(), ['name', 'value', 'inspire_score']);
   const buf = Buffer.from(out instanceof Uint8Array ? out : new Uint8Array(await out.arrayBuffer()));
   const rows = (await readXlsx(buf)).find((sh) => sh.sheet === 'Use cases').data; // GI-2: Summary is the first sheet
@@ -143,7 +143,7 @@ test('buildXlsx: the chosen columns in the chosen order, one row per use case, v
   assert.deepEqual(rows[0], labels);
   assert.equal(rows.length, 4);
   assert.equal(rows[1][0], 'Predict delay risk per route');
-  assert.equal(typeof rows[1][1], 'number');
+  assert.equal(rows[1][1], '$2.4M'); // RC11K3-K12-01: a money cell is the shared value text (moneyText), never a raw number
   assert.equal(rows[1][2], 9.1);
 });
 

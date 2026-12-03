@@ -21,7 +21,7 @@ const VIEWER = { 'x-forwarded-access-token': 'viewer-token', 'x-forwarded-email'
 
 async function startInspire(python, warehouseUrl) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hosted-csp-'));
-  const { page, files } = shellFolder(ROOT, { title: 'Hosted CSP test', settings: { sources: ['main.sales.orders'] } });
+  const { page, files } = shellFolder(ROOT, { title: 'Hosted CSP test', settings: { sources: ['main.pricing.loss_trend'] } }); // e4d2070f6: the viewer gate probes only tables a page reads; the example page reads this one
   const hosted = H.createHostedRun({
     files: () => workspaceOf(files),
     tmpRoot: tmp,
