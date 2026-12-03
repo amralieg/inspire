@@ -374,3 +374,16 @@ test('when the App itself cannot read its tracking table, Check answers 403 with
     assert.match(got.data.error, /^Inspire cannot read the build record of this use case/);
   });
 });
+
+// RC7W-W8-04: the Check runs when the Build wizard opens; a platform refusal reading the App is the person's plain message, never a 502.
+test('Check answers a plain message, never a 502, when the platform cannot read the built App', async () => {
+  for (const [upstream, expected] of [[404, 404], [500, 500], [503, 500]]) {
+    const w = workspace();
+    w.overrides.responses = { 'GET /api/2.0/apps/riverside-assets': [{ error_code: 'X' }, upstream] };
+    await withApp(w.overrides, async (url) => {
+      const got = await call(url, `/api/inspire/implement/app-reads?${Q}`, { action: 'check' });
+      assert.equal(got.status, expected, JSON.stringify(got.data));
+      assert.match(got.data.error, /^Inspire could not read the App riverside-assets/);
+    });
+  }
+});
