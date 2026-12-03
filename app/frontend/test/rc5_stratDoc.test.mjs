@@ -53,3 +53,10 @@ test('RC3-W4b-02: a sentence naming a schema is dropped whole, never left as a f
   const out = plainDocText("Bakeries focus on loyal customers. The 'samples.bakehouse' schema suggests a priority around operational data. Waste is the top cost.");
   assert.equal(out, 'Bakeries focus on loyal customers. Waste is the top cost.');
 });
+
+test('RC11K3-K12-03: no raw "(assumption:" or "(estimate:" marker reaches a document', async () => {
+  const { plainDocText } = await import('../src/lib/docgen/docText.js');
+  const out = plainDocText('Saves $5K a year (assumption: uplift of 5%) and [ESTIMATE: depends on `col`] and (missing data: cost).');
+  assert.doesNotMatch(out, /\b(assumption|estimate|missing data):/i);
+  assert.match(out, /\(assuming uplift of 5%\)/);
+});
