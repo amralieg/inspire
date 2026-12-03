@@ -1171,7 +1171,7 @@ function registerImplementRoutes(app, deps) {
         periodColumn,
       });
       const rows = await sqlRows(req.dbHost, appReadToken(req), warehouseId, statement);
-      res.json({ skipped: false, ...I.readinessFromRow(rows[0] || {}, statement.columns), minimum_rows: I.analysisMinimumRows(req.body?.technique) });
+      res.json({ skipped: false, ...I.readinessFromRow(rows[0] || {}, statement.columns), minimum_rows: I.analysisMinimumRows(req.body?.technique), technique: String(req.body?.technique || '') });
     } catch (err) {
       sendError(res, err);
     }

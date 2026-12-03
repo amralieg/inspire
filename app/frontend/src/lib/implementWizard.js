@@ -1093,7 +1093,8 @@ export function tooFewRowsText(readiness) {
   const { have, minimum, forecast } = short;
   const what = forecast ? `${have.toLocaleString('en-US')} distinct dates` : `${have.toLocaleString('en-US')} rows`;
   const way = forecast ? 'pick a coarser period (weekly or monthly) or use a table with more history' : 'use a source with more rows';
-  return `The data cannot meet the minimum this use case needs: it has ${what}, and at least ${minimum.toLocaleString('en-US')} are needed. Build is blocked. To go on, ${way}.`;
+  const owner = readiness.technique ? `the ${readiness.technique} technique of this use case` : 'this use case';
+  return `The data cannot meet the minimum ${owner} needs: it has ${what}, and at least ${minimum.toLocaleString('en-US')} are needed. Build is blocked. To go on, ${way}.`;
 }
 
 // Build is refused while the data has some rows but fewer than the minimum. An empty source and an unchecked count never block.
