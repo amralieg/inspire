@@ -51,3 +51,45 @@ test('RC7W-W1a-06 follow-up: the baseline reads of one run go out in parallel (b
   assert.ok(took < 600, `16 reads of 100 ms took ${took} ms`);
   assert.ok(peak <= 8, `at most 8 in flight, saw ${peak}`);
 });
+
+// RC7W-W1b-02: a wizard route past the 60 s Apps proxy is answered 502/504, so each answers inside its time budget with what it has.
+test('RC7W-W1b-02: domains/propose stops asking the model at the time budget and answers partial with the tables left', async () => {
+  const { propose } = require('../lib/scopeDomains');
+  const many = Array.from({ length: 700 }, (_, i) => ({ name: `c.s.t${i}`, comment: '' }));
+  const deps = { chatModel: async (_req, msgs) => {
+    await new Promise((r) => setTimeout(r, 100));
+    const ids = msgs[1].content.split('\n').slice(3).map((l) => l.split(' | ')[0]);
+    return { endpoint: 'm', got: { ok: true, data: { choices: [{ message: { content: JSON.stringify({ domains: [{ name: 'Sales', closest: 'Sales', subdomains: [{ name: 'Order Lines', tables: ids }] }] }) } }] } } };
+  } };
+  const out = await propose(deps, { body: { business_name: 'Example Co', tables: many, budget_ms: 150 } });
+  assert.equal(out.partial, true);
+  assert.equal(out.domains.flatMap((d) => d.tables).length, 600, 'the two chunks that fitted are placed');
+  assert.equal(out.remaining.length, 100, 'the third chunk is handed back to ask again');
+  assert.match(out.partial_note, /time budget/);
+});
+
+test('RC7W-W1b-02: domains/propose with one model call that never answers returns within the budget, partial, nothing placed', async () => {
+  const { propose } = require('../lib/scopeDomains');
+  const deps = { chatModel: () => new Promise(() => {}) };
+  const t0 = Date.now();
+  const out = await propose(deps, { body: { business_name: 'Example Co', tables: [{ name: 'c.s.a' }, { name: 'c.s.b' }], budget_ms: 200 } });
+  assert.ok(Date.now() - t0 < 1500);
+  assert.deepEqual([out.partial, out.domains.length, out.remaining.length], [true, 0, 2]);
+});
+
+test('RC7W-W1b-02: /api/relationships over many tables answers within the budget with partial=true when the statements are slow', async () => {
+  const { makeApp, listen } = require('./support/implementApp');
+  const made = makeApp({ sqlLatencyMs: 3000, statements: { 'information_schema.columns': () => ({ rows: [] }), "constraint_type = 'PRIMARY KEY'": () => ({ rows: [] }), "constraint_type = 'FOREIGN KEY'": () => ({ rows: [] }) } });
+  const srv = await listen(made.app);
+  try {
+    const t0 = Date.now();
+    const r = await fetch(`${srv.url}/api/relationships?warehouse_id=wh1`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-forwarded-email': 'owner@example.com' },
+      body: JSON.stringify({ tables: ['main.s.orders', 'main.s.customers'], budget_ms: 300 }) });
+    const body = await r.json();
+    assert.equal(r.status, 200, JSON.stringify(body));
+    assert.ok(Date.now() - t0 < 1500, `answered in ${Date.now() - t0} ms`);
+    assert.equal(body.partial, true);
+    assert.deepEqual(body.unreadable, [], 'a table whose read is late is pending, not unreadable');
+    assert.deepEqual(body.pending, ['main.s.orders', 'main.s.customers']);
+  } finally { srv.close?.(); }
+});
