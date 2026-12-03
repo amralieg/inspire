@@ -7651,6 +7651,20 @@ def inspire_plain_business_text(text) -> str:
     return "".join(part if index % 2 else inspire_placeholder_words(part).replace("`", "") for index, part in enumerate(parts))
 
 
+def inspire_column_words(text, columns) -> str:
+    """A column of this run named in prose (totalprice, totalPrice, unit_price, franchiseid) becomes its words (total price); a doubled word it leaves is dropped."""
+    phrases = {}
+    for column in columns or ():
+        words = re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])|_+", " ", str(column)).lower().split()
+        if len(words) > 1:
+            phrases["".join(words)] = words
+    if not phrases or not text:
+        return text
+    pattern = r"\b(?:" + "|".join("_?".join(map(re.escape, w)) for w in sorted(phrases.values(), key=lambda w: -len("".join(w)))) + r")\b"
+    text, hits = re.subn(pattern, lambda m: " ".join(phrases[m.group(0).replace("_", "").lower()]), text, flags=re.I)
+    return re.sub(r"\b(\w+) \1\b", r"\1", text, flags=re.I) if hits else text
+
+
 def inspire_estimate_note(basis) -> str:
     return inspire_plain_business_text(f"[ESTIMATE: depends on {basis}]")
 
@@ -42234,13 +42248,16 @@ class DatabricksInspire:
     _PLAIN_TEXT_FIELDS = ("Statement", "Solution", "Business Value", "value_estimate_text", "serving_summary", "method_summary",
                           "value_source", "Measures of Success", "Financial Benefits", "Non-Financial Benefits")
 
-    @classmethod
-    def _plain_use_case_text(cls, use_cases: list) -> None:
-        """Business-facing text is stored plain: no [ESTIMATE: ...] style tags and no backticks. KPI baselines keep their tags,
-        the KPI query fills them in later."""
+    def _plain_use_case_text(self, use_cases: list) -> None:
+        """Business-facing text is stored plain: no [ESTIMATE: ...] style tags, no backticks, no raw column ids of this run. KPI
+        baselines keep their tags, the KPI query fills them in later."""
+        cls = type(self)
+        profiles = (getattr(self, "discovery_evidence", None) or {}).get("profiles") or {}
+        columns = {c for p in profiles.values() for c in (p.get("columns") or {})}
+
         def plain(value):
             if isinstance(value, str):
-                return inspire_plain_business_text(value)
+                return inspire_column_words(inspire_plain_business_text(value), columns)
             if isinstance(value, list):
                 return [plain(item) for item in value]
             return value
