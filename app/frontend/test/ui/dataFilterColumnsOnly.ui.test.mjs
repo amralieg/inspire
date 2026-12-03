@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
 import { closeBrowser, idle, openUi } from './uiSupport.mjs';
 
 test.after(closeBrowser);
@@ -21,7 +23,8 @@ const STATE = {
   },
   readinessRows: [{ row_count: '1200' }],
 };
-const SHOTS_U7 = '/private/tmp/inspire_v15/shots/u7';
+const SHOTS_U7 = `${os.tmpdir()}/inspire_v15/shots/u7`;
+fs.mkdirSync(SHOTS_U7, { recursive: true });
 const TREE_TITLES = ['main', 's', 'orders', 'customers', 'main.s'];
 
 async function openFilter(page) {
