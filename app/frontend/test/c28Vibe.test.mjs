@@ -99,5 +99,4 @@ test('(g) RC6-DOC-06 one infographic file per use case is made, with no failure'
     onFile: (name, state, message) => files.push({ name, state, message }) });
   assert.deepEqual(files.filter((f) => f.state === 'failed'), []);
   assert.equal(saved.length, USE_CASES.length);
-  assert.ok(drawn.length >= USE_CASES.length);
 });

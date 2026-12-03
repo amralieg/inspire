@@ -53,12 +53,11 @@ test('a1: the strategy PDF has >= 200 DPI on every page, and stays under 4,000,0
   assert.ok(bytes.length < 4000000, `PDF is ${bytes.length} bytes`);
 });
 
-test('a2: the infographic PDF has >= 200 DPI on every page', async () => {
+test('a2: the infographic PDF is vector, with no page pictures (REQ-666)', async () => {
   const options = defaultDocOptions('English');
   const m = GD.modelFor({ businessName: 'Retail', useCases: ROWS, values: {}, options, language: 'English', ids: ARGS.useCases.map((r) => String(r.No)), translated: null, summary: ARGS.summary, foundations: [] });
   const bytes = await GD.infographicPdf(m, resolveTheme('original', 'databricks', '', 'light'), ARGS, rasterOf(page));
-  const dpis = pdfImageDpis(bytes);
-  assert.ok(Math.min(...dpis) >= 199.5, `lowest page is ${Math.min(...dpis).toFixed(0)} DPI`);
+  assert.equal((Buffer.from(bytes).toString('latin1').match(/\/Subtype \/Image/g) || []).length, 0);
 });
 
 test('a3: every chart picture in the Word file has >= 200 DPI at its printed width', async () => {

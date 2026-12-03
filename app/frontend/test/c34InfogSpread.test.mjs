@@ -57,7 +57,7 @@ test('GI-4 (1): a full use case draws its icon, score, 4 steps, 3 value bars, wh
   assert.ok(flat(svg).includes('8.3'), 'the score number');
   assert.equal(count(svg, 'step'), 4); assert.equal(count(svg, 'bar'), 3);
   assert.ok(flat(svg).includes('Head of CRM') && flat(svg).includes('CRM Team'), 'sponsor and beneficiary');
-  assert.ok(count(svg, 'kpi') >= 2 && count(svg, 'table') >= 1);
+  assert.ok(count(svg, 'kpi') >= 2 && count(svg, 'table') === 0, 'REQ-561: no table chips');
   assert.ok(flat(svg).includes('go/inspire') && flat(svg).includes('Open AI01-UC01 in go/inspire'));
 });
 
