@@ -5,7 +5,7 @@ const HTTP_STATUS = /\s*\banswered HTTP \d{3}:?(?=\s)/g;
 const BARE_CODE = /(^|:\s+)([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+(?:\.[A-Z0-9_]+)?)\s*$/;
 const SQLSTATE = /\s*\(?\bSQLSTATE:\s*\w+\)?/g;
 const MACHINE_PATH = /\s*\([^()]*(?:https?:\/\/|(?<![\w.])\/(?:home|tmp|local_disk0|databricks|root)\/)[^()]*\)|(?:\s+(?:at|from)(?=\s))?\s*\b(?:https?:\/\/[^\s)]+|(?<![\w.])\/(?:home|tmp|local_disk0|databricks|root)\/[^\s)]*)/g;
-export const MACHINE_ID = /\s*\((?:[^()]*\s)?(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\)|\s*\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|\s*(?<![\w.-])\d{10,}(?![\w-])|\s*(?<![\w.-])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{16}(?![\w-])/gi;
+export const MACHINE_ID = /\s*\((?:[^()]*\s)?(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\)|\s*(?<![\w/])[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|\s*(?<![\w./-])\d{10,}(?![\w-])|\s*(?<![\w./-])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{16}(?![\w-])/gi;
 const GRANTEE = /\b(?:TO|FROM)\s+`?([^`\s]+)`?$/;
 const ASK_TO_RUN = /\b(?:please\s+)?ask\s+(?:the\s+|your\s+)?(?:data\s+)?owner(?:\s+of\s+[`\w.-]+)?\s+to\s+run:?\s*/i;
 
