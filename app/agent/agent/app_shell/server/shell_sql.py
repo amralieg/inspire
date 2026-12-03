@@ -7722,6 +7722,7 @@ def kind_chart_problems(page: dict) -> list:
 
 
 SIBLINGS_LIMIT = 200
+SIBLINGS_TTL_S = 30  # a rebuilt sibling App shows in the Use cases list within seconds
 
 
 def siblings_query(implement_table: str) -> str:

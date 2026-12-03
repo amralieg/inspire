@@ -3103,7 +3103,7 @@ class Shell:
             return fallback
         try:
             ws, who = self.session(headers)
-            rows = self.run(ws, who, shell_sql.siblings_query(table), [], shell_sql.SIBLINGS_LIMIT, OPTIONS_TTL_S, queued=True).get("rows") or []
+            rows = self.run(ws, who, shell_sql.siblings_query(table), [], shell_sql.SIBLINGS_LIMIT, shell_sql.SIBLINGS_TTL_S, queued=True).get("rows") or []
         except Exception:
             return fallback
         return shell_sql.sibling_items(rows, [p.get("use_case_id") for p in self.pages])
