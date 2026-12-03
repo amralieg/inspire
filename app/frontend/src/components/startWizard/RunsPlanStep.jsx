@@ -68,7 +68,7 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
           <li key={r.id} data-run-row={r.id} draggable onDragStart={() => setDragFrom(i)} onDragOver={(e) => e.preventDefault()} onDrop={() => drop(i)} onDragEnd={() => setDragFrom(-1)} onKeyDown={(e) => onRowKey(e, i, r.id)}
             className="flex flex-wrap items-start gap-3 rounded-xl border border-border bg-surface p-3">
             <button type="button" data-run-handle aria-label={`Reorder run ${i + 1}`} aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" title="Drag, or Alt+Up / Alt+Down" className="inline-flex size-7 shrink-0 cursor-grab select-none items-center justify-center rounded text-text-secondary">⋮⋮</button>
-            <input type="checkbox" checked={r.selected} aria-label={`Run ${r.domain}${r.subdomains.length ? ` ${r.subdomains.join(' ')}` : ''}`} onChange={() => change(toggleRun(state, r.id))} className="mt-1" />
+            <input type="checkbox" checked={r.selected} aria-label={`Run ${r.domain}${r.subdomains.length ? ` ${r.subdomains.join(' ')}` : ''}`} onChange={() => change(toggleRun(state, r.id))} className="mt-0.5 size-6 shrink-0" />
             <div data-run-info className="min-w-0 flex-1 text-sm text-text-primary">
               <p><b>{i + 1}. {[r.domain, ...r.subdomains].join(' / ')}</b> · {plural(r.coreTables.length, 'core table')}{r.contextTables.length ? ` + ${r.contextTables.length} shared hubs` : ''}</p>
               {isMatch ? (
@@ -85,7 +85,7 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
                 <button key={dir} type="button" aria-label={`Move run ${i + 1} ${dir}`} disabled={i + d < 0 || i + d >= state.runs.length} onClick={() => move(i, i + d, r.id)} className="inline-flex size-7 items-center justify-center rounded border border-border disabled:opacity-40"><Icon size={14} aria-hidden /></button>
               ))}
               {isMatch ? <span className="rounded-full border border-border px-2 py-0.5">Match Run</span> : (
-                <span data-run-mode={r.selected ? 'now' : 'deferred'} className={`font-semibold ${r.selected ? 'text-db-red-fg' : 'text-text-secondary'}`}>{r.selected ? 'Run Now' : 'Deferred'}</span>
+                <span data-run-mode={r.selected ? 'now' : 'deferred'} className={`font-semibold ${r.selected ? 'text-db-red-fg' : 'text-text-secondary'}`}>{r.selected ? 'Runs now' : 'Waits'}</span>
               )}
             </div>
             <details className="min-w-0 basis-full text-sm">
