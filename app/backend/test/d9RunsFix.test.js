@@ -184,3 +184,20 @@ test('T-587-UI-09 d9-7: plan.advanced keys are limited to the notebook widget ke
   assert.match(p['08_generation_instructions'], /Be brief/);
   assert.match(p['08_generation_instructions'], /- RUN PLAN: p-1$/);
 });
+
+test('RC7W-W2-07: a session whose runs all ended is finalized: done, or failed when any run failed; a session with a run still going is left alone', async () => {
+  const db = stores();
+  const sessionWrites = [];
+  const f = fakeDeps(db, { runStates: { 9001: { life_cycle_state: 'TERMINATED', result_state: 'SUCCESS' }, 9002: { life_cycle_state: 'TERMINATED', result_state: 'SUCCESS' }, 9003: { life_cycle_state: 'TERMINATED', result_state: 'FAILED' } } });
+  const run = f.deps.executeSql;
+  f.deps.executeSql = async (h, t, w, statement, parameters) => {
+    if (/__inspire_session`/.test(statement)) { sessionWrites.push({ statement, status: paramOf({ parameters }, 'status'), id: paramOf({ parameters }, 'session_id') }); return null; }
+    return run(h, t, w, statement, parameters);
+  };
+  seed(db, [{ ...queued(1, '8001'), status: 'running', job_run_id: '9001' }, { ...queued(2, '8001'), status: 'running', job_run_id: '9002' },
+    { ...queued(3, '8002'), status: 'running', job_run_id: '9003' }, { ...queued(4, '8002'), status: 'done' },
+    { ...queued(5, '8003'), status: 'running', job_run_id: '9999' }, { ...queued(6, '8003'), status: 'done' }]);
+  await mod().createRunPlans(f.deps).tick(CTX());
+  assert.deepEqual(sessionWrites.map((w) => [w.id, w.status]), [['8001', 'done'], ['8002', 'failed']]);
+  assert.match(sessionWrites[0].statement, /processing_status\) NOT IN \('done', 'failed', 'ready'\)/);
+});

@@ -255,17 +255,19 @@ function ChooseHarness() {
   const [opened, setOpened] = useState([]);
   const [clicks, setClicks] = useState([]);
   const [launched, setLaunched] = useState([]);
+  const [launchNotes, setLaunchNotes] = useState([]);
   const demo = new URLSearchParams(window.location.search).get('demo') === '1' ? HARNESS_DEMO : null;
   const push = (what) => setClicks((list) => [...list, what]);
   return (
     <ThemeProvider>
       <ChoosePage settings={SETTINGS} onNewExperiment={() => push('new')} onNoData={() => push('no-data')} demo={demo}
         onDemo={demo ? () => push('demo') : undefined}
-        onLaunched={(sid, runId) => setLaunched((list) => [...list, `${sid}:${runId}`])}
+        onLaunched={(sid, runId, notes = []) => { setLaunched((list) => [...list, `${sid}:${runId}`]); setLaunchNotes((list) => [...list, ...notes]); }}
         onViewResults={(sid, rid, live) => { setOpened((list) => [...list, String(sid)]); window.location.hash = pageHash({ page: opensMonitor(rid, live) ? MONITOR_TAB : REVIEW_TAB, sessionId: sid, runId: rid }); }} />
       <output aria-label="Opened runs">{opened.join(',')}</output>
       <output aria-label="Start clicks" className="sr-only">{clicks.join(',')}</output>
       <output aria-label="Launched" className="sr-only">{launched.join(',')}</output>
+      <output aria-label="Launch notes" className="sr-only">{launchNotes.join('\n')}</output>
     </ThemeProvider>
   );
 }

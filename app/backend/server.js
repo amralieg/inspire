@@ -3840,6 +3840,8 @@ async function wizLaunchRun(req, body = {}) {
   let sent = null;
   const res = { status(code) { status = code; return res; }, json(data) { sent = data; return res; } };
   const params = { ...(body.params || {}) };
+  // RC7W-W2-08: the App's own timer has no sign-in to check the owner's reads with, so the run stays queued until the owner's next request launches it.
+  if (!forwardedTokenOf(req)) return { status: 503, body: { error: 'The run waits for your next visit, so Inspire can check what you can read.' }, params };
   await launchDiscover(req, res, { params, notebook_path: body.notebook_path, cluster_id: body.cluster_id, profileId: String(body.profile_id || '') });
   return { status, body: sent, params };
 }
