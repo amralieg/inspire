@@ -265,3 +265,38 @@ test('T-A1b-03-01: 3,000 tables in 300 schemas classify inside the 90 s budget, 
   assert.equal(out.partial, false);
   assert.ok(w.asks.filter((p) => /TABLES:/.test(p)).length <= Math.ceil(3000 / 300) + 1, 'table calls are about tables / batch size');
 });
+
+// c28 RC11K3-K00-01/02: one request must end inside the Apps proxy limit (~60 s) even when the model is slow, and the batches that finished keep their labels.
+test('RC11K3-K00-01: the default budget is under the 60 s proxy limit; a hung model call ends at the budget with a partial result and the finished batches kept', async () => {
+  const { classifyScope } = load();
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const names = Array.from({ length: 600 }, (_, i) => `t${i}`);
+  let tableCalls = 0;
+  const deps = {
+    query: async (sql) => {
+      if (/information_schema\.catalogs/i.test(sql)) return [{ catalog_name: 'main', comment: '' }];
+      if (/\.schemata/i.test(sql)) return [{ catalog_name: 'main', schema_name: 'a', comment: '' }, { catalog_name: 'main', schema_name: 'b', comment: '' }];
+      if (/\.tables/i.test(sql)) return names.map((n, i) => ({ table_catalog: 'main', table_schema: i < 300 ? 'a' : 'b', table_name: n, table_type: 'MANAGED', comment: '' }));
+      return [];
+    },
+    ask: async (prompt) => {
+      const lines = [...String(prompt).matchAll(/^(\d+)\. /gm)];
+      if (/TABLES:/.test(prompt)) { tableCalls += 1; if (tableCalls > 1) await sleep(5000); return lines.map(([, n]) => `${n}|p|m`).join('\n'); }
+      if (/CATALOGS:/.test(prompt)) return lines.map(([, n]) => `${n}|p|b`).join('\n');
+      return lines.map(([, n]) => `${n}|b`).join('\n');
+    },
+    now: Date.now,
+  };
+  const t0 = Date.now();
+  const out = await classifyScope(deps, { budgetMs: 600 });
+  assert.ok(Date.now() - t0 < 2500, `returned at the budget, not after the hung call (${Date.now() - t0} ms)`);
+  assert.equal(out.partial, true);
+  const tables = [];
+  walk(out.catalogs, (n) => { if (n.level === 'table') tables.push(n); });
+  assert.equal(tables.filter((t) => !t.pending).length, 300, 'the finished batch keeps its labels');
+  assert.equal(tables.filter((t) => t.pending && t.in).length, 300, 'the hung batch is kept, labelled not classified');
+  assert.match(out.partial_note, /time budget/i);
+  const src = require('node:fs').readFileSync(require.resolve('../lib/scopeClassify'), 'utf8');
+  assert.match(src, /DEFAULT_BUDGET_MS = (\d+)/);
+  assert.ok(Number(/DEFAULT_BUDGET_MS = (\d+)/.exec(src)[1]) <= 50000, 'default budget leaves room under the proxy limit');
+});
