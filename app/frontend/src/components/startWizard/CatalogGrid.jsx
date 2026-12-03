@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronRight, KeyRound, Loader2 } from 'lucide-react';
 import { requestAccessFor } from '../../lib/accessRequest';
+import { raisePermissions } from '../../lib/permissionBus';
 import { devWarningText, looksDev } from '../../lib/devNames';
 import { plural } from '../../lib/plural';
 import { PlainMessage } from '../TechnicalDetails';
@@ -68,6 +69,9 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
       const body = await requestAccessFor([{ type: row.type, full_name: row.fullName, need: row.need }]);
       const ok = Array.isArray(body?.results) && body.results.every((r) => r.sent);
       setSent((s) => ({ ...s, [row.fullName]: ok ? 'Request sent' : String(body?.error || body?.results?.[0]?.reason || 'Not sent') }));
+      // RC11K5-K04-01: a request that did not go opens the Permission Required dialog with the grant to copy, as every other request path does.
+      const statements = (body?.results || []).filter((r) => !r.sent).flatMap((r) => r.statements || []);
+      if (!ok && statements.length) raisePermissions([{ statements, why: `${row.fullName} is not readable yet` }], {}, { explicit: true });
     } catch (e) {
       setSent((s) => ({ ...s, [row.fullName]: e?.message || String(e) }));
     }
@@ -131,7 +135,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
               <button type="button" aria-label="Request Access" disabled={note === 'Sending'} onClick={() => request(row)} className="glow-focus inline-block min-h-6 rounded-md border border-border px-2 align-middle text-xs font-semibold text-text-primary hover:border-border-strong">
                 <KeyRound size={14} aria-hidden className="me-1 inline" />Request
               </button>
-              {note && note !== 'Sending' && <PlainMessage as="span" role="alert" text={note} className="text-xs text-error-fg" />}
+              {note && note !== 'Sending' && <PlainMessage as="span" role="alert" text={note} className="block whitespace-normal break-words text-xs text-error-fg" />}
             </span>
           )}
         </td>

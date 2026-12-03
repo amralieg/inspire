@@ -280,6 +280,21 @@ test('REQ-522: a refused Request for Access marks every posted row, person and A
   }, { rfa: refused });
 });
 
+test('RC11K5-K04-01: a Request for Access the workspace refuses for a missing service principal id reads in plain words, never the technical text', async () => {
+  const refused = () => [400, { error_code: 'INVALID_PARAMETER_VALUE', message: 'Service principal ID is missing' }];
+  await withInspire(async (url) => {
+    const got = await post(url, { objects: [{ type: 'CATALOG', full_name: 'vault', need: ['person', 'inspire'] }] });
+    assert.equal(got.status, 200, JSON.stringify(got.data));
+    for (const r of got.data.results) {
+      assert.equal(r.sent, false);
+      assert.doesNotMatch(r.reason, /principal|ID is missing/i, r.reason);
+      assert.match(r.reason, /data owner/i, r.reason);
+      assert.ok((r.statements || []).length, 'the grant to copy comes with the refusal, for the Permission Required dialog');
+    }
+    assert.doesNotMatch(got.data.reason, /principal/i);
+  }, { rfa: refused });
+});
+
 // REQ-645 (Amr, 2 Dec: "clikcing on request access gives me this shot >>Inspire cannot ask for access on your behalf here<< WHY"):
 // the person's token is refused by every Request for Access call (no 'unity-catalog' scope), so Inspire sends the request with its own
 // token and names the person through behalf_of. The data owner gets a real Unity Catalog access request; no copy-SQL fallback is shown.

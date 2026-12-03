@@ -5,7 +5,10 @@ const REASON_CAP = 300;
 // RC6-WIZ-01: the workspace's raw scope refusal (with its ReqId) is never shown; the person gets what to do instead.
 const SCOPE_REFUSED = /does not have required scopes|missing the required OAuth scope/i;
 const SCOPE_PLAIN = 'Access to this data is approved by its owner. Copy the SQL below and send it to them';
-const plainScope = (reason) => (SCOPE_REFUSED.test(reason) ? SCOPE_PLAIN : reason);
+// RC11K5-K04-01: the workspace's "service principal ID is missing" is about Inspire's own account, never a thing the person can fix.
+const SP_MISSING = /principal\s+id\s+is\s+missing/i;
+const SP_PLAIN = 'Inspire could not file this request for its own account, so ask your data owner to give it access';
+const plainScope = (reason) => (SCOPE_REFUSED.test(reason) ? SCOPE_PLAIN : SP_MISSING.test(reason) ? SP_PLAIN : reason);
 
 // The platform's own reason for a refusal: its human message (or error_description), redacted and capped. The JSON
 // envelope, error_code and request_id never reach the person. Text that is not JSON is taken as the reason itself.

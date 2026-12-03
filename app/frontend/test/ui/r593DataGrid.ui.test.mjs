@@ -272,6 +272,31 @@ test('C19-OAUTH: a Request Access refused for a missing OAuth scope shows one pl
   } finally { await ui.close(); }
 });
 
+// RC11K5-K04-01 (T-SEC-02/06/08): a Request that did not go opens the Permission Required dialog with the grant to copy; the row line is plain and inside the cell.
+test('RC11K5-K04-01: a refused Request Access opens the Permission Required dialog and the row line is plain and not clipped', async () => {
+  const mount = (app) => {
+    app.get('/api/catalogs', (req, res) => res.json({ catalogs: [
+      { name: 'alpha', readable: true, inspire_readable: true },
+      { name: 'locked', readable: false, inspire_readable: false },
+    ], truncated: false }));
+    app.post('/api/access-request', (req, res) => res.json({ sent: false, results: [{ full_name: 'locked', for: 'inspire', sent: false, destinations: [], reason: 'Inspire could not file this request for its own account, so ask your data owner to give it access', statements: ['GRANT USE CATALOG ON CATALOG `locked` TO `app-sp`'] }] }));
+  };
+  const ui = await openUi('wizStep', {}, '&step=data', { mount, ...withDraft({ dataChoice: 'choose' }) });
+  const { page } = ui;
+  try {
+    const step = page.locator('[data-wiz-step="data"]');
+    await step.getByRole('table').waitFor({ timeout: 15000 });
+    await step.getByRole('button', { name: /^Show \d+ catalogs? you cannot read$/ }).click();
+    const row = step.locator('[data-grid-row="locked"]');
+    await row.getByRole('button', { name: /Request Access/ }).click();
+    await page.getByText(/Permission Required/i).first().waitFor({ timeout: 15000 });
+    const said = (await row.getByRole('alert').first().innerText()).trim();
+    assert.doesNotMatch(said, /principal|ID is missing/i, said);
+    const box = await row.getByRole('alert').first().boundingBox();
+    assert.ok(box && box.x + box.width <= page.viewportSize().width, 'the row line is not clipped at the right edge');
+  } finally { await ui.close(); }
+});
+
 // REQ-646 (c27 sw1a): one Unity Catalog icon set. The Data grid and the Classify lists draw catalog, schema and table with the same shared
 // icon ([data-uc-icon=<level>], same SVG on both screens); the three differ, and a catalog is never drawn as a database cylinder.
 test('REQ-646: the Data grid and Classify show the same catalog, schema and table icons, and a catalog is not a database (fails on f5a780647)', async () => {
