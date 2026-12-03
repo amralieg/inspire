@@ -56,3 +56,13 @@ test('an unmet vibe ask on a published App reads as published, with 1 ask not me
   assert.equal(summary.unmetPublished, 1);
   assert.equal(buildSummaryLines(summary).join(' '), '1 published, with a vibe ask not met. Open one to see why.');
 });
+
+test('RC11K5-K24b-02: the header MVPs count holds only built MVPs, never a failed or a building one (must-exclude)', () => {
+  const building = { ...latest, status: 'running', asset_status: {}, app_url: '' };
+  const failed = { ...latest, status: 'failed', asset_status: {}, app_url: '' };
+  const items = [item(latest), item(building), item(failed), item(failed)];
+  const summary = buildSummary(items);
+  assert.equal(summary.failed, 2);
+  assert.equal(summary.building.length, 1);
+  assert.equal(summary.built, 1, 'one built MVP, not 4');
+});

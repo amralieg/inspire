@@ -200,6 +200,19 @@ test('the report holds the failing step, error class, message and stack with URL
   for (const gone of [EMAIL, FAKE_PAT, 'api.example.org', 'abc123', HOME, 'ana']) assert.ok(!all.includes(gone), `${gone} is scrubbed:\n${all}`);
 });
 
+test('RC11K5-K24b-04: the stack has no ANSI escapes, no kernel or workspace file path, no Trace or Request id, and the report names the step and the error class', () => {
+  const ESC = String.fromCharCode(27);
+  const stack = `${ESC}[0;31m---------------------------${ESC}[0m\n${ESC}[0;31mKeyError${ESC}[0m Traceback\n${ESC}[0;32m/Workspace/Shared/app-rc2g-aws/inspire_lib.py${ESC}[0m in run\n~/.ipykernel/9300/command-123-45 line 3\nTrace ID: 00-abcdef0123456789-01 RequestId f49d84-5262-4687-ab6a-0123456789ab`;
+  const build = failedBuild();
+  build.steps[0].result_json = JSON.stringify({ phase: 'Plan', error_class: 'KeyError', error: 'boom', stack });
+  const got = buildDiagnostics(build, { host: HOST, useCaseId: 'N01-U01', stamp: { version: '1.5.0' } });
+  assert.doesNotMatch(got.text, new RegExp(ESC), 'no escape byte');
+  assert.doesNotMatch(got.text, /\[0;3\dm|\[0m/, 'no bare colour code');
+  for (const gone of ['inspire_lib.py', '.ipykernel', 'command-123', 'abcdef0123456789', 'f49d84', '5262']) assert.ok(!got.text.includes(gone), `${gone} is scrubbed:\n${got.text}`);
+  assert.match(got.text, /^Step: Plan/m);
+  assert.match(got.text, /^Error class: KeyError/m);
+});
+
 // REQ-618: the report lists every error the person hit, by source (Job, Genie, App), with no customer detail.
 const LIMIT = 'Failed to resolve references: Parameter values exceed the size limit of 10000 characters.';
 const IP = '192.0.2.10';
