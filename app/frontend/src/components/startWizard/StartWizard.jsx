@@ -13,14 +13,14 @@ import MatchUseCasesStep from './MatchUseCasesStep';
 import { newSessionId } from '../../lib/runState';
 import { parseApiErrorMessage } from '../../lib/ucPermissionErrors';
 import {
-  COMING_TEXT, launchRunsOf, planStartable, DATA_CHOOSE, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn,
+  COMING_TEXT, launchRunsOf, planStartable, DATA_CHOOSE, DATA_FIND, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn,
 } from '../../lib/startWizard';
 import { PlainMessage } from '../TechnicalDetails';
 import { plural } from '../../lib/plural';
 import { footerText } from '../../lib/runPlanner';
 
 const NO_PICKS = [];
-const EMPTY_DRAFT = { path: '', businessName: '', profileId: '', dataChoice: '', catalogs: [], scopeCatalogs: null, advancedTab: 'goals', plan: null, joins: [], useCases: [], useCaseSource: 'paste' };
+const EMPTY_DRAFT = { path: '', businessName: '', profileId: '', dataChoice: DATA_FIND, catalogs: [], scopeCatalogs: null, advancedTab: 'goals', plan: null, joins: [], useCases: [], useCaseSource: 'paste' };
 
 // REQ-587 W4-W7 are other lanes' components, loaded by these exact names. A glob only lists the files that exist, so a missing one shows
 // "coming in this build" and the build still runs. The props are { draft, setDraft } plus the shell's step props.
@@ -90,7 +90,7 @@ function StartStep({ draft, setDraft, onNoData, setSlot }) {
     <section data-wiz-step="start" className="space-y-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {[PATH_DISCOVER, PATH_MATCH].map((id) => (
-          <button key={id} type="button" data-wiz-path={id} aria-pressed={draft.path === id} onClick={() => setDraft({ path: id })}
+          <button key={id} type="button" data-wiz-path={id} aria-pressed={draft.path === id} onClick={() => setDraft({ path: id, dataChoice: id === PATH_MATCH ? DATA_CHOOSE : DATA_FIND })}
             className={`rounded-lg border p-4 text-start transition-smooth glow-focus ${draft.path === id ? 'border-db-red/40 bg-db-red-50' : 'border-border bg-surface hover:border-border-strong'}`}>
             {id === PATH_DISCOVER ? <Sparkles size={20} aria-hidden className="mb-2 text-db-red-fg" /> : <ListChecks size={20} aria-hidden className="mb-2 text-db-red-fg" />}
             <span className="block text-sm font-semibold text-text-primary">{PATH_TEXT[id]}</span>
