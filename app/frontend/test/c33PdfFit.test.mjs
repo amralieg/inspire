@@ -349,6 +349,26 @@ test('c30 pdfK: a use case page with long panel facts and a long value story kee
   } finally { await browser.close(); }
 });
 
+// c30 docK (RC11KF-K24aa-03): an unvalued use case page with long texts and a "Value not measured yet" estimate kept its last value block above the footer rule (the fit let a card of 1.3 x the room through, it ran 8% over).
+test('c30 docK: an unvalued use case page with long texts ends every block above the footer rule', { timeout: 300000 }, async () => {
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 794, height: 1123 } });
+    const long = (s) => LONG(s, 12);
+    const ve = JSON.stringify({ status: 'not measured yet', text: 'Value not measured yet: measure sum of totalprice per franchise over a time window and so on.' });
+    const uc = longUc('M01-U01', 'Finance', 'Optimize Product Pricing', { value_estimate: ve, 'Strategic Goals Alignment': long('Goal # only find use cases that are applicable to this business'), 'Business Priority Alignment': long('Near-term priorities likely include understanding sales transaction patterns #'), Beneficiary: long('Pricing Manager #'),
+      KPIs: [1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({ name: `sum of totalprice per franchise location metric across all regions ${i}`, direction: 'increase', unit: 'currency' })) });
+    const pages = agentPdf.agentPdfPages({ ...LONG_ARGS, useCases: [uc], values: {} }).filter((p) => p.kind === 'cards');
+    assert.equal(pages.length, 1);
+    await page.setContent(`<html><body style="margin:0">${pages[0].svg}</body></html>`);
+    await page.evaluate(() => { const d = document.querySelector('foreignObject').firstElementChild; document.body.innerHTML = ''; document.body.appendChild(d); });
+    const r = await page.evaluate(() => ({ ftrTop: document.querySelector('.ftr').getBoundingClientRect().top, bottom: Math.max(...[...document.querySelectorAll('.uc *')].map((e) => e.getBoundingClientRect().bottom)), est: document.body.innerText.includes('not measured yet') }));
+    assert.ok(r.est, 'the value estimate prints');
+    assert.ok(r.bottom <= r.ftrTop, `the last block ends at ${r.bottom}, the footer starts at ${r.ftrTop}`);
+  } finally { await browser.close(); }
+});
+
 test('RC2-W4-04: the At a glance page comes before the closing page (the PPTX order)', () => {
   const kinds = agentPdf.agentPdfPages(LONG_ARGS).map((p) => p.kind);
   assert.ok(kinds.indexOf('infographic') > 0 && kinds.indexOf('infographic') < kinds.indexOf('closing'), kinds.join(','));
