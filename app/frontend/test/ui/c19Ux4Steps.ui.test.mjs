@@ -51,7 +51,7 @@ test('T-606-20: Domains lists the summary first, no own heading, and the merge l
     const step = same.page.locator('[data-wiz-step="domains"]');
     await step.locator('[data-domain="Customer"]').waitFor({ timeout: 15000 });
     await settled(same.page);
-    assert.equal(await step.locator('[data-domains-dedupe]').count(), 0, 'a 3-into-3 merge shows no line');
+    assert.match(await step.locator('[data-domains-dedupe]').innerText(), /^\d+ found, merged to 3\.$/, 'REQ-640: every multi-chunk pass shows the line, also 3 into 3');
     assert.equal(await step.locator('h2, h3').count(), 0, 'no own heading');
     assert.match((await lines(step))[0], /^3 domains, 6 subdomains, 28 tables$/, 'the summary is the first text');
     assert.deepEqual(errors(same), []);
@@ -65,7 +65,7 @@ test('T-606-20: Domains lists the summary first, no own heading, and the merge l
     await settled(merged.page);
     const all = await lines(step);
     assert.match(all[0], /^3 domains, 6 subdomains, 28 tables$/, 'the summary is first');
-    assert.match(all[1], /^Merged 1 duplicate domain\.$/, 'the merge line is right under it');
+    assert.match(all[1], /^\d+ found, merged to 3\.$/, 'REQ-640: the merge line is right under the summary');
     assert.equal(await step.locator('h2, h3').count(), 0);
     assert.deepEqual(errors(merged), []);
   } finally { await merged.close(); }
@@ -79,21 +79,14 @@ test('T-606-21: each domain row has one actions menu (Rename, Move tables) and a
     await step.locator('[data-domain="Asset"]').waitFor({ timeout: 15000 });
     await settled(page);
     const asset = step.locator('[data-domain="Asset"]');
-    for (const name of ['Rename domain', 'Move tables']) assert.equal(await asset.getByRole('button', { name }).count(), 0, `${name} is not an outlined button`);
-    assert.equal(await asset.getByRole('button', { name: /^Merge into/ }).count(), 1, 'a small domain has a visible Merge button (RC11D-A2-01)');
-    assert.equal(await step.locator('[data-domain="Customer"]').getByRole('button', { name: /^Merge into/ }).count(), 0, 'a domain of 8 or more has none');
+    // REQ-647 supersedes the row menu and the small-domain Merge into button: every tile has Remove, Merge and Split icons, and no Domain actions button.
+    for (const name of ['Remove Asset', 'Merge Asset', 'Split Asset']) assert.equal(await asset.getByRole('button', { name, exact: true }).count(), 1, `${name} is an icon button on the tile`);
+    assert.equal(await step.getByRole('button', { name: /^Domain actions|^Subdomain actions/ }).count(), 0, 'REQ-647: no Domain actions button');
     assert.equal(await step.getByText(/Small: under|Merge it from the actions menu/).count(), 0, 'the old per-row hint is gone');
     assert.match(await step.locator('[data-domains-small-hint]').innerText(), /Asset/, 'one hint line names the small domains');
     assert.equal(await step.locator('[data-domains-small-hint]').count(), 1, 'one hint line for all small domains');
     assert.equal(await asset.locator('button.underline').count(), 0, 'no underlined link');
-    assert.equal(await asset.getByRole('button', { name: 'Domain actions', exact: true }).count(), 1, 'one menu button per domain row');
-    await asset.getByRole('button', { name: 'Domain actions', exact: true }).click();
-    const items = await page.getByRole('menu', { name: 'Domain actions', exact: true }).getByRole('menuitem').allInnerTexts();
-    assert.deepEqual(items.map((t) => t.trim()).map((t) => t.replace(/^Merge into .*/, 'Merge into')), ['Rename domain', 'Move tables']);
-    await page.keyboard.press('Escape');
-    const sub = asset.locator('[data-subdomain="Asset Register"]');
-    await sub.getByRole('button', { name: 'Subdomain actions' }).click();
-    assert.deepEqual((await page.getByRole('menu', { name: 'Subdomain actions' }).getByRole('menuitem').allInnerTexts()).map((t) => t.trim()), ['Rename subdomain']);
+    assert.equal(await asset.locator('[data-subdomain="Asset Register"]').getByRole('button', { name: 'Rename subdomain' }).count(), 1);
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });
@@ -106,15 +99,13 @@ test('T-606-21b: Enter in the rename box saves the name like Save name; Escape c
     await step.locator('[data-domain="Asset"]').waitFor({ timeout: 15000 });
     await settled(page);
     const asset = step.locator('[data-domain="Asset"]');
-    await asset.getByRole('button', { name: 'Domain actions', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Rename domain' }).click();
+    await asset.getByRole('button', { name: 'Rename domain' }).click(); // REQ-647: was Domain actions > Rename domain
     await asset.getByLabel('Domain name').fill('Buying');
     await page.keyboard.press('Enter');
     await step.locator('[data-domain="Buying"]').waitFor({ timeout: 5000 });
     assert.equal(await step.getByRole('button', { name: 'Save name' }).count(), 0, 'the editor closed');
     const buying = step.locator('[data-domain="Buying"]');
-    await buying.getByRole('button', { name: 'Domain actions', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Rename domain' }).click();
+    await buying.getByRole('button', { name: 'Rename domain' }).click();
     await buying.getByLabel('Domain name').fill('Nope');
     await page.keyboard.press('Escape');
     assert.equal(await step.getByRole('button', { name: 'Save name' }).count(), 0, 'Escape closed the editor');

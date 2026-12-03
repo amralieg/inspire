@@ -217,3 +217,28 @@ test('RC11K-K00-02: after a Remove, Back leaves Links for Classify within 4 s', 
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });
+
+// REQ-639: the Links step always says what it did: "Found N links in M tables" or "No links found in M tables" with what was checked, never a blank step;
+// and a suggestion whose table names differ only in case from the picked names is still listed.
+test('REQ-639: Links says how many links it found in how many tables, or none found and what it checked (must-fail on f5a780647)', async () => {
+  for (const [suggestions, want] of [[SUGGESTED, /Found 3 links in 4 tables/], [[], /No links found in 4 tables/]]) {
+    const ui = await openUi('wizStep', {}, '&step=links', { mount: (app) => app.post('/api/relationships', (_req, res) => res.json({ suggestions, labels: {}, metric_views: [] })), init: (page) => page.addInitScript((d) => { window.__WIZ_DRAFT__ = d; }, { tables: TABLES }) });
+    try {
+      const summary = ui.page.locator('[data-wiz-step="links"] [data-wiz-links-summary]');
+      await summary.waitFor({ timeout: 15000 });
+      await until(async () => want.test(await summary.innerText()), `the summary reads ${want}`, 15000);
+      assert.match(await summary.innerText(), /declared keys/i, 'the summary says what was checked');
+      assert.ok(await summary.isVisible(), 'the summary is visible');
+      assert.deepEqual(errors(ui), []);
+    } finally { await ui.close(); }
+  }
+});
+
+test('REQ-639: a link whose table names differ in case from the picked tables still shows (must-fail on f5a780647)', async () => {
+  const upper = TABLES.map((t) => t.replace('main.s.', 'Main.S.'));
+  const ui = await openUi('wizStep', {}, '&step=links', { mount: mount([]), init: (page) => page.addInitScript((d) => { window.__WIZ_DRAFT__ = d; }, { tables: upper }) });
+  try {
+    const step = ui.page.locator('[data-wiz-step="links"]');
+    await until(async () => (await step.locator('[data-wiz-link]').count()) === 3, 'three links show for Main.S.* picks', 15000);
+  } finally { await ui.close(); }
+});

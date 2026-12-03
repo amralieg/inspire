@@ -62,6 +62,7 @@ export const STEP = {
   data: { id: 'data', label: 'Data', heading: 'Data: which data should Inspire use?' },
   tree: { id: 'tree', label: 'Classify', heading: 'Classify: what should Inspire leave out?' },
   links: { id: 'links', label: 'Links', heading: 'Links between your tables' },
+  filters: { id: 'filters', label: 'Filters', heading: 'Filters: focus on part of your data' },
   domains: { id: 'domains', label: 'Domains', heading: 'Domains Inspire proposes' },
   review: { id: 'review', label: 'Review & start', heading: 'Review and start' },
 };
@@ -95,9 +96,9 @@ export function tablesIn(result, tree) {
 // W4-W7 steps are loaded by name; a missing file shows this line and never blocks Next.
 export const COMING_TEXT = 'This step is coming in this build.';
 
-// REQ-606: the same six steps from step 1 on both data choices (the choice lives inside Data); Match adds its use cases after Start.
+// REQ-606: the same seven steps from step 1 on both data choices (the choice lives inside Data); Match adds its use cases after Start.
 export function stepsOf(path) {
-  const rest = [STEP.data, STEP.tree, STEP.links, STEP.domains, STEP.review];
+  const rest = [STEP.data, STEP.tree, STEP.links, STEP.filters, STEP.domains, STEP.review];
   return path === PATH_MATCH ? [STEP.start, STEP.usecases, ...rest] : [STEP.start, ...rest];
 }
 

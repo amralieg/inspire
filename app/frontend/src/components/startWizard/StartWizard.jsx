@@ -2,7 +2,7 @@
 // One LaunchPage stays mounted for the whole wizard and draws the form part of each step (business, picker, goals, settings) into the
 // step's slot, so what the person typed survives Back and Next. Lane B (Find, Plan) and lane C (Match) steps are separate components.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Database, FileText, Layers, ListChecks, Loader2, Network, Play, Rocket, Sparkles, Split, X } from 'lucide-react';
+import { Database, FileText, Filter, Layers, ListChecks, Loader2, Network, Play, Rocket, Sparkles, Split, X } from 'lucide-react';
 import ModalDialog from '../ModalDialog';
 import BusyNote, { Elapsed, ProgressBar, useServerCount } from '../BusyNote';
 import Button from '../ui/Button';
@@ -55,7 +55,7 @@ function GuidedStep({ id, props }) {
 }
 
 // GI-5 (REQ-626): one icon per step, on its pill and its heading.
-const STEP_ICON = { start: Rocket, usecases: FileText, data: Database, tree: Split, links: Network, domains: Layers, review: ListChecks };
+const STEP_ICON = { start: Rocket, usecases: FileText, data: Database, tree: Split, links: Network, filters: Filter, domains: Layers, review: ListChecks };
 const StepIcon = ({ id, size }) => { const Icon = STEP_ICON[id] || Sparkles; return <Icon size={size} aria-hidden className="shrink-0" />; };
 
 function Pills({ steps, index }) {
@@ -230,8 +230,10 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
 
   const launchParams = useCallback(() => (api.current.launchParams ? api.current.launchParams() : {}), []);
   // The choose and match paths take the scope from the Data step grid (draft.chosen); the find path reads scopeCatalogs.
-  const wiz = { slot, findPath, api: api.current, onState, chosen: draft.dataChoice === DATA_CHOOSE ? draft.chosen || NO_PICKS : undefined };
-  const lpStep = step.id === 'start' ? 'business' : step.id === 'review' ? (draft.advancedTab === 'settings' ? 'settings' : 'goals') : 'hold';
+  const found = useMemo(() => (draft.dataChoice !== DATA_CHOOSE && Array.isArray(draft.tables) ? draft.tables.map((t) => t.name) : undefined), [draft.dataChoice, draft.tables]);
+  const wiz = { slot, findPath, api: api.current, onState, chosen: draft.dataChoice === DATA_CHOOSE ? draft.chosen || NO_PICKS : undefined,
+    found };
+  const lpStep = step.id === 'start' ? 'business' : step.id === 'filters' ? 'filters' : step.id === 'review' ? (draft.advancedTab === 'settings' ? 'settings' : 'goals') : 'hold';
 
   const count = useTableCount(apiFetch, settings.warehouseId, draft.dataChoice === DATA_CHOOSE && Array.isArray(draft.chosen) ? draft.chosen : []);
   // RC5-597-04: the one run check answers the Data step, so a catalog is never ticked as readable and then refused later.
@@ -241,9 +243,10 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
     switch (step.id) {
       case 'start': return Boolean(draft.path) && named;
       case 'data': return ready.data === true;
-      case 'tree': case 'links': return ready[step.id] !== false; // loading or an error leaves the step's onReady false
-      case 'domains': return ready.domainsSettled !== false; // loading or an error; invalid names do not block Next
+      case 'tree': case 'links': return ready[step.id] === true; // loading or an error leaves the step's onReady false
+      case 'domains': return ready.domainsSettled === true; // loading or an error; invalid names do not block Next
       case 'usecases': return ready.usecases === true;
+      case 'filters': return true;
       default: return false;
     }
   })();
@@ -300,6 +303,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
           <GuidedStep key="runs" id="runs" props={{ ...stepProps, draft: guidedDraft, onReady: readyFor('runs') }} />
         </AdvancedStep>
       );
+      case 'filters': return <section data-wiz-step="filters" className="space-y-4"><div ref={setSlot} /></section>;
       case 'data': return <DataStep {...stepProps} onReady={readyFor('data')} count={count} checks={dataChecks} />;
       case 'usecases': return <MatchUseCasesStep {...stepProps} onReady={readyFor('usecases')} />;
       default: return null;

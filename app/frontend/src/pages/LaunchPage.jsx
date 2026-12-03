@@ -545,8 +545,10 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
     }));
   }, [scope, electionTouched, chosenScope]);
 
+  const skipCatalogRead = Boolean(wiz) && !(wiz.findPath && !Array.isArray(wiz.chosen));
   // Load catalogs — host required; browser PAT optional when server has SP OAuth / DATABRICKS_TOKEN.
   useEffect(() => {
+    if (skipCatalogRead) return undefined; // REQ-644: the wizard's CatalogGrid already reads the list; only the find path (no grid) reads it here
     if (!canUseUcApi) {
       setCatalogs([]);
       setCatalogsCut(false);
@@ -599,7 +601,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
     };
     load();
     return () => { cancelled = true; };
-  }, [canUseUcApi, apiFetch, warehouseId, showEverything]);
+  }, [canUseUcApi, apiFetch, warehouseId, showEverything, skipCatalogRead]);
 
   // REQ-420: a saved draft or profile that holds a catalog the App can no longer read loses it, with one line saying so. Only a list read
   // from the App's own grants decides this; a failed or cut list never drops anything.
@@ -1649,6 +1651,8 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
               </div>
   );
   const labelBlock = <UseCaseLabel scopes={tableScopes} tables={scopeTables} label={dataFilterLabel} onLabel={setDataFilterLabel} />;
+  // REQ-642: on the find path the Filters step reads the tables Classify kept.
+  const findScope = useMemo(() => (Array.isArray(wiz?.found) ? pickedScope([...new Set(wiz.found.map((x) => x.split('.')[0]))], [], wiz.found, []) : null), [wiz?.found]); // eslint-disable-line react-hooks/exhaustive-deps
   const dataFilterBlock = (
               <div className="border border-border rounded-xl overflow-hidden" data-testid="launch-data-filters">
                 <button
@@ -1678,7 +1682,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                 {showDataFilters && (
                   <div className="px-4 pb-4 pt-1 border-t border-border">
                     <DataManagement
-                      scope={scope}
+                      scope={findScope || scope}
                       scopes={handScopes}
                       onScopes={setTableScopes}
                       relationships={relationships}
@@ -1795,6 +1799,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
 
   const wizParts = {
     business: <>{nameField}</>,
+    filters: <>{dataFilterBlock}{labelBlock}</>,
     goals: <>{instructionsField}{prioritiesField}{domainsField}{strategyBlock}</>,
     settings: (
       <>
@@ -1809,8 +1814,6 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
             {pathField}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">{electionField}{qualityField}</div>
             {genieRow}
-            {dataFilterBlock}
-            {labelBlock}
           </div>
         )}
       </>

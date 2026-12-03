@@ -38,7 +38,7 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
 
   useEffect(() => { if (fresh) setDraft({ runPlan: fresh }); }, [fresh]); // eslint-disable-line react-hooks/exhaustive-deps
   const selected = state.runs.filter((r) => r.selected).length;
-  const blocked = !state.runs.length ? 'No tables were placed in a run: go back to Data and narrow the scope.' : !selected ? 'No run is ticked: tick at least one run to start now.' : '';
+  const blocked = !state.runs.length ? 'No tables were placed in a run: go back to Data and narrow the scope.' : !selected ? 'Select at least one run to start.' : '';
   useEffect(() => { onReady?.(selected > 0); }, [selected, onReady]);
 
   const change = (next) => setDraft({ runPlan: withPlans(next, key, sessionId, state.plannedAt) });
@@ -59,7 +59,10 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
   return (
     <section data-wiz-step="runsPlan" className="space-y-4">
       <h4 className="text-base font-semibold text-text-primary">Runs to start</h4>
-      <p className="text-sm text-text-secondary">One run per domain; a large domain splits into subdomain runs. Drag or use the arrows to reorder (Alt+Up / Alt+Down on a focused row), then tick the runs to start now. The rest wait on the Runs page.</p>
+      <p className="text-sm text-text-secondary">One run per domain; a large domain splits into subdomain runs. Runs are ranked by business fit and all are selected. Drag or use the arrows to reorder (Alt+Up / Alt+Down on a focused row), then untick any you do not want now; unselected runs go to the Runs page as Deferred.</p>
+      <div className="flex gap-2">
+        {[['Select all', true], ['Deselect all', false]].map(([label, on]) => <button key={label} type="button" onClick={() => change({ ...state, runs: state.runs.map((r) => ({ ...r, selected: on })) })} className="rounded-lg border border-border px-2 py-1 text-xs">{label}</button>)}
+      </div>
       <ol className="space-y-2">
         {state.runs.map((r, i) => (
           <li key={r.id} data-run-row={r.id} draggable onDragStart={() => setDragFrom(i)} onDragOver={(e) => e.preventDefault()} onDrop={() => drop(i)} onDragEnd={() => setDragFrom(-1)} onKeyDown={(e) => onRowKey(e, i, r.id)}

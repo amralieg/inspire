@@ -26,7 +26,8 @@ const draftOf = async (page) => JSON.parse(await page.locator('output[aria-label
 const ready = (page) => page.locator('output[aria-label="Step ready"]').innerText();
 const open = (mount) => openUi('wizStep', {}, '&step=domains', { mount, init: (page) => page.addInitScript((d) => { window.__WIZ_DRAFT__ = d; }, DRAFT) });
 // REQ-606 ux_4: domain and subdomain actions sit in one row menu; this opens it and picks the item.
-const act = async (row, menu, item) => { await row.getByRole('button', { name: menu, exact: true }).first().click(); await row.page().getByRole('menuitem', { name: item }).click(); };
+// REQ-647 supersedes the menu: a tile has icon buttons (Rename domain, Remove X, Merge X, Split X); a subdomain has a Rename subdomain button. No "Domain actions" button.
+const act = async (row, _menu, item) => { await row.getByRole('button', { name: item.replace(/ domain$| subdomain$/, (m) => m), exact: false }).first().click(); };
 const counts = async (page) => Object.fromEntries(await page.locator('[data-domain]').evaluateAll((els) => els.map((el) => [el.getAttribute('data-domain'), el.querySelector('[data-domain-count]').textContent.trim()])));
 
 test('T-587-UI-06: Customers is refused as a domain and Billing as a subdomain, each with its rule; a valid name is accepted', async () => {
@@ -36,7 +37,7 @@ test('T-587-UI-06: Customers is refused as a domain and Billing as a subdomain, 
     const step = page.locator('[data-wiz-step="domains"]');
     await step.locator('[data-domain="Customer"]').waitFor({ timeout: 15000 });
     const customer = step.locator('[data-domain="Customer"]');
-    await act(customer, 'Domain actions', 'Rename domain');
+    await act(customer, '', 'Rename domain'); // REQ-647: was the Domain actions menu
     await customer.getByLabel('Domain name').fill('Customers');
     await customer.getByRole('button', { name: 'Save name' }).click();
     await customer.getByRole('alert').waitFor();
@@ -48,7 +49,7 @@ test('T-587-UI-06: Customers is refused as a domain and Billing as a subdomain, 
     assert.equal((await draftOf(page)).domains[0].name, 'Client');
 
     const sub = step.locator('[data-domain="Order"] [data-subdomain="Order Capture"]');
-    await act(sub, 'Subdomain actions', 'Rename subdomain');
+    await act(sub, '', 'Rename subdomain'); // REQ-647: was the Subdomain actions menu
     await sub.getByLabel('Subdomain name').fill('Billing');
     await sub.getByRole('button', { name: 'Save name' }).click();
     await sub.getByRole('alert').waitFor();
@@ -98,7 +99,7 @@ test('T-587-UI-06: moving 3 tables between domains updates both counts', async (
     assert.match((await counts(page)).Customer, /12 tables/);
     assert.match((await counts(page)).Order, /10 tables/);
     const from = step.locator('[data-domain="Customer"]');
-    await act(from, 'Domain actions', 'Move tables');
+    await from.getByRole('button', { name: 'Split Customer', exact: true }).click(); // REQ-647: Split picks tables and moves them (was Domain actions > Move tables)
     for (const t of CUSTOMER.slice(0, 3)) await from.getByLabel(t, { exact: true }).check();
     await from.getByLabel('Move to').selectOption('Order');
     await from.getByRole('button', { name: 'Move', exact: true }).click();
@@ -119,13 +120,13 @@ test('T-587-UI-06: a domain under 8 tables is offered for merge, and merging mov
   try {
     const step = page.locator('[data-wiz-step="domains"]');
     await step.locator('[data-domain="Asset"]').waitFor({ timeout: 15000 });
-    await step.locator('[data-domain="Customer"]').getByRole('button', { name: 'Domain actions', exact: true }).click();
-    assert.equal(await step.locator('[data-domain="Customer"]').getByRole('button', { name: /^Merge into/ }).count(), 0, 'a domain of 8 or more is not offered');
-    await page.keyboard.press('Escape');
+    assert.equal(await step.getByRole('button', { name: 'Domain actions' }).count(), 0, 'REQ-647: no Domain actions button');
     const small = step.locator('[data-domain="Asset"]');
     await step.locator('[data-domains-small-hint]').waitFor();
     await until(async () => (await ready(page)) === 'yes', 'ready with 3 valid domains');
-    await small.getByRole('button', { name: /^Merge into/ }).click();
+    await small.getByRole('button', { name: 'Merge Asset', exact: true }).click(); // REQ-647: the merge icon on the tile
+    await small.getByLabel('Merge into').selectOption(await small.getByLabel('Merge into').locator('option').first().getAttribute('value'));
+    await small.getByRole('button', { name: 'Merge', exact: true }).click();
     await until(async () => (await draftOf(page)).domains.length === 2, 'Asset merged away');
     const d = (await draftOf(page)).domains;
     assert.equal(d.reduce((n, x) => n + x.tables.length, 0), 28, 'no table lost');
@@ -143,11 +144,11 @@ test('T-604-01: 9,000 tables stream in chunks with progress, a retried and a ski
   const calls = {};
   let release;
   const gate = new Promise((resolve) => { release = resolve; });
-  const answer = (chunk) => ({ domains: [dom('Customer', chunk.slice(0, 50), ['Customer Profile', 'Customer Service']),
-    dom(`Zone${letters(Number(chunk[0].name.slice(12)) / CHUNK)}`, chunk.slice(50), ['Zone Alpha', 'Zone Beta'])] });
+  const answer = (chunk) => { const h = Math.ceil(chunk.length / 2); return { domains: [dom('Customer', chunk.slice(0, h), ['Customer Profile', 'Customer Service']),
+    dom(`Zone${letters(Math.floor(Number(chunk[0].name.slice(12)) / CHUNK))}`, chunk.slice(h), ['Zone Alpha', 'Zone Beta'])] }; };
   const ui = await openUi('wizStep', {}, '&step=domains', {
     mount: (app) => app.post(ROUTE, async (req, res) => {
-      const at = Number(req.body.tables[0].name.slice(12)) / CHUNK;
+      const at = Math.floor(Number(req.body.tables[0].name.slice(12)) / CHUNK);
       calls[at] = (calls[at] || 0) + 1;
       if (at === 1) await gate;
       if (at === 7 || (at === 4 && calls[at] === 1)) return res.status(502).json({ error: 'The model did not return domains. Try again.' });
@@ -165,14 +166,14 @@ test('T-604-01: 9,000 tables stream in chunks with progress, a retried and a ski
     assert.equal(await step.locator('[data-domain^="Zone"]').count(), 1, 'the first chunk\'s domains are on screen already');
     release();
     await step.locator('[data-domains-dedupe]').waitFor({ timeout: 60000 });
-    assert.match(await step.locator('[data-domains-dedupe]').innerText(), /Merged \d+ duplicate domains/);
-    assert.match(await step.locator('[data-domains-skipped]').innerText(), /1 of 90 chunks skipped/);
-    assert.equal(calls[4], 2, 'a failed chunk is retried once');
-    assert.equal(calls[7], 2, 'a chunk that fails twice is skipped, not retried again');
+    assert.match(await step.locator('[data-domains-dedupe]').innerText(), /^\d+ found, merged to \d+/); // REQ-640 wording
+    assert.match(await step.locator('[data-domains-skipped]').innerText(), /1 of 90 chunks skipped/, 'a chunk that fails at every size is skipped, with the note');
+    assert.ok(calls[4] >= 2, 'a failed chunk is retried');
+    assert.ok(calls[7] >= 2, 'REQ-640: a failing chunk is retried (in halves) before it is given up');
     assert.equal(await step.getByText(/did not return domains/).count(), 0);
     const d = (await draftOf(page)).domains;
     assert.equal(d.length, 25);
-    assert.equal(d.reduce((n, x) => n + x.tables.length, 0), 9000 - CHUNK, 'every table of the 89 answered chunks is kept');
+    assert.equal(d.reduce((n, x) => n + x.tables.length, 0), 9000 - CHUNK, 'REQ-640: all but the one chunk that fails at every size');
     await until(async () => (await ready(page)) === 'yes', 'ready');
     assert.deepEqual(errors(ui).filter((line) => !/status of 502/.test(line)), [], 'only the three deliberate 502s');
   } finally { await ui.close(); }
@@ -242,9 +243,9 @@ test('T-602-02: 28 tables stream in chunks, the first chunk shows while the next
     assert.equal(await bar.getAttribute('aria-valuenow'), '1', 'one chunk done while the second is still asked');
     assert.match(await step.locator('[data-busy-hint]').innerText(), /about a minute/, 'V5: the wait says it takes about a minute');
     release();
-    // REQ-606 spec sync: a 3-into-3 merge is a no-op and shows no line (the line shows only when more domains join than remain).
+    // REQ-640 supersedes the REQ-606 sync: the dedupe line shows after every multi-chunk pass, even when nothing merged ("X found, merged to Y").
     await until(async () => (await ready(page)) === 'yes', 'the merge pass is done', 30000);
-    assert.equal(await step.locator('[data-domains-dedupe]').count(), 0, 'a no-op merge shows no line');
+    assert.match(await step.locator('[data-domains-dedupe]').innerText(), /^\d+ found, merged to 3/, 'the dedupe line is always seen');
     assert.equal(await page.evaluate(() => window.__sawMerging), true, 'the merging state was on screen');
     const asked = bodies.flatMap((b) => b.tables.map((t) => t.name));
     assert.equal(asked.length, 28, 'each table is asked once');
@@ -273,10 +274,94 @@ test('T-602-03: a chunk that fails twice is skipped and the other chunks\' domai
     const step = page.locator('[data-wiz-step="domains"]');
     await step.locator('[data-domains-skipped]').waitFor({ timeout: 30000 });
     assert.match(await step.locator('[data-domains-skipped]').innerText(), /^1 of \d+ chunks skipped/);
-    assert.equal(bodies.filter((b) => b.tables.some((t) => t.name === ALL[0])).length, 2, 'the failed chunk is asked once more, then skipped');
+    assert.equal(bodies.filter((b) => b.tables.some((t) => t.name === ALL[0])).length, 5, 'REQ-640: the failed chunk is split 8, 4, 2, 1 and the single table is asked once more, then skipped');
     assert.equal(await step.getByText(/did not return domains/).count(), 0);
     assert.equal(await step.getByRole('alert').count(), 0, 'no error dead end');
     assert.ok(await step.locator('[data-domain="Asset"]').count() === 1, 'the domains of the answered chunks stay on screen');
     assert.deepEqual(errors(ui).filter((line) => !/status of 502/.test(line)), [], 'only the deliberate 502s');
+  } finally { await ui.close(); }
+});
+
+// REQ-640 (reopens REQ-604): Amr saw no domains arriving, no progress and no dedupe line. A fake route answers each of 4 chunks after a delay; in order:
+// tiles show after chunk 1 and before the last chunk, a progressbar moves n of N, a "X found, merged to Y" line follows, and the step is ready only at the end.
+test('T-640-01: tiles appear per chunk, the progressbar moves n of N, then "X found, merged to Y", and ready only at the end', async () => {
+  const asked = [];
+  const ui = await open((app) => app.post(ROUTE, async (req, res) => {
+    const names = req.body.tables.map((t) => t.name);
+    const i = asked.push(names) - 1;
+    await new Promise((r) => setTimeout(r, 700));
+    res.json({ domains: [dom('Customer', names.slice(0, 4), ['Customer Profile', 'Customer Service']), dom(`Zone${'abcdefgh'[i]}x`, names.slice(4), ['Zone Alpha', 'Zone Beta'])] });
+  }));
+  const { page } = ui;
+  try {
+    await page.evaluate(() => {
+      window.__seen = { bar: [], tilesAtBar: [], dedupe: '', readyEarly: false };
+      new MutationObserver(() => {
+        const bar = document.querySelector('[role="progressbar"]');
+        if (bar) { const n = Number(bar.getAttribute('aria-valuenow')); const last = window.__seen.bar[window.__seen.bar.length - 1]; if (n !== last) { window.__seen.bar.push(n); window.__seen.tilesAtBar.push(document.querySelectorAll('[data-domain]').length); } }
+        const line = document.querySelector('[data-domains-dedupe]');
+        if (line && !window.__seen.dedupe) window.__seen.dedupe = line.textContent.trim();
+        if (bar && document.querySelector('output[aria-label="Step ready"]')?.textContent === 'yes') window.__seen.readyEarly = true;
+      }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+    });
+    const step = page.locator('[data-wiz-step="domains"]');
+    await step.locator('[data-domain]').first().waitFor({ timeout: 15000 });
+    const bar = step.getByRole('progressbar');
+    assert.ok(Number(await bar.getAttribute('aria-valuenow')) < Number(await bar.getAttribute('aria-valuemax')), '1. tiles are on screen before the last chunk');
+    await until(async () => (await ready(page)) === 'yes', 'the step is done', 30000);
+    const seen = await page.evaluate(() => window.__seen);
+    assert.equal(asked.length, 4, 'four chunks of 8 tables');
+    assert.deepEqual(seen.bar.filter((n) => n > 0), [1, 2, 3, 4], '2. the bar moves n of N, one chunk at a time');
+    assert.ok(seen.tilesAtBar[seen.bar.indexOf(1)] > 0, 'a tile is already on screen when the bar shows 1');
+    assert.match(seen.dedupe, /^8 found, merged to 5\b/, '3. the dedupe line counts what the chunks returned and what is left');
+    assert.equal(seen.readyEarly, false, '4. the step is not ready while the bar is on screen (Next stays disabled)');
+    assert.equal(await step.getByRole('progressbar').count(), 0, 'the bar is gone at the end');
+    assert.deepEqual(errors(ui), []);
+  } finally { await ui.close(); }
+});
+
+// REQ-640 "never silently skipped": a chunk the proxy kills (504 over 4 tables, as it kills a slow model call) is asked again in halves until it answers.
+test('T-640-02: a chunk that dies at the proxy is retried in halves; no table is skipped', async () => {
+  const ui = await open((app) => app.post(ROUTE, (req, res) => (req.body.tables.length > 4
+    ? res.status(504).json({ error: 'upstream request timeout' })
+    : res.json({ domains: ['Customer', 'Order', 'Asset'].map((n, k) => dom(n, req.body.tables.map((t) => t.name).filter((_, i) => i % 3 === k), [`${n} Profile`, `${n} Service`])) }))));
+  const { page } = ui;
+  try {
+    const step = page.locator('[data-wiz-step="domains"]');
+    await until(async () => (await ready(page)) === 'yes', 'every table grouped', 30000);
+    assert.equal(await step.locator('[data-domains-skipped]').count(), 0, 'nothing skipped');
+    assert.equal((await draftOf(page)).domains.reduce((n, x) => n + x.tables.length, 0), 28, 'every table is grouped');
+  } finally { await ui.close(); }
+});
+
+// REQ-647: domains are tiles, 5 per row at 1440, each with its table count and remove, merge and split icons; a big + tile adds a domain and picks its tables;
+// Remove all clears them; there is no "Domain actions" button.
+test('T-647-01: tiles 5 per row with count, remove, merge and split icons; a + tile with a table picker; Remove all; no Domain actions', async () => {
+  const names = ['Customer', 'Order', 'Asset', 'Shipment', 'Invoice', 'Supplier'];
+  const per = (i) => ALL.filter((_, k) => k % names.length === i);
+  const six = { domains: names.map((n, i) => dom(n, per(i), [`${n} Profile`, `${n} Service`])) };
+  const ui = await open((app) => app.post(ROUTE, (_req, res) => res.json(six)));
+  const { page } = ui;
+  try {
+    const step = page.locator('[data-wiz-step="domains"]');
+    await step.locator('[data-domain="Supplier"]').waitFor({ timeout: 15000 });
+    await until(async () => (await ready(page)) === 'yes', 'settled');
+    const tops = await step.locator('[data-domain]').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
+    assert.deepEqual([tops.filter((t) => t === tops[0]).length, new Set(tops).size], [5, 2], 'five tiles in the first row, the sixth below');
+    const tile = step.locator('[data-domain="Order"]');
+    assert.match(await tile.locator('[data-domain-count]').innerText(), /\d+ tables?/);
+    for (const label of ['Remove Order', 'Merge Order', 'Split Order']) assert.equal(await tile.getByRole('button', { name: label, exact: true }).count(), 1, label);
+    assert.equal(await step.getByRole('button', { name: 'Domain actions' }).count(), 0, 'the Domain actions button is gone');
+    await step.getByRole('button', { name: 'Add domain', exact: true }).click(); // the big + tile
+    await step.getByLabel('New domain name').fill('Warehouse');
+    await step.getByLabel(ALL[0], { exact: true }).check(); // the table picker
+    await step.getByRole('button', { name: 'Add', exact: true }).click();
+    await step.locator('[data-domain="Warehouse"]').waitFor({ timeout: 15000 });
+    assert.ok((await draftOf(page)).domains.find((d) => d.name === 'Warehouse').tables.includes(ALL[0]), 'the picked table is in the new domain');
+    await tile.getByRole('button', { name: 'Remove Order', exact: true }).click();
+    await until(async () => (await step.locator('[data-domain="Order"]').count()) === 0, 'Order removed');
+    await step.getByRole('button', { name: 'Remove all', exact: true }).click();
+    await until(async () => (await step.locator('[data-domain]').count()) === 0, 'all removed');
+    assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });
