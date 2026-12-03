@@ -38,4 +38,4 @@ function checkOf(yearly) {
   return { outside, usd: Math.round(usd * 100) / 100, band: BAND, driver, reason };
 }
 
-module.exports = { BAND, checkOf, usdText };
+module.exports = { AVERAGE_PER_USD, BAND, checkOf, usdText };
