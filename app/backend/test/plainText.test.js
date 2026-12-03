@@ -36,6 +36,9 @@ test('splitTechnical moves the machine paths and hosts of a build message to Det
   assert.deepEqual(host.details, ['http://10.0.0.4:8080/ai-gateway/mlflow/v1/chat']);
   const folder = 'Inspire saves to /Workspace/Users/pat@example.com/inspire_output.';
   assert.deepEqual(splitTechnical(folder), { plain: folder, details: [] });
+  // REQ-664: a folder named by an id (a service principal's home, a run's folder) stays whole; the id is never cut out of the path.
+  const idFolder = "Inspire could not read that file: Path (/Users/24987b09-1027-4afe-8aef-1f6c66d07383/inspire_output/acme/1796226642623859544/4b9b953939869799/AI01 Mix_en.pptx) doesn't exist.";
+  assert.deepEqual(splitTechnical(idFolder), { plain: idFolder, details: [] });
 });
 
 test('splitTechnical keeps the clause after the statements and the lower-case ask inside a sentence', async () => {
