@@ -501,7 +501,7 @@ export function linesOf(text, size, width, { bold = false, upper = false, spacin
 const textHBase = (text, size, width, lh = 1.5, o) => linesOf(text, size, width, o) * size * lh;
 const textH = textHBase;
 const CARD_CAL = 0.84;
-const TEXT_SQUEEZE = 1.15; const SQUEEZE = 1.3; // the card height by the model above which the tight styles do not fit it on one page (measured: 1.75 of the model took 1.34 pages; every card up to 1.6 fits)
+const TEXT_SQUEEZE = 1.15; const SQUEEZE = 1.2; // the card height by the model above which the tight styles do not fit it on one page (measured: the model runs 20% over the browser, a card at 1.26 of the room ran 8% over the page)
 
 // ---- the shared pieces of the agent sheet (_pdf_wordmark, heading, stats_table, _pdf_index_table) ----
 // C28 (REQ-572): the person's logo, a data URL image (PNG, SVG or JPEG) on the cover; the page needs no network for it.
