@@ -35,13 +35,14 @@ async function barStages(steps) {
 
 test('a labelled run shows its Data Filter Label step on the Review bar', async () => {
   const shown = await barStages([QUALITY_STEP, LABEL_STEP]);
-  assert.equal(shown.label, 1, 'the label step that ran is on the bar');
-  assert.equal(shown.implementation, 1, 'the fixed stages stay on the bar');
+  // REQ-660 (f628f3ab2): the stages strip is gone from the finished run Overview, so no step, label or fixed, is on a bar.
+  assert.equal(shown.label, 0, 'no stages strip, so no label step on it');
+  assert.equal(shown.implementation, 0, 'the fixed stages are gone with the strip');
   assert.deepEqual(shown.pageErrors, []);
 });
 
 test('an unlabelled run does not show a Data Filter Label step (must-exclude)', async () => {
   const shown = await barStages([QUALITY_STEP]);
   assert.equal(shown.label, 0);
-  assert.equal(shown.implementation, 1);
+  assert.equal(shown.implementation, 0, 'REQ-660: no stages strip');
 });
