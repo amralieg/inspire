@@ -232,8 +232,9 @@ export function overallDocsByFormat(files, useCaseIds) {
   const ids = (Array.isArray(useCaseIds) ? useCaseIds : []).map(safeId).filter(Boolean);
   const own = (name) => /infograph/i.test(name) || ids.some((id) => name.includes(`_deck_${id}`) || name.includes(`_brief_${id}`));
   const list = (Array.isArray(files) ? files : []).filter((f) => f && !f.is_directory && !own(String(f.name || '')));
-  const other = list.filter((f) => ['md', 'csv', 'json'].includes(fileExtension(f)));
-  // Files of an older run (Markdown, CSV, JSON) stay reachable in one "Other files" row, shown only when there are some.
+  const known = OVERALL_DOC_FORMATS.flatMap((format) => format.extensions);
+  const other = list.filter((f) => !known.includes(fileExtension(f)));
+  // Files of an older run (Markdown, CSV, JSON, any other extension) stay reachable in one "Other files" row, shown only when there are some.
   return [...OVERALL_DOC_FORMATS.map((format) => ({ ...format, files: filesNewestFirst(list.filter((f) => format.extensions.includes(fileExtension(f)))) })),
     ...(other.length ? [{ id: 'other', label: 'Other files', extensions: [], files: filesNewestFirst(other) }] : [])];
 }
