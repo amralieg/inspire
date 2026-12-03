@@ -81,7 +81,7 @@ function tableVerdict(v) {
 }
 
 // deps: { query(sql) -> rows[], ask(prompt) -> text (may throw), now() -> ms }.
-// REQ-602: onProgress({ done, total }) counts the catalog reads, the catalog call, the schema calls and the table batches; the total grows as each stage is known.
+// REQ-602: onProgress({ done, total }) counts the catalog reads, the catalog call, the schema calls and the table batches; the total is fixed once the catalogs are known (reads + the catalog call), so the bar never moves its denominator.
 async function classifyScope(deps, { catalogs: only = [], picks = [], budgetMs = DEFAULT_BUDGET_MS, onProgress = () => {} } = {}) {
   const startedAt = deps.now();
   const budget = Number(budgetMs) > 0 ? Number(budgetMs) : DEFAULT_BUDGET_MS;
@@ -171,16 +171,14 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], budgetMs =
   // L2: the schemas of every catalog kept
   const kept = nodes.filter((n) => n.in);
   nodes.filter((n) => !n.in).forEach((n) => leftOut(n, 'Catalog'));
-  step(kept.length);
   await pool(kept, async (cat) => {
-    if (!cat.children.length) return step(0, 1);
+    if (!cat.children.length) return;
     const got = await ask(schemaPrompt(cat.name, cat.children.map((s) => ({ name: s.name, comment: s.comment, count: s.tables }))));
     const verdicts = got.reply != null ? parseSchemas(got.reply, cat.children) : {};
     cat.children.forEach((s) => {
       if (got.late) { Object.assign(s, { in: true, reason: PENDING, pending: true }); skipped.schemas += 1; } else Object.assign(s, schemaVerdict(verdicts[s.name]));
       if (!s.in) leftOut(s, 'Schema');
     });
-    step(0, 1);
   });
 
   // L3: tables of the schemas kept are packed across schemas into batches of BATCH (one call per 300 tables, not one per schema)
@@ -189,7 +187,6 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], budgetMs =
   kept.forEach((cat) => cat.children.filter((s) => s.in).sort((a, b) => b.tables - a.tables).forEach((s) => {
     if (s.pending) { s.children.forEach((t) => Object.assign(t, { in: true, reason: PENDING, pending: true })); skipped.tables += s.children.length; } else live.push(...s.children);
   }));
-  step(Math.ceil(live.length / BATCH));
   const slices = Array.from({ length: Math.ceil(live.length / BATCH) }, (_, i) => live.slice(i * BATCH, (i + 1) * BATCH));
   await pool(slices, async (slice) => {
     const batch = slice.map((t) => ({ fqn: t.fqn, comment: t.comment, columns: [] }));
@@ -198,7 +195,6 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], budgetMs =
     slice.forEach((t) => {
       if (got.late) { Object.assign(t, { in: true, reason: PENDING, pending: true }); skipped.tables += 1; } else Object.assign(t, tableVerdict(labels[t.fqn]));
     });
-    step(0, 1);
   });
 
   nodes.forEach(clean);

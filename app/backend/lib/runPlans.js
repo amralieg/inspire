@@ -158,7 +158,7 @@ function createRunPlans(deps) {
       got = { status: err.statusCode || 503, body: { error: err.message } };
     }
     if (got && got.status < 400 && got.body && got.body.run_id != null) return setStatus(ctx, row, 'running', got.body.run_id);
-    const why = text(got && got.body && got.body.error).slice(0, 200) || `HTTP ${got && got.status}`;
+    const why = text(got && got.body && got.body.error).slice(0, 4000) || `HTTP ${got && got.status}`;
     if (got && TRANSIENT_LAUNCH.has(got.status)) {
       console.warn(`run plan ${row.plan_id}: the launch is busy (${why}), it stays queued`);
       return 'busy';

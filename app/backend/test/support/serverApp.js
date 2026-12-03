@@ -1,4 +1,5 @@
 const http = require('node:http');
+process.env.INSPIRE_VALUE_TOTALS_TTL_MS = '0'; // the value totals keep an answer for a short TTL in the App; tests read the live state
 const { HOST } = require('./testHost'); // sync Q-C22-5
 const { folderAnswer, folderModel } = require('./workspaceFolders');
 const { BELOW_BAR_ELITE_STATUSES, HIGH_PRIORITY_SQL, MEETS_BAR_SQL } = require('../../lib/reviewFigures');
