@@ -23,7 +23,7 @@ export async function splitReadable(names, check) {
   return { kept, left };
 }
 
-// The run planner input without the left-out tables.
+// The run planner input without the tables left out.
 export function withoutTables(input, left) {
   const gone = new Set((left || []).map(lc));
   const keep = (list) => (Array.isArray(list) ? list.filter((t) => !gone.has(lc(t))) : list);
