@@ -45,7 +45,8 @@ test('D10: a view switch from a scrolled Use cases view lands at the top of Busi
   }
 });
 
-test('D11: on Assets the last step chip of "Run finished" is fully visible (or a scroll hint exists) at 1280 and 390, left to right and right to left', async () => {
+// STALE-SPEC: REQ-660 (f628f3ab2) removed the step chip strip from "Run finished", so D11 now holds that no chip row exists and the bar fits the page.
+test('D11 (REQ-660): "Run finished" has no step chips and the bar fits at 1280 and 390, left to right and right to left', async () => {
   for (const width of [1280, 390]) {
     for (const dir of ['ltr', 'rtl']) {
       const ui = await open();
@@ -54,19 +55,12 @@ test('D11: on Assets the last step chip of "Run finished" is fully visible (or a
         await page.setViewportSize({ width, height: 900 });
         await page.evaluate((d) => { document.documentElement.dir = d; }, dir);
         await toView(page, 'Overview');
-        const last = page.locator('[data-testid="execution-complete"]').locator('xpath=ancestor::div[contains(@class,"shadow-elevated")]').getByText('Executive Readout', { exact: true });
-        await last.waitFor();
+        const done = page.locator('[data-testid="execution-complete"]');
+        await done.waitFor();
         const label = `${width}px ${dir}`;
-        const seen = await last.evaluate((el) => {
-          const row = el.closest('.border-t');
-          const box = el.getBoundingClientRect();
-          const cut = row.getBoundingClientRect();
-          return {
-            inside: box.left >= Math.max(0, cut.left) - 1 && box.right <= Math.min(window.innerWidth, cut.right) + 1,
-            hint: Boolean(row.parentElement.querySelector('[data-scroll-hint]')) || row.scrollWidth <= row.clientWidth + 1,
-          };
-        });
-        assert.ok(seen.inside || seen.hint, `${label}: the last chip is cut off with no hint`);
+        const card = done.locator('xpath=ancestor::div[contains(@class,"shadow-elevated")]');
+        assert.equal(await card.getByText('Executive Readout', { exact: true }).count(), 0, `${label}: step chips are gone`);
+        assert.ok(await card.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), `${label}: the bar is cut off`);
         assert.deepEqual(ui.pageErrors, [], label);
       } finally {
         await ui.close();
