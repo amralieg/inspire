@@ -32,18 +32,18 @@ const FOCUS_OPTIONS = [
 ];
 
 // Data Management (REQ-361): two sections in order. Relationships first (how the picked tables join), then the Data filter.
-export default function DataManagement({ scope, scopes, relationships, onRelationships, apiFetch, warehouseId, mode, onMode, picked, onLeaveOut, ...rest }) {
+export default function DataManagement({ scope, scopes, relationships, onRelationships, apiFetch, warehouseId, mode, onMode, picked, onLeaveOut, hideRelationships, ...rest }) {
   const listing = useDataTables({ scope, scopes, apiFetch, warehouseId });
   const [focus, setFocus] = useState({ text: '', status: 'idle', found: { filters: [], tables: [] } }); // Describe state, kept while the card is switched
   return (
     <div data-data-management className="space-y-6 text-xs">
       {listing.metricViews.length > 0 && <MetricViewsLine names={listing.metricViews} />}
-      <section aria-labelledby="data-management-relationships" data-section="relationships" className="space-y-2">
+      {!hideRelationships && <section aria-labelledby="data-management-relationships" data-section="relationships" className="space-y-2">
         <h3 id="data-management-relationships" className="text-sm font-bold text-text-primary">Relationships</h3>
         <p className="text-text-secondary">How the tables you picked join. Inspire suggests them from declared keys, then from matching column names.</p>
         <RelationshipsSection tables={listing.tables} relationships={relationships} onRelationships={onRelationships} apiFetch={apiFetch}
           warehouseId={warehouseId} onMetricViews={listing.addMetricViews} />
-      </section>
+      </section>}
       <section aria-labelledby="data-management-filter" data-section="data-filter" className="space-y-2">
         <h3 id="data-management-filter" className="text-sm font-bold text-text-primary">Data filter</h3>
         <OptionCards label="How Inspire keeps rows" options={FOCUS_OPTIONS} value={mode} onChange={onMode} />

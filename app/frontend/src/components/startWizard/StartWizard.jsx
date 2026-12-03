@@ -299,7 +299,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
       case 'start': return <StartStep draft={draft} setDraft={setDraft} onNoData={onNoData} setSlot={setSlot} />;
       case 'tree': case 'domains': return <GuidedStep key={step.id} id={step.id} props={{ ...stepProps, draft: guidedDraft, onReady: readyFor(step.id), onSettled: readyFor('domainsSettled') }} />;
       case 'review': return (
-        <AdvancedStep draft={draft} setDraft={setDraft} setSlot={setSlot} onEditStep={onEditStep}>
+        <AdvancedStep draft={draft} setDraft={setDraft} setSlot={setSlot} onEditStep={onEditStep} summary={lp.summary}>
           <GuidedStep key="runs" id="runs" props={{ ...stepProps, draft: guidedDraft, onReady: readyFor('runs') }} />
         </AdvancedStep>
       );
