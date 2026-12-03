@@ -210,7 +210,7 @@ function runOf({ ids, saved, estimates, measured = {}, noTable, tables = {}, led
 // Business panel) renders it, so no two of them can disagree. useCases: one run's use_cases (runOf).
 function runValueOf(useCases, review = null) {
   const s = summarize(useCases || {}, review);
-  return { totals: s.totals, n: s.n, n_calculated: s.n_calculated, n_estimated: s.n_estimated, n_measured: s.n_measured, n_none: s.n_none, n_shared: s.n_shared,
+  return { totals: s.totals, n: s.n, n_calculated: s.n_calculated, n_estimated: s.n_estimated, n_measured: s.n_measured, n_none: s.n_none, n_shared: s.n_shared, excluded: s.excluded,
     saved: s.saved, kinds: s.kinds, n_mvps: s.n_mvps, ...(s.review ? { review: s.review } : {}) };
 }
 

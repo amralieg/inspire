@@ -11,7 +11,7 @@ export default function StepSave({ plan, answers, yearly, calculated, saved = fa
   const unit = yearly?.total?.unit;
   return (
     <div data-wizard-page={saved ? 'save' : 'terms'} className="flex flex-1 flex-col space-y-1.5">
-      <StepQuestion question="Do you accept these figures as a first estimate?" explainer="These are the numbers from your answers. Accepting keeps them as the value for this use case; you can reopen and change them later." example="accept now, then adjust a number once you have a measured one." />
+      <StepQuestion question="Do you accept these figures as a first estimate?" explainer="Accepting keeps these numbers as this use case's value; you can reopen and change them later." example="accept now, then adjust a number once you have a measured one." />
       <div data-save-total="" className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-bg-subtle px-4 py-1">
         <div><p className="text-sm font-semibold uppercase tracking-wide text-text-secondary">{yearly?.verb || 'Value'}</p>
           <p className="text-2xl font-extrabold tabular-nums text-text-primary">{totalText(yearly) || '...'}</p></div>
@@ -19,7 +19,7 @@ export default function StepSave({ plan, answers, yearly, calculated, saved = fa
       </div>
       <ValueCharts plan={plan} answers={answers} yearly={yearly} range={plan?.review?.anchor} wide />
       <div data-accept-summary="" className="rounded-lg border border-border px-3 py-1 text-sm leading-[1.15] text-text-primary">
-        <p className="text-sm font-semibold">Every kind in this value</p>
+        <p className="sr-only">Every kind in this value</p>
         <ul className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-x-4 gap-y-0">
           {driversOn(plan, answers).map((d) => {
             const part = partOf(yearly, d.id);

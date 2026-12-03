@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import { RunValueTotal, RunValueKinds } from '../ValueTotalsPanel';
+import { RunValueTotal, RunValueKinds, CountNotes } from '../ValueTotalsPanel';
 import { ConsultantHours } from '../ConsultantHours';
 import ValueDisclaimer from '../ValueDisclaimer';
 import { moneyText } from '../ValueBox';
@@ -37,6 +37,7 @@ function ValueCard({ value, why, setWhy }) {
         {`${calculated ? 'Calculated' : 'Provisional'}: ${statusCounts(value?.n_calculated ?? 0, value?.n_estimated ?? 0)}`}
       </span>
       <RunValueKinds value={value} className="mt-1 text-caption text-text-secondary" />
+      <CountNotes run={value || {}} />
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
         <span className="text-caption text-text-secondary">An estimate, not a promise. <button type="button" aria-expanded={why} onClick={() => setWhy(!why)} className={LINK}>Why?</button></span>
       </div>

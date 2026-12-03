@@ -89,7 +89,7 @@ const split = (totals, shown = {}) => totals.flatMap((t) => {
 const plural = (n, one, many) => (n === 1 ? one : many);
 
 // REQ-448, REQ-454: what the total leaves out and what it counts once.
-function CountNotes({ run }) {
+export function CountNotes({ run }) {
   const out = (run.excluded || []).reduce((s, e) => s + (Number(e.n) || 0), 0);
   const shared = Number(run.n_shared) || 0;
   if (!out && !shared) return null;
