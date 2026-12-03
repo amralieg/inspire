@@ -684,7 +684,7 @@ function cardPage(card, m, b, max = CARD_TEXT_MAX, drop = 0) {
   const total = 38 + 14 + segs.reduce((a, seg) => a + segH(seg), 0); // border, padding and the gap below the card
   const article = (list, n, first) => `<article class="uc${v.kind ? ` ${v.kind}` : ''}${n}" data-uc="${esc(v.id)}"${first ? ` id="uc-${esc(v.id)}"` : ''}><div class="main">${list.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join('')}</div></article>`;
   if (total > ROOM * TEXT_SQUEEZE && max > 60) return cardPage(card, m, b, Math.floor(max * 0.75), drop); // texts are cut to 200 first,
-  if (total > ROOM * SQUEEZE && drop < 5) return cardPage(card, m, b, max, drop + 1); // then the charts shrink, one chart stays, the charts go, the projection goes
+  if (total > ROOM * (projH ? 1.3 : SQUEEZE) && drop < 5) return cardPage(card, m, b, max, drop + 1); // then the charts shrink, one chart stays, the charts go, the projection goes
   const roomy = total <= ROOM * 0.8;
   const tight = total > ROOM * 0.94; const tighter = total > ROOM;
   if (tighter && v.notebook && ribbons.length) { top.html = `${top.html.slice(0, -6)}<span class="btn nb">${esc(T('doc_open_notebook'))}</span></div>`; segs[segs.length - 1] = { html: '', h: 0 }; } // a long page puts the notebook button in the ribbon row

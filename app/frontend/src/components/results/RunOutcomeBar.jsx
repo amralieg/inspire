@@ -1,6 +1,7 @@
 import { AlertTriangle, CheckCircle2, XCircle } from 'lucide-react';
 import { displayCleanText } from '../../lib/useCaseFields';
 import { nextStepOf } from '../../lib/runOutcome';
+import { PlainMessage } from '../TechnicalDetails';
 import { qualityBarCountText } from '../../lib/qualityBarWording';
 
 /** How the run ended (the outcome strip), shown at the top of Overview. Moved unchanged from the Assets view, which is gone (C28, REQ-568). */
@@ -24,7 +25,7 @@ export default function RunOutcomeBar({ isProgressive, runOutcome, qualityBarCou
                   {runOutcome.failed ? runOutcome.failureTitle : runOutcome.warning ? 'Run finished, with a warning' : 'Run finished'}
                 </h3>
                 {runOutcome.failed
-                  ? <p className="text-caption text-error-fg" data-testid="execution-failure">{runOutcome.message}</p>
+                  ? <PlainMessage text={runOutcome.message} className="text-caption text-error-fg" data-testid="execution-failure" />
                   : (runOutcome.missingDocuments.length > 0 || runOutcome.unfinishedSteps.length > 0)
                     ? (
                       <>
