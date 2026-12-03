@@ -105,7 +105,7 @@ async function pdfFills(args) {
   const out = [];
   try {
     for (const [i, p] of pages.entries()) {
-      if (!['cards', 'story', 'domain'].includes(p.kind)) continue;
+      if (!['cards', 'story', 'domain'].includes(p.kind) || (p.kind === 'domain' && !/class="opener cont"/.test(p.svg))) continue; // REQ-668: a domain separator page is a divider, not a use case page
       const html = p.svg.replace(/^.*?<div xmlns="http:\/\/www.w3.org\/1999\/xhtml"/s, '<div').replace(/<\/div><\/foreignObject><\/svg>$/, '</div>');
       await pg.setContent(`<body style="margin:0">${html}</body>`);
       const fill = await pg.evaluate(() => {
