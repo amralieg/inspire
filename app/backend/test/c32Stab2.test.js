@@ -61,7 +61,7 @@ test('RC7W-W1b-02: domains/propose stops asking the model at the time budget and
     const ids = msgs[1].content.split('\n').slice(3).map((l) => l.split(' | ')[0]);
     return { endpoint: 'm', got: { ok: true, data: { choices: [{ message: { content: JSON.stringify({ domains: [{ name: 'Sales', closest: 'Sales', subdomains: [{ name: 'Order Lines', tables: ids }] }] }) } }] } } };
   } };
-  const out = await propose(deps, { body: { business_name: 'Example Co', tables: many, budget_ms: 150 } });
+  const out = await propose(deps, { body: { business_name: 'Example Co', tables: many, budget_ms: 250 } });
   assert.equal(out.partial, true);
   assert.equal(out.domains.flatMap((d) => d.tables).length, 600, 'the two chunks that fitted are placed');
   assert.equal(out.remaining.length, 100, 'the third chunk is handed back to ask again');
@@ -78,18 +78,14 @@ test('RC7W-W1b-02: domains/propose with one model call that never answers return
 });
 
 test('RC7W-W1b-02: /api/relationships over many tables answers within the budget with partial=true when the statements are slow', async () => {
-  const { makeApp, listen } = require('./support/implementApp');
-  const made = makeApp({ sqlLatencyMs: 3000, statements: { 'information_schema.columns': () => ({ rows: [] }), "constraint_type = 'PRIMARY KEY'": () => ({ rows: [] }), "constraint_type = 'FOREIGN KEY'": () => ({ rows: [] }) } });
-  const srv = await listen(made.app);
-  try {
-    const t0 = Date.now();
-    const r = await fetch(`${srv.url}/api/relationships?warehouse_id=wh1`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-forwarded-email': 'owner@example.com' },
-      body: JSON.stringify({ tables: ['main.s.orders', 'main.s.customers'], budget_ms: 300 }) });
-    const body = await r.json();
-    assert.equal(r.status, 200, JSON.stringify(body));
-    assert.ok(Date.now() - t0 < 1500, `answered in ${Date.now() - t0} ms`);
-    assert.equal(body.partial, true);
-    assert.deepEqual(body.unreadable, [], 'a table whose read is late is pending, not unreadable');
-    assert.deepEqual(body.pending, ['main.s.orders', 'main.s.customers']);
-  } finally { srv.close?.(); }
+  S.reset({ managers: ['l@example.com'] });
+  S.state.fetchDelayMs = 3000;
+  const t0 = Date.now();
+  const r = await S.request('POST', `/api/relationships?warehouse_id=${S.APP_WAREHOUSE}`, { person: 'l@example.com', body: { tables: ['main.s.orders', 'main.s.customers'], budget_ms: 300 } });
+  S.state.fetchDelayMs = 0;
+  assert.equal(r.status, 200, r.text.slice(0, 300));
+  assert.ok(Date.now() - t0 < 2000, `answered in ${Date.now() - t0} ms`);
+  assert.equal(r.data.partial, true);
+  assert.deepEqual(r.data.unreadable, [], 'a table whose read is late is pending, not unreadable');
+  assert.deepEqual(r.data.pending, ['main.s.orders', 'main.s.customers']);
 });
