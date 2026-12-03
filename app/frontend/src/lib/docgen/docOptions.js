@@ -9,6 +9,8 @@ const DEFAULT_KINDS = DOC_KINDS.filter((k) => k !== 'docx' && k !== 'infographic
 // C28 (REQ-570): the overall (all use cases together) documents are Excel, PDF and PowerPoint; the infographic is per use case only.
 export const OVERALL_KINDS = ['xlsx', 'pdf', 'pptx'];
 export const kindsForLayout = (layout) => (layout === 'each' ? [...DOC_KINDS] : [...OVERALL_KINDS]);
+// C29 (REQ-570): switching to "each use case" ticks the infographic, as the layout copy says; switching to overall drops it.
+export const kindsOnLayout = (kinds, layout) => [...kinds.filter((k) => kindsForLayout(layout).includes(k)), ...(layout === 'each' && !kinds.includes('infographic') ? ['infographic'] : [])];
 export const ORIENTATIONS = [{ id: 'landscape', label: 'Landscape' }, { id: 'portrait', label: 'Portrait' }];
 
 // C28 (REQ-572): "Vibe your docs": a few clickable examples, and the logo's limits.
