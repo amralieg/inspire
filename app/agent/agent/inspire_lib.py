@@ -63387,7 +63387,8 @@ class JobLauncher:
             if assigned["dropped_tables"]:
                 card["dropped_tables"] = assigned["dropped_tables"]
             (candidates if assigned["status"] == INSPIRE_ASSIGNED else unsupported).append(card)
-        cards = self._run_candidate_stages(candidates, schema, context, INSPIRE_RUN_TYPE_MATCH) if candidates else []
+        # The scorer keys its answers by "No": a card without one is never scored and the selection drops it.
+        cards = self._run_candidate_stages(self._number_by_domain(candidates), schema, context, INSPIRE_RUN_TYPE_MATCH) if candidates else []
         for card in unsupported:
             card["run_type"] = INSPIRE_RUN_TYPE_MATCH
         return cards + unsupported
