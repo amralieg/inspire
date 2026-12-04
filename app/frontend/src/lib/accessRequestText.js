@@ -58,6 +58,21 @@ export function linksOfRun(links, statements) {
   return names.size ? list.filter((link) => link && names.has(link.full_name)) : list;
 }
 
+// c36: the objects the dialog's statements ask for, as the check route wants them (a view is a table, a volume is read through its schema).
+export function statementObjects(statements) {
+  const seen = new Map();
+  for (const statement of statements || []) {
+    const m = /\bON\s+(CATALOG|SCHEMA|TABLE|VOLUME|VIEW)\s+(.+?)\s+TO\s/i.exec(String(statement || ''));
+    if (!m) continue;
+    const kind = m[1].toUpperCase();
+    const parts = ([...m[2].matchAll(/`([^`]+)`/g)].map((x) => x[1]).join('.') || m[2].trim()).split('.');
+    const type = { VIEW: 'TABLE', VOLUME: 'SCHEMA' }[kind] || kind;
+    const full_name = parts.slice(0, { CATALOG: 1, SCHEMA: 2, TABLE: 3 }[type]).join('.');
+    seen.set(`${type}:${full_name}`, { type, full_name });
+  }
+  return [...seen.values()];
+}
+
 // c23: links sharing a catalog are one row with a count; a lone link stays a plain row. Order of first appearance is kept.
 export function groupRequestLinks(links) {
   const groups = new Map();

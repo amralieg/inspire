@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import ModalDialog from './ModalDialog';
 import { copyStepsText, copyText, grantAsk, grantListKey, groupGrants } from '../lib/permissionBus';
 import { canReadNow, checkAccessRequest, offerShown, sendAccessRequest, statementsOf } from '../lib/accessRequest';
-import { groupRequestLinks, linksOfRun, otherRequestLinks, requestFormLink, requestSentText } from '../lib/accessRequestText';
+import { groupRequestLinks, linksOfRun, otherRequestLinks, requestFormLink, requestSentText, statementObjects } from '../lib/accessRequestText';
 import RequestSteps from './RequestSteps';
 import { Loader2 } from 'lucide-react';
 
@@ -126,7 +126,7 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
     <>
       {open && <button type="button" onClick={openPage} className={PRIMARY}>Open the Permissions page</button>}
       {!open && asked.length > 0 && <button type="button" onClick={requestAccess} disabled={requesting} className={phase === 'sent' ? BUTTON : PRIMARY} data-request-access="">{requesting ? <><Loader2 size={14} className="inline me-1 animate-spin" aria-hidden />Requesting</> : 'Request access'}</button>}
-      <button type="button" onClick={onRetry || (() => recheck(offer?.links || []))} className={phase === 'sent' ? PRIMARY : BUTTON}>Try again</button>
+      <button type="button" onClick={onRetry || (() => recheck(statementObjects(asked)))} className={phase === 'sent' ? PRIMARY : BUTTON}>Try again</button>
       {onStart && <button type="button" onClick={onStart} className={BUTTON}>Start anyway</button>}
     </>
   );
