@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import ModalDialog from './ModalDialog';
-import CurrencySelect from './CurrencySelect.jsx';
+import { labelOf as currencyLabel } from './CurrencySelect.jsx';
 import { DEFAULT_CURRENCY } from '../lib/moneyDefaults.js';
 import { inputText } from './ValueHow';
 import { moneyText } from './ValueBox';
@@ -17,7 +17,7 @@ export default function ValueEditPanel({ yearly, text, onKeep, onRecalculate, on
   const [f, setF] = useState({ amount: '', by: '', reason: '' });
   const [error, setError] = useState('');
   const unit = yearly?.total?.unit || yearly?.currency;
-  const [cur, setCur] = useState(unit || DEFAULT_CURRENCY);
+  const cur = unit || DEFAULT_CURRENCY; // REQ-789: the run's currency, a label only
   const adj = !yearly?.manual && Array.isArray(yearly?.adjustments) ? yearly.adjustments : [];
   const ok = Number.isFinite(Number(f.amount)) && f.amount.trim() !== '' && f.by.trim() && f.reason.trim();
   const save = async () => {
@@ -52,9 +52,7 @@ export default function ValueEditPanel({ yearly, text, onKeep, onRecalculate, on
         {manual && (
           <div className="space-y-2">
             {field('amount', 'Number', { type: 'number', min: 0 })}
-            <label className="block text-caption font-semibold text-text-secondary">Currency
-              <CurrencySelect value={cur} onChange={setCur} className={`${FIELD} mt-0.5 font-normal`} />
-            </label>
+            <p data-run-currency="" className="text-caption font-semibold text-text-secondary">Currency: {currencyLabel(cur)}</p>
             {field('by', 'By whom', { type: 'text' })}
             {field('reason', 'Reason', { type: 'text' })}
             {error && <PlainMessage text={error} role="alert" className="text-caption text-danger-fg" />}

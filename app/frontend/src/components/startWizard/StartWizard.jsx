@@ -57,7 +57,7 @@ function GuidedStep({ id, props }) {
 }
 
 // GI-5 (REQ-626): one icon per step, on its pill and its heading.
-const STEP_ICON = { start: Rocket, usecases: FileText, data: Database, tree: Split, links: Network, filters: Filter, domains: Layers, review: ListChecks };
+const STEP_ICON = { start: Rocket, path: Sparkles, usecases: FileText, data: Database, tree: Split, links: Network, filters: Filter, domains: Layers, review: ListChecks };
 const StepIcon = ({ id, size }) => { const Icon = STEP_ICON[id] || Sparkles; return <Icon size={size} aria-hidden className="shrink-0" />; };
 
 function Pills({ steps, index }) {
@@ -87,10 +87,22 @@ function WizHeader({ titleId, title, onClose, steps, index, heading, stepId }) {
   );
 }
 
-function StartStep({ draft, setDraft, onNoData, setSlot }) {
+function StartStep({ onNoData, setSlot }) {
   return (
     <section data-wiz-step="start" className="space-y-4">
       <div ref={setSlot} />
+      {onNoData && (
+        <p>
+          <button type="button" data-wiz-no-data="" onClick={onNoData} className="inline-flex min-h-6 items-center text-sm font-semibold text-primary-fg underline">Try it on sample tables</button>
+        </p>
+      )}
+    </section>
+  );
+}
+
+function PathStep({ draft, setDraft }) {
+  return (
+    <section data-wiz-step="path" className="space-y-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {[PATH_DISCOVER, PATH_MATCH].map((id) => (
           <button key={id} type="button" data-wiz-path={id} aria-pressed={draft.path === id} onClick={() => setDraft({ path: id, dataChoice: id === PATH_MATCH ? DATA_CHOOSE : DATA_FIND })}
@@ -103,11 +115,6 @@ function StartStep({ draft, setDraft, onNoData, setSlot }) {
           </button>
         ))}
       </div>
-      {onNoData && (
-        <p>
-          <button type="button" data-wiz-no-data="" onClick={onNoData} className="inline-flex min-h-6 items-center text-sm font-semibold text-primary-fg underline">Try it on sample tables</button>
-        </p>
-      )}
     </section>
   );
 }
@@ -174,6 +181,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const api = useRef({});
   const startFn = useRef(null);
   const lpBusiness = useRef('');
+  const lpCurrency = useRef('');
   const readyFns = useRef({});
 
   const steps = stepsOf(draft.path);
@@ -249,11 +257,18 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
       lpBusiness.current = s.business;
       setDraft({ businessName: s.business });
     }
+    if (s.currency && s.currency !== lpCurrency.current) {
+      lpCurrency.current = s.currency;
+      setDraft({ currency: s.currency });
+    }
     setDraft((d) => (d.profileId === s.profileId ? {} : { profileId: s.profileId }));
   }, [setDraft]);
   useEffect(() => {
     if (draft.businessName !== lpBusiness.current) api.current.setBusinessName?.(draft.businessName);
   }, [draft.businessName]);
+  useEffect(() => {
+    if (draft.currency && draft.currency !== lpCurrency.current) api.current.setCurrency?.(draft.currency);
+  }, [draft.currency]);
 
   const launchParams = useCallback(() => (api.current.launchParams ? api.current.launchParams() : {}), []);
   // The choose and match paths take the scope from the Data step grid (draft.chosen); the find path reads scopeCatalogs.
@@ -268,7 +283,8 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const named = Boolean((draft.businessName || '').trim());
   const canNext = (() => {
     switch (step.id) {
-      case 'start': return Boolean(draft.path) && named;
+      case 'start': return named;
+      case 'path': return Boolean(draft.path);
       case 'data': return ready.data === true;
       case 'tree': case 'links': return ready[step.id] === true; // loading or an error leaves the step's onReady false
       case 'domains': return ready.domainsSettled === true; // loading or an error; invalid names do not block Next
@@ -327,7 +343,8 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const dataChecks = [...(count === 0 ? [`${lp.summary.scope || 'The data you picked'} has no tables to discover. Pick data that has tables.`] : []), ...checked, ...(inSamples(draft.chosen) ? [SAMPLES_NOTICE] : [])];
   const body = (() => {
     switch (step.id) {
-      case 'start': return <StartStep draft={draft} setDraft={setDraft} onNoData={onNoData} setSlot={setSlot} />;
+      case 'start': return <StartStep onNoData={onNoData} setSlot={setSlot} />;
+      case 'path': return <PathStep draft={draft} setDraft={setDraft} />;
       case 'tree': case 'domains': return <GuidedStep key={step.id} id={step.id} props={{ ...stepProps, draft: guidedDraft, onReady: readyFor(step.id), onSettled: readyFor('domainsSettled') }} />;
       case 'review': return (
         <AdvancedStep draft={draft} setDraft={setDraft} setSlot={setSlot} onEditStep={onEditStep} summary={lp.summary}>
@@ -351,7 +368,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
     <>
       {(index > 0 || !canNext) && (
         <span data-wiz-footer-left="" className="me-auto text-xs text-text-secondary">
-          {index === 0 ? (!draft.path ? 'Pick one to continue' : 'Enter a business name to continue') : last && draft.runPlan ? <span data-runs-footer="">{footerText(draft.runPlan)}</span> : !canNext && !last ? 'Next unlocks when this step finishes' : known}
+          {index === 0 ? 'Enter a business name to continue' : step.id === 'path' ? 'Pick one to continue' : last && draft.runPlan ? <span data-runs-footer="">{footerText(draft.runPlan)}</span> : !canNext && !last ? 'Next unlocks when this step finishes' : known}
         </span>
       )}
       {draftBack && <button type="button" data-wiz-start-over="" onClick={startOver} disabled={busy} className="glow-focus inline-flex min-h-6 items-center text-xs font-semibold text-primary-fg underline">Start over</button>}
