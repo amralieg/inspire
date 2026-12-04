@@ -4292,7 +4292,7 @@ app.get('/api/inspire/sessions', requireToken, async (req, res) => {
 
     // D00-5b (RC7W-W2-03, RC7W-W5-06): mayEdit is the answer of the run-wide save rule (launcher or App manager), so a reader's Results page makes no owners-only call.
     await Promise.all(sessions.map(async (s) => {
-      const asked = Object.assign(Object.create(req), { query: { inspire_database, session_id: String(s.session_id) }, body: {} });
+      const asked = Object.create(req, { query: { value: { inspire_database, session_id: String(s.session_id) } }, body: { value: {} } });
       s.mayEdit = (await routePolicy.verdictFor('POST /api/inspire/docs/save', asked)).allowed === true;
     }));
 
