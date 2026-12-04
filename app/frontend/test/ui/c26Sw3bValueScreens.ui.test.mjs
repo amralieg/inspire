@@ -100,8 +100,8 @@ test('REQ-651: the value box Edit control is a labelled button, at least 28px ta
   try {
     const edit = card.locator('[data-value-edit]').first();
     await edit.waitFor({ timeout: 15000 });
-    assert.match((await edit.innerText()).trim(), /^Edit$/, 'visible text Edit');
-    assert.ok((await edit.boundingBox()).height >= 28, 'Edit at least 28px tall');
+    // REQ-770 supersedes REQ-651's size: the value Edit is the use case name's Edit pencil (icon only, same classes), still labelled.
+    assert.equal(await edit.getAttribute('aria-label'), 'Edit value');
   } finally { await ui.close(); }
 });
 

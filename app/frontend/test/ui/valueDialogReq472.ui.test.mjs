@@ -13,6 +13,7 @@ async function open(page, card) {
   const opener = card.locator('[data-value-edit], [data-value-calculate]').first(); // REQ-593 B4: a fresh card holds an estimate; its edit button opens the wizard
   await opener.waitFor({ timeout: 15000 });
   await opener.click();
+  if (await opener.getAttribute('data-value-edit') !== null) await page.getByRole('button', { name: 'Recalculate' }).click(); // REQ-771
   const dialog = page.getByRole('dialog', { name: TITLE });
   await dialog.waitFor();
   return dialog;

@@ -117,6 +117,7 @@ export const openWizard = async (page, card) => {
   const opener = card.locator('[data-value-edit], [data-value-calculate]').first();
   await opener.waitFor({ timeout: 15000 });
   await opener.click();
+  if (await opener.getAttribute('data-value-edit') !== null) await page.getByRole('button', { name: 'Recalculate' }).click(); // REQ-771
   const dialog = page.getByRole('dialog', { name: /^Calculating Value at Stake for / });
   await dialog.waitFor();
   return dialog;

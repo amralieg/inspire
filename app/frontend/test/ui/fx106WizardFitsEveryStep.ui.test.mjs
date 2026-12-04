@@ -48,6 +48,7 @@ for (const [width, height] of [[1440, 900], [1280, 800]]) {
     try {
       await page.setViewportSize({ width, height });
       await card.getByRole('button', { name: 'Edit value' }).click();
+      await page.getByRole('button', { name: 'Recalculate' }).click(); // REQ-771
       const dialog = page.getByRole('dialog', { name: /^Calculating Value at Stake for / });
       await dialog.waitFor();
       const seen = [];

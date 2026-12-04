@@ -3064,6 +3064,12 @@ function registerImplementRoutes(app, deps) {
   });
 
   // The yearly of a shape-2 answer, from its plan and the typed numbers; a 400 names each driver that is wrong. No SQL.
+  const manualYearly = (mn, by) => {
+    const unit = String(mn.unit || 'USD').slice(0, 8);
+    const amount = Number(mn.amount);
+    return { verb: String(mn.verb || '').slice(0, 40), period: 'Per Year', estimated: false, calculated: true, currency: unit, total: { unit, amount }, entries: [{ kind: 'money', unit, amount }],
+      manual: { by: String(mn.by).trim().slice(0, 120), reason: String(mn.reason).trim().slice(0, 500), saved_by: by } };
+  };
   const shape2Yearly = (plan, answers) => {
     const got = VCP.yearlyOf(plan && typeof plan === 'object' ? plan : {}, answers && typeof answers === 'object' ? answers : {});
     if (got.errors) throw Object.assign(I.badRequest(Object.values(got.errors)[0]), { errorMap: got.errors });
@@ -3218,7 +3224,11 @@ function registerImplementRoutes(app, deps) {
       const table = answersTable(req);
       const useCaseId = q(req, 'use_case_id');
       const answers = storyStamped(req, answersOf(req));
-      const yearly = answers.shape === 2 ? shape2Yearly(answers.plan, answers)
+      // REQ-771: a number a person typed (who, why) is saved as it is, as the value of this version; nothing is estimated.
+      const mn = answers.manual;
+      if (mn && !(Number.isFinite(Number(mn.amount)) && Number(mn.amount) >= 0 && String(mn.by || '').trim() && String(mn.reason || '').trim())) throw Object.assign(new Error('A manual value needs a number, who set it and why.'), { errorMap: { manual: 'needed' } });
+      const yearly = mn ? manualYearly(mn, savedBy(req))
+        : answers.shape === 2 ? shape2Yearly(answers.plan, answers)
         : await estimateYearly(req, warehouseId, asked, answers).catch((err) => { throw estimateFailure(err, asked); });
       const { version, useCaseId: saved } = await nextVersion(req, warehouseId, table, sid, useCaseId);
       await appendAnswers(req, warehouseId, table, { sessionId: sid, useCaseId: saved, version, answers, yearly, savedBy: savedBy(req), note: '' });

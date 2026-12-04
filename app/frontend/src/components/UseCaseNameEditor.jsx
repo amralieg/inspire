@@ -39,11 +39,14 @@ export function UseCaseNameTitle({ text, rename }) {
 }
 
 // overlap (FX-87): the title keeps 1.5rem of end padding and the pencil sits in it (negative start margin), so it can never wrap onto a line of its own.
+// REQ-770: the one Edit pencil; the value box uses it too.
+export const EDIT_BTN = 'inline-flex shrink-0 align-middle rounded-md p-[5px] text-text-tertiary hover:text-text-primary hover:bg-bg-subtle transition-smooth';
+
 export function UseCaseRenameButton({ text, rename, overlap = false }) {
   if (!rename.canRename || rename.editing) return null;
   return (
     <button type="button" aria-label={`Rename ${text}`} title="Rename this use case" onClick={(e) => { e.stopPropagation(); rename.start(e); }} onKeyDown={(e) => e.stopPropagation()}
-      className={`${overlap ? '-ms-6' : 'ms-1'} inline-flex shrink-0 align-middle rounded-md p-[5px] text-text-tertiary hover:text-text-primary hover:bg-bg-subtle transition-smooth`}>
+      className={`${overlap ? '-ms-6' : 'ms-1'} ${EDIT_BTN}`}>
       <Pencil size={14} aria-hidden />
     </button>
   );

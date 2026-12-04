@@ -6,7 +6,7 @@ import { moneyText } from './ValueBox';
 const stop = (e) => e.stopPropagation();
 const num = (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 
-function inputText(i, unit) {
+export function inputText(i, unit) {
   const v = Number(i.value);
   const body = i.kind === 'money' ? moneyText(unit, v) : i.kind === 'pct' ? `${num(v)}%` : i.kind === 'hours' ? `${num(v)} h` : num(v);
   return `${body} ${i.label || ''}`.trim();
