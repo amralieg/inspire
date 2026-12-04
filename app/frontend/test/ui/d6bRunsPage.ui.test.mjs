@@ -43,7 +43,7 @@ test('T-587-UI-09: Running, Queued and Deferred sections list their runs with pr
   const { page } = ui;
   try {
     await row(page, 'p-1').waitFor({ timeout: 15000 });
-    for (const name of ['Running', 'Queued', 'Deferred']) assert.ok(await page.getByRole('heading', { name: new RegExp(`^${name}`) }).count(), `${name} section`);
+    for (const name of ['Running', 'Queued', 'Not running']) assert.ok(await page.getByRole('heading', { name: new RegExp(`^${name}`) }).count(), `${name} section`);
     assert.equal(await page.locator('[data-run-section="running"] [data-run-row]').count(), 2, 'two running');
     assert.equal(await page.locator('[data-run-section="queued"] [data-run-row]').count(), 1);
     assert.equal(await page.locator('[data-run-section="deferred"] [data-run-row]').count(), 2);

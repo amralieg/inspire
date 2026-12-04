@@ -63,7 +63,7 @@ test('REQ-575 f: the quality chip is as short as the other chips and keeps the l
   try {
     const chip = ui.page.locator('[data-run="92"] [data-run-chip="quality_bar"]');
     assert.match((await chip.innerText()).replace(/\s+/g, ' ').trim(), /^\d+ good quality$/);
-    assert.match(await chip.getAttribute('title'), /^2 of 4 use cases meet the quality bar/);
+    assert.match(await chip.getAttribute('title'), /^2 of 4 use cases meet your quality bar/);
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
