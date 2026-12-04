@@ -80,6 +80,18 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
       text: 'Inspire cannot check what the App can read right now, so the build waits. Try again in a moment' };
   }
 
+  // The tables whose policies show a row filter or column mask, read as the App, a few at a time (no table probe: the launch's own probes cover reads).
+  async function policiedOf(req, tables) {
+    const reader = await appTokenOf(req);
+    const policied = [];
+    for (let i = 0; reader && i < tables.length; i += 16) {
+      const slice = tables.slice(i, i + 16);
+      const reads = await Promise.all(slice.map((t) => abacRead(req, reader, t)));
+      policied.push(...slice.filter((_t, j) => reads[j].policied));
+    }
+    return policied;
+  }
+
   // REQ-418: what the App's service principal can read of the tables, and which of them carry a row filter or column mask. Every read is the
   // App's own; a person's grants are never asked. The person's sign-in is used only to run a grant (grantSourceAccess, appReads).
   // REQ-408: `scope.wholeCatalogs` are the catalogs the run picked whole; the offer's dialog asks at catalog level for them.
@@ -279,7 +291,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     return { left: ran.length ? await appReadsLeftOf(req, reader, warehouseId, record, principals, who) : before, ran, failed, principals, app: who };
   }
 
-  return { accessRowsOf, appIdentity, appReads, appTokenOf, copySamples, grantSourceAccess, runPersonGrants, sourceAccess };
+  return { accessRowsOf, appIdentity, appReads, appTokenOf, copySamples, grantSourceAccess, policiedOf, runPersonGrants, sourceAccess };
 }
 
 module.exports = { createSourceAccess };

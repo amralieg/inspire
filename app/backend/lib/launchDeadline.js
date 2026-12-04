@@ -1,6 +1,6 @@
 // A launch's read and access checks run before any job exists. When the workspace or the SQL warehouse never answers
 // them, the launch must end with a reason instead of holding the request open with no job, no session and no error.
-const LAUNCH_CHECK_MS = 120000;
+const LAUNCH_CHECK_MS = 50000;
 
 function launchCheckMs(env = process.env) {
   const asked = Number(env.INSPIRE_LAUNCH_CHECK_MS);

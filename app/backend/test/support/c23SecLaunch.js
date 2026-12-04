@@ -58,9 +58,13 @@ function workspaceFor(opts, live) {
     if (url.pathname === '/api/2.0/workspace/get-status' && url.searchParams.get('path') === '/Shared/inspire/dbx_inspire_ai_agent') {
       return [200, { object_type: 'NOTEBOOK', path: url.searchParams.get('path') }];
     }
-    if (url.pathname === '/api/2.1/unity-catalog/schemas') return [200, { schemas: [{ name: 's', catalog_name: 'main' }] }];
+    if (url.pathname === '/api/2.1/unity-catalog/schemas') {
+      if (opts.layout) return [200, { schemas: [...new Set(names.filter((n) => n.startsWith(`${url.searchParams.get('catalog_name')}.`)).map((n) => n.split('.')[1]))].map((name) => ({ name, catalog_name: url.searchParams.get('catalog_name') })) }];
+      return [200, { schemas: [{ name: 's', catalog_name: 'main' }] }];
+    }
     if (url.pathname === '/api/2.1/unity-catalog/tables') {
-      return [200, { tables: names.map((full) => { const [catalog_name, schema_name, name] = full.split('.'); return { name, schema_name, catalog_name, table_type: 'MANAGED' }; }) }];
+      const only = opts.layout ? `${url.searchParams.get('catalog_name')}.${url.searchParams.get('schema_name')}.` : '';
+      return [200, { tables: names.filter((n) => n.startsWith(only)).map((full) => { const [catalog_name, schema_name, name] = full.split('.'); return { name, schema_name, catalog_name, table_type: 'MANAGED' }; }) }];
     }
     if (url.pathname === '/api/2.1/jobs/create') return [200, { job_id: 7 }];
     if (url.pathname === '/api/2.1/jobs/run-now' || url.pathname === '/api/2.1/jobs/runs/submit') return [200, { run_id: 99 }];

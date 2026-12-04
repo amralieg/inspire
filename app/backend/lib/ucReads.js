@@ -96,6 +96,15 @@ async function listTables(dbFetch, host, token, catalog, schema, { browse = fals
   return { items: kept, truncated: got.truncated, metricViews };
 }
 
+// The readable (non-browse) listing of a schema is made once per check: the read plan and the scope listing share it through `listed` (a Map kept on the per-check req).
+function readableListing(listed, dbFetch, host, token, catalog, schema) {
+  if (!listed) return listTables(dbFetch, host, token, catalog, schema);
+  const key = `${token}|${catalog}.${schema}`;
+  if (!listed.has(key)) listed.set(key, listTables(dbFetch, host, token, catalog, schema));
+  return listed.get(key);
+}
+const listingsOf = (req) => req.tableListings || (req.tableListings = new Map());
+
 const unseen = (err) => [403, 404].includes(Number(err && err.status));
 
 async function canRead(dbFetch, host, token, path, options) {
@@ -160,7 +169,7 @@ const kept = (entry) => ({ entries: [entry], unreadable: [], unchecked: [] });
 const unsure = (entry, why) => ({ entries: [entry], unreadable: [], unchecked: [`${entry} (${why})`] });
 const whyOf = (err) => String((err && err.message) || err);
 
-async function schemaPlan(dbFetch, host, token, catalog, schema) {
+async function schemaPlan(dbFetch, host, token, catalog, schema, listed) {
   const name = `${catalog}.${schema}`;
   let run;
   try {
@@ -170,7 +179,7 @@ async function schemaPlan(dbFetch, host, token, catalog, schema) {
   }
   let readable = [];
   try {
-    readable = whole(await listTables(dbFetch, host, token, catalog, schema), name, 'tables');
+    readable = whole(await readableListing(listed, dbFetch, host, token, catalog, schema), name, 'tables');
   } catch (err) {
     if (!unseen(err)) return unsure(name, whyOf(err));
   }
@@ -184,7 +193,7 @@ function merged(plans) {
   return { entries: plans.flatMap((p) => p.entries), unreadable: plans.flatMap((p) => p.unreadable), unchecked: plans.flatMap((p) => p.unchecked) };
 }
 
-async function catalogPlan(dbFetch, host, token, catalog) {
+async function catalogPlan(dbFetch, host, token, catalog, listed) {
   let schemas;
   try {
     schemas = whole(await listSchemas(dbFetch, host, token, catalog), catalog, 'schemas');
@@ -192,7 +201,7 @@ async function catalogPlan(dbFetch, host, token, catalog) {
     return unseen(err) ? kept(catalog) : unsure(catalog, whyOf(err));
   }
   const names = schemas.map((s) => String(s.name || '')).filter((name) => name && name.toLowerCase() !== SYSTEM_SCHEMA);
-  const plan = merged(await atMost(SCHEMAS_AT_ONCE, names, (name) => schemaPlan(dbFetch, host, token, catalog, name)));
+  const plan = merged(await atMost(SCHEMAS_AT_ONCE, names, (name) => schemaPlan(dbFetch, host, token, catalog, name, listed)));
   return plan.unreadable.length ? plan : { ...plan, entries: [catalog] };
 }
 
@@ -204,13 +213,13 @@ async function onePlan(entry, check) {
   }
 }
 
-async function readPlan(dbFetch, host, token, reads) {
+async function readPlan(dbFetch, host, token, reads, listed) {
   const tables = await atMost(SCHEMAS_AT_ONCE, reads.tables || [], (t) => onePlan(t, () => tableReadable(dbFetch, host, token, t)));
   const schemas = await atMost(SCHEMAS_AT_ONCE, reads.schemas || [], (s) => {
     const [catalog, schema] = s.split('.');
-    return schemaPlan(dbFetch, host, token, catalog, schema);
+    return schemaPlan(dbFetch, host, token, catalog, schema, listed);
   });
-  const catalogs = await atMost(SCHEMAS_AT_ONCE, reads.catalogs || [], (c) => catalogPlan(dbFetch, host, token, c));
+  const catalogs = await atMost(SCHEMAS_AT_ONCE, reads.catalogs || [], (c) => catalogPlan(dbFetch, host, token, c, listed));
   const files = merged(await atMost(SCHEMAS_AT_ONCE, reads.files || [], (f) => onePlan(f, () => fileReadable(dbFetch, host, token, f))));
   const scope = merged([...catalogs, ...schemas, ...tables]);
   return {
@@ -223,7 +232,7 @@ async function readPlan(dbFetch, host, token, reads) {
 
 const APP_READ_PROBES = 100;
 
-async function scopeTables(dbFetch, host, token, entries, limit = APP_READ_PROBES) {
+async function scopeTables(dbFetch, host, token, entries, limit = APP_READ_PROBES, listed) {
   const tables = [];
   let more = false;
   for (const entry of entries) {
@@ -236,9 +245,9 @@ async function scopeTables(dbFetch, host, token, entries, limit = APP_READ_PROBE
       .map((s) => String(s.name || '')).filter((name) => name && name.toLowerCase() !== SYSTEM_SCHEMA);
     for (const name of schemas) {
       if (tables.length >= limit) break;
-      const listed = await listTables(dbFetch, host, token, catalog, name);
-      more = more || listed.truncated;
-      tables.push(...listed.items.map((t) => fullName(catalog, name, t)));
+      const got = await readableListing(listed, dbFetch, host, token, catalog, name);
+      more = more || got.truncated;
+      tables.push(...got.items.map((t) => fullName(catalog, name, t)));
     }
   }
   const unique = I.uniqueTables(tables);
@@ -285,7 +294,7 @@ async function runReadPlan(dbFetch, req, reads) {
   if (!asked) return none;
   // REQ-418: the run reads what it reads with the App's service principal; the person's own grants never decide it.
   if (!req.dbToken) return { ...none, refusal: { status: 401, message: RUN_NO_APP_TOKEN, unreadable: [] } };
-  const plan = await readPlan(dbFetch, req.dbHost, req.dbToken, reads);
+  const plan = await readPlan(dbFetch, req.dbHost, req.dbToken, reads, listingsOf(req));
   if (plan.unchecked.length) console.warn(`run read check: not checked: ${plan.unchecked.join('; ')}`);
   const warnings = plan.unchecked.length ? [uncheckedText(plan.unchecked)] : [];
   if (plan.files.length) return { ...none, refusal: { status: 403, message: runUnreadableText(plan.files), unreadable: plan.files } };
@@ -617,6 +626,7 @@ module.exports = {
   fileReadable,
   ucMetadataParts,
   discoverReads,
+  listingsOf,
   unreadableReads,
   runUnreadableText,
   runUnreadableTablesText,

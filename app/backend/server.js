@@ -64,7 +64,7 @@ const {
   APP_TOKEN, FROM_FORWARDED_TOKEN, FROM_HEADERS, FROM_REQUEST_TOKEN, PERSON_TOKEN, SCIM_ME_PATH, forwardedTokenOf, meResponse, personTokenOf, requestPerson,
 } = require('./lib/requestPerson');
 const {
-  APP_READ_PROBES, discoverReads, discoverWrites, listCatalogs, listSchemas, listTables, outputPlan, runReadPlan, scopeTables, skippedTablesDetail, ucMetadataParts,
+  APP_READ_PROBES, discoverReads, discoverWrites, listCatalogs, listSchemas, listTables, listingsOf, outputPlan, runReadPlan, scopeTables, skippedTablesDetail, ucMetadataParts,
   writeRefusalBody,
 } = require('./lib/ucReads');
 const { isMetricViewType, metricViewSkipLine, probeTableTypes, tableTypeOfDescribe, tableTypeUnknownLine, TYPE_CHECK_BUSY_REASON, UNUSABLE_REASON } = require('./lib/metricViews');
@@ -2581,6 +2581,14 @@ async function probeScopeTables(req, person, warehouseId, tables) {
   return { lost, notChecked };
 }
 
+// A scope is listed once per check: the listing promise is kept on the per-check req, keyed by the scope's entries.
+function listedScope(req, entries) {
+  const kept = req.scopeListings || (req.scopeListings = new Map());
+  const key = entries.join('\n');
+  if (!kept.has(key)) kept.set(key, scopeTables(dbFetch, req.dbHost, forwardedTokenOf(req), entries, SCOPE_PROBE_CEILING, listingsOf(req)));
+  return kept.get(key);
+}
+
 // The tables of a scope to probe (listed with the person's token), or notChecked when the listing cannot be made in full.
 async function scopeToProbe(req, scope, warehouseId) {
   const { catalogs, schemas, tables: picked } = ucMetadataParts(scope);
@@ -2588,7 +2596,7 @@ async function scopeToProbe(req, scope, warehouseId) {
   if (!entries.length || !forwardedTokenOf(req)) return { entries, tables: [], notChecked: false };
   if (!warehouseId) return { entries, tables: [], notChecked: true };
   try {
-    const { tables, more } = await scopeTables(dbFetch, req.dbHost, forwardedTokenOf(req), entries, SCOPE_PROBE_CEILING);
+    const { tables, more } = await listedScope(req, entries);
     return { entries, tables, notChecked: more }; // an empty listing is nothing to read, not a probe that failed
   } catch {
     return { entries, tables: [], notChecked: true };
@@ -2792,7 +2800,7 @@ async function writeGuardRefusal(req, scope) {
   const { catalogs, schemas, tables: picked } = ucMetadataParts(scope);
   const entries = [...picked, ...schemas, ...catalogs];
   if (!token || !principal || !entries.length) return null;
-  const { tables } = await scopeTables(dbFetch, req.dbHost, personTokenOf(req) || token, entries);
+  const { tables } = await scopeTables(dbFetch, req.dbHost, personTokenOf(req) || token, entries, undefined, listingsOf(req));
   const own = splitInspireDatabase(DEFAULT_INSPIRE_DB);
   const ownKey = own ? `${own.catalog}.${own.schema}`.toLowerCase() : '';
   const skip = (type, name) => {
@@ -2980,16 +2988,12 @@ async function discoverAppAccess(req, scope) {
   try {
     // SEC-06 (c23 sec_wire): the launch read check now accepts a scope of up to SCOPE_PROBE_CEILING tables, so the row filter and column mask check
     // covers all of them too. The first APP_READ_PROBES tables also feed the App's grant offer; the rest are read in slices for their policies only.
-    const { tables: every, more } = await scopeTables(dbFetch, req.dbHost, token, entries, SCOPE_PROBE_CEILING);
+    const { tables: every, more } = await listedScope(req, entries);
     const tables = every.slice(0, APP_READ_PROBES);
     if (!tables.length) return none;
     // REQ-418: the Discover job reads as the App, so the probes and the policy reads here are the App's own; the person's own read is launcherReadRefusal's.
     const found = await discoverAccess.sourceAccess(req, DEFAULT_WAREHOUSE_ID, tables, 'discover', { wholeCatalogs: catalogs });
-    const policiedRest = [];
-    for (let i = APP_READ_PROBES; i < every.length; i += APP_READ_PROBES) {
-      const slice = await discoverAccess.sourceAccess(req, DEFAULT_WAREHOUSE_ID, every.slice(i, i + APP_READ_PROBES), 'discover', {});
-      policiedRest.push(...(slice.policied || []));
-    }
+    const policiedRest = await discoverAccess.policiedOf(req, every.slice(APP_READ_PROBES));
     const warnings = [];
     const permissions = [];
     // SEC-01 (W1): the App's principal needs the grant, and its owner runs it. Discover never runs a grant with the launcher's sign-in: the

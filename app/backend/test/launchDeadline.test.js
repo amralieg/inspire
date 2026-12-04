@@ -6,7 +6,7 @@ test('the launch check answers with its value well before the deadline, and the 
   assert.equal(await raceLaunchCheck(Promise.resolve({ ok: true }), 5000).then((v) => v.ok), true);
   assert.equal(launchCheckMs({ INSPIRE_LAUNCH_CHECK_MS: '250' }), 250);
   assert.equal(launchCheckMs({ INSPIRE_LAUNCH_CHECK_MS: 'soon' }), LAUNCH_CHECK_MS, 'a bad value keeps the default');
-  assert.equal(launchCheckMs({}), 120000);
+  assert.equal(launchCheckMs({}), 50000);
 });
 
 test('a check that never answers rejects with a 504 reason after the deadline', async () => {
