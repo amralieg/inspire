@@ -14,7 +14,7 @@ import MatchUseCasesStep from './MatchUseCasesStep';
 import { newSessionId } from '../../lib/runState';
 import { parseApiErrorMessage } from '../../lib/ucPermissionErrors';
 import {
-  COMING_TEXT, launchRunsOf, planStartable, DATA_CHOOSE, DATA_FIND, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn,
+  COMING_TEXT, launchRunsOf, planStartable, DATA_CHOOSE, DATA_FIND, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn, usableChosen,
 } from '../../lib/startWizard';
 import { PlainMessage } from '../TechnicalDetails';
 import { plural } from '../../lib/plural';
@@ -173,6 +173,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const [index, setIndex] = useState(0);
   const catalogCache = useRef({});
   const [ready, setReady] = useState({});
+  const [locked, setLocked] = useState([]); // catalogs the Data grid shows without access
   const [lp, setLp] = useState({ business: '', hasData: false, profileId: '', launching: false, launchError: '', summary: {} });
   const [slot, setSlot] = useState(null);
   const [starting, setStarting] = useState(false);
@@ -279,7 +280,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
     found, catalogCache };
   const lpStep = step.id === 'start' ? 'business' : step.id === 'filters' ? 'filters' : step.id === 'review' ? (draft.advancedTab === 'settings' ? 'settings' : 'goals') : 'hold';
 
-  const count = useTableCount(apiFetch, settings.warehouseId, draft.dataChoice === DATA_CHOOSE && Array.isArray(draft.chosen) ? draft.chosen : []);
+  const count = useTableCount(apiFetch, settings.warehouseId, draft.dataChoice === DATA_CHOOSE && Array.isArray(draft.chosen) ? usableChosen(draft.chosen, locked) : []);
   // RC5-597-04: the one run check answers the Data step, so a catalog is never ticked as readable and then refused later.
   const checked = useRunCheck(apiFetch, settings.warehouseId, () => ({ ...launchParams(), '01_uc_metadata': (draft.chosen || []).join(',') }), draft.dataChoice === DATA_CHOOSE && Array.isArray(draft.chosen) && draft.chosen.length > 0 && step.id === 'data');
   const named = Boolean((draft.businessName || '').trim());
@@ -354,7 +355,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
         </AdvancedStep>
       );
       case 'filters': return <section data-wiz-step="filters" className="space-y-4"><div ref={setSlot} /></section>;
-      case 'data': return <DataStep {...stepProps} onReady={readyFor('data')} count={count} checks={dataChecks} unreadable={checked.unreadable} />;
+      case 'data': return <DataStep {...stepProps} onReady={readyFor('data')} count={count} locked={locked} onLocked={setLocked} checks={dataChecks} unreadable={checked.unreadable} />;
       case 'usecases': return <MatchUseCasesStep {...stepProps} onReady={readyFor('usecases')} />;
       default: return null;
     }

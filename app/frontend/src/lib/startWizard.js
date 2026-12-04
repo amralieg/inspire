@@ -105,6 +105,8 @@ export function stepsOf(path) {
 
 // RC7W-W1a-02: "Choose catalogs" starts with none ticked (null means the whole Unity Catalog, which ticks all).
 // REQ-AUD-04: Leave them out drops table-level picks the person cannot read and remembers the names (a catalog or schema pick stays; the Runs step leaves unreadable tables out of every run).
+// C38 d02_5: the picks a person can use: nothing under a catalog the person cannot read.
+export const usableChosen = (chosen, locked) => (chosen || []).filter((n) => !(locked || []).includes(n.split('.')[0]));
 export const leaveOut = (draft, tables) => ({ chosen: (draft?.chosen || []).filter((n) => !tables.includes(n)), leftOut: [...new Set([...(draft?.leftOut || []), ...tables])] });
 export const scopePicksOnChoose = (included) => (Array.isArray(included) ? included : []);
 // RC7W-W1a-04: advisory, Next stays on.
