@@ -66,11 +66,9 @@ export default function StepEconomics({ page, answers, currency, projection, onE
       ) : (
         <>
           <ProjectionChart projection={projection} economics={economics} currency={currency} />
-          <dl className="grid grid-cols-2 gap-2">
+          <dl className="grid grid-cols-1 gap-2">
             <div className="rounded-lg border border-border px-3 py-2"><dt className="text-sm text-text-secondary">Net over 3 years</dt>
               <dd data-net-3y="" className="text-lg font-extrabold tabular-nums">{moneyText(currency, projection.net_3y)}</dd></div>
-            <div className="rounded-lg border border-border px-3 py-2"><dt className="text-sm text-text-secondary">Return on cost</dt>
-              <dd data-roi="" className="text-lg font-extrabold tabular-nums">{projection.roi_3y == null ? 'n/a' : `${Math.round(Number(projection.roi_3y) * 100)}%`}</dd></div>
           </dl>
         </>
       ))}

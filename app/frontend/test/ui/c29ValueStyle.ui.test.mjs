@@ -115,24 +115,24 @@ const headerCards = (page) => page.evaluate(() => {
   return { n: cards.length, consultant: !!grid.querySelector('[data-consultant-saved]'), gridW: g.width, widths: cards.map((c) => c.width), right: Math.max(...cards.map((c) => c.right)), gridRight: g.right };
 });
 
-test('GR-3 1: a run with no value still shows three header cards, the cost saved figure among them', async () => {
+test('GR-3 1: a run with no value still shows two header cards, the cost saved figure among them', async () => {
   const ui = await openUi('results', { ...REVIEW_STATE, results: REVIEW_RESULTS }, '', { mount: mountEmpty });
   try {
     await ui.page.locator('[data-run-header-value]').waitFor({ timeout: 20000 });
     const h = await headerCards(ui.page);
-    assert.equal(h.n, 3, 'value, ROI and cost saved');
+    assert.equal(h.n, 2, 'value and cost saved');
     assert.ok(h.consultant, 'the cost saved card is shown');
   } finally { await ui.close(); }
 });
 
-test('GR-3 2: with the consultant card off, two cards each take half of the row', async () => {
+test('GR-3 2: with the consultant card off, the value card takes the whole row', async () => {
   const init = (page) => page.addInitScript(() => localStorage.setItem('inspire_value_enabled', 'false'));
   const ui = await openUi('results', { ...REVIEW_STATE, results: REVIEW_RESULTS }, '', { mount, init });
   try {
     await ui.page.locator('[data-run-header-value]').waitFor({ timeout: 20000 });
     const h = await headerCards(ui.page);
-    assert.equal(h.n, 2);
-    for (const w of h.widths) assert.ok(Math.abs(w - (h.gridW - 16) / 2) <= 2, `card width ${w} of grid ${h.gridW}`);
+    assert.equal(h.n, 1);
+    for (const w of h.widths) assert.ok(Math.abs(w - h.gridW) <= 2, `card width ${w} of grid ${h.gridW}`);
   } finally { await ui.close(); }
 });
 

@@ -68,10 +68,9 @@ test('T-594-f-01: Y1-Y3 rows split CAPEX (build, year 1) from OPEX (run, every y
   assert.deepEqual(model().projectionRows(projection, {}).map((r) => r.capex + r.opex), [0, 0, 0], 'no costs typed: gross only');
 });
 
-test('T-594-g-01: RAG thresholds for payback, 3-year ROI, an amount against its plausible range and the share read from data', () => {
+test('T-594-g-01: RAG thresholds for payback, an amount against its plausible range and the share read from data', () => {
   const { ragOf } = model();
   assert.deepEqual([ragOf('payback', 9), ragOf('payback', 18), ragOf('payback', 30), ragOf('payback', null)], ['green', 'amber', 'red', 'red']);
-  assert.deepEqual([ragOf('roi', 1.5), ragOf('roi', 0.2), ragOf('roi', -0.1)], ['green', 'amber', 'red']);
   const range = { low: 100000, high: 2000000 };
   assert.deepEqual([ragOf('amount', 500000, range), ragOf('amount', 3000000, range), ragOf('amount', 9000000, range), ragOf('amount', 60000, range)],
     ['green', 'amber', 'red', 'amber']);

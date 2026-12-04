@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
 import { RunValueTotal, RunValueKinds, CountNotes } from '../ValueTotalsPanel';
 import { ConsultantHours } from '../ConsultantHours';
 import ValueDisclaimer from '../ValueDisclaimer';
@@ -15,11 +14,6 @@ import { consultantPrefs, consultantSaved, CONSULTANT_DEFAULTS } from '../../lib
 const LINK = 'inline-flex min-h-6 items-center gap-1 rounded-sm text-sm font-medium text-info-fg underline hover:text-text-primary';
 const CARD = 'flex min-w-0 flex-col rounded-xl border border-border bg-surface px-4 py-3.5';
 const CAP = 'text-caption font-semibold uppercase tracking-[0.06em] text-text-secondary';
-
-function Toggle({ open, onClick, children }) {
-  const Chevron = open ? ChevronUp : ChevronDown;
-  return <button type="button" aria-expanded={open} onClick={onClick} className={LINK}>{children}<Chevron size={14} aria-hidden /></button>;
-}
 
 function Tile({ metric }) {
   const s = metricStyle(metric);
@@ -55,29 +49,6 @@ function ValueCard({ value, why, setWhy }) {
   );
 }
 
-function RoiCard({ roi }) {
-  const [open, setOpen] = useState(false);
-  const has = roi?.roi !== null && roi?.roi !== undefined;
-  const cur = roi?.currency || CONSULTANT_DEFAULTS.currency;
-  return (
-    <div aria-label="Expected ROI" role="group" data-run-roi="" className={CARD}>
-      <span className={CAP}>Expected ROI · 3 years</span>
-      <span className="my-0.5 text-[28px] font-extrabold leading-tight tabular-nums text-text-primary">{has ? `${Math.round(roi.roi * 100).toLocaleString('en-US')}%` : 'No cost yet'}</span>
-      <span className="text-caption text-text-secondary">{has ? `If you build the ${roi.total} use cases that meet the quality bar` : `None of ${roi?.total ?? 0} has a cost to return against`}</span>
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
-        <span className="text-caption text-text-secondary">{has ? `${roi.costed} of ${roi.total} have a cost; ${roi.left_out} left out.` : 'Use cases that meet the quality bar.'}</span>
-        {has && <Toggle open={open} onClick={() => setOpen(!open)}>See the sums</Toggle>}
-      </div>
-      {open && has && (
-        <p data-roi-sums="" className="mt-3 border-t border-border pt-3 text-sm tabular-nums text-text-primary">
-          {`Value ${moneyText(cur, roi.value)} - cost ${moneyText(cur, roi.cost)} = ${moneyText(cur, roi.value - roi.cost)}`}<br />
-          {`ROI = (value - cost) / cost = ${moneyText(cur, roi.value - roi.cost)} / ${moneyText(cur, roi.cost)}`}
-        </p>
-      )}
-    </div>
-  );
-}
-
 function ConsultantCard({ counts }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(() => consultantPrefs().overrides);
@@ -95,7 +66,7 @@ function ConsultantCard({ counts }) {
   );
 }
 
-export default function RunHeader({ title, business, dateText, badge, onChangeRun, stats, value, counts, roi, sessionId, session, settings }) {
+export default function RunHeader({ title, business, dateText, badge, onChangeRun, stats, value, counts, sessionId, session, settings }) {
   const showConsultant = consultantPrefs().enabled;
   const [why, setWhy] = useState(false);
   return (
@@ -122,9 +93,8 @@ export default function RunHeader({ title, business, dateText, badge, onChangeRu
           ))}
         </dl>
       </div>
-      <div data-run-total-value="" data-run-header-value="" className={`mt-4 grid grid-cols-1 items-stretch gap-4 ${showConsultant ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
+      <div data-run-total-value="" data-run-header-value="" className={`mt-4 grid grid-cols-1 items-stretch gap-4 ${showConsultant ? 'md:grid-cols-2' : 'md:grid-cols-1'}`}>
         <ValueCard value={value} why={why} setWhy={setWhy} />
-        <RoiCard roi={roi} />
         {showConsultant && <ConsultantCard counts={counts} />}
       </div>
     </section>
