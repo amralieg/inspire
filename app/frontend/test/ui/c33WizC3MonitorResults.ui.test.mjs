@@ -53,6 +53,18 @@ test('REQ-579: before any step row every box is Waiting; a run that is not a Mat
   } finally { await plain.close(); }
 });
 
+test('RC7W-D2-02: a box reads the agent step row "Inspire is working on match <n>" by its result_json input_no (must-fail on the base)', async () => {
+  const worded = MATCH_STEP_ROWS.filter((r) => r.result_json.input_no === 2).map((r) => ({ ...r, step_name: 'Inspire is working on match 2' }));
+  const ui = await openUi('monitor', { runRead: RUN_READ, inspireSession: SESSION, runSteps: worded, matchResult: RUNNING }, '', MONITOR);
+  try {
+    const status = ui.page.locator('[data-match-status]');
+    await status.first().waitFor({ timeout: 20000 });
+    await until(async () => (await status.allInnerTexts()).map((t) => t.trim()).join('|') === ['Waiting', 'Partly matched', 'Waiting', 'Waiting', 'Waiting'].join('|'),
+      'box 2 shows its own state, the others wait', 15000);
+    assert.deepEqual(errors(ui), []);
+  } finally { await ui.close(); }
+});
+
 function resultsMount() {
   const decisions = [];
   const accepts = [];

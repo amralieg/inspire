@@ -63351,7 +63351,8 @@ class JobLauncher:
         selection drops comes back marked (selection_mark), and one that a stage renames gets its name back."""
         run_type = inspire_run_type_check(run_type)
         hooks = hooks or {}
-        out = list(use_cases or [])
+        # RC7W-D2-01: the scorer keys its answers by "No"; unnumbered cards (a Match run's typed ones) are numbered or none is scored.
+        out = list(use_cases or []) if any(uc.get("No") for uc in use_cases or []) else self._number_by_domain(list(use_cases or []))
         users = {}
         if any(uc.get("source") == "user" for uc in out):
             for index, uc in enumerate(out):
@@ -63387,8 +63388,7 @@ class JobLauncher:
             if assigned["dropped_tables"]:
                 card["dropped_tables"] = assigned["dropped_tables"]
             (candidates if assigned["status"] == INSPIRE_ASSIGNED else unsupported).append(card)
-        # The scorer keys its answers by "No": a card without one is never scored and the selection drops it.
-        cards = self._run_candidate_stages(self._number_by_domain(candidates), schema, context, INSPIRE_RUN_TYPE_MATCH) if candidates else []
+        cards = self._run_candidate_stages(candidates, schema, context, INSPIRE_RUN_TYPE_MATCH) if candidates else []
         for card in unsupported:
             card["run_type"] = INSPIRE_RUN_TYPE_MATCH
         return cards + unsupported

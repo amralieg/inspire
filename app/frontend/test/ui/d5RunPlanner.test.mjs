@@ -104,6 +104,18 @@ test('T-587-UI-11: Match places a use case on a run only when its tables are the
   assert.deepEqual(plans[1].user_use_cases.map((u) => u.ref), ['u1', 'u5']);
 });
 
+test('RC7W-D2-02: an unplaced typed use case still reaches the agent in the first selected run (must-fail on the base)', async () => {
+  const { planRuns, toggleRun, toPlanObjects } = await load();
+  const typed = [...USE_CASES.filter((u) => u.ref !== 'u4'), { ref: 'u6', text: 'Next best product' }]; // typed with no tables field
+  const planned = planRuns(input({ userUseCases: typed, runType: 'Match' }));
+  const s = toggleRun(planned, planned.runs[0].id);
+  assert.deepEqual(s.unmapped.map((u) => u.ref), ['u6']);
+  const plans = toPlanObjects(s, { sessionId: '42', runType: 'Match', plannedAt: '2026-11-28T12:00:00.000Z' });
+  for (const p of plans) assert.ok(validate(p), JSON.stringify(validate.errors));
+  assert.deepEqual(plans.map((p) => p.user_use_cases.map((u) => u.ref)), [['u2'], ['u1', 'u5', 'u6'], ['u3']], 'the first selected run (run 1 is off) carries it');
+  assert.deepEqual(plans[1].user_use_cases[2], { ref: 'u6', text: 'Next best product' });
+});
+
 // RC11K3-K02-01: the Domains step writes domains with no signal, so ranking by signal ties at 0; the biggest run (Sales, 32 tables) ranks first, not Calendar or Customer.
 test('T-648-03: with no signal on any domain the run with the most tables ranks first', async () => {
   const { planRuns } = await load();
