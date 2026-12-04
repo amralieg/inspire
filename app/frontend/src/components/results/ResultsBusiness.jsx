@@ -90,7 +90,7 @@ export default function ResultsBusiness({
 
             {/* Stats */}
             <section aria-label="Figures of this run" className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-              <StatBox label="Use Cases" value={allUseCases.length} icon={FileText} />
+              <StatBox label="Use Cases" value={runCounts.useCases} icon={FileText} />
               <StatBox label="Domains" value={domains.length} icon={Building2} />
               <StatBox label="Subdomains" value={uniqueSubdomainCount} icon={LayoutGrid} />
               <StatBox label="Best of Best" value={starredCount} icon={Star} />

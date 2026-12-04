@@ -327,3 +327,14 @@ test('REQ-575 the run search reads every use case title of a long run, not the f
   assert.equal(out.titles['44'].length, 60, 'all 60 titles come back');
   assert.equal(out.bySession['44'].length, 4, 'the preview stays at 4');
 });
+
+test('RC7W-W3-05: runFigures is the Start card figures function for one run (same SQL, same numbers)', async () => {
+  const rows = [{ session_id: '42', usecase_count: 10, high_priority_count: 6, meets_bar_count: 5, domain_count: 2, docs_count: 0, avg_inspire_score: 6 }];
+  const seen = [];
+  const run = async (statement) => { seen.push(statement.sql); return /usecase_count/.test(statement.sql) ? rows : []; };
+  const one = await R.runFigures(run, '`main`.`inspire`.`__inspire_usecases`', '42');
+  const list = (await R.loadSessionOverviews(run, '`main`.`inspire`.`__inspire_usecases`', ['42']))['42'];
+  assert.deepEqual([one.total, one.meets, one.high], [10, 5, 6]);
+  assert.deepEqual(one, list);
+  assert.equal(seen[0], seen[2], 'one SQL text for both');
+});

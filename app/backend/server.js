@@ -81,7 +81,7 @@ const { registerScopeAssignRoute } = require('./lib/scopeAssign');
 const { registerScopeClassifyRoute } = require('./lib/scopeClassify');
 const { registerCandidateRoutes } = require('./lib/candidateRoutes');
 const { createLabelProgress, registerLabelProgressRoute } = require('./lib/labelProgress');
-const { loadSessionList, loadSessionOverviews, sessionListCap, SESSION_LIST_CAP, PORTFOLIO_RUN_CAP } = require('./lib/reviewFigures');
+const { loadSessionList, loadSessionOverviews, runFigures, sessionListCap, SESSION_LIST_CAP, PORTFOLIO_RUN_CAP } = require('./lib/reviewFigures');
 const { LIVE_STEP_STATUSES, liveDomainsOf, liveUseCasesOf } = require('../frontend/src/lib/liveUseCases.js');
 const { isInspireOwnName, isInspireOwnSchema } = require('../frontend/src/lib/inspireOwnObjects.js');
 const { executiveSummaryOf, parseResultsJson, runResultsStatement } = require('./lib/runSummary');
@@ -3351,6 +3351,19 @@ app.get('/api/inspire/value/estimates', requireToken, async (req, res) => {
     const read = await valueRowsOf(req, warehouse_id, parsedDb, sid);
     const one = await totalsOfSession(req, warehouse_id, parsedDb, sid, read);
     res.json({ ...one.estimates, run_value: await withRates(VT.runValueOf(one.use_cases, one.review), one.specRows), disclaimer: VALUE_DISCLAIMER.full });
+  } catch (err) {
+    PM_ERROR.sendFailure(res, PM_ERROR.failureStatus(err), err.message);
+  }
+});
+
+// RC7W-W3-05: the figures of one run, the same function the Start card's run list reads.
+app.get('/api/inspire/run-figures', requireToken, async (req, res) => {
+  try {
+    const { inspire_database, warehouse_id, session_id } = req.query;
+    const parsedDb = splitInspireDatabase(inspire_database);
+    if (!parsedDb || !warehouse_id || invalidSessionId(session_id)) return res.status(400).json({ error: 'inspire_database, warehouse_id and a numeric session_id required.' });
+    if (await refuseHiddenSession(req, res, session_id)) return;
+    res.json(await runFigures((statement) => readValueRows(req, warehouse_id, statement.sql, statement.parameters), qualifiedInspireTable(parsedDb, '__inspire_usecases'), String(session_id).trim()));
   } catch (err) {
     PM_ERROR.sendFailure(res, PM_ERROR.failureStatus(err), err.message);
   }
