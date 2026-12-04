@@ -13,7 +13,7 @@ test('a stored count in the old "found meet your" wording never reaches the outc
   assert.equal(outcome.message, '');
   assert.equal(outcome.found, 20);
   assert.equal(outcome.meets, 11);
-  assert.equal(qualityBarCountText(outcome.found, outcome.meets, outcome.mode), '11 of 20 use cases meet the Good quality bar');
+  assert.equal(qualityBarCountText(outcome.found, outcome.meets, outcome.mode), '11 of 20 use cases meet your Good bar');
 });
 
 test('a stored run message that carries the count keeps only what it adds', () => {
