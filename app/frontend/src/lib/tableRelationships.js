@@ -78,6 +78,29 @@ export function sameLink(a, b) {
   return (sameSide(a.from, b.from) && sameSide(a.to, b.to)) || (sameSide(a.from, b.to) && sameSide(a.to, b.from));
 }
 
+const linkKey = (l) => { const a = `${l.from.table}\0${l.from.column}`; const b = `${l.to.table}\0${l.to.column}`; return a < b ? `${a}\0${b}` : `${b}\0${a}`; };
+
+// REQ-791: the suggestions the list does not hold yet (either direction), looked up by key so 70,000 links merge without an all-pairs scan.
+// removedLinks ([{ from, to }], 4-part names): a suggestion the person removed earlier comes back already removed, never as a new link.
+export function mergeSuggestions(joins, suggestions, removedLinks = []) {
+  const next = [...(joins || [])];
+  const have = new Set(next.map(linkKey));
+  const gone = new Set(removedLinks.map((r) => `${r.from}\0${r.to}`));
+  const part = (side) => `${side.table}.${side.column}`;
+  for (const s of suggestions) {
+    if (have.has(linkKey(s))) continue;
+    have.add(linkKey(s));
+    next.push({ from: s.from, to: s.to, source: s.source, ...(gone.has(`${part(s.from)}\0${part(s.to)}`) || gone.has(`${part(s.to)}\0${part(s.from)}`) ? { removed: true } : {}) });
+  }
+  return next;
+}
+
+// Whether two tables are read together: in one group (no groups: all of `tables`). Each group is lower-cased once, not once per link.
+export const togetherOf = (groups, tables) => {
+  const sets = (groups || [tables]).map((g) => new Set(g.map((t) => t.toLowerCase())));
+  return (a, b) => sets.some((l) => l.has(a.toLowerCase()) && l.has(b.toLowerCase()));
+};
+
 /**
  * The links a saved draft or profile restores (REQ-362, REQ-394): each side names a table and a column, and the source says where the link
  * came from. A link already restored is not restored again, so a saved profile with both directions of one join loads one link.

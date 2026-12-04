@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Undo2, X } from 'lucide-react';
 import RelationshipsSection from '../RelationshipsSection';
-import { linkLabel, sameLink, MAX_LINK_ROWS } from '../../lib/tableRelationships';
+import { linkLabel, sameLink, mergeSuggestions, togetherOf, MAX_LINK_ROWS } from '../../lib/tableRelationships';
 import { makeApiPostText } from '../../lib/apiClient';
 import { PlainMessage } from '../TechnicalDetails';
 import BusyNote, { useServerCount } from '../BusyNote';
@@ -26,17 +26,6 @@ export function joinsInScope(joins, tables) {
 }
 export const keptJoins = (joins, tables) => joinsInScope(joins, tables).filter((j) => !j.removed);
 
-// Adds the suggestions the list does not hold yet (either direction). Anything the person did stays as it is.
-// removedLinks ([{ from, to }], 4-part names): a suggestion the person removed earlier comes back already removed, never as a new link.
-export const mergeSuggestions = (joins, suggestions, removedLinks = []) => {
-  const next = [...(joins || [])];
-  const wasRemoved = (s) => removedLinks.some((r) => (r.from === linkPart(s.from) && r.to === linkPart(s.to)) || (r.from === linkPart(s.to) && r.to === linkPart(s.from)));
-  for (const s of suggestions) {
-    if (!next.some((j) => sameLink(j, s))) next.push({ from: s.from, to: s.to, source: s.source, ...(wasRemoved(s) ? { removed: true } : {}) });
-  }
-  return next;
-};
-
 // tables: every table the person has picked. groups: lists of tables that are read together (one run); a suggestion across two groups is not shown.
 // linksMode (the W5 Links step): each link is a row with From, To and Found by, declared keys first; a link the person adds has source user.
 export default function WizardJoins({ tables, groups, joins, setJoins, settings, inspireDatabase, linksMode = false, removedLinks }) {
@@ -53,7 +42,7 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const progress_id = useMemo(() => newSessionId(), [tablesKey, warehouseId, inspireDatabase, attempt]);
   const count = useServerCount(settings, state.status === 'loading' ? progress_id : '');
-  const together = useMemo(() => (a, b) => (groups || [tables]).some((g) => { const l = g.map((t) => t.toLowerCase()); return l.includes(a.toLowerCase()) && l.includes(b.toLowerCase()); }), [groups, tables]);
+  const together = useMemo(() => togetherOf(groups, tables), [groups, tables]);
 
   // Leaving the step does not drop the answer: the review still waits for it.
   const alive = useRef(true);
