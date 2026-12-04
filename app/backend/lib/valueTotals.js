@@ -78,7 +78,7 @@ function useCaseOf({ id = '', saved = null, estimate = null, measured = null, ha
     const currency = String(yearly.currency ?? (saved.answers && saved.answers.currency) ?? yearly.total.unit ?? '');
     // RC11KF-K23-01: a stored amount past the plan's hard cap (a unit slip, an unbounded estimate) is no value: never summed into $999T+.
     const cur = currency.toUpperCase();
-    if (Number(amount) > MAX_YEARLY_USD * (VP.AVERAGE_PER_USD[cur] || 1)) return { status: 'not_estimated', stale: true, reason: TOO_LARGE_REASON, verb: '', amount: null, currency: '' };
+    if (yearly.too_large || Number(amount) > MAX_YEARLY_USD * (VP.AVERAGE_PER_USD[cur] || 1)) return { status: 'not_estimated', stale: true, reason: TOO_LARGE_REASON, verb: '', amount: null, currency: '' };
     const verb = String(yearly.verb || (yearly.parts && yearly.parts[0] && yearly.parts[0].verb) || FALLBACK_VERB);
     const entry = { status: calculated ? 'calculated' : 'estimated', verb, amount: Number(amount), currency };
     const check = yearly.check && yearly.check.outside ? yearly.check : VP.checkOf({ currency, total: { unit: currency, amount: Number(amount) }, parts: yearly.parts || [] });

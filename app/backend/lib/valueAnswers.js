@@ -48,7 +48,11 @@ const json = (text) => {
 };
 
 // A stored yearly with no check (saved before REQ-448) is checked on read, so old rows are flagged without being rewritten.
-const checked = (yearly) => (yearly && typeof yearly === 'object' && yearly.total && !yearly.check ? { ...yearly, check: VP.checkOf(yearly) } : yearly);
+// RC7W-W9-03: a stored yearly past the REQ-654 cap (total or a part) loads as it is, flagged too_large, so no reader shows or counts it.
+const checked = (yearly) => {
+  if (!yearly || typeof yearly !== 'object' || !yearly.total) return yearly;
+  return { ...yearly, ...(yearly.check ? {} : { check: VP.checkOf(yearly) }), ...(VP.tooLarge(yearly) ? { too_large: true } : {}) };
+};
 const versionOf = (row) => ({ version: Number(row.version), answers: json(row.answers), yearly: checked(json(row.yearly)), saved_at: row.saved_at ?? null, saved_by: row.saved_by ?? '' });
 
 module.exports = { createSql, latestSql, historySql, latestVersionSql, insertSql, versionOf };
