@@ -308,7 +308,7 @@ import MvpValuePanel from '../components/MvpValuePanel';
 import { DRAFT_BACK_NOTE, DRAFT_START_OVER, clearWizardDraft, readBuildChoice, readWizardDraft, writeBuildChoice, draftStampOf, wizardDraftKey, writeWizardDraft } from '../lib/wizardDraft';
 import {
   FIRST_RUN_TITLE, FIRST_RUN_LABEL, GROUPING_EXAMPLE, GROUPING_PICK, GROUPING_TITLE, RUN_SCOPE_UNRECORDED_HIDDEN, builtFirstRunOf, deepGrouping, groupingChosenBy, isFirstRunSetting, isGroupingSetting, isScopeSetting,
-  latestRunScope, scopeChanges, scopeStepsOf, scopeValues,
+  latestRunScope, recordGroupsValue, scopeChanges, scopeStepsOf, scopeValues,
   withGroupingDefault, withScopeDefaults, GROUP_BY, groupingChoices, groupingCount, groupingCountText, groupingOf, firstRunSummaryText,
   withScopedRows,
   scopedGroupRows,
@@ -1116,7 +1116,8 @@ export default function ImplementWizard({
   };
 
   const edited = useMemo(() => editedWidgets(context?.latest), [context?.latest]);
-  const sentBase = useMemo(() => sentSpec(spec, lakebase, built, targets, placeScope, edited), [spec, lakebase, built, targets, placeScope, edited]);
+  const wholeGroups = scopeSteps.firstRun ? recordGroupsValue(scopedFirstRun?.state === 'ready' ? scopedFirstRun.profile : scopedProfile, scopeShown) : '';
+  const sentBase = useMemo(() => sentSpec(spec, lakebase, built, targets, placeScope, edited, wholeGroups), [spec, lakebase, built, targets, placeScope, edited, wholeGroups]);
   const sent = useMemo(() => withFixedApp(sentBase, blocks), [sentBase, blocks]);
   const runs = withFirstRunSaved(spec).config.widgets;
   const sentScope = withGroupingDefault(scopeValues((name) => runs?.[name]), scopeProfile.profile, runs?.[GROUP_BY]);

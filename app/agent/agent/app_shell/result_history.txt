@@ -3187,7 +3187,17 @@ def inspire_scope_resolve(spark, chosen, run=None):
     return chosen
 
 
-def inspire_scope_group_where(groups, names):
+def inspire_scope_missing(column, names, table):
+    # RC7W-W6b-07: a First run pinned to a column the read lacks stops the step, never reads every record unfiltered.
+    if str(column).lower() not in names:
+        raise ValueError(f"First run filters on {column}, which {table} does not have; choose the First run again on the Run page")
+    return names[str(column).lower()]
+
+
+def inspire_scope_group_where(groups, names, table=""):
+    pinned = [str(part["join"]["key"] if part.get("join") else part["column"]).lower() for group in groups for part in group]
+    if not any(column in names for column in pinned):
+        inspire_scope_missing(pinned[0], names, table)
     terms = []
     for group in groups:
         parts = []
@@ -3204,13 +3214,12 @@ def inspire_scope_group_where(groups, names):
 
 def inspire_scope_where(chosen, columns):
     names = {str(c).lower(): str(c) for c in columns or []}
-    column = str((chosen or {}).get("column") or "").lower()
     if (chosen or {}).get("scope") == "groups" and chosen.get("groups"):
-        return inspire_scope_group_where(chosen["groups"], names)
+        return inspire_scope_group_where(chosen["groups"], names, chosen.get("table"))
     whole_groups = (chosen or {}).get("scope") == "records" and chosen.get("whole_groups")
-    if ((chosen or {}).get("scope") not in ("groups", "recent") and not whole_groups) or column not in names:
+    if (chosen or {}).get("scope") not in ("groups", "recent") and not whole_groups:
         return ""
-    named = inspire_column(names[column])
+    named = inspire_column(inspire_scope_missing(chosen["column"], names, chosen.get("table")))
     if chosen["scope"] in ("groups", "records"):
         return f"CAST({named} AS STRING) IN ({inspire_sql_list(chosen['values'])})"
     if chosen.get("via"):
