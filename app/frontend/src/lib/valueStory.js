@@ -1,4 +1,4 @@
-import { moneyText } from './valueWizard.js';
+import { amountText, moneyText } from './valueWizard.js';
 import { plural } from './plural.js';
 
 // REQ-507 L6 (pure): the value story. A deterministic template writes the headline and 5 lines from the numbers, an AI polish is kept only
@@ -8,6 +8,10 @@ import { plural } from './plural.js';
 export const STORY_LABELS = ['Today', 'Data', 'Change', 'Return', 'Ask'];
 export const SOURCE_TAGS = { data: 'DATA', you: 'YOU', ai: 'AI', public: 'PUBLIC' };
 export const DEFAULT_RAMP = [40, 80, 100];
+
+// REQ-782: how one "Your adjustments" row reads: +10% or −$5K, and what it applies to.
+export const adjustmentText = (a, currency) => (a.dir === 'down' ? '\u2212' : '+') + (a.how === 'pct' ? `${amountText(a.value)}%` : moneyText(currency, a.value));
+export const adjustmentScope = (a, parts = []) => (a.to === 'total' ? 'the whole value' : parts.find((p) => p.id === a.to)?.label || String(a.to));
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const dayText = (iso) => {
@@ -29,7 +33,7 @@ function dataLine(scope, noun) {
 }
 
 // The headline and the 5 lines, the same every time for the same numbers. text is what a document can quote.
-export function storyOf({ useCase, noun, currency, scope, drivers = [], projection, economics = {}, tuned = false } = {}) {
+export function storyOf({ useCase, noun, currency, scope, drivers = [], projection, economics = {}, tuned = false, adjustments = [] } = {}) {
   const money = (n) => moneyText(currency, n);
   const years = projection?.years || [];
   const full = years.length ? years[years.length - 1].likely : null;
@@ -42,6 +46,7 @@ export function storyOf({ useCase, noun, currency, scope, drivers = [], projecti
       ? `About ${money(projection.gross_3y)} gross over 3 years, before any cost.`
       : `About ${money(projection.net_3y)} net over 3 years after cost${Number.isFinite(Number(projection.payback_months)) && projection.payback_months != null ? `, paying back in ${months(projection.payback_months)}` : ''}.`;
   }
+  const added = (Array.isArray(adjustments) ? adjustments : []).map((a) => `${a.name} (${adjustmentText(a, currency)}${a.to === 'total' ? '' : ` on ${adjustmentScope(a, drivers).toLowerCase()}`}${a.why ? `, ${a.why}` : ''})`);
   const build = Number(economics.build_cost || 0);
   const run = Number(economics.run_cost_per_year || 0);
   const ask = build || run
@@ -50,7 +55,7 @@ export function storyOf({ useCase, noun, currency, scope, drivers = [], projecti
   const lines = [
     { label: 'Today', text: `${name} is not in place yet, so its value is not captured.` },
     { label: 'Data', text: `${dataLine(scope, noun)}${tuned && scope && Number.isFinite(Number(scope.rows_after)) ? ' Tuned from data.' : ''}` },
-    { label: 'Change', text: labels.length ? `It changes ${labels.join(', ')}.` : 'No value driver is turned on yet.' },
+    { label: 'Change', text: `${labels.length ? `It changes ${labels.join(', ')}.` : 'No value driver is turned on yet.'}${added.length ? ` You added ${added.join(' and ')}.` : ''}` },
     { label: 'Return', text: ret },
     { label: 'Ask', text: ask },
   ];
@@ -93,6 +98,9 @@ export function paramsOf(plan, answers = {}, yearly, owners = answers?.story?.ow
     const s = f.source;
     add({ id: f.id, label: f.label, kind: 'pct', source: s ? 'public' : 'ai', value: f.likely_pct ?? null,
       ...(s ? { note: [s.name, s.indicator, s.country].filter(Boolean).join(', ') } : {}) });
+  }
+  for (const a of Array.isArray(answers.adjustments) ? answers.adjustments : []) {
+    if (String(a.name || '').trim() && Number(a.value) !== 0) add({ id: `adj:${a.id}`, label: a.name.trim(), kind: a.how === 'pct' ? 'pct' : 'money', source: 'you', adjustment: true, dir: a.dir, to: a.to, value: Number(a.value) });
   }
   const e = answers.economics || {};
   add({ id: 'ramp_pct', label: 'Share captured each year (%)', kind: 'pct', source: 'you', value: e.ramp_pct || DEFAULT_RAMP });
