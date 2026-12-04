@@ -195,7 +195,7 @@ test('REQ-781: EUR picked on the Data step shows on every wizard step, the saved
   try {
     const dialog = await openWizard(page, card);
     await dialog.locator('[data-wizard-page="scope:facts"]').waitFor({ timeout: 15000 });
-    await dialog.getByLabel('Currency of the amounts').selectOption('EUR');
+    { const cur = dialog.getByLabel('Currency of the amounts'); await cur.fill('euro'); await cur.press('Enter'); }
     const seen = [];
     for (const p of ['driver:risk_avoided', 'driver:time_saved', 'story']) {
       await goTo(dialog, p);
@@ -215,5 +215,26 @@ test('REQ-781: EUR picked on the Data step shows on every wizard step, the saved
     assert.match(text, /€/);
     assert.doesNotMatch(text, /\$/);
     assert.deepEqual(ui.pageErrors, []);
+  } finally { await ui.close(); }
+});
+
+test('REQ-783: on the Data step searching "yen" and picking JPY with the keyboard shows ¥ on the story; Escape keeps the old currency', async () => {
+  const plans = [];
+  const { ui, card, page } = await openCard(mountWizard({ plans }));
+  try {
+    const dialog = await openWizard(page, card);
+    await dialog.locator('[data-wizard-page="scope:facts"]').waitFor({ timeout: 15000 });
+    const cur = dialog.getByRole('combobox', { name: 'Currency of the amounts' });
+    assert.match(await cur.inputValue(), /^USD\b/);
+    await cur.fill('yen'); await cur.press('Escape');
+    assert.match(await cur.inputValue(), /^USD\b/, 'Escape keeps the old value');
+    await dialog.waitFor();
+    await cur.fill('yen');
+    assert.match(await dialog.getByRole('option').first().innerText(), /^JPY ¥ Japanese Yen/);
+    await cur.press('Enter');
+    assert.equal(await cur.inputValue(), 'JPY ¥ Japanese Yen');
+    await goTo(dialog, 'story');
+    assert.ok((await dialog.innerText()).includes('¥'), 'the story shows the yen');
+    assert.equal(plans[0].currency, 'JPY');
   } finally { await ui.close(); }
 });

@@ -1,7 +1,7 @@
 import { CURRENCY_CODES } from '../../../agent/agent/app_shell/web/src/moneyRule.js';
 
-// The codes a business meets most often lead the picker; every other ISO 4217 code follows, sorted.
-const COMMON_CODES = ['USD', 'EUR', 'GBP', 'AED', 'SAR', 'QAR', 'KWD', 'EGP', 'JPY', 'INR', 'CNY', 'CHF', 'CAD', 'AUD'];
+// The 50 major currencies by world use lead the picker (USD, EUR, GBP first); every other ISO 4217 code follows, sorted.
+const COMMON_CODES = 'USD EUR GBP JPY CNY AUD CAD CHF HKD SGD SEK KRW NOK NZD INR MXN TWD ZAR BRL DKK PLN THB ILS IDR CZK AED TRY HUF CLP SAR PHP MYR COP RUB RON PEN BHD BGN ARS QAR KWD OMR EGP NGN PKR VND BDT KZT MAD UAH'.split(' ');
 export const MONEY_CURRENCY_CHOICES = [...COMMON_CODES, ...[...CURRENCY_CODES].filter((code) => !COMMON_CODES.includes(code)).sort()];
 export const DEFAULT_CURRENCY = 'USD';
 export const WINDOW_CHOICES = ['3', '6', '12', '24'];
