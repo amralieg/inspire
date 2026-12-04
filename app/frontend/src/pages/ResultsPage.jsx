@@ -189,6 +189,8 @@ export default function ResultsPage({
   useEffect(() => { if (settingsWarehouseId && !warehouseId) setWarehouseId(settingsWarehouseId); }, [settingsWarehouseId]);
 
   const [sessions, setSessions] = useState([]);
+  const sessionsRef = useRef(sessions); // the latest list, for a read that began before the list arrived
+  sessionsRef.current = sessions;
   const [sessionsLoading, setSessionsLoading] = useState(false);
   // "Connecting" is said only when the first runs read has taken over 10 s; before that it is plain loading.
   const [sessionsSlow, setSessionsSlow] = useState(false);
@@ -597,7 +599,7 @@ export default function ResultsPage({
     }
   };
 
-  const loadResults = async (sid, run = sessions.find((s) => String(s.session_id) === String(sid))) => {
+  const loadResults = async (sid, run) => {
     setLoading(true);
     setError('');
     setResults(null);
@@ -654,7 +656,7 @@ export default function ResultsPage({
         return 'found';
       }
 
-      setError(noResultsText(run, { inMonitor: embedded }));
+      setError(noResultsText(run || sessionsRef.current.find((s) => String(s.session_id) === String(sid)), { inMonitor: embedded }));
       return 'pending';
     } catch (err) {
       const failure = resultsReadFailure(err, { sid, inspireDb });
@@ -1434,7 +1436,7 @@ export default function ResultsPage({
       )}
 
       {/* ═══ Loading / Empty state — sessions auto-load from settings ═══ */}
-      {!embedded && !results && !loading && (
+      {!embedded && !results && (!loading || sessionsLoading) && (
         <div className="mb-6">
           {/* Loading sessions — animated pipeline illustration */}
           {sessionsLoading && (
