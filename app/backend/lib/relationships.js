@@ -206,14 +206,47 @@ function addDeclared(add, byTable, table, fk) {
   add({ table, column }, { table: byTable.get(low(refName)).name, column: findName(refColumns, refColumn) || refColumn }, SOURCE_DECLARED);
 }
 
+// REQ-791: the scope indexed once, so a table looks up only its candidate partners instead of scanning every other table.
+const tokenOf = (name) => [shortOf(name), shortOf(name).split('_').pop()].map((w) => `${singularOf(w).replace(/_/g, '')}id`);
+const indexCache = new WeakMap();
+function partnerIndex(byTable) {
+  if (indexCache.has(byTable)) return indexCache.get(byTable);
+  const ix = { order: new Map(), named: new Map(), withColumn: new Map(), keyOwners: new Map(), byToken: new Map() };
+  const push = (m, k, t) => m.set(k, [...(m.get(k) || []), t]);
+  for (const t of byTable.values()) {
+    ix.order.set(t, ix.order.size);
+    for (const c of new Set(t.columns.map((x) => low(x).replace(/_/g, '')))) push(ix.named, c, t);
+    for (const c of new Set(t.columns.map(low))) push(ix.withColumn, c, t);
+    for (const k of new Set(tokenOf(t.name))) push(ix.byToken, k, t);
+    if (t.keys.length === 1) push(ix.keyOwners, low(t.keys[0]), t);
+  }
+  indexCache.set(byTable, ix);
+  return ix;
+}
+/** The tables that can name-match `table` in any rule, in scope order. */
+function partnersOf(byTable, me) {
+  const ix = partnerIndex(byTable);
+  const found = new Set();
+  const take = (list) => { for (const t of list || []) if (t !== me) found.add(t); };
+  for (const c of me.columns) take(ix.byToken.get(low(c).replace(/_/g, '')));
+  for (const k of tokenOf(me.name)) take(ix.named.get(k));
+  for (const c of me.columns) {
+    if (isGenericKey(c)) continue;
+    const owners = ix.keyOwners.get(low(c));
+    if (owners?.length === 1) take(owners);
+    if (ownedBy(byTable, me.name, c)) take(ix.withColumn.get(low(c)));
+  }
+  return [...found].sort((x, y) => ix.order.get(x) - ix.order.get(y));
+}
 /** The name matches between `table` and every other table of the scope, both directions. */
 function addNameMatches(add, byTable, table) {
-  const pCols = byTable.get(low(table))?.columns || [];
+  const me = byTable.get(low(table));
+  const pCols = me?.columns || [];
   const keysOf = (name) => byTable.get(low(name))?.keys || [];
   // A <other>_id column names the other table's key: its same-name column, its id, or its single primary key.
   const namesTable = (c, short) => [short, short.split('_').pop()].some((w) => low(c).replace(/_/g, '') === `${singularOf(w).replace(/_/g, '')}id`);
   const singleKey = (name) => (keysOf(name).length === 1 ? keysOf(name)[0] : null);
-  for (const other of byTable.values()) {
+  for (const other of me ? partnersOf(byTable, me) : []) {
     if (low(other.name) === low(table)) continue;
     const otherShort = shortOf(other.name);
     for (const column of pCols.filter((c) => namesTable(c, otherShort))) {

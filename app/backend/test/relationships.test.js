@@ -186,3 +186,34 @@ test('RC11K5-K00-02: 40 tables sharing tenant_no with no single owner make no na
   assert.deepEqual(got.suggestions, []);
   assert.deepEqual(R.relationshipsAcross({ columns: tables.map((t) => col(t, 'tenant_no')) }).suggestions, []);
 });
+
+test('REQ-791: relationshipsAcross on a small scope keeps its exact suggestions and order', () => {
+  const T = ['main.s.orders', 'main.s.customers', 'main.s.order_items', 'main.t.products', 'main.t.customer_notes'];
+  const columns = [col(T[0], 'order_id'), col(T[0], 'customer_id'), col(T[0], 'Product_ID'), col(T[1], 'customer_id'), col(T[1], 'name'),
+    col(T[2], 'order_id'), col(T[2], 'product_id'), col(T[2], 'id'), col(T[3], 'id'), col(T[3], 'sku'), col(T[4], 'customer_id'), col(T[4], 'sku')];
+  const keys = [key(T[0], 'order_id'), key(T[1], 'customer_id'), key(T[3], 'id')];
+  const m = 'matching column name';
+  assert.deepEqual(R.relationshipsAcross({ columns, keys, labels: { [T[4]]: { label: 'reference' } } }).suggestions, [
+    { from: { table: T[2], column: 'order_id' }, to: { table: T[0], column: 'order_id' }, source: m },
+    { from: { table: T[2], column: 'product_id' }, to: { table: T[3], column: 'id' }, source: m },
+    { from: { table: T[0], column: 'customer_id' }, to: { table: T[1], column: 'customer_id' }, source: m },
+    { from: { table: T[0], column: 'Product_ID' }, to: { table: T[3], column: 'id' }, source: m },
+  ]);
+});
+
+test('REQ-791: relationshipsAcross over 6,000 tables in 40 schemas returns in under 2 s (no all-pairs scan)', () => {
+  const N = 6000;
+  const name = (i) => `main.s${i % 40}.t${i}`;
+  const columns = [];
+  const keys = [];
+  for (let i = 0; i < N; i++) {
+    const t = name(i);
+    columns.push(col(t, `t${i}_id`), col(t, 'name'), col(t, 'created_at'), col(t, 'updated_at'), col(t, `t${(i * 7 + 1) % N}_id`), col(t, `attr${i % 13}`));
+    if (i % 3 === 0) keys.push(key(t, `t${i}_id`));
+  }
+  const start = Date.now();
+  const got = R.relationshipsAcross({ columns, keys });
+  const ms = Date.now() - start;
+  assert.ok(got.suggestions.length > N / 2, `expected links, got ${got.suggestions.length}`);
+  assert.ok(ms < 2000, `took ${ms} ms`);
+});
