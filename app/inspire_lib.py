@@ -16361,10 +16361,49 @@ def inspire_kind_fill(template, words: dict) -> str:
     return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
 
 
+def inspire_deep_value_line(uc: dict) -> str:
+    deep = uc.get("Deep Value") if isinstance(uc.get("Deep Value"), dict) else {}
+    names = ", ".join(str(item.get("name")) for item in deep.get("inputs") or [] if isinstance(item, dict) and item.get("name"))
+    return f"{deep['formula']} (inputs: {names})." if deep.get("formula") and names else ""
+
+
+INSPIRE_DEEP_VALUE_SCHEMA = {
+    "type": "object", "required": ["formula", "inputs", "ramp", "cost", "low", "expected", "high"],
+    "properties": {"formula": {"type": "string"}, "ramp": {"type": "array", "items": {"type": "number"}},
+                   "cost": {"type": "number"}, "low": {"type": "number"}, "expected": {"type": "number"}, "high": {"type": "number"},
+                   "inputs": {"type": "array", "items": {"type": "object", "required": ["name", "value", "source"], "properties": {
+                       "name": {"type": "string"}, "value": {"type": "number"}, "source": {"type": "string", "enum": ["data", "assumption"]},
+                       "basis": {"type": "string"}}}}},
+}
+
+
+def inspire_deep_value(uc: dict, call) -> dict:
+    """One model call per use case: the yearly value as a formula over named inputs (each from the data or an assumption), a ramp, a cost and
+    a low/expected/high range. The kind's value formula, when one matches, is a hint, not a precondition. Never raises; None when the answer is unusable."""
+    kind = inspire_use_case_kind(uc) or {}
+    prompt = ("Value the use case below for one year as a formula over named inputs. Give each input a number and its source: data (the "
+              "tables or KPIs below measure it) or assumption. Give the ramp as the share of the full value reached in each of the first "
+              "three years, the yearly cost to run it, and low <= expected <= high yearly value. Use the same currency for all money.\n\n"
+              f"Use case: {inspire_plain_text(uc.get('Name'))}\nStatement: {inspire_plain_text(uc.get('Statement'))}\n"
+              f"Tables: {inspire_plain_text(uc.get('Tables Involved'))}\n"
+              f"KPIs: {', '.join(inspire_plain_text(k.get('name')) for k in uc.get('KPIs') or [] if isinstance(k, dict))}\n"
+              f"Hint, where the value usually comes from: {inspire_plain_text(kind.get('value_formula'))}")
+    try:
+        answer = call(prompt=prompt, prompt_name="deep_value", response_schema=INSPIRE_DEEP_VALUE_SCHEMA,
+                      display_name=f"Deep value {uc.get('No') or ''}".strip(), skip_cache=False)
+        deep = json.loads(re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$", "", answer)) if isinstance(answer, str) else answer
+        numbers = [deep["cost"], deep["low"], deep["expected"], deep["high"], *deep["ramp"], *(i["value"] for i in deep["inputs"])]
+        ok = (inspire_plain_text(deep["formula"]) and deep["inputs"] and deep["ramp"] and all(isinstance(n, (int, float)) for n in numbers)
+              and deep["low"] <= deep["expected"] <= deep["high"] and all(i["name"] and i["source"] in ("data", "assumption") for i in deep["inputs"]))
+        return deep if ok else None
+    except Exception:
+        return None
+
+
 def inspire_kind_lines(uc: dict, kind: dict = None) -> dict:
     kind = kind or inspire_use_case_kind(uc)
     if not kind:
-        return {field: "" for field in INSPIRE_KIND_LINE_FIELDS}
+        return {**{field: "" for field in INSPIRE_KIND_LINE_FIELDS}, "value_source": inspire_deep_value_line(uc)}
     words = inspire_kind_words(uc)
     layout = _inspire_layout(kind.get("layout")) or {}
     technique = inspire_plain_text(uc.get("Analytics Technique"))
@@ -16374,7 +16413,7 @@ def inspire_kind_lines(uc: dict, kind: dict = None) -> dict:
     serving = (inspire_kind_fill(kind.get("serving_template"), words)
                or inspire_kind_fill(f"{layout.get('label') or kind.get('label')} for {{owner}}: app, dashboard, Genie room, alert.", words))
     how = inspire_kind_fill(method, words) or inspire_kind_fill(f"{technique}: {kind.get('question') or ''}" if technique else kind.get("question"), words)
-    value = (inspire_kind_fill(kind.get("value_formula"), words)
+    value = (inspire_kind_fill(kind.get("value_formula"), words) or inspire_deep_value_line(uc)
              or inspire_kind_fill((uc.get("elite_assessment") or {}).get("value_driver") if isinstance(uc.get("elite_assessment"), dict) else "", words))
     return {"serving_summary": serving, "method_summary": how, "value_source": value}
 
@@ -48380,6 +48419,7 @@ Start your response with the CSV header line: use_case_id,domain
                 final_consolidated_use_cases = self._run_candidate_stages(final_consolidated_use_cases, _stage_schema, scoring_context,
                                                                           INSPIRE_RUN_TYPE_DISCOVER, stages=INSPIRE_CANDIDATE_GATE_STAGES, hooks=_gate_hooks)
                 self._deep_calculate_shortlist(final_consolidated_use_cases, _stage_schema)
+                self._deep_value_shortlist(final_consolidated_use_cases)
                 del _stage_schema
                 if not final_consolidated_use_cases:
                     self._report_zero_accepted(_gate["rejects"])
@@ -50858,6 +50898,16 @@ Only include entries for subdomains that need renaming. Start your response with
             raise
         except Exception as error:
             self.logger.warning(f"[DEEP-CALC] the shortlist calculation stopped: {redact_error(error, max_chars=200)}")
+
+    def _deep_value_shortlist(self, use_cases) -> None:
+        """REQ-753, REQ-754-c27: one value call per shortlisted use case, kind or not; adds uc["Deep Value"] when the answer holds."""
+        agent = getattr(self, "ai_agent", None)
+        done = 0
+        for uc in use_cases or []:
+            deep = inspire_deep_value(uc, agent._call_ai_query) if agent is not None else None
+            if deep:
+                uc["Deep Value"], done = deep, done + 1
+        self.logger.info(f"[DEEP-VALUE FIRED] a deep value on {done} of {inspire_plural(len(use_cases or []), 'shortlisted use case')}")
 
     def _kind_metadata_from_details(self, details) -> tuple:
         metadata, graph = {}, {}

@@ -27,6 +27,7 @@ import SettingsPanel from '../../src/components/SettingsPanel';
 import MonitorPage from '../../src/pages/MonitorPage';
 import GenerateDataPage from '../../src/pages/GenerateDataPage';
 import App from '../../src/App';
+import UseCaseCard from '../../src/components/UseCaseCard';
 import DataGrid from '../../src/components/DataGrid';
 import { RESULTS_FRAME } from '../../src/lib/layout';
 import { ThemeProvider } from '../../src/ThemeContext';
@@ -109,6 +110,11 @@ function HarnessContent({ open, discoveryType, step, run }) {
   if (open === 'valuePanel') return <ValuePanelHarness step={step} />;
   if (open === 'app') return <App />;
   if (open === 'badge') return <div className="p-6"><div data-badge="match"><InspireScoreBadge score={7} match /></div><div data-badge="discover"><InspireScoreBadge score={7} /></div></div>;
+  if (open === 'deepValue') {
+    const deep = { formula: 'tickets_per_year * minutes_saved * cost_per_minute', inputs: [{ name: 'tickets_per_year', value: 12000, source: 'data' }, { name: 'minutes_saved', value: 6, source: 'assumption' }],
+      ramp: [0.25, 0.6, 1], cost: 40000, low: 30000, expected: 65000, high: 90000 };
+    return <div className="p-6"><UseCaseCard uc={{ No: 'N01-U01', Name: 'Zorblax tuning', 'Deep Value': deep }} index={0} visible canCalculate onCalculate={() => {}} /></div>;
+  }
   if (open === 'card') return <CardHarness />;
   if (open === 'run') return <RunHarness />;
   if (open === 'runs') return <RunsHarness step={step} />;

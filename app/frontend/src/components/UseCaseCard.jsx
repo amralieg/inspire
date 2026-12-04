@@ -18,7 +18,7 @@ import PendingChips from './results/PendingChips';
 import ValueEstimateLine from './ValueEstimateLine';
 import ValueBadge from './ValueBadge';
 import CardValueLine from './CardValueLine';
-import { boxModel } from './ValueBox';
+import { boxModel, DeepValue } from './ValueBox';
 import ValueHow from './ValueHow';
 import { reviewLineOf, shownYearly } from '../lib/valueWizard.js';
 import { UseCaseNameNotes, UseCaseNameTitle } from './UseCaseNameEditor';
@@ -151,8 +151,9 @@ function UseCaseCardBody({
               </div>
               <div data-card-boxes="" className="flex shrink-0 flex-wrap items-start gap-3 pb-3">
                 <InspireScoreBadge score={u.inspire_match_score ?? inspireScoreNum} match={u.inspire_match_score != null} />
-                <CardValueLine yearly={shownYearly(yearly, valueReview)} summary={valueSummary} canCalculate={canCalculate} onCalculate={onCalculate} onEdit={onEdit} onManual={onManual} calculating={calculating} />
+                <CardValueLine yearly={shownYearly(yearly, valueReview)} summary={valueSummary} canCalculate={canCalculate && !u['Deep Value']} onCalculate={onCalculate} onEdit={onEdit} onManual={onManual} calculating={calculating} />
               </div>
+              <DeepValue deep={u['Deep Value']} canCalculate={canCalculate} onCalculate={onCalculate} />
             </div>
             <div className="flex items-center gap-2 flex-wrap mt-2">
               {kind && (

@@ -152,3 +152,18 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
   if (inset) return <div className="flex flex-col items-center gap-3">{box}{note}</div>;
   return <div className="flex w-[8.5rem] shrink-0 flex-col items-center gap-3">{box}{note}</div>;
 }
+
+// REQ-754-c27: the deep value written at discovery. Formula, each input with its source, ramp, cost and the low/expected/high range show without Calculate.
+const money = (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+export function DeepValue({ deep, canCalculate = false, onCalculate }) {
+  if (!deep?.formula) return null;
+  return (
+    <div data-deep-value="" className="mt-2 rounded-xl border border-border bg-bg-subtle p-3 text-caption text-text-secondary">
+      <p className="font-semibold text-text-primary">{deep.formula}</p>
+      <ul className="mt-1">{(deep.inputs || []).map((i) => <li key={i.name}>{i.name}: {money(i.value)} ({i.source === 'data' ? 'from the data' : 'assumption'}{i.basis ? `, ${i.basis}` : ''})</li>)}</ul>
+      <p>Ramp: {(deep.ramp || []).map((r) => `${Math.round(r * 100)}%`).join(' / ')}. Cost per year: {money(deep.cost)}.</p>
+      <p>Low {money(deep.low)} / expected {money(deep.expected)} / high {money(deep.high)} per year.</p>
+      {canCalculate && onCalculate && <button type="button" data-value-calculate-again="" onClick={(e) => { e.stopPropagation(); onCalculate(); }} className="mt-1 font-semibold underline">Calculate again</button>}
+    </div>
+  );
+}
