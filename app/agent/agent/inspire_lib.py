@@ -44740,7 +44740,7 @@ Start your response with the CSV header line: use_case_id,domain
 
     def _quality_bar_warning(self) -> str:
         outcome = getattr(self, "quality_bar_outcome", None) or {}
-        if not outcome or outcome.get("meets"):
+        if not outcome or outcome.get("meets") or getattr(self, "operation", "") == MATCH_OPERATION:  # Match keeps every typed use case, whatever the bar
             return ""
         found = int(outcome.get("found") or 0)
         text = (self._quality_bar_count_text(found, 0, outcome.get('mode')) if found

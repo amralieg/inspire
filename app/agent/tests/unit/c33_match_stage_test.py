@@ -55,3 +55,13 @@ def test_the_launch_params_of_a_match_plan_are_read_as_match_mode_with_the_typed
     assert agent_ns["inspire_run_plan_problems"](plan, "pending-x", 9) == []
     assert agent_ns["inspire_operation_run_type"]("Match Use Cases") == agent_ns["INSPIRE_RUN_TYPE_MATCH"]
     assert plan["user_use_cases"][0]["text"] == "Customer lifetime value"
+
+
+def test_a_match_run_never_ends_with_the_discover_good_bar_wording(agent_ns):
+    """RC7W-W2-10: the Good bar is a Discover filter; a Match run keeps the typed use cases, so its exit is not "no use case was found"."""
+    inst = _planned_inst(agent_ns)
+    inst.quality_bar_outcome = {"mode": "Good", "found": 0, "meets": 0, "empty_tables": []}
+    inst.operation = agent_ns["MATCH_OPERATION"]
+    assert inst._quality_bar_warning() == ""
+    inst.operation = "Discover Use Cases"
+    assert "Good bar" in inst._quality_bar_warning()
