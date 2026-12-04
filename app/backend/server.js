@@ -4292,7 +4292,7 @@ app.get('/api/inspire/sessions', requireToken, async (req, res) => {
 
     await Promise.all([figures, profiles, starting.length ? attachSessionProfiles(req, inspire_database, starting) : null]);
 
-    // D00-5b (RC7W-W2-03, RC7W-W5-06): mayEdit is the answer of the run-wide save rule (launcher or App manager), so a reader's Results page makes no owners-only call.
+    // D00-5b (RC7W-W2-03, RC7W-W5-06): mayEdit is the answer of the run-wide save rule (launcher or App manager), so a reader's Review page makes no owners-only call.
     const managerMemo = new Map();
     await Promise.all(sessions.map(async (s) => {
       const asked = Object.create(req, { query: { value: { inspire_database, session_id: String(s.session_id) } }, body: { value: {} }, managerMemo: { value: managerMemo } });
