@@ -68,12 +68,12 @@ def test_a_planned_match_run_writes_one_match_row_per_typed_use_case_where_match
     inst._tracking_replace_session = lambda use_cases: None
     inst._run_match_phase_one()
     rows = [args for statement, args in inst.spark.calls if statement.startswith("INSERT INTO") and "__inspire_match " in statement]
-    assert sorted(r["n"] for r in rows) == [1, 2, 3, 4, 5], "one __inspire_match row per typed use case"
-    by_no = {r["n"]: r for r in rows}
+    assert sorted(int(r["n"]) for r in rows) == [1, 2, 3, 4, 5], "one __inspire_match row per typed use case"
+    by_no = {int(r["n"]): r for r in rows}
     assert [by_no[n]["verdict"] for n in range(1, 6)] == ["full", "partial", "full", "full", "none"]
     for n, row in by_no.items():
         report = json.loads(row["report"])
-        assert report["input_no"] == n and report["name"] == f"Use case {n}" and report["verdict"] == row["verdict"]
+        assert int(report["input_no"]) == n and report["name"] == f"Use case {n}" and report["verdict"] == row["verdict"]
         assert isinstance(report["pieces"], list) and report["confidence"] == row["conf"]
         assert n == 5 or report.get("use_case_id"), "a matched typed use case names the use case id it became"
     assert len({json.loads(by_no[n]["report"])["use_case_id"] for n in range(1, 5)}) == 4
