@@ -96,9 +96,9 @@ export function unfinishedStepsOf(results) {
 export function runOutcomeOf(results, counts = null) {
   const r = results && typeof results === 'object' ? results : {};
   const bar = r.quality_bar && typeof r.quality_bar === 'object' ? r.quality_bar : null;
-  const known = count(bar?.found, count(counts?.found, domainUseCases(r)));
+  const known = count(counts?.found, count(bar?.found, domainUseCases(r)));
   const found = known ?? 0;
-  const meets = count(bar?.meets, count(counts?.meets, found));
+  const meets = count(counts?.meets, count(bar?.meets, found));
   const emptyTables = Array.isArray(bar?.empty_tables) ? bar.empty_tables.map(String).filter(Boolean) : [];
   const runMessage = withoutStoredCount(outcomeMessage(r.run_message));
   const empty = known === 0 && Object.keys(r).length > 0;

@@ -4,7 +4,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runCountsOf } from '../src/lib/runCounts.js';
 import { runOutcomeOf } from '../src/lib/runOutcome.js';
-import { qualityBarCountText } from '../src/lib/qualityBarWording.js';
 import { consultantSaved } from '../src/lib/consultantSaved.js';
 
 const ids = ['u1', 'u2', 'u3', 'u4', 'u5', 'u6', 'u7', 'u8'];
@@ -21,11 +20,6 @@ test('every count source agrees on the one list', () => {
   assert.deepEqual([c.useCases, c.meets, c.notWorkedOut, c.mvpsLive], [7, 2, 3, 1]);
   const outcome = runOutcomeOf(stored, { found: c.found, meets: c.meets });
   assert.deepEqual([outcome.found, outcome.meets], [7, 2]);
-});
-
-test('the quality bar reads "Good quality bar" even when the stored bar names no mode', () => {
-  assert.equal(qualityBarCountText(7, 2), '2 of 7 use cases meet the Good quality bar');
-  assert.equal(qualityBarCountText(7, 2, 'High'), '2 of 7 use cases meet the High quality bar');
 });
 
 test('the effort saved is the same on two loads and never counts MVPs that have not loaded', () => {

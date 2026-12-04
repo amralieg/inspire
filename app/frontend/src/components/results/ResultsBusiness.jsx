@@ -43,7 +43,7 @@ function MvpTiles({ counts, active, onPick }) {
 
 /** The Story of the Overview of Results: the run's value at stake, the executive summary, the figure tiles, the MVPs group and the insights. Moved from ResultsPage. */
 export default function ResultsBusiness({
-  allUseCases, avgInspireScore, domains, domainsSummary, feedbackState, filterMvp, hasMvpData, highPriorityCount, mvpStateOf, noneMeetsBar, onRunValueRow, onShowUseCases, openUseCase, results, selectedFigures, setFilterMvp, showRunValue, starredCount, summaryParagraphs, techniqueCount, uniqueSubdomainCount, v130Session, valueTotals,
+  allUseCases, avgInspireScore, domains, domainsSummary, feedbackState, filterMvp, hasMvpData, highPriorityCount, mvpStateOf, noneMeetsBar, runCounts, onRunValueRow, onShowUseCases, openUseCase, results, selectedFigures, setFilterMvp, showRunValue, starredCount, summaryParagraphs, techniqueCount, uniqueSubdomainCount, v130Session, valueTotals,
 }) {
   return (
     <>
@@ -128,7 +128,7 @@ export default function ResultsBusiness({
 
 
         {showRunValue && results && valueTotals?.run && (
-          <RunValuePanel run={valueTotals.run} useCases={valueTotals.use_cases}
+          <RunValuePanel run={valueTotals.run} counts={runCounts} useCases={valueTotals.use_cases}
             nameOf={(id) => { const u = allUseCases.find((x) => trackingIdOf(x) === id); return u ? nameOfUseCase(u) : id; }} />
         )}
 

@@ -126,7 +126,7 @@ export function provisionalOf(useCases, nameOf) {
 }
 
 // One run: run = C6 run block, useCases = C6 use_cases, nameOf(id).
-export function RunValuePanel({ run, useCases, nameOf }) {
+export function RunValuePanel({ run, useCases, nameOf, counts }) {
   const provisional = provisionalOf(useCases, nameOf);
   const byVerb = (run.by_verb || []).map((v, k) => ({ name: v.verb, value: Number(v.amount) || 0, text: moneyText(v.currency, v.amount), color: PALETTE[k % PALETTE.length] }));
   return (
@@ -142,7 +142,7 @@ export function RunValuePanel({ run, useCases, nameOf }) {
           {provisional.notes.length > 0 && <p data-provisional-note="" className="mt-0.5 text-caption text-text-secondary">{provisional.notes.join(' · ')}</p>}
           <Bar parts={byVerb} label="By kind of value" />
           <CountNotes run={run} />
-          <p className="mt-2 text-caption text-text-secondary">{`${pluralOf(run.n, 'use case')} · ${statusCounts(run.n_calculated, run.n_estimated)} · ${run.n_none} not worked out yet`}</p>
+          <p className="mt-2 text-caption text-text-secondary">{`${pluralOf(counts?.useCases ?? run.n, 'use case')} · ${statusCounts(run.n_calculated, run.n_estimated)} · ${counts?.notWorkedOut ?? run.n_none} not worked out yet`}</p>
         </div>
       </div>
     </section>
