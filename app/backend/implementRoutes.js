@@ -3899,7 +3899,7 @@ function registerImplementRoutes(app, deps) {
         ];
         let got = {};
         for (let attempt = 0; attempt < 2 && !Object.keys(got).length; attempt += 1) {
-          const asked = await askChatModel(req, messages, FB.JSON_ANSWER_MAX_TOKENS);
+          const asked = await askChatModelOnce(req, messages, FB.JSON_ANSWER_MAX_TOKENS);
           if (!asked.got) {
             if (!reached && !english) throw I.badRequest(`No model could translate: ${asked.reason}`, 503);
             continue; // English keeps its deterministic text when the model cannot be reached
@@ -3939,7 +3939,7 @@ function registerImplementRoutes(app, deps) {
       const messages = IG.buildMessages({ useCase, vibe: (vibe || '').trim(), scenario, orientation });
       let reached = false;
       for (let attempt = 0; attempt < 2; attempt += 1) {
-        const asked = await askChatModel(req, messages, FB.JSON_ANSWER_MAX_TOKENS);
+        const asked = await askChatModelOnce(req, messages, FB.JSON_ANSWER_MAX_TOKENS);
         if (!asked.got) {
           if (!reached) throw I.badRequest(`No model could design the infographic: ${asked.reason}`, 503);
           continue;
