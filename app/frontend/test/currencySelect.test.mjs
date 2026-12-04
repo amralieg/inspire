@@ -15,6 +15,7 @@ await build({
     contents: [
       "export { MONEY_CURRENCY_CHOICES } from './src/lib/moneyDefaults.js';",
       "export { searchCurrencies, labelOf } from './src/components/CurrencySelect.jsx';",
+      "export { runCurrencyOf, rememberRunCurrency } from './src/lib/runCurrency.js';",
       "export { CURRENCY_CODES } from '../agent/agent/app_shell/web/src/moneyRule.js';",
     ].join('\n'),
     resolveDir: root, loader: 'jsx', sourcefile: 'entry.jsx',
@@ -51,4 +52,31 @@ test('C3: search by code, name or symbol, case-insensitive; EUR first for eur, e
   assert.equal(first('yen')[0], 'JPY');
   assert.equal(first('').length, lib.MONEY_CURRENCY_CHOICES.length);
   assert.deepEqual(first('zzzzqq'), []);
+});
+
+// c36 (REQ-792): the top-50 list holds the currencies the brief names, every code has a label, and the searches people type find them.
+test('C36-3: at least 50 distinct codes with the named majors, a label for each, and the searches dirham, riyal, yen, euro sign and aed', () => {
+  const c = lib.MONEY_CURRENCY_CHOICES;
+  assert.ok(new Set(c).size >= 50);
+  for (const code of 'USD EUR GBP JPY CNY INR AED SAR QAR KWD BHD OMR EGP CHF CAD AUD NZD SGD HKD KRW BRL MXN ZAR TRY SEK NOK DKK PLN'.split(' ')) assert.ok(c.includes(code), code);
+  for (const code of c) assert.ok(lib.labelOf(code).startsWith(code), code);
+  assert.equal(first('dirham')[0], 'AED');
+  assert.ok(first('riyal').includes('SAR') && first('riyal').includes('QAR'));
+  assert.equal(first('yen')[0], 'JPY');
+  assert.equal(first('\u20ac')[0], 'EUR');
+  assert.equal(first('aed')[0], 'AED');
+});
+
+// REQ-UPG-01: the run currency is the one the run was started with; an old run falls back to the currency its value was saved in, then USD.
+test('C36-6: runCurrencyOf prefers the run currency, then the saved value currency, then USD, and never throws without storage', () => {
+  assert.equal(lib.runCurrencyOf('1', null), 'USD');
+  assert.equal(lib.runCurrencyOf(undefined, { currency: 'EUR' }), 'EUR');
+  const mem = new Map();
+  globalThis.window = { localStorage: { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) } };
+  try {
+    lib.rememberRunCurrency('7', 'AED');
+    assert.equal(lib.runCurrencyOf('7', { currency: 'EUR' }), 'AED');
+    assert.equal(lib.runCurrencyOf('8', { currency: 'EUR' }), 'EUR');
+    assert.equal(lib.runCurrencyOf('8', {}), 'USD');
+  } finally { delete globalThis.window; }
 });
