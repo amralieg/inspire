@@ -256,3 +256,17 @@ test('REQ-783: on the Data step searching "yen" and picking JPY with the keyboar
     assert.equal(plans[0].currency, 'JPY');
   } finally { await ui.close(); }
 });
+
+test('REQ-782: the formula bar names the stepper position for a step not reached yet, not the count of its own pages', async () => {
+  const { ui, card, page } = await openCard(mountWizard());
+  try {
+    const dialog = await openWizard(page, card);
+    await goTo(dialog, 'driver:risk_avoided');
+    const bar = dialog.locator('[data-formula-box="adjustments"]');
+    await bar.waitFor({ timeout: 15000 });
+    const caption = await text(bar);
+    const stepper = await dialog.locator('ol[aria-label="Steps"] li', { hasText: 'Your adjustments' }).innerText();
+    const at = Number(stepper.match(/\d+/)[0]);
+    assert.match(caption, new RegExp(`step ${at}$`), `caption "${caption}" vs stepper position ${at}`);
+  } finally { await ui.close(); }
+});
