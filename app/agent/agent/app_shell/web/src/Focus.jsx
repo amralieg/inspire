@@ -18,7 +18,7 @@ import Strip from './viz/Strip.jsx';
 import TrendBand from './viz/TrendBand.jsx';
 import './styles/focus.css';
 
-const LOAD = 200;
+const LOAD = 100; // the server list_rows cap (shell_sql.py), RC7W-W9-01
 const COMPARE_NAMES = { history: 'History', cohort: 'Cohort', picked: 'Picked', population: 'Population' };
 const THIS = 'This record';
 const keyOf = (row) => String(recordKeyOf(row) ?? '');

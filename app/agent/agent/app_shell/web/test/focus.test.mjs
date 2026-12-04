@@ -61,3 +61,18 @@ test('modeOf follows the saved choice, and auto means one by one up to 20 items'
   assert.equal(modeOf({ workMode: 'one' }, 500), 'one');
   assert.equal(modeOf({ workMode: 'all' }, 3), 'all');
 });
+
+// RC7W-W9-01: One by One asked for 200 records and the server allows 100 a page, so the wizard showed
+// "limit must be a whole number from 1 to 100". Every records list the shell asks for stays inside the server cap.
+test('every getRecords limit the web shell asks for is within the server list_rows cap', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const here = new URL('../src/', import.meta.url);
+  const cap = Number(/"list_rows": (\d+)/.exec(readFileSync(new URL('../../server/shell_sql.py', here), 'utf8'))[1]);
+  for (const name of readdirSync(here).filter((f) => /\.jsx?$/.test(f))) {
+    const text = readFileSync(new URL(name, here), 'utf8');
+    for (const [, ref] of text.matchAll(/getRecords\(\{[^}]*\blimit: ([A-Z_]+|\d+)/g)) {
+      const value = /^\d+$/.test(ref) ? Number(ref) : Number(new RegExp(`const ${ref} = (\\d+)`).exec(text)?.[1]);
+      assert.ok(value >= 1 && value <= cap, `${name}: getRecords limit ${ref} = ${value} is outside 1..${cap}`);
+    }
+  }
+});
