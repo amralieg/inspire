@@ -71428,8 +71428,9 @@ class JobLauncher:
         live_scopes = self._implement_build_scopes(context)
         publish_pairs = scope_publish_pairs(live_scopes, self._implement_view_suffix(context, "app"))
         files = implement_app_default_ranges(files, IMPLEMENT_APP_PAGES_DIR, getattr(self, "_implement_app_ranges", None))
-        files = scope_publish_rename(implement_app_mark_protected(files, context.get("protected") or {}, context.get("blocked")), publish_pairs)
-        files = implement_app_mark_sources(files, read_tables, [context["result_table"], context.get("summary_table"), context.get("run_log")])
+        files = implement_app_mark_sources(implement_app_mark_protected(files, context.get("protected") or {}, context.get("blocked")), read_tables,
+                                           [context["result_table"], context.get("summary_table"), context.get("run_log")])
+        files = scope_publish_rename(files, publish_pairs)  # after the sources are marked, so they name the live views the pages read
         outputs = context["spec"]["outputs"] or {}
         feedback = inspire_app_feedback_table(getattr(self, "inspire_database", "") or "", outputs.get("app_name") or "", context["uc_id"]) if getattr(self, "inspire_database", "") and not context["result_table"] else ""
         feedback_ok = True

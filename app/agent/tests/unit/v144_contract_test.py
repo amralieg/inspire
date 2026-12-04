@@ -560,6 +560,27 @@ def test_a_new_app_is_created_with_a_resource_to_run_this_use_case_s_job(agent_n
     assert not any(c[0] == "PATCH" for c in calls), "the created App already holds the job resource"
 
 
+def test_C36_W6_01_the_app_sources_name_the_live_views_its_pages_read(agent_ns, sdk_stub):
+    from rc2_fix_candidate_views_test import CANDIDATE, VIEW, _scopes
+    scopes = _scopes(agent_ns)
+    quoted = agent_ns["scope_candidate"](next(iter(scopes.values())))["view_ref"]
+    page = json.dumps({"id": "n01_u01", "result_table": "main.inspire.churn_out", "records": {"key": "entity_id"},
+                       "datasets": [{"name": "d", "sql": f"SELECT * FROM {quoted}"}]})
+    files = dict(SHELL_FILES, **{"pages/n01_u01.json": page})
+    inst, context, _calls = _deploy(agent_ns, [RuntimeError("RESOURCE_DOES_NOT_EXIST: app churn-desk"),
+                                               {"compute_status": {"state": "ACTIVE"}, "service_principal_client_id": "sp-1",
+                                                "resources": [WAREHOUSE, OWN_JOB]}] + DEPLOYED)
+    inst._implement_build_scopes = lambda context: scopes
+    inst._implement_publish_views = lambda context, scopes, name="": []
+    inst._implement_deploy_app(context, "churn-desk", files, [CANDIDATE], poll_s=0)
+    written = {path: text for path, (text, _o) in inst.uploads.items()}
+    settings = json.loads(next(t for p, t in written.items() if p.endswith("inspire_app.json")))
+    assert "__candidate" not in json.dumps(settings["sources"]) and not any("__candidate" in t for t in written.values())
+    assert VIEW in settings["sources"]
+    pages = " ".join(t for p, t in written.items() if "/pages/" in p).replace("`", "")
+    assert all(s in pages for s in settings["sources"] if s != "main.s.orders" and "__implement_scope" in s)
+
+
 def test_an_existing_app_gets_this_job_s_resource_and_keeps_every_other_one(agent_ns, sdk_stub):
     other = {"name": "serving", "serving_endpoint": {"name": "ep", "permission": "CAN_QUERY"}}
     app = {"description": OURS_APP, "compute_status": {"state": "ACTIVE"}, "service_principal_client_id": "sp-2",
