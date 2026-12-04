@@ -195,8 +195,10 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
         setDraft(saved.spec);
         setIndex(Math.max(0, stepsOf(saved.spec.path).findIndex((s) => s.id === resumeStep(saved.step))));
         setDraftBack(true);
+        return;
       }
-    } else if (draft.path || draft.businessName) writeWizardDraft(draftKey, { stamp: WIZ_STAMP, spec: pickDraft(draft), step: step.id }, wizStore());
+    }
+    if (draft.path || draft.businessName) writeWizardDraft(draftKey, { stamp: WIZ_STAMP, spec: pickDraft(draft), step: step.id }, wizStore());
   }, [draftKey, draft, step.id, setDraft]);
   // RC7W-W1b-07: Escape asks before closing a wizard with changes; the draft stays kept either way.
   const askLeave = () => { if ((draft.path || draft.businessName) && !window.confirm('Close the wizard? Your answers are kept, so you can pick up where you left off.')) return; onClose(); };

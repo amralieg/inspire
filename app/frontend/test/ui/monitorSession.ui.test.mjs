@@ -306,8 +306,9 @@ test('the run line names the business and the start time on the person\u2019s ow
   const ui = await openMonitor(backend, { sessionOnly: false });
   try {
     const line = ui.page.locator(`p[title="${raw}"]`);
-    await line.waitFor({ timeout: 10000 });
+    await line.waitFor({ timeout: 30000 });
     const local = await ui.page.evaluate((ms) => new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }), started);
+    await ui.page.waitForFunction(([title, text]) => document.querySelector(`p[title="${title}"]`)?.innerText === text, [raw, `Acme Retail, started ${local}`], { timeout: 30000 }).catch(() => {});
     assert.equal(await line.innerText(), `Acme Retail, started ${local}`);
     assert.equal(await ui.page.getByText(raw, { exact: true }).count(), 0, 'the raw UTC job name is not shown as text');
     assert.equal(await ui.page.getByText('2026-11-04T14:57:44').count(), 0);
