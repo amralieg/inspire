@@ -3228,7 +3228,7 @@ function registerImplementRoutes(app, deps) {
       const answers = storyStamped(req, answersOf(req));
       // REQ-771: a number a person typed (who, why) is saved as it is, as the value of this version; nothing is estimated.
       const mn = answers.manual;
-      if (mn && !(Number.isFinite(Number(mn.amount)) && Number(mn.amount) >= 0 && String(mn.by || '').trim() && String(mn.reason || '').trim())) throw Object.assign(new Error('A manual value needs a number, who set it and why.'), { errorMap: { manual: 'needed' } });
+      if (mn && !(Number.isFinite(Number(mn.amount)) && Number(mn.amount) >= 0 && String(mn.by || '').trim() && String(mn.reason || '').trim())) throw Object.assign(I.badRequest('A manual value needs a number, who set it and why.'), { errorMap: { manual: 'needed' } });
       const yearly = mn ? manualYearly(mn, savedBy(req))
         : answers.shape === 2 ? shape2Yearly(answers.plan, answers)
         : await estimateYearly(req, warehouseId, asked, answers).catch((err) => { throw estimateFailure(err, asked); });
