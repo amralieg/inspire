@@ -91,3 +91,44 @@ test('REQ-788: step 1 shows the Business name above the profile choice and focus
     await ui.page.locator('[data-wiz-path="discover"]').waitFor();
   } finally { await ui.close(); }
 });
+
+// c36 (REQ-785, REQ-793): the first answer of a whole UC is partial with catalogs whose read was late (pending, no children).
+const cat = (i, sorted) => ({ level: 'catalog', name: `c${i}`, fqn: `c${i}`, env: 'prod', kind: 'business', in: true, tables: 30, ...(sorted ? { reason: 'Production business catalog', children: [] } : { reason: 'Sorting…', pending: true, children: [] }) });
+// each follow-up sorts `step` of the catalogs it is asked about (0: no progress at all)
+const lateCats = (n, step, delay, seen) => (app) => app.post('/api/inspire/scope/classify', async (req, res) => {
+  seen.push(req.body);
+  const picks = req.body.picks;
+  if (picks) await sleep(delay);
+  const ids = picks ? picks.map((f) => Number(f.slice(1))) : Array.from({ length: n }, (_, i) => i);
+  res.json({ partial: true, partial_note: `0 schemas and 0 tables are still being sorted. ${ids.length} catalog reads are still to do.`, catalogs: ids.map((i, k) => cat(i, Boolean(picks) && k < step)) });
+});
+const openLate = async (n, step, delay, seen) => {
+  const ui = await openUi('wizStep', {}, '&step=tree', { mount: lateCats(n, step, delay, seen) });
+  return { ui, step: ui.page.locator('[data-wiz-step="tree"]') };
+};
+
+test('REQ-785 REQ-793: late catalog reads show "Sorting N items left" and Stop from the first render; Stop leaves the pending catalogs "not sorted, left out"', async () => {
+  const seen = [];
+  const { ui, step } = await openLate(8, 1, 400, seen);
+  try {
+    const status = step.locator('[data-tree-resting]');
+    await status.waitFor({ timeout: 15000 });
+    assert.match(await status.innerText(), /Sorting 8 items left/);
+    assert.equal(await step.locator('[data-tree-partial]').count(), 0, 'no stale "still to do" note beside it');
+    await step.getByRole('button', { name: 'Stop and let me choose' }).click();
+    assert.equal(await ready(ui.page), 'yes');
+    assert.ok(JSON.stringify((await draftOf(ui.page)).treeResult).includes('not sorted, left out'));
+    assert.ok(!JSON.stringify((await draftOf(ui.page)).treeResult).includes('"pending":true'));
+  } finally { await ui.close(); }
+});
+
+test('REQ-793: a follow-up that sorts nothing never leaves a partial answer with no Stop and no way on: the rest is settled, no stale note', async () => {
+  const seen = [];
+  const { ui, step } = await openLate(8, 0, 100, seen);
+  try {
+    await until(async () => (await ready(ui.page)) === 'yes', 'sorting ends', 15000);
+    assert.equal(await step.locator('[data-tree-partial]').count(), 0, 'no static "still to do" note');
+    assert.equal(await step.locator('[data-tree-resting]').count(), 0);
+    assert.ok(!JSON.stringify((await draftOf(ui.page)).treeResult).includes('"pending":true'));
+  } finally { await ui.close(); }
+});
