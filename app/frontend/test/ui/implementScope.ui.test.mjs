@@ -167,6 +167,31 @@ test('the First run saved is exactly the one the person picked: a group picked l
   }
 });
 
+test('a First run of about 1,000 records shown as whole groups sends exactly those groups, so the notebook never picks other ones (RC7W-W6b-07)', async () => {
+  const ui = await openUi('wizard', { me: ME, useCase: { ...HARNESS_USE_CASE, genie_instruction: INSTRUCTION } }, '', { init: profileAt([], PROFILE) });
+  const { page, made } = ui;
+  try {
+    await toStep(page, 'First run');
+    const firstRun = page.getByRole('region', { name: FIRST_RUN_TITLE, exact: true });
+    assert.deepEqual(await checkedChoice(page, 'data-first-run-choice'), ['records']);
+    const recordsRow = firstRun.locator('[data-first-run-choice="records"]');
+    await recordsRow.locator('[data-first-run-details="records"] summary').click();
+    const shown = (await recordsRow.locator('[data-first-run-group]').allInnerTexts()).map((t) => t.match(/^(\w+) = (.+) · /).slice(1));
+    assert.ok(shown.length >= 1, JSON.stringify(shown));
+    await toStep(page, 'Review & build');
+    await page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'All Good, Build it Now' && !b.disabled), null, { timeout: 30000 });
+    await page.getByRole('button', { name: 'All Good, Build it Now', exact: true }).click();
+    await until(() => made.jobs.length === 1, 'the build', 30000);
+    const [sent] = insertsOf(made);
+    const { run_scope: runScope, scope_groups: groups = '[]', scope_records: records } = sent.config.widgets;
+    assert.deepEqual([runScope, JSON.parse(groups).sort((a, b) => (a[0].value < b[0].value ? -1 : 1)), records],
+      ['groups', shown.map(([column, value]) => [{ column, value }]), undefined], 'the shown whole groups are the groups sent, never a records goal the notebook re-picks');
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});
+
 test('while the groups of a new Data groups pick are read, One group and Several groups stay in place but cannot be picked, so no row moves under the pointer', async () => {
   const REGION = { ...PROFILE, groups_for: 'region', group_column: 'region', suggested_groups: [{ value: 'AMER', records: 30110, kind: 'biggest' }],
     group_list: PROFILE.column_groups.region.map((g) => ({ ...g, parts: [{ column: 'region', value: g.value }] })) };

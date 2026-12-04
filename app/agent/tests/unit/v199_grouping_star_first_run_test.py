@@ -263,6 +263,33 @@ def test_a_first_run_on_records_of_a_grouping_technique_takes_whole_groups_and_n
     assert fresh_ns["inspire_scope_record"](resolved)["whole_groups"] is True
 
 
+def test_the_whole_groups_the_wizard_showed_run_as_sent_and_are_never_picked_again_from_other_sizes(fresh_ns):
+    # RC7W-W6b-07: the wizard sends the whole groups it showed as groups; sizes read at run time would pick other groups
+    sent = json.dumps([[{"column": "region", "value": v}] for v in ("APAC", "LATAM", "MEA")])
+    chosen = fresh_ns["inspire_scope_choice"](scope=_scope(run_scope="groups", scope_groups=sent))
+    sizes = [{"g": "EMEA", "n": 600}, {"g": "APAC", "n": 500}, {"g": "LATAM", "n": 300}]
+    spark = FakeSpark(responder=lambda s: sizes if s.startswith("SELECT CAST(`region`") else [])
+    resolved = fresh_ns["inspire_scope_resolve"](spark, chosen)
+    assert spark.statements == [], "no group is re-derived at run time"
+    assert [[p["value"] for p in g] for g in resolved["groups"]] == [["APAC"], ["LATAM"], ["MEA"]]
+    fresh_ns["INSPIRE_SCOPE"], fresh_ns["INSPIRE_RUN_LOG"] = resolved, {}
+    frame = fresh_ns["inspire_read_source"]("main.sales.orders", spark=Session(["order_id", "region"]))
+    assert frame.steps == [("where", "((CAST(`region` AS STRING) = 'APAC') OR (CAST(`region` AS STRING) = 'LATAM') OR (CAST(`region` AS STRING) = 'MEA'))")]
+
+
+@pytest.mark.parametrize("chosen", [
+    {"scope": "groups", "table": "main.sales.orders", "column": "", "groups": [[{"column": "region", "value": "EMEA"}]]},
+    {"scope": "records", "table": "main.sales.orders", "column": "region", "whole_groups": True, "values": ["EMEA"]},
+    {"scope": "groups", "table": "main.sales.orders", "column": "region", "values": ["EMEA"]},
+    {"scope": "recent", "table": "main.sales.orders", "column": "region", "since": "2026-01-01"},
+])
+def test_a_first_run_whose_column_the_table_lacks_stops_and_never_reads_every_record(fresh_ns, chosen):
+    with pytest.raises(ValueError, match="First run filters on region, which main.sales.orders does not have"):
+        fresh_ns["inspire_scope_where"](chosen, ["order_id", "channel"])
+    assert fresh_ns["inspire_scope_where"]({"scope": "records", "table": "main.sales.orders", "records": 1000}, ["order_id"]) == "", \
+        "a records goal with no group column still reads the first records (must-keep)"
+
+
 def test_when_every_group_holds_more_than_1000_records_the_smallest_whole_group_runs_and_its_real_count_is_named(fresh_ns):
     chosen = fresh_ns["inspire_scope_choice"](scope=_scope(run_scope="records", scope_records="1000"))
     sizes = [{"g": "EMEA", "n": 480000}, {"g": "APAC", "n": 470000}]
