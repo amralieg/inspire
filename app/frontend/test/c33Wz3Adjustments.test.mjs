@@ -52,7 +52,7 @@ test('WZ3-E old answers stay as they were (captured before the edit)', () => {
 });
 
 test('WZ3-F adjustmentsFor defaults and limits', () => {
-  assert.equal(adjustmentsFor(PLAN, [{ id: 'a', to: 'gone_driver' }])[0].to, 'total');
+  assert.equal(adjustmentsFor(PLAN, [{ id: 'a', to: 'gone_driver' }])[0].to, 'gone_driver'); // kept as saved: the server names it
   assert.deepEqual(adjustmentsFor(PLAN, [{ name: 'x' }]), [{ id: 'adj_1', name: 'x', how: 'pct', dir: 'up', value: 0, to: 'total', why: '' }]);
   assert.deepEqual(adjustmentsFor(PLAN, 'junk'), []);
   assert.deepEqual(adjustmentsFor(PLAN, [null, 3]), []);
@@ -70,7 +70,7 @@ test('WZ3-G re-plan keeps rows', () => {
   const prev = initialAnswers(PLAN, { ...SAVED, adjustments: [ROW] });
   const c = carryAnswers(PLAN2, prev);
   assert.equal(c.adjustments.length, 1);
-  assert.equal(c.adjustments[0].to, 'total');
+  assert.equal(c.adjustments[0].to, 'cost_cut'); // not in PLAN2, kept as saved
   assert.equal(c.adjustments[0].name, 'Lost contract');
   assert.equal('adjustments' in carryAnswers(PLAN2, initialAnswers(PLAN, SAVED)), false);
 });

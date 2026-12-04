@@ -38,7 +38,7 @@ export default function StepAdjustments({ plan, answers, yearly, onAdjustments, 
                   <input {...field(r, 'value', { className: `${cell} w-24` })} type="number" min="0" {...(r.how === 'pct' && r.dir === 'down' ? { max: '100' } : {})} value={r.value} onChange={(e) => edit(r.id, { value: Number(e.target.value) })} />
                   <span>{r.how === 'pct' ? ' %' : ' / yr'}</span>
                 </td>
-                <td><select {...field(r, 'to')} value={r.to} onChange={(e) => edit(r.id, { to: e.target.value })}><option value="total">The whole value</option>{kinds.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}</select></td>
+                <td><select {...field(r, 'to')} value={r.to} onChange={(e) => edit(r.id, { to: e.target.value })}><option value="total">The whole value</option>{r.to !== 'total' && !kinds.some((d) => d.id === r.to) && <option value={r.to}>{r.to} (not in this plan)</option>}{kinds.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}</select></td>
                 <td><input dir="auto" {...field(r, 'why')} value={r.why} placeholder="optional" onChange={(e) => edit(r.id, { why: e.target.value })} /></td>
                 <td>
                   <span data-adj-amount={r.id} className="me-2 tabular-nums">{stale ? '' : hit ? `${hit.amount >= 0 ? '+' : ''}${moneyText(currency, hit.amount)}` : 'not counted yet'}</span>

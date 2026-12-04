@@ -83,14 +83,13 @@ export const SHARE_DEFAULT = 60;
 // REQ-782: saved "Your adjustments" rows, defaulted field by field so an old or hand-edited row never blocks the preview.
 export function adjustmentsFor(plan, rows) {
   if (!Array.isArray(rows)) return [];
-  const kinds = new Set((plan.drivers || []).map((d) => d.id));
   return rows.filter((r) => r && typeof r === 'object').slice(0, 20).map((r, i) => ({
     id: typeof r.id === 'string' && r.id ? r.id : `adj_${i + 1}`,
     name: String(r.name ?? '').slice(0, 80),
     how: r.how === 'amt' ? 'amt' : 'pct',
     dir: r.dir === 'down' ? 'down' : 'up',
     value: Number.isFinite(r.value) && r.value >= 0 ? r.value : 0,
-    to: r.to !== 'total' && kinds.has(r.to) ? r.to : 'total',
+    to: typeof r.to === 'string' && r.to ? r.to : 'total', // kept as saved: the server's errors.adjustments names a row whose `to` left the plan
     why: String(r.why ?? '').slice(0, 200),
   }));
 }

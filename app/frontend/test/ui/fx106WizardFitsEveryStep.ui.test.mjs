@@ -63,7 +63,7 @@ for (const [width, height] of [[1440, 900], [1280, 800]]) {
       await saveFrom(dialog); // T-VAL-04: the dialog closes on save, so the saved page is not a step
       for (const s of seen) console.log(`step ${s.pg} ${width}x${height}: scrollHeight ${s.scroll} clientHeight ${s.client}${s.pg === 'terms' ? ` tick ${s.tick} approve ${s.approve}` : ''}`);
       const pages = seen.map((s) => s.pg);
-      assert.deepEqual(pages.filter((p) => !p.startsWith('driver:')), ['data', 'kinds', 'story:draft', 'terms'], `every step reached: ${pages}`);
+      assert.deepEqual(pages.filter((p) => !p.startsWith('driver:')), ['data', 'kinds', 'factors', 'adjustments', 'economics:ramp', 'story:draft', 'terms'], `every step reached: ${pages}`);
       assert.equal(pages.filter((p) => p.startsWith('driver:')).length, 5, `5 driver pages: ${pages}`);
       assert.equal(pages[pages.length - 1], 'terms');
       const bad = seen.filter((s) => s.scroll > s.client + 1).map((s) => `${s.pg}: ${s.scroll} > ${s.client}`);
