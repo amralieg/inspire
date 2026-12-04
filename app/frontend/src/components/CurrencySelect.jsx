@@ -53,14 +53,14 @@ export default function CurrencySelect({ id, value, onChange, disabled = false, 
   };
   return (
     <span className="relative inline-block">
-      <input id={id} type="text" role="combobox" aria-expanded={open} aria-controls={listId} aria-autocomplete="list" aria-activedescendant={open && found[active] ? `${listId}-${found[active].code}` : undefined}
+      <input id={id} dir="auto" type="text" role="combobox" aria-expanded={open} aria-controls={listId} aria-autocomplete="list" aria-activedescendant={open && found[active] ? `${listId}-${found[active].code}` : undefined}
         autoComplete="off" spellCheck={false} disabled={disabled} className={className}
         value={open ? query : labelOf(value)}
         onFocus={(e) => { setOpen(true); setQuery(''); setActive(Math.max(0, options().findIndex((o) => o.code === value))); e.target.select?.(); }}
         onChange={(e) => { setOpen(true); setQuery(e.target.value); setActive(0); }}
         onKeyDown={onKeyDown} onBlur={close} />
       {open && (
-        <ul id={listId} ref={list} role="listbox" className="absolute left-0 z-overlay mt-1 max-h-60 min-w-full w-max overflow-auto rounded-md border border-border bg-surface py-1 text-sm font-normal text-text-primary shadow-lg">
+        <ul id={listId} ref={list} role="listbox" className="absolute start-0 z-overlay mt-1 max-h-60 min-w-full w-max overflow-auto rounded-md border border-border bg-surface py-1 text-sm font-normal text-text-primary shadow-lg">
           {found.length === 0 && <li className="px-2 py-1 text-text-tertiary">No currency matches</li>}
           {found.map((o, i) => (
             <li key={o.code} id={`${listId}-${o.code}`} role="option" aria-selected={o.code === value} data-active={i === active || undefined}

@@ -25,7 +25,7 @@ export default function ValueEditPanel({ yearly, text, onKeep, onRecalculate, on
   };
   const field = (key, label, props = {}) => (
     <label className="block text-caption font-semibold text-text-secondary">{label}
-      <input {...props} value={f[key]} onChange={(e) => setF({ ...f, [key]: e.target.value })} className={`${FIELD} mt-0.5 font-normal`} />
+      <input dir="auto" {...props} value={f[key]} onChange={(e) => setF({ ...f, [key]: e.target.value })} className={`${FIELD} mt-0.5 font-normal`} />
     </label>
   );
   return (
