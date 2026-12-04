@@ -141,6 +141,23 @@ test('c36: each listed row has its own Try again, which re-checks just that obje
   assert.deepEqual(bodies[0], { objects: [{ type: 'TABLE', full_name: 'main.s.orders' }] }, 'only that object is asked');
 });
 
+// c36 (C36-W11-03): the check answer lists no link (the catalog is one the person cannot list), the send is refused with the links, and the
+// footer Try again still asks about the dialog's own catalog: never an empty objects list (the backend answers 400 to that).
+test('c36: footer Try again posts the asked catalog even when the check answer had no links, and says it can be read now', async () => {
+  const catalog = { ...PERMISSION, statements: [`GRANT USE CATALOG ON CATALOG \`main\` TO \`${PERSON}\``, `GRANT SELECT ON CATALOG \`main\` TO \`${PERSON}\``] };
+  const { page, dialog } = await openDialog({ checkPermissions: [catalog],
+    accessCheck: { offered: true, destinations: ['owner@example.com'], reason: '', links: [], results: [{ type: 'CATALOG', full_name: 'main', readable: true }] },
+    accessSend: { sent: false, destinations: [], reason: 'PERMISSION_DENIED', links: [{ type: 'CATALOG', full_name: 'main', url: 'https://workspace.example.com/explore/data/main' }] } });
+  await dialog.getByRole('button', { name: 'Request access' }).click();
+  await dialog.getByRole('button', { name: 'Open the Permissions page' }).waitFor({ timeout: 15000 });
+  const bodies = [];
+  page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/api/access-request/check')) bodies.push(r.postDataJSON()); });
+  await dialog.getByRole('button', { name: 'Try again' }).last().click();
+  await until(async () => bodies.length === 1, 'the footer re-checks');
+  assert.deepEqual(bodies[0], { objects: [{ type: 'CATALOG', full_name: 'main' }] }, 'the asked catalog, never an empty list');
+  await dialog.getByText('You can read main now.').waitFor({ timeout: 15000 });
+});
+
 // c36 (review of 11efd99c6): Try again (footer and row) only re-checks whether the person can read now: one check call, no send call.
 // A granted object says "You can read <name> now".
 test('c36: Try again in the dialog sends no request; it re-checks once and a granted row says it can be read now', async () => {
