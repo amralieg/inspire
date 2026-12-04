@@ -47,3 +47,10 @@ test('L5: a blocked host shows the server message as is; a normal series shows n
   assert.equal(MD.blockedLine({ blocked: true, host: 'api.worldbank.org', message: msg }), msg);
   assert.equal(MD.blockedLine(SERIES), '');
 });
+
+test('WZ4-H seriesQuery keeps the Marketplace read keys and drops a URL; sourceStatus tells loaded from available', () => {
+  assert.deepEqual(MD.seriesQuery({ source: 'marketplace', table: 'a.b.c', period_column: 'year', value_column: 'v', url: 'http://x' }),
+    { source: 'marketplace', table: 'a.b.c', period_column: 'year', value_column: 'v' });
+  assert.equal(MD.sourceStatus({ id: 'worldbank' }, [{ source: 'worldbank' }]), 'loaded');
+  assert.equal(MD.sourceStatus({ id: 'oecd' }, []), 'available');
+});

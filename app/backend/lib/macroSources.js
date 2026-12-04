@@ -5,9 +5,10 @@ const FETCH_TIMEOUT_MS = 15000;
 const CACHE_DAYS = 7;
 const INDICATOR_RE = /^[A-Za-z0-9._@-]{1,40}$/;
 const COUNTRY_RE = /^[A-Z]{2,3}$/;
+const IDENT_RE = /^[A-Za-z_][A-Za-z0-9_]{0,127}$/;
 
 const SOURCES = [
-  { id: 'marketplace', name: 'Databricks Marketplace', host: null, licence: 'Per share terms', terms: 'Read from a Marketplace share an admin names.', needs_key: false, configured: false },
+  { id: 'marketplace', name: 'Databricks Marketplace', host: null, licence: 'Per share terms', terms: 'Read in place from a Marketplace share your workspace installed.', needs_key: false, configured: true },
   { id: 'worldbank', name: 'World Bank', host: 'api.worldbank.org', licence: 'CC BY 4.0', terms: 'World Bank Open Data, CC BY 4.0.', needs_key: false, configured: true },
   { id: 'imf', name: 'IMF', host: 'www.imf.org', licence: 'IMF terms', terms: 'IMF data is never used to train a model; cite the IMF DataMapper.', needs_key: false, configured: true },
   { id: 'oecd', name: 'OECD', host: 'sdmx.oecd.org', licence: 'OECD terms', terms: 'OECD Data Explorer terms of use.', needs_key: false, configured: true },
@@ -163,4 +164,45 @@ function cacheInsertSql(table, series) {
   return { sql: `INSERT INTO ${table} (${COLUMNS.join(', ')}) VALUES ${rows.join(', ')}`, parameters };
 }
 
-module.exports = { SOURCES, ALLOWED_HOSTS, CACHE_DAYS, INDICATOR_RE, COUNTRY_RE, seriesUrl, fetchSeries, cacheCreateSql, cacheReadSql, cacheInsertSql };
+// Marketplace: a share the workspace installed is read in place (a SELECT with the user's token). Names are checked, then backtick-quoted;
+// the country is a named parameter. Nothing is fetched and nothing is copied into the cache.
+function marketplaceAsk(q) {
+  const a = q || {};
+  const parts = typeof a.table === 'string' ? a.table.split('.') : [];
+  if (parts.length !== 3 || !parts.every((p) => IDENT_RE.test(p))) throw refusal('The table must be named as catalog.schema.table, using letters, digits and underscores.');
+  const ask = { table: parts };
+  for (const k of ['period_column', 'value_column']) {
+    if (typeof a[k] !== 'string' || !IDENT_RE.test(a[k])) throw refusal(`The ${k.replace('_', ' ')} name is not valid. Use letters, digits and underscores.`);
+    ask[k] = a[k];
+  }
+  if (a.country_column) {
+    if (typeof a.country_column !== 'string' || !IDENT_RE.test(a.country_column)) throw refusal('The country column name is not valid. Use letters, digits and underscores.');
+    if (typeof a.country !== 'string' || !COUNTRY_RE.test(a.country)) throw refusal('That country is not valid. Use its 2 or 3 letter code, such as DE or USA.');
+    ask.country_column = a.country_column;
+    ask.country = a.country;
+  }
+  return ask;
+}
+
+function marketplaceReadSql(ask) {
+  const q = (n) => `\`${n}\``;
+  return {
+    sql: `SELECT CAST(${q(ask.period_column)} AS STRING) AS period, CAST(${q(ask.value_column)} AS DOUBLE) AS value FROM ${ask.table.map(q).join('.')}`
+      + `${ask.country_column ? ` WHERE ${q(ask.country_column)} = :country` : ''} ORDER BY period LIMIT 500`,
+    parameters: ask.country_column ? [{ name: 'country', value: ask.country, type: 'STRING' }] : null,
+  };
+}
+
+function marketplaceSeries(rows, ask, now = new Date()) {
+  const year = now.getUTCFullYear();
+  const fetched_at = now.toISOString();
+  const points = rows.map((r) => ({ period: String(r.period), value: num(r.value) })).filter((p) => p.period && Number.isFinite(p.value)).sort(byPeriod)
+    .map((p) => ({ ...p, forecast: Number(p.period) >= year }));
+  const country = ask.country || '';
+  return { source: 'marketplace', indicator: ask.value_column, country, unit: '', fetched_at, points,
+    citation: { name: 'Databricks Marketplace', indicator: ask.value_column, country, url: '', licence: 'Per share terms', fetched_at, table: ask.table.join('.') } };
+}
+
+const loadedSql = (table) => ({ sql: `SELECT source, indicator, country, MAX(fetched_at) AS fetched_at FROM ${table} GROUP BY source, indicator, country`, parameters: null });
+
+module.exports = { IDENT_RE, marketplaceAsk, marketplaceReadSql, marketplaceSeries, loadedSql, SOURCES, ALLOWED_HOSTS, CACHE_DAYS, INDICATOR_RE, COUNTRY_RE, seriesUrl, fetchSeries, cacheCreateSql, cacheReadSql, cacheInsertSql };
