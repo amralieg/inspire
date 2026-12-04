@@ -2229,7 +2229,7 @@ export default function ResultsPage({
                             onChange={(e) => setBulkPicked(e.target.checked ? new Set(filteredUseCases.map((uc) => trackingIdOf(uc)).filter(Boolean)) : new Set())} />
                         )}
                       </div>
-                      {[['no', '#', ''], ['', '', ''], ['name', 'Use case', ''], ['mvp-docs', 'MVP / Docs', 'col-span-2 text-center'], ['score', 'Score', 'text-center'], ['value', 'Value a year', 'text-center'], ['', '', '']].map(([key, label, cls], i) => (
+                      {[['no', '#', ''], ['', '', ''], ['name', 'Use case', ''], ['mvp-docs', 'MVP / Docs', 'col-span-2 text-center'], ['score', 'Score', 'text-center'], ['value', 'Value a year', 'text-center']].map(([key, label, cls], i) => (
                         key === 'mvp-docs' ? (
                           <div key={key} className={`${cls} flex items-center justify-center gap-1.5`}>
                             {[['mvp', 'MVP'], ['docs', 'Docs']].map(([k, l], n) => (

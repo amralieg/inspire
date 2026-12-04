@@ -3,7 +3,6 @@ import { Archive, ArchiveRestore, FileText, Heart, Sparkles, Star, ArrowRight, L
 import MoreMenu from '../ui/MoreMenu';
 import InspireScoreBadge from '../InspireScoreBadge';
 import ValueBox from '../ValueBox';
-import RoiBox, { roiOf } from '../value/RoiBox';
 import QualityBarChip, { QualityBarReason } from '../QualityBarChip';
 import { UseCaseNameTitle, UseCaseRenameButton } from '../UseCaseNameEditor';
 import { useUseCaseRename, NAME_TEXT_CLASS } from '../../lib/useCaseRename';
@@ -16,9 +15,9 @@ import { shownYearly } from '../../lib/valueWizard';
 import { cardTitlesOfUseCase, fieldOf, inspireScoreFromUc, trackingIdOf } from '../../lib/useCaseFields';
 
 // REQ-511 / REQ-512 / REQ-516 (wireframe A7): the Review list row, a compact old card. One grid shared with the header in ResultsPage (ROW_GRID), so the columns line up:
-// tick | # | favourite | card (name, badges, statement, chips, domain) | Build MVP over Generate docs (two header columns) | score box | value box | ROI box (empty without a projection) | archive.
+// tick | # | favourite | card (name, badges, statement, chips, domain) | Build MVP over Generate docs (two header columns) | score box | value box | archive.
 // Clicking the row (outside its buttons) opens the reader.
-export const ROW_GRID = 'grid grid-cols-[22px_30px_22px_minmax(0,1fr)_66px_66px_120px_120px_120px_28px] items-center gap-3 max-md:grid-cols-[repeat(12,minmax(0,1fr))] max-md:gap-x-2 max-md:gap-y-2';
+export const ROW_GRID = 'grid grid-cols-[22px_30px_22px_minmax(0,1fr)_66px_66px_120px_120px_28px] items-center gap-3 max-md:grid-cols-[repeat(12,minmax(0,1fr))] max-md:gap-x-2 max-md:gap-y-2';
 // Below 768px the row stacks: tick, favourite, # and archive on top, then the whole card, Build MVP beside Generate docs, and the score beside the value box.
 
 const BTN = 'inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-md border px-2 text-xs font-semibold whitespace-nowrap transition-smooth disabled:opacity-60';
@@ -143,7 +142,6 @@ function UseCaseRow({
       </div>
       <div className="flex self-start justify-center max-md:col-span-6 max-md:justify-start max-md:pb-3"><InspireScoreBadge row score={inspireScoreFromUc(uc)} /></div>
       <div className="flex self-start justify-center max-md:col-span-6 max-md:justify-end max-md:pb-3"><ValueBox inset yearly={shownYearly(yearly, valueReview)} summary={valueSummary} canCalculate={canCalculate} calculating={calculating} onCalculate={calculate} onEdit={onEdit} onManual={onManual} reason={(() => { const est = valueEstimateOf(uc); return est && !est.measured ? est.text : valueWhy; })()} /></div>
-      <div className="flex justify-center max-md:col-span-6 max-md:justify-end empty:max-md:hidden">{roiOf(yearly) === null ? <span data-roi-empty="" aria-label="No ROI yet" className="text-caption text-text-tertiary max-md:hidden">No ROI yet</span> : <RoiBox inset yearly={yearly} />}</div>
       <div className="flex justify-end max-md:col-start-12 max-md:row-start-1">
         {typeof onToggleArchive === 'function' && (
           <button type="button" data-row-archive={isArchived ? 'archived' : 'active'} onClick={(e) => { e.stopPropagation(); onToggleArchive(); }}
