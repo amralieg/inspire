@@ -3872,7 +3872,6 @@ async function wizReadRun(req, runId) {
 const wizDeps = { requireToken, labelProgress, executeSql, ensureTableColumns, sqlResultToObjects, chatModel: wizChatModel, launchRun: wizLaunchRun, readRun: wizReadRun, now: () => new Date() };
 registerWizPlanRoutes(app, wizDeps);
 registerScopeCountsRoutes(app, wizDeps);
-registerMatchRoutes(app, wizDeps);
 registerScopeDomainsRoute(app, wizDeps);
 registerScopeAssignRoute(app, wizDeps);
 registerScopeClassifyRoute(app, wizDeps);
@@ -3892,6 +3891,7 @@ const runPlanApi = registerRunPlanRoutes(app, { ...wizDeps, cancelRun: wizCancel
   person: (req) => RP.forwardedPerson((req && req.headers) || {}),
   defaults: () => ({ inspireDatabase: DEFAULT_INSPIRE_DB, warehouseId: DEFAULT_WAREHOUSE_ID }),
 });
+registerMatchRoutes(app, { ...wizDeps, launchPlan: async (req, extra) => runPlanApi.plans.launch(await runPlanApi.ctxOf(req, extra)) });
 registerLabelProgressRoute(app, { requireToken, progress: labelProgress });
 
 /**

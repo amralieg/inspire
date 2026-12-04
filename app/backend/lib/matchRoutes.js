@@ -48,7 +48,7 @@ function latestBy(rows, keyOf) {
 }
 
 function registerMatchRoutes(app, deps) {
-  const { requireToken, executeSql, sqlResultToObjects, launchRun, readRun } = deps;
+  const { requireToken, executeSql, sqlResultToObjects, launchRun, launchPlan, readRun } = deps;
 
   const run = (req, warehouse, sql, parameters = null) => executeSql(req.dbHost, req.dbToken, warehouse, sql, parameters);
   const where = (src) => {
@@ -96,8 +96,11 @@ function registerMatchRoutes(app, deps) {
       });
       await run(req, at.warehouse, `INSERT INTO ${table} (session_id, input_no, name, description, event_at) VALUES ${values.join(', ')}`, parameters);
       const params = launchParams(body.params, at.db, sessionId, 'match', business);
-      const out = await launchRun(req, { params, notebook_path: body.notebook_path, cluster_id: body.cluster_id });
-      return launched(res, out, sessionId);
+      const plan = { plan_version: 1, plan_id: `match-${sessionId}`, session_id: sessionId, run_type: 'Match', domain: business, core_tables: [], planned_at: new Date().toISOString() };
+      const out = await launchPlan(req, { runs: [{ selected: true, plan }], params, notebookPath: str(body.notebook_path), clusterId: str(body.cluster_id) });
+      const first = out.runs[0];
+      if (first.status === 'failed') return fail(res, 502, first.reason || 'Inspire could not start the match run.');
+      return res.json({ session_id: sessionId, run_id: first.job_run_id });
     } catch (err) {
       return fail(res, err.statusCode && Number.isFinite(err.statusCode) ? err.statusCode : 500, str(err.message) || 'Inspire could not start the match run.');
     }

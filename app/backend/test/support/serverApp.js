@@ -40,7 +40,7 @@ function reset(overrides = {}) {
   Object.assign(state, {
     managers: [], managerGroups: [], personGroups: [], aclStatus: 200, personAppsScope: true, launchers: {}, sessionLaunchers: {}, history: [], calls: [],
     launches: [], profiles: [], profileLinks: [], knownSessions: [], ledgerSessions: [], nextRunId: 501, holdFetch: null, createFailure: '', sessionRows: {}, groupParents: {}, indirectGroups: [], conflictOn: null, ucSchemas: null, ucTables: null, gatewayModelIds: null, gatewayChat: null,
-    createdJob: null, respond: null, sqlHook: null, modelReply: null, modelRateLimited: false, profileTablesMissing: false, presentPaths: [], notebookObjects: [], statusErrors: {}, catalogPaths: {}, catalogReasons: {}, catalogColumnMissing: false, catalogQueryError: '', runJobs: {}, jobsById: {}, runStates: null, runViewDenied: null, exportDenied: false, runOutputs: null, sessionList: [], usecases: [], usecaseColumns: null, tableColumns: {}, files: {}, sessionBusiness: {},
+    createdJob: null, runPlanRows: [], respond: null, sqlHook: null, modelReply: null, modelRateLimited: false, profileTablesMissing: false, presentPaths: [], notebookObjects: [], statusErrors: {}, catalogPaths: {}, catalogReasons: {}, catalogColumnMissing: false, catalogQueryError: '', runJobs: {}, jobsById: {}, runStates: null, runViewDenied: null, exportDenied: false, runOutputs: null, sessionList: [], usecases: [], usecaseColumns: null, tableColumns: {}, files: {}, sessionBusiness: {},
     ...folderModel({ folders: { '/Shared/demos': { id: 7, writers: '*' } } }),
   }, overrides);
 }
@@ -62,6 +62,14 @@ function answerSql(body) {
   // c33: sqlHook(sql, body) answers a statement a test owns (return a sqlResult(...) or a FAILED body); null falls through to the rules below.
   const hooked = state.sqlHook ? state.sqlHook(sql, body) : null;
   if (hooked) return hooked;
+  // c37b: a minimal __inspire_run_plans store (insert, status update, select) so a launch through the run plans reads back what it wrote.
+  if (/__inspire_run_plans/.test(sql) && /^\s*(INSERT|UPDATE|SELECT|WITH)\b/i.test(sql)) {
+    const cols = ['plan_id', 'session_id', 'plan_json', 'status', 'job_run_id', 'updated_at', 'owner', 'launch_json'];
+    const val = (n) => ((body.parameters || []).find((p) => p.name === n) || {}).value;
+    if (/^\s*INSERT/i.test(sql)) { for (let i = 0; val(`plan_id${i}`) !== undefined; i += 1) state.runPlanRows.push(Object.fromEntries(cols.map((c) => [c, c === 'job_run_id' ? null : c === 'updated_at' ? new Date().toISOString() : val(`${c}${i}`) ?? null]))); return sqlResult(['num_affected_rows'], [['1']]); }
+    if (/^\s*UPDATE/i.test(sql)) { const row = state.runPlanRows.find((r) => r.plan_id === val('plan_id')); if (row) for (const k of ['status', 'job_run_id', 'launch_json']) if (val(k) !== undefined) row[k] = val(k); return sqlResult(['num_affected_rows'], [[row ? '1' : '0']]); }
+    return sqlResult(cols, state.runPlanRows.map((r) => cols.map((c) => r[c])));
+  }
   const conflict = state.conflictOn ? state.conflictOn(sql) : '';
   if (conflict) return { statement_id: 's1', status: { state: 'FAILED', error: { message: conflict } } };
   // SEC-02: a session whose scope this test did not seed reads as one table the person can read, so the session check lets them in.

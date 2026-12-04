@@ -60,7 +60,7 @@ function check(node, value, at, problems) {
   }
   return problems;
 }
-const validatePlan = (plan) => { const problems = []; check(schema, plan, 'plan', problems); return problems; }; // check() may return push()'s count, so read the list
+const validatePlan = (plan) => { const problems = []; check(schema, plan, 'plan', problems); return plan && plan.run_type === 'Match' ? problems.filter((p) => !/^plan\.(domain has the wrong shape|core_tables needs at least)/.test(p)) : problems; }; // a Match run has no tables and a typed business name // check() may return push()'s count, so read the list
 
 // ---- the store ----------------------------------------------------------------------------------------------------------------------
 
@@ -407,7 +407,7 @@ function registerRunPlanRoutes(app, deps, { requireToken, appReqFor, person, def
     if (timer.unref) timer.unref();
     return timer;
   };
-  return { plans, startTimer };
+  return { plans, startTimer, ctxOf };
 }
 
 module.exports = { createRunPlans, registerRunPlanRoutes, validatePlan, MAX_RUNNING };
