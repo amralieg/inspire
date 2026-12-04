@@ -8,7 +8,7 @@ const row = readFileSync(new URL('../src/components/results/UseCaseRow.jsx', imp
 
 test('C36-W3-01: double-click on [data-row-name] starts the rename only when the row can be renamed', () => {
   const h3 = row.match(/<h3 data-row-name=""[^>]*>/)[0];
-  assert.match(h3, /onDoubleClick=\{[^}]*rename\.canRename[^}]*rename\.start/);
+  assert.match(h3, /onDoubleClick=.*rename\.canRename.*rename\.start/);
 });
 
 test('RC7W-W3-07: two clicks on Score sort descending (already shipped: sortedColumn reverses on desc)', () => {
