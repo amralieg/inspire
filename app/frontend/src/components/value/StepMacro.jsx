@@ -45,6 +45,44 @@ function MarketplaceListings({ listings, onRead, waiting, setWaiting }) {
   );
 }
 
+// The Marketplace source: pick an installed share, then one of its tables, then the period and value columns; the server checks the names.
+function Sel({ label, value, set, options, ...attr }) {
+  return (
+    <label className="text-sm text-text-secondary">{label} <select {...attr} value={value} onChange={(e) => set(e.target.value)} className={input}>
+      <option value="">pick one</option>{options.map((o) => <option key={o} value={o}>{o}</option>)}</select></label>
+  );
+}
+
+function MarketplacePick({ listings, get, warehouseId, onPick }) {
+  const [catalog, setCatalog] = useState('');
+  const [tables, setTables] = useState([]);
+  const [table, setTable] = useState('');
+  const [columns, setColumns] = useState([]);
+  const [cols, setCols] = useState({ period_column: '', value_column: '' });
+  const installed = listings.filter((l) => l.state === 'installed');
+  const names = (r, k) => (r?.[k] || []).map((x) => x.name);
+  useEffect(() => {
+    setTables([]); setTable(''); if (!catalog) return;
+    Promise.resolve(get(`/api/catalogs/${encodeURIComponent(catalog)}/schemas`, { warehouse_id: warehouseId }))
+      .then((r) => Promise.all(names(r, 'schemas').map((sc) => get(`/api/tables/${encodeURIComponent(catalog)}/${encodeURIComponent(sc)}`, { warehouse_id: warehouseId }).then((t) => names(t, 'tables').map((n) => `${catalog}.${sc}.${n}`)))))
+      .then((all) => setTables(all.flat())).catch(() => setTables([]));
+  }, [catalog]);
+  useEffect(() => {
+    setColumns([]); setCols({ period_column: '', value_column: '' }); if (!table) return;
+    Promise.resolve(get('/api/inspire/implement/columns', { warehouse_id: warehouseId, table }))
+      .then((r) => setColumns((r?.columns || []).map((c) => c.column_name))).catch(() => setColumns([]));
+  }, [table]);
+  useEffect(() => { onPick(table && cols.period_column && cols.value_column ? { source: 'marketplace', table, ...cols } : null); }, [table, cols]);
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Sel data-marketplace-share="" label="Share" value={catalog} set={setCatalog} options={installed.map((l) => l.catalog)} />
+      <Sel data-marketplace-table="" label="Table" value={table} set={setTable} options={tables} />
+      <Sel data-marketplace-column="period_column" label="Period column" value={cols.period_column} set={(v) => setCols({ ...cols, period_column: v })} options={columns} />
+      <Sel data-marketplace-column="value_column" label="Value column" value={cols.value_column} set={(v) => setCols({ ...cols, value_column: v })} options={columns} />
+    </div>
+  );
+}
+
 // What Inspire loaded: each source with its licence, the series already stored in the Delta table, and the Marketplace listings.
 export function PublicDataSources({ sources = [], loaded = [], table, listings = [], onRead }) {
   const [waiting, setWaiting] = useState('');
@@ -100,6 +138,7 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
   const [share, setShare] = useState(null);
   const [loaded, setLoaded] = useState([]);
   const [table, setTable] = useState('');
+  const [picked, setPick] = useState(null);
 
   useEffect(() => {
     if ((page !== 'macro:series' && page !== 'macro:sources') || sources.length) return undefined;
@@ -131,6 +170,7 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
     } catch (err) { setError(err?.message || 'The series could not be fetched.'); } finally { setBusy(false); }
   };
 
+  const pick = source === 'marketplace' ? picked : { source, indicator, country };
   const keep = <button type="button" className={btn} onClick={() => onPage(NEXT_AFTER)}>Keep my own estimates</button>;
 
   const readShare = (fields) => { setShare(fields); setElasticity(1); ask(1, fields); };
@@ -173,6 +213,7 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
           ))}
         </div>
         {listings.length > 0 && <MarketplaceListings listings={listings} onRead={readShare} waiting={waiting} setWaiting={setWaiting} />}
+        {source === 'marketplace' && <MarketplacePick listings={listings} get={get} warehouseId={warehouseId} onPick={setPick} />}
         <div className="flex gap-2">
           <label className="text-sm text-text-secondary">Country <input dir="auto" type="text" value={country} onChange={(e) => setCountry(e.target.value)} className="rounded border border-border px-2 py-1 text-sm" /></label>
           <label className="text-sm text-text-secondary">Indicator <input dir="auto" type="text" value={indicator} onChange={(e) => setIndicator(e.target.value)} className="rounded border border-border px-2 py-1 text-sm" /></label>
@@ -180,7 +221,7 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
         {blocked && <PlainMessage text={blocked} role="alert" data-macro-blocked="" className="rounded-md border border-error/30 bg-error-bg px-3 py-1.5 text-sm text-error-fg" />}
         {error && <PlainMessage text={error} role="alert" className="rounded-md border border-error/30 bg-error-bg px-3 py-1.5 text-sm text-error-fg" />}
         <div className="flex gap-2">
-          <button type="button" className={btn} disabled={busy || !source || !country || !indicator} onClick={() => { setShare(null); setElasticity(1); ask(1, { source, indicator, country }); }}>Get series</button>
+          <button type="button" className={btn} disabled={busy || !source || (source === 'marketplace' ? !picked : !country || !indicator)} onClick={() => { setShare(null); setElasticity(1); ask(1, pick); }}>Get series</button>
           {keep}
         </div>
       </div>
