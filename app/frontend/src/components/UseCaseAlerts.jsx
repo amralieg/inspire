@@ -274,7 +274,7 @@ export default function UseCaseAlerts({ apiFetch, apiPostJson, qBase, useCaseId,
   return (
     <section role="region" aria-label="Alerts of this use case" className={PANEL_CLASS}>
       <SectionTitle icon={BellRing} title="Alerts" hint={ALERTS_HINT} right={addButton} />
-      {readOnly && <DemoNote className="m-4" />}
+      {readOnly && <DemoNote />}
       {!listing && !loadError && <BusyNote className="px-4 py-3 text-[12px] text-text-secondary" text="Reading the alerts of this use case" />}
       {loadError && <PlainMessage text={`The alerts could not load: ${loadError}`} role="alert" className={`m-4 ${ERROR}`} />}
       {listing && !listing.can_add && listing.why && <PlainMessage as="p" text={listing.why} className={`m-4 ${NOTE}`} />}

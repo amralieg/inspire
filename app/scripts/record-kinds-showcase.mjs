@@ -17,6 +17,7 @@ import { closeBrowser, openUi } from '../frontend/test/ui/uiSupport.mjs';
 import { STUDIO_STATE, built } from '../frontend/test/ui/implementFixtures.js';
 import { defaultSpecFromUseCase } from '../frontend/src/lib/implementWizard.js';
 import { computeHighPriorityCount, qualityBarCountsOf } from '../frontend/src/lib/useCaseFields.js';
+import { docxBytes, pptxBytes, xlsxBytes } from './showcaseDocs.mjs';
 import redact from '../backend/lib/redact.js';
 
 redact.redactOutput();
@@ -29,7 +30,6 @@ const { chromium } = require(path.join(root, 'frontend/node_modules/playwright')
 const { makeRecorder, showcaseFile, showcaseLeaks, showcaseSizeProblem, showcaseSizes } = require('../backend/lib/showcaseRecord.js');
 const { appShellFiles, appShellPayload, bundledAppShellText } = require('../backend/lib/appShell.js');
 const { assetType } = require('../backend/lib/assetTypes.js');
-const JSZip = require(path.join(root, 'frontend/node_modules/jszip'));
 
 const out = path.resolve(process.env.OUT || path.join(root, 'backend/showcase', `${KINDS_DEMO.id}.json.br`));
 const log = (line) => console.log(`[kinds demo] ${line}`);
@@ -228,17 +228,11 @@ const yearlyOf = (amount) => ({ verb: 'INCREASE REVENUE', period: 'Per Year', es
 const counterOf = (u) => ({ shown: true, case_noun: 'case', per_case: VALUES[u.no] / 1000, amount: VALUES[u.no], cases_per_year: 1000, currency: 'USD', status: 'estimated', cases_from: 'your data', saved_at: '2026-11-02 06:00:00',
   mine: { cases: 0, value: 0 }, team: { cases: 0, value: 0 }, streak_weeks: 0, badges: [], next_badge: { key: 'first', label: 'First case', remaining: 1, unit: 'case' },
   disclaimer: { short: 'Estimated, not promised. Validate with your business value team.', full: 'Estimated or calculated value, not a promised value. Databricks does not promise or guarantee this number. Specialist business value teams in your organization must validate every number before it is shared or used in a decision.' } });
-const zipBytes = async (files) => {
-  const zip = new JSZip();
-  for (const [name, text] of Object.entries(files)) zip.file(name, text);
-  return Buffer.from(await zip.generateAsync({ type: 'uint8array' }));
-};
-const slideXml = (title) => `<p:sld><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>${title}</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>`;
 const DOCS = {
   'retail_use_case_report.pdf': ['application/pdf', Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF')],
-  'retail_strategy.pptx': ['application/octet-stream', await zipBytes({ '[Content_Types].xml': '<Types/>', 'ppt/slides/slide1.xml': slideXml('Retail and supply chain: where to act first'), 'ppt/slides/slide2.xml': slideXml('Seventeen use cases, each with an App') })],
-  'retail_business_case.docx': ['application/octet-stream', await zipBytes({ '[Content_Types].xml': '<Types/>', 'word/document.xml': '<w:document><w:body><w:p><w:r><w:t>Retail and supply chain business case</w:t></w:r></w:p></w:body></w:document>' })],
-  'retail_use_cases.xlsx': ['application/octet-stream', await zipBytes({ '[Content_Types].xml': '<Types/>', 'xl/workbook.xml': '<workbook><sheets><sheet name="Use cases" sheetId="1"/></sheets></workbook>' })],
+  'retail_strategy.pptx': ['application/octet-stream', await pptxBytes(['Retail and supply chain: where to act first', 'Seventeen use cases, each with an App'])],
+  'retail_business_case.docx': ['application/octet-stream', await docxBytes(['Retail and supply chain business case'])],
+  'retail_use_cases.xlsx': ['application/octet-stream', await xlsxBytes('Use cases', [['Use case', 'Yearly value'], ...USE_CASES.map((u) => [u.name || u.no, VALUES[u.no] || 0])])],
 };
 
 const walkStarted = new Date().toISOString();
@@ -256,7 +250,7 @@ const ui = await openUi('app', inspireState(useCases), '', {
       : { runs: [{ session_id: sid, run_value: RUN_VALUE }], all: RUN_VALUE, truncated: false, cap: 20 }));
     app.get('/api/inspire/value/yearly', (_req, res) => res.json({ use_cases: Object.fromEntries(Object.entries(VALUES).map(([no, amount]) => [no, yearlyOf(amount)])) }));
     app.get('/api/inspire/value/estimates', (_req, res) => res.json({ use_cases: Object.fromEntries(Object.keys(VALUES).map((no) => [no, { status: 'set_rule' }])), totals: null }));
-    app.get('/api/workspace/list', (req, res) => res.json({ files: Object.keys(DOCS).map((name) => ({ name, path: `${String(req.query.path || '').replace(/\/$/, '')}/${name}`, is_directory: false, file_size: 90000 })) }));
+    app.get('/api/workspace/list', (req, res) => res.json({ files: Object.keys(DOCS).map((name) => ({ name, path: `${String(req.query.path || '').replace(/\/$/, '')}/${name}`, is_directory: false, file_size: DOCS[name][1].length })) }));
     app.get('/api/workspace/export', (req, res) => {
       const [type, bytes] = DOCS[String(req.query.path || '').split('/').pop()] || [];
       return bytes ? res.type(type).send(bytes) : res.status(404).json({ error: 'not found' });
