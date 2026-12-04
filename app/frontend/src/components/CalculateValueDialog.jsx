@@ -176,10 +176,12 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   const save = async (final, accepted = true) => {
     setBusy(true); setError('');
     try {
-      const confirmed = accepted && plan.review?.approved !== false;
+      // RC7W-W4-20: a review that failed (no model) says nothing of a value saved calculated: it keeps its own review (an older save has none).
+      const review = !plan.review?.model && saved?.calculated ? saved.plan?.review : plan.review;
+      const confirmed = accepted && review?.approved !== false;
       const sent = bodyOf(plan, final, confirmed).answers;
       // REQ-457: the measure settings ride along: the wizard's live ones, else the saved ones (initialAnswers drops unknown fields).
-      await values.run(useCaseId, table, { ...sent, ...(measure ? measure.values : measureOfSaved(saved)), plan: { ...bodyOf(plan, final).plan, ...(plan.review && yearly?.total ? { review: { ...plan.review, accepted_amount: yearly.total.amount } } : {}) } });
+      await values.run(useCaseId, table, { ...sent, ...(measure ? measure.values : measureOfSaved(saved)), plan: { ...bodyOf(plan, final).plan, ...(review && yearly?.total ? { review: { ...review, accepted_amount: yearly.total.amount } } : {}) } });
       setSavedKey(confirmed ? JSON.stringify([final.scope, final.drivers, final.economics, final.attribution_pct]) : '');
       if (pageRef.current !== 'terms') go('terms');
       setDone(true);

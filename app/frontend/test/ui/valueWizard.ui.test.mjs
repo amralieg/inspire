@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser } from './uiSupport.mjs';
-import { dragTo, FALLBACK_PLAN, goTo, mountWizard, next, openCard, openWizard, saveFrom, sleep, watchPreviewStates } from './valueWizardSupport.mjs';
+import { dragTo, FALLBACK_PLAN, goTo, mountWizard, next, openCard, openWizard, PLAN, saveFrom, sleep, watchPreviewStates } from './valueWizardSupport.mjs';
 
 test.after(closeBrowser);
 
@@ -122,6 +122,24 @@ test('W3: unticking a kind on the Kinds page previews without it, and the Terms 
     assert.equal(await dialog.locator('[data-value-accept]').count(), 1);
     assert.equal(await dialog.locator('[data-tile]').count(), 0, 'no tiles on the terms page');
     assert.equal(await dialog.locator('[data-editor]').count(), 0, 'no editor on the terms page');
+  } finally { await ui.close(); }
+});
+
+test('RC7W-W4-20 (T-VAL-05): saving an already reviewed value keeps it reviewed when the fresh plan review failed', async () => {
+  const puts = [];
+  const review = { approved: true, model: 'chat-endpoint', reason: 'fits', amount: 360000, accepted_amount: 360000 };
+  const saved = { version: 1, saved_at: '2026-11-20T10:00:00Z', saved_by: 'a@example.com', yearly: { verb: 'GROW REVENUE', period: 'Per Year', estimated: false, calculated: true, currency: 'USD', total: { unit: 'USD', amount: 360000 }, entries: [{ kind: 'money', unit: 'USD', amount: 360000 }] },
+    answers: { shape: 2, calculated: true, currency: 'USD', attribution_pct: 60, plan: { ...PLAN, review } } };
+  const failed = { approved: false, model: null, reason: 'The AI reviewer gave no usable review.', amount: null };
+  const { ui, card, page } = await openCard(mountWizard({ puts, saved, planReply: { plan: { ...PLAN, review: failed } } }));
+  try {
+    const dialog = await openWizard(page, card);
+    await goTo(dialog, 'terms');
+    await dialog.locator('[data-preview-state="ready"]').waitFor({ timeout: 15000 });
+    await saveFrom(dialog);
+    assert.equal(puts.length, 1);
+    assert.equal(puts[0].answers.calculated, true, 'a reviewer outage is no disapproval: the reviewed value stays calculated');
+    assert.equal(puts[0].answers.plan.review.approved, true, 'the saved review is kept, not the failed one');
   } finally { await ui.close(); }
 });
 
