@@ -76,7 +76,7 @@ def test_one_view_drives_the_markdown_entry(docs):
                      "Best-of-Best Score", "Priority", "Value", "Feasibility"):
         assert business in view_labels(views[0]), business
     assert set(views[0]) == {"uc", "id", "rank", "title", "subtitle", "domain", "subdomain", "kind", "quality", "metrics", "narrative",
-                             "facts", "value_facts", "coverage", "notice", "untranslated", "star", "meets_bar"}
+                             "facts", "value_facts", "coverage", "notice", "untranslated", "star", "meets_bar", "journey"}
     assert all(view["star"] is None for view in views), "a use case without the Best of Best mark has no star"
     assert all(view["value_facts"] == [] for view in views), "a catalog without v1.3.0 fields has no value facts"
     assert views[0]["kind"] == "elite" and "Elite Score" in view_labels(views[0])
