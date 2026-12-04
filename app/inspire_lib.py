@@ -70730,7 +70730,8 @@ class JobLauncher:
             context.setdefault("candidate_artifacts", {})[name] = stored
             fields = deploy(work, page, lambda: self._implement_output_vibes_gate(context, name, page, not_done))
             context.setdefault("artifacts", {})[name] = stored
-            told = list(not_done) + asked + (context.get("check_notes") or {}).pop(label, [])
+            told, info = implement_genie_note_split(list(not_done) + asked + (context.get("check_notes") or {}).pop(label, []))
+            fields = dict(fields, _notes=list(fields.get("_notes") or []) + info) if info else fields
             return dict(fields, _warnings=list(fields.get("_warnings") or []) + told) if told else fields
 
         base = self._implement_as_is_base(context, name)
