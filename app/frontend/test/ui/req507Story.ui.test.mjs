@@ -33,7 +33,8 @@ test('R507-E1: the ramp defaults to 40/80/100; costs show net, payback and ROI f
     assert.deepEqual(sent.ramp_pct, [40, 80, 100]);
     await dialog.locator('[data-payback]').filter({ hasText: '6 months' }).waitFor({ timeout: 10000 });
     assert.match(await textOf(dialog.locator('[data-net-3y]')), /\$/);
-    assert.match(await textOf(dialog.locator('[data-roi]')), /\d/);
+    assert.equal(await dialog.locator('[data-roi]').count(), 0, 'REQ-780: no ROI row');
+    assert.doesNotMatch(await textOf(dialog.locator('[data-wizard-body]')), /\bROI\b/);
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
