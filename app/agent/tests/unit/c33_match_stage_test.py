@@ -65,3 +65,21 @@ def test_a_match_run_never_ends_with_the_discover_good_bar_wording(agent_ns):
     assert inst._quality_bar_warning() == ""
     inst.operation = "Discover Use Cases"
     assert "Good bar" in inst._quality_bar_warning()
+
+
+def test_a_planned_match_run_numbers_the_typed_cards_before_the_scorer_reads_them(agent_ns):
+    """RC7W-D2-01: the combined scorer keys its answers by "No"; an unnumbered card was never scored ("0/1 UC scored") and the Good
+    bar then had nothing to keep. Every typed card reaches the scorer with its own number, and an answer keyed by it is read."""
+    from a07_match_parity_test import Spy
+    inst = make_inst(agent_ns)
+    inst.run_plan = dict(plan_with({"ref": "1", "text": "Track order amount trends"}, {"ref": "2", "text": "Order amount by customer region"}), order=3)
+    spy = Spy(agent_ns, inst)
+    seen = []
+    inst._score_combined_value_and_quality = lambda use_cases, **kw: seen.extend(dict(uc) for uc in use_cases) or use_cases
+    inst._match_run_user_use_cases(inst.run_plan, COLUMNS, [], {})
+    assert spy.calls and [uc["Name"] for uc in seen] == ["Track order amount trends", "Order amount by customer region"]
+    numbers = [str(uc.get("No") or "") for uc in seen]
+    assert all(numbers) and len(set(numbers)) == 2, f"each typed card reaches the scorer with its own number: {numbers}"
+    answer = [{"use_case_id": n, "quality_label": "Medium", "quality_score": 3, "priority_score": 5} for n in numbers]
+    import json
+    assert sorted(inst._parse_combined_score_response(json.dumps(answer), seen)) == sorted(numbers)

@@ -155,6 +155,7 @@ export function footerText(state, runType) {
 // G2 plan objects (plan_version 1), one per run, in run order. The caller supplies the clock and the session.
 export function toPlanObjects(state, { sessionId, runType, plannedAt }) {
   const type = runType || state.runType || 'Discover';
+  const home = Math.max(0, state.runs.findIndex((r) => r.selected)); // RC7W-D2-02: an unplaced typed use case still goes to the agent, which says it has no supporting data
   return state.runs.map((r, i) => ({
     plan_version: 1,
     plan_id: `${sessionId}-${r.id}`,
@@ -165,7 +166,7 @@ export function toPlanObjects(state, { sessionId, runType, plannedAt }) {
     ...(r.subdomains.length ? { subdomains: r.subdomains } : {}),
     core_tables: r.coreTables,
     context_tables: r.contextTables,
-    ...(type === 'Match' ? { user_use_cases: r.useCases.map((u) => ({ ref: u.ref, text: u.text, ...(u.tables.length ? { tables: u.tables } : {}) })) } : {}),
+    ...(type === 'Match' ? { user_use_cases: [...r.useCases, ...(i === home ? state.unmapped || [] : [])].map((u) => ({ ref: u.ref, text: u.text, ...(u.tables.length ? { tables: u.tables } : {}) })) } : {}),
     planned_at: plannedAt,
   }));
 }
