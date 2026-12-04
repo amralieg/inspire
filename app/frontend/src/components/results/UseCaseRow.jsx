@@ -38,7 +38,7 @@ export function buildCell(status, { onImplement, onOpenMvp }) {
 
 function UseCaseRow({
   uc, index, selection = null, isFavorite = false, onToggleFavorite, onRename, onReadOnly, implementStatus = null, onImplement, onOpenMvp,
-  onGenerateDocs, docsMade = false, pendingKinds = [], assetLinks = [], yearly = null, valueReview = null, valueSummary = null, canCalculate = false, calculating = false, valueWhy = '', onCalculate, onEdit, onManual, onOpen, open = false, rowAttrs = {}, isArchived = false, onToggleArchive, sharedCards = [], sessionId = '', onOpenCard,
+  onGenerateDocs, docsMade = false, pendingKinds = [], assetLinks = [], yearly = null, valueReview = null, valueSummary = null, canCalculate = false, calculating = false, valueWhy = '', onCalculate, onEdit, onManual, onHistory, onOpen, open = false, rowAttrs = {}, isArchived = false, onToggleArchive, sharedCards = [], sessionId = '', onOpenCard,
 }) {
   const { title: titleProp, subtitle } = cardTitlesOfUseCase(uc, index);
   // The saved name shows at once; a refreshed use case takes over when its own name changes.
@@ -141,7 +141,7 @@ function UseCaseRow({
         </div>
       </div>
       <div className="flex self-start justify-center max-md:col-span-6 max-md:justify-start max-md:pb-3"><InspireScoreBadge row score={uc.inspire_match_score ?? inspireScoreFromUc(uc)} match={uc.inspire_match_score != null} /></div>
-      <div className="flex self-start justify-center max-md:col-span-6 max-md:justify-end max-md:pb-3"><ValueBox inset yearly={shownYearly(yearly, valueReview)} summary={valueSummary} canCalculate={canCalculate} calculating={calculating} onCalculate={calculate} onEdit={onEdit} onManual={onManual} reason={(() => { const est = valueEstimateOf(uc); return est && !est.measured ? est.text : valueWhy; })()} /></div>
+      <div className="flex self-start justify-center max-md:col-span-6 max-md:justify-end max-md:pb-3"><ValueBox inset yearly={shownYearly(yearly, valueReview)} summary={valueSummary} canCalculate={canCalculate} calculating={calculating} onCalculate={calculate} onEdit={onEdit} onManual={onManual} onHistory={onHistory} reason={(() => { const est = valueEstimateOf(uc); return est && !est.measured ? est.text : valueWhy; })()} /></div>
       <div className="flex justify-end max-md:col-start-12 max-md:row-start-1">
         {typeof onToggleArchive === 'function' && (
           <button type="button" data-row-archive={isArchived ? 'archived' : 'active'} onClick={(e) => { e.stopPropagation(); onToggleArchive(); }}
@@ -157,6 +157,6 @@ function UseCaseRow({
 
 // A row redraws only when a value it shows changes: plain objects and arrays compare one level deep, handlers by presence (the parent hands over ones that call the newest).
 const SHOWN = ['uc', 'index', 'selection', 'isFavorite', 'onToggleFavorite', 'onRename', 'onReadOnly', 'implementStatus', 'onImplement', 'onOpenMvp', 'onGenerateDocs', 'docsMade', 'pendingKinds', 'assetLinks', 'yearly', 'valueReview', 'valueSummary',
-  'canCalculate', 'calculating', 'valueWhy', 'onCalculate', 'onEdit', 'onManual', 'onOpen', 'open', 'rowAttrs', 'isArchived', 'onToggleArchive', 'sharedCards', 'sessionId', 'onOpenCard'];
+  'canCalculate', 'calculating', 'valueWhy', 'onCalculate', 'onEdit', 'onManual', 'onHistory', 'onOpen', 'open', 'rowAttrs', 'isArchived', 'onToggleArchive', 'sharedCards', 'sessionId', 'onOpenCard'];
 const same = (a, b) => Object.is(a, b) || (a && b && typeof a === 'object' && typeof b === 'object' && a.constructor === b.constructor && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((k) => Object.is(a[k], b[k])));
 export default memo(UseCaseRow, (prev, next) => SHOWN.every((k) => (typeof prev[k] === 'function' || typeof next[k] === 'function' ? typeof prev[k] === typeof next[k] : k === 'uc' ? prev[k] === next[k] : same(prev[k], next[k]))));

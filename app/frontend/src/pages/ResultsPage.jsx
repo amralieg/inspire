@@ -1316,6 +1316,7 @@ export default function ResultsPage({
       onCalculate: () => openCalc(uc),
       onEdit: runValueUrl && tid && !showcase ? () => openCalc(uc) : undefined,
       onManual: runValueUrl && tid && !showcase ? (manual) => valuesForDialog.run(tid, tableOfUseCase(uc), { manual }) : undefined,
+      onHistory: runValueUrl && tid && !showcase ? () => valuesForDialog.history(tid) : undefined,
       onSetRule: canImplement ? () => startImplement(uc) : undefined,
       implementStatus: tid ? implementState(implementLatestById[tid] || null, notebookStatus(uc, implementView.notebook_run)) : null,
       onImplement: canImplement ? () => startImplement(uc) : undefined,

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import ValueHistory from './ValueHistory';
 import ModalDialog from './ModalDialog';
 import { labelOf as currencyLabel } from './CurrencySelect.jsx';
 import { DEFAULT_CURRENCY } from '../lib/moneyDefaults.js';
@@ -12,10 +13,11 @@ const stop = (e) => e.stopPropagation();
 const BTN = 'rounded-lg border border-border px-3 py-1.5 text-sm font-semibold text-text-primary hover:bg-bg-subtle';
 const FIELD = 'w-full rounded-md border border-border bg-surface px-2 py-1 text-sm';
 
-export default function ValueEditPanel({ yearly, text, onKeep, onRecalculate, onSave }) {
+export default function ValueEditPanel({ yearly, text, onKeep, onRecalculate, onSave, onHistory }) {
   const [manual, setManual] = useState(false);
   const [f, setF] = useState({ amount: '', by: '', reason: '' });
   const [error, setError] = useState('');
+  const [history, setHistory] = useState(null);
   const unit = yearly?.total?.unit || yearly?.currency;
   const cur = unit || DEFAULT_CURRENCY; // REQ-789: the run's currency, a label only
   const adj = !yearly?.manual && Array.isArray(yearly?.adjustments) ? yearly.adjustments : [];
@@ -50,6 +52,7 @@ export default function ValueEditPanel({ yearly, text, onKeep, onRecalculate, on
             {adj.length > 0 && typeof yearly.before_adjustments === 'number' && <p data-panel-before="">{`Before your adjustments ${moneyText(unit, yearly.before_adjustments)} → after ${text}`}</p>}
           </div>
         </div>
+        {history && <ValueHistory history={history} />}
         {manual && (
           <div className="space-y-2">
             {field('amount', 'Number', { type: 'number', min: 0 })}
@@ -64,6 +67,7 @@ export default function ValueEditPanel({ yearly, text, onKeep, onRecalculate, on
             <>
               <button type="button" onClick={onKeep} className={BTN}>Keep this number</button>
               {onSave && <button type="button" onClick={() => setManual(true)} className={BTN}>Let me add manually</button>}
+              {onHistory && <button type="button" onClick={() => onHistory().then(setHistory, () => setHistory([]))} className={BTN}>History</button>}
               <button type="button" onClick={onRecalculate} className={BTN}>Recalculate</button>
             </>
           )}
