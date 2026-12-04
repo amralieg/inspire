@@ -2,6 +2,7 @@
 // never changed; the user's choices are an overrides map { fqn: boolean } holding only the nodes whose state the user changed.
 // A node is in only when it and every parent above it is in. Totals count tables. The export is the G2 plan "exclusions" shape.
 
+const CANNOT_READ = 'You cannot read this catalog'; // the classifier's reason for a catalog the person cannot read (0 tables, nothing to switch in)
 const isOverride = (overrides, fqn) => Object.prototype.hasOwnProperty.call(overrides || {}, fqn);
 
 function pathTo(nodes, fqn, trail = []) {
@@ -23,7 +24,8 @@ function walk(nodes, overrides, parentIn, fn) {
     let reason = n.reason;
     if (overridden) reason = own ? 'Switched in by you' : 'Switched out by you';
     else if (own && !parentIn) reason = n.level === 'table' ? 'Schema left out' : 'Parent left out';
-    const out = { ...n, in: eff, reason, overridden, children: [] };
+    else if (eff && !n.in && n.inherited) reason = 'Switched in by you'; // its parent was switched in
+    const out = { ...n, in: eff, reason, overridden, children: [], unreadable: n.level === 'catalog' && n.reason === CANNOT_READ };
     out.children = walk(n.children, overrides, eff, fn);
     if (eff && out.children.length) { // partial: some of this node's tables are out
       const kept = (l) => l.reduce((sum, c) => sum + (c.children.length ? kept(c.children) : (c.in ? (c.level === 'table' ? 1 : Number(c.tables) || 0) : 0)), 0);
@@ -51,12 +53,15 @@ export function evaluateTree(result, overrides = {}) {
   totals.overrides = Object.keys(overrides || {}).filter((k) => known.has(k)).length;
   const kept = (list) => list.reduce((sum, n) => sum + (n.children.length ? kept(n.children) : (n.in ? (n.level === 'table' ? 1 : Number(n.tables) || 0) : 0)), 0);
   nodes.forEach((c) => {
-    if (c.kind === 'business' && c.env !== 'dev' && kept([c]) === 0) {
+    if (c.kind === 'business' && c.env !== 'dev' && !c.unreadable && kept([c]) === 0) {
       warnings.push({ fqn: c.fqn, text: `Catalog ${c.name} is a business catalog with 0 tables left in. Switch a table in, or leave the catalog out on purpose.` });
     }
   });
   return { nodes, totals, warnings };
 }
+
+// Next needs the same minimum as Links: two tables left in.
+export const classifyReady = (totals) => totals.in >= 2;
 
 export function totalsLine(totals) {
   return `${totals.in} in, ${totals.out} out, ${totals.overrides} changed by you`;

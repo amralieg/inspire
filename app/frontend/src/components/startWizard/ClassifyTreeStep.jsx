@@ -4,7 +4,7 @@
 // reads "N in, M out, K changed by you" and the exclusions go to draft.tree (G2 plan shape). Logic: lib/classifyTree.js.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DATA_CHOOSE } from '../../lib/startWizard';
-import { evaluateTree, exportExclusions, mergeRest, pendingTops, setNode, stopPending, totalsLine } from '../../lib/classifyTree';
+import { classifyReady, evaluateTree, exportExclusions, mergeRest, pendingTops, setNode, stopPending, totalsLine } from '../../lib/classifyTree';
 import { postOf } from '../../lib/matchClient';
 import BusyNote, { useServerCount } from '../BusyNote';
 import { newSessionId } from '../../lib/runState';
@@ -92,7 +92,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
     if (result && !fromDraft.current) setDraft({ tree: exportExclusions(result, {}), treeResult: result, treeOverrides: overrides, treeScope });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result]);
-  useEffect(() => { onReady?.(Boolean(result) && !resting); }, [onReady, result, resting]);
+  useEffect(() => { onReady?.(Boolean(result) && !resting && classifyReady(evaluated.totals)); }, [onReady, result, resting, evaluated]);
 
   const [sel, setSel] = useState({});
   const nodes = evaluated?.nodes || [];
@@ -127,7 +127,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
       <input type="checkbox" aria-label={`Select ${n.fqn}`} checked={Boolean(sel[n.fqn])} onChange={(e) => mark([n.fqn], e.target.checked)} />
       <UcIcon kind={n.level} className="text-db-red-fg" />
       <span className="min-w-0 max-w-full truncate font-medium text-text-primary" title={n.fqn}>{n.name}</span>
-      {side === 'in' && n.level !== 'table' && <span data-tree-state className="text-text-secondary">{n.partial || plural(n.tables)}</span>}
+      {(side === 'in' || n.unreadable) && n.level !== 'table' && <span data-tree-state className="text-text-secondary">{n.partial || plural(n.tables)}</span>}
       <span data-tree-reason className="text-text-secondary">{n.reason}</span>
     </li>
   );
@@ -176,6 +176,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
       {evaluated && (
         <>
           <p data-tree-totals aria-live="polite" className="text-sm font-medium text-text-primary">{totalsLine(evaluated.totals)}</p>
+          {!classifyReady(evaluated.totals) && <p data-tree-min role="status" className="text-sm text-warning-fg">Switch at least two tables in to go on.</p>}
           {evaluated.warnings.map((w) => <p key={w.fqn} data-tree-warning role="status" className="text-sm text-warning-fg">{w.text}</p>)}
           {nodes.length === 0 && <p className="text-sm text-text-secondary">No catalogs found. Check that the App can read your catalogs.</p>}
           <div data-tree-lists className="grid grid-cols-1 gap-4 lg:grid-cols-2">
