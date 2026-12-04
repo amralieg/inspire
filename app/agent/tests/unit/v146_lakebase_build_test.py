@@ -1302,3 +1302,15 @@ def test_a_long_or_odd_dataset_name_never_makes_a_view_name_past_the_catalog_lim
     assert max(len(c["view"].split(".")[-1]) for c in first) <= 80
     assert all(re.fullmatch(r"[A-Za-z0-9_]+", c["view"].split(".")[-1]) for c in first)
     assert first[-1]["view"] == "main.inspire.churn_out__lb_trend", "a short plain name stays readable"
+
+
+def test_a_table_scope_view_and_a_lakebase_copy_name_stay_within_the_255_character_table_name_limit(agent_ns):
+    long_table = "main.inspire." + "monitoring_coverage_rate_" * 9
+    scope = agent_ns["parse_table_scopes"](json.dumps({long_table: {"columns": ["a"]}}), "main.inspire", view_tag="AI01-UC06")[long_table]
+    assert len(scope["view"].split(".")[-1]) <= 255, "a long source table name made the Table Scope view name too long for CreateTable"
+    assert scope["view"] != agent_ns["parse_table_scopes"](json.dumps({long_table + "x": {"columns": ["a"]}}), "main.inspire",
+                                                           view_tag="AI01-UC06")[long_table + "x"]["view"], "a hash keeps two long names apart"
+    page = {"id": "n01_u01", "result_table": "main.inspire." + "r" * 200,
+            "datasets": [{"name": "d" * 40, "sql": "SELECT 1"}]}
+    copies = agent_ns["implement_lakebase_copies"]([page], "_inspire_row", shell_sql, {})
+    assert all(len(c["view"].split(".")[-1]) <= 255 for c in copies), "the copy name counts the result table name too"
