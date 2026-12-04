@@ -86,7 +86,7 @@ function UseCaseRow({
       <div className="min-w-0 max-md:col-span-12">
         {rename.editing ? <UseCaseNameTitle text={title} rename={rename} /> : (
           <div className="flex min-w-0 items-start gap-1">
-            <h3 data-row-name="" dir="auto" title={title} className={`${NAME_TEXT_CLASS} min-w-0 break-words max-md:flex-1`}>{title}</h3>
+            <h3 data-row-name="" dir="auto" title={title} onDoubleClick={(e) => { if (rename.canRename) { e.stopPropagation(); rename.start(e); } }} className={`${NAME_TEXT_CLASS} min-w-0 break-words max-md:flex-1`}>{title}</h3>
             <UseCaseRenameButton text={title} rename={rename} />
           </div>
         )}
