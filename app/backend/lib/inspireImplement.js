@@ -4515,5 +4515,6 @@ module.exports = {
   removedTableProblems,
   validateUseCaseId,
   quoteTable,
+  plainTable,
   quoteColumn,
 };

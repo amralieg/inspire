@@ -3339,9 +3339,10 @@ function registerImplementRoutes(app, deps) {
       const table = tables.get(id);
       if (!resultTable || I.resultTableNameError(resultTable) || !table) return null;
       const asked = `${resultTable}|${id}`;
-      if (!basisOf.has(asked)) basisOf.set(asked, readOrEmpty(`SELECT records, kpi_name, kpi_direction FROM ${I.quoteTable(`${resultTable}_summary`)} WHERE use_case_id = :uc `
+      const batched = read && read.baselines ? read.baselines.get(`${I.plainTable(resultTable)}|${id}`) || null : undefined;
+      if (batched === undefined && !basisOf.has(asked)) basisOf.set(asked, readOrEmpty(`SELECT records, kpi_name, kpi_direction FROM ${I.quoteTable(`${resultTable}_summary`)} WHERE use_case_id = :uc `
         + 'ORDER BY updated_at DESC NULLS LAST LIMIT 1', [{ name: 'uc', value: id, type: 'STRING' }]).catch(() => []));
-      const summary = (await basisOf.get(asked))[0];
+      const summary = batched === undefined ? (await basisOf.get(asked))[0] : batched;
       const eligible = summary ? await eligibleOf(table) : null;
       if (!summary || !eligible) return null;
       // c28_nodate (REQ-558): no date column, or a text date where no value parses, gives no days: one assumed year scales the value.

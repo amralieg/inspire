@@ -93,7 +93,7 @@ const { replyContent } = require('./lib/appFeedback');
 const PM_ERROR = require('./lib/permissionError');
 const { apiRefusalText, logApiBody } = require('./lib/apiRefusal');
 const { jobCreateWho, runProbe } = require('./lib/capabilityCheck');
-const { tableProbeStatement, tableAccessReason, isReadDenied, liveLogPath, implementTableName, parseImplementRow, builtTableScopeOf, builtFramingOf, builtTextOf, latestBuiltRowsSql, resultTableNameError, quoteTable } = require('./lib/inspireImplement');
+const { tableProbeStatement, tableAccessReason, isReadDenied, liveLogPath, implementTableName, parseImplementRow, builtTableScopeOf, builtFramingOf, builtTextOf, latestBuiltRowsSql, resultTableNameError, quoteTable, plainTable } = require('./lib/inspireImplement');
 const { keepLongInteger, parseExactJson } = require('./lib/exactJson');
 const { int64Id, isInt64Id, jsonWithInt64Ids } = require('./lib/int64Id');
 const { dataFiltersOf, scopesOfSessions } = require('./lib/dataFilters');
@@ -3304,6 +3304,29 @@ async function readValueRows(req, warehouse_id, sql, parameters) {
   }
 }
 
+// RC7W-W1a-06 (d00_4b): the KPI baseline of every use case in the given specs from one statement per catalog plus one for all result tables
+// (not one per use case). Only result tables that exist are read, so a use case that never measured keeps no baseline.
+async function baselinesOf(req, warehouse_id, specRows) {
+  const lit = (v) => `'${String(v).replace(/'/g, "''")}'`;
+  const ids = new Map();
+  for (const row of specRows) {
+    const table = VE.parseSpec(row.spec)?.config?.result_table;
+    if (table && !resultTableNameError(table)) ids.set(plainTable(table), [...(ids.get(plainTable(table)) || []), String(row.use_case_id)]);
+  }
+  const catalogs = new Map();
+  for (const table of ids.keys()) { const [c, s, t] = table.split('.'); catalogs.set(c, [...(catalogs.get(c) || []), [s, `${t}_summary`]]); }
+  const found = new Set();
+  for (const [c, list] of catalogs) {
+    const rows = await readValueRows(req, warehouse_id, `SELECT table_schema, table_name FROM \`${c}\`.information_schema.tables WHERE table_name IN (${[...new Set(list.map((x) => lit(x[1])))].join(', ')})`);
+    for (const r of rows) found.add(`${c}.${r.table_schema}.${r.table_name}`);
+  }
+  const parts = [...ids].filter(([table]) => found.has(`${table}_summary`)).map(([table, list]) => `(SELECT ${lit(table)} AS t, use_case_id, kpi_baseline, records, kpi_name, kpi_direction FROM ${quoteTable(`${table}_summary`)} `
+    + `WHERE use_case_id IN (${[...new Set(list)].map(lit).join(', ')}) QUALIFY ROW_NUMBER() OVER (PARTITION BY use_case_id ORDER BY updated_at DESC NULLS LAST) = 1)`);
+  const out = new Map();
+  if (parts.length) for (const r of await readValueRows(req, warehouse_id, parts.join(' UNION ALL '))) out.set(`${r.t}|${r.use_case_id}`, r);
+  return out;
+}
+
 // REQ-078: the estimate for each use case that has no measured value, and the totals kept apart from measured money.
 // With a session_id it answers that run; without one it answers every run (runs by session id) and the total over them.
 // `read` holds rows already read for this run ({useCases, specRows, ledgerRows}); without it the run reads its own.
@@ -3312,18 +3335,10 @@ async function estimatesOfSession(req, warehouse_id, parsedDb, sid, read = null)
   const specRows = read ? read.specRows : await readValueRows(req, warehouse_id, VE.latestSpecsSql(implementTableName(parsedDb.catalog, parsedDb.schema), sid));
   const specs = new Map(specRows.map((row) => [String(row.use_case_id), VE.parseSpec(row.spec)]));
   const measured = valueOfSession(read ? read.ledgerRows : await readValueRows(req, warehouse_id, valueSessionSql(valueLedgerTable(parsedDb), sid))).use_cases;
+  const baselines = read && read.baselines ? read.baselines : await baselinesOf(req, warehouse_id, specRows);
   const baselineOf = async (resultTable, useCaseId) => {
-    if (resultTableNameError(resultTable)) return null;
-    try {
-      const found = await executeSql(req.dbHost, req.dbToken, warehouse_id, VE.baselineSql(quoteTable(`${resultTable}_summary`)),
-        [{ name: 'uc', value: useCaseId, type: 'STRING' }]);
-      const row = sqlResultToObjects(found)[0];
-      const baseline = row ? Number(row.kpi_baseline) : NaN;
-      return Number.isFinite(baseline) ? baseline : null;
-    } catch (err) {
-      if (isMissingTableError(err)) return null;
-      throw err;
-    }
+    const row = baselines.get(`${plainTable(resultTable)}|${useCaseId}`);
+    return row && row.kpi_baseline !== null && Number.isFinite(Number(row.kpi_baseline)) ? Number(row.kpi_baseline) : null;
   };
   return VE.estimatesFor({ useCases, specs, measured, baselineOf });
 }
@@ -3407,7 +3422,7 @@ async function totalsOfSession(req, warehouse_id, parsedDb, sid, rows = null) {
   const noTable = new Set(read.tables.filter((row) => !String(row.primary_table || '').trim()).map((row) => String(row.id)));
   const estimated = await estimatesOfSession(req, warehouse_id, parsedDb, sid, read);
   const estimates = estimated.use_cases;
-  const measured = await implementApi.measuredYearlyOf(req, warehouse_id, sid, parsedDb, { ledgerRows: read.ledgerRows, specRows: read.specRows, tableRows: read.tables, scopeTexts: read.scopeTexts, basisOf: read.basisOf });
+  const measured = await implementApi.measuredYearlyOf(req, warehouse_id, sid, parsedDb, { ledgerRows: read.ledgerRows, specRows: read.specRows, tableRows: read.tables, scopeTexts: read.scopeTexts, basisOf: read.basisOf, baselines: read.baselines });
   const tables = Object.fromEntries(read.tables.map((row) => [String(row.id), String(row.primary_table || '')]));
   const review = VR_REVIEW.savedReviewOf(read.answerRows, VA_ANSWERS.versionOf);
   return { ...VT.runOf({ ids: read.tables.map((row) => String(row.id)), saved, estimates, measured, noTable, tables, ledger: valueOfSession(read.ledgerRows).use_cases, review }), estimates: estimated, specRows: read.specRows };
@@ -3427,7 +3442,8 @@ async function runValuesOf(req, warehouse_id, parsedDb) {
   const scopeTexts = new Map();
   if (sids.length) for (const row of await readValueRows(req, warehouse_id, `SELECT session_id, table_scope FROM ${qualifiedInspireTable(parsedDb, '__inspire_session')} WHERE session_id IN (${sids.join(', ')})`)) scopeTexts.set(String(row.session_id), row.table_scope);
   const basisOf = new Map();
-  const answers = await Promise.all(sids.map((sid) => totalsOfSession(req, warehouse_id, parsedDb, sid, { ...splitBySession(read, sid), scopeTexts, basisOf })));
+  const baselines = read ? await baselinesOf(req, warehouse_id, read.specRows) : new Map();
+  const answers = await Promise.all(sids.map((sid) => totalsOfSession(req, warehouse_id, parsedDb, sid, { ...splitBySession(read, sid), scopeTexts, basisOf, baselines })));
   const values = await Promise.all(answers.map((a) => withRates(VT.runValueOf(a.use_cases, a.review), a.specRows)));
   const at = (sid) => sids.indexOf(String(sid));
   const runs = sessions.map((row) => ({ session_id: String(row.session_id), name: row.business_name || '', created_at: row.create_at ?? null,
