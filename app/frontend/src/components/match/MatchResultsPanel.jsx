@@ -12,7 +12,7 @@ const decisionKey = (inputNo, pieceNo) => `${inputNo}:${pieceNo}`;
 const TONE = { full: 'text-success-fg', partial: 'text-warning-fg', none: 'text-db-red-fg', matched: 'text-success-fg', partial_: 'text-warning-fg', missing: 'text-db-red-fg' };
 const pill = (on) => `rounded-lg border px-3 py-1 text-sm ${on ? 'border-db-red bg-db-red-50 text-db-red-fg' : 'border-border bg-surface text-text-primary hover:border-db-red'}`;
 
-function Piece({ report, piece, chosen, saving, onChoose }) {
+export function Piece({ report, piece, chosen, saving, onChoose }) {
   const known = piece.known_data_option;
   const options = MATCH_DECISIONS.filter((d) => d !== 'use_known_data' || known);
   return (
@@ -31,7 +31,7 @@ function Piece({ report, piece, chosen, saving, onChoose }) {
       {known ? (
         <p className="mt-1 text-xs text-text-secondary">Known data: <span className="font-mono">{known.table}</span>{(known.columns || []).length ? <span>: <span className="font-mono">{known.columns.join(', ')}</span></span> : null}{known.why ? `. ${known.why}` : ''}</p>
       ) : null}
-      {piece.status !== 'matched' && (
+      {onChoose && piece.status !== 'matched' && (
         <div role="group" aria-label={`Choice for ${piece.requirement}`} className="mt-3 flex flex-wrap gap-2">
           {options.map((d) => (
             <button key={d} type="button" data-match-decision={d} aria-pressed={chosen === d} disabled={saving} className={pill(chosen === d)}
