@@ -3184,7 +3184,7 @@ function registerImplementRoutes(app, deps) {
       const sid = String(sessionIdOf(req));
       const table = answersTable(req);
       const rows = (await readAnswers(req, warehouseId, VA.latestSql(table, sid))).filter((r) => String(r.use_case_id) !== VR.RUN_REVIEW_ID);
-      const versions = rows.map((r) => [String(r.use_case_id), VA.versionOf(r)]).filter(([, v]) => v.yearly && v.yearly.total && Number(v.yearly.total.amount) > 0);
+      const versions = rows.map((r) => [String(r.use_case_id), VA.versionOf(r)]).filter(([, v]) => v.yearly && v.yearly.total && Number(v.yearly.total.amount) > 0 && !v.yearly.too_large);
       if (!versions.length) return res.json({ review: null, reason: 'No use case has a saved value yet.' });
       const cases = await mapLimit(versions, 4, async ([id, v]) => {
         const uc = await planUseCaseOf(req, warehouseId, id);

@@ -1,6 +1,9 @@
 // REQ-448: is a yearly value inside the range one use case usually lands in? The check flags a number; it never changes it.
 const { AVERAGE_PER_USD } = require('./fxRates');
 
+// REQ-654: the most one use case can be worth in a year; no business case is larger.
+const MAX_YEARLY_USD = 1e10;
+
 const BAND = { min: 100000, max: 100000000, currency: 'USD' };
 
 // $638.96M, $547.5M, $25.61M, $620: up to two decimals, no trailing zeros.
@@ -40,4 +43,12 @@ function checkOf(yearly) {
   return { outside, usd: Math.round(usd * 100) / 100, band: BAND, driver, reason };
 }
 
-module.exports = { AVERAGE_PER_USD, BAND, checkOf, usdText };
+// RC7W-W9-03: a yearly whose total or any part is past the cap in its own currency (old rows, a unit slip) is no value of one use case.
+function tooLarge(yearly) {
+  const cur = String((yearly && (yearly.currency || (yearly.total && yearly.total.unit))) || '').toUpperCase();
+  const limit = MAX_YEARLY_USD * (AVERAGE_PER_USD[cur] || 1);
+  const amounts = [yearly && yearly.total && yearly.total.amount, ...(yearly && Array.isArray(yearly.parts) ? yearly.parts.map((p) => p && p.amount) : [])];
+  return amounts.some((a) => Number.isFinite(Number(a)) && Number(a) > limit);
+}
+
+module.exports = { AVERAGE_PER_USD, BAND, MAX_YEARLY_USD, checkOf, tooLarge, usdText };

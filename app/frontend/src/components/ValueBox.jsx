@@ -27,6 +27,8 @@ export function boxModel({ yearly = null, summary = null, status = '' } = {}) {
   if (st === 'no_data') return { state: 'no_data' };
   // FX-34 (REQ-448, W16 D5/D18): an estimate saved before Inspire planned each use case on its own data is never shown as current.
   // A value calculated since (the saved yearly says so) wins over the totals read that has not caught up yet.
+  // RC7W-W9-03: a saved value past the REQ-654 cap (the server flags it too_large) is never shown, calculated or not.
+  if (yearly?.too_large) return { state: 'not_estimated', reason: summary?.reason || 'The saved amount is too large to be a yearly value of one use case: calculate it again.' };
   if (st === 'not_estimated' && !yearly?.calculated) return { state: 'not_estimated', reason: summary?.reason || '' };
   const pick = (verb, unit, amount, calculated, stale = false) => ({ state: stale ? 'stale' : calculated ? 'calculated' : 'estimated', verb, unit, amount: Number(amount), calculated, stale });
   // REQ-440: the MVP's measured money wins over a saved or estimated value.
