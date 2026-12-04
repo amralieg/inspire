@@ -2,7 +2,7 @@
 // d2 (REQ-587 W4, REQ-589): the classification tree. U8 v2 extended up two levels: L1 catalogs (prod or dev, business or technical),
 // L2 schemas of the catalogs kept (business or technical), L3 tables of the schemas kept (the existing table classifier in appTableLabels.js).
 //   POST /api/inspire/scope/classify { warehouse_id, catalogs?: [], picks?: [fqn], budget_ms? }
-//   -> { partial, partial_note?, catalogs: [node] }, node = { level, name, fqn, in, reason, unsure?, pending?, inherited?, tables, env?, kind?, children }
+//   -> { partial, partial_note?, catalogs: [node], unreadable: [catalog] }, node = { level, name, fqn, in, reason, unsure?, pending?, inherited?, tables, env?, kind?, children }
 // Rules (D587-4): names and comments only (information_schema, never a column list or a data row); an unsure node is kept with the reason
 // "unsure, kept"; every node has a reason; every node has its table count; tables are packed across schemas, one call per 300; past the budget
 // (default 45 s) no new model call starts and the result is labelled partial. A failed model call leaves its nodes unsure, never an error.
@@ -15,6 +15,7 @@ const { isInspireOwnSchema } = require('../../frontend/src/lib/inspireOwnObjects
 
 const UNSURE = 'unsure, kept';
 const PENDING = 'Not classified yet (time budget), kept';
+const CANNOT_READ = 'You cannot read this catalog'; // its own information_schema refuses the read (no USE CATALOG): out, with 0 tables (REQ-593 C3)
 const DEFAULT_BUDGET_MS = 45000; // one HTTP request: the Databricks Apps proxy cuts it at about 60 s
 const READ_SHARE = 0.4; // the information_schema reads may use this share of the budget; the model calls keep the rest
 const FOLLOW_READ_SHARE = 0.8;
@@ -141,9 +142,9 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], budgetMs =
         if (under(`${c.name}.${text(r.table_schema)}.${text(r.table_name)}`)) (tables[text(r.table_schema)] ||= []).push({ name: text(r.table_name), comment: sameLine(r.comment) });
       }
       read = true;
-    } catch (err) { late = err.message === 'budget'; if (late) skipped.reads += 1; /* a catalog the App cannot read stays in the tree with what was read */ }
+    } catch (err) { late = err.message === 'budget'; if (late) skipped.reads += 1; /* a refused read (not the budget) makes the catalog unreadable */ }
     for (const name of Object.keys(tables)) if (!schemas.some((s) => s.name === name)) schemas.push({ name, comment: '' });
-    data[c.name] = { schemas: schemas.filter((s) => s.name && !isInspireOwnSchema(s.name)), tables, read, late };
+    data[c.name] = { schemas: schemas.filter((s) => s.name && !isInspireOwnSchema(s.name)), tables, read, late, unreadable: !read && !late };
     step(0, 1);
   }, READ_AT_ONCE);
 
@@ -155,11 +156,12 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], budgetMs =
     const d = data[c.name];
     let verdict = l1.late ? { in: true, reason: PENDING, pending: true, env: null, kind: null } : catalogVerdict(catVerdicts[c.name], wanted.has(c.name));
     if (d.late && verdict.in && !verdict.pending) verdict = { ...verdict, reason: PENDING, pending: true };
+    if (d.unreadable) verdict = { in: false, reason: CANNOT_READ, env: verdict.env, kind: verdict.kind };
     const schemas = d.schemas.map((s) => ({
       level: 'schema', name: s.name, fqn: `${c.name}.${s.name}`, in: false, reason: '', tables: (d.tables[s.name] || []).length, comment: s.comment,
       children: (d.tables[s.name] || []).map((t) => ({ level: 'table', name: t.name, fqn: `${c.name}.${s.name}.${t.name}`, in: false, reason: '', tables: 1, comment: t.comment })),
     }));
-    return { level: 'catalog', name: c.name, fqn: c.name, ...verdict, tables: d.read ? schemas.reduce((n, s) => n + s.tables, 0) : counted.get(c.name), children: schemas };
+    return { level: 'catalog', name: c.name, fqn: c.name, ...verdict, tables: d.read || d.unreadable ? schemas.reduce((n, s) => n + s.tables, 0) : counted.get(c.name), children: schemas };
   });
   const clean = (n) => { delete n.comment; (n.children || []).forEach(clean); };
 
@@ -199,7 +201,7 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], budgetMs =
 
   nodes.forEach(clean);
   const partial = skipped.schemas + skipped.tables + skipped.reads > 0 || l1.late === true;
-  const out = { partial, catalogs: nodes };
+  const out = { partial, catalogs: nodes, unreadable: cats.filter((c) => data[c.name].unreadable).map((c) => c.name) };
   if (partial) {
     out.partial_note = `Stopped at the time budget (${Math.round(budget / 1000)} s). ${skipped.schemas} schemas and ${skipped.tables} tables are not classified yet and are kept.${skipped.reads ? ` ${skipped.reads} catalog reads were skipped.` : ''}`;
   }
