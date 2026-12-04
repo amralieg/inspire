@@ -5,7 +5,7 @@ const { idList, totalOf } = require('./inspireValue');
 const VP = require('./valuePlausibility');
 const OV = require('./valueOverlap');
 const { PLAN_BASIS, MAX_YEARLY_USD } = require('./valueCasePlan');
-const { sameUseCaseId } = require('../../shared/useCaseId.mjs');
+const { sameUseCaseId, pickStoredId } = require('../../shared/useCaseId.mjs');
 const { unmergedSql } = require('./reviewFigures');
 const { reviewCovers } = require('../../frontend/src/lib/valueWizard.js');
 
@@ -202,11 +202,14 @@ function mergeRuns(runs, useCasesByRun = null) {
 // ledger: {id: {at_stake, saved, measured}} (inspireValue.valueOfSession); a use case whose MVP measured carries its saved and non-money kinds.
 function runOf({ ids, saved, estimates, measured = {}, noTable, tables = {}, ledger = {}, review = null }) {
   const useCases = {};
+  // The saved rows may hold the id in the other form (old Nx-Ux / display AIx-UCx): find them under either.
+  const at = (obj, id) => obj[pickStoredId(id, Object.keys(obj))];
+  const savedKeys = [...saved.keys()];
   for (const id of ids) {
-    useCases[id] = useCaseOf({ id, saved: saved.get(id) || null, estimate: estimates[id] || null, measured: measured[id] || null, hasTable: !noTable.has(id), table: tables[id] || '' });
-    const mvp = ledger[id];
+    useCases[id] = useCaseOf({ id, saved: saved.get(pickStoredId(id, savedKeys)) || null, estimate: at(estimates, id) || null, measured: at(measured, id) || null, hasTable: !noTable.has(id), table: at(tables, id) || '' });
+    const mvp = at(ledger, id);
     if (mvp && mvp.measured) Object.assign(useCases[id], { mvp: true, saved: mvp.saved || [], kinds: (mvp.at_stake || []).filter((p) => p.kind !== 'money') });
-    if (review && review.scales && Number.isFinite(review.scales[id]) && review.scales[id] < 1) useCases[id].scale = review.scales[id];
+    if (review && review.scales && Number.isFinite(at(review.scales, id)) && at(review.scales, id) < 1) useCases[id].scale = at(review.scales, id);
   }
   return { run: summarize(useCases, review), use_cases: useCases, review };
 }
