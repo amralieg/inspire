@@ -37,12 +37,15 @@ import {
   Sparkles,
   AlertTriangle,
   History,
-  Ban,
+  User,
   Bookmark,
 } from 'lucide-react';
 import PageHeader from '../components/ui/PageHeader';
 import Button from '../components/ui/Button';
 import OptionCards from '../components/OptionCards';
+import CurrencySelect from '../components/CurrencySelect.jsx';
+import { DEFAULT_CURRENCY } from '../lib/moneyDefaults.js';
+import { rememberRunCurrency } from '../lib/runCurrency';
 import BusyNote, { useServerCount } from '../components/BusyNote';
 import StrategyEditor from '../components/StrategyEditor';
 import { parseStrategicContext, splitPriorities, validateStrategicContextText, withPriorities } from '../lib/strategyContext';
@@ -180,6 +183,7 @@ const defaultParams = (inspireDatabase) => ({
   '13_generate_genie_code_for': '0',
   '14_session_id': '',
   '16_best_of_best_count': '',
+  currency: DEFAULT_CURRENCY, // REQ-789: the one currency of the run
 });
 const INSTRUCTIONS_MAX = 2000; // H5: the box blocks typing past it, so nothing is cut silently
 const DRAFT_PARAMS = ['00_business_name', '03_discovery_type', '04_table_election', '05_use_cases_quality', '06_business_domains', '08_generation_instructions',
@@ -897,7 +901,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const profileDetail = (p) => `updated by ${p.updated_by || 'someone'} on ${formatWhen(p.updated_at, 'an unknown date')}`;
   const profileLabel = (p) => `${p.name}: ${profileDetail(p)}`;
   // B5: 1-6 saved profiles are icon cards, "No profile" first; the loaded one stays listed even when the list does not carry it (REQ-390).
-  const profileCards = [{ id: '', label: 'No profile', icon: Ban, disabled: profileBusy || launching },
+  const profileCards = [{ id: '', label: 'No profile', icon: User, disabled: profileBusy || launching },
     ...[...(loadedProfile ? [loadedProfile] : []), ...profiles.filter((p) => p.profile_id !== loadedProfile?.profile_id)].map((p) => ({
       id: p.profile_id, icon: Bookmark, disabled: profileBusy || launching, detail: profileDetail(p),
       label: p.profile_id === loadedProfile?.profile_id && !sameSettings(draftForm, loadedProfile.spec) ? `${p.name} (changed)` : p.name }))];
@@ -959,6 +963,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
           }),
         }), { label: 'The launch' });
         clearWizardDraft(draftKey);
+        rememberRunCurrency(finalParams['14_session_id'], finalParams.currency);
         update('inspireDatabase', finalParams['02_inspire_database']);
         onLaunched?.(finalParams['14_session_id'], data.run_id, Array.isArray(data.warnings) ? data.warnings : [],
           Array.isArray(data.warning_details) ? data.warning_details : []);
@@ -998,6 +1003,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
       if (WIZ_PARAM_KEY.test(key) && (key !== '04_table_election' || !wiz?.findPath)) out[key] = value;
     });
     if (!wiz?.findPath) out['01_uc_metadata'] = params['01_uc_metadata'];
+    out.currency = params.currency || DEFAULT_CURRENCY;
     out['15_operation'] = 'Discover Use Cases'; // REQ-578: the Discover path of the wizard has no Operation choice
     return out;
   };
@@ -1009,7 +1015,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   };
   if (wiz && wiz.api) {
     Object.assign(wiz.api, {
-      launchParams, start: wizStart, profileId: profileToStart, setRelationships, setBusinessName: (value) => updateParam('00_business_name', value),
+      launchParams, start: wizStart, profileId: profileToStart, setRelationships, setBusinessName: (value) => updateParam('00_business_name', value), setCurrency: (value) => updateParam('currency', value),
       finish: () => { clearWizardDraft(draftKey); update('inspireDatabase', params['02_inspire_database']); },
     });
   }
@@ -1019,9 +1025,9 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const wizOnState = wiz?.onState;
   const wizTableScope = useMemo(() => launchTableScope(tableScopes, scope, useCaseLabelOf(dataFilterLabel, tableScopes, scopeTables)), [tableScopes, scope, dataFilterLabel, scopeTables]); // RC6-DIS-01: what Review lists
   useEffect(() => {
-    wizOnState?.({ business: wizBusiness, hasData: wizHasData, profileId: wizProfile, launching, launchError, labelProgress,
+    wizOnState?.({ business: wizBusiness, currency: params.currency, hasData: wizHasData, profileId: wizProfile, launching, launchError, labelProgress,
       summary: { tableScope: wizTableScope, quality: params['05_use_cases_quality'], discovery: params['03_discovery_type'], scope: params['01_uc_metadata'], goals: [params['06_business_domains'] && `Domains: ${params['06_business_domains']}`, params['07_business_priorities'] && `Priorities: ${params['07_business_priorities']}`, params['08_generation_instructions'] && 'Instructions set'].filter(Boolean).join('; ') }, tables: scopeTables });
-  }, [wizOnState, wizTableScope, scopeTables, wizBusiness, wizHasData, wizProfile, launching, launchError, labelProgress, params['05_use_cases_quality'], params['03_discovery_type'], params['01_uc_metadata'], params['06_business_domains'], params['07_business_priorities'], params['08_generation_instructions']]);
+  }, [wizOnState, wizTableScope, scopeTables, wizBusiness, params.currency, wizHasData, wizProfile, launching, launchError, labelProgress, params['05_use_cases_quality'], params['03_discovery_type'], params['01_uc_metadata'], params['06_business_domains'], params['07_business_priorities'], params['08_generation_instructions']]);
 
   // Get Started asks to save the settings as a profile. A loaded profile whose settings are unchanged runs without asking.
   const handleLaunch = () => {
@@ -1199,8 +1205,14 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                   onChange={(e) => updateParam('00_business_name', e.target.value)}
                   className="min-w-0 flex-1 w-full ps-10 pe-4 py-2.5 text-sm border border-border rounded-lg bg-surface text-text-primary placeholder:text-text-tertiary glow-focus transition-smooth"
                 />
+                <div className="flex shrink-0 flex-col gap-1 text-xs font-medium text-text-primary">
+                  <label htmlFor="run-currency" className="whitespace-nowrap">Currency for all value figures</label>
+                  <CurrencySelect id="run-currency" value={params.currency} onChange={(c) => updateParam('currency', c)}
+                    className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm font-normal text-text-primary glow-focus sm:w-80" />
+                  <span className="font-normal text-text-secondary">Every value at stake, total and document of this run uses it. Default: USD.</span>
+                </div>
                 <label className="flex shrink-0 items-center gap-2 text-xs font-medium text-text-primary">
-                  <span className="whitespace-nowrap">{wizMode ? 'Load a saved profile' : 'Profile'}</span>
+                  <span className="whitespace-nowrap">{wizMode ? 'Load a saved profile (optional)' : 'Profile'}</span>
                   {profiles.length >= 7 ? (
                   <div className="flex w-full flex-col gap-2 sm:w-80">
                   <input dir="auto" type="search" aria-label="Search profiles" placeholder={`Search ${profiles.length} profiles`} value={profileQuery} onChange={(e) => setProfileQuery(e.target.value)}

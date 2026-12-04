@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PlainMessage } from './TechnicalDetails';
-import CurrencySelect from './CurrencySelect.jsx';
+import { labelOf as currencyLabel } from './CurrencySelect.jsx';
+import { runCurrencyOf } from '../lib/runCurrency';
 import DrawerShell from './DrawerShell';
 import BusyNote from './BusyNote';
 import ValueHistory from './ValueHistory';
@@ -23,7 +24,6 @@ import { nameOfUseCase, trackingIdOf } from '../lib/useCaseFields';
 import { measureOfSaved } from '../lib/measureSettings.js';
 import { VALUE_LABELS, dialogTitleFor } from '../lib/valueLabels';
 import { outsideValueRange, rangeNote } from '../lib/valueBulk.js';
-import { DEFAULT_CURRENCY } from '../lib/moneyDefaults.js';
 import { FILTER_ROUTE, SCOPE_ROUTE, filterBodyOfChoice, scopeChoices, scopeOfChoice } from '../lib/valueScope.js';
 import { paramsOf, storyAnswers, storyOf } from '../lib/valueStory.js';
 import { CASE_PLAN_ROUTE, FALLBACK_NOTICE, PERIOD_ASSUMED_NOTICE, isDeterministicFailure, noModelNotice, bodyOf, carryAnswers, driversOn, factorsOf, initialAnswers, likelyLineOf, reviewLineOf, showsFactors } from '../lib/valueWizard.js';
@@ -55,7 +55,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   const [planState, setPlanState] = useState({ status: 'idle', plan: null, error: '' });
   const [ask, setAsk] = useState(null);
   const [answers, setAnswers] = useState(null);
-  const [currency, setCurrency] = useState(() => saved?.currency || DEFAULT_CURRENCY);
+  const currency = runCurrencyOf(sessionId, saved); // REQ-789: set once on the start wizard, shown here as a label
   const [page, setPage] = useState('data');
   const [trail, setTrail] = useState([]);
   const pageRef = useRef('data');
@@ -301,9 +301,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
           ))}
           {plan?.likely_value && <p data-likely-value="" className="text-sm font-semibold text-text-primary">{likelyLineOf(plan.likely_value, answers?.attribution_pct)}</p>}
           <TuneFromDataOption onChange={(on) => edit((a) => ({ ...a, tune_from_data: on }))} />
-          <label className="flex items-center gap-2 text-sm font-semibold text-text-primary">Currency of the amounts
-            <CurrencySelect value={currency} onChange={(c) => { setCurrency(c); setAnswers((a) => (a ? { ...a, currency: c } : a)); }} />
-          </label>
+          <p data-run-currency="" className="text-sm font-semibold text-text-primary">Currency of the amounts: {currencyLabel(currency)}</p>
           {scope?.choice === 'filter' && <StepFilter facts={facts} scope={scope} post={post} onScope={(s) => setScope(s)} />}
           {counted && <p data-scope-count="" className="rounded-md border border-border bg-bg-subtle px-3 py-2 text-sm font-semibold text-text-primary">{`After the filter: ${Number(scope.rows_after).toLocaleString('en-US')} of ${Number(scope.rows_before ?? facts.rows).toLocaleString('en-US')} ${noun}s`}</p>}
           {errorBox}

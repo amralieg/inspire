@@ -43,10 +43,10 @@ test('RC7W-W1a-04: the small-domain line is advisory ("You can merge"), never an
   assert.equal(smallDomainsHint(['Crypto'], 8), 'Crypto has fewer than 8 tables. You can merge it into the closest domain, or continue as it is.');
 });
 
-test('REQ-642: the step pills are the seven steps (Filters has its own pill; Match adds its use cases)', () => {
+test('REQ-642: the step pills are the eight steps (REQ-789: Path is its own step; Filters has its own pill; Match adds its use cases)', () => {
   assert.equal(wizard.pillsOf, undefined);
-  assert.deepEqual(stepsOf(PATH_DISCOVER).map((s) => s.label), ['Start', 'Data', 'Classify', 'Links', 'Filters', 'Domains', 'Review & start']);
-  assert.equal(stepsOf(PATH_MATCH).length, 8);
+  assert.deepEqual(stepsOf(PATH_DISCOVER).map((s) => s.label), ['Start', 'Path', 'Data', 'Classify', 'Links', 'Filters', 'Domains', 'Review & start']);
+  assert.equal(stepsOf(PATH_MATCH).length, 9);
   const src = fs.readFileSync(new URL('../src/components/startWizard/StartWizard.jsx', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /pillsOf|pillActiveId/);
 });

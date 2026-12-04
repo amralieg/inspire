@@ -57,7 +57,8 @@ export const PRODUCTION_CATALOG_ADVICE = 'Pick production catalogs only. Dev, te
 export const NO_DATA_ROWS_NOTE = 'Inspire reads table names, columns and comments. It reads no data rows.';
 
 export const STEP = {
-  start: { id: 'start', label: 'Start', heading: 'How do you want to start?' },
+  start: { id: 'start', label: 'Start', heading: 'Your business' },
+  path: { id: 'path', label: 'Path', heading: 'What would you like to do?' },
   usecases: { id: 'usecases', label: 'Your use cases', heading: 'Your use cases' },
   data: { id: 'data', label: 'Data', heading: 'Data: which data should Inspire use?' },
   tree: { id: 'tree', label: 'Classify', heading: 'Classify: what should Inspire leave out?' },
@@ -99,7 +100,7 @@ export const COMING_TEXT = 'This step is coming in this build.';
 // REQ-606: the same seven steps from step 1 on both data choices (the choice lives inside Data); Match adds its use cases after Start.
 export function stepsOf(path) {
   const rest = [STEP.data, STEP.tree, STEP.links, STEP.filters, STEP.domains, STEP.review];
-  return path === PATH_MATCH ? [STEP.start, STEP.usecases, ...rest] : [STEP.start, ...rest];
+  return path === PATH_MATCH ? [STEP.start, STEP.path, STEP.usecases, ...rest] : [STEP.start, STEP.path, ...rest];
 }
 
 // RC7W-W1a-02: "Choose catalogs" starts with none ticked (null means the whole Unity Catalog, which ticks all).
