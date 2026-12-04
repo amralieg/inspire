@@ -181,3 +181,54 @@ test('REQ-521 must-keep: with the box unticked, a readable table is picked and r
     await ui.close();
   }
 });
+
+// c36 (REQ-795..798): the bar has the same three states. Sent: Request Access and Try again side by side. Refused: the 4 steps, a tab only on
+// "Open the Permissions page" (activeTab=permissions), Try again beside it. Every result row has its own Try again that re-sends just that object.
+const PAGE = 'https://workspace.example.com/explore/data/hr?activeTab=permissions';
+const refuse = (o) => ({ ...o, sent: false, destinations: [], reason: 'no one has set up where access requests for these go yet', url: PAGE });
+
+test('c36: a sent request shows Try again next to Request Access, and each row has its own Try again that re-checks only that object', async () => {
+  const w = world();
+  const ui = await open(w);
+  const { page } = ui;
+  try {
+    await page.locator('button[title="main"]').waitFor({ timeout: 15000 });
+    await showEverything(page).check();
+    await requestBox(page, 'hr').check();
+    await page.getByRole('button', { name: REQUEST, exact: true }).click();
+    const row = page.locator('[data-access-request-row="hr"]');
+    await row.waitFor({ timeout: 15000 });
+    const ask = await page.getByRole('button', { name: 'Try again', exact: true }).first().boundingBox();
+    assert.ok(ask, 'Try again is shown after a request');
+    await row.getByRole('button', { name: 'Try again' }).click();
+    await until(() => w.seen.sent.length === 2, 'the row sends again');
+    assert.deepEqual(w.seen.sent[1], { objects: [{ type: 'CATALOG', full_name: 'hr' }] }, 'only that object');
+  } finally {
+    await ui.close();
+  }
+});
+
+test('c36: a refused request opens no tab until "Open the Permissions page" is clicked; the 4 steps and Try again stay', async () => {
+  const w = world({ answer: refuse });
+  const ui = await open(w);
+  const { page } = ui;
+  try {
+    await page.locator('button[title="main"]').waitFor({ timeout: 15000 });
+    await showEverything(page).check();
+    await requestBox(page, 'hr').check();
+    await page.evaluate(() => { window.__opened = []; window.open = (url) => { window.__opened.push(String(url)); return null; }; });
+    await page.getByRole('button', { name: REQUEST, exact: true }).click();
+    const steps = page.locator('[data-permission-steps-list=""] li');
+    await steps.first().waitFor({ timeout: 15000 });
+    assert.equal(await steps.count(), 4);
+    const said = await page.locator('[data-permission-steps-list=""]').innerText();
+    assert.match(said, /Request permission/);
+    assert.match(said, /Try again/);
+    assert.deepEqual(await page.evaluate(() => window.__opened), [], 'no tab before the click');
+    assert.ok(await page.getByRole('button', { name: 'Try again', exact: true }).count() >= 1, 'Try again is present');
+    await page.getByRole('button', { name: 'Open the Permissions page' }).click();
+    assert.deepEqual(await page.evaluate(() => window.__opened).then((l) => l.map((u) => u.split('?')[1])), ['activeTab=permissions']);
+  } finally {
+    await ui.close();
+  }
+});
