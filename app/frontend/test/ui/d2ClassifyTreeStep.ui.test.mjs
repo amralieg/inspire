@@ -256,7 +256,8 @@ test('T-602-01: the Classify bar shows the server count, done of total, and it m
     const first = Number(await bar.getAttribute('aria-valuenow'));
     await until(async () => Number(await bar.getAttribute('aria-valuenow')) > first, 'the bar moves as the server counts', 15000);
     assert.match(await step.innerText(), /\d of 4/, 'the count is written beside the bar');
-    assert.match(await step.locator('[data-busy-hint]').innerText(), /about a minute/, 'V5: the wait says it takes about a minute');
+    assert.equal(await step.locator('[data-busy-hint]').count(), 0, 'REQ-602: the wait shows no time hint');
+    assert.doesNotMatch(await step.innerText(), /about a minute|takes a minute/i, 'REQ-602: no "takes a minute" text');
     assert.ok(bodies[0] && String(bodies[0].progress_id || '').length > 0, 'the classify request carries a progress id');
     assert.ok(polled.includes(String(bodies[0].progress_id)), 'the step polls the progress of that id');
   } finally { await ui.close(); }

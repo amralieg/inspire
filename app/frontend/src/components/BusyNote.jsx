@@ -52,9 +52,9 @@ export function ProgressBar({ done, total, label = 'Progress' }) {
   );
 }
 
-// A spinner, the text, (V5) the hint line once the work is known to have more than one part (a one-part wait is short), and after STILL_WORKING_MS a second line with the time so far. `bar` adds the progress bar; done and total (when known) fill it.
+// A spinner, the text, and after STILL_WORKING_MS a second line with the time so far. `bar` adds the progress bar; done and total (when known) fill it.
 // Other props (data-*, className, id) go on the wrapper, so a site keeps its selectors and its look.
-export default function BusyNote({ text, size = 14, inline = false, stillAfterMs = STILL_WORKING_MS, bar = false, hint = '', done, total, className = '', ...rest }) {
+export default function BusyNote({ text, size = 14, inline = false, stillAfterMs = STILL_WORKING_MS, bar = false, done, total, className = '', ...rest }) {
   const seconds = useElapsed(stillAfterMs);
   const still = seconds !== null;
   const known = total > 0;
@@ -67,7 +67,6 @@ export default function BusyNote({ text, size = 14, inline = false, stillAfterMs
         {known && <span data-busy-count="">{done} of {total}</span>}
       </span>
       {(bar || known) && <ProgressBar done={done} total={total} label={text} />}
-      {hint && total > 1 && <span data-busy-hint="" className="block text-text-tertiary">{hint}</span>}
       {still && <span data-busy-still="" className="block text-text-tertiary">{`Still working. ${seconds} s so far.`}</span>}
     </Wrapper>
   );
