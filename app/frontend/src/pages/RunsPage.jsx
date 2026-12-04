@@ -71,7 +71,17 @@ function RunRow({ run, value, busy, onOpen, onStart, onCancel }) {
   );
 }
 
-export default function RunsPage({ settings, sessionId = '', onOpen }) {
+// RC7W-W1b-12: no runs yet says so and offers the way to make one.
+export function RunsEmpty({ onStart }) {
+  return (
+    <div data-runs-empty="" className="flex flex-col items-start gap-2 text-[12px] text-text-secondary">
+      <p>No runs yet.</p>
+      {onStart && <Button size="sm" onClick={onStart}>Start New Discovery</Button>}
+    </div>
+  );
+}
+
+export default function RunsPage({ settings, sessionId = '', onOpen, onStart }) {
   const [runs, setRuns] = useState([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
@@ -111,9 +121,9 @@ export default function RunsPage({ settings, sessionId = '', onOpen }) {
 
   return (
     <div className={`${FRAME} space-y-4`}>
-      <UiPageHeader icon={ListChecks} title="Runs" subtitle="At most two run at a time; the rest wait their turn." />
+      <UiPageHeader icon={ListChecks} title="Runs" subtitle="At most two runs at a time; the rest wait their turn." />
       {error && <PlainMessage role="alert" text={error} className="text-[12px] text-error-fg" />}
-      {loaded && !runs.length && !error && <p className="text-[12px] text-text-secondary">No runs yet.</p>}
+      {loaded && !runs.length && !error && <RunsEmpty onStart={onStart} />}
       {next && (
         <section data-next-best-run={next.plan_id} className="flex items-center justify-between gap-3 rounded-lg border border-border bg-bg-subtle px-3 py-2 text-[12px]">
           <span className="min-w-0">
