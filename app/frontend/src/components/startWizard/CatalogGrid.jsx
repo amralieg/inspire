@@ -5,7 +5,7 @@
 // some of what it holds is; `picked` stores the highest fully-ticked ancestor, so ticking every schema of a catalog stores the catalog.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronRight, KeyRound, Loader2 } from 'lucide-react';
-import { requestAccessFor } from '../../lib/accessRequest';
+import { canReadNow, requestAccessFor } from '../../lib/accessRequest';
 import { raisePermissions } from '../../lib/permissionBus';
 import { devWarningText, looksDev } from '../../lib/devNames';
 import { plural } from '../../lib/plural';
@@ -34,6 +34,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
   const [kids, setKids] = useState({});
   const [open, setOpen] = useState({});
   const [sent, setSent] = useState({});
+  const [again, setAgain] = useState({});
   const [showLocked, setShowLocked] = useState(false);
   const wh = encodeURIComponent(warehouseId || '');
 
@@ -77,6 +78,16 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
     }
   };
 
+  // REQ-799: Try again only re-checks the read (never sends); a readable row turns Accessible in place, without re-reading the catalog list.
+  const tryAgain = async (row) => {
+    setAgain((a) => ({ ...a, [row.fullName]: 'Checking' }));
+    const body = await canReadNow([{ type: row.type, full_name: row.fullName }]).catch(() => null);
+    const ok = body?.results?.[0]?.readable === true;
+    const fix = (r) => (r.fullName === row.fullName ? { ...r, accessible: true } : r);
+    if (ok) { setRows((rs) => rs.map(fix)); setKids((k) => Object.fromEntries(Object.entries(k).map(([n, v]) => [n, Array.isArray(v) ? v.map(fix) : v]))); setSent(({ [row.fullName]: _, ...s }) => s); }
+    setAgain((a) => ({ ...a, [row.fullName]: ok ? '' : 'Still no access. Try again after the owner grants it.' }));
+  };
+
   const parentOf = (n) => n.slice(0, Math.max(0, n.lastIndexOf('.')));
   const covered = (n) => picked.some((p) => p === n || n.startsWith(`${p}.`));
   const change = (name) => {
@@ -102,6 +113,10 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
     const canOpen = deep && CHILD[row.type];
     const sub = kids[row.fullName];
     const note = sent[row.fullName];
+    const tryBtn = note && note !== 'Sending' && (
+      <button type="button" disabled={again[row.fullName] === 'Checking'} onClick={() => tryAgain(row)} className="glow-focus ms-1 inline-block min-h-6 rounded-md border border-border px-2 align-middle text-xs font-semibold text-text-primary hover:border-border-strong">Try again</button>
+    );
+    const still = again[row.fullName] && again[row.fullName] !== 'Checking' && <span className="block whitespace-normal text-xs text-text-secondary">{again[row.fullName]}</span>;
     return [
       <tr key={row.fullName} data-grid-row={row.fullName} className="border-t border-border">
         <td className="py-2 pe-2" style={{ paddingInlineStart: `${depth * 1.5 + 0.5}rem` }}>
@@ -128,14 +143,16 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
           {row.accessible ? (
             <span data-grid-status="" className="inline-flex items-center gap-1 text-success-fg"><CheckCircle2 size={14} aria-hidden /> Accessible</span>
           ) : note === 'Request sent' ? (
-            <span role="status" className="inline-flex items-center gap-1 text-success-fg"><CheckCircle2 size={14} aria-hidden /> Request sent</span>
+            <><span role="status" className="inline-flex items-center gap-1 text-success-fg"><CheckCircle2 size={14} aria-hidden /> Request sent</span>{tryBtn}{still}</>
           ) : (
             <span data-grid-status="" title={`Missing ${GRANT[row.type]}; ${row.owner || 'your data owner'} gives it.`} className="whitespace-nowrap text-xs text-text-secondary">
               No access ·{' '}
               <button type="button" aria-label="Request Access" disabled={note === 'Sending'} onClick={() => request(row)} className="glow-focus inline-block min-h-6 rounded-md border border-border px-2 align-middle text-xs font-semibold text-text-primary hover:border-border-strong">
                 <KeyRound size={14} aria-hidden className="me-1 inline" />Request
               </button>
+              {tryBtn}
               {note && note !== 'Sending' && <PlainMessage as="span" role="alert" text={note} className="block whitespace-normal break-words text-xs text-error-fg" />}
+              {still}
             </span>
           )}
         </td>
