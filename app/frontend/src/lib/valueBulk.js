@@ -8,10 +8,14 @@ export const VALUE_BULK_WORKERS = 4;
 export const isCalculated = (saved) => Boolean(saved && saved.answers?.shape === 2 && reviewCovers(saved.answers.plan?.review, saved.yearly?.total) && (saved.yearly?.calculated ?? saved.answers.calculated));
 
 // REQ-594h: the use cases to queue on their own: every one with no saved value, with or without a table (the defaults need no table).
-export const autoValueItems = (ucs, saved) => ucs.flatMap((uc) => {
-  const id = trackingIdOf(uc);
-  return id && !saved[id]?.yearly ? [{ id, name: nameOfUseCase(uc), table: tableOfUseCase(uc) }] : [];
-});
+export const valueItemOf = (uc) => ({ id: trackingIdOf(uc), name: nameOfUseCase(uc), table: tableOfUseCase(uc) });
+export const autoValueItems = (ucs, saved) => ucs.flatMap((uc) => (trackingIdOf(uc) && !saved[trackingIdOf(uc)]?.yearly ? [valueItemOf(uc)] : []));
+
+// REQ-784: the ticked use cases split by value: have (a calculated one), none, and how many of the have a person edited (a typed value).
+export const splitByValue = (ucs, saved) => {
+  const have = ucs.filter((uc) => isCalculated(saved[trackingIdOf(uc)]));
+  return { have, none: ucs.filter((uc) => !have.includes(uc)), edited: have.filter((uc) => saved[trackingIdOf(uc)].answers?.manual || saved[trackingIdOf(uc)].yearly?.manual).length };
+};
 
 // RC11D-A2e-01: the reason of each use case the run could not value, by id (the row shows it beside Calculate value).
 export const failedReasons = (rows) => Object.fromEntries(rows.filter((r) => r.state === 'failed' || r.state === 'skipped').map((r) => [r.id, r.message || r.reason]));

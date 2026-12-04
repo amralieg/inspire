@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { VALUE_BULK_WORKERS, autoValueItems, failedReasons, isCalculated, runBulk, runProgress, valueWorker } from '../src/lib/valueBulk.js';
+import { VALUE_BULK_WORKERS, autoValueItems, failedReasons, isCalculated, runBulk, splitByValue, runProgress, valueWorker } from '../src/lib/valueBulk.js';
 
 const { useCaseOf } = createRequire(import.meta.url)('../../backend/lib/valueTotals.js');
 
@@ -161,4 +161,14 @@ test('REQ-769: three use cases finishing with 100, 250, 400 read 1 of 3 / 100, 2
   await run;
   assert.equal(runProgress(rows).label, '3 of 3 calculated');
   assert.deepEqual(runProgress(rows).totals.map((t) => t.text), ['$750']);
+});
+
+// REQ-784: the ticked use cases split by value for the Calculate value dialog.
+test('splitByValue: calculated ones are "have", the rest "none"; a typed (manual) value counts as edited', () => {
+  const ok = (extra = {}) => ({ yearly: { total: { unit: 'USD', amount: 1 }, calculated: true }, answers: { shape: 2, calculated: true, ...extra } });
+  const ucs = ['A', 'B', 'C', 'D'].map((id) => ({ id, 'Use Case ID': id }));
+  const saved = { A: ok(), B: ok({ manual: { amount: 1 } }), C: { yearly: { total: { unit: 'USD', amount: 1 } }, answers: { shape: 1 } } };
+  const got = splitByValue(ucs, saved);
+  assert.deepEqual([got.have.length, got.none.length, got.edited], [2, 2, 1]);
+  assert.deepEqual(splitByValue(ucs, {}), { have: [], none: ucs, edited: 0 });
 });
