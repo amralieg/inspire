@@ -41,3 +41,26 @@ test('Start card and Review give the same three figures for one run', async () =
       ['Quality bar: Any (10)', 'Meets the quality bar (5)', 'Below the quality bar (5)'], 'Review');
   } finally { await review.close(); }
 });
+
+test("Runs row of a finished run shows its value box and no 'No progress yet'", async () => {
+  const value = { totals: [{ currency: 'USD', amount: 3.1e6, calculated: 3.1e6, estimated: 0 }], n: 3, n_calculated: 3, n_estimated: 0, currency: 'USD' };
+  const ui = await openUi('runs', {}, '', { mount: (app) => {
+    app.get('/api/inspire/runplans', (_req, res) => res.json({ runs: [{ plan_id: 'p-9', session_id: '5001', domain: 'Alpha', status: 'done' }, { plan_id: 'p-8', session_id: '5002', domain: 'Beta', status: 'cancelled' }] }));
+    app.get('/api/inspire/value/totals', (_req, res) => res.json({ runs: [{ session_id: '5001', run_value: value }], all: value }));
+  } });
+  try {
+    const row = ui.page.locator('[data-run-row="p-9"]');
+    await row.waitFor({ timeout: 15000 });
+    await row.locator('[data-run-value] [data-run-value-box]').waitFor({ timeout: 10000 });
+    assert.match(await row.innerText(), /\$3\.1M/);
+    assert.doesNotMatch(await ui.page.locator('[data-run-row]').first().innerText() + await ui.page.locator('[data-run-row]').last().innerText(), /No progress yet/);
+  } finally { await ui.close(); }
+});
+
+test('Overview says what the Use Cases figure counts', async () => {
+  const review = await openUi('results', { ...REVIEW_STATE, results: REVIEW_RESULTS, sessions }, '', { mount });
+  try {
+    await toView(review.page, 'Overview');
+    await review.page.getByText('Counts every use case this run found, including ones below your bar.').waitFor({ timeout: 20000 });
+  } finally { await review.close(); }
+});

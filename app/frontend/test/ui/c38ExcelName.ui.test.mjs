@@ -20,6 +20,8 @@ test('RC7W-W5-03: the Results Excel download name equals the planFiles name for 
     await page.getByRole('button', { name: /^More filters/ }).click();
     const [download] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.getByRole('button', { name: /^Download Excel/ }).click()]);
     assert.equal(download.suggestedFilename(), expected);
+    const [csv] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.getByRole('button', { name: /^Download CSV/ }).click()]);
+    assert.equal(csv.suggestedFilename(), 'Acme_Retail_use_cases.csv');
   } finally {
     await ui.close();
   }

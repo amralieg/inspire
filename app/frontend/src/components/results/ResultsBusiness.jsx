@@ -114,6 +114,7 @@ export default function ResultsBusiness({
                 renderValue={selectedFigures?.live_assets == null ? 'n/a' : undefined}
               />
             </section>
+            <p className="-mt-2 mb-4 text-caption text-text-secondary">Counts every use case this run found, including ones below your bar.</p>
             {hasMvpData && (
               <MvpTiles
                 counts={mvpCounts(allUseCases.map(mvpStateOf))}

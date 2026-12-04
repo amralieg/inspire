@@ -1235,7 +1235,7 @@ export default function ResultsPage({
     onSaved: () => loadArtifacts(generationPath),
   });
   // RC7W-W3-05: count, meets the bar and high priority come from the server's one figures function, the one the Start card reads.
-  const figures = useValueRead(apiFetch, runValueUrl.replace('/api/inspire/value?', '/api/inspire/run-figures?'), implementRefresh);
+  const figures = useValueRead(apiFetch, selectedSessionId && inspireDb && warehouseId ? `/api/inspire/run-figures?${valueQuery(inspireDb, warehouseId, { session_id: String(selectedSessionId) })}` : '', implementRefresh);
   const serverFigures = figures && Number.isFinite(Number(figures.total)) ? figures : null;
   const highPriorityCount = serverFigures?.high ?? computeHighPriorityCount(builtUseCases);
   const hasMvpData = !!(selectedSessionId && inspireDb && warehouseId);
@@ -2090,7 +2090,7 @@ export default function ResultsPage({
                   <button type="button" onClick={async () => {
                     const { buildUseCasesXlsx } = await import('../lib/docgen/xlsxDoc.js');
                     const url = URL.createObjectURL(await buildUseCasesXlsx(filteredUseCases, docValuesOf({ totals: valueTotals }), '', null, 'csv'));
-                    Object.assign(document.createElement('a'), { href: url, download: 'inspire_use_cases.csv' }).click();
+                    Object.assign(document.createElement('a'), { href: url, download: planFiles({ ...defaultDocOptions('English', 2), businessName: runBusiness(selectedSession) || results?.business_name || '', kinds: ['xlsx'], languages: ['English'] })[0].name.replace(/\.xlsx$/, '.csv') }).click();
                     URL.revokeObjectURL(url);
                   }} className="inline-flex items-center gap-1 px-2 py-1.5 text-caption font-medium border border-border rounded-lg bg-bg text-text-secondary hover:border-border-strong transition-smooth">
                     <Download size={14} aria-hidden />Download CSV
