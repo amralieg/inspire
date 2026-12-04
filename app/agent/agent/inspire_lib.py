@@ -63314,7 +63314,7 @@ class JobLauncher:
                 break
             parsed = self._match_parse(self.ai_agent.run_worker(
                 step_name=f"MatchTables_{number}_{round_no}", worker_prompt_path="MATCH_PIECES_PROMPT",
-                prompt_vars=dict(common, pieces_json=ask, schema_markdown="\n".join(f"### {n}" for n in names)), response_schema=None))
+                prompt_vars=dict(common, pieces_json=ask, schema_markdown="\n".join(f"### {n}" for n in names)), response_schema=None, skip_cache=True))
             named = {e.get("table") for p in parsed.get("pieces") or [] if isinstance(p, dict) for e in p.get("evidence") or [] if isinstance(e, dict)}
             names = [n for n in names if n in named] or names
         return names[:limit]
