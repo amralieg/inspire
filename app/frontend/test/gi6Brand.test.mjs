@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { buildXlsx } from '../src/lib/docgen/xlsxDoc.js';
+import { buildXlsx, buildUseCasesXlsx } from '../src/lib/docgen/xlsxDoc.js';
 import { buildDocModel } from '../src/lib/docgen/docModel.js';
 import { METRIC_HEX } from '../src/lib/metricStyle.js';
 
