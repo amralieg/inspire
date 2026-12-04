@@ -241,7 +241,8 @@ test('T-602-02: 28 tables stream in chunks, the first chunk shows while the next
     const bar = step.getByRole('progressbar');
     assert.ok(Number(await bar.getAttribute('aria-valuemax')) >= 2, 'the bar counts the chunks');
     assert.equal(await bar.getAttribute('aria-valuenow'), '1', 'one chunk done while the second is still asked');
-    assert.match(await step.locator('[data-busy-hint]').innerText(), /about a minute/, 'V5: the wait says it takes about a minute');
+    assert.equal(await step.locator('[data-busy-hint]').count(), 0, 'REQ-602: the wait shows no time hint');
+    assert.doesNotMatch(await step.innerText(), /about a minute|takes a minute/i, 'REQ-602: no "takes a minute" text');
     release();
     // REQ-640 supersedes the REQ-606 sync: the dedupe line shows after every multi-chunk pass, even when nothing merged ("X found, merged to Y").
     await until(async () => (await ready(page)) === 'yes', 'the merge pass is done', 30000);
