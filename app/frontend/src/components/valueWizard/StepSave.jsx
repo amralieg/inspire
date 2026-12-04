@@ -2,7 +2,7 @@ import StepQuestion from './StepQuestion.jsx';
 import ValueCharts from './ValueCharts.jsx';
 import ConfidenceMeter from './ConfidenceMeter.jsx';
 import TermsHeading from '../value/TermsHeading';
-import { driversOn, figureText, moneyText, partOf, totalText } from '../../lib/valueWizard.js';
+import { driversOn, figureText, kindLabel, moneyText, partOf, totalText } from '../../lib/valueWizard.js';
 import { VALUE_DISCLAIMER, statusLabel } from '../../lib/valueLabels';
 
 // REQ-544, step 5: the terms, a read-only line per ticked kind with the total, the Accept tick and "Accept and save" (the one PUT). After the
@@ -26,7 +26,7 @@ export default function StepSave({ plan, answers, yearly, calculated, saved = fa
             const how = (part?.inputs || []).map((i) => `${i.label} ${figureText(i.kind, i.value, answers.currency || yearly?.currency)}`).join('; ');
             return (
               <li key={d.id} data-kind-amount-row={d.id} title={how || undefined}>
-                <span className="font-semibold">{d.label}</span>: {part ? `${moneyText(unit, part.amount)} a year` : '...'}
+                <span className="font-semibold">{kindLabel(d)}</span>: {part ? `${moneyText(unit, part.amount)} a year` : '...'}
               </li>
             );
           })}

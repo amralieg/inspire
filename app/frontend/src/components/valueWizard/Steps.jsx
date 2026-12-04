@@ -5,7 +5,7 @@ import Ask from './Ask.jsx';
 import StepQuestion from './StepQuestion.jsx';
 import FormulaLine from './FormulaLine.jsx';
 import ValueCharts from './ValueCharts.jsx';
-import { Receipt, Shield, Timer, TrendingUp, Users } from 'lucide-react';
+import { Receipt, Shield, Sparkles, Timer, TrendingUp, Users } from 'lucide-react';
 // RC7W-W4-13: icons live here, not in lib/valueWizard.js, which the backend also loads (valueTotals.js) and which must not import React icons.
 const DRIVER_ICONS = { risk_avoided: Shield, time_saved: Timer, revenue_uplift: TrendingUp, cost_cut: Receipt, productivity: Users };
 
@@ -52,7 +52,7 @@ export function StepKinds({ plan, answers, onToggle }) {
           return (
             <label key={d.id} className={`flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2 text-start ${on ? 'border-primary-solid ring-1 ring-primary-solid' : 'border-border hover:bg-bg-subtle'}`}>
               <input type="checkbox" aria-label={`Include ${d.label}`} checked={on} onChange={() => onToggle(d.id)} className="mt-1" />
-              <span aria-hidden="true" className="text-xl leading-none">{(() => { const I = DRIVER_ICONS[d.id]; return I && <I size={20} />; })()}</span>
+              <span aria-hidden="true" className="text-xl leading-none">{(() => { const I = DRIVER_ICONS[d.id] || Sparkles; return <I size={20} />; })()}</span>
               <span className="min-w-0 flex-1"><b className="block text-sm text-text-primary">{d.label}</b><span className="block text-sm text-text-secondary">{d.why}</span>
                 <span className="mt-0.5 block text-sm font-semibold uppercase tracking-wide text-text-secondary">{d.verb}</span></span>
               <span className="shrink-0 text-sm font-semibold text-text-secondary">Include</span>
