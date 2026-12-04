@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { measureRows } from '../../src/lib/measureSettings.js';
-import { closeBrowser, goToStep, openUi } from './uiSupport.mjs';
+import { closeBrowser, goToStep, openFolded, openUi } from './uiSupport.mjs';
 
 test.after(closeBrowser);
 
@@ -181,6 +181,7 @@ test('implement#16 H3: replace-edits and experience blurbs sit on their own line
         const modify = page.locator('[data-option-card="modify"]');
         if (await modify.getAttribute('aria-checked') !== 'true') await modify.click();
       }
+      if (choice === 'app-experience') await openFolded(page, 'How people start in the App');
       await group.waitFor({ timeout: 10000 });
       const rows = group.locator('label');
       const n = await rows.count();
