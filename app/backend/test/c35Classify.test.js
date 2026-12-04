@@ -57,3 +57,49 @@ test('REQ-787: no node is labelled "time budget", the note does not say it, and 
   const src = require('node:fs').readFileSync(require.resolve('../lib/scopeClassify'), 'utf8');
   assert.doesNotMatch(src, /time budget/i);
 });
+
+// c36 (REQ-785, REQ-793): a whole UC; catalog reads past the read share are late. Every late catalog comes back pending, whatever L1 said.
+const wide = (n) => {
+  let t = 0;
+  const cats = Array.from({ length: n }, (_, i) => `c${i}`);
+  return {
+    query: async (sql) => {
+      if (/GROUP BY table_catalog/i.test(sql)) return cats.map((c) => ({ table_catalog: c, n: 3 }));
+      if (/GROUP BY catalog_name/i.test(sql)) return cats.map((c) => ({ catalog_name: c, n: 1 }));
+      if (/information_schema\.catalogs/i.test(sql)) return cats.map((c) => ({ catalog_name: c, comment: '' }));
+      if (/\.schemata/i.test(sql)) { t = Math.min(900, t + 10); return [{ catalog_name: 'x', schema_name: 'a', comment: '' }]; }
+      if (/\.tables/i.test(sql)) return ['x', 'y', 'z'].map((n) => ({ table_catalog: 'c', table_schema: 'a', table_name: n, table_type: 'MANAGED', comment: '' }));
+      return [];
+    },
+    // L1: even catalogs business, odd ones technical, every third one no answer (unsure)
+    ask: async (prompt) => {
+      const lines = [...String(prompt).matchAll(/^(\d+)\. (?:\S+\.)*([A-Za-z0-9_]+)/gm)];
+      if (/CATALOGS:/.test(prompt)) return lines.filter(([, , name]) => Number(name.slice(1)) % 3 !== 0).map(([, k, name]) => `${k}|p|${Number(name.slice(1)) % 2 ? 't' : 'b'}`).join('\n');
+      if (/TABLES:/.test(prompt)) return lines.map(([, k]) => `${k}|p|m`).join('\n');
+      return lines.map(([, k]) => `${k}|b`).join('\n');
+    },
+    now: () => t,
+  };
+};
+const pendingCats = (out) => out.catalogs.filter((c) => c.pending).map((c) => c.name);
+
+test('c36: every catalog whose read was late is pending, whatever L1 said, and the note counts only those', async () => {
+  const out = await classifyScope(wide(286), { budgetMs: 1000 });
+  const pend = pendingCats(out);
+  assert.ok(pend.length > 0, `late catalogs expected, got ${pend.length}`);
+  const unread = out.catalogs.filter((c) => !c.children.some((s) => s.children.length)).map((c) => c.name);
+  assert.deepEqual(unread.sort(), pend.slice().sort(), 'a catalog without its tables is pending, one with them is not');
+  assert.ok(pend.every((n) => out.catalogs.find((c) => c.name === n).reason === 'Sorting…'));
+  assert.match(out.partial_note, new RegExp(`${pend.length} catalog reads are still to do`));
+});
+
+test('c36: a follow-up with the late catalogs as picks reads them and leaves fewer pending', async () => {
+  const first = await classifyScope(wide(286), { budgetMs: 1000 });
+  const picks = pendingCats(first);
+  const more = await classifyScope(wide(286), { budgetMs: 1000, picks });
+  const left = pendingCats(more).filter((n) => picks.includes(n));
+  assert.ok(left.length < picks.length, 'progress');
+  assert.ok(more.catalogs.some((c) => picks.includes(c.name) && !c.pending && c.children.length), 'children appear');
+  const done = await classifyScope(wide(286), { budgetMs: 1000000, picks: picks.slice(0, 20) });
+  assert.ok(done.catalogs.filter((c) => picks.slice(0, 20).includes(c.name)).every((c) => !c.pending && c.children.length));
+});
