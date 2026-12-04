@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { createPortal } from 'react-dom';
+import ModalDialog from './ModalDialog';
+import CurrencySelect from './CurrencySelect.jsx';
+import { DEFAULT_CURRENCY } from '../lib/moneyDefaults.js';
 import { inputText } from './ValueHow';
 import { moneyText } from './ValueBox';
 
@@ -13,18 +15,19 @@ export default function ValueEditPanel({ yearly, text, onKeep, onRecalculate, on
   const [f, setF] = useState({ amount: '', by: '', reason: '' });
   const [error, setError] = useState('');
   const unit = yearly?.total?.unit || yearly?.currency;
+  const [cur, setCur] = useState(unit || DEFAULT_CURRENCY);
   const ok = Number.isFinite(Number(f.amount)) && f.amount.trim() !== '' && f.by.trim() && f.reason.trim();
   const save = async () => {
-    try { await onSave({ amount: Number(f.amount), by: f.by.trim(), reason: f.reason.trim() }); } catch (err) { setError(err?.message || 'Inspire could not save this number.'); }
+    try { await onSave({ amount: Number(f.amount), by: f.by.trim(), reason: f.reason.trim(), unit: cur }); } catch (err) { setError(err?.message || 'Inspire could not save this number.'); }
   };
   const field = (key, label, props = {}) => (
     <label className="block text-caption font-semibold text-text-secondary">{label}
       <input {...props} value={f[key]} onChange={(e) => setF({ ...f, [key]: e.target.value })} className={`${FIELD} mt-0.5 font-normal`} />
     </label>
   );
-  return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30" onClick={stop} onKeyDown={stop}>
-      <div role="dialog" aria-label="Edit value" data-value-edit-panel="" className="w-[min(26rem,92vw)] space-y-3 rounded-xl border border-border bg-surface p-4 shadow-lg">
+  return (
+    <ModalDialog titleId="value-edit-title" title="Edit value" onClose={onKeep} widthClass="max-w-[26rem]" overlayAttrs={{ onClick: stop, onKeyDown: stop }} dialogAttrs={{ 'data-value-edit-panel': '' }}>
+      <div className="space-y-3">
         <p className="text-sm text-text-secondary">Current number <span data-panel-amount="" className="ms-1 text-lg font-extrabold text-text-primary">{text}</span></p>
         <div>
           <p className="text-caption font-semibold text-text-primary">How did I calculate it</p>
@@ -38,6 +41,9 @@ export default function ValueEditPanel({ yearly, text, onKeep, onRecalculate, on
         {manual && (
           <div className="space-y-2">
             {field('amount', 'Number', { type: 'number', min: 0 })}
+            <label className="block text-caption font-semibold text-text-secondary">Currency
+              <CurrencySelect value={cur} onChange={setCur} className={`${FIELD} mt-0.5 font-normal`} />
+            </label>
             {field('by', 'By whom', { type: 'text' })}
             {field('reason', 'Reason', { type: 'text' })}
             {error && <p role="alert" className="text-caption text-danger-fg">{error}</p>}
@@ -53,5 +59,6 @@ export default function ValueEditPanel({ yearly, text, onKeep, onRecalculate, on
           )}
         </div>
       </div>
-    </div>, document.body);
+    </ModalDialog>
+  );
 }

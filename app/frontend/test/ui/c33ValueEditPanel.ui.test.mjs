@@ -65,3 +65,24 @@ test('REQ-771: Recalculate opens the existing wizard', async () => {
     await page.getByRole('dialog', { name: /^Calculating Value at Stake for / }).waitFor();
   } finally { await ui.close(); }
 });
+
+test('REQ-781: the manual Currency select defaults to the value unit; choosing EUR saves unit EUR and the box shows it', async () => {
+  const puts = [];
+  const eur = { ...manualYearly, currency: 'EUR', total: { unit: 'EUR', amount: 250000 } };
+  const { ui, card, page } = await openCard(mountWizard({ puts, putReply: { status: 200, body: { version: 3, yearly: eur, disclaimer: 'x' } } }));
+  try {
+    await card.getByRole('button', { name: 'Edit value' }).click();
+    const panel = page.getByRole('dialog', { name: 'Edit value' });
+    await panel.getByRole('button', { name: 'Let me add manually' }).click();
+    const cur = panel.getByLabel('Currency');
+    assert.equal(await cur.inputValue(), 'USD', 'defaults to the value unit');
+    await cur.selectOption('EUR');
+    await panel.getByLabel('Number').fill('250000');
+    await panel.getByLabel('By whom').fill('Finance team');
+    await panel.getByLabel('Reason').fill('Q3 board figure');
+    await panel.getByRole('button', { name: 'Save' }).click();
+    await panel.waitFor({ state: 'hidden' });
+    assert.equal(puts[0].answers.manual.unit, 'EUR');
+    await page.waitForFunction(() => document.querySelector('[data-value-yearly]')?.textContent.includes('€250,000'));
+  } finally { await ui.close(); }
+});

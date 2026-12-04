@@ -187,3 +187,33 @@ test('W6: the Data, Kinds, Value story and Save steps fit a 1280x800 window with
     }
   } finally { await ui.close(); }
 });
+
+test('REQ-781: EUR picked on the Data step shows on every wizard step, the saved box and the Edit panel, and no "$" appears', async () => {
+  const puts = [];
+  const plans = [];
+  const { ui, card, page } = await openCard(mountWizard({ puts, plans }));
+  try {
+    const dialog = await openWizard(page, card);
+    await dialog.locator('[data-wizard-page="scope:facts"]').waitFor({ timeout: 15000 });
+    await dialog.getByLabel('Currency of the amounts').selectOption('EUR');
+    const seen = [];
+    for (const p of ['driver:risk_avoided', 'driver:time_saved', 'story']) {
+      await goTo(dialog, p);
+      seen.push(await dialog.innerText());
+    }
+    assert.equal(plans[0].currency, 'EUR');
+    assert.ok(seen.some((t) => t.includes('€')), 'the steps show EUR amounts');
+    for (const t of seen) assert.doesNotMatch(t, /\$/);
+    await goTo(dialog, 'save');
+    assert.equal(puts[0].answers.currency, 'EUR');
+    const box = card.locator('[data-value-yearly]').first();
+    await page.waitForFunction(() => document.querySelector('[data-value-yearly]')?.textContent.includes('€'));
+    assert.doesNotMatch(await box.innerText(), /\$/);
+    await card.getByRole('button', { name: 'Edit value' }).click();
+    const panel = page.getByRole('dialog', { name: 'Edit value' });
+    const text = await panel.innerText();
+    assert.match(text, /€/);
+    assert.doesNotMatch(text, /\$/);
+    assert.deepEqual(ui.pageErrors, []);
+  } finally { await ui.close(); }
+});
