@@ -4,10 +4,11 @@
 // (LaunchPage takes it as wiz.chosen). The shell draws the heading and the business name; every prop after apiFetch is optional.
 import { useEffect, useState } from 'react';
 import { AlertCircle } from 'lucide-react';
-import { DATA_CHOOSE, DATA_FIND, PATH_MATCH, PRODUCTION_CATALOG_ADVICE, TABLE_SELECTION_WARN_THRESHOLD } from '../../lib/startWizard';
+import { DATA_CHOOSE, DATA_FIND, PATH_MATCH, leaveOut, PRODUCTION_CATALOG_ADVICE, TABLE_SELECTION_WARN_THRESHOLD } from '../../lib/startWizard';
 import { devWarningLines } from '../../lib/devNames';
 import { plural } from '../../lib/plural';
 import { PlainMessage } from '../TechnicalDetails';
+import RequestAccessBar from '../RequestAccessBar';
 import CatalogGrid from './CatalogGrid';
 import { KindChoice } from './DiscoverKindStep';
 import ScopeStep from './ScopeStep';
@@ -42,7 +43,21 @@ function SelectionBar({ chosen, count, checks }) {
   );
 }
 
-export default function DataStep({ draft, setDraft, apiFetch, settings, onReady, catalogCache, count = null, checks = [] }) {
+// REQ-AUD-04: the run check's unreadable tables as one notice with Request access and Leave them out; the launch check stays the last guard.
+function AccessNote({ tables, count, onLeave }) {
+  const bad = count - tables.length;
+  return (
+    <div data-data-access-note="" role="status" className="space-y-2 rounded-lg border border-border bg-surface p-3 text-sm text-warning-fg">
+      <p>{typeof count === 'number' && bad >= 0 ? `You can read ${bad} of ${plural(count, 'table')}. ` : ''}{tables.length} need access.</p>
+      <RequestAccessBar objects={tables.map((t) => ({ type: 'table', full_name: t }))} onSent={() => {}} />
+      <button type="button" onClick={onLeave} className="glow-focus inline-flex min-h-6 items-center text-xs font-semibold underline">Leave them out</button>
+    </div>
+  );
+}
+
+export default function DataStep({ draft, setDraft, apiFetch, settings, onReady, catalogCache, count = null, checks = [], unreadable = [] }) {
+  const left = Array.isArray(draft?.leftOut) ? draft.leftOut : [];
+  const shown = unreadable.filter((t) => !left.includes(t));
   const chosen = Array.isArray(draft?.chosen) ? draft.chosen : [];
   const match = draft?.path === PATH_MATCH; // Match brings use cases for existing data: only the pick grid, no find choice
   const choice = match ? DATA_CHOOSE : draft?.dataChoice;
@@ -52,6 +67,7 @@ export default function DataStep({ draft, setDraft, apiFetch, settings, onReady,
     <section data-wiz-step="data" className="w-full space-y-4">
       {!match && <KindChoice draft={draft} setDraft={setDraft} />}
       {choice === DATA_FIND && apiFetch && <ScopeStep embedded draft={draft} setDraft={setDraft} settings={settings} apiFetch={apiFetch} onReady={onReady} />}
+      {choice === DATA_CHOOSE && shown.length > 0 && <AccessNote tables={shown} count={count} onLeave={() => setDraft(leaveOut(draft, shown))} />}
       {choice === DATA_CHOOSE && <SelectionBar chosen={chosen} count={count} checks={checks} />}
       {choice === DATA_CHOOSE && apiFetch && <CatalogGrid apiFetch={apiFetch} warehouseId={settings?.warehouseId || ''} deep cache={catalogCache} head="Object" picked={chosen} onChange={(next) => setDraft({ chosen: next })} />}
     </section>

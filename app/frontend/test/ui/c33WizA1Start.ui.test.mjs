@@ -132,3 +132,47 @@ test('REQ-578: no Arabic text in the Start page or wizard shell sources (the RTL
     assert.equal((text.match(/[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]/g) || []).length, 0, `${rel} has no Arabic characters`);
   }
 });
+
+// REQ-AUD-04: the Data step turns the run check's unreadable table list into one up-front notice (reuses /api/run/check, no second check).
+const COUNTS = { main: { schemas: 1, tables: 3 } };
+const accessMount = (unreadable) => (app) => {
+  mount(app);
+  app.get('/api/inspire/scope/counts', (req, res) => res.json({ catalogs: Object.entries(COUNTS).map(([name, c]) => ({ name, ...c })) }));
+  app.post('/api/run/check', (req, res) => res.json(unreadable.length ? { error: 'You can no longer read some tables.', unreadable_all: unreadable } : { permissions: [], warnings: [] }));
+};
+async function dataStepWith(unreadable) {
+  const ui = await openUi('choose', { ...EMPTY, catalogs: ['main'] }, '&demo=1', { mount: accessMount(unreadable) });
+  await ui.page.locator('[data-start-new]').first().click();
+  const dialog = ui.page.getByRole('dialog', { name: WIZ_TITLE });
+  await dialog.waitFor({ timeout: 15000 });
+  const next = dialog.getByRole('button', { name: 'Next', exact: true });
+  await dialog.getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Example Co');
+  await next.click();
+  await dialog.locator('[data-wiz-path="discover"]').click();
+  await next.click();
+  const data = dialog.locator('[data-wiz-step="data"]');
+  await data.waitFor();
+  await data.locator('[data-wiz-kind="choose"]').click();
+  await data.getByRole('checkbox', { name: 'main', exact: true }).check({ timeout: 15000 });
+  return { ui, dialog };
+}
+
+test('REQ-AUD-04: the Data step shows unreadable tables before Classify (must-fail on the base)', async () => {
+  const { ui, dialog } = await dataStepWith(['main.s.secret']);
+  try {
+    const note = dialog.locator('[data-data-access-note]');
+    await note.waitFor({ timeout: 15000 });
+    assert.match(await note.innerText(), /1 need access/);
+    assert.equal(await dialog.locator('[data-wiz-step="data"]').count(), 1, 'still on the Data step, before Classify');
+    assert.equal(await note.getByRole('button', { name: 'Leave them out' }).count(), 1);
+  } finally { await ui.close(); }
+});
+
+test('REQ-AUD-04: every table readable shows no access note', async () => {
+  const { ui, dialog } = await dataStepWith([]);
+  try {
+    await dialog.locator('[data-wiz-selection-counts]').filter({ hasText: /3 tables/ }).waitFor({ timeout: 15000 });
+    await ui.page.waitForTimeout(500);
+    assert.equal(await dialog.locator('[data-data-access-note]').count(), 0);
+  } finally { await ui.close(); }
+});
