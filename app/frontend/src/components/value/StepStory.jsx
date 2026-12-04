@@ -1,4 +1,4 @@
-import { SOURCE_TAGS, polishOk } from '../../lib/valueStory.js';
+import { SOURCE_TAGS, adjustmentText, polishOk } from '../../lib/valueStory.js';
 import { figureText } from '../../lib/valueWizard.js';
 
 const INPUT = 'w-20 rounded-md border border-border px-1.5 py-0.5 text-end text-sm tabular-nums';
@@ -17,6 +17,8 @@ function ParamRow({ p, currency, onValue, onOwner }) {
           <span className="flex gap-1">{p.value.map((v, i) => (
             <input key={i} type="number" aria-label={`${p.label}, year ${i + 1}`} value={v} className="w-14 rounded-md border border-border px-1 py-0.5 text-end text-sm tabular-nums"
               onChange={(e) => onValue(p.id, p.value.map((x, j) => (j === i ? Number(e.target.value) : x)))} />))}</span>
+        ) : p.adjustment ? (
+          <span data-param-adjustment="" className="w-20 shrink-0 text-end text-sm font-semibold tabular-nums">{adjustmentText({ ...p, how: p.kind === 'pct' ? 'pct' : 'amt' }, currency)}</span>
         ) : p.source === 'data' ? (
           <span data-from-data="" className="w-20 shrink-0 text-end text-sm font-semibold tabular-nums">{figureText(p.kind, p.value, currency) || '...'}</span>
         ) : (

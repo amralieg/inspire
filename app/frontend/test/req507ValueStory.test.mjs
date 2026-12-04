@@ -99,3 +99,44 @@ test('WZ6-B: adjustmentScope names the whole value, a driver label, or the raw i
   assert.equal(VST.adjustmentScope({ to: 'd1' }, [{ id: 'd1', label: 'Churn' }]), 'Churn');
   assert.equal(VST.adjustmentScope({ to: 'zz' }, []), 'zz');
 });
+
+const ADJ = [
+  { id: 'a1', name: 'New branch network', how: 'pct', dir: 'up', value: 10, to: 'total', why: 'Six branches open in Q2' },
+  { id: 'a2', name: 'Lost contract', how: 'amt', dir: 'down', value: 5000, to: 'd1', why: '' },
+];
+
+test('WZ6-C: the Change line gains one sentence naming each adjustment, its size, scope and why', () => {
+  const s = VST.storyOf({ ...INPUT, drivers: [{ id: 'd1', label: 'Churn' }], adjustments: ADJ });
+  const sentence = `You added New branch network (+10%, Six branches open in Q2) and Lost contract (\u2212${moneyText('USD', 5000)} on churn).`;
+  assert.deepEqual(s.lines.map((l) => l.label), ['Today', 'Data', 'Change', 'Return', 'Ask']);
+  assert.ok(s.lines[2].text.endsWith(sentence), s.lines[2].text);
+  assert.ok(s.text.includes(sentence));
+});
+
+// Captured by running e4e3cfd54 before the change.
+const OLD_STORY = {"headline":"Flag risky transactions could be worth about $1.2M a year at full ramp.","lines":[{"label":"Today","text":"Flag risky transactions is not in place yet, so its value is not captured."},{"label":"Data","text":"Inspire read 1,198,406 of 3,412,880 transactions, from 1 Oct 2025 to 30 Sep 2026."},{"label":"Change","text":"It changes Losses avoided."},{"label":"Return","text":"About $2.28M net over 3 years after cost, paying back in 6 months."},{"label":"Ask","text":"$180K to build and $60K a year to run."}],"text":"Flag risky transactions could be worth about $1.2M a year at full ramp.\nToday: Flag risky transactions is not in place yet, so its value is not captured.\nData: Inspire read 1,198,406 of 3,412,880 transactions, from 1 Oct 2025 to 30 Sep 2026.\nChange: It changes Losses avoided.\nReturn: About $2.28M net over 3 years after cost, paying back in 6 months.\nAsk: $180K to build and $60K a year to run."};
+const OLD_PARAMS = [{"id":"incidents_per_year","label":"Incidents a year","kind":"count","driver":"risk_avoided","source":"data","value":4000,"owner":""},{"id":"cost_per_incident","label":"Cost per incident","kind":"money","driver":"risk_avoided","source":"you","value":150,"owner":""},{"id":"reduction_pct","label":"Reduction","kind":"pct","driver":"risk_avoided","source":"ai","value":30,"owner":""},{"id":"gdp_growth","label":"Real GDP growth","kind":"pct","source":"public","value":3,"note":"IMF, NGDP_RPCH, USA","owner":""},{"id":"ramp_pct","label":"Share captured each year (%)","kind":"pct","source":"you","value":[40,80,100],"owner":""},{"id":"build_cost","label":"Build cost (one-off)","kind":"money","source":"you","value":180000,"owner":""},{"id":"run_cost_per_year","label":"Run cost per year","kind":"money","source":"you","value":60000,"owner":""}];
+
+test('WZ6-D (REQ-UPG-01): no adjustments gives exactly the story of the previous release', () => {
+  assert.deepEqual(VST.storyOf(INPUT), OLD_STORY);
+  assert.deepEqual(VST.storyOf({ ...INPUT, adjustments: [] }), OLD_STORY);
+});
+
+test('WZ6-E: paramsOf lists each counting adjustment after the factors and before ramp_pct; a change moves the hash', () => {
+  const rows = [...ADJ, { id: 'a3', name: '  ', how: 'pct', dir: 'up', value: 3, to: 'total' }, { id: 'a4', name: 'Zero', how: 'amt', dir: 'up', value: 0, to: 'total' }];
+  const params = VST.paramsOf(PLAN, { ...ANSWERS, adjustments: rows }, YEARLY);
+  const ids = params.map((p) => p.id);
+  assert.deepEqual(ids.filter((id) => id.startsWith('adj:')), ['adj:a1', 'adj:a2']);
+  assert.deepEqual(ids.slice(ids.indexOf('gdp_growth') + 1, ids.indexOf('ramp_pct')), ['adj:a1', 'adj:a2']);
+  assert.deepEqual(params.find((p) => p.id === 'adj:a1'), { id: 'adj:a1', label: 'New branch network', kind: 'pct', source: 'you', adjustment: true, dir: 'up', to: 'total', value: 10, owner: '' });
+  const moved = VST.paramsOf(PLAN, { ...ANSWERS, adjustments: [{ ...ADJ[0], value: 12 }, ADJ[1]] }, YEARLY);
+  assert.notEqual(VST.paramsHash(moved), VST.paramsHash(VST.paramsOf(PLAN, { ...ANSWERS, adjustments: ADJ }, YEARLY)));
+});
+
+test('WZ6-F (REQ-UPG-01): answers with no adjustments give the previous params and hash, so an old approval still holds', () => {
+  const params = VST.paramsOf(PLAN, ANSWERS, YEARLY);
+  assert.deepEqual(params, OLD_PARAMS);
+  assert.equal(VST.paramsHash(params), '7b1ea647');
+  assert.equal(VST.approvalHolds({ approved: true, params_hash: '7b1ea647' }, params), true);
+  assert.deepEqual(VST.paramsOf(PLAN, { ...ANSWERS, adjustments: [] }, YEARLY), OLD_PARAMS);
+});
