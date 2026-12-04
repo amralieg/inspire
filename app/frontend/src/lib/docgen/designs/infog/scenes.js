@@ -6,7 +6,7 @@ import { shade } from './process.js';
 // A monitor with a dashboard: header, KPI tiles, bars, a line and a donut.
 export function dashboardScreen(x, y, w, h, colors = [P.blue, P.green, P.amber, P.pink], o = {}) {
   const b = 14; const sx = x + b; const sy = y + b; const sw = w - 2 * b; const sh = h - 2 * b - 10; let s = '';
-  s += `<rect x="${x}" y="${y}" width="${w}" height="${h - 10}" rx="18" fill="${P.ink}"/><rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" rx="8" fill="#fff"/>`;
+  s += `<rect x="${x}" y="${y}" width="${w}" height="${h - 10}" rx="18" fill="${P.ink}"/><rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" rx="8" fill="${P.white}"/>`;
   if (o.stand !== false) s += `<path d="M${f1(x + w / 2 - 26)},${y + h - 10} L${f1(x + w / 2 + 26)},${y + h - 10} L${f1(x + w / 2 + 40)},${y + h + 26} L${f1(x + w / 2 - 40)},${y + h + 26}Z" fill="${shade(P.ink, 0.25)}"/><rect x="${f1(x + w / 2 - 80)}" y="${y + h + 22}" width="160" height="10" rx="5" fill="${P.ink}"/>`;
   s += `<rect x="${sx}" y="${sy}" width="${sw}" height="${f1(sh * 0.12)}" rx="8" fill="${P.panel2}"/>`;
   [0, 1, 2].forEach((i) => { s += `<circle cx="${f1(sx + 16 + i * 16)}" cy="${f1(sy + sh * 0.06)}" r="4.5" fill="${colors[i]}"/>`; });
@@ -49,7 +49,7 @@ export function team(cx, fy, ph, colors, n = 3) {
 
 // A document with a folded corner, text lines and a little chart.
 export function documentSheet(x, y, w, h, color = P.blue) {
-  const fold = w * 0.22; let s = `<path d="M${x},${y} L${x + w - fold},${y} L${x + w},${y + fold} L${x + w},${y + h} L${x},${y + h}Z" fill="#fff" stroke="${P.panel2}" stroke-width="3"/><path d="M${x + w - fold},${y} L${x + w - fold},${y + fold} L${x + w},${y + fold}Z" fill="${tint(color)}"/>`;
+  const fold = w * 0.22; let s = `<path d="M${x},${y} L${x + w - fold},${y} L${x + w},${y + fold} L${x + w},${y + h} L${x},${y + h}Z" fill="${P.white}" stroke="${P.panel2}" stroke-width="3"/><path d="M${x + w - fold},${y} L${x + w - fold},${y + fold} L${x + w},${y + fold}Z" fill="${tint(color)}"/>`;
   s += `<rect x="${f1(x + w * 0.12)}" y="${f1(y + h * 0.12)}" width="${f1(w * 0.5)}" height="${f1(h * 0.06)}" rx="3" fill="${color}"/>`;
   [0.26, 0.34, 0.42].forEach((k, i) => { s += `<rect x="${f1(x + w * 0.12)}" y="${f1(y + h * k)}" width="${f1(w * (i === 2 ? 0.5 : 0.76))}" height="${f1(h * 0.035)}" rx="2" fill="${P.panel2}"/>`; });
   [0.35, 0.6, 0.45, 0.8].forEach((v, i) => { s += `<rect x="${f1(x + w * (0.14 + i * 0.18))}" y="${f1(y + h * (0.9 - 0.34 * v))}" width="${f1(w * 0.12)}" height="${f1(h * 0.34 * v)}" rx="2" fill="${i === 3 ? color : tint(color)}"/>`; });
@@ -58,7 +58,7 @@ export function documentSheet(x, y, w, h, color = P.blue) {
 
 // A calendar page; `marks` are cell indexes (0..27) filled in color.
 export function calendarSheet(x, y, w, h, color = P.amber, marks = []) {
-  let s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="#fff" stroke="${P.panel2}" stroke-width="3"/><path d="M${x},${y + 14} Q${x},${y} ${x + 14},${y} L${x + w - 14},${y} Q${x + w},${y} ${x + w},${y + 14} L${x + w},${y + h * 0.2} L${x},${y + h * 0.2}Z" fill="${color}"/>`;
+  let s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="${P.white}" stroke="${P.panel2}" stroke-width="3"/><path d="M${x},${y + 14} Q${x},${y} ${x + 14},${y} L${x + w - 14},${y} Q${x + w},${y} ${x + w},${y + 14} L${x + w},${y + h * 0.2} L${x},${y + h * 0.2}Z" fill="${color}"/>`;
   s += `<rect x="${f1(x + w * 0.25)}" y="${y - 10}" width="8" height="24" rx="4" fill="${P.ink}"/><rect x="${f1(x + w * 0.75 - 8)}" y="${y - 10}" width="8" height="24" rx="4" fill="${P.ink}"/>`;
   const cw = (w - 24) / 7; const chh = (h * 0.8 - 20) / 4;
   for (let i = 0; i < 28; i++) { const c = i % 7; const r = Math.floor(i / 7); s += `<rect x="${f1(x + 12 + c * cw + 3)}" y="${f1(y + h * 0.2 + 10 + r * chh + 3)}" width="${f1(cw - 6)}" height="${f1(chh - 6)}" rx="4" fill="${marks.includes(i) ? color : P.panel}"/>`; }
@@ -67,8 +67,8 @@ export function calendarSheet(x, y, w, h, color = P.amber, marks = []) {
 
 // A map: a pale land panel with soft regions, roads and a river; pins at fractional positions [fx, fy, color, size].
 export function mapField(x, y, w, h, pins = [], o = {}) {
-  let s = `<clipPath id="${o.id || 'mapclip'}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="28"/></clipPath><g clip-path="url(#${o.id || 'mapclip'})"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#EAF4EE"/>`;
-  s += blob(x + w * 0.25, y + h * 0.3, w * 0.28, h * 0.22, '#DCEFE3', 3) + blob(x + w * 0.75, y + h * 0.7, w * 0.3, h * 0.26, '#DCEFE3', 7) + blob(x + w * 0.8, y + h * 0.18, w * 0.16, h * 0.12, '#D3E9F7', 5);
+  let s = `<clipPath id="${o.id || 'mapclip'}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="28"/></clipPath><g clip-path="url(#${o.id || 'mapclip'})"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${tint(tint('#EAF4EE'))}"/>`;
+  s += blob(x + w * 0.25, y + h * 0.3, w * 0.28, h * 0.22, tint('#DCEFE3'), 3) + blob(x + w * 0.75, y + h * 0.7, w * 0.3, h * 0.26, tint('#DCEFE3'), 7) + blob(x + w * 0.8, y + h * 0.18, w * 0.16, h * 0.12, tint('#D3E9F7'), 5);
   s += `<path d="M${x - 10},${f1(y + h * 0.62)} C${f1(x + w * 0.3)},${f1(y + h * 0.5)} ${f1(x + w * 0.45)},${f1(y + h * 0.9)} ${x + w + 10},${f1(y + h * 0.78)}" stroke="#BFE0F2" stroke-width="26" fill="none"/>`;
   [[0.1, 0, 0.3, 1], [0.62, 0, 0.5, 1], [0, 0.35, 1, 0.28], [0, 0.88, 1, 0.95]].forEach(([a, b, c, d]) => { s += `<path d="M${f1(x + w * a)},${f1(y + h * b)} L${f1(x + w * c)},${f1(y + h * d)}" stroke="#fff" stroke-width="10" stroke-linecap="round"/>`; });
   s += '</g>';

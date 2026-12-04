@@ -3,7 +3,7 @@
 // else the AI pick's, else the local picker's (infographicPick.js). `content` is a validated pick; every field it leaves out comes from the use case.
 import { SCENARIOS, SCENARIO_IDS } from '../../../../../backend/lib/infographicPick.mjs';
 import { rtlSvg } from './core.js';
-import { P } from './infog/shapes.js';
+import { P, TINT } from './infog/shapes.js';
 import { drawConcept, SIZE } from './infog/concepts.js';
 import { contentFor } from './infog/content.js';
 import { fallbackPick } from './infographicPick.js';
@@ -16,9 +16,10 @@ export const DIMS = { landscape: { W: SIZE.landscape.w, H: SIZE.landscape.h }, p
 export function renderInfographic(useCase, { orientation = 'landscape', scenario = '', content = null, theme = null, logo = '', rtl = false, labels = null, value = null, appUrl = '', sessionId = '', business = '', date = '' } = {}) {
   const row = useCase && typeof useCase === 'object' ? useCase : {};
   const orient = orientation === 'portrait' ? 'portrait' : 'landscape';
-  const dark = theme?.mode === 'dark'; const keep0 = { ...P }; // T-DOC-03: Dark paints the page and the neutral inks from the theme (the color roles stay)
-  if (dark) Object.assign(P, { ink: theme.ink, body: theme.ink, grey: theme.muted, panel: theme.surface, panel2: theme.surface });
-  try { const r = drawOne(); return dark ? { ...r, svg: r.svg.replace(/(<rect width="\d+" height="\d+" fill=")#FBF9F6"/, `$1${theme.bg}"`) } : r; } finally { Object.assign(P, keep0); }
+  const dark = theme?.mode === 'dark'; const keep0 = { ...P }; const keepT = { ...TINT }; // T-DOC-03: Dark paints the page and the neutral inks from the theme (the color roles stay)
+  if (dark) Object.assign(P, { ink: theme.ink, body: theme.ink, grey: theme.muted, panel: theme.surface, panel2: theme.surface, white: theme.surface });
+  if (dark) for (const k of Object.keys(TINT)) TINT[k] = '#' + [1, 3, 5].map((i) => Math.round(parseInt(theme.surface.slice(i, i + 2), 16) * 0.8 + parseInt(k.slice(i, i + 2), 16) * 0.2).toString(16).padStart(2, '0')).join('');
+  try { const r = drawOne(); return dark ? { ...r, svg: r.svg.replace(/(<rect width="\d+" height="\d+" fill=")#FBF9F6"/, `$1${theme.bg}"`) } : r; } finally { Object.assign(P, keep0); Object.assign(TINT, keepT); }
   function drawOne() {
   if (scenario === 'story') { const accent = theme?.accents?.[0] || ''; const s = storyPage(row, { orientation: orient, accent: /^#[0-9a-f]{6}$/i.test(accent) ? accent : '', value, appUrl, sessionId, business, date }); return { svg: s.svg, scenario: 'story', width: s.width, height: s.height }; }
   const pick = content && typeof content === 'object' ? content : null;

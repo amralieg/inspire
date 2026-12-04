@@ -13,7 +13,7 @@ export function frame(pattern, orient, w, h, defs, body, o = {}) {
 
 // The kind pill and the title. Returns { svg, bottom }.
 export function titleBlock(s, x, y, w, o = {}) {
-  const p = pill(x, y, s.technique || s.kind, o.pill || P.ink, '#fff', 20);
+  const p = pill(x, y, s.technique || s.kind, o.pill || P.ink, P.white, 20);
   const t = textBlock(x, y + p.h + 14, w, s.title, { size: o.size || 46, weight: 800, color: o.ink || P.ink, lh: 1.08, maxLines: 2 });
   return { svg: p.svg + t.svg, bottom: y + p.h + 14 + t.h };
 }

@@ -16,7 +16,7 @@ const bandOf = (row) => String(row.Quality || row.Priority || '').trim();
 const scoreOf = (row) => { const n = Number(row['Inspire Score'] ?? row.bob_score); return Number.isFinite(n) && String(row['Inspire Score'] ?? row.bob_score ?? '') !== '' ? n : null; };
 
 function box(x, y, w, h, key, title, inner) {
-  return `<g data-box="${key}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="#fff" stroke="${P.panel2}" stroke-width="2"/>${txt(x + 18, y + 14, title.toUpperCase(), { w: w - 36, weight: 700, color: P.grey, spacing: 1 }).svg}${inner}</g>`;
+  return `<g data-box="${key}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="${P.white}" stroke="${P.panel2}" stroke-width="2"/>${txt(x + 18, y + 14, title.toUpperCase(), { w: w - 36, weight: 700, color: P.grey, spacing: 1 }).svg}${inner}</g>`;
 }
 
 function bodies(row, S, value, w, h) {
@@ -55,7 +55,7 @@ export function storyPage(row, { orientation = 'landscape', value = null, appUrl
   const hx = M + 76;
   g += iconDisc(iconFor(`${S.domain} ${row.Subdomain || ''}`, 'layers'), M + 32, 62, 32, ink);
   let px = hx; const py = 20;
-  for (const [t, fill, c] of [[[S.domain, row.Subdomain].filter(Boolean).join(' / '), P.ink, '#fff'], [id, P.panel2, P.ink], [S.technique || S.kind, P.blue, '#fff']]) {
+  for (const [t, fill, c] of [[[S.domain, row.Subdomain].filter(Boolean).join(' / '), P.ink, P.white], [id, P.panel2, P.ink], [S.technique || S.kind, P.blue, '#fff']]) {
     if (!t) continue; const p = pill(px, py, t, fill, c, 20); g += p.svg; px += Math.round(measure(t, 20, 700) + 28) + 10;
   }
   const rw = 150; const tw = W - hx - M - rw;

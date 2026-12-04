@@ -121,3 +121,18 @@ test('B7: the use case infographic has Problem/Opportunity, Solution, Benefits a
   }
   assert.ok(textOf(infographicFor(uc, { labels: { why: 'Problema', what: 'Solucion', benefit: 'Beneficios', value: 'Valor' } })).includes('Beneficios'), 'translated labels');
 });
+
+// c35 (T-DOC-03): in Dark no shape of any infographic concept or the use case page is a light fill (white cards, light tints, the ink chip).
+test('B9: a Dark infographic draws no light card, tint or chip behind the theme ink', async () => {
+  const { renderInfographic, SCENARIO_IDS } = await import('../src/lib/docgen/designs/infographic.js');
+  const { shade } = await import('../src/lib/docgen/designs/infog/process.js');
+  const lum = (h) => { h = h.slice(1); if (h.length === 3) h = [...h].map((x) => x + x).join(''); const v = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+  const uc = { No: '1', Name: 'Predict churn', Statement: 'Customers leave without warning.', Solution: 'A model scores every account.', Beneficiary: 'Sales', 'Business Value': 'Keep revenue', Subdomain: 'Franchise Network' };
+  const theme = resolveTheme('original', 'databricks', '', 'dark');
+  for (const scenario of [...SCENARIO_IDS, 'story']) for (const orientation of ['landscape', 'portrait']) {
+    const svg = renderInfographic(uc, { orientation, scenario, theme }).svg;
+    const light = [...svg.matchAll(/<(?:rect|polygon|path(?! d="M[-\d.]+ ))[^>]*?\bfill="(#[0-9a-fA-F]{3,6})"/g)].map((m) => m[1]).filter((c) => lum(c) > 0.8 && ![theme.ink, shade(theme.ink, 0.25)].some((x) => x.toLowerCase() === c.toLowerCase())); // icon glyphs (path d="M16 12") are white on their colour disc; ink-coloured arrows and rules are drawn in the ink on purpose
+    assert.deepEqual(light, [], `${scenario}/${orientation}: light fills in Dark`);
+    if (scenario === 'story') assert.ok(!new RegExp(`fill="${theme.ink}"[^>]*/><text[^>]*fill="#fff"`, 'i').test(svg), `${scenario}/${orientation}: no white text on the ink chip`);
+  }
+});

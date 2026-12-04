@@ -5,10 +5,10 @@ import { FONT, esc, measure } from './text.js';
 // The deck palette (template deck_helpers.py), reused by role, with pale tints.
 export const P = {
   ink: '#14263A', body: '#2B3542', grey: '#6B7480', blue: '#2E6FE6', green: '#16A571', amber: '#E8900C', pink: '#E6117C',
-  purple: '#7C3AED', cyan: '#0AA6C2', red: '#E0452C', lava: '#FF3621', white: '#FFFFFF', panel: '#F4F5F7', panel2: '#ECEFF3',
+  purple: '#7C3AED', cyan: '#0AA6C2', red: '#E0452C', lava: '#FF3621', white: '#fff', panel: '#F4F5F7', panel2: '#ECEFF3',
 };
-export const TINT = { [P.blue]: '#EAF0FE', [P.green]: '#E7F6EF', [P.amber]: '#FDF1DE', [P.pink]: '#FCE7F2', [P.purple]: '#F1EBFD', [P.cyan]: '#E6F6F9', [P.lava]: '#FFE7E3', [P.red]: '#FCE9E5', [P.grey]: '#EEF0F2', [P.ink]: '#E9ECF1' };
-export const tint = (c) => TINT[c] || '#F4F5F7';
+export const TINT = { [P.blue]: '#EAF0FE', [P.green]: '#E7F6EF', [P.amber]: '#FDF1DE', [P.pink]: '#FCE7F2', [P.purple]: '#F1EBFD', [P.cyan]: '#E6F6F9', [P.lava]: '#FFE7E3', [P.red]: '#FCE9E5', [P.grey]: '#EEF0F2', [P.ink]: '#E9ECF1', '#EEF2F8': '#EEF2F8', '#EAF4EE': '#EAF4EE', '#DCEFE3': '#DCEFE3', '#D3E9F7': '#D3E9F7' }; // the last four are the pale blobs and map ground of the scenes
+export const tint = (c) => TINT[c] || P.panel;
 export const f1 = (n) => Number(n).toFixed(1);
 
 // A linear gradient definition; use fill="url(#id)".
