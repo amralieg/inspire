@@ -5,7 +5,7 @@
 export const SOFT_RUN_TABLES = 25; // D587-1: about 25 core tables per run
 export const SPLIT_ABOVE = 40; // split into subdomain runs only above about 40 core tables
 export const PACK_MAX = 32; // subdomains share a run while the run stays within about 25 + a third
-export const FIRST_ROWS = 12; // run rows shown before the list is expanded (2 now + 10 waiting)
+export const FIRST_ROWS = 12; // run rows shown before the list is expanded (every run is ticked)
 export const HUB_DOMAINS = 3; // a table linked to tables of this many other domains is a shared hub
 export const MERGE_BELOW = 8; // a domain under about 8 core tables is offered for merge
 
@@ -98,9 +98,10 @@ function withSignals(domains, links, hubList) {
     for (const [t, other] of [[a, y], [b, x]]) reach.set(t, (reach.get(t) || new Set()).add(other));
   }
   const hubs = uniq([...hubList, ...[...reach].filter(([, o]) => o.size >= HUB_DOMAINS).map(([t]) => t)]);
+  const hubSet = new Set(hubs);
   for (const l of links) {
     const [a, b] = [tableOf(l.from), tableOf(l.to)];
-    if (owner.get(a) === owner.get(b) || hubs.includes(a) || hubs.includes(b)) continue;
+    if (owner.get(a) === owner.get(b) || hubSet.has(a) || hubSet.has(b)) continue;
     for (const t of [a, b]) degree.set(owner.get(t), (degree.get(owner.get(t)) || 0) + 1);
   }
   return { hubs, domains: domains.map((d) => (d.signal == null ? { ...d, signal: degree.get(d.name) || 0 } : d)) };
