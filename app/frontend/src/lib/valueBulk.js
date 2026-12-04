@@ -1,6 +1,6 @@
 import { tableOfUseCase } from './calculatedValue.js';
 import { nameOfUseCase, trackingIdOf } from './useCaseFields.js';
-import { CASE_PLAN_ROUTE, bodyOf, initialAnswers, isDeterministicFailure, moneyText, reviewCovers } from './valueWizard.js';
+import { CASE_PLAN_ROUTE, PREVIEW_ROUTE, bodyOf, initialAnswers, isDeterministicFailure, moneyText, reviewCovers } from './valueWizard.js';
 
 // REQ-441: value for many use cases at once, from the defaults. A pure runner (no React, no network): the worker does one use case.
 export const VALUE_BULK_WORKERS = 4;
@@ -100,7 +100,9 @@ export const valueWorker = ({ apiPostJson, inspireDatabase, warehouseId, session
   // REQ-594h: no model planned it: the default assumptions are saved, marked source 'defaults' and not calculated.
   const check = plan.value_check || null;
   const body = bodyOf(plan, answers, Boolean(plan.model) && !check);
-  const sent = { ...body.answers, ...(plan.model ? {} : { source: 'defaults' }), plan: body.plan };
+  // RC7W-W3-10: the same save as the card's Calculate: the plan review is stamped with the total it was saved at, so a reload reads it as covered (calculated).
+  const total = plan.review ? (await apiPostJson(PREVIEW_ROUTE, body))?.yearly?.total : null;
+  const sent = { ...body.answers, ...(plan.model ? {} : { source: 'defaults' }), plan: { ...body.plan, ...(total ? { review: { ...plan.review, accepted_amount: total.amount } } : {}) } };
   const saved = await save(item.id, item.table, sent);
   // REQ-472 (c): the model review of the plan travels with the row, so the bulk panel shows the same line the dialog shows.
   return { ...saved, answers: saved.answers || sent, ...(check ? { check } : {}), ...(plan.review ? { review: plan.review } : {}) };

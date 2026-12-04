@@ -143,7 +143,7 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
       )}
       {panel && <ValueEditPanel yearly={yearly} text={text} onKeep={() => setPanel(false)} onRecalculate={() => { setPanel(false); onEdit(); }}
         onSave={onManual ? async (v) => { await onManual({ unit: m.unit, verb: m.verb, ...v }); setPanel(false); } : undefined} />}
-      <span data-value-tag="" className={`mt-1 rounded-full border px-2 py-px text-caption font-bold tracking-wide max-w-full truncate ${tagCls}`} title={yearly?.manual?.reason}>{yearly?.manual ? `Set by ${yearly.manual.by}` : tag}</span>
+      <span data-value-tag="" className={`mt-1 rounded-full border py-px text-caption font-bold max-w-full ${inset ? 'px-1 tracking-tight' : 'px-2 tracking-wide'} ${yearly?.manual ? 'truncate' : ''} ${tagCls}`} title={yearly?.manual?.reason}>{yearly?.manual ? `Set by ${yearly.manual.by}` : tag}</span>
     </div>
   );
   // FX-38b (W16 D25), REQ-524: the pill is inside the box, so the note sits one gap under the box and never covers the pill or leaves the box.

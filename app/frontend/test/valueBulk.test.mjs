@@ -172,3 +172,18 @@ test('splitByValue: calculated ones are "have", the rest "none"; a typed (manual
   assert.deepEqual([got.have.length, got.none.length, got.edited], [2, 2, 1]);
   assert.deepEqual(splitByValue(ucs, {}), { have: [], none: ucs, edited: 0 });
 });
+
+// RC7W-W3-10 (REQ-784): a bulk run of 2 saves each done item like the card's Calculate (review stamped with the saved total), and a reload counts both.
+test('bulk run: each done item is saved with its review stamped, and a reload reads both as calculated', async () => {
+  const plan = { model: 'm', drivers: [], review: { approved: true, amount: 100000, reason: 'ok' } };
+  const puts = [];
+  const post = async (route, body) => (route.endsWith('/preview') ? { yearly: { total: { unit: 'USD', amount: 25700 }, calculated: body.answers.calculated } } : { plan });
+  const save = async (id, table, answers) => { puts.push({ id, answers }); return { yearly: { total: { unit: 'USD', amount: 25700 }, calculated: answers.calculated }, answers }; };
+  const worker = valueWorker({ apiPostJson: post, inspireDatabase: 'c.s', warehouseId: 'w', sessionId: 1, save });
+  const rows = await runBulk({ items: [{ id: 'A', table: 't' }, { id: 'B', table: 't' }], worker });
+  assert.deepEqual(rows.map((r) => r.state), ['done', 'done']);
+  assert.equal(puts.length, 2);
+  for (const p of puts) assert.equal(p.answers.plan.review.accepted_amount, 25700, 'the same review stamp the card save sends');
+  const reloaded = Object.fromEntries(puts.map((p) => [p.id, { yearly: { total: { unit: 'USD', amount: 25700 }, calculated: true }, answers: p.answers }]));
+  assert.deepEqual(splitByValue([{ id: 'A', tracking_id: 'A' }, { id: 'B', tracking_id: 'B' }], reloaded).none, []);
+});
