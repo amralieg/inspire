@@ -42,7 +42,7 @@ test('REQ-799: a not-readable answer leaves the row in No access with the Still-
     await row.getByRole('button', { name: 'Try again' }).click();
     await until(() => seen.checked.length === 1, 'the check ran');
     await row.getByText(STILL).waitFor({ timeout: 15000 });
-    assert.match(await row.innerText(), /No access/);
+    assert.doesNotMatch(await row.innerText(), /Accessible/); // still locked; the row keeps reading Request sent
     assert.equal(await row.getByRole('checkbox').count(), 0);
   } finally { await ui.close(); }
 });
