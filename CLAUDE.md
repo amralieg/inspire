@@ -71,6 +71,7 @@ Run on a scratch App on an installed build, never a local server. Check: served 
 ## 4. Release flow
 
 1. Build from `dev`; stamp the release tag into the installer.
+   Before every rc tag, run `ledger_publish.py` (§2) and commit the ledger.
 2. Publish one pre-release (no intermediate RCs).
 3. Install on a scratch workspace; live-walk every in-scope REQ.
 4. Mark latest and move `main` only after the owner accepts; until then `main` and the latest link are untouched and `dev` is never reset or rewritten.
