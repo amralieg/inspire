@@ -3375,7 +3375,7 @@ async function valueRowsOf(req, warehouse_id, parsedDb, ids) {
   const latest = VT.answersSql(qualifiedInspireTable(parsedDb, '__inspire_value_answers'), ids);
   const [answerRows, tables, useCases, specRows, ledgerRows] = await Promise.all([
     readValueRows(req, warehouse_id, latest.sql, latest.parameters),
-    readValueRows(req, warehouse_id, VT.tablesSql(qualifiedInspireTable(parsedDb, '__inspire_usecases'), ids)),
+    VT.readTables((sql) => readValueRows(req, warehouse_id, sql), qualifiedInspireTable(parsedDb, '__inspire_usecases'), ids),
     readValueRows(req, warehouse_id, VE.useCasesSql(qualifiedInspireTable(parsedDb, '__inspire_usecases'), ids)),
     readValueRows(req, warehouse_id, VE.latestSpecsSql(implementTableName(parsedDb.catalog, parsedDb.schema), ids)),
     readValueRows(req, warehouse_id, valueSessionSql(valueLedgerTable(parsedDb), ids)),
