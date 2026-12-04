@@ -57,14 +57,16 @@ test('T-594-a-03: the formula footer shows the whole total as terms with the vol
   assert.match(empty, /Not set/, 'no preview yet: Not set, never an old amount');
 });
 
-test('T-594-a-04: the dialog renders the formula footer in its footer, on every step (no page condition)', () => {
+test('T-594-a-04: the dialog renders the formula bar under its title, above the steps, on every step (no page condition); REQ-773 moved it from the footer', () => {
   const dialog = src('src/components/CalculateValueDialog.jsx');
-  assert.match(dialog, /import FormulaFooter from '\.\/valueWizard\/FormulaFooter\.jsx'/);
-  const footer = dialog.slice(dialog.indexOf('footer={('), dialog.indexOf('footer={(') + 1500);
-  assert.match(footer, /<FormulaFooter /, 'the footer prop holds the formula');
-  assert.doesNotMatch(footer, /page\s*[!=]==\s*'[a-z]+'\s*&&\s*<FormulaFooter/, 'not limited to one page');
+  assert.match(dialog, /import FormulaBar from '\.\/valueWizard\/FormulaBar\.jsx'/);
+  const top = dialog.slice(dialog.indexOf('below={('), dialog.indexOf('below={(') + 1500);
+  assert.match(top, /<FormulaBar /, 'the below prop holds the formula');
+  assert.ok(top.indexOf('<FormulaBar ') < top.indexOf('aria-label="Steps"'), 'the formula is above the steps list');
+  assert.doesNotMatch(top, /page\s*[!=]==\s*'[a-z]+'\s*&&\s*<FormulaBar/, 'not limited to one page');
   // RC6-VAL-01: while the plan is read ("Reading your data." spins) there is no plan to price, so no "0 records a year x 100% = Not set" line.
-  assert.match(footer, /\bready\s*&&\s*<FormulaFooter/, 'no formula footer until the plan is read');
+  assert.match(top, /\bready\s*&&\s*<div[^>]*><FormulaBar/, 'no formula bar until the plan is read');
+  assert.doesNotMatch(dialog.slice(dialog.indexOf('footer={(')), /Formula(Bar|Footer)/, 'the footer no longer holds the formula');
 });
 
 test('T-594-f-02: the projection chart draws Y1, Y2, Y3 with CAPEX and OPEX and the payback RAG', async () => {

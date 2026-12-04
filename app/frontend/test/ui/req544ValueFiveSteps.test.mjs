@@ -7,7 +7,7 @@ import { mountReq507 } from './req507Support.mjs';
 
 test.after(closeBrowser);
 
-const STEPS = ['Data', 'Kinds', 'Each kind', 'Value story', 'Terms and accept'];
+const STEPS = ['Data', 'Kinds', 'Each kind', 'Your adjustments', 'Over time and cost', 'Value story', 'Terms and accept']; // REQ-782: PLAN has no factors or public data, so no 'Market and public data'
 const yearlyOf = (amount) => ({ verb: 'REDUCE COST', period: 'Per Year', estimated: true, entries: [{ kind: 'money', unit: 'USD', amount }], total: { unit: 'USD', amount } });
 const HISTORY = [
   { version: 2, saved_at: '2026-11-20T10:00:00Z', saved_by: 'amr@example.com', note: '', answers: {}, yearly: yearlyOf(777000) },
@@ -53,13 +53,16 @@ test('R544: the dialog walks Data, Kinds, one page per kind, Value story, Terms 
       assert.ok(await calcNow(dialog).count() > 0, 'Calculate now on step 3');
       await nextBtn(dialog).click();
     }
-    // (d) Value story: story text, the params table and a closed Assumptions group
+    // (d) Your adjustments, then Over time and cost (its inputs show with no fold), then the Value story: story text and the params table
+    await dialog.locator('[data-wizard-page="adjustments"]').waitFor({ timeout: 15000 });
+    await nextBtn(dialog).click();
+    await dialog.locator('[data-wizard-page="economics:ramp"]').waitFor({ timeout: 15000 });
+    assert.equal(await dialog.locator('details[data-assumptions]').count(), 0);
+    assert.equal(await dialog.getByLabel('Year 1 share captured (%)').isVisible(), true);
+    await nextBtn(dialog).click();
     await dialog.locator('[data-story-headline]').waitFor({ timeout: 15000 });
     assert.ok(await dialog.locator('[data-param]').count() > 0);
-    const group = dialog.locator('details[data-assumptions]');
-    assert.equal(await group.evaluate((el) => el.open), false);
-    await group.locator('summary').first().click();
-    assert.equal(await dialog.getByLabel('Year 1 share captured (%)').isVisible(), true);
+    assert.equal(await dialog.locator('details[data-assumptions]').count(), 0);
     assert.ok(await calcNow(dialog).count() > 0, 'Calculate now on step 4');
     await nextBtn(dialog).click();
     // (e) Terms and accept: the one PUT, after the tick

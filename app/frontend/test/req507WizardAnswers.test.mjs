@@ -33,3 +33,12 @@ test('L7: a regroup carries the scope, economics and confidence; it clears the s
   assert.equal(a.confidence, 'medium');
   assert.ok(!a.story || a.story.approved !== true, 'approval cleared');
 });
+
+// REQ-782 / REQ-UPG-01 (WZ7-F): saved "Your adjustments" rows survive a reopen and a regroup; a record saved before has no adjustments key.
+test('WZ7-F: initialAnswers and carryAnswers keep the saved adjustment rows, and add no key when there are none', () => {
+  const rows = [{ id: 'a1', name: 'New branch network', how: 'pct', dir: 'up', value: 10, to: 'total', why: 'Six branches open' }, { id: 'a2', name: 'Lost contract', how: 'amt', dir: 'down', value: 5000, to: 'cost_cut', why: '' }];
+  assert.deepEqual(initialAnswers(PLAN, { ...SAVED, adjustments: rows }).adjustments, rows);
+  assert.deepEqual(carryAnswers({ ...PLAN, grouping: 'channel' }, { ...initialAnswers(PLAN, SAVED), adjustments: rows }).adjustments, rows);
+  assert.equal('adjustments' in initialAnswers(PLAN, SAVED), false);
+  assert.equal('adjustments' in carryAnswers(PLAN, initialAnswers(PLAN, SAVED)), false);
+});
