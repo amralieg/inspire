@@ -142,6 +142,9 @@ async function loadSessionOverviews(run, table, sessionIds) {
     use_case_titles: previews.titles[String(sid)] || [] }]));
 }
 
+// RC7W-W3-05: the one set of figures of a run (count, meets the bar, high priority, domains), by server SQL; Start, Review and Overview all read this.
+const runFigures = async (run, table, sessionId) => (await loadSessionOverviews(run, table, [sessionId]))[String(sessionId)];
+
 function sessionListCap(all) {
   return all ? PORTFOLIO_RUN_CAP : SESSION_LIST_CAP;
 }
@@ -337,6 +340,7 @@ module.exports = {
   loadSessionPreviews,
   sessionOverviewStatement,
   loadSessionOverviews,
+  runFigures,
   portfolioSessionStatement,
   portfolioUseCaseStatement,
   portfolioImplementStatement,

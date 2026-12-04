@@ -1233,7 +1233,10 @@ export default function ResultsPage({
     rootFiles: artifactsLoading ? null : artifactsRootFiles, tree: artifactTree, post: apiPostJson, inspireDatabase: inspireDb, warehouseId,
     onSaved: () => loadArtifacts(generationPath),
   });
-  const highPriorityCount = computeHighPriorityCount(builtUseCases);
+  // RC7W-W3-05: count, meets the bar and high priority come from the server's one figures function, the one the Start card reads.
+  const figures = useValueRead(apiFetch, runValueUrl.replace('/api/inspire/value?', '/api/inspire/run-figures?'), implementRefresh);
+  const serverFigures = figures && Number.isFinite(Number(figures.total)) ? figures : null;
+  const highPriorityCount = serverFigures?.high ?? computeHighPriorityCount(builtUseCases);
   const hasMvpData = !!(selectedSessionId && inspireDb && warehouseId);
   const canImplement = !showcase && hasMvpData && !isProgressive;
   const selectedFigures = selectedSessionId ? portfolio?.sessions?.[String(selectedSessionId)] || null : null;
@@ -1248,8 +1251,10 @@ export default function ResultsPage({
   };
   const valuedStatuses = ['calculated', 'estimated', 'measured'];
   // c35 (REQ-766): every count on this page comes from this one list-based helper, so the header, Overview, footnote and effort saved agree.
-  const qualityBarCounts = runCountsOf(builtUseCases, { archived: isArchivedUc, mvpState: mvpStateOf, mvpsLoaded: !hasMvpData || implementView.loaded,
+  const listCounts = runCountsOf(builtUseCases, { archived: isArchivedUc, mvpState: mvpStateOf, mvpsLoaded: !hasMvpData || implementView.loaded,
     valued: (uc) => valuedStatuses.includes(valueTotals?.use_cases?.[trackingIdOf(uc)]?.status) });
+  const qualityBarCounts = serverFigures && serverFigures.meets != null ? { ...listCounts, useCases: serverFigures.total, found: serverFigures.total, meets: serverFigures.meets,
+    below: serverFigures.below, notWorkedOut: Math.max(0, serverFigures.total - listCounts.valued) } : listCounts;
   const runMvpsLive = mvpsLiveCount(builtUseCases.filter((uc) => !isArchivedUc(uc)).map(mvpStateOf), !hasMvpData || implementView.loaded) ?? '…'; // the Overview tiles count the same states
   const runOutcome = runOutcomeOf(results, qualityBarCounts.found > 0 ? qualityBarCounts : null); // the list on screen is the one source; the stored bar stands in while it loads
   const [waitingTyped, setWaitingTyped] = useState(null); // C36-W8-02
