@@ -2602,6 +2602,9 @@ function registerImplementRoutes(app, deps) {
     const token = P.personTokenOf(req);
     if (!token) return res.status(401).json(RP.noPersonTokenBody(req.policyKey));
     try {
+      // c36 (REQ-795): {objects} is Try again: can the person read each object now, with their own token. Nothing is sent.
+      const checked = req.body && req.body.objects !== undefined ? AR.checkObjects(req.body.objects) : null;
+      if (checked) return checked.error ? res.status(400).json({ error: checked.error }) : res.json(await AR.readableNow(accessRequestCall(req, token), checked.objects));
       const who = RP.forwardedPerson(req.headers || {});
       const appCall = accessRequestCall(req, await appTokenOf(req));
       return res.json(await AR.checkAccessRequest({ call: appCall, person: await AR.resolvePerson(appCall, who), personCall: accessRequestCall(req, token), who, statements: req.body?.statements, host: req.dbHost, scope: scopeOf(req.body?.scope) }));
@@ -2619,7 +2622,7 @@ function registerImplementRoutes(app, deps) {
       if (req.body && req.body.objects !== undefined) {
         const checked = AR.checkObjects(req.body.objects);
         if (checked.error) return res.status(400).json({ error: checked.error });
-        return res.json(await AR.sendObjectRequest({ call: appCall, person: await AR.resolvePerson(appCall, who), who, objects: checked.objects, app: appId }));
+        return res.json(await AR.sendObjectRequest({ call: appCall, person: await AR.resolvePerson(appCall, who), who, objects: checked.objects, app: appId, host: req.dbHost }));
       }
       return res.json(await AR.sendAccessRequest({ call: appCall, person: await AR.resolvePerson(appCall, who), personCall: accessRequestCall(req, token), who, statements: req.body?.statements, host: req.dbHost, scope: scopeOf(req.body?.scope) }));
     } catch (err) {

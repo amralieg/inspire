@@ -1,7 +1,8 @@
 // REQ-521: the Request Access button at the top of the Start picker, and the result line per object after a send.
 import { useState } from 'react';
-import { requestAccessFor } from '../lib/accessRequest';
+import { canReadNow, requestAccessFor } from '../lib/accessRequest';
 import { splitTechnical } from '../lib/plainText';
+import RequestSteps from './RequestSteps';
 
 const lineOf = (r) => {
   const where = (Array.isArray(r.destinations) ? r.destinations.filter(Boolean) : []).join(', ');
@@ -30,6 +31,7 @@ export default function RequestAccessBar({ objects, onSent }) {
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState([]);
   const [failure, setFailure] = useState('');
+  const [readNow, setReadNow] = useState(new Set());
 
   const send = async () => {
     setBusy(true);
@@ -54,10 +56,21 @@ export default function RequestAccessBar({ objects, onSent }) {
     }
   };
 
+  // c36: Try again only re-checks whether the person can read the named objects now (never sends again); a readable one says so.
+  const recheck = async (picked) => {
+    const got = await canReadNow(picked).catch(() => null);
+    setReadNow((had) => new Set([...had, ...(got?.results || []).filter((r) => r.readable).map((r) => r.full_name)]));
+  };
+  const refused = results.find((r) => !r.sent && r.url);
+  const tryAgain = (picked, primary) => <button type="button" onClick={() => recheck(picked)} disabled={busy} className={`px-3 py-1.5 rounded-md text-xs font-semibold border ${primary ? 'border-db-red bg-db-red-50 text-db-red-fg' : 'border-border hover:border-border-strong'} disabled:opacity-60`}>Try again</button>;
   if (!objects.length && !results.length && !failure) return null;
   return (
     <div className="mb-3 space-y-1">
-      {objects.length > 0 && (
+      <div className="flex flex-wrap gap-2">
+      {refused && (
+        <button type="button" onClick={() => window.open(refused.url, '_blank')} className="px-3 py-1.5 rounded-md text-xs font-semibold border border-db-red bg-db-red-50 text-db-red-fg">Open the Permissions page</button>
+      )}
+      {!refused && objects.length > 0 && (
         <button
           type="button"
           onClick={send}
@@ -67,13 +80,19 @@ export default function RequestAccessBar({ objects, onSent }) {
           {busy ? 'Sending...' : 'Request Access'}
         </button>
       )}
+      {results.length > 0 && tryAgain(results, !refused && results.every((r) => r.sent))}
+      </div>
+      {refused && <RequestSteps name={refused.full_name} reason={refused.reason} />}
       {failure && <p className="text-xs text-error-fg">{failure}</p>}
-      {results.map((r) => (
+      {results.map((r) => { const can = r.for !== 'inspire' && readNow.has(r.full_name); return (
         <div key={`${r.full_name}|${r.for || 'person'}`} className="space-y-1">
-          <p data-access-request-object={r.full_name} data-access-request-for={r.for || 'person'} className={`text-xs ${r.sent ? 'text-success-fg' : 'text-warning-fg'}`}>{lineOf(r)}</p>
+          <div data-access-request-row={r.full_name} className="flex flex-wrap items-center gap-2">
+            <p data-access-request-object={r.full_name} data-access-request-for={r.for || 'person'} className={`text-xs ${r.sent || can ? 'text-success-fg' : 'text-warning-fg'}`}>{can ? `You can read ${r.full_name} now` : lineOf(r)}</p>
+            {!can && tryAgain([r])}
+          </div>
           {!r.sent && Array.isArray(r.statements) && r.statements.length > 0 && <CopyBlock name={r.full_name} statements={r.statements} />}
         </div>
-      ))}
+      ); })}
     </div>
   );
 }

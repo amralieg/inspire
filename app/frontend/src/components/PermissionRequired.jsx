@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import ModalDialog from './ModalDialog';
 import { copyStepsText, copyText, grantAsk, grantListKey, groupGrants } from '../lib/permissionBus';
-import { accessRequestResultText, checkAccessRequest, offerShown, sendAccessRequest, statementsOf } from '../lib/accessRequest';
-import { groupRequestLinks, linksOfRun, otherRequestLinks, requestFormLink, requestFormText } from '../lib/accessRequestText';
+import { canReadNow, checkAccessRequest, offerShown, sendAccessRequest, statementsOf } from '../lib/accessRequest';
+import { groupRequestLinks, linksOfRun, otherRequestLinks, requestFormLink, requestSentText } from '../lib/accessRequestText';
+import RequestSteps from './RequestSteps';
 import { Loader2 } from 'lucide-react';
 
 const BUTTON = 'inline-flex h-8 items-center justify-center px-3 rounded-lg text-xs font-semibold border border-border bg-surface text-text-primary hover:bg-bg-subtle';
@@ -18,6 +19,10 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
   const [offer, setOffer] = useState(null);
   const [requesting, setRequesting] = useState(false);
   const [formLink, setFormLink] = useState(null);
+  // c36: '' before a request, 'sent' when the API took it, 'refused' when the Databricks page must be used.
+  const [phase, setPhase] = useState('');
+  const [linkShown, setLinkShown] = useState(false);
+  const [readNow, setReadNow] = useState(new Set());
   // REQ-406: the check promise is kept, so a click made before the check returns waits for it and never sends blind.
   const checkRef = useRef(null);
   const [requestText, setRequestText] = useState('');
@@ -37,6 +42,8 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
     setRequestText('');
     setAdvancedState(null);
     setFormLink(null);
+    setPhase('');
+    setReadNow(new Set());
     checkRef.current = null;
     if (!asked.length) return undefined;
     let live = true;
@@ -47,14 +54,11 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per grant list: the key stands for the statements
   }, [listKey]);
   // REQ-406: the send goes out only when the check offers it. Any other outcome (no destination, a refused scope, an unresolved
-  // principal, a failed send) opens the Databricks request form for the first securable in a new tab, never a raw error.
-  // The tab opens inside the click, so the browser allows it; its location is set once the check or the send answers. A blocked tab
-  // leaves the form link on the dialog instead.
+  // principal, a failed send) shows the steps for the Databricks Permissions page (c36); the tab opens only when the person clicks it.
   const requestAccess = async () => {
     setRequesting(true);
     setFormLink(null);
-    const tab = window.open('about:blank', '_blank');
-    if (tab) { try { tab.opener = null; } catch { /* the page keeps its opener link: the form still opens */ } }
+    setLinkShown(false);
     let got = {};
     let sent = null;
     try {
@@ -64,21 +68,30 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
       sent = null;
     }
     if (sent?.sent) {
-      if (tab) tab.close();
-      setRequestText(accessRequestResultText(sent));
+      setPhase('sent');
+      setRequestText(requestSentText(sent));
     } else {
-      const first = requestFormLink(linksOfRun(sent?.links?.length ? sent.links : (got.links || []), asked));
-      let opened = false;
-      if (first && tab) {
-        try { tab.location = first.url; opened = true; } catch { opened = false; }
-      } else if (tab) {
-        tab.close();
-      }
-      if (first && !opened) setFormLink(first);
-      setRequestText(requestFormText(first, opened));
+      const link = requestFormLink(linksOfRun(sent?.links?.length ? sent.links : (got.links || []), asked));
+      setFormLink(link && { ...link, reason: sent?.reason || got.reason || '' });
+      setRequestText(link ? '' : 'Copy the SQL under Advanced to request this access.');
+      setPhase('refused');
     }
     setRequesting(false);
   };
+  const openPage = () => {
+    const tab = window.open(formLink.url, '_blank');
+    if (tab) { try { tab.opener = null; } catch { /* the page keeps its opener link: it still opens */ } } else setLinkShown(true);
+  };
+  // c36: Try again (footer: every listed object; a row: just that one) only re-checks whether the person can read it now, never sends.
+  const recheck = async (links) => {
+    const got = await canReadNow(links).catch(() => null);
+    const now = (got?.results || []).filter((r) => r.readable).map((r) => r.full_name);
+    if (now.length) setRequestText(`You can read ${now.join(', ')} now.`);
+    setReadNow((had) => new Set([...had, ...now]));
+  };
+  const rowTry = (link) => (readNow.has(link.full_name)
+    ? <span className="ms-2 text-xs text-success-fg">You can read {link.full_name} now</span>
+    : <button type="button" onClick={() => recheck([link])} className="ms-2 text-xs underline text-text-primary">Try again</button>);
   const copySteps = async () => {
     try {
       await navigator.clipboard.writeText(steps);
@@ -108,10 +121,12 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
     }
     setStatus(copied ? 'Copied' : 'Select and copy');
   };
+  const open = phase === 'refused' && formLink;
   const buttons = (
     <>
-      {asked.length > 0 && <button type="button" onClick={requestAccess} disabled={requesting} className={PRIMARY} data-request-access="">{requesting ? <><Loader2 size={14} className="inline me-1 animate-spin" aria-hidden />Requesting</> : 'Request access'}</button>}
-      {onRetry && <button type="button" onClick={onRetry} className={BUTTON}>Try again</button>}
+      {open && <button type="button" onClick={openPage} className={PRIMARY}>Open the Permissions page</button>}
+      {!open && asked.length > 0 && <button type="button" onClick={requestAccess} disabled={requesting} className={phase === 'sent' ? BUTTON : PRIMARY} data-request-access="">{requesting ? <><Loader2 size={14} className="inline me-1 animate-spin" aria-hidden />Requesting</> : 'Request access'}</button>}
+      <button type="button" onClick={onRetry || (() => recheck(offer?.links || []))} className={phase === 'sent' ? PRIMARY : BUTTON}>Try again</button>
       {onStart && <button type="button" onClick={onStart} className={BUTTON}>Start anyway</button>}
     </>
   );
@@ -127,7 +142,8 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
         </div>
       )}
       {requestText && <p role="status" data-access-request-result="" className="text-sm text-text-primary break-words">{requestText}</p>}
-      {formLink && <a data-request-form-link="" href={formLink.url} target="_blank" rel="noopener noreferrer" className="text-sm text-text-primary underline break-all">{formLink.full_name}</a>}
+      {open && <RequestSteps name={formLink.full_name} reason={formLink.reason} />}
+      {linkShown && formLink && <a data-request-form-link="" href={formLink.url} target="_blank" rel="noopener noreferrer" className="text-sm text-text-primary underline break-all">{formLink.full_name}</a>}
       {otherRequestLinks(offer?.links).length > 0 && (
         <div data-request-links="" className="space-y-1">
           <p className="text-xs text-text-secondary">Also request access on:</p>
@@ -136,13 +152,13 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
               {groupRequestLinks(otherRequestLinks(offer.links)).map((group) => (
                 <li key={group.parent} data-request-row="">
                   {group.items.length === 1 ? (
-                    <a href={group.items[0].url} target="_blank" rel="noopener noreferrer" className="font-mono text-sm text-text-primary underline break-words">{group.items[0].full_name}</a>
+                    <><a href={group.items[0].url} target="_blank" rel="noopener noreferrer" className="font-mono text-sm text-text-primary underline break-words">{group.items[0].full_name}</a>{rowTry(group.items[0])}</>
                   ) : (
                     <details>
                       <summary className="cursor-pointer font-mono text-sm text-text-primary">{group.label}</summary>
                       <ul className="ms-4 mt-1 space-y-0.5">
                         {group.items.map((link) => (
-                          <li key={link.url}><a href={link.url} target="_blank" rel="noopener noreferrer" className="font-mono text-xs text-text-primary underline break-words">{link.full_name}</a></li>
+                          <li key={link.url}><a href={link.url} target="_blank" rel="noopener noreferrer" className="font-mono text-xs text-text-primary underline break-words">{link.full_name}</a>{rowTry(link)}</li>
                         ))}
                       </ul>
                     </details>

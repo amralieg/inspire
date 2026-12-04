@@ -181,9 +181,9 @@ test('REQ-406: a check that is not offered still returns the Catalog Explorer pa
   const got = await AR.checkAccessRequest({ call, who: WHO, statements: GRANTS, host: 'workspace.example.com/' });
   assert.equal(got.offered, false);
   assert.deepEqual(got.links, [
-    { type: 'CATALOG', full_name: 'main', url: 'https://workspace.example.com/explore/data/main' },
-    { type: 'SCHEMA', full_name: 'main.s', url: 'https://workspace.example.com/explore/data/main/s' },
-    { type: 'TABLE', full_name: 'main.s.orders', url: 'https://workspace.example.com/explore/data/main/s/orders' },
+    { type: 'CATALOG', full_name: 'main', url: 'https://workspace.example.com/explore/data/main?activeTab=permissions' },
+    { type: 'SCHEMA', full_name: 'main.s', url: 'https://workspace.example.com/explore/data/main/s?activeTab=permissions' },
+    { type: 'TABLE', full_name: 'main.s.orders', url: 'https://workspace.example.com/explore/data/main/s/orders?activeTab=permissions' },
   ]);
 });
 
@@ -197,12 +197,49 @@ test('REQ-406: a send the workspace refuses still returns the links, so the dial
   const { call } = fakeCall({ ...DESTINATIONS, 'POST /api/3.0/rfa/requests': { ok: false, status: 403, data: { message: 'PERMISSION_DENIED' } } });
   const got = await AR.sendAccessRequest({ call, who: WHO, statements: GRANTS, host: 'https://workspace.example.com' });
   assert.equal(got.sent, false);
-  assert.equal(got.links[0].url, 'https://workspace.example.com/explore/data/main');
+  assert.equal(got.links[0].url, 'https://workspace.example.com/explore/data/main?activeTab=permissions');
 });
 
 test('REQ-406: a table or volume link names its full path, and the names are encoded', () => {
-  assert.equal(AR.explorerUrl('h.example.com', { type: 'TABLE', full_name: 'main.s.orders' }), 'https://h.example.com/explore/data/main/s/orders');
+  assert.equal(AR.explorerUrl('h.example.com', { type: 'TABLE', full_name: 'main.s.orders' }), 'https://h.example.com/explore/data/main/s/orders?activeTab=permissions');
   // REQ-406: a volume links to its schema page, the documented Catalog Explorer pattern (no documented volume path).
-  assert.equal(AR.explorerUrl('h.example.com', { type: 'VOLUME', full_name: 'main.s.v' }), 'https://h.example.com/explore/data/main/s');
-  assert.equal(AR.explorerUrl('h.example.com', { type: 'SCHEMA', full_name: 'main.my schema' }), 'https://h.example.com/explore/data/main/my%20schema');
+  assert.equal(AR.explorerUrl('h.example.com', { type: 'VOLUME', full_name: 'main.s.v' }), 'https://h.example.com/explore/data/main/s?activeTab=permissions');
+  assert.equal(AR.explorerUrl('h.example.com', { type: 'SCHEMA', full_name: 'main.my schema' }), 'https://h.example.com/explore/data/main/my%20schema?activeTab=permissions');
+});
+
+// c36 (REQ-795): the Permissions tab URL joins with ? or & as the host URL needs.
+test('c36: the Catalog Explorer URL ends with activeTab=permissions', () => {
+  assert.equal(AR.explorerUrl('h.example.com', { type: 'SCHEMA', full_name: 'main.s' }), 'https://h.example.com/explore/data/main/s?activeTab=permissions');
+});
+
+// c36 (REQ-796): a level the App cannot read (404/403) is not "no destination": the walk goes on to the schema and the catalog.
+test('c36: a table the App cannot read does not stop the walk: the schema destination is used and the request is sent', async () => {
+  const { call, calls } = fakeCall({
+    'GET /api/3.0/rfa/destinations/table/main.s.orders': { ok: false, status: 404, data: { message: 'RESOURCE_DOES_NOT_EXIST' } },
+    'GET /api/3.0/rfa/destinations/schema/main.s': { ok: true, status: 200, data: EMAIL_DEST },
+    'POST /api/3.0/rfa/requests': { ok: true, status: 200, data: {} },
+  });
+  const got = await AR.sendAccessRequest({ call, who: WHO, statements: [GRANTS[2]] });
+  assert.equal(got.sent, true);
+  assert.deepEqual(got.destinations, ['owner@example.com']);
+  assert.equal(calls.filter((c) => c.method === 'POST').length, 1);
+});
+
+// c36 (REQ-795): Try again only re-checks. Each object is read with the person's own token; a browse-only or refused answer is not read
+// access, and nothing is sent to the owners.
+test('c36: readableNow says per object whether the person can read it now, and sends nothing', async () => {
+  const { call, calls } = fakeCall({
+    'GET /api/2.1/unity-catalog/tables/main.s.orders?include_browse=true': { ok: true, status: 200, data: { full_name: 'main.s.orders' } },
+    'GET /api/2.1/unity-catalog/schemas/main.s?include_browse=true': { ok: true, status: 200, data: { full_name: 'main.s', browse_only: true } },
+    'GET /api/2.1/unity-catalog/catalogs/hr?include_browse=true': { ok: false, status: 403, data: { message: 'PERMISSION_DENIED' } },
+  });
+  const got = await AR.readableNow(call, [
+    { type: 'TABLE', full_name: 'main.s.orders' }, { type: 'SCHEMA', full_name: 'main.s' }, { type: 'CATALOG', full_name: 'hr' },
+  ]);
+  assert.deepEqual(got.results, [
+    { type: 'TABLE', full_name: 'main.s.orders', readable: true },
+    { type: 'SCHEMA', full_name: 'main.s', readable: false },
+    { type: 'CATALOG', full_name: 'hr', readable: false },
+  ]);
+  assert.deepEqual(calls.map((c) => c.method), ['GET', 'GET', 'GET']);
 });

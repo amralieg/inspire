@@ -69,7 +69,7 @@ test('the form opened is the first securable with a URL, the rest are listed, an
     { type: 'SCHEMA', full_name: 'main.s', url: 'https://h/explore/data/main/s' },
     { type: 'TABLE', full_name: 'main.s.t', url: 'https://h/explore/data/main/s/t' },
   ];
-  assert.equal(requestFormLink(links).url, 'https://h/explore/data/main/s');
+  assert.equal(requestFormLink(links).url, 'https://h/explore/data/main/s?activeTab=permissions');
   assert.deepEqual(otherRequestLinks(links).map((l) => l.full_name), ['main.s.t']);
   assert.equal(requestFormLink([]), null);
   assert.equal(requestFormLink(undefined), null);
@@ -84,4 +84,11 @@ test('requestFormText says Opened only for a tab that opened, and otherwise name
   assert.equal(requestFormText(link, true), 'Opened the access request form for main.s in a new tab. Send the request there.');
   assert.equal(requestFormText(link, false), 'Open the access request form for main.s with the link below. Send the request there.');
   assert.doesNotMatch(requestFormText(link, false), /Opened/);
+});
+
+// c36 (REQ-795): the form link opens the Permissions tab; the parameter joins with ? or & as the URL needs, and is never added twice.
+test('requestFormLink ends the URL with activeTab=permissions, joined with ? or &', () => {
+  assert.equal(requestFormLink([{ full_name: 'main.s', url: 'https://h/explore/data/main/s' }]).url, 'https://h/explore/data/main/s?activeTab=permissions');
+  assert.equal(requestFormLink([{ full_name: 'main.s', url: 'https://h/explore/data/main/s?o=1' }]).url, 'https://h/explore/data/main/s?o=1&activeTab=permissions');
+  assert.equal(requestFormLink([{ full_name: 'main.s', url: 'https://h/explore/data/main/s?activeTab=permissions' }]).url, 'https://h/explore/data/main/s?activeTab=permissions');
 });
