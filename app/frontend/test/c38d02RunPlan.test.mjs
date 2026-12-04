@@ -12,9 +12,8 @@ for (let k = 0; k < 10; k += 1) links.push({ from: `c.s.d0_t${k}.id`, to: `c.s.d
 for (let i = 3; i < 25; i += 1) links.push({ from: `c.s.d${i}_t1.id`, to: 'c.s.d2_t0.id' });
 const plan = planRuns({ domains, hubs: [], links, tables: domains.flatMap((d) => d.tables) });
 
-test('C36-W1b-07: exactly 2 runs are selected by default and the order is by signal, not by size', () => {
-  assert.equal(plan.runs.filter((r) => r.selected).length, 2);
-  assert.ok(plan.runs[0].selected && plan.runs[1].selected);
+test('C36-W1b-07: every run is selected by default and the order is by signal, not by size', () => {
+  assert.ok(plan.runs.every((r) => r.selected));
   assert.ok(plan.runs[0].signal > 0);
   for (let i = 1; i < plan.runs.length; i += 1) assert.ok(plan.runs[i - 1].signal >= plan.runs[i].signal);
   assert.ok(plan.runs[0].coreTables.length < 190 || plan.runs[0].signal > plan.runs[plan.runs.length - 1].signal);

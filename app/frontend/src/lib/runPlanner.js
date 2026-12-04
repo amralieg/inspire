@@ -5,7 +5,6 @@
 export const SOFT_RUN_TABLES = 25; // D587-1: about 25 core tables per run
 export const SPLIT_ABOVE = 40; // split into subdomain runs only above about 40 core tables
 export const PACK_MAX = 32; // subdomains share a run while the run stays within about 25 + a third
-export const RUNS_NOW = 2; // the first runs selected by default; the rest wait
 export const FIRST_ROWS = 12; // run rows shown before the list is expanded (2 now + 10 waiting)
 export const HUB_DOMAINS = 3; // a table linked to tables of this many other domains is a shared hub
 export const MERGE_BELOW = 8; // a domain under about 8 core tables is offered for merge
@@ -138,7 +137,7 @@ export function planRuns(input) {
     }
     runs = renumber(runs.map((r, i) => ({ ...r, useCases: placed[i], selected: true })).filter((r) => r.useCases.length));
   } else {
-    runs = renumber([...runs].sort((a, b) => b.signal - a.signal || b.coreTables.length - a.coreTables.length || a.id.localeCompare(b.id)).map((r, i) => ({ ...r, selected: i < RUNS_NOW }))); // C36-W1b-07: ranked by business fit, the top RUNS_NOW selected
+    runs = renumber([...runs].sort((a, b) => b.signal - a.signal || b.coreTables.length - a.coreTables.length || a.id.localeCompare(b.id)).map((r) => ({ ...r, selected: true }))); // C36-W1b-07: ranked by business fit, every run ticked by default (Amr)
   }
   const inRuns = new Set(runs.flatMap((r) => [...r.coreTables, ...r.contextTables]));
   return { runType, runs, hubs: hubList, unmapped, notUsed, mergeOffers: offersOf(domains, hubs, links), useCaseTotal: cases.length, leftOut: uniq(tables).filter((t) => !inRuns.has(t)) };
