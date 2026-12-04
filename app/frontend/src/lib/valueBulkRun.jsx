@@ -9,6 +9,12 @@ const Ctx = createContext(null);
 export const useValueBulkRun = () => useContext(Ctx) || { run: null, start: () => {}, enqueue: () => {} };
 
 // REQ-593 C4 B4: use cases with no saved value (landed on Results, or live on the Monitor) join the bulk run on their own, in the background.
+// The worker of a run: the plan, the defaults, then the save (a new version, never a delete: backend PUT /api/inspire/value/answers appends via nextVersion + appendAnswers).
+export const runWorker = ({ apiPostJson, apiPutJson, inspireDb, warehouseId, sessionId }) => {
+  const where = { inspireDatabase: inspireDb, warehouseId, sessionId };
+  return valueWorker({ apiPostJson, ...where, save: (id, table, answers) => saveAnswers(apiPutJson, where, id, table, answers) });
+};
+
 export function useAutoValue({ useCases, calculated, apiPostJson, apiPutJson, showcase, inspireDb, warehouseId, sessionId }) {
   const { enqueue } = useValueBulkRun();
   const queued = useRef({ session: '', ids: new Set() });
@@ -18,8 +24,7 @@ export function useAutoValue({ useCases, calculated, apiPostJson, apiPutJson, sh
     const items = autoValueItems(useCases, calculated.byId).filter((it) => !queued.current.ids.has(it.id));
     if (!items.length) return;
     items.forEach((it) => queued.current.ids.add(it.id));
-    const where = { inspireDatabase: inspireDb, warehouseId, sessionId };
-    enqueue({ sessionId, items, worker: valueWorker({ apiPostJson, ...where, save: (id, table, answers) => saveAnswers(apiPutJson, where, id, table, answers) }) });
+    enqueue({ sessionId, items, worker: runWorker({ apiPostJson, apiPutJson, inspireDb, warehouseId, sessionId }) });
   }, [useCases, calculated.loaded, calculated.byId, showcase, inspireDb, warehouseId, sessionId]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
