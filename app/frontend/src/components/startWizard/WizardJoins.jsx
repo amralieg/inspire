@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Undo2, X } from 'lucide-react';
 import RelationshipsSection from '../RelationshipsSection';
-import { linkLabel, sameLink, mergeSuggestions, togetherOf, MAX_LINK_ROWS } from '../../lib/tableRelationships';
+import { linkLabel, sameLink, mergeSuggestions, removeLink, togetherOf, MAX_LINK_ROWS } from '../../lib/tableRelationships';
 import { makeApiPostText } from '../../lib/apiClient';
 import { PlainMessage } from '../TechnicalDetails';
 import BusyNote, { useServerCount } from '../BusyNote';
@@ -131,7 +131,7 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
                       <td className="py-1.5 pe-2 truncate font-mono text-text-primary" title={linkPart(j.from)}>{linkLabel(j.from)}</td>
                       <td className="py-1.5 pe-2 truncate font-mono text-text-primary" title={linkPart(j.to)}>{linkLabel(j.to)}</td>
                       <td className="py-1.5 pe-2 text-text-secondary">{foundBy(j.source)}</td>
-                      <td className="py-1.5 text-end"><button type="button" aria-label={`Remove link ${linkPart(j.from)} to ${linkPart(j.to)}`} onClick={() => onRelationships(kept.filter((x) => x !== j))} className="inline-flex min-h-6 min-w-6 items-center justify-center text-text-tertiary hover:text-db-red-fg"><X size={14} aria-hidden /></button></td>
+                      <td className="py-1.5 text-end"><button type="button" aria-label={`Remove link ${linkPart(j.from)} to ${linkPart(j.to)}`} onClick={() => put((all) => removeLink(all, j))} className="inline-flex min-h-6 min-w-6 items-center justify-center text-text-tertiary hover:text-db-red-fg"><X size={14} aria-hidden /></button></td>
                     </tr>
                   ))}
                 </tbody>
@@ -144,7 +144,7 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
                   <li key={joinText(j)} data-wiz-join={joinText(j)} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs">
                     <span className="min-w-0 truncate font-mono text-text-primary" title={joinText(j)}>{joinText(j)}</span>
                     <span className="ms-auto text-text-secondary">{j.source === 'person' ? 'added by you' : j.source}</span>
-                    <button type="button" aria-label={`Remove join ${joinText(j)}`} onClick={() => onRelationships(kept.filter((x) => x !== j))} className="text-text-tertiary hover:text-db-red-fg"><X size={14} aria-hidden /></button>
+                    <button type="button" aria-label={`Remove join ${joinText(j)}`} onClick={() => put((all) => removeLink(all, j))} className="text-text-tertiary hover:text-db-red-fg"><X size={14} aria-hidden /></button>
                   </li>
                 ))}
               </ul>

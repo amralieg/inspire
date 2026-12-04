@@ -78,6 +78,16 @@ export function sameLink(a, b) {
   return (sameSide(a.from, b.from) && sameSide(a.to, b.to)) || (sameSide(a.from, b.to) && sameSide(a.to, b.from));
 }
 
+/** One Remove in one pass over the list: a person's own link is dropped, a suggestion is flagged removed, every other entry keeps its identity. */
+export function removeLink(all, link) {
+  const out = [];
+  for (const x of all) {
+    if (!sameLink(x, link)) out.push(x);
+    else if (x.source !== 'person' && x.source !== 'user') out.push({ ...x, removed: true });
+  }
+  return out;
+}
+
 const linkKey = (l) => { const a = `${l.from.table}\0${l.from.column}`; const b = `${l.to.table}\0${l.to.column}`; return a < b ? `${a}\0${b}` : `${b}\0${a}`; };
 
 // REQ-791: the suggestions the list does not hold yet (either direction), looked up by key so 70,000 links merge without an all-pairs scan.
