@@ -32,3 +32,13 @@ test('C36-W1b-08: the plan step renders at most 2 + 10 run rows before expand', 
   assert.equal(folded.shown.length + folded.hidden, plan.runs.length);
   assert.equal(foldRuns(plan.runs, true).shown.length, plan.runs.length);
 });
+
+test('C38: a 3000-table, 6000-link plan is built in under 500 ms', () => {
+  const big = [0, 1, 2, 3, 4].map((i) => ({ name: `B${i}`, tables: Array.from({ length: 600 }, (_, k) => `c.s.b${i}_t${k}`) }));
+  const bigLinks = Array.from({ length: 6000 }, (_, k) => ({ from: `c.s.b${k % 5}_t${k % 600}.id`, to: `c.s.b${(k + 1 + (k % 4)) % 5}_t${(k * 7) % 600}.id` }));
+  const start = performance.now();
+  const out = planRuns({ domains: big, links: bigLinks, hubs: Array.from({ length: 3000 }, (_, k) => `c.s.h${k}`) });
+  const ms = performance.now() - start;
+  assert.ok(out.runs.length > 0);
+  assert.ok(ms < 500, `took ${ms.toFixed(0)} ms`);
+});
