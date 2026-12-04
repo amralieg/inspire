@@ -93,11 +93,11 @@ test('the declared keys statements read the foreign keys of one table, out and i
   assert.match(into.sql, /ccu\.table_name = lower\(:t\)/, 'the parent side is matched on the referenced table');
 });
 
-test('the scope statement is one information_schema.columns query per catalog, with the picked tables as parameters', () => {
+test('the scope statement is one information_schema.columns query per catalog, with one parameter per distinct schema', () => {
   const st = R.scopeColumnsStatement('main', [ORDERS, CUSTOMERS]);
   assert.equal((st.sql.match(/information_schema\.columns/g) || []).length, 1);
-  assert.equal(st.parameters.length, 4);
-  assert.doesNotMatch(st.sql, /orders|customers/, 'table names are bound, not written into the SQL');
+  assert.equal(st.parameters.length, new Set([ORDERS, CUSTOMERS].map((n) => n.split('.')[1])).size);
+  assert.doesNotMatch(st.sql, /orders|customers/, 'table names are not written into the SQL');
 });
 
 test('a child column names the target primary key when the target has no column of that name (the primary-key fallback, REQ-370)', () => {

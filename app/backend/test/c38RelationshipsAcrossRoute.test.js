@@ -5,9 +5,11 @@ const { makeApp, listen } = require('./support/implementApp');
 
 const COLS = { 'main.s.orders': ['order_id', 'customer_id', 'status_code'], 'main.s.customers': ['customer_id', 'name'], 'main.s.status_codes': ['status_code', 'label'], 'main.s.job_log': ['order_id', 'run_at'] };
 const KEYS = { 'main.s.orders': ['order_id'], 'main.s.customers': ['customer_id'], 'main.s.status_codes': ['status_code'] };
-const rowsOf = (fixture, parameters) => parameters.filter((p) => /^s\d+$/.test(p.name))
-  .map((p, i) => `main.${p.value}.${parameters.find((x) => x.name === `t${i}`).value}`).filter((n) => fixture[n])
-  .flatMap((n) => fixture[n].map((c) => ({ table_schema: 's', table_name: n.split('.')[2], column_name: c })));
+const rowsOf = (fixture, parameters) => { // the statements bind one s<i> per distinct schema; every table of those schemas answers
+  const schemas = parameters.filter((p) => /^s\d+$/.test(p.name)).map((p) => p.value);
+  return Object.keys(fixture).filter((n) => schemas.includes(n.split('.')[1]))
+    .flatMap((n) => fixture[n].map((c) => ({ table_schema: n.split('.')[1], table_name: n.split('.')[2], column_name: c })));
+};
 const post = (srv, body) => fetch(`${srv.url}/api/relationships?warehouse_id=wh1`, { method: 'POST',
   headers: { 'Content-Type': 'application/json', 'x-forwarded-email': 'owner@example.com' }, body: JSON.stringify(body) }).then(async (r) => ({ status: r.status, body: await r.json() }));
 const statements = (extra = {}) => ({
