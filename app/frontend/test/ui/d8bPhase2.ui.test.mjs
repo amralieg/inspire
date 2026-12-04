@@ -15,7 +15,7 @@ const RESULT = { partial: false, catalogs: [{ level: 'catalog', name: 'main', fq
   { level: 'schema', name: 'sales', fqn: 'main.sales', kind: 'business', in: true, reason: 'Business schema', tables: 3, children: [tbl('orders'), tbl('invoices'), tbl('order_copy', false)] },
 ] }] };
 const IN_TABLES = ['main.sales.orders', 'main.sales.invoices'];
-const seen = { classify: [], propose: [], assign: [] };
+const seen = { classify: [], propose: [], assign: [], answered: [], answeredAtStart: [] };
 // RC5-APX-05: `mode.big` classifies 7000 tables, `mode.fail` makes domains/propose answer 500.
 const mode = { big: 0, fail: false };
 const bigResult = (n) => ({ partial: false, catalogs: [{ level: 'catalog', name: 'main', fqn: 'main', env: 'prod', kind: 'business', in: true, reason: 'Production business catalog', tables: n, children: [
@@ -28,9 +28,11 @@ const mount = (app) => {
   app.post('/api/relationships', (_req, res) => res.json({ suggestions: [] }));
   app.post('/api/inspire/domains/propose', (req, res) => {
     seen.propose.push(req.body);
+    seen.answeredAtStart.push([...seen.answered]);
     if (mode.fail) { res.status(500).json({ error: 'The domains could not be proposed.' }); return; }
     if (mode.big) {
       const name = NAMES[seen.propose.length - 1] || `Domain ${seen.propose.length}`; // REQ-604: 7000 tables are 70 batches of 100 (c23_timeouts a9189100b: a model call over 100 tables outlasts the Apps proxy limit)
+      seen.answered.push(name);
       res.json({ domains: [{ name, tables: req.body.tables.map((t) => t.name), subdomains: [{ name: `${name} One`, tables: req.body.tables.map((t) => t.name) }] }] });
       return;
     }
@@ -168,7 +170,13 @@ test('d8b-h: RC5-APX-05 + REQ-604 7000 tables go to domains/propose in batches o
     // REQ-604 (later than RC5-APX-05's 3000): batches of 100 now (a9189100b), every batch carries the names found before it.
     assert.deepEqual(seen.propose.map((b) => b.tables.length), Array(70).fill(100));
     const named = seen.propose.map((_, i) => NAMES[i] || `Domain ${i + 1}`);
-    assert.deepEqual(seen.propose.map((b) => (b.domains || []).map((d) => d.name)), named.map((_, i) => named.slice(0, i)));
+    // Up to 6 chunks are in flight: each carries only names returned before it started, and every chunk after the first carries the first chunk's name.
+    seen.propose.forEach((b, i) => {
+      const carried = (b.domains || []).map((d) => d.name);
+      assert.ok(carried.every((n) => seen.answeredAtStart[i].includes(n)), `chunk ${i} carries only names answered before it started`);
+      if (i) assert.ok(carried.includes(named[0]), `chunk ${i} carries the first chunk's name`);
+    });
+    assert.deepEqual((seen.propose[0].domains || []), []);
     await next(dialog).click();
     await stepNamed(dialog, 'runs').waitFor({ timeout: 30000 });
   } finally { await ui.close(); }

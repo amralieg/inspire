@@ -162,8 +162,8 @@ test('T-604-01: 9,000 tables stream in chunks with progress, a retried and a ski
     await step.locator('[data-domain="Customer"]').waitFor({ timeout: 20000 });
     const bar = step.getByRole('progressbar');
     assert.equal(await bar.getAttribute('aria-valuemax'), '90', 'chunks total');
-    assert.equal(await bar.getAttribute('aria-valuenow'), '1', 'one chunk done while the second is still being asked');
-    assert.equal(await step.locator('[data-domain^="Zone"]').count(), 1, 'the first chunk\'s domains are on screen already');
+    assert.ok(Number(await bar.getAttribute('aria-valuenow')) >= 1 && Number(await bar.getAttribute('aria-valuenow')) < 90, 'some chunks are done while the gated second is still being asked (up to 6 run at once)');
+    assert.ok(await step.locator('[data-domain^="Zone"]').count() >= 1, 'the first chunk\'s domains are on screen already (more may be, up to 6 run at once)');
     release();
     await step.locator('[data-domains-dedupe]').waitFor({ timeout: 60000 });
     assert.match(await step.locator('[data-domains-dedupe]').innerText(), /^\d+ found, merged to \d+/); // REQ-640 wording
@@ -240,7 +240,7 @@ test('T-602-02: 28 tables stream in chunks, the first chunk shows while the next
     await step.locator('[data-domain]').first().waitFor({ timeout: 15000 });
     const bar = step.getByRole('progressbar');
     assert.ok(Number(await bar.getAttribute('aria-valuemax')) >= 2, 'the bar counts the chunks');
-    assert.equal(await bar.getAttribute('aria-valuenow'), '1', 'one chunk done while the second is still asked');
+    assert.ok(Number(await bar.getAttribute('aria-valuenow')) >= 1 && Number(await bar.getAttribute('aria-valuenow')) < Number(await bar.getAttribute('aria-valuemax')), 'some chunks are done while the gated second is still asked (up to 6 run at once)');
     assert.equal(await step.locator('[data-busy-hint]').count(), 0, 'REQ-602: the wait shows no time hint');
     assert.doesNotMatch(await step.innerText(), /about a minute|takes a minute/i, 'REQ-602: no "takes a minute" text');
     release();
@@ -312,8 +312,10 @@ test('T-640-01: tiles appear per chunk, the progressbar moves n of N, then "X fo
     await until(async () => (await ready(page)) === 'yes', 'the step is done', 30000);
     const seen = await page.evaluate(() => window.__seen);
     assert.equal(asked.length, 4, 'four chunks of 8 tables');
-    assert.deepEqual(seen.bar.filter((n) => n > 0), [1, 2, 3, 4], '2. the bar moves n of N, one chunk at a time');
-    assert.ok(seen.tilesAtBar[seen.bar.indexOf(1)] > 0, 'a tile is already on screen when the bar shows 1');
+    const steps = seen.bar.filter((n) => n > 0);
+    assert.ok(steps.every((n, k) => k === 0 || n > steps[k - 1]), `2. the bar moves n of N, never back (it may jump by more than one: ${steps})`);
+    assert.equal(steps[steps.length - 1], 4, 'the bar ends at the total');
+    assert.ok(seen.tilesAtBar[0 + seen.bar.indexOf(steps[0])] > 0, 'a tile is already on screen when the bar first shows a count');
     assert.match(seen.dedupe, /^8 found, merged to 5\b/, '3. the dedupe line counts what the chunks returned and what is left');
     assert.equal(seen.readyEarly, false, '4. the step is not ready while the bar is on screen (Next stays disabled)');
     assert.equal(await step.getByRole('progressbar').count(), 0, 'the bar is gone at the end');
