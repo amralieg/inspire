@@ -123,12 +123,13 @@ export const openWizard = async (page, card) => {
   return dialog;
 };
 export const next = (dialog) => dialog.getByRole('button', { name: 'Next', exact: true }).click();
-// REQ-544: the dialog has 5 pages: data, kinds, driver:<id>, story, terms. The older page names still mark the sections inside them
-// (scope:facts, scope:choice and filter on Data; story:draft, story:params, economics:*, macro:*, factors on the Value story; save once saved),
+// REQ-544/REQ-782: the dialog has 8 pages: data, kinds, driver:<id>, market, adjustments, economics, story, terms. The older page names still mark the sections inside them
+// (scope:facts, scope:choice and filter on Data; factors and macro:* on Market and public data; economics:ramp and economics:cost on Over time and cost;
+// story:draft, story:params on the Value story; save once saved),
 // so a test names the section it wants and goTo walks to its page, opens the folds around it, and picks the Filter card for 'filter'.
-const STORY_SECTIONS = ['story:draft', 'story:params', 'factors'];
+const STORY_SECTIONS = ['story:draft', 'story:params'];
 const pageOfSection = (page) => (page === 'scope:facts' || page === 'scope:choice' || page === 'filter' ? 'data'
-  : STORY_SECTIONS.includes(page) || page.startsWith('economics:') || page.startsWith('macro:') ? 'story'
+  : STORY_SECTIONS.includes(page) ? 'story' : page === 'factors' || page.startsWith('macro:') ? 'market' : page.startsWith('economics:') ? 'economics'
     : page === 'story:approve' || page === 'save' ? 'terms' : page);
 export const openFolds = (dialog, marker) => dialog.locator(`[data-wizard-page="${marker}"]`).first().evaluate((el) => {
   for (let d = el.closest('details'); d; d = d.parentElement?.closest('details')) d.open = true;
@@ -143,7 +144,7 @@ export async function calcNowFrom(dialog) {
 export async function goTo(dialog, page) {
   if (page === 'save') { await goTo(dialog, 'terms'); await saveFrom(dialog); return; } // the dialog closes on save
   const target = pageOfSection(page);
-  const marker = (m) => (m === 'story' ? 'story:draft' : m === 'data' ? 'scope:facts' : m);
+  const marker = (m) => (m === 'story' ? 'story:draft' : m === 'data' ? 'scope:facts' : m === 'market' || m === 'economics' ? page : m);
   for (let i = 0; i < 24; i += 1) {
     // Settle first: while the case plan loads no page is shown, and a Next click then would skip the target. A plan error shows an alert instead of a page: stop there.
     await dialog.locator('[data-wizard-page], [role="alert"]').first().waitFor({ timeout: 15000 });
