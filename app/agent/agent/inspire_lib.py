@@ -13118,7 +13118,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "aa6a844c148eda24b96813ffead6f7e61b5327b5c921dd11d7a6557e189b3379", "size": 2043132}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "bc026444b4621f6a7e15d1f52618e6eea0623388ed8e217fa5741b76cc311322", "size": 1251}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "7bbb7bf3a8302c9a93db403921ea105123361b804fd14d6df9e691c3d1f8278c", "size": 269147}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "400a455a6b63dc28ecc091f8e9d10a0e7b2605c5c46bcfa7f9f5843b5ca052b1", "size": 299501}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "06f1124bdc8a9cdeed323995d9ff3813012266c8bbb1f807b509f76158041b1d", "size": 2043132}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "bc026444b4621f6a7e15d1f52618e6eea0623388ed8e217fa5741b76cc311322", "size": 1251}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "aee7e801f1118b285cbfa667a03565f1bd5ed3f5bcd9b38bfa91943123b55347", "size": 269648}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "400a455a6b63dc28ecc091f8e9d10a0e7b2605c5c46bcfa7f9f5843b5ca052b1", "size": 299501}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -40500,6 +40500,13 @@ class DatabricksInspire:
                     kept[uc.get("No")] = "invented_columns"
                     continue
                 uc.update(text)
+                own_refs = set(self._uc_table_refs(uc))
+                journey = [{"step": str(st["step"]).strip(), "databricks_feature": str(st.get("databricks_feature") or "").strip(),
+                            "tables": [r for r in (self._normalize_table_ref(str(x)) for x in st.get("tables") or []) if r in own_refs]}
+                           for st in (item.get("data_journey") if isinstance(item.get("data_journey"), list) else [])
+                           if isinstance(st, dict) and str(st.get("step") or "").strip()]
+                if journey:
+                    uc["Data Journey"] = journey
                 uc["text_detail"] = "full"
                 written += 1
         return {"written": written, "kept_compact": kept}
@@ -55437,6 +55444,11 @@ Only include entries for subdomains that need renaming. Start your response with
         words = self._doc_words(t, language)
         narrative = [(key, T(key), inspire_placeholder_words(self._doc_display(uc.get(source)), words) or missing)
                      for key, source in self._USE_CASE_VIEW_TEXT]
+        journey = uc.get("Data Journey") if isinstance(uc.get("Data Journey"), list) else []
+        if journey:
+            narrative.append(("data_journey", "Data journey", "\n".join(
+                f"{i}. {st['step']}" + (f" ({st['databricks_feature']})" if st.get("databricks_feature") else "")
+                + (f": {', '.join(st['tables'])}" if st.get("tables") else "") for i, st in enumerate(journey, 1))))
         tables = self._doc_tables(uc)
         labels = model.get("fact_labels") or {}
         facts = []
@@ -55500,7 +55512,7 @@ Only include entries for subdomains that need renaming. Start your response with
             "uc": uc, "id": str(uc.get("No") or "").strip(), "rank": model["rank_of"].get(id(uc), ""),
             "title": title, "subtitle": self._inspire_subtitle(uc, t, language),
             "domain": self._doc_display(uc.get("Business Domain")) or missing, "subdomain": self._doc_display(uc.get("Subdomain")),
-            "kind": kind, "quality": quality, "metrics": metrics, "narrative": narrative, "facts": facts,
+            "kind": kind, "quality": quality, "metrics": metrics, "narrative": narrative, "journey": journey, "facts": facts,
             "value_facts": value_facts, "coverage": coverage, "notice": notice, "untranslated": untranslated,
             "star": star, "meets_bar": T("doc_meets_bar") if self._meets_quality_bar(uc) else "",
         }
@@ -55937,6 +55949,9 @@ Only include entries for subdomains that need renaming. Start your response with
                         md_content.append(f"- **{label}:** {iso(value)}\n")
                     for _key, label, value in view["narrative"]:
                         md_content.append(f"\n**{label}:**\n{iso(value)}\n")
+                    if view["journey"]:
+                        nodes = [f'S{i}["{st["step"]}"]'.replace("\n", " ") for i, st in enumerate(({**st, "step": st["step"].replace('"', "'")} for st in view["journey"]), 1)]
+                        md_content.append("\n```mermaid\nflowchart LR\n    " + " --> ".join(nodes) + "\n```\n")
                     md_content.append("\n")
                     for _key, label, value in view["facts"]:
                         md_content.append(f"- **{label}:** {iso(value)}\n")
