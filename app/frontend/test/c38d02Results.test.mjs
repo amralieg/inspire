@@ -7,7 +7,7 @@ import { sortedColumn } from '../src/lib/reviewFigures.js';
 const row = readFileSync(new URL('../src/components/results/UseCaseRow.jsx', import.meta.url), 'utf8');
 
 test('C36-W3-01: double-click on [data-row-name] starts the rename only when the row can be renamed', () => {
-  const h3 = row.match(/<h3 data-row-name=""[^>]*>/)[0];
+  const h3 = row.match(/<h3 data-row-name="".*/)[0];
   assert.match(h3, /onDoubleClick=.*rename\.canRename.*rename\.start/);
 });
 
