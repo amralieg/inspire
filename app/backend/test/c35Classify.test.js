@@ -87,8 +87,8 @@ test('c36: every catalog whose read was late is pending, whatever L1 said, and t
   const out = await classifyScope(wide(286), { budgetMs: 1000 });
   const pend = pendingCats(out);
   assert.ok(pend.length > 0, `late catalogs expected, got ${pend.length}`);
-  const late = out.catalogs.filter((c) => !c.children.length);
-  assert.deepEqual(late.map((c) => c.name).sort(), pend.slice().sort());
+  const unread = out.catalogs.filter((c) => !c.children.some((s) => s.children.length)).map((c) => c.name);
+  assert.deepEqual(unread.sort(), pend.slice().sort(), 'a catalog without its tables is pending, one with them is not');
   assert.ok(pend.every((n) => out.catalogs.find((c) => c.name === n).reason === 'Sorting…'));
   assert.match(out.partial_note, new RegExp(`${pend.length} catalog reads are still to do`));
 });
