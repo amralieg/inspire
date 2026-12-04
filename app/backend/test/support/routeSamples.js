@@ -106,6 +106,7 @@ const SAMPLES = [
   { key: 'POST /api/inspire/scope/classify', rule: 'any', method: 'POST', path: '/api/inspire/scope/classify', body: { tables: [] } },
   { key: 'POST /api/inspire/runplans/launch', rule: 'any', method: 'POST', path: '/api/inspire/runplans/launch', body: { inspire_database: DB, warehouse_id: WH, runs: [] } },
   { key: 'POST /api/inspire/runplans/start', rule: 'any', method: 'POST', path: '/api/inspire/runplans/start', body: { inspire_database: DB, warehouse_id: WH, plan_id: 'p-missing' } },
+  { key: 'POST /api/inspire/runplans/defer', rule: 'any', method: 'POST', path: '/api/inspire/runplans/defer', body: { inspire_database: DB, warehouse_id: WH, plan_id: 'p-missing' } },
   { key: 'POST /api/inspire/runplans/cancel', rule: 'any', method: 'POST', path: '/api/inspire/runplans/cancel', body: { inspire_database: DB, warehouse_id: WH, plan_id: 'p-missing' } },
   { key: 'POST /api/inspire/runplans/tick', rule: 'any', method: 'POST', path: '/api/inspire/runplans/tick', body: { inspire_database: DB, warehouse_id: WH } },
   { key: 'ALL /run/:id/{*rest}', rule: 'delegated', method: 'POST', path: '/run/missing-page/api/refresh', body: {} },
