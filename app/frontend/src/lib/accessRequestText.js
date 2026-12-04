@@ -24,13 +24,21 @@ export function statementsOf(permissions) {
 // REQ-406: Request access always opens the Databricks request form when the in-App send does not go through. The form is the Catalog
 // Explorer page of the first securable (the backend builds it), and the rest are listed as plain links. The person sees one plain line,
 // never a raw API error.
+// c36: the page opens on the Permissions tab (? or & as the URL needs), where "Request permission" is.
+export const permissionsUrl = (url) => (/[?&]activeTab=permissions\b/.test(url) ? url : `${url}${url.includes('?') ? '&' : '?'}activeTab=permissions`);
+const withTab = (link) => ({ ...link, url: permissionsUrl(link.url) });
+
 export function requestFormLink(links) {
-  return (Array.isArray(links) ? links : []).find((link) => link && link.url) || null;
+  const link = (Array.isArray(links) ? links : []).find((l) => l && l.url);
+  return link ? withTab(link) : null;
 }
 
 export function otherRequestLinks(links) {
-  return (Array.isArray(links) ? links : []).filter((link) => link && link.url).slice(1);
+  return (Array.isArray(links) ? links : []).filter((link) => link && link.url).slice(1).map(withTab);
 }
+
+// c36: the line after the API took the request.
+export const requestSentText = (result) => `${accessRequestResultText(result)} through Databricks. You get an email when it is granted. Then click Try again.`;
 
 // c23: the securables the dialog's own statements name ("GRANT ... ON <TYPE> `a`.`b` TO ..."), as dotted full names.
 export function statementNames(statements) {

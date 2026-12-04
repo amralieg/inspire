@@ -18,6 +18,7 @@ const STATEMENTS = [
 const FORM = { type: 'SCHEMA', full_name: 'main.s', url: 'https://workspace.example.com/explore/data/main/s' };
 const PERMISSION = { statements: STATEMENTS, principal: PERSON, why: 'Launch reads main.s.orders with your own access, and you cannot read it yet.' };
 // REQ-313: the one instruction line sits under Advanced (REQ-300: exactly one instruction line).
+const SENT_TAIL = 'through Databricks. You get an email when it is granted. Then click Try again.';
 const COPY_LINE = 'Copy the text below and pass it on to your Databricks admin.';
 
 async function openDialog(overrides) {
@@ -47,7 +48,7 @@ test('when a destination is set, Request access sends the grants and says where 
   await button.click();
   const result = dialog.locator('[data-access-request-result=""]');
   await result.waitFor({ timeout: 15000 });
-  assert.equal((await result.textContent()).trim(), 'Request sent to owner@example.com');
+  assert.equal((await result.textContent()).trim(), `Request sent to owner@example.com ${SENT_TAIL}`);
   assert.deepEqual(ui.made.state.accessSent, STATEMENTS, 'the dialog sends its own grants');
   await dialog.locator('details[data-permission-advanced=""]').evaluate((el) => { el.open = true; });
   assert.equal(await dialog.getByRole('button', { name: 'Copy' }).count(), 1, 'the copy text stays under Advanced, beside the request');
@@ -65,7 +66,7 @@ test('when a destination is set, Request access sends the grants and says where 
   await button.click();
   const result = dialog.locator('[data-access-request-result=""]');
   await result.waitFor({ timeout: 15000 });
-  assert.equal((await result.textContent()).trim(), 'Request sent to owner@example.com');
+  assert.equal((await result.textContent()).trim(), `Request sent to owner@example.com ${SENT_TAIL}`);
   assert.deepEqual(ui.made.state.accessSent, STATEMENTS, 'the dialog sends its own grants');
   await dialog.locator('details[data-permission-advanced=""]').evaluate((el) => { el.open = true; });
   assert.equal(await dialog.getByRole('button', { name: 'Copy' }).count(), 1, 'the copy text stays under Advanced, beside the request');
@@ -148,7 +149,7 @@ test('REQ-406: several securables open the first and list the rest as plain link
   const links = dialog.locator('[data-request-links=""] a');
   // the button shows from the asked statements; the list of other securables follows the access check answer, so wait for it under load
   await links.first().waitFor({ timeout: 15000 });
-  assert.deepEqual(await links.evaluateAll((els) => els.map((el) => el.getAttribute('href'))), [other.url]);
+  assert.deepEqual(await links.evaluateAll((els) => els.map((el) => el.getAttribute('href'))), [`${other.url}?activeTab=permissions`]);
 });
 
 // REQ-406: a blocked tab is not "Opened": the dialog gives the form link to open instead.

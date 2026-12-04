@@ -99,13 +99,16 @@ function parentsOf(securable) {
 }
 
 async function destinationsOfChain(call, securable) {
+  let reason = '';
   for (const level of [securable, ...parentsOf(securable)]) {
     const got = await call(destinationsPath(level), { method: 'GET' });
-    if (!got.ok) return { labels: [], reason: failureText(got) };
+    // c36: a level the App cannot read (404/403) names no destination, but its schema and catalog may; the walk goes on.
+    reason = got.ok ? '' : failureText(got);
+    if (!got.ok) continue;
     const found = Array.isArray(got.data?.destinations) ? got.data.destinations : [];
     if (found.length) return { labels: found.map((d) => destinationLabel(d, level)), reason: '' };
   }
-  return { labels: [], reason: '' };
+  return { labels: [], reason };
 }
 
 // Reads the destinations of each requestable securable once (with its parents), resolves each grantee, and keeps the requests that can be sent.
@@ -183,7 +186,7 @@ function explorerUrl(host, securable) {
   if (!trimmed || !build) return '';
   const base = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
   const parts = securable.full_name.split('.').map((p) => encodeURIComponent(p));
-  return `${base}${build(parts)}`;
+  return `${base}${build(parts)}?activeTab=permissions`;
 }
 
 // c23: a securable is in the run's scope when the scope names it, its schema, or its catalog. No scope given: everything is in.
@@ -278,8 +281,8 @@ function objectStatements(objects, who) {
 
 // One batched request for the picked objects: the person as requester and, where asked, the App through behalf_of. Answers per object per
 // principal (person before inspire); the existing RfA path does the work. Grantees are built here only: `who` and `app`.
-async function sendObjectRequest({ call, who, objects, app = '', person }) {
-  const row = (o, role, sent, reason, destinations = [], extra = {}) => ({ type: o.type, full_name: o.full_name, for: role, sent, destinations, reason, ...extra });
+async function sendObjectRequest({ call, who, objects, app = '', person, host = '' }) {
+  const row = (o, role, sent, reason, destinations = [], extra = {}) => ({ type: o.type, full_name: o.full_name, for: role, sent, destinations, reason, url: explorerUrl(host, o), ...extra });
   const wanted = objects.flatMap((o) => (o.need || ['person']).map((role) => ({ o, role })));
   const summary = (rows) => {
     const sentRows = rows.filter((r) => r.sent);
