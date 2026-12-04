@@ -55,7 +55,8 @@ function fakeWarehouse() {
     if (sql.includes('FROM `c`.`s`.`__inspire_session` WHERE session_id =')) return { columns: ['session_id', 'table_scope'], rows: [[/session_id = (\d+)/.exec(sql)[1], '']] };
     if (sql.includes('SELECT id, business_domain, CAST(value_estimate AS STRING) AS value_estimate FROM')) return { columns: ['id', 'business_domain', 'value_estimate'], rows: USE_CASE_ROWS };
     if (sql.includes('PARTITION BY use_case_id ORDER BY spec_version')) return { columns: ['use_case_id', 'spec'], rows: SPEC_ROWS };
-    if (sql.includes('_summary` WHERE use_case_id')) return { columns: ['kpi_baseline'], rows: [['120']] };
+    if (sql.includes('information_schema.tables WHERE table_name IN')) return { columns: ['table_schema', 'table_name'], rows: [['s', 'orders_summary']] };
+    if (sql.includes('_summary` WHERE use_case_id')) return { columns: ['t', 'use_case_id', 'kpi_baseline'], rows: [['c.s.orders', 'N05-U01', '120']] };
     if (sql.includes("'measured' AS part")) return { columns: RUN_COLUMNS, rows: RUN_ROWS };
     if (sql.includes("WHERE session_id = '")) return { columns: SESSION_COLUMNS, rows: SESSION_ROWS };
     if (sql.includes('latest_sessions AS')) return { columns: TOTAL_COLUMNS, rows: TOTAL_ROWS };

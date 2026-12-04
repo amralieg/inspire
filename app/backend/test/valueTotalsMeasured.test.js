@@ -48,6 +48,8 @@ function fakeWarehouse(state) {
     if (sql.includes('primary_table FROM')) return { columns: ['id', 'primary_table'], rows: state.useCases.map((id) => [id, 'c.s.orders']) };
     if (sql.includes('SELECT id, business_domain')) return { columns: ['id', 'business_domain', 'value_estimate'], rows: state.useCases.map((id) => [id, 'D', null]) };
     if (sql.includes('PARTITION BY use_case_id ORDER BY spec_version')) return { columns: ['use_case_id', 'spec'], rows: state.useCases.map((id) => [id, SPEC]) };
+    if (sql.includes('information_schema.tables WHERE table_name IN')) return { columns: ['table_schema', 'table_name'], rows: [['s', 'orders_out_summary']] };
+    if (sql.includes('_summary` WHERE use_case_id IN')) return { columns: ['t', 'use_case_id', 'kpi_baseline', 'records', 'kpi_name', 'kpi_direction'], rows: state.useCases.map((id) => ['c.s.orders_out', id, null, '100', 'cost', 'decrease']) };
     if (sql.includes('SELECT records, kpi_name')) return { columns: ['records', 'kpi_name', 'kpi_direction'], rows: [['100', 'cost', 'decrease']] };
     if (sql.includes('information_schema.columns')) return { columns: ['column_name', 'data_type', 'ordinal_position'], rows: [['order_date', 'DATE', '1']] };
     if (sql.includes('AS eligible')) return { columns: ['eligible', 'days'], rows: [['10000', '73']] };

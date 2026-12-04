@@ -323,6 +323,9 @@ function inflated(buf) {
 // chance and kept every raster PDF out of the demo. The dictionaries and every other stream (page text, metadata) are still read.
 const INDEXED_PALETTE = /(\/Indexed\s*\/\w+\s+\d+\s*)<[0-9A-Fa-f\s]*>/g;
 
+// The braced ids and font ids every Office file carries in its theme and style parts are no text a viewer shows, and they match the id and digit patterns.
+const OOXML_BOILERPLATE = /\bpanose="[^"]*"|\{[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}\}/gi;
+
 function documentText(bytes) {
   const out = [];
   if (bytes.subarray(0, 4).toString('latin1') === '%PDF') {
@@ -342,13 +345,13 @@ function documentText(bytes) {
     kept.push(text.slice(last));
     out.unshift(kept.join('').replace(INDEXED_PALETTE, '$1<>'));
   } else if (bytes.subarray(0, 2).toString('latin1') === 'PK') {
-    out.push(bytes.toString('latin1'));
+    out.push(bytes.toString('latin1').replace(OOXML_BOILERPLATE, ''));
     for (let at = bytes.indexOf('PK\x03\x04', 0, 'latin1'); at >= 0 && at + 30 <= bytes.length; at = bytes.indexOf('PK\x03\x04', at + 4, 'latin1')) {
       const method = bytes.readUInt16LE(at + 8);
       const size = bytes.readUInt32LE(at + 18);
       const start = at + 30 + bytes.readUInt16LE(at + 26) + bytes.readUInt16LE(at + 28);
       if (!size || method !== 8) continue;
-      try { out.push(zlib.inflateRawSync(bytes.subarray(start, start + size)).toString('utf8')); } catch { /* a stored or spanned entry: the raw text above covers it */ }
+      try { out.push(zlib.inflateRawSync(bytes.subarray(start, start + size)).toString('utf8').replace(OOXML_BOILERPLATE, '')); } catch { /* a stored or spanned entry: the raw text above covers it */ }
     }
   } else {
     out.push(bytes.toString('latin1'));

@@ -46,6 +46,7 @@ export const NOT_IN_DEMO = {
   'GET /api/inspire/match/result': 'Monitor and Review read the per-use-case match of a Match run only outside the demo; a demo run is a Discover run, and the Review tab already shows no match panel in it',
   'GET /api/inspire/macro/sources': 'the Calculate value dialog lists public economic data sources only outside the demo; the demo is read only, has no ledger to save a calculation to, and reaches no outside host (REQ-507)',
   'GET /api/inspire/value/marketplace': 'the Calculate value dialog lists Marketplace listings of the workspace only outside the demo; the demo has no Marketplace to read',
+  'GET /api/inspire/run-figures': 'Review takes the figures of the run from this read outside the demo; in the demo it counts the demo use cases itself and the walk records no answer',
   'GET /api/inspire/value/answers': 'the Review cards read the saved Calculate answers of a workspace run from its answers table; the demo has no such table, so the pages send no answers read while the demo is open (REQ-435)',
   'GET /api/defaults': 'the App reads its workspace settings when it starts, before the demo opens, and never with the demo header',
   'GET /api/showcase': 'this is the list of demos itself, read from the demo files the App carries',

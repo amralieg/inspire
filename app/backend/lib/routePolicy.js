@@ -184,6 +184,7 @@ const ROUTE_POLICY = {
   'GET /api/inspire/value/totals': tracked('read the value per year of every use case of a run, or of every run, including the values saved through Calculate'),
   'GET /api/inspire/value/yearly': tracked('read the measured value of each built use case, scaled to every eligible record and to a year'),
   'GET /api/inspire/value/marketplace': tracked('find the Marketplace listings that fit one value factor, installed or open to request'),
+  'GET /api/inspire/run-figures': tracked('read the use case, high priority and asset figures of one run, the same ones the Start card lists'),
   'POST /api/inspire/value/estimate': personReads('estimate the value per year of one use case from a sample of its table and the Value at stake answers', ['sql'], { appDatabase: true }),
   'POST /api/inspire/value/case-plan': personReads('plan the value of one use case: its case, filter, groups and what each driver asks, with the counts per group', ['sql'], { appDatabase: true }),
   'POST /api/inspire/value/scope': personReads('count the records of a use case table and the range of its dates, before any value is worked out', ['sql'], { appDatabase: true }),
@@ -200,6 +201,7 @@ const ROUTE_POLICY = {
   'POST /api/inspire/plan/advance': tracked('launch the next waiting run of a plan once the run before it ended', 'launches only runs a saved plan already lists, as the App, like POST /api/run'),
   'GET /api/inspire/runplans': tracked('read the runs of a session plan with their state and progress'),
   'POST /api/inspire/runplans/launch': tracked('save the runs of a session plan and launch the selected ones', 'launches only runs it stores from a schema-checked plan, as the App, like POST /api/run'),
+  'POST /api/inspire/runplans/defer': tracked('set a queued run of your session plan to not run', 'defers only a run the caller stored; changes the run row of the App and starts nothing'),
   'POST /api/inspire/runplans/start': tracked('start a deferred run of your session plan', 'starts or queues only a run the caller stored, as the App, like POST /api/run'),
   'POST /api/inspire/runplans/cancel': tracked('cancel a deferred, queued or running run of your session plan', 'cancels only a run the caller stored'),
   'POST /api/inspire/runplans/tick': tracked('advance the run queue now', 'launches only runs already queued by their owners, as the App, like POST /api/run'),
@@ -418,7 +420,14 @@ function createRoutePolicy(deps) {
     }
   }
 
+  // A list that asks many run-wide verdicts for one person hands them one `managerMemo` Map, so the App's ACL is read once, not once per run.
   async function managerVerdict(req, person) {
+    if (!req.managerMemo) return readManagerVerdict(req, person);
+    if (!req.managerMemo.has(person)) req.managerMemo.set(person, readManagerVerdict(req, person));
+    return req.managerMemo.get(person);
+  }
+
+  async function readManagerVerdict(req, person) {
     const appName = str(deps.appName());
     if (!appName) return { manager: false, unreadable: 'Inspire does not know the name of its own App' };
     const personToken = str(deps.personToken(req));
