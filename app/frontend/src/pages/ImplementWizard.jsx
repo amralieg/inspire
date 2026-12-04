@@ -1379,7 +1379,7 @@ export default function ImplementWizard({
         notebook_path: settings.notebookPath,
         spec: sent,
         rebuild_as_is: rebuildAsIs,
-      }, { signal }), { label: 'The build' })]), onQueued);
+      }, { signal }), { label: 'The build' })]));
       if (data?.waiting_for_access) {
         submitted.current = false;
         endStartingBuild();
