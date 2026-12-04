@@ -24,10 +24,10 @@ test('RC0-2-02: 25,890 picked tables are read in statements under the warehouse 
     assert.equal(r.status, 200, text.slice(0, 300));
     assert.ok(!/SQL failed/.test(text), 'no SQL text in the answer');
     const counted = made.sqlCalls.filter((c) => Array.isArray(c.parameters) && c.parameters.length);
-    assert.ok(counted.length > 3, 'the table list is split over several statements');
+    assert.ok(counted.length >= 3, 'the columns, keys and declared-key reads each bind the scope');
     assert.ok(counted.every((c) => c.parameters.length < PARAMETER_LIMIT), `every statement binds fewer than ${PARAMETER_LIMIT} parameters`);
     const columns = made.sqlCalls.filter((c) => /information_schema\.columns/.test(c.sql));
-    assert.equal(columns.reduce((n, c) => n + c.parameters.length / 2, 0), 25890, 'every table is read once');
+    assert.equal(new Set(columns.flatMap((c) => c.parameters.map((p) => p.value))).size, 50, 'every schema of the scope is read (one parameter per schema, not per table)');
   } finally { srv.close?.(); }
 });
 

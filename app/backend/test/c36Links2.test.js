@@ -21,8 +21,9 @@ test('REQ-791: 5,000 tables in 36 counted reads answer in under 10 s, and the la
       if (/FOREIGN KEY/.test(sql)) return S.sqlResult(['table_schema', 'table_name', 'column_name', 'ref_catalog', 'ref_schema', 'ref_table', 'ref_column'], []);
       const ps = body.parameters || [];
       const rows = [];
-      for (const p of ps.filter((x) => /^s\d+$/.test(x.name))) {
-        const t = ps.find((x) => x.name === `t${p.name.slice(1)}`).value;
+      const cat = /`(cat\d+)`/.exec(sql)[1]; // the statements bind one s<i> per distinct schema: every table of those schemas answers
+      const wanted = ps.filter((x) => /^s\d+$/.test(x.name)).map((x) => x.value);
+      for (const [p, t] of tables.map((n) => n.split('.')).filter(([c, sc]) => c === cat && wanted.includes(sc)).map(([, sc, t]) => [{ value: sc }, t])) {
         const k = t.split('x')[1];
         if (/PRIMARY KEY/.test(sql)) { if (Number(k) % 2 === 0) rows.push([p.value, t, `${t}_id`]); continue; }
         for (const col of ['id', 'customer_id', 'date', 'created_at', `${t}_id`, `tbl0x${(Number(k) * 7 + 1) % PER}_id`]) rows.push([p.value, t, col]);
