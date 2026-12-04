@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { DATA_CHOOSE, DATA_FIND, PATH_MATCH, leaveOut, PRODUCTION_CATALOG_ADVICE, TABLE_SELECTION_WARN_THRESHOLD, usableChosen } from '../../lib/startWizard';
 import { devWarningLines } from '../../lib/devNames';
-import { plural } from '../../lib/plural';
+import { plural, shown } from '../../lib/plural';
 import { PlainMessage } from '../TechnicalDetails';
 import RequestAccessBar from '../RequestAccessBar';
 import CatalogGrid from './CatalogGrid';
@@ -48,7 +48,7 @@ function AccessNote({ tables, count, onLeave }) {
   const bad = count - tables.length;
   return (
     <div data-data-access-note="" role="status" className="space-y-2 rounded-lg border border-border bg-surface p-3 text-sm text-warning-fg">
-      <p>{typeof count === 'number' && bad >= 0 ? `You can read ${bad} of ${plural(count, 'table')}. ` : ''}{tables.length} need access.</p>
+      <p>{typeof count === 'number' && bad >= 0 ? `You can read ${shown(bad)} of ${plural(count, 'table')}. ` : ''}{tables.length} need access.</p>
       <RequestAccessBar objects={tables.map((t) => ({ type: 'table', full_name: t }))} onSent={() => {}} />
       <button type="button" onClick={onLeave} className="glow-focus inline-flex min-h-6 items-center text-xs font-semibold underline">Leave them out</button>
     </div>
