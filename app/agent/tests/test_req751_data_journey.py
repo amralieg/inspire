@@ -61,3 +61,12 @@ def test_exec_pptx_has_no_data_journey(agent_ns):
     _, md = markdown_catalog(agent_ns, grouped, summary())
     assert "Data journey" not in md[:md.index("Use Cases by Business Domain")]
     assert "Data journey" not in summary()["Executive"]
+
+
+def test_mermaid_step_with_quotes_stays_valid(agent_ns):
+    grouped = portfolio()
+    grouped["Sales"][0].update({"Data Journey": [{"step": 'Store "A" emits sales', "databricks_feature": "", "tables": []},
+                                                  {"step": "Owner decides", "databricks_feature": "", "tables": []}]})
+    _, md = markdown_catalog(agent_ns, grouped, summary())
+    flow = md[md.index("flowchart LR"):].split("```")[0]
+    assert 'S1["Store \'A\' emits sales"]' in flow

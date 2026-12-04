@@ -55950,7 +55950,7 @@ Only include entries for subdomains that need renaming. Start your response with
                     for _key, label, value in view["narrative"]:
                         md_content.append(f"\n**{label}:**\n{iso(value)}\n")
                     if view["journey"]:
-                        nodes = [f'S{i}["{st["step"]}"]'.replace("\n", " ") for i, st in enumerate(view["journey"], 1)]
+                        nodes = [f'S{i}["{st["step"]}"]'.replace("\n", " ") for i, st in enumerate(({**st, "step": st["step"].replace('"', "'")} for st in view["journey"]), 1)]
                         md_content.append("\n```mermaid\nflowchart LR\n    " + " --> ".join(nodes) + "\n```\n")
                     md_content.append("\n")
                     for _key, label, value in view["facts"]:
