@@ -80,6 +80,22 @@ function factorAnswers(plan, keep) {
 // REQ-507 L7: the share caused by this use case starts at 60 (the confidence is its own answer, apart from it).
 export const SHARE_DEFAULT = 60;
 
+// REQ-782: saved "Your adjustments" rows, defaulted field by field so an old or hand-edited row never blocks the preview.
+export function adjustmentsFor(plan, rows) {
+  if (!Array.isArray(rows)) return [];
+  const kinds = new Set((plan.drivers || []).map((d) => d.id));
+  return rows.filter((r) => r && typeof r === 'object').slice(0, 20).map((r, i) => ({
+    id: typeof r.id === 'string' && r.id ? r.id : `adj_${i + 1}`,
+    name: String(r.name ?? '').slice(0, 80),
+    how: r.how === 'amt' ? 'amt' : 'pct',
+    dir: r.dir === 'down' ? 'down' : 'up',
+    value: Number.isFinite(r.value) && r.value >= 0 ? r.value : 0,
+    to: r.to !== 'total' && kinds.has(r.to) ? r.to : 'total',
+    why: String(r.why ?? '').slice(0, 200),
+  }));
+}
+const adjustmentsKey = (plan, from) => (Array.isArray(from?.adjustments) && from.adjustments.length ? { adjustments: adjustmentsFor(plan, from.adjustments) } : {});
+
 // The answers a plan starts with (or a saved shape 2 answers restore): every driver's on flag and estimate defaults.
 export function initialAnswers(plan, saved = null) {
   const keep = saved?.shape === 2 ? saved : null;
@@ -102,6 +118,7 @@ export function initialAnswers(plan, saved = null) {
     economics: keep?.economics ? keep.economics : { ramp_pct: [40, 80, 100] },
     ...(keep?.story ? { story: keep.story } : {}),
     ...(keep?.confidence ? { confidence: keep.confidence } : {}),
+    ...adjustmentsKey(plan, keep),
     calculated: false,
   };
 }
@@ -114,7 +131,7 @@ export const carryAnswers = (plan, previous) => {
   return { ...fresh, currency: previous.currency, attribution_pct: previous.attribution_pct, drivers,
     ...(previous.scope ? { scope: previous.scope } : {}), ...(previous.economics ? { economics: previous.economics } : {}),
     ...(previous.confidence ? { confidence: previous.confidence } : {}), ...(story ? { story } : {}), ...(previous.economic_trend && fresh.economic_trend ? { economic_trend: trendOf(plan.economic_trend, previous.economic_trend) } : {}),
-    ...(fresh.economic_factors ? { economic_factors: factorAnswers(plan, previous) } : {}) };
+    ...(fresh.economic_factors ? { economic_factors: factorAnswers(plan, previous) } : {}), ...adjustmentsKey(plan, previous) };
 };
 
 // The plan as sent: each driver's on flag follows the answers, so the server and the page agree on what is counted.
