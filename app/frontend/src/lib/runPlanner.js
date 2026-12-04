@@ -5,6 +5,8 @@
 export const SOFT_RUN_TABLES = 25; // D587-1: about 25 core tables per run
 export const SPLIT_ABOVE = 40; // split into subdomain runs only above about 40 core tables
 export const PACK_MAX = 32; // subdomains share a run while the run stays within about 25 + a third
+export const FIRST_ROWS = 12; // run rows shown before the list is expanded (2 now + 10 waiting)
+export const HUB_DOMAINS = 3; // a table linked to tables of this many other domains is a shared hub
 export const MERGE_BELOW = 8; // a domain under about 8 core tables is offered for merge
 
 const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -41,15 +43,24 @@ function runOf(domain, hubList, parts, tables, signal, signalText, subdomains) {
   return { id, domain: domain.name, subdomains, coreTables: tables, contextTables: hubList.filter((h) => !tables.includes(h)), signal, signalText, selected: false, useCases: [], order: 0 };
 }
 
+// A part over the split size is cut into even chunks of at most SPLIT_ABOVE tables, each with its table share of the signal.
+const chunkOf = (p) => {
+  const n = Math.ceil(p.tables.length / SPLIT_ABOVE);
+  if (n < 2) return [p];
+  const size = Math.ceil(p.tables.length / n);
+  return Array.from({ length: n }, (_, i) => ({ ...p, name: p.name ? `${p.name} (part ${i + 1} of ${n})` : `Part ${i + 1} of ${n}`, tables: p.tables.slice(i * size, (i + 1) * size), signal: num(p.signal) / n }));
+};
+
 function domainRuns(domain, hubList, hubs) {
-  const { tables, parts } = partsOf(domain, hubs);
+  const { tables, parts: own } = partsOf(domain, hubs);
   const text = domain.signalText || '';
-  if (parts.length && tables.length > SPLIT_ABOVE) {
-    return packParts(parts).map((group) => runOf(domain, hubList, group, uniq(group.flatMap((p) => p.tables)),
+  const parts = own.length ? own : [{ name: '', tables, signal: domain.signal, signalText: text }];
+  if (tables.length > SPLIT_ABOVE) {
+    return packParts(parts.flatMap(chunkOf)).map((group) => runOf(domain, hubList, group, uniq(group.flatMap((p) => p.tables)),
       group.reduce((n, p) => n + num(p.signal), 0), group.map((p) => p.signalText).filter(Boolean).join(', ') || text, group.map((p) => p.name)));
   }
   const signal = Number.isFinite(Number(domain.signal)) ? Number(domain.signal) : parts.reduce((n, p) => n + num(p.signal), 0);
-  return [runOf(domain, hubList, parts, tables, signal, text, parts.map((p) => p.name))];
+  return [runOf(domain, hubList, parts, tables, signal, text, own.map((p) => p.name))];
 }
 
 // Offer a merge for each domain under about 8 core tables; the target is the domain it links to most, else the strongest signal.
@@ -77,10 +88,29 @@ function offersOf(domains, hubs, links) {
   }).filter((o) => o.into);
 }
 
+// Business signal when the input has none: the links that tie a domain's tables to other domains. Shared hubs: tables linked into HUB_DOMAINS other domains.
+function withSignals(domains, links, hubList) {
+  const owner = new Map(domains.flatMap((d) => [...(d.tables || []), ...(d.subdomains || []).flatMap((s) => s.tables || [])].map((t) => [t, d.name])));
+  const reach = new Map(); const degree = new Map();
+  for (const l of links) {
+    const [a, b] = [tableOf(l.from), tableOf(l.to)]; const [x, y] = [owner.get(a), owner.get(b)];
+    if (!x || !y || x === y) continue;
+    for (const [t, other] of [[a, y], [b, x]]) reach.set(t, (reach.get(t) || new Set()).add(other));
+  }
+  const hubs = uniq([...hubList, ...[...reach].filter(([, o]) => o.size >= HUB_DOMAINS).map(([t]) => t)]);
+  for (const l of links) {
+    const [a, b] = [tableOf(l.from), tableOf(l.to)];
+    if (owner.get(a) === owner.get(b) || hubs.includes(a) || hubs.includes(b)) continue;
+    for (const t of [a, b]) degree.set(owner.get(t), (degree.get(owner.get(t)) || 0) + 1);
+  }
+  return { hubs, domains: domains.map((d) => (d.signal == null ? { ...d, signal: degree.get(d.name) || 0 } : d)) };
+}
+
 const renumber = (runs) => runs.map((r, i) => ({ ...r, order: i + 1 }));
 
 export function planRuns(input) {
-  const { domains = [], hubs: hubList = [], links = [], userUseCases = [], runType = 'Discover', tables = [], phrases = [] } = input || {};
+  const { domains: given = [], hubs: givenHubs = [], links = [], userUseCases = [], runType = 'Discover', tables = [], phrases = [] } = input || {};
+  const { domains, hubs: hubList } = withSignals(given, links, givenHubs);
   const hubs = new Set(hubList);
   const sorted = domains.flatMap((d) => domainRuns(d, hubList, hubs));
   const seen = new Map();
@@ -107,10 +137,10 @@ export function planRuns(input) {
     }
     runs = renumber(runs.map((r, i) => ({ ...r, useCases: placed[i], selected: true })).filter((r) => r.useCases.length));
   } else {
-    runs = renumber([...runs].sort((a, b) => b.signal - a.signal || b.coreTables.length - a.coreTables.length || a.id.localeCompare(b.id)).map((r) => ({ ...r, selected: true }))); // REQ-648: ranked by business fit, all selected
+    runs = renumber([...runs].sort((a, b) => b.signal - a.signal || b.coreTables.length - a.coreTables.length || a.id.localeCompare(b.id)).map((r) => ({ ...r, selected: true }))); // C36-W1b-07: ranked by business fit, every run ticked by default (Amr)
   }
   const inRuns = new Set(runs.flatMap((r) => [...r.coreTables, ...r.contextTables]));
-  return { runType, runs, unmapped, notUsed, mergeOffers: offersOf(domains, hubs, links), useCaseTotal: cases.length, leftOut: uniq(tables).filter((t) => !inRuns.has(t)) };
+  return { runType, runs, hubs: hubList, unmapped, notUsed, mergeOffers: offersOf(domains, hubs, links), useCaseTotal: cases.length, leftOut: uniq(tables).filter((t) => !inRuns.has(t)) };
 }
 
 // The user merges a small domain into another one: one input in, one input out (the planner is re-run on it).
@@ -144,6 +174,9 @@ export const moveTable = (state, table, toId) => ({
 });
 
 export const toggleRun = (state, id) => ({ ...state, runs: state.runs.map((r) => (r.id === id ? { ...r, selected: !r.selected } : r)) });
+
+// C36-W1b-08: the rows to render; the rest are folded behind a count until expanded.
+export const foldRuns = (runs, expanded) => (expanded ? { shown: runs, hidden: 0 } : { shown: runs.slice(0, FIRST_ROWS), hidden: Math.max(0, runs.length - FIRST_ROWS) });
 
 export function footerText(state, runType) {
   const n = state.runs.length;

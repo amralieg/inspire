@@ -3,7 +3,7 @@
 // where each plan is a G2 plan object (plan_version 1). Props (lib/startWizard.js): draft, setDraft, onReady. The launch is not here (W8 / launcher).
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import { mergeDomains, moveTable, planRuns, reorderRuns, toPlanObjects, toggleRun } from '../../lib/runPlanner';
+import { foldRuns, mergeDomains, moveTable, planRuns, reorderRuns, toPlanObjects, toggleRun } from '../../lib/runPlanner';
 import BusyNote from '../BusyNote';
 import RunTables from './RunTables';
 import { leftOutText, splitReadable, withoutTables } from '../../lib/readableTables';
@@ -52,6 +52,7 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
   const sessionId = String(draft?.sessionId || PENDING_SESSION);
   const [dragFrom, setDragFrom] = useState(-1);
   const [showLeft, setShowLeft] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [focusId, setFocusId] = useState(''); // the run whose handle keeps focus after a keyboard move
   const stored = draft?.runPlan && draft.runPlan.key === key ? draft.runPlan : null;
   const fresh = useMemo(() => (stored ? null : withPlans(planRuns(input), key, sessionId, new Date().toISOString())), [stored, input, key, sessionId]);
@@ -86,7 +87,7 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
         {[['Select all', true], ['Deselect all', false]].map(([label, on]) => <button key={label} type="button" onClick={() => change({ ...state, runs: state.runs.map((r) => ({ ...r, selected: on })) })} className="rounded-lg border border-border px-2 py-1 text-xs">{label}</button>)}
       </div>
       <ol className="space-y-2">
-        {state.runs.map((r, i) => (
+        {foldRuns(state.runs, expanded).shown.map((r, i) => (
           <li key={r.id} data-run-row={r.id} draggable onDragStart={() => setDragFrom(i)} onDragOver={(e) => e.preventDefault()} onDrop={() => drop(i)} onDragEnd={() => setDragFrom(-1)} onKeyDown={(e) => onRowKey(e, i, r.id)}
             className="flex flex-wrap items-start gap-3 rounded-xl border border-border bg-surface p-3">
             <button type="button" data-run-handle aria-label={`Reorder run ${i + 1}`} aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" title="Drag, or Alt+Up / Alt+Down" className="inline-flex size-7 shrink-0 cursor-grab select-none items-center justify-center rounded text-text-secondary">⋮⋮</button>
@@ -125,6 +126,7 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
           </li>
         ))}
       </ol>
+      {foldRuns(state.runs, expanded).hidden > 0 && <button type="button" data-runs-expand onClick={() => setExpanded(true)} className="rounded-lg border border-border px-2 py-1 text-xs">{plural(foldRuns(state.runs, expanded).hidden, 'more run')} (expand)</button>}
       {unreadable.length > 0 && (
         <details data-unreadable-left-out="" className="rounded-xl border border-border bg-surface p-3 text-sm">
           <summary className="cursor-pointer font-semibold text-text-primary">{leftOutText(unreadable.length)}</summary>
