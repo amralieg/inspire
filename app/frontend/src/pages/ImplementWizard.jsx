@@ -13,7 +13,7 @@ import { displayId } from '../../../shared/useCaseId.mjs';
 import { defaultMoneyRule, moneySummaryOf } from '../lib/moneyDefaults.js';
 import { valueEstimateOf } from '../lib/v130UseCase.js';
 import UcIcon from '../components/UcIcon';
-import { Check, Layers, PlusCircle, Database, Pencil, ClipboardCheck, Zap, Settings2, Archive, Loader2, NotebookPen, X, ChevronLeft, ChevronRight, LayoutDashboard, Sparkles, AppWindow, Bell, Lock, UserRound, KeyRound, Sun, Moon, Play, CalendarClock, CalendarDays, Palette, Search, PanelLeft, PanelTop, LayoutGrid } from 'lucide-react';
+import { Check, Layers, PlusCircle, Database, Pencil, ClipboardCheck, Zap, Settings2, Archive, Loader2, NotebookPen, X, ChevronLeft, ChevronRight, LayoutDashboard, Sparkles, AppWindow, Bell, Lock, UserRound, KeyRound, Sun, Moon, Play, CalendarClock, CalendarDays, Palette, Search, PanelLeft, PanelTop, LayoutGrid, BarChart3 } from 'lucide-react';
 import ModalDialog from '../components/ModalDialog';
 import OptionCards from '../components/OptionCards';
 import DrawerShell from '../components/DrawerShell';
@@ -21,7 +21,7 @@ import VibesEditor, { VibePrevious } from '../components/VibesEditor';
 import { MoneyRuleEditor } from '../components/MoneyRuleEditor.jsx';
 import SourceTables from '../components/SourceTables';
 import WaitingForAccess from '../components/WaitingForAccess';
-import TabStrip, { tabPanel } from '../components/TabStrip';
+import { tabPanel } from '../components/TabStrip';
 import AppSample, { paletteVars, pv } from '../components/AppSample';
 import { generationFolder, sharedFolderWarning } from '../lib/workspaceLinks';
 import { catalogRow } from '../lib/useCaseFacets';
@@ -3183,6 +3183,7 @@ function AppStorageStep({ spec, lakebase, warehouses, warehousesError, onWarehou
 
 const FRESH_ICONS = { off: Play, daily: CalendarClock, weekly: CalendarDays };
 const THEME_ICONS = { light: Sun, dark: Moon };
+const LOOK_GROUP_ICONS = { style: Sparkles, palette: Palette, layout: LayoutDashboard, charts: BarChart3 };
 const LAYOUT_ICONS = { sidebar: PanelLeft, tabs: PanelTop, home: LayoutGrid };
 const PALETTES_SHOWN = 5; // implement#8: the 5 most used palettes show as cards, a search finds the rest
 const POLICY_ICONS = { domain: Layers, use_case: AppWindow, business: Database };
@@ -3219,8 +3220,8 @@ function AppFeaturesStep({ spec, onOption, best = {} }) {
                       <label key={String(c.id)} className="flex items-start gap-2 text-xs cursor-pointer">
                         <input type="radio" name="replace-edits" value={String(c.id)} className="mt-0.5" checked={Boolean(options.replace_edits) === c.id} onChange={() => onOption('replace_edits', c.id)} />
                         <span>
-                          <span className="inline-flex items-center gap-1 font-medium text-text-primary"><Pencil data-choice-icon="" size={14} className="shrink-0 text-db-red-fg" aria-hidden="true" />{c.label}:</span>
-                          <span className="text-text-secondary"> {c.blurb}</span> <Recommended best={best.replace} id={c.id} />
+                          <span className="inline-flex items-center gap-1 font-medium text-text-primary"><Pencil data-choice-icon="" size={14} className="shrink-0 text-db-red-fg" aria-hidden="true" />{c.label}</span>
+                          <span className="block text-text-secondary">{c.blurb}</span> <Recommended best={best.replace} id={c.id} />
                         </span>
                       </label>
                     ))}
@@ -3253,8 +3254,8 @@ function AppExperienceStep({ spec, onOption }) {
           <label key={c.id} className="flex items-start gap-2 text-xs cursor-pointer">
             <input type="radio" name="app-experience" value={c.id} className="mt-0.5" checked={(options.experience || experienceDefault(spec)) === c.id} onChange={() => onOption('experience', c.id)} />
             <span>
-              <span className="inline-flex items-center gap-1 font-medium text-text-primary"><Zap data-choice-icon="" size={14} className="shrink-0 text-db-red-fg" aria-hidden="true" />{c.label}:</span>
-              <span className="text-text-secondary"> {c.blurb}</span>
+              <span className="inline-flex items-center gap-1 font-medium text-text-primary"><Zap data-choice-icon="" size={14} className="shrink-0 text-db-red-fg" aria-hidden="true" />{c.label}</span>
+              <span className="block text-text-secondary">{c.blurb}</span>
             </span>
           </label>
         ))}
@@ -3453,7 +3454,19 @@ function AppLookStep({ spec, look, lookError, onLookRetry, palette, title, stake
         <p className="text-xs text-text-tertiary">Each preview draws with the palette and the mode you pick.</p>
         {lookError && <PlainMessage text={`Inspire could not read the App looks from its agent notebook: ${lookError}`} onRetry={onLookRetry} copy data-look-error="" className="text-xs text-error-fg" />}
       </div>
-      <TabStrip label="App look sections" idBase="app-look" tabs={APP_LOOK_TABS} current={tab} onPick={setTab} />
+      <div role="tablist" aria-label="App look sections" data-choice="app-look-groups" className="grid grid-cols-4 gap-3">
+        {APP_LOOK_TABS.map((t) => {
+          const Icon = LOOK_GROUP_ICONS[t.id];
+          const pick = { style: lookLabel('style', chosen.style), palette: `${lookLabel('palette', chosen.palette)}, ${lookLabel('theme', chosen.theme)}`, layout: lookLabel('layout', chosen.layout), charts: picked ? 'Your pick' : 'Suggested' }[t.id];
+          return (
+            <button key={t.id} type="button" role="tab" id={`app-look-tab-${t.id}`} data-tab={t.id} aria-label={t.label} aria-selected={tab === t.id} aria-controls={`app-look-panel-${t.id}`}
+              onClick={() => setTab(t.id)} className={`flex min-h-14 flex-col items-start gap-0.5 rounded-lg border p-3 text-start transition-smooth glow-focus ${tab === t.id ? 'border-db-red/40 bg-db-red-50' : 'border-border bg-surface hover:border-border-strong'}`}>
+              <span className="flex items-center gap-1.5 text-sm font-bold text-text-primary"><Icon data-choice-icon="" size={16} aria-hidden="true" className="shrink-0 text-db-red-fg" />{t.label}</span>
+              <span data-group-pick="" className="text-xs text-text-secondary">{pick}</span>
+            </button>
+          );
+        })}
+      </div>
       <div {...panel('style')}>
         <fieldset className="space-y-2">
           <legend className={LEGEND}>Style</legend>
@@ -3639,7 +3652,7 @@ function Overlay({ title, uc, steps, stepsReady = true, step, part = null, reach
   const row = uc ? catalogRow(uc, 0) : null;
   const facts = row ? [['Domain', row.domain], ['Subdomain', row.subdomain], ['Technique', row.technique]].filter(([, v]) => v) : [];
   return (
-    <ModalDialog onClose={onClose} widthClass="max-w-6xl" bare
+    <ModalDialog onClose={onClose} widthClass="h-[min(820px,92vh)] max-w-[min(1280px,94vw)]" bare
       overlayAttrs={{ 'data-implement-overlay': '' }}
       dialogAttrs={{ 'aria-labelledby': undefined, 'aria-label': title ? `${START_MVP_LABEL}: ${title}` : START_MVP_LABEL, onChangeCapture: onTouch, onClickCapture: onTouch }}
       header={(
