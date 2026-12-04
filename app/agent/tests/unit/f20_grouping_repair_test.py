@@ -126,3 +126,21 @@ def test_the_genie_fill_prompt_says_the_planned_choice_defaults_must_hold():
         nb = json.load(handle)
     source = "".join("".join(c["source"]) for c in nb["cells"] if c.get("cell_type") == "code")
     assert "the group_by, run_scope and currency widgets must hold the planned value" in source
+
+
+def test_a_grouping_inspire_recommended_is_not_a_choice_the_person_pinned(agent_ns):
+    # C36-BLD-01: the person picked no grouping; Inspire's recommended default is paymentMethod, Genie wrote "product, paymentMethod"
+    # and the write-back could not change it, so the guard stopped the build on a choice nobody made.
+    recommended = dict(GROUPING, chosen_by="Inspire", default="paymentMethod")
+    wrote = fill([("group_by", "product, paymentMethod")])
+    pinned = agent_ns["implement_choice_pinned"](CORE, None, None, recommended)
+    assert agent_ns["implement_choice_changes"]([wrote], pinned) == [], pinned
+    same = agent_ns["implement_choice_pinned"]([{"name": "group_by", "default": "product, paymentMethod"}], None, None, recommended)
+    assert agent_ns["implement_choice_changes"]([wrote], same) == [], same
+
+
+def test_a_grouping_the_person_picked_still_stops_a_repair_that_changes_it(agent_ns):
+    picked = dict(GROUPING, chosen_by="person", default="paymentMethod")
+    pinned = agent_ns["implement_choice_pinned"](CORE, None, None, picked)
+    moved = agent_ns["implement_choice_changes"]([fill([("group_by", "product, paymentMethod")])], pinned)
+    assert moved == ["the grouping from paymentMethod to product, paymentMethod"], moved
