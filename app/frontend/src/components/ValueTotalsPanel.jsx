@@ -66,7 +66,7 @@ export function TotalBox({ label, totals, sub }) {
   return (
     <div data-value-total="" data-metric="value" className="flex min-w-[9rem] flex-col items-center justify-center rounded-xl border border-border bg-surface px-4 py-3 text-center">
       <span className="text-caption tracking-wide text-text-primary">{label}</span>
-      {totals.length ? totals.map((t) => <span key={t.currency} data-total-amount="" className="text-[22px] font-extrabold tabular-nums text-db-red-fg">{moneyText(t.currency, t.amount)}</span>)
+      {totals.length ? totals.map((t) => <span key={t.currency} data-total-amount="" className="text-[22px] font-extrabold tabular-nums text-text-primary">{moneyText(t.currency, t.amount)}</span>)
         : <span data-total-amount="" className="text-[22px] font-extrabold text-text-tertiary">None yet</span>}
       <span className="text-caption text-text-secondary">{sub}</span>
       <span className="text-caption text-text-secondary">Per year</span>
@@ -205,7 +205,7 @@ export function RunValueTotal({ value, neutral = false }) {
   const calculated = Number(value?.n_calculated) > 0 && !(Number(value?.n_estimated) > 0);
   const one = unifiedTotal(totals, value?.currency, value);
   return (
-    <span data-run-value-total="" data-run-value-state={calculated ? 'calculated' : 'estimated'} className={neutral ? 'text-db-red-fg' : calculated ? 'text-success-fg' : 'text-warning-fg'}>
+    <span data-run-value-total="" data-run-value-state={calculated ? 'calculated' : 'estimated'} className={neutral ? 'text-text-primary' : calculated ? 'text-success-fg' : 'text-warning-fg'}>
       {one ? moneyText(one.currency, one.amount) : totals.map((t) => moneyText(t.currency, t.amount)).join(' + ')}
       {one && <span data-run-fx="" className="ms-1 text-caption font-normal text-text-secondary">{FX_LABEL[value?.rates_source] || 'at saved average rates'}</span>}
       {value?.review && value.review.ai_checked === false && <span data-run-not-ai-checked="" className="ms-1 text-caption font-normal text-text-secondary">Not checked by AI</span>}
