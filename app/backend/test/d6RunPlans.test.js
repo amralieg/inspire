@@ -301,6 +301,20 @@ test('RC3-W2b-01: the wizard launch body (session pending, one selected, three d
   assert.deepEqual(db.rows.map((r) => r.status), ['running', 'deferred', 'deferred', 'deferred']);
 });
 
+test('RC7W-W2-09: launching a Match plan writes its typed use cases to __inspire_match_input so the Monitor boxes exist', async () => {
+  S.reset({ managers: [PERSON], notebookPresent: true, notebookObjects: ['/Shared/inspire-test-app/dbx_inspire_ai_agent'] });
+  const db = store();
+  const inputs = [];
+  S.state.sqlHook = (sql, body) => { if (/INSERT\s+INTO[^(]*__inspire_match_input/i.test(sql)) { inputs.push(body); return S.sqlResult(['ok'], [['1']]); } return db.hook(sql, body); };
+  const body = LAUNCH_BODY();
+  body.params['15_operation'] = 'Match Use Cases';
+  body.runs = body.runs.slice(0, 1).map((r) => ({ selected: true, plan: { ...r.plan, run_type: 'Match', user_use_cases: [{ ref: '1', text: 'Forecast weekly demand' }, { ref: '2', text: 'Reduce churn' }] } }));
+  const got = await S.request('POST', '/api/inspire/runplans/launch', { person: PERSON, body });
+  assert.equal(got.status, 200, got.text);
+  assert.equal(inputs.length, 1, 'one insert of the typed use cases');
+  assert.deepEqual(['n0', 'n1'].map((n) => paramOf(inputs[0], n)), ['Forecast weekly demand', 'Reduce churn']);
+});
+
 test('RC3-W2b-01: a run with no plan, or a plan with no plan_id, is a 400 with a plain message, never a 500', async () => {
   S.reset({ managers: [PERSON], notebookPresent: true, notebookObjects: ['/Shared/inspire-test-app/dbx_inspire_ai_agent'] });
   const db = store();

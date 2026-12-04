@@ -254,6 +254,14 @@ function createRunPlans(deps) {
     }
     if (new Set(runs.map((r) => r.plan.session_id)).size !== 1) throw fail(400, 'All runs of one launch belong to one session.');
     const table = await ensure(ctx);
+    // A planned Match run keeps its typed use cases in the plan; the Monitor boxes read them from __inspire_match_input, so they are written there too.
+    const typed = runs.flatMap((r) => (r.plan.run_type === 'Match' ? r.plan.user_use_cases || [] : [])).filter((u) => Number.isInteger(Number(u.ref)) && text(u.text));
+    if (typed.length) {
+      const input = tableOf(ctx.inspireDatabase, '__inspire_match_input');
+      await sql(ctx, null, `CREATE TABLE IF NOT EXISTS ${input} (session_id BIGINT, input_no INT, name STRING, description STRING, event_at TIMESTAMP)`);
+      await sql(ctx, null, `INSERT INTO ${input} (session_id, input_no, name, description, event_at) VALUES ${typed.map((_, i) => `(CAST(:session_id AS BIGINT), ${Number(typed[i].ref)}, :n${i}, :d${i}, current_timestamp())`).join(', ')}`,
+        [str('session_id', runs[0].plan.session_id), ...typed.flatMap((u, i) => [str(`n${i}`, text(u.text).slice(0, 300)), str(`d${i}`, text(u.text).slice(0, 2000))])]);
+    }
     remember(ctx);
     const saved = JSON.stringify({ params: ctx.params || {}, notebook_path: ctx.notebookPath, cluster_id: ctx.clusterId, profile_id: ctx.profileId });
     // One statement for every run: a plan row per statement made a 17-run launch wait minutes before any job started.
