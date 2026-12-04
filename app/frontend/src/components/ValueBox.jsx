@@ -75,7 +75,7 @@ const TAGS = {
 
 // The status pill always sits inside the box (REQ-524): in the row (inset, REQ-511 A6) it is pinned at the bottom with the pencil inside; in the card box it
 // follows "Per year" in the flow, so it never rests on the border and overlaps no text.
-export default function ValueBox({ yearly = null, summary = null, status = '', canCalculate = false, onCalculate, onEdit, onManual, readOnly = false, inset = false, calculating = false, reason = '' }) {
+export default function ValueBox({ yearly = null, summary = null, status = '', canCalculate = false, onCalculate, onEdit, onManual, onHistory, readOnly = false, inset = false, calculating = false, reason = '' }) {
   const glow = calculating ? { 'data-value-calculating': 'on' } : {};
   const m = boxModel({ yearly, summary, status });
   const editable = !readOnly && onEdit && m.state !== 'measured';
@@ -141,7 +141,7 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
           </button>
         </span>
       )}
-      {panel && <ValueEditPanel yearly={yearly} text={text} onKeep={() => setPanel(false)} onRecalculate={() => { setPanel(false); onEdit(); }}
+      {panel && <ValueEditPanel yearly={yearly} text={text} onKeep={() => setPanel(false)} onRecalculate={() => { setPanel(false); onEdit(); }} onHistory={onHistory}
         onSave={onManual ? async (v) => { await onManual({ unit: m.unit, verb: m.verb, ...v }); setPanel(false); } : undefined} />}
       <span data-value-tag="" className={`mt-1 rounded-full border py-px text-caption font-bold max-w-full ${inset ? 'px-1 tracking-tight' : 'px-2 tracking-wide'} ${yearly?.manual ? 'truncate' : ''} ${tagCls}`} title={yearly?.manual?.reason}>{yearly?.manual ? `Set by ${yearly.manual.by}` : tag}</span>
     </div>

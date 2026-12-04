@@ -9,7 +9,7 @@ export default function ValueHistory({ history = [], busy = false, onUndo }) {
     <section aria-label="History" className="flex items-start gap-2">
       <div className="flex shrink-0 items-center gap-2 py-0.5">
         <h3 className="text-[13px] font-semibold text-text-primary">History</h3>
-        {history.length > 1 && (
+        {history.length > 1 && onUndo && (
           <button type="button" disabled={busy} onClick={onUndo} className="rounded-md border border-border px-2 py-0.5 text-[12px] text-text-secondary hover:bg-bg-subtle disabled:opacity-50">Undo</button>
         )}
       </div>
