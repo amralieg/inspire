@@ -103,6 +103,7 @@ import { EXCEL_OLD_FORMAT, EXCEL_UNREADABLE, csvPreview, fileExtension, fileProb
 import FilePreview from '../components/FilePreview';
 import GenerateDocsDialog from '../components/GenerateDocsDialog';
 import { docLanguageOf, docValuesOf } from '../lib/docgen/docValues';
+import { defaultDocOptions, planFiles } from '../lib/docgen/docOptions';
 import { generationFolder, workspaceNotebookUrl } from '../lib/workspaceLinks';
 import ImplementWizard from './ImplementWizard';
 import CalculateValueDialog from '../components/CalculateValueDialog';
@@ -2076,7 +2077,7 @@ export default function ResultsPage({
                   <button type="button" onClick={async () => {
                     const { buildUseCasesXlsx } = await import('../lib/docgen/xlsxDoc.js');
                     const url = URL.createObjectURL(await buildUseCasesXlsx(filteredUseCases, docValuesOf({ totals: valueTotals }), '', null, 'xlsx', { appUrl: appBaseUrl(), sessionId: selectedSessionId }));
-                    Object.assign(document.createElement('a'), { href: url, download: 'inspire_use_cases.xlsx' }).click();
+                    Object.assign(document.createElement('a'), { href: url, download: planFiles({ ...defaultDocOptions('English', 2), businessName: runBusiness(selectedSession) || results?.business_name || '', kinds: ['xlsx'], languages: ['English'] })[0].name }).click();
                     URL.revokeObjectURL(url);
                   }} className="inline-flex items-center gap-1 px-2 py-1.5 text-caption font-medium border border-border rounded-lg bg-bg text-text-secondary hover:border-border-strong transition-smooth">
                     <Download size={14} aria-hidden />Download Excel
