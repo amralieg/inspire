@@ -128,6 +128,7 @@ for (const n of [4, 11, 28]) {
     try {
       const step = ui.page.locator('[data-wiz-step="runsPlan"]');
       await step.locator('[data-run-mode]').first().waitFor({ timeout: 15000 });
+      if (n > 12) await step.locator('[data-runs-expand]').click(); // C36-W1b-09: the list folds after 12 rows
       const rows = step.locator('[data-run-row]');
       assert.equal(await rows.count(), n);
       const got = await rows.evaluateAll((els) => els.map((el) => ({ name: el.querySelector('b').textContent.replace(/^\d+\.\s*/, ''), mode: el.querySelector('[data-run-mode]').textContent.trim(), ticked: el.querySelector('input[type="checkbox"]').checked })));

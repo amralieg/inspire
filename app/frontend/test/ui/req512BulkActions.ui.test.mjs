@@ -124,7 +124,7 @@ test('C3: some have a value: the dialog counts them, defaults to "Only the K wit
 test('C4: while a value run is going the button is disabled with the reason', async () => {
   const r = await openCalc({ hold: true });
   try {
-    const button = r.bar.getByRole('button', { name: /^Calculate value for 6/ });
+    const button = r.bar.getByRole('button', { name: /^A value run is going: \d+ of \d+$/ });
     for (let i = 0; i < 30 && !(await button.isDisabled()); i += 1) await r.page.waitForTimeout(100);
     assert.ok(await button.isDisabled());
     assert.match(await button.getAttribute('title'), /^A value run is going: \d+ of \d+$/);
