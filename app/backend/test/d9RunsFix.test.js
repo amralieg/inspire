@@ -121,18 +121,18 @@ test('T-587-A-06 d9-2: list() reads information_schema once per minute, not on e
 
 test('T-587-UI-09 d9-4: the tick covers every (inspire_database, warehouse_id) a launch recorded, not only the defaults (must-fail on the base)', async () => {
   const db = stores();
-  const f = fakeDeps(db, { runStates: { 9001: { life_cycle_state: 'TERMINATED', result_state: 'SUCCESS' }, 9004: { life_cycle_state: 'TERMINATED', result_state: 'SUCCESS' } } });
+  const f = fakeDeps(db, { runStates: { 9001: { life_cycle_state: 'TERMINATED', result_state: 'SUCCESS' }, 9002: { life_cycle_state: 'TERMINATED', result_state: 'SUCCESS' } } });
   const plans = mod().createRunPlans(f.deps);
   const run = (n, session) => ({ selected: true, plan: planOf(n, session) });
   await plans.launch(CTX({ inspireDatabase: 'catx.schx', warehouseId: 'whx', runs: [run(1, '7001'), run(2, '7001'), run(3, '7001')] }));
   await plans.launch(CTX({ inspireDatabase: 'caty.schy', warehouseId: 'why', runs: [run(4, '7002'), run(5, '7002'), run(6, '7002')] }));
   const status = (key) => Object.fromEntries(db.dbs[key].map((r) => [r.plan_id, r.status]));
-  assert.deepEqual(status('catx.schx'), { 'p-1': 'running', 'p-2': 'running', 'p-3': 'queued' });
-  assert.deepEqual(status('caty.schy'), { 'p-4': 'running', 'p-5': 'running', 'p-6': 'queued' });
+  assert.deepEqual(status('catx.schx'), { 'p-1': 'running', 'p-2': 'queued', 'p-3': 'queued' });
+  assert.deepEqual(status('caty.schy'), { 'p-4': 'running', 'p-5': 'queued', 'p-6': 'queued' });
   assert.equal(typeof plans.tickAll, 'function', 'plans.tickAll({ reqFor, defaults }) ticks every recorded database and warehouse');
   await plans.tickAll({ reqFor: () => ({ headers: {} }), defaults: [{ inspireDatabase: S.APP_DB, warehouseId: S.APP_WAREHOUSE }] });
-  assert.equal(status('catx.schx')['p-3'], 'running', 'the third run of the first database started');
-  assert.equal(status('caty.schy')['p-6'], 'running', 'the third run of the second database started');
+  assert.equal(status('catx.schx')['p-2'], 'running', 'the next run of the first database started');
+  assert.equal(status('caty.schy')['p-5'], 'running', 'the next run of the second database started');
   assert.ok(f.statements.some((s) => s.warehouse === 'whx') && f.statements.some((s) => s.warehouse === 'why'), 'each database is read with its own warehouse');
 });
 
