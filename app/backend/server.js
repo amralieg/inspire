@@ -3307,7 +3307,7 @@ async function readValueRows(req, warehouse_id, sql, parameters) {
 // RC7W-W1a-06 (d00_4b): the KPI baseline of every use case in the given specs from one statement per catalog plus one for all result tables
 // (not one per use case). Only result tables that exist are read, so a use case that never measured keeps no baseline.
 async function baselinesOf(req, warehouse_id, specRows) {
-  const lit = (v) => `'${String(v).replace(/'/g, "''")}'`;
+  const lit = (v) => `'${escapeSqlStringLiteral(v)}'`;
   const ids = new Map();
   for (const row of specRows) {
     const table = VE.parseSpec(row.spec)?.config?.result_table;
