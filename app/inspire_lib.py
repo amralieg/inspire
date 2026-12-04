@@ -5284,6 +5284,7 @@ def parse_table_scopes(text, view_database="", view_tag="") -> dict:
         scope["view_sql"] = ""
         if len(database) == 2:
             base = re.sub(r"[^a-z0-9_]+", "_", f"{parts[0]}_{parts[1]}_{parts[2]}".lower()).strip("_")
+            base = base if len(base) <= 190 else f"{base[:181]}_{hashlib.sha256(base.encode()).hexdigest()[:8]}"
             tag = re.sub(r"[^a-z0-9_]+", "_", str(view_tag or "").lower()).strip("_")
             view = f"{database[0]}.{database[1]}.{base}" + (f"__{tag}__implement_scope" if tag else "__scope")
             scope["view"] = view
