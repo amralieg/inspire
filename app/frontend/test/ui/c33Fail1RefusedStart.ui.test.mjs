@@ -55,8 +55,9 @@ test('RC7W-W1a-09: a refused Discover start keeps the wizard on Review with the 
   try {
     await page.locator('[data-start-new]').first().click();
     const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
-    await dialog.locator('[data-wiz-path="discover"]').click();
     await dialog.getByPlaceholder(BUSINESS).fill('Example Co');
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-path="discover"]').click();
     await next(dialog).click();
     await dialog.locator('[data-wiz-kind="find"]').click();
     await toRuns(dialog, ['tree', 'links', 'filters', 'domains', 'runs']);
@@ -93,8 +94,9 @@ test('RC7W-W2-08: a launch where one run started and one failed reaches the Moni
   try {
     await page.locator('[data-start-new]').first().click();
     const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
-    await dialog.locator('[data-wiz-path="discover"]').click();
     await dialog.getByPlaceholder(BUSINESS).fill('Example Co');
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-path="discover"]').click();
     await next(dialog).click();
     await dialog.locator('[data-wiz-kind="find"]').click();
     await toRuns(dialog, ['tree', 'links', 'filters', 'domains', 'runs']);
