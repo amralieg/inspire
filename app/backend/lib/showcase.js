@@ -162,6 +162,7 @@ function showcaseSummary(bundle) {
     business: bundle.business,
     summary: typeof bundle.summary === 'string' ? bundle.summary : '',
     session_id: bundle.session_id,
+    ...(typeof bundle.build === 'string' && bundle.build ? { build: bundle.build } : {}),
     mvps: Object.entries(bundle.mvps).map(([id, mvp]) => ({ id, title: mvp.title, url: showcaseMvpPath(bundle.id, id) })),
   };
 }
