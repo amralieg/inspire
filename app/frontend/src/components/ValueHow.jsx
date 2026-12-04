@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Info } from 'lucide-react';
 import { moneyText } from './ValueBox';
+import { adjustmentText, adjustmentScope } from '../lib/valueStory.js';
 
 // REQ-438: "How we got this number": each part of the value as its inputs joined by ×, green for data and amber for an estimate.
 const stop = (e) => e.stopPropagation();
@@ -12,7 +13,7 @@ export function inputText(i, unit) {
   return `${body} ${i.label || ''}`.trim();
 }
 
-const CHIP = { data: 'border-success/40 bg-success-bg text-success-fg', estimate: 'border-warning/40 bg-warning-bg text-warning-fg' };
+const CHIP = { data: 'border-success/40 bg-success-bg text-success-fg', estimate: 'border-warning/40 bg-warning-bg text-warning-fg', answer: 'border-border bg-surface text-text-primary' };
 
 export default function ValueHow({ yearly, onOpen }) {
   const [open, setOpen] = useState(false);
@@ -40,6 +41,13 @@ export default function ValueHow({ yearly, onOpen }) {
                 </span>
               ))}
               <span className="font-semibold text-text-primary">{`= ${moneyText(unit, p.amount)}`}</span>
+            </div>
+          ))}
+          {!yearly.manual && Array.isArray(yearly.adjustments) && yearly.adjustments.map((a) => (
+            <div key={a.id} data-how-adjustment={a.id} className="flex flex-wrap items-center gap-1">
+              <span className="font-semibold text-text-primary">{`${a.name}:`}</span>
+              <span data-chip="answer" title="Your answer" className={`rounded-full border px-2 py-px ${CHIP.answer}`}>{`${adjustmentText(a, unit)} on ${adjustmentScope(a, yearly.parts)}`}</span>
+              <span className="font-semibold text-text-primary">{`= ${Number(a.amount) < 0 ? '\u2212' : '+'}${moneyText(unit, Math.abs(Number(a.amount)))}`}</span>
             </div>
           ))}
           <p>
