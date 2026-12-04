@@ -178,6 +178,20 @@ test('(g) Switch to All records keeps the item open in the drawer with the same 
   await context.close();
 });
 
+test('(g2) the One by one / All records toggle in the bar keeps the current item and step', async () => {
+  const { page, context } = await openFocus();
+  await at(page, 'Item 1 of 3');
+  await button(page, 'Skip item').click();
+  await at(page, 'Item 2 of 3');
+  await button(page, 'Next').click();
+  await button(page, 'All records').click();
+  await page.locator('[data-focus-stack]').waitFor({ state: 'detached' }).catch(() => {});
+  await button(page, 'One by one').click();
+  await at(page, 'Item 2 of 3');
+  assert.equal(await stepId(page), 's2');
+  await context.close();
+});
+
 test('(h) the finish summary counts what was done and skipped after the last item', async () => {
   const { page, context } = await openFocus({ routes: { records: lister(THREE.slice(0, 2), { actions: true, changes: true, summary: SUMMARY }) } });
   await at(page, 'Item 1 of 2');
