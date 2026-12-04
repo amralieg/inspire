@@ -226,7 +226,7 @@ export default function DomainsStep({ draft, setDraft, settings, onReady, onSett
         setProgress({ done: i + 1, total });
         setNote({ skipped, total, merged: null });
       }
-      if (!found.length) throw failure || new Error('');
+      if (!found.length) throw failure || new Error(tables.length ? '' : 'No readable tables picked: go back to Data and pick tables you can read.'); // a retry cannot help
       setMerging(true);
       await new Promise((r) => setTimeout(r, 60)); // lets the "Merging" line paint before the pass runs
       if (mine !== asked.current) return false;
@@ -285,7 +285,7 @@ export default function DomainsStep({ draft, setDraft, settings, onReady, onSett
       {!loading && error && (
         <div role="alert" className="space-y-2">
           <PlainMessage text={error} className="text-sm text-error-fg" />
-          <button type="button" className={BTN} onClick={() => propose()}>Try again</button>
+          {tables.length > 0 && <button type="button" className={BTN} onClick={() => propose()}>Try again</button>}
         </div>
       )}
       {!error && domains.length > 0 && (
