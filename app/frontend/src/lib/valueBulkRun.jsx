@@ -87,7 +87,7 @@ export function ValueRunProgress({ sessionId }) {
     <div data-value-run-progress="" className="mb-2 flex items-center gap-3 rounded-xl border border-border bg-surface p-2">
       <div data-value-run-total="" className="flex min-w-[8rem] flex-col items-center rounded-lg border border-border px-3 py-1 text-center">
         <span className="text-caption text-text-secondary">Value so far</span>
-        <span data-total-amount="" className="text-[18px] font-extrabold tabular-nums text-db-red-fg">{totals.length ? totals.map((t) => t.text).join(' + ') : '0'}</span>
+        <span data-total-amount="" className="text-[18px] font-extrabold tabular-nums text-text-primary">{totals.length ? totals.map((t) => t.text).join(' + ') : '0'}</span>
       </div>
       <div className="min-w-0 flex-1">
         <p data-value-run-label="" role="status" className="text-caption text-text-primary">{label}</p>

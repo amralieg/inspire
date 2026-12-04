@@ -22,9 +22,9 @@ function sources(dir) {
 }
 
 test('the one sentence reads N of M use cases meet the quality bar, with the mode when the line names it', () => {
-  assert.equal(qualityBarCountText(2, 0), '0 of 2 use cases meet the quality bar');
-  assert.equal(qualityBarCountText(1, 1), '1 of 1 use case meets the quality bar');
-  assert.equal(qualityBarCountText(2, 0, 'Good'), '0 of 2 use cases meet the Good quality bar');
+  assert.equal(qualityBarCountText(2, 0), '0 of 2 use cases meet your quality bar');
+  assert.equal(qualityBarCountText(1, 1), '1 of 1 use case meets your quality bar');
+  assert.equal(qualityBarCountText(2, 0, 'Good'), '0 of 2 use cases meet your Good bar');
 });
 
 test('no source file writes its own quality-bar count sentence (must-exclude: a hand-written copy fails)', () => {
