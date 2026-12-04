@@ -16,6 +16,10 @@ export const DIMS = { landscape: { W: SIZE.landscape.w, H: SIZE.landscape.h }, p
 export function renderInfographic(useCase, { orientation = 'landscape', scenario = '', content = null, theme = null, logo = '', rtl = false, labels = null, value = null, appUrl = '', sessionId = '', business = '', date = '' } = {}) {
   const row = useCase && typeof useCase === 'object' ? useCase : {};
   const orient = orientation === 'portrait' ? 'portrait' : 'landscape';
+  const dark = theme?.mode === 'dark'; const keep0 = { ...P }; // T-DOC-03: Dark paints the page and the neutral inks from the theme (the colour roles stay)
+  if (dark) Object.assign(P, { ink: theme.ink, body: theme.ink, grey: theme.muted, panel: theme.surface, panel2: theme.surface });
+  try { const r = drawOne(); return dark ? { ...r, svg: r.svg.replace(/(<rect width="\d+" height="\d+" fill=")#FBF9F6"/, `$1${theme.bg}"`) } : r; } finally { Object.assign(P, keep0); }
+  function drawOne() {
   if (scenario === 'story') { const accent = theme?.accents?.[0] || ''; const s = storyPage(row, { orientation: orient, accent: /^#[0-9a-f]{6}$/i.test(accent) ? accent : '', value, appUrl, sessionId, business, date }); return { svg: s.svg, scenario: 'story', width: s.width, height: s.height }; }
   const pick = content && typeof content === 'object' ? content : null;
   const want = SCENARIO_IDS.includes(scenario) ? scenario : pick && SCENARIO_IDS.includes(pick.scenario) ? pick.scenario : fallbackPick(row).scenario;
@@ -38,6 +42,7 @@ export function renderInfographic(useCase, { orientation = 'landscape', scenario
   // The root has direction="rtl", which already swaps what start and end mean, so the anchors rtlSvg flipped go back: a text stays upright and ends where the mirrored page needs it.
   if (rtl) svg = rtlSvg(svg).replace(/(<text transform="translate\([-\d.]+ 0\) scale\(-1 1\)"[^>]*?text-anchor=")(start|end)(")/g, (_, a1, an, a3) => a1 + (an === 'start' ? 'end' : 'start') + a3);
   return { svg, scenario: id, width: DIMS[orient].W, height: DIMS[orient].H };
+  }
 }
 export const infographicFor = (useCase, o = {}) => renderInfographic(useCase, o).svg;
 
