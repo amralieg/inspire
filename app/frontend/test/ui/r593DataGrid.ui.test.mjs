@@ -200,9 +200,10 @@ test('RC6-DIS-11: ticking a schema and then a whole catalog puts the counts in t
     const dialog = ui.page.getByRole('dialog', { name: /Start New Discovery/ });
     await dialog.waitFor({ timeout: 15000 });
     const next = () => dialog.getByRole('button', { name: /^Next$/ });
-    await dialog.locator('[data-wiz-path="discover"]').click();
     await dialog.getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Example Co'); // REQ-606: the name is on Start
     await until(async () => !(await next().isDisabled()), 'Next is on once Start has a name', 10000);
+    await next().click();
+    await dialog.locator('[data-wiz-path="discover"]').click(); // REQ-792: the path is picked on step 2
     await next().click();
     await toData(dialog);
     const step = dialog.locator('[data-wiz-step="data"]');

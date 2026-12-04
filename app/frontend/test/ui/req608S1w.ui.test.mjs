@@ -36,9 +36,10 @@ async function walk(ui, stops) {
       heading: head.textContent.trim(), text: d.innerText };
   }); };
   const out = [await measure()];
-  await dialog.locator('[data-wiz-path="discover"]').click();
-  out.push(await measure());
   await dialog.getByPlaceholder(BUSINESS).fill('Example Co');
+  await next(dialog).click();
+  out.push(await measure());
+  await dialog.locator('[data-wiz-path="discover"]').click();
   await next(dialog).click();
   await dialog.locator('[data-wiz-step="data"]').locator('[data-wiz-kind="find"]').click();
   out.push(await measure());
@@ -59,10 +60,10 @@ test('S1w: one fixed dialog; stepper and heading outside the scroll area; same s
     // proposal#7
     for (const m of all) { assert.equal(m.pillsInScroll, false, 'stepper outside scroll'); assert.equal(m.headInScroll, false, 'heading outside scroll'); }
     // proposal#14
-    assert.equal(start.labels.length, 7); // REQ-642: the Filters step has its own pill
+    assert.equal(start.labels.length, 8); // REQ-642: the Filters step has its own pill
     assert.deepEqual(picked.labels, start.labels); assert.deepEqual(tree.labels, start.labels);
     // proposal#15: the pill label is the short form (first words) of its heading
-    for (const m of [start, data, tree]) assert.ok(norm(m.heading).startsWith(norm(m.current)) || (m === start && norm(m.heading).split(' ').includes(norm(m.current))), // c23_wizflow e54d9aefc: the start heading is the question "How do you want to start?", its label the verb "Start"
+    for (const m of [start, data, tree]) assert.ok(norm(m.heading).startsWith(norm(m.current)) || (m === start && norm(m.heading) === 'your business'), // c23_wizflow e54d9aefc: REQ-792: the start heading is "Your business", its label the verb "Start"
      `label "${m.current}" is the short form of heading "${m.heading}"`);
     // proposal#20: no side card that says "holds N tables"
     for (const m of [data, tree]) assert.doesNotMatch(m.text, /\bholds\b/i);
@@ -79,12 +80,12 @@ test('S1w c4: step 1 a helper line says what unlocks the disabled Next', async (
     const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
     await dialog.waitFor({ timeout: 15000 });
     const nextBtn = dialog.getByRole('button', { name: 'Next', exact: true });
-    assert.match(await dialog.locator('[data-wiz-footer-left]').innerText(), /Pick one to continue/);
-    await dialog.locator('[data-wiz-path="discover"]').click();
     assert.match(await dialog.locator('[data-wiz-footer-left]').innerText(), /business name/i);
     await dialog.getByPlaceholder(BUSINESS).fill('Example Co');
     assert.equal(await dialog.locator('[data-wiz-footer-left]').count(), 0, 'no helper once Next is enabled');
     assert.equal(await nextBtn.isDisabled(), false);
     assert.equal(await nextBtn.evaluate((b) => getComputedStyle(b).backgroundColor !== getComputedStyle(document.body).backgroundColor), true, 'enabled Next is filled');
+    await nextBtn.click();
+    assert.match(await dialog.locator('[data-wiz-footer-left]').innerText(), /Pick one to continue/);
   } finally { await ui.close(); }
 });

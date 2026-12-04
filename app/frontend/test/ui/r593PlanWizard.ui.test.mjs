@@ -44,7 +44,6 @@ const runOf = (draft, domain) => draft.runPlan.runs.find((r) => r.domain === dom
 test('W2: at 1280x800 the wizard dialog is at least 1100px wide and the Business Name box at least 360px', async () => {
   const { ui, dialog } = await openWizard();
   try {
-    await dialog.locator('[data-wiz-path="discover"]').click();
     const input = dialog.locator('[data-wiz-step="start"]').getByPlaceholder(BUSINESS);
     await input.waitFor();
     assert.ok((await dialog.boundingBox()).width >= 1100, 'dialog width');
@@ -56,7 +55,9 @@ test('W2: at 1280x800 the wizard dialog is at least 1100px wide and the Business
 test('W1: every path choice of the start step shows an icon', async () => {
   const { ui, dialog } = await openWizard();
   try {
-    const cards = dialog.locator('[data-wiz-step="start"] [data-wiz-path]');
+    await dialog.getByPlaceholder(BUSINESS).fill('Example Co');
+    await next(dialog).click();
+    const cards = dialog.locator('[data-wiz-step="path"] [data-wiz-path]');
     assert.equal(await cards.count(), 2);
     for (let i = 0; i < 2; i += 1) assert.ok(await cards.nth(i).locator('svg').count() >= 1, `choice ${i} has an icon`);
   } finally { await ui.close(); }
@@ -167,8 +168,9 @@ test('P5: the settings of the last step sit in a collapsed More settings (option
 test('P6 (T-593-P6-01): the primary button reads Start 1 run and the launch carries every run with its selected flag', async () => {
   const { ui, dialog } = await openWizard(mountFind);
   try {
-    await dialog.locator('[data-wiz-path="discover"]').click();
     await dialog.getByPlaceholder(BUSINESS).fill('Example Co');
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-path="discover"]').click();
     await next(dialog).click();
     await dialog.locator('[data-wiz-kind="find"]').click();
     for (const id of ['tree', 'links', 'filters', 'domains', 'review']) {

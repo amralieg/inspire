@@ -13,7 +13,7 @@ const EMPTY = { sessions: [], portfolioRuns: [{ runs: '0', businesses: '0' }], p
 const COUNTS = { main: { schemas: 10, tables: 100 }, sales: { schemas: 20, tables: 2000 }, sandbox: { schemas: 3, tables: 30 } };
 const errors = (ui) => ui.pageErrors.filter((line) => !/status of 40[13]|status of 404/.test(line));
 const next = (dialog) => dialog.getByRole('button', { name: 'Next', exact: true });
-const LABELS = ['Start', 'Data', 'Classify', 'Links', 'Filters', 'Domains', 'Review & start']; // REQ-642: Filters sits after Links
+const LABELS = ['Start', 'Path', 'Data', 'Classify', 'Links', 'Filters', 'Domains', 'Review & start']; // REQ-642: Filters sits after Links
 const calls = [];
 const mount = (app) => app.get('/api/inspire/scope/counts', (req, res) => {
   calls.push(req.query);
@@ -43,8 +43,9 @@ async function openWizard(withMount = mount) {
 const pillsOf = async (dialog) => (await dialog.locator('ol[aria-label="Steps"] li').allInnerTexts()).map((t) => t.replace(/^\s*\d+\.\s*/, '').replace(/\s+/g, ' ').trim());
 // REQ-606: six steps. The business name sits on Start; the find|choose choice sits on the Data step (c19_ux_iface.md nav rule: click [data-wiz-kind=X], press Next until the target shows).
 async function toStart(dialog, path = 'discover') {
-  await dialog.locator(`[data-wiz-path="${path}"]`).click();
   await dialog.getByPlaceholder(BUSINESS).fill('Example Co');
+  await next(dialog).click();
+  await dialog.locator(`[data-wiz-path="${path}"]`).click();
 }
 async function toData(dialog, kind) {
   await toStart(dialog);
@@ -72,16 +73,18 @@ async function toReviewStep(dialog) {
 test('T-587-UI-01: W1 asks one question with two options; Next waits for a pick; Cancel closes', async () => {
   const { ui, dialog } = await openWizard();
   try {
-    const step = dialog.locator('[data-wiz-step="start"]');
+    assert.equal(await next(dialog).isDisabled(), true, 'REQ-792: Start asks the business name first, so Next waits for it');
+    await dialog.getByPlaceholder(BUSINESS).fill('Example Co');
+    assert.equal(await next(dialog).isDisabled(), false);
+    await next(dialog).click();
+    const step = dialog.locator('[data-wiz-step="path"]');
     const options = await step.locator('[data-wiz-path]').allInnerTexts();
     assert.equal(options.length, 2);
     assert.match(options[0], /Discover use cases from data/);
     assert.match(options[1], /Match use cases to existing data/);
     assert.equal(await next(dialog).isDisabled(), true, 'Next is off with no pick');
     await step.locator('[data-wiz-path="discover"]').click();
-    assert.equal(await next(dialog).isDisabled(), true, 'REQ-606: Start also asks the business name, so Next waits for it');
-    await dialog.getByPlaceholder(BUSINESS).fill('Example Co');
-    assert.equal(await next(dialog).isDisabled(), false);
+    assert.equal(await next(dialog).isDisabled(), false, 'the pick unlocks Next (the name was typed on Start)');
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     await dialog.waitFor({ state: 'detached', timeout: 5000 });
     assert.deepEqual(errors(ui), []);
@@ -237,7 +240,7 @@ test('T-587-UI-11 (entry half): Match goes to Your use cases (paste, "N use case
   const { ui, dialog } = await openWizard();
   try {
     await toStart(dialog, 'match');
-    assert.deepEqual(await pillsOf(dialog), ['Start', 'Your use cases', ...LABELS.slice(1)]);
+    assert.deepEqual(await pillsOf(dialog), ['Start', 'Path', 'Your use cases', ...LABELS.slice(2)]);
     await next(dialog).click();
     const step = dialog.locator('[data-wiz-step="usecases"]');
     await step.waitFor();
@@ -364,7 +367,6 @@ async function toReview(mountFn) {
 test('RC3-W1b-07: the Business Name input has an accessible name (must-fail on the base)', async () => {
   const { ui, dialog } = await openWizard(mount);
   try {
-    await dialog.locator('[data-wiz-path="discover"]').click();
     assert.equal(await dialog.locator('[data-wiz-step="start"]').getByRole('textbox', { name: /Business Name/ }).count(), 1, 'REQ-606: the name sits on Start');
   } finally { await ui.close(); }
 });
@@ -381,7 +383,7 @@ test('RC3-W2b-04 / RC3-W1b-05: the Review Data row shows the table count, and a 
     await pickMain(dialog);
     await new Promise((r) => setTimeout(r, 3500));
     await dialog.getByRole('button', { name: 'Back', exact: true }).click();
-    await dialog.locator('[data-wiz-step="start"]').waitFor();
+    await dialog.locator('[data-wiz-step="path"]').waitFor();
     await next(dialog).click();
     const row = dialog.locator('tr[data-grid-row="main"]');
     await row.waitFor({ timeout: 15000 });

@@ -10,10 +10,12 @@ test.after(closeBrowser);
 const toData = async (dialog) => {
   const data = dialog.locator('[data-wiz-step="data"]');
   const choose = dialog.locator('[data-wiz-kind="choose"]');
+  const path = dialog.locator('[data-wiz-path="discover"]');
   const name = dialog.getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division');
   for (let i = 0; i < 6 && !(await data.isVisible()); i++) {
     if (await name.count()) await name.fill('Example Co');
     if (await choose.isVisible()) await choose.click();
+    if (await path.isVisible()) await path.click(); // REQ-792: the path is picked on step 2
     await next(dialog).click();
   }
   if (await choose.isVisible() && (await choose.getAttribute('aria-pressed')) !== 'true') await choose.click();
@@ -62,7 +64,6 @@ test('REQ-593 W5/W6: the choose flow Data step is the Object | Access grid and i
     await page.locator('[data-start-new]').first().click();
     const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
     await dialog.waitFor({ timeout: 15000 });
-    await dialog.locator('[data-wiz-path="discover"]').click();
     await toData(dialog);
     const data = dialog.locator('[data-wiz-step="data"]');
     const grid = data.getByRole('table');
@@ -96,7 +97,6 @@ test('REQ-593 W6: the choose flow Data step shows the table-count guidance above
     await page.locator('[data-start-new]').first().click();
     const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
     await dialog.waitFor({ timeout: 15000 });
-    await dialog.locator('[data-wiz-path="discover"]').click();
     await toData(dialog);
     const data = dialog.locator('[data-wiz-step="data"]');
     await data.getByRole('button', { name: 'Expand main', exact: true }).click();
@@ -122,7 +122,6 @@ test('RC5-DIS-08: a catalog pick and a schema pick expand to their tables in Dat
       await page.locator('[data-start-new]').first().click();
       const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
       await dialog.waitFor({ timeout: 15000 });
-      await dialog.locator('[data-wiz-path="discover"]').click();
       await toData(dialog);
       const data = dialog.locator('[data-wiz-step="data"]');
       if (kind === 'schema') { await data.getByRole('button', { name: 'Expand other', exact: true }).click(); }
@@ -153,7 +152,6 @@ test('RC6-DIS-01: Review lists the row filters and the use case label, and separ
     await page.locator('[data-start-new]').first().click();
     const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
     await dialog.waitFor({ timeout: 15000 });
-    await dialog.locator('[data-wiz-path="discover"]').click();
     await toData(dialog);
     const data = dialog.locator('[data-wiz-step="data"]');
     await data.getByRole('button', { name: 'Expand main', exact: true }).click();
@@ -196,10 +194,10 @@ const openWizard = async (kind) => {
   await ui.page.locator('[data-start-new]').first().click();
   const dialog = ui.page.getByRole('dialog', { name: WIZ_TITLE });
   await dialog.waitFor({ timeout: 15000 });
-  await dialog.locator('[data-wiz-path="discover"]').click();
   const data = dialog.locator('[data-wiz-step="data"]');
   const name = dialog.getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division');
-  for (let i = 0; i < 6 && !(await data.isVisible()); i++) { if (await name.count()) await name.fill('Example Co'); await next(dialog).click(); }
+  const path = dialog.locator('[data-wiz-path="discover"]');
+  for (let i = 0; i < 6 && !(await data.isVisible()); i++) { if (await name.count()) await name.fill('Example Co'); if (await path.isVisible()) await path.click(); await next(dialog).click(); }
   await dialog.locator(`[data-wiz-kind="${kind}"]`).click();
   if (kind === 'choose') await data.getByRole('checkbox', { name: 'alpha', exact: true }).check();
   await until(async () => !(await next(dialog).isDisabled()), `${kind}: Next is on at the Data step`, 15000);
