@@ -13,6 +13,9 @@ export async function novaPng(size = 128) {
 
 const base = (appUrl) => String(appUrl || '').replace(/\/+$/, '');
 
+// The App's own address (no trailing slash); empty outside a browser.
+export const appBaseUrl = () => (typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}`.replace(/\/+$/, '') : '');
+
 // Where the App opens a run (#/review/<run>, as hashLink reads it); empty when the App address or the run is unknown.
 export const runUrl = (appUrl, sessionId) => (appUrl && sessionId ? `${base(appUrl)}/#/review/${encodeURIComponent(sessionId)}` : '');
 

@@ -1,5 +1,6 @@
 // FX-114 (REQ-503): makes each planned document in the browser and saves it into the run's Assets folder through the App.
 // The PowerPoint, Excel and PDF writers load here with import(), only when a person generates, so the main bundle does not carry them.
+import { appBaseUrl } from './brand.js';
 import { buildDocModel } from './docgen/docModel.js';
 import { infographicSvg } from './docgen/docSvg.js';
 import { infographicFor } from './docgen/infographicApi.js';
@@ -186,7 +187,7 @@ export async function generateDocs({ plan, options, useCases, values, businessNa
         const m = modelFor({ businessName, useCases, values, options, language, ids: file.useCaseIds, translated, summary, foundations });
         m.sessionId = String(sessionId ?? '');
         m.vibe = ctx.vibe; m.logo = ctx.logo ? { ...ctx.logo, png: file.kind === 'docx' ? await logoPng(ctx.logo) : null } : null;
-        m.appUrl = typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}`.replace(/\/+$/, '') : '';
+        m.appUrl = appBaseUrl();
         const agent = { appUrl: m.appUrl, sessionId: m.sessionId, businessName, useCases: useCases.filter((uc) => file.useCaseIds.includes(trackingIdOf(uc))), values, summary, foundations, language, translated, levelNames, logo: ctx.logo, vibe: ctx.vibe, includeInfographic: options.includeInfographic !== false, layout: layoutOf(options, file.kind), theme };
         const bytes = await toBytes(await build(file, m, theme, { ...options, orientation: file.orientation || options.orientation }, agent, { post, where, used }));
         const made = await post('/api/inspire/docs/save', { ...where, folder, name: file.name, content_base64: toBase64(bytes), use_case_ids: file.useCaseIds });

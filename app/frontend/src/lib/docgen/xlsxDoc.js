@@ -153,7 +153,7 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
 }
 
 // REQ-656: the one-click workbook holds the 19 default columns (no raw-key dump).
-export function buildUseCasesXlsx(useCases, values, businessName, theme = null, format = 'xlsx') {
-  const model = buildDocModel({ businessName, useCases, values, options: { languages: ['English'] } });
+export function buildUseCasesXlsx(useCases, values, businessName, theme = null, format = 'xlsx', { appUrl = '', sessionId = '' } = {}) {
+  const model = { ...buildDocModel({ businessName, useCases, values, options: { languages: ['English'] } }), appUrl, sessionId: String(sessionId) };
   return buildXlsx(model, DEFAULT_EXCEL_COLUMNS, theme, useCases, [], [], format);
 }
