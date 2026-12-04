@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { makeApiPostJson } from '../../lib/apiClient';
 import { smallDomainsHint } from '../../lib/startWizard';
+import { askDomains } from '../../lib/domainsAsk.js';
 import { DOMAIN_RULES, MERGE_BELOW_TABLES, domainCountProblem, problemText, validateName } from '../../../../shared/domainRules.mjs';
 import { PlainMessage } from '../TechnicalDetails';
 import BusyNote from '../BusyNote';
@@ -203,15 +204,7 @@ export default function DomainsStep({ draft, setDraft, settings, onReady, onSett
     setNote({ skipped: 0, total, merged: null });
     setProgress({ done: 0, total });
     const post = makeApiPostJson({ token: settings?.token, databricksHost: settings?.databricksHost });
-    const ask = async (body) => { // REQ-640: a failed chunk is asked again in halves, down to 1 table, which is asked once more; never silently skipped
-      try { return await post(DOMAINS_ROUTE, body); } catch (err) {
-        if (body.tables.length < 2) return post(DOMAINS_ROUTE, body);
-        const mid = Math.ceil(body.tables.length / 2);
-        const a = await ask({ ...body, tables: body.tables.slice(0, mid) });
-        const b = await ask({ ...body, tables: body.tables.slice(mid) });
-        return { domains: [...(a.domains || []), ...(b.domains || [])] };
-      }
-    };
+    const ask = (body) => askDomains(post, DOMAINS_ROUTE, body);
     try {
       let found = [];
       let skipped = 0;
