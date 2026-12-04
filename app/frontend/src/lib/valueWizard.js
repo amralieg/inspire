@@ -1,4 +1,3 @@
-import { Receipt, Shield, Timer, TrendingUp, Users } from 'lucide-react';
 import { ATTRIBUTION } from './valueDrivers.js';
 import { DEFAULT_CURRENCY } from './moneyDefaults.js';
 import { valueChips } from './valueLedger.js';
@@ -14,7 +13,6 @@ export const FALLBACK_NOTICE = 'Inspire could not read the data for this; the nu
 // RC7-B-03: a table with no date column is read as one year of data, said plainly, so the value is shown as an estimate.
 export const PERIOD_ASSUMED_NOTICE = 'This table has no date column, so Inspire assumed its records cover one year. Treat the value as an estimate.';
 export const noModelNotice = (reason) => `No AI model planned this value${reason ? ` (${reason})` : ''}, so every value driver starts off. Turn on the ones that apply and set their numbers.`;
-export const DRIVER_ICONS = { risk_avoided: Shield, time_saved: Timer, revenue_uplift: TrendingUp, cost_cut: Receipt, productivity: Users };
 
 // Round up to 1, 2, 5 or 10 times a power of ten.
 const nice = (x) => {

@@ -1,9 +1,12 @@
 import { PlainMessage } from '../TechnicalDetails';
-import { DRIVER_ICONS, countText, likelyLineOf, moneyText, partOf, recordsOf, totalText } from '../../lib/valueWizard.js';
+import { countText, likelyLineOf, moneyText, partOf, recordsOf, totalText } from '../../lib/valueWizard.js';
 import Ask from './Ask.jsx';
 import StepQuestion from './StepQuestion.jsx';
 import FormulaLine from './FormulaLine.jsx';
 import ValueCharts from './ValueCharts.jsx';
+import { Receipt, Shield, Timer, TrendingUp, Users } from 'lucide-react';
+// RC7W-W4-13: icons live here, not in lib/valueWizard.js, which the backend also loads (valueTotals.js) and which must not import React icons.
+const DRIVER_ICONS = { risk_avoided: Shield, time_saved: Timer, revenue_uplift: TrendingUp, cost_cut: Receipt, productivity: Users };
 
 const opTexts = { '=': 'is', '!=': 'is not', '>': 'is above', '>=': 'is at least', '<': 'is below', '<=': 'is at most', is_not_null: 'is filled' };
 const filterText = (f) => (f?.column ? ` where ${f.column} ${opTexts[f.op] || f.op}${f.op === 'is_not_null' ? '' : ` ${f.value}`}` : '');
