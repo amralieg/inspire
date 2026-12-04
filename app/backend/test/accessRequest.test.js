@@ -224,3 +224,22 @@ test('c36: a table the App cannot read does not stop the walk: the schema destin
   assert.deepEqual(got.destinations, ['owner@example.com']);
   assert.equal(calls.filter((c) => c.method === 'POST').length, 1);
 });
+
+// c36 (REQ-795): Try again only re-checks. Each object is read with the person's own token; a browse-only or refused answer is not read
+// access, and nothing is sent to the owners.
+test('c36: readableNow says per object whether the person can read it now, and sends nothing', async () => {
+  const { call, calls } = fakeCall({
+    'GET /api/2.1/unity-catalog/tables/main.s.orders?include_browse=true': { ok: true, status: 200, data: { full_name: 'main.s.orders' } },
+    'GET /api/2.1/unity-catalog/schemas/main.s?include_browse=true': { ok: true, status: 200, data: { full_name: 'main.s', browse_only: true } },
+    'GET /api/2.1/unity-catalog/catalogs/hr?include_browse=true': { ok: false, status: 403, data: { message: 'PERMISSION_DENIED' } },
+  });
+  const got = await AR.readableNow(call, [
+    { type: 'TABLE', full_name: 'main.s.orders' }, { type: 'SCHEMA', full_name: 'main.s' }, { type: 'CATALOG', full_name: 'hr' },
+  ]);
+  assert.deepEqual(got.results, [
+    { type: 'TABLE', full_name: 'main.s.orders', readable: true },
+    { type: 'SCHEMA', full_name: 'main.s', readable: false },
+    { type: 'CATALOG', full_name: 'hr', readable: false },
+  ]);
+  assert.deepEqual(calls.map((c) => c.method), ['GET', 'GET', 'GET']);
+});

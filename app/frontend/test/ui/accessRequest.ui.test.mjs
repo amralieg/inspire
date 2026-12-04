@@ -137,7 +137,27 @@ test('c36: each listed row has its own Try again, which re-checks just that obje
   page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/api/access-request/check')) bodies.push(r.postDataJSON()); });
   await row.getByRole('button', { name: 'Try again' }).click();
   await until(async () => bodies.length === 1, 'the row re-checks');
-  assert.ok(bodies[0].statements.length > 0 && bodies[0].statements.every((s) => s.includes('`orders`')), 'only that object is asked');
+  // c36 (review of 11efd99c6): the row re-checks read access for only that object; it never re-sends the request.
+  assert.deepEqual(bodies[0], { objects: [{ type: 'TABLE', full_name: 'main.s.orders' }] }, 'only that object is asked');
+});
+
+// c36 (review of 11efd99c6): Try again (footer and row) only re-checks whether the person can read now: one check call, no send call.
+// A granted object says "You can read <name> now".
+test('c36: Try again in the dialog sends no request; it re-checks once and a granted row says it can be read now', async () => {
+  const other = { type: 'TABLE', full_name: 'main.s.orders', url: 'https://workspace.example.com/explore/data/main/s/orders' };
+  const withTable = { ...PERMISSION, statements: [...STATEMENTS, `GRANT SELECT ON TABLE \`main\`.\`s\`.\`orders\` TO \`${PERSON}\``] };
+  const { page, dialog } = await openDialog({ checkPermissions: [withTable],
+    accessCheck: { offered: false, destinations: [], reason: '', links: [FORM, other], results: [{ type: 'TABLE', full_name: 'main.s.orders', readable: true }] } });
+  const row = dialog.locator('[data-request-row=""]').first();
+  await row.waitFor({ timeout: 15000 });
+  const posts = [];
+  page.on('request', (r) => { if (r.method() === 'POST') posts.push(new URL(r.url()).pathname); });
+  const count = (path) => posts.filter((p) => p === path).length;
+  await dialog.getByRole('button', { name: 'Try again' }).last().click();
+  await until(async () => count('/api/access-request/check') === 1, 'the footer re-checks once');
+  await row.getByText('You can read main.s.orders now').waitFor({ timeout: 15000 });
+  assert.equal(count('/api/access-request'), 0, 'the footer Try again sends no request');
+  assert.equal(await row.getByRole('button', { name: 'Try again' }).count(), 0, 'a readable row needs no Try again');
 });
 
 test('REQ-406: several securables open the first and list the rest as plain links', async () => {

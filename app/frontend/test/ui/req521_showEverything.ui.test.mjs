@@ -15,7 +15,7 @@ const STATE = {};
 
 // The contract of /api/catalogs, /api/catalogs/:c/schemas and /api/tables/:c/:s with include_unreadable=1 (backend test req521_listing_rfa).
 function world({ readable = true, answer } = {}) {
-  const seen = { lists: [], sent: [] };
+  const seen = { lists: [], sent: [], checked: [], granted: false };
   const wanted = (req) => {
     seen.lists.push(req.originalUrl);
     return req.query.include_unreadable === '1';
@@ -50,6 +50,11 @@ function world({ readable = true, answer } = {}) {
       const objects = Array.isArray(req.body?.objects) ? req.body.objects : [];
       const results = objects.map((o) => (answer ? answer(o) : { ...o, sent: true, destinations: ['owners@example.com'], reason: '' }));
       res.json({ sent: results.some((r) => r.sent), destinations: [], reason: '', links: [], results });
+    });
+    // c36: Try again's read check (the person's own token); seen.granted is whether the owner has granted it yet.
+    app.post('/api/access-request/check', (req, res) => {
+      seen.checked.push(req.body);
+      res.json({ results: (req.body?.objects || []).map((o) => ({ ...o, readable: seen.granted })) });
     });
   };
   return { seen, mount };
@@ -200,9 +205,17 @@ test('c36: a sent request shows Try again next to Request Access, and each row h
     await row.waitFor({ timeout: 15000 });
     const ask = await page.getByRole('button', { name: 'Try again', exact: true }).first().boundingBox();
     assert.ok(ask, 'Try again is shown after a request');
+    // c36 (review of 11efd99c6): Try again re-checks read access only; it never sends the request again.
+    await page.getByRole('button', { name: 'Try again', exact: true }).first().click();
+    await until(() => w.seen.checked.length === 1, 'the footer re-checks');
+    assert.deepEqual(w.seen.checked[0], { objects: [{ type: 'CATALOG', full_name: 'hr' }] });
+    assert.equal(await row.getByText('You can read hr now').count(), 0, 'not granted: the row stays as it was');
+    w.seen.granted = true;
     await row.getByRole('button', { name: 'Try again' }).click();
-    await until(() => w.seen.sent.length === 2, 'the row sends again');
-    assert.deepEqual(w.seen.sent[1], { objects: [{ type: 'CATALOG', full_name: 'hr' }] }, 'only that object');
+    await until(() => w.seen.checked.length === 2, 'the row re-checks');
+    assert.deepEqual(w.seen.checked[1], { objects: [{ type: 'CATALOG', full_name: 'hr' }] }, 'only that object');
+    await row.getByText('You can read hr now').waitFor({ timeout: 15000 });
+    assert.equal(w.seen.sent.length, 1, 'Try again sends no request');
   } finally {
     await ui.close();
   }
