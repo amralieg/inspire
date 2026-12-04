@@ -10,6 +10,8 @@ const world = (count, { clockStep = 0 } = {}) => {
   let t = 0;
   return {
     query: async (sql) => {
+      if (/GROUP BY table_catalog/i.test(sql)) return [{ table_catalog: 'main', n: count }];
+      if (/GROUP BY catalog_name/i.test(sql)) return [{ catalog_name: 'main', n: 1 }];
       if (/information_schema\.catalogs/i.test(sql)) return [{ catalog_name: 'main', comment: '' }];
       if (/\.schemata/i.test(sql)) return [{ catalog_name: 'main', schema_name: 'a', comment: '' }];
       if (/\.tables/i.test(sql)) return names.map((n) => ({ table_catalog: 'main', table_schema: 'a', table_name: n, table_type: 'MANAGED', comment: '' }));

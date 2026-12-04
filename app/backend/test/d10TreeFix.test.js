@@ -68,7 +68,7 @@ test('d10-10: the budget also bounds the information_schema reads and the result
   };
   const out = await classifyScope(deps, { budgetMs: 1000 });
   assert.equal(out.partial, true, 'labelled partial');
-  assert.match(out.partial_note || '', /budget/i);
+  assert.match(out.partial_note || '', /still to do/i);
   assert.ok(reads.length < cats.length * 2, `reads stopped at the budget (${reads.length} of ${cats.length * 2})`);
   assert.ok(reads.every((r) => r.at < 1000), 'no read starts after the budget is spent');
   assert.equal(asks.length, 0, 'no model call after the budget');

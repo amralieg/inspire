@@ -133,3 +133,13 @@ export function mergeRest(result, rest) {
   if (!left) { merged.partial = false; delete merged.partial_note; } else if (rest?.partial_note) merged.partial_note = rest.partial_note;
   return merged;
 }
+
+// REQ-785: "Stop and let me choose" settles the nodes not sorted yet. Over 100 tables in the scope they are Excluded ("not sorted, left out"), else kept ("not sorted, kept").
+export function stopPending(result) {
+  const big = (result?.catalogs || []).reduce((n, c) => n + (Number(c.tables) || 0), 0) > 100;
+  const settle = (n) => { Object.assign(n, { in: !big, reason: big ? 'not sorted, left out' : 'not sorted, kept' }); delete n.pending; (n.children || []).forEach(settle); };
+  const go = (list) => (list || []).map((n) => { if (!n.pending) return { ...n, children: go(n.children) }; const c = JSON.parse(JSON.stringify(n)); settle(c); return c; });
+  const out = { ...result, partial: false, catalogs: go(result?.catalogs) };
+  delete out.partial_note;
+  return out;
+}
