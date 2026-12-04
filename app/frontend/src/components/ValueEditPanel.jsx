@@ -5,6 +5,7 @@ import { DEFAULT_CURRENCY } from '../lib/moneyDefaults.js';
 import { inputText } from './ValueHow';
 import { moneyText } from './ValueBox';
 import { PlainMessage } from './TechnicalDetails';
+import { adjustmentText, adjustmentScope } from '../lib/valueStory.js';
 
 // REQ-771: what the value Edit button opens: the current number, how it was calculated, and Keep / Let me add manually / Recalculate.
 const stop = (e) => e.stopPropagation();
@@ -17,6 +18,7 @@ export default function ValueEditPanel({ yearly, text, onKeep, onRecalculate, on
   const [error, setError] = useState('');
   const unit = yearly?.total?.unit || yearly?.currency;
   const [cur, setCur] = useState(unit || DEFAULT_CURRENCY);
+  const adj = !yearly?.manual && Array.isArray(yearly?.adjustments) ? yearly.adjustments : [];
   const ok = Number.isFinite(Number(f.amount)) && f.amount.trim() !== '' && f.by.trim() && f.reason.trim();
   const save = async () => {
     try { await onSave({ amount: Number(f.amount), by: f.by.trim(), reason: f.reason.trim(), unit: cur }); } catch (err) { setError(err?.message || 'Inspire could not save this number.'); }
@@ -37,6 +39,14 @@ export default function ValueEditPanel({ yearly, text, onKeep, onRecalculate, on
               : Array.isArray(yearly?.parts) && yearly.parts.length ? yearly.parts.map((p) => (
                 <p key={p.id}><span className="font-semibold text-text-primary">{`${p.label}: `}</span>{(p.inputs || []).map((i) => inputText(i, unit)).join(' × ')}{` = ${moneyText(unit, p.amount)}`}</p>
               )) : <p>Inspire&apos;s first estimate from your data; no inputs were saved.</p>}
+            {adj.length > 0 && <p>{`plus ${adj.length} adjustment${adj.length === 1 ? '' : 's'} you added`}</p>}
+            {adj.map((a) => (
+              <p key={a.id} data-panel-adjustment={a.id}>
+                <span className="font-semibold text-text-primary">{`Your adjustment: ${a.name}${a.why ? ` · ${a.why}` : ''}  `}</span>{`${adjustmentText(a, unit)} on ${adjustmentScope(a, yearly.parts)} `}
+                <span className="rounded-full border border-border px-2 py-px">your answer</span>
+              </p>
+            ))}
+            {adj.length > 0 && typeof yearly.before_adjustments === 'number' && <p data-panel-before="">{`Before your adjustments ${moneyText(unit, yearly.before_adjustments)} → after ${text}`}</p>}
           </div>
         </div>
         {manual && (
