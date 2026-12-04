@@ -214,10 +214,10 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
         </div>
         {listings.length > 0 && <MarketplaceListings listings={listings} onRead={readShare} waiting={waiting} setWaiting={setWaiting} />}
         {source === 'marketplace' && <MarketplacePick listings={listings} get={get} warehouseId={warehouseId} onPick={setPick} />}
-        <div className="flex gap-2">
+        {source !== 'marketplace' && <div className="flex gap-2">
           <label className="text-sm text-text-secondary">Country <input dir="auto" type="text" value={country} onChange={(e) => setCountry(e.target.value)} className="rounded border border-border px-2 py-1 text-sm" /></label>
           <label className="text-sm text-text-secondary">Indicator <input dir="auto" type="text" value={indicator} onChange={(e) => setIndicator(e.target.value)} className="rounded border border-border px-2 py-1 text-sm" /></label>
-        </div>
+        </div>}
         {blocked && <PlainMessage text={blocked} role="alert" data-macro-blocked="" className="rounded-md border border-error/30 bg-error-bg px-3 py-1.5 text-sm text-error-fg" />}
         {error && <PlainMessage text={error} role="alert" className="rounded-md border border-error/30 bg-error-bg px-3 py-1.5 text-sm text-error-fg" />}
         <div className="flex gap-2">

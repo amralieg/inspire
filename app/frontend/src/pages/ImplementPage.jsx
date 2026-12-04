@@ -669,7 +669,6 @@ export default function ImplementPage({ settings, sessionId, focusId = null, foc
           focus={wizard.focus}
           live={wizard.live}
           onClose={() => setWizard(null)}
-          onQueued={showQueuedBuild}
           onImplemented={onImplemented}
           onOpenBuild={() => setWizard(null)}
         />
