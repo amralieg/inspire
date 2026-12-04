@@ -9,6 +9,8 @@ import { goTo507, mountReq507, routesOf, textOf } from './req507Support.mjs';
 
 test.after(closeBrowser);
 
+// REQ-789: the run currency label ("USD $ US Dollar") is not an amount; strip it before checking that no money shows.
+const noLabel = async (dialog) => (await textOf(dialog.locator('[data-wizard-body]'))).replace(await textOf(dialog.locator('[data-run-currency]')), '');
 const STEPS = ['Data', 'Kinds', 'Each kind', 'Your adjustments', 'Over time and cost', 'Value story', 'Terms and accept'];
 
 test('R507-F1: the wizard opens on the records found, asks the scope route first, not the case plan, and shows no money', async () => {
@@ -23,7 +25,7 @@ test('R507-F1: the wizard opens on the records found, asks the scope route first
     assert.equal(calls[0].body.use_case_id, 'N01-U01');
     assert.ok(!routesOf(calls).includes('case-plan'), 'no case plan before the scope is chosen');
     assert.match(await textOf(dialog.locator('[data-scope-facts]')), /3,412,880 review cases, 1 Jan 2019 to 30 Sep 2026, dated by created at/);
-    assert.doesNotMatch(await textOf(dialog.locator('[data-wizard-body]')), /\$|USD/, 'no money on the Data step');
+    assert.doesNotMatch(await noLabel(dialog), /\$|USD/, 'no money on the Data step');
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
@@ -37,7 +39,7 @@ test('R507-F2: All data, then Next, asks the case plan once with the chosen scop
     await dialog.locator('[data-wizard-page="scope:choice"]').waitFor();
     await dialog.locator('[data-scope-choice="all"]').click();
     assert.equal(await dialog.locator('[data-scope-choice="all"]').getAttribute('aria-pressed'), 'true');
-    assert.doesNotMatch(await textOf(dialog.locator('[data-wizard-body]')), /\$|USD/, 'no money on the scope choice');
+    assert.doesNotMatch(await noLabel(dialog), /\$|USD/, 'no money on the scope choice');
     assert.ok(!routesOf(calls).includes('case-plan'), 'no case plan on the Data step');
     await dialog.getByRole('button', { name: 'Next', exact: true }).click();
     await dialog.locator('[data-wizard-page="kinds"]').waitFor({ timeout: 15000 });
