@@ -7,7 +7,7 @@ import { briefList, plural } from './plural.js';
 import { PERSONAL_KEY_REASON, personalColumn } from './personalColumns.js';
 import { specVibeAsks, vibeConflicts, vibeRefusalText, vibeRefusals } from './vibeLimits.js';
 import { kpiTargetOf, kpiTargetProblems, stakeWords, withKpiTarget } from './targetKpi.js';
-import { FIRST_RUN_LABEL, firstRunSent, latestRunScope, scopeProblems, scopeValues } from './runScope.js';
+import { FIRST_RUN_LABEL, RUN_SCOPE, SCOPE_GROUPS, firstRunSaved, firstRunSent, latestRunScope, scopeProblems, scopeValues } from './runScope.js';
 import { normalizeTableScope, tableScopeOf } from './tableScope.js';
 import { PLACE_NAME_RE } from './tableName.js';
 import { displayId } from '../../../shared/useCaseId.mjs';
@@ -325,11 +325,12 @@ export function skippedAsksText(spec) {
   return parts.length ? `Inspire builds without ${count === 1 ? 'this ask' : `these ${count} asks`}: ${parts.join('; ')}.` : '';
 }
 
-export function withFirstRunSaved(spec, edited = null) {
+export function withFirstRunSaved(spec, edited = null, wholeGroups = '') {
   const widgets = spec?.config?.widgets;
   if (!widgets || typeof widgets !== 'object' || Array.isArray(widgets)) return spec;
-  const saved = firstRunSent(widgets, edited);
-  return Object.keys(saved).length === Object.keys(widgets).length ? spec : { ...spec, config: { ...spec.config, widgets: saved } };
+  const sent = firstRunSent(widgets, edited);
+  const saved = wholeGroups && sent[RUN_SCOPE] === 'records' ? firstRunSaved({ ...sent, [RUN_SCOPE]: 'groups', [SCOPE_GROUPS]: wholeGroups }) : sent;
+  return JSON.stringify(saved) === JSON.stringify(widgets) ? spec : { ...spec, config: { ...spec.config, widgets: saved } };
 }
 
 export function editedWidgets(latest) {
@@ -338,8 +339,8 @@ export function editedWidgets(latest) {
   return widgets && typeof widgets === 'object' && !Array.isArray(widgets) ? widgets : {};
 }
 
-export function sentSpec(spec, offer, built = null, targets = null, scope = {}, edited = null) {
-  const chosen = withVibeChoice(specWithBackend(withFirstRunSaved(spec, edited), offer), built);
+export function sentSpec(spec, offer, built = null, targets = null, scope = {}, edited = null, wholeGroups = '') {
+  const chosen = withVibeChoice(specWithBackend(withFirstRunSaved(spec, edited, wholeGroups), offer), built);
   const out = withKpiTarget(chosen, kpiTargetOf(chosen));
   if (!joinsApp(out)) return out;
   const joined = withJoinedApp(out, targets);

@@ -553,6 +553,16 @@ export function recordGroupsSaid(profile, values) {
     detail: total > goal ? `The ${FIRST_RUN_LABEL} sees more than one group and no group is cut.` : 'No group is cut.', groups };
 }
 
+// RC7W-W6b-07: the whole groups a records First run shows are sent as these groups, so the run never picks others from other sizes.
+export function recordGroupsValue(profile, values) {
+  const picked = recordGroups(profile, values);
+  const all = profileRecords(profile);
+  if (!picked?.length || (all != null && all <= (whole(values?.[SCOPE_RECORDS]) ?? Number(SCOPE_DEFAULTS[SCOPE_RECORDS])))) return '';
+  const column = finestGroupColumn(profile);
+  const join = joinOfColumn(profile, column);
+  return scopeGroupsValue(picked.map((g) => [{ column, value: g.value, ...(join ? { join } : {}) }]));
+}
+
 export function recordGroupsText(profile, values) {
   return recordGroupsSaid(profile, values).label;
 }
