@@ -58,10 +58,15 @@ test('C23 REQ-544: filter and data count, kinds, one page per kind with a big ti
       assert.ok(await title.isVisible());
       await next(dialog);
     }
-    // 4 value story
+    // 4 your adjustments, then over time and cost (REQ-782)
+    await dialog.locator('[data-wizard-page="adjustments"]').waitFor({ timeout: 15000 });
+    await next(dialog);
+    await dialog.locator('[data-wizard-page="economics:ramp"]').waitFor({ timeout: 15000 });
+    await next(dialog);
+    // 5 value story
     await dialog.locator('[data-story-headline]').waitFor({ timeout: 15000 });
     await next(dialog);
-    // 5 terms and conditions and accept
+    // 6 terms and conditions and accept
     await dialog.locator('[data-wizard-page="terms"]').waitFor({ timeout: 15000 });
     assert.ok(await dialog.getByText('Terms and conditions').first().isVisible());
     assert.ok(await dialog.locator('[data-value-disclaimer]').isVisible());

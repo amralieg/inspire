@@ -18,7 +18,7 @@ async function open(page, card) {
   await dialog.waitFor();
   return dialog;
 }
-const STEPS = ['Data', 'Kinds', 'Each kind', 'Value story', 'Terms and accept'];
+const STEPS = ['Data', 'Kinds', 'Each kind', 'Your adjustments', 'Over time and cost', 'Value story', 'Terms and accept'];
 // Every page from the current one to terms, the last page with a Next button (the Save page only follows the approval).
 const pagesOf = async (dialog) => {
   const seen = [];

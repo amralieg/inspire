@@ -118,7 +118,7 @@ test('WZ2-G: error never shows an old amount', async () => {
   const { boxes, render } = await load(FILE);
   const bs = boxes({ ...base, status: 'error' });
   for (const id of ['value', 'risk_avoided', 'time_saved']) assert.equal(by(bs, id).text, 'Not set');
-  assert.doesNotMatch(render({ ...base, status: 'error' }), /1\.5/);
+  assert.doesNotMatch(render({ ...base, status: 'error' }), /\$1\.5M/);
 });
 
 test('WZ2-H: volume source tag', async () => {

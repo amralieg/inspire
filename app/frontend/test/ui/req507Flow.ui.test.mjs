@@ -9,7 +9,7 @@ import { goTo507, mountReq507, routesOf, textOf } from './req507Support.mjs';
 
 test.after(closeBrowser);
 
-const STEPS = ['Data', 'Kinds', 'Each kind', 'Value story', 'Terms and accept'];
+const STEPS = ['Data', 'Kinds', 'Each kind', 'Your adjustments', 'Over time and cost', 'Value story', 'Terms and accept'];
 
 test('R507-F1: the wizard opens on the records found, asks the scope route first, not the case plan, and shows no money', async () => {
   const calls = [];

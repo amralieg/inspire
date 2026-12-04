@@ -97,7 +97,7 @@ test('R507-M4: a blocked host shows the plain message and lets the person keep t
     await dialog.locator('[data-macro-blocked]').waitFor({ timeout: 15000 });
     assert.equal(await textOf(dialog.locator('[data-macro-blocked]')), blocked.message);
     await dialog.getByRole('button', { name: 'Keep my own estimates' }).click();
-    await dialog.locator('[data-wizard-page="story:draft"]').waitFor();
+    await goTo507(dialog, 'story:draft'); // REQ-782: Keep stays on Market; Next walks Your adjustments and Over time and cost to the Value story
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
