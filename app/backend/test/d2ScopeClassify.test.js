@@ -147,7 +147,7 @@ test('T-587-UI-04: past the budget the result is labelled partial and the rest i
   assert.ok(pending.length > 0, 'unclassified nodes are labelled pending');
   for (const n of pending) {
     assert.equal(n.in, true, `a pending node is kept: ${n.fqn}`);
-    assert.match(n.reason, /not classified/i);
+    assert.equal(n.reason, "Sorting…");
   }
 });
 
@@ -304,10 +304,10 @@ test('RC11K3-K00-01: the default budget is under the 60 s proxy limit; a hung mo
   walk(out.catalogs, (n) => { if (n.level === 'table') tables.push(n); });
   assert.equal(tables.filter((t) => !t.pending).length, 300, 'the finished batch keeps its labels');
   assert.equal(tables.filter((t) => t.pending && t.in).length, 300, 'the hung batch is kept, labelled not classified');
-  assert.match(out.partial_note, /time budget/i);
+  assert.doesNotMatch(out.partial_note, /budget/i);
   const src = require('node:fs').readFileSync(require.resolve('../lib/scopeClassify'), 'utf8');
-  assert.match(src, /DEFAULT_BUDGET_MS = (\d+)/);
-  assert.ok(Number(/DEFAULT_BUDGET_MS = (\d+)/.exec(src)[1]) <= 50000, 'default budget leaves room under the proxy limit');
+  assert.match(src, /REQUEST_CAP_MS = (\d+)/);
+  assert.ok(Number(/REQUEST_CAP_MS = (\d+)/.exec(src)[1]) <= 50000, 'default budget leaves room under the proxy limit');
 });
 
 // c29 RC11K5-K00-01 / RC11K3-K00-02: a catalog whose read outruns the read share is kept pending (resumable), not silently unread; a follow-up
