@@ -40,10 +40,11 @@ test('RC7W-W1b-10: a classify request with a slow catalog listing answers 2xx wi
   global.fetch = (url, opts = {}) => (/catalogs'?\s*$|information_schema\.catalogs/.test(String(opts.body || '')) ? new Promise((r) => setTimeout(r, 9000)).then(() => real(url, opts)) : real(url, opts));
   try {
     const started = Date.now();
-    const got = await classify('slow@example.com', { budget_ms: 2000 });
+    const got = await classify('slow@example.com', { budget_ms: 2000, catalogs: ['cat1', 'cat2'] });
     assert.ok(got.status >= 200 && got.status < 300, `${got.status} ${got.text}`);
     assert.ok(Date.now() - started <= 2000 + 2000, `took ${Date.now() - started} ms`);
     assert.equal(got.data.partial, true);
+    assert.deepEqual(got.data.catalogs.map((c) => [c.fqn, c.pending]), [['cat1', true], ['cat2', true]]); // the client's pendingTops asks these again
   } finally { global.fetch = real; }
 });
 
