@@ -76,6 +76,7 @@ const { projectionOf } = require('./lib/valueProjection');
 const VS = require('./lib/valueScope');
 const IV = require('./lib/inspireValue');
 const { docFileProblem } = require('./lib/docFiles');
+const { raceLaunchCheck } = require('./lib/launchDeadline');
 
 function sendError(res, err) {
   return PM_ERROR.sendFailure(res, PM_ERROR.failureStatus(err), (err && err.message) || String(err), err && err.details, err && err.denial);
@@ -1547,7 +1548,13 @@ function registerImplementRoutes(app, deps) {
     return permission ? [permission] : [];
   }
 
+  // The read check can outlast the proxy, so the answer is bounded by the launch deadline: past it the page gets { state: 'checking' } and asks again.
   app.post('/api/inspire/implement/app-reads', requireToken, async (req, res) => {
+    const done = appReadsAnswer(req, res).catch(() => {});
+    await raceLaunchCheck(done).catch(() => { if (!res.headersSent) res.json({ state: 'checking' }); });
+  });
+
+  const appReadsAnswer = async (req, res) => {
     try {
       const warehouseId = warehouseOf(req);
       const sid = sessionIdOf(req);
@@ -1576,7 +1583,7 @@ function registerImplementRoutes(app, deps) {
     } catch (err) {
       sendError(res, err);
     }
-  });
+  };
 
   app.post('/api/inspire/implement/create-schema', requireToken, async (req, res) => {
     try {
