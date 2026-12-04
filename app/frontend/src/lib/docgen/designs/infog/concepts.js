@@ -84,7 +84,7 @@ function page(c, orient, concept, draw, o = {}) {
   const pic = draw(c, box, land, k); page.empty = !hasText(pic.svg);
   if (land) {
     const hStart = b.length;
-    if (tag) b += pill(48, 28, tag, dark ? P.lava : P.ink, '#fff', 20).svg;
+    if (tag) b += pill(48, 28, tag, dark ? P.lava : P.ink, P.white, 20).svg;
     // A title too long for two lines takes up to four (the use case name is never cut) and the problem keeps the line left under it.
     const ts = [38, 32, 28, 24].find((z) => wrap(c.title, 700, z, 800).length <= 2) || 24; const long = wrap(c.title, 700, 24, 800).length > 2;
     const t = textBlock(48, 76, 700, c.title, { size: ts, weight: 800, color: ink, lh: 1.08, maxLines: long ? 4 : 2 }); b += t.svg;
@@ -102,7 +102,7 @@ function page(c, orient, concept, draw, o = {}) {
     if (o.logo) b += `<image href="${esc(o.logo)}" x="1012" y="4" width="180" height="40" preserveAspectRatio="xMaxYMid meet"/>`;
   } else {
     const hStart = b.length;
-    if (tag) b += pill(64, 60, tag, dark ? P.lava : P.ink, '#fff', 22).svg;
+    if (tag) b += pill(64, 60, tag, dark ? P.lava : P.ink, P.white, 22).svg;
     const ts = (c.hero ? [56, 46, 40, 34] : c.problem ? [72, 64, 56, 46, 40, 34] : [104, 88, 72, 64, 56, 46, 40, 34]).find((z) => wrap(c.title, 1112, z, 800).length <= 2) || 34;
     const t = textBlock(64, 124, 1112, c.title, { size: ts, weight: 800, color: ink, lh: 1.08, maxLines: 2 }); b += t.svg;
     const pr = textBlock(64, 124 + t.h + 18, 1112, c.problem, { size: c.hero ? 28 : 32, color: muted, maxLines: 3 }); b += pr.svg;
@@ -213,7 +213,7 @@ function isometric(c, b, land, k) {
   const m = keep.length;
   if (land) {
     const xs = m === 4 ? [b.x + 130, b.x + 420, b.x + 720, b.x + 1000] : keep.map((_, j) => (m === 1 ? b.x + 565 : b.x + 130 + (j * 870) / (m - 1))); const y = b.y + 120;
-    s += `<path d="M${b.x + 40},${b.y + 236} L${b.x + 170},${b.y + 30} L${b.x + b.w - 10},${b.y + 30} L${b.x + b.w - 140},${b.y + 236}Z" fill="#EEF2F8"/>`;
+    s += `<path d="M${b.x + 40},${b.y + 236} L${b.x + 170},${b.y + 30} L${b.x + b.w - 10},${b.y + 30} L${b.x + b.w - 140},${b.y + 236}Z" fill="${tint('#EEF2F8')}"/>`;
     s += '<g data-process="iso-flow">';
     keep.forEach((i, j) => { const x = xs[j]; if (j < m - 1) s += curve([x + 90, y], [x + 140, y - 30], [xs[j + 1] - 150, y - 30], [xs[j + 1] - 100, y], P.grey, 5, { head: 18 });
       s += slot(station(i, x, i === 0 ? y - 10 : y, 1) + iconDisc(icons[i] || 'sparkles', x - 104, b.y + 54, 22, cs[i]) + badge(x - 82, b.y + 34, 14, String(j + 1), P.ink),
@@ -222,7 +222,7 @@ function isometric(c, b, land, k) {
     return { svg: s };
   }
   const pos = [[b.x + 260, b.y + 110], [b.x + 880, b.y + 300], [b.x + 260, b.y + 490], [b.x + 880, b.y + 680]];
-  s += blob(b.x + 570, b.y + 450, 560, 420, '#EEF2F8', 4);
+  s += blob(b.x + 570, b.y + 450, 560, 420, tint('#EEF2F8'), 4);
   s += '<g data-process="iso-flow">';
   keep.forEach((i, j) => { const [x, y] = pos[j];
     if (j < m - 1) { const [nx, ny] = pos[j + 1]; const dir = nx > x ? 1 : -1; s += curve([x + dir * 150, y + 10], [x + dir * 300, y + 40], [nx - dir * 300, ny - 40], [nx - dir * 160, ny - 10], P.grey, 6, { head: 22 }); }
@@ -329,14 +329,14 @@ function timeline(c, b, land, k) {
   };
   let s = '';
   if (land) {
-    s += `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="242" rx="20" fill="#fff" filter="url(#sh)"/>`;
+    s += `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="242" rx="20" fill="${P.white}" filter="url(#sh)"/>`;
     const ch = chart(b.x + 30, b.x + b.w - 30, b.y + 26, b.y + 226, 60, 40, 5); s += ch.svg;
     if (tr) { const ty = dir < 0 ? b.y + 136 : b.y + 40; const xr = b.x + b.w - 40;
       s += slot(icon(dir < 0 ? 'trendUp' : 'trendDown', xr - 40, ty, 36, P.lava, 2.4), hero(xr - 50, ty + 32, tr.value, fitSize(tr.value, 40, 160), 'url(#gHot)', 'end') + textBlock(xr, ty + 44, 330, tr.label, { size: 20, color: P.body, anchor: 'end', maxLines: 2 }).svg); }
     s += inlineFlow(b.x, b.y + 264, b.w, c.steps);
     return { svg: s };
   }
-  s += `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="560" rx="24" fill="#fff" filter="url(#sh)"/>`;
+  s += `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="560" rx="24" fill="${P.white}" filter="url(#sh)"/>`;
   const ch = chart(b.x + 40, b.x + b.w - 40, b.y + 40, b.y + 520, 150, 90, 7); s += ch.svg;
   if (tr) { const ty = dir < 0 ? b.y + 320 : b.y + 80; const xr = b.x + b.w - 50;
     s += slot(icon(dir < 0 ? 'trendUp' : 'trendDown', xr - 56, ty, 52, P.lava, 2.4), hero(xr - 70, ty + 46, tr.value, fitSize(tr.value, 60, 260), 'url(#gHot)', 'end') + textBlock(xr, ty + 66, 440, tr.label, { size: 26, color: P.body, anchor: 'end', maxLines: 3 }).svg); }
@@ -392,7 +392,7 @@ function hub(c, b, land, k) {
   const centre = (w, size, maxLines) => [c.center, c.technique].find((t) => t && shows(w, t, { size, weight: 800, maxLines })) || '';
   const ask = c.steps[0] ? c.steps[0].label : c.problem; let s = '';
   if (land) {
-    s += slot(callout(b.x, b.y, 300, 104, b.x + 100, b.y + 132, '#fff', { r: 20, filter: 'sh' }) + icon('message', b.x + 16, b.y + 16, 28, P.lava, 2.2), textBlock(b.x + 54, b.y + 12, 234, ask, { size: 20, color: P.ink, maxLines: 3 }).svg);
+    s += slot(callout(b.x, b.y, 300, 104, b.x + 100, b.y + 132, P.white, { r: 20, filter: 'sh' }) + icon('message', b.x + 16, b.y + 16, 28, P.lava, 2.2), textBlock(b.x + 54, b.y + 12, 234, ask, { size: 20, color: P.ink, maxLines: 3 }).svg);
     s += person(b.x + 100, b.y + 318, 186, P.lava);
     const hx = b.x + 520; const hy = b.y + 140; const sx = b.x + 850; let p = '';
     p += curve([b.x + 160, b.y + 200], [b.x + 260, b.y + 200], [hx - 180, hy], [hx - 100, hy], P.grey, 5, { head: 18 });
@@ -406,7 +406,7 @@ function hub(c, b, land, k) {
   }
   s += person(b.x + 70, b.y + 220, 210, P.lava);
   const aq = textBlock(b.x + 236, 0, b.w - 276, ask, { size: 26, color: P.ink, maxLines: 3 }); const bh = Math.max(64, aq.h + 36);
-  s += slot(`<rect x="${b.x + 160}" y="${b.y}" width="${b.w - 160}" height="${bh}" rx="24" fill="#fff" filter="url(#sh)"/>` + icon('message', b.x + 184, b.y + (bh - 36) / 2, 36, P.lava, 2.2), textBlock(b.x + 236, b.y + (bh - aq.h) / 2, b.w - 276, ask, { size: 26, color: P.ink, maxLines: 3 }).svg);
+  s += slot(`<rect x="${b.x + 160}" y="${b.y}" width="${b.w - 160}" height="${bh}" rx="24" fill="${P.white}" filter="url(#sh)"/>` + icon('message', b.x + 184, b.y + (bh - 36) / 2, 36, P.lava, 2.2), textBlock(b.x + 236, b.y + (bh - aq.h) / 2, b.w - 276, ask, { size: 26, color: P.ink, maxLines: 3 }).svg);
   // Each satellite's label is its numbered row under the wheel; the centre's is the capability's name over it.
   const n = spokes.length; const rows = Math.ceil(n / 2); const rh = 170 / Math.max(1, rows);
   const hs = hubSpokes(620, b.y + 440, 230, 'brain', spokes.map((t, i) => ({ icon: ics[i] })), cs, { start: -Math.PI / 2 + Math.PI / Math.max(1, n), hubR: 90, spokeR: 44,
