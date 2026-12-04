@@ -101,3 +101,21 @@ test('REQ-783 (REQ-789): the manual form has no search box or option list; the c
     assert.match(await panel.locator('[data-run-currency]').innerText(), /EUR € Euro/);
   } finally { await ui.close(); }
 });
+
+// C36-UPG-02: a provisional row whose credit share is under 100 showed "Current number $270K" over a line that ended "= $450K".
+const shareYearly = { verb: 'GROW REVENUE', period: 'Per Year', estimated: true, calculated: false, currency: 'USD', total: { unit: 'USD', amount: 270000 }, attribution_pct: 60,
+  parts: [{ id: 'revenue_uplift', label: 'Spend recovered from reactivated lapsed customers', amount: 450000,
+    inputs: [{ id: 'base', label: 'Revenue this touches per year', kind: 'money', value: 60000000 }, { id: 'up', label: 'Expected uplift (%)', kind: 'pct', value: 0.75 }] }] };
+
+test('C36-UPG-02: the Current number equals the product the panel lines show, share factor included', async () => {
+  const { ui, card, page } = await openCard(mountWizard({ saved: { version: 2, saved_at: '2026-11-20T10:00:00Z', saved_by: 'amr@example.com', answers: { currency: 'USD', attribution_pct: 60, drivers: {} }, yearly: shareYearly } }));
+  try {
+    await card.getByRole('button', { name: 'Edit value' }).click();
+    const panel = page.getByRole('dialog', { name: 'Edit value' });
+    await panel.waitFor();
+    const text = await panel.innerText();
+    assert.match(text, /Current number\s*\$270K/);
+    assert.match(text, /\$450K/, 'the part line');
+    assert.match(text, /60% Share of this value the use case earns = \$270K/, 'the share factor line ends in the current number');
+  } finally { await ui.close(); }
+});
