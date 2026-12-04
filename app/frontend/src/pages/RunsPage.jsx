@@ -71,7 +71,7 @@ function RunRow({ run, value, busy, onOpen, onPick, onStart, onCancel }) {
 
 const List = ({ title, items }) => (
   <>
-    <div className="text-[11px] text-text-secondary">{title} ({items.length})</div>
+    <div className="text-caption text-text-secondary">{title} ({items.length})</div>
     <ul className="mb-3 ps-4 text-[12px]">{items.map((t) => <li key={t} className="break-all">{t}</li>)}</ul>
   </>
 );
@@ -92,7 +92,7 @@ function RunDetail({ run, busy, onOpen, onStart, onDefer, onCancel }) {
       <div className="min-h-0 flex-1 overflow-auto">
         <div className="flex items-center justify-between gap-2"><b className="text-sm text-text-primary">{run.domain || run.plan_id}</b><span className={STATE_TONE[state] || 'text-text-secondary'}>{STATE_LABEL[state] || state}</span></div>
         <p className="mb-3 mt-2 text-text-secondary">{run.reason || 'No description.'}</p>
-        <div className="text-[11px] text-text-secondary">Domain</div>
+        <div className="text-caption text-text-secondary">Domain</div>
         <p className="mb-3">{[run.domain, ...subs].filter(Boolean).join(' : ')}</p>
         <List title="Core tables" items={run.core_tables || []} />
         <List title="Context tables" items={run.context_tables || []} />
