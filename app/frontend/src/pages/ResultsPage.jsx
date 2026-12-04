@@ -529,6 +529,7 @@ export default function ResultsPage({
   useEffect(() => {
     if (autoLoaded.current || !inspireDb || !warehouseId) return;
     autoLoaded.current = true;
+    if (propSessionId && !linkRef.current) { setSelectedSessionId(propSessionId); loadResults(propSessionId); } // the opened run reads first; the list fills in beside it
     handleLoadSessions(true);
     if (linkRef.current) openLinkedRun(linkRef.current);
   }, [inspireDb, warehouseId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -581,7 +582,7 @@ export default function ResultsPage({
         const target = propSessionId
           ? loadedSessions.find((s) => String(s.session_id) === String(propSessionId))
           : completed;
-        if (target) {
+        if (target && !propSessionId) {
           setSelectedSessionId(target.session_id);
           // Don't await — let it run and update loading/results independently
           loadResults(target.session_id, target);
