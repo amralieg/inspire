@@ -1,4 +1,4 @@
-import { moneyText } from './valueWizard.js';
+import { amountText, moneyText } from './valueWizard.js';
 import { plural } from './plural.js';
 
 // REQ-507 L6 (pure): the value story. A deterministic template writes the headline and 5 lines from the numbers, an AI polish is kept only
@@ -8,6 +8,10 @@ import { plural } from './plural.js';
 export const STORY_LABELS = ['Today', 'Data', 'Change', 'Return', 'Ask'];
 export const SOURCE_TAGS = { data: 'DATA', you: 'YOU', ai: 'AI', public: 'PUBLIC' };
 export const DEFAULT_RAMP = [40, 80, 100];
+
+// REQ-782: how one "Your adjustments" row reads: +10% or −$5K, and what it applies to.
+export const adjustmentText = (a, currency) => (a.dir === 'down' ? '\u2212' : '+') + (a.how === 'pct' ? `${amountText(a.value)}%` : moneyText(currency, a.value));
+export const adjustmentScope = (a, parts = []) => (a.to === 'total' ? 'the whole value' : parts.find((p) => p.id === a.to)?.label || String(a.to));
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const dayText = (iso) => {

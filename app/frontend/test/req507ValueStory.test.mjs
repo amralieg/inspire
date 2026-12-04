@@ -6,6 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const VST = await import('../src/lib/valueStory.js').catch(() => ({}));
+const { moneyText } = await import('../src/lib/valueWizard.js');
 
 const PROJECTION = { years: [{ year: 1, low: 240000, likely: 480000, high: 720000 }, { year: 2, low: 480000, likely: 960000, high: 1440000 }, { year: 3, low: 600000, likely: 1200000, high: 1800000 }],
   gross_3y: 2640000, cost_3y: 360000, net_3y: 2280000, roi_3y: 6.33, payback_months: 6, gross_only: false };
@@ -84,4 +85,17 @@ test('L6: the approval holds only while the approved parameters are unchanged; a
   const changed = params.map((p) => (p.id === 'reduction_pct' ? { ...p, value: 35 } : p));
   assert.equal(VST.approvalHolds(story, changed), false);
   assert.equal(VST.approvalHolds(null, params), false);
+});
+
+test('WZ6-A: adjustmentText shows a signed percent or a signed money amount', () => {
+  assert.equal(VST.adjustmentText({ how: 'pct', dir: 'up', value: 10 }, 'USD'), '+10%');
+  assert.equal(VST.adjustmentText({ how: 'pct', dir: 'down', value: 2.5 }, 'USD'), '\u22122.5%');
+  assert.equal(VST.adjustmentText({ how: 'amt', dir: 'down', value: 5000 }, 'USD'), `\u2212${moneyText('USD', 5000)}`);
+  assert.equal(VST.adjustmentText({ how: 'amt', dir: 'up', value: 40000 }, 'EUR'), `+${moneyText('EUR', 40000)}`);
+});
+
+test('WZ6-B: adjustmentScope names the whole value, a driver label, or the raw id', () => {
+  assert.equal(VST.adjustmentScope({ to: 'total' }), 'the whole value');
+  assert.equal(VST.adjustmentScope({ to: 'd1' }, [{ id: 'd1', label: 'Churn' }]), 'Churn');
+  assert.equal(VST.adjustmentScope({ to: 'zz' }, []), 'zz');
 });
