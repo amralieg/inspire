@@ -283,3 +283,22 @@ test('7: the value box matches the score box in size, radius and border width, c
     } finally { await ui.close(); }
   }
 });
+
+// RC7W-W3-09: at 1440 the row's status pill reads in full (PROVISIONAL / REVIEWED), never cut with an ellipsis.
+test('8: the value box status pill is not truncated at 1440', async () => {
+  const states = [
+    ['PROVISIONAL', { answers: { 'N01-U01': answerEntry(yearlyOf({ calculated: false })) }, totals: withTotals('N01-U01', useCaseEntry('estimated', 'REDUCE COST', 2390000)) }],
+    ['✓ REVIEWED', { answers: { 'N01-U01': answerEntry(yearlyOf()) }, totals: withTotals('N01-U01', useCaseEntry('calculated', 'REDUCE COST', 2390000)) }],
+  ];
+  for (const [want, state] of states) {
+    const { ui, card, page } = await openCard(state);
+    try {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      const tag = card.locator('[data-value-box] [data-value-tag]');
+      await tag.waitFor({ timeout: 15000 });
+      const m = await tag.evaluate((n) => ({ text: n.textContent, sw: n.scrollWidth, cw: n.clientWidth }));
+      assert.equal(m.text, want);
+      assert.ok(m.sw <= m.cw, `pill not truncated (${m.sw} > ${m.cw}) for ${want}`);
+    } finally { await ui.close(); }
+  }
+});
