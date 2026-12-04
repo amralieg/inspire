@@ -12,6 +12,7 @@ const { readCounts } = require('./scopeCounts');
 const RP = require('./routePolicy');
 const { within } = require('./answerWithin');
 const { isInspireOwnSchema } = require('../../frontend/src/lib/inspireOwnObjects.js');
+const { isReadDenied } = require('./inspireImplement');
 
 const UNSURE = 'unsure, kept';
 const PENDING = 'Not classified yet (time budget), kept';
@@ -128,6 +129,7 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], budgetMs =
     const tables = {};
     let read = false;
     let late = false;
+    let denied = false;
     // a follow-up reads only the catalogs under or above a pick
     if (pickList.length && !under(c.name) && !parentOfPick(c.name)) { data[c.name] = { schemas, tables, read, late }; return step(0, 1); }
     try {
@@ -142,9 +144,9 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], budgetMs =
         if (under(`${c.name}.${text(r.table_schema)}.${text(r.table_name)}`)) (tables[text(r.table_schema)] ||= []).push({ name: text(r.table_name), comment: sameLine(r.comment) });
       }
       read = true;
-    } catch (err) { late = err.message === 'budget'; if (late) skipped.reads += 1; /* a refused read (not the budget) makes the catalog unreadable */ }
+    } catch (err) { late = err.message === 'budget'; if (late) skipped.reads += 1; denied = isReadDenied(err.message); /* only a permission refusal makes the catalog unreadable; a slow or failed read keeps what was read */ }
     for (const name of Object.keys(tables)) if (!schemas.some((s) => s.name === name)) schemas.push({ name, comment: '' });
-    data[c.name] = { schemas: schemas.filter((s) => s.name && !isInspireOwnSchema(s.name)), tables, read, late, unreadable: !read && !late };
+    data[c.name] = { schemas: schemas.filter((s) => s.name && !isInspireOwnSchema(s.name)), tables, read, late, unreadable: denied };
     step(0, 1);
   }, READ_AT_ONCE);
 

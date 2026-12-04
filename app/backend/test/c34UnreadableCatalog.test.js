@@ -38,3 +38,14 @@ test('RC7W-D2-03: the scope counts of a catalog the person cannot read claim no 
   assert.equal(main.in, true, 'a readable catalog still classifies');
   assert.equal(main.tables, 2);
 });
+
+test('RC7W-D2-03: a read that fails for another reason (timeout) keeps the catalog with its counted tables', async () => {
+  const d = deps();
+  const base = d.query;
+  d.query = async (sql) => { if (/`locked`\.information_schema/i.test(sql)) throw new Error('Statement timed out'); return base(sql); };
+  const out = await classifyScope(d, { budgetMs: 45000 });
+  const locked = out.catalogs.find((c) => c.name === 'locked');
+  assert.notEqual(locked.reason, 'You cannot read this catalog');
+  assert.equal(locked.tables, 215);
+  assert.deepEqual(out.unreadable, []);
+});
