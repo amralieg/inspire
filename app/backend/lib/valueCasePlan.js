@@ -73,7 +73,7 @@ function defaultPlanOf(uc, columns, groupBy = '') {
   const said = useCaseText(uc);
   const on = (KIND_WORDS.find(([, re]) => re.test(said)) || KIND_WORDS[0])[0];
   const plan = shell(columns || [], groupBy);
-  plan.drivers = plan.drivers.map((d) => ({ ...d, on: d.id === on, asks: d.asks.map((a) => ({ ...a, source: 'estimate', metric: undefined, default: DEFAULTS[a.id], why: ASSUMED, assumed: true })) }));
+  plan.drivers = plan.drivers.map((d) => ({ ...d, on: d.id === on, asks: d.asks.map((a) => (a.source === 'data' ? { ...a, default: DEFAULTS[a.id] } : { ...a, source: 'estimate', metric: undefined, default: DEFAULTS[a.id], why: ASSUMED, assumed: true })) })); // a record count stays the data's: the amount follows the use case's records
   return { ...plan, model: null, basis: 'defaults' };
 }
 

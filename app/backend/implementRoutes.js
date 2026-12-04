@@ -2811,7 +2811,17 @@ function registerImplementRoutes(app, deps) {
   };
 
   // REQ-472: the one endpoint loop every value model call goes through (plan, anchor, review). { endpoint, got } or { reason }.
+  // RC7W-W4-05: a model answers one prompt differently each time (temperature is refused), so a prompt keeps its answer for an hour: one press, one answer.
+  const modelAnswers = new Map();
   async function askChatModel(req, messages, maxTokens) {
+    const key = JSON.stringify([messages, maxTokens]);
+    const kept = modelAnswers.get(key);
+    if (kept && Date.now() - kept.at < 3600000) return kept.answer;
+    const answer = await askChatModelOnce(req, messages, maxTokens);
+    if (answer.got) { modelAnswers.set(key, { at: Date.now(), answer }); if (modelAnswers.size > 500) modelAnswers.delete(modelAnswers.keys().next().value); }
+    return answer;
+  }
+  async function askChatModelOnce(req, messages, maxTokens) {
     try {
       const token = await appTokenOf(req);
       const { names, listed, reason } = await appChatModels(chatCall(req, token), {});
@@ -2852,7 +2862,7 @@ function registerImplementRoutes(app, deps) {
 
   // REQ-472 (c): one review of `amount` by the model: { approved, amount, reason, model } or { failed: reason }.
   async function reviewOf(req, useCase, anchor, amount, plan) {
-    const asked = await askChatModel(req, VR.reviewMessages({ useCase, businessName: useCase.business_name, anchor, amount, drivers: VR.onDriversOf(plan) }), FB.JSON_ANSWER_MAX_TOKENS);
+    const asked = await askChatModelOnce(req, VR.reviewMessages({ useCase, businessName: useCase.business_name, anchor, amount, drivers: VR.onDriversOf(plan) }), FB.JSON_ANSWER_MAX_TOKENS);
     if (!asked.got) return { failed: asked.reason };
     const got = VR.reviewFrom(asked.got.data);
     return got ? { ...got, model: asked.endpoint } : { failed: 'The AI reviewer gave no usable review.' };

@@ -10,7 +10,7 @@ const planOf = (base) => ({ case_noun: 'order', case_filter: null, groupings: []
   { id: 'base_revenue_per_year', source: 'estimate', default: base, why: 'a guess' }, { id: 'uplift_pct', source: 'estimate', default: 10, why: 'a guess' }] }] });
 
 // A stub model whose plan differs on every call; `prompts` collects the review prompts.
-async function press(state) {
+async function press(state, times = 1) {
   const made = makeApp({ forwardedToken: 'person-tok', session: SESSION, columns: COLUMNS,
     workspace: ({ path: p, body }) => {
       if (!p.endsWith('/chat-new/invocations')) return undefined;
@@ -25,9 +25,13 @@ async function press(state) {
     statements: { 'AS records': { rows: [{ g: 'north', records: '1000', days: '365', records_total: '1000' }] } } });
   const srv = await listen(made.app);
   try {
-    const resp = await fetch(`${srv.url}/api/inspire/value/case-plan`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-forwarded-email': 'p@example.com' },
-      body: JSON.stringify({ inspire_database: 'main.inspire', warehouse_id: 'wh1', session_id: '42', use_case_id: 'N01-U01', table: 'main.s.t' }) });
-    return (await resp.json()).plan;
+    const plans = [];
+    for (let i = 0; i < times; i += 1) { // the same server answers every press
+      const resp = await fetch(`${srv.url}/api/inspire/value/case-plan`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-forwarded-email': 'p@example.com' },
+        body: JSON.stringify({ inspire_database: 'main.inspire', warehouse_id: 'wh1', session_id: '42', use_case_id: 'N01-U01', table: 'main.s.t' }) });
+      plans.push((await resp.json()).plan);
+    }
+    return plans;
   } finally {
     await srv.close();
   }
@@ -36,13 +40,13 @@ const totalOf = (plan) => VCP.yearlyOf(plan, { currency: 'USD' }).yearly.total.a
 
 test('same inputs give the same value twice', async () => {
   const state = { calls: 0, prompts: [] };
-  const [a, b] = [await press(state), await press(state)];
+  const [a, b] = await press(state, 2);
   assert.equal(totalOf(b), totalOf(a));
 });
 
 test('review prompt carries the saved amount', async () => {
   const state = { calls: 0, prompts: [] };
-  const plan = await press(state);
+  const [plan] = await press(state);
   assert.ok(state.prompts.length >= 1);
   assert.ok(state.prompts[0].includes(`Plan value per year: ${totalOf(plan)}`), `${state.prompts[0]} vs ${totalOf(plan)}`);
 });
@@ -50,6 +54,6 @@ test('review prompt carries the saved amount', async () => {
 test('two use cases with different inputs never share the fallback amount', () => {
   const cols = [{ column_name: 'region', data_type: 'STRING' }];
   const uc = { use_case: 'reduce manual hours', statement: 'cost of manual review' };
-  const amountFor = (records) => totalOf({ ...VCP.defaultPlanOf(uc, cols, ''), days: 365, groups: [{ g: 'a', records, days: 365 }] });
+  const amountFor = (records) => totalOf({ ...VCP.defaultPlanOf(uc, cols, ''), days: 365, groups: [{ g: 'a', records_per_year: records, metrics: {} }] });
   assert.notEqual(amountFor(1000), amountFor(5000));
 });
