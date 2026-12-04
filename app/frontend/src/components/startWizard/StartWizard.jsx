@@ -122,14 +122,16 @@ function PathStep({ draft, setDraft }) {
 // RC3-W2b-06: the run check the launch makes, asked before Start so a warning (for example tables the App cannot read) shows while the person can still change the data.
 function useRunCheck(apiFetch, warehouseId, launchParams, on) {
   const [lines, setLines] = useState([]);
+  const [unreadable, setUnreadable] = useState([]);
   const body = on ? JSON.stringify({ params: launchParams(), warehouse_id: warehouseId }) : '';
   useEffect(() => {
     let live = true;
     setLines([]);
-    if (body) apiFetch('/api/run/check', { raise: false, method: 'POST', body }).then((c) => { if (live) setLines([c?.error, ...(Array.isArray(c?.warnings) ? c.warnings : [])].filter((x) => typeof x === 'string' && x)); }).catch(() => {});
+    setUnreadable([]);
+    if (body) apiFetch('/api/run/check', { raise: false, method: 'POST', body }).then((c) => { if (live) setUnreadable(Array.isArray(c?.unreadable_all) ? c.unreadable_all : Array.isArray(c?.unreadable) ? c.unreadable : []); if (live) setLines([c?.error, ...(Array.isArray(c?.warnings) ? c.warnings : [])].filter((x) => typeof x === 'string' && x)); }).catch(() => {});
     return () => { live = false; };
   }, [apiFetch, body]);
-  return lines;
+  return { lines, unreadable };
 }
 
 function CheckLines({ lines }) {
@@ -340,7 +342,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   // The Links step reads table names; draft.tables holds { name, comment }.
   const linksDraft = useMemo(() => ({ ...guidedDraft, tables: Array.isArray(draft.tables) ? draft.tables.map((t) => t.name) : draft.tables }), [guidedDraft, draft.tables]);
   const stepProps = { draft, setDraft, settings, apiFetch, registerStart, launchParams, onEditStep, catalogCache };
-  const dataChecks = [...(count === 0 ? [`${lp.summary.scope || 'The data you picked'} has no tables to discover. Pick data that has tables.`] : []), ...checked, ...(inSamples(draft.chosen) ? [SAMPLES_NOTICE] : [])];
+  const dataChecks = [...(count === 0 ? [`${lp.summary.scope || 'The data you picked'} has no tables to discover. Pick data that has tables.`] : []), ...checked.lines, ...(inSamples(draft.chosen) ? [SAMPLES_NOTICE] : [])];
   const body = (() => {
     switch (step.id) {
       case 'start': return <StartStep onNoData={onNoData} setSlot={setSlot} />;
@@ -352,7 +354,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
         </AdvancedStep>
       );
       case 'filters': return <section data-wiz-step="filters" className="space-y-4"><div ref={setSlot} /></section>;
-      case 'data': return <DataStep {...stepProps} onReady={readyFor('data')} count={count} checks={dataChecks} />;
+      case 'data': return <DataStep {...stepProps} onReady={readyFor('data')} count={count} checks={dataChecks} unreadable={checked.unreadable} />;
       case 'usecases': return <MatchUseCasesStep {...stepProps} onReady={readyFor('usecases')} />;
       default: return null;
     }
