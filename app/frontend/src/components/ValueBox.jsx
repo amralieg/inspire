@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pencil } from 'lucide-react';
+import { EDIT_BTN } from './UseCaseNameEditor';
+import ValueEditPanel from './ValueEditPanel';
 import { valueChips } from '../lib/valueLedger';
 import { VALUE_DISCLAIMER, statusLabel, threeDigits } from '../lib/valueLabels';
 import { ValueCheckNote } from './ValueCheckNote.jsx';
@@ -71,11 +73,12 @@ const TAGS = {
 
 // The status pill always sits inside the box (REQ-524): in the row (inset, REQ-511 A6) it is pinned at the bottom with the pencil inside; in the card box it
 // follows "Per year" in the flow, so it never rests on the border and overlaps no text.
-export default function ValueBox({ yearly = null, summary = null, status = '', canCalculate = false, onCalculate, onEdit, readOnly = false, inset = false, calculating = false, reason = '' }) {
+export default function ValueBox({ yearly = null, summary = null, status = '', canCalculate = false, onCalculate, onEdit, onManual, readOnly = false, inset = false, calculating = false, reason = '' }) {
   const glow = calculating ? { 'data-value-calculating': 'on' } : {};
   const m = boxModel({ yearly, summary, status });
   const editable = !readOnly && onEdit && m.state !== 'measured';
   const SZ = inset ? ROW_BOX : BOX; // RC7W-W3-02: one size with the score box, tall enough for the Edit strip (RC11K3-K05-02), so it never covers the verb
+  const [panel, setPanel] = useState(false);
   const amount = useCountUp(m.amount ?? 0);
   const last = useRef(m.amount);
   const [pulse, setPulse] = useState(false);
@@ -118,7 +121,9 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
   const amt = 'text-text-primary';
   const sub = 'text-text-secondary';
   const [tag, tagCls] = TAGS[m.state];
-  const text = moneyText(m.unit, amount);
+  // REQ-771: a number a person typed is shown exactly, not rounded to three digits.
+  const exact = yearly?.manual ? (() => { try { return new Intl.NumberFormat('en-US', { style: 'currency', currency: m.unit || 'USD', maximumFractionDigits: 0 }).format(m.amount); } catch { return null; } })() : null;
+  const text = exact || moneyText(m.unit, amount);
   const note = <ValueCheckNote check={yearly?.check} notCounted={!m.calculated && m.state !== 'measured'} />;
   const box = (
     <div data-value-box="" data-value-box-state={m.state} data-value-yearly="" {...glow} title={VALUE_DISCLAIMER} onClick={stop} onKeyDown={stop}
@@ -128,12 +133,15 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
       <span data-value-qualifier="" className="sr-only">{m.state === 'measured' ? '(measured)' : statusLabel(m.calculated)}</span>
       <span data-value-period="" className={`text-caption ${sub}`}>Per year</span>
       {editable && (
-        <button type="button" data-value-edit="" aria-label="Edit value" title="Edit value" onClick={(e) => { e.stopPropagation(); onEdit(); }}
-          className={`absolute end-0.5 top-0.5 flex min-h-[28px] items-center gap-1 rounded-full border border-text-primary bg-surface px-2 text-sm font-semibold text-text-primary shadow hover:border-primary-solid hover:text-db-red-fg`}>
-          <Pencil size={14} />Edit
-        </button>
+        <span className="absolute end-0.5 top-0.5">
+          <button type="button" data-value-edit="" aria-label="Edit value" title="Edit value" onClick={(e) => { e.stopPropagation(); setPanel(true); }} className={`ms-1 ${EDIT_BTN}`}>
+            <Pencil size={14} aria-hidden />
+          </button>
+        </span>
       )}
-      <span data-value-tag="" className={`mt-1 rounded-full border px-2 py-px text-caption font-bold tracking-wide ${tagCls}`}>{tag}</span>
+      {panel && <ValueEditPanel yearly={yearly} text={text} onKeep={() => setPanel(false)} onRecalculate={() => { setPanel(false); onEdit(); }}
+        onSave={onManual ? async (v) => { await onManual({ ...v, unit: m.unit, verb: m.verb }); setPanel(false); } : undefined} />}
+      <span data-value-tag="" title={yearly?.manual?.reason} className={`mt-1 max-w-full truncate rounded-full border px-2 py-px text-caption font-bold tracking-wide ${tagCls}`}>{yearly?.manual ? `Set by ${yearly.manual.by}` : tag}</span>
     </div>
   );
   // FX-38b (W16 D25), REQ-524: the pill is inside the box, so the note sits one gap under the box and never covers the pill or leaves the box.

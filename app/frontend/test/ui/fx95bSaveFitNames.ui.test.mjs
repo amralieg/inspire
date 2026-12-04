@@ -84,6 +84,7 @@ test('N3: a value saved with Accept and save reads Reviewed calculation on the c
     assert.match(norm(await q.innerText()), /Reviewed calculation/);
     assert.doesNotMatch(norm(await card.innerText()), OLD);
     await card.getByRole('button', { name: 'Edit value' }).click();
+    await page.getByRole('button', { name: 'Recalculate' }).click(); // REQ-771
     const again = page.getByRole('dialog', { name: /^Calculating Value at Stake for / });
     await goTo(again, 'terms');
     await saveFrom(again);

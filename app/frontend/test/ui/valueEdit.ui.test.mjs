@@ -35,6 +35,7 @@ test('B6: History lists the versions and Undo restores the earlier one on the ca
   const { ui, card, page } = await openCard(mountWith({ posts, history }));
   try {
     await card.getByRole('button', { name: 'Edit value' }).click();
+    await page.getByRole('button', { name: 'Recalculate' }).click(); // REQ-771
     const dialog = await openDialog(page);
     await goTo(dialog, 'terms');
     await calcNowFrom(dialog); // T-VAL-04: Accept and save closes the dialog, so the Save page (with History) is reached by Calculate now
@@ -54,6 +55,7 @@ test('B8: a server 400 shows its one line in the box and keeps the typed numbers
   const { ui, card, page } = await openCard(mountWith({ puts, putReply: { status: 400, body: { error: 'The data part is in AED but the answer currency is USD.' } } }));
   try {
     await card.getByRole('button', { name: 'Edit value' }).click();
+    await page.getByRole('button', { name: 'Recalculate' }).click(); // REQ-771
     const dialog = await openDialog(page);
     await goTo(dialog, 'driver:time_saved');
     await dialog.locator('[data-ask="cost_per_hour"] input[type=number]').fill('321');
@@ -74,6 +76,7 @@ test('B9: the box fits a 1280x800 window with no sideways scroll, and no new com
   try {
     await page.setViewportSize({ width: 1280, height: 800 });
     await card.getByRole('button', { name: 'Edit value' }).click();
+    await page.getByRole('button', { name: 'Recalculate' }).click(); // REQ-771
     const dialog = await openDialog(page);
     await goTo(dialog, 'driver:time_saved');
     const over = await dialog.evaluate((el) => {

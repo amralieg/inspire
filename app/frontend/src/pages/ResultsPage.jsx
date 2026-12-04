@@ -1292,6 +1292,7 @@ export default function ResultsPage({
       valueWhy: (tid && bulkWhy[tid]) || '',
       onCalculate: () => openCalc(uc),
       onEdit: runValueUrl && tid && !showcase ? () => openCalc(uc) : undefined,
+      onManual: runValueUrl && tid && !showcase ? (manual) => valuesForDialog.run(tid, tableOfUseCase(uc), { manual }) : undefined,
       onSetRule: canImplement ? () => startImplement(uc) : undefined,
       implementStatus: tid ? implementState(implementLatestById[tid] || null, notebookStatus(uc, implementView.notebook_run)) : null,
       onImplement: canImplement ? () => startImplement(uc) : undefined,

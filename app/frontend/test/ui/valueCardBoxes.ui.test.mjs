@@ -240,6 +240,7 @@ test('6: after a PUT answers succeeds, the card amount and the run total change 
     assert.equal(await text(page.locator('[data-value-run-panel] [data-value-total] [data-total-amount]')), '$5M');
     await toView(page, 'Use cases');
     await card.getByRole('button', { name: 'Edit value' }).click();
+    await page.getByRole('button', { name: 'Recalculate' }).click(); // REQ-771
     const dialog = page.getByRole('dialog', { name: /^Calculating Value at Stake for / });
     await dialog.waitFor();
     // REQ-507: walk to the story approval, then the one PUT is "Accept and save" (terms ticked first).
