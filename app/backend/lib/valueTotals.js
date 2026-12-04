@@ -7,6 +7,7 @@ const OV = require('./valueOverlap');
 const { PLAN_BASIS, MAX_YEARLY_USD } = require('./valueCasePlan');
 const { sameUseCaseId, pickStoredId } = require('../../shared/useCaseId.mjs');
 const { unmergedSql } = require('./reviewFigures');
+const { describedColumnNames, isMissingColumnError } = require('./inspireImplement');
 const { reviewCovers } = require('../../frontend/src/lib/valueWizard.js');
 
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -20,9 +21,19 @@ const answersSql = (table, sessionId) => VA.latestSql(table, sessionId);
 const sessionsSql = (sessionTable, cap) => `SELECT CAST(session_id AS STRING) AS session_id, business_name, CAST(create_at AS STRING) AS create_at FROM ${sessionTable} ORDER BY create_at DESC LIMIT ${Number(cap) + 1}`;
 
 // sid is one run id, or a list of run ids (rows then carry session_id). W3-05: merged cards are not listed on Review, so the run's count leaves them out (same rule as the Start card).
-const tablesSql = (usecasesTable, sid) => (Array.isArray(sid)
-  ? `SELECT CAST(session_id AS STRING) AS session_id, id, primary_table FROM ${usecasesTable} WHERE session_id IN (${idList(sid)})${unmergedSql()}`
-  : `SELECT id, primary_table FROM ${usecasesTable} WHERE session_id = ${sid}${unmergedSql()}`);
+const tablesSql = (usecasesTable, sid, has) => (Array.isArray(sid)
+  ? `SELECT CAST(session_id AS STRING) AS session_id, id, primary_table FROM ${usecasesTable} WHERE session_id IN (${idList(sid)})${unmergedSql(has)}`
+  : `SELECT id, primary_table FROM ${usecasesTable} WHERE session_id = ${sid}${unmergedSql(has)}`);
+// A table from before the merge column (v1.6.0) has no merged_into: read its columns once and ask again without it (REQ-UPG-01).
+async function readTables(run, usecasesTable, sid) {
+  try {
+    return await run(tablesSql(usecasesTable, sid));
+  } catch (err) {
+    if (!isMissingColumnError(err)) throw err;
+    const existing = describedColumnNames(await run(`DESCRIBE TABLE ${usecasesTable}`));
+    return run(tablesSql(usecasesTable, sid, (name) => existing.has(name)));
+  }
+}
 
 // REQ-440: the money of a measured yearly ({verb, entries: [{kind, unit, amount}]}): its first money entry, or null when it has none.
 function measuredOf(yearly) {
@@ -237,4 +248,4 @@ function mergedRunValueOf(useCasesByRun) {
   return runValueOf(all);
 }
 
-module.exports = { answersSql, sessionsSql, tablesSql, useCaseOf, totalsOf, summarize, mergeRuns, runOf, runValueOf, withFx, mergedRunValueOf, NOT_ESTIMATED_REASON };
+module.exports = { answersSql, sessionsSql, tablesSql, readTables, useCaseOf, totalsOf, summarize, mergeRuns, runOf, runValueOf, withFx, mergedRunValueOf, NOT_ESTIMATED_REASON };
