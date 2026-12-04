@@ -16,3 +16,7 @@ test('C36-W10-02: a Marketplace source shows share and table choices and Get ser
   const q = seriesQuery({ source: 'marketplace', table: 'c.s.t', period_column: 'month', value_column: 'index' });
   assert.deepEqual([q.table, q.period_column, q.value_column], ['c.s.t', 'month', 'index']);
 });
+
+test('C36-W10-02: the Country and Indicator inputs are hidden when the source is Marketplace', () => {
+  assert.match(step, /source !== 'marketplace' && <div[^\n]*>\n\s*<label[^\n]*>Country <input[\s\S]*?Indicator <input/, 'Country and Indicator show only for a non-Marketplace source');
+});

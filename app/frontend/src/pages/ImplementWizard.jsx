@@ -461,7 +461,6 @@ export default function ImplementWizard({
   apiPostJson,
   onClose,
   onImplemented,
-  onQueued = null,
   onOpenBuild = null,
   focus = null,
   live = null,
