@@ -2610,6 +2610,8 @@ function registerImplementRoutes(app, deps) {
     const token = P.personTokenOf(req);
     if (!token) return res.status(401).json(RP.noPersonTokenBody(req.policyKey));
     try {
+      // c36 (C36-W11-04): Try again with nothing the dialog can name as an object (a grant on a function) has nothing to check, so it answers no results.
+      if (Array.isArray(req.body?.objects) && !req.body.objects.length) return res.json({ results: [] });
       // c36 (REQ-795): {objects} is Try again: can the person read each object now, with their own token. Nothing is sent.
       const checked = req.body && req.body.objects !== undefined ? AR.checkObjects(req.body.objects) : null;
       if (checked) return checked.error ? res.status(400).json({ error: checked.error }) : res.json(await AR.readableNow(accessRequestCall(req, token), checked.objects));
