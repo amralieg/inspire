@@ -217,6 +217,7 @@ TECHNICAL_CONTEXT = {
         {"prompt_name": "Assign_Plan_Subdomains", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Business Domains Clustering", "step_name": "Plan Subdomain Assignment", "progress_increment": 0.0},
         {"prompt_name": "PlaceholderDomainRename", "model_type": "worker", "model_size": "large", "temperature": 0.3, "stage_name": "Business Domains Clustering", "step_name": "Placeholder Domain Rename", "progress_increment": 0.0},
         {"prompt_name": "value_proposal", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Use Cases Generation", "step_name": "Value Proposal", "progress_increment": 0.0},
+        {"prompt_name": "deep_value", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Use Cases Generation", "step_name": "Deep Value", "progress_increment": 0.0},
         {"prompt_name": "ENDPOINT_PROBE", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Initialization", "step_name": "Endpoint Probe", "progress_increment": 0.0},
         {"prompt_name": "label_column_roles", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Use Cases Generation", "step_name": "Column Roles", "progress_increment": 0.0},
           {"prompt_name": "name_table_domains", "model_type": "worker", "model_size": "large", "temperature": 0.0, "stage_name": "Use Cases Generation", "step_name": "Domain Naming", "progress_increment": 0.0},
@@ -370,7 +371,7 @@ BEST_OF_BEST_STORY_STARTED = "Inspire has started checking which use cases pass 
 
 INLINE_PROMPT_NAMES = frozenset({"Assign_User_Domains", "Assign_Plan_Subdomains", "canonicalize_sponsor_beneficiary_roles",
                                  "PlaceholderDomainRename", "ENDPOINT_PROBE", "label_column_roles", "q3_r13_invented_columns",
-                                   "name_table_domains", "value_proposal"})
+                                   "name_table_domains", "value_proposal", "deep_value"})
 
 ULTRA_HIGH_DIMENSIONS = ("business_value", "evidence_strength", "implementability", "actionability")
 ULTRA_HIGH_VALUE_TIERS = ("Transformational", "Material", "Incremental", "Marginal")
