@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser } from './uiSupport.mjs';
-import { PLAN, openCard, openWizard } from './valueWizardSupport.mjs';
+import { PLAN, calcNowFrom, openCard, openWizard } from './valueWizardSupport.mjs';
 import { mountReq507 } from './req507Support.mjs';
 
 test.after(closeBrowser);
@@ -74,9 +74,12 @@ test('R544: the dialog walks Data, Kinds, one page per kind, Value story, Terms 
     await dialog.locator('[data-value-accept]').check();
     assert.equal(await accept.isDisabled(), false);
     await accept.click();
-    await dialog.locator('[data-history-row]').first().waitFor({ timeout: 15000 });
+    await dialog.waitFor({ state: 'hidden', timeout: 15000 }); // T-VAL-04: Accept and save closes the dialog
     assert.equal(puts.length, 1);
-    assert.equal(await dialog.getByRole('button', { name: 'Close' }).count(), 1);
+    const again = await openWizard(page, card); // reopen the same value; Calculate now saves and keeps it open on the saved page, where the history is
+    await settle(again);
+    await calcNowFrom(again);
+    await again.locator('[data-history-row]').first().waitFor({ timeout: 15000 });
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
