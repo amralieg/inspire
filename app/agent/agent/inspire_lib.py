@@ -30235,19 +30235,24 @@ def implement_lakebase_copies(pages, row: str, shell_sql, columns, logs=None, hi
                                 f"FROM {inspire_table_name(inspire_run_log_table(result_table))} GROUP BY run_id ORDER BY MIN(ran_at) DESC "
                                 "LIMIT 1)"})
         for dataset in page.get("datasets") or []:
-            suffix = f"__lb_{dataset['name']}"
+            suffix = implement_lakebase_suffix("__lb_", dataset["name"])
             out.append({"page": page["id"], "dataset": dataset["name"], "key": inspire_companion(result_table, suffix), "result_table": result_table,
                         "suffix": suffix, "view": inspire_companion(result_table, suffix), "body": str(dataset["sql"])})
         for name in dict.fromkeys(k["dataset"] for k in page.get("kpis") or [] if k.get("compare")):
             body = shell_sql.previous_rows(page, name, (columns or {}).get(result_table.lower()),
                                            (histories or {}).get(result_table.lower()))
             if body:
-                suffix = f"__lbp_{name}"
+                suffix = implement_lakebase_suffix("__lbp_", name)
                 out.append({"page": page["id"], "dataset": name, "previous": True, "key": inspire_companion(result_table, suffix),
                             "result_table": result_table, "suffix": suffix, "view": inspire_companion(result_table, suffix), "body": body})
     for copy in out:
         copy["sql"] = implement_lakebase_view_sql(copy["result_table"], copy["suffix"], copy["body"], row)
     return out
+
+
+def implement_lakebase_suffix(prefix: str, name) -> str:
+    name = str(name)
+    return prefix + (name if re.fullmatch(r"[A-Za-z0-9_]{1,40}", name) else hashlib.sha256(name.encode()).hexdigest()[:12])
 
 
 def implement_lakebase_view_sql(result_table: str, suffix: str, body: str, row: str, exclude=()) -> str:

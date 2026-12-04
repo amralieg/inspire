@@ -1,4 +1,5 @@
 import json
+import re
 
 import pytest
 
@@ -1289,3 +1290,15 @@ def test_a_caller_with_no_identity_gets_the_rebuild_sentence_and_no_grant_to_run
     assert warning.startswith(PERMISSION_HEAD) and "<identity>" not in warning
     assert warning.endswith("can grant. Build the App again with Add or change features on the Build page, to switch it to Lakebase")
     assert "Ask the Lakebase project owner" not in warning
+
+
+def test_a_long_or_odd_dataset_name_never_makes_a_view_name_past_the_catalog_limit(agent_ns):
+    long_name = "Coverage rate by channel group " * 12
+    page = {"id": "n01_u01", "result_table": "main.inspire.churn_out", "kpis": [],
+            "datasets": [{"name": long_name, "sql": "SELECT 1 AS a"}, {"name": "trend", "sql": "SELECT 2 AS a"}]}
+    first = agent_ns["implement_lakebase_copies"]([page], "_inspire_row", shell_sql, {})
+    again = agent_ns["implement_lakebase_copies"]([page], "_inspire_row", shell_sql, {})
+    assert [c["view"] for c in first] == [c["view"] for c in again], "the same use case gets the same view names"
+    assert max(len(c["view"].split(".")[-1]) for c in first) <= 80
+    assert all(re.fullmatch(r"[A-Za-z0-9_]+", c["view"].split(".")[-1]) for c in first)
+    assert first[-1]["view"] == "main.inspire.churn_out__lb_trend", "a short plain name stays readable"
