@@ -16,7 +16,7 @@ export const DIMS = { landscape: { W: SIZE.landscape.w, H: SIZE.landscape.h }, p
 export function renderInfographic(useCase, { orientation = 'landscape', scenario = '', content = null, theme = null, logo = '', rtl = false, labels = null, value = null, appUrl = '', sessionId = '', business = '', date = '' } = {}) {
   const row = useCase && typeof useCase === 'object' ? useCase : {};
   const orient = orientation === 'portrait' ? 'portrait' : 'landscape';
-  const dark = theme?.mode === 'dark'; const keep0 = { ...P }; // T-DOC-03: Dark paints the page and the neutral inks from the theme (the colour roles stay)
+  const dark = theme?.mode === 'dark'; const keep0 = { ...P }; // T-DOC-03: Dark paints the page and the neutral inks from the theme (the color roles stay)
   if (dark) Object.assign(P, { ink: theme.ink, body: theme.ink, grey: theme.muted, panel: theme.surface, panel2: theme.surface });
   try { const r = drawOne(); return dark ? { ...r, svg: r.svg.replace(/(<rect width="\d+" height="\d+" fill=")#FBF9F6"/, `$1${theme.bg}"`) } : r; } finally { Object.assign(P, keep0); }
   function drawOne() {
