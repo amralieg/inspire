@@ -21,3 +21,11 @@ test('C36-W2-02: the panel re-reads the match inside accept and uses acceptView'
   assert.match(body.slice(0, body.indexOf('return (')), /readMatch\(/);
   assert.match(src, /acceptView\(/);
 });
+
+test('C37b: after a reload (array accepted, no local run) the text has no undefined run id', () => {
+  const accepted = [{ verdict: 'match' }, { verdict: 'none' }, { verdict: 'partial' }];
+  const view = acceptView({ state: 'done', accepted }, null);
+  assert.equal(view.showAccept, false);
+  assert.doesNotMatch(view.text, /undefined/);
+  assert.equal(view.text, 'Accepted. 2 use cases created.');
+});
