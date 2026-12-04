@@ -3457,7 +3457,7 @@ function AppLookStep({ spec, look, lookError, onLookRetry, palette, title, stake
       <div role="tablist" aria-label="App look sections" data-choice="app-look-groups" className="grid grid-cols-4 gap-3">
         {APP_LOOK_TABS.map((t) => {
           const Icon = LOOK_GROUP_ICONS[t.id];
-          const pick = { style: lookLabel('style', chosen.style), palette: `${lookLabel('palette', chosen.palette)}, ${lookLabel('theme', chosen.theme)}`, layout: lookLabel('layout', chosen.layout), charts: picked ? 'Your pick' : 'Suggested' }[t.id];
+          const pick = { style: chosen.style.toUpperCase(), palette: `${lookLabel('palette', chosen.palette)}, ${lookLabel('theme', chosen.theme)}`, layout: lookLabel('layout', chosen.layout), charts: picked ? 'Your pick' : 'Suggested' }[t.id];
           return (
             <button key={t.id} type="button" role="tab" id={`app-look-tab-${t.id}`} data-tab={t.id} aria-label={t.label} aria-selected={tab === t.id} aria-controls={`app-look-panel-${t.id}`}
               onClick={() => setTab(t.id)} className={`flex min-h-14 flex-col items-start gap-0.5 rounded-lg border p-3 text-start transition-smooth glow-focus ${tab === t.id ? 'border-db-red/40 bg-db-red-50' : 'border-border bg-surface hover:border-border-strong'}`}>

@@ -50901,10 +50901,10 @@ Only include entries for subdomains that need renaming. Start your response with
 
     def _deep_value_shortlist(self, use_cases) -> None:
         """REQ-753, REQ-754-c27: one value call per shortlisted use case, kind or not; adds uc["Deep Value"] when the answer holds."""
-        agent = getattr(self, "ai_agent", None)
+        call = getattr(getattr(self, "ai_agent", None), "_call_ai_query", None)
         done = 0
         for uc in use_cases or []:
-            deep = inspire_deep_value(uc, agent._call_ai_query) if agent is not None else None
+            deep = inspire_deep_value(uc, call) if call is not None else None
             if deep:
                 uc["Deep Value"], done = deep, done + 1
         self.logger.info(f"[DEEP-VALUE FIRED] a deep value on {done} of {inspire_plural(len(use_cases or []), 'shortlisted use case')}")
