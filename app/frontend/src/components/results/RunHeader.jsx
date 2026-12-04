@@ -67,7 +67,7 @@ function ConsultantCard({ counts }) {
 }
 
 export default function RunHeader({ title, business, dateText, badge, onChangeRun, stats, value, counts, sessionId, session, settings }) {
-  const showConsultant = consultantPrefs().enabled;
+  const showConsultant = consultantPrefs().enabled && counts?.mvps !== null; // c35: no figure until the MVP count has loaded, so it never reads low then jumps
   const [why, setWhy] = useState(false);
   return (
     <section aria-label="This run" data-run-box="" className="mb-3 mt-4 rounded-2xl border border-border bg-surface px-6 py-5">

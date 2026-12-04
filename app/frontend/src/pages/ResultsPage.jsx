@@ -90,11 +90,11 @@ import {
   trackingIdOf,
   linkedUseCase,
   compareMeetsQualityBarFirst,
-  qualityBarCountsOf,
   qualityBarFilterMatches,
   nameOfUseCase,
 } from '../lib/useCaseFields';
 import { runOutcomeOf } from '../lib/runOutcome';
+import { runCountsOf } from '../lib/runCounts';
 import { liveCountText } from '../lib/liveUseCases';
 import { saveBlob } from '../lib/download';
 import { EXCEL_OLD_FORMAT, EXCEL_UNREADABLE, csvPreview, fileExtension, fileProblemText, sheetPreview, textPreview, visibleArtifactFiles } from '../lib/artifactFiles';
@@ -711,9 +711,6 @@ export default function ResultsPage({
     showView('usecases');
     requestAnimationFrame(() => requestAnimationFrame(() => scrollToCard(id)));
   };
-  const qualityBarCounts = useMemo(() => qualityBarCountsOf(builtUseCases), [builtUseCases]);
-  const runOutcome = runOutcomeOf(results, qualityBarCounts);
-  const noneMeetsBar = qualityBarCounts.found > 0 && qualityBarCounts.meets === 0;
   const bizPriorities = useMemo(() => knownPriorities(results), [results]);
   const strategy = useMemo(() => strategyContext(results), [results]);
 
@@ -1245,7 +1242,13 @@ export default function ResultsPage({
     setIsProgressive(false);
   };
   const runCalculated = builtUseCases.filter((uc) => !isArchivedUc(uc) && isCalculated(calculated.byId[trackingIdOf(uc)])).length;
-  const runMvpsLive = mvpsLiveCount(builtUseCases.map(mvpStateOf), !hasMvpData || implementView.loaded) ?? '…'; // the Overview tiles count the same states
+  const valuedStatuses = ['calculated', 'estimated', 'measured'];
+  // c35 (REQ-766): every count on this page comes from this one list-based helper, so the header, Overview, footnote and effort saved agree.
+  const qualityBarCounts = runCountsOf(builtUseCases, { archived: isArchivedUc, mvpState: mvpStateOf, mvpsLoaded: !hasMvpData || implementView.loaded,
+    valued: (uc) => valuedStatuses.includes(valueTotals?.use_cases?.[trackingIdOf(uc)]?.status) });
+  const runMvpsLive = mvpsLiveCount(builtUseCases.filter((uc) => !isArchivedUc(uc)).map(mvpStateOf), !hasMvpData || implementView.loaded) ?? '…'; // the Overview tiles count the same states
+  const runOutcome = runOutcomeOf(results, qualityBarCounts.found > 0 ? qualityBarCounts : null); // the list on screen is the one source; the stored bar stands in while it loads
+  const noneMeetsBar = qualityBarCounts.found > 0 && qualityBarCounts.meets === 0;
   const runDocs = builtUseCases.filter((uc) => !isArchivedUc(uc) && (uc.docs_generated_at || docsMadeIds.has(trackingIdOf(uc)))).length; // REQ-633: the run's documents, not a fixed 1
   const feedbackCurrentFor = (uc) => (uc?._v130?.useCaseKey ? feedbackLatest[uc._v130.useCaseKey] : undefined);
   const detailPropsFor = (uc) => {
@@ -1381,7 +1384,7 @@ export default function ResultsPage({
           dateText={runDate(selectedSession) ? `${selectedSession?.completed_on ? 'Completed' : 'Started'} ${formatSessionDate(runDate(selectedSession))}` : ''}
           badge={<LatestRunBadge session={selectedSession} latest={String(selectedSessionId) === latestId} />} onChangeRun={changeRun} sessionId={selectedSessionId} session={selectedSession} settings={settings}
           stats={[['Avg Inspire score', avgInspireScore == null ? '-' : avgInspireScore.toFixed(1), 'score'], ['Value calculated', `${runCalculated} of ${archiveCounts.active}`], ['MVPs live', runMvpsLive]]}
-          value={valueTotals?.run ? (valueTotals.run_value || valueTotals.run) : null} counts={{ use_cases: archiveCounts.active, mvps: Number(runMvpsLive) || 0, docs: runDocs }} />
+          value={valueTotals?.run ? (valueTotals.run_value || valueTotals.run) : null} counts={{ use_cases: qualityBarCounts.useCases, mvps: qualityBarCounts.mvpsLive, docs: runDocs }} />
       )}
       {embedded && filteredUseCases.length > 0 && (
         <div className="flex items-center gap-2 mb-4">
@@ -2321,6 +2324,7 @@ export default function ResultsPage({
                   highPriorityCount={highPriorityCount}
                   mvpStateOf={mvpStateOf}
                   noneMeetsBar={noneMeetsBar}
+                  runCounts={qualityBarCounts}
                   onRunValueRow={onRunValueRow}
                   onShowUseCases={() => showView('usecases')}
                   openUseCase={openUseCase}
