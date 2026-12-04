@@ -255,3 +255,31 @@ test('6: after a PUT answers succeeds, the card amount and the run total change 
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
+
+// REQ-779: in the use cases list the value box (calculated and Calculate states) is the Inspire score box in size, shape and top edge, on desktop and stacked.
+test('7: the value box matches the score box in size, radius and border width, calculated and Calculate states, desktop and stacked', async () => {
+  const states = [
+    ['calculated', { answers: { 'N01-U01': answerEntry(yearlyOf()) }, totals: withTotals('N01-U01', useCaseEntry('calculated', 'REDUCE COST', 2390000)) }],
+    ['calculate', { answers: {}, totals: withTotals('N01-U01', useCaseEntry('none')) }],
+  ];
+  for (const [name, state] of states) {
+    const { ui, card, page } = await openCard(state);
+    try {
+      await card.locator('[data-value-box]').waitFor({ timeout: 15000 });
+      for (const [label, width] of [['desktop', 1440], ['stacked', 700]]) {
+        await page.setViewportSize({ width, height: 1000 });
+        const score = card.locator('[data-score-box]');
+        const value = card.locator('[data-value-box]');
+        const shape = (el) => el.evaluate((n) => { const r = n.getBoundingClientRect(); const c = getComputedStyle(n); return { w: r.width, h: r.height, top: r.top, radius: c.borderTopLeftRadius, border: c.borderTopWidth }; });
+        const a = await shape(score);
+        const b = await shape(value);
+        const tag = `${name} ${label}: score ${JSON.stringify(a)} value ${JSON.stringify(b)}`;
+        assert.ok(Math.abs(a.w - b.w) <= 1 && Math.abs(a.h - b.h) <= 1, `same width and height, ${tag}`);
+        assert.equal(b.radius, a.radius, `same radius, ${tag}`);
+        assert.equal(b.border, a.border, `same border width, ${tag}`);
+        if (label === 'desktop') assert.ok(Math.abs(a.top - b.top) <= 1, `top edges aligned, ${tag}`);
+      }
+      assert.deepEqual(ui.pageErrors, [], name);
+    } finally { await ui.close(); }
+  }
+});
