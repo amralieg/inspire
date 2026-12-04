@@ -89,13 +89,14 @@ const split = (totals, shown = {}) => totals.flatMap((t) => {
 const plural = (n, one, many) => (n === 1 ? one : many);
 
 // REQ-448, REQ-454: what the total leaves out and what it counts once.
+const rangeOf = (cur) => `${moneyText(cur, 1e5)} to ${moneyText(cur, 1e8)}`;
 export function CountNotes({ run }) {
   const out = (run.excluded || []).reduce((s, e) => s + (Number(e.n) || 0), 0);
   const shared = Number(run.n_shared) || 0;
   if (!out && !shared) return null;
   return (
     <div data-value-count-notes="" className="mt-2 text-caption text-text-secondary">
-      {out > 0 && <p>{`${out} ${plural(out, 'estimate', 'estimates')} outside 100K to 100M not counted: check the numbers`}</p>}
+      {out > 0 && <p>{`${out} ${plural(out, 'estimate', 'estimates')} outside ${rangeOf((run.excluded || [])[0]?.currency)} not counted: check the numbers`}</p>}
       {shared > 0 && <p>{`${shared} shared ${plural(shared, 'value', 'values')} counted once`}</p>}
     </div>
   );
@@ -117,7 +118,7 @@ export function provisionalOf(useCases, nameOf) {
     leftOut[u.currency] = (leftOut[u.currency] || 0) + lost;
     if (u.status !== 'estimated') continue;
     const why = u.overlap && u.overlap.counted === false ? `counted once under ${nameOf?.(u.overlap.with) || u.overlap.with}`
-      : u.counted === false ? 'outside 100K to 100M, not counted' : `${moneyText(u.currency, kept)} counted`;
+      : u.counted === false ? `outside ${rangeOf(u.currency)}, not counted` : `${moneyText(u.currency, kept)} counted`;
     notes.push(`${moneyText(u.currency, u.amount)} ${nameOf?.(id) || id}: ${why}`);
   }
   const left = Object.keys(leftOut).length > 0;

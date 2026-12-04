@@ -23,14 +23,14 @@ export default function StepAdjustments({ plan, answers, yearly, onAdjustments, 
         <p className="text-sm text-text-secondary">Add a factor from your business: a plan, a contract, a risk, a target. Give it a name, say whether it adds an amount or changes the value by a percent, and what it applies to. It goes into the formula above like every other box, tagged your answer. You can skip this step.</p>
       </div>
       {stale && <PlainMessage text={error} role="status" dir="auto" className="rounded-md border border-error/30 bg-error-bg px-3 py-1.5 text-sm text-error-fg" />}
-      <table className="w-full text-left text-sm">
+      <table className="w-full text-start text-sm">
         <thead><tr><th>Name</th><th>How it works</th><th>Raises or lowers</th><th>Value</th><th>Applies to</th><th>Why (shown in the story)</th><th /></tr></thead>
         <tbody>
           {rows.map((r) => {
             const hit = echo.find((e) => e.id === r.id);
             return (
               <tr key={r.id} data-adjustment-row={r.id}>
-                <td><input {...field(r, 'name')} value={r.name} placeholder="e.g. New branch network" onChange={(e) => edit(r.id, { name: e.target.value })} /></td>
+                <td><input dir="auto" {...field(r, 'name')} value={r.name} placeholder="e.g. New branch network" onChange={(e) => edit(r.id, { name: e.target.value })} /></td>
                 <td><select {...field(r, 'how')} value={r.how} onChange={(e) => edit(r.id, { how: e.target.value })}><option value="amt">Adds an amount per year</option><option value="pct">Changes by a percent</option></select></td>
                 <td><select {...field(r, 'dir')} value={r.dir} onChange={(e) => edit(r.id, { dir: e.target.value })}><option value="up">Raises</option><option value="down">Lowers</option></select></td>
                 <td className="whitespace-nowrap">
@@ -39,7 +39,7 @@ export default function StepAdjustments({ plan, answers, yearly, onAdjustments, 
                   <span>{r.how === 'pct' ? ' %' : ' / yr'}</span>
                 </td>
                 <td><select {...field(r, 'to')} value={r.to} onChange={(e) => edit(r.id, { to: e.target.value })}><option value="total">The whole value</option>{kinds.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}</select></td>
-                <td><input {...field(r, 'why')} value={r.why} placeholder="optional" onChange={(e) => edit(r.id, { why: e.target.value })} /></td>
+                <td><input dir="auto" {...field(r, 'why')} value={r.why} placeholder="optional" onChange={(e) => edit(r.id, { why: e.target.value })} /></td>
                 <td>
                   <span data-adj-amount={r.id} className="me-2 tabular-nums">{stale ? '' : hit ? `${hit.amount >= 0 ? '+' : ''}${moneyText(currency, hit.amount)}` : 'not counted yet'}</span>
                   <button type="button" data-adj-remove={r.id} aria-label={`Remove ${r.name || 'this factor'}`} onClick={() => onAdjustments(removeAdjustment(rows, r.id))}>✕</button>
