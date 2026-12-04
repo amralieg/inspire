@@ -73,7 +73,7 @@ export function mergeDuplicates(found) {
 
 // The first chunk is asked alone (its domain names seed the keep list), the rest run in a pool of at most `limit` requests. A failed chunk is skipped.
 // onAnswer(found, done, skipped) returning false stops the pool.
-export async function proposeChunks({ tables, size, ask, keepOf, onAnswer, limit = 1 }) {
+export async function proposeChunks({ tables, size, ask, keepOf, onAnswer, limit = 6 }) {
   const total = Math.ceil(tables.length / size);
   const r = { found: [], skipped: 0, returned: 0, failure: null };
   let next = 0;
