@@ -129,6 +129,72 @@ test('implement#15 B5/#16 H3: the App policy is icon option cards, a blocked one
   } finally { await ui.close(); }
 });
 
+test('implement#5 F1: the Implement dialog keeps one height on every step', async () => {
+  const ui = await openUi('wizard', ME);
+  const { page } = ui;
+  try {
+    const dialog = page.locator('[data-implement-overlay] [role=dialog]');
+    await dialog.waitFor({ timeout: 15000 });
+    const footer = page.getByRole('button', { name: 'Next', exact: true });
+    await footer.waitFor({ timeout: 15000 });
+    const box = async () => ({ h: (await dialog.boundingBox()).height, f: (await footer.boundingBox()).y });
+    const first = await box();
+    const labels = (await page.locator('[data-wizard-header] ol li').allTextContents()).map((l) => l.trim());
+    assert.ok(labels.length >= 3, `steps: ${labels.join(' | ')}`);
+    let seen = 0;
+    for (const label of labels.slice(1)) {
+      await goToStep(page, label.replace(/^\d+\.\s*/, ''));
+      seen += 1;
+      const now = await box();
+      assert.ok(Math.abs(now.h - first.h) <= 2, `${label}: dialog height ${now.h} vs ${first.h}`);
+      assert.ok(Math.abs(now.f - first.f) <= 2, `${label}: footer top ${now.f} vs ${first.f}`);
+    }
+    assert.ok(seen >= 3, `visited ${seen} steps`);
+  } finally { await ui.close(); }
+});
+
+test('implement#4 B5: the App look groups are one row of four icon group cards', async () => {
+  const ui = await openUi('wizard', ME);
+  const { page } = ui;
+  try {
+    await goToStep(page, 'App look');
+    const row = page.locator('[data-choice="app-look-groups"]');
+    await row.waitFor({ timeout: 15000 });
+    const tabs = row.locator('[role=tab]');
+    assert.equal(await tabs.count(), 4);
+    assert.equal(await tabs.evaluateAll((els) => els.filter((e) => e.querySelectorAll('svg[data-choice-icon]').length === 1).length), 4, 'one icon per card');
+    assert.equal(await tabs.evaluateAll((els) => els.filter((e) => e.querySelector('[data-group-pick]')?.textContent.trim()).length), 4, 'each card names its current pick');
+    await row.getByRole('tab', { name: /^Palette/ }).click();
+    await page.locator('[data-choice="app-palette"]').waitFor({ state: 'visible', timeout: 10000 });
+    assert.deepEqual(ui.pageErrors, []);
+  } finally { await ui.close(); }
+});
+
+test('implement#16 H3: replace-edits and experience blurbs sit on their own line', async () => {
+  const ui = await openUi('wizard', ME);
+  const { page } = ui;
+  try {
+    for (const [step, choice] of [['What people can do', 'replace-edits'], ['Where it lives', 'app-experience']]) {
+      await goToStep(page, step);
+      const group = page.locator(`[data-choice="${choice}"]`).first();
+      if (choice === 'replace-edits') {
+        const modify = page.locator('[data-option-card="modify"]');
+        if (await modify.getAttribute('aria-checked') !== 'true') await modify.click();
+      }
+      await group.waitFor({ timeout: 10000 });
+      const rows = group.locator('label');
+      const n = await rows.count();
+      assert.ok(n >= 2, `${choice} options`);
+      const bad = await rows.evaluateAll((els) => els.map((l) => {
+        const blurb = l.querySelector('span.text-text-secondary');
+        const name = l.querySelector('span.font-medium');
+        return !blurb || getComputedStyle(blurb).display !== 'block' || /:\s*$/.test(name.textContent.trim());
+      }).filter(Boolean).length);
+      assert.equal(bad, 0, `${choice}: blurb block and no trailing colon`);
+    }
+  } finally { await ui.close(); }
+});
+
 test('value#8 H1: the measure rows say what they mean, in Yes and No', () => {
   const rows = (spec) => Object.fromEntries(measureRows(spec).map((r) => [r.id, r]));
   const on = rows({ holdout: { enabled: true, share: 0.1 }, money: { rule: 'sum', off: false } });
