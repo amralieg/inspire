@@ -1415,6 +1415,24 @@ export default function ResultsPage({
         </div>
       )}
 
+      {/* Error */}
+      {!embedded && !sessionsLoading && sessionsError && (
+        <div className="bg-surface border border-error/20 rounded-xl p-6 mb-4">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-error/10 flex items-center justify-center shrink-0">
+              <AlertCircle size={20} className="text-error-fg" />
+            </div>
+            <div className="flex-1">
+              <p className="text-sm font-semibold text-text-primary mb-1">Could not load the runs</p>
+              <PlainMessage text={sessionsError} className="text-xs text-text-secondary mb-3" />
+              <button onClick={() => { setResults(null); setSelectedSessionId(null); handleLoadSessions(false); }} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-db-red-fg bg-db-red-50 border border-db-red/20 rounded-lg hover:bg-db-red/10 transition-smooth">
+                <RefreshCw size={14} /> Retry
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ═══ Loading / Empty state — sessions auto-load from settings ═══ */}
       {!embedded && !results && !loading && (
         <div className="mb-6">
@@ -1445,24 +1463,6 @@ export default function ResultsPage({
               </div>
               <BusyNote className="flex flex-col items-center text-sm font-medium text-text-primary" text="Fetching your Inspire runs" />
               <p className="text-xs text-text-tertiary mt-1.5">{sessionsSlow ? 'Connecting to your workspace...' : 'Loading your runs...'}</p>
-            </div>
-          )}
-
-          {/* Error */}
-          {!sessionsLoading && sessionsError && (
-            <div className="bg-surface border border-error/20 rounded-xl p-6">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-error/10 flex items-center justify-center shrink-0">
-                  <AlertCircle size={20} className="text-error-fg" />
-                </div>
-                <div className="flex-1">
-                  <p className="text-sm font-semibold text-text-primary mb-1">Could not load the runs</p>
-                  <PlainMessage text={sessionsError} className="text-xs text-text-secondary mb-3" />
-                  <button onClick={() => handleLoadSessions(false)} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-db-red-fg bg-db-red-50 border border-db-red/20 rounded-lg hover:bg-db-red/10 transition-smooth">
-                    <RefreshCw size={14} /> Retry
-                  </button>
-                </div>
-              </div>
             </div>
           )}
 
