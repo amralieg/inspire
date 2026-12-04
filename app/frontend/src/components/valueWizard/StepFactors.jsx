@@ -32,7 +32,7 @@ export default function StepFactors({ plan, answers, yearly, onFactor, status, e
         <p className="text-sm text-text-secondary">Outside signals can lift or lower the revenue this use case wins. Include the ones you believe in and move the slider to your own view. Costs and risks are not changed.</p>
       </div>
       {status === 'error' && <PlainMessage text={error} role="alert" dir="auto" className="rounded-md border border-error/30 bg-error-bg px-3 py-1.5 text-sm text-error-fg" />}
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] gap-2">
         {factors.map((f, k) => {
           const mine = answers.economic_factors?.[f.id] || { on: false, pct: Number(f.likely_pct) };
           const pct = Number(mine.pct);

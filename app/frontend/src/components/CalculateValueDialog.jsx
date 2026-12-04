@@ -376,9 +376,9 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
       below={(
         <>
         {ready && <div className="mt-2"><FormulaBar plan={plan} answers={answers} yearly={yearly} status={preview.status} steps={pages.map(barStepOf)} current={barStepOf(page)} onEdit={({ step: s }) => { go(pageOfBarStep(s)); setFocusTick((t) => t + 1); }} /></div>}
-        <ol aria-label="Steps" className="mt-3 flex gap-1 text-sm">
+        <ol aria-label="Steps" className="mt-2 flex flex-wrap justify-between gap-x-3 gap-y-1 text-sm">
           {stepsOn.map((name, k) => (
-            <li key={name} aria-current={k === step ? 'step' : undefined} className={`flex flex-1 items-center gap-1.5 ${k === step ? 'font-semibold text-text-primary' : 'text-text-secondary'}`}>
+            <li key={name} aria-current={k === step ? 'step' : undefined} className={`flex items-center gap-1.5 whitespace-nowrap ${k === step ? 'font-semibold text-text-primary' : 'text-text-secondary'}`}>
               <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-sm ${k === step ? 'border-primary-solid bg-primary-solid text-white' : k < step ? 'border-ok text-ok' : 'border-border'}`}>{k < step ? '✓' : k + 1}</span>{name}
             </li>
           ))}

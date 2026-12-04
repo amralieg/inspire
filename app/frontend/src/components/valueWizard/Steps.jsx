@@ -84,7 +84,7 @@ export function StepKind({ plan, driver, kindAt, kindOf, answers, yearly, onInpu
       </div>
       </div>
       <div className="min-w-0 space-y-2 lg:col-start-1 lg:row-start-2">
-      <div className="grid grid-cols-1 gap-1.5">
+      <div className="grid grid-cols-1 gap-1">
         {driver.asks.map((a) => (
           <Ask key={a.id} ask={a} compact value={answers.drivers[driver.id]?.inputs[a.id]} dataValue={dataValueOf(yearly, driver.id, a)} currency={answers.currency || yearly?.currency}
             onChange={(v) => onInput(driver.id, a.id, v)} />

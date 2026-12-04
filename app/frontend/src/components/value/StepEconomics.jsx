@@ -35,7 +35,7 @@ export default function StepEconomics({ page, answers, currency, projection, onE
     return (
       <div data-wizard-page="economics:ramp" className="space-y-3">
         <p className="text-sm text-text-secondary">How much of the value you capture in each of the first 3 years.</p>
-        <div className="space-y-1.5">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] gap-x-6 gap-y-1.5">
           {ramp.map((r, i) => (
             <label key={i} className="flex items-center justify-between gap-3 text-sm font-semibold text-text-primary">
               Year {i + 1} share captured (%)
@@ -55,7 +55,7 @@ export default function StepEconomics({ page, answers, currency, projection, onE
   const gross = !projection || projection.gross_only;
   return (
     <div data-wizard-page="economics:cost" className="space-y-3">
-      <div className="space-y-1.5">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] gap-x-6 gap-y-1.5">
         <CostBox label="Build cost (one-off)" value={economics.build_cost} onChange={(v) => set({ build_cost: v })} />
         <CostBox label="Run cost per year" value={economics.run_cost_per_year} onChange={(v) => set({ run_cost_per_year: v })} />
       </div>
