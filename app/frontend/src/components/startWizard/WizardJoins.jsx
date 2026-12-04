@@ -90,7 +90,7 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
   const noun = linksMode ? 'link' : 'join';
   return (
     <section data-wiz-joins="" aria-label="How your tables join" className="space-y-3 rounded-lg border border-border p-4">
-      {state.status === 'loading' && <BusyNote bar data-wiz-joins-loading="" text="Looking for joins between your tables" hint="This step takes about a minute." done={count.done} total={count.total} className="text-xs text-text-secondary" />}
+      {state.status === 'loading' && <BusyNote bar data-wiz-joins-loading="" text="Looking for joins between your tables" done={count.done} total={count.total} className="text-xs text-text-secondary" />}
       {state.status === 'error' && (
         <div role="alert" className="text-xs text-error-fg">
           <PlainMessage as="span" text={state.error} />{' '}

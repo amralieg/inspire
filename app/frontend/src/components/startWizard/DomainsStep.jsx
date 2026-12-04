@@ -223,7 +223,7 @@ export default function DomainsStep({ draft, setDraft, settings, onReady, onSett
   return (
     <section data-wiz-step="domains" className="space-y-4">
       {loading && (
-        <BusyNote bar hint="This step takes about a minute." done={progress.done} total={progress.total} className="text-sm text-text-primary" text={merging ? 'Merging duplicate domains' : progress.total > 1 ? `Grouping tables: chunk ${Math.min(progress.done + 1, progress.total)} of ${progress.total}` : `Grouping ${plural(tables.length, 'table')} into domains`} />
+        <BusyNote bar done={progress.done} total={progress.total} className="text-sm text-text-primary" text={merging ? 'Merging duplicate domains' : progress.total > 1 ? `Grouping tables: chunk ${Math.min(progress.done + 1, progress.total)} of ${progress.total}` : `Grouping ${plural(tables.length, 'table')} into domains`} />
       )}
       {!loading && error && (
         <div role="alert" className="space-y-2">
