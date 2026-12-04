@@ -29,16 +29,18 @@ test('GI-5 1a: every wizard step title and step pill has an svg icon, and every 
     await ui.page.locator('[data-start-new]').first().click();
     const dialog = ui.page.getByRole('dialog', { name: WIZ_TITLE });
     await dialog.waitFor({ timeout: 15000 });
-    await dialog.locator('[data-wiz-path="discover"]').click();
     await dialog.getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Example Co');
     const seen = new Set();
-    for (let i = 0; i < 7; i += 1) {
+    for (let i = 0; i < 8; i += 1) {
       const step = await dialog.locator('[data-wiz-step]').first().getAttribute('data-wiz-step');
       seen.add(step);
       assert.equal(await dialog.locator('[data-wiz-heading] svg').count(), 1, `step ${step}: title has one icon`);
       const pills = dialog.locator('ol[aria-label="Steps"] li');
       assert.equal(await pills.locator('svg').count(), await pills.count(), `step ${step}: one icon per pill`);
-      if (step === 'start') assert.equal(await dialog.locator('[data-wiz-path] svg').count(), 2, 'start cards');
+      if (step === 'path') {
+        assert.equal(await dialog.locator('[data-wiz-path] svg').count(), 2, 'path cards');
+        await dialog.locator('[data-wiz-path="discover"]').click();
+      }
       if (step === 'data') {
         await dialog.locator('[data-wiz-kind="find"]').click();
         assert.equal(await dialog.locator('[data-wiz-kind] svg').count(), 2, 'kind cards');

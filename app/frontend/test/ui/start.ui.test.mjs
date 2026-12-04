@@ -335,7 +335,7 @@ test('Start offers three unmistakable ways in: your own data, sample data Inspir
       await page.locator('[data-start-new]').first().click();
       await page.getByText('Try it on sample tables').first().waitFor({ timeout: 20000 });
       await page.keyboard.press('Escape');
-      await page.locator('[data-wiz-path]').first().waitFor({ state: 'detached', timeout: 20000 });
+      await page.locator('[data-wiz-step="start"]').first().waitFor({ state: 'detached', timeout: 20000 });
       assert.deepEqual(ui.pageErrors, []);
       await page.getByRole('button', { name: 'Open the demo' }).click();
       await page.getByRole('region', { name: 'Demo' }).waitFor({ timeout: 20000 });

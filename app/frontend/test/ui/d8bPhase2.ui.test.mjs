@@ -58,8 +58,9 @@ async function openWizard() {
 }
 async function toScope(dialog, path) {
   // REQ-606 nav: the business name is typed on Start, Match then adds its use cases, and the Data step holds the find choice.
-  await dialog.locator(`[data-wiz-path="${path}"]`).click();
   await dialog.getByPlaceholder(BUSINESS).fill('Example Co');
+  await next(dialog).click();
+  await dialog.locator(`[data-wiz-path="${path}"]`).click();
   await next(dialog).click();
   if (path === 'match') {
     const step = dialog.locator('[data-wiz-step="usecases"]');
@@ -144,7 +145,6 @@ test('d8b-g: RC5-APX-03/04 the find-path Business Name fills its row at 1280x800
   const { ui, dialog } = await openWizard();
   try {
     await ui.page.setViewportSize({ width: 1280, height: 800 });
-    await dialog.locator('[data-wiz-path="discover"]').click();
     const input = dialog.getByPlaceholder(BUSINESS); // REQ-606: the name is on Start
     const row = await input.evaluate((el) => ({ input: el.getBoundingClientRect().width, row: el.parentElement.getBoundingClientRect().width }));
     assert.ok(row.input >= 0.9 * row.row, `Business Name is ${row.input}px of a ${row.row}px row`);

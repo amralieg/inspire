@@ -170,8 +170,9 @@ async function wizardAtLinks(pad = '', many = 0) {
   await page.locator('[data-start-new]').first().click();
   const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
   await dialog.waitFor({ timeout: 15000 });
-  await dialog.locator('[data-wiz-path="discover"]').click();
   await dialog.getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Example Co');
+  await nextBtn(dialog).click();
+  await dialog.locator('[data-wiz-path="discover"]').click();
   await nextBtn(dialog).click();
   const data = dialog.locator('[data-wiz-step="data"]');
   await data.waitFor({ timeout: 15000 });
