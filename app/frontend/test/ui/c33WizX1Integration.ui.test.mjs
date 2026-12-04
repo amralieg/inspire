@@ -61,8 +61,9 @@ test('REQ-577: the find path sorts the data into a plan and starts it through th
   try {
     await page.locator('[data-start-new]').first().click();
     const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
-    await dialog.locator('[data-wiz-path="discover"]').click();
     await dialog.getByPlaceholder(BUSINESS).fill('Example Co'); // REQ-606: the name is on Start, the find choice on Data
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-path="discover"]').click();
     await next(dialog).click();
     await dialog.locator('[data-wiz-kind="find"]').click();
     await toRuns(dialog, ['tree', 'links', 'filters', 'domains', 'runs']);
@@ -87,9 +88,11 @@ test('REQ-578 / REQ-579: the match path takes the use cases and data and starts 
   const { page, made } = ui;
   try {
     await page.locator('[data-start-new]').first().click();
-    await page.getByRole('dialog', { name: WIZ_TITLE }).locator('[data-wiz-path="match"]').click();
+    const first = page.getByRole('dialog', { name: WIZ_TITLE });
+    await first.getByPlaceholder(BUSINESS).fill('Example Co');
+    await next(first).click();
+    await first.locator('[data-wiz-path="match"]').click();
     const dialog = page.getByRole('dialog', { name: WIZ_TITLE_MATCH });
-    await dialog.getByPlaceholder(BUSINESS).fill('Example Co');
     await next(dialog).click();
     const usecases = dialog.locator('[data-wiz-step="usecases"]');
     await usecases.getByRole('textbox', { name: 'Your use cases' }).fill('Forecast weekly demand: Predict units per store and week\nReduce customer churn');

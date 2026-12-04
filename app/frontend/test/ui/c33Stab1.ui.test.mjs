@@ -17,6 +17,8 @@ test('RC7W-W1b-07: Escape asks before closing a wizard with changes; staying kee
     page.on('dialog', (d) => { asked.push(d.message()); d.dismiss(); });
     await page.locator('[data-start-new]').first().click();
     const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
+    await dialog.getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Example Co');
+    await dialog.getByRole('button', { name: 'Next' }).click();
     await dialog.locator('[data-wiz-path="discover"]').click();
     await dialog.getByRole('button', { name: 'Next' }).waitFor();
     await page.waitForFunction(() => document.querySelector('[data-wiz-path="discover"]:is([aria-checked="true"],[aria-pressed="true"],[data-selected="true"])') || [...document.querySelectorAll('[role="dialog"] button')].some((b) => b.textContent.trim() === 'Next' && !b.disabled));
@@ -43,6 +45,8 @@ test('RC7W-W1a-03: a pick made before /api/me answers is still kept when the wiz
     page.on('dialog', (d) => d.dismiss());
     await page.locator('[data-start-new]').first().click();
     const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
+    await dialog.getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Example Co');
+    await dialog.getByRole('button', { name: 'Next' }).click();
     await dialog.locator('[data-wiz-path="discover"]').click();
     await dialog.getByRole('button', { name: 'Next' }).waitFor();
     release();

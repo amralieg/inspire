@@ -76,15 +76,18 @@ test('REQ-785 REQ-786: Stop with more than 100 tables leaves the not sorted ones
   } finally { await ui.close(); }
 });
 
-test('REQ-788: step 1 shows the Business name above the path choice and focuses it', async () => {
+test('REQ-788: step 1 shows the Business name above the profile choice and focuses it; the path cards are on step 2', async () => {
   const ui = await openUi('choose', { sessions: [], portfolioRuns: [{ runs: '0', businesses: '0' }], portfolioUseCases: [], portfolioMvps: [] }, '&demo=1', {});
   try {
     await ui.page.locator('[data-start-new]').first().click();
     const name = ui.page.getByRole('textbox', { name: 'Business Name' });
     await name.waitFor({ timeout: 15000 });
-    await ui.page.locator('[data-wiz-path="discover"]').waitFor();
     const top = async (loc) => (await loc.boundingBox()).y;
-    assert.ok(await top(name) < await top(ui.page.locator('[data-wiz-path="discover"]')), 'the name is above the path cards');
+    assert.ok(await top(name) < await top(ui.page.locator('[data-launch-profile]')), 'the name is above the profile choice');
     assert.equal(await ui.page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Business Name');
+    assert.equal(await ui.page.locator('[data-wiz-path]').count(), 0, 'REQ-792: the path cards moved to step 2');
+    await name.fill('Example Co');
+    await ui.page.getByRole('button', { name: 'Next' }).click();
+    await ui.page.locator('[data-wiz-path="discover"]').waitFor();
   } finally { await ui.close(); }
 });

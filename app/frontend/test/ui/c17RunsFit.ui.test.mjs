@@ -38,8 +38,9 @@ test('c17: the Runs step fits 1280x800 and the left-out list is searchable', asy
     await page.locator('[data-start-new]').first().click();
     const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
     await dialog.waitFor({ timeout: 15000 });
-    await dialog.locator('[data-wiz-path="discover"]').click();
     await dialog.getByPlaceholder(BUSINESS).fill('Example Co');
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-path="discover"]').click();
     await next(dialog).click();
     await dialog.locator('[data-wiz-step="data"]').locator('[data-wiz-kind="find"]').click();
     for (const id of ['tree', 'links', 'filters', 'domains', 'review']) {

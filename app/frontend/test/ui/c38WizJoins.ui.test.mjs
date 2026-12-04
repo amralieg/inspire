@@ -43,8 +43,9 @@ const init = (page) => page.addInitScript(() => {
 });
 // REQ-606: Start takes the path and the business name; Next opens Data, where the find|choose segmented choice sits.
 const toChoose = async (dialog) => {
-  await dialog.locator('[data-wiz-path="discover"]').click();
   await dialog.getByPlaceholder(BUSINESS).fill('Example Co');
+  await next(dialog).click();
+  await dialog.locator('[data-wiz-path="discover"]').click();
   await next(dialog).click();
   const data = dialog.locator('[data-wiz-step="data"]');
   await data.waitFor({ timeout: 15000 });
