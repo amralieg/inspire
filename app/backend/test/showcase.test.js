@@ -429,6 +429,6 @@ test('the demo sends the App shell bundle compressed under its same-origin polic
 test('showcase manifest entries carry the app version and the demo shows it', () => {
   const summary = S.showcaseSummary(bundle({ build: 'v9.9.9', recorded_at: '2026-12-01T00:00:00.000Z' }));
   assert.equal(summary.build, 'v9.9.9');
-  const bar = fs.readFileSync(path.join(__dirname, '../../app/frontend/src/components/ShowcaseBar.jsx'), 'utf8');
+  const bar = fs.readFileSync(path.join(__dirname, '../../frontend/src/components/ShowcaseBar.jsx'), 'utf8');
   assert.match(bar, /showcase\.build/);
 });
