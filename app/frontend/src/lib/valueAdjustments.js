@@ -1,5 +1,4 @@
-// REQ-782 "Your adjustments": edits the rows of answers.adjustments and writes one row as text. No maths here; the server adds and multiplies.
-import { moneyText } from './valueWizard.js';
+// REQ-782 "Your adjustments": edits the rows of answers.adjustments. No maths here; the server adds and multiplies.
 
 export const MAX_ADJUSTMENTS = 20;
 
@@ -12,9 +11,3 @@ export function addAdjustment(rows) {
 }
 export const setAdjustment = (rows, id, patch) => rows.map((r) => (r.id === id ? { ...r, ...patch } : r));
 export const removeAdjustment = (rows, id) => rows.filter((r) => r.id !== id);
-
-export function adjustmentText(row, currency) {
-  const sign = row.dir === 'down' ? '-' : '+';
-  const size = row.how === 'amt' ? moneyText(currency, row.value) : `${row.value}%`;
-  return `${sign}${size} ${String(row.name || '').trim()}`.trim();
-}
