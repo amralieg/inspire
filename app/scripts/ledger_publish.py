@@ -76,6 +76,14 @@ PARAPHRASE = (
     ("you stupid I was sleeping why do not you grant", "I was sleeping, why did you not grant (paraphrased)"),
     ("first page useless", "first page does not help (paraphrased)"),
     ('"what is this shit"', '"what is this" (paraphrased)'),
+    ("I get this shit on screen", "I get this on screen (paraphrased)"),
+    ("service principla shit access", "service principla access (paraphrased)"),
+    ("service princila shit again, I TILD YOU SOLVE THIS SHIT ONCE AND FOR ALL", "service princila problems again, I TILD YOU SOLVE THIS ONCE AND FOR ALL (paraphrased)"),
+    ("they donot fuckin know", "they donot know (paraphrased)"),
+    ("fix this shit,", "fix this (paraphrased),"),
+    ("styled what is this shit on", "styled what is this on (paraphrased)"),
+    ("you spit out shit to them", "you give them nothing useful (paraphrased)"),
+    ("I FUCKING GOT THIS", "I GOT THIS (paraphrased)"),
 )
 
 HANDOFF_STATES_OK = ("DONE",)
