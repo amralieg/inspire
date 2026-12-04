@@ -2,9 +2,9 @@
 // (find) or the Object | Access grid (choose) under one sticky selection bar: counts, a one-line warning with "Why?", and "View all".
 // What the person ticks is draft.chosen (the highest fully-ticked catalog, catalog.schema or catalog.schema.table names); the launch reads it
 // (LaunchPage takes it as wiz.chosen). The shell draws the heading and the business name; every prop after apiFetch is optional.
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AlertCircle } from 'lucide-react';
-import { DATA_CHOOSE, DATA_FIND, PATH_MATCH, leaveOut, PRODUCTION_CATALOG_ADVICE, TABLE_SELECTION_WARN_THRESHOLD } from '../../lib/startWizard';
+import { DATA_CHOOSE, DATA_FIND, PATH_MATCH, leaveOut, PRODUCTION_CATALOG_ADVICE, TABLE_SELECTION_WARN_THRESHOLD, usableChosen } from '../../lib/startWizard';
 import { devWarningLines } from '../../lib/devNames';
 import { plural } from '../../lib/plural';
 import { PlainMessage } from '../TechnicalDetails';
@@ -18,7 +18,7 @@ function SelectionBar({ chosen, count, checks }) {
   const [why, setWhy] = useState(false);
   const [all, setAll] = useState(false);
   const level = (n) => chosen.filter((x) => x.split('.').length === n).length;
-  const counts = [level(1) && plural(level(1), 'catalog'), level(2) && plural(level(2), 'schema'), chosen.length > 0 && typeof count === 'number' && plural(count, 'table')].filter(Boolean).join(' · ');
+  const counts = [level(1) && plural(level(1), 'catalog'), level(2) && plural(level(2), 'schema'), chosen.length > 0 && typeof count === 'number' && `${plural(count, 'table')} you can read`].filter(Boolean).join(' · ');
   const warning = [...devWarningLines(chosen.filter((n) => n.split('.').length < 3).map((name) => ({ kind: name.includes('.') ? 'schema' : 'catalog', name }))),
     typeof count === 'number' && count > TABLE_SELECTION_WARN_THRESHOLD && `${plural(count, 'table')} picked, so this run will likely take longer.`].filter(Boolean).join(' ');
   return (
@@ -55,21 +55,23 @@ function AccessNote({ tables, count, onLeave }) {
   );
 }
 
-export default function DataStep({ draft, setDraft, apiFetch, settings, onReady, catalogCache, count = null, checks = [], unreadable = [] }) {
+export default function DataStep({ draft, setDraft, apiFetch, settings, onReady, catalogCache, count = null, checks = [], unreadable = [], locked = [], onLocked }) {
   const left = Array.isArray(draft?.leftOut) ? draft.leftOut : [];
   const shown = unreadable.filter((t) => !left.includes(t));
   const chosen = Array.isArray(draft?.chosen) ? draft.chosen : [];
+  const usable = usableChosen(chosen, locked);
+  const loaded = useCallback((rows) => onLocked?.(rows.filter((r) => !r.accessible).map((r) => r.fullName)), [onLocked]);
   const match = draft?.path === PATH_MATCH; // Match brings use cases for existing data: only the pick grid, no find choice
   const choice = match ? DATA_CHOOSE : draft?.dataChoice;
-  const ready = choice === DATA_CHOOSE && chosen.length > 0 && count !== 0;
+  const ready = choice === DATA_CHOOSE && usable.length > 0 && count !== 0;
   useEffect(() => { if (choice !== DATA_FIND) onReady?.(ready); }, [onReady, choice, ready]); // find: the scope body reports its own
   return (
     <section data-wiz-step="data" className="w-full space-y-4">
       {!match && <KindChoice draft={draft} setDraft={setDraft} />}
       {choice === DATA_FIND && apiFetch && <ScopeStep embedded draft={draft} setDraft={setDraft} settings={settings} apiFetch={apiFetch} onReady={onReady} />}
       {choice === DATA_CHOOSE && shown.length > 0 && <AccessNote tables={shown} count={count} onLeave={() => setDraft(leaveOut(draft, shown))} />}
-      {choice === DATA_CHOOSE && <SelectionBar chosen={chosen} count={count} checks={checks} />}
-      {choice === DATA_CHOOSE && apiFetch && <CatalogGrid apiFetch={apiFetch} warehouseId={settings?.warehouseId || ''} deep cache={catalogCache} head="Object" picked={chosen} onChange={(next) => setDraft({ chosen: next })} />}
+      {choice === DATA_CHOOSE && <SelectionBar chosen={usable} count={count} checks={checks} />}
+      {choice === DATA_CHOOSE && apiFetch && <CatalogGrid apiFetch={apiFetch} warehouseId={settings?.warehouseId || ''} deep cache={catalogCache} onLoaded={loaded} head="Object" picked={chosen} onChange={(next) => setDraft({ chosen: next })} />}
     </section>
   );
 }

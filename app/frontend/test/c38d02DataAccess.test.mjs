@@ -21,7 +21,7 @@ test('C36-W8-03: the step count names readable tables', () => {
 
 test('C36-W11-03: a catalog with unknown access never reads Accessible', () => {
   const grid = read('../src/components/startWizard/CatalogGrid.jsx');
-  assert.match(grid, /const unknown = app == null && person && type === 'CATALOG'/);
+  assert.match(grid, /const unknown = app === null && person && type === 'CATALOG'/);
   assert.match(grid, /accessible = app === true \|\| \(app == null && person && !unknown\)/);
   assert.match(grid, /row\.unknown \? \([\s\S]{0,300}Checking access/);
 });

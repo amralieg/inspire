@@ -18,11 +18,12 @@ const FLAGS = 'include_unreadable=1';
 
 // Accessible = the App's own identity can read it (REQ-418: discovery and the build read as the App), among what the person sees (REQ-521).
 // Unprobed (null) falls back to what the person reads. `need` says who must be given access.
-function rowOf(type, fullName, label, raw) {
+export function rowOf(type, fullName, label, raw) {
   const person = raw.readable !== false && raw.request !== 'person'; // request:'person' = the listing's own read probe refused it
   const app = raw.inspire_readable;
-  const accessible = app === true || (app == null && person);
-  return { type, fullName, label, accessible, need: person || app === true ? ['inspire'] : ['person', 'inspire'], owner: typeof raw.owner === 'string' ? raw.owner : '' };
+  const unknown = app === null && person && type === 'CATALOG'; // C36-W11-03: not probed yet is not Accessible
+  const accessible = app === true || (app == null && person && !unknown);
+  return { type, fullName, label, accessible, unknown, need: person || app === true ? ['inspire'] : ['person', 'inspire'], owner: typeof raw.owner === 'string' ? raw.owner : '' };
 }
 
 export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picked = [], onPick, onChange, onLoaded, head = 'Catalog', cache }) {
@@ -142,6 +143,8 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
         <td className="py-2 pe-2 text-sm">
           {row.accessible ? (
             <span data-grid-status="" className="inline-flex items-center gap-1 text-success-fg"><CheckCircle2 size={14} aria-hidden /> Accessible</span>
+          ) : row.unknown ? (
+            <span data-grid-status="" className="whitespace-nowrap text-xs text-text-secondary">Checking access{' '}<button type="button" disabled={again[row.fullName] === 'Checking'} onClick={() => tryAgain(row)} className="glow-focus inline-block min-h-6 rounded-md border border-border px-2 align-middle text-xs font-semibold text-text-primary hover:border-border-strong">Try again</button>{still}</span>
           ) : note === 'Request sent' ? (
             <><span role="status" className="inline-flex items-center gap-1 text-success-fg"><CheckCircle2 size={14} aria-hidden /> Request sent</span>{tryBtn}{still}</>
           ) : (
