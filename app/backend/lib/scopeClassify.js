@@ -4,8 +4,8 @@
 //   POST /api/inspire/scope/classify { warehouse_id, catalogs?: [], picks?: [fqn], budget_ms? }
 //   -> { partial, partial_note?, catalogs: [node], unreadable: [catalog] }, node = { level, name, fqn, in, reason, unsure?, pending?, inherited?, tables, env?, kind?, children }
 // Rules (D587-4): names and comments only (information_schema, never a column list or a data row); an unsure node is kept with the reason
-// "unsure, kept"; every node has a reason; every node has its table count; tables are packed across schemas, one call per 300; past the budget
-// (default 45 s) no new model call starts and the result is labelled partial. A failed model call leaves its nodes unsure, never an error.
+// "unsure, kept"; every node has a reason; every node has its table count; tables are packed across schemas, one call per 300; past the per-request cap
+// (REQUEST_CAP_MS, only so one HTTP request ends before the proxy limit) no new model call starts, the rest is "Sorting…" and the client calls again. Over 100 tables an unsure node is left out (REQ-786). A failed model call leaves its nodes unsure, never an error.
 const { tablePrompt, parseTables } = require('./appTableLabels');
 const { replyContent } = require('./appFeedback');
 const { readCounts } = require('./scopeCounts');
@@ -15,9 +15,11 @@ const { isInspireOwnSchema } = require('../../frontend/src/lib/inspireOwnObjects
 const { isReadDenied } = require('./inspireImplement');
 
 const UNSURE = 'unsure, kept';
-const PENDING = 'Not classified yet (time budget), kept';
+const UNSURE_OUT = 'unsure, left out (over 100 tables)';
+const OVER = 100;
+const PENDING = 'Sorting…';
 const CANNOT_READ = 'You cannot read this catalog'; // its own information_schema refuses the read (no USE CATALOG): out, with 0 tables (REQ-593 C3)
-const DEFAULT_BUDGET_MS = 45000; // one HTTP request: the Databricks Apps proxy cuts it at about 60 s
+const REQUEST_CAP_MS = 45000; // one HTTP request: the Databricks Apps proxy cuts it at about 60 s (UI-03 saw 504s at 345 s)
 const READ_SHARE = 0.4; // the information_schema reads may use this share of the budget; the model calls keep the rest
 const FOLLOW_READ_SHARE = 0.8;
 const BATCH = 300;
@@ -64,19 +66,20 @@ function parseSchemas(reply, items) {
 
 const ENV_WORD = { p: 'prod', d: 'dev' };
 const KIND_WORD = { b: 'business', t: 'technical' };
-function catalogVerdict(v, picked) {
+const unsureOf = (big) => (big ? { in: false, reason: UNSURE_OUT, unsure: true } : { in: true, reason: UNSURE, unsure: true });
+function catalogVerdict(v, picked, big) {
   if (v && v.env === 'd') return { in: !!picked, reason: picked ? 'Picked by you' : 'Dev, test or sandbox catalog', env: 'dev', kind: KIND_WORD[v.kind] || null };
   if (v && v.kind === 't') return { in: false, reason: 'Technical catalog (platform, logs or system)', env: ENV_WORD[v.env] || null, kind: 'technical' };
   if (v && v.env === 'p' && v.kind === 'b') return { in: true, reason: 'Production business catalog', env: 'prod', kind: 'business' };
-  return { in: true, reason: UNSURE, unsure: true, env: v ? ENV_WORD[v.env] || null : null, kind: v ? KIND_WORD[v.kind] || null : null };
+  return { ...unsureOf(big), env: v ? ENV_WORD[v.env] || null : null, kind: v ? KIND_WORD[v.kind] || null : null };
 }
-function schemaVerdict(v) {
+function schemaVerdict(v, big) {
   if (v === 't') return { in: false, reason: 'Technical schema (platform, logs or audit)', kind: 'technical' };
   if (v === 'b') return { in: true, reason: 'Business schema', kind: 'business' };
-  return { in: true, reason: UNSURE, unsure: true };
+  return unsureOf(big);
 }
-function tableVerdict(v) {
-  if (!v) return { in: true, reason: UNSURE, unsure: true };
+function tableVerdict(v, big) {
+  if (!v) return unsureOf(big);
   if (v.env === 'dev') return { in: false, reason: 'Dev, test or sandbox copy' };
   if (v.label === 'technical') return { in: false, reason: 'Technical table (platform, logs or audit)' };
   return { in: true, reason: `Business table (${v.label})` };
@@ -84,9 +87,9 @@ function tableVerdict(v) {
 
 // deps: { query(sql) -> rows[], ask(prompt) -> text (may throw), now() -> ms }.
 // REQ-602: onProgress({ done, total }) counts the catalog reads, the catalog call, the schema calls and the table batches; the total is fixed once the catalogs are known (reads + the catalog call), so the bar never moves its denominator.
-async function classifyScope(deps, { catalogs: only = [], picks = [], budgetMs = DEFAULT_BUDGET_MS, onProgress = () => {} } = {}) {
+async function classifyScope(deps, { catalogs: only = [], picks = [], budgetMs = REQUEST_CAP_MS, onProgress = () => {} } = {}) {
   const startedAt = deps.now();
-  const budget = Number(budgetMs) > 0 ? Number(budgetMs) : DEFAULT_BUDGET_MS;
+  const budget = Number(budgetMs) > 0 ? Number(budgetMs) : REQUEST_CAP_MS;
   const over = () => deps.now() - startedAt >= budget;
   // a follow-up (picks) reads only the picked catalogs, so its reads may use more of the budget
   const readShare = (picks || []).length ? FOLLOW_READ_SHARE : READ_SHARE;
@@ -120,6 +123,7 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], budgetMs =
   const under = (fqn) => !pickList.length || pickSet.has(fqn) || fqn.split('.').some((_, i, a) => i && i < a.length && pickSet.has(a.slice(0, i).join('.')));
   const parentOfPick = (fqn) => parents.has(fqn);
   const cats = listed.map((r) => ({ name: text(r.catalog_name), comment: sameLine(r.comment) })).filter((c) => counted.has(c.name) && (!wanted.size || wanted.has(c.name)));
+  const big = cats.reduce((n, c) => n + (Number(counted.get(c.name)) || 0), 0) > OVER; // the picked scope: over 100 tables, an unsure node is left out
 
   // names and comments of schemas and tables, per catalog (information_schema only)
   const data = {};
@@ -156,7 +160,7 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], budgetMs =
   const catVerdicts = l1.reply != null ? parseCatalogs(l1.reply, cats) : {};
   const nodes = cats.map((c) => {
     const d = data[c.name];
-    let verdict = l1.late ? { in: true, reason: PENDING, pending: true, env: null, kind: null } : catalogVerdict(catVerdicts[c.name], wanted.has(c.name));
+    let verdict = l1.late ? { in: true, reason: PENDING, pending: true, env: null, kind: null } : catalogVerdict(catVerdicts[c.name], wanted.has(c.name), big);
     if (d.late && verdict.in && !verdict.pending) verdict = { ...verdict, reason: PENDING, pending: true };
     if (d.unreadable) verdict = { in: false, reason: CANNOT_READ, env: verdict.env, kind: verdict.kind };
     const schemas = d.schemas.map((s) => ({
@@ -180,7 +184,7 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], budgetMs =
     const got = await ask(schemaPrompt(cat.name, cat.children.map((s) => ({ name: s.name, comment: s.comment, count: s.tables }))));
     const verdicts = got.reply != null ? parseSchemas(got.reply, cat.children) : {};
     cat.children.forEach((s) => {
-      if (got.late) { Object.assign(s, { in: true, reason: PENDING, pending: true }); skipped.schemas += 1; } else Object.assign(s, schemaVerdict(verdicts[s.name]));
+      if (got.late) { Object.assign(s, { in: true, reason: PENDING, pending: true }); skipped.schemas += 1; } else Object.assign(s, schemaVerdict(verdicts[s.name], big));
       if (!s.in) leftOut(s, 'Schema');
     });
   });
@@ -197,7 +201,7 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], budgetMs =
     const got = await ask(treePrompt(batch));
     const labels = got.reply != null ? parseTables(got.reply, batch) : {};
     slice.forEach((t) => {
-      if (got.late) { Object.assign(t, { in: true, reason: PENDING, pending: true }); skipped.tables += 1; } else Object.assign(t, tableVerdict(labels[t.fqn]));
+      if (got.late) { Object.assign(t, { in: true, reason: PENDING, pending: true }); skipped.tables += 1; } else Object.assign(t, tableVerdict(labels[t.fqn], big));
     });
   });
 
@@ -205,7 +209,7 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], budgetMs =
   const partial = skipped.schemas + skipped.tables + skipped.reads > 0 || l1.late === true;
   const out = { partial, catalogs: nodes, unreadable: cats.filter((c) => data[c.name].unreadable).map((c) => c.name) };
   if (partial) {
-    out.partial_note = `Stopped at the time budget (${Math.round(budget / 1000)} s). ${skipped.schemas} schemas and ${skipped.tables} tables are not classified yet and are kept.${skipped.reads ? ` ${skipped.reads} catalog reads were skipped.` : ''}`;
+    out.partial_note = `${skipped.schemas} schemas and ${skipped.tables} tables are still being sorted.${skipped.reads ? ` ${skipped.reads} catalog reads are still to do.` : ''}`;
   }
   return out;
 }

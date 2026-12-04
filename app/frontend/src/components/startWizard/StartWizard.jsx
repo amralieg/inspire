@@ -90,6 +90,7 @@ function WizHeader({ titleId, title, onClose, steps, index, heading, stepId }) {
 function StartStep({ draft, setDraft, onNoData, setSlot }) {
   return (
     <section data-wiz-step="start" className="space-y-4">
+      <div ref={setSlot} />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {[PATH_DISCOVER, PATH_MATCH].map((id) => (
           <button key={id} type="button" data-wiz-path={id} aria-pressed={draft.path === id} onClick={() => setDraft({ path: id, dataChoice: id === PATH_MATCH ? DATA_CHOOSE : DATA_FIND })}
@@ -102,7 +103,6 @@ function StartStep({ draft, setDraft, onNoData, setSlot }) {
           </button>
         ))}
       </div>
-      <div ref={setSlot} />
       {onNoData && (
         <p>
           <button type="button" data-wiz-no-data="" onClick={onNoData} className="inline-flex min-h-6 items-center text-sm font-semibold text-primary-fg underline">Try it on sample tables</button>

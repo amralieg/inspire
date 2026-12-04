@@ -1193,6 +1193,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                 <input dir="auto"
                   type="text"
                   aria-label="Business Name"
+                  autoFocus={wizMode}
                   placeholder="e.g. Contoso, Acme Corp, Retail Division"
                   value={params['00_business_name']}
                   onChange={(e) => updateParam('00_business_name', e.target.value)}

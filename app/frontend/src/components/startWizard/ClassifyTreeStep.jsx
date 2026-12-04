@@ -4,7 +4,7 @@
 // reads "N in, M out, K changed by you" and the exclusions go to draft.tree (G2 plan shape). Logic: lib/classifyTree.js.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DATA_CHOOSE } from '../../lib/startWizard';
-import { evaluateTree, exportExclusions, mergeRest, pendingTops, setNode, totalsLine } from '../../lib/classifyTree';
+import { evaluateTree, exportExclusions, mergeRest, pendingTops, setNode, stopPending, totalsLine } from '../../lib/classifyTree';
 import { postOf } from '../../lib/matchClient';
 import BusyNote, { useServerCount } from '../BusyNote';
 import { newSessionId } from '../../lib/runState';
@@ -14,7 +14,7 @@ import UcIcon from '../UcIcon';
 const plural = (n) => `${n} table${n === 1 ? '' : 's'}`;
 const INDENT = { catalog: 'ps-0', schema: 'ps-6', table: 'ps-12' };
 const below = (a, b) => b.startsWith(`${a}.`);
-const MAX_FOLLOW_UPS = 30; // each follow-up classifies what the last one left, inside the same request budget
+const minutesText = (n) => `${n} more minute${n === 1 ? '' : 's'}`;
 
 export default function ClassifyTreeStep({ draft, setDraft, settings, onReady }) {
   const warehouseId = settings?.warehouseId || '';
@@ -31,7 +31,9 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
   const [progressId, setProgressId] = useState('');
   const count = useServerCount(settings, progressId);
   const [overrides, setOverrides] = useState(kept?.treeOverrides || {});
-  const [resting, setResting] = useState(0); // nodes still not classified while the follow-up calls run
+  const [resting, setResting] = useState(0); // nodes still not sorted while the follow-up calls run
+  const [minutes, setMinutes] = useState(null); // REQ-785: from the pace measured across the follow-up calls; null until the first one ends
+  const stop = useRef({ stopped: false, cur: null });
   const [open, setOpen] = useState({});
   const asked = useRef({ key: '', promise: null });
   const fromDraft = useRef(Boolean(kept));
@@ -52,17 +54,25 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
       .then(async (data) => {
         if (cancelled) return;
         fromDraft.current = false; setAnswer(data); setOverrides({});
-        // A partial answer is finished by follow-up calls on the nodes it left (never one long request); a call that classifies nothing new ends the loop.
+        // A partial answer is finished by follow-up calls on the nodes it left (each call ends before the proxy limit, none is capped in number); a call that sorts nothing new ends the loop.
         let cur = data;
+        stop.current = { stopped: false, cur };
+        const t0 = Date.now();
+        const first = pendingTops(cur).length;
         try {
-          for (let round = 0; round < MAX_FOLLOW_UPS && !cancelled; round += 1) {
+          while (!cancelled && !stop.current.stopped) {
             const rest = pendingTops(cur);
             if (!rest.length) break;
             setResting(rest.length);
             const more = await postOf(settings)('/api/inspire/scope/classify', { warehouse_id: warehouseId, progress_id: newSessionId(), ...(scope.length ? { catalogs: scope } : {}), picks: rest });
+            if (stop.current.stopped) break;
             const next = mergeRest(cur, more);
             const same = pendingTops(next).join('\n') === rest.join('\n');
+            const left = pendingTops(next).length;
+            const perSecond = (first - left) / Math.max(1, (Date.now() - t0) / 1000);
+            setMinutes(perSecond > 0 ? Math.max(1, Math.ceil(left / perSecond / 60)) : null);
             cur = next;
+            stop.current.cur = next;
             if (!cancelled) setAnswer(next);
             if (same) break;
           }
@@ -74,6 +84,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings?.token, settings?.databricksHost, warehouseId, scopeKey, attempt]);
 
+  const stopNow = () => { stop.current.stopped = true; setAnswer(stopPending(stop.current.cur)); setResting(0); };
   const evaluated = useMemo(() => (result ? evaluateTree(result, overrides) : null), [result, overrides]);
 
   // The draft is written in the same event as the click (never one render later), and once when the classification arrives.
@@ -147,7 +158,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
 
   return (
     <section data-wiz-step="tree" className="space-y-4">
-      <p className="text-sm text-text-secondary">Inspire sorted your catalogs, schemas and tables from their names and comments. Tick items and move them between Included and Excluded. A node it was unsure about is kept.</p>
+      <p className="text-sm text-text-secondary">Inspire sorted your catalogs, schemas and tables from their names and comments. Tick items and move them between Included and Excluded. A node it was unsure about is kept, or left out when your scope has more than 100 tables.</p>
       {!result && !error && <BusyNote bar done={count.done} total={count.total} text="Classifying your catalogs" hint="This step takes about a minute." className="text-sm text-text-secondary" />}
       {error && (
         <div role="alert" className="text-sm text-error-fg">
@@ -155,7 +166,12 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
           <button type="button" className="underline" onClick={() => { setAnswer(null); setAttempt((n) => n + 1); }}>Try again</button>
         </div>
       )}
-      {result && resting > 0 && <p data-tree-resting role="status" className="text-sm text-text-secondary">Classifying the rest: {resting} {resting === 1 ? 'item' : 'items'} left.</p>}
+      {result && resting > 0 && (
+        <p data-tree-resting role="status" className="flex flex-wrap items-center gap-3 text-sm text-text-secondary">
+          <span>Sorting {resting} {resting === 1 ? 'item' : 'items'} left · {minutes ? `about ${minutesText(minutes)} at the current pace` : 'estimating…'}</span>
+          <button type="button" className="rounded border border-border px-2 py-1 text-sm" onClick={stopNow}>Stop and let me choose</button>
+        </p>
+      )}
       {result && result.partial && !resting && <p data-tree-partial className="text-sm text-text-secondary">{result.partial_note || 'Some nodes are not classified yet and are kept.'}</p>}
       {evaluated && (
         <>
