@@ -95,7 +95,7 @@ export function CountNotes({ run }) {
   if (!out && !shared) return null;
   return (
     <div data-value-count-notes="" className="mt-2 text-caption text-text-secondary">
-      {out > 0 && <p>{`${out} ${plural(out, 'estimate', 'estimates')} outside $100K to $100M not counted: check the numbers`}</p>}
+      {out > 0 && <p>{`${out} ${plural(out, 'estimate', 'estimates')} outside 100K to 100M not counted: check the numbers`}</p>}
       {shared > 0 && <p>{`${shared} shared ${plural(shared, 'value', 'values')} counted once`}</p>}
     </div>
   );
@@ -117,7 +117,7 @@ export function provisionalOf(useCases, nameOf) {
     leftOut[u.currency] = (leftOut[u.currency] || 0) + lost;
     if (u.status !== 'estimated') continue;
     const why = u.overlap && u.overlap.counted === false ? `counted once under ${nameOf?.(u.overlap.with) || u.overlap.with}`
-      : u.counted === false ? 'outside $100K to $100M, not counted' : `${moneyText(u.currency, kept)} counted`;
+      : u.counted === false ? 'outside 100K to 100M, not counted' : `${moneyText(u.currency, kept)} counted`;
     notes.push(`${moneyText(u.currency, u.amount)} ${nameOf?.(id) || id}: ${why}`);
   }
   const left = Object.keys(leftOut).length > 0;

@@ -47,8 +47,8 @@ export function fakeYearly(body, { calculated = false } = {}) {
     return { id: d.id, label: d.label, verb: d.verb, amount: (sum * 100 - 50 * (answers.excluded_groups || []).length) * (answers.attribution_pct ?? 100) * 0.01, per_group: true,
       inputs: d.asks.map((a) => ({ id: a.id, label: a.label, kind: a.kind, source: a.source, value: a.source === 'data' ? records : Number(typed[a.id]) })) };
   });
-  return { verb: parts[0]?.verb || 'REDUCE COST', period: 'Per Year', estimated: !calculated, calculated, currency: 'USD',
-    total: { unit: 'USD', amount: parts.reduce((s, p) => s + p.amount, 0) }, parts,
+  return { verb: parts[0]?.verb || 'REDUCE COST', period: 'Per Year', estimated: !calculated, calculated, currency: answers.currency || 'USD',
+    total: { unit: answers.currency || 'USD', amount: parts.reduce((s, p) => s + p.amount, 0) }, parts,
     groups: { grouping_label: 'By region', covered: plan.groups.length - (answers.excluded_groups || []).length, of: plan.groups.length },
     case_noun: plan.case_noun, attribution_pct: answers.attribution_pct ?? 100 };
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PlainMessage } from './TechnicalDetails';
+import CurrencySelect from './CurrencySelect.jsx';
 import DrawerShell from './DrawerShell';
 import BusyNote from './BusyNote';
 import ValueHistory from './ValueHistory';
@@ -49,6 +50,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   const [planState, setPlanState] = useState({ status: 'idle', plan: null, error: '' });
   const [ask, setAsk] = useState(null);
   const [answers, setAnswers] = useState(null);
+  const [currency, setCurrency] = useState(() => saved?.currency || DEFAULT_CURRENCY);
   const [page, setPage] = useState('data');
   const [trail, setTrail] = useState([]);
   const pageRef = useRef('data');
@@ -98,7 +100,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
         setPlanState({ status: 'ready', plan: got.plan, error: '' });
         setAnswers((prev) => {
           const next = prev ? carryAnswers(got.plan, prev) : initialAnswers(got.plan, saved);
-          return { ...next, scope: ask.scope };
+          return { ...next, scope: ask.scope, currency: ask.currency };
         });
       })
       .catch((err) => { if (live) setPlanState({ status: 'error', plan: null, error: messageOf(err), final: isDeterministicFailure(err) }); });
@@ -183,7 +185,6 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   // one when none is picked), waits for it with the footer showing progress, then saves the plan defaults as a Provisional estimate.
   const askPlan = (sc) => {
     const body = withoutChoice(sc);
-    const currency = answers?.currency || saved?.currency || DEFAULT_CURRENCY;
     const key = JSON.stringify([body, currency]);
     if (planKey.current !== key) { planKey.current = key; setAsk((a) => ({ id: (a?.id || 0) + 1, scope: body, currency })); }
   };
@@ -284,6 +285,9 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
               onScope={(s) => { setError(''); setScope(s); }} onFacts={(f) => { setFactsState({ status: 'ready', facts: f, error: '' }); setScope(null); }} />
           ))}
           {plan?.likely_value && <p data-likely-value="" className="text-sm font-semibold text-text-primary">{likelyLineOf(plan.likely_value, answers?.attribution_pct)}</p>}
+          <label className="flex items-center gap-2 text-sm font-semibold text-text-primary">Currency of the amounts
+            <CurrencySelect value={currency} onChange={(c) => { setCurrency(c); setAnswers((a) => (a ? { ...a, currency: c } : a)); }} />
+          </label>
           <TuneFromDataOption onChange={(on) => edit((a) => ({ ...a, tune_from_data: on }))} />
           {scope?.choice === 'filter' && <StepFilter facts={facts} scope={scope} post={post} onScope={(s) => setScope(s)} />}
           {counted && <p data-scope-count="" className="rounded-md border border-border bg-bg-subtle px-3 py-2 text-sm font-semibold text-text-primary">{`After the filter: ${Number(scope.rows_after).toLocaleString('en-US')} of ${Number(scope.rows_before ?? facts.rows).toLocaleString('en-US')} ${noun}s`}</p>}
