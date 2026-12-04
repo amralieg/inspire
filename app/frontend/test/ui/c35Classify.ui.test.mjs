@@ -14,7 +14,7 @@ const classify = (n, delay, seen) => (app) => app.post('/api/inspire/scope/class
   const picks = req.body.picks;
   if (picks) await sleep(seen.length === 2 ? delay + 1000 : delay);
   const ids = picks ? picks.map((f) => Number(f.split('.t')[1])) : Array.from({ length: n }, (_, i) => i);
-  const kids = ids.map((i, k) => table(i, Boolean(picks) && k === 0));
+  const kids = ids.map((i, k) => table(i, picks ? k === 0 : n > 100 && i === 1)); // C36-W1b-04: Next needs two tables in, so with >100 the first answer holds one sorted table beside the one the first round sorts
   res.json({ partial: true, partial_note: 'x', catalogs: [{ level: 'catalog', name: 'main', fqn: 'main', env: 'prod', kind: 'business', in: true, reason: 'Production business catalog', tables: ids.length,
     children: [{ level: 'schema', name: 's', fqn: 'main.s', kind: 'business', in: true, reason: 'Business schema', tables: ids.length, children: kids }] }] });
 });
@@ -93,14 +93,14 @@ test('REQ-788: step 1 shows the Business name above the profile choice and focus
 });
 
 // c36 (REQ-785, REQ-793): the first answer of a whole UC is partial with catalogs whose read was late (pending, no children).
-const cat = (i, sorted) => ({ level: 'catalog', name: `c${i}`, fqn: `c${i}`, env: 'prod', kind: 'business', in: true, tables: 30, ...(sorted ? { reason: 'Production business catalog', children: [] } : { reason: 'Sorting…', pending: true, children: [] }) });
+const cat = (i, sorted) => ({ level: 'catalog', name: `c${i}`, fqn: `c${i}`, env: 'prod', kind: 'business', in: true, tables: 30, ...(sorted ? { reason: 'Production business catalog', children: [{ level: 'schema', name: 's', fqn: `c${i}.s`, kind: 'business', in: true, reason: 'Business schema', tables: 2, children: [0, 1].map((t) => ({ level: 'table', name: `t${t}`, fqn: `c${i}.s.t${t}`, in: true, tables: 1, reason: 'Business table (x)' })) }] } : { reason: 'Sorting…', pending: true, children: [] }) });
 // each follow-up sorts `step` of the catalogs it is asked about (0: no progress at all)
 const lateCats = (n, step, delay, seen) => (app) => app.post('/api/inspire/scope/classify', async (req, res) => {
   seen.push(req.body);
   const picks = req.body.picks;
   if (picks) await sleep(delay);
   const ids = picks ? picks.map((f) => Number(f.slice(1))) : Array.from({ length: n }, (_, i) => i);
-  res.json({ partial: true, partial_note: `0 schemas and 0 tables are still being sorted. ${ids.length} catalog reads are still to do.`, catalogs: ids.map((i, k) => cat(i, Boolean(picks) && k < step)) });
+  res.json({ partial: true, partial_note: `0 schemas and 0 tables are still being sorted. ${ids.length} catalog reads are still to do.`, catalogs: ids.map((i, k) => cat(i, Boolean(picks) && k < step)).concat(picks ? [] : [cat(n, true)]) }); // C36-W1b-04: one sorted catalog with two tables is in from the first answer
 });
 const openLate = async (n, step, delay, seen) => {
   const ui = await openUi('wizStep', {}, '&step=tree', { mount: lateCats(n, step, delay, seen) });

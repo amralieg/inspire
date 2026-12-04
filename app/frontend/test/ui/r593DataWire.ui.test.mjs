@@ -26,7 +26,7 @@ const toData = async (dialog) => {
 const treeOf = (cats) => ({ catalogs: cats.map(([c, sch, tabs]) => ({ fqn: c, level: 'catalog', in: true, reason: '', children: [{ fqn: `${c}.${sch}`, level: 'schema', in: true, reason: '', children: tabs.map((t) => ({ fqn: `${c}.${sch}.${t}`, level: 'table', in: true, reason: '', comment: '', children: [] })) }] })) });
 const withFind = (fn, cats = [['alpha', 's', ['orders']]]) => (app) => {
   if (fn) fn(app);
-  app.post('/api/inspire/scope/classify', (req, res) => res.json(treeOf(cats)));
+  app.post('/api/inspire/scope/classify', (req, res) => res.json(treeOf(cats.map(([c, sch, tabs]) => [c, sch, tabs.length > 1 ? tabs : [...tabs, 'items']])))); // C36-W1b-04: Next needs two tables in; the plan still holds the one named
   app.post('/api/inspire/domains/propose', (req, res) => res.json({ domains: [{ name: 'Sales', tables: cats.flatMap(([c, sch, tabs]) => tabs.map((t) => `${c}.${sch}.${t}`)), subdomains: [] }] }));
 };
 const init = (page) => page.addInitScript(() => {

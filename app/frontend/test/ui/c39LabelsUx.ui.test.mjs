@@ -23,12 +23,12 @@ const nextWhenReady = async (dialog, what) => {
 const WARNING = (name) => `${name} looks like a dev catalog; Inspire advises production data.`;
 
 // REQ-600: the classifier and domains answers give the Runs step one run, so the walk from Data to Start is not blocked by an empty plan.
-const TREE = { catalogs: [{ fqn: 'main', level: 'catalog', in: true, reason: '', children: [{ fqn: 'main.s', level: 'schema', in: true, reason: '', children: [{ fqn: 'main.s.orders', level: 'table', in: true, reason: '', comment: '', children: [] }] }] }] };
+const TREE = { catalogs: [{ fqn: 'main', level: 'catalog', in: true, reason: '', children: [{ fqn: 'main.s', level: 'schema', in: true, reason: '', children: [{ fqn: 'main.s.orders', level: 'table', in: true, reason: '', comment: '', children: [] }, { fqn: 'main.s.items', level: 'table', in: true, reason: '', comment: '', children: [] }] }] }] };
 const withPlan = (fn) => (app) => {
   fn(app);
   app.post('/api/inspire/scope/classify', (_req, res) => res.json(TREE));
   app.post('/api/relationships', (_req, res) => res.json({ suggestions: [] }));
-  app.post('/api/inspire/domains/propose', (_req, res) => res.json({ domains: [{ name: 'Sales', tables: ['main.s.orders'], subdomains: [] }] }));
+  app.post('/api/inspire/domains/propose', (_req, res) => res.json({ domains: [{ name: 'Sales', tables: ['main.s.orders', 'main.s.items'], subdomains: [] }] }));
 };
 const init = (page) => page.addInitScript(() => {
   window.__launchCalls = [];
