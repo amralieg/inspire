@@ -144,6 +144,13 @@ export const MATCH_PROGRESS_TEXT = { waiting: 'Waiting', matching: 'Matching', m
 export const MATCH_REVIEW_TITLE = 'How your use cases match your data';
 export const MATCH_DROPPED_TITLE = 'Dropped from this use case';
 export const MATCH_ACCEPT = 'Accept and create use cases';
+// C36-W2-02: what the Review shows after Accept. `match.accepted` is { run_id, state, use_cases } (or the per-input verdict list once the Accept step has written it); `local` is the run this page just started.
+export function acceptView(match, local) {
+  const a = match && match.accepted;
+  const n = Array.isArray(a) && a.length ? a.filter((i) => i.verdict !== 'none').length : null;
+  if (!local && n == null) return { showAccept: true, text: '' };
+  return { showAccept: false, text: `Accepted.${local ? ` Run ${local.run_id} is ${local.state || 'running'}.` : ''}${n == null ? '' : ` ${n} use cases created.`}` };
+}
 
 export const ROUTES = {
   planSort: '/api/inspire/plan/sort',

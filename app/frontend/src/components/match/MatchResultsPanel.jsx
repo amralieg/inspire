@@ -3,7 +3,7 @@
 // (POST match/decision); then Accept (POST match/accept, phase accept). Renders nothing when match/result is state none.
 // Props: { settings, sessionId, apiFetch }.
 import { useEffect, useRef, useState } from 'react';
-import { DECISION_TEXT, MATCH_ACCEPT, MATCH_DECISIONS, MATCH_DROPPED_TITLE, MATCH_REVIEW_TITLE, PIECE_STATUS_TEXT, VERDICT_TEXT } from '../../lib/startWizard';
+import { DECISION_TEXT, MATCH_ACCEPT, acceptView, MATCH_DECISIONS, MATCH_DROPPED_TITLE, MATCH_REVIEW_TITLE, PIECE_STATUS_TEXT, VERDICT_TEXT } from '../../lib/startWizard';
 import Button from '../ui/Button';
 import { acceptMatch, postOf, readMatch, saveDecision } from '../../lib/matchClient';
 
@@ -48,7 +48,7 @@ export default function MatchResultsPanel({ settings, sessionId, apiFetch }) {
   const [chosen, setChosen] = useState({});
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState('');
-  const [accepted, setAccepted] = useState('');
+  const [accepted, setAccepted] = useState(null);
   const fetchRef = useRef(apiFetch);
   fetchRef.current = apiFetch;
   const inspireDatabase = settings && settings.inspireDatabase;
@@ -76,7 +76,8 @@ export default function MatchResultsPanel({ settings, sessionId, apiFetch }) {
 
   if (!match || match.state === 'none') return null;
   const reports = match.reports || [];
-  const acceptedOf = (inputNo) => (match.accepted || []).find((a) => a.input_no === inputNo) || null;
+  const view = acceptView(match, accepted);
+  const acceptedOf = (inputNo) => (Array.isArray(match.accepted) ? match.accepted : []).find((a) => a.input_no === inputNo) || null;
 
   const choose = async (inputNo, pieceNo, decision) => {
     setSaving(true);
@@ -93,7 +94,9 @@ export default function MatchResultsPanel({ settings, sessionId, apiFetch }) {
     setProblem('');
     try {
       const got = await acceptMatch(postOf(settings), where);
-      setAccepted(`Started run ${got.run_id}. The use cases you kept are created there.`);
+      setAccepted({ run_id: got.run_id, state: 'running' });
+      const next = await readMatch(fetchRef.current, { ...where, run_id: got.run_id });
+      if (next) setMatch(next);
     } catch (err) {
       setProblem(err && err.message ? err.message : 'Inspire could not start the accept run.');
     } finally { setSaving(false); }
@@ -133,8 +136,8 @@ export default function MatchResultsPanel({ settings, sessionId, apiFetch }) {
         );
       })}
       {problem && <p role="alert" className="text-sm text-db-red-fg">{problem}</p>}
-      {accepted && <p className="text-sm text-success-fg">{accepted}</p>}
-      {reports.length > 0 && (
+      {view.text && <p className="text-sm text-success-fg">{view.text}</p>}
+      {reports.length > 0 && view.showAccept && (
         <Button disabled={saving || match.state === 'running'} onClick={accept}>{MATCH_ACCEPT}</Button>
       )}
     </section>
