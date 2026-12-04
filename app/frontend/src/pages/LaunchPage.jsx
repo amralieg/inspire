@@ -1205,12 +1205,12 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                   onChange={(e) => updateParam('00_business_name', e.target.value)}
                   className="min-w-0 flex-1 w-full ps-10 pe-4 py-2.5 text-sm border border-border rounded-lg bg-surface text-text-primary placeholder:text-text-tertiary glow-focus transition-smooth"
                 />
-                <div className="flex shrink-0 flex-col gap-1 text-xs font-medium text-text-primary">
+                {wizMode && <div className="flex shrink-0 flex-col gap-1 text-xs font-medium text-text-primary">
                   <label htmlFor="run-currency" className="whitespace-nowrap">Currency for all value figures</label>
                   <CurrencySelect id="run-currency" value={params.currency} onChange={(c) => updateParam('currency', c)}
                     className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm font-normal text-text-primary glow-focus sm:w-80" />
                   <span className="font-normal text-text-secondary">Every value at stake, total and document of this run uses it. Default: USD.</span>
-                </div>
+                </div>}
                 <label className="flex shrink-0 items-center gap-2 text-xs font-medium text-text-primary">
                   <span className="whitespace-nowrap">{wizMode ? 'Load a saved profile (optional)' : 'Profile'}</span>
                   {profiles.length >= 7 ? (

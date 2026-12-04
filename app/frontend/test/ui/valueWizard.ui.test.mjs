@@ -206,14 +206,18 @@ test('W6: the Data, Kinds, Value story and Save steps fit a 1280x800 window with
   } finally { await ui.close(); }
 });
 
-test('REQ-781: EUR picked on the Data step shows on every wizard step, the saved box and the Edit panel, and no "$" appears', async () => {
+const savedIn = (currency) => ({ version: 2, saved_at: '2026-11-20T10:00:00Z', saved_by: 'amr@example.com', answers: { currency, attribution_pct: 100, drivers: {} },
+  yearly: { verb: 'INCREASE REVENUE', period: 'Per Year', estimated: true, entries: [{ kind: 'money', unit: currency, amount: 1000 }], total: { unit: currency, amount: 1000 }, parts: [] } });
+
+test('REQ-781 (REQ-789): an EUR run shows on every wizard step, the saved box and the Edit panel, and no "$" appears', async () => {
   const puts = [];
   const plans = [];
-  const { ui, card, page } = await openCard(mountWizard({ puts, plans }));
+  const { ui, card, page } = await openCard(mountWizard({ puts, plans, saved: savedIn('EUR') }));
   try {
     const dialog = await openWizard(page, card);
     await dialog.locator('[data-wizard-page="scope:facts"]').waitFor({ timeout: 15000 });
-    { const cur = dialog.getByLabel('Currency of the amounts'); await cur.fill('euro'); await cur.press('Enter'); }
+    assert.match(await dialog.locator('[data-run-currency]').innerText(), /EUR/, 'the run currency shows as a label');
+    assert.equal(await dialog.getByRole('combobox', { name: /Currency/ }).count(), 0, 'no currency picker in the value wizard');
     const seen = [];
     for (const p of ['driver:risk_avoided', 'driver:time_saved', 'story']) {
       await goTo(dialog, p);
@@ -236,21 +240,14 @@ test('REQ-781: EUR picked on the Data step shows on every wizard step, the saved
   } finally { await ui.close(); }
 });
 
-test('REQ-783: on the Data step searching "yen" and picking JPY with the keyboard shows ¥ on the story; Escape keeps the old currency', async () => {
+test('REQ-783 (REQ-789): a JPY run shows the label and ¥ on the story, with no picker on the Data step (the search tests moved to c36CurrencyPick.ui.test.mjs)', async () => {
   const plans = [];
-  const { ui, card, page } = await openCard(mountWizard({ plans }));
+  const { ui, card, page } = await openCard(mountWizard({ plans, saved: savedIn('JPY') }));
   try {
     const dialog = await openWizard(page, card);
     await dialog.locator('[data-wizard-page="scope:facts"]').waitFor({ timeout: 15000 });
-    const cur = dialog.getByRole('combobox', { name: 'Currency of the amounts' });
-    assert.match(await cur.inputValue(), /^USD\b/);
-    await cur.fill('yen'); await cur.press('Escape');
-    assert.match(await cur.inputValue(), /^USD\b/, 'Escape keeps the old value');
-    await dialog.waitFor();
-    await cur.fill('yen');
-    assert.match(await dialog.getByRole('option').first().innerText(), /^JPY ¥ Japanese Yen/);
-    await cur.press('Enter');
-    assert.equal(await cur.inputValue(), 'JPY ¥ Japanese Yen');
+    assert.match(await dialog.locator('[data-run-currency]').innerText(), /JPY ¥ Japanese Yen/);
+    assert.equal(await dialog.getByRole('combobox', { name: /Currency/ }).count(), 0);
     await goTo(dialog, 'story');
     assert.ok((await dialog.innerText()).includes('¥'), 'the story shows the yen');
     assert.equal(plans[0].currency, 'JPY');

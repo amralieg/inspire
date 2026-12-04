@@ -66,17 +66,19 @@ test('REQ-771: Recalculate opens the existing wizard', async () => {
   } finally { await ui.close(); }
 });
 
-test('REQ-781: the manual Currency select defaults to the value unit; choosing EUR saves unit EUR and the box shows it', async () => {
+const eurSaved = { version: 2, saved_at: '2026-11-20T10:00:00Z', saved_by: 'amr@example.com', answers: { currency: 'EUR', attribution_pct: 100, drivers: {} },
+  yearly: { ...manualYearly, currency: 'EUR', total: { unit: 'EUR', amount: 250000 } } };
+
+test('REQ-781 (REQ-789): the manual form shows the run currency as a label with no picker; an EUR run saves unit EUR and the box shows €, no "$"', async () => {
   const puts = [];
   const eur = { ...manualYearly, currency: 'EUR', total: { unit: 'EUR', amount: 250000 } };
-  const { ui, card, page } = await openCard(mountWizard({ puts, putReply: { status: 200, body: { version: 3, yearly: eur, disclaimer: 'x' } } }));
+  const { ui, card, page } = await openCard(mountWizard({ puts, saved: eurSaved, putReply: { status: 200, body: { version: 3, yearly: eur, disclaimer: 'x' } } }));
   try {
     await card.getByRole('button', { name: 'Edit value' }).click();
     const panel = page.getByRole('dialog', { name: 'Edit value' });
     await panel.getByRole('button', { name: 'Let me add manually' }).click();
-    const cur = panel.getByLabel('Currency');
-    assert.match(await cur.inputValue(), /^USD\b/, 'defaults to the value unit');
-    await cur.fill('euro'); await cur.press('Enter');
+    assert.match(await panel.locator('[data-run-currency]').innerText(), /EUR/, 'the run currency shows as a label');
+    assert.equal(await panel.getByRole('combobox').count(), 0, 'no currency picker');
     await panel.getByLabel('Number').fill('250000');
     await panel.getByLabel('By whom').fill('Finance team');
     await panel.getByLabel('Reason').fill('Q3 board figure');
@@ -84,54 +86,18 @@ test('REQ-781: the manual Currency select defaults to the value unit; choosing E
     await panel.waitFor({ state: 'hidden' });
     assert.equal(puts[0].answers.manual.unit, 'EUR');
     await page.waitForFunction(() => document.querySelector('[data-value-yearly]')?.textContent.includes('€250,000'));
+    assert.doesNotMatch(await card.locator('[data-value-yearly]').first().innerText(), /\$/);
   } finally { await ui.close(); }
 });
 
-test('REQ-783: searching "euro" in the manual form and pressing Enter saves unit EUR and the box shows €; Escape keeps the old value', async () => {
-  const puts = [];
-  const eur = { ...manualYearly, currency: 'EUR', total: { unit: 'EUR', amount: 250000 } };
-  const { ui, card, page } = await openCard(mountWizard({ puts, putReply: { status: 200, body: { version: 3, yearly: eur, disclaimer: 'x' } } }));
+test('REQ-783 (REQ-789): the manual form has no search box or option list; the currency search tests moved to c36CurrencyPick.ui.test.mjs', async () => {
+  const { ui, card, page } = await openCard(mountWizard({ saved: eurSaved }));
   try {
     await card.getByRole('button', { name: 'Edit value' }).click();
     const panel = page.getByRole('dialog', { name: 'Edit value' });
     await panel.getByRole('button', { name: 'Let me add manually' }).click();
-    const cur = panel.getByRole('combobox', { name: 'Currency' });
-    assert.equal(await cur.inputValue(), 'USD $ US Dollar');
-    await cur.click();
-    await cur.fill('euro');
-    assert.equal(await panel.getByRole('option').first().innerText(), 'EUR € Euro');
-    await cur.press('Escape');
-    assert.equal(await panel.getByRole('listbox').count(), 0, 'Escape closes the list');
-    await panel.waitFor();
-    assert.equal(await cur.inputValue(), 'USD $ US Dollar', 'Escape keeps the old value');
-    await cur.fill('dirham');
-    assert.deepEqual((await panel.getByRole('option').allInnerTexts()).map((t) => t.slice(0, 3)), ['AED', 'MAD']);
-    await cur.fill('euro'); await cur.press('Enter');
-    assert.equal(await cur.inputValue(), 'EUR € Euro');
-    await cur.focus();
-    await cur.press('ArrowDown'); await cur.press('ArrowDown');
-    await cur.press('Enter');
-    assert.notEqual(await cur.inputValue(), 'EUR € Euro', 'arrow keys move and Enter picks');
-    await cur.fill('€'); await cur.press('Enter');
-    await panel.getByLabel('Number').fill('250000');
-    await panel.getByLabel('By whom').fill('Finance team');
-    await panel.getByLabel('Reason').fill('Q3 board figure');
-    await panel.getByRole('button', { name: 'Save' }).click();
-    await panel.waitFor({ state: 'hidden' });
-    assert.equal(puts[0].answers.manual.unit, 'EUR');
-    await page.waitForFunction(() => document.querySelector('[data-value-yearly]')?.textContent.includes('€250,000'));
-  } finally { await ui.close(); }
-});
-
-test('REQ-783: a click on an option picks it, inside the modal', async () => {
-  const { ui, card, page } = await setup();
-  try {
-    await card.getByRole('button', { name: 'Edit value' }).click();
-    const panel = page.getByRole('dialog', { name: 'Edit value' });
-    await panel.getByRole('button', { name: 'Let me add manually' }).click();
-    const cur = panel.getByRole('combobox', { name: 'Currency' });
-    await cur.fill('swiss');
-    await panel.getByRole('option', { name: /^CHF/ }).click();
-    assert.equal(await cur.inputValue(), 'CHF Swiss Franc');
+    assert.equal(await panel.getByRole('combobox').count(), 0);
+    assert.equal(await panel.getByRole('listbox').count(), 0);
+    assert.match(await panel.locator('[data-run-currency]').innerText(), /EUR € Euro/);
   } finally { await ui.close(); }
 });
