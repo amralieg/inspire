@@ -138,7 +138,7 @@ export function mergeRest(result, rest) {
 export function stopPending(result) {
   const big = (result?.catalogs || []).reduce((n, c) => n + (Number(c.tables) || 0), 0) > 100;
   const settle = (n) => { Object.assign(n, { in: !big, reason: big ? 'not sorted, left out' : 'not sorted, kept' }); delete n.pending; (n.children || []).forEach(settle); };
-  const go = (list) => (list || []).map((n) => { if (!n.pending) return { ...n, children: go(n.children) }; const c = JSON.parse(JSON.stringify(n)); settle(c); return c; });
+  const go = (list) => (list || []).map((n) => { if (!n.pending) return { ...n, children: go(n.children) }; const c = structuredClone(n); settle(c); return c; });
   const out = { ...result, partial: false, catalogs: go(result?.catalogs) };
   delete out.partial_note;
   return out;
