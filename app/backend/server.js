@@ -64,7 +64,7 @@ const {
   APP_TOKEN, FROM_FORWARDED_TOKEN, FROM_HEADERS, FROM_REQUEST_TOKEN, PERSON_TOKEN, SCIM_ME_PATH, forwardedTokenOf, meResponse, personTokenOf, requestPerson,
 } = require('./lib/requestPerson');
 const {
-  APP_READ_PROBES, discoverReads, discoverWrites, listCatalogs, listSchemas, listTables, outputPlan, runReadPlan, scopeTables, skippedTablesDetail, ucMetadataParts,
+  APP_READ_PROBES, discoverReads, discoverWrites, listCatalogs, listSchemas, listTables, listingsOf, outputPlan, runReadPlan, scopeTables, skippedTablesDetail, ucMetadataParts,
   writeRefusalBody,
 } = require('./lib/ucReads');
 const { isMetricViewType, metricViewSkipLine, probeTableTypes, tableTypeOfDescribe, tableTypeUnknownLine, TYPE_CHECK_BUSY_REASON, UNUSABLE_REASON } = require('./lib/metricViews');
@@ -2585,7 +2585,7 @@ async function probeScopeTables(req, person, warehouseId, tables) {
 function listedScope(req, entries) {
   const kept = req.scopeListings || (req.scopeListings = new Map());
   const key = entries.join('\n');
-  if (!kept.has(key)) kept.set(key, scopeTables(dbFetch, req.dbHost, forwardedTokenOf(req), entries, SCOPE_PROBE_CEILING));
+  if (!kept.has(key)) kept.set(key, scopeTables(dbFetch, req.dbHost, forwardedTokenOf(req), entries, SCOPE_PROBE_CEILING, listingsOf(req)));
   return kept.get(key);
 }
 
@@ -2800,7 +2800,7 @@ async function writeGuardRefusal(req, scope) {
   const { catalogs, schemas, tables: picked } = ucMetadataParts(scope);
   const entries = [...picked, ...schemas, ...catalogs];
   if (!token || !principal || !entries.length) return null;
-  const { tables } = await scopeTables(dbFetch, req.dbHost, personTokenOf(req) || token, entries);
+  const { tables } = await scopeTables(dbFetch, req.dbHost, personTokenOf(req) || token, entries, undefined, listingsOf(req));
   const own = splitInspireDatabase(DEFAULT_INSPIRE_DB);
   const ownKey = own ? `${own.catalog}.${own.schema}`.toLowerCase() : '';
   const skip = (type, name) => {
