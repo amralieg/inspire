@@ -74,7 +74,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
             cur = next;
             stop.current.cur = next;
             if (!cancelled) setAnswer(next);
-            if (same) break;
+            if (same) { setAnswer(stopPending(next)); break; } // a call that sorted nothing: settle the rest, never a partial answer with no Stop
           }
         } catch (err) { /* the part already classified stays; the rest stays kept and labelled */ }
         if (!cancelled) setResting(0);

@@ -161,7 +161,7 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], budgetMs =
   const nodes = cats.map((c) => {
     const d = data[c.name];
     let verdict = l1.late ? { in: true, reason: PENDING, pending: true, env: null, kind: null } : catalogVerdict(catVerdicts[c.name], wanted.has(c.name), big);
-    if (d.late && verdict.in && !verdict.pending) verdict = { ...verdict, reason: PENDING, pending: true };
+    if (d.late && !verdict.pending) verdict = { ...verdict, in: true, reason: PENDING, pending: true }; // a late read is pending whatever L1 said, so the follow-up reads it
     if (d.unreadable) verdict = { in: false, reason: CANNOT_READ, env: verdict.env, kind: verdict.kind };
     const schemas = d.schemas.map((s) => ({
       level: 'schema', name: s.name, fqn: `${c.name}.${s.name}`, in: false, reason: '', tables: (d.tables[s.name] || []).length, comment: s.comment,
