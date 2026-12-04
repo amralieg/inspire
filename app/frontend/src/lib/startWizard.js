@@ -147,10 +147,9 @@ export const MATCH_ACCEPT = 'Accept and create use cases';
 // C36-W2-02: what the Review shows after Accept. `match.accepted` is { run_id, state, use_cases } (or the per-input verdict list once the Accept step has written it); `local` is the run this page just started.
 export function acceptView(match, local) {
   const a = match && match.accepted;
-  const run = a && !Array.isArray(a) ? a : Array.isArray(a) && a.length ? { ...local, state: 'done', use_cases: a.filter((i) => i.verdict !== 'none').length } : local;
-  if (!run) return { showAccept: true, text: '' };
-  const count = run.use_cases == null ? '' : ` ${run.use_cases} use cases created.`;
-  return { showAccept: false, text: `Accepted. Run ${run.run_id} is ${run.state || 'running'}.${count}` };
+  const n = Array.isArray(a) && a.length ? a.filter((i) => i.verdict !== 'none').length : null;
+  if (!local && n == null) return { showAccept: true, text: '' };
+  return { showAccept: false, text: `Accepted.${local ? ` Run ${local.run_id} is ${local.state || 'running'}.` : ''}${n == null ? '' : ` ${n} use cases created.`}` };
 }
 
 export const ROUTES = {
