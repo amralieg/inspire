@@ -703,7 +703,7 @@ export default function App() {
 
         {page === 'runs' && (
           <ErrorBoundary key="runs">
-            <RunsPage settings={settings} sessionId={sessionId ? String(sessionId) : ''} onOpen={(run) => { setSessionId(run.session_id); setRunId(run.job_run_id || null); nav('monitor'); }} />
+            <RunsPage settings={settings} onStart={() => nav('choose')} sessionId={sessionId ? String(sessionId) : ''} onOpen={(run) => { setSessionId(run.session_id); setRunId(run.job_run_id || null); nav('monitor'); }} />
           </ErrorBoundary>
         )}
 
