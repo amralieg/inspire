@@ -401,8 +401,8 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
         </div>
       )}>
       {/* REQ-608 F1: the frame is fixed; header, steps and footer stay in view and only this body scrolls. */}
-      <div className={`space-y-2${page === 'data' || last ? ' flex min-h-full flex-col' : ''}`}>
-        <div key={`${page}${(page === 'data' ? facts : ready) ? '' : ':wait'}`} className={`tab-panel-enter ${page === 'story' ? 'space-y-1' : 'space-y-2'}${page === 'data' || last ? ' flex flex-1 flex-col' : ''}`}>{body()}</div>
+      <div className={`space-y-2${page === 'data' || last || page.startsWith('driver:') ? ' flex min-h-full flex-col' : ''}`}>
+        <div key={`${page}${(page === 'data' ? facts : ready) ? '' : ':wait'}`} className={`tab-panel-enter ${page === 'story' ? 'space-y-1' : 'space-y-2'}${page === 'data' || last || page.startsWith('driver:') ? ' flex flex-1 flex-col' : ''}`}>{body()}</div>
         {measure && <div hidden={page !== 'data'}><MeasureSettings measure={measure} collapsed /></div>}
       </div>
     </DrawerShell>
