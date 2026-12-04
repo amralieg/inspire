@@ -577,7 +577,7 @@ def test_C36_W6_01_the_app_sources_name_the_live_views_its_pages_read(agent_ns, 
     settings = json.loads(next(t for p, t in written.items() if p.endswith("inspire_app.json")))
     assert "__candidate" not in json.dumps(settings["sources"]) and not any("__candidate" in t for t in written.values())
     assert VIEW in settings["sources"]
-    pages = " ".join(t for p, t in written.items() if "/pages/" in p)
+    pages = " ".join(t for p, t in written.items() if "/pages/" in p).replace("`", "")
     assert all(s in pages for s in settings["sources"] if s != "main.s.orders" and "__implement_scope" in s)
 
 
