@@ -45,7 +45,8 @@ function rgbaOf(v, a = 1) {
 // A path's data as PDF path operators in the page's px, each point mapped through m. Arcs become curves.
 function pathOps(d, m) {
   const P = (x, y) => `${num(m[0] * x + m[2] * y + m[4])} ${num(m[1] * x + m[3] * y + m[5])}`;
-  const t = [...String(d).matchAll(/([a-zA-Z])|(-?(?:\d*\.\d+|\d+\.?)(?:e[-+]?\d+)?)/gi)].map((x) => x[1] || +x[2]);
+  const arc = (a) => { const o = []; for (let k = 0, j = 0; ; k += 1) { const r = k % 7 === 3 || k % 7 === 4 ? /[\s,]*([01])/y : /[\s,]*(-?(?:\d*\.\d+|\d+\.?)(?:e[-+]?\d+)?)/iy; r.lastIndex = j; const q = r.exec(a); if (!q) break; o.push(q[1]); j = r.lastIndex; } return o.join(' '); }; // an arc's two flags are one digit each and may touch the next number ("a2 2 0 012-2")
+  const t = [...String(d).replace(/([aA])([^a-zA-Z]*)/g, (_, c, a) => `${c} ${arc(a)} `).matchAll(/([a-zA-Z])|(-?(?:\d*\.\d+|\d+\.?)(?:e[-+]?\d+)?)/gi)].map((x) => x[1] || +x[2]);
   let out = ''; let i = 0; let c = ''; let x = 0; let y = 0; let sx = 0; let sy = 0; let qx = 0; let qy = 0; let prev = '';
   const n = () => t[i++];
   const cubic = (a, b, c2, d2, e, f) => { out += `${P(a, b)} ${P(c2, d2)} ${P(e, f)} c `; qx = c2; qy = d2; x = e; y = f; };
