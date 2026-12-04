@@ -17,9 +17,11 @@ const resultOf = (row) => {
 };
 const atOf = (row, result) => { const t = Date.parse(result.event_at || row.last_updated || ''); return Number.isFinite(t) ? t : 0; };
 
-// The latest step row of this input decides; sub_step names back up a result_json without a status.
+// The latest step row of this input decides; sub_step names back up a result_json without a status. RC7W-D2-02: the agent stores the
+// step as "Inspire is working on match <n>", so a row is this input's by the input_no in its result_json.
 function progressOf(steps, inputNo) {
-  const mine = (steps || []).filter((r) => r && r.stage_name === MATCH_STAGE && r.step_name === matchStepName(inputNo)).map((row) => ({ row, result: resultOf(row) }));
+  const mine = (steps || []).filter((r) => r && r.stage_name === MATCH_STAGE).map((row) => ({ row, result: resultOf(row) }))
+    .filter(({ row, result }) => String(result.input_no ?? '') === String(inputNo) || row.step_name === matchStepName(inputNo));
   if (!mine.length) return null;
   const { row, result } = mine.reduce((a, b) => (atOf(b.row, b.result) >= atOf(a.row, a.result) ? b : a));
   const sub = String(row.sub_step_name || '').toLowerCase();
