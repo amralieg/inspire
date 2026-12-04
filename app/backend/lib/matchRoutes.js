@@ -188,7 +188,9 @@ function registerMatchRoutes(app, deps) {
       if (at.error) return fail(res, 400, at.error);
       const session = sessionOf(body);
       if (session.error) return fail(res, 400, session.error);
-      const params = launchParams(body.params, at.db, session.id, 'accept', '');
+      // REQ-579: Review sends no run params; the business name is the one the session was started with.
+      const rows = body.params && str(body.params['00_business_name']) ? [] : sqlResultToObjects(await run(req, at.warehouse, `SELECT business_name FROM ${tableOf(at.db, '__inspire_session')} WHERE session_id = ${session.id} LIMIT 1`));
+      const params = launchParams(body.params, at.db, session.id, 'accept', str(rows[0] && rows[0].business_name));
       const out = await launchRun(req, { params, notebook_path: body.notebook_path, cluster_id: body.cluster_id });
       return launched(res, out, session.id);
     } catch (err) {
