@@ -15,11 +15,11 @@ import { PLAN } from './c33WizFixtures.mjs';
 test.after(closeBrowser);
 
 const EMPTY = { sessions: [], portfolioRuns: [{ runs: '0', businesses: '0' }], portfolioUseCases: [], portfolioMvps: [], catalogs: ['main'] };
-const TREE = { catalogs: [{ fqn: 'main', level: 'catalog', in: true, reason: '', children: [{ fqn: 'main.s', level: 'schema', in: true, reason: '', children: [{ fqn: 'main.s.orders', level: 'table', in: true, reason: '', children: [] }] }] }] };
+const TREE = { catalogs: [{ fqn: 'main', level: 'catalog', in: true, reason: '', children: [{ fqn: 'main.s', level: 'schema', in: true, reason: '', children: [{ fqn: 'main.s.orders', level: 'table', in: true, reason: '', children: [] }, { fqn: 'main.s.items', level: 'table', in: true, reason: '', children: [] }] }] }] };
 const mount = (app) => {
   app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'main', schemas: 1, tables: 1 }] }));
   app.post('/api/inspire/scope/classify', (_req, res) => res.json(TREE));
-  app.post('/api/inspire/domains/propose', (_req, res) => res.json({ domains: [{ name: 'Sales', tables: ['main.s.orders'], subdomains: [] }] }));
+  app.post('/api/inspire/domains/propose', (_req, res) => res.json({ domains: [{ name: 'Sales', tables: ['main.s.orders', 'main.s.items'], subdomains: [] }] }));
 };
 const next = (dialog) => dialog.getByRole('button', { name: 'Next', exact: true });
 

@@ -12,8 +12,8 @@ const EMPTY = { sessions: [], portfolioRuns: [{ runs: '0', businesses: '0' }], p
 const next = (dialog) => dialog.getByRole('button', { name: /^(Next|Find suitable for me)$/ });
 const CLASSIFY = { partial: false, catalogs: [{ level: 'catalog', name: 'main', fqn: 'main', env: 'prod', kind: 'business', in: true, reason: 'Production business catalog', tables: 1, children: [
   { level: 'schema', name: 'sales', fqn: 'main.sales', kind: 'business', in: true, reason: 'Business schema', tables: 1, children: [
-    { level: 'table', name: 'orders', fqn: 'main.sales.orders', in: true, reason: 'Business table', tables: 1 }] }] }] };
-const DOMAINS = { domains: [{ name: 'Order', tables: ['main.sales.orders'], subdomains: [] }] };
+    { level: 'table', name: 'orders', fqn: 'main.sales.orders', in: true, reason: 'Business table', tables: 1 }, { level: 'table', name: 'items', fqn: 'main.sales.items', in: true, reason: 'Business table', tables: 1 }] }] }] };
+const DOMAINS = { domains: [{ name: 'Order', tables: ['main.sales.orders', 'main.sales.items'], subdomains: [] }] };
 
 async function openStart(mount = () => {}) {
   const ui = await openUi('choose', EMPTY, '', { mount });

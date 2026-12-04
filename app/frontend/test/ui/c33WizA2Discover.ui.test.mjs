@@ -18,9 +18,9 @@ const current = (dialog) => dialog.locator('ol[aria-label="Steps"] [aria-current
 const next = (dialog) => dialog.getByRole('button', { name: /^(Next|Find suitable for me)$/ }); // REQ-606: Next on every step (the find choice may still name it)
 
 const CLASSIFY = { partial: false, catalogs: [{ level: 'catalog', name: 'main', fqn: 'main', env: 'prod', kind: 'business', in: true, reason: 'Production business catalog', tables: 1, children: [
-  { level: 'schema', name: 'sales', fqn: 'main.sales', kind: 'business', in: true, reason: 'Business schema', tables: 1, children: [{ level: 'table', name: 'orders', fqn: 'main.sales.orders', in: true, reason: 'Business table', tables: 1 }] },
+  { level: 'schema', name: 'sales', fqn: 'main.sales', kind: 'business', in: true, reason: 'Business schema', tables: 1, children: [{ level: 'table', name: 'orders', fqn: 'main.sales.orders', in: true, reason: 'Business table', tables: 1 }, { level: 'table', name: 'items', fqn: 'main.sales.items', in: true, reason: 'Business table', tables: 1 }] },
 ] }] };
-const DOMAINS = { domains: [{ name: 'Order', tables: ['main.sales.orders'], subdomains: [{ name: 'Order Capture', tables: ['main.sales.orders'] }] }] };
+const DOMAINS = { domains: [{ name: 'Order', tables: ['main.sales.orders', 'main.sales.items'], subdomains: [{ name: 'Order Capture', tables: ['main.sales.orders', 'main.sales.items'] }] }] };
 
 // The lane B and C steps are stubs on the base and real after the merge; these tests drive both (a real step's controls are used when present).
 const planMount = (app) => {
@@ -30,7 +30,7 @@ const planMount = (app) => {
   app.post('/api/inspire/scope/classify', (_req, res) => res.json(CLASSIFY));
   app.post('/api/inspire/domains/propose', (_req, res) => res.json(DOMAINS));
   // the Match path assigns its use cases before the Runs step (d8b mount shape)
-  app.post('/api/inspire/usecases/assign', (req, res) => res.json({ use_cases: (req.body.use_cases || []).map((u) => ({ ref: u.ref, domain: 'Order', tables: ['main.sales.orders'], reason: 'Uses orders' })) }));
+  app.post('/api/inspire/usecases/assign', (req, res) => res.json({ use_cases: (req.body.use_cases || []).map((u) => ({ ref: u.ref, domain: 'Order', tables: ['main.sales.orders', 'main.sales.items'], reason: 'Uses orders' })) }));
 };
 // REQ-600: both data choices launch through launchPlan; the page reads a double that records the call.
 const init = (page) => page.addInitScript(() => {
