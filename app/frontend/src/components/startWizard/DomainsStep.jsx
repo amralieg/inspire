@@ -5,7 +5,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { makeApiPostJson } from '../../lib/apiClient';
 import { smallDomainsHint } from '../../lib/startWizard';
-import { askDomains } from '../../lib/domainsAsk.js';
+import { askDomains, proposeChunks, dropEmpty, joinBy, mergeDuplicates, moveTables, closestOf, mergeDomain } from '../../lib/domainsAsk.js';
+export { moveTables, closestOf, mergeDomain };
 import { DOMAIN_RULES, MERGE_BELOW_TABLES, domainCountProblem, problemText, validateName } from '../../../../shared/domainRules.mjs';
 import { PlainMessage } from '../TechnicalDetails';
 import BusyNote from '../BusyNote';
@@ -23,54 +24,6 @@ export function tablesOf(draft) {
   const own = Array.isArray(draft?.tables) ? draft.tables : null;
   const list = own || (draft?.plan?.runs || []).flatMap((r) => r.tables || []);
   return list.map((t) => (typeof t === 'string' ? { name: t } : { name: String(t.name || t.table || ''), comment: t.comment || '' })).filter((t) => t.name);
-}
-
-// The tables a subdomain list holds; a domain's own tables win when the two differ (a moved table lands in one subdomain).
-const smallest = (subs) => subs.reduce((best, s) => (!best || s.tables.length < best.tables.length ? s : best), null);
-const dropEmpty = (subs) => subs.filter((s) => s.tables.length);
-
-export function moveTables(domains, from, to, names) {
-  const moving = new Set(names);
-  return domains.map((d) => {
-    if (d.name === from) return { ...d, tables: d.tables.filter((t) => !moving.has(t)), subdomains: dropEmpty(d.subdomains.map((s) => ({ ...s, tables: s.tables.filter((t) => !moving.has(t)) }))) };
-    if (d.name !== to) return d;
-    const taken = names.filter((t) => !d.tables.includes(t));
-    const home = smallest(d.subdomains);
-    return { ...d, tables: [...d.tables, ...taken], subdomains: home ? d.subdomains.map((s) => (s === home ? { ...s, tables: [...s.tables, ...taken] } : s)) : d.subdomains };
-  });
-}
-
-export function closestOf(domain, domains) {
-  const others = domains.filter((d) => d.name !== domain.name);
-  return (others.find((d) => d.name === domain.closest) || others.reduce((best, d) => (!best || d.tables.length > best.tables.length ? d : best), null))?.name || '';
-}
-
-export function mergeDomain(domains, name, into) {
-  const small = domains.find((d) => d.name === name);
-  if (!small || !domains.some((d) => d.name === into)) return domains;
-  return moveTables(domains, name, into, small.tables).filter((d) => d.name !== name);
-}
-
-// Names that differ only in case or a plural s (Plant Site, Plant Sites) are one name.
-const nameKey = (n) => String(n).trim().toLowerCase().replace(/ies$/, 'y').replace(/([^s])s$/, '$1');
-// One batch's answer folded into the domains found so far: same domain name and same subdomain name join their tables.
-const sameName = (a, b) => nameKey(a) === nameKey(b);
-const joinBy = (list, add, merge) => add.reduce((out, x) => (out.some((y) => sameName(y.name, x.name)) ? out.map((y) => (sameName(y.name, x.name) ? merge(y, x) : y)) : [...out, x]), list);
-const union = (a = [], b = []) => [...a, ...b.filter((t) => !a.some((x) => (x?.name ?? x) === (t?.name ?? t)))]; // each table once
-const joinDomains = (found, more) => joinBy(found, more, (a, b) => ({ ...a, tables: union(a.tables, b.tables),
-  subdomains: joinBy(a.subdomains || [], b.subdomains || [], (s, t) => ({ ...s, tables: union(s.tables, t.tables) })) }));
-
-// The dedupe/merge pass: names that differ only in case join, then the smallest domains fold into their closest until the limit holds.
-function mergeDuplicates(found) {
-  let out = found.reduce((acc, d) => {
-    const same = acc.find((x) => sameName(x.name, d.name));
-    return same ? acc.map((x) => (x === same ? joinDomains([x], [{ ...d, name: x.name }])[0] : x)) : [...acc, d];
-  }, []);
-  while (out.length > DOMAIN_RULES.domain_count.max) {
-    const small = out.reduce((best, d) => (!best || d.tables.length < best.tables.length ? d : best), null);
-    out = mergeDomain(out, small.name, closestOf(small, out));
-  }
-  return out;
 }
 
 const asDomain = (d) => ({ userNamed: false, ...d, tables: d.tables || [], subdomains: (d.subdomains || []).map((s) => ({ ...s, tables: s.tables || [] })) });
@@ -204,28 +157,18 @@ export default function DomainsStep({ draft, setDraft, settings, onReady, onSett
     setNote({ skipped: 0, total, merged: null });
     setProgress({ done: 0, total });
     const post = makeApiPostJson({ token: settings?.token, databricksHost: settings?.databricksHost });
-    const ask = (body) => askDomains(post, DOMAINS_ROUTE, body);
     try {
-      let found = [];
-      let skipped = 0;
-      let returned = 0;
-      let failure = null;
-      for (let i = 0; i < total; i += 1) {
-        const keep = joinBy(extra.domains || [], found.map((d) => ({ name: d.name })), (a) => a); // the names found so far keep the chunks consistent
-        try {
-          const got = await ask({ business_name: business, tables: tables.slice(i * size, (i + 1) * size), ...extra, ...(keep.length ? { domains: keep } : {}) });
-          if (mine !== asked.current) return false;
-          returned += (got.domains || []).length;
-          found = joinDomains(found, got.domains || []);
-          setDraft({ domains: found.map(asDomain) }); // each domain shows as soon as its chunk answers
-        } catch (err) {
-          if (mine !== asked.current) return false;
-          skipped += 1;
-          failure = err;
-        }
-        setProgress({ done: i + 1, total });
-        setNote({ skipped, total, merged: null });
-      }
+      const ask = (body) => askDomains(post, DOMAINS_ROUTE, { business_name: business, ...extra, ...body });
+      const keepOf = (found) => joinBy(extra.domains || [], found.map((d) => ({ name: d.name })), (x) => x); // the names found so far keep the chunks consistent
+      const onAnswer = (found, done, skippedNow) => {
+        if (mine !== asked.current) return false;
+        setDraft({ domains: found.map(asDomain) }); // each domain shows as soon as its chunk answers
+        setProgress({ done, total });
+        setNote({ skipped: skippedNow, total, merged: null });
+        return true;
+      };
+      const { found, skipped, returned, failure } = await proposeChunks({ tables, size, ask, keepOf, onAnswer });
+      if (mine !== asked.current) return false;
       if (!found.length) throw failure || new Error(tables.length ? '' : 'No readable tables picked: go back to Data and pick tables you can read.'); // a retry cannot help
       setMerging(true);
       await new Promise((r) => setTimeout(r, 60)); // lets the "Merging" line paint before the pass runs
