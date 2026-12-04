@@ -1,4 +1,4 @@
-import { amountText, moneyText } from './valueWizard.js';
+import { amountText, kindLabel, moneyText } from './valueWizard.js';
 import { plural } from './plural.js';
 
 // REQ-507 L6 (pure): the value story. A deterministic template writes the headline and 5 lines from the numbers, an AI polish is kept only
@@ -40,7 +40,7 @@ export function storyOf({ useCase, noun, currency, scope, drivers = [], projecti
   const full = years.length ? years[years.length - 1].likely : null;
   const name = String(useCase || 'This use case');
   const headline = full == null ? `${name} could create value once the numbers are set.` : `${name} could be worth about ${money(full)} a year at full ramp.`;
-  const labels = drivers.map((d) => d.label).filter(Boolean);
+  const labels = drivers.map(kindLabel).filter(Boolean);
   let ret = 'The return is not calculated yet.';
   if (projection && Number.isFinite(Number(projection.net_3y))) {
     ret = projection.gross_only

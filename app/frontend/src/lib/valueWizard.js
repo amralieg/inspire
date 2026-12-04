@@ -143,6 +143,8 @@ export const bodyOf = (plan, answers, calculated = false) => ({
 export const answersKey = (answers) => JSON.stringify({ ...answers, story: undefined, confidence: undefined, calculated: false });
 
 export const driversOn = (plan, answers) => plan.drivers.filter((d) => answers.drivers[d.id]?.on);
+// One label for a kind on every step (Story, Terms).
+export const kindLabel = (d) => d.label;
 export const partOf = (yearly, id) => (yearly?.parts || []).find((p) => p.id === id) || null;
 export const moneyText = (unit, amount) => (Number.isFinite(Number(amount)) ? valueChips([{ kind: 'money', unit: unit || DEFAULT_CURRENCY, amount: Number(amount) }], 1).shown[0]?.text || '' : '');
 export const totalText = (yearly) => (yearly?.total ? moneyText(yearly.total.unit, yearly.total.amount) : '');

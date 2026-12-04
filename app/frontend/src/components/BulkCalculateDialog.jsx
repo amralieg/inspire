@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import ModalDialog from './ModalDialog';
+import { plural } from '../lib/plural';
 
 // REQ-784: asked only when some of the ticked use cases already have a value. The safe choice (only those with no value) is the default.
 export default function BulkCalculateDialog({ total, have, edited, onCancel, onStart }) {
@@ -15,7 +16,7 @@ export default function BulkCalculateDialog({ total, have, edited, onCancel, onS
       <p className="text-sm text-text-primary text-start">{have} of them already have a value, {edited} of those edited by you.</p>
       <label className={opt(!all)}>
         <input type="radio" name="bulk-calc" checked={!all} onChange={() => setAll(false)} className="mt-1" />
-        <span className="text-sm"><b>Only the {none} with no value</b><br /><span className="text-text-secondary">Keeps the {have} values as they are.</span></span>
+        <span className="text-sm"><b>Only the {none} with no value</b><br /><span className="text-text-secondary">Keeps the {plural(have, 'value')} as they are.</span></span>
       </label>
       <label className={opt(all)}>
         <input type="radio" name="bulk-calc" checked={all} onChange={() => setAll(true)} className="mt-1" />
