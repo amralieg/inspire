@@ -231,7 +231,7 @@ function registerScopeClassifyRoute(app, deps, { requireToken } = deps) {
       let result;
       try {
         result = await deps.labelProgress.track(body.progress_id, RP.forwardedPerson(req.headers || {}), (onProgress) => classifyScope({ query, ask, now: deps.now ? () => deps.now().getTime() : Date.now }, { catalogs: body.catalogs, picks: body.picks, budgetMs: body.budget_ms, onProgress }));
-      } catch (err) { throw fail(502, 'The catalogs could not be read. Try again.'); }
+      } catch (err) { if (err.message !== 'budget') throw fail(502, 'The catalogs could not be read. Try again.'); result = { partial: true, partial_note: 'The catalogs are still being read.', catalogs: [], unreadable: [] }; } // the first read outran the budget: answer 2xx so the client asks again, never a 5xx
       res.json(result);
     } catch (err) {
       res.status(err.statusCode || 500).json({ error: err.statusCode ? err.message : 'The catalogs could not be classified. Try again.' });
