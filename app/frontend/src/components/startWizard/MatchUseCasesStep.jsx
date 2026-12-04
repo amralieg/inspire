@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { MATCH_INPUT_MAX } from '../../lib/startWizard';
 import { numberUseCases, parseUseCaseText, useCaseLines, useCasesOfFile } from '../../lib/matchReport';
+import { notUsedPhrases } from '../../lib/matchPhrases';
 import { formatWhen } from '../../lib/formatWhen';
 import BusyNote from '../BusyNote';
 import { PlainMessage } from '../TechnicalDetails';
@@ -26,6 +27,7 @@ export default function MatchUseCasesStep({ draft, setDraft, settings, apiFetch,
 
   const { total, useCases } = numberUseCases(items);
   const ready = useCases.length > 0;
+  const notUsed = notUsedPhrases(text);
 
   useEffect(() => { live.current.setDraft({ useCases, useCaseSource: source }); }, [items, source]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { live.current.onReady?.(ready); }, [ready]);
@@ -92,6 +94,12 @@ export default function MatchUseCasesStep({ draft, setDraft, settings, apiFetch,
           {total > MATCH_INPUT_MAX && <span className="text-warning-fg"> . Only the first {MATCH_INPUT_MAX} of {total} are kept.</span>}
         </p>
       </div>
+      {notUsed.map((phrase) => (
+        <div key={phrase} data-not-used="" className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-border px-3 py-2 text-sm">
+          <span className="text-text-primary">Not used yet: {phrase}</span>
+          <button type="button" className={button} onClick={() => edit(`${text.replace(/\s+$/, '')}\n${phrase}`)}>Add as use case</button>
+        </div>
+      ))}
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={button} onClick={() => fileRef.current && fileRef.current.click()}>Upload a file</button>
         <input ref={fileRef} type="file" accept=".csv,.xlsx,.txt" hidden aria-label="Upload use cases (CSV, XLSX or TXT)" onChange={upload} />
