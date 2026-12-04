@@ -24,9 +24,9 @@ export function statementsOf(permissions) {
 // REQ-406: Request access always opens the Databricks request form when the in-App send does not go through. The form is the Catalog
 // Explorer page of the first securable (the backend builds it), and the rest are listed as plain links. The person sees one plain line,
 // never a raw API error.
-// c36: the page opens on the Permissions tab (? or & as the URL needs), where "Request permission" is.
-export const permissionsUrl = (url) => (/[?&]activeTab=permissions\b/.test(url) ? url : `${url}${url.includes('?') ? '&' : '?'}activeTab=permissions`);
-const withTab = (link) => ({ ...link, url: permissionsUrl(link.url) });
+// c36: the page opens on the Permissions tab (? or & as the URL needs), where "Request permission" is. The App's backend URLs already end
+// with it (explorerUrl); the MVP shell's backend (shell_core.py) does not, so this one helper adds it for both.
+const withTab = ({ url, ...link }) => ({ ...link, url: /[?&]activeTab=permissions\b/.test(url) ? url : `${url}${url.includes('?') ? '&' : '?'}activeTab=permissions` });
 
 export function requestFormLink(links) {
   const link = (Array.isArray(links) ? links : []).find((l) => l && l.url);

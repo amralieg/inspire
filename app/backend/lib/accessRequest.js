@@ -279,6 +279,13 @@ function objectStatements(objects, who) {
   return out;
 }
 
+// c36 (REQ-795): Try again only re-checks, with the person's own token; a browse-only or refused answer is not read access. Nothing is sent.
+const UC_PATH = { CATALOG: 'catalogs', SCHEMA: 'schemas', TABLE: 'tables' };
+const readableNow = async (call, objects) => ({ results: await Promise.all(objects.map(async ({ type, full_name }) => {
+  const got = await call(`/api/2.1/unity-catalog/${UC_PATH[type]}/${encodeURIComponent(full_name)}?include_browse=true`, { method: 'GET' });
+  return { type, full_name, readable: Boolean(got.ok && got.data?.browse_only !== true) };
+})) });
+
 // One batched request for the picked objects: the person as requester and, where asked, the App through behalf_of. Answers per object per
 // principal (person before inspire); the existing RfA path does the work. Grantees are built here only: `who` and `app`.
 async function sendObjectRequest({ call, who, objects, app = '', person, host = '' }) {
@@ -320,7 +327,7 @@ async function builderIdentity(call, builder) {
 
 module.exports = {
   builderIdentity,
-  MAX_OBJECTS, checkObjects, objectStatements, sendObjectRequest,
+  MAX_OBJECTS, checkObjects, objectStatements, sendObjectRequest, readableNow,
   RFA_SCOPE, COMMENT, NO_DESTINATION, NO_PRINCIPAL, requestsOf, parseGrant, destinationsPath, destinationLabel, requestBodyOf, resolvePerson,
   checkAccessRequest, sendAccessRequest, explorerUrl, linksOf, inScope,
 };

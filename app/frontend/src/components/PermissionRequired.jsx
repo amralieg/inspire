@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import ModalDialog from './ModalDialog';
 import { copyStepsText, copyText, grantAsk, grantListKey, groupGrants } from '../lib/permissionBus';
-import { checkAccessRequest, offerShown, sendAccessRequest, statementsOf } from '../lib/accessRequest';
-import { groupRequestLinks, linksOfRun, otherRequestLinks, requestFormLink, requestSentText, statementNames } from '../lib/accessRequestText';
+import { canReadNow, checkAccessRequest, offerShown, sendAccessRequest, statementsOf } from '../lib/accessRequest';
+import { groupRequestLinks, linksOfRun, otherRequestLinks, requestFormLink, requestSentText } from '../lib/accessRequestText';
 import RequestSteps from './RequestSteps';
 import { Loader2 } from 'lucide-react';
 
@@ -21,10 +21,8 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
   const [formLink, setFormLink] = useState(null);
   // c36: '' before a request, 'sent' when the API took it, 'refused' when the Databricks page must be used.
   const [phase, setPhase] = useState('');
-  const [refusal, setRefusal] = useState('');
   const [linkShown, setLinkShown] = useState(false);
-  const [rowNote, setRowNote] = useState({});
-  const [rechecks, setRechecks] = useState(0);
+  const [readNow, setReadNow] = useState(new Set());
   // REQ-406: the check promise is kept, so a click made before the check returns waits for it and never sends blind.
   const checkRef = useRef(null);
   const [requestText, setRequestText] = useState('');
@@ -45,7 +43,7 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
     setAdvancedState(null);
     setFormLink(null);
     setPhase('');
-    setRowNote({});
+    setReadNow(new Set());
     checkRef.current = null;
     if (!asked.length) return undefined;
     let live = true;
@@ -53,8 +51,8 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
     checkRef.current = pending;
     pending.then((got) => { if (live) setOffer({ ...got, links: linksOfRun(got?.links, asked) }); });
     return () => { live = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per grant list (or Try again without onRetry): the key stands for the statements
-  }, [listKey, rechecks]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per grant list: the key stands for the statements
+  }, [listKey]);
   // REQ-406: the send goes out only when the check offers it. Any other outcome (no destination, a refused scope, an unresolved
   // principal, a failed send) shows the steps for the Databricks Permissions page (c36); the tab opens only when the person clicks it.
   const requestAccess = async () => {
@@ -74,8 +72,7 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
       setRequestText(requestSentText(sent));
     } else {
       const link = requestFormLink(linksOfRun(sent?.links?.length ? sent.links : (got.links || []), asked));
-      setFormLink(link);
-      setRefusal(sent?.reason || got.reason || '');
+      setFormLink(link && { ...link, reason: sent?.reason || got.reason || '' });
       setRequestText(link ? '' : 'Copy the SQL under Advanced to request this access.');
       setPhase('refused');
     }
@@ -85,18 +82,16 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
     const tab = window.open(formLink.url, '_blank');
     if (tab) { try { tab.opener = null; } catch { /* the page keeps its opener link: it still opens */ } } else setLinkShown(true);
   };
-  // c36: Try again on one listed row re-checks only that object.
-  const recheckRow = async (name) => {
-    const only = asked.filter((st) => statementNames([st]).has(name));
-    const got = await checkAccessRequest(only).catch(() => null);
-    setRowNote((n) => ({ ...n, [name]: got && offerShown(got) ? 'Request can be sent' : 'Still not possible' }));
+  // c36: Try again (footer: every listed object; a row: just that one) only re-checks whether the person can read it now, never sends.
+  const recheck = async (links) => {
+    const got = await canReadNow(links).catch(() => null);
+    const now = (got?.results || []).filter((r) => r.readable).map((r) => r.full_name);
+    if (now.length) setRequestText(`You can read ${now.join(', ')} now.`);
+    setReadNow((had) => new Set([...had, ...now]));
   };
-  const rowTry = (name) => (
-    <>
-      <button type="button" onClick={() => recheckRow(name)} className="ms-2 text-xs underline text-text-primary">Try again</button>
-      {rowNote[name] && <span className="ms-2 text-xs text-text-secondary">{rowNote[name]}</span>}
-    </>
-  );
+  const rowTry = (link) => (readNow.has(link.full_name)
+    ? <span className="ms-2 text-xs text-success-fg">You can read {link.full_name} now</span>
+    : <button type="button" onClick={() => recheck([link])} className="ms-2 text-xs underline text-text-primary">Try again</button>);
   const copySteps = async () => {
     try {
       await navigator.clipboard.writeText(steps);
@@ -131,7 +126,7 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
     <>
       {open && <button type="button" onClick={openPage} className={PRIMARY}>Open the Permissions page</button>}
       {!open && asked.length > 0 && <button type="button" onClick={requestAccess} disabled={requesting} className={phase === 'sent' ? BUTTON : PRIMARY} data-request-access="">{requesting ? <><Loader2 size={14} className="inline me-1 animate-spin" aria-hidden />Requesting</> : 'Request access'}</button>}
-      <button type="button" onClick={onRetry || (() => setRechecks((n) => n + 1))} className={phase === 'sent' ? PRIMARY : BUTTON}>Try again</button>
+      <button type="button" onClick={onRetry || (() => recheck(offer?.links || []))} className={phase === 'sent' ? PRIMARY : BUTTON}>Try again</button>
       {onStart && <button type="button" onClick={onStart} className={BUTTON}>Start anyway</button>}
     </>
   );
@@ -147,7 +142,7 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
         </div>
       )}
       {requestText && <p role="status" data-access-request-result="" className="text-sm text-text-primary break-words">{requestText}</p>}
-      {open && <RequestSteps name={formLink.full_name} reason={refusal} />}
+      {open && <RequestSteps name={formLink.full_name} reason={formLink.reason} />}
       {linkShown && formLink && <a data-request-form-link="" href={formLink.url} target="_blank" rel="noopener noreferrer" className="text-sm text-text-primary underline break-all">{formLink.full_name}</a>}
       {otherRequestLinks(offer?.links).length > 0 && (
         <div data-request-links="" className="space-y-1">
@@ -157,13 +152,13 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
               {groupRequestLinks(otherRequestLinks(offer.links)).map((group) => (
                 <li key={group.parent} data-request-row="">
                   {group.items.length === 1 ? (
-                    <><a href={group.items[0].url} target="_blank" rel="noopener noreferrer" className="font-mono text-sm text-text-primary underline break-words">{group.items[0].full_name}</a>{rowTry(group.items[0].full_name)}</>
+                    <><a href={group.items[0].url} target="_blank" rel="noopener noreferrer" className="font-mono text-sm text-text-primary underline break-words">{group.items[0].full_name}</a>{rowTry(group.items[0])}</>
                   ) : (
                     <details>
                       <summary className="cursor-pointer font-mono text-sm text-text-primary">{group.label}</summary>
                       <ul className="ms-4 mt-1 space-y-0.5">
                         {group.items.map((link) => (
-                          <li key={link.url}><a href={link.url} target="_blank" rel="noopener noreferrer" className="font-mono text-xs text-text-primary underline break-words">{link.full_name}</a>{rowTry(link.full_name)}</li>
+                          <li key={link.url}><a href={link.url} target="_blank" rel="noopener noreferrer" className="font-mono text-xs text-text-primary underline break-words">{link.full_name}</a>{rowTry(link)}</li>
                         ))}
                       </ul>
                     </details>
