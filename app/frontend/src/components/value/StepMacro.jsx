@@ -1,13 +1,86 @@
 import { useEffect, useState } from 'react';
 import { PlainMessage } from '../TechnicalDetails';
 import MacroChart from './MacroChart.jsx';
-import { SERIES_ROUTE, SOURCES_ROUTE, blockedLine, citationLine, orderSources, seriesQuery } from '../../lib/macroData.js';
+import { SERIES_ROUTE, SOURCES_ROUTE, blockedLine, citationLine, orderSources, seriesQuery, sourceStatus } from '../../lib/macroData.js';
 
 // REQ-507 L5: the Market data pages macro:offer, macro:series and macro:factor. Every fetch goes through the App (get(route, query)); the
 // server returns the series and the scaled factor, and this step only shows them and saves the factor with its source into the plan.
 const NEXT_AFTER = 'story:draft';
 const MARKETPLACE_ROUTE = '/api/inspire/value/marketplace';
 const btn = 'rounded-md border border-border px-3 py-1.5 text-sm font-semibold text-text-primary';
+
+const day = (iso) => String(iso || '').slice(0, 10);
+const input = 'rounded border border-border px-2 py-1 text-sm';
+const FIELDS = [['table', 'Shared table'], ['period_column', 'Period column'], ['value_column', 'Value column'], ['country_column', 'Country column (optional)'], ['country', 'Country code (optional)']];
+
+// An installed listing is read in place: the user names the shared table and its columns; the server checks the names.
+export function MarketplaceRead({ listing, onRead }) {
+  const [v, setV] = useState({ table: `${listing.catalog}.`, period_column: '', value_column: '', country_column: '', country: '' });
+  return (
+    <div data-marketplace-read={listing.id} className="flex flex-wrap items-end gap-2 text-sm text-text-secondary">
+      {FIELDS.map(([k, label]) => (
+        <label key={k}>{label} <input dir="auto" type="text" data-marketplace-field={k} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} className={input} /></label>
+      ))}
+      <button type="button" className={btn} disabled={!v.table || !v.period_column || !v.value_column} onClick={() => onRead({ source: 'marketplace', ...v })}>Read the shared table</button>
+    </div>
+  );
+}
+
+function MarketplaceListings({ listings, onRead, waiting, setWaiting }) {
+  return (
+    <ul data-marketplace-listings="" className="space-y-1 text-sm text-text-secondary">
+      {listings.map((l) => (
+        <li key={l.id} data-marketplace-listing={l.id} className="space-y-1">
+          <div className="flex items-center gap-2">
+            <span><b className="text-text-primary">{l.name}</b>{l.provider ? ` by ${l.provider}` : ''}</span>
+            {l.state === 'installed'
+              ? <span>{`Installed as ${l.catalog}`}</span>
+              : <a className={btn} href={l.url} target="_blank" rel="noreferrer" onClick={() => setWaiting(l.id)}>Request Access</a>}
+            {waiting === l.id && <span>Access requested: re-check once it is approved</span>}
+          </div>
+          {l.state === 'installed' && onRead && <MarketplaceRead listing={l} onRead={onRead} />}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// What Inspire loaded: each source with its licence, the series already stored in the Delta table, and the Marketplace listings.
+export function PublicDataSources({ sources = [], loaded = [], table, listings = [], onRead }) {
+  const [waiting, setWaiting] = useState('');
+  return (
+    <div data-macro-sources="" className="space-y-2">
+      <h3 className="text-sm font-bold text-text-primary">Public data sources</h3>
+      <p className="text-sm text-text-secondary">
+        Inspire reads public series and stores each one in your Delta table{table && <>{' '}<code>{table}</code></>} with its source and licence, so every factor can be checked.
+      </p>
+      <table className="w-full text-start text-sm">
+        <tbody>
+          {orderSources(sources).map((s) => {
+            const status = sourceStatus(s, loaded);
+            return (
+              <tr key={s.id} data-macro-source-row={s.id} data-source-status={status} className="align-top">
+                <td className="py-1 pe-2"><b className="text-text-primary">{s.name}</b> <span className="text-text-secondary">{s.licence}</span> <span className="text-text-secondary">{status}</span>
+                  {status === 'loaded' && (
+                    <ul className="text-text-secondary">
+                      {loaded.filter((r) => r.source === s.id).map((r) => <li key={`${r.indicator}${r.country}`} data-macro-loaded="">{`${r.indicator} · ${r.country} · ${day(r.fetched_at)}`}</li>)}
+                    </ul>
+                  )}
+                  {s.id === 'marketplace' && (
+                    <div className="space-y-1">
+                      <p className="text-text-secondary">Marketplace: Inspire finds listings that fit (for example consumer spending by country), asks your admin for access, then reads the shared table in place.</p>
+                      {listings.length > 0 && <MarketplaceListings listings={listings} onRead={onRead} waiting={waiting} setWaiting={setWaiting} />}
+                    </div>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, warehouseId, page, onPage }) {
   const factors = plan?.economic_factors || [];
@@ -24,29 +97,33 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
   const [saved, setSaved] = useState('');
   const [listings, setListings] = useState([]);
   const [waiting, setWaiting] = useState('');
+  const [share, setShare] = useState(null);
+  const [loaded, setLoaded] = useState([]);
+  const [table, setTable] = useState('');
 
   useEffect(() => {
-    if (page !== 'macro:series' || sources.length) return undefined;
+    if ((page !== 'macro:series' && page !== 'macro:sources') || sources.length) return undefined;
     let live = true;
-    Promise.resolve(get(SOURCES_ROUTE, {})).then((r) => { if (live) setSources(orderSources(r?.sources || [])); })
+    Promise.resolve(get(SOURCES_ROUTE, { inspire_database: inspireDatabase, warehouse_id: warehouseId }))
+      .then((r) => { if (live) { setSources(orderSources(r?.sources || [])); setLoaded(r?.loaded || []); setTable(r?.table || ''); } })
       .catch(() => { if (live) setError('The list of data sources could not be loaded. You can keep your own estimates.'); });
     return () => { live = false; };
   }, [page, get, sources.length]);
 
   // REQ-594d: Marketplace listings that fit the factor; none when the workspace has none or the call fails.
   useEffect(() => {
-    if (page !== 'macro:series' || !target) return undefined;
+    if ((page !== 'macro:series' && page !== 'macro:sources') || !target) return undefined;
     let live = true;
     Promise.resolve(get(MARKETPLACE_ROUTE, { factor: target.id, label: target.label || '' })).then((r) => { if (live) setListings(r?.listings || []); })
       .catch(() => { if (live) setListings([]); });
     return () => { live = false; };
   }, [page, get, target?.id]);
 
-  const ask = async (e) => {
+  const ask = async (e, extra = share || { source, indicator, country }) => {
     if (!target) return;
     setBusy(true); setError(''); setSaved('');
     try {
-      const r = await post(SERIES_ROUTE, { ...seriesQuery({ source, indicator, country, inspire_database: inspireDatabase, warehouse_id: warehouseId }),
+      const r = await post(SERIES_ROUTE, { ...seriesQuery({ ...extra, inspire_database: inspireDatabase, warehouse_id: warehouseId }),
         factor_id: target.id, factor_label: target.label, elasticity: String(e) });
       setReply(r);
       if (!blockedLine(r) && r?.series) onPage('macro:factor');
@@ -55,6 +132,16 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
   };
 
   const keep = <button type="button" className={btn} onClick={() => onPage(NEXT_AFTER)}>Keep my own estimates</button>;
+
+  const readShare = (fields) => { setShare(fields); setElasticity(1); ask(1, fields); };
+
+  if (page === 'macro:sources') {
+    return (
+      <div data-wizard-page="macro:sources">
+        <PublicDataSources sources={sources} loaded={loaded} table={table} listings={listings} onRead={readShare} />
+      </div>
+    );
+  }
 
   if (page === 'macro:offer') {
     return (
@@ -81,23 +168,11 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
               <b className="block text-sm text-text-primary">{s.name}</b>
               <span className="text-text-secondary">{s.licence}</span>
               {s.terms && <span className="block text-text-secondary">{s.terms}</span>}
-              {s.id === 'marketplace' && s.configured === false && <span className="block text-text-secondary">Not set up yet: an admin names its table.</span>}
+              {s.id === 'marketplace' && s.configured === false && <span className="block text-text-secondary">An admin has not enabled Marketplace reads on this server.</span>}
             </button>
           ))}
         </div>
-        {listings.length > 0 && (
-          <ul data-marketplace-listings="" className="space-y-1 text-sm text-text-secondary">
-            {listings.map((l) => (
-              <li key={l.id} data-marketplace-listing={l.id} className="flex items-center gap-2">
-                <span><b className="text-text-primary">{l.name}</b>{l.provider ? ` by ${l.provider}` : ''}</span>
-                {l.state === 'installed'
-                  ? <span>{`Installed as ${l.catalog}`}</span>
-                  : <a className={btn} href={l.url} target="_blank" rel="noreferrer" onClick={() => setWaiting(l.id)}>Request Access</a>}
-                {waiting === l.id && <span>Access requested: re-check once it is approved</span>}
-              </li>
-            ))}
-          </ul>
-        )}
+        {listings.length > 0 && <MarketplaceListings listings={listings} onRead={readShare} waiting={waiting} setWaiting={setWaiting} />}
         <div className="flex gap-2">
           <label className="text-sm text-text-secondary">Country <input dir="auto" type="text" value={country} onChange={(e) => setCountry(e.target.value)} className="rounded border border-border px-2 py-1 text-sm" /></label>
           <label className="text-sm text-text-secondary">Indicator <input dir="auto" type="text" value={indicator} onChange={(e) => setIndicator(e.target.value)} className="rounded border border-border px-2 py-1 text-sm" /></label>
@@ -105,7 +180,7 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
         {blocked && <PlainMessage text={blocked} role="alert" data-macro-blocked="" className="rounded-md border border-error/30 bg-error-bg px-3 py-1.5 text-sm text-error-fg" />}
         {error && <PlainMessage text={error} role="alert" className="rounded-md border border-error/30 bg-error-bg px-3 py-1.5 text-sm text-error-fg" />}
         <div className="flex gap-2">
-          <button type="button" className={btn} disabled={busy || !source || !country || !indicator} onClick={() => { setElasticity(1); ask(1); }}>Get series</button>
+          <button type="button" className={btn} disabled={busy || !source || !country || !indicator} onClick={() => { setShare(null); setElasticity(1); ask(1, { source, indicator, country }); }}>Get series</button>
           {keep}
         </div>
       </div>

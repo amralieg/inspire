@@ -5,7 +5,7 @@ export const SERIES_ROUTE = '/api/inspire/macro/series';
 
 const ORDER = ['marketplace', 'worldbank', 'imf', 'oecd', 'eurostat', 'undata'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const QUERY_KEYS = ['source', 'indicator', 'country', 'inspire_database', 'warehouse_id'];
+const QUERY_KEYS = ['source', 'indicator', 'country', 'inspire_database', 'warehouse_id', 'table', 'period_column', 'value_column', 'country_column'];
 
 // Approved order; a source the list does not know goes last, in its own order. The input list is not changed.
 export function orderSources(sources) {
@@ -19,6 +19,9 @@ export function seriesQuery(input = {}) {
   for (const k of QUERY_KEYS) if (input[k] !== undefined && input[k] !== null && input[k] !== '') q[k] = String(input[k]);
   return q;
 }
+
+// A source is loaded when the Delta table holds at least one series from it.
+export const sourceStatus = (source, loaded) => ((loaded || []).some((r) => r.source === source?.id) ? 'loaded' : 'available');
 
 const dateText = (iso) => {
   const d = new Date(iso);

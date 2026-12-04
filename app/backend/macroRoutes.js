@@ -8,6 +8,7 @@ const PM_ERROR = require('./lib/permissionError');
 
 const FACTOR_ID = /^[a-z][a-z0-9_]{0,30}$/;
 const WAREHOUSE_ID = /^[A-Za-z0-9-]{1,64}$/;
+const NO_ACCESS = /PERMISSION_DENIED|INSUFFICIENT_PERMISSIONS|TABLE_OR_VIEW_NOT_FOUND|does not have|Insufficient privileges/i;
 const TABLE_NAME = '__inspire_macro_series';
 
 function asUtc(text) {
@@ -31,8 +32,18 @@ function seriesFromRows(rows, now) {
 }
 
 function registerMacroRoutes(app, { requireToken, executeSql, sqlResultToObjects, fetchImpl, now = () => new Date() }) {
-  app.get('/api/inspire/macro/sources', requireToken, (_req, res) => {
-    res.json({ sources: MS.SOURCES, cache_days: MS.CACHE_DAYS });
+  app.get('/api/inspire/macro/sources', requireToken, async (req, res) => {
+    const base = { sources: MS.SOURCES, cache_days: MS.CACHE_DAYS };
+    const db = splitInspireDatabase((req.query || {}).inspire_database);
+    const wh = String((req.query || {}).warehouse_id || '');
+    if (!db || !WAREHOUSE_ID.test(wh)) return res.json(base);
+    const table = `${db.catalog}.${db.schema}.${TABLE_NAME}`;
+    try {
+      const rows = sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, wh, MS.loadedSql(`\`${db.catalog}\`.\`${db.schema}\`.\`${TABLE_NAME}\``).sql, null));
+      return res.json({ ...base, table, loaded: rows.map((r) => ({ source: r.source, indicator: r.indicator, country: r.country, fetched_at: r.fetched_at })) });
+    } catch (err) {
+      return res.json(isMissingTableError(err) ? { ...base, table, loaded: [] } : base);
+    }
   });
 
   // SEC-17: a series read can fill the cache table, so it is a POST (the cross-site guard covers every non-GET method).
@@ -40,8 +51,9 @@ function registerMacroRoutes(app, { requireToken, executeSql, sqlResultToObjects
     const q = { ...(req.query || {}), ...(req.body && typeof req.body === 'object' ? req.body : {}) };
     const bad = (message) => res.status(400).json({ error: message });
     try {
-      const ask = { source: String(q.source || ''), indicator: String(q.indicator || ''), country: String(q.country || '') };
-      MS.seriesUrl(ask); // refuses an unknown source, indicator or country before any SQL or fetch
+      const market = q.source === 'marketplace';
+      const ask = market ? MS.marketplaceAsk(q) : { source: String(q.source || ''), indicator: String(q.indicator || ''), country: String(q.country || '') };
+      if (!market) MS.seriesUrl(ask); // refuses an unknown source, indicator or country before any SQL or fetch
       const db = splitInspireDatabase(q.inspire_database);
       if (!db) return bad(INSPIRE_DB_SHAPE);
       if (!WAREHOUSE_ID.test(String(q.warehouse_id || ''))) return bad('Pick a SQL warehouse in Settings.');
@@ -57,6 +69,19 @@ function registerMacroRoutes(app, { requireToken, executeSql, sqlResultToObjects
       const table = `\`${db.catalog}\`.\`${db.schema}\`.\`${TABLE_NAME}\``;
       const run = (stmt) => executeSql(req.dbHost, req.dbToken, q.warehouse_id, stmt.sql, stmt.parameters);
       const at = now();
+      if (market) {
+        const shared = ask.table.join('.');
+        let rows;
+        try {
+          rows = sqlResultToObjects(await run(MS.marketplaceReadSql(ask)));
+        } catch (err) {
+          if (!NO_ACCESS.test(String(err && err.message)) && !isMissingTableError(err)) throw err;
+          return res.json({ series: { blocked: true, message: `Your workspace cannot read ${shared} yet: request access to the listing, then try again.` }, cached: false });
+        }
+        const series = MS.marketplaceSeries(rows, ask, at);
+        const factor = factorId ? factorFromSeries(series, { id: factorId, label: factorLabel, elasticity }) : null;
+        return res.json({ series, cached: false, ...(factor ? { factor } : {}) });
+      }
       let series = null;
       let cached = false;
       if (!/^(1|true)$/i.test(String(q.refresh || ''))) {
