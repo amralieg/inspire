@@ -253,6 +253,43 @@ function factorEffects(plan, answers, errors) {
   return effects;
 }
 
+// REQ-782 "Your adjustments": a percent always multiplies, an amount always adds; percents first, so the order of the rows never changes the result.
+const ADJ_MAX = 20;
+function adjustmentsOf(answers, driverIds, errors) {
+  const raw = answers && answers.adjustments;
+  if (raw === undefined || raw === null) return [];
+  if (!Array.isArray(raw)) { errors.adjustments = 'Your adjustments must be a list.'; return []; }
+  if (raw.length > ADJ_MAX) { errors.adjustments = `Use at most ${ADJ_MAX} adjustments.`; return []; }
+  const rows = [];
+  for (const r of raw) {
+    const row = r && typeof r === 'object' ? r : {};
+    const name = String(row.name ?? '').trim().slice(0, 80);
+    if (!name || row.value === 0) continue;
+    const bad = !['pct', 'amt'].includes(row.how) ? 'it must add an amount or a percent'
+      : !['up', 'down'].includes(row.dir) ? 'it must go up or down'
+      : !(typeof row.value === 'number' && Number.isFinite(row.value) && row.value >= 0) ? 'its value must be a number of 0 or more'
+      : row.how === 'pct' && row.dir === 'down' && row.value > 100 ? 'a percent down cannot be over 100'
+      : row.to !== 'total' && !driverIds.includes(row.to) ? 'it must apply to the total or to one of the value kinds'
+      : '';
+    if (bad) { errors.adjustments = `Adjustment "${name}": ${bad}.`; continue; }
+    rows.push({ id: String(row.id ?? ''), name, how: row.how, dir: row.dir, value: row.value, to: row.to, why: String(row.why ?? '').trim().slice(0, 200), delta: 0 });
+  }
+  return rows;
+}
+// The amount after the rows (percents, then amounts, clamped at 0); each row keeps the money change it made.
+function applyRows(amount, rows) {
+  let a = amount;
+  for (const how of ['pct', 'amt']) {
+    for (const r of rows.filter((x) => x.how === how)) {
+      const s = r.dir === 'up' ? 1 : -1;
+      const next = Math.max(0, how === 'pct' ? a * (1 + (s * r.value) / 100) : a + s * r.value);
+      r.delta += next - a;
+      a = next;
+    }
+  }
+  return a;
+}
+
 // { yearly } or { errors: { <driver id | 'currency'>: message } }. Pure arithmetic: no SQL.
 function yearlyOf(plan, answers) {
   const drivers = Array.isArray(plan && plan.drivers) ? plan.drivers.filter((d) => DEF.drivers.some((x) => x.id === d.id) && Array.isArray(d.asks)) : [];
@@ -261,6 +298,7 @@ function yearlyOf(plan, answers) {
   const excluded = new Set(Array.isArray(answers && answers.excluded_groups) ? answers.excluded_groups.map(String) : []);
   const groups = allGroups.filter((g) => !excluded.has(String(g.g)));
   const errors = {};
+  const adjustments = adjustmentsOf(answers, drivers.map((d) => d.id), errors);
   const currency = String((answers && answers.currency) ?? '').trim().toUpperCase();
   if (!/^[A-Z]{3}$/.test(currency)) errors.currency = 'Choose the currency of the value as a three-letter code such as USD.';
   const a = DEF.attribution;
@@ -285,8 +323,10 @@ function yearlyOf(plan, answers) {
     }
     if (errors[d.id]) continue;
     const dataAsks = tuned ? dataAsksOf(d) : [];
-    const amount = round2(VDC.amountOverGroups(d.id, fixed, dataAsks, groups));
-    parts.push({ id: d.id, label: d.label, verb: d.verb || VERBS[d.id], amount, per_group: dataAsks.length > 0,
+    const base = round2(VDC.amountOverGroups(d.id, fixed, dataAsks, groups));
+    const mineRows = adjustments.filter((r) => r.to === d.id);
+    const amount = mineRows.length ? round2(applyRows(base, mineRows)) : base;
+    parts.push({ id: d.id, label: d.label, verb: d.verb || VERBS[d.id], amount, ...(mineRows.length ? { base_amount: base } : {}), per_group: dataAsks.length > 0,
       inputs: d.asks.map((ask) => ({ id: ask.id, label: ask.label, kind: ask.kind, source: tuned ? ask.source : 'estimate',
         value: ask.source === 'data' && tuned ? round2(VDC.dataFigure(ask, groups, ((plan.metrics || []).find((m) => m.id === ask.metric) || {}).agg)) : fixed[ask.id] })) });
   }
@@ -304,12 +344,16 @@ function yearlyOf(plan, answers) {
     total = round2(total + amount);
     parts.push({ id: e.id, label: e.label, pct: e.pct, amount, per_group: false, inputs: [] });
   }
+  const applied = adjustments.filter((r) => r.to === 'total' || parts.some((p) => p.id === r.to));
+  const totalRows = applied.filter((r) => r.to === 'total');
+  if (totalRows.length) total = round2(applyRows(total, totalRows));
   // REQ-654: no yearly value passes the hard cap or the business revenue the user gave; the parts shrink in step so they still add up.
   const rate = currency === 'USD' ? 1 : VP.AVERAGE_PER_USD[currency];
   const limit = Math.min(MAX_YEARLY_USD * (Number.isFinite(rate) && rate > 0 ? rate : 1), Number(plan && plan.business_revenue) > 0 ? Number(plan.business_revenue) : Infinity);
   const capped = total > limit;
+  let k = 1;
   if (capped) {
-    const k = limit / total;
+    k = limit / total;
     for (const p of parts) p.amount = round2(p.amount * k);
     total = round2(limit);
   }
@@ -322,6 +366,13 @@ function yearlyOf(plan, answers) {
     groups: { grouping_label: grouping ? grouping.label : '', covered: groups.length, of: allGroups.length },
     case_noun: plan.case_noun || 'record', attribution_pct: attribution, tuned_from_data: tuned,
   };
+  if (applied.length) {
+    // a kind row moves the total by the credit share of its change (and the revenue factors, for the revenue part)
+    const factorShare = 1 + effects.reduce((s, e) => s + e.pct, 0) / 100;
+    const share = (r) => (r.to === 'total' ? 1 : (attribution / 100) * (isRevenuePart(parts.find((p) => p.id === r.to)) ? factorShare : 1));
+    yearly.adjustments = applied.map(({ id, name, how, dir, value, to, why, delta }) => ({ id, name, how, dir, value, to, why, amount: round2(delta * share({ to }) * k) }));
+    yearly.before_adjustments = yearlyOf(plan, { ...answers, adjustments: [] }).yearly.total.amount;
+  }
   return { yearly: { ...yearly, check: VP.checkOf(yearly) } };
 }
 

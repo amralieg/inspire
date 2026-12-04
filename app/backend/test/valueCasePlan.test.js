@@ -155,3 +155,83 @@ test('REQ-768: with the model failing, or silent on an input, the input is marke
     assert.match(a.why, /assumed: please confirm/);
   }
 });
+
+// REQ-782 "Your adjustments": a percent always multiplies, an amount always adds; percents first, kind rows before total rows.
+const BOTH = (patch = {}) => { const a = clone(ANSWERS); a.drivers.productivity.on = true; return { ...a, ...patch }; };
+const row = (o) => ({ id: 'r1', name: 'Seasonality', how: 'pct', dir: 'up', value: 10, to: 'total', why: 'why', ...o });
+const yOf = (answers, plan = PLAN) => VCP.yearlyOf(plan, answers);
+const BASELINE_RISK = JSON.parse('{"yearly":{"verb":"AVOID RISK","period":"Per Year","estimated":false,"calculated":true,"currency":"USD","total":{"unit":"USD","amount":35000},"capped":false,"parts":[{"id":"risk_avoided","label":"Fraud avoided","verb":"AVOID RISK","amount":35000,"per_group":true,"inputs":[{"id":"incidents_per_year","label":"Incidents","kind":"count","source":"data","value":4000},{"id":"cost_per_incident","label":"Cost","kind":"money","source":"data","value":17.5},{"id":"reduction_pct","label":"Prevented","kind":"pct","source":"estimate","value":50}]}],"groups":{"grouping_label":"By region","covered":2,"of":2},"case_noun":"fraud case","attribution_pct":100,"tuned_from_data":true,"check":{"outside":"low","usd":35000,"band":{"min":100000,"max":100000000,"currency":"USD"},"driver":{"id":"risk_avoided","label":"Fraud avoided","amount":35000},"reason":"Check the numbers: $35K a year is under $100K, the bottom of the usual range for one use case."}}}');
+const BASELINE_PROD = JSON.parse('{"yearly":{"verb":"REDUCE COST","period":"Per Year","estimated":false,"calculated":true,"currency":"USD","total":{"unit":"USD","amount":100000},"capped":false,"parts":[{"id":"productivity","label":"Productivity","verb":"REDUCE COST","amount":100000,"per_group":false,"inputs":[{"id":"headcount","label":"People","kind":"count","source":"estimate","value":10},{"id":"cost_per_person_year","label":"Cost","kind":"money","source":"estimate","value":100000},{"id":"gain_pct","label":"Gain","kind":"pct","source":"estimate","value":10}]}],"groups":{"grouping_label":"By region","covered":2,"of":2},"case_noun":"fraud case","attribution_pct":100,"tuned_from_data":true,"check":{"outside":null,"usd":100000,"band":{"min":100000,"max":100000000,"currency":"USD"},"driver":{"id":"productivity","label":"Productivity","amount":100000},"reason":""}}}');
+const prodOnly = (patch = {}) => { const a = clone(ANSWERS); a.drivers.risk_avoided.on = false; a.drivers.productivity.on = true; return { ...a, ...patch }; };
+
+test('WZ1-A: kind rows (pct then amt) change the part, keep base_amount, and move the total by the credit share', () => {
+  const rows = [row({ id: 'a', how: 'amt', dir: 'up', value: 5000, to: 'risk_avoided' }), row({ id: 'b', how: 'pct', dir: 'down', value: 10, to: 'risk_avoided' })];
+  const y = yOf(withAnswers({ attribution_pct: 50, adjustments: rows })).yearly;
+  const part = y.parts.find((p) => p.id === 'risk_avoided');
+  assert.equal(part.base_amount, 35000);
+  assert.equal(part.amount, 35000 * 0.9 + 5000);
+  assert.equal(y.total.amount, ((35000 * 0.9 + 5000) * 50) / 100);
+  assert.equal(yOf(BOTH({ adjustments: rows })).yearly.parts.find((p) => p.id === 'productivity').base_amount, undefined);
+});
+
+test('WZ1-B: the order of the rows does not change the result', () => {
+  const rows = [row({ id: 'a', how: 'amt', dir: 'up', value: 5000, to: 'risk_avoided' }), row({ id: 'b', how: 'pct', dir: 'down', value: 10, to: 'risk_avoided' }),
+    row({ id: 'c', how: 'amt', dir: 'down', value: 1000 }), row({ id: 'd', how: 'pct', dir: 'up', value: 10, to: 'productivity' })];
+  const fwd = yOf(BOTH({ adjustments: rows })).yearly;
+  const rev = yOf(BOTH({ adjustments: [...rows].reverse() })).yearly;
+  const byId = (y) => ({ ...y, adjustments: [...y.adjustments].sort((p, q) => p.id.localeCompare(q.id)) });
+  assert.deepEqual(byId(rev), byId(fwd));
+});
+
+test('WZ1-C: total rows give (before * 1.1) - 1000 and before_adjustments is the total without them', () => {
+  const y = yOf(BOTH({ adjustments: [row({ how: 'amt', dir: 'down', value: 1000, id: 'x' }), row()] })).yearly;
+  assert.equal(y.total.amount, 135000 * 1.1 - 1000);
+  assert.equal(y.before_adjustments, yOf(BOTH({ adjustments: [] })).yearly.total.amount);
+  assert.equal(y.before_adjustments, 135000);
+});
+
+test('WZ1-D: kind rows apply before total rows', () => {
+  const y = yOf(withAnswers({ adjustments: [row({ how: 'amt', dir: 'up', value: 10000, to: 'risk_avoided', id: 'k' }), row()] })).yearly;
+  assert.equal(y.total.amount, 49500);
+  assert.notEqual(y.total.amount, 48500);
+});
+
+test('WZ1-E: yearly.adjustments lists applied rows with signed amounts; ignored rows are absent', () => {
+  const rows = [row({ id: 'k', name: ' Fees ', how: 'amt', dir: 'down', value: 2000, to: 'risk_avoided', why: ' because ' }), row({ id: 't' }),
+    row({ id: 'e', name: '  ' }), row({ id: 'z', value: 0 }), row({ id: 'off', to: 'productivity', how: 'amt', value: 5 })];
+  const y = yOf(withAnswers({ adjustments: rows })).yearly;
+  assert.deepEqual(y.adjustments.map((r) => [r.id, r.name, r.why, r.amount]), [['k', 'Fees', 'because', -2000], ['t', 'Seasonality', 'why', 3300]]);
+  assert.equal(y.total.amount, 33000 * 1.1);
+});
+
+test('WZ1-F: a bad row is an errors.adjustments message', () => {
+  const bad = [{ how: 'x' }, { dir: 'x' }, { value: -1 }, { how: 'pct', dir: 'down', value: 150 }, { to: 'nope' }];
+  for (const patch of bad) {
+    const got = yOf(withAnswers({ adjustments: [row(patch)] }));
+    assert.match(got.errors.adjustments, /Seasonality/, JSON.stringify(patch));
+    assert.equal(got.yearly, undefined);
+  }
+  assert.ok(yOf(withAnswers({ adjustments: Array.from({ length: 21 }, (_, i) => row({ id: `r${i}` })) })).errors.adjustments);
+  assert.ok(yOf(withAnswers({ adjustments: 'nope' })).errors.adjustments);
+  assert.equal(yOf(withAnswers({ adjustments: Array.from({ length: 20 }, (_, i) => row({ id: `r${i}`, value: 1 })) })).errors, undefined);
+});
+
+test('WZ1-G (REQ-UPG-01): answers with no adjustments, or [], give the output captured from e4e3cfd54', () => {
+  for (const patch of [{}, { adjustments: [] }]) {
+    assert.deepEqual(yOf(withAnswers(patch)), BASELINE_RISK);
+    assert.deepEqual(yOf(prodOnly(patch)), BASELINE_PROD);
+  }
+  const y = yOf(withAnswers({ adjustments: [] })).yearly;
+  assert.ok(!('adjustments' in y) && !('before_adjustments' in y));
+});
+
+test('WZ1-H: a capped total scales the adjustment amounts with the parts', () => {
+  const rows = [row({ id: 'k', how: 'amt', dir: 'up', value: 40000, to: 'risk_avoided' }), row({ id: 't', how: 'amt', dir: 'up', value: 40000 })];
+  const plan = { ...clone(PLAN), business_revenue: 60000 };
+  const y = yOf(withAnswers({ adjustments: rows }), plan).yearly;
+  assert.equal(y.capped, true);
+  assert.equal(y.total.amount, 60000);
+  const k = 60000 / 115000;
+  assert.deepEqual(y.adjustments.map((r) => r.amount), [Math.round(40000 * k * 100) / 100, Math.round(40000 * k * 100) / 100]);
+  assert.equal(y.parts.find((p) => p.id === 'risk_avoided').amount, Math.round(75000 * k * 100) / 100);
+});
