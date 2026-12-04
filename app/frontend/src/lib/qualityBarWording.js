@@ -3,6 +3,6 @@
 export function qualityBarCountText(found, meets, mode = '') {
   const total = Number(found) || 0;
   const passed = Number(meets) || 0;
-  const bar = mode ? `the ${mode} quality bar` : 'the quality bar';
+  const bar = mode ? `your ${mode} bar` : 'your quality bar';
   return `${passed} of ${total} ${total === 1 ? 'use case meets' : 'use cases meet'} ${bar}`;
 }

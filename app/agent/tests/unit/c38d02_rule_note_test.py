@@ -22,4 +22,4 @@ def test_the_row_count_note_is_information_not_a_warning(agent_ns):
 def test_the_app_check_notes_are_split_into_warnings_and_notes():
     with open(os.path.join(os.path.dirname(TESTS), "..", "agent", "inspire_lib.py"), encoding="utf-8") as handle:
         source = handle.read().replace("'", '"')
-    assert 'implement_genie_note_split(list(not_done) + asked + (context.get("check_notes") or {}).pop(label, []))' in source
+    assert 'told, info = implement_genie_note_split(list(not_done) + asked + (context.get("check_notes") or {}).pop(label, []))' in source

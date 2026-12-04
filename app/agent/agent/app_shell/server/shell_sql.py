@@ -2096,7 +2096,7 @@ def row_shortfalls(page: dict, counts: dict, held=None) -> tuple:
         named = "the decision list" if source[0] == "records" else f"{source[0]} {source[1]}"
         if whole is not None and have >= whole:
             notes.append(f"{section_words(section)} shows {shown_number(have)} rows: every record the data holds (the page is laid out for "
-                         f"{shown_number(low)} or more), so nothing is missing and there is nothing to fix")
+                         f"{shown_number(low)} or more). This follows Inspire's rules, so there is nothing to fix.")
             continue
         need = low if whole is None else min(low, whole)
         problems.append(f"the {section} section of a {page_layout(page)} page shows at least {shown_number(need)} rows; {named} returned "
