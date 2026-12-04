@@ -320,8 +320,8 @@ export function FeedbackControls({ useCaseKey, available, current, busy, error, 
       <p className="mt-2 text-caption text-text-tertiary leading-snug">
         A rejected use case is left out of this business&apos;s next runs. For an implemented one, the next run tracks its KPIs against the baseline.
       </p>
-      {readOnly && <DemoNote className="mt-2" />}
-      {error && note && <DemoNote className="mt-2" text={error} />}
+      {readOnly && <DemoNote />}
+      {error && note && <DemoNote text={error} />}
       {error && !note && <PlainMessage text={error} className="mt-1 text-caption text-error-fg" />}
     </div>
   );
