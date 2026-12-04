@@ -3454,7 +3454,8 @@ function AppLookStep({ spec, look, lookError, onLookRetry, palette, title, stake
         <p className="text-xs text-text-tertiary">Each preview draws with the palette and the mode you pick.</p>
         {lookError && <PlainMessage text={`Inspire could not read the App looks from its agent notebook: ${lookError}`} onRetry={onLookRetry} copy data-look-error="" className="text-xs text-error-fg" />}
       </div>
-      <div role="tablist" aria-label="App look sections" data-choice="app-look-groups" onKeyDown={tabKeys(APP_LOOK_TABS, tab, setTab)} className="grid grid-cols-4 gap-3">
+      <div data-choice="app-look-groups" className="space-y-2">
+      <div role="tablist" aria-label="App look sections" onKeyDown={tabKeys(APP_LOOK_TABS, tab, setTab)} className="grid grid-cols-4 gap-3">
         {APP_LOOK_TABS.map((t) => {
           const Icon = LOOK_GROUP_ICONS[t.id];
           const pick = { style: chosen.style.toUpperCase(), palette: `${lookLabel('palette', chosen.palette)}, ${lookLabel('theme', chosen.theme)}`, layout: `${lookLabel('layout', chosen.layout)} layout`, charts: picked ? 'Your pick' : 'Suggested' }[t.id];
@@ -3563,6 +3564,7 @@ function AppLookStep({ spec, look, lookError, onLookRetry, palette, title, stake
             {picked && <button data-draft-change="" type="button" className="text-xs font-medium text-db-red-fg glow-focus" onClick={onInspireCharts}>{APP_CHARTS_RESET}</button>}
           </div>
         </fieldset>
+      </div>
       </div>
       <AppSample palette={palette} look={chosen} appName={spec.outputs.app_name || 'Your App'} title={title}
         view={view} shared={spec.outputs.app_access !== 'user'} label={sampleLabel} charts={charts} impact={appScreensOf(spec).impact} stake={stake} />
