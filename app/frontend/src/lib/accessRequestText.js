@@ -40,15 +40,12 @@ export function otherRequestLinks(links) {
 // c36: the line after the API took the request.
 export const requestSentText = (result) => `${accessRequestResultText(result)} through Databricks. You get an email when it is granted. Then click Try again.`;
 
-// c23: the securables the dialog's own statements name ("GRANT ... ON <TYPE> `a`.`b` TO ..."), as dotted full names.
-export function statementNames(statements) {
-  const names = new Set();
-  for (const statement of statements || []) {
-    const m = /\bON\s+(?:CATALOG|SCHEMA|TABLE|VOLUME|VIEW)\s+(.+?)\s+TO\s/i.exec(String(statement || ''));
-    if (m) names.add([...m[1].matchAll(/`([^`]+)`/g)].map((x) => x[1]).join('.') || m[1].trim());
-  }
-  return names;
-}
+// c23: the securable one statement names ("GRANT ... ON <TYPE> `a`.`b` TO ..."): its kind and dotted full name, or null.
+const grantTarget = (statement) => {
+  const m = /\bON\s+(CATALOG|SCHEMA|TABLE|VOLUME|VIEW)\s+(.+?)\s+TO\s/i.exec(String(statement || ''));
+  return m && { kind: m[1].toUpperCase(), name: [...m[2].matchAll(/`([^`]+)`/g)].map((x) => x[1]).join('.') || m[2].trim() };
+};
+const statementNames = (statements) => new Set((statements || []).map(grantTarget).filter(Boolean).map((t) => t.name));
 
 // c23: only the links of securables this dialog asks for. A link the statements do not name (a catalog outside the run) is never listed.
 // With no statement naming a securable there is nothing to compare, so the links stay as they are.
@@ -61,13 +58,9 @@ export function linksOfRun(links, statements) {
 // c36: the objects the dialog's statements ask for, as the check route wants them (a view is a table, a volume is read through its schema).
 export function statementObjects(statements) {
   const seen = new Map();
-  for (const statement of statements || []) {
-    const m = /\bON\s+(CATALOG|SCHEMA|TABLE|VOLUME|VIEW)\s+(.+?)\s+TO\s/i.exec(String(statement || ''));
-    if (!m) continue;
-    const kind = m[1].toUpperCase();
-    const parts = ([...m[2].matchAll(/`([^`]+)`/g)].map((x) => x[1]).join('.') || m[2].trim()).split('.');
-    const type = { VIEW: 'TABLE', VOLUME: 'SCHEMA' }[kind] || kind;
-    const full_name = parts.slice(0, { CATALOG: 1, SCHEMA: 2, TABLE: 3 }[type]).join('.');
+  for (const t of (statements || []).map(grantTarget).filter(Boolean)) {
+    const type = { VIEW: 'TABLE', VOLUME: 'SCHEMA' }[t.kind] || t.kind;
+    const full_name = t.name.split('.').slice(0, { CATALOG: 1, SCHEMA: 2, TABLE: 3 }[type]).join('.');
     seen.set(`${type}:${full_name}`, { type, full_name });
   }
   return [...seen.values()];
