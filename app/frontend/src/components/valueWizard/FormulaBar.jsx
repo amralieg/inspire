@@ -51,13 +51,14 @@ export default function FormulaBar({ plan, answers, yearly, status, steps, curre
   const last = useRef('');
   for (const b of boxes) { if (seen.current[b.id] !== undefined && seen.current[b.id] !== b.text) last.current = b.id; seen.current[b.id] = b.text; }
   return (
-    <div data-value-formula-bar="" className="flex flex-wrap items-stretch gap-1 text-sm tabular-nums">
+    // c34_fit: one row on every step (no wrap), so the wizard body keeps its height; a long line is cut with its full text in the title.
+    <div data-value-formula-bar="" className="flex items-stretch gap-1 text-xs leading-4 tabular-nums">
       {boxes.map((b) => (
-        <div key={b.id} data-formula-box={b.id} data-term-source={b.source} data-reached={String(b.reached)} className={`flex min-w-24 flex-col rounded border border-border px-2 py-1 transition-colors duration-300 ${last.current === b.id ? 'bg-warning-bg' : ''}`}>
-          <span className="text-xs text-text-secondary">{b.label}</span>
-          <b className="text-text-primary">{b.text}</b>
-          <span className="text-xs text-text-secondary">{b.sub}</span>
-          {b.reached && <button type="button" data-formula-edit={b.id} data-edit-step={b.step} aria-label={`Edit ${b.label}`} onClick={() => onEdit?.({ step: b.step, ...(b.focus ? { focus: b.focus } : {}) })} className="self-start text-xs text-primary underline">Edit</button>}
+        <div key={b.id} data-formula-box={b.id} data-term-source={b.source} data-reached={String(b.reached)} title={`${b.label}: ${b.text}, ${b.sub}`} className={`flex min-w-0 flex-1 flex-col rounded border border-border px-1.5 py-0.5 transition-colors duration-300 ${last.current === b.id ? 'bg-warning-bg' : ''}`}>
+          <span className="truncate text-text-secondary">{b.label}</span>
+          <b className="truncate text-sm text-text-primary">{b.text}</b>
+          <span className="flex gap-1 text-text-secondary"><span className="truncate">{b.sub}</span>
+            {b.reached && <button type="button" data-formula-edit={b.id} data-edit-step={b.step} aria-label={`Edit ${b.label}`} onClick={() => onEdit?.({ step: b.step, ...(b.focus ? { focus: b.focus } : {}) })} className="ms-auto shrink-0 text-primary underline">Edit</button>}</span>
         </div>
       ))}
     </div>

@@ -32,7 +32,7 @@ export function Controls({ ask, value, onChange, range, currency, row = false })
 export default function Ask({ ask, value, onChange, dataValue, currency, compact = false }) {
   const fromData = ask.source === 'data';
   return (
-    <div data-ask={ask.id} className={`grid items-center gap-x-3 gap-y-0.5 rounded-lg border border-border ${compact ? 'grid-cols-[1fr_auto] px-2.5 py-1' : 'grid-cols-[1fr_auto] px-3 py-2'}`}>
+    <div data-ask={ask.id} className={`grid items-center gap-x-3 gap-y-0.5 rounded-lg border border-border ${compact ? 'grid-cols-[1fr_auto] px-2.5 py-0.5' : 'grid-cols-[1fr_auto] px-3 py-2'}`}>
       <div className="min-w-0">
         <p className="text-sm font-semibold text-text-primary">{ask.label}</p>
         <p className="text-sm text-text-secondary">{fromData ? `${ask.help ? `${ask.help} ` : ''}Read from your data.` : ask.why || ask.help}</p>

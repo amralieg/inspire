@@ -58,7 +58,7 @@ export default function ValueCharts({ plan, answers, yearly, range, wide = false
   return (
     <div data-value-charts="" className="min-w-0 space-y-1.5">
       <p data-value-total="" data-rag={rag} className={`${wide ? 'sr-only ' : ''}flex items-center gap-1.5 text-lg font-extrabold tabular-nums text-text-primary`}><Dot rag={rag} />{totalText(yearly)}<span className="text-sm font-normal text-text-secondary"> per year</span></p>
-      <div className={wide ? 'grid items-stretch gap-1.5' : 'space-y-1.5'} style={wide ? { gridTemplateColumns: `repeat(${wide === true ? 3 : wide}, minmax(0, 1fr))` } : undefined}>
+      <div className={wide ? 'grid items-stretch gap-1.5' : 'space-y-1.5'} style={wide ? { gridTemplateColumns: wide === true ? 'minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr)' : `repeat(${wide}, minmax(0, 1fr))` } : undefined}>
       {chartSetOf({ plan, yearly }).map((kind) => (
         <section key={kind} data-chart-kind={kind} className={`min-w-0 ${kind === 'projection_bars' ? '' : 'rounded-lg border border-border px-3 py-1.5'}`} style={wide === 2 && kind === 'projection_bars' ? { gridColumn: '1 / -1' } : undefined}>
           {kind !== 'projection_bars' && <h4 className="text-sm font-semibold text-text-primary">{TITLE[kind]}</h4>}
