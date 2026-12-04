@@ -866,6 +866,7 @@ async function policyReadToken(req) {
 }
 
 async function readLaunchRecord(req, target) {
+  if (target.kind === 'session' && req.knownLaunchers && req.knownLaunchers.has(String(target.sessionId))) return req.knownLaunchers.get(String(target.sessionId));
   const table = L.launchTableName(DEFAULT_INSPIRE_DB);
   if (!table || !DEFAULT_WAREHOUSE_ID) return null;
   const statement = target.kind === 'run'
@@ -2693,6 +2694,7 @@ async function launchersOf(req, ids) {
   try {
     const out = new Map();
     for (const r of await launchSql(resolveHost(req), statement, await policyReadToken(req))) if (!out.has(String(r.session_id))) out.set(String(r.session_id), String(r.launched_by || '').trim().toLowerCase() || null);
+    req.knownLaunchers = new Map([...(req.knownLaunchers || []), ...ids.map((id) => [id, out.get(id) || ''])]); // the per-run verdicts of the same list reuse these
     return out;
   } catch { return null; }
 }
@@ -4291,8 +4293,9 @@ app.get('/api/inspire/sessions', requireToken, async (req, res) => {
     await Promise.all([figures, profiles, starting.length ? attachSessionProfiles(req, inspire_database, starting) : null]);
 
     // D00-5b (RC7W-W2-03, RC7W-W5-06): mayEdit is the answer of the run-wide save rule (launcher or App manager), so a reader's Results page makes no owners-only call.
+    const managerMemo = new Map();
     await Promise.all(sessions.map(async (s) => {
-      const asked = Object.create(req, { query: { value: { inspire_database, session_id: String(s.session_id) } }, body: { value: {} } });
+      const asked = Object.create(req, { query: { value: { inspire_database, session_id: String(s.session_id) } }, body: { value: {} }, managerMemo: { value: managerMemo } });
       s.mayEdit = (await routePolicy.verdictFor('POST /api/inspire/docs/save', asked)).allowed === true;
     }));
 

@@ -420,7 +420,14 @@ function createRoutePolicy(deps) {
     }
   }
 
+  // A list that asks many run-wide verdicts for one person hands them one `managerMemo` Map, so the App's ACL is read once, not once per run.
   async function managerVerdict(req, person) {
+    if (!req.managerMemo) return readManagerVerdict(req, person);
+    if (!req.managerMemo.has(person)) req.managerMemo.set(person, readManagerVerdict(req, person));
+    return req.managerMemo.get(person);
+  }
+
+  async function readManagerVerdict(req, person) {
     const appName = str(deps.appName());
     if (!appName) return { manager: false, unreadable: 'Inspire does not know the name of its own App' };
     const personToken = str(deps.personToken(req));
