@@ -33,6 +33,9 @@ const SHOWCASE_NO_REVIEW = 'The demo keeps no forecast review cycles, so there a
 const SHOWCASE_NO_ACCURACY = 'The demo keeps no overrides or past actuals, so it cannot measure the forecast.';
 const SHOWCASE_BUILTIN = {
   'GET /api/agent/status': { status: 200, body: { mode: 'genie', note: '' } },
+  // The Results page reads one run's figures; the demo has none, so the page counts the use cases it already holds from the recording.
+  'GET /api/inspire/run-figures': { status: 200, body: {} },
+  'GET /api/inspire/match/result': { status: 200, body: { state: 'none', inputs: [], reports: [], decisions: [], accepted: [] } }, // the demo runs no Match
   // REQ-527 (RC6-A-04): the value chip's counter and board; the demo counts no saved value, so the chip shows the unset state.
   'GET /api/value/counter': { status: 200, body: { shown: false } },
   'GET /api/value/leaders': { status: 200, body: { shown: false } },

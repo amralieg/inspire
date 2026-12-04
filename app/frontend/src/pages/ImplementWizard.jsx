@@ -22,6 +22,7 @@ import { MoneyRuleEditor } from '../components/MoneyRuleEditor.jsx';
 import SourceTables from '../components/SourceTables';
 import WaitingForAccess from '../components/WaitingForAccess';
 import { tabPanel } from '../components/TabStrip';
+import { tabKeys } from '../components/ui/Tabs';
 import AppSample, { paletteVars, pv } from '../components/AppSample';
 import { generationFolder, sharedFolderWarning } from '../lib/workspaceLinks';
 import { catalogRow } from '../lib/useCaseFacets';
@@ -3454,12 +3455,12 @@ function AppLookStep({ spec, look, lookError, onLookRetry, palette, title, stake
         <p className="text-xs text-text-tertiary">Each preview draws with the palette and the mode you pick.</p>
         {lookError && <PlainMessage text={`Inspire could not read the App looks from its agent notebook: ${lookError}`} onRetry={onLookRetry} copy data-look-error="" className="text-xs text-error-fg" />}
       </div>
-      <div role="tablist" aria-label="App look sections" data-choice="app-look-groups" className="grid grid-cols-4 gap-3">
+      <div role="tablist" aria-label="App look sections" data-choice="app-look-groups" onKeyDown={tabKeys(APP_LOOK_TABS, tab, setTab)} className="grid grid-cols-4 gap-3">
         {APP_LOOK_TABS.map((t) => {
           const Icon = LOOK_GROUP_ICONS[t.id];
-          const pick = { style: chosen.style.toUpperCase(), palette: `${lookLabel('palette', chosen.palette)}, ${lookLabel('theme', chosen.theme)}`, layout: lookLabel('layout', chosen.layout), charts: picked ? 'Your pick' : 'Suggested' }[t.id];
+          const pick = { style: chosen.style.toUpperCase(), palette: `${lookLabel('palette', chosen.palette)}, ${lookLabel('theme', chosen.theme)}`, layout: `${lookLabel('layout', chosen.layout)} layout`, charts: picked ? 'Your pick' : 'Suggested' }[t.id];
           return (
-            <button key={t.id} type="button" role="tab" id={`app-look-tab-${t.id}`} data-tab={t.id} aria-label={t.label} aria-selected={tab === t.id} aria-controls={`app-look-panel-${t.id}`}
+            <button key={t.id} type="button" role="tab" id={`app-look-tab-${t.id}`} data-tab={t.id} aria-label={t.label} aria-selected={tab === t.id} tabIndex={tab === t.id ? 0 : -1} aria-controls={`app-look-panel-${t.id}`}
               onClick={() => setTab(t.id)} className={`flex min-h-14 flex-col items-start gap-0.5 rounded-lg border p-3 text-start transition-smooth glow-focus ${tab === t.id ? 'border-db-red/40 bg-db-red-50' : 'border-border bg-surface hover:border-border-strong'}`}>
               <span className="flex items-center gap-1.5 text-sm font-bold text-text-primary"><Icon data-choice-icon="" size={16} aria-hidden="true" className="shrink-0 text-db-red-fg" />{t.label}</span>
               <span data-group-pick="" className="text-xs text-text-secondary">{pick}</span>

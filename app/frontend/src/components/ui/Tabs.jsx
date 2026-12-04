@@ -7,22 +7,24 @@ export function tabPanel(idBase, id, current) {
  * between tabs (flipped in mirrored pages). Each tab is { id, label, icon, mark, count, ariaLabel }.
  * With `idBase`, tabs get ids and aria-controls that match `tabPanel(idBase, id, current)` on the panels.
  */
+export const tabKeys = (tabs, current, onPick) => (e) => {
+  const i = tabs.findIndex((t) => t.id === current);
+  const rtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
+  const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+  let next;
+  if (dir) next = i + (rtl ? -dir : dir);
+  else if (e.key === 'Home') next = 0;
+  else if (e.key === 'End') next = tabs.length - 1;
+  else return;
+  e.preventDefault();
+  const id = tabs[(next + tabs.length) % tabs.length].id;
+  const list = e.currentTarget;
+  onPick(id);
+  requestAnimationFrame(() => list.querySelector(`[data-tab="${id}"]`)?.focus());
+};
+
 export default function Tabs({ label, idBase, tabs, current, onPick, tabAttrs, className = '', ...rest }) {
-  const keys = (e) => {
-    const i = tabs.findIndex((t) => t.id === current);
-    const rtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
-    const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-    let next;
-    if (dir) next = i + (rtl ? -dir : dir);
-    else if (e.key === 'Home') next = 0;
-    else if (e.key === 'End') next = tabs.length - 1;
-    else return;
-    e.preventDefault();
-    const id = tabs[(next + tabs.length) % tabs.length].id;
-    const list = e.currentTarget;
-    onPick(id);
-    requestAnimationFrame(() => list.querySelector(`[data-tab="${id}"]`)?.focus());
-  };
+  const keys = tabKeys(tabs, current, onPick);
   return (
     <div role="tablist" aria-label={label} onKeyDown={keys} {...rest} className={`flex flex-wrap gap-x-5 gap-y-1 border-b border-border ${className}`.trim()}>
       {tabs.map((t) => {

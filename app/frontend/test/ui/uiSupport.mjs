@@ -231,6 +231,8 @@ export async function openUi(open, overrides = {}, query = '', { mount, init, bu
     app.get('/api/inspire/runplans', (_req, res) => res.json({ runs: [] }));
     app.get('/api/inspire/value/answers', (_req, res) => res.json({ answers: {} }));
     app.get('/api/inspire/value/answers/history', (_req, res) => res.json({ history: [] }));
+    // The Results page asks for each run's recorded figures; a test that does not mount them gets none (its own mount wins, it runs first).
+    app.get('/api/inspire/run-figures', (_req, res) => res.json({}));
     // REQ-436/438: the harness warehouse has no dated table, so a test that does not mount them gets the server's fallback case plan over
     // two groups and no run totals (no number on any card). POST preview stays the real server route.
     // REQ-448: the real fallback plan has every driver off; this harness plan turns them on so the wizard tests can walk the steps.
