@@ -63256,12 +63256,16 @@ class JobLauncher:
             self.match_run_cards = self._match_run_user_use_cases(plan, columns, columns,
                                                                   getattr(self, "merged_business_context", None) or {})
             self._match_matched = len(self.match_run_cards)
-            for card in self.match_run_cards:  # the Match stage steps the Monitor boxes read, whatever the Good bar kept
+            cards = self._number_by_domain(self.match_run_cards)
+            for card in cards:  # the Match stage steps the Monitor boxes read and the __inspire_match row match/result reads, whatever the Good bar kept
                 status = "not matched" if card.get("status") != INSPIRE_ASSIGNED else "partly matched" if card.get("selection_mark") else "matched"
                 with self._pipeline_step(MATCH_STAGE, f"Match {card.get('ref')}", f"Matching '{card.get('Name')}' to your data",
                                          started={"input_no": card.get("ref"), "name": card.get("Name"), "status": "matching"}) as step:
                     step.finish("ended_success", f"'{card.get('Name')}': {status}", {"input_no": card.get("ref"), "name": card.get("Name"), "status": status})
-            self._tracking_replace_session(self._number_by_domain(self.match_run_cards))  # Review and Accept read the session's use cases
+                verdict = {"matched": "full", "partly matched": "partial"}.get(status, "none")
+                self._match_write({"input_no": card.get("ref"), "name": card.get("Name"), "verdict": verdict, "confidence": 0 if verdict == "none" else 100,
+                                   "pieces": [], "use_case_id": card.get("No")})
+            self._tracking_replace_session(cards)  # Review and Accept read the session's use cases
             return
         inputs = inspire_match_latest_rows(self._match_read(MATCH_INPUT_TABLE, "input_no, name, description, event_at"),
                                            lambda row: int(row["input_no"]))
@@ -63285,8 +63289,6 @@ class JobLauncher:
                 by_table.setdefault(f"{catalog}.{schema}.{table}", []).append(column)
             batches.append((self._match_markdown(group), by_table))
         instructions = self._get_generation_instruction_for_prompt("MATCH_PIECES_PROMPT") if hasattr(self, "parsed_generation_instructions") else ""
-        insert = (f"INSERT INTO {self._match_ref(MATCH_TABLE)} (session_id, input_no, verdict, confidence, report_json, event_at) "
-                  "VALUES (:sid, :n, :verdict, :conf, :report, current_timestamp())")
         for row in inputs:
             number, name, description = int(row["input_no"]), str(row["name"] or ""), str(row["description"] or "")
             with self._pipeline_step(MATCH_STAGE, f"Match {number}", f"Matching '{name}' to your data",
@@ -63301,12 +63303,18 @@ class JobLauncher:
                     message = redact_error(error, max_chars=300)
                     report = {"input_no": number, "name": name, "verdict": "none", "confidence": 0, "pieces": [], "error": message}
                     step.finish("ended_error", message, dict(self._match_summary(report), error=message))
-            self.spark.sql(f"DELETE FROM {self._match_ref(MATCH_TABLE)} WHERE session_id = :sid AND input_no = :n",
-                           args={"sid": str(self.session_id), "n": number})
-            self.spark.sql(insert, args={"sid": str(self.session_id), "n": number, "verdict": report["verdict"],
-                                         "conf": report["confidence"], "report": json.dumps(report, ensure_ascii=False)})
+            self._match_write(report)
             log_print(f"🔎 [MATCH] input {number} '{name}': {report['verdict']} ({report['confidence']}%)")
         self._match_matched = len(inputs)
+
+    def _match_write(self, report: dict):
+        """The one __inspire_match row of a typed use case (latest per input_no): /api/inspire/match/result, Review and Accept read it."""
+        self.spark.sql(f"DELETE FROM {self._match_ref(MATCH_TABLE)} WHERE session_id = :sid AND input_no = :n",
+                       args={"sid": str(self.session_id), "n": report["input_no"]})
+        self.spark.sql(f"INSERT INTO {self._match_ref(MATCH_TABLE)} (session_id, input_no, verdict, confidence, report_json, event_at) "
+                       "VALUES (:sid, CAST(:n AS INT), :verdict, :conf, :report, current_timestamp())",
+                       args={"sid": str(self.session_id), "n": report["input_no"], "verdict": report["verdict"],
+                             "conf": report["confidence"], "report": json.dumps(report, ensure_ascii=False)})
 
     def _match_step(self, label: str, step, use_cases: list, replace: bool = False) -> list:
         """One of the normal steps a Discover use case goes through; a failure is logged and the use cases carry on without it."""
