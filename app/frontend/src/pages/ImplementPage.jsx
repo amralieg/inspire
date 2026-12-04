@@ -171,7 +171,7 @@ function SummaryBanner({ summary, loading = false }) {
           </div>
         </div>
         <div className="flex items-center gap-4">
-          <Counter value={summary.built} label="MVPs" />
+          <Counter value={summary.mvps} label="MVPs" />
           <CounterDivider />
           <Counter value={building.length} label="Building" tone="red" />
           <CounterDivider />
@@ -1871,7 +1871,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
   const tileProps = {
     active, actionBusy, submitBusy, readOnly, useCaseId, onAction: runControl, onToggleSchedule: toggleSchedule, onRetry: retryOutput, onRemove: removeOutput,
     onShowBuild: showBuild, onOpenRun,
-    checkingOf: `${tiles.filter((t) => t.kind === 'checking').length + (live ? 0 : 1)} of ${ASSET_TILES.length}`,
+    checkingOf: latest?.status === 'failed' ? null : `${tiles.filter((t) => t.kind === 'checking').length + (live ? 0 : 1)} of ${ASSET_TILES.length}`,
   };
 
   const tileRow = (
