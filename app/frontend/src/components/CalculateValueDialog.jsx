@@ -200,9 +200,13 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   // one when none is picked), waits for it with the footer showing progress, then saves the plan defaults as a Provisional estimate.
   const askPlan = (sc) => {
     const body = withoutChoice(sc);
-    const key = JSON.stringify([body, currency]);
+    const key = JSON.stringify([body.phrase, body.filters, body.window, currency]); // row counts do not re-ask: the prefetch before the count stands
     if (planKey.current !== key) { planKey.current = key; setAsk((a) => ({ id: (a?.id || 0) + 1, scope: body, currency })); }
   };
+  // RC7W-W4-03: the plan is asked as soon as the Data step shows a settled scope, so its anchor shows there and Next does not wait from zero.
+  useEffect(() => {
+    if (page === 'data' && facts && scope && scope.choice !== 'filter') askPlan(scope);
+  }, [page, facts, scope]); // eslint-disable-line react-hooks/exhaustive-deps
   const calculateNow = () => {
     if (ready) return save(answers, false);
     let sc = scope;
