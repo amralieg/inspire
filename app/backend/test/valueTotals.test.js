@@ -53,7 +53,8 @@ function fakeWarehouse(state) {
     if (sql.includes('primary_table FROM')) return { columns: ['id', 'primary_table'], rows: state.useCases.map((id) => [id, state.noTable.includes(id) ? '' : 'c.s.orders']) };
     if (sql.includes('SELECT id, business_domain')) return { columns: ['id', 'business_domain', 'value_estimate'], rows: state.useCases.map((id) => [id, 'D', null]) };
     if (sql.includes('PARTITION BY use_case_id ORDER BY spec_version')) return { columns: ['use_case_id', 'spec'], rows: state.useCases.includes('C') ? [['C', JSON.stringify(RULE)]] : [] };
-    if (sql.includes('_summary` WHERE use_case_id')) return { columns: ['kpi_baseline'], rows: [['22000']] };
+    if (sql.includes('information_schema.tables WHERE table_name IN')) return { columns: ['table_schema', 'table_name'], rows: [['s', 'orders_summary']] };
+    if (sql.includes('_summary` WHERE use_case_id')) return { columns: ['t', 'use_case_id', 'kpi_baseline'], rows: [['c.s.orders', 'C', '22000']] };
     return { columns: ['x'], rows: [] };
   };
   const server = http.createServer((req, res) => {
