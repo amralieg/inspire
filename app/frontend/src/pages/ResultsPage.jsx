@@ -697,7 +697,9 @@ export default function ResultsPage({
   // REQ-464: the use cases of the run that are being worked on now; their value boxes glow.
   const bulkWhy = useMemo(() => failedReasons(bulkHere?.rows || []), [bulkHere]);
   const bulkWorking = useMemo(() => new Set((bulkHere?.rows || []).filter((r) => r.state === 'working').map((r) => r.id)), [bulkHere]);
-  useAutoValue({ useCases: builtUseCases, calculated, apiPostJson, apiPutJson, showcase, inspireDb, warehouseId, sessionId: selectedSessionId });
+  // D00-5b: the backend says on the run's row whether this person may save into it; a reader makes no owners-only call (a row without the flag is editable).
+  const mayEdit = sessions.find((s) => String(s.session_id) === String(selectedSessionId))?.mayEdit !== false;
+  useAutoValue({ useCases: builtUseCases, calculated, apiPostJson, apiPutJson, showcase: showcase || !mayEdit, inspireDb, warehouseId, sessionId: selectedSessionId });
   const scrollToCard = useCallback((id) => {
     const el = document.querySelector(`[data-use-case-no="${String(id).replace(/"/g, '')}"]`);
     if (!el) return;
@@ -1223,7 +1225,7 @@ export default function ResultsPage({
 
   // C24 (RC7-B-13, REQ-121): a finished run with no strategy PDF listed gets one, built here and saved once into its Assets folder.
   const strategyDoc = useStrategyDocument({
-    enabled: !showcase && Boolean(selectedSessionId) && valueTotals != null, session: selectedSession, sessionId: selectedSessionId, folder: generationPath,
+    enabled: !showcase && mayEdit && Boolean(selectedSessionId) && valueTotals != null, session: selectedSession, sessionId: selectedSessionId, folder: generationPath,
     useCases: builtUseCases, values: docValuesOf({ byId: calculated.byId, totals: valueTotals }), businessName: runBusiness(selectedSession), summary: summaryParagraphs, foundations: foundationsList,
     rootFiles: artifactsLoading ? null : artifactsRootFiles, tree: artifactTree, post: apiPostJson, inspireDatabase: inspireDb, warehouseId,
     onSaved: () => loadArtifacts(generationPath),
@@ -1325,7 +1327,7 @@ export default function ResultsPage({
       onOpenCard: openSharedCard,
       onOpen: () => setExpandedUseCase(expandedUseCase === key ? null : key),
       selection: bulkOn && tid ? { checked: bulkPicked.has(tid), onChange: (on) => setBulkPick(tid, on) } : null,
-      onGenerateDocs: tid ? () => setDocsUcs([uc]) : undefined,
+      onGenerateDocs: tid && mayEdit ? () => setDocsUcs([uc]) : undefined,
       docsMade: Boolean(uc.docs_generated_at) || docsMadeIds.has(tid),
     };
   };
@@ -2210,7 +2212,7 @@ export default function ResultsPage({
               <ValueRunProgress sessionId={selectedSessionId} />
               {bulkOn && filteredUseCases.length > 0 && (
                 <ValueBulkBar shown={filteredUseCases.filter((uc) => trackingIdOf(uc)).length} selected={bulkIds.length}
-                  onGenerate={() => setDocsUcs(pickedUseCases())} allDocsMade={bulkIds.length > 0 && pickedUseCases().every((uc) => uc.docs_generated_at || docsMadeIds.has(trackingIdOf(uc)))} onBuild={canImplement ? () => startBuildQueue(pickedUseCases()) : null}
+                  onGenerate={mayEdit ? () => setDocsUcs(pickedUseCases()) : null} allDocsMade={bulkIds.length > 0 && pickedUseCases().every((uc) => uc.docs_generated_at || docsMadeIds.has(trackingIdOf(uc)))} onBuild={canImplement ? () => startBuildQueue(pickedUseCases()) : null}
                   onCalculate={askCalc} calcBusy={bulkHere?.running ? `A value run is going: ${runProgress(bulkHere.rows).done} of ${runProgress(bulkHere.rows).total}` : ''}
                   onClear={() => setBulkPicked(new Set())}
                   onSelectAll={(on) => setBulkPicked(on ? new Set(filteredUseCases.map((uc) => trackingIdOf(uc)).filter(Boolean)) : new Set())} />
@@ -2308,7 +2310,7 @@ export default function ResultsPage({
                 viewFile={viewFile}
                 openFileInTab={openFileInTab}
                 downloadFile={downloadFile}
-                onGenerateAll={() => setDocsUcs(builtUseCases)}
+                onGenerateAll={mayEdit ? () => setDocsUcs(builtUseCases) : undefined}
                 openUseCase={openUseCase}
                 strategyDoc={strategyDoc}
               >
