@@ -952,12 +952,12 @@ function registerImplementRoutes(app, deps) {
     const token = appReadToken(req);
     const chunks = RL.scopeChunks(scope);
     const catalogs = [...new Set(chunks.map((c) => c.catalog))];
-    const startedAt = Date.now();
+    const labelStatement = RL.tableLabelsStatement(req.body.inspire_database, catalogs);
     const budget = Number(req.body.budget_ms) > 0 ? Number(req.body.budget_ms) : 45000; // one HTTP request: the Apps proxy cuts it at about 60 s
     const late = new Set();
-    // REQ-602: the Links wait counts its reads (3 per catalog chunk) at GET /api/inspire/labels/progress for the request's progress_id.
-    const [catalogRows, keyRows, declaredRows] = await labelProgress.track(req.body.progress_id, RP.forwardedPerson(req.headers || {}), (onProgress) => {
-      const total = chunks.length * 3;
+    // REQ-602: the Links wait counts its reads (3 per catalog chunk, and the labels read) at GET /api/inspire/labels/progress for the request's progress_id.
+    const [catalogRows, keyRows, declaredRows, labelRows] = await labelProgress.track(req.body.progress_id, RP.forwardedPerson(req.headers || {}), (onProgress) => {
+      const total = chunks.length * 3 + (labelStatement ? 1 : 0);
       let done = 0;
       onProgress({ done, total });
       // RC7W-W1b-02: a read still running at the time budget is left to finish unused; its tables come back as `pending` and the answer is partial.
@@ -966,17 +966,15 @@ function registerImplementRoutes(app, deps) {
         late.add(i);
         return [];
       }).finally(() => { done += 1; onProgress({ done, total }); })));
-      return Promise.all([per(RL.scopeColumnsStatement), per(RL.scopeKeysStatement), per(RL.scopeDeclaredStatement)]);
+      // REQ-791: the labels read runs with the others and is counted, so the bar never reads N of N while it is still waiting; no labels read is no labels.
+      const labelRows = labelStatement ? within(sqlRows(req.dbHost, token, warehouseId, labelStatement), budget).catch(() => []).finally(() => { done += 1; onProgress({ done, total }); }) : [];
+      return Promise.all([per(RL.scopeColumnsStatement), per(RL.scopeKeysStatement), per(RL.scopeDeclaredStatement), labelRows]);
     });
     const named = (rows, i) => rows.filter((r) => r.table_schema).map((r) => ({ ...r, table: `${chunks[i].catalog}.${r.table_schema}.${r.table_name}` }));
     const columns = catalogRows.flatMap(named);
     const keys = keyRows.flatMap(named);
     const declared = declaredRows.flatMap(named);
-    const labelStatement = RL.tableLabelsStatement(req.body.inspire_database, catalogs);
-    let labels = {};
-    if (labelStatement) {
-      try { labels = RL.labelsOfRows(await within(sqlRows(req.dbHost, token, warehouseId, labelStatement), Math.max(0, budget - (Date.now() - startedAt))), scope); } catch { labels = {}; }
-    }
+    const labels = labelStatement ? RL.labelsOfRows(labelRows, scope) : {};
     const seen = new Set(columns.map((c) => c.table.toLowerCase()));
     const pending = scope.filter((t) => chunks.some((c, i) => late.has(i) && c.names.includes(t)));
     res.json({ ...RL.relationshipsAcross({ columns, keys, declared, labels }), labels, metric_views: [], unreadable: scope.filter((t) => !seen.has(t.toLowerCase()) && !pending.includes(t)),

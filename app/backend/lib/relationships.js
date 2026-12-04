@@ -212,7 +212,7 @@ const indexCache = new WeakMap();
 function partnerIndex(byTable) {
   if (indexCache.has(byTable)) return indexCache.get(byTable);
   const ix = { order: new Map(), named: new Map(), withColumn: new Map(), keyOwners: new Map(), byToken: new Map() };
-  const push = (m, k, t) => m.set(k, [...(m.get(k) || []), t]);
+  const push = (m, k, t) => { if (m.has(k)) m.get(k).push(t); else m.set(k, [t]); };
   for (const t of byTable.values()) {
     ix.order.set(t, ix.order.size);
     for (const c of new Set(t.columns.map((x) => low(x).replace(/_/g, '')))) push(ix.named, c, t);
