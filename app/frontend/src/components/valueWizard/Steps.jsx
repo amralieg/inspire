@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { PlainMessage } from '../TechnicalDetails';
 import { countText, likelyLineOf, moneyText, partOf, recordsOf, totalText } from '../../lib/valueWizard.js';
 import Ask from './Ask.jsx';
@@ -68,25 +69,31 @@ export function StepKind({ plan, driver, kindAt, kindOf, answers, yearly, onInpu
   const stale = status === 'error';
   const part = stale ? null : partOf(yearly, driver.id);
   const unit = yearly?.total?.unit;
+  const liveTotal = stale ? 'Not set' : totalText(yearly) || '...';
+  // RC7W-W4-04: the running total holds its value while a slider is moving and updates on release (pointer up, key up, blur).
+  const [held, setHeld] = useState(null);
+  const release = () => setHeld(null);
   return (
-    <div data-wizard-page={`driver:${driver.id}`} className="flex-1 space-y-2 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_1fr] lg:gap-x-3 lg:space-y-0">
+    <div data-wizard-page={`driver:${driver.id}`} onInputCapture={() => setHeld((h) => h ?? liveTotal)} onPointerUpCapture={release} onKeyUpCapture={release} onBlurCapture={release} className="flex-1 space-y-2 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-3 lg:space-y-0">
       {/* FX-106: the title row sits over the formula and charts, in the column beside the inputs, so the page fits the body with every input listed. */}
       <div className="lg:col-span-2">
         <StepQuestion question={`How big is ${driver.label.toLowerCase()} for one ${plan.case_noun}?`} explainer={driver.why} example={`if one ${plan.case_noun} costs 40 today and this use case saves a quarter of it, enter 25%.`} />
       </div>
-      <div className="min-w-0 space-y-1.5 lg:col-start-2 lg:row-start-2">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex min-w-0 items-center gap-3 lg:col-span-2">
         <span aria-hidden="true" className="text-xl">{(() => { const I = DRIVER_ICONS[driver.id]; return I && <I size={24} />; })()}</span>
-        <div className="flex min-w-0 flex-1 basis-[55%] items-baseline gap-x-3"><h2 data-kind-title="" title={driver.label} className="min-w-0 break-words text-2xl font-bold text-text-primary">{driver.label}</h2><p data-kind-count="" className="shrink-0 whitespace-nowrap text-sm text-text-secondary">{`Kind ${kindAt} of ${kindOf}`}</p></div>
+        <div className="flex min-w-0 flex-1 items-baseline gap-x-3"><h2 data-kind-title="" title={driver.label} className="min-w-0 flex-1 break-words text-2xl font-bold text-text-primary">{driver.label}</h2><p data-kind-count="" className="shrink-0 whitespace-nowrap text-sm text-text-secondary">{`Kind ${kindAt} of ${kindOf}`}</p></div>
+      </div>
+      <div className="min-w-0 space-y-1.5 lg:col-start-2 lg:row-start-3">
+      <div className="flex flex-wrap items-center justify-end gap-3">
         <div className="rounded-lg border border-border px-3 py-0.5 text-end"><p data-kind-amount="" className="text-lg font-extrabold tabular-nums text-text-primary">{part ? moneyText(unit, part.amount) : stale ? 'Not set' : '...'}{part && <span className="text-sm font-normal text-text-secondary"> per year</span>}</p></div>
-        <div className="flex items-baseline gap-2 rounded-lg border border-border bg-bg-subtle px-3 py-0.5 text-end"><p className="text-sm uppercase tracking-wide text-text-secondary">Running total</p><p data-run-total="" className="text-lg font-extrabold tabular-nums text-text-primary">{stale ? 'Not set' : totalText(yearly) || '...'}{!stale && yearly?.total && <span className="text-sm font-normal text-text-secondary"> per year</span>}</p></div>
+        <div className="flex items-baseline gap-2 rounded-lg border border-border bg-bg-subtle px-3 py-0.5 text-end"><p className="text-sm uppercase tracking-wide text-text-secondary">Running total</p><p data-run-total="" className="text-lg font-extrabold tabular-nums text-text-primary">{held ?? liveTotal}{!stale && yearly?.total && <span className="text-sm font-normal text-text-secondary"> per year</span>}</p></div>
       </div>
       {status === 'error' && <PlainMessage text={error} role="alert" dir="auto" className="rounded-md border border-error/30 bg-error-bg px-3 py-1.5 text-sm text-error-fg" />}
       <div className="min-w-0 space-y-1.5">
         <ValueCharts plan={plan} answers={answers} yearly={stale ? null : yearly} range={plan?.review?.anchor} wide={2} />
       </div>
       </div>
-      <div className="min-w-0 space-y-2 lg:col-start-1 lg:row-start-2 lg:flex lg:flex-col lg:justify-between">
+      <div className="min-w-0 space-y-2 lg:col-start-1 lg:row-start-3 lg:flex lg:flex-col lg:justify-between">
       <div className="grid grid-cols-1 gap-1 lg:flex-1 lg:content-evenly">
         {driver.asks.map((a) => (
           <Ask key={a.id} ask={a} compact value={answers.drivers[driver.id]?.inputs[a.id]} dataValue={dataValueOf(yearly, driver.id, a)} currency={answers.currency || yearly?.currency}

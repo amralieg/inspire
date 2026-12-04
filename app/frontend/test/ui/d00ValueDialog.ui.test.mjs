@@ -30,13 +30,13 @@ test('W4-04: total changes only on release', async () => {
   const { ui, card, page } = await openCard(mountWizard());
   try {
     const dialog = await openWizard(page, card);
-    await goTo(dialog, 'driver:risk_avoided');
+    await goTo(dialog, 'driver:time_saved');
     await dialog.locator('[data-preview-state="ready"]').waitFor({ timeout: 15000 });
     const total = dialog.locator('[data-run-total]');
     const before = await text(total);
-    const slider = dialog.locator('[data-ask="reduction_pct"] input[type=range]');
+    const slider = dialog.locator('[data-ask="cost_per_hour"] input[type=range]');
     // The fixture's amounts are huge, so a small slider step does not show in the rounded total; a big typed value does.
-    await dialog.locator('[data-ask="reduction_pct"] input[type=number]').evaluate((el) => {
+    await dialog.locator('[data-ask="cost_per_hour"] input[type=number]').evaluate((el) => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, '90000000');
       el.dispatchEvent(new Event('input', { bubbles: true }));
     });
