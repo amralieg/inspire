@@ -971,7 +971,8 @@ function registerImplementRoutes(app, deps) {
       const labelRows = labelStatement ? within(sqlRows(req.dbHost, token, warehouseId, labelStatement), budget).catch(() => []).finally(() => { done += 1; onProgress({ done, total }); }) : [];
       return Promise.all([per(RL.scopeColumnsStatement), per(RL.scopeKeysStatement), per(RL.scopeDeclaredStatement), labelRows]);
     });
-    const named = (rows, i) => rows.filter((r) => r.table_schema).map((r) => ({ ...r, table: `${chunks[i].catalog}.${r.table_schema}.${r.table_name}` }));
+    const wanted = new Set(scope.map((t) => t.toLowerCase())); // the reads filter by schema; keep the picked tables only
+    const named = (rows, i) => rows.filter((r) => r.table_schema).map((r) => ({ ...r, table: `${chunks[i].catalog}.${r.table_schema}.${r.table_name}` })).filter((r) => wanted.has(r.table.toLowerCase()));
     const columns = catalogRows.flatMap(named);
     const keys = keyRows.flatMap(named);
     const declared = declaredRows.flatMap(named);
@@ -1003,12 +1004,12 @@ function registerImplementRoutes(app, deps) {
         sqlRows(req.dbHost, token, warehouseId, RL.declaredIntoStatement(table)),
       ]));
       const [catalogRows, keyRows, declared, into] = reads;
-      const columns = catalogRows.flatMap((rows, i) => rows.map((r) => ({
+      const wanted = new Set(scope.map((t) => t.toLowerCase())); // the reads filter by schema; keep the picked tables only
+      const rowsOf = (all) => all.flatMap((rows, i) => rows.filter((r) => r.table_schema).map((r) => ({
         table: `${chunks[i].catalog}.${r.table_schema}.${r.table_name}`, column_name: r.column_name,
-      })));
-      const keys = keyRows.flatMap((rows, i) => rows.filter((r) => r.table_schema).map((r) => ({
-        table: `${chunks[i].catalog}.${r.table_schema}.${r.table_name}`, column_name: r.column_name,
-      })));
+      }))).filter((r) => wanted.has(r.table.toLowerCase()));
+      const columns = rowsOf(catalogRows);
+      const keys = rowsOf(keyRows);
       if (!columns.some((c) => c.table.toLowerCase() === table.toLowerCase())) throw I.unreadableTableError(table);
       // The other table of a link the dialog is making: its columns are sent first, so the answer can always pair them.
       const focus = Array.isArray(req.body?.focus) ? RL.pickedTablesOf(req.body.focus) : [];

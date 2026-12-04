@@ -89,15 +89,10 @@ function scopeChunks(scope) {
   return [...byCatalog].flatMap(([catalog, all]) => Array.from({ length: Math.ceil(all.length / SCOPE_CHUNK) }, (_, i) => ({ catalog, names: all.slice(i * SCOPE_CHUNK, (i + 1) * SCOPE_CHUNK) })));
 }
 
-/** The bound predicate that picks the tables named (catalog.schema.table) in one catalog: one clause per table, values as parameters. */
+/** The bound predicate that picks the schemas of the tables named (catalog.schema.table) in one catalog: one term per schema, not per table; the caller keeps the scoped tables. */
 function scopePredicate(names) {
-  const parameters = [];
-  const clauses = names.map((name, i) => {
-    const [, s, t] = splitTable(name);
-    parameters.push({ name: `s${i}`, value: s, type: 'STRING' }, { name: `t${i}`, value: t, type: 'STRING' });
-    return `(table_schema = lower(:s${i}) AND table_name = lower(:t${i}))`;
-  });
-  return { clause: clauses.join(' OR '), parameters };
+  const schemas = [...new Set(names.map((name) => splitTable(name)[1].toLowerCase()))];
+  return { clause: schemas.map((_, i) => `(table_schema = lower(:s${i}))`).join(' OR '), parameters: schemas.map((value, i) => ({ name: `s${i}`, value, type: 'STRING' })) };
 }
 
 /** The columns of every table in one catalog's part of the picked scope: ONE information_schema.columns query for the catalog. */

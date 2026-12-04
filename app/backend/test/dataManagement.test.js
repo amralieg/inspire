@@ -144,7 +144,8 @@ test('POST /api/relationships reads one table: a metric view is named back and n
 
 test('POST /api/relationships over a 550-table scope reads the columns in one query per catalog, not per table', async () => {
   const made = makeApp({ statements: { "constraint_type = 'PRIMARY KEY'": () => ({ rows: [] }), 'table_schema = lower(:s0)': (sql, parameters) => {
-    const picked = parameters.filter((p) => /^s\d+$/.test(p.name)).map((p, i) => `main.${p.value}.${parameters.find((x) => x.name === `t${i}`).value}`);
+    const schemas = parameters.filter((p) => /^s\d+$/.test(p.name)).map((p) => p.value); // one s<i> per distinct schema
+    const picked = Object.keys(COLUMNS).filter((n) => schemas.includes(n.split('.')[1]));
     return { rows: picked.filter((n) => COLUMNS[n]).flatMap((n) => COLUMNS[n].map((c) => ({ table_schema: 's', table_name: n.split('.')[2], column_name: c.column_name }))) };
   } } });
   const srv = await listen(made.app);
@@ -168,11 +169,11 @@ test('POST /api/relationships over a 550-table scope reads the columns in one qu
 test('POST /api/relationships links a child column to a target primary key with another name, through the scope queries', async () => {
   const fixture = { 'main.s.orders': ['order_id', 'customer_id'], 'main.s.customers': ['customer_no', 'name'] };
   const keys = { 'main.s.customers': ['customer_no'] };
-  const pairs = (parameters) => parameters.filter((p) => /^s\d+$/.test(p.name)).map((p, i) => `main.${p.value}.${parameters.find((x) => x.name === `t${i}`).value}`);
+  const pairs = (parameters, fixture) => Object.keys(fixture).filter((n) => parameters.some((p) => /^s\d+$/.test(p.name) && p.value === n.split('.')[1])); // one s<i> per distinct schema
   const made = makeApp({ statements: {
-    "constraint_type = 'PRIMARY KEY'": (sql, parameters) => ({ rows: pairs(parameters).filter((n) => keys[n])
+    "constraint_type = 'PRIMARY KEY'": (sql, parameters) => ({ rows: pairs(parameters, keys)
       .flatMap((n) => keys[n].map((c) => ({ table_schema: 's', table_name: n.split('.')[2], column_name: c }))) }),
-    'table_schema = lower(:s0)': (sql, parameters) => ({ rows: pairs(parameters).filter((n) => fixture[n])
+    'table_schema = lower(:s0)': (sql, parameters) => ({ rows: pairs(parameters, fixture)
       .flatMap((n) => fixture[n].map((c) => ({ table_schema: 's', table_name: n.split('.')[2], column_name: c }))) }),
   } });
   const srv = await listen(made.app);

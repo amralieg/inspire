@@ -32,7 +32,9 @@ function scopeRowsOf(columnsByTable, sql, parameters) {
   const pairs = searching
     ? named(/^ts\d+$/).map((p, i) => [p.value, (named(/^tt\d+$/).find((x) => x.name === `tt${i}`) || {}).value])
     : named(/^s\d+$/).map((p, i) => [p.value, (named(/^t\d+$/).find((x) => x.name === `t${i}`) || {}).value]);
-  const inScope = (schema, table) => whole || schemas.includes(schema) || pairs.some(([s, t]) => s === schema && t === table);
+  // The scope statements bind one s<i> per distinct schema (no t<i>): every table of that schema is in scope; the route keeps the picked ones.
+  const bySchema = !searching && !named(/^t\d+$/).length ? named(/^s\d+$/).map((p) => p.value) : [];
+  const inScope = (schema, table) => whole || schemas.includes(schema) || bySchema.includes(schema) || pairs.some(([s, t]) => s === schema && t === table);
   const rows = [];
   for (const [name, cols] of Object.entries(columnsByTable)) {
     const [c, schema, table] = name.split('.');
