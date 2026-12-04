@@ -86,6 +86,7 @@ def _match_inst(agent_ns, plan):
     inst._match_scan = lambda: list(COLUMNS)
     inst.got = []
     inst._tracking_table_name = None
+    inst.spark, inst.inspire_database = type("Spark", (), {"sql": lambda self, *a, **k: self})(), "cat.db"
 
     def entry(plan, columns, schema, context):
         inst.got.append((plan, columns))
