@@ -50,6 +50,7 @@ import Button from '../components/ui/Button';
 import UseCaseRow, { ROW_GRID } from '../components/results/UseCaseRow';
 import ReviewReader from '../components/results/ReviewReader';
 import { AllRunsValuePanel, RunValueLine, RunValuePanel } from '../components/ValueTotalsPanel';
+import { appBaseUrl } from '../lib/brand';
 import { valueQuery } from '../lib/valueLedger';
 import { STATUS_LABELS } from '../lib/valueLabels';
 import { useValueRead } from '../lib/useValueLedger';
@@ -2065,7 +2066,7 @@ export default function ResultsPage({
                   {/* REQ-658: Download Excel lives on the Use cases tab, under More filters (24-control cap). */}
                   <button type="button" onClick={async () => {
                     const { buildUseCasesXlsx } = await import('../lib/docgen/xlsxDoc.js');
-                    const url = URL.createObjectURL(await buildUseCasesXlsx(filteredUseCases, docValuesOf({ totals: valueTotals }), ''));
+                    const url = URL.createObjectURL(await buildUseCasesXlsx(filteredUseCases, docValuesOf({ totals: valueTotals }), '', null, 'xlsx', { appUrl: appBaseUrl(), sessionId: selectedSessionId }));
                     Object.assign(document.createElement('a'), { href: url, download: 'inspire_use_cases.xlsx' }).click();
                     URL.revokeObjectURL(url);
                   }} className="inline-flex items-center gap-1 px-2 py-1.5 text-caption font-medium border border-border rounded-lg bg-bg text-text-secondary hover:border-border-strong transition-smooth">
