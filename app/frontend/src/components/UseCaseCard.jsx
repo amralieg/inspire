@@ -150,7 +150,7 @@ function UseCaseCardBody({
                 )}
               </div>
               <div data-card-boxes="" className="flex shrink-0 flex-wrap items-start gap-3 pb-3">
-                <InspireScoreBadge score={inspireScoreNum} />
+                <InspireScoreBadge score={u.inspire_match_score ?? inspireScoreNum} match={u.inspire_match_score != null} />
                 <CardValueLine yearly={shownYearly(yearly, valueReview)} summary={valueSummary} canCalculate={canCalculate} onCalculate={onCalculate} onEdit={onEdit} onManual={onManual} calculating={calculating} />
               </div>
             </div>

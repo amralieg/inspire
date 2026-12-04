@@ -80,7 +80,7 @@ function offersOf(domains, hubs, links) {
 const renumber = (runs) => runs.map((r, i) => ({ ...r, order: i + 1 }));
 
 export function planRuns(input) {
-  const { domains = [], hubs: hubList = [], links = [], userUseCases = [], runType = 'Discover', tables = [] } = input || {};
+  const { domains = [], hubs: hubList = [], links = [], userUseCases = [], runType = 'Discover', tables = [], phrases = [] } = input || {};
   const hubs = new Set(hubList);
   const sorted = domains.flatMap((d) => domainRuns(d, hubList, hubs));
   const seen = new Map();
@@ -90,7 +90,10 @@ export function planRuns(input) {
     return n > 1 ? { ...r, id: `${r.id}-${n}` } : r;
   }));
   const unmapped = [];
-  const cases = userUseCases.map((u, i) => ({ ref: String(u.ref ?? `uc${i + 1}`), text: String(u.text || ''), tables: uniq(u.tables || []), domain: u.domain ? String(u.domain) : '' }));
+  const cases = userUseCases.map((u, i) => ({ ref: String(u.ref ?? `uc${i + 1}`), text: String(u.text || ''), tables: uniq(u.tables || []), domain: u.domain ? String(u.domain) : '', details: [] }));
+  // REQ-766: a phrase of the typed input is a detail of the use case whose text holds it or whose tables name it; the others are listed as not used.
+  const low = (v) => String(v).toLowerCase();
+  const notUsed = uniq(phrases).filter((p) => !cases.filter((u) => low(u.text).includes(low(p)) || u.tables.some((t) => low(t) === low(p))).map((u) => u.details.push(p)).length);
   if (runType === 'Match') {
     const placed = runs.map(() => []);
     for (const u of cases) {
@@ -107,7 +110,7 @@ export function planRuns(input) {
     runs = renumber([...runs].sort((a, b) => b.signal - a.signal || b.coreTables.length - a.coreTables.length || a.id.localeCompare(b.id)).map((r) => ({ ...r, selected: true }))); // REQ-648: ranked by business fit, all selected
   }
   const inRuns = new Set(runs.flatMap((r) => [...r.coreTables, ...r.contextTables]));
-  return { runType, runs, unmapped, mergeOffers: offersOf(domains, hubs, links), useCaseTotal: cases.length, leftOut: uniq(tables).filter((t) => !inRuns.has(t)) };
+  return { runType, runs, unmapped, notUsed, mergeOffers: offersOf(domains, hubs, links), useCaseTotal: cases.length, leftOut: uniq(tables).filter((t) => !inRuns.has(t)) };
 }
 
 // The user merges a small domain into another one: one input in, one input out (the planner is re-run on it).
@@ -166,7 +169,7 @@ export function toPlanObjects(state, { sessionId, runType, plannedAt }) {
     ...(r.subdomains.length ? { subdomains: r.subdomains } : {}),
     core_tables: r.coreTables,
     context_tables: r.contextTables,
-    ...(type === 'Match' ? { user_use_cases: [...r.useCases, ...(i === home ? state.unmapped || [] : [])].map((u) => ({ ref: u.ref, text: u.text, ...(u.tables.length ? { tables: u.tables } : {}) })) } : {}),
+    ...(type === 'Match' ? { user_use_cases: [...r.useCases, ...(i === home ? state.unmapped || [] : [])].map((u) => ({ ref: u.ref, text: u.text, ...(u.tables.length ? { tables: u.tables } : {}), ...(u.details?.length ? { details: u.details } : {}) })) } : {}),
     planned_at: plannedAt,
   }));
 }
