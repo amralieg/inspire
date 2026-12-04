@@ -149,6 +149,7 @@ TECHNICAL_CONTEXT = {
         "deep_evidence_budget_seconds": 900,
         "deep_statement_timeout_seconds": 120,
         "deep_scan_concurrency": 4,
+        "match_table_set_max": 8,
         "discover_deep_calc": True,
         "deep_max_tables": 80,
         "deep_max_columns_per_table": 80,
@@ -466,6 +467,7 @@ def _validate_runtime_config():
         "deep_evidence_budget_seconds": (30, 7200),
         "deep_statement_timeout_seconds": (5, 1800),
         "deep_scan_concurrency": (1, 16),
+        "match_table_set_max": (1, 50),
         "deep_max_tables": (0, 1000),
         "deep_max_columns_per_table": (1, 1000),
         "deep_max_value_columns_per_table": (0, 100),
@@ -13221,7 +13223,7 @@ def inspire_match_validate(report, columns_by_table) -> dict:
     verdict = "full" if pieces and matched == len(pieces) else ("partial" if answered else "none")
     overall = int(sum(piece["confidence"] for piece in pieces) / len(pieces) + 0.5) if pieces else 0
     return {"input_no": _match_int(report.get("input_no"), report.get("input_no")), "name": str(report.get("name") or ""),
-            "verdict": verdict, "confidence": overall, "pieces": pieces}
+            "verdict": verdict, "confidence": overall, "inspire_match_score": int(overall / 10 + 0.5), "pieces": pieces}
 
 
 def inspire_match_breakdown(parsed) -> list:
@@ -63235,10 +63237,29 @@ class JobLauncher:
         return {"input_no": report["input_no"], "name": report["name"], "status": status, "verdict": report["verdict"],
                 "confidence": report["confidence"]}
 
-    def _match_one(self, number: int, name: str, description: str, batches: list, instructions: str) -> dict:
-        """One typed use case: the breakdown once, then the pieces against every metadata batch, merged piece by piece."""
+    def _match_narrow_tables(self, number, common: dict, columns: list) -> list:
+        """REQ-766: the model sees only table names and answers which are likely to hold the data; while the answer is above
+        match_table_set_max the question is asked again of the shortlist (3 rounds at most). Code keeps only names the scan listed."""
+        limit = int(TECHNICAL_CONTEXT["runtime"].get("match_table_set_max") or 8)
+        names = list(dict.fromkeys(f"{c[0]}.{c[1]}.{c[2]}" for c in columns))
+        ask = json.dumps([{"piece_no": 1, "requirement": f"Which of these tables likely hold the data for '{common['use_case_name']}'?"}])
+        for round_no in range(1, 4):
+            if len(names) <= limit:
+                break
+            parsed = self._match_parse(self.ai_agent.run_worker(
+                step_name=f"MatchTables_{number}_{round_no}", worker_prompt_path="MATCH_PIECES_PROMPT",
+                prompt_vars=dict(common, pieces_json=ask, schema_markdown="\n".join(f"### {n}" for n in names)), response_schema=None))
+            named = {e.get("table") for p in parsed.get("pieces") or [] if isinstance(p, dict) for e in p.get("evidence") or [] if isinstance(e, dict)}
+            names = [n for n in names if n in named] or names
+        return names[:limit]
+
+    def _match_one(self, number: int, name: str, description: str, columns: list, instructions: str) -> dict:
+        """One typed use case: its tables narrowed by name, the breakdown once, then the pieces against the metadata batches of the
+        final set, merged piece by piece."""
         common = {"use_case_name": name, "use_case_description": description, "business_name": self.business_name,
                   "generation_instructions_section": instructions}
+        chosen = set(self._match_narrow_tables(number, common, columns))
+        batches = self._match_batches([c for c in columns if f"{c[0]}.{c[1]}.{c[2]}" in chosen], len(name) + len(description))
         breakdown = inspire_match_breakdown(self._match_parse(self.ai_agent.run_worker(
             step_name=f"MatchBreakdown_{number}", worker_prompt_path="MATCH_BREAKDOWN_PROMPT", prompt_vars=dict(common),
             response_schema=None)))
@@ -63253,6 +63274,20 @@ class JobLauncher:
             validated.append(inspire_match_validate(parsed, by_table)["pieces"])
         all_tables = {table: columns for _markdown, by_table in batches for table, columns in by_table.items()}
         return inspire_match_validate({"input_no": number, "name": name, "pieces": inspire_match_merge(breakdown, validated)}, all_tables)
+
+    def _match_batches(self, columns: list, longest: int) -> list:
+        limit = get_safe_context_limit("English", buffer_percent=0.9, prompt_name="MATCH_PIECES_PROMPT")
+        base = len(PROMPT_TEMPLATES["MATCH_PIECES_PROMPT"]) + longest + 5000
+        groups = [columns] if len(self._match_markdown(columns)) + base <= limit else self._split_columns_to_fit_context(columns, base, limit)
+        if len(groups) > 1:
+            log_print(f"🔎 [MATCH-CONTEXT] The metadata does not fit one prompt; each use case is matched against {inspire_plural(len(groups), 'batch', 'batches')} of it")
+        batches = []
+        for group in groups:
+            by_table = {}
+            for catalog, schema, table, column, _kind, _comment in group:
+                by_table.setdefault(f"{catalog}.{schema}.{table}", []).append(column)
+            batches.append((self._match_markdown(group), by_table))
+        return batches
 
     def _run_match_phase_one(self):
         plan = getattr(self, "run_plan", None)
@@ -63270,9 +63305,18 @@ class JobLauncher:
                 with self._pipeline_step(MATCH_STAGE, f"Match {card.get('ref')}", f"Matching '{card.get('Name')}' to your data",
                                          started={"input_no": card.get("ref"), "name": card.get("Name"), "status": "matching"}) as step:
                     step.finish("ended_success", f"'{card.get('Name')}': {status}", {"input_no": card.get("ref"), "name": card.get("Name"), "status": status})
-                verdict = {"matched": "full", "partly matched": "partial"}.get(status, "none")
-                self._match_write({"input_no": card.get("ref"), "name": card.get("Name"), "verdict": verdict, "confidence": 0 if verdict == "none" else 100,
-                                   "pieces": [], "use_case_id": card.get("No")})
+                report = {"input_no": card.get("ref"), "name": card.get("Name"),
+                          "verdict": {"matched": "full", "partly matched": "partial"}.get(status, "none"), "confidence": 0, "inspire_match_score": 0,
+                          "pieces": [], "use_case_id": card.get("No")}
+                if getattr(self, "ai_agent", None) and card.get("status") == INSPIRE_ASSIGNED:  # REQ-766: scored from the model's pieces, never 0/100
+                    try:
+                        report.update(self._match_one(card.get("ref"), card.get("Name"), card.get("usecase") or card.get("Name"), columns, ""))
+                    except SparkWorkCancelled:
+                        raise
+                    except Exception as error:
+                        report["error"] = redact_error(error, max_chars=300)
+                card["inspire_match_score"] = report["inspire_match_score"]
+                self._match_write(report)
             self._tracking_replace_session(cards)  # Review and Accept read the session's use cases
             return
         inputs = inspire_match_latest_rows(self._match_read(MATCH_INPUT_TABLE, "input_no, name, description, event_at"),
@@ -63284,25 +63328,13 @@ class JobLauncher:
         columns = self._match_scan()
         if not columns:
             raise RuntimeError("Match Use Cases found no tables to match against: check the UC Metadata widget")
-        limit = get_safe_context_limit("English", buffer_percent=0.9, prompt_name="MATCH_PIECES_PROMPT")
-        longest = max(len(str(row["description"] or "")) + len(str(row["name"] or "")) for row in inputs)
-        base = len(PROMPT_TEMPLATES["MATCH_PIECES_PROMPT"]) + longest + 5000
-        groups = [columns] if len(self._match_markdown(columns)) + base <= limit else self._split_columns_to_fit_context(columns, base, limit)
-        if len(groups) > 1:
-            log_print(f"🔎 [MATCH-CONTEXT] The metadata does not fit one prompt; each use case is matched against {inspire_plural(len(groups), 'batch', 'batches')} of it")
-        batches = []
-        for group in groups:
-            by_table = {}
-            for catalog, schema, table, column, _kind, _comment in group:
-                by_table.setdefault(f"{catalog}.{schema}.{table}", []).append(column)
-            batches.append((self._match_markdown(group), by_table))
         instructions = self._get_generation_instruction_for_prompt("MATCH_PIECES_PROMPT") if hasattr(self, "parsed_generation_instructions") else ""
         for row in inputs:
             number, name, description = int(row["input_no"]), str(row["name"] or ""), str(row["description"] or "")
             with self._pipeline_step(MATCH_STAGE, f"Match {number}", f"Matching '{name}' to your data",
                                      started={"input_no": number, "name": name, "status": "matching"}) as step:
                 try:
-                    report = self._match_one(number, name, description, batches, instructions)
+                    report = self._match_one(number, name, description, columns, instructions)
                     step.finish("ended_success", f"'{name}': {self._match_summary(report)['status']} ({report['confidence']}%)",
                                 self._match_summary(report))
                 except SparkWorkCancelled:

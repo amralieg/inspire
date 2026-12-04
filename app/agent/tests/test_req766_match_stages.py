@@ -47,8 +47,8 @@ def test_narrowing_repeats_until_set_fits(agent_ns):
     model = Model(counts=(20, 6))
     run(agent_ns, model)
     kinds = [c[0].split("_")[0] for c in model.calls]
-    assert kinds == ["MatchBreakdown"] + ["MatchTables"] * 2 + ["MatchPieces"]
-    assert model.calls[2][2]["schema_markdown"].count("### ") == 20
+    assert kinds == ["MatchTables"] * 2 + ["MatchBreakdown", "MatchPieces"]
+    assert model.calls[1][2]["schema_markdown"].count("### ") == 20
     assert model.calls[3][2]["schema_markdown"].count("### ") == 6
 
 
