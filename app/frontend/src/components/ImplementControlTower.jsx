@@ -185,6 +185,7 @@ const TILE_LOOK = {
   off: { label: 'Not in this MVP', tone: 'idle' },
   planning: { label: 'Planning', tone: 'idle' },
   checking: { label: 'Checking', tone: 'idle' },
+  unchecked: { label: 'Not checked', tone: 'idle' },
   missing: { label: 'Not built', tone: 'warning' },
   held: { label: 'Not published', tone: 'warning' },
   failed: { label: 'Failed', tone: 'error' },
@@ -210,7 +211,7 @@ export function AssetTile({
   const kind = tile?.kind || (!state ? 'off' : state.tone === 'error' ? 'failed' : 'live');
   const failing = kind === 'failed' || Boolean(failed);
   const settled = failed || tile?.kind === 'failed' ? TILE_LOOK.failed : tile ? tileState(tile) : state || TILE_LOOK.off;
-  const shown = building && !failing ? TILE_LOOK.building : settled.label === TILE_LOOK.checking.label && checkingOf ? { ...settled, label: `Checking ${checkingOf}` } : settled;
+  const shown = building && !failing ? TILE_LOOK.building : settled.label !== TILE_LOOK.checking.label ? settled : checkingOf === null ? TILE_LOOK.unchecked : checkingOf ? { ...settled, label: `Checking ${checkingOf}` } : settled;
   const live = tile ? tile.row || null : row;
   const controls = useAssetControls({ output, row: live, uninstall, useCaseId, submitBusy, actionBusy, onAction, onRemove });
   const Icon = icon || ASSET_ICONS[id];
