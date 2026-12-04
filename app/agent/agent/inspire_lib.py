@@ -19825,12 +19825,14 @@ def implement_choice_text(value) -> str:
     return " ".join(str(value if value is not None else "").split()).lower()
 
 
-def implement_choice_pinned(core_widgets, first_run=None, thresholds=None) -> dict:
+def implement_choice_pinned(core_widgets, first_run=None, thresholds=None, grouping=None) -> dict:
     # The choices the spec pins, by widget name. A value the spec leaves empty is for Genie to fill, so it is not a choice.
     # REQ-396: the thresholds the person set (thresholds, from implement_user_thresholds) are pinned like the grouping. A family default
     # is not pinned: a repair that lowers it is named as a warning by implement_genie_change_notes instead.
     pinned = {str(w.get("name") or ""): w.get("default") for w in core_widgets or [] if isinstance(w, dict)}
     pinned.update({str(name): value for name, value in (thresholds or {}).items()})
+    if grouping and grouping.get("chosen_by") != "person":
+        pinned.pop(INSPIRE_GROUP_BY, None)  # C36-BLD-01: Inspire's recommended Grouping is a default, not a choice the person made
     chosen = (first_run or {}).get("chosen") or {}
     mode = chosen.get("scope")
     if mode:
@@ -65108,7 +65110,8 @@ class JobLauncher:
                 fills.append(fill)
                 core_widgets = self._genie_core_widgets(spec_nb)
                 pinned = implement_choice_pinned(core_widgets, spec_nb.get("first_run"),
-                                                 implement_user_thresholds(spec_nb.get("thresholds"), (spec.get("config") or {}).get("widgets")))
+                                                 implement_user_thresholds(spec_nb.get("thresholds"), (spec.get("config") or {}).get("widgets")),
+                                                 spec_nb.get("grouping"))
                 # REQ-349: Inspire's cells are put back first, then the planned choices (Grouping, scope, measure) are written back into
                 # the notebook, and only then the guard reads the fill: a default Genie wrote away from the plan is restored, not refused.
                 # The guard refuses only a pinned choice that could not be put back, and says why.
