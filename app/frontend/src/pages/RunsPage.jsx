@@ -105,12 +105,24 @@ export default function RunsPage({ settings, sessionId = '', onOpen }) {
   };
   const start = act(startRun);
   const cancel = act(cancelRun);
+  // REQ-648: the highest-ranked run not started yet (plan order), with the plan's own reason when it has one.
+  const next = runs.filter((r) => r.status === 'deferred' || r.status === 'planned').sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity))[0];
+  const nextTables = Array.isArray(next?.core_tables) ? next.core_tables.length : 0;
 
   return (
     <div className={`${FRAME} space-y-4`}>
       <UiPageHeader icon={ListChecks} title="Runs" subtitle="At most two run at a time; the rest wait their turn." />
       {error && <PlainMessage role="alert" text={error} className="text-[12px] text-error-fg" />}
       {loaded && !runs.length && !error && <p className="text-[12px] text-text-secondary">No runs yet.</p>}
+      {next && (
+        <section data-next-best-run={next.plan_id} className="flex items-center justify-between gap-3 rounded-lg border border-border bg-bg-subtle px-3 py-2 text-[12px]">
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold text-text-primary">Next best run: {next.domain || next.plan_id}</span>
+            <span className="block text-text-secondary">Most aligned to your business goal{next.order != null ? ` (rank ${next.order})` : ''}, {nextTables} {nextTables === 1 ? 'table' : 'tables'}.{next.reason ? ` Benefit: ${next.reason}` : ''}</span>
+          </span>
+          <Button size="sm" disabled={busy === next.plan_id || (next.missing_tables || []).length > 0} onClick={() => start(next)}>Start</Button>
+        </section>
+      )}
       {SECTIONS.map((section) => {
         const rows = runs.filter((r) => section.states.includes(r.status));
         if (!rows.length) return null;
