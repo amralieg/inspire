@@ -19,18 +19,23 @@ test('A3: GET /api/inspire/sessions without params is 400 and the body names eac
   assert.doesNotMatch(half.data.error, /inspire_database/);
 });
 
-test('A1: 215 tables are proposed by a model that answers in 20 s per call, and every request stays under the proxy limit (45 s budget)', async () => {
+test('A1: a 36-table chunk the model cannot answer inside the request budget is asked again in halves until all 215 tables are placed', async () => {
+  const { askDomains } = await import('../../frontend/src/lib/domainsAsk.js');
   const tables = Array.from({ length: 215 }, (_, i) => ({ name: `c.s${i % 5}.t${i}`, comment: '' }));
-  let calls = 0;
+  const sizes = [];
+  // the model needs 4 ms per table; the budget of one request is 100 ms, so 36 tables overrun it and 18 fit (live: 36 tables outlast the 45 s budget)
   const deps = { chatModel: async (_req, msgs) => {
-    calls += 1;
     const ids = msgs[1].content.split('\n').slice(3).map((l) => l.split(' | ')[0]);
+    await new Promise((r) => setTimeout(r, 4 * ids.length));
     const content = JSON.stringify({ domains: [{ name: 'Sales', closest: 'Sales', subdomains: [{ name: 'Order Lines', tables: ids }] }] });
     return { endpoint: 'm', got: { ok: true, data: { choices: [{ message: { content } }] } } };
   } };
-  const started = Date.now();
-  const { domains } = await propose(deps, { body: { business_name: 'Example Co', tables, budget_ms: 45000 } });
-  assert.equal(calls, 1, 'one model call covers the 36-table chunks the wizard sends; 215 tables never mean 215 calls');
-  assert.equal(domains.flatMap((d) => d.tables).length, 215);
-  assert.ok(Date.now() - started < 45000);
+  const post = async (_route, body) => { sizes.push(body.tables.length); return propose(deps, { body: { ...body, budget_ms: 100 } }); };
+  const placed = [];
+  for (let i = 0; i < tables.length; i += 36) {
+    const got = await askDomains(post, '/x', { business_name: 'Example Co', tables: tables.slice(i, i + 36) });
+    placed.push(...got.domains.flatMap((d) => d.tables));
+  }
+  assert.ok(sizes.includes(36) && sizes.includes(18), `a 36-table request ran out of budget and its halves were asked: ${sizes}`);
+  assert.deepEqual([...placed].sort(), tables.map((t) => t.name).sort());
 });
