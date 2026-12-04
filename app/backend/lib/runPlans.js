@@ -1,8 +1,9 @@
 // REQ-587 (d6) run plans: the plan store (<inspire_db>.__inspire_run_plans, one row per run) and the launcher queue.
 //   POST /api/inspire/runplans/launch  { inspire_database, warehouse_id, params, notebook_path, cluster_id, profile_id, runs: [{ selected, plan }] }
-//        every plan is checked against app/shared/run_plan.schema.json first (400, nothing stored); selected runs are stored queued, the rest deferred.
+//        every plan is checked against app/shared/run_plan.schema.json first (400, nothing stored); a run with selected: false is stored deferred, every other run queued.
 //   GET  /api/inspire/runplans?inspire_database&warehouse_id[&session_id]   the person's runs with state and progress
 //   POST /api/inspire/runplans/start   { planId }   deferred or failed -> queued, and it runs when the session has a free slot
+//   POST /api/inspire/runplans/defer   { planId }  a queued run is set to not run (deferred); start puts it back at its rank
 //   POST /api/inspire/runplans/cancel  { planId }
 //   POST /api/inspire/runplans/tick    advance the queue now (the App also ticks on a timer, so it moves with no browser open)
 // A run is launched through deps.launchRun (the launch form's own checks and job). The job gets 14_session_id and one "- RUN PLAN: <plan_id>" line
@@ -14,7 +15,7 @@ const { parseExactJson } = require('./exactJson');
 const { plural } = require('./plural');
 const { runProgressOf } = require('../../shared/stageProgress.mjs');
 
-const MAX_RUNNING = 2;
+const MAX_RUNNING = 1;
 const TABLE = '__inspire_run_plans';
 const STEP_TABLE = '__inspire_step';
 const LEDGER = '__inspire_step_ledger';
@@ -222,6 +223,13 @@ function createRunPlans(deps) {
     return { plan_id: row.plan_id, status: after.status };
   });
 
+  const defer = (ctx) => serial(async () => {
+    const row = await mine(ctx, ctx.planId, ctx.owner);
+    if (row.status !== 'queued') throw fail(409, `This run is ${row.status}, so it cannot be set to not run.`);
+    await setStatus(ctx, row, 'deferred');
+    return { plan_id: row.plan_id, status: 'deferred' };
+  });
+
   const cancel = (ctx) => serial(async () => {
     const row = await mine(ctx, ctx.planId, ctx.owner);
     if (!['deferred', 'queued', 'running'].includes(row.status)) throw fail(409, `This run is ${row.status}, so it cannot be cancelled.`);
@@ -267,7 +275,7 @@ function createRunPlans(deps) {
     // One statement for every run: a plan row per statement made a 17-run launch wait minutes before any job started.
     await sql(ctx, null, `INSERT INTO ${table} (plan_id, session_id, plan_json, status, job_run_id, updated_at, owner, launch_json) VALUES ${runs.map((_, i) => `(:plan_id${i}, :session_id${i}, :plan_json${i}, :status${i}, CAST(NULL AS BIGINT), current_timestamp(), :owner${i}, :launch_json${i})`).join(', ')}`,
       runs.flatMap((run, i) => [str(`plan_id${i}`, run.plan.plan_id), str(`session_id${i}`, run.plan.session_id), str(`plan_json${i}`, JSON.stringify(run.plan)),
-        str(`status${i}`, run.selected ? 'queued' : 'deferred'), str(`owner${i}`, lower(ctx.owner)), str(`launch_json${i}`, saved)]));
+        str(`status${i}`, run.selected === false ? 'deferred' : 'queued'), str(`owner${i}`, lower(ctx.owner)), str(`launch_json${i}`, saved)]));
     const after = await advance(ctx, runs[0].plan.session_id);
     return { session_id: runs[0].plan.session_id, runs: after.filter((r) => seen.has(r.plan_id)).map((r) => ({ plan_id: r.plan_id, status: r.status, job_run_id: r.job_run_id ?? null, ...(r.status === 'failed' ? { reason: text(savedOf(r).reason) } : {}) })) };
   });
@@ -360,12 +368,12 @@ function createRunPlans(deps) {
         const state = (got && got.ok && got.data && got.data.state) || {};
         progress = { ...progress, life_cycle_state: state.life_cycle_state || 'UNKNOWN', result_state: state.result_state || null, state_message: state.state_message || '' };
       }
-      return { plan_id: r.plan_id, session_id: r.session_id, status: r.status, job_run_id: r.job_run_id == null ? null : String(r.job_run_id), reason: r.status === 'failed' ? text(savedOf(r).reason) : '', run_type: r.plan.run_type || null,
-        order: Number.isFinite(r.order) ? r.order : null, domain: r.plan.domain || '', business_name: text((savedOf(r).params || {})['00_business_name']), core_tables: r.plan.core_tables || [], updated_at: r.updated_at || null, progress, missing_tables: r.status === 'deferred' ? missing(r) : [] };
+      return { plan_id: r.plan_id, session_id: r.session_id, status: r.status, job_run_id: r.job_run_id == null ? null : String(r.job_run_id), reason: r.status === 'failed' ? text(savedOf(r).reason) : text(r.plan.reason), run_type: r.plan.run_type || null,
+        order: Number.isFinite(r.order) ? r.order : null, domain: r.plan.domain || '', business_name: text((savedOf(r).params || {})['00_business_name']), core_tables: r.plan.core_tables || [], context_tables: r.plan.context_tables || [], subdomains: r.plan.subdomains || [], updated_at: r.updated_at || null, progress, missing_tables: r.status === 'deferred' ? missing(r) : [] };
     }));
   }
 
-  return { tick, tickAll, start, cancel, launch, list, listAll, validatePlan };
+  return { tick, tickAll, start, defer, cancel, launch, list, listAll, validatePlan };
 }
 
 // ---- routes ---------------------------------------------------------------------------------------------------------------------------
@@ -396,6 +404,7 @@ function registerRunPlanRoutes(app, deps, { requireToken, appReqFor, person, def
       notebookPath: text(b.notebook_path), clusterId: text(b.cluster_id), profileId: text(b.profile_id) }));
   }));
   app.post('/api/inspire/runplans/start', requireToken, handle(async (req) => plans.start(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId) }))));
+  app.post('/api/inspire/runplans/defer', requireToken, handle(async (req) => plans.defer(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId) }))));
   app.post('/api/inspire/runplans/cancel', requireToken, handle(async (req) => plans.cancel(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId) }))));
   app.post('/api/inspire/runplans/tick', requireToken, handle(async (req) => { await plans.tick(await ctxOf(req)); return { ok: true }; }));
   // The timer: with no browser open the queue still moves. reqFor(owner) is a request of the App's own, carrying the owner as the launcher.

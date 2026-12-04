@@ -54,6 +54,9 @@
       },
       "uniqueItems": true
     },
+    "reason": {
+      "type": "string"
+    },
     "context_tables": {
       "type": "array",
       "items": {

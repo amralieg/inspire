@@ -203,6 +203,7 @@ export function toPlanObjects(state, { sessionId, runType, plannedAt }) {
     ...(r.subdomains.length ? { subdomains: r.subdomains } : {}),
     core_tables: r.coreTables,
     context_tables: r.contextTables,
+    ...(r.signalText ? { reason: r.signalText } : {}),
     ...(type === 'Match' ? { user_use_cases: [...r.useCases, ...(i === home ? state.unmapped || [] : [])].map((u) => ({ ref: u.ref, text: u.text, ...(u.tables.length ? { tables: u.tables } : {}), ...(u.details?.length ? { details: u.details } : {}) })) } : {}),
     planned_at: plannedAt,
   }));

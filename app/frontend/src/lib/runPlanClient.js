@@ -35,4 +35,5 @@ export function promptCacheText(cache) {
 
 export const launchPlan = (runs, ctx = {}) => makeApiPostJson(auth(ctx))(`${BASE}/launch`, { ...where(ctx), params: ctx.params || {}, runs });
 export const startRun = (planId, ctx = {}) => makeApiPostJson(auth(ctx))(`${BASE}/start`, { ...where(ctx), plan_id: planId });
+export const deferRun = (planId, ctx = {}) => makeApiPostJson(auth(ctx))(`${BASE}/defer`, { ...where(ctx), plan_id: planId });
 export const cancelRun = (planId, ctx = {}) => makeApiPostJson(auth(ctx))(`${BASE}/cancel`, { ...where(ctx), plan_id: planId });
