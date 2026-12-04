@@ -3320,10 +3320,10 @@ async function baselinesOf(req, warehouse_id, specRows) {
     const rows = await readValueRows(req, warehouse_id, `SELECT table_schema, table_name FROM \`${c}\`.information_schema.tables WHERE table_name IN (${[...new Set(list.map((x) => lit(x[1])))].join(', ')})`);
     for (const r of rows) found.add(`${c}.${r.table_schema}.${r.table_name}`);
   }
-  const parts = [...ids].filter(([table]) => found.has(`${table}_summary`)).map(([table, list]) => `(SELECT ${lit(table)} AS t, use_case_id, kpi_baseline FROM ${quoteTable(`${table}_summary`)} `
+  const parts = [...ids].filter(([table]) => found.has(`${table}_summary`)).map(([table, list]) => `(SELECT ${lit(table)} AS t, use_case_id, kpi_baseline, records, kpi_name, kpi_direction FROM ${quoteTable(`${table}_summary`)} `
     + `WHERE use_case_id IN (${[...new Set(list)].map(lit).join(', ')}) QUALIFY ROW_NUMBER() OVER (PARTITION BY use_case_id ORDER BY updated_at DESC NULLS LAST) = 1)`);
   const out = new Map();
-  if (parts.length) for (const r of await readValueRows(req, warehouse_id, parts.join(' UNION ALL '))) if (Number.isFinite(Number(r.kpi_baseline)) && r.kpi_baseline !== null) out.set(`${r.t}|${r.use_case_id}`, Number(r.kpi_baseline));
+  if (parts.length) for (const r of await readValueRows(req, warehouse_id, parts.join(' UNION ALL '))) out.set(`${r.t}|${r.use_case_id}`, r);
   return out;
 }
 
@@ -3336,7 +3336,10 @@ async function estimatesOfSession(req, warehouse_id, parsedDb, sid, read = null)
   const specs = new Map(specRows.map((row) => [String(row.use_case_id), VE.parseSpec(row.spec)]));
   const measured = valueOfSession(read ? read.ledgerRows : await readValueRows(req, warehouse_id, valueSessionSql(valueLedgerTable(parsedDb), sid))).use_cases;
   const baselines = read && read.baselines ? read.baselines : await baselinesOf(req, warehouse_id, specRows);
-  const baselineOf = async (resultTable, useCaseId) => baselines.get(`${plainTable(resultTable)}|${useCaseId}`) ?? null;
+  const baselineOf = async (resultTable, useCaseId) => {
+    const row = baselines.get(`${plainTable(resultTable)}|${useCaseId}`);
+    return row && row.kpi_baseline !== null && Number.isFinite(Number(row.kpi_baseline)) ? Number(row.kpi_baseline) : null;
+  };
   return VE.estimatesFor({ useCases, specs, measured, baselineOf });
 }
 
@@ -3406,7 +3409,7 @@ async function totalsOfSession(req, warehouse_id, parsedDb, sid, rows = null) {
   const noTable = new Set(read.tables.filter((row) => !String(row.primary_table || '').trim()).map((row) => String(row.id)));
   const estimated = await estimatesOfSession(req, warehouse_id, parsedDb, sid, read);
   const estimates = estimated.use_cases;
-  const measured = await implementApi.measuredYearlyOf(req, warehouse_id, sid, parsedDb, { ledgerRows: read.ledgerRows, specRows: read.specRows, tableRows: read.tables, scopeTexts: read.scopeTexts, basisOf: read.basisOf });
+  const measured = await implementApi.measuredYearlyOf(req, warehouse_id, sid, parsedDb, { ledgerRows: read.ledgerRows, specRows: read.specRows, tableRows: read.tables, scopeTexts: read.scopeTexts, basisOf: read.basisOf, baselines: read.baselines });
   const tables = Object.fromEntries(read.tables.map((row) => [String(row.id), String(row.primary_table || '')]));
   const review = VR_REVIEW.savedReviewOf(read.answerRows, VA_ANSWERS.versionOf);
   return { ...VT.runOf({ ids: read.tables.map((row) => String(row.id)), saved, estimates, measured, noTable, tables, ledger: valueOfSession(read.ledgerRows).use_cases, review }), estimates: estimated, specRows: read.specRows };

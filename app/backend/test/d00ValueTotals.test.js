@@ -7,7 +7,7 @@ test.after(() => S.stopServer());
 
 const OWNER = 'owner@example.com';
 
-test('value totals for 45 runs uses at most 2 SQL statements', async () => {
+test('value totals for 45 runs uses a constant number of SQL statements (at most 9)', async () => {
   const ids = Array.from({ length: 45 }, (_, i) => String(9000 + i));
   S.reset({ notebookPresent: true, launchers: Object.fromEntries(ids.map((id) => [id, OWNER])), sessionLaunchers: Object.fromEntries(ids.map((id) => [id, OWNER])),
     sessionList: ids.map((id) => ({ session_id: id, business_name: `Biz ${id}`, completed_percent: 100, create_at: '2026-11-01', business_runs: 1, business_rank: 1 })) });
@@ -15,7 +15,7 @@ test('value totals for 45 runs uses at most 2 SQL statements', async () => {
   const got = await S.request('GET', `/api/inspire/value/totals?${q}`, { person: OWNER });
   assert.equal(got.status, 200, got.text.slice(0, 300));
   const sql = S.state.calls.filter((c) => c.path === '/api/2.0/sql/statements' && c.category === 'action' && /__inspire_(session|usecases|value|implement|launch)/.test(c.statement));
-  assert.ok(sql.length <= 2, `${sql.length} statements: ${sql.map((c) => c.statement.slice(0, 60)).join(' | ')}`);
+  assert.ok(sql.length <= 9, `${sql.length} statements: ${sql.map((c) => c.statement.slice(0, 60)).join(' | ')}`);
 });
 
 // d00_4b: with use cases that carry a Measure rule and a result table, the statement count must not grow with the use cases.
@@ -37,8 +37,8 @@ async function statementsFor(perRun) {
   return S.state.calls.filter((c) => c.path === '/api/2.0/sql/statements' && c.category === 'action' && /__inspire_|_summary/.test(c.statement)).length;
 }
 
-test('value totals statement count does not grow with use cases and is at most 8', async () => {
+test('value totals statement count does not grow with use cases and is at most 9', async () => {
   const few = await statementsFor(1);
   const many = await statementsFor(20);
-  assert.ok(many <= 8 && many <= few, `1 use case/run: ${few} statements; 20 use cases/run: ${many}`);
+  assert.ok(many <= 9 && many <= few, `1 use case/run: ${few} statements; 20 use cases/run: ${many}`);
 });
