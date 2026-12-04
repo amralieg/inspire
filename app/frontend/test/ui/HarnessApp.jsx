@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import ImplementWizard from '../../src/pages/ImplementWizard';
 import ImplementPage from '../../src/pages/ImplementPage';
 import ResultsPage from '../../src/pages/ResultsPage';
+import InspireScoreBadge from '../../src/components/InspireScoreBadge';
 import ImplementCardActions from '../../src/components/ImplementCardActions';
 import Header from '../../src/components/Header';
 import ShowcaseBar from '../../src/components/ShowcaseBar';
@@ -107,6 +108,7 @@ function LandingHarness() {
 function HarnessContent({ open, discoveryType, step, run }) {
   if (open === 'valuePanel') return <ValuePanelHarness step={step} />;
   if (open === 'app') return <App />;
+  if (open === 'badge') return <div className="p-6"><div data-badge="match"><InspireScoreBadge score={7} match /></div><div data-badge="discover"><InspireScoreBadge score={7} /></div></div>;
   if (open === 'card') return <CardHarness />;
   if (open === 'run') return <RunHarness />;
   if (open === 'runs') return <RunsHarness step={step} />;
