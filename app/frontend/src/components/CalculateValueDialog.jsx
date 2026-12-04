@@ -204,8 +204,17 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
     if (planKey.current !== key) { planKey.current = key; setAsk((a) => ({ id: (a?.id || 0) + 1, scope: body, currency })); }
   };
   // RC7W-W4-03: the plan is asked as soon as the Data step shows a settled scope, so its anchor shows there and Next does not wait from zero.
+  // Last 12 months is counted first (its window is part of the ask), so the plan is asked once, with the window.
+  const countLast12 = async () => {
+    const out = await post(FILTER_ROUTE, filterBodyOfChoice('last_12', facts));
+    if (!out?.scope) throw new Error('Inspire could not count the last 12 months.');
+    return { ...out.scope, choice: 'last_12' };
+  };
+  const unCounted = (sc) => sc?.choice === 'last_12' && sc.rows_after == null;
   useEffect(() => {
-    if (page === 'data' && facts && scope && scope.choice !== 'filter') askPlan(scope);
+    if (page !== 'data' || !facts || !scope || scope.choice === 'filter') return;
+    if (unCounted(scope)) countLast12().then((c) => setScope((s) => (unCounted(s) ? c : s)), () => {});
+    else askPlan(scope);
   }, [page, facts, scope]); // eslint-disable-line react-hooks/exhaustive-deps
   const calculateNow = () => {
     if (ready) return save(answers, false);
@@ -235,12 +244,10 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
     setError('');
     if (page === 'data') {
       let chosen = scope;
-      if (scope?.choice === 'last_12' && scope.rows_after == null) {
+      if (unCounted(scope)) {
         setBusy(true);
         try {
-          const out = await post(FILTER_ROUTE, filterBodyOfChoice('last_12', facts));
-          if (!out?.scope) throw new Error('Inspire could not count the last 12 months.');
-          chosen = { ...out.scope, choice: 'last_12' };
+          chosen = await countLast12();
           setScope(chosen);
         } catch (err) { setError(messageOf(err)); setBusy(false); return; }
         setBusy(false);
