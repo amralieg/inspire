@@ -10,6 +10,18 @@ if TESTS not in sys.path:
 from a07_match_parity_test import COLUMNS, make_inst, plan_with  # noqa: E402
 
 
+class FakeSpark:
+    def __init__(self):
+        self.calls = []
+
+    def sql(self, statement, args=None):
+        self.calls.append((statement, dict(args or {})))
+        return self
+
+    def collect(self):
+        return []
+
+
 def test_a_planned_match_run_writes_a_match_step_per_use_case_when_the_good_bar_keeps_none(agent_ns):
     inst = make_inst(agent_ns)
     inst.run_plan = plan_with({"ref": "1", "text": "Track order amount trends"}, {"ref": "2", "text": "Unrelated moon landing"})
@@ -21,6 +33,7 @@ def test_a_planned_match_run_writes_a_match_step_per_use_case_when_the_good_bar_
     inst.atomic_writer = object()
     inst._tracking_table_name = None
     inst._emit_pipeline_status = lambda **kw: steps.append(kw) or len(steps)
+    inst.spark, inst.inspire_database = FakeSpark(), "cat.db"
     inst._run_match_phase_one()
     done = {s["step_name"]: s for s in steps if s["stage_name"] == agent_ns["MATCH_STAGE"] and s["sub_step_name"] == "Complete"}
     assert sorted(done) == ["Match 1", "Match 2"], "one Match step per typed use case, whatever the Good bar kept"
@@ -36,7 +49,34 @@ def _planned_inst(agent_ns):
         {"ref": "1", "Name": "Track order amount trends", "status": agent_ns["INSPIRE_ASSIGNED"], "selection_mark": "not selected: kept as you typed it"}]
     inst.atomic_writer = object()
     inst._emit_pipeline_status = lambda **kw: 1
+    inst.spark, inst.inspire_database = FakeSpark(), "cat.db"
     return inst
+
+
+def test_a_planned_match_run_writes_one_match_row_per_typed_use_case_where_match_result_reads_it(agent_ns):
+    """RC7W-W2-12 / D2-01: /api/inspire/match/result reads __inspire_match (verdict, confidence, report_json); with no row per typed use
+    case the Monitor stays "still matching" and Review has no Accept. Live: 5 typed, 1-4 matched, 5 not matched, 0 rows written."""
+    import json
+    inst = _planned_inst(agent_ns)
+    inst.run_plan = dict(plan_with(*({"ref": str(n), "text": f"Use case {n}"} for n in range(1, 6))), order=2)
+    assigned = agent_ns["INSPIRE_ASSIGNED"]
+    inst._match_run_user_use_cases = lambda plan, columns, schema, context: [
+        {"ref": "1", "Name": "Use case 1", "status": assigned},
+        {"ref": "2", "Name": "Use case 2", "status": assigned, "selection_mark": "not selected: kept as you typed it"},
+        {"ref": "3", "Name": "Use case 3", "status": assigned}, {"ref": "4", "Name": "Use case 4", "status": assigned},
+        {"ref": "5", "Name": "Use case 5", "status": "no supporting data"}]
+    inst._tracking_replace_session = lambda use_cases: None
+    inst._run_match_phase_one()
+    rows = [args for statement, args in inst.spark.calls if statement.startswith("INSERT INTO") and "__inspire_match " in statement]
+    assert sorted(r["n"] for r in rows) == [1, 2, 3, 4, 5], "one __inspire_match row per typed use case"
+    by_no = {r["n"]: r for r in rows}
+    assert [by_no[n]["verdict"] for n in range(1, 6)] == ["full", "partial", "full", "full", "none"]
+    for n, row in by_no.items():
+        report = json.loads(row["report"])
+        assert report["input_no"] == n and report["name"] == f"Use case {n}" and report["verdict"] == row["verdict"]
+        assert isinstance(report["pieces"], list) and report["confidence"] == row["conf"]
+        assert n == 5 or report.get("use_case_id"), "a matched typed use case names the use case id it became"
+    assert len({json.loads(by_no[n]["report"])["use_case_id"] for n in range(1, 5)}) == 4
 
 
 def test_a_planned_match_run_writes_its_cards_where_review_reads_use_cases(agent_ns):
