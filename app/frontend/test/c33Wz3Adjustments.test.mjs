@@ -1,7 +1,8 @@
 // REQ-782 / REQ-UPG-01 (wz3): the adjustment rows helper, and the rows surviving a reopen and a re-plan.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addAdjustment, setAdjustment, removeAdjustment, adjustmentText, MAX_ADJUSTMENTS } from '../src/lib/valueAdjustments.js';
+import { addAdjustment, setAdjustment, removeAdjustment, MAX_ADJUSTMENTS } from '../src/lib/valueAdjustments.js';
+import { adjustmentLine } from '../src/lib/valueStory.js';
 import { initialAnswers, carryAnswers, adjustmentsFor, bodyOf, moneyText } from '../src/lib/valueWizard.js';
 
 const PLAN = { grouping: 'g', drivers: [{ id: 'cost_cut', label: 'Fees', on: true, asks: [{ id: 'cut_pct', label: 'Cut', kind: 'pct', source: 'estimate', default: 10 }] }] };
@@ -32,9 +33,9 @@ test('WZ3-B set and remove never mutate', () => {
 });
 
 test('WZ3-C text', () => {
-  assert.equal(adjustmentText({ name: ' New branch network ', how: 'pct', dir: 'up', value: 10 }, 'USD'), '+10% New branch network');
-  assert.equal(adjustmentText({ name: 'X', how: 'pct', dir: 'down', value: 10 }, 'USD'), '-10% X');
-  assert.equal(adjustmentText({ name: 'Lost contract', how: 'amt', dir: 'down', value: 5000 }, 'USD'), `-${moneyText('USD', 5000)} Lost contract`);
+  assert.equal(adjustmentLine({ name: ' New branch network ', how: 'pct', dir: 'up', value: 10 }, 'USD'), '+10% New branch network');
+  assert.equal(adjustmentLine({ name: 'X', how: 'pct', dir: 'down', value: 10 }, 'USD'), '\u221210% X');
+  assert.equal(adjustmentLine({ name: 'Lost contract', how: 'amt', dir: 'down', value: 5000 }, 'USD'), `\u2212${moneyText('USD', 5000)} Lost contract`);
 });
 
 test('WZ3-D reopen keeps rows and they reach the preview', () => {

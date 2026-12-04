@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { factorsOf, moneyText, partOf, countText } from '../../lib/valueWizard.js';
 import { totalFormulaOf } from '../../lib/valueModel.js';
-import { adjustmentText } from '../../lib/valueAdjustments.js';
+import { adjustmentLine } from '../../lib/valueStory.js';
 
 // REQ-773/776: the whole value as boxes under the title on every step and on the story. Presentation only: every number is the server's
 // (plan, answers, yearly); a box shows `?` until its step is reached, and Edit jumps to the step that made the number.
@@ -35,7 +35,7 @@ export function formulaBoxesOf({ plan, answers, yearly, status, steps, current }
   }
   const adj = y?.adjustments;
   const rows = Array.isArray(adj) ? adj : [];
-  boxes.push(box('adjustments', 'Your adjustments', !y ? 'Not set' : rows.length ? rows.map((r) => adjustmentText(r, cur)).join(' ') : 'none', rows.length ? `${rows.length} added by you` : 'optional', 'user', 'adjustments'));
+  boxes.push(box('adjustments', 'Your adjustments', !y ? 'Not set' : rows.length ? rows.map((r) => adjustmentLine(r, cur)).join(' ') : 'none', rows.length ? `${rows.length} added by you` : 'optional', 'user', 'adjustments'));
   const before = num(y?.before_adjustments);
   boxes.push(box('value', 'Value / year', money(y?.total?.amount), before === null ? 'full effect' : `before your adjustments ${moneyText(cur, before)}`, 'calculated', 'adjustments'));
   const years = y?.projection?.years || [];

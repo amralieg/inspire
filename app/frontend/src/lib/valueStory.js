@@ -11,6 +11,7 @@ export const DEFAULT_RAMP = [40, 80, 100];
 
 // REQ-782: how one "Your adjustments" row reads: +10% or −$5K, and what it applies to.
 export const adjustmentText = (a, currency) => (a.dir === 'down' ? '\u2212' : '+') + (a.how === 'pct' ? `${amountText(a.value)}%` : moneyText(currency, a.value));
+export const adjustmentLine = (a, currency) => `${adjustmentText(a, currency)} ${String(a.name || '').trim()}`.trim();
 export const adjustmentScope = (a, parts = []) => (a.to === 'total' ? 'the whole value' : parts.find((p) => p.id === a.to)?.label || String(a.to));
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
