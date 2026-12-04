@@ -69,3 +69,15 @@ test('GI-6b: the Review header Avg score and every score box use the metric styl
   assert.ok(!/border-border-strong bg-surface/.test(badge) && /metricStyle\('score'\)/.test(badge) && /Gauge/.test(badge), 'the score box is blue with the gauge icon');
   assert.ok(/finished:\s*\{ label: 'Finished'/.test(read('pages/ChoosePage.jsx')), 'the finished chip');
 });
+
+test('REQ-623: the one-click workbook links every use-case ID to its App page', async () => {
+  const JSZip = createRequire(import.meta.url)('jszip');
+  const sheets = async (...extra) => {
+    const zip = await JSZip.loadAsync(Buffer.from(await (await buildUseCasesXlsx([{ id: 'AI1-U1', name: 'Price check', score: 7 }], {}, 'Acme', null, 'xlsx', ...extra)).arrayBuffer()));
+    const names = Object.keys(zip.files).filter((f) => /^xl\/worksheets\/sheet\d+\.xml$/.test(f));
+    return (await Promise.all(names.map((f) => zip.file(f).async('string')))).join('\n') + (await zip.file('xl/sharedStrings.xml').async('string'));
+  };
+  assert.match(await sheets({ appUrl: 'https://x.example/app', sessionId: 's1' }), /HYPERLINK\("https:\/\/x\.example\/app\/#\/review\/s1\/AI1-U1"/);
+  const plain = await sheets();
+  assert.ok(plain.includes('AI1-U1') && !/HYPERLINK\([^)]*\/#\/review\//.test(plain), 'no broken link without an App address');
+});
