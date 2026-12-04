@@ -335,6 +335,20 @@ export async function trackBuildSubmit(spec, send, onQueued = null, now = Date.n
   }
 }
 
+// RC7W-W6-01: the first history answer that holds this build's queued row is the answer the wizard closes on, however late the submit answers.
+export function untilQueued(useCaseId, read, at = Date.now(), every = 2000) {
+  const id = String(useCaseId ?? '');
+  const entry = { at, baseline: baselineVersionOf(id), version: null };
+  let timer = null;
+  const found = new Promise((resolve) => {
+    timer = setInterval(async () => {
+      const row = ((await read().catch(() => null))?.latest || []).find((r) => String(r?.use_case_id ?? '') === id);
+      if (landed(row, entry)) resolve({ session_id: row.session_id, use_case_id: id, spec_version: row.spec_version, warnings: [] });
+    }, every);
+  });
+  return { found, stop: () => clearInterval(timer) };
+}
+
 // REQ-352: the run for a use case that started at or after the click, or a version above the baseline, is the build the person queued.
 function runStartedSince(row, at) {
   const started = Date.parse(row?.created_at || '');

@@ -88,6 +88,8 @@ import BusyNote from '../components/BusyNote';
 const OUTPUT_ICONS = { notebook: NotebookPen, dashboard: LayoutDashboard, genie_space: GenieLogo, app: AppWindow, alert: BellRing };
 const OUTPUT_NAMES = OUTPUT_LABELS;
 const NO_RAIL = { latest: [], notebook_run: null, notebook_run_error: '' };
+const LAST_RAIL = new Map();
+const LAST_LIST = new Map();
 const NO_NOTEBOOK = { label: 'No Databricks AI notebook', tone: 'idle' };
 const NO_JOB = { label: 'No job yet', tone: 'idle' };
 const CHECKING = { label: 'Checking', tone: 'idle' };
@@ -390,16 +392,17 @@ export default function ImplementPage({ settings, sessionId, focusId = null, foc
   const signedOut = gate === signIn;
   const apiPostJson = useMemo(() => makeApiPostJson({ token, databricksHost, showcase }), [token, databricksHost, showcase]);
   const apiPutJson = useMemo(() => makeApiPutJson({ token, databricksHost, showcase }), [token, databricksHost, showcase]);
-  const [useCases, setUseCases] = useState([]);
-  const [discoveryType, setDiscoveryType] = useState('');
-  const [listLoading, setListLoading] = useState(true);
+  const [useCases, setUseCases] = useState(() => LAST_LIST.get(String(sessionId))?.list || []);
+  const [discoveryType, setDiscoveryType] = useState(() => LAST_LIST.get(String(sessionId))?.discoveryType || '');
+  const [listLoading, setListLoading] = useState(() => !LAST_LIST.has(String(sessionId)));
   const [listError, setListError] = useState('');
   const [buildNotes, setBuildNotes] = useState([]);
   const [buildDetails, setBuildDetails] = useState([]);
   // REQ-323: a build submitted before this page mounted (the wizard hands over to it) still shows as queued.
-  const [rail, setRail] = useState(() => ({ ...NO_RAIL, latest: withPendingBuilds([]) }));
+  // RC7W-W6-04: a reload (the page opened again) starts from the last list it read, so it never blanks to "Loading the build".
+  const [rail, setRail] = useState(() => ({ ...NO_RAIL, latest: withPendingBuilds([]), ...LAST_RAIL.get(String(sessionId)) }));
   const [railError, setRailError] = useState('');
-  const [railLoaded, setRailLoaded] = useState(false);
+  const [railLoaded, setRailLoaded] = useState(() => LAST_RAIL.has(String(sessionId)));
   const [query, setQuery] = useState('');
   const [assetFilters, setAssetFilters] = useState(() => (filter ? assetFiltersFrom(filter.asset) : loadAssetFilters()));
   useEffect(() => { saveAssetFilters(assetFilters); }, [assetFilters]);
@@ -462,16 +465,19 @@ export default function ImplementPage({ settings, sessionId, focusId = null, foc
     lastNotebookRun.current = run;
     if (notebookRunEnded(prev, run)) setListVersion((n) => n + 1);
     const latest = withPendingBuilds(data.latest || []);
-    setRail({ latest, notebook_run: run, notebook_run_error: data.notebook_run_error || '' });
+    const next = { latest, notebook_run: run, notebook_run_error: data.notebook_run_error || '' };
+    LAST_RAIL.set(String(sessionId), next);
+    setRail(next);
     setRailError('');
     setRailLoaded(true);
-  }, [apiFetch, qBase]);
+  }, [apiFetch, qBase, sessionId]);
 
   useEffect(() => {
     let cancelled = false;
     fetchUseCases()
       .then((got) => {
         if (cancelled) return;
+        LAST_LIST.set(String(sessionId), got);
         setDiscoveryType(got.discoveryType);
         setUseCases(got.list);
         setListError('');
@@ -479,7 +485,7 @@ export default function ImplementPage({ settings, sessionId, focusId = null, foc
       .catch((e) => { if (!cancelled) setListError(e.message); })
       .finally(() => { if (!cancelled) setListLoading(false); });
     return () => { cancelled = true; };
-  }, [fetchUseCases, listVersion]);
+  }, [fetchUseCases, listVersion, sessionId]);
 
   useEffect(() => {
     // A failed first read also ends the loading state: the error box says what happened.
@@ -1521,7 +1527,13 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
         return;
       }
       // REQ-406: a check shows its refusal inline (Check again, See the grant) and never opens Permission Required; only a grant action raises.
-      const got = await apiPostJson(`/api/inspire/implement/app-reads?${qBase}&use_case_id=${encodeURIComponent(useCaseId)}`, { action }, { raise: action === 'grant' });
+      const readsUrl = `/api/inspire/implement/app-reads?${qBase}&use_case_id=${encodeURIComponent(useCaseId)}`;
+      let got = await apiPostJson(readsUrl, { action }, { raise: action === 'grant' });
+      // RC7W-W6-02: a slow read check answers { state: 'checking' } inside the proxy limit; the page asks again until it has the answer.
+      for (let n = 0; got.state === 'checking' && n < 20; n += 1) {
+        await new Promise((done) => setTimeout(done, 3000));
+        got = await apiPostJson(readsUrl, { action }, { raise: action === 'grant' });
+      }
       setReadsResult({ ...got, version: latest?.spec_version, action });
       if (got.objects) setViewerReads({ version: latest?.spec_version, tables: got.tables || [], user: got.mode === 'user', permissions: got.permissions || [] });
       if (action === 'grant' && !auto) raisePermissions(got.permissions, { retry: () => recheckSources() }, { explicit: true });
