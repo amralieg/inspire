@@ -83,7 +83,7 @@ test('D23 (C23): the footer stays in view and does not overlap the body at every
       await next(dialog);
     }
     assert.deepEqual(boxes.map((b) => b.page), ['data', 'kinds', 'driver:risk_avoided', 'driver:time_saved', 'driver:revenue_uplift',
-      'story:draft', 'terms'], 'walked every step');
+      'adjustments', 'economics:ramp', 'story:draft', 'terms'], 'walked every step');
     const vh = page.viewportSize().height;
     for (const b of boxes) {
       assert.equal(b.w, boxes[0].w, `dialog width at ${b.page}`);

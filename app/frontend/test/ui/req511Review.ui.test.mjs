@@ -184,8 +184,8 @@ test('7: ticking 2 rows shows the bulk toolbar with Build MVP, Generate docs and
     await bar.waitFor({ timeout: 10000 });
     assert.match(await bar.innerText(), /2 selected/);
     for (const name of [/^Build MVP for 2/, /^Generate docs for 2/, /^Clear/]) await bar.getByRole('button', { name }).waitFor();
-    // REQ-467: value is calculated per card (defaults in one click, then Edit); no bulk Calculate button and no global progress bar.
-    assert.equal(await bar.getByRole('button', { name: /^Calculate/ }).count(), 0, 'no bulk Calculate button');
+    // REQ-784 (reverses REQ-467): the bar has Calculate value for N; there is still no global progress bar.
+    assert.equal(await bar.getByRole('button', { name: /^Calculate value for 2/ }).count(), 1, 'bulk Calculate button');
     assert.equal(await page.locator('[data-bulk-bg]').count(), 0, 'no global value progress bar');
     await bar.getByRole('button', { name: /^Clear/ }).click();
     await bar.waitFor({ state: 'hidden' });
