@@ -25,3 +25,12 @@ test('the send route makes no request when the signed-in person has no token, an
   assert.notEqual(got.status, 500, got.text);
   assert.equal(S.state.calls.some((c) => c.method === 'POST' && c.path === '/api/3.0/rfa/requests'), false);
 });
+
+// c36 (C36-W11-03): Try again posts {objects: [{type, full_name}]} as the frontend builds it; each of CATALOG, SCHEMA and TABLE is answered with results.
+test('the check route answers Try again objects (CATALOG, SCHEMA, TABLE) with results, never 400', async () => {
+  S.reset();
+  const objects = [{ type: 'CATALOG', full_name: 'main' }, { type: 'SCHEMA', full_name: 'main.s' }, { type: 'TABLE', full_name: 'main.s.orders' }];
+  const got = await S.request('POST', '/api/access-request/check', { person: WHO, body: { objects } });
+  assert.equal(got.status, 200, got.text);
+  assert.deepEqual(got.data.results.map((r) => [r.type, r.full_name]), objects.map((o) => [o.type, o.full_name]));
+});
