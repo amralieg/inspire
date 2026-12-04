@@ -4,6 +4,7 @@ import CurrencySelect from './CurrencySelect.jsx';
 import { DEFAULT_CURRENCY } from '../lib/moneyDefaults.js';
 import { inputText } from './ValueHow';
 import { moneyText } from './ValueBox';
+import { PlainMessage } from './TechnicalDetails';
 
 // REQ-771: what the value Edit button opens: the current number, how it was calculated, and Keep / Let me add manually / Recalculate.
 const stop = (e) => e.stopPropagation();
@@ -46,7 +47,7 @@ export default function ValueEditPanel({ yearly, text, onKeep, onRecalculate, on
             </label>
             {field('by', 'By whom', { type: 'text' })}
             {field('reason', 'Reason', { type: 'text' })}
-            {error && <p role="alert" className="text-caption text-danger-fg">{error}</p>}
+            {error && <PlainMessage text={error} role="alert" className="text-caption text-danger-fg" />}
           </div>
         )}
         <div className="flex flex-wrap justify-end gap-2">
