@@ -2102,6 +2102,59 @@ function registerImplementRoutes(app, deps) {
     }
   });
 
+  // REQ-802: the one place an Uninstall version is queued from a use case's newest built version (REQ-460 holders and the bulk Uninstall use it).
+  // Returns null when the use case has nothing built.
+  async function queueUninstall(req, { warehouseId, catalog, schema }, sessionId, useCaseId) {
+    const built = I.previousBuilt(await loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sessionId, useCaseId));
+    if (!built) return null;
+    const sub = Object.create(req);
+    Object.defineProperties(sub, {
+      query: { value: { ...req.query, session_id: sessionId, use_case_id: useCaseId } },
+      body: { value: { inspire_database: q(req, 'inspire_database'), warehouse_id: warehouseId,
+        spec: { ...built.spec_json, uninstall: true, based_on_version: built.spec_version } } },
+    });
+    const got = await oneBuildAtATime(sub, async () => startVersion(sub, await prepareSubmission(sub)));
+    return { session_id: sessionId, use_case_id: useCaseId, spec_version: got.spec_version };
+  }
+
+  // REQ-802: what the bulk Uninstall confirm shows: which ticked use cases have a built App, and the unticked use cases that share it (REQ-460).
+  app.post('/api/inspire/implement/uninstall-plan', requireToken, async (req, res) => {
+    try {
+      const sid = sessionIdOf(req);
+      const warehouseId = warehouseOf(req);
+      const { catalog, schema } = dbOf(req, splitInspireDatabase);
+      const ids = [...new Set((Array.isArray(req.body?.use_case_ids) ? req.body.use_case_ids : []).map((id) => I.validateUseCaseId(id)))];
+      const items = [];
+      const shared = new Map();
+      for (const useCaseId of ids) {
+        const history = await loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId);
+        if (!I.previousBuilt(history)) { items.push({ use_case_id: useCaseId, built: false }); continue; }
+        items.push({ use_case_id: useCaseId, built: true });
+        const got = await sharedOf(req, { sid, warehouseId, catalog, schema, useCaseId });
+        if (got.shared_error) throw I.badRequest(`Inspire could not check which use cases share this App, so it did not list them: ${got.shared_error}`, 502);
+        for (const name of I.IMPLEMENT_MERGE_OUTPUTS) {
+          for (const h of (got.shared && got.shared[name] && got.shared[name].use_cases) || []) shared.set(`${h.session_id}|${h.use_case_id}`, h);
+        }
+      }
+      const picked = new Set(ids.map((id) => `${sid}|${id}`));
+      res.json({ items, shared: [...shared.values()].filter((h) => !picked.has(`${h.session_id}|${h.use_case_id}`)) });
+    } catch (err) {
+      sendError(res, err);
+    }
+  });
+
+  // REQ-802: the bulk Uninstall calls this once per row (bounded in the page), so one failure never stops the others.
+  app.post('/api/inspire/implement/uninstall-one', requireToken, async (req, res) => {
+    try {
+      const sid = sessionIdOf(req);
+      const got = await queueUninstall(req, { warehouseId: warehouseOf(req), ...dbOf(req, splitInspireDatabase) }, sid, I.validateUseCaseId(q(req, 'use_case_id')));
+      if (!got) throw I.badRequest('Inspire has built nothing for this use case yet, so there is nothing to uninstall');
+      res.json(got);
+    } catch (err) {
+      sendError(res, err);
+    }
+  });
+
   // REQ-460: the person agreed that uninstalling this use case also uninstalls the use cases that share its App, so each gets its own uninstall version.
   // A holder that cannot be queued is reported on its own line; it never undoes the uninstall that already started.
   async function uninstallSharingUseCases(req, { sid, warehouseId, catalog, schema, useCaseId }) {
@@ -2114,17 +2167,8 @@ function registerImplementRoutes(app, deps) {
     const results = [];
     for (const h of holders.values()) {
       try {
-        const history = await loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, h.session_id, h.use_case_id);
-        const built = I.previousBuilt(history);
-        if (!built) continue;
-        const sub = Object.create(req);
-        Object.defineProperties(sub, {
-          query: { value: { ...req.query, session_id: h.session_id, use_case_id: h.use_case_id } },
-          body: { value: { inspire_database: q(req, 'inspire_database'), warehouse_id: warehouseId,
-            spec: { ...built.spec_json, uninstall: true, based_on_version: built.spec_version } } },
-        });
-        const got = await oneBuildAtATime(sub, async () => startVersion(sub, await prepareSubmission(sub)));
-        results.push({ session_id: h.session_id, use_case_id: h.use_case_id, spec_version: got.spec_version });
+        const got = await queueUninstall(req, { warehouseId, catalog, schema }, h.session_id, h.use_case_id);
+        if (got) results.push(got);
       } catch (err) {
         results.push({ session_id: h.session_id, use_case_id: h.use_case_id, error: err.message });
       }
