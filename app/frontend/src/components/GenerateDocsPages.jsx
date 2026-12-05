@@ -168,7 +168,7 @@ export function InfographicPicker({ options, set, recommendAi = false }) {
               const pic = (s.thumbnails && s.thumbnails[options.orientation || 'landscape']) || s.thumbnail || '';
               return (
                 <button key={s.id} type="button" role="radio" aria-checked={on} data-doc-infographic-style={s.id} onClick={() => set({ infographicStyle: s.id })} className={`${card(on)} py-2`} title={s.description}>
-                  {pic && <img data-doc-infographic-thumb="" src={pic.startsWith('data:') ? pic : thumbOf(pic)} alt="" className="mb-1 max-h-28 w-auto rounded border border-border" />}
+                  {pic && <img data-doc-infographic-thumb="" src={pic.startsWith('data:') ? pic : thumbOf(pic)} alt="" className="mb-1 max-h-44 w-auto rounded border border-border" />}
                   <span className="block text-xs font-bold text-text-primary">{s.name}</span>
                 </button>
               );
@@ -216,7 +216,7 @@ export function LayoutStepPage({ kind, options, set }) {
 export function StylePage({ options, set, svg, thumbs = {} }) {
   const theme = resolveTheme(options.style, options.palette, options.customColor, options.theme);
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div className="space-y-3">
         <div>
           <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Theme">
@@ -233,7 +233,7 @@ export function StylePage({ options, set, svg, thumbs = {} }) {
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Style">
           {DOC_STYLES.map((s) => (
             <button key={s.id} type="button" role="radio" aria-checked={options.style === s.id} data-doc-style={s.id} onClick={() => set({ style: s.id })} className={`${card(options.style === s.id)} py-2`}>
-              {thumbs[s.id] && <img data-doc-style-thumb="" src={thumbOf(thumbs[s.id])} alt="" className="mb-1 aspect-[794/1123] w-full rounded border border-border" />}
+              {thumbs[s.id] && <img data-doc-style-thumb="" src={thumbOf(thumbs[s.id])} alt="" className="mb-1 aspect-[4/3] w-full rounded border bg-white border-border" />}
               <span className="flex gap-1" aria-hidden>{s.accents.map((c, i) => <span key={i} className="h-2.5 w-5 rounded-full" style={{ background: c }} />)}</span>
               <span className="mt-1 block text-xs font-bold text-text-primary">{s.label}</span>
             </button>
