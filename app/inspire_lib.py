@@ -44442,7 +44442,7 @@ Start your response with the CSV header line: use_case_id,domain
     def _keep_in_scope(self, use_cases: list) -> list:
         """T-GEN-03: a run keeps only use cases whose tables are in its own column registry; one that reads a table the run never scanned has no data evidence."""
         known = (self._gate_schema_index() or {}).get("tables") or {}
-        out = [uc for uc in use_cases if not known or all(t in known or t.startswith("/volumes") for t in self._uc_table_refs(uc))]
+        out = [uc for uc in use_cases if not known or all(t in known or t.lower().startswith("/volumes") for t in self._uc_table_refs(uc))]
         for uc in use_cases:
             if uc not in out:
                 uc["selection_drop_reason"] = "reads a table outside this run's scope"
@@ -44964,7 +44964,7 @@ Start your response with the CSV header line: use_case_id,domain
     def _signal_listing_line(self, uc: dict, evidence: dict = None) -> str:
         technique = " ".join(str(uc.get("Analytics Technique") or "").split())[:60]
         tables = self._uc_table_refs(uc)
-        dated = self._elite_dated_joins(evidence or {}, [t for t in tables if not t.startswith("/volumes")])
+        dated = self._elite_dated_joins(evidence or {}, [t for t in tables if not t.lower().startswith("/volumes")])
         keys = "; ".join(f"{column} of {table} reads {info['column']}" for (table, column), info in sorted(dated.items()))
         return (f"- {uc.get('No')} | {' '.join(str(uc.get('Name') or '').split())[:120]} | technique: {technique or 'not given'} | "
                 f"check: {self._signal_check_of(uc)[1]} | "
@@ -45224,7 +45224,7 @@ Start your response with the CSV header line: use_case_id,domain
         records = {}
         for uc in fresh:
             spec, reason = self._signal_spec(uc, answers.get(str(uc.get("No") or "")), evidence)
-            tables = [t for t in self._uc_table_refs(uc) if not t.startswith("/volumes") and (evidence.get(t) or {}).get("columns")]
+            tables = [t for t in self._uc_table_refs(uc) if not t.lower().startswith("/volumes") and (evidence.get(t) or {}).get("columns")]
             gap = self._signal_metadata_gap(spec, tables, evidence) if tables and spec["check"] in DEEP_SIGNAL_METADATA_CHECKS else ""
             records[id(uc)] = ({"status": "failed", "check": spec["check"], "family": spec["family"], "reason": gap,
                                 **({"missing": "time", "tables": tables} if spec["check"] in DEEP_SIGNAL_METADATA_TIME else {})}

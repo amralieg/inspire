@@ -1083,6 +1083,7 @@ def test_final_selection_keeps_in_scope_use_cases_with_distinct_names(agent_ns):
     a = elite("A", "Detect Dormant Account Patterns", "Detect Dormant Account Patterns", "c.s.acct", 8.0)
     b = elite("B", "Detect Dormant Account Patterns", "Detect Dormant Account Patterns", "c.s.txn", 8.0)
     out = elite("C", "Estimate Customer Lifetime Value", "Estimate Customer Lifetime Value", "c.s.customers", 8.0)
-    kept = obj._distinct_names(obj._keep_in_scope([a, b, out]))
-    assert [u["No"] for u in kept] == ["A", "B"] and len({u["Name"] for u in kept}) == 2
+    vol = elite("V", "Classify Branch Complaint Letters", "Classify Branch Complaint Letters", "/Volumes/c/s/letters", 8.0)
+    kept = obj._distinct_names(obj._keep_in_scope([a, b, out, vol]))
+    assert [u["No"] for u in kept] == ["A", "B", "V"] and len({u["Name"] for u in kept}) == 3
     assert out["selection_drop_reason"] == "reads a table outside this run's scope"
