@@ -2838,7 +2838,7 @@ export function failureChoices(latest, { technique = '', notebookUrl = '' } = {}
   choices.push({ id: 'technique', label: 'Switch technique',
     detail: using ? `Ask Genie for a simpler method than ${using}.` : 'Ask Genie for a simpler analytical method.',
     seed: { text: `Use a simpler analytical technique than ${using || 'the current one'}, and keep the same result table and outputs.` } });
-  choices.push({ id: 'notebook', label: 'Take the notebook and build it yourself',
+  choices.push({ id: 'notebook', label: 'Build it without the App',
     detail: notebookUrl ? 'Open the Databricks AI notebook Inspire wrote for this use case and run it yourself.'
       : 'Inspire writes the Databricks AI notebook for this use case, and you run it yourself.', url: notebookUrl });
   choices.push({ id: 'ask', label: 'Ask Genie to fix it my way', detail: 'Tell Genie in your own words what to change, then rebuild.', seed: { text: '' } });
