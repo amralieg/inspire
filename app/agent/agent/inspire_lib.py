@@ -186,6 +186,7 @@ TECHNICAL_CONTEXT = {
         # === PHASE 2: USE CASE GENERATION (PARALLEL) ===
         # Temperature: 0.25 for Pass 1 (near-deterministic exhaustive discovery), 0.5 for Pass 2 (creative gap-filling)
         {"prompt_name": "MATCH_BREAKDOWN_PROMPT", "model_type": "worker", "model_size": "large", "temperature": 0.2, "stage_name": "Use Cases Generation", "step_name": "Matching Use Cases", "progress_increment": 2.0},
+        {"prompt_name": "MATCH_TABLES_PROMPT", "model_type": "worker", "model_size": "large", "temperature": 0.2, "stage_name": "Use Cases Generation", "step_name": "Matching Use Cases", "progress_increment": 1.0},
         {"prompt_name": "MATCH_PIECES_PROMPT", "model_type": "worker", "model_size": "large", "temperature": 0.2, "stage_name": "Use Cases Generation", "step_name": "Matching Use Cases", "progress_increment": 4.0},
         {"prompt_name": "LOSS_POOL_CANDIDATE_PROMPT", "model_type": "worker", "model_size": "large", "temperature": 0.2, "stage_name": "Use Cases Generation", "step_name": "Covering Loss Pools", "progress_increment": 0.0},
         {"prompt_name": "BASE_USE_CASE_GEN_PROMPT", "model_type": "worker", "model_size": "large", "temperature": 0.25, "stage_name": "Use Cases Generation", "step_name": "Use Cases", "progress_increment": 4.0},
@@ -314,6 +315,7 @@ PROMPT_STORY_TITLES = {
     "FILTER_BUSINESS_TABLES_PROMPT": ("Data Preparation", "Selecting Business Tables"),
     "BASE_USE_CASE_GEN_PROMPT": ("Use Case Design", "Generating Use Cases"),
     "MATCH_BREAKDOWN_PROMPT": ("Use Case Design", "Matching Use Cases"),
+    "MATCH_TABLES_PROMPT": ("Use Case Design", "Matching Use Cases"),
     "MATCH_PIECES_PROMPT": ("Use Case Design", "Matching Use Cases"),
     "LOSS_POOL_CANDIDATE_PROMPT": ("Use Case Design", "Covering Loss Pools"),
     "DOMAIN_FINDER_PROMPT": ("Domain Mapping", "Mapping Business Domains"),
@@ -343,6 +345,7 @@ PROMPT_STORY_STARTED_MESSAGES = {
     "FILTER_BUSINESS_TABLES_PROMPT": "Inspire has started inspecting business tables for relevance",
     "BASE_USE_CASE_GEN_PROMPT": "Inspire has started generating business use cases",
     "MATCH_BREAKDOWN_PROMPT": "Inspire has started breaking your use cases into pieces",
+    "MATCH_TABLES_PROMPT": "Inspire has started shortlisting the tables for your use cases",
     "MATCH_PIECES_PROMPT": "Inspire has started matching your use cases to the data",
     "LOSS_POOL_CANDIDATE_PROMPT": "Inspire has started proposing use cases for the measured losses in your data",
     "DOMAIN_FINDER_PROMPT": "Inspire has started organizing use cases into business domains",
@@ -63254,7 +63257,8 @@ class JobLauncher:
             if not columns:
                 raise RuntimeError("Match Use Cases found no tables to match against: check the UC Metadata widget")
             self.match_run_cards = self._match_run_user_use_cases(plan, columns, columns,
-                                                                  getattr(self, "merged_business_context", None) or {})
+                                                                  getattr(self, "merged_business_context", None) or {},
+                                                                  self._match_shortlist(plan, columns))
             self._match_matched = len(self.match_run_cards)
             for card in self.match_run_cards:  # the Match stage steps the Monitor boxes read, whatever the Good bar kept
                 status = "not matched" if card.get("status") != INSPIRE_ASSIGNED else "partly matched" if card.get("selection_mark") else "matched"
@@ -63377,11 +63381,28 @@ class JobLauncher:
             uc["run_type"] = run_type
         return out
 
-    def _match_run_user_use_cases(self, plan: dict, columns: list, schema: list, context: dict) -> list:
+    def _match_shortlist(self, plan: dict, columns: list) -> dict:
+        """REQ-763 B: one call per use case with only the table names; returns {ref: the likely tables, as the scan names them}."""
+        names = {f"{c}.{s}.{t}".lower(): f"{c}.{s}.{t}" for c, s, t, *_rest in columns}
+        listing = "\n".join(names.values())
+        return {str(item.get("ref") or ""): [names[t.lower()] for t in self._match_parse(self.ai_agent.run_worker(
+            step_name=f"MatchTables_{item.get('ref')}", worker_prompt_path="MATCH_TABLES_PROMPT", prompt_vars={
+                "use_case_text": item.get("text") or "", "business_name": self.business_name, "table_names": listing},
+            response_schema=None)).get("tables") or [] if str(t).lower() in names] for item in plan.get("user_use_cases") or []}
+
+    def _match_run_user_use_cases(self, plan: dict, columns: list, schema: list, context: dict, shortlist: dict = None) -> list:
         """REQ-587 G3 + G4: each user use case of the parsed run plan is assigned a domain and tables, then goes through the same
-        stages as a generated candidate. One with no supporting data is kept on the list with that status and skips the stages."""
+        stages as a generated candidate. One with no supporting data is kept on the list with that status and skips the stages.
+        With a shortlist (REQ-763 B) a use case is assigned from the columns of its shortlisted tables only; none listed, no data."""
+        assigns = [a for item in plan.get("user_use_cases") or [] for a in inspire_assign_user_use_cases(
+            dict(plan, user_use_cases=[item], core_tables=shortlist[str(item.get("ref") or "")]),
+            [c for c in columns if f"{c[0]}.{c[1]}.{c[2]}" in shortlist[str(item.get("ref") or "")]])] if shortlist is not None \
+            else inspire_assign_user_use_cases(plan, columns)
+        if shortlist is not None:
+            keep = {t for tables in shortlist.values() for t in tables}
+            schema = [c for c in schema if f"{c[0]}.{c[1]}.{c[2]}" in keep]
         candidates, unsupported = [], []
-        for assigned in inspire_assign_user_use_cases(plan, columns):
+        for assigned in assigns:
             card = inspire_candidate(assigned["text"], "user", assigned["ref"], assigned["tables"], assigned["domain"])
             card["status"] = assigned["status"]
             if assigned["dropped_tables"]:
