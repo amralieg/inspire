@@ -83,7 +83,7 @@ export function storyPage(row, { orientation = 'landscape', value = null, appUrl
   // boxes
   const by = fy + fh + GAP + 6; const bottom = H - 76; const cols = land ? 3 : 2;
   const pre = bodies(row, S, value, 100, 100).map((b) => b[0]);
-  const n = pre.length; const rows = Math.ceil(n / cols) || 1; const bh = Math.min(land ? 400 : 340, (bottom - by - (rows - 1) * GAP) / rows);
+  const n = pre.length; const rows = Math.ceil(n / cols) || 1; const bh = Math.min(land ? 400 : Infinity, (bottom - by - (rows - 1) * GAP) / rows);
   const bw = (W - 2 * M - (cols - 1) * GAP) / cols;
   bodies(row, S, value, bw, bh).forEach(([key, title, draw], i) => { const x = M + (i % cols) * (bw + GAP); const y = by + Math.floor(i / cols) * (bh + GAP);
     g += box(x, y, bw, bh, key, title, draw(x, y)); });
