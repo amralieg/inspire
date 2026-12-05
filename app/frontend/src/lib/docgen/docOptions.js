@@ -108,12 +108,13 @@ export function planFiles(options, useCases = []) {
   const kinds = (options.kinds || []).filter((k) => k !== 'infographic' || options.layout === 'each'); // C28: no overall infographic
   const biz = safe(options.businessName) || 'Inspire';
   const multi = (options.languages || []).length > 1;
+  const partial = options.runTotal > ids.length ? `_${ids.length}_selected` : ''; // C38-C03br3-05: a file of some of the run's use cases never takes the run-level file's name
   const out = [];
   const seen = new Set();
   const push = (kind, ext, stem, useCaseIds, language, extra = {}, i = -1) => {
     const lang = multi ? `_${safe(language)}` : '';
     // D11: a per use case file is named by its use case ("AI3-U7 Calculate Price Elasticity_en.pptx"; the PDF and the infographic add _catalog or _infograph); the overall files keep the run name.
-    const base = i < 0 ? `${biz}_${stem}${lang}` : `${fileSafe(ids[i])} ${fileSafe(nameOfUseCase(useCases[i]))}${kind === 'pdf' || kind === 'infographic' ? `_${stem}` : ''}_${LANG_CODES[language] || 'en'}`;
+    const base = i < 0 ? `${biz}_${stem}${partial}${lang}` : `${fileSafe(ids[i])} ${fileSafe(nameOfUseCase(useCases[i]))}${kind === 'pdf' || kind === 'infographic' ? `_${stem}` : ''}_${LANG_CODES[language] || 'en'}`;
     let name = `${base}.${ext}`;
     for (let n = 2; seen.has(name); n += 1) name = `${base}_${n}.${ext}`;
     seen.add(name);
