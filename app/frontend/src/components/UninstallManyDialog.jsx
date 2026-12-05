@@ -33,7 +33,7 @@ export default function UninstallManyDialog({ ucs, sessionId, inspireDb, warehou
   const label = (r) => ({ working: 'Uninstalling...', done: 'Uninstall queued', failed: 'Failed' }[state[r.key]?.state] || 'Waiting');
   const btn = 'rounded-md px-3 py-1.5 text-xs font-semibold';
   return (
-    <ModalDialog titleId="uninstall-many-title" title={`Uninstall ${own.length || ucs.length} Apps`} onClose={working ? () => {} : onClose} dialogAttrs={{ 'aria-label': 'Uninstall Apps', 'data-uninstall-many': '' }}
+    <ModalDialog titleId="uninstall-many-title" title={`Uninstall ${own.length || ucs.length} Apps`} onClose={working ? () => {} : onClose} dialogAttrs={{ 'data-uninstall-many': '' }}
       footer={<>
         <button type="button" disabled={working} onClick={onClose} className={`${btn} border border-border text-text-primary hover:bg-bg-subtle disabled:opacity-50`}>{started ? 'Close' : 'Cancel'}</button>
         {!started && <button type="button" disabled={!plan || !rows.length} onClick={() => run(rows)} className={`${btn} bg-primary-solid text-white hover:bg-primary-solid-hover disabled:opacity-50`}>Uninstall {own.length} Apps</button>}

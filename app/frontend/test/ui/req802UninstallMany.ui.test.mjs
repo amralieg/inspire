@@ -39,7 +39,7 @@ test('Uninstall N Apps counts the built ones, confirms once with the sharers, sh
     const button = bar.getByRole('button', { name: 'Uninstall 2 Apps' });
     await button.waitFor({ timeout: 10000 });
     await button.click();
-    const dialog = r.page.getByRole('dialog', { name: 'Uninstall Apps' });
+    const dialog = r.page.getByRole('dialog', { name: 'Uninstall 2 Apps' });
     await dialog.getByRole('button', { name: 'Uninstall 2 Apps' }).waitFor({ timeout: 10000 });
     assert.match(await dialog.locator('[data-uninstall-shared]').innerText(), /Shared with the App/);
     assert.equal(await dialog.locator('[data-uninstall-row]').count(), 3);
