@@ -17,3 +17,11 @@ test('RC7W-W3-07: two clicks on Score sort descending (already shipped: sortedCo
   assert.deepEqual(sortedColumn(rows, cmp, 'asc').map((r) => r.s), [1, 2, 3]);
   assert.deepEqual(sortedColumn(rows, cmp, 'desc').map((r) => r.s), [3, 2, 1]);
 });
+
+test('C38-C03ar1-05: Docs column sorts rows without docs last in both directions', async () => {
+  const { sortedNullsLast } = await import('../src/lib/reviewFigures.js');
+  const rows = [{ id: 'a' }, { id: 'b', d: '2026-01-02' }, { id: 'c', d: '2026-01-01' }];
+  const key = (r) => r.d || null;
+  assert.deepEqual(sortedNullsLast(rows, key, 1).map((r) => r.id), ['c', 'b', 'a']);
+  assert.deepEqual(sortedNullsLast(rows, key, -1).map((r) => r.id), ['b', 'c', 'a']);
+});
