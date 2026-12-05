@@ -115,6 +115,8 @@ import { useDocsRun } from '../lib/docsRun.jsx';
 import { runWorker, useAutoValue, useValueBulkRun, ValueRunProgress } from '../lib/valueBulkRun';
 import { failedReasons, isCalculated, splitByValue, valueItemOf, runProgress } from '../lib/valueBulk';
 import BulkCalculateDialog from '../components/BulkCalculateDialog';
+import UninstallManyDialog from '../components/UninstallManyDialog';
+import { builtOnly } from '../lib/uninstallMany';
 import { tableOfUseCase, useCalculatedValues } from '../lib/calculatedValue';
 import { kindFilterLabel, kindFilterOptions, matchesKindFilter } from '../lib/useCaseKind';
 import { MVP_FILTERS, START_MVP_LABEL, implementState, mvpFilterMatches, mvpsLiveCount, notebookRunEnded, notebookStatus, versionActive } from '../lib/implementWizard';
@@ -848,6 +850,7 @@ export default function ResultsPage({
   };
   // REQ-784: Calculate value for the ticked use cases: at once when none has a value, else the dialog asks which ones.
   const [calcAsk, setCalcAsk] = useState(null);
+  const [uninstallAsk, setUninstallAsk] = useState(null); // REQ-802: the ticked use cases the Uninstall Apps dialog is open for
   const startCalc = (ucs) => bulkRun.start({ sessionId: selectedSessionId, items: ucs.map(valueItemOf), worker: runWorker({ apiPostJson, apiPutJson, inspireDb, warehouseId, sessionId: selectedSessionId }) });
   const askCalc = () => { const s = splitByValue(pickedUseCases(), calculated.byId); if (s.have.length) setCalcAsk({ ...s, all: pickedUseCases() }); else startCalc(s.none); };
   const pickedUseCases = () => filteredUseCases.filter((uc) => bulkIds.includes(trackingIdOf(uc)));
@@ -2227,6 +2230,8 @@ export default function ResultsPage({
                 <HelpMeChoose useCases={builtUseCases.filter((uc) => !isArchivedUc(uc))} onClose={() => setHelpOpen(false)}
                   onDone={({ picked, total, chips }) => { setHelpPicked({ keys: new Set(picked.map(helpKeyOf)), total, chips }); setHelpOpen(false); }} />
               )}
+              {uninstallAsk && <UninstallManyDialog ucs={uninstallAsk.map((uc) => ({ id: trackingIdOf(uc), name: nameOfUseCase(uc) }))} sessionId={String(selectedSessionId)} inspireDb={inspireDb} warehouseId={warehouseId}
+                post={apiPostJson} onClose={() => setUninstallAsk(null)} onChanged={() => setImplementRefresh((n) => n + 1)} />}
               {calcAsk && <BulkCalculateDialog total={calcAsk.all.length} have={calcAsk.have.length} edited={calcAsk.edited} onCancel={() => setCalcAsk(null)}
                 onStart={(all) => { startCalc(all ? calcAsk.all : calcAsk.none); setCalcAsk(null); }} />}
               {docsRun.run && <DocsRunProgress />}
@@ -2234,6 +2239,7 @@ export default function ResultsPage({
               {bulkOn && filteredUseCases.length > 0 && (
                 <ValueBulkBar shown={filteredUseCases.filter((uc) => trackingIdOf(uc)).length} selected={bulkIds.length}
                   onGenerate={mayEdit ? () => setDocsUcs(pickedUseCases()) : null} allDocsMade={bulkIds.length > 0 && pickedUseCases().every((uc) => uc.docs_generated_at || docsMadeIds.has(trackingIdOf(uc)))} onBuild={canImplement ? () => startBuildQueue(pickedUseCases()) : null}
+                  onUninstall={canImplement && mayEdit ? () => setUninstallAsk(pickedUseCases().filter((uc) => builtOnly([trackingIdOf(uc)], implementLatestById).length)) : null} uninstallCount={builtOnly(bulkIds, implementLatestById).length}
                   onCalculate={askCalc} calcBusy={bulkHere?.running ? `A value run is going: ${runProgress(bulkHere.rows).done} of ${runProgress(bulkHere.rows).total}` : ''}
                   onClear={() => setBulkPicked(new Set())}
                   onSelectAll={(on) => setBulkPicked(on ? new Set(filteredUseCases.map((uc) => trackingIdOf(uc)).filter(Boolean)) : new Set())} />
