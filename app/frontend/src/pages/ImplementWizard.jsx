@@ -610,7 +610,7 @@ export default function ImplementWizard({
   const settingsList = useMemo(() => settingsFor(scopeSteps, profileRead), [settingsFor, scopeSteps.grouping, scopeSteps.firstRun, profileRead]); // eslint-disable-line react-hooks/exhaustive-deps
   // REQ-418: the identity choice shows for a source with a row filter or column mask, and under Advanced settings once the App is built (editing).
   const policied = (context?.app_policy_tables || []).length > 0;
-  const stepScope = useMemo(() => ({ ...scopeSteps, grouping: scopeSteps.grouping && profileRead, settings: settingsList.length > 0, policied, editing: Boolean(context?.latest), build }), [scopeSteps.grouping, scopeSteps.firstRun, profileRead, settingsList.length, policied, context?.latest, build]); // eslint-disable-line react-hooks/exhaustive-deps
+  const stepScope = useMemo(() => ({ ...scopeSteps, settings: settingsList.length > 0, policied, editing: Boolean(context?.latest), build }), [scopeSteps.grouping, scopeSteps.firstRun, settingsList.length, policied, context?.latest, build]); // eslint-disable-line react-hooks/exhaustive-deps
   const steps = wizardSteps(mode, spec, stepScope);
   const stepIndex = stepIndexOf(steps, step);
   const stepId = steps[stepIndex].id;
