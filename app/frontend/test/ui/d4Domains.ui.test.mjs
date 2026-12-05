@@ -355,7 +355,7 @@ test('T-647-01: tiles 5 per row with count, remove, merge and split icons; a + t
     assert.match(await tile.locator('[data-domain-count]').innerText(), /\d+ tables?/);
     for (const label of ['Remove Order', 'Merge Order', 'Split Order']) assert.equal(await tile.getByRole('button', { name: label, exact: true }).count(), 1, label);
     assert.equal(await step.getByRole('button', { name: 'Domain actions' }).count(), 0, 'the Domain actions button is gone');
-    await step.getByRole('button', { name: 'Add domain', exact: true }).click(); // the big + tile
+    await step.locator('[data-wiz-domains-grid] [data-domain-add]').getByRole('button', { name: 'Add domain', exact: true }).click(); // the big + tile lives in the grid
     await step.getByLabel('New domain name').fill('Warehouse');
     await step.getByLabel(ALL[0], { exact: true }).check(); // the table picker
     await step.getByRole('button', { name: 'Add', exact: true }).click();
@@ -365,6 +365,12 @@ test('T-647-01: tiles 5 per row with count, remove, merge and split icons; a + t
     await until(async () => (await step.locator('[data-domain="Order"]').count()) === 0, 'Order removed');
     await step.getByRole('button', { name: 'Remove all', exact: true }).click();
     await until(async () => (await step.locator('[data-domain]').count()) === 0, 'all removed');
+    await step.locator('[data-wiz-domains-grid] [data-domain-add]').getByRole('button', { name: 'Add domain', exact: true }).click(); // still there after Remove all
+    await step.getByLabel('New domain name').fill('Depot');
+    await step.getByLabel(ALL[1], { exact: true }).check();
+    await step.getByRole('button', { name: 'Add', exact: true }).click();
+    await until(async () => (await step.locator('[data-domain]').count()) === 1, 'one domain added after Remove all');
+    assert.equal(await step.getByRole('button', { name: 'Add domain', exact: true }).count(), 1, 'one add entry point');
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });
