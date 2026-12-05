@@ -51,7 +51,7 @@ export function RowSubjectCheck({ check, options, chosen, tagNotes = [], inputCl
       <label className="flex flex-wrap items-center gap-2 text-[12px] text-text-secondary">
         Entity key
         <select aria-label="Entity key" className={`${inputClass} w-auto`} value={chosen || ''} onChange={(e) => onPick(e.target.value)}>
-          <option value="">Inspire&apos;s choice</option>
+          <option value="">go/inspire&apos;s choice</option>
           {picks.map((o) => <option key={o.ref} value={o.ref}>{o.ref}</option>)}
         </select>
       </label>

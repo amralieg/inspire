@@ -48,7 +48,7 @@ function SheetPreview({ name, data }) {
         rowClassName={(_, i) => `${i % 2 === 0 ? 'bg-surface' : 'bg-bg-subtle/30'} hover:bg-db-red-50/30 transition-colors`} />
       {data.totalRows > read && (
         <div className="flex items-center justify-center gap-2 py-2.5 bg-bg-subtle border-t border-border text-caption text-text-tertiary">
-          <span>Inspire read the first {read.toLocaleString('en-US')} of {data.totalRows.toLocaleString('en-US')} rows</span>
+          <span>go/inspire read the first {read.toLocaleString('en-US')} of {data.totalRows.toLocaleString('en-US')} rows</span>
           <span className="text-text-disabled">·</span>
           <span>Download for full data</span>
         </div>
@@ -78,7 +78,7 @@ function TextPreview({ name, data }) {
       </div>
       {data.cut && (
         <div className="flex items-center justify-center gap-2 py-2.5 bg-bg-subtle border-t border-border text-caption text-text-tertiary">
-          <span>Inspire shows the first {data.text.length.toLocaleString('en-US')} of {data.totalChars.toLocaleString('en-US')} characters</span>
+          <span>go/inspire shows the first {data.text.length.toLocaleString('en-US')} of {data.totalChars.toLocaleString('en-US')} characters</span>
           <span className="text-text-disabled">·</span>
           <span>Download for the full file</span>
         </div>

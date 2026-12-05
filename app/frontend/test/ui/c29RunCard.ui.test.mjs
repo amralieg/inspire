@@ -46,7 +46,7 @@ async function open() {
   return ui;
 }
 
-test('REQ-575 a: each run card holds its average Inspire score and its value at stake in one right-hand column', async () => {
+test('REQ-575 a: each run card holds its average go/inspire score and its value at stake in one right-hand column', async () => {
   const ui = await open();
   try {
     for (const sid of Object.keys(RUNS)) {

@@ -22,7 +22,7 @@ function sessionBackend({ session, steps = [], run = null }) {
     app.post('/api/inspire/ack', (_req, res) => { calls.acks += 1; res.json({ success: true }); });
     if (run) {
       app.get('/api/run/777/cancel', (_req, res) => res.json({ allowed: true }));
-      app.get('/api/run/777', (_req, res) => res.json({ run_id: 777, run_name: 'Inspire Discover', ...run }));
+      app.get('/api/run/777', (_req, res) => res.json({ run_id: 777, run_name: 'go/inspire Discover', ...run }));
     }
   };
   return { calls, mount };
@@ -95,11 +95,11 @@ test('a run whose last news is inside the bound still shows Running', async () =
 
 const T = '2026-11-02T03:00:00.000Z';
 const OPEN_MARKERS = [
-  step(1, 'started', 'Setup', 'Inspire is working on database setup', 'In progress: main.inspire', T, '2026-11-02T03:00:00.100000+00:00'),
-  step(1, 'ended_success', 'Setup', 'Inspire is working on database setup', 'Completed: main.inspire', '2026-11-02T03:00:02.000Z', '2026-11-02T03:00:01.500000+00:00'),
-  step(2, 'started', 'Data Preparation', 'Inspire is working on filter business tables', 'In progress: started', '2026-11-02T03:00:04.000Z'),
-  step(3, 'started', 'Final Gate', 'Inspire is working on phase l production checks', 'In progress: started', '2026-11-02T03:00:06.000Z'),
-  step(4, 'ended_success', 'Final Gate', 'Inspire is working on phase l production checks', 'Completed: complete', '2026-11-02T03:00:08.000Z'),
+  step(1, 'started', 'Setup', 'go/inspire is working on database setup', 'In progress: main.inspire', T, '2026-11-02T03:00:00.100000+00:00'),
+  step(1, 'ended_success', 'Setup', 'go/inspire is working on database setup', 'Completed: main.inspire', '2026-11-02T03:00:02.000Z', '2026-11-02T03:00:01.500000+00:00'),
+  step(2, 'started', 'Data Preparation', 'go/inspire is working on filter business tables', 'In progress: started', '2026-11-02T03:00:04.000Z'),
+  step(3, 'started', 'Final Gate', 'go/inspire is working on phase l production checks', 'In progress: started', '2026-11-02T03:00:06.000Z'),
+  step(4, 'ended_success', 'Final Gate', 'go/inspire is working on phase l production checks', 'Completed: complete', '2026-11-02T03:00:08.000Z'),
 ];
 
 async function openSteps(page) {
@@ -172,7 +172,7 @@ for (const [motion, behavior] of [['reduce', 'auto'], ['no-preference', 'smooth'
     const mount = (app) => {
       app.get('/api/inspire/steps', (req, res) => {
         polls += 1;
-        res.json({ steps: req.query.since ? [step(10 + polls, 'started', 'Final Gate', 'Inspire is working on more checks', 'In progress: started', new Date().toISOString())] : OPEN_MARKERS });
+        res.json({ steps: req.query.since ? [step(10 + polls, 'started', 'Final Gate', 'go/inspire is working on more checks', 'In progress: started', new Date().toISOString())] : OPEN_MARKERS });
       });
       backend.mount(app);
     };
@@ -193,19 +193,19 @@ for (const [motion, behavior] of [['reduce', 'auto'], ['no-preference', 'smooth'
 }
 
 test('the steps list follows new steps only while the person is at its end; scrolled up, it keeps their place and offers New steps', async () => {
-  const many = Array.from({ length: 60 }, (_, i) => step(100 + i, 'ended_success', 'Data Preparation', `Inspire checked table ${i + 1}`, `Completed: table ${i + 1}`, ago(30 * MINUTE - i * 1000)));
+  const many = Array.from({ length: 60 }, (_, i) => step(100 + i, 'ended_success', 'Data Preparation', `go/inspire checked table ${i + 1}`, `Completed: table ${i + 1}`, ago(30 * MINUTE - i * 1000)));
   const backend = sessionBackend({ session: () => ({ processing_status: 'ready', completed_percent: 40, completed_on: null, last_updated: ago(MINUTE) }), steps: many });
   let polls = 0;
   const mount = (app) => {
     app.get('/api/inspire/steps', (req, res) => {
       polls += 1;
-      res.json({ steps: req.query.since ? [step(500 + polls, 'ended_success', 'Data Preparation', `Inspire checked new table ${polls}`, `Completed: new table ${polls}`, new Date().toISOString())] : many });
+      res.json({ steps: req.query.since ? [step(500 + polls, 'ended_success', 'Data Preparation', `go/inspire checked new table ${polls}`, `Completed: new table ${polls}`, new Date().toISOString())] : many });
     });
     backend.mount(app);
   };
   const ui = await openUi('monitor', {}, '&run=none', { mount, init: (page) => page.emulateMedia({ reducedMotion: 'reduce' }) });
   const { page } = ui;
-  const rows = () => page.getByText(/^Inspire checked/).count();
+  const rows = () => page.getByText(/^go\/inspire checked/).count();
   const view = () => page.evaluate(() => {
     const end = document.querySelector('[data-steps-end]');
     let el = end.parentElement;
@@ -220,7 +220,7 @@ test('the steps list follows new steps only while the person is at its end; scro
     await detailLine(page);
     await page.getByRole('button', { name: /Every step/ }).click();
     await page.getByRole('button', { name: /Data Preparation/ }).last().click();
-    await page.getByText('Inspire checked table 60').first().waitFor({ timeout: 10000 });
+    await page.getByText('go/inspire checked table 60').first().waitFor({ timeout: 10000 });
     await aimWheel(page, 640, 400);
     await page.mouse.wheel(0, 20000);
     await until(async () => (await view()).below <= 40, 'the wheel reaches the end of the steps', 10000);
@@ -297,7 +297,7 @@ test('Start lists a run with no news for longer than the bound as No news, not I
 });
 
 test('the run line names the business and the start time on the person\u2019s own clock, with the raw job name only in its tooltip', async () => {
-  const raw = 'Inspire AI - Acme Retail - 2026-11-04T14:57:44';
+  const raw = 'go/inspire AI - Acme Retail - 2026-11-04T14:57:44';
   const started = Date.parse('2026-11-04T14:57:44Z');
   const backend = sessionBackend({
     session: () => ({ processing_status: 'ready', completed_percent: 0, completed_on: null, last_updated: ago(MINUTE) }),
@@ -319,15 +319,15 @@ test('the run line names the business and the start time on the person\u2019s ow
 });
 
 test('a refused view grant shows on the Monitor in one plain sentence, and a granted run shows nothing', async () => {
-  const note = 'Inspire could not let pat.lee@example.com view job 1111111111111111 in Databricks: no CAN_MANAGE on job';
+  const note = 'go/inspire could not let pat.lee@example.com view job 1111111111111111 in Databricks: no CAN_MANAGE on job';
   for (const [run, expected] of [[{ viewer_note: note }, `${note}.`], [{ viewer_note: 'Already a sentence.' }, 'Already a sentence.'], [{}, null], [{ viewer_note: '  ' }, null]]) {
     const backend = sessionBackend({
       session: () => ({ processing_status: 'ready', completed_percent: 0, completed_on: null, last_updated: ago(MINUTE) }),
-      run: { life_cycle_state: 'PENDING', run_name: 'Inspire AI - Acme Retail', start_time: Date.parse('2026-11-04T14:57:44Z'), run_page_url: 'https://h/jobs/1/runs/777', tasks: [], ...run },
+      run: { life_cycle_state: 'PENDING', run_name: 'go/inspire AI - Acme Retail', start_time: Date.parse('2026-11-04T14:57:44Z'), run_page_url: 'https://h/jobs/1/runs/777', tasks: [], ...run },
     });
     const ui = await openMonitor(backend, { sessionOnly: false });
     try {
-      await ui.page.locator('p[title="Inspire AI - Acme Retail"]').waitFor({ timeout: 10000 });
+      await ui.page.locator('p[title="go/inspire AI - Acme Retail"]').waitFor({ timeout: 10000 });
       const shown = ui.page.locator('[data-viewer-note]');
       if (expected) {
         assert.equal(await shown.innerText(), expected);
@@ -348,14 +348,14 @@ test('a run whose notebook refused its inputs shows the reason on the Monitor, n
   for (const [error, expected] of [[reason, /Generation Path is required/], ['', new RegExp(platform)]]) {
     const backend = sessionBackend({
       session: () => ({ processing_status: 'ready', completed_percent: 0, completed_on: null, last_updated: ago(MINUTE) }),
-      run: { life_cycle_state: 'TERMINATED', result_state: 'FAILED', run_name: 'Inspire AI - Acme Retail', tasks: [
+      run: { life_cycle_state: 'TERMINATED', result_state: 'FAILED', run_name: 'go/inspire AI - Acme Retail', tasks: [
         { task_key: 'inspire_notebook', life_cycle_state: 'TERMINATED', result_state: 'FAILED', state_message: platform, run_id: 9, ...(error ? { error } : {}) }] },
     });
     const ui = await openMonitor(backend, { sessionOnly: false });
     try {
       const card = await statusCard(ui.page);
       await card.getByText(expected).first().waitFor({ timeout: 10000 });
-      assert.equal(await card.getByText('The run ended. Inspire is saving the use cases...').count(), 0);
+      assert.equal(await card.getByText('The run ended. go/inspire is saving the use cases...').count(), 0);
       if (error) assert.equal(await card.getByText(platform).count(), 0, 'the platform line gives way to the reason the notebook gave');
       assert.deepEqual(ui.pageErrors, []);
     } finally {
@@ -366,8 +366,8 @@ test('a run whose notebook refused its inputs shows the reason on the Monitor, n
 
 test('a running Discovery fills its steps and the use cases each step found while it runs, before the run ends', async () => {
   const state = { polls: 0, percent: 20 };
-  const first = step(21, 'started', 'Use Case Generation', 'Inspire is working on use case generation', 'In progress: batch 1', ago(MINUTE));
-  const found = { ...step(21, 'ended_success', 'Use Case Generation', 'Inspire is working on use case generation', 'Completed: batch 1', new Date().toISOString()),
+  const first = step(21, 'started', 'Use Case Generation', 'go/inspire is working on use case generation', 'In progress: batch 1', ago(MINUTE));
+  const found = { ...step(21, 'ended_success', 'Use Case Generation', 'go/inspire is working on use case generation', 'Completed: batch 1', new Date().toISOString()),
     result_json: { prompt_name: 'BASE_USE_CASE_GEN_PROMPT', use_cases_count: 3,
       use_cases: [{ id: 'N01-U01', name: 'Cut stock-outs in the top stores' }, { id: 'N01-U02', name: 'Spot late suppliers early' }, { id: 'N01-U03', name: 'Price slow sellers down' }] } };
   const mount = (app) => {
@@ -393,7 +393,7 @@ test('a running Discovery fills its steps and the use cases each step found whil
     await page.getByRole('button', { name: /Every step/ }).filter({ hasNotText: /in progress/ }).waitFor({ timeout: 15000 });
     await page.getByRole('button', { name: /Every step/ }).click();
     await page.getByRole('button', { name: /^Use Case Generation/ }).filter({ has: page.locator('h3') }).click();
-    await page.getByText('Inspire is working on use case generation', { exact: true }).last().click();
+    await page.getByText('go/inspire is working on use case generation', { exact: true }).last().click();
     await page.getByText('3 use cases', { exact: true }).first().waitFor({ timeout: 10000 });
     assert.equal(await page.getByTestId('live-use-case-count').innerText(), '3 use cases so far, before dedup (duplicates may remain)');
     for (const name of ['Cut stock-outs in the top stores', 'Spot late suppliers early', 'Price slow sellers down']) {
@@ -407,12 +407,12 @@ test('a running Discovery fills its steps and the use cases each step found whil
   }
 });
 
-test('a run with no strategy says in plain words that Inspire uses common business goals', async () => {
+test('a run with no strategy says in plain words that go/inspire uses common business goals', async () => {
   const backend = sessionBackend({ session: () => ({ processing_status: 'done', completed_percent: 40, completed_on: null, last_updated: ago(MINUTE),
     widget_values: { business: 'Acme Retail', discovery_type: 'Standard Discovery' } }) });
   const ui = await openMonitor(backend);
   try {
-    await ui.page.getByText('No strategy given, so Inspire uses common business goals').first().waitFor({ timeout: 10000 });
+    await ui.page.getByText('No strategy given, so go/inspire uses common business goals').first().waitFor({ timeout: 10000 });
     assert.doesNotMatch(await ui.page.locator('body').innerText(), /built-in goals/);
     assert.deepEqual(ui.pageErrors, []);
   } finally {

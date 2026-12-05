@@ -18,10 +18,10 @@ export function catalogListNote(catalogs, truncated, typed = '') {
   const name = String(typed || '').trim();
   if (name && !catalogListed(catalogs, name)) {
     return truncated
-      ? `${name} is not among the first ${count.toLocaleString('en-US')} catalogs Inspire listed; Inspire checks it with Unity Catalog when it reads its schemas`
+      ? `${name} is not among the first ${count.toLocaleString('en-US')} catalogs go/inspire listed; go/inspire checks it with Unity Catalog when it reads its schemas`
       : `No catalog named ${name} is among the ${count.toLocaleString('en-US')} you can see`;
   }
-  return truncated ? `Inspire listed the first ${count.toLocaleString('en-US')} catalogs you can see; type the name of one that is not listed` : '';
+  return truncated ? `go/inspire listed the first ${count.toLocaleString('en-US')} catalogs you can see; type the name of one that is not listed` : '';
 }
 
 export function typedCatalog(catalogs, truncated, typed) {

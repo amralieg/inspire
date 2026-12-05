@@ -29,7 +29,7 @@ function SegmentPicks({ filter, picked, onPick }) {
   return (
     <fieldset className="min-w-0">
       <legend className="text-caption font-semibold text-text-primary">{filter.label}</legend>
-      {filter.error && <PlainMessage text={`Inspire could not read its values: ${filter.error}`} className="text-caption text-error-fg" />}
+      {filter.error && <PlainMessage text={`go/inspire could not read its values: ${filter.error}`} className="text-caption text-error-fg" />}
       {!filter.error && !filter.options.length && <p className="text-caption text-text-secondary">No values to pick</p>}
       <div className="flex flex-wrap gap-x-3 gap-y-1">
         {filter.options.map((value) => (
@@ -166,7 +166,7 @@ function BuiltRow({ alert }) {
         {alert.trigger && <p className="text-text-secondary">Fires when {alert.trigger}</p>}
         {typeof alert.notify_on_ok === 'boolean' && <p className="text-text-secondary">{clearsText(alert.notify_on_ok)}</p>}
         <p className="text-text-secondary">{BUILT_DETAIL}</p>
-        {alert.error && <PlainMessage text={`Inspire cannot read it: ${alert.error}`} className="text-error-fg" />}
+        {alert.error && <PlainMessage text={`go/inspire cannot read it: ${alert.error}`} className="text-error-fg" />}
       </div>
       {alert.url && (
         <a href={alert.url} target="_blank" rel="noreferrer" className={OUTLINE}>Open in Databricks <ExternalLink size={14} /></a>

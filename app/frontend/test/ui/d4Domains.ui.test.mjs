@@ -59,7 +59,7 @@ test('T-587-UI-06: Customers is refused as a domain and Billing as a subdomain, 
   } finally { await ui.close(); }
 });
 
-test('T-587-UI-06: a manual domain asks Inspire to regroup the tables and shows the suggested subdomains', async () => {
+test('T-587-UI-06: a manual domain asks go/inspire to regroup the tables and shows the suggested subdomains', async () => {
   const asked = [];
   // REQ-602 spec sync (c19_domstream): one proposal may be several chunk requests, so the asks are counted per round (with or without `add`).
   const ui = await open((app) => app.post(ROUTE, (req, res) => { asked.push(req.body); res.json(req.body.add ? REGROUPED : PROPOSAL); }));

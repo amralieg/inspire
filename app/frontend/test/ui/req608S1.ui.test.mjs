@@ -120,7 +120,7 @@ test('proposal#4/#25 C2 B5: the Data step find-or-choose is 2 icon cards with th
       assert.ok((await c.boundingBox()).height >= 56, 'card is 56px or taller');
       assert.ok((await c.innerText()).split('\n').length >= 2, 'label and hint');
     }
-    assert.equal(await step.getByText('Which data should Inspire use?').count(), 0, 'the heading is not repeated inside the step');
+    assert.equal(await step.getByText('Which data should go/inspire use?').count(), 0, 'the heading is not repeated inside the step');
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });

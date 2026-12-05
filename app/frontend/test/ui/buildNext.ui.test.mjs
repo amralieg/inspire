@@ -225,7 +225,7 @@ test('Build Now refuses a blocking preflight check plainly in the sibling row an
 
 test('a closed Permission Required dialog stays closed when the next check runs again (REQ-217, REQ-220)', async () => {
   const log = newLog();
-  const grant = { statements: ['GRANT USE SCHEMA ON SCHEMA `main`.`s` TO `builder@x`'], instructions: [], principal: 'builder@x', why: 'Inspire needs it.' };
+  const grant = { statements: ['GRANT USE SCHEMA ON SCHEMA `main`.`s` TO `builder@x`'], instructions: [], principal: 'builder@x', why: 'go/inspire needs it.' };
   const ui = await openUi('app', STATE, '', { mount: (app) => mountBuilds(app, log, { preflight: { checks: { app_name: { ok: false, detail: APP_NAME_TAKEN, permission: grant } } } }) });
   const { page } = ui;
   try {
@@ -334,7 +334,7 @@ test('Build custom opens the wizard on that sibling and sends no build', async (
   }
 });
 
-test('Build Now on a sibling whose tables the App cannot read shows the access refusal and Let Inspire read these tables', async () => {
+test('Build Now on a sibling whose tables the App cannot read shows the access refusal and Let go/inspire read these tables', async () => {
   const log = newLog();
   const ui = await openUi('app', STATE, '', { mount: (app) => mountBuilds(app, log, { refuse: CUSTOMERS_REFUSAL }) });
   const { page } = ui;
@@ -348,7 +348,7 @@ test('Build Now on a sibling whose tables the App cannot read shows the access r
     assert.match(await panel.innerText(), /The App cannot read main\.s\.customers/);
     assert.equal(await page.getByRole('dialog', { name: WIZARD }).count(), 0, 'the refusal does not open the wizard');
     assert.equal(log.submits.length, 0, 'no build is sent while the App cannot read the tables');
-    await panel.getByRole('button', { name: 'Let Inspire read these tables', exact: true }).click();
+    await panel.getByRole('button', { name: 'Let go/inspire read these tables', exact: true }).click();
     await until(() => log.grants.length > 0, 'the grant is sent');
     assert.deepEqual(log.grants.map((g) => g.tables), [['main.s.customers']], 'the grant names the unreadable table');
     await until(() => log.submits.length === 1, 'the build continues on its own after the grant');

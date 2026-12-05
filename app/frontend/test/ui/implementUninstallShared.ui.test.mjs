@@ -21,7 +21,7 @@ const rowFor = (id, name) => ({
 });
 const OWN = rowFor('N01-U01', 'Predict churn');
 const OTHER = rowFor('N02-U01', 'Forecast demand');
-const APP = { name: 'churn-desk', description: 'Inspire use case N01-U01 (session 42): Predict churn', compute_status: { state: 'ACTIVE' }, app_status: { state: 'RUNNING' } };
+const APP = { name: 'churn-desk', description: 'go/inspire use case N01-U01 (session 42): Predict churn', compute_status: { state: 'ACTIVE' }, app_status: { state: 'RUNNING' } };
 const insertsOf = (made) => made.sqlCalls.filter((c) => String(c.sql).includes('INSERT INTO') && (c.parameters || []).some((p) => p.name === 'spec'))
   .map((c) => JSON.parse(c.parameters.find((p) => p.name === 'spec').value));
 

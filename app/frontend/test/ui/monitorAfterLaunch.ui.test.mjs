@@ -6,8 +6,8 @@ import { closeBrowser, openUi, until } from './uiSupport.mjs';
 test.after(closeBrowser);
 
 const RECORDED_REFUSAL = {
-  error: 'Inspire shows only runs it launched and recorded in its own database, and it has no record of run 777, so it does not read it.',
-  policy: { route: 'GET /api/run/:runId', rule: 'recorded', needs: 'a run Inspire launched and recorded in its own database' },
+  error: 'go/inspire shows only runs it launched and recorded in its own database, and it has no record of run 777, so it does not read it.',
+  policy: { route: 'GET /api/run/:runId', rule: 'recorded', needs: 'a run go/inspire launched and recorded in its own database' },
 };
 
 test('(1) Monitor right after a launch: the run answers 403 recorded and the session is not there yet, so it shows Starting with no access refusal; then progress once the session appears (fail-pre: showed Cannot read this run)', async () => {

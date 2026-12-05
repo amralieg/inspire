@@ -103,7 +103,7 @@ test('What to deliver is the first step, Data and results is one page, and Where
       assert.ok(box && box.y + box.height <= v.height, `the vibes box is in view without scrolling at ${v.width}x${v.height}`);
     }
     await page.setViewportSize(viewports[0]);
-    const picked = page.getByRole('region', { name: 'What Inspire picked' });
+    const picked = page.getByRole('region', { name: 'What go/inspire picked' });
     const pickedStyle = await picked.evaluate((el) => ({ overflowY: getComputedStyle(el).overflowY, height: getComputedStyle(el).height }));
     assert.ok(!['auto', 'scroll'].includes(pickedStyle.overflowY), 'RC7-C-02: the chosen options do not scroll inside a nested area');
     // RC7-C-03 (b7a49e0ff): the summary no longer scrolls in a fixed 192px box; it grows with its rows, the page scrolls.

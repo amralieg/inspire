@@ -44,7 +44,7 @@ const CHECKLIST = [
     rounds: 3, tried: ['round 1: Looked for a part to send it to', 'round 2: Asked the router again', 'round 3: Checked the outputs ticked'], checks: [], published_anyway: null },
 ];
 
-const HELD_SENTENCE = 'v5 is published with 2 unmet asks (not met or could not be checked), the rest of the vibe is in place: genie_space: Answer in euros: Genie could not do it in 3 build rounds: The answers are in dollars; app: Add a map by region: Inspire could not check this ask';
+const HELD_SENTENCE = 'v5 is published with 2 unmet asks (not met or could not be checked), the rest of the vibe is in place: genie_space: Answer in euros: Genie could not do it in 3 build rounds: The answers are in dollars; app: Add a map by region: go/inspire could not check this ask';
 const HELD = versionRow(5, {
   status: 'ready_with_warnings', status_message: HELD_SENTENCE, change_classes: 'vibe', updated_at: '2026-10-30T04:00:00Z',
   outputs: { genie_space_vibes: 'Answer in euros', [`${PAGE}_vibes`]: 'Put the riskiest customers first' },
@@ -55,7 +55,7 @@ const LIVE = versionRow(4, { outputs: { dashboard_vibes: 'Weekly bars' }, assets
   { n: 1, requirement: 'Weekly bars', part: 'dashboard', where: '', status: 'met', evidence: 'The trend is weekly', rounds: 1, tried: [], checks: [], published_anyway: null }] } });
 const OLDER = versionRow(3, { assets: ASSETS(3) });
 
-const APP = { name: 'churn-desk', description: 'Inspire use case N01-U01 (session 42): Predict churn', compute_status: { state: 'ACTIVE' }, app_status: { state: 'RUNNING' } };
+const APP = { name: 'churn-desk', description: 'go/inspire use case N01-U01 (session 42): Predict churn', compute_status: { state: 'ACTIVE' }, app_status: { state: 'RUNNING' } };
 const STATE = { history: [HELD, LIVE, OLDER], appExists: true, app: APP, me: { userName: OWNER, displayName: 'Owner' } };
 
 const insertsOf = (made) => made.sqlCalls.filter((c) => String(c.sql).includes('INSERT INTO') && (c.parameters || []).some((p) => p.name === 'spec'))
@@ -98,7 +98,7 @@ test('a version whose every vibe requirement is met shows its checklist with no 
 test('the live Vibe checklist step fills the panel while the version builds, before its record lands, and a step of another version never does', async () => {
   const agoIso = (seconds) => new Date(Date.now() - seconds * 1000).toISOString();
   const stepRow = (version, status, seconds, checklist) => ({
-    step_id: String(2000 + seconds), session_id: '42', stage_name: 'Implement Use Cases', step_name: 'Inspire is working on vibe checklist',
+    step_id: String(2000 + seconds), session_id: '42', stage_name: 'Implement Use Cases', step_name: 'go/inspire is working on vibe checklist',
     sub_step_name: 'In progress: n01-u01', status, message: checklist ? `${checklist.filter((e) => e.status === 'met').length} of ${checklist.length} vibe requirements met` : '',
     last_updated: agoIso(seconds), result_json: JSON.stringify({ use_case_id: 'N01-U01', phase: 'Vibe checklist', spec_version: version, event_at: agoIso(seconds),
       ...(checklist ? { checklist, met: checklist.filter((e) => e.status === 'met').length, total: checklist.length } : {}) }),
@@ -114,7 +114,7 @@ test('the live Vibe checklist step fills the panel while the version builds, bef
     await panel.waitFor();
     assert.equal(await panel.getAttribute('data-checklist-live'), '');
     assert.equal(await panel.locator('[data-checklist-headline]').textContent(), '1 of 2 vibe requirements met');
-    await panel.getByText('Inspire is checking each requirement on this build; the list fills as it checks.', { exact: true }).waitFor();
+    await panel.getByText('go/inspire is checking each requirement on this build; the list fills as it checks.', { exact: true }).waitFor();
     assert.deepEqual(await rowsOf(panel).evaluateAll((li) => li.map((x) => x.querySelector('p').textContent)),
       ['Met: “Put the riskiest customers first”', 'Not met: “Answer in euros”'], 'the step of v4 is not in the checklist of v5');
     assert.equal(await heldBox(page).count(), 0, 'nothing is held while it builds');
@@ -163,7 +163,7 @@ test('a settings change the agent refused shows as a refused settings change wit
   const [row] = refused.rows;
   const at = (second) => `2026-10-31T10:00:0${second}.000Z`;
   const step = (phase, status, second, payload, message) => ({
-    step_id: String(3000 + second), session_id: '42', stage_name: 'Implement Use Cases', step_name: `Inspire is working on ${phase.toLowerCase()}`,
+    step_id: String(3000 + second), session_id: '42', stage_name: 'Implement Use Cases', step_name: `go/inspire is working on ${phase.toLowerCase()}`,
     sub_step_name: 'Completed: n01-u01', status, message, last_updated: at(second),
     result_json: JSON.stringify({ use_case_id: 'N01-U01', phase, spec_version: 3, event_at: at(second), ...payload }),
   });

@@ -39,7 +39,7 @@ test('the Build page says when it could not read how a build is going, and Try a
   try {
     const box = page.locator('[data-status-error]');
     await box.waitFor({ timeout: 15000 });
-    assert.match(await box.innerText(), /^Inspire could not read how this build is going: The SQL warehouse did not answer in time/);
+    assert.match(await box.innerText(), /^go\/inspire could not read how this build is going: The SQL warehouse did not answer in time/);
     await page.waitForTimeout(1500);
     assert.equal(await box.count(), 1, 'the message stays until the person asks again');
     const asked = flaky.heal();
@@ -63,7 +63,7 @@ test('a Build page whose status could not be read offers Copy what to send and t
     await box.getByText(COPIED_SEND_TEXT).waitFor();
     const copied = await page.evaluate(() => window.__copied);
     assert.equal(copied.length, 1);
-    assert.match(copied[0], /^Inspire could not read how this build is going: The SQL warehouse did not answer in time/);
+    assert.match(copied[0], /^go\/inspire could not read how this build is going: The SQL warehouse did not answer in time/);
     assert.equal(await box.locator('[data-diagnostics-report]').count(), 1, 'the diagnostics are one click away (REQ-595d: Report issue)');
   } finally {
     await ui.close();
@@ -124,7 +124,7 @@ function monitorBackend(run, { refuseFirst = false } = {}) {
     app.get('/api/run/777', (_req, res) => {
       reads.run += 1;
       if (reads.refusing) return res.status(403).json({ error: 'You do not have permission to view run 777' });
-      return res.json({ run_id: 777, run_name: 'Inspire Discover', run_page_url: 'https://workspace.example.com/#job/1/run/777', ...run });
+      return res.json({ run_id: 777, run_name: 'go/inspire Discover', run_page_url: 'https://workspace.example.com/#job/1/run/777', ...run });
     });
   };
   return { reads, mount };
@@ -174,7 +174,7 @@ test('Run again on a failed Monitor run starts it again in a new session and Mon
     await page.locator('[data-monitor-hero]').getByRole('button', { name: 'Run again' }).click();
     const refused = choices.locator('[data-run-again-error]');
     await refused.waitFor({ timeout: 15000 });
-    assert.match(await refused.innerText(), /^Inspire could not run it again: Only the person who launched run 777, or an App manager, can run it again\./);
+    assert.match(await refused.innerText(), /^go\/inspire could not run it again: Only the person who launched run 777, or an App manager, can run it again\./);
     refuse = false;
     await page.locator('[data-monitor-hero]').getByRole('button', { name: 'Run again' }).click();
     await page.locator('[data-testid="monitor-status"]').getByText('Running', { exact: true }).waitFor({ timeout: 15000 });
@@ -246,7 +246,7 @@ test('a wizard warehouse list Databricks refused says so in plain words with the
     await openAdvanced(page);
     const box = page.locator('[data-build-warehouse-error]');
     await box.waitFor({ timeout: 15000 });
-    assert.equal(await sentence(box), 'Inspire could not list the SQL warehouses: User is not allowed to list SQL warehouses, so ask your workspace admin to give you access. Type the warehouse id instead.');
+    assert.equal(await sentence(box), 'go/inspire could not list the SQL warehouses: User is not allowed to list SQL warehouses, so ask your workspace admin to give you access. Type the warehouse id instead.');
     await box.locator('summary').click();
     assert.match(await box.locator('[data-technical-details] pre').innerText(), /PERMISSION_DENIED/);
     assert.equal(await page.locator('[data-build-warehouse="typed"]').count(), 1);
@@ -281,7 +281,7 @@ test('a wizard step check that could not run offers Try again and Copy what to s
   }
 });
 
-test('the App placement step that could not list the Apps Inspire built says so with Try again, and Try again lists them', async () => {
+test('the App placement step that could not list the Apps go/inspire built says so with Try again, and Try again lists them', async () => {
   const flaky = failing('/api/inspire/implement/merge-targets', { error: 'The SQL warehouse did not answer in time' });
   const ui = await openUi('wizard', ME, '', { init: flaky.init });
   const { page } = ui;
@@ -289,7 +289,7 @@ test('the App placement step that could not list the Apps Inspire built says so 
     await goToStep(page, 'App placement');
     const box = page.locator('[data-app-targets-error]');
     await box.waitFor({ timeout: 15000 });
-    assert.match(await sentence(box), /^Inspire could not list the Apps it built: .*\. Genie creates a new one\.$/);
+    assert.match(await sentence(box), /^go\/inspire could not list the Apps it built: .*\. Genie creates a new one\.$/);
     assert.equal(await page.locator('[data-app-place="join"] input[type="radio"]').isDisabled(), true, 'nothing to add to while the list failed (must-exclude)');
     const asked = flaky.heal();
     await box.getByRole('button', { name: 'Try again' }).click();
@@ -310,7 +310,7 @@ test('Setup checks that failed offer Check again, which runs them again, and Cop
       app.post('/api/setup/create-database', (_req, res) => res.json({ ok: true }));
       app.post('/api/setup/verify', (_req, res) => {
         verifies += 1;
-        if (verifies === 1) return res.json({ ok: false, checks: { warehouse: { ok: false, message: 'The SQL warehouse is stopped' }, database: { ok: true, message: 'The Inspire database is ready' } } });
+        if (verifies === 1) return res.json({ ok: false, checks: { warehouse: { ok: false, message: 'The SQL warehouse is stopped' }, database: { ok: true, message: 'The go/inspire database is ready' } } });
         return res.json({ ok: true, checks: { warehouse: { ok: true, message: 'The warehouse answers' } } });
       });
     },

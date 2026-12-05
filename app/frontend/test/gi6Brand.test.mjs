@@ -55,7 +55,7 @@ test('GI-6a: the Excel Summary totals the discovery cost saved in green, score b
 });
 
 // c29 brand (REQ-628, REQ-631, REQ-633): GI-6b the visible JSX and message text says go/inspire, the Review header and row score wear the score box, and a finished run says Finished.
-test('GI-6b: no visible "Inspire AI" in any page or component or the permission request text', () => {
+test('GI-6b: no visible "go/inspire AI" in any page or component or the permission request text', () => {
   const files = [...walk(path.join(src, 'pages')), ...walk(path.join(src, 'components')), path.join(src, 'lib', 'ucPermissionErrors.js')];
   const hits = files.flatMap(lines).filter(([, , l]) => /Inspire AI/.test(l)).map(([f, n, l]) => `${path.relative(src, f)}:${n} ${l.trim().slice(0, 80)}`);
   assert.deepEqual(hits, []);

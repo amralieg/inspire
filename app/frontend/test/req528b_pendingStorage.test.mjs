@@ -19,7 +19,7 @@ test('a decided check carries its backend', () => {
   assert.equal(sentSpec(spec(), { state: 'unknown', detail: 'timed out' }).outputs.app_backend, 'delta');
 });
 
-test('an App inside Inspire or joining another App never waits on the check', () => {
+test('an App inside go/inspire or joining another App never waits on the check', () => {
   assert.equal(storageChecking(spec({ app_placement: 'inspire' }), null), false);
   assert.equal(storageChecking(spec({ merge: { app: 'other-app' } }), null), false);
   assert.equal(sentSpec(spec({ merge: { app: 'other-app' } }), null).outputs.app_backend, 'delta');

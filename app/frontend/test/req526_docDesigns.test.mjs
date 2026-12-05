@@ -23,7 +23,7 @@ const OLD_IDS = ['midnight', 'executive', 'vivid', 'editorial', 'neon', 'organic
 
 test('D1: DOC_STYLES lists the 4 new designs first with their labels, then the 8 old styles unchanged; the default style is original', () => {
   assert.deepEqual(DOC_STYLES.map((s) => s.id), [...NEW_IDS, ...OLD_IDS]);
-  assert.deepEqual(DOC_STYLES.slice(0, 4).map((s) => s.label), ['Inspire original', 'Editorial ink', 'Bold data', 'Board pack']);
+  assert.deepEqual(DOC_STYLES.slice(0, 4).map((s) => s.label), ['go/inspire original', 'Editorial ink', 'Bold data', 'Board pack']);
   assert.equal(defaultDocOptions().style, 'original');
   assert.equal(resolveTheme(undefined).design, 'original');
 });
@@ -85,16 +85,16 @@ for (const id of NEW_IDS) for (const mode of ['light', 'dark']) {
 }
 
 for (const id of NEW_IDS) {
-  test(`D6: ${id} honours the blocks (disclaimer, Inspire score) and leaves nothing out of ticked ones`, () => {
+  test(`D6: ${id} honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones`, () => {
     const th = resolveTheme(id, 'databricks', '', 'light');
     const on = infographicSvg(model(), th);
     const noDisc = infographicSvg(model({ blocks: ALL_BLOCKS.filter((b) => b !== 'disclaimer') }), th);
     const noScore = infographicSvg(model({ blocks: ALL_BLOCKS.filter((b) => b !== 'inspire_score') }), th);
     assert.match(on, /does not promise/); assert.doesNotMatch(noDisc, /does not promise/);
-    assert.match(on, /(Top Inspire score|best Inspire score|top score|Inspire score)/);
-    assert.doesNotMatch(noScore, /(Top Inspire score|best Inspire score|top score)/);
+    assert.match(on, /(Top go\/inspire score|best go\/inspire score|top score|go\/inspire score)/);
+    assert.doesNotMatch(noScore, /(Top go\/inspire score|best go\/inspire score|top score)/);
     assert.doesNotMatch(noScore, />\s*[Ss]core \d/);
-    assert.match(on, />\s*[Ss]core \d|Inspire score|top score/);
+    assert.match(on, />\s*[Ss]core \d|go\/inspire score|top score/);
   });
 }
 

@@ -22,7 +22,7 @@ function open(kind) {
       completed_on: null, last_updated: ago(MIN), processing_status: kind === 'live' ? 'processing' : 'done' } }));
     app.get('/api/inspire/steps', (_req, res) => res.json({ steps: [] }));
     app.get('/api/run/777/cancel', (_req, res) => res.json({ allowed: true }));
-    app.get('/api/run/777', (_req, res) => res.json({ run_id: 777, run_name: 'Inspire Discover', run_page_url: 'https://workspace.example.com/#job/1/run/777', ...run }));
+    app.get('/api/run/777', (_req, res) => res.json({ run_id: 777, run_name: 'go/inspire Discover', run_page_url: 'https://workspace.example.com/#job/1/run/777', ...run }));
   };
   return openUi('monitor', {}, '', { mount });
 }

@@ -50,7 +50,7 @@ function submittedSpec(made) {
   return JSON.parse(inserts[0].parameters.find((p) => p.name === 'spec').value);
 }
 
-test('REQ-670: the data step lists the columns Inspire reads for each source table and offers no row filter by column', async () => {
+test('REQ-670: the data step lists the columns go/inspire reads for each source table and offers no row filter by column', async () => {
   const ui = await openUi('wizard&discovery=Deep', { columns: COLUMNS, valuesByColumn: VALUES, me: ME });
   const { page, pageErrors } = ui;
   try {
@@ -59,7 +59,7 @@ test('REQ-670: the data step lists the columns Inspire reads for each source tab
     await block(page, 'main.s.orders').waitFor();
     assert.equal(await page.locator('[data-source-table]').count(), 2, 'one block per source table');
     for (const table of ['main.s.orders', 'main.s.returns']) {
-      await block(page, table).getByText(/^Columns Inspire reads:/).waitFor();
+      await block(page, table).getByText(/^Columns go\/inspire reads:/).waitFor();
       assert.equal(await block(page, table).getByLabel(`Filter rows of ${table} by column`).count(), 0, `REQ-670: no Filter rows by column on ${table}`);
     }
     assert.equal(await page.getByText('Filter rows by column').count(), 0, 'REQ-670: no "Filter rows by column" anywhere on the Data step');
@@ -78,7 +78,7 @@ test('keeping one value counts that scope in review and submits the row filter w
     await goToStep(page, 'Data');
     await seedFilters(page, GOLD);
     await toSummary(page);
-    await page.getByText('Inspire found 120 rows to work with in main.s.orders.').waitFor();
+    await page.getByText('go/inspire found 120 rows to work with in main.s.orders.').waitFor();
     await startMvp(page);
     await page.getByRole('heading', { name: 'Build', exact: true }).waitFor();
     assert.equal(made.jobs.length, 1);

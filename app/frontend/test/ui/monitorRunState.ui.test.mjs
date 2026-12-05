@@ -29,7 +29,7 @@ function runBackend({ run, session = {}, steps = STEPS }) {
     app.get('/api/inspire/steps', (req, res) => { reads.steps += 1; res.json({ steps: req.query.since ? [] : steps }); });
     app.post('/api/inspire/ack', (_req, res) => res.json({ success: true }));
     app.get('/api/run/777/cancel', (_req, res) => res.json({ allowed: true }));
-    app.get('/api/run/777', (_req, res) => res.json({ run_id: 777, run_name: 'Inspire Discover', run_page_url: 'https://workspace.example.com/#job/1/run/777', ...run }));
+    app.get('/api/run/777', (_req, res) => res.json({ run_id: 777, run_name: 'go/inspire Discover', run_page_url: 'https://workspace.example.com/#job/1/run/777', ...run }));
   };
   return { reads, mount };
 }

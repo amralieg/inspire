@@ -77,7 +77,7 @@ test('a 550-table pick with 8 metric views: one line names the metric views, its
     await line.getByRole('button', { name: 'Show them' }).click();
     assert.equal(await page.locator('[data-metric-views-names] li').count(), 8, 'all 8 names are listed');
     const panel = await page.locator('[data-data-management]').innerText();
-    assert.doesNotMatch(panel, /were not searched|Inspire reads up to 40/, 'no table-count note');
+    assert.doesNotMatch(panel, /were not searched|go\/inspire reads up to 40/, 'no table-count note');
     assert.doesNotMatch(panel, /instead\s+Its|instead Its/, 'no glued sentence');
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     assert.ok(sideways <= 0, `no sideways scroll at 1280x800 (overflow ${sideways}px)`);

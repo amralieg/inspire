@@ -80,7 +80,7 @@ export function interpretUcPermissionError(message, opts = {}) {
   }
 
   adminBullets.push(
-    `Inspire tracking schema (\`${inspireCatalog}.${inspireSchema || '_inspire'}\`), with the session and results tables and the run log volume:`,
+    `go/inspire tracking schema (\`${inspireCatalog}.${inspireSchema || '_inspire'}\`), with the session and results tables and the run log volume:`,
     '  Use the catalog, and create the schema if it does not exist yet.',
     '  Use the schema, and create, modify, select and read or write its tables and volumes.',
   );
@@ -99,7 +99,7 @@ export function interpretUcPermissionError(message, opts = {}) {
 
   const userMessage =
     opts.context !== 'launch'
-      ? 'Inspire cannot list your Unity Catalog data with your sign-in, so copy the message for your admin and ask them for the access listed under Details.'
+      ? 'go/inspire cannot list your Unity Catalog data with your sign-in, so copy the message for your admin and ask them for the access listed under Details.'
       : 'Start run stopped because your sign-in is missing a Unity Catalog or workspace permission, so copy the message for your admin and ask them for the access listed under Details.';
 
   const adminEmailText = [
@@ -112,7 +112,7 @@ export function interpretUcPermissionError(message, opts = {}) {
     ...adminBullets.map((b) => (b.startsWith('  ') ? b : `• ${b}`)),
     '',
     '',
-    'After grants are applied, I will hard-refresh Inspire and try Get Started again.',
+    'After grants are applied, I will hard-refresh go/inspire and try Get Started again.',
   ].join('\n');
 
   return {

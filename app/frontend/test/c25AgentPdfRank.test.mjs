@@ -11,7 +11,7 @@ const full = (id, domain, sub, name, extra = {}) => ({
   'Business Value': `Planners act a week sooner on ${name.toLowerCase()}.`,
   Beneficiary: 'Planning lead', Sponsor: 'Chief Operating Officer', 'Business Priority Alignment': 'Increase Revenue',
   'Strategic Goals Alignment': 'Reduce Cost, Increase Revenue', 'Tables Involved': 'main.s.orders, main.s.customers',
-  Quality: 'Very High', 'Quality Score': 4.3, 'Inspire Score': 8.7, elite_score: 8.1, bob_score: 8.4, Priority: 8.9, Value: 4.5, Feasibility: 4.2,
+  Quality: 'Very High', 'Quality Score': 4.3, 'go/inspire Score': 8.7, elite_score: 8.1, bob_score: 8.4, Priority: 8.9, Value: 4.5, Feasibility: 4.2,
   data_filters: [{ column: 'region', text: 'north' }], use_case_kind: 'forecast', kind_label: 'Forecast', kind_family_label: 'Predict',
   key_measure_note: 'Units sold per day', serving_summary: 'A daily forecast per product', method_summary: 'Exponential smoothing per series',
   value_source: 'Less waste', value_estimate_text: 'About 2% less waste',
@@ -21,9 +21,9 @@ const full = (id, domain, sub, name, extra = {}) => ({
 });
 const UCS = [
   full('N01-U01', 'Sales', 'Demand', 'Forecast product demand', { elite_status: 'ELITE', best_of_best: 'Y', best_of_best_rank: 1, best_of_best_score: 9.1 }),
-  full('N01-U02', 'Sales', 'Pricing', 'Price elasticity by store', { 'Inspire Score': 7.9 }),
-  full('N02-U01', 'Operations', 'Stock', 'Spot late suppliers', { 'Inspire Score': 8.2 }),
-  full('N02-U02', 'Operations', 'Stock', 'Cover a quiet domain', { 'Inspire Score': 5.1, elite_status: 'DOMAIN_COVERAGE_PICK', coverage_pick_reason: 'no use case above the bar' }),
+  full('N01-U02', 'Sales', 'Pricing', 'Price elasticity by store', { 'go/inspire Score': 7.9 }),
+  full('N02-U01', 'Operations', 'Stock', 'Spot late suppliers', { 'go/inspire Score': 8.2 }),
+  full('N02-U02', 'Operations', 'Stock', 'Cover a quiet domain', { 'go/inspire Score': 5.1, elite_status: 'DOMAIN_COVERAGE_PICK', coverage_pick_reason: 'no use case above the bar' }),
 ];
 const VALUES = {
   'N01-U01': { amount: 1200000, currency: 'USD', status: 'calculated', verb: 'CUT COST', story: '', factors: [{ name: 'Waste', share: 0.7 }, { name: 'Labour', share: 0.3 }] },

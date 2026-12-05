@@ -47,7 +47,7 @@ test('drift guard: phaseOfStage agrees with the agent notebook for every stage i
   assert.ok(Object.keys(map).length >= 18, `the notebook map parsed (${Object.keys(map).length} stages)`);
   for (const [stage, phase] of Object.entries(map)) assert.equal(phaseOfStage(stage), phase, `${stage} -> ${phase}`);
   assert.equal(phaseOfStage('Generate Genie Space'), 'implementation', 'every "Generate " stage is implementation, as in phase_of');
-  for (const pseudo of ['Inspire Journey', 'Pipeline', 'Something New', '', null, undefined]) assert.equal(phaseOfStage(pseudo), null, `${pseudo} has no phase`);
+  for (const pseudo of ['go/inspire Journey', 'Pipeline', 'Something New', '', null, undefined]) assert.equal(phaseOfStage(pseudo), null, `${pseudo} has no phase`);
 });
 
 test('a run where every phase ended well shows eight done steps', async () => {
@@ -102,9 +102,9 @@ test('a warning row makes its phase "warning" (done with warnings), not plain do
   assert.equal(out.prioritization, 'warning');
 });
 
-test('Inspire Journey and Pipeline rows never move a phase, and a started row then an ended row for the same step_id is done', async () => {
+test('go/inspire Journey and Pipeline rows never move a phase, and a started row then an ended row for the same step_id is done', async () => {
   const { runPhasesOf } = await load();
-  const journey = states(runPhasesOf([row('Inspire Journey', 'ended_error'), row('Pipeline', 'started'), row('Setup', 'ended_success')], { ended: false }));
+  const journey = states(runPhasesOf([row('go/inspire Journey', 'ended_error'), row('Pipeline', 'started'), row('Setup', 'ended_success')], { ended: false }));
   assert.equal(journey.setup, 'done');
   assert.ok(!Object.values(journey).includes('error'), 'the pseudo-stage error does not paint a phase red');
   const merged = states(runPhasesOf([

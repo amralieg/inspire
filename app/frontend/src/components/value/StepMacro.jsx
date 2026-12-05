@@ -90,7 +90,7 @@ export function PublicDataSources({ sources = [], loaded = [], table, listings =
     <div data-macro-sources="" className="space-y-2">
       <h3 className="text-base font-bold text-text-primary">Public data sources</h3>
       <p className="text-sm text-text-secondary">
-        Inspire reads public series and stores each one in your Delta table{table && <>{' '}<code>{table}</code></>} with its source and licence, so every factor can be checked.
+        go/inspire reads public series and stores each one in your Delta table{table && <>{' '}<code>{table}</code></>} with its source and licence, so every factor can be checked.
       </p>
       <table className="w-full text-start text-sm">
         <tbody>
@@ -106,7 +106,7 @@ export function PublicDataSources({ sources = [], loaded = [], table, listings =
                   )}
                   {s.id === 'marketplace' && (
                     <div className="space-y-1">
-                      <p className="text-text-secondary">Marketplace: Inspire finds listings that fit (for example consumer spending by country), asks your admin for access, then reads the shared table in place.</p>
+                      <p className="text-text-secondary">Marketplace: go/inspire finds listings that fit (for example consumer spending by country), asks your admin for access, then reads the shared table in place.</p>
                       {listings.length > 0 && <MarketplaceListings listings={listings} onRead={onRead} waiting={waiting} setWaiting={setWaiting} />}
                     </div>
                   )}

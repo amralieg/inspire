@@ -33,7 +33,7 @@ test('WZ3-H table', async () => {
   for (const v of ['value="amt"', 'value="pct"', 'value="up"', 'value="down"', 'value="total"', 'value="risk_avoided"']) assert.ok(h.includes(v), v);
   assert.ok(!h.includes('value="time_saved"'));
   assert.ok(!h.includes('factor_'));
-  assert.ok(h.includes('Anything you know that Inspire did not consider?'));
+  assert.ok(h.includes('Anything you know that go/inspire did not consider?'));
   assert.ok(h.includes('You can skip this step.'));
   assert.ok(h.includes('data-adj-add'));
   assert.ok(h.includes('How the two options work'));

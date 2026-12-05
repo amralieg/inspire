@@ -592,7 +592,7 @@ export default function ResultsPage({
         }
       }
     } catch (err) {
-      setSessionsError(err.message || 'Inspire could not load the runs.');
+      setSessionsError(err.message || 'go/inspire could not load the runs.');
       console.warn('Failed to load sessions:', err.message);
     } finally {
       setSessionsLoading(false);
@@ -1189,7 +1189,7 @@ export default function ResultsPage({
         setPreviewData(textPreview(ext, await resp.text()));
       }
     } catch {
-      if (refusal?.dialog) setPreviewData(null); else setPreviewData({ type: 'error', message: resp?.ok ? `Inspire could not preview ${fileName}: the file could not be read.` : await fileProblemText('preview', fileName, resp) });
+      if (refusal?.dialog) setPreviewData(null); else setPreviewData({ type: 'error', message: resp?.ok ? `go/inspire could not preview ${fileName}: the file could not be read.` : await fileProblemText('preview', fileName, resp) });
     }
     setPreviewLoading(false);
   }, [previewFile, previewFrom, previewData, artifactHeaders]);
@@ -1389,7 +1389,7 @@ export default function ResultsPage({
         <UiPageHeader
           icon={BarChart3}
           title="Review"
-          subtitle={results ? undefined : 'Read the use cases Inspire found for your business.'}
+          subtitle={results ? undefined : 'Read the use cases go/inspire found for your business.'}
           className={results ? 'mb-3' : 'mb-8'}
         />
       )}
@@ -1467,7 +1467,7 @@ export default function ResultsPage({
                   </div>
                 ))}
               </div>
-              <BusyNote className="flex flex-col items-center text-sm font-medium text-text-primary" text="Fetching your Inspire runs" />
+              <BusyNote className="flex flex-col items-center text-sm font-medium text-text-primary" text="Fetching your go/inspire runs" />
               <p className="text-xs text-text-tertiary mt-1.5">{sessionsSlow ? 'Connecting to your workspace...' : 'Loading your runs...'}</p>
             </div>
           )}
@@ -1480,7 +1480,7 @@ export default function ResultsPage({
               </div>
               <p className="text-sm font-semibold text-text-primary">No review yet</p>
               <p className="text-xs text-text-tertiary mt-1.5 max-w-xs mx-auto">
-                Start a discovery to point Inspire at your catalog and find use cases in your data.
+                Start a discovery to point go/inspire at your catalog and find use cases in your data.
               </p>
               {onStart && <Button onClick={onStart} className="mt-4 min-h-6">Start New Discovery</Button>}
             </div>

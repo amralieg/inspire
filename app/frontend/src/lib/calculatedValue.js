@@ -36,7 +36,7 @@ export function answersOf(spec, kpiOptions = []) {
 export async function saveAnswers(apiPutJson, where, useCaseId, table, answers) {
   const got = await apiPutJson(ANSWERS_ROUTE, { inspire_database: where.inspireDatabase, warehouse_id: where.warehouseId, session_id: String(where.sessionId),
     use_case_id: useCaseId, table, answers });
-  if (!got?.yearly) throw new Error('Inspire got no value back for this use case.');
+  if (!got?.yearly) throw new Error('go/inspire got no value back for this use case.');
   return got;
 }
 
@@ -73,7 +73,7 @@ export function useCalculatedValues({ apiFetch, apiPostJson, apiPutJson, inspire
   }, [inspireDatabase, warehouseId, sessionId]);
   const undo = useCallback(async (useCaseId) => {
     const got = await api.current.apiPostJson(`${ANSWERS_ROUTE}/undo`, ids({ use_case_id: useCaseId }));
-    if (!got?.yearly) throw new Error('Inspire got no earlier value back for this use case.');
+    if (!got?.yearly) throw new Error('go/inspire got no earlier value back for this use case.');
     keep(useCaseId, got, got.answers);
     return got;
   }, [ids]);

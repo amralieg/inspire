@@ -8,7 +8,7 @@ import { REVIEW_STATE } from './reviewFixtures.js';
 
 test.after(closeBrowser);
 
-const NO_PROGRESS = 'Inspire has saved no progress for this run yet. Each step shows here as soon as it is saved.';
+const NO_PROGRESS = 'go/inspire has saved no progress for this run yet. Each step shows here as soon as it is saved.';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const body = (page) => page.locator('body').innerText();
 
@@ -52,7 +52,7 @@ test('Review: a runs fetch still in flight under 10 s never says Connecting to y
   const ui = await openUi('results', { ...REVIEW_STATE, sessions: [] }, '', { mount });
   const { page } = ui;
   try {
-    await page.getByText('Fetching your Inspire runs').waitFor({ timeout: 15000 });
+    await page.getByText('Fetching your go/inspire runs').waitFor({ timeout: 15000 });
     await sleep(1500);
     assert.doesNotMatch(await body(page), /Connecting to your workspace/, 'no Connecting before 10 s');
   } finally {

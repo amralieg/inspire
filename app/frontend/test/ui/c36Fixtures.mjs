@@ -7,8 +7,8 @@ const MINUTE = 60 * 1000;
 const ago = (ms) => new Date(Date.now() - ms).toISOString();
 
 // The Monitor reads the run's job (GET /api/run/777) and asks whether the run may be stopped (GET /api/run/777/cancel).
-export const RUN_LIVE = { status: 200, body: { run_id: 777, run_name: 'Inspire Discover', life_cycle_state: 'RUNNING', start_time: Date.now() - 30 * MINUTE, tasks: [] } };
-export const RUN_DONE = { status: 200, body: { run_id: 777, run_name: 'Inspire Discover', life_cycle_state: 'TERMINATED', result_state: 'SUCCESS',
+export const RUN_LIVE = { status: 200, body: { run_id: 777, run_name: 'go/inspire Discover', life_cycle_state: 'RUNNING', start_time: Date.now() - 30 * MINUTE, tasks: [] } };
+export const RUN_DONE = { status: 200, body: { run_id: 777, run_name: 'go/inspire Discover', life_cycle_state: 'TERMINATED', result_state: 'SUCCESS',
   start_time: Date.now() - 60 * MINUTE, end_time: Date.now() - MINUTE, tasks: [] } };
 export const MONITOR_MOUNT = (app) => app.get('/api/run/:runId/cancel', (_req, res) => res.json({ allowed: true }));
 

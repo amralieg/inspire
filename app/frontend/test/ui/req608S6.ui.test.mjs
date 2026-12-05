@@ -167,7 +167,7 @@ function monitorMount({ steps = [], run = S7_END, processing = 'done', stop = fa
     app.post('/api/inspire/ack', (_req, res) => res.json({ success: true }));
     app.get('/api/run/777/cancel', (_req, res) => res.json({ allowed: true }));
     app.post('/api/run/777/cancel', (_req, res) => { calls.posts = (calls.posts || 0) + 1; res.json({ ok: true }); });
-    app.get('/api/run/777', (_req, res) => res.json({ run_id: 777, run_name: 'Inspire Discover', run_page_url: 'https://workspace.example.com/#job/1/run/777', ...run }));
+    app.get('/api/run/777', (_req, res) => res.json({ run_id: 777, run_name: 'go/inspire Discover', run_page_url: 'https://workspace.example.com/#job/1/run/777', ...run }));
   };
 }
 

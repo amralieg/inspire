@@ -18,7 +18,7 @@ const mountWith = (totals) => (app) => {
 };
 
 for (const [name, entry] of [['no estimate', { status: 'none', verb: '', amount: null, currency: '' }],
-  ["Inspire's own estimate", { status: 'estimated', verb: 'REDUCE COST', amount: 120000, currency: 'USD' }],
+  ["go/inspire's own estimate", { status: 'estimated', verb: 'REDUCE COST', amount: 120000, currency: 'USD' }],
   ['an out-of-date estimate', { status: 'not_estimated', stale: true, reason: 'Old', verb: '', amount: null, currency: '' }]]) {
   test(`uncalculated (${name}): "No value yet" and Calculate, which opens the dialog; no Edit`, async () => {
     const ui = await openUi('valuePanel', ME, '', { mount: mountWith(totalsOf(entry)) });

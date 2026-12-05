@@ -7,7 +7,7 @@ import { responseError } from '../lib/apiClient';
 import TuneFromDataOption from './value/TuneFromDataOption';
 
 const HOST_FIELD = { key: 'databricksHost', label: 'Databricks Host URL', icon: Globe, type: 'text', placeholder: 'https://adb-xxx.xx.azuredatabricks.net' };
-const DB_FIELD = { key: 'inspireDatabase', label: 'Inspire Database', icon: Database, type: 'text', placeholder: 'catalog._inspire' };
+const DB_FIELD = { key: 'inspireDatabase', label: 'go/inspire Database', icon: Database, type: 'text', placeholder: 'catalog._inspire' };
 const PAT_FIELDS = [
   { key: 'token', label: 'Access Token', icon: Key, type: 'password', placeholder: 'dapi...' },
 ];

@@ -22,7 +22,7 @@ export function outputCheckVerdict(path, data, err) {
       warnings: lines(data.warnings), details: lines(data.warning_details) };
   }
   const why = err ? String(err.message || 'the check did not answer') : 'the check gave no clear answer';
-  return { path, state: 'unchecked', text: `Inspire could not check the output folder (${why}). ${UNCHECKED_TAIL}`, folder: '', checked: '', warnings: [], details: [] };
+  return { path, state: 'unchecked', text: `go/inspire could not check the output folder (${why}). ${UNCHECKED_TAIL}`, folder: '', checked: '', warnings: [], details: [] };
 }
 
 export function useOutputFolderCheck(apiFetch, generationPath) {

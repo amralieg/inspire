@@ -56,7 +56,7 @@ const sel = (t) => `GRANT SELECT ON TABLE \`c\`.\`s\`.\`${t}\` TO \`${UUID}\``;
 const meta = (t) => `GRANT READ METADATA ON TABLE \`c\`.\`s\`.\`${t}\` TO \`${UUID}\``;
 
 test('A9: the heading names the App by its name when the payload carries it, never the bare id', () => {
-  assert.equal(grantAsk({ statements: [GRANT], principal: UUID, principal_name: 'the Inspire App (inspire-rc2g)' }), 'For the Inspire App (inspire-rc2g)');
+  assert.equal(grantAsk({ statements: [GRANT], principal: UUID, principal_name: 'the go/inspire App (inspire-rc2g)' }), 'For the go/inspire App (inspire-rc2g)');
   assert.equal(grantAsk({ statements: [GRANT], principal: UUID }), `For ${UUID}`);
 });
 

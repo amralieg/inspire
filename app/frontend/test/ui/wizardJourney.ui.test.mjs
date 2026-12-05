@@ -109,7 +109,7 @@ test('with the App picked the wizard reads Data, Data groups, First run, Results
     await goToStep(page, 'Where it lives');
     await page.getByRole('region', { name: 'App placement' }).waitFor();
     await page.locator('input[name="app-place"]').first().waitFor();
-    await page.getByText('Finding the Apps Inspire built').waitFor({ state: 'detached' });
+    await page.getByText('Finding the Apps go/inspire built').waitFor({ state: 'detached' });
     assert.equal(await page.getByRole('region', { name: 'App access' }).count(), 0, 'who sees which rows waits for its own step (must-exclude)');
     await onePerQuestion(page, 'Where it lives');
     await shot(page, '06-where', false);
@@ -121,7 +121,7 @@ test('with the App picked the wizard reads Data, Data groups, First run, Results
     assert.equal(await page.getByRole('region', { name: 'App features' }).count(), 0, 'the pages and look wait for their own step (must-exclude)');
     const dialogWords = await page.locator('[role="dialog"]').evaluate((el) => { const copy = el.cloneNode(true); copy.querySelectorAll('[data-app-speed]').forEach((n) => n.remove()); return copy.textContent; });
     assert.doesNotMatch(dialogWords, /service principal|Lakebase/i, 'no internals in view outside the storage choice');
-    assert.ok((await page.locator('[role="dialog"]').innerText()).split(/could not check/i).length <= 2, 'one sentence says what Inspire could not check');
+    assert.ok((await page.locator('[role="dialog"]').innerText()).split(/could not check/i).length <= 2, 'one sentence says what go\/inspire could not check');
     await shot(page, '07-who-uses-the-app', false);
     await goToStep(page, 'App pages');
     await openFolded(page, 'Where it lives');
@@ -165,7 +165,7 @@ test('with the App picked the wizard reads Data, Data groups, First run, Results
   }
 });
 
-test('an App Inspire cannot afford is dimmed on Deliver with one plain reason and the grant under Details, gets no App step, and Summary names it as not built', async () => {
+test('an App go/inspire cannot afford is dimmed on Deliver with one plain reason and the grant under Details, gets no App step, and Summary names it as not built', async () => {
   const sp = (level, privilege, principal, mine) => ({ level, privilege, principal, mine: mine ? 'true' : 'false', me: 'inspire-sp' });
   const access = [sp('catalog', 'OWNER', 'admins', false), sp('schema', 'OWNER', 'data-eng', false), sp('catalog', 'USE_CATALOG', 'inspire-sp', true),
     sp('schema', 'USE_SCHEMA', 'inspire-sp', true), sp('schema', 'CREATE_TABLE', 'inspire-sp', true)];

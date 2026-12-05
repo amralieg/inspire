@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 const MD = await import('../src/lib/macroData.js').catch(() => ({}));
 
 const SOURCES = [
-  { id: 'imf', name: 'IMF', licence: 'IMF terms', terms: 'Inspire only computes with this data; it is never used to train a model' },
+  { id: 'imf', name: 'IMF', licence: 'IMF terms', terms: 'go/inspire only computes with this data; it is never used to train a model' },
   { id: 'undata', name: 'UN Data', licence: 'UNdata terms' },
   { id: 'worldbank', name: 'World Bank', licence: 'CC BY 4.0' },
   { id: 'eurostat', name: 'Eurostat', licence: 'EU reuse' },

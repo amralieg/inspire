@@ -19,7 +19,7 @@ const getStarted = (page) => page.getByRole('button', { name: 'Start run' });
 // The form a profile saved from the Start page carries: every key the draft carries (a missing one would read as the default), plus the touch flags.
 const SAVED_SPEC = {
   params: {
-    '00_business_name': 'Acme', '03_discovery_type': 'AI Enhanced Discovery', '04_table_election': 'Let Inspire Decides', '05_use_cases_quality': 'Good',
+    '00_business_name': 'Acme', '03_discovery_type': 'AI Enhanced Discovery', '04_table_election': 'Let go/inspire Decides', '05_use_cases_quality': 'Good',
     '06_business_domains': 'customer, order', '08_generation_instructions': 'Focus on churn', '11_generation_path': '', '12_documents_languages': 'English',
     '13_generate_genie_code_for': '0', '15_operation': 'Discover Use Cases', '16_best_of_best_count': '',
   },

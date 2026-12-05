@@ -37,8 +37,8 @@ test('RC3-04 a read that never gets an answer fails with the plain sentence, nev
   assert.doesNotMatch(err.message, /Failed to fetch/);
   assert.ok(err.cause instanceof TypeError, 'the browser error is kept on the error for Details');
   assert.equal(calls.length, 2, 'tried twice in all, not more');
-  const shown = splitTechnical(`Inspire could not read the reported issues: ${err.message}`).plain;
-  assert.equal(shown, `Inspire could not read the reported issues: ${NETWORK}`);
+  const shown = splitTechnical(`go/inspire could not read the reported issues: ${err.message}`).plain;
+  assert.equal(shown, `go/inspire could not read the reported issues: ${NETWORK}`);
 });
 
 test('RC3-04 a write that gets no answer is not sent again, and fails with the plain sentence (Request access, Not a change)', async () => {

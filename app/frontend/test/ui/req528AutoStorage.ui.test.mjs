@@ -61,7 +61,7 @@ test('Lakebase not in the workspace: Review says Delta and why, with no choice',
   } finally { await ui.close(); }
 });
 
-test('Lakebase refused to Inspire: Review says Delta because it could not be created, with the reason', async () => {
+test('Lakebase refused to go/inspire: Review says Delta because it could not be created, with the reason', async () => {
   const ui = await openUi('wizard', probe({ message: 'PERMISSION_DENIED: Lakebase is not enabled for this user' }, 403));
   try {
     await toStorage(ui.page);

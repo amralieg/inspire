@@ -35,7 +35,7 @@ const TECH = ['main.sales.orders', 'main.sales.customers', 'customer_id', 'regio
 const uc = (id, name, extra = {}) => ({
   No: id, Name: name, usecase: name, 'Business Domain': 'Logistics', Subdomain: 'Delivery', type: 'Opportunity', 'Analytics Technique': 'Classification',
   Statement: BIZ.statement, Solution: BIZ.solution, 'Business Value': BIZ.businessValue, Beneficiary: BIZ.beneficiary, Sponsor: BIZ.sponsor,
-  'Business Priority Alignment': BIZ.priority, Quality: 'Very High', 'Quality Score': 4.3, 'Inspire Score': 8.7, Priority: 8.9, Value: 4.5, Feasibility: 4.2,
+  'Business Priority Alignment': BIZ.priority, Quality: 'Very High', 'Quality Score': 4.3, 'go/inspire Score': 8.7, Priority: 8.9, Value: 4.5, Feasibility: 4.2,
   'Tables Involved': 'main.sales.orders, main.sales.customers', data_filters: [{ column: 'region', text: 'north' }], Foundations: ['F1'],
   sql: 'SELECT order_id FROM main.sales.orders', notebook_path: `/Workspace/out/${id}.ipynb`,
   serving_summary: BIZ.serve, method_summary: BIZ.how, value_source: BIZ.source, value_estimate_text: BIZ.estimate,
@@ -47,7 +47,7 @@ const uc = (id, name, extra = {}) => ({
 });
 const YEARS = [1, 2, 3].map((year) => ({ year, low: 100000 * year + 11, likely: 200000 * year + 22, high: 300000 * year + 33 }));
 const VALUED = uc('P01-U01', 'Predict late deliveries');
-const PLAIN = uc('P01-U02', 'Cover a quiet depot', { 'Inspire Score': 5.1, best_of_best: 'N', best_of_best_reason: 'Below the Best of Best bar.', elite_status: '' });
+const PLAIN = uc('P01-U02', 'Cover a quiet depot', { 'go/inspire Score': 5.1, best_of_best: 'N', best_of_best_reason: 'Below the Best of Best bar.', elite_status: '' });
 const VALUES = {
   'P01-U01': { amount: 1200000, currency: 'USD', status: 'calculated', verb: 'CUT COST', story: 'Fewer late trucks mean less expediting spend.', yearly: YEARS,
     factors: [{ name: 'Expediting', share: 0.7, formula: '8,352 times a year × 1 person × 1.8 hours saved' }, { name: 'Labour', share: 0.3, formula: '400 people × 2% of their time back' }] },

@@ -9,7 +9,7 @@ import { closeBrowser, nextUntil, profileAt, onStep, openUi } from './uiSupport.
 test.after(closeBrowser);
 
 const ME = { userName: OWNER, displayName: 'Owner' };
-const WHOLE = 'Inspire fits one model across all of main.sales.orders for Segmentation, so the whole data is one group.';
+const WHOLE = 'go/inspire fits one model across all of main.sales.orders for Segmentation, so the whole data is one group.';
 const ONE_MODEL_PROFILE = { ...PROFILE, one_model: true, qualifies: false, recommended: [], recommended_by: '', columns: [], group_column: null,
   group_list: [], group_sizes: [], group_count: 0, suggested_groups: [], example: null, reason: WHOLE };
 const BANNED = ['is refused', 'nothing else to pick', 'refused when the use case is built', 'one registered model per group'];

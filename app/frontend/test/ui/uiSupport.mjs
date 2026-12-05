@@ -531,7 +531,7 @@ export async function dataToResults(page) {
 
 export async function toAppAccess(page) {
   await goToStep(page, 'App placement');
-  await page.getByText('Finding the Apps Inspire built').waitFor({ state: 'detached' });
+  await page.getByText('Finding the Apps go/inspire built').waitFor({ state: 'detached' });
   await goToStep(page, 'App access');
 }
 
@@ -539,11 +539,11 @@ export async function toAppAccess(page) {
 // (openUi({ policies })), which shows the access choice, and this picks it. Without the choice it only reaches the placement step.
 export async function toSharedAccess(page) {
   await goToStep(page, 'App placement');
-  await page.getByText('Finding the Apps Inspire built').waitFor({ state: 'detached' });
+  await page.getByText('Finding the Apps go/inspire built').waitFor({ state: 'detached' });
   if (await page.getByRole('button', { name: 'Change Who sees which rows', exact: true }).count()) {
     await goToStep(page, 'App access');
     await page.getByRole('region', { name: 'App access' }).getByRole('radio', { name: /^Internal data/ }).check();
-    await page.getByText('Finding the Apps Inspire built').waitFor({ state: 'detached' });
+    await page.getByText('Finding the Apps go/inspire built').waitFor({ state: 'detached' });
     await goToStep(page, 'App placement');
     await openFolded(page, 'Where it lives');
   }

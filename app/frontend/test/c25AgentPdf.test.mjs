@@ -22,7 +22,7 @@ const OLD_UC_CARD_LABELS = [
   'Use Case Kind', 'Key measure', // REQ-561: Tables Involved, Data Foundations and Data Filters are technical and no longer on the card
   // REQ-593g: the one page no longer prints the value facts (What you get, KPIs, Expected Key Results, Value estimate, Measures of Success, Financial/Non-Financial Benefits); the value box carries Basis and Value story
   // metrics: quality, then _USE_CASE_VIEW_SCORES
-  'Quality', 'Inspire Score', 'Elite Score', 'Quality Score', 'Best-of-Best Score', 'Priority', 'Value', 'Feasibility',
+  'Quality', 'go/inspire Score', 'Elite Score', 'Quality Score', 'Best-of-Best Score', 'Priority', 'Value', 'Feasibility',
 ];
 // The ribbons and the notebook button of _pdf_use_case_card.
 const OLD_RIBBONS = { meets: 'Meets your quality bar', star: 'Best of Best', coverageReason: 'Reason', notebook: 'Open the Genie notebook' };
@@ -34,7 +34,7 @@ const full = (id, domain, sub, name, extra = {}) => ({
   'Business Value': `Planners act a week sooner on ${name.toLowerCase()}.`,
   Beneficiary: 'Planning lead', Sponsor: 'Chief Operating Officer', 'Business Priority Alignment': 'Increase Revenue',
   'Strategic Goals Alignment': 'Reduce Cost, Increase Revenue', 'Tables Involved': 'main.s.orders, main.s.customers',
-  Quality: 'Very High', 'Quality Score': 4.3, 'Inspire Score': 8.7, elite_score: 8.1, bob_score: 8.4, Priority: 8.9, Value: 4.5, Feasibility: 4.2,
+  Quality: 'Very High', 'Quality Score': 4.3, 'go/inspire Score': 8.7, elite_score: 8.1, bob_score: 8.4, Priority: 8.9, Value: 4.5, Feasibility: 4.2,
   data_filters: [{ column: 'region', text: 'north' }], use_case_kind: 'forecast', kind_label: 'Forecast', kind_family_label: 'Predict',
   key_measure_note: 'Units sold per day', serving_summary: 'A daily forecast per product', method_summary: 'Exponential smoothing per series',
   value_source: 'Less waste', value_estimate_text: 'About 2% less waste',
@@ -44,9 +44,9 @@ const full = (id, domain, sub, name, extra = {}) => ({
 });
 const UCS = [
   full('N01-U01', 'Sales', 'Demand', 'Forecast product demand', { elite_status: 'ELITE', best_of_best: 'Y', best_of_best_rank: 1, best_of_best_score: 9.1 }),
-  full('N01-U02', 'Sales', 'Pricing', 'Price elasticity by store', { 'Inspire Score': 7.9 }),
-  full('N02-U01', 'Operations', 'Stock', 'Spot late suppliers', { 'Inspire Score': 8.2 }),
-  full('N02-U02', 'Operations', 'Stock', 'Cover a quiet domain', { 'Inspire Score': 5.1, elite_status: 'DOMAIN_COVERAGE_PICK', coverage_pick_reason: 'no use case above the bar' }),
+  full('N01-U02', 'Sales', 'Pricing', 'Price elasticity by store', { 'go/inspire Score': 7.9 }),
+  full('N02-U01', 'Operations', 'Stock', 'Spot late suppliers', { 'go/inspire Score': 8.2 }),
+  full('N02-U02', 'Operations', 'Stock', 'Cover a quiet domain', { 'go/inspire Score': 5.1, elite_status: 'DOMAIN_COVERAGE_PICK', coverage_pick_reason: 'no use case above the bar' }),
 ];
 const VALUES = {
   'N01-U01': { amount: 1200000, currency: 'USD', status: 'calculated', verb: 'CUT COST', story: '', factors: [{ name: 'Waste', share: 0.7 }, { name: 'Labour', share: 0.3 }] },
@@ -190,7 +190,7 @@ test('GI-3a: link annotations to each use case and the run, and go/inspire on pa
   const args = { ...ARGS, useCases: UCS.slice(0, 3), appUrl: 'https://x.app', sessionId: '42' };
   const pages = agentPdfPages(args);
   assert.ok(pageTextLines(pages[0].svg).join(' ').includes('go/inspire'), 'page 1 says go/inspire');
-  assert.ok(pages.every((p) => !pageTextLines(p.svg).join(' ').includes('Databricks Inspire AI')), 'no page says Databricks Inspire AI');
+  assert.ok(pages.every((p) => !pageTextLines(p.svg).join(' ').includes('Databricks go/inspire AI')), 'no page says Databricks go/inspire AI');
   const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64').toString('base64');
   const rasterize = async (svg, scale) => ({ dataUrl: `data:image/jpeg;base64,${jpeg}`, type: 'image/jpeg', width: Math.round(794 * scale), height: Math.round(1123 * scale) });
   // A layout stand-in: one 100 x 12 box per anchor, so the test reads the links the pages ask for; the browser gives the real boxes.

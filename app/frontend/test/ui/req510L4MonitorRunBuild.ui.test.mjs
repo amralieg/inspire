@@ -21,7 +21,7 @@ const monitorMount = (app) => {
   app.get('/api/inspire/log', (_req, res) => res.json({ found: true, truncated: false, text: 'Setup message' }));
   app.post('/api/inspire/ack', (_req, res) => res.json({ success: true }));
   app.get('/api/run/777/cancel', (_req, res) => res.json({ allowed: true }));
-  app.get('/api/run/777', (_req, res) => res.json({ run_id: 777, run_name: 'Inspire Discover', life_cycle_state: 'RUNNING', start_time: Date.now(), tasks: [] }));
+  app.get('/api/run/777', (_req, res) => res.json({ run_id: 777, run_name: 'go/inspire Discover', life_cycle_state: 'RUNNING', start_time: Date.now(), tasks: [] }));
 };
 
 async function open(name, state = {}, opts = {}) {

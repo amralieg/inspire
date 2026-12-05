@@ -10,7 +10,7 @@ const CHANGE = 'Change choices and build again';
 test.after(closeBrowser);
 
 test('REQ-273: an MVP whose publish failed offers Change choices and build again on its card, beside Uninstall this use case, and opens the wizard', async () => {
-  const failed = built({ spec_version: 2, status: 'failed', status_message: 'App not published: Inspire tried 2 times and could not build it' });
+  const failed = built({ spec_version: 2, status: 'failed', status_message: 'App not published: go/inspire tried 2 times and could not build it' });
   const ui = await openUi('implement', { ...STUDIO_STATE, history: [failed, built()] });
   const { page } = ui;
   try {

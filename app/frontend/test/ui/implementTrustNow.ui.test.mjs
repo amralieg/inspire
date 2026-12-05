@@ -5,7 +5,7 @@ import { CURRENT_BUILD, closeBrowser, idle, openUi, until } from './uiSupport.mj
 
 test.after(closeBrowser);
 
-const NOTE = 'Built with an earlier Inspire release. Rebuild to get the latest fixes.';
+const NOTE = 'Built with an earlier go/inspire release. Rebuild to get the latest fixes.';
 const LATER = 'Not reliable yet: run 333333333333333 stopped before it wrote any record: the newest pickup is 2016-02-29, older than the freshness limit';
 const stamped = () => {
   const row = built();
@@ -84,7 +84,7 @@ test('an App on older App code gets an Update the App action that sends a roll b
   try {
     const note = page.locator('[data-rebuild-note] [data-app-update]');
     await note.waitFor({ timeout: 15000 });
-    assert.match((await note.textContent()).trim(), /^The App runs the App code of an earlier Inspire release\. Update it to Inspire v\d\.\d\.\d: .*without calling Genie\.$/);
+    assert.match((await note.textContent()).trim(), /^The App runs the App code of an earlier go\/inspire release\. Update it to go\/inspire v\d\.\d\.\d: .*without calling Genie\.$/);
     const action = page.locator('[data-rebuild-note] [data-app-update-button]');
     assert.equal((await action.textContent()).trim(), 'Update the App');
     await idle(page);

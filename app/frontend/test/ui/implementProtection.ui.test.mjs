@@ -9,7 +9,7 @@ test.after(closeBrowser);
 const APP_TOKEN = 'tok';
 const PERSON = 'person-tok';
 const SOURCE = 'main.s.orders';
-const REASON = `The App's service principal inspire-manual cannot read the access policies of ${SOURCE}, so Inspire cannot tell whether the results keep them`;
+const REASON = `The App's service principal inspire-manual cannot read the access policies of ${SOURCE}, so go/inspire cannot tell whether the results keep them`;
 const RAW = "Principal 'app-sp-id' does not have READ METADATA on Table main.s.orders";
 const CATALOG = 'GRANT USE CATALOG ON CATALOG `main` TO `app-sp-id`';
 const SCHEMA = 'GRANT USE SCHEMA ON SCHEMA `main`.`s` TO `app-sp-id`';
@@ -22,7 +22,7 @@ const OWNS = [row('catalog', 'OWNER', OWNER, true), row('schema', 'OWNER', 'data
 
 function protectionFailure(rights) {
   const live = { grants: [] };
-  const record = { state: 'failed', spec_version: 1, reason: `Inspire did not publish. ${REASON}`, sql: [`${METADATA};`], check: true, details: RAW, tables: [SOURCE] };
+  const record = { state: 'failed', spec_version: 1, reason: `go/inspire did not publish. ${REASON}`, sql: [`${METADATA};`], check: true, details: RAW, tables: [SOURCE] };
   return {
     live,
     state: {
@@ -48,7 +48,7 @@ function protectionFailure(rights) {
   };
 }
 
-test('a build stopped by a denied policy read shows the reason, Details with the raw error, and Let Inspire read these tables', async () => {
+test('a build stopped by a denied policy read shows the reason, Details with the raw error, and Let go/inspire read these tables', async () => {
   const { live, state } = protectionFailure({ rows: OWNS });
   const ui = await openUi('implement', state);
   const { page } = ui;
@@ -64,7 +64,7 @@ test('a build stopped by a denied policy read shows the reason, Details with the
     assert.match(await details.locator('pre[data-protection-sql]').textContent(), new RegExp(METADATA_SCHEMA.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), 'the GRANT is a code block under Details, at table level (SEC-01 W3, 64d31b7a6)');
     assert.doesNotMatch(await banner.getByText(REASON, { exact: false }).first().innerText(), /`/, 'no backticks in the reason sentence');
     await banner.getByRole('button', { name: APP_READ_ACTION, exact: true }).click();
-    await page.locator('[data-protection-copy]').getByText('Inspire granted 6 grants with your sign-in', { exact: false }).waitFor({ timeout: 15000 });
+    await page.locator('[data-protection-copy]').getByText('go/inspire granted 6 grants with your sign-in', { exact: false }).waitFor({ timeout: 15000 });
     assert.deepEqual(live.grants.slice(0, 4), [[CATALOG, PERSON], [SCHEMA, PERSON], [SELECT, PERSON], [METADATA, PERSON]], 'only the person token grants what the App needs on the source');
     assert.ok(live.grants.every(([, token]) => token === PERSON), 'every grant runs with the person sign-in');
     // The build resubmitted after the grant answers 400 on the harness fixture; it is not a page error of the grant flow.

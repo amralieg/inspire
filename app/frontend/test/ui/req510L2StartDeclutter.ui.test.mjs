@@ -87,14 +87,14 @@ test('Start rows: Delete run (and Quick view where offered) move into the row Mo
   }
 });
 
-test('Generate data: at most 60 words above the fold, one primary "Generate data & run Inspire"', async () => {
+test('Generate data: at most 60 words above the fold, one primary "Generate data & run go/inspire"', async () => {
   const ui = await open('generate');
   const { page } = ui;
   try {
     await settle(page);
     const f = await screenFacts(page);
     assert.ok(f.bodyWords <= 60, `Generate data body words ${f.bodyWords} > 60 (${describe(f)})`);
-    assert.deepEqual(f.primaries, ['Generate data & run Inspire'], `one primary (${describe(f)})`);
+    assert.deepEqual(f.primaries, ['Generate data & run go/inspire'], `one primary (${describe(f)})`);
   } finally {
     await ui.close();
   }

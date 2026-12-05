@@ -20,7 +20,7 @@ const PICKED = ['Predict churn', 'Score upsell'];
 const DIRTY = [{
   No: 'N01-U01', Name: 'Predict churn', Statement: 'Find customers who leave, using `customer_id` and `last_order`.', Solution: 'A model on `orders`.',
   'Business Value': 'Cut churn [ESTIMATE: depends on `totalPrice`, `order_count`] each year [BASELINE: current churn rate].', Foundations: 'F1, F9',
-  'Tables Involved': 'main.s.orders', 'Inspire Score': 7,
+  'Tables Involved': 'main.s.orders', 'go/inspire Score': 7,
 }];
 const FOUNDATIONS = [{ id: 'F1', name: 'Orders and customers' }];
 const modelOf = (extra = {}) => buildDocModel({ businessName: 'Acme', useCases: DIRTY, values: {}, options: { ...defaultDocOptions('English'), blocks: ['use_case_story', 'data_used', 'inspire_score', 'disclaimer'] }, foundations: FOUNDATIONS, ...extra });

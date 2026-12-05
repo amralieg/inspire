@@ -19,9 +19,9 @@ test('RC7-C-01: the App storage line is one plain line: no UUID, no catalog name
   const w = await import(pathToFileURL(path.join(app, 'frontend', 'src', 'lib', 'implementWizard.js')).href);
   const who = '3f2c1a9e-7b4d-4e21-9c55-0a1b2c3d4e5f';
   const offers = [
-    { state: 'no_catalog', detail: `the catalog inspire_lakebase does not exist and ${who} has no CREATE CATALOG on the metastore; run the Inspire installer again as someone with CREATE CATALOG on the metastore` },
-    { state: 'no_catalog', detail: `${who} has no USE CATALOG on the catalog inspire_lakebase; run the Inspire installer again as an owner of it` },
-    { state: 'unknown', detail: `the catalog inspire_lakebase does not exist and Inspire could not tell whether ${who} has CREATE CATALOG` },
+    { state: 'no_catalog', detail: `the catalog inspire_lakebase does not exist and ${who} has no CREATE CATALOG on the metastore; run the go/inspire installer again as someone with CREATE CATALOG on the metastore` },
+    { state: 'no_catalog', detail: `${who} has no USE CATALOG on the catalog inspire_lakebase; run the go/inspire installer again as an owner of it` },
+    { state: 'unknown', detail: `the catalog inspire_lakebase does not exist and go/inspire could not tell whether ${who} has CREATE CATALOG` },
     { state: 'absent', detail: 'x' },
     { state: 'denied', detail: `${who} cannot create` },
   ];

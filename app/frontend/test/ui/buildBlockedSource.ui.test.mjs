@@ -6,7 +6,7 @@ import { closeBrowser, goToStep, openUi, until, BUILD_IT } from './uiSupport.mjs
 test.after(closeBrowser);
 
 const OWNER = ['owner', 'example.com'].join('@');
-const READS = { tables: [{ table: 'main.s.orders', owner: 'data-eng' }], text: 'Inspire cannot share main.s.orders (owned by data-eng) with the App this build makes' };
+const READS = { tables: [{ table: 'main.s.orders', owner: 'data-eng' }], text: 'go/inspire cannot share main.s.orders (owned by data-eng) with the App this build makes' };
 
 test('RC5-BLD-04: the warning shows, no blocking section or GRANT box, and Build is on', async () => {
   const ui = await openUi('wizard', { me: { userName: OWNER, displayName: 'Owner' } });

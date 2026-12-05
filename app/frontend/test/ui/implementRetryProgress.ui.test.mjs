@@ -64,7 +64,7 @@ test('Try again on the detail closes the Start Use Case MVP dialog open over it,
       res.json({ session_id: '42', use_case_id: req.body.spec.use_case_id, spec_version: 3, summary: {}, warnings: [] });
     });
   };
-  const failed = built({ spec_version: 2, status: 'failed', status_message: 'App not published: Inspire tried 2 times and could not build it', created_at: FIFTEEN_HOURS_AGO, ...NOTHING_BUILT });
+  const failed = built({ spec_version: 2, status: 'failed', status_message: 'App not published: go/inspire tried 2 times and could not build it', created_at: FIFTEEN_HOURS_AGO, ...NOTHING_BUILT });
   const ui = await openUi('implement', { ...STUDIO_STATE, history: [failed, built()] }, '', { mount });
   const { page } = ui;
   const wizard = () => page.getByRole('dialog', { name: /^Start Use Case MVP with Genie/ });

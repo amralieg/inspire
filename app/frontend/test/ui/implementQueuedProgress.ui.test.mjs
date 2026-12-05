@@ -51,7 +51,7 @@ test('after a reload the build progress follows the v2 the card shows, not the f
   const v2 = built({ spec_version: 2, status: 'building_outputs', implement_run_id: '5555555555555555', updated_at: new Date().toISOString(), ...NOTHING_BUILT });
   const v1 = built({ spec_version: 1, status: 'failed', status_message: 'the Genie build stopped on a step', ...NOTHING_BUILT });
   const step = (phase, status, time, specVersion) => ({
-    stage_name: 'Implement Use Cases', step_id: `${phase}-${specVersion}-${time}`, step_name: `Inspire is working on ${phase.toLowerCase()}`,
+    stage_name: 'Implement Use Cases', step_id: `${phase}-${specVersion}-${time}`, step_name: `go/inspire is working on ${phase.toLowerCase()}`,
     sub_step_name: 'Completed: n01-u01', status, last_updated: `2026-10-26T${time}.000Z`,
     result_json: JSON.stringify({ use_case_id: 'N01-U01', phase, spec_version: specVersion }),
   });

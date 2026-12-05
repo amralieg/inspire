@@ -113,7 +113,7 @@ test('T-587-UI-02: the Data step offers find or choose; choose differs only by i
 });
 
 // REQ-600 (T-600-01), REQ-606: both data choices end in the same Classify, Links, Domains, Review & start steps; More settings (Goals, Settings) is closed and opt-in.
-test('T-600-01: Let me choose and Let Inspire decide share Classify, Links, Domains, Review & start; goals and settings sit in the closed More settings', async () => {
+test('T-600-01: Let me choose and Let go/inspire decide share Classify, Links, Domains, Review & start; goals and settings sit in the closed More settings', async () => {
   for (const kind of ['find', 'choose']) {
     const { ui, dialog } = await openWizard(mountFind);
     try {

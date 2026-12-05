@@ -30,7 +30,7 @@ function appCannotRead() {
   };
 }
 
-test('after the owner grants outside Inspire, a fresh preflight clears the App refusal, the verdict reaches ok and Build shows (REQ-042)', async () => {
+test('after the owner grants outside go/inspire, a fresh preflight clears the App refusal, the verdict reaches ok and Build shows (REQ-042)', async () => {
   const { live, state } = appCannotRead();
   const ui = await openUi('wizard', state);
   const { page } = ui;

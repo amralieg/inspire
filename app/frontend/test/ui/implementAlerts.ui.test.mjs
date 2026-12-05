@@ -172,7 +172,7 @@ test('without the forwarded sign-in the tab says why it cannot add an alert and 
   const ui = await openAlertDrawer({ ...state, forwardedToken: '' });
   const { page } = ui;
   try {
-    await alertsPanel(page).getByText('Inspire saves alerts as you, and this request carries no sign-in of yours.', { exact: false }).waitFor({ timeout: 20000 });
+    await alertsPanel(page).getByText('go/inspire saves alerts as you, and this request carries no sign-in of yours.', { exact: false }).waitFor({ timeout: 20000 });
     assert.equal(await alertsPanel(page).getByRole('button', { name: 'Add alert', exact: true }).count(), 0);
     assert.deepEqual(ui.pageErrors.filter((e) => !/401/.test(e)), []);
   } finally {

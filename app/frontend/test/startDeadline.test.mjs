@@ -7,7 +7,7 @@ test('a start the server never answers rejects with the reason after the deadlin
   let signal = null;
   const started = Date.now();
   await assert.rejects(
-    withStartDeadline((s) => { signal = s; return new Promise(() => {}); }, { ms: 60, label: 'Inspire' }),
+    withStartDeadline((s) => { signal = s; return new Promise(() => {}); }, { ms: 60, label: 'go/inspire' }),
     (err) => {
       assert.match(err.message, /did not answer within 1 minute/);
       assert.match(err.message, /check the Monitor page before you start it again/);

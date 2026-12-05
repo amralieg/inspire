@@ -5,18 +5,18 @@ import { resultsReadFailure, reviewLinkText } from '../src/lib/runPages.js';
 
 const SID = '1234567890123456789';
 const DB = 'main._inspire';
-const policy403 = Object.assign(new Error('Inspire has no record of this run, so it does not read it.'), { status: 403, body: { error: 'x', policy: { rule: 'recorded' } } });
+const policy403 = Object.assign(new Error('go/inspire has no record of this run, so it does not read it.'), { status: 403, body: { error: 'x', policy: { rule: 'recorded' } } });
 
 test('(fail-pre) a policy 403 shows the server message, not the denied review link (HEAD returned "denied" for every 403)', () => {
   const got = resultsReadFailure(policy403, { sid: SID, inspireDb: DB });
   assert.equal(got.outcome, 'refused');
-  assert.equal(got.message, 'Inspire has no record of this run, so it does not read it.');
+  assert.equal(got.message, 'go/inspire has no record of this run, so it does not read it.');
   assert.doesNotMatch(got.message, /read access/);
 });
 
 test('a 503 says try again with the server message, never the denied link', () => {
-  const err = Object.assign(new Error('Inspire could not check its record of run 9 just now; try again'), { status: 503, body: { error: 'x' } });
-  assert.deepEqual(resultsReadFailure(err, { sid: SID, inspireDb: DB }), { outcome: 'retry', message: 'Inspire could not check its record of run 9 just now; try again' });
+  const err = Object.assign(new Error('go/inspire could not check its record of run 9 just now; try again'), { status: 503, body: { error: 'x' } });
+  assert.deepEqual(resultsReadFailure(err, { sid: SID, inspireDb: DB }), { outcome: 'retry', message: 'go/inspire could not check its record of run 9 just now; try again' });
 });
 
 test('must-exclude: a real access denial (plain 403, no policy body) still shows the denied review link', () => {

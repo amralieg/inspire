@@ -151,7 +151,7 @@ test('G4 a ticked filter reaches the one scope list; a table with no match keeps
   } finally { await ui.close(); }
 });
 
-test('G5 several matches ask first with Inspire picks ticked; nothing is read until Use these values; no match warns', async () => {
+test('G5 several matches ask first with go/inspire picks ticked; nothing is read until Use these values; no match warns', async () => {
   const ui = await openUi('launch', STATE);
   const { page, made } = ui;
   try {

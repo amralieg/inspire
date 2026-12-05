@@ -23,12 +23,12 @@ const SWAPS = [{ table_catalog: 'main', table_schema: 's', table_name: 'orders_v
 const VIEW = { settings: [], history: [], editable: true, why: '', can_run: false };
 const STATE = { history: [built()], forwardedToken: PERSON, columnsByTable: COLUMNS, swapRows: SWAPS, appApi: { 'GET /api/settings': [VIEW] } };
 const SETTINGS = 'The next run reads main.s.orders_v2. Nothing is rebuilt.';
-const REBUILD = 'Inspire rebuilds this use case with Genie as version 2 and shows the checklist. Missing on main.s.orders_lite: amount.';
+const REBUILD = 'go/inspire rebuilds this use case with Genie as version 2 and shows the checklist. Missing on main.s.orders_lite: amount.';
 const OWNERS_ONLY = 'Only the owners of this use case can change its settings: the person who asked for v1 and the App owners it names';
-const DROPPED = 'Inspire rebuilds this use case with Genie as version 2 and shows the checklist.';
-const UNREAD = 'Inspire could not compare the tables: Inspire cannot read the columns of this table with your sign-in: the table does not exist or you '
+const DROPPED = 'go/inspire rebuilds this use case with Genie as version 2 and shows the checklist.';
+const UNREAD = 'go/inspire could not compare the tables: go/inspire cannot read the columns of this table with your sign-in: the table does not exist or you '
   + 'cannot read it';
-const NO_SIGN_IN = 'Inspire looks for similar tables as its App, and this request has no App credential, so it suggests none. Reload the App and try again';
+const NO_SIGN_IN = 'go/inspire looks for similar tables as its App, and this request has no App credential, so it suggests none. Reload the App and try again';
 const APP_TOKEN = 'tok'; // the harness App token: D-SL-10B reads every table as the App
 const SECRET = { table_catalog: 'main', table_schema: 'hr', table_name: 'salaries', matched: '4', total: '4' };
 
@@ -148,7 +148,7 @@ test('an owner stops using a table from the Settings panel, is told it rebuilds,
   }
 });
 
-test('when Inspire cannot compare the tables the Settings panel says why on the error line and offers no Save', async () => {
+test('when go/inspire cannot compare the tables the Settings panel says why on the error line and offers no Save', async () => {
   const unread = Object.fromEntries(Object.entries(COLUMNS).filter(([table]) => table !== 'main.s.orders_v2'));
   const ui = await openBuild({ me: { userName: OWNER, displayName: 'Owner' }, ...STATE, columnsByTable: unread });
   const { page, made } = ui;
@@ -187,7 +187,7 @@ test('similar tables come from the App\u2019s own reads (D-SL-10B): a table only
     assert.ok(shown.some((t) => t.startsWith('main.s.orders_lite')), shown.join(' | '));
     assert.equal(shown.some((t) => t.includes('salaries')), false, `a table only the person can see: ${shown.join(' | ')}`);
     const asked = ui.made.sqlCalls.filter((c) => String(c.sql).includes('WITH o AS'));
-    assert.ok(asked.length >= 1 && asked.every((c) => c.token === APP_TOKEN), 'Inspire looks for similar tables as the App only');
+    assert.ok(asked.length >= 1 && asked.every((c) => c.token === APP_TOKEN), 'go/inspire looks for similar tables as the App only');
     assert.equal(await tables.locator('[data-swaps-why]').count(), 0);
     assert.deepEqual(ui.pageErrors, []);
   } finally {
@@ -202,7 +202,7 @@ test('similar tables come from the App\u2019s own reads (D-SL-10B): a table only
     await why.waitFor({ timeout: 15000 });
     assert.equal(await why.textContent(), NO_SIGN_IN);
     assert.deepEqual(await optionTexts(tables.getByLabel('Table to use for main.s.orders')),
-      ["main.s.orders (Inspire's pick)", "Don't use this table (the primary table can be swapped, not removed)"]);
+      ["main.s.orders (go/inspire's pick)", "Don't use this table (the primary table can be swapped, not removed)"]);
     assert.equal(ui.made.sqlCalls.filter((c) => String(c.sql).includes('WITH o AS')).length, 0, 'nothing is read without an App credential');
     const contrast = await lowContrast(ui.page, ['[data-swaps-why]']);
     assert.ok(contrast.checked >= 1, `measured ${contrast.checked}`);

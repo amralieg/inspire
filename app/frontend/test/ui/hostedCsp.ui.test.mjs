@@ -33,7 +33,7 @@ async function startInspire(python, warehouseUrl) {
   const app = express();
   app.all('/run/:id/{*rest}', (req, _res, next) => { req.dbHost = warehouseUrl; req.dbToken = 'sp-token'; next(); }, hosted.proxy);
   app.get('/api/secret', (req, res) => { inspireHits.push(req.url); res.json({ secret: 'service principal data' }); });
-  app.get('/', (_req, res) => res.type('html').send(`<!doctype html><title>Inspire</title><iframe id="run" style="width:1200px;height:800px;border:0" src="/run/${ID}/#/${page.id}"></iframe>`));
+  app.get('/', (_req, res) => res.type('html').send(`<!doctype html><title>go/inspire</title><iframe id="run" style="width:1200px;height:800px;border:0" src="/run/${ID}/#/${page.id}"></iframe>`));
   app.get('/plain', (_req, res) => res.type('html').send('<!doctype html><title>No policy</title><p>no policy</p>'));
   const server = await new Promise((resolve) => { const s = app.listen(0, TEST_HOST, () => resolve(s)); });
   const record = { id: ID, source: ROOT, version: 1, warehouse_id: 'wh2', page: page.id, published_at: '2026-10-31T05:00:00Z' };
@@ -63,7 +63,7 @@ async function watched(context) {
   return { tab, problems };
 }
 
-test('a page Inside Inspire renders under its strict CSP, reads as the viewer, and no injected script or call to Inspire runs', async (t) => {
+test('a page Inside go/inspire renders under its strict CSP, reads as the viewer, and no injected script or call to go/inspire runs', async (t) => {
   const python = await H.pythonFor(process.env.PATH, process.cwd());
   if (!python) {
     t.skip(`no python3 or python on PATH imports ${H.HOSTED_PYTHON_MODULES.join(', ')}, so the real page cannot run on this machine`);
@@ -94,7 +94,7 @@ test('a page Inside Inspire renders under its strict CSP, reads as the viewer, a
     const appResponse = await appCall;
     assert.equal(appResponse.status(), 200, `the page reaches its own API under connect-src: ${await appResponse.text().catch(() => '')}`);
     assert.equal((await appResponse.json()).image_export, false,
-      'a page Inside Inspire signs viewers in as themselves, so it offers no chart image download, the only blob: use in the shell, and no policy needs blob:');
+      'a page Inside go/inspire signs viewers in as themselves, so it offers no chart image download, the only blob: use in the shell, and no policy needs blob:');
     await tab.getByText('Hosted CSP test', { exact: false }).first().waitFor({ timeout: 60000 });
     await tab.waitForFunction(() => document.querySelectorAll('#root *').length > 20, null, { timeout: 60000 });
     await pageCall.catch((e) => { throw new Error(`${e.message}; warehouse saw ${JSON.stringify(warehouse.calls.map((c) => [c.method, c.url, c.body.slice(0, 120)]))}; api responses ${JSON.stringify(apis)}; page console ${JSON.stringify(problems)}`); });
@@ -134,9 +134,9 @@ test('a page Inside Inspire renders under its strict CSP, reads as the viewer, a
     assert.equal(injected.inline, undefined, 'an injected inline script does not run');
     assert.equal(injected.handler, undefined, 'an injected inline event handler does not run');
     assert.equal(injected.timer, undefined, 'a string timer, which needs eval, does not run');
-    assert.match(injected.fetchResult, /^blocked/, 'a fetch from the page to Inspire is blocked');
+    assert.match(injected.fetchResult, /^blocked/, 'a fetch from the page to go\/inspire is blocked');
     assert.equal(injected.own, 200, 'the page still reaches its own API');
-    assert.deepEqual(inspire.inspireHits, [], 'Inspire never answered the page');
+    assert.deepEqual(inspire.inspireHits, [], 'go/inspire never answered the page');
     const directives = [...new Set(injected.violations.map((v) => v.directive))].sort();
     for (const directive of ['connect-src', 'img-src', 'script-src', 'script-src-attr', 'script-src-elem']) {
       assert.ok(directives.includes(directive), `${directive} in ${directives}`);
@@ -147,7 +147,7 @@ test('a page Inside Inspire renders under its strict CSP, reads as the viewer, a
     const open = await control.evaluate(inject, null);
     assert.deepEqual([open.inline, open.handler, open.timer, open.fetchResult], ['ran', 'ran', 'ran', 'fetched'],
       'the same injections all run on a page with no policy, so the policy is what stops them');
-    assert.equal(inspire.inspireHits.length, 2, 'and on that page they reach Inspire, by fetch and by image');
+    assert.equal(inspire.inspireHits.length, 2, 'and on that page they reach go/inspire, by fetch and by image');
     assert.ok(problems.every((text) => /Content Security Policy|Refused|ERR_BLOCKED|x-missing\.png|404|Failed to fetch|EvalError/i.test(text)),
       `only the blocked attempts show up as errors: ${problems.join(' | ')}`);
 
@@ -156,7 +156,7 @@ test('a page Inside Inspire renders under its strict CSP, reads as the viewer, a
     const frame = parent.frameLocator('#run');
     await frame.getByText('Hosted CSP test', { exact: false }).first().waitFor({ timeout: 60000 });
     const framed = await parent.evaluate(() => document.getElementById('run').contentWindow.__violations);
-    assert.deepEqual(framed, [], 'the page renders inside an Inspire iframe, which frame-ancestors self allows');
+    assert.deepEqual(framed, [], 'the page renders inside an go/inspire iframe, which frame-ancestors self allows');
   } finally {
     await browser.close();
     await inspire.close();

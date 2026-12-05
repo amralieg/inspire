@@ -105,7 +105,7 @@ test('every setting that used to sit under Advanced settings opens from its own 
 const TWENTY = Array.from({ length: 20 }, (_, i) => `attr_${String(i + 1).padStart(2, '0')}`);
 const twentyColumns = {
   ...GROUPING_PROFILE,
-  reason: 'Inspire recommends attr_01 because the use case names attr_01.',
+  reason: 'go/inspire recommends attr_01 because the use case names attr_01.',
   recommended: [TWENTY[0]],
   recommended_by: 'use_case',
   group_column: TWENTY[0],
@@ -124,7 +124,7 @@ test('Data groups with 20 columns shows a short list with a Show all and a searc
   try {
     await goToStep(page, 'Data groups');
     await page.locator('[data-grouping-default-note]').waitFor();
-    assert.equal(await page.locator('[data-grouping-default-note]').innerText(), 'Inspire picked this default because the use case names it.');
+    assert.equal(await page.locator('[data-grouping-default-note]').innerText(), 'go/inspire picked this default because the use case names it.');
     const shown = await page.locator('[data-grouping-choice]').count();
     assert.ok(shown > 0 && shown <= 8, `${shown} grouping cards shown of 20 columns (must-exclude: all twenty at once)`);
     await page.getByRole('button', { name: /^Show all 2\d columns$/ }).first().waitFor();

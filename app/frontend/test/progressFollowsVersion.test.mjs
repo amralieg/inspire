@@ -5,7 +5,7 @@ import { mvpStages, statusProgress } from '../src/lib/mvpProgress.js';
 // REQ-356: the build progress follows the version the card shows. A failed v1 step must not colour the v2 panel.
 const NOW = Date.parse('2026-11-16T10:30:00Z');
 const stepRow = (phase, status, at, specVersion) => ({
-  stage_name: 'Implement Use Cases', step_name: `Inspire is working on ${phase.toLowerCase()}`, sub_step_name: 'Completed: n01-u01',
+  stage_name: 'Implement Use Cases', step_name: `go/inspire is working on ${phase.toLowerCase()}`, sub_step_name: 'Completed: n01-u01',
   status, last_updated: at, result_json: { use_case_id: 'N01-U01', phase, spec_version: specVersion },
 });
 const V1_FAILED = [stepRow('Genie build', 'started', '2026-11-16T10:00:00Z', 1), stepRow('Genie build', 'ended_error', '2026-11-16T10:20:00Z', 1)];

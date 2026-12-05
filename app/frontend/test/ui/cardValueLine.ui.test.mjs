@@ -39,7 +39,7 @@ test('a measured card shows the value box with the verb, "$15M", "(estimated)" a
     const score = await card('Predict churn').locator('[data-score-box]').first().boundingBox();
     const box = await line.boundingBox();
     // RC11K3-K05-02: an editable value box is taller (room for the Edit strip), so beside = to the right, on the same row, not the same top edge.
-    assert.ok(box.x > score.x && box.y < score.y + score.height && box.y + box.height > score.y, 'the value box sits beside the Inspire score');
+    assert.ok(box.x > score.x && box.y < score.y + score.height && box.y + box.height > score.y, 'the value box sits beside the go/inspire score');
     assert.equal(await card('Predict churn').locator('[data-value-calculate]').count(), 0);
 
     const empty = card('Score upsell');

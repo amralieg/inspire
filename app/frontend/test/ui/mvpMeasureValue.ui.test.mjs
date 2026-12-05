@@ -92,7 +92,7 @@ test('3: no value: Calculate value opens the dialog; there is no Skip and no Cal
     const calc = panel.locator('[data-value-calculate]');
     await calc.waitFor({ timeout: 15000 });
     assert.match(await text(calc), /Calculate value/);
-    assert.equal(await button(panel, "Skip, use Inspire's estimate").count(), 0);
+    assert.equal(await button(panel, "Skip, use go/inspire's estimate").count(), 0);
     assert.equal(await button(panel, 'Calculate now').count(), 0);
     await calc.click();
     await page.getByRole('dialog', { name: /^Calculating Value at Stake for / }).waitFor();

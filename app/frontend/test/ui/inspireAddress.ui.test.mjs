@@ -10,10 +10,10 @@ const PLACEMENTS = [
   [/^One App per business domain/, 'domain'],
   [/^One App per use case/, 'use_case'],
   [/^One App for all use cases/, 'business'],
-  [/^Inside Inspire/, 'inspire'],
+  [/^Inside go/inspire/, 'inspire'],
 ];
 
-test('the wizard sends the Inspire address for every App placement, so each App page can link its use case on Review', async () => {
+test('the wizard sends the go/inspire address for every App placement, so each App page can link its use case on Review', async () => {
   for (const [label, id] of PLACEMENTS) {
     const ui = await openUi('wizard', { useCase: { ...HARNESS_USE_CASE, business_domain: 'Customer' }, me: { userName: OWNER, displayName: 'Owner' } }, '', {
       init: (page) => page.setExtraHTTPHeaders({ 'x-forwarded-host': 'inspire.example.com' }),
@@ -22,7 +22,7 @@ test('the wizard sends the Inspire address for every App placement, so each App 
     try {
       await goToStep(page, 'What to build');
       await goToStep(page, 'App placement');
-      await page.getByText('Finding the Apps Inspire built').waitFor({ state: 'detached' });
+      await page.getByText('Finding the Apps go/inspire built').waitFor({ state: 'detached' });
       await page.getByRole('radio', { name: label }).check();
       if (id === 'inspire') {
         await openAdvanced(page, INSIDE_WAREHOUSE_TOGGLE);
@@ -41,7 +41,7 @@ test('the wizard sends the Inspire address for every App placement, so each App 
 });
 
 // REQ-514: the App with Genie is always built (no App checkbox), so the address goes with every build, with or without the Dashboard.
-test('the wizard sends the Inspire address with the always-built App, whether or not the Dashboard is ticked', async () => {
+test('the wizard sends the go/inspire address with the always-built App, whether or not the Dashboard is ticked', async () => {
   for (const [tick, expected] of [[[/^Dashboard/], [true, true, 'https://inspire.example.com']], [[], [true, false, 'https://inspire.example.com']]]) {
     const ui = await openUi('wizard', { me: { userName: OWNER, displayName: 'Owner' } }, '', {
       init: (page) => page.setExtraHTTPHeaders({ 'x-forwarded-host': 'inspire.example.com' }),

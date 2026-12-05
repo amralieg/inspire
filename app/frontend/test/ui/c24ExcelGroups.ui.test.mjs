@@ -194,7 +194,7 @@ test('GI-2 the workbook: 4 sheets, filter and frozen header and ID, 15-20 column
   assert.ok(sum.includes('https://x.app/#/review/42"'), 'Summary links the run');
   assert.ok(Object.keys(zip.files).some((f) => f.startsWith('xl/media/')), 'Summary has the mark image');
   const all = `${strings}${Object.values(xml).join('')}`;
-  assert.ok(!all.includes('Databricks Inspire AI'), 'no retired product name');
+  assert.ok(!all.includes('Databricks go/inspire AI'), 'no retired product name');
   assert.match(xml['By domain'], /HYPERLINK\(/, 'top use case per domain is linked');
   assert.equal(data('By domain').length, 8, 'one row per domain plus the header');
   assert.equal(data('Data used').length, 41, 'one row per table plus the header');

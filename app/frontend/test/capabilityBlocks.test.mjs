@@ -5,10 +5,10 @@ import { readFileSync } from 'node:fs';
 import { outputBlocks, blockedOutputProblems } from '../src/lib/implementWizard.js';
 
 const ON = { apps: true, genie_spaces: true, alerts: true };
-const TEXT = 'Inspire builder lacks CAN_USE on SQL warehouse wh1; an App manager can grant it with Can use under Permissions on the SQL warehouse';
+const TEXT = 'go/inspire builder lacks CAN_USE on SQL warehouse wh1; an App manager can grant it with Can use under Permissions on the SQL warehouse';
 const failing = [
   { kind: 'app', ok: true, text: '' },
-  { kind: 'genie_space', ok: false, identity: 'Inspire builder', text: TEXT },
+  { kind: 'genie_space', ok: false, identity: 'go/inspire builder', text: TEXT },
   { kind: 'alert', ok: null, text: '' },
 ];
 
@@ -42,7 +42,7 @@ test('the Build wizard reads capabilities only from the preflight, never from th
 });
 
 test('the App lacking Service principal: User on the builder blocks Build on the delivery step with its one sentence', () => {
-  const JOB = 'Inspire App lacks the Service principal: User role on service principal Inspire builder; an App manager can grant it with Permissions on the Inspire builder service principal, role Service principal: User';
+  const JOB = 'go/inspire App lacks the Service principal: User role on service principal go/inspire builder; an App manager can grant it with Permissions on the go/inspire builder service principal, role Service principal: User';
   const problems = blockedOutputProblems({ outputs: { dashboard: true } }, {}, [{ kind: 'implement_job', ok: false, text: JOB }]);
   assert.ok(problems.includes(JOB), problems.join(' | '));
 });

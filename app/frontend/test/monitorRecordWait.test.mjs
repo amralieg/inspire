@@ -18,7 +18,7 @@ test('the wait is bounded: a refusal is pending until RUN_RECORD_WAIT_MS has pas
   assert.ok(RUN_RECORD_WAIT_MS >= 60000, 'the wait covers the first minute after a launch');
 });
 
-test('after the wait, Check again says Inspire checks its record, never that the person needs access (must-exclude: access wording stays for real access refusals)', () => {
+test('after the wait, Check again says go/inspire checks its record, never that the person needs access (must-exclude: access wording stays for real access refusals)', () => {
   const unrecorded = monitorFailureChoices({ cannotRead: true, unrecorded: true });
   const read = unrecorded.find((c) => c.id === 'read');
   assert.match(read.detail, /record of this run again/);

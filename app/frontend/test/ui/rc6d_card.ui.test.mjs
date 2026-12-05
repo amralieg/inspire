@@ -33,12 +33,12 @@ const GONE = { dashboard_id: null, dashboard_url: null, genie_space_id: null, ge
   job_id: null, notebook_path: null, last_preview_run_id: null };
 const uninstalledRow = (version) => versionRow(version, {
   ...GONE, status: 'uninstalled', change_classes: 'uninstall', top: { uninstall: true },
-  status_message: "Dashboard: d1 also holds use case N02-U01, so Inspire did not delete it; this use case's part stays in it",
+  status_message: "Dashboard: d1 also holds use case N02-U01, so go/inspire did not delete it; this use case's part stays in it",
   assets: { dashboard: { state: 'deleted' }, genie_space: { state: 'deleted' }, app: { state: 'deleted' }, alert: { state: 'deleted' }, notebook: { state: 'deleted' }, kept: { state: 'kept', assets: [] } },
 });
 
 const HISTORY = [versionRow(3), versionRow(2), versionRow(1)];
-const STATE = { history: HISTORY, appExists: true, app: { name: 'churn-desk', description: 'Inspire use case N01-U01 (session 42): Predict churn', compute_status: { state: 'ACTIVE' }, app_status: { state: 'RUNNING' } } };
+const STATE = { history: HISTORY, appExists: true, app: { name: 'churn-desk', description: 'go/inspire use case N01-U01 (session 42): Predict churn', compute_status: { state: 'ACTIVE' }, app_status: { state: 'RUNNING' } } };
 
 async function openBuild(state = STATE) {
   const ui = await openUi('implement', state);

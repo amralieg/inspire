@@ -23,7 +23,7 @@ const assets = () => fs.readdirSync(path.join(DIST, 'assets')).filter((f) => f.e
 const entry = () => fs.readFileSync(path.join(DIST, 'index.html'), 'utf8').match(/assets\/(index-[A-Za-z0-9_-]+\.js)/)[1];
 const read = (file) => fs.readFileSync(path.join(DIST, 'assets', file), 'utf8');
 
-test('the main Inspire App file stays under its budget and leaves every later page, the Reported issues panel among them, to its own file', () => {
+test('the main go/inspire App file stays under its budget and leaves every later page, the Reported issues panel among them, to its own file', () => {
   const main = entry();
   const size = fs.statSync(path.join(DIST, 'assets', main)).size;
   assert.ok(size < MAIN_BUDGET, `${main} is ${size} B, over the ${MAIN_BUDGET} B budget`);

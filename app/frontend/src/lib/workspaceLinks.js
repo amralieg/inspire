@@ -34,7 +34,7 @@ export function generationFolder({ generationPath, notebookPath, businessName })
 export function sharedFolderWarning(folder) {
   const path = workspaceWebUiHashPath(folder);
   if (!/^\/Workspace\/Shared(\/|$)/.test(path)) return '';
-  return `Inspire saves this MVP in ${path.replace(/\/+$/, '')}_implemented, a shared folder: anyone in the workspace can change or delete it, `
+  return `go/inspire saves this MVP in ${path.replace(/\/+$/, '')}_implemented, a shared folder: anyone in the workspace can change or delete it, `
     + 'and each person sees its data only with their own access. To keep it to yourself, run Discover again and save it under your own user folder.';
 }
 

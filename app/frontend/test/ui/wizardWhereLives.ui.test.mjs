@@ -48,7 +48,7 @@ test('What to deliver only picks what gets built, Where it lives places the App 
     await openFolded(page, APP_STORAGE_LABEL);
     const group = storage(page);
     await group.getByRole('status').waitFor({ state: 'detached' });
-    assert.equal(await group.getByRole('radio').count(), 0, 'Inspire decides Lakebase or Delta; the step offers no choice (REQ-528)');
+    assert.equal(await group.getByRole('radio').count(), 0, 'go/inspire decides Lakebase or Delta; the step offers no choice (REQ-528)');
     await page.setViewportSize({ width: 1280, height: 800 });
     await shot(page, 'storage-choice-1280x800', false);
     assert.deepEqual(ui.pageErrors, []);

@@ -24,7 +24,7 @@ export default function RunLogPanel({ inspireDatabase, warehouseId, sessionId, p
     } catch (err) {
       // REQ-511: a server without the log route (404) shows the step messages this page already holds; a refusal still shows only the refusal.
       if (err.status === 404 && fallbackText) setLog({ found: true, truncated: false, text: fallbackText });
-      else setError(err.message || 'Inspire could not read the run log.');
+      else setError(err.message || 'go/inspire could not read the run log.');
     }
     setLoading(false);
   };

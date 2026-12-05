@@ -29,7 +29,7 @@ const versionRow = (version, status, { top = {}, assets = { dashboard: ready(1),
 });
 
 const PAGE = 'app:page:n01_u01';
-const UNCHECKED = 'Inspire could not check this ask: the App page did not load in time. Nothing shows the ask was missed: press Try again to check it again';
+const UNCHECKED = 'go/inspire could not check this ask: the App page did not load in time. Nothing shows the ask was missed: press Try again to check it again';
 const MISSED_FACT = 'The answers are in dollars';
 const ENTRIES = {
   met: { n: 1, requirement: VIBE, part: PAGE, where: 'records', status: 'met', evidence: 'The decision list sorts by risk', rounds: 1, tried: [], checks: [], published_anyway: null },
@@ -40,7 +40,7 @@ const ENTRIES = {
 };
 const unmetSentence = (version, entries) => {
   const open = entries.filter((e) => e.status === 'not_met');
-  const listed = open.map((e) => `${e.part}: ${e.requirement}: ${e.unchecked ? 'Inspire could not check this ask' : `Genie could not do it in ${e.rounds} build rounds: ${e.evidence}`}`).join('; ');
+  const listed = open.map((e) => `${e.part}: ${e.requirement}: ${e.unchecked ? 'go/inspire could not check this ask' : `Genie could not do it in ${e.rounds} build rounds: ${e.evidence}`}`).join('; ');
   const again = open.some((e) => e.unchecked) ? '. Press Try again to check the unchecked asks again' : '';
   return `v${version} is published with ${open.length} unmet ask${open.length === 1 ? '' : 's'} (not met or could not be checked), the rest of the vibe is in place: ${listed}${again}`;
 };
@@ -68,7 +68,7 @@ const publishedMvp = (checklist, { version = 2, sentence = unmetSentence(version
   assets: { ...liveAssets(version - 1), checklist, checklist_summary: { met: checklist.filter((e) => e.status === 'met').length, total: checklist.length } },
   status_message: sentence,
 });
-const APP = { name: 'churn-desk', description: 'Inspire use case N01-U01 (session 42): Predict churn', compute_status: { state: 'ACTIVE' }, app_status: { state: 'RUNNING' } };
+const APP = { name: 'churn-desk', description: 'go/inspire use case N01-U01 (session 42): Predict churn', compute_status: { state: 'ACTIVE' }, app_status: { state: 'RUNNING' } };
 const mvpState = (checklist = [ENTRIES.met, ENTRIES.missed], version = 2) => ({
   history: [publishedMvp(checklist, { version }), mvpRow(1, 'ready')], appExists: true, app: APP, me: { userName: OWNER, displayName: 'Owner' },
 });
@@ -176,7 +176,7 @@ test('a version whose open asks were all missed lists each as not met with its r
   }
 });
 
-test('a version with a missed ask and one Inspire could not check lists both, and the sentence names each ask once', async () => {
+test('a version with a missed ask and one go/inspire could not check lists both, and the sentence names each ask once', async () => {
   const checklist = [ENTRIES.met, ENTRIES.missed, ENTRIES.unchecked];
   const ui = await openPublished(mvpState(checklist));
   const { page } = ui;
@@ -202,7 +202,7 @@ test('a change no ask made shows the put-back element in green and the unasked c
   try {
     assert.deepEqual(await rowsOf(page).evaluateAll((rows) => rows.map((r) => r.dataset.requirement)), ['met', 'self_fixed', 'unrequested']);
     const [, back, unasked] = [0, 1, 2].map((i) => rowsOf(page).nth(i));
-    assert.equal(await back.locator('p').first().textContent(), `Put back by Inspire: “${fixed.requirement}”`);
+    assert.equal(await back.locator('p').first().textContent(), `Put back by go/inspire: “${fixed.requirement}”`);
     assert.match(await back.locator('span[aria-hidden]').first().getAttribute('class'), /\bbg-success-bg\b/);
     assert.equal(await unasked.locator('p').first().textContent(), `Changed with no ask: “${changed.requirement}”`);
     assert.match(await unasked.locator('span[aria-hidden]').first().getAttribute('class'), /\bbg-error-bg\b/);

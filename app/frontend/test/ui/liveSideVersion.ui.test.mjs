@@ -40,7 +40,7 @@ async function openHistory(ui) {
 }
 
 async function openBuild(history) {
-  const ui = await openUi('implement', { history, appExists: true, app: { name: 'churn-desk', description: 'Inspire use case N01-U01 (session 42): Predict churn', compute_status: { state: 'ACTIVE' }, app_status: { state: 'RUNNING' } } });
+  const ui = await openUi('implement', { history, appExists: true, app: { name: 'churn-desk', description: 'go/inspire use case N01-U01 (session 42): Predict churn', compute_status: { state: 'ACTIVE' }, app_status: { state: 'RUNNING' } } });
   try {
     await ui.page.getByRole('heading', { name: 'Build', exact: true }).waitFor();
     await ui.page.getByRole('heading', { name: 'Predict churn', exact: true }).waitFor({ timeout: 15000 });

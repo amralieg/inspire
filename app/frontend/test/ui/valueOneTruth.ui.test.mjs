@@ -18,7 +18,7 @@ const USE_CASES = {
   'N01-U02': { status: 'estimated', verb: 'AVOID RISK', amount: 2300000, currency: 'USD', counted_amount: 2300000, overlap: { counted: true, shared_with: ['N01-U03'] } },
   'N01-U03': { status: 'estimated', verb: 'AVOID RISK', amount: 2300000, currency: 'USD', counted_amount: 0, overlap: { counted: false, with: 'N01-U02', not_counted: 2300000 } },
   'N01-U04': { status: 'estimated', verb: 'REDUCE COST', amount: 100000, currency: 'USD', counted_amount: 100000 },
-  'N02-U01': { status: 'not_estimated', stale: true, verb: '', amount: null, currency: '', reason: 'This estimate was saved before Inspire planned each use case on its own data: calculate it again.' },
+  'N02-U01': { status: 'not_estimated', stale: true, verb: '', amount: null, currency: '', reason: 'This estimate was saved before go/inspire planned each use case on its own data: calculate it again.' },
 };
 const ALL = { runs: [{ session_id: '42', name: 'Acme', created_at: '2026-11-21 10:00:00', ...RUN_VALUE, run_value: RUN_VALUE }], all: RUN_VALUE, truncated: false, cap: 20 };
 const LEDGER_RUN = { use_cases: {}, run: { at_stake: [], saved: [], mvps_measured: 0 } };

@@ -80,7 +80,7 @@ export default function ReportedIssues({ issues, onDraft, locked = '' }) {
       <div className="p-4 space-y-3">
         <Tabs label="Show issues" current={shown} onPick={setShown} tabAttrs={(t) => ({ 'data-issue-filter': t.id })}
           tabs={FILTERS.map(([id, label]) => ({ id, label, count: counts[id] }))} />
-        {error && <PlainMessage text={`Inspire could not read the reported issues: ${error}`} className={ERROR} data-issues-error="" onRetry={reload} copy />}
+        {error && <PlainMessage text={`go/inspire could not read the reported issues: ${error}`} className={ERROR} data-issues-error="" onRetry={reload} copy />}
         {failure && <PlainMessage text={failure.text} className={ERROR} role="alert" onRetry={failure.again} copy />}
         {said && <p className={NOTE} role="status">{said}</p>}
         {!view?.editable && view?.why && <p className="text-xs text-text-secondary">{view.why}</p>}

@@ -12,7 +12,7 @@ const grants = (n) => [`GRANT USE CATALOG ON CATALOG \`${n}\` TO \`app-principal
 const mount = (app) => {
   app.get('/api/catalogs', (_req, res) => res.json({ spGrants: true, source: 'rest', truncated: false,
     catalogs: names.map((n) => ({ name: n, partial: { missing: grants(n) } })),
-    permissions: [{ statements: names.flatMap(grants), instructions: [], steps: [], principal: 'app-principal', why: 'The App cannot read all of what Inspire needs.' }] }));
+    permissions: [{ statements: names.flatMap(grants), instructions: [], steps: [], principal: 'app-principal', why: 'The App cannot read all of what go/inspire needs.' }] }));
   app.get('/api/catalogs/:catalog/schemas', (_req, res) => res.json({ schemas: [] }));
   app.post('/api/access-request/check', (req, res) => {
     const seen = [...new Set((req.body.statements || []).map((s) => /`([^`]+)`/.exec(s)[1]))];

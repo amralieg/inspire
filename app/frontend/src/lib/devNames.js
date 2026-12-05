@@ -8,11 +8,11 @@ export function looksDev(name) {
     .some((part) => part && DEV_WORDS.has(part.replace(/\d+$/, '')));
 }
 
-export const devWarningText = (kind, name) => `${name} looks like a dev ${kind}; Inspire advises production data.`;
+export const devWarningText = (kind, name) => `${name} looks like a dev ${kind}; go/inspire advises production data.`;
 
 // Up to 3 dev names get one line each; more collapse into one line with the count and the first names (a wall of lines hid the catalog list).
 export function devWarningLines(picks) {
   const dev = picks.filter((p) => looksDev(p.name));
   if (dev.length <= 3) return dev.map((p) => devWarningText(p.kind, p.name));
-  return [`${dev.length} ${dev[0].kind}s look like dev ${dev[0].kind}s; Inspire advises production data. For example ${dev.slice(0, 3).map((p) => p.name).join(', ')}.`];
+  return [`${dev.length} ${dev[0].kind}s look like dev ${dev[0].kind}s; go/inspire advises production data. For example ${dev.slice(0, 3).map((p) => p.name).join(', ')}.`];
 }

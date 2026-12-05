@@ -33,7 +33,7 @@ test('(2) an unknown verb never takes the colour of a known verb', () => {
   assert.notEqual(c['REDUCE RISK'], c['OTHER ONE']);
 });
 
-const uc = (i, o = {}) => ({ No: `N0${i}-U01`, Name: `Name of case ${i}`, usecase: `Subtitle ${i}`, 'Business Domain': `Domain ${i}`, Subdomain: 'S', Statement: 'A statement.', Quality: 'High', 'Quality Score': 4, 'Inspire Score': 8, ...o });
+const uc = (i, o = {}) => ({ No: `N0${i}-U01`, Name: `Name of case ${i}`, usecase: `Subtitle ${i}`, 'Business Domain': `Domain ${i}`, Subdomain: 'S', Statement: 'A statement.', Quality: 'High', 'Quality Score': 4, 'go/inspire Score': 8, ...o });
 const val = { amount: 1e6, currency: 'USD', status: 'calculated', verb: 'CUT COST', story: 's', yearly: [] };
 
 test('(3) a design card titles by the use case Name, not the subtitle', () => {

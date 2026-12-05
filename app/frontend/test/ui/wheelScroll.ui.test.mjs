@@ -92,7 +92,7 @@ test('the mouse wheel scrolls the Results use case list and its side filters to 
 test('the mouse wheel scrolls the Monitor run log to its last line at 1280x800 and 1024x700', async () => {
   const lines = `${Array.from({ length: 300 }, (_, i) => `${ago(300 - i)} - inspire - INFO - step ${i} read the catalog and scored the use cases`).join('\n')}\nthe run log ends here\n`;
   const mount = (app) => {
-    app.get('/api/run/777', (_req, res) => res.json({ run_id: 777, run_name: 'Inspire Discover', life_cycle_state: 'RUNNING' }));
+    app.get('/api/run/777', (_req, res) => res.json({ run_id: 777, run_name: 'go/inspire Discover', life_cycle_state: 'RUNNING' }));
     app.get('/api/run/777/cancel', (_req, res) => res.json({ allowed: true }));
     app.get('/api/inspire/session', (_req, res) => res.json({ session: { session_id: '42', business_name: 'Acme Retail', completed_percent: 40, processing_status: 'running', completed_on: null } }));
     app.get('/api/inspire/steps', (_req, res) => res.json({ steps: [] }));

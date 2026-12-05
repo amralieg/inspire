@@ -110,7 +110,7 @@ function PathStep({ draft, setDraft }) {
             {id === PATH_DISCOVER ? <Sparkles size={20} aria-hidden className="mb-2 text-db-red-fg" /> : <ListChecks size={20} aria-hidden className="mb-2 text-db-red-fg" />}
             <span className="block text-sm font-semibold text-text-primary">{PATH_TEXT[id]}</span>
             <span className="mt-1 block text-xs text-text-secondary">
-              {id === PATH_DISCOVER ? 'Inspire reads your data and proposes the use cases it supports.' : 'Bring the use cases you have and see how well your data supports each one.'}
+              {id === PATH_DISCOVER ? 'go/inspire reads your data and proposes the use cases it supports.' : 'Bring the use cases you have and see how well your data supports each one.'}
             </span>
           </button>
         ))}

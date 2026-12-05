@@ -170,7 +170,7 @@ test('W5: a plan with no model shows the fallback notice, and a case-plan 500 sh
   try {
     const dialog = await openWizard(first.page, first.card);
     await goTo(dialog, 'kinds');
-    await dialog.getByText('Inspire could not read the data for this; the numbers are estimates you can change').waitFor({ timeout: 15000 });
+    await dialog.getByText('go/inspire could not read the data for this; the numbers are estimates you can change').waitFor({ timeout: 15000 });
   } finally { await first.ui.close(); }
   const plans = [];
   const { ui, card, page } = await openCard(mountWizard({ plans, planReply: { status: 500, body: { error: 'boom' } } }));

@@ -16,7 +16,7 @@ const hex = (h) => String(h).replace('#', '').toLowerCase();
 const UCS = ROWS.slice(0, 3);
 const A = { ...ARGS, useCases: UCS };
 
-test('PDF: Dark paints the theme page colour and light text; Light stays the Inspire original', () => {
+test('PDF: Dark paints the theme page colour and light text; Light stays the go/inspire original', () => {
   const light = css({ ...A, theme: theme('original', 'light') });
   const dark = css({ ...A, theme: theme('original', 'dark') });
   const t = theme('original', 'dark');

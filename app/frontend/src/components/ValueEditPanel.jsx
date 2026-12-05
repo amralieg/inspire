@@ -23,7 +23,7 @@ export default function ValueEditPanel({ yearly, text, onKeep, onRecalculate, on
   const adj = !yearly?.manual && Array.isArray(yearly?.adjustments) ? yearly.adjustments : [];
   const ok = Number.isFinite(Number(f.amount)) && f.amount.trim() !== '' && f.by.trim() && f.reason.trim();
   const save = async () => {
-    try { await onSave({ amount: Number(f.amount), by: f.by.trim(), reason: f.reason.trim(), unit: cur }); } catch (err) { setError(err?.message || 'Inspire could not save this number.'); }
+    try { await onSave({ amount: Number(f.amount), by: f.by.trim(), reason: f.reason.trim(), unit: cur }); } catch (err) { setError(err?.message || 'go/inspire could not save this number.'); }
   };
   const field = (key, label, props = {}) => (
     <label className="block text-caption font-semibold text-text-secondary">{label}
@@ -40,7 +40,7 @@ export default function ValueEditPanel({ yearly, text, onKeep, onRecalculate, on
             {yearly?.manual ? <p>{`Set by ${yearly.manual.by}: ${yearly.manual.reason}`}</p>
               : Array.isArray(yearly?.parts) && yearly.parts.length ? yearly.parts.map((p) => (
                 <p key={p.id}><span className="font-semibold text-text-primary">{`${p.label}: `}</span>{(p.inputs || []).map((i) => inputText(i, unit)).join(' × ')}{` = ${moneyText(unit, p.amount)}`}</p>
-              )) : <p>Inspire&apos;s first estimate from your data; no inputs were saved.</p>}
+              )) : <p>go/inspire&apos;s first estimate from your data; no inputs were saved.</p>}
             {!yearly?.manual && Number(yearly?.attribution_pct) < 100 && Array.isArray(yearly?.parts) && yearly.parts.length > 0 && <p data-panel-share="">{`${yearly.attribution_pct}% Share of this value the use case earns = ${moneyText(unit, yearly.before_adjustments ?? yearly.total?.amount)}`}</p>}
             {adj.length > 0 && <p>{`plus ${adj.length} adjustment${adj.length === 1 ? '' : 's'} you added`}</p>}
             {adj.map((a) => (

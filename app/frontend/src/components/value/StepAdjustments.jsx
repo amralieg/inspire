@@ -19,7 +19,7 @@ export default function StepAdjustments({ plan, answers, yearly, onAdjustments, 
   return (
     <div data-wizard-page="adjustments" className="space-y-2">
       <div>
-        <h3 className="text-base font-bold text-text-primary">Anything you know that Inspire did not consider?</h3>
+        <h3 className="text-base font-bold text-text-primary">Anything you know that go/inspire did not consider?</h3>
         <p className="text-sm text-text-secondary">Add a factor from your business: a plan, a contract, a risk, a target. Give it a name, say whether it adds an amount or changes the value by a percent, and what it applies to. It goes into the formula above like every other box, tagged your answer. You can skip this step.</p>
       </div>
       {stale && <PlainMessage text={error} role="status" dir="auto" className="rounded-md border border-error/30 bg-error-bg px-3 py-1.5 text-sm text-error-fg" />}

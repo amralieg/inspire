@@ -101,7 +101,7 @@ const DISCOVERY_PANEL = [
     key: 'why',
     icon: Search,
     title: 'Both modes check your data',
-    text: 'Before Inspire keeps a use case, it counts what the use case needs: the rows in each table, the dates each table covers, how empty each column is, whether joins really match, how many records each group holds and how many past examples of the outcome there are. A use case the data cannot support is dropped with its reason.',
+    text: 'Before go/inspire keeps a use case, it counts what the use case needs: the rows in each table, the dates each table covers, how empty each column is, whether joins really match, how many records each group holds and how many past examples of the outcome there are. A use case the data cannot support is dropped with its reason.',
   },
   {
     key: 'quality',
@@ -116,7 +116,7 @@ const DISCOVERY_PANEL = [
     text: DISCOVERY_PRIVACY,
   },
 ];
-const TABLE_ELECTION = ['Let Inspire Decides', 'All Tables', 'Transactional Only'];
+const TABLE_ELECTION = ['Let go/inspire Decides', 'All Tables', 'Transactional Only'];
 /** Documented sweet spot for discovery quality and runtime. */
 const TABLE_SELECTION_IDEAL_MAX = 25;
 const BUSINESS_PRIORITIES = [
@@ -159,7 +159,7 @@ function blurbOfUseCase(uc) {
 
 /** Optional warehouse_id improves UC browsing for service principals (SQL SHOW … fallback). */
 function pickerReadFailure(what, parent, err) {
-  return `Inspire could not list the ${what} of ${parent}: ${parseApiErrorMessage(err?.message || String(err))}`;
+  return `go/inspire could not list the ${what} of ${parent}: ${parseApiErrorMessage(err?.message || String(err))}`;
 }
 
 function prefillNoteOf(session) {
@@ -173,7 +173,7 @@ const defaultParams = (inspireDatabase) => ({
   '01_uc_metadata': '',
   '02_inspire_database': inspireDatabase || '',
   '03_discovery_type': DISCOVERY_TYPE_DEFAULT,
-  '04_table_election': 'Let Inspire Decides',
+  '04_table_election': 'Let go/inspire Decides',
   '05_use_cases_quality': 'Good',
   '06_business_domains': '',
   '07_business_priorities': '',
@@ -546,7 +546,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
     setParams((p) => ({
       ...p,
       '01_uc_metadata': chosenScope ?? scope.entries.join(','),
-      ...(electionTouched ? {} : { '04_table_election': scope.tables.length ? 'All Tables' : 'Let Inspire Decides' }),
+      ...(electionTouched ? {} : { '04_table_election': scope.tables.length ? 'All Tables' : 'Let go/inspire Decides' }),
     }));
   }, [scope, electionTouched, chosenScope]);
 
@@ -623,7 +623,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
     setSelectedSchemas((p) => p.filter((n) => !gone(n)));
     setSelectedTables((p) => p.filter((n) => !gone(n)));
     setTableScopes((p) => Object.fromEntries(Object.entries(p || {}).filter(([n]) => !gone(n))));
-    setDroppedNote(`Inspire can no longer read ${dropped.join(', ')}, so ${dropped.length === 1 ? 'it was' : 'they were'} taken off your selection.`);
+    setDroppedNote(`go/inspire can no longer read ${dropped.join(', ')}, so ${dropped.length === 1 ? 'it was' : 'they were'} taken off your selection.`);
   }, [grantsListed, catalogs, selectedCatalogs, wholeCatalogs, selectedSchemas, selectedTables]);
 
   // Load schemas when catalogs selected
@@ -1011,7 +1011,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   };
   const wizStart = async () => {
     if (launchBlock) { setLaunchError(launchBlock); return false; }
-    if (!outputCheck.ready) { setLaunchError(outputCheck.text || 'Wait until Inspire has checked that you can write to the output folder.'); return false; }
+    if (!outputCheck.ready) { setLaunchError(outputCheck.text || 'Wait until go/inspire has checked that you can write to the output folder.'); return false; }
     await launchNow(profileToStart);
     return true;
   };
@@ -1035,7 +1035,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const handleLaunch = () => {
     if (launchBlock) return setLaunchError(launchBlock);
     if (!outputCheck.ready)
-      return setLaunchError(outputCheck.text || 'Wait until Inspire has checked that you can write to the output folder.');
+      return setLaunchError(outputCheck.text || 'Wait until go/inspire has checked that you can write to the output folder.');
     if (loadedProfile && sameSettings(draftForm, loadedProfile.spec)) return launchNow(loadedProfile.profile_id);
     setSaveError('');
     return setSaveAsk({ name: String(params['00_business_name'] || '').trim(), confirmReplace: false });
@@ -1096,7 +1096,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const bestOfBestText = String(params['16_best_of_best_count'] ?? '').trim();
   const bestOfBestInvalid = bestOfBestText !== '' && (!/^\d{1,3}$/.test(bestOfBestText) || Number(bestOfBestText) > 100);
   const launchBlock = !params['00_business_name'] ? 'Enter a Business Name to get started.'
-    : !effectiveDb ? 'Set the Inspire Database in Advanced Settings to get started.'
+    : !effectiveDb ? 'Set the go/inspire Database in Advanced Settings to get started.'
       : !params['01_uc_metadata'] ? 'Pick at least one catalog, schema or table under Unity Catalog Metadata to get started.'
         : strategyProblems.length ? `Fix the strategy first, in Advanced Settings under Strategy (optional): ${strategyProblems[0]}`
           : dataFilterProblems.length ? `Fix the data filters first, in Advanced Settings under Focus on part of your data: ${dataFilterProblems[0]}`
@@ -1111,11 +1111,11 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
     const started = formatWhen(utcDate(live.create_at));
     return `${runBusiness(live)} already has a run going${percent}${started ? `, started ${started}` : ''}. Start run starts a second run next to it, and each run keeps its own use cases.`;
   }, [params['00_business_name'], sessionsList]); // eslint-disable-line react-hooks/exhaustive-deps
-  const advancedProblem = !effectiveDb ? 'Set the Inspire Database.'
+  const advancedProblem = !effectiveDb ? 'Set the go/inspire Database.'
     : strategyProblems.length ? `Fix the strategy: ${strategyProblems[0]}`
       : dataFilterProblems.length ? `Fix the data filters: ${dataFilterProblems[0]}`
       : bestOfBestInvalid ? 'Fix Best of Best stars: use a whole number from 0 to 100, or leave it empty.'
-        : ['refused', 'error'].includes(outputCheck.state) ? 'Change the Generation Path: Inspire cannot write to it.' : '';
+        : ['refused', 'error'].includes(outputCheck.state) ? 'Change the Generation Path: go/inspire cannot write to it.' : '';
   useEffect(() => {
     if (advancedProblem) setShowAdvanced(true);
   }, [advancedProblem]);
@@ -1275,7 +1275,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                     </div>
                     {leftOutCount > 0 && (
                       <p data-scope-unread="" className="mb-2 text-xs text-warning-fg">
-                        {leftOutCount} of these need Inspire access and are left out of the run until Inspire can read them.
+                        {leftOutCount} of these need go/inspire access and are left out of the run until go/inspire can read them.
                       </p>
                     )}
                     <div className="max-h-32 overflow-y-auto flex flex-wrap gap-1">
@@ -1368,12 +1368,12 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                           <>
                             {inspireBlocked.has(c.name) && selectedCatalogs.includes(c.name) && (
                               <p data-inspire-access-help={c.name} className="px-2.5 pb-1.5 text-xs text-warning-fg">
-                                Inspire cannot read this catalog yet, so it is not a source for the run. Pick a schema or table Inspire can read, or tick the box to request access.
+                                go/inspire cannot read this catalog yet, so it is not a source for the run. Pick a schema or table go/inspire can read, or tick the box to request access.
                               </p>
                             )}
                             {c.partial ? (
                               <div data-catalog-partial={c.name} className="px-2.5 pb-1.5 text-xs text-warning-fg">
-                                Inspire can read only part of this catalog.{' '}
+                                go/inspire can read only part of this catalog.{' '}
                                 <button type="button" className="font-semibold underline" onClick={() => raisePermissions(grantOfCatalog(catalogPermissions, c))}>Show the missing grant</button>
                               </div>
                             ) : null}
@@ -1386,15 +1386,15 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                           !databricksHost
                             ? 'Connect a workspace first in Workspace setup'
                             : !token && !serverEnvHasPat
-                              ? 'Inspire cannot sign in to the workspace. Ask whoever installed Inspire to run inspire_installer.py again.'
+                              ? 'go/inspire cannot sign in to the workspace. Ask whoever installed go/inspire to run inspire_installer.py again.'
                               : loadingCatalogs
                                 ? <BusyNote inline data-catalogs-loading="" text="Loading catalogs..." />
                                 : catalogBrowseError || catalogsWhy
-                                  ? 'Inspire could not list the catalogs. The message above says why.'
+                                  ? 'go/inspire could not list the catalogs. The message above says why.'
                                   : !showEverything && shownCatalogs.length === 0 && (catalogs.length > 0 || !grantsListed)
                                     ? `You can read no catalog yet. Tick "Show tables I can't read yet" to ask for access.`
                                   : grantsListed && catalogs.length === 0
-                                    ? 'Inspire can read no catalog yet. Ask whoever installed Inspire to run the installer again with the catalogs you need.'
+                                    ? 'go/inspire can read no catalog yet. Ask whoever installed go/inspire to run the installer again with the catalogs you need.'
                                     : 'No catalogs found'
                         }
                       />
@@ -1426,7 +1426,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                         onSearch={setSchemaSearch}
                         searchPlaceholder="Search schemas..."
                         // busy-ok: the label above this list shows a spinning Loader2 while it loads
-                        emptyText={selectedCatalogs.length === 0 ? 'Select catalogs first' : loadingSchemas ? 'Loading...' : schemasReadError ? 'Inspire could not list the schemas. The message above says why.' : `No schemas you can see in ${selectedCatalogs.join(', ')}`}
+                        emptyText={selectedCatalogs.length === 0 ? 'Select catalogs first' : loadingSchemas ? 'Loading...' : schemasReadError ? 'go/inspire could not list the schemas. The message above says why.' : `No schemas you can see in ${selectedCatalogs.join(', ')}`}
                       />
                     </div>
 
@@ -1461,7 +1461,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                         onSearch={setTableSearch}
                         searchPlaceholder="Search tables..."
                         // busy-ok: the label above this list shows a spinning Loader2 while it loads
-                        emptyText={selectedSchemas.length === 0 ? 'Select schemas first' : loadingTables ? 'Loading...' : tablesReadError ? 'Inspire could not list the tables. The message above says why.' : `No tables you can see in ${selectedSchemas.join(', ')}`}
+                        emptyText={selectedSchemas.length === 0 ? 'Select schemas first' : loadingTables ? 'Loading...' : tablesReadError ? 'go/inspire could not list the tables. The message above says why.' : `No tables you can see in ${selectedSchemas.join(', ')}`}
                       />
                       {tablesLeftOut.map((line) => (
                         <p key={line} data-tables-left-out="" className="text-xs text-text-secondary px-1 pt-1">{line}</p>
@@ -1481,7 +1481,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
               </Field>
   );
   const instructionsField = (
-            <FieldSection label="Generation Instructions" hint="Optional. What the business does, what it wants this year, and anything Inspire should focus on or leave out">
+            <FieldSection label="Generation Instructions" hint="Optional. What the business does, what it wants this year, and anything go/inspire should focus on or leave out">
               <div className="relative">
                 <Target size={14} className="absolute start-3 top-3 text-text-tertiary" />
                 <textarea dir="auto"
@@ -1684,7 +1684,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                   <span className="min-w-0">
                     <span className="block text-xs font-bold text-text-primary">Focus on part of your data</span>
                     <span className="block text-xs text-text-tertiary">
-                      The columns Inspire reads and the rows it keeps, per table you picked. Leave it on all rows to read every column and every row.
+                      The columns go/inspire reads and the rows it keeps, per table you picked. Leave it on all rows to read every column and every row.
                     </span>
                   </span>
                   <span data-focus-summary className="ms-auto text-xs text-text-secondary">{FOCUS_SUMMARY[focusMode]}</span>
@@ -1720,7 +1720,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
               </div>
   );
   const dbField = (
-              <Field label="Inspire Database" icon={Database} hint="catalog.schema format: where Inspire keeps its record of each run">
+              <Field label="go/inspire Database" icon={Database} hint="catalog.schema format: where go/inspire keeps its record of each run">
                 <input dir="auto"
                   type="text"
                   placeholder="e.g. my_catalog._inspire"
@@ -1813,7 +1813,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                     onChange={(v) => updateParam('04_table_election', v)}
                     options={TABLE_ELECTION}
                   />
-                  <p className="text-xs text-text-tertiary mt-1">Which of the tables you picked Inspire reads</p>
+                  <p className="text-xs text-text-tertiary mt-1">Which of the tables you picked go/inspire reads</p>
                 </FieldSection>
   );
 
@@ -1854,7 +1854,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
           title="Get Started"
           actions={[
             ['Recent runs', History, () => { setShowRecentRuns(true); setExperimentsOverviewExpanded(true); }],
-            ['How Inspire keeps your data private', Shield, () => setShowPrivacyNote(true)],
+            ['How go/inspire keeps your data private', Shield, () => setShowPrivacyNote(true)],
           ].map(([label, Icon, onClick]) => (
             <button key={label} type="button" aria-label={label} title={label} onClick={onClick}
               className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border text-text-secondary hover:text-text-primary hover:border-border-strong glow-focus transition-smooth">
@@ -1889,7 +1889,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                   // busy-ok: the list below this subtitle shows a spinning Loader2 while overviewLoading
                   ? 'Loading your recent runs…'
                   : overviewError
-                    ? 'Inspire could not read your runs, see the message below'
+                    ? 'go/inspire could not read your runs, see the message below'
                     : sessionsList.length > 0
                     ? `${sessionsList.length} run${sessionsList.length === 1 ? '' : 's'} · use Quick view to see the use cases each run found`
                     : 'No runs yet. Start one to see it listed here.'}
@@ -1912,7 +1912,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
               {allCreatedError && !overviewError && (
                 <div role="alert" className="flex items-start gap-1.5 text-xs text-warning-fg">
                   <AlertCircle size={14} className="shrink-0 mt-0.5" />
-                  <div className="min-w-0 flex-1"><PlainMessage text={`Inspire could not count the use cases of your runs: ${allCreatedError}`} /></div>
+                  <div className="min-w-0 flex-1"><PlainMessage text={`go/inspire could not count the use cases of your runs: ${allCreatedError}`} /></div>
                 </div>
               )}
             </div>
@@ -2118,7 +2118,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
             <div className="flex-1">
               <h2 className="text-sm font-bold text-text-primary">Advanced Settings</h2>
               <p className="max-w-[75ch] text-xs text-text-secondary">
-                Business priorities, domains and strategy, where Inspire keeps its tables and files, run mode, documents and quality
+                Business priorities, domains and strategy, where go/inspire keeps its tables and files, run mode, documents and quality
               </p>
               {!showAdvanced && advancedProblem && (
                 <p data-launch-advanced-problem="" className="mt-1 text-xs text-error-fg">{advancedProblem}</p>
@@ -2463,7 +2463,7 @@ function TableSelectionGuidanceWarning({
           {isBroadScope && (
               <p className="text-xs text-text-primary">
                 You selected a {scope === 'catalogs' ? 'whole catalog' : 'whole schema'} without naming individual
-                tables. Inspire will scan everything in scope. For faster, higher-quality discovery, open the table
+                tables. go/inspire will scan everything in scope. For faster, higher-quality discovery, open the table
                 list and pick a focused set instead.
               </p>
             )}

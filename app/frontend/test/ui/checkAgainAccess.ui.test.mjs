@@ -53,7 +53,7 @@ function refusedWorkspace() {
   };
 }
 
-test('Check again re-reads the App access and clears a refusal that was fixed outside Inspire, without granting anything (REQ-042)', async () => {
+test('Check again re-reads the App access and clears a refusal that was fixed outside go/inspire, without granting anything (REQ-042)', async () => {
   const w = refusedWorkspace();
   const ui = await openUi('implement', w.state);
   const { page } = ui;

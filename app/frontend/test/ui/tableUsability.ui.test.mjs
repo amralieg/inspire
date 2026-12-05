@@ -7,7 +7,7 @@ test.after(closeBrowser);
 // REQ-180 (fail closed): the launch table picker shows a table whose type cannot be read with its plain reason, and it cannot be
 // picked. A listing that left tables out past its cap says so in one line that names the schema and the count.
 const BUSINESS = 'e.g. Contoso, Acme Corp, Retail Division';
-const REASON = "Inspire could not read this table's type, so it cannot be used here. Pick another table you can read.";
+const REASON = "go/inspire could not read this table's type, so it cannot be used here. Pick another table you can read.";
 const STATE = {
   catalogs: ['main'],
   schemas: { main: ['s'] },
@@ -46,7 +46,7 @@ test('a listing that left tables out names the schema and the count in one plain
     const line = page.locator('[data-tables-left-out]');
     await line.waitFor();
     assert.equal(await line.innerText(),
-      '5 tables in main.s were left out of this list: Inspire lists at most 1000 tables from one schema.');
+      '5 tables in main.s were left out of this list: go/inspire lists at most 1000 tables from one schema.');
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();

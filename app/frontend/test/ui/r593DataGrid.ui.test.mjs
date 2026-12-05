@@ -280,7 +280,7 @@ test('RC11K5-K04-01: a refused Request Access opens the Permission Required dial
       { name: 'alpha', readable: true, inspire_readable: true },
       { name: 'locked', readable: false, inspire_readable: false },
     ], truncated: false }));
-    app.post('/api/access-request', (req, res) => res.json({ sent: false, results: [{ full_name: 'locked', for: 'inspire', sent: false, destinations: [], reason: 'Inspire could not file this request for its own account, so ask your data owner to give it access', statements: ['GRANT USE CATALOG ON CATALOG `locked` TO `app-sp`'] }] }));
+    app.post('/api/access-request', (req, res) => res.json({ sent: false, results: [{ full_name: 'locked', for: 'inspire', sent: false, destinations: [], reason: 'go/inspire could not file this request for its own account, so ask your data owner to give it access', statements: ['GRANT USE CATALOG ON CATALOG `locked` TO `app-sp`'] }] }));
   };
   const ui = await openUi('wizStep', {}, '&step=data', { mount, ...withDraft({ dataChoice: 'choose' }) });
   const { page } = ui;

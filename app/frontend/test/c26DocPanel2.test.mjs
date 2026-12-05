@@ -21,7 +21,7 @@ const uc = (id, name, extra = {}) => ({
   No: id, Name: name, usecase: name, 'Business Domain': 'Logistics', Subdomain: 'Delivery', type: 'Opportunity', 'Analytics Technique': 'Classification',
   Statement: 'Planners cannot see late deliveries early.', Solution: 'A model flags every late delivery each morning.', 'Business Value': 'Fewer expedited shipments.',
   Beneficiary: 'Logistics planner', Sponsor: 'Chief Supply Officer', 'Business Priority Alignment': 'Increase Revenue', Quality: 'Very High', 'Quality Score': 4.3,
-  'Inspire Score': 8.7, Priority: 8.9, Value: 4.5, Feasibility: 4.2,
+  'go/inspire Score': 8.7, Priority: 8.9, Value: 4.5, Feasibility: 4.2,
   'Tables Involved': 'main.sales.orders, main.sales.customers', data_filters: [{ column: 'region', text: 'north' }], Foundations: ['F1'],
   sql: 'SELECT order_id FROM main.sales.orders', notebook_path: `/Workspace/out/${id}.ipynb`,
   'Strategy Alignment': [{ id: 'S1', path: 'Operational excellence > Reliable delivery', evidence: 'Late deliveries cost money.' }],

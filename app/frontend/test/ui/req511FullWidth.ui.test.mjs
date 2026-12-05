@@ -42,7 +42,7 @@ function monitorBackend(steps, run, { runStatus = 200 } = {}) {
     app.post('/api/inspire/ack', (_req, res) => res.json({ success: true }));
     app.get('/api/run/777/cancel', (_req, res) => res.json({ allowed: true }));
     app.get('/api/run/777', (_req, res) => (runStatus === 200
-      ? res.json({ run_id: 777, run_name: 'Inspire Discover', run_page_url: 'https://workspace.example.com/#job/1/run/777', ...run })
+      ? res.json({ run_id: 777, run_name: 'go/inspire Discover', run_page_url: 'https://workspace.example.com/#job/1/run/777', ...run })
       : res.status(runStatus).json({ error: 'TEMPORARILY_UNAVAILABLE: The service is temporarily unavailable' })));
   };
 }

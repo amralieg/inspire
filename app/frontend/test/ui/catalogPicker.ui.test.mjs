@@ -23,10 +23,10 @@ test('a long catalog list is searched by typing, a cut one says so, and a typed 
     assert.equal(await catalog.evaluate((el) => el.tagName), 'INPUT');
     assert.equal(await step.locator('datalist option').count(), 81);
     assert.equal((await step.locator('[data-catalog-note]').innerText()).trim(),
-      'Inspire listed the first 81 catalogs you can see; type the name of one that is not listed');
+      'go/inspire listed the first 81 catalogs you can see; type the name of one that is not listed');
     await catalog.fill('zz_beyond');
     assert.equal((await step.locator('[data-catalog-note]').innerText()).trim(),
-      'zz_beyond is not among the first 81 catalogs Inspire listed; Inspire checks it with Unity Catalog when it reads its schemas');
+      'zz_beyond is not among the first 81 catalogs go/inspire listed; go/inspire checks it with Unity Catalog when it reads its schemas');
     assert.equal(await catalog.inputValue(), 'zz_beyond');
     assert.deepEqual(ui.pageErrors, []);
   } finally {
@@ -64,7 +64,7 @@ test('Results makes a new schema or catalog for the result table with the right 
     await box.getByRole('button', { name: 'Create' }).click();
     const refused = box.locator('[data-new-place-error]');
     await refused.waitFor();
-    assert.match(await refused.innerText(), /^Inspire could not create it: .*CREATE CATALOG/);
+    assert.match(await refused.innerText(), /^go\/inspire could not create it: .*CREATE CATALOG/);
     assert.equal(await box.getByRole('textbox', { name: 'New catalog name' }).inputValue(), 'mvp_cat', 'the name stays to fix or try again');
     assert.equal(await box.getByRole('button', { name: 'Create' }).isDisabled(), false);
     assert.deepEqual([await step.getByLabel('Catalog').inputValue(), await step.getByLabel('Schema').inputValue()], ['main', 'mvp_out'], 'a refused create leaves the picked place');

@@ -68,7 +68,7 @@ for (const theme of THEMES) {
   });
   test(`landing ${theme}: results#11 value#17 I2 24 px hit height; probe clean`, async () => {
     const page = await settled(theme);
-    for (const sel of ['button:has-text("Workspace setup")', 'a:has-text("Inspire GitHub Issues page")']) assert.ok((await page.locator(sel).boundingBox()).height >= 24, sel);
+    for (const sel of ['button:has-text("Workspace setup")', 'a:has-text("go/inspire GitHub Issues page")']) assert.ok((await page.locator(sel).boundingBox()).height >= 24, sel);
     const p = await probe(page);
     assert.deepEqual(p.hiddenChoices, []); assert.deepEqual(p.plainChoices, []); assert.deepEqual(p.smallTargets, []);
     await page.close();

@@ -10,7 +10,7 @@ const MINUTE = 60 * 1000;
 const ago = (ms) => new Date(Date.now() - ms).toISOString();
 const EMPTY = ['airline.passenger.bookings', 'airline.passenger.flights'];
 const NONE_MESSAGE = '0 of 6 use cases meet the High quality bar. Here is what we found, each marked with its reason. '
-  + '2 tables have no rows yet: airline.passenger.bookings, airline.passenger.flights. Add sample rows on the Generate data page of the Inspire App, then run again';
+  + '2 tables have no rows yet: airline.passenger.bookings, airline.passenger.flights. Add sample rows on the Generate data page of the go/inspire App, then run again';
 
 const mark = (results, meets) => ({
   ...results,
@@ -69,8 +69,8 @@ test('a run where nothing meets the bar still lists every use case found, each m
       'Next step: add rows to the 2 tables that have no rows yet (the Generate data page can add sample rows), then run again.');
     await toView(page, 'Overview');
     const tiles = await page.locator('[data-stat]').evaluateAll((els) => els.map((el) => el.dataset.stat));
-    for (const shown of ['High Priority', 'Avg Inspire score', 'Best of Best']) assert.ok(tiles.includes(shown), `${shown} shows even when nothing meets the bar`);
-    assert.match(await page.locator('body').innerText(), /AVG INSPIRE SCORE/, 'RC6-BLD-04: the Overview shows the Avg Inspire score tile as text');
+    for (const shown of ['High Priority', 'Avg go/inspire score', 'Best of Best']) assert.ok(tiles.includes(shown), `${shown} shows even when nothing meets the bar`);
+    assert.match(await page.locator('body').innerText(), /AVG GO/INSPIRE SCORE/, 'RC6-BLD-04: the Overview shows the Avg go/inspire score tile as text');
     assert.equal(await page.locator('[data-permission-dialog=""]').count(), 0, 'RC6-BLD-04 / REQ-596: Review opens no Permission Required dialog on load');
     assert.equal((await page.locator('[data-stat="High Priority"] [data-stat-value]').innerText()).trim(), 'n/a', 'High Priority claims no count when nothing meets the bar');
     assert.doesNotMatch(await page.locator('body').innerText(), /\[object Object\]/);
@@ -115,7 +115,7 @@ test('in a mixed run the use cases that meet the bar come first with the chip, a
     assert.equal(await page.locator('[data-testid="quality-bar-next-step"]').count(), 0);
     await toView(page, 'Overview');
     const tiles = await page.locator('[data-stat]').evaluateAll((els) => els.map((el) => el.dataset.stat));
-    assert.ok(tiles.includes('High Priority') && tiles.includes('Avg Inspire score'), tiles.join(', '));
+    assert.ok(tiles.includes('High Priority') && tiles.includes('Avg go/inspire score'), tiles.join(', '));
     assert.match(await page.locator('[data-stat="High Priority"] [data-stat-value]').innerText(), /^\d+$/, 'with some meeting the bar the tile shows its count');
     await toView(page, 'Use cases');
     const filter = page.locator('[data-testid="quality-bar-filter"]');
@@ -169,7 +169,7 @@ test('the Monitor shows an amber Completed with a warning when no use case meets
     assert.equal((await card.innerText()).split('0 of 6 use cases meet your High bar').length - 1, 1, 'the count appears once on the card (REQ-165)');
     assert.match(await card.locator('[data-testid="monitor-empty-tables"]').innerText(),
       /^These tables have no rows yet: airline\.passenger\.bookings, airline\.passenger\.flights\. Add sample rows on the Generate data page, then run again\.$/);
-    assert.equal(await card.getByText('Inspire finished this run.', { exact: true }).count(), 0);
+    assert.equal(await card.getByText('go/inspire finished this run.', { exact: true }).count(), 0);
     assert.equal(await page.getByText('Run completed', { exact: true }).count(), 0);
     assert.doesNotMatch(await page.locator('body').innerText(), /\[object Object\]/);
   } finally {
@@ -208,7 +208,7 @@ test('the Monitor stays green when the bar is met, and still shows how many were
 
 // RC6-593-01 (T-593-C2-01): a run that finished with tables the App could not read offers a working Request Access button beside the warning.
 test('the Monitor warning for unreadable source tables has a Request Access button that asks for those tables (RC6-593-01)', async () => {
-  const unread = { ...NONE_MEET, data_access: { ...NONE_MEET.data_access, tables_unreadable: ['main.s.orders', 'main.s.items'], unreadable_reason: 'Discover reads source tables as the Inspire App, which cannot read 2 source tables.' } };
+  const unread = { ...NONE_MEET, data_access: { ...NONE_MEET.data_access, tables_unreadable: ['main.s.orders', 'main.s.items'], unreadable_reason: 'Discover reads source tables as the go/inspire App, which cannot read 2 source tables.' } };
   const asked = [];
   const mount = (app) => {
     monitorBackend(unread)(app);

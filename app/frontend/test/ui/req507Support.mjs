@@ -13,7 +13,7 @@ export const FILTER_OK = {
 export const SOURCES = [
   { id: 'marketplace', name: 'Databricks Marketplace', licence: 'per listing', configured: false },
   { id: 'worldbank', name: 'World Bank', licence: 'CC BY 4.0' },
-  { id: 'imf', name: 'IMF', licence: 'IMF terms', terms: 'Inspire only computes with this data; it is never used to train a model' },
+  { id: 'imf', name: 'IMF', licence: 'IMF terms', terms: 'go/inspire only computes with this data; it is never used to train a model' },
   { id: 'oecd', name: 'OECD', licence: 'OECD T&C' }, { id: 'eurostat', name: 'Eurostat', licence: 'EU reuse' }, { id: 'undata', name: 'UN Data', licence: 'UNdata terms' },
 ];
 export const SERIES = { source: 'worldbank', indicator: 'NE.CON.PRVT.KD.ZG', country: 'USA', unit: '%', fetched_at: '2026-11-23T10:00:00.000Z',

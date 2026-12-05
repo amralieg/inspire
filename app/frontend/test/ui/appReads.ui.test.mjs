@@ -135,7 +135,7 @@ test('a build whose App reads everything shows no access card (must-exclude)', a
   }
 });
 
-test('the wizard warns on Summary when Inspire cannot share a picked table with the App it will make, naming the table and owner', async () => {
+test('the wizard warns on Summary when go/inspire cannot share a picked table with the App it will make, naming the table and owner', async () => {
   const readsOnly = [
     { level: 'catalog', privilege: 'OWNER', principal: 'admins', mine: 'false', me: 'inspire-sp' },
     { level: 'schema', privilege: 'OWNER', principal: 'data-eng', mine: 'false', me: 'inspire-sp' },
@@ -160,11 +160,11 @@ test('the wizard warns on Summary when Inspire cannot share a picked table with 
       if (warned) {
         await note.waitFor();
         const said = await note.textContent();
-        assert.match(said, /^Inspire cannot share main\.s\.orders \(owned by admins and data-eng\)/);
+        assert.match(said, /^go\/inspire cannot share main\.s\.orders \(owned by admins and data-eng\)/);
         assert.match(said, /the Build page offers Grant access with my permissions/);
       } else {
         await ui.page.waitForTimeout(1500);
-        assert.equal(await note.count(), 0, shared ? 'no warning when Inspire manages the data (must-exclude)' : 'no warning for a per-user App, which reads as each viewer (must-exclude)');
+        assert.equal(await note.count(), 0, shared ? 'no warning when go/inspire manages the data (must-exclude)' : 'no warning for a per-user App, which reads as each viewer (must-exclude)');
       }
       assert.deepEqual(ui.pageErrors, []);
     } finally {

@@ -590,7 +590,7 @@ export default function ImplementPage({ settings, sessionId, focusId = null, foc
       {filter && <BuildFilterStrip filter={filter} sessionId={sessionId} onPickRun={onPickRun} onClear={clearFilter} />}
       {listError && !signedOut && <PlainMessage text={listError} className={ERROR_BOX} onRetry={() => setListVersion((n) => n + 1)} copy />}
       {buildNotes.length > 0 && (
-        <ul role="note" aria-label="What Inspire changed to start this build" data-build-notes=""
+        <ul role="note" aria-label="What go/inspire changed to start this build" data-build-notes=""
           className="rounded-lg border border-warning/30 bg-warning-bg px-3 py-2 space-y-0.5 text-xs text-warning-fg">
           {buildNotes.map((note) => <li key={note}>{note}</li>)}
         </ul>
@@ -598,7 +598,7 @@ export default function ImplementPage({ settings, sessionId, focusId = null, foc
       {buildNotes.length > 0 && buildDetails.length > 0 && <TechnicalDetails items={buildDetails} />}
       {signedOut && (
         <div role="alert" data-signed-out="" className={`${ERROR_BOX} flex flex-wrap items-center gap-3`}>
-          <span>Your Databricks sign-in has expired, so Inspire stopped checking. Reload the page to sign in again.</span>
+          <span>Your Databricks sign-in has expired, so go/inspire stopped checking. Reload the page to sign in again.</span>
           <button type="button" onClick={() => globalThis.location.reload()} className="rounded-md border border-error/40 bg-surface px-3 py-1 text-xs font-semibold text-error-fg hover:bg-bg-subtle">Reload</button>
         </div>
       )}
@@ -726,7 +726,7 @@ const CHECK_LOOK = {
 
 function checkLine(check, card) {
   if (check.done) return `${sentence(check.evidence || 'Checked')} Version ${card.checkedOn}.`;
-  return `Not done yet. ${check.evidence ? sentence(check.evidence) : `Inspire could not find this in version ${card.checkedOn}.`} This ${card.noun} is marked ready with warnings.`;
+  return `Not done yet. ${check.evidence ? sentence(check.evidence) : `go/inspire could not find this in version ${card.checkedOn}.`} This ${card.noun} is marked ready with warnings.`;
 }
 
 function AskChecklist({ card, locked, lockedReason, pending, onTryAgain }) {
@@ -1047,7 +1047,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
     let live = true;
     apiFetch(`/api/inspire/implement/tables?${qBase}&use_case_id=${encodeURIComponent(useCaseId)}`)
       .then((data) => { if (live) setTablesView(data); })
-      .catch((e) => { if (live) setTablesView({ editable: false, why: `Inspire could not tell who may change the tables: ${e.message}` }); });
+      .catch((e) => { if (live) setTablesView({ editable: false, why: `go/inspire could not tell who may change the tables: ${e.message}` }); });
     return () => { live = false; };
   }, [hasMvp, apiFetch, qBase, useCaseId, moneyKey, refreshKey]);
   const tableSwaps = useCallback((table, onPart) => swapParts((part, body) => apiPostJson(
@@ -1121,7 +1121,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
     const reported = features?.seed?.feedback;
     if (!reported) return;
     setFeatures((prev) => (prev ? { ...prev, seed: { ...prev.seed, feedback: null } } : prev));
-    issues.setStatus(reported, 'vibe', text.trim()).catch((e) => setError(`The vibe is added, but Inspire could not mark the reported issue: ${e.message}`));
+    issues.setStatus(reported, 'vibe', text.trim()).catch((e) => setError(`The vibe is added, but go/inspire could not mark the reported issue: ${e.message}`));
   };
   const closeFeatures = () => setFeatures(null);
   const openSettings = () => {
@@ -1326,7 +1326,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
               ))}</ul>
             </div>
           )}
-          {genieAsset.check_question && <p>Inspire checked the Genie Agent with: {genieAsset.check_question}</p>}
+          {genieAsset.check_question && <p>go/inspire checked the Genie Agent with: {genieAsset.check_question}</p>}
           {genieAsset.check_sql && <pre className="text-xs font-mono text-text-secondary whitespace-pre-wrap border border-border rounded-lg bg-bg-subtle p-2">{genieAsset.check_sql}</pre>}
         </>
       );
@@ -1381,7 +1381,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
       const data = await apiPostJson('/api/inspire/generate-genie', genieNotebookRequest({
         inspireDatabase: settings.inspireDatabase, warehouseId: settings.warehouseId, sessionId, useCaseId, notebookPath: settings.notebookPath,
       }));
-      setNotice(`Inspire is writing the notebook${data?.job_run_url ? `: ${data.job_run_url}` : ''}. Open it from Notebook when it is ready, and run it yourself.`);
+      setNotice(`go/inspire is writing the notebook${data?.job_run_url ? `: ${data.job_run_url}` : ''}. Open it from Notebook when it is ready, and run it yourself.`);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -1394,10 +1394,10 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
       const data = await apiFetch(`/api/inspire/implement/context?${qBase}&use_case_id=${encodeURIComponent(useCaseId)}`);
       setSourceNow(liveSourceNow(data));
       const now = data.app_unreadable?.text
-        || 'Inspire checked the sources again: the App can read them. Start the build once more to continue.';
+        || 'go/inspire checked the sources again: the App can read them. Start the build once more to continue.';
       setProtectionCopy([before, now].filter(Boolean).join('. '));
     } catch (e) {
-      setProtectionCopy([before, `Inspire could not check the sources again: ${e.message}`].filter(Boolean).join('. '));
+      setProtectionCopy([before, `go/inspire could not check the sources again: ${e.message}`].filter(Boolean).join('. '));
     }
     return undefined;
   };
@@ -1463,7 +1463,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
             {failure.rounds.map((round) => (
               <li key={round.attempt}>
                 <PlainMessage as="span" text={`Attempt ${round.attempt}${round.error ? ` failed: ${round.error}` : ' failed'}.`} />{' '}
-                <span>Inspire {round.tried}{round.why ? `: ${round.why}` : ''}.</span>
+                <span>go/inspire {round.tried}{round.why ? `: ${round.why}` : ''}.</span>
               </li>
             ))}
           </ol>
@@ -1941,7 +1941,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
       {edited && (
         <div className="border border-error/30 bg-error-bg rounded-lg px-3 py-2 text-[12px] space-y-2">
           <p className="text-error-fg">
-            {statusReason(latest) || 'The notebook was edited after Inspire last built it, so this version did not rebuild it.'}
+            {statusReason(latest) || 'The notebook was edited after go/inspire last built it, so this version did not rebuild it.'}
           </p>
           <Button type="button" disabled={locked} title={lockedReason || undefined} onClick={() => submitNext({ confirm_notebook_overwrite: true })} size="sm">
             {submitBusy ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />} Rebuild and overwrite the edits
@@ -1973,7 +1973,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
               {uninstalled && builtBefore != null && <span data-uninstalled-version="" className="whitespace-nowrap font-mono">v{builtBefore} uninstalled</span>}
             </div>
           </div>
-          {row?.inspire != null && <div className="shrink-0"><StatBox metric="score" label="Inspire score" value={row.inspire.toFixed(1)} hooks={{ 'data-score-box': '' }} /></div>}
+          {row?.inspire != null && <div className="shrink-0"><StatBox metric="score" label="go/inspire score" value={row.inspire.toFixed(1)} hooks={{ 'data-score-box': '' }} /></div>}
         </div>
         <div className={HEADER_ACTIONS}>
           {readOnly ? (built && onOpenDemoMvp && (
@@ -2038,9 +2038,9 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
         <ConfirmDialog title={`Uninstall everything ${item.name || displayId(useCaseId)} built`} confirmLabel={`Uninstall ${item.name || displayId(useCaseId)}`} useCaseId={useCaseId} busy={submitBusy}
           onCancel={() => setUninstalling(false)} onConfirm={uninstallAll}>
           <p>
-            Inspire deletes the MVP notebook, its job, the build jobs of every version, the dashboard, the Genie Agent, the App, the alert, the App&apos;s Lakebase copy and every version kept live, in a new version of this MVP. A build job that is still running stays until its run ends, and Inspire says so.
+            go/inspire deletes the MVP notebook, its job, the build jobs of every version, the dashboard, the Genie Agent, the App, the alert, the App&apos;s Lakebase copy and every version kept live, in a new version of this MVP. A build job that is still running stays until its run ends, and go/inspire says so.
           </p>
-          <p>The result tables, the history and any notebook Discover wrote for this use case stay. An App, dashboard or Genie Agent that other use cases share stays for them, and Inspire takes this use case&apos;s part out of it.</p>
+          <p>The result tables, the history and any notebook Discover wrote for this use case stay. An App, dashboard or Genie Agent that other use cases share stays for them, and go/inspire takes this use case&apos;s part out of it.</p>
           {sharingUseCases.length > 0 && (
             <div data-uninstall-shared="" className="space-y-1">
               <p className="font-semibold">Uninstalling this use case also uninstalls the use cases that share its App:</p>
@@ -2051,7 +2051,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
         </ConfirmDialog>
       )}
       {statusError && (
-        <PlainMessage text={`Inspire could not read how this build is going: ${statusError}`} role="alert" data-status-error="" className={`${ERROR_BOX} shrink-0`}
+        <PlainMessage text={`go/inspire could not read how this build is going: ${statusError}`} role="alert" data-status-error="" className={`${ERROR_BOX} shrink-0`}
           onRetry={() => loadStatus().catch((e) => setStatusError(e.message))} copy actions={diagnostics?.actions} />
       )}
       {error && !built && <PlainMessage text={error} className={ERROR_BOX} copy />}

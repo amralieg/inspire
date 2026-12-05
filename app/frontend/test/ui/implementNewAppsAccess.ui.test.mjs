@@ -18,9 +18,9 @@ const MY_AWS_SHAPE = [row('catalog', 'OWNER', 'admins', false), row('catalog', '
   row('catalog', 'CREATE_SCHEMA', 'inspire-sp', true), row('catalog', 'BROWSE', 'account users', true),
   row('schema', 'OWNER', 'inspire-sp', true), row('table', 'OWNER', 'inspire-sp', true)];
 
-test('the default result table is the Inspire-owned schema, and a missing USE CATALOG names the exact GRANT, not another table (REQ-456)', async () => {
+test('the default result table is the go/inspire-owned schema, and a missing USE CATALOG names the exact GRANT, not another table (REQ-456)', async () => {
   const spec = { ...builtSpec(), config: { ...builtSpec().config, result_table: DEFAULT_TABLE } };
-  assert.equal(spec.config.result_table, DEFAULT_TABLE, 'must-keep: the default location is already an Inspire-owned schema');
+  assert.equal(spec.config.result_table, DEFAULT_TABLE, 'must-keep: the default location is already an go/inspire-owned schema');
   // the backend's own verdict for a catalog-only USE CATALOG gap, served through the preflight route the page reads
   const gap = I.accessPlan(DEFAULT_TABLE, MY_AWS_SHAPE, '', {}).gaps;
   assert.deepEqual(gap.map((g) => g.privilege), ['USE CATALOG'], 'the my-aws shape leaves exactly the catalog gap');
@@ -49,9 +49,9 @@ test('the default result table is the Inspire-owned schema, and a missing USE CA
     const text = await page.getByText(/reads the data/).first().locator('xpath=ancestor::*[3]').textContent(); // the GRANT sits in the closed Details drawer by design
     assert.match(text, /App reads the data/, 'the row is on the page');
     // REQ-478 FX-91 (d12197f4b): no GRANT wording to business users; the row says the App cannot open the catalog and to run the installer again
-    assert.ok(text.includes('it cannot open the catalog yet') && text.includes('run the Inspire installer again'), 'the row names the catalog gap and the installer');
+    assert.ok(text.includes('it cannot open the catalog yet') && text.includes('run the go/inspire installer again'), 'the row names the catalog gap and the installer');
     assert.doesNotMatch(text, /GRANT /);
-    assert.doesNotMatch(text, /choose a result table in a catalog and schema Inspire manages/);
+    assert.doesNotMatch(text, /choose a result table in a catalog and schema go\/inspire manages/);
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();

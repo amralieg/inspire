@@ -12,9 +12,9 @@ const MINE = '/Workspace/Users/someone@example.com/inspire_out';
 const BOSS_FOLDER = '/Workspace/Shared/team_out';
 const BOSS_DEFAULT = '/Workspace/Users/boss@example.com/inspire_output';
 const FALLBACK = '/Workspace/fallback';
-const FALLBACK_SENTENCE = 'Inspire cannot save to your own folder /Users/boss@example.com/inspire_output, so it saves to /Shared/demos, a shared folder that everyone in the workspace can open.';
+const FALLBACK_SENTENCE = 'go/inspire cannot save to your own folder /Users/boss@example.com/inspire_output, so it saves to /Shared/demos, a shared folder that everyone in the workspace can open.';
 const FALLBACK_GRANT = 'PATCH /api/2.0/permissions/directories/42 {"access_control_list":[{"service_principal_name":"app-sp","permission_level":"CAN_MANAGE"}]} answered HTTP 403: refused';
-const REFUSAL = 'You cannot write to /Shared/demos (you cannot create anything in /Shared) with your own sign-in, and Inspire never writes for you '
+const REFUSAL = 'You cannot write to /Shared/demos (you cannot create anything in /Shared) with your own sign-in, and go/inspire never writes for you '
   + 'where you cannot write: choose a folder you can manage, such as one under your own user folder, or ask its owner for CAN MANAGE on it, '
   + 'which Databricks needs before anyone can create something in a folder.';
 const notFound = (errors) => errors.filter((e) => !/status of (403|404|502)/.test(e));
@@ -32,7 +32,7 @@ function folderBackend() {
       if (asked === FALLBACK) {
         return res.json({ allowed: true, folder: '/Shared/demos', checked: 'manager', warnings: [FALLBACK_SENTENCE], warning_details: [FALLBACK_GRANT] });
       }
-      if (asked === '/Workspace/broken') return res.status(502).json({ error: 'Inspire could not check that you can write to /broken, so it starts no run: upstream timeout', unwritable: [] });
+      if (asked === '/Workspace/broken') return res.status(502).json({ error: 'go/inspire could not check that you can write to /broken, so it starts no run: upstream timeout', unwritable: [] });
       return res.status(403).json({ error: REFUSAL, policy: { route: 'POST /api/output-folder/check', rule: 'writer' }, unwritable: ['/Shared/demos'] });
     });
     app.post('/api/run', (_req, res) => {
@@ -134,7 +134,7 @@ test('changing a passed folder turns Get Started off at once, and a check that c
     const field = page.locator('#output-folder-check-field');
     await until(async () => (await field.getAttribute('data-output-check')) === 'unchecked', 'the note under the field');
     assert.equal(await nearLaunch(page).count(), 0, 'nothing holds Get Started');
-    assert.match(await field.innerText(), /^Inspire could not check the output folder \(.*upstream timeout\)\. Start run still works, and the run checks the folder again\.$/);
+    assert.match(await field.innerText(), /^go\/inspire could not check the output folder \(.*upstream timeout\)\. Start run still works, and the run checks the folder again\.$/);
     assert.equal(await launchButton(page).isDisabled(), false, 'a check that could not answer never holds Get Started');
     await setPath(page, BOSS_FOLDER);
     await until(async () => (await page.locator('#output-folder-check-field').getAttribute('data-output-check')) === 'passed', 'the manager skip');
@@ -210,8 +210,8 @@ test('an allowed answer passes, a refusal or a missing sign-in holds Get Started
   assert.equal(outputCheckVerdict('/x', { allowed: true, checked: 'manager' }, null).checked, 'manager');
   assert.equal(outputCheckVerdict('/x', null, fail(403, REFUSAL)).state, 'refused');
   assert.equal(outputCheckVerdict('/x', null, fail(403, REFUSAL)).text, REFUSAL);
-  assert.equal(outputCheckVerdict('/x', null, fail(401, 'Inspire checks with your own sign-in')).state, 'refused', 'no sign-in');
-  const notFolder = 'Inspire cannot save to https://x/y: it is not a workspace folder or a volume path Inspire can resolve. Give an absolute folder, such as one under your own user folder.';
+  assert.equal(outputCheckVerdict('/x', null, fail(401, 'go/inspire checks with your own sign-in')).state, 'refused', 'no sign-in');
+  const notFolder = 'go/inspire cannot save to https://x/y: it is not a workspace folder or a volume path go/inspire can resolve. Give an absolute folder, such as one under your own user folder.';
   assert.deepEqual([outputCheckVerdict('https://x/y', null, fail(400, notFolder)).state, outputCheckVerdict('https://x/y', null, fail(400, notFolder)).text], ['refused', notFolder],
     'a path that is no folder holds Get Started, never a note that lets it start');
   for (const [label, data, err] of [

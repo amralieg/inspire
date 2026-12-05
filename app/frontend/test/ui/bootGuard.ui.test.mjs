@@ -7,7 +7,7 @@ test.after(closeBrowser);
 // A module request that a network change aborts. Playwright has no ERR_NETWORK_CHANGED code, so this aborts at the network level
 // ('connectionaborted'). The app's boot guard reacts to the failed module the same way for either code.
 const MODULE = '**/src/lib/normalizeDatabricksHost.js*';
-const GUARD_TEXT = 'Inspire could not finish loading because the network connection changed. Reload to try again.';
+const GUARD_TEXT = 'go/inspire could not finish loading because the network connection changed. Reload to try again.';
 // The module the test aborts is part of the app's boot graph, so the app never mounts without the guard.
 const isAbortedByTest = (text) => text.includes('net::ERR_CONNECTION_ABORTED');
 // The same boot answers as the boot-deadline suite: a set-up workspace, so the first screen is the landing page with Get Started.

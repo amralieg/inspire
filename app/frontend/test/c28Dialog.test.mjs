@@ -12,7 +12,7 @@ import * as I from '../src/lib/docgen/infographicApi.js';
 
 const read = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
 const uc = (id, name) => ({ No: id, Name: name, usecase: name, 'Business Domain': 'Logistics', Subdomain: 'Delivery', type: 'Opportunity', Statement: 'Planners cannot see late deliveries early.',
-  Solution: 'A model flags late deliveries.', 'Inspire Score': 8.7, Quality: 'Very High', 'Quality Score': 4.3, best_of_best: 'N' });
+  Solution: 'A model flags late deliveries.', 'go/inspire Score': 8.7, Quality: 'Very High', 'Quality Score': 4.3, best_of_best: 'N' });
 const ARGS = { businessName: 'Acme', useCases: [uc('P01-U01', 'Predict late deliveries'), uc('P01-U02', 'Cover a quiet depot')], values: {}, summary: ['Acme ships daily.'], foundations: [], language: 'English', date: '2026-11-27' };
 const LOGO = { name: 'brand.png', type: 'image/png', size: 70, dataUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==' };
 

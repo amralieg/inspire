@@ -6,7 +6,7 @@ const lc = (s) => String(s).toLowerCase();
 export async function splitReadable(names, check) {
   const r = await check([...names]);
   const named = new Set((r.unreadable || []).map(lc));
-  if (!r.ok && !named.size) return { kept: [], left: [], error: `Inspire could not check which tables you can read${r.error ? `: ${r.error}` : ''}.` };
+  if (!r.ok && !named.size) return { kept: [], left: [], error: `go/inspire could not check which tables you can read${r.error ? `: ${r.error}` : ''}.` };
   return { kept: names.filter((n) => !named.has(lc(n))), left: names.filter((n) => named.has(lc(n))), error: '' };
 }
 

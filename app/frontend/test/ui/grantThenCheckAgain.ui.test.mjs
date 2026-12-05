@@ -12,7 +12,7 @@ const SCHEMA = 'GRANT USE SCHEMA ON SCHEMA `main`.`s` TO `app-sp-2`';
 const SELECT = 'GRANT SELECT ON TABLE `main`.`s`.`orders` TO `app-sp-2`';
 const CARD = 'The App cannot read part of its data';
 const CLEARED = 'The App can read all its data now';
-const ACCESS = 'Let Inspire read these tables';
+const ACCESS = 'Let go/inspire read these tables';
 
 const unreadBuild = () => {
   const row = built({ status: 'ready_with_warnings' });
@@ -44,7 +44,7 @@ function grantableWorkspace({ canGrant = true } = {}) {
         : undefined),
       // The built App's record names its service principal; the App reads its data as that principal (REQ-150 follow-up).
       appExists: true,
-      app: { name: 'riverside-assets', description: 'Inspire use case N01-U01 (session 42): Predict churn', compute_status: { state: 'ACTIVE' },
+      app: { name: 'riverside-assets', description: 'go/inspire use case N01-U01 (session 42): Predict churn', compute_status: { state: 'ACTIVE' },
         app_status: { state: 'RUNNING' }, service_principal_client_id: SP, service_principal_name: 'inspire-manual' },
       statements: {
         'system.information_schema.catalogs': () => ({ rows: rows() }),
@@ -88,7 +88,7 @@ test('a refused App read the person cannot grant shows Check again, and after th
     const card = page.getByRole('region', { name: CARD });
     await card.waitFor({ timeout: 15000 });
     assert.equal(await card.getByRole('button', { name: ACCESS, exact: true }).count(), 0, 'no grant button the person cannot use');
-    assert.equal(w.grants.length, 0, 'nothing is granted by Inspire');
+    assert.equal(w.grants.length, 0, 'nothing is granted by go/inspire');
     const check = card.getByRole('button', { name: 'Check again', exact: true });
     await check.waitFor({ timeout: 15000 });
     w.fixed.value = true;

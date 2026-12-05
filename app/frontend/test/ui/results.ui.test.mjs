@@ -90,7 +90,7 @@ test('an open card says what the Deep data check found, and a card without the c
     const line = readerOf(page).locator('[data-testid="data-signal"]');
     await openReader(page, card(page, 'Predict churn'));
     await line.waitFor();
-    assert.equal(await line.innerText(), 'The data shows no signal: no signal column separates the outcome. Inspire kept it because the instructions ask for it.');
+    assert.equal(await line.innerText(), 'The data shows no signal: no signal column separates the outcome. go/inspire kept it because the instructions ask for it.');
     await card(page, 'Score upsell').locator('[data-row-name]').click();
     await readerOf(page).getByText('Data check passed').waitFor();
     assert.equal(await line.innerText(), 'Data check passed: basket_size moves with the outcome, with a correlation of 0.210.');

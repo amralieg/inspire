@@ -29,5 +29,5 @@ test('an inline output check refusal shows See the grant and does not open the g
 });
 
 function STATE_WITH_REFUSAL(permission) {
-  return { ...STATE, outputRefusal: { message: `Inspire cannot save to ${FOLDER}.`, permissions: [permission] } };
+  return { ...STATE, outputRefusal: { message: `go/inspire cannot save to ${FOLDER}.`, permissions: [permission] } };
 }

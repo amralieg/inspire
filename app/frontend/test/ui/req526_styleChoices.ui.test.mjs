@@ -27,13 +27,13 @@ async function openStyle() {
   return { ui, dialog };
 }
 
-test('S1: the Style step lists 12 styles, the 4 designs first with their labels; Inspire original is checked by default', async () => {
+test('S1: the Style step lists 12 styles, the 4 designs first with their labels; go/inspire original is checked by default', async () => {
   const { ui, dialog } = await openStyle();
   try {
     const ids = await dialog.locator('[data-doc-style]').evaluateAll((els) => els.map((e) => e.getAttribute('data-doc-style')));
     assert.deepEqual(ids, [...NEW_IDS, ...OLD_IDS]);
     const labels = await dialog.locator('[data-doc-style]').evaluateAll((els) => els.slice(0, 4).map((e) => e.innerText.trim()));
-    assert.deepEqual(labels, ['Inspire original', 'Editorial ink', 'Bold data', 'Board pack']);
+    assert.deepEqual(labels, ['go/inspire original', 'Editorial ink', 'Bold data', 'Board pack']);
     assert.equal(await dialog.locator('[data-doc-style="original"]').getAttribute('aria-checked'), 'true');
   } finally { await ui.close(); }
 });

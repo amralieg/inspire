@@ -46,7 +46,7 @@ test('1: no value: Calculate value opens the dialog; no Skip, no Keep', async ()
     const calc = panel.locator('[data-value-calculate]');
     await calc.waitFor({ timeout: 15000 });
     assert.match(await calc.innerText(), /Calculate value/);
-    assert.equal(await button(panel, "Skip, use Inspire's estimate").count(), 0);
+    assert.equal(await button(panel, "Skip, use go/inspire's estimate").count(), 0);
     assert.equal(await button(panel, 'Keep').count(), 0);
     assert.equal(await button(panel, 'Calculate now').count(), 0);
     await calc.click();

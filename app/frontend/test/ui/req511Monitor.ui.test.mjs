@@ -48,7 +48,7 @@ function monitorBackend(steps, run, { runStatus = 200, sessionStatus = 200, resu
     app.post('/api/inspire/ack', (_req, res) => res.json({ success: true }));
     app.get('/api/run/777/cancel', (_req, res) => res.json({ allowed: true }));
     app.get('/api/run/777', (_req, res) => (runStatus === 200
-      ? res.json({ run_id: 777, run_name: 'Inspire Discover', run_page_url: 'https://workspace.example.com/#job/1/run/777', ...run })
+      ? res.json({ run_id: 777, run_name: 'go/inspire Discover', run_page_url: 'https://workspace.example.com/#job/1/run/777', ...run })
       : res.status(runStatus).json({ error: 'TEMPORARILY_UNAVAILABLE: The service is temporarily unavailable' })));
   };
 }
@@ -127,7 +127,7 @@ test('Monitor C running: Arriving now shows live use cases in a grid of 2+ colum
     await supply.click();
     assert.equal(await supply.getAttribute('aria-pressed'), 'true');
     await page.waitForFunction(() => document.querySelectorAll('[data-live-use-case]').length === 2, null, { timeout: 5000 });
-    const feed = page.getByRole('region', { name: 'What Inspire is doing', exact: true });
+    const feed = page.getByRole('region', { name: 'What go/inspire is doing', exact: true });
     assert.equal(await feed.count(), 1, 'the side feed is a named region');
     const [a, f] = [await region.boundingBox(), await feed.boundingBox()];
     assert.ok(a && f && f.x >= a.x + a.width - 4, 'the feed sits to the right of Arriving now');
@@ -152,7 +152,7 @@ test('Monitor C: full width at 1440, no 1200px cap on the hero or Arriving now',
     assert.deepEqual(widths.caps, [], 'no ancestor of the hero caps the page width');
     assert.ok(widths.hero >= 1240, `the hero uses the page width at 1440, got ${widths.hero}`);
     const box = await arriving(page).boundingBox();
-    const feed = await page.getByRole('region', { name: 'What Inspire is doing', exact: true }).boundingBox();
+    const feed = await page.getByRole('region', { name: 'What go/inspire is doing', exact: true }).boundingBox();
     assert.ok(box && feed && feed.x + feed.width - box.x >= 1240, 'Arriving now plus the feed span the page width');
   } finally {
     await ui.close();

@@ -49,7 +49,7 @@ export function isBest(best, id) {
 }
 
 export function bestMode({ genieOff = null } = {}) {
-  return genieOff ? pick('notebook', 'Databricks AI is off in this workspace, so Inspire writes the notebook only.')
+  return genieOff ? pick('notebook', 'Databricks AI is off in this workspace, so go/inspire writes the notebook only.')
     : pick('mvp', 'You see it run end to end.');
 }
 
@@ -95,10 +95,10 @@ export const RESULT_PLACE_ORDER = ['own', 'inspire', 'pick'];
 export function resultPlaceBlocks(ownSchema, ownTable, inspireTable, catalog = '') {
   const blocks = {};
   if (!ownTable || ownSchema?.place === 'inspire') {
-    blocks.own = blockOf(ownTable ? 'Inspire cannot create a schema of its own here.' : 'There is no schema of its own to name here.',
+    blocks.own = blockOf(ownTable ? 'go/inspire cannot create a schema of its own here.' : 'There is no schema of its own to name here.',
       ownSchema?.note || (catalog ? `Ask your data owner to give you CREATE SCHEMA on ${catalog}. The exact command is in Permission Required.` : ''));
   }
-  if (!inspireTable) blocks.inspire = blockOf('There is no Inspire database to hold it.');
+  if (!inspireTable) blocks.inspire = blockOf('There is no go/inspire database to hold it.');
   return blocks;
 }
 

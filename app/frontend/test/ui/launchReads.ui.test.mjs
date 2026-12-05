@@ -7,7 +7,7 @@ const { NO_PERSON_TOKEN } = createRequire(import.meta.url)('../../../backend/lib
 
 test.after(closeBrowser);
 
-const REFUSED = 'You cannot read main.s.salaries with your own sign-in, and Inspire never reads for you what you cannot read: '
+const REFUSED = 'You cannot read main.s.salaries with your own sign-in, and go/inspire never reads for you what you cannot read: '
   + 'choose only tables and files you can read, or ask your data owner for access';
 const forbidden = (line) => /status of 40[13]/.test(line);
 
@@ -16,7 +16,7 @@ test('with no sign-in the Launch page lists no catalog and shows the sign-in ref
   const { page, pageErrors, made } = ui;
   try {
     await page.locator('[data-uc-why]').getByText(NO_PERSON_TOKEN, { exact: true }).waitFor({ timeout: 20000 });
-    await page.getByText('Inspire could not list the catalogs. The message above says why.', { exact: true }).waitFor();
+    await page.getByText('go/inspire could not list the catalogs. The message above says why.', { exact: true }).waitFor();
     assert.equal(await page.locator('[data-uc-permission]').count(), 0);
     assert.ok(made.catalogLists.length >= 1 && made.catalogLists.length <= 2,
       `a sign-in refusal is asked once per mount (React mounts twice in development), not retried: ${made.catalogLists.length} asks`);
@@ -113,7 +113,7 @@ test('a launch whose App auto-grant succeeded shows no sign-in or grant notice o
     await page.getByRole('status').filter({ hasText: /Launched|started/i }).first().waitFor({ timeout: 15000 }).catch(() => null);
     assert.equal(await page.locator('[data-testid="launch-notes"]').count(), 0, 'a successful auto-grant leaves no launch note');
     const text = await page.locator('body').innerText();
-    assert.doesNotMatch(text, /with your sign-in, because Discover runs as the App|Inspire granted the App read/, 'no grant notice is shown');
+    assert.doesNotMatch(text, /with your sign-in, because Discover runs as the App|go\/inspire granted the App read/, 'no grant notice is shown');
     assert.deepEqual(pageErrors.filter((line) => !forbidden(line)), []);
   } finally {
     await ui.close();

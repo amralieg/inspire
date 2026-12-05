@@ -21,7 +21,7 @@ const USE_CASES = [
 const OPTIONAL = { statements: ['GRANT CREATE ON DATABASE databricks_postgres TO "builder@example.com";'], instructions: [],
   principal: 'builder@example.com', why: 'Optional: pages load faster once your admin runs this. Until then the App reads Delta tables.', optional: true };
 const REQUIRED = { statements: ['GRANT SELECT ON TABLE `main`.`s`.`orders` TO `app-sp-2`;'], instructions: [], principal: 'app-sp-2',
-  why: 'Inspire reads this with your own access.' };
+  why: 'go/inspire reads this with your own access.' };
 
 const historyWith = (permissions) => {
   const row = built({ status: 'ready_with_warnings', use_case_id: 'N01-U01' });

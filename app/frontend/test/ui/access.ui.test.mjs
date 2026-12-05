@@ -89,7 +89,7 @@ const DIAGNOSED = {
     status_message: 'Preview run failed: a column cannot be resolved', job_id: '77', implement_run_id: '5555', last_preview_run_id: '9001',
     created_at: '2026-11-08T10:00:00.000Z', updated_at: '2026-11-08T10:12:00.000Z',
   }],
-  steps: [{ step_id: 'p', stage_name: 'Implement Use Cases', step_name: 'Inspire is working on preview run', sub_step_name: 'Completed: n01-u01', status: 'ended_error',
+  steps: [{ step_id: 'p', stage_name: 'Implement Use Cases', step_name: 'go/inspire is working on preview run', sub_step_name: 'Completed: n01-u01', status: 'ended_error',
     message: 'a column cannot be resolved', last_updated: '2026-11-08T10:12:00.000Z', result_json: JSON.stringify({ use_case_id: 'N01-U01', phase: 'Preview run', spec_version: 1 }) }],
 };
 const setupMount = (app) => {

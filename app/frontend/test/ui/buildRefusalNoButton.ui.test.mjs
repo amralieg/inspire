@@ -8,7 +8,7 @@ test.after(closeBrowser);
 const APP_TOKEN = 'tok';
 const PERSON = 'person-tok';
 const REASON = 'The App cannot read its sources yet, so the build cannot start. Grant access first, then build.';
-const ACCESS = 'Let Inspire read these tables';
+const ACCESS = 'Let go/inspire read these tables';
 const VIBE = 'Answer in euros\nCount returns by week';
 
 const publishedRow = () => ({

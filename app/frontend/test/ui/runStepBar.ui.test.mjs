@@ -7,10 +7,10 @@ import { REVIEW_STATE } from './reviewFixtures.js';
 
 test.after(closeBrowser);
 
-const LABEL_STEP = { step_id: '901', stage_name: 'Final Gate', step_name: 'Inspire is working on data filter label',
-  sub_step_name: 'Completed: complete', status: 'ended_success', message: 'Inspire has completed data filter label',
+const LABEL_STEP = { step_id: '901', stage_name: 'Final Gate', step_name: 'go/inspire is working on data filter label',
+  sub_step_name: 'Completed: complete', status: 'ended_success', message: 'go/inspire has completed data filter label',
   last_updated: '2026-11-15T12:30:00.000Z', progress_increment: 1 };
-const QUALITY_STEP = { step_id: '900', stage_name: 'Use Case Prioritization', step_name: 'Inspire is working on quality bar',
+const QUALITY_STEP = { step_id: '900', stage_name: 'Use Case Prioritization', step_name: 'go/inspire is working on quality bar',
   sub_step_name: 'Completed', status: 'ended_success', message: 'Quality bar done', last_updated: '2026-11-15T12:29:00.000Z', progress_increment: 1 };
 
 function withSteps(steps) {

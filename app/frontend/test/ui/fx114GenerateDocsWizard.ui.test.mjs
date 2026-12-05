@@ -40,7 +40,7 @@ function backend({ failName = null } = {}) {
       const path = String(req.query.path || '');
       calls.exports.push(path);
       const bytes = calls.bytes[path];
-      if (!bytes || /broken/.test(path)) return res.status(404).json({ error: `Inspire could not read that file: Path (${path}) doesn't exist.` });
+      if (!bytes || /broken/.test(path)) return res.status(404).json({ error: `go\/inspire could not read that file: Path (${path}) doesn't exist.` });
       res.setHeader('Content-Disposition', `attachment; filename="${path.split('/').pop()}"`);
       return res.send(bytes);
     });

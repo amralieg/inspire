@@ -57,7 +57,7 @@ for (const valued of [false, true]) {
   });
 }
 
-test('B3: with no value calculated the bar widths follow the Inspire scores of the use cases', () => {
+test('B3: with no value calculated the bar widths follow the go/inspire scores of the use cases', () => {
   for (const id of IDS) {
     const doc = docOf(false);
     const svg = infographicSvg(doc, themeOf(id));

@@ -31,7 +31,7 @@ export const RESULTS = {
         best_of_best: 'Y', best_of_best_rank: '1', strategy_alignment: JSON.stringify([{ id: 'S1', path: 'Grow > Keep customers', evidence: 'churn' }]),
         kpis: JSON.stringify([{ name: 'Churn rate', direction: 'decrease' }]), channels: JSON.stringify(['Email', 'SMS']),
         data_evidence: JSON.stringify({ tables: { 'main.s.orders': { rows: 1200, sampled: false } }, signal: { status: 'no_signal', check: 'outcome',
-          table: 'main.s.orders', reason: 'The data shows no signal: no signal column separates the outcome. Inspire kept it because the instructions ask for it.' } }) }),
+          table: 'main.s.orders', reason: 'The data shows no signal: no signal column separates the outcome. go/inspire kept it because the instructions ask for it.' } }) }),
       uc('N01-U02', 'Score upsell', { Subdomain: 'Growth', Priority: 'High', Quality: 'Medium', 'Analytics Technique': 'Regression',
         priority_score: '3.9', Sponsor: 'Head of Sales', strategy_alignment: JSON.stringify([{ id: 'S2', path: 'Grow > Sell more', evidence: 'upsell' }]),
         channels: JSON.stringify(['Email']), data_evidence: JSON.stringify({ signal: { status: 'passed', check: 'outcome', table: 'main.s.orders',
@@ -94,7 +94,7 @@ export const STUDIO_STATE = {
   history: [built()],
   appExists: true,
   app: {
-    name: 'churn-desk', url: 'https://churn-desk-1.aws.databricksapps.com', description: 'Inspire use case N01-U01 (session 42): Predict churn',
+    name: 'churn-desk', url: 'https://churn-desk-1.aws.databricksapps.com', description: 'go/inspire use case N01-U01 (session 42): Predict churn',
     app_status: { state: 'RUNNING', message: 'App is running' }, compute_status: { state: 'ACTIVE' },
     active_deployment: { status: { state: 'SUCCEEDED', message: 'App started successfully' }, update_time: '2026-10-25T04:10:00Z' },
     // The platform's App record always names the App's own service principal; Inspire reads it to grant the App's reads.
@@ -111,7 +111,7 @@ export const STUDIO_STATE = {
 
 export const GROUPING_PROFILE = {
   table: 'main.sales.orders', records: 48210, applies: true, qualifies: true, standalone: false,
-  reason: 'Inspire recommends region, then country because Anomaly Detection works out what is normal inside each group, and country splits main.sales.orders into 31 groups.',
+  reason: 'go/inspire recommends region, then country because Anomaly Detection works out what is normal inside each group, and country splits main.sales.orders into 31 groups.',
   columns: [{ name: 'region', type: 'string', distinct: 4, smallest: 210, largest: 30110, nulls: 0, parent: null },
     { name: 'country', type: 'string', distinct: 31, smallest: 12, largest: 18200, nulls: 3, parent: 'region' }],
   recommended: ['region', 'country'],

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { appReadsName } from '../src/lib/implementWizard.js';
 import { isInspireOwnName } from '../src/lib/inspireOwnObjects.js';
 
-test('an Inspire working view reads as the working copy, a person table keeps its name (REQ-387)', () => {
+test('an go/inspire working view reads as the working copy, a person table keeps its name (REQ-387)', () => {
   assert.equal(appReadsName('main.s.orders__implement_scope'), "this use case's working copy of its data");
   assert.equal(appReadsName('main.s.__inspire_usecases'), "this use case's working copy of its data");
   assert.equal(appReadsName('main.s.customer_scope'), 'main.s.customer_scope');
@@ -61,11 +61,11 @@ const PERSON = [
   'main.s.signal',
 ];
 
-test('every real name Inspire creates is Inspire-owned (REQ-387)', () => {
-  for (const name of REAL_OWN) assert.equal(isInspireOwnName(name), true, `${name} is Inspire's own`);
+test('every real name go/inspire creates is go/inspire-owned (REQ-387)', () => {
+  for (const name of REAL_OWN) assert.equal(isInspireOwnName(name), true, `${name} is go/inspire's own`);
 });
 
-test('every real person table, sample copy and plain Inspire-schema table stays listed (REQ-387)', () => {
+test('every real person table, sample copy and plain go/inspire-schema table stays listed (REQ-387)', () => {
   for (const name of PERSON) assert.equal(isInspireOwnName(name), false, `${name} is the person's data`);
 });
 

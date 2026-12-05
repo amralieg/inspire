@@ -16,6 +16,6 @@ test('the owner chooser carries the exact grant statements in Permission Require
 test('picking Its own schema raises its CREATE SCHEMA entry; the build does not raise it on load (must-keep / must-exclude)', () => {
   const entry = { statements: ['GRANT CREATE SCHEMA ON CATALOG `main` TO `amr@x`'], principal: 'amr@x', why: 'why' };
   assert.equal(ownSchemaPickPermission('own', { permission: entry }), entry);
-  assert.equal(ownSchemaPickPermission('inspire', { permission: entry }), null, 'picking the Inspire schema raises nothing');
+  assert.equal(ownSchemaPickPermission('inspire', { permission: entry }), null, 'picking the go/inspire schema raises nothing');
   assert.equal(ownSchemaPickPermission('own', { place: 'inspire' }), null, 'no entry from the route, nothing to raise');
 });

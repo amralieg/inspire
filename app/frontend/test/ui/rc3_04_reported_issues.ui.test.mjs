@@ -38,7 +38,7 @@ test('RC3-04 a Reported issues read that never gets an answer says what happened
     const error = panel.locator('[data-issues-error]');
     await error.waitFor({ timeout: 20000 });
     const sentence = await error.locator('p').first().innerText();
-    assert.equal(sentence, `Inspire could not read the reported issues: ${NETWORK}`);
+    assert.equal(sentence, `go/inspire could not read the reported issues: ${NETWORK}`);
     assert.doesNotMatch(sentence, /Failed to fetch|TypeError|NetworkError/, 'no raw browser error in the sentence');
     // must-keep: Try again reads the list again and shows the issue.
     failing = false;

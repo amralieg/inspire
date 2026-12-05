@@ -64,6 +64,6 @@ test('RC7W-W1a-09: a failed check with no names and no count is an error, never 
 
 test('RC7W-W1a-09: a plan held by a failed read check is not startable', async () => {
   const { planStartable } = await import('../src/lib/startWizard.js');
-  assert.equal(planStartable({ runs: [{ selected: true }], held: 'Inspire could not check which tables you can read.' }), false);
+  assert.equal(planStartable({ runs: [{ selected: true }], held: 'go/inspire could not check which tables you can read.' }), false);
   assert.equal(planStartable({ runs: [{ selected: true }], held: '' }), true);
 });

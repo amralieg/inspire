@@ -40,7 +40,7 @@ test('REQ-611 A: the card reads "Discovery effort saved", no user-facing "Consul
   await page.close();
 });
 
-test('REQ-610 B + REQ-609: counts row is Use cases, Avg Inspire score, Value calculated, MVPs live; two equal cards', async () => {
+test('REQ-610 B + REQ-609: counts row is Use cases, Avg go/inspire score, Value calculated, MVPs live; two equal cards', async () => {
   const page = await open(() => window.showHeader());
   const labels = await page.locator('[data-run-stat] dt').allInnerTexts();
   assert.deepEqual(labels.map((l) => l.toUpperCase()), ['USE CASES', 'AVG INSPIRE SCORE', 'VALUE CALCULATED', 'MVPS LIVE']);

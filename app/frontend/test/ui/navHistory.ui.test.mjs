@@ -128,7 +128,7 @@ test('a reload, or a deep link opened in a new tab, shows the page the address n
   }
 });
 
-test('an address changed while Inspire still loads opens the page it names once loading ends, never the page of the address it started on', async () => {
+test('an address changed while go/inspire still loads opens the page it names once loading ends, never the page of the address it started on', async () => {
   let release;
   const held = new Promise((resolve) => { release = resolve; });
   const slow = (app) => {
@@ -174,7 +174,7 @@ test('opening a page from the address never writes the address of the page it le
   }
 });
 
-test('a reload on a page link before Inspire is set up still shows the setup wizard first, then the page', async () => {
+test('a reload on a page link before go/inspire is set up still shows the setup wizard first, then the page', async () => {
   const ui = await openUi('app', KNOWN, '', { mount: mounted(SETUP_FIRST) });
   const { page, origin } = ui;
   try {

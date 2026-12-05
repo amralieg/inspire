@@ -27,7 +27,7 @@ function MetricViewsLine({ names }) {
 
 const FOCUS_OPTIONS = [
   { id: 'all', label: 'Use all rows', detail: 'Read every row of every table you picked.', icon: Rows3 },
-  { id: 'describe', label: 'Describe what to keep', detail: 'Say it in words; Inspire proposes the filters.', icon: Sparkles },
+  { id: 'describe', label: 'Describe what to keep', detail: 'Say it in words; go/inspire proposes the filters.', icon: Sparkles },
   { id: 'hand', label: 'Set filters by hand', detail: 'Search a column and filter its values.', icon: Hand },
 ];
 
@@ -40,13 +40,13 @@ export default function DataManagement({ scope, scopes, relationships, onRelatio
       {listing.metricViews.length > 0 && <MetricViewsLine names={listing.metricViews} />}
       {!hideRelationships && <section aria-labelledby="data-management-relationships" data-section="relationships" className="space-y-2">
         <h3 id="data-management-relationships" className="text-sm font-bold text-text-primary">Relationships</h3>
-        <p className="text-text-secondary">How the tables you picked join. Inspire suggests them from declared keys, then from matching column names.</p>
+        <p className="text-text-secondary">How the tables you picked join. go/inspire suggests them from declared keys, then from matching column names.</p>
         <RelationshipsSection tables={listing.tables} relationships={relationships} onRelationships={onRelationships} apiFetch={apiFetch}
           warehouseId={warehouseId} onMetricViews={listing.addMetricViews} />
       </section>}
       <section aria-labelledby="data-management-filter" data-section="data-filter" className="space-y-2">
         <h3 id="data-management-filter" className="text-sm font-bold text-text-primary">Data filter</h3>
-        <OptionCards label="How Inspire keeps rows" options={FOCUS_OPTIONS} value={mode} onChange={onMode} />
+        <OptionCards label="How go/inspire keeps rows" options={FOCUS_OPTIONS} value={mode} onChange={onMode} />
         {mode === 'describe' && <DescribeFocus tables={listing.tables} onScopes={rest.onScopes} apiFetch={apiFetch} warehouseId={warehouseId} onMode={onMode} picked={picked} onLeaveOut={onLeaveOut} focus={focus} setFocus={setFocus} />}
         {mode === 'hand' && <DataFilters scope={scope} scopes={scopes} tables={listing.tables} listing={listing} apiFetch={apiFetch} warehouseId={warehouseId}
           onMetricViews={listing.addMetricViews} {...rest} />}

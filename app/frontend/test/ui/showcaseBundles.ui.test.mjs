@@ -148,7 +148,7 @@ test('the kinds demo names every use case in the kinds style on Review, with its
   }
 });
 
-test('Build shows Open MVP on every use case of the kinds demo, and each opens its MVP App, hosted by the Inspire App, with no call to the workspace', async () => {
+test('Build shows Open MVP on every use case of the kinds demo, and each opens its MVP App, hosted by the go/inspire App, with no call to the workspace', async () => {
   const ui = await openKindsDemo();
   const { page } = ui;
   try {

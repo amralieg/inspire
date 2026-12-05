@@ -7,7 +7,7 @@ test.after(closeBrowser);
 function logBackend(answer) {
   const calls = { reads: [] };
   const mount = (app) => {
-    app.get('/api/run/777', (_req, res) => res.json({ run_id: 777, run_name: 'Inspire Discover', life_cycle_state: 'RUNNING' }));
+    app.get('/api/run/777', (_req, res) => res.json({ run_id: 777, run_name: 'go/inspire Discover', life_cycle_state: 'RUNNING' }));
     app.get('/api/run/777/cancel', (_req, res) => res.json({ allowed: true }));
     app.get('/api/inspire/session', (_req, res) => res.json({ session: {
       session_id: '42', business_name: 'Acme Retail', completed_percent: 40, processing_status: 'running', completed_on: null,

@@ -16,7 +16,7 @@ const uc = (id, extra = {}) => ({
   Beneficiary: 'Operations Manager', Sponsor: 'COO',
   'Business Priority Alignment': '[ASSUMPTION inferred from the name only] Priorities include lower waste. UNKNOWN FROM METADATA.',
   'Strategic Goals Alignment': 'Grow Margin', 'Tables Involved': 'samples.bakehouse.sales_transactions, samples.bakehouse.sales_customers',
-  Quality: 'High', 'Quality Score': 4, 'Inspire Score': 8, Priority: 8, Value: 4, Feasibility: 4, ...extra,
+  Quality: 'High', 'Quality Score': 4, 'go/inspire Score': 8, Priority: 8, Value: 4, Feasibility: 4, ...extra,
 });
 const ARGS = {
   businessName: 'Acme', summary: ['Acme sells through stores.'], values: {}, language: 'English', date: '2026-11-30',

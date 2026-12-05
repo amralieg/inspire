@@ -31,10 +31,10 @@ const APP_STATES = {
 const action = (asset, name, label, danger = false) => ({ asset, action: name, label, danger });
 
 function unreadable(entry) {
-  return { state: { label: 'Cannot read', tone: 'error' }, detail: entry?.error || 'Inspire has not read it yet', actions: [] };
+  return { state: { label: 'Cannot read', tone: 'error' }, detail: entry?.error || 'go/inspire has not read it yet', actions: [] };
 }
 
-export const INSIDE_ROW_DETAIL = 'Inspire runs this App page in its Run tab, only for testing; give it its own App for real use';
+export const INSIDE_ROW_DETAIL = 'go/inspire runs this App page in its Run tab, only for testing; give it its own App for real use';
 
 function insideRow(entry) {
   if (!entry?.ok) return { ...unreadable(entry), run: null };
@@ -130,7 +130,7 @@ function jobRow(entry, spec) {
     : 'No schedule');
   const runs = entry.active_runs;
   if (runs == null) {
-    return { state: { label: 'Runs unknown', tone: 'error' }, detail: `${plan}. Inspire cannot read its runs: ${entry.runs_error || 'no answer'}`, actions: [], schedule };
+    return { state: { label: 'Runs unknown', tone: 'error' }, detail: `${plan}. go/inspire cannot read its runs: ${entry.runs_error || 'no answer'}`, actions: [], schedule };
   }
   if (!runs.length) return { state: { label: 'Idle', tone: 'idle' }, detail: plan, actions: [], schedule };
   return {
@@ -516,8 +516,8 @@ export function sharedControlText(a, uninstall) {
   const [does, effect] = SHARED_CONTROL_WORDS[a.action];
   const part = SHARED_PART_WORDS[a.asset];
   const names = holderNames(uninstall.others);
-  if (!names.length) return `Inspire could not check whether other use cases hold ${part} in ${uninstall.target}. If one does, its ${part} ${effect} with it too.`;
-  return `Inspire ${does} ${uninstall.target} for every use case in it: the ${part} of ${holdersText(names)} ${effect} with this use case's ${part}.`;
+  if (!names.length) return `go/inspire could not check whether other use cases hold ${part} in ${uninstall.target}. If one does, its ${part} ${effect} with it too.`;
+  return `go/inspire ${does} ${uninstall.target} for every use case in it: the ${part} of ${holdersText(names)} ${effect} with this use case's ${part}.`;
 }
 
 export function insideMoveNote(spec, heldApp, { shared = null, joinedBefore = '', sessionId = '', useCaseId = '' } = {}) {
@@ -527,10 +527,10 @@ export function insideMoveNote(spec, heldApp, { shared = null, joinedBefore = ''
   const names = holderNames((shared?.app?.use_cases || []).filter((u) => !mine(u)));
   if (names.length || joinedBefore) {
     const who = names.length ? ` also holds the ${part} of ${holdersText(names)}, so it` : ' is shared with other use cases, so it';
-    return `${heldApp}${who} keeps what Inspire built there for this use case; Inspire no longer refreshes this use case's ${part} in it and `
+    return `${heldApp}${who} keeps what go/inspire built there for this use case; go/inspire no longer refreshes this use case's ${part} in it and `
       + 'runs them in its Run tab instead.';
   }
-  return `${heldApp} is left as it is and no longer refreshed; Inspire runs this use case's page in its Run tab instead and deletes nothing.`;
+  return `${heldApp} is left as it is and no longer refreshed; go/inspire runs this use case's page in its Run tab instead and deletes nothing.`;
 }
 
 export function sharedNote(id, uninstall, builtBy) {
@@ -570,15 +570,15 @@ export function uninstallText(output, row, uninstall) {
   const name = String(row?.name || uninstall?.target || '').trim();
   const who = holderNames(uninstall?.others);
   if (who.length) {
-    return `Inspire takes this use case's ${SHARED_PART_WORDS[output.id] || 'part'} out of ${name} in a new version of this MVP and keeps the other outputs. `
-      + `${name} stays for ${holdersText(who)}. If no other use case holds it by the time the job runs, Inspire deletes it instead.`;
+    return `go/inspire takes this use case's ${SHARED_PART_WORDS[output.id] || 'part'} out of ${name} in a new version of this MVP and keeps the other outputs. `
+      + `${name} stays for ${holdersText(who)}. If no other use case holds it by the time the job runs, go/inspire deletes it instead.`;
   }
   const shareable = Object.hasOwn(SHARED_PART_WORDS, output.id);
   const check = !shareable ? ''
     : uninstall?.unknown
-      ? ' Inspire could not check whether other use cases share it, so it checks again first: if one does, it takes out only this use case\'s part.'
-      : ` Inspire checks again when the job runs: if another use case shares it by then, Inspire takes out only this use case's ${SHARED_PART_WORDS[output.id]} and keeps it for them.`;
-  return `Inspire deletes the ${output.label} ${name} in a new version of this MVP and keeps the other outputs. You can add it back from its tile.${check}`;
+      ? ' go/inspire could not check whether other use cases share it, so it checks again first: if one does, it takes out only this use case\'s part.'
+      : ` go/inspire checks again when the job runs: if another use case shares it by then, go/inspire takes out only this use case's ${SHARED_PART_WORDS[output.id]} and keeps it for them.`;
+  return `go/inspire deletes the ${output.label} ${name} in a new version of this MVP and keeps the other outputs. You can add it back from its tile.${check}`;
 }
 
 export function removeChanges(latest, output) {
@@ -735,7 +735,7 @@ export function rebuildingText(card) {
 }
 
 export function rollingBackText(card) {
-  if (card.building.update) return `Updating the App to the current Inspire App code. Genie is not called${card.building.alone ? ' and nothing else changes' : ' for it'}.`;
+  if (card.building.update) return `Updating the App to the current go/inspire App code. Genie is not called${card.building.alone ? ' and nothing else changes' : ' for it'}.`;
   return `Putting version ${card.building.rollback} live again. Genie is not called${card.building.alone ? ' and nothing else changes' : ' for it'}.`;
 }
 

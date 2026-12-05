@@ -21,7 +21,7 @@ test('Monitor with no saved progress says so in plain words and never claims a q
   const { page } = ui;
   try {
     await page.getByRole('heading', { name: 'Monitor', exact: true, level: 1 }).waitFor({ timeout: 15000 });
-    await page.getByText('Inspire has saved no progress for this run yet. Each step shows here as soon as it is saved.').waitFor();
+    await page.getByText('go/inspire has saved no progress for this run yet. Each step shows here as soon as it is saved.').waitFor();
     const text = await shownText(page);
     assert.doesNotMatch(text, JARGON);
     assert.doesNotMatch(text, /Job is queued|waiting to start/, 'no queued-job claim without a run (must-exclude)');
@@ -50,7 +50,7 @@ test('Results of a run still writing show a calm note, not a red error', async (
   try {
     const box = page.locator('[data-results-error]');
     await box.waitFor({ timeout: 15000 });
-    assert.match(await box.innerText(), /^Inspire is still writing the use cases of this run/);
+    assert.match(await box.innerText(), /^go\/inspire is still writing the use cases of this run/);
     assert.equal(await box.getAttribute('data-tone'), 'info');
     assert.doesNotMatch(await box.getAttribute('class'), /bg-error-bg/);
   } finally {
@@ -123,10 +123,10 @@ async function plainError(page, needle) {
 }
 
 for (const [name, open, state, needle] of [
-  ['Home runs list', 'choose', { sessionsErrors: [DENIED, DENIED, DENIED, DENIED] }, 'Inspire could not load your runs, and you can still start a new one: User does not have USE SCHEMA'],
+  ['Home runs list', 'choose', { sessionsErrors: [DENIED, DENIED, DENIED, DENIED] }, 'go/inspire could not load your runs, and you can still start a new one: User does not have USE SCHEMA'],
   ['Review runs list', 'results', { sessionsErrors: [DENIED, DENIED, DENIED] }, DENIED_PLAIN],
   ['Build', 'implement', { sqlErrors: { __inspire_implement: DENIED } }, DENIED_PLAIN],
-  ['Run', 'run', { registryError: DENIED }, `Inspire cannot list the deployed use cases: ${DENIED_PLAIN}`],
+  ['Run', 'run', { registryError: DENIED }, `go/inspire cannot list the deployed use cases: ${DENIED_PLAIN}`],
 ]) {
   test(`a permission error on ${name} reads as a plain sentence with the code and GRANT under a closed Details`, async () => {
     const ui = await openUi(open, state);
@@ -144,7 +144,7 @@ test('Monitor says it cannot read a run the person may not see, instead of waiti
   try {
     const status = page.locator('[data-testid="monitor-status"]');
     await page.waitForFunction(() => document.querySelector('[data-testid="monitor-status"]')?.dataset.status === 'failed', null, { timeout: 15000 });
-    assert.match(await status.innerText(), /^Cannot read this run\s+Inspire cannot read this run with your sign-in: User cannot view run 777, so ask your data owner or a workspace admin to give you access\./);
+    assert.match(await status.innerText(), /^Cannot read this run\s+go\/inspire cannot read this run with your sign-in: User cannot view run 777, so ask your data owner or a workspace admin to give you access\./);
     assert.doesNotMatch(await shownText(page), /waiting to start|PERMISSION_DENIED/, 'no waiting claim and no code outside Details (must-exclude)');
   } finally {
     await ui.close();

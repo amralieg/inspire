@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { stepBarStagesOf, dataFilterLabelRanIn } from '../src/lib/runStepBar.js';
 
 const STAGES = ['Setup', 'Business Understanding', 'Use Case Design', 'Domain Mapping', 'Prioritization', 'Implementation', 'Executive Readout'];
-const LABEL_ROW = { stage_name: 'Final Gate', step_name: 'Inspire is working on data filter label', sub_step_name: 'Completed: complete', status: 'ended_success' };
+const LABEL_ROW = { stage_name: 'Final Gate', step_name: 'go/inspire is working on data filter label', sub_step_name: 'Completed: complete', status: 'ended_success' };
 
 test('a labelled run shows the Data Filter Label step on the bar, before Implementation', () => {
   const bar = stepBarStagesOf(STAGES, [{ stage_name: 'Prioritization', step_name: 'Quality bar', status: 'ended_success' }, LABEL_ROW]);

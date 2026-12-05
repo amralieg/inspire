@@ -64,7 +64,7 @@ export function runElapsedMs(runInfo, now) {
 }
 
 export function runTitle(runInfo, businessName) {
-  const business = String(businessName || '').trim() || 'Inspire run';
+  const business = String(businessName || '').trim() || 'go/inspire run';
   const started = Number(runInfo?.start_time) > 0 ? formatWhen(Number(runInfo.start_time)) : '';
   return started ? `${business}, started ${started}` : business;
 }
@@ -163,10 +163,10 @@ export function pollFailure(error, failures) {
   const cause = failureCauseOf(message);
   const transient = error?.status === undefined || Boolean(cause?.transient) || [429, 502, 503, 504].includes(error?.status);
   if (transient && failures < POLL_GIVE_UP_AFTER) {
-    return { stop: false, transient, text: 'Inspire cannot reach this run right now and checks again every few seconds.', details: message ? [message] : [] };
+    return { stop: false, transient, text: 'go/inspire cannot reach this run right now and checks again every few seconds.', details: message ? [message] : [] };
   }
   if (error?.status === 404) return { stop: true, transient, text: RUN_GONE_TEXT, details: message ? [message] : [] };
-  const text = transient ? `Inspire stopped checking this run after ${failures} tries: ${message}` : `Inspire cannot check this run: ${message}`;
+  const text = transient ? `go/inspire stopped checking this run after ${failures} tries: ${message}` : `go/inspire cannot check this run: ${message}`;
   return { stop: true, transient, text, details: [] };
 }
 
@@ -174,8 +174,8 @@ export const CHECK_AGAIN_LABEL = 'Check again';
 
 export function monitorFailureChoices({ cannotRead = false, unrecorded = false } = {}) {
   return [
-    cannotRead && { id: 'read', label: CHECK_AGAIN_LABEL, detail: unrecorded ? 'Inspire checks its record of this run again.' : 'Once you have access, Inspire reads this run again.' },
-    { id: 'copy', label: COPY_SEND_LABEL, detail: cannotRead ? 'Copies the run and what Inspire could not read, to send to the person who started it.' : 'Copies the run and its error, to send to whoever looks after Inspire.' },
+    cannotRead && { id: 'read', label: CHECK_AGAIN_LABEL, detail: unrecorded ? 'go/inspire checks its record of this run again.' : 'Once you have access, go/inspire reads this run again.' },
+    { id: 'copy', label: COPY_SEND_LABEL, detail: cannotRead ? 'Copies the run and what go/inspire could not read, to send to the person who started it.' : 'Copies the run and its error, to send to whoever looks after go/inspire.' },
   ].filter(Boolean);
 }
 

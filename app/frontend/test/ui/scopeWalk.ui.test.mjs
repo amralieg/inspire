@@ -48,7 +48,7 @@ async function toStep(page, part) {
 
 const SCOPE_MODEL = [
   { name: 'act_now_share', label: 'Act now share', group: 'flagging', kind: 'percent', low: 0, high: 1, allowed: '0 to 1', source: 'widget', default: '0.05', unit: '%',
-    reason: "Inspire's default", help: 'The share that is Act now.', applies: 'run' },
+    reason: "go/inspire's default", help: 'The share that is Act now.', applies: 'run' },
   { name: 'group_by', label: 'Data groups (columns coarse to fine, or all)', group: 'scope', kind: 'text', allowed: 'all or columns', source: 'widget',
     default: 'all', choices: ['region', 'country'], unit: '', reason: '', help: '', applies: 'run' },
   { name: 'run_scope', label: 'First run', group: 'scope', kind: 'choice', choices: ['all', 'groups', 'recent', 'records'], source: 'widget', default: 'all', unit: '',

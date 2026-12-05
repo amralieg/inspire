@@ -21,7 +21,7 @@ function runBackend({ verdict = { allowed: true }, finished = false } = {}) {
       run = { life_cycle_state: 'TERMINATED', result_state: 'CANCELED' };
       res.json({ ok: true });
     });
-    app.get('/api/run/777', (_req, res) => res.json({ run_id: 777, run_name: 'Inspire Discover', ...run }));
+    app.get('/api/run/777', (_req, res) => res.json({ run_id: 777, run_name: 'go/inspire Discover', ...run }));
     app.get('/api/inspire/session', (_req, res) => res.json({ session: {
       session_id: '42', business_name: 'Acme Retail', completed_percent: finished ? 100 : 40,
       processing_status: finished ? 'done' : 'running', completed_on: finished ? '2026-11-01T00:00:00Z' : null,
@@ -159,7 +159,7 @@ test('RC5-MON-01 T-593-M1-01: a finished run opened from the session list offers
   const { mount } = sessionOnlyBackend({ rows: [ROW({ status: 'done' })], session });
   const ui = await openUi('monitor', {}, '&run=none', { mount: (app) => {
     mount(app);
-    app.get('/api/run/777', (_req, res) => res.json({ run_id: 777, run_name: 'Inspire Discover', life_cycle_state: 'TERMINATED', result_state: 'SUCCESS', run_page_url: url }));
+    app.get('/api/run/777', (_req, res) => res.json({ run_id: 777, run_name: 'go/inspire Discover', life_cycle_state: 'TERMINATED', result_state: 'SUCCESS', run_page_url: url }));
   } });
   try {
     const link = ui.page.getByRole('link', { name: 'Open Job Run' });

@@ -32,7 +32,7 @@ import { START_NEW_DISCOVERY } from '../lib/startWizard';
 const StartWizard = lazy(() => import('../components/startWizard/StartWizard'));
 
 const SORT_KEY = 'inspire_runs_sort';
-const RUNS_ERROR_TEXT = 'Inspire could not load your runs, and you can still start a new one';
+const RUNS_ERROR_TEXT = 'go/inspire could not load your runs, and you can still start a new one';
 
 const STATUS_CONFIG = {
   finished: { label: 'Finished', bg: 'bg-success-bg', text: 'text-success-fg', dot: 'bg-success' },
@@ -232,10 +232,10 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
         setDeleteError(null);
       } else if (!refused.dialog) {
         const data = await resp.json().catch(() => ({}));
-        setDeleteError({ sessionId, message: data.error || `Inspire could not delete session ${sessionId}.` });
+        setDeleteError({ sessionId, message: data.error || `go/inspire could not delete session ${sessionId}.` });
       }
     } catch (e) {
-      setDeleteError({ sessionId, message: e.message || `Inspire could not delete session ${sessionId}.` });
+      setDeleteError({ sessionId, message: e.message || `go/inspire could not delete session ${sessionId}.` });
     }
     setDeleting(null);
     setConfirmDelete(null);

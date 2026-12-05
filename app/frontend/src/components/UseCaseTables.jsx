@@ -84,7 +84,7 @@ export default function UseCaseTables({ uc, latest, view, readOnly = false, lock
         onRestore={(original) => { setDraft((prev) => restoreTable(prev, original)); setNotice(''); }}
       />
       {editable && change && (change.text || change.error) && (
-        <PlainMessage text={change.error ? `Inspire could not compare the tables: ${change.error}` : change.text} data-table-change=""
+        <PlainMessage text={change.error ? `go/inspire could not compare the tables: ${change.error}` : change.text} data-table-change=""
           className={change.error ? 'text-error-fg' : 'text-text-primary'} />
       )}
       {editable && change && change.save && (

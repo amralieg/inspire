@@ -58,7 +58,7 @@ test('the App starts on with its Genie Agent on and the alert off, a policied so
     const internal = access.getByRole('radio', { name: /^Internal data: everyone sees the same rows/ });
     assert.deepEqual([await perUser.isChecked(), await internal.isChecked()], [true, false], 'the App starts per-user: each viewer sees only what they can read (REQ-599)');
     await access.getByText('Each person sees only the rows their own access allows.', { exact: true }).waitFor();
-    await access.getByText('The App reads with its own access, and Inspire lets it read the result table.', { exact: true }).waitFor();
+    await access.getByText('The App reads with its own access, and go/inspire lets it read the result table.', { exact: true }).waitFor();
     const accessWords = await access.evaluate((el) => { const copy = el.cloneNode(true); copy.querySelectorAll('[data-app-speed]').forEach((n) => n.remove()); return copy.textContent; });
     assert.doesNotMatch(accessWords, /Lakebase/, 'App access names no Lakebase outside its storage choice (must-exclude)');
     assert.equal(await access.getByRole('checkbox').count(), 0, 'what people can do is on its own step');
@@ -178,7 +178,7 @@ test('App look has Style, Palette, Layout and Charts tabs over a sample page, Ap
     await shown({ 'app-sample': 'fix', 'sample-style': 'a', 'sample-layout': 'sidebar', 'sample-palette': 'default', 'sample-theme': 'light' });
     assert.equal(await sample.getAttribute('role'), 'img');
     assert.equal(await sample.getAttribute('aria-label'), 'Sample App page: Things to fix, in Style A, Sidebar, the Default palette and Light mode');
-    for (const text of ['To fix', 'At stake', 'Fixed so far', 'Delivered so far', 'Why Inspire flagged it', 'Value fell 38% below its 8 week average', 'Ask Genie', 'Shared view']) {
+    for (const text of ['To fix', 'At stake', 'Fixed so far', 'Delivered so far', 'Why go/inspire flagged it', 'Value fell 38% below its 8 week average', 'Ask Genie', 'Shared view']) {
       await sample.getByText(text, { exact: true }).first().waitFor();
     }
     await look.getByText(/^Sample data\. Your App shows the records of this use case in the look you pick\.$/).waitFor();
@@ -223,11 +223,11 @@ test('App look has Style, Palette, Layout and Charts tabs over a sample page, Ap
       return [e.dataset.chartKind, input.checked, input.disabled];
     }));
     assert.deepEqual(await kinds(), [['trend', true, true], ['bars', true, true], ['split', false, false], ['pareto', true, true], ['scatter', false, false]],
-      'Inspire\'s pick starts ticked, and none of the 3 can be unticked');
+      'go/inspire\'s pick starts ticked, and none of the 3 can be unticked');
     assert.deepEqual(await look.locator('[data-chart-kind] .font-semibold').allTextContents(),
       ['Trend over time', 'Bars by segment', 'Share of a whole', 'Biggest first', 'Two measures']);
-    await look.getByText("Inspire's pick: trend over time, bars by segment and biggest first.", { exact: true }).waitFor();
-    assert.equal(await look.getByRole('button', { name: "Use Inspire's pick" }).count(), 0);
+    await look.getByText("go/inspire's pick: trend over time, bars by segment and biggest first.", { exact: true }).waitFor();
+    assert.equal(await look.getByRole('button', { name: "Use go/inspire's pick" }).count(), 0);
     assert.equal(await sample.getByText('Explain', { exact: true }).count(), 3, 'every sample chart has its Explain button');
     await look.locator('[data-chart-kind="scatter"] input').check();
     await shown({ 'sample-charts': 'trend,bars,pareto,scatter' });
@@ -237,7 +237,7 @@ test('App look has Style, Palette, Layout and Charts tabs over a sample page, Ap
     await look.locator('[data-chart-kind="trend"] input').uncheck();
     await shown({ 'sample-charts': 'bars,pareto,scatter' });
     assert.equal(await look.locator('[data-chart-kind="bars"] input').isDisabled(), true, 'back at 3, none can be unticked');
-    await look.getByRole('button', { name: "Use Inspire's pick" }).click();
+    await look.getByRole('button', { name: "Use go/inspire's pick" }).click();
     await shown({ 'sample-charts': 'trend,bars,pareto' });
     for (const kind of ['split', 'scatter']) await look.locator(`[data-chart-kind="${kind}"] input`).check();
     await shown({ 'sample-charts': 'trend,bars,split,pareto,scatter' });
@@ -256,7 +256,7 @@ test('App look has Style, Palette, Layout and Charts tabs over a sample page, Ap
     assert.deepEqual(await pageState(), [['fix', 'Always on', false], ['runs', 'on', false], ['alerts', 'off', true], ['impact', 'on', false], ['genie', 'Always on', false]],
       'Things to fix and Ask Genie are always on, and Alerts waits for Send alerts');
     assert.equal(await pages.getByRole('button', { name: /^Things to fix/ }).getAttribute('aria-pressed'), 'true');
-    assert.match(await blurb.textContent(), /^What needs action: the totals, the charts you pick, and every flagged record with the reason Inspire flagged it\. People own, track and dismiss each flagged record\.$/,
+    assert.match(await blurb.textContent(), /^What needs action: the totals, the charts you pick, and every flagged record with the reason go\/inspire flagged it\. People own, track and dismiss each flagged record\.$/,
       'no edits while that App option is off, and the decisions that start on');
     await page.getByRole('region', { name: 'App pages' }).locator('[data-app-page="impact"]').getByRole('switch').uncheck();
     await goToStep(page, 'Where it lives');
@@ -467,7 +467,7 @@ for (const style of ['a', 'b', 'c']) {
   }
 }
 
-test('REQ-528: Inspire picks the App storage: Lakebase for a shared App, a per-user App when every filtered table enforces each person to their rows, and Delta otherwise, with the reason on Review & build (never a choice)', async (t) => {
+test('REQ-528: go/inspire picks the App storage: Lakebase for a shared App, a per-user App when every filtered table enforces each person to their rows, and Delta otherwise, with the reason on Review & build (never a choice)', async (t) => {
   const probe = (data, status) => ({ me: { userName: OWNER, displayName: 'Owner' }, responses: { 'GET /api/2.0/postgres/projects': [data, status] } });
   const toAccess = async (page) => {
     await toDelivery(page);
@@ -568,7 +568,7 @@ test('REQ-528: Inspire picks the App storage: Lakebase for a shared App, a per-u
 });
 
 
-test('Where results live offers its own schema, falls back to the Inspire database schema with the GRANT to ask for, picks a catalog and a schema, and Next checks the table live', async () => {
+test('Where results live offers its own schema, falls back to the go/inspire database schema with the GRANT to ask for, picks a catalog and a schema, and Next checks the table live', async () => {
   const ui = await openUi('wizard', { me: { userName: OWNER, displayName: 'Owner' }, catalogs: ['main', 'sales'], schemas: { main: ['inspire', 's'], sales: ['mvp', 'gold'] } });
   const { page, made } = ui;
   try {
@@ -586,8 +586,8 @@ test('Where results live offers its own schema, falls back to the Inspire databa
     const places = step.getByRole('radiogroup', { name: 'Where the tables go' });
     await places.locator('[data-option="inspire"] [data-recommended]').waitFor();
     assert.equal(await places.locator('[data-option="own"] [data-recommended]').count(), 0, 'the badge follows the default the person can write to');
-    assert.equal(await places.locator('[data-option="own"]').count(), 0, 'a schema of its own Inspire cannot create is not offered (must-exclude)');
-    assert.equal(await places.getByRole('radio', { name: /The Inspire database schema/ }).isChecked(), true, 'no right to create a schema keeps the Inspire database schema');
+    assert.equal(await places.locator('[data-option="own"]').count(), 0, 'a schema of its own go/inspire cannot create is not offered (must-exclude)');
+    assert.equal(await places.getByRole('radio', { name: /The go/inspire database schema/ }).isChecked(), true, 'no right to create a schema keeps the go/inspire database schema');
     const placeNote = step.getByRole('note', { name: 'Where the tables go note' });
     assert.equal(await placeNote.locator('p').innerText().then((t) => /GRANT/.test(t)), false, 'no raw GRANT text in the plain line');
     // REQ-131, REQ-260: the CREATE SCHEMA grant is in the Permission Required dialog, never in the note's details
@@ -609,7 +609,7 @@ test('Where results live offers its own schema, falls back to the Inspire databa
     await page.locator('[role="alert"]').waitFor();
     assert.deepEqual(await footerErrors(page), ['catalog sales does not exist or you have no access to it']);
     await onStep(page, 'Results');
-    await places.getByRole('radio', { name: /The Inspire database schema/ }).check();
+    await places.getByRole('radio', { name: /The go/inspire database schema/ }).check();
     assert.deepEqual([await catalog.inputValue(), await schema.inputValue()], ['main', 'inspire']);
     // D-SL-10B: the build runs as the App, so the rows are the App's own: it can build into sales.mvp but cannot manage it, so a new App cannot be given the result table.
     const sp = (level, privilege, principal, mine) => ({ level, privilege, principal, mine: mine ? 'true' : 'false', me: 'inspire-sp' });
@@ -622,7 +622,7 @@ test('Where results live offers its own schema, falls back to the Inspire databa
     withoutApp.catch(() => {}); // a failure before the await must surface as its own error, not as the page closing under this wait
     await goToStep(page, 'What to build');
     await page.locator('[data-blocked-reason="app"]').waitFor({ timeout: 15000 });
-    assert.equal(await page.locator('[data-output="app"] input').count(), 0, 'the App Inspire cannot build is turned off on Delivery, in view: no App checkbox');
+    assert.equal(await page.locator('[data-output="app"] input').count(), 0, 'the App go/inspire cannot build is turned off on Delivery, in view: no App checkbox');
     await withoutApp;
     await painted(page);
     assert.equal(await page.locator('[data-output="app"] input').count(), 0, 'the check run without the App still keeps the App it cannot build from being ticked again');
@@ -699,7 +699,7 @@ test('A schema of the same name that is not this use case\'s: the wizard says so
   }
 });
 
-test('A re-run of this Inspire database finds the use case\'s schema from session 7: the wizard says it uses it again and writes this session\'s rows to their own table', async () => {
+test('A re-run of this go/inspire database finds the use case\'s schema from session 7: the wizard says it uses it again and writes this session\'s rows to their own table', async () => {
   const own = 'main._inspire_acme_n01_u01.n01_u01_results_s42';
   const schema = '_inspire_acme_n01_u01';
   const lineage = [['exists', ''], ['inspire_use_case_id', 'N01-U01'], ['inspire_database', 'main.inspire'], ['inspire_session_id', '7']]
@@ -717,7 +717,7 @@ test('A re-run of this Inspire database finds the use case\'s schema from sessio
     const places = step.getByRole('radiogroup', { name: 'Where the tables go' });
     assert.equal(await places.getByRole('radio', { name: /Its own schema/ }).isChecked(), true);
     await step.getByRole('note', { name: 'Where the tables go note' })
-      .getByText("_inspire_acme_n01_u01 is this use case's schema from session 7 of this Inspire database, so Inspire uses it again; this session's results go to main._inspire_acme_n01_u01.n01_u01_results_s42 so session 7 keeps its rows.", { exact: true }).waitFor();
+      .getByText("_inspire_acme_n01_u01 is this use case's schema from session 7 of this go/inspire database, so go/inspire uses it again; this session's results go to main._inspire_acme_n01_u01.n01_u01_results_s42 so session 7 keeps its rows.", { exact: true }).waitFor();
     await step.getByRole('group', { name: 'Result table' }).getByText(own, { exact: true }).waitFor();
     await toSummary(page);
     assert.equal(made.sqlCalls.some((c) => /^(CREATE|ALTER) SCHEMA/.test(c.sql)), false, 'the schema of session 7 is neither created again nor re-tagged');
@@ -729,7 +729,7 @@ test('A re-run of this Inspire database finds the use case\'s schema from sessio
   }
 });
 
-test('When the use case\'s name and every suffixed name hold other use cases, the wizard says so and the tables go to the Inspire database schema', async () => {
+test('When the use case\'s name and every suffixed name hold other use cases, the wizard says so and the tables go to the go/inspire database schema', async () => {
   const inspire = 'main.inspire.n01_u01_s42_out';
   const names = ['_inspire_acme_n01_u01', ...[2, 3, 4, 5, 6, 7, 8, 9].map((n) => `_inspire_acme_n01_u01__${n}`)];
   const taken = names.flatMap((schema) => [{ kind: 'exists', schema_name: schema, value: '' }, { kind: 'inspire_use_case_id', schema_name: schema, value: 'N07-U02' }]);
@@ -745,7 +745,7 @@ test('When the use case\'s name and every suffixed name hold other use cases, th
     const step = page.getByRole('region', { name: 'Where the result table lives' });
     const places = step.getByRole('radiogroup', { name: 'Where the tables go' });
     await step.getByRole('note', { name: 'Where the tables go note' })
-      .getByText("_inspire_acme_n01_u01 through _inspire_acme_n01_u01__9 already exist and none is this use case's schema, so this use case's tables go to the Inspire database schema.", { exact: true }).waitFor();
+      .getByText("_inspire_acme_n01_u01 through _inspire_acme_n01_u01__9 already exist and none is this use case's schema, so this use case's tables go to the go/inspire database schema.", { exact: true }).waitFor();
     assert.equal(await places.getByRole('radio', { name: /Its own schema/ }).count(), 0, 'no own schema is offered when every name is taken');
     await step.getByRole('group', { name: 'Result table' }).getByText(inspire, { exact: true }).waitFor();
     await toSummary(page);
@@ -772,8 +772,8 @@ const MERGE_STATE = {
     { ...target('42', 'N01-U04', 'Plan stock', { app: true, app_access: 'sp' }), app_name: 'someone-else' },
   ],
   appsByName: {
-    'ops-desk': { name: 'ops-desk', description: 'Inspire use case N01-U02 (session 42): Forecast demand' },
-    'care-desk': { name: 'care-desk', description: 'Inspire use case N01-U03 (session 42): Score suppliers' },
+    'ops-desk': { name: 'ops-desk', description: 'go/inspire use case N01-U02 (session 42): Forecast demand' },
+    'care-desk': { name: 'care-desk', description: 'go/inspire use case N01-U03 (session 42): Score suppliers' },
     'someone-else': { name: 'someone-else', description: 'A tool the team built by hand' },
     'predict-churn': null,
   },
@@ -798,7 +798,7 @@ const PLACE_SCOPE = [
 const placeStep = (page) => page.getByRole('region', { name: 'App placement' });
 const placeTargets = (page) => placeStep(page).locator('[data-app-target]').evaluateAll((items) => items.map((li) => [li.dataset.appTarget,
   li.querySelector('[data-fit]').dataset.fit, li.querySelector('[data-recommended]')?.firstElementChild?.textContent || '']));
-const policy = (page, name) => placeStep(page).getByRole('radiogroup', { name: 'How Inspire organizes Apps' }).getByRole('radio', { name });
+const policy = (page, name) => placeStep(page).getByRole('radiogroup', { name: 'How go/inspire organizes Apps' }).getByRole('radio', { name });
 const targetRadio = (page, id) => placeStep(page).locator(`[data-app-target="${id}"] input[type="radio"]`);
 
 // A per-user use case (REQ-418): its source has a row filter or column mask and Sensitive data is chosen on App access. The access choice
@@ -811,7 +811,7 @@ const perUserUse = async (page) => {
   await page.getByRole('region', { name: 'App access' }).getByRole('radio', { name: /^Sensitive data/ }).check();
 };
 
-test('the App is picked on Deliver under the App tile: it lists the Apps Inspire built with their fit and creates or joins', async () => {
+test('the App is picked on Deliver under the App tile: it lists the Apps go/inspire built with their fit and creates or joins', async () => {
   const ui = await openUi('wizard', { ...MERGE_STATE, useCase: PLACE_UC, useCaseScope: PLACE_SCOPE, policies: POLICIED_SOURCE });
   const { page, made } = ui;
   try {
@@ -842,7 +842,7 @@ test('the App is picked on Deliver under the App tile: it lists the Apps Inspire
     await targetRadio(page, 'ops-desk').check();
     assert.equal(await page.getByLabel('App name').count(), 0, 'joining an App asks no App name');
     assert.deepEqual(await placeTargets(page), [['ops-desk', 'recommended', 'Recommended'], ['care-desk', 'not_recommended', '']],
-      'only Apps Inspire built, the best fit first and the only one badged, never one whose description is not an Inspire owner tag');
+      'only Apps go/inspire built, the best fit first and the only one badged, never one whose description is not an go/inspire owner tag');
     assert.equal(await placeStep(page).getByText(/^Not recommended/).count(), 0, 'no Not recommended tag next to the badge');
     assert.equal(await placeStep(page).getByText(/^Recommended/).count(), 1, 'Recommended shows once, on the badge of the best fit');
     assert.match(await placeStep(page).locator('[data-app-target="care-desk"]').textContent(),
@@ -855,7 +855,7 @@ test('the App is picked on Deliver under the App tile: it lists the Apps Inspire
     await page.getByLabel('App name').waitFor();
     assert.ok((await stepLabels(page)).some((s) => /^\d+\. Where it lives$/.test(s.trim())), (await stepLabels(page)).join(', '));
     assert.equal(await policy(page, /^One App per business domain/).isChecked(), true);
-    assert.equal(await placeStep(page).getByRole('radiogroup', { name: 'How Inspire organizes Apps' }).locator('[data-recommended]').count(), 1);
+    assert.equal(await placeStep(page).getByRole('radiogroup', { name: 'How go/inspire organizes Apps' }).locator('[data-recommended]').count(), 1);
     assert.equal(await page.getByLabel('App name').inputValue(), 'inspire-acme-customer', 'the new App is named for the business and the domain');
     await policy(page, /^One App per use case/).check();
     assert.equal(await page.getByLabel('App name').inputValue(), 'predict-churn');
@@ -915,8 +915,8 @@ test('a new use case joins the App made for its domain by default, the badge sit
       { ...target('42', 'N01-U05', 'Price promos', { app: true, app_access: 'user', app_look: domainLook, app_placement: 'domain' }), app_name: 'inspire-acme-customer' },
     ],
     appsByName: { ...MERGE_STATE.appsByName,
-      'inspire-acme-customer': { name: 'inspire-acme-customer', description: 'Inspire use case N01-U05 (session 42): Price promos' },
-      'globex-desk': { name: 'globex-desk', description: 'Inspire use case N04-U01 (session 77): Route trucks' } },
+      'inspire-acme-customer': { name: 'inspire-acme-customer', description: 'go/inspire use case N01-U05 (session 42): Price promos' },
+      'globex-desk': { name: 'globex-desk', description: 'go/inspire use case N04-U01 (session 77): Route trucks' } },
   };
   const ui = await openUi('wizard', domainState);
   const { page, made } = ui;
@@ -943,7 +943,7 @@ test('a new use case joins the App made for its domain by default, the badge sit
     await placeStep(page).getByRole('radio', { name: /^Create a new App/ }).check();
     await page.getByLabel('App name').waitFor();
     assert.ok((await stepLabels(page)).some((s) => /^\d+\. Where it lives$/.test(s.trim())), (await stepLabels(page)).join(', '));
-    assert.equal(await page.getByLabel('App name').inputValue(), 'inspire-acme-customer-2', 'a new App never takes the name of one Inspire built');
+    assert.equal(await page.getByLabel('App name').inputValue(), 'inspire-acme-customer-2', 'a new App never takes the name of one go/inspire built');
     await asks.quiet(800);
     await page.clock.resume();
     assert.equal(await placeStep(page).getByRole('radio', { name: /^Create a new App/ }).isChecked(), true, 'the person chose Create new, so the default does not come back');
@@ -975,7 +975,7 @@ test('a new use case joins the App made for its domain by default, the badge sit
   }
 });
 
-const PLACE_WAITING = 'wait until Inspire has listed the Apps it built, then choose where the App goes';
+const PLACE_WAITING = 'wait until go/inspire has listed the Apps it built, then choose where the App goes';
 const DOMAIN_APP_STATE = {
   ...MERGE_STATE,
   useCase: PLACE_UC,
@@ -984,7 +984,7 @@ const DOMAIN_APP_STATE = {
     ...MERGE_STATE.registry,
     { ...target('42', 'N01-U05', 'Price promos', { app: true, app_access: 'sp', app_placement: 'domain' }), app_name: 'inspire-acme-customer' },
   ],
-  appsByName: { ...MERGE_STATE.appsByName, 'inspire-acme-customer': { name: 'inspire-acme-customer', description: 'Inspire use case N01-U05 (session 42): Price promos' } },
+  appsByName: { ...MERGE_STATE.appsByName, 'inspire-acme-customer': { name: 'inspire-acme-customer', description: 'go/inspire use case N01-U05 (session 42): Price promos' } },
 };
 
 function holdAppList() {
@@ -1012,7 +1012,7 @@ test('while the App list loads nothing looks chosen and Next waits, and Create a
     await until(() => list.asked.length > 0, 'the App list is asked');
     const group = placeStep(page).getByRole('radiogroup', { name: 'Where the App goes' });
     const fresh = placeStep(page).getByRole('radio', { name: /^Create a new App/ });
-    await placeStep(page).getByText('Finding the Apps Inspire built').waitFor();
+    await placeStep(page).getByText('Finding the Apps go/inspire built').waitFor();
     assert.equal(await group.getAttribute('aria-busy'), 'true', 'the choice says it is still loading');
     assert.deepEqual(await placeStep(page).locator('input[name="app-place"]').evaluateAll((radios) => radios.map((r) => [r.value, r.checked, r.disabled])),
       [['join', false, true], ['new', false, false], ['inspire', false, false]], 'no choice looks made while the list loads, and Create a new App can be clicked');
@@ -1022,7 +1022,7 @@ test('while the App list loads nothing looks chosen and Next waits, and Create a
     await fresh.check();
     assert.equal(await fresh.isChecked(), true, 'a click on Create a new App takes while the list loads');
     await placeStep(page).locator('[data-app-new-waiting]').waitFor();
-    assert.equal(await page.getByLabel('App name').count(), 0, 'the name waits for the list, so it never takes the name of an App Inspire built');
+    assert.equal(await page.getByLabel('App name').count(), 0, 'the name waits for the list, so it never takes the name of an App go/inspire built');
     list.release();
     await page.getByLabel('App name').waitFor();
     assert.equal(await group.getAttribute('aria-busy'), 'false');
@@ -1213,7 +1213,7 @@ function manyApps(count) {
     useCase: PLACE_UC,
     registry: ids.map((id) => ({ ...target('42', `N02-U${id}`, `Finance case ${id}`, { app: true, app_access: 'sp' }), app_name: `fin-app-${id}` })),
     appsByName: Object.fromEntries(ids.map((id) => [`fin-app-${id}`,
-      { name: `fin-app-${id}`, description: `Inspire use case N02-U${id} (session 42): Finance case ${id}` }])),
+      { name: `fin-app-${id}`, description: `go/inspire use case N02-U${id} (session 42): Finance case ${id}` }])),
     useCaseScope: ids.map((id) => ({ session_id: '42', use_case_id: `N02-U${id}`, business: 'Acme', domain: 'Finance' })),
   };
 }
@@ -1257,7 +1257,7 @@ test('fifteen Apps scroll inside a list of fixed height: the wizard keeps the he
       assert.equal(await rowInView(page, 'fin-app-15'), false, 'the last App starts below the fold');
       const last = targetRadio(page, 'fin-app-15');
       const appList = placeStep(page).locator('[data-app-list]');
-      await wheelScrolls(page, appList, () => appList.locator('[data-app-target="fin-app-15"]'), { name: 'Apps Inspire built' });
+      await wheelScrolls(page, appList, () => appList.locator('[data-app-target="fin-app-15"]'), { name: 'Apps go/inspire built' });
       await page.setViewportSize({ width: 1440, height: 1000 });
       assert.equal(await rowInView(page, 'fin-app-15'), true);
       await last.check();
@@ -1306,7 +1306,7 @@ const WAREHOUSES = { warehouses: [{ id: 'wh1', name: 'Shared SQL', state: 'RUNNI
 const MANAGES = (level) => [{ access_control_list: [{ service_principal_name: 'app-sp-id', all_permissions: [{ permission_level: level }] }] }, 200];
 const LAKEBASE_LABEL = 'SQL warehouse the App saves, keeps history and runs alerts with (pages read the fast copy)';
 
-test('the App reads and saves with the SQL warehouse picked on App access, labeled for Lakebase or Delta, the build keeps its own, and a warehouse Inspire cannot manage is named with the permission it needs', async () => {
+test('the App reads and saves with the SQL warehouse picked on App access, labeled for Lakebase or Delta, the build keeps its own, and a warehouse go/inspire cannot manage is named with the permission it needs', async () => {
   const ui = await openUi('wizard', {
     me: { userName: OWNER, displayName: 'Owner' },
     warehouses: WAREHOUSES,
@@ -1332,12 +1332,12 @@ test('the App reads and saves with the SQL warehouse picked on App access, label
     assert.equal(await select.inputValue(), 'wh1', 'the build warehouse is the default');
     assert.deepEqual(await select.locator('option').allTextContents(),
       ['Shared SQL (RUNNING) · used for the build', 'Finance SQL (STOPPED)', 'Ops SQL (RUNNING)']);
-    const buildNote = field.getByText("Dashboards and alerts Inspire builds keep using the build's SQL warehouse, Shared SQL (RUNNING).", { exact: true });
+    const buildNote = field.getByText("Dashboards and alerts go/inspire builds keep using the build's SQL warehouse, Shared SQL (RUNNING).", { exact: true });
     assert.equal(await buildNote.count(), 0, 'on the build warehouse the option itself says so');
     await select.selectOption('wh2');
     await buildNote.waitFor();
-    await field.locator('[data-app-warehouse-check]').getByText('Inspire cannot manage Finance SQL, so the App cannot read and save with it: '
-      + 'ask the warehouse owner to grant Inspire CAN MANAGE on it, or pick another SQL warehouse for the App', { exact: true }).waitFor();
+    await field.locator('[data-app-warehouse-check]').getByText('go/inspire cannot manage Finance SQL, so the App cannot read and save with it: '
+      + 'ask the warehouse owner to grant go/inspire CAN MANAGE on it, or pick another SQL warehouse for the App', { exact: true }).waitFor();
     assert.ok(made.fetches.some((f) => f.path === '/api/2.0/permissions/sql/warehouses/wh2'), 'the check reads who can manage wh2');
     await select.selectOption('wh1');
     await select.selectOption('wh3');
@@ -1349,7 +1349,7 @@ test('the App reads and saves with the SQL warehouse picked on App access, label
     await openFolded(page, 'App look');
     await startWhenReady(page);
     const spec = submittedSpec(made);
-    assert.deepEqual([spec.outputs.app_warehouse_id, spec.config.warehouse_id, spec.outputs.app_backend], ['wh3', 'wh1', 'lakebase'], 'Inspire picks Lakebase itself (REQ-528)');
+    assert.deepEqual([spec.outputs.app_warehouse_id, spec.config.warehouse_id, spec.outputs.app_backend], ['wh3', 'wh1', 'lakebase'], 'go/inspire picks Lakebase itself (REQ-528)');
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();
@@ -1393,7 +1393,7 @@ test('a use case added to another use case\'s App shows that App\'s SQL warehous
       + 'demand chose when it built it; changing it would change the pages of the other use cases in it too.');
     assert.equal(await locked.locator('[data-technical-details] pre').textContent(), 'Built by use case AI01-UC02', 'the use case id sits only under Details');
     await targetRadio(page, 'care-desk').check();
-    assert.equal(await locked.count(), 0, 'an App whose warehouse Inspire cannot read shows no warehouse');
+    assert.equal(await locked.count(), 0, 'an App whose warehouse go/inspire cannot read shows no warehouse');
     await targetRadio(page, 'ops-desk').check();
     await toVibes(page);
     await startWhenReady(page);

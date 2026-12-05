@@ -15,7 +15,7 @@ const spec = () => ({
   outputs: { dashboard: true, inspire_url: HARNESS_INSPIRE_URL },
 });
 const step = (phase, status, at, message = '') => ({
-  step_id: `${phase}-${status}`, stage_name: 'Implement Use Cases', step_name: `Inspire is working on ${phase.toLowerCase()}`, sub_step_name: 'Completed: n01-u01',
+  step_id: `${phase}-${status}`, stage_name: 'Implement Use Cases', step_name: `go/inspire is working on ${phase.toLowerCase()}`, sub_step_name: 'Completed: n01-u01',
   status, message, last_updated: at, result_json: JSON.stringify({ use_case_id: 'N01-U01', phase, spec_version: 1 }),
 });
 const STATE = {

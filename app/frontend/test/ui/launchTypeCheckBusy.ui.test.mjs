@@ -9,7 +9,7 @@ test.after(closeBrowser);
 const BUSINESS = 'e.g. Contoso, Acme Corp, Retail Division';
 const CUSTOMERS = 'adb_fe_uae_01.demo_telco.customers';
 const PERSON = 'harness.person@example.com';
-const BUSY = "Inspire could not check this table's type right now. Try again.";
+const BUSY = "go/inspire could not check this table's type right now. Try again.";
 
 test('a Launch table whose type check is busy is listed with Try again, not disabled as not usable, and Try again lists it once it can be checked (REQ-180)', async () => {
   const ui = await openUi('launch', { catalogs: ['adb_fe_uae_01'], schemas: { adb_fe_uae_01: ['demo_telco'] },
@@ -22,7 +22,7 @@ test('a Launch table whose type check is busy is listed with Try again, not disa
     await idle(page);
     const busy = page.locator(`[data-type-check-busy="${CUSTOMERS}"]`);
     await busy.waitFor({ timeout: 15000 });
-    assert.match(await busy.innerText(), /Inspire could not check this table's type right now\./);
+    assert.match(await busy.innerText(), /go\/inspire could not check this table's type right now\./);
     assert.equal(await busy.getByRole('button', { name: 'Try again', exact: true }).count(), 1, 'Try again is offered');
     assert.equal(await page.locator('button[title="customers"]').count(), 0, 'a busy table cannot be picked while its check is busy');
     assert.equal(await page.locator('[data-unusable-reason]', { hasText: 'could not read' }).count(), 0, 'not shown as not usable');

@@ -10,7 +10,7 @@ test.after(closeBrowser);
 
 const ME = { me: { userName: ['owner', 'example.com'].join('@'), displayName: 'Owner' } };
 const GRANT = 'GRANT MANAGE ON TABLE `main`.`s`.`orders` TO `inspire-sp`';
-const BY_YOU = { tables: ['main.s.orders'], grant: [GRANT], text: 'When the build starts, Inspire uses your permissions to let the App it makes read main.s.orders' };
+const BY_YOU = { tables: ['main.s.orders'], grant: [GRANT], text: 'When the build starts, go/inspire uses your permissions to let the App it makes read main.s.orders' };
 
 async function open({ reads, byYou }) {
   const ui = await openUi('wizard', ME);
@@ -48,7 +48,7 @@ test('no source the App cannot read: Build is on, no "Send this to", no grant li
 });
 
 test('RC5-BLD-04: a stale app_reads_by_you never covers a table the App cannot read: the warning shows and Build stays on', async () => {
-  const reads = { tables: [{ table: 'main.s.orders', owner: 'owner@example.com' }], text: 'Inspire cannot share main.s.orders' };
+  const reads = { tables: [{ table: 'main.s.orders', owner: 'owner@example.com' }], text: 'go/inspire cannot share main.s.orders' };
   const { ui, page } = await open({ reads, byYou: BY_YOU });
   try {
     await page.getByRole('note', { name: 'Data the new App cannot read' }).waitFor({ timeout: 15000 });
@@ -60,7 +60,7 @@ test('RC5-BLD-04: a stale app_reads_by_you never covers a table the App cannot r
 });
 
 test('RC5-BLD-04: a table owned by someone else: the warning shows once, no GRANT box, Build stays on', async () => {
-  const reads = { tables: [{ table: 'main.s.returns', owner: 'data-eng' }, { table: 'main.s.refunds', owner: 'data-eng' }], text: 'Inspire cannot share main.s.returns' };
+  const reads = { tables: [{ table: 'main.s.returns', owner: 'data-eng' }, { table: 'main.s.refunds', owner: 'data-eng' }], text: 'go/inspire cannot share main.s.returns' };
   const { ui, page } = await open({ reads });
   try {
     await page.getByRole('note', { name: 'Data the new App cannot read' }).waitFor({ timeout: 15000 });

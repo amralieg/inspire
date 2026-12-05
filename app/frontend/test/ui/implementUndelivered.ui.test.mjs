@@ -7,7 +7,7 @@ import { closeBrowser, openUi } from './uiSupport.mjs';
 test.after(closeBrowser);
 
 const OWNER = ['owner', 'example.com'].join('@');
-const APP_FAILED = 'App not published: Inspire tried 2 times and could not build it: the App still failed after 3 Genie rounds: '
+const APP_FAILED = 'App not published: go/inspire tried 2 times and could not build it: the App still failed after 3 Genie rounds: '
   + 'page.json does not fit the App: page setting 11 needs a name of its own, of letters, digits and _';
 const MESSAGE = `${APP_FAILED}; Notebook: Genie used Literal inspire_read_source calls reused by every step instead of Direct Spark table and SQL reads`;
 const spec = () => {
@@ -21,7 +21,7 @@ const row = (status, assets, message) => ({
 });
 const notPublished = {
   notebook: { state: 'ready', spec_version: 1 }, app: { state: 'failed', error: APP_FAILED.slice('App not published: '.length), spec_version: 1 },
-  delivery: { spec_version: 1, delivered: [], not_delivered: [{ output: 'app', label: 'App', reason: 'Inspire tried 2 times and could not build it' }] },
+  delivery: { spec_version: 1, delivered: [], not_delivered: [{ output: 'app', label: 'App', reason: 'go/inspire tried 2 times and could not build it' }] },
 };
 
 test('a build whose App was not published says MVP incomplete in one plain sentence, with the raw reason under Details', async () => {
@@ -33,7 +33,7 @@ test('a build whose App was not published says MVP incomplete in one plain sente
     assert.match(await card.locator('[data-build-headline]').textContent(), new RegExp(`^${UNDELIVERED_LABEL}`));
     assert.equal(await card.getByText(/^Warnings$/).count(), 0, 'an App that was not published is never a build done with warnings');
     const said = page.locator('[data-build-summary-reason], [data-build-reason]');
-    assert.equal(await said.textContent(), 'The MVP is incomplete: Inspire could not build the App. Rebuild in Add or change features to try again.');
+    assert.equal(await said.textContent(), 'The MVP is incomplete: go/inspire could not build the App. Rebuild in Add or change features to try again.');
     assert.doesNotMatch(await said.textContent(), /page\.json|Genie rounds/);
     const details = page.locator('[data-technical-details]');
     assert.equal(await details.locator('summary').textContent(), 'Details');

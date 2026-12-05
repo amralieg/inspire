@@ -227,7 +227,7 @@ test('REQ-644: the catalog list and the scope counts are read once per wizard, h
   }
 });
 
-test('REQ-643: Let Inspire find suitable data runs end to end: Classify, Links (with its link), Filters, Domains, Review, one launch with the tables (must-fail on f5a780647)', async () => {
+test('REQ-643: Let go/inspire find suitable data runs end to end: Classify, Links (with its link), Filters, Domains, Review, one launch with the tables (must-fail on f5a780647)', async () => {
   const { ui, dialog } = await openWizard('find');
   try {
     await next(dialog).click();

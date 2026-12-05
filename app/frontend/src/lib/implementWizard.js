@@ -24,7 +24,7 @@ export const CHANGE_CHOICES_LABEL = 'Change choices and build again';
 export const VIBE_FEATURES_LABEL = 'Add or change features';
 export const OPEN_ALL_SETTINGS = 'Open all settings';
 
-export const MVP_MODE_LABEL = 'Inspire builds the MVP';
+export const MVP_MODE_LABEL = 'go/inspire builds the MVP';
 export const NOTEBOOK_MODE_LABEL = 'I will build it myself';
 
 export const DELIVERY_LABEL = 'What to deliver';
@@ -67,7 +67,7 @@ export const MEASURE_IMPACT_PART = 'impact';
 const IMPACT_FOCUS = ['kpi', 'holdout', MEASURE_IMPACT_PART];
 // The decision a focus opens on the impact screen, or null when it does not open the impact screen.
 // The one-line summary of an impact decision, shown on its fold line and on the Review & build rows.
-export const impactPartSummary = (spec, part) => (part === 'kpi' ? (kpiTargetOf(spec) || 'Inspire picks')
+export const impactPartSummary = (spec, part) => (part === 'kpi' ? (kpiTargetOf(spec) || 'go/inspire picks')
   : holdoutOf(spec).enabled ? `Yes, ${holdoutPercentText(spec) || '?'}% kept aside` : 'No');
 export const impactPartOf = (focus) => (IMPACT_FOCUS.includes(focus?.step) ? (focus.step === 'holdout' ? 'holdout' : 'kpi') : null);
 
@@ -171,8 +171,8 @@ export const APP_PLACEMENTS = [
   { id: 'domain', label: 'One App per business domain', blurb: 'Use cases of the same domain share one App, so the people of that domain find them in one place.' },
   { id: 'use_case', label: 'One App per use case', blurb: 'Each use case gets an App of its own.' },
   { id: 'business', label: 'One App for all use cases', blurb: 'Every use case of this business goes into one App, whatever its domain.' },
-  { id: 'inspire', label: 'Inside Inspire', note: 'For trying a page only.',
-    blurb: 'Inspire runs the page in its Run tab, with no App of its own. The page reads with the App\u2019s own access, so everyone sees the same rows. Use it to try a page, then give it its own App.' },
+  { id: 'inspire', label: 'Inside go/inspire', note: 'For trying a page only.',
+    blurb: 'go/inspire runs the page in its Run tab, with no App of its own. The page reads with the App\u2019s own access, so everyone sees the same rows. Use it to try a page, then give it its own App.' },
 ];
 export const APP_PLACEMENT_IDS = APP_PLACEMENTS.map((p) => p.id);
 export const APP_PLACEMENT_DEFAULT = 'domain';
@@ -184,7 +184,7 @@ export const INSIDE_WAREHOUSE_TOGGLE = 'SQL warehouse settings';
 export const INSIDE_WAREHOUSE_LABEL = 'SQL warehouse the App reads with (the App needs CAN MANAGE on it)';
 export const INSIDE_WAREHOUSE_PROBLEM = 'pick the SQL warehouse the App reads with; the App needs CAN MANAGE on it';
 export const RUN_LINK_LABEL = 'Open in Run';
-export const APP_PLACE_WAITING = 'wait until Inspire has listed the Apps it built, then choose where the App goes';
+export const APP_PLACE_WAITING = 'wait until go/inspire has listed the Apps it built, then choose where the App goes';
 
 export function insideInspire(spec) {
   return Boolean(spec?.outputs?.app) && spec.outputs.app_placement === APP_INSIDE;
@@ -218,7 +218,7 @@ export const APP_ACCESS_CHOICES = [
   { id: 'user', label: 'Sensitive data: each person signs in as themselves (per-user)',
     blurb: 'Each person sees only the rows their own access allows.' },
   { id: 'sp', label: 'Internal data: everyone sees the same rows',
-    blurb: 'The App reads with its own access, and Inspire lets it read the result table.' },
+    blurb: 'The App reads with its own access, and go/inspire lets it read the result table.' },
 ];
 export const APP_ACCESS_DEFAULT = 'user';
 export const REMOVED_OUTPUT_DEFAULT = 'keep';
@@ -226,7 +226,7 @@ export const REMOVED_OUTPUT_DEFAULT = 'keep';
 export const APP_ACCESS_NOTE = 'The App opens as each viewer, who sees what they can read or requests access.';
 
 // REQ-528: the person never picks the App's storage. Inspire uses Lakebase when the workspace has it and Inspire can use it, and Delta otherwise.
-export const LAKEBASE_CHECKING = 'Inspire is still checking whether fast pages are possible here';
+export const LAKEBASE_CHECKING = 'go/inspire is still checking whether fast pages are possible here';
 
 export function enforceOf(offer) {
   const enforce = offer?.enforce;
@@ -272,7 +272,7 @@ export function appStorageText(spec, offer) {
   const { backend, why, checking, plain } = appStorageOf(spec, offer);
   if (!backend) return '';
   if (plain) return `Delta tables (${why})`;
-  if (checking) return 'Inspire is still checking whether Lakebase is available here';
+  if (checking) return 'go/inspire is still checking whether Lakebase is available here';
   return backend === 'lakebase' ? 'Fast pages (Lakebase)' : `Delta, because ${why}`;
 }
 
@@ -322,7 +322,7 @@ export function skippedAsksText(spec) {
   const { refused, conflicts } = skippedVibeAsks(spec);
   const parts = [...(refused.length ? [vibeRefusalText(refused)] : []), ...conflicts.map((c) => `“${c.asks[0]}” and “${c.asks[1]}” ask for opposite things`)];
   const count = refused.length + new Set(conflicts.flatMap((c) => c.asks.map(askKey))).size;
-  return parts.length ? `Inspire builds without ${count === 1 ? 'this ask' : `these ${count} asks`}: ${parts.join('; ')}.` : '';
+  return parts.length ? `go/inspire builds without ${count === 1 ? 'this ask' : `these ${count} asks`}: ${parts.join('; ')}.` : '';
 }
 
 export function withFirstRunSaved(spec, edited = null, wholeGroups = '') {
@@ -365,7 +365,7 @@ export const experienceOf = (value) => (APP_EXPERIENCE_CHOICES.some((c) => c.id 
 export const experienceDefault = (spec) => (spec?.based_on_version != null && spec.based_on_version !== '' ? 'ui' : APP_EXPERIENCE_DEFAULT);
 export const PER_USER_OFF = ['alerts'];
 export const APP_OPTIONS = [
-  { id: 'modify', label: 'Let people edit data', blurb: 'People can change records in the App, and Inspire keeps who changed what.' },
+  { id: 'modify', label: 'Let people edit data', blurb: 'People can change records in the App, and go/inspire keeps who changed what.' },
   { id: 'decisions', label: 'Record decisions',
     blurb: 'People can record what they decided on each record, with who decided and when. They own, track and dismiss each flagged record (the action tracker).' },
   { id: 'alerts', label: 'Send alerts',
@@ -392,7 +392,7 @@ export const HOLDOUT_SHARE_DEFAULT = 0.1;
 export const HOLDOUT_MIN_PERCENT = 1;
 export const HOLDOUT_MAX_PERCENT = 50;
 export const HOLDOUT_LABEL = 'Hold back a share of records to measure impact';
-export const HOLDOUT_BLURB = 'Inspire leaves the held-back records alone, so it can compare their results with the records people acted on.';
+export const HOLDOUT_BLURB = 'go/inspire leaves the held-back records alone, so it can compare their results with the records people acted on.';
 export const HOLDOUT_PERCENT_PROBLEM = `the share of records to hold back must be ${HOLDOUT_MIN_PERCENT}% to ${HOLDOUT_MAX_PERCENT}%`;
 
 export const APP_LOOK_DEFAULT = { style: 'a', layout: 'sidebar', palette: 'default', theme: 'light' };
@@ -442,7 +442,7 @@ export const APP_CHART_KINDS = [
 export const APP_CHARTS_NOTE = `Pick the kinds of chart the App draws, at least ${APP_CHARTS_MIN}. Genie draws one of each, and tells you why `
   + 'when your results cannot draw one. Each chart has an Explain button that asks Genie what it shows.';
 export const APP_CHARTS_MIN_NOTE = `Keep at least ${APP_CHARTS_MIN} kinds.`;
-export const APP_CHARTS_RESET = "Use Inspire's pick";
+export const APP_CHARTS_RESET = "Use go/inspire's pick";
 export const APP_SCREENS = ['runs', 'impact'];
 export const APP_PAGES_NOTE = 'Turn off a page the App does not need. Things to fix and Ask Genie are always on.';
 export const APP_ALWAYS_ON = 'Always on';
@@ -472,7 +472,7 @@ export function appChartsPicked(spec) {
 export function appChartPickText(look, dates = null) {
   const names = appChartPick(look).filter((id) => id !== 'trend' || dates !== false)
     .map((id) => APP_CHART_KINDS.find((k) => k.id === id)?.label.toLowerCase() || id);
-  return `Inspire's pick: ${joinWords(names)}.`;
+  return `go/inspire's pick: ${joinWords(names)}.`;
 }
 
 export function withAppChart(spec, id, on, look, dates = null) {
@@ -503,8 +503,8 @@ export function appPagesOf(spec) {
   const options = outputs.app_options || {};
   const shared = outputs.app_access !== 'user';
   const screens = appScreensOf(spec);
-  const fix = ['What needs action: the totals, the charts you pick, and every flagged record with the reason Inspire flagged it.'];
-  if (options.modify) fix.push('People can edit a record, and Inspire keeps who changed what.');
+  const fix = ['What needs action: the totals, the charts you pick, and every flagged record with the reason go/inspire flagged it.'];
+  if (options.modify) fix.push('People can edit a record, and go/inspire keeps who changed what.');
   if (options.decisions) fix.push('People own, track and dismiss each flagged record.');
   return [
     { id: 'fix', label: 'Things to fix', blurb: fix.join(' '), on: true, fixed: true },
@@ -545,9 +545,9 @@ export const IMPLEMENT_OUTPUTS = [
 ];
 
 export const VIBES_MAX = 2000;
-export const VIBES_HELP = "Tell Genie what you want in your own words. Your asks win over Inspire's defaults.";
+export const VIBES_HELP = "Tell Genie what you want in your own words. Your asks win over go/inspire's defaults.";
 export const VIBES_STEP_TITLE = 'Anything else Genie should build in?';
-export const VIBE_ROUTING = 'Inspire sends each ask to the part it changes, and an ask that changes the analysis rebuilds the notebook and every part after it';
+export const VIBE_ROUTING = 'go/inspire sends each ask to the part it changes, and an ask that changes the analysis rebuilds the notebook and every part after it';
 export const VIBES_STEP_NOTE = `${VIBES_HELP} One optional box for the whole MVP; the gray text is only an example.`;
 
 export const IMPLEMENT_DONE_STATUSES = ['ready', 'ready_with_warnings'];
@@ -561,7 +561,7 @@ export function builtVersion(history) {
   return row && row.status !== IMPLEMENT_UNINSTALLED ? row.spec_version : null;
 }
 
-export const APP_UPDATED_TEXT = 'App updated to the current Inspire App code';
+export const APP_UPDATED_TEXT = 'App updated to the current go/inspire App code';
 
 // REQ-241: under keep-previous the previous App keeps its name and serves people; the newest build's App is a side App at a new name.
 // That previous App is listed in kept.assets with output 'app'. Its version is the live App version.
@@ -621,10 +621,10 @@ export function appVersionLines(history) {
 export function vibePreviousChoices(live, next, inPlace = false) {
   return [
     { id: 'keep', label: `Keep v${live} live`,
-      text: `v${live} stays as it is. Inspire builds each changed part again next to it, named v${next}, so you can compare them. Remove v${live} later on the Build page.${
+      text: `v${live} stays as it is. go/inspire builds each changed part again next to it, named v${next}, so you can compare them. Remove v${live} later on the Build page.${
         inPlace ? ' The alert is changed in place.' : ''}` },
     { id: 'remove', label: `Remove v${live} once v${next} is ready`,
-      text: `Inspire changes each part in place. v${live} stays live until v${next} is built, and you can still roll a part back to it.` },
+      text: `go/inspire changes each part in place. v${live} stays live until v${next} is built, and you can still roll a part back to it.` },
   ];
 }
 
@@ -754,8 +754,8 @@ export function collectedVibesText({ added = 0, removed = 0, gone = [] } = {}) {
   if (added === 1) said.push('The ask you collected is in the box below. Check it, then build.');
   else if (added) said.push(`The ${added} asks you collected are in the box below. Check them, then build.`);
   const also = added ? 'also ' : '';
-  if (removed === 1) said.push(`Inspire ${also}takes out the earlier ask you removed.`);
-  else if (removed) said.push(`Inspire ${also}takes out the ${removed} earlier asks you removed.`);
+  if (removed === 1) said.push(`go/inspire ${also}takes out the earlier ask you removed.`);
+  else if (removed) said.push(`go/inspire ${also}takes out the ${removed} earlier asks you removed.`);
   if (gone.length) said.push(`Not taken out: ${joinWords(gone.map((t) => `“${t}”`))}, because no part holds ${gone.length === 1 ? 'it' : 'them'} any more.`);
   return said.join(' ');
 }
@@ -843,7 +843,7 @@ export function nextAppName(name) {
 }
 
 export function appRenamedText(taken, free) {
-  return `'${taken}' is used by another App in this workspace, so Inspire named this App '${free}'.`;
+  return `'${taken}' is used by another App in this workspace, so go/inspire named this App '${free}'.`;
 }
 
 export function caseIdOf(uc) {
@@ -971,7 +971,7 @@ export function revertLostSwaps(spec, uc, missing) {
 export function revertedSwapsText(reverted) {
   return (reverted || []).map((r) => {
     const cleared = clearedText(r.cleared);
-    return `${r.chosen} is missing or not readable (${r.reason}), so this version goes back to ${r.original}, the table Inspire picked`
+    return `${r.chosen} is missing or not readable (${r.reason}), so this version goes back to ${r.original}, the table go/inspire picked`
       + `${cleared ? `, and clears ${cleared}` : ''}.`;
   }).concat(reverted?.length ? ['Use Change to pick another table.'] : []).join(' ');
 }
@@ -1057,17 +1057,17 @@ export function checkCallRefused(err) {
 }
 
 export function uncountedReadiness(scope) {
-  return { skipped: true, unchecked: `Inspire could not count the rows in ${scope.table}. You can go on; the preview run checks the data.` };
+  return { skipped: true, unchecked: `go/inspire could not count the rows in ${scope.table}. You can go on; the preview run checks the data.` };
 }
 
 export function outputUncheckedText(table, err) {
-  return `Inspire could not check that you can write ${table} (${err?.message || 'no answer'}). You can go on; the build checks it again.`;
+  return `go/inspire could not check that you can write ${table} (${err?.message || 'no answer'}). You can go on; the build checks it again.`;
 }
 
 export function readinessText(readiness, scope) {
   if (readiness?.unchecked) return readiness.unchecked;
   if (!readiness || readiness.skipped || Number(readiness.row_count) === 0) return '';
-  const found = `Inspire found ${(Number(readiness.row_count) || 0).toLocaleString('en-US')} rows to work with in ${scope.table}.`;
+  const found = `go/inspire found ${(Number(readiness.row_count) || 0).toLocaleString('en-US')} rows to work with in ${scope.table}.`;
   const left = scope.uncounted || [];
   if (!left.length) return found;
   return `${found} This count leaves out ${left.join(' and ')}; the preview run applies ${left.length === 1 ? 'it' : 'them'}.`;
@@ -1178,14 +1178,14 @@ export function planLines(summary, { shared = null, live = null } = {}) {
   if (resultTableMoveNote(summary)) lines.push(resultTableMoveNote(summary));
   if (summary.classes?.length) lines.push(`Changes: ${summary.classes.join(', ')}`);
   const vibed = Boolean(summary.classes?.includes('vibe'));
-  lines.push(summary.refill ? 'Genie rewrites the notebook and Inspire re-runs the preview'
-    : vibed ? 'Inspire reads your vibe first and rebuilds only the parts it changes; an ask that changes the analysis rebuilds the notebook and every part after it'
+  lines.push(summary.refill ? 'Genie rewrites the notebook and go/inspire re-runs the preview'
+    : vibed ? 'go/inspire reads your vibe first and rebuilds only the parts it changes; an ask that changes the analysis rebuilds the notebook and every part after it'
       : 'The built notebook is kept as it is');
   if (summary.build?.length) lines.push(`Builds: ${label(summary.build)}`);
   if (summary.refresh?.length) lines.push(`Refreshes: ${label(summary.refresh)}`);
   const rolled = (summary.rollback || []).filter((n) => !(summary.update || []).includes(n));
   if (rolled.length) lines.push(`Rolls back: ${label(rolled)}`);
-  if (summary.update?.length) lines.push('Updates the App to the current Inspire App code');
+  if (summary.update?.length) lines.push('Updates the App to the current go/inspire App code');
   const removed = (summary.delete || []).map((n) => [n, sharedHolding(n, shared, live)]);
   const deleted = removed.filter(([, holding]) => !holding).map(([n]) => n);
   if (deleted.length) lines.push(`Deletes: ${label(deleted)}`);
@@ -1245,7 +1245,7 @@ export function nameOrEmpty(make) {
 
 export const RESULT_PLACES = [
   { id: 'own', label: 'Its own schema' },
-  { id: 'inspire', label: 'The Inspire database schema' },
+  { id: 'inspire', label: 'The go/inspire database schema' },
   { id: 'pick', label: 'Pick a catalog and schema' },
 ];
 
@@ -1276,8 +1276,8 @@ export function ownSchemaPickPermission(place, ownSchema) {
 
 export function ownSchemaFallbackNote(catalog, me = '') {
   // REQ-418 (D-SL-10B): the App creates the schema, so the App's rights are the ones that decide, and the App is the one to grant.
-  const who = String(me || '').trim() ? `the App, \`${String(me).trim()}\`` : 'the Inspire App';
-  return `The Inspire App cannot create schemas in ${catalog}, so this use case's tables go to the Inspire database schema. For a schema of its own, `
+  const who = String(me || '').trim() ? `the App, \`${String(me).trim()}\`` : 'the go/inspire App';
+  return `The go/inspire App cannot create schemas in ${catalog}, so this use case's tables go to the go/inspire database schema. For a schema of its own, `
     + `ask your data owner to give ${who} CREATE SCHEMA on ${catalog}, then pick Its own schema again. The exact command is in Permission Required.`;
 }
 
@@ -1288,7 +1288,7 @@ export function ownSchemaGrantPermission(catalog, me = '') {
     statements: [`GRANT CREATE SCHEMA ON CATALOG \`${catalog}\` TO ${who ? `\`${who}\`` : '<you>'}`], // PERMISSION_DIALOG
     instructions: [],
     principal: who || 'you',
-    why: `Inspire cannot create the use case schema in ${catalog} with your sign-in.`,
+    why: `go/inspire cannot create the use case schema in ${catalog} with your sign-in.`,
   };
 }
 
@@ -1297,9 +1297,9 @@ export function ownSchemaHolderText(holder = {}, { useCaseId = '', inspireDataba
   const db = String(holder.database || '').trim();
   const sid = String(holder.session || '').trim();
   if (uc && uc.toLowerCase() !== String(useCaseId).trim().toLowerCase()) return `it holds use case ${uc}`;
-  if (db && db !== inspireDatabaseKey(inspireDatabase)) return `it belongs to the Inspire database ${db}`;
+  if (db && db !== inspireDatabaseKey(inspireDatabase)) return `it belongs to the go/inspire database ${db}`;
   if (sid && !db) return `it holds session ${sid}`;
-  return 'Inspire did not create it for this use case';
+  return 'go/inspire did not create it for this use case';
 }
 
 export function ownSchemaClashNote(schema, holder, chosen = '', who = {}) {
@@ -1308,12 +1308,12 @@ export function ownSchemaClashNote(schema, holder, chosen = '', who = {}) {
 }
 
 export function ownSchemaReuseNote(schema, otherSession, table) {
-  return `${schema} is this use case's schema from session ${otherSession} of this Inspire database, so Inspire uses it again; `
+  return `${schema} is this use case's schema from session ${otherSession} of this go/inspire database, so go/inspire uses it again; `
     + `this session's results go to ${table} so session ${otherSession} keeps its rows.`;
 }
 
 export function ownSchemaAllTakenNote(first, last) {
-  return `${first} through ${last} already exist and none is this use case's schema, so this use case's tables go to the Inspire database schema.`;
+  return `${first} through ${last} already exist and none is this use case's schema, so this use case's tables go to the go/inspire database schema.`;
 }
 
 export function defaultSpecFromUseCase(uc, { warehouseId, inspireDatabase, sessionId, owner, businessName } = {}) {
@@ -1565,7 +1565,7 @@ export function columnRoleProblem(role, column, type, { trainsModel = true, tags
   return '';
 }
 
-export const RESET_ROLES_LABEL = "Reset roles to Inspire's choice";
+export const RESET_ROLES_LABEL = "Reset roles to go/inspire's choice";
 
 function roleColumn(ref, columnsByTable) {
   const table = tableOfRef(ref);
@@ -1862,7 +1862,7 @@ export function genieCodeOff(features) {
   return verdict && verdict.available === false ? { reason: String(verdict.reason || ''), fix: String(verdict.fix || '') } : null;
 }
 
-export const GENIE_CODE_OFF_TITLE = 'Inspire cannot build the MVP in this workspace yet';
+export const GENIE_CODE_OFF_TITLE = 'go/inspire cannot build the MVP in this workspace yet';
 
 export const PREFLIGHT_LABELS = {
   genie_code: 'Databricks AI',
@@ -1968,7 +1968,7 @@ export function rebuildableOutputs(latest) {
   return IMPLEMENT_OUTPUTS.filter((o) => chosen[o.id] && BUILT_ASSET_STATES.includes(assets[o.id]?.state));
 }
 
-export const REBUILD_AS_IS_NOTE = 'Rebuild as is: build the current choices again, for example to pick up a new Inspire version.';
+export const REBUILD_AS_IS_NOTE = 'Rebuild as is: build the current choices again, for example to pick up a new go/inspire version.';
 
 export function rebuildNeedsChoice(plan, rebuildAsIs) {
   return Boolean(plan?.unchanged) && !rebuildAsIs;
@@ -2037,7 +2037,7 @@ export function sectionErrors(section, spec, extras = {}) {
   }
   if (section === 'app_place' && spec.outputs.app) {
     if (extras.placeSettled === false) errors.push(APP_PLACE_WAITING);
-    if (!APP_PLACEMENT_IDS.includes(spec.outputs.app_placement)) errors.push('choose how Inspire organizes Apps');
+    if (!APP_PLACEMENT_IDS.includes(spec.outputs.app_placement)) errors.push('choose how go/inspire organizes Apps');
     if (insideInspire(spec)) errors.push(...insideProblems(spec));
     else if (!APP_NAME_RE.test(spec.outputs.app_name || '')) errors.push('app name must be 3-30 lowercase letters, digits and dashes');
     else if (hubNameKept(spec, extras.held)) errors.push(HUB_NAME_KEPT);
@@ -2073,7 +2073,7 @@ export function sectionErrors(section, spec, extras = {}) {
 
 function insideProblems(spec) {
   const problems = [];
-  if (spec.outputs.merge?.app) problems.push('an App Inside Inspire has no App of its own to join: create it Inside Inspire or pick the App to add it to');
+  if (spec.outputs.merge?.app) problems.push('an App Inside go/inspire has no App of its own to join: create it Inside go/inspire or pick the App to add it to');
   if (!String(spec.outputs.app_warehouse_id || '').trim()) problems.push(INSIDE_WAREHOUSE_PROBLEM);
   return problems;
 }
@@ -2082,7 +2082,7 @@ function mergePickProblems(spec, extras, names) {
   return names.filter((name) => {
     const id = spec.outputs.merge?.[name];
     return spec.outputs[name] && id && extras.mergeTargets && extras.held?.[name] !== id && !mergeTargetOf(extras.mergeTargets, name, id);
-  }).map((name) => `pick a ${IMPLEMENT_OUTPUTS.find((o) => o.id === name).label} Inspire built to add to, or choose Create new`);
+  }).map((name) => `pick a ${IMPLEMENT_OUTPUTS.find((o) => o.id === name).label} go/inspire built to add to, or choose Create new`);
 }
 
 function stepOf(id, mode, spec, scope) {
@@ -2129,10 +2129,10 @@ const ACCESS_PLACES = [['the catalog', /\bon (?:the )?catalog\b/i], ['the schema
 
 export function needsAccess(detail = '') {
   const places = ACCESS_PLACES.filter(([, re]) => re.test(String(detail || ''))).map(([place]) => place);
-  return `Needs access Inspire does not have ${places.length ? `on ${joinWords(places)}` : 'yet'}.`;
+  return `Needs access go/inspire does not have ${places.length ? `on ${joinWords(places)}` : 'yet'}.`;
 }
 
-export const CANNOT_HERE = 'Inspire cannot create this here.';
+export const CANNOT_HERE = 'go/inspire cannot create this here.';
 
 export const NONE_WORKS = 'None of these can work here';
 
@@ -2146,7 +2146,7 @@ export function affordable(order, blocks = {}, reasonOf = () => '', labelOf = (i
 
 export function notFoundPlace(detail = '') {
   const found = /\b(catalog|schema) (\S+) does not exist\b/i.exec(String(detail || ''));
-  return found ? `The ${found[1].toLowerCase()} ${found[2]} does not exist, or Inspire cannot see it.` : '';
+  return found ? `The ${found[1].toLowerCase()} ${found[2]} does not exist, or go/inspire cannot see it.` : '';
 }
 
 export function blockWhy(detail) {
@@ -2330,12 +2330,12 @@ export function warehouseStateNote(warehouses, id) {
 }
 
 export function warehouseListNote(warehouses) {
-  if (Array.isArray(warehouses) && !warehouses.length) return 'Inspire found no SQL warehouse you can use. Type the warehouse id, or ask an admin for CAN USE on one.';
+  if (Array.isArray(warehouses) && !warehouses.length) return 'go/inspire found no SQL warehouse you can use. Type the warehouse id, or ask an admin for CAN USE on one.';
   return '';
 }
 
 export function buildWarehouseNote(warehouses, id) {
-  return `Dashboards and alerts Inspire builds keep using the build's SQL warehouse, ${warehouseText(warehouses, id)}.`;
+  return `Dashboards and alerts go/inspire builds keep using the build's SQL warehouse, ${warehouseText(warehouses, id)}.`;
 }
 
 export function joinedWarehouseText(target) {
@@ -2356,7 +2356,7 @@ export function heldAssets(assets, gone) {
 }
 
 export function goneAssetText(label, id) {
-  return `The ${label} this use case had, ${id}, no longer exists, so Genie can add the use case to one Inspire built or create a new one.`;
+  return `The ${label} this use case had, ${id}, no longer exists, so Genie can add the use case to one go/inspire built or create a new one.`;
 }
 
 const scopeKey = (value) => String(value ?? '').trim().toLowerCase();
@@ -2369,7 +2369,7 @@ export function appPlacementFit(target, { business, domain, placement }) {
   const uses = target?.use_cases || [];
   if (!uses.length || uses.some((u) => u.business == null || (placement !== 'business' && u.domain == null))) {
     return { fit: 'not_recommended',
-      reason: 'Inspire cannot tell which business and domain its use cases belong to, so it cannot tell who should use it.' };
+      reason: 'go/inspire cannot tell which business and domain its use cases belong to, so it cannot tell who should use it.' };
   }
   const others = distinctScopes(uses.map((u) => u.business).filter((b) => scopeKey(b) !== scopeKey(business)));
   if (others.length) {
@@ -2691,7 +2691,7 @@ export function grainCheck(spec, uc, columnsByTable, tables) {
 export function grainText(check) {
   if (!check || check.state === 'unknown') return '';
   if (check.state === 'personal' && !check.row.chosen) {
-    return `Inspire's own key ${check.row.ref} holds personal details, so the build keys the result on another key of its table, or on a `
+    return `go/inspire's own key ${check.row.ref} holds personal details, so the build keys the result on another key of its table, or on a `
       + `hashed copy when there is none. Pick the entity key below to choose it yourself.`;
   }
   if (check.state === 'personal') return `${check.row.ref} cannot be the key of the result: ${PERSONAL_KEY_REASON}.`;
@@ -2798,7 +2798,7 @@ export function buildAgainChanges(latest) {
 
 export function buildAgainHint(latest) {
   const version = versionOf(latest);
-  return `Try again asks for v${version} again as v${version + 1}, with the same choices, and Inspire repairs what it can on the way.`;
+  return `Try again asks for v${version} again as v${version + 1}, with the same choices, and go/inspire repairs what it can on the way.`;
 }
 
 const BARE_RUN_MESSAGE = /^(?:https?:\/\/\S+|run \d+)$/i;
@@ -2808,10 +2808,10 @@ export function shownStatusMessage(latest) {
   return BARE_RUN_MESSAGE.test(message) ? '' : message;
 }
 
-export const TERMINAL_STOP_HINT = 'Trying again as it is would fail the same way, so Inspire does not offer it. Pick one of these instead:';
-export const TERMINAL_NEEDS_CHANGE = 'This version failed the same way twice, so Inspire will not send it again unchanged. Add an ask here, or pick a choice on the failure panel, then rebuild.';
+export const TERMINAL_STOP_HINT = 'Trying again as it is would fail the same way, so go/inspire does not offer it. Pick one of these instead:';
+export const TERMINAL_NEEDS_CHANGE = 'This version failed the same way twice, so go/inspire will not send it again unchanged. Add an ask here, or pick a choice on the failure panel, then rebuild.';
 export const FAILURE_CHOICES_HEADING = 'What you can do now';
-export const FAILURE_ROUNDS_HEADING = 'What Inspire tried';
+export const FAILURE_ROUNDS_HEADING = 'What go/inspire tried';
 const SMALLER_RUN_SHARE = 5;
 
 export function genieNotebookRequest({ inspireDatabase, warehouseId, sessionId, useCaseId, notebookPath }) {
@@ -2839,8 +2839,8 @@ export function failureChoices(latest, { technique = '', notebookUrl = '' } = {}
     detail: using ? `Ask Genie for a simpler method than ${using}.` : 'Ask Genie for a simpler analytical method.',
     seed: { text: `Use a simpler analytical technique than ${using || 'the current one'}, and keep the same result table and outputs.` } });
   choices.push({ id: 'notebook', label: 'Take the notebook and build it yourself',
-    detail: notebookUrl ? 'Open the Databricks AI notebook Inspire wrote for this use case and run it yourself.'
-      : 'Inspire writes the Databricks AI notebook for this use case, and you run it yourself.', url: notebookUrl });
+    detail: notebookUrl ? 'Open the Databricks AI notebook go/inspire wrote for this use case and run it yourself.'
+      : 'go/inspire writes the Databricks AI notebook for this use case, and you run it yourself.', url: notebookUrl });
   choices.push({ id: 'ask', label: 'Ask Genie to fix it my way', detail: 'Tell Genie in your own words what to change, then rebuild.', seed: { text: '' } });
   return choices;
 }
@@ -2850,15 +2850,15 @@ const NEVER_PICKED_UP_RE = /^the run building (v\d+) ended \([\s\S]+\) while \1 
 export function stoppedWords(stalled) {
   const reason = String(stalled?.reason || '').trim();
   const queued = NEVER_PICKED_UP_RE.exec(reason);
-  if (queued) return `The build job ended before Inspire started building ${queued[1]}`;
+  if (queued) return `The build job ended before go/inspire started building ${queued[1]}`;
   return reason || 'its run stopped before it finished';
 }
 
 export function stoppedChoices({ notebookUrl = '' } = {}) {
   return [
     { id: 'notebook', label: 'Build it without the App', url: notebookUrl,
-      detail: notebookUrl ? 'Open the Databricks AI notebook Inspire wrote for this use case and run it yourself.'
-        : 'Inspire writes the Databricks AI notebook for this use case, and you run it yourself.' },
+      detail: notebookUrl ? 'Open the Databricks AI notebook go/inspire wrote for this use case and run it yourself.'
+        : 'go/inspire writes the Databricks AI notebook for this use case, and you run it yourself.' },
   ];
 }
 
@@ -2876,7 +2876,7 @@ export const VIBE_NOT_MET_WORDS = 'Vibes not met, not published';
 export const VIBE_NOT_MET_FIRST = `${VIBE_NOT_MET_WORDS}: nothing is live yet`;
 
 export function heldNoReasonText(version) {
-  return `Inspire held v${version} but wrote no reason, so this page cannot say what was not met or what stays live: press Try again to build it again`;
+  return `go/inspire held v${version} but wrote no reason, so this page cannot say what was not met or what stays live: press Try again to build it again`;
 }
 
 export function runStopped(status, stalled = null) {
@@ -2925,7 +2925,7 @@ export function statusReason(latest, stalled = null) {
   }
   const missing = ['ready', 'ready_with_warnings'].includes(s) ? undeliveredOutputs(latest) : [];
   if (missing.length) {
-    return `The MVP is incomplete: Inspire could not build ${joinWords(missing.map((m) => `the ${m.label}`))}. `
+    return `The MVP is incomplete: go/inspire could not build ${joinWords(missing.map((m) => `the ${m.label}`))}. `
       + `Rebuild in ${VIBE_FEATURES_LABEL} to try again.`;
   }
   if (!['ready_with_warnings', 'failed'].includes(s)) return '';
@@ -3023,7 +3023,7 @@ export function appReadsText(reads, appName = '') {
   const count = (reads?.tables || []).length;
   const tables = count === 1 ? 'this table' : `${count} tables`;
   return `The build finished, but the App${appName ? ` ${appName}` : ''} cannot read ${tables}, so its pages show no data from ${count === 1 ? 'it' : 'them'} yet; `
-    + 'Inspire could not grant the access itself, because it does not own that data.';
+    + 'go/inspire could not grant the access itself, because it does not own that data.';
 }
 
 // REQ-131, REQ-260: the grant commands an owner runs are the Permission Required dialog's payload, the one copy path for GRANT SQL.
@@ -3036,9 +3036,9 @@ export function appReadsChoices(reads) {
   const owners = appReadsOwners(reads);
   const permission = appReadsPermission(reads);
   return [
-    { id: 'grant', label: APP_READS_GRANT, detail: 'Inspire runs exactly the grants listed here as you, then checks the App again. It works when you own the data or hold MANAGE on it.' },
+    { id: 'grant', label: APP_READS_GRANT, detail: 'go/inspire runs exactly the grants listed here as you, then checks the App again. It works when you own the data or hold MANAGE on it.' },
     { id: 'copy', label: 'See the grant', detail: `Permission Required lists the commands. ${owners} runs them, then you press ${APP_READS_CHECK}.`, permissions: permission ? [permission] : [] },
-    { id: 'check', label: APP_READS_CHECK, detail: 'Inspire checks again whether the App can read its data, for example after your data owner grants it.' },
+    { id: 'check', label: APP_READS_CHECK, detail: 'go/inspire checks again whether the App can read its data, for example after your data owner grants it.' },
   ];
 }
 
@@ -3083,14 +3083,14 @@ export function protectionChoices(stop) {
     ...(stop.tables?.length && stop.canGrant !== false ? [{ id: 'grant', label: APP_READ_ACTION, detail: 'Grants the App read metadata on its source tables with your sign-in, then checks again.' }] : []),
     ...(stop.sql.length ? [{ id: 'copy', label: PROTECTION_SQL_LABEL, sql: stop.sql.join('\n'),
       detail: 'Your data owner runs it in the SQL editor, then you press Check again.' }] : []),
-    { id: 'check', label: APP_READS_CHECK, detail: 'Inspire reads the row filters, column masks and access policies again, and publishes once the results keep them.' },
+    { id: 'check', label: APP_READS_CHECK, detail: 'go/inspire reads the row filters, column masks and access policies again, and publishes once the results keep them.' },
   ];
 }
 
-export const APP_READ_ACTION = 'Let Inspire read these tables';
+export const APP_READ_ACTION = 'Let go/inspire read these tables';
 
 // REQ-669: samples.* cannot be granted on, and the person can read it, so the build copies the tables itself; the wizard only says so.
-export const samplesCopyNotice = (copies) => (copies?.tables?.length && copies.schema ? `Inspire copies the sample tables into ${copies.schema} for this build` : '');
+export const samplesCopyNotice = (copies) => (copies?.tables?.length && copies.schema ? `go/inspire copies the sample tables into ${copies.schema} for this build` : '');
 
 export const SOURCE_REFUSED_REASON = 'The App cannot read its sources yet, so the build cannot start. Grant access first, then build.';
 
@@ -3134,7 +3134,7 @@ export function grantGapPermissions(got) {
     statements: g.grants,
     instructions: [],
     principal: g.owner || 'the table owner',
-    why: `Inspire cannot grant READ METADATA on ${g.table} with your sign-in, because you cannot manage it.`,
+    why: `go/inspire cannot grant READ METADATA on ${g.table} with your sign-in, because you cannot manage it.`,
   }));
 }
 
@@ -3151,7 +3151,7 @@ export function grantFailurePermissions(got) {
     statements,
     instructions: [],
     principal,
-    why: 'Inspire could not run these grants with your sign-in.',
+    why: 'go/inspire could not run these grants with your sign-in.',
   }));
 }
 
@@ -3160,7 +3160,7 @@ export function abacGrantText(got) {
   const failed = got?.failed || [];
   if (failed.length) return `${plural(failed.length, 'grant')} failed, so the App still cannot read every table`;
   const ran = got?.ran || [];
-  return ran.length ? `Inspire granted ${plural(ran.length, 'grant')} with your sign-in, and the checks run again` : 'Inspire ran no grant: the App can already read these tables';
+  return ran.length ? `go/inspire granted ${plural(ran.length, 'grant')} with your sign-in, and the checks run again` : 'go/inspire ran no grant: the App can already read these tables';
 }
 
 export const NEW_APPS_ACCESS_ACTION = 'Let new Apps use this catalog';
@@ -3168,8 +3168,8 @@ export const NEW_APPS_ACCESS_ACTION = 'Let new Apps use this catalog';
 export function appGrantText(got) {
   const ran = got?.ran || [];
   const failed = got?.failed || [];
-  if (!ran.length && !failed.length) return 'Inspire ran no grant: the App can already read these tables';
-  const head = `Inspire ran ${plural(ran.length, 'grant')} with your sign-in`;
+  if (!ran.length && !failed.length) return 'go/inspire ran no grant: the App can already read these tables';
+  const head = `go/inspire ran ${plural(ran.length, 'grant')} with your sign-in`;
   if (failed.length) return `${head}, and ${plural(failed.length, 'grant')} failed, so the App still cannot read every table`;
   return got?.app_unreadable ? `${head}, and the App still cannot read every table` : `${head}, and the App can now read these tables`;
 }

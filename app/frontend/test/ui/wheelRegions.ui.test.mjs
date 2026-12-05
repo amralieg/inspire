@@ -113,7 +113,7 @@ const COUNTRIES = Array.from({ length: 120 }, (_, i) => `Country ${String(i).pad
 const COLUMNS = Array.from({ length: 30 }, (_, i) => ({ name: `attribute_${i}`, type: 'string', distinct: 10 + i, smallest: 5, largest: 9000, nulls: 0, parent: null }));
 const BIG_PROFILE = {
   table: 'main.sales.orders', records: 482100, applies: true, qualifies: true, standalone: false,
-  reason: 'Inspire recommends region, then country because Anomaly Detection works out what is normal inside each group.',
+  reason: 'go/inspire recommends region, then country because Anomaly Detection works out what is normal inside each group.',
   columns: [{ name: 'region', type: 'string', distinct: 6, smallest: 210, largest: 301100, nulls: 0, parent: null },
     { name: 'country', type: 'string', distinct: 120, smallest: 12, largest: 18200, nulls: 3, parent: 'region' }, ...COLUMNS],
   recommended: ['region', 'country'],

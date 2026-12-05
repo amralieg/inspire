@@ -17,7 +17,7 @@ async function auditEveryStep(page, { look = true } = {}) {
   for (const [label, impact] of visits) {
     await goToStep(page, label);
     if (impact) await goToMeasureImpact(page, impact);
-    if (label === WHERE_LABEL) await page.getByText('Finding the Apps Inspire built').waitFor({ state: 'detached' });
+    if (label === WHERE_LABEL) await page.getByText('Finding the Apps go/inspire built').waitFor({ state: 'detached' });
     // Folds open one at a time now (opening one folds the other), so each closed section is opened in turn and audited.
     // REQ-457: the value dialog covers the step behind it; that step's folds were already audited on its own visit (no impact), so a dialog visit does not click them again.
     const folds = impact ? [] : await page.locator('[data-wizard-body] button[aria-expanded="false"][aria-label^="Change "]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label').replace(/^Change /, '')));
