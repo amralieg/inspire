@@ -149,13 +149,15 @@ test('C6: 126 use cases, 3 ticked: Calculate value for 3 reads 0 of 3 calculated
   const useCases = many.domains[0].use_cases.map((u) => ({ id: u.No, use_case: u.Name, name_with_technique: u.Name, primary_table: u['Tables Involved'], tables_involved: u['Tables Involved'] }));
   let openAnswers = () => {};
   const answersGate = new Promise((r) => { openAnswers = r; });
-  const open = new Map();
+  let firstId = '';
+  let go = () => {};
+  const planGate = new Promise((r) => { go = r; });
   const puts = [];
   const ui = await openUi('results', { ...REVIEW_STATE, useCases, results: many }, '', { mount: (app) => {
     app.use((req, _res, next) => { if (req.path.includes('/value/')) puts.push(`${req.method}${req.path.slice(18)}`); next(); });
     mountReview(app);
     app.get('/api/inspire/value/answers', async (_req, res) => { await answersGate; res.json({ answers: {} }); });
-    app.post('/api/inspire/value/case-plan', async (req, res) => { await new Promise((r) => open.set(req.body.use_case_id, r)); res.json({ plan: { ...PLAN, use_case_id: req.body.use_case_id, basis: 'use_case' } }); });
+    app.post('/api/inspire/value/case-plan', async (req, res) => { await planGate; if (req.body.use_case_id !== firstId) { res.status(500).json({ error: 'not this one' }); return; } res.json({ plan: { ...PLAN, use_case_id: req.body.use_case_id, basis: 'use_case' } }); });
     app.post('/api/inspire/value/preview', (_req, res) => res.json({ yearly: { total: { unit: 'USD', amount: 100 } } }));
     app.put('/api/inspire/value/answers', (_req, res) => res.json({ version: 1, yearly: { total: { unit: 'USD', amount: 100 }, calculated: true } }));
   } });
@@ -163,7 +165,7 @@ test('C6: 126 use cases, 3 ticked: Calculate value for 3 reads 0 of 3 calculated
     const list = ui.page.getByRole('region', { name: 'Use case list' });
     const rows = list.locator('[data-use-case-row]');
     await rows.first().waitFor({ timeout: 15000 });
-    const first = await rows.first().getAttribute('data-use-case-no');
+    firstId = await rows.first().getAttribute('data-use-case-no');
     for (let i = 0; i < 3; i += 1) await rows.nth(i).getByRole('checkbox').first().check();
     const bar = ui.page.getByRole('toolbar', { name: 'Actions for the selected use cases' });
     await bar.getByRole('button', { name: /^Calculate value for 3/ }).click();
@@ -172,10 +174,8 @@ test('C6: 126 use cases, 3 ticked: Calculate value for 3 reads 0 of 3 calculated
     await ui.page.waitForTimeout(1500);
     const label = ui.page.locator('[data-value-run-label]');
     assert.equal((await label.innerText()).trim(), '0 of 3 calculated');
-    for (let i = 0; i < 50 && !open.size; i += 1) await ui.page.waitForTimeout(100);
-    for (let i = 0; i < 50 && !open.has(first); i += 1) await ui.page.waitForTimeout(100);
-    open.get(first)();
+    go();
     for (let i = 0; i < 100 && !/^1 of 3/.test(await label.innerText()); i += 1) await ui.page.waitForTimeout(100);
     assert.equal((await label.innerText()).trim(), '1 of 3 calculated', (await ui.page.locator('[data-use-case-row]').first().innerText()).slice(0, 400) + ' PUT:' + puts.join(',') + ' ERR:' + ui.pageErrors.join('|'));
-  } finally { for (const r of open.values()) r(); await ui.close(); }
+  } finally { go(); await ui.close(); }
 });
