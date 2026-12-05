@@ -12210,13 +12210,14 @@ GENIE_NUMBER_FORMAT_RULE = ("Every number written into top_reasons, recommended_
                             "entity_id, entity_label and segment_or_item for " + GENIE_MISSING_VALUE_TEXTS + ", never for a value "
                             "the data itself names, such as an 'Unknown' category, and for an empty part, such as two separators "
                             "with nothing between them (' |  | ') or a separator at either end, and check that no top_reasons or "
-                            "recommended_action text holds an empty name, such as 'is in , where' (leave that fact out like a missing number), or a minus "
+                            "recommended_action text holds a minus "
                             "sign before a digit that follows no letter, digit or point (the '-216' of 'excess freight of -216', never "
                             "the '-' of a lane such as 'TN-KY' or of a date), stopping the run on the first row that does. Before the "
                             "write, also check that no "
                             "top_reasons entry holds a second number after ', ' or '; ', apart from the reference after ', against' and "
                             "a count with its minimum ('16 tickets, the test needs 17'), and stop the run on the first row that does; "
-                            "this check never reads recommended_action, whose next step names the record and its amount together.")
+                            "this check never reads recommended_action, whose next step names the record and its amount together. "
+                            "No top_reasons or recommended_action text holds an empty name, such as 'is in , where' (leave that fact out like a missing number).")
 GENIE_NUMBER_TEXT_SOURCE = '''import math as _inspire_math
 import numbers as _inspire_numbers
 
