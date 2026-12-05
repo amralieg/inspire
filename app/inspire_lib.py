@@ -115,7 +115,7 @@ TECHNICAL_CONTEXT = {
         "genie_regen_parallelism": 10,
         "scoring_split_retry_rounds": 2,
         "pass1_temperature": 0.25,
-        "discover_incremental_candidates": False,  # c36: true = every candidate state is written to <inspire_db>.__inspire_candidates as it happens (the App shows a provisional card when one is eligible); false writes nothing
+        "discover_incremental_candidates": True,  # c36: true (default) = every candidate state is written to <inspire_db>.__inspire_candidates as it happens (the App shows a provisional card when one is eligible); false writes nothing
         "discover_inline_artifacts": True,  # c36: false = Discover ends without docs, Genie instructions, use case notebooks or translation; they are listed in the session row field pending_artifacts and produced by the Implement run
         "step_ledger": True,  # c35: one row per step in <inspire_db>.__inspire_step_ledger; false writes nothing
         "app_table_labels": True,  # c37: true = _filter_business_tables uses the labels the App wrote to <inspire_db>.__inspire_table_labels (U8 v2); false = LLM classifier only
@@ -36192,7 +36192,7 @@ def inspire_coverage_ledger(scope: dict, selected, candidates=None, merged=None,
 class InspireCandidateLedger:
     """c36: one row per Discover candidate in <inspire_db>.__inspire_candidates, written as the candidate moves through the run
     (proposed -> grounded -> measured -> eligible -> one terminal state) so the App can show a provisional card before the run ends.
-    Behind TECHNICAL_CONTEXT.runtime['discover_incremental_candidates'] (default false: no statement touches the table). Rows are written with
+    Behind TECHNICAL_CONTEXT.runtime['discover_incremental_candidates'] (default true; false: no statement touches the table). Rows are written with
     one MERGE on (session_id, candidate_id) per stage batch through atomic_writer.spark; a failed write never stops the run and its rows are
     sent again with the next batch. Transitions are recorded at the DatabricksInspire.run() call sites."""
     TERMINAL = ("selected", "merged", "overlapping", "lower_marginal", "unmeasured", "not_reached", "blocked", "run_failed")
@@ -36210,7 +36210,7 @@ class InspireCandidateLedger:
     @classmethod
     def start(cls, owner):
         try:
-            if TECHNICAL_CONTEXT["runtime"].get("discover_incremental_candidates", False) is not True:
+            if TECHNICAL_CONTEXT["runtime"].get("discover_incremental_candidates", True) is not True:
                 return None
             writer = getattr(owner, "atomic_writer", None)
             database = str(getattr(writer, "inspire_database", "") or "").strip()

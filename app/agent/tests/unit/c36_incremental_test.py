@@ -2,7 +2,7 @@
 happens, so the App can show a provisional card as soon as a candidate is eligible, before the run ends.
 
 Contract these tests pin (the builder implements it; the App lane reads it):
-* Flag TECHNICAL_CONTEXT.runtime.discover_incremental_candidates, default False (rc.9 ships without it). Off = no statement touches the table.
+* Flag TECHNICAL_CONTEXT.runtime.discover_incremental_candidates, default True. Off = no statement touches the table.
 * Columns: session_id BIGINT, candidate_id STRING, state STRING, merged_into STRING, provisional_rank INT, history_json STRING, event_at TIMESTAMP.
 * States: proposed (after pass 1/2 parse) -> grounded (after the G/Q gates) -> measured (after scoring + value estimate) -> eligible (passes
   the selection checks) -> one terminal state: selected | merged | overlapping | lower_marginal | unmeasured | blocked.
@@ -307,7 +307,7 @@ def on_run():
 
 
 def test_0_flag_defaults_off(ns):
-    assert ns["TECHNICAL_CONTEXT"]["runtime"].get(FLAG, "<missing>") is False
+    assert ns["TECHNICAL_CONTEXT"]["runtime"].get(FLAG, "<missing>") is True
 
 
 def test_harness_applies_a_contract_merge_by_its_on_keys(ns):
