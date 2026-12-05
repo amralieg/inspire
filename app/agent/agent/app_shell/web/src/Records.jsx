@@ -640,6 +640,7 @@ export default function Records({ meta, app, pageId, filters, ai, onFilter, hist
     } else if (typeof list.data?.actions === 'boolean') KEPT.set(pageId, list.data.actions);
   }, [list.unwindowed, list.data, pageId]);
   const [open, setOpen] = useState(() => (openKey ? { record_key: String(openKey) } : null));
+  useEffect(() => { if (openKey) setOpen({ record_key: String(openKey) }); }, [openKey]); // a record link followed on an already open page
   const [form, setForm] = useState(null);
   const [doomed, setDoomed] = useState(null);
   const [drawerNonce, setDrawerNonce] = useState(0);
