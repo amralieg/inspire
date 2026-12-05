@@ -231,8 +231,6 @@ def ensure_parameter_widgets(warehouses, catalogs, own_catalogs, data_choices):
                       extra=() if INSPIRE_CATALOG in catalogs else (CREATE_CHOICE,)),
     ]
     created = _place_data_picker(data_choices)
-    if _widget_text(W_REVOKE) is None:
-        dbutils.widgets.dropdown(W_REVOKE, REVOKE_NO, [REVOKE_NO, REVOKE_YES], W_REVOKE_LABEL)
     picked = _widget_text(_data_widget() or W_DATA)
     data, data_problem = (None, f"Pick the catalogs the Inspire App may read in {W_DATA}.") if picked is None else resolve_data_catalogs(picked, data_choices)
     print("Notebook parameters are ready above: pick a value from each list or type it.")
@@ -1940,6 +1938,10 @@ def _revoke_dropped_catalogs(ctx, sp, targets):
     if not dropped:
         return []
     if _get_widget_value(W_REVOKE) != REVOKE_YES:
+        try:
+            dbutils.widgets.dropdown(W_REVOKE, REVOKE_NO, [REVOKE_NO, REVOKE_YES], W_REVOKE_LABEL)  # only a re-run that drops catalogs shows it
+        except Exception:
+            pass
         print(f"Inspire's App keeps the read access this installer gave it on: {_plain_list(dropped)}. To revoke it, set {W_REVOKE} to "
               f"\"{REVOKE_YES}\" and run this installer again.")
         return []
