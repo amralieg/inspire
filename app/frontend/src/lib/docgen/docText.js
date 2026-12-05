@@ -9,6 +9,15 @@ const TAG_RE = /\[\s*([A-Z_]+)\s*(?::\s*([^\[\]]*?))?\s*\]/g;
 // W4-06: a model's own markers are not for the reader: "[ASSUMPTION ...]" (with or without a colon) and the sentence "... UNKNOWN FROM METADATA." are dropped.
 const MARKER_RE = /\[\s*ASSUMPTION\b[^\[\]]*\]\s*|[^.!?\n]*\bUNKNOWN FROM METADATA\b[^.!?\n]*[.!?]?/g;
 
+// C38-C03ar1-02: a KPI name that is a raw aggregate phrase ("sum of totalprice", "count_distinct of product") reads as words ("Total price", "Number of distinct product"). Other names pass through plainBusiness.
+const KPI_AGG = { sum: 'Total', total: 'Total', average: 'Average', avg: 'Average', mean: 'Average', count: 'Number of', 'count distinct': 'Number of distinct', min: 'Lowest', minimum: 'Lowest', max: 'Highest', maximum: 'Highest', median: 'Median' };
+export function kpiWords(name) {
+  const text = plainBusiness(name).trim(); const m = /^(count[ _]distinct|sum|total|average|avg|mean|count|min(?:imum)?|max(?:imum)?|median)\s+of\s+(.+)$/i.exec(text);
+  if (!m) return text;
+  const lead = KPI_AGG[m[1].toLowerCase().replace('_', ' ')]; const rest = m[2].replace(/^(total|average|avg|number)(?=[a-z]{3})/i, '');
+  return `${lead} ${rest}`;
+}
+
 // RC3-W4b-02: an "'a.b' schema" is a data location, not business text: "using the 'a.b' schema" goes as a phrase, and a sentence still naming one goes whole, like a marker.
 const SCHEMA_AT_RE = /\s*\b(?:in|from|using|on|of|across|within)\s+(?:the\s+)?['"`]?\b\w+\.\w+['"`]?\s+(?:schema|catalog|database)\b/gi;
 const SCHEMA_RE = /[^.!?\n]*['"`]?\b\w+\.\w+['"`]?\s+(?:schema|catalog|database)\b[^.!?\n]*[.!?]?/gi;
