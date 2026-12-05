@@ -43,7 +43,7 @@ function Piece({ report, piece, chosen, saving, onChoose }) {
   );
 }
 
-export default function MatchResultsPanel({ settings, sessionId, apiFetch }) {
+export default function MatchResultsPanel({ settings, sessionId, apiFetch, onMatch }) {
   const [match, setMatch] = useState(null);
   const [chosen, setChosen] = useState({});
   const [saving, setSaving] = useState(false);
@@ -65,6 +65,7 @@ export default function MatchResultsPanel({ settings, sessionId, apiFetch }) {
       if (stop) return;
       if (next) {
         setMatch(next);
+        if (onMatch) onMatch(next.state !== 'none');
         // The server's latest decision per piece; a choice made here and not yet saved on the server is kept.
         setChosen((held) => ({ ...Object.fromEntries((next.decisions || []).map((d) => [decisionKey(d.input_no, d.piece_no), d.decision])), ...held }));
       }

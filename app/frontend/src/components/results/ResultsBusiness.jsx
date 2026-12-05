@@ -5,6 +5,7 @@ import { RunValuePanel } from '../../components/ValueTotalsPanel';
 import { displayCleanText, nameOfUseCase, trackingIdOf } from '../../lib/useCaseFields';
 import { mvpCounts } from '../../lib/implementWizard';
 import ValueMap from './ValueMap';
+import { useScoreName } from '../InspireScoreBadge';
 
 const MVP_TILES = [
   { id: 'has', label: 'MVPs started', icon: Layers },
@@ -45,6 +46,7 @@ function MvpTiles({ counts, active, onPick }) {
 export default function ResultsBusiness({
   allUseCases, avgInspireScore, domains, domainsSummary, feedbackState, filterMvp, hasMvpData, highPriorityCount, mvpStateOf, noneMeetsBar, onRunValueRow, onShowUseCases, openUseCase, results, selectedFigures, setFilterMvp, showRunValue, starredCount, summaryParagraphs, techniqueCount, uniqueSubdomainCount, v130Session, valueTotals,
 }) {
+  const scoreName = useScoreName();
   return (
     <>
             {(summaryParagraphs.length > 0 || domainsSummary) && (
@@ -102,7 +104,7 @@ export default function ResultsBusiness({
               />
               <StatBox label="Techniques" value={techniqueCount} icon={Wrench} />
               <StatBox
-                label="Avg Inspire score"
+                label={`Avg ${scoreName}`}
                 value={0}
                 metric="score"
                 renderValue={avgInspireScore != null ? avgInspireScore.toFixed(1) : 'n/a'}

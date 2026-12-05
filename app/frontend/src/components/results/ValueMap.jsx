@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { displayId } from '../../../../shared/useCaseId.mjs';
+import { useScoreName } from '../InspireScoreBadge';
 import { stakeShort } from '../../lib/targetKpi';
 import { inspireScoreFromUc, nameOfUseCase, scoreOf, trackingIdOf } from '../../lib/useCaseFields';
 
@@ -13,6 +14,7 @@ const money = (amount, currency) => stakeShort(amount, { kind: 'money', unit: cu
 
 /** REQ-511: the value map. x = Inspire score, y = yearly value, size = feasibility, colour = domain. Plain SVG, no chart library. */
 export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValueRow }) {
+  const scoreName = useScoreName();
   const [hidden, setHidden] = useState(null);
   const [tip, setTip] = useState(null);
   const { points, domains, maxValue } = useMemo(() => {
@@ -53,14 +55,14 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
           ))}
         </div>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', maxHeight: 520 }} role="group" aria-label="Inspire score against yearly value">
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', maxHeight: 520 }} role="group" aria-label={`${scoreName} against yearly value`}>
         <rect x={x(7)} y={T} width={x(10) - x(7)} height={y(maxValue * 0.5) - T} fill="var(--color-success)" fillOpacity="0.08" stroke="var(--color-success)" strokeDasharray="4 4" />
         <text x={x(7) + 8} y={T - 10} fontSize="12" fill="var(--color-success-fg)">Build first</text>
         <line x1={L} x2={W - R} y1={floorY + 10} y2={floorY + 10} stroke="var(--color-border-strong)" strokeDasharray="3 3" />
         <text x={L - 16} y={floorY + 14} fontSize="12" textAnchor="end" fill={AXIS}>No value</text>
         <line x1={L} x2={L} y1={T} y2={H - B} stroke="var(--color-border-strong)" />
         {[0, 2, 4, 6, 8, 10].map((s) => <text key={s} x={x(s)} y={H - B + 32} fontSize="12" textAnchor="middle" fill={AXIS}>{s}</text>)}
-        <text x={L + PLOT_W / 2} y={H - 6} fontSize="12" textAnchor="middle" fill={AXIS}>Inspire score</text>
+        <text x={L + PLOT_W / 2} y={H - 6} fontSize="12" textAnchor="middle" fill={AXIS}>{scoreName}</text>
         {maxValue > 0 && [0.5, 1].map((f) => <text key={f} x={L - 8} y={y(maxValue * f) + 4} fontSize="12" textAnchor="end" fill={AXIS}>{money(maxValue * f)}</text>)}
         <text transform={`translate(14 ${T + PLOT_H / 2}) rotate(-90)`} fontSize="12" textAnchor="middle" fill={AXIS}>Yearly value</text>
         {visible.map((p, i) => {

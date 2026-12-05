@@ -45,6 +45,7 @@ import { SkeletonCard, SkeletonStats } from '../components/SkeletonLoader';
 import { DataAccessBadge, InsightsGrid, SidebarFilterPanel } from '../components/ResultsInsights';
 import { usePortfolio } from '../components/PortfolioCards';
 import UseCaseCard from '../components/UseCaseCard';
+import { MatchScoreContext } from '../components/InspireScoreBadge';
 import HelpMeChoose from '../components/HelpMeChoose';
 import Button from '../components/ui/Button';
 import UseCaseRow, { ROW_GRID } from '../components/results/UseCaseRow';
@@ -196,6 +197,7 @@ export default function ResultsPage({
   }, [sessionsLoading]);
   const [sessionsError, setSessionsError] = useState('');
   const [selectedSessionId, setSelectedSessionId] = useState(null);
+  const [isMatch, setIsMatch] = useState(false); // REQ-765: the session has a Match result, so every score label says "Inspire match score"
   const latestId = useMemo(() => latestRunId(sessions), [sessions]);
   const [results, setResults] = useState(null);
   // The run's output path comes with its results, so the docs folder is set before the (slower) runs list has the run.
@@ -1344,6 +1346,7 @@ export default function ResultsPage({
   const readerIndex = expandedUseCase ? filteredUseCases.findIndex((uc) => cardKeys.get(uc) === expandedUseCase) : -1;
 
   return (
+    <MatchScoreContext.Provider value={isMatch}>
     <div
       className={
         embedded
@@ -1370,12 +1373,12 @@ export default function ResultsPage({
       )}
       {(embedded || !results) && (valueTotals?.run?.totals?.length > 0 || anyValued(valueTotals?.use_cases)) && <ValueDisclaimer className="mb-3" />}
       {/* c33 (REQ-578, REQ-579): the per-piece review and Accept of a Match session; lane C owns the component. */}
-      {!embedded && !showcase && selectedSessionId && <MatchResultsPanel settings={settings} sessionId={String(selectedSessionId)} apiFetch={apiFetch} />}
+      {!embedded && !showcase && selectedSessionId && <MatchResultsPanel settings={settings} sessionId={String(selectedSessionId)} apiFetch={apiFetch} onMatch={setIsMatch} />}
       {!embedded && results && (
         <RunHeader title={resultsPageTitle} business={runBusiness(selectedSession) || displayCleanText(results.business_name) || 'No business name'}
           dateText={runDate(selectedSession) ? `${selectedSession?.completed_on ? 'Completed' : 'Started'} ${formatSessionDate(runDate(selectedSession))}` : ''}
           badge={<LatestRunBadge session={selectedSession} latest={String(selectedSessionId) === latestId} />} onChangeRun={changeRun} sessionId={selectedSessionId} session={selectedSession} settings={settings}
-          stats={[['Avg Inspire score', avgInspireScore == null ? '-' : avgInspireScore.toFixed(1), 'score'], ['Value calculated', `${runCalculated} of ${archiveCounts.active}`], ['MVPs live', runMvpsLive]]}
+          stats={[[`Avg ${isMatch ? 'Inspire match score' : 'Inspire score'}`, avgInspireScore == null ? '-' : avgInspireScore.toFixed(1), 'score'], ['Value calculated', `${runCalculated} of ${archiveCounts.active}`], ['MVPs live', runMvpsLive]]}
           value={valueTotals?.run ? (valueTotals.run_value || valueTotals.run) : null} counts={{ use_cases: archiveCounts.active, mvps: Number(runMvpsLive) || 0, docs: runDocs }}
           roi={runRoi(builtUseCases.filter((uc) => !isArchivedUc(uc)).map((uc) => ({ uc, yearly: calculated.byId[trackingIdOf(uc)]?.yearly || measuredYearly?.use_cases?.[trackingIdOf(uc)] || null })))} />
       )}
@@ -2394,6 +2397,7 @@ export default function ResultsPage({
         />
       )}
     </div>
+    </MatchScoreContext.Provider>
   );
 }
 
