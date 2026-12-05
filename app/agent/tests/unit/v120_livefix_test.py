@@ -1073,8 +1073,13 @@ def test_per_value_clones_collapse_and_a_swapped_word_on_other_tables_stays(agen
     ucs = [elite(f"U{i}", f"{cur} Chargeback Refund Prevention", f"{cur} Chargeback Refund Prevention", "c.s.acct, c.s.txn", 8.0 - i / 10,
                  "Anomaly Detection") for i, cur in enumerate(["CNY", "EUR", "GBP"])]
     other = elite("O", "SEPA Chargeback Refund Prevention", "SEPA Chargeback Refund Prevention", "c.s.other", 7.0, "Anomaly Detection")
+    obj.discovery_evidence = {"profiles": {"c.s.txn": {"columns": {"code": {"top_values": [
+        {"value": cur, "share": 0.3} for cur in ["CNY", "EUR", "GBP", "SEPA"]]}}}}}
     kept, log = obj._dedup_by_signature(ucs + [other], "duplicate decision")
     assert [u["No"] for u in kept] == ["U0", "O"] and len(log) == 2
+    weekly = [elite(w, f"Forecast {w} Chargeback Refunds", f"Forecast {w} Chargeback Refunds", "c.s.acct, c.s.txn", 8.0, "Forecasting")
+              for w in ["Weekly", "Monthly"]]
+    assert len(obj._dedup_by_signature(weekly, "duplicate decision")[0]) == 2  # a swapped word the run never sampled is a different use case
 
 
 def test_final_selection_keeps_in_scope_use_cases_with_distinct_names(agent_ns):

@@ -51599,8 +51599,8 @@ Only include entries for subdomains that need renaming. Start your response with
             return True
         if not sa[0] or sa[0] != sb[0] or sa[3] != sb[3] or not set(sa[2]) & set(sb[2]):
             return False
-        template = sa[2] == sb[2] and len(la - lb) == len(lb - la) == 1 and (la ^ lb) == {t for t in la ^ lb if t.isalpha()}  # one title word swapped, the rest equal: a per-value clone (a number is a sequence, not a value)
-        return len(la & lb) >= 2 and (la <= lb or lb <= la or template)
+        sampled = {w[:4] for t in sa[2] for c in ((((getattr(self, "discovery_evidence", None) or {}).get("profiles") or {}).get(t) or {}).get("columns") or {}).values() for v in c.get("top_values") or [] for w in re.findall(r"[a-z0-9]+", str(v.get("value")).lower())} if sa[2] == sb[2] and len(la - lb) == len(lb - la) == 1 else set()  # one title word swapped for another value the run sampled from these tables (the DATA EVIDENCE lists them): a per-value clone
+        return len(la & lb) >= 2 and (la <= lb or lb <= la or la ^ lb <= sampled)
 
     def _uc_decision_key(self, uc: dict) -> tuple:
         sig = self._uc_dedup_signature(uc)
