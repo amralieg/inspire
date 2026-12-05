@@ -42,7 +42,7 @@ export function ValueBulkRunProvider({ children }) {
     L.active += 1;
     const merge = (next) => {
       if (L.token !== token) return;
-      setRun((prev) => (prev ? { ...prev, rows: onlyRows ? prev.rows.map((r) => next.find((n) => n.id === r.id) || r) : next, gots: { ...L.gots } } : prev));
+      setRun((prev) => (prev ? { ...prev, rows: onlyRows ? prev.rows.map((r) => ({ ...(next.find((n) => n.id === r.id) || r), extra: r.extra })) : next, gots: { ...L.gots } } : prev));
     };
     runBulk({ items, worker, onUpdate: merge, signal: onlyRows ? null : L.ctl.signal, afterRun: L.worker?.afterRun || null }).then(() => {
       L.active -= 1;
