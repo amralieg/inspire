@@ -319,7 +319,7 @@ export async function openUi(open, overrides = {}, query = '', { mount, init, bu
     page.on('console', (m) => {
       if (m.type() !== 'error') return;
       if (m.text().includes(NETWORK_CHANGED)) { networkChangedAborts(record, m.location().url); return; }
-      pageErrors.push(`${m.text()} ${m.location().url}`);
+      pageErrors.push(m.text());
     });
     page.on('response', (r) => remember(record.responses, { t: new Date().toISOString(), status: r.status(), method: r.request().method(), url: r.url().slice(0, 300) }));
     page.on('requestfailed', (r) => remember(record.responses, { t: new Date().toISOString(), status: 'failed', method: r.method(), url: r.url().slice(0, 300), failure: r.failure()?.errorText }));
