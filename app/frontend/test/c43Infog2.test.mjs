@@ -40,14 +40,14 @@ test('the four parts stay inside the page and their cards; PNGs of both orientat
       const svg = infographicFor(UC, { orientation, scenario: 'journey' });
       const page = await browser.newPage({ viewport: orientation === 'landscape' ? { width: 1240, height: 698 } : { width: 1240, height: 1754 } });
       await page.setContent(`<html><body style="margin:0">${svg}</body></html>`);
-      const bad = await page.evaluate(() => { const out = [];
-        for (const g of document.querySelectorAll('[data-ig]')) { const card = g.querySelector('rect').getBBox();
-          for (const el of g.querySelectorAll('text,[data-gfx]')) { const b = el.getBBox(); if (b.x < card.x - 1 || b.y < card.y - 1 || b.x + b.width > card.x + card.width + 1 || b.y + b.height > card.y + card.height + 1) out.push(`${g.dataset.ig} ${el.tagName} ${Math.round(b.x)},${Math.round(b.y)},${Math.round(b.width)}x${Math.round(b.height)}`); } }
-        return out; });
-      assert.deepEqual(bad, [], `${orientation}: nothing leaves its card`);
       const png = await page.screenshot({ type: 'png' });
       fs.writeFileSync(path.join(os.tmpdir(), `infog_${orientation}.png`), png);
       console.log(`INFOG_PNG ${orientation} ${png.toString('base64')}`);
+      const bad = await page.evaluate(() => { const out = [];
+        for (const g of document.querySelectorAll('[data-ig]')) { const r0 = g.querySelector('rect'); if (!r0) { out.push(`${g.dataset.ig} has no card`); continue; } const card = r0.getBBox();
+          for (const el of g.querySelectorAll('text,[data-gfx]')) { const b = el.getBBox(); if (b.x < card.x - 1 || b.y < card.y - 1 || b.x + b.width > card.x + card.width + 1 || b.y + b.height > card.y + card.height + 1) out.push(`${g.dataset.ig} ${el.tagName} ${Math.round(b.x)},${Math.round(b.y)},${Math.round(b.width)}x${Math.round(b.height)}`); } }
+        return out; });
+      assert.deepEqual(bad, [], `${orientation}: nothing leaves its card`);
       await page.close();
     }
   } finally { await browser.close(); }
