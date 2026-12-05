@@ -186,6 +186,6 @@ test('T-RES-11: header Saved line renders per currency with saved chips', async 
   try {
     const h = ui.page.locator('[data-run-value] [data-value-headline="saved"]');
     await h.waitFor({ timeout: 20000 });
-    assert.match(await h.innerText(), /\$1M · .*2M/, 'currencies separated by a dot, not a plus');
+    assert.match(await h.innerText(), /€2M · \$1M/, 'currencies separated by a dot, not a plus');
   } finally { await ui.close(); }
 });
