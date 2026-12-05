@@ -28,7 +28,7 @@ export default function StepFactors({ plan, answers, yearly, onFactor, status, e
   return (
     <div data-wizard-page="factors" className="space-y-2">
       <div>
-        <h3 className="text-sm font-bold text-text-primary">Market and customer factors</h3>
+        <h3 className="text-base font-bold text-text-primary">Market and customer factors</h3>
         <p className="text-sm text-text-secondary">Outside signals can lift or lower the revenue this use case wins. Include the ones you believe in and move the slider to your own view. Costs and risks are not changed.</p>
       </div>
       {status === 'error' && <PlainMessage text={error} role="alert" dir="auto" className="rounded-md border border-error/30 bg-error-bg px-3 py-1.5 text-sm text-error-fg" />}

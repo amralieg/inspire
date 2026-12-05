@@ -88,7 +88,7 @@ export function PublicDataSources({ sources = [], loaded = [], table, listings =
   const [waiting, setWaiting] = useState('');
   return (
     <div data-macro-sources="" className="space-y-2">
-      <h3 className="text-sm font-bold text-text-primary">Public data sources</h3>
+      <h3 className="text-base font-bold text-text-primary">Public data sources</h3>
       <p className="text-sm text-text-secondary">
         Inspire reads public series and stores each one in your Delta table{table && <>{' '}<code>{table}</code></>} with its source and licence, so every factor can be checked.
       </p>
@@ -186,7 +186,7 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
   if (page === 'macro:offer') {
     return (
       <div data-wizard-page="macro:offer" className="space-y-2">
-        <h3 className="text-sm font-bold text-text-primary">Use public economic data for these factors?</h3>
+        <h3 className="text-base font-bold text-text-primary">Use public economic data for these factors?</h3>
         <ul className="list-disc ps-5 text-sm text-text-secondary">{factors.map((f) => <li key={f.id}>{f.label}</li>)}</ul>
         <div className="flex gap-2">
           <button type="button" data-recommended="true" className={`${btn} bg-primary-solid text-white`} onClick={() => onPage('macro:series')}>Use public data</button>
@@ -200,7 +200,7 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
     const blocked = blockedLine(reply);
     return (
       <div data-wizard-page="macro:series" className="space-y-2">
-        <h3 className="text-sm font-bold text-text-primary">{`Pick a source${target ? ` for ${target.label}` : ''}`}</h3>
+        <h3 className="text-base font-bold text-text-primary">{`Pick a source${target ? ` for ${target.label}` : ''}`}</h3>
         <div className="grid grid-cols-2 gap-2">
           {sources.map((s) => (
             <button key={s.id} type="button" data-macro-source={s.id} aria-pressed={source === s.id} onClick={() => setSource(s.id)}
@@ -238,7 +238,7 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
     };
     return (
       <div data-wizard-page="macro:factor" className="space-y-2">
-        <h3 className="text-sm font-bold text-text-primary">{target?.label}</h3>
+        <h3 className="text-base font-bold text-text-primary">{target?.label}</h3>
         <MacroChart series={reply.series} />
         <p data-macro-citation="" className="text-sm text-text-secondary">{citationLine(reply.series)}</p>
         <div data-elasticity="" className="text-sm text-text-secondary">
