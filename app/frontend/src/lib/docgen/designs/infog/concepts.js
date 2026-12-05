@@ -73,7 +73,7 @@ const tableName = (t) => { const n = String(t).split('.').pop().replace(/[`'"]/g
 const GFX = {
   // The first number the statement gives (not the hero) as a big figure with the words around it.
   why: (c, L, x, y, w, h, o) => { const f = c.facts.find((z) => !c.hero || (z.raw !== c.hero.value)); if (!f || h < 24) return '';
-    const sz = Math.min(44, h); const fw = Math.min(heroWidth(f.raw, sz) + 12, w * 0.5); const t = textBlock(x + fw + 6, y + 2, w - fw - 6, phrase(f.clause.replace(f.raw, '').trim() || f.clause, 40), { size: 20, color: o.muted, maxLines: Math.max(1, Math.floor(h / 24)) });
+    const sz = Math.max(20, Math.min(44, h)); const fw = Math.min(heroWidth(f.raw, sz) + 12, w * 0.5); const t = textBlock(x + fw + 6, y + 2, w - fw - 6, phrase(f.clause.replace(f.raw, '').trim() || f.clause, 40), { size: 20, color: o.muted, maxLines: Math.max(1, Math.floor(h / 24)) });
     return `<g data-gfx="figure">${hero(x, y + sz * 0.86, f.raw, fitSize(f.raw, sz, fw), P.lava)}${t.svg}</g>`; },
   // Source tables -> the technique -> the screen the team uses, three discs joined by arrows with a word under each.
   what: (c, L, x, y, w, h, o) => { if (h < 28) return '';
@@ -87,7 +87,7 @@ const GFX = {
       return `<rect x="${x}" y="${yy}" width="${w}" height="28" rx="14" fill="${tint(col)}"/>${icon(kpiIcon(k.dir), x + 8, yy + 3, 22, col, 2.2)}${textBlock(x + 38, yy + 3, w - 46, k.name, { size: 20, weight: 600, color: P.ink, maxLines: 1 }).svg}`; }).join('')}</g>`; },
   // The value as a big figure over a bar: a share (%) fills that much of the bar, any other value fills it whole.
   value: (c, L, x, y, w, h, o) => { if (!c.hero || h < 26) return '';
-    const sz = Math.min(40, h - 10); const pct = /%$/.test(c.hero.value) ? clamp(parseFloat(c.hero.value.replace(/[^\d.]/g, '')) || 0, 3, 100) : 100; const bw = w * pct / 100;
+    const sz = Math.max(20, Math.min(40, h - 10)); const pct = /%$/.test(c.hero.value) ? clamp(parseFloat(c.hero.value.replace(/[^\d.]/g, '')) || 0, 3, 100) : 100; const bw = w * pct / 100;
     const fs = fitSize(c.hero.value, sz, w * 0.6); const lx = x + heroWidth(c.hero.value, fs) + 12;
     return `<g data-gfx="valuebar">${hero(x, y + sz * 0.8, c.hero.value, fs, 'url(#gHot)')}${c.hero.label ? textBlock(lx, y + sz * 0.8 - 20, x + w - lx, c.hero.label, { size: 20, weight: 700, color: o.ink, maxLines: 1 }).svg : ''}<rect x="${x}" y="${y + h - 8}" width="${w}" height="8" rx="4" fill="${P.panel2}"/><rect x="${x}" y="${y + h - 8}" width="${f1(bw)}" height="8" rx="4" fill="url(#gHot)"/></g>`; },
 };

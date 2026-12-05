@@ -12,7 +12,7 @@ import { infographicFor } from '../src/lib/docgen/designs/infographic.js';
 const require = createRequire(import.meta.url);
 const UC = { No: 'P01-U01', Name: 'Predict late deliveries before they happen', 'Business Domain': 'Logistics',
   Statement: 'Planners find out about late deliveries only after customers complain, 14.6 hours too late. Late orders cost the network $2.4M a year in refunds.',
-  Solution: 'Sample: a gradient boosted model scores every open order each hour. It flags the orders likely to miss their date and suggests a reroute.',
+  Solution: 'Sample: a model scores every open order, flags the ones likely to miss their date and suggests a reroute.',
   'Analytics Technique': 'Classification', 'Tables Involved': 'main.sales.orders, main.sales.shipments, main.ops.carriers',
   'Business Value': 'Fewer refunds and happier customers. At stake: $2.4M a year.', KPIs: [{ name: 'On-time delivery rate', direction: 'increase' }, { name: 'Refund cost', direction: 'decrease' }],
   Beneficiary: 'Logistics planners', Sponsor: 'COO', 'Decision Cadence': 'Hourly', serving_summary: 'Planner dashboard: late orders by risk' };
