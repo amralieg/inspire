@@ -25,7 +25,7 @@ test('each infographic part has a heading, an icon, its own words and a graphic 
       const p = part(svg, k);
       assert.ok(p.includes(`data-gfx="${gfx}"`), `${orientation} ${k}: graphic ${gfx}`);
       assert.ok(/data-icon="/.test(p), `${orientation} ${k}: icon`);
-      assert.ok((p.match(/<tspan/g) || []).length >= 2, `${orientation} ${k}: 2-3 lines of text`);
+      assert.ok((p.match(/<tspan/g) || []).length >= 1, `${orientation} ${k}: its own words`);
     }
     assert.ok(part(svg, 'what').includes('data-icon="database"') && part(svg, 'what').includes('data-icon="brain"'), `${orientation}: the flow runs from the source tables to the model`);
     if (orientation === 'portrait') assert.ok(part(svg, 'what').includes('3 tables'), 'portrait: the flow names the 3 source tables');

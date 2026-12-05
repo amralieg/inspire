@@ -13,7 +13,7 @@ import { dashboardScreen, dataStack, person, mapField, constellation } from './s
 import { frame, useCaseLink, hero, heroWidth, tagline, leader, spline } from './common.js';
 
 export const SIZE = { landscape: { w: 1240, h: 698 }, portrait: { w: 1240, h: 1754 } };
-const BOX = { landscape: { x: 40, y: 228, w: 1160, h: 300 }, portrait: { x: 48, y: 600, w: 1144, h: 800 } };
+const BOX = { landscape: { x: 40, y: 228, w: 1160, h: 330 }, portrait: { x: 48, y: 600, w: 1144, h: 900 } };
 const cols = () => [P.lava, P.amber, P.blue, P.green, P.purple, P.cyan];
 const fitSize = (text, max, width) => { let s = max; while (s > 20 && heroWidth(text, s) > width) s -= 2; return s; };
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -73,16 +73,16 @@ const tableName = (t) => { const n = String(t).split('.').pop().replace(/[`'"]/g
 const GFX = {
   // The first number the statement gives (not the hero) as a big figure with the words around it.
   why: (c, L, x, y, w, h, o) => { const f = c.facts.find((z) => !c.hero || (z.raw !== c.hero.value)); if (!f || h < 34) return '';
-    const sz = Math.min(44, h - 4); const fw = Math.min(heroWidth(f.raw, sz) + 12, w * 0.5); const t = textBlock(x + fw + 6, y + 2, w - fw - 6, phrase(f.clause.replace(f.raw, '').trim() || f.clause, 40), { size: 20, color: o.muted, maxLines: Math.max(1, Math.floor(h / 24)) });
+    const sz = Math.min(44, h - 2); const fw = Math.min(heroWidth(f.raw, sz) + 12, w * 0.5); const t = textBlock(x + fw + 6, y + 2, w - fw - 6, phrase(f.clause.replace(f.raw, '').trim() || f.clause, 40), { size: 20, color: o.muted, maxLines: Math.max(1, Math.floor(h / 24)) });
     return `<g data-gfx="figure">${hero(x, y + sz * 0.86, f.raw, fitSize(f.raw, sz, fw), P.lava)}${t.svg}</g>`; },
   // Source tables -> the technique -> the screen the team uses, three discs joined by arrows with a word under each.
   what: (c, L, x, y, w, h, o) => { if (h < 28) return '';
     const nodes = [['database', c.tables.length ? (c.tables.length > 1 ? `${c.tables.length} ${L.tables}` : tableName(c.tables[0])) : '', P.cyan], ['brain', c.technique, P.blue], [iconFor(c.story.screen || 'monitor', 'monitor'), c.story.screen, P.green]];
-    const seg = w / 3; const r = h >= 56 ? 17 : 13; const named = h >= 2 * r + 24;
+    const seg = w / 3; const r = h >= 56 ? 17 : h >= 34 ? 13 : 10; const named = h >= 2 * r + 24;
     return `<g data-gfx="flow">${nodes.map(([ic, text, col], i) => { const cx = x + seg * i + seg / 2; const t = text && named ? textBlock(cx, y + 2 * r + 4, seg - 4, text, { size: 20, weight: 600, color: o.ink, anchor: 'middle', maxLines: 1 }).svg : '';
       return iconDisc(ic, cx, y + r, r, col) + t + (i < 2 ? arrow(cx + r + 6, y + r, cx + seg - r - 8, y + r, P.grey, 3, 12) : ''); }).join('')}</g>`; },
   // Up to as many KPI chips as fit, each with a trend icon from its direction.
-  benefit: (c, L, x, y, w, h, o) => { const n = Math.min(3, Math.floor(h / 32)); const ks = c.kpis.filter((k) => shows(w - 40, k.name, { size: 20, maxLines: 1 })).slice(0, n); if (!ks.length) return '';
+  benefit: (c, L, x, y, w, h, o) => { const n = Math.min(3, Math.floor((h + 4) / 32)); const ks = c.kpis.filter((k) => shows(w - 40, k.name, { size: 20, maxLines: 1 })).slice(0, n); if (!ks.length) return '';
     return `<g data-gfx="kpis">${ks.map((k, i) => { const yy = y + i * 32; const col = kpiIcon(k.dir) === 'trendDown' ? P.blue : P.green;
       return `<rect x="${x}" y="${yy}" width="${w}" height="28" rx="14" fill="${tint(col)}"/>${icon(kpiIcon(k.dir), x + 8, yy + 3, 22, col, 2.2)}${textBlock(x + 38, yy + 3, w - 46, k.name, { size: 20, weight: 600, color: P.ink, maxLines: 1 }).svg}`; }).join('')}</g>`; },
   // The value as a big figure over a bar: a share (%) fills that much of the bar, any other value fills it whole.
@@ -94,13 +94,15 @@ const GFX = {
 function fourParts(c, L, x, y, w, h, grid, o) {
   const val = c.hero ? c.heroNote : L.notCalc;
   const steps = c.steps.map((x) => x.label).slice(0, 2).join(', ');
-  const parts = [['why', 'alert', P.lava, [c.story.statement, c.problem]], ['what', 'brain', P.blue, [c.solution.replace(/^[^:.]{1,30}:\s+/, ''), steps]], ['benefit', 'trendUp', P.green, [c.benefit, c.heroNote, c.who]], ['value', 'coin', P.amber, [val, c.heroNote]]];
+  const parts = [['why', 'alert', P.lava, [c.story.insight, c.problem]], ['what', 'brain', P.blue, [c.solution.replace(/^[^:.]{1,30}:\s+/, ''), steps]], ['benefit', 'trendUp', P.green, [c.benefit, c.heroNote, c.who]], ['value', 'coin', P.amber, [val]]];
   const cw = (w - (grid[0] - 1) * 12) / grid[0]; const ch = (h - (grid[1] - 1) * 12) / grid[1]; const pad = 12;
   return parts.map(([k, ic, col, cands], i) => { const px = x + (i % grid[0]) * (cw + 12); const py = y + Math.floor(i / grid[0]) * (ch + 12); const iw = cw - 2 * pad;
-    const text = cands.flatMap((t) => [phrase(t, o.cap), first(t, 200)]).find((t) => t && shows(iw, t, { size: 20, maxLines: o.lines })) || '';
-    const tb = textBlock(px + pad, py + 42, iw, text, { size: 20, color: o.muted, maxLines: o.lines }); const gy = py + 42 + tb.h + 8;
-    const g = GFX[k](c, L, px + pad, gy, iw, py + ch - 8 - gy, o);
-    return `<g data-ig="${k}"><rect x="${px}" y="${py}" width="${f1(cw)}" height="${f1(ch)}" rx="14" fill="${P.white}" stroke="${P.panel2}" stroke-width="2"/><path d="M${px + 14},${py + 1} H${f1(px + cw - 14)}" stroke="${col}" stroke-width="4" stroke-linecap="round"/>${slot(iconDisc(ic, px + pad + 15, py + 23, 15, col), label(px + pad + 38, py + 30, L[k], { size: 20, weight: 800, color: o.ink }))}${tb.svg}${g}</g>`; }).join('');
+    // Wide cards (the A4 page) put the graphic beside the text; narrow ones (the 16:9 page) put it under.
+    const tw = o.side ? Math.round(iw * 0.56) : iw;
+    const text = cands.flatMap((t) => [first(t, 200), phrase(t, o.cap)]).find((t) => t && shows(tw, t, { size: 20, maxLines: o.lines })) || '';
+    const tb = textBlock(px + pad, py + 33, tw, text, { size: 20, color: o.muted, maxLines: o.lines });
+    const g = o.side ? GFX[k](c, L, px + pad + tw + 16, py + 34, iw - tw - 16, ch - 40, o) : GFX[k](c, L, px + pad, py + 33 + tb.h + 6, iw, py + ch - 5 - (py + 33 + tb.h + 6), o);
+    return `<g data-ig="${k}"><rect x="${px}" y="${py}" width="${f1(cw)}" height="${f1(ch)}" rx="12" fill="${P.white}" stroke="${P.panel2}" stroke-width="2"/><path d="M${px + 12},${py + 1} H${f1(px + cw - 12)}" stroke="${col}" stroke-width="4" stroke-linecap="round"/>${slot(iconDisc(ic, px + pad + 13, py + 19, 13, col), label(px + pad + 34, py + 26, L[k], { size: 20, weight: 800, color: o.ink }))}${tb.svg}${g}</g>`; }).join('');
 }
 function page(c, orient, concept, draw, o = {}) {
   const L = { why: EN.info_why, what: EN.info_what, benefit: EN.info_benefit, value: EN.info_value, notCalc: EN.info_not_calc, tables: 'tables', ...o.labels };
@@ -125,8 +127,8 @@ function page(c, orient, concept, draw, o = {}) {
     // No value to show: the header sits in the middle of its band instead of leaving an empty one above the picture.
     if (!c.hero) { const dy = Math.round((218 - (76 + t.h + 12 + prL.h) - 8) / 2); if (dy > 8) b = b.slice(0, hStart) + `<g transform="translate(0 ${dy})">${b.slice(hStart)}</g>`; }
     b += pic.svg;
-    b += `<rect x="40" y="536" width="1160" height="2" fill="${rule}"/>`;
-    b += fourParts(c, L, 48, 544, 1144, 146, [4, 1], { ink, muted, cap: 50, lines: 2 });
+    b += `<rect x="40" y="564" width="1160" height="2" fill="${rule}"/>`;
+    b += fourParts(c, L, 48, 574, 1144, 118, [4, 1], { ink, muted, cap: 50, lines: 2 });
     if (o.logo) b += `<image href="${esc(o.logo)}" x="1012" y="4" width="180" height="40" preserveAspectRatio="xMaxYMid meet"/>`;
   } else {
     const hStart = b.length;
@@ -150,8 +152,8 @@ function page(c, orient, concept, draw, o = {}) {
     if (!c.hero) { const dy = Math.round((626 - (124 + t.h + 18 + pr.h)) / 2) + 10; if (dy > 12) b = b.slice(0, hStart) + `<g transform="translate(0 ${dy})">${b.slice(hStart)}</g>`; }
     b += `<rect x="48" y="574" width="1144" height="2" fill="${rule}"/>`;
     b += pic.svg;
-    b += `<rect x="48" y="1416" width="1144" height="2" fill="${rule}"/>`;
-    b += fourParts(c, L, 64, 1432, 1112, 312, [2, 2], { ink, muted, cap: 130, lines: 3 });
+    b += `<rect x="48" y="1524" width="1144" height="2" fill="${rule}"/>`;
+    b += fourParts(c, L, 64, 1540, 1112, 204, [2, 2], { ink, muted, cap: 56, lines: 2, side: true });
     if (o.logo) b += `<image href="${esc(o.logo)}" x="1000" y="40" width="176" height="60" preserveAspectRatio="xMaxYMid meet"/>`;
   }
   return frame(concept, orient, w, h, '', b, { uc: c.no, concept, bg: dark ? P.ink : '#FBF9F6' });
