@@ -33452,7 +33452,7 @@ IMPLEMENT_APP_UNREAD_RE = re.compile(r"the App could not be given read access to
 IMPLEMENT_REASON_ID = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|\b[0-9a-f]{32}\b|\b\d{10,}\b", re.I)
 
 
-IMPLEMENT_STATUS_CODE_RE = re.compile(r"\[[A-Z][A-Z0-9_]{5,}\]|\b(?:TABLE_OR_VIEW_NOT_FOUND|SCHEMA_NOT_FOUND|CATALOG_NOT_FOUND|PERMISSION_DENIED|INSUFFICIENT_PERMISSIONS)\b|\bGRANT\s+(?:USE|CREATE|SELECT|MODIFY|MANAGE|READ|EXECUTE|ALL)\b[^.;]*")
+IMPLEMENT_STATUS_CODE_RE = re.compile(r"\[[A-Z][A-Z0-9_]{5,}\]|\b(?:TABLE_OR_VIEW_NOT_FOUND|SCHEMA_NOT_FOUND|CATALOG_NOT_FOUND|PERMISSION_DENIED|INSUFFICIENT_PERMISSIONS)\b|\bGRANT\s+(?:USE|CREATE|SELECT|MODIFY|MANAGE|READ|EXECUTE|ALL)\b[^.;]*|\b[A-Z][A-Za-z]*(?:Id|Class)=\S*|\bRPC \w+")
 IMPLEMENT_STATUS_TABLE_RE = re.compile(r"`?[\w-]+`?\.`?[\w-]+`?\.`?[\w-]+`?")
 IMPLEMENT_APP_PRIVILEGE_RE = re.compile(r"\bCAN (?:MANAGE|USE|VIEW|EDIT|RUN)\b[^.;]{0,40}\bon app\b", re.I)
 
