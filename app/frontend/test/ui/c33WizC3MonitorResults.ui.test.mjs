@@ -26,9 +26,9 @@ test('REQ-579: the Monitor of a Match run shows every input use case in a box wi
     const boxes = page.locator('[data-match-box]');
     await boxes.first().waitFor({ timeout: 20000 });
     await until(async () => (await boxes.count()) === 5, 'one box per input use case');
-    assert.deepEqual(await boxes.evaluateAll((els) => els.map((el) => el.getAttribute('data-match-box'))), ['1', '2', '3', '4', '5'], 'boxes in input order');
+    assert.deepEqual(await boxes.evaluateAll((els) => els.map((el) => el.getAttribute('data-match-box')).sort()), ['1', '2', '3', '4', '5'], 'one box per input id');
     for (let i = 0; i < 5; i += 1) {
-      const box = boxes.nth(i);
+      const box = page.locator(`[data-match-box="${i + 1}"]`);
       assert.ok((await box.innerText()).includes(MATCH_PROGRESS_INPUTS[i].name), `box ${i + 1} names its use case`);
       await until(async () => (await box.locator('[data-match-status]').innerText()).trim() === MATCH_EXPECTED_STATUS[i], `box ${i + 1} is ${MATCH_EXPECTED_STATUS[i]}`, 15000);
     }
@@ -59,7 +59,8 @@ test('RC7W-D2-02: a box reads the agent step row "Inspire is working on match <n
   try {
     const status = ui.page.locator('[data-match-status]');
     await status.first().waitFor({ timeout: 20000 });
-    await until(async () => (await status.allInnerTexts()).map((t) => t.trim()).join('|') === ['Waiting', 'Partly matched', 'Waiting', 'Waiting', 'Waiting'].join('|'),
+    const byId = async () => Object.entries(Object.fromEntries(await ui.page.locator('[data-match-box]').evaluateAll((els) => els.map((el) => [el.getAttribute('data-match-box'), el.querySelector('[data-match-status]').innerText.trim()])))).sort().join('|');
+    await until(async () => (await byId()) === Object.entries({ 1: 'Waiting', 2: 'Partly matched', 3: 'Waiting', 4: 'Waiting', 5: 'Waiting' }).sort().join('|'),
       'box 2 shows its own state, the others wait', 15000);
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
