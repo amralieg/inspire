@@ -50,6 +50,9 @@ W_CAT_LABEL = "2) Unity Catalog for Inspire tracking tables (_inspire)"
 W_DATA = "99_advanced_data_catalogs_inspire_may_read"
 W_DATA_LEGACY = "02_data_catalogs_inspire_may_read"
 W_DATA_LABEL = "Advanced (optional): Data catalogs the Inspire App may read (USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA)"
+W_REVOKE = "98_advanced_revoke_dropped_catalogs"
+W_REVOKE_LABEL = "Advanced (optional): Revoke the read access this installer gave Inspire's App on catalogs you dropped from the list above"
+REVOKE_NO, REVOKE_YES = "No, keep their access (default)", "Yes, revoke it"
 INSPIRE_CATALOG = "_inspire_ai"
 CREATE_CHOICE = f"Create new catalog {INSPIRE_CATALOG}"
 DATA_ALL = "All catalogs you can use (default)"
@@ -228,6 +231,8 @@ def ensure_parameter_widgets(warehouses, catalogs, own_catalogs, data_choices):
                       extra=() if INSPIRE_CATALOG in catalogs else (CREATE_CHOICE,)),
     ]
     created = _place_data_picker(data_choices)
+    if _widget_text(W_REVOKE) is None:
+        dbutils.widgets.dropdown(W_REVOKE, REVOKE_NO, [REVOKE_NO, REVOKE_YES], W_REVOKE_LABEL)
     picked = _widget_text(_data_widget() or W_DATA)
     data, data_problem = (None, f"Pick the catalogs the Inspire App may read in {W_DATA}.") if picked is None else resolve_data_catalogs(picked, data_choices)
     print("Notebook parameters are ready above: pick a value from each list or type it.")
@@ -1929,10 +1934,14 @@ def _revoke_dropped_catalogs(ctx, sp, targets):
     """REQ-420: a catalog an earlier install granted and this one no longer picks loses exactly the grants Inspire made on it.
 
     The record is the earlier install's own list (INSPIRE_GRANTED_CATALOGS). The REVOKE names only SCAN_GRANTS for the App's
-    principal, so any other grant on the catalog (another privilege, another principal) stays. A refused revoke is printed, never fatal.
+    principal, so any other grant on the catalog (another privilege, another principal) stays. It runs only after the person confirms in W_REVOKE. A refused revoke is printed, never fatal.
     """
     dropped = [cat for cat in ctx.get("PREVIOUS_GRANTED_CATALOGS") or [] if cat not in targets and cat != ctx["CATALOG"]]
     if not dropped:
+        return []
+    if _get_widget_value(W_REVOKE) != REVOKE_YES:
+        print(f"Inspire's App keeps the read access this installer gave it on: {_plain_list(dropped)}. To revoke it, set {W_REVOKE} to "
+              f"\"{REVOKE_YES}\" and run this installer again.")
         return []
     revokes = [_scan_revoke(sp, cat) for cat in dropped]
     print(f"Inspire's App loses the read access this installer gave it on: {_plain_list(dropped)}")
