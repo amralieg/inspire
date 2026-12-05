@@ -195,9 +195,9 @@ test('T-606-06: Review & start shows the four cards with Edit, the runs list, a 
       await more.getByRole('button', { name: 'Settings', exact: true }).waitFor({ timeout: 15000 });
       // REQ-642 (Amr approved the test sync 3 Dec 00:3xZ): Focus on part of your data moved out of More settings to the Filters step.
       assert.equal(await more.getByRole('button', { name: /Focus on part of your data/ }).count(), 0, `${kind}: Focus is on the Filters step, not in More settings`);
-      assert.match((await primary(dialog).innerText()).trim(), /^Start \d+ runs?$/); // RC11K-K01-01, T-606-06
+      assert.match((await primary(dialog).innerText()).trim(), /^Run all \d+ selected$/); // RC11K-K01-01, T-606-06
       await review.locator('[data-run-row] input[type=checkbox]').first().uncheck();
-      assert.equal((await primary(dialog).innerText()).trim(), 'Start 1 run');
+      assert.equal((await primary(dialog).innerText()).trim(), 'Run all 1 selected');
       await dialog.getByRole('button', { name: 'Edit Domains' }).click();
       await dialog.locator('[data-wiz-step="domains"]').first().waitFor();
       assert.equal((await heading(dialog).first().innerText()).trim(), HEADING.domains, 'Edit opens its step');
@@ -225,7 +225,7 @@ test('T-606-07: the footer left shows business, tables and domains after Start a
       } });
       assert.match(onData, /^Example Co · 2 tables · 2 domains$/, `${kind}: footer on Domains [${onData}]`);
       assert.match(await dialog.locator('[data-wiz-footer-left] [data-runs-footer]').innerText(), /^2 Runs now, 0 Waits$/, `${kind}: footer on review`);
-      await dialog.getByRole('button', { name: /^Start \d+ runs?$/ }).click();
+      await dialog.getByRole('button', { name: /^Run all \d+ selected$/ }).click();
       await until(() => m.launches.length === 1, 'one run-plan launch', 20000);
       const body = m.launches[0];
       assert.equal(body.params['00_business_name'], 'Example Co');
