@@ -1256,7 +1256,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
             </Field>
   );
   const ucField = (
-            <Field label="Unity Catalog Metadata" required icon={Database} hint="Pick the catalogs, schemas or tables that hold your business data">
+            <Field label="Unity Catalog Metadata" required icon={(p) => <UcIcon kind="catalog" {...p} />} hint="Pick the catalogs, schemas or tables that hold your business data">
                 {catalogBrowseGuidance && <UcPermissionErrorHelp guidance={catalogBrowseGuidance} />}
                 {pickerReadGuidance && <UcPermissionErrorHelp guidance={pickerReadGuidance} />}
                 {catalogsWhy && <PlainMessage text={catalogsWhy} role="note" data-uc-why="" className="mb-3 text-xs text-text-secondary" />}

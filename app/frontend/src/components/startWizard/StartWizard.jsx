@@ -2,7 +2,7 @@
 // One LaunchPage stays mounted for the whole wizard and draws the form part of each step (business, picker, goals, settings) into the
 // step's slot, so what the person typed survives Back and Next. Lane B (Find, Plan) and lane C (Match) steps are separate components.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Database, FileText, Filter, Layers, ListChecks, Loader2, Network, Play, Rocket, Sparkles, Split, X } from 'lucide-react';
+import { HardDrive, FileText, Filter, Layers, ListChecks, Loader2, Network, Play, Rocket, Sparkles, Split, X } from 'lucide-react';
 import ModalDialog from '../ModalDialog';
 import BusyNote, { Elapsed, ProgressBar, useServerCount } from '../BusyNote';
 import Button from '../ui/Button';
@@ -57,7 +57,7 @@ function GuidedStep({ id, props }) {
 }
 
 // GI-5 (REQ-626): one icon per step, on its pill and its heading.
-const STEP_ICON = { start: Rocket, path: Sparkles, usecases: FileText, data: Database, tree: Split, links: Network, filters: Filter, domains: Layers, review: ListChecks };
+const STEP_ICON = { start: Rocket, path: Sparkles, usecases: FileText, data: HardDrive, tree: Split, links: Network, filters: Filter, domains: Layers, review: ListChecks };
 const StepIcon = ({ id, size }) => { const Icon = STEP_ICON[id] || Sparkles; return <Icon size={size} aria-hidden className="shrink-0" />; };
 
 function Pills({ steps, index }) {
