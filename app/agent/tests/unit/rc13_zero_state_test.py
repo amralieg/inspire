@@ -46,6 +46,21 @@ def test_flat_chart_whose_rule_finds_nothing_sets_the_zero_state(tmp_path):
     assert out["zero_state"]["charts"] == sorted(c["id"] for c in page["charts"])
 
 
+def test_req147_zero_charts_at_default_filters_whose_rule_finds_nothing_publish(tmp_path):
+    # REQ-147: every chart is 0 for every group at the default filters and the rule finds nothing: the check refuses nothing
+    page = _bar_page()
+    s, _ws = _shell(tmp_path, page, _zeros)
+    problems = s.check({})
+    assert [p for p in problems if "default filters" in p or "ranks nothing" in p] == [], problems
+
+
+def test_req147_zero_charts_whose_rule_finds_exceptions_still_refuse(tmp_path, monkeypatch):
+    page = _bar_page()
+    monkeypatch.setattr(shell_core.Shell, "rule_finds_nothing", lambda self, page, chart, ws, who=None, every_measure=False: False)
+    s, _ws = _shell(tmp_path, page, _zeros)
+    assert [p for p in s.check({}) if "at the default filters" in p], "a wrong measure must still be refused"
+
+
 def test_flat_chart_whose_rule_still_finds_exceptions_keeps_the_charts(tmp_path, monkeypatch):
     # page_data reads the unfiltered rule through the same cache as the drawn chart, so the exception is set by the rule check itself
     page = _bar_page()
