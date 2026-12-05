@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { appInfo, openApp, serveDist, until } from './harness.mjs';
+import { appInfo, clipboardIfMissing, openApp, serveDist, until } from './harness.mjs';
 import { ratio } from './contrast.test.mjs';
 import { COPIED_SEND_TEXT, SHARED_CARD_TEXT, cardKeys, pageFailures } from '../src/failures.js';
 
@@ -79,6 +79,7 @@ test('the same long error on every card shows once at the top with Try again, Co
   for (const id of ['loss_trend', 'by_category', 'channel_mix']) assert.equal(await page.locator(`[data-card="${id}"] .ask-genie`).count(), 0, `${id}: no Ask Genie on a card with nothing to ask about`);
   assert.equal(await page.locator('.kpi:has([data-shared-failure]) .ask-genie').count(), 0, 'no Ask Genie on a failed key number');
   assert.equal(await page.locator('[data-card="pareto"] .ask-genie').count(), 1, 'a card that loaded keeps its Ask Genie');
+  await clipboardIfMissing(page);
   await top.getByRole('button', { name: 'Copy what to send' }).click();
   await page.waitForFunction((t) => document.querySelector('.toast .toast-t')?.textContent === t, COPIED_SEND_TEXT);
   const copied = await page.evaluate(() => navigator.clipboard.readText());

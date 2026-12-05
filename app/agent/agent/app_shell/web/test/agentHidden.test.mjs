@@ -4,6 +4,8 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { appInfo, openApp, serveDist } from './harness.mjs';
 
@@ -83,7 +85,14 @@ for (const experience of ['agentic', 'ui']) {
 }
 
 // REQ-392 (REQ-506: the avatar menu replaces the side menu): the menu at the two desk sizes, saved for review.
-const SHOTS = '/private/tmp/inspire_v15/shots/u11';
+// The screenshots go to the usual folder; a runner that may not write there (serverless) saves them under its own temp folder.
+const shotsDir = () => {
+  for (const dir of ['/private/tmp/inspire_v15/shots/u11', join(tmpdir(), 'inspire_v15_shots_u11')]) {
+    try { mkdirSync(dir, { recursive: true }); return dir; } catch { /* try the next folder */ }
+  }
+  throw new Error('no folder to save the screenshots in');
+};
+const SHOTS = shotsDir();
 for (const experience of ['agentic', 'ui']) {
   test(`REQ-392: the avatar menu of a '${experience}' App has no Agent entry at 1440x900 and 1280x800, and the screenshots are saved`, async () => {
     const info = appInfo(options(experience));
@@ -97,7 +106,6 @@ for (const experience of ['agentic', 'ui']) {
         const items = (await page.getByRole('menu').getByRole('menuitem').allInnerTexts()).map((t) => t.trim());
         assert.ok(items.length > 0, `the menu lists its entries at ${width}x${height}`);
         assert.ok(!items.some((t) => /agent/i.test(t)), `no Agent entry at ${width}x${height}: ${items.join(', ')}`);
-        mkdirSync(SHOTS, { recursive: true });
         await page.screenshot({ path: `${SHOTS}/req392-avatar-menu-${experience}-${width}x${height}.png` });
         await page.keyboard.press('Escape');
       }

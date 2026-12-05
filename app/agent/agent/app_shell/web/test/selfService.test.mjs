@@ -1,7 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { DECIDE, ROWS, SUMMARY, TABLE, actBody, appInfo, lister, openApp, pageData, serveDist, tracked } from './harness.mjs';
+import { DECIDE, ROWS, SUMMARY, TABLE, actBody, appInfo, clipboardIfMissing, lister, openApp, pageData, serveDist, tracked } from './harness.mjs';
 import { readsOnly, retryable, RETRY_STATUSES, UNREACHABLE_TEXT } from '../src/api.js';
 
 const DENIED = '[INSUFFICIENT_PERMISSIONS] User does not have SELECT on Table `main`.`sales`.`loss`. Ask the owner to run: GRANT SELECT ON TABLE main.sales.loss TO `sam@example.com` SQLSTATE: 42501';
@@ -124,6 +124,7 @@ test('an error that carries a grant offers Copy what to send with the sentence a
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: served.base });
   const card = page.locator('[data-card="pareto"]');
   await card.locator('.tile-err').waitFor();
+  await clipboardIfMissing(page);
   await card.locator('[data-copy-send]').click();
   await page.waitForFunction(() => /Copied/.test(document.querySelector('.toast .toast-t')?.textContent || ''));
   const copied = await page.evaluate(() => navigator.clipboard.readText());

@@ -18,7 +18,7 @@ after(async () => {
   served?.close();
 });
 
-const AR = { label: 'منتج رقم', category: 'كتب', action: 'خفض الخصم الدائم إلى 10%', reason: 'عمق خصم مرتفع' };
+const AR = { label: 'منتج رقم', category: 'كتب ومجلات وقرطاسية ومستلزمات', action: 'خفض الخصم الدائم إلى 10%', reason: 'عمق خصم مرتفع' };
 
 function arabicData(filters) {
   const data = pageData(filters);

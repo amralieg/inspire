@@ -128,7 +128,7 @@ test('a lock left by a test process that died is taken over, and a lock held by 
   const web = webTree();
   const lock = lockPathOf(web);
   try {
-    const dead = spawnSync(process.execPath, ['-e', 'console.log(process.pid)'], { encoding: 'utf8' });
+    const dead = spawnSync(process.execPath, ['-e', 'process.stdout.write(String(process.pid))'], { encoding: 'utf8' });
     const deadPid = Number(dead.stdout.trim());
     mkdirSync(lock);
     writeFileSync(join(lock, 'pid'), String(deadPid));
