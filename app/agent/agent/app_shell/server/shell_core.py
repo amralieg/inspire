@@ -3308,6 +3308,7 @@ class Shell:
                         [str(p.get("result_table") or "") for p in self.pages]).replace("`", "").lower()
         name = table.replace("`", "").lower()
         flat = re.sub(r"[^a-z0-9_]+", "_", name).strip("_")  # the Build's scope view of a source is `<cat>.<schema>.<flat>__<tag>__scope`
+        flat = flat if len(flat) <= 190 else f"{flat[:181]}_{hashlib.sha256(flat.encode()).hexdigest()[:8]}"  # same shortening as inspire_lib's scope view
         return bool(re.search(rf"(?<![\w.]){re.escape(name)}(?![\w.])|(?<![\w.])\w+\.\w+\.{re.escape(flat)}__\w+", read))
 
     def reads_now(self, headers: dict, table: str) -> bool:

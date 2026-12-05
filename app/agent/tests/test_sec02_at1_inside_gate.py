@@ -5,6 +5,7 @@ it names the warehouse and asks for no GRANT SELECT.
 
 Seam: shell_core.Shell.handle (GET app, viewer_gate, VIEWER_CHECK_EXEMPT)."""
 import copy
+import hashlib
 import os
 import sys
 
@@ -144,3 +145,25 @@ def test_AT1_RC11K7_an_app_whose_pages_read_the_scope_view_of_a_source_is_gated_
     assert LOCKED in probed and "unread" not in probed and "implement_scope" not in probed, f"SEC-01: the viewer must be probed on the base table, not the view: {viewer.sql[:3]}"
     s.pages = [dict(page, datasets=[], result_table=OPEN)]
     assert not s.app_uses(LOCKED) and call(s, "POST", "page", None, HEADERS, {"page": PAGE_ID, "filters": {}})[0] == 403
+
+
+def test_AT1_C39_a_source_whose_scope_view_name_the_build_shortened_is_still_gated(tmp_path):
+    # C39: a source that is itself a scope view (a chained Build) has a flat name over 190 chars, so the Build names its scope view
+    # `<first 181 chars>_<sha256[:8]>__<tag>__implement_scope` (inspire_lib table scopes). app_uses missed that name, every source was dropped and the
+    # live App answered "does not list the tables it reads". The gate must probe the source itself (SEC-01).
+    source = "main._inspire." + "__".join(["main_pricing_loss_trend"] + [f"uc{n:02d}_s1796195023323623626__implement_scope" for n in range(1, 5)])
+    flat = source.replace(".", "_")
+    assert len(flat) > 190
+    view = f"{flat[:181]}_{hashlib.sha256(flat.encode()).hexdigest()[:8]}__uc09_s179638709809952539__implement_scope"
+    page = copy.deepcopy(PAGE)
+    page["datasets"] = [dict(d, sql=f"SELECT o.* FROM {OPEN} o JOIN `main`.`_inspire`.`{view}` t ON o.k = t.k") for d in page["datasets"]]
+    page["result_table"] = OPEN
+    s, _sp, viewer = inside_shell(tmp_path, reads=True, sources=(source,))
+    s.pages = [page]
+    assert s.app_uses(source), "C39: the shortened scope view name the page reads was not matched to its source"
+    status, out = call(s, "GET", "app", None, HEADERS, None)
+    assert status == 200, f"C39: the gate refused an App that reads its shortened scope view: {str(out)[:300]}"
+    probed = " ".join(sql for sql, _p, _l in viewer.sql).replace("`", "")
+    assert f"FROM {source} LIMIT 0" in probed, f"SEC-01: the viewer must be probed on the source: {viewer.sql[:3]}"
+    other = "main._inspire." + "__".join(["main_pricing_loss_desk"] + [f"uc{n:02d}_s1796195023323623626__implement_scope" for n in range(1, 5)])
+    assert not s.app_uses(other), "SEC-01: a different long source must not match another source's shortened view"
