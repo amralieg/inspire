@@ -23,6 +23,19 @@ function policyPath(table, pageToken = '') {
 }
 
 
+// A scope of N tables is N statements and N policy reads on one warehouse and one API; they go in chunks, a few at a time, so a 100-table check
+// answers in seconds. A chunk that fails is read table by table, so each lost table still carries its own reason.
+const PROBE_CHUNK = 50;
+const POLICY_PARALLEL = 16;
+async function inPool(items, size, fn) {
+  const out = new Array(items.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(size, items.length) }, async () => {
+    while (next < items.length) { const i = next++; out[i] = await fn(items[i], i); }
+  }));
+  return out;
+}
+
 function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken = async () => '', logger = console }) {
   const sqlRows = async (host, token, warehouseId, statement) =>
     sqlResultToObjects(await executeSql(host, token, warehouseId, statement.sql, statement.parameters));
@@ -47,6 +60,26 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
   // REQ-418: the App's service principal token, the one every read uses. The request's own App-identity token stands in when no separate one is
   // configured; a person's token never does.
   const appTokenOf = async (req) => (await appToken()) || (req && req.dbTokenKind !== P.PERSON_TOKEN ? req.dbToken || '' : '');
+
+  const probeOne = (req, reader, warehouseId, table) => sqlRows(req.dbHost, reader, warehouseId, I.tableProbeStatement(table))
+    .then(() => null)
+    .catch((err) => {
+      const reason = I.tableAccessReason(table, err && err.message);
+      return reason ? { table, reason, error: String(err.message || '').slice(0, 300) } : null;
+    });
+
+  async function probeTables(req, reader, warehouseId, tables) {
+    const chunks = [];
+    for (let i = 0; i < tables.length; i += PROBE_CHUNK) chunks.push(tables.slice(i, i + PROBE_CHUNK));
+    const done = await inPool(chunks, 4, async (chunk) => {
+      if (chunk.length > 1) {
+        const sql = chunk.map((t) => `(SELECT 1 FROM ${I.quoteTable(t)} LIMIT 0)`).join(' UNION ALL ');
+        if (await sqlRows(req.dbHost, reader, warehouseId, { sql, parameters: null }).then(() => true, () => false)) return chunk.map(() => null);
+      }
+      return inPool(chunk, POLICY_PARALLEL, (t) => probeOne(req, reader, warehouseId, t));
+    });
+    return done.flat();
+  }
 
   // { unreadable, policied }: whether the App could read the table's ABAC policies, and whether the table has a row filter or column mask.
   async function abacRead(req, app, table) {
@@ -100,15 +133,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     const reader = app;
     if (!reader) return { missing: [], policied: [], app_unreadable: unverifiedOffer(tables) };
     // REQ-324: the probes and the policy reads are independent of each other, so they run together, not one after another.
-    const [probes, reads] = await Promise.all([
-      Promise.all(tables.map((table) => (sqlRows(req.dbHost, reader, warehouseId, I.tableProbeStatement(table))
-        .then(() => null)
-        .catch((err) => {
-          const reason = I.tableAccessReason(table, err && err.message);
-          return reason ? { table, reason, error: String(err.message || '').slice(0, 300) } : null;
-        })))),
-      Promise.all(tables.map((t) => abacRead(req, reader, t))),
-    ]);
+    const [probes, reads] = await Promise.all([probeTables(req, reader, warehouseId, tables), inPool(tables, POLICY_PARALLEL, (t) => abacRead(req, reader, t))]);
     const lost = probes.filter(Boolean);
     const policyLost = tables.filter((_t, i) => reads[i].unreadable);
     const policied = tables.filter((_t, i) => reads[i].policied);

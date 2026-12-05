@@ -174,7 +174,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
       </div>
     );
   }
-  const locked = rows.filter((r) => !r.accessible); // the ones that cannot be ticked go last, behind one row
+  const locked = rows.filter((r) => !r.accessible && !r.unknown); // the ones that cannot be ticked go last, behind one row; a catalog the person reads whose App probe has not answered stays listed (Checking access)
   return (
     <div className="w-full min-w-0">
       {error && <PlainMessage text={error} role="alert" className="text-sm text-error-fg" />}
@@ -184,7 +184,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
         <table data-catalog-grid="" className="w-full table-fixed border-collapse text-start">
           <thead><tr className="text-xs text-text-secondary"><th scope="col" className="py-1 text-start font-semibold">{head}</th><th scope="col" className="w-44 py-1 text-start font-semibold">Access</th></tr></thead>
           <tbody>
-            {rows.filter((r) => r.accessible).flatMap((r) => line(r, 0))}
+            {rows.filter((r) => r.accessible || r.unknown).flatMap((r) => line(r, 0))}
             {locked.length > 0 && (
               <tr className="border-t border-border"><td colSpan={2} className="py-1">
                 <button type="button" data-grid-locked-toggle="" aria-expanded={showLocked} onClick={() => setShowLocked((v) => !v)} className="glow-focus inline-flex min-h-6 items-center gap-1 rounded text-sm font-semibold text-primary hover:underline">

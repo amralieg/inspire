@@ -46,3 +46,18 @@ test('REQ-799: a not-readable answer leaves the row in No access with the Still-
     assert.equal(await row.getByRole('checkbox').count(), 0);
   } finally { await ui.close(); }
 });
+
+// C38-C11r1r1-01: catalogs the person reads whose App probe has not answered (inspire_readable null) are listed with Checking access,
+// never folded into "Show N catalogs you cannot read" with nothing else on show.
+test('C38-C11r1r1-01: unprobed readable catalogs show as rows before the probe answers, not behind the cannot-read fold', async () => {
+  const mount = (app) => app.get('/api/catalogs', (_req, res) => res.json({ catalogs: [
+    { name: 'alpha', readable: true, inspire_readable: null }, { name: 'beta', readable: true, inspire_readable: null }, { name: 'locked', readable: false, inspire_readable: false }], truncated: false }));
+  const ui = await openUi('wizStep', {}, '&step=find', { mount, ...withDraft({ catalogs: [] }) });
+  try {
+    const step = ui.page.locator('[data-wiz-step="find"]');
+    await step.getByRole('table').waitFor({ timeout: 15000 });
+    await step.locator('tr[data-grid-row="alpha"]').getByText('Checking access').waitFor({ timeout: 15000 });
+    await step.locator('tr[data-grid-row="beta"]').waitFor({ timeout: 15000 });
+    await step.getByRole('button', { name: 'Show 1 catalog you cannot read' }).waitFor({ timeout: 15000 });
+  } finally { await ui.close(); }
+});

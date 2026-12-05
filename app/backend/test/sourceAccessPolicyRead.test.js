@@ -100,3 +100,21 @@ test('the App policy read includes policies inherited from the schema and catalo
   assert.ok(reads.length >= 1, 'the App reads the policies');
   for (const c of reads) assert.match(c.path, /[?&]include_inherited=true(&|$)/, c.path);
 });
+
+// C38-C11r1r1-02: a 120-table scope is a few statements and bounded policy reads, never one statement and one read per table at once.
+test('a 120-table check sends chunked probes and bounds concurrent policy reads', async () => {
+  let sql = 0;
+  let live = 0;
+  let peak = 0;
+  const SA = createSourceAccess({
+    executeSql: async () => { sql += 1; return []; },
+    sqlResultToObjects: (rows) => rows,
+    dbFetch: async () => { live += 1; peak = Math.max(peak, live); await new Promise((r) => setTimeout(r, 2)); live -= 1; return reply(200, {}); },
+    appToken: async () => APP,
+  });
+  const tables = Array.from({ length: 120 }, (_, i) => `samples.bakehouse.t${i}`);
+  const out = await SA.sourceAccess({ dbHost: 'https://ws.example', dbToken: PERSON, dbTokenKind: 'request', headers: {} }, 'wh1', tables);
+  assert.equal(out.app_unreadable, null);
+  assert.ok(sql <= 3, `${sql} statements for 120 tables`);
+  assert.ok(peak <= 16, `${peak} concurrent policy reads`);
+});
