@@ -99,7 +99,7 @@ test('the App starts on with its Genie Agent on and the alert off, a policied so
     assert.equal(await replace.count(), 0, 'the replace question waits for edits');
     await features.getByRole('checkbox', { name: /^Let people edit data/ }).check();
     await replace.waitFor();
-    assert.deepEqual([await replace.getByRole('radio', { name: /^No:/ }).isChecked(), await replace.getByRole('radio', { name: /^Yes/ }).isChecked()],
+    assert.deepEqual([await replace.getByRole('radio', { name: /^No\b/ }).isChecked(), await replace.getByRole('radio', { name: /^Yes/ }).isChecked()],
       [true, false], 'a new run keeps edited records by default');
     assert.equal(await features.locator('[data-recommended]').count(), 1, 'one Recommended in App features');
     assert.equal(await replace.locator('[data-recommended]').count(), 0, 'the replace question shows no second badge (must-exclude)');
@@ -172,7 +172,7 @@ test('App look has Style, Palette, Layout and Charts tabs over a sample page, Ap
     const sample = look.locator('[data-app-sample]');
     const shown = (attrs) => look.locator(`[data-app-sample]${Object.entries(attrs).map(([k, v]) => `[data-${k}="${v}"]`).join('')}`).waitFor();
     await look.locator('[data-swatch="default"]').waitFor({ state: 'attached' });
-    assert.deepEqual(await tabs.getByRole('tab').allTextContents(), ['Style', 'Palette', 'Layout', 'Charts']);
+    assert.deepEqual(await tabs.getByRole('tab').evaluateAll((els) => els.map((e) => e.querySelector('[data-choice-icon]').parentElement.textContent)), ['Style', 'Palette', 'Layout', 'Charts']); // the name sits beside the icon; each tab also holds its [data-group-pick]
     assert.equal(await tab('Style').getAttribute('aria-selected'), 'true');
     assert.equal(await look.getByRole('tabpanel').count(), 1, 'only the chosen tab panel shows');
     await shown({ 'app-sample': 'fix', 'sample-style': 'a', 'sample-layout': 'sidebar', 'sample-palette': 'default', 'sample-theme': 'light' });
@@ -197,7 +197,7 @@ test('App look has Style, Palette, Layout and Charts tabs over a sample page, Ap
     await tab('Palette').focus();
     await page.keyboard.press('ArrowRight');
     assert.equal(await tab('Layout').getAttribute('aria-selected'), 'true');
-    assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Layout', 'the arrow keys move focus with the tab');
+    assert.equal(await page.evaluate(() => document.activeElement?.querySelector('[data-choice-icon]')?.parentElement.textContent), 'Layout', 'the arrow keys move focus with the tab');
     await page.keyboard.press('End');
     assert.equal(await tab('Charts').getAttribute('aria-selected'), 'true');
     await page.keyboard.press('ArrowRight');
