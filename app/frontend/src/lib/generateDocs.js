@@ -152,7 +152,7 @@ async function makeFile(file, m, theme, options, agent, net = {}) {
   return toBytes(await buildXlsx(m, orderedColumns(options.columns), theme, agent.useCases, agent.levelNames));
 }
 
-// onFile(name, state, message): state is working, done, failed or stopped. Returns the saved paths.
+// onFile(name, state, message, bytes): bytes is the made file (REQ-664/665: the wizard downloads it from memory, not through the workspace); state is working, done, failed or stopped. Returns the saved paths.
 // REQ-525: once `signal` is aborted no new file starts (the one being made finishes) and each file not started ends as stopped.
 export async function generateDocs({ plan, options, useCases, values, businessName, summary = [], foundations = [], folder, post, inspireDatabase, warehouseId, sessionId, levelNames = [], onFile, signal = null, build = makeFile }) {
   const theme = resolveTheme(options.style, options.palette, options.customColor, options.theme);
@@ -183,18 +183,19 @@ export async function generateDocs({ plan, options, useCases, values, businessNa
     for (const file of files) {
       if (signal?.aborted) { onFile(file.name, 'stopped'); continue; }
       onFile(file.name, 'working');
+      let bytes = null;
       try {
         const m = modelFor({ businessName, useCases, values, options, language, ids: file.useCaseIds, translated, summary, foundations });
         m.sessionId = String(sessionId ?? '');
         m.vibe = ctx.vibe; m.logo = ctx.logo ? { ...ctx.logo, png: file.kind === 'docx' ? await logoPng(ctx.logo) : null } : null;
         m.appUrl = appBaseUrl();
         const agent = { appUrl: m.appUrl, sessionId: m.sessionId, businessName, useCases: useCases.filter((uc) => file.useCaseIds.includes(trackingIdOf(uc))), values, summary, foundations, language, translated, levelNames, logo: ctx.logo, vibe: ctx.vibe, includeInfographic: options.includeInfographic !== false, layout: layoutOf(options, file.kind), theme };
-        const bytes = await toBytes(await build(file, m, theme, { ...options, orientation: file.orientation || options.orientation }, agent, { post, where, used }));
+        bytes = await toBytes(await build(file, m, theme, { ...options, orientation: file.orientation || options.orientation }, agent, { post, where, used }));
         const made = await post('/api/inspire/docs/save', { ...where, folder, name: file.name, content_base64: toBase64(bytes), use_case_ids: file.useCaseIds });
         saved.push(made?.path || `${folder}/${file.name}`);
-        onFile(file.name, 'done');
+        onFile(file.name, 'done', '', bytes);
       } catch (e) {
-        onFile(file.name, 'failed', e?.message || 'The file could not be made.');
+        onFile(file.name, 'failed', e?.message || 'The file could not be made.', bytes); // REQ-665: a made file stays downloadable from memory when the workspace save fails
       }
     }
   }

@@ -6,6 +6,7 @@ import { DocsHeader } from './GenerateDocsPages.jsx';
 import { docsCounts, useDocsRun } from '../lib/docsRun.jsx';
 import { sessionDocsFolder } from '../lib/artifactFiles.js';
 import { isViewable } from '../lib/docView.js';
+import { saveBlob } from '../lib/download.js';
 
 const btn = 'inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm text-text-secondary hover:bg-bg-subtle disabled:opacity-50';
 const primary = 'inline-flex items-center gap-1.5 rounded-md bg-linear-to-r from-primary-solid to-primary-solid-hover px-4 py-1.5 text-sm font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-50';
@@ -54,11 +55,11 @@ export default function GenerateDocsPanel({ onGoToAssets, onView, onDownload }) 
                   {s.state === 'failed' && <CircleAlert size={14} className="text-error-fg" aria-hidden />}
                   {label(s.state)}
                 </span>
-                {s.state === 'done' && run.folder && (
+                {(s.state === 'done' && run.folder || s.bytes) && (
                   <span className="flex items-center gap-3">
-                    {isViewable(f) && <button type="button" className={link} aria-label={`View ${f.name}`} onClick={() => onView?.(`${sessionDocsFolder(run.folder, run.sessionId)}/${f.name}`, f.name)}><Eye size={14} aria-hidden /> View</button>}
-                    <button type="button" className={link} aria-label={`Download ${f.name}`} onClick={() => onDownload?.(`${sessionDocsFolder(run.folder, run.sessionId)}/${f.name}`, f.name)}><Download size={14} aria-hidden /> Download</button>
-                    <button type="button" className={link} aria-label={`Go to document ${f.name}`} onClick={() => { dismiss(); onGoToAssets?.(`${sessionDocsFolder(run.folder, run.sessionId)}/${f.name}`); }}><FolderOpen size={14} aria-hidden /> Go to document</button>
+                    {s.state === 'done' && isViewable(f) && <button type="button" className={link} aria-label={`View ${f.name}`} onClick={() => onView?.(`${sessionDocsFolder(run.folder, run.sessionId)}/${f.name}`, f.name)}><Eye size={14} aria-hidden /> View</button>}
+                    <button type="button" className={link} aria-label={`Download ${f.name}`} onClick={() => (s.bytes ? saveBlob(new Blob([s.bytes]), f.name) : onDownload?.(`${sessionDocsFolder(run.folder, run.sessionId)}/${f.name}`, f.name))}><Download size={14} aria-hidden /> Download</button>
+                    {s.state === 'done' && <button type="button" className={link} aria-label={`Go to document ${f.name}`} onClick={() => { dismiss(); onGoToAssets?.(`${sessionDocsFolder(run.folder, run.sessionId)}/${f.name}`); }}><FolderOpen size={14} aria-hidden /> Go to document</button>}
                   </span>
                 )}
                 {s.state === 'failed' && <PlainMessage as="span" dir="auto" text={s.message} className="basis-full text-xs text-error-fg" />}
