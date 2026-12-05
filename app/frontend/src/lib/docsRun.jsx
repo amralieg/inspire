@@ -32,7 +32,7 @@ export function DocsRunProvider({ children }) {
       let saved = [];
       try {
         saved = await generateDocs({ ...args, signal: L.ctl.signal,
-          onFile: (name, state, message = '') => { if (L.token === token) setRun((r) => (r ? { ...r, files: { ...r.files, [name]: { state, message } } } : r)); } });
+          onFile: (name, state, message = '', bytes = null) => { if (L.token === token) setRun((r) => (r ? { ...r, files: { ...r.files, [name]: { state, message, bytes } } } : r)); } });
       } catch (e) {
         plan.forEach((f) => { if (L.token === token) setRun((r) => (r && !['done', 'failed', 'stopped'].includes(r.files[f.name]?.state) ? { ...r, files: { ...r.files, [f.name]: { state: 'failed', message: e?.message || 'The file could not be made.' } } } : r)); });
       } finally {
