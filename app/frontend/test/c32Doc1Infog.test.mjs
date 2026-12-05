@@ -50,3 +50,11 @@ test('the Generate docs dialog gets the same business name the run Download uses
   assert.match(dl, /runBusiness\(session\) \|\| results\?\.business_name/);
   assert.match(page, /businessName=\{runBusiness\(selectedSession\) \|\| results\?\.business_name/);
 });
+
+// C38-C03ar1-02: a raw aggregate KPI name (old runs) reads as words in the KPIs box.
+test('the infographic KPIs box turns a raw aggregate name into words', () => {
+  const row = { No: 'P01-U01', Name: 'Mix', Statement: 'Stores sell a different mix.', KPIs: [{ name: 'sum of totalprice' }, { name: 'count_distinct of product' }, { name: 'sum of quantity' }] };
+  const text = storyPage(row, {}).svg.replace(/<[^>]+>/g, '|');
+  for (const raw of ['sum of', 'totalprice', 'count_distinct']) assert.ok(!text.includes(raw), `no raw "${raw}"`);
+  for (const ok of ['Total price', 'Number of distinct product', 'Total quantity']) assert.ok(text.includes(ok), ok);
+});

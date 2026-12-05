@@ -5,7 +5,7 @@ import { frame, LAND, PORT, useCaseLink } from './common.js';
 import { textBlock, shows, esc, FONT, measure } from './text.js';
 import { icon, iconDisc } from './icons.js';
 import { iconFor } from '../../../iconWords.js';
-import { plainBusiness } from '../../docText.js';
+import { kpiWords } from '../../docText.js';
 import { storyOf } from './story.js';
 import { BRAND_NAME, NOVA_SVG, useCaseUrl } from '../../../brand.js';
 import { moneyText } from '../../../valueWizard.js';
@@ -41,7 +41,7 @@ function bodies(row, S, value, w, h) {
         return `<g data-bar="${i + 1}"><rect x="${bx}" y="${(y + top + bh - hh).toFixed(1)}" width="${bw}" height="${hh.toFixed(1)}" rx="6" fill="${P.green}"/>${txt(bx + bw / 2, y + top + bh + 4, `Y${i + 1}`, { w: bw + 16, anchor: 'middle', color: P.grey }).svg}</g>`; }).join('');
     }]);
   }
-  const kpis = (Array.isArray(row.KPIs) ? row.KPIs : []).map((k) => plainBusiness(String(k?.name || '')).trim()).filter(Boolean).slice(0, 3);
+  const kpis = (Array.isArray(row.KPIs) ? row.KPIs : []).map((k) => kpiWords(String(k?.name || ''))).filter(Boolean).slice(0, 3);
   if (kpis.length) out.push(['kpis', 'KPIs', (x, y) => kpis.filter((k) => shows(inW - 34, k, { maxLines: 1 })).map((k, i, a) => { const step = Math.min(40, room / a.length); const yy = y + top + i * step; // a KPI whose text does not fit is left out with its icon
     return `<g data-kpi="${i + 1}">${icon(iconFor(k, 'target'), x + 18, yy, 24, P.blue)}${txt(x + 52, yy + 1, k, { w: inW - 34, maxLines: 1, color: P.body }).svg}</g>`; }).join('')]);
   return out;
