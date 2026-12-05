@@ -150,3 +150,32 @@ test('7: measure.open "holdout" opens the dialog on mount with the section in Ed
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
+
+// C38-C03br1-01: a saved value that is not a current estimate (not_estimated) still offers Calculate in the Build wizard box, which opens the value wizard.
+test('8: not estimated (saved value too large to show): the box offers Calculate and opens the dialog', async () => {
+  const state = calculated();
+  state.answers[ID].yearly = { ...state.answers[ID].yearly, too_large: true };
+  state.totals = totalsOf({ status: 'not_estimated', verb: null, amount: null, currency: null });
+  const { ui, panel, dialog } = await openPanel(state);
+  try {
+    const calc = panel.locator('[data-value-box-state="not_estimated"]');
+    await calc.waitFor({ timeout: 15000 });
+    assert.match(await calc.innerText(), /Calculate/);
+    assert.equal(await panel.locator('[data-value-calculate]').count(), 1);
+    await panel.locator('[data-value-calculate]').click();
+    await dialog.waitFor();
+    assert.deepEqual(ui.pageErrors, []);
+  } finally { await ui.close(); }
+});
+
+// C38-C03br1-02: the Build wizard reads the status the Review row reads (shownYearly): a review of another amount leaves the value a Provisional estimate.
+test('9: a calculated value whose review covers another amount reads PROVISIONAL, as the Review row does', async () => {
+  const state = calculated();
+  state.answers[ID].answers = { ...state.answers[ID].answers, plan: { review: { accepted_amount: 540000 } } };
+  const { ui, panel } = await openPanel(state);
+  try {
+    await panel.locator('[data-value-box]').waitFor({ timeout: 15000 });
+    assert.match(await panel.locator('[data-value-tag]').innerText(), /PROVISIONAL/);
+    assert.equal(await panel.locator('[data-value-qualifier]').innerText(), 'Provisional estimate');
+  } finally { await ui.close(); }
+});

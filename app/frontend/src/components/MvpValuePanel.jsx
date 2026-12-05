@@ -6,6 +6,7 @@ import { tableOfUseCase, useCalculatedValues } from '../lib/calculatedValue';
 import { trackingIdOf } from '../lib/useCaseFields';
 import { useValueRead } from '../lib/useValueLedger';
 import { valueQuery } from '../lib/valueLedger';
+import { shownYearly } from '../lib/valueWizard';
 import { makeApiPutJson } from '../lib/apiClient';
 
 // REQ-440: the use case value inside the Build MVP Measure step. One saved value per use case, shared with the card and the run totals:
@@ -39,7 +40,7 @@ export default function MvpValuePanel({ uc, sessionId, settings, apiFetch, apiPo
       <h3 className="text-sm font-semibold text-text-primary">Value of this use case</h3>
       <div className="mt-2 flex flex-wrap items-center gap-4">
         {loading && <p data-value-loading="" className="text-[12px] text-text-secondary">Loading value...</p>}
-        {!loading && !none && <ValueBox yearly={saved?.yearly || null} summary={summary} status={status} />}
+        {!loading && !none && <ValueBox yearly={shownYearly(saved?.yearly || null, saved?.answers?.plan?.review || null)} summary={summary} status={status} canCalculate onCalculate={() => setCalc(true)} />}
         {none && <ValueBox canCalculate onCalculate={() => setCalc(true)} status="none" />}
         {none && <p data-value-none="" className="min-w-0 flex-1 text-[12px] text-text-secondary">No value yet</p>}
         {editable && <button type="button" className={btn} onClick={() => setCalc(true)}>Edit</button>}
