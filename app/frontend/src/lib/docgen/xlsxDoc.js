@@ -3,6 +3,7 @@ import JSZip from 'jszip';
 import { EXCEL_COLUMNS, DEFAULT_EXCEL_COLUMNS } from './docOptions.js';
 import { buildDocModel } from './docModel.js';
 import { BRAND_NAME, novaPng, runUrl, useCaseUrl as caseLink } from '../brand.js';
+import { portfolioChartSvg } from './designs/ucCharts.js';
 import { METRIC_HEX } from '../metricStyle.js';
 import { consultantSaved, consultantPrefs } from '../consultantSaved.js';
 import { PRIORITY_BANDS } from '../useCaseFields.js';
@@ -84,7 +85,7 @@ function sheet(wb, name, header, rows, { widths = [], headFill, frozen = false, 
 
 // REQ-525: only the header fill follows the theme (dark: its page colour); the cells stay on the white sheet.
 // rawUseCases: the saved use cases in the model's order, the source of the strategy paths. model.nova ({ bytes }): the mark for the Summary (drawn in the browser when absent).
-export async function buildXlsx(model, columnIds, theme = null, rawUseCases = null, levelNames = [], extra = [], format = 'xlsx') {
+export async function buildXlsx(model, columnIds, theme = null, rawUseCases = null, levelNames = [], extra = [], format = 'xlsx', { chartPng } = {}) {
   const cols = (columnIds || []).filter((id) => CELL[id]);
     const label = (id) => EXCEL_COLUMNS.find((c) => c.id === id)?.label || id;
   const aligned = (rawUseCases || []).length === model.useCases.length; // a column per strategy level and per row filter, always
@@ -112,6 +113,10 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
   const run = runUrl(model.appUrl, model.sessionId);
   if (run) { const c = link(run, `Open this run in ${BRAND_NAME}`); sum.getCell('B5').value = c.value; sum.getCell('B5').font = c.font; }
   [['Use cases', us.length], ['Domains', domains.length], ['Total value', model.total?.text || '']].forEach(([k, v], i) => { sum.getCell(`A${7 + i}`).value = k; sum.getCell(`A${7 + i}`).font = { bold: true }; sum.getCell(`B${7 + i}`).value = v; sum.getCell(`B${7 + i}`).alignment = { horizontal: 'left' }; });
+  if (chartPng) { // REQ-809/810: the priority graph on the Summary, every circle labelled with its UC part
+    const bytes = await chartPng(portfolioChartSvg('matrix', us, { w: 900, h: 400 })).catch(() => null);
+    if (bytes?.length) sum.addImage(wb.addImage({ base64: base64(bytes), extension: 'png' }), { tl: { col: 5.3, row: 1 }, ext: { width: 720, height: 320 } });
+  }
   const prefs = consultantPrefs(); // REQ-631: the discovery cost saved, the same figure the other exports show, in green
   if (prefs.enabled) {
     const got = consultantSaved({ use_cases: us.length, docs: 1 }, prefs.overrides);

@@ -5,6 +5,7 @@
 // Contract: each chart is a standalone <svg> string whose root carries data-chart="<type>" and, for one use case, data-uc="<id>".
 import { esc } from './core.js';
 import { LB } from '../docLabels.js';
+import { ucPartOf } from '../../../../../shared/useCaseId.mjs';
 import { fieldOf, inspireScoreFromUc, scoreOf, trackingIdOf } from '../../useCaseFields.js';
 import { moneyText } from '../../valueWizard.js';
 
@@ -339,7 +340,7 @@ export function portfolioChartSvg(type, useCases, { w = 520, h = 260, palette } 
     const mx = (x0 + x1) / 2; const my = (y0 + y1) / 2;
     const quad = `${box(X(mx), p.y, p.x + p.w - 10 - X(mx), Y(my) - p.y, P.soft, { op: 0.7 })}${txt(p.x + p.w - 14, p.y + 13, 'Quick wins', { size: 10.5, fill: P.cats[0], weight: 700, anchor: 'end' })}`;
     const axes = `${seg(p.x + 30, p.y + p.h - 16, p.x + p.w - 10, p.y + p.h - 16, P.muted, 1)}${seg(p.x + 30, p.y, p.x + 30, p.y + p.h - 16, P.muted, 1)}${txt(p.x + 30 + (p.w - 40) / 2, p.y + p.h - 2, 'Priority score', { size: 10, fill: P.muted, anchor: 'middle' })}${txt(p.x, p.y + 8, yKey[1], { size: 10, fill: P.muted })}`;
-    const dots = pts.map((f, i) => `${dot(X(f.priority), Y(f[yKey[0]]), 7, P.cats[i % P.cats.length], { op: 0.85 })}`).join('');
+    const dots = pts.map((f, i) => `${dot(X(f.priority), Y(f[yKey[0]]), 20, P.cats[i % P.cats.length], { op: 0.9 })}${txt(X(f.priority), Y(f[yKey[0]]) + 4, ucPartOf(f.id), { size: 12, fill: '#ffffff', weight: 700, anchor: 'middle' })}`).join('');
     const ticks = [x0 + 0.5, x1 - 0.5].map((v) => txt(X(v), p.y + p.h - 4, fmt(v), { size: 9.5, fill: P.muted, anchor: 'middle' })).join('');
     return frame('matrix', { w, h, P, title: yKey[0] === 'feasibility' ? 'Priority against feasibility' : 'Priority against quality score', note }, quad + axes + ticks + dots);
   }
