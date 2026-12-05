@@ -45,3 +45,22 @@ test('3: RunHeader value card is metric value, consultant card is metric saved',
   assert.match(h, /data-run-value=""[^>]*data-metric="value"|data-metric="value"[^>]*data-run-value=""/);
   assert.match(h, /data-consultant-saved=""[^>]*data-metric="saved"|data-metric="saved"[^>]*data-consultant-saved=""/);
 });
+
+test('4: T-659-01 the Discovery cost figure on the Review card is a button that opens the hours breakdown', () => {
+  const h = html(b.RunHeader, { title: 'r', business: 'b', stats: [], value: null, counts: { use_cases: 1, mvps: 0 }, roi: null, onChangeRun() {} });
+  assert.match(h, /<button[^>]*data-consultant-open=""[^>]*aria-expanded="false"/);
+  const src = readFileSync(path.join(root, 'src/components/RunMetrics.jsx'), 'utf8');
+  assert.match(src, /data-saved-open[\s\S]*ConsultantHours counts/, 'the Discovery cost saved box opens ConsultantHours');
+});
+
+test('5: T-651-01 the value box Edit control shows the text Edit and meets 4.5:1', () => {
+  const src = readFileSync(path.join(root, 'src/components/ValueBox.jsx'), 'utf8');
+  const btn = (src.match(/<button[^>]*data-value-edit[\s\S]*?<\/button>/) || [''])[0];
+  assert.match(btn, /<Pencil[^>]*\/>Edit\s*<\/button>/, 'icon plus visible Edit');
+  assert.match(btn, /bg-surface/); assert.match(btn, /!text-text-primary/);
+  const css = readFileSync(path.join(root, 'src/index.css'), 'utf8');
+  const hex = (k) => css.match(new RegExp(`--t-${k}:\\s*(#[0-9A-Fa-f]{6})`))[1];
+  const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const [a, z] = [lum(hex('text-primary')), lum(hex('surface'))].sort((x, y) => y - x);
+  assert.ok((a + 0.05) / (z + 0.05) >= 4.5);
+});
