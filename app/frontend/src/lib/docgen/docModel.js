@@ -1,7 +1,7 @@
 // FX-113 (REQ-503): the one plain model every document (SVG, PowerPoint, Excel) is drawn from.
-import { aiWording, fieldOf, inspireScoreFromUc, trackingIdOf, scoreOf } from '../useCaseFields.js';
+import { aiWording, fieldOf, inspireScoreFromUc, trackingIdOf, scoreOf, belowBarLabelFromUseCase } from '../useCaseFields.js';
 import { moneyText } from '../valueWizard.js';
-import { v130View, kpiText } from '../v130UseCase.js';
+import { v130View, kpiText, bestOfBestReasonOf } from '../v130UseCase.js';
 import { displayId } from '../../../../shared/useCaseId.mjs';
 import { plainDocText, foundationLabel, plainBusiness, dropTableSentences } from './docText.js';
 
@@ -62,7 +62,7 @@ export function buildDocModel({ businessName, useCases, values, options, summary
     return {
       id, name: biz(fieldOf(uc, 'Name', 'name')), statement: biz(fieldOf(uc, 'Statement', 'statement')), solution: biz(fieldOf(uc, 'Solution', 'solution')),
       businessValue: biz(fieldOf(uc, 'Business Value', 'business_value')), domain: clean(fieldOf(uc, 'Business Domain', 'business_domain') || fieldOf(uc, 'domain', 'Domain') || fieldOf(uc, 'Subdomain', 'subdomain')), // C26 (REQ-563): the business domain, not the subdomain
-      score, tables, value,
+      score, tables, value, bobReason: bestOfBestReasonOf(v) || belowBarLabelFromUseCase(uc),
       // REQ-751: the data journey the agent wrote for this use case (its own tables only), one { step, feature, tables } per step.
       journey: (Array.isArray(fieldOf(uc, 'Data Journey', 'data_journey')) ? fieldOf(uc, 'Data Journey', 'data_journey') : []).filter((j) => j && j.step).map((j) => ({ step: clean(j.step), feature: clean(j.databricks_feature), tables: (Array.isArray(j.tables) ? j.tables : []).map(String) })),
       // REQ-526: the extra real fields the document designs show (blank or null when the use case has none).

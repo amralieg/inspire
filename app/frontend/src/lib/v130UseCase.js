@@ -77,6 +77,9 @@ export function compareBestOfBestFirst(a, b) {
   return ra - rb;
 }
 
+// The Review text under the star: why it passed, or why it was not starred.
+export const bestOfBestReasonOf = (info) => (info?.bestOfBest ? info.bestOfBest.reason || 'Passed every Best of Best check.' : info?.notStarredReason || '');
+
 export function bestOfBestLabel(star) {
   if (!star) return '';
   const rank = star.rank ? ` #${star.rank}` : '';

@@ -36,6 +36,7 @@ const CELL = {
   type: (u) => ({ value: u.type }), technique: (u) => ({ value: u.technique }), sponsor: (u) => ({ value: u.sponsor }), beneficiary: (u) => ({ value: u.beneficiary }),
   tables_count: (u) => ({ value: (u.tables || []).length }),
   tables: (u) => ({ value: (u.tables || []).join(', ') }),
+  best_of_best_reason: (u) => ({ value: u.bobReason }),
   statement: (u) => ({ value: u.statement }),
   use_case_story: (u) => ({ value: u.solution }),
   value_story: (u) => ({ value: u.value?.story }),
