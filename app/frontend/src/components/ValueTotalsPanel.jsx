@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { moneyText } from './ValueBox';
 import Badge from './ui/Badge';
+import { metricStyle } from '../lib/metricStyle.js';
 import { outsideValueRange } from '../lib/valueBulk.js';
 import { valueChips } from '../lib/valueLedger';
 import { plural as pluralOf } from '../lib/plural';
@@ -244,7 +245,7 @@ export function ConsultantSavedBox({ got: raw, counts, currency = '', className 
   );
 }
 
-// REQ-488, REQ-576: the run's total in a neutral card (the ALL RUNS box, smaller; no red fill). The green/amber dot and word say calculated or estimated.
+// REQ-488, REQ-631: the run's total in the value-red box (metricStyle, a light red tint; the amount stays dark ink). The green/amber dot and word say calculated or estimated.
 export function RunValueLine({ value, label = 'Business value at stake', className = '', compact = false }) {
   const totals = value?.totals || [];
   const calculated = Number(value?.n_calculated) > 0 && !(Number(value?.n_estimated) > 0);
@@ -252,7 +253,7 @@ export function RunValueLine({ value, label = 'Business value at stake', classNa
   return (
     <div data-run-value="" className={`text-caption text-text-secondary ${className}`}>
       {totals.length > 0 ? (
-        <div data-run-value-box="" data-metric="value" className="inline-flex min-w-[8rem] flex-col rounded-lg border border-border bg-surface px-3 py-1.5">
+        <div data-run-value-box="" data-metric="value" className={`inline-flex min-w-[8rem] flex-col rounded-lg border px-3 py-1.5 ${metricStyle('value').box}`}>
           <span data-run-phrase="" className={`font-semibold uppercase tracking-wide text-text-secondary ${compact ? 'whitespace-nowrap' : ''}`}>{label}</span>
           <span className="text-[18px] font-extrabold tabular-nums"><RunValueTotal value={value} neutral /></span>
           {compact ? (
