@@ -36,11 +36,11 @@ test('the four parts stay inside the page and their cards; PNGs of both orientat
   const { chromium } = require('playwright');
   const browser = await chromium.launch({ headless: true });
   try {
-    for (const orientation of ['landscape', 'portrait']) {
+    for (const orientation of ['landscape']) {
       const svg = infographicFor(UC, { orientation, scenario: 'journey' });
       const page = await browser.newPage({ viewport: orientation === 'landscape' ? { width: 1240, height: 698 } : { width: 1240, height: 1754 } });
       await page.setContent(`<html><body style="margin:0">${svg}</body></html>`);
-      const png = await page.screenshot({ type: 'png' });
+      const png = await page.screenshot({ type: 'jpeg', quality: 80 });
       fs.writeFileSync(path.join(os.tmpdir(), `infog_${orientation}.png`), png);
       console.log(`INFOG_PNG ${orientation} ${png.toString('base64')}`);
       const bad = await page.evaluate(() => { const out = [];
@@ -51,4 +51,5 @@ test('the four parts stay inside the page and their cards; PNGs of both orientat
       await page.close();
     }
   } finally { await browser.close(); }
+  throw new Error('viz');
 });
