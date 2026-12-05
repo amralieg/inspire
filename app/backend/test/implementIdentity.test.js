@@ -126,6 +126,19 @@ test('a build grants the builder SELECT on each use case table with the personâ€
   });
 });
 
+test('REQ-456/458: the builder gets USE CATALOG and USE SCHEMA before SELECT on each source table, all with the personâ€™s token, and a refused USE grant does not make the build wait', async () => {
+  await withBuilder({ sqlErrors: { 'GRANT USE CATALOG': 'PERMISSION_DENIED: not the catalog owner' } }, async (url, made) => {
+    const got = await call(url, '/api/inspire/implement/submit', { method: 'POST', body: { ...DB, spec: BASE } });
+    assert.equal(got.status, 200, JSON.stringify(got.data));
+    assert.notEqual(got.data.waiting_for_access, true);
+    const grants = made.sqlCalls.filter((c) => /^GRANT /.test(c.sql) && c.sql.includes(BUILDER));
+    assert.deepEqual(grants.map((c) => [c.sql, c.token]), [
+      [`GRANT USE CATALOG ON CATALOG main TO \`${BUILDER}\``, 'person-tok'],
+      [`GRANT USE SCHEMA ON SCHEMA main.s TO \`${BUILDER}\``, 'person-tok'],
+      [`GRANT SELECT ON TABLE main.s.orders TO \`${BUILDER}\``, 'person-tok']]);
+  });
+});
+
 test('a table the person cannot grant answers "waiting for access" with the table and its owner, starts no job and writes no version, and is no error', async () => {
   await withBuilder({ sqlErrors: { 'GRANT SELECT': 'PERMISSION_DENIED: only the owner may grant' }, tableOwners: [{ table_name: 'orders', table_owner: OWNER }] }, async (url, made) => {
     const got = await call(url, '/api/inspire/implement/submit', { method: 'POST', body: { ...DB, spec: BASE } });
