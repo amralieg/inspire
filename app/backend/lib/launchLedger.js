@@ -173,6 +173,14 @@ function startingSessionRow(launch, run, inspireDatabase) {
   };
 }
 
+// A session row still "running" whose only job run has ended is over, whatever the agent's last write said: it reads done or failed from the run.
+function settledSession(session, run) {
+  const state = (run && run.state) || {};
+  if (String(session.processing_status || '').toLowerCase() !== 'running' || !['TERMINATED', 'INTERNAL_ERROR', 'SKIPPED'].includes(state.life_cycle_state)) return session;
+  const ok = state.life_cycle_state === 'TERMINATED' && state.result_state === 'SUCCESS';
+  return { ...session, processing_status: ok ? 'done' : 'failed', completed_percent: ok ? 100 : session.completed_percent, completed_on: session.completed_on || new Date(run.end_time || Date.now()).toISOString() };
+}
+
 function launcherOf(rows) {
   const who = rows && rows[0] ? String(rows[0].launched_by || '').trim().toLowerCase() : '';
   return who || null;
@@ -197,5 +205,6 @@ module.exports = {
   startingLaunchStatement,
   sessionsSeenStatement,
   startingSessionRow,
+  settledSession,
   launcherOf,
 };

@@ -123,3 +123,16 @@ test('RC11K-K16-02: the visibility check of the listed runs starts before the st
   assert.ok(scopeRead >= 0 && runRead >= 0, `calls: ${S.state.calls.map((c) => c.path).join(' ')}`);
   assert.ok(scopeRead < runRead, `the listed runs' scope read (call ${scopeRead}) comes before the run-state read (call ${runRead})`);
 });
+
+test('C38-C08r1-01: a Match session row that reads running at 50% while its one job run ended TERMINATED SUCCESS is listed done, 100%, completed', async () => {
+  const row = { session_id: '7010', business_name: 'Match', processing_status: 'running', completed_percent: 50, create_at: '2026-11-02T10:01:00Z', business_runs: 1, business_rank: 1 };
+  S.reset({ notebookPresent: true, runStates: { 710: { life_cycle_state: 'TERMINATED', result_state: 'SUCCESS' }, 711: 'RUNNING' }, sessionList: [row, { ...row, session_id: '7011' }] });
+  await launch('7010', 710, 'Match');
+  await launch('7011', 711, 'Match');
+  const [done, live] = await list();
+  assert.deepEqual([done.session_id, done.processing_status, done.completed_percent, Boolean(done.completed_on)], ['7010', 'done', 100, true]);
+  assert.deepEqual([live.session_id, live.processing_status, live.completed_percent], ['7011', 'running', 50], 'a run still going stays running');
+  S.reset({ notebookPresent: true, runStates: { 712: { life_cycle_state: 'TERMINATED', result_state: 'FAILED' } }, sessionList: [{ ...row, session_id: '7012' }] });
+  await launch('7012', 712, 'Match');
+  assert.deepEqual((await list()).map((s) => [s.processing_status, s.completed_percent]), [['failed', 50]]);
+});
