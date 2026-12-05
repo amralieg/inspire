@@ -3448,13 +3448,13 @@ function AppLookStep({ spec, look, lookError, onLookRetry, palette, title, stake
   const sampleLabel = `Sample App page: ${viewLabel}, in ${lookText(chosen)}`;
   const panel = (id) => tabPanel('app-look', id, tab);
   return (
-    <section className="space-y-2" aria-label="App look">
+    <section className="space-y-1" aria-label="App look">
       <div>
         <h3 className="text-sm font-semibold text-text-primary">How should the App look?</h3>
         <p className="text-xs text-text-tertiary">Each preview draws with the palette and the mode you pick.</p>
         {lookError && <PlainMessage text={`Inspire could not read the App looks from its agent notebook: ${lookError}`} onRetry={onLookRetry} copy data-look-error="" className="text-xs text-error-fg" />}
       </div>
-      <div data-choice="app-look-groups" className="space-y-2">
+      <div data-choice="app-look-groups" className="space-y-1">
       <div role="tablist" aria-label="App look sections" onKeyDown={tabKeys(APP_LOOK_TABS, tab, setTab)} className="grid grid-cols-4 gap-3">
         {APP_LOOK_TABS.map((t) => {
           const Icon = LOOK_GROUP_ICONS[t.id];
