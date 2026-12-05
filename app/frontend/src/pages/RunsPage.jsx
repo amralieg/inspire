@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ListChecks } from 'lucide-react';
-import { cancelRun, deferRun, listRuns, promptCacheText, startRun } from '../lib/runPlanClient';
+import { cancelRun, deferRun, listRuns, moveRun, promptCacheText, startRun } from '../lib/runPlanClient';
 import Button from '../components/ui/Button';
 import UiPageHeader from '../components/ui/PageHeader';
 import { PlainMessage } from '../components/TechnicalDetails';
@@ -31,7 +31,7 @@ function progressOf(run) {
   return { done, total, pct: Math.max(0, Math.min(100, pct)) };
 }
 
-function RunRow({ run, value, busy, onOpen, onPick, onStart, onCancel }) {
+function RunRow({ run, value, busy, onOpen, onPick, onStart, onCancel, onDefer, onMove }) {
   const { done, total, pct } = progressOf(run);
   const missing = Array.isArray(run.missing_tables) ? run.missing_tables : [];
   const state = run.status;
@@ -42,6 +42,13 @@ function RunRow({ run, value, busy, onOpen, onPick, onStart, onCancel }) {
         <span className="block font-semibold text-text-primary">{run.domain || run.plan_id}{run.business_name ? <span data-run-business="" className="font-normal text-text-secondary"> · {run.business_name}</span> : null}</span>
         <span className={`block ${STATE_TONE[state] || 'text-text-secondary'}`}>{STATE_LABEL[state] || state}</span>
         {state === 'failed' && run.reason && <span data-run-reason="" className="block text-text-secondary">{run.reason}</span>}
+        {state === 'queued' && (
+          <span data-queue-actions="" className="mt-1 flex gap-1" onClick={(e) => e.stopPropagation()}>
+            <Button variant="secondary" size="sm" disabled={busy} onClick={() => onDefer(run)}>Remove from queue</Button>
+            <Button variant="secondary" size="sm" disabled={busy} onClick={() => onMove(run, 'up')}>Move up</Button>
+            <Button variant="secondary" size="sm" disabled={busy} onClick={() => onMove(run, 'later')}>Move later</Button>
+          </span>
+        )}
         {run.cache && <span data-prompt-cache="" className="block text-text-secondary">{promptCacheText(run.cache)}</span>}
         {missing.length > 0 && (
           <span data-run-missing="" className="block text-warning-fg">
@@ -146,6 +153,7 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onStart }) 
     setBusy('');
   };
   const start = act(startRun);
+  const move = (run, direction) => act((id, c) => moveRun(id, direction, c))(run);
   const cancel = act(cancelRun);
   const defer = act(deferRun);
   const byOrder = (a, b) => (a.order ?? Infinity) - (b.order ?? Infinity);
@@ -175,7 +183,7 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onStart }) 
           <section key={section.id} data-run-section={section.id} className="space-y-2">
             <h2 className="text-sm font-semibold text-text-primary">{section.title} ({rows.length})</h2>
             <ul className="space-y-2">
-              {rows.map((run) => <RunRow key={run.plan_id} run={run} value={valueOf(run.session_id)} busy={busy === run.plan_id} onOpen={onOpen} onPick={(r) => setOpenId(r.plan_id)} onStart={start} onCancel={cancel} />)}
+              {rows.map((run) => <RunRow key={run.plan_id} run={run} value={valueOf(run.session_id)} busy={busy === run.plan_id} onOpen={onOpen} onPick={(r) => setOpenId(r.plan_id)} onStart={start} onCancel={cancel} onDefer={defer} onMove={move} />)}
             </ul>
           </section>
         );

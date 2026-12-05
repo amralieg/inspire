@@ -79,7 +79,7 @@ test('WZ2-D: market factors and the 3-year money, ROI and payback stay', async (
   assert.match(html, /Brand perception/);
   const t = by(boxes(props), 'three_years');
   assert.equal(t.text, money('USD', 600000 + 1200000 + 1500000));
-  assert.match(t.sub, /ROI 2\.1x/);
+  assert.doesNotMatch(t.sub, /ROI/, 'REQ-780: no ROI in the 3-year box');
   assert.match(t.sub, /payback 8 months/);
   assert.equal(by(boxes(props), 'market').text, money('USD', 50000));
 });

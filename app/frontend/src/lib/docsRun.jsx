@@ -1,5 +1,4 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
-import { generateDocs, markNewDocs } from './generateDocs.js';
 
 // REQ-525: the documents run lives here, above the pages (next to ValueBulkRunProvider), so it survives hiding the dialog and leaving Results.
 // One run at a time: { sessionId, plan, names, pages, files: { <file name>: { state, message } }, running, stopping, open }.
@@ -30,15 +29,16 @@ export function DocsRunProvider({ children }) {
     setRun({ sessionId: String(sessionId ?? ''), folder: args.folder, plan, names, pages, files: Object.fromEntries(plan.map((f) => [f.name, { state: 'waiting' }])), running: true, stopping: false, open: true });
     (async () => {
       let saved = [];
+      const docs = import('./generateDocs.js');
       try {
-        saved = await generateDocs({ ...args, signal: L.ctl.signal,
-          onFile: (name, state, message = '') => { if (L.token === token) setRun((r) => (r ? { ...r, files: { ...r.files, [name]: { state, message } } } : r)); } });
+        saved = await (await docs).generateDocs({ ...args, signal: L.ctl.signal,
+          onFile: (name, state, message = '', bytes = null) => { if (L.token === token) setRun((r) => (r ? { ...r, files: { ...r.files, [name]: { state, message, bytes } } } : r)); } });
       } catch (e) {
         plan.forEach((f) => { if (L.token === token) setRun((r) => (r && !['done', 'failed', 'stopped'].includes(r.files[f.name]?.state) ? { ...r, files: { ...r.files, [f.name]: { state: 'failed', message: e?.message || 'The file could not be made.' } } } : r)); });
       } finally {
         L.running = false;
       }
-      markNewDocs(sessionId, saved);
+      if (saved.length) (await docs).markNewDocs(sessionId, saved);
       if (saved.length) onSaved?.(saved);
       if (L.token === token) setRun((r) => (r ? { ...r, running: false, stopping: false } : r));
     })();

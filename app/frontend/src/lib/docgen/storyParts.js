@@ -38,43 +38,37 @@ export function domainsListOf(useCases) {
   }).sort((a, b) => (b.value?.amount || 0) - (a.value?.amount || 0) || b.count - a.count || (b.bestScore ?? 0) - (a.bestScore ?? 0) || a.domain.localeCompare(b.domain));
 }
 
-// The executive summary: 180 to 300 words when the portfolio has enough to say, from the session summary, counts, domains, value, top three
-// and quick wins. Paragraphs are plain strings.
+// The executive summary (REQ-667), four short labelled paragraphs: the situation, the top use cases by value, the value at stake and the next steps.
+// Every number and name comes from the use cases, their values and the session summary. Paragraphs are plain strings.
 export function execSummaryParas(model) {
   const list = listOf(model).map((u) => ({ u, f: ucFacts(u) }));
   const n = list.length; const name = String(model?.businessName || '').trim() || 'the business';
   if (!n) return [`No use cases were found for ${name} in this run.`];
   const domains = domainsListOf(list.map((x) => x.u));
-  const out = [];
   const summary = (Array.isArray(model?.summary) ? model.summary : []).map((p) => plainBusiness(String(p || '').trim())).filter(Boolean);
   const high = list.filter((x) => HIGH.includes(x.f.quality)).length;
-  const techniques = [...new Set(list.map((x) => x.f.technique).filter(Boolean))];
-  out.push(`${summary.length ? `${summary.join(' ')} ` : ''}Inspire found ${plural(n, 'AI use case', 'AI use cases')} for ${name} across ${plural(domains.length, 'business domain', 'business domains')}`
-    + `${techniques.length ? `, using ${plural(techniques.length, 'analytics technique', 'analytics techniques')}` : ''}.${high ? ` ${high} of ${n} are rated High quality or better.` : ''}`
-    + `${techniques.length > 2 ? ` The methods range from ${joinWords(techniques.slice(0, 4).map((t) => t.toLowerCase()))} to the rest of the mix.` : ''}`
-    + ` The largest domains are ${joinWords(domains.slice(0, 3).map((d) => `${d.domain} (${d.count})`))}.`);
-  const valued = list.filter((x) => x.f.amount !== null);
-  if (valued.length) {
-    const cur = valued[0].f.currency; const same = valued.filter((x) => x.f.currency === cur);
-    const total = same.reduce((a, x) => a + x.f.amount, 0); const big = [...same].sort((a, b) => b.f.amount - a.f.amount)[0];
-    const topDom = domains.find((d) => d.value);
-    out.push(`The value at stake is ${moneyText(cur, total)} a year across ${plural(same.length, 'use case', 'use cases')} with a value. The largest is ${big.f.name} at ${big.f.valueText} a year`
-      + `${topDom ? `, and ${topDom.domain} carries the most value of any domain (${topDom.value.text})` : ''}. These are estimates to prioritize, not promised results.`);
+  const out = [`Situation. ${summary.length ? `${summary.join(' ')} ` : ''}Inspire found ${plural(n, 'AI use case', 'AI use cases')} for ${name} across ${plural(domains.length, 'business domain', 'business domains')}.`
+    + `${high ? ` ${high} of ${n} are rated High quality or better.` : ''} The largest domains are ${joinWords(domains.slice(0, 3).map((d) => `${d.domain} (${d.count})`))}.`];
+  const valued = list.filter((x) => x.f.amount !== null); const cur = valued[0]?.f.currency; const same = valued.filter((x) => x.f.currency === cur);
+  const byValue = [...same].sort((a, b) => b.f.amount - a.f.amount || byScore(a, b));
+  const top = (byValue.length ? [...byValue, ...list.filter((x) => !same.includes(x)).sort(byScore)] : [...list].sort(byScore)).slice(0, 3);
+  const line = (x, i, st) => `${i + 1}. ${x.f.name} (${x.f.domain || 'Other'}${x.f.amount !== null ? `, ${x.f.valueText} a year` : ''}${x.f.score !== null ? `, Inspire Score ${fmt(x.f.score)}` : ''})${st ? `: ${firstSentence(statementOf(x.u))}` : ''}`;
+  const head = `Top use cases by ${byValue.length ? 'value' : 'Inspire Score'}. `;
+  out.push(`${head}${top.map((x, i) => line(x, i, true)).join(' ')}`);
+  if (same.length) {
+    const total = same.reduce((a, x) => a + x.f.amount, 0); const topDom = domains.find((d) => d.value);
+    out.push(`Value at stake. ${moneyText(cur, total)} a year across ${plural(same.length, 'use case', 'use cases')} with a value`
+      + `${topDom ? `, most of it in ${topDom.domain} (${topDom.value.text})` : ''}.${valued.length < n ? ` ${plural(n - valued.length, 'use case has', 'use cases have')} no value yet.` : ''} These are estimates to prioritize, not promised results.`);
   } else {
-    out.push(`No use case has a value yet: the yearly value is worked out with the value wizard. Until then the ranking rests on the Inspire Score, which combines quality and business priority.`);
+    out.push('Value at stake. No use case has a value yet: the yearly value is worked out with the value wizard. Until then the ranking rests on the Inspire Score, which combines quality and business priority.');
   }
-  const top = [...list].sort(byScore).slice(0, 3);
-  const topLines = top.map((x, i) => `${i + 1}. ${x.f.name} (${x.f.domain || 'Other'}${x.f.score !== null ? `, Inspire Score ${fmt(x.f.score)}` : ''}${x.f.amount !== null ? `, ${x.f.valueText} a year` : ''}): ${firstSentence(statementOf(x.u))}`);
-  out.push(`The top three opportunities: ${topLines.join(' ')}`);
   const feas = list.filter((x) => x.f.feasibility !== null);
-  const quick = feas.length ? [...feas].sort((a, b) => b.f.feasibility - a.f.feasibility || byScore(a, b)).filter((x) => !top.includes(x)).slice(0, 3)
-    : list.filter((x) => HIGH.includes(x.f.quality) && !top.includes(x)).sort(byScore).slice(0, 3);
-  if (quick.length) {
-    out.push(feas.length ? `Quick wins, the most feasible next: ${joinWords(quick.map((x) => `${x.f.name} (feasibility ${fmt(x.f.feasibility)} / 5)`))}. Start with one quick win and one top opportunity, so the team learns fast while the bigger value is built.`
-      : `Next in line: ${joinWords(quick.map((x) => `${x.f.name} (${x.f.quality} quality)`))}. Start with one of the top three and one of these, so the team learns fast while the bigger value is built.`);
-  }
-  // Keep the summary to 300 words: the top three lose their statements first.
-  if (wordCount(out.join(' ')) > 300) out[out.findIndex((p) => p.startsWith('The top three'))] = `The top three opportunities: ${top.map((x, i) => `${i + 1}. ${x.f.name} (${x.f.domain || 'Other'}${x.f.score !== null ? `, Inspire Score ${fmt(x.f.score)}` : ''}).`).join(' ')}`;
+  const quick = (feas.length ? [...feas].sort((a, b) => b.f.feasibility - a.f.feasibility || byScore(a, b)) : list.filter((x) => HIGH.includes(x.f.quality)).sort(byScore)).filter((x) => !top.includes(x)).slice(0, 2);
+  out.push(`Next steps. 1. Start with ${top[0].f.name}${top[0].f.amount !== null ? `, the largest value (${top[0].f.valueText} a year)` : ', the strongest opportunity'}.`
+    + `${quick.length ? ` 2. Add ${joinWords(quick.map((x) => x.f.name))} as ${quick.length === 1 ? 'a quick win' : 'quick wins'}, so the team learns fast.` : ''}`
+    + ` ${quick.length ? 3 : 2}. Confirm the data with its owners, build the first version with Databricks AI, then measure the value it delivers.`);
+  // Keep the summary to 300 words: the top use cases lose their statements first.
+  if (wordCount(out.join(' ')) > 300) out[1] = `${head}${top.map((x, i) => line(x, i, false)).join(' ')}`;
   return out;
 }
 

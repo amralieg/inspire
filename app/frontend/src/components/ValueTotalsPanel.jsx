@@ -1,12 +1,14 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { moneyText } from './ValueBox';
 import Badge from './ui/Badge';
+import { metricStyle } from '../lib/metricStyle.js';
 import { outsideValueRange } from '../lib/valueBulk.js';
 import { valueChips } from '../lib/valueLedger';
 import { plural as pluralOf } from '../lib/plural';
 import { STATUS_LABELS, statusCounts, statusLabelOf } from '../lib/valueLabels';
 import AVERAGES from '../../../backend/lib/fxAverages.json';
 import { consultantSaved, consultantPrefs, CONSULTANT_COPY } from '../lib/consultantSaved';
+import { ConsultantHours } from './ConsultantHours';
 
 // REQ-439: a total box, a calculated vs estimated bar, a second bar, and a table. Used for one run and for all runs.
 // Amounts are per currency; two currencies show two totals, never one converted number.
@@ -226,21 +228,24 @@ const shortCounts = (value) => {
 };
 
 // REQ-594k (530 W1/W3): what the run saved against consultant cost, green, with the honesty line under the figure. Nothing when the Settings tick is off.
-export function ConsultantSavedBox({ got: raw, currency = '', className = '' }) {
+// REQ-659: the figure is a button that opens the hours behind it (ConsultantHours), as on the run row and the run header.
+export function ConsultantSavedBox({ got: raw, counts, currency = '', className = '' }) {
+  const [open, setOpen] = useState(false);
   if (!consultantPrefs().enabled || !raw.amount) return null;
   const k = currency ? fxTo(raw.currency, currency) : 1; // REQ-103: shown in the chosen currency
   const got = k && k !== 1 ? { ...raw, currency, amount: raw.amount * k, rate_per_hour: raw.rate_per_hour * k } : raw;
   return (
     <div data-inspire-value-box="" data-consultant-saved="" className={`inline-flex min-w-[8rem] flex-col rounded-lg border border-border bg-surface px-3 py-1.5 ${className}`}>
       <span className="font-semibold uppercase tracking-wide text-text-secondary">Discovery effort saved</span>
-      <span className="text-[18px] font-extrabold tabular-nums text-success-fg">{moneyText(got.currency, got.amount)}</span>
+      <button type="button" data-consultant-open="" aria-expanded={open} aria-label="Discovery cost: show the hours" onClick={() => setOpen(!open)} className="self-start text-start text-[18px] font-extrabold tabular-nums text-success-fg underline decoration-dotted underline-offset-4">{moneyText(got.currency, got.amount)}</button>
       <span className="text-caption text-text-secondary">{`${got.hours} hours at ${moneyText(got.currency, got.rate_per_hour)} an hour`}</span>
       <span className="text-caption text-text-secondary">{CONSULTANT_COPY}</span>
+      {open && counts && <ConsultantHours counts={counts} className="mt-2 border-t border-border pt-2" />}
     </div>
   );
 }
 
-// REQ-488, REQ-576: the run's total in a neutral card (the ALL RUNS box, smaller; no red fill). The green/amber dot and word say calculated or estimated.
+// REQ-488, REQ-631: the run's total in the value-red box (metricStyle, a light red tint; the amount stays dark ink). The green/amber dot and word say calculated or estimated.
 export function RunValueLine({ value, label = 'Business value at stake', className = '', compact = false }) {
   const totals = value?.totals || [];
   const calculated = Number(value?.n_calculated) > 0 && !(Number(value?.n_estimated) > 0);
@@ -248,14 +253,14 @@ export function RunValueLine({ value, label = 'Business value at stake', classNa
   return (
     <div data-run-value="" className={`text-caption text-text-secondary ${className}`}>
       {totals.length > 0 ? (
-        <div data-run-value-box="" data-metric="value" className="inline-flex min-w-[8rem] flex-col rounded-lg border border-border bg-surface px-3 py-1.5">
+        <div data-run-value-box="" data-metric="value" className={`inline-flex min-w-[8rem] flex-col rounded-lg border px-3 py-1.5 ${metricStyle('value').box}`}>
           <span data-run-phrase="" className={`font-semibold uppercase tracking-wide text-text-secondary ${compact ? 'whitespace-nowrap' : ''}`}>{label}</span>
           <span className="text-[18px] font-extrabold tabular-nums"><RunValueTotal value={value} neutral /></span>
           {compact ? (
             // Narrow column: the dot sits inline before short phrases, each kept whole; the full wording is the tooltip.
             <span title={`${statusLabelOf(calculated ? 'calculated' : 'estimated').toLowerCase()} (${n})`} className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-caption text-text-secondary">
               <span data-run-dot="" aria-hidden="true" className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: calculated ? DOT_GREEN : DOT_AMBER }} />
-              <span data-run-phrase="" className="whitespace-nowrap">{calculated ? 'calculated' : 'provisional'}</span>
+              <span data-run-phrase="" className="whitespace-nowrap">{statusLabelOf(calculated ? 'calculated' : 'estimated').toLowerCase()}</span>
               <span data-run-phrase="" className="whitespace-nowrap">{`· ${shortCounts(value)}`}</span>
             </span>
           ) : (
@@ -269,7 +274,7 @@ export function RunValueLine({ value, label = 'Business value at stake', classNa
         <RunValueTotal value={value} />
       )}
       <RunValueKinds value={value} className="mt-1" />
-      {totals.length > 0 && <ConsultantSavedBox got={consultantSaved({ use_cases: value?.n ?? Number(value?.n_calculated || 0) + Number(value?.n_estimated || 0), mvps: value?.n_mvps }, consultantPrefs().overrides)} currency={unifiedTotal(totals, value?.currency)?.currency} className="mt-1 ms-2 align-top" />}
+      {totals.length > 0 && <ConsultantSavedBox counts={{ use_cases: value?.n ?? Number(value?.n_calculated || 0) + Number(value?.n_estimated || 0), mvps: value?.n_mvps }} got={consultantSaved({ use_cases: value?.n ?? Number(value?.n_calculated || 0) + Number(value?.n_estimated || 0), mvps: value?.n_mvps }, consultantPrefs().overrides)} currency={unifiedTotal(totals, value?.currency)?.currency} className="mt-1 ms-2 align-top" />}
     </div>
   );
 }

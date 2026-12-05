@@ -13,7 +13,7 @@ import { displayId } from '../../../shared/useCaseId.mjs';
 import { defaultMoneyRule, moneySummaryOf } from '../lib/moneyDefaults.js';
 import { valueEstimateOf } from '../lib/v130UseCase.js';
 import UcIcon from '../components/UcIcon';
-import { Check, Layers, PlusCircle, Database, Pencil, ClipboardCheck, Zap, Settings2, Archive, Loader2, NotebookPen, X, ChevronLeft, ChevronRight, LayoutDashboard, Sparkles, AppWindow, Bell, Lock, UserRound, KeyRound, Sun, Moon, Play, CalendarClock, CalendarDays, Palette, Search, PanelLeft, PanelTop, LayoutGrid, BarChart3 } from 'lucide-react';
+import { Check, Layers, PlusCircle, Building2, Pencil, ClipboardCheck, Zap, Settings2, Archive, Loader2, NotebookPen, X, ChevronLeft, ChevronRight, LayoutDashboard, Sparkles, AppWindow, Bell, Lock, UserRound, KeyRound, Sun, Moon, Play, CalendarClock, CalendarDays, Palette, Search, PanelLeft, PanelTop, LayoutGrid, BarChart3 } from 'lucide-react';
 import ModalDialog from '../components/ModalDialog';
 import OptionCards from '../components/OptionCards';
 import DrawerShell from '../components/DrawerShell';
@@ -3186,7 +3186,7 @@ const THEME_ICONS = { light: Sun, dark: Moon };
 const LOOK_GROUP_ICONS = { style: Sparkles, palette: Palette, layout: LayoutDashboard, charts: BarChart3 };
 const LAYOUT_ICONS = { sidebar: PanelLeft, tabs: PanelTop, home: LayoutGrid };
 const PALETTES_SHOWN = 5; // implement#8: the 5 most used palettes show as cards, a search finds the rest
-const POLICY_ICONS = { domain: Layers, use_case: AppWindow, business: Database };
+const POLICY_ICONS = { domain: Layers, use_case: AppWindow, business: Building2 };
 const FEATURE_ICONS = { modify: Pencil, decisions: ClipboardCheck, alerts: Bell };
 
 // implement#2 A1, #3 B5, #16 H3: its own step with its own question; each option is an icon card (a multi pick, so role=checkbox)

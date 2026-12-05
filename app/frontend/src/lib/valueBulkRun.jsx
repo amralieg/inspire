@@ -42,7 +42,7 @@ export function ValueBulkRunProvider({ children }) {
     L.active += 1;
     const merge = (next) => {
       if (L.token !== token) return;
-      setRun((prev) => (prev ? { ...prev, rows: onlyRows ? prev.rows.map((r) => next.find((n) => n.id === r.id) || r) : next, gots: { ...L.gots } } : prev));
+      setRun((prev) => (prev ? { ...prev, rows: onlyRows ? prev.rows.map((r) => ({ ...(next.find((n) => n.id === r.id) || r), extra: r.extra })) : next, gots: { ...L.gots } } : prev));
     };
     runBulk({ items, worker, onUpdate: merge, signal: onlyRows ? null : L.ctl.signal, afterRun: L.worker?.afterRun || null }).then(() => {
       L.active -= 1;
@@ -50,7 +50,7 @@ export function ValueBulkRunProvider({ children }) {
     });
   }, []);
 
-  const start = useCallback(({ sessionId, items, worker }) => {
+  const start = useCallback(({ sessionId, items, worker, auto }) => {
     const L = live.current;
     L.token += 1;
     L.ctl = new AbortController();
@@ -58,6 +58,7 @@ export function ValueBulkRunProvider({ children }) {
     L.gots = {};
     L.worker = worker;
     L.items = items;
+    L.picked = !auto; // T-784-01: a run the person started counts only its ticked use cases; later auto ones run on, outside its count
     L.sessionId = String(sessionId ?? '');
     setRun({ sessionId: String(sessionId ?? ''), items, rows: items.map((it) => (it.skip ? { id: it.id, state: 'skipped', reason: it.skip } : { id: it.id, state: 'waiting' })),
       running: true, gots: {} });
@@ -69,9 +70,9 @@ export function ValueBulkRunProvider({ children }) {
     const here = String(sessionId ?? '');
     const items = L.sessionId === here ? asked.filter((it) => !L.items.some((x) => x.id === it.id)) : asked; // the Monitor and Results both ask: one run per use case
     if (!items.length) return;
-    if (!L.items.length || L.sessionId !== here) { L.sessionId = here; start({ sessionId, items, worker }); return; }
+    if (!L.items.length || L.sessionId !== here) { L.sessionId = here; start({ sessionId, items, worker, auto: true }); return; }
     L.items = [...L.items, ...items];
-    setRun((prev) => (prev ? { ...prev, items: L.items, rows: [...prev.rows, ...items.map((it) => ({ id: it.id, state: 'waiting' }))], running: true } : prev));
+    setRun((prev) => (prev ? { ...prev, items: L.items, rows: [...prev.rows, ...items.map((it) => ({ id: it.id, state: 'waiting', ...(L.picked ? { extra: true } : {}) }))], running: true } : prev));
     track(L.token, items, true);
   }, [start, track]);
   const value = useMemo(() => ({ run, start, enqueue }), [run, start, enqueue]);

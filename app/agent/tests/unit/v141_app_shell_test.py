@@ -693,6 +693,12 @@ def test_genie_routes_validate_ids_and_respect_off(tmp_path):
                                                  "note": shell_agent.NO_MODEL + " " + off["genie_note"]}
 
 
+def test_req044_genie_off_note_hides_uuids_and_paths():
+    note = "Genie failed for space 01f0a1b2-1234-4abc-8def-0123456789ab at /databricks/python/lib/python3.11/site-packages/x.py: warehouse stopped"
+    out = shell_core.page_genie(dict(SETTINGS, genie=None, genie_note=note), [PAGE], PAGE)[1]
+    assert out == "Genie failed for space at : warehouse stopped", out
+
+
 def test_missing_warehouse_is_a_clear_error(tmp_path):
     s = shell_core.Shell(app_dir(tmp_path), env={}, sp_factory=FakeWorkspace, user_factory=lambda h, t: FakeWorkspace())
     status, out = call(s, "POST", "page", body={"page": "n01_u05"})

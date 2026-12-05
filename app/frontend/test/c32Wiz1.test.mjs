@@ -77,3 +77,11 @@ test('RC7W-W1a-08: merging a small domain through the offer still works on the r
   const merged = mergeDomains(input, 'Crypto', 'Sales');
   assert.equal(planRuns(merged).runs.find((r) => r.domain === 'Sales').coreTables.length, 15);
 });
+
+test('T-587-UI-06: every refusal states a rule, never an empty line', () => {
+  for (const [name, kind, user] of [['Billing Cycles', 'domain', false], ['Customers', 'domain', false], ['Billing', 'subdomain', false], ['', 'domain', false], ['a  b', 'domain', true]]) {
+    const v = rules.validateName(name, kind, user);
+    if (!v.valid) assert.ok(rules.problemText(v.problems[0], kind).length > 0, `${name}: ${v.problems}`);
+  }
+  assert.equal(rules.problemText('user_kept', 'domain'), rules.ruleText('domain'));
+});

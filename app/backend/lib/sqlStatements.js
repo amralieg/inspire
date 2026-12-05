@@ -8,8 +8,10 @@ const ACCESS_CHECK_DEADLINE_MS = 50000; // the Review access check answers withi
 const READ_ONLY_SQL_RE = /^\s*(SELECT|WITH|SHOW|DESCRIBE|DESC|EXPLAIN)\b/i;
 const WRITE_WORD_RE = /\b(INSERT|MERGE|UPDATE|DELETE|CREATE|ALTER|DROP|TRUNCATE|COPY|OPTIMIZE|VACUUM)\b|\bREPLACE\b(?!\s*\()/i;
 
+// Quoted text (string literals, `identifiers`) is data, not a verb: a read of a table or value named `update` is still a read.
+const QUOTED_SQL_RE = /'(?:[^'\\]|\\.|'')*'|`[^`]*`/g;
 function isIdempotentSql(sql) {
-  return READ_ONLY_SQL_RE.test(sql) && !WRITE_WORD_RE.test(sql);
+  return READ_ONLY_SQL_RE.test(sql) && !WRITE_WORD_RE.test(String(sql).replace(QUOTED_SQL_RE, "''"));
 }
 const DELTA_WRITE_CONFLICT_RE =
   /DELTA_CONCURRENT_\w+|DELTA_(METADATA|PROTOCOL)_CHANGED|CONCURRENT_(APPEND|DELETE|TRANSACTION|WRITE)|Concurrent\w*Exception|(Metadata|Protocol)ChangedException/i;

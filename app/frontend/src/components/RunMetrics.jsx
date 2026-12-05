@@ -7,6 +7,7 @@ import { unifiedTotal, RunValueKinds } from './ValueTotalsPanel';
 import { consultantSaved, consultantPrefs } from '../lib/consultantSaved';
 import Badge from './ui/Badge';
 import { plural } from '../lib/plural';
+import { statusLabel } from '../lib/valueLabels';
 
 // REQ-630/631/633: the three metric boxes of a run (score blue, value red, saved green) in fixed columns, the overall band above the list,
 // and the Recent | Value sort. The same StatBox everywhere; a missing figure shows a dash and its reason, never a missing box.
@@ -28,13 +29,14 @@ export function RunBoxes({ status, score, value, valueKnown, uses, mvps }) {
   const got = consultantSaved({ use_cases: uses, mvps }, consultantPrefs().overrides);
   const none = (why) => ({ value: null, context: why });
   const calculated = Number(value?.n_calculated) > 0 && !(Number(value?.n_estimated) > 0);
+  const phrase = statusLabel(calculated).toLowerCase();
   const counts = [Number(value?.n_calculated) > 0 && `${value.n_calculated} calculated`, Number(value?.n_estimated) > 0 && `${value.n_estimated} ${Number(value.n_estimated) === 1 ? 'estimate' : 'estimates'}`].filter(Boolean).join(' + ') || '0 estimates';
   const scoreBox = waiting ? none(waiting) : score == null ? none('not scored') : { value: score.toFixed(1), context: 'average Inspire score' };
   const valueBox = waiting ? none(waiting) : !valueKnown ? none('loading') : amount ? { value: money(amount), context: (
     <>
-    <span title={`${calculated ? 'calculated' : 'provisional'} (${counts})`} className="flex flex-wrap items-center gap-x-1.5">
+    <span title={`${phrase} (${counts})`} className="flex flex-wrap items-center gap-x-1.5">
       <span data-run-dot="" aria-hidden="true" className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: calculated ? 'var(--color-success-fg)' : 'var(--color-warning-fg)' }} />
-      <span data-run-phrase="" className="whitespace-nowrap">{calculated ? 'calculated' : 'provisional'}</span>
+      <span data-run-phrase="" className="whitespace-nowrap">{phrase}</span>
       <span data-run-phrase="" className="whitespace-nowrap">{`· ${counts}`}</span>
     </span>
     <RunValueKinds value={value} className="mt-0.5" />

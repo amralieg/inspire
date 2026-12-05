@@ -61,3 +61,20 @@ test('C38-C11r1r1-01: unprobed readable catalogs show as rows before the probe a
     await step.getByRole('button', { name: 'Show 1 catalog you cannot read' }).waitFor({ timeout: 15000 });
   } finally { await ui.close(); }
 });
+
+// C42b: a schema ticked under a catalog still on Checking access counts as picked: the counts line reads it and Next turns on.
+test('C42b: ticking a schema under a Checking access catalog counts it as picked and enables Next', async () => {
+  const mount = (app) => {
+    app.get('/api/catalogs', (_req, res) => res.json({ catalogs: [{ name: 'alpha', readable: true, inspire_readable: null }], truncated: false }));
+    app.get('/api/catalogs/:catalog/schemas', (req, res) => res.json({ schemas: [{ name: 'sales', full_name: `${req.params.catalog}.sales`, readable: true, inspire_readable: true }] }));
+  };
+  const ui = await openUi('wizStep', {}, '&step=data', { mount, ...withDraft({ dataChoice: 'choose' }) });
+  try {
+    const step = ui.page.locator('[data-wiz-step="data"]');
+    await step.locator('tr[data-grid-row="alpha"]').getByText('Checking access').waitFor({ timeout: 15000 });
+    await step.getByRole('button', { name: /Expand alpha/i }).click();
+    await step.getByRole('checkbox', { name: 'alpha.sales', exact: true }).check();
+    await ui.page.locator('output[aria-label="Step ready"]', { hasText: 'yes' }).waitFor({ state: 'attached', timeout: 15000 });
+    assert.doesNotMatch(await step.innerText(), /Nothing picked yet/);
+  } finally { await ui.close(); }
+});

@@ -2,13 +2,13 @@
 // My own filter. No money here.
 import { PlainMessage } from '../TechnicalDetails';
 import { useState } from 'react';
-import { CalendarDays, CalendarRange, Database, ListFilter } from 'lucide-react';
+import { CalendarDays, CalendarRange, Globe, ListFilter } from 'lucide-react';
 import OptionCards from '../OptionCards.jsx';
 import { plainCamel } from '../../lib/docgen/docText.js';
 import { RECOMMENDED } from '../../lib/recommended';
 import { SCOPE_ROUTE, choiceDates, factsLine, scopeChoices, scopeOfChoice } from '../../lib/valueScope.js';
 
-const SCOPE_ICON = { all: Database, last_12: CalendarRange, filter: ListFilter };
+const SCOPE_ICON = { all: Globe, last_12: CalendarRange, filter: ListFilter };
 const card = 'rounded-lg border px-4 py-4 text-start text-sm';
 
 export default function StepScope({ page, facts, scope, onScope, onFacts, post, useCase }) {

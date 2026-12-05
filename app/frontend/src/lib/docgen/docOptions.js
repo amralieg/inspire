@@ -74,7 +74,8 @@ export const layoutOf = (options, kind) => options.layouts?.[kind] || recommende
 // The wizard's steps. D9: every run has one layout step per selected document type after the documents step; Excel has its columns step.
 export function docPages(options) {
   const lay = DOC_KINDS.filter((k) => k !== 'xlsx' && options.kinds.includes(k)).map((k) => `lay_${k}`);
-  return ['documents', ...lay, 'layout', 'include', 'style', ...(options.kinds.includes('xlsx') ? ['columns'] : []), 'vibe', 'review'];
+  const blocks = options.kinds.some((k) => k === 'pptx' || k === 'pdf' || k === 'docx'); // REQ-662: the content blocks only shape PDF, PowerPoint and Word, so an infographic or Excel pick skips that page
+  return ['documents', ...lay, 'layout', ...(blocks ? ['include'] : []), 'style', ...(options.kinds.includes('xlsx') ? ['columns'] : []), 'vibe', 'review'];
 }
 
 export function defaultDocOptions(language = 'English', count = 2) {

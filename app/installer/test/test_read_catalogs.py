@@ -271,7 +271,7 @@ class JourneyTest(unittest.TestCase):
 class DroppedCatalogRevokeTest(unittest.TestCase):
     """REQ-420: a re-run with fewer catalogs revokes only what an earlier Inspire install granted on the dropped ones."""
 
-    def run_grants(self, picked, previous, catalog="ops", refuse=()):
+    def run_grants(self, picked, previous, catalog="ops", refuse=(), confirm=True):
         ran = []
 
         def run_statement(_w, _wh, sql):
@@ -280,9 +280,17 @@ class DroppedCatalogRevokeTest(unittest.TestCase):
                 raise RuntimeError("PERMISSION_DENIED: only the owner can revoke")
 
         ctx = {"w": object(), "WAREHOUSE_ID": "wh", "CATALOG": catalog, "DATA_CATALOGS": picked, "PREVIOUS_GRANTED_CATALOGS": previous}
-        with mock.patch.object(setup, "_run_statement", run_statement), contextlib.redirect_stdout(io.StringIO()) as out:
+        said = setup.REVOKE_YES if confirm else setup.REVOKE_NO
+        with mock.patch.object(setup, "_run_statement", run_statement), mock.patch.object(setup, "_get_widget_value", lambda name: said), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
             setup._grant_data_catalogs(ctx, "SP")
         return ctx, ran, out.getvalue()
+
+    def test_nothing_is_revoked_until_the_person_confirms(self):
+        ctx, ran, out = self.run_grants(["a"], ["a", "c"], confirm=False)
+        self.assertEqual([sql for sql in ran if sql.startswith("REVOKE")], [], "no confirm, no revoke")
+        self.assertIn(setup.W_REVOKE, out)
+        self.assertNotIn("READ_REVOKED", ctx)
 
     def test_a_rerun_with_a_and_b_after_a_b_and_c_revokes_only_the_inspire_read_grants_on_c(self):
         ctx, ran, _out = self.run_grants(["a", "b"], ["a", "b", "c"])

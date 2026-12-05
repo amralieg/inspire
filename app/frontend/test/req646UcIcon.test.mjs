@@ -18,3 +18,9 @@ test('REQ-646: the scope and result-place screens use UcIcon for catalog, schema
   }
   assert.doesNotMatch(readFileSync('src/components/startWizard/ScopeStep.jsx', 'utf8'), /icon: Database/);
 });
+
+test('REQ-646: the schema glyph (lucide Database) is not reused for other things; only UcIcon and the Inspire-database and demo-schema fields (schemas) import it', () => {
+  const own = files.filter((f) => /import\s*\{[^}]*\bDatabase\b[^}]*\}\s*from 'lucide-react'/.test(readFileSync(f, 'utf8')));
+  assert.deepEqual(own, ['src/components/SettingsPanel.jsx', 'src/pages/GenerateDataPage.jsx', 'src/pages/LaunchPage.jsx', 'src/pages/ResultsPage.jsx', 'src/pages/SetupWizard.jsx']);
+  assert.doesNotMatch(readFileSync('src/pages/LaunchPage.jsx', 'utf8'), /label="Unity Catalog Metadata"[^>]*icon=\{Database\}/);
+});

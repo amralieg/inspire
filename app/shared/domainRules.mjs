@@ -20,7 +20,7 @@ const ruleWords = (kind) => kindRule(kind).words;
 export const ruleText = (kind) => (kind === 'subdomain'
   ? `A subdomain is exactly ${RULES.subdomain.words} words.`
   : `A domain is ${RULES.domain.words} word${RULES.domain.words === 1 ? '' : 's'}${RULES.domain.singular ? ', singular' : ''}.`);
-export const problemText = (code, kind) => (code === 'word_count' ? ruleText(kind) : PROBLEM_TEXT[code] || '');
+export const problemText = (code, kind) => (code === 'word_count' ? ruleText(kind) : PROBLEM_TEXT[code] || ruleText(kind)); // T-587-UI-06: a refusal always states a rule
 
 const keepAsIs = new Set((RULES.domain.keep_as_is || []).map((w) => w.toLowerCase()));
 const wordsOf = (name) => name.split(' ').filter(Boolean);

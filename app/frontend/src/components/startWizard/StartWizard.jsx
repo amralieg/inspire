@@ -2,7 +2,7 @@
 // One LaunchPage stays mounted for the whole wizard and draws the form part of each step (business, picker, goals, settings) into the
 // step's slot, so what the person typed survives Back and Next. Lane B (Find, Plan) and lane C (Match) steps are separate components.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Database, FileText, Filter, Layers, ListChecks, Loader2, Network, Play, Rocket, Sparkles, Split, X } from 'lucide-react';
+import { HardDrive, FileText, Filter, Layers, ListChecks, Loader2, Network, Play, Rocket, Sparkles, Split, X } from 'lucide-react';
 import ModalDialog from '../ModalDialog';
 import BusyNote, { Elapsed, ProgressBar, useServerCount } from '../BusyNote';
 import Button from '../ui/Button';
@@ -57,7 +57,7 @@ function GuidedStep({ id, props }) {
 }
 
 // GI-5 (REQ-626): one icon per step, on its pill and its heading.
-const STEP_ICON = { start: Rocket, path: Sparkles, usecases: FileText, data: Database, tree: Split, links: Network, filters: Filter, domains: Layers, review: ListChecks };
+const STEP_ICON = { start: Rocket, path: Sparkles, usecases: FileText, data: HardDrive, tree: Split, links: Network, filters: Filter, domains: Layers, review: ListChecks };
 const StepIcon = ({ id, size }) => { const Icon = STEP_ICON[id] || Sparkles; return <Icon size={size} aria-hidden className="shrink-0" />; };
 
 function Pills({ steps, index }) {
@@ -284,6 +284,8 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   // RC5-597-04: the one run check answers the Data step, so a catalog is never ticked as readable and then refused later.
   const checked = useRunCheck(apiFetch, settings.warehouseId, () => ({ ...launchParams(), '01_uc_metadata': (draft.chosen || []).join(',') }), draft.dataChoice === DATA_CHOOSE && Array.isArray(draft.chosen) && draft.chosen.length > 0 && step.id === 'data');
   const named = Boolean((draft.businessName || '').trim());
+  const [linksSeen, setLinksSeen] = useState(false);
+  useEffect(() => { if (step.id === 'links') setLinksSeen(true); }, [step.id]);
   const canNext = (() => {
     switch (step.id) {
       case 'start': return named;
@@ -386,7 +388,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
       {index > 0 && <Button variant="secondary" onClick={() => setIndex((i) => Math.max(0, i - 1))} disabled={busy}>Back</Button>}
       {last ? (
         <Button data-wiz-start="" onClick={start} disabled={busy || !startable}>
-          {busy ? <><Loader2 size={14} className="animate-spin" aria-hidden /> Starting the run...</> : <><Play size={14} aria-hidden /> {draft.path === PATH_MATCH ? 'Start matching' : findPath ? `Start ${startN} run${startN === 1 ? '' : 's'}` : 'Start discovery'}</>}
+          {busy ? <><Loader2 size={14} className="animate-spin" aria-hidden /> Starting the run...</> : <><Play size={14} aria-hidden /> {draft.path === PATH_MATCH ? 'Start matching' : findPath ? `Run all ${startN} selected` : 'Start discovery'}</>}
         </Button>
       ) : (
         <Button onClick={() => setIndex((i) => Math.min(steps.length - 1, i + 1))} disabled={!canNext}>Next</Button>
@@ -402,8 +404,8 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
         <div>
           <div className="min-w-0">
             {body}
-            {/* REQ-603: the Links read starts when Classify finishes, so the one Links step stays mounted (hidden) from then on. */}
-            {(step.id === 'links' || (Array.isArray(draft.tables) && draft.tables.length > 1)) && (
+            {/* REQ-603: the Links read starts when the person presses Next on Classify, then the one Links step stays mounted (hidden) so the read finishes. */}
+            {linksSeen && (
               <div hidden={step.id !== 'links'}><GuidedStep id="links" props={{ ...stepProps, draft: linksDraft, onReady: readyFor('links') }} /></div>
             )}
           </div>

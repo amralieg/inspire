@@ -104,6 +104,24 @@ test('G1: a generated PDF can be viewed in place, downloaded with its name, and 
   }
 });
 
+test('G1c: REQ-664/665 the wizard downloads the made file from memory, even when the workspace export fails (empty user segment path)', async () => {
+  const be = backend([]);
+  const mount = (app) => { app.get('/api/workspace/export', (req, res) => { be.state.exports.push(String(req.query.path)); res.status(404).json({ error: "Path (/Users//inspire_output/x.pdf) doesn't exist" }); }); be.mount(app); };
+  const ui = await openUi('results', { ...REVIEW_STATE, sessions: SESSIONS, results: REVIEW_RESULTS }, '', { mount });
+  try {
+    const panel = await generateOnly(ui.page, 'pdf');
+    const name = await panel.locator('[data-doc-file]').first().getAttribute('data-doc-file');
+    const row = panel.locator(`[data-doc-file="${name}"]`);
+    await poll(async () => (await row.getAttribute('data-doc-file-state')) === 'done', 'the file is done');
+    const [download] = await Promise.all([ui.page.waitForEvent('download'), panel.getByRole('button', { name: `Download ${name}`, exact: true }).click()]);
+    assert.equal(download.suggestedFilename(), name);
+    assert.deepEqual(be.state.exports, [], 'no workspace read');
+    assert.equal(await ui.page.locator('[data-file-problem]').count(), 0);
+  } finally {
+    await ui.close();
+  }
+});
+
 test('G1b: the docs folder comes with the run, so it is set while the runs list has not loaded the run yet (service principal home, UUID path)', async () => {
   const sp = '/Workspace/Users/24987b09-1027-4afe-8aef-1f6c66d07383/inspire_output';
   const be = backend([]);

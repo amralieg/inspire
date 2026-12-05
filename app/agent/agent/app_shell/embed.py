@@ -9,7 +9,7 @@ import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-NOTEBOOK = os.path.join(ROOT, "agent", "dbx_inspire_ai_agent.ipynb")
+NOTEBOOK = os.path.join(ROOT, "agent", "inspire_lib.py")  # C43: the App reads its pins from inspire_lib.py (appShell.js NOTEBOOK_FILE); writing them only into the .ipynb left the App's pin stale (ffed7461b regression)
 SERVER = os.path.join(HERE, "server")
 WEB = os.path.join(HERE, "web")
 DIST = os.path.join(WEB, "dist")

@@ -161,11 +161,12 @@ const fullData = (pad = '', many = 0) => {
   };
   return { state, fullMount };
 };
+const asked = { n: 0 };
 const nextBtn = (dialog) => dialog.getByRole('button', { name: 'Next', exact: true });
 const idleNext = (dialog, what) => until(async () => !(await nextBtn(dialog).isDisabled()), what, 20000);
-async function wizardAtLinks(pad = '', many = 0) {
+async function wizardAtLinks(pad = '', many = 0, beforeNext = null) {
   const { state, fullMount } = fullData(pad, many);
-  const ui = await openUi('choose', state, '', { mount: fullMount });
+  const ui = await openUi('choose', state, '', { mount: (app) => { app.post('/api/relationships', (_req, _res, next) => { asked.n += 1; next(); }); fullMount(app); } });
   const { page } = ui;
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.locator('[data-start-new]').first().click();
@@ -187,6 +188,7 @@ async function wizardAtLinks(pad = '', many = 0) {
   await tree.waitFor({ timeout: 15000 });
   await tree.locator('[data-tree-totals]').waitFor({ timeout: 15000 });
   await idleNext(dialog, 'Classify is ready');
+  if (beforeNext) await beforeNext();
   await nextBtn(dialog).click();
   await dialog.locator('[data-wiz-step="links"]').waitFor({ timeout: 15000 });
   return { ui, page, dialog, step: dialog.locator('[data-wiz-step="links"]') };
@@ -243,4 +245,15 @@ test('REQ-639: a link whose table names differ in case from the picked tables st
     const step = ui.page.locator('[data-wiz-step="links"]');
     await until(async () => (await step.locator('[data-wiz-link]').count()) === 3, 'three links show for Main.S.* picks', 15000);
   } finally { await ui.close(); }
+});
+
+// REQ-603: the links read is not asked while the person is on Classify; it starts after Next and Links shows progress or a result on arrival.
+test('REQ-603: /api/relationships is not asked before Next on Classify, and Links shows progress on arrival', async () => {
+  asked.n = 0;
+  let before = -1;
+  const w = await wizardAtLinks('', 0, async () => { await new Promise((r) => setTimeout(r, 1500)); before = asked.n; });
+  try {
+    assert.equal(before, 0, 'no links read while Classify is shown');
+    await until(async () => (await w.step.locator('[data-wiz-joins-loading], [role="progressbar"], [data-wiz-links-summary]').count()) > 0, 'Links shows progress or a result', 15000);
+  } finally { await w.ui.close(); }
 });

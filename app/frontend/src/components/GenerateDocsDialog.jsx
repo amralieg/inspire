@@ -40,8 +40,8 @@ export default function GenerateDocsDialog({ useCases, values, businessName, sum
     return infographicSvg(m, resolveTheme(options.style, options.palette, options.customColor, options.theme), views);
   }, [pageId, businessName, useCases, values, summary, foundations, options, withInfographic]);
 
-  // REQ-663: the thumbnail is the top of the infographic cut to one A4 page (width x 1.414), not the whole tall document.
-  const pageOne = (svg) => svg.replace(/^<svg ([^>]*?)viewBox="0 0 (\d+) \d+"([^>]*?) height="\d+"/, (_, a, w, b) => `<svg ${a}viewBox="0 0 ${w} ${Math.round(w * 1123 / 794)}"${b} height="${Math.round(w * 1123 / 794)}"`);
+  // REQ-663: the thumbnail is the top of the infographic cut to a 4:3 window (width x 0.75), big enough to read, not the whole tall document.
+  const pageOne = (svg) => svg.replace(/^<svg ([^>]*?)viewBox="0 0 (\d+) \d+"([^>]*?) height="\d+"/, (_, a, w, b) => `<svg ${a}viewBox="0 0 ${w} ${Math.round(w * 0.75)}"${b} height="${Math.round(w * 0.75)}"`);
   // REQ-526: one thumbnail per design drawn from the same model, theme mode and colour as the preview.
   const thumbs = useMemo(() => {
     if (pageId !== 'style') return {};
@@ -70,7 +70,7 @@ export default function GenerateDocsDialog({ useCases, values, businessName, sum
   );
 
   return (
-    <ModalDialog titleId="generate-docs-title" title="Generate documents" onClose={onClose} widthClass="max-w-3xl" footer={footer}>
+    <ModalDialog titleId="generate-docs-title" title="Generate documents" onClose={onClose} widthClass={pageId === 'style' ? 'max-w-5xl' : 'max-w-3xl'} footer={footer}>
       <DocsHeader names={names} pages={pages} pageId={pageId} />
       <section key={pageId} data-docs-page={pageId} aria-label={TITLES[pageId]} className="tab-panel-enter space-y-3">
         <div><h3 className="text-sm font-bold text-text-primary">{pageId === 'documents' ? SUBTITLES.documents : TITLES[pageId]}</h3>{pageId !== 'documents' && <p className="text-xs text-text-secondary">{SUBTITLES[pageId]}</p>}</div>
