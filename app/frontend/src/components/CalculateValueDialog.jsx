@@ -147,11 +147,12 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   };
   const setOwner = (id, text) => edit((a) => ({ ...a, story: { ...a.story, owners: { ...a.story?.owners, [id]: text } } }));
 
-  // The one save: Approve story and save. REQ-472 (c): a plan the model review did not approve is saved as an estimate, as its review line says.
-  const save = async (final) => {
+  // Approve story and save is the confirmed save (behind the story's accept tick); Calculate now (confirm false) keeps the numbers as an estimate.
+  // REQ-472 (c): a plan the model review did not approve is saved as an estimate, as its review line says.
+  const save = async (final, confirm = true) => {
     setBusy(true); setError('');
     try {
-      const confirmed = plan.review?.approved !== false;
+      const confirmed = confirm && plan.review?.approved !== false;
       const sent = bodyOf(plan, final, confirmed).answers;
       // REQ-457: the measure settings ride along: the wizard's live ones, else the saved ones (initialAnswers drops unknown fields).
       await values.run(useCaseId, table, { ...sent, ...(measure ? measure.values : measureOfSaved(saved)), plan: bodyOf(plan, final).plan });
@@ -162,6 +163,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
       setError(messageOf(err));
     } finally { setBusy(false); }
   };
+  const calculateNow = () => save(answers, false);
   const approve = (storyAns) => {
     const final = { ...answers, story: { ...answers.story, ...storyAns } };
     setAnswers(final);
@@ -271,12 +273,14 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   };
 
   const step = mainStepOf(page);
+  const calcNowPage = page.startsWith('driver:') || page.startsWith('economics:');
   return (
     <ModalDialog titleId="calculate-value-title" title={dialogTitleFor(nameOfUseCase(uc))} onClose={onClose} widthClass="max-w-4xl"
       footer={(
         <>
           <span data-preview-state={preview.status} className="me-auto truncate text-[12px] text-text-secondary">{footerNote === 'Calculating...' ? <BusyNote inline text={footerNote} size={12} /> : footerNote}</span>
           {trail.length > 0 && !(last && busy) && <button type="button" className={btn} onClick={back}>Back</button>}
+          {calcNowPage && <button type="button" disabled={busy || !ready || !anyOn} title={anyOn ? undefined : 'Tick a kind of value first'} onClick={calculateNow} className={btn}>Calculate now</button>}
           {last ? (
             <button type="button" onClick={onClose} className={primary}>Close</button>
           ) : page !== 'story:approve' && (
