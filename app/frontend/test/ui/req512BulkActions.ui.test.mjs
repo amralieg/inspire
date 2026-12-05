@@ -172,7 +172,7 @@ test('C6: 126 use cases, 3 ticked: Calculate value for 3 reads 0 of 3 calculated
     const label = ui.page.locator('[data-value-run-label]');
     assert.equal((await label.innerText()).trim(), '0 of 3 calculated');
     for (let i = 0; i < 50 && !open.size; i += 1) await ui.page.waitForTimeout(100);
-    open.values().next().value();
+    for (const r of open.values()) r();
     for (let i = 0; i < 100 && !/^1 of 3/.test(await label.innerText()); i += 1) await ui.page.waitForTimeout(100);
     assert.equal((await label.innerText()).trim(), '1 of 3 calculated', (await ui.page.locator('[data-use-case-row]').first().innerText()).slice(0, 400) + ' PUT:' + puts.join(',') + ' ERR:' + ui.pageErrors.join('|'));
   } finally { for (const r of open.values()) r(); await ui.close(); }
