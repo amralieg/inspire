@@ -169,6 +169,7 @@ test('(g) Switch to All records keeps the item open in the drawer with the same 
   const stack = page.locator('[data-focus-stack]');
   await stack.waitFor();
   assert.equal(await button(page, 'All records').getAttribute('aria-pressed'), 'true');
+  await page.waitForFunction((t) => document.querySelector('dialog.drawer')?.innerText.includes(t), label(1)); // the drawer opens on the key first, its row arrives with the records
   assert.ok((await page.locator('dialog.drawer').innerText()).includes(label(1)), 'the drawer is the second item');
   for (const step of ALLOCATION.steps) assert.equal(await stack.getByText(step.question, { exact: true }).count(), 1, step.question);
   assert.equal(await stack.locator('[data-focus-step]').count(), 3);
