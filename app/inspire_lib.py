@@ -12210,7 +12210,7 @@ GENIE_NUMBER_FORMAT_RULE = ("Every number written into top_reasons, recommended_
                             "entity_id, entity_label and segment_or_item for " + GENIE_MISSING_VALUE_TEXTS + ", never for a value "
                             "the data itself names, such as an 'Unknown' category, and for an empty part, such as two separators "
                             "with nothing between them (' |  | ') or a separator at either end, and check that no top_reasons or "
-                            "recommended_action text holds a minus "
+                            "recommended_action text holds an empty name, such as 'is in , where' (leave that fact out like a missing number), or a minus "
                             "sign before a digit that follows no letter, digit or point (the '-216' of 'excess freight of -216', never "
                             "the '-' of a lane such as 'TN-KY' or of a date), stopping the run on the first row that does. Before the "
                             "write, also check that no "
