@@ -348,7 +348,7 @@ function useCaseSlide(d, m, v) {
   if (!valued) return notes(s, T, v, dropped);
   const SY = BY + HH + 0.1; d.rect(s, RX, SY, RW, SH, C.ice);
   if (lines.length) d.text(s, RX + 0.15, SY + 0.05, RW - 0.3, SH - 0.1, lines, { color: C.ink, spacing: 3 });
-  const cy = SY + SH + 0.15; const BH = CB - cy;
+  const open = useCaseUrl(m.appUrl, m.sessionId, v.id); const cy = SY + SH + 0.15; const BH = CB - cy - (open ? 0.3 : 0); // the "Open in" link sits under the chart, not over its labels
   if (proj.length) {
     const cx = RX; const cw = RW;
     d.rect(s, cx, cy, cw, BH, C.page, { radius: 0.12, line: [C.line, 1] });
@@ -367,7 +367,6 @@ function useCaseSlide(d, m, v) {
       d.text(s, bx - lw / 2, cy + 0.1 + fh * (0.02 + 0.78 * (1 - values[d.rtl ? proj.length - 1 - i : i] / top)) - 0.34, lw, 0.32, d.ltr(q.likely), { bold: true, color: C.ink, align: 'center', anchor: 'bottom', pad: 0, name: `bar-label:${q.likely}` });
     });
   }
-  const open = useCaseUrl(m.appUrl, m.sessionId, v.id);
   if (open) d.text(s, 9.3, 6.72, 3.43, 0.3, `Open in ${BRAND_NAME}`, { size: 12, color: C.teal_dark, bold: true, align: 'end', link: open });
   notes(s, T, v, dropped);
 }

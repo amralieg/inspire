@@ -221,3 +221,19 @@ test('(w) A1c-01: no slide of a 3-use-case deck has more than 60 words', async (
   const over = three.map((s, i) => [i + 1, `${s.kind}:${s.key}`, s.runs.join(' ').split(/\s+/).filter(Boolean).length]).filter(([, , n]) => n > 60);
   assert.deepEqual(over, [], `slides over 60 words (n, kind, words): ${JSON.stringify(over)}`);
 });
+
+// C39 (T-593-D4-01): on a valued use case slide the "Open in" link does not sit over the chart (it printed over the "Year 3" label).
+test('(x) C39: the "Open in" link is below the value chart, not over it', async () => {
+  const zip = await JSZip.loadAsync(await buildAgentPptx({ ...ARGS, appUrl: 'https://x.app', sessionId: '42' }));
+  let checked = 0;
+  for (const f of Object.keys(zip.files).filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n))) {
+    const xml = await zip.file(f).async('string');
+    const link = [...xml.matchAll(/<p:sp>.*?<\/p:sp>/gs)].map((x) => x[0]).find((x) => /<a:t>Open in /.test(x));
+    const chart = /<p:graphicFrame>.*?<a:off x="(\d+)" y="(\d+)"\/><a:ext cx="(\d+)" cy="(\d+)"\/>/s.exec(xml);
+    if (!link || !chart) continue;
+    const [, y] = /<a:off x="\d+" y="(\d+)"\/>/.exec(link) || [];
+    checked += 1;
+    assert.ok(Number(y) >= Number(chart[2]) + Number(chart[4]), `${f}: the link starts at ${y}, the chart ends at ${Number(chart[2]) + Number(chart[4])}`);
+  }
+  assert.ok(checked >= 1, 'a valued use case slide has the link and the chart');
+});
