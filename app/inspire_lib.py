@@ -44439,6 +44439,15 @@ Start your response with the CSV header line: use_case_id,domain
             self._log_funnel_stage("canonical_title_dedup", n_in, n_in)
             return use_cases
 
+    def _keep_in_scope(self, use_cases: list) -> list:
+        """T-GEN-03: a run keeps only use cases whose tables are in its own column registry; one that reads a table the run never scanned has no data evidence."""
+        known = (self._gate_schema_index() or {}).get("tables") or {}
+        out = [uc for uc in use_cases if not known or all(t in known or t.lower().startswith("/volumes") for t in self._uc_table_refs(uc))]
+        for uc in use_cases:
+            if uc not in out:
+                uc["selection_drop_reason"] = "reads a table outside this run's scope"
+        return out
+
     def _distinct_names(self, use_cases: list) -> list:
         """T-GEN-01: no two kept use cases share a name. A same-named twin on other tables is a different decision and stays;
         it takes the leaf of a table the first one lacks (else a count), so the catalog and the UI list every row by a distinct name."""
@@ -44910,7 +44919,7 @@ Start your response with the CSV header line: use_case_id,domain
 
         self._score_below_bar_use_cases(selected, universe, schema_details, context)
         selected, below = self._attach_below_bar_use_cases(selected, universe, mode)
-        kept = selected + below
+        kept = self._distinct_names(self._keep_in_scope(selected + below))
         kept_ids = {id(uc) for uc in kept}
         rejected_all = [uc for uc in universe if id(uc) not in kept_ids]
         outcome = self._record_quality_bar_outcome(mode, kept)
@@ -44955,7 +44964,7 @@ Start your response with the CSV header line: use_case_id,domain
     def _signal_listing_line(self, uc: dict, evidence: dict = None) -> str:
         technique = " ".join(str(uc.get("Analytics Technique") or "").split())[:60]
         tables = self._uc_table_refs(uc)
-        dated = self._elite_dated_joins(evidence or {}, [t for t in tables if not t.startswith("/volumes")])
+        dated = self._elite_dated_joins(evidence or {}, [t for t in tables if not t.lower().startswith("/volumes")])
         keys = "; ".join(f"{column} of {table} reads {info['column']}" for (table, column), info in sorted(dated.items()))
         return (f"- {uc.get('No')} | {' '.join(str(uc.get('Name') or '').split())[:120]} | technique: {technique or 'not given'} | "
                 f"check: {self._signal_check_of(uc)[1]} | "
@@ -45215,7 +45224,7 @@ Start your response with the CSV header line: use_case_id,domain
         records = {}
         for uc in fresh:
             spec, reason = self._signal_spec(uc, answers.get(str(uc.get("No") or "")), evidence)
-            tables = [t for t in self._uc_table_refs(uc) if not t.startswith("/volumes") and (evidence.get(t) or {}).get("columns")]
+            tables = [t for t in self._uc_table_refs(uc) if not t.lower().startswith("/volumes") and (evidence.get(t) or {}).get("columns")]
             gap = self._signal_metadata_gap(spec, tables, evidence) if tables and spec["check"] in DEEP_SIGNAL_METADATA_CHECKS else ""
             records[id(uc)] = ({"status": "failed", "check": spec["check"], "family": spec["family"], "reason": gap,
                                 **({"missing": "time", "tables": tables} if spec["check"] in DEEP_SIGNAL_METADATA_TIME else {})}
@@ -51590,7 +51599,8 @@ Only include entries for subdomains that need renaming. Start your response with
             return True
         if not sa[0] or sa[0] != sb[0] or sa[3] != sb[3] or not set(sa[2]) & set(sb[2]):
             return False
-        return len(la & lb) >= 2 and (la <= lb or lb <= la)
+        sampled = {w[:4] for t in sa[2] for c in ((((getattr(self, "discovery_evidence", None) or {}).get("profiles") or {}).get(t) or {}).get("columns") or {}).values() for v in c.get("top_values") or [] for w in re.findall(r"[a-z0-9]+", str(v.get("value")).lower())} if sa[2] == sb[2] and len(la - lb) == len(lb - la) == 1 else set()  # one title word swapped for another value the run sampled from these tables (the DATA EVIDENCE lists them): a per-value clone
+        return len(la & lb) >= 2 and (la <= lb or lb <= la or la ^ lb <= sampled)
 
     def _uc_decision_key(self, uc: dict) -> tuple:
         sig = self._uc_dedup_signature(uc)
