@@ -125,7 +125,7 @@ test('an error that carries a grant offers Copy what to send with the sentence a
   const card = page.locator('[data-card="pareto"]');
   await card.locator('.tile-err').waitFor();
   await card.locator('[data-copy-send]').click();
-  await page.waitForFunction(() => /Copied/.test(document.querySelector('.toast .toast-t')?.textContent || ''), null, { timeout: 4000 }).catch(async (e) => { throw new Error(`DIAG secure=${await page.evaluate(() => `${window.isSecureContext} ${typeof navigator.clipboard} ${document.hasFocus()}`)} w=${await page.evaluate(() => navigator.clipboard.writeText('x').then(() => 'ok', (x) => String(x)))} ${e.message}`.slice(0, 900)); });
+  await page.waitForFunction(() => /Copied/.test(document.querySelector('.toast .toast-t')?.textContent || ''), null, { timeout: 4000 }).catch(async (e) => { throw new Error(`DIAG ${await page.evaluate(() => `${location.origin} secure=${window.isSecureContext} cb=${typeof navigator.clipboard}`)} ${browser.version()} ${e.message}`.slice(0, 600)); });
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   assert.match(copied, /^This chart could not load: /);
   assert.match(copied, /GRANT SELECT ON TABLE main\.sales\.loss TO `sam@example\.com`/);

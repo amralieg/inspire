@@ -18,12 +18,12 @@ after(async () => {
   served?.close();
 });
 
-const AR = { label: 'منتج رقم', category: 'كتب', action: 'خفض الخصم الدائم إلى 10%', reason: 'عمق خصم مرتفع' };
+const AR = { label: 'منتج رقم', category: 'كتب ومجلات وقرطاسية ومستلزمات', action: 'خفض الخصم الدائم إلى 10%', reason: 'عمق خصم مرتفع' };
 
 function arabicData(filters) {
   const data = pageData(filters);
   const rows = data.records.rows.map((r, i) => ({
-    ...r, entity_label: i === 1 ? 'Item 2' : i === 2 ? 'Item 3 with a long descriptive name' : `${AR.label} ${i + 1}`, category: AR.category, recommended_action: AR.action, top_reasons: [AR.reason, 'falling margin'],
+    ...r, entity_label: i === 1 ? 'Item 2' : `${AR.label} ${i + 1}`, category: AR.category, recommended_action: AR.action, top_reasons: [AR.reason, 'falling margin'],
   }));
   return { ...data, records: { ...data.records, rows } };
 }
@@ -79,7 +79,7 @@ test('Arabic records read right to left inside every cell and value, the column 
       return { start: Math.round(text.left - box.left), end: Math.round(box.right - text.right) };
     };
     const arabic = await cell.locator('.cell-t b').evaluate(side);
-    assert.ok(arabic.start <= 1 && arabic.end > 4, `the Arabic label starts where the column starts: ${JSON.stringify(arabic)} DIAG ${JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('td .cell-t')].slice(0, 4).map((c) => [c.getBoundingClientRect().width, c.parentElement.getBoundingClientRect().width, c.querySelector('b').getBoundingClientRect().width, getComputedStyle(c.parentElement).width, getComputedStyle(c).display, c.parentElement.className])))}`);
+    assert.ok(arabic.start <= 1 && arabic.end > 4, `the Arabic label starts where the column starts: ${JSON.stringify(arabic)}`);
     assert.equal(await cell.locator('.cell-t b bdi').evaluate((el) => el.matches(':dir(rtl)')), true, 'the Arabic label reads right to left inside its bdi');
     const key = cell.locator('.cell-t small');
     assert.deepEqual(await key.locator('bdi').allInnerTexts(), ['R001', AR.category], 'the key and the segment sit in their own bdi');
