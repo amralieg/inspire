@@ -40,3 +40,9 @@ test('C36-W1b-05: schemas of an included catalog never read "Catalog left out"',
   assert.equal(off.children[0].reason, 'Switched in by you');
   assert.notEqual(off.children[0].children[0].reason, 'Catalog left out');
 });
+
+test('C38-C05r3-02: Stop on a chosen scope over 100 tables keeps the unsorted nodes in', () => {
+  const big = { catalogs: [{ level: 'catalog', name: 'c', fqn: 'c', in: true, reason: 'x', pending: true, tables: 142, children: [] }] };
+  assert.equal(tree.stopPending(big).catalogs[0].in, false);
+  assert.equal(tree.stopPending(big, true).catalogs[0].in, true);
+});
