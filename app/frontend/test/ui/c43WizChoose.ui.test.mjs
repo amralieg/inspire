@@ -21,7 +21,7 @@ const mount = (app) => {
   app.post('/api/inspire/domains/propose', (_req, res) => res.json(DOMAINS));
 };
 const errors = (ui) => ui.pageErrors.filter((line) => !/status of 40[134]/.test(line));
-const next = (dialog) => dialog.getByRole('button', { name: /^(Next|Start (\d+ runs?|matching))$/ });
+const next = (dialog) => dialog.getByRole('button', { name: /^(Next|Run all \d+ selected|Start matching)$/ });
 const stepIds = ['tree', 'links', 'filters', 'domains', 'review'];
 
 // Walks Start, Path, Data (find, or choose with the schema main.sales ticked) and presses Next to Review & start; returns, per step, the sorted data-* attribute names inside it.

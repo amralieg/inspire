@@ -45,7 +45,7 @@ async function openWizard(path = 'discover', size = null, domainsRoute, linksRou
 }
 const stepper = async (dialog) => (await dialog.locator('ol[aria-label="Steps"] li').allInnerTexts()).map((t) => t.replace(/^\s*\d+\.\s*/, '').replace(/\s+/g, ' ').trim());
 const heading = (dialog) => dialog.locator('[data-wiz-heading]');
-const primary = (dialog) => dialog.getByRole('button', { name: /^(Next|Start (\d+ runs?|matching))$/ });
+const primary = (dialog) => dialog.getByRole('button', { name: /^(Next|Run all \d+ selected|Start matching)$/ });
 const idOfHeading = async (dialog) => { const t = (await heading(dialog).first().innerText({ timeout: 8000 })).trim(); return Object.keys(HEADING).find((k) => HEADING[k] === t); };
 
 // Does what the step needs (a path, the business name, the data choice, a picked catalog, the use cases), then presses Next. `each(id)` runs on every step.
