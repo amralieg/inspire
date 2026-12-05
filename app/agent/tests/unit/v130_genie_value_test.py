@@ -1990,6 +1990,7 @@ def test_round_35_a_signed_amount_takes_its_words_from_its_sign_and_no_text_hold
          "peer median' for a line whose freight was below its peer median")
     assert ("check that no top_reasons or recommended_action text holds a minus sign before a digit that follows no letter, "
             "digit or point") in numbers
+    assert "holds an empty name, such as 'is in , where' (leave that fact out like a missing number)" in numbers
     examples = re.findall(r"'((?:excess )?freight [^']*median)'", numbers)
     assert len(examples) == 3
     assert [text for text in examples if NEGATIVE_NUMBER.search(text)] == ["excess freight of -216 over the lane peer median"]
