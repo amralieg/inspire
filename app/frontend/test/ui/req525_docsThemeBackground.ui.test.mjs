@@ -15,7 +15,7 @@ const PICKED = ['Predict churn', 'Score upsell'];
 // REQ-121 (strategyDoc.js:41 strategyDocNeeded): Results builds and saves the run's strategy PDF itself when the listing shows none.
 // The mock answers that save at once and records it apart (state.strategy), so the held saves below are the planned files only.
 const STRATEGY = 'Acme_strategy.pdf';
-const PLAN = planFiles({ ...defaultDocOptions('English'), businessName: 'Acme' }, [{ No: 'N01-U01' }, { No: 'N01-U02' }]);
+const PLAN = planFiles({ ...defaultDocOptions('English'), businessName: 'Acme', runTotal: 6 }, [{ No: 'N01-U01' }, { No: 'N01-U02' }]);
 
 // state.hold: each save waits until state.release() answers the oldest one.
 function backend(state) {

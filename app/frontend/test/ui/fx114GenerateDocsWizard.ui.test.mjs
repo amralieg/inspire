@@ -176,7 +176,7 @@ test('W4: Generate saves one real file per planned file into the Assets folder, 
   try {
     const dialog = await openWizard(page);
     for (let i = 0; i < 9 && (await currentPage(dialog)) !== 'review'; i += 1) await next(dialog);
-    const plan = planFiles({ ...defaultDocOptions('English'), businessName: 'Acme' }, PICKED.map((p) => ({ No: p.id })));
+    const plan = planFiles({ ...defaultDocOptions('English'), businessName: 'Acme', runTotal: 6 }, PICKED.map((p) => ({ No: p.id })));
     assert.equal(await dialog.locator('[data-doc-plan-file]').count(), plan.length, 'the review lists the planned files');
     assert.ok(!/Assets/i.test(await dialog.innerText()), 'RC11-C2-02 (REQ-568): the review says Documents, never Assets');
     await dialog.getByRole('button', { name: new RegExp(`^✦?\\s*Generate ${plan.length} files$`) }).click();
@@ -221,7 +221,7 @@ test('W5: a second language is translated through the App once and adds a file s
     await dialog.getByRole('button', { name: /Add a language/ }).click();
     await dialog.locator('select[data-docs-language]').nth(1).selectOption('Arabic');
     for (let i = 0; i < 9 && (await currentPage(dialog)) !== 'review'; i += 1) await next(dialog);
-    const plan = planFiles({ ...defaultDocOptions('English'), kinds: ['xlsx'], languages: ['English', 'Arabic'], businessName: 'Acme' },
+    const plan = planFiles({ ...defaultDocOptions('English'), kinds: ['xlsx'], languages: ['English', 'Arabic'], businessName: 'Acme', runTotal: 6 },
       PICKED.map((p) => ({ No: p.id })));
     assert.equal(await dialog.locator('[data-doc-plan-file]').count(), plan.length);
     await dialog.getByRole('button', { name: new RegExp(`Generate ${plan.length} files$`) }).click();
@@ -301,7 +301,7 @@ test('W8: each saved file downloads from the wizard, from the path the save answ
   try {
     const dialog = await openWizard(page);
     for (let i = 0; i < 9 && (await currentPage(dialog)) !== 'review'; i += 1) await next(dialog);
-    const plan = planFiles({ ...defaultDocOptions('English'), businessName: 'Acme' }, PICKED.map((p) => ({ No: p.id })));
+    const plan = planFiles({ ...defaultDocOptions('English'), businessName: 'Acme', runTotal: 6 }, PICKED.map((p) => ({ No: p.id })));
     await dialog.getByRole('button', { name: new RegExp(`^✦?\\s*Generate ${plan.length} files$`) }).click();
     await poll(async () => (await dialog.innerText()).includes(`${plan.length} files ready`), `${plan.length} files ready`, 90000);
     for (const f of plan) {
