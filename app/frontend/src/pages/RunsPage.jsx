@@ -57,7 +57,7 @@ function RunRow({ run, value, busy, onOpen, onPick, onStart, onCancel }) {
           <span className="block h-full bg-primary-solid" style={{ width: `${pct}%` }} />
         </span>
         <span className="text-text-secondary">{total ? `${done} of ${total}` : live ? 'No progress yet' : state === 'done' ? 'Finished' : ''}</span>
-        {(state === 'done' || value) && <RunValueLine value={value} compact />}
+        <RunValueLine value={value} compact />
       </span>
       {/* REQ-608 runs#23/#24: three fixed action slots, Open then Cancel then the one filled action on the right. */}
       <Button variant="secondary" size="sm" className="col-start-3 w-full" onClick={() => onOpen?.(run)}>Open</Button>
