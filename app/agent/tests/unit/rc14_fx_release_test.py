@@ -38,3 +38,19 @@ def test_the_release_bundle_carries_the_saved_averages_and_the_manifest_lists_th
     with open(os.path.join(APP, "backend", "lib", "fxAverages.json"), "rb") as handle:
         assert entries[0]["sha256"] == hashlib.sha256(handle.read()).hexdigest()
     assert json.loads(bundle.files[FX_FILE].decode("utf-8"))["base"] == "USD"
+
+
+def test_every_common_currency_has_a_saved_average_and_each_added_one_records_its_source_and_year():
+    import math
+    import re
+    with open(os.path.join(APP, "frontend", "src", "lib", "moneyDefaults.js"), encoding="utf-8") as handle:
+        common = re.search(r"COMMON_CODES = '([^']+)'", handle.read()).group(1).split(" ")
+    with open(os.path.join(APP, "backend", "lib", "fxAverages.json"), encoding="utf-8") as handle:
+        table = json.load(handle)
+    rates = {**table["per_usd"], **table["pegged"]["per_usd"]}
+    missing = [c for c in common if not (isinstance(rates.get(c), (int, float)) and math.isfinite(rates[c]) and rates[c] > 0)]
+    assert not missing, f"{len(missing)} common codes have no saved average: {missing}"
+    official = table["official"]["codes"]
+    assert len(official) == 15
+    for code, entry in official.items():
+        assert code in table["per_usd"] and entry["source"] and isinstance(entry["year"], int), code
