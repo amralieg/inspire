@@ -360,14 +360,14 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   );
   const outputCheck = useOutputFolderCheck(apiFetch, params['11_generation_path']);
 
-  // RC7-C-04: the footer names the SQL warehouse; until the list answers (or when it fails) the label falls back to "SQL warehouse <id>".
-  const [warehouses, setWarehouses] = useState([]);
+  // RC7-C-04: the footer names the SQL warehouse; the label waits for the list, and falls back (when it fails) to "SQL warehouse <id>".
+  const [warehouses, setWarehouses] = useState(null);
   useEffect(() => {
     if (!warehouseId) return undefined;
     let cancelled = false;
     apiFetch('/api/warehouses')
       .then((data) => { if (!cancelled) setWarehouses(data.warehouses || []); })
-      .catch(() => {});
+      .catch(() => { if (!cancelled) setWarehouses([]); });
     return () => { cancelled = true; };
   }, [warehouseId, apiFetch]);
 
@@ -2263,7 +2263,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
 
         <p data-admin-footer="" className="text-xs text-text-tertiary mt-3 text-center">
           Notebook: <span className="font-mono text-text-secondary">{notebookPath || 'not set'}</span>
-          {warehouseId && <> &middot; Warehouse: <span className="text-text-secondary">{warehouseLabel(warehouses, warehouseId)}</span></>}
+          {warehouseId && warehouses && <> &middot; Warehouse: <span className="text-text-secondary">{warehouseLabel(warehouses, warehouseId)}</span></>}
         </p>
       </div>
     </div>

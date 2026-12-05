@@ -60,8 +60,8 @@ const LEGACY_ORDER = ['id', 'name', 'domain', 'subdomain', 'inspire_score', 'qua
   'priority_alignment', 'strategic_alignment', 'strategy_levels', 'open'];
 const BY_ID = Object.fromEntries(COLUMN_GROUPS.flatMap((g) => g.columns.map(([id, label]) => [id, { id, label, group: g.id }])));
 export const EXCEL_COLUMNS = LEGACY_ORDER.map((id) => BY_ID[id]);
-// REQ-656: the default and one-click Excel columns, 17 of them, in sheet order; the strategy level and filter columns come on top, so the sheet stays within 20.
-export const DEFAULT_EXCEL_COLUMNS = ['id', 'name', 'domain', 'subdomain', 'inspire_score', 'priority', 'value', 'value_status', 'y1', 'y2', 'y3', 'type', 'tables', 'statement', 'business_value', 'kpis', 'best_of_best_reason'];
+// REQ-656: the default and one-click Excel columns, 18 of them, in sheet order; the strategy level and filter columns come on top, so the sheet stays within 20.
+export const DEFAULT_EXCEL_COLUMNS = ['id', 'name', 'domain', 'subdomain', 'inspire_score', 'priority', 'value', 'value_status', 'y1', 'y2', 'y3', 'type', 'sponsor', 'tables', 'statement', 'business_value', 'kpis', 'best_of_best_reason'];
 export const EXCEL_GROUPS = COLUMN_GROUPS.map((g) => ({ id: g.id, label: g.label, columns: EXCEL_COLUMNS.filter((c) => c.group === g.id).map((c) => c.id) }));
 // The ticked columns in the sheet order (an unknown id is dropped).
 export const orderedColumns = (ids) => EXCEL_COLUMNS.map((c) => c.id).filter((id) => (ids || []).includes(id));
@@ -85,7 +85,7 @@ export function defaultDocOptions(language = 'English', count = 2) {
     layouts: {}, // D9: the layout picked per document type; none picked means the recommended one
     languages: [language],
     blocks: ['use_case_story', 'value_story', 'value_projection', 'inspire_score', 'disclaimer'],
-    columns: [...DEFAULT_EXCEL_COLUMNS], // REQ-656: 17 useful columns; the wizard can tick any other
+    columns: [...DEFAULT_EXCEL_COLUMNS], // REQ-656: 18 useful columns; the wizard can tick any other
     style: 'original', // REQ-526: the four designs come first; the original is the default
     palette: 'databricks',
     customColor: '',
