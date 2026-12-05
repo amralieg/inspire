@@ -29,7 +29,7 @@ test('the infographic KPIs box never draws an icon with no text', () => {
   const long = 'sum of ' + 'extraordinarilylongmetricnamewithoutanybreak'.repeat(4);
   const row = { No: 'P01-U01', Name: 'Mix', Statement: 'Stores sell a different mix.', KPIs: [{ name: 'sum of quantity' }, { name: long }, { name: 'average basket' }] };
   const { svg } = storyPage(row, {});
-  for (const g of svg.match(/<g data-kpi="\d+">.*?<\/g>/g) || []) assert.match(g, /<text /, 'every KPI icon has its text');
+  for (const g of svg.split('data-kpi=').slice(1)) assert.match(g.split('data-')[0], /<text /, 'every KPI icon has its text');
   assert.equal((svg.match(/data-kpi=/g) || []).length, 2);
 });
 
