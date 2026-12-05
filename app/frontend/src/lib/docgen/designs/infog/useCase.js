@@ -1,10 +1,11 @@
 // REQ-625, REQ-623, REQ-624: the use case story page: header (icon, pills, title, problem and solution, score ring), a 4-step flow from the row's own
-// fields, boxes (Problem, Solution, Who, Value, KPIs, Data; an empty one is left out) and the go/inspire footer with the link to the use case.
+// fields, boxes (Problem/Opportunity, Solution, Benefits, Who, Value, KPIs; an empty one is left out) and the go/inspire footer with the link to the use case.
 import { P, pill, ring, arrow } from './shapes.js';
 import { frame, LAND, PORT } from './common.js';
 import { textBlock, esc, FONT, measure } from './text.js';
 import { icon, iconDisc } from './icons.js';
 import { iconFor } from '../../../iconWords.js';
+import { plainBusiness } from '../../docText.js';
 import { storyOf } from './story.js';
 import { BRAND_NAME, NOVA_SVG, useCaseUrl } from '../../../brand.js';
 import { moneyText } from '../../../valueWizard.js';
@@ -22,8 +23,9 @@ function box(x, y, w, h, key, title, inner) {
 function bodies(row, S, value, w, h) {
   const inW = w - 36; const top = 50; const room = h - top - 12; const lines = Math.max(1, Math.floor(room / 24.4));
   const out = [];
-  if (S.statement) out.push(['problem', 'Problem', (x, y) => txt(x + 18, y + top, S.statement, { w: inW, maxLines: lines, color: P.body }).svg]);
+  if (S.statement) out.push(['problem', 'Problem/Opportunity', (x, y) => txt(x + 18, y + top, S.statement, { w: inW, maxLines: lines, color: P.body }).svg]);
   if (S.solution) out.push(['solution', 'Solution', (x, y) => txt(x + 18, y + top, S.solution, { w: inW, maxLines: lines, color: P.body }).svg]);
+  if (S.benefit) out.push(['benefits', 'Benefits', (x, y) => txt(x + 18, y + top, S.benefit, { w: inW, maxLines: lines, color: P.body }).svg]);
   const who = [['Sponsor', S.sponsor], ['Beneficiary', S.who]].filter(([, v]) => v);
   if (who.length) out.push(['who', 'Who', (x, y) => who.map(([k, v], i) => txt(x + 18, y + top + i * Math.min(60, room / who.length), `${k}: ${v}`, { w: inW, maxLines: 2, color: P.body }).svg).join('')]);
   const years = (value?.yearly || []).filter((r) => r && Number.isFinite(Number(r.likely))).slice(0, 3);
@@ -39,7 +41,7 @@ function bodies(row, S, value, w, h) {
         return `<g data-bar="${i + 1}"><rect x="${bx}" y="${(y + top + bh - hh).toFixed(1)}" width="${bw}" height="${hh.toFixed(1)}" rx="6" fill="${P.green}"/>${txt(bx + bw / 2, y + top + bh + 4, `Y${i + 1}`, { w: bw + 16, anchor: 'middle', color: P.grey }).svg}</g>`; }).join('');
     }]);
   }
-  const kpis = (Array.isArray(row.KPIs) ? row.KPIs : []).map((k) => String(k?.name || '').trim()).filter(Boolean).slice(0, 3);
+  const kpis = (Array.isArray(row.KPIs) ? row.KPIs : []).map((k) => plainBusiness(String(k?.name || '')).trim()).filter(Boolean).slice(0, 3);
   if (kpis.length) out.push(['kpis', 'KPIs', (x, y) => kpis.map((k, i) => { const step = Math.min(40, room / kpis.length); const yy = y + top + i * step;
     return `<g data-kpi="${i + 1}">${icon(iconFor(k, 'target'), x + 18, yy, 24, P.blue)}${txt(x + 52, yy + 1, k, { w: inW - 34, maxLines: 1, color: P.body }).svg}</g>`; }).join('')]);
   return out;
@@ -61,8 +63,9 @@ export function storyPage(row, { orientation = 'landscape', value = null, appUrl
   const rw = 150; const tw = W - hx - M - rw;
   const title = txt(hx, 62, S.title, { w: tw, size: 40, weight: 800, color: P.ink, maxLines: 1, lh: 1.08 });
   g += title.svg;
-  const prob = txt(M, 118, first(S.statement), { w: W - 2 * M - rw, maxLines: 1, color: P.body }); g += prob.svg;
-  const sol = txt(M, 148, first(S.solution), { w: W - 2 * M - rw, maxLines: 1, color: P.grey }); g += sol.svg;
+  const lead = (s) => { const f = first(s); return measure(f, 20, 400) <= W - 2 * M - rw ? f : ''; };
+  const prob = txt(M, 118, lead(S.statement), { w: W - 2 * M - rw, maxLines: 1, color: P.body }); g += prob.svg;
+  const sol = txt(M, 148, lead(S.solution), { w: W - 2 * M - rw, maxLines: 1, color: P.grey }); g += sol.svg;
   if (score !== null) {
     const cx = W - M - 62; g += `<g data-part="score">${ring(cx, 82, 44, 10, Math.min(1, score / 10), ink)}${txt(cx, 66, score.toFixed(1), { w: 90, size: 28, weight: 800, anchor: 'middle', color: P.ink }).svg}${band ? txt(cx, 150, band, { w: 150, anchor: 'middle', weight: 700, color: P.grey, maxLines: 1 }).svg : ''}</g>`;
   }

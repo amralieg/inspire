@@ -63,6 +63,8 @@ export function buildDocModel({ businessName, useCases, values, options, summary
       id, name: biz(fieldOf(uc, 'Name', 'name')), statement: biz(fieldOf(uc, 'Statement', 'statement')), solution: biz(fieldOf(uc, 'Solution', 'solution')),
       businessValue: biz(fieldOf(uc, 'Business Value', 'business_value')), domain: clean(fieldOf(uc, 'Business Domain', 'business_domain') || fieldOf(uc, 'domain', 'Domain') || fieldOf(uc, 'Subdomain', 'subdomain')), // C26 (REQ-563): the business domain, not the subdomain
       score, tables, value,
+      // REQ-751: the data journey the agent wrote for this use case (its own tables only), one { step, feature, tables } per step.
+      journey: (Array.isArray(fieldOf(uc, 'Data Journey', 'data_journey')) ? fieldOf(uc, 'Data Journey', 'data_journey') : []).filter((j) => j && j.step).map((j) => ({ step: clean(j.step), feature: clean(j.databricks_feature), tables: (Array.isArray(j.tables) ? j.tables : []).map(String) })),
       // REQ-526: the extra real fields the document designs show (blank or null when the use case has none).
       short: clean(fieldOf(uc, 'usecase', 'short_name')), subdomain: clean(fieldOf(uc, 'Subdomain', 'subdomain')), sponsor: biz(fieldOf(uc, 'Sponsor', 'sponsor')),
       beneficiary: biz(fieldOf(uc, 'Beneficiary', 'beneficiary')), technique: clean(fieldOf(uc, 'Analytics Technique', 'analytics_technique')), quality: clean(fieldOf(uc, 'Quality', 'quality')),
