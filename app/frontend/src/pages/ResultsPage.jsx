@@ -55,7 +55,7 @@ import { valueQuery } from '../lib/valueLedger';
 import { STATUS_LABELS } from '../lib/valueLabels';
 import { useValueRead } from '../lib/useValueLedger';
 import LatestRunBadge from '../components/LatestRunBadge';
-import { executiveSummaryOf, runBusiness, runDate, runFigureParts, sortedNullsLast, sortedColumn, runFiguresOf, runsNewestFirst, latestRunId } from '../lib/reviewFigures';
+import { executiveSummaryOf, runBusiness, runDate, runFigureParts, compareNullsLast, sortedNullsLast, sortedColumn, runFiguresOf, runsNewestFirst, latestRunId } from '../lib/reviewFigures';
 import {
   NOT_ALIGNED_FILTER,
   compareBestOfBestFirst,
@@ -810,6 +810,7 @@ export default function ResultsPage({
     no: (a, b) => trackingIdOf(a).localeCompare(trackingIdOf(b), undefined, { numeric: true }),
     name: (a, b) => nameOfUseCase(a).localeCompare(nameOfUseCase(b)),
     mvp: (a, b) => cmp(MVP_RANK[mvpStateOf(a)?.group] ?? 5, MVP_RANK[mvpStateOf(b)?.group] ?? 5),
+    docs: (a, b) => compareNullsLast(a.docs_generated_at || null, b.docs_generated_at || null, 1), // C38-C03ar1-05: the first click lists the rows with docs first; the second reverses them
     score: (a, b) => cmp(inspireScoreFromUc(a) ?? -Infinity, inspireScoreFromUc(b) ?? -Infinity),
   };
   // The six column headers are sort buttons (REQ-512 item 35) and the Sort chips offer the four row orders.
@@ -819,7 +820,7 @@ export default function ResultsPage({
   const ariaSortOf = (key) => (colSort?.key === key ? (colSort.dir === 'asc' ? 'ascending' : 'descending') : 'none');
   if (colSort) {
     const sign = colSort.dir === 'asc' ? 1 : -1;
-    const nullsLastOf = { value: valueAmountOf, docs: (uc) => uc.docs_generated_at || null }[colSort.key]; // C38-C03ar1-05: rows without docs sort last either way, so the first click lists the rows with docs first
+    const nullsLastOf = { value: valueAmountOf }[colSort.key];
     filteredUseCases = nullsLastOf ? sortedNullsLast(filteredUseCases, nullsLastOf, sign) : sortedColumn(filteredUseCases, COLUMN_COMPARE[colSort.key], colSort.dir);
   }
   // REQ-441: pick cards and calculate their value from the defaults. Not in the demo (no ledger) and not without a database and warehouse.
@@ -2274,7 +2275,7 @@ export default function ResultsPage({
                         ) : <div key={`gap${i}`} />
                       ))}
                     </div>
-                    <div className="space-y-1.5">
+                    <div className={`space-y-1.5 ${filteredUseCases.length > 100 ? '[&_[data-use-case-row]]:[content-visibility:auto] [&_[data-use-case-row]]:[contain-intrinsic-size:auto_84px]' : ''}`}>{/* REQ-619 d: only a long list skips the paint of rows off screen, so a short list keeps all its text readable */}
                     {filteredUseCases.map((uc, idx) => {
                       const key = cardKeys.get(uc);
                       return <UseCaseRow key={key} {...stableRowProps(uc, idx, key)} />;
