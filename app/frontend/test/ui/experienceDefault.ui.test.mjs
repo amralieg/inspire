@@ -26,7 +26,7 @@ test('REQ-391: a new build pre-selects Classic UI in How people start in the App
     const checked = await group.locator('input[type="radio"]:checked').inputValue();
     assert.equal(checked, 'ui', 'a new build starts classic');
     const labels = await group.locator('label > span > span.font-medium').allInnerTexts();
-    assert.deepEqual(labels, ['Agentic:', 'Classic UI (default):', 'Both:'], 'the default is named once, on Classic UI');
+    assert.deepEqual(labels, ['Agentic', 'Classic UI (default)', 'Both'], 'the default is named once, on Classic UI');
     for (const [width, height] of [[1440, 900], [1280, 800]]) {
       await page.setViewportSize({ width, height });
       mkdirSync(SHOTS, { recursive: true });
