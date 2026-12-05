@@ -332,7 +332,7 @@ function useCaseSlide(d, m, v) {
   // the texts that shorten (cap k, from 5 words down) to what is left, and the notes carry them whole. A ribbon gives way only when even the shortest parts do not fit.
   const run = (label, text) => [[`${label}: `, { bold: true, color: C.teal_dark }], [text, {}]];
   const mk = (f) => !valued ? [] : [run(T('value_story'), W_(val.story || val.note, 7)), run(T('value_how'), val.factors.slice(0, f).map((f) => `${f.name} ${d.ltr(`${f.share}%`)}`).join(', ')), run(T('value_basis'), W_(String(val.basis).split(' · ')[0], 3))].filter((r) => r[1][0]);
-  let lines = mk(3); const open = valued && useCaseUrl(m.appUrl, m.sessionId, v.id);
+  let lines = mk(3); const open = useCaseUrl(m.appUrl, m.sessionId, v.id);
   const left = (k) => 60 - 2 - (open ? nWords(`Open in ${BRAND_NAME}`) : 0) - lines.flat().reduce((c, [t]) => c + nWords(t), 0) - nWords(d.kicker(v.domain)) - nWords(`${v.id} · ${W_(v.title, 5)}`) - nWords(T('value_at_stake')) - nWords(val.text) - (valued ? val.projection.length : 0) - parts.reduce((n, [l, t]) => n + nWords(l) + nWords(W_(t, k)), 0);
   let k = 5; let f = 3; while ((k > 1 || f > 1) && left(k) < ucPills(d, v).reduce((n, [t]) => n + nWords(t), 0)) { if (k > 1) k -= 1; else { f -= 1; lines = mk(f); } } // the texts shorten first, then the value drivers
   const dropped = ucHead(d, s, v, left(k));
