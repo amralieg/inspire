@@ -150,12 +150,13 @@ test('C6: 126 use cases, 3 ticked: Calculate value for 3 reads 0 of 3 calculated
   let openAnswers = () => {};
   const answersGate = new Promise((r) => { openAnswers = r; });
   const open = new Map();
+  const puts = [];
   const ui = await openUi('results', { ...REVIEW_STATE, useCases, results: many }, '', { mount: (app) => {
     mountReview(app);
     app.get('/api/inspire/value/answers', async (_req, res) => { await answersGate; res.json({ answers: {} }); });
     app.post('/api/inspire/value/case-plan', async (req, res) => { await new Promise((r) => open.set(req.body.use_case_id, r)); res.json({ plan: { ...PLAN, use_case_id: req.body.use_case_id, basis: 'use_case' } }); });
     app.post('/api/inspire/value/preview', (_req, res) => res.json({ yearly: { total: { unit: 'USD', amount: 100 } } }));
-    app.put('/api/inspire/value/answers', (_req, res) => res.json({ version: 1, yearly: { total: { unit: 'USD', amount: 100 }, calculated: true } }));
+    app.put('/api/inspire/value/answers', (req, res) => puts.push(req.body.use_case_id) && res.json({ version: 1, yearly: { total: { unit: 'USD', amount: 100 }, calculated: true } }));
   } });
   try {
     const list = ui.page.getByRole('region', { name: 'Use case list' });
@@ -172,6 +173,6 @@ test('C6: 126 use cases, 3 ticked: Calculate value for 3 reads 0 of 3 calculated
     for (let i = 0; i < 50 && !open.size; i += 1) await ui.page.waitForTimeout(100);
     open.values().next().value();
     for (let i = 0; i < 100 && !/^1 of 3/.test(await label.innerText()); i += 1) await ui.page.waitForTimeout(100);
-    assert.equal((await label.innerText()).trim(), '1 of 3 calculated');
+    assert.equal((await label.innerText()).trim(), '1 of 3 calculated', (await ui.page.locator('[data-use-case-row]').first().innerText()).slice(0, 400) + ' PUT:' + puts.join(',') + ' ERR:' + ui.pageErrors.join('|'));
   } finally { for (const r of open.values()) r(); await ui.close(); }
 });
