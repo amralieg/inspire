@@ -64,7 +64,7 @@ test('T-587-UI-07/08, T-606-06, T-648-01 on choose: a ticked schema reaches Revi
     assert.match((await next(dialog).innerText()).trim(), /^Start 2 runs$/);
     await review.getByRole('button', { name: 'Deselect all' }).click();
     assert.equal(await next(dialog).isDisabled(), true, 'no run, Start disabled');
-    await review.getByRole('button', { name: 'Select all' }).click();
+    await review.getByRole('button', { name: 'Select all', exact: true }).click();
     assert.match((await next(dialog).innerText()).trim(), /^Start 2 runs$/);
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
