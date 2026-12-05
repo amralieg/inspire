@@ -42,7 +42,7 @@ function bodies(row, S, value, w, h) {
     }]);
   }
   const kpis = (Array.isArray(row.KPIs) ? row.KPIs : []).map((k) => kpiWords(String(k?.name || ''))).filter(Boolean).slice(0, 3);
-  if (kpis.length) out.push(['kpis', 'KPIs', (x, y) => kpis.filter((k) => shows(inW - 34, k, { maxLines: 1 })).map((k, i, a) => { const step = Math.min(40, room / a.length); const yy = y + top + i * step; // a KPI whose text does not fit is left out with its icon
+  if (kpis.length) out.push(['kpis', 'KPIs', (x, y) => kpis.filter((k) => measure(k, 20, 400) <= inW - 34 && shows(inW - 34, k, { maxLines: 1 })).map((k, i, a) => { const step = Math.min(40, room / a.length); const yy = y + top + i * step; // a KPI whose text does not fit is left out with its icon
     return `<g data-kpi="${i + 1}">${icon(iconFor(k, 'target'), x + 18, yy, 24, P.blue)}${txt(x + 52, yy + 1, k, { w: inW - 34, maxLines: 1, color: P.body }).svg}</g>`; }).join('')]);
   return out;
 }
