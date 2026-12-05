@@ -145,7 +145,7 @@ class Deck {
       const style = { rank: [C.teal, true], id: [C.coral, true], title: [C.ink, false], domain: [C.body, false], inspire_score: [METRIC_HEX.score, true] }[k];
       return { text: val, options: { ...base, color: style[0], bold: style[1] } };
     }));
-    const rowH = Math.max(0.3, Math.min(0.8, (bottom - y - 0.42) / Math.max(1, rows.length)));
+    const rowH = Math.max(0.3, Math.min(1.0, (bottom - y - 0.42) / Math.max(1, rows.length)));
     const titleW = (cols.find((c) => c[0] === 'title') || [0, 0, 5])[2];
     const longest = Math.max(0, ...views.map((v) => String(v.title).length));
     const fontSize = rowH >= 0.38 && longest * 0.125 < titleW - 0.2 ? 16 : S.body;
@@ -331,9 +331,10 @@ function useCaseSlide(d, m, v) {
   // T-593-D6 / A1c-01: the slide holds at most 60 words. The labels, ribbons, notebook button and the value panel (story, how, basis) are kept whole; the three parts are
   // the texts that shorten (cap k, from 5 words down) to what is left, and the notes carry them whole. A ribbon gives way only when even the shortest parts do not fit.
   const run = (label, text) => [[`${label}: `, { bold: true, color: C.teal_dark }], [text, {}]];
-  const lines = !valued ? [] : [run(T('value_story'), W_(val.story || val.note, 7)), run(T('value_how'), val.factors.slice(0, 3).map((f) => `${f.name} ${d.ltr(`${f.share}%`)}`).join(', ')), run(T('value_basis'), W_(String(val.basis).split(' · ')[0], 3))].filter((r) => r[1][0]);
-  const left = (k) => 60 - 1 - lines.flat().reduce((c, [t]) => c + nWords(t), 0) - nWords(d.kicker(v.domain)) - nWords(`${v.id} · ${W_(v.title, 5)}`) - nWords(T('value_at_stake')) - nWords(val.text) - (valued ? val.projection.length : 0) - parts.reduce((n, [l, t]) => n + nWords(l) + nWords(W_(t, k)), 0);
-  let k = 5; while (k > 1 && left(k) < ucPills(d, v).reduce((n, [t]) => n + nWords(t), 0)) k -= 1;
+  const mk = (f) => !valued ? [] : [run(T('value_story'), W_(val.story || val.note, 7)), run(T('value_how'), val.factors.slice(0, f).map((f) => `${f.name} ${d.ltr(`${f.share}%`)}`).join(', ')), run(T('value_basis'), W_(String(val.basis).split(' · ')[0], 3))].filter((r) => r[1][0]);
+  let lines = mk(3); const open = useCaseUrl(m.appUrl, m.sessionId, v.id);
+  const left = (k) => 60 - 2 - (open ? nWords(`Open in ${BRAND_NAME}`) : 0) - lines.flat().reduce((c, [t]) => c + nWords(t), 0) - nWords(d.kicker(v.domain)) - nWords(`${v.id} · ${W_(v.title, 5)}`) - nWords(T('value_at_stake')) - nWords(val.text) - (valued ? val.projection.length : 0) - parts.reduce((n, [l, t]) => n + nWords(l) + nWords(W_(t, k)), 0);
+  let k = 5; let f = 3; while ((k > 1 || f > 1) && left(k) < ucPills(d, v).reduce((n, [t]) => n + nWords(t), 0)) { if (k > 1) k -= 1; else { f -= 1; lines = mk(f); } } // the texts shorten first, then the value drivers
   const dropped = ucHead(d, s, v, left(k));
   parts.forEach(([label, text, color, icon], i) => {
     const y = Y0 + i * ph;
@@ -348,7 +349,7 @@ function useCaseSlide(d, m, v) {
   if (!valued) return notes(s, T, v, dropped);
   const SY = BY + HH + 0.1; d.rect(s, RX, SY, RW, SH, C.ice);
   if (lines.length) d.text(s, RX + 0.15, SY + 0.05, RW - 0.3, SH - 0.1, lines, { color: C.ink, spacing: 3 });
-  const open = useCaseUrl(m.appUrl, m.sessionId, v.id); const cy = SY + SH + 0.15; const BH = CB - cy - (open ? 0.3 : 0); // the "Open in" link sits under the chart, not over its labels
+  const cy = SY + SH + 0.15; const BH = CB - cy - (open ? 0.3 : 0); // the "Open in" link sits under the chart, not over its labels
   if (proj.length) {
     const cx = RX; const cw = RW;
     d.rect(s, cx, cy, cw, BH, C.page, { radius: 0.12, line: [C.line, 1] });

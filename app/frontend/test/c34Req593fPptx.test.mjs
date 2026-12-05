@@ -222,6 +222,30 @@ test('(w) A1c-01: no slide of a 3-use-case deck has more than 60 words', async (
   assert.deepEqual(over, [], `slides over 60 words (n, kind, words): ${JSON.stringify(over)}`);
 });
 
+// C40 (T-593-D6-01): a long use case with three value drivers still holds at most 60 words.
+test('(y) C40: a long valued use case slide holds at most 60 words', async () => {
+  const long = full('N09-U01', 'Sales', 'Demand', 'Detect abnormal transaction patterns across every franchise', { Statement: 'Unusual spikes or drops in total price or quantity per franchise id may indicate fraud, error or leakage that nobody sees.', Solution: 'Unusual spikes or drops in total price or quantity per franchise id currently go undetected until they have already eroded revenue.', 'Business Value': 'The Franchise Operations Manager benefits by receiving a daily anomaly alert queue that surfaces fraud.' });
+  const values = { 'N09-U01': { amount: 355600, yearly: Y(355600), currency: 'USD', status: 'calculated', verb: 'GROW REVENUE', story: '', factors: [{ name: 'Analyst time saved on manual customer segmentation', share: 0.08 }, { name: 'Revenue lift from targeted campaigns', share: 0.08 }, { name: 'Retention gain from segment-specific outreach', share: 0.84 }] } };
+  const ss = await slidesOf(await buildAgentPptx({ ...ARGS, useCases: [long], values, appUrl: 'https://x.app', sessionId: '42' }));
+  const s = ss.find((x) => x.kind === 'uc_info' || x.kind === 'uc_card');
+  const n = s.runs.join(' ').split(/\s+/).filter(Boolean).length;
+  assert.ok(n <= 60, `${n} words`);
+});
+
+// C40 (T-593-D5-01): the "Top use cases" and "Use case index" slides cover at least half the slide, measured like the walk (the sum of every shape's area over the slide's).
+test('(z) C40: the top use cases and the index slides cover at least half of the slide', async () => {
+  const zip = await JSZip.loadAsync(await buildAgentPptx({ ...ARGS, useCases: UCS.slice(0, 3) }));
+  const ss = await slidesOf(await zip.generateAsync({ type: 'uint8array' }));
+  const bad = [];
+  for (const [i, s] of ss.entries()) {
+    if (s.kind !== 'top_index' && s.kind !== 'index') continue;
+    const xml = await zip.file(`ppt/slides/slide${i + 1}.xml`).async('string');
+    const cov = [...xml.matchAll(/<a:ext cx="(\d+)" cy="(\d+)"\/>/g)].reduce((a, x) => a + Number(x[1]) * Number(x[2]), 0) / (12192000 * 6858000);
+    if (cov < 0.5) bad.push([s.kind, Math.round(cov * 100) / 100]);
+  }
+  assert.deepEqual(bad, [], 'slides covering under half');
+});
+
 // C39 (T-593-D4-01): on a valued use case slide the "Open in" link does not sit over the chart (it printed over the "Year 3" label).
 test('(x) C39: the "Open in" link is below the value chart, not over it', async () => {
   const zip = await JSZip.loadAsync(await buildAgentPptx({ ...ARGS, appUrl: 'https://x.app', sessionId: '42' }));
