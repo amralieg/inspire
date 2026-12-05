@@ -72,7 +72,7 @@ test('Request access shows only when the workspace has a destination, and sends 
     await button.click();
     const result = dialog.locator('[data-access-request-result]');
     await result.waitFor({ timeout: 15000 });
-    assert.equal((await result.textContent()).trim(), 'Request sent to owner@example.com');
+    assert.equal((await result.textContent()).trim(), 'Request sent to owner@example.com through Databricks. You get an email when it is granted. Then click Try again.');
     await until(() => state.sends.length === 1, 5000);
     assert.equal(state.checks >= 1, true);
     assert.equal(await page.locator('[data-permission-dialog]').count(), 1, 'one dialog, not a second one');
@@ -96,20 +96,67 @@ test('a refused request never shows the raw workspace error in the same dialog (
   }
 });
 
-// REQ-406 (App shell): with no destination, Request access opens the Databricks request form for the object in a new tab, and the dialog
-// keeps one plain line (never a raw error).
-test('REQ-406: with no destination, Request access opens the Catalog Explorer page of the table in a new tab', async () => {
-  const link = { type: 'SCHEMA', full_name: 'main.pricing', url: 'https://workspace.example.com/explore/data/main/pricing' };
-  const { routes } = waitingRoutes({ check: { offered: false, destinations: [], reason: 'none', links: [link] } });
+const STUB_OPEN = () => { window.__opened = []; window.open = (url) => { window.__opened.push(String(url)); return { opener: null, close() {}, set location(v) { window.__opened.push(String(v)); } }; }; };
+const LINK = { type: 'SCHEMA', full_name: 'main.pricing', url: 'https://workspace.example.com/explore/data/main/pricing' };
+
+test('REQ-795: Request access opens no tab and a sent request says where it went', async () => {
+  const { routes } = waitingRoutes({ check: OFFER, send: { sent: true, destinations: ['owner@example.com'] } });
   const { page, context } = await openApp(browser, served.base, appInfo({ unread: { [TABLE]: GRANTS }, unread_owners: { [TABLE]: 'data-eng' } }), { routes, ready: '[data-permission-dialog]' });
   try {
     const dialog = page.locator('[data-permission-dialog]');
     await dialog.waitFor({ timeout: 15000 });
-    await page.evaluate(() => { window.__opened = []; window.open = (url) => { window.__opened.push(String(url)); return { opener: null, close() {}, set location(v) { window.__opened.push(String(v)); } }; }; });
+    await page.evaluate(STUB_OPEN);
+    await dialog.getByRole('button', { name: 'Request access' }).click();
+    const result = dialog.locator('[data-access-request-result]');
+    await result.waitFor({ timeout: 15000 });
+    assert.deepEqual(await page.evaluate(() => window.__opened), []);
+    assert.equal((await result.textContent()).trim(), 'Request sent to owner@example.com through Databricks. You get an email when it is granted. Then click Try again.');
+  } finally {
+    await context.close();
+  }
+});
+
+test('REQ-796: after Request access, Try again sits beside it and re-reads access without sending', async () => {
+  const { state, routes } = waitingRoutes({ check: OFFER, send: { sent: true, destinations: ['owner@example.com'] } });
+  let reads = 0;
+  const access = routes.access;
+  routes.access = (ctx) => { reads += 1; return access(ctx); };
+  const { page, context } = await openApp(browser, served.base, appInfo({ unread: { [TABLE]: GRANTS }, unread_owners: { [TABLE]: 'data-eng' } }), { routes, ready: '[data-permission-dialog]' });
+  try {
+    const dialog = page.locator('[data-permission-dialog]');
+    await dialog.waitFor({ timeout: 15000 });
     await dialog.getByRole('button', { name: 'Request access' }).click();
     await dialog.locator('[data-access-request-result]').waitFor({ timeout: 15000 });
-    assert.deepEqual(await page.evaluate(() => window.__opened), ['about:blank', `${link.url}?activeTab=permissions`]);
-    assert.equal((await dialog.locator('[data-access-request-result]').textContent()).trim(), 'Opened the access request form for main.pricing in a new tab. Send the request there.');
+    const row = dialog.locator('.perm-dialog-actions', { has: page.locator('[data-request-access]') });
+    const again = row.getByRole('button', { name: 'Try again' });
+    await again.waitFor({ timeout: 5000 });
+    const before = reads;
+    const sends = state.sends.length;
+    await again.click();
+    await until(() => reads > before, 10000);
+    assert.equal(reads > before, true, 'access was read again');
+    assert.equal(state.sends.length, sends, 'Try again never sends');
+  } finally {
+    await context.close();
+  }
+});
+
+test('REQ-797/798: a request Databricks would not take shows the steps and opens the Permissions tab only on click', async () => {
+  const { routes } = waitingRoutes({ check: { offered: false, destinations: [], reason: 'none', links: [LINK] } });
+  const { page, context } = await openApp(browser, served.base, appInfo({ unread: { [TABLE]: GRANTS }, unread_owners: { [TABLE]: 'data-eng' } }), { routes, ready: '[data-permission-dialog]' });
+  try {
+    const dialog = page.locator('[data-permission-dialog]');
+    await dialog.waitFor({ timeout: 15000 });
+    await page.evaluate(STUB_OPEN);
+    await dialog.getByRole('button', { name: 'Request access' }).click();
+    const steps = dialog.locator('[data-request-steps]');
+    await steps.waitFor({ timeout: 15000 });
+    assert.deepEqual(await page.evaluate(() => window.__opened), []);
+    const text = await steps.textContent();
+    assert.match(text, /Request permission/);
+    assert.match(text, /Try again/);
+    await dialog.getByRole('button', { name: 'Open the Permissions page' }).click();
+    assert.deepEqual(await page.evaluate(() => window.__opened), [`${LINK.url}?activeTab=permissions`]);
   } finally {
     await context.close();
   }

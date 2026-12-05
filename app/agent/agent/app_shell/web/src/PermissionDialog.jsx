@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { copyText as grantText } from '../../../../../frontend/src/lib/permissionBus.js';
-import { accessRequestResultText, groupRequestLinks, linksOfRun, offerShown, otherRequestLinks, requestFormLink, requestFormText } from '../../../../../frontend/src/lib/accessRequestText.js';
-import { accessRequestCheck, accessRequestSend } from './api.js';
+import { groupRequestLinks, linksOfRun, offerShown, otherRequestLinks, requestFormLink, requestSentText, requestStepLines } from '../../../../../frontend/src/lib/accessRequestText.js';
+import { accessRequestCheck, appAccess, accessRequestSend } from './api.js';
 import { copyText } from './Draft.jsx';
-import { AccessActions } from './ui.jsx';
+import { ACCESS_CHECKED, AccessActions } from './ui.jsx';
 
 // REQ-310/311/313: the Permission Required dialog of the MVP App, the same content and rules as the Inspire App's dialog. One plain reason,
 // Request access as the primary action, and the SQL under Advanced with its one instruction line. Advanced opens by default when no
@@ -23,6 +23,8 @@ export default function PermissionDialog({ found: given, reason = '', title = 'P
   const [requesting, setRequesting] = useState(false);
   const [result, setResult] = useState('');
   const [formLink, setFormLink] = useState(null);
+  const [stepsLink, setStepsLink] = useState(null);
+  const [asked, setAsked] = useState(false);
   const [copied, setCopied] = useState('');
   // Advanced opens when no destination exists, and when there are no grants to ask about (so Check again stays reachable).
   const advancedOpen = advancedState ?? (offer !== null ? !offerShown(offer) : statements.length === 0);
@@ -30,6 +32,8 @@ export default function PermissionDialog({ found: given, reason = '', title = 'P
     setOffer(null);
     setResult('');
     setFormLink(null);
+    setStepsLink(null);
+    setAsked(false);
     setAdvancedState(null);
     checkRef.current = null;
     if (!statements.length) return undefined;
@@ -40,15 +44,12 @@ export default function PermissionDialog({ found: given, reason = '', title = 'P
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per grant list: the key stands for the statements
   }, [key]);
-  // REQ-406: a send goes out only when the check offers it. Any other outcome opens the Databricks request form for the first securable in
-  // a new tab, with one plain line (never a raw API error), the same rule as the Inspire App's dialog.
-  // The tab opens inside the click (the browser allows it), and its location is set once the check or the send answers. A blocked tab
-  // leaves the form link on the dialog instead; the line says "Opened" only for a tab that opened.
+  // c42b: the API answers first and no tab opens on the click. A sent request says where it went; any other outcome shows the exact
+  // Permissions-page steps and a button that opens that page. Try again only re-reads access, it never sends.
   const requestAccess = async () => {
     setRequesting(true);
     setFormLink(null);
-    const tab = window.open('about:blank', '_blank');
-    if (tab) { try { tab.opener = null; } catch { /* the form still opens */ } }
+    setAsked(true);
     let got = {};
     let sent = null;
     try {
@@ -57,21 +58,21 @@ export default function PermissionDialog({ found: given, reason = '', title = 'P
     } catch {
       sent = null;
     }
-    if (sent?.sent) {
-      if (tab) tab.close();
-      setResult(accessRequestResultText(sent));
-    } else {
-      const first = requestFormLink(linksOfRun(sent?.links?.length ? sent.links : (got.links || []), statements));
-      let opened = false;
-      if (first && tab) {
-        try { tab.location = first.url; opened = true; } catch { opened = false; }
-      } else if (tab) {
-        tab.close();
-      }
-      if (first && !opened) setFormLink(first);
-      setResult(requestFormText(first, opened));
-    }
+    const first = sent?.sent ? null : requestFormLink(linksOfRun(sent?.links?.length ? sent.links : (got.links || []), statements));
+    setStepsLink(first);
+    setResult(sent?.sent ? requestSentText(sent) : (first ? '' : 'Copy the SQL under Advanced to request this access.'));
     setRequesting(false);
+  };
+  const openPage = () => {
+    const tab = window.open(stepsLink.url, '_blank');
+    if (tab) { try { tab.opener = null; } catch { /* the page still opens */ } } else setFormLink(stepsLink);
+  };
+  const tryAgain = async () => {
+    try {
+      const found = await appAccess('diagnose');
+      setOwn(found);
+      window.dispatchEvent(new CustomEvent(ACCESS_CHECKED, { detail: found }));
+    } catch { /* the dialog stays as it is */ }
   };
   const copy = async () => setCopied((await copyText(text)) ? 'Copied' : 'Select and copy');
   return (
@@ -81,9 +82,12 @@ export default function PermissionDialog({ found: given, reason = '', title = 'P
         {reason && <p>{reason}</p>}
         <div className="perm-dialog-actions">
           {statements.length > 0 && <button type="button" className="btn btn--sm btn--pri" onClick={requestAccess} disabled={requesting} data-request-access="">{requesting ? 'Requesting' : 'Request access'}</button>}
+          {asked && <button type="button" className="btn btn--sm" onClick={tryAgain} data-try-again="">Try again</button>}
+          {stepsLink && <button type="button" className="btn btn--sm" onClick={openPage} data-open-permissions="">Open the Permissions page</button>}
           {onClose && <button type="button" className="btn btn--sm" onClick={onClose} data-permission-close="">Close</button>}
         </div>
         {result && <p role="status" data-access-request-result="">{result}</p>}
+        {stepsLink && <ol data-request-steps="">{requestStepLines(stepsLink.full_name).map((line) => <li key={line}>{line}</li>)}</ol>}
         {formLink && <a data-request-form-link="" href={formLink.url} target="_blank" rel="noopener noreferrer">{formLink.full_name}</a>}
         {otherRequestLinks(offer?.links).length > 0 && (
           <div data-request-links="">
