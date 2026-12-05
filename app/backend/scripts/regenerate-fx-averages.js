@@ -34,7 +34,59 @@ function averagesOf(series) {
   return { perUsd, days: Object.keys(series.rates || {}).length, counts };
 }
 
+const WB_URL = 'https://api.worldbank.org/v2/country';
+const WB_SOURCE = 'World Bank, official exchange rate, annual period average (PA.NUS.FCRF)';
+const CBC_URL = 'https://cpx.cbc.gov.tw/API/DataAPI/Get?FileName=BP01M01';
+const CBC_SOURCE = 'Central Bank of the Republic of China (Taiwan), monthly NTD per USD, mean of the 12 months';
+const WORLD_BANK_ISO3 = { CLP: 'CHL', COP: 'COL', RUB: 'RUS', PEN: 'PER', ARS: 'ARG', KWD: 'KWT', EGP: 'EGY', NGN: 'NGA', PKR: 'PAK', VND: 'VNM', BDT: 'BGD', KZT: 'KAZ', MAD: 'MAR', UAH: 'UKR' };
+const round6 = (n) => Math.round(n * 1e6) / 1e6;
+
+async function getJson(url) {
+  const res = await fetch(url, { signal: AbortSignal.timeout(60000), headers: { accept: 'application/json' } });
+  if (!res.ok) throw new Error(`${url} answered ${res.status}`);
+  return res.json();
+}
+
+async function worldBankRate(iso3, year) {
+  const body = await getJson(`${WB_URL}/${iso3}/indicator/PA.NUS.FCRF?date=${year - 5}:${year}&format=json&per_page=10`);
+  const rows = (body[1] || []).filter((r) => Number.isFinite(r.value) && r.value > 0).sort((a, b) => b.date - a.date);
+  if (!rows.length) throw new Error(`World Bank has no PA.NUS.FCRF value for ${iso3} up to ${year}`);
+  return { rate: round6(rows[0].value), year: Number(rows[0].date), source: WB_SOURCE };
+}
+
+async function cbcTaiwanRate(year) {
+  for (let y = year; y > year - 5; y--) {
+    const rows = (await getJson(CBC_URL)).data.dataSets.filter((r) => r[0].startsWith(`${y}M`));
+    const values = rows.map((r) => Number(r[1])).filter((v) => Number.isFinite(v) && v > 0);
+    if (values.length === 12) return { rate: round6(values.reduce((a, b) => a + b, 0) / 12), year: y, source: CBC_SOURCE };
+  }
+  throw new Error(`the CBC has no full year of NTD rates up to ${year}`);
+}
+
+// Second source: codes the ECB series lacks. Each records its own source and year; the ECB entries are left as they are.
+async function addOfficialRates(out, year) {
+  const found = { TWD: await cbcTaiwanRate(year) };
+  for (const [code, iso3] of Object.entries(WORLD_BANK_ISO3)) found[code] = await worldBankRate(iso3, year);
+  const codes = {};
+  for (const code of Object.keys(found).sort()) {
+    if (out.per_usd[code] !== undefined) throw new Error(`${code} is already in the ECB series`);
+    out.per_usd[code] = found[code].rate;
+    codes[code] = { year: found[code].year, source: found[code].source };
+  }
+  const usd = out.per_usd.USD;
+  delete out.per_usd.USD;
+  out.per_usd = { ...Object.fromEntries(Object.entries(out.per_usd).sort(([a], [b]) => (a < b ? -1 : 1))), USD: usd };
+  out.official = { note: 'currencies the ECB series lacks; units of each currency per 1 USD', codes };
+  return out;
+}
+
 async function main() {
+  if (process.argv.includes('--official-only')) {
+    const out = await addOfficialRates(JSON.parse(fs.readFileSync(OUT, 'utf8')), previousFullYear().year);
+    fs.writeFileSync(OUT, `${JSON.stringify(out, null, 2)}\n`);
+    process.stdout.write(`added ${Object.keys(out.official.codes).length} official rates to ${OUT}\n`);
+    return;
+  }
   const { year, from, to } = previousFullYear();
   const series = await fetchSeries(from, to);
   const { perUsd, days } = averagesOf(series);
@@ -48,6 +100,7 @@ async function main() {
     per_usd: perUsd,
     pegged: { source: PEG_SOURCE, per_usd: PEGGED_PER_USD },
   };
+  await addOfficialRates(out, year);
   fs.writeFileSync(OUT, `${JSON.stringify(out, null, 2)}\n`);
   process.stdout.write(`wrote ${Object.keys(perUsd).length} currencies for ${from}..${to} (${days} publishing days) to ${OUT}\n`);
 }

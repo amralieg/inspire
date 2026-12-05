@@ -9,14 +9,19 @@
   "generated_at": "2026-11-11T22:04:20.447Z",
   "method": "arithmetic mean of the daily rates published in the period, units of each currency per 1 USD",
   "per_usd": {
+    "ARS": 1240.85125,
     "AUD": 1.551789,
+    "BDT": 121.920837,
     "BGN": 1.734795,
     "BRL": 5.5919,
     "CAD": 1.398225,
     "CHF": 0.83133,
+    "CLP": 951.329454,
     "CNY": 7.187796,
+    "COP": 4053.135833,
     "CZK": 21.911051,
     "DKK": 6.619929,
+    "EGP": 49.227756,
     "EUR": 0.887001,
     "GBP": 0.759337,
     "HKD": 7.796429,
@@ -27,17 +32,27 @@
     "ISK": 128.333242,
     "JPY": 149.683867,
     "KRW": 1421.730469,
+    "KWD": 0.306455,
+    "KZT": 521.035,
+    "MAD": 9.350277,
     "MXN": 19.218771,
     "MYR": 4.283174,
+    "NGN": 1518.380948,
     "NOK": 10.392078,
     "NZD": 1.720091,
+    "PEN": 3.567064,
     "PHP": 57.511063,
+    "PKR": 281.143001,
     "PLN": 3.760038,
     "RON": 4.470744,
+    "RUB": 83.6525,
     "SEK": 9.821323,
     "SGD": 1.30717,
     "THB": 32.88375,
     "TRY": 39.553594,
+    "TWD": 31.191583,
+    "UAH": 41.689072,
+    "VND": 24164.885833,
     "ZAR": 17.882172,
     "USD": 1
   },
@@ -50,6 +65,71 @@
       "OMR": 0.3845,
       "BHD": 0.376,
       "JOD": 0.709
+    }
+  },
+  "official": {
+    "note": "currencies the ECB series lacks; units of each currency per 1 USD",
+    "codes": {
+      "ARS": {
+        "year": 2025,
+        "source": "World Bank, official exchange rate, annual period average (PA.NUS.FCRF)"
+      },
+      "BDT": {
+        "year": 2025,
+        "source": "World Bank, official exchange rate, annual period average (PA.NUS.FCRF)"
+      },
+      "CLP": {
+        "year": 2025,
+        "source": "World Bank, official exchange rate, annual period average (PA.NUS.FCRF)"
+      },
+      "COP": {
+        "year": 2025,
+        "source": "World Bank, official exchange rate, annual period average (PA.NUS.FCRF)"
+      },
+      "EGP": {
+        "year": 2025,
+        "source": "World Bank, official exchange rate, annual period average (PA.NUS.FCRF)"
+      },
+      "KWD": {
+        "year": 2025,
+        "source": "World Bank, official exchange rate, annual period average (PA.NUS.FCRF)"
+      },
+      "KZT": {
+        "year": 2025,
+        "source": "World Bank, official exchange rate, annual period average (PA.NUS.FCRF)"
+      },
+      "MAD": {
+        "year": 2025,
+        "source": "World Bank, official exchange rate, annual period average (PA.NUS.FCRF)"
+      },
+      "NGN": {
+        "year": 2025,
+        "source": "World Bank, official exchange rate, annual period average (PA.NUS.FCRF)"
+      },
+      "PEN": {
+        "year": 2025,
+        "source": "World Bank, official exchange rate, annual period average (PA.NUS.FCRF)"
+      },
+      "PKR": {
+        "year": 2025,
+        "source": "World Bank, official exchange rate, annual period average (PA.NUS.FCRF)"
+      },
+      "RUB": {
+        "year": 2025,
+        "source": "World Bank, official exchange rate, annual period average (PA.NUS.FCRF)"
+      },
+      "TWD": {
+        "year": 2025,
+        "source": "Central Bank of the Republic of China (Taiwan), monthly NTD per USD, mean of the 12 months"
+      },
+      "UAH": {
+        "year": 2025,
+        "source": "World Bank, official exchange rate, annual period average (PA.NUS.FCRF)"
+      },
+      "VND": {
+        "year": 2024,
+        "source": "World Bank, official exchange rate, annual period average (PA.NUS.FCRF)"
+      }
     }
   }
 }
