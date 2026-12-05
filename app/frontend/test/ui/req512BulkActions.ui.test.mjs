@@ -154,6 +154,7 @@ test('C6: 126 use cases, 3 ticked: Calculate value for 3 reads 0 of 3 calculated
     mountReview(app);
     app.get('/api/inspire/value/answers', async (_req, res) => { await answersGate; res.json({ answers: {} }); });
     app.post('/api/inspire/value/case-plan', async (req, res) => { await new Promise((r) => open.set(req.body.use_case_id, r)); res.json({ plan: { ...PLAN, use_case_id: req.body.use_case_id, basis: 'use_case' } }); });
+    app.post('/api/inspire/value/preview', (_req, res) => res.json({ yearly: { total: { unit: 'USD', amount: 100 } } }));
     app.put('/api/inspire/value/answers', (_req, res) => res.json({ version: 1, yearly: { total: { unit: 'USD', amount: 100 }, calculated: true } }));
   } });
   try {
@@ -170,6 +171,7 @@ test('C6: 126 use cases, 3 ticked: Calculate value for 3 reads 0 of 3 calculated
     assert.equal((await label.innerText()).trim(), '0 of 3 calculated');
     for (let i = 0; i < 50 && !open.size; i += 1) await ui.page.waitForTimeout(100);
     open.values().next().value();
-    await ui.page.waitForFunction(() => /^1 of 3 calculated/.test(document.querySelector('[data-value-run-label]')?.textContent || ''), null, { timeout: 10000 });
+    for (let i = 0; i < 100 && !/^1 of 3/.test(await label.innerText()); i += 1) await ui.page.waitForTimeout(100);
+    assert.equal((await label.innerText()).trim(), '1 of 3 calculated');
   } finally { for (const r of open.values()) r(); await ui.close(); }
 });
