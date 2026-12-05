@@ -25,3 +25,25 @@ test('RC7W-W4-10: a done run says Finished and shows its value box and the discl
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
+
+// c42b T-VAL-10: every run row shows its amount, or "Not calculated" when no value is stored (queued, running or old runs).
+test('c42b T-VAL-10: each run row shows its amount or Not calculated (must-fail on the base)', async () => {
+  const mountTwo = (app) => {
+    app.get('/api/inspire/runplans', (_req, res) => res.json({ runs: [
+      { plan_id: 'p-9', session_id: '5001', domain: 'Alpha', status: 'done' },
+      { plan_id: 'p-8', session_id: '5002', domain: 'Beta', status: 'queued' },
+    ] }));
+    app.get('/api/inspire/value/totals', (req, res) => totalsQueryMissing(req, res) || res.json({ runs: [{ session_id: '5001', run_value: RUN_VALUE }], all: RUN_VALUE }));
+  };
+  const ui = await openUi('runs', {}, '', { mount: mountTwo });
+  try {
+    const valued = ui.page.locator('[data-run-row="p-9"]');
+    await valued.waitFor({ timeout: 15000 });
+    await valued.locator('[data-run-value-box]').waitFor({ timeout: 10000 });
+    assert.match(await valued.innerText(), /\$3\.1M/);
+    const empty = ui.page.locator('[data-run-row="p-8"]');
+    await empty.locator('[data-run-value-state="not-calculated"]').waitFor({ timeout: 10000 });
+    assert.match(await empty.innerText(), /Not calculated/);
+    assert.deepEqual(ui.pageErrors, []);
+  } finally { await ui.close(); }
+});
