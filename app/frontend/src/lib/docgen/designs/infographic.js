@@ -7,6 +7,7 @@ import { P, TINT } from './infog/shapes.js';
 import { drawConcept, SIZE } from './infog/concepts.js';
 import { contentFor } from './infog/content.js';
 import { fallbackPick } from './infographicPick.js';
+import { useCaseUrl } from '../../brand.js';
 import { storyPage } from './infog/useCase.js';
 
 export { SCENARIO_IDS };
@@ -35,7 +36,7 @@ export function renderInfographic(useCase, { orientation = 'landscape', scenario
     const tried = new Set();
     for (const x of [want, fallbackPick(row).scenario, 'beforeafter', 'isometric', 'pictogram', ...SCENARIO_IDS]) {
       if (tried.has(x)) continue; tried.add(x);
-      const s = drawConcept(x, contentFor(row, x, x === want ? pick : null), orient, { logo: logo || '', labels });
+      const s = drawConcept(x, contentFor(row, x, x === want ? pick : null), orient, { logo: logo || '', labels, url: useCaseUrl(appUrl, sessionId, row.No) });
       if (!svg) { svg = s; id = x; }
       if (!drawConcept.empty) { svg = s; id = x; break; }
     }

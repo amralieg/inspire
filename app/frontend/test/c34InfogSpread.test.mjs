@@ -95,3 +95,37 @@ test('GI-4: drawInfographic draws the story page when it is given the link parts
   const funnel = await G.drawInfographic(FULL, { options: { ...defaultDocOptions('English'), infographicStyle: 'funnel' }, theme: THEME, post: funnelPick, where: WHERE, used: {}, story: st });
   assert.notEqual(conceptOf(funnel), 'story');
 });
+
+// C39 (C38-C05r3-01, T-DOC-16): the file maker lets the AI pick choose the design (it used to pass the story page, so every file was the same card grid).
+import { generateDocs } from '../src/lib/generateDocs.js';
+test('C39: generating six infographics with "Let the AI choose" asks the pick route once per use case', async () => {
+  const ucs = six.map((r) => ({ ...r, Statement: 'Planners cannot see late deliveries early.', Solution: 'A model flags them.', 'Business Domain': 'Logistics' }));
+  const options = { ...defaultDocOptions('English'), layout: 'each', kinds: ['infographic'], businessName: 'Acme' };
+  const asked = []; let n = 0;
+  const post = async (url, body) => { if (url.includes('infographic-pick')) { asked.push(body.use_case.No); throw Object.assign(new Error('No model'), { status: 503 }); } return {}; };
+  const failed = [];
+  await generateDocs({ plan: planFiles(options, ucs), options, useCases: ucs, values: {}, businessName: 'Acme', summary: [], foundations: [], folder: '/f', post, sessionId: '1', onFile: (name, st) => { n++; if (st === 'failed') failed.push(name); } });
+  assert.equal(asked.length, 6, `pick asked ${asked.length} times`); assert.deepEqual(failed, []);
+});
+
+test('C39: Portrait story page fills 85% of the page and a KPI with no name is not drawn', () => {
+  const svg = story({ ...FULL, KPIs: [{ name: 'Value at stake' }, { name: '  ' }, { direction: 'increase' }, { name: 'Calls made' }] }, { orientation: 'portrait' });
+  const h = Number(/height="(\d+)"/.exec(svg)[1]);
+  const bottom = Math.max(...[...svg.matchAll(/data-box="\w+"><rect x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="([\d.]+)"/g)].map((m) => Number(m[1]) + Number(m[2])));
+  assert.ok(bottom / h >= 0.85, `content reaches ${Math.round(100 * bottom / h)}%`);
+  assert.equal(count(svg, 'kpi'), 2);
+});
+
+test('C39: every design drawn under "Let the AI choose" carries the go/inspire link for its use case', async () => {
+  const link = { appUrl: 'https://app.example.com', sessionId: 's1' }; const seen = new Set();
+  for (const orientation of ['landscape', 'portrait']) {
+    const used = {};
+    for (const uc of [...six, ...six]) {
+      const svg = await G.drawInfographic(uc, { options: { ...defaultDocOptions('English'), orientation }, theme: THEME, post: funnelPick, where: WHERE, used, link });
+      seen.add(conceptOf(svg));
+      assert.ok(svg.includes(`<a href="https://app.example.com/#/review/s1/${uc.No}" data-link=`), `${conceptOf(svg)}/${orientation}: link to ${uc.No}`);
+      assert.ok(flat(svg).includes(`Open ${uc.No} in go/inspire`), `${conceptOf(svg)}/${orientation}: link text`);
+    }
+  }
+  assert.ok(seen.size >= 4, [...seen].join());
+});

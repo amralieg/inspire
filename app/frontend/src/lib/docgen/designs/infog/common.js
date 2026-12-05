@@ -3,6 +3,7 @@ import { P, grad, shadow, pill, f1 } from './shapes.js';
 import { textBlock, label, esc, FONT, measure, slot } from './text.js';
 import { icon } from './icons.js';
 import { team } from './scenes.js';
+import { BRAND_NAME } from '../../../brand.js';
 
 export const LAND = { w: 1240, h: 800 };
 export const PORT = { w: 1240, h: 1680 };
@@ -61,4 +62,12 @@ export function spline(pts) {
   for (let i = 0; i < pts.length - 1; i++) { const p0 = pts[i - 1] || pts[i]; const p1 = pts[i]; const p2 = pts[i + 1]; const p3 = pts[i + 2] || p2;
     d += ` C${f1(p1[0] + (p2[0] - p0[0]) / 6)},${f1(p1[1] + (p2[1] - p0[1]) / 6)} ${f1(p2[0] - (p3[0] - p1[0]) / 6)},${f1(p2[1] - (p3[1] - p1[1]) / 6)} ${f1(p2[0])},${f1(p2[1])}`; }
   return d;
+}
+
+// The "Open AIx-UCx in go/inspire" link every infographic design carries (REQ-625): the text at (x, y) (its right end at x when `end`), wrapped in the link the PDF reads.
+export function useCaseLink(id, url, x, y, { end = false, color = P.blue } = {}) {
+  if (!id) return { svg: '', w: 0 };
+  const label = `Open ${id} in ${BRAND_NAME}`; const lw = Math.round(measure(label, 20, 700)) + 8; const lx = end ? x - lw : x;
+  const t = `<text x="${lx}" y="${y}" font-family="${FONT}" font-size="20" font-weight="700" fill="${color}" text-decoration="underline">${esc(label)}</text>`;
+  return { svg: url ? `<a href="${esc(url)}" data-link="${lx},${y - 24},${lw},32">${t}</a>` : t, w: lw };
 }

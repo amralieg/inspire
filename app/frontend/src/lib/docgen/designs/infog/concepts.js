@@ -9,7 +9,7 @@ import { textBlock, label, esc, wrap, tidy, measure, keepShown, shows, slot, has
 import { chevronSteps, cycle, funnel, hubSpokes, decisionSplit } from './process.js';
 import { unitGrid } from './pictogram.js';
 import { dashboardScreen, dataStack, person, mapField, constellation } from './scenes.js';
-import { frame, hero, heroWidth, tagline, leader, spline } from './common.js';
+import { frame, useCaseLink, hero, heroWidth, tagline, leader, spline } from './common.js';
 
 export const SIZE = { landscape: { w: 1240, h: 698 }, portrait: { w: 1240, h: 1754 } };
 const BOX = { landscape: { x: 40, y: 228, w: 1160, h: 330 }, portrait: { x: 48, y: 600, w: 1144, h: 900 } };
@@ -84,7 +84,7 @@ function page(c, orient, concept, draw, o = {}) {
   const pic = draw(c, box, land, k); page.empty = !hasText(pic.svg);
   if (land) {
     const hStart = b.length;
-    if (tag) b += pill(48, 28, tag, dark ? P.lava : P.ink, P.white, 20).svg;
+    const tp = tag ? pill(48, 28, tag, dark ? P.lava : P.ink, P.white, 20) : { svg: '', w: -24 }; b += tp.svg + useCaseLink(c.no, o.url, 72 + tp.w, 52, { color: dark ? P.white : P.blue }).svg;
     // A title too long for two lines takes up to four (the use case name is never cut) and the problem keeps the line left under it.
     const ts = [38, 32, 28, 24].find((z) => wrap(c.title, 700, z, 800).length <= 2) || 24; const long = wrap(c.title, 700, 24, 800).length > 2;
     const t = textBlock(48, 76, 700, c.title, { size: ts, weight: 800, color: ink, lh: 1.08, maxLines: long ? 4 : 2 }); b += t.svg;
@@ -102,7 +102,7 @@ function page(c, orient, concept, draw, o = {}) {
     if (o.logo) b += `<image href="${esc(o.logo)}" x="1012" y="4" width="180" height="40" preserveAspectRatio="xMaxYMid meet"/>`;
   } else {
     const hStart = b.length;
-    if (tag) b += pill(64, 60, tag, dark ? P.lava : P.ink, P.white, 22).svg;
+    const tp = tag ? pill(64, 60, tag, dark ? P.lava : P.ink, P.white, 22) : { svg: '', w: -24 }; b += tp.svg + useCaseLink(c.no, o.url, 88 + tp.w, 90, { color: dark ? P.white : P.blue }).svg;
     const ts = (c.hero ? [56, 46, 40, 34] : c.problem ? [72, 64, 56, 46, 40, 34] : [104, 88, 72, 64, 56, 46, 40, 34]).find((z) => wrap(c.title, 1112, z, 800).length <= 2) || 34;
     const t = textBlock(64, 124, 1112, c.title, { size: ts, weight: 800, color: ink, lh: 1.08, maxLines: 2 }); b += t.svg;
     const pr = textBlock(64, 124 + t.h + 18, 1112, c.problem, { size: c.hero ? 28 : 32, color: muted, maxLines: 3 }); b += pr.svg;
@@ -539,6 +539,6 @@ export const RENDER = { journey, cycle: cycleConcept, isometric, pictogram, befo
 // One concept drawn for one content (contentFor) in one orientation.
 export function drawConcept(concept, c, orient = 'landscape', o = {}) {
   const fn = RENDER[concept] || RENDER.isometric; const id = RENDER[concept] ? concept : 'isometric';
-  const svg = page(c, orient === 'portrait' ? 'portrait' : 'landscape', id, fn, { logo: o.logo, labels: o.labels, dark: id === 'network' });
+  const svg = page(c, orient === 'portrait' ? 'portrait' : 'landscape', id, fn, { logo: o.logo, labels: o.labels, url: o.url, dark: id === 'network' });
   drawConcept.empty = page.empty; return svg;
 }
