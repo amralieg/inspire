@@ -20,7 +20,7 @@ const btn = 'inline-flex items-center gap-1.5 rounded-md border border-border px
 const primary = 'inline-flex items-center gap-1.5 rounded-md bg-linear-to-r from-primary-solid to-primary-solid-hover px-4 py-1.5 text-sm font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-50';
 
 // REQ-503: the Generate docs wizard. Pages: documents, layout, include, style, columns (Excel only), review; then the files are made and saved.
-export default function GenerateDocsDialog({ useCases, values, businessName, summary, foundations, language, folder, apiPostJson, inspireDatabase, warehouseId, sessionId, levelNames, onSaved, onReadOnly, onClose }) {
+export default function GenerateDocsDialog({ useCases, values, businessName, summary, foundations, language, folder, apiPostJson, inspireDatabase, warehouseId, sessionId, levelNames, runTotal, onSaved, onReadOnly, onClose }) {
   const single = useCases.length === 1; // D8: opened for one use case: its documents are implied, so "Documents for" and "how many files" are skipped
   const [options, setOptions] = useState(() => defaultDocOptions(language, useCases.length));
   const [pageId, setPageId] = useState('documents');
@@ -30,8 +30,8 @@ export default function GenerateDocsDialog({ useCases, values, businessName, sum
   const pages = docPages(options);
   const withInfographic = options.layout === 'each' && options.kinds.includes('infographic'); // C28 (REQ-570): the infographic is per use case only
   const at = Math.max(0, pages.indexOf(pageId));
-  const planOptions = { ...options, businessName };
-  const plan = useMemo(() => planFiles(planOptions, useCases), [options, businessName, useCases]); // eslint-disable-line react-hooks/exhaustive-deps
+  const planOptions = { ...options, businessName, runTotal };
+  const plan = useMemo(() => planFiles(planOptions, useCases), [options, businessName, useCases, runTotal]); // eslint-disable-line react-hooks/exhaustive-deps
   const svg = useMemo(() => {
     if (pageId !== 'style') return '';
     if (withInfographic) return infographicFor(useCases[0], { orientation: options.orientation, scenario: options.infographicStyle || '', theme: resolveTheme(options.style, options.palette, options.customColor, options.theme), logo: options.logo });

@@ -55,7 +55,7 @@ import { valueQuery } from '../lib/valueLedger';
 import { STATUS_LABELS } from '../lib/valueLabels';
 import { useValueRead } from '../lib/useValueLedger';
 import LatestRunBadge from '../components/LatestRunBadge';
-import { executiveSummaryOf, runBusiness, runDate, runFigureParts, compareNullsLast, sortedColumn, runFiguresOf, runsNewestFirst, latestRunId } from '../lib/reviewFigures';
+import { executiveSummaryOf, runBusiness, runDate, runFigureParts, sortedNullsLast, sortedColumn, runFiguresOf, runsNewestFirst, latestRunId } from '../lib/reviewFigures';
 import {
   NOT_ALIGNED_FILTER,
   compareBestOfBestFirst,
@@ -810,7 +810,6 @@ export default function ResultsPage({
     no: (a, b) => trackingIdOf(a).localeCompare(trackingIdOf(b), undefined, { numeric: true }),
     name: (a, b) => nameOfUseCase(a).localeCompare(nameOfUseCase(b)),
     mvp: (a, b) => cmp(MVP_RANK[mvpStateOf(a)?.group] ?? 5, MVP_RANK[mvpStateOf(b)?.group] ?? 5),
-    docs: (a, b) => cmp(String(a.docs_generated_at || ''), String(b.docs_generated_at || '')),
     score: (a, b) => cmp(inspireScoreFromUc(a) ?? -Infinity, inspireScoreFromUc(b) ?? -Infinity),
   };
   // The six column headers are sort buttons (REQ-512 item 35) and the Sort chips offer the four row orders.
@@ -820,7 +819,8 @@ export default function ResultsPage({
   const ariaSortOf = (key) => (colSort?.key === key ? (colSort.dir === 'asc' ? 'ascending' : 'descending') : 'none');
   if (colSort) {
     const sign = colSort.dir === 'asc' ? 1 : -1;
-    filteredUseCases = colSort.key === 'value' ? [...filteredUseCases].sort((a, b) => compareNullsLast(valueAmountOf(a), valueAmountOf(b), sign)) : sortedColumn(filteredUseCases, COLUMN_COMPARE[colSort.key], colSort.dir);
+    const nullsLastOf = { value: valueAmountOf, docs: (uc) => uc.docs_generated_at || null }[colSort.key]; // C38-C03ar1-05: rows without docs sort last either way, so the first click lists the rows with docs first
+    filteredUseCases = nullsLastOf ? sortedNullsLast(filteredUseCases, nullsLastOf, sign) : sortedColumn(filteredUseCases, COLUMN_COMPARE[colSort.key], colSort.dir);
   }
   // REQ-441: pick cards and calculate their value from the defaults. Not in the demo (no ledger) and not without a database and warehouse.
   const bulkOn = !showcase && Boolean(inspireDb && warehouseId && selectedSessionId);
@@ -2383,7 +2383,7 @@ export default function ResultsPage({
           useCases={docsUcs}
           values={docValuesOf({ byId: calculated.byId, totals: valueTotals })}
           businessName={runBusiness(selectedSession) || results?.business_name || ""} language={docLanguageOf(selectedSession)} folder={generationPath} summary={summaryParagraphs} foundations={foundationsList}
-          apiPostJson={apiPostJson} inspireDatabase={inspireDb} warehouseId={warehouseId} sessionId={selectedSessionId} levelNames={strategy.levelNames}
+          apiPostJson={apiPostJson} inspireDatabase={inspireDb} warehouseId={warehouseId} sessionId={selectedSessionId} levelNames={strategy.levelNames} runTotal={builtUseCases.length}
           onReadOnly={showcase ? () => refuseInDemo() : undefined}
           onSaved={() => { setDocsMadeIds((prev) => new Set([...prev, ...docsUcs.map(trackingIdOf)])); loadArtifacts(generationPath); refreshUsecasesForSession(selectedSessionId); }}
           onClose={() => setDocsUcs(null)} />

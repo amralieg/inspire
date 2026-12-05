@@ -200,3 +200,9 @@ test('(m) REQ-663: the Style step preview is a full-width scrollable page, not a
   assert.match(body, /data-docs-preview[^\n]*overflow-y-auto/, 'a tall page scrolls inside the preview');
   assert.match(body, /data-doc-style-thumb[^\n]*\bw-full\b/, 'thumbnails use the card width');
 });
+
+test('C38-C03br3-05: overall files of a chosen subset never take the run-level file name', () => {
+  const d = { ...O.defaultDocOptions('English', 2), layout: 'one', kinds: ['xlsx', 'pdf'], businessName: 'Acme' };
+  assert.deepEqual(O.planFiles({ ...d, runTotal: 29 }, ARGS.useCases).map((f) => f.name).sort(), ['Acme_catalog_2_selected.pdf', 'Acme_use_cases_2_selected.xlsx']);
+  assert.deepEqual(O.planFiles({ ...d, runTotal: 2 }, ARGS.useCases).map((f) => f.name).sort(), ['Acme_catalog.pdf', 'Acme_use_cases.xlsx']);
+});
