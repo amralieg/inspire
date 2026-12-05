@@ -67,7 +67,7 @@ for (const [w, h] of SIZES) {
 
   test(`REQ-652/653 ${w}: every step asks one question (16px) with an explainer and an example, all text at least 14px`, async () => {
     await withWizard(w, h, async ({ dialog }) => {
-      for (const p of ['data', 'kinds', 'driver:risk_avoided', 'adjustments', 'economics', 'story', 'terms']) {
+      for (const p of ['data', 'kinds', 'driver:risk_avoided', 'adjustments', 'economics:ramp', 'story', 'terms']) {
         await goTo(dialog, p);
         const q = dialog.locator('[data-step-question]');
         assert.equal(await q.count(), 1, `${p}: exactly one [data-step-question]`);
