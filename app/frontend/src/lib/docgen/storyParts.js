@@ -40,6 +40,7 @@ export function domainsListOf(useCases) {
 
 // The executive summary (REQ-667), four short labelled paragraphs: the situation, the top use cases by value, the value at stake and the next steps.
 // Every number and name comes from the use cases, their values and the session summary. Paragraphs are plain strings.
+export const EXEC_LABEL = /^(Situation|Top use cases by (?:value|Inspire Score)|Value at stake|Next steps)\. /; // the lead-in a renderer sets apart from the body
 export function execSummaryParas(model) {
   const list = listOf(model).map((u) => ({ u, f: ucFacts(u) }));
   const n = list.length; const name = String(model?.businessName || '').trim() || 'the business';
