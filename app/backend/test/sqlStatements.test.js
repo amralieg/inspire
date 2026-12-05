@@ -417,3 +417,21 @@ test('a queue that stays full answers 503 in plain words with no RESOURCE_EXHAUS
   });
   assert.ok(w.waits.reduce((a, b) => a + b, 0) <= 30000, 'bounded total wait');
 });
+
+test('a 600 use case read that passes the 25 MiB inline cap still returns every row, even with verbs in quoted text (REQ-BIG-01)', async () => {
+  const rows = Array.from({ length: 640 }, (_, i) => [String(i), 'x'.repeat(45000)]);
+  const dbFetch = async (_h, _t, apiPath, options = {}) => {
+    if (options.method === 'POST') {
+      const body = JSON.parse(options.body);
+      if (body.disposition === 'INLINE') return { ok: true, json: async () => ({ statement_id: 'b1', status: { state: 'FAILED', error: { message: 'Inline byte limit exceeded. at most 26214400 bytes' } } }) };
+      return { ok: true, json: async () => ({ statement_id: 'b1', status: { state: 'SUCCEEDED' }, result: { external_links: [{ chunk_index: 0, external_link: 'https://store.example/all' }] } }) };
+    }
+    throw new Error(`unexpected ${apiPath}`);
+  };
+  const exec = createExecuteSql(dbFetch, { fetchExternal: async () => ({ ok: true, json: async () => rows }) });
+  assert.ok(JSON.stringify(rows).length > 26214400, 'the synthetic run exceeds the inline cap');
+  for (const sql of ["SELECT * FROM `main`.`create`.`update` WHERE kind = 'DELETE'", "SELECT 'it''s a drop' AS v FROM t"]) {
+    assert.equal((await exec('h', 't', 'wh', sql)).result.data_array.length, 640, sql);
+  }
+  await assert.rejects(exec('h', 't', 'wh', "INSERT INTO t SELECT 'a'"), /Inline byte limit/);
+});
