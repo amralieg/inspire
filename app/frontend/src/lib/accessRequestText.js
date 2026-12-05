@@ -81,9 +81,10 @@ export function groupRequestLinks(links) {
   });
 }
 
-// `opened`: the browser let the tab open. A blocked tab leaves the link on the dialog instead, and the line never says "Opened" for it.
-export function requestFormText(link, opened = true) {
-  if (!link) return 'Copy the SQL under Advanced to request this access.';
-  return opened ? `Opened the access request form for ${link.full_name} in a new tab. Send the request there.`
-    : `Open the access request form for ${link.full_name} with the link below. Send the request there.`;
-}
+// c42b: the one place the Permissions-page steps are written (plain text), for the App and the MVP shell.
+export const requestStepLines = (name) => [
+  `Click Open the Permissions page. It opens ${name} on the Permissions tab in a new browser tab.`,
+  'On that page click Request permission.',
+  'Pick SELECT (or the privilege needed) and click Request.',
+  'Come back to this tab and click Try again.',
+];
