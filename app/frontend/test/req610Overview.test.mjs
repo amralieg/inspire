@@ -77,3 +77,19 @@ test('RC11K3-K12-01: strategy-level and row-filter columns by default, value thr
   assert.ok(lines[0].startsWith('ID,Use case') && lines[0].includes('Filter: region'), 'same header as the sheet');
   assert.ok(lines[1].includes('First') && lines[2].includes('Second'), 'same rows in the same order');
 });
+
+// C38-C03br3-05 (T-DOC-06): the Excel and CSV carry the Best of Best reason the Review page shows; an old run without one gets an empty cell.
+test('C38-C03br3-05: the best-of-best reason column equals the Review text, in Excel and CSV; empty for old rows', async () => {
+  const ucs = [
+    { No: 'AI1-UC1', Name: 'Starred', best_of_best: 'Y', best_of_best_rank: 1, best_of_best_reason: 'Highest value with ready data' },
+    { No: 'AI1-UC2', Name: 'Not starred', best_of_best: 'N', best_of_best_reason: 'Lower value than the picks' },
+    { No: 'AI1-UC3', Name: 'Old run row' },
+  ];
+  const b = await book(await buildUseCasesXlsx(ucs, {}, ''));
+  const h = await b.header('Use cases');
+  assert.ok(h.includes('Best of Best / below bar reason'), h.join(' | '));
+  assert.ok(b.shared.includes('Highest value with ready data') && b.shared.includes('Lower value than the picks'));
+  const csv = (await (await buildUseCasesXlsx(ucs, {}, '', null, 'csv')).text()).trim().split(/\r?\n/);
+  assert.ok(csv[1].includes('Highest value with ready data') && csv[2].includes('Lower value than the picks'));
+  assert.equal(csv[3].split(',').length, csv[0].split(',').length, 'the old row still has every column');
+});

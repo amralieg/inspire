@@ -68,3 +68,11 @@ test('home#9: a run with no value is one muted text line, no repeated "Business 
   assert.doesNotMatch(none, /data-run-value-box/);
   assert.match(none, /Not calculated/);
 });
+
+// C38-C02r2r1-06 (T-RES-11): a two-currency run reads the same per-currency totals in the header as in the Overview, never one converted sum.
+test('T-RES-11: the run header shows each currency total, not one converted figure', () => {
+  const value = { totals: [{ currency: 'GBP', amount: 1.34e6, calculated: 1.34e6, estimated: 0 }, { currency: 'USD', amount: 536e3, calculated: 536e3, estimated: 0 }], currency: 'GBP', rates: { USD: 0.8 }, rates_source: 'today', n: 2, n_calculated: 2, n_estimated: 0 };
+  const out = html(b.RunHeader, { title: 'T', business: 'B', dateText: '', stats: [], counts: {}, value }).replace(/<[^>]+>/g, '|');
+  assert.match(out, /1\.34M/); assert.match(out, /536K/);
+  assert.doesNotMatch(out, /at today|average rates|1\.7\dM/);
+});
