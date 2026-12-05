@@ -51599,7 +51599,7 @@ Only include entries for subdomains that need renaming. Start your response with
             return True
         if not sa[0] or sa[0] != sb[0] or sa[3] != sb[3] or not set(sa[2]) & set(sb[2]):
             return False
-        template = sa[2] == sb[2] and len(la - lb) == len(lb - la) == 1  # one title word swapped, the rest equal: a per-value clone
+        template = sa[2] == sb[2] and len(la - lb) == len(lb - la) == 1 and (la ^ lb) == {t for t in la ^ lb if t.isalpha()}  # one title word swapped, the rest equal: a per-value clone (a number is a sequence, not a value)
         return len(la & lb) >= 2 and (la <= lb or lb <= la or template)
 
     def _uc_decision_key(self, uc: dict) -> tuple:
