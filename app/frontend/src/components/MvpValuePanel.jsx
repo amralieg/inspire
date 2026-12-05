@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import CalculateValueDialog from './CalculateValueDialog';
+import { Loader2 } from 'lucide-react';
 import ValueBox from './ValueBox';
 import MeasureSettings from './valueWizard/MeasureSettings.jsx';
 import { tableOfUseCase, useCalculatedValues } from '../lib/calculatedValue';
@@ -39,7 +40,7 @@ export default function MvpValuePanel({ uc, sessionId, settings, apiFetch, apiPo
     <section data-mvp-value="" aria-label="Value of this use case" className="max-w-full rounded-xl border border-border bg-surface px-4 pb-5 pt-3">
       <h3 className="text-sm font-semibold text-text-primary">Value of this use case</h3>
       <div className="mt-2 flex flex-wrap items-center gap-4">
-        {loading && <p data-value-loading="" className="text-[12px] text-text-secondary">Loading value...</p>}
+        {loading && <p data-value-loading="" className="text-[12px] text-text-secondary">Loading value... <Loader2 size={12} aria-hidden className="inline motion-safe:animate-spin" /></p>}
         {!loading && !none && <ValueBox yearly={shownYearly(saved?.yearly || null, saved?.answers?.plan?.review || null)} summary={summary} status={status} canCalculate onCalculate={() => setCalc(true)} />}
         {none && <ValueBox canCalculate onCalculate={() => setCalc(true)} status="none" />}
         {none && <p data-value-none="" className="min-w-0 flex-1 text-[12px] text-text-secondary">No value yet</p>}

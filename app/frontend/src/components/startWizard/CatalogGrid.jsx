@@ -144,7 +144,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
           {row.accessible ? (
             <span data-grid-status="" className="inline-flex items-center gap-1 text-success-fg"><CheckCircle2 size={14} aria-hidden /> Accessible</span>
           ) : row.unknown ? (
-            <span data-grid-status="" className="whitespace-nowrap text-xs text-text-secondary">Checking access{' '}<button type="button" disabled={again[row.fullName] === 'Checking'} onClick={() => tryAgain(row)} className="glow-focus inline-block min-h-6 rounded-md border border-border px-2 align-middle text-xs font-semibold text-text-primary hover:border-border-strong">Try again</button>{still}</span>
+            <span data-grid-status="" className="whitespace-nowrap text-xs text-text-secondary"><Loader2 size={14} aria-hidden className="me-1 inline motion-safe:animate-spin" />Checking access{' '}<button type="button" disabled={again[row.fullName] === 'Checking'} onClick={() => tryAgain(row)} className="glow-focus inline-block min-h-6 rounded-md border border-border px-2 align-middle text-xs font-semibold text-text-primary hover:border-border-strong">Try again</button>{still}</span>
           ) : note === 'Request sent' ? (
             <><span role="status" className="inline-flex items-center gap-1 text-success-fg"><CheckCircle2 size={14} aria-hidden /> Request sent</span>{tryBtn}{still}</>
           ) : (
