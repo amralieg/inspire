@@ -272,7 +272,7 @@ function ChooseHarness() {
 
 // c33 (REQ-577, REQ-578, REQ-579): one lane B or C wizard step alone. The draft starts from window.__WIZ_DRAFT__ (a test init script);
 // "Wizard draft" shows it as JSON, "Step ready" shows the last onReady value, "Harness start" runs the registered start.
-const WIZ_STEPS = { links: LinksStep, find: FindDataStep, data: DataStep, kind: DiscoverKindStep, plan: PlanStep, usecases: MatchUseCasesStep, matchReview: MatchReviewStep, runsPlan: RunsPlanStep, advanced: AdvancedStep };
+const WIZ_STEPS = { links: LinksStep, find: FindDataStep, data: DataStep, kind: DiscoverKindStep, plan: PlanStep, usecases: MatchUseCasesStep, matchReview: MatchReviewStep, runsPlan: RunsPlanStep, advanced: AdvancedStep, review: AdvancedStep };
 // REQ-587 W6: the glob keeps the bundle building before DomainsStep.jsx exists (the test then fails on the missing step).
 const DOMAINS_STEP = Object.values(import.meta.glob('../../src/components/startWizard/DomainsStep.jsx', { eager: true }))[0]?.default || null;
 if (DOMAINS_STEP) WIZ_STEPS.domains = DOMAINS_STEP;
@@ -310,7 +310,7 @@ function WizStepHarness({ step }) {
   return (
     <ThemeProvider>
       <Step draft={draft} setDraft={setDraft} settings={SETTINGS} apiFetch={apiFetch} onReady={(on) => setReady(on ? 'yes' : 'no')}
-        registerStart={(fn) => setStart(() => fn)} launchParams={() => ({ ...WIZ_HARNESS_PARAMS })} onEditStep={(id) => setEdits((list) => [...list, id])} />
+        registerStart={(fn) => setStart(() => fn)} launchParams={() => ({ ...WIZ_HARNESS_PARAMS })} onEditStep={(id) => setEdits((list) => [...list, id])} {...(window.__WIZ_PROPS__ || {})} />
       {start && <button type="button" onClick={runStart}>Harness start</button>}
       <output aria-label="Wizard draft" className="sr-only">{JSON.stringify(draft)}</output>
       <output aria-label="Step ready" className="sr-only">{ready}</output>

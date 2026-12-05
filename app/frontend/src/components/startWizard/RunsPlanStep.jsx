@@ -1,9 +1,8 @@
 // REQ-587 W7: "Runs Inspire proposes". Plans the runs from draft.domains / draft.hubs (and draft.useCases for Match) with lib/runPlanner,
 // lets the user drag to reorder, tick or untick, and merge a small domain. Writes draft.runPlan = { key, plannedAt, runType, runs: [{ ...run, plan, selected }], ... }
 // where each plan is a G2 plan object (plan_version 1). Props (lib/startWizard.js): draft, setDraft, onReady. The launch is not here (W8 / launcher).
-import { Clock, Play } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { footerText, mergeDomains, moveTable, planRuns, reorderRuns, toPlanObjects, toggleRun } from '../../lib/runPlanner';
+import { mergeDomains, moveTable, planRuns, reorderRuns, toPlanObjects, toggleRun } from '../../lib/runPlanner';
 import BusyNote from '../BusyNote';
 import RunTables from './RunTables';
 
@@ -30,6 +29,7 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
   const key = useMemo(() => JSON.stringify(input), [input]);
   const sessionId = String(draft?.sessionId || PENDING_SESSION);
   const [dragFrom, setDragFrom] = useState(-1);
+  const [focusId, setFocusId] = useState(''); // the run whose handle keeps focus after a keyboard move
   const stored = draft?.runPlan && draft.runPlan.key === key ? draft.runPlan : null;
   const fresh = useMemo(() => (stored ? null : withPlans(planRuns(input), key, sessionId, new Date().toISOString())), [stored, input, key, sessionId]);
   const state = stored || fresh;
@@ -43,8 +43,15 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
   const drop = (to) => { if (dragFrom >= 0) change(reorderRuns(state, dragFrom, to)); setDragFrom(-1); };
   const isMatch = state.runType === 'Match';
   const comments = useMemo(() => new Map((Array.isArray(draft?.tables) ? draft.tables : []).map((t) => [t.name, t.comment || ''])), [draft?.tables]);
+  const firstRun = new Map(); state.runs.forEach((r) => { if (!firstRun.has(r.domain)) firstRun.set(r.domain, r.id); });
+  const offerOf = (r) => (firstRun.get(r.domain) === r.id ? state.mergeOffers.find((o) => o.domain === r.domain) : undefined);
   const rowsOf = (names) => names.map((name) => ({ name, comment: comments.get(name) || '' }));
-  const toggleMode = (id) => change(toggleRun(state, id));
+  useEffect(() => { if (focusId) { document.querySelector(`[data-run-row="${CSS.escape(focusId)}"] [data-run-handle]`)?.focus(); setFocusId(''); } }, [focusId]);
+  const onHandleKey = (e, i, id) => {
+    const to = e.altKey && e.key === 'ArrowUp' ? i - 1 : e.altKey && e.key === 'ArrowDown' ? i + 1 : -1;
+    if (to < 0 || to >= state.runs.length) return;
+    e.preventDefault(); change(reorderRuns(state, i, to)); setFocusId(id);
+  };
 
   if (draft?.path === 'match' && (draft.useCases || []).some((u) => !Array.isArray(u.tables))) return <BusyNote text="Loading this step" className="text-sm text-text-secondary" />; // Match: wait for assignUseCases
 
@@ -55,7 +62,7 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
         {state.runs.map((r, i) => (
           <li key={r.id} data-run-row={r.id} draggable onDragStart={() => setDragFrom(i)} onDragOver={(e) => e.preventDefault()} onDrop={() => drop(i)} onDragEnd={() => setDragFrom(-1)}
             className="flex flex-wrap items-start gap-3 rounded-xl border border-border bg-surface p-3">
-            <span data-run-handle aria-hidden="true" className="cursor-grab select-none text-text-secondary">⋮⋮</span>
+            <button type="button" data-run-handle aria-label={`Reorder run ${i + 1}`} onKeyDown={(e) => onHandleKey(e, i, r.id)} className="inline-flex size-7 shrink-0 cursor-grab select-none items-center justify-center rounded text-text-secondary">⋮⋮</button>
             <input type="checkbox" checked={r.selected} aria-label={`Run ${r.domain}${r.subdomains.length ? ` ${r.subdomains.join(' ')}` : ''}`} onChange={() => change(toggleRun(state, r.id))} className="mt-1" />
             <div className="min-w-0 flex-1 text-sm text-text-primary">
               <p><b>{i + 1}. {[r.domain, ...r.subdomains].join(' / ')}</b> · {plural(r.coreTables.length, 'core table')}{r.contextTables.length ? ` + ${r.contextTables.length} shared hubs` : ''}</p>
@@ -64,15 +71,16 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
               ) : r.signalText ? <p className="text-text-secondary">Signal: {r.signalText}</p> : null}
             </div>
             <div className="flex shrink-0 items-center gap-1 text-xs">
-              <button type="button" aria-label={`Move run ${i + 1} up`} disabled={i === 0} onClick={() => change(reorderRuns(state, i, i - 1))}>Up</button>
-              <button type="button" aria-label={`Move run ${i + 1} down`} disabled={i === state.runs.length - 1} onClick={() => change(reorderRuns(state, i, i + 1))}>Down</button>
               {isMatch ? <span className="rounded-full border border-border px-2 py-0.5">Match Run</span> : (
-                <button type="button" data-run-mode={r.selected ? 'now' : 'deferred'} aria-pressed={r.selected} onClick={() => toggleMode(r.id)}
-                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-semibold ${r.selected ? 'border-db-red/40 bg-db-red-50 text-db-red-fg' : 'border-border bg-bg-subtle text-text-secondary'}`}>
-                  {r.selected ? <Play size={14} aria-hidden /> : <Clock size={14} aria-hidden />}{r.selected ? 'Run Now' : 'Deferred'}
-                </button>
+                <span data-run-mode={r.selected ? 'now' : 'deferred'} className={`rounded-full border px-2.5 py-0.5 font-semibold ${r.selected ? 'border-db-red/40 bg-db-red-50 text-db-red-fg' : 'border-border bg-bg-subtle text-text-secondary'}`}>{r.selected ? 'Runs now' : 'Waits'}</span>
               )}
             </div>
+            {offerOf(r) && (
+              <div data-merge-offer={offerOf(r).domain} className="flex basis-full items-center justify-between rounded-lg border border-border bg-bg-subtle p-2 text-sm text-text-primary">
+                <span>{offerOf(r).domain} has only {plural(offerOf(r).tableCount, 'table')}. Merge it into {offerOf(r).into}?</span>
+                <button type="button" className="text-db-red-fg underline underline-offset-2" onClick={() => setDraft({ domains: mergeDomains(input, offerOf(r).domain, offerOf(r).into).domains })}>Merge into {offerOf(r).into}</button>
+              </div>
+            )}
             <details className="min-w-0 basis-full text-sm">
               <summary className="cursor-pointer text-text-secondary">Show tables</summary>
               <div className="mt-2">
@@ -101,12 +109,6 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
           )} />
         </div>
       )}
-      {state.mergeOffers.map((o) => (
-        <div key={o.domain} data-merge-offer={o.domain} className="flex items-center justify-between rounded-xl border border-border bg-surface p-3 text-sm text-text-primary">
-          <span>{o.domain} has only {plural(o.tableCount, 'table')}. Merge it into {o.into}?</span>
-          <button type="button" className="text-db-red-fg underline underline-offset-2" onClick={() => setDraft({ domains: mergeDomains(input, o.domain, o.into).domains })}>Merge into {o.into}</button>
-        </div>
-      ))}
       {isMatch && state.unmapped.length ? (
         <div data-no-support className="rounded-xl border border-border bg-surface p-3 text-sm text-text-primary">
           <p className="font-medium">No supporting data: {plural(state.unmapped.length, 'use case')}</p>
@@ -114,7 +116,6 @@ export default function RunsPlanStep({ draft, setDraft, onReady }) {
         </div>
       ) : null}
       {blocked && <p data-runs-blocked role="alert" className="text-sm font-medium text-error-fg">{blocked}</p>}
-      <p data-runs-footer className="text-sm font-medium text-text-primary">{footerText(state, state.runType)}</p>
     </section>
   );
 }

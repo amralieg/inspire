@@ -55,23 +55,13 @@ export const PRODUCTION_CATALOG_ADVICE = 'Pick production catalogs only. Dev, te
 export const NO_DATA_ROWS_NOTE = 'Inspire reads table names, columns and comments. It reads no data rows.';
 
 export const STEP = {
-  start: { id: 'start', label: 'Start' },
-  business: { id: 'business', label: 'Business' },
-  data: { id: 'data', label: 'Data' },
-  plan: { id: 'plan', label: 'Plan' },
-  goals: { id: 'goals', label: 'Goals' },
-  settings: { id: 'settings', label: 'Settings' },
-  review: { id: 'review', label: 'Review' },
-  usecases: { id: 'usecases', label: 'Your use cases' },
-  matchReview: { id: 'matchReview', label: 'Review' },
-  // REQ-587: the guided steps W2-W8.
-  kind: { id: 'kind', label: 'Which data?' },
-  scope: { id: 'scope', label: 'Scope' },
-  tree: { id: 'tree', label: 'Classify' },
-  links: { id: 'links', label: 'Links' },
-  domains: { id: 'domains', label: 'Domains' },
-  runs: { id: 'runs', label: 'Runs' },
-  advanced: { id: 'advanced', label: 'Advanced' },
+  start: { id: 'start', label: 'Start', heading: 'Start a new discovery' },
+  usecases: { id: 'usecases', label: 'Your use cases', heading: 'Your use cases' },
+  data: { id: 'data', label: 'Data', heading: 'Which data should Inspire use?' },
+  tree: { id: 'tree', label: 'Classify', heading: 'Classify: what should Inspire leave out?' },
+  links: { id: 'links', label: 'Links', heading: 'Links between your tables' },
+  domains: { id: 'domains', label: 'Domains', heading: 'Domains Inspire proposes' },
+  review: { id: 'review', label: 'Review & start', heading: 'Review and start' },
 };
 
 // REQ-587 W2: the two ways to get data. DATA_FIND leads to the guided steps, DATA_CHOOSE is the earlier picker flow.
@@ -103,16 +93,10 @@ export function tablesIn(result, tree) {
 // W4-W7 steps are loaded by name; a missing file shows this line and never blocks Next.
 export const COMING_TEXT = 'This step is coming in this build.';
 
-// The step pills. Before a path is picked only Start shows, so the count never changes once it shows (Build wizard rule).
-// REQ-587, REQ-600: Discover asks find or choose (W2) first. The two differ only in the data step (find: scope, choose: data); Classify, Links,
-// Domains, Runs and the closed Advanced step (goals, settings, instructions) are the same for both, and for Match.
-const SHARED = [STEP.tree, STEP.links, STEP.domains, STEP.runs, STEP.advanced];
-export function stepsOf(path, dataChoice = '') {
-  if (path === PATH_MATCH) return [STEP.start, STEP.usecases, STEP.scope, ...SHARED];
-  if (path !== PATH_DISCOVER) return [STEP.start];
-  if (dataChoice === DATA_FIND) return [STEP.start, STEP.kind, STEP.scope, ...SHARED];
-  if (dataChoice === DATA_CHOOSE) return [STEP.start, STEP.kind, STEP.data, ...SHARED];
-  return [STEP.start, STEP.kind];
+// REQ-606: the same six steps from step 1 on both data choices (the choice lives inside Data); Match adds its use cases after Start.
+export function stepsOf(path) {
+  const rest = [STEP.data, STEP.tree, STEP.links, STEP.domains, STEP.review];
+  return path === PATH_MATCH ? [STEP.start, STEP.usecases, ...rest] : [STEP.start, ...rest];
 }
 
 // Runs hold at most 25 tables each (LaunchPage TABLE_SELECTION_IDEAL_MAX); more tables mean more runs.

@@ -2,23 +2,19 @@
 // One LaunchPage stays mounted for the whole wizard and draws the form part of each step (business, picker, goals, settings) into the
 // step's slot, so what the person typed survives Back and Next. Lane B (Find, Plan) and lane C (Match) steps are separate components.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Loader2, Play, Sparkles, ListChecks } from 'lucide-react';
+import { Loader2, Play, Sparkles, ListChecks, X } from 'lucide-react';
 import ModalDialog from '../ModalDialog';
 import BusyNote, { Elapsed, ProgressBar, useServerCount } from '../BusyNote';
 import Button from '../ui/Button';
 import LaunchPage from '../../pages/LaunchPage';
 import DataStep from './DataStep';
-import DiscoverKindStep from './DiscoverKindStep';
-import ScopeStep from './ScopeStep';
 import AdvancedStep from './AdvancedStep';
 import MatchUseCasesStep from './MatchUseCasesStep';
 import { newSessionId } from '../../lib/runState';
-import { plural } from '../../lib/plural';
 import { parseApiErrorMessage } from '../../lib/ucPermissionErrors';
 import {
-  COMING_TEXT, launchRunsOf, planStartable, DATA_CHOOSE, DATA_FIND, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn,
+  COMING_TEXT, launchRunsOf, planStartable, DATA_CHOOSE, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn,
 } from '../../lib/startWizard';
-import { SCOPE_OPS, scopesFromObject } from '../../lib/tableScope';
 import { PlainMessage } from '../TechnicalDetails';
 
 const NO_PICKS = [];
@@ -28,7 +24,6 @@ const EMPTY_DRAFT = { path: '', businessName: '', profileId: '', dataChoice: '',
 // "coming in this build" and the build still runs. The props are { draft, setDraft } plus the shell's step props.
 const GUIDED_FILES = import.meta.glob(['./ClassifyTreeStep.jsx', './LinksStep.jsx', './DomainsStep.jsx', './RunsPlanStep.jsx']);
 const GUIDED_FILE = { tree: './ClassifyTreeStep.jsx', links: './LinksStep.jsx', domains: './DomainsStep.jsx', runs: './RunsPlanStep.jsx' };
-const GUIDED_TITLE = { tree: 'Classify your data', links: 'Links between tables', domains: 'Domains', runs: 'Runs' };
 // The run plan client is d6's file; the page reads a test double from window first.
 const RUN_PLAN_CLIENT = import.meta.glob('../../lib/runPlanClient.js');
 // Lane d7: assigns the tables and the domain to each use case the person brought (Match). Skipped while the file is missing.
@@ -52,7 +47,6 @@ function GuidedStep({ id, props }) {
   if (Loaded) return id === 'runs' ? <div data-wiz-step="runs"><Loaded {...props} /></div> : <Loaded {...props} />;
   return (
     <section data-wiz-step={id} className="space-y-4">
-      <h3 className="text-base font-bold text-text-primary">{GUIDED_TITLE[id]}</h3>
       {load ? <BusyNote text="Loading this step" className="text-sm text-text-secondary" /> : <p className="text-sm text-text-secondary">{COMING_TEXT}</p>}
     </section>
   );
@@ -71,10 +65,23 @@ function Pills({ steps, index }) {
   );
 }
 
-function StartStep({ draft, setDraft, onNoData }) {
+// REQ-606: the fixed header (title, Close, stepper, heading) sits outside the scrolling body.
+function WizHeader({ titleId, title, onClose, steps, index, heading }) {
+  return (
+    <div className="shrink-0 space-y-3 border-b border-border px-5 pt-5 pb-3">
+      <div className="flex items-start gap-3">
+        <h2 id={titleId} className="min-w-0 flex-1 text-base font-bold text-text-primary">{title}</h2>
+        <button type="button" onClick={onClose} aria-label="Close" title="Close (Esc)" className="shrink-0 rounded-md p-1.5 text-text-secondary hover:bg-bg-subtle"><X size={16} /></button>
+      </div>
+      <Pills steps={steps} index={index} />
+      <h3 data-wiz-heading="" className="text-base font-bold text-text-primary">{heading}</h3>
+    </div>
+  );
+}
+
+function StartStep({ draft, setDraft, onNoData, setSlot }) {
   return (
     <section data-wiz-step="start" className="space-y-4">
-      <h3 className="text-base font-bold text-text-primary">What would you like to do?</h3>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {[PATH_DISCOVER, PATH_MATCH].map((id) => (
           <button key={id} type="button" data-wiz-path={id} aria-pressed={draft.path === id} onClick={() => setDraft({ path: id })}
@@ -87,6 +94,7 @@ function StartStep({ draft, setDraft, onNoData }) {
           </button>
         ))}
       </div>
+      <div ref={setSlot} />
       {onNoData && (
         <p className="text-xs text-text-secondary">
           <button type="button" data-wiz-no-data="" onClick={onNoData} className="font-semibold text-primary-fg hover:underline">Try it on sample tables</button>
@@ -140,33 +148,6 @@ function useTableCount(apiFetch, warehouseId, picks) {
   return count;
 }
 
-// RC6-DIS-01: the row filters and the use case label of the run, read from the table scope object the launch sends.
-const SCOPE_OP_LABEL = Object.fromEntries(SCOPE_OPS.map((o) => [o.op, o.label]));
-function filterLines(obj) {
-  const { scopes, label } = scopesFromObject(obj);
-  const lines = Object.entries(scopes).map(([table, e]) => [table, e.rows.filter((r) => !r.group).map((r) => `${r.column} ${SCOPE_OP_LABEL[r.op] || r.op} ${r.values.join(' and ')}`)])
-    .filter(([, f]) => f.length).map(([table, f]) => `${table.split('.').pop()}: ${f.join('; ')}`);
-  return { filters: lines.join('; '), label: label || '' };
-}
-
-// RC6-DIS-11 (T-DIS-03): count chips of the ticked data: catalogs, schemas, and the tables they hold.
-function SideCard({ draft, lp, count }) {
-  const chosen = Array.isArray(draft.chosen) ? draft.chosen : [];
-  const chips = [['catalog', 0], ['schema', 1]].map(([w, dots]) => [w, chosen.filter((n) => n.split('.').length - 1 === dots).length]).filter(([, n]) => n);
-  const { filters, label } = filterLines(lp.summary.tableScope);
-  return (
-    <aside data-wiz-side="" className="rounded-lg border border-border bg-bg-subtle/50 p-4 text-sm">
-      <h4 className="text-xs font-bold text-text-secondary">Your discovery so far</h4>
-      <p className="mt-2 break-words text-text-primary">{draft.businessName || lp.business || 'No business yet'}</p>
-      <p className="mt-1 text-xs text-text-secondary">{PATH_TEXT[draft.path]}</p>
-      {chosen.length > 0 && <p data-wiz-chips="" className="mt-2 flex flex-wrap gap-1 text-xs text-text-primary">{[...chips.map(([w, n]) => plural(n, w)), count != null && `holds ${plural(count, 'table')}`].filter(Boolean).map((t) => <span key={t} className="rounded-full border border-border px-2 py-0.5">{t}</span>)}</p>}
-      {chosen.length > 0 && lp.summary.scope && <p className="mt-1 break-words text-xs text-text-secondary">{lp.summary.scope.replace(/,(?=\S)/g, ', ')}</p>}
-      {filters && <p className="mt-1 break-words text-xs text-text-secondary">{`Row filters: ${filters}`}</p>}
-      {label && <p className="mt-1 break-words text-xs text-text-secondary">{`Use case label: ${label}`}</p>}
-    </aside>
-  );
-}
-
 export default function StartWizard({ settings, update, apiFetch, onClose, onNoData, onLaunched }) {
   const [draft, setDraftState] = useState(EMPTY_DRAFT);
   const draftRef = useRef(draft);
@@ -187,13 +168,13 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const lpBusiness = useRef('');
   const readyFns = useRef({});
 
-  const steps = stepsOf(draft.path, draft.dataChoice);
+  const steps = stepsOf(draft.path);
   const step = steps[Math.min(index, steps.length - 1)];
   // REQ-587, REQ-600: the guided steps run on both Discover data choices and on Match; the launch options then leave out the two data keys they replace.
   const findPath = draft.path === PATH_MATCH || (draft.path === PATH_DISCOVER && Boolean(draft.dataChoice));
   // Match: the use cases get their tables and domain when the person reaches the runs step. assignUseCases reads { ref, text } use cases and the
   // domains; the draft's use cases are numbered { input_no, name, description }, so each is sent under its number and the answer is merged back.
-  const atRuns = draft.path === PATH_MATCH && index === steps.findIndex((x) => x.id === 'runs');
+  const atRuns = draft.path === PATH_MATCH && step.id === 'review';
   useEffect(() => {
     const load = atRuns && Object.values(ASSIGN_USE_CASES)[0];
     if (!load) return undefined;
@@ -224,9 +205,9 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   }, []);
   const registerStart = useCallback((fn) => { startFn.current = fn; }, []);
   const onEditStep = useCallback((id) => {
-    const at = stepsOf(draft.path, draft.dataChoice).findIndex((s) => s.id === id);
+    const at = stepsOf(draft.path).findIndex((s) => s.id === id);
     if (at >= 0) setIndex(at);
-  }, [draft.path, draft.dataChoice]);
+  }, [draft.path]);
 
   const onState = useCallback((s) => {
     setLp((prev) => (JSON.stringify(prev) === JSON.stringify(s) ? prev : s));
@@ -243,27 +224,23 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const launchParams = useCallback(() => (api.current.launchParams ? api.current.launchParams() : {}), []);
   // The choose and match paths take the scope from the Data step grid (draft.chosen); the find path reads scopeCatalogs.
   const wiz = { slot, findPath, api: api.current, onState, chosen: draft.dataChoice === DATA_CHOOSE ? draft.chosen || NO_PICKS : undefined };
-  const lpStep = step.id === 'scope' || step.id === 'data' ? 'business' : step.id === 'advanced' ? (draft.advancedTab === 'settings' ? 'settings' : 'goals')
-    : 'hold';
+  const lpStep = step.id === 'start' ? 'business' : step.id === 'review' ? (draft.advancedTab === 'settings' ? 'settings' : 'goals') : 'hold';
 
   const count = useTableCount(apiFetch, settings.warehouseId, draft.dataChoice === DATA_CHOOSE && Array.isArray(draft.chosen) ? draft.chosen : []);
   // RC5-597-04: the one run check answers the Data step, so a catalog is never ticked as readable and then refused later.
   const checked = useRunCheck(apiFetch, settings.warehouseId, () => ({ ...launchParams(), '01_uc_metadata': (draft.chosen || []).join(',') }), draft.dataChoice === DATA_CHOOSE && Array.isArray(draft.chosen) && draft.chosen.length > 0 && step.id === 'data');
+  const named = Boolean((draft.businessName || '').trim());
   const canNext = (() => {
     switch (step.id) {
-      case 'start': return Boolean(draft.path);
-      case 'kind': return Boolean(draft.dataChoice);
-      case 'scope': return Boolean((draft.businessName || '').trim()) && ready.scope !== false;
+      case 'start': return Boolean(draft.path) && named;
+      case 'data': return ready.data === true;
       case 'tree': case 'links': return ready[step.id] !== false; // loading or an error leaves the step's onReady false
       case 'domains': return ready.domainsSettled !== false; // loading or an error; invalid names do not block Next
-      case 'runs': return ready.runs !== false;
-      case 'data': return Boolean((draft.businessName || '').trim()) && Array.isArray(draft.chosen) && draft.chosen.length > 0 && count !== 0;
       case 'usecases': return ready.usecases === true;
       default: return false;
     }
   })();
-  const nextLabel = step.id !== 'scope' ? 'Next' : draft.path === PATH_DISCOVER && draft.dataChoice === DATA_FIND ? 'Find suitable for me' : 'Classify';
-  const last = index === steps.length - 1 && steps.length > 1 && step.id !== 'kind';
+  const last = index === steps.length - 1;
 
   const start = async () => {
     setStarting(true);
@@ -306,21 +283,17 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   // The Links step reads table names; draft.tables holds { name, comment }.
   const linksDraft = useMemo(() => ({ ...guidedDraft, tables: Array.isArray(draft.tables) ? draft.tables.map((t) => t.name) : draft.tables }), [guidedDraft, draft.tables]);
   const stepProps = { draft, setDraft, settings, apiFetch, registerStart, launchParams, onEditStep, catalogCache };
+  const dataChecks = [...checked, ...(inSamples(draft.chosen) ? [SAMPLES_NOTICE] : [])];
   const body = (() => {
     switch (step.id) {
-      case 'start': return <StartStep draft={draft} setDraft={setDraft} onNoData={onNoData} />;
-      case 'kind': return <DiscoverKindStep draft={draft} setDraft={setDraft} />;
-      case 'scope': return <ScopeStep {...stepProps} onReady={readyFor('scope')} setSlot={setSlot} />;
-      case 'tree': case 'domains': case 'runs': return <GuidedStep key={step.id} id={step.id} props={{ ...stepProps, draft: guidedDraft, onReady: readyFor(step.id), onSettled: readyFor('domainsSettled') }} />;
-      case 'advanced': return <AdvancedStep draft={draft} setDraft={setDraft} setSlot={setSlot} />;
-      case 'data': return (
-        <>
-          <DataStep {...stepProps} setSlot={setSlot} />
-          {count === 0 && <PlainMessage text={`${lp.summary.scope || 'The data you picked'} has no tables to discover. Pick data that has tables.`} role="alert" data-wiz-check="" className="text-sm text-error-fg" />}
-          <CheckLines lines={checked} />
-          {inSamples(draft.chosen) && <PlainMessage text={SAMPLES_NOTICE} role="status" data-wiz-samples="" className="text-sm text-warning-fg" />}
-        </>
+      case 'start': return <StartStep draft={draft} setDraft={setDraft} onNoData={onNoData} setSlot={setSlot} />;
+      case 'tree': case 'domains': return <GuidedStep key={step.id} id={step.id} props={{ ...stepProps, draft: guidedDraft, onReady: readyFor(step.id), onSettled: readyFor('domainsSettled') }} />;
+      case 'review': return (
+        <AdvancedStep draft={draft} setDraft={setDraft} setSlot={setSlot}>
+          <GuidedStep key="runs" id="runs" props={{ ...stepProps, draft: guidedDraft, onReady: readyFor('runs') }} />
+        </AdvancedStep>
       );
+      case 'data': return <DataStep {...stepProps} onReady={readyFor('data')} count={count} checks={dataChecks} />;
       case 'usecases': return <MatchUseCasesStep {...stepProps} onReady={readyFor('usecases')} />;
       default: return null;
     }
@@ -328,7 +301,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const error = startError || lp.launchError;
   const busy = starting || lp.launching;
   const progress = findProgress || lp.labelProgress;
-  const startable = Boolean(draft.businessName) && count !== 0 && (!draft.runPlan || planStartable(draft.runPlan));
+  const startable = named && count !== 0 && (!draft.runPlan || planStartable(draft.runPlan));
 
   const footer = (
     <>
@@ -346,18 +319,17 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
           {busy ? <><Loader2 size={14} className="animate-spin" aria-hidden /> Starting the run...</> : <><Play size={14} aria-hidden /> {findPath ? 'Start Selected Runs Now' : draft.path === PATH_MATCH ? 'Start matching' : 'Start discovery'}</>}
         </Button>
       ) : (
-        <Button aria-label={nextLabel === 'Classify' ? 'Next' : nextLabel} onClick={() => setIndex((i) => Math.min(steps.length - 1, i + 1))} disabled={!canNext}>{nextLabel}</Button>
+        <Button onClick={() => setIndex((i) => Math.min(steps.length - 1, i + 1))} disabled={!canNext}>Next</Button>
       )}
     </>
   );
 
-  const showSide = draft.path === PATH_DISCOVER && step.id !== 'start';
   return (
     <>
-      <ModalDialog titleId="start-wizard-title" title={draft.path === PATH_MATCH ? WIZ_TITLE_MATCH : WIZ_TITLE} onClose={onClose} widthClass="max-w-[min(92vw,1280px)]" footer={footer}
-        dialogAttrs={{ 'data-start-wizard': '' }}>
-        <Pills steps={steps} index={index} />
-        <div className={showSide ? 'grid grid-cols-1 gap-5 md:grid-cols-[1fr_14rem]' : ''}>
+      <ModalDialog titleId="start-wizard-title" title={draft.path === PATH_MATCH ? WIZ_TITLE_MATCH : WIZ_TITLE} onClose={onClose} widthClass="h-[min(820px,92vh)] max-w-[min(1280px,94vw)]" footer={footer}
+        dialogAttrs={{ 'data-start-wizard': '' }}
+        header={<WizHeader titleId="start-wizard-title" title={draft.path === PATH_MATCH ? WIZ_TITLE_MATCH : WIZ_TITLE} onClose={onClose} steps={steps} index={index} heading={step.heading} />}>
+        <div>
           <div className="min-w-0">
             {body}
             {/* REQ-603: the Links read starts when Classify finishes, so the one Links step stays mounted (hidden) from then on. */}
@@ -365,7 +337,6 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
               <div hidden={step.id !== 'links'}><GuidedStep id="links" props={{ ...stepProps, draft: linksDraft, onReady: readyFor('links') }} /></div>
             )}
           </div>
-          {showSide && <SideCard draft={draft} lp={lp} count={count} />}
         </div>
       </ModalDialog>
       <div hidden>

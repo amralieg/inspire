@@ -1,20 +1,59 @@
-// REQ-577, REQ-578, REQ-587, REQ-593 W3/W6: the Data step of the choose flow ("I'll choose myself"): one Object | Access grid at the dialog's full width,
-// catalogs opening to schemas and tables. What the person ticks is draft.chosen (catalog, catalog.schema or catalog.schema.table names).
-// The launch reads draft.chosen (LaunchPage takes it as wiz.chosen); the old picker no longer shows here.
-import { PRODUCTION_CATALOG_ADVICE } from '../../lib/startWizard';
+// REQ-577, REQ-578, REQ-587, REQ-593 W3/W6, REQ-606: the one Data step. A segmented choice (find or choose, draft.dataChoice) sits above either the scope body
+// (find) or the Object | Access grid (choose) under one sticky selection bar: counts, a one-line warning with "Why?", and "View all".
+// What the person ticks is draft.chosen (the highest fully-ticked catalog, catalog.schema or catalog.schema.table names); the launch reads it
+// (LaunchPage takes it as wiz.chosen). The shell draws the heading and the business name; every prop after apiFetch is optional.
+import { useEffect, useState } from 'react';
+import { AlertCircle } from 'lucide-react';
+import { DATA_CHOOSE, DATA_FIND, PRODUCTION_CATALOG_ADVICE } from '../../lib/startWizard';
+import { devWarningLines } from '../../lib/devNames';
+import { plural } from '../../lib/plural';
+import { PlainMessage } from '../TechnicalDetails';
 import CatalogGrid from './CatalogGrid';
-import DevWarnings from './DevWarnings';
+import { KindChoice } from './DiscoverKindStep';
+import ScopeStep from './ScopeStep';
 
-export default function DataStep({ draft, setDraft, apiFetch, settings, setSlot, catalogCache }) {
+const WARN_OVER = 10; // the same table count LaunchPage warns above (TABLE_SELECTION_WARN_THRESHOLD)
+
+function SelectionBar({ chosen, count, checks }) {
+  const [why, setWhy] = useState(false);
+  const [all, setAll] = useState(false);
+  const level = (n) => chosen.filter((x) => x.split('.').length === n).length;
+  const counts = [level(1) && plural(level(1), 'catalog'), level(2) && plural(level(2), 'schema'), chosen.length > 0 && typeof count === 'number' && plural(count, 'table')].filter(Boolean).join(' · ');
+  const warning = [...devWarningLines(chosen.filter((n) => n.split('.').length < 3).map((name) => ({ kind: name.includes('.') ? 'schema' : 'catalog', name }))),
+    typeof count === 'number' && count > WARN_OVER && `${plural(count, 'table')} picked, so this run will likely take longer.`].filter(Boolean).join(' ');
+  return (
+    <>
+      <div data-wiz-selection="" className="sticky top-0 z-10 rounded-lg border border-border bg-surface px-3 py-2 text-sm">
+        <div className="flex items-center gap-3">
+          <span data-wiz-selection-counts="" className="font-semibold text-text-primary">{counts || (chosen.length ? '' : 'Nothing picked yet')}</span>
+          {chosen.length > 0 && <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className="glow-focus text-xs font-semibold text-primary-fg hover:underline">View all</button>}
+        </div>
+        {warning && (
+          <div className="mt-1 flex items-center gap-2 text-xs text-warning-fg">
+            <AlertCircle size={14} aria-hidden className="shrink-0" />
+            <span data-wiz-selection-warning="" role="status" title={warning} className="min-w-0 truncate">{warning}</span>
+            <button type="button" aria-expanded={why} onClick={() => setWhy((v) => !v)} className="glow-focus shrink-0 font-semibold underline">Why?</button>
+          </div>
+        )}
+        {why && warning && <p data-production-advice="" className="mt-1 text-xs text-text-secondary">{PRODUCTION_CATALOG_ADVICE}</p>}
+        {all && <ul data-wiz-selection-all="" className="mt-2 max-h-40 space-y-0.5 overflow-auto text-xs text-text-primary">{chosen.map((n) => <li key={n} className="break-all">{n}</li>)}</ul>}
+      </div>
+      {checks.map((t) => <PlainMessage key={t} text={t} role="status" data-wiz-check="" className="whitespace-pre-line text-sm text-warning-fg" />)}
+    </>
+  );
+}
+
+export default function DataStep({ draft, setDraft, apiFetch, settings, onReady, catalogCache, count = null, checks = [] }) {
   const chosen = Array.isArray(draft?.chosen) ? draft.chosen : [];
-  const pick = (name) => setDraft({ chosen: chosen.includes(name) ? chosen.filter((n) => n !== name) : [...chosen, name] });
+  const choice = draft?.dataChoice;
+  const ready = choice === DATA_CHOOSE && chosen.length > 0 && count !== 0;
+  useEffect(() => { if (choice !== DATA_FIND) onReady?.(ready); }, [onReady, choice, ready]); // find: the scope body reports its own
   return (
     <section data-wiz-step="data" className="w-full space-y-4">
-      <h3 className="text-base font-bold text-text-primary">Which data should Inspire use?</h3>
-      <p data-production-advice="" className="text-sm text-text-secondary">{PRODUCTION_CATALOG_ADVICE}</p>
-      <DevWarnings picks={chosen.filter((n) => n.split('.').length < 3).map((name) => ({ kind: name.includes('.') ? 'schema' : 'catalog', name }))} />
-      <div ref={setSlot} />
-      {apiFetch && <CatalogGrid apiFetch={apiFetch} warehouseId={settings?.warehouseId || ''} deep cache={catalogCache} head="Object" picked={chosen} onPick={pick} />}
+      <KindChoice draft={draft} setDraft={setDraft} compact />
+      {choice === DATA_FIND && apiFetch && <ScopeStep embedded draft={draft} setDraft={setDraft} settings={settings} apiFetch={apiFetch} onReady={onReady} />}
+      {choice === DATA_CHOOSE && <SelectionBar chosen={chosen} count={count} checks={checks} />}
+      {choice === DATA_CHOOSE && apiFetch && <CatalogGrid apiFetch={apiFetch} warehouseId={settings?.warehouseId || ''} deep cache={catalogCache} head="Object" picked={chosen} onChange={(next) => setDraft({ chosen: next })} />}
     </section>
   );
 }
