@@ -179,8 +179,8 @@ test('REQ-631: header cards carry the metric icon tile; the average score and th
 test('T-RES-11: header Saved line renders per currency with saved chips', async () => {
   const saved = { ...value(2500000), saved: [{ kind: 'money', unit: 'USD', amount: 1e6 }, { kind: 'money', unit: 'EUR', amount: 2e6 }] };
   const mountSaved = (app) => {
-    mount(app);
     app.get('/api/inspire/value/totals', (req, res) => totalsQueryMissing(req, res) || res.json({ ...sessionTotals, run: { ...RUN, ...saved }, run_value: saved }));
+    mount(app);
   };
   const ui = await openUi('results', { ...REVIEW_STATE, results: REVIEW_RESULTS }, '', { mount: mountSaved });
   try {
