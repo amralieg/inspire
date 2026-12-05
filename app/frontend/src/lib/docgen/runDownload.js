@@ -1,4 +1,3 @@
-import { generateDocs } from '../generateDocs.js';
 import { defaultDocOptions, planFiles } from './docOptions.js';
 import { docLanguageOf, docValuesOf } from './docValues.js';
 import { buildUseCaseList } from '../useCaseList.js';
@@ -34,6 +33,7 @@ export async function runDownload({ kind, sessionId, session, settings, apiFetch
     return { path: body.name, name: body.name };
   };
   let failure = '';
+  const { generateDocs } = await import('../generateDocs.js');
   await generateDocs({ plan, options, useCases, values: docValuesOf({ totals }), businessName, summary: executiveSummaryOf(results), foundations: results?.foundations || [], folder: '', post,
     inspireDatabase, warehouseId, sessionId, levelNames: strategyContext(results).levelNames, onFile: (_name, state, message) => { if (state === 'failed') failure = message; } });
   if (!made) throw new Error(failure || 'The file could not be made.');
