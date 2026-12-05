@@ -915,6 +915,27 @@ test('a version whose run stopped reads as Stopped with the reason and the run, 
   }
 });
 
+test('REQ-607: a finished build and a failed build still link to their job run, so the logs can be traced', async () => {
+  const url = 'https://workspace.example.com/#job/77/run/5555555555555555';
+  const cases = [
+    ['failed', built({ status: 'failed', status_message: 'the notebook failed: division by zero', implement_run_id: '5555555555555555', ...NOTHING_BUILT })],
+    ['finished', built({ implement_run_id: '5555555555555555' })],
+  ];
+  for (const [name, latest] of cases) {
+    const ui = await openUi('implement', { ...STUDIO_STATE, history: [latest],
+      implementRun: { run_id: 5555555555555555, run_page_url: url, state: { life_cycle_state: 'TERMINATED', result_state: name === 'failed' ? 'FAILED' : 'SUCCESS' } } });
+    try {
+      await expandBuild(ui.page);
+      const follow = ui.page.locator('[data-progress-card] [data-build-job-link]');
+      await follow.waitFor();
+      assert.equal(await follow.getAttribute('href'), url, `a ${name} build links its run`);
+      assert.deepEqual(ui.pageErrors, []);
+    } finally {
+      await ui.close();
+    }
+  }
+});
+
 const stepRow = (phase, status, time) => ({
   stage_name: 'Implement Use Cases', step_id: phase.length, step_name: `Inspire is working on ${phase.toLowerCase()}`, sub_step_name: 'Completed: n01-u01',
   status, last_updated: `2026-10-26T${time}.000Z`, result_json: JSON.stringify({ use_case_id: 'N01-U01', phase }),

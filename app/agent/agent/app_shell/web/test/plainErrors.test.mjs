@@ -56,6 +56,12 @@ test('a chart that cannot load says so in a sentence and keeps the error code an
   await context.close();
 });
 
+test('a missing OAuth scope names the scope and who adds it, with no dead end', () => {
+  const { plain } = splitTechnical("Provided OAuth token does not have required scopes: 'unity-catalog' [ReqId: abc-123]");
+  assert.match(plain, /missing the "unity-catalog" scope it needs here, so ask a workspace admin to add it/);
+  assert.doesNotMatch(plain, /on your behalf|data owner/);
+});
+
 test('an error without codes shows as it is, with no Details', async () => {
   const { page, context } = await openApp(browser, served.base, appInfo(), { hash: '#/n01_u05/dashboard', errors: { 'chart:pareto': 'the chart has no rows for this month' } });
   await page.locator('[data-card="pareto"] .tile-err').waitFor();
