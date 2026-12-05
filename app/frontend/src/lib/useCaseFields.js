@@ -2,6 +2,7 @@ import { pickStoredId, storedForms } from '../../../shared/useCaseId.mjs';
 import { normalizeDatabricksFsPath } from './workspaceLinks.js';
 import { aiWording } from './aiWording.js';
 import { placeholderWords } from './placeholderWords.js';
+import { plainCamel } from './docgen/docText.js';
 
 export { aiWording };
 
@@ -276,7 +277,7 @@ export function computeHighPriorityCount(list) {
 // The side panel's three prose fields, as shown.
 export function sidePanelTextOf(uc) {
   const u = uc && typeof uc === 'object' ? uc : {};
-  const text = (v) => (v == null ? '' : placeholderWords(String(v).replace(/<[^>]*>/g, ' ')).replace(/\s{2,}/g, ' ').trim());
+  const text = (v) => (v == null ? '' : plainCamel(placeholderWords(String(v).replace(/<[^>]*>/g, ' '))).replace(/\s{2,}/g, ' ').trim());
   return {
     statement: text(fieldOf(u, 'Statement', 'statement') || u.description || u.problem_statement),
     solution: text(fieldOf(u, 'Solution', 'solution')),
