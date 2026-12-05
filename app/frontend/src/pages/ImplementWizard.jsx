@@ -3461,7 +3461,7 @@ function AppLookStep({ spec, look, lookError, onLookRetry, palette, title, stake
           const pick = { style: chosen.style.toUpperCase(), palette: `${lookLabel('palette', chosen.palette)}, ${lookLabel('theme', chosen.theme)}`, layout: `${lookLabel('layout', chosen.layout)} layout`, charts: picked ? 'Your pick' : 'Suggested' }[t.id];
           return (
             <button key={t.id} type="button" role="tab" id={`app-look-tab-${t.id}`} data-tab={t.id} aria-label={t.label} aria-selected={tab === t.id} tabIndex={tab === t.id ? 0 : -1} aria-controls={`app-look-panel-${t.id}`}
-              onClick={() => setTab(t.id)} className={`flex min-h-14 flex-col items-start gap-0.5 rounded-lg border p-3 text-start transition-smooth glow-focus ${tab === t.id ? 'border-db-red/40 bg-db-red-50' : 'border-border bg-surface hover:border-border-strong'}`}>
+              onClick={() => setTab(t.id)} className={`flex min-h-10 flex-wrap items-center gap-x-2 rounded-lg border px-3 py-2 text-start transition-smooth glow-focus ${tab === t.id ? 'border-db-red/40 bg-db-red-50' : 'border-border bg-surface hover:border-border-strong'}`}>
               <span className="flex items-center gap-1.5 text-sm font-bold text-text-primary"><Icon data-choice-icon="" size={16} aria-hidden="true" className="shrink-0 text-db-red-fg" />{t.label}</span>
               <span data-group-pick="" className="text-xs text-text-secondary">{pick}</span>
             </button>
