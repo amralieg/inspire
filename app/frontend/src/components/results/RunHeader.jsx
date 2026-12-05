@@ -30,7 +30,7 @@ function ValueCard({ value, why, setWhy }) {
         <span data-run-dot="" aria-hidden="true" className={`me-1.5 inline-block h-2 w-2 rounded-full ${calculated ? 'bg-success-fg' : 'bg-warning-fg'}`} />
         {`${calculated ? 'Calculated' : 'Provisional'}: ${statusCounts(value?.n_calculated ?? 0, value?.n_estimated ?? 0)}`}
       </span>
-      <RunValueKinds value={value} className="mt-1 text-caption text-text-secondary" />
+      <RunValueKinds value={value} className="mt-1 text-caption text-text-secondary" separate />
       <CountNotes run={value || {}} />
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
         <span className="text-caption text-text-secondary">An estimate, not a promise. <button type="button" aria-expanded={why} onClick={() => setWhy(!why)} className={LINK}>Why?</button></span>

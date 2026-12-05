@@ -168,7 +168,7 @@ export function AllRunsValuePanel({ reply, total = 0 }) {
 
 // FX-34b (REQ-078, REQ-096, REQ-451): what the run value also says: what the MVPs saved, the non-money kinds (hours, counts) and how many
 // MVPs it is from. Nothing renders for a run with no measured MVP.
-export function RunValueKinds({ value, className = '' }) {
+export function RunValueKinds({ value, className = '', separate = false }) {
   const saved = valueChips(value?.saved, Infinity).shown;
   const chips = valueChips(value?.kinds, Infinity).shown;
   const mvps = Number(value?.n_mvps) || 0;
