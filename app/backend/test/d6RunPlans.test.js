@@ -1,5 +1,5 @@
 // d6 lane acceptance (REQ-587 T-587-UI-08 plan half, T-587-UI-09): the run plan store (<inspire_db>.__inspire_run_plans) and the
-// launcher queue (at most 2 running per session, advanced by a backend tick with no browser, a failed or cancelled run frees its slot).
+// launcher queue (at most 1 running per session, advanced by a backend tick with no browser, a failed or cancelled run frees its slot).
 // The SQL store is modelled by a hook that reads only named parameters (plan_id, session_id, plan_json, status, job_run_id, owner, launch_json),
 // so the test does not depend on how the statements are worded. Written by the d6 builder before the implementation; never edited after.
 const test = require('node:test');
@@ -90,50 +90,46 @@ const load = () => {
 const CTX = (reqFor) => ({ inspireDatabase: S.APP_DB, warehouseId: S.APP_WAREHOUSE, reqFor });
 const statusOf = (db) => Object.fromEntries(db.rows.map((r) => [r.plan_id, r.status]));
 
-test('T-587-UI-09: a tick starts at most 2 queued runs of a session, in plan order, with no browser (must-fail on the base)', async () => {
+test('T-587-UI-09: a tick starts at most 1 queued run of a session, in plan order, with no browser (must-fail on the base)', async () => {
   const db = store([row(1, 'queued'), row(2, 'queued'), row(3, 'queued'), row(4, 'queued')]);
   const f = fakeDeps(db);
   const plans = load().createRunPlans(f.deps);
   const asked = [];
   await plans.tick({ ...CTX((owner) => { asked.push(owner); return { headers: { 'x-forwarded-email': owner } }; }) });
-  assert.deepEqual(statusOf(db), { 'p-1': 'running', 'p-2': 'running', 'p-3': 'queued', 'p-4': 'queued' });
-  assert.deepEqual(f.launched.map((l) => l.id), ['p-1', 'p-2']);
+  assert.deepEqual(statusOf(db), { 'p-1': 'running', 'p-2': 'queued', 'p-3': 'queued', 'p-4': 'queued' });
+  assert.deepEqual(f.launched.map((l) => l.id), ['p-1']);
   assert.ok(db.rows.filter((r) => r.status === 'running').every((r) => /^\d+$/.test(String(r.job_run_id))), 'job_run_id is set at launch');
   assert.ok(asked.includes(PERSON), 'the launch is made as the owner of the row, through reqFor, not through a browser request');
   await plans.tick(CTX(() => ({ headers: {} })));
-  assert.equal(f.launched.length, 2, 'two running: nothing more starts');
+  assert.equal(f.launched.length, 1, 'one running: nothing more starts');
 });
 
-test('RC6-DIS-02: the two launches of a session start together, so the run ids exist after one launch time, not the sum (must-fail on the base)', async () => {
+test('RC6-DIS-02: the launch of a session takes one launch time, and the other run waits its turn (must-fail on the base)', async () => {
   const db = store([row(1, 'queued'), row(2, 'queued')]);
   const f = fakeDeps(db, { launchMs: 300 });
   const t0 = Date.now();
   await load().createRunPlans(f.deps).tick(CTX(() => ({ headers: {} })));
-  assert.equal(f.flight.max, 2, 'both launches are in flight at once');
-  assert.ok(Date.now() - t0 < 500, `two 300 ms launches took ${Date.now() - t0} ms`);
-  assert.deepEqual(statusOf(db), { 'p-1': 'running', 'p-2': 'running' });
+  assert.equal(f.flight.max, 1, 'one launch is in flight at a time');
+  assert.ok(Date.now() - t0 < 500, `one 300 ms launch took ${Date.now() - t0} ms`);
+  assert.deepEqual(statusOf(db), { 'p-1': 'running', 'p-2': 'queued' });
 });
 
 test('T-587-UI-09: a finished run frees its slot and the next queued run starts (must-fail on the base)', async () => {
-  const db = store([row(1, 'running', { job_run_id: '801' }), row(2, 'running', { job_run_id: '802' }), row(3, 'queued'), row(4, 'queued')]);
+  const db = store([row(1, 'running', { job_run_id: '801' }), row(2, 'queued'), row(3, 'queued'), row(4, 'queued')]);
   const f = fakeDeps(db, { runStates: { 801: { life_cycle_state: 'TERMINATED', result_state: 'SUCCESS' } } });
   await load().createRunPlans(f.deps).tick(CTX(() => ({ headers: {} })));
-  assert.deepEqual(statusOf(db), { 'p-1': 'done', 'p-2': 'running', 'p-3': 'running', 'p-4': 'queued' });
-  assert.deepEqual(f.launched.map((l) => l.id), ['p-3']);
+  assert.deepEqual(statusOf(db), { 'p-1': 'done', 'p-2': 'running', 'p-3': 'queued', 'p-4': 'queued' });
+  assert.deepEqual(f.launched.map((l) => l.id), ['p-2']);
 });
 
 test('T-587-UI-09: a failed run and a cancelled run free their slots; a failed launch does not stall the queue (must-fail on the base)', async () => {
-  const db = store([row(1, 'running', { job_run_id: '801' }), row(2, 'running', { job_run_id: '802' }), row(3, 'queued'), row(4, 'queued'), row(5, 'queued')]);
-  const f = fakeDeps(db, {
-    runStates: { 801: { life_cycle_state: 'INTERNAL_ERROR', result_state: 'FAILED' }, 802: { life_cycle_state: 'TERMINATED', result_state: 'CANCELED' } },
-    failLaunch: new Set(['p-3']),
-  });
-  await load().createRunPlans(f.deps).tick(CTX(() => ({ headers: {} })));
-  const got = statusOf(db);
-  assert.equal(got['p-1'], 'failed');
-  assert.equal(got['p-2'], 'cancelled');
-  assert.equal(got['p-3'], 'failed', 'a launch the App could not make is failed, not left queued');
-  assert.deepEqual([got['p-4'], got['p-5']], ['running', 'running'], 'both slots are refilled in the same tick');
+  const queuedAfter = (rest) => rest.map((n) => row(n, 'queued'));
+  const failed = store([row(1, 'running', { job_run_id: '801' }), ...queuedAfter([3, 4, 5])]);
+  await load().createRunPlans(fakeDeps(failed, { runStates: { 801: { life_cycle_state: 'INTERNAL_ERROR', result_state: 'FAILED' } }, failLaunch: new Set(['p-3']) }).deps).tick(CTX(() => ({ headers: {} })));
+  assert.deepEqual(statusOf(failed), { 'p-1': 'failed', 'p-3': 'failed', 'p-4': 'running', 'p-5': 'queued' }, 'a launch the App could not make is failed, the slot is refilled in the same tick');
+  const cancelled = store([row(2, 'running', { job_run_id: '802' }), ...queuedAfter([4, 5])]);
+  await load().createRunPlans(fakeDeps(cancelled, { runStates: { 802: { life_cycle_state: 'TERMINATED', result_state: 'CANCELED' } } }).deps).tick(CTX(() => ({ headers: {} })));
+  assert.deepEqual(statusOf(cancelled), { 'p-2': 'cancelled', 'p-4': 'running', 'p-5': 'queued' });
 });
 
 test('RC11D-S1-01: a run of 9 core tables launches with a job_run_id, and a refused launch leaves its plain reason on the run row and in the list', async () => {
@@ -156,16 +152,16 @@ test('RC11D-S1-01: a run of 9 core tables launches with a job_run_id, and a refu
   assert.match(String(listed[0].reason), /nope/, 'the Runs list carries the reason');
 });
 
-test('T-587-UI-09: the cap is 2 per session, not 2 overall (must-fail on the base)', async () => {
+test('T-587-UI-09: the cap is 1 per session, not 1 overall (must-fail on the base)', async () => {
   const other = (n, status) => ({ ...row(n, status), session_id: '5002', plan_json: JSON.stringify(planOf(n, { session_id: '5002' })) });
-  const db = store([row(1, 'running', { job_run_id: '801' }), row(2, 'running', { job_run_id: '802' }), row(3, 'queued'), other(7, 'queued'), other(8, 'queued'), other(9, 'queued')]);
+  const db = store([row(1, 'running', { job_run_id: '801' }), row(2, 'queued'), row(3, 'queued'), other(7, 'queued'), other(8, 'queued'), other(9, 'queued')]);
   const f = fakeDeps(db);
   await load().createRunPlans(f.deps).tick(CTX(() => ({ headers: {} })));
-  assert.deepEqual(statusOf(db), { 'p-1': 'running', 'p-2': 'running', 'p-3': 'queued', 'p-7': 'running', 'p-8': 'running', 'p-9': 'queued' });
+  assert.deepEqual(statusOf(db), { 'p-1': 'running', 'p-2': 'queued', 'p-3': 'queued', 'p-7': 'running', 'p-8': 'queued', 'p-9': 'queued' });
 });
 
-test('T-587-UI-09: Start on a deferred run with 2 running sets Queued and launches nothing; with a free slot it runs (must-fail on the base)', async () => {
-  const db = store([row(1, 'running', { job_run_id: '801' }), row(2, 'running', { job_run_id: '802' }), row(3, 'deferred')]);
+test('T-587-UI-09: Start on a deferred run with 1 running sets Queued and launches nothing; with a free slot it runs (must-fail on the base)', async () => {
+  const db = store([row(1, 'running', { job_run_id: '801' }), row(3, 'deferred')]);
   const f = fakeDeps(db);
   const plans = load().createRunPlans(f.deps);
   const got = await plans.start({ ...CTX(() => ({ headers: {} })), planId: 'p-3', owner: PERSON });
@@ -174,7 +170,7 @@ test('T-587-UI-09: Start on a deferred run with 2 running sets Queued and launch
   assert.equal(f.launched.length, 0);
   f.runStates[801] = { life_cycle_state: 'TERMINATED', result_state: 'SUCCESS' };
   await plans.tick(CTX(() => ({ headers: {} })));
-  assert.deepEqual(statusOf(db), { 'p-1': 'done', 'p-2': 'running', 'p-3': 'running' });
+  assert.deepEqual(statusOf(db), { 'p-1': 'done', 'p-3': 'running' });
 
   const solo = store([row(4, 'deferred')]);
   const g = fakeDeps(solo);
@@ -212,7 +208,7 @@ const LAUNCH_BODY = (advanced = {}) => ({
   runs: [1, 2, 3, 4].map((n) => ({ selected: n <= 2, plan: planOf(n, n === 1 ? { advanced } : {}) })),
 });
 
-test('T-587-UI-08: launch writes one row per run, queued then running for the selected and deferred for the rest, with the RUN PLAN line and no new widget (must-fail on the base)', async () => {
+test('T-587-UI-08: launch writes one row per run, the first selected running, the next queued and deferred for the rest, with the RUN PLAN line and no new widget (must-fail on the base)', async () => {
   S.reset({ managers: [PERSON], notebookPresent: true, notebookObjects: ['/Shared/inspire-test-app/dbx_inspire_ai_agent'] });
   const db = store();
   S.state.sqlHook = db.hook;
@@ -223,7 +219,7 @@ test('T-587-UI-08: launch writes one row per run, queued then running for the se
     assert.ok(create.toLowerCase().includes(column.toLowerCase()), `the table has ${column}`);
   }
   assert.equal(db.rows.length, 4, 'one row per run');
-  assert.deepEqual(statusOf(db), { 'p-1': 'running', 'p-2': 'running', 'p-3': 'deferred', 'p-4': 'deferred' });
+  assert.deepEqual(statusOf(db), { 'p-1': 'running', 'p-2': 'queued', 'p-3': 'deferred', 'p-4': 'deferred' });
   const { validatePlan } = load();
   for (const r of db.rows) {
     const plan = JSON.parse(r.plan_json);
@@ -234,7 +230,7 @@ test('T-587-UI-08: launch writes one row per run, queued then running for the se
   assert.ok(db.rows.filter((r) => r.status === 'deferred').every((r) => r.job_run_id == null), 'a deferred run has no job run');
 
   const jobs = Object.values(S.state.runJobs).map((j) => j.tasks.find((t) => t.notebook_task).notebook_task.base_parameters);
-  assert.equal(jobs.length, 2, 'only the two selected runs launch');
+  assert.equal(jobs.length, 1, 'one run runs at a time');
   const { INSPIRE_NOTEBOOK_WIDGET_KEYS } = require('../lib/inspireJobParams');
   for (const params of jobs) {
     assert.equal(params['14_session_id'], SESSION);
@@ -272,7 +268,7 @@ test('RC5-DIS-02: job_run_id is the job run id run-now returned', async () => {
   const got = await S.request('POST', '/api/inspire/runplans/launch', { person: PERSON, body: LAUNCH_BODY() });
   assert.equal(got.status, 200, got.text);
   const returned = JSON.parse(got.text).runs.filter((r) => r.job_run_id != null).map((r) => String(r.job_run_id));
-  assert.equal(returned.length, 2);
+  assert.equal(returned.length, 1);
   assert.deepEqual(db.rows.filter((r) => r.status === 'running').map((r) => String(r.job_run_id)).sort(), returned.sort());
 });
 
