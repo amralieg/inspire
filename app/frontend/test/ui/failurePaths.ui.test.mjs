@@ -155,7 +155,7 @@ test('Launch says a lost connection once, not once per list', async () => {
     await ui.page.getByRole('button', { name: 'Recent runs' }).click(); // runs#8: a header button
     await ui.page.locator('[data-overview-error]').waitFor({ timeout: 20000 });
     const shown = await visible(ui.page);
-    assert.equal(shown.split('go/inspire lost its connection to Databricks').length - 1, 1, shown);
+    assert.equal(shown.split('Inspire lost its connection to Databricks').length - 1, 1, shown);
   } finally {
     await ui.close();
   }

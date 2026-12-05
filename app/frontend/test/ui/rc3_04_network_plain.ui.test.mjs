@@ -10,7 +10,7 @@ const PREFIXES = ['go/inspire could not read the reported issues', 'go/inspire c
   'go/inspire could not read how this build is going'];
 
 test('RC3-04 the plain network sentence exists (must-keep: a bare browser error already reads plain)', () => {
-  assert.match(NETWORK, /^go\/inspire lost its connection to Databricks, so try again/);
+  assert.match(NETWORK, /^Inspire lost its connection to Databricks, so try again/);
   for (const raw of BROWSER_ERRORS) {
     const split = splitTechnical(raw);
     assert.equal(split.plain, NETWORK, raw);
