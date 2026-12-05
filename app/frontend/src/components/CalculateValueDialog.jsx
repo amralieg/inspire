@@ -343,13 +343,16 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
         )}
         {page === 'market' && (
           <>
+            <StepQuestion question="Does the wider market change what this is worth?" explainer="Market factors and public economic data can raise or lower your value. Keep the ones that apply." example="a price index that moves what each record is worth, or a public growth rate" />
             {showsFactors(plan, answers) && <StepFactors plan={plan} answers={answers} yearly={yearly} onFactor={setFactor} status={preview.status} error={preview.error} />}
             {hasMacro && <StepMacro plan={plan} onPlan={setPlan} get={get} post={post} inspireDatabase={inspireDatabase} warehouseId={warehouseId} page={macroPage} onPage={onMacroPage} />}
           </>
         )}
+        {page === 'adjustments' && <StepQuestion question="Is there anything we did not consider?" explainer="Add a factor from your business that Inspire cannot see in the data. It changes the value by an amount or a percentage." example="a signed contract worth 50,000 a year, or a 10% price rise next year" />}
         {page === 'adjustments' && <StepAdjustments plan={plan} answers={answers} yearly={yearly} onAdjustments={setAdjustments} status={preview.status} error={preview.error} />}
         {page === 'economics' && (
           <>
+            <StepQuestion question="How fast will the value arrive, and what will it cost?" explainer="Say how much of the value you capture in each of the first 3 years, and what it costs to run." example="30% in year 1, 60% in year 2, 100% in year 3, with a yearly running cost" />
             <StepEconomics page="ramp" answers={answers} currency={answers.currency} projection={yearly?.projection} onEconomics={setEconomics} onCredit={setCredit} onConfidence={setConfidence} />
             <StepEconomics page="cost" answers={answers} currency={answers.currency} projection={yearly?.projection} onEconomics={setEconomics} onCredit={setCredit} onConfidence={setConfidence} />
           </>

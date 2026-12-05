@@ -52,7 +52,7 @@ export default function FormulaBar({ plan, answers, yearly, status, steps, curre
   for (const b of boxes) { if (seen.current[b.id] !== undefined && seen.current[b.id] !== b.text) last.current = b.id; seen.current[b.id] = b.text; }
   return (
     // c34_fit: one row on every step (no wrap), so the wizard body keeps its height; a long line is cut with its full text in the title.
-    <div data-value-formula-bar="" className="flex items-stretch gap-1 text-xs leading-4 tabular-nums">
+    <div data-value-formula-bar="" className="flex items-stretch gap-1 text-sm leading-4 tabular-nums">
       {boxes.map((b) => (
         <div key={b.id} data-formula-box={b.id} data-term-source={b.source} data-reached={String(b.reached)} title={`${b.label}: ${b.text}, ${b.sub}`} className={`flex min-w-0 flex-1 flex-col rounded border border-border px-1.5 py-0.5 transition-colors duration-300 ${last.current === b.id ? 'bg-warning-bg' : ''}`}>
           <span className="truncate text-text-secondary">{b.label}</span>
