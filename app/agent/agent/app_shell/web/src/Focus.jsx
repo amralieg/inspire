@@ -216,10 +216,16 @@ export default function Focus({ app, page, spec, filters, prefs, start, onSwitch
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
     let live = true;
-    getRecords({ page: page.id, filters, offset: 0, limit: LOAD })
-      .then((data) => {
+    const pages = async (rows = []) => {
+      const data = await getRecords({ page: page.id, filters, offset: rows.length, limit: LOAD });
+      const got = data?.rows || [];
+      rows = rows.concat(got);
+      return got.length < LOAD || rows.length >= (data?.total ?? 0) ? rows : pages(rows);
+    };
+    pages()
+      .then((all) => {
         if (!live) return;
-        const items = queueOf(data?.rows || [], spec.queue);
+        const items = queueOf(all, spec.queue);
         const found = start?.key ? items.findIndex((r) => keyOf(r) === String(start.key)) : -1;
         setAt(found >= 0 ? { i: found, step: Math.min(start.step || 0, steps.length - 1) } : { i: 0, step: 0 });
         setLoad({ items, error: '' });

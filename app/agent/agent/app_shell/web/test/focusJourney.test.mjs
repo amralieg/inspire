@@ -207,6 +207,22 @@ test('(h) the finish summary counts what was done and skipped after the last ite
   await context.close();
 });
 
+test('(h2) 131 open records load in pages of at most 100 and the wizard opens at "Item 1 of 131"', async () => {
+  const many = Array.from({ length: 131 }, (_, i) => ({ ...THREE[i % 3], entity_id: `M${i}`, record_key: `M${i}`, _inspire_key: `M${i}`, entity_label: `Item ${i}`, value: 1000 - i }));
+  const asked = [];
+  const capped = ({ route, json }) => {
+    const body = route.request().postDataJSON();
+    asked.push(body.limit);
+    if (!(body.limit >= 1 && body.limit <= 100)) return json(400, { detail: 'limit must be a whole number from 1 to 100' });
+    return json(200, { rows: many.slice(body.offset, body.offset + body.limit), total: many.length, offset: body.offset, limit: body.limit, actions: true, changes: true, summary: SUMMARY, errors: {}, window: null });
+  };
+  const { page, context } = await openFocus({ routes: { records: capped } });
+  await button(page, 'One by one').click();
+  await at(page, 'Item 1 of 131');
+  assert.ok(asked.length >= 2 && asked.every((n) => n <= 100), `asked ${asked}`);
+  await context.close();
+});
+
 test('(i) a page without a focus spec has no One by one toggle and shows the list', async () => {
   const { page, context } = await openFocus({ noSpec: true });
   await page.waitForFunction(() => document.querySelectorAll('.card--table tbody tr').length > 0);
