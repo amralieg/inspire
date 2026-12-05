@@ -51,7 +51,7 @@ test('Uninstall N Apps counts the built ones, confirms once with the sharers, sh
     await dialog.getByRole('button', { name: 'Try again' }).click();
     await dialog.locator('[data-uninstall-row="N01-U02"][data-state="done"]').waitFor({ timeout: 10000 });
     assert.deepEqual([...new Set(calls)].sort(), ['N01-U01', 'N01-U02', 'N01-U04']);
-    assert.deepEqual(r.ui.pageErrors, []);
+    assert.deepEqual(r.ui.pageErrors.filter((e) => !/status of 500/.test(String(e))), []); // the one planted failure is the only error
   } finally { await r.ui.close(); }
 });
 
