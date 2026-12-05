@@ -3,14 +3,14 @@ import { RunValueTotal, RunValueKinds, CountNotes } from '../ValueTotalsPanel';
 import { ConsultantHours } from '../ConsultantHours';
 import ValueDisclaimer from '../ValueDisclaimer';
 import { moneyText } from '../ValueBox';
-import { statusCounts } from '../../lib/valueLabels';
+import { STATUS_LABELS, statusCounts } from '../../lib/valueLabels';
 import { metricStyle } from '../../lib/metricStyle';
 import StatBox from '../StatBox';
 import RunDownloadMenu from './RunDownloadMenu';
 import { consultantPrefs, consultantSaved, CONSULTANT_DEFAULTS } from '../../lib/consultantSaved';
 
 // REQ-609: the Review run header. Row 1: the run name, its date and Refresh on the left, the counts on the right. Row 2: three cards of one
-// size, the business value at stake, the expected ROI and the discovery effort saved; each opens its own breakdown (value by kind; the hours, editable).
+// size, the business value at stake, the discovery effort saved; each opens its own breakdown (value by kind; the hours, editable).
 const LINK = 'inline-flex min-h-6 items-center gap-1 rounded-sm text-sm font-medium text-info-fg underline hover:text-text-primary';
 const CARD = 'flex min-w-0 flex-col rounded-xl border border-border bg-surface px-4 py-3.5';
 const CAP = 'text-caption font-semibold uppercase tracking-[0.06em] text-text-secondary';
@@ -28,7 +28,7 @@ function ValueCard({ value, why, setWhy }) {
       <span className="my-0.5 text-[28px] font-extrabold leading-tight tabular-nums text-db-red-fg"><RunValueTotal value={value} neutral separate /></span>
       <span className="text-caption text-text-secondary">
         <span data-run-dot="" aria-hidden="true" className={`me-1.5 inline-block h-2 w-2 rounded-full ${calculated ? 'bg-success-fg' : 'bg-warning-fg'}`} />
-        {`${calculated ? 'Calculated' : 'Provisional'}: ${statusCounts(value?.n_calculated ?? 0, value?.n_estimated ?? 0)}`}
+        {statusCounts(value?.n_calculated ?? 0, value?.n_estimated ?? 0)}
       </span>
       <RunValueKinds value={value} className="mt-1 text-caption text-text-secondary" separate />
       <CountNotes run={value || {}} />
@@ -40,7 +40,7 @@ function ValueCard({ value, why, setWhy }) {
         <table data-value-by-kind="" className="mt-3 w-full border-t border-border text-sm tabular-nums">
           <thead><tr className="text-caption text-text-secondary"><th scope="col" className="py-1 text-start font-semibold">Kind</th><th scope="col" className="text-end font-semibold">Per year</th></tr></thead>
           <tbody>
-            {(value?.totals || []).flatMap((t) => [['Calculated', t.calculated], ['Estimated', t.estimated], ['Total', t.amount]].filter(([, v]) => v != null)
+            {(value?.totals || []).flatMap((t) => [[STATUS_LABELS.calculated, t.calculated], [STATUS_LABELS.estimated, t.estimated], ['Total', t.amount]].filter(([, v]) => v != null)
               .map(([kind, v]) => <tr key={`${t.currency}:${kind}`} className={`border-t border-border ${kind === 'Total' ? 'font-bold' : ''}`}><td className="py-1">{`${kind} (${t.currency})`}</td><td className="text-end">{moneyText(t.currency, v)}</td></tr>))}
           </tbody>
         </table>

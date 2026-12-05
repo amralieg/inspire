@@ -255,7 +255,7 @@ export function RunValueLine({ value, label = 'Business value at stake', classNa
             // Narrow column: the dot sits inline before short phrases, each kept whole; the full wording is the tooltip.
             <span title={`${statusLabelOf(calculated ? 'calculated' : 'estimated').toLowerCase()} (${n})`} className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-caption text-text-secondary">
               <span data-run-dot="" aria-hidden="true" className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: calculated ? DOT_GREEN : DOT_AMBER }} />
-              <span data-run-phrase="" className="whitespace-nowrap">{calculated ? 'calculated' : 'provisional'}</span>
+              <span data-run-phrase="" className="whitespace-nowrap">{statusLabelOf(calculated ? 'calculated' : 'estimated').toLowerCase()}</span>
               <span data-run-phrase="" className="whitespace-nowrap">{`· ${shortCounts(value)}`}</span>
             </span>
           ) : (

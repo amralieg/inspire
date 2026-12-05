@@ -55,7 +55,7 @@ test('REQ-575 a: each run card holds its average Inspire score and its value at 
       assert.equal((await aside.locator('[data-metric="score"]').innerText()).includes(mean(RUNS[sid].ucs).toFixed(1)), true, `run ${sid} average score ${mean(RUNS[sid].ucs).toFixed(1)}`);
       assert.equal(await aside.locator('[data-metric="value"]').count(), 1, `run ${sid} value box sits in the same column`);
       // REQ-576: the one disclaimer moved to the top of the page; the card keeps its own provisional status word.
-      assert.match(await aside.innerText(), /provisional/, `run ${sid} keeps the provisional status`);
+      assert.match(await aside.innerText(), /provisional estimate/, `run ${sid} keeps the provisional status, named Provisional estimate (REQ-497)`);
     }
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }

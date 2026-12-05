@@ -40,7 +40,7 @@ export function formulaBoxesOf({ plan, answers, yearly, status, steps, current }
   boxes.push(box('value', 'Value / year', money(y?.total?.amount), before === null ? 'full effect' : `before your adjustments ${moneyText(cur, before)}`, 'calculated', 'adjustments'));
   const years = y?.projection?.years || [];
   const p = y?.projection;
-  const sub = ['after ramp-up', num(p?.roi_3y) !== null && `ROI ${p.roi_3y}x`, num(p?.payback_months) !== null && `payback ${p.payback_months} months`].filter(Boolean).join(', ');
+  const sub = ['after ramp-up', num(p?.payback_months) !== null && `payback ${p.payback_months} months`].filter(Boolean).join(', ');
   boxes.push(box('three_years', 'Over 3 years', years.length ? money(years.reduce((s, r) => s + (num(r.likely) || 0), 0)) : 'Not set', sub, 'calculated', 'economics'));
   return boxes;
 }
