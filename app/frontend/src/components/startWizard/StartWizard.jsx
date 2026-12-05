@@ -386,7 +386,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
       {index > 0 && <Button variant="secondary" onClick={() => setIndex((i) => Math.max(0, i - 1))} disabled={busy}>Back</Button>}
       {last ? (
         <Button data-wiz-start="" onClick={start} disabled={busy || !startable}>
-          {busy ? <><Loader2 size={14} className="animate-spin" aria-hidden /> Starting the run...</> : <><Play size={14} aria-hidden /> {draft.path === PATH_MATCH ? 'Start matching' : findPath ? `Start ${startN} run${startN === 1 ? '' : 's'}` : 'Start discovery'}</>}
+          {busy ? <><Loader2 size={14} className="animate-spin" aria-hidden /> Starting the run...</> : <><Play size={14} aria-hidden /> {draft.path === PATH_MATCH ? 'Start matching' : findPath ? `Run all ${startN} selected` : 'Start discovery'}</>}
         </Button>
       ) : (
         <Button onClick={() => setIndex((i) => Math.min(steps.length - 1, i + 1))} disabled={!canNext}>Next</Button>

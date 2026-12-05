@@ -165,7 +165,7 @@ test('P5: the settings of the last step sit in a collapsed More settings (option
   } finally { await ui.close(); }
 });
 
-test('P6 (T-593-P6-01): the primary button reads Start 1 run and the launch carries every run with its selected flag', async () => {
+test('P6 (T-593-P6-01): the primary button reads Run all 1 selected and the launch carries every run with its selected flag', async () => {
   const { ui, dialog } = await openWizard(mountFind);
   try {
     await dialog.getByPlaceholder(BUSINESS).fill('Example Co');
@@ -178,7 +178,7 @@ test('P6 (T-593-P6-01): the primary button reads Start 1 run and the launch carr
       await next(dialog).click();
       await dialog.locator(`[data-wiz-step="${id}"]`).waitFor();
     }
-    assert.match((await dialog.locator('[data-wiz-start]').innerText()).trim(), /^Start 1 run$/);
+    assert.match((await dialog.locator('[data-wiz-start]').innerText()).trim(), /^Run all 1 selected$/);
     assert.equal(await dialog.locator('[data-wiz-start]').isDisabled(), false, 'enabled on Review with 1 run ticked');
     const tick = dialog.locator('[data-run-row] input[type="checkbox"]').first();
     await tick.uncheck();

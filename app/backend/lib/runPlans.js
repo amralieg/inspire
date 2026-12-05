@@ -5,6 +5,7 @@
 //   POST /api/inspire/runplans/start   { planId }   deferred or failed -> queued, and it runs when the session has a free slot
 //   POST /api/inspire/runplans/defer   { planId }  a queued run is set to not run (deferred); start puts it back at its rank
 //   POST /api/inspire/runplans/cancel  { planId }
+//   POST /api/inspire/runplans/move    { planId, direction: up|later }  a queued run swaps places with its neighbour; the order is saved
 //   POST /api/inspire/runplans/tick    advance the queue now (the App also ticks on a timer, so it moves with no browser open)
 // A run is launched through deps.launchRun (the launch form's own checks and job). The job gets 14_session_id and one "- RUN PLAN: <plan_id>" line
 // in 08_generation_instructions; the plan itself stays in the store and is never sent inline. At most MAX_RUNNING runs run per session.
@@ -230,6 +231,24 @@ function createRunPlans(deps) {
     return { plan_id: row.plan_id, status: 'deferred' };
   });
 
+  // REQ-804: move a queued run one place up (sooner) or later among the queued runs of its session. The order is saved in plan_json.order, so the next
+  // pick is the new first; a running run is never touched (its status and job are not written).
+  const move = (ctx) => serial(async () => {
+    const row = await mine(ctx, ctx.planId, ctx.owner);
+    if (row.status !== 'queued') throw fail(409, `This run is ${row.status}, so it cannot be moved.`);
+    if (!['up', 'later'].includes(ctx.direction)) throw fail(400, 'direction must be up or later.');
+    const line = (await rows(ctx)).filter((r) => r.session_id === row.session_id && r.status === 'queued').sort(byPlan);
+    const at = line.findIndex((r) => r.plan_id === row.plan_id);
+    const to = at + (ctx.direction === 'up' ? -1 : 1);
+    if (to >= 0 && to < line.length) [line[at], line[to]] = [line[to], line[at]];
+    for (const [i, r] of line.entries()) {
+      if (r.order === i) continue;
+      const plan_json = JSON.stringify({ ...r.plan, order: i });
+      await sql(ctx, null, `UPDATE ${tableOf(ctx.inspireDatabase)} SET plan_json = :plan_json, updated_at = current_timestamp() WHERE plan_id = :plan_id AND session_id = :session_id`, [str('plan_id', r.plan_id), str('session_id', r.session_id), str('plan_json', plan_json)]);
+    }
+    return { plan_id: row.plan_id, status: 'queued', order: line.findIndex((r) => r.plan_id === row.plan_id) };
+  });
+
   const cancel = (ctx) => serial(async () => {
     const row = await mine(ctx, ctx.planId, ctx.owner);
     if (!['deferred', 'queued', 'running'].includes(row.status)) throw fail(409, `This run is ${row.status}, so it cannot be cancelled.`);
@@ -373,7 +392,7 @@ function createRunPlans(deps) {
     }));
   }
 
-  return { tick, tickAll, start, defer, cancel, launch, list, listAll, validatePlan };
+  return { tick, tickAll, start, defer, move, cancel, launch, list, listAll, validatePlan };
 }
 
 // ---- routes ---------------------------------------------------------------------------------------------------------------------------
@@ -405,6 +424,7 @@ function registerRunPlanRoutes(app, deps, { requireToken, appReqFor, person, def
   }));
   app.post('/api/inspire/runplans/start', requireToken, handle(async (req) => plans.start(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId) }))));
   app.post('/api/inspire/runplans/defer', requireToken, handle(async (req) => plans.defer(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId) }))));
+  app.post('/api/inspire/runplans/move', requireToken, handle(async (req) => plans.move(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId), direction: text((req.body || {}).direction) }))));
   app.post('/api/inspire/runplans/cancel', requireToken, handle(async (req) => plans.cancel(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId) }))));
   app.post('/api/inspire/runplans/tick', requireToken, handle(async (req) => { await plans.tick(await ctxOf(req)); return { ok: true }; }));
   // The timer: with no browser open the queue still moves. reqFor(owner) is a request of the App's own, carrying the owner as the launcher.

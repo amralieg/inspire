@@ -61,11 +61,12 @@ test('T-587-UI-07/08, T-606-06, T-648-01 on choose: a ticked schema reaches Revi
     assert.equal(await review.locator('details[data-wiz-advanced]').evaluate((el) => el.open), false, 'More settings closed');
     for (const card of ['Business', 'Data', 'Classify and links', 'Domains']) assert.equal(await review.getByRole('button', { name: `Edit ${card}` }).count(), 1, `Edit ${card}`);
     assert.equal(await review.locator('[data-run-row] input[type=checkbox]:checked').count(), 2, 'all runs ticked by default');
-    assert.match((await next(dialog).innerText()).trim(), /^Start 2 runs$/);
+    assert.match((await next(dialog).innerText()).trim(), /^Run all 2 selected$/);
+    assert.match(await review.locator('[data-runs-sequential]').innerText(), /one after another.*change your mind.*remove one, move it up, or push it later/);
     await review.getByRole('button', { name: 'Deselect all' }).click();
     assert.equal(await next(dialog).isDisabled(), true, 'no run, Start disabled');
     await review.getByRole('button', { name: 'Select all', exact: true }).click();
-    assert.match((await next(dialog).innerText()).trim(), /^Start 2 runs$/);
+    assert.match((await next(dialog).innerText()).trim(), /^Run all 2 selected$/);
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });

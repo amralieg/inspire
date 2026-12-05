@@ -37,3 +37,4 @@ export const launchPlan = (runs, ctx = {}) => makeApiPostJson(auth(ctx))(`${BASE
 export const startRun = (planId, ctx = {}) => makeApiPostJson(auth(ctx))(`${BASE}/start`, { ...where(ctx), plan_id: planId });
 export const deferRun = (planId, ctx = {}) => makeApiPostJson(auth(ctx))(`${BASE}/defer`, { ...where(ctx), plan_id: planId });
 export const cancelRun = (planId, ctx = {}) => makeApiPostJson(auth(ctx))(`${BASE}/cancel`, { ...where(ctx), plan_id: planId });
+export const moveRun = (planId, direction, ctx = {}) => makeApiPostJson(auth(ctx))(`${BASE}/move`, { ...where(ctx), plan_id: planId, direction });

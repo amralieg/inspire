@@ -150,6 +150,7 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
           <ul className="mt-1 list-disc ps-5 text-text-secondary">{state.unmapped.map((u) => <li key={u.ref}>{u.text}</li>)}</ul>
         </div>
       ) : null}
+      <p data-runs-sequential className="text-xs text-text-secondary">The runs go one after another, and you can change your mind at any point: remove one, move it up, or push it later.</p>
       {blocked && <p data-runs-blocked role="alert" className="text-sm font-medium text-error-fg">{blocked}</p>}
     </section>
   );
