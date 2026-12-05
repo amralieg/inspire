@@ -462,11 +462,19 @@ def genie_problems(holder: dict, whose: str) -> list:
     return []
 
 
+# REQ-044: the Genie-off sentence is plain words; a UUID or a file path inside it is dropped.
+NOTE_NOISE = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|(?<![\w/])(?:/[\w.\-]+){2,}/?|\b[A-Za-z]:\\[^\s]+", re.I)
+
+
+def plain_note(note) -> str:
+    return re.sub(r"\s{2,}", " ", NOTE_NOISE.sub("", str(note or ""))).strip()
+
+
 def page_genie(settings: dict, pages: list, page: dict) -> tuple:
     if "genie" in page:
-        return page["genie"], "" if page["genie"] else str(page.get("genie_note") or "")
+        return page["genie"], "" if page["genie"] else plain_note(page.get("genie_note"))
     if pages and pages[0].get("id") == page.get("id"):
-        return settings.get("genie"), "" if settings.get("genie") else str(settings.get("genie_note") or "")
+        return settings.get("genie"), "" if settings.get("genie") else plain_note(settings.get("genie_note"))
     return None, JOINED_GENIE_NOTE
 
 
