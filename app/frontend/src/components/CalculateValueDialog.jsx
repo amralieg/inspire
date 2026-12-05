@@ -212,9 +212,10 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   };
   const unCounted = (sc) => sc?.choice === 'last_12' && sc.rows_after == null;
   useEffect(() => {
-    if (page !== 'data' || !facts || !scope || scope.choice === 'filter') return;
-    if (unCounted(scope)) countLast12().then((c) => setScope((s) => (unCounted(s) ? c : s)), () => {});
-    else askPlan(scope);
+    if (page !== 'data' || !facts || !scope || scope.choice === 'filter') return undefined;
+    // The card that starts picked waits a moment for the person's own pick, so a quick pick asks once, not twice.
+    const timer = setTimeout(() => { if (unCounted(scope)) countLast12().then((c) => setScope((s) => (unCounted(s) ? c : s)), () => {}); else askPlan(scope); }, 1000);
+    return () => clearTimeout(timer);
   }, [page, facts, scope]); // eslint-disable-line react-hooks/exhaustive-deps
   const calculateNow = () => {
     if (ready) return save(answers, false);
