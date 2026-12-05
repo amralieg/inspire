@@ -1004,6 +1004,8 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
     });
     if (!wiz?.findPath) out['01_uc_metadata'] = params['01_uc_metadata'];
     out.currency = params.currency || DEFAULT_CURRENCY;
+    const labelText = launchTableScopeText({}, {}, useCaseLabelOf(dataFilterLabel, tableScopes, scopeTables)); // the label the Filters step takes reaches every planned run (C38-02)
+    if (labelText) out['17_table_scope'] = labelText;
     out['15_operation'] = 'Discover Use Cases'; // REQ-578: the Discover path of the wizard has no Operation choice
     return out;
   };

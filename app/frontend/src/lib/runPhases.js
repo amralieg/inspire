@@ -73,3 +73,9 @@ export function runPhasesOf(steps, { ended = false, failed: runFailed = false } 
     return { ...phase, state: laterRows || (ended && !failed) ? 'skipped' : 'todo' };
   });
 }
+
+/** The share of the eight phases that are settled (done, warning or skipped), 0 to 100; a run's own progress when the session row's percent lags (several plans share one session). */
+export const runPhasePercent = (phases) => Math.round((100 * phases.filter((p) => ['done', 'warning', 'skipped'].includes(p.state)).length) / (phases.length || 1));
+
+/** The opened run is over: it ended well and its closing phase (readout) is done, whatever the session row still says about other plans. */
+export const runReadoutDone = (phases) => phases.find((p) => p.key === 'readout')?.state === 'done';
