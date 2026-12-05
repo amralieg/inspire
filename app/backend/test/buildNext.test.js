@@ -109,3 +109,9 @@ test('between equal value and Inspire score, a Best of Best use case comes first
   ], {});
   assert.deepEqual(lib.buildNextOf(rows).next.map((r) => r.id), ['STARRED', 'PLAIN']);
 });
+
+test('C38-C03br2-06: the ready-to-build count leaves out a use case already started or failed, as the Build header does', async () => {
+  const lib = await load();
+  const rows = lib.buildItems([uc('A'), uc('B'), uc('C'), uc('D'), uc('E')], { A: 'ready', B: 'failed', C: 'running', D: 'uninstalled' });
+  assert.equal(lib.buildNextOf(rows).unbuilt, 2);
+});

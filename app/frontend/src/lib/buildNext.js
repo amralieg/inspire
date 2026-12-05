@@ -1,4 +1,4 @@
-import { IMPLEMENT_DONE_STATUSES } from './implementWizard.js';
+import { IMPLEMENT_DONE_STATUSES, IMPLEMENT_UNINSTALLED } from './implementWizard.js';
 import { fieldOf, inspireScoreFromUc, nameOfUseCase, trackingIdOf } from './useCaseFields.js';
 import { parseJson, v130View } from './v130UseCase.js';
 
@@ -35,6 +35,7 @@ export function buildItems(useCases, statusById = {}) {
         score: inspireScoreFromUc(uc),
         starred: v130View(uc).bestOfBest != null,
         built: IMPLEMENT_DONE_STATUSES.includes(String(statusById[id] || '')),
+        started: Boolean(statusById[id]) && statusById[id] !== IMPLEMENT_UNINSTALLED,
         tables: tablesOf(uc),
       };
     })
@@ -76,7 +77,7 @@ export function progressOf(rows) {
 
 export function buildNextOf(rows) {
   const ranked = rows.filter((row) => !row.built).sort(byValue(primaryCurrency(rows)));
-  return { ...progressOf(rows), unbuilt: ranked.length, next: ranked.slice(0, NEXT_LIST_COUNT) };
+  return { ...progressOf(rows), unbuilt: ranked.filter((row) => !row.started).length, next: ranked.slice(0, NEXT_LIST_COUNT) };
 }
 
 export function nextSharingTables(rows, focusId, count = NEXT_STEP_COUNT) {

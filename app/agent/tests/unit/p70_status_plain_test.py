@@ -39,3 +39,10 @@ def test_the_lakebase_warning_shows_the_grant_only_in_permission_required(agent_
 def test_an_owner_refusal_says_the_version_you_have_stays_as_it_is_not_a_version_number(agent_ns):
     text = agent_ns["implement_settings_refusal"]({"spec_version": 2}, "someone.else@example.com", 3)
     assert "stays live" not in text and "stays as it is" in text, text
+
+
+def test_a_raw_request_id_error_class_and_rpc_name_never_reach_the_status_line(agent_ns):
+    # C38-C03br2-06: the platform's diagnostic tail (RequestId=, ErrorClass=, RPC name) is not for the person.
+    text = agent_ns["implement_status_error"](
+        "Failed to create the table: RequestId=9f1c2b3a-0d4e-4a5b-8c6d-7e8f9a0b1c2d ErrorClass=INVALID_PARAMETER_VALUE.LOCATION_OVERLAP RPC CreateTable")
+    assert text and "RequestId" not in text and "ErrorClass" not in text and "INVALID_PARAMETER_VALUE" not in text and "RPC" not in text and "CreateTable" not in text, text
