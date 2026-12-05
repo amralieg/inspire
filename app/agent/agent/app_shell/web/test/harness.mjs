@@ -162,6 +162,13 @@ export function prefsFirst(key, person, prefs) {
   }, [key, person, prefs]);
 }
 
+// An App served over plain http from a non-loopback address (serverless CI) is not a secure context, so the browser has no clipboard; this one keeps the last text written.
+export const clipboardIfMissing = (page) => page.evaluate(() => {
+  if (navigator.clipboard) return;
+  let kept = '';
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { kept = String(t); }, readText: async () => kept } });
+});
+
 export async function until(check, ms = 5000) {
   const end = Date.now() + ms;
   while (!check()) {

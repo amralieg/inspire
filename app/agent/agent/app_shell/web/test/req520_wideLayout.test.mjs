@@ -56,7 +56,7 @@ const facts = (page) => page.evaluate(() => {
     const rects = [...range.getClientRects()];
     ctx.font = getComputedStyle(el).font;
     const ch = Math.round(Math.max(...rects.map((q) => q.width)) / ctx.measureText('0').width);
-    if (ch > 85) out.long.push(`${ch}ch "${n.textContent.trim().slice(0, 40)}" DIAG ${el.tagName}.${el.className} ${ctx.font} w=${Math.max(...rects.map((q) => q.width))} zero=${ctx.measureText('0').width} mw=${getComputedStyle(el).maxWidth} pmw=${getComputedStyle(el.parentElement).maxWidth}`);
+    if (ch > 85) out.long.push(`${ch}ch "${n.textContent.trim().slice(0, 40)}"`);
     const left = Math.min(...rects.map((q) => q.left));
     const right = Math.max(...rects.map((q) => q.right));
     if (left < cr.left - 2 || right > cr.right + 2) out.outside.push(`"${n.textContent.trim().slice(0, 40)}" spans ${Math.round(left)}-${Math.round(right)}px`);

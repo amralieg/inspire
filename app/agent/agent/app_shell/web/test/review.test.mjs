@@ -5,7 +5,7 @@ import { FILTERS, TABLE, appInfo, openApp, serveDist } from './harness.mjs';
 
 let served;
 let browser;
-before(async () => { served = await serveDist(); browser = await chromium.launch({ args: ['--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests', `--unsafely-treat-insecure-origin-as-secure=${served.origin}`] }); });
+before(async () => { served = await serveDist(); browser = await chromium.launch({ args: ['--disable-features=LocalNetworkAccessChecks'] }); });
 after(async () => { await browser?.close(); served?.close(); });
 
 const INSPIRE = 'https://inspire.example.com';
@@ -85,9 +85,6 @@ test('a page inside Inspire opens the use case on Inspire\'s Review tab in the s
   const runTab = `${served.origin}/run-tab`;
   await context.route(runTab, (route) => route.fulfill({ status: 200, contentType: 'text/html',
     body: `<!doctype html><title>Run tab</title><iframe title="page" src="${served.base}#/n01_u05/settings" style="width:1200px;height:800px"></iframe>` }));
-  const bad = [];
-  page.on('requestfailed', (r) => bad.push(`${r.url().slice(0, 80)} ${r.failure()?.errorText}`));
-  page.on('response', (r) => { if (r.status() >= 400 || r.frame() !== page.mainFrame()) bad.push(`${r.status()} ${r.url().slice(0, 80)} ${JSON.stringify(r.headers()).slice(0, 200)}`); });
   await page.goto(runTab);
   const framed = page.frameLocator('iframe');
   await framed.locator('[data-review]').waitFor({ timeout: 5000 }).catch(async (e) => { throw new Error(`DIAG body=${(await framed.locator('body').innerText({ timeout: 2000 }).catch((x) => x.message)).slice(0, 300)} errs=${JSON.stringify(seen.errors).slice(0, 300)} bad=${bad.join(' || ')} frames=${page.frames().map((f) => f.url()).join(',')}`); });
