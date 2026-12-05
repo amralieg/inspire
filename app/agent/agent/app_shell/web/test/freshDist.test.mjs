@@ -128,11 +128,11 @@ test('a lock left by a test process that died is taken over, and a lock held by 
   const web = webTree();
   const lock = lockPathOf(web);
   try {
-    const dead = spawnSync(process.execPath, ['-e', 'console.log(process.pid)'], { encoding: 'utf8' });
+    const dead = spawnSync(process.execPath, ['-e', 'process.stdout.write(String(process.pid))'], { encoding: 'utf8' });
     const deadPid = Number(dead.stdout.trim());
     mkdirSync(lock);
     writeFileSync(join(lock, 'pid'), String(deadPid));
-    assert.equal(deadLockOwner(lock), deadPid, `DIAG ${JSON.stringify(dead)} exec=${process.execPath}`);
+    assert.equal(deadLockOwner(lock), deadPid);
     const release = await takeLock(lock, 5000);
     assert.equal(readFileSync(join(lock, 'pid'), 'utf8'), String(process.pid));
     assert.equal(deadLockOwner(lock), 0, 'this process is alive, so its lock is never taken over');
