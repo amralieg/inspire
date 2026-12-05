@@ -17,7 +17,7 @@ const CT = 1.5; const CB = 6.95; // content area top and bottom (the master keep
 const FONT = 'DM Sans'; const INK = '14263A'; // the template master (~/claude/template DECK_DESIGN_RULES.md, deck_helpers FONT)
 const ICONS = ['gear6', 'lightningBolt', 'upArrow', 'diamond', 'star5', 'cloud', 'heart', 'sun'];
 const LEAN = /^(on|of|to|in|for|by|with|at|from|about|the|a|an|as)$/i; // a word that needs what follows it: a cut never ends right after one
-const W_ = (t, n) => { // about n words, ending where a sentence or clause ends: whole sentences up to n words; a longer first sentence stops before its last clause word (, ; : that which so) within n words, with a full stop
+const W_ = (t, n, hard) => { // hard: never more than n words (no clause end after n, no word past it): a slide with a word budget // about n words, ending where a sentence or clause ends: whole sentences up to n words; a longer first sentence stops before its last clause word (, ; : that which so) within n words, with a full stop
   const out = []; let used = 0;
   for (const sent of String(t ?? '').trim().replace(/\s+/g, ' ').match(/(?:[^.!?]|[.!?](?!\s|$))+(?:[.!?]+(?=\s|$)|$)/g) || []) {
     const q = sent.trim(); const c = q.split(' ').length;
@@ -25,8 +25,8 @@ const W_ = (t, n) => { // about n words, ending where a sentence or clause ends:
     if (!out.length && c > n) {
       const w = q.split(' '); let k = 0; const lo = Math.max(5, Math.ceil(n / 2));
       for (let i = lo; i <= Math.min(n, c - 1); i += 1) if (/[,;:]$/.test(w[i - 1]) || (/^(that|which|so)$/.test(w[i]) && !LEAN.test(w[i - 1]))) k = i;
-      for (let i = n + 1; !k && i < c; i += 1) if (/[,;:]$/.test(w[i - 1])) k = i; // no clause end within n words: the first one after
-      for (let i = lo; !k && i < Math.min(c, n + 2); i += 1) if (/^(that|which|so|and|before)$/.test(w[i]) && !LEAN.test(w[i - 1])) k = i;
+      for (let i = n + 1; !k && !hard && i < c; i += 1) if (/[,;:]$/.test(w[i - 1])) k = i; // no clause end within n words: the first one after
+      for (let i = lo; !k && !hard && i < Math.min(c, n + 2); i += 1) if (/^(that|which|so|and|before)$/.test(w[i]) && !LEAN.test(w[i - 1])) k = i;
       if (!k) { k = n; while (k > 1 && LEAN.test(w[k - 1])) k -= 1; } // no clause end at all: stop at n words, never right after a word that needs what follows
       out.push(`${w.slice(0, k).join(' ').replace(/[,;:.]$/, '')}.`); break;
     }
@@ -331,15 +331,15 @@ function useCaseSlide(d, m, v) {
   // T-593-D6 / A1c-01: the slide holds at most 60 words. The labels, ribbons, notebook button and the value panel (story, how, basis) are kept whole; the three parts are
   // the texts that shorten (cap k, from 5 words down) to what is left, and the notes carry them whole. A ribbon gives way only when even the shortest parts do not fit.
   const run = (label, text) => [[`${label}: `, { bold: true, color: C.teal_dark }], [text, {}]];
-  const mk = (f) => !valued ? [] : [run(T('value_story'), W_(val.story || val.note, 7)), run(T('value_how'), val.factors.slice(0, f).map((f) => `${f.name} ${d.ltr(`${f.share}%`)}`).join(', ')), run(T('value_basis'), W_(String(val.basis).split(' · ')[0], 3))].filter((r) => r[1][0]);
+  const mk = (f) => !valued ? [] : [run(T('value_story'), W_(val.story || val.note, 7, true)), run(T('value_how'), val.factors.slice(0, f).map((f) => `${f.name} ${d.ltr(`${f.share}%`)}`).join(', ')), run(T('value_basis'), W_(String(val.basis).split(' · ')[0], 3, true))].filter((r) => r[1][0]);
   let lines = mk(3); const open = useCaseUrl(m.appUrl, m.sessionId, v.id);
-  const left = (k) => 60 - 2 - (open ? nWords(`Open in ${BRAND_NAME}`) : 0) - lines.flat().reduce((c, [t]) => c + nWords(t), 0) - nWords(d.kicker(v.domain)) - nWords(`${v.id} · ${W_(v.title, 5)}`) - nWords(T('value_at_stake')) - nWords(val.text) - (valued ? val.projection.length : 0) - parts.reduce((n, [l, t]) => n + nWords(l) + nWords(W_(t, k)), 0);
+  const left = (k) => 60 - 2 - (open ? nWords(`Open in ${BRAND_NAME}`) : 0) - lines.flat().reduce((c, [t]) => c + nWords(t), 0) - nWords(d.kicker(v.domain)) - nWords(`${v.id} · ${W_(v.title, 5)}`) - nWords(T('value_at_stake')) - nWords(val.text) - (valued ? val.projection.length : 0) - parts.reduce((n, [l, t]) => n + nWords(l) + nWords(W_(t, k, true)), 0);
   let k = 5; let f = 3; while ((k > 1 || f > 1) && left(k) < ucPills(d, v).reduce((n, [t]) => n + nWords(t), 0)) { if (k > 1) k -= 1; else { f -= 1; lines = mk(f); } } // the texts shorten first, then the value drivers
   const dropped = ucHead(d, s, v, left(k));
   parts.forEach(([label, text, color, icon], i) => {
     const y = Y0 + i * ph;
     d.badge(s, CM, y + 0.05, 0.6, color, icon);
-    d.text(s, CM + 0.8, y, LW - 0.8, ph - 0.05, [[[label, { bold: true, color, size: 20 }]], [[W_(text, k), { size: 22 }]]], { spacing: 2, color: C.ink });
+    d.text(s, CM + 0.8, y, LW - 0.8, ph - 0.05, [[[label, { bold: true, color, size: 20 }]], [[W_(text, k, true), { size: 22 }]]], { spacing: 2, color: C.ink });
   });
   const BY = Y0; const proj = valued ? val.projection : []; const HH = valued ? 1.5 : CB - BY; const SH = proj.length ? 1.5 : CB - BY - HH - 0.1; // the story panel grows to the room the chart leaves
   d.rect(s, RX, BY, RW, HH, valued ? C.ice : C.sand, { radius: 0.12 });
@@ -496,13 +496,13 @@ function infographicSlide(d, m) {
   const title = T('info_title');
   const s = d.new('infographic', title);
   d.header(s, title);
-  const line = (u, k, n) => W_(u?.narrative?.find((e) => e[0] === k)?.[2] || '', n);
+  const line = (u, k, n) => W_(u?.narrative?.find((e) => e[0] === k)?.[2] || '', n, true);
   const purpose = purposeParas(m).map((p, i) => storyPick(m.story, `purpose|${i}`, p))[0] || m.executive[0] || '';
   const hl = m.headline; const hasValue = m.value.total.amount > 0;
   const boxes = [
-    ['info_why', 'lightningBolt', C.coral, hl[3], W_(purpose, 9)],
-    ['info_what', 'gear6', C.teal, hl[0], line(top[0], 'solution', 9)],
-    ['info_benefit', 'upArrow', C.green, hl[2], line(top[0], 'business_value', 9)],
+    ['info_why', 'lightningBolt', C.coral, hl[3], W_(purpose, 7, true)],
+    ['info_what', 'gear6', C.teal, hl[0], line(top[0], 'solution', 7)],
+    ['info_benefit', 'upArrow', C.green, hl[2], line(top[0], 'business_value', 7)],
     ['info_value', 'diamond', C.gold, [hasValue ? m.value.total.text : T('info_not_calc'), T('value_total')], T('info_value_n', { with: m.value.nWith, total: m.total })],
   ];
   d.grid([0.6, CT, 12.13, CB - CT], 4, 2, 0.25, (i, x, y, w, h) => {
