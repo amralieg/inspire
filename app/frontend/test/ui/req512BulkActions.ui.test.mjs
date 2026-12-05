@@ -152,7 +152,8 @@ test('C6: 126 use cases, 3 ticked: Calculate value for 3 reads 0 of 3 calculated
   const ui = await openUi('results', { ...REVIEW_STATE, useCases, results: many }, '', { mount: (app) => {
     mountReview(app);
     app.get('/api/inspire/value/answers', async (_req, res) => { await answersGate; res.json({ answers: {} }); });
-    app.post('/api/inspire/value/case-plan', async (req, res) => { await new Promise((r) => open.set(req.body.use_case_id, r)); res.json({}); });
+    app.post('/api/inspire/value/case-plan', async (req, res) => { await new Promise((r) => open.set(req.body.use_case_id, r)); res.json({ plan: {} }); });
+    app.put('/api/inspire/value/answers', (_req, res) => res.json({ version: 1, yearly: { total: { unit: 'USD', amount: 100 }, calculated: true } }));
   } });
   try {
     const list = ui.page.getByRole('region', { name: 'Use case list' });
