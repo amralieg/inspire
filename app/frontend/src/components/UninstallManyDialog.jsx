@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import ModalDialog from './ModalDialog';
+import { PlainMessage } from './TechnicalDetails';
 import { runRows } from '../lib/uninstallMany';
 
 // REQ-802: "Uninstall N Apps" for the ticked use cases. One confirm lists every App and, as REQ-460 does for one, the unticked use cases that
@@ -38,7 +39,7 @@ export default function UninstallManyDialog({ ucs, sessionId, inspireDb, warehou
         <button type="button" disabled={working} onClick={onClose} className={`${btn} border border-border text-text-primary hover:bg-bg-subtle disabled:opacity-50`}>{started ? 'Close' : 'Cancel'}</button>
         {!started && <button type="button" disabled={!plan || !rows.length} onClick={() => run(rows)} className={`${btn} bg-primary-solid text-white hover:bg-primary-solid-hover disabled:opacity-50`}>Uninstall {own.length} Apps</button>}
       </>}>
-      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+      {error && <PlainMessage role="alert" className="text-sm text-danger" text={error} />}
       {!plan && !error && <p role="status" className="text-sm text-text-secondary">Checking which Apps are built...</p>}
       {plan && !rows.length && <p className="text-sm text-text-secondary">None of the selected use cases has a built App.</p>}
       {plan && rows.length > 0 && (
@@ -66,7 +67,7 @@ function Row({ r, s, label, onRetry }) {
       <span className="text-xs text-text-secondary">{label}</span>
       {s?.state === 'failed' && (
         <>
-          <span role="alert" className="text-xs text-danger">{s.error}</span>
+          <PlainMessage role="alert" className="text-xs text-danger" text={s.error} />
           <button type="button" onClick={onRetry} className="rounded-md border border-border px-2 py-1 text-xs font-semibold hover:bg-bg-subtle">Try again</button>
         </>
       )}
