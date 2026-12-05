@@ -80,7 +80,7 @@ test('the same long error on every card shows once at the top with Try again, Co
   assert.equal(await page.locator('.kpi:has([data-shared-failure]) .ask-genie').count(), 0, 'no Ask Genie on a failed key number');
   assert.equal(await page.locator('[data-card="pareto"] .ask-genie').count(), 1, 'a card that loaded keeps its Ask Genie');
   await top.getByRole('button', { name: 'Copy what to send' }).click();
-  await page.waitForFunction((t) => document.querySelector('.toast .toast-t')?.textContent === t, COPIED_SEND_TEXT);
+  await page.waitForFunction((t) => document.querySelector('.toast .toast-t')?.textContent === t, COPIED_SEND_TEXT, { timeout: 4000 }).catch(async (e) => { throw new Error(`DIAG toast=${await page.locator('.toast').allInnerTexts()} ${e.message}`.slice(0, 900)); });
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   assert.match(copied, /^6 parts of this page could not load: The SQL warehouse/);
   assert.match(copied, /GRANT SELECT ON TABLE main\.sales\.loss/);

@@ -79,7 +79,7 @@ test('Arabic records read right to left inside every cell and value, the column 
       return { start: Math.round(text.left - box.left), end: Math.round(box.right - text.right) };
     };
     const arabic = await cell.locator('.cell-t b').evaluate(side);
-    assert.ok(arabic.start <= 1 && arabic.end > 4, `the Arabic label starts where the column starts: ${JSON.stringify(arabic)}`);
+    assert.ok(arabic.start <= 1 && arabic.end > 4, `the Arabic label starts where the column starts: ${JSON.stringify(arabic)} DIAG ${await cell.locator('.cell-t b').evaluate((el) => JSON.stringify([getComputedStyle(el).display, getComputedStyle(el).fontFamily, el.getBoundingClientRect().width, el.parentElement.getBoundingClientRect().width, getComputedStyle(el.parentElement).display, document.fonts.size, [...document.fonts].map((f) => f.family + f.status).join(';')]))}`);
     assert.equal(await cell.locator('.cell-t b bdi').evaluate((el) => el.matches(':dir(rtl)')), true, 'the Arabic label reads right to left inside its bdi');
     const key = cell.locator('.cell-t small');
     assert.deepEqual(await key.locator('bdi').allInnerTexts(), ['R001', AR.category], 'the key and the segment sit in their own bdi');

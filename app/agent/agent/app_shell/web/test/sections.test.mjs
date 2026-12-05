@@ -317,6 +317,7 @@ test('old record, My work and Impact links open their new sections in the browse
   const rec = await openApp(browser, served.base, appInfo(), { hash: '#/n01_u05?rec=R001', ready: '[data-work]' });
   assert.match(await hashOf(rec.page), /^#\/n01_u05\/work\?.*rec=R001/);
   await rec.page.locator('dialog.drawer').waitFor();
+  await rec.page.locator('dialog.drawer').getByText(/Item number 1/).first().waitFor({ timeout: 15000 });
   assert.match(await rec.page.locator('dialog.drawer').innerText(), /Item number 1/);
   assert.deepEqual(rec.seen.errors, []);
   await rec.context.close();

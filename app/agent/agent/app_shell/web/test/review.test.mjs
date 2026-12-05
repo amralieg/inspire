@@ -87,7 +87,7 @@ test('a page inside Inspire opens the use case on Inspire\'s Review tab in the s
     body: `<!doctype html><title>Run tab</title><iframe title="page" src="${served.base}#/n01_u05/settings" style="width:1200px;height:800px"></iframe>` }));
   await page.goto(runTab);
   const framed = page.frameLocator('iframe');
-  await framed.locator('[data-review]').waitFor();
+  await framed.locator('[data-review]').waitFor({ timeout: 5000 }).catch(async (e) => { throw new Error(`DIAG body=${(await framed.locator('body').innerText({ timeout: 2000 }).catch((x) => x.message)).slice(0, 300)} errs=${JSON.stringify(seen.errors).slice(0, 300)} frames=${page.frames().map((f) => f.url()).join(',')}`); });
   await Promise.all([page.waitForURL(review('N01-U05')), framed.locator('[data-review]').click()]);
   assert.equal(page.url(), review('N01-U05'));
   assert.equal(context.pages().length, 1, 'no new tab opened');

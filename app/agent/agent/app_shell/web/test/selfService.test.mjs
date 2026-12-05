@@ -125,7 +125,7 @@ test('an error that carries a grant offers Copy what to send with the sentence a
   const card = page.locator('[data-card="pareto"]');
   await card.locator('.tile-err').waitFor();
   await card.locator('[data-copy-send]').click();
-  await page.waitForFunction(() => /Copied/.test(document.querySelector('.toast .toast-t')?.textContent || ''));
+  await page.waitForFunction(() => /Copied/.test(document.querySelector('.toast .toast-t')?.textContent || ''), null, { timeout: 4000 }).catch(async (e) => { throw new Error(`DIAG toast=${await page.locator('.toast').allInnerTexts()} ${e.message}`.slice(0, 900)); });
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   assert.match(copied, /^This chart could not load: /);
   assert.match(copied, /GRANT SELECT ON TABLE main\.sales\.loss TO `sam@example\.com`/);
