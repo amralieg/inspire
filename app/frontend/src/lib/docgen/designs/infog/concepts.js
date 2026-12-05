@@ -3,7 +3,8 @@
 // Every page has the same story frame: the display id and technique, the title, the problem, the value made big, the concept's picture
 // (a process diagram with icons), who uses it and how often. Content comes from content.js (the AI pick, else the use case itself).
 import { AGENT_VALUE_EN as EN } from '../../agentModel.js';
-import { P, tint, f1, ribbon, badge, callout, blob, ring, curve, hex, pill, chevron } from './shapes.js';
+import { P, tint, f1, ribbon, badge, callout, blob, ring, curve, hex, pill, chevron, arrow } from './shapes.js';
+import { iconFor } from '../../../iconWords.js';
 import { icon, iconDisc, distinctIcons } from './icons.js';
 import { textBlock, label, esc, wrap, tidy, measure, keepShown, shows, slot, hasText, phrase } from './text.js';
 import { chevronSteps, cycle, funnel, hubSpokes, decisionSplit } from './process.js';
@@ -65,17 +66,46 @@ const unused = (steps, ...shown) => { const seen = new Set(shown.flat().filter(B
 // The four parts (REQ-593 D13), each with its own icon: the problem, the solution, the benefits and the value, from the use case's own fields.
 // The labels come from the document labels (info_why, info_what, info_benefit, info_value), so they translate like the PDF and the deck.
 const first = (t, n) => phrase(String(t || '').split(/(?<=[.!?])\s/)[0], n);
+// Each part is a card: a coloured top edge, the icon and heading, 2-3 lines of the use case's own words and one graphic from its data:
+// the key number (problem), the data flow tables -> technique -> screen (solution), KPI chips (benefits), a value bar (value).
+const kpiIcon = (d) => (/decreas|down|reduc|lower|minimi|fewer|less/.test(d) ? 'trendDown' : /increas|up|grow|higher|maxim|more|improv/.test(d) ? 'trendUp' : 'target');
+const tableName = (t) => { const n = String(t).split('.').pop().replace(/[`'"]/g, '').replace(/[_-]+/g, ' ').trim(); return n.charAt(0).toUpperCase() + n.slice(1); };
+const GFX = {
+  // The first number the statement gives (not the hero) as a big figure with the words around it.
+  why: (c, L, x, y, w, h, o) => { const f = c.facts.find((z) => !c.hero || (z.raw !== c.hero.value)); if (!f || h < 24) return '';
+    const sz = Math.min(44, h); const fw = Math.min(heroWidth(f.raw, sz) + 12, w * 0.5); const t = textBlock(x + fw + 6, y + 2, w - fw - 6, phrase(f.clause.replace(f.raw, '').trim() || f.clause, 40), { size: 20, color: o.muted, maxLines: Math.max(1, Math.floor(h / 24)) });
+    return `<g data-gfx="figure">${hero(x, y + sz * 0.86, f.raw, fitSize(f.raw, sz, fw), P.lava)}${t.svg}</g>`; },
+  // Source tables -> the technique -> the screen the team uses, three discs joined by arrows with a word under each.
+  what: (c, L, x, y, w, h, o) => { if (h < 28) return '';
+    const nodes = [['database', c.tables.length ? (c.tables.length > 1 ? `${c.tables.length} ${L.tables}` : tableName(c.tables[0])) : '', P.cyan], ['brain', c.technique, P.blue], [iconFor(c.story.screen || 'monitor', 'monitor'), c.story.screen, P.green]];
+    const seg = w / 3; const r = h >= 56 ? 17 : h >= 34 ? 13 : 10; const named = h >= 2 * r + 24;
+    return `<g data-gfx="flow">${nodes.map(([ic, text, col], i) => { const cx = x + seg * i + seg / 2; const t = text && named && measure(text, 20, 600) <= seg - 4 ? textBlock(cx, y + 2 * r + 4, seg - 4, text, { size: 20, weight: 600, color: o.ink, anchor: 'middle', maxLines: 1 }).svg : '';
+      return iconDisc(ic, cx, y + r, r, col) + t + (i < 2 ? arrow(cx + r + 6, y + r, cx + seg - r - 8, y + r, P.grey, 3, 12) : ''); }).join('')}</g>`; },
+  // Up to as many KPI chips as fit, each with a trend icon from its direction.
+  benefit: (c, L, x, y, w, h, o) => { const n = Math.min(3, Math.floor((h + 4) / 32)); const ks = c.kpis.filter((k) => shows(w - 40, k.name, { size: 20, maxLines: 1 })).slice(0, n); if (!ks.length) return '';
+    return `<g data-gfx="kpis">${ks.map((k, i) => { const yy = y + i * 32; const col = kpiIcon(k.dir) === 'trendDown' ? P.blue : P.green;
+      return `<rect x="${x}" y="${yy}" width="${w}" height="28" rx="14" fill="${tint(col)}"/>${icon(kpiIcon(k.dir), x + 8, yy + 3, 22, col, 2.2)}${textBlock(x + 38, yy + 3, w - 46, k.name, { size: 20, weight: 600, color: P.ink, maxLines: 1 }).svg}`; }).join('')}</g>`; },
+  // The value as a big figure over a bar: a share (%) fills that much of the bar, any other value fills it whole.
+  value: (c, L, x, y, w, h, o) => { if (!c.hero || h < 26) return '';
+    const sz = Math.min(40, h - 10); const pct = /%$/.test(c.hero.value) ? clamp(parseFloat(c.hero.value.replace(/[^\d.]/g, '')) || 0, 3, 100) : 100; const bw = w * pct / 100;
+    const fs = fitSize(c.hero.value, sz, w * 0.6); const lx = x + heroWidth(c.hero.value, fs) + 12;
+    return `<g data-gfx="valuebar">${hero(x, y + sz * 0.8, c.hero.value, fs, 'url(#gHot)')}${c.hero.label ? textBlock(lx, y + sz * 0.8 - 20, x + w - lx, c.hero.label, { size: 20, weight: 700, color: o.ink, maxLines: 1 }).svg : ''}<rect x="${x}" y="${y + h - 8}" width="${w}" height="8" rx="4" fill="${P.panel2}"/><rect x="${x}" y="${y + h - 8}" width="${f1(bw)}" height="8" rx="4" fill="url(#gHot)"/></g>`; },
+};
 function fourParts(c, L, x, y, w, h, grid, o) {
-  const val = c.hero ? [c.hero.value, c.hero.label].filter(Boolean).join(' ') : L.notCalc;
+  const val = c.hero ? c.heroNote : L.notCalc;
   const steps = c.steps.map((x) => x.label).slice(0, 2).join(', ');
-  const parts = [['why', 'alert', P.lava, [c.story.insight, c.problem]], ['what', 'brain', P.blue, [c.solution, steps]], ['benefit', 'trendUp', P.green, [c.benefit, c.heroNote, c.who]], ['value', 'coin', P.amber, [val]]];
-  const cw = (w - (grid[0] - 1) * 12) / grid[0]; const ch = (h - (grid[1] - 1) * 8) / grid[1];
-  return parts.map(([k, ic, col, cands], i) => { const px = x + (i % grid[0]) * (cw + 12); const py = y + Math.floor(i / grid[0]) * (ch + 8);
-    const ml = Math.floor((ch - 46) / (o.size * 1.22)) || 1; const text = cands.flatMap((t) => [first(t, 200), phrase(t, o.cap)]).find((t) => t && shows(cw, t, { size: o.size, weight: k === 'value' ? 800 : 400, maxLines: ml })) || '';
-    return `<g data-ig="${k}">${slot(iconDisc(ic, px + 20, py + 20, 20, col), label(px + 50, py + 28, L[k], { size: 20, weight: 800, color: o.ink }))}${textBlock(px, py + 46, cw, text, { size: o.size, weight: k === 'value' ? 800 : 400, color: o.muted, maxLines: ml }).svg}</g>`; }).join('');
+  const parts = [['why', 'alert', P.lava, [c.story.insight, c.problem]], ['what', 'brain', P.blue, [c.solution.replace(/^[^:.]{1,30}:\s+/, ''), steps]], ['benefit', 'trendUp', P.green, [c.benefit, c.heroNote, c.who]], ['value', 'coin', P.amber, [val]]];
+  const cw = (w - (grid[0] - 1) * 12) / grid[0]; const ch = (h - (grid[1] - 1) * 12) / grid[1]; const pad = 12;
+  return parts.map(([k, ic, col, cands], i) => { const px = x + (i % grid[0]) * (cw + 12); const py = y + Math.floor(i / grid[0]) * (ch + 12); const iw = cw - 2 * pad;
+    // Wide cards (the A4 page) put the graphic beside the text; narrow ones (the 16:9 page) put it under.
+    const tw = o.side ? Math.round(iw * 0.62) : iw;
+    const text = cands.flatMap((t) => [first(t, 200), phrase(t, o.cap)]).find((t) => t && shows(tw, t, { size: 20, maxLines: o.lines })) || '';
+    const tb = textBlock(px + pad, py + 33, tw, text, { size: 20, color: o.muted, maxLines: o.lines });
+    const g = o.side ? GFX[k](c, L, px + pad + tw + 16, py + 34, iw - tw - 16, ch - 40, o) : GFX[k](c, L, px + pad, py + 33 + tb.h + 6, iw, py + ch - 5 - (py + 33 + tb.h + 6), o);
+    return `<g data-ig="${k}"><rect x="${px}" y="${py}" width="${f1(cw)}" height="${f1(ch)}" rx="12" fill="${P.white}" stroke="${P.panel2}" stroke-width="2"/><path d="M${px + 12},${py + 1} H${f1(px + cw - 12)}" stroke="${col}" stroke-width="4" stroke-linecap="round"/>${slot(iconDisc(ic, px + pad + 13, py + 19, 13, col), label(px + pad + 34, py + 26, L[k], { size: 20, weight: 800, color: o.ink }))}${tb.svg}${g}</g>`; }).join('');
 }
 function page(c, orient, concept, draw, o = {}) {
-  const L = { why: EN.info_why, what: EN.info_what, benefit: EN.info_benefit, value: EN.info_value, notCalc: EN.info_not_calc, ...o.labels };
+  const L = { why: EN.info_why, what: EN.info_what, benefit: EN.info_benefit, value: EN.info_value, notCalc: EN.info_not_calc, tables: 'tables', ...o.labels };
   const { w, h } = SIZE[orient]; const box = BOX[orient]; const land = orient === 'landscape';
   const dark = !!o.dark; const ink = dark ? '#FFFFFF' : P.ink; const muted = dark ? '#C9D3DE' : P.body; const rule = dark ? '#2B3E54' : P.panel2;
   const k = { ink, muted, dark, accent: P.lava };
@@ -98,7 +128,7 @@ function page(c, orient, concept, draw, o = {}) {
     if (!c.hero) { const dy = Math.round((218 - (76 + t.h + 12 + prL.h) - 8) / 2); if (dy > 8) b = b.slice(0, hStart) + `<g transform="translate(0 ${dy})">${b.slice(hStart)}</g>`; }
     b += pic.svg;
     b += `<rect x="40" y="564" width="1160" height="2" fill="${rule}"/>`;
-    b += fourParts(c, L, 48, 574, 1144, 118, [4, 1], { ink, muted, size: 20, cap: 52 });
+    b += fourParts(c, L, 48, 574, 1144, 118, [4, 1], { ink, muted, cap: 50, lines: 2 });
     if (o.logo) b += `<image href="${esc(o.logo)}" x="1012" y="4" width="180" height="40" preserveAspectRatio="xMaxYMid meet"/>`;
   } else {
     const hStart = b.length;
@@ -123,7 +153,7 @@ function page(c, orient, concept, draw, o = {}) {
     b += `<rect x="48" y="574" width="1144" height="2" fill="${rule}"/>`;
     b += pic.svg;
     b += `<rect x="48" y="1524" width="1144" height="2" fill="${rule}"/>`;
-    b += fourParts(c, L, 64, 1544, 1112, 200, [2, 2], { ink, muted, size: 24, cap: 110 });
+    b += fourParts(c, L, 64, 1540, 1112, 204, [2, 2], { ink, muted, cap: 56, lines: 2, side: true });
     if (o.logo) b += `<image href="${esc(o.logo)}" x="1000" y="40" width="176" height="60" preserveAspectRatio="xMaxYMid meet"/>`;
   }
   return frame(concept, orient, w, h, '', b, { uc: c.no, concept, bg: dark ? P.ink : '#FBF9F6' });

@@ -7,6 +7,7 @@ import { splitStake } from './common.js';
 import { distinctIcons } from './icons.js';
 import { LIMITS } from '../../../../../../backend/lib/infographicPick.mjs';
 import { phrase } from './text.js';
+import { kpiWords } from '../../docText.js';
 
 const TIME = /^(hours?|days?|weeks?|months?|minutes?|years?|times|points?)\b/i;
 const NEG = /\b(took|lost|loses?|fell|falls?|cut|cuts|missed|down|drops?|dropped|costs?|below|minus|takes?)\b/i;
@@ -53,6 +54,9 @@ export function baseContent(row, pick = null) {
     no: displayId(row && row.No), title: str(p.title) || s.title || 'Use case', technique: s.technique || s.kind, problem: str(p.problem) || s.problem,
     hero, heroNote: s.valueWhat, solution: s.solution, benefit: s.benefit, who: str(p.who) || s.who, cadence: str(p.cadence) || s.cadence, sponsor: s.sponsor, screen: s.screen,
     steps: steps.slice(0, 5).map((label, i) => ({ label, icon: icons[i] })), facts, story: s,
+    // The data the model reads (the row's tables) and the KPIs it moves, for the story strip's data flow and KPI chips.
+    tables: [].concat((row && (row['Tables Involved'] || row.tables_involved)) || []).flatMap((t) => String(t).split(/[,;\n]+/)).map((t) => t.trim()).filter(Boolean),
+    kpis: (row && Array.isArray(row.KPIs) ? row.KPIs : []).map((k) => ({ name: kpiWords(str(k && k.name)), dir: str(k && k.direction).toLowerCase() })).filter((k) => k.name),
   };
 }
 
