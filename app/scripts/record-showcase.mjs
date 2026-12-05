@@ -144,6 +144,17 @@ try {
   }
   for (const m of mvpIds) for (const x of mvpExchanges[m]) recorder.addMvp(m, x);
   const bundle = recorder.bundle();
+  // a run whose generation path is the shared output root scans every other run's folder: the demo keeps only its own (the folder holding docs_<session>)
+  const wsPath = (key) => (/^GET \/api\/workspace\/(list|export)\?/.test(key) ? decodeURIComponent(new URLSearchParams(key.split('?')[1]).get('path') || '') : null);
+  const own = Object.keys(bundle.inspire).map(wsPath).find((q) => q?.endsWith(`/docs_${bundle.session_id}`))?.replace(/\/[^/]+$/, '');
+  if (own) {
+    for (const [key, answer] of Object.entries(bundle.inspire)) {
+      const q = wsPath(key);
+      if (q === null) continue;
+      if (!q.startsWith(`${own}/`) && q !== own && !own.startsWith(`${q}/`)) delete bundle.inspire[key];
+      else if (Array.isArray(answer.body?.files)) answer.body.files = answer.body.files.filter((f) => `${f.path}/`.startsWith(`${own}/`) || own.startsWith(`${f.path}/`) || f.path === own);
+    }
+  }
   const pdfPage = await browser.newPage();
   await addShowcasePdfs(bundle, pageRasterize(pdfPage), { layout: await pageLayout(await browser.newPage()), banned: [...Object.keys(replace), sessionId, new URL(inspireUrl).hostname], log });
   await pdfPage.close();
