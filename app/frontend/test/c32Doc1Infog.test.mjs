@@ -24,6 +24,16 @@ test('the infographic story page has the Problem/Opportunity, Solution, Benefits
   assert.ok(!text.includes('statistically likely|'), 'the header problem line is whole or left out');
 });
 
+// C38-C03ar1-02: a KPI whose text does not fit is left out with its icon, never an icon beside empty text.
+test('the infographic KPIs box never draws an icon with no text', () => {
+  const long = 'sum of ' + 'extraordinarilylongmetricnamewithoutanybreak'.repeat(4);
+  const row = { No: 'P01-U01', Name: 'Mix', Statement: 'Stores sell a different mix.', KPIs: [{ name: 'sum of quantity' }, { name: long }, { name: 'average basket' }] };
+  const { svg } = storyPage(row, {});
+  const parts = svg.split('data-kpi=').slice(1); parts.slice(0, -1).forEach((g) => assert.match(g, /<text /, 'every KPI icon has its text'));
+  assert.ok(!svg.includes('extraordinarilylong'), 'the unfit KPI is not drawn');
+  assert.equal((svg.match(/data-kpi=/g) || []).length, 2);
+});
+
 // RC7W-W5-02 (REQ-632: run Download hands the bytes to the browser, nothing is saved to the run folder): the panel must not claim "Not made yet".
 test('the Documents panel says files are made on download, not a bare "Not made yet"', async () => {
   const { readFileSync } = await import('node:fs');

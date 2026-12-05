@@ -2,7 +2,7 @@
 // fields, boxes (Problem/Opportunity, Solution, Benefits, Who, Value, KPIs; an empty one is left out) and the go/inspire footer with the link to the use case.
 import { P, pill, ring, arrow } from './shapes.js';
 import { frame, LAND, PORT, useCaseLink } from './common.js';
-import { textBlock, esc, FONT, measure } from './text.js';
+import { textBlock, shows, esc, FONT, measure } from './text.js';
 import { icon, iconDisc } from './icons.js';
 import { iconFor } from '../../../iconWords.js';
 import { plainBusiness } from '../../docText.js';
@@ -42,7 +42,7 @@ function bodies(row, S, value, w, h) {
     }]);
   }
   const kpis = (Array.isArray(row.KPIs) ? row.KPIs : []).map((k) => plainBusiness(String(k?.name || '')).trim()).filter(Boolean).slice(0, 3);
-  if (kpis.length) out.push(['kpis', 'KPIs', (x, y) => kpis.map((k, i) => { const step = Math.min(40, room / kpis.length); const yy = y + top + i * step;
+  if (kpis.length) out.push(['kpis', 'KPIs', (x, y) => kpis.filter((k) => shows(inW - 34, k, { maxLines: 1 })).map((k, i, a) => { const step = Math.min(40, room / a.length); const yy = y + top + i * step; // a KPI whose text does not fit is left out with its icon
     return `<g data-kpi="${i + 1}">${icon(iconFor(k, 'target'), x + 18, yy, 24, P.blue)}${txt(x + 52, yy + 1, k, { w: inW - 34, maxLines: 1, color: P.body }).svg}</g>`; }).join('')]);
   return out;
 }
