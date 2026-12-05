@@ -147,6 +147,8 @@ export const driversOn = (plan, answers) => plan.drivers.filter((d) => answers.d
 export const kindLabel = (d) => d.label;
 export const partOf = (yearly, id) => (yearly?.parts || []).find((p) => p.id === id) || null;
 export const moneyText = (unit, amount) => (Number.isFinite(Number(amount)) ? valueChips([{ kind: 'money', unit: unit || DEFAULT_CURRENCY, amount: Number(amount) }], 1).shown[0]?.text || '' : '');
+// C38-C02r2r1-03: the model echoes the plan range as raw digits ("100000-100000000"); a person reads it as money ("$100K to $100M").
+export const rangesAsMoney = (text, currency) => String(text ?? '').replace(/\b(\d{4,})\s*[-\u2013]\s*(\d{4,})\b/g, (_m, lo, hi) => `${moneyText(currency, lo)} to ${moneyText(currency, hi)}`);
 export const totalText = (yearly) => (yearly?.total ? moneyText(yearly.total.unit, yearly.total.amount) : '');
 // A count of records, rows or groups is whole.
 export const countText = (n) => Math.round(Number(n)).toLocaleString('en-US');

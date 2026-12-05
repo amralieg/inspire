@@ -554,7 +554,7 @@ function createRoutePolicy(deps) {
       const named = target.useCaseIds.length === 1 ? owned.name || 'this use case' : 'these use cases';
       const extra = verdict.unreadable ? `; Inspire also could not read who manages the App (${verdict.unreadable})` : '';
       if (owned.unreadable) return { allowed: false, rule, status: 503, message: `Only an owner of ${named}, or an App manager, can ${action}: ${owned.why}${extra}. Try again` };
-      return { allowed: false, rule, message: `Only an owner of ${named}, or an App manager, can ${action}: ${owned.why}${extra}.` };
+      return { allowed: false, rule, message: `Only an owner of ${named}, or an App manager, can ${action}: ${owned.why}${extra}. Ask an owner or an App manager to do it.` };
     }
     return { allowed: false, rule, message: `Inspire has no access rule named ${rule} for ${key}, so it refuses it.` };
   }
