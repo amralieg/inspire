@@ -178,6 +178,32 @@ test('(g) Switch to All records keeps the item open in the drawer with the same 
   await context.close();
 });
 
+test('(g3) the drawer stack offers the compare toggle on a step that has one, and each mode draws the server points', async () => {
+  const { page, seen, context } = await openFocus();
+  await at(page, 'Item 1 of 3');
+  await button(page, 'Switch to All records').click();
+  const stack = page.locator('[data-focus-stack]');
+  await stack.waitFor();
+  const chart = stack.locator('[data-focus-compare-chart]');
+  await button(page, 'Population').click();
+  await chart.locator('svg').waitFor();
+  assert.equal(await chart.locator('svg circle.vz-mark').count(), 4 + 1, 'four points plus this record');
+  assert.ok(seen.compares.some((q) => q.mode === 'population' && q.record_key === THREE[0].record_key));
+  await context.close();
+});
+
+test('(g4) a step whose rows cannot be drawn is hidden in the drawer stack, never shown as "No data to draw"', async () => {
+  const blank = THREE.map((r) => ({ ...r, before: null, after: null }));
+  const { page, context } = await openFocus({ routes: { records: lister(blank, { actions: true, changes: true, summary: SUMMARY }) } });
+  await at(page, 'Item 1 of 3');
+  await button(page, 'Switch to All records').click();
+  const stack = page.locator('[data-focus-stack]');
+  await stack.waitFor();
+  assert.equal(await stack.getByText('No data to draw').isVisible().catch(() => false), false);
+  assert.equal(await stack.locator('[data-viz="gauge"] svg').count(), 1, 'the other charts still draw');
+  await context.close();
+});
+
 test('(g2) the One by one / All records toggle in the bar keeps the current item and step', async () => {
   const { page, context } = await openFocus();
   await at(page, 'Item 1 of 3');
