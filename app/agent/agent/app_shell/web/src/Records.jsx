@@ -447,7 +447,7 @@ function Drawer({ queue = null, meta, row: given, onClose, history, canModify, t
               <div className="done" role="status">{doneText(current, shownUnit(unit, recordCurrency(meta, current, row), kind), kind, choices)}{closedBy && <small className="done-by" data-closed-by>{closedBy}</small>}
                 {readOnly && <small className="done-by" data-read-only>{undoBatch ? READ_ONLY : theirs ? READ_ONLY_THEIRS : READ_ONLY_KEPT}</small>}</div>
             )}
-            {spec ? <FocusStack spec={spec} rows={clusterRows} row={row} kind={storyKind} /> : story ? <RecordStory story={story} view={view} kind={storyKind} money={population?.money || null} queue={queue}
+            {spec ? <FocusStack spec={spec} rows={clusterRows} row={row} kind={storyKind} pageId={pageId} /> : story ? <RecordStory story={story} view={view} kind={storyKind} money={population?.money || null} queue={queue}
               primary={open3 && !work && resolveWay ? { label: resolveText(current?.value_at_stake ?? row.value_at_stake, shownUnit(unit, recordCurrency(meta, current, row), kind), kind),
                 onSave: finish(resolveWay.c), write: closeWrite(resolveWay.c), attrs: { 'data-act': QUICK_CLOSE.done[1], 'data-choice': resolveWay.c.id, 'data-key': 'd' } } : null} /> : saving && (
               <section className="sec" aria-label={saveLabel}>
