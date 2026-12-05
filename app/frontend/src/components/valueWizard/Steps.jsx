@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { PlainMessage } from '../TechnicalDetails';
-import { countText, likelyLineOf, moneyText, partOf, recordsOf, totalText } from '../../lib/valueWizard.js';
+import { countText, likelyLineOf, moneyText, partOf, rangesAsMoney, recordsOf, totalText } from '../../lib/valueWizard.js';
 import Ask from './Ask.jsx';
 import StepQuestion from './StepQuestion.jsx';
 import FormulaLine from './FormulaLine.jsx';
@@ -53,7 +53,7 @@ export function StepKinds({ plan, answers, onToggle }) {
             <label key={d.id} className={`flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2 text-start ${on ? 'border-primary-solid ring-1 ring-primary-solid' : 'border-border hover:bg-bg-subtle'}`}>
               <input type="checkbox" aria-label={`Include ${d.label}`} checked={on} onChange={() => onToggle(d.id)} className="mt-1" />
               <span aria-hidden="true" className="text-xl leading-none">{(() => { const I = DRIVER_ICONS[d.id] || Sparkles; return <I size={20} />; })()}</span>
-              <span className="min-w-0 flex-1"><b className="block text-sm text-text-primary">{d.label}</b><span className="block text-sm text-text-secondary">{d.why}</span>
+              <span className="min-w-0 flex-1"><b className="block text-sm text-text-primary">{d.label}</b><span className="block text-sm text-text-secondary">{rangesAsMoney(d.why, answers.currency)}</span>
                 <span className="mt-0.5 block text-sm font-semibold uppercase tracking-wide text-text-secondary">{d.verb}</span></span>
               <span className="shrink-0 text-sm font-semibold text-text-secondary">Include</span>
             </label>
@@ -77,7 +77,7 @@ export function StepKind({ plan, driver, kindAt, kindOf, answers, yearly, onInpu
     <div data-wizard-page={`driver:${driver.id}`} onInput={() => setHeld((h) => h ?? liveTotal)} onPointerUpCapture={release} onKeyUpCapture={release} onBlurCapture={release} className="flex-1 space-y-2 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-3 lg:space-y-0">
       {/* FX-106: the title row sits over the formula and charts, in the column beside the inputs, so the page fits the body with every input listed. */}
       <div className="lg:col-span-2">
-        <StepQuestion question={`How big is ${driver.label.toLowerCase()} for one ${plan.case_noun}?`} explainer={driver.why} example={`if one ${plan.case_noun} costs 40 today and this use case saves a quarter of it, enter 25%.`} />
+        <StepQuestion question={`How big is ${driver.label.toLowerCase()} for one ${plan.case_noun}?`} explainer={rangesAsMoney(driver.why, answers.currency)} example={`if one ${plan.case_noun} costs 40 today and this use case saves a quarter of it, enter 25%.`} />
       </div>
       <div className="flex min-w-0 items-center gap-3 lg:col-span-2">
         <span aria-hidden="true" className="text-xl">{(() => { const I = DRIVER_ICONS[driver.id]; return I && <I size={24} />; })()}</span>

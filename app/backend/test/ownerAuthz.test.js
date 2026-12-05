@@ -97,7 +97,7 @@ test('another reader of the history table cannot grant on a build they do not ow
   await withPolicy(w, async (url) => {
     const got = await call(url, GRANT_ROUTE, { action: 'grant' });
     assert.equal(got.status, 403, JSON.stringify(got.data));
-    assert.match(got.data.message || got.data.error || '', /Only an owner of/);
+    assert.match(got.data.message || got.data.error || '', /Only an owner of.*Ask an owner or an App manager to do it\./);
     assert.doesNotMatch(got.data.message || got.data.error || '', /N01-U01/, 'REQ-260: the refusal names the use case, never its id');
     assert.equal(w.grants.length, 0, 'no grant call is made');
   });
