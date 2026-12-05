@@ -4254,6 +4254,8 @@ app.get('/api/inspire/sessions', requireToken, async (req, res) => {
     const { inspire_database, warehouse_id } = req.query;
     const missing = [['inspire_database', inspire_database], ['warehouse_id', warehouse_id]].filter(([, v]) => !v).map(([k]) => k);
     if (missing.length) return res.status(400).json({ error: `Missing query parameter: ${missing.join(' and ')}.` });
+    // C38-C08r1-01: opening the runs list is the owner's visit a queued run waits for (RC7W-W2-08), so the queue moves now; the list does not wait for it.
+    runPlanApi.ctxOf(req).then((ctx) => runPlanApi.plans.tick(ctx)).catch((err) => console.warn(`run plan tick: ${String(err && err.message).slice(0, 200)}`));
 
     const parsed = splitInspireDatabase(inspire_database);
     if (!parsed) {
