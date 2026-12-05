@@ -5,7 +5,7 @@ import { FILTERS, TABLE, appInfo, openApp, serveDist } from './harness.mjs';
 
 let served;
 let browser;
-before(async () => { served = await serveDist(); browser = await chromium.launch({ args: [`--unsafely-treat-insecure-origin-as-secure=${served.origin}`] }); });
+before(async () => { served = await serveDist(); browser = await chromium.launch({ args: ['--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests', `--unsafely-treat-insecure-origin-as-secure=${served.origin}`] }); });
 after(async () => { await browser?.close(); served?.close(); });
 
 const INSPIRE = 'https://inspire.example.com';

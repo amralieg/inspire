@@ -20,7 +20,7 @@ let browser;
 
 before(async () => {
   served = await serveDist();
-  browser = await chromium.launch({ args: [`--unsafely-treat-insecure-origin-as-secure=${served.origin}`] });
+  browser = await chromium.launch({ args: ['--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests', `--unsafely-treat-insecure-origin-as-secure=${served.origin}`] });
 });
 
 after(async () => {

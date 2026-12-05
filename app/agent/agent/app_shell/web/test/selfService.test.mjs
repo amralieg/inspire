@@ -12,7 +12,7 @@ const label = (n) => `Item number ${n} with a long descriptive name`;
 const DASH = '#/n01_u05/dashboard'; // REQ-506: a use case opens on Work, so the dashboard tests ask for it
 let served;
 let browser;
-before(async () => { served = await serveDist(); browser = await chromium.launch({ args: [`--unsafely-treat-insecure-origin-as-secure=${served.origin}`] }); });
+before(async () => { served = await serveDist(); browser = await chromium.launch({ args: ['--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests', `--unsafely-treat-insecure-origin-as-secure=${served.origin}`] }); });
 after(async () => { await browser?.close(); served?.close(); });
 
 const failing = (times, fail) => {
@@ -125,7 +125,7 @@ test('an error that carries a grant offers Copy what to send with the sentence a
   const card = page.locator('[data-card="pareto"]');
   await card.locator('.tile-err').waitFor();
   await card.locator('[data-copy-send]').click();
-  await page.waitForFunction(() => /Copied/.test(document.querySelector('.toast .toast-t')?.textContent || ''));
+  await page.waitForFunction(() => /Copied/.test(document.querySelector('.toast .toast-t')?.textContent || ''), null, { timeout: 4000 }).catch(async (e) => { throw new Error(`DIAG secure=${await page.evaluate(() => `${window.isSecureContext} ${typeof navigator.clipboard} ${document.hasFocus()}`)} w=${await page.evaluate(() => navigator.clipboard.writeText('x').then(() => 'ok', (x) => String(x)))} ${e.message}`.slice(0, 900)); });
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   assert.match(copied, /^This chart could not load: /);
   assert.match(copied, /GRANT SELECT ON TABLE main\.sales\.loss TO `sam@example\.com`/);
