@@ -41,6 +41,12 @@ test('the main Inspire App file stays under its budget and leaves every later pa
   }
 });
 
+// REQ-066: a real margin, so one more feature cannot break the build; the limit itself is never raised.
+test('the main Inspire App file keeps at least 100 KB under its 1,300,000-byte budget', () => {
+  const size = fs.statSync(path.join(DIST, 'assets', entry())).size;
+  assert.ok(MAIN_BUDGET - size >= 100_000, `main file is ${size} B, margin ${MAIN_BUDGET - size} B, need 100,000`);
+});
+
 async function serve(dir) {
   const loads = [];
   const app = express();
