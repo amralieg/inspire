@@ -231,14 +231,14 @@ export default function DomainsStep({ draft, setDraft, settings, onReady, onSett
           {tables.length > 0 && <button type="button" className={BTN} onClick={() => propose()}>Try again</button>}
         </div>
       )}
-      {!error && domains.length > 0 && (
+      {!error && (domains.length > 0 || !loading) && (
         <>
           <p data-wiz-domains-summary="" className="text-sm text-text-primary">{plural(domains.length, 'domain')}, {plural(subCount, 'subdomain')}, {plural(total, 'table')}{loading ? ' so far' : ''}</p>
           {!loading && note.merged && note.merged.from > note.merged.to && <p data-domains-dedupe className="text-sm text-text-secondary">{note.merged.from} found, merged to {note.merged.to}.</p>}
           {!loading && note.skipped > 0 && <p data-domains-skipped role="note" className="text-sm text-text-secondary">{note.skipped} of {note.total} chunks skipped: the model did not answer for them, so their tables are not grouped yet. Add a domain to regroup.</p>}
           <p className="text-sm text-text-secondary">{problemText('word_count', 'domain')} {problemText('word_count', 'subdomain')}</p>
           {smallNames.length > 0 && <p data-domains-small-hint className="text-sm text-text-secondary">{smallDomainsHint(smallNames, MERGE_BELOW_TABLES)}</p>}
-          <ul data-wiz-domains-grid="" className="grid grid-cols-[repeat(auto-fit,minmax(calc((100%_-_3rem)/5),1fr))] gap-3">{domains.map((d) => <Domain key={d.name} domain={d} domains={domains} onChange={(next) => setDraft({ domains: next })} />)}</ul>
+          <ul data-wiz-domains-grid="" className="grid grid-cols-[repeat(auto-fit,minmax(calc((100%_-_3rem)/5),1fr))] gap-3">{domains.map((d) => <Domain key={d.name} domain={d} domains={domains} onChange={(next) => setDraft({ domains: next })} />)}{!loading && !adding && <li data-domain-add="" className="flex"><button type="button" aria-label="Add domain" className={`${BTN} flex min-h-24 w-full items-center justify-center text-3xl`} onClick={() => setAdding(true)}>+</button></li>}</ul>
           {domains.length > DOMAIN_RULES.domain_count.max && <p role="alert" className="text-sm text-error-fg">{countProblem}</p>} {/* the shell's Next accepts fewer than the minimum, so only the maximum is shown as a refusal */}
           {adding ? (
             <div className="flex flex-wrap items-center gap-2">
@@ -252,7 +252,6 @@ export default function DomainsStep({ draft, setDraft, settings, onReady, onSett
             </div>
           ) : (
             <div className="flex gap-2">
-              <button type="button" className={`${BTN} px-6 py-3`} onClick={() => setAdding(true)}>Add domain</button>
               <button type="button" className={BTN} onClick={() => setDraft({ domains: [] })}>Remove all</button>
             </div>
           )}
