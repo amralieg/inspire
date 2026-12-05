@@ -34,8 +34,8 @@ test('4: Standard Look on a joined App shows only the App place', () => {
 
 test('5: Advanced is today\'s steps after How to build, with no Measure step', () => {
   const scope = { ...FULL, build: BUILD_ADVANCED };
-  assert.deepEqual(ids(withApp, scope), ['how', 'delivery', 'data', 'grouping', 'first_run', 'where', 'summary']);
-  assert.deepEqual(labels(withApp, scope), ['How to build', 'What to deliver', 'Data & results', 'Data groups', 'First run', 'Where it lives', 'Review & build']);
+  assert.deepEqual(ids(withApp, scope), ['how', 'delivery', 'data', 'grouping', 'first_run', 'features', 'where', 'summary']);
+  assert.deepEqual(labels(withApp, scope), ['How to build', 'What to deliver', 'Data & results', 'Data groups', 'First run', 'What people can do', 'Where it lives', 'Review & build']);
   assert.deepEqual(ids(noApp, { ...NO_SCOPE_STEPS, firstRun: true, build: BUILD_ADVANCED }), ['how', 'delivery', 'data', 'first_run', 'summary']);
 });
 
