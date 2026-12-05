@@ -56,7 +56,7 @@ function ConsultantCard({ counts }) {
   return (
     <div aria-label="Discovery effort saved" role="group" data-consultant-saved="" data-metric="saved" className={`${CARD} ${metricStyle('saved').box}`}>
       <span className={`${CAP} flex items-center gap-2`}><Tile metric="saved" />Discovery effort saved · this run</span>
-      <span className="my-0.5 text-[28px] font-extrabold leading-tight tabular-nums text-success-fg">{moneyText(CONSULTANT_DEFAULTS.currency, got.amount)}</span>
+      <button type="button" data-consultant-open="" aria-expanded={open} aria-label="Discovery cost: show the hours" onClick={() => setOpen(!open)} className="my-0.5 self-start rounded-md text-start text-[28px] font-extrabold leading-tight tabular-nums text-success-fg underline decoration-dotted underline-offset-4">{moneyText(CONSULTANT_DEFAULTS.currency, got.amount)}</button>
       <span className="text-caption text-text-secondary">{`${got.hours} hours at ${moneyText(CONSULTANT_DEFAULTS.currency, got.rate_per_hour)} an hour`}</span>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
         <span className="text-caption text-text-secondary">Typical rates. <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={LINK}>See the hours</button> to change them.</span>

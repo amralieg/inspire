@@ -22,6 +22,7 @@ export const runAmount = (value) => {
 const money = (a) => (a ? moneyText(a.currency, a.amount) : null);
 
 export function RunBoxes({ status, score, value, valueKnown, uses, mvps }) {
+  const [hours, setHours] = useState(false);
   const waiting = WAITING[status];
   const amount = waiting ? null : runAmount(value);
   const got = consultantSaved({ use_cases: uses, mvps }, consultantPrefs().overrides);
@@ -43,7 +44,8 @@ export function RunBoxes({ status, score, value, valueKnown, uses, mvps }) {
     <div data-run-boxes="" data-run-value="" className={`${RUN_COLS} w-[42rem] shrink-0`}>
       <StatBox metric="score" label="Average score" hooks={{ 'data-score-box': '' }} {...scoreBox} />
       <StatBox metric="value" label="Total value" hooks={{ ...(amount && !waiting ? { 'data-run-value-box': '' } : {}) }} figureHooks={amount && !waiting ? { 'data-run-value-total': '', 'data-run-value-state': calculated ? 'calculated' : 'estimated' } : {}} {...valueBox} />
-      <StatBox metric="saved" label="Discovery cost saved" {...savedBox} />
+      <StatBox metric="saved" label="Discovery cost saved" hooks={{ role: 'button', tabIndex: 0, 'aria-expanded': hours, 'data-saved-open': '', onClick: (e) => { e.stopPropagation(); setHours(!hours); }, onKeyDown: (e) => { e.stopPropagation(); if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setHours(!hours); } } }} {...savedBox} />
+      {hours && <div className="col-span-3 rounded-lg border border-border bg-surface p-3"><ConsultantHours counts={{ use_cases: uses, mvps }} /></div>}
     </div>
   );
 }
