@@ -11,7 +11,7 @@ import { viteOptions, VITE_CACHE_DIR, TEST_HOST } from './uiSupport.mjs';
 import { chromium } from 'playwright';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const PROBE = fs.readFileSync(path.join(os.homedir(), '.claude/skills/ui-flow-review/probe.js'), 'utf8');
+const PROBE = fs.readFileSync(new URL('./uiFlowProbe.js', import.meta.url), 'utf8');
 let browser; let server;
 test.after(async () => { if (browser) await browser.close(); if (server) await server.close(); });
 

@@ -10,7 +10,7 @@ import { DOMAINS, HUBS } from './d5RunPlannerFixtures.mjs';
 
 test.after(closeBrowser);
 
-const PROBE = fs.readFileSync(path.join(os.homedir(), '.claude/skills/ui-flow-review/probe.js'), 'utf8');
+const PROBE = fs.readFileSync(new URL('./uiFlowProbe.js', import.meta.url), 'utf8');
 const probe = async (page) => JSON.parse(await page.evaluate(PROBE));
 // The step is mounted alone (no dialog), so the dialog-height check belongs to the shell lane; the rest of the probe runs here.
 const clean = (r, label) => {
