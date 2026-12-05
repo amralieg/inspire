@@ -163,6 +163,7 @@ test('C6: 126 use cases, 3 ticked: Calculate value for 3 reads 0 of 3 calculated
     const list = ui.page.getByRole('region', { name: 'Use case list' });
     const rows = list.locator('[data-use-case-row]');
     await rows.first().waitFor({ timeout: 15000 });
+    const first = await rows.first().getAttribute('data-use-case-no');
     for (let i = 0; i < 3; i += 1) await rows.nth(i).getByRole('checkbox').first().check();
     const bar = ui.page.getByRole('toolbar', { name: 'Actions for the selected use cases' });
     await bar.getByRole('button', { name: /^Calculate value for 3/ }).click();
@@ -172,7 +173,8 @@ test('C6: 126 use cases, 3 ticked: Calculate value for 3 reads 0 of 3 calculated
     const label = ui.page.locator('[data-value-run-label]');
     assert.equal((await label.innerText()).trim(), '0 of 3 calculated');
     for (let i = 0; i < 50 && !open.size; i += 1) await ui.page.waitForTimeout(100);
-    for (const r of open.values()) r();
+    for (let i = 0; i < 50 && !open.has(first); i += 1) await ui.page.waitForTimeout(100);
+    open.get(first)();
     for (let i = 0; i < 100 && !/^1 of 3/.test(await label.innerText()); i += 1) await ui.page.waitForTimeout(100);
     assert.equal((await label.innerText()).trim(), '1 of 3 calculated', (await ui.page.locator('[data-use-case-row]').first().innerText()).slice(0, 400) + ' PUT:' + puts.join(',') + ' ERR:' + ui.pageErrors.join('|'));
   } finally { for (const r of open.values()) r(); await ui.close(); }
