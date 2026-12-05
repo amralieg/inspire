@@ -60,7 +60,7 @@ export default function DataStep({ draft, setDraft, apiFetch, settings, onReady,
   const shown = unreadable.filter((t) => !left.includes(t));
   const chosen = Array.isArray(draft?.chosen) ? draft.chosen : [];
   const usable = usableChosen(chosen, locked);
-  const loaded = useCallback((rows) => onLocked?.(rows.filter((r) => !r.accessible).map((r) => r.fullName)), [onLocked]);
+  const loaded = useCallback((rows) => onLocked?.(rows.filter((r) => !r.accessible && !r.unknown).map((r) => r.fullName)), [onLocked]);
   const match = draft?.path === PATH_MATCH; // Match brings use cases for existing data: only the pick grid, no find choice
   const choice = match ? DATA_CHOOSE : draft?.dataChoice;
   const ready = choice === DATA_CHOOSE && usable.length > 0 && count !== 0;

@@ -307,6 +307,7 @@ function WizStepHarness({ step }) {
   const [launched, setLaunched] = useState('');
   const [edits, setEdits] = useState([]);
   const [failed, setFailed] = useState('');
+  const [locked, setLocked] = useState([]); // the real wizard keeps the Data step's no-access catalogs here
   if (step === 'planAdvance') return <ThemeProvider><PlanAdvanceProbe /></ThemeProvider>;
   const Step = WIZ_STEPS[step];
   if (!Step) return <p>Unknown wizard step {step}</p>;
@@ -319,7 +320,7 @@ function WizStepHarness({ step }) {
   };
   return (
     <ThemeProvider>
-      <Step draft={draft} setDraft={setDraft} settings={SETTINGS} apiFetch={apiFetch} onReady={(on) => setReady(on ? 'yes' : 'no')}
+      <Step draft={draft} setDraft={setDraft} settings={SETTINGS} apiFetch={apiFetch} onReady={(on) => setReady(on ? 'yes' : 'no')} locked={locked} onLocked={setLocked}
         registerStart={(fn) => setStart(() => fn)} launchParams={() => ({ ...WIZ_HARNESS_PARAMS })} onEditStep={(id) => setEdits((list) => [...list, id])} {...(window.__WIZ_PROPS__ || {})} />
       {start && <button type="button" onClick={runStart}>Harness start</button>}
       <output aria-label="Wizard draft" className="sr-only">{JSON.stringify(draft)}</output>
