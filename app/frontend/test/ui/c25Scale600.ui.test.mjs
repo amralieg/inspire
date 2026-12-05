@@ -26,11 +26,14 @@ test('the Use cases tab of a 600 use case run shows the last row title within 3 
     const list = ui.page.getByRole('region', { name: 'Use case list' });
     await list.locator('[data-use-case-row]').first().waitFor({ timeout: 30000 });
     await ui.page.evaluate(() => { window.__lt = []; window.__mu = []; new MutationObserver((ms) => window.__mu.push(ms.slice(0, 50).map((m) => m.type[0] + (m.attributeName || '') + '@' + (m.target.nodeType === 1 ? m.target.tagName + '.' + String(m.target.className).slice(0, 25) + '#' + (m.target.getAttribute('data-use-case-no') || m.target.getAttribute('role') || '') : '#t')).filter((v, i, a) => a.indexOf(v) === i).join('|') + ' ' + Math.round(performance.now()) + ':' + ms.length + ':' + ms.filter((m) => m.type === 'childList').length + ':' + ms.filter((m) => m.type === 'attributes').length + ':' + ms.filter((m) => m.type === 'characterData').length)).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true }); new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__lt.push(Math.round(e.startTime) + ':' + Math.round(e.duration)))).observe({ entryTypes: ['longtask'] }); });
+    const cdp = await ui.page.context().newCDPSession(ui.page); await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start');
     const start = Date.now();
     await list.getByText('Scale case 600', { exact: true }).first().waitFor({ state: 'attached', timeout: 30000 });
     console.log('SCALE600_ATTACHED', Date.now() - start);
     await list.getByText('Scale case 600', { exact: true }).first().scrollIntoViewIfNeeded();
     const ms = Date.now() - start;
+    const { profile } = await cdp.send('Profiler.stop'); const self = new Map(); const byId = new Map(profile.nodes.map((n) => [n.id, n])); profile.samples.forEach((id, i) => { const n = byId.get(id); const k = n.callFrame.functionName + '@' + n.callFrame.url.split('/').pop() + ':' + n.callFrame.lineNumber + ':' + n.callFrame.columnNumber; self.set(k, (self.get(k) || 0) + (profile.timeDeltas[i] || 0) / 1000); });
+    console.log('SCALE600_PROF', JSON.stringify([...self].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([k, v]) => k + '=' + Math.round(v))));
     console.log("SCALE600_MS", ms, JSON.stringify(await ui.page.evaluate(() => ({ lt: window.__lt, mu: window.__mu, now: Math.round(performance.now()), rows: document.querySelectorAll("[data-use-case-row]").length, nodes: document.querySelectorAll("*").length, st: document.querySelector("[aria-label=\"Use case list\"]").scrollTop }))));
     assert.ok(await list.locator('[data-use-case-row]').count() >= 1);
     assert.ok(ms < 3000, `the last row's title shows ${ms} ms after the first row`);
