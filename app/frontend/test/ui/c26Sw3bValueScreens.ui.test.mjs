@@ -67,7 +67,7 @@ for (const [w, h] of SIZES) {
 
   test(`REQ-652/653 ${w}: every step asks one question (16px) with an explainer and an example, all text at least 14px`, async () => {
     await withWizard(w, h, async ({ dialog }) => {
-      for (const p of ['data', 'kinds', 'driver:risk_avoided', 'story', 'terms']) {
+      for (const p of ['data', 'kinds', 'driver:risk_avoided', 'adjustments', 'economics', 'story', 'terms']) {
         await goTo(dialog, p);
         const q = dialog.locator('[data-step-question]');
         assert.equal(await q.count(), 1, `${p}: exactly one [data-step-question]`);
@@ -75,7 +75,7 @@ for (const [w, h] of SIZES) {
         assert.ok(parseFloat(await q.evaluate((e) => getComputedStyle(e).fontSize)) >= 16, `${p}: question below 16px`);
         assert.ok((await dialog.locator('[data-step-explainer]').innerText()).trim().length > 20, `${p}: explainer`);
         assert.match(await dialog.locator('[data-step-example]').innerText(), /e\.g\.|for example|example/i, `${p}: example`);
-        const small = await dialog.locator('[data-wizard-body]').evaluate((b) => [...b.querySelectorAll('*')].filter((e) => e.offsetParent && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && !e.closest('svg') && parseFloat(getComputedStyle(e).fontSize) < 14).map((e) => `${e.tagName}:${e.textContent.trim().slice(0, 24)}`));
+        const small = await dialog.evaluate((b) => [...b.querySelectorAll('*')].filter((e) => e.offsetParent && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && !e.closest('svg') && parseFloat(getComputedStyle(e).fontSize) < 14).map((e) => `${e.tagName}:${e.textContent.trim().slice(0, 24)}`));
         assert.deepEqual(small.slice(0, 5), [], `${p}: text under 14px`);
       }
     });
