@@ -1063,3 +1063,26 @@ def test_the_failed_run_closes_open_steps_with_a_plain_message(agent_ns):
         pass
     assert any(s.get("message") == "Pipeline failed: closing open step" for s in steps)
     assert not any(EM in str(s.get("message")) for s in steps)
+
+
+# ---------------------------------------------------------------- C38-C02r1r1r1-03/-04 final catalog names and scope
+
+
+def test_per_value_clones_collapse_and_a_swapped_word_on_other_tables_stays(agent_ns):
+    obj = ns_inspire(agent_ns)
+    ucs = [elite(f"U{i}", f"{cur} Chargeback Refund Prevention", f"{cur} Chargeback Refund Prevention", "c.s.acct, c.s.txn", 8.0 - i / 10,
+                 "Anomaly Detection") for i, cur in enumerate(["CNY", "EUR", "GBP"])]
+    other = elite("O", "SEPA Chargeback Refund Prevention", "SEPA Chargeback Refund Prevention", "c.s.other", 7.0, "Anomaly Detection")
+    kept, log = obj._dedup_by_signature(ucs + [other], "duplicate decision")
+    assert [u["No"] for u in kept] == ["U0", "O"] and len(log) == 2
+
+
+def test_final_selection_keeps_in_scope_use_cases_with_distinct_names(agent_ns):
+    obj = ns_inspire(agent_ns)
+    obj._gate_schema_index = lambda: {"tables": {"c.s.acct": {}, "c.s.txn": {}}}
+    a = elite("A", "Detect Dormant Account Patterns", "Detect Dormant Account Patterns", "c.s.acct", 8.0)
+    b = elite("B", "Detect Dormant Account Patterns", "Detect Dormant Account Patterns", "c.s.txn", 8.0)
+    out = elite("C", "Estimate Customer Lifetime Value", "Estimate Customer Lifetime Value", "c.s.customers", 8.0)
+    kept = obj._distinct_names(obj._keep_in_scope([a, b, out]))
+    assert [u["No"] for u in kept] == ["A", "B"] and len({u["Name"] for u in kept}) == 2
+    assert out["selection_drop_reason"] == "reads a table outside this run's scope"
