@@ -487,7 +487,7 @@ def _settings_inspire(agent_ns, outputs):
     context = {"uc_id": "N01-U01", "key": (5150, "N01-U01", 3), "use_case": {"Name": "Predict churn"}, "job_id": 77, "spec": {"outputs": outputs}, "urls": {},
                "app_host": {"name": "churn-desk-ab12", "merged": False}}
     core = type("Core", (), {"SETTINGS_VERSION": 2})
-    return inst._implement_app_settings(context, {"shell_core": core}, {"id": "n01_u01"}, None, "off", outputs)
+    return inst._implement_app_settings(context, {"shell_core": core, "shell_sql": type("Sql", (), {"sibling_items": staticmethod(lambda rows, skip: [])})}, {"id": "n01_u01"}, None, "off", outputs)
 
 
 def test_the_alerts_setting_is_off_by_default_and_when_on_names_the_apps_alerts_folder(agent_ns):

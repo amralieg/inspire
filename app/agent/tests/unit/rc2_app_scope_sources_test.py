@@ -20,7 +20,7 @@ def test_a_generated_builds_app_settings_carry_every_source_table_with_its_colum
     context = {"uc_id": "N05-U02", "key": (5150, "N05-U02", 3), "use_case": use_case, "job_id": 77, "spec": {"outputs": {"app_access": "sp"}}, "urls": {},
                "app_host": {"name": "supply-desk-ab12", "merged": False}}
     core = type("Core", (), {"SETTINGS_VERSION": 2})
-    written = inst._implement_app_settings(context, {"shell_core": core}, {"id": "n05_u02"}, None, "off", {"app_access": "sp"})
+    written = inst._implement_app_settings(context, {"shell_core": core, "shell_sql": type("Sql", (), {"sibling_items": staticmethod(lambda rows, skip: [])})}, {"id": "n05_u02"}, None, "off", {"app_access": "sp"})
     assert written["scope_sources"] == [{"table": STORES, "columns": ["store_id", "city"]},
                                         {"table": SALES, "columns": ["franchise", "TotalPrice", "transaction_id"]}]
 
@@ -50,7 +50,7 @@ def test_a_failed_column_read_lists_the_table_by_name_and_logs_one_plain_line(ag
     context = {"uc_id": "N05-U02", "key": (5150, "N05-U02", 3), "use_case": use_case, "job_id": 77, "spec": {"outputs": {}}, "urls": {},
                "app_host": {"name": "supply-desk-ab12", "merged": False}}
     core = type("Core", (), {"SETTINGS_VERSION": 2})
-    written = inst._implement_app_settings(context, {"shell_core": core}, {"id": "n05_u02"}, None, "off", {"app_access": "sp"})
+    written = inst._implement_app_settings(context, {"shell_core": core, "shell_sql": type("Sql", (), {"sibling_items": staticmethod(lambda rows, skip: [])})}, {"id": "n05_u02"}, None, "off", {"app_access": "sp"})
     assert written["scope_sources"] == [{"table": STORES, "columns": []}, {"table": SALES, "columns": ["franchise", "TotalPrice", "transaction_id"]}]
     named = [line for line in log.lines if "listed by name only" in line]
     assert len(named) == 1 and STORES in named[0] and "\n" not in named[0]

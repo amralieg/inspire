@@ -86,7 +86,7 @@ def test_the_app_settings_title_is_the_use_case_name_with_no_id_prefix(agent_ns,
     context = {"uc_id": "N02-U01", "key": (5150, "N02-U01", 1), "use_case": {"No": "N02-U01", "Name": NAME}, "job_id": 77,
                "spec": {"outputs": {"app_access": "sp"}}, "urls": {}}
     core = type("Core", (), {"SETTINGS_VERSION": 1})
-    written = inst._implement_app_settings(context, {"shell_core": core}, {"id": "n02_u01"}, None, "off", context["spec"]["outputs"])
+    written = inst._implement_app_settings(context, {"shell_core": core, "shell_sql": type("Sql", (), {"sibling_items": staticmethod(lambda rows, skip: [])})}, {"id": "n02_u01"}, None, "off", context["spec"]["outputs"])
     assert written["title"] == NAME, "the App title is the use case name, the same text a rename writes"
 
 
