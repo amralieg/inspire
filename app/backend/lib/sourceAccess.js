@@ -72,7 +72,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     const chunks = [];
     for (let i = 0; i < tables.length; i += PROBE_CHUNK) chunks.push(tables.slice(i, i + PROBE_CHUNK));
     const done = await inPool(chunks, 4, async (chunk) => {
-      if (chunk.length > 1) {
+      if (chunk.length > POLICY_PARALLEL) {
         const sql = chunk.map((t) => `(SELECT 1 FROM ${I.quoteTable(t)} LIMIT 0)`).join(' UNION ALL ');
         if (await sqlRows(req.dbHost, reader, warehouseId, { sql, parameters: null }).then(() => true, () => false)) return chunk.map(() => null);
       }
