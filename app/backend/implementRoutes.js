@@ -1979,7 +1979,7 @@ function registerImplementRoutes(app, deps) {
       const t = I.tableParts(table);
       const [useCatalog, useSchema] = [['USE CATALOG', 'catalog', t.catalog], ['USE SCHEMA', 'schema', `${t.catalog}.${t.schema}`]];
       const grants = [useCatalog, useSchema, ['SELECT', 'table', table]].map(([privilege, level, object]) => I.grantSql({ privilege, level, object }, builder));
-      const failed = token ? (await runPersonGrants(req, token, warehouseId, grants)).failed.filter((f) => f.startsWith('GRANT SELECT')) : ['no sign-in'];
+      const failed = token ? (await runPersonGrants(req, token, warehouseId, grants)).failed.filter((f) => f.startsWith(grants[2])) : ['no sign-in'];
       if (!failed.length) return null;
       const rows = await accessRowsOf(req, await appTokenOf(req), warehouseId, table).catch(() => []);
       return { table, owner: (I.accessPlan(table, rows).gaps[0] || {}).owner || '' };
@@ -2214,7 +2214,7 @@ function registerImplementRoutes(app, deps) {
     const jobId = int64Id((history.find((r) => r.job_id) || {}).job_id);
     const held = history[0] && history[0].status === I.IMPLEMENT_VIBE_NOT_MET ? history[0].spec_version : null;
     const appUpdate = history[0] ? I.appShellUpdate(history, buildStamp()) : null;
-    const builtBy = I.implementBuildRunId(history[0]) || (history[0] && history[0].status !== 'failed' && /^\d{1,19}$/.test(String(history[0].implement_run_id || '')) ? String(history[0].implement_run_id) : '');
+    const builtBy = I.implementBuildRunId(history[0]) || (I.IMPLEMENT_ACTIVE_STATUSES.includes(history[0]?.status) ? String(history[0].implement_run_id || '') : '');
     const uninstallRun = I.uninstallRunId(history[0]);
     // The fifth entry is the latest-runs read (kept for its side effects); the sixth is the build run, which names the link to follow; the seventh is the uninstall run.
     const [appInfo, runInfo, stalled, person, , buildRun, uninstallRunInfo] = await Promise.all([
