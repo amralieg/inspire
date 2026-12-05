@@ -174,3 +174,18 @@ test('REQ-631: header cards carry the metric icon tile; the average score and th
     assert.ok(await ui2.page.locator('[data-score-box][data-metric="score"]').count() > 0, 'the average score box is score blue');
   } finally { await ui2.close(); }
 });
+
+// T-RES-11: the header shows what the MVPs saved per currency (each on its own) and does not throw on saved chips.
+test('T-RES-11: header Saved line renders per currency with saved chips', async () => {
+  const saved = { ...value(2500000), saved: [{ kind: 'money', unit: 'USD', amount: 1e6 }, { kind: 'money', unit: 'EUR', amount: 2e6 }] };
+  const mountSaved = (app) => {
+    app.get('/api/inspire/value/totals', (req, res) => totalsQueryMissing(req, res) || res.json({ ...sessionTotals, run: { ...RUN, ...saved }, run_value: saved }));
+    mount(app);
+  };
+  const ui = await openUi('results', { ...REVIEW_STATE, results: REVIEW_RESULTS }, '', { mount: mountSaved });
+  try {
+    const h = ui.page.locator('[data-run-value] [data-value-headline="saved"]');
+    await h.waitFor({ timeout: 20000 });
+    assert.match(await h.innerText(), /€2M · \$1M/, 'currencies separated by a dot, not a plus');
+  } finally { await ui.close(); }
+});

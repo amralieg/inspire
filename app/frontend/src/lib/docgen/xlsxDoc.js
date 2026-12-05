@@ -36,6 +36,7 @@ const CELL = {
   type: (u) => ({ value: u.type }), technique: (u) => ({ value: u.technique }), sponsor: (u) => ({ value: u.sponsor }), beneficiary: (u) => ({ value: u.beneficiary }),
   tables_count: (u) => ({ value: (u.tables || []).length }),
   tables: (u) => ({ value: (u.tables || []).join(', ') }),
+  best_of_best_reason: (u) => ({ value: u.bobReason }),
   statement: (u) => ({ value: u.statement }),
   use_case_story: (u) => ({ value: u.solution }),
   value_story: (u) => ({ value: u.value?.story }),
@@ -152,7 +153,7 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
   return zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', compression: 'DEFLATE' });
 }
 
-// REQ-656: the one-click workbook holds the 19 default columns (no raw-key dump).
+// REQ-656: the one-click workbook holds the 20 default columns (no raw-key dump).
 export function buildUseCasesXlsx(useCases, values, businessName, theme = null, format = 'xlsx', { appUrl = '', sessionId = '' } = {}) {
   const model = { ...buildDocModel({ businessName, useCases, values, options: { languages: ['English'] } }), appUrl, sessionId: String(sessionId) };
   return buildXlsx(model, DEFAULT_EXCEL_COLUMNS, theme, useCases, [], [], format);

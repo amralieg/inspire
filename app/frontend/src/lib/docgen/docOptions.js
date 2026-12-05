@@ -49,19 +49,19 @@ const COLUMN_GROUPS = [
   { id: 'identity', label: 'Identity', columns: [['id', 'ID'], ['name', 'Use case'], ['domain', 'Domain'], ['subdomain', 'Subdomain'], ['type', 'Type'], ['open', 'Open']] },
   { id: 'business', label: 'Business', columns: [['statement', 'Statement'], ['use_case_story', 'Use case story'], ['business_value', 'Business value'], ['sponsor', 'Sponsor'],
     ['beneficiary', 'Beneficiary'], ['priority_alignment', 'Priority alignment'], ['strategic_alignment', 'Strategic alignment'], ['strategy_levels', 'Strategy levels']] },
-  { id: 'value', label: 'Value', columns: [['inspire_score', 'Score'], ['quality', 'Quality'], ['priority', 'Priority'], ['value', 'Value (USD)'], ['value_status', 'Value status'], ['value_story', 'Value story'],
+  { id: 'value', label: 'Value', columns: [['inspire_score', 'Score'], ['quality', 'Quality'], ['priority', 'Priority'], ['best_of_best_reason', 'Best of Best / below bar reason'], ['value', 'Value (USD)'], ['value_status', 'Value status'], ['value_story', 'Value story'],
     ['y1', 'Year 1'], ['y2', 'Year 2'], ['y3', 'Year 3'], ['financial', 'Financial benefits'], ['non_financial', 'Non-financial benefits']] },
   { id: 'data', label: 'Data', columns: [['tables_count', 'Tables (count)'], ['tables', 'Tables'], ['technique', 'Technique'], ['foundations', 'Foundations']] },
   { id: 'delivery', label: 'Delivery', columns: [['kpis', 'KPIs'], ['key_results', 'Expected key results'], ['measures', 'Measures of success']] },
 ];
 // The flat list in the sheet order (REQ-622: every field, in the order of the wireframe); each column names its group.
-const LEGACY_ORDER = ['id', 'name', 'domain', 'subdomain', 'inspire_score', 'quality', 'priority', 'value', 'value_status', 'y1', 'y2', 'y3', 'type', 'technique', 'sponsor',
+const LEGACY_ORDER = ['id', 'name', 'domain', 'subdomain', 'inspire_score', 'quality', 'priority', 'best_of_best_reason', 'value', 'value_status', 'y1', 'y2', 'y3', 'type', 'technique', 'sponsor',
   'beneficiary', 'tables_count', 'tables', 'statement', 'use_case_story', 'value_story', 'business_value', 'kpis', 'key_results', 'measures', 'financial', 'non_financial', 'foundations',
   'priority_alignment', 'strategic_alignment', 'strategy_levels', 'open'];
 const BY_ID = Object.fromEntries(COLUMN_GROUPS.flatMap((g) => g.columns.map(([id, label]) => [id, { id, label, group: g.id }])));
 export const EXCEL_COLUMNS = LEGACY_ORDER.map((id) => BY_ID[id]);
-// REQ-656: the default and one-click Excel columns, 19 of them, in sheet order.
-export const DEFAULT_EXCEL_COLUMNS = ['id', 'name', 'domain', 'subdomain', 'inspire_score', 'priority', 'value', 'value_status', 'y1', 'y2', 'y3', 'type', 'technique', 'sponsor', 'beneficiary', 'tables', 'statement', 'business_value', 'kpis'];
+// REQ-656: the default and one-click Excel columns, 20 of them, in sheet order.
+export const DEFAULT_EXCEL_COLUMNS = ['id', 'name', 'domain', 'subdomain', 'inspire_score', 'priority', 'value', 'value_status', 'y1', 'y2', 'y3', 'type', 'technique', 'sponsor', 'beneficiary', 'tables', 'statement', 'business_value', 'kpis', 'best_of_best_reason'];
 export const EXCEL_GROUPS = COLUMN_GROUPS.map((g) => ({ id: g.id, label: g.label, columns: EXCEL_COLUMNS.filter((c) => c.group === g.id).map((c) => c.id) }));
 // The ticked columns in the sheet order (an unknown id is dropped).
 export const orderedColumns = (ids) => EXCEL_COLUMNS.map((c) => c.id).filter((id) => (ids || []).includes(id));
@@ -85,7 +85,7 @@ export function defaultDocOptions(language = 'English', count = 2) {
     layouts: {}, // D9: the layout picked per document type; none picked means the recommended one
     languages: [language],
     blocks: ['use_case_story', 'value_story', 'value_projection', 'inspire_score', 'disclaimer'],
-    columns: [...DEFAULT_EXCEL_COLUMNS], // REQ-656: 19 useful columns; the wizard can tick any other
+    columns: [...DEFAULT_EXCEL_COLUMNS], // REQ-656: 20 useful columns; the wizard can tick any other
     style: 'original', // REQ-526: the four designs come first; the original is the default
     palette: 'databricks',
     customColor: '',

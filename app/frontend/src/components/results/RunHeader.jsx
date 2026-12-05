@@ -25,12 +25,12 @@ function ValueCard({ value, why, setWhy }) {
   return (
     <div aria-label="Business value at stake" role="group" data-run-value="" data-run-value-box="" data-metric="value" className={`${CARD} ${metricStyle('value').box}`}>
       <span className={`${CAP} flex items-center gap-2`}><Tile metric="value" />Business value at stake · per year</span>
-      <span className="my-0.5 text-[28px] font-extrabold leading-tight tabular-nums text-db-red-fg"><RunValueTotal value={value} neutral /></span>
+      <span className="my-0.5 text-[28px] font-extrabold leading-tight tabular-nums text-db-red-fg"><RunValueTotal value={value} neutral separate /></span>
       <span className="text-caption text-text-secondary">
         <span data-run-dot="" aria-hidden="true" className={`me-1.5 inline-block h-2 w-2 rounded-full ${calculated ? 'bg-success-fg' : 'bg-warning-fg'}`} />
         {`${calculated ? 'Calculated' : 'Provisional'}: ${statusCounts(value?.n_calculated ?? 0, value?.n_estimated ?? 0)}`}
       </span>
-      <RunValueKinds value={value} className="mt-1 text-caption text-text-secondary" />
+      <RunValueKinds value={value} className="mt-1 text-caption text-text-secondary" separate />
       <CountNotes run={value || {}} />
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
         <span className="text-caption text-text-secondary">An estimate, not a promise. <button type="button" aria-expanded={why} onClick={() => setWhy(!why)} className={LINK}>Why?</button></span>

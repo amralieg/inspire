@@ -168,14 +168,14 @@ export function AllRunsValuePanel({ reply, total = 0 }) {
 
 // FX-34b (REQ-078, REQ-096, REQ-451): what the run value also says: what the MVPs saved, the non-money kinds (hours, counts) and how many
 // MVPs it is from. Nothing renders for a run with no measured MVP.
-export function RunValueKinds({ value, className = '' }) {
+export function RunValueKinds({ value, className = '', separate = false }) {
   const saved = valueChips(value?.saved, Infinity).shown;
   const chips = valueChips(value?.kinds, Infinity).shown;
   const mvps = Number(value?.n_mvps) || 0;
   if (!saved.length && !chips.length && !mvps) return null;
   return (
     <span data-value-kinds="" className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${className}`}>
-      {saved.length > 0 && <span>Saved <span data-value-headline="saved" className="font-bold tabular-nums text-success-fg">{saved.map((c) => c.text).join(' + ')}</span></span>}
+      {saved.length > 0 && <span>Saved <span data-value-headline="saved" className="font-bold tabular-nums text-success-fg">{saved.map((c) => c.text).join(separate ? ' · ' : ' + ')}</span></span>}
       {chips.map((c) => <span key={`${c.kind}:${c.unit}`} data-value-chip={c.unit} data-value-kind={c.kind} className="rounded-md border border-border px-1.5 py-0.5 tabular-nums">{c.text}</span>)}
       {mvps > 0 && <span data-value-mvps="">{`from ${pluralOf(mvps, 'MVP')}`}</span>}
     </span>
@@ -198,12 +198,12 @@ export function unifiedTotal(totals, chosen = '', sent = null) {
   if (list.length < 2 || list.some((t) => fxTo(t.currency, to, sent) === null)) return null;
   return { currency: to, amount: list.reduce((a, t) => a + t.amount * fxTo(t.currency, to, sent), 0) };
 }
-export function RunValueTotal({ value, neutral = false }) {
+export function RunValueTotal({ value, neutral = false, separate = false }) { // separate: each currency on its own, as the Overview totals show them
   const totals = value?.totals || [];
   if (!totals.length) return <Badge data-run-value-state="not-calculated">Not calculated</Badge>;
   // Green when the total is calculated, amber when any of it is only estimated.
   const calculated = Number(value?.n_calculated) > 0 && !(Number(value?.n_estimated) > 0);
-  const one = unifiedTotal(totals, value?.currency, value);
+  const one = separate ? null : unifiedTotal(totals, value?.currency, value);
   return (
     <span data-run-value-total="" data-run-value-state={calculated ? 'calculated' : 'estimated'} className={neutral ? 'text-text-primary' : calculated ? 'text-success-fg' : 'text-warning-fg'}>
       {one ? moneyText(one.currency, one.amount) : totals.map((t) => moneyText(t.currency, t.amount)).join(' + ')}
