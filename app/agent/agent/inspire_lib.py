@@ -44439,15 +44439,6 @@ Start your response with the CSV header line: use_case_id,domain
             self._log_funnel_stage("canonical_title_dedup", n_in, n_in)
             return use_cases
 
-    def _keep_in_scope(self, use_cases: list) -> list:
-        """T-GEN-03: a run keeps only use cases whose tables are in its own column registry; one that reads a table the run never scanned has no data evidence."""
-        known = (self._gate_schema_index() or {}).get("tables") or {}
-        out = [uc for uc in use_cases if not known or all(t in known or t.startswith("/volumes") for t in self._uc_table_refs(uc))]
-        for uc in use_cases:
-            if uc not in out:
-                uc["selection_drop_reason"] = "reads a table outside this run's scope"
-        return out
-
     def _distinct_names(self, use_cases: list) -> list:
         """T-GEN-01: no two kept use cases share a name. A same-named twin on other tables is a different decision and stays;
         it takes the leaf of a table the first one lacks (else a count), so the catalog and the UI list every row by a distinct name."""
@@ -44919,7 +44910,7 @@ Start your response with the CSV header line: use_case_id,domain
 
         self._score_below_bar_use_cases(selected, universe, schema_details, context)
         selected, below = self._attach_below_bar_use_cases(selected, universe, mode)
-        kept = self._distinct_names(self._keep_in_scope(selected + below))
+        kept = selected + below
         kept_ids = {id(uc) for uc in kept}
         rejected_all = [uc for uc in universe if id(uc) not in kept_ids]
         outcome = self._record_quality_bar_outcome(mode, kept)
@@ -51599,8 +51590,7 @@ Only include entries for subdomains that need renaming. Start your response with
             return True
         if not sa[0] or sa[0] != sb[0] or sa[3] != sb[3] or not set(sa[2]) & set(sb[2]):
             return False
-        template = sa[2] == sb[2] and len(la - lb) == len(lb - la) == 1  # one title word swapped, the rest equal: a per-value clone
-        return len(la & lb) >= 2 and (la <= lb or lb <= la or template)
+        return len(la & lb) >= 2 and (la <= lb or lb <= la)
 
     def _uc_decision_key(self, uc: dict) -> tuple:
         sig = self._uc_dedup_signature(uc)
