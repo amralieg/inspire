@@ -30,6 +30,13 @@ const world = (count, { clockStep = 0 } = {}) => {
 };
 const tablesOf = (out) => { const l = []; walk(out.catalogs, (n) => { if (n.level === 'table') l.push(n); }); return l; };
 
+test('C38-C05r3-02: tables the person chose (Let me choose) stay in even over 100 tables when unsure', async () => {
+  const out = await classifyScope(world(101), { chosen: true });
+  const unsure = tablesOf(out).filter((t) => t.unsure);
+  assert.equal(unsure.length, 50);
+  for (const t of unsure) { assert.equal(t.in, true); assert.equal(t.reason, 'unsure, kept'); }
+});
+
 test('REQ-786: with more than 100 tables an unsure table is Excluded, "unsure, left out (over 100 tables)"', async () => {
   const out = await classifyScope(world(101), {});
   const unsure = tablesOf(out).filter((t) => t.unsure);

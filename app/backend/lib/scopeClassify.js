@@ -87,7 +87,7 @@ function tableVerdict(v, big) {
 
 // deps: { query(sql) -> rows[], ask(prompt) -> text (may throw), now() -> ms }.
 // REQ-602: onProgress({ done, total }) counts the catalog reads, the catalog call, the schema calls and the table batches; the total is fixed once the catalogs are known (reads + the catalog call), so the bar never moves its denominator.
-async function classifyScope(deps, { catalogs: only = [], picks = [], budgetMs = REQUEST_CAP_MS, onProgress = () => {} } = {}) {
+async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = false, budgetMs = REQUEST_CAP_MS, onProgress = () => {} } = {}) {
   const startedAt = deps.now();
   const budget = Number(budgetMs) > 0 ? Number(budgetMs) : REQUEST_CAP_MS;
   const over = () => deps.now() - startedAt >= budget;
@@ -123,7 +123,7 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], budgetMs =
   const under = (fqn) => !pickList.length || pickSet.has(fqn) || fqn.split('.').some((_, i, a) => i && i < a.length && pickSet.has(a.slice(0, i).join('.')));
   const parentOfPick = (fqn) => parents.has(fqn);
   const cats = listed.map((r) => ({ name: text(r.catalog_name), comment: sameLine(r.comment) })).filter((c) => counted.has(c.name) && (!wanted.size || wanted.has(c.name)));
-  const big = cats.reduce((n, c) => n + (Number(counted.get(c.name)) || 0), 0) > OVER; // the picked scope: over 100 tables, an unsure node is left out
+  const big = cats.reduce((n, c) => n + (Number(counted.get(c.name)) || 0), 0) > OVER && !chosen; // over 100 tables an unsure node is left out, unless the person chose the data (Let me choose): what they picked is never dropped
 
   // names and comments of schemas and tables, per catalog (information_schema only)
   const data = {};
@@ -230,7 +230,7 @@ function registerScopeClassifyRoute(app, deps, { requireToken } = deps) {
       };
       let result;
       try {
-        result = await deps.labelProgress.track(body.progress_id, RP.forwardedPerson(req.headers || {}), (onProgress) => classifyScope({ query, ask, now: deps.now ? () => deps.now().getTime() : Date.now }, { catalogs: body.catalogs, picks: body.picks, budgetMs: body.budget_ms, onProgress }));
+        result = await deps.labelProgress.track(body.progress_id, RP.forwardedPerson(req.headers || {}), (onProgress) => classifyScope({ query, ask, now: deps.now ? () => deps.now().getTime() : Date.now }, { catalogs: body.catalogs, picks: body.picks, chosen: body.chosen === true, budgetMs: body.budget_ms, onProgress }));
       } catch (err) { if (err.message !== 'budget') throw fail(502, 'The catalogs could not be read. Try again.'); result = { partial: true, partial_note: 'The catalogs are still being read.', catalogs: [...new Set([...(body.catalogs || []), ...(body.picks || []).map((p) => String(p).split('.')[0])])].map((name) => ({ level: 'catalog', name, fqn: name, in: true, reason: PENDING, pending: true, tables: 0, children: [] })), unreadable: [] }; } // the first read outran the budget: answer 2xx so the client asks again, never a 5xx
       res.json(result);
     } catch (err) {

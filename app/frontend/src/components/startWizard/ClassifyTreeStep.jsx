@@ -48,7 +48,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
     if (asked.current.key !== key) {
       const progress_id = newSessionId();
       setProgressId(progress_id);
-      asked.current = { key, promise: postOf(settings)('/api/inspire/scope/classify', { warehouse_id: warehouseId, progress_id, ...(scope.length ? { catalogs: scope } : {}), ...(picks && picks.length ? { picks } : {}) }) };
+      asked.current = { key, promise: postOf(settings)('/api/inspire/scope/classify', { warehouse_id: warehouseId, progress_id, ...(scope.length ? { catalogs: scope } : {}), ...(picks && picks.length ? { picks } : {}), ...(picks ? { chosen: true } : {}) }) };
     }
     asked.current.promise
       .then(async (data) => {
@@ -64,7 +64,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
             const rest = pendingTops(cur);
             if (!rest.length) break;
             setResting(rest.length);
-            const more = await postOf(settings)('/api/inspire/scope/classify', { warehouse_id: warehouseId, progress_id: newSessionId(), ...(scope.length ? { catalogs: scope } : {}), picks: rest });
+            const more = await postOf(settings)('/api/inspire/scope/classify', { warehouse_id: warehouseId, progress_id: newSessionId(), ...(scope.length ? { catalogs: scope } : {}), picks: rest, ...(picks ? { chosen: true } : {}) });
             if (stop.current.stopped) break;
             const next = mergeRest(cur, more);
             const same = pendingTops(next).join('\n') === rest.join('\n');
@@ -74,7 +74,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
             cur = next;
             stop.current.cur = next;
             if (!cancelled) setAnswer(next);
-            if (same) { setAnswer(stopPending(next)); break; } // a call that sorted nothing: settle the rest, never a partial answer with no Stop
+            if (same) { setAnswer(stopPending(next, !!picks)); break; } // a call that sorted nothing: settle the rest, never a partial answer with no Stop
           }
         } catch (err) { /* the part already classified stays; the rest stays kept and labelled */ }
         if (!cancelled) setResting(0);
@@ -84,7 +84,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings?.token, settings?.databricksHost, warehouseId, scopeKey, attempt]);
 
-  const stopNow = () => { stop.current.stopped = true; setAnswer(stopPending(stop.current.cur)); setResting(0); };
+  const stopNow = () => { stop.current.stopped = true; setAnswer(stopPending(stop.current.cur, !!picks)); setResting(0); };
   const evaluated = useMemo(() => (result ? evaluateTree(result, overrides) : null), [result, overrides]);
 
   // The draft is written in the same event as the click (never one render later), and once when the classification arrives.
