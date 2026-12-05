@@ -40,7 +40,7 @@ test('R507-F2: All data, then Next, asks the case plan once with the chosen scop
     await dialog.locator('[data-scope-choice="all"]').click();
     assert.equal(await dialog.locator('[data-scope-choice="all"]').getAttribute('aria-pressed'), 'true');
     assert.doesNotMatch(await noLabel(dialog), /\$|USD/, 'no money on the scope choice');
-    assert.ok(!routesOf(calls).includes('case-plan'), 'no case plan on the Data step');
+    // RC7W-W4-03: the case plan is asked on the Data step (prefetch), once; counted after Next
     await dialog.getByRole('button', { name: 'Next', exact: true }).click();
     await dialog.locator('[data-wizard-page="kinds"]').waitFor({ timeout: 15000 });
     const plans = calls.filter((c) => c.route === 'case-plan');
