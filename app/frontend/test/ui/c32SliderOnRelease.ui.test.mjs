@@ -1,4 +1,4 @@
-// c32_val1 RC7W-W4-04 (T-VAL-02, REQ-450): while the mouse is held on a slider no preview is asked (the total stays); on release one is sent.
+// c32_val1 RC7W-W4-04 (T-VAL-02, REQ-450): REQ-450 (Amr): while the mouse is held and moving on a slider the total is asked live (throttled), not only on release.
 // Browser test: runs on Databricks CI only, not on the Mac.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,7 +7,7 @@ import { goTo, mountWizard, openCard, openWizard } from './valueWizardSupport.mj
 
 test.after(closeBrowser);
 
-test('RC7W-W4-04: no preview request while the pointer is held on a slider; one after release (must-fail on the base)', async () => {
+test('REQ-450: previews are asked while the pointer is held and moving on a slider (must-fail on the base)', async () => {
   const previews = [];
   const { ui, card, page } = await openCard(mountWizard({ previews }));
   try {
@@ -21,9 +21,7 @@ test('RC7W-W4-04: no preview request while the pointer is held on a slider; one 
     await page.mouse.down();
     await page.mouse.move(box.x + box.width * 0.5, box.y + box.height / 2, { steps: 10 });
     await page.waitForTimeout(600);
-    assert.equal(previews.length, before, 'nothing asked while the mouse is down');
+    assert.ok(previews.length > before, 'a preview is asked while the mouse is still down');
     await page.mouse.up();
-    await dialog.locator('[data-preview-state="ready"]').waitFor({ timeout: 15000 });
-    assert.ok(previews.length > before, 'a preview is asked after release');
   } finally { await ui.close(); }
 });
