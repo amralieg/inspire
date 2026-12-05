@@ -46,16 +46,25 @@ function genieRoutes() {
   return { calls, routes, hold: (on) => { hold = on; } };
 }
 
-const open = (info, options) => openApp(browser, served.base, info, options);
+// The App lands on Work; these walks start on the dashboard, where the charts are, and move to Work with the hash.
+const open = (info, options) => openApp(browser, served.base, info, { hash: `#/${info.pages[0].id}/dashboard`, ...options });
+const goSection = (page, id) => page.evaluate((to) => { location.hash = `#/${location.hash.split('/')[1].split('?')[0]}/${to}`; }, id);
 const ready = (page) => page.waitForFunction((n) => [...document.querySelectorAll('[data-card]')].filter((c) => c.querySelector('canvas')).length === n
   && document.querySelectorAll('section.card--table tbody tr').length >= 2, 4);
 const readyWork = async (page) => {
-  await page.locator('[data-rail="work"]').click();
+  await goSection(page, 'work');
   await page.waitForFunction(() => document.querySelectorAll('[data-work] .card--list tbody tr').length > 0);
 };
 const askButton = (within, name) => within.getByRole('button', { name: `Ask Genie about ${name}`, exact: true });
 
+// Sending a question opens Genie full height in place of the page. The next ask goes back to the section it started from.
+async function back(page) {
+  if (await page.locator('[data-genie-full]').count()) await page.evaluate(() => { location.hash = window.__home; });
+  else await page.evaluate(() => { window.__home = location.hash; });
+}
+
 async function ask(page, calls, name, typed, within = page) {
+  await back(page);
   await askButton(within, name).first().click();
   const box = page.locator('form.ask-box');
   await box.waitFor();
@@ -171,6 +180,7 @@ test('a plan line asks Genie about its own record, the plan sends its lines, and
 });
 
 async function askAbout(page, calls, chart, item) {
+  await back(page);
   await askButton(page.locator('[data-card]'), chart).first().click();
   const box = page.locator('form.ask-box');
   await box.waitFor();
