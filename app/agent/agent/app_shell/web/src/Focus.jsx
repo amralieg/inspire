@@ -83,8 +83,6 @@ function Compare({ page, spec, step, row, items, level, onGone }) {
   const [failed, setFailed] = useState('');
   const key = keyOf(row);
   const cohort = spec.queue?.cohort_column || null;
-  useEffect(() => { const L = (window.__cl ||= []); L.push(`mount ${key} ${step.id} ${Math.round(performance.now())}`); return () => L.push(`unmount ${key} ${Math.round(performance.now())}`); }, []);
-  useEffect(() => { (window.__cl ||= []).push(`mode ${mode} ${Math.round(performance.now())}`); }, [mode]);
   const modes = Object.keys(COMPARE_NAMES).filter((m) => m !== 'cohort' || cohort);
   const others = useMemo(() => items.filter((r) => keyOf(r) !== key).slice(0, 3).map(keyOf), [items, key]);
   useEffect(() => {
