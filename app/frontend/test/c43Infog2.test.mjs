@@ -48,7 +48,8 @@ test('the four parts stay inside the page and their cards; PNGs of both orientat
           for (const el of g.querySelectorAll('text,[data-gfx]')) { const b = el.getBBox(); if (b.x < card.x - 1 || b.y < card.y - 1 || b.x + b.width > card.x + card.width + 1 || b.y + b.height > card.y + card.height + 1) out.push(`${g.dataset.ig} ${el.tagName} ${Math.round(b.x)},${Math.round(b.y)},${Math.round(b.width)}x${Math.round(b.height)}`); } }
         return out; });
       assert.deepEqual(bad, [], `${orientation}: nothing leaves its card`);
-      await page.close();
+      await page.close(); (globalThis.__viz ||= []).push(orientation + ' ' + png.toString('base64'));
     }
   } finally { await browser.close(); }
+  throw new Error(globalThis.__viz.map((v) => 'VIZ ' + v).join('\n'));
 });
