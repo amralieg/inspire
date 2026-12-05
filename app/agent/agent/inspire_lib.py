@@ -13120,7 +13120,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "a2ef4a2058a7a50c629accf8864bb93971663172278413c19382d821937959e7", "size": 2043900}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "61a1d9d40c9c57e78fb165deaa612fd4c5db3aa0ae99c8b6d717fa3a84763677", "size": 269772}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "400a455a6b63dc28ecc091f8e9d10a0e7b2605c5c46bcfa7f9f5843b5ca052b1", "size": 299501}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "a2ef4a2058a7a50c629accf8864bb93971663172278413c19382d821937959e7", "size": 2043900}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "61a1d9d40c9c57e78fb165deaa612fd4c5db3aa0ae99c8b6d717fa3a84763677", "size": 269772}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "8461a947edc10f85e13d6ac12025625abf9c27a1be139c688f72323a5885dac1", "size": 299668}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -36451,10 +36451,10 @@ def inspire_run_scoped_folder(base: str, plan) -> str:
     return os.path.join(base, f"plan_{token}") if token else base
 
 
-def inspire_merge_plan_results(saved, fresh, order) -> dict:
+def inspire_merge_plan_results(saved, fresh, run_seq) -> dict:
     """REQ-587 G5b: the session results after a planned run published: every entry of another run kept, the entries whose id starts
     with this run's AI number replaced by the run's own, run-level keys taken from the latest publisher."""
-    prefix = f"AI{int(order):02d}-"
+    prefix = inspire_run_use_case_prefix(run_seq)
     merged = {key: value for key, value in (saved if isinstance(saved, dict) else {}).items() if key != "domains"}
     merged.update({key: value for key, value in (fresh or {}).items() if key != "domains"})
     domains = []
@@ -36843,6 +36843,24 @@ class AtomicWriter:
             self.logger.warning(f"[G15 RELEASE_FAILED] the Generate lock for business '{business_name}' was not released and stays until it "
                                 f"expires: {redact_error(_err)}")
 
+    def claim_run_seq(self) -> int:
+        """REQ-811: this run's number N in AIxxxUCyyy: one more than the highest number of any run in the Inspire database, claimed once
+        per session and plan (a restart gets the same N back). The MERGE reads the whole table and the table is Serializable, so two
+        runs that claim together conflict, the loser retries with the new highest number and the two never share an N."""
+        if not self.enabled:
+            return 1
+        if self.__dict__.get("_run_seq") is None:
+            table = f"{inspire_quote_qualified_name(self.inspire_database)}.__inspire_run_seq"
+            key = inspire_sql_literal(f"{self.session_id}|{inspire_run_plan_token(self.run_plan)}")
+            self.spark.sql(f"CREATE TABLE IF NOT EXISTS {table} (run_key STRING, run_seq BIGINT, session_id BIGINT, created_at TIMESTAMP) "
+                           "USING DELTA TBLPROPERTIES ('delta.isolationLevel' = 'Serializable')")
+            inspire_retry_write_conflicts(lambda: self.spark.sql(
+                f"MERGE INTO {table} AS t USING (SELECT {key} AS run_key, (SELECT COALESCE(MAX(run_seq), 0) + 1 FROM {table}) AS run_seq, "
+                f"{self.session_id} AS session_id, current_timestamp() AS created_at) AS s ON t.run_key = s.run_key "
+                "WHEN NOT MATCHED THEN INSERT *"), f"the run number claim in {table}")
+            self._run_seq = int(self.spark.sql(f"SELECT run_seq FROM {table} WHERE run_key = {key}").collect()[0]["run_seq"])
+        return self._run_seq
+
     def _execute_session_write(self, sql, tag, wait=False, timeout=INSPIRE_WRITE_WAIT_SECONDS) -> bool:
         if not self.enabled:
             return True
@@ -36998,7 +37016,7 @@ class AtomicWriter:
                         saved = json.loads(saved_text) if saved_text else {}
                     except ValueError:
                         saved = {}
-                    merged = inspire_merge_plan_results(saved, results, order)
+                    merged = inspire_merge_plan_results(saved, results, self.claim_run_seq())
                     sets.append(f"results_json = parse_json({inspire_sql_literal(self._safe_json_str(merged))})")
                     guard = f" AND COALESCE(to_json(results_json), '') = {inspire_sql_literal(saved_text)}"
                 written = self._execute_session_write(f"UPDATE {self.session_table} SET {', '.join(sets)} WHERE session_id = {self.session_id}{guard}",
@@ -39818,7 +39836,7 @@ class DatabricksInspire:
     def _tracking_replace_predicate(self, session_id) -> str:
         """The replaceWhere of this run's tracking swap: a planned run replaces only the rows of its own AI number."""
         order = inspire_run_plan_order(getattr(self, "run_plan", None))
-        return f"session_id = {int(session_id)}" + (f" AND id LIKE '{inspire_use_case_id(order, 0)[:-2]}%'" if order else "")
+        return f"session_id = {int(session_id)}" + (f" AND id LIKE '{inspire_run_use_case_prefix(self._run_seq())}%'" if order else "")
 
     def _tracking_stage_suffix(self) -> str:
         token = inspire_run_plan_token(getattr(self, "run_plan", None))
@@ -39847,7 +39865,7 @@ class DatabricksInspire:
         merged = [uc for no, uc in (getattr(self, "_g7_merged_cards", None) or {}).items() if no not in shown]
         order = inspire_run_plan_order(getattr(self, "run_plan", None))
         if order:  # RC6-GEN-01: a planned run's rows all carry its AI number, or the replaceWhere constraint refuses the swap
-            merged = [dict(uc, No=inspire_use_case_id(order, len(use_cases) + k)) for k, uc in enumerate(merged, start=1)]
+            merged = [dict(uc, No=inspire_use_case_id(self._run_seq(), len(use_cases) + k)) for k, uc in enumerate(merged, start=1)]
         use_cases = list(use_cases) + merged
         self.carry_user_use_case_names(use_cases, self._existing_user_use_case_names())
         with self._tracking_lock:
@@ -45477,21 +45495,20 @@ Start your response with the CSV header line: use_case_id,domain
                 + cls._score_rank_part(uc.get("Priority"))
                 + (str(uc.get("No", "")),))
 
+    def _run_seq(self) -> int:
+        writer = getattr(self, "atomic_writer", None)
+        return writer.claim_run_seq() if writer else 1
+
     def _number_by_domain(self, use_cases: list) -> list:
-        order = inspire_run_plan_order(getattr(self, "run_plan", None))
-        if order:
-            # REQ-587 G5: a planned run owns its AI number, so two runs of one session never share an id.
-            for uc_idx, uc in enumerate(use_cases or [], start=1):
-                uc["No"] = inspire_use_case_id(order, uc_idx)
-            return list(use_cases or [])
-        by_domain = {}
-        for uc in use_cases or []:
-            by_domain.setdefault(uc.get("Business Domain") or "Other", []).append(uc)
-        ordered = []
-        for domain_idx, members in enumerate(by_domain.values(), start=1):
-            for uc_idx, uc in enumerate(members, start=1):
-                uc["No"] = inspire_use_case_id(domain_idx, uc_idx)
-                ordered.append(uc)
+        ordered = list(use_cases or [])
+        if not inspire_run_plan_order(getattr(self, "run_plan", None)):
+            by_domain = {}
+            for uc in ordered:
+                by_domain.setdefault(uc.get("Business Domain") or "Other", []).append(uc)
+            ordered = [uc for members in by_domain.values() for uc in members]
+        # REQ-811: every use case of a run carries the run's own number (unique in the Inspire database), then its place in the run.
+        for uc_idx, uc in enumerate(ordered, start=1):
+            uc["No"] = inspire_use_case_id(self._run_seq(), uc_idx)
         return ordered
 
     def _assign_provisional_ids(self, use_cases: list) -> list:
@@ -63542,7 +63559,7 @@ class JobLauncher:
                 inputs.append({"input_no": int(row["input_no"]), "verdict": accepted["verdict"], "confidence": accepted["confidence"],
                                "dropped_pieces": accepted["dropped"]})
                 use_cases.append({
-                    "No": inspire_use_case_id(1, len(use_cases) + 1), "Name": accepted["name"], "user_use_case_name": accepted["name"],
+                    "No": inspire_use_case_id(self._run_seq(), len(use_cases) + 1), "Name": accepted["name"], "user_use_case_name": accepted["name"],
                     "Business Domain": "", "Subdomain": "", "Statement": description, "usecase": description,
                     "Tables Involved": ", ".join(tables), "Primary Table": tables[0] if tables else "", "match_verdict": accepted["verdict"]})
             self._match_accepted = len(use_cases)

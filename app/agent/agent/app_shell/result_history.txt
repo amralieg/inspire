@@ -435,14 +435,18 @@ def inspire_plural(n, one, many=None, grouped=True):
     return f"{text} {one if number == 1 else many}"
 
 
-# REQ-569: use case ids are AIx-UCx. Sessions saved before wrote Nx-Ux and their tables are never rewritten, so every reader maps through
-# these three functions (the App keeps the same rules in app/shared/useCaseId.mjs).
+# REQ-569 + REQ-811: use case ids are AIxxxUCyyy (run number, use case number inside the run; AI001UC025). Earlier builds wrote AIx-UCx and
+# Nx-Ux, their tables are never rewritten, so every reader maps through these functions (the App keeps the same rules in app/shared/useCaseId.mjs).
 _INSPIRE_OLD_USE_CASE_ID = _inspire_re.compile(r"N(\d+)-U(\d+)")
-_INSPIRE_NEW_USE_CASE_ID = _inspire_re.compile(r"AI(\d+)-UC(\d+)")
+_INSPIRE_NEW_USE_CASE_ID = _inspire_re.compile(r"AI(\d+)-?UC(\d+)")
 
 
-def inspire_use_case_id(domain_idx, uc_idx):
-    return f"AI{domain_idx:02d}-UC{uc_idx:02d}"
+def inspire_run_use_case_prefix(run_seq):
+    return f"AI{int(run_seq):03d}UC"
+
+
+def inspire_use_case_id(run_seq, uc_idx):
+    return f"{inspire_run_use_case_prefix(run_seq)}{int(uc_idx):03d}"
 
 
 def inspire_parse_use_case_id(value):
