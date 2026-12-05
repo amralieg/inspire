@@ -198,6 +198,10 @@ export async function buildDocx(m, theme = {}, { chartPng, views, consultant } =
             .concat(extraParts(u).map(([l, items]) => [LB(l), partLines(items)]));
           if (facts.length) table(facts, [2600, W - 2600], { head: false, labelCol: true });
         }
+        if (has(m, 'use_case_story') && u.journey.length) { // REQ-751 (T-751-01): the technical section, the data journey from source tables to the decision
+          para(LB('Technical architecture and data journey'), { style: 'Heading2' });
+          table([[LB('Step'), LB('Databricks'), LB('Tables')], ...u.journey.map((j, i) => [`${i + 1}. ${j.step}`, j.feature, j.tables.join(', ')])], [4200, 2200, W - 6400], { band: true, headFill: fill });
+        }
         if (has(m, 'value_projection') && u.value && u.value.yearly.length) {
           para(LB('Three-year projection'), { style: 'Heading2' });
           const mt = (v) => moneyText(u.value.currency, v);

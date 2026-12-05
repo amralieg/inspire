@@ -49,3 +49,14 @@ test('B6: colorful (5+ distinct cell shadings)', () => {
   const f = new Set([...xml.matchAll(/w:shd [^>]*w:fill="([0-9A-Fa-f]{6})"/g)].map((x) => x[1].toUpperCase()).filter((c) => c !== 'FFFFFF'));
   assert.ok(f.size >= 5, `${f.size} shadings`);
 });
+
+// T-751-01 (REQ-751): a use case with a data journey gets a technical section naming its own tables and the Databricks steps.
+test('T-751-01: the Word use case has a technical architecture and data journey table', async () => {
+  const journey = [{ step: 'Point of sale emits sales events', databricks_feature: 'Auto Loader', tables: ['main.s.sales'] }, { step: 'Planner approves the reorder in the App', databricks_feature: 'Databricks Apps', tables: [] }];
+  const useCases = ARGS.useCases.map((u, i) => (i === 0 ? { ...u, 'Data Journey': journey } : u));
+  const mj = buildDocModel({ ...ARGS, useCases, options: defaultDocOptions('English') });
+  const z = await JSZip.loadAsync(await buildDocx(mj, resolveTheme('original', 'databricks', '', 'light'), { chartPng }));
+  const t = flat((await z.file('word/document.xml').async('string')).replace(/<\/w:t>/g, ' </w:t>'));
+  assert.match(t, /Technical architecture and data journey/); assert.match(t, /Auto Loader/); assert.match(t, /main\.s\.sales/); assert.match(t, /approves the reorder/);
+  assert.equal(t.split('Technical architecture and data journey').length - 1, 1, 'only the use case that has a journey');
+});

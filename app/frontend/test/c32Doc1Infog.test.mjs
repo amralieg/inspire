@@ -12,6 +12,18 @@ test('the infographic story page prints no table name and has no Data used box',
   }
 });
 
+// T-593-D13-01 / T-593-F-01: the boxes read Problem/Opportunity, Solution, Benefits, Value; no raw metric name; the header never prints a sentence cut short.
+test('the infographic story page has the Problem/Opportunity, Solution, Benefits and Value boxes', () => {
+  const row = { No: 'P01-U01', Name: 'Suggest products', Statement: 'Shoppers leave because the shop does not suggest the products they are statistically likely to buy next.', Solution: 'A model suggests items.',
+    'Business Value': 'Bigger baskets. At stake: $691.2K a year.', KPIs: [{ name: 'count_distinct of product' }], Sponsor: 'CFO', Beneficiary: 'Planner' };
+  const { svg } = storyPage(row, { value: { amount: 691200, currency: 'USD' } });
+  const boxes = [...svg.matchAll(/data-box="(\w+)"/g)].map((m) => m[1]);
+  for (const b of ['problem', 'solution', 'benefits', 'value']) assert.ok(boxes.includes(b), b);
+  const text = svg.replace(/<[^>]+>/g, '|');
+  assert.match(text, /PROBLEM\/OPPORTUNITY/); assert.match(text, /BENEFITS/); assert.ok(!/count_distinct/.test(text), 'no raw metric name');
+  assert.ok(!text.includes('statistically likely|'), 'the header problem line is whole or left out');
+});
+
 // RC7W-W5-02 (REQ-632: run Download hands the bytes to the browser, nothing is saved to the run folder): the panel must not claim "Not made yet".
 test('the Documents panel says files are made on download, not a bare "Not made yet"', async () => {
   const { readFileSync } = await import('node:fs');
