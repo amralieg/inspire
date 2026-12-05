@@ -6,6 +6,7 @@ import { valueChips } from '../lib/valueLedger';
 import { VALUE_DISCLAIMER, statusLabel, threeDigits } from '../lib/valueLabels';
 import { ValueCheckNote } from './ValueCheckNote.jsx';
 import { metricStyle } from '../lib/metricStyle';
+import { shownCheck } from '../lib/valueBulk.js';
 
 // REQ-438: the value box beside the Inspire score box on a card (REQ-524: the filled one; the score box is plain). Same size as the score box. States: none, estimated, calculated,
 // out of date (stale), no data. Pure display: the numbers come from the server (answers, totals), never from a formula here.
@@ -126,7 +127,8 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
   // REQ-771: a number a person typed is shown exactly, not rounded to three digits.
   const exact = yearly?.manual ? (() => { try { return new Intl.NumberFormat('en-US', { style: 'currency', currency: m.unit || 'USD', maximumFractionDigits: 0 }).format(m.amount); } catch { return null; } })() : null;
   const text = exact || moneyText(m.unit, amount);
-  const note = <ValueCheckNote check={yearly?.check} notCounted={!m.calculated && m.state !== 'measured'} />;
+  const check = m.state === 'measured' ? yearly?.check : shownCheck(yearly?.check, m.unit, m.amount);
+  const note = <ValueCheckNote check={check} notCounted={!m.calculated && m.state !== 'measured'} />;
   const box = (
     <div data-value-box="" data-value-box-state={m.state} data-value-yearly="" {...glow} title={VALUE_DISCLAIMER} onClick={stop} onKeyDown={stop}
       className={`${SZ} ${fill} ${inset ? (editable ? 'px-2 pt-[30px]' : 'px-2 pt-3') : editable ? 'pt-8' : ''} ${pulse ? 'animate-pulse' : ''}`}>
@@ -147,7 +149,7 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
     </div>
   );
   // FX-38b (W16 D25), REQ-524: the pill is inside the box, so the note sits one gap under the box and never covers the pill or leaves the box.
-  if (!yearly?.check?.outside) return box;
+  if (!check?.outside) return box;
   // REQ-511: in the row the pill sits inside the box, so the note goes one small gap below it and the row keeps the warning.
   if (inset) return <div className="flex flex-col items-center gap-3">{box}{note}</div>;
   return <div className="flex w-[8.5rem] shrink-0 flex-col items-center gap-3">{box}{note}</div>;

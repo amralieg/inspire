@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { moneyText } from './ValueBox';
 import Badge from './ui/Badge';
+import { outsideValueRange } from '../lib/valueBulk.js';
 import { valueChips } from '../lib/valueLedger';
 import { plural as pluralOf } from '../lib/plural';
 import { STATUS_LABELS, statusCounts, statusLabelOf } from '../lib/valueLabels';
@@ -90,13 +91,16 @@ const plural = (n, one, many) => (n === 1 ? one : many);
 
 // REQ-448, REQ-454: what the total leaves out and what it counts once.
 const rangeOf = (cur) => `${moneyText(cur, 1e5)} to ${moneyText(cur, 1e8)}`;
-export function CountNotes({ run }) {
+export function CountNotes({ run, useCases = null }) {
   const out = (run.excluded || []).reduce((s, e) => s + (Number(e.n) || 0), 0);
   const shared = Number(run.n_shared) || 0;
-  if (!out && !shared) return null;
+  // c40 valrange: the cards flag every shown amount outside the range, so the header counts the ones it still adds up (calculated ones).
+  const flagged = Object.values(useCases || {}).filter((u) => u && u.counted !== false && ['estimated', 'calculated'].includes(u.status) && outsideValueRange(u.amount)).length;
+  if (!out && !shared && !flagged) return null;
   return (
     <div data-value-count-notes="" className="mt-2 text-caption text-text-secondary">
       {out > 0 && <p>{`${out} ${plural(out, 'estimate', 'estimates')} outside ${rangeOf((run.excluded || [])[0]?.currency)} not counted: check the numbers`}</p>}
+      {flagged > 0 && <p>{`${flagged} ${plural(flagged, 'value', 'values')} outside ${rangeOf((run.excluded || [])[0]?.currency || 'USD')}: check the numbers`}</p>}
       {shared > 0 && <p>{`${shared} shared ${plural(shared, 'value', 'values')} counted once`}</p>}
     </div>
   );
@@ -141,7 +145,7 @@ export function RunValuePanel({ run, useCases, nameOf, counts }) {
           {Object.keys(provisional.leftOut).length > 0 && <p data-left-out="" className="mt-0.5 text-caption text-text-secondary">{Object.entries(provisional.leftOut).map(([c, n]) => `${moneyText(c, n)} left out of the total`).join(' · ')}</p>}
           {provisional.notes.length > 0 && <p data-provisional-note="" className="mt-0.5 text-caption text-text-secondary">{provisional.notes.join(' · ')}</p>}
           <Bar parts={byVerb} label="By kind of value" />
-          <CountNotes run={run} />
+          <CountNotes run={run} useCases={useCases} />
           <p className="mt-2 text-caption text-text-secondary">{`${pluralOf(counts?.useCases ?? run.n, 'use case')} · ${statusCounts(run.n_calculated, run.n_estimated)} · ${counts?.notWorkedOut ?? run.n_none} not worked out yet`}</p>
         </div>
       </div>

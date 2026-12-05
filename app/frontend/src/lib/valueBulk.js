@@ -29,6 +29,9 @@ export const rangeNote = (unit, amount) => (outsideValueRange(amount) || !Number
   ? `Check this value: ${moneyText(unit, amount) || amount} is outside the usual 100K-100M range`
   : `Check this value: ${moneyText(unit, amount)} a year was not approved by the AI review`);
 
+// c40 valrange: the check a card shows. The server's when it flagged the value; else the plain rangeNote when the shown amount is outside 100K-100M (saves of older builds carry no check).
+export const shownCheck = (check, unit, amount) => (check?.outside ? check : outsideValueRange(amount) ? { outside: true, plain: true, reason: rangeNote(unit, amount) } : null);
+
 // REQ-769: the bar's "n of N calculated" and the box's growing total (per currency, formatted like the value box) from the run's rows.
 export function runProgress(rows) {
   const counted = rows.filter((r) => r.state !== 'skipped');
