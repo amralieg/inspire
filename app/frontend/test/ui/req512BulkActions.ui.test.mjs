@@ -152,11 +152,12 @@ test('C6: 126 use cases, 3 ticked: Calculate value for 3 reads 0 of 3 calculated
   const open = new Map();
   const puts = [];
   const ui = await openUi('results', { ...REVIEW_STATE, useCases, results: many }, '', { mount: (app) => {
+    app.use((req, _res, next) => { if (req.path.includes('/value/')) puts.push(`${req.method}${req.path.slice(18)}`); next(); });
     mountReview(app);
     app.get('/api/inspire/value/answers', async (_req, res) => { await answersGate; res.json({ answers: {} }); });
     app.post('/api/inspire/value/case-plan', async (req, res) => { await new Promise((r) => open.set(req.body.use_case_id, r)); res.json({ plan: { ...PLAN, use_case_id: req.body.use_case_id, basis: 'use_case' } }); });
     app.post('/api/inspire/value/preview', (_req, res) => res.json({ yearly: { total: { unit: 'USD', amount: 100 } } }));
-    app.put('/api/inspire/value/answers', (req, res) => puts.push(req.body.use_case_id) && res.json({ version: 1, yearly: { total: { unit: 'USD', amount: 100 }, calculated: true } }));
+    app.put('/api/inspire/value/answers', (_req, res) => res.json({ version: 1, yearly: { total: { unit: 'USD', amount: 100 }, calculated: true } }));
   } });
   try {
     const list = ui.page.getByRole('region', { name: 'Use case list' });
