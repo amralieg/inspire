@@ -76,11 +76,12 @@ const GFX = {
     const sz = Math.max(20, Math.min(44, h)); const fw = Math.min(heroWidth(f.raw, sz) + 12, w * 0.5); const t = textBlock(x + fw + 6, y + 2, w - fw - 6, phrase(f.clause.replace(f.raw, '').trim() || f.clause, 40), { size: 20, color: o.muted, maxLines: Math.max(1, Math.floor(h / 24)) });
     return `<g data-gfx="figure">${hero(x, y + sz * 0.86, f.raw, fitSize(f.raw, sz, fw), P.lava)}${t.svg}</g>`; },
   // Source tables -> the technique -> the screen the team uses, three discs joined by arrows with a word under each.
-  what: (c, L, x, y, w, h, o) => { if (h < 28) return '';
-    const nodes = [['database', c.tables.length ? (c.tables.length > 1 ? `${c.tables.length} ${L.tables}` : tableName(c.tables[0])) : '', P.cyan], ['brain', c.technique, P.blue], [iconFor(c.story.screen || 'monitor', 'monitor'), c.story.screen, P.green]];
-    const seg = w / 3; const r = Math.max(10, Math.min(17, Math.floor((h - 28) / 2))); const named = h >= 2 * r + 28;
-    return `<g data-gfx="flow">${nodes.map(([ic, text, col], i) => { const cx = x + seg * i + seg / 2; const t = text && named && measure(text, 20, 600) <= seg - 4 ? textBlock(cx, y + 2 * r + 4, seg - 4, text, { size: 20, weight: 600, color: o.ink, anchor: 'middle', maxLines: 1 }).svg : '';
-      return slot(iconDisc(ic, cx, y + r, r, col), t) + (i < 2 ? arrow(cx + r + 6, y + r, cx + seg - r - 8, y + r, P.grey, 3, 12) : ''); }).join('')}</g>`; },
+  what: (c, L, x, y, w, h, o) => { const r = Math.min(14, Math.floor(h / 2)); if (r < 10) return '';
+    const ns = [['database', c.tables.length ? (c.tables.length > 1 ? `${c.tables.length} ${L.tables}` : tableName(c.tables[0])) : '', P.cyan], ['brain', c.technique, P.blue], [iconFor(c.story.screen || 'monitor', 'monitor'), c.story.screen, P.green]].filter((n) => n[1]);
+    // Each disc has its word beside it; the node with the widest word goes until the row fits.
+    const wd = (n) => 2 * r + 6 + measure(n[1], 20, 600); while (ns.length && ns.reduce((a, n) => a + wd(n), 0) + 16 * (ns.length - 1) > w) ns.splice(ns.indexOf(ns.reduce((a, b) => (wd(b) > wd(a) ? b : a))), 1);
+    let cx = x; return `<g data-gfx="flow">${ns.map((n, i) => { const [ic, text, col] = n; const t = textBlock(cx + 2 * r + 6, y + r - 12, w, text, { size: 20, weight: 600, color: o.ink, maxLines: 1 }).svg; const nx = cx + wd(n) + 16;
+      const g = slot(iconDisc(ic, cx + r, y + r, r, col), t) + (i < ns.length - 1 ? arrow(nx - 14, y + r, nx - 2, y + r, P.grey, 3, 10) : ''); cx = nx; return g; }).join('')}</g>`; },
   // Up to as many KPI chips as fit, each with a trend icon from its direction.
   benefit: (c, L, x, y, w, h, o) => { const n = Math.min(3, Math.floor((h + 4) / 32)); const ks = c.kpis.filter((k) => shows(w - 40, k.name, { size: 20, maxLines: 1 })).slice(0, n); if (!ks.length) return '';
     return `<g data-gfx="kpis">${ks.map((k, i) => { const yy = y + i * 32; const col = kpiIcon(k.dir) === 'trendDown' ? P.blue : P.green;
@@ -99,9 +100,11 @@ function fourParts(c, L, x, y, w, h, grid, o) {
   return parts.map(([k, ic, col, cands], i) => { const px = x + (i % grid[0]) * (cw + 12); const py = y + Math.floor(i / grid[0]) * (ch + 12); const iw = cw - 2 * pad;
     // Wide cards (the A4 page) put the graphic beside the text; narrow ones (the 16:9 page) put it under.
     const tw = o.side ? Math.round(iw * 0.62) : iw;
-    const text = cands.flatMap((t) => [first(t, 200), phrase(t, o.cap)]).find((t) => t && shows(tw, t, { size: 20, maxLines: o.lines })) || '';
-    const tb = textBlock(px + pad, py + 33, tw, text, { size: 20, color: o.muted, maxLines: o.lines });
-    const g = o.side ? GFX[k](c, L, px + pad + tw + 16, py + 34, iw - tw - 16, ch - 40, o) : GFX[k](c, L, px + pad, py + 33 + tb.h + 6, iw, py + ch - 5 - (py + 33 + tb.h + 6), o);
+    const fit = (wd, cap) => cands.flatMap((t) => [first(t, 200), phrase(t, cap)]).find((t) => t && shows(wd, t, { size: 20, maxLines: o.lines })) || '';
+    // A statement with no short phrase takes the whole card width and leaves the graphic out.
+    let text = fit(tw, o.cap); const wide = o.side && !text; if (wide) text = fit(iw, 2 * o.cap);
+    const tb = textBlock(px + pad, py + 33, wide ? iw : tw, text, { size: 20, color: o.muted, maxLines: o.lines });
+    const g = wide ? '' : o.side ? GFX[k](c, L, px + pad + tw + 16, py + 34, iw - tw - 16, ch - 40, o) : GFX[k](c, L, px + pad, py + 33 + tb.h + 6, iw, py + ch - 5 - (py + 33 + tb.h + 6), o);
     return `<g data-ig="${k}"><rect x="${px}" y="${py}" width="${f1(cw)}" height="${f1(ch)}" rx="12" fill="${P.white}" stroke="${P.panel2}" stroke-width="2"/><path d="M${px + 12},${py + 1} H${f1(px + cw - 12)}" stroke="${col}" stroke-width="4" stroke-linecap="round"/>${slot(iconDisc(ic, px + pad + 13, py + 19, 13, col), label(px + pad + 34, py + 26, L[k], { size: 20, weight: 800, color: o.ink }))}${tb.svg}${g}</g>`; }).join('');
 }
 function page(c, orient, concept, draw, o = {}) {
