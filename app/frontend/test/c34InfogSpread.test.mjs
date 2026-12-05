@@ -115,3 +115,17 @@ test('C39: Portrait story page fills 85% of the page and a KPI with no name is n
   assert.ok(bottom / h >= 0.85, `content reaches ${Math.round(100 * bottom / h)}%`);
   assert.equal(count(svg, 'kpi'), 2);
 });
+
+test('C39: every design drawn under "Let the AI choose" carries the go/inspire link for its use case', async () => {
+  const link = { appUrl: 'https://app.example.com', sessionId: 's1' }; const seen = new Set();
+  for (const orientation of ['landscape', 'portrait']) {
+    const used = {};
+    for (const uc of [...six, ...six]) {
+      const svg = await G.drawInfographic(uc, { options: { ...defaultDocOptions('English'), orientation }, theme: THEME, post: funnelPick, where: WHERE, used, link });
+      seen.add(conceptOf(svg));
+      assert.ok(svg.includes(`<a href="https://app.example.com/#/review/s1/${uc.No}" data-link=`), `${conceptOf(svg)}/${orientation}: link to ${uc.No}`);
+      assert.ok(flat(svg).includes(`Open ${uc.No} in go/inspire`), `${conceptOf(svg)}/${orientation}: link text`);
+    }
+  }
+  assert.ok(seen.size >= 4, [...seen].join());
+});

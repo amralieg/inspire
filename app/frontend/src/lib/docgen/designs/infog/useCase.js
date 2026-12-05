@@ -1,7 +1,7 @@
 // REQ-625, REQ-623, REQ-624: the use case story page: header (icon, pills, title, problem and solution, score ring), a 4-step flow from the row's own
 // fields, boxes (Problem/Opportunity, Solution, Benefits, Who, Value, KPIs; an empty one is left out) and the go/inspire footer with the link to the use case.
 import { P, pill, ring, arrow } from './shapes.js';
-import { frame, LAND, PORT } from './common.js';
+import { frame, LAND, PORT, useCaseLink } from './common.js';
 import { textBlock, esc, FONT, measure } from './text.js';
 import { icon, iconDisc } from './icons.js';
 import { iconFor } from '../../../iconWords.js';
@@ -92,10 +92,6 @@ export function storyPage(row, { orientation = 'landscape', value = null, appUrl
   g += `<svg x="${M}" y="${ty - 4}" width="40" height="40" viewBox="0 0 32 32" data-part="nova">${inner}</svg>`;
   const foot = [BRAND_NAME, business, date].filter(Boolean); let fx = M + 52;
   foot.forEach((t, i) => { g += txt(fx, ty + 2, t, { w: 400, weight: i ? 400 : 800, color: i ? P.grey : P.ink, maxLines: 1 }).svg; fx += measure(t, 20, i ? 400 : 800) + 24; });
-  if (id) {
-    const label = `Open ${id} in ${BRAND_NAME}`; const lw = Math.round(measure(label, 20, 700)) + 8; const lx = W - M - lw;
-    const t = `<text x="${lx}" y="${ty + 20}" font-family="${FONT}" font-size="20" font-weight="700" fill="${P.blue}" text-decoration="underline">${esc(label)}</text>`;
-    g += url ? `<a href="${esc(url)}" data-link="${lx},${ty - 4},${lw},32">${t}</a>` : t;
-  }
+  g += useCaseLink(id, url, W - M, ty + 20, { end: true }).svg;
   return { svg: frame('story', land ? 'landscape' : 'portrait', W, H, '', g, { concept: 'story', uc: id }), width: W, height: H };
 }
