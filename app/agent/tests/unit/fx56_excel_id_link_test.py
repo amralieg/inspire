@@ -22,6 +22,12 @@ def ranked(agent_ns, monkeypatch):
     return agent_ns
 
 
+def link(cell):
+    """The address Excel opens: the stored target plus its #location (openpyxl keeps the fragment apart)."""
+    h = cell.hyperlink
+    return None if h is None else h.target + ("#" + h.location if h.location else "")
+
+
 def sheet_of(ns, app_url, ids=("N01-U01", "N01-U02")):
     attrs = {} if app_url is None else {"inspire_app_url": app_url}
     obj = make_inspire(ns, **attrs)
@@ -34,22 +40,22 @@ def test_the_id_cell_links_the_use_case_in_the_app_and_the_notebook_has_its_own_
     sheet = sheet_of(ranked, APP)
     headers = [c.value for c in sheet[1]]
     assert headers[0] == "ID" and headers[1] == "Notebook", headers
-    assert sheet["A2"].hyperlink.target == f"{APP}/#/review/4242/N01-U01"
-    assert sheet["B2"].value == "Open notebook" and sheet["B2"].hyperlink.target == NOTEBOOK
+    assert link(sheet["A2"]) == f"{APP}/#/review/4242/N01-U01"
+    assert sheet["B2"].value == "Open the Genie notebook" and link(sheet["B2"]) == NOTEBOOK
     assert sheet["B3"].value in (None, "") and sheet["B3"].hyperlink is None, "no notebook, no link"
-    assert sheet["A3"].hyperlink.target == f"{APP}/#/review/4242/N01-U02"
+    assert link(sheet["A3"]) == f"{APP}/#/review/4242/N01-U02"
 
 
 def test_ids_with_spaces_or_slashes_are_url_encoded(ranked):
     uid = "N01 U/01"
     sheet = sheet_of(ranked, APP + "/", ids=(uid,))
-    assert sheet["A2"].hyperlink.target == f"{APP}/#/review/4242/{quote(uid, safe='')}"
-    assert "%20" in sheet["A2"].hyperlink.target and "%2F" in sheet["A2"].hyperlink.target
+    assert link(sheet["A2"]) == f"{APP}/#/review/4242/{quote(uid, safe='')}"
+    assert "%20" in link(sheet["A2"]) and "%2F" in link(sheet["A2"])
 
 
 def test_without_the_app_url_the_id_links_the_notebook_as_before(ranked):
     sheet = sheet_of(ranked, None)
-    assert sheet["A2"].hyperlink.target == NOTEBOOK
+    assert link(sheet["A2"]) == NOTEBOOK
     assert sheet["A3"].hyperlink is None
     headers = [c.value for c in sheet[1]]
     assert "Notebook" not in headers
