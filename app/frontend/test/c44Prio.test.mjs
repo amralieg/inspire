@@ -34,7 +34,7 @@ test('(b) the catalog Summary sheet holds the priority graph picture', async () 
   const zip = await JSZip.loadAsync(new Uint8Array(await blob.arrayBuffer()));
   assert.equal(seen.length, 1);
   assert.deepEqual(labels(seen[0]).sort(), ['UC001', 'UC002', 'UC025']);
-  const media = await Promise.all(Object.keys(zip.files).filter((f) => /^xl\/media\//.test(f)).map((f) => zip.file(f).async('uint8array')));
+  const media = await Promise.all(Object.keys(zip.files).filter((f) => /^xl\/media\/image/.test(f)).map((f) => zip.file(f).async('uint8array')));
   assert.ok(media.some((b) => b.length === PNG.length && b.every((v, i) => v === PNG[i])), 'the chart picture is embedded');
 });
 
