@@ -29,6 +29,7 @@ import { useCalculatedValues } from '../lib/calculatedValue';
 import StopRunControl from '../components/StopRunControl';
 import RunLogPanel from '../components/RunLogPanel';
 import RunStepper from '../components/RunStepper';
+import { runPhasesOf, runPhasePercent, runReadoutDone } from '../lib/runPhases';
 import MonitorHero from '../components/monitor/MonitorHero';
 import ArrivingNow from '../components/monitor/ArrivingNow';
 import ActivityFeed from '../components/monitor/ActivityFeed';
@@ -262,7 +263,8 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   const sessionOnly = !runId;
   const noRunOpen = !sessionId && !runId;
   const isStaleSession = !sessionOnly && session?.completed_on && runPhase !== PHASE_TERMINATED;
-  const percent = isStaleSession ? 0 : (session?.completed_percent || 0);
+  const phases = useMemo(() => runPhasesOf(isStaleSession ? [] : steps), [steps, isStaleSession]);
+  const percent = isStaleSession ? 0 : Math.max(session?.completed_percent || 0, Math.min(99, runPhasePercent(phases))); // C38-01: the session percent lags while other plans of the session run
   const outcome = runOutcomeOf(session?.results_json);
   const runFailed = runEndedBadly(runInfo) || (!isStaleSession && sessionFailed(session));
   const isStopped = runStopped(runInfo);
@@ -270,7 +272,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   const isQuiet = Boolean(quietSince);
   const finished = sessionOnly
     ? sessionSucceeded(session)
-    : (!runFailed && !isStaleSession && runPhase === PHASE_TERMINATED && runInfo?.result_state === 'SUCCESS' && sessionSucceeded(session));
+    : (!runFailed && !isStaleSession && runPhase === PHASE_TERMINATED && runInfo?.result_state === 'SUCCESS' && (sessionSucceeded(session) || runReadoutDone(phases)));
   const cannotRead = Boolean(runReadError) && !session;
   // A session row exists only once the run's notebook has started, so a session shows the run as running even before its launch record does.
   const phase = recordWaiting && session ? PHASE_RUNNING : runPhase;

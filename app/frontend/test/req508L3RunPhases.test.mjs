@@ -127,3 +127,11 @@ test('RC1-W3-03: a run that has ended shows no spinner: a step still "started" i
   assert.equal(states(runPhasesOf(rows, { ended: false })).readout, 'active');
   assert.equal(states(runPhasesOf(rows, { ended: true, failed: true })).readout, 'error');
 });
+
+test('C38-01: the run progress follows its own phases and the run is over once the readout is done, whatever the session row says', async () => {
+  const { runPhasesOf, runPhasePercent, runReadoutDone } = await load();
+  const mid = runPhasesOf(FULL.slice(0, 4).map((s, i) => row(s, i < 3 ? 'ended_success' : 'started')));
+  assert.equal(runPhasePercent(mid), 38, 'three of eight phases done');
+  assert.equal(runReadoutDone(mid), false);
+  assert.equal(runReadoutDone(runPhasesOf(FULL.map((s) => row(s, 'ended_success')))), true);
+});
