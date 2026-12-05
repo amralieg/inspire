@@ -34,7 +34,7 @@ export const shownCheck = (check, unit, amount) => (check?.outside ? check : out
 
 // REQ-769: the bar's "n of N calculated" and the box's growing total (per currency, formatted like the value box) from the run's rows.
 export function runProgress(rows) {
-  const counted = rows.filter((r) => r.state !== 'skipped');
+  const counted = rows.filter((r) => r.state !== 'skipped' && !r.extra);
   const sums = {};
   for (const r of counted) if (r.state === 'done' && Number.isFinite(Number(r.yearly?.total?.amount))) sums[r.yearly.total.unit || 'USD'] = (sums[r.yearly.total.unit || 'USD'] || 0) + Number(r.yearly.total.amount);
   const done = counted.filter((r) => r.state === 'done').length;

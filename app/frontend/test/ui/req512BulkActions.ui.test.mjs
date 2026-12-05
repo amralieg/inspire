@@ -7,6 +7,7 @@ import { closeBrowser } from './uiSupport.mjs';
 import { openUi } from './uiSupport.mjs';
 import { openReview, mountReview, DEFAULTS, SCORED } from './req512Support.mjs';
 import { REVIEW_STATE } from './reviewFixtures.js';
+import { PLAN } from './valueWizardSupport.mjs';
 
 test.after(closeBrowser);
 
@@ -138,4 +139,43 @@ test('C5: with no SQL warehouse (the gate a showcase run shares: bulkOn) there i
     await ui.page.getByRole('region', { name: 'Use case list' }).locator('[data-use-case-row]').first().waitFor({ timeout: 15000 });
     assert.equal(await ui.page.getByRole('button', { name: /^Calculate value for \d/ }).count(), 0);
   } finally { await ui.close(); }
+});
+
+// T-784-01 (c40w walk RED "0 of 126 calculated"): 126 use cases, 3 ticked; the saved values load after the click, and the background auto run
+// must not add the other 123 to the ticked run: the progress reads "0 of 3", then "1 of 3" after one finishes.
+test('C6: 126 use cases, 3 ticked: Calculate value for 3 reads 0 of 3 calculated, then 1 of 3', async () => {
+  const base = SCORED.domains[0].use_cases[0];
+  const many = { ...SCORED, domains: [{ ...SCORED.domains[0], use_cases: Array.from({ length: 126 }, (_, i) => ({ ...base, No: `M01-U${i + 1}`, Name: `Case ${i + 1}` })) }] };
+  const useCases = many.domains[0].use_cases.map((u) => ({ id: u.No, use_case: u.Name, name_with_technique: u.Name, primary_table: u['Tables Involved'], tables_involved: u['Tables Involved'] }));
+  let openAnswers = () => {};
+  const answersGate = new Promise((r) => { openAnswers = r; });
+  let firstId = '';
+  let go = () => {};
+  const planGate = new Promise((r) => { go = r; });
+  const puts = [];
+  const ui = await openUi('results', { ...REVIEW_STATE, useCases, results: many }, '', { mount: (app) => {
+    app.use((req, _res, next) => { if (req.path.includes('/value/')) puts.push(`${req.method}${req.path.slice(18)}`); next(); });
+    mountReview(app);
+    app.get('/api/inspire/value/answers', async (_req, res) => { await answersGate; res.json({ answers: {} }); });
+    app.post('/api/inspire/value/case-plan', async (req, res) => { await planGate; if (req.body.use_case_id !== firstId) { res.status(500).json({ error: 'not this one' }); return; } res.json({ plan: { ...PLAN, use_case_id: req.body.use_case_id, basis: 'use_case' } }); });
+    app.post('/api/inspire/value/preview', (_req, res) => res.json({ yearly: { total: { unit: 'USD', amount: 100 } } }));
+    app.put('/api/inspire/value/answers', (_req, res) => res.json({ version: 1, yearly: { total: { unit: 'USD', amount: 100 }, calculated: true } }));
+  } });
+  try {
+    const list = ui.page.getByRole('region', { name: 'Use case list' });
+    const rows = list.locator('[data-use-case-row]');
+    await rows.first().waitFor({ timeout: 15000 });
+    firstId = await rows.first().getAttribute('data-use-case-no');
+    for (let i = 0; i < 3; i += 1) await rows.nth(i).getByRole('checkbox').first().check();
+    const bar = ui.page.getByRole('toolbar', { name: 'Actions for the selected use cases' });
+    await bar.getByRole('button', { name: /^Calculate value for 3/ }).click();
+    await ui.page.locator('[data-value-run-progress]').waitFor({ timeout: 10000 });
+    openAnswers();
+    await ui.page.waitForTimeout(1500);
+    const label = ui.page.locator('[data-value-run-label]');
+    assert.equal((await label.innerText()).trim(), '0 of 3 calculated');
+    go();
+    for (let i = 0; i < 100 && !/^1 of 3/.test(await label.innerText()); i += 1) await ui.page.waitForTimeout(100);
+    assert.equal((await label.innerText()).trim(), '1 of 3 calculated', (await ui.page.locator('[data-use-case-row]').first().innerText()).slice(0, 400) + ' PUT:' + puts.join(',') + ' ERR:' + ui.pageErrors.join('|'));
+  } finally { go(); await ui.close(); }
 });
