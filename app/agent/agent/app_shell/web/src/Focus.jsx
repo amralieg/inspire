@@ -78,7 +78,8 @@ function StepView({ step, rows, row, name, kind, level, reference, children }) {
 function Compare({ page, spec, step, row, items, level, onGone }) {
   const visual = step.visual;
   const [mode, setMode] = useState(visual.default_compare ? visual.compare : null);
-  const [out, setOut] = useState(null);
+  const [reply, setReply] = useState(null);
+  const out = reply?.mode === mode ? reply : null; // a reply for another mode is never drawn, so the chart is gone the moment the mode changes
   const [failed, setFailed] = useState('');
   const key = keyOf(row);
   const cohort = spec.queue?.cohort_column || null;
@@ -87,10 +88,9 @@ function Compare({ page, spec, step, row, items, level, onGone }) {
   useEffect(() => {
     if (!mode) return undefined;
     let live = true;
-    setOut(null);
     setFailed('');
     getCompare(page.id, key, mode, step.visual.bind.value, cohort, others)
-      .then((reply) => { if (!live) return; if (reply === null) onGone(); else setOut(reply); })
+      .then((got) => { if (!live) return; if (got === null) onGone(); else setReply(got); })
       .catch((err) => { if (live) setFailed(err.message); });
     return () => { live = false; };
   }, [mode, key]);

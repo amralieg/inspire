@@ -136,8 +136,8 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
       <span data-value-period="" className={`text-caption ${sub}`}>Per year</span>
       {editable && (
         <span className="absolute end-0.5 top-0.5">
-          <button type="button" data-value-edit="" aria-label="Edit value" title="Edit value" onClick={(e) => { e.stopPropagation(); setPanel(true); }} className={`ms-1 ${EDIT_BTN}`}>
-            <Pencil size={14} aria-hidden /><span className="ms-1 text-caption font-semibold leading-[14px] text-text-primary">Edit</span>
+          <button type="button" data-value-edit="" aria-label="Edit value" title="Edit value" onClick={(e) => { e.stopPropagation(); setPanel(true); }} className={`ms-1 ${EDIT_BTN} items-center gap-1 bg-surface text-caption font-semibold !text-text-primary`}>
+            <Pencil size={14} aria-hidden />Edit
           </button>
         </span>
       )}
