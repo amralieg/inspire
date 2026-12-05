@@ -48,16 +48,23 @@ const Alerts = lazy(() => import('./Alerts.jsx'));
 const TrendCards = lazy(() => import('./Trends.jsx'));
 const Waiting = ({ height = 180 }) => <section className="card" role="status" aria-label="Loading"><Skeleton height={height} /></section>;
 
-export function usePageData(pageId, state, ready, nonce = 0, sorts = null, searches = {}) {
+export const pageKey = (filters, tables, sorts, searches) => JSON.stringify({ filters, tables, sorts: sorts || {}, searches });
+
+// warm: a page result the shell read while no Page was mounted (after an access grant on the Genie screen); used once, when its key matches this first read.
+export function usePageData(pageId, state, ready, nonce = 0, sorts = null, searches = {}, warm = null) {
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [waiting, setWaiting] = useState(null);
   const seq = useRef(0);
-  const key = JSON.stringify({ filters: apiValues(state), tables: apiTables(state), sorts: sorts || {}, searches });
+  const key = pageKey(apiValues(state), apiTables(state), sorts, searches);
+  const fresh = useRef(warm);
   useEffect(() => {
     if (!ready) return undefined;
     const mine = ++seq.current;
+    const kept = fresh.current;
+    fresh.current = null;
+    if (kept && kept.key === key) { setData(kept.data); setError(''); setWaiting(null); return undefined; }
     setBusy(true);
     const timer = setTimeout(() => {
       const asked = JSON.parse(key);
@@ -123,7 +130,7 @@ export default function Page({ app, page, meta, state, onState, look = EMPTY_LOO
     return () => window.removeEventListener(AGENT_CHANGED, changed);
   }, [page.id]);
   const [searches, setSearches] = useState({});
-  const { data, busy, error, waiting: waitingFor, recheck } = usePageData(page.id, state, ready, nonce, sorts, searches);
+  const { data, busy, error, waiting: waitingFor, recheck } = usePageData(page.id, state, ready, nonce, sorts, searches, warm);
   useEffect(() => { onTourFacts?.(page.id, tourFacts(page, data?.kpis, queue?.data)); }, [page, data?.kpis, queue?.data]);
   const live = usePageHub(page.id, state, ready, nonce, listed);
   const laidOut = isLaidOut(page);
