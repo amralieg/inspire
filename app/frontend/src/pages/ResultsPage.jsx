@@ -47,7 +47,7 @@ import { usePortfolio } from '../components/PortfolioCards';
 import UseCaseCard from '../components/UseCaseCard';
 import HelpMeChoose from '../components/HelpMeChoose';
 import Button from '../components/ui/Button';
-import UseCaseRow, { ROW_GRID } from '../components/results/UseCaseRow';
+import UseCaseRow, { ROW_GRID, rowPropsSame } from '../components/results/UseCaseRow';
 import ReviewReader from '../components/results/ReviewReader';
 import { AllRunsValuePanel, RunValueLine, RunValuePanel } from '../components/ValueTotalsPanel';
 import { appBaseUrl } from '../lib/brand';
@@ -1361,6 +1361,9 @@ export default function ResultsPage({
     if (out.selection) out.selection = { checked: out.selection.checked, onChange: call('select', (p) => p.selection?.onChange) };
     return out;
   };
+  // REQ-619 d: a row whose shown props are unchanged keeps its element, so a re-render with 600 rows does not rebuild them (dev builds pay for every element).
+  const rowEls = useRef(new Map()).current;
+  const rowElement = (key, props) => { const hit = rowEls.get(key); if (hit && rowPropsSame(hit.props, props)) return hit.el; const el = <UseCaseRow key={key} {...props} />; rowEls.set(key, { props, el }); return el; };
   // REQ-587 D587-2: a card merged into another names it and opens it; the names come from every card of the session, not only the filtered ones.
   const sharedCards = useMemo(() => builtUseCases.map((uc) => ({ id: trackingIdOf(uc), name: cardTitlesOfUseCase(uc).title })), [builtUseCases]);
   const openSharedCard = (id) => {
@@ -2278,7 +2281,7 @@ export default function ResultsPage({
                     <div className={`space-y-1.5 ${filteredUseCases.length > 100 ? '[&_[data-use-case-row]]:[content-visibility:auto] [&_[data-use-case-row]]:[contain-intrinsic-size:auto_84px]' : ''}`}>{/* REQ-619 d: only a long list skips the paint of rows off screen, so a short list keeps all its text readable */}
                     {filteredUseCases.map((uc, idx) => {
                       const key = cardKeys.get(uc);
-                      return <UseCaseRow key={key} {...stableRowProps(uc, idx, key)} />;
+                      return rowElement(key, stableRowProps(uc, idx, key));
                     })}
                     </div>
                   </div>

@@ -159,4 +159,5 @@ function UseCaseRow({
 const SHOWN = ['uc', 'index', 'selection', 'isFavorite', 'onToggleFavorite', 'onRename', 'onReadOnly', 'implementStatus', 'onImplement', 'onOpenMvp', 'onGenerateDocs', 'docsMade', 'pendingKinds', 'assetLinks', 'yearly', 'valueReview', 'valueSummary',
   'canCalculate', 'calculating', 'valueWhy', 'onCalculate', 'onEdit', 'onManual', 'onHistory', 'onOpen', 'open', 'rowAttrs', 'isArchived', 'onToggleArchive', 'sharedCards', 'sessionId', 'onOpenCard'];
 const same = (a, b) => Object.is(a, b) || (a && b && typeof a === 'object' && typeof b === 'object' && a.constructor === b.constructor && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((k) => Object.is(a[k], b[k])));
-export default memo(UseCaseRow, (prev, next) => SHOWN.every((k) => (typeof prev[k] === 'function' || typeof next[k] === 'function' ? typeof prev[k] === typeof next[k] : k === 'uc' ? prev[k] === next[k] : same(prev[k], next[k]))));
+export const rowPropsSame = (prev, next) => SHOWN.every((k) => (typeof prev[k] === 'function' || typeof next[k] === 'function' ? typeof prev[k] === typeof next[k] : k === 'uc' ? prev[k] === next[k] : same(prev[k], next[k])));
+export default memo(UseCaseRow, rowPropsSame);
