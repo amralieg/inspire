@@ -51,42 +51,6 @@ async function toRuns(dialog, ids) {
   }
 }
 
-const CLASSIFY = { partial: false, catalogs: [{ level: 'catalog', name: 'main', fqn: 'main', env: 'prod', kind: 'business', in: true, reason: 'Production business catalog', tables: 2, children: [
-  { level: 'schema', name: 'sales', fqn: 'main.sales', kind: 'business', in: true, reason: 'Business schema', tables: 2, children: [
-    { level: 'table', name: 'orders', fqn: 'main.sales.orders', in: true, reason: 'Business table', tables: 1 },
-    { level: 'table', name: 'invoices', fqn: 'main.sales.invoices', in: true, reason: 'Business table', tables: 1 },
-  ] },
-] }] };
-const IN_TABLES = ['main.sales.orders', 'main.sales.invoices'];
-const DOMAINS = { domains: [{ name: 'Order', tables: IN_TABLES, subdomains: [{ name: 'Order Capture', tables: IN_TABLES.slice(0, 1) }, { name: 'Order Billing', tables: IN_TABLES.slice(1) }] }] };
-
-function mounts() {
-  const launches = [];
-  const mount = (app) => {
-    app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'main', schemas: 1, tables: 2 }] }));
-    app.post('/api/inspire/scope/classify', (_req, res) => res.json(CLASSIFY));
-    app.post('/api/relationships', (_req, res) => res.json({ suggestions: [] }));
-    app.post('/api/inspire/domains/propose', (_req, res) => res.json(DOMAINS));
-    app.post('/api/inspire/usecases/assign', (req, res) => res.json({ use_cases: (req.body.use_cases || []).map((u) => ({ ref: u.ref, domain: 'Order', tables: IN_TABLES, reason: 'Uses orders' })) }));
-    app.post('/api/inspire/runplans/launch', (req, res) => {
-      launches.push(req.body);
-      res.json({ runs: (req.body.runs || []).map((r, i) => ({ session_id: i ? null : '9101', run_id: i ? null : 99, status: i ? 'waiting' : 'running' })) });
-    });
-  };
-  return { launches, mount };
-}
-
-async function toRuns(dialog, ids) {
-  for (const id of ids) {
-    await next(dialog).click();
-    const step = dialog.locator(`[data-wiz-step="${id === 'runs' ? 'runsPlan' : id}"]`);
-    await step.waitFor({ timeout: 15000 });
-    if (id === 'tree') await step.locator('[data-tree-totals]').waitFor({ timeout: 15000 });
-    if (id === 'domains') await step.locator('[data-domain="Order"]').waitFor({ timeout: 15000 });
-    await until(async () => !/Loading this step/.test(await step.innerText()), `${id} loaded`, 20000);
-  }
-}
-
 test('C38-02: the label typed on the Filters step is sent in the launch params (17_table_scope use_case_label)', async () => {
   const m = mounts();
   const ui = await openUi('choose', EMPTY, '', { mount: m.mount });
