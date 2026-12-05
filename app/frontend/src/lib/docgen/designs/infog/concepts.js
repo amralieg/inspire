@@ -80,11 +80,11 @@ const GFX = {
     const nodes = [['database', c.tables.length ? (c.tables.length > 1 ? `${c.tables.length} ${L.tables}` : tableName(c.tables[0])) : '', P.cyan], ['brain', c.technique, P.blue], [iconFor(c.story.screen || 'monitor', 'monitor'), c.story.screen, P.green]];
     const seg = w / 3; const r = h >= 56 ? 17 : h >= 34 ? 13 : 10; const named = h >= 2 * r + 24;
     return `<g data-gfx="flow">${nodes.map(([ic, text, col], i) => { const cx = x + seg * i + seg / 2; const t = text && named && measure(text, 20, 600) <= seg - 4 ? textBlock(cx, y + 2 * r + 4, seg - 4, text, { size: 20, weight: 600, color: o.ink, anchor: 'middle', maxLines: 1 }).svg : '';
-      return iconDisc(ic, cx, y + r, r, col) + t + (i < 2 ? arrow(cx + r + 6, y + r, cx + seg - r - 8, y + r, P.grey, 3, 12) : ''); }).join('')}</g>`; },
+      return slot(iconDisc(ic, cx, y + r, r, col), t) + (i < 2 ? arrow(cx + r + 6, y + r, cx + seg - r - 8, y + r, P.grey, 3, 12) : ''); }).join('')}</g>`; },
   // Up to as many KPI chips as fit, each with a trend icon from its direction.
   benefit: (c, L, x, y, w, h, o) => { const n = Math.min(3, Math.floor((h + 4) / 32)); const ks = c.kpis.filter((k) => shows(w - 40, k.name, { size: 20, maxLines: 1 })).slice(0, n); if (!ks.length) return '';
     return `<g data-gfx="kpis">${ks.map((k, i) => { const yy = y + i * 32; const col = kpiIcon(k.dir) === 'trendDown' ? P.blue : P.green;
-      return `<rect x="${x}" y="${yy}" width="${w}" height="28" rx="14" fill="${tint(col)}"/>${icon(kpiIcon(k.dir), x + 8, yy + 3, 22, col, 2.2)}${textBlock(x + 38, yy + 3, w - 46, k.name, { size: 20, weight: 600, color: P.ink, maxLines: 1 }).svg}`; }).join('')}</g>`; },
+      return `<rect x="${x}" y="${yy}" width="${w}" height="28" rx="14" fill="${tint(col)}"/>${slot(icon(kpiIcon(k.dir), x + 8, yy + 3, 22, col, 2.2), textBlock(x + 38, yy + 3, w - 46, k.name, { size: 20, weight: 600, color: P.ink, maxLines: 1 }).svg)}`; }).join('')}</g>`; },
   // The value as a big figure over a bar: a share (%) fills that much of the bar, any other value fills it whole.
   value: (c, L, x, y, w, h, o) => { if (!c.hero || h < 26) return '';
     const sz = Math.max(20, Math.min(40, h - 10)); const pct = /%$/.test(c.hero.value) ? clamp(parseFloat(c.hero.value.replace(/[^\d.]/g, '')) || 0, 3, 100) : 100; const bw = w * pct / 100;
