@@ -1,6 +1,6 @@
 // REQ-542 (W-4): the One-by-One wizard. It renders page.focus_spec (the AI wrote it; the App makes no model call while you look):
 // one record at a time, one plain question per step, a visual block, a compare toggle, a decision on the last step.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { actRecords, askGenie as sendAsk, getRecords } from './api.js';
 import { genieAnswer, genieOn } from './genieAsk.js';
 import { guideOf } from './guide.js';
@@ -52,8 +52,11 @@ function fill(template, row, bind, name, reference) {
 
 function Visual({ step, rows, row, level }) {
   const Block = BLOCKS[step.visual.block];
+  const box = useRef(null);
+  const [empty, setEmpty] = useState(false);
+  useLayoutEffect(() => setEmpty(!!box.current?.querySelector('.vz-empty')));
   if (!Block) return null;
-  return <Block rows={rows} bind={step.visual.bind} focus={focusOf(step.visual.bind, row, rows)} motion={step.motion} motionLevel={level} />;
+  return <div ref={box} hidden={empty || undefined} data-focus-visual><Block rows={rows} bind={step.visual.bind} focus={focusOf(step.visual.bind, row, rows)} motion={step.motion} motionLevel={level} /></div>;
 }
 
 function Terms({ step, kind, row, name }) {
@@ -183,7 +186,12 @@ function Summary({ log, choices, onSwitch }) {
 }
 
 // The drawer in All records: every step of the spec stacked, for the open record.
-export function FocusStack({ spec, rows, row, kind }) {
+function StackCompare({ pageId, spec, step, row, items, level }) {
+  const [gone, setGone] = useState(false);
+  return gone ? null : <Compare key={`${keyOf(row)}:${step.id}`} page={{ id: pageId }} spec={spec} step={step} row={row} items={items} level={level} onGone={() => setGone(true)} />;
+}
+
+export function FocusStack({ spec, rows, row, kind, pageId }) {
   const { prefs } = useMyView();
   const steps = stepsOf(spec);
   if (!steps.length || !row) return null;
@@ -195,7 +203,9 @@ export function FocusStack({ spec, rows, row, kind }) {
         <button type="button" aria-pressed="false" onClick={() => window.dispatchEvent(new CustomEvent(FOCUS_MODE, { detail: { mode: 'one' } }))}>One by one</button>
         <button type="button" aria-pressed="true">All records</button>
       </div>
-      {steps.map((s) => <StepView key={s.id} step={s} rows={list} row={row} name={nameOf(row, spec)} kind={kind || spec.technique_kind} level={level} />)}
+      {steps.map((s) => <StepView key={s.id} step={s} rows={list} row={row} name={nameOf(row, spec)} kind={kind || spec.technique_kind} level={level}>
+        {s.visual.compare && pageId && <StackCompare pageId={pageId} spec={spec} step={s} row={row} items={list} level={level} />}
+      </StepView>)}
     </section>
   );
 }
