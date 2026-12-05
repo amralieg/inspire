@@ -199,7 +199,7 @@ function createRunPlans(deps) {
     const id = mine[0].session_id;
     if (finalized.has(id) || mine.some((r) => ['queued', 'running', 'deferred'].includes(r.status))) return;
     const status = mine.some((r) => r.status === 'failed') ? 'failed' : 'done';
-    await sql(ctx, null, `UPDATE ${tableOf(ctx.inspireDatabase, '__inspire_session')} SET processing_status = :status, completed_on = COALESCE(completed_on, current_timestamp()) WHERE session_id = CAST(:session_id AS BIGINT) AND LOWER(processing_status) NOT IN ('done', 'failed', 'ready')`, [str('status', status), str('session_id', id)])
+    await sql(ctx, null, `UPDATE ${tableOf(ctx.inspireDatabase, '__inspire_session')} SET processing_status = :status, completed_percent = 100.0, completed_on = COALESCE(completed_on, current_timestamp()) WHERE session_id = CAST(:session_id AS BIGINT) AND (LOWER(processing_status) NOT IN ('done', 'failed', 'ready') OR COALESCE(completed_percent, 0) < 100)`, [str('status', status), str('session_id', id)])
       .then(() => finalized.add(id), (err) => console.warn(`run plan ${id}: the session status was not set (${String(err && err.message).slice(0, 200)})`));
   }
   const tick = (ctx) => serial(async () => { remember(ctx); await advance(ctx); });

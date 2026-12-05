@@ -124,15 +124,30 @@ test('RC11K-K16-02: the visibility check of the listed runs starts before the st
   assert.ok(scopeRead < runRead, `the listed runs' scope read (call ${scopeRead}) comes before the run-state read (call ${runRead})`);
 });
 
-test('C38-C08r1-01: a Match session row that reads running at 50% while its one job run ended TERMINATED SUCCESS is listed done, 100%, completed', async () => {
-  const row = { session_id: '7010', business_name: 'Match', processing_status: 'running', completed_percent: 50, create_at: '2026-11-02T10:01:00Z', business_runs: 1, business_rank: 1 };
-  S.reset({ notebookPresent: true, runStates: { 710: { life_cycle_state: 'TERMINATED', result_state: 'SUCCESS' }, 711: 'RUNNING' }, sessionList: [row, { ...row, session_id: '7011' }] });
-  await launch('7010', 710, 'Match');
-  await launch('7011', 711, 'Match');
-  const [done, live] = await list();
-  assert.deepEqual([done.session_id, done.processing_status, done.completed_percent, Boolean(done.completed_on)], ['7010', 'done', 100, true]);
-  assert.deepEqual([live.session_id, live.processing_status, live.completed_percent], ['7011', 'running', 50], 'a run still going stays running');
-  S.reset({ notebookPresent: true, runStates: { 712: { life_cycle_state: 'TERMINATED', result_state: 'FAILED' } }, sessionList: [{ ...row, session_id: '7012' }] });
-  await launch('7012', 712, 'Match');
-  assert.deepEqual((await list()).map((s) => [s.processing_status, s.completed_percent]), [['failed', 50]]);
+// C38-C08r1-01: a two-plan Match session read running 50% for good: plan 1 ended, plan 2 stayed queued because the App's timer cannot launch
+// (RC7W-W2-08) and the owner's visit to the runs list never moved the queue. The list is that visit.
+const planRow = (sid, n, status, job, owner = 'reader@example.com') => ({ plan_id: `m-${sid}-${n}`, session_id: sid, status, job_run_id: job, owner, updated_at: '2026-11-02T10:00:00Z',
+  plan_json: JSON.stringify({ plan_version: 1, plan_id: `m-${sid}-${n}`, session_id: sid, run_type: 'Match', order: n, domain: `D${n}`, core_tables: [`main.d${n}.a`], planned_at: '2026-11-02T10:00:00Z' }),
+  launch_json: JSON.stringify({ params: { ...runParams(sid).params, '15_operation': 'Match Use Cases' } }) });
+const settle = async (done) => { for (let i = 0; i < 100 && !done(); i += 1) await new Promise((r) => setTimeout(r, 20)); };
+
+test('C38-C08r1-01: the owner opening the runs list launches the queued second plan of a Match session that reads running 50%', async () => {
+  S.reset({ notebookPresent: true, runStates: { 710: { life_cycle_state: 'TERMINATED', result_state: 'SUCCESS' }, 711: 'PENDING' },
+    sessionList: [{ session_id: '7010', business_name: 'Match', processing_status: 'running', completed_percent: 50, create_at: '2026-11-02T10:01:00Z', business_runs: 1, business_rank: 1 }] });
+  S.state.runPlanRows.push(planRow('7010', 1, 'done', '710'), planRow('7010', 2, 'queued', null));
+  S.state.nextRunId = 711;
+  assert.deepEqual((await list()).map((s) => [s.session_id, s.completed_percent]), [['7010', 50]]);
+  await settle(() => S.state.runPlanRows[1].status !== 'queued');
+  assert.deepEqual(S.state.runPlanRows.map((r) => [r.status, r.job_run_id]), [['done', '710'], ['running', '711']]);
+});
+
+test('C38-C08r1-01: a session whose plans all ended is finalized at 100%, also when it already reads done at 50% (forward compatible)', async () => {
+  S.reset({ notebookPresent: true, sessionList: [{ session_id: '7012', business_name: 'Match', processing_status: 'done', completed_percent: 50, create_at: '2026-11-02T10:01:00Z', business_runs: 1, business_rank: 1 }] });
+  S.state.runPlanRows.push(planRow('7012', 1, 'done', '712'), planRow('7012', 2, 'cancelled', null));
+  await list();
+  const final = () => S.state.calls.find((c) => /^\s*UPDATE\b/.test(c.statement || '') && /__inspire_session`/.test(c.statement));
+  await settle(final);
+  assert.ok(final(), 'the session row is finalized');
+  assert.match(final().statement, /completed_percent = 100/);
+  assert.match(final().statement, /COALESCE\(completed_percent, 0\) < 100/, 'a row already done at 50% is finalized too');
 });

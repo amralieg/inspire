@@ -979,11 +979,6 @@ async function startingSessions(req, inspireDatabase, warehouseId, listed) {
     const all = (await launchSql(host, statement, req.dbToken)).filter((l) => isInt64Id(l.session_id));
     // RC6-DIS-03: a listed session also carries its newest launch's run id (rows are newest first), so its card opens Monitor on that run.
     for (const s of listed) if (!s.run_id) s.run_id = all.find((l) => int64Id(l.session_id) === int64Id(s.session_id))?.run_id;
-    // C38-C08r1-01: a session that reads running while its one job run has ended is finished (covers sessions already stuck in the database).
-    await Promise.all(listed.filter((s) => String(s.processing_status || '').toLowerCase() === 'running' && s.run_id && all.filter((l) => int64Id(l.session_id) === int64Id(s.session_id)).length === 1).map(async (s) => {
-      const resp = await dbFetch(host, req.dbToken, `/api/2.1/jobs/runs/get?run_id=${encodeURIComponent(s.run_id)}`).catch(() => null);
-      if (resp && resp.ok) Object.assign(s, L.settledSession(s, parseExactJson(await resp.text())));
-    }));
     let launches = all.filter((l) => !shown.has(int64Id(l.session_id)));
     const seen = L.sessionsSeenStatement(inspireDatabase, launches.map((l) => l.session_id));
     if (!seen) return [];
@@ -4259,6 +4254,8 @@ app.get('/api/inspire/sessions', requireToken, async (req, res) => {
     const { inspire_database, warehouse_id } = req.query;
     const missing = [['inspire_database', inspire_database], ['warehouse_id', warehouse_id]].filter(([, v]) => !v).map(([k]) => k);
     if (missing.length) return res.status(400).json({ error: `Missing query parameter: ${missing.join(' and ')}.` });
+    // C38-C08r1-01: opening the runs list is the owner's visit a queued run waits for (RC7W-W2-08), so the queue moves now; the list does not wait for it.
+    runPlanApi.ctxOf(req).then((ctx) => runPlanApi.plans.tick(ctx)).catch((err) => console.warn(`run plan tick: ${String(err && err.message).slice(0, 200)}`));
 
     const parsed = splitInspireDatabase(inspire_database);
     if (!parsed) {
