@@ -39010,8 +39010,10 @@ class DatabricksInspire:
             final_results_json = dict(final_results_json or {}, **run_facts)
         pipeline_start_step_id = getattr(self, "_pipeline_start_step_id", None)
         if not success:
-            self._close_open_steps("ended_error", error_message or "Pipeline failed: closing open step",
-                                   {"error": error_message[:300] if error_message else "Pipeline terminated"})
+            stopped_in = self._close_open_steps("ended_error", error_message or "Pipeline failed: closing open step",
+                                                {"error": error_message[:300] if error_message else "Pipeline terminated"})
+            self.logger.warning(f"[RUN FAILED] {failure_kind}: {error_message or 'Pipeline failed'}; stopped in "
+                                f"{inspire_listing(stopped_in, ', ') if stopped_in else 'no open step'}")
             self._emit_pipeline_status(
                 stage_name="Pipeline",
                 step_name="Execution",
