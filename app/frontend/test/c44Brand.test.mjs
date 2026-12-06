@@ -18,6 +18,8 @@ const LEGACY = [
   ['mvpProgress.js', '(?:go\\/inspire|Inspire) is working on', 'progress step names written before the rename'],
   ['inspireImplement.js', '(?:go\\/inspire|Inspire) use case', 'app owner strings written before the rename'],
   ['plainText.js', "o === 'Inspire'", 'old owner name still maps to the new one'],
+  ['useCase.js', "row['Inspire Score']", 'the use case data column is still named Inspire Score'],
+  ['useCaseFields.js', "'inspire_score', 'Inspire Score'", 'the use case data column is still named Inspire Score'],
 ];
 const legacy = (n, l) => LEGACY.some(([f, frag]) => n.includes(f) && l.includes(frag));
 const bareHits = (lines) => lines.filter(([n, l]) => !isComment(l) && !legacy(n, l) && BARE.test(l.replace(KEPT, ''))).map(([n, l]) => `${n} ${l.trim().slice(0, 90)}`);

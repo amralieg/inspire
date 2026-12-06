@@ -14,7 +14,7 @@ const M = 40; const GAP = 20;
 const txt = (x, y, s, o = {}) => (s ? textBlock(x, y, o.w, s, { size: 20, ...o }) : { svg: '', h: 0 });
 const first = (s) => String(s || '').split(/(?<=[.!?])\s+(?=[A-Z0-9$])/)[0] || '';
 const bandOf = (row) => String(row.Quality || row.Priority || '').trim();
-const scoreOf = (row) => { const n = Number(row['go/inspire Score'] ?? row.bob_score); return Number.isFinite(n) && String(row['go/inspire Score'] ?? row.bob_score ?? '') !== '' ? n : null; };
+const scoreOf = (row) => { const n = Number(row['Inspire Score'] ?? row.bob_score); return Number.isFinite(n) && String(row['Inspire Score'] ?? row.bob_score ?? '') !== '' ? n : null; };
 
 function box(x, y, w, h, key, title, inner) {
   return `<g data-box="${key}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="${P.white}" stroke="${P.panel2}" stroke-width="2"/>${txt(x + 18, y + 14, title.toUpperCase(), { w: w - 36, weight: 700, color: P.grey, spacing: 1 }).svg}${inner}</g>`;
