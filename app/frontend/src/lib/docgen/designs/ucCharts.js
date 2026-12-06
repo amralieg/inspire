@@ -95,7 +95,7 @@ const arcPath = (cx, cy, r0, r1x, a0, a1) => {
   const [x0, y0] = p(r1x, a0); const [x1, y1] = p(r1x, a1); const [x2, y2] = p(r0, a1); const [x3, y3] = p(r0, a0);
   return `M${r1(x0)} ${r1(y0)} A${r1x} ${r1x} 0 ${big} 1 ${r1(x1)} ${r1(y1)} L${r1(x2)} ${r1(y2)} A${r0} ${r0} 0 ${big} 0 ${r1(x3)} ${r1(y3)} Z`;
 };
-const clip = (s, n) => { const t = String(s ?? ''); return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t; };
+const clip = (s, n) => { const t = String(s ?? ''); if (t.length <= n) return t; const w = t.slice(0, n + 1).replace(/\s+\S*$/, ''); return (w || t.slice(0, n)).trimEnd(); }; // REQ-563: a label loses whole trailing words, never gets an ellipsis
 const clipWords = (s, n) => { let parts = String(s ?? '').split(' · '); while (parts.length > 1 && parts.join(' · ').length > n) parts = parts.slice(1); let w = parts.join(' · ').split(' '); while (w.length > 2 && (w.join(' ').length > n || /^(a|an|the|of|in|per)$/i.test(w[w.length - 1]))) w = w.slice(0, -1); return clip(w.join(' '), n); }; // a caption loses its leading facts first (the value is last), then whole trailing words, never half of one
 const fmt = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
 

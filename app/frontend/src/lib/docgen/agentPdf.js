@@ -3,16 +3,15 @@
 // after the last domain's cards and before the index. The pages are cut here (a deterministic height model stands in for the paged
 // media the agent had), each page is an A4 SVG holding XHTML, and the browser draws them to PNG for jsPDF.
 import {
-  buildAgentModel, agentOutline, withDocTheme, DOC_COLORS, DOC_BRAND, DOC_QUALITY_ORDER, DOC_INDEX_COLUMNS, DOC_VALUE_LEFT,
+  buildAgentModel, withDocTheme, DOC_COLORS, DOC_BRAND, DOC_INDEX_COLUMNS, DOC_VALUE_LEFT,
   qualityColor, docJoin, scoreText,
 } from './agentModel.js';
-import { chartTypesFor, ucChartSvg, portfolioChartSvg } from './designs/ucCharts.js';
-import { execSummaryParas, EXEC_LABEL, purposeParas, storyPick } from './storyParts.js';
+import { chartTypesFor, ucChartSvg } from './designs/ucCharts.js';
+import { execSummaryParas, EXEC_LABEL, storyPick } from './storyParts.js';
 import { withLabels } from './docLabels.js';
 import { rasterPage } from './pngIndexed.js';
 import { svgToOps } from './svgOps.js';
 import { BRAND_NAME, NOVA_SVG, runUrl, useCaseUrl as caseUrl } from '../brand.js';
-import { icon } from './designs/core.js';
 import { domLayout } from './pdfLayout.js';
 import { METRIC_HEX, SAVED_INK } from '../metricStyle.js';
 
@@ -287,7 +286,7 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .opener .dvs { flex: none; margin-top: 14px; padding: 14px 18px 8px; border: 1px solid #__C_sand2__; border-radius: 14px; background: #__C_page__; }
 .opener .dvs h4 { margin-bottom: 8px; }
 .opener .dvr { display: flex; align-items: center; gap: 12px; height: 26px; }
-.opener .dvr .nm { flex: 0 0 30%; font-size: __F_small__; color: #__C_body__; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.opener .dvr .nm { flex: 0 0 30%; font-size: __F_small__; color: #__C_body__; line-height: 1.2; }
 .opener .dvr .tr { flex: 1 1 0; height: 10px; border-radius: 5px; background: #__C_sand2__; overflow: hidden; }
 .opener .dvr .tr i { display: block; height: 100%; background: #__C_teal_mid__; border-radius: 5px; opacity: .55; }
 .opener .dvr .am { flex: 0 0 70px; text-align: __E__; font-size: __F_small__; color: #__M_value__; white-space: nowrap; }
@@ -599,13 +598,19 @@ const KV_K = (RCOL - 28) * 0.4 - 8;
 const KV_V = (RCOL - 28) * 0.6;
 const VCOL = CARD_IN / 2 - 16; // the value lists below the columns
 
-// REQ-668: a use case is exactly one page: a text over the limit (CARD_TEXT_MAX, cut by a quarter until the card fits) is cut at a word and a list over CARD_LIST_MAX items stops there.
-const CARD_TEXT_MAX = 1500; const CARD_LIST_MAX = 8;
-const clipText = (t, max) => (typeof t === 'string' && t.length > max ? `${t.slice(0, max - 1).replace(/\s+\S*$/, '')}\u2026` : t);
-const clipEntry = (max) => ([k, label, value]) => [k, label, Array.isArray(value) ? value.slice(0, CARD_LIST_MAX).map((t) => clipText(t, max)) : clipText(value, max)];
-function cardPage(card, m, b, max = CARD_TEXT_MAX, drop = 0) {
-  const clip = clipEntry(max); const short = (t) => clipText(t, max);
-  const v = { ...card, narrative: card.narrative.map(clipEntry(Math.max(max, 200))), facts: card.facts.map(clip), valueFacts: card.valueFacts.map(clip), value: { ...card.value, basis: short(card.value.basis), note: short(card.value.note), story: short(card.value.story) } };
+// REQ-668: a use case is exactly one page. REQ-563: a text over the limit is cut after a whole sentence (else a whole phrase, else a word), never with an ellipsis; the limits shrink until the card fits, then the lists get shorter.
+const CARD_TEXT_MAX = 1500; const CARD_TEXT_MIN = 200; const CARD_LIST_MAX = 8;
+export const clipText = (t, max) => {
+  if (typeof t !== 'string' || t.length <= max) return t;
+  const head = t.slice(0, max + 1); const at = (re) => { let k = -1; for (const x of head.matchAll(re)) k = x.index + x[0].length; return k; };
+  const sentence = at(/[.!?\u061F\u3002](?=\s|$)/g); if (sentence > max * 0.3) return head.slice(0, sentence).trim();
+  const phrase = Math.max(at(/[;:,\u00B7]/g), at(/\s[\u2013\u2014-]\s/g)); const cut = phrase > max * 0.3 ? phrase : head.lastIndexOf(' ');
+  return `${head.slice(0, cut > 0 ? cut : max).replace(/[\s,;:\u00B7\u2013\u2014-]+$/, '')}.`;
+};
+const clipEntry = (max, cap) => ([k, label, value]) => [k, label, Array.isArray(value) ? value.slice(0, cap).map((t) => clipText(t, max)) : clipText(value, max)];
+function cardPage(card, m, b, max = CARD_TEXT_MAX, drop = 0, cap = CARD_LIST_MAX) {
+  const clip = clipEntry(max, cap); const short = (t) => clipText(t, max);
+  const v = { ...card, narrative: card.narrative.map(clipEntry(Math.max(max, CARD_TEXT_MIN), cap)), facts: card.facts.map(clip), valueFacts: card.valueFacts.map(clip), value: { ...card.value, basis: short(card.value.basis), note: short(card.value.note), story: short(card.value.story) } };
   const T = m.T;
   const textH = (...a) => textHBase(...a) * CARD_CAL; // measured against the browser (tools/measure.mjs): the card model ran about 12% tall
   const url = caseUrl(m.appUrl, m.sessionId, v.id);
@@ -684,8 +689,9 @@ function cardPage(card, m, b, max = CARD_TEXT_MAX, drop = 0) {
   const segs = [top, ...(drop < 4 ? [charts] : []), cols, ...(val ? [val] : []), ...(drop < 5 ? [{ html: projHtml, h: projH }] : []), foot];
   const total = 38 + 14 + segs.reduce((a, seg) => a + segH(seg), 0); // border, padding and the gap below the card
   const article = (list, n, first) => `<article class="uc${v.kind ? ` ${v.kind}` : ''}${n}" data-uc="${esc(v.id)}"${first ? ` id="uc-${esc(v.id)}"` : ''}><div class="main">${list.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join('')}</div></article>`;
-  if (total > ROOM * TEXT_SQUEEZE && max > 60) return cardPage(card, m, b, Math.floor(max * 0.75), drop); // texts are cut to 200 first,
-  if (total > ROOM * (projH ? 1.3 : SQUEEZE) && drop < 5) return cardPage(card, m, b, max, drop + 1); // then the charts shrink, one chart stays, the charts go, the projection goes
+  if (total > ROOM * TEXT_SQUEEZE && max > CARD_TEXT_MIN) return cardPage(card, m, b, Math.max(CARD_TEXT_MIN, Math.floor(max * 0.75)), drop, cap); // texts are cut to 200 first,
+  if (total > ROOM * (projH ? 1.3 : SQUEEZE) && drop < 5) return cardPage(card, m, b, max, drop + 1, cap); // then the charts shrink, one chart stays, the charts go, the projection goes,
+  if (drop >= 5 && total > ROOM && cap > 0) return cardPage(card, m, b, max, drop, cap >> 1); // then the lists get shorter (8, 4, 2, 1, none), so nothing runs under the footer
   const roomy = total <= ROOM * 0.8;
   const tight = total > ROOM * 0.94; const tighter = total > ROOM;
   if (tighter && v.notebook && ribbons.length) { top.html = `${top.html.slice(0, -6)}<span class="btn nb">${esc(T('doc_open_notebook'))}</span></div>`; segs[segs.length - 1] = { html: '', h: 0 }; } // a long page puts the notebook button in the ribbon row
@@ -693,23 +699,6 @@ function cardPage(card, m, b, max = CARD_TEXT_MAX, drop = 0) {
 }
 
 // ---- the sections, in the order of _catalog_pdf_html, plus the value page after the last domain ----
-const accents = () => ['teal', 'coral', 'gold_dark', 'teal_mid', 'green', 'amber'].map((k) => DOC_COLORS[k].toLowerCase());
-const MIN_SHARE = 1.5;
-function shares(counts) {
-  const c = counts.map((n) => Math.max(0, Math.trunc(n || 0)));
-  const total = c.reduce((a, n) => a + n, 0);
-  if (total <= 0) return c.map(() => 0);
-  const floor = MIN_SHARE * c.filter(Boolean).length <= 100 ? MIN_SHARE : 0;
-  const small = c.map((n) => Boolean(n) && (100 * n) / total < floor);
-  const rest = c.reduce((a, n, i) => a + (small[i] ? 0 : n), 0);
-  const room = 100 - floor * small.filter(Boolean).length;
-  const raw = c.map((n, i) => (small[i] ? floor : rest ? (room * n) / rest : 0));
-  const hundredths = raw.map((v) => Math.trunc(v * 100));
-  const order = raw.map((_, i) => i).sort((a, b) => raw[b] * 100 - hundredths[b] - (raw[a] * 100 - hundredths[a]));
-  for (const i of order.slice(0, Math.max(0, 10000 - hundredths.reduce((a, n) => a + n, 0)))) hundredths[i] += 1;
-  return hundredths.map((h) => h / 100);
-}
-
 // C28: a non-English executive summary is the translated story paragraphs when they came back, else the translated session summary.
 const execFor = (m, skip) => {
   const ps = execSummaryParas(m).map((p, i) => m.story?.[`story|exec|${i}`]).filter(Boolean);
@@ -725,22 +714,6 @@ function sections(m) {
     + `<div class="for">${esc(T('doc_prepared_for'))}</div><div class="biz">${b.html(m.businessName)}</div>`
     + `${m.mode ? `<div class="modepill">${esc(T('doc_quality_mode'))}: ${esc(m.modeLabel)}</div>` : ''}<table class="glass"><tr>${glass}</tr></table></div>`
     + `<div class="foot"><div class="meta">${b.html(genBy(m))}</div></div></section>`] });
-  // Contents: the page numbers are filled in once every page is cut.
-  // C27: the PDF's contents add the purpose and domains list pages after the executive summary (the deck keeps agentOutline as is).
-  // C28: the purpose page stays in every language; another language prints its translation (and drops the page when none came back).
-  const hasPurpose = m.language === 'English' || purposeParas(m).some((_, i) => m.story?.[`story|purpose|${i}`]);
-  const base = agentOutline(m); const at = base.findIndex((o) => o[0] === 'executive') + 1;
-  const outline = [...base.slice(0, at), ...(hasPurpose ? [['purpose', T('doc_purpose_title'), T('doc_purpose_kicker')]] : []), ...base.slice(at)];
-  const tile = ([key, title, sub], i) => `<div class="it"><span class="n" style="background:#${accents()[i % 6]}">${String(i + 1).padStart(2, '0')}</span>`
-    + `<span class="tx"><span class="t">${esc(title)}</span><div class="s"${b.dir(sub)}>${b.text(brandName(sub))}</div></span><a class="pgn">@@PG:${key}@@</a></div>`;
-  const tw = CW / 2 - 28 - 40;
-  const rows = []; let tocH = 0;
-  for (let i = 0; i < outline.length; i += 2) {
-    const pair = outline.slice(i, i + 2);
-    rows.push(`<div class="tr">${pair.map((o, j) => tile(o, i + j)).join('')}</div>`);
-    tocH += 34 + Math.max(...pair.map(([, t, s]) => Math.max(30, textH(t, F.lead, tw * 0.68 * 1.5, 1.5, { bold: true }) + 2 + textH(s, F.small, tw * 0.68 * 1.5))));
-  }
-  flow(out, 'contents', { head: heading('contents', m.businessName, T('doc_contents')), blocks: [{ html: `<div class="toc">${rows.join('')}</div>`, h: tocH }] });
   // Executive summary
   // C27 (REQ-564): the executive summary is its own page: the headline numbers, two portfolio charts and 180 to 300 words built from the data
   // (English; another language keeps the translated session summary). A bar notice stays first.
@@ -748,7 +721,6 @@ function sections(m) {
   const english = m.language === 'English';
   const execAll = [...notices, ...(english ? execSummaryParas(m).map((p, i) => storyPick(m.story, `exec|${i}`, p)) : execFor(m, notices.length))];
   const stats = statsTable(m.headline.map((h, i) => (i === 3 ? [...h, 'score'] : h)), b, 'big');
-  const pw = Math.floor((CW - 14) / 2);
   // c19 REQ-564: the summary is a few lines and the purpose section follows on the same page.
   // REQ-667: four headed parts: the situation (the summary), the top opportunities with their value, the first moves, the risks (counts the run already has).
   const part = (key, lines) => { const ps = para(lines, F.body + 1, CW, 1.5); return [...(key ? [{ html: `<h4>${esc(T(key))}</h4>`, h: F.heading * 1.16 + 6 }] : []), ...ps.map((p) => ({ html: `<div class="txt exec">${p.html.replace(/^(<p[^>]*>)(.*?\. )/, (a, o, l) => (EXEC_LABEL.test(l) ? `${o}<strong>${l.trim()}</strong> ` : a))}</div>`, h: p.h }))]; };
@@ -756,103 +728,15 @@ function sections(m) {
   // REQ-808: the five labelled paragraphs (opportunity, story, work, where to start, next step) carry the opportunities and the moves; the risks follow.
   const short = [...part('', execAll),
     ...part('doc_exec_risks', [T('value_disclaimer'), ...(noValue ? [T('doc_exec_risk_novalue', { count: noValue, total: m.total })] : []), ...(m.unscored ? [T('doc_exec_risk_unscored', { count: m.unscored })] : [])])];
-  const pp = hasPurpose ? para(purposeParas(m).map((p, i) => storyPick(m.story, `purpose|${i}`, p)), F.lead, CW, 1.6) : [];
-  const ph2 = 230; const hp = heading('purpose', T('doc_purpose_kicker'), T('doc_purpose_title'));
   flow(out, 'exec', { head: { html: heading('executive', T('doc_exec_kicker'), T('pdf_exec_summary')).html + stats.html, h: heading('executive', '', T('pdf_exec_summary')).h + stats.h + 13 },
     blocks: short, extra: { section: 'executive', cls: 'exec' } });
-  // REQ-667: the purpose and the two portfolio charts are their own page, so the executive summary stays one page.
-  if (hasPurpose) flow(out, 'purpose', { head: hp, blocks: [...pp.map((p) => ({ html: `<div class="txt purp">${p.html}</div>`, h: p.h + 2 })),
-    { html: `<div class="pcharts">${['matrix', 'quality-mix'].map((t) => portfolioChartSvg(t, m.ranked, { w: pw, h: ph2 })).join('')}</div>`, h: ph2 + 18 }], extra: { section: 'purpose' } });
-  // How to read
-  const half = CW / 2 - 6 - 28;
-  const legend = DOC_QUALITY_ORDER.map((l) => `<span><i class="dot" style="background:#${qualityColor(l).toLowerCase()}"></i>${esc(l)} <b>${m.qualityCounts[l]}</b></span>`).join('');
-  const modeRows = [['Good', 'doc_mode_good_body', 'value_mode_good'], ['High', 'doc_mode_high_body', 'value_mode_high'], ['Ultra High', 'doc_mode_ultra_body', 'value_mode_ultra_high']]
-    .map(([mode, body, key]) => `<div class="mrow${mode === m.mode ? ' on' : ''}"><b>${esc(T(key))}</b>${mode === m.mode ? `<span class="tag">${esc(T('doc_this_catalog'))}</span>` : ''}<br/>${esc(T(body))}</div>`).join('');
-  const cardH = (title, body, extra = 0) => F.heading * 1.16 + 6 + textH(body, F.body, half) + 7 + extra;
-  const g1 = Math.max(cardH(T('doc_inspire_score_title'), T('doc_inspire_score_body'), 40), cardH(T('doc_quality_tiers_title'), T('doc_quality_tiers_body'), 3 * F.small * 1.5)) + 26;
-  const g2 = Math.max(F.heading * 1.16 + 6 + ['doc_mode_good_body', 'doc_mode_high_body', 'doc_mode_ultra_body'].reduce((a, k) => a + 14 + F.body * 1.5 + textH(T(k), F.body, half - 16), 0),
-    cardH(T('doc_elite_score_title'), T('doc_elite_score_body')) + 26 + 13 + cardH(T('doc_coverage_title'), T('doc_coverage_body'))) + 26 + 13;
-  flow(out, 'guide', { head: heading('guide', T('doc_guide_kicker'), T('doc_how_to_read')), extra: { section: 'guide', sand: true }, blocks: [
-    { html: `<p class="lead">${esc(T(m.guideLeadKey))}</p>`, h: textH(T(m.guideLeadKey), F.lead, CW) + 19 },
-    { html: `<div class="grid2"><div class="card"><h4>${esc(T('doc_inspire_score_title'))}</h4><p>${esc(T('doc_inspire_score_body'))}</p><div class="scale"></div><div class="scale-l"><span>0</span><span>5</span><span>10</span></div></div>`
-      + `<div class="card"><h4>${esc(T('doc_quality_tiers_title'))}</h4><p>${esc(T('doc_quality_tiers_body'))}</p><div class="legend">${legend}</div></div></div>`, h: g1 },
-    { html: `<div class="grid2 gap"><div class="card soft modes"><h4>${esc(T('doc_modes_title'))}</h4>${modeRows}</div><div><div class="card"><h4>${esc(T('doc_elite_score_title'))}</h4><p>${esc(T('doc_elite_score_body'))}</p></div>`
-      + `<div class="card gap"><h4>${esc(T('doc_coverage_title'))}</h4><p>${esc(T('doc_coverage_body'))}</p></div></div></div>`, h: g2 },
-  ] });
-  // Portfolio at a glance
-  const maxCount = Math.max(1, ...m.domains.map((d) => d.useCases.length));
-  const barRows = m.domains.map((d) => `<tr><td class="nm"><a>${b.html(d.name)}</a></td><td><div class="track"><div class="fill" style="width:${Math.max(4, (100 * d.useCases.length) / maxCount).toFixed(1)}%"></div></div></td><td class="n">${d.useCases.length}</td></tr>`).join('');
-  const barsH = m.domains.reduce((a, d) => a + 7 + textH(d.name, F.small, half * 0.36), 0);
-  const seg = shares(m.qualityRows.map((r) => r[1]));
-  const segments = m.qualityRows.map(([l], i) => `<span style="width:${seg[i].toFixed(2)}%;background:#${qualityColor(l).toLowerCase()}"></span>`).join('');
-  const qrows = m.qualityRows.map(([l, n, name]) => `<tr><td><i class="dot" style="background:#${qualityColor(l).toLowerCase()}"></i>${esc(name)}</td><td class="n">${n}</td></tr>`).join('');
-  const qualityCard = `<div class="card soft"><h4>${esc(T('doc_quality_distribution'))}</h4><div class="stack">${segments}</div><table class="qrows">${qrows}</table></div>`;
-  const qH = 32 + m.qualityRows.length * (F.small * 1.5 + 7);
-  const topT = tableHtml(indexTable(m.top, m, b));
-  flow(out, 'portfolio', { head: heading('portfolio', T('doc_portfolio_kicker'), T('doc_portfolio_glance')), extra: { section: 'portfolio' }, blocks: [
-    { html: `<div class="grid2"><div class="card"><h4>${esc(T('doc_per_domain'))}</h4><table class="bars">${barRows}</table></div>${qualityCard}</div>`,
-      h: 34 + F.heading * 1.16 + 6 + Math.max(barsH, qH) },
-    card(`<h4>${esc(T('doc_top_use_cases'))}</h4>${topT.html}`, F.heading * 1.16 + 6 + topT.h + 13, 'gap'),
-  ] });
   // Per domain (or objective): the opener page, then its cards
   for (const d of m.domains) {
     out.push(...openerPage(d, m, b));
     // REQ-593g: one page per use case, its id in the kicker.
     for (const v of d.useCases) flow(out, 'cards', { blocks: [cardPage(v, m, b)].flat(), extra: { domain: d.index } });
   }
-  valuePages(out, m, b);
-  // Index
-  const ix = indexTable(m.ranked, m, b);
-  flow(out, 'index', { head: { html: heading('index', T('doc_appendix'), T('doc_use_case_index')).html + `<p class="lead">${esc(T('doc_index_lead', { count: m.total }))}</p>`,
-    h: heading('index', '', T('doc_use_case_index')).h + textH(T('doc_index_lead', { count: m.total }), F.lead, CW) + 12 }, table: { t: ix }, extra: { section: 'index' },
-    // D2: a short index is one page under half full; the quality distribution under it (the page is not zoomed up any more).
-    after: ix.rows.reduce((a, r) => a + r.h, 0) < ROOM * 0.4 ? [{ html: `<div class="gap">${qualityCard}</div>`, h: 13 + qH + 26 }] : [] });
-  // Methodology and glossary
-  const steps = m.methodSteps.map((s, i) => `<li><span class="k">${i + 1}</span>${esc(s)}</li>`).join('');
-  const stepsH = m.methodSteps.reduce((a, s) => a + 15 + textH(s, F.body, CW - 28 - 36, 1.4), 0);
-  const gloss = m.glossary.map(([t, x]) => `<div class="g"><b>${esc(t)}</b>: ${esc(x)}</div>`).join('');
-  const glossH = F.heading * 1.16 + 6 + m.glossary.reduce((a, [t, x]) => a + 11 + textH(`${t}: ${x}`, F.small, CW - 28), 0);
-  flow(out, 'methodology', { head: heading('methodology', T('doc_appendix'), T('doc_methodology')), extra: { section: 'methodology', sand: true },
-    blocks: [card(`<ol class="steps">${steps}</ol>`, stepsH), card(`<h4>${esc(T('doc_glossary'))}</h4>${gloss}`, glossH + 13, 'gap gloss')] });
-  // Roadmap
-  const rw = CW - 96;
-  const road = m.roadmap.map(([t, x], i) => `<div class="rstep" style="border-inline-start-color:#${accents()[i % 6]}"><span class="k" style="background:#${accents()[i % 6]}">${i + 1}</span><div><h4>${esc(t)}</h4><p>${esc(x)}</p></div></div>`).join('');
-  const roadH = m.roadmap.reduce((a, [t, x]) => a + 38 + textH(t, F.lead, rw, 1.16, { bold: true }) + 6 + textH(x, F.body, rw), 0);
-  flow(out, 'roadmap', { head: heading('roadmap', T('doc_next_steps'), T('doc_roadmap')), extra: { section: 'roadmap' }, blocks: [
-    { html: `<div class="roadlist">${road}</div>`, h: roadH },
-    { html: `<div class="callout gap">${esc(T('doc_closing_body'))}</div>`, h: 13 + 24 + textH(T('doc_closing_body'), F.lead, CW - 32) } ] });
-  // Disclaimer: each item is a block, so a long list goes on over pages.
-  const items = m.disclaimer.map((x, i) => ({ html: `<div class="card disc"><div class="item"><span class="k">${i + 1}</span>${esc(x)}</div></div>`, h: 26 + 22 + textH(x, F.lead, CW - 28 - 44, 1.55) }));
-  flow(out, 'disclaimer', { head: heading('disclaimer', BRAND_NAME, m.disclaimerTitle), extra: { section: 'disclaimer', sand: true }, blocks: items });
-  if (m.includeInfographic) out.push(infographicPage(m, b)); // the At a glance page comes before the closing page, as in the PPTX
-  // Closing
-  out.push({ kind: 'closing', bleed: true, room: H, used: 700, parts: [`<section class="closing">${artSvg('rings')}<div class="in"><div class="kick">${esc(T('doc_next_steps'))}</div>`
-    + `<h2>${esc(T('doc_closing_title'))}</h2><div class="gold">${b.html(m.businessName)}</div><div class="sum">${b.text(m.closingSummary)}</div>${wordmark('light big')}`
-    + `<div class="meta">${b.html(genBy(m))}</div></div></section>`] });
   return out;
-}
-
-// REQ-593 D13: the infographic page, four parts (Problem/Opportunity, Solution, Benefits, Value), each with its own graphic (icon and number tiles, bars, a flow), the text from the use cases' fields.
-const igClip = (t, n = 130) => { const x = String(t ?? '').split(/(?<=[.!?\u061F\u3002])\s/)[0].trim(); return x.length > n ? `${x.slice(0, n - 3).replace(/\s+\S*$/, '')}...` : x; };
-const igField = (u, k, n) => igClip(u?.narrative?.find((e) => e[0] === k)?.[2], n);
-const igIco = (name) => `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24">${icon(name, 0, 0, 24, `#${DOC_COLORS.teal.toLowerCase()}`)}</svg>`;
-const igTile = (b, name, v, l) => `<div class="igtile">${name ? igIco(name) : ''}<div><div class="v">${b.html(v)}</div>${l ? `<div class="l">${esc(l)}</div>` : ''}</div></div>`;
-const igBox = (b, T, k, name, text, gfx, attr = `data-ig="${k}"`) => `<div class="igbox" ${attr}><div class="ighd">${igIco(name)}<h3>${esc(T(`info_${k}`))}</h3></div>${text ? `<p${b.dir(text)}>${b.text(text)}</p>` : ''}${gfx ? `<div class="iggfx">${gfx}</div>` : ''}</div>`;
-function infographicPage(m, b) {
-  const T = m.T; const top = m.top || [];
-  const field = igField; const tile = (name, v, l) => igTile(b, name, v, l);
-  const bars = (rows) => { const mx = Math.max(1, ...rows.map((r) => r[1])); return rows.map(([n, v, t]) => `<div class="igbarrow"><span class="nm"${b.dir(n)}>${b.text(n)}</span><span class="igbar"><i style="width:${Math.max(4, (100 * v) / mx).toFixed(1)}%"></i></span><span>${b.html(t)}</span></div>`).join(''); };
-  const box = (k, name, text, gfx) => `${igBox(b, T, k, name, text, gfx)}<!--/ig-->`;
-  const why = igClip(purposeParas(m).map((p, i) => storyPick(m.story, `purpose|${i}`, p))[0] || m.executive[0], 170);
-  const steps = top.slice(0, 3).map((u, i) => [u.title, field(u, 'business_value', 78) || field(u, 'solution', 78)]).filter((s) => s[1]);
-  const vd = m.value.byDomain.filter((d) => d.amount > 0).sort((a, c) => c.amount - a.amount).slice(0, 4);
-  const hasValue = m.value.total.amount > 0;
-  const body = box('why', 'compass', why, `<div class="igtiles">${tile('gauge', m.headline[3][0], m.headline[3][1])}</div>${bars(m.qualityRows.slice(0, 4).map(([, n, l]) => [l, n, String(n)]))}`)
-    + box('what', 'target', field(top[0], 'solution'), `<div class="igtiles">${tile('layers', m.headline[0][0], m.headline[0][1])}${tile('compass', m.headline[1][0], m.headline[1][1])}</div>${bars(m.domains.slice(0, 4).map((d) => [d.name, d.useCases.length, String(d.useCases.length)]))}`)
-    + box('benefit', 'badge-check', '', `<div class="igtiles">${tile('trending-up', m.headline[2][0], m.headline[2][1])}</div><div class="igflow">${steps.map(([, t], i) => `<div class="igstep"><b>${i + 1}</b><span${b.dir(t)}>${b.text(t)}</span></div>`).join('')}</div>`)
-    + box('value', 'dollar-sign', T('info_value_n', { with: m.value.nWith, total: m.total }), `<div class="igtiles">${tile('wallet', hasValue ? m.value.total.text : T('info_not_calc'), T('value_total'))}</div>${bars(vd.map((d) => [d.name, d.amount, d.text]))}`);
-  const hd = heading('value', T('info_title'), `${T('info_why')} \u00B7 ${T('info_what')} \u00B7 ${T('info_benefit')} \u00B7 ${T('info_value')}`);
-  return { kind: 'infographic', section: '', room: ROOM, used: ROOM, parts: [`${hd.html}<div class="ig" style="height:${Math.floor(ROOM - hd.h - 8)}px">${body}</div>`] };
 }
 
 // _pdf_domain_opener, C26: a full divider page. The band with the number and name, the domain's value and counts as big tiles, what it covers,
@@ -867,7 +751,7 @@ function openerPage(d, m, b) {
   const tiles = [...(d.value && d.value.amount > 0 ? [[d.value.text, T('value_year'), 'value']] : []), ...d.stats];
   const cells = tiles.map(([v, l, mt]) => `<td><div class="v"${mt ? ` style="color:${METRIC_HEX[mt]}"` : ''}>${b.html(v)}</div><div class="l">${esc(l)}</div></td>`).join('');
   const label = T(m.groupLabelKey);
-  const firstSentence = (t) => { const x = String(t ?? '').split(/(?<=[.!?؟。])\s/)[0].trim(); return x.length > 150 ? `${x.slice(0, 147).replace(/\s+\S*$/, '')}...` : x; };
+  const firstSentence = (t) => { const x = String(t ?? '').split(/(?<=[.!?؟。])\s/)[0].trim(); return clipText(x, 150); };
   const dcard = (v) => {
     const line = firstSentence(v.narrative[0]?.[2]);
     const q = v.quality ? `<span class="pill" style="background:#${qualityColor(v.quality).toLowerCase()}">${b.html(v.quality)}</span>` : '';
@@ -915,43 +799,6 @@ function openerPage(d, m, b) {
     + `${chips ? `<div class="cov"><h4>${esc(T('doc_what_it_covers'))}</h4><div class="chips">${chips}</div></div>` : ''}</div>`
     + `<h4 class="dch">${esc(T('doc_top_opportunities'))}</h4><div class="dcs">${chunks[0].map(dcard).join('')}</div>${vblock}</div></section>`] };
   return [sep, sum];
-}
-
-// C25: the value page. The total a year, the value per domain, the top use cases by value and the use cases without a value.
-function valuePages(out, m, b) {
-  const T = m.T; const v = m.value;
-  const half = CW / 2 - 6 - 28;
-  const stats = statsTable([[v.total.text, T('value_total'), 'value'], [`${v.nWith} / ${m.total}`, T('value_with')], [String(v.byDomain.filter((d) => d.n).length), T('value_domains')]], b, 'big');
-  const lead = T('value_lead', { with: v.nWith, total: m.total });
-  const head = { html: `<div class="valpage" data-total-amount="${v.total.amount}" data-currency="${esc(v.total.currency)}"></div>${heading('value', T('value_kicker'), T('value_title')).html}<p class="lead">${esc(lead)}</p><div class="vnote disc">${esc(T('value_disclaimer'))}</div>${stats.html}`,
-    h: heading('value', '', T('value_title')).h + textH(lead, F.lead, CW) + 8 + textH(T('value_disclaimer'), F.small, CW) + 12 + stats.h };
-  const maxAmount = Math.max(1, ...v.byDomain.map((d) => d.amount));
-  const bars = v.byDomain.map((d) => `<tr data-domain-amount="${d.amount}"><td class="nm">${b.html(d.name)}</td><td><div class="track"><div class="fill" style="width:${Math.max(d.amount ? 4 : 0, (100 * d.amount) / maxAmount).toFixed(1)}%"></div></div></td><td class="n">${b.html(d.amount ? d.text : '-')}</td></tr>`).join('');
-  const barsH = v.byDomain.reduce((a, d) => a + 7 + textH(d.name, F.small, CW * 0.34), 0);
-  const blocks = [card(`<h4>${esc(T('value_per_domain'))}</h4><table class="bars vbars">${bars}</table>`, F.heading * 1.16 + 6 + barsH + 13, 'gap')];
-  const cols = [['rank', T('doc_rank'), 0.07], ['id', 'ID', 0.155], ['title', T('usecase'), 0.315], ['domain', T('domain'), 0.16], ['amount', T('value_year'), 0.14], ['status', T('value_status'), 0.16]];
-  const tableOf = (list, valued) => ({
-    open: `<table class="index"><colgroup>${cols.map(([, , w]) => `<col style="width:${(100 * w).toFixed(1)}%"/>`).join('')}</colgroup><thead><tr>${cols.map(([, l]) => `<th>${esc(l)}</th>`).join('')}</tr></thead><tbody>`,
-    close: '</tbody></table>', headH: F.label * 1.5 + 10,
-    rows: list.map((u, i) => {
-      const status = valued ? T(u.value.status === 'calculated' ? 'value_calculated_short' : 'value_estimated_short') : '';
-      const cells = { rank: esc(valued ? i + 1 : u.rank), id: `<a>${esc(u.id)}</a>`, title: `<a>${b.html(u.title)}</a>`, domain: b.html(u.domain),
-        amount: valued ? b.html(u.value.text) : '', status: valued ? esc(status) : esc(u.value.text) };
-      return { html: `<tr>${cols.map(([k]) => `<td class="ix-${k}">${cells[k]}</td>`).join('')}</tr>`,
-        h: 9 + Math.max(textH(u.title, F.small, CW * 0.345 - 12), textH(u.domain, F.small, CW * 0.16 - 12), textH(valued ? status : u.value.text, F.small, CW * 0.16 - 12)) };
-    }),
-  });
-  const c = v.consultant;
-  if (c) blocks.push(card(`<h4 style="color:${SAVED_INK};border-left:4px solid ${METRIC_HEX.saved};padding-left:8px">${esc(c.title)}</h4><p>${esc(c.line)}</p><div class="vnote">${esc(c.rate)}</div>`, F.heading * 1.16 + 6 + textH(c.line, F.small, CW) + 8 + textH(c.rate, F.small, CW) + 13, 'gap'));
-  if (v.top.length) { const t = tableHtml(tableOf(v.top, true)); blocks.push(card(`<h4>${esc(T('value_top'))}</h4>${t.html}`, F.heading * 1.16 + 6 + t.h + 13, 'gap')); }
-  const notes = [];
-  if (v.otherCurrency.length) notes.push(T('value_other_currency', { list: v.otherCurrency.join(', ') }));
-  notes.push(T('value_note_body'));
-  const after = notes.map((n) => ({ html: `<div class="vnote">${esc(n)}</div>`, h: 8 + textH(n, F.small, CW) }));
-  if (!v.without.length) { flow(out, 'value', { head, blocks, after, extra: { section: 'value' } }); return; }
-  const none = tableOf(v.without, false);
-  flow(out, 'value', { head, blocks, extra: { section: 'value' },
-    table: { t: none, wrap: (html) => `<div class="card gap"><h4>${esc(T('value_without'))}</h4>${html}</div>`, wrapH: 26 + 13 + F.heading * 1.16 + 6 }, after });
 }
 
 // _doc_art_svg: the rings and the network art of the cover, the openers and the closing page.
