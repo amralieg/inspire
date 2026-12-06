@@ -2214,7 +2214,7 @@ function registerImplementRoutes(app, deps) {
     const jobId = int64Id((history.find((r) => r.job_id) || {}).job_id);
     const held = history[0] && history[0].status === I.IMPLEMENT_VIBE_NOT_MET ? history[0].spec_version : null;
     const appUpdate = history[0] ? I.appShellUpdate(history, buildStamp()) : null;
-    const builtBy = I.implementBuildRunId(history[0]) || (I.IMPLEMENT_ACTIVE_STATUSES.includes(history[0]?.status) ? String(history[0].implement_run_id || '') : '');
+    const builtBy = I.implementBuildRunId(history[0]) || (I.IMPLEMENT_ACTIVE_STATUSES.includes(history[0]?.status) || q(req, 'run_link') === '1' ? (/^\d{1,19}$/.test(String(history[0]?.implement_run_id || '')) ? String(history[0].implement_run_id) : '') : '');
     const uninstallRun = I.uninstallRunId(history[0]);
     // The fifth entry is the latest-runs read (kept for its side effects); the sixth is the build run, which names the link to follow; the seventh is the uninstall run.
     const [appInfo, runInfo, stalled, person, , buildRun, uninstallRunInfo] = await Promise.all([
@@ -2247,7 +2247,7 @@ function registerImplementRoutes(app, deps) {
       latest: history[0] || null,
       stalled,
       ...(taskOut && taskOut.ok ? { run_error: { message: String(taskOut.data.error || ''), trace: String(taskOut.data.error_trace || '') } } : {}),
-      build_run_url: (stalled && stalled.run_url) || (buildRun && buildRun.ok && String(buildRun.data?.run_page_url || '')) || (/^\d{1,19}$/.test(String(history[0]?.implement_run_id || '')) ? databricksJobRunUrl(req.dbHost, int64Id(history[0].job_id), history[0].implement_run_id) : null),
+      build_run_url: (stalled && stalled.run_url) || (buildRun && buildRun.ok && String(buildRun.data?.run_page_url || '')) || null,
       history,
       steps,
       log_path: logPath,
