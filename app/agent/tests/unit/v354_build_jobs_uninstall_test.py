@@ -157,7 +157,7 @@ def test_a_job_list_the_app_cannot_read_is_reported_and_the_rest_of_the_uninstal
     inst._implement_api = unreadable
     warnings, notes = inst._implement_delete_build_jobs((SESSION, UC, 4))
     assert notes == [] and jobs.deleted == []
-    assert len(warnings) == 1 and warnings[0].startswith("Inspire could not list the build jobs of this use case") and "PERMISSION_DENIED" in warnings[0]
+    assert len(warnings) == 1 and warnings[0].startswith("go/inspire could not list the build jobs of this use case") and "PERMISSION_DENIED" in warnings[0]
 
 
 def _untagged(job_id, name):
@@ -193,7 +193,7 @@ def test_an_unreadable_launch_record_is_reported_and_tagged_jobs_are_still_delet
     inst._implement_build_run_jobs = unreadable
     warnings, _notes = inst._implement_delete_build_jobs((SESSION, UC, 4))
     assert jobs.deleted == [11]
-    assert len(warnings) == 1 and warnings[0].startswith("Inspire could not read the launch record") and "PERMISSION_DENIED" in warnings[0]
+    assert len(warnings) == 1 and warnings[0].startswith("go/inspire could not read the launch record") and "PERMISSION_DENIED" in warnings[0]
 
 
 def _kept(inst_ns_key_versions):

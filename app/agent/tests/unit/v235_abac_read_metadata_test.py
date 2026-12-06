@@ -136,12 +136,12 @@ def test_the_app_read_grants_include_read_metadata_on_the_source_tables(agent_ns
     assert any(r["privilege"] == "READ METADATA" and r["table"] == SOURCE for r in ran)
 
 
-UNREAD_SENTENCE_TAIL = f"The App cannot read the access policies of {SOURCE}, so Inspire cannot tell whether the results keep them."
+UNREAD_SENTENCE_TAIL = f"The App cannot read the access policies of {SOURCE}, so go/inspire cannot tell whether the results keep them."
 
 
 def test_the_refusal_names_the_unread_table_without_claiming_rows_are_hidden(agent_ns):
     plan = {"apply": [], "refuse": [], "blocked": [], "unread": [
-        f"The App cannot read the access policies of {SOURCE}, so Inspire cannot tell whether the results keep them"],
+        f"The App cannot read the access policies of {SOURCE}, so go/inspire cannot tell whether the results keep them"],
         "grant": []}
     reason = agent_ns["implement_protection_refusal"](plan)
     assert "would show rows" not in reason and "Press Check again" not in reason and reason == "Inspire did not publish. " + UNREAD_SENTENCE_TAIL

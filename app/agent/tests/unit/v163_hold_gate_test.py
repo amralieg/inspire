@@ -629,7 +629,7 @@ def test_an_ask_the_judge_could_not_check_publishes_and_says_to_try_again(agent_
     final = inst.updates[-1]
     [entry] = final["asset_status"]["checklist"]
     assert (entry["status"], entry["unchecked"]) == ("not_met", True)
-    assert entry["evidence"] == ("Inspire could not check this ask: [REQUEST_LIMIT_EXCEEDED] the endpoint is busy. Nothing shows the ask "
+    assert entry["evidence"] == ("go/inspire could not check this ask: [REQUEST_LIMIT_EXCEEDED] the endpoint is busy. Nothing shows the ask "
                                  "was missed: press Try again to check it again")
     fact = entry["evidence"].removesuffix(": press Try again to check it again")
     assert f"Dashboard: {ASK}: {fact}" in final["status_message"] and final["status_message"].count("Try again") == 1, \

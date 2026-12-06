@@ -224,7 +224,7 @@ def test_a_notebook_inspire_cannot_point_at_the_new_table_is_rebuilt_by_genie_wi
         run()
     assert refused["genie"] == 0, "it stays a settings change, so only an owner can ask for it"
     assert seen["warnings"] == [f"Notebook: Inspire could not point the built notebook at the swapped source tables by itself, because it still names the replaced table in a "
-                                f"way Inspire cannot rewrite; it does not name the new table by its full name, so Genie rebuilds it"]
+                                f"way go/inspire cannot rewrite; it does not name the new table by its full name, so Genie rebuilds it"]
 
 
 def test_a_re_pointed_run_that_misses_a_column_falls_back_to_a_genie_rebuild_with_a_plain_warning(agent_ns):

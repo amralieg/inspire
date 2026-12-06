@@ -272,7 +272,7 @@ GOOD = {"summary": "ok", "ai_checks": json.dumps(dict(CHECKED, flagged=0, kinds=
 def test_a_preview_whose_ai_output_fails_goes_back_to_genie_once_and_a_clean_retry_ships_without_warnings(agent_ns):
     outcome, runner, inst = _fill_preview(agent_ns, [_preview("r-1"), _preview("r-2")], {"r-1": BAD, "r-2": GOOD})
     assert outcome == {"status": "written", "rows_written": 40, "run_id": "r-2"} and len(runner.prompts) == 2
-    assert "the run's AI output failed Inspire's checks: 3 of the 12 records flagged 'Act now' or 'Review'" in runner.prompts[1]
+    assert "the run's AI output failed go/inspire's checks: 3 of the 12 records flagged 'Act now' or 'Review'" in runner.prompts[1]
     assert "The user's Implementation Choices still win over this." in runner.prompts[1]
     assert "Inspire checked your last attempt" not in runner.prompts[1]
     assert any("sent back to Genie" in str(e.get("message")) for e in inst.emitted)

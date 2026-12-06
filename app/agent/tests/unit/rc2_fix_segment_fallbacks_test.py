@@ -29,7 +29,7 @@ def test_a_range_that_names_a_widget_without_a_numeric_default_is_still_refused(
     widgets = [{"name": "k_min", "default": "", "allowed": "", "type": "number"},
                {"name": "k_max", "default": "6", "allowed": "whole number, at least k_min", "type": "number"}]
     problems = agent_ns["normalize_genie_fill_widgets"]({"widgets": widgets}, [])
-    assert any("k_max" in p and "allowed range Inspire cannot read" in p for p in problems), problems
+    assert any("k_max" in p and "allowed range go/inspire cannot read" in p for p in problems), problems
 
 
 def test_the_segmentation_and_clustering_guidance_falls_back_to_the_baseline_under_three_numeric_features(agent_ns):

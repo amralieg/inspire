@@ -5,8 +5,8 @@ import pytest
 from v120_artifacts_support import FakeSpark  # noqa: F401
 from v140_implement_test import VALID
 
-PLACEMENT_ERROR = ("choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), "
-                   "'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not "
+PLACEMENT_ERROR = ("choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), "
+                   "'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in go/inspire's Run tab; not "
                    "recommended, only for testing), not {}")
 
 

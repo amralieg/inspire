@@ -1121,7 +1121,7 @@ def test_run_controls_that_cannot_be_rebuilt_are_a_warning_and_the_notebook_is_l
     inst, workspace, uc, spec_nb, status, _cells = _controls_case(agent_ns, cells=cells)
     warnings = []
     inst._implement_refresh_run_controls("N01-U01", (5150, "N01-U01", 3), uc, spec_nb, NB, status, warnings)
-    assert len(warnings) == 1 and warnings[0].startswith(f"Notebook: Inspire could not bring the Run controls of {NB} up to date")
+    assert len(warnings) == 1 and warnings[0].startswith(f"Notebook: go/inspire could not bring the Run controls of {NB} up to date")
     assert reason in warnings[0] and warnings[0].endswith("build the notebook again with Add or change features on the Build page")
     assert workspace.imported == [] and inst.updates == [] and status["notebook"]["modified_at"] == 1000
 

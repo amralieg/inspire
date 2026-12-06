@@ -158,7 +158,7 @@ def test_the_index_plan_keeps_short_categories_and_bounded_columns_and_skips_fre
     assert {name for _c, name, _w in skipped} == {"blob", "tags"}
     planned, skipped = agent_ns["implement_lakebase_index_plan"](wanted, {"k": None})
     assert [kept for _c, kept in planned] == [[("rank", "plain")]]
-    assert all(why == "Inspire could not read how long its values are" for _c, n, why in skipped if n in ("record_key", "label", "notes"))
+    assert all(why == "go/inspire could not read how long its values are" for _c, n, why in skipped if n in ("record_key", "label", "notes"))
 
 
 def test_a_build_that_cannot_reach_lakebase_or_indexes_nothing_says_so_and_claims_none(agent_ns, bills):

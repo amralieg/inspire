@@ -118,7 +118,7 @@ def test_merge_targets_access_and_look_normalize_and_bad_ones_are_rejected(agent
                             ({"merge": {"app": "Bad_App"}}, "outputs.merge.app 'Bad_App' must name an existing Inspire App"),
                             ({"merge": "sales-desk"}, "outputs.merge must be an object"),
                             ({"app_access": "everyone"}, "choose who the App reads its data as"),
-                            ({"app_look": {"layout": "grid"}}, "the App layout 'grid' is not one Inspire offers; pick one of sidebar, tabs, home")):
+                            ({"app_look": {"layout": "grid"}}, "the App layout 'grid' is not one go/inspire offers; pick one of sidebar, tabs, home")):
         errors = _spec(agent_ns, outputs={**VALID["outputs"], **changes})[1]
         assert any(needle in e for e in errors), (changes, errors)
 

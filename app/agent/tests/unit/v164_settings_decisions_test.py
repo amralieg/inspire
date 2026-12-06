@@ -65,7 +65,7 @@ def test_a_widget_value_change_on_a_notebook_built_with_settings_saves_it_and_st
         run()
     assert seen == {"genie": 0, "notebook": 0}
     rows = _inserts(inst)
-    assert len(rows) == 1 and "'act_now_share', 0.1, 'lee.chan@x.co', current_timestamp(), 'set in the Inspire App wizard', NULL" in rows[0]
+    assert len(rows) == 1 and "'act_now_share', 0.1, 'lee.chan@x.co', current_timestamp(), 'set in the go/inspire App wizard', NULL" in rows[0]
 
 
 @pytest.mark.parametrize("before,after,built", [

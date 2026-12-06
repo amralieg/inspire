@@ -121,7 +121,7 @@ def test_a_real_new_filter_on_the_named_table_is_done(agent_ns):
     found, judged = _checks(agent_ns, PAGE, VIBE, {VIBE: SPLIT}, [{"status": "done", "evidence": "column filter: priority tier",
                                                                    "where": "records"}], V3, V2)
     assert found[0] == {"ask": ALL_COLUMNS, "status": "missing", "where": TABLE,
-                        "evidence": "the ask asks this of every column, and the check quoted one line, which shows one; Inspire proves an "
+                        "evidence": "the ask asks this of every column, and the check quoted one line, which shows one; go/inspire proves an "
                                     "ask about every column only with a check on each column"}, \
         "one new column filter is no proof of a filter on all columns, and the check records the element its ask points to"
     assert "[records] Fix plan table:\n" in judged[0][1] and "- column filter: priority tier" in judged[0][1]

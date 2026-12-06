@@ -162,7 +162,7 @@ def test_the_build_time_alert_reads_the_decision_list_the_same_way(agent_ns):
     sql, params = shell_sql.kpi_query(page, "act", {}, shell_sql.previous_rows(page, "records", columns))
     tile = dict(db.execute(_local(sql)).fetchall())
     assert (row["tier_rows"], row[shell_sql.ALERT_PREVIOUS], row["history_runs"]) == (tile["now"], tile["before"], 1) == (2, 1, 1)
-    with pytest.raises(ValueError, match="whose columns Inspire must read"):
+    with pytest.raises(ValueError, match="whose columns go/inspire must read"):
         agent_ns["implement_alert_query"](shell_sql, RESULT, outputs)
 
 

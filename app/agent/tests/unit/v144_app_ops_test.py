@@ -323,7 +323,7 @@ def test_a_run_the_build_or_the_jobs_page_started_never_says_the_schedule_starte
                  overriding_parameters={"notebook_params": {ASKED: "build", "run_profile": "preview"}})
     by_hand = job_run(32, "2026-10-27T09:14:00Z", life="RUNNING", by="schedule", trigger="ONE_TIME")
     seen = {name: shell_core.job_run_view(run, "") for name, run in (("build", build), ("by_hand", by_hand))}
-    assert (seen["build"]["by"], seen["by_hand"]["by"]) == ("the Inspire build", "")
+    assert (seen["build"]["by"], seen["by_hand"]["by"]) == ("the go/inspire build", "")
     assert [shell_core.run_trigger(seen[n], {}) for n in ("build", "by_hand")] == ["build", "manual"]
     assert shell_core.run_view(dict(shell_core.blank_run("u1"), job=seen["build"]), {}, edit_page())["by"] == ""
     for run, reason in ((build, "A refresh is already running, started 09:14 UTC by the Inspire build"),

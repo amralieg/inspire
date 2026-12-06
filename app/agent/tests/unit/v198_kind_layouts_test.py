@@ -650,7 +650,7 @@ def test_the_layout_brief_names_its_sections_minimums_and_companion_tables_and_d
     brief = agent_ns["implement_layout_brief"]
     assert brief("decision_queue", {}, shell_sql) == "" and brief("", {}, shell_sql) == ""
     lab = brief("scenario_lab", {"main.s.m__scenarios": ["scenario_id", "p50"]}, shell_sql)
-    assert 'Inspire sets layout to "scenario_lab"' in lab and "`main.s.m__scenarios` (scenario_id, p50)" in lab
+    assert 'go/inspire sets layout to "scenario_lab"' in lab and "`main.s.m__scenarios` (scenario_id, p50)" in lab
     assert "scenario_table (a table of the base, upside and downside scenarios; put tables here, at least 3 rows at the default filters)" in lab
     assert "lever_sliders (the levers people move, at least 2 items)" in lab
     assert "leave out the records dataset" not in lab and "the user's asks win over both" in lab
@@ -691,13 +691,13 @@ def test_genie_gets_the_example_and_the_brief_of_the_use_cases_layout_and_the_de
     inst, context, seen = _app_flow(agent_ns, tmp_path / "a", assets={"genie_space": "g1"})
     inst._implement_app(context, None)
     plain = seen["prompt"]
-    assert "Inspire sets layout to" not in plain and '"layout": "forecast_cockpit"' not in plain
+    assert "go/inspire sets layout to" not in plain and '"layout": "forecast_cockpit"' not in plain
     inst, context, seen = _app_flow(agent_ns, tmp_path / "b", assets={"genie_space": "g1"})
     context.update(app_layout="forecast_cockpit", layout_tables={"main.inspire.churn_out__series": ["series_id", "period", "actual"]})
     inst._implement_app(context, None)
-    assert '"layout": "forecast_cockpit"' in seen["prompt"] and 'Inspire sets layout to "forecast_cockpit"' in seen["prompt"]
+    assert '"layout": "forecast_cockpit"' in seen["prompt"] and 'go/inspire sets layout to "forecast_cockpit"' in seen["prompt"]
     assert "`main.inspire.churn_out__series` (series_id, period, actual)" in seen["prompt"]
-    assert seen["prompt"].index("Inspire sets layout to") < seen["prompt"].index("The page follows this example")
+    assert seen["prompt"].index("go/inspire sets layout to") < seen["prompt"].index("The page follows this example")
 
 
 def test_the_use_case_brief_names_the_kind_technique_layout_companion_tables_and_value_formula(agent_ns, tmp_path):

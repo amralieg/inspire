@@ -116,7 +116,7 @@ def test_a_page_inside_inspire_refuses_the_settings_write_plainly_and_never_uses
         shell.write_saved(user_ws, shell_sql.assumptions_table(page), "insert into t values (1)", [])
     assert caught.value.status == 403
     assert caught.value.message == shell_core.INSIDE_SETTINGS
-    assert calls == [], "no settings write reaches Databricks from a page inside Inspire"
+    assert calls == [], "no settings write reaches Databricks from a page inside go/inspire"
 
 
 def test_the_target_belongs_to_measurement_not_the_impact_group():

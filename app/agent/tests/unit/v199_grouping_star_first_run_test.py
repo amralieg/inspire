@@ -320,7 +320,7 @@ def test_above_1000_records_the_default_is_about_1000_records_and_never_a_recent
     assert agent_ns["inspire_scope_default"]({"records": 400}) == "all", "with no main table there is nothing to take a first run of"
     assert agent_ns["inspire_scope_default"]({"table": SALES, "records": None, "default": "groups"}) == "groups", "a default the build recorded is kept"
     unknown = agent_ns["inspire_scope_settings"](dict({k: v for k, v in SPEC.items() if k != "default"}, records=None))[0]
-    assert unknown["default"] == "records" and unknown["reason"] == ("Inspire could not read from its metadata how many records the main "
+    assert unknown["default"] == "records" and unknown["reason"] == ("go/inspire could not read from its metadata how many records the main "
                                                                       "table holds, so the First run covers about 1,000 records in whole "
                                                                       "groups of region, so no group is cut"), unknown["reason"]
     small = agent_ns["inspire_scope_settings"](dict({k: v for k, v in SPEC.items() if k != "default"}, records=400))[0]

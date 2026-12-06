@@ -267,14 +267,14 @@ def test_a_preview_still_running_at_twice_the_budget_is_canceled_and_fails_with_
 def test_a_preview_whose_cancel_fails_says_so_with_the_refusal(agent_ns):
     outcome, fake, _inst = _overrun_preview(agent_ns, {"status": "RUNNING"}, cancel_error=RuntimeError("RESOURCE_CONFLICT"))
     assert fake.cancels == [("POST", "/api/2.2/jobs/runs/cancel", {"run_id": 5})]
-    assert outcome["error"] == ("Inspire could not stop the preview run 5, which was still running after 40 minutes: "
+    assert outcome["error"] == ("go/inspire could not stop the preview run 5, which was still running after 40 minutes: "
                                 "RESOURCE_CONFLICT")
 
 
 def test_a_preview_whose_state_cannot_be_read_is_never_cancelled_and_says_so(agent_ns):
     outcome, fake, _inst = _overrun_preview(agent_ns, {"status": "RUNNING", "note": "run state unreadable: 503"})
     assert fake.cancels == [], "an unreadable run is never cancelled"
-    assert outcome == {"status": "failed", "error": "Inspire could not read the state of the preview run 5 (run state unreadable: "
+    assert outcome == {"status": "failed", "error": "go/inspire could not read the state of the preview run 5 (run state unreadable: "
                                                     "503), so it did not stop the run. The run may still be running: check it in "
                                                     "Databricks.", "job_url": "u"}
 
@@ -318,7 +318,7 @@ def test_a_missing_ai_summary_on_round_2_goes_back_to_genie_for_round_3_instead_
                                    runner_results=results)
     assert len(runner.prompts) == 3 and outcome == {"status": "written", "rows_written": 40, "run_id": "r-3"}
     assert "the run wrote no AI summary, so the App has no AI summary for it: " + agent_ns["IMPLEMENT_SUMMARY_RULE"] in runner.prompts[2]
-    assert any("the preview run's AI output failed Inspire's checks, sent back to Genie" in str(e.get("message")) for e in inst.emitted)
+    assert any("the preview run's AI output failed go/inspire's checks, sent back to Genie" in str(e.get("message")) for e in inst.emitted)
 
 
 def test_a_repeat_refusal_stop_ends_on_the_same_path_as_a_refused_last_round(agent_ns):
@@ -405,7 +405,7 @@ def test_a_last_round_that_breaks_the_run_puts_back_the_notebook_that_wrote_rows
     assert len(runner.prompts) == 3 and outcome["run_id"] == "r-4"
     assert workspace.imported == [("/W/nb", '{"cells": ["round 2 notebook"]}')]
     assert outcome["checkpoint_note"] == ("Genie's last round left the notebook unable to write rows (NameError: history_pdf), so "
-                                          "Inspire put back the notebook of round 2, which wrote run r-2, and ran it again")
+                                          "go/inspire put back the notebook of round 2, which wrote run r-2, and ran it again")
     assert outcome["ai_fixable"] is True and outcome["gate_rounds"] == 3
 
 

@@ -180,7 +180,7 @@ def test_a_genie_agent_that_missed_a_doable_ask_goes_back_before_anything_is_sav
     done = {SPACE_ASK: ("done", "Rank 1 is the most urgent.")}
     fields, runner, judge, inst, calls, context = _space_round(agent_ns, tmp_path, [missed, done])
     assert len(runner.prompts) == 2 and fields["genie_space_id"] == "s9"
-    assert ("Inspire checked what you wrote against the user's asks before saving it, and these of the user's asks are not done yet: "
+    assert ("go/inspire checked what you wrote against the user's asks before saving it, and these of the user's asks are not done yet: "
             "1. for the Genie Agent, 'Always explain rank 1': no instruction explains rank 1.") in runner.prompts[1]
     assert "Your files from that attempt are in your working folder" in runner.prompts[1]
     assert len(_calls_to(calls, "POST", "/api/2.0/genie/spaces")) == 1, "the round that missed the ask saved nothing"

@@ -413,7 +413,7 @@ def test_the_value_at_stake_part_is_named_in_the_kpi_s_unit_and_money_only_for_a
                     retry_outputs=["value_formula"], retry_asks={"value_formula": ["Count only open cases"]})[0]
     text = agent_ns["implement_choices_markdown"](formula, asks={"value_formula": ["Count only open cases"]}, impact=HOURS_IMPACT)
     assert "- The customer's asks for the hours at stake formula, word for word" in text and "money at stake" not in text
-    assert "- Inspire split the asks for the hours at stake formula into these" in text
+    assert "- go/inspire split the asks for the hours at stake formula into these" in text
     assert "- Try again on only these asks for the hours at stake formula" in text
     warned = agent_ns["implement_vibes_warnings"]("value_formula", [{"ask": "Count hours", "status": "missing", "evidence": "none"}],
                                                   impact=HOURS_IMPACT)

@@ -27,7 +27,7 @@ def test_a_refused_cancel_overwrites_the_recorded_reason_with_the_refusal(agent_
     impl._implement_api = refuse
     outcome = impl._implement_preview_overran(777, {"status": "RUNNING"}, record=lambda text: events.append(text))
     assert events[0].startswith("Stopped by Inspire because"), events
-    assert events[-1].startswith("Inspire could not stop the preview run 777"), events
+    assert events[-1].startswith("go/inspire could not stop the preview run 777"), events
     assert outcome["status"] == "failed" and "stopped_by" not in outcome, outcome
 
 

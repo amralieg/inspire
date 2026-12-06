@@ -300,8 +300,8 @@ def test_a_build_whose_cells_never_pass_the_training_rows_through_the_sample_is_
     assert check([("cell 4", "train = inspire_training_sample(rows, 'customer_id')\nmodel.fit(train)\n")], required=True) == []
     assert check([("cell 4", "model.fit(train)\n")], required=False) == []
     assert check([("cell 4", "def inspire_training_sample(frame, key):\n    return frame\n"), ("cell 5", "x = inspire_training_sample(r, 'k')")],
-                 required=True) == ["cell 4 defines inspire_training_sample, which Inspire's Run controls cell defines: delete that "
-                                    "definition and call Inspire's"]
+                 required=True) == ["cell 4 defines inspire_training_sample, which go/inspire's Run controls cell defines: delete that "
+                                    "definition and call go/inspire's"]
     assert check([("cell 4", "def broken(:\n")], required=False) == []
 
 

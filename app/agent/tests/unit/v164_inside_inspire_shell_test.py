@@ -234,7 +234,7 @@ def test_the_decision_step_refuses_an_empty_app_token_before_any_read_or_write(t
 
 
 @pytest.mark.parametrize("changes,problem", [
-    ({"host": "elsewhere"}, "the App host must be inspire when it is set, for a page inside Inspire"),
+    ({"host": "elsewhere"}, "the App host must be inspire when it is set, for a page inside go/inspire"),
     ({"host": "inspire", "auth": "user", "backend": {"kind": "lakebase", "pipeline_id": "p", "tables": {}, "datasets": {}}},
      "a page inside go/inspire reads Delta tables, so its backend must be delta"),
 ], ids=["another_host", "lakebase"])

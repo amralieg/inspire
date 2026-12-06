@@ -95,7 +95,7 @@ def test_a_failed_job_run_message_and_a_failed_genie_answer_are_plain():
     source = open(os.path.join(SERVER, "shell_db.py")).read()
     assert '"error": plain_error(inspire_redact_text((message.get("error") or {}).get("error")' in source
     core = open(os.path.join(SERVER, "shell_core.py")).read()
-    assert core.count("shell_sql.plain_error(inspire_redact_text(") == 1 and core.count("shell_sql.plain_error(f\"Inspire could not read the page files") == 1
+    assert core.count("shell_sql.plain_error(inspire_redact_text(") == 1 and core.count("shell_sql.plain_error(f\"go/inspire could not read the page files") == 1
 
 
 def test_a_permission_error_names_the_data_and_never_sends_people_to_rebuild_the_app():

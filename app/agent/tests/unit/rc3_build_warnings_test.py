@@ -27,7 +27,7 @@ import shell_sql  # noqa: E402
 from v206_genie_self_repair_test import _fill  # noqa: E402
 
 FIELDS = ("what", "why", "method_was", "method_now", "setting", "value_was", "value_now")
-RANGE_PROBLEM = "has an allowed range Inspire cannot read"
+RANGE_PROBLEM = "has an allowed range go/inspire cannot read"
 
 
 # ---- W1/W2: Inspire's choice settings are never read as numeric ranges ----

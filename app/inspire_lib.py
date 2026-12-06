@@ -71477,7 +71477,8 @@ class JobLauncher:
         description = str((app or {}).get("description") or "")
         if uc_id is None:
             return implement_app_owner(app) is not None
-        return description.startswith(self._implement_app_owner_tag(uc_id))
+        tag = self._implement_app_owner_tag(uc_id)
+        return description.startswith((tag, tag.replace("go/inspire", "Inspire", 1)))
 
     def _implement_app_name(self, context: dict, app_name: str) -> str:
         try:

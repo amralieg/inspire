@@ -138,7 +138,7 @@ def test_a_non_owner_s_settings_and_vibe_change_is_refused_before_any_model_call
 def test_an_owner_s_settings_and_vibe_change_still_routes_the_vibe(agent_ns, monkeypatch):
     monkeypatch.setitem(agent_ns, "IMPLEMENT_ROUTER_BACKOFF_S", 0)
     run, _seen, record, asked = _vibed_run(agent_ns, OWNER)
-    with pytest.raises(agent_ns["ImplementBlocked"], match="Inspire did not decide which part each ask of your vibe changes"):
+    with pytest.raises(agent_ns["ImplementBlocked"], match="go/inspire did not decide which part each ask of your vibe changes"):
         run()
     assert asked == ["route"] * agent_ns["IMPLEMENT_ROUTER_ATTEMPTS"]
     assert [s[1] for s in record["steps"]][:1] == ["Vibe"]

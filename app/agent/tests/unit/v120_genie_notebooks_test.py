@@ -192,11 +192,11 @@ def test_genie_notebook_warns_about_unverified_references(agent_ns):
     controls = [t for t in clean_texts if t.startswith("# Run controls (Inspire, do not edit")]
     assert len(controls) == 1 and "Inspire could not count them" in controls[0], "the run controls carry their own runtime messages"
     assert not any("Before you build" in t for t in clean_texts)
-    assert not any("Inspire could not" in t for t in clean_texts if t not in controls)
+    assert not any("go/inspire could not" in t for t in clean_texts if t not in controls)
     unverified = build_inspire(agent_ns)
     unverified_writes = _capture_writes(unverified)
     unverified._assemble_genie_code_notebook(make_uc(genie_instruction="instruction " + "x" * 200, genie_instruction_status="unverified"), {})
-    assert "Inspire could not check the tables and columns in this instruction" in _cell_text(unverified_writes[0]["obj"]["cells"][1])
+    assert "go/inspire could not check the tables and columns in this instruction" in _cell_text(unverified_writes[0]["obj"]["cells"][1])
 
 
 def test_genie_notebook_uses_the_current_instruction_not_a_stale_escaped_copy(agent_ns):

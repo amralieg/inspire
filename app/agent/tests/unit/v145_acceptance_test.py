@@ -427,7 +427,7 @@ def test_a_real_stop_goes_back_to_genie_to_repair_and_ends_the_build_when_it_kee
     outcome, _job, _f = inst._implement_fill_and_preview("N01-U01", (5150, "N01-U01", 1), {}, agent_ns["validate_implement_spec"](VALID)[0],
                                                          None, "/W/nb", ["result_table", "run_profile"], runner, True)
     assert {k: outcome[k] for k in ("status", "stop_reason", "stopped_by")} == {"status": "stopped", "stop_reason": reason, "stopped_by": "genie"}
-    assert len(runner.prompts) == 3 and f"Inspire read your last attempt's stop: {reason}" in runner.prompts[1]
+    assert len(runner.prompts) == 3 and f"go/inspire read your last attempt's stop: {reason}" in runner.prompts[1]
 
 
 DRIVER_ASK = "each driver's name and license number next to every flagged trip"

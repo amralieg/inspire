@@ -6,7 +6,7 @@ from _agentload import agent_source
 
 PICKED = "`main`.`_inspire_old_n01_u01`.`n01_u01_results`"
 MANAGED = "`main`.`inspire`.`_inspire_n01_u01_predict_churn_s42`"
-INFO = "Inspire writes the result to main.inspire._inspire_n01_u01_predict_churn_s42, where it can give the new App access"
+INFO = "go/inspire writes the result to main.inspire._inspire_n01_u01_predict_churn_s42, where it can give the new App access"
 
 # What the identity Inspire builds as sees where an earlier install left the schema: the owner is gone, nothing is granted to it.
 NOT_MINE = [

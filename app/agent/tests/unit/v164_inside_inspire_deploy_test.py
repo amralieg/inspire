@@ -383,7 +383,7 @@ def test_the_page_id_joins_the_use_case_and_its_session_so_two_sessions_never_sh
 
 
 def test_the_weekly_impact_email_links_to_the_page_in_inspire_s_run_tab(agent_ns, tmp_path):
-    url, line = "https://inspire.example.com", f"Open this use case's page in Inspire's Run tab: https://inspire.example.com/?run={ID}"
+    url, line = "https://inspire.example.com", f"Open this use case's page in go/inspire's Run tab: https://inspire.example.com/?run={ID}"
     from v140_implement_test import ALERT, _output_context
     from v149_impact_test import _digest_inspire
     inst, calls, _queries = _digest_inspire(agent_ns, tmp_path, {("POST", "/api/2.0/alerts"): {"id": "al-1"}})

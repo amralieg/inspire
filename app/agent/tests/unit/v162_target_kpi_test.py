@@ -479,7 +479,7 @@ def test_the_impact_reason_says_where_the_kind_came_from(agent_ns):
     fallback = "its definition gives no impact kind, so Inspire read hours from its unit hrs and its name"
     assert impact({"name": "Handling time", "unit": "hrs"})["reason"] == fallback
     assert impact({"name": "Handling time", "unit": "hrs", "impact_kind": "shares"})["reason"] == (
-        "its definition gives no impact kind Inspire can use (shares is not money, count, hours, percent or number), so Inspire read "
+        "its definition gives no impact kind Inspire can use (shares is not money, count, hours, percent or number), so go/inspire read "
         "hours from its unit hrs and its name")
     assert impact({"name": "Monthly revenue"})["reason"] == "its definition gives no impact kind, so Inspire read money from its name"
     record = agent_ns["implement_tracked_kpi"](dict(HOURS, unit="hrs"), "inspire", "inspire")

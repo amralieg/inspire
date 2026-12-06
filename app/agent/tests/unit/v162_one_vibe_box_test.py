@@ -118,7 +118,7 @@ def test_the_route_prompt_says_what_is_built_lists_the_notebook_and_names_the_un
         assert f"The customer's asks, word for word, by number:\n1. {TREND}\n2. {HOLDOUT}\n\n" in text and "goes to the notebook" in text
         assert "Every ask gets at least one route and never two routes to the same part" in text and '"ask": <its number>' in text
     assert "Nothing is built for this use case yet" in first and "Nothing is built" not in rebuild
-    assert "The parts Inspire built for this use case, or builds in this version, by id:" in rebuild
+    assert "The parts go/inspire built for this use case, or builds in this version, by id:" in rebuild
     every = {name: label for name, label in agent_ns["IMPLEMENT_OUTPUT_LABELS"].items()}
     assert "Not ticked" not in prompt([TREND], dict(every, notebook=NOTEBOOK), False)
 
@@ -255,7 +255,7 @@ def test_a_notebook_ask_on_a_rebuild_lands_in_the_notebook_vibes_and_reruns_the_
     seen = _llm(inst, {"notebook": HOLDOUT})
     assert _run(inst, dict(VALID, vibes=HOLDOUT, vibe_previous="remove")) in ("ready", "ready_with_warnings"), inst.updates[-1]
     prompt = _route_prompt(seen)
-    assert "The parts Inspire built for this use case, or builds in this version, by id:" in prompt
+    assert "The parts go/inspire built for this use case, or builds in this version, by id:" in prompt
     assert (f"- genie_space: Genie Agent (Churn agent)\n- dashboard: Dashboard (Churn board)\n- app: App\n- notebook: {NOTEBOOK}\n"
             "- dashboard:by_region: dashboard chart Customers by region\n") in prompt
     assert "dashboard:old" not in prompt, "a part that did not build is not a target"

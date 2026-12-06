@@ -215,7 +215,7 @@ def test_an_ask_whose_data_exists_still_goes_to_genie(agent_ns):
 def test_genie_is_told_to_leave_a_held_ask_out_and_nothing_when_none_is_held(agent_ns):
     held = {agent_ns["IMPLEMENT_NOTEBOOK"]: {ASK: agent_ns["IMPLEMENT_VIBES_NO_DATA"] + REASON}}
     text = agent_ns["implement_choices_markdown"]({"data": {"notes": ASK}, "config": {}, "outputs": {}}, held=held)
-    assert f"Inspire holds these of the customer's asks" in text and f"1. {ASK} ({REASON})" in text
+    assert f"go/inspire holds these of the customer's asks" in text and f"1. {ASK} ({REASON})" in text
     assert "never stand in for them with other columns or fixed numbers" in text
     assert "Inspire holds" not in agent_ns["implement_choices_markdown"]({"data": {}, "config": {}, "outputs": {}})
 

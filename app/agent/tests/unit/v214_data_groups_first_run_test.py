@@ -53,7 +53,7 @@ def test_the_old_word_lists_are_gone_and_the_labels_say_data_groups(agent_ns):
     assert agent_ns["INSPIRE_GROUP_LABEL"] == "Data groups"
     assert agent_ns["GENIE_WIDGET_LABELS"]["group_by"] == "Data groups (columns coarse to fine, or all)"
     assert "custom" not in agent_ns["GENIE_WIDGET_LABELS"]["group_by"]
-    assert agent_ns["INSPIRE_CUSTOM_SQL_REFUSED"] == ("Inspire does not run SQL typed into Data groups or First run; choose columns for "
+    assert agent_ns["INSPIRE_CUSTOM_SQL_REFUSED"] == ("go/inspire does not run SQL typed into Data groups or First run; choose columns for "
                                                       "Data groups and one of the First run choices instead")
 
 

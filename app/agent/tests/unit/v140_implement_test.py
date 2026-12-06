@@ -1220,7 +1220,7 @@ def test_a_stop_goes_back_to_genie_to_repair_and_ends_without_a_preview_when_it_
                                                          None, "/W/nb", ["result_table", "run_profile"], runner, True)
     assert {k: outcome[k] for k in ("status", "stop_reason", "stopped_by")} == {
         "status": "stopped", "stop_reason": "History covers 1 closed outcome window", "stopped_by": "genie"}
-    assert len(runner.prompts) == 3 and "Inspire read your last attempt's stop: History covers 1 closed outcome window" in runner.prompts[1]
+    assert len(runner.prompts) == 3 and "go/inspire read your last attempt's stop: History covers 1 closed outcome window" in runner.prompts[1]
 
 
 def test_an_unchanged_notebook_is_only_re_previewed(agent_ns):
@@ -5123,13 +5123,13 @@ def test_a_stop_names_the_wizard_roles_only_when_the_user_set_some(agent_ns):
     assert message(stopped, {}) == "the preview run did not write usable rows: History covers 0 closed outcome windows."
     assert message(stopped, spec) == ("the preview run did not write usable rows: History covers 0 closed outcome windows. The run "
                                       "used the column roles set in the wizard (entity id = c.s.t.k, label = c.s.t.flag) in place of "
-                                      "the use case's own; if they do not fit, set them back with Reset roles to Inspire's choice in "
+                                      "the use case's own; if they do not fit, set them back with Reset roles to go/inspire's choice in "
                                       "the Data step")
     plain = dict(stopped, stop_reason="History covers 0 closed outcome windows")
     assert message(plain, spec).startswith("the preview run did not write usable rows: History covers 0 closed outcome windows. The run")
     sent_back = dict(stopped, sent_back=True, not_a_stop="the run stopped with \"No approved model yet\".")
     assert message(sent_back, spec).startswith("the preview run did not write usable rows: History covers 0 closed outcome windows. "
-                                               "Inspire sent it back to Genie, and it still stopped: the run stopped with \"No approved "
+                                               "go/inspire sent it back to Genie, and it still stopped: the run stopped with \"No approved "
                                                "model yet\". The run used the column roles")
     assert ".." not in message(sent_back, spec) and ".." not in message(dict(stopped, stopped_by="genie"), spec)
     assert "label = c.s.t.flag" not in message(stopped, spec, trains_model=False)

@@ -125,7 +125,7 @@ def test_alert_query_measures_a_dataset_against_a_fixed_number():
     (("COUNT(*)", "=", 1, "baseline"), {"table": TABLE}, "rise or a fall"),
     (("COUNT(*)", ">", 1, "baseline"), {"source": "SELECT 1", "table": TABLE, "columns": HISTORY}, "its dataset must read the result table"),
     (("COUNT(*)", ">", 1, "baseline"), {"source": f"SELECT * FROM {TABLE}", "table": TABLE, "columns": ()},
-     "whose columns Inspire must read"),
+     "whose columns go/inspire must read"),
     (("COUNT(*)", ">", 1, "baseline"), {"source": f"SELECT * FROM {TABLE}", "columns": HISTORY}, "its dataset must read the result table"),
     (("COUNT(*)", ">", 1), {}, "an alert reads one dataset"),
     (("COUNT(*)", ">", 1), {"table": TABLE}, "an alert reads one dataset"),

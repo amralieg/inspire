@@ -418,7 +418,7 @@ def test_a_version_whose_judge_gives_no_usable_answer_is_held_as_unchecked_and_s
     assert status == "ready_with_warnings" and len(runner.prompts) == 1, \
         "a judge that gives no usable answer leaves the ask unchecked, so it never goes back to Genie; the alert still publishes"
     assert seen.count("judge") == 2, "an unusable verdict is asked again once, past the cache, before the ask is unchecked"
-    assert "Inspire split them into these asks and checks each one in what you write:\n1. Add a map of the regions\n" in runner.prompts[0]
+    assert "go/inspire split them into these asks and checks each one in what you write:\n1. Add a map of the regions\n" in runner.prompts[0]
     final, missed = inst.updates[-1], agent_ns["IMPLEMENT_VIBES_NO_ANSWER"]
     assert final["status"] == "ready_with_warnings" and "held" not in final["asset_status"]
     assert final["status_message"].startswith("v3 is published with 1 unmet ask (not met or could not be checked)")
@@ -908,12 +908,12 @@ def test_putting_the_live_app_version_back_is_logged_as_an_app_update_not_a_roll
     assert _run(inst, dict(previous, rollback_outputs={"app": 2})) == "ready"
     assert replayed == [((2, saved["app"]), None)]
     out = capsys.readouterr().out
-    assert "🔄 [IMPLEMENT-APP-UPDATE] N01-U01 App v2 -> v3: App updated to the current Inspire App code" in out
+    assert "🔄 [IMPLEMENT-APP-UPDATE] N01-U01 App v2 -> v3: App updated to the current go/inspire App code" in out
     assert "IMPLEMENT-ROLLBACK" not in out
-    assert inst.updates[-1]["asset_status"]["app"]["notes"] == ["App updated to the current Inspire App code"]
+    assert inst.updates[-1]["asset_status"]["app"]["notes"] == ["App updated to the current go/inspire App code"]
     plan = [e for e in inst.emitted if e["step_name"] == "Plan"][0]
-    assert "; update the App to the current Inspire App code" in plan["message"] and "roll back" not in plan["message"]
-    assert inst.updates[0]["status_message"] == "Genie updates the App to the current Inspire App code"
+    assert "; update the App to the current go/inspire App code" in plan["message"] and "roll back" not in plan["message"]
+    assert inst.updates[0]["status_message"] == "Genie updates the App to the current go/inspire App code"
 
 
 def test_only_the_live_app_version_makes_an_app_update(agent_ns):
@@ -926,5 +926,5 @@ def test_only_the_live_app_version_makes_an_app_update(agent_ns):
     assert update({"rollback": {}}, {}) == []
     message = agent_ns["implement_plan_message"]
     assert message({"rollback": {"app": 2, "dashboard": 1}, "update": ["app"]}) == \
-        "Genie rolls back the Dashboard and updates the App to the current Inspire App code"
+        "Genie rolls back the Dashboard and updates the App to the current go/inspire App code"
     assert message({"rollback": {"app": 1}, "update": []}) == "Genie rolls back the App"

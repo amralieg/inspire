@@ -229,7 +229,7 @@ class PreflightTest(unittest.TestCase):
     def test_a_rights_lookup_http_error_refuses_in_plain_words_with_its_status_and_no_workspace_url(self):
         for name, ctx_args, words in (
                 ("inspire catalog", dict(held=http_error(403)),
-                 "Inspire cannot check catalog `main`: you cannot see who can grant on catalog `main` (HTTP 403). A catalog owner can run "
+                 "go/inspire cannot check catalog `main`: you cannot see who can grant on catalog `main` (HTTP 403). A catalog owner can run "
                  "GRANT MANAGE ON CATALOG `main` TO `someone@example.com`."),
                 ):
             api, calls = recording(app_exists())
@@ -1093,7 +1093,7 @@ class LakebaseSetupTest(unittest.TestCase):
                 setup.step_schema_and_notebooks(ctx)
             self.assertEqual(ctx["LAKEBASE"], wanted)
             if wanted is None:
-                self.assertEqual(ctx["LAKEBASE_NOTE"], "Inspire could not read the Lakebase project and catalog from the bundled agent notebook "
+                self.assertEqual(ctx["LAKEBASE_NOTE"], "go/inspire could not read the Lakebase project and catalog from the bundled agent notebook "
                                  f"(the bundled agent notebook defines no {', '.join(setup.LAKEBASE_CONSTANTS)}), so it set up no Lakebase: "
                                  "until then the Apps that Implement builds read Delta tables")
                 self.assertIn(f"⚠️ {ctx['LAKEBASE_NOTE']}", out.getvalue())

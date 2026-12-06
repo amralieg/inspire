@@ -81,7 +81,7 @@ def test_a_dataset_that_reads_a_masked_column_is_named_so_it_can_run_on_delta(ag
 
 def test_an_unreadable_row_filter_is_refused_not_guessed():
     plan = shell_pg.enforce_plan([{"table": "main.sec.sales", "unreadable": True}], ["region"], [])
-    assert plan["enforced"] is False and plan["reason"] == "Inspire could not read the row filter of main.sec.sales"
+    assert plan["enforced"] is False and plan["reason"] == "go/inspire could not read the row filter of main.sec.sales"
 
 
 def test_no_row_filter_anywhere_is_enforced_with_no_mapping():

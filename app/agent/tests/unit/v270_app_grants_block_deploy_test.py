@@ -33,13 +33,13 @@ def test_a_fully_granted_new_app_deploys_with_no_block(agent_ns, sdk_stub):
 def test_the_build_policy_sentence_is_the_one_the_preflight_shows_for_the_same_identity_and_table(agent_ns):
     denial = {"table": "main.s.orders", "principal": "amr@x", "label": "Amr", "statement": "", "owner": ""}
     assert agent_ns["implement_abac_denied_sentence"](denial) == (
-        "Amr cannot read the access policies of the source table, so Inspire cannot tell whether the results keep them")
+        "Amr cannot read the access policies of the source table, so go/inspire cannot tell whether the results keep them")
 
 
 def test_the_build_app_principal_sentence_is_the_one_the_App_side_refusal_shows(agent_ns):
     denial = {"table": "main.s.orders", "principal": "app-sp-2", "label": "riverside-assets", "statement": "", "owner": ""}
     assert agent_ns["implement_abac_denied_sentence"](denial) == (
-        "The App cannot read the access policies of the source table, so Inspire cannot tell whether the results keep them")
+        "The App cannot read the access policies of the source table, so go/inspire cannot tell whether the results keep them")
 
 
 def test_a_blocked_app_keeps_its_unread_sources_on_the_context_so_the_build_saves_them_for_the_access_card(agent_ns, sdk_stub):
