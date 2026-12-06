@@ -167,7 +167,7 @@ table.index td.ix-inspire_score { white-space: nowrap; font-weight: 700; color: 
 .uc .kick { color: #__C_coral__; font-weight: 700; font-size: __F_label__; letter-spacing: 1.2px; text-transform: uppercase; }
 .uc h3 { font-size: __F_heading__; margin-top: 2px; color: #__C_ink__; }
 .uc .sub { color: #__C_muted__; font-size: __F_small__; margin-top: 2px; }
-.uc .band { height: 5px; border-radius: 3px; margin: 7px 0; background: linear-gradient(__GDIR__, #__C_teal__, #__C_teal_mid__ 62%, #__C_gold__); }
+.uc .band { height: 5px; border-radius: 3px; margin: 7px 0; background: linear-gradient(__GDIR__, #__C_teal__, #__C_teal_mid__ 45%, #__C_gold__ 75%, #__C_coral__); }
 .uc table.stats { margin-bottom: 7px; border-spacing: 5px 0; margin-left: -5px; margin-right: -5px; }
 .uc table.stats td { padding: 5px 4px; border-radius: 9px; }
 .uc table.stats .v { font-size: __F_small__; }
@@ -235,12 +235,16 @@ const PAGE_CSS = `
 .ap.sand { background: #__C_sand__; }
 .ap.bleed { background: #__C_hero_b__; }
 .ap > .content { position: absolute; top: 72px; left: 57px; width: 680px; height: 979px; }
-.ap.bleed .ftr, .ap.bleed .ftr .pno { color: #__C_mint3__; }
 .ap.bleed > .content { top: 0; left: 0; width: 794px; height: 1123px; }
-.ap .hdr, .ap .ftr { position: absolute; left: 57px; right: 57px; display: flex; justify-content: space-between; font-size: __F_small__; }
-.ap .hdr { top: 0; height: 57px; align-items: flex-end; color: #__C_muted__; }
-.ap .ftr { top: 1070px; align-items: flex-start; color: #__C_grey__; }
-.ap .ftr .pno { font-weight: 700; color: #__C_muted__; }
+/* REQ-823: the running header and footer are full-width accent bands (2 x 57 px of the page), their text the on-accent tint. */
+.ap .hdr, .ap .ftr { position: absolute; left: 0; right: 0; height: 57px; padding: 0 57px; display: flex; justify-content: space-between; font-size: __F_small__; background: #__C_hero_b__; color: #__C_mint3__; }
+.ap .hdr { top: 0; align-items: flex-end; padding-bottom: 8px; }
+.ap .ftr { top: 1066px; align-items: center; }
+.ap .ftr .pno { font-weight: 700; color: #__C_mint3__; }
+.ap .hdr .wordmark, .ap .hdr .wordmark b { color: #__C_on_teal__; }
+.ap .hdr .mark { background: #__C_mint3__; }
+.sechd { padding: 8px 12px; border-radius: 10px; }
+table.bars tr:nth-child(4n+2) .fill { background: #__C_coral__; } table.bars tr:nth-child(4n+3) .fill { background: #__C_gold_dark__; } table.bars tr:nth-child(4n) .fill { background: #__C_green__; }
 .uc.cont .kick { color: #__C_muted__; }
 table.bars.vbars td.n { width: 24%; text-align: __E__; white-space: nowrap; }
 table.bars.vbars td.nm { width: 34%; }
@@ -520,9 +524,9 @@ const toneOf = (section) => (SECTION_TONES[section] || ['teal', 'gold']).map((k)
 const heading = (section, eyebrow, title) => {
   const [c1, c2] = toneOf(section);
   return {
-    html: `<div class="sechd" data-section="${section}"><div class="eyebrow pillb" style="background:${c1}">${esc(eyebrow)}</div>`
-      + `<h2 class="title" id="sec-${section}">${esc(title)}</h2><div class="rule wide" style="background:linear-gradient(90deg, ${c1} 0 45%, ${c2} 45% 100%)"></div></div>`,
-    h: F.label * 1.5 + 11 + textH(title, F.title, CW, 1.16, { bold: true }) + 25,
+    html: `<div class="sechd" data-section="${section}" style="background:${c1}1f;border-inline-start:6px solid ${c1}"><div class="eyebrow pillb" style="background:${c1}">${esc(eyebrow)}</div>`
+      + `<h2 class="title" id="sec-${section}">${esc(title)}</h2><div class="rule wide" style="background:linear-gradient(90deg, ${c1} 0 45%, ${c2} 45% 75%, #${DOC_COLORS.coral.toLowerCase()} 75% 100%)"></div></div>`,
+    h: F.label * 1.5 + 11 + textH(title, F.title, CW, 1.16, { bold: true }) + 25 + 16,
   };
 };
 function statsTable(items, b, extra = '', width = CW, big = extra === 'big') {
