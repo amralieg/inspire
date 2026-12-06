@@ -1,0 +1,5 @@
+# W14 brief: two hardening nits found by probes
+Branch: scratch/w14-nits. Base SHA: 0f56927b82b24b11c1c7f0fc4a63298e12ea3f3b. Write NEW test files (fail-first where they find a defect); fix each defect's app root cause in the same branch (minimum code). If a fix needs a product decision, mark the test skipped with the case id and report it. Report per case id: PASS / FIXED (file:line) / OPEN (reason).
+1. app/frontend/src/lib/docgen/docxDoc.js:13 esc() strips only C0 controls; XML non-characters U+FFFE and U+FFFF reach word/document.xml and Word refuses the file. Fix the strip class (and check the PPTX/XLSX escapers share it: one helper, docText.js already strips control chars for pptx).
+2. app/backend/lib/sqlInputs.js:9-14 splitInspireDatabase accepts catalog/schema parts of any length (100k chars accepted); Unity Catalog names are at most 255 chars. Refuse longer parts with the existing plain error style.
+Probe tests already exist on origin/scratch/w06-verify (app/frontend/test/c44ProbeW02Xml.test.mjs, app/backend/test/c44ProbeW02Identifiers.test.js): copy those two files into your branch unchanged; they must fail before and pass after.
