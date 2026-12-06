@@ -130,7 +130,7 @@ test('preflight checks a new App can be given the warehouse the person picked, b
     for (const asked of ['', 'wh1', 'a%2Fb']) {
       const got = await preflight(url, `app_name=churn-desk&app_warehouse=${asked}`);
       assert.equal(got.data.checks.app_warehouse, undefined, `${asked}: the build warehouse is checked inside App access, as before`);
-      assert.match(got.data.checks.app_access.detail, /Inspire can give a new App access to /);
+      assert.match(got.data.checks.app_access.detail, /go\/inspire can give a new App access to /);
     }
     assert.ok(!made.fetches.some((f) => f.path.includes('/sql/warehouses/a')), 'an id that is not a warehouse id is never fetched');
   });
@@ -221,7 +221,7 @@ test('preflight checks a new App can be given the warehouse the person picked, b
     for (const asked of ['', 'wh1', 'a%2Fb']) {
       const got = await preflight(url, `app_name=churn-desk&app_warehouse=${asked}`);
       assert.equal(got.data.checks.app_warehouse, undefined, `${asked}: the build warehouse is checked inside App access, as before`);
-      assert.match(got.data.checks.app_access.detail, /Inspire can give a new App access to /);
+      assert.match(got.data.checks.app_access.detail, /go\/inspire can give a new App access to /);
     }
     assert.ok(!made.fetches.some((f) => f.path.includes('/sql/warehouses/a')), 'an id that is not a warehouse id is never fetched');
   });

@@ -89,11 +89,11 @@ def test_the_shell_shows_only_inspires_review_link_for_a_named_use_case_and_refu
                 f"{URL}/?review=5150&uc=N01-U01&x=1", "https://Inspire.example.com/?review=5150&uc=N01-U01",
                 f"{URL}/?review=5 150&uc=N01-U01", f"{URL}/?uc=N01-U01&review=5150", f"{URL}/?review=&uc=N01-U01", 5150, ["x"]):
         assert shell_sql.review_problems(dict(base, review=bad)) == [
-            "the page review must be the link to its use case on Inspire's Review page, as Inspire writes it"], bad
+            "the page review must be the link to its use case on go/inspire's Review page, as Inspire writes it"], bad
     lost = {"id": "n01_u01", "review": good}
     assert shell_sql.review_problems(lost) == ["the page has a review link but no use_case_id, so the link names no use case"]
     page = dict(_churn_page(agent_ns), review="javascript:alert(1)")
-    assert "page n01_u05: the page review must be the link to its use case on Inspire's Review page, as Inspire writes it" in (
+    assert "page n01_u05: the page review must be the link to its use case on go/inspire's Review page, as Inspire writes it" in (
         shell_core.settings_problems({"pages": [page["id"]]}, [page]))
 
 

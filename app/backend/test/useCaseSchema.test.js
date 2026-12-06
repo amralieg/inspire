@@ -97,7 +97,7 @@ test('a re-run in a new session of the same go/inspire database reuses the schem
 
 test('a schema of the same name that is not this use case\'s gets the shortest free clash suffix, and the wizard says so', () => {
   const cases = [
-    [tagged(SCHEMA, {}), /Inspire did not create it for this use case/],
+    [tagged(SCHEMA, {}), /go\/inspire did not create it for this use case/],
     [tagged(SCHEMA, { inspire_database: 'other.db', inspire_use_case_id: 'N01-U01', inspire_session_id: '42' }), /it belongs to the go\/inspire database other\.db/],
     [tagged(SCHEMA, { inspire_database: 'main.inspire', inspire_use_case_id: 'N09-U09', inspire_session_id: '42' }), /it holds use case N09-U09/],
     [tagged(SCHEMA, { inspire_session_id: '777', inspire_use_case_id: 'N01-U01' }), /it holds session 777/],
@@ -264,8 +264,8 @@ test('create-schema runs with the person token and still grants the App service 
 test('create-schema refuses a schema that is not this use case\'s and creates nothing; it goes on for one that is', async () => {
   const body = { catalog: 'main', schema: SCHEMA, tags: { inspire_session_id: '42', inspire_use_case_id: 'N01-U01' } };
   for (const [held, why] of [[tagged(SCHEMA, { inspire_session_id: '1000042', inspire_use_case_id: 'N01-U01' }), /it holds session 1000042/],
-  [tagged(SCHEMA, {}), /Inspire did not create it for this use case/],
-  [tagged(SCHEMA, { inspire_database: 'other.db', inspire_use_case_id: 'N01-U01' }), /Inspire database other\.db/]]) {
+  [tagged(SCHEMA, {}), /go\/inspire did not create it for this use case/],
+  [tagged(SCHEMA, { inspire_database: 'other.db', inspire_use_case_id: 'N01-U01' }), /go\/inspire database other\.db/]]) {
     await withApp({ forwardedToken: PERSON_TOKEN, statements: schemaRows(held) }, async (url, made) => {
       const got = await call(url, `/api/inspire/implement/create-schema?${Q}`, { method: 'POST', body });
       assert.equal(got.status, 409, JSON.stringify(got.data));

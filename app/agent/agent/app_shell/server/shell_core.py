@@ -128,8 +128,8 @@ WAREHOUSE_REFUSAL = re.compile(r"warehouse|CAN[_ ]USE", re.I)
 NO_ACCESS_LIST = re.compile(r"No access to ([^;]+)")
 CARD_WAITING = "This App is waiting for access to this data. Ask {owner} to grant it."
 # The owner of an App-owned view is Inspire itself: its owner presses Check again after a rebuild, or Inspire grants it on the next build.
-INSPIRE_OWNER = "Inspire"
-WAITING_INSPIRE_ACTION = "Its owner can press Check again after a rebuild, or Inspire grants it on the next build."
+INSPIRE_OWNER = "go/inspire"
+WAITING_INSPIRE_ACTION = "Its owner can press Check again after a rebuild, or go/inspire grants it on the next build."
 CARD_WAITING_INSPIRE = "This App is waiting for access to this data. " + WAITING_INSPIRE_ACTION
 # A service principal id is never someone to ask: the page names a person, a group, Inspire, or "your data owner".
 SERVICE_PRINCIPAL_ID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
@@ -154,7 +154,7 @@ def refusal_details(texts) -> str:
 
 
 def card_waiting_text(owners) -> str:
-    named = [owner for owner in owners if owner != INSPIRE_OWNER]
+    named = [owner for owner in owners if owner not in (INSPIRE_OWNER, "Inspire")]
     if owners and not named:
         return CARD_WAITING_INSPIRE
     return CARD_WAITING.format(owner=" or ".join(named) if named else "your data owner")
@@ -209,9 +209,9 @@ USE_CASE_OWNERS_MAX = OWNERS_MAX + 1
 NOTE_CHARS = 300
 FEEDBACK_SECTIONS = ("dashboard", "work", "performance", "runs", "alerts", "settings")
 FEEDBACK_WINDOW_S = 3600.0
-REPORTS_WHERE = "Your report goes to the owner of this use case, who sees it on its Build page in Inspire."
+REPORTS_WHERE = "Your report goes to the owner of this use case, who sees it on its Build page in go/inspire."
 NO_FEEDBACK = ("Reports cannot be saved for this App yet, because it was built before it kept reported issues. Send the report to the owner "
-               "of this use case, or through Inspire's Build page for it, where the owner can " + shell_sql.rebuild_action("the App")
+               "of this use case, or through go/inspire's Build page for it, where the owner can " + shell_sql.rebuild_action("the App")
                + " so it keeps them")
 def reports_view(page: dict, feedback_table: str) -> dict:
     ready = bool(page.get("result_table") or feedback_table)
@@ -220,7 +220,7 @@ NO_MONEY = f"this page puts no {shell_sql.stake_words(None)} on its records"
 NO_SETTINGS = "this use case has no settings the App can change"
 PREVIEW_UNACCEPTED = ("The next run works out which records this moves: no model passed acceptance in the last run, so every "
                       "record is Monitor until one does")
-PREVIEW_OLD_SHARES = ("The next run works out which records this moves: the notebook was built before Inspire recorded how many "
+PREVIEW_OLD_SHARES = ("The next run works out which records this moves: the notebook was built before go/inspire recorded how many "
                       f"records pass the decision test; {shell_sql.rebuild_action()} so the App can preview a share")
 PREVIEW_AT_RUN = ("The next run works out which records this moves: the setting changes which records pass the decision test, "
                   "which only a run can check")
@@ -269,7 +269,7 @@ MINUTES_SETTING = {"name": shell_sql.MY_WORK_MINUTES, "kind": "number", "group":
                    "label": "Minutes a person spends per record without Inspire", "unit": "minutes", "low": 0.0, "high": 1440.0,
                    "low_open": True, "high_open": False, "whole": False, "optional": True, "choices": [], "many": False, "default": "",
                    "allowed": "more than 0 and at most 1,440 minutes, or empty", "reason": "not set until an owner sets it",
-                   "help": "My work multiplies the records each person worked by this to estimate the hours Inspire saved them. Leave it "
+                   "help": "My work multiplies the records each person worked by this to estimate the hours go/inspire saved them. Leave it "
                            "empty and My work shows no hours saved."}
 KPI_TARGET_SETTING = "kpi_target_value"
 TARGET_SETTING = {"name": KPI_TARGET_SETTING, "kind": "number", "group": "measurement", "source": "app", "applies": "app",
@@ -289,16 +289,16 @@ JOB_ID = re.compile(r"^\d{1,19}$")
 REQUESTED_BY = "refresh_requested_by"
 SCHEDULE = "schedule"
 BY_SCHEDULE = "the schedule"
-BY_BUILD = "the Inspire build"
+BY_BUILD = "the go/inspire build"
 JOB_TTL_S = 5
 INSIDE = "inspire"
-USER_JOBS = ("This page runs inside Inspire with no App identity of its own, so it never reads or starts the use case's job: it "
+USER_JOBS = ("This page runs inside go/inspire with no App identity of its own, so it never reads or starts the use case's job: it "
              "shows the runs the use case recorded, and Refresh now is off; the job's schedule still refreshes it")
 REFUSED_WRITE = "Nothing was saved: this App cannot write this change. Ask the App owner to check its access."
-INSIDE_SETTINGS = ("Nothing was saved: settings cannot be changed from this page inside Inspire. "
+INSIDE_SETTINGS = ("Nothing was saved: settings cannot be changed from this page inside go/inspire. "
                    "Open the App from its own link to change them.")
-INSIDE_DECISIONS = ("A page inside Inspire records decisions through Inspire, and the Inspire App serving this page cannot record them; "
-                    "update the Inspire App, then open the page again from the Run tab")
+INSIDE_DECISIONS = ("A page inside go/inspire records decisions through go/inspire, and the go/inspire App serving this page cannot record them; "
+                    "update the go/inspire App, then open the page again from the Run tab")
 CLI_VERSION = 1
 CLI_ROUTES = ("records/act", "records/undo", "settings/save", "money/assumption", "money/rule", "feedback")
 JOB_RUNS_RECENT = 25
@@ -525,11 +525,11 @@ def access_said(statement: str) -> tuple:
 RFA_TYPES = ("CATALOG", "SCHEMA", "TABLE", "VOLUME")
 RFA_GRANT = re.compile(r"^GRANT (.+?) ON (CATALOG|SCHEMA|TABLE|VOLUME) (.+?) TO (.+?);?$", re.I)
 RFA_UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
-RFA_COMMENT = "Requested through Inspire for a use case I run"
+RFA_COMMENT = "Requested through go/inspire for a use case I run"
 RFA_NO_DESTINATION = "no one has set up where access requests for these go yet, so ask your Databricks admin to send them the copied text"
-RFA_NO_PRINCIPAL = "Inspire could not find a principal one of these grants names, so that grant can only be copied"
+RFA_NO_PRINCIPAL = "go/inspire could not find a principal one of these grants names, so that grant can only be copied"
 RFA_NO_GRANT = "none of these grants can be requested through Request for Access"
-RFA_NO_PERSON = "Inspire cannot tell who is signed in, so it cannot send the request as you"
+RFA_NO_PERSON = "go/inspire cannot tell who is signed in, so it cannot send the request as you"
 
 
 # REQ-518 (F9): read grants stay on the table (SELECT ON TABLE per table); REQ-408's collapse to the schema over-granted every other table.
@@ -773,10 +773,10 @@ def settings_problems(settings: dict, pages: list) -> list:
     if host is not None and host != INSIDE:
         problems.append(f"the App host must be {INSIDE} when it is set, for a page inside Inspire")
     elif host == INSIDE and settings.get("auth") not in ("sp", "user"):
-        problems.append("a page inside Inspire reads as the App's service principal (sp) or, when chosen, each viewer (user)")
+        problems.append("a page inside go/inspire reads as the App's service principal (sp) or, when chosen, each viewer (user)")
     problems += protected_problems(settings)
     if host == INSIDE and isinstance(settings.get("backend"), dict) and settings["backend"].get("kind") == shell_pg.LAKEBASE:
-        problems.append("a page inside Inspire reads Delta tables, so its backend must be delta")
+        problems.append("a page inside go/inspire reads Delta tables, so its backend must be delta")
     screens = settings.get("screens")
     if screens is not None and not (isinstance(screens, dict) and all(k in SCREENS + REMOVED_SCREENS and isinstance(v, bool) for k, v in screens.items())):
         problems.append(f"the App screens must set {', '.join(SCREENS + REMOVED_SCREENS)} to true or false, the screens the App shows")
@@ -1567,7 +1567,7 @@ def decision_table_problem(page: dict, route: str, built: str) -> str:
     if route == "feedback" and not page.get("result_table"):
         return ""
     if not page.get("result_table") or shell_pg.uc_key(page["result_table"]) != shell_pg.uc_key(built):
-        return (f"this page names a result table Inspire did not build for it, so Inspire records no decision on it; "
+        return (f"this page names a result table go/inspire did not build for it, so go/inspire records no decision on it; "
                 f"{shell_sql.rebuild_action('the use case')}")
     return ""
 
@@ -1587,7 +1587,7 @@ def _cli_step(request: dict, user_factory) -> tuple:
         raise HttpError(404, f"there is no decision step {route!r}; the steps are {', '.join(CLI_ROUTES)}")
     host, writer = _cli_text(request, "host"), request.get("writer")
     if not isinstance(writer, dict):
-        raise HttpError(400, "send writer with the token and SQL warehouse Inspire records decisions with")
+        raise HttpError(400, "send writer with the token and SQL warehouse go/inspire records decisions with")
     token, warehouse = _cli_text(writer, "token"), _cli_text(writer, "warehouse")
     body, headers = request.get("body"), request.get("headers")
     if not isinstance(body, dict) or not isinstance(headers, dict):
@@ -1597,7 +1597,7 @@ def _cli_step(request: dict, user_factory) -> tuple:
                   writer_factory=lambda: OnWarehouse(user_factory(host, token), warehouse))
     # REQ-418 (D-SL-10B): a decision on a page inside Inspire is written as the App or per-user; the person is recorded as the actor.
     if not shell.inside:
-        raise HttpError(409, "Inspire records decisions only for a page inside Inspire")
+        raise HttpError(409, "go/inspire records decisions only for a page inside Inspire")
     page = shell.page(body.get("page"))
     problem = decision_table_problem(page, route, _cli_text(request, "result_table"))
     if problem:
@@ -1613,7 +1613,7 @@ def cli(stdin=None, stdout=None) -> int:
     except (ValueError, KeyError, TypeError) as error:
         status, answer = 400, {"error": shell_sql.plain_error(inspire_redact_text(str(error), set(), ""))}
     except OSError as error:
-        status, answer = 500, {"error": shell_sql.plain_error(f"Inspire could not read the page files: {inspire_redact_text(str(error), set(), '')}")}
+        status, answer = 500, {"error": shell_sql.plain_error(f"go/inspire could not read the page files: {inspire_redact_text(str(error), set(), '')}")}
     stdout.write(json.dumps({"status": status, "body": answer}, ensure_ascii=False, separators=(",", ":"), default=str))
     stdout.flush()
     return 0
@@ -2880,7 +2880,7 @@ class Shell:
         grants = coarse_grants([g for table in body["tables"] for g in access_grants(table, person)])
         if grants:
             body["permissions"] = [{"statements": grants, "instructions": [], "steps": [], "principal": person,
-                                    "why": "Inspire wrote this with your own access, and you cannot write it yet. Ask your data owner to run these commands."}]
+                                    "why": "go/inspire wrote this with your own access, and you cannot write it yet. Ask your data owner to run these commands."}]
         return body
 
     def access_owners(self, texts) -> list:
@@ -4300,7 +4300,7 @@ class Shell:
         if setting is None:
             raise HttpError(400, f"this use case has no setting {name!r}; its settings: {', '.join(s['name'] for s in settings) or 'none'}")
         if not setting.get("editable"):
-            raise HttpError(409, f"{setting.get('label') or name} is changed on the Build page of the Inspire App until the alert is built "
+            raise HttpError(409, f"{setting.get('label') or name} is changed on the Build page of the go/inspire App until the alert is built "
                                  "again to read the App's settings")
         value = data.get("value")
         if isinstance(value, bool) or not isinstance(value, (str, int, float)) or (isinstance(value, float) and not math.isfinite(value)):
@@ -4394,7 +4394,7 @@ class Shell:
 
     def feedback_missing(self, page: dict, error) -> HttpError:
         return HttpError(409, f"Nothing was saved: {shell_sql.feedback_table(page, self.settings.get('feedback_table', ''))} does not exist yet ({error}). Ask the person who built "
-                              f"the App to {shell_sql.rebuild_action()}, so Inspire creates it")
+                              f"the App to {shell_sql.rebuild_action()}, so go/inspire creates it")
 
     def feedback_list(self, headers: dict, ident) -> dict:
         page = self.feedback_page(ident)

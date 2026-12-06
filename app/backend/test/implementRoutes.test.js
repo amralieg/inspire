@@ -84,7 +84,7 @@ test('submit writes the spec then launches an implement job', async () => {
     assert.equal(jobs[0].params['15_operation'], 'Implement Use Cases');
     assert.equal(jobs[0].params.inspire_implement_use_case, 'N01-U01');
     assert.deepEqual(jobs[0].useCaseIds, ['N01-U01'], 'the implement job is tagged with the use case it builds');
-    assert.match(jobs[0].jobName, /^Inspire AI - MVP - N01-U01 \S.* - v1$/, 'the MVP job names the use case it builds');
+    assert.match(jobs[0].jobName, /^go\/inspire AI - MVP - N01-U01 \S.* - v1$/, 'the MVP job names the use case it builds');
     assert.ok(sqlCalls.some((c) => String(c.sql).includes('CREATE TABLE IF NOT EXISTS')));
     assert.ok(sqlCalls.some((c) => String(c.sql).includes('INSERT INTO')));
   } finally {
@@ -676,7 +676,7 @@ test('the output check refuses an existing table that is not an go/inspire resul
   await withApp({ access: EXISTING, columns: [] }, async (url) => {
     const got = await call(url, CHECK);
     assert.equal(got.data.ok, true);
-    assert.match(got.data.safety.detail, /its columns could not be read, so go/inspire could not check whose rows it holds/);
+    assert.match(got.data.safety.detail, /its columns could not be read, so go\/inspire could not check whose rows it holds/);
   });
 });
 
@@ -1056,7 +1056,7 @@ test('submit refuses an output table the user cannot create, and a widget value 
       method: 'POST', body: { inspire_database: 'main.inspire', warehouse_id: 'wh1', session_id: '42', spec: SPEC },
     });
     assert.equal(got.status, 403);
-    assert.match(got.data.error, /go/inspire needs USE SCHEMA on main.inspire and CREATE TABLE on main.inspire/);
+    assert.match(got.data.error, /go\/inspire needs USE SCHEMA on main.inspire and CREATE TABLE on main.inspire/);
     assert.equal(made.jobs.length, 0);
     assert.ok(!made.sqlCalls.some((c) => String(c.sql).includes('INSERT INTO')));
   });
@@ -1623,7 +1623,7 @@ test('a Stop with no signed-in person is refused before the record is written an
   await withApp({ history }, async (url, made) => {
     const got = await call(url, `/api/inspire/implement/control?${Q}&asset=build&action=cancel`, { method: 'POST', body: {} });
     assert.equal(got.status, 409, JSON.stringify(got.data));
-    assert.match(got.data.error, /Inspire cannot tell who is stopping it/);
+    assert.match(got.data.error, /go\/inspire cannot tell who is stopping it/);
     assert.equal(made.sqlCalls.some((c) => /INSERT INTO/.test(String(c.sql))), false, 'no control-log row is written');
     assert.equal(made.fetches.some((f) => f.path.startsWith('/api/2.1/jobs/runs/cancel')), false, 'no cancel is sent');
   });

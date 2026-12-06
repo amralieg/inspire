@@ -423,7 +423,7 @@ function inspireJobTags({ runType, params = {}, businessName = '', notebookFilen
     dbx_inspire_ai_run_type: runType,
     dbx_inspire_ai_usecases: String(ids.length),
     dbx_inspire_ai_notebook: inspireTagValue(notebookFilename),
-    dbx_inspire_ai_launcher_source: inspireTagValue('go/inspire App'),
+    dbx_inspire_ai_launcher_source: inspireTagValue('Inspire App'),
     ...valueTagParts({ atStake: value.atStake, counts: value.counts || { use_cases: ids.length } }), // REQ-629: refreshed after each run and value save
   };
   if (sessionId) {

@@ -26,7 +26,7 @@ const cancels = (calls) => calls.filter((c) => c.path === '/api/2.1/jobs/runs/ca
 test('(1) an existing session whose launch record cannot be read answers 503 "try again" and submits nothing (fail-pre: 403 "already exists and go/inspire has no record of who launched it")', async () => {
   const got = await launch(launchWorkspaceAnswer({ ledgerFails: true }), { params: SESSION_PARAMS });
   assert.equal(got.status, 503, JSON.stringify(got.body));
-  assert.match(got.body.error, /^go/inspire could not read the launch record of session 1001 just now \(.+\), so it cannot tell whether this may be launched; try again$/);
+  assert.match(got.body.error, /^go\/inspire could not read the launch record of session 1001 just now \(.+\), so it cannot tell whether this may be launched; try again$/);
   assert.doesNotMatch(got.body.error, /already exists|no record of who launched/);
   assert.equal(submitted(got.calls), 0, 'no run is submitted when the check cannot read');
 });

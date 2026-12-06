@@ -18,6 +18,7 @@ const LEGACY = [
   ['mvpProgress.js', '(?:go\\/inspire|Inspire) is working on', 'progress step names written before the rename'],
   ['inspireImplement.js', '(?:go\\/inspire|Inspire) use case', 'app owner strings written before the rename'],
   ['plainText.js', "o === 'Inspire'", 'old owner name still maps to the new one'],
+  ['inspireJobParams.js', "inspireTagValue('Inspire App')", 'the job tag value usage reports and the agent already carry'],
   ['useCase.js', "row['Inspire Score']", 'the use case data column is still named Inspire Score'],
   ['useCaseFields.js', "'inspire_score', 'Inspire Score'", 'the use case data column is still named Inspire Score'],
 ];

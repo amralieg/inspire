@@ -182,9 +182,9 @@ def test_the_app_shell_plural_helper_at_zero_one_and_two(n, expected, monkeypatc
 
 
 @pytest.mark.parametrize("flagged,missing,expected", [
-    (1, 0, "1 of the 12 records flagged 'Act now' or 'Review' with facts failed Inspire's AI checks after one repair round, so it is flagged "
+    (1, 0, "1 of the 12 records flagged 'Act now' or 'Review' with facts failed go/inspire's AI checks after one repair round, so it is flagged "
            "in ai_check and shows no AI reasoning"),
-    (2, 0, "2 of the 12 records flagged 'Act now' or 'Review' with facts failed Inspire's AI checks after one repair round, so they are "
+    (2, 0, "2 of the 12 records flagged 'Act now' or 'Review' with facts failed go/inspire's AI checks after one repair round, so they are "
            "flagged in ai_check and show no AI reasoning"),
     (0, 1, "1 record flagged 'Act now' or 'Review' with facts holds neither AI reasoning nor a flag"),
     (0, 2, "2 records flagged 'Act now' or 'Review' with facts hold neither AI reasoning nor a flag")])

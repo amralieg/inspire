@@ -350,7 +350,7 @@ test('the App shell files carry its binary fonts as bytes, and a shell whose bin
   assert.deepEqual(appShellFiles(appShellPayload(notebook(base))), { 'static/index.html': '<html>' }, 'a shell with no binary files still loads');
   for (const binary of [[], 'x', null, { 'static/assets/fonts/a.woff2': 5 }]) {
     assert.throws(() => appShellPayload(notebook({ ...base, binary })),
-      /^Error: the bundled App shell carries binary files go/inspire cannot read; update the go/inspire App so it carries an agent notebook with the App shell$/,
+      /^Error: the bundled App shell carries binary files go\/inspire cannot read; update the go\/inspire App so it carries an agent notebook with the App shell$/,
       JSON.stringify(binary));
   }
   const bundled = appShellFiles(appShellPayload(bundledAppShellText()));

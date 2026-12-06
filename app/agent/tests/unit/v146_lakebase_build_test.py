@@ -23,7 +23,7 @@ LAKEBASE_ENDPOINT = "projects/inspire-apps/branches/production/endpoints/primary
 APPS_POSTGRES_ENV = {"PGAPPNAME", "PGDATABASE", "PGHOST", "PGPORT", "PGSSLMODE", "PGUSER"}
 CHOICE_ERROR = ("choose where the App reads its data: 'lakebase' (its pages load instantly) or 'delta' (Delta tables, its pages take a "
                 "few seconds to load), not {}")
-FALLBACK = (f"{APP_LABEL}: it reads Delta tables, so its pages take a few seconds to load, because Inspire could not set up Lakebase: {{}}. Build the "
+FALLBACK = (f"{APP_LABEL}: it reads Delta tables, so its pages take a few seconds to load, because go/inspire could not set up Lakebase: {{}}. Build the "
             "App again with Add or change features on the Build page, to switch it to Lakebase")
 SP_NOTE = (f"{APP_LABEL}: it reads Delta tables, not Lakebase, because each viewer signs in as themselves and Lakebase does not carry Unity "
            "Catalog row filters, column masks or grants to each viewer")
@@ -966,7 +966,7 @@ def test_copies_inspire_does_not_own_or_split_pipelines_stop_lakebase_with_the_r
 
 @pytest.mark.parametrize("builder,ask", [
     ("sp-app-id", "ask your data owner to grant the identity ALL PRIVILEGES on that catalog: the exact command is in Permission Required"),
-    ("", "ask your data owner to give the identity Inspire runs as ALL PRIVILEGES on that catalog"),
+    ("", "ask your data owner to give the identity go/inspire runs as ALL PRIVILEGES on that catalog"),
 ], ids=["named", "unnamed"])
 def test_a_lakebase_schema_inspire_may_not_add_tables_to_names_the_grant_that_lets_it(agent_ns, builder, ask):
     import time
@@ -976,7 +976,7 @@ def test_a_lakebase_schema_inspire_may_not_add_tables_to_names_the_grant_that_le
     inst._implement_builder = lambda: builder
     with pytest.raises(agent_ns["ImplementLakebaseUnavailable"]) as raised:
         inst._implement_lakebase_synced(json.loads(json.dumps(COPIES)), ["main", "inspire"], "", "_inspire_row", time.time() + 60)
-    assert str(raised.value) == ("the identity Inspire runs as cannot add tables to the Lakebase schema inspire_lakebase.s; run the "
+    assert str(raised.value) == ("the identity go/inspire runs as cannot add tables to the Lakebase schema inspire_lakebase.s; run the "
                                  f"Inspire installer again as an owner of the catalog inspire_lakebase, or {ask}")
     # REQ-131, REQ-260: the GRANT is not in the sentence; the exception carries it for the Permission Required entry
     assert "GRANT" not in str(raised.value)
@@ -1191,7 +1191,7 @@ def test_a_page_slower_than_its_target_on_the_real_tables_is_named_with_its_back
     assert problems({"_error": "timed out"}, "Lakebase") == [f"{APP_LABEL}: on Lakebase, the speed check could not run: timed out"], \
         "a check that could not run fails the build instead of passing in silence"
     assert problems(None, "Delta tables") == [
-        f"{APP_LABEL}: on Delta tables, the speed check did not run, so Inspire cannot show the App answers within its targets"]
+        f"{APP_LABEL}: on Delta tables, the speed check did not run, so go/inspire cannot show the App answers within its targets"]
 
 
 def test_the_speed_line_names_each_time_its_target_and_how_many_uncached_reads_it_is_the_middle_of(agent_ns):
@@ -1230,7 +1230,7 @@ def test_the_build_shows_the_apps_speed_as_its_own_step_and_marks_it_failed_when
 # gets the Postgres refusal mapped to the one GRANT the owner runs, a Permission Required entry, and the fallback sentence.
 LAKEBASE_OWNER_BUILDER = "owner@example.com"
 LAKEBASE_CALLER = "caller@example.com"
-PERMISSION_HEAD = (f"{APP_LABEL}: it reads Delta tables, so its pages take a few seconds to load, because Inspire could not set up Lakebase: "
+PERMISSION_HEAD = (f"{APP_LABEL}: it reads Delta tables, so its pages take a few seconds to load, because go/inspire could not set up Lakebase: "
                    "these App queries did not run on Lakebase: ")
 
 

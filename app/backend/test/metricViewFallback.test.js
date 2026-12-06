@@ -100,7 +100,7 @@ test('a table whose type cannot be read is shown as not usable, with the plain r
   const legacy = tables.find((t) => t.name === 'legacy');
   assert.ok(legacy, 'the table is shown, so the person can see why it is not usable');
   assert.equal(legacy.usable, false);
-  assert.match(legacy.unusable_reason, /Inspire could not read this table's type, so it cannot be used here/);
+  assert.match(legacy.unusable_reason, /go\/inspire could not read this table's type, so it cannot be used here/);
   assert.deepEqual(tables.filter((t) => t.usable !== false).map((t) => t.name).sort(), ['order_summary', 'orders']);
 });
 
@@ -117,7 +117,7 @@ test('swap suggestions never offer a metric view, and never a table whose type c
     const got = await resp.json();
     assert.deepEqual(got.swaps.map((s) => s.table), ['main.s.orders']);
     assert.deepEqual(got.unusable.map((u) => u.table), ['main.s.mystery_table']);
-    assert.match(got.unusable[0].reason, /Inspire could not read this table's type/);
+    assert.match(got.unusable[0].reason, /go\/inspire could not read this table's type/);
   });
 });
 
@@ -232,7 +232,7 @@ test('a picker type check busy twice is listed busy with Try again, never as unu
   assert.ok(legacy, 'the table is still listed');
   assert.equal(legacy.type_check, 'busy');
   assert.equal(legacy.usable, undefined, 'a busy check is not a verdict: the row is not marked unusable');
-  assert.match(legacy.unusable_reason, /Inspire could not check this table's type right now\. Try again\./);
+  assert.match(legacy.unusable_reason, /go\/inspire could not check this table's type right now\. Try again\./);
   assert.ok(!tables.some((t) => t.usable === false && t.name === 'legacy'));
 });
 
@@ -255,7 +255,7 @@ test('the free table lookup answers a busy type check with a retryable 503 and t
       { headers: signedIn });
     const text = await resp.text();
     assert.equal(resp.status, 503, text);
-    assert.match(text, /Inspire could not check the type of adb_fe_uae_01\.default\.mystery_table right now/);
+    assert.match(text, /go\/inspire could not check the type of adb_fe_uae_01\.default\.mystery_table right now/);
     assert.doesNotMatch(text, /is not usable/);
   });
 });

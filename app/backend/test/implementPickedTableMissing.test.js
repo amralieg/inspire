@@ -70,7 +70,7 @@ test(EMPTY_READ, async () => {
       headers: { 'Content-Type': 'application/json', 'x-forwarded-email': 'owner@example.com' } });
     const data = await resp.json();
     assert.equal(resp.status, 404, JSON.stringify(data));
-    assert.match(data.error, /^amr_ali\.sales\.orders has no columns go/inspire can read\. It was dropped or renamed, or your access does not include it\./);
+    assert.match(data.error, /^amr_ali\.sales\.orders has no columns go\/inspire can read\. It was dropped or renamed, or your access does not include it\./);
     assert.match(data.error, /Swap it in Edit > Data step/);
     assert.doesNotMatch(data.error, /Try again|information_schema/);
   } finally {

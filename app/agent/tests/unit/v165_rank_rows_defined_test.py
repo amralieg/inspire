@@ -11,7 +11,7 @@ USE = ("def build_rank(frame):\n"
 TOP_USE = "scored['rank'] = rank_rows(scored['passes'], scored['flag'], scored['value'], scored['entity_id'])\n"
 LAMBDA = "ranker = lambda f: rank_rows(f['passes'], f['flag'], f['value'], f['entity_id'])\n"
 OUTER = "def run_use_case(f):\n    return build_rank(f)\n"
-TAIL = ("so the run stops with a NameError: no Inspire cell provides rank_rows, so define it yourself at the top level of a cell above "
+TAIL = ("so the run stops with a NameError: no go/inspire cell provides rank_rows, so define it yourself at the top level of a cell above "
         "the first cell that calls it, as the rank rule says")
 
 

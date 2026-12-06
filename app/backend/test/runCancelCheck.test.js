@@ -39,7 +39,7 @@ test('a run with no launch record, or a request with no signed-in person, may no
   S.reset({ managers: [BOSS], launchers: {} });
   const unknown = await check('other@example.com');
   assert.equal(unknown.data.allowed, false);
-  assert.match(unknown.data.error, /Inspire has no record of who launched it/);
+  assert.match(unknown.data.error, /go\/inspire has no record of who launched it/);
   const nobody = await check('', { signedIn: false });
   assert.equal(nobody.data.allowed, false);
   assert.match(nobody.data.error, /could not tell who you are/);

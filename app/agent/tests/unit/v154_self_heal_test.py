@@ -295,7 +295,7 @@ def test_a_transient_preview_failure_is_rebuilt_from_the_notebook_put_back(agent
     assert len(seen) == 2 and waits == [30]
     assert [text for _p, _f, text in notebooks.imported] == ["half-built notebook", "built notebook v2", "half-built notebook"], \
         "attempt 1's half-built notebook is put back before attempt 2 builds it again"
-    assert not [line for _level, line in inst.logger.records if "was edited after Inspire last built it" in line], \
+    assert not [line for _level, line in inst.logger.records if "was edited after go/inspire last built it" in line], \
         "putting the notebook back is Inspire's own write, never a person's edit"
     assert rows[3]["asset_status"]["notebook"]["spec_version"] == 3 and rows[3]["status"] in ("ready", "ready_with_warnings")
 
@@ -325,7 +325,7 @@ def test_a_build_tried_again_after_its_parts_were_built_updates_them_instead_of_
     assert inst._implement_one(REFILL) in ("ready", "ready_with_warnings")
     assert given == [None, "g-new"], "attempt 2 updates the Genie space attempt 1 built instead of building a second one"
     assert rows[3]["genie_space_id"] == "g-new"
-    assert not [line for _level, line in inst.logger.records if "was edited after Inspire last built it" in line], \
+    assert not [line for _level, line in inst.logger.records if "was edited after go/inspire last built it" in line], \
         "the notebook attempt 1 built is Inspire's own, never a person's edit"
 
 

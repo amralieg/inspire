@@ -113,7 +113,7 @@ test('Review files offer Open only where a browser can show the file, give small
     assert.equal(await problem.count(), 0);
     await page.getByRole('button', { name: 'Open Acme-dbx_inspire.pdf' }).first().click();
     await problem.waitFor({ timeout: 15000 });
-    assert.match(await problem.innerText(), /Inspire could not open Acme-dbx_inspire\.pdf: File not found\./);
+    assert.match(await problem.innerText(), /go\/inspire could not open Acme-dbx_inspire\.pdf: File not found\./);
     assert.equal(page.context().pages().length, 1, 'a failed Open leaves no empty tab behind');
     assert.deepEqual(ui.pageErrors.filter((e) => !/404/.test(e)), []);
   } finally {

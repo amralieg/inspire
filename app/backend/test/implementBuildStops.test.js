@@ -100,7 +100,7 @@ test('a share the person cannot make never blocks the build: the version builds 
   await withApp({ access: CANNOT_SHARE, columns: KEY_COLUMNS, forwardedToken: 'tok' }, async (url, made) => {
     const got = await submit(url, shared);
     assert.equal(got.status, 200, JSON.stringify(got.data));
-    assert.match(got.data.warnings[0], /^Built without sharing: go/inspire cannot share main\.inspire\.churn_out/);
+    assert.match(got.data.warnings[0], /^Built without sharing: go\/inspire cannot share main\.inspire\.churn_out/);
     assert.doesNotMatch(got.data.warnings[0], /\byou\b/, 'a build that runs as the App never tells the person "you"');
     assert.equal(made.jobs.length, 1);
   });

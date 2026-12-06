@@ -198,7 +198,7 @@ def test_watch_query_counts_the_filtered_list_with_safely_quoted_values():
     (dict(WATCH, basis="baseline", operator=">"), (),
      "so Records on the list cannot be compared with earlier runs; use a fixed number"),
     (dict(WATCH, what="k0", basis="baseline", operator=">", filters={}), (),
-     "Inspire could not read the columns of the result table"),
+     "go/inspire could not read the columns of the result table"),
 ])
 def test_watch_query_refuses_an_alert_it_cannot_build(watch, names, needle):
     with pytest.raises(ValueError, match=re.escape(needle)):

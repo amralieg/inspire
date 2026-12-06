@@ -217,9 +217,9 @@ def test_an_app_built_before_this_says_where_to_send_the_report_instead_of_a_bar
 
 @pytest.mark.parametrize("route,page_has_table,built,problem", [
     ("feedback", False, "", ""),
-    ("settings/save", False, "", "this page names a result table Inspire did not build for it"),
+    ("settings/save", False, "", "this page names a result table go/inspire did not build for it"),
     ("feedback", True, "main.shop.returns_out", ""),
-    ("feedback", True, "main.other.table", "this page names a result table Inspire did not build for it"),
+    ("feedback", True, "main.other.table", "this page names a result table go/inspire did not build for it"),
 ])
 def test_inside_inspire_the_feedback_step_needs_no_results_table_and_the_other_steps_still_do(route, page_has_table, built, problem):
     page = returns_page() if page_has_table else result_less_page()

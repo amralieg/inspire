@@ -234,7 +234,7 @@ def test_an_untargeted_chart_whose_dataset_a_targeted_change_removed_goes_to_rep
             "because its dataset outlook is gone for the asks of the Fourteen-day takings outlook chart. As it was: ") in runner.prompts[1]
     assert OUTLOOK_SQL in runner.prompts[1] and "give the ask a dataset of its own" in runner.prompts[1]
     sent_back = [e for e in inst.emitted if "missed the user's asks, sent back to Genie" in e["message"]]
-    assert len(sent_back) == 2 and "changed what no ask targets, and Inspire could not put it back" in sent_back[0]["message"]
+    assert len(sent_back) == 2 and "changed what no ask targets, and go/inspire could not put it back" in sent_back[0]["message"]
     assert "buffer_by_tier" not in [c["id"] for c in deployed[0]["charts"]], "a restore that would undo an ask is never made silently"
     record = context["untargeted"]["app"]
     assert record["restored"] == [] and [c["key"] for c in record["blocked"]] == ["charts:buffer_by_tier"] and record["rounds"] == 3

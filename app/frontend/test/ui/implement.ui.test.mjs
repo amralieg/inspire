@@ -2089,7 +2089,7 @@ test('with no Databricks AI route, the notebook skips the MVP settings, flags on
     assert.equal(made.jobs.length, 1);
     // REQ-578: the notebook is an Implement output, one Implement version of just this use case (backend contract: implementRoutes.test.js).
     assert.equal(made.jobs[0].jobType, 'implement');
-    assert.match(made.jobs[0].jobName, /^Inspire AI - MVP - N01-U01\b/, 'the job is named after its use case and version');
+    assert.match(made.jobs[0].jobName, /^go\/inspire AI - MVP - N01-U01\b/, 'the job is named after its use case and version');
     assert.equal(made.jobs[0].params['15_operation'], 'Implement Use Cases');
     assert.equal(made.jobs[0].params['14_session_id'], '42');
     assert.deepEqual(made.jobs[0].useCaseIds, ['N01-U01'], 'the job writes only this use case');

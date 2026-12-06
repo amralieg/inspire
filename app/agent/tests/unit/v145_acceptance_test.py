@@ -515,7 +515,7 @@ def test_the_notebook_asks_tell_genie_an_ask_it_cannot_do_is_never_a_stop(agent_
     text = agent_ns["implement_choices_markdown"](spec)
     assert f'- The customer\'s asks for this notebook, word for word: """{DRIVER_ASK}"""' in text
     assert ("Inspire's checks on the notebook still run, and an ask that cannot be done is never a reason to stop the run or write "
-            "nothing: do every other ask, keep the notebook writing its rows and leave that ask undone, and Inspire tells the user "
+            "nothing: do every other ask, keep the notebook writing its rows and leave that ask undone, and go/inspire tells the user "
             "which asks were not met.") in text
     assert "never a reason to stop" not in agent_ns["implement_choices_markdown"](_vibed(agent_ns, notes="")[0])
 

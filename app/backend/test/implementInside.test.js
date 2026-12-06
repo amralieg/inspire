@@ -206,7 +206,7 @@ test('a decision on a page Inside go/inspire is checked against the live page of
   await refused({ history: [built(hosted('n01-u01-a', 3))], appToken: 'x' }, entry(), /no longer the live page of its use case/);
   await refused({ history: [], appToken: 'x' }, entry(), /no longer the live page of its use case/);
   await refused({ history: [built(page, {})], appToken: 'x' }, entry(), /names no result table in its settings/);
-  await refused({ history: [built(page)] }, entry(), /^go/inspire has no sign-in of its own here/, 503);
+  await refused({ history: [built(page)] }, entry(), /^go\/inspire has no sign-in of its own here/, 503);
   await refused({ history: [built(page)], appToken: 'x' }, entry(page, { ctx: {} }), /cannot tell which use case this page belongs to/);
   await refused({ history: [built(page)], appToken: 'x' }, entry(page, { session_id: '' }), /cannot tell which use case this page belongs to/);
 });

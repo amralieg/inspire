@@ -90,7 +90,7 @@ def test_the_grant_quotes_a_role_name_that_holds_a_double_quote(agent_ns):
 def test_the_fallback_asks_the_owner_to_run_the_statement_then_build_again(agent_ns):
     refusal = agent_ns["implement_lakebase_refusal"](RuntimeError(DENIED), BUILDER)
     text = agent_ns["implement_lakebase_fallback"](str(refusal), refusal.statement)
-    assert text.startswith(f"{APP_LABEL}: it reads Delta tables, so its pages take a few seconds to load, because Inspire could not set up Lakebase: ")
+    assert text.startswith(f"{APP_LABEL}: it reads Delta tables, so its pages take a few seconds to load, because go/inspire could not set up Lakebase: ")
     # REQ-260: the GRANT is listed under Permission Required, not in the person-facing sentence.
     assert text.endswith(". Ask the Lakebase project owner to grant the access listed under Permission Required, then build the App again with Add or change features on the Build page to switch it to Lakebase")
     assert refusal.statement not in text
@@ -209,7 +209,7 @@ def test_a_refusal_with_no_identity_names_no_grant_instead_of_a_placeholder_role
     refusal = agent_ns["implement_lakebase_refusal"](RuntimeError(DENIED), "")
     assert isinstance(refusal, agent_ns["ImplementLakebasePermission"])
     assert refusal.statement == "" and "<identity>" not in str(refusal)
-    assert "the identity Inspire runs as cannot create objects in the database databricks_postgres" in str(refusal)
+    assert "the identity go/inspire runs as cannot create objects in the database databricks_postgres" in str(refusal)
     assert agent_ns["implement_lakebase_permission_entry"](RuntimeError(DENIED), "") is None
 
 
@@ -217,5 +217,5 @@ def test_the_reason_for_a_refusal_with_no_identity_asks_the_owner_to_run_nothing
     obj = _inst(agent_ns, FakeCursor(), [])
     obj._implement_builder = lambda: ""
     reason = obj._implement_lakebase_reason(RuntimeError(DENIED), "x")
-    assert reason.startswith("the identity Inspire runs as cannot create objects in the database databricks_postgres")
+    assert reason.startswith("the identity go/inspire runs as cannot create objects in the database databricks_postgres")
     assert "ask the Lakebase project owner" not in reason and reason.endswith("build the App again with Add or change features on the Build page")

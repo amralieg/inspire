@@ -205,7 +205,7 @@ test('the steps list follows new steps only while the person is at its end; scro
   };
   const ui = await openUi('monitor', {}, '&run=none', { mount, init: (page) => page.emulateMedia({ reducedMotion: 'reduce' }) });
   const { page } = ui;
-  const rows = () => page.getByText(/^Inspire checked/).count();
+  const rows = () => page.getByText(/^go\/inspire checked/).count();
   const view = () => page.evaluate(() => {
     const end = document.querySelector('[data-steps-end]');
     let el = end.parentElement;

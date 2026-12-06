@@ -23,7 +23,7 @@ from v144_app_data_test import DECIDE, DataWorkspace, current  # noqa: E402
 from v144_app_ops_test import ASKED, DANA, HOST, JOB, LEE, OWNER, WEEKLY, JobsWorkspace, job_run, ops_settings, signed  # noqa: E402
 
 PAGE = "n01_u05"
-OFF = ("This page runs inside Inspire with no App identity of its own, so it never reads or starts the use case's job: it shows "
+OFF = ("This page runs inside go/inspire with no App identity of its own, so it never reads or starts the use case's job: it shows "
        "the runs the use case recorded, and Refresh now is off; the job's schedule still refreshes it")
 
 
@@ -192,7 +192,7 @@ def test_inspire_records_a_decision_for_a_page_inside_it_as_the_app_and_records_
 
 
 @pytest.mark.parametrize("changes, status, fragment", [
-    ({"result_table": "main.pricing.other_out"}, 409, "names a result table Inspire did not build for it"),
+    ({"result_table": "main.pricing.other_out"}, 409, "names a result table go/inspire did not build for it"),
     ({"v": 2}, 400, "send a decision step of version 1"),
     ({"route": "records"}, 404, "there is no decision step 'records'"),
     ({"writer": {"token": "", "warehouse": "wh-inspire"}}, 400, "send token as text"),
@@ -236,7 +236,7 @@ def test_the_decision_step_refuses_an_empty_app_token_before_any_read_or_write(t
 @pytest.mark.parametrize("changes,problem", [
     ({"host": "elsewhere"}, "the App host must be inspire when it is set, for a page inside Inspire"),
     ({"host": "inspire", "auth": "user", "backend": {"kind": "lakebase", "pipeline_id": "p", "tables": {}, "datasets": {}}},
-     "a page inside Inspire reads Delta tables, so its backend must be delta"),
+     "a page inside go/inspire reads Delta tables, so its backend must be delta"),
 ], ids=["another_host", "lakebase"])
 def test_settings_that_place_a_page_inside_inspire_must_hold_together(changes, problem):
     settings = dict(ops_settings(), **changes)

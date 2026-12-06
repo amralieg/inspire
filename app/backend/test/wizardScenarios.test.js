@@ -40,7 +40,7 @@ test('a column with more groups than go/inspire models is named in the reason wi
   assert.equal(many.reason, `go/inspire recommends the whole data as one group because no column of ${TABLE} or of a table it joins splits it into 2 to 500 `
     + 'groups with 30 records each on average. store makes 540 groups, more than the 500 go/inspire models one by one.');
   const huge = storeView(4000, 40, { approx: 4100 });
-  assert.match(huge.reason, / store makes about 4,100 groups, more than the 500 go/inspire models one by one\.$/);
+  assert.match(huge.reason, / store makes about 4,100 groups, more than the 500 go\/inspire models one by one\.$/);
   const beside = storeView(540, 40, { approx: 540, extra: [{ name: 'region', groups: 5, per: 4320 }] });
   assert.deepEqual(beside.recommended, ['region']);
   assert.equal(beside.reason, `go/inspire recommends region because Anomaly Detection works out what is normal inside each group, and region splits ${TABLE} `

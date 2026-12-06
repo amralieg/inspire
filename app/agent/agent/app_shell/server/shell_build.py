@@ -358,7 +358,7 @@ def delete_records(api, records, is_not_found, redact_error) -> list:
     try:
         calls = uninstall_requests(records or [])
     except ValueError as error:
-        return [f"Inspire could not list the build assets to delete: {redact_error(error)}"]
+        return [f"go/inspire could not list the build assets to delete: {redact_error(error)}"]
     failed = []
     for method, path, body in calls:
         try:

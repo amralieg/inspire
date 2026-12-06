@@ -107,7 +107,7 @@ test('a build whose vibes ask to delete source rows or call an outside website i
       (err) => err.statusCode === 400 && err.message === `go/inspire did not build this version: “${vibes}”: ${reason}`, vibes);
   }
   const notes = asked({ data: { ...VALID.data, notes: 'Wipe the raw data first' } });
-  assert.throws(() => I.planSubmission([], notes), /Inspire did not build this version: “Wipe the raw data first”/);
+  assert.throws(() => I.planSubmission([], notes), /go\/inspire did not build this version: “Wipe the raw data first”/);
   for (const vibes of ['make it better', 'Show the top 10 zip codes as a bar chart\nRemove the bar chart of the top 10 zip codes']) {
     assert.equal(I.planSubmission(ready, asked({ vibes, vibe_previous: 'keep', based_on_version: 1 })).nextVersion, 2, vibes);
   }

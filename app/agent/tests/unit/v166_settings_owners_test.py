@@ -11,8 +11,8 @@ CARRIED = {"notebook_path": "/Workspace/nb", "job_id": 7, "dashboard_id": "d1", 
            "last_preview_run_id": 99}
 LEAD = "Only the owners of this use case can change its settings: the person who asked for v1 and the App owners it names"
 REFUSED = f"{LEAD}, and {OTHER}, who asked for v2, is not one of them, so Inspire applied nothing of v2, and the version you have now stays as it is"
-UNNAMED = (f"{LEAD}, and this run does not name who asked for it, so Inspire cannot check that they are one of them; it applied nothing "
-           "of v2, and the version you have now stays as it is. Submit the change again from the Inspire App, which records who asks")
+UNNAMED = (f"{LEAD}, and this run does not name who asked for it, so go/inspire cannot check that they are one of them; it applied nothing "
+           "of v2, and the version you have now stays as it is. Submit the change again from the go/inspire App, which records who asks")
 NOTE = "Raised for the Q4 retention push"
 NAMES = [entry["name"] for entry in BUILT]
 

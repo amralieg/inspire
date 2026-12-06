@@ -184,7 +184,7 @@ def test_a_dashboard_picture_missing_from_the_store_is_fetched_and_checked_again
     monkeypatch.setitem(agent_ns, "implement_checked_image", lambda url, shell: (PNG, ""))
     assert inst._implement_dashboard_block_images(page)[0]["bytes"] == PNG
     monkeypatch.setitem(agent_ns, "implement_checked_image", lambda url, shell: (PNG + b"changed", ""))
-    assert inst._implement_dashboard_block_images(page)[0]["error"] == "Inspire's copy is not the image Inspire checked"
+    assert inst._implement_dashboard_block_images(page)[0]["error"] == "Inspire's copy is not the image go/inspire checked"
 
 
 def test_a_dashboard_with_no_picture_is_unchanged(agent_ns, monkeypatch, tmp_path):

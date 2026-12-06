@@ -124,7 +124,7 @@ test('the refusal sentence names the status in plain words for each answer and n
   const { apiRefusalText } = require('../lib/apiRefusal');
   for (const status of [400, 403, 404, 429, 500]) {
     const text = apiRefusalText('read run 9', status);
-    assert.match(text, /^go/inspire could not read run 9: /);
+    assert.match(text, /^go\/inspire could not read run 9: /);//
     assert.doesNotMatch(text, /[{}"]|error_code|PERMISSION_DENIED/);
   }
   assert.match(apiRefusalText('read run 9', 403), /Ask an App manager/);

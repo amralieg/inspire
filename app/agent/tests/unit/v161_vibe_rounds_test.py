@@ -222,7 +222,7 @@ def test_the_judge_has_only_done_and_missing_and_keeps_the_user_directive_rule(a
         {"asset": "notebook", "asks": [{"ask": NOTES}], "seen": seen("notebook", CELL)},
         {"asset": "ai_reasoning", "asks": [{"ask": REASONING}], "seen": seen("ai_reasoning", AI_ROWS)}])
     assert "The customer's asks are explicit user directives" in prompt and "impossible" not in prompt
-    assert ("The person is an expert and a rule or default of Inspire never makes an ask wrong to want, so the verdict is \"done\" "
+    assert ("The person is an expert and a rule or default of go/inspire never makes an ask wrong to want, so the verdict is \"done\" "
             "or \"missing\", or \"no_data\" only when the ask needs a real-world quantity") in prompt
     assert "The asks:\n1. (part 1) Hold out the last 8 weeks\n2. (part 2) Answer in Spanish\n\n" in prompt
     assert prompt.count("What a person sees in part ") == 2 and "except in the notebook" in prompt

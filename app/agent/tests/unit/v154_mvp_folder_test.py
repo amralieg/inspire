@@ -109,7 +109,7 @@ def test_an_edited_notebook_blocks_the_build_and_names_the_notebook_the_person_e
     inst = _inspire(agent_ns)
     inst._implement_notebook_edit_state = lambda path, recorded: (5000, True)
     old = f"{USE_CASE_DIR}/mvp/v2/{FILE}"
-    with pytest.raises(agent_ns["ImplementBlocked"], match=f"the notebook {old} was edited after Inspire last built it"):
+    with pytest.raises(agent_ns["ImplementBlocked"], match=f"the notebook {old} was edited after go/inspire last built it"):
         inst._implement_claim_notebook(UC, {}, (5150, "N01-U01", 3), {"notebook": {"modified_at": 1000}}, current=old)
     assert inst.updates[-1]["asset_status"]["notebook"]["state"] == "edited"
 

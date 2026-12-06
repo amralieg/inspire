@@ -48,7 +48,7 @@ for (const id of IDS) for (const mode of MODES) {
     assert.ok(p.includes(`>${u.value.text}<`), 'the value');
     assert.match(p, /data-block="value_projection"/); assert.match(p, /data-block="use_case_story"/);
     assert.match(p, /data-block="value_story"/); assert.doesNotMatch(p, /data-block="data_used"/); // C26: tables are never printed
-    assert.match(p, /Inspire score/i);
+    assert.match(p, /go\/inspire score/i);
     const legacy = briefPagesSvg(m, resolveTheme('midnight', 'databricks', '', mode))[1];
     assert.doesNotMatch(legacy, /data-design=/, 'the legacy card has no design marker');
   });
@@ -59,7 +59,7 @@ for (const id of IDS) for (const mode of MODES) {
     assert.doesNotMatch(page2(model({ blocks: without('value_story') }), id, mode), /data-block="value_story"/);
     assert.doesNotMatch(page2(model({ blocks: without('data_used') }), id, mode), /data-block="data_used"/);
     assert.doesNotMatch(page2(model({ blocks: without('use_case_story') }), id, mode), /data-block="use_case_story"/);
-    assert.doesNotMatch(page2(model({ blocks: without('inspire_score') }), id, mode), /Inspire score/i);
+    assert.doesNotMatch(page2(model({ blocks: without('inspire_score') }), id, mode), /go\/inspire score/i);
     const withChart = page2(model(), id, mode);
     const chart = /data-chart="projection">(.*?)<\/g>/s.exec(withChart);
     assert.ok(chart && (chart[1].match(/<(rect|circle|line) /g) || []).length >= 12, 'a real small chart: three marks for each of 3 years plus axes, not text');

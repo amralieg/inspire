@@ -89,10 +89,10 @@ def test_the_re_point_rewrites_every_full_name_of_the_table_in_genie_s_cells_and
         written = json.loads(text)["cells"]
         assert (problems, "".join(written[1]["source"])) == ([], shown), code
         assert [_text(c) for c in (written[0], written[2])] == [f"print({OLD!r})", f"run_controls({OLD!r})"], "Inspire's cells stay as written"
-    refused = {"SELECT a FROM s.orders": ["it still names the replaced table in a way Inspire cannot rewrite", "it does not name the new table by its full name"],
+    refused = {"SELECT a FROM s.orders": ["it still names the replaced table in a way go/inspire cannot rewrite", "it does not name the new table by its full name"],
                f"USE CATALOG main;\nSELECT a FROM {OLD}": ["it picks its catalog or schema with USE, so a table name in it may stand for another table"],
                "SELECT a FROM main.s.orders_model": ["it does not name the new table by its full name"],
-               "SELECT a FROM `main`.`s`.orders": ["it still names the replaced table in a way Inspire cannot rewrite", "it does not name the new table by its full name"]}
+               "SELECT a FROM `main`.`s`.orders": ["it still names the replaced table in a way go/inspire cannot rewrite", "it does not name the new table by its full name"]}
     for code, problems in refused.items():
         assert cells(_notebook(code), [SWAP], TITLES)[1] == problems, code
     assert agent_ns["implement_retarget_instruction"]("FROM a.b.c_model JOIN a.b.c", "a.b.c", "x.y.z") == "FROM x.y.z_model JOIN x.y.z"
@@ -292,10 +292,10 @@ def test_an_output_artifact_is_pointed_at_the_new_table_wherever_it_names_the_ol
     for untouched in (PAGE, {"query": "SELECT a FROM main.s.orders_model"}, {"n": 3, "flag": True, "none": None}, None):
         assert retable(untouched, [SWAP]) == (untouched, [], []), untouched
     assert retable({"query": "SELECT a FROM s.orders"}, [SWAP])[1:] == ([SWAP], [
-        "it still names the replaced table in a way Inspire cannot rewrite", "it does not name the new table by its full name"])
+        "it still names the replaced table in a way go/inspire cannot rewrite", "it does not name the new table by its full name"])
     back = {"original": NEW, "replaced": NEW, "chosen": OLD}
     assert retable({"query": f"SELECT a FROM {OLD} JOIN {NEW}"}, [SWAP, back])[2] == [
-        "it still names the replaced table in a way Inspire cannot rewrite", "it does not name the new table by its full name"], \
+        "it still names the replaced table in a way go/inspire cannot rewrite", "it does not name the new table by its full name"], \
         "two tables swapped for each other are refused, never renamed into one"
 
 

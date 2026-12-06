@@ -262,7 +262,7 @@ test('the KPI card view reads the version\u2019s KPI and the last run: measured,
   assert.equal(K.targetKpiView(null, run({})).name, 'Hours saved', 'a run the version did not record still shows');
   assert.equal(K.kpiPickText({ picked_by: 'user' }), 'You picked it.');
   assert.equal(K.kpiPickText({ picked_by: 'inspire', kpi_id: 'K1' }), 'go/inspire picked it: your strategy links it to this use case.');
-  assert.match(K.kpiPickText({ picked_by: 'inspire', source: 'evaluated' }), /^go/inspire picked it: this use case has no go/inspire KPI, so go/inspire evaluated/);
+  assert.match(K.kpiPickText({ picked_by: 'inspire', source: 'evaluated' }), /^go\/inspire picked it: this use case has no go\/inspire KPI, so go\/inspire evaluated/);
 });
 
 test('one formatter names what is at stake: money only when the impact is money, the KPI\u2019s own unit otherwise, never a currency for a KPI that is not money', async () => {

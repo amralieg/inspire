@@ -1648,7 +1648,7 @@ def test_a_version_that_stopped_while_rewriting_does_not_make_its_own_edits_look
 def test_a_notebook_edited_after_the_stopped_version_ended_still_needs_a_confirmation(agent_ns, monkeypatch):
     inst, workspace, asked, spec, status = _claim(agent_ns, monkeypatch, 2600, STOPPED_REWRITE,
                                                   run={"state": "CANCELED", "end_time": 2500})
-    with pytest.raises(agent_ns["ImplementBlocked"], match="was edited after Inspire last built it"):
+    with pytest.raises(agent_ns["ImplementBlocked"], match="was edited after go/inspire last built it"):
         inst._implement_claim_notebook({"No": "N01-U01"}, spec, (5150, "N01-U01", 5), status)
     assert status["notebook"] == dict(STOPPED_REWRITE, state="edited", edited_at=2600)
     assert inst.updates == [{"asset_status": status}] and workspace.imported == []
@@ -1656,7 +1656,7 @@ def test_a_notebook_edited_after_the_stopped_version_ended_still_needs_a_confirm
 
 def test_a_stopped_rewrite_whose_run_cannot_be_read_still_asks_before_overwriting(agent_ns, monkeypatch):
     inst, workspace, asked, spec, status = _claim(agent_ns, monkeypatch, 2000, STOPPED_REWRITE, run=None)
-    with pytest.raises(agent_ns["ImplementBlocked"], match="was edited after Inspire last built it"):
+    with pytest.raises(agent_ns["ImplementBlocked"], match="was edited after go/inspire last built it"):
         inst._implement_claim_notebook({"No": "N01-U01"}, spec, (5150, "N01-U01", 5), status)
     assert asked == ["4444444444444444"] and status["notebook"]["state"] == "edited"
 
@@ -4900,7 +4900,7 @@ def test_genie_fill_widgets_take_core_ranges_and_flag_unreadable_ones(agent_ns):
     problems = agent_ns["normalize_genie_fill_widgets"](result, core)
     assert {w["name"]: w["allowed"] for w in result["widgets"] if isinstance(w, dict)} == {
         "act_now_share": "0 to 1", "segment": "", "lookback_months": "whole number, 1 to 120", "window": ""}
-    assert problems == ["widget window has an allowed range Inspire cannot read, which is not one of Inspire's range forms "
+    assert problems == ["widget window has an allowed range go/inspire cannot read, which is not one of go/inspire's range forms "
                         "('0 to 1', 'at least 1', 'at most 5', 'above 0 and below 1', 'whole number, 1 to 10', or empty for any value): "
                         "write allowed for window as one of those forms that holds its default 30, in place of the text a month or so"]
     honest = {"widgets": [{"name": "holdout_fraction", "type": "text", "default": "0.2", "allowed": "greater than 0 and less than 1"}]}
@@ -5112,7 +5112,7 @@ def test_misfit_roles_stop_the_run_before_genie_and_name_each_column(agent_ns):
     text = str(blocked.value)
     assert text.startswith("the column roles set in the wizard do not fit this use case: ")
     assert "ws_sold_date_sk (INT, a date key) cannot be the entity id" in text and "c_first_name (STRING) cannot be the label" in text
-    assert text.endswith("Set them back with Reset roles to Inspire's choice in the Data step, or pick columns of the right kind")
+    assert text.endswith("Set them back with Reset roles to go/inspire's choice in the Data step, or pick columns of the right kind")
     assert asked == [["samples.tpcds_sf1.customer", "samples.tpcds_sf1.web_sales"], ["samples.tpcds_sf1.date_dim"]]
 
 
@@ -5765,11 +5765,11 @@ def test_a_genie_exit_says_its_reason_in_plain_text_without_terminal_codes_or_cl
 
 @pytest.mark.parametrize("outcome, ended", [
     ({"status": "unknown", "text": "", "job_url": "https://example.net/runs/1"}, "without saying what it wrote"),
-    ({"status": "unknown", "text": "{}"}, "with output Inspire does not read as a result"),
+    ({"status": "unknown", "text": "{}"}, "with output go/inspire does not read as a result"),
 ])
 def test_a_preview_that_ends_without_its_outcome_sentence_says_so_in_plain_words_and_tells_genie_the_sentence(agent_ns, outcome, ended):
     said = agent_ns["implement_stop_message"](outcome, {})
-    assert said == (f"the preview run did not write usable rows: the notebook ran but ended {ended}, so Inspire could not check its rows; "
+    assert said == (f"the preview run did not write usable rows: the notebook ran but ended {ended}, so go/inspire could not check its rows; "
                     "its run step must return how many rows it wrote or why it stopped, and the notebook must not end itself before that")
     assert "{" not in said and "job_url" not in said and "status" not in said
     for word in ("run_id", "as_of_date", "wrote N rows", "stopped without writing", "'"):

@@ -243,7 +243,7 @@ test('the Features drawer says plainly which waiting ask go/inspire will not bui
     const sent = String(built.spec.vibes).split('\n');
     for (const ask of ['make it better', 'Put the rows to act on first']) assert.ok(sent.includes(ask), `${ask} is sent`);
     for (const ask of [asks[0], asks[1], asks[3], asks[4]]) assert.ok(!sent.includes(ask), `${ask} is not sent`);
-    await page.getByRole('status').filter({ hasText: /Inspire builds without these 4 asks: / }).first().waitFor();
+    await page.getByRole('status').filter({ hasText: /go\/inspire builds without these 4 asks: / }).first().waitFor();
   } finally {
     await ui.close();
   }

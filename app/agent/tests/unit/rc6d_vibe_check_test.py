@@ -70,7 +70,7 @@ def test_the_person_checklist_and_warnings_show_the_plain_reason(agent_ns):
 
 
 def test_used_x_instead_of_y_notes_that_follow_the_rules_are_information_not_warnings(agent_ns):
-    rule = ("Genie used model B instead of model A. This follows Inspire's rules, so there is nothing to fix.")
+    rule = ("Genie used model B instead of model A. This follows go/inspire's rules, so there is nothing to fix.")
     other = "Genie used model B instead of model A: the data is small."
     warnings, info = agent_ns["implement_genie_note_split"]([rule, other])
     assert warnings == [other] and info == [rule]

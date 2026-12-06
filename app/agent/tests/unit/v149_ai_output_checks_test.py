@@ -189,7 +189,7 @@ def test_a_new_check_contract_explains_every_record_again_and_the_config_carries
     (None, None, []),
     (dict(CHECKED, flagged=0, kinds={}), "Six records need action.", []),
     (CHECKED, "Six records need action.",
-     ["3 of the 12 records flagged 'Act now' or 'Review' with facts failed Inspire's AI checks after one repair round, so they are flagged in "
+     ["3 of the 12 records flagged 'Act now' or 'Review' with facts failed go/inspire's AI checks after one repair round, so they are flagged in "
       "ai_check and show no AI reasoning (2 hedged explanation, 1 ai_cat_driver outside its values)"]),
     (dict(CHECKED, flagged=0, kinds={}, missing=4), "s", ["4 records flagged 'Act now' or 'Review' with facts hold neither AI reasoning nor a flag"]),
     (dict(CHECKED, flagged=0, kinds={}, one_level="High"), "s",
@@ -440,7 +440,7 @@ def test_failed_ai_checks_make_the_build_ready_with_warnings_and_mark_the_ai_rea
     inst._implement_keep_edits_setting = lambda *a, **k: None
     inst._implement_missing_tables = lambda tables: []
     inst._implement_role_problems = lambda spec, uc: []
-    problems = ["3 of the 12 records flagged 'Act now' or 'Review' with facts failed Inspire's AI checks after one repair round"]
+    problems = ["3 of the 12 records flagged 'Act now' or 'Review' with facts failed go/inspire's AI checks after one repair round"]
     inst._implement_fill_and_preview = lambda *a: ({"status": "written", "rows_written": 40, "run_id": "r-9", "ai_problems": problems}, 77, {})
     inst._implement_result_history = lambda *a: None
     inst._implement_fallback_warning = lambda *a: ""

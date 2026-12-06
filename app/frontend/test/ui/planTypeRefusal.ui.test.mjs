@@ -51,7 +51,7 @@ test('a type check the workspace could not answer twice is one plain line with T
 
 // REQ-180 (busy, not unusable): a table whose type check the workspace could not answer twice is shown busy, with Try again, and is
 // never shown as not usable. A swap candidate in the same state is listed as busy, and the picker's Try again checks it again.
-const BUSY_LINE = /Inspire could not check this table's type right now/;
+const BUSY_LINE = /go\/inspire could not check this table's type right now/;
 const ORDERS = 'main.s.orders';
 const LITE = 'main.s.orders_lite';
 const SWAPS = [{ table_catalog: 'main', table_schema: 's', table_name: 'orders_v2', matched: '4', total: '4' },

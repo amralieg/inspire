@@ -13127,7 +13127,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "403c13afec08e3d123cfed75247adc8847891f3ca82cd68d05064cb02602550d", "size": 2044784}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "61a1d9d40c9c57e78fb165deaa612fd4c5db3aa0ae99c8b6d717fa3a84763677", "size": 269772}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "8461a947edc10f85e13d6ac12025625abf9c27a1be139c688f72323a5885dac1", "size": 299668}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "aa305370e6835945b86f3b820db47902f5b41fd9fe7653ad3a16d614925d8ae5", "size": 2044832}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "61a1d9d40c9c57e78fb165deaa612fd4c5db3aa0ae99c8b6d717fa3a84763677", "size": 269772}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "8461a947edc10f85e13d6ac12025625abf9c27a1be139c688f72323a5885dac1", "size": 299668}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -18999,7 +18999,7 @@ class SessionMutationWriter:
             def _on_retry(attempt, wait, _error, tag=tag, retries=retries):
                 retries.append(attempt)
                 self.logger.info(f"[G19 SINGLE_WRITER RETRY] session={self.session_id} tag={tag} attempt={attempt} backoff_s={wait:.2f}: "
-                                 "another Inspire run changed the table at the same time")
+                                 "another go/inspire run changed the table at the same time")
             try:
                 inspire_retry_write_conflicts(lambda sql=sql: self.spark.sql(sql), f"the {tag} write to {self.session_table}",
                                               base=self.base_backoff_seconds, max_attempts=self.max_retries, on_retry=_on_retry)
@@ -19121,7 +19121,7 @@ IMPLEMENT_REFRESH_PARAMETER = INSPIRE_REQUESTED_BY
 IMPLEMENT_REFRESH_DEFAULT = INSPIRE_RUN_TRIGGERS[0]
 IMPLEMENT_BUILD_REQUEST = INSPIRE_RUN_TRIGGERS[2]
 IMPLEMENT_DISMISS_REASONS = 10
-IMPLEMENT_HISTORY_UPGRADE_CHOICE = ("- The notebook was built before Inspire kept the change history of the business output table: "
+IMPLEMENT_HISTORY_UPGRADE_CHOICE = ("- The notebook was built before go/inspire kept the change history of the business output table: "
                                     "change its write step so it writes the run's rows only with inspire_write_result(frame, "
                                     "result_table), as the Platform Rules say, and keep every other cell that still holds.\n")
 _IMPLEMENT_CALENDAR_DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}(?:[ T][0-9:.]+Z?)?")
@@ -19130,13 +19130,13 @@ IMPLEMENT_CHANGE_CLASSES = ("initial", "data", "config", "schedule", "holdout", 
                             "retry", "rollback", "vibe", "remove_kept", "uninstall", "name")
 IMPLEMENT_ASSUMPTION_NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,62}$")
 IMPLEMENT_ASSUMPTION_LIMIT = 1e15
-IMPLEMENT_SETTINGS_NOTE = "set in the Inspire App wizard"
+IMPLEMENT_SETTINGS_NOTE = "set in the go/inspire App wizard"
 IMPLEMENT_SETTINGS_NOTE_CHARS = 300
 IMPLEMENT_SETTINGS_REFUSED = "settings_refused"
 IMPLEMENT_DATA_MINIMUM_LEAD = "the data cannot meet the minimum this use case needs, so Genie did not start the build"
 IMPLEMENT_SETTINGS_OWNERS = "Only the owners of this use case can change its settings: the person who asked for v{live} and the App owners it names"
-IMPLEMENT_APP_OWNERS_STALE = (f"{IMPLEMENT_OUTPUT_LABELS['app']}: Inspire could not write the owners of v{{version}} into the App, so in the App the people it named before can "
-                              "still change this use case's settings and the new owners cannot yet: {why}. Inspire writes them again on the "
+IMPLEMENT_APP_OWNERS_STALE = (f"{IMPLEMENT_OUTPUT_LABELS['app']}: go/inspire could not write the owners of v{{version}} into the App, so in the App the people it named before can "
+                              "still change this use case's settings and the new owners cannot yet: {why}. go/inspire writes them again on the "
                               "next version")
 IMPLEMENT_CAPACITY_SOURCES = ("default", "user")
 IMPLEMENT_CAPACITY_MAX = 1000000
@@ -19180,7 +19180,7 @@ IMPLEMENT_VIBES_CHECK_KINDS = IMPLEMENT_VIBES_FACT_KINDS + ("block", "color", "c
 IMPLEMENT_CLEARS_WORDS = {"on": True, "yes": True, "true": True, "off": False, "no": False, "false": False}
 IMPLEMENT_CLEARS_SHOWN = {True: "Sends one more email when it returns to OK", False: "Sends no email when it returns to OK"}
 IMPLEMENT_VIBES_STATUSES = ("done", "missing", "no_data")
-IMPLEMENT_VIBES_NO_DATA = "the source data holds nothing for this ask, so Inspire holds it rather than make it up: "
+IMPLEMENT_VIBES_NO_DATA = "the source data holds nothing for this ask, so go/inspire holds it rather than make it up: "
 IMPLEMENT_VIBES_SOURCE_CHARS = 6000
 IMPLEMENT_VIBES_UNBUILT = ("Nothing is built for {name} yet, so no ask is done: judge only whether the source data holds what each "
                            "ask needs, \"missing\" when it does and \"no_data\" when it does not. A column can hold the data under "
@@ -19212,7 +19212,7 @@ IMPLEMENT_VIBES_EXPERT = ("The person is an expert who knows what they ask for: 
                           "leave it out and say in vibes_not_done which data is missing and what data would make it possible; a "
                           "stand-in built from other columns or fixed numbers is not that quantity.")
 IMPLEMENT_INVENTED_REPAIR = ("\n\nThe notebook makes up values the source data does not hold: {found}. Take each of them out, with "
-                             "every column, reason, AI fact and chart that shows it, and keep everything else as it is. Inspire holds "
+                             "every column, reason, AI fact and chart that shows it, and keep everything else as it is. go/inspire holds "
                              "the asks that need that data and tells the user which data is missing; never stand in for it with "
                              "other columns or fixed numbers.")
 IMPLEMENT_CHECKLIST_STEP = "Vibe checklist"
@@ -19345,7 +19345,7 @@ IMPLEMENT_CUT_OFF_SAID = 5
 IMPLEMENT_GENIE_CHANGE_FIELDS = ("what", "why", "method_was", "method_now", "setting", "value_was", "value_now")
 IMPLEMENT_GENIE_CHANGE_CAUSES = ("data_shortfall", "rule", "other")
 IMPLEMENT_GENIE_CAUSE_RULE = ("Give each change its cause: data_shortfall only when a readiness count the data measured forced it, rule "
-                              "when an Inspire rule, check or cell required it, and other for anything else.")
+                              "when an go/inspire rule, check or cell required it, and other for anything else.")
 IMPLEMENT_GENIE_SETTING_NOTE = "set by Genie from the measured counts"
 IMPLEMENT_SHORTFALL_NOUNS = {"positives": "past examples of the outcome", "interactions": "past interactions", "users": "distinct users",
                              "items": "distinct items", "rows": "usable rows", "outcome windows": "closed outcome windows"}
@@ -19365,9 +19365,9 @@ IMPLEMENT_DATA_SHORT_METHODS = {
     "K": "the rules that can be tested on the rows that exist",
     "L": "the sample questions that return rows",
 }
-IMPLEMENT_DATA_REPAIR_AFTER = "Inspire read your last attempt's stop:"
-IMPLEMENT_DATA_REPAIR_BEFORE = "Inspire measured the data before you started:"
-IMPLEMENT_DATA_REPAIR = ("\n\n{lead} {message} This is a data shortfall Inspire repairs, not the end of the "
+IMPLEMENT_DATA_REPAIR_AFTER = "go/inspire read your last attempt's stop:"
+IMPLEMENT_DATA_REPAIR_BEFORE = "go/inspire measured the data before you started:"
+IMPLEMENT_DATA_REPAIR = ("\n\n{lead} {message} This is a data shortfall go/inspire repairs, not the end of the "
                          "build: keep the use case's purpose and its readiness check, and adapt the method to the data that exists. Choose "
                          "the simplest technique that is valid at {observed} {noun}, such as {method}, and give it the readiness minimum it "
                          "truly needs, never one the measured {observed} {noun} cannot meet; or lower `{setting}` within its allowed range ({allowed}) only when the method stays statistically "
@@ -19378,7 +19378,7 @@ IMPLEMENT_DATA_REPAIR = ("\n\n{lead} {message} This is a data shortfall Inspire 
 IMPLEMENT_NO_DATA_NOTE = ("\n\nInspire counted the source data before you started: {reason} The source tables hold no rows yet. That is "
                           "not a reason to stop or to change the method: build the full method of the instruction on the columns the "
                           "tables declare, keep its readiness check, and let the run stop on that check while there are no rows. "
-                          "Inspire accepts that stop as '" + INSPIRE_NO_DATA_YET + "', and the notebook, the App and the Genie Agent "
+                          "go/inspire accepts that stop as '" + INSPIRE_NO_DATA_YET + "', and the notebook, the App and the Genie Agent "
                           "fill in when rows arrive. Never set status to stopped because the data is empty, and never make up rows.")
 IMPLEMENT_UNRELIABLE_NOTE = ("\n\nInspire measured the data and no method in the instruction is valid at these counts: {reason} Do not "
                              "stop. Build the simplest method the data supports, such as {method}, and name it in the method column. "
@@ -19387,7 +19387,7 @@ IMPLEMENT_UNRELIABLE_NOTE = ("\n\nInspire measured the data and no method in the
                              "widget>: <measured value>}}) instead of stopping, so the App shows them as Not reliable yet. Never make up data or switch tables. List each "
                              "change from the instruction in changes with method_was and method_now and why.")
 IMPLEMENT_NOT_RELIABLE_NOTE = "Not reliable yet"
-IMPLEMENT_STOP_REPAIR = ("\n\nInspire read your last attempt's stop: {reason} Inspire sends a stop back to repair it: when it comes "
+IMPLEMENT_STOP_REPAIR = ("\n\nInspire read your last attempt's stop: {reason} go/inspire sends a stop back to repair it: when it comes "
                          "from a defect in the notebook, such as a SQL error or a missing column, fix its cause and run it again; when it is "
                          "the instruction's readiness check failing on the data, print that check's message word for word with its measured "
                          "and required values, and adapt the method to the data that exists. List what you changed and why in changes. "
@@ -19417,7 +19417,7 @@ IMPLEMENT_COLUMNS = (
     ("implement_run_id", "BIGINT"), ("asset_snapshots", "STRING"), ("ended_by", "STRING"),
     ("use_case_name_tag", "STRING"), ("warehouse_id", "STRING"), ("lakebase_project_id", "STRING"), ("built_framing", "VARIANT"),
 )
-IMPLEMENT_TABLE_COMMENT = ("One row per Start Use Case MVP with Genie wizard submission: the Inspire App writes the spec and the id of the run "
+IMPLEMENT_TABLE_COMMENT = ("One row per Start Use Case MVP with Genie wizard submission: the go/inspire App writes the spec and the id of the run "
                            "that builds it, the Implement Use Cases operation writes status, the built notebook, the job and the "
                            "dashboard, Genie Agent and App ids.")
 IMPLEMENT_AI_STEP_ID = "genie_code"  # the Implement progress step of the Databricks AI start; an identifier, never shown as text
@@ -19429,7 +19429,7 @@ GENIE_CODE_CHECK_STEP = "Databricks AI check"
 GENIE_CODE_UNFIT_MODEL_PATTERN = r"gpt[-_.]?oss"
 GENIE_CODE_ADMIN_FIX = ("ask a workspace admin to serve a model to Databricks AI through Unity Gateway (a model on its Codex route, or a "
                         "Claude model on its Anthropic route) and give this run's identity permission to query it")
-GENIE_CODE_NO_MODEL_CHOICES = ("To build now, choose I will build it myself and run the notebook yourself. To let Inspire build it, "
+GENIE_CODE_NO_MODEL_CHOICES = ("To build now, choose I will build it myself and run the notebook yourself. To let go/inspire build it, "
                                + GENIE_CODE_ADMIN_FIX + ", then Rebuild.")
 GENIE_CODE_GATEWAYS = (
     {"route": "Codex route", "models": UNITY_GATEWAY_CODEX_PATH + "/models", "base": UNITY_GATEWAY_CODEX_PATH,
@@ -19447,7 +19447,7 @@ GENIE_CODE_MODEL_DENIED = "this run's identity may not query it"
 GENIE_CODE_OTHER_MODEL = ("Databricks AI built this with {model}, because {first}, its first choice, is not served to this run through "
                           "Unity Gateway ({why}).")
 GENIE_SAME_FAILURE_NOTE = (" This is the same failure, word for word, as your previous round, so what you changed did not reach it: "
-                           "change the part the failure names, not a field the brief says Inspire sets itself, and run the check "
+                           "change the part the failure names, not a field the brief says go/inspire sets itself, and run the check "
                            "again before you finish.")
 GENIE_CODE_TIMEOUT_S = 45 * 60
 GENIE_CODE_REQUEST_RETRIES = 10
@@ -19481,21 +19481,21 @@ IMPLEMENT_MODEL_BUSY_ATTEMPTS = 3  # REQ-326: a model call the cascade could not
 IMPLEMENT_BUSY_ROUNDS = 3  # REQ-326: a Genie round that Databricks keeps refusing as busy runs again this many times, never as a build round
 IMPLEMENT_TRANSPORT_WAIT_S = 120
 IMPLEMENT_TRANSPORT_WHY = ("Databricks AI lost its connection to the AI model, which is a Databricks platform problem, not the use case, so "
-                           "Inspire builds it again")
+                           "go/inspire builds it again")
 IMPLEMENT_PREVIEW_BUDGET_MINUTES = 20
 IMPLEMENT_PREVIEW_WAIT_S = 2 * IMPLEMENT_PREVIEW_BUDGET_MINUTES * 60
-IMPLEMENT_NOTEBOOK_VIBES_LEAD = ("Inspire ran the notebook as its tagged job with run_profile=preview after your last attempt and checked "
+IMPLEMENT_NOTEBOOK_VIBES_LEAD = ("go/inspire ran the notebook as its tagged job with run_profile=preview after your last attempt and checked "
                                  "the user's asks against the notebook and the rows its run wrote")
-IMPLEMENT_BUILT_NOTEBOOK_VIBES_LEAD = ("Inspire ran the notebook as it is built, with run_profile=preview, and checked the user's asks "
+IMPLEMENT_BUILT_NOTEBOOK_VIBES_LEAD = ("go/inspire ran the notebook as it is built, with run_profile=preview, and checked the user's asks "
                                        "against the notebook and the rows its run wrote")
 IMPLEMENT_ASK_NOT_A_STOP = ("an ask that cannot be done is never a reason to stop the run or write nothing: do every other ask, keep "
-                            "the notebook writing its rows and leave that ask undone, and Inspire tells the user which asks were "
+                            "the notebook writing its rows and leave that ask undone, and go/inspire tells the user which asks were "
                             "not met")
 IMPLEMENT_ASK_STOP_REPAIR = ("the run stopped, but this notebook ran and wrote its rows before this version, and "
                              + IMPLEMENT_ASK_NOT_A_STOP + "; stop only when the instruction's stop rule applies to the data itself")
-IMPLEMENT_LIVE_VIBES_LEAD = ("Inspire checked the live notebook and the rows its latest run wrote against the user's asks it met "
+IMPLEMENT_LIVE_VIBES_LEAD = ("go/inspire checked the live notebook and the rows its latest run wrote against the user's asks it met "
                              "before")
-IMPLEMENT_OUTPUT_VIBES_LEAD = "Inspire checked what you wrote against the user's asks before saving it"
+IMPLEMENT_OUTPUT_VIBES_LEAD = "go/inspire checked what you wrote against the user's asks before saving it"
 IMPLEMENT_SLOW_LOOP_HINT = ("{spots}, one Python step per entity: build features from history with Spark aggregations or vectorized "
                             "pandas group operations instead, never a Python loop per entity or per transaction")
 GENIE_CODE_EXIT_GRACE_S = 30
@@ -19512,7 +19512,7 @@ GENIE_CLI_WRITE_LINES = 300
 GENIE_CLI_WRITE_NOTE = (f"\n\nWrite a long file in parts: create it with its first {GENIE_CLI_WRITE_LINES} lines or fewer, then add each "
                         f"next part of at most {GENIE_CLI_WRITE_LINES} lines in a step of its own. One step that writes a whole long "
                         "file can run past the AI model's answer limit, and then the step is cut off and lost.")
-GENIE_CLI_PACKAGES_NOTE = ("\n\nThe Python packages this run uses (sqlglot 30.11.0 and the others Inspire ships) are already installed "
+GENIE_CLI_PACKAGES_NOTE = ("\n\nThe Python packages this run uses (sqlglot 30.11.0 and the others go/inspire ships) are already installed "
                            "and on PYTHONPATH. Installs are forbidden: pip, pip3, uv and conda are blocked here and fail without "
                            "installing anything, so import the packages as they are.")
 GENIE_NO_INSTALL_SHIM = ("#!/bin/sh\n"
@@ -19636,8 +19636,8 @@ def implement_build_stamp() -> dict:
 def implement_unread_outcome(outcome: dict) -> str:
     if outcome.get("status") != "unknown":
         return "no reason given"
-    ended = "with output Inspire does not read as a result" if str(outcome.get("text") or "").strip() else "without saying what it wrote"
-    return (f"the notebook ran but ended {ended}, so Inspire could not check its rows; its run step must return how many rows it wrote "
+    ended = "with output go/inspire does not read as a result" if str(outcome.get("text") or "").strip() else "without saying what it wrote"
+    return (f"the notebook ran but ended {ended}, so go/inspire could not check its rows; its run step must return how many rows it wrote "
             "or why it stopped, and the notebook must not end itself before that")
 
 
@@ -19653,7 +19653,7 @@ def implement_stop_message(outcome: dict, spec: dict, trains_model: bool = True)
         text = (f"Genie's last build round did not finish ({built[:600]}), so the notebook may not "
                 f"hold the latest choices and asks, and {text}")
     if outcome.get("not_a_stop"):
-        text = text.rstrip(".") + (f". {'Inspire sent it back to Genie, and it still stopped' if outcome.get('sent_back') else inspire_rebuild_action(first=True)}"
+        text = text.rstrip(".") + (f". {'go/inspire sent it back to Genie, and it still stopped' if outcome.get('sent_back') else inspire_rebuild_action(first=True)}"
                                     f": {str(outcome['not_a_stop'])[:600]}")
     roles = [(role, ref) for role, ref in sorted((((spec or {}).get("data") or {}).get("column_roles") or {}).items())
              if ref and (role != "label" or trains_model)]
@@ -19663,7 +19663,7 @@ def implement_stop_message(outcome: dict, spec: dict, trains_model: bool = True)
     if outcome.get("status") == "stopped" and roles:
         chosen = ", ".join(f"{role.replace('_', ' ')} = {ref}" for role, ref in roles)
         text = text.rstrip(".") + (f". The run used the column roles set in the wizard ({chosen}) in place of the use case's own; "
-                                    "if they do not fit, set them back with Reset roles to Inspire's choice in the Data step")
+                                    "if they do not fit, set them back with Reset roles to go/inspire's choice in the Data step")
     return text
 
 
@@ -19774,7 +19774,7 @@ def implement_data_minimum_choices(short: dict, family: str = "", undated=None) 
 def implement_stop_extras(repair: dict, repaired: dict) -> dict:
     extras = {name: repair[name] for name in ("ask_user", "buildable") if (repair or {}).get(name)}
     if (repair or {}).get("kind") == "other" and (repaired or {}).get("other", 0) > 1:
-        extras["repair_note"] = f"Inspire sent it back to Genie {inspire_plural(repaired['other'] - 1, 'time')} with the error, and it still stopped"
+        extras["repair_note"] = f"go/inspire sent it back to Genie {inspire_plural(repaired['other'] - 1, 'time')} with the error, and it still stopped"
     return extras
 
 
@@ -19841,7 +19841,7 @@ _IMPLEMENT_COMPANION_RE = re.compile(r"\s*\bcompanions?\b", re.IGNORECASE)
 
 def implement_plain_change_text(text) -> str:
     """A Genie change the person reads: an internal object name (__constraints) becomes its plain words, and the word
-    companion, Inspire's name for the extra tables a part draws, is dropped. A fully qualified table name (catalog.schema.table)
+    companion, go/inspire's name for the extra tables a part draws, is dropped. A fully qualified table name (catalog.schema.table)
     is kept exactly as written, because the person needs it to find the table."""
     text = _IMPLEMENT_OBJECT_NAME_RE.sub(
         lambda found: found.group(1) if found.group(1) else found.group(2).replace("_", " "), str(text or ""))
@@ -19882,7 +19882,7 @@ def implement_choice_pinned(core_widgets, first_run=None, thresholds=None, group
     pinned = {str(w.get("name") or ""): w.get("default") for w in core_widgets or [] if isinstance(w, dict)}
     pinned.update({str(name): value for name, value in (thresholds or {}).items()})
     if grouping and grouping.get("chosen_by") != "person":
-        pinned.pop(INSPIRE_GROUP_BY, None)  # C36-BLD-01: Inspire's recommended Grouping is a default, not a choice the person made
+        pinned.pop(INSPIRE_GROUP_BY, None)  # C36-BLD-01: go/inspire's recommended Grouping is a default, not a choice the person made
     chosen = (first_run or {}).get("chosen") or {}
     mode = chosen.get("scope")
     if mode:
@@ -19925,16 +19925,16 @@ def implement_choice_changes(fills, pinned) -> list:
 
 def implement_default_restore_reason(unset) -> str:
     # REQ-349: why a pinned Grouping default that Genie wrote could not be put back into the notebook, for the refusal message.
-    return "; ".join(f"the {w.get('name')} widget default is {str(held)[:60]}, and Inspire could not write {str(planned)[:60]} "
+    return "; ".join(f"the {w.get('name')} widget default is {str(held)[:60]}, and go/inspire could not write {str(planned)[:60]} "
                      "back into the notebook" for w, held, planned in unset)
 
 
 def implement_choice_refusal(grouping, moved) -> str:
     columns = ", ".join(str(c) for c in (grouping or {}).get("columns") or []) or "the records"
     if not any(str(item).startswith("the grouping") for item in moved):
-        return (f"could not keep the thresholds you set: a repair tried to change them ({'; '.join(moved)[:300]}), and Inspire keeps "
+        return (f"could not keep the thresholds you set: a repair tried to change them ({'; '.join(moved)[:300]}), and go/inspire keeps "
                 "every threshold the use case states; change the threshold on the Use case page, then build again")
-    return (f"could not group by {columns}: a repair tried to change it ({'; '.join(moved)[:300]}), and Inspire keeps the grouping, "
+    return (f"could not group by {columns}: a repair tried to change it ({'; '.join(moved)[:300]}), and go/inspire keeps the grouping, "
             "scope and measure you chose; change the grouping on the Run page")
 
 
@@ -20123,7 +20123,7 @@ def _implement_table_named_re(table: str):
 
 
 def implement_retable_problems(text: str, swaps) -> list:
-    problems = ["it still names the replaced table in a way Inspire cannot rewrite" for swap in swaps
+    problems = ["it still names the replaced table in a way go/inspire cannot rewrite" for swap in swaps
                 if _implement_table_named_re(swap["replaced"]).search(text)]
     return problems + ["it does not name the new table by its full name" for swap in swaps
                        if not _implement_table_named_re(swap["chosen"]).search(text)]
@@ -20263,10 +20263,10 @@ _INSPIRE_APPLICATION_ID_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0
 def inspire_identity_text(who, label="") -> str:
     who, label = " ".join(str(who or "").split()), " ".join(str(label or "").split())
     if not who:
-        return "an identity Inspire could not read"
+        return "an identity go/inspire could not read"
     if not _INSPIRE_APPLICATION_ID_RE.fullmatch(who):
         return who
-    return f"the Inspire App (application id {who})"
+    return f"the go/inspire App (application id {who})"
 
 
 def inspire_read_grants(tables, who, per_schema: bool = False) -> list:
@@ -20300,7 +20300,7 @@ def implement_missing_tables_permission(missing: list, who: str = ""):
     grants = inspire_read_grants(unreadable, who) if unreadable and who else []
     if not grants:
         return None
-    return implement_permission_entry(who, grants, "Inspire reads these source tables with the identity it runs as.")
+    return implement_permission_entry(who, grants, "go/inspire reads these source tables with the identity it runs as.")
 
 
 def implement_missing_tables_message(missing: list, who="", label="") -> str:
@@ -20369,7 +20369,7 @@ def implement_notebook_edited_message(path: str, edited_at=None, agreed_at=None)
         return (f"the notebook {path} was edited again at {shown(edited_at)}, after the edit of {shown(agreed_at)} you agreed to "
                 f"overwrite, so this version did not rebuild it: look at the new edit, then {IMPLEMENT_REBUILD_ACTION} to overwrite it, "
                 "or keep it and change only the outputs or the schedule")
-    return (f"the notebook {path} was edited after Inspire last built it, so this version did not rebuild it: {IMPLEMENT_REBUILD_ACTION} "
+    return (f"the notebook {path} was edited after go/inspire last built it, so this version did not rebuild it: {IMPLEMENT_REBUILD_ACTION} "
             "to overwrite those edits, or keep them and change only the outputs or the schedule")
 
 
@@ -21563,7 +21563,7 @@ IMPLEMENT_ROLLBACK_BUILT_REASONS = {"gone": "the {label} no longer exists", "new
 def implement_rollback_built_warning(name: str, entry: dict) -> str:
     label = IMPLEMENT_OUTPUT_LABELS[name]
     why = IMPLEMENT_ROLLBACK_BUILT_REASONS[entry["why"]].format(label=label)
-    return f"{label}: v{entry['version']} could not be put back because {why}, so Inspire builds a new {label} with Genie instead"
+    return f"{label}: v{entry['version']} could not be put back because {why}, so go/inspire builds a new {label} with Genie instead"
 
 
 def implement_plan(previous, current, previous_assets=None, has_built_notebook=False, built=None, table_change=None,
@@ -21798,10 +21798,10 @@ def implement_settings_refusal(previous: dict, requester, version: int) -> str:
     kept = f"applied nothing of v{version}, and the version you have now stays as it is"
     who = str(requester if requester is not None else "").strip()
     if not who:
-        return (f"{lead}, and this run does not name who asked for it, so Inspire cannot check that they are one of them; it {kept}. "
-                "Submit the change again from the Inspire App, which records who asks")
+        return (f"{lead}, and this run does not name who asked for it, so go/inspire cannot check that they are one of them; it {kept}. "
+                "Submit the change again from the go/inspire App, which records who asks")
     if who.lower() not in implement_owners(previous):
-        return f"{lead}, and {who}, who asked for v{version}, is not one of them, so Inspire {kept}"
+        return f"{lead}, and {who}, who asked for v{version}, is not one of them, so go/inspire {kept}"
     return ""
 
 
@@ -21896,7 +21896,7 @@ def implement_key_values(spark, key: dict):
     try:
         outside = int(spark.sql(implement_aggregate_probe_sql(key["result_table"], key["table"], key["column"], key.get("scopes"))).collect()[0]["outside"])
     except Exception as error:
-        return ("missing", f"Inspire could not compare {key['column']} of {key['result_table']} with {key['table']}: "
+        return ("missing", f"go/inspire could not compare {key['column']} of {key['result_table']} with {key['table']}: "
                            f"{redact_error(error)[:200]}")
     if outside:
         return ("missing", f"{inspire_plural(outside, 'value')} of {key['column']} in {key['result_table']} "
@@ -21929,7 +21929,7 @@ def implement_choices_markdown(spec: dict, previous=None, trains_model: bool = T
     formula = (asks or {}).get("value_formula")
     again = (spec.get("retry_asks") or {}).get("value_formula")
     if formula and implement_asset_vibes(spec.get("outputs"), IMPLEMENT_NOTEBOOK).get("value_formula"):
-        lines.append(f"- Inspire split the asks for the {stake} formula into these, and checks each one in the "
+        lines.append(f"- go/inspire split the asks for the {stake} formula into these, and checks each one in the "
                      f"value_at_stake_formula the run writes: " + "; ".join(f"{n}. {a}" for n, a in enumerate(formula, 1)))
     if again:
         lines.append(f"- Try again on only these asks for the {stake} formula, which the last build missed, and keep the "
@@ -21957,7 +21957,7 @@ def implement_choices_markdown(spec: dict, previous=None, trains_model: bool = T
 
 
 IMPLEMENT_KPI_MAX = 3
-IMPLEMENT_KPI_NOT_COMPUTABLE = "its definition names no measure, table or column Inspire can aggregate, so it is tracked as text"
+IMPLEMENT_KPI_NOT_COMPUTABLE = "its definition names no measure, table or column go/inspire can aggregate, so it is tracked as text"
 IMPLEMENT_KPI_FILTER_OP = {"type": ["string", "null"], "enum": [*KPI_FILTER_OPERATORS, None]}
 IMPLEMENT_KPI_SCHEMA = {"type": "object", "properties": {"kpis": {"type": "array", "items": {"type": "object", "properties": {
     "name": {"type": "string"}, "direction": {"type": "string"}, "unit": {"type": "string"},
@@ -22023,9 +22023,9 @@ def kpi_impact(kpi) -> dict:
         source, reason = "definition", f"its definition gives its impact kind, {kind}" + ("" if kind == declared else ", as its unit")
     else:
         kind, source = _kpi_impact_guess(name, unit), "classifier"
-        refused = (f" Inspire can use ({declared} is not {', '.join(INSPIRE_IMPACT_KINDS[:-1])} or {INSPIRE_IMPACT_KINDS[-1]})"
+        refused = (f" go/inspire can use ({declared} is not {', '.join(INSPIRE_IMPACT_KINDS[:-1])} or {INSPIRE_IMPACT_KINDS[-1]})"
                    if declared else "")
-        reason = (f"its definition gives no impact kind{refused}, so Inspire read {kind} from "
+        reason = (f"its definition gives no impact kind{refused}, so go/inspire read {kind} from "
                   + (f"its unit {unit} and its name" if unit else "its name"))
     return {"kind": kind, "unit": _kpi_impact_label(kind, name, unit), "kpi": name, "from": source, "reason": reason}
 
@@ -22132,7 +22132,7 @@ def implement_tracked_kpi(kpi: dict, source: str, picked_by: str, key_results=No
             scopes = implement_use_case_scopes(use_case, [measured_on] if table else [])
             record.update(computable=True, query=DeepEvidence.kpi_sql(dict(kpi, table=measured_on) if table else kpi, scopes))
         except (ValueError, KeyError, TypeError) as error:
-            record.update(computable=False, reason=f"Inspire cannot build its query: {redact_error(error)}")
+            record.update(computable=False, reason=f"go/inspire cannot build its query: {redact_error(error)}")
         if record["computable"] and baseline is not None and measured_on.lower() != table.lower():
             record["baseline_reason"] = (f"its baseline was measured on {table}, but it is measured now on {measured_on}, which you chose "
                                          "in its place, so the baseline and the latest value come from different tables")
@@ -22540,7 +22540,7 @@ def _implement_choice_lines(spec: dict, trains_model: bool = True, impact=None) 
         lines.append(f"- Do not read `{table}`: the user removed it from this use case. Build every step from the other tables and "
                      "leave out the features that only it provided.")
     for table in data.get("dropped_tables") or []:
-        lines.append(f"- Do not read `{table}`: it is missing or cannot be read right now, so Inspire left it out. Build every step "
+        lines.append(f"- Do not read `{table}`: it is missing or cannot be read right now, so go/inspire left it out. Build every step "
                      "from the other tables and leave out the features that only it provided.")
     for item in data.get("filters") or []:
         values = ", ".join(repr(v) for v in item["values"])
@@ -22621,7 +22621,7 @@ def _implement_choice_lines(spec: dict, trains_model: bool = True, impact=None) 
                      "they are explicit user directives and win: train on what they say, without inspire_training_sample.")
     if data.get("notes"):
         lines.append(f"- The customer's asks for this notebook, word for word: \"\"\"{data['notes']}\"\"\" They are explicit user "
-                     f"directives and win over anything above that conflicts with them; Inspire's checks on the notebook still run, "
+                     f"directives and win over anything above that conflicts with them; go/inspire's checks on the notebook still run, "
                      f"and {IMPLEMENT_ASK_NOT_A_STOP}.")
     return lines
 
@@ -22677,7 +22677,7 @@ def implement_widget_problems(widgets, values) -> list:
 def implement_hidden_text(text) -> str:
     # The redactor shows a value it hides as the placeholder; Genie reads feedback as text, so the placeholder is named, never sent as a value.
     text = str(text or "")
-    return INSPIRE_REDACTED_PATTERN.sub("a value Inspire hid (not a real value)", text)
+    return INSPIRE_REDACTED_PATTERN.sub("a value go/inspire hid (not a real value)", text)
 
 
 def implement_placeholder_default(name: str, planned, allowed) -> str:
@@ -22704,7 +22704,7 @@ def normalize_genie_fill_widgets(result, core_widgets) -> list:
         name = str(widget.get("name") or "")
         if inspire_is_redacted(str(widget.get("default") or "")):
             widget["default"] = implement_placeholder_default(name, planned.get(name), core.get(name) or widget.get("allowed"))
-            print(f"[PLACEHOLDER-DEFAULT FIRED] widget {name} held the redacted placeholder as its default; Inspire set it to "
+            print(f"[PLACEHOLDER-DEFAULT FIRED] widget {name} held the redacted placeholder as its default; go/inspire set it to "
                   f"{widget['default'] or 'empty'}", flush=True)
         # REQ-295: a bound that names another widget ("whole number, at least k_min") is read as that widget's default, so the range is a
         # readable form and the repair does not loop on it.
@@ -22726,7 +22726,7 @@ def normalize_genie_fill_widgets(result, core_widgets) -> list:
         else:
             rule = genie_allowed_rule(widget.get("allowed"))
             if rule is None:
-                problems.append(f"widget {name} has an allowed range Inspire cannot read, which is not one of Inspire's range forms "
+                problems.append(f"widget {name} has an allowed range go/inspire cannot read, which is not one of go/inspire's range forms "
                                 f"({GENIE_ALLOWED_FORMS_TEXT}, or empty for any value): write allowed for {name} as one of those forms "
                                 f"that holds its default {widget.get('default')}, in place of the text {widget.get('allowed')}")
             widget["allowed"] = genie_allowed_text(rule)
@@ -23134,8 +23134,8 @@ def implement_number_text_problems(cells, required: bool = True) -> list:
     problems = []
     if defined:
         where = "; ".join(f"{name} in {', '.join(labels)}" for name, labels in defined.items())
-        problems.append(f"the notebook defines {where}, which Inspire's '{GENIE_NUMBER_HELPERS_TITLE}' cell already defines: "
-                        f"delete those definitions and call Inspire's {', '.join(GENIE_NUMBER_HELPERS)}")
+        problems.append(f"the notebook defines {where}, which go/inspire's '{GENIE_NUMBER_HELPERS_TITLE}' cell already defines: "
+                        f"delete those definitions and call go/inspire's {', '.join(GENIE_NUMBER_HELPERS)}")
     if required and not calls:
         problems.append(f"no cell calls {' or '.join(GENIE_NUMBER_FUNCTIONS)}; write every number in top_reasons, "
                         "recommended_action, ai_facts and the summary facts with them")
@@ -23176,7 +23176,7 @@ def implement_unparseable_cell_problems(cells) -> list:
         try:
             _implement_parse_cell(text)
         except SyntaxError as error:
-            problems.append(f"{label} line {error.lineno or 1} does not parse as Python ({error.msg}), so Inspire cannot check the rest "
+            problems.append(f"{label} line {error.lineno or 1} does not parse as Python ({error.msg}), so go/inspire cannot check the rest "
                             "of the cell: fix the syntax at that line")
     return problems
 
@@ -23227,8 +23227,8 @@ def implement_training_sample_problems(cells, required: bool = True) -> list:
                 calls += 1
     problems = []
     if defined:
-        problems.append(f"{', '.join(defined)} define{'s' if len(defined) == 1 else ''} inspire_training_sample, which Inspire's Run "
-                        "controls cell defines: delete that definition and call Inspire's")
+        problems.append(f"{', '.join(defined)} define{'s' if len(defined) == 1 else ''} inspire_training_sample, which go/inspire's Run "
+                        "controls cell defines: delete that definition and call go/inspire's")
     if required and not calls:
         problems.append("no cell calls inspire_training_sample: the user set no data window, training profile, row filter, widget "
                         "value or asks for this notebook, so a preview trains on the sample it keeps, as the Implementation Choices "
@@ -23294,8 +23294,8 @@ def implement_grouping_problems(cells, grouping) -> list:
                 partitioned = True
     problems = []
     if defined:
-        problems.append(f"{', '.join(defined)} define{'s' if len(defined) == 1 else ''} {IMPLEMENT_GROUP_FUNCTION}, which Inspire's "
-                        "Run controls cell defines: delete that definition and call Inspire's")
+        problems.append(f"{', '.join(defined)} define{'s' if len(defined) == 1 else ''} {IMPLEMENT_GROUP_FUNCTION}, which go/inspire's "
+                        "Run controls cell defines: delete that definition and call go/inspire's")
     if not calls:
         problems.append(f"no cell calls {IMPLEMENT_GROUP_FUNCTION}, but this use case compares each record with its own group: pass "
                         f"the records through `records = {IMPLEMENT_GROUP_FUNCTION}(records, group_by={INSPIRE_GROUP_BY})` right before "
@@ -23614,7 +23614,7 @@ def implement_rank_rows_problems(cells) -> list:
                                           f"{defined[2]} line {defined[1]}"))
     if not early:
         return []
-    return [f"{min(early)[2]}, so the run stops with a NameError: no Inspire cell provides {name}, so define it yourself at the top "
+    return [f"{min(early)[2]}, so the run stops with a NameError: no go/inspire cell provides {name}, so define it yourself at the top "
             "level of a cell above the first cell that calls it, as the rank rule says"]
 
 
@@ -24099,7 +24099,7 @@ def implement_outcome_contract_problems(cells, need_entry: bool = False) -> list
     trees = [(label, _implement_cell_tree(source)) for label, source in cells]
     parsed = [(label, tree) for label, tree in trees if tree is not None]
     problems = [f"{label} line {node.lineno} calls {ast.unparse(node.func)}, which ends the run before inspire_main() returns its "
-                "outcome, so Inspire cannot tell what it wrote: never end the notebook yourself, return the outcome from "
+                "outcome, so go/inspire cannot tell what it wrote: never end the notebook yourself, return the outcome from "
                 "run_use_case() instead"
                 for label, tree in parsed for node in ast.walk(tree) if _implement_is_notebook_exit(node)]
     defined = [(label, node) for label, tree in parsed for node in tree.body
@@ -24388,7 +24388,7 @@ def implement_ai_check_problems(checks, summary) -> list:
     kinds = checks.get("kinds") if isinstance(checks.get("kinds"), dict) else {}
     if flagged:
         named = ", ".join(f"{implement_number_text(n)} {kind}" for kind, n in sorted(kinds.items(), key=lambda item: (-int(item[1] or 0), item[0])))
-        problems.append(f"{implement_number_text(flagged)} of the {inspire_plural(records, 'record')} flagged 'Act now' or 'Review' with facts failed Inspire's AI checks after "
+        problems.append(f"{implement_number_text(flagged)} of the {inspire_plural(records, 'record')} flagged 'Act now' or 'Review' with facts failed go/inspire's AI checks after "
                         f"one repair round, so {'it is' if flagged == 1 else 'they are'} flagged in {INSPIRE_AI_CHECK} and show{'s' if flagged == 1 else ''} no AI reasoning"
                         + (f" ({named})" if named else ""))
     if missing:
@@ -24429,7 +24429,7 @@ def implement_gated_outcome(outcome: dict, gates, rounds: int) -> dict:
 
 
 def implement_run_controls_warning(path: str, error) -> str:
-    return (f"Notebook: Inspire could not bring the Run controls of {path} up to date, because {error}, so its runs may not carry "
+    return (f"Notebook: go/inspire could not bring the Run controls of {path} up to date, because {error}, so its runs may not carry "
             f"forward what people did in the App; {IMPLEMENT_REBUILD_ACTION}")
 
 
@@ -24450,7 +24450,7 @@ def implement_unfixed_text(text: str, rounds: int) -> str:
 
 
 IMPLEMENT_AI_REPAIR = ("\n\nInspire ran the notebook as its tagged job with run_profile=preview after your last attempt, and the run's "
-                       "AI output failed Inspire's checks: {problems}. The AI explains each 'Act now' and 'Review' record from its "
+                       "AI output failed go/inspire's checks: {problems}. The AI explains each 'Act now' and 'Review' record from its "
                        "ai_facts and confidence_level alone and sorts it into the values of AI_CATEGORIES, so fix the notebook: give "
                        "every flagged record facts that name its numbers, its driver and the evidence behind its level, set "
                        "confidence_level with a rule that reads enough evidence to tell the records apart, keep only AI_CATEGORIES "
@@ -25532,7 +25532,7 @@ def implement_genie_space_checks(space: dict, aliases: dict, result_table: str) 
 IMPLEMENT_APP_SHELL_VERSION = 1
 IMPLEMENT_APP_SHELL_MODULES = ("shell_redact", "shell_facts", "shell_sql", "shell_db", "shell_pg", "shell_alerts", "shell_build", "shell_actions", "shell_blocks", "shell_agent", "shell_core")
 IMPLEMENT_APP_PAGE_FILE = "page.json"
-IMPLEMENT_OWNED_PAGE_TEXT = ("Inspire wrote its own part of the {label} page wrong, and Genie cannot change that part, so Inspire stopped "
+IMPLEMENT_OWNED_PAGE_TEXT = ("go/inspire wrote its own part of the {label} page wrong, and Genie cannot change that part, so go/inspire stopped "
                              "instead of asking Genie again: {problems}")
 IMPLEMENT_BUSINESS_WORDS_RULE = ("- Business words: every title, label, column label and KPI names the thing as the business says it, never a "
                                  "column name or a statistics code: write likely for P50, high case for P90, low case for P10, and "
@@ -25685,12 +25685,12 @@ def implement_rebuild_text(name: str, rebuild) -> str:
     if not rebuild:
         return ""
     label, scopes = IMPLEMENT_OUTPUT_LABELS[name], [implement_asset_scope(p) for p in rebuild.get("parts") or []]
-    lines = [f"This time Inspire rebuilds only part of this {label}"
+    lines = [f"This time go/inspire rebuilds only part of this {label}"
              + (f": {'; '.join(scopes)}" if scopes else ", for the asks below") + "."]
     lines.append(f"The {rebuild['file']} in your working folder is the {label} as it is now: start from it, change only what the "
                  "parts and asks named here need, and keep everything else in it as it is."
                  if rebuild.get("based") else
-                 f"Inspire has no saved copy of the {label} as it is now, so write it whole and change only what the parts and asks "
+                 f"go/inspire has no saved copy of the {label} as it is now, so write it whole and change only what the parts and asks "
                  "named here need.")
     for asset, again in (rebuild.get("again") or {}).items():
         lines.append(f"For {implement_asset_scope(asset)}, try again on only these asks, which the last build missed:\n"
@@ -25706,8 +25706,8 @@ def implement_held_text(held, assets) -> str:
                for asset, found in (held or {}).items() if asset in assets for ask, reason in found.items()]
     if not holding:
         return ""
-    return ("Inspire holds these of the customer's asks and tells the customer why, because the source data holds nothing they need "
-            "or Inspire could not check that it does: "
+    return ("go/inspire holds these of the customer's asks and tells the customer why, because the source data holds nothing they need "
+            "or go/inspire could not check that it does: "
             + "; ".join(f"{n}. {a} ({r})" for n, (a, r) in enumerate(holding, 1)) + ". Never build them and never stand in for them "
             "with other columns or fixed numbers; build every other ask.")
 
@@ -25721,16 +25721,16 @@ def implement_vibes_block(outputs, name: str, where: str, asks=None, rebuild=Non
         listed = (asks or {}).get(asset)
         retried = asset in ((rebuild or {}).get("again") or {})
         parts.append(f"The customer's asks for {implement_asset_scope(asset)}, word for word:\n\"\"\"\n{text}\n\"\"\"\n"
-                     + (f"Inspire split them into these asks and checks each one in what you write:\n{implement_numbered_asks(listed)}"
+                     + (f"go/inspire split them into these asks and checks each one in what you write:\n{implement_numbered_asks(listed)}"
                         if listed and not retried else ""))
     holding = implement_held_text(held, assets)
     return (f"{USER_DIRECTIVE_SUPREMACY_PREAMBLE}{''.join(parts)}{implement_rebuild_text(name, rebuild)}"
             + (f"{holding}\n" if holding else "") +
             f"These asks are explicit user directives: where they conflict with any guideline, rule, default "
-            f"or example in this prompt, the customer's asks win, without exception. {IMPLEMENT_VIBES_EXPERT} Inspire's checks still run "
+            f"or example in this prompt, the customer's asks win, without exception. {IMPLEMENT_VIBES_EXPERT} go/inspire's checks still run "
             f"on what you write and "
             f"decide what ships: every query must run and pass them, nothing may write data or read a table this prompt does not "
-            f"name, Inspire reads the input tables through their metadata only, and the business output table rules above still hold.\n"
+            f"name, go/inspire reads the input tables through their metadata only, and the business output table rules above still hold.\n"
             f"If an ask cannot be done within those checks, do every other ask and list each one you could not do in {where}, as "
             f'[{{"ask": "<the ask, word for word>", "reason": "<one sentence on why>"}}]; leave it out when you did every ask.\n')
 
@@ -25800,7 +25800,7 @@ def implement_vibes_split_prompt(asset: str, text: str, earlier=(), impact=None)
             "Set \"draws\" to what the ask asks the part to draw from its data: \"chart\" for a chart or graph, \"table\" for a "
             "table or list of rows, \"kpi\" for a number tile, \"data\" for any other value read from the data, such as a rainfall "
             "amount or a count; otherwise \"draws\" is \"\".\n"
-            + (f"Inspire split this part's earlier words into these asks:\n{implement_numbered_asks(earlier)}When an ask in the "
+            + (f"go/inspire split this part's earlier words into these asks:\n{implement_numbered_asks(earlier)}When an ask in the "
                "customer's words above is still one of them, write it exactly as it is listed there.\n" if earlier else "")
             + "Reply with one JSON object and nothing else: {\"asks\": [{\"ask\": \"...\", \"check\": null, \"keep\": false, "
             "\"where\": \"\", \"draws\": \"\"}]}")
@@ -25828,7 +25828,7 @@ def implement_vibe_asks(text) -> list:
 
 
 def implement_not_decided_text(reason: str, version) -> str:
-    return (f"Inspire did not decide which part each ask of your vibe changes, because {reason}, so it built nothing of v{version}: "
+    return (f"go/inspire did not decide which part each ask of your vibe changes, because {reason}, so it built nothing of v{version}: "
             f"{IMPLEMENT_SEND_VIBE_AGAIN}")
 
 
@@ -25864,21 +25864,21 @@ def implement_vibe_targets(asset_status, outputs) -> dict:
 def implement_vibe_route_prompt(asks: list, targets: dict, first: bool = False) -> str:
     listed = "".join(f"- {asset}: {label}\n" for asset, label in targets.items())
     unticked = [IMPLEMENT_OUTPUT_LABELS[name] for name in IMPLEMENT_OUTPUTS if name not in targets]
-    parts = ("Nothing is built for this use case yet: Inspire builds these parts now, each with the asks you send it" if first
-             else "The parts Inspire built for this use case, or builds in this version")
+    parts = ("Nothing is built for this use case yet: go/inspire builds these parts now, each with the asks you send it" if first
+             else "The parts go/inspire built for this use case, or builds in this version")
     return (f"{USER_DIRECTIVE_SUPREMACY_PREAMBLE}"
             "You send what a customer asked for their use case MVP to the parts of it that each ask changes. The customer's words are "
             "explicit user directives: keep every ask, in their own words, and never drop, soften, merge away or add one.\n\n"
             f"{parts}, by id:\n{listed}"
-            + (f"Not ticked for this use case, so Inspire does not build them: {', '.join(unticked)}.\n" if unticked else "")
+            + (f"Not ticked for this use case, so go/inspire does not build them: {', '.join(unticked)}.\n" if unticked else "")
             + f"\nThe customer's asks, word for word, by number:\n{implement_numbered_asks(asks)}\n"
             "Give every ask, by its number, to the part it changes, by id. Each ask is one of two kinds. A part "
             "ask is about one part's look or behavior (a filter, a chart, a page, the wording, the layout, a Genie question, or an "
-            "alert's timing or recipients): it goes to that part alone, so Inspire rebuilds only that part. Pick a chart or page id "
+            "alert's timing or recipients): it goes to that part alone, so go/inspire rebuilds only that part. Pick a chart or page id "
             "when one is listed and the ask is about that one chart or page alone, and the whole dashboard, App, Genie Agent or alert "
             "otherwise. A core ask changes the analysis itself (the output columns, the entity each row is about, the score or the "
             "model, the time windows, the thresholds or tiers the notebook computes, or the data it reads): it goes to the notebook, "
-            "so Inspire rebuilds the notebook and every part after it; when the ai_reasoning or value_formula id is listed "
+            "so go/inspire rebuilds the notebook and every part after it; when the ai_reasoning or value_formula id is listed "
             "and a core ask is about that alone, it goes to that id instead. Never send a part ask to the notebook. A chart, graph, "
             "plot or KPI tile is a part ask even when it groups, ranks or limits what it draws, as in \"for the top 10 clerks\": the part "
             "draws that in its own query, and the notebook never filters, ranks or cuts its rows for it. An ask that needs "
@@ -25927,7 +25927,7 @@ def implement_vibe_routes(parsed, targets: dict, asks: list) -> tuple:
         words, asset = (words if words and words.lower() in ask.lower() else ask), named
         if asset not in targets:
             reason = (f"it names the {IMPLEMENT_OUTPUT_LABELS[asset]}, which is not ticked for this use case"
-                      if asset in IMPLEMENT_OUTPUT_LABELS and asset != IMPLEMENT_NOTEBOOK else f"it names {shown or 'no part'}, which Inspire did not build for this use case")
+                      if asset in IMPLEMENT_OUTPUT_LABELS and asset != IMPLEMENT_NOTEBOOK else f"it names {shown or 'no part'}, which go/inspire did not build for this use case")
             owner = implement_asset_owner(asset)
             asset = owner if owner in targets else IMPLEMENT_NOTEBOOK
             fallback.append({"ask": ask[:500], "reason": reason, "asset": asset})
@@ -25990,9 +25990,9 @@ def implement_vibe_fallback_line(item: dict, titles=None) -> str:
             f"with up to {IMPLEMENT_MAX_GENIE_ROUNDS} rounds")
 
 
-IMPLEMENT_VIBE_REBUILD_NOTE = "this ask changes the analysis, so Inspire rebuilds the notebook and every part after it"
+IMPLEMENT_VIBE_REBUILD_NOTE = "this ask changes the analysis, so go/inspire rebuilds the notebook and every part after it"
 IMPLEMENT_VIBE_CORE_NOTES = {IMPLEMENT_NOTEBOOK: IMPLEMENT_VIBE_REBUILD_NOTE,
-                             "ai_reasoning": "this ask changes the AI reasoning, so Inspire runs the notebook again",
+                             "ai_reasoning": "this ask changes the AI reasoning, so go/inspire runs the notebook again",
                              "value_formula": IMPLEMENT_VIBE_REBUILD_NOTE}
 
 
@@ -26145,7 +26145,7 @@ def implement_side_names(outputs: dict, name: str, version: int, default_title: 
 
 def implement_in_place_note(name: str, version, hosted: bool = False) -> str:
     why = ("a second alert would email the same people twice" if name in IMPLEMENT_IN_PLACE_OUTPUTS else
-           "a page inside Inspire has one live version" if hosted else
+           "a page inside go/inspire has one live version" if hosted else
            f"other use cases share this {IMPLEMENT_MERGE_LABELS.get(name, IMPLEMENT_OUTPUT_LABELS[name])}, and it holds one part per use case")
     return (f"{IMPLEMENT_OUTPUT_LABELS[name]}: changed in place, because {why}; its Versions can roll it back"
             + (f" to v{version}" if version else ""))
@@ -26277,7 +26277,7 @@ def implement_vibes_target(asset: str, artifact) -> tuple:
     if asset.startswith("app:page:"):
         page, built = asset[len("app:page:"):], str((artifact or {}).get("id") or "") if isinstance(artifact, dict) else ""
         if built != page:
-            return None, (f"this use case builds the App page {built or 'that has no id'}, so the page {page} is not one Inspire "
+            return None, (f"this use case builds the App page {built or 'that has no id'}, so the page {page} is not one go/inspire "
                           "builds here; open the use case that owns that page and give it these vibes")
         return artifact, ""
     if asset.startswith("dashboard:"):
@@ -26990,7 +26990,7 @@ def implement_restore_untargeted(name: str, prior, new, changes, targets, record
 
 
 def implement_untargeted_repair(name: str, blocked: list) -> str:
-    listed = "".join(f"- the {item['label']}: you {item['what']}, and Inspire could not put it back because {item['reason']}. As it "
+    listed = "".join(f"- the {item['label']}: you {item['what']}, and go/inspire could not put it back because {item['reason']}. As it "
                      f"was: {json.dumps(item.get('was'), ensure_ascii=False, default=str)[:2000]}\n" for item in blocked)
     return (f"\n\nInspire keeps every part of the {IMPLEMENT_OUTPUT_LABELS[name]} that no ask targets exactly as it was, and puts back "
             f"what you change in them. You changed these, and putting them back would undo an ask:\n{listed}Keep each of them as it "
@@ -27000,13 +27000,13 @@ def implement_untargeted_repair(name: str, blocked: list) -> str:
 
 
 def implement_untargeted_missed(name: str, blocked: list) -> str:
-    return (f"the {IMPLEMENT_OUTPUT_LABELS[name]} changed what no ask targets, and Inspire could not put it back: "
+    return (f"the {IMPLEMENT_OUTPUT_LABELS[name]} changed what no ask targets, and go/inspire could not put it back: "
             + "; ".join(f"the {item['label']} ({item['reason']})" for item in blocked))
 
 
 def _implement_untargeted_entry(name: str, item: dict, built: str, version, fixed: bool, rounds: int) -> dict:
-    evidence = (f"Genie {item['what']}; Inspire put it back as {built} built it" if fixed else
-                f"Genie {item['what']}, and Inspire could not put it back because {item['reason']}")
+    evidence = (f"Genie {item['what']}; go/inspire put it back as {built} built it" if fixed else
+                f"Genie {item['what']}, and go/inspire could not put it back because {item['reason']}")
     return {"requirement": f"Keep the {item['label']} as {built} built it: no ask of v{version} targets it", "part": name,
             "where": f"the {item['label']}", "status": "met" if fixed else "not_met",
             "kind": IMPLEMENT_SELF_FIX_KIND if fixed else IMPLEMENT_UNREQUESTED_KIND, **implement_checklist_texts(evidence[:1500]), "rounds": rounds,
@@ -28114,7 +28114,7 @@ def implement_vibes_unfound_text(missing, tables) -> str:
     listed = list(tables or ())
     shown = ", ".join(listed[:IMPLEMENT_VIBES_TABLES_SHOWN]) + (f" and {len(listed) - IMPLEMENT_VIBES_TABLES_SHOWN} more"
                                                                 if len(listed) > IMPLEMENT_VIBES_TABLES_SHOWN else "")
-    return (f"{IMPLEMENT_VIBES_NO_DATA}no column of the tables this use case reads holds {' or '.join(missing)}; Inspire checked the "
+    return (f"{IMPLEMENT_VIBES_NO_DATA}no column of the tables this use case reads holds {' or '.join(missing)}; go/inspire checked the "
             f"column names and descriptions of {shown}")[:500]
 
 
@@ -28155,7 +28155,7 @@ def implement_vibes_round_prompt(parts) -> str:
         lines += ["", f"{name}: {implement_asset_label(part['asset'], part.get('impact'))} "
                       f"({implement_asset_scope(part['asset'], part.get('impact'))}).",
                   IMPLEMENT_VIBES_UNBUILT.format(name=name.lower()) if part.get("unbuilt") else
-                  f"What a person sees in {name.lower()} as Inspire built it now, by element id:\n<<<\n"
+                  f"What a person sees in {name.lower()} as go/inspire built it now, by element id:\n<<<\n"
                   f"{implement_vibes_seen_text(part['seen'])[:IMPLEMENT_VIBES_ARTIFACT_CHARS]}\n>>>"]
         if part.get("sources"):
             lines.append(f"The source data this use case reads, by table and its columns:\n<<<\n"
@@ -28187,7 +28187,7 @@ def implement_vibes_round_prompt(parts) -> str:
               "from the data: the words of a text or html block are written by hand and draw no data, and a filter's label shows no "
               "value, so they never make such an ask done. An ask about all or every column, chart or table is done only when each "
               "one shows it.",
-              "The person is an expert and a rule or default of Inspire never makes an ask wrong to want, so the verdict is \"done\" "
+              "The person is an expert and a rule or default of go/inspire never makes an ask wrong to want, so the verdict is \"done\" "
               "or \"missing\", or \"no_data\" only when the ask needs a real-world quantity that no table or column of the source "
               "data holds: a value made up from other columns or fixed numbers is never that quantity, so it never makes the ask "
               "done. For \"no_data\", \"evidence\" says in one plain sentence which data is missing and what data would make the ask "
@@ -28201,7 +28201,7 @@ def implement_vibes_round_prompt(parts) -> str:
 
 def implement_vibes_every_kept(noun: str, seen: dict, earlier, label: str) -> tuple:
     if earlier is None:
-        return "missing", f"the ask keeps every {noun}, and Inspire has no version before to compare each {noun} with"
+        return "missing", f"the ask keeps every {noun}, and go/inspire has no version before to compare each {noun} with"
     kind = IMPLEMENT_VIBES_QUANTIFIED_KINDS[noun]
     if noun == "column":
         listed = lambda found: {f"{e['name']}: {shown}" for e in found.values() if e.get("kind") == kind
@@ -28251,7 +28251,7 @@ def implement_vibes_placed(ask: dict, evidence: str, where: str, seen: dict, ear
             return "done", implement_vibes_already(f"{IMPLEMENT_VIBES_CARRIED}{quoted}")
     if noun:
         return implement_vibes_every_kept(noun, seen, earlier, label) if ask.get("keep") else (
-            "missing", f"the ask asks this of every {noun}, and the check quoted one line, which shows one; Inspire proves an ask "
+            "missing", f"the ask asks this of every {noun}, and the check quoted one line, which shows one; go/inspire proves an ask "
                        f"about every {noun} only with a check on each {noun}")
     return "done", quoted[:500]
 
@@ -28336,7 +28336,7 @@ def implement_plain_reason(text) -> str:
 
 
 # RC6-D-02: a method change Genie made because an Inspire rule asked for it needs nothing from the person, so it is information.
-IMPLEMENT_RULE_NOTE_TAIL = " This follows Inspire's rules, so there is nothing to fix."
+IMPLEMENT_RULE_NOTE_TAIL = " This follows go/inspire's rules, so there is nothing to fix."
 
 
 def implement_genie_note_split(notes) -> tuple:
@@ -28352,7 +28352,7 @@ def implement_vibes_warnings(asset: str, checks: list, rounds: int = 0, impact=N
 
 IMPLEMENT_VIBES_REPAIR = ("\n\n{lead}, and these of the user's asks are not done yet: {asks}. Do each of them and keep every ask that is "
                           "already done as it is; never drop a check, a threshold or a step to do one. The user's asks are explicit "
-                          "user directives and win over every rule above, while Inspire's checks still run on what you write. "
+                          "user directives and win over every rule above, while go/inspire's checks still run on what you write. "
                           + IMPLEMENT_VIBES_EXPERT)
 
 
@@ -28389,10 +28389,10 @@ def _inspire_kinds() -> dict:
         try:
             data = json.loads(json.dumps(json.loads(inspire_notebook_asset("kinds")), sort_keys=True))
         except ValueError as error:
-            raise RuntimeError(f"the kind registry in the Inspire assets does not decode: {redact_error(error)}")
+            raise RuntimeError(f"the kind registry in the go/inspire assets does not decode: {redact_error(error)}")
         if (not isinstance(data, dict) or data.get("version") != INSPIRE_KINDS_VERSION or not isinstance(data.get("kinds"), list)
                 or not data["kinds"] or not isinstance(data.get("layouts"), list) or not isinstance(data.get("technique_kind"), dict)):
-            raise RuntimeError("this Inspire build carries no usable kind registry; write it with `python3 agent/app_shell/embed.py write`")
+            raise RuntimeError("this go/inspire build carries no usable kind registry; write it with `python3 agent/app_shell/embed.py write`")
         _INSPIRE_KINDS_REGISTRY = data
     return _INSPIRE_KINDS_REGISTRY
 
@@ -29039,11 +29039,11 @@ def implement_kind_genie_brief(kind_spec) -> str:
         return ""
     kind = kind_spec["kind"]
     tables = "; ".join(f"`{info['table']}` ({', '.join(info['columns'])})" for info in kind_spec["tables"].values())
-    return (f"- This is a {kind['label']} use case: {kind['question']} Its run also writes these tables, which Inspire adds to the "
+    return (f"- This is a {kind['label']} use case: {kind['question']} Its run also writes these tables, which go/inspire adds to the "
             f"space after the business output table: {tables}. Word the sample questions the user did not word from these question "
             f"forms, with each placeholder in braces filled in with this use case's own words, and answer each from these tables or "
             f"the business output table: " + "; ".join(kind["genie"]["questions"])
-            + ". Inspire adds the kind's measures to the SQL expressions itself.\n")
+            + ". go/inspire adds the kind's measures to the SQL expressions itself.\n")
 
 
 def implement_kind_alert(kind_spec) -> tuple:
@@ -29066,17 +29066,17 @@ def implement_app_shell_payload(text: str) -> dict:
     try:
         data = implement_embedded_json(text)
     except (ValueError, zlib.error) as error:
-        raise RuntimeError(f"the App shell in the Inspire assets does not decode: {redact_error(error)}")
+        raise RuntimeError(f"the App shell in the go/inspire assets does not decode: {redact_error(error)}")
     files = data.get("files") if isinstance(data, dict) else None
     binary = data.get("binary", {}) if isinstance(data, dict) else None
     if (not isinstance(files, dict) or data.get("version") != IMPLEMENT_APP_SHELL_VERSION or not isinstance(data.get("example"), dict)
             or any(f"{name}.py" not in files for name in IMPLEMENT_APP_SHELL_MODULES) or "static/index.html" not in files
             or not isinstance(binary, dict) or not all(isinstance(value, str) for value in binary.values())):
-        raise RuntimeError("this Inspire build carries no usable App shell; write it with `python3 agent/app_shell/embed.py write`")
+        raise RuntimeError("this go/inspire build carries no usable App shell; write it with `python3 agent/app_shell/embed.py write`")
     try:
         decoded = {name: base64.b64decode(value, validate=True) for name, value in binary.items()}
     except ValueError as error:
-        raise RuntimeError(f"the App shell in the Inspire assets does not decode: {redact_error(error)}")
+        raise RuntimeError(f"the App shell in the go/inspire assets does not decode: {redact_error(error)}")
     files = dict(files, **decoded)
     files[IMPLEMENT_APP_KINDS_FILE] = implement_kinds_text(files)
     return dict({key: value for key, value in data.items() if key != "binary"}, files=files)
@@ -29328,7 +29328,7 @@ def implement_drop_misfits(page: dict, shell_sql, asks) -> list:
             if isinstance(item, dict) and (id(item) in unasked or not shell_sql.item_sections(page, group, item)):
                 why = ("no ask for this page names it" if id(item) in unasked
                        else f"no section of a {layout} page draws a {item.get('type') or word}")
-                notes.append(f"{word} {item.get('id')} was left out because {why}, and Inspire sets the {layout} layout from the use "
+                notes.append(f"{word} {item.get('id')} was left out because {why}, and go/inspire sets the {layout} layout from the use "
                              f"case's kind; ask for it by its type and what it shows to add it in the {group} section")
                 continue
             kept.append(item)
@@ -29360,13 +29360,13 @@ def implement_drivers_brief(name: str, layout: str, result_table: str, shell_sql
     layouts they are optional, so the prompt asks for a Drivers chart only on the output table, if one fits."""
     if name != "dashboard" and layout != shell_sql.DEFAULT_LAYOUT:
         label = (shell_sql.layouts().get(layout) or {}).get("label") or layout
-        return (f"- Drivers: optional on the {label} layout, so Inspire asks for none. Set \"{shell_sql.DRIVER}\": true only on a chart "
+        return (f"- Drivers: optional on the {label} layout, so go/inspire asks for none. Set \"{shell_sql.DRIVER}\": true only on a chart "
                 f"whose dataset reads `{result_table}` directly and shows what drives its result; otherwise leave \"{shell_sql.DRIVER}\" out.\n")
     return (f"- Drivers: set \"{shell_sql.DRIVER}\": true on at least {shell_sql.DRIVERS_MIN} chart that shows what drives this "
         f"use case's result, such as the segment or the category of cause where the listed records concentrate, or the "
         f"measure that moves their score. A Drivers chart reads a dataset over `{result_table}` and groups its rows by a "
         f"column that dataset really selects; for a Drivers chart, a pareto or any chart that shows where records concentrate, "
-        f"{shell_sql.CATEGORY_GROUPING}, since each bar of such text is one record. Inspire runs each such chart and sends "
+        f"{shell_sql.CATEGORY_GROUPING}, since each bar of such text is one record. go/inspire runs each such chart and sends "
         f"back one whose bars are nearly one record each. Only when the customer's asks for this "
         f"{IMPLEMENT_OUTPUT_LABELS[name]} ask for a chart grouped by reason, draw it and set the top-level field "
         f"{shell_sql.REASON_CHARTS} to the words of those asks that say so, word for word; otherwise leave "
@@ -29416,7 +29416,7 @@ def implement_layout_brief(layout: str, tables: dict, shell_sql, asked: bool = F
                   f"of the result table and joins each companion table it reads to them, as the example does. ")
     else:
         listed = ""
-    return (f"The page uses the {spec.get('label') or layout} layout: Inspire sets layout to \"{layout}\", and the App draws these "
+    return (f"The page uses the {spec.get('label') or layout} layout: go/inspire sets layout to \"{layout}\", and the App draws these "
             f"sections in this order: {'; '.join(parts)}. "
             + (f"The {' and '.join(shell_sql.ASKED_SECTIONS)} sections come after the {spec.get('label') or layout} parts and hold "
                f"only the charts and tables the customer asks for that no other section draws, so an asked line, bar or table "
@@ -29595,7 +29595,7 @@ def implement_put_back_checked(page: dict, merged, shell_sql, event_date: bool, 
     seen = set(check(page)) | (set(check(prior)) if isinstance(prior, dict) else set())
     problems = [p for p in check(merged) if p not in seen]
     if problems:
-        raise RuntimeError(f"{IMPLEMENT_APP_PAGE_FILE} passed its checks, but once Inspire put back the parts of the {label} no ask "
+        raise RuntimeError(f"{IMPLEMENT_APP_PAGE_FILE} passed its checks, but once go/inspire put back the parts of the {label} no ask "
                            "targets, it no longer fits: " + "; ".join(problems) + ". Keep every part no ask names as it was, and "
                            "make what the asks add fit around it, for example by wiring a new dataset into the page filters")
     return merged
@@ -30097,27 +30097,27 @@ class ImplementAppCheckStopped(RuntimeError):
     pass
 
 
-IMPLEMENT_LAKEBASE_PROJECT_FIX = "run the Inspire installer again, which gives it Can Manage on that project"
+IMPLEMENT_LAKEBASE_PROJECT_FIX = "run the go/inspire installer again, which gives it Can Manage on that project"
 IMPLEMENT_LAKEBASE_CALLS = {
     "projects": ("list the Lakebase projects of this workspace", "no permission to use Lakebase in this workspace",
                  "ask a workspace admin to let it use Lakebase"),
     "project": (f"read the Lakebase project {IMPLEMENT_LAKEBASE_PROJECT}", "no Can Use or Can Manage on that project",
                 IMPLEMENT_LAKEBASE_PROJECT_FIX),
     "create_project": (f"create the Lakebase project {IMPLEMENT_LAKEBASE_PROJECT}", "no right to create Lakebase projects in this workspace",
-                       "run the Inspire installer again, which creates the project and gives it Can Manage on it"),
+                       "run the go/inspire installer again, which creates the project and gives it Can Manage on it"),
     "endpoint": (f"read the database endpoint of the Lakebase project {IMPLEMENT_LAKEBASE_PROJECT}", "no Can Use or Can Manage on that project",
                  IMPLEMENT_LAKEBASE_PROJECT_FIX),
     "catalog": (f"read the catalog {IMPLEMENT_LAKEBASE_CATALOG}", "no USE CATALOG on it",
-                f"run the Inspire installer again as an owner of the catalog {IMPLEMENT_LAKEBASE_CATALOG}, which grants it ALL PRIVILEGES on it"),
+                f"run the go/inspire installer again as an owner of the catalog {IMPLEMENT_LAKEBASE_CATALOG}, which grants it ALL PRIVILEGES on it"),
     "create_catalog": (f"create the catalog {IMPLEMENT_LAKEBASE_CATALOG}", "no CREATE CATALOG on the metastore",
-                       f"run the Inspire installer again as someone with CREATE CATALOG on the metastore, which creates the catalog "
+                       f"run the go/inspire installer again as someone with CREATE CATALOG on the metastore, which creates the catalog "
                        f"{IMPLEMENT_LAKEBASE_CATALOG} on the Lakebase project {IMPLEMENT_LAKEBASE_PROJECT} and grants it ALL PRIVILEGES on it"),
 }
 
 
 def implement_lakebase_refused(call: str, builder: str = "") -> str:
     what, missing, fix = IMPLEMENT_LAKEBASE_CALLS[call]
-    who = f"the identity Inspire runs as ({builder})" if builder else "the identity Inspire runs as"
+    who = f"the identity go/inspire runs as ({builder})" if builder else "the identity go/inspire runs as"
     return f"Databricks refused to {what}, because {who} has {missing}; {fix}"
 
 
@@ -30137,8 +30137,8 @@ def implement_lakebase_schema_statement(synced: str, builder: str = "") -> str:
 def implement_lakebase_schema_denied(synced: str, builder: str = "") -> str:
     catalog, schema = str(synced).split(".")[:2]
     ask = ("ask your data owner to grant the identity ALL PRIVILEGES on that catalog: the exact command is in Permission Required" if builder else
-           "ask your data owner to give the identity Inspire runs as ALL PRIVILEGES on that catalog")
-    return (f"the identity Inspire runs as cannot add tables to the Lakebase schema {catalog}.{schema}; run the Inspire installer "
+           "ask your data owner to give the identity go/inspire runs as ALL PRIVILEGES on that catalog")
+    return (f"the identity go/inspire runs as cannot add tables to the Lakebase schema {catalog}.{schema}; run the go/inspire installer "
             f"again as an owner of the catalog {catalog}, or {ask}")
 
 
@@ -30243,7 +30243,7 @@ def implement_lakebase_refusal(error, builder: str = ""):
     if not hit:
         return None
     kind, name = hit.group(1).lower(), hit.group(2).rstrip(".")
-    who = f"the identity Inspire runs as ({builder})" if builder else "the identity Inspire runs as"
+    who = f"the identity go/inspire runs as ({builder})" if builder else "the identity go/inspire runs as"
     role = implement_lakebase_role(builder) if builder else ""
     if kind == "database":
         grant = f"GRANT CREATE ON DATABASE {implement_lakebase_ident(name)} TO {role}" if builder else ""
@@ -30364,7 +30364,7 @@ def implement_lakebase_app_entries(copies: list) -> list:
 
 def implement_lakebase_plan_notes(plans: dict) -> list:
     return [f"{IMPLEMENT_OUTPUT_LABELS['app']}: {table} uses Standard pages, not Fast pages, because {plan['reason']}"
-            + (f". Inspire asks the next build: {plan['ask']}" if plan.get("ask") else "")
+            + (f". go/inspire asks the next build: {plan['ask']}" if plan.get("ask") else "")
             for table, plan in sorted(plans.items()) if not plan.get("enforced")]
 
 
@@ -30460,7 +30460,7 @@ def implement_lakebase_index_plan(wanted: list, lengths: dict) -> tuple:
             longest = int((measured or {}).get(name) or 0)
             why = ("" if form == "plain" else
                    f"its type {held[name]['type']} has no bounded size, so an index on it could fail a later sync" if not form else
-                   "Inspire could not read how long its values are" if measured is None else
+                   "go/inspire could not read how long its values are" if measured is None else
                    f"it holds values of up to {longest:,} bytes, so it is free text, not a short category"
                    if longest > IMPLEMENT_LAKEBASE_INDEX_PREFIX else "")
             if why:
@@ -30545,7 +30545,7 @@ def implement_app_wanted_backend(outputs: dict, host: dict) -> tuple:
     kind = (backend or {}).get("kind") if (backend or {}).get("kind") in IMPLEMENT_APP_BACKENDS else IMPLEMENT_APP_BACKENDS[-1]
     access = implement_app_access_of(outputs, host)
     if kind == IMPLEMENT_APP_BACKENDS[0] and access not in IMPLEMENT_APP_ACCESS:
-        return IMPLEMENT_APP_BACKENDS[-1], f"{IMPLEMENT_OUTPUT_LABELS['app']}: it reads Delta tables, because its access is not one Inspire knows"
+        return IMPLEMENT_APP_BACKENDS[-1], f"{IMPLEMENT_OUTPUT_LABELS['app']}: it reads Delta tables, because its access is not one go/inspire knows"
     return kind, ""
 
 
@@ -30559,7 +30559,7 @@ def implement_app_speed_seen(speeds) -> list:
 
 def implement_app_speed_problems(speeds, backend: str) -> list:
     if not isinstance(speeds, dict):
-        return [f"{IMPLEMENT_OUTPUT_LABELS['app']}: on {backend}, the speed check did not run, so Inspire cannot show the App answers within its targets"]
+        return [f"{IMPLEMENT_OUTPUT_LABELS['app']}: on {backend}, the speed check did not run, so go/inspire cannot show the App answers within its targets"]
     out = [f"{IMPLEMENT_OUTPUT_LABELS['app']}: on {backend}, the speed check could not run: {speeds['_error']}"] if speeds.get("_error") else []
     for _page, seen in implement_app_speed_seen(speeds):
         for name in IMPLEMENT_APP_SPEED_TARGETS:
@@ -30595,17 +30595,17 @@ def implement_lakebase_size(rows: int, size: int, total: int, capacity: float) -
 
 IMPLEMENT_LAKEBASE_QUOTA_RE = re.compile(r"QUOTA_EXCEEDED|estimated count: \d+, limit: \d+", re.IGNORECASE)
 IMPLEMENT_LAKEBASE_QUOTA_STEP = ("The metastore already holds as many catalogs as Databricks allows: a metastore admin drops the catalogs no one "
-                                 "uses, or asks Databricks support to raise the limit, and runs the Inspire workspace installer again. Then")
+                                 "uses, or asks Databricks support to raise the limit, and runs the go/inspire workspace installer again. Then")
 
 
 def implement_lakebase_fallback(reason: str, statement: str = "") -> str:
     said = inspire_redact_text(" ".join(str(reason).split()), set(), "")[:600].rstrip(". ")
     if statement:
-        return (f"{IMPLEMENT_OUTPUT_LABELS['app']}: it reads Delta tables, so its pages take a few seconds to load, because Inspire could not set up Lakebase: {said}. "
+        return (f"{IMPLEMENT_OUTPUT_LABELS['app']}: it reads Delta tables, so its pages take a few seconds to load, because go/inspire could not set up Lakebase: {said}. "
                 f"Ask the Lakebase project owner to grant the access listed under Permission Required, then {inspire_rebuild_action('the App')} to switch it to Lakebase")
     rebuild = (f"{IMPLEMENT_LAKEBASE_QUOTA_STEP} {inspire_rebuild_action('the App')}" if IMPLEMENT_LAKEBASE_QUOTA_RE.search(str(reason))
                else inspire_rebuild_action("the App", first=True))
-    return (f"{IMPLEMENT_OUTPUT_LABELS['app']}: it reads Delta tables, so its pages take a few seconds to load, because Inspire could not set up Lakebase: "
+    return (f"{IMPLEMENT_OUTPUT_LABELS['app']}: it reads Delta tables, so its pages take a few seconds to load, because go/inspire could not set up Lakebase: "
             f"{said}. {rebuild}, to switch it to Lakebase")
 
 
@@ -30685,7 +30685,7 @@ def implement_app_settings(version: int, title: str, page_ids, genie: dict, geni
     ids = list(page_ids)
     business = " ".join(str(business or "").split())[:IMPLEMENT_APP_BUSINESS_CHARS]
     removed, labels, removed_sections, notes = implement_app_removals((outputs or {}).get("app_vibes"), layout_id)
-    return {"version": version, "title": " ".join(str(title or "").split())[:80] or "Inspire App", "subtitle": "",
+    return {"version": version, "title": " ".join(str(title or "").split())[:80] or "go/inspire App", "subtitle": "",
             **choices["app_look"], "auth": choices["app_access"], "options": choices["app_options"],
             "screens": dict(choices["app_pages"], **{key: False for key in removed}), "removed_nav": labels,
             "removed_sections": removed_sections, "removal_notes": notes,
@@ -30926,7 +30926,7 @@ def implement_block_file(data: bytes, shell_sql) -> str:
     return f"{shell_sql.BLOCK_FOLDER}/{hashlib.sha256(data).hexdigest()}.{implement_image_kind(data)}"
 
 
-IMPLEMENT_IMAGE_INTERNET = "is an internet address, which Inspire never reads at run time"
+IMPLEMENT_IMAGE_INTERNET = "is an internet address, which go/inspire never reads at run time"
 
 
 def implement_image_source(url: str, shell_sql) -> tuple:
@@ -30961,14 +30961,14 @@ def implement_left_out_image(block: dict, url: str, problem: str) -> str:
             f"and name that path in the block")
 
 def implement_block_images(page, read, shell_sql, holder: str = "App") -> list:
-    out, copy = [], f"the {holder}'s copy" if holder else "Inspire's copy"
+    out, copy = [], f"the {holder}'s copy" if holder else "go/inspire's copy"
     for block in shell_sql.image_blocks(page):
         content, picked = block["content"], str(block["content"].get("file") or "")
         item = {"block": str(block.get("id")), "file": picked, "alt": str(content.get("alt") or ""),
                 "caption": str(content.get("caption") or ""), "url": str(content.get("url") or ""),
                 "media_type": shell_sql.IMAGE_TYPES.get(picked.rsplit(".", 1)[-1], "")}
         if not shell_sql.BLOCK_FILE.match(picked):
-            out.append(dict(item, bytes=None, error="the block has no image Inspire copied" + (f" into the {holder}" if holder else "")))
+            out.append(dict(item, bytes=None, error="the block has no image go/inspire copied" + (f" into the {holder}" if holder else "")))
             continue
         try:
             data = read(picked)
@@ -30976,7 +30976,7 @@ def implement_block_images(page, read, shell_sql, holder: str = "App") -> list:
             out.append(dict(item, bytes=None, error=f"{copy} could not be read: {redact_error(error)[:300]}"))
             continue
         if implement_block_file(data, shell_sql) != picked:
-            out.append(dict(item, bytes=None, error=f"{copy} is not the image Inspire checked"))
+            out.append(dict(item, bytes=None, error=f"{copy} is not the image go/inspire checked"))
             continue
         out.append(dict(item, bytes=data, error=""))
     return out
@@ -31629,7 +31629,7 @@ def implement_dashboard_from_page(page: dict, shell_sql, result_table: str, shap
         y += heights["link"]
     if page.get("review"):
         layout.append({"widget": _implement_dashboard_text("review_link", [
-            f"[{IMPLEMENT_REVIEW_LABEL}]({page['review']}) to read how Inspire found and scored this use case."]),
+            f"[{IMPLEMENT_REVIEW_LABEL}]({page['review']}) to read how go/inspire found and scored this use case."]),
                        "position": {"x": 0, "y": y, "width": IMPLEMENT_DASHBOARD_GRID, "height": heights["link"]}})
         y += heights["link"]
     items, y = _implement_dashboard_blocks_down(gather(["@top"], "after"), y)
@@ -32330,7 +32330,7 @@ def implement_dashboard_template_problems(dashboard: dict) -> list:
                 problems.append(f"{label} is a malformed text widget")
             continue
         if kind not in IMPLEMENT_DASHBOARD_WIDGETS:
-            problems.append(f"{label} is a {kind or 'untyped'} widget, which Inspire does not draw")
+            problems.append(f"{label} is a {kind or 'untyped'} widget, which go/inspire does not draw")
             continue
         version, required, allowed = IMPLEMENT_DASHBOARD_WIDGETS[kind]
         spec = widget["spec"]
@@ -32501,7 +32501,7 @@ def _implement_dashboard_colors(node, path: str, out: list) -> None:
 def implement_dashboard_theme_problems(dashboard: dict) -> list:
     theme = (dashboard.get("uiSettings") or {}).get("theme")
     if not isinstance(theme, dict):
-        return ["the dashboard carries no theme: it takes Inspire's Databricks palette with its light and dark colors"]
+        return ["the dashboard carries no theme: it takes go/inspire's Databricks palette with its light and dark colors"]
     problems = [f"the theme {key} is not one #rrggbb color for light mode and one for dark mode" for key in IMPLEMENT_DASHBOARD_THEME_PAIRS
                 if not (isinstance(theme.get(key), dict) and sorted(theme[key]) == sorted(IMPLEMENT_DASHBOARD_MODES)
                         and all(_IMPLEMENT_HEX_COLOR_RE.match(str(v)) for v in theme[key].values()))]
@@ -32865,7 +32865,7 @@ def implement_genie_holder_records(asset_id, holders) -> tuple:
 
 
 def implement_genie_unknown_part(unknown, shown: str) -> str:
-    return f"Inspire has no record of which tables, instructions and sample questions use case {', '.join(unknown)} added to {shown}"
+    return f"go/inspire has no record of which tables, instructions and sample questions use case {', '.join(unknown)} added to {shown}"
 
 
 def implement_genie_rebuild(target: dict, ours: dict, keep_records=()) -> tuple:
@@ -32916,7 +32916,7 @@ IMPLEMENT_GENIE_SMOKE_TRIES = 3
 def implement_genie_no_query_warning(missed: list, answered: bool) -> str:
     asked = implement_and_list([repr(q) for q in missed])
     if answered:
-        return (f"Genie Agent: it answered {asked} without a query, so Inspire checked it with the next sample question, which it "
+        return (f"Genie Agent: it answered {asked} without a query, so go/inspire checked it with the next sample question, which it "
                 "answered with one")
     return (f"Genie Agent: kept, but it answered {asked} without a query, so its answers to those questions are not proven yet. Add "
             "the tables or instructions they need on the Genie Agent page")
@@ -32976,7 +32976,7 @@ class ImplementGenieExhausted(RuntimeError):
         self.reason = reason
 
 
-IMPLEMENT_REPEAT_REFUSAL_STOP = "Genie sent the same refusal back, so Inspire did not run another round or build attempt"
+IMPLEMENT_REPEAT_REFUSAL_STOP = "Genie sent the same refusal back, so go/inspire did not run another round or build attempt"
 
 
 class ImplementAsIsMisfit(RuntimeError):

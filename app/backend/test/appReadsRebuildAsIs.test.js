@@ -33,7 +33,7 @@ test('submit with rebuild_as_is is not refused for a source go/inspire cannot sh
     const data = await resp.json();
     assert.equal(resp.status, 200, JSON.stringify(data));
     assert.equal(made.jobs.length, 1);
-    assert.ok((data.warnings || []).some((w) => /^go/inspire cannot share main\.s\.orders/.test(w) && /Grant access with my permissions/.test(w)), JSON.stringify(data.warnings));
+    assert.ok((data.warnings || []).some((w) => /^go\/inspire cannot share main\.s\.orders/.test(w) && /Grant access with my permissions/.test(w)), JSON.stringify(data.warnings));
   } finally {
     await srv.close();
   }

@@ -20,7 +20,7 @@ from v164_inside_inspire_deploy_test import ID, OWN, _hosted_locked  # noqa: E40
 
 URL_A, URL_B = "https://inspire.example.com", "https://inspire-2.example.com"
 DIGEST = "dg-7"
-RUN_TAB = "Open this use case's page in Inspire's Run tab"
+RUN_TAB = "Open this use case's page in go/inspire's Run tab"
 SHELL = {"shell_sql": shell_sql, "shell_alerts": shell_alerts}
 
 
@@ -193,7 +193,7 @@ def _alert_steps(inst):
 
 def test_a_relink_shows_as_an_alert_step_with_the_plan_text_the_app_mirrors(agent_ns, tmp_path, monkeypatch):
     plan_text = agent_ns["IMPLEMENT_DIGEST_RELINK_PLAN"]
-    assert plan_text == "point the weekly impact email at the new Inspire address"
+    assert plan_text == "point the weekly impact email at the new go/inspire address"
     inst, _status, patched, _alert = _relinking(agent_ns, tmp_path, monkeypatch, {"inspire_url": URL_A}, {"inspire_url": URL_B},
                                                 _email(agent_ns, url=URL_A))
     assert len(patched) == 1

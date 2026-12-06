@@ -96,7 +96,7 @@ test('RC11-ACC-01 T1: a table the person reads but the App cannot refuses the la
   const statements = got.data.permissions.flatMap((p) => p.statements).join(' | ');
   assert.match(statements, /GRANT USE SCHEMA ON SCHEMA `main`\.`s` TO `inspire-client`/);
   assert.match(statements, /GRANT SELECT ON TABLE `main`\.`s`\.`t00001` TO `inspire-client`/);
-  assert.match(got.text, /Inspire cannot read 1 of the tables you picked, so the run did not start/);
+  assert.match(got.text, /go\/inspire cannot read 1 of the tables you picked, so the run did not start/);
 });
 
 test('RC11-ACC-01 T2: a scope both the person and the App read still launches', async () => {

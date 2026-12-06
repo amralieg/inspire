@@ -114,7 +114,7 @@ def test_the_route_prompt_says_what_is_built_lists_the_notebook_and_names_the_un
         assert text.startswith(agent_ns["USER_DIRECTIVE_SUPREMACY_PREAMBLE"])
         assert "keep every ask, in their own words, and never drop, soften, merge away or add one" in text
         assert f"- dashboard: Dashboard\n- notebook: {NOTEBOOK}\n" in text
-        assert "Not ticked for this use case, so Inspire does not build them: Genie Agent, App, Alert.\n" in text
+        assert "Not ticked for this use case, so go/inspire does not build them: Genie Agent, App, Alert.\n" in text
         assert f"The customer's asks, word for word, by number:\n1. {TREND}\n2. {HOLDOUT}\n\n" in text and "goes to the notebook" in text
         assert "Every ask gets at least one route and never two routes to the same part" in text and '"ask": <its number>' in text
     assert "Nothing is built for this use case yet" in first and "Nothing is built" not in rebuild
@@ -193,7 +193,7 @@ def test_a_first_build_sends_each_ask_to_a_ticked_output_or_the_notebook_and_nev
     prompt = _route_prompt(seen)
     assert "Nothing is built for this use case yet" in prompt and f"by number:\n1. {TREND}\n2. {HOLDOUT}\n3. {PAGER}\n" in prompt
     assert (f"by id:\n- genie_space: Genie Agent\n- dashboard: Dashboard\n- app: App\n- notebook: {NOTEBOOK}\n"
-            "Not ticked for this use case, so Inspire does not build them: Alert.\n") in prompt
+            "Not ticked for this use case, so go/inspire does not build them: Alert.\n") in prompt
     final = inst.updates[-1]
     notes = f"{HOLDOUT}\n{PAGER}"
     assert final["asset_status"]["vibe"] == {"state": "routed", "text": text, "previous": "", "asks": [TREND, HOLDOUT, PAGER],
@@ -324,8 +324,8 @@ APP_ASK = "Put the riskiest customers first on the App"
 COLUMN = "Add the days since the last order as a column and an App filter"
 FRENCH = "Answer in French"
 FORMULA = "Count only the weeks left in the season"
-REBUILD_NOTE = "this ask changes the analysis, so Inspire rebuilds the notebook and every part after it"
-RERUN_NOTE = "this ask changes the AI reasoning, so Inspire runs the notebook again"
+REBUILD_NOTE = "this ask changes the analysis, so go/inspire rebuilds the notebook and every part after it"
+RERUN_NOTE = "this ask changes the AI reasoning, so go/inspire runs the notebook again"
 EVERY = {"dashboard": "d1", "genie_space": "g1", "app": "churn-desk", "alert": "al-1", "preview_run_id": 5}
 
 
@@ -345,7 +345,7 @@ def test_the_route_prompt_names_part_asks_and_core_asks_and_sends_a_core_ask_to_
     text = agent_ns["implement_vibe_route_prompt"](TREND, {"app": "App", "notebook": NOTEBOOK}, False)
     assert "a column the results do not hold" not in text, "with the notebook a target, a new column is a core ask, not one no part can do"
     assert ("A part ask is about one part's look or behavior (a filter, a chart, a page, the wording, the layout, a Genie question, or "
-            "an alert's timing or recipients): it goes to that part alone, so Inspire rebuilds only that part.") in text
+            "an alert's timing or recipients): it goes to that part alone, so go/inspire rebuilds only that part.") in text
     assert ("A core ask changes the analysis itself (the output columns, the entity each row is about, the score or the model, the time "
             "windows, the thresholds or tiers the notebook computes, or the data it reads): it goes to the notebook, so Inspire rebuilds "
             "the notebook and every part after it") in text

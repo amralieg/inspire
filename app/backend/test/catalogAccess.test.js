@@ -63,7 +63,7 @@ for (const c of CASES.source_tables) {
     assert.equal(offer.can_grant, c.can_grant);
     assert.deepEqual(offer.app, CASES.app);
     const text = I.appUnreadableMessage(offer);
-    assert.match(text, /Inspire needs read access to this table/);
+    assert.match(text, /go\/inspire needs read access to this table/);
     assert.doesNotMatch(text, /swap/i);
     // REQ-131, REQ-260: the SQL is never in the prose; the App raises it as the Permission Required entry (sourceAccess carries it)
     for (const sql of c.grants) assert.ok(!text.includes(sql), `must-exclude: ${sql}`);
@@ -134,7 +134,7 @@ test('context splits a table only the App cannot read from a missing table and n
     // SEC-01 (W3): the offer's copy is table level, the same statements Grant runs.
     assert.deepEqual(offer.grants, ['GRANT USE SCHEMA ON SCHEMA `main`.`s` TO `app-sp-id`', 'GRANT SELECT ON TABLE `main`.`s`.`orders` TO `app-sp-id`', 'GRANT READ METADATA ON TABLE `main`.`s`.`orders` TO `app-sp-id`']);
     assert.equal(offer.can_grant, true);
-    assert.match(offer.text, /Inspire needs read access to this table/);
+    assert.match(offer.text, /go\/inspire needs read access to this table/);
     assert.doesNotMatch(offer.text, /swap/i);
   });
 });

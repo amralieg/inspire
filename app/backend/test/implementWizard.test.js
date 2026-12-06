@@ -1219,7 +1219,7 @@ test('the wizard opens on Data with no MVP or notebook choice, Notebook alone is
   const src = path.resolve(__dirname, '..', '..', 'frontend', 'src');
   const files = fs.readdirSync(src, { recursive: true, withFileTypes: true }).filter((e) => e.isFile() && /\.(js|jsx)$/.test(e.name))
     .map((e) => path.relative(src, path.join(e.parentPath, e.name)));
-  const named = files.filter((f) => /Full MVP|Notebook only|go/inspire builds the MVP|I will build it myself/.test(fs.readFileSync(path.join(src, f), 'utf8')));
+  const named = files.filter((f) => /Full MVP|Notebook only|go\/inspire builds the MVP|I will build it myself/.test(fs.readFileSync(path.join(src, f), 'utf8')));
   assert.deepEqual(named, [path.join('lib', 'implementWizard.js')], 'no page shows the old mode names');
   const spec = w.defaultSpecFromUseCase(UC, { warehouseId: 'wh1', inspireDatabase: 'main.inspire' });
   const notebookOnly = { ...spec, outputs: { ...spec.outputs, dashboard: false, genie_space: false, app: false, alert: false } };

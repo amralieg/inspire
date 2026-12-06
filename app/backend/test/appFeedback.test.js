@@ -94,7 +94,7 @@ test('the statements read and change only the feedback table of the result table
   const change = FB.feedbackStatusChange({ feedback_id: 'a1b2', status: 'vibe', vibe_text: "Label it 'late'); -- now" });
   const update = FB.feedbackStatusStatement(FB.feedbackTable('main.inspire.churn_out'), 'N01-U01', change, OWNER);
   assert.ok(!update.sql.includes('late'), 'the vibe text is a parameter, never SQL');
-  assert.throws(() => FB.feedbackStatusChange({ feedback_id: 'f1', status: 'vibe', vibe_text: 'Delete the rows of last year from the source table' }), /Inspire cannot build this vibe/);
+  assert.throws(() => FB.feedbackStatusChange({ feedback_id: 'f1', status: 'vibe', vibe_text: 'Delete the rows of last year from the source table' }), /go\/inspire cannot build this vibe/);
   assert.deepEqual(update.parameters.map((p) => [p.name, p.value]), [['status', 'vibe'], ['vibe', "Label it 'late'); -- now"], ['by', OWNER], ['uc', 'N01-U01'], ['id', 'a1b2']]);
   assert.throws(() => FB.feedbackTable('main.inspire'), /must be catalog.schema.table/);
   assert.throws(() => FB.feedbackTable('main.inspire.x`y'), /catalog.schema.table/);

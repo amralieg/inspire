@@ -305,10 +305,10 @@ def test_inspire_kinds_refuses_a_missing_or_foreign_registry_with_a_plain_error(
     held = fresh_ns["_INSPIRE_NOTEBOOK_ASSET_TEXT"]
     fresh_ns["_INSPIRE_KINDS_REGISTRY"] = None
     held["kinds"] = ""
-    with pytest.raises(RuntimeError, match="kind registry in the Inspire assets does not decode"):
+    with pytest.raises(RuntimeError, match="kind registry in the go/inspire assets does not decode"):
         fresh_ns["_inspire_kinds"]()
     held["kinds"] = "not json at all!"
-    with pytest.raises(RuntimeError, match="kind registry in the Inspire assets does not decode"):
+    with pytest.raises(RuntimeError, match="kind registry in the go/inspire assets does not decode"):
         fresh_ns["_inspire_kinds"]()
     held["kinds"] = json.dumps(dict(_registry(), version=2))
     with pytest.raises(RuntimeError, match="no usable kind registry"):

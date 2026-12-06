@@ -186,7 +186,7 @@ test('the Data groups profile reads a readable managed main table (pass-post gua
 
 // A failed type lookup is classified once: a denial, a missing object or no type is permanent (one try, the named not-usable
 // refusal); a busy workspace (HTTP 503) is retried once, and a lookup that stays busy is retryable, never shown as not usable.
-const BUSY_LINE = /Inspire could not check the type of main\.s\.orders right now/;
+const BUSY_LINE = /go\/inspire could not check the type of main\.s\.orders right now/;
 const busyOnce = (calls) => ({ 'table_type FROM': () => {
   calls.n += 1;
   if (calls.n === 1) throw new Error('SQL failed (503): Service Unavailable');

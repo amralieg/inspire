@@ -30,7 +30,7 @@ RAW_ERROR = re.compile(r"SQLSTATE|\[[A-Z][A-Z0-9_]{3,}(?:\.[A-Z0-9_]+)*\]|Traceb
 
 
 def rebuild_action(what: str = "it", first: bool = False) -> str:
-    return shell_facts.rebuild_action(what, first, "Inspire's Build page")
+    return shell_facts.rebuild_action(what, first, "go/inspire's Build page")
 
 
 NO_ACCESS_LEAD = "No access to "
@@ -43,7 +43,7 @@ PLAIN_ERRORS = {
     "timed_out": "The data took too long to answer. Try again in a minute.",
     "no_compute": "The SQL warehouse behind this App is not answering. Try again in a few minutes; if it keeps failing, ask the person who "
                   "built the App.",
-    "": "Inspire could not read this part of the data. Try again; if it keeps failing, ask the person who built the App and tell them when "
+    "": "go/inspire could not read this part of the data. Try again; if it keeps failing, ask the person who built the App and tell them when "
         "it happened.",
 }
 
@@ -860,7 +860,7 @@ def review_problems(page: dict) -> list:
     if review is None:
         return []
     if not isinstance(review, str) or not REVIEW_LINK.match(review):
-        return ["the page review must be the link to its use case on Inspire's Review page, as Inspire writes it"]
+        return ["the page review must be the link to its use case on go/inspire's Review page, as go/inspire writes it"]
     return [] if page.get("use_case_id") else ["the page has a review link but no use_case_id, so the link names no use case"]
 
 
@@ -1359,7 +1359,7 @@ def css_problems(where: str, css: str) -> list:
     for url in _CSS_URL.findall(css or ""):
         if not _DATA_IMAGE.match(url):
             problems.append(f"{where} styles load {url[:80]!r}; a style loads only a data:image URL, so put any other image in "
-                            f"an image block that names its /Workspace or /Volumes path, and Inspire copies it into the App")
+                            f"an image block that names its /Workspace or /Volumes path, and go/inspire copies it into the App")
     return problems
 
 
@@ -1388,7 +1388,7 @@ class _HtmlScan(HTMLParser):
                 self._say([f"{at} has the attribute src, which only an <img> takes"])
             elif name == "src" and not _DATA_IMAGE.match(value.strip()):
                 self._say([f"{at} loads {value[:80]!r}; an image inside html is a data:image URL, so put any other image in "
-                           f"an image block that names its /Workspace or /Volumes path, and Inspire copies it into the App"])
+                           f"an image block that names its /Workspace or /Volumes path, and go/inspire copies it into the App"])
             elif name == "style":
                 self._say(css_problems(at, value))
         self.styling = tag == "style"
@@ -1435,7 +1435,7 @@ def markdown_problems(where: str, text) -> list:
     for image, _label, url in _MARKDOWN_LINK.findall(text):
         if image:
             problems.append(f"{where} text shows the image {url[:80]}; put an image in an image block that names its "
-                            f"/Workspace or /Volumes path, so Inspire copies it into the App")
+                            f"/Workspace or /Volumes path, so go/inspire copies it into the App")
         elif not safe_link(url):
             problems.append(f"{where} links to {url[:80]!r}; a link goes to an http, https or mailto address")
     return problems
@@ -1454,7 +1454,7 @@ def image_problems(where: str, content) -> list:
                         f"characters")
     picked = content.get("file")
     if picked is not None and not (isinstance(picked, str) and BLOCK_FILE.match(picked)):
-        problems.append(f"{where} file {picked!r} is not an image Inspire copied into the App; leave file out, Inspire sets it")
+        problems.append(f"{where} file {picked!r} is not an image go/inspire copied into the App; leave file out, go/inspire sets it")
     problems += _text_problem(where, content.get("alt"), "alt")
     problems += _text_problem(where, content.get("caption"), "caption", required=False)
     low, high = CAPS["image_height"]
@@ -2096,7 +2096,7 @@ def row_shortfalls(page: dict, counts: dict, held=None) -> tuple:
         named = "the decision list" if source[0] == "records" else f"{source[0]} {source[1]}"
         if whole is not None and have >= whole:
             notes.append(f"{section_words(section)} shows {shown_number(have)} rows: every record the data holds (the page is laid out for "
-                         f"{shown_number(low)} or more). This follows Inspire's rules, so there is nothing to fix.")
+                         f"{shown_number(low)} or more). This follows go/inspire's rules, so there is nothing to fix.")
             continue
         need = low if whole is None else min(low, whole)
         problems.append(f"the {section} section of a {page_layout(page)} page shows at least {shown_number(need)} rows; {named} returned "
@@ -2136,7 +2136,7 @@ def layout_problems(page: dict, names: set) -> list:
             if not fits:
                 held = list(dict.fromkeys(t for s in sections for t in section_chart_types(s)))
                 problems.append(f"{word} {item.get('id')} is a {item.get('type') or word}, which no section of a {ident} page draws, and "
-                                f"Inspire sets the {ident} layout from the use case's kind: draw what it shows as "
+                                f"go/inspire sets the {ident} layout from the use case's kind: draw what it shows as "
                                 + (f"one of the types this layout holds ({', '.join(held)})" if held else "a table") +
                                 ", or remove it from this page")
             elif section not in sections or not _section_fits(section, group, item.get("type")):
@@ -3352,7 +3352,7 @@ def alert_query(measure: str, operator: str, threshold, basis: str = "fixed", so
         raise ValueError("an alert reads one dataset, the one its KPI or its decision list reads")
     if baseline and not (table and columns and reads_table(source, table)):
         raise ValueError("a baseline reads each earlier run as it left the result table, so its dataset must read the result table, "
-                         "whose columns Inspire must read")
+                         "whose columns go/inspire must read")
     split = run_split_problem(measure) if baseline else ""
     if split:
         raise ValueError(f"an alert compared with earlier runs reads each run on its own, but {split}, or use a fixed number")
@@ -3448,7 +3448,7 @@ def baseline_problem(page: dict, measured: dict, columns) -> str:
     if not table:
         return "this page names no result table, so it has no earlier runs to compare with; use a fixed number"
     if not columns:
-        return (f"Inspire could not read the columns of the result table {table}, so {label} cannot be compared with earlier runs; "
+        return (f"go/inspire could not read the columns of the result table {table}, so {label} cannot be compared with earlier runs; "
                 "use a fixed number")
     if not reads_table(_dataset(page, measured["dataset"]), table):
         return (f"{label} reads dataset {measured['dataset']}, which does not read the result table {table}, the one table that keeps "
@@ -5931,7 +5931,7 @@ SETTING_ALL = "all"
 SETTING_NUMBER = re.compile(r"^-?[0-9]+(?:\.[0-9]+)?$")
 CUSTOM_SQL_SETTINGS = ("group_sql", "group_sql_tables", "group_sql_hash", "group_sql_checked_by", "group_sql_checked_at",
                        "scope_sql", "scope_sql_tables", "scope_sql_hash", "scope_sql_checked_by", "scope_sql_checked_at")
-CUSTOM_SQL_REFUSED = "Inspire does not run SQL typed into Data groups or First run; choose columns for Data groups and one of the First run choices instead"
+CUSTOM_SQL_REFUSED = "go/inspire does not run SQL typed into Data groups or First run; choose columns for Data groups and one of the First run choices instead"
 SETTINGS_CAP = 80
 SETTING_TEXTS = ("label", "help", "reason", "unit", "allowed", "default", "applies")
 TIER_CUTOFFS = ("act_now_amount", "review_amount")

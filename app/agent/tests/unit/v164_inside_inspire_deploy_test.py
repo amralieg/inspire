@@ -272,7 +272,7 @@ def test_moving_out_of_inspire_deletes_the_page_only_once_the_app_is_published(a
     context["hold_mode"] = True
     with pytest.raises(agent_ns["ImplementCandidate"]):
         inst._implement_app(context, _pages(_churn_page(agent_ns)))
-    assert not any(c[:2] == ("POST", "/api/2.0/workspace/delete") for c in seen["calls"]), "a held App leaves the page inside Inspire"
+    assert not any(c[:2] == ("POST", "/api/2.0/workspace/delete") for c in seen["calls"]), "a held App leaves the page inside go/inspire"
     inst, context, seen = _builder(agent_ns, tmp_path / "failed", monkeypatch, **moving)
     inst._implement_deploy_app = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("the App deployment FAILED: boom"))
     with pytest.raises(Exception):
