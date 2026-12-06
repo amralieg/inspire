@@ -5,7 +5,8 @@
 // Every slide's first shape is named slide:<kind>[:<key>] so the slide sequence can be read back from the file.
 import PptxGenJS from 'pptxgenjs';
 import { BRAND_NAME, NOVA_SVG, runUrl, useCaseUrl } from '../brand.js';
-import { purposeParas, storyPick } from './storyParts.js';
+import { purposeParas, storyPick, fitExecSummary, execShown, EXEC_LABEL } from './storyParts.js';
+import { linesOf as wrapLines } from './agentPdf.js';
 import { portfolioChartSvg } from './designs/ucCharts.js';
 import { fit } from './docStyles.js';
 import { buildAgentModel, mix, agentOutline, DOC_COLORS as C, withDocTheme, DOC_INDEX_COLUMNS, DOC_QUALITY_ORDER, DOC_VALUE_LEFT, qualityColor } from './agentModel.js';
@@ -204,8 +205,13 @@ function summary(d, m) {
   d.header(s, T('pdf_exec_summary'));
   d.rect(s, 0.6, CT, 8.35, CB - CT, C.sand, { radius: 0.14 });
   d.rect(s, 0.6, CT, 0.1, CB - CT, C.teal);
-  const first = m.executive.slice(0, 2).filter(Boolean).map((p) => W_(p, 22)); // the PDF's exec page: the short summary; the purpose has its own slide after it
-  d.text(s, 0.95, CT + 0.2, 7.75, CB - CT - 0.4, first, { size: 22, spacing: 10 });
+  // REQ-820: the summary is one slide: the five paragraphs lose statements, then whole sentences, then type size until they fit the box (nothing under 14 pt).
+  const notices = m.executive.slice(0, Math.max(0, m.executive.length - (m.summary?.length || 2)));
+  const [bx, by, bw, bh] = [0.95, CT + 0.2, 7.75, CB - CT - 0.4]; const gap = 10; const pad = 0.04;
+  const heightPt = (ps, z) => ps.reduce((a, p) => a + wrapLines(p, z, (bw - 2 * pad) * 72 / 1.12, { bold: true }) * z * 1.22 + gap, 0); // every line at the bold width, as a word wrap
+  const { paras, size } = fitExecSummary(m, execShown(m, notices.length), { sizes: [22, 20, 18, 16, S.body], room: (bh - 2 * pad) * 72, measure: (ps, z) => heightPt([...notices, ...ps], z) });
+  const runs = [...notices, ...paras].map((p) => { const l = EXEC_LABEL.exec(p)?.[0]; return l ? [[l, { bold: true, color: C.ink }], [p.slice(l.length), {}]] : [[p, {}]]; });
+  d.text(s, bx, by, bw, bh, runs, { size, spacing: gap, name: 'summary:text' });
   d.grid([9.2, CT, 3.53, CB - CT], m.headline.length, 1, 0.15, (i, x, y, w, h) => d.tile(s, x, y, w, h, m.headline[i][0], m.headline[i][1], { valueSize: 32 }));
 }
 
