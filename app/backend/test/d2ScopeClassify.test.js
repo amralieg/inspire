@@ -427,3 +427,45 @@ test('RC11KF-K01-02: 12,000 tables in 200 catalogs with slow reads: every call r
   walk(cur.catalogs, (n) => { if (n.level === 'table' && !n.pending) tables += 1; });
   assert.equal(tables, 12000);
 });
+
+// c46 scale: 5,000 tables in 60 schemas. The follow-up calls the wizard makes on pending tables spend their whole budget on table batches:
+// the catalog and schema (parents of the picks, already sorted) are not asked again, so each call sorts more and the loop ends in fewer calls.
+test('c46-SCALE-01: 5,000 tables in 60 schemas: follow-ups on pending tables ask no catalog or schema prompt and finish in few calls', async () => {
+  const { classifyScope } = load();
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const schemas = Array.from({ length: 60 }, (_, i) => `s${i}`);
+  let parentAsks = 0;
+  let inFollow = false;
+  const deps = {
+    query: async (sql) => {
+      if (/information_schema\.catalogs/i.test(sql)) return [{ catalog_name: 'main', comment: '' }];
+      if (/\.schemata/i.test(sql)) return schemas.map((s) => ({ catalog_name: 'main', schema_name: s, comment: '' }));
+      if (/\.tables/i.test(sql)) return schemas.flatMap((s, i) => Array.from({ length: i < 20 ? 100 : 75 }, (_, k) => ({ table_catalog: 'main', table_schema: s, table_name: `t${k}`, table_type: 'MANAGED', comment: '' })));
+      return [];
+    },
+    ask: async (prompt) => {
+      const lines = [...String(prompt).matchAll(/^(\d+)\. /gm)];
+      await sleep(/TABLES:/.test(prompt) ? 400 : 300);
+      if (/CATALOGS:/.test(prompt)) { if (inFollow) parentAsks += 1; return lines.map(([, n]) => `${n}|p|b`).join('\n'); }
+      if (/SCHEMAS of/.test(prompt)) { if (inFollow) parentAsks += 1; return lines.map(([, n]) => `${n}|b`).join('\n'); }
+      return lines.map(([, n]) => `${n}|p|m`).join('\n');
+    },
+    now: Date.now,
+  };
+  const pendingOf = (out) => { const p = []; const go = (list) => (list || []).forEach((n) => { if (n.pending) p.push(n.fqn); else go(n.children); }); go(out.catalogs); return p; };
+  let cur = await classifyScope(deps, { budgetMs: 1000, chosen: true, picks: schemas.map((s) => `main.${s}`) });
+  let calls = 0;
+  inFollow = true;
+  while (pendingOf(cur).length && calls < 40) {
+    calls += 1;
+    const out = await classifyScope(deps, { budgetMs: 1000, chosen: true, picks: pendingOf(cur) });
+    const fresh = new Map();
+    const index = (list) => (list || []).forEach((n) => { fresh.set(n.fqn, n); index(n.children); });
+    index(out.catalogs);
+    const swap = (list) => (list || []).map((n) => (n.pending && fresh.has(n.fqn) ? fresh.get(n.fqn) : { ...n, children: swap(n.children) }));
+    cur = { catalogs: swap(cur.catalogs) };
+  }
+  assert.equal(pendingOf(cur).length, 0, 'all 5,000 tables sorted');
+  assert.equal(parentAsks, 0, 'no catalog or schema prompt in a follow-up on tables');
+  assert.ok(calls <= 4, `${calls} follow-up calls`);
+});
