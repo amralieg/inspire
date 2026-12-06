@@ -17555,7 +17555,7 @@ class TranslationService:
         "value_score": "Value",
         "feasibility_score": "Feasibility",
         "priority_score": "Priority",
-        "inspire_score": "Inspire Score",
+        "inspire_score": "go/inspire Score",
         "quality_score_header": "Quality Score",
         "pdf_title": "Strategic AI Use Cases Powered by Databricks AI", # MODIFIED
         "pdf_for": "For",
@@ -55762,7 +55762,7 @@ Only include entries for subdomains that need renaming. Start your response with
                 if show_elite:
                     columns.append((label(key), elite_score, True))
                 continue
-            columns.append((label(key), score(source), True))
+            columns.append(("Inspire Score" if english and key == "inspire_score" else label(key), score(source), True))
         columns += [(label(key), text(source), False) for key, source in self._USE_CASE_VIEW_TEXT]
         columns += [(label(key), text(source, ""), False) for key, source in self._USE_CASE_VIEW_KIND + self._USE_CASE_VIEW_LINES]
         level_getters = []
