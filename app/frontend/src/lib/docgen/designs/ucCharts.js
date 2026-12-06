@@ -340,11 +340,11 @@ export function portfolioChartSvg(type, useCases, { w = 520, h = 260, palette } 
     const mx = (x0 + x1) / 2; const my = (y0 + y1) / 2;
     const quad = `${box(X(mx), p.y, p.x + p.w - 10 - X(mx), Y(my) - p.y, P.soft, { op: 0.7 })}${txt(p.x + p.w - 14, p.y + 13, 'Quick wins', { size: 10.5, fill: P.cats[0], weight: 700, anchor: 'end' })}`;
     const axes = `${seg(p.x + 30, p.y + p.h - 16, p.x + p.w - 10, p.y + p.h - 16, P.muted, 1)}${seg(p.x + 30, p.y, p.x + 30, p.y + p.h - 16, P.muted, 1)}${txt(p.x + 30 + (p.w - 40) / 2, p.y + p.h - 2, 'Priority score', { size: 10, fill: P.muted, anchor: 'middle' })}${txt(p.x, p.y + 8, yKey[1], { size: 10, fill: P.muted })}`;
-    // Each circle carries the UC part of its id (12 px, the legibility floor), so a circle that would cover another slides along a spiral to the nearest free spot inside the plot (the roomiest one when none is free).
+    // Each circle carries the UC part of its id (12 px, the legibility floor), so a circle that would cover another slides along a spiral until its label clears the others (40 px across or 17 px down), else to the roomiest spot.
     const at = []; const lo = [p.x + 50, p.y + 24]; const hi = [p.x + p.w - 30, p.y + p.h - 24];
-    const gap = (q) => Math.min(Infinity, ...at.map((o) => Math.hypot(o[0] - q[0], o[1] - q[1])));
+    const gap = (q) => Math.min(Infinity, ...at.map((o) => Math.max(Math.abs(o[0] - q[0]) / 40, Math.abs(o[1] - q[1]) / 17)));
     const dots = pts.map((f, i) => { const c0 = [X(f.priority), Y(f[yKey[0]])]; let best = null;
-      for (let k = 0; k < 400 && !(best && best[1] >= 42); k += 1) { const q = [Math.min(hi[0], Math.max(lo[0], c0[0] + 3 * Math.sqrt(k) * Math.cos(k * 2.4))), Math.min(hi[1], Math.max(lo[1], c0[1] + 3 * Math.sqrt(k) * Math.sin(k * 2.4)))]; const g = gap(q); if (!best || g > best[1]) best = [q, g]; }
+      for (let k = 0; k < 400 && !(best && best[1] >= 1); k += 1) { const q = [Math.min(hi[0], Math.max(lo[0], c0[0] + 3 * Math.sqrt(k) * Math.cos(k * 2.4))), Math.min(hi[1], Math.max(lo[1], c0[1] + 3 * Math.sqrt(k) * Math.sin(k * 2.4)))]; const g = gap(q); if (!best || g > best[1]) best = [q, g]; }
       const c = best[0]; at.push(c);
       return `${dot(c[0], c[1], 20, P.cats[i % P.cats.length], { op: 0.9 })}${txt(c[0], c[1] + 4, ucPartOf(f.id), { size: 12, fill: '#ffffff', weight: 700, anchor: 'middle' })}`; }).join('');
     const ticks = [x0 + 0.5, x1 - 0.5].map((v) => txt(X(v), p.y + p.h - 4, fmt(v), { size: 9.5, fill: P.muted, anchor: 'middle' })).join('');
