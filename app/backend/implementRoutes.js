@@ -2842,15 +2842,18 @@ function registerImplementRoutes(app, deps) {
   const outsideRange = (amount, range = VALUE_RANGE) => !Number.isFinite(amount) || amount < range.low || amount > range.high;
   // The range the plan is asked to land in: the anchor's when the anchor call answered, else the generic one.
   const rangeOf = (anchor) => (anchor ? { low: anchor.low, high: anchor.high } : VALUE_RANGE);
-  const rangeMessages = (messages, retry, anchor = null) => {
+  // REQ-451: every amount in the prompt carries the run's currency code, and the model is told to write its own with it.
+  const rangeMessages = (messages, retry, anchor = null, currency = 'USD') => {
     const { low, high } = rangeOf(anchor);
+    const money = (n) => `${n} ${currency}`;
+    const unit = ` Write every money amount in a "why" with ${currency} after it, never a bare number.`;
     const lead = anchor
-      ? `\nThis use case is likely worth about ${anchor.typical} per year (between ${low} and ${high}) in the run's currency${anchor.reason ? `: ${anchor.reason}` : ''}. Choose the estimates so the total lands in that range and near the likely value, and say in each driver's "why" which driver moves the value into it. Never leave every driver off.`
-      : `\nOne use case is usually worth ${low}-${high} per year in the run's currency: choose the estimates so the total lands in that range, and say in each driver's "why" which driver moves the value into it. Never leave every driver off.`;
+      ? `\nThis use case is likely worth about ${money(anchor.typical)} per year (between ${money(low)} and ${money(high)})${anchor.reason ? `: ${anchor.reason}` : ''}. Choose the estimates so the total lands in that range and near the likely value, and say in each driver's "why" which driver moves the value into it.${unit} Never leave every driver off.`
+      : `\nOne use case is usually worth ${money(low)} to ${money(high)} per year: choose the estimates so the total lands in that range, and say in each driver's "why" which driver moves the value into it.${unit} Never leave every driver off.`;
     return messages.map((m, i) => (i === 0
       ? { ...m, content: `${m.content}${lead}` }
       : i === messages.length - 1 && retry
-        ? { ...m, content: `${m.content}\nYour previous plan gave ${retry.amount} per year, which is ${retry.amount === 0 ? 'zero, and a use case is never worth 0' : retry.amount < low ? `below ${low}` : `above ${high}`}. Plan again so the total is between ${low} and ${high} per year.` }
+        ? { ...m, content: `${m.content}\nYour previous plan gave ${money(retry.amount)} per year, which is ${retry.amount === 0 ? `zero, and a use case is never worth 0 ${currency}` : retry.amount < low ? `below ${money(low)}` : `above ${money(high)}`}. Plan again so the total is between ${money(low)} and ${money(high)} per year.` }
         : m));
   };
   // The yearly the plan gives with its own defaults (what bulk Calculate saves), or null when the plan has no readable amount.
@@ -2890,9 +2893,9 @@ function registerImplementRoutes(app, deps) {
   }
 
   // FX-101: a reasoning model's thinking counts against max_tokens; the live plan needed 1681 in all, so 1500 cut it mid-JSON (D-aws-05: every JSON call uses FB.JSON_ANSWER_MAX_TOKENS).
-  async function modelPlanOf(req, table, columns, groupBy, useCase = null, retry = null, anchor = null, counted = null) {
+  async function modelPlanOf(req, table, columns, groupBy, useCase = null, retry = null, anchor = null, counted = null, currency = 'USD') {
     const without = (reason) => ({ ...VCP.defaultPlanOf(useCase, columns, groupBy), model_reason: reason });
-    const asked = await askChatModel(req, rangeMessages(VCP.planMessages({ table, columns, useCase, rows: counted && Number(counted.records) }), retry, anchor), FB.JSON_ANSWER_MAX_TOKENS);
+    const asked = await askChatModel(req, rangeMessages(VCP.planMessages({ table, columns, useCase, rows: counted && Number(counted.records) }), retry, anchor, currency), FB.JSON_ANSWER_MAX_TOKENS);
     if (!asked.got) return without(asked.reason);
     const plan = VCP.planFrom(asked.got.data, columns, groupBy);
     const usable = plan.drivers.some((d) => d.on) || plan.metrics.length || plan.case_filter || plan.case_noun !== 'record';
@@ -3010,7 +3013,7 @@ function registerImplementRoutes(app, deps) {
       const range = rangeOf(anchor);
       let read = null;
       const planOnce = async (retry) => {
-        let plan = await modelPlanOf(req, table, columns, String(req.body?.group_by || '').trim(), useCase, retry, anchor, scopedPopulation);
+        let plan = await modelPlanOf(req, table, columns, String(req.body?.group_by || '').trim(), useCase, retry, anchor, scopedPopulation, currencyOf(req.body?.currency));
         if (anchor && anchor.business_revenue_estimate > 0) plan = { ...plan, business_revenue: anchor.business_revenue_estimate }; // REQ-654: the yearly value never passes the business revenue
         // The model's filter is only a suggestion once the person has chosen a scope: it is returned, never applied.
         if (chosen) plan = { ...plan, suggested_filter: plan.case_filter, case_filter: null, scope: chosen };

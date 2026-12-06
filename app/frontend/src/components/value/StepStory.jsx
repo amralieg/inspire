@@ -1,7 +1,10 @@
 import { SOURCE_TAGS, adjustmentText, polishOk } from '../../lib/valueStory.js';
-import { figureText } from '../../lib/valueWizard.js';
+import { figureText, unitOf } from '../../lib/valueWizard.js';
 
 const INPUT = 'w-20 rounded-md border border-border px-1.5 py-0.5 text-end text-sm tabular-nums';
+
+// REQ-451: every typed number shows its unit (%, the run's currency, hours or the count noun), the one the sliders use.
+const Unit = ({ p, currency }) => <span data-param-unit="" className="shrink-0 self-center text-sm text-text-secondary">{unitOf(p, currency)}</span>;
 
 // FX-106: a compact two-line cell (label, then tag, value and owner) in a grid, so all the parameters fit the dialog body without a scroll.
 function ParamRow({ p, currency, onValue, onOwner }) {
@@ -16,7 +19,7 @@ function ParamRow({ p, currency, onValue, onOwner }) {
         {many ? (
           <span className="flex gap-1">{p.value.map((v, i) => (
             <input key={i} type="number" aria-label={`${p.label}, year ${i + 1}`} value={v} className="w-14 rounded-md border border-border px-1 py-0.5 text-end text-sm tabular-nums"
-              onChange={(e) => onValue(p.id, p.value.map((x, j) => (j === i ? Number(e.target.value) : x)))} />))}</span>
+              onChange={(e) => onValue(p.id, p.value.map((x, j) => (j === i ? Number(e.target.value) : x)))} />))}<Unit p={p} currency={currency} /></span>
         ) : p.adjustment ? (
           <span data-param-adjustment="" className="w-20 shrink-0 text-end text-sm font-semibold tabular-nums">{adjustmentText({ ...p, how: p.kind === 'pct' ? 'pct' : 'amt' }, currency)}</span>
         ) : p.source === 'data' ? (
@@ -25,6 +28,7 @@ function ParamRow({ p, currency, onValue, onOwner }) {
           <input type="number" min={0} step="any" aria-label={p.label} value={p.value ?? ''} className={INPUT}
             onChange={(e) => e.target.value !== '' && onValue(p.id, Number(e.target.value))} />
         )}
+        {!p.adjustment && p.source !== 'data' && !many && <Unit p={p} currency={currency} />}
         <input dir="auto" type="text" aria-label={`Owner of ${p.label}`} placeholder="Owner" value={p.owner || ''} onChange={(e) => onOwner(p.id, e.target.value)}
           className="min-w-0 flex-1 rounded-md border border-border px-1.5 py-0.5 text-sm" />
       </div>
