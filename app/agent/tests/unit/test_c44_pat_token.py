@@ -84,3 +84,15 @@ def test_verify_skips_app_checks_when_a_pat_gets_401_from_the_app(monkeypatch, t
     result = rc.verify(w, "t", "", "app", "k", tmp_path)
     assert result["app_checks"].startswith("skipped: the profile token is a PAT")
     assert result["app"] == "app" and "defaults_status" not in result
+
+
+def test_install_gate_defers_app_side_fields_when_app_checks_were_skipped(capsys):
+    skipped = {"result": "SUCCESS", "envSkipsSetupWizard": None, "app_checks": "skipped: the profile token is a PAT"}
+    assert rc.install_failures(skipped) == []
+    assert "deferred to the serverless walk" in capsys.readouterr().out
+    assert rc.install_failures({**skipped, "result": "FAILED"}) != []
+
+
+def test_install_gate_still_fails_when_app_checks_ran(capsys):
+    assert len(rc.install_failures({"result": "SUCCESS", "envSkipsSetupWizard": False})) == 1
+    assert "deferred" not in capsys.readouterr().out

@@ -507,7 +507,9 @@ def install_failures(result):
     failed = []
     if result.get("result") != "SUCCESS":
         failed.append(f"the installer job {result.get('run_id')} ended {result.get('result')}")
-    if result.get("envSkipsSetupWizard") is not True:
+    if str(result.get("app_checks", "")).startswith("skipped"):
+        say("the App-side gate (envSkipsSetupWizard, health, landing) is deferred to the serverless walk")
+    elif result.get("envSkipsSetupWizard") is not True:
         failed.append(f"/api/defaults gives envSkipsSetupWizard {result.get('envSkipsSetupWizard')!r}, so the App opens on the setup wizard")
     return failed
 
