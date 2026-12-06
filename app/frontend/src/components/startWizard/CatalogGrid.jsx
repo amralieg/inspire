@@ -5,6 +5,7 @@
 // some of what it holds is; `picked` stores the highest fully-ticked ancestor, so ticking every schema of a catalog stores the catalog.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronRight, KeyRound, Loader2 } from 'lucide-react';
+import CheckAccessNow from '../CheckAccessNow';
 import { canReadNow, requestAccessFor } from '../../lib/accessRequest';
 import { raisePermissions } from '../../lib/permissionBus';
 import { devWarningText, looksDev } from '../../lib/devNames';
@@ -180,6 +181,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
       {error && <PlainMessage text={error} role="alert" className="text-sm text-error-fg" />}
       {!error && rows.length === 0 && <p className="text-sm text-text-secondary">No catalogs found.</p>}
       {(onPick || onChange) && showLocked && <p data-grid-locked-note="" className="mb-2 text-xs text-text-secondary">Rows marked Request Access cannot be ticked until you have access.</p>}
+      {Object.values(sent).includes('Request sent') && <div className="mb-2"><CheckAccessNow /></div>}
       {rows.length > 0 && (
         <table data-catalog-grid="" className="w-full table-fixed border-collapse text-start">
           <thead><tr className="text-xs text-text-secondary"><th scope="col" className="py-1 text-start font-semibold">{head}</th><th scope="col" className="w-44 py-1 text-start font-semibold">Access</th></tr></thead>

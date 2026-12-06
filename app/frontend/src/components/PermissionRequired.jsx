@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import ModalDialog from './ModalDialog';
 import { copyStepsText, copyText, grantAsk, grantListKey, groupGrants } from '../lib/permissionBus';
+import CheckAccessNow from './CheckAccessNow';
 import { canReadNow, checkAccessRequest, offerShown, sendAccessRequest, statementsOf } from '../lib/accessRequest';
 import { groupRequestLinks, linksOfRun, otherRequestLinks, requestFormLink, requestSentText, statementObjects } from '../lib/accessRequestText';
 import RequestSteps from './RequestSteps';
@@ -141,6 +142,7 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
           {notes.map((note) => <p key={note} className="text-sm text-text-primary break-words">{note}</p>)}
         </div>
       )}
+      {phase === 'sent' && <CheckAccessNow />}
       {requestText && <p role="status" data-access-request-result="" className="text-sm text-text-primary break-words">{requestText}</p>}
       {open && <RequestSteps name={formLink.full_name} reason={formLink.reason} />}
       {linkShown && formLink && <a data-request-form-link="" href={formLink.url} target="_blank" rel="noopener noreferrer" className="text-sm text-text-primary underline break-all">{formLink.full_name}</a>}

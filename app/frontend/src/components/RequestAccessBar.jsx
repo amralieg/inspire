@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { canReadNow, requestAccessFor } from '../lib/accessRequest';
 import { splitTechnical } from '../lib/plainText';
 import RequestSteps from './RequestSteps';
+import CheckAccessNow from './CheckAccessNow';
 
 const lineOf = (r) => {
   const where = (Array.isArray(r.destinations) ? r.destinations.filter(Boolean) : []).join(', ');
@@ -84,6 +85,7 @@ export default function RequestAccessBar({ objects, onSent }) {
       </div>
       {refused && <RequestSteps name={refused.full_name} reason={refused.reason} />}
       {failure && <p className="text-xs text-error-fg">{failure}</p>}
+      {results.some((r) => r.sent) && <CheckAccessNow />}
       {results.map((r) => { const can = r.for !== 'inspire' && readNow.has(r.full_name); return (
         <div key={`${r.full_name}|${r.for || 'person'}`} className="space-y-1">
           <div data-access-request-row={r.full_name} className="flex flex-wrap items-center gap-2">
