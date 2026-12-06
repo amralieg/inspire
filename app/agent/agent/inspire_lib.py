@@ -13127,7 +13127,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "c838ddf3cdf1c3f03677229163edee9d15d198c44e842f9cef6b0ad679c0c70a", "size": 2044788}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "61a1d9d40c9c57e78fb165deaa612fd4c5db3aa0ae99c8b6d717fa3a84763677", "size": 269772}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "8461a947edc10f85e13d6ac12025625abf9c27a1be139c688f72323a5885dac1", "size": 299668}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "403c13afec08e3d123cfed75247adc8847891f3ca82cd68d05064cb02602550d", "size": 2044784}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "61a1d9d40c9c57e78fb165deaa612fd4c5db3aa0ae99c8b6d717fa3a84763677", "size": 269772}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "8461a947edc10f85e13d6ac12025625abf9c27a1be139c688f72323a5885dac1", "size": 299668}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -19231,7 +19231,7 @@ IMPLEMENT_GENIE_SPACE_COUPLED = {"space": ("space",), "questions": ("questions",
                                  "instructions": ("instructions", "questions", "data")}
 IMPLEMENT_VIBES_ARTIFACT_CHARS = 30000
 IMPLEMENT_VIBES_SAMPLE_ROWS = 5
-IMPLEMENT_VIBES_UNCHECKED = "Inspire could not check this ask"
+IMPLEMENT_VIBES_UNCHECKED = "go/inspire could not check this ask"
 IMPLEMENT_VIBES_NO_ANSWER = f"{IMPLEMENT_VIBES_UNCHECKED}: the check gave no usable answer for it"
 IMPLEMENT_VIBES_GROUPING_RE = re.compile(r"(?i)\b(?:by|per|across|for\s+(?:each|every))\s+([^.,;:!?()\[\]\"“”]+)")
 IMPLEMENT_VIBES_MEASURE_RE = re.compile(
@@ -21090,7 +21090,7 @@ def implement_part_problems(asset_status, previous_spec, spec) -> list:
     for asset in dict.fromkeys(retry + implement_vibed_parts(previous_spec, spec)):
         if not implement_part_built(asset_status, asset):
             label = implement_part(asset, implement_notebook_impact(asset_status))[1]
-            problems.append(f"Inspire has not built the {label} on this MVP, so it cannot rebuild it with your vibes; pick one "
+            problems.append(f"go/inspire has not built the {label} on this MVP, so it cannot rebuild it with your vibes; pick one "
                             "this MVP built")
     return problems
 
@@ -21320,7 +21320,7 @@ def implement_digest_relinked(text: str, line: str) -> str:
 
 
 def implement_app_shown(host: dict) -> tuple:
-    return ("the page inside Inspire", "") if (host or {}).get("hosted") else (f"the App {host['name']}", host["name"])
+    return ("the page inside go/inspire", "") if (host or {}).get("hosted") else (f"the App {host['name']}", host["name"])
 
 
 def implement_app_hosted_asset(hosted: dict) -> dict:
@@ -21402,7 +21402,7 @@ def _implement_merge_targets(outputs: dict, chosen: dict) -> tuple:
         target = _implement_text_value(asked.get(name)) if chosen[name] else ""
         target = target.lower() if name == "app" else target
         if target and not (IMPLEMENT_APP_NAME_RE if name == "app" else IMPLEMENT_ASSET_ID_RE).fullmatch(target):
-            errors.append(f"outputs.merge.{name} {_implement_shown(asked.get(name))} must name an existing Inspire {IMPLEMENT_MERGE_LABELS[name]}")
+            errors.append(f"outputs.merge.{name} {_implement_shown(asked.get(name))} must name an existing go/inspire {IMPLEMENT_MERGE_LABELS[name]}")
             target = ""
         merge[name] = target
     return merge, errors
@@ -25552,7 +25552,7 @@ IMPLEMENT_APP_LOOK_CHOICES = {"style": ("a", "b", "c"), "layout": ("sidebar", "t
                               "palette": ("default", "muted", "vivid", "ocean", "sunset", "earth", "jewel", "nordic", "berry", "pop",
                                           "neon", "solid", "mono"),
                               "theme": ("light", "dark")}
-IMPLEMENT_APP_OWNER_RE = re.compile(r"^Inspire use case (\S+) \(session (\d+)\)")
+IMPLEMENT_APP_OWNER_RE = re.compile(r"^(?:go/inspire|Inspire) use case (\S+) \(session (\d+)\)")
 IMPLEMENT_GENIE_MAX_TABLES = 50
 IMPLEMENT_APP_OPTIONS = {"modify": False, "replace_edits": False, "decisions": True, "alerts": False}
 # The experience is a choice: agentic (the Agent page first), ui (the classic pages) or both. A new build starts classic (ui); a rebuild
@@ -25590,28 +25590,28 @@ IMPLEMENT_APP_CHECK_RESULTS = ("_implement_app_speeds", "_implement_app_design",
 IMPLEMENT_APP_BACKENDS = ("lakebase", "delta")
 IMPLEMENT_APP_PLACEMENTS = ("domain", "use_case", "business", "inspire")
 IMPLEMENT_APP_HOSTED = IMPLEMENT_APP_PLACEMENTS[-1]
-IMPLEMENT_APP_HOSTED_LABEL = "Inside Inspire"
+IMPLEMENT_APP_HOSTED_LABEL = "Inside go/inspire"
 IMPLEMENT_APP_HOSTED_TAG = "Not recommended, only for testing"
 IMPLEMENT_APP_PLACEMENT_WORDS = {"domain": "one App per business domain", "use_case": "one App per use case",
                                  "business": "one App for all use cases",
-                                 IMPLEMENT_APP_HOSTED: f"{IMPLEMENT_APP_HOSTED_LABEL}, each use case's page in Inspire's Run tab; "
+                                 IMPLEMENT_APP_HOSTED: f"{IMPLEMENT_APP_HOSTED_LABEL}, each use case's page in go/inspire's Run tab; "
                                                        f"{IMPLEMENT_APP_HOSTED_TAG.lower()}"}
 IMPLEMENT_APP_HOSTED_ERRORS = {
-    "backend": "a page inside Inspire reads Delta tables; Lakebase needs an App of its own",
-    "merge": "a page inside Inspire belongs to this use case alone, so it cannot be added to another App; leave outputs.merge.app empty",
-    "warehouse": ("a page inside Inspire needs outputs.app_warehouse_id, the SQL warehouse the App reads with; the App needs CAN MANAGE on it"),
-    "inspire_url": ("outputs.inspire_url must be the https address of the Inspire App with nothing after its host, such as "
-                    "https://inspire.example.com: every App page and dashboard links to its use case on Inspire's Review page")}
+    "backend": "a page inside go/inspire reads Delta tables; Lakebase needs an App of its own",
+    "merge": "a page inside go/inspire belongs to this use case alone, so it cannot be added to another App; leave outputs.merge.app empty",
+    "warehouse": ("a page inside go/inspire needs outputs.app_warehouse_id, the SQL warehouse the App reads with; the App needs CAN MANAGE on it"),
+    "inspire_url": ("outputs.inspire_url must be the https address of the go/inspire App with nothing after its host, such as "
+                    "https://inspire.example.com: every App page and dashboard links to its use case on go/inspire's Review page")}
 IMPLEMENT_APP_HOSTED_ID_CHARS = 63
 IMPLEMENT_APP_HOSTED_ID_RE = re.compile(rf"^[a-z0-9-]{{1,{IMPLEMENT_APP_HOSTED_ID_CHARS}}}$")
 IMPLEMENT_APP_HOSTED_VERSION_RE = re.compile(r"^v[0-9]+$")
 IMPLEMENT_APP_HOSTED_URL_RE = re.compile(r"^https://(?=[a-z0-9.-]{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
                                          r"(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$")
 IMPLEMENT_APP_HOSTED_SETTING = "host"
-IMPLEMENT_APP_HOSTED_EMAIL = "Open this use case's page in Inspire's Run tab"
+IMPLEMENT_APP_HOSTED_EMAIL = "Open this use case's page in go/inspire's Run tab"
 IMPLEMENT_DIGEST_APP_LINE = "Open the Impact page of the App"
-IMPLEMENT_DIGEST_RELINK_PLAN = "point the weekly impact email at the new Inspire address"
-IMPLEMENT_REVIEW_LABEL = "Open in Inspire Review"
+IMPLEMENT_DIGEST_RELINK_PLAN = "point the weekly impact email at the new go/inspire address"
+IMPLEMENT_REVIEW_LABEL = "Open in go/inspire Review"
 IMPLEMENT_DIGEST_RESULT = "{{QUERY_RESULT_TABLE}}"
 IMPLEMENT_APP_DELTA_REQUIREMENTS = {"requirements.txt": ""}
 IMPLEMENT_LAKEBASE_PROJECT = "inspire-apps"
@@ -29861,7 +29861,7 @@ def implement_app_choices(outputs, experience_default=IMPLEMENT_APP_EXPERIENCE_D
         if key not in IMPLEMENT_APP_LOOK_CHOICES:
             errors.append(f"the App look has no setting {_implement_shown(key)}; it sets only {', '.join(IMPLEMENT_APP_LOOK_CHOICES)}")
         elif choice is None or (choice and choice not in IMPLEMENT_APP_LOOK_CHOICES[key]):
-            errors.append(f"the App {key} {_implement_shown(value)} is not one Inspire offers; pick one of "
+            errors.append(f"the App {key} {_implement_shown(value)} is not one go/inspire offers; pick one of "
                           f"{', '.join(IMPLEMENT_APP_LOOK_CHOICES[key])}")
         elif choice:
             look[key] = choice
@@ -29869,7 +29869,7 @@ def implement_app_choices(outputs, experience_default=IMPLEMENT_APP_EXPERIENCE_D
     for key, value in _implement_mapping(outputs.get("app_options"), "outputs.app_options", errors).items():
         if key == "experience":
             if value is not None and value not in IMPLEMENT_APP_EXPERIENCES:
-                errors.append(f"the App experience {_implement_shown(value)} is not one Inspire offers; pick one of {', '.join(IMPLEMENT_APP_EXPERIENCES)}")
+                errors.append(f"the App experience {_implement_shown(value)} is not one go/inspire offers; pick one of {', '.join(IMPLEMENT_APP_EXPERIENCES)}")
             elif value is not None:
                 options[key] = value
         elif key not in IMPLEMENT_APP_OPTIONS:
@@ -29894,7 +29894,7 @@ def implement_app_choices(outputs, experience_default=IMPLEMENT_APP_EXPERIENCE_D
     placement = None if placement is None else placement.lower()
     if placement is None or (placement and placement not in IMPLEMENT_APP_PLACEMENTS):
         listed = [f"'{name}' ({IMPLEMENT_APP_PLACEMENT_WORDS[name]})" for name in IMPLEMENT_APP_PLACEMENTS]
-        errors.append(f"choose how Inspire organizes Apps: {', '.join(listed[:-1])} or {listed[-1]}, not {_implement_shown(raw_placement)}")
+        errors.append(f"choose how go/inspire organizes Apps: {', '.join(listed[:-1])} or {listed[-1]}, not {_implement_shown(raw_placement)}")
         placement = ""
     picked, raw_charts = [], outputs.get("app_charts")
     if raw_charts is not None and not isinstance(raw_charts, list):
@@ -32079,7 +32079,7 @@ def implement_app_host(name: str) -> dict:
 
 
 def implement_app_owner_tag(uc_id: str, session_id) -> str:
-    return f"Inspire use case {uc_id} (session {session_id})"
+    return f"go/inspire use case {uc_id} (session {session_id})"
 
 
 def implement_app_source_dir(base: str, app_name: str) -> str:

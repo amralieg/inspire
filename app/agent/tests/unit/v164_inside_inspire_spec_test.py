@@ -1,4 +1,4 @@
-"""Inside Inspire, the fourth App placement: the wizard's choice to host a use case's page in Inspire's Run tab instead of a Databricks
+"""Inside go/inspire, the fourth App placement: the wizard's choice to host a use case's page in go/inspire's Run tab instead of a Databricks
 App of its own. The spec keeps it with the App's own access (or per-viewer access when chosen), Delta tables, no App to join and a SQL warehouse the App reads with,
 and a move to or from it rebuilds the App part alone, offline."""
 import json
@@ -10,14 +10,14 @@ from v140_implement_test import FIXTURE, VALID
 
 PARITY = os.path.join(os.path.dirname(FIXTURE), "implement_spec_parity.json")
 HOSTED = {"app_placement": "inspire", "app_access": "user", "app_backend": "delta", "app_warehouse_id": "wh2"}
-BACKEND = "a page inside Inspire reads Delta tables; Lakebase needs an App of its own"
-MERGE = "a page inside Inspire belongs to this use case alone, so it cannot be added to another App; leave outputs.merge.app empty"
-WAREHOUSE = ("a page inside Inspire needs outputs.app_warehouse_id, the SQL warehouse the App reads with; the App needs CAN MANAGE "
+BACKEND = "a page inside go/inspire reads Delta tables; Lakebase needs an App of its own"
+MERGE = "a page inside go/inspire belongs to this use case alone, so it cannot be added to another App; leave outputs.merge.app empty"
+WAREHOUSE = ("a page inside go/inspire needs outputs.app_warehouse_id, the SQL warehouse the App reads with; the App needs CAN MANAGE "
              "on it")
-ADDRESS = ("outputs.inspire_url must be the https address of the Inspire App with nothing after its host, such as "
-           "https://inspire.example.com: every App page and dashboard links to its use case on Inspire's Review page")
-PLACEMENTS = ("choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), "
-              "'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not "
+ADDRESS = ("outputs.inspire_url must be the https address of the go/inspire App with nothing after its host, such as "
+           "https://inspire.example.com: every App page and dashboard links to its use case on go/inspire's Review page")
+PLACEMENTS = ("choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), "
+              "'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not "
               "recommended, only for testing), not {}")
 ASSETS = {"dashboard": "d1", "genie_space": "g1", "app": "churn-desk", "preview_run_id": 9}
 
@@ -33,7 +33,7 @@ def _validated(ns, **changes):
 def test_inside_inspire_is_the_fourth_placement_with_its_label_and_tag(agent_ns):
     assert agent_ns["IMPLEMENT_APP_PLACEMENTS"] == ("domain", "use_case", "business", "inspire")
     assert agent_ns["IMPLEMENT_APP_HOSTED"] == "inspire"
-    assert (agent_ns["IMPLEMENT_APP_HOSTED_LABEL"], agent_ns["IMPLEMENT_APP_HOSTED_TAG"]) == ("Inside Inspire",
+    assert (agent_ns["IMPLEMENT_APP_HOSTED_LABEL"], agent_ns["IMPLEMENT_APP_HOSTED_TAG"]) == ("Inside go/inspire",
                                                                                             "Not recommended, only for testing")
     assert agent_ns["IMPLEMENT_APP_HOSTED_ERRORS"] == {"backend": BACKEND, "merge": MERGE, "warehouse": WAREHOUSE,
                                                        "inspire_url": ADDRESS}
@@ -47,12 +47,12 @@ def test_a_page_inside_inspire_with_per_viewer_access_delta_and_a_warehouse_is_k
     outputs = spec["outputs"]
     assert (outputs["app_placement"], outputs["app_access"], outputs["app_backend"], outputs["app_warehouse_id"]) == (
         "inspire", "user", "delta", "wh2")
-    assert outputs["app_name"] == "", "a page inside Inspire has no App, so the App name is not kept"
+    assert outputs["app_name"] == "", "a page inside go/inspire has no App, so the App name is not kept"
     assert outputs["merge"]["app"] == "" and agent_ns["implement_app_hosted"](outputs) is True
     assert agent_ns["implement_app_hosted"](_validated(agent_ns)[0]["outputs"]) is False
     assert agent_ns["implement_app_hosted"](dict(outputs, app=False)) is False, "a placement without an App hosts nothing"
     assert outputs["app_options"]["decisions"] is True and outputs["app_options"]["alerts"] is False, (
-        "a page inside Inspire records decisions in each viewer's name and sends no alerts")
+        "a page inside go/inspire records decisions in each viewer's name and sends no alerts")
 
 
 @pytest.mark.parametrize("changes,problem", [
@@ -118,34 +118,34 @@ def test_the_shared_fixtures_carry_the_inside_inspire_cases_the_app_checks_too(a
     with open(FIXTURE) as handle:
         fixture = json.load(handle)
     names = {case["name"] for case in fixture["cases"]}
-    assert {"app moved inside Inspire", "app moved out of Inspire", "app name changed inside Inspire"} <= names
+    assert {"app moved inside go/inspire", "app moved out of go/inspire", "app name changed inside go/inspire"} <= names
     plans = {entry["name"]: entry for entry in fixture["plans"]}
-    for name in ("a move inside Inspire rebuilds only the App", "a move out of Inspire rebuilds only the App"):
+    for name in ("a move inside go/inspire rebuilds only the App", "a move out of go/inspire rebuilds only the App"):
         assert plans[name]["summary"]["build"] == ["app"] and plans[name]["summary"]["refill"] is False
     assert fixture["contract_tables"]["IMPLEMENT_APP_PLACEMENTS"] == list(agent_ns["IMPLEMENT_APP_PLACEMENTS"])
     with open(PARITY) as handle:
         parity = json.load(handle)
-    hosted = [case for case in parity["cases"] if case["name"].startswith("inside Inspire")]
+    hosted = [case for case in parity["cases"] if case["name"].startswith("inside go/inspire")]
     assert len(hosted) >= 5
     assert any(case["errors"] == [] for case in hosted)
     assert any(MERGE in case["errors"] for case in hosted) and any(WAREHOUSE in case["errors"] for case in hosted)
     stale = [case["name"] for case in parity["cases"] if any("'business' (one App for all use cases), not" in e for e in case["errors"])]
     assert stale == [], "every placement error names the four placements"
     assert parity["clean"]["outputs"]["inspire_url"] == "https://inspire.example.com"
-    addressed = {case["name"]: case for case in parity["cases"] if "Inspire address" in case["name"]}
+    addressed = {case["name"]: case for case in parity["cases"] if "go/inspire address" in case["name"]}
     assert len(addressed) >= 19 and sum(case["errors"] == [ADDRESS] for case in addressed.values()) >= 13
-    for name in ("inside Inspire with the Inspire address", "inside Inspire with an Inspire address that ends in a slash",
-                 "an App of its own with the Inspire address in capitals and a slash"):
+    for name in ("inside go/inspire with the go/inspire address", "inside go/inspire with an go/inspire address that ends in a slash",
+                 "an App of its own with the go/inspire address in capitals and a slash"):
         assert addressed[name]["errors"] == [] and not any(path == ["outputs", "inspire_url"] for path, _v in addressed[name]["changes"]), name
-    for name in ("an App of its own with no Inspire address", "an App for the domain with no Inspire address",
-                 "one App for all use cases with no Inspire address", "a dashboard with no App and no Inspire address",
-                 "inside Inspire with a blank Inspire address", "an App of its own refuses an Inspire address with a path"):
+    for name in ("an App of its own with no go/inspire address", "an App for the domain with no go/inspire address",
+                 "one App for all use cases with no go/inspire address", "a dashboard with no App and no go/inspire address",
+                 "inside go/inspire with a blank go/inspire address", "an App of its own refuses an go/inspire address with a path"):
         assert addressed[name]["errors"] == [ADDRESS], name
-    assert addressed["no App and no dashboard drops the Inspire address"]["errors"] == []
-    assert [["outputs", "inspire_url"], ""] in addressed["no App and no dashboard drops the Inspire address"]["changes"]
-    assert "the Inspire address set inside Inspire" not in names, "a spec always carries the Inspire address, so none is set later"
-    assert next(c for c in fixture["cases"] if c["name"] == "the Inspire address changed inside Inspire")["classes"] == ["outputs"]
-    summary = plans["a new Inspire address rebuilds the App with its new Review link"]["summary"]
+    assert addressed["no App and no dashboard drops the go/inspire address"]["errors"] == []
+    assert [["outputs", "inspire_url"], ""] in addressed["no App and no dashboard drops the go/inspire address"]["changes"]
+    assert "the go/inspire address set inside go/inspire" not in names, "a spec always carries the go/inspire address, so none is set later"
+    assert next(c for c in fixture["cases"] if c["name"] == "the go/inspire address changed inside go/inspire")["classes"] == ["outputs"]
+    summary = plans["a new go/inspire address rebuilds the App with its new Review link"]["summary"]
     assert summary["build"] == [] and "app" in summary["refresh"] and summary["refill"] is False and summary["schedule"] is False
     cases = {case["name"]: case for case in fixture["cases"]}
     validate = agent_ns["validate_implement_spec"]
@@ -159,7 +159,7 @@ def test_the_shared_fixtures_carry_the_inside_inspire_cases_the_app_checks_too(a
     tables = fixture["contract_tables"]
     assert tables["IMPLEMENT_DIGEST_APP_LINE"] == "Open the Impact page of the App"
     assert tables["IMPLEMENT_APP_HOSTED_ERRORS"]["inspire_url"] == ADDRESS
-    assert tables["IMPLEMENT_APP_HOSTED_EMAIL"] == "Open this use case's page in Inspire's Run tab"
+    assert tables["IMPLEMENT_APP_HOSTED_EMAIL"] == "Open this use case's page in go/inspire's Run tab"
 
 
 @pytest.mark.parametrize("placement", ["inspire", "use_case", "domain", "business"])
@@ -192,7 +192,7 @@ def test_an_app_or_a_dashboard_refuses_an_inspire_address_that_is_missing_or_any
 
 def test_the_inspire_address_is_dropped_with_no_app_and_no_dashboard_and_a_new_one_rebuilds_their_review_links(agent_ns):
     spec, errors = _validated(agent_ns, app=False, dashboard=False, app_placement="inspire", inspire_url=7)
-    assert errors == [] and spec["outputs"]["inspire_url"] == "", "with nothing that links to Inspire there is no address to keep"
+    assert errors == [] and spec["outputs"]["inspire_url"] == "", "with nothing that links to go/inspire there is no address to keep"
     validate, plan_fn = agent_ns["validate_implement_spec"], agent_ns["implement_plan"]
     for outputs, assets in ((HOSTED, dict(ASSETS, app="n01-u01-5150")), ({"app_placement": "use_case"}, ASSETS),
                             ({"app": False}, ASSETS)):
