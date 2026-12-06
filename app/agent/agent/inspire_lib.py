@@ -13127,7 +13127,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "5e4ed1607b191179e11295d43a65b0ac38de1a80ca5be3060d563f9ceda06142", "size": 2044156}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "2a07ebac319e43b883c1a6f56a57d4eb0c7fe6c7c0982f676d714ae70d034397", "size": 299857}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "c018a5632310f91eb687fb502bc8193fff5b306c4e0ad4ffafc540663a899570", "size": 2044156}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "2a07ebac319e43b883c1a6f56a57d4eb0c7fe6c7c0982f676d714ae70d034397", "size": 299857}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -17555,7 +17555,7 @@ class TranslationService:
         "value_score": "Value",
         "feasibility_score": "Feasibility",
         "priority_score": "Priority",
-        "inspire_score": "go/inspire Score",
+        "inspire_score": "Inspire Score",
         "quality_score_header": "Quality Score",
         "pdf_title": "Strategic AI Use Cases Powered by Databricks AI", # MODIFIED
         "pdf_for": "For",
@@ -19387,7 +19387,7 @@ IMPLEMENT_UNRELIABLE_NOTE = ("\n\nInspire measured the data and no method in the
                              "widget>: <measured value>}}) instead of stopping, so the App shows them as Not reliable yet. Never make up data or switch tables. List each "
                              "change from the instruction in changes with method_was and method_now and why.")
 IMPLEMENT_NOT_RELIABLE_NOTE = "Not reliable yet"
-IMPLEMENT_STOP_REPAIR = ("\n\nInspire read your last attempt's stop: {reason} go/inspire sends a stop back to repair it: when it comes "
+IMPLEMENT_STOP_REPAIR = ("\n\ngo/inspire read your last attempt's stop: {reason} go/inspire sends a stop back to repair it: when it comes "
                          "from a defect in the notebook, such as a SQL error or a missing column, fix its cause and run it again; when it is "
                          "the instruction's readiness check failing on the data, print that check's message word for word with its measured "
                          "and required values, and adapt the method to the data that exists. List what you changed and why in changes. "
@@ -65250,7 +65250,7 @@ class JobLauncher:
                                                     self._implement_run_known(use_case, spec)) or "Genie gave no reason"
                     not_a_stop = self._implement_acceptance_stop_problem(spec_nb, reason) or self._implement_ask_stop_problem(spec, vibes)
                     if not_a_stop and round_no < rounds:
-                        feedback = "\n\nInspire checked your last attempt and found: " + "; ".join(problems + [not_a_stop]) + ". Fix these, then reply again."
+                        feedback = "\n\ngo/inspire checked your last attempt and found: " + "; ".join(problems + [not_a_stop]) + ". Fix these, then reply again."
                         self._implement_emit(uc_id, "Genie build", f"round {round_no} of up to {most}: {not_a_stop}"[:1500], "started",
                                              {"spec_version": key[2], "round": round_no, "rounds": most, "failure": not_a_stop[:1500]},
                                              step_id=step)
@@ -65276,7 +65276,7 @@ class JobLauncher:
                         return ended(((dict(stop, not_a_stop=not_a_stop, sent_back=True) if not_a_stop else stop), job_id, fill))
                 if problems:
                     found = "; ".join(problems)[:1500]
-                    feedback = ("\n\nInspire checked your last attempt and found: " + "; ".join(problems)
+                    feedback = ("\n\ngo/inspire checked your last attempt and found: " + "; ".join(problems)
                                 + ". Fix these, then reply again.")
                     if (result.get("exit") or cut or cell_problems or declared) and round_no < rounds:
                         self._implement_emit(uc_id, "Genie build", (f"round {round_no} of up to {most} reached the time limit, resumed from its work: "
@@ -65466,7 +65466,7 @@ class JobLauncher:
                 "no nothing_to_act"))
         if reply:
             found = "; ".join(reply)
-            gates.append(implement_gate("reply", reply, f"\n\nInspire checked your last attempt and found: {found}. Fix these, then "
+            gates.append(implement_gate("reply", reply, f"\n\ngo/inspire checked your last attempt and found: {found}. Fix these, then "
                                                         "reply again.", f"Genie's reply left these unfixed, sent back to Genie: {found}",
                                         found))
         return gates
@@ -66184,7 +66184,7 @@ class JobLauncher:
                 self._implement_emit(uc_id, label, f"round {round_no} of up to {most} reached the time limit, resumed from its work: {cut}"[:1500],
                                      "started", {"spec_version": key[2], "round": round_no, "rounds": most, "failure": cut[:1500]},
                                      step_id=step)
-                feedback = f"\n\nInspire checked your last attempt: {cut}."
+                feedback = f"\n\ngo/inspire checked your last attempt: {cut}."
                 continue
             try:
                 if result.get("exit"):

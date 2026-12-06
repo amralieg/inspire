@@ -244,7 +244,7 @@ UNOWNED_WORDS = ("Sign in so the App can check that you own this use case before
 ADMIN_WORDS = ("Sign in so the App can check that you own it before it opens Admin",
                f"No one can open Admin in this App, because it names no owner; {shell_sql.rebuild_action()}",
                "Only the owners of this App can open Admin")
-HUB_TITLE = "{business} - Databricks Inspire Use Cases Hub"
+HUB_TITLE = "{business} - Databricks go/inspire Use Cases Hub"
 BUSINESS_CHARS = 80
 OVERVIEW_WEEKS = 12
 USAGE_DAYS = 30
