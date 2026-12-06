@@ -137,7 +137,7 @@ test('P3: a run expands to the same table, with Move to run and Exclude', async 
 });
 
 // REQ-648 supersedes the top-2 preselect: every run starts Runs now, and each is switched by its checkbox.
-test('P4: every run reads Runs now by default (REQ-648), and each is switched by its checkbox', async () => {
+test('P4: the top 2 runs read Runs now by default (REQ-587 owner answer), and each is switched by its checkbox', async () => {
   const ui = await openRuns();
   const { page } = ui;
   try {
@@ -146,11 +146,11 @@ test('P4: every run reads Runs now by default (REQ-648), and each is switched by
     await page.locator('[data-run-mode]').first().waitFor({ timeout: 15000 });
     const start = await modes();
     assert.equal(start.length, 6);
-    assert.equal(start.filter((m) => m === 'Runs now').length, 6, 'REQ-648: all selected by default');
-    await box(3).click();
-    assert.equal((await modes())[3], 'Waits');
+    assert.equal(start.filter((m) => m === 'Runs now').length, 2, 'REQ-587 owner answer: top 2 selected by default');
     await box(3).click();
     assert.equal((await modes())[3], 'Runs now');
+    await box(3).click();
+    assert.equal((await modes())[3], 'Waits');
   } finally { await ui.close(); }
 });
 
