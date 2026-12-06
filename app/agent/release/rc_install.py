@@ -313,8 +313,7 @@ def output_text(w, run):
 
 
 def token():
-    out = subprocess.run(["databricks", "auth", "token", "-p", PROFILE, "--output", "json"], capture_output=True, text=True, check=True).stdout
-    return json.loads(out)["access_token"]
+    return Config(profile=PROFILE).authenticate()["Authorization"].split(" ", 1)[1]
 
 
 def http(url, bearer):

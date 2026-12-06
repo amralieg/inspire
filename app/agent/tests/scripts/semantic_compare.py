@@ -493,43 +493,14 @@ class _G20EmbeddingClient:
             pass
 
     def _fresh_token(self):
-        import json as _json
-        import subprocess
         import time
         try:
-            r = subprocess.run(
-                ["databricks", "auth", "token", "--profile", self._profile],
-                capture_output=True, text=True, timeout=30,
-            )
-            if r.returncode != 0:
-                self._disabled_reason = (
-                    f"databricks auth token failed: {r.stderr.strip()[:200]}"
-                )
-                return None
-            payload = _json.loads(r.stdout)
-            self._token = payload["access_token"]
+            from databricks.sdk.config import Config
+            cfg = Config(profile=self._profile)
+            self._token = cfg.authenticate()["Authorization"].split(" ", 1)[1]
             self._token_minted = time.time()
             if not self._host:
-                # Discover the host from the same profile. The Databricks CLI emits
-                # JSON since ~0.220 ({"env": {"DATABRICKS_HOST": "..."}}); the older
-                # KEY=VALUE plain-text format is kept as a fallback for older CLIs.
-                r2 = subprocess.run(
-                    ["databricks", "auth", "env", "--profile", self._profile],
-                    capture_output=True, text=True, timeout=30,
-                )
-                if r2.returncode == 0:
-                    stdout = r2.stdout.strip()
-                    try:
-                        env_payload = _json.loads(stdout)
-                        env_map = env_payload.get("env", env_payload) or {}
-                        host = env_map.get("DATABRICKS_HOST")
-                        if host:
-                            self._host = str(host).strip().strip("\"'")
-                    except Exception:
-                        for line in stdout.splitlines():
-                            if line.strip().startswith("DATABRICKS_HOST="):
-                                self._host = line.split("=", 1)[1].strip().strip("\"'")
-                                break
+                self._host = str(cfg.host).strip()
             return self._token
         except Exception as exc:
             self._disabled_reason = f"token mint exception: {exc!r}"[:200]
