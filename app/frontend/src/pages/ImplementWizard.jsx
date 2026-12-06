@@ -2269,9 +2269,9 @@ export default function ImplementWizard({
                       {hiddenErrors(row).map((e, i) => <span key={i} data-picked-error="" className="block text-error-fg">{e}</span>)}
                     </dd>
                     <dd>
-                      {hiddenRow(row) ? <button type="button" data-picked-advanced={row.step} className="text-xs font-medium text-db-red-fg hover:underline glow-focus outline-offset-2"
+                      {hiddenRow(row) ? <button type="button" data-picked-advanced={row.step} className="inline-flex min-h-6 items-center text-xs font-medium text-db-red-fg hover:underline glow-focus outline-offset-2"
                         aria-label={`Change ${row.label} in Advanced`} onClick={() => changeInAdvanced(row)}>Change in Advanced</button>
-                      : (row.step !== SUMMARY_STEP.id || row.part) && <button type="button" data-picked-change={row.step} className="text-xs font-medium text-db-red-fg hover:underline glow-focus outline-offset-2"
+                      : (row.step !== SUMMARY_STEP.id || row.part) && <button type="button" data-picked-change={row.step} className="inline-flex min-h-6 items-center text-xs font-medium text-db-red-fg hover:underline glow-focus outline-offset-2"
                         aria-label={`Change ${row.label}`} onClick={() => changeStep(row.step, row.part)}>Change</button>}
                     </dd>
                   </div>
@@ -2457,7 +2457,7 @@ export default function ImplementWizard({
         <div className="flex items-center justify-between gap-3">
           <button
             type="button"
-            className={`inline-flex items-center gap-1 text-xs text-text-secondary ${stepIndex === 0 ? 'invisible' : ''}`}
+            className={`inline-flex min-h-6 items-center gap-1 text-xs text-text-secondary ${stepIndex === 0 ? 'invisible' : ''}`}
             disabled={stepIndex === 0 || busy}
             onClick={() => { setErrors([]); if (foldPanels.indexOf(foldActive) > 0) openFoldSection(foldPanels[foldPanels.indexOf(foldActive) - 1]); else setStep(steps[stepIndex - 1].id); }}
           >
@@ -3665,7 +3665,7 @@ function Overlay({ title, uc, steps, stepsReady = true, step, part = null, reach
                 <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
                   <h2 className="text-lg font-semibold leading-snug text-text-primary break-words">{title}</h2>
                   {onDetails && (
-                    <button type="button" data-use-case-details-open="" onClick={onDetails} className="text-[12px] font-medium text-db-red-fg hover:underline glow-focus">{USE_CASE_DETAILS_LABEL}</button>
+                    <button type="button" data-use-case-details-open="" onClick={onDetails} className="inline-flex min-h-6 items-center text-[12px] font-medium text-db-red-fg hover:underline glow-focus">{USE_CASE_DETAILS_LABEL}</button>
                   )}
                   {facts.length > 0 && (
                     <ul aria-label="About this use case" className="flex flex-wrap gap-1.5">
@@ -3678,7 +3678,7 @@ function Overlay({ title, uc, steps, stepsReady = true, step, part = null, reach
                   )}
                 </div>
               </div>
-              <button type="button" onClick={onClose} className="shrink-0 text-text-tertiary hover:text-text-primary" aria-label="Close">
+              <button type="button" onClick={onClose} className="inline-flex size-6 shrink-0 items-center justify-center text-text-tertiary hover:text-text-primary" aria-label="Close">
                 <X size={16} />
               </button>
             </div>
