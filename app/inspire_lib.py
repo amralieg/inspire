@@ -3945,6 +3945,8 @@ class NoUseCasesError(RuntimeError):
 
 
 def inspire_failure_kind(error) -> str:
+    if isinstance(error, KeyboardInterrupt):
+        return "cancelled"
     for kind, cls in (("no_model", NoUsableModelError), ("no_tables", NothingToDiscoverError), ("no_use_cases", NoUseCasesError)):
         if isinstance(error, cls):
             return kind
@@ -13121,7 +13123,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "bad3124718c2ddfc74f58d6871d6e4f6c37b2cfa73c20a41dab6936c4acd5572", "size": 2044772}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "61a1d9d40c9c57e78fb165deaa612fd4c5db3aa0ae99c8b6d717fa3a84763677", "size": 269772}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "8461a947edc10f85e13d6ac12025625abf9c27a1be139c688f72323a5885dac1", "size": 299668}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "47a082a5983e5a5978c471809687c4823789c450c4d98dba4c26c1c91642e85c", "size": 2044792}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "61a1d9d40c9c57e78fb165deaa612fd4c5db3aa0ae99c8b6d717fa3a84763677", "size": 269772}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "8461a947edc10f85e13d6ac12025625abf9c27a1be139c688f72323a5885dac1", "size": 299668}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -76111,7 +76113,7 @@ def main():
 
     except NameError as ne:
         if inspirer:
-            inspirer.finalize_atomic_writer(success=False, error_message=redact_error(ne))
+            inspirer.finalize_atomic_writer(success=False, error_message=redact_error(ne), failure_kind=inspire_failure_kind(ne))
         if ('DataLoader' in str(ne) or 'AIAgent' in str(ne) or
             'PROMPT_TEMPLATES' in str(ne) or 'DatabricksInspire' in str(ne) or
             'setup_logging' in str(ne) or 'TranslationService' in str(ne)):
@@ -76127,7 +76129,7 @@ def main():
         raise
     except KeyboardInterrupt:
         if inspirer:
-            inspirer.finalize_atomic_writer(success=False, error_message=INSPIRE_RUN_CANCELLED)
+            inspirer.finalize_atomic_writer(success=False, error_message=INSPIRE_RUN_CANCELLED, failure_kind="cancelled")
         raise
 
     run_outcome = inspirer.run_exit_value() if inspirer is not None else ""
