@@ -41,6 +41,7 @@ const ALLOWED = [
   ['lib/appShell.js', 'JSON.parse(literal.replace(', 'the App shell catalog literal'],
   ['lib/inspireJobParams.js', 'JSON.parse(source)', 'the table scope the person picked in Data selection, read once at launch'],
   ['lib/exactJson.js', 'JSON.parse(', 'the exact reader itself'],
+  ['scripts/regenerate-fx-averages.js', 'JSON.parse(fs.readFileSync(OUT', 'the currency averages file this script wrote itself (fxAverages.json), read back to add the official rates; no agent JSON and no id'],
 ];
 
 const BROWSER = path.join(BACKEND, '..', 'frontend', 'src');
