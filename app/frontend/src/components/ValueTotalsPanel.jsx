@@ -237,7 +237,7 @@ export function ConsultantSavedBox({ got: raw, counts, currency = '', className 
   return (
     <div data-inspire-value-box="" data-consultant-saved="" className={`inline-flex min-w-[8rem] flex-col rounded-lg border border-border bg-surface px-3 py-1.5 ${className}`}>
       <span className="font-semibold uppercase tracking-wide text-text-secondary">Discovery effort saved</span>
-      <button type="button" data-consultant-open="" aria-expanded={open} aria-label="Discovery cost: show the hours" onClick={() => setOpen(!open)} className="self-start text-start text-[18px] font-extrabold tabular-nums text-success-fg underline decoration-dotted underline-offset-4">{moneyText(got.currency, got.amount)}</button>
+      {counts ? <button type="button" data-consultant-open="" aria-expanded={open} aria-label="Discovery cost: show the hours" onClick={() => setOpen(!open)} className="self-start text-start text-[18px] font-extrabold tabular-nums text-success-fg underline decoration-dotted underline-offset-4">{moneyText(got.currency, got.amount)}</button> : <span className="text-[18px] font-extrabold tabular-nums text-success-fg">{moneyText(got.currency, got.amount)}</span>}
       <span className="text-caption text-text-secondary">{`${got.hours} hours at ${moneyText(got.currency, got.rate_per_hour)} an hour`}</span>
       <span className="text-caption text-text-secondary">{CONSULTANT_COPY}</span>
       {open && counts && <ConsultantHours counts={counts} className="mt-2 border-t border-border pt-2" />}
@@ -246,7 +246,7 @@ export function ConsultantSavedBox({ got: raw, counts, currency = '', className 
 }
 
 // REQ-488, REQ-631: the run's total in the value-red box (metricStyle, a light red tint; the amount stays dark ink). The green/amber dot and word say calculated or estimated.
-export function RunValueLine({ value, label = 'Business value at stake', className = '', compact = false }) {
+export function RunValueLine({ value, label = 'Business value at stake', className = '', compact = false, plain = false }) {
   const totals = value?.totals || [];
   const calculated = Number(value?.n_calculated) > 0 && !(Number(value?.n_estimated) > 0);
   const n = value ? statusCounts(value.n_calculated ?? 0, value.n_estimated ?? 0) : '';
@@ -274,7 +274,7 @@ export function RunValueLine({ value, label = 'Business value at stake', classNa
         <RunValueTotal value={value} />
       )}
       <RunValueKinds value={value} className="mt-1" />
-      {totals.length > 0 && <ConsultantSavedBox counts={{ use_cases: value?.n ?? Number(value?.n_calculated || 0) + Number(value?.n_estimated || 0), mvps: value?.n_mvps }} got={consultantSaved({ use_cases: value?.n ?? Number(value?.n_calculated || 0) + Number(value?.n_estimated || 0), mvps: value?.n_mvps }, consultantPrefs().overrides)} currency={unifiedTotal(totals, value?.currency)?.currency} className="mt-1 ms-2 align-top" />}
+      {totals.length > 0 && <ConsultantSavedBox counts={plain ? undefined : { use_cases: value?.n ?? Number(value?.n_calculated || 0) + Number(value?.n_estimated || 0), mvps: value?.n_mvps }} got={consultantSaved({ use_cases: value?.n ?? Number(value?.n_calculated || 0) + Number(value?.n_estimated || 0), mvps: value?.n_mvps }, consultantPrefs().overrides)} currency={unifiedTotal(totals, value?.currency)?.currency} className="mt-1 ms-2 align-top" />}
     </div>
   );
 }

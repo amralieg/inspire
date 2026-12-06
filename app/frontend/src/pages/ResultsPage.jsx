@@ -1535,7 +1535,7 @@ export default function ResultsPage({
                           </span>
                           {figures.length > 0 && <span data-run-figures="">{figures.join(' · ')}</span>}
                         </div>
-                        {allTotals && <RunValueLine value={runValueOf(s.session_id)} className="mt-2" />}
+                        {allTotals && <RunValueLine value={runValueOf(s.session_id)} className="mt-2" plain />}
                       </div>
                       <span
                         className={`text-caption px-2.5 py-1 rounded-full font-semibold border tabular-nums ${
