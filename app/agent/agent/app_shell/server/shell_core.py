@@ -525,7 +525,7 @@ def access_said(statement: str) -> tuple:
 RFA_TYPES = ("CATALOG", "SCHEMA", "TABLE", "VOLUME")
 RFA_GRANT = re.compile(r"^GRANT (.+?) ON (CATALOG|SCHEMA|TABLE|VOLUME) (.+?) TO (.+?);?$", re.I)
 RFA_UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
-RFA_COMMENT = "Requested through go/inspire for a use case I run"
+RFA_COMMENT = "Requested through Inspire for a use case I run"
 RFA_NO_DESTINATION = "no one has set up where access requests for these go yet, so ask your Databricks admin to send them the copied text"
 RFA_NO_PRINCIPAL = "go/inspire could not find a principal one of these grants names, so that grant can only be copied"
 RFA_NO_GRANT = "none of these grants can be requested through Request for Access"

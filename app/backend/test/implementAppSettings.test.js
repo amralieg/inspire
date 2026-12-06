@@ -324,7 +324,7 @@ test('a per-user use case cannot join a service-principal App, and a merge targe
   assert.deepEqual(I.mergeProblems(spec({ app_access: 'user', merge: { app: 'care-desk' } }), targets), [], 'per-user into per-user is fine');
   assert.deepEqual(I.mergeProblems(spec({ merge: { app: 'care-desk' } }), targets), [], 'an internal use case may join a per-user App');
   assert.deepEqual(I.mergeProblems(spec({ merge: { dashboard: 'd2', genie_space: 'g1' } }), targets), [
-    'g1 is not a Genie Agent go/inspire built that go/inspire can open: pick one go/inspire lists, or create a new one',
+    'd2 is not a dashboard go/inspire built that go/inspire can open: pick one go/inspire lists, or create a new one',
     'g1 is not a Genie Agent go/inspire built that go/inspire can open: pick one go/inspire lists, or create a new one',
   ]);
   assert.deepEqual(I.mergeProblems(spec({ merge: { dashboard: 'd2' } }), targets, { dashboard: 'd2' }), [], 'the dashboard it already holds is not re-checked');

@@ -133,7 +133,7 @@ test('an App update reads as App updated to the current go/inspire App code in t
   const recorded = M.versionPlan(steps, building);
   assert.deepEqual(M.planActions(recorded), [{ id: 'app', action: 'update', version: 1 }]);
   assert.deepEqual(M.planActionText(M.planActions(recorded)[0]), { label: 'Update the App to the current go/inspire App code',
-    working: 'go/inspire is updating the App to the current go/inspire App code', working: 'go/inspire is updating the App to the current go/inspire App code' });
+    working: 'go/inspire is updating the App to the current go/inspire App code', now: 'go/inspire is updating it now' });
   assert.equal(M.planActions(M.versionPlan([{ ...steps[0], result_json: { ...steps[0].result_json, plan: { ...plan, update: [] } } }], building))[0].action, 'rollback');
 
   const all = [building, ...rows];

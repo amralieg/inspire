@@ -236,7 +236,7 @@
    "held_reason": "1 ask is not met, so nothing of v1 is published and nothing is live yet: Dashboard: Put the top 10 first: Genie could not do it in 3 build rounds: the chart sorts by name. Rephrase the ask or press Try again, or press Publish anyway"
   },
   {
-   "name": "two asks Inspire could not check",
+   "name": "two asks go/inspire could not check",
    "version": 3,
    "live": 2,
    "entries": [
@@ -246,13 +246,13 @@
      "part": "dashboard",
      "where": "",
      "status": "not_met",
-     "evidence": "Inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed: press Try again to check it again",
-     "fact": "Inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed",
+     "evidence": "go/inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed: press Try again to check it again",
+     "fact": "go/inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed",
      "rounds": 3,
      "tried": [
-      "round 1: Inspire could not check this ask: the judge did not answer",
-      "round 2: Inspire could not check this ask: the judge did not answer",
-      "round 3: Inspire could not check this ask: the judge did not answer"
+      "round 1: go/inspire could not check this ask: the judge did not answer",
+      "round 2: go/inspire could not check this ask: the judge did not answer",
+      "round 3: go/inspire could not check this ask: the judge did not answer"
      ],
      "checks": [],
      "published_anyway": null,
@@ -264,13 +264,13 @@
      "part": "dashboard",
      "where": "",
      "status": "not_met",
-     "evidence": "Inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed: press Try again to check it again",
-     "fact": "Inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed",
+     "evidence": "go/inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed: press Try again to check it again",
+     "fact": "go/inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed",
      "rounds": 3,
      "tried": [
-      "round 1: Inspire could not check this ask: the judge did not answer",
-      "round 2: Inspire could not check this ask: the judge did not answer",
-      "round 3: Inspire could not check this ask: the judge did not answer"
+      "round 1: go/inspire could not check this ask: the judge did not answer",
+      "round 2: go/inspire could not check this ask: the judge did not answer",
+      "round 3: go/inspire could not check this ask: the judge did not answer"
      ],
      "checks": [],
      "published_anyway": null,
@@ -294,13 +294,13 @@
         "part": "dashboard",
         "where": "",
         "status": "not_met",
-        "evidence": "Inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed: press Try again to check it again",
-        "fact": "Inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed",
+        "evidence": "go/inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed: press Try again to check it again",
+        "fact": "go/inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed",
         "rounds": 3,
         "tried": [
-         "round 1: Inspire could not check this ask: the judge did not answer",
-         "round 2: Inspire could not check this ask: the judge did not answer",
-         "round 3: Inspire could not check this ask: the judge did not answer"
+         "round 1: go/inspire could not check this ask: the judge did not answer",
+         "round 2: go/inspire could not check this ask: the judge did not answer",
+         "round 3: go/inspire could not check this ask: the judge did not answer"
         ],
         "checks": [],
         "published_anyway": null,
@@ -312,13 +312,13 @@
         "part": "dashboard",
         "where": "",
         "status": "not_met",
-        "evidence": "Inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed: press Try again to check it again",
-        "fact": "Inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed",
+        "evidence": "go/inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed: press Try again to check it again",
+        "fact": "go/inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed",
         "rounds": 3,
         "tried": [
-         "round 1: Inspire could not check this ask: the judge did not answer",
-         "round 2: Inspire could not check this ask: the judge did not answer",
-         "round 3: Inspire could not check this ask: the judge did not answer"
+         "round 1: go/inspire could not check this ask: the judge did not answer",
+         "round 2: go/inspire could not check this ask: the judge did not answer",
+         "round 3: go/inspire could not check this ask: the judge did not answer"
         ],
         "checks": [],
         "published_anyway": null,
@@ -339,13 +339,13 @@
      "part": "dashboard",
      "where": "",
      "status": "not_met",
-     "evidence": "Inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed: press Try again to check it again",
-     "fact": "Inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed",
+     "evidence": "go/inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed: press Try again to check it again",
+     "fact": "go/inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed",
      "rounds": 3,
      "tried": [
-      "round 1: Inspire could not check this ask: the judge did not answer",
-      "round 2: Inspire could not check this ask: the judge did not answer",
-      "round 3: Inspire could not check this ask: the judge did not answer"
+      "round 1: go/inspire could not check this ask: the judge did not answer",
+      "round 2: go/inspire could not check this ask: the judge did not answer",
+      "round 3: go/inspire could not check this ask: the judge did not answer"
      ],
      "checks": [],
      "published_anyway": null,
@@ -357,20 +357,20 @@
      "part": "dashboard",
      "where": "",
      "status": "not_met",
-     "evidence": "Inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed: press Try again to check it again",
-     "fact": "Inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed",
+     "evidence": "go/inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed: press Try again to check it again",
+     "fact": "go/inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed",
      "rounds": 3,
      "tried": [
-      "round 1: Inspire could not check this ask: the judge did not answer",
-      "round 2: Inspire could not check this ask: the judge did not answer",
-      "round 3: Inspire could not check this ask: the judge did not answer"
+      "round 1: go/inspire could not check this ask: the judge did not answer",
+      "round 2: go/inspire could not check this ask: the judge did not answer",
+      "round 3: go/inspire could not check this ask: the judge did not answer"
      ],
      "checks": [],
      "published_anyway": null,
      "unchecked": true
     }
    ],
-   "held_reason": "2 asks could not be checked, so nothing of v3 is published and v2 stays live: Dashboard: Put the top 10 first: Inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed; Dashboard: Show the region: Inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed. Press Try again to check them again, or press Publish anyway"
+   "held_reason": "2 asks could not be checked, so nothing of v3 is published and v2 stays live: Dashboard: Put the top 10 first: go/inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed; Dashboard: Show the region: go/inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed. Press Try again to check them again, or press Publish anyway"
   },
   {
    "name": "one ask missed on v2 while v1 stays live",
@@ -453,7 +453,7 @@
    "held_reason": "1 ask is not met, so nothing of v2 is published and v1 stays live: Dashboard: Put the top 10 first: Genie could not do it in 3 build rounds: the chart sorts by name. Rephrase the ask or press Try again, or press Publish anyway"
   },
   {
-   "name": "a missed ask and one Inspire could not check",
+   "name": "a missed ask and one go/inspire could not check",
    "version": 3,
    "live": 2,
    "entries": [
@@ -480,13 +480,13 @@
      "part": "dashboard",
      "where": "",
      "status": "not_met",
-     "evidence": "Inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed: press Try again to check it again",
-     "fact": "Inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed",
+     "evidence": "go/inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed: press Try again to check it again",
+     "fact": "go/inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed",
      "rounds": 3,
      "tried": [
-      "round 1: Inspire could not check this ask: the judge did not answer",
-      "round 2: Inspire could not check this ask: the judge did not answer",
-      "round 3: Inspire could not check this ask: the judge did not answer"
+      "round 1: go/inspire could not check this ask: the judge did not answer",
+      "round 2: go/inspire could not check this ask: the judge did not answer",
+      "round 3: go/inspire could not check this ask: the judge did not answer"
      ],
      "checks": [],
      "published_anyway": null,
@@ -527,13 +527,13 @@
         "part": "dashboard",
         "where": "",
         "status": "not_met",
-        "evidence": "Inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed: press Try again to check it again",
-        "fact": "Inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed",
+        "evidence": "go/inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed: press Try again to check it again",
+        "fact": "go/inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed",
         "rounds": 3,
         "tried": [
-         "round 1: Inspire could not check this ask: the judge did not answer",
-         "round 2: Inspire could not check this ask: the judge did not answer",
-         "round 3: Inspire could not check this ask: the judge did not answer"
+         "round 1: go/inspire could not check this ask: the judge did not answer",
+         "round 2: go/inspire could not check this ask: the judge did not answer",
+         "round 3: go/inspire could not check this ask: the judge did not answer"
         ],
         "checks": [],
         "published_anyway": null,
@@ -571,20 +571,20 @@
      "part": "dashboard",
      "where": "",
      "status": "not_met",
-     "evidence": "Inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed: press Try again to check it again",
-     "fact": "Inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed",
+     "evidence": "go/inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed: press Try again to check it again",
+     "fact": "go/inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed",
      "rounds": 3,
      "tried": [
-      "round 1: Inspire could not check this ask: the judge did not answer",
-      "round 2: Inspire could not check this ask: the judge did not answer",
-      "round 3: Inspire could not check this ask: the judge did not answer"
+      "round 1: go/inspire could not check this ask: the judge did not answer",
+      "round 2: go/inspire could not check this ask: the judge did not answer",
+      "round 3: go/inspire could not check this ask: the judge did not answer"
      ],
      "checks": [],
      "published_anyway": null,
      "unchecked": true
     }
    ],
-   "held_reason": "2 asks are not met or could not be checked, so nothing of v3 is published and v2 stays live: Dashboard: Put the top 10 first: Genie could not do it in 3 build rounds: the chart sorts by name; Dashboard: Show the region: Inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed. Rephrase the asks or press Try again, or press Publish anyway"
+   "held_reason": "2 asks are not met or could not be checked, so nothing of v3 is published and v2 stays live: Dashboard: Put the top 10 first: Genie could not do it in 3 build rounds: the chart sorts by name; Dashboard: Show the region: go/inspire could not check this ask: the judge did not answer. Nothing shows the ask was missed. Rephrase the asks or press Try again, or press Publish anyway"
   }
  ],
  "plural": [

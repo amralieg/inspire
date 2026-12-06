@@ -559,7 +559,7 @@
     "filter_value": "0",
     "filter_op": "<"
    },
-   "error": "the KPI filter amount < names no filter_type, so Inspire cannot type its value"
+   "error": "the KPI filter amount < names no filter_type, so go/inspire cannot type its value"
   },
   {
    "name": "a word is not a number",
@@ -1005,7 +1005,7 @@
    "mismatch": ""
   },
   {
-   "name": "a KPI Inspire cannot compute",
+   "name": "a KPI go/inspire cannot compute",
    "spec": {
     "name": "Share of negative-profit web orders",
     "direction": "decrease",
@@ -1032,7 +1032,7 @@
    "mismatch": ""
   },
   {
-   "name": "a filter Inspire cannot read",
+   "name": "a filter go/inspire cannot read",
    "spec": {
     "name": "Orders below target",
     "aggregation": "COUNT",

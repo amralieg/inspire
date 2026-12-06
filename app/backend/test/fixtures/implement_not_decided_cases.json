@@ -5,7 +5,7 @@
   {
    "name": "the router keeps failing with a call that names the host and a token",
    "version": 3,
-   "status_message": "Inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: timed out calling https://<host>/serving-endpoints/router/invocations with <redacted>, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
+   "status_message": "go/inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: timed out calling https://<host>/serving-endpoints/router/invocations with <redacted>, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
    "entries": [
     {
      "n": 1,
@@ -14,8 +14,8 @@
      "part": "",
      "where": "",
      "status": "not_decided",
-     "evidence": "Inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: timed out calling https://<host>/serving-endpoints/router/invocations with <redacted>, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
-     "fact": "Inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: timed out calling https://<host>/serving-endpoints/router/invocations with <redacted>, so it built nothing of v3",
+     "evidence": "go/inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: timed out calling https://<host>/serving-endpoints/router/invocations with <redacted>, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
+     "fact": "go/inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: timed out calling https://<host>/serving-endpoints/router/invocations with <redacted>, so it built nothing of v3",
      "rounds": 0,
      "tried": [],
      "checks": [],
@@ -28,8 +28,8 @@
      "part": "",
      "where": "",
      "status": "not_decided",
-     "evidence": "Inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: timed out calling https://<host>/serving-endpoints/router/invocations with <redacted>, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
-     "fact": "Inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: timed out calling https://<host>/serving-endpoints/router/invocations with <redacted>, so it built nothing of v3",
+     "evidence": "go/inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: timed out calling https://<host>/serving-endpoints/router/invocations with <redacted>, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
+     "fact": "go/inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: timed out calling https://<host>/serving-endpoints/router/invocations with <redacted>, so it built nothing of v3",
      "rounds": 0,
      "tried": [],
      "checks": [],
@@ -59,7 +59,7 @@
     {
      "step_name": "Vibe",
      "status": "ended_error",
-     "message": "the vibe router is out, so Inspire built nothing of v3: the vibe router failed 3 times, the last with: timed out calling https://<host>/serving-endpoints/router/invocations with <redacted>",
+     "message": "the vibe router is out, so go/inspire built nothing of v3: the vibe router failed 3 times, the last with: timed out calling https://<host>/serving-endpoints/router/invocations with <redacted>",
      "result_json": {
       "spec_version": 3,
       "checklist": [
@@ -70,8 +70,8 @@
         "part": "",
         "where": "",
         "status": "not_decided",
-        "evidence": "Inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: timed out calling https://<host>/serving-endpoints/router/invocations with <redacted>, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
-        "fact": "Inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: timed out calling https://<host>/serving-endpoints/router/invocations with <redacted>, so it built nothing of v3",
+        "evidence": "go/inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: timed out calling https://<host>/serving-endpoints/router/invocations with <redacted>, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
+        "fact": "go/inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: timed out calling https://<host>/serving-endpoints/router/invocations with <redacted>, so it built nothing of v3",
         "rounds": 0,
         "tried": [],
         "checks": [],
@@ -84,8 +84,8 @@
         "part": "",
         "where": "",
         "status": "not_decided",
-        "evidence": "Inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: timed out calling https://<host>/serving-endpoints/router/invocations with <redacted>, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
-        "fact": "Inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: timed out calling https://<host>/serving-endpoints/router/invocations with <redacted>, so it built nothing of v3",
+        "evidence": "go/inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: timed out calling https://<host>/serving-endpoints/router/invocations with <redacted>, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
+        "fact": "go/inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: timed out calling https://<host>/serving-endpoints/router/invocations with <redacted>, so it built nothing of v3",
         "rounds": 0,
         "tried": [],
         "checks": [],
@@ -102,7 +102,7 @@
   {
    "name": "the router keeps leaving an ask out",
    "version": 3,
-   "status_message": "Inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: the router sent ask 2 ('Only check on weekdays.') to no part, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
+   "status_message": "go/inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: the router sent ask 2 ('Only check on weekdays.') to no part, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
    "entries": [
     {
      "n": 1,
@@ -111,8 +111,8 @@
      "part": "",
      "where": "",
      "status": "not_decided",
-     "evidence": "Inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: the router sent ask 2 ('Only check on weekdays.') to no part, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
-     "fact": "Inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: the router sent ask 2 ('Only check on weekdays.') to no part, so it built nothing of v3",
+     "evidence": "go/inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: the router sent ask 2 ('Only check on weekdays.') to no part, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
+     "fact": "go/inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: the router sent ask 2 ('Only check on weekdays.') to no part, so it built nothing of v3",
      "rounds": 0,
      "tried": [],
      "checks": [],
@@ -125,8 +125,8 @@
      "part": "",
      "where": "",
      "status": "not_decided",
-     "evidence": "Inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: the router sent ask 2 ('Only check on weekdays.') to no part, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
-     "fact": "Inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: the router sent ask 2 ('Only check on weekdays.') to no part, so it built nothing of v3",
+     "evidence": "go/inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: the router sent ask 2 ('Only check on weekdays.') to no part, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
+     "fact": "go/inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: the router sent ask 2 ('Only check on weekdays.') to no part, so it built nothing of v3",
      "rounds": 0,
      "tried": [],
      "checks": [],
@@ -156,7 +156,7 @@
     {
      "step_name": "Vibe",
      "status": "ended_error",
-     "message": "the vibe router is out, so Inspire built nothing of v3: the vibe router failed 3 times, the last with: the router sent ask 2 ('Only check on weekdays.') to no part",
+     "message": "the vibe router is out, so go/inspire built nothing of v3: the vibe router failed 3 times, the last with: the router sent ask 2 ('Only check on weekdays.') to no part",
      "result_json": {
       "spec_version": 3,
       "checklist": [
@@ -167,8 +167,8 @@
         "part": "",
         "where": "",
         "status": "not_decided",
-        "evidence": "Inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: the router sent ask 2 ('Only check on weekdays.') to no part, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
-        "fact": "Inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: the router sent ask 2 ('Only check on weekdays.') to no part, so it built nothing of v3",
+        "evidence": "go/inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: the router sent ask 2 ('Only check on weekdays.') to no part, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
+        "fact": "go/inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: the router sent ask 2 ('Only check on weekdays.') to no part, so it built nothing of v3",
         "rounds": 0,
         "tried": [],
         "checks": [],
@@ -181,8 +181,8 @@
         "part": "",
         "where": "",
         "status": "not_decided",
-        "evidence": "Inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: the router sent ask 2 ('Only check on weekdays.') to no part, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
-        "fact": "Inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: the router sent ask 2 ('Only check on weekdays.') to no part, so it built nothing of v3",
+        "evidence": "go/inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: the router sent ask 2 ('Only check on weekdays.') to no part, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
+        "fact": "go/inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: the router sent ask 2 ('Only check on weekdays.') to no part, so it built nothing of v3",
         "rounds": 0,
         "tried": [],
         "checks": [],
@@ -199,7 +199,7 @@
   {
    "name": "one ask and a busy router",
    "version": 3,
-   "status_message": "Inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: the endpoint is busy, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
+   "status_message": "go/inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: the endpoint is busy, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
    "entries": [
     {
      "n": 1,
@@ -208,8 +208,8 @@
      "part": "",
      "where": "",
      "status": "not_decided",
-     "evidence": "Inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: the endpoint is busy, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
-     "fact": "Inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: the endpoint is busy, so it built nothing of v3",
+     "evidence": "go/inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: the endpoint is busy, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
+     "fact": "go/inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: the endpoint is busy, so it built nothing of v3",
      "rounds": 0,
      "tried": [],
      "checks": [],
@@ -238,7 +238,7 @@
     {
      "step_name": "Vibe",
      "status": "ended_error",
-     "message": "the vibe router is out, so Inspire built nothing of v3: the vibe router failed 3 times, the last with: the endpoint is busy",
+     "message": "the vibe router is out, so go/inspire built nothing of v3: the vibe router failed 3 times, the last with: the endpoint is busy",
      "result_json": {
       "spec_version": 3,
       "checklist": [
@@ -249,8 +249,8 @@
         "part": "",
         "where": "",
         "status": "not_decided",
-        "evidence": "Inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: the endpoint is busy, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
-        "fact": "Inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: the endpoint is busy, so it built nothing of v3",
+        "evidence": "go/inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: the endpoint is busy, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
+        "fact": "go/inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: the endpoint is busy, so it built nothing of v3",
         "rounds": 0,
         "tried": [],
         "checks": [],
@@ -267,7 +267,7 @@
   {
    "name": "a router failure longer than the agent keeps",
    "version": 3,
-   "status_message": "Inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
+   "status_message": "go/inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
    "entries": [
     {
      "n": 1,
@@ -276,8 +276,8 @@
      "part": "",
      "where": "",
      "status": "not_decided",
-     "evidence": "Inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
-     "fact": "Inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx, so it built nothing of v3",
+     "evidence": "go/inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
+     "fact": "go/inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx, so it built nothing of v3",
      "rounds": 0,
      "tried": [],
      "checks": [],
@@ -306,7 +306,7 @@
     {
      "step_name": "Vibe",
      "status": "ended_error",
-     "message": "the vibe router is out, so Inspire built nothing of v3: the vibe router failed 3 times, the last with: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "message": "the vibe router is out, so go/inspire built nothing of v3: the vibe router failed 3 times, the last with: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
      "result_json": {
       "spec_version": 3,
       "checklist": [
@@ -317,8 +317,8 @@
         "part": "",
         "where": "",
         "status": "not_decided",
-        "evidence": "Inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
-        "fact": "Inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx, so it built nothing of v3",
+        "evidence": "go/inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx, so it built nothing of v3: send the vibe again from the vibe box on the Build page",
+        "fact": "go/inspire did not decide which part each ask of your vibe changes, because the vibe router failed 3 times, the last with: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx, so it built nothing of v3",
         "rounds": 0,
         "tried": [],
         "checks": [],

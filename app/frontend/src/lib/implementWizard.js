@@ -2867,7 +2867,7 @@ export const DATA_STOP_HINT = 'Trying again stops on the same data. Change the a
 export function dataStopped(latest) {
   const message = String(latest?.status_message || '').trim();
   if (String(latest?.status || '') !== 'failed' || !/^Genie stopped the build\b/.test(message)) return false;
-  return /\bGenie found no method that is valid\b/.test(message) || !/\bInspire sent it back to Genie\b/.test(message);
+  return /\bGenie found no method that is valid\b/.test(message) || !/\b(?:go\/inspire|Inspire) sent it back to Genie\b/.test(message);
 }
 
 export const IMPLEMENT_UNINSTALLED = 'uninstalled';

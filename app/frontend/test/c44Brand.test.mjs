@@ -19,6 +19,8 @@ const LEGACY = [
   ['inspireImplement.js', '(?:go\\/inspire|Inspire) use case', 'app owner strings written before the rename'],
   ['plainText.js', "o === 'Inspire'", 'old owner name still maps to the new one'],
   ['inspireJobParams.js', "inspireTagValue('Inspire App')", 'the job tag value usage reports and the agent already carry'],
+  ['accessRequest.js', 'Requested through Inspire for', 'the Databricks access request comment allows only letters, digits and basic punctuation, so no slash'],
+  ['implementWizard.js', '(?:go\\/inspire|Inspire) sent it back', 'a stop recorded before the rename'],
   ['useCase.js', "row['Inspire Score']", 'the use case data column is still named Inspire Score'],
   ['useCaseFields.js', "'inspire_score', 'Inspire Score'", 'the use case data column is still named Inspire Score'],
 ];

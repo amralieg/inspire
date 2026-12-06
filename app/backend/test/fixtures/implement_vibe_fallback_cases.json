@@ -19,7 +19,7 @@
     "fallback": [
      {
       "ask": "Add a map of the regions.",
-      "reason": "it names maps, which Inspire did not build for this use case",
+      "reason": "it names maps, which go/inspire did not build for this use case",
       "asset": "notebook"
      }
     ],
@@ -43,13 +43,13 @@
     {
      "step_name": "Vibe",
      "status": "ended_warning",
-     "message": "sent to Dashboard: Put the riskiest customers first\nsent to Notebook: Add a map of the regions; this ask changes the analysis, so Inspire rebuilds the notebook and every part after it\n'Add a map of the regions.' went to the notebook, because it names maps, which Inspire did not build for this use case, so Genie tries it there with up to 3 rounds",
+     "message": "sent to Dashboard: Put the riskiest customers first\nsent to Notebook: Add a map of the regions; this ask changes the analysis, so go/inspire rebuilds the notebook and every part after it\n'Add a map of the regions.' went to the notebook, because it names maps, which go/inspire did not build for this use case, so Genie tries it there with up to 3 rounds",
      "result_json": {
       "spec_version": 3,
       "lines": [
        "sent to Dashboard: Put the riskiest customers first",
-       "sent to Notebook: Add a map of the regions; this ask changes the analysis, so Inspire rebuilds the notebook and every part after it",
-       "'Add a map of the regions.' went to the notebook, because it names maps, which Inspire did not build for this use case, so Genie tries it there with up to 3 rounds"
+       "sent to Notebook: Add a map of the regions; this ask changes the analysis, so go/inspire rebuilds the notebook and every part after it",
+       "'Add a map of the regions.' went to the notebook, because it names maps, which go/inspire did not build for this use case, so Genie tries it there with up to 3 rounds"
       ],
       "use_case_id": "N01-U01",
       "phase": "Vibe"
@@ -57,7 +57,7 @@
     }
    ],
    "fallback_lines": [
-    "'Add a map of the regions.' went to the notebook, because it names maps, which Inspire did not build for this use case, so Genie tries it there with up to 3 rounds"
+    "'Add a map of the regions.' went to the notebook, because it names maps, which go/inspire did not build for this use case, so Genie tries it there with up to 3 rounds"
    ]
   },
   {
@@ -99,11 +99,11 @@
     {
      "step_name": "Vibe",
      "status": "ended_warning",
-     "message": "sent to Notebook: Only check on weekdays; this ask changes the analysis, so Inspire rebuilds the notebook and every part after it\n'Only check on weekdays.' went to the notebook, because it names the Alert, which is not ticked for this use case, so Genie tries it there with up to 3 rounds",
+     "message": "sent to Notebook: Only check on weekdays; this ask changes the analysis, so go/inspire rebuilds the notebook and every part after it\n'Only check on weekdays.' went to the notebook, because it names the Alert, which is not ticked for this use case, so Genie tries it there with up to 3 rounds",
      "result_json": {
       "spec_version": 3,
       "lines": [
-       "sent to Notebook: Only check on weekdays; this ask changes the analysis, so Inspire rebuilds the notebook and every part after it",
+       "sent to Notebook: Only check on weekdays; this ask changes the analysis, so go/inspire rebuilds the notebook and every part after it",
        "'Only check on weekdays.' went to the notebook, because it names the Alert, which is not ticked for this use case, so Genie tries it there with up to 3 rounds"
       ],
       "use_case_id": "N01-U01",
