@@ -192,14 +192,14 @@ test('Monitor C failed: the hero says failed and its one primary is Run again', 
   }
 });
 
-test('Monitor C failed with no use cases (RC6-DIS-12/13, T-DIS-13/14): Try again in the hero and in More, and no Waiting spinner after the failure', async () => {
+test('Monitor C failed with no use cases (RC6-DIS-12/13, T-DIS-13/14): Try again in the hero only (REQ-608 runs#15), and no Waiting spinner after the failure', async () => {
   const ui = await openMonitor(liveSteps().slice(0, 1).map((x) => ({ ...x, status: 'started' })), ENDED, { results: { run_status: 'failed', run_failure_kind: 'no_use_cases' } });
   const { page } = ui;
   try {
     await heroIn(page, 'failed');
     assert.equal(await hero(page).getByRole('button', { name: /^(Try|Run) again$/ }).count(), 1, 'one Try again in the hero');
     const items = await itemsOf(page, hero(page));
-    assert.ok(items && items.some((t) => /^(Try|Run) again$/.test(t)), `More holds Try again: [${items}]`);
+    assert.ok(!items || !items.some((t) => /^(Try|Run) again$/.test(t)), `More does not repeat the hero primary (REQ-608 runs#15): [${items}]`);
     assert.doesNotMatch(await page.locator('body').innerText(), /Waiting for the first step/, 'no waiting line on a failed run');
   } finally {
     await ui.close();
