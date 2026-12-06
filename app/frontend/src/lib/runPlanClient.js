@@ -1,6 +1,7 @@
 // REQ-587 d6b: the client of the run-plan routes (app/backend/lib/runPlans.js). Every call takes the settings of the page
 // ({ token, databricksHost, inspireDatabase, warehouseId }) as its last argument; launchPlan also takes the launch `params`.
 import { makeApiFetch, makeApiPostJson } from './apiClient.js';
+import { wholeText } from './targetKpi.js';
 
 const BASE = '/api/inspire/runplans';
 const where = (ctx = {}) => ({ inspire_database: ctx.inspireDatabase || '', warehouse_id: ctx.warehouseId || '' });
@@ -29,7 +30,7 @@ export const sessionCache = async (sessionId, ctx = {}) => (await sessionRead(se
 export function promptCacheText(cache) {
   if (!cache) return '';
   if (cache.hit_pct == null) return 'Prompt cache: unknown';
-  const saved = cache.saved_usd == null ? '$ saved unknown' : `$${Number(cache.saved_usd).toFixed(2)} saved`;
+  const saved = cache.saved_usd == null ? '$ saved unknown' : `$${wholeText(cache.saved_usd)} saved`;
   return `Prompt cache: ${cache.hit_pct}% cached · ${saved}`;
 }
 

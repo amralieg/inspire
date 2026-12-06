@@ -3,6 +3,7 @@ import { Pencil } from 'lucide-react';
 import { EDIT_BTN } from './UseCaseNameEditor';
 import ValueEditPanel from './ValueEditPanel';
 import { valueChips } from '../lib/valueLedger';
+import { wholeText } from '../lib/targetKpi';
 import { VALUE_DISCLAIMER, statusLabel, threeDigits } from '../lib/valueLabels';
 import { ValueCheckNote } from './ValueCheckNote.jsx';
 import { metricStyle } from '../lib/metricStyle';
@@ -157,7 +158,7 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
 }
 
 // REQ-754-c27: the deep value written at discovery. Formula, each input with its source, ramp, cost and the low/expected/high range show without Calculate.
-const money = (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+const money = (n) => wholeText(n);
 export function DeepValue({ deep, canCalculate = false, onCalculate }) {
   if (!deep?.formula) return null;
   return (
