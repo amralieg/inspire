@@ -1,4 +1,5 @@
 const { DEFAULT_GENERATION_PATH, GENIE_CODE_DEFAULT_COUNT, normalizeUseCasesQualityParams } = require('./inspireJobParams');
+const { canonicalTableElection } = require('../../frontend/src/lib/tableElection.js');
 const { canonicalDiscoveryType } = require('../../frontend/src/lib/discoveryType.js');
 
 function buildUcMetadataFromSessionRow(session) {
@@ -40,7 +41,7 @@ function notebookParamsFromSessionForGenerateRun(session, targetSessionIdStr) {
     '01_uc_metadata': ucMeta,
     '02_inspire_database': String(session.inspire_database_name || '').trim(),
     '03_discovery_type': discoveryType,
-    '04_table_election': String(session.table_election_mode || 'Let Inspire Decides').trim() || 'Let Inspire Decides',
+    '04_table_election': canonicalTableElection(session.table_election_mode),
     '05_use_cases_quality': mapSessionQualityToWidget(session.use_cases_quality),
     '06_business_domains': String(session.business_domains || '').trim(),
     '07_business_priorities': priorities,

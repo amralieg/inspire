@@ -2465,6 +2465,17 @@ def canonical_use_cases_quality(value) -> str:
     )
 
 
+# REQ-628b: the one table-election list and its one alias map; a value saved under the old name reads as the same choice.
+TABLE_ELECTION_DEFAULT = "Let go/inspire decide"
+TABLE_ELECTION_VALID = (TABLE_ELECTION_DEFAULT, "All Tables", "Transactional Only")
+TABLE_ELECTION_ALIASES = {"Let Inspire Decides": TABLE_ELECTION_DEFAULT}
+
+
+def canonical_table_election(value) -> str:
+    text = str(value if value is not None else "").strip()
+    return TABLE_ELECTION_ALIASES.get(text) or text or TABLE_ELECTION_DEFAULT
+
+
 DISCOVERY_STANDARD = "Standard Discovery"
 DISCOVERY_AI_ENHANCED = "AI Enhanced Discovery"
 DISCOVERY_TYPE_VALID = (DISCOVERY_STANDARD, DISCOVERY_AI_ENHANCED)
@@ -2764,12 +2775,7 @@ def create_widgets():
 
     # --- 4. Table Election (controls which tables are used for use case generation) ---
     try:
-        table_election_options = [
-            "Let Inspire Decides",
-            "All Tables",
-            "Transactional Only"
-        ]
-        dbutils.widgets.dropdown("04_table_election", "Let Inspire Decides", table_election_options, "05. Table Election")
+        dbutils.widgets.dropdown("04_table_election", TABLE_ELECTION_DEFAULT, list(TABLE_ELECTION_VALID), "05. Table Election")
     except Exception as e:
         widget_errors.append(f"Table Election: {redact_error(e)}")
 
@@ -39144,10 +39150,10 @@ class DatabricksInspire:
         if self.match_phase not in MATCH_PHASES:
             raise ValueError(f"Match Phase {self.match_phase!r} is not supported. Valid options: " + ", ".join(f"'{p}'" for p in MATCH_PHASES))
 
-        self.table_election_mode = str(kwargs.get("table_election_mode") or "Let Inspire Decides").strip()
-        if self.table_election_mode not in ("Let Inspire Decides", "All Tables", "Transactional Only"):
+        self.table_election_mode = canonical_table_election(kwargs.get("table_election_mode"))
+        if self.table_election_mode not in TABLE_ELECTION_VALID:
             raise ValueError(f"Table Election {self.table_election_mode!r} is not supported. Valid options: "
-                             f"'Let Inspire Decides', 'All Tables', 'Transactional Only'")
+                             + ", ".join(f"'{m}'" for m in TABLE_ELECTION_VALID))
 
         self.use_cases_quality = canonical_use_cases_quality(kwargs.get("use_cases_quality"))
         self.discovery_type = canonical_discovery_type(kwargs.get("discovery_type"))
@@ -74671,25 +74677,25 @@ class JobLauncher:
         elected_transactional_details = transactional_details
         join_mode = False  # REQ-413 R1: True when the election keeps transactional tables primary and masters ride along
 
-        if self.table_election_mode == "Let Inspire Decides":
+        if self.table_election_mode == TABLE_ELECTION_DEFAULT:
             if total_business_tables > _table_election_threshold:
                 if tx_count >= _table_election_tx_min:
                     elected_master_details = []
                     join_mode = True
                     log_print(f"🗳️ Table Election: {inspire_plural(total_business_tables, 'table')} > threshold ({_table_election_threshold}), "
                               f"using TRANSACTIONAL tables only ({inspire_plural(tx_count, 'table')})")
-                    self.logger.info(f"Table Election [Let Inspire Decides]: total={total_business_tables} > threshold={_table_election_threshold}, "
+                    self.logger.info(f"Table Election [{TABLE_ELECTION_DEFAULT}]: total={total_business_tables} > threshold={_table_election_threshold}, "
                                    f"tx={tx_count} >= min={_table_election_tx_min} → transactional only")
                 else:
                     log_print(f"🗳️ Table Election: {inspire_plural(total_business_tables, 'table')} > threshold ({_table_election_threshold}), "
                               f"but transactional tables ({tx_count}) < min ({_table_election_tx_min}), "
                               f"including MASTER tables as well")
-                    self.logger.info(f"Table Election [Let Inspire Decides]: total={total_business_tables} > threshold={_table_election_threshold}, "
+                    self.logger.info(f"Table Election [{TABLE_ELECTION_DEFAULT}]: total={total_business_tables} > threshold={_table_election_threshold}, "
                                    f"tx={tx_count} < min={_table_election_tx_min} → transactional + master")
             else:
                 log_print(f"🗳️ Table Election: {inspire_plural(total_business_tables, 'table')} <= threshold ({_table_election_threshold}), "
                           f"using ALL business tables (master + transactional)")
-                self.logger.info(f"Table Election [Let Inspire Decides]: total={total_business_tables} <= threshold={_table_election_threshold} → all tables")
+                self.logger.info(f"Table Election [{TABLE_ELECTION_DEFAULT}]: total={total_business_tables} <= threshold={_table_election_threshold} → all tables")
         elif self.table_election_mode == "Transactional Only":
             elected_master_details = []
             if not elected_transactional_details:
@@ -74704,7 +74710,7 @@ class JobLauncher:
             log_print(f"🗳️ Table Election: ALL TABLES mode, using all {total_business_tables} business tables")
             self.logger.info(f"Table Election [All Tables]: using all {total_business_tables} business tables")
 
-        if self.table_election_mode == "Let Inspire Decides" and master_details and not elected_master_details:
+        if self.table_election_mode == TABLE_ELECTION_DEFAULT and master_details and not elected_master_details:
             elected_master_details = self._usage_kept_master_details(master_details, business_details)
 
         join_plan = None
@@ -75747,7 +75753,7 @@ def main():
 
 
     # --- Table Election Mode ---
-    table_election_mode = dbutils.widgets.get("04_table_election")
+    table_election_mode = canonical_table_election(dbutils.widgets.get("04_table_election"))
     log_print(f"🗳️ Table Election: {table_election_mode}")
 
     # --- Use Cases Quality Filter ---
@@ -75870,7 +75876,7 @@ def main():
                           level="WARNING")
 
     # Validate Table Election mode
-    valid_table_elections = ["Let Inspire Decides", "All Tables", "Transactional Only"]
+    valid_table_elections = list(TABLE_ELECTION_VALID)
     if table_election_mode not in valid_table_elections:
         validation_errors.append(f"❌ Table Election must be one of: {', '.join(valid_table_elections)}")
     else:

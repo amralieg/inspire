@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { APP_DIR } = require('./appPaths');
+const { inspireJobName } = require('./jobNames');
 const { buildDemoSchemaName } = require('./demoDataService');
 const { grantJobViewer, rememberViewer } = require('./jobViewer');
 const { apiRefusalText, logApiBody } = require('./apiRefusal');
@@ -287,7 +288,7 @@ async function triggerDemoDataPipeline(
   );
 
   const createPayload = {
-    name: `Inspire AI Demo Pipeline - ${business} - ${new Date().toISOString().slice(0, 19)}`,
+    name: inspireJobName('Demo Pipeline', business, new Date().toISOString().slice(0, 19)),
     tags: inspireJobTags({
       runType: 'demo_pipeline',
       params: inspireParams,

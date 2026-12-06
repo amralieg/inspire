@@ -1,4 +1,5 @@
 const express = require('express');
+const { inspireJobName } = require('./lib/jobNames');
 const VALUE_DISCLAIMER = require('./lib/valueDisclaimer.json');
 const IMPLEMENT_OUTPUT_LABELS = require('./lib/implementOutputLabels.json');
 const cors = require('cors');
@@ -1137,7 +1138,7 @@ async function triggerInspireNotebookJob(host, token, { params, notebook_path, c
   if (refusedRun) throw Object.assign(new Error(refusedRun.text), { statusCode: 403, capabilities: [refusedRun] });
 
   const businessName = params['00_business_name'] || 'Run';
-  const jobName = requestedJobName || `Inspire AI - ${businessName} - ${new Date().toISOString().slice(0, 19)}`;
+  const jobName = requestedJobName || inspireJobName(businessName, new Date().toISOString().slice(0, 19));
   const notebookFilename = resolvedPath.split('/').pop() || 'inspire_notebook';
   const inspireRunType = jobType === 'genie_regen' ? 'genie_regen' : (jobType === 'implement' ? 'implement' : 'discovery');
   const launchSession = String(params['14_session_id'] || '').trim();

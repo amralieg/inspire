@@ -1,5 +1,6 @@
 const { storedForms, sameUseCaseId } = require('../../shared/useCaseId.mjs');
 const { joinSentences } = require('./sentences');
+const { inspireJobName } = require('./jobNames');
 const { appShellCatalog } = require('./appShell');
 const { IMPLEMENT_RUN_ID_PARAM, parseMaybeJson, resourceTagKey, useCaseNameTag, resourceTagValue, withInspireInstallParams } = require('./inspireJobParams');
 const { parseExactJson } = require('./exactJson');
@@ -2905,7 +2906,7 @@ function missingTablesMessage(missing) {
   return `the preview cannot run because these source tables are missing or not readable: ${lostTablesList(missing)}. Open Edit, Data step, to ${lostTablesAction(missing)}`;
 }
 
-const APP_OWNER_RE = /^go/inspire use case (\S+) \(session (\d+)\)(?::\s*([\s\S]*))?/;
+const APP_OWNER_RE = /^(?:go\/inspire|Inspire) use case (\S+) \(session (\d+)\)(?::\s*([\s\S]*))?/;
 
 function joinedApps(history) {
   const joined = new Map();
@@ -4115,7 +4116,7 @@ function quoteColumn(name) {
 
 function implementJobName(useCaseId, useCaseName, specVersion) {
   const name = String(useCaseName ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
-  return ['Inspire AI - MVP', [String(useCaseId ?? '').trim(), name].filter(Boolean).join(' '), `v${Number(specVersion) || 1}`].filter(Boolean).join(' - ');
+  return inspireJobName('MVP', [String(useCaseId ?? '').trim(), name].filter(Boolean).join(' '), `v${Number(specVersion) || 1}`);
 }
 
 // WH (rc7 Build): a group reads as "People in <group> open the App ...", one person as their own name. A principal with an "@" is a person.

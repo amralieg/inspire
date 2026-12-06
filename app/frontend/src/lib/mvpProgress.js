@@ -67,7 +67,7 @@ function stepPayload(row) {
 function stepPhase(row, payload) {
   const phase = String(payload.phase || '');
   if (phase) return phase;
-  const named = /^go/inspire is working on (.+)$/i.exec(String(row?.step_name || ''));
+  const named = /^(?:go\/inspire|Inspire) is working on (.+)$/i.exec(String(row?.step_name || ''));
   return named ? named[1] : '';
 }
 

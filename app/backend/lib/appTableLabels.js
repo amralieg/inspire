@@ -2,6 +2,7 @@
 // catalogs, then tables of prod schemas) with the cheapest gateway Claude model, and writes <inspire_db>.__inspire_table_labels.
 // Nothing here ever throws into a launch: a failed call leaves its objects unlabelled and the agent classifies them.
 const { isInt64Id } = require('./int64Id');
+const { canonicalTableElection, TABLE_ELECTION_DECIDE } = require('../../frontend/src/lib/tableElection.js');
 const TABLE_BATCH = 300;
 const MAX_CALLS = 16;
 const MAX_COLUMNS = 40;
@@ -201,9 +202,9 @@ function labelsTableStatements(inspireDb, sessionId, rows) {
 }
 
 // The launch step. deps: { listScope() -> { catalogs, schemasOf, tablesOf, userNamed }, modelNames() -> [id], callModel, run(sql, parameters), log }.
-// Only for Let Inspire Decides. Never throws and never waits past budgetMs: every failure logs one line and the launch goes on.
+// Only for Let go/inspire decide (the old name reads the same). Never throws and never waits past budgetMs: every failure logs one line and the launch goes on.
 async function labelBeforeLaunch(params, deps, { budgetMs = 60000, onProgress } = {}) {
-  if (String((params || {})['04_table_election'] || '').trim() !== 'Let Inspire Decides') return { skipped: 'election' };
+  if (canonicalTableElection((params || {})['04_table_election']) !== TABLE_ELECTION_DECIDE) return { skipped: 'election' };
   const log = deps.log || (() => {});
   const startedAt = Date.now();
   let timer;

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import UcIcon from '../components/UcIcon';
+import { TABLE_ELECTION_DECIDE, TABLE_ELECTION_VALID, canonicalTableElection } from '../lib/tableElection';
 import { TABLE_ELECTION_BY_PLAN, TABLE_SELECTION_WARN_THRESHOLD } from '../lib/startWizard';
 import {
   Play,
@@ -116,7 +117,7 @@ const DISCOVERY_PANEL = [
     text: DISCOVERY_PRIVACY,
   },
 ];
-const TABLE_ELECTION = ['Let Inspire Decides', 'All Tables', 'Transactional Only'];
+const TABLE_ELECTION = TABLE_ELECTION_VALID;
 /** Documented sweet spot for discovery quality and runtime. */
 const TABLE_SELECTION_IDEAL_MAX = 25;
 const BUSINESS_PRIORITIES = [
@@ -173,7 +174,7 @@ const defaultParams = (inspireDatabase) => ({
   '01_uc_metadata': '',
   '02_inspire_database': inspireDatabase || '',
   '03_discovery_type': DISCOVERY_TYPE_DEFAULT,
-  '04_table_election': 'Let Inspire Decides',
+  '04_table_election': TABLE_ELECTION_DECIDE,
   '05_use_cases_quality': 'Good',
   '06_business_domains': '',
   '07_business_priorities': '',
@@ -212,7 +213,7 @@ function restoredForm(draft) {
     ? Object.fromEntries(Object.entries(v).filter(([, on]) => typeof on === 'boolean')) : fallback);
   const saved = spec.params && typeof spec.params === 'object' ? spec.params : {};
   return {
-    params: Object.fromEntries(DRAFT_PARAMS.filter((key) => ['string', 'number'].includes(typeof saved[key])).map((key) => [key, String(saved[key])])),
+    params: Object.fromEntries(DRAFT_PARAMS.filter((key) => ['string', 'number'].includes(typeof saved[key])).map((key) => [key, key === '04_table_election' ? canonicalTableElection(saved[key]) : String(saved[key])])),
     priorityChecks: checks(spec.priorityChecks, {}),
     strategyBase: typeof spec.strategyBase === 'string' ? spec.strategyBase : '',
     ...Object.fromEntries(LISTS.map((key) => [key, Array.isArray(spec[key]) ? spec[key].filter((x) => typeof x === 'string') : []])),
@@ -546,7 +547,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
     setParams((p) => ({
       ...p,
       '01_uc_metadata': chosenScope ?? scope.entries.join(','),
-      ...(electionTouched ? {} : { '04_table_election': scope.tables.length ? 'All Tables' : 'Let Inspire Decides' }),
+      ...(electionTouched ? {} : { '04_table_election': scope.tables.length ? 'All Tables' : TABLE_ELECTION_DECIDE }),
     }));
   }, [scope, electionTouched, chosenScope]);
 
