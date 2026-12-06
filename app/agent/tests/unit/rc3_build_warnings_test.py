@@ -5,7 +5,7 @@ W1/W2  group_by and run_scope are go/inspire's own choice settings (IMPLEMENT_CH
        _genie_core_widgets (run_scope never is; group_by only when the grouping applies), normalize_genie_fill_widgets reads Genie's
        "allowed" text ("product", "records") as a numeric range form, finds none, and sends Genie a repair it cannot satisfy; the last
        round leaves it "unfixed" and it lands as a warning.
-W3-W6  a method change Genie made because an Inspire rule asked for it (cause "rule") is named as a warning (REQ-396 ruling, kept), but
+W3-W6  a method change Genie made because an go/inspire rule asked for it (cause "rule") is named as a warning (REQ-396 ruling, kept), but
        it reads as a deviation with nothing for the person to do. The note must say it follows go/inspire's rules and that there is
        nothing to fix. (The [GENIE-RULE-METHODS FIRED] log line also says these are "kept out of the build's warnings", which is false.)
 W7/W8  the row-minimum note for a page whose data holds fewer records than the layout's minimum is correct behaviour on a small sample,
@@ -69,19 +69,19 @@ def _rule_fill(cause, why="All reads must honor go/inspire's selected run scope"
 def test_rc3_w3_w6_must_fail_a_rule_caused_method_change_says_it_follows_inspire_rules_and_needs_no_fix(agent_ns):
     [note] = agent_ns["implement_genie_change_notes"](_rule_fill("rule"))
     assert note.startswith("Genie used One literal inspire_read_source call instead of Direct Spark table reads"), note  # REQ-396 kept
-    assert "Inspire's rules" in note and "nothing to fix" in note, note
+    assert "go/inspire's rules" in note and "nothing to fix" in note, note
 
 
 def test_rc3_w3_w6_must_fail_the_rule_note_is_kept_when_genie_s_reason_is_dropped(agent_ns):
     # The why text that names the person is dropped by the filter; the information sentence still tells the person why and what to do.
     [note] = agent_ns["implement_genie_change_notes"](_rule_fill("rule", why="the user asked for scoped reads"))
-    assert "Inspire's rules" in note and "nothing to fix" in note, note
+    assert "go/inspire's rules" in note and "nothing to fix" in note, note
 
 
 def test_rc3_w3_w6_must_keep_a_change_genie_chose_itself_is_not_called_an_inspire_rule(agent_ns):
     [note] = agent_ns["implement_genie_change_notes"](_rule_fill("other"))
     assert note == "Genie used One literal inspire_read_source call instead of Direct Spark table reads: All reads must honor go/inspire's selected run scope."
-    assert "Inspire's rules" not in note
+    assert "go/inspire's rules" not in note
 
 
 # ---- W7/W8: the small-data row note says why and that nothing is missing ----

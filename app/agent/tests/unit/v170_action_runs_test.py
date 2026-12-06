@@ -55,7 +55,7 @@ def test_the_app_shell_and_the_notebook_word_the_rebuild_alike(agent_ns):
     for what in ("it", "the App", "this use case"):
         for first in (False, True):
             assert shell_sql.rebuild_action(what, first) == agent_ns["inspire_rebuild_action"](what, first).replace(
-                "the Build page", "Inspire's Build page")
+                "the Build page", "go/inspire's Build page")
     assert shell_sql.rebuild_action("this use case", True) in __import__("shell_core").JOINED_GENIE_NOTE
 
 

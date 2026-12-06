@@ -143,7 +143,7 @@ def test_a_saved_instruction_that_asks_for_an_ai_query_summary_is_written_again_
     got = inst._implement_recover_instruction({"id": "N01-U01"}, "N01-U01", uc, warnings)
     assert got["genie_instruction"] == fresh and warnings == [] and len(calls) == 1
     assert calls[0][2].startswith("the saved Databricks AI instruction words acceptance, a stop or go/inspire's AI steps differently from "
-                                  "Inspire's Acceptance and Stop Rule and Platform Rules in 2 sentences, so go/inspire writes it again: ")
+                                  "go/inspire's Acceptance and Stop Rule and Platform Rules in 2 sentences, so go/inspire writes it again: ")
     assert "three-sentence `ai_query` summary" in calls[0][2] and "explanation_top_k" in calls[0][2]
 
 
@@ -175,7 +175,7 @@ def test_the_cell_check_after_each_genie_round_reports_the_summary_step_that_ski
     problems = inst._implement_cell_problems("/W/nb")
     assert problems == [f"no cell calls inspire_write_summary, so the run writes no AI summary for the App, and cell 3 line 6 calls "
                         f"ai_query to write the summary itself: {agent_ns['IMPLEMENT_SUMMARY_RULE']}"], \
-        "Inspire's own Run controls cell never counts as the notebook's summary step"
+        "go/inspire's own Run controls cell never counts as the notebook's summary step"
     notebook["cells"][2] = _cell(None, FIXED_SUMMARY_CELL)
     inst = _notebook_inspire(agent_ns, _NotebookWorkspace(notebook, modified_at=5))
     assert inst._implement_cell_problems("/W/nb") == []
@@ -360,7 +360,7 @@ def test_an_ai_step_that_failed_on_the_endpoint_is_never_sent_back_to_genie(agen
 def test_a_written_preview_whose_genie_reply_left_widgets_out_goes_back_while_a_round_is_left(agent_ns):
     outcome, runner, _inst = _gated(agent_ns, [_preview("r-1"), _preview("r-2")], [], fills={0: _fill(widgets=())})
     assert len(runner.prompts) == 2 and outcome == {"status": "written", "rows_written": 40, "run_id": "r-2"}
-    assert "Inspire checked your last attempt and found: widgets missing from the result: result_table" in runner.prompts[1]
+    assert "go/inspire checked your last attempt and found: widgets missing from the result: result_table" in runner.prompts[1]
     assert runner.prompts[1].count("widgets missing from the result: result_table") == 1
 
 

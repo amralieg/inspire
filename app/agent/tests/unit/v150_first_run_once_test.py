@@ -93,7 +93,7 @@ def test_team_capacity_is_an_app_setting_with_no_cap_by_default_and_the_next_run
     model = fresh_ns["inspire_settings_model"]({"family": "A", "decision_basis": "predicted"}, [])
     capacity = next(s for s in model if s["name"] == "act_now_capacity")
     assert capacity["default"] == "" and capacity["optional"] and capacity["source"] == "widget" and capacity["label"] == "Team capacity"
-    assert capacity["reason"] == "Inspire's default, no cap"
+    assert capacity["reason"] == "go/inspire's default, no cap"
     kept = fresh_ns["inspire_settings_model"]({"family": "A", "decision_basis": "predicted", "act_now_capacity": 40}, [])
     assert next(s for s in kept if s["name"] == "act_now_capacity")["default"] == "40"
     run = {"settings": fresh_ns["inspire_run_settings_model"](model), "act_now_capacity": None, "settings_read": False}

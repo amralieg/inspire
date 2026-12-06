@@ -91,7 +91,7 @@ def test_the_first_run_is_never_everything_by_default(agent_ns, records):
 
 def test_a_small_table_says_a_first_run_of_about_1000_records_covers_all_of_it(agent_ns):
     reason = agent_ns["inspire_scope_settings"](dict(SPEC, records=400))[0]["reason"]
-    assert reason == "Inspire's default: the main table holds 400 records, so a First run of about 1,000 records covers all of it"
+    assert reason == "go/inspire's default: the main table holds 400 records, so a First run of about 1,000 records covers all of it"
     assert "covers all of them" not in reason
 
 

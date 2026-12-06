@@ -324,7 +324,7 @@ def test_above_1000_records_the_default_is_about_1000_records_and_never_a_recent
                                                                       "table holds, so the First run covers about 1,000 records in whole "
                                                                       "groups of region, so no group is cut"), unknown["reason"]
     small = agent_ns["inspire_scope_settings"](dict({k: v for k, v in SPEC.items() if k != "default"}, records=400))[0]
-    assert (small["default"], small["reason"]) == ("records", "Inspire's default: the main table holds 400 records, so a First run of about "
+    assert (small["default"], small["reason"]) == ("records", "go/inspire's default: the main table holds 400 records, so a First run of about "
                                                              "1,000 records covers all of it")
     held = _scope({"default": "records", "records": 718931})
     assert agent_ns["inspire_scope_choice"](scope=dict(held, INSPIRE_SCOPE_VALUES={"run_scope": "all"}))["scope"] == "all", \

@@ -36,16 +36,16 @@ def test_gone_and_unreadable_tables_each_get_their_own_reason(agent_ns):
                                                          {"table": "main.s.d", "reason": "no read access"}], APP_ID, "inspire-app")
     assert text.startswith("the preview cannot run because this source table is missing, so open Edit, Data step, "
                            "and swap it for a table with the same role or remove it, and this run reads source tables as "
-                           "the Inspire App (application id a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d), which cannot read 2 source tables. "
+                           "the go/inspire App (application id a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d), which cannot read 2 source tables. "
                            "Ask your data owner of those tables to grant USE CATALOG, USE SCHEMA and SELECT on them to that identity")
     assert "GRANT" not in text, "REQ-260: no GRANT in the sentence"
 
 
 @pytest.mark.parametrize("who,label,named", [
     ("someone@example.com", "Some One", "someone@example.com"),
-    (APP_ID, APP_ID, f"the Inspire App (application id {APP_ID})"),
-    (APP_ID, "", f"the Inspire App (application id {APP_ID})"),
-    (APP_ID.upper(), "inspire-app", f"the Inspire App (application id {APP_ID.upper()})"),
+    (APP_ID, APP_ID, f"the go/inspire App (application id {APP_ID})"),
+    (APP_ID, "", f"the go/inspire App (application id {APP_ID})"),
+    (APP_ID.upper(), "inspire-app", f"the go/inspire App (application id {APP_ID.upper()})"),
     ("not-an-application-id", "x", "not-an-application-id"),
 ])
 def test_the_identity_is_named_the_way_it_runs(agent_ns, who, label, named):
@@ -81,7 +81,7 @@ def test_the_preview_stops_on_an_unreadable_table_naming_the_run_identity_and_ke
         inst._implement_source_checks((5150, "N01-U01", 3), {}, {}, status)
     assert str(raised.value) == agent_ns["implement_missing_tables_message"](
         [{"table": "main.s.a", "reason": "not found"}, {"table": "main.s.b", "reason": "no read access"}], APP_ID, "inspire-app")
-    assert "the Inspire App (application id a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d), which cannot read this source table" in str(raised.value)
+    assert "the go/inspire App (application id a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d), which cannot read this source table" in str(raised.value)
     assert [(m["table"], m["reason"]) for m in status["data"]["missing_tables"]] == [("main.s.a", "not found"),
                                                                                     ("main.s.b", "no read access")]
 

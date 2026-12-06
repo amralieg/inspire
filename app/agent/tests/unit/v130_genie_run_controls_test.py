@@ -390,7 +390,7 @@ def test_a_failed_launch_runs_here_and_a_failed_job_run_raises(agent_ns):
 def test_genie_code_adds_its_cells_above_the_last_run_controls_cell_and_builds_run_use_case(agent_ns):
     rule = agent_ns["GENIE_RUN_CONTROLS_RULE"]
     assert "never edit, move or remove it" in rule and "set its Execution widget to Here" in rule and "set it back to As job" in rule
-    assert "Inspire's Run controls cell is the last cell of the notebook and ends with `inspire_main()`" in rule
+    assert "go/inspire's Run controls cell is the last cell of the notebook and ends with `inspire_main()`" in rule
     assert ("add every cell between the instruction cell and go/inspire's Number helpers cell, which sits directly above the Run "
             "controls cell, never editing, moving or removing the Number helpers cell either") in rule
     assert "Put each build step in a function and define `run_use_case()`, with no arguments" in rule
@@ -410,7 +410,7 @@ def test_genie_code_adds_its_cells_above_the_last_run_controls_cell_and_builds_r
     for technique in FAMILIES.values():
         assert rule in inst._genie_platform_rules(inst._genie_notebook_spec(make_uc(**{"Analytics Technique": technique}))), technique
     prompt = agent_ns["PROMPT_TEMPLATES"]["USE_CASE_GENIE_CODE_INSTRUCTION_GEN_PROMPT"]
-    assert "never creates or deletes jobs (Inspire's Run controls cell runs its tagged job)" in prompt
+    assert "never creates or deletes jobs (go/inspire's Run controls cell runs its tagged job)" in prompt
     agents = agent_ns["GENIE_AGENTS_FILE_TEMPLATE"]
     assert "Run controls" in agents and "Never edit or delete go/inspire's four cells" in agents
     assert "between the instruction cell and the Number helpers cell, which sits directly above the Run controls cell, the last cell" \

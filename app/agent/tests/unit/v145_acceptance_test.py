@@ -229,7 +229,7 @@ def test_a_draft_that_keeps_contradicting_the_rule_is_emitted_with_inspires_sect
     assert uc["genie_instruction_status"] == "validation_errors" and len(uc["genie_contract_conflicts"]) == 1
     assert uc["genie_validation_errors"] == [] and TITLE in uc["genie_instruction"]
     cell = inst._genie_instruction_cell_source(uc, uc["genie_instruction"])
-    assert "Inspire's Acceptance and Stop Rule and Platform Rules below win over these sentences of the instruction: " in cell
+    assert "go/inspire's Acceptance and Stop Rule and Platform Rules below win over these sentences of the instruction: " in cell
     assert uc["genie_contract_conflicts"][0] in cell
 
 
@@ -279,7 +279,7 @@ def test_a_saved_instruction_against_the_rule_is_written_again_before_the_build(
     assert got["genie_instruction"] == AGREEING and warnings == []
     assert len(calls) == 1 and calls[0][1] == "N01-U01"
     assert calls[0][2].startswith("the saved Databricks AI instruction words acceptance, a stop or go/inspire's AI steps differently from "
-                                  "Inspire's Acceptance and Stop Rule and Platform Rules in 1 sentence, so go/inspire writes it again: "
+                                  "go/inspire's Acceptance and Stop Rule and Platform Rules in 1 sentence, so go/inspire writes it again: "
                                   "\"**Acceptance**: require top-k agreement")
 
 
@@ -293,7 +293,7 @@ def test_a_rewrite_that_fails_keeps_the_saved_instruction_and_warns(agent_ns):
     warnings = []
     assert inst._implement_recover_instruction({"id": "N01-U01"}, "N01-U01", uc, warnings) is uc
     assert warnings == ["Instruction: 1 sentence of the saved instruction words acceptance, a stop or go/inspire's AI steps differently "
-                        "from Inspire's Acceptance and Stop Rule and Platform Rules, and writing it again failed (the LLM timed out); "
+                        "from go/inspire's Acceptance and Stop Rule and Platform Rules, and writing it again failed (the LLM timed out); "
                         "those sections win over it"]
 
 
@@ -514,7 +514,7 @@ def test_the_notebook_asks_tell_genie_an_ask_it_cannot_do_is_never_a_stop(agent_
     spec, _use_case = _vibed(agent_ns)
     text = agent_ns["implement_choices_markdown"](spec)
     assert f'- The customer\'s asks for this notebook, word for word: """{DRIVER_ASK}"""' in text
-    assert ("Inspire's checks on the notebook still run, and an ask that cannot be done is never a reason to stop the run or write "
+    assert ("go/inspire's checks on the notebook still run, and an ask that cannot be done is never a reason to stop the run or write "
             "nothing: do every other ask, keep the notebook writing its rows and leave that ask undone, and go/inspire tells the user "
             "which asks were not met.") in text
     assert "never a reason to stop" not in agent_ns["implement_choices_markdown"](_vibed(agent_ns, notes="")[0])

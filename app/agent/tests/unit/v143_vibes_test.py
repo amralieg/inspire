@@ -197,7 +197,7 @@ def test_the_vibes_block_reuses_the_one_supremacy_preamble_and_quotes_the_asks_w
         block = _block(agent_ns, name)
         assert block.startswith(preamble) and block.count(preamble) == 1
         assert f"The customer's asks for this {label}, word for word:\n\"\"\"\n{VIBES}\n\"\"\"\n" in block
-        assert "the customer's asks win, without exception" in block and "Inspire's checks still run" in block
+        assert "the customer's asks win, without exception" in block and "go/inspire's checks still run" in block
         assert "every query must run and pass them" in block and "metadata only" in block and "business output table rules" in block
         assert '"vibes_not_done"' in block or "vibes_not_done.json" in block
         assert '[{"ask": "<the ask, word for word>", "reason": "<one sentence on why>"}]' in block

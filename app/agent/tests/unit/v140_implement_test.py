@@ -2342,8 +2342,8 @@ def test_a_notebook_that_calls_inspires_number_helpers_passes(agent_ns):
     assert check(_number_cells(agent_ns, "shown = f'{n:,}'"), required=False) == [], "a check that does not require a call passes"
 
 
-DEFINED = ("which Inspire's 'Number helpers (go/inspire, do not edit)' cell already defines: delete those definitions and call "
-           "Inspire's is_missing, fmt_num, fmt_count, fmt_rank, keep_reasons")
+DEFINED = ("which go/inspire's 'Number helpers (go/inspire, do not edit)' cell already defines: delete those definitions and call "
+           "go/inspire's is_missing, fmt_num, fmt_count, fmt_rank, keep_reasons")
 
 
 @pytest.mark.parametrize("cells,needle", [
@@ -2392,7 +2392,7 @@ def test_number_problems_send_the_build_back_to_genie_before_any_preview(agent_n
     outcome, _job, _f = inst._implement_fill_and_preview("N01-U01", (5150, "N01-U01", 1), {}, spec, None, "/W/nb",
                                                          ["result_table", "run_profile"], runner, True)
     assert outcome == {"status": "written", "rows_written": 7} and len(runner.prompts) == 2
-    assert "Inspire checked your last attempt and found: cell 5 line 2 strips zeros" in runner.prompts[1]
+    assert "go/inspire checked your last attempt and found: cell 5 line 2 strips zeros" in runner.prompts[1]
     last = _flow_inspire(agent_ns, [({"status": "written", "rows_written": 7}, 11, 101)])
     last.number_reports = [["cell 5 line 2 strips zeros"]] * 3
     runner = _FakeRunner([{"exit": 0, "final": _fill()}] * 3)

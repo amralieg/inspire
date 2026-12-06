@@ -33191,7 +33191,7 @@ def implement_is_permission_denied(error) -> bool:
 _IMPLEMENT_FOLDER_DENIED_RE = re.compile(r"does not have \w+ permissions? on \d+", re.IGNORECASE)
 
 
-def implement_builds_as(identity: str, builder: str = "Inspire") -> tuple:
+def implement_builds_as(identity: str, builder: str = "go/inspire") -> tuple:
     return builder, " ".join(str(identity or "").split()) or "that identity"
 
 

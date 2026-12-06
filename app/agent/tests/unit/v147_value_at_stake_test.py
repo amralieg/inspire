@@ -259,7 +259,7 @@ def test_the_ai_run_summary_is_told_inspire_s_final_decision_list_before_the_run
     assert agent_ns["inspire_write_summary"](facts, TABLE, "r-3", "2026-10-29", spark, "ep", None, printed.append) == "Ten categories are on Monitor."
     assert spark.statements[0] == ROW_READ and len(asked) == 1
     prompt = asked[0]
-    assert fact in prompt and prompt.index(fact) < prompt.index(facts), "Inspire's count comes before the facts the notebook gave"
+    assert fact in prompt and prompt.index(fact) < prompt.index(facts), "go/inspire's count comes before the facts the notebook gave"
     assert "The Decision list of this run fact is go/inspire\\'s final count: the records that need action now are its Act now ones" in prompt
     assert ("nothing is on the to fix list, because" in prompt) == bool(row["nothing_to_act"])
 
@@ -319,7 +319,7 @@ def test_a_measured_run_records_its_outcome_and_its_reason_for_the_app(agent_ns,
             "`currency` = 'USD', `decision_basis` = 'measured', `act_now_amount` = 5000.0, `review_amount` = 1000.0, `value_formula` = NULL, "
             "`value_expression` = NULL, `value_assumptions` = NULL, `accepted` = NULL") in merge
     assert printed == ["Business output: 0 Act now and 0 Review of 4 current records, so the App shows nothing to act on yet, with "
-                       f"Inspire's reason, since the run gave no nothing_to_act: {reason}"]
+                       f"go/inspire's reason, since the run gave no nothing_to_act: {reason}"]
 
 
 def test_the_run_s_own_reason_wins_and_is_dropped_when_records_need_action(agent_ns, monkeypatch):

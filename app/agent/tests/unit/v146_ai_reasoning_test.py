@@ -299,7 +299,7 @@ def test_genie_writes_the_facts_and_the_level_and_never_explains_rows_itself(age
     columns = [name for name, _kind in agent_ns["INSPIRE_CORE_COLUMNS"]]
     assert "ai_facts" in columns and "confidence_level" in columns and "explanation" not in columns
     history = agent_ns["GENIE_RESULT_HISTORY_RULE"]
-    assert "hold Inspire's AI reasoning, which inspire_write_result writes" in history and "so the run's rows never set them" in history
+    assert "hold go/inspire's AI reasoning, which inspire_write_result writes" in history and "so the run's rows never set them" in history
     inst = build_inspire(agent_ns)
     spec = inst._genie_notebook_spec(make_uc())
     mandate = inst._build_code_structure_mandate(dict(spec, ai_endpoint="databricks-fast-a"))
