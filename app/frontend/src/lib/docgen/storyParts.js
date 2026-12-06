@@ -59,7 +59,9 @@ export function execSummaryParas(model) {
     ? `The opportunity. ${name} can capture ${moneyText(cur, total)} a year from ${plural(same.length, 'AI use case', 'AI use cases')}; the top ${top.length === 1 ? 'one carries' : `${top.length} carry`} ${share}% of it. These are estimates to prioritize, not promised results.`
       + `${valued.length < n ? ` ${plural(n - valued.length, 'use case has', 'use cases have')} no value yet.` : ''}`
     : `The opportunity. ${name} has ${plural(n, 'AI use case', 'AI use cases')}; the strongest is ${top[0].f.name}${top[0].f.score !== null ? ` (Inspire Score ${fmt(top[0].f.score)})` : ''}. They cover ${joinWords(domains.slice(0, 3).map((d) => d.domain))}. No use case has a value yet; the value wizard works out the yearly value.`);
-  if (summary.length) out.push(`The story. ${summary.join(' ')}`);
+  const outside = (Array.isArray(model?.outside) ? model.outside : []).map((x) => String(x).toLowerCase());
+  const story = (outside.length ? summary.join(' ').split(/(?<=[.!?])\s+/).filter((s) => !outside.some((o) => s.toLowerCase().includes(o))) : summary).join(' ');
+  if (story) out.push(`The story. ${story}`);
   // The distinct tables the use cases draw on (the use case's tables, split as docModel splits 'Tables Involved'), and the schemas of the fully qualified ones.
   const tables = [...new Set(list.flatMap(({ u }) => (Array.isArray(u?.tables) ? u.tables : String(fieldOf(u?.uc && typeof u.uc === 'object' ? u.uc : u, 'Tables Involved', 'tables_involved') ?? '').split(/[,;\n]+/)).map((t) => String(t).trim().replace(/`/g, '').toLowerCase()).filter(Boolean)))];
   const schemas = new Set(tables.map((t) => t.split('.')).filter((q) => q.length === 3).map((q) => `${q[0]}.${q[1]}`));

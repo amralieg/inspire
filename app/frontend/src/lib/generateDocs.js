@@ -85,7 +85,7 @@ export async function logoPng(logo) {
 
 export function modelFor({ businessName, useCases, values, options, language, ids, translated, summary, foundations }) {
   const picked = useCases.filter((uc) => ids.includes(trackingIdOf(uc)));
-  const m = buildDocModel({ businessName, useCases: picked, values, options: { ...options, languages: [language] }, summary, foundations });
+  const m = buildDocModel({ businessName, useCases: picked, values, options: { ...options, languages: [language] }, summary, foundations, runUseCases: useCases });
   if (!translated) return m;
   m.labels = labelsFrom(translated);
   m.story = storyFrom(translated);
@@ -189,7 +189,7 @@ export async function generateDocs({ plan, options, useCases, values, businessNa
         m.sessionId = String(sessionId ?? '');
         m.vibe = ctx.vibe; m.logo = ctx.logo ? { ...ctx.logo, png: file.kind === 'docx' ? await logoPng(ctx.logo) : null } : null;
         m.appUrl = appBaseUrl();
-        const agent = { appUrl: m.appUrl, sessionId: m.sessionId, businessName, useCases: useCases.filter((uc) => file.useCaseIds.includes(trackingIdOf(uc))), values, summary, foundations, language, translated, levelNames, logo: ctx.logo, vibe: ctx.vibe, includeInfographic: options.includeInfographic !== false, layout: layoutOf(options, file.kind), theme };
+        const agent = { appUrl: m.appUrl, sessionId: m.sessionId, businessName, useCases: useCases.filter((uc) => file.useCaseIds.includes(trackingIdOf(uc))), values, summary, foundations, runUseCases: useCases, language, translated, levelNames, logo: ctx.logo, vibe: ctx.vibe, includeInfographic: options.includeInfographic !== false, layout: layoutOf(options, file.kind), theme };
         bytes = await toBytes(await build(file, m, theme, { ...options, orientation: file.orientation || options.orientation }, agent, { post, where, used }));
         const made = await post('/api/inspire/docs/save', { ...where, folder, name: file.name, content_base64: toBase64(bytes), use_case_ids: file.useCaseIds });
         saved.push(made?.path || `${folder}/${file.name}`);

@@ -44,7 +44,10 @@ function valueOf(raw) {
 // REQ-526 part E: the session's executive summary paragraphs (from reviewFigures.executiveSummaryOf), kept as clean non-empty strings.
 export const summaryOf = (summary) => (Array.isArray(summary) ? summary.map((p) => clean(p)).filter(Boolean) : []);
 
-export function buildDocModel({ businessName, useCases, values, options, summary, foundations }) {
+// REQ-808: names of the run's use cases that this document does not cover; the story drops summary sentences that name them.
+const outsideNames = (run, list) => { const own = new Set(list.map((u) => String(u.name || '').trim().toLowerCase())); return (Array.isArray(run) ? run : []).map((u) => String(biz(fieldOf(u, 'Name', 'name')) || '').trim()).filter((n) => n && !own.has(n.toLowerCase())); };
+
+export function buildDocModel({ businessName, useCases, values, options, summary, foundations, runUseCases = null }) {
   const opts = options || {};
   // C24 (RC7-B-12): the run's foundations by code, so a use case's "F1" prints as the foundation's name.
   const foundationNames = new Map((Array.isArray(foundations) ? foundations : []).map((f) => [String(f.id).toUpperCase(), f.name]));
@@ -81,7 +84,7 @@ export function buildDocModel({ businessName, useCases, values, options, summary
   const same = withValue.filter((u) => u.value.currency === currency);
   const amount = same.reduce((sum, u) => sum + u.value.amount, 0);
   return {
-    businessName: clean(businessName), language, rtl: isRtl(language), blocks: [...(opts.blocks || [])], summary: summaryOf(summary), useCases: list,
+    businessName: clean(businessName), language, rtl: isRtl(language), blocks: [...(opts.blocks || [])], summary: summaryOf(summary), useCases: list, outside: outsideNames(runUseCases, list),
     total: { amount, currency, n: list.length, nWithValue: withValue.length, text: moneyText(currency, amount) },
   };
 }
