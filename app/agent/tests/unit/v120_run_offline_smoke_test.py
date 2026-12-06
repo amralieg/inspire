@@ -233,7 +233,7 @@ def quiet_root_logger():
 
 def test_run_balanced_end_to_end(agent_ns, tmp_path, quiet_root_logger):
     def scorer(uc_id):
-        if uc_id == "AI01-UC02":
+        if uc_id == "AI001UC002":
             return None
         return {"use_case_id": uc_id, "quality_label": "High", "quality_score": 4.0, "priority_score": 7.0,
                 "quality_summary": "Columns `id` and `amount` aggregated by store give the KPI that drives the outcome."}

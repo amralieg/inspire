@@ -34,7 +34,7 @@ STEP_PROMPT = {"SUBDOMAIN_DETECTOR": "SUBDOMAIN_DETECTOR_PROMPT", "DOMAINS_MERGE
 BOOL_FLAGS = {"discover_elite_judge": "ULTRA_HIGH_ELITE_JUDGE_PROMPT", "discover_best_of_best": "BEST_OF_BEST_SCORING_PROMPT",
               "discover_review_dedup": "REVIEW_USE_CASES_PROMPT", "discover_goal_filter_second": "GOAL_ALIGNMENT_FILTER_PROMPT"}
 ALL_FLAGS = list(BOOL_FLAGS) + ["discover_domain_steps"]
-ID_RE = re.compile(r"^AI\d+-UC\d+$")
+ID_RE = re.compile(r"^AI\d{3}UC\d{3}$")
 GOAL = {"goal_setting": {"has_goal": True, "goal_description": "Cut the cost of late operational decisions"}}
 USER_DOMAINS = ["Sales", "Finance"]
 N_TABLES = 12
@@ -239,7 +239,7 @@ def _assert_complete(run):
     assert run.final, "the run produced no use case with the step switched off"
     for uc in run.final:
         assert str(uc.get("Business Domain") or "").strip(), f"{uc.get('No')} has no domain"
-        assert ID_RE.match(str(uc.get("No") or "")), f"{uc.get('No')!r} is not an AIx-UCx id"
+        assert ID_RE.match(str(uc.get("No") or "")), f"{uc.get('No')!r} is not an AIxxxUCyyy id"
 
 
 OFF_CASES = ([(flag, {flag: False}, prompt, None, "Good") for flag, prompt in BOOL_FLAGS.items()]

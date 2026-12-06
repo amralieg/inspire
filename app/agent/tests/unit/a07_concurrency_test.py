@@ -4,7 +4,7 @@ Fail-first acceptance tests; the builder never edits them (except to fix a bug i
 
 A run launched from the wizard carries its plan dict (plan_id, session_id, order, ...). Two such runs of one session may be
 live at once. The rules:
-  1. ids: a planned run numbers its use cases AI{order:02d}-UC{k:02d}, so each run owns its AI number; the tracking-table swap of
+  1. ids: a planned run numbers its use cases AI{run_seq:03d}UC{k:03d} (REQ-811), so each run owns its AI number; the tracking-table swap of
      a run (`replaceWhere`) is scoped to its own ids and its staging table name is its own.
   2. session rows: a planned run never deletes, merges over or overwrites the session row (insert-if-missing only, then
      last_updated); its own status lives in __inspire_run_plans, written only WHERE plan_id = its own.
@@ -15,6 +15,8 @@ live at once. The rules:
 import os
 import re
 import sys
+
+import types
 
 import pytest
 
@@ -82,6 +84,8 @@ def _inspire(ns, plan):
     obj.logger = _Logger()
     if plan is not None:
         obj.run_plan = plan
+    # REQ-811: the run number comes from the writer's run-seq claim; the plan order stands in for it here
+    obj.atomic_writer = types.SimpleNamespace(claim_run_seq=lambda: plan["order"] if plan else 1)
     return obj
 
 
@@ -100,25 +104,25 @@ def test_check1_interleaved_runs_number_disjoint_ids(ns):
     ids_one += [u["No"] for u in one._finalize_portfolio_order(_candidates())]
     ids_two += [u["No"] for u in two._finalize_portfolio_order(_candidates())]
     assert ids_one and ids_two
-    assert all(i.startswith("AI01-UC") for i in ids_one), ids_one
-    assert all(i.startswith("AI02-UC") for i in ids_two), ids_two
+    assert all(i.startswith("AI001UC") for i in ids_one), ids_one
+    assert all(i.startswith("AI002UC") for i in ids_two), ids_two
     assert not set(ids_one) & set(ids_two)
-    assert [u["No"] for u in one._finalize_portfolio_order(_candidates())] == ["AI01-UC01", "AI01-UC02", "AI01-UC03"]
+    assert [u["No"] for u in one._finalize_portfolio_order(_candidates())] == ["AI001UC001", "AI001UC002", "AI001UC003"]
 
 
 def test_check1_tracking_swap_is_scoped_to_the_run_own_ids_and_stage_table(ns):
     one, two = _inspire(ns, _plan(1, "plan-a")), _inspire(ns, _plan(2, "plan-b"))
     pred_one, pred_two = one._tracking_replace_predicate(int(SESSION)), two._tracking_replace_predicate(int(SESSION))
     assert pred_one != pred_two
-    table = [{"session_id": int(SESSION), "id": i} for i in ("AI01-UC01", "AI01-UC02", "AI02-UC01", "AI02-UC02")]
+    table = [{"session_id": int(SESSION), "id": i} for i in ("AI001UC001", "AI001UC002", "AI002UC001", "AI002UC002")]
 
     def matches(pred, row):
         like = re.search(r"id LIKE '([^']*)'", pred)
         ok = f"session_id = {row['session_id']}" in pred
         return ok and (like is None or re.fullmatch(like.group(1).replace("%", ".*"), row["id"]) is not None)
 
-    assert [r["id"] for r in table if matches(pred_one, r)] == ["AI01-UC01", "AI01-UC02"], "run 1 may replace only its own rows"
-    assert [r["id"] for r in table if matches(pred_two, r)] == ["AI02-UC01", "AI02-UC02"]
+    assert [r["id"] for r in table if matches(pred_one, r)] == ["AI001UC001", "AI001UC002"], "run 1 may replace only its own rows"
+    assert [r["id"] for r in table if matches(pred_two, r)] == ["AI002UC001", "AI002UC002"]
     assert one._tracking_stage_suffix() != two._tracking_stage_suffix()
 
 
@@ -170,7 +174,7 @@ def test_check4_each_run_status_is_its_own(ns):
 
 def test_check5_a_single_unplanned_run_is_unchanged(ns):
     obj = _inspire(ns, None)
-    assert [u["No"] for u in obj._assign_provisional_ids(_candidates())] == ["AI01-UC01", "AI01-UC02", "AI02-UC01"]
+    assert [u["No"] for u in obj._assign_provisional_ids(_candidates())] == ["AI001UC001", "AI001UC002", "AI001UC003"]
     assert ns["inspire_run_scoped_folder"]("/Workspace/out/Acme", None) == "/Workspace/out/Acme"
     assert obj._tracking_replace_predicate(int(SESSION)) == f"session_id = {SESSION}"
     assert obj._tracking_stage_suffix() == ""

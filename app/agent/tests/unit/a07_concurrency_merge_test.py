@@ -4,8 +4,8 @@ Fail-first acceptance tests; the builder never edits them (except to fix a bug i
 
 The App reads results_json, processing_status, completed_percent and completed_on from the one __inspire_session row, so a
 planned run (self.run_plan set) must publish there without erasing another run:
-  1. results_json is appended per AI number: a run replaces only the entries whose id starts with its own AI{order:02d}-.
-  2. a re-run of plan 1 replaces only AI01-* entries.
+  1. results_json is appended per AI number: a run replaces only the entries whose id starts with its own AI{run_seq:03d}UC (REQ-811).
+  2. a re-run of plan 1 replaces only AI001UC* entries.
   3. the write is a compare-and-set that retries on a lost race or a concurrent-write error (bounded).
   4. processing_status / completed_percent are derived from __inspire_run_plans of the session in the same write.
   5. an unplanned run writes the session row exactly as before.
@@ -37,7 +37,7 @@ def _unescape(text):
 
 def _results(order, count=2, domain="Sales"):
     return {"title": f"run {order}", "domains": [{"domain_name": domain, "summary": f"s{order}", "use_cases": [
-        {"No": f"AI{order:02d}-UC{k:02d}", "Name": f"uc {order}.{k}"} for k in range(1, count + 1)]}]}
+        {"No": f"AI{order:03d}UC{k:03d}", "Name": f"uc {order}.{k}"} for k in range(1, count + 1)]}]}
 
 
 @pytest.fixture(scope="module")
@@ -130,6 +130,7 @@ def _writer(ns, spark, plan, job_run_id):
     writer._ensure_tables = lambda: None
     writer._session_row_exists = lambda: True
     writer.job_run_id = job_run_id
+    writer._run_seq = plan["order"] if plan else 1  # REQ-811: the run-seq claim, fixed
     return writer
 
 
@@ -149,7 +150,7 @@ def test_check1_interleaved_planned_runs_keep_every_use_case(ns):
     spark.before_read = lambda: two._finalize_session("2026-11-29 10:06:00", final_results_json=_results(2, 3))
     one._finalize_session("2026-11-29 10:05:00", final_results_json=_results(1, 2))
     ids = spark.ids()
-    assert sorted(ids) == ["AI01-UC01", "AI01-UC02", "AI02-UC01", "AI02-UC02", "AI02-UC03"], ids
+    assert sorted(ids) == ["AI001UC001", "AI001UC002", "AI002UC001", "AI002UC002", "AI002UC003"], ids
     assert len(ids) == len(set(ids)), "no duplicates"
     assert spark.cas_lost >= 1, "the race must really have happened and been retried"
 
@@ -162,7 +163,7 @@ def test_check2_rerun_of_plan_one_replaces_only_its_own_entries(ns):
     again = _writer(ns, spark, _plan(1, "plan-a"), "333")
     again.initialize_session()
     again._finalize_session("2026-11-29 10:10:00", final_results_json=_results(1, 1))
-    assert sorted(spark.ids()) == ["AI01-UC01", "AI02-UC01", "AI02-UC02"], spark.ids()
+    assert sorted(spark.ids()) == ["AI001UC001", "AI002UC001", "AI002UC002"], spark.ids()
 
 
 def test_check3_a_concurrent_write_error_on_the_first_attempt_is_retried(ns):
@@ -170,7 +171,7 @@ def test_check3_a_concurrent_write_error_on_the_first_attempt_is_retried(ns):
     one, _two_writer = _two(ns, spark)
     spark.raise_once = True
     one._finalize_session("2026-11-29 10:05:00", final_results_json=_results(1, 2))
-    assert sorted(spark.ids()) == ["AI01-UC01", "AI01-UC02"]
+    assert sorted(spark.ids()) == ["AI001UC001", "AI001UC002"]
     assert one.session_finalized is True
 
 
