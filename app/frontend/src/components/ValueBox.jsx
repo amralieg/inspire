@@ -118,8 +118,8 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
         <span className="text-caption">at stake</span>
       </button>
     );
-    // RC5-VAL-01: a row whose value was not measured says why, in the words the run recorded for it.
-    return reason ? <div className="flex flex-col items-center gap-1">{button}<p data-value-reason="" title={reason} className="line-clamp-2 w-[7.5rem] text-center text-caption text-text-secondary">{reason}</p></div> : button;
+    // RC5-VAL-01: a row whose value was not measured says why, in the words the run recorded for it. The wrapper is always there so the button is not remounted when the reason arrives.
+    return <div className="flex flex-col items-center gap-1">{button}{reason && <p data-value-reason="" title={reason} className="line-clamp-2 w-[7.5rem] text-center text-caption text-text-secondary">{reason}</p>}</div>;
   }
   // REQ-631: the value box is red like the Runs page (metricStyle value); the status pill keeps its own light fill.
   const fill = metricStyle('value').box;
