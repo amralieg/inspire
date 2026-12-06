@@ -1,4 +1,4 @@
-"""REQ-569: use case ids are AIx-UCx. The agent writes them for new runs; one helper maps old Nx-Ux ids; nothing prints Nx-Ux."""
+"""REQ-569: use case ids are AIxxxUCyyy (REQ-811; was AIx-UCx). The agent writes them for new runs; one helper maps old Nx-Ux ids; nothing prints Nx-Ux."""
 import json
 import logging
 import os
@@ -19,7 +19,7 @@ def _inspire(ns):
 def test_agent_numbers_new_use_cases_as_aix_ucx(agent_ns):
     ucs = [{"Business Domain": "A", "No": "x1"}, {"Business Domain": "A", "No": "x2"}, {"Business Domain": "B", "No": "x3"}]
     out = _inspire(agent_ns)._number_by_domain(ucs)
-    assert [u["No"] for u in out] == ["AI01-UC01", "AI01-UC02", "AI02-UC01"]
+    assert [u["No"] for u in out] == ["AI001UC001", "AI001UC002", "AI001UC003"]
 
 
 def test_helper_maps_old_ids_and_keeps_new_ones(agent_ns):

@@ -281,8 +281,8 @@ def test_12_run_gives_every_business_table_one_disposition(agent_ns, tmp_path, q
     tables = [r for r in ledger["rows"] if r["type"] == "table"]
     assert sorted(r["item"] for r in tables) == ["table:cat.sch.items", "table:cat.sch.orders", "table:cat.sch.stores"]
     got = {r["item"]: r["disposition"] for r in tables}
-    assert got["table:cat.sch.orders"] == "covered_by:AI01-UC01"
-    assert got["table:cat.sch.items"].startswith("covered_by:AI02-")
+    assert got["table:cat.sch.orders"] == "covered_by:AI001UC001"
+    assert got["table:cat.sch.items"].startswith("covered_by:AI001UC003")
     assert got["table:cat.sch.stores"] == "uncovered", "stores candidates were dropped by the gates"
     assert ledger["check"]["complete"] is True and ledger["status"] == "complete"
     assert "coverage_ledger" in agent_ns["DatabricksInspire"]._V130_CATALOG_KEYS, \
@@ -308,7 +308,7 @@ def test_15_run_lists_empty_pattern_cells_and_owner_exclusions(agent_ns, tmp_pat
     obj = _run(agent_ns, tmp_path, kinds=KINDS, excluded_kinds={"anomaly"}, empty_tables=("cat.sch.items",))
     ledger = _ledger(obj)
     rows = _by_item(ledger)
-    assert rows["cell:predict x forecast"]["disposition"] == "covered_by:AI01-UC01"
+    assert rows["cell:predict x forecast"]["disposition"] == "covered_by:AI001UC001"
     assert rows["cell:detect_protect x anomaly"]["disposition"] == "excluded:owner"
     assert rows["cell:measure_explain x variance_to_plan"]["disposition"] == "no_signal"
     assert rows["table:cat.sch.items"]["disposition"] == "no_signal", "no candidate came from items"
