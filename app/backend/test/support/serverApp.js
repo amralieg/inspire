@@ -346,6 +346,8 @@ async function stubFetch(url, opts = {}) {
   // c37: gatewayModelIds lists the system.ai models the gateway names; gatewayChat(body) -> { status, data } answers a gateway chat call.
   if (state.gatewayModelIds && u.pathname === '/ai-gateway/anthropic/v1/models') return json({ data: state.gatewayModelIds.map((id) => ({ id })) });
   if (state.gatewayChat && u.pathname === '/ai-gateway/mlflow/v1/chat/completions') { const got = state.gatewayChat(body); return json(got.data, got.status || 200); }
+  // REQ-BIG-01: the presigned link of a result read as EXTERNAL_LINKS answers state.externalChunks (a test sets it), with no workspace token on it.
+  if (state.externalChunks && u.hostname === 'store.example') return json(state.externalChunks);
   if (u.pathname === '/api/2.0/sql/statements') return json(answerSql(body));
   // REQ-405: the launch check probes a chat model the App can query; state.modelDenied refuses every probe, as a workspace does when the App lacks CAN_QUERY.
   if (state.modelRateLimited && (u.pathname === '/api/2.0/serving-endpoints' || /^\/serving-endpoints\/[^/]+\/invocations$/.test(u.pathname))) return json({ error_code: 'REQUEST_LIMIT_EXCEEDED', message: 'rate limit exceeded' }, 429);

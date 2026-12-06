@@ -5,6 +5,7 @@ const { IMPLEMENT_COLUMNS } = require('../../lib/inspireImplement');
 const { noPersonTokenBody } = require('../../lib/routePolicy');
 const { sqlCancelledError } = require('../../lib/sqlStatements');
 const { withServicePrincipal } = require('./appRecord');
+const { wire } = require('./bigReadWire');
 const { lakebaseCatalogOf } = require('../../lib/appShell');
 
 function sqlResultToObjects(result) {
@@ -46,6 +47,11 @@ function scopeRowsOf(columnsByTable, sql, parameters) {
   }
   if (!searching) return rows;
   return rows.slice(0, 300).map((r) => ({ ...r, total: rows.length }));
+}
+
+// state.bigRead (an array) runs every read through the real executor over an INLINE-capped workspace and logs each submitted disposition into it.
+function withWire(state, deps) {
+  return state.bigRead ? { ...deps, executeSql: wire(deps.executeSql, state.bigRead) } : deps;
 }
 
 function makeApp(overrides = {}, { mount } = {}) {
@@ -192,7 +198,7 @@ function makeApp(overrides = {}, { mount } = {}) {
         return json({ message: 'not mocked ' + path }, 500);
       }
 
-  registerImplementRoutes(app, {
+  registerImplementRoutes(app, withWire(state, {
     ...(state.buildStamp ? { buildStamp: () => state.buildStamp } : {}),
     ...(state.onValueSaved ? { onValueSaved: state.onValueSaved } : {}),
     requireToken: (req, _res, next) => {
@@ -377,7 +383,7 @@ function makeApp(overrides = {}, { mount } = {}) {
       const [data, status = 200] = (state.appApi || {})[routed] || [{ error: `no API route ${routed}` }, 404];
       return json(typeof data === 'function' ? data(appCalls[appCalls.length - 1]) : data, status);
     },
-  });
+  }));
   app.get('/api/inspire/results', (req, res) => {
     const sid = String(req.query.session_id || '');
     if (sid && (state.deniedRuns || []).includes(sid)) {
