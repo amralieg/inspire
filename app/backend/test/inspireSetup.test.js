@@ -87,7 +87,8 @@ class StatementState:
     RUNNING = "RUNNING"
 def grants_stub():  # the read-back of REQ-822: the principal effectively holds ALL_PRIVILEGES (same as installer/test/support.py grants_stub)
     held = types.SimpleNamespace(privileges=[types.SimpleNamespace(privilege="ALL_PRIVILEGES")])
-    return types.SimpleNamespace(get_effective=lambda securable_type, full_name, principal=None: types.SimpleNamespace(privilege_assignments=[held]))
+    return types.SimpleNamespace(get_effective=lambda securable_type, full_name, principal=None: types.SimpleNamespace(privilege_assignments=[held]),
+                                 do=lambda method, path, query=None, **kw: {"privilege_assignments": [{"principal": (query or {}).get("principal"), "privileges": [{"privilege": "ALL_PRIVILEGES"}]}]})
 def run(catalog_grants, owner="amr@x", show_fails=False, lakebase=(200, ""), lakebase_catalog=False, folder=(200, 77), folder_grant=(200, ""),
         grantable=("sales",), data=("sales",), effective=None):
     executed, patched = [], []
@@ -146,7 +147,7 @@ def run(catalog_grants, owner="amr@x", show_fails=False, lakebase=(200, ""), lak
     load_installer(tree, module.body, ns, path)
     ctx = {"LAKEBASE": LAKEBASE, "NEW_SP_APP_ID": "SP", "APP_NAME": "inspire-ai", "APP_FOLDER": "/Shared/inspire-ai", "ASSETS_PARENT": "/Workspace/Shared/inspire-ai/assets", "SCHEMA_MODE": False, "WAREHOUSE_ID": "wh", "CATALOG": "main", "SCHEMA": "_inspire", "available_catalogs": ["main"],
            "USER_EMAIL": "amr@x",
-           "w": types.SimpleNamespace(statement_execution=Statements(), catalogs=Catalogs(), grants=grants_stub()), "api": api, "api_get": api_get,
+           "w": types.SimpleNamespace(statement_execution=Statements(), catalogs=Catalogs(), grants=grants_stub(), api_client=grants_stub()), "api": api, "api_get": api_get,
            "ASSETS_PATH": "/Workspace/Shared/inspire-ai/assets/v1.3.0", "NOTEBOOK_PATH": "/Shared/inspire-ai/dbx_inspire_ai_agent"}
     ctx["DATA_CATALOGS"] = list(data)
     out = io.StringIO()

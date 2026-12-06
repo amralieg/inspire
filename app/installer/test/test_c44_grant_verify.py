@@ -18,9 +18,9 @@ def fake_w(drop=(), fail=False):
     def get_effective(kind, name, principal=None):
         if fail:
             raise RuntimeError("denied")
-        privileges = [types.SimpleNamespace(privilege=p) for p in held[(kind, name)] if (name, p) not in drop]
-        return types.SimpleNamespace(privilege_assignments=[types.SimpleNamespace(privileges=privileges)])
-    return types.SimpleNamespace(grants=types.SimpleNamespace(get_effective=get_effective))
+        privileges = [{"privilege": p} for p in held[(kind, name)] if (name, p) not in drop]
+        return {"privilege_assignments": [{"privileges": privileges}]}
+    return types.SimpleNamespace(api_client=types.SimpleNamespace(do=lambda method, path, query=None: get_effective(path.split("/")[-2], path.split("/")[-1], query)))
 
 
 class VerifyGrantsTest(unittest.TestCase):

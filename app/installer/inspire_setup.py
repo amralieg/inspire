@@ -2085,9 +2085,9 @@ def _missing_privileges(w, sp, grants):
         kind, name = rest.rsplit(" TO ", 1)[0].split(" ", 1)
         full_name = name.replace("`", "")
         try:
-            securable = type("SecurableType", (str,), {"value": kind.lower()})(kind.lower())  # str for new SDKs, has .value for old ones
-            effective = w.grants.get_effective(securable, full_name, principal=sp)
-            held = {str(getattr(p.privilege, "value", p.privilege)).replace(" ", "_") for a in (effective.privilege_assignments or []) for p in (a.privileges or [])}
+            # raw JSON: an old SDK's Privilege enum lacks BROWSE and would drop it; all returned assignments count (as before)
+            effective = w.api_client.do("GET", f"/api/2.1/unity-catalog/effective-permissions/{kind.lower()}/{urllib.parse.quote(full_name, safe='.')}", query={"principal": sp})
+            held = {str(p["privilege"]).replace(" ", "_") for a in (effective.get("privilege_assignments") or []) for p in (a.get("privileges") or [])}
         except Exception as exc:
             missing += [f"{p} on {kind.lower()} {full_name} (could not be read: {_error_words(exc)})" for p in privileges.split(", ")]
             continue
