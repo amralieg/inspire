@@ -11,17 +11,17 @@ const model = { businessName: 'Acme', summary: ['Acme sells goods.'], useCases: 
   uc('A1', 'Alpha', 'Sales', 100, 9, 3), uc('A2', 'Beta', 'Ops', 900, 5, 4), uc('A3', 'Gamma', 'Ops', 500, 6, 5), uc('A4', 'Delta', 'Ops', 50, 7, 2), uc('A5', 'Eps', 'Ops', null, 8, 5),
 ] };
 
-test('REQ-667: four labelled paragraphs, top use cases ranked by value', () => {
+test('REQ-808: five labelled paragraphs, top use cases ranked by value', () => {
   const p = execSummaryParas(model);
-  assert.deepEqual(p.map((x) => x.split('.')[0]), ['Situation', 'Top use cases by value', 'Value at stake', 'Next steps']);
-  assert.match(p[1], /1\. Beta .*2\. Gamma .*3\. Alpha /);
-  assert.match(p[2], /1 use case has no value yet/);
-  assert.match(p[3], /Start with Beta/);
+  assert.deepEqual(p.map((x) => x.split('.')[0]), ['The opportunity', 'The story', 'What Inspire did', 'Where to start', 'Next step']);
+  assert.match(p[3], /1\. Beta .*2\. Gamma .*3\. Alpha /);
+  assert.match(p[0], /1 use case has no value yet/);
+  assert.match(p[4], /Start with Beta/);
 });
 
-test('REQ-667: with no value the top list says Inspire Score', () => {
+test('REQ-808: with no value the top list says Inspire Score', () => {
   const p = execSummaryParas({ ...model, useCases: model.useCases.map((u) => ({ ...u, value: null })) });
-  assert.match(p[1], /^Top use cases by Inspire Score\. 1\. Alpha /);
+  assert.match(p[3], /^Where to start\. 1\. Alpha /);
 });
 
 test('REQ-662: no content page when only the infographic or Excel is picked', () => {

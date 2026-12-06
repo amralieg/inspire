@@ -170,7 +170,7 @@ test('Review names every document a language did not get, counts High priority b
   }
 });
 
-test('on a run whose priority is a number, the inline priority pills and the priority filter use the tier of each score, and a 6.0 is not in High (must-exclude)', async () => {
+test('on a run whose priority is a number, the inline tier pills (Invest, Plan, Explore, Investigate, REQ-814) replace the Ultra High .. Low pills, and a 6.0 is not in High Priority (must-exclude)', async () => {
   const numeric = {
     ...LIST_RESULTS,
     domains: [{ domain_name: 'Customer', use_cases: [
@@ -186,20 +186,14 @@ test('on a run whose priority is a number, the inline priority pills and the pri
   try {
     await cards(page).first().waitFor();
     await idle(page);
-    const pill = (name) => page.getByRole('button', { name: new RegExp(`^${name}\\s*\\d+$`) });
-    // REQ-658 (superseded REQ-510 L5 "the priority pills sit under More filters"): Priority is a primary filter, shown inline without More filters.
+    const oldPill = (name) => page.getByRole('button', { name: new RegExp(`^${name}\\s*\\d+$`) });
+    // REQ-658, REQ-814: the tier pills are a primary filter shown inline without More filters; they replace Ultra High .. Low.
     assert.equal(await page.getByRole('button', { name: /^More filters/ }).getAttribute('aria-expanded'), 'false');
-    assert.ok(await pill('High').isVisible(), 'REQ-658: the priority pills show inline, with More filters closed');
-    for (const [name, count] of [['U-High', 1], ['V-High', 1], ['High', 1], ['Medium', 1]]) {
-      assert.match((await pill(name).innerText()).replace(/\s+/g, ' '), new RegExp(`${count}$`), `${name} pill counts ${count}`);
-    }
-    assert.equal(await pill('Low').count(), 0, 'no pill for a tier no use case has');
+    assert.deepEqual(await page.locator('[data-tier-filter]').evaluateAll((els) => els.map((el) => el.getAttribute('data-tier-filter'))), ['Invest', 'Plan', 'Explore', 'Investigate'], 'REQ-814: the four tier pills show inline, with More filters closed');
+    for (const q of ['U-High', 'V-High', 'High', 'Medium', 'Low']) assert.equal(await oldPill(q).count(), 0, `REQ-814: no ${q} pill`);
     await toView(page, 'Overview');
     assert.equal((await page.locator('[data-stat="High Priority"] [data-stat-value]').innerText()).trim(), '3', 'High, Very High and Ultra High, not the 6.0');
     await toView(page, 'Use cases');
-    await pill('High').click();
-    assert.deepEqual(await shownNames(page), ['Alpha basket'], 'the High filter shows the High use case and not the 6.0 (must-exclude)');
-    await pill('High').click();
     assert.equal(await page.getByRole('radiogroup', { name: 'Sort' }).count(), 0, 'REQ-658: no Sort tiles (Sort: Priority tier removed)');
     assert.deepEqual(ui.pageErrors, []);
   } finally {
