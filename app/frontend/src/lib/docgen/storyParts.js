@@ -41,7 +41,7 @@ export function domainsListOf(useCases) {
 
 // The executive summary (REQ-808), five short labelled paragraphs, answer first: the opportunity, the story, what Inspire did, where to start, the next step.
 // Every number and name comes from the use cases, their values and the session summary. Paragraphs are plain strings.
-export const EXEC_LABEL = /^(The opportunity|The story|What go/inspire did|Where to start|Next step)\. /; // the lead-in a renderer sets apart from the body
+export const EXEC_LABEL = /^(The opportunity|The story|What go\/inspire did|Where to start|Next step)\. /; // the lead-in a renderer sets apart from the body
 export function execSummaryParas(model) {
   const list = listOf(model).map((u) => ({ u, f: ucFacts(u) }));
   const n = list.length; const name = String(model?.businessName || '').trim() || 'the business';
