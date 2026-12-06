@@ -11,7 +11,7 @@ function permissionRequired({ statements, instructions, steps, principal = '', w
   if (!list.length && !lines.length && !copy.length) return null;
   const who = String(principal || '');
   const app = String(process.env.DATABRICKS_APP_NAME || '').trim();
-  const appName = who && who === String(process.env.DATABRICKS_CLIENT_ID || '').trim() && app ? { principal_name: `the Inspire App (${app})` } : {};
+  const appName = who && who === String(process.env.DATABRICKS_CLIENT_ID || '').trim() && app ? { principal_name: `the go/inspire App (${app})` } : {};
   return { statements: list, instructions: lines, steps: copy, principal: who, why: String(why || ''), ...appName };
 }
 
@@ -60,7 +60,7 @@ function appReadPermissions(found, appId, { wholeCatalogs = [] } = {}) {
     const principal = offer.app.id || appId;
     // The grants the App's plan still lacks (the same plan its check and the Grant button run on), refusal included: one list, no second one.
     const permission = permissionRequired({ statements: offer.grants, principal: offer.app.name || principal,
-      why: `Discover reads ${names} as the Inspire App${offer.app.name ? ` (${offer.app.name})` : ''}, which cannot read ${offer.tables.length === 1 ? 'it' : 'them'} yet.`, wholeCatalogs });
+      why: `Discover reads ${names} as the go/inspire App${offer.app.name ? ` (${offer.app.name})` : ''}, which cannot read ${offer.tables.length === 1 ? 'it' : 'them'} yet.`, wholeCatalogs });
     if (permission) permissions.push(permission);
     else warnings.push(require('./inspireImplement').discoverUnreadText(offer)); // lazy: inspireImplement requires this module at load
   }
@@ -68,16 +68,16 @@ function appReadPermissions(found, appId, { wholeCatalogs = [] } = {}) {
     const names = found.missing.map((m) => m.table).join(', ');
     const statements = found.missing.flatMap((m) => appReadStatements(m.table, appId));
     const permission = permissionRequired({ statements, principal: appId,
-      why: `Discover reads ${names} as the Inspire App, which cannot read ${found.missing.length === 1 ? 'it' : 'them'} yet.`, wholeCatalogs });
+      why: `Discover reads ${names} as the go/inspire App, which cannot read ${found.missing.length === 1 ? 'it' : 'them'} yet.`, wholeCatalogs });
     if (permission) permissions.push(permission);
-    else warnings.push(`Discover reads as the Inspire App, which cannot read ${found.missing.map((m) => `${m.table} (${m.reason})`).join(', ')}`);
+    else warnings.push(`Discover reads as the go/inspire App, which cannot read ${found.missing.map((m) => `${m.table} (${m.reason})`).join(', ')}`);
   }
   return { warnings, permissions };
 }
 
 function builderPermission(catalog, builderGrant, builder) {
   return permissionRequired({ statements: [...readStatements(catalog, builder), builderGrant], principal: builder,
-    why: `Inspire cannot write to this schema yet. Your data owner grants it:` });
+    why: `go/inspire cannot write to this schema yet. Your data owner grants it:` });
 }
 
 module.exports = { folderPermission, permissionRequired, readStatements, readStatementsFor, appReadStatements, appReadPermissions,

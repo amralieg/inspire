@@ -39,7 +39,7 @@ function registerCandidateRoutes(app, deps) {
       const warehouse = str(q.warehouse_id);
       if (!warehouse) return fail(res, 400, 'warehouse_id is required.');
       const sessionId = str(q.session_id);
-      if (!isInt64Id(sessionId)) return fail(res, 400, 'session_id must be a numeric Inspire session id.');
+      if (!isInt64Id(sessionId)) return fail(res, 400, 'session_id must be a numeric go/inspire session id.');
       const table = `\`${db.catalog}\`.\`${db.schema}\`.\`__inspire_candidates\``;
       let rows;
       try {
@@ -64,7 +64,7 @@ function registerCandidateRoutes(app, deps) {
         || (a.provisional_rank ?? 0) - (b.provisional_rank ?? 0) || a.candidate_id.localeCompare(b.candidate_id));
       return res.json({ candidates });
     } catch (err) {
-      return fail(res, err.statusCode && Number.isFinite(err.statusCode) ? err.statusCode : 500, str(err.message) || 'Inspire could not read the candidates.');
+      return fail(res, err.statusCode && Number.isFinite(err.statusCode) ? err.statusCode : 500, str(err.message) || 'go/inspire could not read the candidates.');
     }
   });
 }

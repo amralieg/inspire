@@ -54,27 +54,27 @@ export const DATA_TEXT = {
 
 // REQ-578: the Data step advises production catalogs only, on both paths.
 export const PRODUCTION_CATALOG_ADVICE = 'Pick production catalogs only. Dev, test and sandbox copies give weaker use cases and weaker matches.';
-export const NO_DATA_ROWS_NOTE = 'Inspire reads table names, columns and comments. It reads no data rows.';
+export const NO_DATA_ROWS_NOTE = 'go/inspire reads table names, columns and comments. It reads no data rows.';
 
 export const STEP = {
   start: { id: 'start', label: 'Start', heading: 'Your business' },
   path: { id: 'path', label: 'Path', heading: 'What would you like to do?' },
   usecases: { id: 'usecases', label: 'Your use cases', heading: 'Your use cases' },
-  data: { id: 'data', label: 'Data', heading: 'Data: which data should Inspire use?' },
-  tree: { id: 'tree', label: 'Classify', heading: 'Classify: what should Inspire leave out?' },
+  data: { id: 'data', label: 'Data', heading: 'Data: which data should go/inspire use?' },
+  tree: { id: 'tree', label: 'Classify', heading: 'Classify: what should go/inspire leave out?' },
   links: { id: 'links', label: 'Links', heading: 'Links between your tables' },
   filters: { id: 'filters', label: 'Filters', heading: 'Filters: focus on part of your data' },
-  domains: { id: 'domains', label: 'Domains', heading: 'Domains Inspire proposes' },
+  domains: { id: 'domains', label: 'Domains', heading: 'Domains go/inspire proposes' },
   review: { id: 'review', label: 'Review & start', heading: 'Review and start' },
 };
 
 // REQ-587 W2: the two ways to get data. DATA_FIND leads to the guided steps, DATA_CHOOSE is the earlier picker flow.
-export const KIND_TEXT = { [DATA_FIND]: 'Let Inspire find suitable data', [DATA_CHOOSE]: 'Let me choose' };
+export const KIND_TEXT = { [DATA_FIND]: 'Let go/inspire find suitable data', [DATA_CHOOSE]: 'Let me choose' };
 export const KIND_HINT = {
-  [DATA_FIND]: 'Inspire starts from your whole Unity Catalog, classifies it and plans the runs.',
+  [DATA_FIND]: 'go/inspire starts from your whole Unity Catalog, classifies it and plans the runs.',
   [DATA_CHOOSE]: 'Pick the catalogs, schemas or tables yourself.',
 };
-export const SCOPE_NOTE = 'Inspire reads names and comments only, not data rows.';
+export const SCOPE_NOTE = 'go/inspire reads names and comments only, not data rows.';
 // W3: the counts line of the scope, "3 catalogs, 33 schemas, 2,130 tables". `included` is null for the whole Unity Catalog.
 export function scopeCountsText(catalogs, included) {
   const rows = (catalogs || []).filter((c) => !included || included.includes(c.name));

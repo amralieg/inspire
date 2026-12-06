@@ -5,14 +5,14 @@ const LIST_PAGES = 5;
 
 function genieNotebookJobName(sessionId) {
   const sid = int64Id(sessionId);
-  if (!sid) throw new Error('session_id must be a numeric Inspire session id.');
+  if (!sid) throw new Error('session_id must be a numeric go/inspire session id.');
   return `Inspire AI - Databricks AI - ${sid}`;
 }
 
 // Installs made before REQ-529 named the session job with the old product wording; those jobs are still looked up.
 function legacyGenieNotebookJobName(sessionId) {
   const sid = int64Id(sessionId);
-  if (!sid) throw new Error('session_id must be a numeric Inspire session id.');
+  if (!sid) throw new Error('session_id must be a numeric go/inspire session id.');
   const LEGACY_JOB_NAME = `Inspire AI - Genie Code - ${sid}`;
   return LEGACY_JOB_NAME;
 }

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "inspire/value_spec.schema.json",
-  "title": "Inspire value spec",
+  "title": "go/inspire value spec",
   "description": "The one value spec read by inspire_value_calculate (agent) and valueFormula.js (App). Built only by inspire_value_spec_from_proposal. Shape only: the calculator still checks meaning (low <= base <= high, working_capital needs stock, unit for capacity and non_financial, currency code) and flags or refuses. Fixtures: value_spec_fixtures.json.",
   "type": "object",
   "required": ["mechanism", "currency", "flow_or_stock", "horizon_years", "measured", "sourced"],

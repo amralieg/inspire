@@ -15,7 +15,7 @@ export const designOf = (styleId) => (Object.prototype.hasOwnProperty.call(DESIG
 // Per design: the labels, which design tokens give the page, card, text and muted colours, the three accents shown on the wizard card,
 // and the primary accent token(s) a palette or a custom brand colour replaces, each with the backgrounds it must read on at 4.5:1.
 export const DESIGN_STYLES = [
-  { id: 'original', label: 'Inspire original', bg: 'page', surface: 'card', ink: 'ink', muted: 'muted', accents: ['teal', 'coral', 'gold'],
+  { id: 'original', label: 'go/inspire original', bg: 'page', surface: 'card', ink: 'ink', muted: 'muted', accents: ['teal', 'coral', 'gold'],
     primary: [{ token: 'teal', on: ['page', 'card', 'sand'] }, { token: 'tealMid', on: ['page', 'card', 'sand'] }] },
   { id: 'editorial_ink', label: 'Editorial ink', bg: 'paper', surface: 'paper', ink: 'ink', muted: 'grey', accents: ['accent', 'ink', 'grey'],
     primary: [{ token: 'accent', on: ['paper', 'quad'] }, { token: 'accentText', on: ['paper', 'quad'] }] },

@@ -1,11 +1,11 @@
 // REQ-180 (fail closed): a table whose type the backend could not read is shown as not usable, with its plain reason, and is
 // never picked. The backend says so with usable:false and unusable_reason on a table row, and with an unusable list on swaps.
 
-export const UNUSABLE_TYPE_FALLBACK = "Inspire could not read this table's type, so it cannot be used here. Pick another table you can read.";
+export const UNUSABLE_TYPE_FALLBACK = "go/inspire could not read this table's type, so it cannot be used here. Pick another table you can read.";
 
 // A type check the workspace could not answer twice (the backend's type_check: 'busy'): not a verdict on the table. It cannot be
 // picked until it is checked again, and it is never shown as not usable.
-export const TYPE_CHECK_BUSY_FALLBACK = "Inspire could not check this table's type right now. Try again.";
+export const TYPE_CHECK_BUSY_FALLBACK = "go/inspire could not check this table's type right now. Try again.";
 
 /** True when a row's type check is busy: the table is listed, and Try again checks it. */
 export function typeCheckBusyOf(row) {
@@ -17,7 +17,7 @@ export function unusableReasonOf(row) {
   if (typeCheckBusyOf(row)) return String(row.unusable_reason || TYPE_CHECK_BUSY_FALLBACK);
   // SEC-01 (W4): a table the person or Inspire cannot read is shown with who must ask for access, not hidden.
   if (row && row.pickable === false) {
-    return row.request === 'inspire' ? 'Inspire cannot read this table yet. Request access for Inspire.' : 'You cannot read this table. Request access.';
+    return row.request === 'inspire' ? 'go/inspire cannot read this table yet. Request access for go/inspire.' : 'You cannot read this table. Request access.';
   }
   if (!row || row.usable !== false) return '';
   return String(row.unusable_reason || UNUSABLE_TYPE_FALLBACK);
@@ -28,7 +28,7 @@ export function leftOutLine(left) {
   const count = Number(left?.count) || 0;
   if (!count) return '';
   const schema = String(left.schema || 'this schema');
-  return `${count} ${count === 1 ? 'table' : 'tables'} in ${schema} ${count === 1 ? 'was' : 'were'} left out of this list: Inspire lists at most 1000 tables from one schema.`;
+  return `${count} ${count === 1 ? 'table' : 'tables'} in ${schema} ${count === 1 ? 'was' : 'were'} left out of this list: go/inspire lists at most 1000 tables from one schema.`;
 }
 
 /** The backend's swap candidates whose type check is busy, as swap rows that cannot be chosen right now. */

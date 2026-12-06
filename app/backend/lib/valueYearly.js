@@ -78,7 +78,7 @@ function periodOf(given) {
 // The reason a table is skipped for a year-scaled value: its name and the columns that were checked.
 function noDateReason(table, columns, doing) {
   const names = (columns || []).map((c) => String(c.column_name)).slice(0, 12);
-  return `${table || 'The table'} has no date column to ${doing} to a year (columns checked: ${names.length ? names.join(', ') : 'none'}), so Inspire cannot work out a value per year.`;
+  return `${table || 'The table'} has no date column to ${doing} to a year (columns checked: ${names.length ? names.join(', ') : 'none'}), so go/inspire cannot work out a value per year.`;
 }
 
 module.exports = { PERIOD, ASSUMED_DAYS, extrapolate, valueVerb, yearlyOf, dateColumnOf, dateColumnsOf, isTextDate, dateRead, noDateReason, periodOf };

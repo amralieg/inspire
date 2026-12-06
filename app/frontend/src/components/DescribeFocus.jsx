@@ -112,7 +112,7 @@ export default function DescribeFocus({ tables, onScopes, apiFetch, warehouseId,
   };
   const askOf = (f, i) => (
     <div key={`${f.table}.${f.column}`} role="group" aria-label={`Which ${f.column} values did you mean?`} className="rounded-lg border border-border bg-bg-subtle p-3">
-      <p><b className="text-text-primary">{`Which ${f.column} values did you mean?`}</b> <span className="text-text-secondary">{`"${text.trim()}" matches ${f.picks.length} values in ${short(f.table)}. Ticked = Inspire's pick.`}</span></p>
+      <p><b className="text-text-primary">{`Which ${f.column} values did you mean?`}</b> <span className="text-text-secondary">{`"${text.trim()}" matches ${f.picks.length} values in ${short(f.table)}. Ticked = go/inspire's pick.`}</span></p>
       <div className="mt-1 flex flex-wrap gap-x-4">
         {[...f.values, ...f.maybe].map((v) => (
           <label key={v} className="flex min-h-6 items-center gap-1.5">
@@ -134,11 +134,11 @@ export default function DescribeFocus({ tables, onScopes, apiFetch, warehouseId,
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className={BUTTON} disabled={!text.trim() || status === 'busy' || !tables.length} onClick={find}><Sparkles size={14} aria-hidden />Find filters</button>
         {status === 'found' && <button type="button" className={BUTTON} onClick={() => onMode('hand')}>Edit by hand</button>}
-        <span className="text-text-tertiary">Inspire reads column names, comments and the top 40 values of each text column. It does not change your data.</span>
+        <span className="text-text-tertiary">go/inspire reads column names, comments and the top 40 values of each text column. It does not change your data.</span>
       </div>
       {status === 'busy' && <BusyNote text={`Reading the text columns of ${tables.length} table${tables.length === 1 ? '' : 's'}`} />}
-      {status === 'error' && <p className="rounded-lg bg-bg-subtle px-3 py-2 text-db-red-fg">Inspire could not propose filters. Try again, or <button type="button" className={LINK} onClick={() => onMode('hand')}>set filters by hand</button>.</p>}
-      {status === 'none' && <p data-focus-none className="rounded-lg bg-bg-subtle px-3 py-2 text-text-secondary">{`Inspire found no column whose values match "${text.trim()}". Try other words, or `}<button type="button" className={LINK} onClick={() => onMode('hand')}>set filters by hand</button>.</p>}
+      {status === 'error' && <p className="rounded-lg bg-bg-subtle px-3 py-2 text-db-red-fg">go/inspire could not propose filters. Try again, or <button type="button" className={LINK} onClick={() => onMode('hand')}>set filters by hand</button>.</p>}
+      {status === 'none' && <p data-focus-none className="rounded-lg bg-bg-subtle px-3 py-2 text-text-secondary">{`go/inspire found no column whose values match "${text.trim()}". Try other words, or `}<button type="button" className={LINK} onClick={() => onMode('hand')}>set filters by hand</button>.</p>}
       {status === 'found' && (
         <div className="space-y-2">
           <p className="rounded-lg border border-border px-3 py-2"><b className="text-text-primary">{`${on} filter${on === 1 ? '' : 's'} on ${new Set(live.map((f) => f.table)).size} of ${found.tables.length} table${found.tables.length === 1 ? '' : 's'}`}</b> <span className="text-text-secondary">Check each one; untick to switch it off.</span></p>
@@ -146,7 +146,7 @@ export default function DescribeFocus({ tables, onScopes, apiFetch, warehouseId,
           {found.tables.filter((t) => !matched.has(t)).map((t) => (
             <div key={t} data-focus-nomatch={t} className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-border bg-bg-subtle p-3">
               <span className="font-mono text-text-primary" title={t}>{short(t)}</span>
-              <span className="text-text-secondary">No column matches your words, so Inspire keeps every row.</span>
+              <span className="text-text-secondary">No column matches your words, so go/inspire keeps every row.</span>
               {picked.includes(t) && <button type="button" className={LINK} onClick={() => onLeaveOut(t)}>Leave this table out</button>}
             </div>
           ))}

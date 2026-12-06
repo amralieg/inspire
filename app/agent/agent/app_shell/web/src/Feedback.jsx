@@ -33,7 +33,7 @@ function FeedbackForm({ pageId, context, sections, onSent, autoFocus = false, re
     try {
       const out = await sendFeedback({ page: pageId, section: about, text: text.trim(), record_key: context.recordKey || '', filters: context.filters || '' });
       setText('');
-      toast('Thanks. The owners of this use case see your report on its Build page in Inspire.');
+      toast('Thanks. The owners of this use case see your report on its Build page in go/inspire.');
       onSent?.(out);
     } catch (err) {
       setFailure(failureOf(err));
@@ -70,7 +70,7 @@ function FeedbackForm({ pageId, context, sections, onSent, autoFocus = false, re
 function FeedbackList({ data, failure, heading = true }) {
   if (failure?.text) return <Failure failure={failure} className="err">{failure.text}</Failure>;
   if (!data) return null;
-  if (data.missing) return <p className="why" data-feedback-missing>This App was built before it kept reported issues. Ask an owner to rebuild it from the Build page in Inspire.</p>;
+  if (data.missing) return <p className="why" data-feedback-missing>This App was built before it kept reported issues. Ask an owner to rebuild it from the Build page in go/inspire.</p>;
   if (!data.items?.length) return null;
   return (
     <div className="fb-list" data-feedback-list>
@@ -113,7 +113,7 @@ export function FeedbackSettings({ pageId, context, sections, reports = null, ow
   const empty = !!feedback.data && !feedback.data.missing && !feedback.data.items?.length;
   return (
     <>
-      <SettingGroup id="feedback" title="Feedback" why="Tell the owners of this use case what is wrong or what you would change. They see it on its Build page in Inspire.">
+      <SettingGroup id="feedback" title="Feedback" why="Tell the owners of this use case what is wrong or what you would change. They see it on its Build page in go/inspire.">
         <FeedbackButton pageId={pageId} context={context} sections={sections} reports={reports} onSent={(out) => feedback.setData(out)} />
         {!owner && <FeedbackList data={feedback.data} failure={feedback.failure} />}
       </SettingGroup>

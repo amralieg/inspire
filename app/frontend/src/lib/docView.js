@@ -49,7 +49,7 @@ export async function viewOf(name, blob) {
     }
     if (ext === 'xls') return { type: 'error', message: EXCEL_OLD_FORMAT };
   } catch {
-    return { type: 'error', message: ext === 'xlsx' ? EXCEL_UNREADABLE : `Inspire could not read ${name}. Download it instead.` };
+    return { type: 'error', message: ext === 'xlsx' ? EXCEL_UNREADABLE : `go/inspire could not read ${name}. Download it instead.` };
   }
-  return { type: 'error', message: `Inspire cannot show ${name} here. Download it instead.` };
+  return { type: 'error', message: `go/inspire cannot show ${name} here. Download it instead.` };
 }

@@ -20,7 +20,7 @@ export default function UninstallManyDialog({ ucs, sessionId, inspireDb, warehou
         const extra = got.shared.map((u) => ({ key: `${u.session_id}|${u.use_case_id}`, sessionId: String(u.session_id), id: u.use_case_id, name: u.name || u.use_case_id, shared: true }));
         setPlan({ rows: [...own, ...extra] });
       })
-      .catch((err) => setError(err.message || 'Inspire could not check which Apps these use cases have.'));
+      .catch((err) => setError(err.message || 'go/inspire could not check which Apps these use cases have.'));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const patch = (key, p) => setState((prev) => ({ ...prev, [key]: { ...prev[key], ...p } }));
   const run = async (rows) => {
@@ -45,7 +45,7 @@ export default function UninstallManyDialog({ ucs, sessionId, inspireDb, warehou
       {plan && !rows.length && <p className="text-sm text-text-secondary">None of the selected use cases has a built App.</p>}
       {plan && rows.length > 0 && (
         <div className="space-y-2 text-sm text-text-primary">
-          {!started && <p>Inspire deletes the notebook, job, dashboard, Genie Agent, App and alert each of these use cases built, in a new version of each. Result tables and history stay.</p>}
+          {!started && <p>go/inspire deletes the notebook, job, dashboard, Genie Agent, App and alert each of these use cases built, in a new version of each. Result tables and history stay.</p>}
           <ul className="space-y-1" data-uninstall-rows="">
             {own.map((r) => <Row key={r.key} r={r} s={state[r.key]} label={label(r)} onRetry={() => run([r])} />)}
           </ul>

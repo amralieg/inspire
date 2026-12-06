@@ -10,11 +10,11 @@ const RFA_TYPES = new Set(['CATALOG', 'SCHEMA', 'TABLE', 'VOLUME']);
 const GRANT_RE = /^GRANT\s+(.+?)\s+ON\s+(CATALOG|SCHEMA|TABLE|VOLUME)\s+(.+?)\s+TO\s+(.+?);?$/i;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SCIM = '/api/2.0/preview/scim/v2';
-const COMMENT = 'Requested through Inspire for a use case I run';
+const COMMENT = 'Requested through go/inspire for a use case I run';
 const NO_DESTINATION = 'no one has set up where access requests for these go yet, so ask your Databricks admin to send them the copied text';
-const NO_PERSON = 'Inspire cannot tell who is signed in, so it cannot send the request as you';
+const NO_PERSON = 'go/inspire cannot tell who is signed in, so it cannot send the request as you';
 const NO_GRANT = 'none of these grants can be requested through Request for Access';
-const NO_PRINCIPAL = 'Inspire could not find a principal one of these grants names, so that grant can only be copied';
+const NO_PRINCIPAL = 'go/inspire could not find a principal one of these grants names, so that grant can only be copied';
 
 const cleanName = (text) => String(text || '').replace(/`/g, '').trim();
 
@@ -240,9 +240,9 @@ const MAX_OBJECTS = 50;
 const TOO_MANY = `Pick at most ${MAX_OBJECTS} objects per request.`;
 const BAD_OBJECT = 'Each object needs a type of CATALOG, SCHEMA or TABLE and its full name.';
 
-const BAD_NEED = 'Each object can ask access only for you, for Inspire, or for both.';
-const NO_APP_PRINCIPAL = 'Inspire could not find its own account in this workspace, so ask the data owner to run the grant below';
-const NO_APP_ACCOUNT = 'Inspire has no account of its own here, so only your access can be asked for';
+const BAD_NEED = 'Each object can ask access only for you, for go/inspire, or for both.';
+const NO_APP_PRINCIPAL = 'go/inspire could not find its own account in this workspace, so ask the data owner to run the grant below';
+const NO_APP_ACCOUNT = 'go/inspire has no account of its own here, so only your access can be asked for';
 const ROLES = ['person', 'inspire'];
 
 // REQ-522: `need` is role words only (never a principal name). Absent means the person, so a REQ-521 body is unchanged.

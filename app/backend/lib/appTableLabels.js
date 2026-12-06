@@ -183,8 +183,8 @@ const DB_RE = /^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$/;
 
 function labelsTableStatements(inspireDb, sessionId, rows) {
   const db = String(inspireDb || '').replace(/`/g, '').trim();
-  if (!DB_RE.test(db)) throw new Error('the Inspire database must be catalog.schema');
-  if (!isInt64Id(sessionId)) throw new Error('the labels need a numeric Inspire session id');
+  if (!DB_RE.test(db)) throw new Error('the go/inspire database must be catalog.schema');
+  if (!isInt64Id(sessionId)) throw new Error('the labels need a numeric go/inspire session id');
   const table = `${db}.${LABELS_TABLE}`;
   const stmts = [{ sql: `CREATE TABLE IF NOT EXISTS ${table} (\n  session_id BIGINT,\n  level STRING,\n  object_fqn STRING,\n  env STRING,\n  label STRING,\n  confidence DOUBLE,\n  source STRING,\n  labelled_at TIMESTAMP\n)`, parameters: null }];
   for (let i = 0; i < rows.length; i += INSERT_ROWS) {

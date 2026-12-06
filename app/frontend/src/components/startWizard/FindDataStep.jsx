@@ -21,7 +21,7 @@ export default function FindDataStep({ draft, setDraft, settings, apiFetch, onRe
   return (
     <section data-wiz-step="find" className="space-y-4">
       <div>
-        <h2 className="text-lg font-semibold text-text-primary">Which catalogs should Inspire look in?</h2>
+        <h2 className="text-lg font-semibold text-text-primary">Which catalogs should go/inspire look in?</h2>
         <p className="mt-1 text-sm text-text-secondary">{PRODUCTION_CATALOG_ADVICE}</p>
         <p className="mt-1 text-sm text-text-secondary">{NO_DATA_ROWS_NOTE}</p>
       </div>

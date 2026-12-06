@@ -30,7 +30,7 @@ function dataLine(scope, noun) {
   const span = first && last ? (first === last ? ` on ${first}` : `, from ${first} to ${last}`) : '';
   const total = Number(scope.rows_before);
   const of = Number.isFinite(total) && total !== Number(scope.rows_after) ? ` of ${total.toLocaleString('en-US')}` : '';
-  return `Inspire read ${Number(scope.rows_after).toLocaleString('en-US')}${of} ${word}s${span}.`;
+  return `go/inspire read ${Number(scope.rows_after).toLocaleString('en-US')}${of} ${word}s${span}.`;
 }
 
 // The headline and the 5 lines, the same every time for the same numbers. text is what a document can quote.

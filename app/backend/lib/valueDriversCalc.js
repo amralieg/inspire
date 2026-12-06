@@ -23,7 +23,7 @@ function validate(answers, badRequest) {
   const drivers = {};
   for (const id of ids) {
     const def = DRIVERS.get(id);
-    if (!def) throw badRequest(`"${id}" is not a value driver Inspire knows.`);
+    if (!def) throw badRequest(`"${id}" is not a value driver go/inspire knows.`);
     const given = raw[id] && typeof raw[id] === 'object' ? raw[id] : {};
     drivers[id] = {};
     const legacy = id === 'time_saved' && !filled(given.hours_saved) && filled(given.hours_before) && filled(given.hours_after);

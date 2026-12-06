@@ -14,7 +14,7 @@ export async function runRows(rows, worker, onRow, limit = 3) {
         await worker(row);
         onRow(row.key, { state: 'done' });
       } catch (err) {
-        onRow(row.key, { state: 'failed', error: (err && err.message) || 'Inspire could not queue this uninstall.' });
+        onRow(row.key, { state: 'failed', error: (err && err.message) || 'go/inspire could not queue this uninstall.' });
       }
     }
   };

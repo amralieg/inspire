@@ -135,7 +135,7 @@ export default function GenieFeed({ feed, arrivals, active, working, scroller })
               <Icon size={14} className={`mt-0.5 shrink-0 ${entry.line.tone === 'error' ? 'text-error-fg' : 'text-text-tertiary'}`} aria-hidden />
               <div className="min-w-0">
                 <p className={`text-[12px] ${tone}`}>
-                  {entry.line.who === 'inspire' && <span className="font-semibold text-text-secondary">Inspire · </span>}
+                  {entry.line.who === 'inspire' && <span className="font-semibold text-text-secondary">go/inspire · </span>}
                   {entry.line.text}
                   {time && <span className="text-caption text-text-tertiary"> · {time}</span>}
                 </p>

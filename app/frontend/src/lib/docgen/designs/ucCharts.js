@@ -68,7 +68,7 @@ const FAMILIES = [
 export const LEAD_TYPES = ['trend', 'survival', 'risk', 'gauge', 'before-after', 'waterfall', 'donut', 'treemap', 'ranked', 'scatter', 'network', 'impact', 'bridge', 'peers', 'grid-map', 'funnel', 'agent-flow'];
 export const SCORE_TYPES = ['score-bars', 'radar', 'score-rings'];
 export const PORTFOLIO_TYPES = ['domain-value', 'domain-donut', 'quality-mix', 'matrix', 'top'];
-const scoreAxes = (f) => [[LB('Inspire Score'), f.score, 10], [LB('Priority'), f.priority, 10], [LB('Value'), f.valueScore, 5], [LB('Feasibility'), f.feasibility, 5], [LB('Quality'), f.qualityScore, 5]]
+const scoreAxes = (f) => [[LB('go/inspire Score'), f.score, 10], [LB('Priority'), f.priority, 10], [LB('Value'), f.valueScore, 5], [LB('Feasibility'), f.feasibility, 5], [LB('Quality'), f.qualityScore, 5]]
   .filter(([, v]) => v !== null);
 
 // The chart types of one use case, lead first: [lead (by technique), second (scores or value by year), alternative of the family].
@@ -115,7 +115,7 @@ function frame(type, { w, h, P, uc, title, tag, note, accent }, body) {
 const plotOf = (w, h, note) => ({ x: 16, y: 38, w: w - 32, h: h - 38 - (note ? 26 : 12) });
 const valueNote = (f) => `${LB('Value at stake')}: ${f.valueText} ${LB('a year')}`;
 const qualityNote = (f) => `${f.quality} ${LB('quality')}`;
-const scoreNote = (f) => (f.amount !== null ? valueNote(f) : f.score !== null ? `${LB('Inspire Score')} ${fmt(f.score)} / 10${f.quality ? ` · ${qualityNote(f)}` : ''}` : f.quality ? qualityNote(f) : '');
+const scoreNote = (f) => (f.amount !== null ? valueNote(f) : f.score !== null ? `${LB('go/inspire Score')} ${fmt(f.score)} / 10${f.quality ? ` · ${qualityNote(f)}` : ''}` : f.quality ? qualityNote(f) : '');
 
 // ---- the lead charts (one per technique family) ----
 const LEAD = {
@@ -151,7 +151,7 @@ const LEAD = {
     const bands = [[0, 0.4, P.hot], [0.4, 0.7, P.cats[5]], [0.7, 1, P.cats[4]]].map(([a, b, c]) => `<path d="${arcPath(cx, cy, r * 0.68, r, Math.PI + a * Math.PI, Math.PI + b * Math.PI)}" fill="${c}" fill-opacity=".85"/>`).join('');
     const ang = Math.PI + (Math.max(0, Math.min(10, s)) / 10) * Math.PI;
     return `${bands}${seg(cx, cy, cx + Math.cos(ang) * r * 0.86, cy + Math.sin(ang) * r * 0.86, P.ink, 3.2)}${dot(cx, cy, 6, P.ink)}`
-      + (f.score !== null ? `${txt(cx, cy - r * 0.28, `${fmt(f.score)} / 10`, { size: 18, fill: P.ink, weight: 800, anchor: 'middle' })}${txt(cx, cy + 16, 'Inspire Score', { size: 10, fill: P.muted, anchor: 'middle' })}` : '');
+      + (f.score !== null ? `${txt(cx, cy - r * 0.28, `${fmt(f.score)} / 10`, { size: 18, fill: P.ink, weight: 800, anchor: 'middle' })}${txt(cx, cy + 16, 'go/inspire Score', { size: 10, fill: P.muted, anchor: 'middle' })}` : '');
   } },
   'before-after': { title: 'Today against optimized', draw(p, P, rnd) {
     const g = 4; const gw = p.w / g; const bw = gw * 0.3;
@@ -245,7 +245,7 @@ const LEAD = {
     const boxes = steps.map(([l, c], i) => { const x = p.x + i * (bw + 20); return `${box(x, y, bw, bh, c, { rx: 12 })}${txt(x + bw / 2, y + bh / 2 + 5, l, { size: 12, fill: '#ffffff', weight: 700, anchor: 'middle' })}`
       + (i < 2 ? `${seg(x + bw + 3, y + bh / 2, x + bw + 16, y + bh / 2, P.ink, 2)}<path d="M${r1(x + bw + 17)} ${r1(y + bh / 2)} l-6 -4 v8 Z" fill="${P.ink}"/>` : ''); }).join('');
     const s = f.score; const my = y + bh + 16;
-    return boxes + (s !== null ? `${txt(p.x, my + 10, 'Inspire Score', { size: 10, fill: P.muted })}${box(p.x + 78, my + 1, p.w - 130, 10, P.track, { rx: 5 })}${box(p.x + 78, my + 1, (p.w - 130) * Math.min(1, s / 10), 10, P.cats[0], { rx: 5 })}${txt(p.x + p.w, my + 10, `${fmt(s)} / 10`, { size: 10.5, fill: P.ink, weight: 700, anchor: 'end' })}` : '');
+    return boxes + (s !== null ? `${txt(p.x, my + 10, 'go/inspire Score', { size: 10, fill: P.muted })}${box(p.x + 78, my + 1, p.w - 130, 10, P.track, { rx: 5 })}${box(p.x + 78, my + 1, (p.w - 130) * Math.min(1, s / 10), 10, P.cats[0], { rx: 5 })}${txt(p.x + p.w, my + 10, `${fmt(s)} / 10`, { size: 10.5, fill: P.ink, weight: 700, anchor: 'end' })}` : '');
   } },
 };
 
@@ -349,7 +349,7 @@ export function portfolioChartSvg(type, useCases, { w = 520, h = 260, palette } 
     const PW = TIER_PW; const RS = TIER_RADII; const TN = TIERS; const TC = tierColors(P);
     const yTitle = anyValue ? 'Value a year' : LB('Feasibility');
     const curves = RS.map((r) => { const q = []; for (let i = 0; i <= 48; i += 1) { const t = (i / 48) * Math.PI / 2; const a = r * Math.cos(t) ** (2 / PW); const b = r * Math.sin(t) ** (2 / PW); q.push(`${r1(L + a * (R - L))} ${r1(MB - b * (MB - T))}`); } return `<path d="M${q.join(' L')}" fill="none" stroke="${P.muted}" stroke-width="1.5" stroke-dasharray="6 5" stroke-linecap="round"/>`; }).join('');
-    const axes = `${seg(L, B, R, B, P.muted, 1)}${seg(L, T, L, MB, P.muted, 1)}${strip ? `${box(L, MB + 6, R - L, SH, P.soft, { op: 0.7 })}${txt(L + 6, MB + 6 + SH / 2 + 4, 'No value yet', { size: 12, fill: P.muted })}` : ''}${txt(L + (R - L) / 2, p.y + p.h - 2, 'Inspire Score', { size: 12, fill: P.muted, anchor: 'middle' })}${txt(p.x, p.y + 8, yTitle, { size: 12, fill: P.muted })}`;
+    const axes = `${seg(L, B, R, B, P.muted, 1)}${seg(L, T, L, MB, P.muted, 1)}${strip ? `${box(L, MB + 6, R - L, SH, P.soft, { op: 0.7 })}${txt(L + 6, MB + 6 + SH / 2 + 4, 'No value yet', { size: 12, fill: P.muted })}` : ''}${txt(L + (R - L) / 2, p.y + p.h - 2, 'go/inspire Score', { size: 12, fill: P.muted, anchor: 'middle' })}${txt(p.x, p.y + 8, yTitle, { size: 12, fill: P.muted })}`;
     // Bubble area follows the tables used (a minimum radius keeps the smallest visible). Each UCyyy label sits on a short leader; a label that would cover another label, a bubble or the plot edge slides along a spiral until it clears them.
     const tmax = Math.max(1, ...pts.map((f) => f.tables)); const rad = (f) => Math.sqrt(7 * 7 + (22 * 22 - 7 * 7) * (f.tables / tmax));
     const circ = pts.map((f) => ({ x: X(sc(f)), y: yOf(f) === null ? MB + 6 + SH / 2 : Y(yOf(f)), r: rad(f), f }));
@@ -381,5 +381,5 @@ export function portfolioChartSvg(type, useCases, { w = 520, h = 260, palette } 
   const body = rows.map((f, i) => { const y = p.y + i * rh; const bw = (p.w - 40) * (f.score / 10);
     return `${txt(p.x, y + 12, clip(f.name, Math.floor((p.w - 40) / 6.6)), { size: 12, fill: P.ink })}${box(p.x, y + 16, p.w - 40, bh, P.track, { rx: bh / 2 })}${box(p.x, y + 16, bw, bh, P.cats[i % P.cats.length], { rx: bh / 2 })}`
       + txt(p.x + p.w, y + 16 + bh, fmt(f.score), { size: 12, fill: P.ink, weight: 800, anchor: 'end' }); }).join('');
-  return frame('top', { w, h, P, title: 'Top opportunities by Inspire Score', note }, body);
+  return frame('top', { w, h, P, title: 'Top opportunities by go/inspire Score', note }, body);
 }

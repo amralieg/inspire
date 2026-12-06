@@ -29,12 +29,12 @@ const HOSTED_FORWARD_HEADERS = ['x-forwarded-access-token', 'x-forwarded-email',
 const HOSTED_CHILD_ENV = ['PATH', 'HOME', 'LANG', 'DATABRICKS_HOST', 'DATABRICKS_WAREHOUSE_ID'];
 const HOSTED_LOCKED_CSP = "default-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
 const HOSTED_HOST_RE = /^[a-z0-9.-]+(:\d{1,5})?$/;
-const HOSTED_GONE = 'this page is no longer Inside Inspire: it was uninstalled or moved to an App of its own, so Inspire stopped it; '
+const HOSTED_GONE = 'this page is no longer Inside go/inspire: it was uninstalled or moved to an App of its own, so go/inspire stopped it; '
   + 'open the Run tab to see what is deployed';
 const HOSTED_DROPPED_RESPONSE_HEADERS = ['connection', 'keep-alive', 'transfer-encoding', 'set-cookie', 'content-security-policy',
   'x-content-type-options', 'x-frame-options'];
-const HOSTED_NO_TOKEN = 'Inspire needs permission to act as you to show this page; a workspace admin turns on user authorization for Apps, '
-  + 'then reopen Inspire';
+const HOSTED_NO_TOKEN = 'go/inspire needs permission to act as you to show this page; a workspace admin turns on user authorization for Apps, '
+  + 'then reopen go/inspire';
 const HOSTED_PYTHON_MODULES = ['fastapi', 'uvicorn', 'requests'];
 const HOSTED_APP_INFO = '/api/app';
 const HOSTED_ALERT_ROUTES = {
@@ -52,8 +52,8 @@ const HOSTED_DECISION_SCRIPT = ['import json, sys', 'sys.path.insert(0, sys.argv
 const HOSTED_DECISION_VERSION = 1;
 const HOSTED_DECISION_TIMEOUT_MS = 120 * 1000;
 const HOSTED_DECISION_MAX_BYTES = 8 * 1024 * 1024;
-const HOSTED_DECISION_TEXT = { stopped: 'Inspire stopped recording the decision', step: 'the decision step', purpose: 'to record the decision' };
-const HOSTED_DECISION_REBUILD = 'build the use case again with Add or change features on Inspire\'s Build page so its page carries the current App shell';
+const HOSTED_DECISION_TEXT = { stopped: 'go/inspire stopped recording the decision', step: 'the decision step', purpose: 'to record the decision' };
+const HOSTED_DECISION_REBUILD = 'build the use case again with Add or change features on go/inspire\'s Build page so its page carries the current App shell';
 const HOSTED_TMP_ROOT = path.join(os.tmpdir(), 'inspire_hosted');
 const pageHost = () => process.env.INSPIRE_PAGE_HOST || '127.0.0.1'; // the interface a page process listens on; CI hosts that refuse loopback ports name another
 const HOSTED_LISTENING_RE = /Uvicorn running on https?:\/\/[^\s:]+:(\d+)/;
@@ -256,13 +256,13 @@ function runPythonJson(spawn, python, { script, args = [], cwd, env, input, time
       size += chunk.length;
       if (size > maxBytes) {
         child.kill('SIGKILL');
-        finish(reject, stepError(502, `${text.step} answered with more text than Inspire reads`));
+        finish(reject, stepError(502, `${text.step} answered with more text than go/inspire reads`));
       } else {
         out += chunk;
       }
     });
     child.stderr.on('data', (chunk) => { if (err.length < 4000) err += chunk; });
-    child.on('error', (e) => finish(reject, stepError(503, `Inspire could not start Python ${text.purpose}: ${e.message}`)));
+    child.on('error', (e) => finish(reject, stepError(503, `go/inspire could not start Python ${text.purpose}: ${e.message}`)));
     child.on('close', (code) => {
       let parsed;
       try {
@@ -339,7 +339,7 @@ function createHostedRun(options = {}) {
         session_id: String(entry.session_id || ''), use_case_id: String(entry.use_case_id || '') });
     }
     for (const [id, held] of listed) {
-      if (String(held.ctx.key || '') === key && !fresh.has(id)) forget(id, 'it is no longer Inside Inspire');
+      if (String(held.ctx.key || '') === key && !fresh.has(id)) forget(id, 'it is no longer Inside go/inspire');
     }
     for (const [id, entry] of fresh) {
       listed.set(id, entry);
@@ -383,7 +383,7 @@ function createHostedRun(options = {}) {
     return true;
   }
 
-  function stopAll(reason = 'Inspire stopped') {
+  function stopAll(reason = 'go/inspire stopped') {
     for (const id of runs.keys()) stop(id, reason);
   }
 
@@ -463,13 +463,13 @@ function createHostedRun(options = {}) {
     const problems = [];
     for (const [rel, hash] of expected) {
       if (!found.has(rel)) problems.push(`${rel} is missing`);
-      else if (sha256(fs.readFileSync(path.join(stage, rel))) !== hash) problems.push(`${rel} is not the App shell file Inspire wrote`);
+      else if (sha256(fs.readFileSync(path.join(stage, rel))) !== hash) problems.push(`${rel} is not the App shell file go/inspire wrote`);
     }
     for (const rel of found) {
       if (!expected.has(rel) && !HOSTED_DATA_FILE_RE.test(rel)) problems.push(`${rel} is not part of the App shell`);
     }
     if (problems.length) {
-      throw Object.assign(new Error(`Inspire will not run the page folder ${record.source} because it is not the App shell Inspire wrote: ${problems.slice(0, 5).join('; ')}. `
+      throw Object.assign(new Error(`go/inspire will not run the page folder ${record.source} because it is not the App shell go/inspire wrote: ${problems.slice(0, 5).join('; ')}. `
         + 'Build the page again to publish a fresh copy'), { statusCode: 409 });
     }
   }
@@ -488,14 +488,14 @@ function createHostedRun(options = {}) {
     const settings = parseExactJson(fs.readFileSync(path.join(dir, 'inspire_app.json'), 'utf8'));
     const listedTables = settings && settings.sources;
     if (listedTables == null) return [];
-    if (!Array.isArray(listedTables) || !listedTables.every((t) => typeof t === 'string' && t.trim())) throw new Error('the page lists its tables in a form Inspire cannot read');
+    if (!Array.isArray(listedTables) || !listedTables.every((t) => typeof t === 'string' && t.trim())) throw new Error('the page lists its tables in a form go/inspire cannot read');
     return listedTables.map((t) => t.trim());
   }
 
   async function pageRuntime(record, ws) {
     const dir = await syncSource(record, ws);
     if (python == null) python = await pickPython();
-    if (!python) throw new Error(`Inspire found no Python with ${HOSTED_PYTHON_MODULES.join(', ')} to run the page`);
+    if (!python) throw new Error(`go/inspire found no Python with ${HOSTED_PYTHON_MODULES.join(', ')} to run the page`);
     const home = path.join(idDir(record.id), 'home');
     fs.mkdirSync(home, { recursive: true });
     return { dir, python, env: childEnv(env, { python, home, warehouseId: record.warehouse_id, cwd }) };
@@ -555,7 +555,7 @@ function createHostedRun(options = {}) {
     }
     if (!(port > 0)) {
       stop(run.id, 'it did not say which port it listens on');
-      fail(run, 'the page did not say which port it listens on: Inside Inspire needs uvicorn 0.15 or newer');
+      fail(run, 'the page did not say which port it listens on: Inside go/inspire needs uvicorn 0.15 or newer');
       throw new Error(run.error);
     }
     if (run.child === child) run.port = port;
@@ -679,7 +679,7 @@ function createHostedRun(options = {}) {
   async function answerDecisions(req, res, entry, route) {
     try {
       const body = await readBody(req);
-      if (!files) throw stepError(500, 'Inspire cannot read the page files');
+      if (!files) throw stepError(500, 'go/inspire cannot read the page files');
       const runtime = await pageRuntime(entry.record, files(req.dbHost, req.dbToken));
       const asked = await decisions(req, entry);
       const request = {
@@ -687,12 +687,12 @@ function createHostedRun(options = {}) {
         result_table: asked.result_table, writer: asked.writer, headers: forwardedHeaders(req.headers), body,
       };
       const answer = await runPythonJson(spawn, runtime.python, {
-        script: HOSTED_DECISION_SCRIPT, args: [runtime.dir, `this page was built before Inspire recorded decisions inside Inspire; ${HOSTED_DECISION_REBUILD}`],
+        script: HOSTED_DECISION_SCRIPT, args: [runtime.dir, `this page was built before go/inspire recorded decisions inside go/inspire; ${HOSTED_DECISION_REBUILD}`],
         cwd: runtime.dir, env: runtime.env, input: JSON.stringify(request),
         timeoutMs: decisionMs, maxBytes: HOSTED_DECISION_MAX_BYTES, text: HOSTED_DECISION_TEXT,
       });
       if (!answer || typeof answer !== 'object' || !Number.isInteger(answer.status) || !answer.body || typeof answer.body !== 'object') {
-        throw stepError(502, `${HOSTED_DECISION_TEXT.step} gave no answer Inspire can read; ${HOSTED_DECISION_REBUILD}`);
+        throw stepError(502, `${HOSTED_DECISION_TEXT.step} gave no answer go/inspire can read; ${HOSTED_DECISION_REBUILD}`);
       }
       return sendJson(res, answer.status, answer.body);
     } catch (err) {
@@ -745,7 +745,7 @@ function createHostedRun(options = {}) {
     const id = String(req.params.id || '');
     guard(res, req, id);
     if (!forwardedTokenOf(req)) return plain(res, 401, HOSTED_NO_TOKEN);
-    if (!HOSTED_ID_RE.test(id)) return plain(res, 404, 'there is no page with that id Inside Inspire');
+    if (!HOSTED_ID_RE.test(id)) return plain(res, 404, 'there is no page with that id Inside go/inspire');
     const prefix = `/run/${id}`;
     const url = String(req.originalUrl || req.url || '');
     const pathOnly = url.split('?')[0];
@@ -761,30 +761,30 @@ function createHostedRun(options = {}) {
       try {
         await refresh(req, entry ? entry.ctx : null);
       } catch (err) {
-        if (document || !entry) return plain(res, 502, `Inspire could not check that this page is still Inside Inspire, so it does not show it: ${err.message}`);
+        if (document || !entry) return plain(res, 502, `go/inspire could not check that this page is still Inside go/inspire, so it does not show it: ${err.message}`);
       }
       entry = listed.get(id);
     }
     if (!entry && before) return plain(res, 404, HOSTED_GONE);
-    if (!entry) return plain(res, 404, `Inspire has no page ${id} Inside Inspire; open it from the Run tab`);
+    if (!entry) return plain(res, 404, `go/inspire has no page ${id} Inside go/inspire; open it from the Run tab`);
     if (sessionCheck) {
       // SEC-08: the gate covers the tables this page reads (its verified `sources` setting), which the session scope may no longer name.
       let tables;
       try {
-        if (!files) throw new Error('Inspire cannot read the page files');
+        if (!files) throw new Error('go/inspire cannot read the page files');
         tables = await pageSources(entry.record, files(req.dbHost, req.dbToken));
       } catch (err) {
-        return plain(res, 503, `Inspire could not tell which tables this page reads, so it does not show it: ${err.message}`);
+        return plain(res, 503, `go/inspire could not tell which tables this page reads, so it does not show it: ${err.message}`);
       }
       let hidden;
-      try { hidden = entry.session_id ? await sessionCheck(req, entry.session_id, { tables }) : { status: 403 }; } catch (err) { return plain(res, Number(err.statusCode) || 500, `Inspire could not check who launched this page's session just now: ${err.message}`); }
+      try { hidden = entry.session_id ? await sessionCheck(req, entry.session_id, { tables }) : { status: 403 }; } catch (err) { return plain(res, Number(err.statusCode) || 500, `go/inspire could not check who launched this page's session just now: ${err.message}`); }
       if (hidden) return plain(res, 403, 'you cannot open this page: you did not launch its session and you cannot read every table it covers');
     }
     const step = alerts ? HOSTED_ALERT_ROUTES[`${req.method} ${rest.split('?')[0]}`] : null;
     if (step) return answerAlerts(req, res, entry, step, rest);
     const decision = decisions ? HOSTED_DECISION_ROUTES[`${req.method} ${rest.split('?')[0]}`] : null;
     if (decision) return answerDecisions(req, res, entry, decision);
-    if (!files) return plain(res, 500, 'Inspire cannot read the page files');
+    if (!files) return plain(res, 500, 'go/inspire cannot read the page files');
     let run;
     try {
       run = await ensure(entry, files(req.dbHost, req.dbToken));
@@ -805,7 +805,7 @@ function createHostedRun(options = {}) {
     const id = String(req.params.id || '');
     guard(res, req, id);
     if (!forwardedTokenOf(req)) return plain(res, 401, HOSTED_NO_TOKEN);
-    if (!HOSTED_ID_RE.test(id)) return plain(res, 404, 'there is no page with that id Inside Inspire');
+    if (!HOSTED_ID_RE.test(id)) return plain(res, 404, 'there is no page with that id Inside go/inspire');
     const query = String(req.originalUrl || '').split('?')[1];
     return res.redirect(301, `/run/${id}/${query ? `?${query}` : ''}`);
   }

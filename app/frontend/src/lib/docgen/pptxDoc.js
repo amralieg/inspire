@@ -32,7 +32,7 @@ function buildClassicDeck(pptx, m, theme) {
   };
 
   const cover = slide('');
-  cover.addText(m.businessName || 'Inspire', { x: 0.8, y: 2.4, w: 11.7, h: 1.2, fontSize: 46, bold: true, color: ink, fontFace: face, align });
+  cover.addText(m.businessName || 'go/inspire', { x: 0.8, y: 2.4, w: 11.7, h: 1.2, fontSize: 46, bold: true, color: ink, fontFace: face, align });
   cover.addText(`${LB(`${m.total.n} use cases`)} | ${m.total.nWithValue ? m.total.text : LB(NOT_YET)}`, { x: 0.8, y: 3.7, w: 11.7, h: 0.6, fontSize: 20, color: a0, fontFace: face, align });
   [a0, a1, a2].forEach((c, i) => cover.addShape('rect', { x: 0.8, y: 4.6 + i * 0.3, w: 4 - i * 1.1, h: 0.2, fill: { color: c } }));
 
@@ -69,7 +69,7 @@ function buildClassicDeck(pptx, m, theme) {
   // RC6-B-12: a document with no calculated value still charts what it has (the Inspire score per use case), else says how to get a chart.
   const scored = m.useCases.filter((u) => Number.isFinite(u.score));
   if (!m.total.nWithValue && has(m, 'inspire_score') && scored.length) {
-    roll.addChart(pptx.charts.BAR, [{ name: LB('Inspire score'), labels: scored.map((u) => u.name.slice(0, 28)), values: scored.map((u) => u.score) }], { x: 0.8, y: 3.8, w: 11.7, h: 2.7, barDir: 'bar', catAxisOrientation: 'maxMin', chartColors: [a0], showLegend: false, showValue: true, catAxisLabelColor: ink, valAxisLabelColor: ink, dataLabelColor: ink });
+    roll.addChart(pptx.charts.BAR, [{ name: LB('go/inspire score'), labels: scored.map((u) => u.name.slice(0, 28)), values: scored.map((u) => u.score) }], { x: 0.8, y: 3.8, w: 11.7, h: 2.7, barDir: 'bar', catAxisOrientation: 'maxMin', chartColors: [a0], showLegend: false, showValue: true, catAxisLabelColor: ink, valAxisLabelColor: ink, dataLabelColor: ink });
   } else if (!m.total.nWithValue) roll.addText(LB(NO_CHART), { x: 0.8, y: 3.8, w: 11.7, h: 0.5, fontSize: 16, color: muted, fontFace: face, align });
   if (has(m, 'disclaimer')) roll.addText(LB('Estimates are AI-generated from your data and strategy. Treat them as a starting point.'), { x: 0.8, y: 6.6, w: 11.7, h: 0.4, fontSize: 12, color: muted, fontFace: face, align });
 

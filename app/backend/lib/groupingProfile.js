@@ -73,7 +73,7 @@ function keysStatement(catalog, schema, table) {
 // The Data Filters a statement reads through, as one context per statement: the values each statement binds are named apart from
 // the values of every other statement it runs with.
 function statementContext(scopes) {
-  if (!scopes || typeof scopes !== 'object') throw I.badRequest('Inspire cannot read the Data Filters of this use case, so it refuses to read its tables here');
+  if (!scopes || typeof scopes !== 'object') throw I.badRequest('go/inspire cannot read the Data Filters of this use case, so it refuses to read its tables here');
   return { scopes, params: [], seq: 0 };
 }
 
@@ -81,7 +81,7 @@ function statementContext(scopes) {
 // its kept rows, the values bound in the context), else as it is. A scope that does not keep a needed column refuses the read with
 // the reason. A read that needs no column reads the scope's rows only, never the whole table.
 function previewFrom(table, ctx, needed) {
-  if (!ctx) throw I.badRequest(`Inspire cannot read ${table} without its Data Filters, so it refuses to read it`);
+  if (!ctx) throw I.badRequest(`go/inspire cannot read ${table} without its Data Filters, so it refuses to read it`);
   const main = G.groupingMainTable(table);
   if (!main) throw I.badRequest(`${table} is not a catalog.schema.table name`);
   const scope = normalizeTableScope(tableScopeOf(ctx.scopes, table));
@@ -484,7 +484,7 @@ function overLimitOf(candidates, stats, groups) {
 }
 
 function overLimitText(over) {
-  const limit = `the ${R.GROUP_MAX_GROUPS} Inspire models one by one`;
+  const limit = `the ${R.GROUP_MAX_GROUPS} go/inspire models one by one`;
   const size = (c) => `${c.about ? 'about ' : ''}${plural(c.groups, 'group')}`;
   if (!over.length) return '';
   if (over.length === 1) return ` ${over[0].name} makes ${size(over[0])}, more than ${limit}.`;
@@ -494,23 +494,23 @@ function overLimitText(over) {
 function reasonOf({ technique, qualifies, standalone, recommended, table, groups, records, over, bySubject = false, oneModel = false }) {
   const named = str(technique).trim() || 'this use case';
   if (oneModel) {
-    return `Inspire fits one model across all of ${table} for ${named}, so the whole data is one group.`;
+    return `go/inspire fits one model across all of ${table} for ${named}, so the whole data is one group.`;
   }
   if (qualifies && bySubject) {
-    return `Inspire recommends ${recommended.join(', then ')} because the use case names ${recommended[recommended.length - 1]}, and that column splits `
+    return `go/inspire recommends ${recommended.join(', then ')} because the use case names ${recommended[recommended.length - 1]}, and that column splits `
       + `${table} into ${groups} groups.${overLimitText(over)}`;
   }
   if (qualifies) {
-    return `Inspire recommends ${recommended.join(', then ')} because ${named} works out what is normal inside each group, and ${recommended[recommended.length - 1]} `
+    return `go/inspire recommends ${recommended.join(', then ')} because ${named} works out what is normal inside each group, and ${recommended[recommended.length - 1]} `
       + `splits ${table} into ${groups} groups.${overLimitText(over)}`;
   }
-  if (!R.techniqueRecords(technique)) return `Data groups do not apply: ${named} is not a technique in Inspire's technique table, so every record is in one group.`;
+  if (!R.techniqueRecords(technique)) return `Data groups do not apply: ${named} is not a technique in go/inspire's technique table, so every record is in one group.`;
   if (!R.groupingApplies(technique)) {
     return standalone ? `Data groups do not apply: ${named} looks at each record on its own, so every record is in one group.`
       : `Data groups do not apply: ${named} does not work out what is normal inside groups, so every record is in one group.`;
   }
-  if (records === 0) return `Inspire recommends the whole data as one group because ${table} holds no records yet, so no column can split it into groups.`;
-  return `Inspire recommends the whole data as one group because no column of ${table} or of a table it joins splits it into ${R.GROUP_MIN_GROUPS} to `
+  if (records === 0) return `go/inspire recommends the whole data as one group because ${table} holds no records yet, so no column can split it into groups.`;
+  return `go/inspire recommends the whole data as one group because no column of ${table} or of a table it joins splits it into ${R.GROUP_MIN_GROUPS} to `
     + `${R.GROUP_MAX_GROUPS} groups with ${R.GROUP_MIN_RECORDS} records each on average.${overLimitText(over)}`;
 }
 

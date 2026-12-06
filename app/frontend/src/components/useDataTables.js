@@ -45,7 +45,7 @@ export default function useDataTables({ scope, scopes, apiFetch, warehouseId }) 
       requested.current.add(key);
       queuedListing(limit, () => apiFetch(`/api/catalogs/${encodeURIComponent(catalog)}/schemas${tableBrowseQuery(warehouseId)}`))
         .then((d) => setCatalogSchemas((prev) => ({ ...prev, [catalog]: { schemas: (d.schemas || []).map((s) => s.name) } })))
-        .catch((e) => setCatalogSchemas((prev) => ({ ...prev, [catalog]: { error: e.message || `Inspire could not list the schemas of ${catalog}.` } })));
+        .catch((e) => setCatalogSchemas((prev) => ({ ...prev, [catalog]: { error: e.message || `go/inspire could not list the schemas of ${catalog}.` } })));
     });
   }, [catalogsKey, apiFetch, warehouseId, attempt, limit]);
 
@@ -63,7 +63,7 @@ export default function useDataTables({ scope, scopes, apiFetch, warehouseId }) 
           const metricViews = Array.isArray(d.metric_views) ? d.metric_views : [];
           setListed((prev) => ({ ...prev, [schema]: { tables: rows.map((t) => t.full_name || `${schema}.${t.name}`), metricViews, leftOut: d.left_out || null } }));
         })
-        .catch((e) => setListed((prev) => ({ ...prev, [schema]: { tables: [], error: e.message || `Inspire could not list the tables of ${schema}.` } })));
+        .catch((e) => setListed((prev) => ({ ...prev, [schema]: { tables: [], error: e.message || `go/inspire could not list the tables of ${schema}.` } })));
     });
   }, [schemasKey, apiFetch, warehouseId, attempt, limit]);
 

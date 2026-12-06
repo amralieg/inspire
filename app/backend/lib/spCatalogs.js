@@ -134,7 +134,7 @@ function partialPermission(catalogs, principal, picked = null) {
   const only = Array.isArray(picked) ? new Set(picked.map((n) => key(n))) : null;
   const statements = catalogs.filter((c) => !only || only.has(key(c.name))).flatMap((c) => (c.partial ? c.partial.missing : []));
   return permissionRequired({ statements, principal, exact: true,
-    why: 'The App can see these catalogs but cannot read all of what Inspire needs in them yet.' });
+    why: 'The App can see these catalogs but cannot read all of what go/inspire needs in them yet.' });
 }
 
 // The catalogs a run's scope names (a catalog, or the catalog of a schema or table) that the principal can no longer read.

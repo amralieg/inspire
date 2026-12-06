@@ -220,7 +220,7 @@ function FixPage({ look, compact, s }) {
           <Card look={look} title="Records by tier" hue="amber" explain><Donut /></Card>
         </div>
       )}
-      <Table look={look} title="Things to fix" head={[['Record', '16%'], ['Tier', '17%'], ['Why Inspire flagged it', '49%'], ['At stake', '18%']]}
+      <Table look={look} title="Things to fix" head={[['Record', '16%'], ['Tier', '17%'], ['Why go/inspire flagged it', '49%'], ['At stake', '18%']]}
         rows={RECORDS.map(([id, tier, why, amount]) => [id, <Chip key={id} hue={TIER_HUES[tier]}>{tier}</Chip>, why, s.amount(amount)])} />
     </>
   );
@@ -308,7 +308,7 @@ function TopBar({ look, appName, title, shared, impact }) {
       <span aria-hidden="true" className="block h-[14px] w-[14px] shrink-0 rounded-sm" style={{ background: pv('brand') }} />
       <span className="min-w-0 shrink-0 leading-none">
         <span className="block max-w-[150px] truncate text-caption font-semibold" style={{ color: pv('ink') }}>{appName}</span>
-        <span className="block text-caption" style={{ color: pv('muted') }}>1 use case · built by Inspire</span>
+        <span className="block text-caption" style={{ color: pv('muted') }}>1 use case · built by go/inspire</span>
       </span>
       {look.layout === 'tabs' && (
         <span className="ms-2 flex min-w-0 items-end gap-2 self-stretch">

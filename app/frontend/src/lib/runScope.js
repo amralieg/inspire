@@ -19,16 +19,16 @@ export const GROUP_CUSTOM = 'custom';
 export const RUN_SCOPES = ['all', 'groups', 'recent', 'records'];
 export const CUSTOM_SQL_SETTINGS = ['group_sql', 'group_sql_tables', 'group_sql_hash', 'group_sql_checked_by', 'group_sql_checked_at',
   'scope_sql', 'scope_sql_tables', 'scope_sql_hash', 'scope_sql_checked_by', 'scope_sql_checked_at'];
-export const CUSTOM_SQL_REFUSED = 'Inspire does not run SQL typed into Data groups or First run; choose columns for Data groups and one of the First run choices instead';
+export const CUSTOM_SQL_REFUSED = 'go/inspire does not run SQL typed into Data groups or First run; choose columns for Data groups and one of the First run choices instead';
 export const RUN_SCOPE_ALLOWED = RUN_SCOPES.join(', ');
 export const SCOPE_DEFAULTS = { [SCOPE_DAYS]: '30', [SCOPE_RECORDS]: '1000' };
 export const GROUPING_TITLE = 'How do you split the data into groups?';
 export const FIRST_RUN_TITLE = `What should the ${FIRST_RUN_LABEL} cover?`;
 export const FIRST_RUN_KEEPS = 'Only the first run uses this test scope. Every later run, scheduled or not, covers all the records in the Data groups.';
-export const GROUPING_PLAIN = 'Data groups split the data the way the business looks at it, such as per region or per store. Inspire models each group on its own: '
+export const GROUPING_PLAIN = 'Data groups split the data the way the business looks at it, such as per region or per store. go/inspire models each group on its own: '
   + 'a sales forecast for one region is not mixed with another, and what is unusual is found within its own group. Choose the whole data as one group to model it all together.';
 export const GROUPING_EXAMPLE = 'Some numbers only mean something inside a group. An average salary over all countries mixes very different pay levels '
-  + 'and tells you little; the average per country, or per state, is one people can act on. Inspire works the same way: it works out each Data group '
+  + 'and tells you little; the average per country, or per state, is one people can act on. go/inspire works the same way: it works out each Data group '
   + 'on its own, so one group never blurs another.';
 export const GROUPING_PICK = 'Pick how to split the data below.';
 export const GROUPING_COMBINE = 'Combine columns, coarse to fine';
@@ -46,7 +46,7 @@ export const FIRST_RUN_ONE_LABEL = 'One group';
 export const FIRST_RUN_SEVERAL_LABEL = 'Several groups';
 export const FIRST_RUN_GROUPS_MAX_SHOWN = 50;
 export const FIRST_RUN_GROUPS_FIND_FROM = 10;
-export const FIRST_RUN_GROUPS_READING = 'Inspire is reading the groups of the Data groups you chose.';
+export const FIRST_RUN_GROUPS_READING = 'go/inspire is reading the groups of the Data groups you chose.';
 export const FIRST_RUN_COVERS = `The ${FIRST_RUN_LABEL} covers`;
 export const SPREAD_WORDS = 'spread across the whole table, the same records every run';
 export const GROUPING_JOINED_NOTE = 'Each run reads it from that table through this join.';
@@ -123,8 +123,8 @@ export function runScopeSetting(setting) {
   return { ...setting, kind: 'choice', choices: [...RUN_SCOPES], many: false, allowed: RUN_SCOPE_ALLOWED, low: null, high: null, whole: false };
 }
 
-export const RUN_SCOPE_UNRECORDED = `The earlier build did not record which ${FIRST_RUN_LABEL} it meant, so Inspire shows the one it suggests for this table.`;
-export const RUN_SCOPE_UNRECORDED_HIDDEN = `The earlier build did not record which ${FIRST_RUN_LABEL} it meant, and Inspire could not suggest one for this table, so this build `
+export const RUN_SCOPE_UNRECORDED = `The earlier build did not record which ${FIRST_RUN_LABEL} it meant, so go/inspire shows the one it suggests for this table.`;
+export const RUN_SCOPE_UNRECORDED_HIDDEN = `The earlier build did not record which ${FIRST_RUN_LABEL} it meant, and go/inspire could not suggest one for this table, so this build `
   + 'runs on everything.';
 export const RUN_SCOPE_OLD_APP = `This App was built before ${FIRST_RUN_LABEL} had its choices, so it cannot save one. To change ${FIRST_RUN_LABEL}, open Add or change features, `
   + 'then Open all settings; the next build gives the App the choices.';
@@ -406,7 +406,7 @@ export function groupingOneValueText(picked, profile) {
 export function groupingOverLimitText(lead, profile) {
   const max = finite(profile?.group_max);
   if (!lead || lead.groups == null || max == null || lead.groups <= max) return '';
-  return `That is more than the ${counted(max, 'group')} Inspire models one by one, so untick a column or pick a coarser one.`;
+  return `That is more than the ${counted(max, 'group')} go/inspire models one by one, so untick a column or pick a coarser one.`;
 }
 
 export function topShown(items, { keep = () => false, limit = GROUPING_SHOWN, open = false, query = '', textOf = String } = {}) {
@@ -418,7 +418,7 @@ export function topShown(items, { keep = () => false, limit = GROUPING_SHOWN, op
   return list.filter((item) => kept.includes(item) || extra.includes(item));
 }
 
-export const GROUPING_NAMED_DEFAULT = 'Inspire picked this default because the use case names it.';
+export const GROUPING_NAMED_DEFAULT = 'go/inspire picked this default because the use case names it.';
 
 export function groupingDefaultNote(profile) {
   return isMap(profile) && profile.recommended_by === 'use_case' ? GROUPING_NAMED_DEFAULT : '';
@@ -437,7 +437,7 @@ export function groupingReasonText(profile) {
 export function groupingNothingText(profile, choices) {
   if (!isMap(profile) || (Array.isArray(choices) ? choices : []).length > 1) return '';
   if (profileRecords(profile) === 0) return `${text(profile.table) || 'The main table'} holds no records yet, so there is nothing to split and nothing to pick here.`;
-  const reason = groupingReasonText(profile) || 'No column splits the data into fair groups, so Inspire models the whole data as one group.';
+  const reason = groupingReasonText(profile) || 'No column splits the data into fair groups, so go/inspire models the whole data as one group.';
   const sentence = /[.!?]$/.test(reason) ? reason : `${reason}.`;
   // A one-model use case says plainly that the whole data is one group; this step never carries a refusal or "nothing else to pick".
   return profile.one_model === true ? sentence : `${sentence} There is nothing else to pick here.`;
@@ -522,7 +522,7 @@ export function groupsPickedByRunText(values) {
   const finest = groupByColumns(values?.[GROUP_BY]).pop();
   if (!finest) return '';
   if (finest.toLowerCase() === GROUP_ALL) return GROUPS_FROM_EARLIER;
-  return `Inspire profiled the groups of another column, so the run picks whole groups of ${finest} itself; type groups below to choose them.`;
+  return `go/inspire profiled the groups of another column, so the run picks whole groups of ${finest} itself; type groups below to choose them.`;
 }
 
 const SPREAD_LINE = `${SPREAD_WORDS.charAt(0).toUpperCase()}${SPREAD_WORDS.slice(1)}`;
@@ -670,8 +670,8 @@ export function firstRunCoversText(profile, values, everything = '') {
 
 // REQ-193: a family C use case (segmentation, clustering) fits one registered model, so a Grouping of columns is refused on save,
 // in the wizard and in the run. The text matches the notebook's INSPIRE_ONE_MODEL_REFUSED.
-export const ONE_MODEL_REFUSED = 'this use case fits one model across all of the data, and Inspire registers one model per use case, so '
-  + 'splitting the data into groups would need one registered model per group, which Inspire does not register; choose all, the whole data as one group';
+export const ONE_MODEL_REFUSED = 'this use case fits one model across all of the data, and go/inspire registers one model per use case, so '
+  + 'splitting the data into groups would need one registered model per group, which go/inspire does not register; choose all, the whole data as one group';
 
 export function oneModelProblem(value, oneModel = false) {
   const columns = groupByColumns(value).filter((c) => ![GROUP_ALL, GROUP_CUSTOM].includes(c.toLowerCase()));
@@ -805,5 +805,5 @@ export function profileHeldText(profile) {
   const goal = Number(SCOPE_DEFAULTS[SCOPE_RECORDS]);
   if (records === 0) return `${table} holds no records yet, so a ${FIRST_RUN_LABEL} has nothing to read until data arrives.`;
   if (records <= goal) return `${table} holds ${counted(records, 'record')}, so the ${FIRST_RUN_LABEL} covers all of it.`;
-  return `${table} holds ${counted(records, 'record')}, so Inspire suggests a smaller ${FIRST_RUN_LABEL} to show results sooner.`;
+  return `${table} holds ${counted(records, 'record')}, so go/inspire suggests a smaller ${FIRST_RUN_LABEL} to show results sooner.`;
 }

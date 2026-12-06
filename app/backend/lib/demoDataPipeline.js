@@ -19,7 +19,7 @@ const GENERATE_NOTEBOOK_NAME = 'dbx_generate_demo_data';
 
 function generateNotebookDest(inspireNotebookPath) {
   const folder = String(inspireNotebookPath || '').replace(/\/[^/]*$/, '');
-  if (!folder.startsWith('/')) throw new Error(`Inspire cannot tell which folder holds the agent notebook (${inspireNotebookPath || 'no path'})`);
+  if (!folder.startsWith('/')) throw new Error(`go/inspire cannot tell which folder holds the agent notebook (${inspireNotebookPath || 'no path'})`);
   return `${folder}/${GENERATE_NOTEBOOK_NAME}`;
 }
 
@@ -140,7 +140,7 @@ async function resolveInspireNotebookPath(host, token, { ensureInspireNotebookPu
     if (verified) return verified;
   }
   throw new Error(
-    `Inspire agent notebook not found at ${notebookPath}. Open Workspace setup or run a normal Inspire job once to auto-publish.`,
+    `go/inspire agent notebook not found at ${notebookPath}. Open Workspace setup or run a normal go/inspire job once to auto-publish.`,
   );
 }
 

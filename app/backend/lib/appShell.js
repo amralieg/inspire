@@ -20,7 +20,7 @@ const APP_SHELL_BUNDLE = 'static/assets/app.js';
 const APP_SHELL_PG = 'shell_pg.py';
 const APP_SHELL_SQL = 'shell_sql.py';
 const APP_SHELL_DELTA = 'delta';
-const UPDATE_HINT = 'update the Inspire App so it carries an agent notebook with the App shell';
+const UPDATE_HINT = 'update the go/inspire App so it carries an agent notebook with the App shell';
 
 function bundledNotebookText() {
   const found = NOTEBOOK_CANDIDATES.find((p) => fs.existsSync(p));
@@ -87,7 +87,7 @@ function pinnedAssetText(notebookText, name, file) {
   try {
     data = fs.readFileSync(file);
   } catch (e) {
-    throw new Error(`the Inspire App carries no ${shown} (${e.code || e.message}); ${UPDATE_HINT}`);
+    throw new Error(`the go/inspire App carries no ${shown} (${e.code || e.message}); ${UPDATE_HINT}`);
   }
   if (data.length !== pin.size || crypto.createHash('sha256').update(data).digest('hex') !== pin.sha256) {
     throw new Error(`${shown} is not the build the bundled agent notebook pins; ${UPDATE_HINT}`);
@@ -113,7 +113,7 @@ function appShellPayload(text) {
   }
   const binary = payload.binary === undefined ? {} : payload.binary;
   if (!binary || typeof binary !== 'object' || Array.isArray(binary) || Object.values(binary).some((value) => typeof value !== 'string')) {
-    throw new Error(`the bundled App shell carries binary files Inspire cannot read; ${UPDATE_HINT}`);
+    throw new Error(`the bundled App shell carries binary files go/inspire cannot read; ${UPDATE_HINT}`);
   }
   return payload;
 }

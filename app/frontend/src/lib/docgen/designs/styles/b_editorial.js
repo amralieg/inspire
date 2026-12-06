@@ -35,7 +35,7 @@ function infographic(m, th, { W, H }) {
   // KPI band: four columns separated by hairlines
   let y = small ? 222 : 240;
   s += rect(P, y, CW, 1, th.hair);
-  const k = [[m.total.text, 'estimated a year'], [String(m.total.n), 'use cases'], [String(m.total.nDomains), 'domains'], [Math.max(...m.useCases.map((u) => u.score)).toFixed(1), 'best Inspire score'], ...(m.saved ? [[m.saved.text, 'discovery cost saved', metricInk('saved', th.paper)]] : [])].filter((k) => k[1] !== 'best Inspire score' || has(m, 'inspire_score'));
+  const k = [[m.total.text, 'estimated a year'], [String(m.total.n), 'use cases'], [String(m.total.nDomains), 'domains'], [Math.max(...m.useCases.map((u) => u.score)).toFixed(1), 'best go/inspire score'], ...(m.saved ? [[m.saved.text, 'discovery cost saved', metricInk('saved', th.paper)]] : [])].filter((k) => k[1] !== 'best go/inspire score' || has(m, 'inspire_score'));
   const kw = CW / k.length;
   k.forEach(([v, l, tone], i) => {
     const x = P + i * kw;
@@ -94,7 +94,7 @@ function infographic(m, th, { W, H }) {
   const PH = Math.max(H, y + fit.used + footer);
   y += fit.used + 6;
   s += t(P, y + 14, 'How to read.', { size: 12, weight: 700, fill: th.ink, bg: th.paper, font: BODY, ctx: 'how' });
-  s += T(P + 82, y + 14, 'Tile area = yearly value. Filled red dots sit above the median score and the median value (dashed lines). Score = Inspire score out of 10.', { size: 12, fill: th.body, bg: th.paper, maxW: CW - 82, lines: 2, lh: 15, font: BODY, ctx: 'how' }).svg;
+  s += T(P + 82, y + 14, 'Tile area = yearly value. Filled red dots sit above the median score and the median value (dashed lines). Score = go/inspire score out of 10.', { size: 12, fill: th.body, bg: th.paper, maxW: CW - 82, lines: 2, lh: 15, font: BODY, ctx: 'how' }).svg;
   if (has(m, 'disclaimer')) s += T(P, y + 48, DISCLAIMER, { size: 12, fill: th.grey, bg: th.paper, italic: true, maxW: CW, lines: 3, lh: 15, font: SERIF, kind: 'serif', ctx: 'disc' }).svg;
   return svgDoc(W, PH, rect(0, 0, W, PH, th.paper) + s, BODY);
 }
@@ -151,7 +151,7 @@ function deckUseCase(m, th, u, idx) {
   // sidebar: by the numbers
   s += rect(950, 120, 1, 590, th.rule);
   s += t(980, 150, 'By the numbers', { size: 17, weight: 700, fill: th.ink, bg: th.paper, caps: true, ls: 1.4, font: BODY, ctx: 'side h' });
-  [[u.value.text, 'estimated a year'], [u.score.toFixed(1), 'Inspire score of 10'], [u.quality, 'quality'], [u.sponsor, 'sponsor']].forEach(([v, l], i) => {
+  [[u.value.text, 'estimated a year'], [u.score.toFixed(1), 'go/inspire score of 10'], [u.quality, 'quality'], [u.sponsor, 'sponsor']].forEach(([v, l], i) => {
     const y = 220 + i * 120;
     const vt2 = T(980, y, v, { size: i < 2 ? 52 : 26, weight: 700, fill: i === 0 ? th.accentText : th.ink, bg: th.paper, font: DISPLAY, kind: 'serif', maxW: 290, lines: 2, lh: 30, ctx: 'side v' });
     s += vt2.svg;
@@ -241,7 +241,7 @@ function ucSkin(m, th, u, showScore) {
       } else s += t(P, y + 50, NOT_YET, { size: 20, weight: 700, fill: th.grey, bg: th.paper, font: DISPLAY, kind: 'serif', ctx: 'uc nv' });
       if (showScore && u.score != null) {
         s += line(P + 236, y + 14, P + 236, y + 74, th.hair, 1) + t(P + 256, y + 46, u.score.toFixed(1), { size: 38, weight: 700, fill: metricInk('score', th.paper), bg: th.paper, font: DISPLAY, kind: 'serif', ctx: 'uc score' });
-        s += meter(P + 256, y + 56, 120, 3, u.score, th.accent, th.hair, 0) + t(P + 256, y + 74, 'Inspire score of 10', { size: 12, fill: th.grey, bg: th.paper, caps: true, ls: 1.2, font: BODY, ctx: 'uc score l' });
+        s += meter(P + 256, y + 56, 120, 3, u.score, th.accent, th.hair, 0) + t(P + 256, y + 74, 'go/inspire score of 10', { size: 12, fill: th.grey, bg: th.paper, caps: true, ls: 1.2, font: BODY, ctx: 'uc score l' });
       }
       if (u.verb) {
         s += line(P + 470, y + 14, P + 470, y + 74, th.hair, 1) + icon(VERB_ICON[u.verb] || 'target', P + 490, y + 24, 26, th.ink, 1.6);

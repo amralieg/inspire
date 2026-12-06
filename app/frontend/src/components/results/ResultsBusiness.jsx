@@ -102,7 +102,7 @@ export default function ResultsBusiness({
               />
               <StatBox label="Techniques" value={techniqueCount} icon={Wrench} />
               <StatBox
-                label="Avg Inspire score"
+                label="Avg go/inspire score"
                 value={0}
                 metric="score"
                 renderValue={avgInspireScore != null ? avgInspireScore.toFixed(1) : 'n/a'}

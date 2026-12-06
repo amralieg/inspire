@@ -41,7 +41,7 @@ export function domainsListOf(useCases) {
 
 // The executive summary (REQ-808), five short labelled paragraphs, answer first: the opportunity, the story, what Inspire did, where to start, the next step.
 // Every number and name comes from the use cases, their values and the session summary. Paragraphs are plain strings.
-export const EXEC_LABEL = /^(The opportunity|The story|What Inspire did|Where to start|Next step)\. /; // the lead-in a renderer sets apart from the body
+export const EXEC_LABEL = /^(The opportunity|The story|What go/inspire did|Where to start|Next step)\. /; // the lead-in a renderer sets apart from the body
 export function execSummaryParas(model) {
   const list = listOf(model).map((u) => ({ u, f: ucFacts(u) }));
   const n = list.length; const name = String(model?.businessName || '').trim() || 'the business';
@@ -58,15 +58,15 @@ export function execSummaryParas(model) {
   out.push(total > 0
     ? `The opportunity. ${name} can capture ${moneyText(cur, total)} a year from ${plural(same.length, 'AI use case', 'AI use cases')}; the top ${top.length === 1 ? 'one carries' : `${top.length} carry`} ${share}% of it. These are estimates to prioritize, not promised results.`
       + `${valued.length < n ? ` ${plural(n - valued.length, 'use case has', 'use cases have')} no value yet.` : ''}`
-    : `The opportunity. ${name} has ${plural(n, 'AI use case', 'AI use cases')}; the strongest is ${top[0].f.name}${top[0].f.score !== null ? ` (Inspire Score ${fmt(top[0].f.score)})` : ''}. They cover ${joinWords(domains.slice(0, 3).map((d) => d.domain))}. No use case has a value yet; the value wizard works out the yearly value.`);
+    : `The opportunity. ${name} has ${plural(n, 'AI use case', 'AI use cases')}; the strongest is ${top[0].f.name}${top[0].f.score !== null ? ` (go/inspire Score ${fmt(top[0].f.score)})` : ''}. They cover ${joinWords(domains.slice(0, 3).map((d) => d.domain))}. No use case has a value yet; the value wizard works out the yearly value.`);
   const outside = (Array.isArray(model?.outside) ? model.outside : []).map((x) => String(x).toLowerCase());
   const story = (outside.length ? summary.join(' ').split(/(?<=[.!?])\s+/).filter((s) => !outside.some((o) => s.toLowerCase().includes(o))) : summary).join(' ');
   if (story) out.push(`The story. ${story}`);
   // The distinct tables the use cases draw on (the use case's tables, split as docModel splits 'Tables Involved'), and the schemas of the fully qualified ones.
   const tables = [...new Set(list.flatMap(({ u }) => (Array.isArray(u?.tables) ? u.tables : String(fieldOf(u?.uc && typeof u.uc === 'object' ? u.uc : u, 'Tables Involved', 'tables_involved') ?? '').split(/[,;\n]+/)).map((t) => String(t).trim().replace(/`/g, '').toLowerCase()).filter(Boolean)))];
   const schemas = new Set(tables.map((t) => t.split('.')).filter((q) => q.length === 3).map((q) => `${q[0]}.${q[1]}`));
-  out.push(`What Inspire did. Inspire ${schemas.size ? `read the metadata of ${plural(schemas.size, 'schema', 'schemas')} and ` : ''}${tables.length ? `drew on ${plural(tables.length, 'table', 'tables')} to produce ` : 'produced '}${plural(n, 'AI use case', 'AI use cases')} across ${plural(domains.length, 'business domain', 'business domains')}${high ? `; ${high} of ${n} are rated High quality or better` : ''}.`);
-  const line = (x, i, st) => `${i + 1}. ${x.f.name} (${x.f.domain || 'Other'}${x.f.amount !== null ? `, ${x.f.valueText} a year` : ''}${x.f.score !== null ? `, Inspire Score ${fmt(x.f.score)}` : ''})${st ? `: ${firstSentence(statementOf(x.u))}` : ''}`;
+  out.push(`What go/inspire did. go/inspire ${schemas.size ? `read the metadata of ${plural(schemas.size, 'schema', 'schemas')} and ` : ''}${tables.length ? `drew on ${plural(tables.length, 'table', 'tables')} to produce ` : 'produced '}${plural(n, 'AI use case', 'AI use cases')} across ${plural(domains.length, 'business domain', 'business domains')}${high ? `; ${high} of ${n} are rated High quality or better` : ''}.`);
+  const line = (x, i, st) => `${i + 1}. ${x.f.name} (${x.f.domain || 'Other'}${x.f.amount !== null ? `, ${x.f.valueText} a year` : ''}${x.f.score !== null ? `, go/inspire Score ${fmt(x.f.score)}` : ''})${st ? `: ${firstSentence(statementOf(x.u))}` : ''}`;
   const head = 'Where to start. ';
   const at = out.push(`${head}${top.map((x, i) => line(x, i, true)).join(' ')}`) - 1;
   const feas = list.filter((x) => x.f.feasibility !== null);
@@ -84,7 +84,7 @@ export function purposeParas(model) {
   const list = listOf(model); const n = list.length; const name = String(model?.businessName || '').trim() || 'the business';
   const d = new Set(list.map((u) => ucFacts(u).domain || 'Other')).size;
   return [
-    `This catalog lists ${plural(n, 'AI use case', 'AI use cases')} that Inspire found in the data of ${name}, grouped into ${plural(d, 'business domain', 'business domains')}. It is written for the business sponsors who choose what to build, and for the data teams who build it on Databricks.`,
+    `This catalog lists ${plural(n, 'AI use case', 'AI use cases')} that go/inspire found in the data of ${name}, grouped into ${plural(d, 'business domain', 'business domains')}. It is written for the business sponsors who choose what to build, and for the data teams who build it on Databricks.`,
     'Use it to choose. Each use case says the problem it solves, the solution, who sponsors it, the business value and how success is measured. The scores rank the portfolio on one scale, so the strongest opportunities come first.',
     'Each use case page carries two charts. The first shows the kind of result its analytics technique produces (a forecast, a risk list or a segmentation); it is labeled as an illustrative shape, not measured data. The second shows its real scores, or its value by year when the value is known.',
     'A good way to start: pick one top opportunity and one quick win, confirm the data with its owners, then build the first version with Databricks AI and measure the value it delivers.',

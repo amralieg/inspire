@@ -91,7 +91,7 @@ async function unzipText(buffer, wanted) {
     const body = bytes.subarray(dataAt, dataAt + packed);
     if (method === 0) out[name] = new TextDecoder().decode(body);
     else if (method === 8) out[name] = new TextDecoder().decode(await inflateRaw(body));
-    else throw new Error('This XLSX uses a compression Inspire cannot read.');
+    else throw new Error('This XLSX uses a compression go/inspire cannot read.');
   }
   return out;
 }

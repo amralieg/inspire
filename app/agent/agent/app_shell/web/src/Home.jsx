@@ -1,7 +1,7 @@
 import { genieOn } from './genieAsk.js';
 import { Icon } from './icons.jsx';
 
-export const REVIEW_LABEL = 'Open in Inspire Review';
+export const REVIEW_LABEL = 'Open in go/inspire Review';
 
 const reviewable = (page) => !!(page.review && page.use_case_id);
 
@@ -17,7 +17,7 @@ export function ReviewLink({ page, app }) {
   return (
     <a className="btn review top-ic" data-more="tight" href={page.review} target={inside ? '_top' : '_blank'} rel={inside ? undefined : 'noopener noreferrer'} data-review={page.id}
       aria-label={REVIEW_LABEL}
-      title={`Opens ${page.title} on Inspire's Review page${inside ? '' : ' in a new tab'}`}>
+      title={`Opens ${page.title} on go/inspire's Review page${inside ? '' : ' in a new tab'}`}>
       <Icon name="external" size={15} /><span>{REVIEW_LABEL}</span>
     </a>
   );

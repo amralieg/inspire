@@ -169,7 +169,7 @@ function deckUseCase(m, th, u, idx) {
   s += t(160, 88, `#${idx + 1} · ${u.domain.toUpperCase()} · ${u.subdomain.toUpperCase()}`, { size: 16, weight: 800, fill: th.muted, bg: th.canvas, ls: 1.5, font: BODY, ctx: 'eyebrow' });
   s += T(160, 128, u.short, { size: 38, weight: 800, fill: th.ink, bg: th.canvas, font: BODY, maxW: 1100, lines: 1, ctx: 'title' }).svg;
   // stat tiles
-  const tiles = [[u.value.text, 'estimated a year', 'wallet', CATS[3]], [u.score.toFixed(1), 'Inspire score of 10', 'star', CATS[5]], [cap(u.verb), 'what it does', VERB_ICON[u.verb], VERB_C[u.verb]], [u.quality, 'quality', 'badge-check', CATS[2]]];
+  const tiles = [[u.value.text, 'estimated a year', 'wallet', CATS[3]], [u.score.toFixed(1), 'go/inspire score of 10', 'star', CATS[5]], [cap(u.verb), 'what it does', VERB_ICON[u.verb], VERB_C[u.verb]], [u.quality, 'quality', 'badge-check', CATS[2]]];
   tiles.forEach(([v, l, ic, col], i) => {
     const x = 60 + i * 308;
     s += card(x, 170, 290, 110, th) + chip(x + 42, 225, 24, col, ic, 24);
@@ -266,7 +266,7 @@ function ucSkin(m, th, u, showScore) {
       else s += t(x + 24, y + 56, NOT_YET, { size: 18, weight: 800, fill: th.heroMuted, bg: th.hero, font: BODY, ctx: 'uc nv' });
       x += w + 12;
       if (showScore && u.score != null) {
-        s += card(x, y, w, 96, th) + t(x + 16, y + 28, 'Inspire score', { size: 12, weight: 800, fill: th.muted, bg: th.card, font: BODY, ctx: 'uc score l' }) + segMeter(x + 16, y + 44, u.score, 10, c, th.track, 10, Math.min(14, (w - 32 - 27) / 10), 3, 10);
+        s += card(x, y, w, 96, th) + t(x + 16, y + 28, 'go/inspire score', { size: 12, weight: 800, fill: th.muted, bg: th.card, font: BODY, ctx: 'uc score l' }) + segMeter(x + 16, y + 44, u.score, 10, c, th.track, 10, Math.min(14, (w - 32 - 27) / 10), 3, 10);
         s += t(x + 16, y + 82, u.score.toFixed(1), { size: 20, weight: 800, fill: metricInk('score', th.card), bg: th.card, font: BODY, ctx: 'uc score' }) + t(x + 16 + runW(u.score.toFixed(1), 20, 800) + 6, y + 82, 'of 10', { size: 12, fill: metricInk('score', th.card), bg: th.card, font: BODY, ctx: 'uc score of' });
         x += w + 12;
       }

@@ -596,9 +596,9 @@ async function appOwnToken() {
 
 
 async function currentManagerCheck(req) {
-  if (!policyEnforced()) return { check: 'not needed: Inspire runs outside a Databricks App, so every request uses the developer token', manager: null };
+  if (!policyEnforced()) return { check: 'not needed: go/inspire runs outside a Databricks App, so every request uses the developer token', manager: null };
   const verdict = await routePolicy.managerOf(req);
-  if (verdict.unreadable) return { check: `Inspire cannot tell who manages this App, so every manager action is refused: ${verdict.unreadable}`, manager: null };
+  if (verdict.unreadable) return { check: `go/inspire cannot tell who manages this App, so every manager action is refused: ${verdict.unreadable}`, manager: null };
   return { check: 'ok', manager: verdict.manager };
 }
 
@@ -861,7 +861,7 @@ async function launchSql(host, statement, token) {
 async function policyReadToken(req) {
   await refreshSpTokenIfStale();
   const token = getToken(req);
-  if (!token) throw new Error('Inspire has no credential of its own to read its launch record with');
+  if (!token) throw new Error('go/inspire has no credential of its own to read its launch record with');
   return token;
 }
 
@@ -921,7 +921,7 @@ async function sessionIsNew(host, token, inspireDatabase, sessionId, { strict = 
 }
 
 function launchRecordUnreadable(label, err) {
-  return Object.assign(new Error(`Inspire could not read the launch record of ${label} just now (${String(err.message).replace(/\s+/g, ' ')}), so it cannot tell whether this may be launched; try again`), { statusCode: 503 });
+  return Object.assign(new Error(`go/inspire could not read the launch record of ${label} just now (${String(err.message).replace(/\s+/g, ' ')}), so it cannot tell whether this may be launched; try again`), { statusCode: 503 });
 }
 
 async function isManager(req) {
@@ -953,7 +953,7 @@ async function launchSessionProblem(req, params) {
   const sessionId = String(params['14_session_id'] || '').trim();
   const inspireDatabase = String(params['02_inspire_database'] || '').trim();
   if (!policyEnforced() || !sessionId || !splitInspireDatabase(inspireDatabase)) return '';
-  if (!isInt64Id(sessionId)) return 'The session id must be a numeric Inspire session id';
+  if (!isInt64Id(sessionId)) return 'The session id must be a numeric go/inspire session id';
   const host = resolveHost(req);
   let fresh;
   let launcher;
@@ -1015,7 +1015,7 @@ async function launchRecordedFor(host, token, runId) {
 async function recordLaunch(host, token, record) {
   const table = L.launchTableName(DEFAULT_INSPIRE_DB);
   if (!table || !DEFAULT_WAREHOUSE_ID) {
-    return { recorded: false, note: 'Inspire has no database of its own set, so it did not record who launched this run, and only App managers can cancel it' };
+    return { recorded: false, note: 'go/inspire has no database of its own set, so it did not record who launched this run, and only App managers can cancel it' };
   }
   try {
     if (!launchTableReady) {
@@ -1030,7 +1030,7 @@ async function recordLaunch(host, token, record) {
     // An answer the warehouse gave (a refused or failed statement) means the insert did not land. Only a write whose answer was lost
     // (the bound fired and the statement was cancelled, or the network dropped) may have landed.
     const ambiguous = err.code === 'SQL_CANCELLED' || /^Cannot reach/.test(String(err.message || ''));
-    return { recorded: false, failed: true, ambiguous, note: `Inspire could not record who launched this run (${err.message}), so only App managers can cancel it` };
+    return { recorded: false, failed: true, ambiguous, note: `go/inspire could not record who launched this run (${err.message}), so only App managers can cancel it` };
   }
 }
 
@@ -1044,16 +1044,16 @@ async function recordLaunchOrStop(host, token, record, cancelToken = token) {
   if (launch.recorded || !launch.failed) return launch;
   // Only a write whose answer was lost may have landed (see recordLaunch). Then the ledger decides: a row, or a lookup that cannot answer, keeps the run.
   if (launch.ambiguous && (await launchRecordedFor(host, token, record.runId)) !== false) {
-    return { ...launch, warning: `Inspire started run ${record.runId} but could not confirm its record, so it did not stop the run. Cancel it from the App managers if it is not wanted` };
+    return { ...launch, warning: `go/inspire started run ${record.runId} but could not confirm its record, so it did not stop the run. Cancel it from the App managers if it is not wanted` };
   }
   const stopped = await dbFetch(host, cancelToken, '/api/2.1/jobs/runs/cancel', {
     method: 'POST',
     body: jsonWithInt64Ids({ run_id: record.runId }, ['run_id']),
   }).then((r) => r.ok, () => false);
   if (stopped) {
-    throw Object.assign(new Error(`Inspire could not record run ${record.runId}, so it asked Databricks to stop the run. Start it again.`), { statusCode: 503 });
+    throw Object.assign(new Error(`go/inspire could not record run ${record.runId}, so it asked Databricks to stop the run. Start it again.`), { statusCode: 503 });
   }
-  return { ...launch, warning: `Inspire started run ${record.runId} but could not record it, so Cancel and Run again may refuse it` };
+  return { ...launch, warning: `go/inspire started run ${record.runId} but could not record it, so Cancel and Run again may refuse it` };
 }
 
 // REQ-596: the identity a refused job call ran as (the App's service principal), read with the same token, for the refusal text.
@@ -1318,7 +1318,7 @@ async function ensureNotebookPublished(host, token, force = false) {
       if (prev !== fp) {
         console.log(
           prev
-            ? '📓 Bundled Inspire notebook changed since last workspace publish, re-importing.'
+            ? '📓 Bundled go/inspire notebook changed since last workspace publish, re-importing.'
             : '📓 Publishing bundled notebook to workspace (new or unsigned bundle).',
         );
         force = true;
@@ -1548,7 +1548,7 @@ app.get('/api/workspace/export', rejectUnsafeQueryPath, requireToken, async (req
 // SEC-14 (c23): inside a Databricks App the platform probe has no sign-in, so a request with no signed-in person gets a bare ok and no settings.
 app.get('/api/health', async (req, res) => {
   if (policyEnforced() && !RP.forwardedPerson(req.headers)) return res.json({ ok: true, status: 'ok' });
-  const managerCheckNow = await currentManagerCheck(req).catch((err) => ({ check: `Inspire could not check who manages its ${IMPLEMENT_OUTPUT_LABELS.app}: ${err.message}`, manager: null }));
+  const managerCheckNow = await currentManagerCheck(req).catch((err) => ({ check: `go/inspire could not check who manages its ${IMPLEMENT_OUTPUT_LABELS.app}: ${err.message}`, manager: null }));
   const hasBundledNotebook = fs.existsSync(BUNDLED_NOTEBOOK_PATH);
   const host = resolveHost(req);
   const forwardedToken = forwardedTokenOf(req);
@@ -1708,7 +1708,7 @@ app.post('/api/setup/verify', async (req, res) => {
       const resp = await dbFetch(host, token, SCIM_ME_PATH);
       if (resp.ok) {
         const me = await resp.json();
-        checks.auth = { ok: true, message: `The Inspire App connects as ${me.displayName || me.userName || 'its own identity'}` };
+        checks.auth = { ok: true, message: `The go/inspire App connects as ${me.displayName || me.userName || 'its own identity'}` };
       } else {
         checks.auth = { ok: false, message: `Token invalid (${resp.status})` };
       }
@@ -1810,12 +1810,12 @@ app.get('/api/me', requireToken, async (req, res) => {
     const appIdentity = {
       username: String(own.data.userName || own.data.applicationId || '').trim(),
       displayName: String(own.data.displayName || '').trim(),
-      about: 'the identity the Inspire App uses to call Databricks',
+      about: 'the identity the go/inspire App uses to call Databricks',
     };
     const person = await personOf(req);
     if (person.error) return PM_ERROR.sendFailure(res, person.error.status || 502, person.error.message, { source: ME_SOURCES[person.source] || person.source });
     if (!person.username && policyEnforced()) {
-      return res.status(401).json({ error: 'The Databricks Apps proxy sent no signed-in person, so Inspire cannot tell who you are.' });
+      return res.status(401).json({ error: 'The Databricks Apps proxy sent no signed-in person, so go/inspire cannot tell who you are.' });
     }
     res.json({ person: { ...meResponse(person), source: ME_SOURCES[person.source] || person.source }, app: appIdentity });
   } catch (err) {
@@ -1843,7 +1843,7 @@ const wantsUnreadable = (req) => ['1', 'true'].includes(String(req.query.include
 
 // One picker request ends inside this budget (the Apps proxy cuts at about 60 s): what is read by then is answered, labelled partial.
 const pickerBudgetMs = () => (Number(process.env.INSPIRE_PICKER_BUDGET_MS) > 0 ? Number(process.env.INSPIRE_PICKER_BUDGET_MS) : 40000);
-const PICKER_PARTIAL = { partial: true, partial_note: 'Stopped at the time budget: which catalogs and schemas Inspire can read is not known yet. Try again in a minute.' };
+const PICKER_PARTIAL = { partial: true, partial_note: 'Stopped at the time budget: which catalogs and schemas go/inspire can read is not known yet. Try again in a minute.' };
 
 app.get('/api/catalogs', requireToken, async (req, res) => {
   try {
@@ -1898,7 +1898,7 @@ app.get('/api/catalogs', requireToken, async (req, res) => {
     // REQ-522: the browse-only catalogs are checked too, for their App state only.
     const grantRead = await answeredWithin(appCatalogGrants(req, { items: allCatalogs, truncated: restCut }, deadline), Math.max(deadline - Date.now(), 0), LATE);
     const granted = grantRead === LATE ? null : grantRead;
-    if (grantRead === LATE) console.warn('   catalogs: the grant reads passed the time budget; listing without the Inspire state');
+    if (grantRead === LATE) console.warn('   catalogs: the grant reads passed the time budget; listing without the go/inspire state');
     if (granted) {
       const offered = grantedCatalogList(catalogs, granted);
       // SEC-18: `picked` (comma-separated catalog names) narrows the ask to the catalogs the person is asking about.
@@ -2283,7 +2283,7 @@ app.post('/api/demo-data/start', requireToken, async (req, res) => {
       String(bodySessionId || '').trim() ||
       `${Date.now()}${Math.floor(Math.random() * 1e6)}`;
 
-    console.log(`\n📦 Demo pipeline (Genie generator → Inspire): tracking ${inspireDb}`);
+    console.log(`\n📦 Demo pipeline (Genie generator → go/inspire): tracking ${inspireDb}`);
 
     const writes = discoverWrites({ '11_generation_path': String(askedGenerationPath || '') }, cachedNotebookPath || DEFAULT_NOTEBOOK_PATH);
     const output = await outputWriteVerdict(req, writes);
@@ -2299,7 +2299,7 @@ app.post('/api/demo-data/start', requireToken, async (req, res) => {
     const appSpApplicationId = resolveInspireAppServicePrincipalId();
     if (!appSpApplicationId) {
       console.warn(
-        '⚠️ Demo pipeline: the Inspire App identity not resolved, so step 1 may skip its grants',
+        '⚠️ Demo pipeline: the go/inspire App identity not resolved, so step 1 may skip its grants',
       );
     }
 
@@ -2340,7 +2340,7 @@ app.post('/api/demo-data/start', requireToken, async (req, res) => {
         { key: 'generate_demo_data', label: 'Generate & store demo data', notebook: pipelineRun.pipeline.step1_notebook },
         {
           key: 'inspire_discovery',
-          label: 'Run Inspire discovery',
+          label: 'Run go/inspire discovery',
           notebook: pipelineRun.pipeline.inspire_agent_notebook,
         },
       ],
@@ -2377,7 +2377,7 @@ app.post('/api/run', requireToken, async (req, res) => {
   const { cluster_id, notebook_path } = req.body;
   const params = (req.body.params && typeof req.body.params === 'object') ? { ...req.body.params } : {};
   const profileId = String(req.body.profile_id || '').trim();
-  if (profileId && !BP.isProfileId(profileId)) return res.status(400).json({ error: 'profile_id must be a profile id Inspire gave out' });
+  if (profileId && !BP.isProfileId(profileId)) return res.status(400).json({ error: 'profile_id must be a profile id go/inspire gave out' });
   return launchDiscover(req, res, { params, notebook_path, cluster_id, profileId });
 });
 
@@ -2405,21 +2405,21 @@ async function refuseRunAgain(req, res, response) {
   // REQ-418: Inspire reads the run as the App's service principal, so the grant is named for the App, never for the person.
   const app = SP_CLIENT_ID;
   const job = jobId ? `job ${jobId}` : 'the job of this run';
-  const message = `Inspire could not read run ${runId} to run it again: the App needs CAN VIEW (or CAN MANAGE RUN) on ${job} in Databricks. `
+  const message = `go/inspire could not read run ${runId} to run it again: the App needs CAN VIEW (or CAN MANAGE RUN) on ${job} in Databricks. `
     + "Ask an App manager or the job's owner to grant it, then try again.";
   const steps = jobId
-    ? [`In Databricks, open job ${jobId} > Permissions, and add the Inspire App with Can view`,
+    ? [`In Databricks, open job ${jobId} > Permissions, and add the go/inspire App with Can view`,
       `databricks api patch /api/2.0/permissions/jobs/${jobId} --json '{"access_control_list":[{"service_principal_name":"${app}","permission_level":"CAN_VIEW"}]}'`]
-    : [`In Databricks, find the job of run ${runId} and give the Inspire App Can view on it`];
+    : [`In Databricks, find the job of run ${runId} and give the go/inspire App Can view on it`];
   const permission = permissionRequired({ steps, principal: app,
-    why: `Inspire reads run ${runId} as the App, and the App cannot view its job.` });
+    why: `go/inspire reads run ${runId} as the App, and the App cannot view its job.` });
   return PM_ERROR.sendFailure(res, 403, message, { permissions: [permission] });
 }
 
 // REQ-418: the old run is read as the App's service principal, the same identity every launch uses, so the run is read and run again the same way for everyone.
 app.post('/api/run/:runId/again', requireToken, async (req, res) => {
   const sessionId = String((req.body || {}).session_id || '').trim();
-  if (!isInt64Id(sessionId)) return res.status(400).json({ error: 'session_id must be a numeric Inspire session id' });
+  if (!isInt64Id(sessionId)) return res.status(400).json({ error: 'session_id must be a numeric go/inspire session id' });
   try {
     const response = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get?run_id=${req.params.runId}`);
     if (!response.ok) return await refuseRunAgain(req, res, response);
@@ -2436,7 +2436,7 @@ app.post('/api/run/:runId/again', requireToken, async (req, res) => {
 // schema pick whose tables the warehouse never lists ends with a reason, not a request held open forever.
 // REQ-405: the identity a run uses (the App's service principal, REQ-418) must be able to query a chat model.
 // The check is lib/modelAccess.js; the App does not wait for the agent to fail with no_model.
-const MODEL_ACCESS_BLOCK = 'Inspire cannot start a run yet: the identity the run uses cannot query a chat model. '
+const MODEL_ACCESS_BLOCK = 'go/inspire cannot start a run yet: the identity the run uses cannot query a chat model. '
   + 'Ask a workspace admin for the permission in Permission Required, then run again.';
 
 // REQ-424: what the App's own model check last found, served on MODEL_CHECK_ROUTE for the installer and for anyone who asks. It is
@@ -2470,7 +2470,7 @@ async function selfCheckModelAccess() {
   // REQ-418 (D-SL-10B): every run uses the App's service principal, so the App is always the identity checked.
   const token = await appOwnToken();
   if (!host || !token || !SP_CLIENT_ID) {
-    modelAccessRecord = { state: 'unchecked', reason: 'The Inspire App has no token to call a model with.' };
+    modelAccessRecord = { state: 'unchecked', reason: 'The go/inspire App has no token to call a model with.' };
     return;
   }
   try {
@@ -2489,8 +2489,8 @@ async function droppedCatalogRefusal(req, params) {
   const granted = await appCatalogGrants(req);
   const dropped = granted ? droppedCatalogs(named, granted) : [];
   if (!dropped.length) return null;
-  return { status: 403, message: `Inspire can no longer read ${dropped.length === 1 ? 'the catalog' : 'the catalogs'} ${dropped.join(', ')}, so the run did not start. `
-    + `Take ${dropped.length === 1 ? 'it' : 'them'} off your selection, or ask whoever installed Inspire to run the installer again with ${dropped.length === 1 ? 'it' : 'them'}.`,
+  return { status: 403, message: `go/inspire can no longer read ${dropped.length === 1 ? 'the catalog' : 'the catalogs'} ${dropped.join(', ')}, so the run did not start. `
+    + `Take ${dropped.length === 1 ? 'it' : 'them'} off your selection, or ask whoever installed go/inspire to run the installer again with ${dropped.length === 1 ? 'it' : 'them'}.`,
   unreadable: dropped };
 }
 
@@ -2505,9 +2505,9 @@ const UNCHECKED_SCOPE = { status: 403, request: 'person', permissions: [], unrea
 // SEC-02 (c23): the check fails closed for a launch as well as for a session. A launch with no sign-in token of the person, a scope that cannot be
 // listed or probed in full, or a probe that fails for any reason other than a plain denial is a refusal with a clear reason. Outside a Databricks
 // App (local development, no proxy) there is no person token to probe with, so the check is skipped there only.
-const UNCHECKED_MESSAGE = 'Inspire could not check that you can read every table of this scope, so it is not shown. Try again, or ask the person who launched it.';
-const NO_SIGN_IN_MESSAGE = 'Inspire cannot check what you can read because your sign-in did not reach it. Sign in to the workspace and open Inspire through its Apps URL, so it can check your read access.';
-const LAUNCH_UNCHECKED_MESSAGE = 'Inspire could not check that you can read every table of this scope, so the run did not start. Try again, or take some tables off your selection.';
+const UNCHECKED_MESSAGE = 'go/inspire could not check that you can read every table of this scope, so it is not shown. Try again, or ask the person who launched it.';
+const NO_SIGN_IN_MESSAGE = 'go/inspire cannot check what you can read because your sign-in did not reach it. Sign in to the workspace and open go/inspire through its Apps URL, so it can check your read access.';
+const LAUNCH_UNCHECKED_MESSAGE = 'go/inspire could not check that you can read every table of this scope, so the run did not start. Try again, or take some tables off your selection.';
 
 // SEC-03 (c23): the App lists a scope with its own token, so a table name from that list is shown to a person only when the person's own token can
 // get that table (list it). The rest is a count. A name the person's token cannot get is never in a message, a GRANT or an `unreadable` list.
@@ -2637,12 +2637,12 @@ async function appScopeRefusal(req, scope) {
   if (!tables.length) return null;
   const token = await appOwnToken().catch(() => '');
   const probed = token ? await probeScopeTables(req, token, warehouseId, tables) : { lost: [], notChecked: true };
-  if (probed.notChecked) return { ...UNCHECKED_SCOPE, request: 'inspire', message: 'Inspire could not check that it can read every table you picked, so the run did not start. Try again in a moment.' };
+  if (probed.notChecked) return { ...UNCHECKED_SCOPE, request: 'inspire', message: 'go/inspire could not check that it can read every table you picked, so the run did not start. Try again in a moment.' };
   if (!probed.lost.length) return null;
   const permission = permissionRequired({ statements: readStatementsFor(probed.lost, SP_CLIENT_ID), principal: SP_CLIENT_ID,
-    why: `Discover reads ${probed.lost.join(', ')} as the Inspire App, which cannot read ${probed.lost.length === 1 ? 'it' : 'them'} yet.` });
+    why: `Discover reads ${probed.lost.join(', ')} as the go/inspire App, which cannot read ${probed.lost.length === 1 ? 'it' : 'them'} yet.` });
   return { status: 403, request: 'inspire', permissions: permission ? [permission] : [], unreadable: probed.lost,
-    message: `Inspire cannot read ${probed.lost.length} of the tables you picked, so the run did not start. Request access for Inspire, then start again.` };
+    message: `go/inspire cannot read ${probed.lost.length} of the tables you picked, so the run did not start. Request access for go/inspire, then start again.` };
 }
 
 // RC11KF-K15-01: the scopes of a whole list are checked with ONE probe pass over the union of their tables (not one pass per scope). Each scope is
@@ -2813,7 +2813,7 @@ async function writeGuardRefusal(req, scope) {
   if (!held.length) return null;
   const lines = held.map((h) => `${h.privilege.replace(/_/g, ' ')} on ${h.type} ${h.name}: ${h.fix}`);
   return { status: 409, unreadable: [],
-    message: `The Inspire App holds a write privilege on your source data, so the run did not start. Inspire only reads customer data. Remove it, then start again. ${lines.join('; ')}.` };
+    message: `The go/inspire App holds a write privilege on your source data, so the run did not start. go/inspire only reads customer data. Remove it, then start again. ${lines.join('; ')}.` };
 }
 
 function refusalExtra(refusal) {
@@ -2967,7 +2967,7 @@ async function launchDiscover(req, res, { params, notebook_path, cluster_id, pro
     });
     // The run exists, so the answer never waits long on the profile link: past PROFILE_LINK_WAIT_MS the run id goes back and the link finishes on its own.
     const profileWarning = profileId ? await answeredWithin(linkProfileToRun(req, { profileId, sessionId: params['14_session_id'], inspireDatabase: params['02_inspire_database'] }),
-      PROFILE_LINK_WAIT_MS, 'Inspire started the run and is still linking it to its business profile') : '';
+      PROFILE_LINK_WAIT_MS, 'go/inspire started the run and is still linking it to its business profile') : '';
     const warnings = [...reads.warnings, ...access.warnings, ...(out.warnings || []), ...(profileWarning ? [profileWarning] : [])];
     const details = [...(reads.skipped.length ? [skippedTablesDetail(reads.skipped)] : []), ...(out.warning_details || [])];
     res.json({ ...out, ...(warnings.length ? { warnings } : {}), ...(access.permissions.length ? { permissions: access.permissions } : {}), ...(details.length ? { warning_details: details } : {}), ...(reads.skipped.length ? { skipped_tables: reads.skipped } : {}) });
@@ -3007,7 +3007,7 @@ async function discoverAppAccess(req, scope) {
     return { warnings, permissions, policied: [...(found.policied || []), ...policiedRest] };
   } catch (err) {
     console.warn(`discover read check: ${err.message || err}`);
-    return { permissions: [], warnings: [`Inspire could not check that the App can read the tables you picked (${String(err.message || err).slice(0, 200)}), so Discover reads them as picked`] };
+    return { permissions: [], warnings: [`go/inspire could not check that the App can read the tables you picked (${String(err.message || err).slice(0, 200)}), so Discover reads them as picked`] };
   }
 }
 
@@ -3291,7 +3291,7 @@ app.get('/api/inspire/session', requireToken, async (req, res) => {
   } catch (err) {
     // Table might not exist yet — return null session
     if (isMissingTableError(err)) {
-      return res.json({ session: null, message: 'Inspire is getting ready...' });
+      return res.json({ session: null, message: 'go/inspire is getting ready...' });
     }
     PM_ERROR.sendFailure(res, 500, err.message);
   }
@@ -3743,7 +3743,7 @@ app.post('/api/inspire/usecase-name', requireToken, async (req, res) => {
       return res.status(400).json({ error: 'inspire_database and warehouse_id are required.' });
     }
     const sidStr = int64Id(session_id);
-    if (!sidStr) return res.status(400).json({ error: 'session_id must be a numeric Inspire session id.' });
+    if (!sidStr) return res.status(400).json({ error: 'session_id must be a numeric go/inspire session id.' });
     const id = String(use_case_id ?? '').trim();
     if (!/^[a-zA-Z0-9_.\-]+$/.test(id)) return res.status(400).json({ error: USE_CASE_ID_SHAPE });
     const parsedDb = splitInspireDatabase(inspire_database);
@@ -3876,7 +3876,7 @@ async function wizLaunchRun(req, body = {}) {
   const res = { status(code) { status = code; return res; }, json(data) { sent = data; return res; } };
   const params = { ...(body.params || {}) };
   // RC7W-W2-08: the App's own timer has no sign-in to check the owner's reads with, so the run stays queued until the owner's next request launches it.
-  if (!forwardedTokenOf(req)) return { status: 503, body: { error: 'The run waits for your next visit, so Inspire can check what you can read.' }, params };
+  if (!forwardedTokenOf(req)) return { status: 503, body: { error: 'The run waits for your next visit, so go/inspire can check what you can read.' }, params };
   await launchDiscover(req, res, { params, notebook_path: body.notebook_path, cluster_id: body.cluster_id, profileId: String(body.profile_id || '') });
   return { status, body: sent, params };
 }
@@ -3941,7 +3941,7 @@ app.post('/api/inspire/sync-genie-flags', requireToken, async (req, res) => {
     }
     const sidStr = int64Id(session_id);
     if (!sidStr) {
-      return res.status(400).json({ error: 'session_id must be a numeric Inspire session id.' });
+      return res.status(400).json({ error: 'session_id must be a numeric go/inspire session id.' });
     }
     const use_case_ids = Array.isArray(useCaseIdsRaw)
       ? useCaseIdsRaw.map((x) => String(x).trim()).filter(Boolean)
@@ -4097,7 +4097,7 @@ app.get('/api/inspire/results', requireToken, async (req, res) => {
     const rows = sqlResultToObjects(result);
 
     if (rows.length === 0) {
-      return res.json({ results: null, found: false, message: session_id ? `No run ${session_id} in this Inspire Database.` : 'No completed session found.' });
+      return res.json({ results: null, found: false, message: session_id ? `No run ${session_id} in this go/inspire Database.` : 'No completed session found.' });
     }
     if (!rows[0].completed_on) {
       return res.json({ results: null, found: true, message: 'The run has not completed yet.' });
@@ -4136,7 +4136,7 @@ app.get('/api/inspire/results', requireToken, async (req, res) => {
 //  Stored in the App's own database with the App's token, like the launch record. A run started with one is linked to it by session.
 // ═══════════════════════════════════════════════════
 
-const PROFILE_NO_DATABASE = 'Inspire has no database of its own set, so it has no business profiles';
+const PROFILE_NO_DATABASE = 'go/inspire has no database of its own set, so it has no business profiles';
 let profileTablesReady = false;
 
 function profileTableNames() {
@@ -4175,7 +4175,7 @@ app.get('/api/inspire/profiles/:profileId', requireToken, async (req, res) => {
   const names = profileTableNames();
   if (!names) return res.status(503).json({ error: PROFILE_NO_DATABASE });
   const statement = BP.getStatement(names.profiles, req.params.profileId);
-  if (!statement) return res.status(400).json({ error: 'profile_id must be a profile id Inspire gave out' });
+  if (!statement) return res.status(400).json({ error: 'profile_id must be a profile id go/inspire gave out' });
   try {
     if (!(await profileTablesPresent(req))) return res.status(404).json({ error: 'That business profile was not found' });
     const [row] = await launchSql(req.dbHost, statement, req.dbToken);
@@ -4222,7 +4222,7 @@ app.post('/api/inspire/profiles', requireToken, async (req, res) => {
 // The run is already submitted, so a link that fails is a warning on the launch, never a failed launch.
 async function linkProfileToRun(req, { profileId, sessionId, inspireDatabase }) {
   const names = profileTableNames();
-  if (!names) return 'Inspire has no database of its own set, so this run is not linked to its business profile';
+  if (!names) return 'go/inspire has no database of its own set, so this run is not linked to its business profile';
   try {
     await ensureProfileTables(req.dbHost, req.dbToken, names);
     const [row] = await launchSql(req.dbHost, BP.getStatement(names.profiles, profileId), req.dbToken);
@@ -4232,7 +4232,7 @@ async function linkProfileToRun(req, { profileId, sessionId, inspireDatabase }) 
     return '';
   } catch (err) {
     console.warn(`business profile link for session ${sessionId} failed: ${err.message}`);
-    return `Inspire started the run but could not link it to its business profile (${String(err.message).slice(0, 200)})`;
+    return `go/inspire started the run but could not link it to its business profile (${String(err.message).slice(0, 200)})`;
   }
 }
 
@@ -4396,7 +4396,7 @@ app.get('/api/inspire/log', requireToken, async (req, res) => {
     const got = await readLogTail(req.dbHost, req.dbToken, logPath);
     if (got.status === 404) return res.json({ log_path: logPath, found: false, text: '', truncated: false, size: 0 });
     if (got.status !== 200) {
-      return res.status(502).json({ error: `Inspire could not read the run log at ${logPath} (HTTP ${got.status}).`, log_path: logPath });
+      return res.status(502).json({ error: `go/inspire could not read the run log at ${logPath} (HTTP ${got.status}).`, log_path: logPath });
     }
     res.json({ log_path: logPath, found: true, text: got.text, truncated: got.truncated, size: got.size });
   } catch (err) {
@@ -4430,7 +4430,7 @@ app.get('/api/workspace/status', rejectUnsafeQueryPath, requireToken, async (req
 //  Static frontend + SPA fallback (must run after all API routes)
 // ═══════════════════════════════════════════════════
 
-app.use('/api', (req, res) => res.status(404).json({ error: `Inspire has no API route ${req.method} ${req.originalUrl.split('?')[0]}.` }));
+app.use('/api', (req, res) => res.status(404).json({ error: `go/inspire has no API route ${req.method} ${req.originalUrl.split('?')[0]}.` }));
 
 if (fs.existsSync(STATIC_DIR)) {
   app.use(compressedStatic(STATIC_DIR));

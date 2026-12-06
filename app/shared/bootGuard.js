@@ -14,7 +14,7 @@
   var QUIET_MS = 8000;
   var HARD_CAP_MS = 90000;
   var POLL_MS = 1000;
-  var MESSAGE = 'Inspire could not finish loading because the network connection changed. Reload to try again.';
+  var MESSAGE = 'go/inspire could not finish loading because the network connection changed. Reload to try again.';
 
   function lastReload() {
     try { return Number(sessionStorage.getItem(RELOAD_KEY) || 0); } catch (e) { return 0; }

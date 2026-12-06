@@ -60,10 +60,10 @@ function registerMatchRoutes(app, deps) {
   };
   const sessionOf = (src) => {
     const id = str(src.session_id);
-    return isInt64Id(id) ? { id } : { error: 'session_id must be a numeric Inspire session id.' };
+    return isInt64Id(id) ? { id } : { error: 'session_id must be a numeric go/inspire session id.' };
   };
   const launched = (res, out, sessionId) => {
-    if (out.status !== 200 || !out.body) return fail(res, out.status >= 400 ? out.status : 500, str(out.body && out.body.error) || 'Inspire could not start the match run.');
+    if (out.status !== 200 || !out.body) return fail(res, out.status >= 400 ? out.status : 500, str(out.body && out.body.error) || 'go/inspire could not start the match run.');
     const { run_id: runId, warnings } = out.body;
     return res.json({ session_id: sessionId, run_id: runId, ...(warnings && warnings.length ? { warnings } : {}) });
   };
@@ -99,10 +99,10 @@ function registerMatchRoutes(app, deps) {
       const plan = { plan_version: 1, plan_id: `match-${sessionId}`, session_id: sessionId, run_type: 'Match', domain: business, core_tables: [], planned_at: new Date().toISOString() };
       const out = await launchPlan(req, { runs: [{ selected: true, plan }], params, notebookPath: str(body.notebook_path), clusterId: str(body.cluster_id) });
       const first = out.runs[0];
-      if (first.status === 'failed') return fail(res, 502, first.reason || 'Inspire could not start the match run.');
+      if (first.status === 'failed') return fail(res, 502, first.reason || 'go/inspire could not start the match run.');
       return res.json({ session_id: sessionId, run_id: first.job_run_id });
     } catch (err) {
-      return fail(res, err.statusCode && Number.isFinite(err.statusCode) ? err.statusCode : 500, str(err.message) || 'Inspire could not start the match run.');
+      return fail(res, err.statusCode && Number.isFinite(err.statusCode) ? err.statusCode : 500, str(err.message) || 'go/inspire could not start the match run.');
     }
   });
 
@@ -156,7 +156,7 @@ function registerMatchRoutes(app, deps) {
       }
       return res.json({ state, ...(runId ? { run_id: runId } : {}), inputs, reports, decisions, accepted });
     } catch (err) {
-      return fail(res, err.statusCode && Number.isFinite(err.statusCode) ? err.statusCode : 500, str(err.message) || 'Inspire could not read the match.');
+      return fail(res, err.statusCode && Number.isFinite(err.statusCode) ? err.statusCode : 500, str(err.message) || 'go/inspire could not read the match.');
     }
   });
 
@@ -180,7 +180,7 @@ function registerMatchRoutes(app, deps) {
         { name: 'piece_no', value: String(pieceNo), type: 'INT' }, { name: 'decision', value: decision, type: 'STRING' }]);
       return res.json({ ok: true });
     } catch (err) {
-      return fail(res, err.statusCode && Number.isFinite(err.statusCode) ? err.statusCode : 500, str(err.message) || 'Inspire could not save the choice.');
+      return fail(res, err.statusCode && Number.isFinite(err.statusCode) ? err.statusCode : 500, str(err.message) || 'go/inspire could not save the choice.');
     }
   });
 
@@ -197,7 +197,7 @@ function registerMatchRoutes(app, deps) {
       const out = await launchRun(req, { params, notebook_path: body.notebook_path, cluster_id: body.cluster_id });
       return launched(res, out, session.id);
     } catch (err) {
-      return fail(res, err.statusCode && Number.isFinite(err.statusCode) ? err.statusCode : 500, str(err.message) || 'Inspire could not accept the match.');
+      return fail(res, err.statusCode && Number.isFinite(err.statusCode) ? err.statusCode : 500, str(err.message) || 'go/inspire could not accept the match.');
     }
   });
 }

@@ -7,7 +7,7 @@ const SCOPE_REFUSED = /does not have required scopes|missing the required OAuth 
 const SCOPE_PLAIN = 'Access to this data is approved by its owner. Copy the SQL below and send it to them';
 // RC11K5-K04-01: the workspace's "service principal ID is missing" is about Inspire's own account, never a thing the person can fix.
 const SP_MISSING = /principal\s+id\s+is\s+missing/i;
-const SP_PLAIN = 'Inspire could not file this request for its own account, so ask your data owner to give it access';
+const SP_PLAIN = 'go/inspire could not file this request for its own account, so ask your data owner to give it access';
 const plainScope = (reason) => (SCOPE_REFUSED.test(reason) ? SCOPE_PLAIN : SP_MISSING.test(reason) ? SP_PLAIN : reason);
 
 // The platform's own reason for a refusal: its human message (or error_description), redacted and capped. The JSON
@@ -39,13 +39,13 @@ function apiRefusalText(action, status, body, who = null) {
   const reason = platformReasonOf(body);
   if (code === 403) {
     const because = reason ? `${reason}. ` : '';
-    if (who) return `Inspire could not ${action}: ${because}${capabilityText(who)}.`;
-    return `Inspire could not ${action}: ${because}Your sign-in or the App lacks a permission it needs. `
+    if (who) return `go/inspire could not ${action}: ${because}${capabilityText(who)}.`;
+    return `go/inspire could not ${action}: ${because}Your sign-in or the App lacks a permission it needs. `
       + 'Ask an App manager to check the grants, then try again.';
   }
-  if (reason) return `Inspire could not ${action}: ${reason}.`;
-  if (code === 404) return `Inspire could not ${action}: the service cannot find it.`;
-  return `Inspire could not ${action}: the service answered with HTTP ${code || 'an error'}. Try again, and tell an App manager if it repeats.`;
+  if (reason) return `go/inspire could not ${action}: ${reason}.`;
+  if (code === 404) return `go/inspire could not ${action}: the service cannot find it.`;
+  return `go/inspire could not ${action}: the service answered with HTTP ${code || 'an error'}. Try again, and tell an App manager if it repeats.`;
 }
 
 function logApiBody(action, status, body) {

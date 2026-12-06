@@ -43,7 +43,7 @@ export default function AdvancedStep({ draft, setDraft, setSlot, onEditStep, sum
         ))}
       </div>
       {children}
-      <p className="text-sm text-text-secondary">Inspire runs the plan you built. The options below are the same ones as before; leave them closed to use the defaults.</p>
+      <p className="text-sm text-text-secondary">go/inspire runs the plan you built. The options below are the same ones as before; leave them closed to use the defaults.</p>
       <details data-wiz-advanced="" open={open} className="rounded-lg border border-border px-4 py-2">
         <summary onClick={(e) => { e.preventDefault(); setOpen((v) => !v); }} className="flex min-h-6 cursor-pointer items-center text-sm font-semibold text-text-primary">More settings (optional)</summary>
         <div className="mt-3 space-y-4">

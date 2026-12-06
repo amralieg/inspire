@@ -10,7 +10,7 @@ const NOTE_TONE = {
   error: 'border-error/30 bg-error-bg text-error-fg',
 };
 
-export const KPI_BUILT_BEFORE_READ_ONLY = 'No target KPI yet: this version was built before Inspire tracked one. The next version Inspire builds picks one.';
+export const KPI_BUILT_BEFORE_READ_ONLY = 'No target KPI yet: this version was built before go/inspire tracked one. The next version go/inspire builds picks one.';
 export const KPI_BUILT_BEFORE = KPI_BUILT_BEFORE_READ_ONLY.replace(/\.$/, `, or you pick it in ${VIBE_FEATURES_LABEL}.`);
 
 export function TargetKpiLine({ view }) {

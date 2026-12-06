@@ -99,7 +99,7 @@ function StartButton({ id, onStart }) {
 export function BuildNextPanel({ apiFetch, inspireDatabase, warehouseId, sessionId, onStart, onMeasure = null, showcase = false, useCases = null, refreshKey = 0 }) {
   const { rows, error } = useBuildRows(apiFetch, inspireDatabase, warehouseId, sessionId, showcase, useCases, refreshKey);
   const plan = useMemo(() => (rows ? buildNextOf(rows) : null), [rows]);
-  if (error) return <p role="alert" data-build-next-error="" className="text-[12px] text-error-fg">Inspire could not load the next use cases: {error}</p>;
+  if (error) return <p role="alert" data-build-next-error="" className="text-[12px] text-error-fg">go/inspire could not load the next use cases: {error}</p>;
   if (!plan || plan.total === 0) return null;
   return (
     <section aria-label="Build next" data-build-next="" className="space-y-3 rounded-xl border border-border bg-surface p-4 shadow-sm">
@@ -235,7 +235,7 @@ export function BuildNextStep({ apiFetch, apiPostJson, inspireDatabase, warehous
                 )}
               </div>
               {build.waiting && <WaitingForAccess tables={build.waiting} onRetry={() => buildNow(row)} />}
-              {build.error && <PlainMessage text={`Inspire could not start the build: ${build.error}`} role="alert" className="text-[12px] text-error-fg" />}
+              {build.error && <PlainMessage text={`go/inspire could not start the build: ${build.error}`} role="alert" className="text-[12px] text-error-fg" />}
               {build.permissions?.length > 0 && (
                 <button type="button" data-see-grant="" onClick={() => raisePermissions(build.permissions, {}, { explicit: true })}
                   className="self-start rounded-lg border border-border bg-surface px-2.5 py-1 text-caption font-semibold text-text-primary hover:bg-bg-subtle">

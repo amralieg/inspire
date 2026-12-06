@@ -147,12 +147,12 @@ function buildDiagnostics(status, ctx = {}) {
   const add = (...items) => lines.push(...items);
   const section = (title) => add('', title);
 
-  add('Inspire build diagnostics');
+  add('go/inspire build diagnostics');
   add(`App and agent version: ${version}`);
   add(`App build: ${str(stamp.shell).slice(0, 16) || 'unknown'}`);
   add(`Cloud: ${cloudOf(ctx.host)}`);
   add(`Use case: ${useCase || (ctx.useCaseId ? TEXT : 'unknown')}`);
-  if (!latest) add('Build: Inspire has no build of this use case yet.');
+  if (!latest) add('Build: go/inspire has no build of this use case yet.');
   if (latest) {
     add(`Build version: v${num(latest.spec_version)}${latest.based_on_version != null && latest.based_on_version !== '' ? ` (based on v${num(latest.based_on_version)})` : ''}`);
     add(`Build status: ${word(latest.status) || 'unknown'}`);
@@ -241,7 +241,7 @@ function buildDiagnostics(status, ctx = {}) {
 
   const runs = status.runs || null;
   section(`Job runs (${runs && Array.isArray(runs.runs) ? runs.runs.length : 0})`);
-  if (runs && !runs.ok) add(`- Inspire could not list the runs: ${prose(runs.error)}`);
+  if (runs && !runs.ok) add(`- go/inspire could not list the runs: ${prose(runs.error)}`);
   if (!runs) add('- none');
   for (const r of (runs && runs.runs) || []) {
     const facts = [r.state ? word(r.state) : '', r.started ? `started ${time(r.started)}` : '', r.duration_s ? `${num(r.duration_s)}s` : '', r.trigger ? `trigger ${word(r.trigger)}` : '', r.profile ? `profile ${word(r.profile)}` : ''].filter(Boolean);
@@ -285,9 +285,9 @@ function buildDiagnostics(status, ctx = {}) {
 
   const text = `${lines.join('\n')}\n`;
   const where = stage ? `${prose(stage.label)} (${word(stage.state)})` : 'not started';
-  const title = `Build ${latest ? word(latest.status) || 'issue' : 'issue'} at ${stage ? prose(stage.label) : 'start'} in Inspire ${version}`;
+  const title = `Build ${latest ? word(latest.status) || 'issue' : 'issue'} at ${stage ? prose(stage.label) : 'start'} in go/inspire ${version}`;
   const body = [
-    `Inspire version: ${version}`,
+    `go/inspire version: ${version}`,
     `Cloud: ${cloudOf(ctx.host)}`,
     `Build step: ${where}`,
     `Error: ${error.slice(0, ISSUE_ERROR_LIMIT) || 'none shown'}`,

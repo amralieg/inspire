@@ -22,7 +22,7 @@ const ROW_LOOK = {
   not_met: { mark: '×', said: 'Not met: ', border: 'border-error/40' },
   unchecked: { mark: '?', said: 'Could not be checked: ', border: 'border-warning/40' },
   refused: { mark: '×', said: 'Settings change refused: ', border: 'border-error/40' },
-  self_fixed: { mark: '✓', said: 'Put back by Inspire: ', border: 'border-border' },
+  self_fixed: { mark: '✓', said: 'Put back by go/inspire: ', border: 'border-border' },
   unrequested: { mark: '×', said: 'Changed with no ask: ', border: 'border-error/40' },
   not_decided: { mark: '?', said: 'Not decided: ', border: 'border-warning/40' },
 };
@@ -55,7 +55,7 @@ function Requirement({ entry, assets, headline }) {
           </ol>
         )}
         {entry.checks.length > 0 && (
-          <ul aria-label="Checks Inspire ran" className="flex flex-wrap gap-1.5 pt-0.5">
+          <ul aria-label="Checks go/inspire ran" className="flex flex-wrap gap-1.5 pt-0.5">
             {entry.checks.map((check, i) => (
               <li key={`${i}-${check.name}`} data-check-passed={check.passed ? 'yes' : 'no'}
                 className={`rounded-md px-1.5 py-px text-caption font-medium ring-1 ring-inset ${check.passed ? MARK.met : MARK.not_met}`}>
@@ -91,7 +91,7 @@ export default function VibeChecklist({ checklist, assets = {}, compact = false,
       </div>
       {checklist.live && (
         <p className="flex items-center gap-1.5 text-caption text-text-secondary">
-          <Loader2 size={14} className="motion-safe:animate-spin" aria-hidden /> Inspire is checking each requirement on this build; the list fills as it checks.
+          <Loader2 size={14} className="motion-safe:animate-spin" aria-hidden /> go/inspire is checking each requirement on this build; the list fills as it checks.
         </p>
       )}
       <ol aria-label={settingsOnly ? `Settings changes asked in v${checklist.version}` : `Vibe requirements of v${checklist.version}`} className="space-y-1.5">

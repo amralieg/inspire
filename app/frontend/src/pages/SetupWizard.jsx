@@ -14,7 +14,7 @@ const STEPS = [
   { id: 'connect', label: 'Connect', icon: Globe2, desc: 'Connect to your Databricks workspace' },
   { id: 'auth', label: 'Authenticate', icon: Key, desc: 'Provide authentication credentials' },
   { id: 'warehouse', label: 'Warehouse', icon: Server, desc: 'Select a SQL warehouse' },
-  { id: 'database', label: 'Database', icon: Database, desc: 'Choose or create the Inspire database' },
+  { id: 'database', label: 'Database', icon: Database, desc: 'Choose or create the go/inspire database' },
   { id: 'verify', label: 'Verify', icon: FileCode, desc: 'Verify permissions and publish notebook' },
 ];
 
@@ -528,7 +528,7 @@ export default function SetupWizard({ settings, update, onComplete }) {
                   )}
 
                   {publishResult && !publishResult.ok && (
-                    <PlainMessage text={`Inspire could not publish the notebook: ${publishResult.message}`} securable="workspace" copy role="alert" data-publish-error=""
+                    <PlainMessage text={`go/inspire could not publish the notebook: ${publishResult.message}`} securable="workspace" copy role="alert" data-publish-error=""
                       className="px-4 py-3 rounded-xl border border-error/20 bg-error-bg text-xs text-error-fg" />
                   )}
 

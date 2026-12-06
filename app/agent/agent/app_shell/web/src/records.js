@@ -72,7 +72,7 @@ export const CONFIDENCE_LEVELS = ['High', 'Medium', 'Low'];
 const EXPLAIN_FIELDS = 40;
 const EXPLAIN_VERSIONS = 10;
 const EXPLAIN_FACTS = 1000;
-export const HELD = 'Inspire left out the AI reasoning for this record because it failed a check after one repair round';
+export const HELD = 'go/inspire left out the AI reasoning for this record because it failed a check after one repair round';
 
 export const recordKeyOf = (row) => (row?.record_key ?? row?._inspire_key ?? null);
 export const statusClass = (s) => `status status--${String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;

@@ -45,7 +45,7 @@ export default function MatchUseCasesStep({ draft, setDraft, settings, apiFetch,
       if (!list.length) { setProblem(`${file.name} holds no use cases. Put one use case on each line, or a name column and a description column.`); return; }
       take(list, 'upload');
     } catch (err) {
-      setProblem(`Inspire could not read ${file.name}: ${err && err.message ? err.message : 'the file is not readable'}.`);
+      setProblem(`go/inspire could not read ${file.name}: ${err && err.message ? err.message : 'the file is not readable'}.`);
     }
   };
 
@@ -60,7 +60,7 @@ export default function MatchUseCasesStep({ draft, setDraft, settings, apiFetch,
       setRuns(got.sessions || []);
     } catch (err) {
       setRuns([]);
-      setRunsError(err && err.message ? err.message : 'Inspire could not read your runs.');
+      setRunsError(err && err.message ? err.message : 'go/inspire could not read your runs.');
     }
   };
 
@@ -77,7 +77,7 @@ export default function MatchUseCasesStep({ draft, setDraft, settings, apiFetch,
       take(list, 'run');
       setRunsOpen(false);
     } catch (err) {
-      setProblem(err && err.message ? err.message : 'Inspire could not read the use cases of that run.');
+      setProblem(err && err.message ? err.message : 'go/inspire could not read the use cases of that run.');
     } finally { setBusy(false); }
   };
 

@@ -9,7 +9,7 @@ const { splitMetricViews, metricViewSkipLine } = require('./metricViews');
 const PM = require('./permissions');
 const IMPLEMENT_OUTPUT_LABELS = require('./implementOutputLabels.json');
 
-const RUN_NO_APP_TOKEN = "Inspire has no credential for its App to check what the run can read. Reload the App and try again.";
+const RUN_NO_APP_TOKEN = "go/inspire has no credential for its App to check what the run can read. Reload the App and try again.";
 const UNREADABLE_SHOWN = 10;
 const SCHEMAS_AT_ONCE = 8;
 const SYSTEM_SCHEMA = 'information_schema';
@@ -21,7 +21,7 @@ const SCOPE_RE = /does not have required scopes|required scope/i;
 const SCOPE_VERDICT = {
   kind: 'scope',
   reason: "the App's sign-in lacks a scope this check needs",
-  fix: 'ask an App manager to re-run the Inspire installer, which adds the scopes Inspire needs',
+  fix: 'ask an App manager to re-run the go/inspire installer, which adds the scopes go/inspire needs',
 };
 
 
@@ -68,7 +68,7 @@ async function pages(dbFetch, host, token, path, params, key, maxPages) {
 }
 
 function cutText(what, listed, noun) {
-  return `${what} holds more ${noun} than the ${listed.toLocaleString('en-US')} Inspire can list`;
+  return `${what} holds more ${noun} than the ${listed.toLocaleString('en-US')} go/inspire can list`;
 }
 
 function whole(listed, what, noun) {
@@ -285,7 +285,7 @@ function skippedTablesDetail(names) {
 }
 
 function uncheckedText(items) {
-  return `Inspire could not check that the App can read ${shownNames(items)}, so the run reads ${items.length === 1 ? 'it' : 'them'} as picked.`;
+  return `go/inspire could not check that the App can read ${shownNames(items)}, so the run reads ${items.length === 1 ? 'it' : 'them'} as picked.`;
 }
 
 async function runReadPlan(dbFetch, req, reads) {
@@ -429,7 +429,7 @@ async function volumeVerdict(dbFetch, host, token, path) {
 
 function folderShapeVerdict(folder) {
   const path = RP.canonicalPath(folder);
-  if (!path) return { reason: 'it is not a workspace folder or a volume path Inspire can resolve', fix: 'give an absolute folder, such as one under your own user folder' };
+  if (!path) return { reason: 'it is not a workspace folder or a volume path go/inspire can resolve', fix: 'give an absolute folder, such as one under your own user folder' };
   const [, top, catalog, schema, volume] = path.split('/');
   if (top === 'Volumes' && (!catalog || !schema || !volume)) {
     return { reason: 'it names no Unity Catalog volume', fix: 'choose a folder inside a volume, /Volumes/<catalog>/<schema>/<volume>/...' };
@@ -438,7 +438,7 @@ function folderShapeVerdict(folder) {
 }
 
 function notAFolderText(folder, shape) {
-  return `Inspire cannot save to ${folder}: ${shape.reason}. ${shape.fix.charAt(0).toUpperCase()}${shape.fix.slice(1)}.`;
+  return `go/inspire cannot save to ${folder}: ${shape.reason}. ${shape.fix.charAt(0).toUpperCase()}${shape.fix.slice(1)}.`;
 }
 
 async function folderVerdict(dbFetch, host, token, folder) {
@@ -452,7 +452,7 @@ async function folderVerdict(dbFetch, host, token, folder) {
 function runUnwritableText(unwritable) {
   const named = unwritable.map((u) => `${u.folder} (${u.reason})`);
   const fixes = [...new Set(unwritable.map((u) => u.fix))];
-  return `The App cannot write to ${I.joinAnd(named)}, and Inspire never writes where the App cannot write: ${fixes.join('; ')}.`;
+  return `The App cannot write to ${I.joinAnd(named)}, and go/inspire never writes where the App cannot write: ${fixes.join('; ')}.`;
 }
 
 async function appWrites(dbFetch, req, folder, appToken) {
@@ -474,17 +474,17 @@ async function folderPlan(dbFetch, req, folder, { appToken }) {
 // Every reason names the App and gives the fix for that reason only (a hidden folder is not a missing one, a scope is not a grant).
 function appCantWriteText(folder, verdict) {
   const tail = 'so the run saves no files there';
-  if (verdict.kind === 'scope') return `The Inspire App can't write to ${folder}, ${tail}: ${verdict.reason}. Ask an App manager to re-run the Inspire installer, which adds the scopes Inspire needs.`;
+  if (verdict.kind === 'scope') return `The go/inspire App can't write to ${folder}, ${tail}: ${verdict.reason}. Ask an App manager to re-run the go/inspire installer, which adds the scopes go/inspire needs.`;
   if (verdict.kind === 'notFolder') return `${verdict.at} is not a folder, ${tail}. Pick a folder, not a notebook or a file.`;
   if (verdict.kind === 'hidden') {
     const fix = `${verdict.fix.charAt(0).toUpperCase()}${verdict.fix.slice(1)}.`;
-    if (verdict.missing) return `${folder} does not exist yet, and the Inspire App cannot see ${verdict.at} to create it, ${tail}. ${fix}`;
-    return `The Inspire App can't write to ${folder}, ${tail}: the App cannot see it. ${fix}`;
+    if (verdict.missing) return `${folder} does not exist yet, and the go/inspire App cannot see ${verdict.at} to create it, ${tail}. ${fix}`;
+    return `The go/inspire App can't write to ${folder}, ${tail}: the App cannot see it. ${fix}`;
   }
-  if (verdict.kind === 'volumeDenied') return `The Inspire App can't write to ${folder}, ${tail}. Ask your data owner to give the App WRITE VOLUME on it.`;
-  if (folder.startsWith('/Volumes/')) return `The Inspire App can't write to ${folder}, ${tail}. Ask your data owner to give the App WRITE VOLUME on it.`;
-  if (!verdict.missing) return `The Inspire App can't write to ${folder}, ${tail}. Ask an App manager to give the App CAN MANAGE on it.`;
-  return `${folder} does not exist yet, and the Inspire App can't create it, ${tail}. Create ${folder}, then give the App CAN MANAGE on it.`;
+  if (verdict.kind === 'volumeDenied') return `The go/inspire App can't write to ${folder}, ${tail}. Ask your data owner to give the App WRITE VOLUME on it.`;
+  if (folder.startsWith('/Volumes/')) return `The go/inspire App can't write to ${folder}, ${tail}. Ask your data owner to give the App WRITE VOLUME on it.`;
+  if (!verdict.missing) return `The go/inspire App can't write to ${folder}, ${tail}. Ask an App manager to give the App CAN MANAGE on it.`;
+  return `${folder} does not exist yet, and the go/inspire App can't create it, ${tail}. Create ${folder}, then give the App CAN MANAGE on it.`;
 }
 
 const folderScore = (plan) => (plan.refused ? 0 : plan.app.verdict ? 1 : 2);
@@ -500,7 +500,7 @@ const directoryId = (got) => (got.ok && String(got.data.object_type || '').toUpp
 function ownFolderCall(dbFetch, req, folder, appId) {
   const token = P.personTokenOf(req);
   if (!token || !appId || !folder || folder !== ownFolderOf(RP.forwardedPerson(req.headers))) {
-    return { refusal: [`Inspire did not change ${folder || 'your folder'}: ${!token ? 'no sign-in of yours reached the App' : 'it knows no App to share with'}`, grantLine(appId, '<folder id>')] };
+    return { refusal: [`go/inspire did not change ${folder || 'your folder'}: ${!token ? 'no sign-in of yours reached the App' : 'it knows no App to share with'}`, grantLine(appId, '<folder id>')] };
   }
   return { call: (p, options) => answer(dbFetch, req.dbHost, token, p, options).catch((err) => ({ ok: false, status: err.status || 502, data: { message: whyOf(err) } })) };
 }
@@ -540,7 +540,7 @@ async function ownFolderPlan(dbFetch, req, home, { appToken, appId }) {
   if (first.refused || !first.app.verdict) return { plan: first, details: [], scope: false };
   const shared = await shareOwnFolder(dbFetch, req, home, appId);
   if (!shared.ok) {
-    console.warn(`output write check: Inspire could not share ${home} with the ${IMPLEMENT_OUTPUT_LABELS.app}: ${shared.details.join('; ')}`);
+    console.warn(`output write check: go/inspire could not share ${home} with the ${IMPLEMENT_OUTPUT_LABELS.app}: ${shared.details.join('; ')}`);
     return { plan: first, details: shared.details, scope: shared.scope };
   }
   const after = await folderPlan(dbFetch, req, home, { appToken });
@@ -552,7 +552,7 @@ function folderWarnings(plan) {
   const out = [];
   if (plan.app.unchecked) {
     console.warn(`output write check: not checked for the App on ${plan.folder}: ${plan.app.unchecked}`);
-    out.push(`Inspire could not check that the App can write to ${plan.folder}. The run tries anyway.`);
+    out.push(`go/inspire could not check that the App can write to ${plan.folder}. The run tries anyway.`);
   }
   return out;
 }
@@ -568,9 +568,9 @@ function planVerdict(plan, extra = [], details = []) {
   return { refused: null, folder: plan.folder, generationPath: '', warnings, details: warnings.length ? details : [] };
 }
 
-const SCOPE_REASON = ', because this App may not use your sign-in for workspace folders (run the Inspire installer again to allow it)';
+const SCOPE_REASON = ', because this App may not use your sign-in for workspace folders (run the go/inspire installer again to allow it)';
 const sharedFallbackText = (home, shared, scope) =>
-  `Inspire cannot save to your own folder ${home}${scope ? SCOPE_REASON : ''}, so it saves to ${shared}, a shared folder that everyone in the workspace can open.`;
+  `go/inspire cannot save to your own folder ${home}${scope ? SCOPE_REASON : ''}, so it saves to ${shared}, a shared folder that everyone in the workspace can open.`;
 
 async function ownFolderPreview(dbFetch, req, home, fallback, appId) {
   // REQ-418: sharing the person's own folder never blocks a run. With no sign-in of the person, or no share, the run uses the shared folder and says so.
@@ -600,7 +600,7 @@ async function outputPlan(dbFetch, req, writes, { appToken = '', appId = '', pre
 
 function unrunnableOwn(home, scope, details, appId = '') {
   const why = scope ? SCOPE_REASON : '';
-  const message = `Inspire cannot save to your own folder ${home}${why}, and the App cannot write there yet, so Inspire will not start a run that saves no files there: `
+  const message = `go/inspire cannot save to your own folder ${home}${why}, and the App cannot write there yet, so go/inspire will not start a run that saves no files there: `
     + `ask an App manager to give the App CAN MANAGE on ${home}, then launch again.`;
   const permission = PM.folderPermission(home, appId);
   return { refused: { status: 403, message, unwritable: [home], ...(permission ? { permissions: [permission] } : {}) }, folder: home, generationPath: '', warnings: [], details };

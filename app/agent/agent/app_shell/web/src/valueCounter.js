@@ -23,7 +23,7 @@ export function counterTitle(data) {
   const cur = data.currency;
   const cases = Number(data.cases_per_year).toLocaleString('en-US', { maximumFractionDigits: 2 });
   return `${data.disclaimer.full} Based on ${data.status} value of ${wholeMoney(data.amount, cur)} a year over ${cases} ${data.case_noun}s `
-    + `(${data.cases_from}), so ${perCase(data.per_case, cur)} per ${data.case_noun} resolved; saved in Inspire on ${data.saved_at}.`;
+    + `(${data.cases_from}), so ${perCase(data.per_case, cur)} per ${data.case_noun} resolved; saved in go/inspire on ${data.saved_at}.`;
 }
 
 // REQ-506: the chip next to the user's name, "+$3,000" and "#2 of 9". Nothing here makes a number up.

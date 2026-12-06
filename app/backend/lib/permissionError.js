@@ -31,7 +31,7 @@ function permissionFor(message, principal) {
   const warehouse = warehouseDeniedOf(message);
   if (warehouse) {
     return permissionRequired({ steps: [`In SQL Warehouses, open ${warehouse} > Permissions, add ${who} with Can Use`], principal: who,
-      why: `Inspire runs its queries on SQL warehouse ${warehouse} as the App, and the App cannot use it yet.` });
+      why: `go/inspire runs its queries on SQL warehouse ${warehouse} as the App, and the App cannot use it yet.` });
   }
   const denied = deniedObjectOf(message);
   if (!denied) return null;
@@ -44,8 +44,8 @@ function permissionFor(message, principal) {
     statements = [`GRANT CREATE TABLE ON SCHEMA \`${catalog}\`.\`${schema}\` TO \`${who}\``]; // PERMISSION_DIALOG
   } else if (named && denied.kind === 'table' && /^MODIFY$/i.test(named[1])) {
     // SEC-01 (W1): Inspire writes only to its own schema, so a MODIFY denial on a table is never answered with a GRANT MODIFY.
-    return permissionRequired({ principal: who, instructions: [`Inspire writes only to its own schema, so it does not need MODIFY on ${denied.name}. `
-      + 'Nothing is granted on that table; check which table the step was asked to change.'], why: 'Inspire never changes your tables.' });
+    return permissionRequired({ principal: who, instructions: [`go/inspire writes only to its own schema, so it does not need MODIFY on ${denied.name}. `
+      + 'Nothing is granted on that table; check which table the step was asked to change.'], why: 'go/inspire never changes your tables.' });
   } else if (denied.kind === 'schema') {
     const [catalog, schema] = denied.name.split('.');
     // PERMISSION_DIALOG: these statements go to the Permission Required dialog, which copies them (REQ-131, REQ-260)
@@ -62,7 +62,7 @@ function permissionFor(message, principal) {
   const schemaRead = denied.kind === 'schema' && !named;
   return permissionRequired({ statements, principal: who,
     ...(schemaRead ? { instructions: [`Ask for SELECT on each table you need in ${denied.name}; a read is granted per table.`] } : {}),
-    why: 'Inspire reads this with your own access.' });
+    why: 'go/inspire reads this with your own access.' });
 }
 
 // The one principal rule for every failure response: the App for App-identity routes, otherwise the signed-in person.

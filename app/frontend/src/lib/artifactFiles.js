@@ -77,15 +77,15 @@ export async function fileProblemText(action, name, resp) {
     const said = parseApiErrorMessage(String(body?.error || body?.message || '')).trim();
     if (said) why = said.length > 200 ? `${said.slice(0, 200)}…` : said;
   }
-  return `Inspire could not ${action} ${name}: ${why}${/[.!?…]$/.test(why) ? '' : '.'}`;
+  return `go/inspire could not ${action} ${name}: ${why}${/[.!?…]$/.test(why) ? '' : '.'}`;
 }
 
 export const PREVIEW_ROWS = 5000;
 export const PREVIEW_PAGE_ROWS = 50;
-export const EXCEL_UNREADABLE = 'Inspire could not read this Excel file. Download it instead.';
-export const JSON_UNREADABLE = 'Inspire could not read this JSON file. Download it instead.';
+export const EXCEL_UNREADABLE = 'go/inspire could not read this Excel file. Download it instead.';
+export const JSON_UNREADABLE = 'go/inspire could not read this JSON file. Download it instead.';
 export const TEXT_PREVIEW_CHARS = 200000;
-export const EXCEL_OLD_FORMAT = 'Inspire previews .xlsx files only. Download this .xls file instead.';
+export const EXCEL_OLD_FORMAT = 'go/inspire previews .xlsx files only. Download this .xls file instead.';
 
 function cellText(cell) {
   if (cell == null) return '';

@@ -5,7 +5,7 @@ import { BUILD_ADVANCED, BUILD_QUESTION, BUILD_STANDARD } from '../lib/implement
 // REQ-457 REQ-457a: the first step of the Build wizard. Standard is pre-selected and recommended.
 export const BUILD_CHOICES = [
   { id: BUILD_STANDARD, icon: Rocket, label: 'Standard MVP build settings',
-    blurb: 'Answer 3 short steps, What, Look and Build. Inspire uses the recommended settings for the rest, and you can change any of them before you build.' },
+    blurb: 'Answer 3 short steps, What, Look and Build. go/inspire uses the recommended settings for the rest, and you can change any of them before you build.' },
   { id: BUILD_ADVANCED, icon: SlidersHorizontal, label: 'Advanced MVP build settings',
     blurb: 'Choose every setting yourself: data and results, data groups, first run and where the App lives.' },
 ];

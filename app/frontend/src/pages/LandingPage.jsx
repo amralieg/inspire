@@ -579,7 +579,7 @@ export default function LandingPage({ onStart, onOpenSetup, releaseTag = '' }) {
         <div className="h-full bg-linear-to-r from-db-red to-db-red-hover" style={{ width: `${progress * 100}%`, transition: 'width 0.15s' }} />
       </div>
 
-      {/* ═══ The Inspire Orb — persistent scroll-linked object ═══ */}
+      {/* ═══ The go/inspire Orb — persistent scroll-linked object ═══ */}
       <InspireOrb progress={progress} section={section} />
 
       {/* ═══ Nav — always visible ═══ */}
@@ -664,7 +664,7 @@ export default function LandingPage({ onStart, onOpenSetup, releaseTag = '' }) {
                 </h1>
 
                 <p className="text-base sm:text-lg mb-8 max-w-lg leading-relaxed" style={{ color: C.textMuted }}>
-                  Inspire reads your Unity Catalog metadata and writes ranked use cases. Genie then builds an MVP for each one you pick.
+                  go/inspire reads your Unity Catalog metadata and writes ranked use cases. Genie then builds an MVP for each one you pick.
                 </p>
 
                 <LandingActions onStart={onStart} />
@@ -719,13 +719,13 @@ export default function LandingPage({ onStart, onOpenSetup, releaseTag = '' }) {
 
           <div className={`relative z-10 ${LANDING}`}>
             <div className="text-center mb-8">
-              <span className="text-xs font-medium text-db-red-fg uppercase tracking-[0.15em] block mb-3">How Inspire Thinks</span>
+              <span className="text-xs font-medium text-db-red-fg uppercase tracking-[0.15em] block mb-3">How go/inspire Thinks</span>
               <h2 className={`text-3xl sm:text-4xl lg:text-5xl font-bold tracking-[-0.03em] transition-[opacity,transform] duration-1000 ${section >= 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
                 Your tables.{' '}
                 <span className="text-text-tertiary">Connected.</span>
               </h2>
               <p className={`text-sm mt-3 max-w-md mx-auto transition-[opacity,transform] duration-1000 delay-200 ${section >= 1 ? 'opacity-100' : 'opacity-0'}`} style={{ color: C.textMuted }}>
-                Inspire reads the table and column metadata, lineage and joins of the catalogs you pick, finds the tables several use cases share, and groups the use cases into business domains.
+                go/inspire reads the table and column metadata, lineage and joins of the catalogs you pick, finds the tables several use cases share, and groups the use cases into business domains.
               </p>
             </div>
 
@@ -756,7 +756,7 @@ export default function LandingPage({ onStart, onOpenSetup, releaseTag = '' }) {
               </p>
             </div>
 
-            <ol aria-label="How Inspire works" className="grid grid-cols-1 md:grid-cols-5 gap-3">
+            <ol aria-label="How go/inspire works" className="grid grid-cols-1 md:grid-cols-5 gap-3">
               {PIPELINE_STEPS.map((step, i) => (
                 <li
                   key={step.label}
@@ -782,7 +782,7 @@ export default function LandingPage({ onStart, onOpenSetup, releaseTag = '' }) {
           </div>
         </section>
 
-        {/* ═══ SECTION 4: The Inspire Agent ═══ */}
+        {/* ═══ SECTION 4: The go/inspire Agent ═══ */}
         <section className="h-screen relative flex items-center justify-center overflow-hidden py-12">
           <div className="absolute inset-0" style={{ background: C.pageBg }} />
           {/* Subtle blue-ish glow to match the robot's lighting */}
@@ -811,7 +811,7 @@ export default function LandingPage({ onStart, onOpenSetup, releaseTag = '' }) {
                   <span className="bg-linear-to-r from-db-red-fg to-db-red bg-clip-text text-transparent">data strategist.</span>
                 </h2>
                 <p className="text-base leading-relaxed mb-8 max-w-[75ch]" style={{ color: C.textMuted }}>
-                  Inspire works like a senior data consultant. It reads the catalogs you pick, works out how the tables relate, and writes a ranked list of use cases for your business. Genie then builds the MVPs.
+                  go/inspire works like a senior data consultant. It reads the catalogs you pick, works out how the tables relate, and writes a ranked list of use cases for your business. Genie then builds the MVPs.
                 </p>
                 <div className="space-y-3">
                   {AGENT_POINTS.map((item) => (
@@ -861,11 +861,11 @@ export default function LandingPage({ onStart, onOpenSetup, releaseTag = '' }) {
             <h2 className={`text-4xl sm:text-5xl lg:text-6xl font-bold tracking-[-0.03em] leading-[1.1] mb-6 transition-[opacity,transform] duration-1000 ${section >= 5 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
               <span style={{ color: C.textFaint }}>Your data already has the answers.</span>
               <br />
-              <span className="bg-linear-to-r from-db-red-fg to-db-red bg-clip-text text-transparent">Inspire finds the questions.</span>
+              <span className="bg-linear-to-r from-db-red-fg to-db-red bg-clip-text text-transparent">go/inspire finds the questions.</span>
             </h2>
 
             <p className={`mb-10 transition-[opacity,transform] duration-700 delay-200 ${section >= 5 ? 'opacity-100' : 'opacity-0'}`} style={{ color: C.textMuted }}>
-              Point Inspire at your catalog to find your use cases.
+              Point go/inspire at your catalog to find your use cases.
             </p>
 
             <LandingActions
@@ -882,10 +882,10 @@ export default function LandingPage({ onStart, onOpenSetup, releaseTag = '' }) {
             </div>
           </div>
 
-          <footer role="contentinfo" aria-label="About Inspire" data-landing-about=""
+          <footer role="contentinfo" aria-label="About go/inspire" data-landing-about=""
             className="absolute bottom-0 inset-x-0 mx-auto max-w-[75ch] z-10 px-6 pb-5 text-center text-xs leading-relaxed" style={{ color: C.textFaint }}>
-            Inspire is open source and provided as is. Databricks Support does not cover it: ask questions and request features on the{' '}
-            <a href={INSPIRE_ISSUES_URL} target="_blank" rel="noreferrer" className="inline-flex min-h-6 items-center underline hover:text-db-red-fg">Inspire GitHub Issues page</a>.
+            go/inspire is open source and provided as is. Databricks Support does not cover it: ask questions and request features on the{' '}
+            <a href={INSPIRE_ISSUES_URL} target="_blank" rel="noreferrer" className="inline-flex min-h-6 items-center underline hover:text-db-red-fg">go/inspire GitHub Issues page</a>.
             {releaseTag && <span data-release-tag="" className="block mt-1 font-mono">{releaseTag}</span>}
           </footer>
         </section>

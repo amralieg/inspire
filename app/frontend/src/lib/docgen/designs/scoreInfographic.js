@@ -34,8 +34,8 @@ export function scoreInfographic(m, th, { W = 794 } = {}, { id, fonts }) {
   // ---- header: the design's own opening (hero band, masthead, or board-pack top line) ----
   const subtitle = LB(`${m.total.n} use cases | ${m.total.nWithValue} with a calculated value`);
   const tSize = P.masthead ? 36 : P.edge ? 28 : 32; const tLh = P.masthead ? 42 : P.edge ? 34 : 38;
-  const title = T(PAD, 0, m.businessName || 'Inspire', { size: tSize, weight: 700, fill: P.coverInk, bg: headBg, font: display, kind: kindHead, maxW: CW - (P.rings ? 150 : 0), lh: tLh, ctx: 'title' });
-  const drawTitle = (y0) => T(PAD, y0, m.businessName || 'Inspire', { size: tSize, weight: 700, fill: P.coverInk, bg: headBg, font: display, kind: kindHead, maxW: CW - (P.rings ? 150 : 0), lh: tLh, ctx: 'title' }).svg;
+  const title = T(PAD, 0, m.businessName || 'go/inspire', { size: tSize, weight: 700, fill: P.coverInk, bg: headBg, font: display, kind: kindHead, maxW: CW - (P.rings ? 150 : 0), lh: tLh, ctx: 'title' });
+  const drawTitle = (y0) => T(PAD, y0, m.businessName || 'go/inspire', { size: tSize, weight: 700, fill: P.coverInk, bg: headBg, font: display, kind: kindHead, maxW: CW - (P.rings ? 150 : 0), lh: tLh, ctx: 'title' }).svg;
   let hh;
   if (heroed) {
     hh = 82 + title.h + 40;
@@ -61,7 +61,7 @@ export function scoreInfographic(m, th, { W = 794 } = {}, { id, fonts }) {
   const domains = new Map();
   for (const u of ucs) domains.set(u.domain, (domains.get(u.domain) || 0) + 1);
   const kpis = [[String(m.total.n), 'Use cases', 'layers'], [String(domains.size), 'Domains', 'compass']];
-  if (showScore && scored.length) kpis.push([scored[0].score.toFixed(1), 'Top Inspire score', 'star']);
+  if (showScore && scored.length) kpis.push([scored[0].score.toFixed(1), 'Top go/inspire score', 'star']);
   kpis.push([m.total.nWithValue ? m.total.text : NOT_YET, 'Total value', 'wallet', contrast(tileBg, METRIC_HEX.value) >= 4.5 ? METRIC_HEX.value : null]);
   if (m.saved) kpis.push([m.saved.text, 'Discovery cost saved', 'wallet', bestInk(tileBg, SAVED_INK, METRIC_HEX.saved)]);
   const gap = 12; const kw = (CW - (kpis.length - 1) * gap) / kpis.length; const kh = 88;
@@ -100,7 +100,7 @@ export function scoreInfographic(m, th, { W = 794 } = {}, { id, fonts }) {
       ry += rh;
     });
     const ph = ry - y + 8;
-    s += panel(PAD, y, CW, ph) + section(PAD + 18, y + 30, CW - 36, 'Inspire score by use case', panelBg) + inner;
+    s += panel(PAD, y, CW, ph) + section(PAD + 18, y + 30, CW - 36, 'go/inspire score by use case', panelBg) + inner;
     y += ph + 20;
   }
 
@@ -222,7 +222,7 @@ export function posterInfographic(m, th, { W = 794 } = {}, { id, fonts }, views 
   s += circle(W - 44, 40, 16, P.warm, { op: 0.95 }) + circle(W - 120, hh - 56, 9, P.cats[2], { op: 0.9 }) + circle(W - 168, 84, 6, P.cats[1], { op: 0.9 });
   s += t(PAD, 44, 'DATABRICKS INSPIRE AI', { size: 12, weight: 700, fill: heroMuted, bg: heroBg, ls: 2, font: body, ctx: 'brand' });
   s += hero(94).svg;
-  s += t(PAD, 94 + ttl.h + 14, m.businessName || 'Inspire', { size: 18, weight: 700, fill: heroInk, bg: heroBg, font: display, kind: kindHead, ctx: 'business' });
+  s += t(PAD, 94 + ttl.h + 14, m.businessName || 'go/inspire', { size: 18, weight: 700, fill: heroInk, bg: heroBg, font: display, kind: kindHead, ctx: 'business' });
   const domainsN = names.length;
   s += t(PAD, 94 + ttl.h + 40, LB(`${m.total.n} use cases | ${m.total.nWithValue} with a calculated value`), { size: 14, fill: heroMuted, bg: heroBg, font: body, ctx: 'subtitle' });
   s += rect(0, hh - 6, W / 4, 6, P.cats[0]) + rect(W / 4, hh - 6, W / 4, 6, P.cats[1]) + rect(W / 2, hh - 6, W / 4, 6, P.cats[2]) + rect(3 * W / 4, hh - 6, W / 4, 6, P.cats[3]);
@@ -233,7 +233,7 @@ export function posterInfographic(m, th, { W = 794 } = {}, { id, fonts }, views 
   const scored = ucs.filter((u) => Number.isFinite(u.score)).sort((a, b) => b.score - a.score);
   const kpis = [[String(m.total.n), 'Use cases', 'layers'], [String(domainsN), 'Domains', 'compass']];
   if (techniques.length) kpis.push([String(techniques.length), 'Analytics techniques', 'sparkles']);
-  if (m.total.nWithValue) kpis.push([m.total.text, 'Total value', 'wallet']); else if (showScore && scored.length) kpis.push([scored[0].score.toFixed(1), 'Top Inspire score', 'star']);
+  if (m.total.nWithValue) kpis.push([m.total.text, 'Total value', 'wallet']); else if (showScore && scored.length) kpis.push([scored[0].score.toFixed(1), 'Top go/inspire score', 'star']);
   const gap = 12; const kw = (CW - (kpis.length - 1) * gap) / kpis.length; const kh = 96;
   kpis.forEach(([v, l, ic], i) => {
     const x = PAD + i * (kw + gap); const c = P.cats[i % P.cats.length]; const ink = bestInk(c);

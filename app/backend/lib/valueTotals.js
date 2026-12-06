@@ -56,8 +56,8 @@ function flagged(entry) {
 // measured = the measured yearly of the use case's MVP or null (it wins over both).
 // FX-34 (W16 D5/D6/D18): an estimate (shape 2, not calculated) counts only when its plan was made for this use case (PLAN_BASIS and its id).
 // One saved before that, or copied from another use case, shares a table-wide default: it is "not estimated" with the reason, never current.
-const NOT_ESTIMATED_REASON = 'This estimate was saved before Inspire planned each use case on its own data, so it is not counted: calculate it again.';
-const NO_DATA_REASON = 'This use case names no table Inspire can count, so it has no estimate.';
+const NOT_ESTIMATED_REASON = 'This estimate was saved before go/inspire planned each use case on its own data, so it is not counted: calculate it again.';
+const NO_DATA_REASON = 'This use case names no table go/inspire can count, so it has no estimate.';
 const TOO_LARGE_REASON = 'The saved amount is too large to be a yearly value of one use case, so it is not counted: calculate it again.';
 const ownPlan = (saved, id) => {
   const plan = saved.answers && saved.answers.plan;

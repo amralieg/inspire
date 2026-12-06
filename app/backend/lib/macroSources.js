@@ -25,7 +25,7 @@ function refusal(message, statusCode = 400) {
 function checked(ask) {
   const a = ask || {};
   const source = SOURCES.find((s) => s.id === a.source);
-  if (!source) throw refusal('That source is not one Inspire reads. Pick one from the list.');
+  if (!source) throw refusal('That source is not one go/inspire reads. Pick one from the list.');
   if (!source.host) throw refusal('Marketplace is not set up yet; an admin names its table first.');
   if (typeof a.indicator !== 'string' || !INDICATOR_RE.test(a.indicator)) throw refusal('That indicator is not valid. Use the code the source gives, such as NE.CON.PRVT.KD.ZG.');
   if (typeof a.country !== 'string' || !COUNTRY_RE.test(a.country)) throw refusal('That country is not valid. Use its 2 or 3 letter code, such as DE or USA.');
@@ -111,13 +111,13 @@ async function fetchSeries(ask, { fetchImpl = fetch, now = new Date() } = {}) {
     throw refusal(`${source.name} did not answer in time or could not be reached. Try again, or use a Marketplace share.`, 502);
   }
   if (resp.status === 403 || resp.status === 407) return blockedSeries(source.host);
-  if (resp.status >= 300 && resp.status < 400) throw refusal(`${source.name} sent Inspire to another address, which Inspire does not follow.`, 502);
+  if (resp.status >= 300 && resp.status < 400) throw refusal(`${source.name} sent go/inspire to another address, which go/inspire does not follow.`, 502);
   if (!resp.ok) throw refusal(`${source.name} answered with status ${resp.status}.`, 502);
   let body;
   try {
     body = await resp.json();
   } catch {
-    throw refusal(`${source.name} sent an answer Inspire cannot read.`, 502);
+    throw refusal(`${source.name} sent an answer go/inspire cannot read.`, 502);
   }
   const parsed = PARSERS[source.id](body, { indicator, country });
   const points = parsed.points.filter((p) => p.period && Number.isFinite(p.value)).sort(byPeriod)

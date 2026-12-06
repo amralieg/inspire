@@ -1,6 +1,6 @@
 import { VIBE_FEATURES_LABEL } from './implementWizard.js';
 
-export const ALERTS_HINT = 'Get an email when the results of this use case cross a line you set. Inspire saves each alert in Databricks as you, and it checks on its own schedule.';
+export const ALERTS_HINT = 'Get an email when the results of this use case cross a line you set. go/inspire saves each alert in Databricks as you, and it checks on its own schedule.';
 export const ALERTS_EMPTY = 'No alerts on this use case yet.';
 export const ALERTS_NOTHING = 'The page of this use case shows nothing an alert can watch: no rows to act on and no numbers.';
 export const ALERTS_GENIE_NOTE = `The alert Genie builds with the MVP is set in ${VIBE_FEATURES_LABEL}.`;

@@ -16,7 +16,7 @@ async function grantJobViewer(dbFetch, host, token, jobId, launchedBy) {
   const person = launcherName(launchedBy);
   if (!person) return { granted: false, note: NO_LAUNCHER_VIEW };
   const job = int64Id(jobId);
-  const cannot = (why) => ({ granted: false, note: `Inspire could not let ${person} view job ${job || String(jobId ?? '')} in Databricks: ${why}` });
+  const cannot = (why) => ({ granted: false, note: `go/inspire could not let ${person} view job ${job || String(jobId ?? '')} in Databricks: ${why}` });
   if (!job) return cannot('the job id is missing');
   if (await canAlreadyView(dbFetch, host, token, job, person)) return { granted: true, note: '', already: true };
   try {

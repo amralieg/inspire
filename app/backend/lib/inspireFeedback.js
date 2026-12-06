@@ -1,7 +1,7 @@
 const { isInt64Id } = require('./int64Id');
 const FEEDBACK_STATUSES = ['accepted', 'rejected', 'planned', 'implemented'];
 const FEEDBACK_NOT_AVAILABLE =
-  'Feedback turns on after the next Inspire run in this Inspire Database; then mark each use case Accepted, Planned, Implemented or Reject on its card.';
+  'Feedback turns on after the next go/inspire run in this go/inspire Database; then mark each use case Accepted, Planned, Implemented or Reject on its card.';
 const MAX_KEY_CHARS = 300;
 const MAX_REASON_CHARS = 2000;
 

@@ -17,8 +17,8 @@ function ownLaunch({ notebookPath, clusterId }, { notebooks = [], clusters = [],
     notebookPath: notebookOk ? asked : '',
     clusterId: clusterOk ? cluster : '',
     warnings: [
-      ...(notebookOk ? [] : [`Inspire ran its own agent notebook, not ${asked}, because only an App manager can run another notebook as the App`]),
-      ...(clusterOk ? [] : [`Inspire ran on serverless compute, not cluster ${cluster}, because only an App manager can pick a cluster for a run that runs as the App`]),
+      ...(notebookOk ? [] : [`go/inspire ran its own agent notebook, not ${asked}, because only an App manager can run another notebook as the App`]),
+      ...(clusterOk ? [] : [`go/inspire ran on serverless compute, not cluster ${cluster}, because only an App manager can pick a cluster for a run that runs as the App`]),
     ],
   };
 }
@@ -37,7 +37,7 @@ function launchParamsProblem(params) {
 function sessionLaunchProblem(sessionId, { fresh, launcher, person, manager }) {
   if (!str(sessionId) || fresh || manager) return '';
   if (launcher && launcher === str(person).toLowerCase()) return '';
-  const known = launcher ? `${launcher} launched it` : 'Inspire has no record of who launched it';
+  const known = launcher ? `${launcher} launched it` : 'go/inspire has no record of who launched it';
   return `Session ${str(sessionId)} already exists and ${known}, so only they or an App manager can run it again; launch a new session instead`;
 }
 
@@ -49,10 +49,10 @@ function runAgainOf(run, runId, sessionId) {
   if (!RUN_ENDED.includes(life)) return { problem: `${label} has not ended yet, so it cannot run again; wait for it to end or cancel it` };
   if (str(run?.state?.result_state) === 'SUCCESS') return { problem: `${label} ended well, so there is nothing to run again; start a new run from Start instead` };
   const task = (Array.isArray(run?.tasks) ? run.tasks : []).find((t) => t && t.notebook_task && t.notebook_task.notebook_path);
-  if (!task) return { problem: `${label} names no notebook, so Inspire cannot tell what to run again; start a new run from Start instead` };
+  if (!task) return { problem: `${label} names no notebook, so go/inspire cannot tell what to run again; start a new run from Start instead` };
   const base = task.notebook_task.base_parameters;
   const params = base && typeof base === 'object' && !Array.isArray(base) ? { ...base } : {};
-  if (!str(params['00_business_name'])) return { problem: `${label} has no business name in its settings, so Inspire cannot run it again; start a new run from Start instead` };
+  if (!str(params['00_business_name'])) return { problem: `${label} has no business name in its settings, so go/inspire cannot run it again; start a new run from Start instead` };
   return { params: { ...params, '14_session_id': str(sessionId) }, notebook_path: str(task.notebook_task.notebook_path), cluster_id: str(task.existing_cluster_id) };
 }
 

@@ -68,7 +68,7 @@ function infographic(m, th, { W, H }) {
   s += eyebrow(P, 86, 'Value at a glance', th, '#0B4642', { fill: th.heroMuted });
   s += t(P, 124, m.businessName, { size: 36, weight: 700, fill: '#FFFFFF', bg: '#0B4642', font: DISPLAY, kind: 'serif', maxW: CW - 120, lines: 1, ctx: 'hero title' });
   s += t(P, 150, `${m.total.n} use cases across ${m.total.nDomains} domains, ranked by yearly value`, { size: 14, fill: th.heroMuted, bg: '#0F5E5A', font: BODY, ctx: 'hero sub' });
-  const kpis = [['Total yearly value', m.total.text, 'wallet', true], ['Use cases', String(m.total.n), 'layers'], ['Domains', String(m.total.nDomains), 'compass'], ['Top Inspire score', Math.max(...m.useCases.map((u) => u.score)).toFixed(1), 'star'], ...(m.saved ? [['Discovery cost saved', m.saved.text, 'wallet', false, metricInk('saved', '#0F5E5A')]] : [])].filter((k) => k[0] !== 'Top Inspire score' || has(m, 'inspire_score'));
+  const kpis = [['Total yearly value', m.total.text, 'wallet', true], ['Use cases', String(m.total.n), 'layers'], ['Domains', String(m.total.nDomains), 'compass'], ['Top go/inspire score', Math.max(...m.useCases.map((u) => u.score)).toFixed(1), 'star'], ...(m.saved ? [['Discovery cost saved', m.saved.text, 'wallet', false, metricInk('saved', '#0F5E5A')]] : [])].filter((k) => k[0] !== 'Top go/inspire score' || has(m, 'inspire_score'));
   const kw = (CW - (kpis.length - 1) * 12) / kpis.length; const ky = small ? 166 : 176; const kh = small ? 60 : 66;
   kpis.forEach(([l, v, ic, gold, tone], i) => {
     const x = P + i * (kw + 12);
@@ -103,7 +103,7 @@ function infographic(m, th, { W, H }) {
   // section 2: quadrant
   const h2 = small ? 166 : 186;
   s += rect(P, y, CW, h2, th.card, { rx: 14, stroke: th.line });
-  s += eyebrow(P + 16, y + 22, 'Where to start', th, th.card) + head(P + 16, y + 42, 'Inspire score against yearly value', th, th.card, 16);
+  s += eyebrow(P + 16, y + 22, 'Where to start', th, th.card) + head(P + 16, y + 42, 'go/inspire score against yearly value', th, th.card, 16);
   s += t(W - P - 16, y + 22, 'Dot color = value verb', { size: 12, fill: th.muted, bg: th.card, anchor: 'end', font: BODY, ctx: 'quad key' });
   s += quadrant(m.useCases, { x: P + 16, y: y + 52, w: CW - 32, h: h2 - 70 }, { colorOf: (u) => vc[u.verb], axis: th.line, grid: th.muted, ink: th.ink, muted: th.muted, bg: th.card,
     quadFill: th.quadFill, quadBg: th.quadFill, quadInk: th.quadInk, mx: m.median.score, my: m.median.value, labelTop: 3, font: BODY, quadRx: 8, r: (u) => 4 + Math.sqrt(u.value.amount / 1e5) * 1.6 });
@@ -121,7 +121,7 @@ function infographic(m, th, { W, H }) {
   // how to read + disclaimer
   s += rect(P, y, CW, 1, th.line);
   s += t(P, y + 20, 'How to read', { size: 12, weight: 700, fill: th.ink, bg: th.page, font: BODY, ctx: 'legend head' });
-  s += t(P + 84, y + 20, 'Bar = yearly value per domain. Dot size = yearly value. Dashed lines = median score and value. Score = Inspire score out of 10.', { size: 12, fill: th.body, bg: th.page, maxW: CW - 84, lines: 2, lh: 15, font: BODY, ctx: 'legend' });
+  s += t(P + 84, y + 20, 'Bar = yearly value per domain. Dot size = yearly value. Dashed lines = median score and value. Score = go/inspire score out of 10.', { size: 12, fill: th.body, bg: th.page, maxW: CW - 84, lines: 2, lh: 15, font: BODY, ctx: 'legend' });
   if (has(m, 'disclaimer')) s += T(P, y + 52, DISCLAIMER, { size: 12, fill: th.muted, bg: th.page, maxW: CW, lines: 3, lh: 15, italic: true, font: BODY, ctx: 'disclaimer' }).svg;
   return svgDoc(W, PH, rect(0, 0, W, PH, th.page) + s, BODY, defs(th));
 }
@@ -155,7 +155,7 @@ function deckDomain(m, th, d, idx) {
   s += t(60, 168, `Domain ${String(idx + 1).padStart(2, '0')}`, { size: 17, weight: 700, fill: '#F3C9BD', bg: '#0F5E5A', caps: true, ls: 2, font: BODY, ctx: 'kick' });
   s += t(60, 218, d.name, { size: 40, weight: 700, fill: '#FFFFFF', bg: '#0F5E5A', font: DISPLAY, kind: 'serif', ctx: 'title' });
   const share = Math.round((d.value / m.total.amount) * 100);
-  [[d.text, 'yearly value'], [String(d.n), 'use cases'], [`${share}%`, 'of all value'], [d.best.toFixed(1), 'best Inspire score']].forEach(([v, l], i) => {
+  [[d.text, 'yearly value'], [String(d.n), 'use cases'], [`${share}%`, 'of all value'], [d.best.toFixed(1), 'best go/inspire score']].forEach(([v, l], i) => {
     const x = 760 + (i % 2) * 260; const y = 50 + Math.floor(i / 2) * 104;
     s += rect(x, y, 250, 94, '#FFFFFF', { rx: 12 });
     s += t(x + 125, y + 50, v, { size: 32, weight: 700, fill: '#0F5E5A', bg: '#FFFFFF', anchor: 'middle', font: DISPLAY, kind: 'serif', ctx: 'tile' });
@@ -179,7 +179,7 @@ function deckUseCase(m, th, u, idx) {
   s += t(160, 72, `${u.id} · ${u.domain} · ${u.subdomain}`, { size: 17, weight: 700, fill: th.coralText, bg: th.page, caps: true, ls: 1.4, font: BODY, ctx: 'kick' });
   s += t(160, 118, u.short, { size: 34, weight: 700, fill: th.ink, bg: th.page, font: DISPLAY, kind: 'serif', maxW: 1110, lines: 1, ctx: 'title' });
   s += rect(60, 160, 1213, 5, 'url(#aBand)', { rx: 3 });
-  const tiles = [[u.value.yearText, 'Estimated yearly value'], [`${u.score.toFixed(1)} / 10`, 'Inspire score'], [u.quality, 'Quality'], [u.verb.toLowerCase().replace(/^\w/, (c) => c.toUpperCase()), 'Value verb']];
+  const tiles = [[u.value.yearText, 'Estimated yearly value'], [`${u.score.toFixed(1)} / 10`, 'go/inspire score'], [u.quality, 'Quality'], [u.verb.toLowerCase().replace(/^\w/, (c) => c.toUpperCase()), 'Value verb']];
   const tw = (1213 - 30) / 4;
   tiles.forEach(([v, l], i) => {
     const x = 60 + i * (tw + 10);
@@ -282,7 +282,7 @@ function ucSkin(m, th, u, showScore) {
         s += t(P + 20, y + 72, `${u.value.status || 'estimated'} a year`, { size: 12, fill: th.muted, bg: th.card, font: BODY, ctx: 'uc value l' });
       } else s += t(P + 20, y + 52, NOT_YET, { size: 18, weight: 700, fill: th.muted, bg: th.card, font: DISPLAY, kind: 'serif', ctx: 'uc nv' });
       if (showScore && u.score != null) {
-        s += line(P + 250, y + 16, P + 250, y + 76, th.line, 1) + t(P + 270, y + 32, 'Inspire score', { size: 12, weight: 700, fill: th.muted, bg: th.card, caps: true, ls: 1, font: BODY, ctx: 'uc score l' });
+        s += line(P + 250, y + 16, P + 250, y + 76, th.line, 1) + t(P + 270, y + 32, 'go/inspire score', { size: 12, weight: 700, fill: th.muted, bg: th.card, caps: true, ls: 1, font: BODY, ctx: 'uc score l' });
         s += rect(P + 270, y + 44, 150, 10, th.barTrack, { rx: 5 }) + rect(P + 270, y + 44, (u.score / 10) * 150, 10, 'url(#aBar)', { rx: 5 });
         s += t(P + 270, y + 78, u.score.toFixed(1), { size: 20, weight: 700, fill: metricInk('score', th.card), bg: th.card, font: DISPLAY, kind: 'serif', ctx: 'uc score' }) + t(P + 270 + runW(u.score.toFixed(1), 20, 700) + 6, y + 78, 'of 10', { size: 12, fill: metricInk('score', th.card), bg: th.card, font: BODY, ctx: 'uc score of' });
       }

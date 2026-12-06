@@ -117,7 +117,7 @@ export function SettingsGroupTable({ id, title, list, pageId, last, editing, set
               <td>{last[s.name] ? `${last[s.name].changed_by || 'someone'}${last[s.name].changed_at ? `, ${dayLabel(String(last[s.name].changed_at).slice(0, 10))}` : ''}` : s.reason}</td>
               <td>{s.editable
                 ? editing !== s.name && <button type="button" className="btn" onClick={() => setEditing(s.name)} aria-label={`Change ${s.label}`}><Icon name="edit" size={14} />Change</button>
-                : <small>Change it on the Build page of the Inspire App</small>}</td>
+                : <small>Change it on the Build page of the go/inspire App</small>}</td>
             </tr>
           ))}
         </tbody>

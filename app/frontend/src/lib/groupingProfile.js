@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { FIRST_RUN_LABEL, GROUP_BY, GROUP_ALL, groupByColumns, groupsReadNeeded, withGroupingDefault } from './runScope.js';
 
 export const GROUPING_PROFILE_ROUTE = '/api/grouping/profile';
-export const PROFILE_READING = `Inspire is reading the table to suggest Data groups and a ${FIRST_RUN_LABEL}.`;
+export const PROFILE_READING = `go/inspire is reading the table to suggest Data groups and a ${FIRST_RUN_LABEL}.`;
 export const PROFILE_WAITING = 'Reading the table';
-export const noMainTableText = (name) => `${String(name ?? '').trim() || 'This use case'} names no main table as catalog.schema.table, so Inspire cannot read it for Data groups.`;
+export const noMainTableText = (name) => `${String(name ?? '').trim() || 'This use case'} names no main table as catalog.schema.table, so go/inspire cannot read it for Data groups.`;
 
 // tableScope is the Data step's chosen Table Scope as text ('' when there is none): a change of it is a new profile to read (REQ-389).
 export function profileKey({ inspireDatabase, sessionId, useCaseId, warehouseId, enabled = true, groupBy = '', table = '', tableScope = '' }) {

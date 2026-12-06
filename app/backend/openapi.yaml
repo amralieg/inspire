@@ -94,7 +94,7 @@ components:
       schema:
         type: string
         example: workspace._inspire
-      description: 'Inspire database in `catalog.schema` format'
+      description: 'go/inspire database in `catalog.schema` format'
     WarehouseId:
       name: warehouse_id
       in: query
@@ -140,10 +140,10 @@ components:
     PersonSignInRequired:
       description: |
         The route reads workspace or catalog content with your own sign-in, and the Databricks Apps proxy sent no user token,
-        so Inspire reads nothing for you. Inside a Databricks App this means user authorization is off or lacks a scope;
-        an App manager re-runs the Inspire installer, which adds the scopes the person routes need. Inspire never falls
+        so go/inspire reads nothing for you. Inside a Databricks App this means user authorization is off or lacks a scope;
+        an App manager re-runs the go/inspire installer, which adds the scopes the person routes need. go/inspire never falls
         back to its own token for these routes.
-        A route that reads the Inspire tracking tables answers the same way for another Inspire database, which it reads
+        A route that reads the go/inspire tracking tables answers the same way for another go/inspire database, which it reads
         with your own sign-in, and the run launch answers the same way, because it checks with your own sign-in that you
         can write to the output folder the run writes to. A request that carries no token at all gets this status too.
       content:
@@ -151,24 +151,24 @@ components:
           schema:
             $ref: '#/components/schemas/PolicyRefusal'
           example:
-            error: Inspire reads this with your own sign-in, and the Databricks Apps proxy sent none, so it reads nothing for you; ask an App manager to re-run the Inspire installer, which turns on user authorization with the scopes Inspire needs
-            policy: { route: "GET /api/workspace/list", identity: person, needs: "the signed-in person's own token, so Inspire reads only what that person can read" }
+            error: go/inspire reads this with your own sign-in, and the Databricks Apps proxy sent none, so it reads nothing for you; ask an App manager to re-run the go/inspire installer, which turns on user authorization with the scopes go/inspire needs
+            policy: { route: "GET /api/workspace/list", identity: person, needs: "the signed-in person's own token, so go/inspire reads only what that person can read" }
     PolicyRefused:
       description: |
         The route policy refused the request before the route ran. `policy.rule` names who may make it: `managers` (an App manager;
         setup verify), `owners` (an owner of the use case or an App manager; build preflight and output check, open to anyone while the
-        use case has no build), `launcher`, or `recorded` (run status and output answer only for runs Inspire launched and recorded in its
+        use case has no build), `launcher`, or `recorded` (run status and output answer only for runs go/inspire launched and recorded in its
         own database).
         The run launch and `POST /api/output-folder/check` refuse under `writer` when you cannot write, with your own sign-in,
-        to the output folder (or its nearest existing parent): Inspire creates and deletes a hidden folder there to find out,
+        to the output folder (or its nearest existing parent): go/inspire creates and deletes a hidden folder there to find out,
         so the platform decides with every grant you hold; `unwritable` lists the folders. App managers skip the check.
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/PolicyRefusal'
           example:
-            error: Inspire shows only runs it launched and recorded in its own database, and it has no record of run 777, so it does not read it.
-            policy: { route: "GET /api/run/:runId", rule: recorded, needs: "a run Inspire launched and recorded in its own database" }
+            error: go/inspire shows only runs it launched and recorded in its own database, and it has no record of run 777, so it does not read it.
+            policy: { route: "GET /api/run/:runId", rule: recorded, needs: "a run go/inspire launched and recorded in its own database" }
 
   schemas:
     Error:
@@ -735,7 +735,7 @@ components:
         business_runs:
           type: integer
           description: |
-            How many runs in the whole Inspire Database (not only the 20 listed) belong to this run's business. Runs belong to the
+            How many runs in the whole go/inspire Database (not only the 20 listed) belong to this run's business. Runs belong to the
             same business when their business names match after trimming and ignoring case. A run with no business name is alone: 1.
         business_rank:
           type: integer
@@ -757,7 +757,7 @@ components:
             high:
               type: integer
               nullable: true
-              description: High priority, an Inspire Score of 3 or more out of 5
+              description: High priority, an go/inspire Score of 3 or more out of 5
             meets:
               type: integer
               nullable: true
@@ -781,7 +781,7 @@ components:
             avg_inspire_score:
               type: number
               nullable: true
-              description: The average Inspire Score of the run's use cases, on the 0 to 10 scale the pages show
+              description: The average go/inspire Score of the run's use cases, on the 0 to 10 scale the pages show
             unread:
               type: object
               description: For each of high, quality and domains that cannot be counted, the reason
@@ -823,7 +823,7 @@ components:
           description: Use cases with no live MVP version whose newest version was held because its vibes were not met
         apps:
           type: integer
-          description: Apps of built MVPs, an App Inside Inspire included
+          description: Apps of built MVPs, an App Inside go/inspire included
         dashboards:
           type: integer
         genie_spaces:
@@ -950,7 +950,7 @@ paths:
       description: |
         Reads the use case record from the App database, then reads the use case table (its primary table, or the table a build swapped
         in) with your own forwarded token only, never the App token, on the warehouse you name, within 60 seconds, with row and byte caps.
-        Inspire stops the statements when you cancel. Distinct counts use approx_count_distinct over the whole table, the coarse-to-fine
+        go/inspire stops the statements when you cancel. Distinct counts use approx_count_distinct over the whole table, the coarse-to-fine
         check uses a sample of 100,000 rows, and only columns with at most 550 approximate distinct values are counted exactly.
         It answers the candidate category columns with 2 to 500 groups, the recommended Data groups coarse to fine, with one plain sentence
         on why, an example of the small groups that move up a level, the time column and its recent records, three suggested groups
@@ -963,7 +963,7 @@ paths:
         fine and comma separated: a column of the main table by its name, a column of a table it joins as `<table>.<column>` (the run
         reads it from that table through the use case's join on the main table's key). A run whose `group_by` names a column its
         records lack or a joined column with no join stops with the reason and never groups globally. `run_scope` is `all`, `groups`,
-        `recent` or `records`. Inspire runs no SQL typed into Data groups or First run: a `group_by` or `run_scope` of `custom`, or any
+        `recent` or `records`. go/inspire runs no SQL typed into Data groups or First run: a `group_by` or `run_scope` of `custom`, or any
         `group_sql` or `scope_sql` setting, is refused before anything runs. `scope_groups` is a JSON list of groups, each a list of {column, value, join?} pairs a record must all
         hold (AND within a group, OR between groups), values written as text; an older comma list of values of the finest column is
         still read. `scope_records` is the record goal of `records`, which takes whole groups of the finest column of the main table in
@@ -1022,7 +1022,7 @@ paths:
         '401':
           $ref: '#/components/responses/PersonSignInRequired'
         '403':
-          description: You cannot read the use case table with your own sign-in, so Inspire read nothing from it
+          description: You cannot read the use case table with your own sign-in, so go/inspire read nothing from it
           content:
             application/json:
               schema:
@@ -1034,7 +1034,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '504':
-          description: The reads did not finish within 60 seconds, so Inspire stopped them
+          description: The reads did not finish within 60 seconds, so go/inspire stopped them
           content:
             application/json:
               schema:
@@ -1231,7 +1231,7 @@ paths:
       tags: [Monitor]
       summary: Check that you can write to an output folder
       description: |
-        Answers the verdict `POST /api/run` gives for a generation path, without launching anything. Inspire resolves the
+        Answers the verdict `POST /api/run` gives for a generation path, without launching anything. go/inspire resolves the
         path the way the notebook does (a relative path sits beside the agent notebook), finds the folder or its nearest
         existing parent, and with your own sign-in creates a uniquely named hidden folder there and deletes it again. The
         platform answers that write with every grant you hold, including grants through nested groups and ownership. App
@@ -1269,7 +1269,7 @@ paths:
                     items: { type: string }
                     description: |
                       The technical lines behind the warnings, shown under Details. When no folder was typed and the App cannot
-                      write to your own inspire_output, Inspire creates it with your own sign-in and gives the App's service
+                      write to your own inspire_output, go/inspire creates it with your own sign-in and gives the App's service
                       principal CAN MANAGE on that one folder; when Databricks refuses, this names the exact grant and the answer.
                   generation_path:
                     type: string
@@ -1285,7 +1285,7 @@ paths:
         '403':
           $ref: '#/components/responses/PolicyRefused'
         '502':
-          description: Inspire could not finish the check and says why; the App lets the run go on and the run checks again
+          description: go/inspire could not finish the check and says why; the App lets the run go on and the run checks again
           content:
             application/json:
               schema:
@@ -1365,7 +1365,7 @@ paths:
     post:
       tags: [Monitor]
       summary: Cancel a running analysis
-      description: Cancels an in-progress go/inspire run. The run will transition to `TERMINATED` with `result_state = CANCELED`. Only the person who launched the run, as Inspire recorded it at launch, or a manager of the App may cancel it.
+      description: Cancels an in-progress go/inspire run. The run will transition to `TERMINATED` with `result_state = CANCELED`. Only the person who launched the run, as go/inspire recorded it at launch, or a manager of the App may cancel it.
       parameters:
         - $ref: '#/components/parameters/DatabricksHost'
         - name: runId
@@ -1510,7 +1510,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '404':
-          description: The session is not in the Inspire database
+          description: The session is not in the go/inspire database
           content:
             application/json:
               schema:
@@ -1685,7 +1685,7 @@ paths:
     get:
       tags: [Monitor]
       summary: The saved Calculate value answers of a session
-      description: The latest version of the answers of each use case, kept in the Inspire database. No table yet means no answers.
+      description: The latest version of the answers of each use case, kept in the go/inspire database. No table yet means no answers.
       parameters:
         - $ref: '#/components/parameters/DatabricksHost'
         - $ref: '#/components/parameters/InspireDatabase'
@@ -1988,7 +1988,7 @@ paths:
                     description: Full results JSON payload with domains, use cases, summaries
                   found:
                     type: boolean
-                    description: With a session_id, false when the Inspire Database has no run with that id, and true when it has one, finished or not.
+                    description: With a session_id, false when the go/inspire Database has no run with that id, and true when it has one, finished or not.
                   session_id:
                     type: integer
                   completed_on:
@@ -2005,7 +2005,7 @@ paths:
         '401':
           $ref: '#/components/responses/PersonSignInRequired'
         '403':
-          description: The sign-in cannot read the session table of the Inspire Database
+          description: The sign-in cannot read the session table of the go/inspire Database
           content:
             application/json:
               schema:
@@ -2178,7 +2178,7 @@ paths:
         - name: profileId
           in: path
           required: true
-          description: The profile id Inspire gave out when the profile was saved.
+          description: The profile id go/inspire gave out when the profile was saved.
           schema:
             type: string
             maxLength: 64
@@ -2200,7 +2200,7 @@ paths:
         '401':
           $ref: '#/components/responses/PersonSignInRequired'
         '400':
-          description: profile_id is not an id Inspire gave out
+          description: profile_id is not an id go/inspire gave out
           content:
             application/json:
               schema:
@@ -2247,7 +2247,7 @@ paths:
                       $ref: '#/components/schemas/SessionSummary'
                   truncated:
                     type: boolean
-                    description: True when the Inspire Database holds more runs than the list.
+                    description: True when the go/inspire Database holds more runs than the list.
                   message:
                     type: string
         '400':
@@ -2262,7 +2262,7 @@ paths:
   /api/inspire/portfolio:
     get:
       tags: [Results]
-      summary: Count what every run in the Inspire Database holds
+      summary: Count what every run in the go/inspire Database holds
       description: |
         Totals across all runs (businesses, runs, use cases, domains, subdomains, Best of Best use cases, MVPs started and live, Apps,
         dashboards, Genie Agents, alerts) and the same figures per run. Reads each of __inspire_session, __inspire_usecases and
@@ -2504,7 +2504,7 @@ paths:
   /api/inspire/implement/app-reads:
     post:
       tags: [Implement]
-      summary: Check or grant the read access of an App Inspire built
+      summary: Check or grant the read access of an App go/inspire built
       description: |
         Reads the tables the latest built version recorded its App could not read (asset_status.app.unread) and checks them again.
         With action=grant it runs, with the signed-in person's own token, only the recorded GRANT USE CATALOG, USE SCHEMA, SELECT and READ METADATA

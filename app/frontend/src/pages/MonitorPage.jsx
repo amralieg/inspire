@@ -56,7 +56,7 @@ const PHASE_PENDING = 'PENDING';
 const PHASE_RUNNING = 'RUNNING';
 const PHASE_TERMINATED = 'TERMINATED';
 
-const MONITOR_NO_PROGRESS = 'Inspire has saved no progress for this run yet. Each step shows here as soon as it is saved.';
+const MONITOR_NO_PROGRESS = 'go/inspire has saved no progress for this run yet. Each step shows here as soon as it is saved.';
 const MONITOR_NO_RUN_OPEN = 'No run is open here. Start a run or open one from Start to see it here.';
 
 export default function MonitorPage({ settings, sessionId, runId, launchNotes = [], launchDetails = [], onComplete, onGenerateData, onOpenRuns, onRunAgain = null }) {
@@ -293,23 +293,23 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   if (noRunOpen) { statusLabel = 'No run open'; statusDetail = MONITOR_NO_RUN_OPEN; }
   // busy-ok: before the first poll returns the run is pending, so StatusIcon spins
   else if (!loaded && !session && !runInfo) { statusLabel = 'Loading'; statusDetail = 'Loading the run...'; }
-  else if (pollProblem?.transient && !session && !runInfo) { statusLabel = 'Connection lost'; statusDetail = 'Inspire cannot reach the workspace right now, so it cannot show this run. It keeps checking and shows the run as soon as it is back.'; }
+  else if (pollProblem?.transient && !session && !runInfo) { statusLabel = 'Connection lost'; statusDetail = 'go/inspire cannot reach the workspace right now, so it cannot show this run. It keeps checking and shows the run as soon as it is back.'; }
   else if (isPending && sessionOnly) { statusLabel = 'Waiting'; statusDetail = MONITOR_NO_PROGRESS; }
   else if (isPending) { statusLabel = 'Starting'; statusDetail = 'Databricks is starting the run...'; }
   else if (isRunning && stopSent) { statusLabel = 'Stopping'; statusDetail = 'What the run already wrote stays.'; }
-  else if (isRunning) { statusLabel = 'Running'; statusDetail = isStaleSession || !session ? 'Inspire is getting ready...' : `${Math.round(percent)}% complete`; }
+  else if (isRunning) { statusLabel = 'Running'; statusDetail = isStaleSession || !session ? 'go/inspire is getting ready...' : `${Math.round(percent)}% complete`; }
   else if (isQuiet) { statusLabel = 'Quiet'; statusDetail = quietLine(quietSince, now); }
   else if (isWarning) { statusLabel = 'Completed with a warning'; statusDetail = outcome.message || 'The run finished with a warning.'; }
-  else if (isComplete) { statusLabel = 'Completed'; statusDetail = 'Inspire finished this run.'; }
+  else if (isComplete) { statusLabel = 'Completed'; statusDetail = 'go/inspire finished this run.'; }
   else if (cannotRead && runUnrecorded) { statusLabel = 'No record of this run'; statusDetail = runReadError; }
-  else if (cannotRead) { statusLabel = 'Cannot read this run'; statusDetail = `Inspire cannot read this run with your sign-in: ${runReadError}`; }
+  else if (cannotRead) { statusLabel = 'Cannot read this run'; statusDetail = `go/inspire cannot read this run with your sign-in: ${runReadError}`; }
   else if (isFailed) {
     statusLabel = outcome.failed ? outcome.failureTitle : (runEndedBadly(runInfo) && runResultText(runInfo.result_state)) || 'Failed';
     if (outcome.failed && outcome.message) statusDetail = outcome.message;
     else ({ text: statusDetail, details: statusDetails } = runFailureText(runInfo));
   }
   else if (isStopped) { statusLabel = 'Stopped'; statusDetail = 'The run was stopped before it finished and what it already wrote stays, so start a new run on the Start page if you need the rest.'; }
-  else if (runPhase === PHASE_TERMINATED && runInfo?.result_state === 'SUCCESS' && !session?.completed_on) { statusLabel = 'Finishing'; statusDetail = 'The run ended. Inspire is saving the use cases...'; }
+  else if (runPhase === PHASE_TERMINATED && runInfo?.result_state === 'SUCCESS' && !session?.completed_on) { statusLabel = 'Finishing'; statusDetail = 'The run ended. go/inspire is saving the use cases...'; }
 
   const platformMessage = String(runInfo?.state_message || '').trim();
   const platformDetail = isFailed && platformMessage && platformMessage !== String(statusDetail || '').trim() && !statusDetails.includes(platformMessage) ? platformMessage : '';
@@ -447,10 +447,10 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
 
   return (
     <div className="w-full">
-      <MonitorHero state={heroState} subtitle="Follow Inspire as it reads your data and writes your use cases." primary={heroPrimary} secondary={heroSecondary} menuItems={menuItems} jobRunUrl={showcase ? '' : runInfo?.run_page_url || ''}>
+      <MonitorHero state={heroState} subtitle="Follow go/inspire as it reads your data and writes your use cases." primary={heroPrimary} secondary={heroSecondary} menuItems={menuItems} jobRunUrl={showcase ? '' : runInfo?.run_page_url || ''}>
       {promptCache && <p data-prompt-cache="" className="mb-3 text-caption text-text-secondary">{promptCacheText(promptCache)}</p>}
       {launchNotes.length > 0 && (
-        <ul role="note" aria-label="What Inspire changed to start this run" data-testid="launch-notes"
+        <ul role="note" aria-label="What go/inspire changed to start this run" data-testid="launch-notes"
           className="mb-6 rounded-xl border border-warning/30 bg-warning-bg px-4 py-3 space-y-1 text-sm text-warning-fg">
           {launchNotes.map((note) => (
             <li key={note} className="flex items-start gap-2">
@@ -492,7 +492,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
               <TechnicalDetails items={statusDetails} className="mt-1" />
               {isWarning && unreadTables.length > 0 && <div className="mt-1"><RequestAccessBar objects={unreadTables.map((full_name) => ({ type: 'TABLE', full_name }))} onSent={() => {}} /></div>}
               {runInfo?.started_by && <p data-started-by="" className="mt-0.5 text-xs text-text-tertiary">Started by {runInfo.started_by}</p>}
-              {heroState === 'offline' && <p className="mt-1 text-xs text-warning-fg" data-offline-note="">Databricks is not answering right now. Inspire keeps the use cases it already has on screen.</p>}
+              {heroState === 'offline' && <p className="mt-1 text-xs text-warning-fg" data-offline-note="">Databricks is not answering right now. go/inspire keeps the use cases it already has on screen.</p>}
               {pollProblem && (
                 <div role="status" data-poll-problem={pollProblem.stop ? 'stopped' : 'checking'} className="mt-1 text-xs text-warning-fg">
                   <PlainMessage text={pollProblem.text} />
@@ -580,7 +580,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
         <RunSetupSummary widgetValues={session?.widget_values} />
       </div>
 
-      {again.error && !isFailed && <PlainMessage text={`Inspire could not run it again: ${again.error}`} securable="workspace" copy role="alert" data-run-again-error="" className="mb-6 text-xs text-error-fg" />}
+      {again.error && !isFailed && <PlainMessage text={`go/inspire could not run it again: ${again.error}`} securable="workspace" copy role="alert" data-run-again-error="" className="mb-6 text-xs text-error-fg" />}
       </MonitorHero>
 
       {/* ═══ Failed State ═══ */}
@@ -592,7 +592,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
               <p className="text-sm font-bold text-text-primary">What you can do</p>
               <p className="text-xs text-text-secondary mt-1" data-testid="monitor-failure-next">
                 {cannotRead && runUnrecorded
-                  ? 'Inspire has no record of this run, so it cannot show it here. Open the run in Databricks to see its state.'
+                  ? 'go/inspire has no record of this run, so it cannot show it here. Open the run in Databricks to see its state.'
                   : cannotRead
                   ? 'Ask the person who started this run, or a workspace admin, to give you access to it.'
                   : outcome.failed
@@ -603,7 +603,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
               <div className="mt-3 text-xs" data-testid="monitor-failure-choices">
                 <ChoiceList choices={monitorFailureChoices({ cannotRead, unrecorded: runUnrecorded })} mark="data-failure-choice" onPick={pickFailure} />
                 {again.busy && <p role="status" className="mt-2 text-text-secondary"><Loader2 size={14} className="inline animate-spin me-1" aria-hidden="true" />Starting the run again…</p>}
-                {again.error && <PlainMessage text={`Inspire could not run it again: ${again.error}`} securable="workspace" copy role="alert" data-run-again-error="" className="mt-2 text-error-fg" />}
+                {again.error && <PlainMessage text={`go/inspire could not run it again: ${again.error}`} securable="workspace" copy role="alert" data-run-again-error="" className="mt-2 text-error-fg" />}
                 {sent && <p role="status" className="mt-2 text-text-secondary select-all">{sent}</p>}
               </div>
             </div>
@@ -683,7 +683,7 @@ function RunSetupSummary({ widgetValues }) {
   const strategyText = String(widgetValues?.strategic_context || '').trim();
   if (!discovery && !strategyText) return null;
   const parsed = parseStrategicContext(strategyText);
-  let strategy = 'No strategy given, so Inspire uses common business goals';
+  let strategy = 'No strategy given, so go/inspire uses common business goals';
   if (parsed.mode === 'path') strategy = 'Customer strategy';
   else if (parsed.mode === 'tree') {
     const entries = countEntries(parsed.model.strategy);

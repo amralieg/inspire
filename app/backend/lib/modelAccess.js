@@ -133,16 +133,16 @@ function permissionFor(principal, denied, enforced, setup) {
         instructions: stopSteps(setup, principal),
         principal,
         why: `Unity Gateway is enforced on this workspace, so the pay-per-token endpoint ${names} is disabled and cannot be called. `
-          + `Inspire calls the model service ${services} instead, and ${principal} needs EXECUTE on it, plus USE CATALOG on system and USE SCHEMA on system.ai.`,
+          + `go/inspire calls the model service ${services} instead, and ${principal} needs EXECUTE on it, plus USE CATALOG on system and USE SCHEMA on system.ai.`,
       });
     }
-    return permissionRequired({ steps, instructions: stopSteps(setup, principal), principal, why: `Inspire runs the chat model ${names} as ${principal}, and that identity cannot query it yet.` });
+    return permissionRequired({ steps, instructions: stopSteps(setup, principal), principal, why: `go/inspire runs the chat model ${names} as ${principal}, and that identity cannot query it yet.` });
   }
   return permissionRequired({
     steps: [`In Databricks, open Serving, pick a chat model you can use, open its Permissions, and add ${principal} with Can query`],
     instructions: stopSteps(setup, principal),
     principal,
-    why: `Inspire runs a chat model as ${principal}, and no chat model is visible to that identity, so it cannot query one yet.`,
+    why: `go/inspire runs a chat model as ${principal}, and no chat model is visible to that identity, so it cannot query one yet.`,
   });
 }
 
@@ -218,7 +218,7 @@ async function modelCheck(args) {
   try {
     const plan = await planModelAccess(args);
     const ok = plan.blocked ? false : (plan.setup === 'unknown' || plan.setup === 'rate limit' ? null : true);
-    return { ok, plan, text: ok === false ? 'Inspire cannot call any chat model: a metastore admin grants EXECUTE on the model to the App SP.' : '' };
+    return { ok, plan, text: ok === false ? 'go/inspire cannot call any chat model: a metastore admin grants EXECUTE on the model to the App SP.' : '' };
   } catch (err) {
     return { ok: null, plan: null, text: '', why: String((err && err.message) || err) };
   }

@@ -33,7 +33,7 @@ export default function StopRunControl({ runId, business, apiFetch, open, onClos
       onStopped?.();
     } catch (err) {
       sent.current = false;
-      setError(err.message || 'Inspire could not stop this run.');
+      setError(err.message || 'go/inspire could not stop this run.');
     }
     setStopping(false);
   };

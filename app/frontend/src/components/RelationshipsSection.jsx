@@ -13,7 +13,7 @@ const PERSON = 'person';
 const SOURCE_TEXT = { [PERSON]: 'added by you' };
 
 const withTimeout = (promise, ms) => new Promise((resolve, reject) => {
-  const timer = setTimeout(() => reject(new Error('Inspire did not get an answer in time.')), ms);
+  const timer = setTimeout(() => reject(new Error('go/inspire did not get an answer in time.')), ms);
   promise.then((value) => { clearTimeout(timer); resolve(value); }, (err) => { clearTimeout(timer); reject(err); });
 });
 const shortName = (table) => table.split('.').pop();

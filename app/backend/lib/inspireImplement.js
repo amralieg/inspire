@@ -28,7 +28,7 @@ const { RUN_STATE_UNKNOWN, runStateText } = require('../../frontend/src/lib/runS
 const IMPLEMENT_OPERATION = 'Implement Use Cases';
 const IMPLEMENT_TABLE = '__inspire_implement';
 const IMPLEMENT_UNINSTALLED = 'uninstalled';
-const FIRST_RUN_CARRIED = 'The version before this one already saved this, so Inspire builds on its First run choice: ';
+const FIRST_RUN_CARRIED = 'The version before this one already saved this, so go/inspire builds on its First run choice: ';
 const IMPLEMENT_VIBE_NOT_MET = 'vibe_not_met';
 const IMPLEMENT_STATUSES = ['queued', 'filling', 'previewing', 'building_outputs', 'checking', 'ready', 'ready_with_warnings', 'failed',
   IMPLEMENT_UNINSTALLED];
@@ -64,11 +64,11 @@ const INSPIRE_NOT_SETTINGS = ['result_table', 'model_name', 'ai_endpoint', 'as_o
 const INSPIRE_TIER_SETTINGS = { measured: ['act_now_amount', 'review_amount'], predicted: ['act_now_share', 'review_share'] };
 const INSPIRE_FAMILY_FLAGGING = { A: ['min_probability'], B: ['alert_quantile', 'max_alerts_per_run'], C: ['flag_segments'], D: ['min_score', 'items_per_entity'],
   E: ['min_deviation'], F: [], G: [], H: [] };
-const IMPLEMENT_SETTINGS_NO_SIGN_IN = 'Inspire cannot reach the App\u2019s settings: the App answers only a signed-in person, and this request carries no sign-in, '
+const IMPLEMENT_SETTINGS_NO_SIGN_IN = 'go/inspire cannot reach the App\u2019s settings: the App answers only a signed-in person, and this request carries no sign-in, '
   + 'so they show here as built. Open the App to change them.';
 const IMPLEMENT_ALL_SETTINGS = 'all settings (Add or change features, then Open all settings)';
 const IMPLEMENT_SETTINGS_NO_APP = `This MVP has no App, so its settings change in ${IMPLEMENT_ALL_SETTINGS}, where the Settings step saves them without rebuilding the notebook.`;
-const IMPLEMENT_SETTINGS_NOT_APP_URL = 'The App\u2019s address is not a Databricks App address, so Inspire does not send your sign-in to it.';
+const IMPLEMENT_SETTINGS_NOT_APP_URL = 'The App\u2019s address is not a Databricks App address, so go/inspire does not send your sign-in to it.';
 const IMPLEMENT_SETTINGS_NOT_BUILT = 'Nothing of this MVP is built yet, so it has no settings to change here; the wizard\u2019s Settings step sets the first values.';
 const IMPLEMENT_RUN_PROFILES = ['preview', 'full'];
 const IMPLEMENT_FILTER_OPS = ['=', '!=', '>', '>=', '<', '<=', 'in', 'not in', 'between'];
@@ -107,14 +107,14 @@ const IMPLEMENT_APP_ACCESS_CHOICE = "choose who the App reads its data as: 'user
 const IMPLEMENT_APP_BACKEND_CHOICE = "choose where the App reads its data: 'lakebase' (its pages load instantly) or 'delta' (Delta tables, its pages take a few seconds to load)";
 const IMPLEMENT_APP_INSIDE = 'inspire';
 const IMPLEMENT_APP_PLACEMENTS = ['domain', 'use_case', 'business', IMPLEMENT_APP_INSIDE];
-const IMPLEMENT_APP_PLACEMENT_CHOICE = "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), "
-  + "'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing)";
+const IMPLEMENT_APP_PLACEMENT_CHOICE = "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), "
+  + "'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing)";
 const IMPLEMENT_APP_HOSTED_ERRORS = {
-  backend: 'a page inside Inspire reads Delta tables; Lakebase needs an App of its own',
-  merge: 'a page inside Inspire belongs to this use case alone, so it cannot be added to another App; leave outputs.merge.app empty',
-  warehouse: 'a page inside Inspire needs outputs.app_warehouse_id, the SQL warehouse the App reads with; the App needs CAN MANAGE on it',
-  inspire_url: 'outputs.inspire_url must be the https address of the Inspire App with nothing after its host, such as '
-    + "https://inspire.example.com: every App page and dashboard links to its use case on Inspire's Review page",
+  backend: 'a page inside go/inspire reads Delta tables; Lakebase needs an App of its own',
+  merge: 'a page inside go/inspire belongs to this use case alone, so it cannot be added to another App; leave outputs.merge.app empty',
+  warehouse: 'a page inside go/inspire needs outputs.app_warehouse_id, the SQL warehouse the App reads with; the App needs CAN MANAGE on it',
+  inspire_url: 'outputs.inspire_url must be the https address of the go/inspire App with nothing after its host, such as '
+    + "https://inspire.example.com: every App page and dashboard links to its use case on go/inspire's Review page",
 };
 const IMPLEMENT_APP_HOSTED_ID_RE = /^[a-z0-9-]{1,63}$/;
 const IMPLEMENT_APP_HOSTED_URL_RE = /^https:\/\/(?=[a-z0-9.-]{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/;
@@ -159,7 +159,7 @@ const IMPLEMENT_COLUMNS = [
 const IMPLEMENT_UNREAD_COLUMNS = ['asset_snapshots'];
 const IMPLEMENT_VARIANT_COLUMNS = IMPLEMENT_COLUMNS.filter(([, t]) => t === 'VARIANT').map(([n]) => n);
 const IMPLEMENT_NOT_AVAILABLE =
-  'Start Use Case MVP with Genie needs the Inspire Database: set it in Settings, then try again.';
+  'Start Use Case MVP with Genie needs the go/inspire Database: set it in Settings, then try again.';
 
 function badRequest(message, statusCode = 400) {
   const err = new Error(message);
@@ -782,7 +782,7 @@ function partProblems(built, spec) {
   for (const id of [...new Set([...retry, ...vibedParts(built, spec)])]) {
     if (!partBuilt(built, id)) {
       const { label } = implementPart(id, implementNotebookImpact(assets));
-      problems.push(`Inspire has not built the ${label} on this MVP, so it cannot rebuild it with your vibes; pick one this MVP built`);
+      problems.push(`go/inspire has not built the ${label} on this MVP, so it cannot rebuild it with your vibes; pick one this MVP built`);
     }
   }
   return problems;
@@ -1092,10 +1092,10 @@ function implementKpiTargetProblems(raw, options, history = []) {
   const newest = [...(history || [])].sort((a, b) => (b.spec_version || 0) - (a.spec_version || 0))[0];
   if (newest && implementKpiKey(target) === implementKpiChoice(newest.spec_json)) return [];
   if (!names.length) {
-    return [`kpi.target ${shownValue(target)} is not one of this use case's KPIs: it has none yet, so Inspire evaluates the best KPIs for it when it builds; `
-      + 'send no kpi.target to let Inspire pick'];
+    return [`kpi.target ${shownValue(target)} is not one of this use case's KPIs: it has none yet, so go/inspire evaluates the best KPIs for it when it builds; `
+      + 'send no kpi.target to let go/inspire pick'];
   }
-  return [`kpi.target ${shownValue(target)} is not one of this use case's KPIs (${names.join(', ')}); send one of them, or no kpi.target to let Inspire pick`];
+  return [`kpi.target ${shownValue(target)} is not one of this use case's KPIs (${names.join(', ')}); send one of them, or no kpi.target to let go/inspire pick`];
 }
 
 function appOwners(outputs, on, errors, impact = null) {
@@ -1211,13 +1211,13 @@ function appSettings(outputs, on, shell, errors, legacyAccess = '', experience =
     const picked = chosenText === null ? null : chosenText.toLowerCase();
     if (picked === '') continue;
     if (picked !== null && list.includes(picked)) look[key] = picked;
-    else errors.push(`the App ${key} ${shownValue(value)} is not one Inspire offers; pick one of ${list.join(', ')}`);
+    else errors.push(`the App ${key} ${shownValue(value)} is not one go/inspire offers; pick one of ${list.join(', ')}`);
   }
   for (const [key, value] of Object.entries(objectField(outputs.app_options, 'outputs.app_options', errors))) {
     if (!IMPLEMENT_APP_OPTION_KEYS.includes(key) && !IMPLEMENT_APP_CHOICE_KEYS.includes(key)) {
       errors.push(`the App has no option ${shownValue(key)}; its options are ${IMPLEMENT_APP_OPTION_KEYS.join(', ')}`);
     } else if (key === 'experience') {
-      if (value != null && !IMPLEMENT_APP_EXPERIENCES.includes(value)) errors.push(`the App experience ${shownValue(value)} is not one Inspire offers; pick one of ${IMPLEMENT_APP_EXPERIENCES.join(', ')}`);
+      if (value != null && !IMPLEMENT_APP_EXPERIENCES.includes(value)) errors.push(`the App experience ${shownValue(value)} is not one go/inspire offers; pick one of ${IMPLEMENT_APP_EXPERIENCES.join(', ')}`);
       else if (value != null) options[key] = value;
     } else if (value != null && typeof value !== 'boolean') {
       errors.push(`the App option ${key} must be true or false, not ${shownValue(value)}`);
@@ -1242,7 +1242,7 @@ function appSettings(outputs, on, shell, errors, legacyAccess = '', experience =
 
 function appChartKinds(raw, kinds, errors) {
   if (!kinds) {
-    if (raw != null && !(Array.isArray(raw) && !raw.length)) errors.push("this Inspire agent notebook draws the charts Genie picks, so it cannot take the kinds of chart you picked; update Inspire to pick them");
+    if (raw != null && !(Array.isArray(raw) && !raw.length)) errors.push("this go/inspire agent notebook draws the charts Genie picks, so it cannot take the kinds of chart you picked; update go/inspire to pick them");
     return null;
   }
   if (raw == null) return [];
@@ -1264,7 +1264,7 @@ function appChartKinds(raw, kinds, errors) {
 
 function appScreens(raw, screens, errors) {
   if (!screens) {
-    if (isPlainObject(raw) && Object.values(raw).some((v) => v === false)) errors.push('this Inspire agent notebook shows every App page, so it cannot turn one off; update Inspire to turn pages off');
+    if (isPlainObject(raw) && Object.values(raw).some((v) => v === false)) errors.push('this go/inspire agent notebook shows every App page, so it cannot turn one off; update go/inspire to turn pages off');
     return null;
   }
   const pages = Object.fromEntries(screens.map((key) => [key, true]));
@@ -1293,7 +1293,7 @@ function mergeChoices(outputs, chosen, errors) {
     if (!id || !chosen[name]) continue;
     const target = name === 'app' ? id.toLowerCase() : id;
     if ((name === 'app' ? IMPLEMENT_APP_NAME_RE : IMPLEMENT_MERGE_ID_RE).test(target)) out[name] = target;
-    else errors.push(`outputs.merge.${name} ${shownValue(value)} must name an existing Inspire ${IMPLEMENT_MERGE_LABELS[name]}`);
+    else errors.push(`outputs.merge.${name} ${shownValue(value)} must name an existing go/inspire ${IMPLEMENT_MERGE_LABELS[name]}`);
   }
   return out;
 }
@@ -1407,8 +1407,8 @@ function implementTableName(catalog, schema) {
 function implementTableCreateSql(table) {
   const columns = IMPLEMENT_COLUMNS.map(([name, kind]) => `\`${name}\` ${kind}`).join(', ');
   return `CREATE TABLE IF NOT EXISTS ${table} (${columns}) USING DELTA CLUSTER BY (\`session_id\`, \`use_case_id\`) `
-    + "COMMENT 'Start Use Case MVP with Genie: one row per wizard spec version. The Inspire App inserts the spec and the id of the run "
-    + "that builds it; the Inspire agent writes every other column.'";
+    + "COMMENT 'Start Use Case MVP with Genie: one row per wizard spec version. The go/inspire App inserts the spec and the id of the run "
+    + "that builds it; the go/inspire agent writes every other column.'";
 }
 
 // The wide per-build blobs a run-wide list never shows: with hundreds of use cases they pass the 25 MiB inline cap.
@@ -1625,7 +1625,7 @@ function mergeProblems(spec, targets, held = {}) {
     }
     if (str(held[name]) === id) continue;
     if (!target) {
-      problems.push(`${id} is not ${IMPLEMENT_MERGE_NOUNS[name]} Inspire built that Inspire can open: pick one Inspire lists, or create a new one`);
+      problems.push(`${id} is not ${IMPLEMENT_MERGE_NOUNS[name]} go/inspire built that go/inspire can open: pick one go/inspire lists, or create a new one`);
     } else if (name === 'app' && appMergeBlock(target, outputs.app_access)) {
       problems.push(appMergeBlock(target, outputs.app_access));
     }
@@ -1696,7 +1696,7 @@ function implementVersionParameters({ sessionId, useCaseId, specVersion }) {
   ];
 }
 
-const IMPLEMENT_RUN_STARTED_MESSAGE = 'Inspire started building this version.';
+const IMPLEMENT_RUN_STARTED_MESSAGE = 'go/inspire started building this version.';
 
 function implementRunStartedStatement(table, { sessionId, useCaseId, specVersion, runId, message }) {
   const run = /^\d{1,19}$/.test(str(runId)) ? { name: 'run', value: str(runId), type: 'BIGINT' } : { name: 'run', type: 'BIGINT' };
@@ -1788,7 +1788,7 @@ function implementEndedBy(state, details, stopper = null) {
 
 function implementStoppedText(endedBy, stopper) {
   if (endedBy === 'user') return `stopped by ${str(stopper.person)} from the Build page`;
-  return 'stopped outside Inspire';
+  return 'stopped outside go/inspire';
 }
 
 function implementStalled(row, run, now = Date.now(), stopper = null) {
@@ -2021,8 +2021,8 @@ function stampIsCurrent(built, current) {
 
 function builtWithText(built, current) {
   const release = built ? str(built.version).trim() : '';
-  if (!release) return 'an earlier Inspire release';
-  return release === str(current.version) ? `an earlier build of Inspire ${release}` : `Inspire ${release}`;
+  if (!release) return 'an earlier go/inspire release';
+  return release === str(current.version) ? `an earlier build of go/inspire ${release}` : `go/inspire ${release}`;
 }
 
 function olderBuildNote(history, current) {
@@ -2048,7 +2048,7 @@ function appShellUpdate(history, current) {
   if (stampIsCurrent(built, current)) return null;
   return {
     version,
-    text: `The App runs the App code of ${builtWithText(built, current)}. Update it to Inspire ${str(current.version)}: Inspire deploys the same pages, settings and data `
+    text: `The App runs the App code of ${builtWithText(built, current)}. Update it to go/inspire ${str(current.version)}: go/inspire deploys the same pages, settings and data `
       + 'with the App code of this release, without calling Genie.',
   };
 }
@@ -2117,7 +2117,7 @@ function runPagesView(pages, { who = '', stateOf = null } = {}) {
     if (page.kind !== IMPLEMENT_APP_INSIDE) return { ...shown, owner };
     if (conflict) {
       return { ...shown, owner, state: 'failed', reason: '', error: `the page id ${page.id} is also used by ${conflict.name || conflict.use_case_id} `
-        + `(${conflict.use_case_id} of session ${conflict.session_id}), published later, so this page cannot open Inside Inspire; give it its own App` };
+        + `(${conflict.use_case_id} of session ${conflict.session_id}), published later, so this page cannot open Inside go/inspire; give it its own App` };
     }
     const state = stateOf ? stateOf(page.id, { owner }) : RUN_STOPPED;
     return { ...shown, owner, path: `/run/${page.id}/#/${encodeURIComponent(page.page)}`, ...state };
@@ -2189,7 +2189,7 @@ function mvpActionProblems(history, spec) {
   if (spec.uninstall && rows[0] && rows[0].status === IMPLEMENT_UNINSTALLED) {
     problems.push(`this MVP was uninstalled in v${rows[0].spec_version}, so there is nothing left to remove`);
   } else if (spec.uninstall && !built && !kept.length && !rows.some((r) => r.notebook_path || r.job_id)) {
-    problems.push('Inspire has built nothing for this use case yet, so there is nothing to uninstall');
+    problems.push('go/inspire has built nothing for this use case yet, so there is nothing to uninstall');
   }
   for (const version of spec.remove_kept || []) {
     if (!kept.some((a) => Number(a.version) === version)) problems.push(`v${version} has nothing kept live, so there is nothing of it to remove`);
@@ -2236,7 +2236,7 @@ const IMPLEMENT_SETTINGS_OWNERS = 'Only the owners of this use case can change i
 
 function implementSettingsOwnerRefusal(before, requester) {
   const who = personKey(requester);
-  if (!who) return { status: 403, message: 'Inspire could not tell who you are, so it cannot check that you own this MVP' };
+  if (!who) return { status: 403, message: 'go/inspire could not tell who you are, so it cannot check that you own this MVP' };
   if (implementOwners(before).includes(who)) return null;
   return { status: 403, message: IMPLEMENT_SETTINGS_OWNERS.replace('{live}', String(before.spec_version)) };
 }
@@ -2261,7 +2261,7 @@ function planSubmission(history, spec, stalled = null, { requester = null, table
   const refused = appShellUpdateRefusal(rows, spec, requester);
   if (refused) throw badRequest(refused.message, refused.status);
   const unsafe = vibeRefusals(specVibeAsks(spec));
-  if (unsafe.length) throw badRequest(`Inspire did not build this version: ${vibeRefusalText(unsafe)}`);
+  if (unsafe.length) throw badRequest(`go/inspire did not build this version: ${vibeRefusalText(unsafe)}`);
   const built = rows.find((r) => IMPLEMENT_DONE_STATUSES.includes(r.status)) || null;
   if (built && spec.based_on_version != null && built.spec_version > spec.based_on_version) {
     throw badRequest(`v${built.spec_version} was built after the version you edited (v${spec.based_on_version}); `
@@ -2281,7 +2281,7 @@ function planSubmission(history, spec, stalled = null, { requester = null, table
   }
   if (summary.undecided.length) {
     throw badRequest(`choose whether to delete or keep ${joinAnd(summary.undecided.map((n) => IMPLEMENT_OUTPUT_LABELS[n]))}, `
-      + 'which you unticked; Inspire never deletes an output without asking');
+      + 'which you unticked; go/inspire never deletes an output without asking');
   }
   if (nextIsAppUpdate(rows, spec)) summary.update = ['app'];
   const unchanged = Boolean(summary.nothing_to_do && latest && IMPLEMENT_DONE_STATUSES.includes(latest.status));
@@ -2371,7 +2371,7 @@ function pickedTableError(err, table) {
 // renamed, or cannot be read by the person. Both causes are named, and the next action is the swap the preview also names.
 function unreadableTableError(table) {
   const t = tableParts(table);
-  return Object.assign(new Error(`${t.catalog}.${t.schema}.${t.table} has no columns Inspire can read. It was dropped or renamed, `
+  return Object.assign(new Error(`${t.catalog}.${t.schema}.${t.table} has no columns go/inspire can read. It was dropped or renamed, `
     + 'or your access does not include it. Swap it in Edit > Data step for the table you mean.'), { statusCode: 404 });
 }
 
@@ -2726,9 +2726,9 @@ function checkedSourceTables(spec, involved) {
   return uniqueTables([...picks.map((p) => p.chosen), ...swappedOut.map((p) => p.original)]);
 }
 
-const IMPLEMENT_TABLES_NO_SIGN_IN = 'Inspire reads the new tables as its App, and this request has no App credential, so it cannot tell whether the change rebuilds anything. '
+const IMPLEMENT_TABLES_NO_SIGN_IN = 'go/inspire reads the new tables as its App, and this request has no App credential, so it cannot tell whether the change rebuilds anything. '
   + 'Reload the App and try again';
-const IMPLEMENT_SWAPS_NO_SIGN_IN = 'Inspire looks for similar tables as its App, and this request has no App credential, so it suggests none. Reload the App and try again';
+const IMPLEMENT_SWAPS_NO_SIGN_IN = 'go/inspire looks for similar tables as its App, and this request has no App credential, so it suggests none. Reload the App and try again';
 const IMPLEMENT_SWAPS_TOO_SLOW = 'The search for similar tables took too long. Use Search for another table to pick one.';
 
 const lowerName = (value) => str(value).trim().toLowerCase();
@@ -2839,7 +2839,7 @@ function implementTableChangeText(previous, next, change, nextVersion) {
   }
   if (change && change.class === 'data') {
     const lost = (change.missing || []).map((m) => ` Missing on ${m.table}: ${m.columns.join(', ')}.`).join('');
-    return { text: `Inspire rebuilds this use case with Genie as version ${nextVersion} and shows the checklist.${lost}`,
+    return { text: `go/inspire rebuilds this use case with Genie as version ${nextVersion} and shows the checklist.${lost}`,
       save: `Save and rebuild as version ${nextVersion}` };
   }
   return { text: '', save: '' };
@@ -2871,7 +2871,7 @@ function implementUsedColumns(evidence, original, readColumns) {
 
 function implementTablesUnreadable(tables) {
   const one = tables.length === 1;
-  return `Inspire cannot read the columns of ${one ? 'this table' : `${tables.length} tables`} with your sign-in: ${one ? 'the table does' : 'the tables do'} not exist or you cannot read ${one ? 'it' : 'them'}`;
+  return `go/inspire cannot read the columns of ${one ? 'this table' : `${tables.length} tables`} with your sign-in: ${one ? 'the table does' : 'the tables do'} not exist or you cannot read ${one ? 'it' : 'them'}`;
 }
 
 function tableProbeStatement(name) {
@@ -2905,7 +2905,7 @@ function missingTablesMessage(missing) {
   return `the preview cannot run because these source tables are missing or not readable: ${lostTablesList(missing)}. Open Edit, Data step, to ${lostTablesAction(missing)}`;
 }
 
-const APP_OWNER_RE = /^Inspire use case (\S+) \(session (\d+)\)(?::\s*([\s\S]*))?/;
+const APP_OWNER_RE = /^go/inspire use case (\S+) \(session (\d+)\)(?::\s*([\s\S]*))?/;
 
 function joinedApps(history) {
   const joined = new Map();
@@ -2960,7 +2960,7 @@ function jobRunsFrom(got, job = null) {
   if (!got.ok) return { ok: false, error: str(d.message || d.error || `HTTP ${got.status}`), runs: [] };
   if (job && !job.ok) {
     const j = (job.data && typeof job.data === 'object') ? job.data : {};
-    return { ok: false, error: `Inspire cannot see this job, so it cannot list its runs: ${str(j.message || j.error || `HTTP ${job.status}`)}`, runs: [] };
+    return { ok: false, error: `go/inspire cannot see this job, so it cannot list its runs: ${str(j.message || j.error || `HTTP ${job.status}`)}`, runs: [] };
   }
   return {
     ok: true,
@@ -3212,7 +3212,7 @@ function schemaAccess(rows, t, options = {}) {
     return { ...access, missing: `schema ${t.catalog}.${t.schema} does not exist or you have no access to it; create it or pick another schema` };
   }
   if (!holds(['catalog'], 'USE CATALOG')) access.needs.push(`USE CATALOG on ${t.catalog}`);
-  if (creates) return { ...access, creates: `Inspire creates the schema ${t.catalog}.${t.schema} for this use case at the Results step` };
+  if (creates) return { ...access, creates: `go/inspire creates the schema ${t.catalog}.${t.schema} for this use case at the Results step` };
   if (!holds(['catalog', 'schema'], 'USE SCHEMA')) access.needs.push(`USE SCHEMA on ${t.catalog}.${t.schema}`);
   return access;
 }
@@ -3235,7 +3235,7 @@ function trainsModel(useCase) {
 
 function accessSubject(builder) {
   if (!builder) return { who: 'you', need: 'need', it: 'you', itNeeds: 'you need' };
-  const who = 'Inspire';
+  const who = 'go/inspire';
   return { who, need: 'needs', it: 'it', itNeeds: 'it needs' };
 }
 
@@ -3243,7 +3243,7 @@ function modelAccess(rows, modelName, options = {}) {
   const t = tableParts(modelName);
   const model = `${t.catalog}.${t.schema}.${t.table}`;
   const access = schemaAccess(rows, t, options);
-  if (access.missing) return { ok: false, detail: `${access.missing}, so Inspire cannot register the model ${model} there` };
+  if (access.missing) return { ok: false, detail: `${access.missing}, so go/inspire cannot register the model ${model} there` };
   const needs = [...access.needs];
   if (!access.creates && !access.holds(['catalog', 'schema'], 'CREATE MODEL')) needs.push(`CREATE MODEL on ${t.catalog}.${t.schema}`);
   const by = accessSubject(options.builder);
@@ -3281,7 +3281,7 @@ function outputAccess(rows, name, options = {}) {
   const app = missing ? { ok: false, detail: `a new App cannot read the table: ${missing}` }
     : readable.gaps.length
       ? { ok: false, detail: appAccessMessage(table, readable.gaps), permission: appAccessPermission(readable.gaps) }
-      : { ok: true, detail: `Inspire can give a new App read access to ${table}` };
+      : { ok: true, detail: `go/inspire can give a new App read access to ${table}` };
   return { table, exists, identity, write, grant, app };
 }
 
@@ -3354,8 +3354,8 @@ const IMPLEMENT_BELOW_CATALOG_VIEWS = [
   ['function', 'routine_privileges', 'routine_schema', 'routine_name'],
 ];
 
-const IMPLEMENT_GRANT_NO_SIGN_IN = 'Inspire grants with your own sign-in, and this request carries none, so it grants nothing';
-const IMPLEMENT_APP_TOKEN_MISSING = 'Inspire has no credential for its App to read with, so it reads nothing; reload the App and try again';
+const IMPLEMENT_GRANT_NO_SIGN_IN = 'go/inspire grants with your own sign-in, and this request carries none, so it grants nothing';
+const IMPLEMENT_APP_TOKEN_MISSING = 'go/inspire has no credential for its App to read with, so it reads nothing; reload the App and try again';
 const IMPLEMENT_GRANT_KINDS = ['new_apps', 'source_tables'];
 
 function belowCatalogStatement(catalog) {
@@ -3420,15 +3420,15 @@ function newAppsAccessOffer(name, personRows, appGaps) {
 }
 
 function newAppsAccessText(catalog, decision, real) {
-  if (decision === 'grant') return `Inspire granted USE CATALOG on ${catalog} to account users with your sign-in, which opens no data by itself`;
+  if (decision === 'grant') return `go/inspire granted USE CATALOG on ${catalog} to account users with your sign-in, which opens no data by itself`;
   if (decision === 'held') return `account users already hold USE CATALOG on ${catalog}`;
   if (decision === 'below') {
     const shown = real.slice(0, IMPLEMENT_REAL_GRANTS_SHOWN);
     const more = real.length - shown.length;
-    return `Inspire did not grant USE CATALOG on ${catalog} to account users: they already hold ${joinAnd(more ? [...shown, `${more} more`] : shown)}, `
-      + 'which USE CATALOG would open to every account user. Ask your data owner to grant MANAGE on it to Inspire, or to choose which of them to keep';
+    return `go/inspire did not grant USE CATALOG on ${catalog} to account users: they already hold ${joinAnd(more ? [...shown, `${more} more`] : shown)}, `
+      + 'which USE CATALOG would open to every account user. Ask your data owner to grant MANAGE on it to go/inspire, or to choose which of them to keep';
   }
-  return `Inspire cannot grant on ${catalog}: its owner or a MANAGE holder must grant it`;
+  return `go/inspire cannot grant on ${catalog}: its owner or a MANAGE holder must grant it`;
 }
 
 function builtInSampleTable(name) {
@@ -3449,14 +3449,14 @@ function sampleCopyTarget(resultTable, sample) {
 function builtInSampleMessage(tables) {
   const one = tables.length === 1;
   const subject = one ? tables[0] : `${tables.length} source tables`;
-  return `${subject} ${one ? 'is' : 'are'} in the built-in samples catalog and you cannot read ${one ? 'it' : 'them'} either, so Inspire cannot copy ${one ? 'it' : 'them'}`;
+  return `${subject} ${one ? 'is' : 'are'} in the built-in samples catalog and you cannot read ${one ? 'it' : 'them'} either, so go/inspire cannot copy ${one ? 'it' : 'them'}`;
 }
 
 
 function abacUnreadableSentence(label, { app = false } = {}) {
   const name = str(label).trim();
   const who = app ? 'The App' : (name || 'The build');
-  return `${who} cannot read the access policies of the source table, so Inspire cannot tell whether the results keep them`;
+  return `${who} cannot read the access policies of the source table, so go/inspire cannot tell whether the results keep them`;
 }
 
 function appReadGrantsOffer(tables, plans, app) {
@@ -3474,9 +3474,9 @@ function appReadGrantsOffer(tables, plans, app) {
 }
 
 const APP_READ_JOBS = {
-  build: { who: 'the build', reader: 'the App', grant: 'Use Let Inspire read these tables to run' },
+  build: { who: 'the build', reader: 'the App', grant: 'Use Let go/inspire read these tables to run' },
   // REQ-418: Discover's job runs as the App too, so its text names the App, never the person.
-  discover: { who: 'Discover', reader: 'the App', grant: 'Use Let Inspire read these tables to run' },
+  discover: { who: 'Discover', reader: 'the App', grant: 'Use Let go/inspire read these tables to run' },
 };
 
 
@@ -3491,8 +3491,8 @@ function appUnreadableMessage(offer, job = 'build') {
   const one = offer.tables.length === 1;
   const count = one ? 'a source table' : `${offer.tables.length} source tables`;
   // REQ-418: the App's service principal reads for every person, so the message names the App's read, never the person's own access.
-  const head = `${words.who} cannot read ${count}: Inspire needs read access to ${one ? 'this table' : 'these tables'}`;
-  if (!offer.grants.length) return `${head}, and Inspire finds no missing grant to name: ask your data owner why ${words.reader} cannot read ${one ? 'it' : 'them'}`;
+  const head = `${words.who} cannot read ${count}: go/inspire needs read access to ${one ? 'this table' : 'these tables'}`;
+  if (!offer.grants.length) return `${head}, and go/inspire finds no missing grant to name: ask your data owner why ${words.reader} cannot read ${one ? 'it' : 'them'}`;
   return `${head}. ${offer.can_grant ? words.grant : `Ask your data owner to give ${words.reader} access`}: the details for your admin are in Permission Required`;
 }
 
@@ -3643,8 +3643,8 @@ function newAppReadsWarning(unshared) {
   if (!unshared.length) return '';
   const one = unshared.length === 1;
   const owners = joinAnd([...new Set(unshared.map((t) => ownerLabel(t.owner)))]);
-  return `Inspire cannot share ${joinAnd(unshared.map((t) => (t.owner ? `${t.table} (owned by ${ownerLabel(t.owner)})` : t.table)))} with the App this build makes, `
-    + `because Inspire neither owns nor manages ${one ? 'it' : 'them'}, so the App cannot read ${one ? 'it' : 'them'} on its own. The build still runs. `
+  return `go/inspire cannot share ${joinAnd(unshared.map((t) => (t.owner ? `${t.table} (owned by ${ownerLabel(t.owner)})` : t.table)))} with the App this build makes, `
+    + `because go/inspire neither owns nor manages ${one ? 'it' : 'them'}, so the App cannot read ${one ? 'it' : 'them'} on its own. The build still runs. `
     + `When it ends, the Build page offers Grant access with my permissions to grant ${one ? 'it' : 'them'} as you in one click, or the grant SQL to send to ${owners}`;
 }
 
@@ -3654,7 +3654,7 @@ function gapList(gaps) {
 
 function accessGapMessage(who, gaps) {
   const it = gaps.length === 1 ? 'it' : 'them';
-  return `${who} may not be able to read the result table: Inspire cannot grant ${gaps.length === 1 ? 'this access' : 'these accesses'}, because it `
+  return `${who} may not be able to read the result table: go/inspire cannot grant ${gaps.length === 1 ? 'this access' : 'these accesses'}, because it `
     + `does not manage ${it}. If ${who} does not have ${it} yet, ask your data owner to give ${it} access: the details for your admin are in Permission Required`;
 }
 
@@ -3670,7 +3670,7 @@ function appAccessMessage(table, gaps) {
   // REQ-456: when USE CATALOG on the catalog is the only gap, another table location cannot help; name the statement and the installer
   if (gaps.length && gaps.every((g) => g.level === 'catalog' && g.privilege === 'USE CATALOG')) {
     return `a new App could not read the result table: it cannot open the catalog yet. `
-      + `Ask your Databricks admin to run the Inspire installer again (it opens no data by itself)`;
+      + `Ask your Databricks admin to run the go/inspire installer again (it opens no data by itself)`;
   }
   const one = gaps.length === 1;
   // the places the grant is missing on, in plain words (the App tile names them the same way)
@@ -3678,8 +3678,8 @@ function appAccessMessage(table, gaps) {
   const shared = gaps.length && gaps.every((g) => IMPLEMENT_TRAVERSE_PRIVILEGES.includes(g.privilege))
     ? `, or give all account users the same access, which ${one ? 'opens' : 'open'} no data by ${one ? 'itself' : 'themselves'}`
     : '';
-  return `a new App could not read the result table: it needs ${one ? 'this access' : 'access'} ${places} that Inspire cannot give it. `
-    + `Ask your data owner to give the App that access: the details for your admin are in Permission Required${shared}; or choose a result table in a catalog and schema Inspire manages`;
+  return `a new App could not read the result table: it needs ${one ? 'this access' : 'access'} ${places} that go/inspire cannot give it. `
+    + `Ask your data owner to give the App that access: the details for your admin are in Permission Required${shared}; or choose a result table in a catalog and schema go/inspire manages`;
 }
 
 function principalNames(principals) {
@@ -3702,27 +3702,27 @@ function shareWarehouseWarnings(warehouse, principals, viewed, warehouseName) {
   const name = str(warehouseName).trim() || 'the SQL warehouse';
   const one = who.length === 1;
   return [`${joinAnd(who)} ${one ? 'needs' : 'need'} CAN USE on ${name} to open ${joinAnd(opens)}, because they query with their own `
-    + `access, and Inspire may not be able to grant it: ask the warehouse owner to give ${one ? 'it' : 'them'} CAN USE on ${name}, `
-    + `or to give Inspire CAN MANAGE on it`];
+    + `access, and go/inspire may not be able to grant it: ask the warehouse owner to give ${one ? 'it' : 'them'} CAN USE on ${name}, `
+    + `or to give go/inspire CAN MANAGE on it`];
 }
 
 function warehouseManageCheck(got, identities, groups, warehouseName, forApp = false, members) {
   const name = str(warehouseName).trim() || 'the SQL warehouse';
   const cannot = forApp
-    ? `Inspire cannot manage ${name}, so the App cannot read and save with it: ask the warehouse owner to grant Inspire CAN MANAGE `
+    ? `go/inspire cannot manage ${name}, so the App cannot read and save with it: ask the warehouse owner to grant go/inspire CAN MANAGE `
       + 'on it, or pick another SQL warehouse for the App'
-    : `Inspire cannot manage ${name}, so it cannot give a new App access to it: ask the warehouse owner to grant `
-      + 'Inspire CAN MANAGE on it, or re-run the Inspire installer';
+    : `go/inspire cannot manage ${name}, so it cannot give a new App access to it: ask the warehouse owner to grant `
+      + 'go/inspire CAN MANAGE on it, or re-run the go/inspire installer';
   if (!got || !got.ok) {
     const status = got ? Number(got.status) : 0;
     if (status === 401 || status === 403) return { ok: false, detail: cannot };
     const d = got && got.data && typeof got.data === 'object' ? got.data : {};
-    return { ok: false, detail: `Inspire could not check its permission on ${name}: ${str(d.message || d.error || (status > 0 ? `HTTP ${status}` : 'no response'))}` };
+    return { ok: false, detail: `go/inspire could not check its permission on ${name}: ${str(d.message || d.error || (status > 0 ? `HTTP ${status}` : 'no response'))}` };
   }
   const held = (identities || []).some((i) => str(i).trim()) ? holdsManage(got.data, identities, groups, members) : null; // REQ-597 L1-7: nobody to probe is "could not check", never green
-  if (held === null) return { ok: null, detail: `Inspire could not tell whether it can manage ${name}` };
+  if (held === null) return { ok: null, detail: `go/inspire could not tell whether it can manage ${name}` };
   if (!held) return { ok: false, detail: cannot };
-  return { ok: true, detail: forApp ? `the App can read and save with ${name}` : `Inspire can give a new App access to ${name}` };
+  return { ok: true, detail: forApp ? `the App can read and save with ${name}` : `go/inspire can give a new App access to ${name}` };
 }
 
 function holdsManage(acl, identities, groups, members) {
@@ -3762,7 +3762,7 @@ function resultTableProblem(table, columns, otherRows) {
   if (!names.size) return '';
   const missing = IMPLEMENT_RESULT_KEY_COLUMNS.filter((c) => !names.has(c));
   if (missing.length) {
-    return `${table} already exists and is not an Inspire result table (it has no ${joinAnd(missing)}); pick a new table name so Inspire never rewrites it`;
+    return `${table} already exists and is not a go/inspire result table (it has no ${joinAnd(missing)}); pick a new table name so go/inspire never rewrites it`;
   }
   const others = Number(otherRows) || 0;
   if (others > 0) {
@@ -3892,14 +3892,14 @@ function useCaseSchemaOwner(held, { inspireDatabase, useCaseId, sessionId }) {
 }
 
 function ownSchemaStrandedNote(schema, next) {
-  const skipped = `${schema} is from an earlier Inspire install that this App cannot write to`;
+  const skipped = `${schema} is from an earlier go/inspire install that this App cannot write to`;
   return next ? `${skipped}, so this use case's own schema is ${next}.` : `${skipped}.`;
 }
 
 // REQ-131, REQ-260: the CREATE SCHEMA grant the own-schema fallback needs. The route carries it as the Permission Required entry; the prose names the dialog.
 function ownSchemaPermission(catalog, me) {
   return permissionRequired({ statements: [`GRANT CREATE SCHEMA ON CATALOG \`${catalog}\` TO \`${me}\``], // PERMISSION_DIALOG
-    principal: me, why: `The Inspire App cannot create the use case schema in ${catalog}, and the App creates it at the Results step.` });
+    principal: me, why: `The go/inspire App cannot create the use case schema in ${catalog}, and the App creates it at the Results step.` });
 }
 
 function useCaseSchemaPlace({ inspireDatabase, useCaseId, sessionId, businessName, rows = null, unchecked = '' }) {
@@ -3932,7 +3932,7 @@ function useCaseSchemaPlace({ inspireDatabase, useCaseId, sessionId, businessNam
     : ownSchemaClashNote(tableParts(own).schema, of(own), tableParts(table).schema, who);
   if (rows != null && facts.canCreate) return { ...base, own_table: table, table, place: 'own', create: true, note };
   const why = unchecked
-    ? `Inspire could not check whether the App can create schemas in ${base.catalog} (${unchecked}), so this use case's tables go to the Inspire database schema; pick Its own schema to try.`
+    ? `go/inspire could not check whether the App can create schemas in ${base.catalog} (${unchecked}), so this use case's tables go to the go/inspire database schema; pick Its own schema to try.`
     : ownSchemaFallbackNote(base.catalog, facts.me);
   const permission = facts.me ? ownSchemaPermission(base.catalog, facts.me) : null;
   return { ...base, own_table: table, table: fallback, place: 'inspire', create: false, note: joinSentences(note, why), permission };
@@ -3967,7 +3967,7 @@ function carriesSharedDefault(table, history, inspireDatabase, useCaseId) {
 
 // REQ-478: a result table Inspire cannot write or open to a new App moves to the Inspire-managed default, with one info line naming it.
 function managedResultMove(table, to) {
-  return { from: plainTable(table), to: plainTable(to), detail: `Inspire writes the result to ${plainTable(to)}, where it can give the new App access` };
+  return { from: plainTable(table), to: plainTable(to), detail: `go/inspire writes the result to ${plainTable(to)}, where it can give the new App access` };
 }
 
 function resultTableMove(table, holder, { inspireDatabase, sessionId, useCaseId, history }) {
@@ -3988,7 +3988,7 @@ function withResultTable(spec, table) {
 }
 
 function appOwnerTag(useCaseId, sessionId) {
-  return `Inspire use case ${str(useCaseId)} (session ${str(sessionId)})`;
+  return `go/inspire use case ${str(useCaseId)} (session ${str(sessionId)})`;
 }
 
 function appNameCheck(appName, existing, { useCaseId, sessionId } = {}) {
@@ -3996,18 +3996,18 @@ function appNameCheck(appName, existing, { useCaseId, sessionId } = {}) {
   if (!existing) return { ok: true, detail: `'${appName}' is free`, creates: true };
   const ours = str(existing.description).startsWith(appOwnerTag(useCaseId, sessionId));
   return ours
-    ? { ok: true, detail: `'${appName}' is this use case's App; Inspire updates it`, creates: false }
+    ? { ok: true, detail: `'${appName}' is this use case's App; go/inspire updates it`, creates: false }
     : { ok: false, detail: `'${appName}' is used by another App in this workspace; pick another name`, creates: true };
 }
 
 function appsRoomCheck(creates) {
   return creates
-    ? { ok: true, detail: 'Inspire creates a new App; if Databricks has no room for it, the build stops with the reason Databricks gives' }
+    ? { ok: true, detail: 'go/inspire creates a new App; if Databricks has no room for it, the build stops with the reason Databricks gives' }
     : { ok: true, detail: 'no new App is needed' };
 }
 
 function shareCheck(grant) {
-  if (!grant) return { ok: true, detail: 'not checked yet', warn: 'Build still runs; if Inspire cannot share the result table, it skips the sharing and says so.' };
+  if (!grant) return { ok: true, detail: 'not checked yet', warn: 'Build still runs; if go/inspire cannot share the result table, it skips the sharing and says so.' };
   if (grant.ok) return grant;
   return { ok: true, detail: grant.detail, warn: joinSentences(grant.warn, 'Build still runs, without the sharing. Share the result table once you can.') };
 }
@@ -4151,7 +4151,7 @@ async function settleUninstallRunJob({ row, run, remove, cache }) {
   if (!uninstallRunId(row) || !run || str(run.state && run.state.life_cycle_state) !== 'TERMINATED') return null;
   const jobId = str(run.job_id);
   if (!/^\d{1,19}$/.test(jobId)) {
-    return { state: 'unknown', job_id: null, message: 'Inspire could not read the build job of this uninstall run, so it stays in Jobs; delete it there.' };
+    return { state: 'unknown', job_id: null, message: 'go/inspire could not read the build job of this uninstall run, so it stays in Jobs; delete it there.' };
   }
   if (!cache.has(jobId)) cache.set(jobId, removeBuildJob(jobId, remove));
   return cache.get(jobId);

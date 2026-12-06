@@ -17,7 +17,7 @@ function spanText(ms) {
 }
 
 function launchCheckStalled(ms) {
-  return Object.assign(new Error(`Inspire did not finish checking what it can read in the tables you picked within ${spanText(ms)}, so nothing was started. `
+  return Object.assign(new Error(`go/inspire did not finish checking what it can read in the tables you picked within ${spanText(ms)}, so nothing was started. `
     + 'The SQL warehouse may be busy or starting. Try again in a minute.'), { statusCode: 504 });
 }
 

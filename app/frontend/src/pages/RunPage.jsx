@@ -56,7 +56,7 @@ function FrameStatus({ page, userAuthorization, note }) {
   }
   return (
     <>
-      <p role="note" aria-label="Inside Inspire" data-run-banner="" className="flex items-start gap-2 rounded-lg bg-warning-bg px-3 py-2 text-[12px] font-medium text-warning-fg ring-1 ring-inset ring-warning/30">
+      <p role="note" aria-label="Inside go/inspire" data-run-banner="" className="flex items-start gap-2 rounded-lg bg-warning-bg px-3 py-2 text-[12px] font-medium text-warning-fg ring-1 ring-inset ring-warning/30">
         <AlertTriangle size={14} className="mt-px shrink-0" aria-hidden /> {RUN_BANNER}
       </p>
       <p data-run-state={page.state} className={`text-[12px] ${STATE_TONE[page.state] || 'text-text-secondary'}`}>
@@ -105,7 +105,7 @@ function OwnAppView({ page }) {
           {RUN_OPEN_APP} <ExternalLink size={14} />
         </a>
       ) : (
-        <p className="text-text-secondary">Inspire has no link to this App yet.</p>
+        <p className="text-text-secondary">go/inspire has no link to this App yet.</p>
       )}
     </div>
   );
@@ -165,7 +165,7 @@ function RunControl({ page, pages, userAuthorization, note, onSwitch, onBack }) 
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="run-control-menu" aria-label={RUN_CONTROL} title={RUN_CONTROL}
         data-run-control-toggle=""
         className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-[12px] font-semibold text-text-primary shadow-elevated hover:border-border-strong glow-focus">
-        <Menu size={14} aria-hidden /> Inspire
+        <Menu size={14} aria-hidden /> go/inspire
         {busy && (
           <span data-run-control-state={page.state} className={`inline-flex items-center gap-1 font-medium ${STATE_TONE[page.state] || 'text-text-secondary'}`}>
             {page.state === 'starting' && <Loader2 size={14} className="motion-safe:animate-spin" aria-hidden />}
@@ -200,7 +200,7 @@ function RunOutcome({ page, apiFetch, query }) {
       .catch((e) => { if (live) setError(e.message); });
     return () => { live = false; };
   }, [apiFetch, query, page.session_id, page.use_case_id]);
-  if (error) return <PlainMessage text={`Inspire could not read the last result of this MVP: ${error}`} role="alert" data-run-outcome-error="" className="text-[12px] text-error-fg" />;
+  if (error) return <PlainMessage text={`go/inspire could not read the last result of this MVP: ${error}`} role="alert" data-run-outcome-error="" className="text-[12px] text-error-fg" />;
   if (!money) return <p className="text-[12px] text-text-secondary"><Loader2 size={14} className="inline me-1 animate-spin" aria-hidden /> Reading the last result</p>;
   const said = runOutcome(money, { owner: page.owner === true });
   return (
@@ -310,14 +310,14 @@ export default function RunPage({ settings, focusId = null, onFocus = ignore, on
   }
   return (
     <div className={`${FRAME} py-8 space-y-4`} data-run-page-root="">
-      <UiPageHeader icon={PlayCircle} title="Run" subtitle="Every deployed use case of this Inspire database, by business domain."
+      <UiPageHeader icon={PlayCircle} title="Run" subtitle="Every deployed use case of this go/inspire database, by business domain."
         actions={!showcase && (
           <button type="button" onClick={load} aria-label="Read the deployed use cases again" className="p-1.5 rounded-lg border border-border bg-surface text-text-secondary hover:text-text-primary">
             <RefreshCw size={14} />
           </button>
         )} />
       {notice && <p role="note" data-run-left-demo="" className="text-[12px] text-text-secondary">{notice}</p>}
-      {error && <PlainMessage text={`Inspire cannot list the deployed use cases: ${error}`} role="alert" className="text-[12px] text-error-fg" />}
+      {error && <PlainMessage text={`go/inspire cannot list the deployed use cases: ${error}`} role="alert" className="text-[12px] text-error-fg" />}
       {missing && <p role="note" data-run-unknown="" className="text-[12px] text-warning-fg">{runUnknownText(asked)}</p>}
       {!shown && !error && <p className="text-[12px] text-text-secondary"><Loader2 size={14} className="inline me-1 animate-spin" aria-hidden /> Reading the deployed use cases</p>}
       {shown && !pages.length && <p data-run-empty="" className={`${PANEL_CLASS} p-6 text-[12px] text-text-secondary`}>{RUN_EMPTY}</p>}
