@@ -100,7 +100,7 @@ test('reported issues that could not load read one plain sentence with the code 
     const error = panel.locator('[data-issues-error]');
     await error.waitFor({ timeout: 15000 });
     const sentence = await error.locator('p').first().innerText();
-    assert.match(sentence, /^Inspire could not read the reported issues/);
+    assert.match(sentence, /^go\/inspire could not read the reported issues/);
     assert.doesNotMatch(sentence, /INSUFFICIENT_PERMISSIONS/, 'the code sits under Details, not in the sentence');
     failing = false;
     await error.getByRole('button', { name: 'Try again' }).click();

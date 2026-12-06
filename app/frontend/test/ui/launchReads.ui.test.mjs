@@ -16,7 +16,7 @@ test('with no sign-in the Launch page lists no catalog and shows the sign-in ref
   const { page, pageErrors, made } = ui;
   try {
     await page.locator('[data-uc-why]').getByText(NO_PERSON_TOKEN, { exact: true }).waitFor({ timeout: 20000 });
-    await page.getByText('Inspire could not list the catalogs. The message above says why.', { exact: true }).waitFor();
+    await page.getByText('go/inspire could not list the catalogs. The message above says why.', { exact: true }).waitFor();
     assert.equal(await page.locator('[data-uc-permission]').count(), 0);
     assert.ok(made.catalogLists.length >= 1 && made.catalogLists.length <= 2,
       `a sign-in refusal is asked once per mount (React mounts twice in development), not retried: ${made.catalogLists.length} asks`);

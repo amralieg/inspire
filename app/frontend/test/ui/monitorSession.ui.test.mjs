@@ -412,7 +412,7 @@ test('a run with no strategy says in plain words that Inspire uses common busine
     widget_values: { business: 'Acme Retail', discovery_type: 'Standard Discovery' } }) });
   const ui = await openMonitor(backend);
   try {
-    await ui.page.getByText('No strategy given, so Inspire uses common business goals').first().waitFor({ timeout: 10000 });
+    await ui.page.getByText('No strategy given, so go/inspire uses common business goals').first().waitFor({ timeout: 10000 });
     assert.doesNotMatch(await ui.page.locator('body').innerText(), /built-in goals/);
     assert.deepEqual(ui.pageErrors, []);
   } finally {

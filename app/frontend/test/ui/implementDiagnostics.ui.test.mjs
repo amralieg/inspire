@@ -124,7 +124,7 @@ test('Report issue opens a dialog whose text is the diagnostics text, already on
     const url = new URL(href);
     assert.equal(`${url.origin}${url.pathname}`, INSPIRE_NEW_ISSUE_URL);
     assert.deepEqual(url.searchParams.get('title'), route.issue.title);
-    assert.match(url.searchParams.get('title'), /^Build failed at Preview run in Inspire 1\.5\.0$/);
+    assert.match(url.searchParams.get('title'), /^Build failed at Preview run in go\/inspire 1\.5\.0$/);
     assert.equal(url.searchParams.get('body'), route.issue.body);
     assert.match(url.searchParams.get('body'), /Build step: Preview run \(error\)/);
     assertClean('the issue URL', `${url.searchParams.get('title')}\n${url.searchParams.get('body')}`);

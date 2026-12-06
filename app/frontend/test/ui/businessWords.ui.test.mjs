@@ -50,7 +50,7 @@ test('Results of a run still writing show a calm note, not a red error', async (
   try {
     const box = page.locator('[data-results-error]');
     await box.waitFor({ timeout: 15000 });
-    assert.match(await box.innerText(), /^Inspire is still writing the use cases of this run/);
+    assert.match(await box.innerText(), /^go\/inspire is still writing the use cases of this run/);
     assert.equal(await box.getAttribute('data-tone'), 'info');
     assert.doesNotMatch(await box.getAttribute('class'), /bg-error-bg/);
   } finally {
@@ -144,7 +144,7 @@ test('Monitor says it cannot read a run the person may not see, instead of waiti
   try {
     const status = page.locator('[data-testid="monitor-status"]');
     await page.waitForFunction(() => document.querySelector('[data-testid="monitor-status"]')?.dataset.status === 'failed', null, { timeout: 15000 });
-    assert.match(await status.innerText(), /^Cannot read this run\s+Inspire cannot read this run with your sign-in: User cannot view run 777, so ask your data owner or a workspace admin to give you access\./);
+    assert.match(await status.innerText(), /^Cannot read this run\s+go\/inspire cannot read this run with your sign-in: User cannot view run 777, so ask your data owner or a workspace admin to give you access\./);
     assert.doesNotMatch(await shownText(page), /waiting to start|PERMISSION_DENIED/, 'no waiting claim and no code outside Details (must-exclude)');
   } finally {
     await ui.close();

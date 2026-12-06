@@ -295,7 +295,7 @@ test('a new App that could not get access is disabled up front with the reason, 
     await warn.waitFor();
     assert.equal(await warn.count(), 1, 'the warning shows on the main view, once');
     assert.match(await warn.textContent(), new RegExp(`${OWNER} needs CAN USE on .* to open the Genie Agent, because they query with their own access`));
-    assert.equal(await page.getByRole('note', { name: 'Where Inspire saves the MVP' }).count(), 0, 'a session outside /Shared shows no folder warning');
+    assert.equal(await page.getByRole('note', { name: 'Where go/inspire saves the MVP' }).count(), 0, 'a session outside /Shared shows no folder warning');
     await implementWhenReady(page);
     await page.getByRole('heading', { name: 'Build', exact: true }).waitFor();
     assert.equal(submittedSpec(made).outputs.app, false);
@@ -349,7 +349,7 @@ test('a session that saves under /Shared says on Summary that everyone can edit 
   const { page } = ui;
   try {
     await toSummary(page);
-    const note = page.getByRole('note', { name: 'Where Inspire saves the MVP' });
+    const note = page.getByRole('note', { name: 'Where go/inspire saves the MVP' });
     await note.waitFor();
     assert.match(await note.textContent(), /^Inspire saves this MVP in \/Workspace\/Shared\/demos\/acme_implemented, a shared folder: anyone in the workspace can change or delete it/);
     assert.equal(await note.evaluate((el) => el.className.includes('text-warning-fg')), true);
@@ -561,7 +561,7 @@ test('an App name another App already uses is changed to the next free name, and
     await toData(page);
     await toDelivery(page);
     await goToStep(page, 'App placement');
-    await page.getByText("'inspire-hub-acme' is used by another App in this workspace, so Inspire named this App 'inspire-hub-acme-2'.").waitFor();
+    await page.getByText("'inspire-hub-acme' is used by another App in this workspace, so go/inspire named this App 'inspire-hub-acme-2'.").waitFor();
     assert.equal(await page.getByLabel('App name').inputValue(), 'inspire-hub-acme-2');
     await page.getByLabel('App name').fill('inspire-hub-acme');
     await page.getByText("'inspire-hub-acme' is used by another App in this workspace; pick another name.", { exact: false }).waitFor();
@@ -830,7 +830,7 @@ test('a build whose job ended before Inspire picked the version up says so in pl
     await page.getByRole('heading', { name: 'Build', exact: true }).waitFor();
     await expandBuild(page);
     const failed = page.getByRole('region', { name: 'Build failed' });
-    await failed.getByText('The build job ended before Inspire started building v2. Rebuild in Add or change features submits a new version.',
+    await failed.getByText('The build job ended before go/inspire started building v2. Rebuild in Add or change features submits a new version.',
       { exact: true }).waitFor();
     assert.equal(await failed.locator('p').first().innerText(), 'The build stopped');
     assert.doesNotMatch(await failed.innerText(), /Finished|still queued/, 'the raw job state stays out of the panel');
@@ -856,7 +856,7 @@ test('a version whose run stopped reads as Stopped with the reason and the run, 
   const ui = await openUi('implement', { ...STUDIO_STATE, history: [stopped, built()], implementRun: run });
   const { page } = ui;
   // REQ-231 (950f54476): no Stop record in the control log, so the CANCELED run reads as stopped outside Inspire, never by a person.
-  const why = 'the run building v2 ended (stopped outside Inspire) while v2 was still filling. Rebuild in Add or change features submits a new version.';
+  const why = 'the run building v2 ended (stopped outside go/inspire) while v2 was still filling. Rebuild in Add or change features submits a new version.';
   try {
     await page.getByRole('heading', { name: 'Build', exact: true }).waitFor();
     await expandBuild(page);
@@ -1186,7 +1186,7 @@ test('a build that failed the same way twice lists what Inspire tried, drops Try
   const { page, made } = ui;
   try {
     const banner = page.getByRole('region', { name: 'Build failed' });
-    const tried = banner.getByLabel('What Inspire tried');
+    const tried = banner.getByLabel('What go/inspire tried');
     await tried.waitFor();
     const lines = await tried.getByRole('listitem').allInnerTexts();
     assert.equal(lines.length, 2);
@@ -1213,7 +1213,7 @@ test('a build that failed the same way twice lists what Inspire tried, drops Try
   const once = await openUi('implement', { ...STUDIO_STATE, history: [failed, built()], steps: [ended(false)] });
   try {
     const banner = once.page.getByRole('region', { name: 'Build failed' });
-    await banner.getByLabel('What Inspire tried').waitFor();
+    await banner.getByLabel('What go/inspire tried').waitFor();
     assert.equal(await banner.getByRole('button', { name: 'Try again' }).count(), 1, 'a failure that may pass on a resend keeps Try again');
     await banner.getByRole('button', { name: 'Switch technique' }).click();
     await once.page.locator('textarea').filter({ hasText: /simpler analytical technique/ }).first().waitFor();
@@ -1694,7 +1694,7 @@ test('Edit of a use case whose own App no longer exists says so and puts the use
   try {
     await toData(page);
     await toDelivery(page);
-    await page.getByText('The App this use case had, churn-desk, no longer exists, so Genie can add the use case to one Inspire built or create a new one.').waitFor();
+    await page.getByText('The App this use case had, churn-desk, no longer exists, so Genie can add the use case to one go/inspire built or create a new one.').waitFor();
     assert.equal(await page.locator('[data-merge="dashboard"]').count(), 0, 'a dashboard that still exists is updated in place');
     await goToStep(page, 'App placement');
     const place = page.getByRole('region', { name: 'App placement' });
@@ -2521,7 +2521,7 @@ test('the Data step of Build lists every source table: a scoped one with its kep
     await toData(page);
     const note = page.locator('[data-table-scope-notes]');
     await note.waitFor({ timeout: 15000 });
-    assert.match(await note.innerText(), /What Inspire reads from each table/);
+    assert.match(await note.innerText(), /What go\/inspire reads from each table/);
     assert.match(await note.innerText(), /main\.s\.orders: 2 columns, rows where status is gold \(columns: order_id, status\)/);
     assert.match(await note.innerText(), /main\.s\.returns: all columns, all rows/, 'an unscoped source is named, not left out (must-exclude: no invented filter)');
     assert.equal(await page.locator('[data-scope-table="main.s.returns"]').count(), 1);

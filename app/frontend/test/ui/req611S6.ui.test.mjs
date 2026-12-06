@@ -51,7 +51,7 @@ test('REQ-610 B + REQ-609: counts row is Use cases, Avg Inspire score, Value cal
 
 test('REQ-610 B: the header takes the page avgInspireScore, no second calculation', () => {
   const src = fs.readFileSync(path.join(here, '../../src/pages/ResultsPage.jsx'), 'utf8');
-  assert.match(src, /\['Avg Inspire score'.*avgInspireScore/);
+  assert.match(src, /\['Avg go\/inspire score'.*avgInspireScore/);
   assert.equal((src.match(/_scoreSum \/ _scoreN/g) || []).length, 1);
 });
 

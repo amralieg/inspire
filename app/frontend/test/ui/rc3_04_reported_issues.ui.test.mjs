@@ -7,7 +7,7 @@ import { splitTechnical } from '../../src/lib/plainText.js';
 test.after(closeBrowser);
 
 // RC3-04 (live walk, Build page after an MVP build): the Reported issues read got no answer and the panel showed
-// "Inspire could not read the reported issues: Failed to fetch". The browser is made to drop that read here, as it did live.
+// "go/inspire could not read the reported issues: Failed to fetch". The browser is made to drop that read here, as it did live.
 const NETWORK = splitTechnical('Failed to fetch').plain;
 const TABLE = JSON.parse(built().spec_json).config.result_table.split('.').map((p) => `\`${p}\``).join('.').replace(/`$/, '_feedback`');
 const ISSUE = { feedback_id: 'f1', section: 'work', record_key: 'R001', text: 'Issue f1', filters: 'none', reported_by: 'someone@example.com',
@@ -38,7 +38,7 @@ test('RC3-04 a Reported issues read that never gets an answer says what happened
     const error = panel.locator('[data-issues-error]');
     await error.waitFor({ timeout: 20000 });
     const sentence = await error.locator('p').first().innerText();
-    assert.equal(sentence, `Inspire could not read the reported issues: ${NETWORK}`);
+    assert.equal(sentence, `go/inspire could not read the reported issues: ${NETWORK}`);
     assert.doesNotMatch(sentence, /Failed to fetch|TypeError|NetworkError/, 'no raw browser error in the sentence');
     // must-keep: Try again reads the list again and shows the issue.
     failing = false;

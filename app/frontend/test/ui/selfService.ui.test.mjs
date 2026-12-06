@@ -39,7 +39,7 @@ test('the Build page says when it could not read how a build is going, and Try a
   try {
     const box = page.locator('[data-status-error]');
     await box.waitFor({ timeout: 15000 });
-    assert.match(await box.innerText(), /^Inspire could not read how this build is going: The SQL warehouse did not answer in time/);
+    assert.match(await box.innerText(), /^go\/inspire could not read how this build is going: The SQL warehouse did not answer in time/);
     await page.waitForTimeout(1500);
     assert.equal(await box.count(), 1, 'the message stays until the person asks again');
     const asked = flaky.heal();
@@ -63,7 +63,7 @@ test('a Build page whose status could not be read offers Copy what to send and t
     await box.getByText(COPIED_SEND_TEXT).waitFor();
     const copied = await page.evaluate(() => window.__copied);
     assert.equal(copied.length, 1);
-    assert.match(copied[0], /^Inspire could not read how this build is going: The SQL warehouse did not answer in time/);
+    assert.match(copied[0], /^go\/inspire could not read how this build is going: The SQL warehouse did not answer in time/);
     assert.equal(await box.locator('[data-diagnostics-report]').count(), 1, 'the diagnostics are one click away (REQ-595d: Report issue)');
   } finally {
     await ui.close();
@@ -174,7 +174,7 @@ test('Run again on a failed Monitor run starts it again in a new session and Mon
     await page.locator('[data-monitor-hero]').getByRole('button', { name: 'Run again' }).click();
     const refused = choices.locator('[data-run-again-error]');
     await refused.waitFor({ timeout: 15000 });
-    assert.match(await refused.innerText(), /^Inspire could not run it again: Only the person who launched run 777, or an App manager, can run it again\./);
+    assert.match(await refused.innerText(), /^go\/inspire could not run it again: Only the person who launched run 777, or an App manager, can run it again\./);
     refuse = false;
     await page.locator('[data-monitor-hero]').getByRole('button', { name: 'Run again' }).click();
     await page.locator('[data-testid="monitor-status"]').getByText('Running', { exact: true }).waitFor({ timeout: 15000 });
@@ -246,7 +246,7 @@ test('a wizard warehouse list Databricks refused says so in plain words with the
     await openAdvanced(page);
     const box = page.locator('[data-build-warehouse-error]');
     await box.waitFor({ timeout: 15000 });
-    assert.equal(await sentence(box), 'Inspire could not list the SQL warehouses: User is not allowed to list SQL warehouses, so ask your workspace admin to give you access. Type the warehouse id instead.');
+    assert.equal(await sentence(box), 'go/inspire could not list the SQL warehouses: User is not allowed to list SQL warehouses, so ask your workspace admin to give you access. Type the warehouse id instead.');
     await box.locator('summary').click();
     assert.match(await box.locator('[data-technical-details] pre').innerText(), /PERMISSION_DENIED/);
     assert.equal(await page.locator('[data-build-warehouse="typed"]').count(), 1);
@@ -289,7 +289,7 @@ test('the App placement step that could not list the Apps Inspire built says so 
     await goToStep(page, 'App placement');
     const box = page.locator('[data-app-targets-error]');
     await box.waitFor({ timeout: 15000 });
-    assert.match(await sentence(box), /^Inspire could not list the Apps it built: .*\. Genie creates a new one\.$/);
+    assert.match(await sentence(box), /^go\/inspire could not list the Apps it built: .*\. Genie creates a new one\.$/);
     assert.equal(await page.locator('[data-app-place="join"] input[type="radio"]').isDisabled(), true, 'nothing to add to while the list failed (must-exclude)');
     const asked = flaky.heal();
     await box.getByRole('button', { name: 'Try again' }).click();

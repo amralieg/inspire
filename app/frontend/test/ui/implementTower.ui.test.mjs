@@ -12,7 +12,7 @@ import { itemsOf } from './req510Declutter.mjs';
 const OWNER = ['owner', 'example.com'].join('@');
 const PAGE = 'app:page:decisions';
 const CHART = 'dashboard:w1a2b3c4';
-const NOT_BUILT = 'Inspire has not built the dashboard chart w1a2b3c4 on this MVP, so it cannot rebuild it with your vibes; pick one this MVP built';
+const NOT_BUILT = 'go/inspire has not built the dashboard chart w1a2b3c4 on this MVP, so it cannot rebuild it with your vibes; pick one this MVP built';
 
 test.after(closeBrowser);
 
@@ -231,7 +231,7 @@ test('the Features drawer says plainly which waiting ask Inspire will not build,
     const notes = await dialog(page).locator('[data-waiting]').evaluateAll((items) => items.map((li) => [...li.querySelectorAll('[data-vibe-limit]')].map((n) => n.dataset.vibeLimit)));
     assert.deepEqual(notes, [['refused'], ['refused'], ['vague'], [], ['conflict'], []]);
     const said = await dialog(page).locator('[data-vibe-limit]').allTextContents();
-    assert.match(said[0], /^Not built: Inspire never changes or deletes your source data/);
+    assert.match(said[0], /^Not built: go\/inspire never changes or deletes your source data/);
     assert.match(said[1], /^Not built: Inspire MVPs run inside your Databricks workspace and never call outside websites/);
     assert.match(said[2], /^Too vague: Say what to change/);
     assert.match(said[3], /^Conflict: “Show the top 10 zip codes as a bar chart” and “Remove the bar chart of the top 10 zip codes” ask for opposite things/);
@@ -822,7 +822,7 @@ test('a use case that joined another use case\'s App reads it live as part of a 
 
     await app.getByRole('button', { name: 'Stop the App', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Stop the App for every use case in it' });
-    await dialog.getByText("Inspire stops sales-hub for every use case in it: the pages of Forecast demand and Score leads stop with this use case's pages.",
+    await dialog.getByText("go/inspire stops sales-hub for every use case in it: the pages of Forecast demand and Score leads stop with this use case's pages.",
       { exact: true }).waitFor();
     assert.deepEqual(controls, [], 'nothing is sent before the confirm');
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
@@ -860,7 +860,7 @@ test('when Inspire cannot read who else holds a joined App, its tab names only w
     assert.equal(await app.locator('[data-shared-note]').textContent(), "This use case's pages are part of sales-hub, which Forecast demand built.");
     await app.getByRole('button', { name: 'Stop the App', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Stop the App for every use case in it' });
-    await dialog.getByText('Inspire could not check whether other use cases hold pages in sales-hub. If one does, its pages stop with it too.', { exact: true }).waitFor();
+    await dialog.getByText('go/inspire could not check whether other use cases hold pages in sales-hub. If one does, its pages stop with it too.', { exact: true }).waitFor();
     assert.deepEqual(controls, [], 'nothing is sent before the confirm');
     await dialog.getByRole('textbox', { name: 'Type the use case id to confirm' }).fill('N01-U01');
     await dialog.getByRole('button', { name: 'Stop the App', exact: true }).click();
@@ -935,7 +935,7 @@ test('a vibe Inspire sent to the App alone rebuilds only the App: the stepper, t
     const [stop, chips] = await Promise.all([progress.locator('[data-stop-build]'), progress.getByRole('list', { name: 'Build stages' })].map((el) => el.boundingBox()));
     assert.ok(stop.y + stop.height <= chips.y + 1, 'Stop the build sits at the top, above the stages');
     assert.equal(await text(progress.locator('[data-stop-build]')), 'Stop the build');
-    assert.equal(await text(progress.locator('[data-sorted-to]')), 'This build carries 1 change. Inspire sorted it to: App.'); // D-LABEL209
+    assert.equal(await text(progress.locator('[data-sorted-to]')), 'This build carries 1 change. go/inspire sorted it to: App.'); // D-LABEL209
     const pulse = (id) => progress.locator(`[data-stage="${id}"] [class*="animate-pulse"]`);
     assert.deepEqual([await pulse('App').count(), await pulse('Job').count()], [1, 0], 'only the current stage pulses');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -977,7 +977,7 @@ test('before the plan lands, the stepper shows only the vibe and the plan, and e
     const progress = page.locator('[data-mvp-progress]');
     await progress.locator('[data-stage="Job"][data-stage-state="running"]').waitFor({ timeout: 15000 });
     assert.deepEqual(await stagesOf(page), [['Job', 'Vibe, Plan', 'running']], 'never the full list');
-    await progress.locator('[data-build-headline]').getByText('Inspire is reading your vibe to send each ask to the part it changes…', { exact: true }).waitFor();
+    await progress.locator('[data-build-headline]').getByText('go/inspire is reading your vibe to send each ask to the part it changes…', { exact: true }).waitFor();
     assert.equal(await page.getByRole('progressbar', { name: 'Build progress' }).getAttribute('aria-valuenow'), '0');
     await page.waitForFunction(() => document.querySelector('[data-asset-tile="dashboard"]')?.dataset.tileKind === 'live', null, { timeout: 20000 });
     assert.equal(await page.locator('[data-asset-tile="dashboard"]').getAttribute('data-tile-building'), null);

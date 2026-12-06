@@ -305,7 +305,7 @@ test('totals that cannot be read say why on Start, and the runs list still works
   try {
     await page.getByRole('button', { name: 'Get Started', exact: true }).first().click();
     await totals(page).getByRole('alert').waitFor({ timeout: 20000 });
-    assert.match(await totals(page).getByRole('alert').innerText(), /^Inspire could not count across the runs: User does not have SELECT on __inspire_session, so ask your data owner or a workspace admin to give you access\.$/);
+    assert.match(await totals(page).getByRole('alert').innerText(), /^go\/inspire could not count across the runs: User does not have SELECT on __inspire_session, so ask your data owner or a workspace admin to give you access\.$/);
     assert.equal(await totals(page).locator('[data-portfolio-card]').count(), 0);
     await page.locator('[data-run="42"]').waitFor();
     assert.deepEqual(await rows(page), ['42', '50', '51', '60', '61']);
@@ -460,7 +460,7 @@ const RC10_VALUE_ESTIMATES = { runs: { 42: { use_cases: {}, totals: { estimated:
 const RC10_RUN_VALUE = { totals: [{ currency: 'AED', amount: 12000, calculated: 9000, estimated: 3000 }], n: 3, n_calculated: 1, n_estimated: 1, n_measured: 0, n_none: 1, n_shared: 0 };
 const RC10_VALUE_TOTALS = { runs: [{ session_id: '42', name: 'Acme', ...RC10_RUN_VALUE, run_value: RC10_RUN_VALUE }], all: RC10_RUN_VALUE, truncated: false, cap: 20 };
 // REQ-510 L2: the stats toggle is named Totals so it does not repeat the More item Value across all runs.
-const RC10_STATS_TOGGLE = 'Totals in this Inspire Database';
+const RC10_STATS_TOGGLE = 'Totals in this go/inspire Database';
 // REQ-510 L2: the all-runs value panel opens from the Start More menu.
 const openValueFromMore = async (page) => {
   // sync home#1 2f8fc635d: Value across all runs is a visible header button, not in More

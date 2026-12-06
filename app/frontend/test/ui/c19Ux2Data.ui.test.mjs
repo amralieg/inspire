@@ -28,7 +28,7 @@ test('T-606-08: one Data step with two segmented buttons; no own heading and no 
   const { page } = ui;
   try {
     const step = stepOf(page);
-    const find = step.getByRole('button', { name: 'Let Inspire find suitable data' });
+    const find = step.getByRole('button', { name: 'Let go/inspire find suitable data' });
     const choose = step.getByRole('button', { name: 'Let me choose' });
     await find.waitFor({ timeout: 15000 });
     assert.equal(await find.getAttribute('aria-pressed'), 'true');

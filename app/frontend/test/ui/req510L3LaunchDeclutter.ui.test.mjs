@@ -35,11 +35,11 @@ test('Launch: at most 60 words and 12 controls above the fold, and no more than 
   }
 });
 
-test('Launch: "Recent runs" and "How Inspire keeps your data private" are visible header buttons (runs#8), not on the form', async () => {
+test('Launch: "Recent runs" and "How go/inspire keeps your data private" are visible header buttons (runs#8), not on the form', async () => {
   const ui = await openLaunch();
   const { page } = ui;
   try {
-    for (const want of ['Recent runs', 'How Inspire keeps your data private']) assert.ok(await page.getByRole('button', { name: want }).isVisible(), `"${want}" is a visible button`);
+    for (const want of ['Recent runs', 'How go/inspire keeps your data private']) assert.ok(await page.getByRole('button', { name: want }).isVisible(), `"${want}" is a visible button`);
     assert.equal(await shownOutsideMenus(page.getByRole('region', { name: 'Discovery Overview' })), 0, 'the past-runs overview is not on the form');
     assert.equal(await shownOutsideMenus(page.getByText('How Inspire checks your data and keeps it private')), 0, 'the privacy note is not inline');
   } finally {
@@ -55,7 +55,7 @@ test('Launch: the Recent runs button opens the run overview with its list; the p
     const overview = page.getByRole('region', { name: /Recent runs|Discovery Overview/ });
     await overview.waitFor({ timeout: 10000 });
     assert.equal(await overview.locator('[aria-expanded="false"]').count(), 0, 'the overview opens expanded, so its runs show');
-    await page.getByRole('button', { name: 'How Inspire keeps your data private' }).click();
+    await page.getByRole('button', { name: 'How go/inspire keeps your data private' }).click();
     await page.getByText(/private/i).filter({ hasNot: page.getByRole('menuitem') }).first().waitFor({ timeout: 10000 });
     assert.deepEqual(ui.pageErrors, []);
   } finally {

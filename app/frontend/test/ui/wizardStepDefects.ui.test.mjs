@@ -71,7 +71,7 @@ test('D30: when no count can be read the sentence stays readable and says so', a
     await toGroups(page);
     await page.locator('[data-grouping-lead]').waitFor({ timeout: 15000 });
     assert.equal(await page.locator('[data-grouping-lead]').innerText(),
-      'stores.region splits the data into groups. Inspire counts them when it reads the data, and models each group on its own.');
+      'stores.region splits the data into groups. go/inspire counts them when it reads the data, and models each group on its own.');
     assert.doesNotMatch(await bodyText(page), /counted once picked|into groups not counted/);
   } finally {
     await ui.close();

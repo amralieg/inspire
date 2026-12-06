@@ -58,7 +58,7 @@ test('the App starts on with its Genie Agent on and the alert off, a policied so
     const internal = access.getByRole('radio', { name: /^Internal data: everyone sees the same rows/ });
     assert.deepEqual([await perUser.isChecked(), await internal.isChecked()], [true, false], 'the App starts per-user: each viewer sees only what they can read (REQ-599)');
     await access.getByText('Each person sees only the rows their own access allows.', { exact: true }).waitFor();
-    await access.getByText('The App reads with its own access, and Inspire lets it read the result table.', { exact: true }).waitFor();
+    await access.getByText('The App reads with its own access, and go/inspire lets it read the result table.', { exact: true }).waitFor();
     const accessWords = await access.evaluate((el) => { const copy = el.cloneNode(true); copy.querySelectorAll('[data-app-speed]').forEach((n) => n.remove()); return copy.textContent; });
     assert.doesNotMatch(accessWords, /Lakebase/, 'App access names no Lakebase outside its storage choice (must-exclude)');
     assert.equal(await access.getByRole('checkbox').count(), 0, 'what people can do is on its own step');
@@ -178,7 +178,7 @@ test('App look has Style, Palette, Layout and Charts tabs over a sample page, Ap
     await shown({ 'app-sample': 'fix', 'sample-style': 'a', 'sample-layout': 'sidebar', 'sample-palette': 'default', 'sample-theme': 'light' });
     assert.equal(await sample.getAttribute('role'), 'img');
     assert.equal(await sample.getAttribute('aria-label'), 'Sample App page: Things to fix, in Style A, Sidebar, the Default palette and Light mode');
-    for (const text of ['To fix', 'At stake', 'Fixed so far', 'Delivered so far', 'Why Inspire flagged it', 'Value fell 38% below its 8 week average', 'Ask Genie', 'Shared view']) {
+    for (const text of ['To fix', 'At stake', 'Fixed so far', 'Delivered so far', 'Why go/inspire flagged it', 'Value fell 38% below its 8 week average', 'Ask Genie', 'Shared view']) {
       await sample.getByText(text, { exact: true }).first().waitFor();
     }
     await look.getByText(/^Sample data\. Your App shows the records of this use case in the look you pick\.$/).waitFor();
@@ -717,7 +717,7 @@ test('A re-run of this Inspire database finds the use case\'s schema from sessio
     const places = step.getByRole('radiogroup', { name: 'Where the tables go' });
     assert.equal(await places.getByRole('radio', { name: /Its own schema/ }).isChecked(), true);
     await step.getByRole('note', { name: 'Where the tables go note' })
-      .getByText("_inspire_acme_n01_u01 is this use case's schema from session 7 of this Inspire database, so Inspire uses it again; this session's results go to main._inspire_acme_n01_u01.n01_u01_results_s42 so session 7 keeps its rows.", { exact: true }).waitFor();
+      .getByText("_inspire_acme_n01_u01 is this use case's schema from session 7 of this go/inspire database, so go/inspire uses it again; this session's results go to main._inspire_acme_n01_u01.n01_u01_results_s42 so session 7 keeps its rows.", { exact: true }).waitFor();
     await step.getByRole('group', { name: 'Result table' }).getByText(own, { exact: true }).waitFor();
     await toSummary(page);
     assert.equal(made.sqlCalls.some((c) => /^(CREATE|ALTER) SCHEMA/.test(c.sql)), false, 'the schema of session 7 is neither created again nor re-tagged');
@@ -745,7 +745,7 @@ test('When the use case\'s name and every suffixed name hold other use cases, th
     const step = page.getByRole('region', { name: 'Where the result table lives' });
     const places = step.getByRole('radiogroup', { name: 'Where the tables go' });
     await step.getByRole('note', { name: 'Where the tables go note' })
-      .getByText("_inspire_acme_n01_u01 through _inspire_acme_n01_u01__9 already exist and none is this use case's schema, so this use case's tables go to the Inspire database schema.", { exact: true }).waitFor();
+      .getByText("_inspire_acme_n01_u01 through _inspire_acme_n01_u01__9 already exist and none is this use case's schema, so this use case's tables go to the go/inspire database schema.", { exact: true }).waitFor();
     assert.equal(await places.getByRole('radio', { name: /Its own schema/ }).count(), 0, 'no own schema is offered when every name is taken');
     await step.getByRole('group', { name: 'Result table' }).getByText(inspire, { exact: true }).waitFor();
     await toSummary(page);
@@ -1012,7 +1012,7 @@ test('while the App list loads nothing looks chosen and Next waits, and Create a
     await until(() => list.asked.length > 0, 'the App list is asked');
     const group = placeStep(page).getByRole('radiogroup', { name: 'Where the App goes' });
     const fresh = placeStep(page).getByRole('radio', { name: /^Create a new App/ });
-    await placeStep(page).getByText('Finding the Apps Inspire built').waitFor();
+    await placeStep(page).getByText('Finding the Apps go/inspire built').waitFor();
     assert.equal(await group.getAttribute('aria-busy'), 'true', 'the choice says it is still loading');
     assert.deepEqual(await placeStep(page).locator('input[name="app-place"]').evaluateAll((radios) => radios.map((r) => [r.value, r.checked, r.disabled])),
       [['join', false, true], ['new', false, false], ['inspire', false, false]], 'no choice looks made while the list loads, and Create a new App can be clicked');
@@ -1332,7 +1332,7 @@ test('the App reads and saves with the SQL warehouse picked on App access, label
     assert.equal(await select.inputValue(), 'wh1', 'the build warehouse is the default');
     assert.deepEqual(await select.locator('option').allTextContents(),
       ['Shared SQL (RUNNING) · used for the build', 'Finance SQL (STOPPED)', 'Ops SQL (RUNNING)']);
-    const buildNote = field.getByText("Dashboards and alerts Inspire builds keep using the build's SQL warehouse, Shared SQL (RUNNING).", { exact: true });
+    const buildNote = field.getByText("Dashboards and alerts go/inspire builds keep using the build's SQL warehouse, Shared SQL (RUNNING).", { exact: true });
     assert.equal(await buildNote.count(), 0, 'on the build warehouse the option itself says so');
     await select.selectOption('wh2');
     await buildNote.waitFor();

@@ -31,7 +31,7 @@ test('a schema list Databricks refuses says so in one sentence with the code und
     await ui.page.locator('button[title="main"]').click();
     await ui.page.getByText('Inspire could not list the schemas. The message above says why.').waitFor({ timeout: 20000 });
     const shown = await visible(ui.page);
-    assert.match(shown, /Inspire cannot list your Unity Catalog data with your sign-in|give you access/);
+    assert.match(shown, /go\/inspire cannot list your Unity Catalog data with your sign-in|give you access/);
     assert.doesNotMatch(shown, RAW);
     assert.doesNotMatch(shown, /No schemas found/);
   } finally {
@@ -135,7 +135,7 @@ test('Home that cannot read the runs says why once, with what to do, and never c
   try {
     await ui.page.locator('[data-runs-error]').waitFor({ timeout: 20000 });
     const shown = await visible(ui.page);
-    assert.match(shown, /Inspire could not load your runs, and you can still start a new one: Databricks is busy right now, so wait a minute and try again\./);
+    assert.match(shown, /go\/inspire could not load your runs, and you can still start a new one: Databricks is busy right now, so wait a minute and try again\./);
     assert.doesNotMatch(shown, /\b0 completed\b/);
     assert.doesNotMatch(shown, RAW);
   } finally {

@@ -33,7 +33,7 @@ test('the home page offers one call to action, Get Started, in the hero and at t
     await groups(page).first().getByRole('button', { name: 'Get Started', exact: true }).click();
     await groups(page).last().getByRole('button', { name: 'Get Started', exact: true }).click();
     assert.equal(await clicks(page).textContent(), 'start,start');
-    assert.match(await page.locator('body').innerText(), /Point Inspire at your catalog to find your use cases\./);
+    assert.match(await page.locator('body').innerText(), /Point go\/inspire at your catalog to find your use cases\./);
     assert.doesNotMatch(await page.locator('body').innerText(), /demo/i);
     assert.deepEqual(ui.pageErrors, []);
   } finally {

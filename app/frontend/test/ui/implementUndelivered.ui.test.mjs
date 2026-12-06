@@ -33,7 +33,7 @@ test('a build whose App was not published says MVP incomplete in one plain sente
     assert.match(await card.locator('[data-build-headline]').textContent(), new RegExp(`^${UNDELIVERED_LABEL}`));
     assert.equal(await card.getByText(/^Warnings$/).count(), 0, 'an App that was not published is never a build done with warnings');
     const said = page.locator('[data-build-summary-reason], [data-build-reason]');
-    assert.equal(await said.textContent(), 'The MVP is incomplete: Inspire could not build the App. Rebuild in Add or change features to try again.');
+    assert.equal(await said.textContent(), 'The MVP is incomplete: go/inspire could not build the App. Rebuild in Add or change features to try again.');
     assert.doesNotMatch(await said.textContent(), /page\.json|Genie rounds/);
     const details = page.locator('[data-technical-details]');
     assert.equal(await details.locator('summary').textContent(), 'Details');

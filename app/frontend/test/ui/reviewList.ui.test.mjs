@@ -108,7 +108,7 @@ test('Review files offer Open only where a browser can show the file, give small
     await page.getByRole('button', { name: 'Download Acme-dbx_inspire.xlsx' }).first().click();
     const problem = page.locator('[data-file-problem]');
     await problem.waitFor({ timeout: 15000 });
-    assert.match(await problem.innerText(), /Inspire could not download Acme-dbx_inspire\.xlsx: File not found\./);
+    assert.match(await problem.innerText(), /go\/inspire could not download Acme-dbx_inspire\.xlsx: File not found\./);
     await problem.getByRole('button', { name: 'Dismiss' }).click();
     assert.equal(await problem.count(), 0);
     await page.getByRole('button', { name: 'Open Acme-dbx_inspire.pdf' }).first().click();

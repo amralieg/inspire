@@ -401,7 +401,7 @@ test('ticking two columns whose groups multiply past 500 says so before the buil
     if (DUMP) fs.writeFileSync(`${DUMP}/combine-past-500.groups.txt`, `${JSON.stringify(calls)}\n${groups}`);
     const summary = seen.find((st) => st.step === 'Review & build').text;
     if (DUMP) fs.writeFileSync(`${DUMP}/combine-past-500.summary.txt`, summary);
-    assert.match(groups, /region, then store splits the data into 1,200 groups\. Inspire models each group on its own\.\s*That is more than the 500 groups Inspire models one by one/);
+    assert.match(groups, /region, then store splits the data into 1,200 groups\. go\/inspire models each group on its own\.\s*That is more than the 500 groups go\/inspire models one by one/);
     assert.doesNotMatch(groups, /region, then country splits the data/, 'the headline is the split the person ticked, not the one Inspire suggested (must-exclude)');
     assert.match(summary, /region, then store · 1,200 groups/, 'the Summary has the Data groups row of the combined split');
     assert.doesNotMatch(summary, /whole groups of store(?!.)/m, 'the First run keeps every ticked column (must-exclude)');

@@ -124,7 +124,7 @@ test('Data groups with 20 columns shows a short list with a Show all and a searc
   try {
     await goToStep(page, 'Data groups');
     await page.locator('[data-grouping-default-note]').waitFor();
-    assert.equal(await page.locator('[data-grouping-default-note]').innerText(), 'Inspire picked this default because the use case names it.');
+    assert.equal(await page.locator('[data-grouping-default-note]').innerText(), 'go/inspire picked this default because the use case names it.');
     const shown = await page.locator('[data-grouping-choice]').count();
     assert.ok(shown > 0 && shown <= 8, `${shown} grouping cards shown of 20 columns (must-exclude: all twenty at once)`);
     await page.getByRole('button', { name: /^Show all 2\d columns$/ }).first().waitFor();

@@ -58,7 +58,7 @@ test('App look turns the trend chart off with one line when the input tables car
     const trend = look.locator('[data-chart-kind="trend"] input');
     assert.deepEqual([await trend.isChecked(), await trend.isDisabled()], [false, true], 'a trend with no date cannot be picked');
     assert.equal(await look.locator('[data-chart-trend-off]').textContent(), 'Trend over time needs a date, and the input tables carry none.');
-    await look.getByText("Inspire's pick: bars by segment and biggest first.", { exact: true }).waitFor();
+    await look.getByText("go/inspire's pick: bars by segment and biggest first.", { exact: true }).waitFor();
     assert.deepEqual(undated.ui.pageErrors, []);
   } finally {
     await undated.ui.close();

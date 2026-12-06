@@ -86,7 +86,7 @@ test('a first build asks Data groups on their own step with the reason and the c
     await goToStep(page, 'First run');
     const firstRun = page.getByRole('region', { name: FIRST_RUN_TITLE, exact: true });
     assert.equal(await firstRun.locator('[data-first-run-held]').textContent(),
-      'main.sales.orders holds 48,210 records, so Inspire suggests a smaller First run to show results sooner.');
+      'main.sales.orders holds 48,210 records, so go/inspire suggests a smaller First run to show results sooner.');
     assert.deepEqual(await firstRun.locator('[data-first-run-choice]').evaluateAll((rows) => rows.map((r) => r.dataset.firstRunChoice)),
       ['one', 'groups', 'records', 'recent', 'all']);
     assert.deepEqual(await checkedChoice(page, 'data-first-run-choice'), ['records'], 'the first run defaults to about 1,000 records, never everything (must-exclude)');
@@ -459,7 +459,7 @@ test('when Inspire cannot read the table, First run says why and still lets the 
     await toStep(page, 'First run');
     assert.deepEqual((await stepBar(page)).slice(0, 4), ['1. How to build', '2. What to deliver', '3. Data & results', '4. First run']);
     const refusal = await page.locator('[data-scope-profile="error"]').textContent();
-    assert.match(refusal, /^Inspire could not read the table for its suggestions: .*You cannot read main\.sales\.orders/);
+    assert.match(refusal, /^go\/inspire could not read the table for its suggestions: .*You cannot read main\.sales\.orders/);
     assert.deepEqual(await page.locator('[data-first-run-choice]').evaluateAll((rows) => rows.map((r) => r.dataset.firstRunChoice)), ['one', 'groups', 'records', 'recent', 'all']);
     assert.deepEqual(await checkedChoice(page, 'data-first-run-choice'), ['records'], 'an unread table never starts on everything (must-exclude)');
     assert.deepEqual(ui.pageErrors.filter((e) => !/status of 403 \(Forbidden\)/.test(e)), [], 'only the refused read answered 403');
@@ -910,7 +910,7 @@ test('Data groups on a 20-column table shows the pick and the top cards with the
     await toStep(page, 'Data groups');
     const grouping = page.getByRole('region', { name: GROUPING_TITLE, exact: true });
     await grouping.locator('[data-grouping-choice="col_05"]').waitFor();
-    assert.equal(await grouping.locator('[data-grouping-lead]').innerText(), 'col_05 splits the data into 15 groups. Inspire models each group on its own.');
+    assert.equal(await grouping.locator('[data-grouping-lead]').innerText(), 'col_05 splits the data into 15 groups. go/inspire models each group on its own.');
     assert.deepEqual(await grouping.locator('[data-grouping-lead] strong').allInnerTexts(), ['col_05', '15 groups'], 'the pick and its count are bold');
     assert.deepEqual(await cardsOf(grouping), ['all', 'col_05', 'col_01', 'col_02', 'col_03', 'col_04'], 'the whole data, the pick and the top columns only');
     assert.equal(await grouping.locator('[data-grouping-choice="all"] [data-grouping-count]').innerText(), '1 group');

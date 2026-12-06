@@ -4,8 +4,8 @@ import { OWNER, STUDIO_STATE, built, builtSpec } from './implementFixtures.js';
 import { closeBrowser, goToStep, goToStorage, onStep, openAdvanced, openUi, startMvp, toVibes, until, toSummary } from './uiSupport.mjs';
 import { wheelEveryRegion, wheelScrolls } from './wheelScroll.mjs';
 
-const HOSTED_NO_TOKEN = 'Inspire needs permission to act as you to show this page; a workspace admin turns on user authorization for Apps, then reopen Inspire';
-const RUN_BANNER = 'Inside Inspire, only for testing. Give it its own App for real use.';
+const HOSTED_NO_TOKEN = 'go/inspire needs permission to act as you to show this page; a workspace admin turns on user authorization for Apps, then reopen go/inspire';
+const RUN_BANNER = 'Inside go/inspire, only for testing. Give it its own App for real use.';
 const RUN_EMPTY = 'No MVP is deployed yet. Start one from Build, and it shows here once its App is built.';
 const INSIDE_BLURB = 'Inspire runs the page in its Run tab, with no App of its own. The page reads with the App\u2019s own access, so everyone sees the same rows. Use it to try a page, '
   + 'then give it its own App.';
@@ -68,7 +68,7 @@ const onFull = (page, id) => page.locator(`[data-run-full="inspire:${id}"]`).wai
 const toggle = (page) => page.locator('[data-run-control-toggle]');
 const backToInspire = async (page) => {
   if (await toggle(page).getAttribute('aria-expanded') !== 'true') await toggle(page).click();
-  await page.getByRole('button', { name: 'Back to Inspire', exact: true }).click();
+  await page.getByRole('button', { name: 'Back to go/inspire', exact: true }).click();
   await page.locator('[data-run-page-root]').waitFor({ timeout: 20000 });
 };
 
@@ -253,7 +253,7 @@ const inspireApp = (app) => {
 test('a #/run/<id> link opens the Run tab on that page, and a link to a page that is not there opens the plain Run tab with the reason', async () => {
   const cases = [
     ['#/run/n01-u01-a', null],
-    ['#/run/n09-u09-x', 'Inspire has no page n09-u09-x Inside Inspire that you can open: it may be uninstalled, moved to an App of its own, or not shared with you. '
+    ['#/run/n09-u09-x', 'go/inspire has no page n09-u09-x Inside go/inspire that you can open: it may be uninstalled, moved to an App of its own, or not shared with you. '
       + 'Here is every deployed use case.'],
     ['#/run/Not_An_Id', 'That link names no page Inside Inspire. Here is every deployed use case.'],
   ];
@@ -282,7 +282,7 @@ test('a #/run/<id> link opens the Run tab on that page, and a link to a page tha
         assert.equal(await page.locator('[data-run-unknown]').count(), 0, hash);
         assert.equal(await page.locator('[data-run-page="inspire:n01-u01-a"]').getAttribute('aria-current'), 'true');
         const active = await page.locator('header nav button', { hasText: 'Run' }).getAttribute('class');
-        assert.ok(active.includes('text-db-red-fg'), `${hash}: Back to Inspire lands on the Run tab`);
+        assert.ok(active.includes('text-db-red-fg'), `${hash}: Back to go/inspire lands on the Run tab`);
       }
       assert.deepEqual([...missing], [], `${hash}: nothing the App asks for is missing`);
       assert.deepEqual(ui.pageErrors, [], hash);
@@ -395,7 +395,7 @@ test('a second run link in a tab that is already open moves the Run tab to that 
     await onRunPage(page, 'n01-u01-a');
     await page.evaluate(() => { window.location.hash = '#/run/n09-u09-x'; });
     await page.locator('[data-run-unknown]').waitFor({ timeout: 20000 });
-    assert.equal(await page.locator('[data-run-unknown]').textContent(), 'Inspire has no page n09-u09-x Inside Inspire that you can open: it may be '
+    assert.equal(await page.locator('[data-run-unknown]').textContent(), 'go/inspire has no page n09-u09-x Inside go/inspire that you can open: it may be '
       + 'uninstalled, moved to an App of its own, or not shared with you. Here is every deployed use case.');
     assert.deepEqual(ui.pageErrors, []);
     await toResults(page);
@@ -502,7 +502,7 @@ test('full window, the Inspire menu switches use case, opens the page in a new t
   try {
     await onFull(page, 'n01-u01-a');
     assert.equal(await toggle(page).getAttribute('aria-expanded'), 'false', 'a ready page starts with the menu folded away');
-    assert.equal(await toggle(page).getAttribute('aria-label'), 'Inspire menu: back to Inspire, switch use case, or open in a new tab');
+    assert.equal(await toggle(page).getAttribute('aria-label'), 'go/inspire menu: back to go/inspire, switch use case, or open in a new tab');
     await toggle(page).click();
     assert.deepEqual(await switchItems(page), [['inspire:n03-u01-b', null], ['inspire:n01-u01-a', 'true']],
       'every page Inside Inspire is one click away, in the order the Run list shows them');

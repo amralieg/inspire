@@ -112,7 +112,7 @@ test('a table listing that fails says so, never "No tables", while a schema with
     await page.locator('button[title="main"]').click();
     await page.locator('button[title="s"]').click();
     await page.getByText('Inspire could not list the tables. The message above says why.').waitFor({ timeout: 15000 });
-    assert.match(await page.locator('body').innerText(), /Inspire could not list the tables of main\.s: listing failed/);
+    assert.match(await page.locator('body').innerText(), /go\/inspire could not list the tables of main\.s: listing failed/);
     await page.locator('button[title="s"]').click();
     await page.locator('button[title="e"]').click();
     await page.getByText('No tables you can see in main.e').waitFor({ timeout: 15000 });

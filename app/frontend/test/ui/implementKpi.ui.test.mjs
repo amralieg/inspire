@@ -51,7 +51,7 @@ test('the Measure impact step offers the use case\u2019s own KPIs with Let Inspi
       await goToMeasureImpact(page, 'kpi');
       const box = page.getByRole('group', { name: 'Target KPI', exact: true });
       await box.waitFor();
-      assert.deepEqual(await picker(page).locator('option').allTextContents(), ['Let Inspire pick', 'Churn rate (%)', 'Hours saved (hours)']);
+      assert.deepEqual(await picker(page).locator('option').allTextContents(), ['Let go/inspire pick', 'Churn rate (%)', 'Hours saved (hours)']);
       assert.equal(await picker(page).inputValue(), '', 'Let Inspire pick is the default');
       assert.equal(await box.locator('[data-kpi-tracked]').textContent(),
         'Inspire picks it when it builds: your strategy\u2019s KPI, else the first it can compute. Records count in its unit, and in money only for a money KPI.');
@@ -77,7 +77,7 @@ test('the picker shows the KPI the built version tracks, its unit and how record
     await goToMeasureImpact(page, 'kpi');
     const box = page.getByRole('group', { name: 'Target KPI', exact: true });
     assert.equal(await box.locator('[data-kpi-tracked]').textContent(),
-      'v1 tracks Hours saved, in hours, and counts each record in hours at stake. Inspire picked it: it is the first KPI of this use case Inspire can compute from its tables.');
+      'v1 tracks Hours saved, in hours, and counts each record in hours at stake. go/inspire picked it: it is the first KPI of this use case go/inspire can compute from its tables.');
     await picker(page).selectOption({ label: 'Churn rate (%)' });
     await box.getByText('A new target KPI rebuilds the notebook, so every run counts records in the new KPI\u2019s unit.').waitFor();
     const contrast = await lowContrast(page, ['[aria-label="Target KPI"]']);
@@ -92,7 +92,7 @@ test('the picker shows the KPI the built version tracks, its unit and how record
     await goToStep(none.page, 'Data');
     await dataToResults(none.page);
     await goToMeasureImpact(none.page, 'kpi');
-    assert.deepEqual(await picker(none.page).locator('option').allTextContents(), ['Let Inspire pick']);
+    assert.deepEqual(await picker(none.page).locator('option').allTextContents(), ['Let go/inspire pick']);
     await none.page.getByText(KPI_NONE_YET).waitFor();
     assert.equal(await none.page.getByText('the first it can compute').count(), 1, 'the pick rule is said once');
     assert.equal(await none.page.getByText('you can pick one of them here').count(), 0, 'never a second, different rule (must-exclude)');
@@ -112,7 +112,7 @@ test('the Build page and the notebook panel show the target KPI measured: unit, 
     assert.equal(await card.locator('h4').textContent(), 'Target KPI: Hours saved');
     assert.deepEqual(await card.locator('[data-kpi-fact]').evaluateAll((rows) => rows.map((r) => [r.querySelector('dt').textContent, r.querySelector('dd').textContent])),
       [['Unit', 'hours'], ['Baseline', '40 hoursmeasured Oct 29, 2026'], ['Latest', '46.5 hoursmeasured Oct 30, 2026'], ['Target', '60 hours'], ['Direction', 'Increase']]);
-    assert.equal(await card.locator('[data-kpi-why]').textContent(), 'Inspire picked it: it is the first KPI of this use case Inspire can compute from its tables.');
+    assert.equal(await card.locator('[data-kpi-why]').textContent(), 'go/inspire picked it: it is the first KPI of this use case go/inspire can compute from its tables.');
     assert.equal(await card.locator('[data-kpi-impact]').textContent(), 'Each record is counted in hours at stake, not money.');
     await openAsset(page, 'notebook');
     const panel = page.locator('[data-asset-panel="notebook"]');

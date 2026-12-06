@@ -386,7 +386,7 @@ test('the demo replays every view from the bundle with no workspace call, refuse
     assert.equal(await demoBar(page).count(), 0, 'the demo bar steps aside while the MVP fills the window');
     await page.locator('[data-run-control-toggle]').click();
     assert.equal(await page.locator('[data-run-full]').getByRole('note', { name: 'Demo' }).count(), 1, 'the Inspire menu still says it is a demo');
-    await page.getByRole('button', { name: 'Back to Inspire', exact: true }).click();
+    await page.getByRole('button', { name: 'Back to go/inspire', exact: true }).click();
     await page.locator('[data-run-page-root]').waitFor();
     await page.goBack();
     await page.locator('[data-run-full="demo:N01-U01"]').waitFor();

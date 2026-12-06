@@ -12,7 +12,7 @@ const FULL_MVP_STEPS = ['How to build', 'What to deliver', 'Data & results', 'Fi
 const next = (page) => page.getByRole('button', { name: 'Next' }).click();
 const startButton = (page) => page.getByRole('button', { name: BUILD_IT, exact: true });
 const stepLabels = async (page) => (await page.locator('[data-wizard-header] ol li').allTextContents()).map((l) => l.replace(/^\d+\. /, ''));
-const summary = (page) => page.getByRole('region', { name: 'What Inspire picked' });
+const summary = (page) => page.getByRole('region', { name: 'What go/inspire picked' });
 const appRow = (page) => summary(page).locator('[data-picked-row="app"] [data-picked-value]').innerText();
 const startOn = (page) => page.waitForFunction((label) => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === label && !b.disabled),
   BUILD_IT, { timeout: 15000 });
@@ -260,7 +260,7 @@ test('the build SQL warehouse falls back to a typed id when the list is empty or
     await goToStep(empty.page, 'Data');
     await openAdvanced(empty.page);
     await empty.page.locator('[data-build-warehouse="typed"]').waitFor();
-    assert.equal(await empty.page.locator('[data-build-warehouse-note]').innerText(), 'Inspire found no SQL warehouse you can use. Type the warehouse id, or ask an admin for CAN USE on one.');
+    assert.equal(await empty.page.locator('[data-build-warehouse-note]').innerText(), 'go/inspire found no SQL warehouse you can use. Type the warehouse id, or ask an admin for CAN USE on one.');
     assert.equal(await empty.page.getByLabel('SQL warehouse id').inputValue(), 'wh1');
   } finally {
     await empty.close();

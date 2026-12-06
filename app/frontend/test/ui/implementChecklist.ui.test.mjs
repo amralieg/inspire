@@ -114,7 +114,7 @@ test('the live Vibe checklist step fills the panel while the version builds, bef
     await panel.waitFor();
     assert.equal(await panel.getAttribute('data-checklist-live'), '');
     assert.equal(await panel.locator('[data-checklist-headline]').textContent(), '1 of 2 vibe requirements met');
-    await panel.getByText('Inspire is checking each requirement on this build; the list fills as it checks.', { exact: true }).waitFor();
+    await panel.getByText('go/inspire is checking each requirement on this build; the list fills as it checks.', { exact: true }).waitFor();
     assert.deepEqual(await rowsOf(panel).evaluateAll((li) => li.map((x) => x.querySelector('p').textContent)),
       ['Met: “Put the riskiest customers first”', 'Not met: “Answer in euros”'], 'the step of v4 is not in the checklist of v5');
     assert.equal(await heldBox(page).count(), 0, 'nothing is held while it builds');

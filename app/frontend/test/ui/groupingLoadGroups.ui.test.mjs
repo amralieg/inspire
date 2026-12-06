@@ -11,7 +11,7 @@ test.after(closeBrowser);
 const ME = { userName: OWNER, displayName: 'Owner' };
 const ONE_MODEL_PROFILE = { ...PROFILE, one_model: true, qualifies: false, recommended: [], recommended_by: '', group_column: null, group_list: [],
   group_sizes: [], group_count: 0, suggested_groups: [], example: null, reason: 'one model' };
-const ONE_MODEL_LOAD_WHY = 'Inspire fits one model for this use case, so the whole data is one group and there are no groups to load.';
+const ONE_MODEL_LOAD_WHY = 'go/inspire fits one model for this use case, so the whole data is one group and there are no groups to load.';
 
 async function toDataGroups(calls, profile) {
   const useCase = { ...HARNESS_USE_CASE, analytics_technique: 'Clustering' };

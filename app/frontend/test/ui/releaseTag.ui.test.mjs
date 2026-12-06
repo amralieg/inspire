@@ -21,7 +21,7 @@ test('the home footer and the header on Start show the release tag from /api/def
   const { page } = ui;
   try {
     await page.getByRole('button', { name: 'Get Started', exact: true }).first().waitFor({ timeout: 20000 });
-    const about = page.getByRole('contentinfo', { name: 'About Inspire' });
+    const about = page.getByRole('contentinfo', { name: 'About go/inspire' });
     assert.equal(await about.locator('[data-release-tag]').innerText(), 'v1.5.3-rc.2', 'the home footer shows the tag');
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.getByRole('button', { name: 'Get Started', exact: true }).first().click();

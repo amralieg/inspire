@@ -87,7 +87,7 @@ test('REQ-522: a catalog you can read but Inspire cannot is hidden by default; w
     assert.equal(await page.locator('button[title="ops"]').count() + await page.locator('button[title="hr"]').count(), 0, 'by default neither a catalog Inspire cannot read nor one you cannot read is listed');
     await tickShowEverything(page);
     assert.equal(await need(page, 'ops').count(), 1, 'REQ-522: Not implemented: a catalog Inspire cannot read carries no "Inspire needs access" marker');
-    assert.equal((await need(page, 'ops').innerText()).trim(), 'Inspire needs access');
+    assert.equal((await need(page, 'ops').innerText()).trim(), 'go/inspire needs access');
     assert.equal(await requestBox(page, 'ops').count(), 1, 'the person can ask for Inspire');
     for (const name of ['main', 'dim']) {
       assert.equal(await need(page, name).count(), 0, `${name}: no marker (pickable, or not checked)`);
@@ -108,8 +108,8 @@ test('REQ-522: Show everything names who needs access; one Request Access press 
     await requestBox(page, 'vault').waitFor({ timeout: 15000 });
     assert.equal(await need(page, 'hr').count(), 1, 'REQ-522: Not implemented: rows carry no access marker');
     assert.equal((await need(page, 'hr').innerText()).trim(), 'You need access');
-    assert.equal((await need(page, 'vault').innerText()).trim(), 'You and Inspire need access');
-    assert.equal((await need(page, 'ops').innerText()).trim(), 'Inspire needs access');
+    assert.equal((await need(page, 'vault').innerText()).trim(), 'You and go/inspire need access');
+    assert.equal((await need(page, 'ops').innerText()).trim(), 'go/inspire needs access');
     await requestBox(page, 'hr').check();
     await requestBox(page, 'ops').check();
     await requestBox(page, 'vault').check();
@@ -145,7 +145,7 @@ test('REQ-522: a catalog or table Inspire cannot read is never a run source; the
     await page.locator('button[title="main"]').click();
     await page.locator('button[title="s"]').click();
     await requestBox(page, 'main.s.noapp').waitFor({ timeout: 15000 });
-    assert.equal((await need(page, 'main.s.noapp').innerText()).trim(), 'Inspire needs access');
+    assert.equal((await need(page, 'main.s.noapp').innerText()).trim(), 'go/inspire needs access');
     await page.locator('button[title="orders"]').click();
     await idle(page);
     await page.getByRole('button', { name: 'Start run' }).click();
@@ -170,7 +170,7 @@ test('REQ-522: an Inspire request that could not be sent shows its reason and th
     await requestBox(page, 'ops').check();
     await page.getByRole('button', { name: REQUEST, exact: true }).click();
     await line(page, 'ops', 'inspire').waitFor({ timeout: 15000 });
-    assert.equal((await line(page, 'ops', 'inspire').innerText()).trim(), `ops: Request for Inspire not sent: ${reason}`);
+    assert.equal((await line(page, 'ops', 'inspire').innerText()).trim(), `ops: Request for go/inspire not sent: ${reason}`);
     const copy = page.locator('[data-access-request-copy="ops"]');
     assert.ok((await copy.innerText()).includes(GRANT), 'the grant is there to copy');
     assert.equal(await copy.getByRole('button', { name: 'Copy', exact: true }).count(), 1);
