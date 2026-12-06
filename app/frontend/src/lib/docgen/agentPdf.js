@@ -7,7 +7,7 @@ import {
   qualityColor, docJoin, scoreText,
 } from './agentModel.js';
 import { chartTypesFor, ucChartSvg, portfolioChartSvg } from './designs/ucCharts.js';
-import { execSummaryParas, purposeParas, storyPick, shortSentences } from './storyParts.js';
+import { execSummaryParas, EXEC_LABEL, purposeParas, storyPick, shortSentences } from './storyParts.js';
 import { withLabels } from './docLabels.js';
 import { rasterPage } from './pngIndexed.js';
 import { svgToOps } from './svgOps.js';
@@ -751,7 +751,7 @@ function sections(m) {
   const pw = Math.floor((CW - 14) / 2);
   // c19 REQ-564: the summary is a few lines and the purpose section follows on the same page.
   // REQ-667: four headed parts: the situation (the summary), the top opportunities with their value, the first moves, the risks (counts the run already has).
-  const part = (key, lines) => { const ps = para(lines, F.body + 1, CW, 1.5); return [{ html: `<h4>${esc(T(key))}</h4>`, h: F.heading * 1.16 + 6 }, ...ps.map((p) => ({ html: `<div class="txt exec">${p.html}</div>`, h: p.h }))]; };
+  const part = (key, lines) => { const ps = para(lines, F.body + 1, CW, 1.5); return [{ html: `<h4>${esc(T(key))}</h4>`, h: F.heading * 1.16 + 6 }, ...ps.map((p) => ({ html: `<div class="txt exec">${p.html.replace(/^(<p[^>]*>)(.*?\. )/, (a, o, l) => (EXEC_LABEL.test(l) ? `${o}<strong>${l.trim()}</strong> ` : a))}</div>`, h: p.h }))]; };
   const noValue = m.total - m.value.nWith;
   const short = [...part('doc_exec_situation', [...notices, shortSentences(execAll[notices.length])]),
     ...part('doc_exec_opportunities', m.ranked.slice(0, 3).map((v) => `${v.id} ${v.title}${v.value.amount !== null ? `: ${v.value.text}` : ''}`)),
@@ -1023,7 +1023,7 @@ export const agentPdfSvgs = (args) => agentPdfPages(args).map((p) => p.svg);
 // natural size (raster / scale), so the DPI is real and not the 96 the raster size alone gave.
 // DOC-01: the text a page's XHTML holds, one line per block, in reading order (the invisible text layer of the raster PDF).
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-export const pageTextLines = (svg) => svg.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<\/(p|h\d|li|div|tr|td|th|article|section|figcaption|text)>|<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '')
+export const pageTextLines = (svg) => svg.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<\/(p|h\d|li|div|tr|td|th|article|section|figcaption|text|strong)>|<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '')
   .replace(/&(#x?[0-9a-f]+|\w+);/gi, (a, e) => (e[0] === '#' ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENTITIES[e] ?? a))
   .split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
 export const PDF_RASTER = { scale: 2.1, type: 'image/jpeg', quality: 0.5 };
