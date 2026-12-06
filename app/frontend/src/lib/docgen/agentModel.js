@@ -278,7 +278,7 @@ export const LOCALES = {
   Russian: 'ru', Swedish: 'sv', Danish: 'da', Norwegian: 'nb', Finnish: 'fi', Italian: 'it', Polish: 'pl', Romanian: 'ro', Ukrainian: 'uk', Dutch: 'nl',
   Korean: 'ko', Indonesian: 'id', Malay: 'ms', Tamil: 'ta', Hebrew: 'he', Persian: 'fa', Farsi: 'fa', Urdu: 'ur', Thai: 'th',
 };
-const LIST_SEPARATORS = { Arabic: '\u060C ', Japanese: '\u3001', 'Chinese (Mandarin)': '\u3001' };
+const LIST_SEPARATORS = { Arabic: '\u060C ', Persian: '\u060C ', Farsi: '\u060C ', Urdu: '\u060C ', Japanese: '\u3001', 'Chinese (Mandarin)': '\u3001' };
 // Languages whose script has no capitals or no display face (INSPIRE_NON_LATIN_LANGUAGES): body face for headings, no uppercase labels.
 export const NON_LATIN_LANGUAGES = ['Arabic', 'Hebrew', 'Persian', 'Farsi', 'Urdu', 'Hindi', 'Tamil', 'Thai', 'Japanese', 'Korean', 'Chinese (Mandarin)'];
 export const docJoin = (items, language) => items.map((i) => String(i ?? '')).filter((i) => i.trim()).join(LIST_SEPARATORS[language] || ', ');
