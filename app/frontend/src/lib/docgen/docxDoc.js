@@ -3,6 +3,7 @@
 // separate Word library. Text runs through the same labels as the other documents, so a second language prints translated.
 import JSZip from 'jszip';
 import { moneyText } from '../valueWizard.js';
+import { XML_ILLEGAL_RE } from './docText.js';
 import { LB, withLabels } from './docLabels.js';
 import { extraParts, partLines } from './docModel.js';
 import { DOC_COLORS as K, qualityColor, AGENT_EN, agentText, valueView } from './agentModel.js';
@@ -10,7 +11,7 @@ import { chartTypesFor, ucChartSvg, portfolioChartSvg } from './designs/ucCharts
 import { execSummaryParas, purposeParas, domainsListOf, storyPick } from './storyParts.js';
 
 const has = (m, id) => m.blocks.includes(id);
-const esc = (s) => String(s ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const esc = (s) => String(s ?? '').replace(XML_ILLEGAL_RE, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const hex = (c, fallback) => (/^#?[0-9a-f]{6}$/i.test(String(c)) ? String(c).replace('#', '').toUpperCase() : fallback);
 
 const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
