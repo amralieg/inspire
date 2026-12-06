@@ -269,8 +269,8 @@ test('W6: Infographic chosen: the infographic picker shows on exactly one page a
   }
 });
 
-// REQ-663: each style thumbnail is a readable page sample (one page, A4 shape), not the whole document squeezed into a tall strip.
-test('W7: the style thumbnails are one readable page each, A4 shaped and at least 96px wide (REQ-663)', async () => {
+// REQ-663: each style thumbnail is a readable 4:3 crop of the top of the document, not the whole document squeezed into a tall strip.
+test('W7: the style thumbnails are readable 4:3 crops, at least 96px wide (REQ-663)', async () => {
   const ui = await openResults(backend().mount);
   const { page } = ui;
   try {
@@ -285,7 +285,7 @@ test('W7: the style thumbnails are one readable page each, A4 shaped and at leas
     })));
     assert.ok(shapes.length >= 4, 'a thumbnail per design');
     for (const [i, t] of shapes.entries()) {
-      assert.ok(t.natural > 0.6 && t.natural < 0.8, `REQ-663 thumb ${i}: the picture is one A4 page (width/height ${t.natural.toFixed(3)}, A4 is 0.707)`);
+      assert.ok(t.natural > 1.2 && t.natural < 1.45, `REQ-663 thumb ${i}: the picture is a 4:3 crop (width/height ${t.natural.toFixed(3)}, 4:3 is 1.333)`);
       assert.ok(t.w >= 96, `REQ-663 thumb ${i}: shown at least 96px wide, got ${t.w}`);
     }
   } finally {
@@ -293,8 +293,8 @@ test('W7: the style thumbnails are one readable page each, A4 shaped and at leas
   }
 });
 
-// REQ-665: Download on a saved row fetches the path the save answered (docs_<session id>, REQ-621) and downloads the file.
-test('W8: each saved file downloads from the wizard, from the path the save answered (REQ-665)', async () => {
+// REQ-664/665: Download on a saved row downloads the made file from memory (no workspace export) under its own name.
+test('W8: each saved file downloads from the wizard, from memory (REQ-664/665)', async () => {
   const be = backend();
   const ui = await openResults(be.mount);
   const { page } = ui;
@@ -307,7 +307,8 @@ test('W8: each saved file downloads from the wizard, from the path the save answ
     for (const f of plan) {
       const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }).catch(() => null), dialog.getByRole('button', { name: `Download ${f.name}`, exact: true }).click()]);
       assert.ok(dl, `REQ-665: ${f.name} downloads from the wizard (export asked for ${JSON.stringify(be.calls.exports.at(-1))})`);
-      assert.equal(be.calls.exports.at(-1), `${GENERATED}/acme/docs_42/${f.name}`, `REQ-665: Download reads the saved path of ${f.name}`);
+      assert.ok(be.calls.saves.some((s) => s.name === f.name), `REQ-665: ${f.name} was saved`);
+      assert.equal(be.calls.exports.length, 0, 'REQ-664/665: the wizard downloads from memory, not through the workspace');
       assert.equal(dl.suggestedFilename(), f.name);
     }
   } finally {
@@ -329,7 +330,8 @@ test('W9: a download problem inside the Generate documents dialog shows above th
     await poll(async () => (await dialog.innerText()).includes('1 file ready'), '1 file ready', 90000);
     // REQ-664: a file that cannot be read (the saved copy is gone) says so where the person is looking: above the dialog.
     be.calls.bytes = {};
-    await dialog.getByRole('button', { name: `Download ${(await dialog.locator('[data-doc-file]').first().getAttribute('data-doc-file'))}`, exact: true }).click();
+    // REQ-664/665: Download is served from memory now, so the problem is raised by View, which still reads the workspace.
+    await dialog.getByRole('button', { name: `View ${(await dialog.locator('[data-doc-file]').first().getAttribute('data-doc-file'))}`, exact: true }).click();
     const alert = page.locator('[data-file-problem]');
     await alert.waitFor({ timeout: 10000 });
     const onTop = await alert.evaluate((el) => {
