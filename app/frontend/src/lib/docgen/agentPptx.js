@@ -186,7 +186,7 @@ function contents(d, m) {
   const s = d.new('contents', m.T('doc_contents'));
   d.header(s, m.T('doc_contents'));
   const T = m.T; const outline = agentOutline(m);
-  const subs = outline.reduce((n, o) => n + nWords(o[1]) + nWords(o[2]), 1) <= 60; // whole titles; the subtitles only when every one fits the 60-word slide
+  const subs = outline.reduce((n, o) => n + nWords(o[1]) + nWords(o[2]), nWords(m.T('doc_contents')) + 1) <= 60; // whole titles; the subtitles only when every one fits the 60-word slide
   const rows = Math.ceil(outline.length / 3); const tw = (12.13 - 0.3) / 3 - 1.15; const th = (CB - CT - 0.15 * (rows - 1)) / rows - 0.2;
   const size = Math.min(...outline.map((o) => pick(o[1], tw, subs ? th * 0.5 : th, [20, 18, 16, 14])));
   d.grid([0.6, CT, 12.13, CB - CT], outline.length, 3, 0.15, (i, x, y, w, h) => { // 3 columns: 12 entries fit 4 rows
