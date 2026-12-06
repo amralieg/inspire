@@ -67,7 +67,7 @@ def inspire_table_scope(name):
     if scope is None:
         scope = (INSPIRE_TABLE_SCOPES or {}).get(key)
     if scope is None and key in {str(k) for k in run.get("scoped_tables") or []}:
-        raise ValueError(f"{name} has a Table Scope, but this run does not carry its scope, so Inspire will not read the whole table; "
+        raise ValueError(f"{name} has a Table Scope, but this run does not carry its scope, so go/inspire will not read the whole table; "
                          f"build the use case again")
     return scope
 
@@ -78,12 +78,12 @@ def inspire_session_id(value) -> str:
     if value is None:
         return ""
     if isinstance(value, bool) or not isinstance(value, (int, str)):
-        raise ValueError("an Inspire session id is a whole number written in digits, never a fraction, a flag or a list")
+        raise ValueError("an go/inspire session id is a whole number written in digits, never a fraction, a flag or a list")
     text = str(value).strip()
     digits = text[1:] if text.startswith("-") else text
     if text and not (digits.isascii() and digits.isdigit()
                      and INSPIRE_SESSION_ID_RANGE[0] <= int(text) <= INSPIRE_SESSION_ID_RANGE[1]):
-        raise ValueError("an Inspire session id is a whole number that fits in a BIGINT, written in ASCII digits "
+        raise ValueError("an go/inspire session id is a whole number that fits in a BIGINT, written in ASCII digits "
                          "with an optional leading minus")
     return str(int(text)) if text else ""
 
@@ -233,10 +233,10 @@ INSPIRE_GROUP_BY = "group_by"
 INSPIRE_GROUP_PROOF_MARK = "grouping_proof"
 INSPIRE_GROUP_LABEL = "Data groups"
 INSPIRE_GROUP_CUSTOM = "custom"
-INSPIRE_CUSTOM_SQL_REFUSED = "Inspire does not run SQL typed into Data groups or First run; choose columns for Data groups and one of the First run choices instead"
+INSPIRE_CUSTOM_SQL_REFUSED = "go/inspire does not run SQL typed into Data groups or First run; choose columns for Data groups and one of the First run choices instead"
 INSPIRE_GROUP_SQL_SETTINGS = ("group_sql", "group_sql_tables", "group_sql_hash", "group_sql_checked_by", "group_sql_checked_at")
 INSPIRE_SCOPE_SQL_SETTINGS = ("scope_sql", "scope_sql_tables", "scope_sql_hash", "scope_sql_checked_by", "scope_sql_checked_at")
-INSPIRE_CUSTOM_SQL_PLAIN = ("This MVP was built with SQL typed into {part}, which Inspire no longer runs, so this run uses {plain} instead; "
+INSPIRE_CUSTOM_SQL_PLAIN = ("This MVP was built with SQL typed into {part}, which go/inspire no longer runs, so this run uses {plain} instead; "
                             "build the MVP again to choose {part} yourself")
 INSPIRE_APP_ONLY_SETTINGS = ("minutes_per_record",)
 INSPIRE_CAPACITY_SETTING = "act_now_capacity"
@@ -682,9 +682,9 @@ def inspire_save_kpi(spark, table, use_case_id, run_id, run=None, out=print):
         except Exception as error:
             status, reason = "failed", f"its query failed: {inspire_redact_text(str(error), set(), '')[:300]}"
     elif kpi.get("computable"):
-        reason = "its query is not one read-only SELECT, so Inspire does not run it"
+        reason = "its query is not one read-only SELECT, so go/inspire does not run it"
     elif not reason:
-        reason = "Inspire has no query for it"
+        reason = "go/inspire has no query for it"
     flag = " ".join(str(kpi.get("baseline_reason") or "").split())
     reason = flag if status == "measured" else "; ".join(part for part in (reason, flag) if part)
     try:
@@ -696,7 +696,7 @@ def inspire_save_kpi(spark, table, use_case_id, run_id, run=None, out=print):
         values = inspire_kpi_values(kpi, status, latest, reason)
         spark.sql(inspire_ai_summary_merge_sql(table, use_case_id, run_id, values))
     except Exception as error:
-        out(f"Target KPI: run {run_id} wrote its rows, but Inspire could not record {name} in {inspire_ai_summary_table(table)}: "
+        out(f"Target KPI: run {run_id} wrote its rows, but go/inspire could not record {name} in {inspire_ai_summary_table(table)}: "
             f"{inspire_redact_text(str(error), set(), '')[:300]}")
         return None
     unit = " ".join(str(kpi.get("unit") or "").split())
@@ -760,7 +760,7 @@ def inspire_value_problems(value):
                                f"({inspire_value_unit(value)})") + ", since this use case acts on measured amounts")
     order = inspire_amount_order_problem(*inspire_value_amounts(value))
     if value["basis"] == "predicted" and value.get("shares_required") and value.get("accepted") is not False and value.get("passed") is None:
-        problems.append("pass passed=<the number of rows that pass the decision test> to inspire_write_result, so Inspire can check the "
+        problems.append("pass passed=<the number of rows that pass the decision test> to inspire_write_result, so go/inspire can check the "
                         "share tiers and the App can show how a share change moves the records")
     return problems + ([order] if order else [])
 
@@ -770,7 +770,7 @@ def inspire_value_formula(value, schema):
     rule = (f"define {INSPIRE_VALUE_FORMULA_NAME} at top level, after the Parameters cell: the {INSPIRE_VALUE_AT_STAKE} formula in "
             "plain words for the people who act on the records, each amount a {name} that names a numeric column of the rows or "
             "a named assumption constant, followed by :money, :number or :percent (a share from 0 to 1), such as "
-            f"{INSPIRE_VALUE_FORMULA_EXAMPLE!r}; Inspire fills in each record's numbers and adds ' = ' and its {INSPIRE_VALUE_AT_STAKE}")
+            f"{INSPIRE_VALUE_FORMULA_EXAMPLE!r}; go/inspire fills in each record's numbers and adds ' = ' and its {INSPIRE_VALUE_AT_STAKE}")
     if not isinstance(text, str) or not text.strip():
         return None, [f"the notebook has no {INSPIRE_VALUE_FORMULA_NAME}, so the App cannot show how each record's "
                       f"{inspire_stake_words(value)} is worked out; {rule}"]
@@ -790,7 +790,7 @@ def inspire_value_formula(value, schema):
                             + ", ".join(INSPIRE_VALUE_FORMULA_KINDS))
         if name.lower() == INSPIRE_VALUE_AT_STAKE:
             problems.append(f"{INSPIRE_VALUE_FORMULA_NAME} names {INSPIRE_VALUE_AT_STAKE} itself; name the amounts it is worked out "
-                            "from, since Inspire adds the result")
+                            "from, since go/inspire adds the result")
         elif name.lower() in numeric and not _inspire_re.fullmatch(INSPIRE_VALUE_NAME, numeric[name.lower()]):
             problems.append(inspire_value_name_problem(f"{{{name}}} in {INSPIRE_VALUE_FORMULA_NAME}", numeric[name.lower()]))
         elif name.lower() in numeric:
@@ -810,7 +810,7 @@ def inspire_value_formula(value, schema):
     if "{" in words or "}" in words:
         problems.append(f"{INSPIRE_VALUE_FORMULA_NAME} has a brace outside a {{name}} or {{name:format}}")
     if "=" in words:
-        problems.append(f"{INSPIRE_VALUE_FORMULA_NAME} holds '='; leave out the result, since Inspire adds ' = ' and the record's "
+        problems.append(f"{INSPIRE_VALUE_FORMULA_NAME} holds '='; leave out the result, since go/inspire adds ' = ' and the record's "
                         f"{INSPIRE_VALUE_AT_STAKE}")
     if not columns and not problems:
         problems.append(f"{INSPIRE_VALUE_FORMULA_NAME} names no column of the rows, so every record would show the same numbers; {rule}")
@@ -946,7 +946,7 @@ def inspire_value_expression(value, schema, formula):
     try:
         tree = inspire_expression_tree(tokens)
     except ValueError as error:
-        return None, [f"{INSPIRE_VALUE_EXPRESSION_NAME} {text!r} is not arithmetic Inspire can read: {inspire_redact_text(str(error), set(), text)}; {rule}"]
+        return None, [f"{INSPIRE_VALUE_EXPRESSION_NAME} {text!r} is not arithmetic go/inspire can read: {inspire_redact_text(str(error), set(), text)}; {rule}"]
     numeric = {str(name).lower(): name for name, kind in schema or [] if _inspire_re.match(INSPIRE_NUMERIC_TYPES, str(kind).strip())}
     known = {str(name).lower() for name, _kind in schema or []}
     constants = (value or {}).get("constants") or {}
@@ -1061,7 +1061,7 @@ def inspire_flag_segments_sql(value, named):
 
 def inspire_technique_records(technique):
     if INSPIRE_TECHNIQUE_RECORDS is None and INSPIRE_TECHNIQUE_RECORDS_LOADER is None:
-        raise RuntimeError("Inspire's technique table is not loaded, so it cannot tell whether a technique works in groups")
+        raise RuntimeError("go/inspire's technique table is not loaded, so it cannot tell whether a technique works in groups")
     table = INSPIRE_TECHNIQUE_RECORDS if INSPIRE_TECHNIQUE_RECORDS is not None else INSPIRE_TECHNIQUE_RECORDS_LOADER()
     label = " ".join(str(technique if technique is not None else "").split()).lower()
     return next((str(kind) for name, kind in table.items() if name.lower() == label), "")
@@ -1071,8 +1071,8 @@ def inspire_grouping_applies(technique):
     return inspire_technique_records(technique) == INSPIRE_RECORDS_GROUPS
 
 
-INSPIRE_ONE_MODEL_REFUSED = ("this use case fits one model across all of the data, and Inspire registers one model per use case, so "
-                             "splitting the data into groups would need one registered model per group, which Inspire does not register; "
+INSPIRE_ONE_MODEL_REFUSED = ("this use case fits one model across all of the data, and go/inspire registers one model per use case, so "
+                             "splitting the data into groups would need one registered model per group, which go/inspire does not register; "
                              "choose all, the whole data as one group")
 
 
@@ -1164,7 +1164,7 @@ def inspire_group_stop(why, run=None, step="Grouping"):
     run = (globals().get("INSPIRE_RUN") or {}) if run is None else run
     link = str(((run or {}).get("grouping") or {}).get("link") or "")
     return InspireRunStop(f"{step}: {why}, so this run stopped before it scored any record; change the {step.lower()} on the Run page"
-                          + (f": {link}" if link else " of this use case in the Inspire App"))
+                          + (f": {link}" if link else " of this use case in the go/inspire App"))
 
 
 def inspire_group_hash(mode, columns, time_column, minimum):
@@ -1291,7 +1291,7 @@ def inspire_group_joined(frame, wanted, out=print, spark_session=None, run=None)
                          .merge(table, how="left", on=INSPIRE_GROUP_JOIN_KEY).drop(columns=[INSPIRE_GROUP_JOIN_KEY]).set_axis(frame.index))
             matched = frame.filter(frame[bare].isNotNull()).limit(1).count() if spark_frame else int(frame[bare].notna().sum())
         except Exception as error:
-            raise inspire_group_stop(f"the Grouping names {name}, but Inspire could not join {join['table']} on {join['key']} = "
+            raise inspire_group_stop(f"the Grouping names {name}, but go/inspire could not join {join['table']} on {join['key']} = "
                                      f"{join['ref_column']} to read it ({inspire_error_line(error)[:INSPIRE_RUN_REASON_CHARS]})", run)
         if not matched:
             raise inspire_group_stop(f"the Grouping names {name}, but no {key} of the records matches {join['ref_column']} in {join['table']}, "
@@ -1534,7 +1534,7 @@ def inspire_run_problems(profile, value=None):
         problems.append(f"{inspire_plural(profile['bad_levels'], 'row has', 'rows have')} a {INSPIRE_CONFIDENCE} other than "
                         f"{', '.join(repr(level) for level in INSPIRE_CONFIDENCE_LEVELS)}; set it on every row with the evidence rule")
     if int(profile.get("bare_flagged") or 0):
-        problems.append(f"{inspire_plural(profile['bare_flagged'], 'row is', 'rows are')} 'Act now' or 'Review' with no {INSPIRE_AI_FACTS}, the facts Inspire "
+        problems.append(f"{inspire_plural(profile['bare_flagged'], 'row is', 'rows are')} 'Act now' or 'Review' with no {INSPIRE_AI_FACTS}, the facts go/inspire "
                         "explains each flagged record from; build the facts on every row")
     return problems
 
@@ -1571,7 +1571,7 @@ class InspireWriteConflict(RuntimeError):
 
 
 def inspire_write_conflict(what, attempts, seconds, error_text) -> InspireWriteConflict:
-    conflict = InspireWriteConflict(f"{what} conflicted with other Inspire runs writing the same table at the same time, "
+    conflict = InspireWriteConflict(f"{what} conflicted with other go/inspire runs writing the same table at the same time, "
                                     f"{inspire_plural(attempts, 'attempt')} over {seconds:.0f}s; this is a conflict between runs, "
                                     f"not missing write access ({error_text})")
     conflict.attempts, conflict.seconds, conflict.error = attempts, seconds, error_text
@@ -1661,7 +1661,7 @@ def inspire_add_missing_columns(spark, result_table, columns, existing=None, quo
 def inspire_add_required_columns(spark, result_table, columns, existing=None):
     added, failed, _existing = inspire_add_missing_columns(spark, result_table, columns, existing=existing)
     if failed:
-        raise RuntimeError(f"Inspire could not add {inspire_plural(len(failed), 'column')} to {inspire_table_name(result_table)}: "
+        raise RuntimeError(f"go/inspire could not add {inspire_plural(len(failed), 'column')} to {inspire_table_name(result_table)}: "
                            + "; ".join(f"{name} ({error})" for name, error in failed))
     return added
 
@@ -1969,7 +1969,7 @@ def inspire_run_facts(spark, table, use_case_id, run_id, tier, stamp_us, out=pri
         spark.sql(inspire_ai_summary_merge_sql(table, use_case_id, run_id, {
             INSPIRE_RUN_FACTS: inspire_sql_literal(_inspire_json.dumps(facts, ensure_ascii=False, default=str))}))
     except Exception as error:
-        out(f"Run facts: run {run_id} wrote its rows, but Inspire could not keep the run's counts for the App, so the App counts them "
+        out(f"Run facts: run {run_id} wrote its rows, but go/inspire could not keep the run's counts for the App, so the App counts them "
             f"itself: {inspire_redact_text(str(error), set(), '')[:300]}")
         return None
     kept = int((made[0] if made else {}).get("num_inserted_rows") or 0)
@@ -1997,7 +1997,7 @@ def inspire_restore_run(spark, table, before, error, out=print):
             notes.append(f"{name} could not be put back at its version {int(version)} ({inspire_redact_text(str(failed), set(), '')[:200]}); run RESTORE TABLE {name} "
                          f"TO VERSION AS OF {int(version)}")
     notes = [note for note in notes if note]
-    out(f"Business output: the run failed ({inspire_redact_text(str(error), set(), '')[:300]}), so Inspire put {table} back as it was before the run"
+    out(f"Business output: the run failed ({inspire_redact_text(str(error), set(), '')[:300]}), so go/inspire put {table} back as it was before the run"
         + (f": {'; '.join(notes)}" if notes else ": nothing had changed yet"))
 
 
@@ -2213,7 +2213,7 @@ def inspire_ai_hash_sql(fingerprint, alias):
 def inspire_ai_config(categories, endpoint, context, asks=""):
     problems = inspire_ai_category_problems(categories)
     if problems:
-        raise ValueError("Inspire did not write the business output: " + "; ".join(problems))
+        raise ValueError("go/inspire did not write the business output: " + "; ".join(problems))
     clean = {name: {"meaning": str(spec["meaning"]).strip(), "values": [v.strip() for v in spec["values"]]}
              for name, spec in categories.items()}
     endpoint = str(endpoint or "").strip()
@@ -2404,7 +2404,7 @@ def inspire_ensure_ai(spark, table, schema, ai, out=print):
         return []
     added = inspire_add_required_columns(spark, table, missing, existing={str(name).lower() for name, _kind in schema or []})
     if added:
-        out(f"AI reasoning: added {', '.join(added)} to {table}, where Inspire keeps the AI reasoning of "
+        out(f"AI reasoning: added {', '.join(added)} to {table}, where go/inspire keeps the AI reasoning of "
             "each record; the rows already there hold NULL in them until they are explained")
     return added
 
@@ -2440,7 +2440,7 @@ def inspire_ai_explain(spark, table, use_case_id, ai, cap, out=print):
                           f"{inspire_ai_reply_sql(batch, ai, retry=attempt == 'retry')}")
                 spark.sql(f"CREATE OR REPLACE TABLE {inspire_ai_work_table(table, suffix, 'checked')} AS "
                           f"{inspire_ai_checked_sql(table, suffix, ai)}")
-                inspire_sql_retrying(spark, inspire_ai_update_sql(table, suffix, ai), table, "Inspire saved AI reasoning to it",
+                inspire_sql_retrying(spark, inspire_ai_update_sql(table, suffix, ai), table, "go/inspire saved AI reasoning to it",
                                      "saving the reasoning", out)
                 tally = {str(r.get("kind") or ""): int(r.get("n") or 0) for r in inspire_rows(spark.sql(
                     f"SELECT coalesce(ai_problem_kind, '') AS kind, COUNT(*) AS n "
@@ -2452,7 +2452,7 @@ def inspire_ai_explain(spark, table, use_case_id, ai, cap, out=print):
                     for kind, n in tally.items():
                         report["kinds"][kind] = report["kinds"].get(kind, 0) + n
                     inspire_sql_retrying(spark, inspire_ai_flag_sql(table, suffix, ai), table,
-                                         "Inspire flagged the AI reasoning that failed its checks", "flagging those records", out)
+                                         "go/inspire flagged the AI reasoning that failed its checks", "flagging those records", out)
                 batch = f"SELECT * FROM {inspire_ai_work_table(table, suffix, 'checked')} WHERE ai_problem_kind IS NOT NULL"
     finally:
         for part in ("work", "reply", "checked"):
@@ -2460,7 +2460,7 @@ def inspire_ai_explain(spark, table, use_case_id, ai, cap, out=print):
     report["without"] = sum(report["kinds"].values())
     out(f"AI reasoning: {inspire_plural(report['explained'], 'record')} explained by {ai['endpoint']} in "
         f"{round(_inspire_time.time() - started)} seconds"
-        + (f"; {inspire_number_text(report['without'], grouped=True)} flagged in {INSPIRE_AI_CHECK}, with no AI reasoning shown, after failing Inspire's checks twice ("
+        + (f"; {inspire_number_text(report['without'], grouped=True)} flagged in {INSPIRE_AI_CHECK}, with no AI reasoning shown, after failing go/inspire's checks twice ("
            + ", ".join(f"{inspire_number_text(n, grouped=True)} {kind}" for kind, n in sorted(report["kinds"].items())) + ")" if report["without"] else ""))
     return inspire_ai_tally(spark, table, use_case_id, ai, tier, report, out)
 
@@ -2668,7 +2668,7 @@ def inspire_apply_assumptions(spark, table, use_case_id, scope=None, out=print, 
         inspire_ensure_assumptions(spark, table)
         rows = list(inspire_assumptions_latest(spark, table, use_case_id).values())
     except Exception as error:
-        out(f"{stake}: Inspire could not read the assumptions people changed in the App from {where}, so this run uses the "
+        out(f"{stake}: go/inspire could not read the assumptions people changed in the App from {where}, so this run uses the "
             f"notebook's own values: {inspire_redact_text(str(error), set(), '')[:300]}")
         return {}
     applied = {}
@@ -2824,10 +2824,10 @@ def inspire_run_stage_write(log, marker, session, out=print):
         session.sql(inspire_run_stage_sql(log["table"], marker))
     except Exception as error:
         if marker["state"] == "running":
-            out(f"Run progress: Inspire could not record step {marker['index']} of {marker['total']} for the App, so the App shows "
+            out(f"Run progress: go/inspire could not record step {marker['index']} of {marker['total']} for the App, so the App shows "
                 f"less of this run's progress; the run goes on: {inspire_redact_text(str(error), set(), '')[:300]}")
         else:
-            out(f"Run progress: Inspire could not record that this run {'finished' if marker['state'] == 'done' else 'stopped'} for "
+            out(f"Run progress: go/inspire could not record that this run {'finished' if marker['state'] == 'done' else 'stopped'} for "
                 f"the App, so the App says it has no news of the run once its steps take longer than they used to: "
                 f"{inspire_redact_text(str(error), set(), '')[:300]}")
         return False
@@ -2952,8 +2952,8 @@ def inspire_run_scope_values(run, values, out=print):
     spec = dict((run or {}).get("scope") or {})
     table = ".".join(inspire_table_parts(spec["table"])) if spec.get("table") else "the main table"
     chosen = inspire_scope_default(spec)
-    why = (f"because Inspire could not read how many records {table} holds" if spec.get("records") is None else
-           f"the First run Inspire suggests for {table}" if chosen == spec.get("default") else
+    why = (f"because go/inspire could not read how many records {table} holds" if spec.get("records") is None else
+           f"the First run go/inspire suggests for {table}" if chosen == spec.get("default") else
            f"because this notebook suggests no First run for {table}")
     out(f"First run: the earlier build of this notebook did not record which First run it meant (the App holds "
         f"{inspire_setting_text((values or {}).get('run_scope')).strip()}), so this run uses {chosen}, {why}")
@@ -3328,7 +3328,7 @@ def inspire_scope_keys(spark, result_table, key, out=print):
         return {str(r.get("run_id")): str(r.get("scope_key") or "") for r in inspire_rows(spark.sql(inspire_scope_keys_sql(result_table)))}
     except Exception as error:
         if key:
-            out(f"Run log: Inspire could not read which earlier runs of {result_table} covered the same records as this one, so this run marks "
+            out(f"Run log: go/inspire could not read which earlier runs of {result_table} covered the same records as this one, so this run marks "
                 f"no record as new or moved and the App compares it with no earlier run: {inspire_redact_text(str(error), set(), '')[:300]}")
         return None
 
@@ -3378,7 +3378,7 @@ def inspire_scope_done(spark, run, trigger, result_table, out=print):
         rows = inspire_rows(spark.sql(inspire_scope_runs_sql(table, since)))
     except Exception as error:
         if "TABLE_OR_VIEW_NOT_FOUND" not in str(error) and "cannot be found" not in str(error):
-            out(f"First run: Inspire could not read the earlier runs of {table}, so this run keeps the First run: "
+            out(f"First run: go/inspire could not read the earlier runs of {table}, so this run keeps the First run: "
                 f"{inspire_redact_text(str(error), set(), '')[:300]}")
         return False
     held = rows[0] if rows else {}
@@ -3501,11 +3501,11 @@ def inspire_run_tables(spark, run, out=print):
                        if read.get("where") else entry["rows_total"])
             entry["rows"] = min(counted, int(read["limit"])) if read.get("limit") else counted
         except Exception as error:
-            out(f"Run log: Inspire could not count the rows of {name} this run covered: {inspire_redact_text(str(error), set(), '')[:300]}")
+            out(f"Run log: go/inspire could not count the rows of {name} this run covered: {inspire_redact_text(str(error), set(), '')[:300]}")
         try:
             entry["updated_at"] = inspire_table_updated_at(spark, name)
         except Exception as error:
-            out(f"Run log: Inspire could not read when {name} last changed: {inspire_redact_text(str(error), set(), '')[:300]}")
+            out(f"Run log: go/inspire could not read when {name} last changed: {inspire_redact_text(str(error), set(), '')[:300]}")
         found.append(entry)
     return found
 
@@ -3526,7 +3526,7 @@ def inspire_save_run_log(spark, table, use_case_id, run_id, out=print):
         inspire_ensure_summary(spark, table)
         spark.sql(inspire_ai_summary_merge_sql(table, use_case_id, run_id, values))
     except Exception as error:
-        out(f"Run log: run {run_id} wrote its rows, but Inspire could not record when it ran and what it read in "
+        out(f"Run log: run {run_id} wrote its rows, but go/inspire could not record when it ran and what it read in "
             f"{inspire_ai_summary_table(table)}: {inspire_redact_text(str(error), set(), '')[:300]}")
         return None
     log["written"].append((table, use_case_id, run_id))
@@ -3556,7 +3556,7 @@ def inspire_run_log_end(log, spark_session=None, out=print, error=None):
         try:
             session.sql(inspire_ai_summary_merge_sql(table, use_case_id, run_id, fields))
         except Exception as error:
-            out(f"Run log: Inspire could not record when run {run_id} ended in {inspire_ai_summary_table(table)}: {inspire_redact_text(str(error), set(), '')[:300]}")
+            out(f"Run log: go/inspire could not record when run {run_id} ended in {inspire_ai_summary_table(table)}: {inspire_redact_text(str(error), set(), '')[:300]}")
     return ended
 
 
@@ -3635,7 +3635,7 @@ def inspire_missed_text(missed, accepted):
         try:
             needs = float(inspire_widget(str(name), ""))
         except ValueError:
-            raise ValueError(f"missed= names {name}, but this notebook has no {name} widget holding a number, so Inspire cannot "
+            raise ValueError(f"missed= names {name}, but this notebook has no {name} widget holding a number, so go/inspire cannot "
                              "show the bar the model missed") from None
         if (number >= needs) if str(name).startswith("min_") else (number <= needs):
             raise ValueError(f"missed= says the model missed {name}, but it measured {inspire_number_text(number)} and the bar is "
@@ -3855,7 +3855,7 @@ def inspire_record_stake(spark, table, use_case_id, run_id, found, value, out=pr
         database = inspire_widget("02_inspire_database")
         session = inspire_session_id(inspire_widget("14_session_id") or (globals().get("INSPIRE_RUN") or {}).get("session_id") or "")
         if not database or not session:
-            out(f"Value ledger: run {run_id} is not recorded, since the run has no Inspire database or session id")
+            out(f"Value ledger: run {run_id} is not recorded, since the run has no go/inspire database or session id")
             return
         money = value.get("kind", "money") == "money"
         unit = inspire_value_unit(value)
@@ -3900,7 +3900,7 @@ def inspire_save_outcome(spark, table, use_case_id, run_id, columns, value, give
         inspire_ensure_summary(spark, table)
         spark.sql(inspire_ai_summary_merge_sql(table, use_case_id, run_id, values))
     except Exception as error:
-        out(f"Business output: run {run_id} wrote its rows, but Inspire could not record how many of them need action in "
+        out(f"Business output: run {run_id} wrote its rows, but go/inspire could not record how many of them need action in "
             f"{inspire_ai_summary_table(table)}: {inspire_redact_text(str(error), set(), '')[:300]}")
         return None
     inspire_record_stake(spark, table, use_case_id, run_id, found, value, out)
@@ -3913,7 +3913,7 @@ def inspire_save_outcome(spark, table, use_case_id, run_id, columns, value, give
         ignored = " (the nothing_to_act reason the run gave was left out, since records need action)" if str(given or "").strip() else ""
         out(f"Business output: {counts}{ignored}")
     else:
-        source = "the run's own reason" if str(given or "").strip() else "Inspire's reason, since the run gave no nothing_to_act"
+        source = "the run's own reason" if str(given or "").strip() else "go/inspire's reason, since the run gave no nothing_to_act"
         out(f"Business output: {counts}, so the App shows nothing to act on yet, with {source}: {reason}")
     return reason
 
@@ -3937,7 +3937,7 @@ def inspire_ai_save_checks(spark, table, use_case_id, run_id, report, out=print)
         spark.sql(inspire_ai_summary_merge_sql(table, use_case_id, run_id,
                                                {"ai_checks": inspire_sql_literal(inspire_ai_checks_json(report))}))
     except Exception as error:
-        out(f"AI reasoning: Inspire could not record the AI checks of run {run_id} in {inspire_ai_summary_table(table)}: "
+        out(f"AI reasoning: go/inspire could not record the AI checks of run {run_id} in {inspire_ai_summary_table(table)}: "
             f"{inspire_redact_text(str(error), set(), '')[:300]}")
 
 
@@ -3947,7 +3947,7 @@ def inspire_ai_after_merge(spark, table, use_case_id, run_id, ai, cap, out=print
     try:
         inspire_ai_save_config(spark, table, use_case_id, run_id, ai)
     except Exception as error:
-        out(f"AI reasoning: Inspire could not record the AI settings of run {run_id} in {inspire_ai_summary_table(table)}: "
+        out(f"AI reasoning: go/inspire could not record the AI settings of run {run_id} in {inspire_ai_summary_table(table)}: "
             f"{inspire_redact_text(str(error), set(), '')[:300]}")
     if not ai["endpoint"]:
         out("AI reasoning: the ai_endpoint widget is empty, so no record was explained")
@@ -3956,9 +3956,9 @@ def inspire_ai_after_merge(spark, table, use_case_id, run_id, ai, cap, out=print
     try:
         report = inspire_ai_explain(spark, table, use_case_id, ai, cap, out=out)
     except Exception as error:
-        out(f"AI reasoning: run {run_id} wrote its rows, but Inspire could not explain them with {ai['endpoint']}: "
+        out(f"AI reasoning: run {run_id} wrote its rows, but go/inspire could not explain them with {ai['endpoint']}: "
             f"{inspire_redact_text(str(error), set(), '')[:300]}")
-        inspire_ai_save_checks(spark, table, use_case_id, run_id, {"error": f"Inspire could not explain the records with "
+        inspire_ai_save_checks(spark, table, use_case_id, run_id, {"error": f"go/inspire could not explain the records with "
                                                                             f"{ai['endpoint']}: {inspire_redact_text(str(error), set(), '')[:300]}"}, out)
         return None
     inspire_ai_save_checks(spark, table, use_case_id, run_id, report, out)
@@ -3970,7 +3970,7 @@ def inspire_ai_summary_prompt(context):
                       INSPIRE_AI_USER_WINS, "",
                       "Write the summary of this run of the use case for the people who act on its results: 3 to 5 plain "
                       "sentences on how ready the run is, how many records need action now and why, what changed against "
-                      "earlier runs, and what to do first. The " + INSPIRE_SUMMARY_DECISION_FACT + " fact is Inspire's final "
+                      "earlier runs, and what to do first. The " + INSPIRE_SUMMARY_DECISION_FACT + " fact is go/inspire's final "
                       "count: the records that need action now are its Act now ones, and when it gives why nothing is on the "
                       "to fix list, that is why. State the facts as facts. Reply with the summary text only, with no "
                       "heading, list or JSON. Never write about yourself, about the facts or this message, or about what is not "
@@ -3983,7 +3983,7 @@ def inspire_summary_decision_fact(session, table, use_case_id, run_id, out=print
             f"SELECT act_now_records, review_records, records, nothing_to_act "
             f"FROM {inspire_table_name(inspire_ai_summary_table(table))} WHERE use_case_id = {inspire_sql_literal(use_case_id)} AND run_id = {inspire_sql_literal(run_id)}")) or [{}])[0]
     except Exception as error:
-        out(f"AI summary: Inspire could not read how many records of run {run_id} need action, so the summary is written without "
+        out(f"AI summary: go/inspire could not read how many records of run {run_id} need action, so the summary is written without "
             f"that count: {inspire_redact_text(str(error), set(), '')[:300]}")
         return ""
     if row.get("records") is None:
@@ -4033,7 +4033,7 @@ def inspire_cutoff_counts(spark, as_of_date, out=print) -> list:
                                              f"= CAST({inspire_sql_literal(day)} AS DATE)"))[0]
             counts.append((table, int(counted.get("n") or 0)))
         except Exception as error:
-            out(f"Summary: Inspire could not count the rows on {day} that the cut-off leaves out of {table}: {inspire_redact_text(str(error), set(), '')[:300]}")
+            out(f"Summary: go/inspire could not count the rows on {day} that the cut-off leaves out of {table}: {inspire_redact_text(str(error), set(), '')[:300]}")
             counts.append((table, None))
     return counts
 
@@ -4101,7 +4101,7 @@ def inspire_write_summary(facts, result_table, run_id, as_of_date, spark_session
             summary = result
             break
     if summary is None:
-        out(f"AI summary: run {run_id} has no AI summary, since {endpoint} gave none Inspire could use after one retry: {problem[:300]}")
+        out(f"AI summary: run {run_id} has no AI summary, since {endpoint} gave none go/inspire could use after one retry: {problem[:300]}")
         if deterministic:
             inspire_store_summary(session, table, run_id, as_of_date, deterministic, endpoint)
         return deterministic or None
@@ -4160,16 +4160,16 @@ def inspire_merge_run(spark, table, stage, out=print, ai=None, ai_cap=INSPIRE_AI
     schema = [(name, kind) for name, kind in staged if str(name).lower() not in owned | reasoning | given]
     ignored = [name for name, _kind in staged if str(name).lower() in INSPIRE_ACTION_NAMES]
     if reasoning:
-        out(f"AI reasoning: left out {', '.join(sorted(reasoning))} from the run's rows: Inspire writes them from each row's "
+        out(f"AI reasoning: left out {', '.join(sorted(reasoning))} from the run's rows: go/inspire writes them from each row's "
             f"{INSPIRE_AI_FACTS}")
     if given:
-        out(f"{inspire_stake_label(value)}: left out {INSPIRE_VALUE_FORMULA} from the run's rows: Inspire writes it from "
+        out(f"{inspire_stake_label(value)}: left out {INSPIRE_VALUE_FORMULA} from the run's rows: go/inspire writes it from "
             f"{INSPIRE_VALUE_FORMULA_NAME} and each row's numbers")
     columns = [name for name, _kind in schema]
     wanted = INSPIRE_RUN_KEY_COLUMNS + ((INSPIRE_CONFIDENCE,) if ai else ()) + ((INSPIRE_VALUE_AT_STAKE,) if value else ())
     absent = [name for name in wanted if name not in {str(c).lower() for c in columns}]
     if absent:
-        raise ValueError(f"Inspire did not write the business output: the rows have no {', '.join(absent)} column, and every row needs it")
+        raise ValueError(f"go/inspire did not write the business output: the rows have no {', '.join(absent)} column, and every row needs it")
     formula, formula_problems = inspire_value_formula(value, schema) if value else (None, [])
     expression, expression_problems = inspire_value_expression(value, schema, formula) if formula else (None, [])
     expression_problems = expression_problems + (inspire_value_bounds(value, formula) if formula else [])
@@ -4192,7 +4192,7 @@ def inspire_merge_run(spark, table, stage, out=print, ai=None, ai_cap=INSPIRE_AI
             problems.append(f"rows share the record key {' with '.join(key_names)} or leave it empty ({shown}); every row needs its own "
                             "entity_id, or its own entity_id with segment_or_item")
     if problems:
-        raise ValueError("Inspire did not write the business output: " + "; ".join(problems))
+        raise ValueError("go/inspire did not write the business output: " + "; ".join(problems))
     stake_total = profile.get("stake_total")
     try:
         spec = inspire_value_formula_spec(value, formula, {"exposure": float(stake_total), "period_days": None}) \
@@ -4218,7 +4218,7 @@ def inspire_merge_run(spark, table, stage, out=print, ai=None, ai_cap=INSPIRE_AI
     existing = inspire_table_schema(spark, table)
     if accepted is False and inspire_tier_column(columns):
         spark.sql(inspire_unaccepted_sql(stage, columns))
-        out("Not reliable yet: the run passed accepted=False, so Inspire writes its 'Act now' and 'Review' rows as 'Monitor'")
+        out("Not reliable yet: the run passed accepted=False, so go/inspire writes its 'Act now' and 'Review' rows as 'Monitor'")
     seated = None if accepted is False else inspire_apply_capacity(spark, table, stage, columns, key_names, holdout, existing,
                                                                    use_case_id, capacity, out)
     held, held_kinds = inspire_holdout_derived(columns, key_names, holdout, existing)
@@ -4365,7 +4365,7 @@ def inspire_share_outputs(spark, table, out=print, run=None, readers=(), failed=
         grants = (inspire_rows(spark.sql(inspire_share_reads_sql(), args={"c": parts[0], "s": parts[1]}))
                   + [{"t": parts[2].lower(), "p": str(p or "").strip()} for p in readers or ()])
     except Exception as error:
-        said = (f"App reads: Inspire could not check who reads {table}, so a table this run made may stay closed to the App until the "
+        said = (f"App reads: go/inspire could not check who reads {table}, so a table this run made may stay closed to the App until the "
                 f"next run: {inspire_redact_text(str(error), set(), '')[:300]}")
         out(said)
         if failed is not None:
@@ -4390,7 +4390,7 @@ def inspire_cluster_run(spark, table, out):
     try:
         spark.sql(f"OPTIMIZE {inspire_table_name(table)}")
     except Exception as error:
-        out(f"Layout: Inspire could not cluster the versions this run wrote to {table}, so the App's first records read more files "
+        out(f"Layout: go/inspire could not cluster the versions this run wrote to {table}, so the App's first records read more files "
             f"until a later run clusters them: {inspire_redact_text(str(error), set(), '')[:300]}")
         return
     out(f"Layout: clustered the versions this run wrote to {table}, so the App's first records read only the files that hold them")
@@ -4409,7 +4409,7 @@ def inspire_action_summary(spark, table, stage, columns, key_names):
     try:
         found = (inspire_rows(spark.sql(inspire_action_counts_sql(table, stage, columns, key_names))) or [{}])[0]
     except Exception as error:
-        return f"the actions people took in the App were carried forward, but Inspire could not count them: {inspire_redact_text(str(error), set(), '')[:300]}"
+        return f"the actions people took in the App were carried forward, but go/inspire could not count them: {inspire_redact_text(str(error), set(), '')[:300]}"
     dismissed, kept_out, resolved, flagged = (int(found.get(name) or 0) for name in ("dismissed", "kept_out", "resolved", "still_flagged"))
     held = (f"; held back {inspire_plural(int(found.get('held_back') or 0), 'flagged record')} from the to fix list to measure the impact"
             if "held_back" in found else "")
@@ -4507,7 +4507,7 @@ def inspire_accepted(measured):
         try:
             needs = float(inspire_widget(str(name), ""))
         except ValueError:
-            raise ValueError(f"inspire_accepted needs a {name} widget holding a number, so Inspire cannot show the bar") from None
+            raise ValueError(f"inspire_accepted needs a {name} widget holding a number, so go/inspire cannot show the bar") from None
         if isinstance(value, (str, bytes, bool)) or not _inspire_math.isfinite(float(value)):
             raise ValueError(f"inspire_accepted takes a number, or None when the criterion does not apply, not {value!r}")
         number = float(value)
@@ -4554,7 +4554,7 @@ def inspire_apply_denominators(accepted, missed, not_applicable):
     for name in claimed:
         count, minimum = inspire_recorded_denominator(name), INSPIRE_DENOMINATOR_RULES[name][1]
         if count is None:
-            raise ValueError(f"not_applicable= lists {name}, but its denominator is not recorded this run, so Inspire cannot show the "
+            raise ValueError(f"not_applicable= lists {name}, but its denominator is not recorded this run, so go/inspire cannot show the "
                              "criterion does not apply: the helper that measures it must record its denominator")
         if count >= minimum:
             raise ValueError(f"not_applicable= lists {name}, but the denominator recorded for it is {inspire_number_text(count)}, so the "
@@ -4697,7 +4697,7 @@ def inspire_record_stop(run, outcome, spark_session=None, out=print):
                    if name in INSPIRE_STOP_CARRIED and value is not None}
         session.sql(inspire_ai_summary_merge_sql(table, use_case_id, run_id, dict(carried, not_reliable=text, nothing_to_act=text)))
     except Exception as error:
-        out(f"Not reliable yet: run {run_id} stopped, but Inspire could not record why in {inspire_ai_summary_table(table)}: "
+        out(f"Not reliable yet: run {run_id} stopped, but go/inspire could not record why in {inspire_ai_summary_table(table)}: "
             f"{inspire_redact_text(str(error), set(), '')[:300]}")
         return None
     out(f"Not reliable yet: run {run_id} stopped before it wrote any record, so the App, the alert and the weekly email show the "
@@ -4711,7 +4711,7 @@ def inspire_record_no_data(session, table, use_case_id, run_id, reason, out=prin
         inspire_ensure_summary(session, table)
         session.sql(inspire_ai_summary_merge_sql(table, use_case_id, run_id, {"nothing_to_act": inspire_sql_literal(INSPIRE_NO_DATA_YET)}))
     except Exception as error:
-        out(f"{INSPIRE_NO_DATA_YET} Run {run_id} found no rows to read, but Inspire could not record it in "
+        out(f"{INSPIRE_NO_DATA_YET} Run {run_id} found no rows to read, but go/inspire could not record it in "
             f"{inspire_ai_summary_table(table)}: {inspire_redact_text(str(error), set(), '')[:300]}")
         return None
     out(f"{INSPIRE_NO_DATA_YET} Run {run_id} found no rows to read ({reason}), so the App, the alert and the weekly email show "
