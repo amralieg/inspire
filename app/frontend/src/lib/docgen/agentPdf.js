@@ -7,7 +7,7 @@ import {
   qualityColor, docJoin, scoreText,
 } from './agentModel.js';
 import { chartTypesFor, ucChartSvg, portfolioChartSvg } from './designs/ucCharts.js';
-import { execSummaryParas, EXEC_LABEL, purposeParas, storyPick, shortSentences } from './storyParts.js';
+import { execSummaryParas, EXEC_LABEL, purposeParas, storyPick } from './storyParts.js';
 import { withLabels } from './docLabels.js';
 import { rasterPage } from './pngIndexed.js';
 import { svgToOps } from './svgOps.js';
@@ -751,11 +751,10 @@ function sections(m) {
   const pw = Math.floor((CW - 14) / 2);
   // c19 REQ-564: the summary is a few lines and the purpose section follows on the same page.
   // REQ-667: four headed parts: the situation (the summary), the top opportunities with their value, the first moves, the risks (counts the run already has).
-  const part = (key, lines) => { const ps = para(lines, F.body + 1, CW, 1.5); return [{ html: `<h4>${esc(T(key))}</h4>`, h: F.heading * 1.16 + 6 }, ...ps.map((p) => ({ html: `<div class="txt exec">${p.html.replace(/^(<p[^>]*>)(.*?\. )/, (a, o, l) => (EXEC_LABEL.test(l) ? `${o}<strong>${l.trim()}</strong> ` : a))}</div>`, h: p.h }))]; };
+  const part = (key, lines) => { const ps = para(lines, F.body + 1, CW, 1.5); return [...(key ? [{ html: `<h4>${esc(T(key))}</h4>`, h: F.heading * 1.16 + 6 }] : []), ...ps.map((p) => ({ html: `<div class="txt exec">${p.html.replace(/^(<p[^>]*>)(.*?\. )/, (a, o, l) => (EXEC_LABEL.test(l) ? `${o}<strong>${l.trim()}</strong> ` : a))}</div>`, h: p.h }))]; };
   const noValue = m.total - m.value.nWith;
-  const short = [...part('doc_exec_situation', [...notices, shortSentences(execAll[notices.length])]),
-    ...part('doc_exec_opportunities', m.ranked.slice(0, 3).map((v) => `${v.id} ${v.title}${v.value.amount !== null ? `: ${v.value.text}` : ''}`)),
-    ...part('doc_exec_moves', m.ranked.slice(0, 3).map((v, i) => `${i + 1}. ${v.title}`)),
+  // REQ-808: the five labelled paragraphs (opportunity, story, work, where to start, next step) carry the opportunities and the moves; the risks follow.
+  const short = [...part('', execAll),
     ...part('doc_exec_risks', [T('value_disclaimer'), ...(noValue ? [T('doc_exec_risk_novalue', { count: noValue, total: m.total })] : []), ...(m.unscored ? [T('doc_exec_risk_unscored', { count: m.unscored })] : [])])];
   const pp = hasPurpose ? para(purposeParas(m).map((p, i) => storyPick(m.story, `purpose|${i}`, p)), F.lead, CW, 1.6) : [];
   const ph2 = 230; const hp = heading('purpose', T('doc_purpose_kicker'), T('doc_purpose_title'));

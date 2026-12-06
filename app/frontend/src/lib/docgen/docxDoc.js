@@ -7,7 +7,7 @@ import { LB, withLabels } from './docLabels.js';
 import { extraParts, partLines } from './docModel.js';
 import { DOC_COLORS as K, qualityColor, AGENT_EN, agentText, valueView } from './agentModel.js';
 import { chartTypesFor, ucChartSvg, portfolioChartSvg } from './designs/ucCharts.js';
-import { execSummaryParas, purposeParas, domainsListOf, storyPick, shortSentences } from './storyParts.js';
+import { execSummaryParas, purposeParas, domainsListOf, storyPick } from './storyParts.js';
 
 const has = (m, id) => m.blocks.includes(id);
 const esc = (s) => String(s ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -148,7 +148,7 @@ export async function buildDocx(m, theme = {}, { chartPng, views, consultant } =
 
     // Executive summary: a few lines (REQ-564), then the purpose section on the same page.
     para(LB('Executive summary'), { style: 'Heading1', pageBreak: true });
-    execSummaryParas(m).slice(0, 1).forEach((p, i) => para(shortSentences(storyPick(m.story, `exec|${i}`, p))));
+    execSummaryParas(m).forEach((p, i) => para(storyPick(m.story, `exec|${i}`, p))); // REQ-808: the five labelled paragraphs
 
     if (consultant) { para(consultant.title, { style: 'Heading2' }); para(consultant.line); para(consultant.rate); } // REQ-594k W4
 
