@@ -3287,6 +3287,7 @@ app.get('/api/inspire/session', requireToken, async (req, res) => {
     // Parse numeric fields
     session.completed_percent = parseFloat(session.completed_percent) || 0;
 
+    await overlayKilledRun(req, session);
     res.json({ session });
   } catch (err) {
     // Table might not exist yet — return null session
@@ -3296,6 +3297,51 @@ app.get('/api/inspire/session', requireToken, async (req, res) => {
     PM_ERROR.sendFailure(res, 500, err.message);
   }
 });
+
+// REQ-806 FR-5: a run the platform killed (out of memory, timeout, cancel) never wrote its session row, so the row would read "ready" forever.
+// The read answers failed with the platform's own words. Rows already done or failed never cost a lookup; a session's run id is kept for
+// SESSION_RUN_TTL_MS, and a run found ended is kept for good (an ended run does not change).
+const SESSION_RUN_TTL_MS = 30000;
+const sessionRuns = new Map();
+const endedRuns = new Map();
+function killedRunOutcome(run) {
+  const life = String(run?.state?.life_cycle_state || '');
+  const result = String(run?.state?.result_state || '');
+  const ended = life === 'INTERNAL_ERROR' || life === 'SKIPPED' || (life === 'TERMINATED' && !/^SUCCESS/.test(result));
+  if (!ended) return null;
+  const message = String(run.state.state_message || '').trim() || `The run ended: ${result || life}`;
+  return { message, canceled: result === 'CANCELED' };
+}
+async function overlayKilledRun(req, session) {
+  if (['done', 'failed'].includes(String(session.processing_status || '').trim().toLowerCase())) return;
+  try {
+    const sid = String(session.session_id);
+    let known = sessionRuns.get(sid);
+    if (!known || Date.now() - known.at > SESSION_RUN_TTL_MS) {
+      const stmt = L.sessionRunStatement(L.launchTableName(DEFAULT_INSPIRE_DB), sid);
+      if (!stmt || !DEFAULT_WAREHOUSE_ID) return;
+      const found = await launchSql(resolveHost(req), stmt, await policyReadToken(req));
+      known = { at: Date.now(), runId: int64Id(found[0]?.run_id) };
+      sessionRuns.set(sid, known);
+    }
+    if (!known.runId) return;
+    let ended = endedRuns.get(known.runId);
+    if (!ended) {
+      const response = await dbFetch(req.dbHost, (await appOwnToken()) || req.dbToken, `/api/2.1/jobs/runs/get?run_id=${encodeURIComponent(known.runId)}`);
+      if (!response.ok) return;
+      ended = killedRunOutcome(parseExactJson(await response.text()));
+      if (!ended) return;
+      endedRuns.set(known.runId, ended);
+    }
+    session.processing_status = 'failed';
+    const results = session.results_json || {};
+    if (!results.run_status) {
+      session.results_json = { ...results, run_status: 'failed', run_message: ended.message, run_failure_kind: ended.canceled ? 'cancelled' : 'error' };
+    }
+  } catch (err) {
+    // The overlay is a courtesy: a lookup that fails leaves the row as it was written.
+  }
+}
 
 async function readValueRows(req, warehouse_id, sql, parameters) {
   try {

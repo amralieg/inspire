@@ -50,6 +50,16 @@ function sessionGenieRunStatement(table, sessionId) {
   };
 }
 
+// REQ-806 FR-5: the newest job run Inspire launched for a session (an implement or Genie run is not the session's own run).
+function sessionRunStatement(table, sessionId) {
+  const sid = String(sessionId ?? '').trim();
+  if (!/^\d{1,19}$/.test(sid)) return null;
+  return {
+    sql: `SELECT run_id FROM ${table} WHERE session_id = :session_id AND run_type NOT IN ('implement', 'genie_regen') ORDER BY launched_at DESC LIMIT 1`,
+    parameters: [{ name: 'session_id', value: sid, type: 'STRING' }],
+  };
+}
+
 function runLauncherStatement(table, runId) {
   if (!RUN_ID_RE.test(String(runId || ''))) return null;
   return {
@@ -179,6 +189,7 @@ function launcherOf(rows) {
 }
 
 module.exports = {
+  sessionRunStatement,
   LAUNCH_TABLE,
   quoted,
   OUTPUT_CHECKS,
