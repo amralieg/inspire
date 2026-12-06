@@ -566,7 +566,7 @@ export function valueText(field, value, meta, unit = '', kind = '') {
     case 'date': return dayLabel(value);
     case 'timestamp': return whenText(value);
     case 'integer': return grouped(value);
-    case 'decimal': return grouped(value, { maximumFractionDigits: 4 });
+    case 'decimal': return grouped(value, { maximumFractionDigits: 0 });
     default: return plainText(value);
   }
 }

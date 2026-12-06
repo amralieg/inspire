@@ -99,12 +99,12 @@ test('REQ-668: a use case with very long texts is still exactly one page', () =>
   assert.equal(cards.filter((p) => p.used > p.room).length, 0, 'a long use case page spills past its height');
 });
 
-// REQ-667: the executive summary is one page: the business situation, the top opportunities with value, the first moves and the risks.
-test('REQ-667: the executive summary is one page with the situation, top opportunities, first moves and risks', () => {
+// REQ-808, REQ-820: the executive summary is five labelled paragraphs (opportunity, story, what Inspire did, where to start, next step) and fits one page.
+test('REQ-808: the executive summary is one page with its five labelled paragraphs', () => {
   const ex = agentPdf.agentPdfPages(ARGS).filter((p) => p.kind === 'exec');
   assert.equal(ex.length, 1, `${ex.length} executive summary pages`);
   const text = agentPdf.pageTextLines(ex[0].svg).join('\n');
-  for (const heading of [/business situation/i, /top opportunities/i, /first moves/i, /risks/i]) assert.match(text, heading, `executive summary has no ${heading}`);
+  for (const heading of [/The opportunity\./, /The story\./, /What Inspire did\./, /Where to start\./, /Next step\./]) assert.match(text, heading, `executive summary has no ${heading}`);
   assert.ok(ex[0].used <= ex[0].room, 'the executive summary is taller than one page');
 });
 

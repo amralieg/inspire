@@ -1,5 +1,6 @@
 import { aiWording, fieldOf, isBlankField, plainReason } from './useCaseFields.js';
 import { plural } from './plural.js';
+import { wholeText } from './targetKpi.js';
 import { KPI_BASELINE_MISMATCH, KPI_FILTER_MISMATCH_TEXT, kpiFilterMismatch, kpiFilterShown } from './kpiFilter.js';
 import { placeholderWords } from './placeholderWords.js';
 import { useCaseKindView } from './useCaseKind.js';
@@ -372,13 +373,11 @@ export function kpiDirectionArrow(direction) {
   return text;
 }
 
-const WHOLE_FORMAT = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0, roundingMode: 'halfEven' });
-const DECIMAL_FORMAT = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, roundingMode: 'halfEven' });
 
 export function formatBaseline(value) {
   const v = Number(value);
   if (!Number.isFinite(v)) return '';
-  return Number.isInteger(v) || Math.abs(v) >= 1000 ? WHOLE_FORMAT.format(v) : DECIMAL_FORMAT.format(v);
+  return wholeText(v);
 }
 
 function finiteNumber(value) {
@@ -471,7 +470,7 @@ export function kpiSource(spec) {
 
 export function matchRateText(rate) {
   const v = finiteNumber(rate);
-  return v == null ? '' : `${(Math.round(v * 1000) / 10).toFixed(1)}%`;
+  return v == null ? '' : `${wholeText(v * 100)}%`;
 }
 
 export function feedbackLabel(status) {

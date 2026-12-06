@@ -1,9 +1,11 @@
 import ProjectionChart from '../value/ProjectionChart.jsx';
 import { moneyText, totalText } from '../../lib/valueWizard.js';
-import { chartSetOf, ragOf, rampShares } from '../../lib/valueModel.js';
+import { ICON_COMPONENTS } from '../../lib/iconComponents.js';
+import { VERB_ICON, VERB_OF, chartSetOf, dataShareOf, ragOf, rampShares, totalFormulaOf } from '../../lib/valueModel.js';
 
 const DOT = { green: 'bg-ok', amber: 'bg-warning', red: 'bg-error' };
 const TITLE = { loss_curve: 'Losses over 3 years, with and without', ramp_curve: 'Revenue ramp over 3 years', cost_waterfall: 'Cost steps down to the total', parts_bars: 'What makes the yearly total' };
+const KindIcon = ({ verb }) => { const I = ICON_COMPONENTS[VERB_ICON[verb]]; return I ? <I aria-hidden="true" data-kind-icon={VERB_ICON[verb]} className="inline h-4 w-4 shrink-0 text-text-secondary" /> : null; };
 const move = { transition: 'all 300ms ease' };
 
 const Dot = ({ rag }) => <span aria-hidden="true" data-rag-dot={rag} className={`inline-block h-2 w-2 rounded-full ${DOT[rag]}`} />;
@@ -22,7 +24,13 @@ function Curve({ kind, ys, ys2, label, label2 }) {
 }
 
 // REQ-594g: the set of charts for this use case's own value kinds (chartSetOf), each number with its RAG dot. Inline SVG and CSS transitions only.
-export default function ValueCharts({ plan, answers, yearly, range, wide = false }) {
+// REQ-594g: the share of inputs read from data, with its RAG dot (14px, the wizard's text floor).
+export function DataShare({ plan, answers, yearly, className = '' }) {
+  const share = dataShareOf(totalFormulaOf({ plan, answers, yearly }).terms);
+  return <p data-data-share={share} data-rag={ragOf('data_share', share)} className={`flex items-center gap-1.5 text-sm text-text-secondary ${className}`}><Dot rag={ragOf('data_share', share)} />{Math.round(share * 100)}% of the inputs read from your data</p>;
+}
+
+export default function ValueCharts({ plan, answers, yearly, range, wide = false, showShare = true }) {
   const parts = (yearly?.parts || []).filter((p) => Number.isFinite(Number(p.amount)));
   if (!parts.length) return null;
   const currency = yearly?.total?.unit || answers?.currency;
@@ -45,7 +53,7 @@ export default function ValueCharts({ plan, answers, yearly, range, wide = false
       <div className="space-y-0.5">
         {parts.map((p) => (
           <div key={p.id} data-chart-bar={p.id} className="flex items-center gap-2 text-sm">
-            <span className="w-28 shrink-0 truncate text-text-secondary" title={p.label}>{p.label}</span>
+            <span className="flex w-28 shrink-0 items-center gap-1 text-text-secondary" title={p.label}><KindIcon verb={p.verb} /><span className="truncate">{p.label}</span></span>
             <span className="h-3 min-w-0 flex-1 overflow-hidden rounded-sm bg-bg-subtle"><span className="block h-full bg-db-red" style={{ ...move, width: `${Math.max(2, (100 * Math.abs(Number(p.amount))) / max)}%` }} /></span>
             <span className="flex w-20 shrink-0 items-center justify-end gap-1 font-semibold tabular-nums"><Dot rag={ragOf('amount', p.amount, range && { low: 0, high: range.high })} />{moneyText(currency, p.amount)}</span>
           </div>
@@ -58,10 +66,11 @@ export default function ValueCharts({ plan, answers, yearly, range, wide = false
   return (
     <div data-value-charts="" className="min-w-0 space-y-1.5">
       <p data-value-total="" data-rag={rag} className={`${wide ? 'sr-only ' : ''}flex items-center gap-1.5 text-lg font-extrabold tabular-nums text-text-primary`}><Dot rag={rag} />{totalText(yearly)}<span className="text-sm font-normal text-text-secondary"> per year</span></p>
-      <div className={wide ? 'grid items-stretch gap-1.5' : 'space-y-1.5'} style={wide ? { gridTemplateColumns: wide === true ? 'minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr)' : `repeat(${wide}, minmax(0, 1fr))` } : undefined}>
+      {showShare && <DataShare plan={plan} answers={answers} yearly={yearly} />}
+      <div className={wide ? 'grid items-stretch gap-1.5' : 'space-y-1.5'} style={wide ? { gridTemplateColumns: wide === true ? chartSetOf({ plan, yearly }).map((k) => (k === 'projection_bars' ? 'minmax(0, 1.6fr)' : 'minmax(0, 1fr)')).join(' ') : `repeat(${wide}, minmax(0, 1fr))` } : undefined}>
       {chartSetOf({ plan, yearly }).map((kind) => (
         <section key={kind} data-chart-kind={kind} className={`min-w-0 ${kind === 'projection_bars' ? '' : 'rounded-lg border border-border px-3 py-1.5'}`} style={wide === 2 && kind === 'projection_bars' ? { gridColumn: '1 / -1' } : undefined}>
-          {kind !== 'projection_bars' && <h4 className="text-sm font-semibold text-text-primary">{TITLE[kind]}</h4>}
+          {kind !== 'projection_bars' && <h4 className="flex items-center gap-1.5 text-sm font-semibold text-text-primary"><KindIcon verb={VERB_OF[kind] || top.verb} />{TITLE[kind]}</h4>}
           {body[kind]}
         </section>
       ))}

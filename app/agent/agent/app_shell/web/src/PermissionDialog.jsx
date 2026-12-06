@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { copyText as grantText } from '../../../../../frontend/src/lib/permissionBus.js';
 import { groupRequestLinks, linksOfRun, offerShown, otherRequestLinks, requestFormLink, requestSentText, requestStepLines } from '../../../../../frontend/src/lib/accessRequestText.js';
-import { accessRequestCheck, appAccess, accessRequestSend } from './api.js';
+import { accessRequestCheck, accessRequestSend } from './api.js';
 import { copyText } from './Draft.jsx';
-import { ACCESS_CHECKED, AccessActions } from './ui.jsx';
+import { ACCESS_CHECKED, AccessActions, diagnoseAccess } from './ui.jsx';
 
 // REQ-310/311/313: the Permission Required dialog of the MVP App, the same content and rules as the Inspire App's dialog. One plain reason,
 // Request access as the primary action, and the SQL under Advanced with its one instruction line. Advanced opens by default when no
@@ -69,7 +69,7 @@ export default function PermissionDialog({ found: given, reason = '', title = 'P
   };
   const tryAgain = async () => {
     try {
-      const found = await appAccess('diagnose');
+      const found = await diagnoseAccess();
       setOwn(found);
       window.dispatchEvent(new CustomEvent(ACCESS_CHECKED, { detail: found }));
     } catch { /* the dialog stays as it is */ }

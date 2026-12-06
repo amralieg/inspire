@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Info } from 'lucide-react';
 import { moneyText } from './ValueBox';
+import { wholeText } from '../lib/targetKpi.js';
 import { adjustmentText, adjustmentScope } from '../lib/valueStory.js';
 
 // REQ-438: "How we got this number": each part of the value as its inputs joined by ×, green for data and amber for an estimate.
 const stop = (e) => e.stopPropagation();
-const num = (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+const num = wholeText;
 
 export function inputText(i, unit) {
   const v = Number(i.value);

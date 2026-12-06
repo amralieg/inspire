@@ -72,7 +72,7 @@ export function kpiGap({ latest, target, direction }) {
 export function kpiGapText(gap, unit = '') {
   if (!gap) return 'Set a target to see the gap';
   if (gap.reached) return 'Target reached';
-  return `${grouped(gap.amount, { maximumFractionDigits: 2 })}${unit === '%' ? '%' : unit ? ` ${unit}` : ''} to go`;
+  return `${grouped(gap.amount, { maximumFractionDigits: 0 })}${unit === '%' ? '%' : unit ? ` ${unit}` : ''} to go`;
 }
 
 export function targetKpiView(run) {
@@ -80,7 +80,7 @@ export function targetKpiView(run) {
   if (!name) return null;
   const unit = String(run.kpi_unit ?? '').trim();
   const shown = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? ''
-    : `${grouped(v, { maximumFractionDigits: 2 })}${unit === '%' ? '%' : unit ? ` ${unit}` : ''}`);
+    : `${grouped(v, { maximumFractionDigits: 0 })}${unit === '%' ? '%' : unit ? ` ${unit}` : ''}`);
   const measuredNow = run.kpi_status === 'measured' && shown(run.kpi_latest);
   const reason = String(run.kpi_reason ?? '').trim();
   return {

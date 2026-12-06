@@ -2,7 +2,7 @@
 // Pure ES module, no dependency. Ports to app/frontend/src/lib/docgen/docSvg.js as is (icons come from lucide-react's __iconNode).
 import { ICONS } from './icons.js';
 import { LB } from '../docLabels.js';
-import { compactNumber } from '../../targetKpi.js';
+import { compactNumber, underOne } from '../../targetKpi.js';
 import disclaimer from '../../../../../backend/lib/valueDisclaimer.json' with { type: 'json' };
 
 export { ICONS };
@@ -27,7 +27,7 @@ export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '
 
 // ---------- money, same rule as the App (targetKpi.stakeShort) ----------
 const SYMBOLS = { USD: '$', EUR: '€', GBP: '£', AED: 'AED ', SAR: 'SAR ' };
-export const money = (n, cur = 'USD') => `${SYMBOLS[cur] || ''}${compactNumber(n)}`;
+export const money = (n, cur = 'USD') => underOne(n, cur) || `${SYMBOLS[cur] || ''}${compactNumber(n)}`;
 export const moneyYear = (n, cur) => `${money(n, cur)} a year`;
 
 // ---------- colour + contrast ----------

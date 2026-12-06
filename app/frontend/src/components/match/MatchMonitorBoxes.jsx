@@ -43,7 +43,10 @@ export default function MatchMonitorBoxes({ settings, sessionId, runId, apiFetch
     if (!sessionId || !inspireDatabase || !warehouseId) return undefined;
     let stop = false;
     let timer = null;
+    let first = true;
     const load = async () => {
+      if (!first && document.hidden) { timer = setTimeout(load, POLL_MS); return; }
+      first = false;
       let next = null;
       try { next = await readMatch(fetchRef.current, { inspire_database: inspireDatabase, warehouse_id: warehouseId, session_id: String(sessionId), run_id: runId }); } catch { next = null; }
       if (stop) return;

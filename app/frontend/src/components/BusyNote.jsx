@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { makeApiFetch } from '../lib/apiClient';
+import { pollEvery } from '../lib/visiblePoll';
 
 // REQ-482: a wait state always moves. A business reads static "Reading..." text as an app that stopped answering.
 // REQ-602: a wait never names a duration (it can be longer). It shows a progress bar: done of total when the total is known, else the time so far.
@@ -35,8 +36,7 @@ export function useServerCount(settings, id) {
     const poll = () => read(`/api/inspire/labels/progress?session_id=${encodeURIComponent(id)}`, { raise: false })
       .then((got) => { if (got && got.total > 0) setCount({ done: got.done, total: got.total }); }).catch(() => {});
     poll();
-    const timer = setInterval(poll, 1000);
-    return () => clearInterval(timer);
+    return pollEvery(poll, 1000);
   }, [id, settings?.token, settings?.databricksHost]);
   return count;
 }

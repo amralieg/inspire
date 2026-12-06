@@ -377,7 +377,7 @@ def test_phase_2_writes_the_accepted_inputs_as_use_cases_with_ai_uc_ids_in_the_s
     assert len(written) == 1
     first, second = written[0]
     assert (first["No"], second["No"]) == (agent_ns["inspire_use_case_id"](1, 1), agent_ns["inspire_use_case_id"](1, 2))
-    assert first["No"] == "AI01-UC01"
+    assert first["No"] == "AI001UC001"
     assert (first["Name"], second["Name"]) == ("Churn watch", "Order value by region")
     assert first["Statement"] == "Find customers who stop buying"
     assert first["Tables Involved"] == "main.sales.orders" and second["Tables Involved"] == "main.sales.customers"

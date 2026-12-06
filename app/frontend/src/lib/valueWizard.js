@@ -1,6 +1,7 @@
 import { ATTRIBUTION } from './valueDrivers.js';
 import { DEFAULT_CURRENCY } from './moneyDefaults.js';
 import { valueChips } from './valueLedger.js';
+import { wholeText } from './targetKpi.js';
 import { readTuneFromData } from './tuneFromData.js';
 
 // REQ-436: state, slider ranges and request helpers of the Calculate value wizard. No value formula lives here (D1): every amount is the
@@ -151,13 +152,13 @@ export const moneyText = (unit, amount) => (Number.isFinite(Number(amount)) ? va
 export const rangesAsMoney = (text, currency) => String(text ?? '').replace(/\b(\d{4,})\s*[-\u2013]\s*(\d{4,})\b/g, (_m, lo, hi) => `${moneyText(currency, lo)} to ${moneyText(currency, hi)}`);
 export const totalText = (yearly) => (yearly?.total ? moneyText(yearly.total.unit, yearly.total.amount) : '');
 // A count of records, rows or groups is whole.
-export const countText = (n) => Math.round(Number(n)).toLocaleString('en-US');
-export const amountText = (n) => (Number.isFinite(Number(n)) ? Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }) : '0');
+export const countText = wholeText;
+export const amountText = (n) => (Number.isFinite(Number(n)) ? wholeText(n) : '0');
 // Rounded for show; a data figure is the server's value for the groups that are in.
 export const figureText = (kind, value, currency) => {
   const n = Number(value);
   if (!Number.isFinite(n)) return '';
-  return kind === 'money' ? moneyText(currency, n) : kind === 'pct' ? `${n.toFixed(1)}%` : kind === 'count' ? countText(n) : Number(n.toFixed(2)).toLocaleString('en-US');
+  return kind === 'money' ? moneyText(currency, n) : kind === 'pct' ? `${wholeText(n)}%` : wholeText(n);
 };
 export const recordsOf = (plan, answers) => (plan.groups || []).filter((g) => !answers.excluded_groups.includes(g.g)).reduce((s, g) => s + Number(g.records_per_year || 0), 0);
 

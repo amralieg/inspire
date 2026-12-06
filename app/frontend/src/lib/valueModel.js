@@ -24,6 +24,9 @@ export function totalFormulaOf({ plan, answers, yearly }) {
   return { text: `${terms[0].label} × (${kinds.join(' + ')}) × ${terms.at(-1).label} = ${end}`, terms };
 }
 
+// REQ-594g: the share of the formula's terms (not the credit share) read from the data, 0-1; it feeds the data_share RAG.
+export const dataShareOf = (terms) => { const t = (terms || []).filter((x) => x.id !== 'credit'); return t.length ? t.filter((x) => x.source === 'data').length / t.length : 0; };
+
 // Pages inside "Each kind", fixed order.
 export function extraStepsOf(plan) {
   return [(plan?.economic_factors || []).length && 'economy', (plan?.drivers || []).some((d) => d.id === 'brand_perception') && 'brand', (plan?.external_factors || []).length && 'external'].filter(Boolean);
@@ -56,10 +59,19 @@ export function ragOf(metric, value, range) {
 }
 
 const LEAD = { 'AVOID RISK': 'loss_curve', 'GROW REVENUE': 'ramp_curve', 'REDUCE COST': 'cost_waterfall' };
+// REQ-824: one icon name (lib/iconWords.js names) per value kind, and the kind each lead chart draws.
+export const VERB_ICON = { 'AVOID RISK': 'shield', 'GROW REVENUE': 'trendUp', 'REDUCE COST': 'coin' };
+export const VERB_OF = Object.fromEntries(Object.entries(LEAD).map(([v, k]) => [k, v]));
 
-// Deterministic: lead chart by the verb of the largest part, parts_bars when 2+ parts, projection_bars always.
+// REQ-824, deterministic, from the use case's own data: lead chart by the value kind (verb) with the largest summed amount, parts_bars
+// when 2+ parts, projection_bars always: last when year 1 is at least 60% of year 3, else first (a slow ramp leads with the years).
 export function chartSetOf({ yearly }) {
   const parts = yearly?.parts || [];
-  const top = parts.reduce((a, p) => (!a || p.amount > a.amount ? p : a), null);
-  return [LEAD[top?.verb], parts.length > 1 && 'parts_bars', 'projection_bars'].filter(Boolean);
+  const byVerb = {};
+  for (const p of parts) if (LEAD[p.verb]) byVerb[p.verb] = (byVerb[p.verb] || 0) + (Number(p.amount) || 0);
+  const [top] = Object.entries(byVerb).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const ys = yearly?.projection?.years || [];
+  const slow = ys.length > 1 && Number(ys[0].likely) < 0.6 * Number(ys.at(-1).likely);
+  const body = [LEAD[top?.[0]], parts.length > 1 && 'parts_bars'].filter(Boolean);
+  return slow ? ['projection_bars', ...body] : [...body, 'projection_bars'];
 }

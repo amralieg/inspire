@@ -50,6 +50,7 @@ import BusyNote from '../components/BusyNote';
 import { withStartDeadline } from '../lib/startDeadline';
 import { aiWording } from '../lib/aiWording';
 import { promptCacheText, sessionRead } from '../lib/runPlanClient';
+import { pollEvery } from '../lib/visiblePoll';
 
 // Run lifecycle phases
 const PHASE_PENDING = 'PENDING';
@@ -79,8 +80,8 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
     let alive = true;
     const read = () => sessionRead(sessionId, { token, databricksHost, inspireDatabase, warehouseId, runId }).then((r) => { if (alive) { setPromptCache(r.cache); setPlanRunId(r.jobRunId); setPlanId(r.planId); } }).catch(() => {});
     read();
-    const timer = setInterval(read, 30000);
-    return () => { alive = false; clearInterval(timer); };
+    const stop = pollEvery(read, 30000);
+    return () => { alive = false; stop(); };
   }, [sessionId, runId, showcase, inspireDatabase, warehouseId, token, databricksHost]);
   const [sent, setSent] = useState('');
   const [again, setAgain] = useState({ busy: false, error: '' });
@@ -252,8 +253,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
       return undefined;
     }
     poll();
-    const interval = setInterval(poll, 2000);
-    return () => clearInterval(interval);
+    return pollEvery(poll, 2000);
   }, [polling, warehouseId, inspireDatabase, sessionId, runId, apiFetch, showcase]); // eslint-disable-line
 
   const follow = useFollowEnd(steps.length, autoScroll);
@@ -442,7 +442,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   if (!showcase && sessionId && onOpenRuns) menuItems.push({ label: 'All runs of this session', onSelect: onOpenRuns });
   if (!showcase && (session?.session_id || sessionId)) menuItems.push({ label: 'Run log', onSelect: () => setLogOpen(true) });
   if (totalCount > 0) menuItems.push({ label: 'Stage durations', onSelect: () => setDurationsOpen(true) });
-  if (isFailed && canRunAgain && heroPrimary?.label !== 'Check again') menuItems.push({ label: heroPrimary?.label || 'Run again', onSelect: () => { if (!again.busy) runAgain(); } });
+  if (isFailed && canRunAgain && !heroPrimary) menuItems.push({ label: 'Run again', onSelect: () => { if (!again.busy) runAgain(); } });
   if (isComplete && canRunAgain) menuItems.push({ label: 'Start a new run', onSelect: () => { if (!again.busy) runAgain(); } });
 
   return (
@@ -631,7 +631,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
           <ArrivingNow useCases={liveUseCases} live={isRunning} afterDedup={dedupFinished(steps, isComplete)} finalCount={isComplete ? (outcome.found || liveUseCases.length) : null} candidates={candidates}
             empty={isFailed ? 'No use cases were written before the run failed.' : finished ? 'No use cases were written.' : <BusyNote inline text={isPending && sessionOnly ? 'No step yet.' : isPending ? 'Waiting for the run to start.' : 'Waiting for the first step.'} />} />
           <aside className="min-w-0 space-y-4">
-            <ConsultantSavedBox counts={{ use_cases: liveUseCases.length, mvps: liveUseCases.filter((u) => u.mvp).length }} got={consultantSaved({ use_cases: liveUseCases.length, mvps: liveUseCases.filter((u) => u.mvp).length }, consultantPrefs().overrides)} />
+            <ConsultantSavedBox className="w-full" counts={{ use_cases: liveUseCases.length, mvps: liveUseCases.filter((u) => u.mvp).length }} got={consultantSaved({ use_cases: liveUseCases.length, mvps: liveUseCases.filter((u) => u.mvp).length }, consultantPrefs().overrides)} />
             <ActivityFeed steps={isStaleSession ? [] : steps} live={stepsLive} />
             {totalCount > 0 && (
               <button type="button" onClick={() => setStepsOpen(true)} aria-haspopup="dialog"

@@ -36,6 +36,7 @@ const FAILURE_TITLES = {
   no_model: 'No AI model available',
   no_tables: 'Nothing to read',
   no_use_cases: 'No use cases produced',
+  cancelled: 'Run cancelled',
 };
 
 const domainUseCases = (r) => (Array.isArray(r.domains)

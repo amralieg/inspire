@@ -58,6 +58,7 @@ import PaneResizer from '../components/PaneResizer';
 import { RAIL_WIDTH, loadPaneWidth, paneWidth, savePaneWidth } from '../lib/paneWidth';
 import MvpProgress, { ProgressDock, ProgressLine, ScopeNotes, StageNotes } from '../components/MvpProgress';
 import useBuildDiagnostics from '../components/useBuildDiagnostics';
+import { pollEvery } from '../lib/visiblePoll';
 import ChoiceList from '../components/ChoiceList';
 import { useProgressView } from '../lib/progressView';
 import GenieFeed from '../components/GenieFeed';
@@ -491,8 +492,7 @@ export default function ImplementPage({ settings, sessionId, focusId = null, foc
     // A failed first read also ends the loading state: the error box says what happened.
     const tick = () => loadRail().catch((e) => { setRailError(e.message); setRailLoaded(true); });
     tick();
-    const id = setInterval(tick, 10000);
-    return () => clearInterval(id);
+    return pollEvery(tick, 10000);
   }, [loadRail]);
 
   const searched = useMemo(() => implementGroups(useCases, rail.latest, rail.notebook_run, query), [useCases, rail.latest, rail.notebook_run, query]);
@@ -539,10 +539,10 @@ export default function ImplementPage({ settings, sessionId, focusId = null, foc
         .catch(() => {});
     });
     tick();
-    const timer = setInterval(tick, 10000);
+    const stop = pollEvery(tick, 10000);
     return () => {
       live = false;
-      clearInterval(timer);
+      stop();
     };
   }, [othersBuilding, apiFetch, qBase, reportProgress]);
 
@@ -978,15 +978,13 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
   useEffect(() => {
     if (!hasMvp) return undefined;
     loadLive();
-    const id = setInterval(loadLive, CONTROL_REFRESH_MS);
-    return () => clearInterval(id);
+    return pollEvery(loadLive, CONTROL_REFRESH_MS);
   }, [hasMvp, loadLive, refreshKey]);
 
   useEffect(() => {
     if (!hasMvp) return undefined;
     loadStatus().catch((e) => setStatusError(e.message));
-    const id = setInterval(() => { loadStatus().catch(() => {}); }, 10000);
-    return () => clearInterval(id);
+    return pollEvery(() => loadStatus(), 10000);
   }, [hasMvp, loadStatus, refreshKey]);
 
   // REQ-355: a queued build (pending overlay on the card) shows as queued here too. The status read still holds the old failed version until the server answers,

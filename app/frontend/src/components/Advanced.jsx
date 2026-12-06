@@ -7,7 +7,7 @@ export default function Advanced({ open, onToggle, children, summary = '', what 
       <div className="flex items-start justify-between gap-3">
         <p className="text-[12px] text-text-secondary min-w-0">{summary}</p>
         <button type="button" aria-expanded={open} aria-label={`${open ? closeLabel : CHANGE_LABEL} ${what}`} onClick={onToggle}
-          className="shrink-0 text-xs font-medium text-db-red-fg hover:underline glow-focus">
+          className="inline-flex min-h-6 shrink-0 items-center text-xs font-medium text-db-red-fg hover:underline glow-focus">
           {open ? closeLabel : CHANGE_LABEL}
         </button>
       </div>

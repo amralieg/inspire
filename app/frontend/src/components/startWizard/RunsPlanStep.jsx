@@ -3,7 +3,7 @@
 // where each plan is a G2 plan object (plan_version 1). Props (lib/startWizard.js): draft, setDraft, onReady. The launch is not here (W8 / launcher).
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import { foldRuns, mergeDomains, moveTable, planRuns, reorderRuns, toPlanObjects, toggleRun } from '../../lib/runPlanner';
+import { foldRuns, mergeDomains, moveTable, planRuns, reorderRuns, selectRecommended, toPlanObjects, toggleRun } from '../../lib/runPlanner';
 import BusyNote from '../BusyNote';
 import RunTables from './RunTables';
 import { leftOutText, splitReadable, withoutTables } from '../../lib/readableTables';
@@ -82,9 +82,9 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
     <section data-wiz-step="runsPlan" className="space-y-4">
       {checking && <BusyNote text="Checking which tables you can read" className="text-sm text-text-secondary" />}
       <h4 className="text-base font-semibold text-text-primary">Runs to start</h4>
-      <p className="text-sm text-text-secondary">One run per domain; a large domain splits into subdomain runs. Runs are ranked by business fit and all are selected. Drag or use the arrows to reorder (Alt+Up / Alt+Down on a focused row), then untick any you do not want now; unselected runs go to the Runs page as Deferred.</p>
+      <p className="text-sm text-text-secondary">One run per domain; a large domain splits into subdomain runs. Runs are ranked by business fit and all are selected; use Deselect all or Select recommended (the top 3) to narrow them. Drag or use the arrows to reorder (Alt+Up / Alt+Down on a focused row), then tick any others you want now; unselected runs go to the Runs page as Deferred.</p>
       <div className="flex gap-2">
-        {[['Select all', true], ['Deselect all', false]].map(([label, on]) => <button key={label} type="button" onClick={() => change({ ...state, runs: state.runs.map((r) => ({ ...r, selected: on })) })} className="rounded-lg border border-border px-2 py-1 text-xs">{label}</button>)}
+        {[['Select all', (s) => ({ ...s, runs: s.runs.map((r) => ({ ...r, selected: true })) })], ['Deselect all', (s) => ({ ...s, runs: s.runs.map((r) => ({ ...r, selected: false })) })], ['Select recommended', selectRecommended]].map(([label, fn]) => <button key={label} type="button" onClick={() => change(fn(state))} className="rounded-lg border border-border px-2 py-1 text-xs">{label}</button>)}
       </div>
       <ol className="space-y-2">
         {foldRuns(state.runs, expanded).shown.map((r, i) => (

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Boxes, CalendarDays, Hash, Layers, Loader2, Target } from 'lucide-react';
 import { counted } from '../lib/plural';
 import { PROFILE_READING } from '../lib/groupingProfile';
 import { SETTINGS_NEXT_RUN } from '../lib/useCaseSettings';
@@ -248,6 +248,7 @@ function GroupsPicker({ groups, picked, many, editable, onPick }) {
   );
 }
 
+const FIRST_RUN_ICONS = { one: Target, groups: Layers, records: Hash, recent: CalendarDays, all: Boxes };
 function FirstRunPart({ values, onChange, profile, groupsState, settings, editable, unrecorded, everything }) {
   const setting = settings.find((s) => s.name === RUN_SCOPE);
   const allowed = Array.isArray(setting?.choices) && setting.choices.length ? setting.choices.map(String) : RUN_SCOPES;
@@ -281,8 +282,9 @@ function FirstRunPart({ values, onChange, profile, groupsState, settings, editab
       <div className="space-y-1.5" data-choice="first-run">
         {choices.map((c) => (
           <div key={c.id} data-first-run-choice={c.id} data-first-run-waiting={waiting(c) ? '' : undefined} className={`${ROW} flex-col`}>
-            <label className={`flex items-start gap-2 ${editable && !waiting(c) ? 'cursor-pointer' : ''}`}>
-              <input type="radio" name="inspire-first-run" value={c.id} className="mt-0.5" checked={current === c.id} disabled={!editable || waiting(c)} onChange={() => pick(c)} />
+            <label className={`flex min-h-14 items-center gap-2 ${editable && !waiting(c) ? 'cursor-pointer' : ''}`}>
+              <input type="radio" name="inspire-first-run" value={c.id} checked={current === c.id} disabled={!editable || waiting(c)} onChange={() => pick(c)} />
+              {(() => { const Icon = FIRST_RUN_ICONS[c.id] || Boxes; return <Icon size={16} aria-hidden data-choice-icon="" className="shrink-0 text-db-red-fg" />; })()}
               <span className="min-w-0">
                 <span className="font-medium">{c.label}</span>
                 {c.records != null && !c.label.includes(counted(c.records, 'record')) && <span data-first-run-records="" className="text-text-secondary"> · {counted(c.records, 'record')}</span>}

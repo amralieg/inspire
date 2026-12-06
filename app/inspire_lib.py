@@ -74,7 +74,6 @@ def inspire_usecase_name_tags(name) -> dict:
 
 TECHNICAL_CONTEXT = {
     "runtime": {
-        "discover_time_budget_minutes": 0,
         "llm_timeout_seconds": 300,
         "max_retry_attempts": 1,
         "llm_endpoint_demote_after_timeouts": 3,
@@ -414,7 +413,6 @@ def discover_flags_off() -> dict:
 def _validate_runtime_config():
     _rt = TECHNICAL_CONTEXT["runtime"]
     _bounds = {
-        "discover_time_budget_minutes": (0, 1440),
         "loss_pool_wait_seconds": (0, 3600),
         "llm_timeout_seconds": (30, 1800),
         "max_retry_attempts": (0, 5),
@@ -3951,6 +3949,8 @@ class NoUseCasesError(RuntimeError):
 
 
 def inspire_failure_kind(error) -> str:
+    if isinstance(error, KeyboardInterrupt):
+        return "cancelled"
     for kind, cls in (("no_model", NoUsableModelError), ("no_tables", NothingToDiscoverError), ("no_use_cases", NoUseCasesError)):
         if isinstance(error, cls):
             return kind
@@ -13127,7 +13127,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "bd6dac539a6e2488d81800a20eedfe609ac25298bdda3e7b0133790a8156cb40", "size": 2044844}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "6111578161ddc5131fade01cf6febb46f2745733119ce4dfeb67ddf9fbf5b432", "size": 269820}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "2a07ebac319e43b883c1a6f56a57d4eb0c7fe6c7c0982f676d714ae70d034397", "size": 299857}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "5e4ed1607b191179e11295d43a65b0ac38de1a80ca5be3060d563f9ceda06142", "size": 2044156}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "2a07ebac319e43b883c1a6f56a57d4eb0c7fe6c7c0982f676d714ae70d034397", "size": 299857}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -38501,13 +38501,6 @@ def inspire_table_domains(tables, edges, categories=None) -> dict:
             "unattached": unattached, "edges": edge_rows, "skip_domain_step": len(domains) <= 1}
 
 
-def budget_partial_text(partial) -> str:
-    if not partial:
-        return ""
-    return (f"the {partial['budget_minutes']}-minute time budget ran out, so {partial['skipped_batches']} of "
-            f"{partial['total_batches']} analysis steps were skipped and the use cases are partial")
-
-
 class DatabricksInspire:
 
     @staticmethod
@@ -40079,13 +40072,6 @@ class DatabricksInspire:
                 results["run_status"] = "warning" if exit_value else "success"
                 results["run_message"] = exit_value
             results.update(self._v130_results_keys())
-            partial = budget_partial_text(getattr(self, "budget_partial", None))
-            if partial:
-                results["run_partial"] = True
-                results["run_partial_reason"] = partial
-            else:
-                results.pop("run_partial", None)
-                results.pop("run_partial_reason", None)
             summary = getattr(self, "executive_summary", "")
             if summary:
                 results["executive_summary"] = summary
@@ -40450,8 +40436,7 @@ class DatabricksInspire:
         return kept
 
     def _measure_scheduled(self, use_cases: list) -> tuple:
-        """R10.7: measure the candidates in schedule order, batch by batch, before any LLM ranking. The first batch always runs; the
-        run time budget stops the later ones. Returns (measured, not_reached) and marks each use case with schedule_rank, schedule_slot
+        """R10.7: measure the candidates in schedule order, batch by batch, before any LLM ranking. Returns (measured, not_reached) and marks each use case with schedule_rank, schedule_slot
         and schedule_state."""
         rt = TECHNICAL_CONTEXT["runtime"]
         self.discover_schedule = inspire_schedule(use_cases, self._priority_signals(), seed=getattr(self, "session_id", ""),
@@ -40460,24 +40445,19 @@ class DatabricksInspire:
         waiting = {}
         for uc in use_cases:
             waiting.setdefault(str(uc.get("No")), []).append(uc)
-        measured, not_reached, rank, stopped = [], [], 0, False
-        for index, rows in enumerate(self.discover_schedule):
-            if index and not stopped and self._discover_budget_spent():
-                stopped = True
+        measured, rank = [], 0
+        for rows in self.discover_schedule:
             batch = []
             for row in rows:
                 uc = waiting[str(row["No"])].pop(0)
                 rank += 1
                 uc["schedule_rank"], uc["schedule_slot"] = rank, row["slot"]
-                uc["schedule_state"] = "not_reached" if stopped else "measured"
+                uc["schedule_state"] = "measured"
                 batch.append(uc)
-            if stopped:
-                not_reached.extend(batch)
-            else:
-                batch = self._register_scan_ledger(batch)
-                self._measure_candidates(batch)
-                measured.extend(batch)
-        return measured, not_reached
+            batch = self._register_scan_ledger(batch)
+            self._measure_candidates(batch)
+            measured.extend(batch)
+        return measured, []
 
     def _write_full_text(self, selected: list) -> dict:
         """R10.9: the long Solution, Business Value and High Level Design, written by USE_CASE_FULL_TEXT_PROMPT for the selected use
@@ -40540,31 +40520,6 @@ class DatabricksInspire:
                 written += 1
         return {"written": written, "kept_compact": kept}
 
-    def _discover_budget_spent(self) -> bool:
-        budget = TECHNICAL_CONTEXT["runtime"].get("discover_time_budget_minutes") or 0
-        started = getattr(self, "_run_started_at", None)
-        if budget <= 0 or started is None:
-            return False
-        return (time.time() - started) / 60.0 >= budget
-
-    def _note_budget_skip(self, total_batches: int) -> dict:
-        with self._RUN_OUTCOME_LOCK:
-            partial = getattr(self, "budget_partial", None)
-            first = not partial
-            if first:
-                partial = {"budget_minutes": TECHNICAL_CONTEXT["runtime"]["discover_time_budget_minutes"],
-                           "skipped_batches": 0, "total_batches": total_batches}
-            partial["skipped_batches"] += 1
-            partial["total_batches"] = total_batches
-            self.budget_partial = partial
-        if first:
-            self.logger.warning(f"[DISCOVER BUDGET] the {partial['budget_minutes']}-minute time budget is spent; "
-                                "the remaining Pass 1 batches are skipped and the run is partial")
-        return partial
-
-    def _budget_partial_text(self) -> str:
-        return budget_partial_text(getattr(self, "budget_partial", None))
-
     def _run_outcome_warnings(self) -> list:
         failed = list(getattr(self, "failed_steps", None) or [])
         gaps = dict(getattr(self, "translation_gaps", None) or {})
@@ -40573,9 +40528,6 @@ class DatabricksInspire:
         bar = self._quality_bar_warning()
         if bar:
             warnings.append(bar)
-        partial = budget_partial_text(getattr(self, "budget_partial", None))
-        if partial:
-            warnings.append(partial)
         coverage_ledger = getattr(self, "coverage_ledger", None)
         if isinstance(coverage_ledger, dict):
             check = inspire_coverage_check(coverage_ledger)
@@ -45448,7 +45400,7 @@ Start your response with the CSV header line: use_case_id,domain
             pools = list(getattr(self, "loss_pools", None) or []) or (list(getattr(self, "_coverage_given_pools", None) or []) if status == "off" else [])
             self.coverage_ledger = inspire_coverage_ledger(
                 scope, list(final_use_cases or []), candidates=getattr(self, "_coverage_candidates", None), merged=merged,
-                pools=pools, partial=bool(self.budget_partial))
+                pools=pools)
             self.coverage_ledger["loss_pool_status"] = status
             self.logger.info(f"[COVERAGE FIRED] {self.coverage_ledger['summary']}")
         except Exception as error:
@@ -47226,8 +47178,6 @@ Start your response with the CSV header line: use_case_id,domain
     def _run_core(self):
         import time
         self._run_start_time = time.time()
-        self._run_started_at = time.time()
-        self.budget_partial = None
         self.coverage_ledger = None
         self._coverage_given_pools = list(getattr(self, "loss_pools", None) or [])  # pools handed to the run; used only when the enumerator is off
         self.failed_steps = []
@@ -47853,9 +47803,6 @@ Start your response with the CSV header line: use_case_id,domain
                     _n_tables = len({(c[0], c[1], c[2]) for c in column_details_inner}) if column_details_inner else 0
                     import time as _t
                     _t_start = _t.time()
-                    if self._discover_budget_spent():
-                        self.budget_partial = self._note_budget_skip(total_submissions)
-                        return (unique_batch_id, [])
                     with self._pipeline_step("Use Cases Generation", "Writing Use Cases",
                                              f"Reading {implement_number_text(_n_tables)} tables and {implement_number_text(_n_cols)} columns") as _batch_step:
                         use_cases = self._process_batch_with_retry(
@@ -49367,7 +49314,7 @@ Start your response with: {{{{"honesty_score":
 
 The "data" field maps use_case_id → new_domain_name.
 Example:
-{{{{"honesty_score": 90, "honesty_justification": "Split based on functional areas.", "data": {{{{"AI01-UC03": "Revenue", "AI01-UC06": "Inventory", "AI01-UC01": "Workforce"}}}}}}}}
+{{{{"honesty_score": 90, "honesty_justification": "Split based on functional areas.", "data": {{{{"AI001UC003": "Revenue", "AI001UC006": "Inventory", "AI001UC001": "Workforce"}}}}}}}}
 
 **Rules**:
 1. Every domain name must be EXACTLY ONE WORD (no spaces), unique
@@ -76118,7 +76065,7 @@ def main():
 
     except NameError as ne:
         if inspirer:
-            inspirer.finalize_atomic_writer(success=False, error_message=redact_error(ne))
+            inspirer.finalize_atomic_writer(success=False, error_message=redact_error(ne), failure_kind=inspire_failure_kind(ne))
         if ('DataLoader' in str(ne) or 'AIAgent' in str(ne) or
             'PROMPT_TEMPLATES' in str(ne) or 'DatabricksInspire' in str(ne) or
             'setup_logging' in str(ne) or 'TranslationService' in str(ne)):
@@ -76134,7 +76081,7 @@ def main():
         raise
     except KeyboardInterrupt:
         if inspirer:
-            inspirer.finalize_atomic_writer(success=False, error_message=INSPIRE_RUN_CANCELLED)
+            inspirer.finalize_atomic_writer(success=False, error_message=INSPIRE_RUN_CANCELLED, failure_kind="cancelled")
         raise
 
     run_outcome = inspirer.run_exit_value() if inspirer is not None else ""

@@ -44,23 +44,25 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
   const count = useServerCount(settings, state.status === 'loading' ? progress_id : '');
   const together = useMemo(() => togetherOf(groups, tables), [groups, tables]);
 
-  // Leaving the step does not drop the answer: the review still waits for it.
-  const alive = useRef(true);
-  useEffect(() => () => { alive.current = false; }, []);
+  // Leaving the step does not drop the answer: the review still waits for it. Only a newer request makes an answer stale.
+  const latest = useRef(0);
   useEffect(() => {
-    if (tables.length < 2) { setState({ status: 'idle', error: '' }); setJoins({ joinsLoading: false }); return undefined; }
-    let cancelled = false;
+    const mine = ++latest.current;
+    if (tables.length < 2) { setState({ status: 'idle', error: '' }); setJoins({ joinsLoading: false }); return; }
     setState({ status: 'loading', error: '' });
     setJoins({ joinsLoading: true });
     postText(`/api/relationships?warehouse_id=${encodeURIComponent(warehouseId || '')}`, {
       body: JSON.stringify({ tables, inspire_database: inspireDatabase || undefined, progress_id }),
     }).then((d) => {
-      if (cancelled && alive.current) return;
+      if (mine !== latest.current) return;
       const found = (d.suggestions || []).filter((s) => together(s.from.table, s.to.table));
       setJoins((prev) => ({ joins: mergeSuggestions(prev.joins, found, removedLinks), joinsLoading: false }));
-      if (!cancelled) setState({ status: 'done', error: '', unread: (d.unreadable || []).length });
-    }).catch((e) => { if (!cancelled || !alive.current) setJoins({ joinsLoading: false }); if (!cancelled) setState({ status: 'error', error: e.message || 'The joins could not be read.' }); });
-    return () => { cancelled = true; };
+      setState({ status: 'done', error: '', unread: (d.unreadable || []).length });
+    }).catch((e) => {
+      if (mine !== latest.current) return;
+      setJoins({ joinsLoading: false });
+      setState({ status: 'error', error: e.message || 'The joins could not be read.' });
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tablesKey, warehouseId, inspireDatabase, attempt, postText]);
 

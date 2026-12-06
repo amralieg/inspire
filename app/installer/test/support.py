@@ -227,3 +227,10 @@ class FakeGitHub:
         if name not in self.files:
             raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
         return FakeResponse(self.files[name], url)
+
+
+def grants_stub():
+    """A `w.grants` fake whose get_effective says the principal holds ALL_PRIVILEGES, so the installer's grant read-back finds nothing missing."""
+    held = types.SimpleNamespace(privileges=[types.SimpleNamespace(privilege="ALL_PRIVILEGES")])
+    return types.SimpleNamespace(get_effective=lambda securable_type, full_name, principal=None: types.SimpleNamespace(privilege_assignments=[held]),
+                                 do=lambda method, path, query=None, **kw: {"privilege_assignments": [{"principal": (query or {}).get("principal"), "privileges": [{"privilege": "ALL_PRIVILEGES"}]}]})  # use as both grants and api_client

@@ -5,7 +5,8 @@
 export const SOFT_RUN_TABLES = 25; // D587-1: about 25 core tables per run
 export const SPLIT_ABOVE = 40; // split into subdomain runs only above about 40 core tables
 export const PACK_MAX = 32; // subdomains share a run while the run stays within about 25 + a third
-export const FIRST_ROWS = 12; // run rows shown before the list is expanded (every run is ticked)
+export const RECOMMENDED_RUNS = 3; // REQ-830: "Select recommended" ticks this many runs, best rank first
+export const FIRST_ROWS = 12; // run rows shown before the list is expanded
 export const HUB_DOMAINS = 3; // a table linked to tables of this many other domains is a shared hub
 export const MERGE_BELOW = 8; // a domain under about 8 core tables is offered for merge
 
@@ -138,7 +139,7 @@ export function planRuns(input) {
     }
     runs = renumber(runs.map((r, i) => ({ ...r, useCases: placed[i], selected: true })).filter((r) => r.useCases.length));
   } else {
-    runs = renumber([...runs].sort((a, b) => b.signal - a.signal || b.coreTables.length - a.coreTables.length || a.id.localeCompare(b.id)).map((r) => ({ ...r, selected: true }))); // C36-W1b-07: ranked by business fit, every run ticked by default (Amr)
+    runs = renumber([...runs].sort((a, b) => b.signal - a.signal || b.coreTables.length - a.coreTables.length || a.id.localeCompare(b.id)).map((r) => ({ ...r, selected: true }))); // REQ-830: ranked by value, every run is ticked by default
   }
   const inRuns = new Set(runs.flatMap((r) => [...r.coreTables, ...r.contextTables]));
   return { runType, runs, hubs: hubList, unmapped, notUsed, mergeOffers: offersOf(domains, hubs, links), useCaseTotal: cases.length, leftOut: uniq(tables).filter((t) => !inRuns.has(t)) };
@@ -175,6 +176,9 @@ export const moveTable = (state, table, toId) => ({
 });
 
 export const toggleRun = (state, id) => ({ ...state, runs: state.runs.map((r) => (r.id === id ? { ...r, selected: !r.selected } : r)) });
+
+// REQ-830: tick the first RECOMMENDED_RUNS runs of the list (the rank, as the person ordered it), untick the rest.
+export const selectRecommended = (state) => ({ ...state, runs: state.runs.map((r, i) => ({ ...r, selected: i < RECOMMENDED_RUNS })) });
 
 // C36-W1b-08: the rows to render; the rest are folded behind a count until expanded.
 export const foldRuns = (runs, expanded) => (expanded ? { shown: runs, hidden: 0 } : { shown: runs.slice(0, FIRST_ROWS), hidden: Math.max(0, runs.length - FIRST_ROWS) });

@@ -47,6 +47,7 @@ class WidgetHarness(unittest.TestCase):
             config = types.SimpleNamespace(host="https://workspace.example.com", authenticate=lambda: {"Authorization": "Bearer x"})
             warehouses = types.SimpleNamespace(list=lambda: [wh])
             catalogs = types.SimpleNamespace(list=lambda: list(catalogs))
+            grants = api_client = support.grants_stub()
 
         setup.WorkspaceClient = Client
         setup._unpack_bundle = lambda source, root: f"{root}/bundle_1"

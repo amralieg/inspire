@@ -10,6 +10,7 @@ import { noteBuildStarted } from './progressView.js';
 import { plural } from './plural.js';
 import { assetNotes, OUTPUT_STEP, planActionText, planActions, rephrasableAsks } from './mvpProgress.js';
 import { rowImpact, stakeLabel, stakeWords } from './targetKpi.js';
+import { pollEvery } from './visiblePoll.js';
 
 export const CONTROL_REFRESH_MS = 15000;
 
@@ -315,7 +316,12 @@ export function expireStartingBuild(now = Date.now()) {
 
 // REQ-323: the one wrapper every build submit goes through (wizard, Build next, Rebuild, Try again, Change choices, Results). The queued build is
 // stored the moment the person submits, not when the server answers: the answer can take about a minute, and a reload during that wait must still show it.
-// A failed submit takes its placeholder back out.
+// A failed submit takes its placeholder back out; a reload or close that aborts the request is not a failure, so the queued build stays for the next load.
+let LEAVING = false;
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => { LEAVING = true; });
+  window.addEventListener('pageshow', () => { LEAVING = false; });
+}
 export async function trackBuildSubmit(spec, send, onQueued = null, now = Date.now()) {
   const id = String(spec?.use_case_id ?? '').trim();
   const name = spec?.use_case_name;
@@ -330,7 +336,7 @@ export async function trackBuildSubmit(spec, send, onQueued = null, now = Date.n
     if (answered) markBuildPending(answered, { name, version: data?.spec_version ?? null, baseline: baselineVersionOf(answered) }, now);
     return data;
   } catch (e) {
-    if (id) forgetBuildPending(id);
+    if (id && !LEAVING) forgetBuildPending(id);
     throw e;
   }
 }
@@ -339,14 +345,14 @@ export async function trackBuildSubmit(spec, send, onQueued = null, now = Date.n
 export function untilQueued(useCaseId, read, at = Date.now(), every = 2000) {
   const id = String(useCaseId ?? '');
   const entry = { at, baseline: baselineVersionOf(id), version: null };
-  let timer = null;
+  let stop = () => {};
   const found = new Promise((resolve) => {
-    timer = setInterval(async () => {
+    stop = pollEvery(async () => {
       const row = ((await read().catch(() => null))?.latest || []).find((r) => String(r?.use_case_id ?? '') === id);
       if (landed(row, entry)) resolve({ session_id: row.session_id, use_case_id: id, spec_version: row.spec_version, warnings: [] });
     }, every);
   });
-  return { found, stop: () => clearInterval(timer) };
+  return { found, stop: () => stop() };
 }
 
 // REQ-352: the run for a use case that started at or after the click, or a version above the baseline, is the build the person queued.

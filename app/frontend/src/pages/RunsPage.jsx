@@ -11,6 +11,7 @@ import { valueQuery } from '../lib/valueLedger';
 import { anyRunValue } from '../lib/valueFooter';
 import { RunValueLine } from '../components/ValueTotalsPanel';
 import ValueDisclaimer from '../components/ValueDisclaimer';
+import { pollEvery } from '../lib/visiblePoll';
 
 // REQ-587 G5/G6: the runs of a session. The queue (one running at a time, a failed or cancelled run frees its slot) lives in the backend; this page shows states.
 const POLL_MS = 5000;
@@ -138,8 +139,7 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onStart }) 
   }, [sessionId, ctx]);
   useEffect(() => {
     refresh();
-    const timer = setInterval(refresh, POLL_MS);
-    return () => clearInterval(timer);
+    return pollEvery(refresh, POLL_MS);
   }, [refresh]);
 
   const act = (call) => async (run) => {

@@ -106,6 +106,7 @@ function NoAccessLine({ tables, as: Tag, icon, rest }) {
 }
 
 export const ACCESS_CHECKED = 'inspire:access-checked';
+export const diagnoseAccess = () => appAccess('diagnose');
 const tablesOf = (found) => (found?.tables || []).map((t) => t.table).join(', ');
 
 // onFound: reports the grants this control reads (the Permission Required dialog uses them for its copy and request). REQ-311.
@@ -121,7 +122,7 @@ export function AccessActions({ access: given, onFound }) {
   useEffect(() => {
     if (given) return undefined;
     let live = true;
-    appAccess('diagnose').then((found) => { if (live) setAccess(found); }).catch((e) => { if (live) setError(e.message); });
+    diagnoseAccess().then((found) => { if (live) setAccess(found); }).catch((e) => { if (live) setError(e.message); });
     return () => { live = false; };
   }, [given]);
   const settled = (found) => window.dispatchEvent(new CustomEvent(ACCESS_CHECKED, { detail: found }));

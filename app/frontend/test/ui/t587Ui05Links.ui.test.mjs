@@ -247,13 +247,13 @@ test('REQ-639: a link whose table names differ in case from the picked tables st
   } finally { await ui.close(); }
 });
 
-// REQ-603: the links read is not asked while the person is on Classify; it starts after Next and Links shows progress or a result on arrival.
-test('REQ-603: /api/relationships is not asked before Next on Classify, and Links shows progress on arrival', async () => {
+// REQ-603: the links read starts by itself once Classify finishes (no click), and Links shows progress or a result on arrival.
+test('REQ-603: /api/relationships is asked once Classify has finished, before Next, and Links shows progress on arrival', async () => {
   asked.n = 0;
   let before = -1;
   const w = await wizardAtLinks('', 0, async () => { await new Promise((r) => setTimeout(r, 1500)); before = asked.n; });
   try {
-    assert.equal(before, 0, 'no links read while Classify is shown');
+    assert.ok(before >= 1, 'REQ-603: the links read started on its own when Classify finished');
     await until(async () => (await w.step.locator('[data-wiz-joins-loading], [role="progressbar"], [data-wiz-links-summary]').count()) > 0, 'Links shows progress or a result', 15000);
   } finally { await w.ui.close(); }
 });

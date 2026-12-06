@@ -69,7 +69,7 @@ export function valueText(setting, value) {
   if (setting.kind === 'choice') return String(value) === ALL ? 'every segment' : String(value).split(',').map((p) => p.trim()).join(', ');
   const n = Number(value);
   if (!Number.isFinite(n)) return String(value);
-  if (setting.kind === 'percent') return `${(n * 100).toLocaleString('en-US', { maximumFractionDigits: 2 })}%`;
+  if (setting.kind === 'percent') return `${(n * 100).toLocaleString('en-US', { maximumFractionDigits: 0 })}%`;
   const shown = n.toLocaleString('en-US', { maximumFractionDigits: 4 });
   return setting.unit && setting.unit !== '%' ? `${shown} ${setting.unit}` : shown;
 }

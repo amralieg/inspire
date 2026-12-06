@@ -7,7 +7,7 @@ import {
   qualityColor, docJoin, scoreText,
 } from './agentModel.js';
 import { chartTypesFor, ucChartSvg, portfolioChartSvg } from './designs/ucCharts.js';
-import { execSummaryParas, EXEC_LABEL, purposeParas, storyPick } from './storyParts.js';
+import { execSummaryParas, EXEC_LABEL, purposeParas, storyPick, fitExecSummary, execShown } from './storyParts.js';
 import { withLabels } from './docLabels.js';
 import { rasterPage } from './pngIndexed.js';
 import { svgToOps } from './svgOps.js';
@@ -717,11 +717,6 @@ function shares(counts) {
   return hundredths.map((h) => h / 100);
 }
 
-// C28: a non-English executive summary is the translated story paragraphs when they came back, else the translated session summary.
-const execFor = (m, skip) => {
-  const ps = execSummaryParas(m).map((p, i) => m.story?.[`story|exec|${i}`]).filter(Boolean);
-  return ps.length ? ps : m.executive.slice(skip);
-};
 function sections(m) {
   const T = m.T; const b = bidiFor(m); const out = [];
   const para = (ps, size, width, lh) => ps.map((p, i) => ({ html: `<p class="${i === 0 ? 'first' : ''}"${b.dir(p)}>${b.text(p)}</p>`, h: textH(p, size, width, lh) + 9 }));
@@ -752,20 +747,23 @@ function sections(m) {
   // C27 (REQ-564): the executive summary is its own page: the headline numbers, two portfolio charts and 180 to 300 words built from the data
   // (English; another language keeps the translated session summary). A bar notice stays first.
   const notices = m.executive.slice(0, Math.max(0, m.executive.length - (m.summary?.length || 2)));
-  const english = m.language === 'English';
-  const execAll = [...notices, ...(english ? execSummaryParas(m).map((p, i) => storyPick(m.story, `exec|${i}`, p)) : execFor(m, notices.length))];
+  const shown = execShown(m, notices.length); // C28: a non-English summary is the translated story paragraphs, else the translated session summary
   const stats = statsTable(m.headline.map((h, i) => (i === 3 ? [...h, 'score'] : h)), b, 'big');
   const pw = Math.floor((CW - 14) / 2);
   // c19 REQ-564: the summary is a few lines and the purpose section follows on the same page.
   // REQ-667: four headed parts: the situation (the summary), the top opportunities with their value, the first moves, the risks (counts the run already has).
-  const part = (key, lines) => { const ps = para(lines, F.body + 1, CW, 1.5); return [...(key ? [{ html: `<h4>${esc(T(key))}</h4>`, h: F.heading * 1.16 + 6 }] : []), ...ps.map((p) => ({ html: `<div class="txt exec">${p.html.replace(/^(<p[^>]*>)(.*?\. )/, (a, o, l) => (EXEC_LABEL.test(l) ? `${o}<strong>${l.trim()}</strong> ` : a))}</div>`, h: p.h }))]; };
+  const part = (key, lines, size = F.body + 1) => { const ps = para(lines, size, CW, 1.62); return [...(key ? [{ html: `<h4>${esc(T(key))}</h4>`, h: F.heading * 1.16 + 6 }] : []), ...ps.map((p) => ({ html: `<div class="txt exec">${p.html.replace(/^<p /, `<p style="font-size:${size}px" `).replace(/^(<p[^>]*>)(.*?\. )/, (a, o, l) => (EXEC_LABEL.test(l) ? `${o}<strong>${l.trim()}</strong> ` : a))}</div>`, h: p.h }))]; };
   const noValue = m.total - m.value.nWith;
   // REQ-808: the five labelled paragraphs (opportunity, story, work, where to start, next step) carry the opportunities and the moves; the risks follow.
-  const short = [...part('', execAll),
-    ...part('doc_exec_risks', [T('value_disclaimer'), ...(noValue ? [T('doc_exec_risk_novalue', { count: noValue, total: m.total })] : []), ...(m.unscored ? [T('doc_exec_risk_unscored', { count: m.unscored })] : [])])];
+  // REQ-820: the summary is one page: the paragraphs lose statements, then whole sentences, then type size until they fit the room the headline numbers leave.
+  const risks = [T('value_disclaimer'), ...(noValue ? [T('doc_exec_risk_novalue', { count: noValue, total: m.total })] : []), ...(m.unscored ? [T('doc_exec_risk_unscored', { count: m.unscored })] : [])];
+  const blocksOf = (ps, size) => [...part('', [...notices, ...ps], size), ...part('doc_exec_risks', risks, size)];
+  const headH = heading('executive', '', T('pdf_exec_summary')).h + stats.h + 13;
+  const fitted = fitExecSummary(m, shown, { sizes: [F.body + 1, 14, 13, 12, 11], room: ROOM - headH, measure: (ps, z) => blocksOf(ps, z).reduce((a, x) => a + x.h, 0) });
+  const short = blocksOf(fitted.paras, fitted.size);
   const pp = hasPurpose ? para(purposeParas(m).map((p, i) => storyPick(m.story, `purpose|${i}`, p)), F.lead, CW, 1.6) : [];
   const ph2 = 230; const hp = heading('purpose', T('doc_purpose_kicker'), T('doc_purpose_title'));
-  flow(out, 'exec', { head: { html: heading('executive', T('doc_exec_kicker'), T('pdf_exec_summary')).html + stats.html, h: heading('executive', '', T('pdf_exec_summary')).h + stats.h + 13 },
+  flow(out, 'exec', { head: { html: heading('executive', T('doc_exec_kicker'), T('pdf_exec_summary')).html + stats.html, h: headH },
     blocks: short, extra: { section: 'executive', cls: 'exec' } });
   // REQ-667: the purpose and the two portfolio charts are their own page, so the executive summary stays one page.
   if (hasPurpose) flow(out, 'purpose', { head: hp, blocks: [...pp.map((p) => ({ html: `<div class="txt purp">${p.html}</div>`, h: p.h + 2 })),

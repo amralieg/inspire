@@ -122,6 +122,7 @@ def test_d_a_planned_run_writes_its_merged_rows_under_its_own_ai_number(agent_ns
     spark = FakeSpark()
     run1, run2 = _run(agent_ns, backend, "plan-A", FakeSpark()), _run(agent_ns, backend, "plan-B", spark)
     run2.run_plan = {"plan_id": "plan-B", "session_id": str(SESSION), "order": 2}
+    run2.atomic_writer.claim_run_seq = lambda: 2  # REQ-811: the run-seq claim, fixed
     run1._tracking_replace_session(cls._register_scan_ledger(run1, [_uc("AI-P1_1-U1", "Reduce churn by early outreach")]))
     batch = [_uc("AI-P1_2-U8", "reduce  churn by early outreach!"), _uc("AI-P1_2-U2", "Forecast weekly demand", tables="c.s.d", kpi="Demand")]
     kept = cls._register_scan_ledger(run2, batch)
@@ -129,5 +130,5 @@ def test_d_a_planned_run_writes_its_merged_rows_under_its_own_ai_number(agent_ns
     kept = run2._number_by_domain(kept)
     run2._tracking_replace_session(kept)
     table = {r["id"]: r for r in _written(agent_ns, spark)}
-    assert len(table) == 2 and all(i.startswith("AI02-UC") for i in table), sorted(table)
-    assert sorted(i for i, r in table.items() if r["merged_into"]) == ["AI02-UC02"]
+    assert len(table) == 2 and all(i.startswith("AI002UC") for i in table), sorted(table)
+    assert sorted(i for i, r in table.items() if r["merged_into"]) == ["AI002UC002"]

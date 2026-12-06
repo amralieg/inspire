@@ -15,8 +15,8 @@ function isTransientStatus(status) {
   return code === 429 || (code >= 500 && code <= 599);
 }
 
-function isBusy(method, status) {
-  return status === 429 || (status === 503 && String(method || 'GET').toUpperCase() === 'GET');
+function isBusy(method, status, idempotent = false) {
+  return status === 429 || (status === 503 && (idempotent || String(method || 'GET').toUpperCase() === 'GET'));
 }
 
 async function withBusyRetry(fetchOnce, { method = 'GET', signal = null, sleep = (ms) => new Promise((done) => setTimeout(done, ms)), attempts = BUSY_ATTEMPTS, retryNetwork = false } = {}) {
@@ -31,7 +31,7 @@ async function withBusyRetry(fetchOnce, { method = 'GET', signal = null, sleep =
       await sleep(wait);
       continue;
     }
-    if (!isBusy(method, resp.status) || attempt >= attempts || (signal && signal.aborted)) return resp;
+    if (!isBusy(method, resp.status, retryNetwork) || attempt >= attempts || (signal && signal.aborted)) return resp;
     const wait = busyDelayMs(attempt, resp.headers && resp.headers.get ? resp.headers.get('retry-after') : '');
     console.warn(`workspace busy (HTTP ${resp.status}); asking again in ${Math.round(wait)} ms (attempt ${attempt + 1}/${attempts})`);
     await sleep(wait);

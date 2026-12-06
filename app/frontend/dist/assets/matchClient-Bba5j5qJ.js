@@ -1,1 +1,0 @@
-import{aa as e,qc as c}from"./index-CbVGQxyQ.js";const r=a=>e({token:a?.token,databricksHost:a?.databricksHost,showcase:a?.showcase||""}),n=(a,s)=>a(`${c.matchResult}?${new URLSearchParams(Object.fromEntries(Object.entries(s).filter(([,t])=>t!=null&&t!=="")))}`,{raise:!1}),i=(a,s)=>a(c.matchDecision,s),h=(a,s)=>a(c.matchAccept,s);export{h as a,r as p,n as r,i as s};

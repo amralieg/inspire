@@ -361,8 +361,8 @@ def test_finalize_orders_domains_by_best_member_and_renumbers(ns):
            ranked_uc("d", "Sales", elite_status="DOMAIN_COVERAGE_PICK", elite_score=9.9),
            ranked_uc("e", "", elite_status="ELITE", elite_score=8.0)]
     out = obj._finalize_portfolio_order(ucs)
-    assert [(u["Name"], u["No"]) for u in out] == [("c", "AI01-UC01"), ("a", "AI01-UC02"), ("b", "AI02-UC01"),
-                                                    ("d", "AI02-UC02"), ("e", "AI03-UC01")]
+    assert [(u["Name"], u["No"]) for u in out] == [("c", "AI001UC001"), ("a", "AI001UC002"), ("b", "AI001UC003"),
+                                                    ("d", "AI001UC004"), ("e", "AI001UC005")]
 
 
 def test_finalize_handles_empty_input(ns):

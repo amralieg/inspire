@@ -420,7 +420,7 @@ function FoldLine({ label, what, summary, onOpen }) {
     <div className="border-t border-border pt-3 flex items-start justify-between gap-3">
       <p data-fold-line={label} className="text-[12px] text-text-secondary min-w-0"><span className="font-semibold text-text-primary">{label}: </span>{summary}</p>
       <button type="button" data-fold-open="" aria-expanded={false} aria-label={`${CHANGE_LABEL} ${what}`} onClick={onOpen}
-        className="shrink-0 text-xs font-medium text-db-red-fg hover:underline glow-focus">
+        className="inline-flex min-h-6 shrink-0 items-center text-xs font-medium text-db-red-fg hover:underline glow-focus">
         {CHANGE_LABEL}
       </button>
     </div>
@@ -434,7 +434,7 @@ function SettingRow({ label, value, children, changeLabel = label, help = '', de
       <div className="flex items-start justify-between gap-3">
         <p className="text-[12px] text-text-secondary min-w-0"><span className="text-text-tertiary">{label}:</span> <span className="text-text-primary">{value}</span>{help && <span className="block text-xs text-text-tertiary">{help}</span>}</p>
         <button type="button" aria-expanded={open} aria-label={`${open ? 'Close' : CHANGE_LABEL} ${changeLabel}`} onClick={() => setOpen((v) => !v)}
-          className="shrink-0 text-xs font-medium text-db-red-fg hover:underline glow-focus">
+          className="inline-flex min-h-6 shrink-0 items-center text-xs font-medium text-db-red-fg hover:underline glow-focus">
           {open ? 'Close' : CHANGE_LABEL}
         </button>
       </div>
@@ -2269,9 +2269,9 @@ export default function ImplementWizard({
                       {hiddenErrors(row).map((e, i) => <span key={i} data-picked-error="" className="block text-error-fg">{e}</span>)}
                     </dd>
                     <dd>
-                      {hiddenRow(row) ? <button type="button" data-picked-advanced={row.step} className="text-xs font-medium text-db-red-fg hover:underline glow-focus outline-offset-2"
+                      {hiddenRow(row) ? <button type="button" data-picked-advanced={row.step} className="inline-flex min-h-6 items-center text-xs font-medium text-db-red-fg hover:underline glow-focus outline-offset-2"
                         aria-label={`Change ${row.label} in Advanced`} onClick={() => changeInAdvanced(row)}>Change in Advanced</button>
-                      : (row.step !== SUMMARY_STEP.id || row.part) && <button type="button" data-picked-change={row.step} className="text-xs font-medium text-db-red-fg hover:underline glow-focus outline-offset-2"
+                      : (row.step !== SUMMARY_STEP.id || row.part) && <button type="button" data-picked-change={row.step} className="inline-flex min-h-6 items-center text-xs font-medium text-db-red-fg hover:underline glow-focus outline-offset-2"
                         aria-label={`Change ${row.label}`} onClick={() => changeStep(row.step, row.part)}>Change</button>}
                     </dd>
                   </div>
@@ -2457,7 +2457,7 @@ export default function ImplementWizard({
         <div className="flex items-center justify-between gap-3">
           <button
             type="button"
-            className={`inline-flex items-center gap-1 text-xs text-text-secondary ${stepIndex === 0 ? 'invisible' : ''}`}
+            className={`inline-flex min-h-6 items-center gap-1 text-xs text-text-secondary ${stepIndex === 0 ? 'invisible' : ''}`}
             disabled={stepIndex === 0 || busy}
             onClick={() => { setErrors([]); if (foldPanels.indexOf(foldActive) > 0) openFoldSection(foldPanels[foldPanels.indexOf(foldActive) - 1]); else setStep(steps[stepIndex - 1].id); }}
           >
@@ -2566,6 +2566,7 @@ function VibesPanel({ spec, built, live, next, blocks, onChange, onPrevious }) {
 }
 
 const APP_LIST_HEIGHT = 'h-32';
+const PAGE_ICONS = { fix: ClipboardCheck, runs: Play, alerts: Bell, impact: BarChart3, genie: Sparkles };
 const placeCard = (on) => `border rounded-lg p-3 space-y-2 ${on ? 'border-db-red/50 bg-db-red-50/40' : 'border-border'}`;
 
 function AppNameField({ name, nameCheck, onName }) {
@@ -2624,7 +2625,7 @@ function InsideInspireCard({ spec, on, lakebase, warehouses, warehousesError, on
   const missing = !String(spec.outputs.app_warehouse_id || '').trim();
   return (
     <div data-app-place="inspire" className={on ? placeCard(true) : 'border border-border rounded-lg px-3 py-2'}>
-      <label className="flex items-start gap-2.5 cursor-pointer">
+      <label className="flex min-h-14 items-center gap-2.5 cursor-pointer">
         <input type="radio" name="app-place" value={APP_INSIDE} className="mt-0.5" checked={on} onChange={onPick} />
         <span className="space-y-0.5">
           <span className="flex flex-wrap items-center gap-2">
@@ -2700,7 +2701,7 @@ function AppPlacementStep({ spec, targets, targetsError, onTargetsRetry, heldApp
       </div>
       <div role="radiogroup" aria-label="Where the App goes" aria-busy={listing} data-choice="app-place" className="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
         {(joined || choices.length > 0 || targets === null || targetsError) && <div data-app-place="join" className={placeCard(Boolean(joined))}>
-          <label className="flex items-start gap-2.5 cursor-pointer">
+          <label className="flex min-h-14 items-center gap-2.5 cursor-pointer">
             <input type="radio" name="app-place" value="join" className="mt-0.5" checked={Boolean(joined)} disabled={!joined && !open.length}
               onChange={() => onJoin(open[0].target)} />
             <span>
@@ -2747,7 +2748,7 @@ function AppPlacementStep({ spec, targets, targetsError, onTargetsRetry, heldApp
           )}
         </div>}
         <div data-app-place="new" className={placeCard(fresh)}>
-          <label className="flex items-start gap-2.5 cursor-pointer">
+          <label className="flex min-h-14 items-center gap-2.5 cursor-pointer">
             <input type="radio" name="app-place" value="new" className="mt-0.5" checked={fresh}
               onChange={() => onNew(inside ? APP_PLACEMENT_DEFAULT : placement)} />
             <span className="space-y-0.5">
@@ -2917,10 +2918,10 @@ function ResultTableStep({ table, ownTable, inspireTable, place, note = '', outp
         <h3 className="text-sm font-semibold text-text-primary">Where should the result table live?</h3>
         <p className="text-xs text-text-tertiary">Genie writes this MVP&apos;s results to this table, and go/inspire writes nowhere else. Next checks live that you can create or write it.</p>
       </div>
-      <div role="radiogroup" aria-label="Where the tables go" data-choice="result-table" className="flex flex-wrap gap-x-5 gap-y-1">
+      <div role="radiogroup" aria-label="Where the tables go" data-choice="result-table" className="flex flex-wrap gap-3">
         {RESULT_PLACES.filter((option) => !blocks[option.id] && (option.id === 'pick' || named[option.id])).map((option) => (
           <div key={option.id} data-option={option.id}>
-            <label className="flex items-baseline gap-x-1.5 text-[12px] text-text-primary">
+            <label className="flex min-h-14 cursor-pointer items-center gap-x-2 rounded-lg border border-border bg-surface px-4 text-[12px] text-text-primary has-[:checked]:border-db-red has-[:checked]:bg-db-red-50/40">
               <input type="radio" name="result-place" value={option.id} checked={place === option.id}
                 onChange={() => onChange(named[option.id] ? resultTableParts(named[option.id]) : { ...resultTableParts(table), schema: '' })} />
               <span data-choice-icon="" className="shrink-0 text-db-red-fg"><UcIcon kind={option.id === 'pick' ? 'table' : 'schema'} size={14} /></span>
@@ -3408,7 +3409,8 @@ function AppPagesStep({ spec, look, onPage, view: lookView, onView, open = false
               return (
                 <div key={p.id} data-app-page={p.id} className={`rounded-lg border p-2 ${shownPage === p.id ? 'border-db-red bg-db-red-50' : 'border-border'}`}>
                   <button type="button" aria-pressed={shownPage === p.id} disabled={!p.on} onClick={() => setPageId(p.id)}
-                    className="block w-full text-start text-[12px] font-semibold text-text-primary disabled:text-text-tertiary glow-focus">
+                    className="flex min-h-14 w-full items-center gap-1.5 text-start text-[12px] font-semibold text-text-primary disabled:text-text-tertiary glow-focus">
+                    {(() => { const Icon = PAGE_ICONS[p.id] || AppWindow; return <Icon size={16} aria-hidden data-choice-icon="" className="shrink-0 text-db-red-fg" />; })()}
                     {p.label}
                   </button>
                   {p.fixed ? <p className="mt-1 text-xs text-text-tertiary">{APP_ALWAYS_ON}</p> : (
@@ -3665,7 +3667,7 @@ function Overlay({ title, uc, steps, stepsReady = true, step, part = null, reach
                 <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
                   <h2 className="text-lg font-semibold leading-snug text-text-primary break-words">{title}</h2>
                   {onDetails && (
-                    <button type="button" data-use-case-details-open="" onClick={onDetails} className="text-[12px] font-medium text-db-red-fg hover:underline glow-focus">{USE_CASE_DETAILS_LABEL}</button>
+                    <button type="button" data-use-case-details-open="" onClick={onDetails} className="inline-flex min-h-6 items-center text-[12px] font-medium text-db-red-fg hover:underline glow-focus">{USE_CASE_DETAILS_LABEL}</button>
                   )}
                   {facts.length > 0 && (
                     <ul aria-label="About this use case" className="flex flex-wrap gap-1.5">
@@ -3678,7 +3680,7 @@ function Overlay({ title, uc, steps, stepsReady = true, step, part = null, reach
                   )}
                 </div>
               </div>
-              <button type="button" onClick={onClose} className="shrink-0 text-text-tertiary hover:text-text-primary" aria-label="Close">
+              <button type="button" onClick={onClose} className="inline-flex size-6 shrink-0 items-center justify-center text-text-tertiary hover:text-text-primary" aria-label="Close">
                 <X size={16} />
               </button>
             </div>

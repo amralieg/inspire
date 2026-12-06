@@ -1685,7 +1685,7 @@ def _new_apps_access_check(ctx, sp):
     needed = [sql for sql in statements if sql != manage]
     own = "" if _customer_catalog(ctx) else f", or, because `{catalog}` is Inspire's own catalog, {manage} so Inspire can grant it"
     raise RuntimeError(f"{line[3:] if line.startswith('⚠️ ') else line}. A catalog owner runs {' and '.join(needed)} (opens no data){own}. Or pick another catalog. "
-                       "Inspire stopped before it deploys the new App version, so the App keeps its last working version. "
+                       "go/inspire stopped before it deploys the new App version, so the App keeps its last working version. "
                        "Then run this installer again.")
 
 def _grant_account_users(ctx):
@@ -2034,7 +2034,7 @@ def _grant_data_catalogs(ctx, sp):
         raise RuntimeError(f"Inspire's App cannot read {_plural(len(failed), 'data catalog')} you picked (first reason: {str(next(iter(failed.values())))}). "
                            f"A catalog owner runs {'; '.join(ctx['READ_REFUSED'])}, "
                            "or you pick other catalogs in the data-catalog setting. "
-                           "Inspire stopped before it deploys the new App version, so the App keeps its last working version. "
+                           "go/inspire stopped before it deploys the new App version, so the App keeps its last working version. "
                            "Then run this installer again.")
     return failed
 
@@ -2075,6 +2075,24 @@ def _grant_plan(sp, catalog, schema, visible, lakebase_catalog=""):
     if lakebase_catalog and lakebase_catalog in visible and lakebase_catalog != catalog:
         plan.append(_lakebase_grant(sp, lakebase_catalog))
     return plan + _value_ledger_grants(sp, catalog, schema)
+
+
+def _missing_privileges(w, sp, grants):
+    """Read back what the SP effectively holds (REQ-822) and list each privilege of the plan it lacks, as 'PRIVILEGE on securable'."""
+    missing = []
+    for sql in grants:
+        privileges, rest = sql[len("GRANT "):].split(" ON ", 1)
+        kind, name = rest.rsplit(" TO ", 1)[0].split(" ", 1)
+        full_name = name.replace("`", "")
+        try:
+            # raw JSON: an old SDK's Privilege enum lacks BROWSE and would drop it; all returned assignments count (as before)
+            effective = w.api_client.do("GET", f"/api/2.1/unity-catalog/effective-permissions/{kind.lower()}/{urllib.parse.quote(full_name, safe='.')}", query={"principal": sp})
+            held = {str(p["privilege"]).replace(" ", "_") for a in (effective.get("privilege_assignments") or []) for p in (a.get("privileges") or [])}
+        except Exception as exc:
+            missing += [f"{p} on {kind.lower()} {full_name} (could not be read: {_error_words(exc)})" for p in privileges.split(", ")]
+            continue
+        missing += [f"{p} on {kind.lower()} {full_name}" for p in privileges.split(", ") if p.replace(" ", "_") not in held and "ALL_PRIVILEGES" not in held]
+    return missing
 
 
 READ_PRIVILEGES = ("USE_CATALOG", "BROWSE", "USE_SCHEMA", "SELECT", "READ_VOLUME")
@@ -2359,11 +2377,16 @@ def step_grant_permissions(ctx):
         _leave_out_unmanaged_catalogs(ctx, sp)
         account_failed = _grant_account_users(ctx)
         _grant_data_catalogs(ctx, sp)
+        missing = _missing_privileges(w, sp, [sql for sql in grants if sql != lakebase_sql])
+        if missing:
+            raise RuntimeError(f"{sp} does not hold every privilege the install needs. Missing: {'; '.join(missing)}. "
+                               "go/inspire stopped before it deploys the new App version, so the App keeps its last working version. "
+                               "A catalog owner can run the missing grants, then run this installer again.")
         blocking = _blocking_read_grants(failed)
         if blocking:
             shown = "; ".join(f"{sql}: {str(error)}" for sql, error in blocking.items())
             raise RuntimeError(f"{sp} could not be given read access to {_plural(len(blocking), 'grant')}: {shown}. "
-                               "Inspire stopped before it deploys the new App version, so the App keeps its last working version. "
+                               "go/inspire stopped before it deploys the new App version, so the App keeps its last working version. "
                                "A catalog owner can run the grant, then run this installer again.")
         if not shared_ok:
             raise RuntimeError(f"{shared_said}. Inspire stopped before it deploys the new App version, so the App keeps its last working version. "
