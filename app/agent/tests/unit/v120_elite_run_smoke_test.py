@@ -172,7 +172,7 @@ def test_ultra_high_run_end_to_end(agent_ns, tmp_path, quiet_root_logger):
     below = [u for u in final if u["meets_quality_bar"] == "N"]
     assert [u["Name"] for u in below] == ["Forecast items demand 2"] and below[0]["elite_status"] == "FALLBACK_BELOW_BAR"
     final = [u for u in final if u["meets_quality_bar"] == "Y"]
-    assert [u["No"] for u in final] == ["AI01-UC01", "AI02-UC01", "AI02-UC02"]
+    assert [u["No"] for u in final] == ["AI001UC001", "AI001UC003", "AI001UC004"]
     assert [u["Name"] for u in final][0] == "Forecast items demand 1"
     assert [u["Business Domain"] for u in final] == ["Operations", "Sales", "Sales"]
     for uc in final:
@@ -243,7 +243,7 @@ def test_ultra_high_run_with_user_domains_keeps_them_and_never_reclusters(agent_
     assert [u["elite_status"] for u in by_domain["Operations"]] == ["DOMAIN_COVERAGE_PICK", "FALLBACK_BELOW_BAR"]
     assert [u["meets_quality_bar"] for u in by_domain["Operations"]] == ["N", "N"]
     assert all(u["elite_status"] == "ELITE" and u["meets_quality_bar"] == "Y" for u in by_domain["Sales"])
-    assert [u["No"] for u in final] == ["AI01-UC01", "AI01-UC02", "AI02-UC01", "AI02-UC02"]
+    assert [u["No"] for u in final] == ["AI001UC001", "AI001UC002", "AI001UC003", "AI001UC004"]
     assert final[-1]["Business Domain"] == "Operations", "coverage picks rank after every elite"
     ledger = {e["stage"]: e for e in obj.final_inspire_results_json["funnel_ledger"]}
     assert ledger["domain_clustering"]["in"] == ledger["domain_clustering"]["out"] == 4
@@ -323,8 +323,11 @@ def test_good_and_high_keep_the_base_use_cases_and_renumber_them_in_final_rank_o
     assert len(expected[0]) == 4 and len(expected[1]) >= 10 and expected[2], "the base run must produce a portfolio"
     strip = lambda rows: [{k: v for k, v in uc.items() if k not in V130_BY_DESIGN} for uc in rows]
     assert strip(actual[0]) == strip(expected[0]), "the selected use cases differ from the base notebook"
-    show_id = agent_ns["inspire_display_use_case_id"]
-    expected_calls = [(c[0], c[1], tuple(show_id(i) for i in c[2])) for c in expected[2]]
+    # REQ-811: the base notebook numbers per domain (old format); the head numbers the run AI001UC001.. in the same order
+    parse = agent_ns["inspire_parse_use_case_id"]
+    new_id = {old: agent_ns["inspire_use_case_id"](1, n) for n, old in enumerate(
+        sorted({i for c in expected[2] for i in c[2]}, key=parse), start=1)}
+    expected_calls = [(c[0], c[1], tuple(new_id[i] for i in c[2])) for c in expected[2]]
     assert [c for c in actual[2] if c[0] not in ("STRATEGY_ALIGNMENT_PROMPT", "USE_CASE_FULL_TEXT_PROMPT")] \
         == expected_calls, \
         "LLM call sequence differs from the base notebook beyond the post-selection alignment"
@@ -355,4 +358,4 @@ def test_good_and_high_keep_the_base_use_cases_and_renumber_them_in_final_rank_o
     assert [u["No"] for u in reordered] == [u["No"] for u in final], "the final list is already in final-rank order"
     assert [u["Name"] for u in reordered] == [u["Name"] for u in final]
     numbers = [u["No"] for u in final]
-    assert numbers[0] == "AI01-UC01" and len(set(numbers)) == len(numbers)
+    assert numbers[0] == "AI001UC001" and len(set(numbers)) == len(numbers)

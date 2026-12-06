@@ -289,7 +289,7 @@ def test_run_zero_at_high_bar_falls_back_to_medium_tier(agent_ns, tmp_path, quie
 
 def test_run_user_domain_gets_coverage_pick_in_strict(agent_ns, tmp_path, quiet_root_logger):
     def scorer(uc_id):
-        label = "High" if uc_id.startswith("AI01-") else "Low"
+        label = "High" if uc_id in ("AI001UC001", "AI001UC002") else "Low"
         return {"use_case_id": uc_id, "quality_label": label, "quality_score": 4.0 if label == "High" else 2.0,
                 "priority_score": 6.0, "quality_summary": "Columns `id` and `amount` give the KPI that drives the outcome."}
 
