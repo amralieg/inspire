@@ -13,6 +13,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 LIB = os.path.join(HERE, "inspire_lib.py")
 FULL_NOTEBOOK = os.path.join(HERE, "dbx_inspire_ai_agent.ipynb")
+ROOT_COPY = os.path.join(HERE, "..", "..", "dbx_inspire_ai_agent.ipynb")  # REQ-146 byte-identical copy
 CELL = 1
 
 LOADER = '''import hashlib
@@ -91,6 +92,7 @@ def expected():
         full = json.load(handle)
     full["cells"][CELL]["source"] = lib_lines
     out = {FULL_NOTEBOOK: _dump(full)}
+    out[os.path.normpath(ROOT_COPY)] = out[FULL_NOTEBOOK]
     sha = lib_sha()
     for name in NOTEBOOKS:
         out[os.path.join(HERE, name + ".ipynb")] = _dump(thin(name, sha))
