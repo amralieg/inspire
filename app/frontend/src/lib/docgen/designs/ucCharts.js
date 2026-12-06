@@ -357,12 +357,12 @@ export function portfolioChartSvg(type, useCases, { w = 520, h = 260, palette } 
     const hit = (a, b) => a[0] < b[0] + b[2] + 2 && b[0] < a[0] + a[2] + 2 && a[1] < b[1] + b[3] + 2 && b[1] < a[1] + a[3] + 2;
     // REQ-813: each tier name sits on the left axis inside its own band (between the curve ends), at the height that touches the fewest bubbles; the axis title is an obstacle too.
     const near = (rc, c) => Math.hypot(Math.min(rc[0] + rc[2], Math.max(rc[0], c.x)) - c.x, Math.min(rc[1] + rc[3], Math.max(rc[1], c.y)) - c.y) < c.r + 1;
-    const rects = [[p.x, p.y - 2, txtW(yTitle) + 4, 14]];
+    const rects = [[p.x, p.y - 4, txtW(yTitle) + 12, 18]];
     const names = TN.map((n, i) => { const lo = MB - (i < 3 ? RS[i] : 1) * (MB - T) + 12; const hi = MB - (i ? RS[i - 1] : 0) * (MB - T) - 4; const mid = (lo + hi) / 2; let best = null;
-      for (let k = 0; k <= 12; k += 1) { const y = mid + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 4; if (y < lo - 6 || y > hi + 2) continue; const rc = [L + 3, y - 14, txtW(n) + 20, 18];
+      for (let j = 0; j < 8 && !(best && best[1] === 0); j += 1) for (let k = 0; k <= 12; k += 1) { const y = mid + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 4; if (y < lo - 6 || y > hi + 2) continue; const rc = [L + 3 + j * 26, y - 14, txtW(n) + 20, 18];
         const co = rects.filter((o) => hit(rc, o)).length * 2 + circ.filter((c) => near(rc, c)).length; if (!best || co < best[1]) best = [rc, co, y]; }
       const [rc, , y] = best || [[L + 3, mid - 14, txtW(n) + 20, 18], 0, mid]; rects.push(rc);
-      return `${dot(L + 10, y - 4, 4, TC[i])}${txt(L + 18, y, n, { size: 12, fill: P.muted })}`; }).join('');
+      return `${dot(rc[0] + 7, y - 4, 4, TC[i])}${txt(rc[0] + 15, y, n, { size: 12, fill: P.muted })}`; }).join('');
     const cost = (rc) => rects.filter((o) => hit(rc, o)).length * 2 + circ.filter((c) => near(rc, c)).length;
     const out = circ.map((c) => { let best = null;
       for (let k = 0; k < 400 && !(best && best[1] === 0); k += 1) { const ang = -0.8 + k * 2.4; const d = c.r + 10 + 3 * Math.sqrt(k); const rc = [c.x + d * Math.cos(ang) - LW / 2, c.y + d * Math.sin(ang) - LH / 2, LW, LH];
