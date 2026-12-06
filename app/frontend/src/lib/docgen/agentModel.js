@@ -401,12 +401,12 @@ const byDomain = (list) => {
 
 // _document_model + _doc_presentation for the App: the run's use cases (raw records) and their values (docValues contract).
 // translated: the translate route's answer for a second language (labels under agent|<key>, data under <id>|name and so on).
-export function buildAgentModel({ businessName, useCases, values, summary, foundations, language = 'English', translated = null, date, groups, groupLabelKey = 'doc_domain_label', options = {}, logo = null, vibe = '', includeInfographic = true, layout = 'infographic', theme = null }) {
+export function buildAgentModel({ businessName, useCases, values, summary, foundations, language = 'English', translated = null, date, groups, groupLabelKey = 'doc_domain_label', options = {}, logo = null, vibe = '', includeInfographic = true, layout = 'infographic', theme = null, runUseCases = null }) {
   const labels = translated ? agentLabelsFrom(translated) : {};
   const T = (key, v) => agentText(labels, key, { ...tiers, ...v });
   const tiers = { lowest: 'Ultra Low', highest: 'Ultra High', medium: 'Medium', high: 'High', ultra: 'Ultra High', min_score: 8 };
   const list = (useCases || []).filter((u) => u && typeof u === 'object');
-  const docModel = buildDocModel({ businessName, useCases: list, values, options: { ...options, languages: [language] }, summary, foundations });
+  const docModel = buildDocModel({ businessName, useCases: list, values, options: { ...options, languages: [language] }, summary, foundations, runUseCases });
   const docOf = new Map(list.map((uc, i) => [uc, docModel.useCases[i]]));
   for (const [uc, d] of docOf) {
     if (!translated) continue;
@@ -472,7 +472,7 @@ export function buildAgentModel({ businessName, useCases, values, summary, found
   const model = {
     language, lang: LOCALES[language] || 'en', rtl: isRtl(language), latinDisplay: !NON_LATIN_LANGUAGES.includes(language), T, labels,
     docLabels: translated ? labelsFrom(translated) : {}, story: translated ? storyFrom(translated) : {},
-    businessName: docModel.businessName, summary: docModel.summary, date: day, mode, ultra, modeLabel, total: ranked.length, domains, groupLabelKey,
+    businessName: docModel.businessName, summary: docModel.summary, outside: docModel.outside, date: day, mode, ultra, modeLabel, total: ranked.length, domains, groupLabelKey,
     ranked: ranked.map((u) => views.get(u)), qualityCounts, qualityRows, unscored, executive, top,
     headline: [[String(ranked.length), T('doc_use_cases')], [String(domains.length), T('doc_domains')],
       ultra ? [String(elite.length), T('doc_elite_use_cases')] : [String(highOrBetter), T('doc_high_or_better')], [scoreText(bestScore, 10, T), T('doc_best_score')]],

@@ -50,3 +50,20 @@ test('REQ-808: the work sentence names the distinct tables and schemas, and omit
   assert.match(w, /read the metadata of 2 schemas/);
   assert.doesNotMatch(execSummaryParas(model)[2], /table|schema/);
 });
+
+test('REQ-808: a subset document drops summary sentences naming use cases outside it; a whole-run document is unchanged', () => {
+  const summary = ['Acme faces rising costs.', 'Optimize Ginger Pricing could lift margin.', 'Alpha is the quickest win.'];
+  const run = [{ name: 'Alpha' }, { name: 'Optimize Ginger Pricing' }];
+  const sub = execSummaryParas({ ...model, summary, outside: ['Optimize Ginger Pricing'] });
+  assert.equal(sub[1], 'The story. Acme faces rising costs. Alpha is the quickest win.');
+  assert.deepEqual(execSummaryParas({ ...model, summary, outside: [] })[1], `The story. ${summary.join(' ')}`);
+  assert.equal(run.length, 2);
+  assert.deepEqual(execSummaryParas({ ...model, summary: ['Optimize Ginger Pricing is big.'], outside: ['Optimize Ginger Pricing'] }).map(label), ['The opportunity', 'What Inspire did', 'Where to start', 'Next step']);
+});
+
+test('REQ-808: buildDocModel computes the outside names from the run list', async () => {
+  const { buildDocModel } = await import('../src/lib/docgen/docModel.js');
+  const m = buildDocModel({ businessName: 'Acme', useCases: [{ Name: 'Alpha' }], values: {}, options: {}, summary: ['x'], runUseCases: [{ Name: 'Alpha' }, { Name: 'Beta' }] });
+  assert.deepEqual(m.outside, ['Beta']);
+  assert.deepEqual(buildDocModel({ businessName: 'Acme', useCases: [{ Name: 'Alpha' }], values: {}, options: {} }).outside, []);
+});
