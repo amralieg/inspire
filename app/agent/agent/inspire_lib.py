@@ -3945,6 +3945,8 @@ class NoUseCasesError(RuntimeError):
 
 
 def inspire_failure_kind(error) -> str:
+    if isinstance(error, KeyboardInterrupt):
+        return "cancelled"
     for kind, cls in (("no_model", NoUsableModelError), ("no_tables", NothingToDiscoverError), ("no_use_cases", NoUseCasesError)):
         if isinstance(error, cls):
             return kind
@@ -76109,7 +76111,7 @@ def main():
 
     except NameError as ne:
         if inspirer:
-            inspirer.finalize_atomic_writer(success=False, error_message=redact_error(ne))
+            inspirer.finalize_atomic_writer(success=False, error_message=redact_error(ne), failure_kind=inspire_failure_kind(ne))
         if ('DataLoader' in str(ne) or 'AIAgent' in str(ne) or
             'PROMPT_TEMPLATES' in str(ne) or 'DatabricksInspire' in str(ne) or
             'setup_logging' in str(ne) or 'TranslationService' in str(ne)):
@@ -76125,7 +76127,7 @@ def main():
         raise
     except KeyboardInterrupt:
         if inspirer:
-            inspirer.finalize_atomic_writer(success=False, error_message=INSPIRE_RUN_CANCELLED)
+            inspirer.finalize_atomic_writer(success=False, error_message=INSPIRE_RUN_CANCELLED, failure_kind="cancelled")
         raise
 
     run_outcome = inspirer.run_exit_value() if inspirer is not None else ""
