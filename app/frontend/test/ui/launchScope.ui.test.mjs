@@ -35,7 +35,7 @@ test('a whole catalog picked next to a schema of another catalog stays in scope,
     assert.equal(await page.getByText(/^The whole catalog samples is in scope/).count() > 0, true, 'the catalog picked whole still warns that it is read whole');
     const params = await launchOf(page, made);
     assert.equal(params['01_uc_metadata'], 'main.s,samples');
-    assert.equal(params['04_table_election'], 'Let Inspire Decides', 'no table is picked, so the default table choice stays');
+    assert.equal(params['04_table_election'], 'Let go/inspire decide', 'no table is picked, so the default table choice stays');
   } finally {
     await ui.close();
   }
@@ -73,7 +73,7 @@ test('the Table Election the person chose is kept when they pick tables, and an 
     await idle(page);
     await page.getByRole('button', { name: /Advanced Settings/ }).click();
     const election = page.locator('select:has(option[value="Transactional Only"])');
-    assert.equal(await election.inputValue(), 'Let Inspire Decides', 'clearing the only picked table puts back the default the run started with');
+    assert.equal(await election.inputValue(), 'Let go/inspire decide', 'clearing the only picked table puts back the default the run started with');
     await election.selectOption('Transactional Only');
     await page.locator('button[title="customers"]').click();
     const params = await launchOf(page, made);

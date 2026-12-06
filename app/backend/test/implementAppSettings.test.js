@@ -278,7 +278,7 @@ test('the merge registry lists the assets other use cases hold, with their use c
   assert.deepEqual([app.access, app.use_cases.map((u) => u.name)], ['sp', ['Forecast demand', 'Score suppliers']],
     'the App signs people in the way the use case that built it does, whatever a joiner asked');
   assert.equal(I.mergeTarget('app', reg.app[0], { ok: true, data: { name: 'churn-desk', description: 'Sales forecasting tool' } }), null,
-    'an App whose description is not an go/inspire owner tag is not Inspire-built');
+    'an App whose description is not a go/inspire owner tag is not Inspire-built');
   assert.equal(I.mergeTarget('app', reg.app[0], { ok: false, status: 404, data: {} }), null);
   assert.equal(I.mergeTarget('dashboard', reg.dashboard[0], { ok: true, data: { lifecycle_state: 'TRASHED' } }), null);
   assert.deepEqual(I.mergeTarget('dashboard', reg.dashboard[0], { ok: true, data: { display_name: 'Demand' } }, 'https://w.example.com/'),

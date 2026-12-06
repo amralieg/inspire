@@ -278,7 +278,7 @@ const longUc = (id, domain, name, extra = {}) => ({
   Beneficiary: 'Finance Manager', Sponsor: 'Chief Financial Officer',
   'Business Priority Alignment': "[ASSUMPTION inferred from the business name 'Acme Retail' only, not evidenced by the metadata] Near-term priorities likely include: understanding sales performance across locations using the transactions data, analyzing customer demographics and purchasing patterns from the customers table, evaluating location-level profitability and operational consistency via the locations table, and establishing baseline analytics and reporting capabilities to inform operational and strategic decisions. Specific named priorities are UNKNOWN FROM METADATA.",
   'Strategic Goals Alignment': 'Enable Data-Driven Decisions, Increase Revenue', 'Tables Involved': 'main.s.orders, main.s.customers',
-  Quality: 'Ultra High', 'Quality Score': 4.5, 'go/inspire Score': 8.9, elite_score: 8.1, bob_score: 8.4, Priority: 8.7, Value: 4.3, Feasibility: 4.4,
+  Quality: 'Ultra High', 'Quality Score': 4.5, 'Inspire Score': 8.9, elite_score: 8.1, bob_score: 8.4, Priority: 8.7, Value: 4.3, Feasibility: 4.4,
   use_case_kind: 'forecast', kind_label: 'Forecast', kind_family_label: 'Predict', serving_summary: 'A weekly bridge per location', method_summary: 'Decomposition of the change into price, volume and mix effects',
   KPIs: [{ name: 'Total Revenue', direction: 'increase', unit: 'currency' }, { name: 'Average Unit Price', direction: 'maintain', unit: 'currency' }],
   'Expected Key Results': [{ statement: 'Deliver a variance driver bridge per location each reporting period from the current value to a target set once the current value is measured within a time frame the sponsor sets' }],

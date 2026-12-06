@@ -403,7 +403,7 @@ class LocalTest(StarterCase):
         message = str(caught.exception)
         self.assertIn("are not one go/inspire release: inspire-assets.tar does not match manifest.json of go/inspire v1.3.0", message)
         self.assertIn("Download every file of one release again", message)
-        self.assertIn("not one Inspire release", self.ns["shown"][-1])
+        self.assertIn("not one go/inspire release", self.ns["shown"][-1])
 
     def test_a_missing_tar_is_named_and_the_links_list_the_four_files_with_the_sizes_of_the_local_manifest(self):
         out = self.release()

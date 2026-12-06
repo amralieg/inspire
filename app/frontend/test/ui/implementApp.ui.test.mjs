@@ -842,7 +842,7 @@ test('the App is picked on Deliver under the App tile: it lists the Apps go/insp
     await targetRadio(page, 'ops-desk').check();
     assert.equal(await page.getByLabel('App name').count(), 0, 'joining an App asks no App name');
     assert.deepEqual(await placeTargets(page), [['ops-desk', 'recommended', 'Recommended'], ['care-desk', 'not_recommended', '']],
-      'only Apps go/inspire built, the best fit first and the only one badged, never one whose description is not an go/inspire owner tag');
+      'only Apps go/inspire built, the best fit first and the only one badged, never one whose description is not a go/inspire owner tag');
     assert.equal(await placeStep(page).getByText(/^Not recommended/).count(), 0, 'no Not recommended tag next to the badge');
     assert.equal(await placeStep(page).getByText(/^Recommended/).count(), 1, 'Recommended shows once, on the badge of the best fit');
     assert.match(await placeStep(page).locator('[data-app-target="care-desk"]').textContent(),

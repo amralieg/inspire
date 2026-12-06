@@ -77,7 +77,7 @@ function knownNamesRe(known) {
   }
   if (!kindOf.size) return null;
   const names = [...kindOf.keys()].sort((a, b) => b.length - a.length).map(escapeRe);
-  return { kindOf, re: new RegExp(`(?<![\\w\\[])(?:${names.join('|')})(?![\\w\\]])`, 'g') };
+  return { kindOf, re: new RegExp(`(?<![\\w\\[])(?<!go\\/)(?:${names.join('|')})(?![\\w\\]])`, 'g') };
 }
 
 function chainLabel(chain, label) {

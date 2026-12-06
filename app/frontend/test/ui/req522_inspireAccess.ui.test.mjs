@@ -157,7 +157,7 @@ test('REQ-522: a catalog or table go/inspire cannot read is never a run source; 
   }
 });
 
-test('REQ-522: an go/inspire request that could not be sent shows its reason and the grant to copy, and stays picked', async () => {
+test('REQ-522: a go/inspire request that could not be sent shows its reason and the grant to copy, and stays picked', async () => {
   const reason = 'go/inspire could not find its own account in this workspace, so ask the data owner to run the grant below';
   const w = world({ answer: (o, who) => ({ type: o.type, full_name: o.full_name, for: who, sent: false, destinations: [], reason, statements: [GRANT] }) });
   const ui = await open(w);

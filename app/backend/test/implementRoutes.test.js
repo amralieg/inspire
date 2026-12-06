@@ -84,7 +84,7 @@ test('submit writes the spec then launches an implement job', async () => {
     assert.equal(jobs[0].params['15_operation'], 'Implement Use Cases');
     assert.equal(jobs[0].params.inspire_implement_use_case, 'N01-U01');
     assert.deepEqual(jobs[0].useCaseIds, ['N01-U01'], 'the implement job is tagged with the use case it builds');
-    assert.match(jobs[0].jobName, /^go\/inspire AI - MVP - N01-U01 \S.* - v1$/, 'the MVP job names the use case it builds');
+    assert.match(jobs[0].jobName, /^Inspire AI - MVP - N01-U01 \S.* - v1$/, 'the MVP job names the use case it builds');
     assert.ok(sqlCalls.some((c) => String(c.sql).includes('CREATE TABLE IF NOT EXISTS')));
     assert.ok(sqlCalls.some((c) => String(c.sql).includes('INSERT INTO')));
   } finally {
@@ -652,12 +652,12 @@ test('the output check passes a new table the user can create and names what is 
   });
 });
 
-test('the output check refuses an existing table that is not an go/inspire result table or that holds other use cases', async () => {
+test('the output check refuses an existing table that is not a go/inspire result table or that holds other use cases', async () => {
   await withApp({ access: EXISTING, columns: [{ column_name: 'order_id' }] }, async (url) => {
     const got = await call(url, CHECK);
     assert.equal(got.data.ok, false);
     assert.equal(got.data.write.ok, true);
-    assert.match(got.data.safety.detail, /is not an go\/inspire result table \(it has no use_case_id, run_id and as_of_date\)/);
+    assert.match(got.data.safety.detail, /is not a go\/inspire result table \(it has no use_case_id, run_id and as_of_date\)/);
   });
   await withApp({ access: EXISTING, columns: KEY_COLUMNS, others: 4 }, async (url, made) => {
     const got = await call(url, CHECK);

@@ -86,7 +86,7 @@ test('the Choose page counts high priority by one rule, the High band of the go/
   const got = await S.request('GET', LIST, { person: 'reader@example.com' });
   assert.equal(got.status, 200, got.text.slice(0, 300));
   const { total, high, meets } = got.data.sessions[0].usecase_overview;
-  assert.deepEqual({ total, high, meets }, { total: 8, high: 3, meets: 6 }, 'an go/inspire Score of exactly 6 of 10 is Medium, not High (must-exclude)');
+  assert.deepEqual({ total, high, meets }, { total: 8, high: 3, meets: 6 }, 'a go/inspire Score of exactly 6 of 10 is Medium, not High (must-exclude)');
   const tracked = usecases.filter((u) => !u.Priority);
   assert.equal(computeHighPriorityCount(tracked), high, 'the frontend gives the same count on the rows the tracking table holds');
   assert.equal(computeHighPriorityCount(usecases), high + 1, 'a Very High label counts on the pills; the tracking table has no label column to count it');

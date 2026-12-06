@@ -88,7 +88,7 @@ function unwrapJson(text) {
   return out + text.slice(at);
 }
 
-const capital = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+const capital = (s) => (s && !s.startsWith('go/inspire') ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
 function causeIn(raw) {
   const granted = Boolean(raw.match(STATEMENT)) || ASK_TO_RUN.test(raw);

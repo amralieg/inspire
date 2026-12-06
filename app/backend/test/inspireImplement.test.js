@@ -895,7 +895,7 @@ test('App access combines the table and the warehouse and names every failing pa
   assert.deepEqual(I.appAccessCheck({ ok: false, detail: 'no table' }, { ok: false, detail: 'no warehouse' }), { ok: false, detail: 'no table; no warehouse' });
 });
 
-test('an existing table that is not an go/inspire result table, or that holds other use cases, is refused', () => {
+test('an existing table that is not a go/inspire result table, or that holds other use cases, is refused', () => {
   const keys = IMPLEMENT_RESULT_KEY_COLUMNS.map((column_name) => ({ column_name }));
   assert.equal(resultTableProblem('main.s.out', [{ column_name: 'order_id' }, { column_name: 'use_case_id' }], 0),
     'main.s.out already exists and is not a go/inspire result table (it has no run_id and as_of_date); pick a new table name so go/inspire never rewrites it');

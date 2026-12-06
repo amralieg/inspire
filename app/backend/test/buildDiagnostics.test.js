@@ -229,7 +229,7 @@ const withErrors = (extra = {}) => ({
   ...extra,
 });
 
-test('the report has an Errors section with the Job, Genie and App errors, the limit message intact, and no host, IP, email, user path or customer table; an go/inspire table stays (REQ-618)', () => {
+test('the report has an Errors section with the Job, Genie and App errors, the limit message intact, and no host, IP, email, user path or customer table; a go/inspire table stays (REQ-618)', () => {
   const { text } = buildDiagnostics(withErrors(), { host: HOST, catalog: 'main', schema: 'inspire', useCaseId: 'N01-U01', stamp: { version: '1.5.0' } });
   const errors = text.split('\n\n').find((s) => s.startsWith('Errors'));
   assert.ok(errors, text);
