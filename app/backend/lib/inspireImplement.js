@@ -1550,7 +1550,7 @@ function mergeTarget(name, entry, got, host = '', settings = null) {
   const d = isPlainObject(got.data) ? got.data : {};
   const useCases = entry.holders.map((h) => ({ session_id: h.session_id, use_case_id: h.use_case_id, name: h.use_case_name }));
   if (name === 'app') {
-    const owner = entry.holders.find((h) => str(d.description).startsWith(appOwnerTag(h.use_case_id, h.session_id)));
+    const owner = entry.holders.find((h) => appOwnerTagged(d.description, h.use_case_id, h.session_id));
     if (!owner) return null;
     const held = isPlainObject(settings) ? settings : {};
     const target = {
@@ -2928,7 +2928,7 @@ function appStatusFrom(got, { useCaseId, sessionId, history = null } = {}) {
     return { ok: false, error: got.status === 404 ? 'the App no longer exists' : str(d.message || d.error || `HTTP ${got.status}`) };
   }
   const builder = APP_OWNER_RE.exec(str(d.description));
-  const built = str(d.description).startsWith(appOwnerTag(useCaseId, sessionId));
+  const built = appOwnerTagged(d.description, useCaseId, sessionId);
   const joins = joinedApps(history);
   const madeAgain = !built && Boolean(builder) && Boolean(joins.get(str(d.name))) && Boolean(str(d.create_time))
     && joins.get(str(d.name)) !== str(d.create_time);
@@ -3992,10 +3992,16 @@ function appOwnerTag(useCaseId, sessionId) {
   return `go/inspire use case ${str(useCaseId)} (session ${str(sessionId)})`;
 }
 
+// An App described before the rename carries the old name: it is still the App this use case built.
+const appOwnerTagged = (description, useCaseId, sessionId) => {
+  const tag = appOwnerTag(useCaseId, sessionId);
+  return str(description).startsWith(tag) || str(description).startsWith(tag.replace('go/inspire', 'Inspire'));
+};
+
 function appNameCheck(appName, existing, { useCaseId, sessionId } = {}) {
   if (!appName) return { ok: true, detail: '', creates: false };
   if (!existing) return { ok: true, detail: `'${appName}' is free`, creates: true };
-  const ours = str(existing.description).startsWith(appOwnerTag(useCaseId, sessionId));
+  const ours = appOwnerTagged(existing.description, useCaseId, sessionId);
   return ours
     ? { ok: true, detail: `'${appName}' is this use case's App; go/inspire updates it`, creates: false }
     : { ok: false, detail: `'${appName}' is used by another App in this workspace; pick another name`, creates: true };
