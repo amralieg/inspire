@@ -22,7 +22,13 @@ function Curve({ kind, ys, ys2, label, label2 }) {
 }
 
 // REQ-594g: the set of charts for this use case's own value kinds (chartSetOf), each number with its RAG dot. Inline SVG and CSS transitions only.
-export default function ValueCharts({ plan, answers, yearly, range, wide = false }) {
+// REQ-594g: the share of inputs read from data, with its RAG dot (14px, the wizard's text floor).
+export function DataShare({ plan, answers, yearly, className = '' }) {
+  const share = dataShareOf(totalFormulaOf({ plan, answers, yearly }).terms);
+  return <p data-data-share={share} data-rag={ragOf('data_share', share)} className={`flex items-center gap-1.5 text-sm text-text-secondary ${className}`}><Dot rag={ragOf('data_share', share)} />{Math.round(share * 100)}% of the inputs read from your data</p>;
+}
+
+export default function ValueCharts({ plan, answers, yearly, range, wide = false, showShare = true }) {
   const parts = (yearly?.parts || []).filter((p) => Number.isFinite(Number(p.amount)));
   if (!parts.length) return null;
   const currency = yearly?.total?.unit || answers?.currency;
@@ -55,11 +61,10 @@ export default function ValueCharts({ plan, answers, yearly, range, wide = false
     projection_bars: <ProjectionChart projection={yearly.projection} economics={answers?.economics} currency={currency} showPayback={false} embedded />,
   };
   const rag = ragOf('amount', total, range);
-  const share = dataShareOf(totalFormulaOf({ plan, answers, yearly }).terms);
   return (
     <div data-value-charts="" className="min-w-0 space-y-1.5">
       <p data-value-total="" data-rag={rag} className={`${wide ? 'sr-only ' : ''}flex items-center gap-1.5 text-lg font-extrabold tabular-nums text-text-primary`}><Dot rag={rag} />{totalText(yearly)}<span className="text-sm font-normal text-text-secondary"> per year</span></p>
-      <p data-data-share={share} data-rag={ragOf('data_share', share)} className="flex items-center gap-1.5 text-xs text-text-secondary"><Dot rag={ragOf('data_share', share)} />{Math.round(share * 100)}% of the inputs read from your data</p>
+      {showShare && <DataShare plan={plan} answers={answers} yearly={yearly} />}
       <div className={wide ? 'grid items-stretch gap-1.5' : 'space-y-1.5'} style={wide ? { gridTemplateColumns: wide === true ? 'minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr)' : `repeat(${wide}, minmax(0, 1fr))` } : undefined}>
       {chartSetOf({ plan, yearly }).map((kind) => (
         <section key={kind} data-chart-kind={kind} className={`min-w-0 ${kind === 'projection_bars' ? '' : 'rounded-lg border border-border px-3 py-1.5'}`} style={wide === 2 && kind === 'projection_bars' ? { gridColumn: '1 / -1' } : undefined}>

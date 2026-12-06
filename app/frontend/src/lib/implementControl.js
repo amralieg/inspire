@@ -316,7 +316,12 @@ export function expireStartingBuild(now = Date.now()) {
 
 // REQ-323: the one wrapper every build submit goes through (wizard, Build next, Rebuild, Try again, Change choices, Results). The queued build is
 // stored the moment the person submits, not when the server answers: the answer can take about a minute, and a reload during that wait must still show it.
-// A failed submit takes its placeholder back out.
+// A failed submit takes its placeholder back out; a reload or close that aborts the request is not a failure, so the queued build stays for the next load.
+let LEAVING = false;
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => { LEAVING = true; });
+  window.addEventListener('pageshow', () => { LEAVING = false; });
+}
 export async function trackBuildSubmit(spec, send, onQueued = null, now = Date.now()) {
   const id = String(spec?.use_case_id ?? '').trim();
   const name = spec?.use_case_name;
@@ -331,7 +336,7 @@ export async function trackBuildSubmit(spec, send, onQueued = null, now = Date.n
     if (answered) markBuildPending(answered, { name, version: data?.spec_version ?? null, baseline: baselineVersionOf(answered) }, now);
     return data;
   } catch (e) {
-    if (id) forgetBuildPending(id);
+    if (id && !LEAVING) forgetBuildPending(id);
     throw e;
   }
 }
