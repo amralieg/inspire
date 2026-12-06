@@ -1,17 +1,18 @@
-// REQ-569: the one place that knows the two use case id forms. New runs write AIx-UCx; sessions saved before wrote Nx-Ux and
+// REQ-569 + REQ-811: the one place that knows the use case id forms. New runs write AIxxxUCyyy (run number, use case number; AI001UC025);
+// the AIx-UCx form (hyphen) of earlier builds still parses; sessions saved before wrote Nx-Ux and
 // their tables are never rewritten, so every printer shows the new form (displayId) and every lookup accepts both (storedForms,
 // sameUseCaseId, pickStoredId). Shared by the Inspire frontend and the backend (the backend requires it, esbuild bundles it).
 // The Python agent keeps the same three rules in inspire_use_case_id / inspire_display_use_case_id / inspire_parse_use_case_id.
 const OLD_FORM = /^N(\d+)-U(\d+)$/;
-const NEW_FORM = /^AI(\d+)-UC(\d+)$/;
+const NEW_FORM = /^AI(\d+)-?UC(\d+)$/;
 const OLD_IN_TEXT = /\bN(\d+)-U(\d+)\b/g;
 
 const text = (value) => String(value ?? '').trim();
 
-// Build the id of use case `index` in domain `domain`; width keeps the zero padding (default two digits).
-export function buildUseCaseId(domain, index, width = 2) {
+// Build the id of use case `index` in run `run`; the zero padding is three digits and numbers past 999 keep growing.
+export function buildUseCaseId(run, index, width = 3) {
   const pad = (n) => String(n).padStart(width, '0');
-  return `AI${pad(domain)}-UC${pad(index)}`;
+  return `AI${pad(run)}UC${pad(index)}`;
 }
 
 // { domain, index } for either form; null for anything else.
@@ -40,7 +41,7 @@ export function displayText(value) {
 }
 
 function oldForm(value) {
-  const m = NEW_FORM.exec(text(value));
+  const m = /^AI(\d+)-UC(\d+)$/.exec(text(value));
   return m ? `N${m[1]}-U${m[2]}` : '';
 }
 
