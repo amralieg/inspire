@@ -119,9 +119,14 @@ export function stakeCurrency(impact) {
 // REQ-821: the one number formatter: en-US, no decimals, half away from zero.
 export const wholeText = (n) => { const r = Math.sign(Number(n)) * Math.round(Math.abs(Number(n))); return (r || 0).toLocaleString('en-US'); };
 
+// REQ-821b: a money amount above 0 and under 1 reads "<$1" (or "<1 UNIT"), never "$0".
+export const underOne = (n, unit = 'USD') => (n > 0 && n < 1 ? (SYMBOLS[unit] ? `<${SYMBOLS[unit]}1` : `<1${unit ? ` ${unit}` : ''}`) : '');
+
 export function stakeAmount(value, impact) {
   const n = finite(value);
   if (n == null) return '';
+  const small = impact?.kind === 'money' ? underOne(n, impact.unit) : '';
+  if (small) return small;
   const text = wholeText(n);
   return impact?.unit ? `${text} ${impact.unit}` : text;
 }
@@ -130,9 +135,9 @@ export function compactNumber(n) {
   const a = Math.abs(n);
   const sign = n < 0 ? '-' : '';
   if (a >= 1e15) return `${sign}999T+`;
-  if (a >= 1e12) return `${sign}${(a / 1e12).toFixed(2).replace(/\.?0+$/, '')}T`;
-  if (a >= 1e9) return `${sign}${(a / 1e9).toFixed(2).replace(/\.?0+$/, '')}B`;
-  if (a >= 1e6) return `${sign}${(a / 1e6).toFixed(2).replace(/\.?0+$/, '')}M`;
+  if (a >= 1e12) return `${sign}${(a / 1e12).toFixed(1).replace(/\.0$/, '')}T`;
+  if (a >= 1e9) return `${sign}${(a / 1e9).toFixed(1).replace(/\.0$/, '')}B`;
+  if (a >= 1e6) return `${sign}${(a / 1e6).toFixed(1).replace(/\.0$/, '')}M`;
   if (a >= 1e3) return `${sign}${(a / 1e3).toFixed(1).replace(/\.0$/, '')}K`;
   return `${sign}${wholeText(a)}`;
 }
@@ -141,6 +146,8 @@ export function stakeShort(value, impact) {
   const n = finite(value);
   if (n == null) return '';
   const symbol = impact?.kind === 'money' ? SYMBOLS[impact.unit] : '';
+  const small = impact?.kind === 'money' ? underOne(n, impact.unit) : '';
+  if (small) return small;
   if (symbol) return `${n < 0 ? '-' : ''}${symbol}${compactNumber(Math.abs(n))}`;
   return impact?.unit ? `${compactNumber(n)} ${impact.unit}` : compactNumber(n);
 }

@@ -1,4 +1,4 @@
-import { addCounts, countOf, grouped, isAmount, isMoney, kindOf, largestFirst, numberOf, plainUnit, stakeWords, unitOf, wholeMoney } from './format.js';
+import { underOne, addCounts, countOf, grouped, isAmount, isMoney, kindOf, largestFirst, numberOf, plainUnit, stakeWords, unitOf, wholeMoney } from './format.js';
 
 const TRIM = { maximumFractionDigits: 0 };
 const SHOWN = 4;
@@ -6,6 +6,7 @@ const SHOWN = 4;
 export function amountText(value, kind, currency) {
   if (!isAmount(value)) return '';
   if (kind === 'percent') return `${(numberOf(value) * 100).toLocaleString('en-US', { maximumFractionDigits: 0 })}%`;
+  if (kind === 'money' && underOne(numberOf(value), plainUnit(currency))) return underOne(numberOf(value), plainUnit(currency));
   const text = grouped(countOf(value), TRIM);
   return kind === 'money' && plainUnit(currency) ? `${text} ${plainUnit(currency)}` : text;
 }

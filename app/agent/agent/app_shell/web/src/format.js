@@ -70,13 +70,16 @@ export function compact(n, digits) {
   const v = Number(n);
   const a = Math.abs(v);
   const sign = v < 0 ? '-' : '';
-  if (a >= 1e9) return sign + (a / 1e9).toFixed(2).replace(/\.?0+$/, '') + 'B';
-  if (a >= 1e6) return sign + (a / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M';
+  if (a >= 1e9) return sign + (a / 1e9).toFixed(1).replace(/\.0$/, '') + 'B';
+  if (a >= 1e6) return sign + (a / 1e6).toFixed(1).replace(/\.0$/, '') + 'M';
   if (a >= 1e3) return sign + (a / 1e3).toFixed(digits ?? 1).replace(/\.0$/, '') + 'K';
   return sign + (digits === undefined ? String(Math.round(a)) : a % 1 ? a.toFixed(2).replace(/\.?0+$/, '') : String(a));
 }
 
 const SYMBOLS = { USD: '$', EUR: '€', GBP: '£', AED: 'AED ', SAR: 'SAR ', JPY: '¥', INR: '₹' };
+
+// REQ-821b: a money amount above 0 and under 1 reads "<$1" (or "<1 UNIT"), never "$0".
+export const underOne = (n, unit = 'USD') => (n > 0 && n < 1 ? (SYMBOLS[unit] ? `<${SYMBOLS[unit]}1` : `<1${unit ? ` ${unit}` : ''}`) : '');
 
 const MONEY_CODES = new Set((
   'AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BGN BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD CAD CDF CHF CLP CNY COP '
@@ -129,6 +132,7 @@ export function money(n, currency = 'USD', digits, kind) {
   if (n == null || !Number.isFinite(Number(n))) return NOT_RECORDED;
   const v = Number(n);
   if (currency && !isMoney(currency, kind)) return `${compact(v, digits)} ${currency}`;
+  if (underOne(v, currency)) return underOne(v, currency);
   const symbol = SYMBOLS[currency] ?? `${currency} `;
   return (v < 0 ? '-' : '') + symbol + compact(Math.abs(v), digits);
 }
@@ -136,6 +140,7 @@ export function money(n, currency = 'USD', digits, kind) {
 export function wholeMoney(n, currency, kind) {
   if (n == null || !Number.isFinite(Number(n))) return NOT_RECORDED;
   if (currency && !isMoney(currency, kind)) return counted(n, currency);
+  if (currency && underOne(Number(n), currency)) return underOne(Number(n), currency);
   const big = bigWhole(n);
   const v = big ?? roundAway(Number(n));
   const symbol = currency ? SYMBOLS[currency] ?? `${currency} ` : '';

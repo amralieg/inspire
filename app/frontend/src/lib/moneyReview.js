@@ -1,4 +1,4 @@
-import { liveImpact, stakeAmount, wholeText } from './targetKpi.js';
+import { liveImpact, stakeAmount, underOne, wholeText } from './targetKpi.js';
 import { formatDay } from './formatWhen.js';
 import { plural } from './plural.js';
 
@@ -8,6 +8,8 @@ export function amountText(value, kind, currency) {
   const n = Number(value);
   if (value == null || value === '' || !Number.isFinite(n)) return '';
   if (kind === 'percent') return `${wholeText(n * 100)}%`;
+  const small = kind === 'money' ? underOne(n, currency) : '';
+  if (small) return small;
   const text = wholeText(n);
   return kind === 'money' && currency ? `${text} ${currency}` : text;
 }
