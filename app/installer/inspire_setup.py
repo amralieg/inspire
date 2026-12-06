@@ -2077,6 +2077,23 @@ def _grant_plan(sp, catalog, schema, visible, lakebase_catalog=""):
     return plan + _value_ledger_grants(sp, catalog, schema)
 
 
+def _missing_privileges(w, sp, grants):
+    """Read back what the SP effectively holds (REQ-822) and list each privilege of the plan it lacks, as 'PRIVILEGE on securable'."""
+    missing = []
+    for sql in grants:
+        privileges, rest = sql[len("GRANT "):].split(" ON ", 1)
+        kind, name = rest.rsplit(" TO ", 1)[0].split(" ", 1)
+        full_name = name.replace("`", "")
+        try:
+            effective = w.grants.get_effective(kind.lower(), full_name, principal=sp)
+            held = {str(getattr(p.privilege, "value", p.privilege)).replace(" ", "_") for a in (effective.privilege_assignments or []) for p in (a.privileges or [])}
+        except Exception as exc:
+            missing += [f"{p} on {kind.lower()} {full_name} (could not be read: {_error_words(exc)})" for p in privileges.split(", ")]
+            continue
+        missing += [f"{p} on {kind.lower()} {full_name}" for p in privileges.split(", ") if p.replace(" ", "_") not in held and "ALL_PRIVILEGES" not in held]
+    return missing
+
+
 READ_PRIVILEGES = ("USE_CATALOG", "BROWSE", "USE_SCHEMA", "SELECT", "READ_VOLUME")
 
 
@@ -2359,6 +2376,11 @@ def step_grant_permissions(ctx):
         _leave_out_unmanaged_catalogs(ctx, sp)
         account_failed = _grant_account_users(ctx)
         _grant_data_catalogs(ctx, sp)
+        missing = _missing_privileges(w, sp, [sql for sql in grants if sql != lakebase_sql])
+        if missing:
+            raise RuntimeError(f"{sp} does not hold every privilege the install needs. Missing: {'; '.join(missing)}. "
+                               "Inspire stopped before it deploys the new App version, so the App keeps its last working version. "
+                               "A catalog owner can run the missing grants, then run this installer again.")
         blocking = _blocking_read_grants(failed)
         if blocking:
             shown = "; ".join(f"{sql}: {str(error)}" for sql, error in blocking.items())
