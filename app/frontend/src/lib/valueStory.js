@@ -87,7 +87,7 @@ export function paramsOf(plan, answers = {}, yearly, owners = answers?.story?.ow
       if (seen.has(a.id)) continue;
       seen.add(a.id);
       const typed = answers.drivers[d.id].inputs?.[a.id];
-      const base = { id: a.id, label: a.label, kind: a.kind, unit: a.unit, driver: d.id };
+      const base = { id: a.id, label: a.label, kind: a.kind, driver: d.id, ...(a.unit ? { unit: a.unit } : {}) };
       if (a.source === 'data') add({ ...base, source: 'data', value: measured.find((i) => i.id === a.id)?.value ?? null });
       else {
         const kept = typed == null || Number(typed) === Number(a.default);

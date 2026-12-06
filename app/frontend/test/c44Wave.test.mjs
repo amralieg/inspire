@@ -14,7 +14,11 @@ const chart = (ucs) => portfolioChartSvg('matrix', ucs, { w: 560, h: 380 });
 test('(a) three dashed tier curves and four tier names', () => {
   const svg = chart(UCS);
   assert.equal((svg.match(/<path [^>]*stroke-dasharray/g) || []).length, 3);
-  for (const n of ['Do now', 'Plan next', 'Explore', 'Park']) assert.ok(svg.includes(`>${n}</text>`), n);
+  for (const n of ['Invest', 'Plan', 'Explore', 'Investigate']) {
+    assert.ok(svg.includes(`>${n}</text>`), n);
+    const x = +svg.match(new RegExp(`<text x="([\\d.-]+)"[^>]*>${n}</text>`))[1];
+    assert.ok(x < 560 / 2, `${n} is on the left axis, not the right edge`);
+  }
   assert.ok(svg.includes('>Inspire Score</text>') && svg.includes('>Value a year</text>') && svg.includes('bubble = tables used'));
 });
 
