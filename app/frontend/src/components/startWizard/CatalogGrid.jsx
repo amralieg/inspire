@@ -14,6 +14,7 @@ import UcIcon from '../UcIcon';
 
 const GRANT = { CATALOG: 'USE CATALOG', SCHEMA: 'USE SCHEMA', TABLE: 'SELECT' };
 const CHILD = { CATALOG: 'SCHEMA', SCHEMA: 'TABLE' };
+const ROW_TINT = { ok: 'bg-success-bg', unknown: '', app: 'bg-warning-bg', person: 'bg-error-bg' }; // REQ-825/826
 const FLAGS = 'include_unreadable=1';
 
 // Accessible = the App's own identity can read it (REQ-418: discovery and the build read as the App), among what the person sees (REQ-521).
@@ -23,7 +24,8 @@ export function rowOf(type, fullName, label, raw) {
   const app = raw.inspire_readable;
   const unknown = app === null && person && type === 'CATALOG'; // C36-W11-03: not probed yet is not Accessible
   const accessible = app === true || (app == null && person && !unknown);
-  return { type, fullName, label, accessible, unknown, need: person || app === true ? ['inspire'] : ['person', 'inspire'], owner: typeof raw.owner === 'string' ? raw.owner : '' };
+  const state = accessible ? 'ok' : unknown ? 'unknown' : person ? 'app' : 'person'; // REQ-825: green both read, red the person cannot, amber only the App cannot
+  return { type, fullName, label, accessible, unknown, state, need: person || app === true ? ['inspire'] : ['person', 'inspire'], owner: typeof raw.owner === 'string' ? raw.owner : '' };
 }
 
 export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picked = [], onPick, onChange, onLoaded, head = 'Catalog', cache }) {
@@ -119,7 +121,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
     );
     const still = again[row.fullName] && again[row.fullName] !== 'Checking' && <span className="block whitespace-normal text-xs text-text-secondary">{again[row.fullName]}</span>;
     return [
-      <tr key={row.fullName} data-grid-row={row.fullName} className="border-t border-border">
+      <tr key={row.fullName} data-grid-row={row.fullName} data-grid-state={row.state} className={`border-t border-border ${ROW_TINT[row.state]}`}>
         <td className="py-2 pe-2" style={{ paddingInlineStart: `${depth * 1.5 + 0.5}rem` }}>
           <span className="flex min-w-0 items-center gap-2">
             {canOpen ? (
@@ -148,10 +150,10 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
           ) : note === 'Request sent' ? (
             <><span role="status" className="inline-flex items-center gap-1 text-success-fg"><CheckCircle2 size={14} aria-hidden /> Request sent</span>{tryBtn}{still}</>
           ) : (
-            <span data-grid-status="" title={`Missing ${GRANT[row.type]}; ${row.owner || 'your data owner'} gives it.`} className="whitespace-nowrap text-xs text-text-secondary">
-              No access ·{' '}
-              <button type="button" aria-label="Request Access" disabled={note === 'Sending'} onClick={() => request(row)} className="glow-focus inline-block min-h-6 rounded-md border border-border px-2 align-middle text-xs font-semibold text-text-primary hover:border-border-strong">
-                <KeyRound size={14} aria-hidden className="me-1 inline" />Request
+            <span data-grid-status="" title={row.state === 'app' ? 'Runs read your data as Inspire, so Inspire needs read access too.' : `Missing ${GRANT[row.type]}; ${row.owner || 'your data owner'} gives it.`} className="whitespace-nowrap text-xs text-text-secondary">
+              {row.state === 'app' ? 'Inspire cannot read this yet' : 'No access'} ·{' '}
+              <button type="button" aria-label={row.state === 'app' ? 'Let Inspire read' : 'Request Access'} disabled={note === 'Sending'} onClick={() => request(row)} className="glow-focus inline-block min-h-6 rounded-md border border-border px-2 align-middle text-xs font-semibold text-text-primary hover:border-border-strong">
+                <KeyRound size={14} aria-hidden className="me-1 inline" />{row.state === 'app' ? 'Let Inspire read' : 'Request'}
               </button>
               {tryBtn}
               {note && note !== 'Sending' && <PlainMessage as="span" role="alert" securable="row" text={note} className="block whitespace-normal break-words text-xs text-error-fg" />}
