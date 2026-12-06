@@ -1,0 +1,3 @@
+# W11 brief: REQ-626 icon gaps
+Base SHA: 0f56927b82b24b11c1c7f0fc4a63298e12ea3f3b. Branch: scratch/w11-icons. Ledger row REQ-626 (and related icon rows: rg -n 'REQ-62[0-9]' app/docs/requirements/ledger.md) in app/docs/requirements/ledger.md.
+Find every place the row names (domains, use case kinds, steps, buttons) where an icon is expected but missing or a generic fallback is shown (rg DomainIcon, icon maps in app/frontend/src and app/frontend/src/lib/docgen/designs/infog). Fix the gaps in the existing icon maps (no new icon library, no new dependency). New fail-first test app/frontend/test/c44Icons.test.mjs: every domain/kind the App knows resolves to a non-fallback icon. Report per gap.

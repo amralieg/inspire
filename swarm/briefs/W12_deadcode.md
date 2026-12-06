@@ -1,0 +1,3 @@
+# W12 brief: zero-caller code report (read-only)
+Base SHA: 0f56927b82b24b11c1c7f0fc4a63298e12ea3f3b. Branch: scratch/w12-deadcode.
+List exported functions/components/constants in app/frontend/src, app/backend, app/shared and app/agent/agent/inspire_lib.py that have ZERO callers in src (tests do not count as callers; note if only tests use them). Known example: app/frontend/src/components/PriorityHeatmap.jsx is imported by ResultsPage.jsx but never rendered. For each: file:line, what references it (none / tests only / import without use), and a one-line risk if removed. Do NOT delete anything. Deliverable: audit/W12_deadcode.md on your branch (not merged). Commit "docs: W12 zero-caller report", push, report.
