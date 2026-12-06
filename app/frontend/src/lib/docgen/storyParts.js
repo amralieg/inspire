@@ -98,9 +98,41 @@ const shorter = (paras) => {
   const { label, parts } = sentencesOf(paras[best]);
   return paras.map((p, i) => (i === best ? `${label}${parts.slice(0, -1).join(' ')}` : p));
 };
-export function fitExecSummary(model, base, { sizes, room, measure }) {
-  const stages = [base]; const english = base.join('\n') === execSummaryParas(model).join('\n');
-  if (english) { const lean = execSummaryParas(model, { statements: false }); if (lean.join('\n') !== base.join('\n')) stages.push(lean); }
+// A short form (PPTX, REQ-593 D4-D6): each labelled paragraph keeps its label and first clause, "Where to start" only the names of up to 3 use cases,
+// the longest body losing its last whole word until the total is within `words` (label words count).
+const wc = (t) => String(t).split(/\s+/).filter(Boolean).length;
+const STOP = /^(on|of|to|in|for|by|with|at|from|the|a|an|as|and|or|every|each|all|per|across)$/i;
+const cutLast = (b) => { // a numbered list loses its last item, other text its last word (and any dangling small word)
+  const items = b.split(/\s(?=\d\. )/); if (items.length > 1) return items.slice(0, -1).join(' ');
+  const w = b.split(/\s+/).slice(0, -1); while (w.length > 1 && STOP.test(w.at(-1))) w.pop();
+  return w.join(' ').replace(/[,;:]$/, '');
+};
+export function briefExecSummary(paras, words) {
+  const out = paras.map((p) => {
+    const { label, parts } = sentencesOf(p); const rest = p.slice(label.length);
+    if (/^1\. /.test(rest)) { // a numbered list: the names for "Where to start" (up to 3), the first item up to its comma otherwise
+      const items = rest.split(/\s(?=\d\. )/);
+      return /^Where to start\. $/.test(label) ? `${label}${items.slice(0, 3).map((i) => i.replace(/\s*\(.*$/, '').replace(/[.:;,]$/, '')).join(' ')}` : `${label}${items[0].split(/[,;]/)[0].replace(/\.$/, '')}`;
+    }
+    return `${label}${(parts[0] || rest).split(/;|, | - /)[0].replace(/:$/, '')}`; // a whole first sentence keeps its full stop
+  });
+  // The story's first sentence is kept whole while another paragraph can still give up words (down to 4 words each, then 2; a slide with a long notice bar may stay over the budget rather than lose it).
+  const keep = out.map((p) => (/^The story\. /.test(p) ? wc(p.slice(sentencesOf(p).label.length)) : 4));
+  for (const floor of [(i) => keep[i], (i) => (keep[i] === 4 ? 2 : keep[i])]) {
+    for (;;) {
+      if (out.reduce((a, p) => a + wc(p), 0) <= words) return out;
+      const body = out.map((p) => p.slice(sentencesOf(p).label.length));
+      const at = body.reduce((best, b, i) => (wc(b) > floor(i) && (best < 0 || wc(b) > wc(body[best])) ? i : best), -1);
+      if (at < 0) break;
+      out[at] = out[at].slice(0, out[at].length - body[at].length) + cutLast(body[at]);
+    }
+  }
+  return out;
+}
+export function fitExecSummary(model, base, { sizes, room, measure, words }) {
+  const english = base.join('\n') === execSummaryParas(model).join('\n');
+  const stages = [words ? briefExecSummary(base, words) : base];
+  if (english && !words) { const lean = execSummaryParas(model, { statements: false }); if (lean.join('\n') !== base.join('\n')) stages.push(lean); }
   for (let next = shorter(stages.at(-1)); next; next = shorter(next)) stages.push(next);
   // Last: a long use case name is shown by its first whole words (the use case page keeps the full name); no word is cut and no ellipsis is added.
   if (english) {
