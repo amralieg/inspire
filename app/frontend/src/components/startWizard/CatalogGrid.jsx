@@ -23,10 +23,11 @@ const FLAGS = 'include_unreadable=1';
 export function rowOf(type, fullName, label, raw) {
   const person = raw.readable !== false && raw.request !== 'person'; // request:'person' = the listing's own read probe refused it
   const app = raw.inspire_readable;
-  const unknown = app === null && person && type === 'CATALOG'; // C36-W11-03: not probed yet is not Accessible
+  const settled = raw.schemas_decide ? 'partly' : ''; // REQ-803: the App holds USE CATALOG only, so the schemas below decide; the row never spins
+  const unknown = app === null && person && type === 'CATALOG' && !settled; // C36-W11-03: not probed yet is not Accessible
   const accessible = app === true || (app == null && person && !unknown);
   const state = accessible ? 'ok' : unknown ? 'unknown' : person ? 'app' : 'person'; // REQ-825: green both read, red the person cannot, amber only the App cannot
-  return { type, fullName, label, accessible, unknown, state, need: person || app === true ? ['inspire'] : ['person', 'inspire'], owner: typeof raw.owner === 'string' ? raw.owner : '' };
+  return { type, fullName, label, accessible, unknown, settled, state, need: person || app === true ? ['inspire'] : ['person', 'inspire'], owner: typeof raw.owner === 'string' ? raw.owner : '' };
 }
 
 export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picked = [], onPick, onChange, onLoaded, head = 'Catalog', cache }) {
@@ -40,6 +41,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
   const [sent, setSent] = useState({});
   const [again, setAgain] = useState({});
   const [showLocked, setShowLocked] = useState(false);
+  const [waited, setWaited] = useState(false);
   const wh = encodeURIComponent(warehouseId || '');
 
   useEffect(() => {
@@ -55,6 +57,12 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
     if (rows !== null) return undefined;
     const id = setInterval(() => setSecs((n) => n + 1), 1000);
     return () => clearInterval(id);
+  }, [rows]);
+
+  useEffect(() => { // REQ-803: a probe that has not answered in 8 s settles the row with a plain Try again
+    if (!rows || !rows.some((r) => r.unknown)) return undefined;
+    const id = setTimeout(() => setWaited(true), 8000);
+    return () => clearTimeout(id);
   }, [rows]);
 
   const toggle = useCallback((row) => {
@@ -92,6 +100,13 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
     setAgain((a) => ({ ...a, [row.fullName]: ok ? '' : 'Still no access. Try again after the owner grants it.' }));
   };
 
+  // REQ-803: a catalog row still unknown settles from what is known: an accessible schema makes it partly accessible, none makes it no access, a wait makes it a plain retry.
+  const settle = (r) => {
+    if (!r.unknown) return r;
+    const sub = kids[r.fullName];
+    if (Array.isArray(sub) && sub.length) return sub.some((k) => k.accessible) ? { ...r, unknown: false, settled: 'partly' } : { ...r, unknown: false, ...rowOf('CATALOG', r.fullName, r.label, { inspire_readable: false }) };
+    return waited ? { ...r, unknown: false, settled: 'retry' } : r;
+  };
   const parentOf = (n) => n.slice(0, Math.max(0, n.lastIndexOf('.')));
   const covered = (n) => picked.some((p) => p === n || n.startsWith(`${p}.`));
   const change = (name) => {
@@ -113,7 +128,8 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
     onChange(next);
   };
 
-  const line = (row, depth) => {
+  const line = (raw, depth) => {
+    const row = settle(raw);
     const canOpen = deep && CHILD[row.type];
     const sub = kids[row.fullName];
     const note = sent[row.fullName];
@@ -146,6 +162,8 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
         <td className="py-2 pe-2 text-sm">
           {row.accessible ? (
             <span data-grid-status="" className="inline-flex items-center gap-1 text-success-fg"><CheckCircle2 size={14} aria-hidden /> Accessible</span>
+          ) : row.settled ? (
+            <span data-grid-status="" className="whitespace-nowrap text-xs text-text-secondary">{row.settled === 'partly' ? 'Partly accessible · open it to pick' : <>Could not check access <button type="button" disabled={again[row.fullName] === 'Checking'} onClick={() => tryAgain(row)} className="glow-focus inline-block min-h-6 rounded-md border border-border px-2 align-middle text-xs font-semibold text-text-primary hover:border-border-strong">Try again</button>{still}</>}</span>
           ) : row.unknown ? (
             <span data-grid-status="" className="whitespace-nowrap text-xs text-text-secondary"><Loader2 size={14} aria-hidden className="me-1 inline motion-safe:animate-spin" />Checking access{' '}<button type="button" disabled={again[row.fullName] === 'Checking'} onClick={() => tryAgain(row)} className="glow-focus inline-block min-h-6 rounded-md border border-border px-2 align-middle text-xs font-semibold text-text-primary hover:border-border-strong">Try again</button>{still}</span>
           ) : note === 'Request sent' ? (
@@ -177,7 +195,8 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
       </div>
     );
   }
-  const locked = rows.filter((r) => !r.accessible && !r.unknown); // the ones that cannot be ticked go last, behind one row; a catalog the person reads whose App probe has not answered stays listed (Checking access)
+  const view = rows.map(settle);
+  const locked = view.filter((r) => !r.accessible && !r.unknown && !r.settled); // the ones that cannot be ticked go last, behind one row; a catalog the person reads whose App probe has not answered stays listed (Checking access)
   return (
     <div className="w-full min-w-0">
       {error && <PlainMessage text={error} role="alert" className="text-sm text-error-fg" />}
@@ -188,7 +207,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
         <table data-catalog-grid="" className="w-full table-fixed border-collapse text-start">
           <thead><tr className="text-xs text-text-secondary"><th scope="col" className="py-1 text-start font-semibold">{head}</th><th scope="col" className="w-44 py-1 text-start font-semibold">Access</th></tr></thead>
           <tbody>
-            {rows.filter((r) => r.accessible || r.unknown).flatMap((r) => line(r, 0))}
+            {view.filter((r) => r.accessible || r.unknown || r.settled).flatMap((r) => line(r, 0))}
             {locked.length > 0 && (
               <tr className="border-t border-border"><td colSpan={2} className="py-1">
                 <button type="button" data-grid-locked-toggle="" aria-expanded={showLocked} onClick={() => setShowLocked((v) => !v)} className="glow-focus inline-flex min-h-6 items-center gap-1 rounded text-sm font-semibold text-primary hover:underline">
