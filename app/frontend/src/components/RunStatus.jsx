@@ -8,6 +8,7 @@ import { splitTechnical } from '../lib/plainText';
 import { PlainMessage } from './TechnicalDetails';
 import { formatDuration as formatSpan } from '../lib/formatWhen';
 import { runStateText } from '../lib/runState';
+import { pollEvery } from '../lib/visiblePoll';
 
 const formatDuration = (ms) => formatSpan(ms, 'n/a');
 
@@ -69,7 +70,7 @@ export default function RunStatus({ runId, onNewRun, apiFetch }) {
         setStatus(data);
 
         if (isTerminal(data.state)) {
-          clearInterval(intervalRef.current);
+          intervalRef.current?.();
           clearInterval(timerRef.current);
           try {
             const outRes = await apiFetch(`/api/run/${runId}/output`);
@@ -85,7 +86,7 @@ export default function RunStatus({ runId, onNewRun, apiFetch }) {
         if (active) {
           if (consecutiveErrors >= MAX_ERRORS) {
             setError(`Lost connection after ${MAX_ERRORS} retries: ${splitTechnical(err?.message).plain}`);
-            clearInterval(intervalRef.current);
+            intervalRef.current?.();
           } else {
             setError(`Retrying... ${splitTechnical(err?.message).plain}`);
           }
@@ -94,7 +95,7 @@ export default function RunStatus({ runId, onNewRun, apiFetch }) {
     };
 
     poll();
-    intervalRef.current = setInterval(poll, 5000);
+    intervalRef.current = pollEvery(poll, 5000);
 
     const startTime = Date.now();
     timerRef.current = setInterval(() => {
@@ -103,7 +104,7 @@ export default function RunStatus({ runId, onNewRun, apiFetch }) {
 
     return () => {
       active = false;
-      clearInterval(intervalRef.current);
+      intervalRef.current?.();
       clearInterval(timerRef.current);
     };
   }, [runId, apiFetch]);

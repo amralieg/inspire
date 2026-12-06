@@ -58,6 +58,7 @@ import { STATUS_LABELS } from '../lib/valueLabels';
 import { useValueRead } from '../lib/useValueLedger';
 import LatestRunBadge from '../components/LatestRunBadge';
 import { executiveSummaryOf, runBusiness, runDate, runFigureParts, compareNullsLast, sortedNullsLast, sortedColumn, runFiguresOf, runsNewestFirst, latestRunId } from '../lib/reviewFigures';
+import { pollEvery } from '../lib/visiblePoll';
 import {
   NOT_ALIGNED_FILTER,
   compareBestOfBestFirst,
@@ -492,8 +493,8 @@ export default function ResultsPage({
       .then((data) => { if (!cancelled) setImplementView({ latest: data.latest || [], notebook_run: data.notebook_run || null, loaded: true }); })
       .catch(() => {});
     load();
-    const timer = implementRunning ? setInterval(load, 15000) : null;
-    return () => { cancelled = true; if (timer) clearInterval(timer); };
+    const stop = implementRunning ? pollEvery(load, 15000) : null;
+    return () => { cancelled = true; if (stop) stop(); };
   }, [selectedSessionId, inspireDb, warehouseId, apiFetch, implementRefresh, implementRunning]);
 
   useEffect(() => {
