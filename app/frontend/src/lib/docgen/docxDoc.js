@@ -5,7 +5,7 @@ import JSZip from 'jszip';
 import { moneyText } from '../valueWizard.js';
 import { LB, withLabels } from './docLabels.js';
 import { extraParts, partLines } from './docModel.js';
-import { DOC_COLORS as K, qualityColor, AGENT_EN, agentText, valueView } from './agentModel.js';
+import { DOC_COLORS as K, qualityColor, AGENT_EN, agentText, valueView, LOCALES } from './agentModel.js';
 import { chartTypesFor, ucChartSvg, portfolioChartSvg } from './designs/ucCharts.js';
 import { execSummaryParas, purposeParas, domainsListOf, storyPick } from './storyParts.js';
 
@@ -21,8 +21,11 @@ const docRels = (n) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><
 
 const W = 9638; // text width in twips on A4 with 2 cm margins
 const GREY = '6B7280';
-const stylesXml = (face, accent, ink) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${NS}>`
-  + `<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${esc(face)}" w:hAnsi="${esc(face)}" w:cs="${esc(face)}"/><w:color w:val="${ink}"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>`
+// Language tags and East Asian faces for the file's default run properties (CJK and Arabic text must not fall to the Latin face's fallback).
+const EAST = { ja: ['ja-JP', 'Yu Gothic'], zh: ['zh-CN', 'Microsoft YaHei'], ko: ['ko-KR', 'Malgun Gothic'] };
+const BIDI = { he: 'he-IL', fa: 'fa-IR', ur: 'ur-PK' };
+const stylesXml = (face, accent, ink, lang = 'en') => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${NS}>`
+  + `<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${esc(face)}" w:hAnsi="${esc(face)}" w:eastAsia="${esc((EAST[lang] || [])[1] || face)}" w:cs="${esc(face)}"/><w:color w:val="${ink}"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="${esc(lang)}" w:eastAsia="${(EAST[lang] || [])[0] || 'en-US'}" w:bidi="${BIDI[lang] || 'ar-SA'}"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>`
   + '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:after="120" w:line="276" w:lineRule="auto"/></w:pPr><w:rPr><w:sz w:val="22"/></w:rPr></w:style>'
   + `<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:before="2400" w:after="120" w:line="240" w:lineRule="auto"/></w:pPr><w:rPr><w:b/><w:color w:val="${accent}"/><w:sz w:val="80"/></w:rPr></w:style>`
   + `<w:style w:type="paragraph" w:styleId="Subtitle"><w:name w:val="Subtitle"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:after="240"/></w:pPr><w:rPr><w:color w:val="${GREY}"/><w:sz w:val="28"/></w:rPr></w:style>`
@@ -76,7 +79,7 @@ export async function buildDocx(m, theme = {}, { chartPng, views, consultant } =
   }
 
   const body = [];
-  const run = (text, { bold = false, color = '', size = 0, italic = false } = {}) => `<w:r><w:rPr>${bold ? '<w:b/>' : ''}${italic ? '<w:i/>' : ''}${color ? `<w:color w:val="${color}"/>` : ''}${size ? `<w:sz w:val="${Math.max(22, size)}"/><w:szCs w:val="${Math.max(22, size)}"/>` : ''}${rtl ? '<w:rtl/>' : ''}</w:rPr><w:t xml:space="preserve">${esc(text)}</w:t></w:r>`;
+  const run = (text, { bold = false, color = '', size = 0, italic = false } = {}) => `<w:r><w:rPr>${bold ? '<w:b/><w:bCs/>' : ''}${italic ? '<w:i/><w:iCs/>' : ''}${color ? `<w:color w:val="${color}"/>` : ''}${size ? `<w:sz w:val="${Math.max(22, size)}"/><w:szCs w:val="${Math.max(22, size)}"/>` : ''}${rtl ? '<w:rtl/>' : ''}</w:rPr><w:t xml:space="preserve">${esc(text)}</w:t></w:r>`;
   const small = (text, o = {}) => run(text, { ...o, size: 0 }).replace('<w:rPr>', `<w:rPr><w:sz w:val="${o.sz || 18}"/><w:szCs w:val="${o.sz || 18}"/>`);
   const paraXml = (runs, { style, pageBreak = false, shade = '', edge = '', after = null, before = null, keepNext = false, keepLines = false, center = false, flat = false } = {}) => {
     const ppr = `${style ? `<w:pStyle w:val="${style}"/>` : ''}${keepNext ? '<w:keepNext/>' : ''}${keepLines ? '<w:keepLines/>' : ''}${pageBreak ? '<w:pageBreakBefore/>' : ''}`
@@ -125,7 +128,7 @@ export async function buildDocx(m, theme = {}, { chartPng, views, consultant } =
 
   withLabels(m.labels, () => {
     // Cover: a full-width dark block with the title, the business name and the date, then three colour tiles.
-    const dateText = new Date().toLocaleDateString(m.rtl ? 'ar' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    const dateText = new Date().toLocaleDateString(LOCALES[m.language] && LOCALES[m.language] !== 'en' ? LOCALES[m.language] : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
     body.push(`<w:tbl>${tblPr()}<w:tblGrid><w:gridCol w:w="${W}"/></w:tblGrid><w:tr><w:trPr><w:trHeight w:val="6600" w:hRule="atLeast"/></w:trPr><w:tc><w:tcPr><w:tcW w:w="${W}" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${DARK}"/><w:vAlign w:val="center"/></w:tcPr>`
       + (pics.get('logo') ? paraXml(picRun(pics.get('logo'), 'Logo'), { before: 400, after: 100 }) : '')
       + paraXml(run('DATABRICKS INSPIRE AI', { bold: true, color: K.gold, size: 24 }), { before: pics.get('logo') ? 100 : 600, after: 200 })
@@ -221,7 +224,7 @@ export async function buildDocx(m, theme = {}, { chartPng, views, consultant } =
   zip.file('[Content_Types].xml', CONTENT_TYPES);
   zip.file('_rels/.rels', ROOT_RELS);
   zip.file('word/_rels/document.xml.rels', docRels(images.length));
-  zip.file('word/styles.xml', stylesXml(face, accent, ink));
+  zip.file('word/styles.xml', stylesXml(face, accent, ink, LOCALES[m.language] || 'en'));
   images.forEach((im) => zip.file(`word/media/${im.name}`, im.bytes));
   zip.file('word/document.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS} ${NS_DRAW}><w:body>${body.join('')}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/>${rtl ? '<w:bidi/>' : ''}</w:sectPr></w:body></w:document>`);
   return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });

@@ -70,8 +70,8 @@ const put = (cell, c) => {
   if (c.fill) cell.fill = fill(c.fill);
 };
 // One sheet from a header (strings) and rows (arrays of cell objects), with the header's fill, its widths, and optionally the frozen header row and ID column plus a filter on every column.
-function sheet(wb, name, header, rows, { widths = [], headFill, frozen = false, tones = [] } = {}) {
-  const ws = wb.addWorksheet(name, frozen ? { views: [{ state: 'frozen', xSplit: 1, ySplit: 1 }] } : {});
+function sheet(wb, name, header, rows, { widths = [], headFill, frozen = false, tones = [], rtl = false } = {}) {
+  const ws = wb.addWorksheet(name, frozen || rtl ? { views: [{ ...(frozen ? { state: 'frozen', xSplit: 1, ySplit: 1 } : {}), ...(rtl ? { rightToLeft: true } : {}) }] } : {});
   ws.columns = header.map((_, i) => ({ width: widths[i] || 16 }));
   const head = ws.addRow(header);
   head.eachCell((c, k) => { c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = fill(tones[k - 1] ? tone(tones[k - 1]) : headFill); c.alignment = { vertical: 'middle', wrapText: true }; });
@@ -103,7 +103,7 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
   const top = [...us].filter((u) => Number.isFinite(u.score)).sort((a, b) => b.score - a.score).slice(0, 10);
   const domains = [...new Set(us.map((u) => u.domain || '(no domain)'))];
   const nova = model.nova ?? (await novaPng(128).catch(() => null));
-  const sum = wb.addWorksheet('Summary');
+  const sum = wb.addWorksheet('Summary', model.rtl ? { views: [{ rightToLeft: true }] } : {});
   sum.columns = [{ width: 16 }, { width: 44 }, { width: 22 }, { width: 10 }, { width: 18 }];
   sum.getCell('B1').value = BRAND_NAME; sum.getCell('B1').font = { bold: true, size: 22 };
   sum.getRow(1).height = 40;
@@ -131,7 +131,7 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
   const head = [...cols.map(label), ...Array.from({ length: depth }, (_, d) => levelNames[d] || `Strategy level ${d + 1}`), ...filterCols.map((c) => `Filter: ${c}`), ...extra.map((x) => x.key)];
   const rows = us.map((u, i) => [...cols.map((id) => CELL[id](u, model)), ...Array.from({ length: depth }, (_, d) => ({ value: (strategy[i][d] || []).join('; ') })), ...filterCols.map((c) => ({ value: filterOf(i).filter((f) => String(f.column) === c).map((f) => f.text).join('; ') })), ...extra.map((x) => ({ value: x.cells[i] }))]);
   const widths = [...cols.map((id) => WIDTH[id] || 16), ...Array.from({ length: depth + filterCols.length }, () => 30), ...extra.map(() => 24)];
-  sheet(wb, 'Use cases', head, rows, { widths, headFill, frozen: true, tones: cols.map((id) => TONE[id]) });
+  sheet(wb, 'Use cases', head, rows, { widths, headFill, rtl: !!model.rtl, frozen: true, tones: cols.map((id) => TONE[id]) });
 
   if (format === 'csv') return new Blob([await wb.csv.writeBuffer({ sheetName: 'Use cases' })], { type: 'text/csv' }); // the Use cases sheet as CSV: the same rows
 
@@ -144,13 +144,13 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
     return [{ value: d }, { value: list.length }, { value: scored.length ? scored.reduce((s, u) => s + u.score, 0) / scored.length : null, numFmt: '0.0' }, money(list.reduce((s, u) => s + (u.value?.amount || 0), 0)),
       link(caseLink(model.appUrl, model.sessionId, best.id), `${best.id} ${best.name}`)];
   });
-  sheet(wb, 'By domain', ['Domain', 'Use cases', 'Average score', 'Total value (USD)', 'Top use case'], byDomain, { widths: [28, 12, 14, 20, 60], headFill, tones: [null, null, 'score', 'value'] });
+  sheet(wb, 'By domain', ['Domain', 'Use cases', 'Average score', 'Total value (USD)', 'Top use case'], byDomain, { widths: [28, 12, 14, 20, 60], headFill, rtl: !!model.rtl, tones: [null, null, 'score', 'value'] });
 
   // Data used: one row per table, with the use cases that use it.
   const used = new Map();
   us.forEach((u) => (u.tables || []).forEach((t) => used.set(t, [...(used.get(t) || []), u.id])));
   const data = [...used].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(([t, ids]) => [{ value: t }, { value: ids.length }, { value: ids.join(', ') }]);
-  sheet(wb, 'Data used', ['Table', 'Use cases', 'Use case IDs'], data, { widths: [60, 12, 80], headFill });
+  sheet(wb, 'Data used', ['Table', 'Use cases', 'Use case IDs'], data, { widths: [60, 12, 80], headFill, rtl: !!model.rtl });
 
   // exceljs writes the quotes of a formula as &quot;; plain quotes are valid in element text and keep the formulas readable to every reader (and to the tests).
   const zip = await JSZip.loadAsync(await wb.xlsx.writeBuffer());
