@@ -737,7 +737,7 @@ class GrantPlanTest(unittest.TestCase):
                 return {"privilege_assignments": [{"principal": "someone@example.com", "privileges": [{"privilege": p} for p in held_on[name]]}]}
             raise RuntimeError(f"PERMISSION_DENIED: cannot read {name}")
 
-        w = types.SimpleNamespace(statement_execution=Statements(),
+        w = types.SimpleNamespace(statement_execution=Statements(), grants=support.grants_stub(),
                                   catalogs=types.SimpleNamespace(list=lambda: [types.SimpleNamespace(name=n) for n in listed],
                                                                  get=lambda name: types.SimpleNamespace(name=name, owner=(owners or {}).get(name, "x"))))
         if api is None:
