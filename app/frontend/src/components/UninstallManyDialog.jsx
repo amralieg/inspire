@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import ModalDialog from './ModalDialog';
+import BusyNote from './BusyNote';
 import { PlainMessage } from './TechnicalDetails';
 import { runRows } from '../lib/uninstallMany';
 
@@ -40,7 +41,7 @@ export default function UninstallManyDialog({ ucs, sessionId, inspireDb, warehou
         {!started && <button type="button" disabled={!plan || !rows.length} onClick={() => run(rows)} className={`${btn} bg-primary-solid text-white hover:bg-primary-solid-hover disabled:opacity-50`}>Uninstall {own.length} Apps</button>}
       </>}>
       {error && <PlainMessage role="alert" className="text-sm text-danger" text={error} />}
-      {!plan && !error && <p role="status" className="text-sm text-text-secondary">Checking which Apps are built...</p>}
+      {!plan && !error && <BusyNote className="text-sm text-text-secondary" text="Checking which Apps are built" />}
       {plan && !rows.length && <p className="text-sm text-text-secondary">None of the selected use cases has a built App.</p>}
       {plan && rows.length > 0 && (
         <div className="space-y-2 text-sm text-text-primary">

@@ -2247,7 +2247,7 @@ function registerImplementRoutes(app, deps) {
       latest: history[0] || null,
       stalled,
       ...(taskOut && taskOut.ok ? { run_error: { message: String(taskOut.data.error || ''), trace: String(taskOut.data.error_trace || '') } } : {}),
-      build_run_url: (stalled && stalled.run_url) || (buildRun && buildRun.ok && String(buildRun.data?.run_page_url || '')) || null,
+      build_run_url: (stalled && stalled.run_url) || (buildRun && buildRun.ok && String(buildRun.data?.run_page_url || '')) || (/^\d{1,19}$/.test(String(history[0]?.implement_run_id || '')) ? databricksJobRunUrl(req.dbHost, int64Id(history[0].job_id), history[0].implement_run_id) : null),
       history,
       steps,
       log_path: logPath,
