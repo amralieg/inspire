@@ -194,6 +194,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
   const apiFetch = useMemo(() => makeApiFetch({ token, databricksHost, showcase }), [token, databricksHost, showcase]);
   usePlanAdvance(apiFetch, { inspireDatabase, warehouseId, showcase });
   const { portfolio, error: portfolioError } = usePortfolio(apiFetch, inspireDatabase, warehouseId);
+  const portfolioKnown = Boolean(portfolio) || Boolean(portfolioError) || !(inspireDatabase && warehouseId);
   const valueReady = Boolean(inspireDatabase && warehouseId);
   // FX-34 (REQ-448, W16 D2/D3): one read, the run value of every run and of all runs; the panel, its bars and the run cards render it.
   const allTotals = useValueRead(apiFetch, valueReady ? `/api/inspire/value/totals?${valueQuery(inspireDatabase, warehouseId)}` : '');
@@ -589,9 +590,9 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                         )}
                       </div>
                       <p data-run-stats="" className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-text-tertiary">
-                        {[[Layers, listOverview?.total, 'use case', 'use cases'], [Boxes, Number(portfolio?.sessions?.[sidStr]?.mvps_live) || 0, 'MVP built', 'MVPs built'], [FileText, listOverview?.docs, 'document', 'documents'], [Folders, listOverview?.domains, 'domain', 'domains']]
-                          .filter(([, n]) => n != null).map(([Icon, n, one, many], i) => (
-                            <span key={one} className="inline-flex items-center gap-1">{i > 0 && <span aria-hidden="true">·</span>}<Icon size={14} aria-hidden="true" />{`${n} ${Number(n) === 1 ? one : many}`}</span>
+                        {[[Layers, listOverview?.total, 'use case', 'use cases'], [Boxes, portfolioKnown ? Number(portfolio?.sessions?.[sidStr]?.mvps_live) || 0 : undefined, 'MVP built', 'MVPs built'], [FileText, listOverview?.docs, 'document', 'documents'], [Folders, listOverview?.domains, 'domain', 'domains']]
+                          .filter(([, n]) => n !== null).map(([Icon, n, one, many], i) => (
+                            <span key={one} className="inline-flex items-center gap-1">{i > 0 && <span aria-hidden="true">·</span>}<Icon size={14} aria-hidden="true" />{n === undefined ? <span aria-label="Loading" data-run-stats-loading="" className="skeleton inline-block h-3 w-16" /> : `${n} ${Number(n) === 1 ? one : many}`}</span>
                           ))}
                       </p>
                       {profileError?.sessionId === sidStr && (
@@ -622,7 +623,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                     </div>
 
                     <div data-run-aside="" className="shrink-0">
-                      <RunBoxes status={status} score={listOverview?.avgScore ?? null} value={runValueOf(sidStr)} valueKnown={Boolean(allTotals)} uses={Number(listOverview?.total) || 0} mvps={Number(portfolio?.sessions?.[sidStr]?.mvps_live) || 0} />
+                      {portfolioKnown ? <RunBoxes status={status} score={listOverview?.avgScore ?? null} value={runValueOf(sidStr)} valueKnown={Boolean(allTotals)} uses={Number(listOverview?.total) || 0} mvps={Number(portfolio?.sessions?.[sidStr]?.mvps_live) || 0} /> : <div aria-busy="true" data-run-boxes-loading="" className="w-[42rem] shrink-0" />}
                     </div>
                   </button>
 
