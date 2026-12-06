@@ -2566,6 +2566,7 @@ function VibesPanel({ spec, built, live, next, blocks, onChange, onPrevious }) {
 }
 
 const APP_LIST_HEIGHT = 'h-32';
+const PAGE_ICONS = { fix: ClipboardCheck, runs: Play, alerts: Bell, impact: BarChart3, genie: Sparkles };
 const placeCard = (on) => `border rounded-lg p-3 space-y-2 ${on ? 'border-db-red/50 bg-db-red-50/40' : 'border-border'}`;
 
 function AppNameField({ name, nameCheck, onName }) {
@@ -3408,7 +3409,8 @@ function AppPagesStep({ spec, look, onPage, view: lookView, onView, open = false
               return (
                 <div key={p.id} data-app-page={p.id} className={`rounded-lg border p-2 ${shownPage === p.id ? 'border-db-red bg-db-red-50' : 'border-border'}`}>
                   <button type="button" aria-pressed={shownPage === p.id} disabled={!p.on} onClick={() => setPageId(p.id)}
-                    className="block w-full text-start text-[12px] font-semibold text-text-primary disabled:text-text-tertiary glow-focus">
+                    className="flex min-h-14 w-full items-center gap-1.5 text-start text-[12px] font-semibold text-text-primary disabled:text-text-tertiary glow-focus">
+                    {(() => { const Icon = PAGE_ICONS[p.id] || AppWindow; return <Icon size={16} aria-hidden data-choice-icon="" className="shrink-0 text-db-red-fg" />; })()}
                     {p.label}
                   </button>
                   {p.fixed ? <p className="mt-1 text-xs text-text-tertiary">{APP_ALWAYS_ON}</p> : (
