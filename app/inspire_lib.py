@@ -4117,15 +4117,16 @@ def _ensure_inspire_database_ready(spark_session, inspire_database, log_print_fn
     _b19_cat, _b19_sch = _b19_cat.strip(), _b19_sch.strip()
     if not _b19_cat or not _b19_sch:
         return (True, None)
+    _b19_place = f"`{_b19_cat.replace('`', '``')}`.`{_b19_sch.replace('`', '``')}`"  # SE-1: a name cannot leave its identifier
     # Step 1: is the schema already there?
     try:
-        spark_session.sql(f"DESCRIBE SCHEMA `{_b19_cat}`.`{_b19_sch}`").collect()
+        spark_session.sql(f"DESCRIBE SCHEMA {_b19_place}").collect()
         return (True, None)
     except Exception:
         pass  # schema does not exist OR catalog missing — try to create
     # Step 2: try to auto-create the schema (idempotent).
     try:
-        spark_session.sql(f"CREATE SCHEMA IF NOT EXISTS `{_b19_cat}`.`{_b19_sch}`")
+        spark_session.sql(f"CREATE SCHEMA IF NOT EXISTS {_b19_place}")
         _b19_log(f"[B19] Auto-created schema {inspire_database} (did not previously exist).")
         return (True, None)
     except Exception as _b19_create_err:
@@ -13120,7 +13121,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "20bfd934c9bc4ceff82905ce8b6ad5be502912c912a4873fe09a49f06a3df38e", "size": 2043924}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "61a1d9d40c9c57e78fb165deaa612fd4c5db3aa0ae99c8b6d717fa3a84763677", "size": 269772}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "8461a947edc10f85e13d6ac12025625abf9c27a1be139c688f72323a5885dac1", "size": 299668}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "bad3124718c2ddfc74f58d6871d6e4f6c37b2cfa73c20a41dab6936c4acd5572", "size": 2044772}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "61a1d9d40c9c57e78fb165deaa612fd4c5db3aa0ae99c8b6d717fa3a84763677", "size": 269772}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "8461a947edc10f85e13d6ac12025625abf9c27a1be139c688f72323a5885dac1", "size": 299668}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -44014,7 +44015,7 @@ Start your response with the CSV header line: use_case_id,domain
         if len(parts) >= 2 and parts[0] and parts[1]:
             catalog, schema = parts[0], parts[1]
             try:
-                self.spark.sql(f"CREATE VOLUME IF NOT EXISTS `{catalog}`.`{schema}`.vol_root")
+                self.spark.sql(f"CREATE VOLUME IF NOT EXISTS `{catalog.replace(chr(96), chr(96) * 2)}`.`{schema.replace(chr(96), chr(96) * 2)}`.vol_root")
                 vol_base = f"/Volumes/{catalog}/{schema}/vol_root/logs/{biz}/session_{sid}"
                 os.makedirs(vol_base, exist_ok=True)
                 return {"dst_path": os.path.join(vol_base, self._run_log_name("log", "log")), "kind": "volume", "parent_dir": vol_base}
