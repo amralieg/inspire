@@ -24,6 +24,9 @@ export function totalFormulaOf({ plan, answers, yearly }) {
   return { text: `${terms[0].label} × (${kinds.join(' + ')}) × ${terms.at(-1).label} = ${end}`, terms };
 }
 
+// REQ-594g: the share of the formula's terms (not the credit share) read from the data, 0-1; it feeds the data_share RAG.
+export const dataShareOf = (terms) => { const t = (terms || []).filter((x) => x.id !== 'credit'); return t.length ? t.filter((x) => x.source === 'data').length / t.length : 0; };
+
 // Pages inside "Each kind", fixed order.
 export function extraStepsOf(plan) {
   return [(plan?.economic_factors || []).length && 'economy', (plan?.drivers || []).some((d) => d.id === 'brand_perception') && 'brand', (plan?.external_factors || []).length && 'external'].filter(Boolean);
