@@ -36851,15 +36851,15 @@ class AtomicWriter:
         if not self.enabled:
             return 1
         if self.__dict__.get("_run_seq") is None:
-            table = f"{inspire_quote_qualified_name(self.inspire_database)}.__inspire_run_seq"
+            owned_table = f"{inspire_quote_qualified_name(self.inspire_database)}.__inspire_run_seq"
             key = inspire_sql_literal(f"{self.session_id}|{inspire_run_plan_token(self.run_plan)}")
-            self.spark.sql(f"CREATE TABLE IF NOT EXISTS {table} (run_key STRING, run_seq BIGINT, session_id BIGINT, created_at TIMESTAMP) "
+            self.spark.sql(f"CREATE TABLE IF NOT EXISTS {owned_table} (run_key STRING, run_seq BIGINT, session_id BIGINT, created_at TIMESTAMP) "
                            "USING DELTA TBLPROPERTIES ('delta.isolationLevel' = 'Serializable')")
             inspire_retry_write_conflicts(lambda: self.spark.sql(
-                f"MERGE INTO {table} AS t USING (SELECT {key} AS run_key, (SELECT COALESCE(MAX(run_seq), 0) + 1 FROM {table}) AS run_seq, "
+                f"MERGE INTO {owned_table} AS t USING (SELECT {key} AS run_key, (SELECT COALESCE(MAX(run_seq), 0) + 1 FROM {owned_table}) AS run_seq, "
                 f"{self.session_id} AS session_id, current_timestamp() AS created_at) AS s ON t.run_key = s.run_key "
-                "WHEN NOT MATCHED THEN INSERT *"), f"the run number claim in {table}")
-            self._run_seq = int(self.spark.sql(f"SELECT run_seq FROM {table} WHERE run_key = {key}").collect()[0]["run_seq"])
+                "WHEN NOT MATCHED THEN INSERT *"), f"the run number claim in {owned_table}")
+            self._run_seq = int(self.spark.sql(f"SELECT run_seq FROM {owned_table} WHERE run_key = {key}").collect()[0]["run_seq"])
         return self._run_seq
 
     def _execute_session_write(self, sql, tag, wait=False, timeout=INSPIRE_WRITE_WAIT_SECONDS) -> bool:
@@ -45498,7 +45498,8 @@ Start your response with the CSV header line: use_case_id,domain
 
     def _run_seq(self) -> int:
         writer = getattr(self, "atomic_writer", None)
-        return writer.claim_run_seq() if writer else 1
+        claim = getattr(writer, "claim_run_seq", None)
+        return claim() if claim else 1
 
     def _number_by_domain(self, use_cases: list) -> list:
         ordered = list(use_cases or [])
