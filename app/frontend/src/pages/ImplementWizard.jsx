@@ -2917,10 +2917,10 @@ function ResultTableStep({ table, ownTable, inspireTable, place, note = '', outp
         <h3 className="text-sm font-semibold text-text-primary">Where should the result table live?</h3>
         <p className="text-xs text-text-tertiary">Genie writes this MVP&apos;s results to this table, and Inspire writes nowhere else. Next checks live that you can create or write it.</p>
       </div>
-      <div role="radiogroup" aria-label="Where the tables go" data-choice="result-table" className="flex flex-wrap gap-x-5 gap-y-1">
+      <div role="radiogroup" aria-label="Where the tables go" data-choice="result-table" className="flex flex-wrap gap-3">
         {RESULT_PLACES.filter((option) => !blocks[option.id] && (option.id === 'pick' || named[option.id])).map((option) => (
           <div key={option.id} data-option={option.id}>
-            <label className="flex items-baseline gap-x-1.5 text-[12px] text-text-primary">
+            <label className="flex min-h-14 cursor-pointer items-center gap-x-2 rounded-lg border border-border bg-surface px-4 text-[12px] text-text-primary has-[:checked]:border-db-red has-[:checked]:bg-db-red-50/40">
               <input type="radio" name="result-place" value={option.id} checked={place === option.id}
                 onChange={() => onChange(named[option.id] ? resultTableParts(named[option.id]) : { ...resultTableParts(table), schema: '' })} />
               <span data-choice-icon="" className="shrink-0 text-db-red-fg"><UcIcon kind={option.id === 'pick' ? 'table' : 'schema'} size={14} /></span>
