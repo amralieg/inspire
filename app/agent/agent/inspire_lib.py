@@ -4117,15 +4117,16 @@ def _ensure_inspire_database_ready(spark_session, inspire_database, log_print_fn
     _b19_cat, _b19_sch = _b19_cat.strip(), _b19_sch.strip()
     if not _b19_cat or not _b19_sch:
         return (True, None)
+    _b19_place = f"`{_b19_cat.replace('`', '``')}`.`{_b19_sch.replace('`', '``')}`"  # SE-1: a name cannot leave its identifier
     # Step 1: is the schema already there?
     try:
-        spark_session.sql(f"DESCRIBE SCHEMA `{_b19_cat}`.`{_b19_sch}`").collect()
+        spark_session.sql(f"DESCRIBE SCHEMA {_b19_place}").collect()
         return (True, None)
     except Exception:
         pass  # schema does not exist OR catalog missing — try to create
     # Step 2: try to auto-create the schema (idempotent).
     try:
-        spark_session.sql(f"CREATE SCHEMA IF NOT EXISTS `{_b19_cat}`.`{_b19_sch}`")
+        spark_session.sql(f"CREATE SCHEMA IF NOT EXISTS {_b19_place}")
         _b19_log(f"[B19] Auto-created schema {inspire_database} (did not previously exist).")
         return (True, None)
     except Exception as _b19_create_err:
@@ -44014,7 +44015,7 @@ Start your response with the CSV header line: use_case_id,domain
         if len(parts) >= 2 and parts[0] and parts[1]:
             catalog, schema = parts[0], parts[1]
             try:
-                self.spark.sql(f"CREATE VOLUME IF NOT EXISTS `{catalog}`.`{schema}`.vol_root")
+                self.spark.sql(f"CREATE VOLUME IF NOT EXISTS `{catalog.replace(chr(96), chr(96) * 2)}`.`{schema.replace(chr(96), chr(96) * 2)}`.vol_root")
                 vol_base = f"/Volumes/{catalog}/{schema}/vol_root/logs/{biz}/session_{sid}"
                 os.makedirs(vol_base, exist_ok=True)
                 return {"dst_path": os.path.join(vol_base, self._run_log_name("log", "log")), "kind": "volume", "parent_dir": vol_base}
