@@ -42,3 +42,11 @@ test('REQ-808: at most 300 words', () => {
   const long = { ...model, useCases: Array.from({ length: 9 }, (_, i) => ({ ...uc(`B${i}`, `Name ${i}`, `Dom ${i}`, 100 + i, 5, 3), statement: `${'word '.repeat(40)}end.` })) };
   assert.ok(execSummaryParas(long).join(' ').split(/\s+/).length <= 300);
 });
+
+test('REQ-808: the work sentence names the distinct tables and schemas, and omits them when there are none', () => {
+  const t = (id, tables) => ({ ...uc(id, id, 'Ops', 10, 5, 3), tables });
+  const w = execSummaryParas({ businessName: 'Acme', useCases: [t('A', ['c.s.orders', 'c.s.items']), t('B', ['c.s.orders']), t('C', ['c.r.users'])] })[1];
+  assert.match(w, /^What Inspire did\. Inspire read the metadata of 2 schemas and drew on 3 tables to produce 3 AI use cases across 1 business domain; 3 of 3 are rated High quality or better\.$/);
+  assert.match(w, /read the metadata of 2 schemas/);
+  assert.doesNotMatch(execSummaryParas(model)[2], /table|schema/);
+});

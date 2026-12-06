@@ -3,6 +3,7 @@
 // Every number and name comes from the use cases, their values and the session summary; nothing is invented.
 // Input: a docModel (buildDocModel) or an agent model (buildAgentModel): { businessName, summary?, useCases | ranked }.
 import { ucFacts } from './designs/ucCharts.js';
+import { fieldOf } from '../useCaseFields.js';
 import { moneyText } from '../valueWizard.js';
 import { plainBusiness } from './docText.js';
 import { joinWords } from '../implementWizard.js';
@@ -59,7 +60,10 @@ export function execSummaryParas(model) {
       + `${valued.length < n ? ` ${plural(n - valued.length, 'use case has', 'use cases have')} no value yet.` : ''}`
     : `The opportunity. ${name} has ${plural(n, 'AI use case', 'AI use cases')}; the strongest is ${top[0].f.name}${top[0].f.score !== null ? ` (Inspire Score ${fmt(top[0].f.score)})` : ''}. They cover ${joinWords(domains.slice(0, 3).map((d) => d.domain))}. No use case has a value yet; the value wizard works out the yearly value.`);
   if (summary.length) out.push(`The story. ${summary.join(' ')}`);
-  out.push(`What Inspire did. Inspire produced ${plural(n, 'AI use case', 'AI use cases')} across ${plural(domains.length, 'business domain', 'business domains')}${high ? `; ${high} of ${n} are rated High quality or better` : ''}.`);
+  // The distinct tables the use cases draw on (the use case's tables, split as docModel splits 'Tables Involved'), and the schemas of the fully qualified ones.
+  const tables = [...new Set(list.flatMap(({ u }) => (Array.isArray(u?.tables) ? u.tables : String(fieldOf(u?.uc && typeof u.uc === 'object' ? u.uc : u, 'Tables Involved', 'tables_involved') ?? '').split(/[,;\n]+/)).map((t) => String(t).trim().replace(/`/g, '').toLowerCase()).filter(Boolean)))];
+  const schemas = new Set(tables.map((t) => t.split('.')).filter((q) => q.length === 3).map((q) => `${q[0]}.${q[1]}`));
+  out.push(`What Inspire did. Inspire ${schemas.size ? `read the metadata of ${plural(schemas.size, 'schema', 'schemas')} and ` : ''}${tables.length ? `drew on ${plural(tables.length, 'table', 'tables')} to produce ` : 'produced '}${plural(n, 'AI use case', 'AI use cases')} across ${plural(domains.length, 'business domain', 'business domains')}${high ? `; ${high} of ${n} are rated High quality or better` : ''}.`);
   const line = (x, i, st) => `${i + 1}. ${x.f.name} (${x.f.domain || 'Other'}${x.f.amount !== null ? `, ${x.f.valueText} a year` : ''}${x.f.score !== null ? `, Inspire Score ${fmt(x.f.score)}` : ''})${st ? `: ${firstSentence(statementOf(x.u))}` : ''}`;
   const head = 'Where to start. ';
   const at = out.push(`${head}${top.map((x, i) => line(x, i, true)).join(' ')}`) - 1;
