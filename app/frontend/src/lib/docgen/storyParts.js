@@ -42,7 +42,7 @@ export function domainsListOf(useCases) {
 // The executive summary (REQ-808), five short labelled paragraphs, answer first: the opportunity, the story, what Inspire did, where to start, the next step.
 // Every number and name comes from the use cases, their values and the session summary. Paragraphs are plain strings.
 export const EXEC_LABEL = /^(The opportunity|The story|What Inspire did|Where to start|Next step)\. /; // the lead-in a renderer sets apart from the body
-export function execSummaryParas(model) {
+export function execSummaryParas(model, { statements = true } = {}) {
   const list = listOf(model).map((u) => ({ u, f: ucFacts(u) }));
   const n = list.length; const name = String(model?.businessName || '').trim() || 'the business';
   if (!n) return [`No use cases were found for ${name} in this run.`];
@@ -74,10 +74,58 @@ export function execSummaryParas(model) {
   out.push(`Next step. 1. Start with ${top[0].f.name} as a first version${top[0].f.amount !== null ? `, the largest value (${top[0].f.valueText} a year)` : ', the strongest opportunity'}.`
     + `${quick.length ? ` 2. Add ${joinWords(quick.map((x) => x.f.name))} as ${quick.length === 1 ? 'a quick win' : 'quick wins'}, so the team learns fast.` : ''}`
     + ` ${quick.length ? 3 : 2}. Confirm the data with its owners, build it with Databricks AI, then measure the value it delivers.`);
-  // Keep the summary to 300 words: the top use cases lose their statements first.
-  if (wordCount(out.join(' ')) > 300) out[at] = `${head}${top.map((x, i) => line(x, i, false)).join(' ')}`;
+  // Keep the summary to 300 words: the top use cases lose their statements first (REQ-820: also when a page or slide has no room for them).
+  if (!statements || wordCount(out.join(' ')) > 300) out[at] = `${head}${top.map((x, i) => line(x, i, false)).join(' ')}`;
   return out;
 }
+
+// REQ-820: the summary is ONE page or slide. fitExecSummary picks what a renderer draws: the full text, then without the "Where to start" statements,
+// then whole sentences off the longest paragraph (never a word, never an ellipsis), then the type stepped down through sizes (largest first, the last is the decided minimum).
+// measure(paras, size) is the renderer's own height model, room its space; the paragraphs are the English ones or the translated ones the renderer shows.
+const sentencesOf = (p) => { const label = EXEC_LABEL.exec(p)?.[0] || ''; return { label, parts: p.slice(label.length).split(/(?<=[.!?\u061F\u06D4\u3002])\s+/).filter(Boolean) }; };
+const wholeWords = (t, max) => { const w = String(t).split(/\s+/); let k = 0; for (let n = 0; k < w.length && n + w[k].length + (k ? 1 : 0) <= max; k += 1) n += w[k].length + (k ? 1 : 0); k = Math.max(1, k); while (k > 1 && /^(on|of|to|in|for|by|with|at|from|the|a|an|as|and|or|every|each|all|per|across)$/i.test(w[k - 1])) k -= 1; return w.slice(0, k).join(' ').replace(/[,;:]$/, ''); };
+const shorter = (paras) => {
+  let best = -1; let most = 1;
+  paras.forEach((p, i) => {
+    const { label, parts } = sentencesOf(p); const keep = !label && parts[0] && parts[0].split(/\s+/).length <= 3 ? 2 : 1; // an unlabelled first sentence of up to 3 words is a translated lead-in
+    if (/^(?:[^.]{1,40}\. )?1\. /.test(p) || parts.length <= keep) return; // a numbered list is cut by its statements, not by items
+    if (parts.length > most) { most = parts.length; best = i; }
+  });
+  if (best < 0) { // no sentence is left to drop: the last of the "Where to start" use cases goes (whole items, down to one)
+    const at = paras.findIndex((p) => /^Where to start\. 1\. /.test(p)); const items = at < 0 ? [] : paras[at].slice('Where to start. '.length).split(/\s(?=\d\. )/);
+    return items.length > 1 ? paras.map((p, i) => (i === at ? `Where to start. ${items.slice(0, -1).join(' ')}` : p)) : null;
+  }
+  const { label, parts } = sentencesOf(paras[best]);
+  return paras.map((p, i) => (i === best ? `${label}${parts.slice(0, -1).join(' ')}` : p));
+};
+export function fitExecSummary(model, base, { sizes, room, measure }) {
+  const stages = [base]; const english = base.join('\n') === execSummaryParas(model).join('\n');
+  if (english) { const lean = execSummaryParas(model, { statements: false }); if (lean.join('\n') !== base.join('\n')) stages.push(lean); }
+  for (let next = shorter(stages.at(-1)); next; next = shorter(next)) stages.push(next);
+  // Last: a long use case name is shown by its first whole words (the use case page keeps the full name); no word is cut and no ellipsis is added.
+  if (english) {
+    const names = [...new Set(listOf(model).map((u) => ucFacts(u).name).filter(Boolean))].sort((a, b) => b.length - a.length);
+    for (const max of [70, 45]) {
+      const swap = (t) => names.reduce((x, n) => (n.length > max ? x.split(n).join(wholeWords(n, max)) : x), t);
+      const next = stages.at(-1).map(swap); if (next.join('\n') !== stages.at(-1).join('\n')) stages.push(next);
+    }
+    // Then the domain leaves the "Where to start" lines (it is in the list of domains and on the use case page).
+    const domains = [...new Set(listOf(model).map((u) => ucFacts(u).domain || 'Other'))].sort((a, b) => b.length - a.length);
+    const bare = stages.at(-1).map((p) => (/^Where to start\. /.test(p) ? domains.reduce((x, d) => x.split(`(${d}, `).join('(').split(` (${d})`).join(''), p) : p));
+    if (bare.join('\n') !== stages.at(-1).join('\n')) stages.push(bare);
+  }
+  const fits = (ps, z) => measure(ps, z) <= room;
+  const whole = stages.find((ps) => fits(ps, sizes[0]));
+  if (whole) return { paras: whole, size: sizes[0] };
+  const last = stages.at(-1);
+  return { paras: last, size: sizes.slice(1).find((z) => fits(last, z)) || sizes.at(-1) };
+}
+// The paragraphs a document shows: the English story, or the translated one (else the translated session summary after `skip` bar notices).
+export const execShown = (m, skip = 0) => {
+  if (m.language === 'English') return execSummaryParas(m).map((p, i) => storyPick(m.story, `exec|${i}`, p));
+  const ps = execSummaryParas(m).map((p, i) => m.story?.[`${STORY_PREFIX}exec|${i}`]).filter(Boolean);
+  return ps.length ? ps : m.executive.slice(skip);
+};
 
 // What this catalog is for and how to read it, with the portfolio's own counts.
 export function purposeParas(model) {

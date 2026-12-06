@@ -8,7 +8,8 @@ import { LB, withLabels } from './docLabels.js';
 import { extraParts, partLines } from './docModel.js';
 import { DOC_COLORS as K, qualityColor, AGENT_EN, agentText, valueView, LOCALES } from './agentModel.js';
 import { chartTypesFor, ucChartSvg, portfolioChartSvg } from './designs/ucCharts.js';
-import { execSummaryParas, purposeParas, domainsListOf, storyPick } from './storyParts.js';
+import { execSummaryParas, purposeParas, domainsListOf, storyPick, fitExecSummary, EXEC_LABEL } from './storyParts.js';
+import { linesOf as wrapLines } from './agentPdf.js';
 
 const has = (m, id) => m.blocks.includes(id);
 const esc = (s) => String(s ?? '').replace(XML_ILLEGAL_RE, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -152,7 +153,11 @@ export async function buildDocx(m, theme = {}, { chartPng, views, consultant } =
 
     // Executive summary: a few lines (REQ-564), then the purpose section on the same page.
     para(LB('Executive summary'), { style: 'Heading1', pageBreak: true });
-    execSummaryParas(m).forEach((p, i) => para(storyPick(m.story, `exec|${i}`, p))); // REQ-808: the five labelled paragraphs
+    // REQ-808: the five labelled paragraphs. REQ-820: they are one page: statements, then whole sentences go until the paragraphs fit the page below the heading (11 pt, the Normal style).
+    const lineTw = 11 * 1.4 * 20; const roomTw = 16838 - 2 * 1134 - 1400; // a line of 11 pt at Word's 1.15 spacing and its font's own height, a page less its margins and the heading
+    const { paras: execParas } = fitExecSummary(m, execSummaryParas(m).map((p, i) => storyPick(m.story, `exec|${i}`, p)), { sizes: [11], room: roomTw,
+      measure: (ps) => ps.reduce((a, p) => a + wrapLines(p, 11, (W / 20) / 1.12, { bold: true }) * lineTw + 120, 0) });
+    execParas.forEach((p, i) => { const l = EXEC_LABEL.exec(p)?.[0]; body.push(paraXml(l ? run(l, { bold: true }) + run(p.slice(l.length)) : run(p), { keepLines: true, keepNext: i < execParas.length - 1 })); });
 
     if (consultant) { para(consultant.title, { style: 'Heading2' }); para(consultant.line); para(consultant.rate); } // REQ-594k W4
 
