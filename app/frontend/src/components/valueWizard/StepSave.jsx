@@ -1,5 +1,5 @@
 import StepQuestion from './StepQuestion.jsx';
-import ValueCharts from './ValueCharts.jsx';
+import ValueCharts, { DataShare } from './ValueCharts.jsx';
 import ConfidenceMeter from './ConfidenceMeter.jsx';
 import TermsHeading from '../value/TermsHeading';
 import { driversOn, figureText, kindLabel, moneyText, partOf, totalText } from '../../lib/valueWizard.js';
@@ -16,8 +16,9 @@ export default function StepSave({ plan, answers, yearly, calculated, saved = fa
         <div className="flex items-baseline gap-2"><p className="text-sm font-semibold uppercase tracking-wide text-text-secondary">{yearly?.verb || 'Value'}</p>
           <p className="text-2xl font-extrabold tabular-nums text-text-primary">{totalText(yearly) || '...'}</p></div>
         <p className="text-sm text-text-secondary">Per year<br /><span className={`text-sm font-semibold ${calculated ? 'text-ok-fg' : 'text-warning-fg'}`}>{statusLabel(calculated)}</span></p>
+        <DataShare plan={plan} answers={answers} yearly={yearly} className="ms-auto" />
       </div>
-      <ValueCharts plan={plan} answers={answers} yearly={yearly} range={plan?.review?.anchor} wide />
+      <ValueCharts plan={plan} answers={answers} yearly={yearly} range={plan?.review?.anchor} wide showShare={false} />
       <div data-accept-summary="" className="rounded-lg border border-border px-3 py-1 text-sm leading-[1.15] text-text-primary">
         <p className="sr-only">Every kind in this value</p>
         <ul className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-x-4 gap-y-0">
