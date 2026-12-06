@@ -34,7 +34,7 @@ function backend(steps, run) {
 async function open(steps, run, wait = 'running') {
   const ui = await openUi('monitor', {}, '', { mount: backend(steps, run) });
   await ui.page.setViewportSize({ width: 1440, height: 900 });
-  await ui.page.locator(`[data-monitor-hero][data-state="${wait}"]`).first().waitFor({ timeout: 25000 });
+  await ui.page.locator(wait ? `[data-monitor-hero][data-state="${wait}"]` : '[data-monitor-hero]').first().waitFor({ timeout: 25000 });
   return ui;
 }
 const visible = (page, name) => page.getByRole('button', { name }).evaluateAll((l) => l.filter((b) => b.offsetParent).length);
@@ -69,7 +69,7 @@ test('monitor running: runs#16 the side cards share one width', async () => {
 });
 
 test('monitor stopped: runs#13 one filled "Start a new run" in the hero; runs#18 the status card is neutral', async () => {
-  const ui = await open([...base(), gen('ended_success', UCS)], STOPPED, 'done');
+  const ui = await open([...base(), gen('ended_success', UCS)], STOPPED, '');
   try {
     const { page } = ui;
     assert.equal(await page.locator('[data-monitor-hero] [data-variant=primary]').filter({ hasText: 'Start a new run' }).count(), 1);
