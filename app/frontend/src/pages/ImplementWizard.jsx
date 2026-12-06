@@ -2624,7 +2624,7 @@ function InsideInspireCard({ spec, on, lakebase, warehouses, warehousesError, on
   const missing = !String(spec.outputs.app_warehouse_id || '').trim();
   return (
     <div data-app-place="inspire" className={on ? placeCard(true) : 'border border-border rounded-lg px-3 py-2'}>
-      <label className="flex items-start gap-2.5 cursor-pointer">
+      <label className="flex min-h-14 items-center gap-2.5 cursor-pointer">
         <input type="radio" name="app-place" value={APP_INSIDE} className="mt-0.5" checked={on} onChange={onPick} />
         <span className="space-y-0.5">
           <span className="flex flex-wrap items-center gap-2">
