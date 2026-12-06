@@ -13,7 +13,14 @@ const KEPT = /Let Inspire Decides|Inspire AI/g;
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (e.name === 'node_modules' || e.name === 'test' ? [] : walk(path.join(d, e.name))) : [path.join(d, e.name)]));
 const isComment = (l) => /^\s*(\/\/|\*|\/\*|#|<!--)/.test(l);
 
-const bareHits = (lines) => lines.filter(([, l]) => !isComment(l) && BARE.test(l.replace(KEPT, ''))).map(([n, l]) => `${n} ${l.trim().slice(0, 90)}`);
+// Legacy-compat sites that must still match the old bare name (rows and owners written before REQ-628). Each is file:line-content, with the reason.
+const LEGACY = [
+  ['mvpProgress.js', '(?:go\\/inspire|Inspire) is working on', 'progress step names written before the rename'],
+  ['inspireImplement.js', '(?:go\\/inspire|Inspire) use case', 'app owner strings written before the rename'],
+  ['plainText.js', "o === 'Inspire'", 'old owner name still maps to the new one'],
+];
+const legacy = (n, l) => LEGACY.some(([f, frag]) => n.includes(f) && l.includes(frag));
+const bareHits = (lines) => lines.filter(([n, l]) => !isComment(l) && !legacy(n, l) && BARE.test(l.replace(KEPT, ''))).map(([n, l]) => `${n} ${l.trim().slice(0, 90)}`);
 const scan = (dirs, ext) => dirs.flatMap(walk).filter((f) => ext.test(f) && !/notebook_bundle/.test(f)).flatMap((f) => fs.readFileSync(f, 'utf8').split('\n').map((l, i) => [`${path.relative(app, f)}:${i + 1}`, l]));
 
 test('REQ-628: no bare "Inspire" in App UI strings and docgen labels', () => {
