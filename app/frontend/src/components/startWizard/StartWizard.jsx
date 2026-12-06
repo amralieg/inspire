@@ -284,8 +284,6 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   // RC5-597-04: the one run check answers the Data step, so a catalog is never ticked as readable and then refused later.
   const checked = useRunCheck(apiFetch, settings.warehouseId, () => ({ ...launchParams(), '01_uc_metadata': (draft.chosen || []).join(',') }), draft.dataChoice === DATA_CHOOSE && Array.isArray(draft.chosen) && draft.chosen.length > 0 && step.id === 'data');
   const named = Boolean((draft.businessName || '').trim());
-  const [linksSeen, setLinksSeen] = useState(false);
-  useEffect(() => { if (step.id === 'links') setLinksSeen(true); }, [step.id]);
   const canNext = (() => {
     switch (step.id) {
       case 'start': return named;
@@ -404,8 +402,8 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
         <div>
           <div className="min-w-0">
             {body}
-            {/* REQ-603: the Links read starts when the person presses Next on Classify, then the one Links step stays mounted (hidden) so the read finishes. */}
-            {linksSeen && (
+            {/* REQ-603: the Links read starts when Classify finishes, so the one Links step stays mounted (hidden) from then on. */}
+            {(step.id === 'links' || (Array.isArray(draft.tables) && draft.tables.length > 1)) && (
               <div hidden={step.id !== 'links'}><GuidedStep id="links" props={{ ...stepProps, draft: linksDraft, onReady: readyFor('links') }} /></div>
             )}
           </div>
