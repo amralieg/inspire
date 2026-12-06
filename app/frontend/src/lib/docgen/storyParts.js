@@ -3,6 +3,7 @@
 // Every number and name comes from the use cases, their values and the session summary; nothing is invented.
 // Input: a docModel (buildDocModel) or an agent model (buildAgentModel): { businessName, summary?, useCases | ranked }.
 import { ucFacts } from './designs/ucCharts.js';
+import { fieldOf } from '../useCaseFields.js';
 import { moneyText } from '../valueWizard.js';
 import { plainBusiness } from './docText.js';
 import { joinWords } from '../implementWizard.js';
@@ -38,8 +39,9 @@ export function domainsListOf(useCases) {
   }).sort((a, b) => (b.value?.amount || 0) - (a.value?.amount || 0) || b.count - a.count || (b.bestScore ?? 0) - (a.bestScore ?? 0) || a.domain.localeCompare(b.domain));
 }
 
-// The executive summary (REQ-667), four short labelled paragraphs: the situation, the top use cases by value, the value at stake and the next steps.
+// The executive summary (REQ-808), five short labelled paragraphs, answer first: the opportunity, the story, what Inspire did, where to start, the next step.
 // Every number and name comes from the use cases, their values and the session summary. Paragraphs are plain strings.
+export const EXEC_LABEL = /^(The opportunity|The story|What Inspire did|Where to start|Next step)\. /; // the lead-in a renderer sets apart from the body
 export function execSummaryParas(model) {
   const list = listOf(model).map((u) => ({ u, f: ucFacts(u) }));
   const n = list.length; const name = String(model?.businessName || '').trim() || 'the business';
@@ -47,28 +49,31 @@ export function execSummaryParas(model) {
   const domains = domainsListOf(list.map((x) => x.u));
   const summary = (Array.isArray(model?.summary) ? model.summary : []).map((p) => plainBusiness(String(p || '').trim())).filter(Boolean);
   const high = list.filter((x) => HIGH.includes(x.f.quality)).length;
-  const out = [`Situation. ${summary.length ? `${summary.join(' ')} ` : ''}Inspire found ${plural(n, 'AI use case', 'AI use cases')} for ${name} across ${plural(domains.length, 'business domain', 'business domains')}.`
-    + `${high ? ` ${high} of ${n} are rated High quality or better.` : ''} The largest domains are ${joinWords(domains.slice(0, 3).map((d) => `${d.domain} (${d.count})`))}.`];
   const valued = list.filter((x) => x.f.amount !== null); const cur = valued[0]?.f.currency; const same = valued.filter((x) => x.f.currency === cur);
   const byValue = [...same].sort((a, b) => b.f.amount - a.f.amount || byScore(a, b));
   const top = (byValue.length ? [...byValue, ...list.filter((x) => !same.includes(x)).sort(byScore)] : [...list].sort(byScore)).slice(0, 3);
+  const total = same.reduce((a, x) => a + x.f.amount, 0);
+  const share = total > 0 ? Math.round((top.filter((x) => same.includes(x)).reduce((a, x) => a + x.f.amount, 0) / total) * 100) : 0;
+  const out = [];
+  out.push(total > 0
+    ? `The opportunity. ${name} can capture ${moneyText(cur, total)} a year from ${plural(same.length, 'AI use case', 'AI use cases')}; the top ${top.length === 1 ? 'one carries' : `${top.length} carry`} ${share}% of it. These are estimates to prioritize, not promised results.`
+      + `${valued.length < n ? ` ${plural(n - valued.length, 'use case has', 'use cases have')} no value yet.` : ''}`
+    : `The opportunity. ${name} has ${plural(n, 'AI use case', 'AI use cases')}; the strongest is ${top[0].f.name}${top[0].f.score !== null ? ` (Inspire Score ${fmt(top[0].f.score)})` : ''}. They cover ${joinWords(domains.slice(0, 3).map((d) => d.domain))}. No use case has a value yet; the value wizard works out the yearly value.`);
+  if (summary.length) out.push(`The story. ${summary.join(' ')}`);
+  // The distinct tables the use cases draw on (the use case's tables, split as docModel splits 'Tables Involved'), and the schemas of the fully qualified ones.
+  const tables = [...new Set(list.flatMap(({ u }) => (Array.isArray(u?.tables) ? u.tables : String(fieldOf(u?.uc && typeof u.uc === 'object' ? u.uc : u, 'Tables Involved', 'tables_involved') ?? '').split(/[,;\n]+/)).map((t) => String(t).trim().replace(/`/g, '').toLowerCase()).filter(Boolean)))];
+  const schemas = new Set(tables.map((t) => t.split('.')).filter((q) => q.length === 3).map((q) => `${q[0]}.${q[1]}`));
+  out.push(`What Inspire did. Inspire ${schemas.size ? `read the metadata of ${plural(schemas.size, 'schema', 'schemas')} and ` : ''}${tables.length ? `drew on ${plural(tables.length, 'table', 'tables')} to produce ` : 'produced '}${plural(n, 'AI use case', 'AI use cases')} across ${plural(domains.length, 'business domain', 'business domains')}${high ? `; ${high} of ${n} are rated High quality or better` : ''}.`);
   const line = (x, i, st) => `${i + 1}. ${x.f.name} (${x.f.domain || 'Other'}${x.f.amount !== null ? `, ${x.f.valueText} a year` : ''}${x.f.score !== null ? `, Inspire Score ${fmt(x.f.score)}` : ''})${st ? `: ${firstSentence(statementOf(x.u))}` : ''}`;
-  const head = `Top use cases by ${byValue.length ? 'value' : 'Inspire Score'}. `;
-  out.push(`${head}${top.map((x, i) => line(x, i, true)).join(' ')}`);
-  if (same.length) {
-    const total = same.reduce((a, x) => a + x.f.amount, 0); const topDom = domains.find((d) => d.value);
-    out.push(`Value at stake. ${moneyText(cur, total)} a year across ${plural(same.length, 'use case', 'use cases')} with a value`
-      + `${topDom ? `, most of it in ${topDom.domain} (${topDom.value.text})` : ''}.${valued.length < n ? ` ${plural(n - valued.length, 'use case has', 'use cases have')} no value yet.` : ''} These are estimates to prioritize, not promised results.`);
-  } else {
-    out.push('Value at stake. No use case has a value yet: the yearly value is worked out with the value wizard. Until then the ranking rests on the Inspire Score, which combines quality and business priority.');
-  }
+  const head = 'Where to start. ';
+  const at = out.push(`${head}${top.map((x, i) => line(x, i, true)).join(' ')}`) - 1;
   const feas = list.filter((x) => x.f.feasibility !== null);
   const quick = (feas.length ? [...feas].sort((a, b) => b.f.feasibility - a.f.feasibility || byScore(a, b)) : list.filter((x) => HIGH.includes(x.f.quality)).sort(byScore)).filter((x) => !top.includes(x)).slice(0, 2);
-  out.push(`Next steps. 1. Start with ${top[0].f.name}${top[0].f.amount !== null ? `, the largest value (${top[0].f.valueText} a year)` : ', the strongest opportunity'}.`
+  out.push(`Next step. 1. Start with ${top[0].f.name} as a first version${top[0].f.amount !== null ? `, the largest value (${top[0].f.valueText} a year)` : ', the strongest opportunity'}.`
     + `${quick.length ? ` 2. Add ${joinWords(quick.map((x) => x.f.name))} as ${quick.length === 1 ? 'a quick win' : 'quick wins'}, so the team learns fast.` : ''}`
-    + ` ${quick.length ? 3 : 2}. Confirm the data with its owners, build the first version with Databricks AI, then measure the value it delivers.`);
+    + ` ${quick.length ? 3 : 2}. Confirm the data with its owners, build it with Databricks AI, then measure the value it delivers.`);
   // Keep the summary to 300 words: the top use cases lose their statements first.
-  if (wordCount(out.join(' ')) > 300) out[1] = `${head}${top.map((x, i) => line(x, i, false)).join(' ')}`;
+  if (wordCount(out.join(' ')) > 300) out[at] = `${head}${top.map((x, i) => line(x, i, false)).join(' ')}`;
   return out;
 }
 
@@ -79,7 +84,7 @@ export function purposeParas(model) {
   return [
     `This catalog lists ${plural(n, 'AI use case', 'AI use cases')} that Inspire found in the data of ${name}, grouped into ${plural(d, 'business domain', 'business domains')}. It is written for the business sponsors who choose what to build, and for the data teams who build it on Databricks.`,
     'Use it to choose. Each use case says the problem it solves, the solution, who sponsors it, the business value and how success is measured. The scores rank the portfolio on one scale, so the strongest opportunities come first.',
-    'Each use case page carries two charts. The first shows the kind of result its analytics technique produces (a forecast, a risk list, a segmentation, ...); it is labeled as an illustrative shape, not measured data. The second shows its real scores, or its value by year when the value is known.',
+    'Each use case page carries two charts. The first shows the kind of result its analytics technique produces (a forecast, a risk list or a segmentation); it is labeled as an illustrative shape, not measured data. The second shows its real scores, or its value by year when the value is known.',
     'A good way to start: pick one top opportunity and one quick win, confirm the data with its owners, then build the first version with Databricks AI and measure the value it delivers.',
   ];
 }

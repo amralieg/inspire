@@ -7,7 +7,7 @@ import {
   qualityColor, docJoin, scoreText,
 } from './agentModel.js';
 import { chartTypesFor, ucChartSvg, portfolioChartSvg } from './designs/ucCharts.js';
-import { execSummaryParas, purposeParas, storyPick, shortSentences } from './storyParts.js';
+import { execSummaryParas, EXEC_LABEL, purposeParas, storyPick } from './storyParts.js';
 import { withLabels } from './docLabels.js';
 import { rasterPage } from './pngIndexed.js';
 import { svgToOps } from './svgOps.js';
@@ -287,7 +287,7 @@ table.proj td.lk { font-weight: 700; color: #__C_teal__; }
 .opener .dvs { flex: none; margin-top: 14px; padding: 14px 18px 8px; border: 1px solid #__C_sand2__; border-radius: 14px; background: #__C_page__; }
 .opener .dvs h4 { margin-bottom: 8px; }
 .opener .dvr { display: flex; align-items: center; gap: 12px; height: 26px; }
-.opener .dvr .nm { flex: 0 0 30%; font-size: __F_small__; color: #__C_body__; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.opener .dvr .nm { flex: 0 0 30%; font-size: __F_small__; color: #__C_body__; line-height: 1.2; }
 .opener .dvr .tr { flex: 1 1 0; height: 10px; border-radius: 5px; background: #__C_sand2__; overflow: hidden; }
 .opener .dvr .tr i { display: block; height: 100%; background: #__C_teal_mid__; border-radius: 5px; opacity: .55; }
 .opener .dvr .am { flex: 0 0 70px; text-align: __E__; font-size: __F_small__; color: #__M_value__; white-space: nowrap; }
@@ -599,13 +599,19 @@ const KV_K = (RCOL - 28) * 0.4 - 8;
 const KV_V = (RCOL - 28) * 0.6;
 const VCOL = CARD_IN / 2 - 16; // the value lists below the columns
 
-// REQ-668: a use case is exactly one page: a text over the limit (CARD_TEXT_MAX, cut by a quarter until the card fits) is cut at a word and a list over CARD_LIST_MAX items stops there.
-const CARD_TEXT_MAX = 1500; const CARD_LIST_MAX = 8;
-const clipText = (t, max) => (typeof t === 'string' && t.length > max ? `${t.slice(0, max - 1).replace(/\s+\S*$/, '')}\u2026` : t);
-const clipEntry = (max) => ([k, label, value]) => [k, label, Array.isArray(value) ? value.slice(0, CARD_LIST_MAX).map((t) => clipText(t, max)) : clipText(value, max)];
-function cardPage(card, m, b, max = CARD_TEXT_MAX, drop = 0) {
-  const clip = clipEntry(max); const short = (t) => clipText(t, max);
-  const v = { ...card, narrative: card.narrative.map(clipEntry(Math.max(max, 200))), facts: card.facts.map(clip), valueFacts: card.valueFacts.map(clip), value: { ...card.value, basis: short(card.value.basis), note: short(card.value.note), story: short(card.value.story) } };
+// REQ-668: a use case is exactly one page. REQ-563: a text over the limit is cut after a whole sentence (else a whole phrase, else a word), never with an ellipsis; the limits shrink until the card fits, then the lists get shorter.
+const CARD_TEXT_MAX = 1500; const CARD_TEXT_MIN = 200; const CARD_TEXT_FLOOR = 60; const CARD_LIST_MAX = 8;
+export const clipText = (t, max) => {
+  if (typeof t !== 'string' || t.length <= max) return t;
+  const head = t.slice(0, max + 1); const at = (re) => { let k = -1; for (const x of head.matchAll(re)) k = x.index + x[0].length; return k; };
+  const sentence = at(/[.!?\u061F\u3002](?=\s|$)/g); if (sentence > max * 0.3) return head.slice(0, sentence).trim();
+  const phrase = Math.max(at(/[;:,\u00B7]/g), at(/\s[\u2013\u2014-]\s/g)); const cut = phrase > max * 0.3 ? phrase : head.lastIndexOf(' ');
+  return `${head.slice(0, cut > 0 ? cut : max).replace(/[\s,;:\u00B7\u2013\u2014-]+$/, '')}.`;
+};
+const clipEntry = (max, cap) => ([k, label, value]) => [k, label, Array.isArray(value) ? value.slice(0, cap).map((t) => clipText(t, max)) : clipText(value, max)];
+function cardPage(card, m, b, max = CARD_TEXT_MAX, drop = 0, cap = CARD_LIST_MAX) {
+  const clip = clipEntry(max, cap); const short = (t) => clipText(t, max);
+  const v = { ...card, narrative: card.narrative.map(clipEntry(Math.max(max, CARD_TEXT_MIN), cap)), facts: card.facts.map(clip), valueFacts: card.valueFacts.map(clip), value: { ...card.value, basis: short(card.value.basis), note: short(card.value.note), story: short(card.value.story) } };
   const T = m.T;
   const textH = (...a) => textHBase(...a) * CARD_CAL; // measured against the browser (tools/measure.mjs): the card model ran about 12% tall
   const url = caseUrl(m.appUrl, m.sessionId, v.id);
@@ -684,8 +690,9 @@ function cardPage(card, m, b, max = CARD_TEXT_MAX, drop = 0) {
   const segs = [top, ...(drop < 4 ? [charts] : []), cols, ...(val ? [val] : []), ...(drop < 5 ? [{ html: projHtml, h: projH }] : []), foot];
   const total = 38 + 14 + segs.reduce((a, seg) => a + segH(seg), 0); // border, padding and the gap below the card
   const article = (list, n, first) => `<article class="uc${v.kind ? ` ${v.kind}` : ''}${n}" data-uc="${esc(v.id)}"${first ? ` id="uc-${esc(v.id)}"` : ''}><div class="main">${list.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join('')}</div></article>`;
-  if (total > ROOM * TEXT_SQUEEZE && max > 60) return cardPage(card, m, b, Math.floor(max * 0.75), drop); // texts are cut to 200 first,
-  if (total > ROOM * (projH ? 1.3 : SQUEEZE) && drop < 5) return cardPage(card, m, b, max, drop + 1); // then the charts shrink, one chart stays, the charts go, the projection goes
+  if (total > ROOM * TEXT_SQUEEZE && max > CARD_TEXT_FLOOR) return cardPage(card, m, b, Math.floor(max * 0.75), drop, cap); // texts are cut to 200 first,
+  if (total > ROOM * (projH ? 1.3 : SQUEEZE) && drop < 5) return cardPage(card, m, b, max, drop + 1, cap); // then the charts shrink, one chart stays, the charts go, the projection goes,
+  if (drop >= 5 && total > ROOM && cap > 1) return cardPage(card, m, b, max, drop, cap >> 1); // then the lists get shorter (8, 4, 2, 1), so nothing runs under the footer
   const roomy = total <= ROOM * 0.8;
   const tight = total > ROOM * 0.94; const tighter = total > ROOM;
   if (tighter && v.notebook && ribbons.length) { top.html = `${top.html.slice(0, -6)}<span class="btn nb">${esc(T('doc_open_notebook'))}</span></div>`; segs[segs.length - 1] = { html: '', h: 0 }; } // a long page puts the notebook button in the ribbon row
@@ -751,11 +758,10 @@ function sections(m) {
   const pw = Math.floor((CW - 14) / 2);
   // c19 REQ-564: the summary is a few lines and the purpose section follows on the same page.
   // REQ-667: four headed parts: the situation (the summary), the top opportunities with their value, the first moves, the risks (counts the run already has).
-  const part = (key, lines) => { const ps = para(lines, F.body + 1, CW, 1.5); return [{ html: `<h4>${esc(T(key))}</h4>`, h: F.heading * 1.16 + 6 }, ...ps.map((p) => ({ html: `<div class="txt exec">${p.html}</div>`, h: p.h }))]; };
+  const part = (key, lines) => { const ps = para(lines, F.body + 1, CW, 1.5); return [...(key ? [{ html: `<h4>${esc(T(key))}</h4>`, h: F.heading * 1.16 + 6 }] : []), ...ps.map((p) => ({ html: `<div class="txt exec">${p.html.replace(/^(<p[^>]*>)(.*?\. )/, (a, o, l) => (EXEC_LABEL.test(l) ? `${o}<strong>${l.trim()}</strong> ` : a))}</div>`, h: p.h }))]; };
   const noValue = m.total - m.value.nWith;
-  const short = [...part('doc_exec_situation', [...notices, shortSentences(execAll[notices.length])]),
-    ...part('doc_exec_opportunities', m.ranked.slice(0, 3).map((v) => `${v.id} ${v.title}${v.value.amount !== null ? `: ${v.value.text}` : ''}`)),
-    ...part('doc_exec_moves', m.ranked.slice(0, 3).map((v, i) => `${i + 1}. ${v.title}`)),
+  // REQ-808: the five labelled paragraphs (opportunity, story, work, where to start, next step) carry the opportunities and the moves; the risks follow.
+  const short = [...part('', execAll),
     ...part('doc_exec_risks', [T('value_disclaimer'), ...(noValue ? [T('doc_exec_risk_novalue', { count: noValue, total: m.total })] : []), ...(m.unscored ? [T('doc_exec_risk_unscored', { count: m.unscored })] : [])])];
   const pp = hasPurpose ? para(purposeParas(m).map((p, i) => storyPick(m.story, `purpose|${i}`, p)), F.lead, CW, 1.6) : [];
   const ph2 = 230; const hp = heading('purpose', T('doc_purpose_kicker'), T('doc_purpose_title'));
@@ -834,7 +840,7 @@ function sections(m) {
 }
 
 // REQ-593 D13: the infographic page, four parts (Problem/Opportunity, Solution, Benefits, Value), each with its own graphic (icon and number tiles, bars, a flow), the text from the use cases' fields.
-const igClip = (t, n = 130) => { const x = String(t ?? '').split(/(?<=[.!?\u061F\u3002])\s/)[0].trim(); return x.length > n ? `${x.slice(0, n - 3).replace(/\s+\S*$/, '')}...` : x; };
+const igClip = (t, n = 130) => { const x = String(t ?? '').split(/(?<=[.!?\u061F\u3002])\s/)[0].trim(); return clipText(x, n); };
 const igField = (u, k, n) => igClip(u?.narrative?.find((e) => e[0] === k)?.[2], n);
 const igIco = (name) => `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24">${icon(name, 0, 0, 24, `#${DOC_COLORS.teal.toLowerCase()}`)}</svg>`;
 const igTile = (b, name, v, l) => `<div class="igtile">${name ? igIco(name) : ''}<div><div class="v">${b.html(v)}</div>${l ? `<div class="l">${esc(l)}</div>` : ''}</div></div>`;
@@ -868,7 +874,7 @@ function openerPage(d, m, b) {
   const tiles = [...(d.value && d.value.amount > 0 ? [[d.value.text, T('value_year'), 'value']] : []), ...d.stats];
   const cells = tiles.map(([v, l, mt]) => `<td><div class="v"${mt ? ` style="color:${METRIC_HEX[mt]}"` : ''}>${b.html(v)}</div><div class="l">${esc(l)}</div></td>`).join('');
   const label = T(m.groupLabelKey);
-  const firstSentence = (t) => { const x = String(t ?? '').split(/(?<=[.!?؟。])\s/)[0].trim(); return x.length > 150 ? `${x.slice(0, 147).replace(/\s+\S*$/, '')}...` : x; };
+  const firstSentence = (t) => { const x = String(t ?? '').split(/(?<=[.!?؟。])\s/)[0].trim(); return clipText(x, 150); };
   const dcard = (v) => {
     const line = firstSentence(v.narrative[0]?.[2]);
     const q = v.quality ? `<span class="pill" style="background:#${qualityColor(v.quality).toLowerCase()}">${b.html(v.quality)}</span>` : '';
@@ -1023,7 +1029,7 @@ export const agentPdfSvgs = (args) => agentPdfPages(args).map((p) => p.svg);
 // natural size (raster / scale), so the DPI is real and not the 96 the raster size alone gave.
 // DOC-01: the text a page's XHTML holds, one line per block, in reading order (the invisible text layer of the raster PDF).
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-export const pageTextLines = (svg) => svg.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<\/(p|h\d|li|div|tr|td|th|article|section|figcaption|text)>|<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '')
+export const pageTextLines = (svg) => svg.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<\/(p|h\d|li|div|tr|td|th|article|section|figcaption|text|strong)>|<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '')
   .replace(/&(#x?[0-9a-f]+|\w+);/gi, (a, e) => (e[0] === '#' ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENTITIES[e] ?? a))
   .split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
 export const PDF_RASTER = { scale: 2.1, type: 'image/jpeg', quality: 0.5 };

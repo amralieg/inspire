@@ -1,0 +1,52 @@
+// C44 (REQ-808): the executive summary is five labelled paragraphs, answer first.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execSummaryParas, EXEC_LABEL } from '../src/lib/docgen/storyParts.js';
+
+const uc = (id, name, domain, amount, score, feasibility) => ({ id, name, domain, score, feasibility, quality: 'High', statement: `${name} is a problem. More detail.`,
+  value: amount === null ? null : { amount, currency: 'USD', text: `$${amount}K` } });
+const model = { businessName: 'Acme', summary: ['Acme sells goods and faces rising costs.'], useCases: [
+  uc('A1', 'Alpha', 'Sales', 100, 9, 3), uc('A2', 'Beta', 'Ops', 900, 5, 4), uc('A3', 'Gamma', 'Ops', 500, 6, 5), uc('A4', 'Delta', 'Ops', 50, 7, 2), uc('A5', 'Eps', 'Ops', null, 8, 5),
+] };
+const label = (p) => p.split('.')[0];
+
+test('REQ-808: five labelled paragraphs in order, labels match EXEC_LABEL', () => {
+  const p = execSummaryParas(model);
+  assert.deepEqual(p.map(label), ['The opportunity', 'The story', 'What Inspire did', 'Where to start', 'Next step']);
+  p.forEach((x) => assert.match(x, EXEC_LABEL));
+  assert.match(p[3], /1\. Beta .*2\. Gamma .*3\. Alpha /);
+  assert.match(p[4], /Start with Beta/);
+});
+
+test('REQ-808: answer first, total value and top-3 share', () => {
+  const [o] = execSummaryParas(model);
+  assert.match(o, /^The opportunity\. Acme can capture .*a year from 4 AI use cases; the top 3 carry 97% of it/);
+});
+
+test('REQ-808: counts sentence', () => {
+  assert.match(execSummaryParas(model)[2], /^What Inspire did\. Inspire produced 5 AI use cases across 2 business domains; 5 of 5 are rated High quality or better\.$/);
+});
+
+test('REQ-808: no value leads with the top use case by Inspire Score', () => {
+  const p = execSummaryParas({ ...model, useCases: model.useCases.map((u) => ({ ...u, value: null })) });
+  assert.match(p[0], /^The opportunity\. Acme has 5 AI use cases; the strongest is Alpha \(Inspire Score 9\)\. They cover /);
+  assert.match(p[3], /^Where to start\. 1\. Alpha /);
+});
+
+test('REQ-808: no summary skips the story, the summary sentence opens the story body', () => {
+  assert.deepEqual(execSummaryParas({ ...model, summary: [] }).map(label), ['The opportunity', 'What Inspire did', 'Where to start', 'Next step']);
+  assert.equal(execSummaryParas(model)[1], 'The story. Acme sells goods and faces rising costs.');
+});
+
+test('REQ-808: at most 300 words', () => {
+  const long = { ...model, useCases: Array.from({ length: 9 }, (_, i) => ({ ...uc(`B${i}`, `Name ${i}`, `Dom ${i}`, 100 + i, 5, 3), statement: `${'word '.repeat(40)}end.` })) };
+  assert.ok(execSummaryParas(long).join(' ').split(/\s+/).length <= 300);
+});
+
+test('REQ-808: the work sentence names the distinct tables and schemas, and omits them when there are none', () => {
+  const t = (id, tables) => ({ ...uc(id, id, 'Ops', 10, 5, 3), tables });
+  const w = execSummaryParas({ businessName: 'Acme', useCases: [t('A', ['c.s.orders', 'c.s.items']), t('B', ['c.s.orders']), t('C', ['c.r.users'])] })[1];
+  assert.match(w, /^What Inspire did\. Inspire read the metadata of 2 schemas and drew on 3 tables to produce 3 AI use cases across 1 business domain; 3 of 3 are rated High quality or better\.$/);
+  assert.match(w, /read the metadata of 2 schemas/);
+  assert.doesNotMatch(execSummaryParas(model)[2], /table|schema/);
+});
