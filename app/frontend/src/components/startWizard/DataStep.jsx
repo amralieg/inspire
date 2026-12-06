@@ -48,7 +48,7 @@ function AccessNote({ tables, count, onLeave }) {
   const bad = count - tables.length;
   return (
     <div data-data-access-note="" role="status" className="space-y-2 rounded-lg border border-border bg-surface p-3 text-sm text-warning-fg">
-      <p>{typeof count === 'number' && bad >= 0 ? `You can read ${shown(bad)} of ${plural(count, 'table')}. ` : ''}{tables.length} need access.</p>
+      <p>{typeof count === 'number' && bad >= 0 ? `You can read ${shown(bad)} of ${plural(count, 'table')}. ` : ''}{tables.length} need access: {tables.join(', ')}. Request Access first, or choose other tables you can read.</p>
       <RequestAccessBar objects={tables.map((t) => ({ type: 'table', full_name: t }))} onSent={() => {}} />
       <button type="button" onClick={onLeave} className="glow-focus inline-flex min-h-6 items-center text-xs font-semibold underline">Leave them out</button>
     </div>
@@ -63,7 +63,7 @@ export default function DataStep({ draft, setDraft, apiFetch, settings, onReady,
   const loaded = useCallback((rows) => onLocked?.(rows.filter((r) => !r.accessible && !r.unknown).map((r) => r.fullName)), [onLocked]);
   const match = draft?.path === PATH_MATCH; // Match brings use cases for existing data: only the pick grid, no find choice
   const choice = match ? DATA_CHOOSE : draft?.dataChoice;
-  const ready = choice === DATA_CHOOSE && usable.length > 0 && count !== 0;
+  const ready = choice === DATA_CHOOSE && usable.length > 0 && count !== 0 && shown.length === 0; // REQ-826: nothing starts with a table that cannot be read
   useEffect(() => { if (choice !== DATA_FIND) onReady?.(ready); }, [onReady, choice, ready]); // find: the scope body reports its own
   return (
     <section data-wiz-step="data" className="w-full space-y-4">
