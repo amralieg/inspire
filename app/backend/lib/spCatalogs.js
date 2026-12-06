@@ -53,7 +53,7 @@ async function spGrantedCatalogs(dbFetch, host, token, principal, listed = null,
       .filter(([privilege]) => !held.has(privilege.replace(/ /g, '_'))) : [];
     const missing = readStatements(c.name, principal, lacking);
     const reads = readsEverything(held, ['USE_CATALOG', 'USE_SCHEMA', 'SELECT']);
-    names.set(key(c.name), { name: c.name, missing, inspireReadable: reads === false && held.has('USE_CATALOG') ? null : reads }); // RC3-W2b-04: USE CATALOG only (the install catalog is granted per schema): the schema rows decide
+    names.set(key(c.name), { name: c.name, missing, inspireReadable: reads === false && held.has('USE_CATALOG') ? null : reads, schemasDecide: reads === false && held.has('USE_CATALOG') }); // RC3-W2b-04: USE CATALOG only (the install catalog is granted per schema): the schema rows decide
   });
   return { names, truncated: Boolean(listed.truncated) };
 }
@@ -67,13 +67,13 @@ function grantedCatalogList(personList, granted) {
       if (granted.truncated) catalogs.push({ ...c, inspire_readable: null }); // a cut listing proves nothing about a catalog it does not name
       continue;
     }
-    catalogs.push({ ...c, inspire_readable: hit.inspireReadable, ...(hit.missing.length ? { partial: { missing: hit.missing } } : {}) });
+    catalogs.push({ ...c, inspire_readable: hit.inspireReadable, ...(hit.schemasDecide ? { schemas_decide: true } : {}), ...(hit.missing.length ? { partial: { missing: hit.missing } } : {}) });
   }
   return catalogs;
 }
 
 // REQ-522: the App state of a catalog the person may only browse (no `partial`: the person must get access first).
-const inspireStateOf = (c, granted) => ({ ...c, inspire_readable: granted && granted.names.get(key(c.name)) ? granted.names.get(key(c.name)).inspireReadable : null });
+const inspireStateOf = (c, granted) => ({ ...c, inspire_readable: granted && granted.names.get(key(c.name)) ? granted.names.get(key(c.name)).inspireReadable : null, ...(granted?.names.get(key(c.name))?.schemasDecide ? { schemas_decide: true } : {}) });
 
 // REQ-522: for the schemas of one catalog, whether the principal can read each, from its effective permissions (one read of the catalog, one per
 // schema, the first `cap` schemas). Past the cap, or when Unity Catalog will not say, the state is null.
