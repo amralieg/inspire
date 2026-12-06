@@ -330,8 +330,7 @@ async function refreshSpToken() {
         const refreshIn = Math.max((expiresIn - 300) * 1000, 60000);
         scheduleSpTokenRefresh(refreshIn);
       } else {
-        const errText = await resp.text();
-        console.error(`🔑 SP token refresh failed (${resp.status}): ${errText.slice(0, 300)}`);
+        console.error(`🔑 SP token refresh failed (${resp.status})`); // REQ-806: never the reply body, it can echo credentials
         scheduleSpTokenRefresh(30000);
       }
     } catch (err) {
