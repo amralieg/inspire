@@ -65,15 +65,15 @@ export function compareValues(a, b) {
 
 export const largestFirst = (a, b) => (a == null) - (b == null) || compareValues(b, a);
 
-export function compact(n, digits = 1) {
+export function compact(n, digits) {
   if (n == null || !Number.isFinite(Number(n))) return NOT_RECORDED;
   const v = Number(n);
   const a = Math.abs(v);
   const sign = v < 0 ? '-' : '';
   if (a >= 1e9) return sign + (a / 1e9).toFixed(2).replace(/\.?0+$/, '') + 'B';
   if (a >= 1e6) return sign + (a / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M';
-  if (a >= 1e3) return sign + (a / 1e3).toFixed(digits).replace(/\.0$/, '') + 'K';
-  return sign + (a % 1 ? a.toFixed(2).replace(/\.?0+$/, '') : String(a));
+  if (a >= 1e3) return sign + (a / 1e3).toFixed(digits ?? 1).replace(/\.0$/, '') + 'K';
+  return sign + (digits === undefined ? String(Math.round(a)) : a % 1 ? a.toFixed(2).replace(/\.?0+$/, '') : String(a));
 }
 
 const SYMBOLS = { USD: '$', EUR: '€', GBP: '£', AED: 'AED ', SAR: 'SAR ', JPY: '¥', INR: '₹' };
@@ -98,7 +98,7 @@ export const unitOf = (x) => plainUnit(x?.unit ?? x?.currency ?? '');
 export const kindOf = (x) => String(x?.impact_kind ?? '');
 export const isMoney = (unit, kind) => (kind ? kind === 'money' : !String(unit || '').trim() || isCurrency(unit));
 export const shownUnit = (unit, named, kind) => (isMoney(unit, kind) ? named || unit || '' : unit);
-const counted = (v, unit) => [grouped(v, { maximumFractionDigits: 2 }), plainUnit(unit)].filter(Boolean).join(' ');
+const counted = (v, unit) => [grouped(v, { maximumFractionDigits: 0 }), plainUnit(unit)].filter(Boolean).join(' ');
 
 export const stakeNoun = (unit, kind) => {
   const label = String(unit || '').trim().replace(/\s+/g, ' ');
@@ -137,17 +137,19 @@ export function wholeMoney(n, currency, kind) {
   if (n == null || !Number.isFinite(Number(n))) return NOT_RECORDED;
   if (currency && !isMoney(currency, kind)) return counted(n, currency);
   const big = bigWhole(n);
-  const v = big ?? Math.round(Number(n));
+  const v = big ?? roundAway(Number(n));
   const symbol = currency ? SYMBOLS[currency] ?? `${currency} ` : '';
   return (v < 0 ? '-' : '') + symbol + (big == null ? Math.abs(v) : v < 0 ? -v : v).toLocaleString('en-US');
 }
 
+const roundAway = (n) => Math.sign(n) * Math.round(Math.abs(n));
+
 export function integer(n) {
   if (n == null || !Number.isFinite(Number(n))) return NOT_RECORDED;
-  return bigWhole(n) == null ? Math.round(Number(n)).toLocaleString('en-US') : grouped(n);
+  return bigWhole(n) == null ? (roundAway(Number(n)) || 0).toLocaleString('en-US') : grouped(n);
 }
 
-export const percent = (n, digits = 1) => (n == null || !Number.isFinite(Number(n)) ? NOT_RECORDED : `${Number(n).toFixed(digits)}%`);
+export const percent = (n, digits = 0) => (n == null || !Number.isFinite(Number(n)) ? NOT_RECORDED : `${Number(n).toFixed(digits)}%`);
 
 const MONTH = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 const SHORT_MONTH = new Intl.DateTimeFormat('en-US', { month: 'short', year: '2-digit', timeZone: 'UTC' });
@@ -286,7 +288,7 @@ export function fullNumber(v) {
   if (bigWhole(v) != null) return integer(v);
   const n = Number(v);
   if (!Number.isFinite(n)) return plainText(v);
-  return Number.isInteger(n) ? integer(n) : grouped(n, { maximumFractionDigits: 2 });
+  return Number.isInteger(n) ? integer(n) : grouped(n, { maximumFractionDigits: 0 });
 }
 
 export function cellText(v, column = {}) {
@@ -317,7 +319,7 @@ export function change(now, before) {
 }
 
 export function changeParts(d, words) {
-  const size = Math.abs(d).toFixed(1);
+  const size = Math.abs(d).toFixed(0);
   if (Number.isFinite(d) && Number(size) === 0) return { way: 'same', text: words.same };
   return { way: d > 0 ? 'up' : 'down', text: Number.isFinite(d) ? `${size}%` : words.from_zero };
 }

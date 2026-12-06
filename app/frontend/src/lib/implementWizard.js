@@ -4,6 +4,7 @@ import { isInspireOwnName } from './inspireOwnObjects.js';
 import { compareMeetsQualityBarFirst, nameOfUseCase, subtitleOfUseCase } from './useCaseFields.js';
 import { placeholderWords } from './placeholderWords.js';
 import { briefList, plural } from './plural.js';
+import { wholeText } from './targetKpi.js';
 import { PERSONAL_KEY_REASON, personalColumn } from './personalColumns.js';
 import { specVibeAsks, vibeConflicts, vibeRefusalText, vibeRefusals } from './vibeLimits.js';
 import { kpiTargetOf, kpiTargetProblems, stakeWords, withKpiTarget } from './targetKpi.js';
@@ -1884,7 +1885,7 @@ export function costHint(spec, { scheduleSaid = false } = {}) {
   if (!spec.schedule?.enabled) return `${preview}; no scheduled runs until you turn the schedule on${alert}.`;
   const runs = cronRunsPerMonth(spec.schedule.cron);
   if (runs == null) return `${preview}; the schedule's run count is unknown until its cron is valid.`;
-  const count = runs >= 10 ? Math.round(runs).toLocaleString('en-US') : String(Math.round(runs * 10) / 10);
+  const count = wholeText(runs);
   const years = String(spec.schedule.cron).trim().split(/\s+/)[6];
   return `${preview}, then about ${count} full serverless runs a month${scheduleSaid ? '' : ` (${cronInWords(spec.schedule.cron, spec.schedule.timezone)})`}`
     + `${years && years !== '*' ? `, only in ${years}` : ''}${alert}.`;

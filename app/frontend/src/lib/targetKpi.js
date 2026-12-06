@@ -116,10 +116,13 @@ export function stakeCurrency(impact) {
   return impact?.kind === 'money' ? impact.unit : '';
 }
 
+// REQ-821: the one number formatter: en-US, no decimals, half away from zero.
+export const wholeText = (n) => { const r = Math.sign(Number(n)) * Math.round(Math.abs(Number(n))); return (r || 0).toLocaleString('en-US'); };
+
 export function stakeAmount(value, impact) {
   const n = finite(value);
   if (n == null) return '';
-  const text = n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  const text = wholeText(n);
   return impact?.unit ? `${text} ${impact.unit}` : text;
 }
 
@@ -131,7 +134,7 @@ export function compactNumber(n) {
   if (a >= 1e9) return `${sign}${(a / 1e9).toFixed(2).replace(/\.?0+$/, '')}B`;
   if (a >= 1e6) return `${sign}${(a / 1e6).toFixed(2).replace(/\.?0+$/, '')}M`;
   if (a >= 1e3) return `${sign}${(a / 1e3).toFixed(1).replace(/\.0$/, '')}K`;
-  return `${sign}${a % 1 ? a.toFixed(2) : String(a)}`;
+  return `${sign}${wholeText(a)}`;
 }
 
 export function stakeShort(value, impact) {
@@ -145,7 +148,7 @@ export function stakeShort(value, impact) {
 export function kpiValue(value, unit) {
   const n = finite(value);
   if (n == null) return '';
-  const text = n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  const text = wholeText(n);
   return unit === '%' ? `${text}%` : unit ? `${text} ${unit}` : text;
 }
 

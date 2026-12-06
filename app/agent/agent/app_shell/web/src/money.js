@@ -1,11 +1,11 @@
 import { addCounts, countOf, grouped, isAmount, isMoney, kindOf, largestFirst, numberOf, plainUnit, stakeWords, unitOf, wholeMoney } from './format.js';
 
-const TRIM = { minimumFractionDigits: 0, maximumFractionDigits: 2 };
+const TRIM = { maximumFractionDigits: 0 };
 const SHOWN = 4;
 
 export function amountText(value, kind, currency) {
   if (!isAmount(value)) return '';
-  if (kind === 'percent') return `${(numberOf(value) * 100).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 1 })}%`;
+  if (kind === 'percent') return `${(numberOf(value) * 100).toLocaleString('en-US', { maximumFractionDigits: 0 })}%`;
   const text = grouped(countOf(value), TRIM);
   return kind === 'money' && plainUnit(currency) ? `${text} ${plainUnit(currency)}` : text;
 }
