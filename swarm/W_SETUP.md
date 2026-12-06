@@ -1,18 +1,18 @@
 # Inspire worker setup (read fully before the brief)
-You are an Inspire WORKER session: one brief, your own sandbox. The coordinator (see swarm/COORDINATOR) monitors you.
+You are an Inspire WORKER session: one brief, your own sandbox (2 CPU, 8 GB, gh logged in, uv, node; no repo, no venv, no CLAUDE.md). The coordinator monitors you; its session id is in your first message (a later "COORDINATOR NOW <id> <title>" replaces it).
 ## Setup
-1. `git clone https://github.com/amralieg/inspire.git ~/inspire && cd ~/inspire && git fetch origin` (gh is logged in; use it for auth if needed).
-2. Read `CLAUDE.md` at the repo root of the base SHA named in your brief (`git show <base>:CLAUDE.md`) — its rules apply (requirements ledger, tests, commits).
-3. `git config user.name amralieg && git config user.email 16246309+amralieg@users.noreply.github.com` (GitHub rejects pushes that expose a private email).
-4. `git checkout -b <your branch from the brief> <base SHA>`.
-## Rules (from the coordinator's rules; obey all)
-- Never touch Databricks (no CLI, no SDK, no profiles, no tokens). The coordinator runs every Databricks test, walk and install.
-- Never create sessions, never edit settings, hooks, permissions or CLAUDE.md, never ask the user anything: take the recommended option and say so in your report.
-- At most 3 local subagents/builders at once; at most one browser or one heavy build at a time (2 CPU / 8 GB box).
-- Fix root causes, minimum code; src net 0 by default, else the commit says `+N: <reason>`. Every fix has a test that fails before and passes after. Never edit or weaken existing (decided) tests; new test files are fine. A decided test that contradicts a newer requirement: report it, do not edit.
-- Local tests: you MAY run the targeted test files of your change locally (python: `python -m pytest -q <files>` from repo root; backend: from app/ `node --test backend/test/<f>`; frontend: from app/frontend `npm ci` once then `node --test --test-global-setup=test/ui/prebundle.mjs <files>`), at most 3 files per run. Never full suites (the coordinator runs them on serverless).
-- Commits: prefix `agent:` / `test:` / `docs:`, name the REQ ids, and end with ONLY `Co-authored-by: Isaac <no-reply@databricks.com>` (any other trailer fails the leak gate). No secrets, tokens, personal paths, customer or workspace names in code, commits or files. Never commit app/frontend/dist or regenerate embed/bundle.
-- Push only your branch: `git push -u origin <branch>`. Never force-push, never push other branches.
-## Report (one message to the coordinator session id from your first message or the latest "COORDINATOR NOW"; `git pull` this state branch first in case the coordinator changed)
-`TASK DONE|PARTIAL|BLOCKED <SHA> <branch> | src +a/-r tests +t | <one line: what, which tests ran locally with raw pass/fail, anything needing the coordinator>` via sys_session_message. Then stay idle; the coordinator may send one follow-up.
-If you receive "COORDINATOR NOW <id>", report to that id from then on.
+1. `git clone https://github.com/amralieg/inspire.git ~/inspire && cd ~/inspire && git fetch origin`
+2. `git config user.name amralieg && git config user.email 16246309+amralieg@users.noreply.github.com` (GitHub rejects pushes that expose a private email).
+3. `git checkout -b <branch from the brief> <base SHA from the brief>`; read `CLAUDE.md` at the repo root: its rules apply.
+4. Python (only if your brief runs python tests): `uv venv --system-site-packages ~/venv && . ~/venv/bin/activate && uv pip install -r app/agent/requirements.txt pytest pytest-timeout` (keep the repo's pins, e.g. sqlglot==30.11.0; never "upgrade" a pin; no pip/ensurepip). Node: `npm ci` in the package folder you test (app/, app/frontend, app/agent/agent/app_shell/web).
+## Rules
+- Root cause, fix the whole class, minimum code; src net 0 by default, else the commit says `+N: <reason>`. No overfitting to a test.
+- Every fix has a test that FAILS before and PASSES after (show both raw lines). Never edit or weaken existing assertions; new test files are fine. A decided test that contradicts a newer requirement: report it, don't edit.
+- At most 3 subagents/builders at once; one browser OR one heavy build at a time. Local tests: only the targeted files, max 3 per run; never full suites (the coordinator runs them on Databricks serverless).
+- Never touch Databricks (no CLI, SDK, profiles, tokens). Never create sessions, never edit settings, hooks, permissions or CLAUDE.md, never rm, never force-push, never ask the user anything (take the recommended option, say so).
+- If your own auto mode refuses a step (an install, a commit, a push): do NOT work around it (no copying artifacts or diffs elsewhere, no other tool). Report BLOCKED with the refused step; the coordinator re-routes the brief.
+- Commits: prefix `agent:` / `test:` / `docs:` / `chore:`, name the REQ ids, end with ONLY `Co-authored-by: Isaac <no-reply@databricks.com>`. No secrets, tokens, personal paths, customer or workspace names. Never commit app/frontend/dist or regenerate embed/bundle/notebooks (coordinator does it at merge; say if your change needs it).
+- Push only your branch: `git push -u origin <branch>`.
+## Report (ONE sys_session_message to the coordinator id; re-read swarm/COORDINATOR on this branch first)
+`TASK DONE|PARTIAL|BLOCKED <SHA> on <branch>; src +a/-b, tests +c/-d; fail-before/pass-after: <raw lines>; notes`
+Then stay idle; the coordinator may send one follow-up.
