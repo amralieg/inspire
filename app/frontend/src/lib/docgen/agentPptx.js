@@ -249,8 +249,8 @@ function portfolio(d, m) {
   shown.forEach((dom, i) => {
     const y = 2.45 + i * step;
     d.text(s, 0.8, y, 1.95, step, dom.name, { size: 14, color: C.ink, anchor: 'middle' });
-    d.rect(s, 2.8, y + step / 2 - 0.075, 1.45, 0.15, C.sand2, { radius: 0.07 });
-    d.rect(s, 2.8, y + step / 2 - 0.075, Math.max(0.08, (1.45 * dom.useCases.length) / peak), 0.15, C.teal, { radius: 0.07 });
+    d.rect(s, 2.8, y + step / 2 - 0.075, 1.35, 0.15, C.sand2, { radius: 0.07 });
+    d.rect(s, 2.8, y + step / 2 - 0.075, Math.max(0.08, (1.35 * dom.useCases.length) / peak), 0.15, C.teal, { radius: 0.07 });
     d.text(s, 4.2, y, 0.6, step, String(dom.useCases.length), { size: 14, color: C.teal, bold: true, anchor: 'middle', align: 'end' });
   });
   if (m.domains.length > shown.length) d.text(s, 0.8, 2.45 + shown.length * step, 3.9, step, `+${m.domains.length - shown.length} ${T('doc_domains')}`, { size: 16, color: C.muted, anchor: 'middle' });
@@ -266,7 +266,7 @@ function portfolio(d, m) {
   qrows.forEach(([label, n, name], i) => {
     const y = 3.05 + i * qstep;
     d.rect(s, 10.02, y + qstep / 2 - 0.1, 0.2, 0.2, qualityColor(label), { oval: true });
-    d.text(s, 10.35, y, 1.6, qstep, name, { size: 16, color: C.ink, anchor: 'middle' });
+    d.text(s, 10.35, y, 1.45, qstep, name, { size: 16, color: C.ink, anchor: 'middle' });
     d.text(s, 11.85, y, 0.7, qstep, String(n), { size: 22, color: C.teal, bold: true, anchor: 'middle', align: 'end' });
   });
 }
