@@ -116,9 +116,9 @@ export function briefExecSummary(paras, words) {
     }
     return `${label}${(parts[0] || rest).split(/;|, | - /)[0].replace(/:$/, '')}`; // a whole first sentence keeps its full stop
   });
-  // The story's first sentence is kept whole while another paragraph can still give up words (down to 4 words each, then 2; a slide with a long notice bar may stay over the budget rather than lose it).
+  // The story's first sentence is kept whole while another paragraph can still give up words (down to 4 words each, then 2, the story last, so the slide stays within the budget).
   const keep = out.map((p) => (/^The story\. /.test(p) ? wc(p.slice(sentencesOf(p).label.length)) : 4));
-  for (const floor of [(i) => keep[i], (i) => (keep[i] === 4 ? 2 : keep[i])]) {
+  for (const floor of [(i) => keep[i], (i) => (keep[i] === 4 ? 2 : keep[i]), () => 2]) {
     for (;;) {
       if (out.reduce((a, p) => a + wc(p), 0) <= words) return out;
       const body = out.map((p) => p.slice(sentencesOf(p).label.length));
