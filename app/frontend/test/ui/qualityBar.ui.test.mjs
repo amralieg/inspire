@@ -70,7 +70,7 @@ test('a run where nothing meets the bar still lists every use case found, each m
     await toView(page, 'Overview');
     const tiles = await page.locator('[data-stat]').evaluateAll((els) => els.map((el) => el.dataset.stat));
     for (const shown of ['High Priority', 'Avg go/inspire score', 'Best of Best']) assert.ok(tiles.includes(shown), `${shown} shows even when nothing meets the bar`);
-    assert.match(await page.locator('body').innerText(), /AVG INSPIRE SCORE/, 'RC6-BLD-04: the Overview shows the Avg go/inspire score tile as text');
+    assert.match(await page.locator('body').innerText(), /AVG GO\/INSPIRE SCORE/, 'RC6-BLD-04: the Overview shows the Avg go/inspire score tile as text');
     assert.equal(await page.locator('[data-permission-dialog=""]').count(), 0, 'RC6-BLD-04 / REQ-596: Review opens no Permission Required dialog on load');
     assert.equal((await page.locator('[data-stat="High Priority"] [data-stat-value]').innerText()).trim(), 'n/a', 'High Priority claims no count when nothing meets the bar');
     assert.doesNotMatch(await page.locator('body').innerText(), /\[object Object\]/);
