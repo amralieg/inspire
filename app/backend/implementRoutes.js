@@ -2849,7 +2849,7 @@ function registerImplementRoutes(app, deps) {
     const unit = ` Write every money amount in a "why" with ${currency} after it, never a bare number.`;
     const lead = anchor
       ? `\nThis use case is likely worth about ${money(anchor.typical)} per year (between ${money(low)} and ${money(high)})${anchor.reason ? `: ${anchor.reason}` : ''}. Choose the estimates so the total lands in that range and near the likely value, and say in each driver's "why" which driver moves the value into it.${unit} Never leave every driver off.`
-      : `\nOne use case is usually worth ${money(low)} to ${money(high)} per year: choose the estimates so the total lands in that range, and say in each driver's "why" which driver moves the value into it.${unit} Never leave every driver off.`;
+      : `\nOne use case is usually worth ${low}-${high} per year, in ${currency}: choose the estimates so the total lands in that range, and say in each driver's "why" which driver moves the value into it.${unit} Never leave every driver off.`;
     return messages.map((m, i) => (i === 0
       ? { ...m, content: `${m.content}${lead}` }
       : i === messages.length - 1 && retry
