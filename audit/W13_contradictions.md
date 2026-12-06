@@ -22,7 +22,7 @@ Base `0f56927b8`, branch `scratch/w13-contradictions`. Nothing in `src/` or `tes
 | 8 | c43DocInfo x2 | test stale and duplicated by c44ExecSummary | REQ-808 |
 | 9 | c27xPdf A1 | test stale (same as 7) | REQ-808 |
 | 10 | c27xDocx B2 | **OWNER DECISION**: the test may be right (192 words vs "very short") | REQ-808 vs REQ-564 |
-| 11 | 11 py files (36 failing tests) | mechanical id format and numbering change; the planned-run and merge tests need a run-seq fixture, not a regex | REQ-811 (c44, 2026-12-06) |
+| 11 | 11 py files (30 failing tests) | mechanical id format and numbering change; the planned-run and merge tests need a run-seq fixture, not a regex | REQ-811 (c44, 2026-12-06) |
 
 ---
 
