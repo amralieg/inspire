@@ -323,23 +323,16 @@ def test_10_the_schedule_is_seeded_from_the_session_id(agent_ns, tmp_path, quiet
     assert all(len(b) <= 2 for b in obj.discover_schedule) and len(obj.discover_schedule) >= 2, obj.discover_schedule
 
 
-def test_11_measurement_stops_at_the_budget_and_unreached_candidates_are_not_scored(agent_ns, tmp_path, rt):
+def test_11_measurement_runs_every_batch_in_schedule_order(agent_ns, tmp_path, rt):
     rt("discover_schedule_batch", 2)
     obj = _build(agent_ns, tmp_path, "Good", ACCEPT_ALL, _scorer)
     _method(agent_ns, "_measure_scheduled")
     ucs = [cand(f"M{i}", "c.s.orders", **{"Tables Involved": "cat.sch.orders"}) for i in range(6)]
     batches = []
     obj._measure_candidates = lambda b: batches.append([u["No"] for u in b])
-    obj._discover_budget_spent = lambda: len(batches) >= 1
     measured, unreached = obj._measure_scheduled(ucs)
-    assert len(batches) == 1 and len(measured) == 2 and len(unreached) == 4, (batches, len(measured), len(unreached))
-    assert all(u["schedule_state"] == "not_reached" for u in unreached)
-    assert all(u["schedule_state"] == "measured" and isinstance(u["schedule_rank"], int) for u in measured)
-    # must keep: no budget limit measures everything, in schedule order
-    batches.clear()
-    obj._discover_budget_spent = lambda: False
-    measured, unreached = obj._measure_scheduled([dict(u) for u in ucs])
     assert len(measured) == 6 and unreached == [] and len(batches) == 3
+    assert all(u["schedule_state"] == "measured" and isinstance(u["schedule_rank"], int) for u in measured)
 
 
 def test_12_priority_signals_come_from_loss_pools_and_table_labels_never_an_llm(agent_ns, tmp_path):

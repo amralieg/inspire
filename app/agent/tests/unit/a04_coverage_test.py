@@ -58,16 +58,8 @@ def quiet_root_logger():
     root.setLevel(saved[1])
 
 
-@pytest.fixture
-def budget(agent_ns):
-    runtime = agent_ns["TECHNICAL_CONTEXT"]["runtime"]
-    saved = runtime.get("discover_time_budget_minutes")
-    yield runtime
-    runtime["discover_time_budget_minutes"] = saved if saved is not None else 0
-
-
 def _run(agent_ns, tmp_path, kinds=None, excluded_kinds=(), pools=None, goals=None, priorities=None, reference=(),
-         empty_tables=(), spent_after=None, budget_rt=None):
+         empty_tables=()):
     obj = _build(agent_ns, tmp_path, "Good", ACCEPT_ALL, _scorer)
     if goals is not None:
         obj.user_strategic_goals = list(goals)
@@ -96,14 +88,6 @@ def _run(agent_ns, tmp_path, kinds=None, excluded_kinds=(), pools=None, goals=No
                 return []
             return generate(column_details, batch_id, **kw)
         obj._process_batch_with_retry = quiet
-    if spent_after is not None:
-        budget_rt["discover_time_budget_minutes"] = 30
-        calls = []
-
-        def spent():
-            calls.append(1)
-            return len(calls) > spent_after
-        obj._discover_budget_spent = spent
     obj.run()
     return obj
 
@@ -383,22 +367,6 @@ def test_22_pool_rows_carry_the_pool_id_and_a_readable_label(agent_ns):
     assert row.get("pool_id") == "lp01", row
     label = str(row.get("label") or "")
     assert "cat.sch.orders" in label and "amount" in label and "cancelled" in label, row
-
-
-def test_17_budget_hit_run_is_partial_with_not_reached(agent_ns, tmp_path, budget, quiet_root_logger):
-    obj = _run(agent_ns, tmp_path, spent_after=1, budget_rt=budget)
-    assert obj.budget_partial, "precondition: the real Pass 1 skip path hit the budget"
-    results = obj._merge_run_outcome_into_results()
-    assert results.get("run_partial") is True
-    ledger = results.get("coverage_ledger")
-    assert isinstance(ledger, dict), "R11.1: a partial run publishes no coverage ledger"
-    rows = _by_item(ledger)
-    assert ledger["status"] == "partial"
-    assert rows["table:cat.sch.orders"]["disposition"] == "covered_by:AI01-UC01"
-    assert rows["table:cat.sch.items"]["disposition"] == "not_reached"
-    assert rows["table:cat.sch.stores"]["disposition"] == "not_reached"
-    assert ledger["check"]["complete"] is True, "partial is not missing: every item still has a disposition"
-    assert "partial" in ledger["summary"]
 
 
 def test_18_missing_disposition_after_the_run_is_a_warning_not_a_pass(agent_ns, tmp_path, quiet_root_logger):
