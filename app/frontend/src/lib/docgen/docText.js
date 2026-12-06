@@ -22,9 +22,12 @@ export function kpiWords(name) {
 const SCHEMA_AT_RE = /\s*\b(?:in|from|using|on|of|across|within)\s+(?:the\s+)?['"`]?\b\w+\.\w+['"`]?\s+(?:schema|catalog|database)\b/gi;
 const SCHEMA_RE = /[^.!?\n]*['"`]?\b\w+\.\w+['"`]?\s+(?:schema|catalog|database)\b[^.!?\n]*[.!?]?/gi;
 
+// The one strip class for every XML part (docx, pptx, xlsx).
+export const XML_ILLEGAL_RE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+
 export function plainDocText(value) {
   return String(value ?? '')
-    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '') // SE-2: a control character is not legal XML, so Office refuses the file
+    .replace(XML_ILLEGAL_RE, '') // SE-2: a control character, U+FFFE/U+FFFF or a lone surrogate is not legal XML, so Office refuses the file
     .replace(MARKER_RE, '')
     .replace(SCHEMA_AT_RE, '')
     .replace(SCHEMA_RE, '')

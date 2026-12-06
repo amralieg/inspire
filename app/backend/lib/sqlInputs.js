@@ -10,7 +10,7 @@ function splitInspireDatabase(inspire_database) {
   if (!inspire_database || typeof inspire_database !== 'string') return null;
   const parts = inspire_database.trim().split('.');
   if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
-  if (parts.some((part) => UNSAFE_IDENTIFIER_RE.test(part))) return null;
+  if (parts.some((part) => part.length > 255 || UNSAFE_IDENTIFIER_RE.test(part))) return null; // Unity Catalog names are at most 255 chars
   return { catalog: parts[0], schema: parts[1] };
 }
 
