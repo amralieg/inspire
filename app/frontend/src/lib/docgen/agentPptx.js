@@ -209,7 +209,9 @@ function summary(d, m) {
   const notices = m.executive.slice(0, Math.max(0, m.executive.length - (m.summary?.length || 2)));
   const [bx, by, bw, bh] = [0.95, CT + 0.2, 7.75, CB - CT - 0.4]; const gap = 10; const pad = 0.04;
   const heightPt = (ps, z) => ps.reduce((a, p) => a + wrapLines(p, z, (bw - 2 * pad) * 72 / 1.12, { bold: true }) * z * 1.22 + gap, 0); // every line at the bold width, as a word wrap
-  const { paras, size } = fitExecSummary(m, execShown(m, notices.length), { sizes: [22, 20, 18, 16, S.body], room: (bh - 2 * pad) * 72, measure: (ps, z) => heightPt([...notices, ...ps], z) });
+  // REQ-593 D4-D6: a slide holds at most 60 words, so the slide shows the short form of the five paragraphs in what the title, the notices, the tiles and the page number leave.
+  const words = Math.max(10, 60 - [T('pdf_exec_summary'), ...notices, ...m.headline.flat(), '1'].join(' ').split(/\s+/).filter(Boolean).length);
+  const { paras, size } = fitExecSummary(m, execShown(m, notices.length), { words, sizes: [22, 20, 18, 16, S.body], room: (bh - 2 * pad) * 72, measure: (ps, z) => heightPt([...notices, ...ps], z) });
   const runs = [...notices, ...paras].map((p) => { const l = EXEC_LABEL.exec(p)?.[0]; return l ? [[l, { bold: true, color: C.ink }], [p.slice(l.length), {}]] : [[p, {}]]; });
   d.text(s, bx, by, bw, bh, runs, { size, spacing: gap, name: 'summary:text' });
   d.grid([9.2, CT, 3.53, CB - CT], m.headline.length, 1, 0.15, (i, x, y, w, h) => d.tile(s, x, y, w, h, m.headline[i][0], m.headline[i][1], { valueSize: 32 }));
