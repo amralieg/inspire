@@ -2465,6 +2465,17 @@ def canonical_use_cases_quality(value) -> str:
     )
 
 
+# REQ-628b: the one table-election list and its one alias map; a value saved under the old name reads as the same choice.
+TABLE_ELECTION_DEFAULT = "Let go/inspire decide"
+TABLE_ELECTION_VALID = (TABLE_ELECTION_DEFAULT, "All Tables", "Transactional Only")
+TABLE_ELECTION_ALIASES = {"Let Inspire Decides": TABLE_ELECTION_DEFAULT}
+
+
+def canonical_table_election(value) -> str:
+    text = str(value if value is not None else "").strip()
+    return TABLE_ELECTION_ALIASES.get(text) or text or TABLE_ELECTION_DEFAULT
+
+
 DISCOVERY_STANDARD = "Standard Discovery"
 DISCOVERY_AI_ENHANCED = "AI Enhanced Discovery"
 DISCOVERY_TYPE_VALID = (DISCOVERY_STANDARD, DISCOVERY_AI_ENHANCED)
@@ -2764,12 +2775,7 @@ def create_widgets():
 
     # --- 4. Table Election (controls which tables are used for use case generation) ---
     try:
-        table_election_options = [
-            "Let Inspire Decides",
-            "All Tables",
-            "Transactional Only"
-        ]
-        dbutils.widgets.dropdown("04_table_election", "Let Inspire Decides", table_election_options, "05. Table Election")
+        dbutils.widgets.dropdown("04_table_election", TABLE_ELECTION_DEFAULT, list(TABLE_ELECTION_VALID), "05. Table Election")
     except Exception as e:
         widget_errors.append(f"Table Election: {redact_error(e)}")
 
@@ -13121,7 +13127,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "bad3124718c2ddfc74f58d6871d6e4f6c37b2cfa73c20a41dab6936c4acd5572", "size": 2044772}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "61a1d9d40c9c57e78fb165deaa612fd4c5db3aa0ae99c8b6d717fa3a84763677", "size": 269772}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "8461a947edc10f85e13d6ac12025625abf9c27a1be139c688f72323a5885dac1", "size": 299668}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "c838ddf3cdf1c3f03677229163edee9d15d198c44e842f9cef6b0ad679c0c70a", "size": 2044788}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "61a1d9d40c9c57e78fb165deaa612fd4c5db3aa0ae99c8b6d717fa3a84763677", "size": 269772}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "8461a947edc10f85e13d6ac12025625abf9c27a1be139c688f72323a5885dac1", "size": 299668}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -39144,10 +39150,10 @@ class DatabricksInspire:
         if self.match_phase not in MATCH_PHASES:
             raise ValueError(f"Match Phase {self.match_phase!r} is not supported. Valid options: " + ", ".join(f"'{p}'" for p in MATCH_PHASES))
 
-        self.table_election_mode = str(kwargs.get("table_election_mode") or "Let Inspire Decides").strip()
-        if self.table_election_mode not in ("Let Inspire Decides", "All Tables", "Transactional Only"):
+        self.table_election_mode = canonical_table_election(kwargs.get("table_election_mode"))
+        if self.table_election_mode not in TABLE_ELECTION_VALID:
             raise ValueError(f"Table Election {self.table_election_mode!r} is not supported. Valid options: "
-                             f"'Let Inspire Decides', 'All Tables', 'Transactional Only'")
+                             + ", ".join(f"'{m}'" for m in TABLE_ELECTION_VALID))
 
         self.use_cases_quality = canonical_use_cases_quality(kwargs.get("use_cases_quality"))
         self.discovery_type = canonical_discovery_type(kwargs.get("discovery_type"))
@@ -74671,25 +74677,25 @@ class JobLauncher:
         elected_transactional_details = transactional_details
         join_mode = False  # REQ-413 R1: True when the election keeps transactional tables primary and masters ride along
 
-        if self.table_election_mode == "Let Inspire Decides":
+        if self.table_election_mode == TABLE_ELECTION_DEFAULT:
             if total_business_tables > _table_election_threshold:
                 if tx_count >= _table_election_tx_min:
                     elected_master_details = []
                     join_mode = True
                     log_print(f"🗳️ Table Election: {inspire_plural(total_business_tables, 'table')} > threshold ({_table_election_threshold}), "
                               f"using TRANSACTIONAL tables only ({inspire_plural(tx_count, 'table')})")
-                    self.logger.info(f"Table Election [Let Inspire Decides]: total={total_business_tables} > threshold={_table_election_threshold}, "
+                    self.logger.info(f"Table Election [{TABLE_ELECTION_DEFAULT}]: total={total_business_tables} > threshold={_table_election_threshold}, "
                                    f"tx={tx_count} >= min={_table_election_tx_min} → transactional only")
                 else:
                     log_print(f"🗳️ Table Election: {inspire_plural(total_business_tables, 'table')} > threshold ({_table_election_threshold}), "
                               f"but transactional tables ({tx_count}) < min ({_table_election_tx_min}), "
                               f"including MASTER tables as well")
-                    self.logger.info(f"Table Election [Let Inspire Decides]: total={total_business_tables} > threshold={_table_election_threshold}, "
+                    self.logger.info(f"Table Election [{TABLE_ELECTION_DEFAULT}]: total={total_business_tables} > threshold={_table_election_threshold}, "
                                    f"tx={tx_count} < min={_table_election_tx_min} → transactional + master")
             else:
                 log_print(f"🗳️ Table Election: {inspire_plural(total_business_tables, 'table')} <= threshold ({_table_election_threshold}), "
                           f"using ALL business tables (master + transactional)")
-                self.logger.info(f"Table Election [Let Inspire Decides]: total={total_business_tables} <= threshold={_table_election_threshold} → all tables")
+                self.logger.info(f"Table Election [{TABLE_ELECTION_DEFAULT}]: total={total_business_tables} <= threshold={_table_election_threshold} → all tables")
         elif self.table_election_mode == "Transactional Only":
             elected_master_details = []
             if not elected_transactional_details:
@@ -74704,7 +74710,7 @@ class JobLauncher:
             log_print(f"🗳️ Table Election: ALL TABLES mode, using all {total_business_tables} business tables")
             self.logger.info(f"Table Election [All Tables]: using all {total_business_tables} business tables")
 
-        if self.table_election_mode == "Let Inspire Decides" and master_details and not elected_master_details:
+        if self.table_election_mode == TABLE_ELECTION_DEFAULT and master_details and not elected_master_details:
             elected_master_details = self._usage_kept_master_details(master_details, business_details)
 
         join_plan = None
@@ -75747,7 +75753,7 @@ def main():
 
 
     # --- Table Election Mode ---
-    table_election_mode = dbutils.widgets.get("04_table_election")
+    table_election_mode = canonical_table_election(dbutils.widgets.get("04_table_election"))
     log_print(f"🗳️ Table Election: {table_election_mode}")
 
     # --- Use Cases Quality Filter ---
@@ -75870,7 +75876,7 @@ def main():
                           level="WARNING")
 
     # Validate Table Election mode
-    valid_table_elections = ["Let Inspire Decides", "All Tables", "Transactional Only"]
+    valid_table_elections = list(TABLE_ELECTION_VALID)
     if table_election_mode not in valid_table_elections:
         validation_errors.append(f"❌ Table Election must be one of: {', '.join(valid_table_elections)}")
     else:
