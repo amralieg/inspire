@@ -47,7 +47,7 @@ def test_the_refusal_says_what_genie_wanted_to_change_and_that_the_threshold_is_
     moved = agent_ns["implement_choice_changes"]([fill([("min_entities_per_k", "1")])], pinned)
     text = agent_ns["implement_choice_refusal"](GROUPING, moved)
     assert text == ("could not keep the thresholds you set: a repair tried to change them (the threshold min_entities_per_k from 10 to 1), "
-                    "and Inspire keeps every threshold the use case states; change the threshold on the Use case page, then build again"), text
+                    "and go/inspire keeps every threshold the use case states; change the threshold on the Use case page, then build again"), text
 
 
 def test_a_threshold_kept_at_its_stated_value_in_any_number_form_is_not_refused(agent_ns):

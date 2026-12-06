@@ -139,7 +139,7 @@ def test_standard_keeps_a_must_have_use_case_short_of_the_minimum_with_its_reaso
     assert [u["No"] for u in kept] == ["N01-U01"] and [u["No"] for u in dropped] == ["N01-U02"]
     record = ucs[0]["data_signal"]
     assert record["status"] == "no_signal" and record["data_reason"] == FEW_TEXT
-    assert record["reason"] == (f"The data shows no signal: {FEW_TEXT} Inspire kept it because the instructions ask for a churn "
+    assert record["reason"] == (f"The data shows no signal: {FEW_TEXT} go/inspire kept it because the instructions ask for a churn "
                                 "model (at least 1) and only 0 of 1 such use case are kept on the data, so it ships with thin data.")
 
 
@@ -149,7 +149,7 @@ def test_standard_keeps_the_strongest_use_case_of_a_user_named_domain(agent_ns):
                                    user_business_domains=["Sales"])
     kept, dropped = inst._check_data_signal(ucs, [])
     assert len(kept) == 1 and len(dropped) == 1
-    assert kept[0]["data_signal"]["reason"].endswith("Inspire kept it because it is the strongest use case of the business domain "
+    assert kept[0]["data_signal"]["reason"].endswith("go/inspire kept it because it is the strongest use case of the business domain "
                                                      "Sales, which the business domains name.")
 
 
@@ -273,9 +273,9 @@ def test_the_disclaimer_names_each_mode_and_what_the_ai_saw(agent_ns):
     for mode, read in (("Standard Discovery", 4), ("AI Enhanced Discovery", 4), ("Standard", 0), ("", 0)):
         _title, items = inst._doc_disclaimer({"discovery_type": mode, "tables_read": read, "language": "English", "tiers": {}}, t)
         texts[(mode, read)] = items[0]
-    assert texts[("Standard Discovery", 4)].startswith("Discovery: Inspire read aggregates from the tables in scope, 4 in")
+    assert texts[("Standard Discovery", 4)].startswith("Discovery: go/inspire read aggregates from the tables in scope, 4 in")
     assert texts[("Standard Discovery", 4)].endswith("none of them was sent to the AI, which saw metadata only.")
-    assert texts[("AI Enhanced Discovery", 4)].startswith("Discovery: Inspire read aggregates")
+    assert texts[("AI Enhanced Discovery", 4)].startswith("Discovery: go/inspire read aggregates")
     assert texts[("AI Enhanced Discovery", 4)].endswith("The AI also saw these aggregates, to sharpen each use case.")
     assert texts[("Standard", 0)] == t["doc_data_access_none"] and "read no customer data" in texts[("Standard", 0)]
     assert texts[("", 0)] == t["doc_method_1"]

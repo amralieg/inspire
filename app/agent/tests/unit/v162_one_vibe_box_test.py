@@ -130,9 +130,9 @@ def test_an_ask_for_an_unticked_output_goes_to_the_notebook_and_one_for_an_unbui
         {"dashboard": "Dashboard", "notebook": NOTEBOOK}, [PAGER, HOLDOUT, "Add a map", OLD])
     assert routes == {"notebook": f"{PAGER}\n{HOLDOUT}\nAdd a map", "dashboard": OLD}
     assert fallback == [{"ask": PAGER, "reason": UNTICKED, "asset": "notebook"},
-                        {"ask": "Add a map", "reason": "it names app:page:map, which Inspire did not build for this use case",
+                        {"ask": "Add a map", "reason": "it names app:page:map, which go/inspire did not build for this use case",
                          "asset": "notebook"},
-                        {"ask": OLD, "reason": "it names dashboard:old, which Inspire did not build for this use case", "asset": "dashboard"}]
+                        {"ask": OLD, "reason": "it names dashboard:old, which go/inspire did not build for this use case", "asset": "dashboard"}]
 
 
 def test_a_notebook_route_adds_to_the_notebook_vibes_and_rebuilds_it_only_through_them(agent_ns):
@@ -310,9 +310,9 @@ def test_a_rebuild_sends_an_ask_for_an_unbuilt_part_to_its_owner_and_one_for_an_
         "the rebuilt dashboard has no chart at all, so no judge can meet an ask about its old chart"
     assert final["asset_status"]["vibe"]["routes"] == {"dashboard": OLD, "notebook": PAGER}
     assert final["asset_status"]["vibe"]["fallback"] == [
-        {"ask": OLD, "reason": "it names dashboard:old, which Inspire did not build for this use case", "asset": "dashboard"},
+        {"ask": OLD, "reason": "it names dashboard:old, which go/inspire did not build for this use case", "asset": "dashboard"},
         {"ask": PAGER, "reason": UNTICKED, "asset": "notebook"}]
-    assert (f"Vibe: '{OLD}' went to the Dashboard, because it names dashboard:old, which Inspire did not build for this use case, so "
+    assert (f"Vibe: '{OLD}' went to the Dashboard, because it names dashboard:old, which go/inspire did not build for this use case, so "
             "Genie tries it there with up to 3 rounds") in final["status_message"]
     assert f"Vibe: '{PAGER}' went to the notebook, because {UNTICKED}" in final["status_message"]
     assert ("fill", True) in calls and _built(calls) == ["genie_space", "dashboard", "app"]
@@ -347,7 +347,7 @@ def test_the_route_prompt_names_part_asks_and_core_asks_and_sends_a_core_ask_to_
     assert ("A part ask is about one part's look or behavior (a filter, a chart, a page, the wording, the layout, a Genie question, or "
             "an alert's timing or recipients): it goes to that part alone, so go/inspire rebuilds only that part.") in text
     assert ("A core ask changes the analysis itself (the output columns, the entity each row is about, the score or the model, the time "
-            "windows, the thresholds or tiers the notebook computes, or the data it reads): it goes to the notebook, so Inspire rebuilds "
+            "windows, the thresholds or tiers the notebook computes, or the data it reads): it goes to the notebook, so go/inspire rebuilds "
             "the notebook and every part after it") in text
     assert "Never send a part ask to the notebook." in text
     assert "a new column shown as an App filter goes to the notebook and to the App" in text

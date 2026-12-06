@@ -1,7 +1,7 @@
-"""Inside Inspire on the agent side: a page hosted in Inspire's Run tab is written, as the exact App source Inspire would deploy, to
+"""Inside go/inspire on the agent side: a page hosted in go/inspire's Run tab is written, as the exact App source go/inspire would deploy, to
 a folder per version, with no Databricks App, no grant to an App service principal and no App API call. The record names the live
 version only, a held version writes its folder and leaves the live page as it is, Publish anyway moves it, Uninstall deletes every
-version, and a move out of Inspire deletes the page only once the new App is published, offline."""
+version, and a move out of go/inspire deletes the page only once the new App is published, offline."""
 import base64
 import json
 import re
@@ -96,7 +96,7 @@ def test_a_page_inside_inspire_is_the_app_source_written_to_its_version_folder_w
         fields = inst._implement_app(context, _pages(_churn_page(agent_ns)))
     except Exception as error:
         fields = {"failed": str(error)}
-    assert _app_calls(seen["calls"]) == [], "a page inside Inspire never creates, reads, starts, grants or tags a Databricks App"
+    assert _app_calls(seen["calls"]) == [], "a page inside go/inspire never creates, reads, starts, grants or tags a Databricks App"
     assert _grants(inst.spark) == [] and granted == [], "nothing is granted to any service principal"
     assert not any(c[0] == "DELETE" or "permissions" in c[1] for c in seen["calls"])
     written, own = _written(seen["calls"]), _own_files(agent_ns, tmp_path, monkeypatch)
@@ -106,10 +106,10 @@ def test_a_page_inside_inspire_is_the_app_source_written_to_its_version_folder_w
             assert written[f"{FOLDER}/v2/{relative}"] == (text if isinstance(text, bytes) else text.encode("utf-8")), relative
     settings = json.loads(written[f"{FOLDER}/v2/inspire_app.json"])
     assert settings["auth"] == "user" and settings["backend"] == {"kind": "delta"} and settings["host"] == "inspire"
-    assert "host" not in _settings(own), "only a page inside Inspire says where it runs; an App of its own keeps its service principal"
+    assert "host" not in _settings(own), "only a page inside go/inspire says where it runs; an App of its own keeps its service principal"
     same = {k: v for k, v in settings.items() if k not in ("built_at", "feedback_table")}
     assert same == dict({k: v for k, v in _settings(own).items() if k != "feedback_table"}, host="inspire")
-    assert settings["feedback_table"] == "main.inspire.__inspire_app_feedback_n01_u01", "an App inside Inspire has no name, so its reports table is named for its use case"
+    assert settings["feedback_table"] == "main.inspire.__inspire_app_feedback_n01_u01", "an App inside go/inspire has no name, so its reports table is named for its use case"
     assert (fields["app_name"], fields["app_url"]) == ("", "")
     hosted = fields["_asset"]["hosted"]
     assert fields["_asset"] == {"placement": "inspire", "hosted": hosted, "app_name": "", "app_url": ""}
@@ -149,7 +149,7 @@ def test_a_look_only_edit_rewrites_the_page_into_the_next_version_folder_without
     context["spec"] = _hosted_spec(agent_ns, dashboard=False, app_look={"theme": "dark"})
     context["restyle"] = ["app"]
     fields = inst._implement_app(context, None)
-    assert read == [f"{FOLDER}/v2/inspire_app.json", f"{FOLDER}/v2/pages/{page['id']}.json"], "the page as it is now is read from Inspire"
+    assert read == [f"{FOLDER}/v2/inspire_app.json", f"{FOLDER}/v2/pages/{page['id']}.json"], "the page as it is now is read from go/inspire"
     written = _written(seen["calls"])
     assert json.loads(written[f"{FOLDER}/v3/inspire_app.json"])["theme"] == "dark"
     assert fields["_asset"]["hosted"]["source"] == f"{FOLDER}/v3" and _app_calls(seen["calls"]) == []
@@ -169,8 +169,8 @@ def test_a_new_genie_agent_points_the_page_at_it_in_the_next_version_folder_and_
     written = json.loads(_written(seen["calls"])[f"{FOLDER}/v3/pages/{page['id']}.json"])
     assert written["genie"]["space_id"] == "g9" and fields["_asset"]["hosted"]["source"] == f"{FOLDER}/v3"
     messages = [e.get("message") or "" for e in inst.emitted]
-    assert "the Genie Agent changed: Inspire points the page inside Inspire at it and writes it again, without Genie" in messages
-    assert "the page inside Inspire now asks this use case's Genie Agent" in messages
+    assert "the Genie Agent changed: go/inspire points the page inside go/inspire at it and writes it again, without Genie" in messages
+    assert "the page inside go/inspire now asks this use case's Genie Agent" in messages
     assert not any("the App n01-u01" in m for m in messages) and _app_calls(seen["calls"]) == []
 
 
@@ -261,7 +261,7 @@ def test_a_folder_that_holds_more_than_versions_keeps_it_and_the_record_stays_li
     assert deleted == [(f"{FOLDER}/v2", True), (f"{FOLDER}/v3", True)] and outcome["refused"] is False
     outside = dict(LIVE_RECORD, hosted=dict(LIVE_HOSTED, source="/W/acme/elsewhere/v2"))
     outcome = inst._implement_delete_output("app", ID, (5150, "N01-U01", 4), status=outside)
-    assert outcome["refused"] is True and outcome["state"] == "released" and len(deleted) == 2, "a folder Inspire cannot name is left"
+    assert outcome["refused"] is True and outcome["state"] == "released" and len(deleted) == 2, "a folder go/inspire cannot name is left"
 
 
 def test_moving_out_of_inspire_deletes_the_page_only_once_the_app_is_published(agent_ns, tmp_path, monkeypatch):
@@ -289,7 +289,7 @@ def test_moving_into_inspire_leaves_the_old_app_as_it_is_and_says_so_for_an_app_
     shared = {"app": {"state": "ready", "spec_version": 2, "merged_into": "sales-desk", "page": "n01_u01_s5150"}}
     inst, context, seen = _builder(agent_ns, tmp_path / "shared", monkeypatch, asset_status=shared, assets={"app": "sales-desk"})
     fields = inst._implement_app(context, _pages(_churn_page(agent_ns)))
-    assert fields["_notes"] == ["App: this use case's page is now inside Inspire; the App sales-desk keeps what Inspire built there before "
+    assert fields["_notes"] == ["App: this use case's page is now inside go/inspire; the App sales-desk keeps what go/inspire built there before "
                                 "and is no longer refreshed for it"]
     assert not any("keeps what Inspire built" in w for w in fields.get("_warnings") or []), "the move the user chose is a note"
     assert _app_calls(seen["calls"]) == [] and not any(c[0] == "DELETE" for c in seen["calls"])
@@ -394,12 +394,12 @@ def test_the_weekly_impact_email_links_to_the_page_in_inspire_s_run_tab(agent_ns
     digest = [body for method, path, body, _q in calls if (method, path) == ("POST", "/api/2.0/alerts")][-1]
     lines = digest["custom_description"].split("\n")
     assert line in lines, lines
-    assert not any("Open the Impact page of the App" in text or "old-app" in text for text in lines), "no App link for a page in Inspire"
+    assert not any("Open the Impact page of the App" in text or "old-app" in text for text in lines), "no App link for a page in go/inspire"
     assert sum("https://" in text for text in lines) == 1
     page_line = agent_ns["implement_digest_page_line"]
     assert page_line("https://app.example.com/") == "Open the Impact page of the App: https://app.example.com/?open=impact"
     assert page_line("") == "" and page_line("", ID, url) == line
-    assert page_line("", ID, "") == "", "with no Inspire address there is no Run tab to link to"
+    assert page_line("", ID, "") == "", "with no go/inspire address there is no Run tab to link to"
 
 
 def _pruning(ns, listing, held=(), broken=None):
@@ -455,7 +455,7 @@ def test_a_page_not_published_in_this_version_or_whose_held_versions_cannot_be_r
     inst.logger = CapturingLogger()
     inst._implement_app_hosted_prune((5150, "N01-U01", 5), live)
     assert deleted == [] and calls == []
-    assert any("are kept, because Inspire could not read which of them are held" in m for _k, m in inst.logger.records)
+    assert any("are kept, because go/inspire could not read which of them are held" in m for _k, m in inst.logger.records)
 
 
 def test_a_published_run_prunes_the_older_folders_and_the_held_one_it_replaced_once_its_record_is_saved(agent_ns, tmp_path,

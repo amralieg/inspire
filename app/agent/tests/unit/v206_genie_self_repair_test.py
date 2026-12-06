@@ -94,7 +94,7 @@ def test_a_minimum_the_user_set_is_not_changed_and_the_user_is_asked(agent_ns):
     spec = _spec(agent_ns, min_interactions=1000)
     outcome, _job, _f = _run(agent_ns, inst, runner, spec)
     assert len(runner.prompts) == 1 and outcome["status"] == "stopped"
-    assert outcome["ask_user"] == ("Minimum interactions is set to 1,000 in the wizard and the data has 743 past interactions, so Inspire "
+    assert outcome["ask_user"] == ("Minimum interactions is set to 1,000 in the wizard and the data has 743 past interactions, so go/inspire "
                                    "kept your setting. Lower it in the settings, or rebuild once the data reaches it")
     assert outcome["ask_user"] in agent_ns["implement_stop_message"](outcome, spec)
 
@@ -145,7 +145,7 @@ def test_a_stop_after_every_repair_round_says_it_was_sent_back(agent_ns):
     outcome, _job, _f = _run(agent_ns, inst, runner, spec)
     assert len(runner.prompts) == 3 and outcome["status"] == "stopped"
     assert agent_ns["implement_stop_message"](outcome, spec) == (
-        "Genie stopped the build: the sample query failed. Inspire sent it back to Genie 2 times with the error, and it still stopped")
+        "Genie stopped the build: the sample query failed. go/inspire sent it back to Genie 2 times with the error, and it still stopped")
 
 
 def test_a_privilege_denial_stop_is_not_sent_back(agent_ns):

@@ -247,7 +247,7 @@ def test_an_app_the_workspace_will_not_give_a_database_deploys_on_delta_and_says
 
 
 def test_an_existing_delta_app_switched_to_lakebase_gets_its_database_before_it_deploys(agent_ns, sdk_stub):
-    held = {"description": "Inspire use case N01-U01 (session 5150): Predict churn", "compute_status": {"state": "ACTIVE"},
+    held = {"description": "go/inspire use case N01-U01 (session 5150): Predict churn", "compute_status": {"state": "ACTIVE"},
             "service_principal_client_id": "sp-2", "active_deployment": {"deployment_id": "dep0"}, "resources": [WAREHOUSE]}
     inst, context, calls, _imported = _lakebase_deploy(agent_ns, [held, dict(held, resources=_created(agent_ns)["resources"])] + LIVE)
     fields = inst._implement_deploy_app(context, "churn-desk", LAKEBASE_FILES, READS, poll_s=0, lakebase=_lakebase())
@@ -509,13 +509,13 @@ def test_an_app_on_delta_gets_its_delta_files_and_lakebase_is_never_asked(agent_
 def test_a_per_user_app_whose_result_table_cannot_be_read_stays_on_delta_and_says_why(agent_ns, tmp_path):
     inst, out, seen, _reader, _pg = _app_lakebase(agent_ns, tmp_path, outputs={"app_backend": "lakebase", "app_access": "user"})
     assert out["kind"] == "delta" and out["warnings"] == [] and seen["views"] == 0
-    assert out["notes"] and out["notes"][0].startswith(f"{APP_LABEL}: main.inspire.churn_out uses Standard pages, not Fast pages, because Inspire could not read main.inspire.churn_out")
+    assert out["notes"] and out["notes"][0].startswith(f"{APP_LABEL}: main.inspire.churn_out uses Standard pages, not Fast pages, because go/inspire could not read main.inspire.churn_out")
 
 
 def test_a_lakebase_app_copies_its_data_syncs_it_checks_every_query_on_lakebase_and_returns_the_lakebase_files(agent_ns, tmp_path):
     inst, out, seen, reader, pg = _app_lakebase(agent_ns, tmp_path)
     assert out["kind"] == "lakebase" and out["env"] == ENV and out["schema"] == "churn_desk"
-    assert out["packages"] == PACKAGES and seen["packages"] == ["psycopg", "sqlglot"], "the copy loads both from the Inspire assets"
+    assert out["packages"] == PACKAGES and seen["packages"] == ["psycopg", "sqlglot"], "the copy loads both from the go/inspire assets"
     settings = json.loads(out["files"]["inspire_app.json"])
     assert settings["backend"] == out["backend"] and out["backend"]["pipeline_id"] == "pipe-1"
     assert set(out["backend"]["tables"]) == {"main.inspire.churn_out__lb", "main.inspire.churn_out__lbp_records"} | {
@@ -750,7 +750,7 @@ INSTALLER_AGAIN = "run the go/inspire installer again, which gives it Can Manage
      f"Can Manage on that project; {INSTALLER_AGAIN}", "read the Lakebase project inspire-apps"),
     ({("POST", "/api/2.0/postgres/projects"): DENIED("PERMISSION_DENIED: no")},
      "Databricks refused to create the Lakebase project inspire-apps, because the identity go/inspire runs as (builder) has no right to "
-     "create Lakebase projects in this workspace; run the Inspire installer again, which creates the project and gives it Can Manage on it",
+     "create Lakebase projects in this workspace; run the go/inspire installer again, which creates the project and gives it Can Manage on it",
      "create the Lakebase project inspire-apps"),
     ({("GET", ENDPOINT): type("E", (Exception,), {"error_code": "PERMISSION_DENIED"})("no Can Use on the project")},
      "Databricks refused to read the database endpoint of the Lakebase project inspire-apps, because the identity go/inspire runs as "
@@ -758,16 +758,16 @@ INSTALLER_AGAIN = "run the go/inspire installer again, which gives it Can Manage
      "read the database endpoint of the Lakebase project inspire-apps"),
     ({("GET", CATALOG): [DENIED("PERMISSION_DENIED: no USE CATALOG")]},
      "Databricks refused to read the catalog inspire_lakebase, because the identity go/inspire runs as (builder) has no USE CATALOG on "
-     "it; run the Inspire installer again as an owner of the catalog inspire_lakebase, which grants it ALL PRIVILEGES on it",
+     "it; run the go/inspire installer again as an owner of the catalog inspire_lakebase, which grants it ALL PRIVILEGES on it",
      "read the catalog inspire_lakebase"),
     ({("POST", "/api/2.0/postgres/catalogs"): DENIED(REFUSED_TEXT)},
      "Databricks refused to create the catalog inspire_lakebase, because the identity go/inspire runs as (builder) has no CREATE CATALOG "
-     "on the metastore; run the Inspire installer again as someone with CREATE CATALOG on the metastore, which creates the catalog "
+     "on the metastore; run the go/inspire installer again as someone with CREATE CATALOG on the metastore, which creates the catalog "
      "inspire_lakebase on the Lakebase project inspire-apps and grants it ALL PRIVILEGES on it",
      "create the catalog inspire_lakebase"),
     ({("GET", CATALOG): [NOT_FOUND, DENIED("PERMISSION_DENIED: no USE CATALOG")]},
      "Databricks refused to read the catalog inspire_lakebase, because the identity go/inspire runs as (builder) has no USE CATALOG on "
-     "it; run the Inspire installer again as an owner of the catalog inspire_lakebase, which grants it ALL PRIVILEGES on it",
+     "it; run the go/inspire installer again as an owner of the catalog inspire_lakebase, which grants it ALL PRIVILEGES on it",
      "read the catalog inspire_lakebase"),
 ], ids=["forbidden", "absent", "catalog_taken", "project_forbidden", "project_create_forbidden", "endpoint_forbidden",
         "catalog_forbidden", "catalog_create_forbidden", "catalog_wait_forbidden"])
@@ -956,7 +956,7 @@ def test_a_pipeline_that_was_deleted_is_replaced(agent_ns):
      "go/inspire cannot tell which table the Lakebase table inspire_lakebase.s.a copies"),
     ({**_existing("inspire_lakebase.s.a", "main.inspire.a__lb", "p1"),
       ("GET", f"{UC_TABLES}/inspire_lakebase.s.a"): type("PermissionDenied", (Exception,), {})("no")},
-     "go/inspire cannot tell which table the Lakebase table inspire_lakebase.s.a copies, because the identity Inspire runs as may not read it"),
+     "go/inspire cannot tell which table the Lakebase table inspire_lakebase.s.a copies, because the identity go/inspire runs as may not read it"),
 ], ids=["taken", "split", "no_source", "not_in_uc", "uc_forbidden"])
 def test_copies_inspire_does_not_own_or_split_pipelines_stop_lakebase_with_the_reason(agent_ns, routes, needle):
     with pytest.raises(agent_ns["ImplementLakebaseUnavailable"]) as raised:

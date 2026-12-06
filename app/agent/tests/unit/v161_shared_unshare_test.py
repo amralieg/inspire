@@ -1,4 +1,4 @@
-"""A principal dropped from a use case's sharing list loses only the access Inspire raised for it, the App's service principal loses
+"""A principal dropped from a use case's sharing list loses only the access go/inspire raised for it, the App's service principal loses
 its Lakebase reads of a departed page's copies, principals match by type and name, and a join never counts for a same-named App made
 again later, offline."""
 import json
@@ -56,10 +56,10 @@ def test_a_principal_dropped_from_the_sharing_list_loses_only_what_inspire_raise
     assert warnings == []
     assert _puts(inst) == [[_user("owner@example.com", "CAN_MANAGE"), _user("kept@example.com", "CAN_RUN"),
                             _user("prior@example.com", "CAN_RUN"), _user("other@example.com", "CAN_RUN")]], \
-        "the dropped one loses it; one who had it before Inspire and one another use case shares with keep it"
+        "the dropped one loses it; one who had it before go/inspire and one another use case shares with keep it"
     assert status["grants"]["dashboard"]["d1"] == {"people": [_raised("kept@example.com"), _raised("users", kind="group")]}
     step = [e for e in inst.emitted if e.get("step_name") == "Sharing"][-1]
-    assert "Dashboard: Inspire took back the access it gave dropped@example.com on it" in step["message"]
+    assert "Dashboard: go/inspire took back the access it gave dropped@example.com on it" in step["message"]
 
 
 def test_a_level_inspire_raised_above_what_the_use_case_now_shares_drops_to_the_new_level(agent_ns):
@@ -86,7 +86,7 @@ def test_an_empty_sharing_list_takes_back_everything_inspire_raised_and_an_older
     warnings = older._implement_share("N01-U01", "main.inspire.churn_out", _shared(agent_ns, "kept@example.com"), {"dashboard": "d1"}, None,
                                       asset_status={})
     assert _puts(older) == []
-    assert warnings == ["Sharing Dashboard: an older Inspire shared this use case and kept no record of the access it gave, so "
+    assert warnings == ["Sharing Dashboard: an older go/inspire shared this use case and kept no record of the access it gave, so "
                         "dropped@example.com may still open the dashboard d1; check who may open it"]
 
 
@@ -150,7 +150,7 @@ def test_the_app_service_principal_loses_its_lakebase_reads_of_a_departed_pages_
     warnings, _said, left = inst._implement_revoke_app_sp("sales-desk", record, needs)
     # REQ-260 / D-NAMES (288d9e21e): the warning names the copy in plain words and never shows the REVOKE statement.
     assert warnings == [f"{APP_LABEL}: removing the App's read access to the Lakebase copy sales_desk.n01_u01__t_aaaa1111 failed, so the App "
-                        "may still read that copy: the identity Inspire runs as has no rights on the Lakebase table "
+                        "may still read that copy: the identity go/inspire runs as has no rights on the Lakebase table "
                         "n01_u01__t_aaaa1111; build the App again with Add or change features on the Build page"]
     assert left["lakebase"]["tables"] == ["sales_desk.n01_u01__t_aaaa1111"]
 
@@ -211,7 +211,7 @@ def test_sharing_never_opens_a_same_named_app_made_again_after_the_join(agent_ns
     spec = _shared(agent_ns, "planner@example.com")
     status = {"app": {"state": "ready", "merged_into": "sales-desk", "created": OLD}}
     warnings = inst._implement_share("N01-U01", "main.inspire.churn_out", spec, {"app": "sales-desk"}, None, asset_status=status)
-    assert f"Sharing App: {STALE}, and Inspire did not share it" in warnings
+    assert f"Sharing App: {STALE}, and go/inspire did not share it" in warnings
     assert not [c for c in calls if c[1] == "/api/2.0/permissions/apps/sales-desk"]
 
 
@@ -239,11 +239,11 @@ def test_req598_a_build_with_no_listed_principals_is_still_shared_with_every_wor
     assert patched["/api/2.0/permissions/apps/sales-desk"] == _everyone("apps", "CAN_USE")
     assert patched["/api/2.0/permissions/jobs/77"] == _everyone("jobs", "CAN_VIEW")
     raised = status["grants"]["dashboard"]["d1"]["people"]
-    assert raised == [_raised("users", kind="group")], "the users group is recorded like any principal Inspire raised"
+    assert raised == [_raised("users", kind="group")], "the users group is recorded like any principal go/inspire raised"
     calls.clear()
     inst._implement_api = lambda method, path, body=None, query=None: (
         calls.append((method, path, body)) or ({"access_control_list": [OWNER, _who("users", "CAN_RUN", key="group_name")]} if method == "GET" else {}))
     back = inst._implement_take_back("dashboard", "d1", KEY, [], {"people": raised}, None)
     assert back["warnings"] == [] and back["left"] is None
     assert [c[2] for c in calls if c[0] == "PUT"] == [{"access_control_list": [_user("owner@example.com", "CAN_MANAGE")]}], \
-        "the rollback takes the users group back like any other principal Inspire raised"
+        "the rollback takes the users group back like any other principal go/inspire raised"

@@ -139,7 +139,7 @@ def test_a_saved_value_outside_the_bounds_or_unread_by_an_old_notebook_is_not_ap
     applied = fresh_ns["inspire_apply_assumptions"](_saved(rows), TABLE, "N01-U01", fresh_ns, printed.append,
                                                     run={"settings": [SHARE, DAYS], "settings_read": True})
     assert applied == {} and fresh_ns["act_now_share"] == 0.05 and "lookback_days" not in fresh_ns
-    assert "lookback_days" not in (fresh_ns.get("INSPIRE_SETTINGS_APPLIED") or {}), "a value the steps cannot read never reaches Inspire's checks"
+    assert "lookback_days" not in (fresh_ns.get("INSPIRE_SETTINGS_APPLIED") or {}), "a value the steps cannot read never reaches go/inspire's checks"
     assert printed == [
         "Settings: the App holds a value for act_now_share outside what the run accepts (act_now_share is '1.5'; allowed: 0 to 1), "
         "so this run keeps the notebook's value",

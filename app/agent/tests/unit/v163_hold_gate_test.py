@@ -107,7 +107,7 @@ NOT_PURPLE = "no cell makes the risk column purple"
 SPANISH = "Answer in Spanish"
 ENGLISH = "every reason is in English"
 IMPOSSIBLE = {"routes": [{"ask": 1, "asset": "colors", "words": PURPLE}]}
-COLORS = "it names colors, which Inspire did not build for this use case"
+COLORS = "it names colors, which go/inspire did not build for this use case"
 AI_ROWS = [{"record_key": "c1", "priority_tier": "Act now", "ai_explanation": "El cliente gasto menos.",
             "ai_next_action": "Llamar al gerente."}]
 
@@ -480,7 +480,7 @@ def test_an_ask_already_met_before_never_holds_and_only_an_unmet_live_ask_is_ret
                                                        {"ask": "Show the colour", "status": "missing", "evidence": "the chart is blue"}]}}
     spec["outputs"]["dashboard:by_region_vibes"] = "Show the region. Show the colour"
     assert agent_ns["implement_live_unmet"](status, spec) == {"dashboard:by_region": ["Show the region"]}, \
-        "only an ask Inspire could not check is retried; an ask Genie missed is listed once as history and never carried into a rebuild"
+        "only an ask go/inspire could not check is retried; an ask Genie missed is listed once as history and never carried into a rebuild"
     assert agent_ns["implement_live_unmet"](status, {"outputs": {}}) == {}, "an ask the spec no longer holds is never retried"
 
 
@@ -625,7 +625,7 @@ def test_an_ask_the_judge_could_not_check_publishes_and_says_to_try_again(agent_
 
     inst._implement_vibes_llm = busy
     assert _run(inst, _asked(previous)) == "ready_with_warnings"
-    assert deployed == [CHART], "a check that could not run still publishes the parts that Inspire built"
+    assert deployed == [CHART], "a check that could not run still publishes the parts that go/inspire built"
     final = inst.updates[-1]
     [entry] = final["asset_status"]["checklist"]
     assert (entry["status"], entry["unchecked"]) == ("not_met", True)
@@ -759,7 +759,7 @@ def test_consent_with_no_edit_on_record_blocks_once_and_then_names_the_edit(agen
     with pytest.raises(agent_ns["ImplementBlocked"]) as raised:
         inst._implement_claim_notebook({"No": "N01-U01"}, spec, (5150, "N01-U01", 4), status)
     assert str(raised.value) == agent_ns["implement_notebook_edited_message"](NB_PATH), \
-        "a consent sent before Inspire showed any edit is not consent to an edit the person never saw"
+        "a consent sent before go/inspire showed any edit is not consent to an edit the person never saw"
     assert status["notebook"]["edited_at"] == EDIT_1
     assert inst._implement_claim_notebook({"No": "N01-U01"}, spec, (5150, "N01-U01", 5), status) == NB_PATH
 
@@ -856,6 +856,6 @@ def test_a_structural_app_failure_stops_the_build_and_is_never_listed_as_an_unme
     inst, context, seen = _app_flow(agent_ns, tmp_path, page=None, write=True, **broken)
     assert inst._implement_app(context, None) == {}
     assert len(seen["errors"]) == 1 and "chart:by_category failed: boom" in seen["errors"][0], seen["errors"]
-    assert seen["deployed"] == [], "a page that fails Inspire's structural checks is never published"
+    assert seen["deployed"] == [], "a page that fails go/inspire's structural checks is never published"
     assert not any("published with" in str(v) for v in seen.get("messages", [])), \
         "a structural failure is an error, never a listed unmet ask"

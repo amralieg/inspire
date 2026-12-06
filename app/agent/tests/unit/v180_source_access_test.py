@@ -55,7 +55,7 @@ def test_the_identity_is_named_the_way_it_runs(agent_ns, who, label, named):
 
 def test_without_a_known_identity_the_reason_still_names_the_grants_needed_and_no_statement(agent_ns):
     text = agent_ns["inspire_unreadable_text"](["main.s.b"], "", "")
-    assert text == ("this run reads source tables as an identity Inspire could not read, which cannot read this source table. Ask your data owner of "
+    assert text == ("this run reads source tables as an identity go/inspire could not read, which cannot read this source table. Ask your data owner of "
                     "that table to grant USE CATALOG, USE SCHEMA and SELECT on it to that identity")
     assert "GRANT " not in text
     assert agent_ns["inspire_read_grants"](["main.s.b"], "") == []

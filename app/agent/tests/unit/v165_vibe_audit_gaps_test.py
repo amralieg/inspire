@@ -342,7 +342,7 @@ def test_nothing_on_the_checklist_is_copied_from_a_record_this_version_did_not_c
                "asset_status": _records({ASSET: text}), "vibes_split": {(ASSET, text): [_ask(text)]}}
     [entry] = inst._implement_vibe_checklist(context)
     assert entry["status"] == "not_met" and entry["unchecked"] is True
-    assert entry["evidence"] == f"go/inspire could not check this ask: Inspire did not check it in this version{UNCHECKED_AGAIN}"
+    assert entry["evidence"] == f"go/inspire could not check this ask: go/inspire did not check it in this version{UNCHECKED_AGAIN}"
 
 
 def test_a_retried_ask_never_lets_the_other_asks_keep_their_old_verdicts(agent_ns):

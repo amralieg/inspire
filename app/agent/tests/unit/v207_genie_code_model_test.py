@@ -120,7 +120,7 @@ def test_a_workspace_whose_genie_code_endpoint_answers_404_stops_before_genie_wi
         "Databricks AI is not available in this workspace: Unity Gateway serves it no AI model this run can call, so the build "
         f"stopped before Genie started and did not retry. Tried 1 model: {agent_ns['GENIE_CODE_MODEL']} through the Codex route: "
         "Unity Gateway has no such model or endpoint here; the Codex route and the Anthropic route list no model. To build now, "
-        "choose I will build it myself and run the notebook yourself. To let Inspire build it, ask a workspace admin to serve a model to "
+        "choose I will build it myself and run the notebook yourself. To let go/inspire build it, ask a workspace admin to serve a model to "
         "Databricks AI through Unity Gateway (a model on its Codex route, or a Claude model on its Anthropic route) and give this "
         "run's identity permission to query it, then Rebuild.")
     assert agent_ns["implement_known_repair"](stop.value, str(stop.value)) == {"kind": "stop", "why": ""}

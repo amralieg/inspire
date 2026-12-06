@@ -169,7 +169,7 @@ def test_an_unbuilt_part_or_new_part_vibes_without_a_rebuild_keep_the_wizard_s_r
     rolled = _spec(agent_ns, outputs={**ALL, "dashboard:by_store_vibes": "x"}, rollback_outputs={"dashboard": 1})[0]
     assert problems(status, before, rolled) == [], "a rolled back output takes its saved vibes, as the wizard does"
     inst, previous = _locked(agent_ns)
-    with pytest.raises(agent_ns["ImplementBlocked"], match="^Inspire has not built the dashboard chart by_store on this MVP"):
+    with pytest.raises(agent_ns["ImplementBlocked"], match="^go/inspire has not built the dashboard chart by_store on this MVP"):
         _run(inst, _vibed(previous, ["dashboard:by_store"], **{"dashboard:by_store_vibes": "Red"}))
 
 
@@ -375,7 +375,7 @@ def test_a_split_or_a_judge_that_fails_checks_the_vibes_as_one_ask_and_warns(age
 
     inst._implement_vibes_llm = broken
     assert _run(inst, _vibed(previous, ["app:page:n01_u01"], **{"app:page:n01_u01_vibes": PAGE_VIBES})) == "ready_with_warnings", \
-        "an ask Inspire could not check is not shown as met"
+        "an ask go/inspire could not check is not shown as met"
     assert inst.updates[-1]["asset_status"]["app:page:n01_u01"]["vibes_checks"] == [
         {"ask": " ".join(PAGE_VIBES.split()), "status": "missing",
          "evidence": "go/inspire could not check this ask: [REQUEST_LIMIT_EXCEEDED] the endpoint is busy"}]
@@ -439,7 +439,7 @@ def test_an_ask_for_a_part_this_build_does_not_have_says_exactly_why(agent_ns):
     assert target("dashboard:by_store", PAGE) == (None, "the built dashboard has no widget by_store; its widgets are at_risk, by_region, "
                                                         "region, records")
     assert target("app:page:n02_u07", PAGE) == (None, "this use case builds the App page n01_u01, so the page n02_u07 is not one "
-                                                      "Inspire builds here; open the use case that owns that page and give it these vibes")
+                                                      "go/inspire builds here; open the use case that owns that page and give it these vibes")
     fact = agent_ns["implement_vibes_fact"]
     assert fact({"kind": "chart_type", "value": "map"}, PAGE, "App", ("bar",)) == (
         "missing", "the App cannot draw a map chart: it draws bar charts"), \

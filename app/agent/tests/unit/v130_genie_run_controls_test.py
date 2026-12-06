@@ -119,7 +119,7 @@ def test_every_notebook_has_the_card_the_instruction_and_the_run_controls(agent_
     assert len(head.strip().splitlines()) <= 14, "the card was 44 lines with two tables"
     titles = [c["metadata"]["application/vnd.databricks.v1+cell"].get("title") for c in nb["cells"]]
     assert titles[1:] == ["Databricks AI instruction", agent_ns["GENIE_NUMBER_HELPERS_TITLE"], "Run controls (Inspire, do not edit)"]
-    assert _text(nb["cells"][2]) == agent_ns["GENIE_NUMBER_TEXT_SOURCE"], "the helpers cell holds Inspire's tested copy as it is"
+    assert _text(nb["cells"][2]) == agent_ns["GENIE_NUMBER_TEXT_SOURCE"], "the helpers cell holds go/inspire's tested copy as it is"
     controls = _text(nb["cells"][-1])
     ast.parse(controls)
     assert "class JobLauncher" in controls and 'dropdown("execution", "As job", ["As job", "Here"], "Execution")' in controls
@@ -129,7 +129,7 @@ def test_every_notebook_has_the_card_the_instruction_and_the_run_controls(agent_
     assert run["job_tags"]["dbx_inspire_ai_usecase"] and run["job_slug"] == run["job_tags"]["dbx_inspire_ai_usecase"]
     assert run["job_tags"]["dbx_inspire_ai_usecase_id"] == uc["No"] == "N01-U01"
     assert run["job_tags"]["dbx_inspire_ai_business"] == agent_ns["JobLauncher"]._sanitize_tag(_inst.business_name), \
-        "the business tag is spelled the way every other Inspire job spells it, so one filter finds them all"
+        "the business tag is spelled the way every other go/inspire job spells it, so one filter finds them all"
     assert run["job_tags"]["dbx_inspire_ai_session"] == run["job_tags"]["dbx_inspire_ai_session_id"]
     assert run["job_tags"]["inspire_version"] == run["job_tags"]["dbx_inspire_ai_version"] == agent_ns["__AGENT_VERSION__"]
     assert _kind_tag_problems(agent_ns, run["job_tags"], technique) == [], \
@@ -446,7 +446,7 @@ def test_round_41_a_test_run_is_submitted_with_the_widget_name_and_only_after_th
     assert ("submit each test run in one command that first lists the active runs with their tasks (`databricks jobs list-runs "
             "--active-only --expand-tasks`, since without `--expand-tasks` a run lists no tasks, so no path matches and nothing is "
             "canceled) and cancels only the runs whose task's notebook_path is exactly this use case's notebook path, with or "
-            "without `/Workspace` before it, never a prefix, a substring, or Inspire's agent notebook `dbx_inspire_ai_agent`, and "
+            "without `/Workspace` before it, never a prefix, a substring, or go/inspire's agent notebook `dbx_inspire_ai_agent`, and "
             "never a run whose job carries the tag `dbx_inspire_ai_launcher_source` = `Inspire App`") in rule, \
         ("round 41: the delisting notebook listed the active runs without --expand-tasks and filtered them on r.get('tasks'), "
          "which no run had, so it canceled nothing")

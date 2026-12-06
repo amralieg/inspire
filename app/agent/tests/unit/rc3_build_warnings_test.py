@@ -1,12 +1,12 @@
 """RC3-03 (rc3 live walk, N01-U01 on the bakehouse sample): the build ended "MVP READY WITH WARNINGS" with
 8 warnings. Three classes are fixed here, offline through the notebook namespace and the App shell's shell_sql:
 
-W1/W2  group_by and run_scope are Inspire's own choice settings (IMPLEMENT_CHOICE_KINDS), not numeric widgets. When they are not in
+W1/W2  group_by and run_scope are go/inspire's own choice settings (IMPLEMENT_CHOICE_KINDS), not numeric widgets. When they are not in
        _genie_core_widgets (run_scope never is; group_by only when the grouping applies), normalize_genie_fill_widgets reads Genie's
        "allowed" text ("product", "records") as a numeric range form, finds none, and sends Genie a repair it cannot satisfy; the last
        round leaves it "unfixed" and it lands as a warning.
 W3-W6  a method change Genie made because an Inspire rule asked for it (cause "rule") is named as a warning (REQ-396 ruling, kept), but
-       it reads as a deviation with nothing for the person to do. The note must say it follows Inspire's rules and that there is
+       it reads as a deviation with nothing for the person to do. The note must say it follows go/inspire's rules and that there is
        nothing to fix. (The [GENIE-RULE-METHODS FIRED] log line also says these are "kept out of the build's warnings", which is false.)
 W7/W8  the row-minimum note for a page whose data holds fewer records than the layout's minimum is correct behaviour on a small sample,
        but it reads in internal words ("the variance_table section of a performance_explainer page is meant to show at least 10 rows,
@@ -60,7 +60,7 @@ def test_rc3_w1_w2_must_keep_a_genie_numeric_widget_with_an_unreadable_range_is_
 
 # ---- W3-W6: a rule-caused method change reads as information ----
 
-def _rule_fill(cause, why="All reads must honor Inspire's selected run scope"):
+def _rule_fill(cause, why="All reads must honor go/inspire's selected run scope"):
     change = {**{f: "" for f in FIELDS}, "method_was": "Direct Spark table reads", "method_now": "One literal inspire_read_source call",
               "why": why, "cause": cause}
     return dict(_fill(), changes=[change])
@@ -80,7 +80,7 @@ def test_rc3_w3_w6_must_fail_the_rule_note_is_kept_when_genie_s_reason_is_droppe
 
 def test_rc3_w3_w6_must_keep_a_change_genie_chose_itself_is_not_called_an_inspire_rule(agent_ns):
     [note] = agent_ns["implement_genie_change_notes"](_rule_fill("other"))
-    assert note == "Genie used One literal inspire_read_source call instead of Direct Spark table reads: All reads must honor Inspire's selected run scope."
+    assert note == "Genie used One literal inspire_read_source call instead of Direct Spark table reads: All reads must honor go/inspire's selected run scope."
     assert "Inspire's rules" not in note
 
 

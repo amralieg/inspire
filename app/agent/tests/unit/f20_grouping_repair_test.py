@@ -52,7 +52,7 @@ def test_the_repair_loop_restores_the_default_before_the_guard_reads_the_fill():
 def test_the_refusal_names_the_real_reason_it_could_not_keep_the_grouping(agent_ns):
     unset = agent_ns["implement_widget_default_fixes"](fill([("group_by", "all")]), [{"name": "group_by", "default": "paymentMethod"}])
     reason = agent_ns["implement_default_restore_reason"](unset)
-    assert reason.startswith("the group_by widget default is all, and Inspire could not write paymentMethod back into the notebook")
+    assert reason.startswith("the group_by widget default is all, and go/inspire could not write paymentMethod back into the notebook")
     moved = ["the grouping from paymentMethod to all", reason]
     text = agent_ns["implement_choice_refusal"](GROUPING, moved)
     assert text.startswith("could not group by product, paymentMethod: a repair tried to change it"), text

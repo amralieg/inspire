@@ -806,7 +806,7 @@ def test_the_planner_draws_a_gantt_and_an_allocation_flow_in_their_own_sections(
     (lambda c: c.update(type="gantt", y=c["y"][:1], series=None), "is a gantt, so y holds exactly 2 measures in this order: start, end"),
     (lambda c: c.update(section="sensitivity_tornado"), "names section 'sensitivity_tornado'; on a planner page a sankey goes in one of: allocation_flow"),
     (lambda c: c.update(type="bar"), "chart moves names section 'allocation_flow'; on a planner page a bar goes in one of: charts"),
-    (lambda c: c.update(type="radar"), "chart moves is a radar, which no section of a planner page draws, and Inspire sets the planner layout"),
+    (lambda c: c.update(type="radar"), "chart moves is a radar, which no section of a planner page draws, and go/inspire sets the planner layout"),
 ])
 def test_a_gantt_or_a_sankey_must_have_its_shape_and_its_section(change, needle):
     page = planned()

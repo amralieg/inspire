@@ -183,7 +183,7 @@ def test_settings_need_an_admin_and_jobs_that_name_known_pages_by_digit_ids():
         assert shell_core.settings_problems(dict(good, admin=admin), [PAGE]) == [need_admin], admin
     assert shell_core.settings_problems({k: v for k, v in good.items() if k != "admin"}, [PAGE]) == [need_admin]
     for admin in ("", "   "):
-        assert shell_core.settings_problems(dict(good, admin=admin), [PAGE]) == [], "Inspire may not have read who built the App"
+        assert shell_core.settings_problems(dict(good, admin=admin), [PAGE]) == [], "go/inspire may not have read who built the App"
     need_jobs = "the App settings need jobs, an object of page id to the id of the page's job"
     assert shell_core.settings_problems({k: v for k, v in good.items() if k != "jobs"}, [PAGE]) == [need_jobs]
     assert shell_core.settings_problems(dict(good, jobs=["4242"]), [PAGE]) == [need_jobs]
@@ -326,7 +326,7 @@ def test_a_run_the_build_or_the_jobs_page_started_never_says_the_schedule_starte
     assert (seen["build"]["by"], seen["by_hand"]["by"]) == ("the go/inspire build", "")
     assert [shell_core.run_trigger(seen[n], {}) for n in ("build", "by_hand")] == ["build", "manual"]
     assert shell_core.run_view(dict(shell_core.blank_run("u1"), job=seen["build"]), {}, edit_page())["by"] == ""
-    for run, reason in ((build, "A refresh is already running, started 09:14 UTC by the Inspire build"),
+    for run, reason in ((build, "A refresh is already running, started 09:14 UTC by the go/inspire build"),
                         (by_hand, "A refresh is already running, started 09:14 UTC")):
         runs = [run, job_run(200, "2026-10-25T06:00:00Z", "2026-10-25T06:05:00Z")]
         (tmp_path / str(run["run_id"])).mkdir()
@@ -546,7 +546,7 @@ def test_refresh_in_user_mode_starts_for_an_owner_of_the_use_case_named_by_email
 
 @pytest.mark.parametrize("auth", ["user", "sp"])
 def test_an_app_that_names_no_owner_says_no_one_can_refresh_it_in_either_mode(tmp_path, auth):
-    unnamed = "No one can run this use case from the App, because the App names no owner of it; build it again with Add or change features on Inspire's Build page"
+    unnamed = "No one can run this use case from the App, because the App names no owner of it; build it again with Add or change features on go/inspire's Build page"
     sp = JobsWorkspace(job_runs=[job_run(1, "2026-10-25T06:00:00Z", "2026-10-25T06:05:00Z")])
     s, _sp, _now = ops_shell(tmp_path, sp, user=TableWorkspace(runs=WEEKLY), settings=ops_settings(auth=auth, admin="  ", use_case_owners={}))
     for who in (DANA, OWNER):

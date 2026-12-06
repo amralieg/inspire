@@ -121,7 +121,7 @@ def test_a_non_owner_cannot_change_the_grouping_with_a_vibe_and_gets_the_plain_r
     previous_spec = agent_ns["validate_implement_spec"](previous)[0]
     previous_spec = dict(previous_spec, config={"widgets": {"group_by": PLANNED}})
     spec = dict(_grouped(previous_spec, GLOBAL))
-    with pytest.raises(agent_ns["ImplementStopped"], match="is not one of them, so Inspire applied nothing of v3"):
+    with pytest.raises(agent_ns["ImplementStopped"], match="is not one of them, so go/inspire applied nothing of v3"):
         inst._implement_vibe_grouping_owner((5150, "N06-U02", 3), {"created_by": "stranger@example.com"}, _owned(previous_spec),
                                             previous_spec, spec, {}, {})
 

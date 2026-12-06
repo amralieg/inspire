@@ -19,7 +19,7 @@ BUILT = {"notebook_path": "/W/nb", "job_id": 77, "last_preview_run_id": 5, "resu
          "dashboard_url": "https://h/d", "genie_space_id": "g1", "app_name": "churn-desk", "alert_id": "al-1"}
 LIVE = {name: {"state": "ready", "spec_version": 2} for name in LABELS}
 NOT_DONE = [{"ask": "Add a map of the regions", "reason": "no table holds a location"}]
-GONE_WARNING = "Dashboard: v1 could not be put back because the Dashboard no longer exists, so Inspire builds a new Dashboard with Genie instead"
+GONE_WARNING = "Dashboard: v1 could not be put back because the Dashboard no longer exists, so go/inspire builds a new Dashboard with Genie instead"
 SNAPSHOT_SQL = ("SELECT asset_snapshots FROM `main`.`inspire`.__inspire_implement WHERE session_id = :sid AND use_case_id = :uc AND "
                 "spec_version = :v")
 
@@ -186,9 +186,9 @@ def test_a_rollback_that_must_build_names_why_for_a_new_output_and_a_renamed_app
     assert renamed["build"] == ["app"] and renamed["rollback_built"] == {"app": {"version": 2, "why": "renamed"}}
     warn = agent_ns["implement_rollback_built_warning"]
     assert warn("app", renamed["rollback_built"]["app"]) == ("App: v2 could not be put back because the App now has a different name or "
-                                                            "target, so Inspire builds a new App with Genie instead")
+                                                            "target, so go/inspire builds a new App with Genie instead")
     assert warn("dashboard", {"version": 1, "why": "new"}) == ("Dashboard: v1 could not be put back because the version before had no "
-                                                              "Dashboard, so Inspire builds a new Dashboard with Genie instead")
+                                                              "Dashboard, so go/inspire builds a new Dashboard with Genie instead")
 
 
 def test_the_vibes_block_reuses_the_one_supremacy_preamble_and_quotes_the_asks_word_for_word(agent_ns):
@@ -483,7 +483,7 @@ def test_only_outputs_that_deployed_save_a_snapshot_and_a_version_with_none_writ
     _verdicts(plain, ["Answer in plain words"])
     assert _run(plain, dict(previous, outputs={**ALL, "dashboard_vibes": VIBES})) == "ready_with_warnings", \
         "a build that leaves nothing to check its asks against is never a silent ready"
-    assert ("Dashboard: Answer in plain words: Inspire has nothing built for the Dashboard to check"
+    assert ("Dashboard: Answer in plain words: go/inspire has nothing built for the Dashboard to check"
             in plain.updates[-1]["status_message"])
     assert not any("asset_snapshots" in u for u in plain.updates)
     assert "snapshot" not in plain.updates[-1]["asset_status"]["dashboard"]
@@ -628,7 +628,7 @@ def test_a_rollback_of_a_gone_dashboard_whose_new_build_fails_says_both(agent_ns
     assert _run(inst, dict(previous, rollback_outputs={"dashboard": 1})) == "failed", inst.updates[-1]  # REQ-252 / D-INCOMPLETE
     assert waits == [60, 60], "a stopped warehouse starts on the next query, so each retry waits a minute for it"
     final = inst.updates[-1]
-    assert final["status_message"] == f"Dashboard not published: Inspire tried 3 times and could not build it: the warehouse is stopped; {GONE_WARNING}" + NEXT_UNPUBLISHED
+    assert final["status_message"] == f"Dashboard not published: go/inspire tried 3 times and could not build it: the warehouse is stopped; {GONE_WARNING}" + NEXT_UNPUBLISHED
     assert final["asset_status"]["dashboard"]["state"] == "failed"
 
 
@@ -761,8 +761,8 @@ def test_the_alert_rolls_back_in_place_to_its_saved_condition_and_a_failed_check
     locked._implement_genie_loop = _no_loop
     with pytest.raises(agent_ns["ImplementBlocked"]) as raised:
         locked._implement_alert(dict(context, replay={"alert": _saved(artifact, 2, VIBES)}), None)
-    assert str(raised.value) == ("Inspire can open the alert al-1 of this use case but cannot change it, so Inspire did "
-                                 "not change it: give that identity Can manage on it, or delete it so Inspire builds a new one, then build again")
+    assert str(raised.value) == ("go/inspire can open the alert al-1 of this use case but cannot change it, so Inspire did "
+                                 "not change it: give that identity Can manage on it, or delete it so go/inspire builds a new one, then build again")
 
 
 def test_a_merged_dashboard_rolls_back_through_the_merge_path_into_its_host(agent_ns, tmp_path):

@@ -103,7 +103,7 @@ def test_an_owner_write_that_fails_is_flagged_and_written_again_on_the_next_vers
     assert inst._implement_one_locked(target, (5150, "N01-U01", 3)) == "ready_with_warnings"
     stale = agent_ns["IMPLEMENT_APP_OWNERS_STALE"].format(version=3, why="the deployment did not start")
     assert stale == (f"{APP_LABEL}: go/inspire could not write the owners of v3 into the App, so in the App the people it named before can still "
-                     "change this use case's settings and the new owners cannot yet: the deployment did not start. Inspire writes them "
+                     "change this use case's settings and the new owners cannot yet: the deployment did not start. go/inspire writes them "
                      "again on the next version")
     assert stale in inst.updates[-1]["status_message"]
     assert inst.updates[-1]["asset_status"]["app"]["owners_stale"] is True
@@ -193,5 +193,5 @@ def test_a_page_inside_inspire_whose_owners_change_is_written_into_its_next_vers
     assert written["use_case_owners"] == {page["id"]: [SECOND]} and written["host"] == "inspire"
     assert status["app"]["hosted"]["source"] == f"{FOLDER}/v3", "the record names the folder that holds the new owners"
     assert _app_calls(seen["calls"]) == [] and warnings == [], "no Databricks App is read or deployed for a page inside go/inspire"
-    assert [s[2] for s in steps] == ["the owners of this use case changed: Inspire writes them into the page inside Inspire, without Genie",
-                                     "the page inside Inspire now names the owners of v3 as the people who may change this use case's settings"]
+    assert [s[2] for s in steps] == ["the owners of this use case changed: go/inspire writes them into the page inside go/inspire, without Genie",
+                                     "the page inside go/inspire now names the owners of v3 as the people who may change this use case's settings"]
