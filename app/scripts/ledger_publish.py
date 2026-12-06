@@ -179,6 +179,31 @@ def parse_row(line):
     return req, asked, ask, state, "", " | ".join(cells[3:]), ""
 
 
+# REQ-829, REQ-671: a live walk is recorded in the evidence cell as "Walk AMBER w12 2026-12-02"; a re-queue as "Re-queue: <brief>".
+# Rows without a Walk tag stay valid. --check fails while an RC2 row is walked AMBER or RED without an owner and a re-queue brief.
+WALK = re.compile(r"\bWalk (GREEN|AMBER|RED) (\S+) (\d{4}-\d{2}-\d{2})")
+REQUEUE = re.compile(r"\bRe-queue: *(\S+)")
+
+
+def walk_of(evidence):
+    """Return (verdict, walk id, date) from an evidence cell, or None when the row has no walk tag (the last tag wins)."""
+    found = WALK.findall(evidence)
+    return found[-1] if found else None
+
+
+def walk_gate_failures(ledger_text):
+    """One message per RC2 row whose walk verdict is AMBER or RED and that lacks a lane owner or a re-queue brief reference."""
+    bad = []
+    for line in ledger_text.splitlines():
+        cells = line[2:-2].split(" | ") if re.match(r"^\| (REQ|D)-", line) else []
+        if len(cells) != 8 or cells[7] != RELEASE_RC2:
+            continue
+        walk = walk_of(cells[5])
+        if walk and walk[0] != "GREEN" and not (cells[4].strip(" -\u2014") and REQUEUE.search(cells[5])):
+            bad.append(f"{cells[0]}: walk {walk[0]} ({walk[1]}, {walk[2]}) needs a lane owner and 'Re-queue: <brief>' in evidence")
+    return bad
+
+
 def area_of(ask, lane):
     text = f"{ask} {lane}".lower()
     for name, pattern in AREAS:
@@ -285,6 +310,7 @@ def main(argv=None):
         for rel, p in (("app/docs/requirements/ledger.md", OUT), ("CLAUDE.md", REPO / "CLAUDE.md")):
             for kind, value in find_leaks(p.read_text(encoding="utf-8")):
                 bad.append(f"{rel}: {kind}: {value}")
+        bad += [f"app/docs/requirements/ledger.md: {m}" for m in walk_gate_failures(OUT.read_text(encoding="utf-8"))]
         for line in bad:
             print(line)
         return 1 if bad else 0
