@@ -434,7 +434,7 @@ function SettingRow({ label, value, children, changeLabel = label, help = '', de
       <div className="flex items-start justify-between gap-3">
         <p className="text-[12px] text-text-secondary min-w-0"><span className="text-text-tertiary">{label}:</span> <span className="text-text-primary">{value}</span>{help && <span className="block text-xs text-text-tertiary">{help}</span>}</p>
         <button type="button" aria-expanded={open} aria-label={`${open ? 'Close' : CHANGE_LABEL} ${changeLabel}`} onClick={() => setOpen((v) => !v)}
-          className="shrink-0 text-xs font-medium text-db-red-fg hover:underline glow-focus">
+          className="inline-flex min-h-6 shrink-0 items-center text-xs font-medium text-db-red-fg hover:underline glow-focus">
           {open ? 'Close' : CHANGE_LABEL}
         </button>
       </div>
